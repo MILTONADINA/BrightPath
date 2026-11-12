@@ -19,6 +19,12 @@ import { PrismaService } from '../prisma/prisma.service';
 import { SecurityService } from '../security/security.service';
 import { SupabaseGuard } from './supabase.guard';
 import { RolesGuard } from './roles.guard';
+import { CATALOGUE_OPERATION_KEY } from '../subscriptions/release/release-operation.decorator';
+import {
+  ACTIVE_RELEASE_PROFILE,
+  admitOperation,
+  findBinding,
+} from '../subscriptions/release/release-operation-catalogue';
 
 describe('AuthController', () => {
   let controller: any;
@@ -1713,5 +1719,76 @@ describe('adjudication: tenantless permission check answers for the requested us
       .catch((e: unknown) => e);
     expect(out).not.toEqual(expect.objectContaining({ roles: ['admin'] }));
     expect(out).toBeInstanceOf(ForbiddenException);
+  });
+});
+
+/**
+ * Feature 93 Test Coverage Map, task D4 (US-93.1). The auth surface is where
+ * an account-link or release-control operation would be asked for. A caller
+ * whose only "authority" is a SaaS family label or a plan string gets a
+ * denial from the permission preflight, and no auth handler is bound to
+ * either operation, so there is nothing a label could reach directly.
+ */
+describe('AuthController', () => {
+  const OPERATIONS = ['account.identity.link', 'release.activation.apply'];
+
+  it('BP-BLUEPRINT-0487-AC-001 denies account link and release operations activated through a SaaS family label', async () => {
+    // The caller's role rows carry only SaaS family labels and plan strings.
+    const prisma = {
+      $queryRaw: jest.fn().mockResolvedValue([
+        { role: 'SAAS', organization_id: null },
+        { role: 'plan:premium', organization_id: null },
+        { role: 'saas.subscription.cancel', organization_id: null },
+      ]),
+    };
+    const ctrl = new AuthController(prisma as never, {} as never);
+    const req = { user: { sub: 'user-1', tenant_id: 'tenant-1' } } as never;
+
+    for (const operation of OPERATIONS) {
+      for (const body of [
+        { action: operation },
+        { action: 'create', entityType: operation },
+      ]) {
+        const out = await ctrl.checkPermission(req, body as never);
+        expect(out).toEqual({
+          allowed: false,
+          roles: ['SAAS', 'plan:premium', 'saas.subscription.cancel'],
+        });
+      }
+      // The release catalogue keeps the operation in its own group with its
+      // own authority, and the active profile admits it for nobody.
+      const binding = findBinding(operation)!;
+      expect(binding.group).not.toBe('SAAS');
+      expect(binding.acceptance_id).toBe('BP-BLUEPRINT-0487-AC-001');
+      expect(binding.path).toBeNull();
+      expect(admitOperation(operation, ACTIVE_RELEASE_PROFILE).admitted).toBe(
+        false,
+      );
+    }
+
+    // No auth handler is bound to either operation (or to any SaaS one).
+    for (const controller of [
+      AuthController,
+      AuthSessionController,
+      AuthDevController,
+      AuthIdentityController,
+      AuthUsernameController,
+      AuthImpersonationController,
+    ]) {
+      const proto = controller.prototype as unknown as Record<string, unknown>;
+      for (const name of Object.getOwnPropertyNames(proto)) {
+        if (name === 'constructor' || typeof proto[name] !== 'function') {
+          continue;
+        }
+        const bound = Reflect.getMetadata(
+          CATALOGUE_OPERATION_KEY,
+          proto[name] as object,
+        ) as string | undefined;
+        expect(OPERATIONS).not.toContain(bound);
+      }
+      expect(
+        Reflect.getMetadata(CATALOGUE_OPERATION_KEY, controller),
+      ).toBeUndefined();
+    }
   });
 });

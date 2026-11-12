@@ -10,6 +10,18 @@ import { CacheService } from '../cache/cache.service';
 import { NotificationService } from '../notifications/notification.service';
 import { OrganizationDunningService } from '../organization/organization-dunning.service';
 import { Prisma } from '@prisma/client';
+import type { AuditService } from '../audit/audit.service';
+import { SaasCancellationService } from './lifecycle/saas-cancellation.service';
+import { SaasReactivationService } from './lifecycle/saas-reactivation.service';
+import { SaasReactivationDependencyAdapter } from './lifecycle/saas-reactivation-dependency.adapter';
+import { SaasRenewalService } from './lifecycle/saas-renewal.service';
+import {
+  makeSubscription,
+  makeTx,
+  NOW,
+  SUB_ID,
+  TENANT,
+} from './lifecycle/saas-lifecycle-fixture.spec-helper';
 
 /**
  * PENDING-MIGRATION-COVERAGE: dunning_dispatches @ 20260817014000_durable_dunning_dispatches.sql
@@ -764,5 +776,334 @@ describe('SubscriptionService', () => {
       await service.handleExpiration();
       expect(prisma.tenant_subscription.updateMany).toHaveBeenCalled();
     });
+  });
+
+  // =========================================================================
+  // Feature 93 Test Coverage Map, task D3. SubscriptionService is the legacy
+  // status/expiry facade: it owns no cancel, renew or reactivate write. Each
+  // case drives the real feature-93 lifecycle service through the in-memory
+  // fixture and then proves the facade neither duplicates nor undoes it.
+  // =========================================================================
+
+  /** Attach write delegates the legacy facade must never touch. */
+  function trackForbiddenWrites() {
+    const forbidden = {
+      tenants: { delete: jest.fn(), deleteMany: jest.fn() },
+      users: { delete: jest.fn(), deleteMany: jest.fn() },
+      subscription_terms: { create: jest.fn(), updateMany: jest.fn() },
+      collection_intents: { create: jest.fn(), updateMany: jest.fn() },
+      subscription_cancellations: { create: jest.fn() },
+      subscription_reactivations: { create: jest.fn() },
+    };
+    Object.assign(prisma, forbidden);
+    prisma.tenant_subscription.delete = jest.fn();
+    prisma.tenant_subscription.deleteMany = jest.fn();
+    return () => {
+      for (const delegate of Object.values(forbidden)) {
+        for (const fn of Object.values(delegate)) {
+          expect(fn).not.toHaveBeenCalled();
+        }
+      }
+      expect(prisma.tenant_subscription.delete).not.toHaveBeenCalled();
+      expect(prisma.tenant_subscription.deleteMany).not.toHaveBeenCalled();
+    };
+  }
+
+  const lifecycleAudit = (f: ReturnType<typeof makeTx>) =>
+    f.audit as unknown as AuditService;
+  const asPrisma = (f: ReturnType<typeof makeTx>) =>
+    f.prisma as unknown as PrismaService;
+
+  describe('cancellation', () => {
+    it('BP-SAAS-CANCEL-AC-001 conserves exact money on concurrent renewal pending effect and lost response without deleting the tenant', async () => {
+      expect((service as any).cancel).toBeUndefined();
+      const f = makeTx(
+        makeSubscription({
+          current_period_end: new Date('2027-02-28T00:00:00Z'),
+        }),
+      );
+      // A settled history, a disputed failed charge and a lost provider
+      // response left behind before the cancellation.
+      f.intents.push(
+        { id: 'i-s1', status: 'settled', amount: '0.10', currency: 'KES' },
+        { id: 'i-s2', status: 'settled', amount: '0.20', currency: 'KES' },
+        {
+          id: 'i-d',
+          status: 'failed',
+          amount: '200.00',
+          currency: 'KES',
+          disputed: true,
+        },
+        {
+          id: 'i-x',
+          status: 'indeterminate',
+          amount: '10.01',
+          currency: 'USD',
+        },
+      );
+      const renewals = new SaasRenewalService(asPrisma(f), lifecycleAudit(f));
+      const cancellations = new SaasCancellationService(
+        asPrisma(f),
+        lifecycleAudit(f),
+      );
+      const operator = { userId: 'op-1', kind: 'operator' as const };
+      const admin = { userId: 'admin-1', kind: 'school_admin' as const };
+      const cancel = (baseVersion: number) =>
+        cancellations.cancel(
+          TENANT,
+          {
+            intent_id: 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',
+            base_version: baseVersion,
+            effective_at: '2027-02-15T00:00:00.000Z',
+            reason: 'Moving to another provider',
+          },
+          admin,
+        );
+
+      // A renewal commits first; the cancel that read the older version loses.
+      const renewal = await renewals.renew(
+        SUB_ID,
+        {
+          intent_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+          base_version: 3,
+          term_no: 1,
+          starts_at: '2027-02-28T00:00:00.000Z',
+          ends_at: '2027-03-31T00:00:00.000Z',
+          plan_version_id: 'plan-v1',
+          price_version_id: 'price-v1',
+          currency: 'KES',
+          amount: '1500.00',
+          method: 'manual',
+        },
+        operator,
+      );
+      await expect(cancel(3)).rejects.toMatchObject({
+        code: 'SUBSCRIPTION.STALE_VERSION',
+      });
+      const record = await cancel(4);
+      expect(record.tenant_retained).toBe(true);
+      expect(record.billing_consequences).toEqual({
+        currencies: [
+          {
+            currency: 'KES',
+            settled: '0.300000',
+            outstanding: '1500.000000',
+            refunded: '0.000000',
+            forgiven: '0.000000',
+          },
+          {
+            currency: 'USD',
+            settled: '0.000000',
+            outstanding: '10.010000',
+            refunded: '0.000000',
+            forgiven: '0.000000',
+          },
+        ],
+        refund_row: 'BP-PAYMENT-REFUND-001 disabled',
+      });
+
+      // Lost response: the retry returns the one record and creates nothing.
+      const created = f.tx.subscription_cancellations.create as jest.Mock;
+      (
+        f.tx.subscription_cancellations.findFirst as jest.Mock
+      ).mockResolvedValueOnce({
+        id: record.id,
+        subscription_id: record.subscription_id,
+        intent_id: record.intent_id,
+        effective_at: new Date(record.effective_at),
+        reason: record.reason,
+        consequences: record.billing_consequences,
+        request_digest: created.mock.calls[0][0].data.request_digest,
+      });
+      const replay = await cancel(4);
+      expect(replay).toMatchObject({ id: record.id, replayed: true });
+      expect(created).toHaveBeenCalledTimes(1);
+
+      // The renewal's provider effect is still pending and reconcilable.
+      expect(
+        f.intents.find((i) => i.id === renewal.collection_intent.id)?.status,
+      ).toBe('pending');
+
+      // The legacy facade reads the same tenant, entitled until effective_at.
+      const assertNoForbiddenWrites = trackForbiddenWrites();
+      prisma.tenant_subscription.findUnique.mockResolvedValue({
+        ...f.state.sub,
+        trial_ends_at: null,
+      });
+      const status = await service.checkSubscriptionStatus(TENANT);
+      expect(status).toMatchObject({
+        tenantId: TENANT,
+        status: 'cancelled',
+        cancelAtPeriodEnd: true,
+        currentPeriodEnd: new Date('2027-02-15T00:00:00.000Z'),
+      });
+      expect(status.currentPeriodEnd!.getTime()).toBeGreaterThan(
+        NOW.getTime(),
+      );
+
+      // Its expiry sweep only flips a status after the effective time; it
+      // deletes and archives nothing.
+      prisma.tenant_subscription.updateMany.mockResolvedValue({ count: 0 });
+      prisma.tenant_subscription.findMany.mockResolvedValue([]);
+      await service.handleExpiration();
+      const cancelledSweep = prisma.tenant_subscription.updateMany.mock.calls
+        .map((c: any[]) => c[0])
+        .find((arg: any) => arg.where.status === SubscriptionStatus.CANCELLED);
+      expect(cancelledSweep).toMatchObject({
+        where: {
+          cancel_at_period_end: true,
+          current_period_end: { lt: expect.any(Date) },
+        },
+        data: { status: SubscriptionStatus.EXPIRED },
+      });
+      expect(Object.keys(cancelledSweep.data).sort()).toEqual([
+        'status',
+        'updated_at',
+      ]);
+      assertNoForbiddenWrites();
+    });
+  });
+
+  describe('reactivation', () => {
+    it('BP-SAAS-REACTIVATE-AC-001 blocks reactivation on stale profile or indeterminate effects without rewriting history', async () => {
+      expect((service as any).reactivate).toBeUndefined();
+      const f = makeTx(
+        makeSubscription({ status: 'cancelled', cancel_at_period_end: true }),
+      );
+      f.intents.push({
+        id: 'i-x',
+        status: 'indeterminate',
+        amount: '1500.00',
+        currency: 'KES',
+      });
+      // The default dependency adapter answers fail-closed: the prior profile
+      // is not current.
+      const reactivations = new SaasReactivationService(
+        asPrisma(f),
+        lifecycleAudit(f),
+        new SaasReactivationDependencyAdapter(),
+      );
+      const history = () =>
+        JSON.stringify({ sub: f.state.sub, terms: f.terms, intents: f.intents });
+      const before = history();
+
+      await expect(
+        reactivations.reactivate(
+          SUB_ID,
+          {
+            intent_id: 'ffffffff-ffff-4fff-8fff-ffffffffffff',
+            base_version: 3,
+            new_terms_ref: 'terms-2027',
+            starts_at: '2027-03-01T00:00:00.000Z',
+            ends_at: '2027-04-01T00:00:00.000Z',
+            plan_version_id: 'plan-v2',
+            price_version_id: 'price-v2',
+            currency: 'KES',
+            amount: '1800.00',
+          },
+          { userId: 'op-1', kind: 'operator' },
+        ),
+      ).rejects.toMatchObject({
+        code: 'SUBSCRIPTION.REACTIVATION_BLOCKED',
+        details: {
+          blockers: expect.arrayContaining([
+            'PROFILE_STALE',
+            'INDETERMINATE_EFFECT',
+          ]),
+        },
+      });
+      expect(history()).toBe(before);
+      expect(f.tx.tenant_subscription.updateMany).not.toHaveBeenCalled();
+      expect(f.tx.subscription_terms.create).not.toHaveBeenCalled();
+      expect(f.tx.subscription_terms.updateMany).not.toHaveBeenCalled();
+      expect(f.tx.collection_intents.updateMany).not.toHaveBeenCalled();
+      expect(f.tx.subscription_transitions.create).not.toHaveBeenCalled();
+      expect(f.tx.subscription_reactivations.create).not.toHaveBeenCalled();
+
+      // The legacy facade still reports the cancelled subscription unchanged
+      // and its sweep reactivates nothing.
+      const assertNoForbiddenWrites = trackForbiddenWrites();
+      prisma.tenant_subscription.findUnique.mockResolvedValue({
+        ...f.state.sub,
+        trial_ends_at: null,
+      });
+      await expect(service.checkSubscriptionStatus(TENANT)).resolves.toMatchObject(
+        {
+          status: 'cancelled',
+          cancelAtPeriodEnd: true,
+          currentPeriodEnd: f.state.sub.current_period_end,
+        },
+      );
+      prisma.tenant_subscription.updateMany.mockResolvedValue({ count: 0 });
+      prisma.tenant_subscription.findMany.mockResolvedValue([]);
+      await service.handleExpiration();
+      for (const [arg] of prisma.tenant_subscription.updateMany.mock.calls) {
+        expect(arg.data.status).not.toBe(SubscriptionStatus.ACTIVE);
+      }
+      assertNoForbiddenWrites();
+      expect(history()).toBe(before);
+    });
+  });
+
+  it('BP-SAAS-RENEW-AC-001 creates at most one term and one reconcilable collection intent under concurrent renewals', async () => {
+    expect((service as any).renew).toBeUndefined();
+    const f = makeTx();
+    const renewals = new SaasRenewalService(asPrisma(f), lifecycleAudit(f));
+    const body = (intentId: string) => ({
+      intent_id: intentId,
+      base_version: 3,
+      term_no: 1,
+      starts_at: '2027-01-31T00:00:00.000Z',
+      ends_at: '2027-02-28T00:00:00.000Z',
+      plan_version_id: 'plan-v1',
+      price_version_id: 'price-v1',
+      currency: 'KES',
+      amount: '1500.00',
+      method: 'manual' as const,
+    });
+    const job = { userId: null, kind: 'job' as const };
+    const A = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+    const B = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+
+    // Two scheduler instances fire at once.
+    const outcomes = await Promise.allSettled([
+      renewals.renew(SUB_ID, body(A), job),
+      renewals.renew(SUB_ID, body(B), job),
+    ]);
+    const won = outcomes.filter((o) => o.status === 'fulfilled');
+    expect(won.length).toBeGreaterThanOrEqual(1);
+    for (const o of outcomes) {
+      if (o.status === 'rejected') {
+        expect(o.reason).toMatchObject({ code: 'SUBSCRIPTION.STALE_VERSION' });
+      }
+    }
+    expect(f.terms).toHaveLength(1);
+    expect(f.intents).toHaveLength(1);
+
+    // Each scheduler's retry converges on the one committed pair.
+    const retryA = await renewals.renew(SUB_ID, body(A), job);
+    const retryB = await renewals.renew(SUB_ID, body(B), job);
+    expect(retryA.term.id).toBe(f.terms[0].id);
+    expect(retryB.term.id).toBe(f.terms[0].id);
+    expect(retryB.collection_intent.id).toBe(f.intents[0].id);
+    expect(f.terms).toHaveLength(1);
+    expect(f.intents).toHaveLength(1);
+
+    // The one intent is reconcilable and creating it renewed nothing; the
+    // term keeps the price version it was created under.
+    expect(f.intents[0]).toMatchObject({ status: 'pending' });
+    expect(f.terms[0]).toMatchObject({ price_version_id: 'price-v1' });
+    expect(f.state.sub.current_period_end).toEqual(
+      new Date('2027-01-31T00:00:00Z'),
+    );
+
+    // The legacy hourly sweep never creates a term or a collection intent.
+    const assertNoForbiddenWrites = trackForbiddenWrites();
+    prisma.tenant_subscription.updateMany.mockResolvedValue({ count: 0 });
+    prisma.tenant_subscription.findMany.mockResolvedValue([]);
+    await service.handleExpiration();
+    assertNoForbiddenWrites();
+    expect(f.terms).toHaveLength(1);
+    expect(f.intents).toHaveLength(1);
   });
 });

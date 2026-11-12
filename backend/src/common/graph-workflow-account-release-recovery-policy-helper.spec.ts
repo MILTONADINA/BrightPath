@@ -9,9 +9,23 @@ import {
   semanticDigest,
   termActivatesOnReconcile,
   validateCancellationEffectiveAt,
+  type IntentFact,
   type PastDueEntryInput,
   type PolicySnapshot,
 } from './graph-workflow-account-release-recovery-policy-helper';
+import { readFileSync } from 'fs';
+import {
+  ACTIVE_RELEASE_PROFILE,
+  RELEASE_OPERATION_CATALOGUE,
+  admitOperation,
+  findBinding,
+  type ReleaseProfileSnapshot,
+} from '../subscriptions/release/release-operation-catalogue';
+import {
+  SAAS_LIFECYCLE_GUARD_INVENTORY,
+  guardMutationSummary,
+  type MutationRecord,
+} from '../subscriptions/lifecycle/saas-lifecycle-guard-inventory';
 
 const policy: PolicySnapshot = {
   id: 'p1',
@@ -287,4 +301,359 @@ describe('feature 93 policy helper', () => {
 
 function now(): Date {
   return new Date('2027-03-01T00:00:00Z');
+}
+
+/**
+ * Feature 93 Test Coverage Map, task D2: one anchor per acceptance id. Each
+ * case drives the pure decision functions, the release-operation catalogue and
+ * the guard inventory together; none of them performs I/O.
+ */
+describe('Graph workflow-account-release-recovery policy helper', () => {
+  const saasLabelledProfile: ReleaseProfileSnapshot = {
+    profile_id: 'fixture-saas-family',
+    // A family label, a wildcard, a plan string and a parent requirement are
+    // listed as if they were operation ids; none of them is one.
+    enabled_operation_ids: [
+      'SAAS',
+      'saas.*',
+      'plan:premium',
+      'BP-BLUEPRINT-0487-001',
+      'saas.subscription.cancel',
+    ],
+    granted_groups: ['SAAS'],
+    labels: ['SAAS', 'plan:premium'],
+    signed_decision: true,
+  };
+
+  it('BP-BLUEPRINT-0487-AC-001 denies account link and release operations activated through a SaaS family label', () => {
+    const link = admitOperation('account.identity.link', saasLabelledProfile);
+    const release = admitOperation(
+      'release.activation.apply',
+      saasLabelledProfile,
+    );
+    expect(link).toEqual({
+      admitted: false,
+      refusals: ['NOT_ENABLED', 'GROUP_AUTHORITY_ABSENT'],
+    });
+    expect(release).toEqual({
+      admitted: false,
+      refusals: ['NOT_ENABLED', 'GROUP_AUTHORITY_ABSENT'],
+    });
+    // The label itself is not catalogued, so it can never be "admitted".
+    expect(admitOperation('SAAS', saasLabelledProfile).refusals).toEqual([
+      'NOT_CATALOGUED',
+    ]);
+    // Enabling the exact id is still not enough without its own group.
+    expect(
+      admitOperation('account.identity.link', {
+        ...saasLabelledProfile,
+        enabled_operation_ids: ['account.identity.link'],
+      }).refusals,
+    ).toEqual(['GROUP_AUTHORITY_ABSENT']);
+    // Three groups, each with its own row and authority.
+    const linkRow = findBinding('account.identity.link')!;
+    const releaseRow = findBinding('release.activation.apply')!;
+    const saasRow = findBinding('saas.subscription.cancel')!;
+    expect(new Set([linkRow.group, releaseRow.group, saasRow.group])).toEqual(
+      new Set(['ACCOUNT_IDENTITY', 'RELEASE_CONTROL', 'SAAS']),
+    );
+    expect(
+      new Set([linkRow.authority, releaseRow.authority, saasRow.authority])
+        .size,
+    ).toBe(3);
+    expect(linkRow.acceptance_id).toBe('BP-BLUEPRINT-0487-AC-001');
+    // The exact SaaS operation the profile does name is admitted, which shows
+    // the denial above is about the label, not a profile that admits nothing.
+    expect(
+      admitOperation('saas.subscription.cancel', saasLabelledProfile).admitted,
+    ).toBe(true);
+  });
+
+  it('BP-BLUEPRINT-0488-AC-001 keeps a directly invoked prototype handler denied despite module presence', () => {
+    const prototypes = RELEASE_OPERATION_CATALOGUE.filter((b) => b.prototype);
+    expect(prototypes.map((b) => `${b.method} ${b.path}`)).toEqual(
+      expect.arrayContaining(['POST /entitlements/subscription']),
+    );
+    for (const b of prototypes) {
+      // Even a profile that lists the exact id, grants its group and carries
+      // a signed decision cannot reach a prototype handler.
+      const r = admitOperation(b.catalogue_operation_id, {
+        profile_id: 'fixture-everything',
+        enabled_operation_ids: [b.catalogue_operation_id],
+        granted_groups: ['SAAS', 'ACCOUNT_IDENTITY', 'RELEASE_CONTROL'],
+        labels: ['SAAS', 'feature-flag:on'],
+        signed_decision: true,
+      });
+      expect(r).toEqual({ admitted: false, refusals: ['NOT_ENABLED'] });
+      expect(
+        admitOperation(b.catalogue_operation_id, ACTIVE_RELEASE_PROFILE)
+          .admitted,
+      ).toBe(false);
+    }
+  });
+
+  it('BP-BLUEPRINT-0491-AC-001 fails the acceptance when one controlling guard is removed and passes when restored', () => {
+    const guard = SAAS_LIFECYCLE_GUARD_INVENTORY.find(
+      (g) => g.guard_id === 'G93-RENEW-CONTIGUOUS',
+    )!;
+    expect(guard.location).toContain('#evaluateRenewalRequest');
+    // The inventoried anchor lives in this file.
+    const ownSource = readFileSync(__filename, 'utf8');
+    for (const anchor of guard.anchors) {
+      expect(ownSource).toContain(anchor.split(' :: ')[1]);
+    }
+
+    type Evaluate = typeof evaluateRenewalRequest;
+    // The invalid case of the anchor: a term that does not start where the
+    // previous term ended.
+    const acceptance = (evaluate: Evaluate) =>
+      evaluate({
+        status: 'active',
+        cancelAtPeriodEnd: false,
+        previousEnd: periodEnd,
+        startsAt: afterGrace,
+        endsAt: new Date('2027-03-04T00:00:00Z'),
+        amount: '1500.00',
+      }).includes('TERM_NOT_CONTIGUOUS');
+    // Mutation: exactly this guard is removed, every other refusal is kept.
+    const mutated: Evaluate = (input) =>
+      evaluateRenewalRequest(input).filter((r) => r !== 'TERM_NOT_CONTIGUOUS');
+
+    expect(acceptance(evaluateRenewalRequest)).toBe(true);
+    expect(acceptance(mutated)).toBe(false);
+    expect(acceptance(evaluateRenewalRequest)).toBe(true);
+
+    // The record of a drill: a surviving mutation is counted and a kill must
+    // name its failing test and restoring change.
+    const killed: MutationRecord = {
+      guard_id: guard.guard_id,
+      mutation: 'drop TERM_NOT_CONTIGUOUS from evaluateRenewalRequest',
+      failing_tests: [guard.anchors[0]],
+      restoring_change: 'restore TERM_NOT_CONTIGUOUS refusal',
+      drill_status: 'KILLED',
+    };
+    const summary = guardMutationSummary([
+      killed,
+      { ...killed, guard_id: 'G93-PASTDUE-SKEW', drill_status: 'SURVIVED' },
+    ]);
+    expect(summary.guard_mutation_survivors_total).toBe(1);
+    expect(summary.incomplete_kills).toEqual([]);
+    expect(summary.missing_records).not.toContain('G93-RENEW-CONTIGUOUS');
+  });
+
+  it('BP-SAAS-CANCEL-AC-001 conserves exact money on concurrent renewal pending effect and lost response without deleting the tenant', () => {
+    const dbNow = new Date('2027-01-10T00:00:00Z');
+    const effectiveAt = new Date('2027-01-31T00:00:00Z');
+    const intents: IntentFact[] = [
+      { status: 'settled', amount: '0.10', currency: 'KES' },
+      { status: 'settled', amount: '0.20', currency: 'KES' },
+      // The concurrent renewal's collection intent is still pending.
+      { status: 'pending', amount: '1500.01', currency: 'KES' },
+      // A disputed failed charge moves no money.
+      { status: 'failed', amount: '99', currency: 'KES', disputed: true },
+      // The lost provider response left an indeterminate effect.
+      { status: 'indeterminate', amount: '10.05', currency: 'USD' },
+    ];
+    expect(
+      validateCancellationEffectiveAt(effectiveAt, dbNow, policy),
+    ).toBeNull();
+
+    const first = cancellationConsequences(intents);
+    expect(first).toEqual([
+      {
+        currency: 'KES',
+        settled: '0.300000',
+        outstanding: '1500.010000',
+        refunded: '0.000000',
+        forgiven: '0.000000',
+      },
+      {
+        currency: 'USD',
+        settled: '0.000000',
+        outstanding: '10.050000',
+        refunded: '0.000000',
+        forgiven: '0.000000',
+      },
+    ]);
+    // Lost-response retry: the same request digests identically and the
+    // stated consequences are byte-identical.
+    const request = { effective_at: effectiveAt.toISOString(), reason: 'x' };
+    expect(semanticDigest({ ...request })).toBe(semanticDigest(request));
+    expect(cancellationConsequences([...intents].reverse())).toEqual(first);
+    // The pending and indeterminate effects stay reconcilable.
+    expect(canReconcileIntent('pending', 'settled')).toBe(true);
+    expect(canReconcileIntent('indeterminate', 'settled')).toBe(true);
+    // The consequence names money only: no tenant, user or data action.
+    for (const row of first) {
+      expect(Object.keys(row).sort()).toEqual([
+        'currency',
+        'forgiven',
+        'outstanding',
+        'refunded',
+        'settled',
+      ]);
+    }
+  });
+
+  it('BP-SAAS-PAST-DUE-AC-001 never fabricates settlement or removes minimum rights on ambiguous payment skew dispute or outage', () => {
+    const nearBoundary = new Date(periodEnd.getTime() + 72 * 3_600_000 + 1000);
+    const r = evaluatePastDueEntry(
+      entry({
+        dbNow: nearBoundary,
+        intents: [
+          {
+            status: 'pending',
+            amount: '1',
+            currency: 'KES',
+            method: 'provider',
+          },
+          {
+            status: 'indeterminate',
+            amount: '1',
+            currency: 'KES',
+            method: 'provider',
+          },
+          {
+            status: 'failed',
+            amount: '1',
+            currency: 'KES',
+            disputed: true,
+            method: 'manual',
+          },
+        ],
+        providerHealth: 'outage',
+      }),
+    );
+    expect(r.allowed).toBe(false);
+    expect(r.refusals).toEqual(
+      expect.arrayContaining([
+        'WITHIN_GRACE',
+        'PAYMENT_PENDING',
+        'PAYMENT_INDETERMINATE',
+        'DISPUTE_OPEN',
+        'PROVIDER_OUTAGE',
+      ]),
+    );
+    // Exit never invents a settlement from an ambiguous intent.
+    expect(
+      evaluatePastDueExit({
+        status: 'past_due',
+        intents: [{ status: 'indeterminate', amount: '1', currency: 'KES' }],
+        settlementEvidenceRef: 'ev-1',
+      }),
+    ).toEqual({
+      allowed: false,
+      refusals: ['PAYMENT_INDETERMINATE', 'SETTLEMENT_NOT_RECORDED'],
+    });
+    // Sign-in, recovery, dispute, data access and safety stay available even
+    // under a policy that names no extra rights.
+    for (const op of [
+      'auth.sign_in',
+      'auth.recovery',
+      'saas.billing.dispute',
+      'tenant.records.read_own',
+      'tenant.data_return.request',
+      'safety.emergency_communications',
+    ]) {
+      expect(isRetainedDuringRestriction(op, { minimum_rights: [] })).toBe(
+        true,
+      );
+    }
+  });
+
+  it('BP-SAAS-REACTIVATE-AC-001 blocks reactivation on stale profile or indeterminate effects without rewriting history', () => {
+    const input = deepFreeze({
+      priorProfileCurrent: false,
+      indeterminateEffects: 2,
+      evidenceExpiresAt: new Date('2027-01-01T00:00:00Z'),
+      dbNow: now(),
+      usage: { students: 600, staff: 1, storageBytes: 0 },
+      limits: { students: 500, staff: null, storageBytes: null },
+      artifactsCompatible: false,
+    });
+    const before = JSON.stringify(input);
+    expect(evaluateReactivationEligibility(input)).toEqual([
+      'PROFILE_STALE',
+      'INDETERMINATE_EFFECT',
+      'EVIDENCE_EXPIRED',
+      'QUOTA_EXCEEDED',
+      'ARTIFACT_INCOMPATIBLE',
+    ]);
+    // A frozen input did not throw and is byte-identical afterwards.
+    expect(JSON.stringify(input)).toBe(before);
+    // Either blocker alone still blocks.
+    const eligible = {
+      ...input,
+      priorProfileCurrent: true,
+      indeterminateEffects: 0,
+      evidenceExpiresAt: new Date('2028-01-01T00:00:00Z'),
+      usage: { students: 1, staff: 1, storageBytes: 0 },
+      artifactsCompatible: true,
+    };
+    expect(evaluateReactivationEligibility(eligible)).toEqual([]);
+    expect(
+      evaluateReactivationEligibility({
+        ...eligible,
+        priorProfileCurrent: false,
+      }),
+    ).toEqual(['PROFILE_STALE']);
+    expect(
+      evaluateReactivationEligibility({ ...eligible, indeterminateEffects: 1 }),
+    ).toEqual(['INDETERMINATE_EFFECT']);
+  });
+
+  it('BP-SAAS-RENEW-AC-001 creates at most one term and one reconcilable collection intent under concurrent renewals', () => {
+    const term = {
+      subscriptionId: 'sub-1',
+      term_no: 1,
+      starts_at: periodEnd.toISOString(),
+      ends_at: '2027-02-28T00:00:00.000Z',
+      price_version_id: 'price-v1',
+      currency: 'KES',
+      amount: '1500.00',
+    };
+    // Two schedulers carry their own intent ids; the term digest excludes
+    // them, so both name the same term and converge on it.
+    expect(semanticDigest({ ...term })).toBe(
+      semanticDigest(Object.fromEntries(Object.entries(term).reverse())),
+    );
+    // A changed price version is a different request, never a silent rewrite.
+    expect(semanticDigest({ ...term, price_version_id: 'price-v2' })).not.toBe(
+      semanticDigest(term),
+    );
+    const request = {
+      status: 'active',
+      cancelAtPeriodEnd: false,
+      startsAt: periodEnd,
+      endsAt: new Date(term.ends_at),
+      amount: term.amount,
+    };
+    expect(
+      evaluateRenewalRequest({ ...request, previousEnd: periodEnd }),
+    ).toEqual([]);
+    // Once the first term exists, a second term for the same window is refused.
+    expect(
+      evaluateRenewalRequest({
+        ...request,
+        previousEnd: new Date(term.ends_at),
+      }),
+    ).toContain('TERM_NOT_CONTIGUOUS');
+    // The one intent is reconcilable; only settlement with evidence renews,
+    // and a settled intent cannot be reconciled again by a duplicate callback.
+    expect(canReconcileIntent('pending', 'settled')).toBe(true);
+    expect(termActivatesOnReconcile('pending', 'provider-accepted')).toBe(
+      false,
+    );
+    expect(termActivatesOnReconcile('settled', 'bank-slip-1')).toBe(true);
+    expect(canReconcileIntent('settled', 'settled')).toBe(false);
+  });
+});
+
+function deepFreeze<T>(value: T): T {
+  if (value && typeof value === 'object' && !(value instanceof Date)) {
+    for (const v of Object.values(value as Record<string, unknown>))
+      deepFreeze(v);
+    Object.freeze(value);
+  }
+  return value;
 }

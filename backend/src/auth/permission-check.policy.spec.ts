@@ -2,6 +2,10 @@ import {
   callerMayEvaluateOthers,
   evaluatePermissionCheck,
 } from './permission-check.policy';
+import {
+  catalogueOperationOf,
+  evaluateReleaseAwarePermissionCheck,
+} from './release-operation-permission-check.helper';
 
 /**
  * INV-SEC-003 — every branch of an authorization decision needs a test that
@@ -280,5 +284,95 @@ describe('callerMayEvaluateOthers', () => {
     expect(callerMayEvaluateOthers(['admin'])).toBe(true);
     expect(callerMayEvaluateOthers(['librarian'])).toBe(false);
     expect(callerMayEvaluateOthers(['teacher'])).toBe(false);
+  });
+});
+
+/**
+ * Feature 93 Test Coverage Map, task D3 (US-93.1): a SaaS family label, a plan
+ * string or a role is never release authority for an account-link or
+ * release-control operation.
+ */
+describe('permission check policy', () => {
+  const OPERATIONS = ['account.identity.link', 'release.activation.apply'];
+  const SAAS_LABELS = [
+    'SAAS',
+    'saas',
+    'plan:premium',
+    'premium',
+    'BP-SAAS-CANCEL-001',
+    'saas.subscription.cancel',
+  ];
+
+  it('BP-BLUEPRINT-0487-AC-001 denies account link and release operations activated through a SaaS family label', () => {
+    for (const operation of OPERATIONS) {
+      for (const request of [
+        { action: operation },
+        { action: 'create', entityType: operation },
+      ]) {
+        // Labels are not roles: the ordinary policy already denies them.
+        expect(evaluatePermissionCheck(SAAS_LABELS, request)).toBe(false);
+        expect(evaluateReleaseAwarePermissionCheck(SAAS_LABELS, request)).toBe(
+          false,
+        );
+        // A blanket-admin role is not release authority either: the active
+        // release profile admits neither operation.
+        for (const roles of [['admin'], ['platform_admin'], ['owner']]) {
+          expect(evaluateReleaseAwarePermissionCheck(roles, request)).toBe(
+            false,
+          );
+        }
+        expect(catalogueOperationOf(request)).toBe(operation);
+      }
+    }
+
+    // A profile carrying the SaaS label and SaaS group still admits nothing
+    // outside the SaaS group.
+    const saasProfile = {
+      profile_id: 'fixture-saas-family',
+      enabled_operation_ids: ['SAAS', 'saas.*', ...SAAS_LABELS],
+      granted_groups: ['SAAS'] as const,
+      labels: SAAS_LABELS,
+      signed_decision: true,
+    };
+    for (const operation of OPERATIONS) {
+      expect(
+        evaluateReleaseAwarePermissionCheck(
+          ['admin'],
+          { action: operation },
+          saasProfile,
+        ),
+      ).toBe(false);
+    }
+
+    // Only the operation's own exact id plus its own group admits it, and
+    // even then a label is still not a role.
+    const linkProfile = {
+      profile_id: 'fixture-identity',
+      enabled_operation_ids: ['account.identity.link'],
+      granted_groups: ['ACCOUNT_IDENTITY'] as const,
+      signed_decision: true,
+    };
+    expect(
+      evaluateReleaseAwarePermissionCheck(
+        ['admin'],
+        { action: 'account.identity.link' },
+        linkProfile,
+      ),
+    ).toBe(true);
+    expect(
+      evaluateReleaseAwarePermissionCheck(
+        SAAS_LABELS,
+        { action: 'account.identity.link' },
+        linkProfile,
+      ),
+    ).toBe(false);
+
+    // A request naming no catalogued operation is answered unchanged.
+    expect(catalogueOperationOf({ action: 'delete.students' })).toBeNull();
+    expect(
+      evaluateReleaseAwarePermissionCheck(['admin'], {
+        action: 'delete.students',
+      }),
+    ).toBe(evaluatePermissionCheck(['admin'], { action: 'delete.students' }));
   });
 });

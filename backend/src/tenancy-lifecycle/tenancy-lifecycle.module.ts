@@ -1,0 +1,117 @@
+import { Module } from '@nestjs/common';
+import { SupabaseModule } from '../supabase/supabase.module';
+import { PrismaModule } from '../prisma/prisma.module';
+import { CacheModule } from '../cache/cache.module';
+import {
+  DenyAllTenancyLifecycleGrants,
+  TENANCY_LIFECYCLE_GRANTS,
+  TENANCY_LIFECYCLE_STEP_UP,
+  TenancyLifecycleAuthority,
+  UnverifiedTenancyLifecycleStepUp,
+} from './tenancy-lifecycle-authority.port';
+import {
+  COLLECTION_EVIDENCE,
+  UnconfiguredCollectionEvidence,
+} from './collection-evidence.port';
+import { TenantRestrictionController } from './tenant-restriction.controller';
+import { TenantRestrictionService } from './tenant-restriction.service';
+import { CommercialOfferController } from './commercial-offer.controller';
+import { CommercialOfferService } from './commercial-offer.service';
+import { TenantOffersController } from './tenant-offers.controller';
+import { TenantSubscriptionTermsController } from './tenant-subscription-terms.controller';
+import { SubscriptionActivationService } from './subscription-activation.service';
+import { TenantTrialService } from './tenant-trial.service';
+import { SchoolRenameController } from './school-rename.controller';
+import { SchoolRenameService } from './school-rename.service';
+import { SchoolCreateController } from './school-create.controller';
+import { SchoolCreateService } from './school-create.service';
+import { SchoolArchiveController } from './school-archive.controller';
+import { SchoolArchiveService } from './school-archive.service';
+import { QuotaReservationService } from './quota-reservation.service';
+import { AuthorityGenerationService } from './authority-generation.service';
+import { AuthorityGenerationGuard } from './authority-generation.guard';
+import {
+  DenyAllRetainedPathGrants,
+  NoRetainedPathPolicy,
+  RETAINED_PATH_GRANTS,
+  RETAINED_PATH_POLICY,
+} from './revocation-effect.helper';
+import {
+  CUSTODY_EXCEPTION_GRANTS,
+  CUSTODY_POLICY_SOURCE,
+  DenyAllCustodyExceptionGrants,
+  NoCustodyPolicy,
+} from './revocation-custody.policy';
+import { EntitlementSuspensionController } from './entitlement-suspension.controller';
+import { EntitlementSuspensionService } from './entitlement-suspension.service';
+import { TenantCancellationController } from './tenant-cancellation.controller';
+import { TenantCancellationService } from './tenant-cancellation.service';
+import { TENANT_BILLING_STOP, UnconfiguredTenantBillingStop } from './tenant-cancellation.helper';
+import { LifecycleTimelineController } from './lifecycle-timeline.controller';
+import { LifecycleTimelineService } from './lifecycle-timeline.service';
+import { LifecycleBoundaryGuard } from './lifecycle-boundary.guard';
+import { SchoolMoveController } from './school-move.controller';
+import { SchoolMoveService } from './school-move.service';
+import { StaffTransferController } from './staff-transfer.controller';
+import { StaffTransferService } from './staff-transfer.service';
+
+/**
+ * Feature 36 tenancy lifecycle. Grants, step-up and collection evidence are
+ * deny/indeterminate by default: every effectful operation stays disabled until
+ * an owner-approved source replaces the default provider.
+ */
+@Module({
+  imports: [SupabaseModule, PrismaModule, CacheModule],
+  controllers: [
+    TenantRestrictionController,
+    CommercialOfferController,
+    TenantOffersController,
+    TenantSubscriptionTermsController,
+    SchoolRenameController,
+    SchoolCreateController,
+    SchoolArchiveController,
+    EntitlementSuspensionController,
+    TenantCancellationController,
+    LifecycleTimelineController,
+    SchoolMoveController,
+    StaffTransferController,
+  ],
+  providers: [
+    { provide: TENANCY_LIFECYCLE_GRANTS, useClass: DenyAllTenancyLifecycleGrants },
+    { provide: TENANCY_LIFECYCLE_STEP_UP, useClass: UnverifiedTenancyLifecycleStepUp },
+    { provide: COLLECTION_EVIDENCE, useClass: UnconfiguredCollectionEvidence },
+    TenancyLifecycleAuthority,
+    TenantRestrictionService,
+    CommercialOfferService,
+    SubscriptionActivationService,
+    TenantTrialService,
+    SchoolRenameService,
+    SchoolCreateService,
+    SchoolArchiveService,
+    QuotaReservationService,
+    AuthorityGenerationService,
+    AuthorityGenerationGuard,
+    { provide: RETAINED_PATH_POLICY, useClass: NoRetainedPathPolicy },
+    { provide: RETAINED_PATH_GRANTS, useClass: DenyAllRetainedPathGrants },
+    { provide: CUSTODY_POLICY_SOURCE, useClass: NoCustodyPolicy },
+    { provide: CUSTODY_EXCEPTION_GRANTS, useClass: DenyAllCustodyExceptionGrants },
+    { provide: TENANT_BILLING_STOP, useClass: UnconfiguredTenantBillingStop },
+    EntitlementSuspensionService,
+    TenantCancellationService,
+    LifecycleTimelineService,
+    LifecycleBoundaryGuard,
+    SchoolMoveService,
+    StaffTransferService,
+  ],
+  exports: [
+    QuotaReservationService,
+    AuthorityGenerationService,
+    AuthorityGenerationGuard,
+    RETAINED_PATH_POLICY,
+    RETAINED_PATH_GRANTS,
+    CUSTODY_POLICY_SOURCE,
+    CUSTODY_EXCEPTION_GRANTS,
+    LifecycleBoundaryGuard,
+  ],
+})
+export class TenancyLifecycleModule {}

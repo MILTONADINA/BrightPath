@@ -21,6 +21,9 @@ const PlatformRevenueDashboard = lazyWithRetry(() => import("@/pages/platform/Pl
 const EmailSmsConfiguration = lazyWithRetry(() => import("@/pages/platform/EmailSmsConfiguration"), "EmailSmsConfiguration");
 const DatabaseBrowser = lazyWithRetry(() => import("@/pages/platform/DatabaseBrowser"), "DatabaseBrowser");
 const TenantDetailPage = lazyWithRetry(() => import("@/pages/platform/TenantDetailPage"), "TenantDetailPage");
+const PlatformTenantRestriction = lazyWithRetry(() => import("@/pages/tenancy-lifecycle/PlatformTenantRestrictionPage"), "PlatformTenantRestriction");
+const PlatformTenantLifecycle = lazyWithRetry(() => import("@/pages/tenancy-lifecycle/platform/PlatformTenantLifecyclePage"), "PlatformTenantLifecycle");
+const CommercialOffers = lazyWithRetry(() => import("@/pages/tenancy-lifecycle/platform/CommercialOffersPage"), "CommercialOffers");
 const ApiKeysManagement = lazyWithRetry(() => import("@/pages/platform/ApiKeysManagement"), "ApiKeysManagement");
 const BackupRestoreConsole = lazyWithRetry(() => import("@/pages/platform/BackupRestoreConsole"), "BackupRestoreConsole");
 const SupportTicketsDashboard = lazyWithRetry(() => import("@/pages/platform/SupportTicketsDashboard"), "SupportTicketsDashboard");
@@ -69,6 +72,10 @@ export const platformRoutes: RouteObject[] = [
   rbacRoute("/platform-admin/dashboard", PlatformAdminDashboard),
   rbacRoute("/platform-admin/tenants", Tenants),
   rbacRoute("/platform-admin/tenants/:id", TenantDetailPage),
+  rbacRoute("/platform-admin/tenants/:id/restriction", PlatformTenantRestriction),
+  // Feature 36: operator lifecycle timeline/actions and the versioned offer catalogue.
+  rbacRoute("/platform-admin/tenants/:id/lifecycle", PlatformTenantLifecycle),
+  rbacRoute("/platform-admin/commercial-offers", CommercialOffers),
   rbacRoute("/platform-admin/subscriptions", Subscriptions),
   rbacRoute("/platform-admin/transfers", Transfers),
   rbacRoute("/platform-admin/presets", Presets),

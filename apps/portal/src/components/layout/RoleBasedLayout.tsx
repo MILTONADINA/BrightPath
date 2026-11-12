@@ -12,6 +12,7 @@ import { PWAInstallPrompt } from "@/components/pwa/PWAInstallPrompt";
 import { BottomNav } from "@/components/mobile/BottomNav";
 import { SkipToContent } from "@/components/accessibility/SkipToContent";
 import { HelpReportFAB } from "@/components/common/HelpReportFAB";
+import { TenantRestrictedBanner } from "@/components/tenancy-lifecycle/TenantRestrictedBanner";
 
 export function RoleBasedLayout() {
   return (
@@ -24,6 +25,8 @@ export function RoleBasedLayout() {
 
         <Box component="main" id="main-content" tabIndex={-1} sx={{ flex: 1, overflowY: 'auto', bgcolor: 'background.default', p: { xs: 2, sm: 2, md: 2.5, lg: 3 } }}>
           <Box sx={{ mx: 'auto', maxWidth: '80rem', width: '100%' }}>
+            {/* Feature 36 FR-023: the single restricted-tenant banner, mounted once. */}
+            <TenantRestrictedBanner />
             <Outlet />
           </Box>
         </Box>

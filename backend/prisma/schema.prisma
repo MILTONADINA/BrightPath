@@ -4430,6 +4430,7 @@ model organizations {
   updated_at                  DateTime                      @default(now()) @db.Timestamptz(6)
   parent_organization_id      String?                       @db.Uuid
   is_active                   Boolean?                      @default(true)
+  archived_at                 DateTime?                     @db.Timestamptz(6)
   asset_categories            asset_categories[]
   announcements               announcements[]
   assets                      assets[]
@@ -12954,5 +12955,547 @@ model custody_evidence_receipts {
 
   @@unique([claim, evidence_digest], map: "custody_evidence_receipts_claim_digest_key")
   @@index([claim, created_at(sort: Desc)], map: "idx_custody_evidence_receipts_claim_created")
+  @@schema("public")
+}
+
+/// Feature 36 FR-022: tenant restriction windows (restrict/suspend, lift). FKs in SQL.
+model tenant_restrictions {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id         String    @db.Uuid
+  kind              String    @db.VarChar(16)
+  state             String    @db.VarChar(16)
+  effective_at      DateTime  @db.Timestamptz(6)
+  reason            String
+  restricted_by     String    @db.Uuid
+  lift_effective_at DateTime? @db.Timestamptz(6)
+  lift_reason       String?
+  lifted_by         String?   @db.Uuid
+  version           Int       @default(1)
+  created_at        DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@index([tenant_id, state], map: "idx_tenant_restrictions_tenant_state")
+  @@schema("public")
+}
+
+/// Feature 36 FR-022: append-only restrict/lift transition facts.
+model tenant_restriction_events {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id      String   @db.Uuid
+  restriction_id String   @db.Uuid
+  transition     String   @db.VarChar(16)
+  effective_at   DateTime @db.Timestamptz(6)
+  reason         String
+  actor_id       String   @db.Uuid
+  intent_id      String   @db.VarChar(128)
+  request_digest String   @db.VarChar(64)
+  created_at     DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "tenant_restriction_events_intent_key")
+  @@index([tenant_id, restriction_id], map: "idx_tenant_restriction_events_restriction")
+  @@index([tenant_id, created_at(sort: Desc), id(sort: Desc)], map: "idx_tenant_restriction_events_timeline")
+  @@schema("public")
+}
+
+/// Feature 36 FR-008: PLATFORM_CATALOGUE versioned commercial offers (no default row).
+model commercial_offers {
+  id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  offer_key          String    @db.VarChar(64)
+  version            Int
+  plan_code          String    @db.VarChar(100)
+  eligible_tenant_id String    @db.Uuid
+  cohort             String?   @db.VarChar(100)
+  country_code       String    @db.VarChar(2)
+  currency           String    @db.VarChar(3)
+  price_amount       Decimal?  @db.Decimal(14, 2)
+  billing_period     String    @db.VarChar(16)
+  tax_code           String    @db.VarChar(50)
+  tax_rate           Decimal   @db.Decimal(6, 4)
+  entitlements       Json
+  trial_days         Int?
+  trial_conversion   String?   @db.VarChar(16)
+  terms_ref          String    @db.VarChar(200)
+  state              String    @db.VarChar(16)
+  authored_by        String    @db.Uuid
+  approved_by        String?   @db.Uuid
+  approved_at        DateTime? @db.Timestamptz(6)
+  valid_from         DateTime  @db.Timestamptz(6)
+  valid_to           DateTime  @db.Timestamptz(6)
+  intent_id          String    @unique(map: "commercial_offers_intent_key") @db.VarChar(128)
+  request_digest     String    @db.VarChar(64)
+  created_at         DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([offer_key, version], map: "commercial_offers_key_version_key")
+  @@index([eligible_tenant_id, state], map: "idx_commercial_offers_tenant_state")
+  @@schema("public")
+}
+
+/// Feature 36 FR-006/FR-007: subscription terms created only by activation.
+model tenant_subscription_terms {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id      String    @db.Uuid
+  offer_id       String    @db.Uuid
+  offer_version  Int
+  state          String    @db.VarChar(20)
+  evidence_ref   String?   @db.VarChar(200)
+  effect_id      String    @unique(map: "tenant_subscription_terms_effect_key") @db.Uuid
+  intent_id      String    @db.VarChar(128)
+  request_digest String    @db.VarChar(64)
+  activated_by   String    @db.Uuid
+  activated_at   DateTime? @db.Timestamptz(6)
+  created_at     DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "tenant_subscription_terms_intent_key")
+  @@index([tenant_id, state], map: "idx_tenant_subscription_terms_tenant_state")
+  @@schema("public")
+}
+
+/// Feature 36 FR-011/FR-012: one trial per tenant, only from approved trial terms.
+model tenant_trials {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id      String   @unique(map: "tenant_trials_tenant_key") @db.Uuid
+  offer_id       String   @db.Uuid
+  offer_version  Int
+  starts_at      DateTime @db.Timestamptz(6)
+  ends_at        DateTime @db.Timestamptz(6)
+  conversion     String   @db.VarChar(16)
+  state          String   @db.VarChar(16)
+  intent_id      String   @db.VarChar(128)
+  request_digest String   @db.VarChar(64)
+  started_by     String   @db.Uuid
+  created_at     DateTime @default(now()) @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
+/// Feature 36 FR-016: append-only school display-name versions per leaf.
+model school_name_versions {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  version         Int
+  display_name    String   @db.VarChar(255)
+  previous_name   String   @db.VarChar(255)
+  intent_id       String   @db.VarChar(128)
+  request_digest  String   @db.VarChar(64)
+  actor_id        String   @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "school_name_versions_intent_key")
+  @@unique([organization_id, version], map: "school_name_versions_version_key")
+  @@index([tenant_id, organization_id], map: "idx_school_name_versions_scope")
+  @@schema("public")
+}
+
+/// Feature 36 FR-002: seat quota reservations held until outcome proof.
+model quota_reservations {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id      String    @db.Uuid
+  counter_key    String    @db.VarChar(32)
+  units          Int
+  state          String    @db.VarChar(16)
+  outcome_ref    String?   @db.VarChar(200)
+  intent_id      String    @db.VarChar(128)
+  request_digest String    @db.VarChar(64)
+  settled_at     DateTime? @db.Timestamptz(6)
+  created_at     DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "quota_reservations_intent_key")
+  @@index([tenant_id, counter_key, state], map: "idx_quota_reservations_held")
+  @@schema("public")
+}
+
+// Feature 36 FR-003: durable authority generations
+// (migration supabase/migrations/20261112070854_36_tenancy_lifecycle_controls.sql).
+// Tenant-scoped control-plane row: subject_kind 'tenant' (subject_id = tenant_id)
+// or 'principal'. No back-relation on `tenants` is required (the FK lives in SQL,
+// as for quota_reservations); add one only if the integrator prefers it.
+model authority_generations {
+  tenant_id    String   @db.Uuid
+  subject_kind String   @db.VarChar(16)
+  subject_id   String   @db.Uuid
+  generation   BigInt
+  last_reason  String   @db.VarChar(32)
+  created_at   DateTime @default(now()) @db.Timestamptz(6)
+  updated_at   DateTime @default(now()) @db.Timestamptz(6)
+
+  @@id([tenant_id, subject_kind, subject_id], map: "authority_generations_pkey")
+  @@schema("public")
+}
+
+// Feature 36 group g2-suspend-cancel-boundary: append to backend/prisma/schema.prisma
+// after the other feature-36 models. Matches
+// supabase/migrations/20261112065153_36_suspension_cancellation.sql.
+// Prisma `?` columns are nullable. No back-relations are added to the shared
+// tenants / tenant_subscription models (FKs live in SQL; backend predicates
+// tenant_id on every query).
+
+/// Feature 36 FR-010: PLATFORM_CATALOGUE versioned entitlement -> operation map (no default row).
+model entitlement_operation_maps {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  map_version     Int
+  entitlement_key String    @db.VarChar(100)
+  operation_id    String    @db.VarChar(128)
+  state           String    @db.VarChar(16)
+  source_ref      String    @db.VarChar(200)
+  approved_by     String?   @db.Uuid
+  approved_at     DateTime? @db.Timestamptz(6)
+  created_at      DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([map_version, entitlement_key, operation_id], map: "entitlement_operation_maps_entry_key")
+  @@index([map_version, state, entitlement_key], map: "idx_entitlement_operation_maps_version_state")
+  @@schema("public")
+}
+
+/// Feature 36 FR-010: suspension windows of a subscription's dependent entitlements.
+model entitlement_suspensions {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id         String    @db.Uuid
+  subscription_id   String    @db.Uuid
+  state             String    @db.VarChar(16)
+  entitlement_keys  String[]
+  mapped_operations String[]
+  map_version       Int
+  effective_at      DateTime  @db.Timestamptz(6)
+  reason            String
+  suspended_by      String    @db.Uuid
+  lift_effective_at DateTime? @db.Timestamptz(6)
+  lift_reason       String?
+  lifted_by         String?   @db.Uuid
+  version           Int       @default(1)
+  created_at        DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@index([tenant_id, state, effective_at(sort: Desc)], map: "idx_entitlement_suspensions_tenant_state")
+  @@schema("public")
+}
+
+/// Feature 36 FR-010: append-only suspend/lift transition facts.
+model entitlement_suspension_events {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  subscription_id String   @db.Uuid
+  suspension_id   String   @db.Uuid
+  transition      String   @db.VarChar(16)
+  effective_at    DateTime @db.Timestamptz(6)
+  reason          String
+  actor_id        String   @db.Uuid
+  intent_id       String   @db.VarChar(128)
+  request_digest  String   @db.VarChar(64)
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "entitlement_suspension_events_intent_key")
+  @@index([tenant_id, created_at(sort: Desc), id(sort: Desc)], map: "idx_entitlement_suspension_events_timeline")
+  @@schema("public")
+}
+
+/// Feature 36 FR-018: counsel-set cancellation policy per tenant agreement (O-36-1); no default row.
+model tenant_cancellation_policies {
+  id                       String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                String    @db.Uuid
+  version                  Int
+  notice_period_days       Int
+  appeal_period_days       Int
+  reactivation_window_days Int
+  retained_paths           String[]
+  source_ref               String    @db.VarChar(200)
+  state                    String    @db.VarChar(16)
+  approved_by              String?   @db.Uuid
+  approved_at              DateTime? @db.Timestamptz(6)
+  valid_from               DateTime  @db.Timestamptz(6)
+  valid_to                 DateTime? @db.Timestamptz(6)
+  created_at               DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, version], map: "tenant_cancellation_policies_version_key")
+  @@schema("public")
+}
+
+/// Feature 36 FR-018: cancellation of commercial service (never deletion).
+model tenant_cancellations {
+  id                          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                   String   @db.Uuid
+  subscription_id             String   @db.Uuid
+  policy_id                   String   @db.Uuid
+  policy_version              Int
+  state                       String   @db.VarChar(16)
+  requested_at                DateTime @db.Timestamptz(6)
+  notice_ends_at              DateTime @db.Timestamptz(6)
+  appeal_ends_at              DateTime @db.Timestamptz(6)
+  effective_at                DateTime @db.Timestamptz(6)
+  reactivation_eligible_until DateTime @db.Timestamptz(6)
+  retained_paths              String[]
+  billing_stop_state          String   @db.VarChar(16)
+  billing_stop_effect_id      String   @unique(map: "tenant_cancellations_effect_key") @db.Uuid
+  billing_stop_ref            String?  @db.VarChar(200)
+  billing_stop_attempts       Int      @default(0)
+  reason                      String
+  requested_by                String   @db.Uuid
+  intent_id                   String   @db.VarChar(128)
+  request_digest              String   @db.VarChar(64)
+  version                     Int      @default(1)
+  created_at                  DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "tenant_cancellations_intent_key")
+  @@schema("public")
+}
+
+/// Feature 36 FR-018: append-only cancellation facts.
+model tenant_cancellation_events {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  cancellation_id String   @db.Uuid
+  fact            String   @db.VarChar(32)
+  actor_id        String?  @db.Uuid
+  detail          Json     @default("{}")
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([tenant_id, created_at(sort: Desc), id(sort: Desc)], map: "idx_tenant_cancellation_events_timeline")
+  @@schema("public")
+}
+
+/// Feature 36 FR-023: provider effects initiated before a boundary, held indeterminate (never deleted).
+model lifecycle_indeterminate_effects {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id     String   @db.Uuid
+  boundary_kind String   @db.VarChar(16)
+  boundary_id   String   @db.Uuid
+  effect_ref    String   @db.VarChar(200)
+  effect_class  String   @db.VarChar(64)
+  state         String   @db.VarChar(16)
+  created_at    DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, effect_ref], map: "lifecycle_indeterminate_effects_ref_key")
+  @@schema("public")
+}
+
+/// Feature 36 FR-015: append-only school move facts (BP-SCHOOL-MOVE-001).
+/// Composite same-tenant FKs to organizations(tenant_id, id) live in the
+/// migration 20261112070854_36_tenancy_lifecycle_controls.sql; no Prisma
+/// relation fields are declared so no shared model needs a back-relation.
+model school_moves {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  from_parent_id  String   @db.Uuid
+  to_parent_id    String   @db.Uuid
+  reason          String
+  intent_id       String   @db.VarChar(128)
+  request_digest  String   @db.VarChar(64)
+  actor_id        String   @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "school_moves_intent_key")
+  @@index([tenant_id, organization_id, created_at], map: "idx_school_moves_scope")
+  @@schema("public")
+}
+
+/// Feature 36 FR-017: one attributable staff transfer transition
+/// (BP-STAFF-SCHOOL-TRANSFER-001). Append-only.
+model staff_school_transfers {
+  id                   String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id            String   @db.Uuid
+  staff_id             String   @db.Uuid
+  from_organization_id String   @db.Uuid
+  to_organization_id   String   @db.Uuid
+  effective_at         DateTime @db.Timestamptz(6)
+  reason               String
+  intent_id            String   @db.VarChar(128)
+  request_digest       String   @db.VarChar(64)
+  actor_id             String   @db.Uuid
+  created_at           DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "staff_school_transfers_intent_key")
+  @@index([tenant_id, staff_id, effective_at], map: "idx_staff_school_transfers_staff")
+  @@index([tenant_id, from_organization_id], map: "idx_staff_school_transfers_from")
+  @@index([tenant_id, to_organization_id], map: "idx_staff_school_transfers_to")
+  @@schema("public")
+}
+
+/// Feature 36 FR-017: effective-dated staff-to-school assignment history.
+/// Close-only (DB trigger); at most one open row per (tenant_id, staff_id) via
+/// the partial unique index staff_school_assignments_one_open (not expressible
+/// in Prisma). effective_from NULL = predates recorded history.
+model staff_school_assignments {
+  id                    String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id             String    @db.Uuid
+  staff_id              String    @db.Uuid
+  organization_id       String    @db.Uuid
+  effective_from        DateTime? @db.Timestamptz(6)
+  effective_to          DateTime? @db.Timestamptz(6)
+  opened_by_transfer_id String?   @db.Uuid
+  closed_by_transfer_id String?   @db.Uuid
+  created_at            DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@index([tenant_id, organization_id], map: "idx_staff_school_assignments_scope")
+  @@schema("public")
+}
+
+// Feature 36 g4 (slug claims, domain claims, deletion plans).
+// Matches supabase/migrations/20261112070854_36_tenancy_lifecycle_controls.sql.
+// Partial unique indexes (live slug, live tenant slug, live domain) exist in SQL
+// only: Prisma cannot declare them; the services rely on P2002 from the DB.
+// No back-relation is added to `tenants` (FKs live in SQL) so the shared
+// tenants model is not edited.
+
+model tenant_slug_claims {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id    String    @db.Uuid
+  slug         String    @db.VarChar(63)
+  state        String    @db.VarChar(16)
+  expires_at   DateTime? @db.Timestamptz(6)
+  confirmed_at DateTime? @db.Timestamptz(6)
+  released_at  DateTime? @db.Timestamptz(6)
+  claimed_by   String    @db.Uuid
+  version      Int       @default(1)
+  created_at   DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at   DateTime  @default(now()) @updatedAt @db.Timestamptz(6)
+
+  @@index([tenant_id, created_at(sort: Desc)], map: "tenant_slug_claims_tenant_idx")
+  @@schema("public")
+}
+
+model tenant_domain_claims {
+  id                   String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id            String    @db.Uuid
+  domain               String    @db.VarChar(253)
+  state                String    @db.VarChar(16)
+  challenge_ref        String?   @db.VarChar(256)
+  challenge_issued_at  DateTime? @db.Timestamptz(6)
+  challenge_expires_at DateTime? @db.Timestamptz(6)
+  proof_ref            String?   @unique(map: "tenant_domain_claims_proof_ref_key") @db.VarChar(256)
+  verified_at          DateTime? @db.Timestamptz(6)
+  removed_at           DateTime? @db.Timestamptz(6)
+  removal_reason       String?
+  claimed_by           String    @db.Uuid
+  version              Int       @default(1)
+  created_at           DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at           DateTime  @default(now()) @updatedAt @db.Timestamptz(6)
+
+  @@index([tenant_id, created_at(sort: Desc)], map: "tenant_domain_claims_tenant_idx")
+  @@schema("public")
+}
+
+model tenant_claim_events {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id      String   @db.Uuid
+  claim_kind     String   @db.VarChar(8)
+  claim_id       String   @db.Uuid
+  transition     String   @db.VarChar(16)
+  intent_id      String   @db.VarChar(128)
+  request_digest String   @db.Char(64)
+  actor_user_id  String   @db.Uuid
+  created_at     DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "tenant_claim_events_tenant_intent_key")
+  @@index([tenant_id, claim_kind, claim_id, created_at], map: "tenant_claim_events_claim_idx")
+  @@schema("public")
+}
+
+model tenant_deletion_plans {
+  id              String                       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String                       @db.Uuid
+  intent_id       String                       @db.VarChar(128)
+  request_digest  String                       @db.Char(64)
+  jurisdiction    String                       @db.Char(2)
+  state           String                       @db.VarChar(16)
+  purge_permitted Boolean
+  policy_ref      String?                      @db.VarChar(256)
+  policy_version  String?                      @db.VarChar(64)
+  holds_status    String                       @db.VarChar(8)
+  reason          String
+  requested_by    String                       @db.Uuid
+  version         Int                          @default(1)
+  created_at      DateTime                     @default(now()) @db.Timestamptz(6)
+  updated_at      DateTime                     @default(now()) @db.Timestamptz(6)
+  items           tenant_deletion_plan_items[]
+  runs            tenant_deletion_plan_runs[]
+
+  @@unique([tenant_id, intent_id], map: "tenant_deletion_plans_tenant_intent_key")
+  @@unique([id, tenant_id], map: "tenant_deletion_plans_id_tenant_key")
+  @@schema("public")
+}
+
+model tenant_deletion_plan_items {
+  id                    String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  plan_id               String                @db.Uuid
+  tenant_id             String                @db.Uuid
+  data_class            String                @db.VarChar(128)
+  store                 String                @db.VarChar(16)
+  planned_action        String                @db.VarChar(32)
+  outcome               String                @db.VarChar(16)
+  hold_ref              String?               @db.VarChar(256)
+  irreversible_omission String?
+  attempts              Int                   @default(0)
+  last_attempt_at       DateTime?             @db.Timestamptz(6)
+  created_at            DateTime              @default(now()) @db.Timestamptz(6)
+  plan                  tenant_deletion_plans @relation(fields: [plan_id, tenant_id], references: [id, tenant_id], onDelete: Restrict, onUpdate: NoAction, map: "tenant_deletion_plan_items_plan_fk")
+
+  @@unique([plan_id, store, data_class], map: "tenant_deletion_plan_items_inventory_key")
+  @@index([tenant_id, plan_id], map: "tenant_deletion_plan_items_tenant_idx")
+  @@schema("public")
+}
+
+model tenant_deletion_plan_runs {
+  id             String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id      String                @db.Uuid
+  plan_id        String                @db.Uuid
+  intent_id      String                @db.VarChar(128)
+  request_digest String                @db.Char(64)
+  result_state   String                @db.VarChar(16)
+  actor_user_id  String                @db.Uuid
+  created_at     DateTime              @default(now()) @db.Timestamptz(6)
+  plan           tenant_deletion_plans @relation(fields: [plan_id, tenant_id], references: [id, tenant_id], onDelete: Restrict, onUpdate: NoAction, map: "tenant_deletion_plan_runs_plan_fk")
+
+  @@unique([tenant_id, intent_id], map: "tenant_deletion_plan_runs_tenant_intent_key")
+  @@schema("public")
+}
+
+model tenant_deletion_tombstones {
+  id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  plan_id             String   @unique(map: "tenant_deletion_tombstones_plan_key") @db.Uuid
+  tenant_id           String   @db.Uuid
+  jurisdiction        String   @db.Char(2)
+  policy_ref          String?  @db.VarChar(256)
+  policy_version      String?  @db.VarChar(64)
+  disclosed_omissions Json     @default("[]")
+  created_at          DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([tenant_id], map: "tenant_deletion_tombstones_tenant_idx")
+  @@schema("public")
+}
+
+model school_creations {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  group_root_id   String   @db.Uuid
+  organization_id String   @db.Uuid
+  school_id       String   @db.Uuid
+  display_name    String   @db.VarChar(255)
+  school_type     String   @db.VarChar(50)
+  intent_id       String   @db.VarChar(128)
+  request_digest  String   @db.VarChar(64)
+  actor_id        String   @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "school_creations_intent_key")
+  @@unique([tenant_id, organization_id], map: "school_creations_leaf_key")
+  @@unique([tenant_id, school_id], map: "school_creations_profile_key")
+  @@index([tenant_id, group_root_id, created_at], map: "idx_school_creations_scope")
+  @@schema("public")
+}
+
+model school_archives {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  school_id       String   @db.Uuid
+  reason          String
+  archived_at     DateTime @db.Timestamptz(6)
+  intent_id       String   @db.VarChar(128)
+  request_digest  String   @db.VarChar(64)
+  actor_id        String   @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "school_archives_intent_key")
+  @@unique([tenant_id, organization_id], map: "school_archives_leaf_key")
+  @@index([tenant_id, organization_id, created_at], map: "idx_school_archives_scope")
   @@schema("public")
 }

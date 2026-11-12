@@ -81,19 +81,21 @@ describe('OrganizationPlanWriteService', () => {
     );
   });
 
-  it('upserts the subscription onto the new (free) plan', async () => {
+  it('moves an existing good-standing subscription onto a cheaper plan (plan only)', async () => {
     prisma.plan_catalog.findUnique.mockResolvedValue({
       id: 'p1',
       is_active: true,
       monthly_price_cents: 0,
     });
-    prisma.tenant_subscription.findUnique.mockResolvedValue(null);
-    prisma.tenant_subscription.upsert.mockResolvedValue({ id: 'sub1' });
+    prisma.tenant_subscription.findUnique.mockResolvedValue({
+      status: 'active',
+      plan_catalog: { monthly_price_cents: 1000 },
+    });
+    prisma.tenant_subscription.update.mockResolvedValue({ id: 'sub1' });
     const res = await service.changePlan('t1', 'p1', 'yearly');
-    const arg = prisma.tenant_subscription.upsert.mock.calls[0][0];
+    const arg = prisma.tenant_subscription.update.mock.calls[0][0];
     expect(arg.where).toEqual({ tenant_id: 't1' });
-    expect(arg.create.plan_id).toBe('p1');
-    expect(arg.update.plan_id).toBe('p1');
+    expect(arg.data.plan_id).toBe('p1');
     expect(res).toEqual({ id: 'sub1' });
   });
 
@@ -106,8 +108,11 @@ describe('OrganizationPlanWriteService', () => {
       is_active: true,
       monthly_price_cents: 0,
     });
-    prisma.tenant_subscription.findUnique.mockResolvedValue(null);
-    prisma.tenant_subscription.upsert.mockResolvedValue({ id: 'sub1' });
+    prisma.tenant_subscription.findUnique.mockResolvedValue({
+      status: 'active',
+      plan_catalog: { monthly_price_cents: 1000 },
+    });
+    prisma.tenant_subscription.update.mockResolvedValue({ id: 'sub1' });
     await service.changePlan('t1', 'p1');
     expect(subscriptionCache.invalidateTenantCache).toHaveBeenCalledWith('t1');
   });
@@ -127,10 +132,11 @@ describe('OrganizationPlanWriteService', () => {
     it('refuses to self-activate a paid plan when there is no subscription', async () => {
       prisma.plan_catalog.findUnique.mockResolvedValue(paidPlan);
       prisma.tenant_subscription.findUnique.mockResolvedValue(null);
-      await expect(service.changePlan('t1', 'ent')).rejects.toBeInstanceOf(
-        ForbiddenException,
-      );
+      await expect(service.changePlan('t1', 'ent')).rejects.toMatchObject({
+        code: 'SAAS.OFFER.UNAVAILABLE',
+      });
       expect(prisma.tenant_subscription.upsert).not.toHaveBeenCalled();
+      expect(prisma.tenant_subscription.update).not.toHaveBeenCalled();
     });
 
     it('refuses an upgrade to a higher-priced plan', async () => {
@@ -183,11 +189,11 @@ describe('OrganizationPlanWriteService', () => {
         status: 'trial',
         plan_catalog: { monthly_price_cents: 90000 },
       });
-      prisma.tenant_subscription.upsert.mockResolvedValue({ id: 'sub1' });
+      prisma.tenant_subscription.update.mockResolvedValue({ id: 'sub1' });
       await service.changePlan('t1', 'basic');
-      const arg = prisma.tenant_subscription.upsert.mock.calls[0][0];
-      expect(arg.update.plan_id).toBe('basic');
-      expect(Object.keys(arg.update).sort()).toEqual(['plan_id', 'updated_at']);
+      const arg = prisma.tenant_subscription.update.mock.calls[0][0];
+      expect(arg.data.plan_id).toBe('basic');
+      expect(Object.keys(arg.data).sort()).toEqual(['plan_id', 'updated_at']);
     });
 
     it('has no caller-supplied verification channel that can activate a paid plan', async () => {
@@ -202,7 +208,9 @@ describe('OrganizationPlanWriteService', () => {
       expect(prisma.tenant_subscription.upsert).not.toHaveBeenCalled();
     });
 
-    it('treats a null price / null current plan as free (nullish-coalescing arms)', async () => {
+    // Feature 36 FR-009: a null-priced plan is unavailable, never free, and no
+    // plan (even a zero-cost one) is activated by a client request alone.
+    it('refuses a null-priced plan as unavailable, never free', async () => {
       prisma.plan_catalog.findUnique.mockResolvedValue({
         id: 'p1',
         is_active: true,
@@ -212,23 +220,24 @@ describe('OrganizationPlanWriteService', () => {
         status: 'active',
         plan_catalog: null,
       });
-      prisma.tenant_subscription.upsert.mockResolvedValue({ id: 'sub1' });
-      await expect(service.changePlan('t1', 'p1')).resolves.toEqual({
-        id: 'sub1',
+      await expect(service.changePlan('t1', 'p1')).rejects.toMatchObject({
+        code: 'SAAS.OFFER.UNAVAILABLE',
       });
+      expect(prisma.tenant_subscription.update).not.toHaveBeenCalled();
     });
 
-    it('treats a null-priced plan as free on first subscription', async () => {
+    it('refuses to activate a zero-cost plan on first subscription', async () => {
       prisma.plan_catalog.findUnique.mockResolvedValue({
         id: 'p1',
         is_active: true,
-        monthly_price_cents: null,
+        monthly_price_cents: 0,
       });
       prisma.tenant_subscription.findUnique.mockResolvedValue(null);
-      prisma.tenant_subscription.upsert.mockResolvedValue({ id: 'sub1' });
-      await expect(service.changePlan('t1', 'p1')).resolves.toEqual({
-        id: 'sub1',
+      await expect(service.changePlan('t1', 'p1')).rejects.toMatchObject({
+        code: 'SAAS.OFFER.UNAVAILABLE',
       });
+      expect(prisma.tenant_subscription.upsert).not.toHaveBeenCalled();
+      expect(prisma.tenant_subscription.update).not.toHaveBeenCalled();
     });
   });
 
@@ -237,24 +246,6 @@ describe('OrganizationPlanWriteService', () => {
     prisma.security_audit_log.create.mockResolvedValue({});
     await service.cancelPlan('t1', 'u1');
     expect(subscriptionCache.invalidateTenantCache).toHaveBeenCalledWith('t1');
-  });
-
-  it('advances the period by one month when no yearly cycle is given (ternary :1 arm)', async () => {
-    prisma.plan_catalog.findUnique.mockResolvedValue({
-      id: 'p1',
-      is_active: true,
-      monthly_price_cents: 0,
-    });
-    prisma.tenant_subscription.findUnique.mockResolvedValue(null);
-    prisma.tenant_subscription.upsert.mockResolvedValue({ id: 'sub1' });
-    await service.changePlan('t1', 'p1');
-    const arg = prisma.tenant_subscription.upsert.mock.calls[0][0];
-    const start: Date = arg.create.current_period_start;
-    const end: Date = arg.create.current_period_end;
-    // monthly: end is exactly one month after start
-    const expected = new Date(start);
-    expected.setMonth(expected.getMonth() + 1);
-    expect(end.getTime()).toBe(expected.getTime());
   });
 
   it('404s cancel when no subscription exists', async () => {

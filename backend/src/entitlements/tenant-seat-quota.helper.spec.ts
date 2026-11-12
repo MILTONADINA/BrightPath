@@ -2,6 +2,8 @@ import { Prisma } from '@prisma/client';
 import { ErrorCode } from '../common/errors/error-codes';
 import { createStaffDatabaseRows } from '../staff/staff-core-create.helper';
 import { StudentsMutationsService } from '../students/students-mutations.service';
+import { StudentSeatReservation } from '../students/student-seat-reservation.helper';
+import { QuotaReservationService } from '../tenancy-lifecycle/quota-reservation.service';
 import { QuotaCounterKey, type SeatQuotaKey } from './quota-counter-key';
 import { assertTenantSeatAvailable } from './tenant-seat-quota.helper';
 
@@ -10,10 +12,26 @@ function sqlText(query: unknown): string {
 }
 
 describe('tenant seat quota enforcement', () => {
+  /**
+   * Feature 36 FR-002: units still held by a quota reservation awaiting outcome
+   * proof count against the cap alongside live rows (quota_reservations sum).
+   */
+  function heldReservations(units: number | null, created: unknown[] = []) {
+    return {
+      aggregate: jest.fn().mockResolvedValue({ _sum: { units } }),
+      findUnique: jest.fn().mockResolvedValue(null),
+      create: jest.fn(async (args: { data: unknown }) => {
+        created.push(args.data);
+        return { id: 'reservation-seat-tag', ...(args.data as object) };
+      }),
+    };
+  }
+
   function concurrencyHarness(
     key: SeatQuotaKey,
     limit: number,
     initial: number,
+    held: number | null = null,
   ) {
     let current = initial;
     let lockTail = Promise.resolve();
@@ -42,6 +60,7 @@ describe('tenant seat quota enforcement', () => {
           }),
           students: { count, create },
           staff: { count, create },
+          quota_reservations: heldReservations(held),
         };
         try {
           return await work(tx);
@@ -97,14 +116,30 @@ describe('tenant seat quota enforcement', () => {
     },
   );
 
+  it.each([QuotaCounterKey.MAX_STUDENTS, QuotaCounterKey.MAX_STAFF] as const)(
+    'counts seats still held by a reservation against the %s cap',
+    async (key) => {
+      const harness = concurrencyHarness(key, 3, 1, 2);
+      await expect(harness.createSeat()).rejects.toMatchObject({
+        code:
+          key === QuotaCounterKey.MAX_STUDENTS
+            ? ErrorCode.QUOTA_STUDENTS_LIMIT
+            : ErrorCode.QUOTA_STAFF_LIMIT,
+      });
+      expect(harness.current()).toBe(1);
+    },
+  );
+
   it('fences the canonical student creation sink before INSERT', async () => {
     const create = jest.fn();
+    const reservations: unknown[] = [];
     const tx = {
       $queryRaw: jest
         .fn()
         .mockResolvedValue([{ max_students: 0, max_staff: 20 }]),
       students: { count: jest.fn().mockResolvedValue(0), create },
       staff: { count: jest.fn() },
+      quota_reservations: heldReservations(null, reservations),
     };
     const prisma = {
       profiles: {
@@ -141,6 +176,9 @@ describe('tenant seat quota enforcement', () => {
           .fn()
           .mockReturnValue({ age: 12, isMinor: false }),
       } as never,
+      // Feature 36 FR-002: the sink holds its seat through the real
+      // reservation path inside the create transaction.
+      new StudentSeatReservation(new QuotaReservationService(prisma as never)),
     );
 
     await expect(
@@ -157,10 +195,12 @@ describe('tenant seat quota enforcement', () => {
       ),
     ).rejects.toMatchObject({ code: ErrorCode.QUOTA_STUDENTS_LIMIT });
     expect(create).not.toHaveBeenCalled();
+    expect(reservations).toEqual([]);
   });
 
   it('fences the canonical staff creation sink before durable rows', async () => {
     const profileUpsert = jest.fn();
+    const reservations: unknown[] = [];
     const tx = {
       $queryRaw: jest
         .fn()
@@ -172,6 +212,7 @@ describe('tenant seat quota enforcement', () => {
       },
       profiles: { upsert: profileUpsert },
       public_users: { upsert: jest.fn() },
+      quota_reservations: heldReservations(null, reservations),
     };
 
     await expect(
@@ -192,5 +233,6 @@ describe('tenant seat quota enforcement', () => {
       }),
     ).rejects.toMatchObject({ code: ErrorCode.QUOTA_STAFF_LIMIT });
     expect(profileUpsert).not.toHaveBeenCalled();
+    expect(reservations).toEqual([]);
   });
 });

@@ -12,7 +12,7 @@ import { PassportModule } from '@nestjs/passport';
 import type { Request } from 'express';
 import { sign } from 'jsonwebtoken';
 import request = require('supertest');
-import type { PrismaService } from '../prisma/prisma.service';
+import { PrismaService } from '../prisma/prisma.service';
 import type { CacheService } from '../cache/cache.service';
 import { SubscriptionGuard } from '../common/guards/subscription.guard';
 import { MustChangePasswordGuard } from './must-change-password.guard';
@@ -91,6 +91,15 @@ const prisma = {
   tenant_subscription: { findUnique: jest.fn() },
   tenant_security_settings: { findUnique: jest.fn() },
   user_mfa: { findFirst: jest.fn() },
+  // FR-014: the request snapshot also reads live role rows, leaf school, the
+  // public user and the US-05.4 session elevation ($queryRaw).
+  user_roles: { findMany: jest.fn() },
+  organizations: { findFirst: jest.fn() },
+  public_users: { findFirst: jest.fn() },
+  // FR-011: SupabaseGuard admits a tenant session only after the archive
+  // lifecycle check (no transition = a live, unarchived tenant).
+  tenant_lifecycle_transitions: { findFirst: jest.fn() },
+  $queryRaw: jest.fn(),
   $executeRaw: jest.fn(),
   $transaction: jest.fn(),
 };
@@ -143,6 +152,15 @@ function installIntakeHarness(): void {
       require_mfa: false,
     });
     prisma.user_mfa.findFirst.mockResolvedValue(null);
+    prisma.user_roles.findMany.mockResolvedValue([]);
+    prisma.organizations.findFirst.mockResolvedValue(null);
+    prisma.public_users.findFirst.mockResolvedValue({
+      status: 'active',
+      deleted_at: null,
+      tenant_id: tenantId,
+    });
+    prisma.$queryRaw.mockResolvedValue([]);
+    prisma.tenant_lifecycle_transitions.findFirst.mockResolvedValue(null);
     store.load.mockResolvedValue({
       binding: {
         sessionId: '10000000-0000-4000-8000-000000000001',
@@ -161,7 +179,11 @@ function installIntakeHarness(): void {
     const module = await Test.createTestingModule({
       imports: [PassportModule],
       controllers: [BoundaryController],
-      providers: [{ provide: SupabaseStrategy, useValue: strategy }],
+      providers: [
+        { provide: SupabaseStrategy, useValue: strategy },
+        // SupabaseGuard's archive admission store; absent it fails closed.
+        { provide: PrismaService, useValue: db },
+      ],
     }).compile();
     app = module.createNestApplication({ logger: false });
     // An unrelated upstream component's object is not BFF authentication proof.
@@ -302,11 +324,16 @@ describe('BFF request intake composed before global policy guards over HTTP', ()
     prisma.tenant_security_settings.findUnique.mockRejectedValue(
       new Error('fixture outage'),
     );
-    await request(app.getHttpServer())
+    // FR-014: the MFA policy is part of the ONE request snapshot, which the
+    // BFF intake takes while validating the cookie principal. An unreadable
+    // snapshot therefore fails closed at that first boundary (401, generic
+    // message) before any later guard or the effect runs.
+    const result = await request(app.getHttpServer())
       .post('/bff-fixture/effect')
       .set(headers())
       .send({})
-      .expect(503);
+      .expect(401);
+    expect(JSON.stringify(result.body)).not.toContain('fixture outage');
     expect(effect).not.toHaveBeenCalled();
   });
 

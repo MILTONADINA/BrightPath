@@ -43,6 +43,8 @@ describe('readTenantAuditLogsPage', () => {
       expect.objectContaining({
         where: {
           tenant_id: 'tenant-1',
+          // Feature 78 FR-010: tenant audit reads return authoritative facts only.
+          fact_class: 'AUTHORITATIVE',
           created_at: {
             lte: new Date('2026-07-31T12:30:00.000Z'),
           },

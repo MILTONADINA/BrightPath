@@ -895,6 +895,8 @@ describe('SettingsService', () => {
       expect(mockPrismaService.audit_logs.findMany).toHaveBeenCalledWith({
         where: {
           tenant_id: 'tenant-1',
+          // Feature 78 FR-010: tenant audit reads return authoritative facts only.
+          fact_class: 'AUTHORITATIVE',
           action: 'delete',
           resource_type: 'invoice',
           user_id: '11111111-1111-4111-8111-111111111111',

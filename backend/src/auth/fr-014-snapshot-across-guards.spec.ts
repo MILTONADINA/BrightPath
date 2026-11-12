@@ -94,6 +94,9 @@ function world(over: Partial<World> = {}) {
     public_users: {
       findFirst: seen('public_users.findFirst', () => ({ status: 'active', deleted_at: null, tenant_id: TENANT })),
     },
+    // US-05.4 (bc707a4da): session elevation is read from auth_mfa_elevations
+    // by raw SQL; no row means no elevation (aal1).
+    $queryRaw: seen('auth_mfa_elevations.$queryRaw', () => []),
   };
   return { state, calls, prisma: prisma as unknown as PrismaService };
 }

@@ -258,6 +258,24 @@ describe('Auth flow integration (contract tests)', () => {
         findFirst: jest.fn().mockResolvedValue(null),
         create: jest.fn().mockResolvedValue({}),
       },
+      // FR-014: the request snapshot also reads the tenant MFA policy, the
+      // leaf school and the public user of the authenticated subject.
+      tenant_security_settings: {
+        findUnique: jest.fn().mockResolvedValue({ require_mfa: false }),
+      },
+      organizations: { findFirst: jest.fn().mockResolvedValue(null) },
+      // SupabaseGuard admits a tenant session only after the archive
+      // lifecycle check; no transition means a live, unarchived tenant.
+      tenant_lifecycle_transitions: {
+        findFirst: jest.fn().mockResolvedValue(null),
+      },
+      public_users: {
+        findFirst: jest.fn().mockResolvedValue({
+          status: 'active',
+          deleted_at: null,
+          tenant_id: 'tenant-001',
+        }),
+      },
     };
 
     // Very high limits — these tests should never hit the rate limit

@@ -1,3 +1,4 @@
+import { CeremonyReleaseGuard } from '../auth-ceremonies/ceremony-release.guard';
 import { ExecutionContext } from '@nestjs/common';
 import { GUARDS_METADATA } from '@nestjs/common/constants';
 import { DomainException } from '../common/errors/domain.exception';
@@ -53,7 +54,10 @@ describe('FR-010 auth-hook callback contract', () => {
   });
 
   it('is wired after the secret guard on the controller', () => {
+    // FR-002 (feature 05): the ceremony release gate runs first, then the
+    // secret, then this contract guard.
     expect(Reflect.getMetadata(GUARDS_METADATA, AuthHookController)).toEqual([
+      CeremonyReleaseGuard,
       AuthHookSecretGuard,
       AuthHookCallbackContractGuard,
     ]);

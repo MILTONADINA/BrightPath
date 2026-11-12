@@ -34,6 +34,7 @@ import type { BffRefreshClaim } from './bff-session.store';
 import { BffIntakeGate } from './bff-intake.gate';
 import { BffWebSessionController } from './bff-web-session.controller';
 import { AbuseBudgetService } from '../common/abuse-budget/abuse-budget.service';
+import { PasswordLoginBudgetGuard } from '../auth-ceremonies/password-login-budget.guard';
 import {
   BFF_WEB_SESSION_RUNTIME,
   type BffWebSessionRuntime,
@@ -230,6 +231,15 @@ function prismaDouble() {
     tenant_subscription: { findUnique: jest.fn() },
     tenant_security_settings: { findUnique: jest.fn() },
     user_mfa: { findFirst: jest.fn() },
+    // FR-014: the request snapshot also reads live role rows, leaf school and
+    // the public user of the authenticated subject.
+    user_roles: { findMany: jest.fn().mockResolvedValue([]) },
+    organizations: { findFirst: jest.fn().mockResolvedValue(null) },
+    public_users: {
+      findFirst: jest.fn().mockResolvedValue({ status: 'active', deleted_at: null }),
+    },
+    // FR-011: SupabaseGuard's archive admission (no transition = live tenant).
+    tenant_lifecycle_transitions: { findFirst: jest.fn().mockResolvedValue(null) },
     $executeRaw: jest.fn(),
     $queryRaw: jest.fn(),
     $transaction: jest.fn(),
@@ -270,9 +280,17 @@ describe('ADR-005 BFF web-session endpoints over HTTP (AUTH-WEB-AC-002/003/004/0
         { provide: APP_GUARD, useClass: BffIntakeGate },
         // Feature 55: login reserves an abuse budget; this harness admits it.
         { provide: AbuseBudgetService, useValue: { reserve: allowBudget } },
+        // SupabaseGuard's archive admission store; absent it fails closed.
+        { provide: PrismaService, useValue: prisma },
         ...extra,
       ],
-    }).compile();
+    })
+      // FR-009 (feature 05): login also charges the durable password-login
+      // budget; like the feature-55 abuse budget above, this harness admits
+      // it (its own exhaustion/degradation contract is tested at the guard).
+      .overrideGuard(PasswordLoginBudgetGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
     app = module.createNestApplication({ logger: false });
     app.useGlobalPipes(
       new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true }),
@@ -412,11 +430,15 @@ describe('ADR-005 BFF web-session endpoints over HTTP (AUTH-WEB-AC-002/003/004/0
       expect(setCookie[0]).toMatch(COOKIE_RE);
       expect(setCookie[0]).not.toMatch(/Domain=/i);
       expect(res.headers['cache-control']).toBe('private, no-store');
+      // US-05.4 / FR-014: the browser-safe projection also states the
+      // session assurance (no elevation yet: aal1) and whether MFA is owed.
       expect(res.body.principal).toEqual({
         userId,
         tenantId,
         role: 'authenticated',
         mustChangePassword: false,
+        assurance: 'aal1',
+        mfaRequired: false,
       });
       expect(typeof res.body.csrfToken).toBe('string');
       const text = JSON.stringify(res.body) + setCookie[0];

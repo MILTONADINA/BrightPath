@@ -44,14 +44,22 @@ describe('shared verifier call-site contract', () => {
     );
     expect(resolver).toContain('await verifyRequestBearer(request)');
     expect(resolver).not.toContain('verifySupabaseToken');
+    // FR-014: the MFA and forced-password guards read the ONE request
+    // snapshot, whose principal resolver delegates to the same verifier.
+    const snapshot = readFileSync(
+      join(source, 'auth/request-authorization-snapshot.helper.ts'),
+      'utf8',
+    );
+    expect(snapshot).toContain('await verifyRequestBearer(request)');
+    expect(snapshot).not.toContain('verifySupabaseToken');
     for (const [file, call] of [
       [
         'auth/mfa-policy.guard.ts',
-        'await resolveAuthenticatedPrincipal(request)',
+        'await requestAuthorizationSnapshot(this.prisma, request)',
       ],
       [
         'auth/must-change-password.guard.ts',
-        'await resolveAuthenticatedPrincipal(request)',
+        'await requestAuthorizationSnapshot(this.prisma, request)',
       ],
       [
         'common/guards/app-throttler.guard.ts',

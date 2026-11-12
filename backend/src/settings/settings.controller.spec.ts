@@ -6,6 +6,7 @@ import { SettingsIntegrationsController } from './settings-integrations.controll
 import { SettingsService } from './settings.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { AuditDisclosureGuard } from '../audit/audit-disclosure.guard';
 
 describe('SettingsController', () => {
   // Proxy merging all sub-controllers so existing tests pass unchanged
@@ -47,6 +48,11 @@ describe('SettingsController', () => {
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
       .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      // Feature 78 FR-013: the audit-log read route is governed by
+      // AuditDisclosureGuard (covered by src/audit/security-audit-fr-*.spec.ts);
+      // this controller unit spec exercises handlers, like the guards above.
+      .overrideGuard(AuditDisclosureGuard)
       .useValue({ canActivate: () => true })
       .compile();
 

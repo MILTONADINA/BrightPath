@@ -82,8 +82,10 @@ function decisionColumns(
  * same intent returns the same decision; a decision against a moved state is a
  * typed conflict. The transition and its audit row commit together. Nothing
  * outside internal_transfers and audit_logs is written (FR-036).
+ * Async so a profile refusal is a rejected promise, like request(), never a
+ * synchronous throw out of a promise-returning service method.
  */
-export function decideTransfer(
+export async function decideTransfer(
   prisma: PrismaService,
   side: TransferSide,
   tenantId: string,

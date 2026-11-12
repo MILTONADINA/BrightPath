@@ -105,7 +105,9 @@ export function resolveSessionRevokeRef(
       candidate.length === wanted.length &&
       timingSafeEqual(candidate, wanted)
     )
-      return row;
+      // Exactly the identity of the row (the declared Pick), never the
+      // user-agent or activity facts of the source row.
+      return { id: row.id, surface: row.surface };
   }
   return null;
 }

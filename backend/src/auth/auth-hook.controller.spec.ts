@@ -1,3 +1,4 @@
+import { CeremonyReleaseGuard } from '../auth-ceremonies/ceremony-release.guard';
 import { ExecutionContext, UnauthorizedException } from '@nestjs/common';
 import { AuthHookController } from './auth-hook.controller';
 import {
@@ -210,7 +211,12 @@ describe('US-82.5 provider callback carries no wildcard authority', () => {
 
   it('US-82.5 an unauthenticated callback fails its own contract and a correlated one passes', () => {
     const guards = Reflect.getMetadata('__guards__', AuthHookController) as unknown[];
-    expect(guards).toEqual([AuthHookSecretGuard, AuthHookCallbackContractGuard]);
+    // FR-002 (feature 05): the ceremony release gate precedes both.
+    expect(guards).toEqual([
+      CeremonyReleaseGuard,
+      AuthHookSecretGuard,
+      AuthHookCallbackContractGuard,
+    ]);
 
     process.env[AUTH_HOOK_SECRET_ENV] = 'us-82-5-secret';
     const body = {

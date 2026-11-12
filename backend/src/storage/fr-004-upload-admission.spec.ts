@@ -1,14 +1,22 @@
 import { Logger } from '@nestjs/common';
 import { StorageFilesService } from './storage-files.service';
 import { admitStorageUpload } from './storage-upload-admission.helper';
+import { StorageTransferErrorCode } from './storage-transfer.errors';
 
 /**
  * Feature 79 FR-004 (BP-BLUEPRINT-0422-001) on the generic storage proxy
- * upload (`shared-resources`, `student-photos`): admission by DETECTED type
- * before any byte reaches storage. A PNG-labelled executable is refused (415)
- * and nothing is stored; a label that disagrees with the bytes and
- * script-capable markup are stored as octet-stream; the rejection log carries
- * no filename, bytes or tenant.
+ * (`shared-resources`, `student-photos`): admission by DETECTED type before any
+ * byte reaches storage. A PNG-labelled executable is refused (415) and nothing
+ * is stored; a label that disagrees with the bytes and script-capable markup
+ * are stored as octet-stream; the rejection log carries no filename, bytes or
+ * tenant.
+ *
+ * Since feature 26 FR-012 (BP-FILE-TRANSFER-001) the caller-chosen
+ * bucket/path proxy upload accepts NO bytes: it is refused before any byte,
+ * tenant lookup or provider call, and uploads go through a server-issued
+ * reservation. FR-004 ("reservation ... detected type ... on every upload
+ * path") therefore holds on that route by refusal; the detected-type rules
+ * are pinned on `admitStorageUpload`, the proxy's admission function.
  */
 
 const TENANT = 'tenant-secret-7f3a';
@@ -46,43 +54,49 @@ describe('FR-004 storage proxy upload admission by detected type', () => {
     ['student-photos', 'image/png', PE],
     ['shared-resources', 'image/jpeg', PE],
     ['shared-resources', 'application/pdf', WASM],
-  ])('refuses an executable labelled for %s as %p with 415 before storage', async (bucket, label, bytes) => {
-    const { service, upload, getPublicUrl } = setup();
-    await expect(service.upload('u1', bucket, 'photos', file(label, bytes))).rejects.toMatchObject({
-      status: 415,
-      response: { code: 'SECURITY.CONTENT_TYPE.UNSUPPORTED' },
-    });
+  ])('the proxy refuses an executable labelled for %s as %p before storage', (bucket, label, bytes) => {
+    const { service, upload, getPublicUrl, prisma } = setup();
+    // FR-012: whatever bucket, path and bytes a client sends are ignored.
+    const legacyProxy = service.upload as (...clientArgs: unknown[]) => never;
+    expect(() => legacyProxy.call(service, 'u1', bucket, 'photos', file(label, bytes))).toThrow(
+      expect.objectContaining({ code: StorageTransferErrorCode.LEGACY_UPLOAD_DISABLED }),
+    );
     expect(upload).not.toHaveBeenCalled();
     expect(getPublicUrl).not.toHaveBeenCalled();
-  });
-
-  it('refuses the executable before resolving the tenant (no DB work for hostile bytes)', async () => {
-    const { service, prisma } = setup();
-    await expect(service.upload('u1', 'student-photos', 'p', file('image/png', PE))).rejects.toBeDefined();
     expect(prisma.profiles.findUnique).not.toHaveBeenCalled();
   });
 
-  it('stores a matching label as the DETECTED type', async () => {
-    const { service, upload } = setup();
-    const res = await service.upload('u1', 'student-photos', 'photos', file('image/jpg', JPEG));
-    expect(upload.mock.calls[0][2]).toEqual({ contentType: 'image/jpeg', upsert: false });
-    expect(res.path.startsWith(`${TENANT}/photos/`)).toBe(true);
+  it.each([
+    ['image/png', PE],
+    ['image/jpeg', PE],
+    ['application/pdf', WASM],
+  ])('admission refuses an executable labelled %p with 415 SECURITY.CONTENT_TYPE.UNSUPPORTED', (label, bytes) => {
+    let thrown: unknown;
+    try {
+      admitStorageUpload(file(label, bytes));
+    } catch (error) {
+      thrown = error;
+    }
+    expect(thrown).toMatchObject({
+      status: 415,
+      response: { code: 'SECURITY.CONTENT_TYPE.UNSUPPORTED' },
+    });
+  });
+
+  it('admits a matching label as the DETECTED type', () => {
+    expect(admitStorageUpload(file('image/jpg', JPEG))).toBe('image/jpeg');
   });
 
   it.each([
     ['image/jpeg', PNG],
     ['application/pdf', JPEG],
     ['', PNG],
-  ])('stores a %p label over mismatched bytes as octet-stream', async (label, bytes) => {
-    const { service, upload } = setup();
-    await service.upload('u1', 'shared-resources', 'docs', file(label, bytes));
-    expect(upload.mock.calls[0][2]).toEqual({ contentType: 'application/octet-stream', upsert: false });
+  ])('admits a %p label over mismatched bytes as octet-stream', (label, bytes) => {
+    expect(admitStorageUpload(file(label, bytes))).toBe('application/octet-stream');
   });
 
-  it('neutralizes HTML labelled as an image to octet-stream (never rendered inline)', async () => {
-    const { service, upload } = setup();
-    await service.upload('u1', 'shared-resources', 'docs', file('image/png', HTML, 'evil.html'));
-    expect(upload.mock.calls[0][2].contentType).toBe('application/octet-stream');
+  it('neutralizes HTML labelled as an image to octet-stream (never rendered inline)', () => {
+    expect(admitStorageUpload(file('image/png', HTML, 'evil.html'))).toBe('application/octet-stream');
   });
 
   it('admitStorageUpload never returns the client label', () => {
@@ -90,11 +104,10 @@ describe('FR-004 storage proxy upload admission by detected type', () => {
     expect(admitStorageUpload(file('image/png', PNG))).toBe('image/png');
   });
 
-  it('logs the rejection class only: no filename, bytes or tenant', async () => {
-    const { service } = setup();
-    await expect(
-      service.upload('u1', 'student-photos', 'p', file('image/png', PE, 'kwame-passport.png')),
-    ).rejects.toBeDefined();
+  it('logs the rejection class only: no filename, bytes or tenant', () => {
+    expect(() => admitStorageUpload(file('image/png', PE, 'kwame-passport.png'))).toThrow(
+      expect.objectContaining({ status: 415 }),
+    );
     const logged = JSON.stringify(warn.mock.calls);
     expect(logged).toContain('file.rejected');
     expect(logged).not.toContain('kwame-passport');

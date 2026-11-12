@@ -49,6 +49,13 @@ describe('BFF intake through the canonical token/live-account validator', () => 
       updateMany: jest.fn(),
       create: jest.fn(),
     },
+    // FR-014: the request snapshot also reads live role rows, leaf school,
+    // public user, tenant MFA policy and the US-05.4 session elevation.
+    user_roles: { findMany: jest.fn(), findFirst: jest.fn() },
+    organizations: { findFirst: jest.fn() },
+    public_users: { findFirst: jest.fn() },
+    tenant_security_settings: { findUnique: jest.fn() },
+    $queryRaw: jest.fn(),
     $executeRaw: jest.fn(),
     $transaction: jest.fn(),
   };
@@ -72,6 +79,15 @@ describe('BFF intake through the canonical token/live-account validator', () => 
       is_active: true,
     });
     prisma.user_sessions.findMany.mockResolvedValue([]);
+    prisma.user_roles.findMany.mockResolvedValue([]);
+    prisma.organizations.findFirst.mockResolvedValue(null);
+    prisma.public_users.findFirst.mockResolvedValue({
+      status: 'active',
+      deleted_at: null,
+      tenant_id: tenant,
+    });
+    prisma.tenant_security_settings.findUnique.mockResolvedValue(null);
+    prisma.$queryRaw.mockResolvedValue([]);
     prisma.user_sessions.updateMany.mockResolvedValue({ count: 1 });
     prisma.$executeRaw.mockResolvedValue(1);
     prisma.$transaction.mockImplementation((work: (tx: unknown) => unknown) =>

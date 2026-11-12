@@ -2,10 +2,11 @@ import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { PrincipalCapabilitiesIssueGrantDto } from './dto/principal-capabilities.dto';
 import { issueHarness } from './principal-capabilities.issue.spec-helper';
-import { MemoryGrantStore, SCHOOL_B, T1, TEACHER, adminGrant, actor, issueDto, liveFor } from './principal-capabilities.spec-helper';
+import { MemoryGrantStore, SCHOOL_B, T1, TEACHER, adminGrant, actor, issueDto, liveFor, pinClockToNow } from './principal-capabilities.spec-helper';
 
 /** FR-009: exactly one effective-dated grant no wider than the grantor's server-derived ceiling. */
 describe('FR-009 issue one grant within the derived delegation ceiling', () => {
+  pinClockToNow();
   it('creates exactly one ACTIVE grant with provenance and an ISSUED event', async () => {
     const store = new MemoryGrantStore([adminGrant()]);
     const { issue } = issueHarness(store);

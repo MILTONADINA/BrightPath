@@ -1,9 +1,10 @@
 import { issueHarness } from './principal-capabilities.issue.spec-helper';
-import { MemoryGrantStore, TEACHER, adminGrant, liveFor } from './principal-capabilities.spec-helper';
+import { MemoryGrantStore, TEACHER, adminGrant, liveFor, pinClockToNow } from './principal-capabilities.spec-helper';
 import { UnconfiguredGrantNotifier } from './principal-grant-delivery.helper';
 
 /** FR-012: grant state and notification delivery are separate facts. */
 describe('FR-012 notification delivery is separate from the grant', () => {
+  pinClockToNow();
   it('a provider failure keeps the grant active and records a failed delivery', async () => {
     const store = new MemoryGrantStore([adminGrant()]);
     const { issue, prisma } = issueHarness(store, jest.fn().mockRejectedValue(new Error('PROVIDER_TIMEOUT')));

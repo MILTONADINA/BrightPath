@@ -20,6 +20,21 @@ const UNIQUE_KEYS: Record<string, string[][]> = {
   facility_work_order_events: [['tenant_id', 'intent_id']],
 };
 
+/**
+ * Nullable columns (schema.prisma) that Prisma reads back as `null` when a
+ * create omits them. Without this the fake returns `undefined`, which the
+ * FR-005 policy (`effectiveTo === null` = open-ended actor row) never treats
+ * as current, so a real open actor row would look malformed.
+ */
+const NULLABLE_COLUMNS: Record<string, string[]> = {
+  security_incident_actors: ['effective_to', 'ended_by', 'intent_id', 'request_digest', 'end_intent_id', 'end_request_digest'],
+};
+
+function withNullDefaults(table: string, row: Row): Row {
+  const defaults = Object.fromEntries((NULLABLE_COLUMNS[table] ?? []).map((c) => [c, null]));
+  return { ...defaults, ...row };
+}
+
 function matchValue(value: unknown, cond: unknown): boolean {
   if (cond === null) return value === null || value === undefined;
   if (cond instanceof Date) return value instanceof Date && value.getTime() === cond.getTime();
@@ -86,7 +101,7 @@ export class SecurityOpsFakeDb {
   }
 
   seed(table: string, row: Row): Row {
-    const full = { id: `seed-${++this.seq}`, created_at: new Date(0), ...row };
+    const full = withNullDefaults(table, { id: `seed-${++this.seq}`, created_at: new Date(0), ...row });
     this.rows(table).push(full);
     return full;
   }
@@ -120,7 +135,7 @@ export class SecurityOpsFakeDb {
       },
       create: async (args: { data: Row }) => {
         log('create', args);
-        const row: Row = { id: `gen-${++this.seq}`, created_at: new Date(), ...args.data };
+        const row: Row = withNullDefaults(table, { id: `gen-${++this.seq}`, created_at: new Date(), ...args.data });
         for (const key of UNIQUE_KEYS[table] ?? []) {
           if (key.some((k) => row[k] === null || row[k] === undefined)) continue;
           if (this.rows(table).some((r) => key.every((k) => r[k] === row[k]))) {

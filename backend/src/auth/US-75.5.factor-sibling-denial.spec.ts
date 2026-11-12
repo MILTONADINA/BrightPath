@@ -162,7 +162,17 @@ describe('US-75.5 email code delivery is admitted at its provider effect point',
 
   it('US-75.5 a real provider send of an email code is denied when only a sibling factor is approved', async () => {
     const { service, email, raw } = verification(true);
-    const result = await service.generate(ADDRESS);
+    // A real provider send is any runtime other than an explicit
+    // development/test one (the f56 sender simulates delivery there and has
+    // no provider client field), so model production for this call.
+    const nodeEnv = process.env.NODE_ENV;
+    process.env.NODE_ENV = 'production';
+    let result: Awaited<ReturnType<typeof service.generate>>;
+    try {
+      result = await service.generate(ADDRESS);
+    } finally {
+      process.env.NODE_ENV = nodeEnv;
+    }
     expect(result).toMatchObject({ success: false, error: 'factor_not_admitted' });
     expect(result.challengeId).toBeUndefined();
     expect(email.sendEmail).not.toHaveBeenCalled();

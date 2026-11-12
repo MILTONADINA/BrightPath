@@ -8,6 +8,7 @@ import { EntitlementsService } from './entitlements.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { SKIP_ROLES_KEY } from '../auth/skip-roles.decorator';
+import { requestSnapshotReads } from '../auth/request-snapshot-prisma.spec-helper';
 
 describe('EntitlementsController', () => {
   // Proxy merging all sub-controllers so existing tests pass unchanged
@@ -168,14 +169,11 @@ describe('EntitlementsController', () => {
       const request = {
         user: { sub: 'teacher-1', tenant_id: 'tenant-1' },
       };
-      const prisma = {
-        user_roles: {
-          findMany: jest
-            .fn()
-            .mockResolvedValue([{ role: 'teacher', tenant_id: 'tenant-1' }]),
-          findFirst: jest.fn(),
-        },
-      };
+      // FR-014: RolesGuard decides on the live request snapshot (profile,
+      // tenant, roles, session); the teacher's live role is the only authority.
+      const prisma = requestSnapshotReads({
+        roles: [{ role: 'teacher', tenant_id: 'tenant-1', organization_id: null }],
+      });
       const context = {
         getHandler: () => EntitlementsQuotaController.prototype.incrementUsage,
         getClass: () => EntitlementsQuotaController,

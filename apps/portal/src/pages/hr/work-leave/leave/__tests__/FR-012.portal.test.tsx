@@ -26,11 +26,11 @@ function row(over: Record<string, unknown> = {}) {
 
 function routeGet(lists: unknown[], balances: unknown[] = []) {
   get.mockImplementation((url: string) => {
-    if (url === '/staff/leave/versioned-requests') {
+    if (url === '/staff/leave/requests') {
       const next = lists.length > 1 ? lists.shift() : lists[0];
       return next instanceof Error ? Promise.reject(next) : Promise.resolve({ data: next });
     }
-    if (url.startsWith('/staff/leave/ledger-balance/')) {
+    if (url.startsWith('/staff/leave/balance/')) {
       const next = balances.length > 1 ? balances.shift() : balances[0];
       return Promise.resolve({ data: next });
     }
@@ -64,7 +64,7 @@ describe('FR-012 one effective state and an exact balance', () => {
   it('keyset pages never ask for more than 100 rows', async () => {
     get.mockResolvedValue({ data: { items: [], next_cursor: null } });
     await listLeaveRequests('managed', { limit: 5000, cursor: 'abc' });
-    expect(get).toHaveBeenCalledWith('/staff/leave/versioned-requests', { params: { scope: 'managed', limit: 100, cursor: 'abc' } });
+    expect(get).toHaveBeenCalledWith('/staff/leave/requests', { params: { scope: 'managed', limit: 100, cursor: 'abc' } });
   });
 
   it('shows the exact ledger balance as the server sent it', async () => {
@@ -109,7 +109,7 @@ describe('FR-012 one effective state and an exact balance', () => {
     await waitFor(() => expect(post).toHaveBeenCalledTimes(2));
     const first = post.mock.calls[0][1];
     const second = post.mock.calls[1][1];
-    expect(post.mock.calls[0][0]).toBe(`/staff/leave/versioned-requests/${REQ}/cancel`);
+    expect(post.mock.calls[0][0]).toBe(`/staff/leave/requests/${REQ}/cancel`);
     expect(first).toEqual({ intent_id: first.intent_id, expected_version: 2 });
     expect(second.intent_id).toBe(first.intent_id);
     expect(post.mock.calls[1][2].headers['Idempotency-Key']).toBe(first.intent_id);

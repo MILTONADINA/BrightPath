@@ -63,7 +63,7 @@ describe('FR-011 leave policy drives the portal (no defaults)', () => {
     fireEvent.click(screen.getByRole('button', { name: /send request/i }));
     await waitFor(() => expect(post).toHaveBeenCalledTimes(1));
     const [url, body, config] = post.mock.calls[0];
-    expect(url).toBe('/staff/leave/versioned-requests');
+    expect(url).toBe('/staff/leave/requests');
     expect(body).toMatchObject({ leave_type_code: 'SCHOOL_ANNUAL', start_date: '2026-04-06', end_date: '2026-04-07' });
     expect(body.intent_id).toMatch(/^[0-9a-f-]{36}$/);
     expect(config.headers['Idempotency-Key']).toBe(body.intent_id);
@@ -117,7 +117,7 @@ describe('FR-011 leave policy drives the portal (no defaults)', () => {
     fireEvent.click(screen.getByRole('button', { name: /record decision/i }));
     await waitFor(() => expect(post).toHaveBeenCalledTimes(1));
     const [url, body, config] = post.mock.calls[0];
-    expect(url).toBe(`/staff/leave/versioned-requests/${REQUEST_ID}/decisions`);
+    expect(url).toBe(`/staff/leave/requests/${REQUEST_ID}/decisions`);
     expect(body).toMatchObject({ outcome: 'PARTLY_APPROVED', approved_days: '1.5', expected_version: 3, reason: 'Cover needed on the last day' });
     expect(config.headers['Idempotency-Key']).toBe(body.intent_id);
     expect(onDecided).toHaveBeenCalled();

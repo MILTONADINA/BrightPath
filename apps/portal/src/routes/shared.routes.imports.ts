@@ -148,7 +148,9 @@ export const CourseMaterialsPage = lazyWithRetry(() => import("@/pages/curriculu
 export const SharedResourcesDashboard = lazyWithRetry(() => import("@/pages/resources/SharedResourcesDashboard"), "SharedResourcesDashboard");
 
 // Staff
-export const StaffLeaveManagement = lazyWithRetry(() => import("@/pages/staff/LeaveManagement").then(module => ({ default: module.StaffLeaveManagementPage })), "StaffLeaveManagement");
+// Feature 43: the legacy staff leave screen is retired; /staff/leave renders
+// the policy-versioned self-service page (no removed approve/reject/deny route).
+export const StaffLeaveManagement = lazyWithRetry(() => import("@/pages/hr/work-leave/leave/MyLeavePage"), "StaffLeaveManagement");
 
 // Advanced Features
 export const HouseManagement = lazyWithRetry(() => import("@/components/house/HouseManagement").then(module => ({ default: module.HouseManagementPage })), "HouseManagement");

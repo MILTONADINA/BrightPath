@@ -5,7 +5,8 @@
  * capability entry owns it, and no role entry names /hr/work-leave today, so
  * these screens stay unreachable until the release profile admits them (the
  * feature is disabled in FIRST_SCHOOL_PORTAL_V1). The backend still authorizes
- * every call. The legacy /hr/leave* routes are untouched.
+ * every call. The legacy /hr/leave*, /hr/leave-requests and /staff/leave paths
+ * now render these pages too (admin.routes.tsx, shared.routes.imports.ts).
  *
  * The time day-view (/hr/work-leave/time) and the read-only capture-settings
  * (/hr/work-leave/capture-settings) screens are registered the same way; they

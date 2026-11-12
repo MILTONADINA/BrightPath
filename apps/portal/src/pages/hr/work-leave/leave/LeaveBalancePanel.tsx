@@ -77,7 +77,14 @@ export function LeaveBalancePanel({ staffId, refreshToken, decisionPending, titl
             <TableBody>
               {state.view.balances.map((b) => (
                 <TableRow key={b.leave_type_code}>
-                  <TableCell>{b.leave_type_code}</TableCell>
+                  <TableCell>
+                    {b.leave_type_code}
+                    {b.confirmed_by_policy === false ? (
+                      <Typography component="span" variant="caption" color="text.secondary" sx={{ display: 'block' }}>
+                        Carried over from the old system, not confirmed by policy
+                      </Typography>
+                    ) : null}
+                  </TableCell>
                   <TableCell align="right" data-testid={`balance-${b.leave_type_code}`}>
                     {b.days}
                   </TableCell>

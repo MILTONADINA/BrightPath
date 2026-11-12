@@ -20,11 +20,6 @@ export {
   useRemoveSubjectAssignment,
   useStaffAssignments,
   useAllStaffAssignments,
-  useCreateLeaveRequest,
-  useApproveLeaveRequest,
-  useRejectLeaveRequest,
-  useLeaveRequests,
-  useStaffLeaveBalance,
 } from './assignments-leave';
 
 export { useDepartments, useCreateDepartment, useUpdateDepartment } from './departments';

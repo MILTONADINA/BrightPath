@@ -3,8 +3,10 @@
  * leave requests, the single decision operation, cancellation, appeals,
  * restricted evidence and the ledger balance (FR-011, FR-012, US-43.7).
  *
- * Backend: backend/src/staff/work-leave/work-leave-leave-requests.controller.ts
- * and work-leave-leave-admin.controller.ts (paths relative to /api/v1).
+ * Backend: backend/src/staff/leave/leave.controller.ts (create, list, the one
+ * decision operation, cancel, ledger balance), work-leave-leave-requests
+ * .controller.ts (appeals, evidence) and work-leave-leave-admin.controller.ts
+ * (paths relative to /api/v1). The legacy approve/reject/deny routes are gone.
  *
  * Rules kept here:
  * - Every mutation sends a body `intent_id` and an `Idempotency-Key` header with
@@ -77,7 +79,8 @@ export interface LeaveEvidenceView {
 
 export interface LeaveBalanceView {
   staff_id: string;
-  balances: Array<{ leave_type_code: string; days: string }>;
+  /** `confirmed_by_policy: false` marks a migrated LEGACY_OPENING balance (O-43-1(a)). */
+  balances: Array<{ leave_type_code: string; days: string; confirmed_by_policy?: boolean }>;
 }
 
 /** A leave type exactly as the school's signed policy version defines it. */
@@ -137,7 +140,7 @@ export async function createLeaveRequest(intentId: string, input: CreateLeaveReq
   if (input.half_day) body.half_day = true;
   if (input.reason && input.reason.trim()) body.reason = input.reason.trim();
   if (input.evidence) body.evidence = { category: input.evidence.category, evidence_ref: input.evidence.evidence_ref };
-  const { data } = await backendApi.post<LeaveRequestView>('/staff/leave/versioned-requests', body, intentHeaders(intentId));
+  const { data } = await backendApi.post<LeaveRequestView>('/staff/leave/requests', body, intentHeaders(intentId));
   return data;
 }
 
@@ -148,7 +151,7 @@ export async function listLeaveRequests(
   const limit = Math.min(Math.max(options.limit ?? LEAVE_PAGE_DEFAULT, 1), LEAVE_PAGE_MAX);
   const params: Record<string, string | number> = { scope, limit };
   if (options.cursor) params.cursor = options.cursor;
-  const { data } = await backendApi.get<LeaveRequestPage>('/staff/leave/versioned-requests', { params });
+  const { data } = await backendApi.get<LeaveRequestPage>('/staff/leave/requests', { params });
   return { items: Array.isArray(data?.items) ? data.items : [], next_cursor: data?.next_cursor ?? null };
 }
 
@@ -170,7 +173,7 @@ export async function decideLeaveRequest(intentId: string, requestId: string, in
   };
   if (input.outcome === 'PARTLY_APPROVED') body.approved_days = input.approved_days;
   const { data } = await backendApi.post<LeaveDecisionView>(
-    `/staff/leave/versioned-requests/${encodeURIComponent(requestId)}/decisions`,
+    `/staff/leave/requests/${encodeURIComponent(requestId)}/decisions`,
     body,
     intentHeaders(intentId),
   );
@@ -179,7 +182,7 @@ export async function decideLeaveRequest(intentId: string, requestId: string, in
 
 export async function cancelLeaveRequest(intentId: string, requestId: string, expectedVersion: number): Promise<LeaveRequestView> {
   const { data } = await backendApi.post<LeaveRequestView>(
-    `/staff/leave/versioned-requests/${encodeURIComponent(requestId)}/cancel`,
+    `/staff/leave/requests/${encodeURIComponent(requestId)}/cancel`,
     { intent_id: intentId, expected_version: expectedVersion },
     intentHeaders(intentId),
   );
@@ -193,7 +196,7 @@ export async function appealLeaveRequest(
   grounds: string,
 ): Promise<LeaveRequestView> {
   const { data } = await backendApi.post<LeaveRequestView>(
-    `/staff/leave/versioned-requests/${encodeURIComponent(requestId)}/appeals`,
+    `/staff/leave/requests/${encodeURIComponent(requestId)}/appeals`,
     { intent_id: intentId, expected_version: expectedVersion, grounds },
     intentHeaders(intentId),
   );
@@ -203,13 +206,13 @@ export async function appealLeaveRequest(
 /** Restricted evidence: the server admits only the designated decider and audits the read. */
 export async function getLeaveEvidence(requestId: string): Promise<LeaveEvidenceView> {
   const { data } = await backendApi.get<LeaveEvidenceView>(
-    `/staff/leave/versioned-requests/${encodeURIComponent(requestId)}/evidence`,
+    `/staff/leave/requests/${encodeURIComponent(requestId)}/evidence`,
   );
   return data;
 }
 
 export async function getLeaveLedgerBalance(staffId: string): Promise<LeaveBalanceView> {
-  const { data } = await backendApi.get<LeaveBalanceView>(`/staff/leave/ledger-balance/${encodeURIComponent(staffId)}`);
+  const { data } = await backendApi.get<LeaveBalanceView>(`/staff/leave/balance/${encodeURIComponent(staffId)}`);
   return { staff_id: data?.staff_id ?? staffId, balances: Array.isArray(data?.balances) ? data.balances : [] };
 }
 

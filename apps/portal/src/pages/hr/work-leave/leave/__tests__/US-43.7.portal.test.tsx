@@ -24,7 +24,7 @@ function coded(status: number, code: string) {
 
 function managed(items: unknown[]) {
   get.mockImplementation((url: string) => {
-    if (url === '/staff/leave/versioned-requests') return Promise.resolve({ data: { items, next_cursor: null } });
+    if (url === '/staff/leave/requests') return Promise.resolve({ data: { items, next_cursor: null } });
     if (url.endsWith('/evidence')) {
       return Promise.resolve({ data: { leave_request_id: REQ_A, evidence: [{ category: 'BEREAVEMENT', evidence_ref: 'HR-PAPER-7', created_at: '2026-04-01T08:00:00Z' }] } });
     }
@@ -47,7 +47,7 @@ describe('US-43.7 leave confidentiality, one state and the emergency procedure',
     expect(await screen.findByText(/FAMILY: 2026-04-06 to 2026-04-06/)).toBeInTheDocument();
     expect(screen.queryByText(/funeral/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/SCHOOL_BEREAVEMENT/)).not.toBeInTheDocument();
-    expect(get).toHaveBeenCalledWith('/staff/leave/versioned-requests', { params: { scope: 'managed', limit: 25 } });
+    expect(get).toHaveBeenCalledWith('/staff/leave/requests', { params: { scope: 'managed', limit: 25 } });
   });
 
   it('"View confidential evidence" appears only for the designated decider and reads only after confirmation', async () => {
@@ -63,7 +63,7 @@ describe('US-43.7 leave confidentiality, one state and the emergency procedure',
     expect(get.mock.calls.some(([url]) => String(url).endsWith('/evidence'))).toBe(false);
     fireEvent.click(screen.getByRole('button', { name: /^view evidence$/i }));
     expect(await screen.findByText('HR-PAPER-7')).toBeInTheDocument();
-    expect(get).toHaveBeenCalledWith(`/staff/leave/versioned-requests/${REQ_A}/evidence`);
+    expect(get).toHaveBeenCalledWith(`/staff/leave/requests/${REQ_A}/evidence`);
   });
 
   it('a conflict-flagged decider sees a banner and cannot decide', async () => {
@@ -87,7 +87,7 @@ describe('US-43.7 leave confidentiality, one state and the emergency procedure',
   it('racing decisions: the loser sees one effective state after refresh, never two', async () => {
     let calls = 0;
     get.mockImplementation((url: string) => {
-      if (url !== '/staff/leave/versioned-requests') return Promise.resolve({ data: { staff_id: STAFF, balances: [] } });
+      if (url !== '/staff/leave/requests') return Promise.resolve({ data: { staff_id: STAFF, balances: [] } });
       calls += 1;
       const state = calls === 1 ? 'REQUESTED' : 'APPROVED';
       return Promise.resolve({ data: { items: [{ ...base, id: REQ_A, category: 'ANNUAL', state, version: calls }], next_cursor: null } });

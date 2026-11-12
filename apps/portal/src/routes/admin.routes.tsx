@@ -7,6 +7,9 @@ import { RouteObject, Navigate, useLocation } from "react-router-dom";
 import { rbacRoute } from "./route-helpers";
 import { lazyWithRetry } from "@/utils/lazyWithRetry";
 import { workLeaveRoutes } from "./work-leave.routes";
+// Feature 43: the legacy HR leave screens (approve/reject/deny, mutable
+// balances) are retired; their paths render the policy-versioned manager queue.
+const LegacyLeaveQueue = lazyWithRetry(() => import("@/pages/hr/work-leave/leave/ManagerLeaveQueuePage"), "LegacyLeaveQueue");
 
 /**
  * Redirect that preserves the incoming query string (and hash).
@@ -56,13 +59,11 @@ const OnboardingAnalytics = lazyWithRetry(() => import("@/pages/analytics/Onboar
 const ActivityFeed = lazyWithRetry(() => import("@/pages/admin/ActivityFeed"), "ActivityFeed");
 const ExtraCurricularActivities = lazyWithRetry(() => import("@/pages/admin/ExtraCurricularActivities"), "ExtraCurricularActivities");
 const EventManagement = lazyWithRetry(() => import("@/pages/admin/EventManagement"), "EventManagement");
-const StaffLeaveRequests = lazyWithRetry(() => import("@/pages/hr/StaffLeaveRequests"), "StaffLeaveRequests");
 const SchoolCalendar = lazyWithRetry(() => import("@/pages/admin/SchoolCalendar"), "SchoolCalendar");
 const GuardianManagement = lazyWithRetry(() => import("@/pages/admin/GuardianManagement"), "GuardianManagement");
 const AcademicYearManagement = lazyWithRetry(() => import("@/pages/admin/AcademicYearManagement"), "AcademicYearManagement");
 const GradeLevelManagement = lazyWithRetry(() => import("@/pages/admin/GradeLevelManagement"), "GradeLevelManagement");
 const ClassesManagement = lazyWithRetry(() => import("@/pages/admin/ClassesManagement"), "ClassesManagement");
-const LeaveBalanceManagement = lazyWithRetry(() => import("@/pages/hr/LeaveBalanceManagement"), "LeaveBalanceManagement");
 const AlumniManagement = lazyWithRetry(() => import("@/pages/admin/AlumniManagement"), "AlumniManagement");
 const AnnouncementsManagement = lazyWithRetry(() => import("@/pages/admin/AnnouncementsManagement"), "AnnouncementsManagement");
 const AttendanceReports = lazyWithRetry(() => import("@/pages/analytics/AttendanceReports"), "AttendanceReports");
@@ -75,7 +76,6 @@ const AuditLogViewer = lazyWithRetry(() => import("@/pages/admin/AuditLogViewer"
 const BackendHealthDashboard = lazyWithRetry(() => import("@/pages/admin/BackendHealthDashboard"), "BackendHealthDashboard");
 const BulkOperationsManager = lazyWithRetry(() => import("@/pages/admin/BulkOperationsManager"), "BulkOperationsManager");
 const AdminGuardiansManager = lazyWithRetry(() => import("@/pages/admin/GuardiansManager"), "AdminGuardiansManager");
-const LeaveManagementDashboard = lazyWithRetry(() => import("@/pages/hr/LeaveManagementDashboard"), "LeaveManagementDashboard");
 const BatchOperationsDashboard = lazyWithRetry(() => import("@/pages/admin/BatchOperationsDashboard"), "BatchOperationsDashboard");
 const UsageTrackingDashboard = lazyWithRetry(() => import("@/pages/admin/UsageTrackingDashboard"), "UsageTrackingDashboard");
 const AIToolsPage = lazyWithRetry(() => import("@/pages/admin/AIToolsPage"), "AIToolsPage");
@@ -97,7 +97,6 @@ const SystemHealthDashboard = lazyWithRetry(() => import("@/pages/platform/Syste
 // HR
 const StaffDirectory = lazyWithRetry(() => import("@/pages/hr/StaffDirectory"), "StaffDirectory");
 const StaffAssignmentsPage = lazyWithRetry(() => import("@/pages/hr/StaffAssignmentsPage"), "StaffAssignmentsPage");
-const LeaveManagement = lazyWithRetry(() => import("@/pages/hr/LeaveManagement"), "LeaveManagement");
 
 export const adminRoutes: RouteObject[] = [
   // Admin Routes
@@ -169,12 +168,12 @@ export const adminRoutes: RouteObject[] = [
   rbacRoute("/admin/offline-content", OfflinePacksManagement),
 
   // HR Routes
-  rbacRoute("/hr/leave-requests", StaffLeaveRequests),
-  rbacRoute("/hr/leave-balance", LeaveBalanceManagement),
+  rbacRoute("/hr/leave-requests", LegacyLeaveQueue),
+  rbacRoute("/hr/leave-balance", LegacyLeaveQueue),
   rbacRoute("/hr/staff-directory", StaffDirectory),
   rbacRoute("/hr/staff-assignments", StaffAssignmentsPage),
-  rbacRoute("/hr/leave", LeaveManagement),
-  rbacRoute("/hr/leave-management", LeaveManagementDashboard),
+  rbacRoute("/hr/leave", LegacyLeaveQueue),
+  rbacRoute("/hr/leave-management", LegacyLeaveQueue),
 
   // Feature 43 (Staff Work, Time and Leave); unreachable until a role capability admits /hr/work-leave
   ...workLeaveRoutes,

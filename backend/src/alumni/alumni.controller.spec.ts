@@ -92,31 +92,17 @@ describe('AlumniController', () => {
   // ALUMNI CRUD
   // =========================================================================
   describe('createAlumni', () => {
-    it('should create alumni with tenant_id from request', async () => {
-      const dto = {
-        first_name: 'John',
-        last_name: 'Doe',
-        graduation_year: 2020,
-      };
-      mockAlumniService.createAlumni.mockResolvedValue({
-        id: 'a1',
-        ...dto,
-        tenant_id: 'tenant-1',
-      });
-      const result = await controller.createAlumni(dto as any, mockReq());
-      expect(result.id).toBe('a1');
-      expect(mockAlumniService.createAlumni).toHaveBeenCalledWith(
-        expect.objectContaining({ tenant_id: 'tenant-1' }),
+    it('FR-002 answers RELEASE.OPERATION.DISABLED and never reaches the service', () => {
+      let thrown: unknown;
+      try {
+        controller.createAlumni({} as never);
+      } catch (error) {
+        thrown = error;
+      }
+      expect((thrown as { getResponse(): { code: string } }).getResponse().code).toBe(
+        'RELEASE.OPERATION.DISABLED',
       );
-    });
-
-    it('should throw BadRequestException when tenant is missing', () => {
-      expect(() =>
-        controller.createAlumni({} as any, mockReq({ tenant_id: '' })),
-      ).toThrow(ForbiddenException);
-      Object.values(mockAlumniService).forEach((fn) =>
-        expect(fn).not.toHaveBeenCalled(),
-      );
+      Object.values(mockAlumniService).forEach((fn) => expect(fn).not.toHaveBeenCalled());
     });
   });
 
@@ -295,14 +281,6 @@ describe('AlumniController', () => {
   const noTenantReq = () => ({ user: { sub: 'u1' } }) as any;
   const reqNoUser = () => ({}) as any;
 
-  it('createAlumni with no tenant_id should throw', () => {
-    expect(() => controller.createAlumni({} as any, noTenantReq())).toThrow(
-      ForbiddenException,
-    );
-    Object.values(mockAlumniService).forEach((fn) =>
-      expect(fn).not.toHaveBeenCalled(),
-    );
-  });
   it('findAllAlumni refuses with 403 when the JWT has no tenant_id', async () => {
     mockAlumniService.findAllAlumni.mockResolvedValue([]);
     await expect(
@@ -364,16 +342,6 @@ describe('AlumniController', () => {
     );
   });
 
-  it('createAlumni null', async () => {
-    try {
-      await controller.createAlumni({} as any, {} as any);
-    } catch {}
-  });
-  it('createAlumni user-empty', async () => {
-    try {
-      await controller.createAlumni({} as any, { user: {} } as any);
-    } catch {}
-  });
   it('findAllAlumni null', async () => {
     try {
       await controller.findAllAlumni({} as any);

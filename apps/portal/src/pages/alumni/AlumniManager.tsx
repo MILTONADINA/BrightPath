@@ -24,6 +24,7 @@ import { useState } from "react";
 import { AlumniJobsPanel } from "@/pages/alumni/jobs";
 import { AlumniCommunityTab, AlumniNewsletterTab } from "@/pages/alumni/community";
 import { CommunicationPreferencesPanel } from "@/pages/alumni/preferences";
+import AlumniOutcomeSection from "./AlumniOutcomeSection";
 
 interface Event { id: string; title: string; event_date: string; location?: string; }
 
@@ -117,6 +118,9 @@ export default function AlumniManager() {
           <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'orange.600' }}>{contributionsTotal()}</Box></CardContent>
         </Card>
       </Box>
+
+      {/* Feature 48 FR-001 / US-48.1: capability-gated graduation outcome panel. */}
+      <AlumniOutcomeSection />
 
       <Tabs value={tab} onValueChange={setTab} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
         <TabsList>

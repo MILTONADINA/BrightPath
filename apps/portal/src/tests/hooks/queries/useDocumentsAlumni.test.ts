@@ -24,7 +24,6 @@ vi.mock('@/lib/api/alumni', () => ({
   addAlumniEmployment: vi.fn().mockResolvedValue({}),
   updateAlumniEmployment: vi.fn().mockResolvedValue({}),
   recordAlumniDonation: vi.fn().mockResolvedValue({}),
-  markThankYouSent: vi.fn().mockResolvedValue(undefined),
   fetchAlumniDonations: vi.fn().mockResolvedValue([]),
   getAlumniDonationStats: vi.fn().mockResolvedValue({}),
   createAlumniEvent: vi.fn().mockResolvedValue({}),

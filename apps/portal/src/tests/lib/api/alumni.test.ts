@@ -26,7 +26,6 @@ import {
   addAlumniEmployment,
   updateAlumniEmployment,
   recordAlumniDonation,
-  markThankYouSent,
   fetchAlumniDonations,
   getAlumniDonationStats,
   createAlumniEvent,
@@ -325,12 +324,6 @@ describe('api/alumni', () => {
       } as never)
     ).rejects.toThrow(/alumni_id/);
     expect(mockPost).not.toHaveBeenCalled();
-  });
-
-  it('markThankYouSent calls POST /alumni/donations/:id/thank-you', async () => {
-    mockPost.mockResolvedValue({});
-    await markThankYouSent('don1');
-    expect(mockPost).toHaveBeenCalledWith('/alumni/donations/don1/thank-you');
   });
 
   it('fetchAlumniDonations pages the canonical collection and maps contribution columns', async () => {

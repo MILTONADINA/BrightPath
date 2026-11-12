@@ -25,6 +25,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useEventAttendees, useEventStatistics, useMarkEventAttendance } from "@/hooks/queries/useEvents";
 import type { EventAttendeeView, EventStatistics } from "@/lib/api/events";
+import { AlumniEventOperatorView } from "./alumni-event-ops/AlumniEventOperatorView";
 
 import Box from "@mui/material/Box";
 import ToggleButton from "@mui/material/ToggleButton";
@@ -155,6 +156,10 @@ export default function EventAttendeesPage() {
           </CardContent>
         </Card>
       )}
+
+      {/* Feature 48 (US-48.5..US-48.9): separate, capability-gated alumni event
+          operations. Absent unless the caller holds an event-operation capability. */}
+      <AlumniEventOperatorView />
     </Box>
   );
 }

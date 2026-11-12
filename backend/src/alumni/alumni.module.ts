@@ -67,6 +67,18 @@ import {
 } from './alumni-field-grants.port';
 import { AlumniDispatchWorker } from './alumni-dispatch-worker.helper';
 
+import { AlumniOnboardingEventsContributionController } from './alumni-onboarding-events-contribution.controller';
+import { ALUMNI_OEC_PROVIDERS } from './alumni-oec.providers';
+import { AlumniServiceContributionsController } from './alumni-service-contributions.controller';
+import { AlumniEventPublicationController } from './alumni-event-publication.controller';
+import { AlumniEventCheckInController } from './alumni-event-checkin.controller';
+import { AlumniEventMediaController } from './alumni-event-media.controller';
+import { AlumniEventFeedbackController } from './alumni-event-feedback.controller';
+import { AlumniEventThanksController } from './alumni-event-thanks.controller';
+import { AlumniEligibilityAwardHook, ALUMNI_ONBOARDING_PORTS } from './alumni-eligibility-award.hook';
+import { AlumniInvitationExpiryCronController, AlumniInvitationExpiryJob } from './alumni-invitation-expiry.job';
+import { UNCONFIGURED_ONBOARDING_PORTS } from './alumni-onboarding-invitation.helper';
+
 @Module({
   imports: [PrismaModule],
   controllers: [
@@ -83,6 +95,19 @@ import { AlumniDispatchWorker } from './alumni-dispatch-worker.helper';
     AlumniJobsCommunityController,
     AlumniCommunicationsController,
     AlumniCommunityController,
+    // Feature 48 static routes (invitations, me/...) before AlumniController's :id.
+    AlumniOnboardingEventsContributionController,
+    AlumniServiceContributionsController,
+    // Feature 48 event operations (FR-008..FR-014). Each is flag-gated by
+    // `alumni.eventops.enabled` and answers RELEASE.OPERATION.DISABLED until
+    // admitted; all sit before AlumniController's :id.
+    AlumniEventPublicationController,
+    AlumniEventCheckInController,
+    AlumniEventMediaController,
+    AlumniEventFeedbackController,
+    AlumniEventThanksController,
+    // FR-002 invitation expiry job route (internal/cron); flag-gated, disabled.
+    AlumniInvitationExpiryCronController,
     AlumniContributionsController,
     AlumniContributionModelController,
     AlumniContributionIndexController,
@@ -105,6 +130,12 @@ import { AlumniDispatchWorker } from './alumni-dispatch-worker.helper';
     AlumniController,
   ],
   providers: [
+    ...ALUMNI_OEC_PROVIDERS,
+    // FR-001 / FR-002: onboarding ports stay unconfigured (deny by default)
+    // until BPA-ACADEMIC-PUBLICATION and the LB-08 purpose row exist.
+    { provide: ALUMNI_ONBOARDING_PORTS, useValue: UNCONFIGURED_ONBOARDING_PORTS },
+    AlumniEligibilityAwardHook,
+    AlumniInvitationExpiryJob,
     AlumniService,
     AlumniStatsService,
     AlumniRecordsService,
@@ -151,6 +182,12 @@ import { AlumniDispatchWorker } from './alumni-dispatch-worker.helper';
       useValue: UNCONFIGURED_ALUMNI_JOBS_COMMUNITY_PORTS,
     },
   ],
-  exports: [AlumniService, AlumniWithdrawalBoundaryService, AlumniDispatchWorker],
+  // The award-publication module injects AlumniEligibilityAwardHook (FR-001).
+  exports: [
+    AlumniService,
+    AlumniWithdrawalBoundaryService,
+    AlumniDispatchWorker,
+    AlumniEligibilityAwardHook,
+  ],
 })
 export class AlumniModule {}

@@ -62,29 +62,19 @@ describe('AlumniContributionsController', () => {
   const noTenantReq = () => ({ user: { sub: 'u1' } }) as any;
 
   describe('markThankYouSent (POST donations/:id/thank-you)', () => {
-    it('acknowledges the donation using the JWT tenant', () => {
-      controller.markThankYouSent(
-        '11111111-1111-1111-1111-111111111111',
-        mockReq(),
+    it('FR-014 answers RELEASE.OPERATION.DISABLED and acknowledges nothing', () => {
+      let thrown: unknown;
+      try {
+        controller.markThankYouSent('11111111-1111-1111-1111-111111111111');
+      } catch (error) {
+        thrown = error;
+      }
+      expect((thrown as { getResponse(): { code: string } }).getResponse().code).toBe(
+        'RELEASE.OPERATION.DISABLED',
       );
       expect(
         mockAlumniService.markContributionAcknowledged,
-      ).toHaveBeenCalledWith(
-        '11111111-1111-1111-1111-111111111111',
-        'tenant-1',
-      );
-    });
-
-    it('rejects a tenant-less caller', () => {
-      expect(() =>
-        controller.markThankYouSent(
-          '11111111-1111-1111-1111-111111111111',
-          noTenantReq(),
-        ),
-      ).toThrow(ForbiddenException);
-      [mockAlumniService, mockStatsService].forEach((m) =>
-        Object.values(m).forEach((fn) => expect(fn).not.toHaveBeenCalled()),
-      );
+      ).not.toHaveBeenCalled();
     });
   });
 
@@ -169,18 +159,6 @@ describe('AlumniContributionsController', () => {
       );
     });
 
-    it('markThankYouSent uses the JWT tenant even when only req.user.sub is set', () => {
-      controller.markThankYouSent(
-        '22222222-2222-2222-2222-222222222222',
-        mockReq(),
-      );
-      expect(
-        mockAlumniService.markContributionAcknowledged,
-      ).toHaveBeenCalledWith(
-        '22222222-2222-2222-2222-222222222222',
-        'tenant-1',
-      );
-    });
   });
 
   // =========================================================================

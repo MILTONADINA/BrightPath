@@ -13,6 +13,8 @@ import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { ContributionFamilyTabs } from './contributions/ContributionFamilyTabs';
+// Feature 48 FR-005/FR-006: capability-gated restricted-fund allocation entry.
+import AllocateFundEntry from './fund-allocation/AllocateFundEntry';
 
 export default function AlumniDonations() {
   return (
@@ -25,6 +27,7 @@ export default function AlumniDonations() {
         Money is counted only from a finance settlement. Goods count once accepted and received into custody;
         service counts once completed with evidence. An offer alone is never counted.
       </Typography>
+      <AllocateFundEntry />
       <ContributionFamilyTabs />
     </Box>
   );

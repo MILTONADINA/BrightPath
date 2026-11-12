@@ -35,6 +35,7 @@ import type { RoleScopedRequest } from '../auth/roles.guard';
 import { alumniRouteScopeArgs } from './alumni-route-scope.helper';
 import { requireTenantId } from '../common/require-tenant-id';
 import { admitLegacyAlumniListQuery } from './alumni-legacy-directory.helper';
+import { legacyRouteDisabled } from './alumni-onboarding-events-contribution.helper';
 
 @ApiTags('Alumni')
 @ApiBearerAuth('supabase-jwt')
@@ -45,16 +46,18 @@ import { admitLegacyAlumniListQuery } from './alumni-legacy-directory.helper';
 export class AlumniController {
   constructor(private readonly alumniService: AlumniService) {}
 
+  /**
+   * FR-002 / BPB-ALUMNI-PROFILE-CONSENT: a profile may only result from the
+   * invitation and identity-binding flow, so this direct writer is disposed.
+   */
   @Post()
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  @ApiOperation({ summary: 'Create an alumni record' })
-  @ApiResponse({ status: 201, description: 'Alumni record created' })
-  createAlumni(@Body() data: CreateAlumniDto, @Req() req: RoleScopedRequest) {
-    const tenantId = requireTenantId(req.user?.tenant_id);
-    return this.alumniService.createAlumni(
-      { ...data, tenant_id: tenantId },
-      ...alumniRouteScopeArgs(req),
-    );
+  @ApiOperation({
+    summary: 'Disabled (FR-002): profiles only via invitation and binding; RELEASE.OPERATION.DISABLED',
+  })
+  @ApiResponse({ status: 404, description: 'RELEASE.OPERATION.DISABLED' })
+  createAlumni(@Body() _data: CreateAlumniDto): never {
+    throw legacyRouteDisabled();
   }
 
   @Get()
@@ -131,20 +134,15 @@ export class AlumniController {
   }
   @Post('convert/:studentId')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  @ApiOperation({ summary: 'Convert a student to alumni' })
+  @ApiOperation({
+    summary: 'Disabled (FR-002): replaced by eligibility and invitation; RELEASE.OPERATION.DISABLED',
+  })
   @ApiParam({ name: 'studentId', type: 'string', format: 'uuid' })
-  @ApiResponse({ status: 201, description: 'Student converted to alumni' })
+  @ApiResponse({ status: 404, description: 'RELEASE.OPERATION.DISABLED' })
   convertToAlumni(
-    @Param('studentId', ParseUUIDPipe) studentId: string,
-    @Body() data: ConvertToAlumniDto,
-    @Req() req: RoleScopedRequest,
-  ) {
-    const tenantId = requireTenantId(req.user?.tenant_id);
-    return this.alumniService.convertToAlumni(
-      studentId,
-      tenantId,
-      data.graduationYear,
-      ...alumniRouteScopeArgs(req),
-    );
+    @Param('studentId', ParseUUIDPipe) _studentId: string,
+    @Body() _data: ConvertToAlumniDto,
+  ): never {
+    throw legacyRouteDisabled();
   }
 }

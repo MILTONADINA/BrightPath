@@ -3,18 +3,18 @@ import {
   type PaymentFact,
   type PaymentLedger,
 } from './payroll-payment';
-import { attemptInitiation, issueEffectId } from './payroll-initiation';
+import {
+  attemptInitiation,
+  hasInitiationOutcome,
+  initiationOutcomeFactId,
+  issueEffectId,
+  recordPreAttempt,
+} from './payroll-initiation';
 import type { PayrollInitiationAdapter } from './payroll-initiation.adapter';
 import type {
   PayrollSandboxStore,
   StoredPayrollRun,
 } from './payroll-run-context';
-
-const INITIATION_OUTCOMES = ['INITIATION_ATTEMPT', 'INITIATION_LOST_RESPONSE'];
-
-function hasInitiationOutcome(ledger: PaymentLedger): boolean {
-  return ledger.facts.some((f) => INITIATION_OUTCOMES.includes(f.kind));
-}
 
 /** Per-employee instructions for the NET lines not yet instructed. */
 export function newInstructionLedgers(run: StoredPayrollRun): PaymentLedger[] {
@@ -36,8 +36,8 @@ export function newInstructionLedgers(run: StoredPayrollRun): PaymentLedger[] {
 
 /**
  * Two-phase ZERO_OR_ONE initiation (FR-016). Phase 1 durably records every new
- * instruction with its server-issued effect id and the batch intent before any
- * provider request. Phase 2 calls the provider only for instructions this
+ * instruction with its server-issued effect id, its pre-attempt fact and the
+ * batch intent before any provider request. Phase 2 calls the provider only for instructions this
  * request created in phase 1. An instruction that was recorded earlier but has
  * no initiation outcome (a crash or lost write between the phases) is never
  * re-sent: it is recorded as a lost response and resolved only by
@@ -52,7 +52,9 @@ export async function initiateRun(input: {
   actorId: string;
 }): Promise<{ created: number; ledgers: PaymentLedger[] }> {
   const { store, adapter, environment, actorId } = input;
-  const added = newInstructionLedgers(input.run);
+  const added = newInstructionLedgers(input.run).map((l) =>
+    recordPreAttempt(l, environment),
+  );
   const fresh = new Set(added.map((l) => l.instruction.id));
   const unchanged =
     added.length === 0 && input.run.initiationIntentId === input.intentId;
@@ -83,7 +85,7 @@ function recordLostResponse(
   environment: 'SANDBOX' | 'LIVE',
 ): PaymentLedger {
   const fact: PaymentFact = {
-    id: `effect:${ledger.instruction.effectId}:initiation`,
+    id: initiationOutcomeFactId(ledger.instruction.effectId),
     kind: 'INITIATION_LOST_RESPONSE',
     instructionId: ledger.instruction.id,
     employeeId: ledger.instruction.employeeId,

@@ -75,7 +75,7 @@ describe('authenticated returns are recorded as new exact facts (FR-019)', () =>
       state: 'RETURNED',
       // ACCEPTANCE then RETURN: the original history is not erased.
       // FR-016: the provider initiation attempt is the first fact, then acceptance and return.
-      facts: 3,
+      facts: 4, // pre-attempt, initiation outcome, acceptance, return
       recovery: { employeeId: 'emp-1', instructionId: emp1 },
     });
 
@@ -102,7 +102,7 @@ describe('authenticated returns are recorded as new exact facts (FR-019)', () =>
     );
 
     expect(replay).toEqual({ ...first, replay: true });
-    expect(replay.facts).toBe(3);
+    expect(replay.facts).toBe(4);
     expect(
       (await f.controller.paymentSummary(f.req(APPROVER), runId)).currencies,
     ).toEqual([expect.objectContaining({ currency: 'ZAR' })]);

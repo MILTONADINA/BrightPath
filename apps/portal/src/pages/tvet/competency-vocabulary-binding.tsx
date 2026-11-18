@@ -15,6 +15,13 @@ import Chip from '@mui/material/Chip';
 import CircularProgress from '@mui/material/CircularProgress';
 import Paper from '@mui/material/Paper';
 import Typography from '@mui/material/Typography';
+import Table from '@mui/material/Table';
+import TableBody from '@mui/material/TableBody';
+import TableCell from '@mui/material/TableCell';
+import TableHead from '@mui/material/TableHead';
+import TableRow from '@mui/material/TableRow';
+import { useAuth } from '@/contexts/AuthContext';
+import { useCompetencyUnits } from '@/hooks/useTvet';
 import {
   authorityRulesErrorMessage,
   fetchVocabularyVersions,
@@ -92,6 +99,45 @@ interface PanelProps {
 }
 
 /** Lists every accreditor vocabulary version with its own result terms. */
+/**
+ * Feature 62 FR-006: one row per competency unit, labelled with that unit's
+ * own vocabulary version. Units come from the competency-unit list (`code`),
+ * not from the version catalogue.
+ */
+export function CompetencyUnitVocabularyTable({ fetchUnits = true }: { fetchUnits?: boolean }) {
+  const { getCurrentOrganizationId } = useAuth();
+  const units = useCompetencyUnits({ enabled: fetchUnits });
+  const listed = (units.data ?? []).filter(
+    (unit) => typeof unit.code === 'string' && unit.code.length > 0,
+  );
+  const versions = useVocabularyVersions(getCurrentOrganizationId());
+  if (listed.length === 0) return null;
+  return (
+    <Table size="small" aria-label="Competency units and vocabulary versions">
+      <TableHead>
+        <TableRow>
+          <TableCell>Code</TableCell>
+          <TableCell>Vocabulary</TableCell>
+        </TableRow>
+      </TableHead>
+      <TableBody>
+        {listed.map((unit) => (
+          <TableRow key={unit.id}>
+            <TableCell>{unit.code}</TableCell>
+            <TableCell>
+              <UnitVocabularyCell
+                unit={unit}
+                versions={versions.data?.items}
+                loading={versions.isLoading}
+              />
+            </TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  );
+}
+
 export function AccreditorVocabulariesPanel({ organizationId }: PanelProps) {
   const query = useVocabularyVersions(organizationId);
   if (!organizationId) {

@@ -131,6 +131,16 @@ describe('FR-005 success-path response shape guard', () => {
     expect(response.data).toBe('ok');
   });
 
+  it('FR-005: a per-request expectJson=true opt-in classifies captive HTML when the client default is off', async () => {
+    const api = client(false);
+    await expect(
+      api.get('/students', {
+        expectJson: true,
+        adapter: adapterReturning(200, CAPTIVE_HTML, { 'content-type': 'text/html' }),
+      }),
+    ).rejects.toMatchObject({ code: UNEXPECTED_RESPONSE_SHAPE_CODE });
+  });
+
   it('FR-005: a client without expectJsonResponses is unaffected', async () => {
     const api = client(false);
     const response = await api.get('/legacy', {

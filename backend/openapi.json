@@ -132172,6 +132172,38 @@
           }
         },
         "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LmsQuizAnswerSavedDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
           "401": {
             "description": "Unauthorized"
           },
@@ -275288,6 +275320,44 @@
           "sequence_no",
           "response_type",
           "response"
+        ]
+      },
+      "LmsQuizAnswerSavedDto": {
+        "type": "object",
+        "properties": {
+          "attempt_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "question_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "question_version": {
+            "type": "number"
+          },
+          "sequence_no": {
+            "type": "number"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "SAVED",
+              "SUBMITTED"
+            ]
+          },
+          "saved_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "attempt_id",
+          "question_id",
+          "question_version",
+          "sequence_no",
+          "state",
+          "saved_at"
         ]
       },
       "LmsQuizOwnAttemptRecordDto": {

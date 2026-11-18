@@ -12,6 +12,7 @@ import 'package:brightpath_api/src/api_util.dart';
 import 'package:brightpath_api/src/model/lms_quiz_answer_save_dto.dart';
 import 'package:brightpath_api/src/model/lms_quiz_attempt_allocate_dto.dart';
 import 'package:brightpath_api/src/model/lms_quiz_attempts_controller_get200_response.dart';
+import 'package:brightpath_api/src/model/lms_quiz_attempts_controller_save200_response.dart';
 import 'package:brightpath_api/src/model/lms_quiz_create_dto.dart';
 import 'package:brightpath_api/src/model/lms_quiz_key_write_dto.dart';
 import 'package:brightpath_api/src/model/lms_quiz_model_controller_bind_policy200_response.dart';
@@ -201,9 +202,10 @@ class LMSQuizzesApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [LmsQuizAttemptsControllerSave200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> lmsQuizAttemptsControllerSave({
+  Future<Response<LmsQuizAttemptsControllerSave200Response>>
+  lmsQuizAttemptsControllerSave({
     required String id,
     required String questionId,
     required String idempotencyKey,
@@ -280,7 +282,38 @@ class LMSQuizzesApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    LmsQuizAttemptsControllerSave200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                LmsQuizAttemptsControllerSave200Response,
+              ),
+            ) as LmsQuizAttemptsControllerSave200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<LmsQuizAttemptsControllerSave200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Read a protected key for a stated, audited purpose

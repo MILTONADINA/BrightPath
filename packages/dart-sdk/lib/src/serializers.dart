@@ -2172,8 +2172,10 @@ import 'package:brightpath_api/src/model/lms_offline_print_receipt_dto.dart';
 import 'package:brightpath_api/src/model/lms_offline_representation_dto.dart';
 import 'package:brightpath_api/src/model/lms_offline_representations_dto.dart';
 import 'package:brightpath_api/src/model/lms_quiz_answer_save_dto.dart';
+import 'package:brightpath_api/src/model/lms_quiz_answer_saved_dto.dart';
 import 'package:brightpath_api/src/model/lms_quiz_attempt_allocate_dto.dart';
 import 'package:brightpath_api/src/model/lms_quiz_attempts_controller_get200_response.dart';
+import 'package:brightpath_api/src/model/lms_quiz_attempts_controller_save200_response.dart';
 import 'package:brightpath_api/src/model/lms_quiz_create_dto.dart';
 import 'package:brightpath_api/src/model/lms_quiz_journey_attempt_dto.dart';
 import 'package:brightpath_api/src/model/lms_quiz_journey_controller_extend201_response.dart';
@@ -6307,8 +6309,10 @@ part 'serializers.g.dart';
   LmsOfflineRepresentationDto,
   LmsOfflineRepresentationsDto,
   LmsQuizAnswerSaveDto,
+  LmsQuizAnswerSavedDto,
   LmsQuizAttemptAllocateDto,
   LmsQuizAttemptsControllerGet200Response,
+  LmsQuizAttemptsControllerSave200Response,
   LmsQuizCreateDto,
   LmsQuizJourneyAttemptDto,
   LmsQuizJourneyControllerExtend201Response,

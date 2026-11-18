@@ -96,6 +96,16 @@ export class LmsQuizOwnAttemptAnswerDto {
   @ApiProperty() response_type!: string;
 }
 
+/** PUT /lms/attempts/:id/answers/:questionId: the saved (or replayed) answer entry. */
+export class LmsQuizAnswerSavedDto {
+  @ApiProperty({ format: 'uuid' }) attempt_id!: string;
+  @ApiProperty({ format: 'uuid' }) question_id!: string;
+  @ApiProperty() question_version!: number;
+  @ApiProperty() sequence_no!: number;
+  @ApiProperty({ enum: ['SAVED', 'SUBMITTED'] }) state!: string;
+  @ApiProperty({ format: 'date-time' }) saved_at!: string;
+}
+
 /** GET /lms/attempts/:id: the caller's own attempt on its bound version. */
 export class LmsQuizOwnAttemptViewDto {
   @ApiProperty({ type: LmsQuizOwnAttemptRecordDto })

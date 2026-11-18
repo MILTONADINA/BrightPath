@@ -6,7 +6,7 @@ import { type RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { LmsQuizAttemptsService } from './lms-quiz-attempts.service';
 import { LmsQuizAnswerSaveDto, LmsQuizAttemptAllocateDto } from './dto/lms-quiz-model.dto';
-import { LmsQuizOwnAttemptViewDto } from './dto/lms-quiz-model-response.dto';
+import { LmsQuizAnswerSavedDto, LmsQuizOwnAttemptViewDto } from './dto/lms-quiz-model-response.dto';
 import { requireLmsIdempotencyKey } from './lms-quiz-journey.helper';
 import { requireTenantId } from '../common/require-tenant-id';
 
@@ -45,6 +45,7 @@ export class LmsQuizAttemptsController {
   @ApiOperation({ summary: 'Save one versioned answer entry' })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiParam({ name: 'questionId', format: 'uuid' })
+  @ApiOkResponse({ type: LmsQuizAnswerSavedDto })
   @ApiResponse({ status: 409, description: 'ATTEMPT_NOT_ACTIVE or ATTEMPT_ANSWER_SEQUENCE_CONFLICT' })
   save(
     @Param('id', ParseUUIDPipe) id: string,

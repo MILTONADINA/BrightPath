@@ -134,6 +134,11 @@
       "reason": "Email verification ceremony state keyed by user_id and email."
     },
     {
+      "table": "encryption_key_versions",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "Feature 80 key version metadata by purpose (key id, state, 12-hex fingerprint); no material; platform-operator capability only."
+    },
+    {
       "table": "entitlement_operation_maps",
       "class": "PLATFORM_CONTROL_PLANE",
       "reason": "Feature 36 PLATFORM_CATALOGUE versioned entitlement-to-operation map with operator approval; no tenant data; service_role only, restrictive deny-direct."
@@ -172,6 +177,11 @@
       "table": "job_schedule_runs",
       "class": "PLATFORM_CONTROL_PLANE",
       "reason": "Feature 95 scheduler fire ledger; scope_tenant_id names the scheduled scope (NULL = global) and is server-derived by the scheduler, never a client input; job rows themselves carry tenant_id; service_role only."
+    },
+    {
+      "table": "key_rotation_requests",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "Feature 80 two-person key rotation requests; platform-operator capability only."
     },
     {
       "table": "lms_measurement_evidence",
@@ -351,6 +361,11 @@
       "reason": "Feature 15 release profile activation state per manifest digest bound to a release receipt; release control plane (ADR-007 lane), service_role only."
     },
     {
+      "table": "release_admission_receipts",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "Feature 39 release-control receipts (admission/activation/rollback/disable audit); platform-operator only, no tenant data, minimised ids and typed reasons."
+    },
+    {
       "table": "release_authority_activations",
       "class": "PLATFORM_CONTROL_PLANE",
       "reason": "ADR-007 release-authority state machine keyed by manifest digest and server-derived deployment-target key; backend-only writes; anon/authenticated revoked."
@@ -371,6 +386,16 @@
       "reason": "ADR-007 immutable admitted artifact/profile manifests and admission receipts per deployment target; backend-only writes; anon/authenticated revoked."
     },
     {
+      "table": "release_control_state",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "Feature 39 singleton monotonic release state (active generation, emergency disable); platform-operator only."
+    },
+    {
+      "table": "release_evidence",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "Feature 80 append-only release evidence (scan, provenance, SBOM, deployment) owned by the release authority; tenants cannot read it."
+    },
+    {
       "table": "release_labels",
       "class": "PLATFORM_CONTROL_PLANE",
       "reason": "Feature 14 CONTROL_PLANE release labels (artifact, claim, receipts) written by release tooling; no tenant data; service_role only (20261110124419 header)."
@@ -381,6 +406,16 @@
       "reason": "Feature 08 signed release manifests per environment and cohort (sequence, digests, enabled operations); release control plane; service_role only."
     },
     {
+      "table": "release_operation_catalogue",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "Feature 39 closed operation catalogue; one row per catalogue_operation_id of the release artifact, platform-wide."
+    },
+    {
+      "table": "release_profile_manifests",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "Feature 39 admitted release/profile manifests (minimised metadata, no body; tenant_ids lists the cohort a profile targets, not tenant data); platform-operator only."
+    },
+    {
       "table": "release_profile_operation_admission",
       "class": "PLATFORM_CONTROL_PLANE",
       "reason": "Feature 28 release profile operation admission catalogue provisioned only by the release-authority lane (ADR-007); no tenant_id by design; service_role only (20261110124459 header)."
@@ -389,6 +424,11 @@
       "table": "release_receipts",
       "class": "PLATFORM_CONTROL_PLANE",
       "reason": "Feature 15 release receipts referenced by release_activations; release control plane; service_role only."
+    },
+    {
+      "table": "release_tcb_components",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "Feature 39 content-addressed trusted-computing-base components admitted by the boot policy; platform-wide."
     },
     {
       "table": "report_projection_versions",
@@ -409,6 +449,16 @@
       "table": "sanitizer_policies",
       "class": "PLATFORM_CONTROL_PLANE",
       "reason": "Feature 79 CONTROL_PLANE (STRUCT-CLOSED-CLASS): versioned rich-text sanitiser allowlists; operator-managed with two-person review, no tenant route."
+    },
+    {
+      "table": "secret_inventory",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "Feature 80 secret inventory (purpose, owner, consumers, procedures, fingerprint prefix); never values; platform-operator only."
+    },
+    {
+      "table": "security_exceptions",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "Feature 80 time-bound supply-chain exceptions with owner and expiry; release-authority control plane."
     },
     {
       "table": "security_profile_versions",

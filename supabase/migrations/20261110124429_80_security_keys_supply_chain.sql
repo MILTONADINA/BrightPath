@@ -1,219 +1,176 @@
--- Feature 93 (BPB-WORKFLOW-ACCOUNT-RELEASE-RECOVERY): SaaS lifecycle contracts.
--- BP-SAAS-RENEW-001 / PAST-DUE-001 / CANCEL-001 / REACTIVATE-001 (FR-007..FR-014).
--- Expand-only: adds tenant_subscription.version and the term, collection-intent,
--- policy, cancellation, reactivation and transition tables. Every table is
--- tenant-scoped (subscription_policies.tenant_id NULL is the declared platform
--- default control-plane class with operator-only writes), RLS-enabled with a
--- deny-direct policy for browser roles; facts are append-only. No policy values
--- are seeded (O-93-1): with no policy row, past-due cannot be entered.
--- The free-text tenant_subscription.status CHECK is deferred (open question).
+-- Feature 80 (BPB-SECURITY-KEYS-SUPPLY-CHAIN): key versions, two-person rotation
+-- requests, secret inventory, release evidence, security exceptions and client claims
+-- (FR-003, FR-008, FR-011..FR-013, FR-019, FR-022). Columns mirror the Prisma models of
+-- the same names in backend/prisma/schema.prisma. No column holds key material or a
+-- secret value: only key ids and 12-hex fingerprint prefixes.
+--
+-- Closed class: PLATFORM_CONTROL_PLANE (scripts/migration-rls-control-plane-allowlist.json)
+-- for encryption_key_versions, key_rotation_requests, secret_inventory, release_evidence
+-- and security_exceptions. They describe platform keys and the platform release, hold no
+-- tenant data, and are reachable only through platform-operator / release-authority
+-- capabilities whose scope the server derives; tenants can neither read nor write them.
+-- client_claims is tenant-scoped telemetry (tenant_id and ADR-006 organization_id NOT NULL)
+-- and is never joined into an authorization decision.
+-- Every table: RLS enabled, deny-direct policy for browser roles, anon/authenticated
+-- privileges revoked; only the NestJS backend (service_role, explicit tenant predicates)
+-- reaches them. release_evidence is append-only.
 BEGIN;
 
-ALTER TABLE public.tenant_subscription
-  ADD COLUMN IF NOT EXISTS version integer NOT NULL DEFAULT 1;
-
-ALTER TABLE public.tenant_subscription
-  ADD CONSTRAINT uq_tenant_subscription_tenant_id UNIQUE (tenant_id, id);
-
-CREATE OR REPLACE FUNCTION public.bp_subscription_append_only_guard()
+CREATE OR REPLACE FUNCTION public.bp_release_evidence_append_only_guard()
 RETURNS trigger
 LANGUAGE plpgsql
-SET search_path = public
+SET search_path = public, pg_temp
 AS $$
 BEGIN
-  RAISE EXCEPTION 'subscription.append_only: % on % is not permitted', TG_OP, TG_TABLE_NAME
-    USING ERRCODE = 'insufficient_privilege';
+  RAISE EXCEPTION 'release evidence is append-only (%)', TG_TABLE_NAME
+    USING ERRCODE = 'check_violation';
 END;
 $$;
+REVOKE ALL ON FUNCTION public.bp_release_evidence_append_only_guard() FROM PUBLIC, anon, authenticated;
 
-CREATE TABLE IF NOT EXISTS public.subscription_terms (
+CREATE TABLE IF NOT EXISTS public.encryption_key_versions (
+  id                 uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  purpose            text     NOT NULL,
+  key_id             text     NOT NULL,
+  state              text     NOT NULL,
+  fingerprint_prefix char(12) NOT NULL,
+  created_at         timestamptz(6) NOT NULL DEFAULT now(),
+  rotated_at         timestamptz(6),
+  retire_after       timestamptz(6),
+  CONSTRAINT encryption_key_versions_purpose_key_id_key UNIQUE (purpose, key_id),
+  CONSTRAINT encryption_key_versions_state_check CHECK (state IN ('ACTIVE', 'DECRYPT_ONLY', 'RETIRED')),
+  CONSTRAINT encryption_key_versions_fingerprint_check CHECK (fingerprint_prefix ~ '^[0-9a-f]{12}$')
+);
+-- FR-003: at most one ACTIVE key version per purpose (rotation demotes, then inserts).
+CREATE UNIQUE INDEX IF NOT EXISTS encryption_key_versions_one_active_per_purpose
+  ON public.encryption_key_versions (purpose) WHERE state = 'ACTIVE';
+
+CREATE TABLE IF NOT EXISTS public.key_rotation_requests (
+  id                 uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  intent_id          uuid     NOT NULL,
+  purpose            text     NOT NULL,
+  requested_key_id   text     NOT NULL,
+  fingerprint_prefix char(12) NOT NULL,
+  status             text     NOT NULL,
+  requested_by       uuid     NOT NULL,
+  requested_at       timestamptz(6) NOT NULL DEFAULT now(),
+  approved_by        uuid,
+  approved_at        timestamptz(6),
+  CONSTRAINT key_rotation_requests_purpose_key_key UNIQUE (purpose, requested_key_id),
+  CONSTRAINT key_rotation_requests_intent_key UNIQUE (intent_id),
+  CONSTRAINT key_rotation_requests_status_check CHECK (status IN ('PENDING_APPROVAL', 'APPLIED', 'EXPIRED')),
+  CONSTRAINT key_rotation_requests_fingerprint_check CHECK (fingerprint_prefix ~ '^[0-9a-f]{12}$'),
+  -- Two-person rule: an approval is recorded with its approver, who is never the requester.
+  CONSTRAINT key_rotation_requests_two_person_check
+    CHECK (approved_by IS NULL OR approved_by <> requested_by),
+  CONSTRAINT key_rotation_requests_applied_check
+    CHECK (status <> 'APPLIED' OR (approved_by IS NOT NULL AND approved_at IS NOT NULL))
+);
+
+CREATE TABLE IF NOT EXISTS public.secret_inventory (
+  id                   uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  name                 text   NOT NULL,
+  purpose              text   NOT NULL,
+  environment          text   NOT NULL,
+  owner                text   NOT NULL,
+  consumers            text[] NOT NULL DEFAULT '{}',
+  store                text   NOT NULL,
+  custody_class        text   NOT NULL,
+  rotation_procedure   text   NOT NULL,
+  revocation_procedure text   NOT NULL,
+  break_glass          text   NOT NULL,
+  compromise_recovery  text   NOT NULL,
+  rotation_limit_days  integer CHECK (rotation_limit_days IS NULL OR rotation_limit_days > 0),
+  last_rotated_at      timestamptz(6),
+  fingerprint_prefix   char(12),
+  updated_at           timestamptz(6) NOT NULL DEFAULT now(),
+  CONSTRAINT secret_inventory_name_environment_key UNIQUE (name, environment),
+  CONSTRAINT secret_inventory_fingerprint_check
+    CHECK (fingerprint_prefix IS NULL OR fingerprint_prefix ~ '^[0-9a-f]{12}$')
+);
+
+CREATE TABLE IF NOT EXISTS public.release_evidence (
   id               uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  tenant_id        uuid NOT NULL,
-  subscription_id  uuid NOT NULL,
-  term_no          integer NOT NULL CHECK (term_no >= 1),
-  starts_at        timestamptz NOT NULL,
-  ends_at          timestamptz NOT NULL,
-  plan_version_id  varchar(128) NOT NULL,
-  price_version_id varchar(128) NOT NULL,
-  currency         char(3) NOT NULL CHECK (currency ~ '^[A-Z]{3}$'),
-  amount           numeric(20, 6) NOT NULL CHECK (amount >= 0),
-  status           varchar(32) NOT NULL
-    CHECK (status IN ('pending_collection', 'active', 'collection_failed', 'cancelled')),
-  source           varchar(16) NOT NULL CHECK (source IN ('renewal', 'reactivation', 'baseline')),
-  intent_id        uuid NOT NULL,
-  request_digest   varchar(64) NOT NULL,
-  created_by       uuid,
-  created_at       timestamptz NOT NULL DEFAULT now(),
-  CONSTRAINT subscription_terms_window CHECK (ends_at > starts_at),
-  CONSTRAINT uq_subscription_terms_term_no UNIQUE (subscription_id, term_no),
-  CONSTRAINT uq_subscription_terms_intent UNIQUE (tenant_id, intent_id),
-  CONSTRAINT uq_subscription_terms_tenant_id UNIQUE (tenant_id, id),
-  CONSTRAINT subscription_terms_subscription_fk FOREIGN KEY (tenant_id, subscription_id)
-    REFERENCES public.tenant_subscription (tenant_id, id) ON DELETE RESTRICT
+  artifact_digest  char(64) NOT NULL,
+  surface          text     NOT NULL,
+  tree_hash        char(40) NOT NULL,
+  catalogue_digest char(64) NOT NULL,
+  kind             text     NOT NULL,
+  result           text     NOT NULL,
+  population_count integer  NOT NULL CHECK (population_count >= 0),
+  detail           jsonb,
+  captured_at      timestamptz(6) NOT NULL DEFAULT now(),
+  CONSTRAINT release_evidence_kind_check CHECK (kind IN ('SCAN', 'PROVENANCE', 'HEADERS', 'SBOM', 'DEPLOYMENT')),
+  CONSTRAINT release_evidence_result_check CHECK (result IN ('PASS', 'FAIL'))
+);
+CREATE INDEX IF NOT EXISTS release_evidence_surface_captured_idx
+  ON public.release_evidence (surface, captured_at DESC);
+CREATE INDEX IF NOT EXISTS release_evidence_artifact_idx
+  ON public.release_evidence (artifact_digest);
+
+CREATE TABLE IF NOT EXISTS public.security_exceptions (
+  id           uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  finding_id   text NOT NULL,
+  owner        text NOT NULL,
+  compensation text NOT NULL,
+  expires_at   timestamptz(6) NOT NULL,
+  created_at   timestamptz(6) NOT NULL DEFAULT now(),
+  CONSTRAINT security_exceptions_finding_key UNIQUE (finding_id)
 );
 
-CREATE TABLE IF NOT EXISTS public.collection_intents (
+CREATE TABLE IF NOT EXISTS public.client_claims (
   id              uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   tenant_id       uuid NOT NULL,
-  subscription_id uuid NOT NULL,
-  term_id         uuid NOT NULL,
-  amount          numeric(20, 6) NOT NULL CHECK (amount >= 0),
-  currency        char(3) NOT NULL CHECK (currency ~ '^[A-Z]{3}$'),
-  method          varchar(16) NOT NULL CHECK (method IN ('manual', 'provider')),
-  status          varchar(16) NOT NULL
-    CHECK (status IN ('pending', 'settled', 'failed', 'indeterminate')),
-  effect_id       uuid NOT NULL,
-  evidence_ref    varchar(255),
-  provider_ref    varchar(255),
-  disputed        boolean NOT NULL DEFAULT false,
-  settled_amount  numeric(20, 6),
-  reconciled_at   timestamptz,
-  reconciled_by   uuid,
-  version         integer NOT NULL DEFAULT 1,
-  created_at      timestamptz NOT NULL DEFAULT now(),
-  updated_at      timestamptz NOT NULL DEFAULT now(),
-  CONSTRAINT collection_intents_settled_evidence
-    CHECK (status <> 'settled' OR (evidence_ref IS NOT NULL AND settled_amount = amount)),
-  CONSTRAINT uq_collection_intents_term UNIQUE (term_id),
-  CONSTRAINT uq_collection_intents_effect UNIQUE (effect_id),
-  CONSTRAINT collection_intents_term_fk FOREIGN KEY (tenant_id, term_id)
-    REFERENCES public.subscription_terms (tenant_id, id) ON DELETE RESTRICT,
-  CONSTRAINT collection_intents_subscription_fk FOREIGN KEY (tenant_id, subscription_id)
-    REFERENCES public.tenant_subscription (tenant_id, id) ON DELETE RESTRICT
+  organization_id uuid NOT NULL,
+  device_ref      text NOT NULL,
+  claim_kind      text NOT NULL,
+  value           text NOT NULL,
+  received_at     timestamptz(6) NOT NULL DEFAULT now()
 );
-CREATE INDEX IF NOT EXISTS idx_collection_intents_subscription
-  ON public.collection_intents (tenant_id, subscription_id);
+CREATE INDEX IF NOT EXISTS client_claims_scope_received_idx
+  ON public.client_claims (tenant_id, organization_id, received_at DESC);
 
-CREATE TABLE IF NOT EXISTS public.subscription_policies (
-  id                      uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  tenant_id               uuid REFERENCES public.tenants (id) ON DELETE RESTRICT,
-  policy_version          integer NOT NULL CHECK (policy_version >= 1),
-  grace_period_hours      integer CHECK (grace_period_hours >= 0),
-  notice_hours            integer CHECK (notice_hours >= 0),
-  appeal_window_hours     integer CHECK (appeal_window_hours >= 0),
-  skew_tolerance_seconds  integer NOT NULL CHECK (skew_tolerance_seconds BETWEEN 0 AND 3600),
-  outage_rule             varchar(16) CHECK (outage_rule IN ('extend_grace', 'retain_access')),
-  allows_immediate_cancel boolean NOT NULL DEFAULT false,
-  minimum_rights          jsonb NOT NULL DEFAULT '[]'::jsonb
-    CHECK (jsonb_typeof(minimum_rights) = 'array'),
-  effective_at            timestamptz NOT NULL,
-  reason                  varchar(500) NOT NULL,
-  supersedes              uuid REFERENCES public.subscription_policies (id) ON DELETE RESTRICT,
-  approved_by             uuid NOT NULL,
-  created_at              timestamptz NOT NULL DEFAULT now()
-);
-CREATE UNIQUE INDEX IF NOT EXISTS uq_subscription_policies_version
-  ON public.subscription_policies (tenant_id, policy_version) NULLS NOT DISTINCT;
+ALTER TABLE public.encryption_key_versions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.key_rotation_requests ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.secret_inventory ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.release_evidence ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.security_exceptions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.client_claims ENABLE ROW LEVEL SECURITY;
 
-CREATE TABLE IF NOT EXISTS public.subscription_cancellations (
-  id              uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  tenant_id       uuid NOT NULL,
-  subscription_id uuid NOT NULL,
-  intent_id       uuid NOT NULL,
-  request_digest  varchar(64) NOT NULL,
-  effective_at    timestamptz NOT NULL,
-  requested_at    timestamptz NOT NULL,
-  reason          varchar(500) NOT NULL,
-  base_version    integer NOT NULL,
-  actor_user_id   uuid,
-  actor_kind      varchar(16) NOT NULL CHECK (actor_kind IN ('operator', 'school_admin', 'job')),
-  consequences    jsonb NOT NULL,
-  created_at      timestamptz NOT NULL DEFAULT now(),
-  CONSTRAINT uq_subscription_cancellations_intent UNIQUE (tenant_id, intent_id),
-  CONSTRAINT subscription_cancellations_subscription_fk FOREIGN KEY (tenant_id, subscription_id)
-    REFERENCES public.tenant_subscription (tenant_id, id) ON DELETE RESTRICT
-);
-CREATE INDEX IF NOT EXISTS idx_subscription_cancellations_subscription
-  ON public.subscription_cancellations (tenant_id, subscription_id);
-
-CREATE TABLE IF NOT EXISTS public.subscription_reactivations (
-  id              uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  tenant_id       uuid NOT NULL,
-  subscription_id uuid NOT NULL,
-  intent_id       uuid NOT NULL,
-  request_digest  varchar(64) NOT NULL,
-  new_terms_ref   varchar(128) NOT NULL,
-  new_term_id     uuid NOT NULL,
-  actor_user_id   uuid,
-  created_at      timestamptz NOT NULL DEFAULT now(),
-  CONSTRAINT uq_subscription_reactivations_intent UNIQUE (tenant_id, intent_id),
-  CONSTRAINT subscription_reactivations_subscription_fk FOREIGN KEY (tenant_id, subscription_id)
-    REFERENCES public.tenant_subscription (tenant_id, id) ON DELETE RESTRICT,
-  CONSTRAINT subscription_reactivations_term_fk FOREIGN KEY (tenant_id, new_term_id)
-    REFERENCES public.subscription_terms (tenant_id, id) ON DELETE RESTRICT
-);
-
-CREATE TABLE IF NOT EXISTS public.subscription_transitions (
-  id              uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  tenant_id       uuid NOT NULL,
-  subscription_id uuid NOT NULL,
-  transition      varchar(48) NOT NULL,
-  from_status     varchar(32) NOT NULL,
-  to_status       varchar(32) NOT NULL,
-  from_version    integer NOT NULL,
-  to_version      integer NOT NULL,
-  policy_id       uuid REFERENCES public.subscription_policies (id) ON DELETE RESTRICT,
-  evidence_ref    varchar(255),
-  intent_id       uuid,
-  actor_user_id   uuid,
-  actor_kind      varchar(16) NOT NULL CHECK (actor_kind IN ('operator', 'school_admin', 'job')),
-  recorded_at     timestamptz NOT NULL DEFAULT now(),
-  CONSTRAINT subscription_transitions_version CHECK (to_version = from_version + 1),
-  CONSTRAINT uq_subscription_transitions_version UNIQUE (subscription_id, to_version),
-  CONSTRAINT subscription_transitions_subscription_fk FOREIGN KEY (tenant_id, subscription_id)
-    REFERENCES public.tenant_subscription (tenant_id, id) ON DELETE RESTRICT
-);
-CREATE INDEX IF NOT EXISTS idx_subscription_transitions_intent
-  ON public.subscription_transitions (tenant_id, subscription_id, intent_id);
-
-ALTER TABLE public.subscription_terms ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.collection_intents ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.subscription_policies ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.subscription_cancellations ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.subscription_reactivations ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.subscription_transitions ENABLE ROW LEVEL SECURITY;
-
-DROP POLICY IF EXISTS subscription_terms_deny_direct ON public.subscription_terms;
-CREATE POLICY subscription_terms_deny_direct ON public.subscription_terms
+DROP POLICY IF EXISTS encryption_key_versions_deny_direct ON public.encryption_key_versions;
+CREATE POLICY encryption_key_versions_deny_direct ON public.encryption_key_versions
   FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
-DROP POLICY IF EXISTS collection_intents_deny_direct ON public.collection_intents;
-CREATE POLICY collection_intents_deny_direct ON public.collection_intents
+DROP POLICY IF EXISTS key_rotation_requests_deny_direct ON public.key_rotation_requests;
+CREATE POLICY key_rotation_requests_deny_direct ON public.key_rotation_requests
   FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
-DROP POLICY IF EXISTS subscription_policies_deny_direct ON public.subscription_policies;
-CREATE POLICY subscription_policies_deny_direct ON public.subscription_policies
+DROP POLICY IF EXISTS secret_inventory_deny_direct ON public.secret_inventory;
+CREATE POLICY secret_inventory_deny_direct ON public.secret_inventory
   FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
-DROP POLICY IF EXISTS subscription_cancellations_deny_direct ON public.subscription_cancellations;
-CREATE POLICY subscription_cancellations_deny_direct ON public.subscription_cancellations
+DROP POLICY IF EXISTS release_evidence_deny_direct ON public.release_evidence;
+CREATE POLICY release_evidence_deny_direct ON public.release_evidence
   FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
-DROP POLICY IF EXISTS subscription_reactivations_deny_direct ON public.subscription_reactivations;
-CREATE POLICY subscription_reactivations_deny_direct ON public.subscription_reactivations
+DROP POLICY IF EXISTS security_exceptions_deny_direct ON public.security_exceptions;
+CREATE POLICY security_exceptions_deny_direct ON public.security_exceptions
   FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
-DROP POLICY IF EXISTS subscription_transitions_deny_direct ON public.subscription_transitions;
-CREATE POLICY subscription_transitions_deny_direct ON public.subscription_transitions
+DROP POLICY IF EXISTS client_claims_deny_direct ON public.client_claims;
+CREATE POLICY client_claims_deny_direct ON public.client_claims
   FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
 
-DROP TRIGGER IF EXISTS subscription_policies_append_only ON public.subscription_policies;
-CREATE TRIGGER subscription_policies_append_only
-  BEFORE UPDATE OR DELETE ON public.subscription_policies
-  FOR EACH ROW EXECUTE FUNCTION public.bp_subscription_append_only_guard();
-DROP TRIGGER IF EXISTS subscription_cancellations_append_only ON public.subscription_cancellations;
-CREATE TRIGGER subscription_cancellations_append_only
-  BEFORE UPDATE OR DELETE ON public.subscription_cancellations
-  FOR EACH ROW EXECUTE FUNCTION public.bp_subscription_append_only_guard();
-DROP TRIGGER IF EXISTS subscription_reactivations_append_only ON public.subscription_reactivations;
-CREATE TRIGGER subscription_reactivations_append_only
-  BEFORE UPDATE OR DELETE ON public.subscription_reactivations
-  FOR EACH ROW EXECUTE FUNCTION public.bp_subscription_append_only_guard();
-DROP TRIGGER IF EXISTS subscription_transitions_append_only ON public.subscription_transitions;
-CREATE TRIGGER subscription_transitions_append_only
-  BEFORE UPDATE OR DELETE ON public.subscription_transitions
-  FOR EACH ROW EXECUTE FUNCTION public.bp_subscription_append_only_guard();
+DROP TRIGGER IF EXISTS release_evidence_append_only ON public.release_evidence;
+CREATE TRIGGER release_evidence_append_only
+  BEFORE UPDATE OR DELETE ON public.release_evidence
+  FOR EACH ROW EXECUTE FUNCTION public.bp_release_evidence_append_only_guard();
 
-REVOKE ALL ON TABLE public.subscription_terms FROM anon, authenticated;
-REVOKE ALL ON TABLE public.collection_intents FROM anon, authenticated;
-REVOKE ALL ON TABLE public.subscription_policies FROM anon, authenticated;
-REVOKE ALL ON TABLE public.subscription_cancellations FROM anon, authenticated;
-REVOKE ALL ON TABLE public.subscription_reactivations FROM anon, authenticated;
-REVOKE ALL ON TABLE public.subscription_transitions FROM anon, authenticated;
+DROP TRIGGER IF EXISTS release_evidence_no_truncate ON public.release_evidence;
+CREATE TRIGGER release_evidence_no_truncate
+  BEFORE TRUNCATE ON public.release_evidence
+  FOR EACH STATEMENT EXECUTE FUNCTION public.bp_release_evidence_append_only_guard();
+
+REVOKE ALL ON TABLE public.encryption_key_versions FROM anon, authenticated;
+REVOKE ALL ON TABLE public.key_rotation_requests FROM anon, authenticated;
+REVOKE ALL ON TABLE public.secret_inventory FROM anon, authenticated;
+REVOKE ALL ON TABLE public.release_evidence FROM anon, authenticated;
+REVOKE ALL ON TABLE public.security_exceptions FROM anon, authenticated;
+REVOKE ALL ON TABLE public.client_claims FROM anon, authenticated;
 
 COMMIT;

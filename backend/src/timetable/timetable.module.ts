@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { TimetableController } from './timetable.controller';
 import { TimetableEntriesController } from './timetable-entries.controller';
+import { TimetableTeacherAssignmentController } from './timetable-teacher-assignment.controller';
 import { TimetableEntriesCrudController } from './timetable-entries-crud.controller';
 import { TimetableStudentController } from './timetable-student.controller';
 import { TimetableService } from './timetable.service';
@@ -59,6 +60,7 @@ import { TimetableEntryReplacementService } from './timetable-entry-replacement.
     TimetableEntryDeletionController,
     TimetableEntriesCrudController,
     TimetableEntriesController,
+    TimetableTeacherAssignmentController,
     TimetableStudentController,
     TimetableLifecycleController,
     TimetableController,

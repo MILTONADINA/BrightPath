@@ -29,7 +29,6 @@ import {
   CheckConflictDto,
   CheckSlotConflictsDto,
   AvailableSlotsQueryDto,
-  AssignTeacherDto,
 } from './dto/timetable.dto';
 import {
   TIMETABLE_READ_ROLES,
@@ -132,18 +131,6 @@ export class TimetableEntriesController {
     return this.timetableService.getAvailableSlots(
       requireTenantId(req.user?.tenant_id),
       query,
-      requireActorId(req.user?.sub),
-    );
-  }
-
-  @Post('assign-teacher')
-  @Roles(...TIMETABLE_WRITE_ROLES)
-  @ApiOperation({ summary: 'Assign a teacher to a subject and class' })
-  @ApiResponse({ status: 201, description: 'Teacher assigned' })
-  assignTeacher(@Body() dto: AssignTeacherDto, @Req() req: Request) {
-    return this.timetableService.assignTeacher(
-      requireTenantId(req.user?.tenant_id),
-      dto,
       requireActorId(req.user?.sub),
     );
   }

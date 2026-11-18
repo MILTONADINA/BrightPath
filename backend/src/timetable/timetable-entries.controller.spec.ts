@@ -1,7 +1,6 @@
 import { CheckConflictDto } from './dto/timetable.dto';
 import { CheckSlotConflictsDto } from './dto/timetable.dto';
 import { AvailableSlotsQueryDto } from './dto/timetable.dto';
-import { AssignTeacherDto } from './dto/timetable.dto';
 import { ForbiddenException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { TimetableEntriesController } from './timetable-entries.controller';
@@ -154,19 +153,6 @@ describe('TimetableEntriesController', () => {
     });
   });
 
-  describe('assignTeacher', () => {
-    it('should assign teacher to subject', async () => {
-      getSvc().assignTeacher = jest.fn().mockResolvedValue({ success: true });
-      const dto = { teacherId: 't1', subjectId: 'sub1', classSectionId: 'cs1' };
-      await controller.assignTeacher(dto as any, mockReq());
-      expect(getSvc().assignTeacher).toHaveBeenCalledWith(
-        'tenant-1',
-        dto,
-        'user-1',
-      );
-    });
-  });
-
   // =========================================================================
   // Branch coverage — null/undefined tenant_id
   // =========================================================================
@@ -246,18 +232,6 @@ describe('TimetableEntriesController', () => {
     });
   });
 
-  describe('branch: assignTeacher with no tenant_id', () => {
-    it('should refuse the request and not call the service', async () => {
-      getSvc().assignTeacher = jest.fn().mockResolvedValue({});
-      await expect(
-        Promise.resolve().then(() =>
-          controller.assignTeacher(new AssignTeacherDto(), noTenantReq()),
-        ),
-      ).rejects.toThrow(ForbiddenException);
-      expect(getSvc().assignTeacher).not.toHaveBeenCalled();
-    });
-  });
-
   // =========================================================================
   // Branch coverage — req.user undefined
   // =========================================================================
@@ -301,16 +275,6 @@ describe('TimetableEntriesController', () => {
       ),
     ).rejects.toThrow(ForbiddenException);
     expect(getSvc().getAvailableSlots).not.toHaveBeenCalled();
-  });
-
-  it('assignTeacher with undefined req.user', async () => {
-    getSvc().assignTeacher = jest.fn().mockResolvedValue({});
-    await expect(
-      Promise.resolve().then(() =>
-        controller.assignTeacher(new AssignTeacherDto(), reqNoUser()),
-      ),
-    ).rejects.toThrow(ForbiddenException);
-    expect(getSvc().assignTeacher).not.toHaveBeenCalled();
   });
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
@@ -373,17 +337,6 @@ describe('TimetableEntriesController', () => {
     try {
       await Promise.resolve(
         controller.getAvailableSlots(
-          {} as any,
-          { user: { sub: '', tenant_id: '' } } as any,
-        ),
-      );
-    } catch (_) {}
-  });
-
-  it('assignTeacher — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.assignTeacher(
           {} as any,
           { user: { sub: '', tenant_id: '' } } as any,
         ),

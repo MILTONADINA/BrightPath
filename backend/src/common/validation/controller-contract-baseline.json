@@ -507,7 +507,6 @@
   "RESPONSE_SCHEMA_MISSING::misc/misc-sms-templates.controller.ts::MiscSmsTemplatesController.list",
   "RESPONSE_SCHEMA_MISSING::misc/misc-sms-templates.controller.ts::MiscSmsTemplatesController.remove",
   "RESPONSE_SCHEMA_MISSING::misc/misc-sms-templates.controller.ts::MiscSmsTemplatesController.update",
-  "RESPONSE_SCHEMA_MISSING::misc/misc-staff-import.controller.ts::MiscStaffImportController.assignClassTeacher",
   "RESPONSE_SCHEMA_MISSING::misc/misc-staff-import.controller.ts::MiscStaffImportController.assignHod",
   "RESPONSE_SCHEMA_MISSING::misc/misc-staff-import.controller.ts::MiscStaffImportController.checkEmail",
   "RESPONSE_SCHEMA_MISSING::misc/misc-staff-import.controller.ts::MiscStaffImportController.checkEmployeeNumber",

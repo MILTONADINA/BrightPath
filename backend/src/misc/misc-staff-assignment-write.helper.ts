@@ -1,3 +1,5 @@
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { classSectionOrganizationWhere } from '../timetable/timetable-organization-scope.helper';
 import { NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { DEPARTMENTS_UNAPPLIED_OMIT } from '../common/pending-schema.helper';
@@ -8,19 +10,38 @@ import {
 } from './dto/misc-staff-import.dto';
 import { resolveStaffImportTenant } from './misc-staff-import-tenant.helper';
 
+/**
+ * Grant-rewire review F4: the caller's scope is the granted leaf schools
+ * (SchoolCapabilityGuard, BP-ACADEMIC-ASSIGNMENT-001). Both the teacher and
+ * the class section must belong to one of them; a school-scoped grant never
+ * reaches a sibling school's section or staff.
+ */
 export async function assignExactClassTeacher(
   prisma: PrismaService,
-  userId: string,
+  tenantId: string,
+  scope: ActorOrganizationScope,
   dto: StaffImportAssignClassTeacherDto,
 ): Promise<{ id: string } | null> {
-  const { tenantId } = await resolveStaffImportTenant(prisma, userId);
+  if (!scope.tenantWide && scope.organizationIds.length === 0) {
+    throw new NotFoundException('Teacher not found in tenant');
+  }
   const teacher = await prisma.staff.findFirst({
-    where: { tenant_id: tenantId, user_id: dto.teacherId, deleted_at: null },
+    where: {
+      tenant_id: tenantId,
+      user_id: dto.teacherId,
+      deleted_at: null,
+      ...(scope.tenantWide ? {} : { organization_id: { in: [...scope.organizationIds] } }),
+    },
     select: { id: true },
   });
   if (!teacher) throw new NotFoundException('Teacher not found in tenant');
   const section = await prisma.class_sections.findFirst({
-    where: { id: dto.classSectionId, tenant_id: tenantId, is_active: true },
+    where: {
+      id: dto.classSectionId,
+      tenant_id: tenantId,
+      is_active: true,
+      ...classSectionOrganizationWhere(scope),
+    },
     select: { id: true },
   });
   if (!section) return null;

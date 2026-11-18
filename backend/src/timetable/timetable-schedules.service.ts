@@ -1,3 +1,4 @@
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
@@ -156,9 +157,8 @@ export class TimetableSchedulesService {
   async assignTeacher(
     tenantId: string,
     data: TimetableTeacherAssignmentInput,
-    _activeTimetableId: string | null,
-    actorUserId = MISSING_TIMETABLE_ACTOR,
+    scope: ActorOrganizationScope,
   ) {
-    return assignTimetableTeacher(this.prisma, tenantId, data, actorUserId);
+    return assignTimetableTeacher(this.prisma, tenantId, data, scope);
   }
 }

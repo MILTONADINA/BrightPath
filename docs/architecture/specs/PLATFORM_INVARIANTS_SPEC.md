@@ -13447,7 +13447,7 @@ ci-local-gates receipt blocks Tier A.
 
 **Why:** Scaling audit 2026-11-18 (matrix n44, n61, n62): the unauthenticated recovery request and the invitation setup link matched `users.email ILIKE` with no supporting index, the assessment list searched `name ILIKE %term%` unindexed, and the staff-exit fence read revocation facts without a `take`.
 
-**Enforced by:** `supabase/migrations/tests/scale_trigram_search_indexes.test.mjs` (SCALE-3-trgm, plan assertions over 20 000 synthetic rows) and gate `[5]` of `scripts/ci-local-gates.sh` (top-level `take` on every `findMany`).
+**Enforced by:** `backend/src/grades/scale-trigram-search.pglite.spec.ts` (SCALE-3-trgm and SCALE-3-trgm-baseline, plan assertions over 20 000 synthetic rows) and gate `[5]` of `scripts/ci-local-gates.sh` (top-level `take` on every `findMany`).
 
 ### INV-SCALE-003 — A retried job MUST back off with full jitter, and a job that exhausts its retry budget MUST enter a listed dead-letter state
 

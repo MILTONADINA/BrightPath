@@ -8,7 +8,13 @@ const input = JSON.parse(await new Promise((resolve) => {
   process.stdin.on('data', (c) => (buf += c));
   process.stdin.on('end', () => resolve(buf));
 }));
-const db = new PGlite();
+// PGLITE_EXTENSIONS=pg_trgm loads that contrib extension (SCALE-3 trigram proof).
+const extensions = {};
+for (const name of (process.env.PGLITE_EXTENSIONS ?? '').split(',').filter(Boolean)) {
+  if (name !== 'pg_trgm') throw new Error(`unsupported extension ${name}`);
+  extensions.pg_trgm = (await import('@electric-sql/pglite/contrib/pg_trgm')).pg_trgm;
+}
+const db = new PGlite({ extensions });
 const out = [];
 for (const step of input) {
   try {

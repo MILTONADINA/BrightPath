@@ -78,6 +78,8 @@ describe('TVET instructor-only HTTP workflow', () => {
       }),
     },
     organizations: { findFirst: jest.fn().mockResolvedValue(null) },
+    access_grants: { findMany: async () => [] },
+    access_grant_revocations: { findMany: async () => [] },
     tenant_security_settings: {
       findUnique: jest.fn().mockResolvedValue({ require_mfa: false }),
     },

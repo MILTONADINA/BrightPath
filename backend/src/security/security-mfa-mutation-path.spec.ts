@@ -42,6 +42,8 @@ describe('MFA mutation HTTP guard path', () => {
     public_users: { findFirst: jest.fn() },
     user_roles: { findMany: jest.fn() },
     organizations: { findFirst: jest.fn() },
+    access_grants: { findMany: async () => [] },
+    access_grant_revocations: { findMany: async () => [] },
     tenant_security_settings: {
       findUnique: jest.fn(),
     },

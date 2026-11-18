@@ -256,6 +256,8 @@ async function authoritySeparation(): Promise<void> {
     tenants: { findUnique: async () => ({ status: 'active', is_active: true, subscription_status: 'active' }) },
     user_roles: { findMany: async () => [] },
     organizations: { findFirst: async () => null },
+    access_grants: { findMany: async () => [] },
+    access_grant_revocations: { findMany: async () => [] },
     tenant_security_settings: { findUnique: async () => ({ require_mfa: false }) },
     user_mfa: { findFirst: async () => null },
     user_sessions: { findMany: async () => [], findFirst: async () => null },

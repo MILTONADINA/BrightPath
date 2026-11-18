@@ -25,6 +25,8 @@ describe('Household finance capability-paired scope', () => {
         subscription_status: 'active',
       }),
     },
+    access_grants: { findMany: async () => [] },
+    access_grant_revocations: { findMany: async () => [] },
     tenant_security_settings: {
       findUnique: jest.fn().mockResolvedValue({ require_mfa: false }),
     },

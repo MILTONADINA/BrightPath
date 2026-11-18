@@ -28,7 +28,6 @@ export function isBoundedBase64(value: unknown, maxLength: number): boolean {
   let end = value.length;
   if (value.charCodeAt(end - 1) === 61) end -= 1; // '='
   if (value.charCodeAt(end - 1) === 61) end -= 1;
-  if (end === 0) return false;
   for (let i = 0; i < end; i += 1) {
     if (!isBase64Char(value.charCodeAt(i))) return false;
   }

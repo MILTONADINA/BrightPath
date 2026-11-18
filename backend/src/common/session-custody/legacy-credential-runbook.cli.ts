@@ -160,15 +160,28 @@ export function createRunbookContext(): Promise<INestApplicationContext> {
   });
 }
 
+export interface RunbookMainDependencies extends RunbookCliDependencies {
+  exit: (code: number) => void;
+}
+
+/** Process entry: runs the CLI and exits with its code; bootstrap errors exit 1. */
+export function runbookMain(
+  argv: readonly string[],
+  deps: RunbookMainDependencies,
+): Promise<void> {
+  return runRunbookCli(argv, deps)
+    .then((code) => deps.exit(code))
+    .catch((error: unknown) => {
+      deps.err(`runbook bootstrap failed: ${describe(error)}`);
+      deps.exit(1);
+    });
+}
+
 if (require.main === module) {
-  runRunbookCli(process.argv.slice(2), {
+  void runbookMain(process.argv.slice(2), {
     createContext: createRunbookContext,
     out: (line) => console.log(line),
     err: (line) => console.error(line),
-  })
-    .then((code) => process.exit(code))
-    .catch((error: unknown) => {
-      console.error(`runbook bootstrap failed: ${describe(error)}`);
-      process.exit(1);
-    });
+    exit: (code) => process.exit(code),
+  });
 }

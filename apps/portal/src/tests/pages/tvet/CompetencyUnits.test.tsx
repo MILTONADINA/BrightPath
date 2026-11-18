@@ -9,7 +9,7 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1', getCurrentOrganizationId: () => 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
@@ -29,6 +29,25 @@ vi.mock('@/hooks/useAcademicData', () => ({
 vi.mock('@/hooks/useDebounce', () => ({
   useDebounce: <T,>(value: T) => value,
 }));
+
+vi.mock('@/hooks/useTvet/competencyUnitVersions', async () => {
+  const actual = await vi.importActual<Record<string, unknown>>('@/hooks/useTvet/competencyUnitVersions');
+  return {
+    ...actual,
+    useTvetCompetencyUnitVersions: () => ({
+      data: {
+        data: [
+          { id: 'v1', unit_key: 'CNC-1', version_no: 1, title: 'CNC', state: 'ACTIVE' },
+          { id: 'v2', unit_key: 'WIRE-1', version_no: 1, title: 'Wire', state: 'ACTIVE' },
+        ],
+        total: 2,
+      },
+      isLoading: false,
+      error: null,
+      refetch: vi.fn(),
+    }),
+  };
+});
 
 vi.mock('@/components/shared/ErrorState', () => ({
   ErrorState: ({ children, ...props }: any) => <div data-testid="errorstate" {...props}>{children}</div>
@@ -78,11 +97,11 @@ describe('CompetencyUnits', () => {
     expect(container).toBeTruthy();
   });
 
-  it('sends the search term to the server-side competency query', () => {
-    const { getByTestId } = wrap(<CompetencyUnits />);
-
-    fireEvent.change(getByTestId('input'), { target: { value: 'CNC' } });
-
-    expect(useCompetencyUnitsMock).toHaveBeenLastCalledWith({ search: 'CNC' });
+  it('filters the loaded catalogue page by unit key', () => {
+    const { getByLabelText, queryByText } = wrap(<CompetencyUnits />);
+    expect(queryByText('WIRE-1')).toBeTruthy();
+    fireEvent.change(getByLabelText('Filter this page by unit key'), { target: { value: 'CNC' } });
+    expect(queryByText('CNC-1')).toBeTruthy();
+    expect(queryByText('WIRE-1')).toBeNull();
   });
 });

@@ -100,9 +100,3 @@ export function assertTvetCompetencyRuleValid(
     }
   }
 }
-
-export function tvetCompetencyComponentKeys(
-  rule: TvetCompetencyRuleVersion,
-): string[] {
-  return rule.composition.components;
-}

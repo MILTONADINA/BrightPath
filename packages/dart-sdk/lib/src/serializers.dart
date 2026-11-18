@@ -75,10 +75,10 @@ import 'package:brightpath_api/src/model/active_enrollment_count_response_dto.da
 import 'package:brightpath_api/src/model/activities_lists_controller_events200_response.dart';
 import 'package:brightpath_api/src/model/activities_lists_controller_participations200_response.dart';
 import 'package:brightpath_api/src/model/activities_lists_controller_results200_response.dart';
+import 'package:brightpath_api/src/model/activities_sports_controller_create_sports_event201_response.dart';
+import 'package:brightpath_api/src/model/activities_sports_controller_create_sports_team201_response.dart';
 import 'package:brightpath_api/src/model/activities_sports_event_view_dto.dart';
 import 'package:brightpath_api/src/model/activities_sports_team_view_dto.dart';
-import 'package:brightpath_api/src/model/activities_sports_writes_controller_create_sports_event201_response.dart';
-import 'package:brightpath_api/src/model/activities_sports_writes_controller_create_sports_team201_response.dart';
 import 'package:brightpath_api/src/model/activity_correct_result_dto.dart';
 import 'package:brightpath_api/src/model/activity_event_list_item_dto.dart';
 import 'package:brightpath_api/src/model/activity_event_list_page_dto.dart';
@@ -666,7 +666,7 @@ import 'package:brightpath_api/src/model/auth_ceremonies_request_recovery_dto.da
 import 'package:brightpath_api/src/model/auth_ceremonies_split_identity_dto.dart';
 import 'package:brightpath_api/src/model/auth_ceremonies_submit_application_dto.dart';
 import 'package:brightpath_api/src/model/auth_ceremonies_unlink_identity_dto.dart';
-import 'package:brightpath_api/src/model/auth_controller_check_permission200_response.dart';
+import 'package:brightpath_api/src/model/auth_controller_check_permission201_response.dart';
 import 'package:brightpath_api/src/model/auth_controller_get_current_user_roles200_response.dart';
 import 'package:brightpath_api/src/model/auth_identity_controller_get_identity_by_id200_response.dart';
 import 'package:brightpath_api/src/model/auth_identity_controller_get_identity_by_username200_response.dart';
@@ -3059,7 +3059,7 @@ import 'package:brightpath_api/src/model/role_grants_controller_issue201_respons
 import 'package:brightpath_api/src/model/roles_contexts_controller_create_role_context201_response.dart';
 import 'package:brightpath_api/src/model/roles_contexts_controller_get_all_contexts200_response.dart';
 import 'package:brightpath_api/src/model/roles_controller_get_effective_roles200_response.dart';
-import 'package:brightpath_api/src/model/roles_permissions_controller_check_permission200_response.dart';
+import 'package:brightpath_api/src/model/roles_permissions_controller_check_permission201_response.dart';
 import 'package:brightpath_api/src/model/roles_permissions_controller_get_identity_by_username200_response.dart';
 import 'package:brightpath_api/src/model/roll_call_entry_dto.dart';
 import 'package:brightpath_api/src/model/room_dto.dart';
@@ -3154,6 +3154,7 @@ import 'package:brightpath_api/src/model/security_mfa_controller_enable_mfa200_r
 import 'package:brightpath_api/src/model/security_mfa_controller_regenerate_backup_codes200_response.dart';
 import 'package:brightpath_api/src/model/security_mfa_controller_verify_mfa200_response.dart';
 import 'package:brightpath_api/src/model/security_onprem_controller_get_settings200_response.dart';
+import 'package:brightpath_api/src/model/security_onprem_controller_get_visitors200_response.dart';
 import 'package:brightpath_api/src/model/security_operations_incidents_controller_get200_response.dart';
 import 'package:brightpath_api/src/model/security_operations_incidents_controller_grant201_response.dart';
 import 'package:brightpath_api/src/model/security_operations_incidents_controller_list200_response.dart';
@@ -3172,7 +3173,6 @@ import 'package:brightpath_api/src/model/security_ops_work_order_create_dto.dart
 import 'package:brightpath_api/src/model/security_settings_enforcement_dto.dart';
 import 'package:brightpath_api/src/model/security_settings_response_dto.dart';
 import 'package:brightpath_api/src/model/security_visitors_controller_check_in201_response.dart';
-import 'package:brightpath_api/src/model/security_visitors_controller_get_visitors200_response.dart';
 import 'package:brightpath_api/src/model/select_pathway_dto.dart';
 import 'package:brightpath_api/src/model/select_transcript_request_dto.dart';
 import 'package:brightpath_api/src/model/self_data_erasure_dto.dart';
@@ -4236,10 +4236,10 @@ part 'serializers.g.dart';
   ActivitiesListsControllerEvents200Response,
   ActivitiesListsControllerParticipations200Response,
   ActivitiesListsControllerResults200Response,
+  ActivitiesSportsControllerCreateSportsEvent201Response,
+  ActivitiesSportsControllerCreateSportsTeam201Response,
   ActivitiesSportsEventViewDto,
   ActivitiesSportsTeamViewDto,
-  ActivitiesSportsWritesControllerCreateSportsEvent201Response,
-  ActivitiesSportsWritesControllerCreateSportsTeam201Response,
   ActivityCorrectResultDto,
   ActivityEventListItemDto,
   ActivityEventListPageDto,
@@ -4827,7 +4827,7 @@ part 'serializers.g.dart';
   AuthCeremoniesSplitIdentityDto,
   AuthCeremoniesSubmitApplicationDto,
   AuthCeremoniesUnlinkIdentityDto,
-  AuthControllerCheckPermission200Response,
+  AuthControllerCheckPermission201Response,
   AuthControllerGetCurrentUserRoles200Response,
   AuthIdentityControllerGetIdentityById200Response,
   AuthIdentityControllerGetIdentityByUsername200Response,
@@ -7220,7 +7220,7 @@ part 'serializers.g.dart';
   RolesContextsControllerCreateRoleContext201Response,
   RolesContextsControllerGetAllContexts200Response,
   RolesControllerGetEffectiveRoles200Response,
-  RolesPermissionsControllerCheckPermission200Response,
+  RolesPermissionsControllerCheckPermission201Response,
   RolesPermissionsControllerGetIdentityByUsername200Response,
   RollCallEntryDto,
   RoomDto,
@@ -7315,6 +7315,7 @@ part 'serializers.g.dart';
   SecurityMfaControllerRegenerateBackupCodes200Response,
   SecurityMfaControllerVerifyMfa200Response,
   SecurityOnpremControllerGetSettings200Response,
+  SecurityOnpremControllerGetVisitors200Response,
   SecurityOperationsIncidentsControllerGet200Response,
   SecurityOperationsIncidentsControllerGrant201Response,
   SecurityOperationsIncidentsControllerList200Response,
@@ -7333,7 +7334,6 @@ part 'serializers.g.dart';
   SecuritySettingsEnforcementDto,
   SecuritySettingsResponseDto,
   SecurityVisitorsControllerCheckIn201Response,
-  SecurityVisitorsControllerGetVisitors200Response,
   SelectPathwayDto,
   SelectTranscriptRequestDto,
   SelfDataErasureDto,

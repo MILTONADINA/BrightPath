@@ -1201,7 +1201,7 @@ class ImportsApi {
   ///
   /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> miscStaffClassTeacherControllerAssignClassTeacher({
+  Future<Response<void>> miscStaffImportControllerAssignClassTeacher({
     required StaffImportAssignClassTeacherDto staffImportAssignClassTeacherDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,

@@ -16,7 +16,7 @@ import 'package:brightpath_api/src/model/api_dto_errors_session_settings_respons
 import 'package:brightpath_api/src/model/api_dto_errors_success_message_response_dto.dart';
 import 'package:brightpath_api/src/model/api_dto_errors_success_response_dto.dart';
 import 'package:brightpath_api/src/model/api_dto_errors_verify_verification_response_dto.dart';
-import 'package:brightpath_api/src/model/auth_controller_check_permission200_response.dart';
+import 'package:brightpath_api/src/model/auth_controller_check_permission201_response.dart';
 import 'package:brightpath_api/src/model/auth_controller_get_current_user_roles200_response.dart';
 import 'package:brightpath_api/src/model/auth_identity_controller_get_identity_by_id200_response.dart';
 import 'package:brightpath_api/src/model/auth_identity_controller_get_identity_by_username200_response.dart';
@@ -117,9 +117,9 @@ class AuthApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future] containing a [Response] with a [AuthControllerCheckPermission200Response] as data
+  /// Returns a [Future] containing a [Response] with a [AuthControllerCheckPermission201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<AuthControllerCheckPermission200Response>>
+  Future<Response<AuthControllerCheckPermission201Response>>
   authControllerCheckPermission({
     required CheckPermissionDto checkPermissionDto,
     CancelToken? cancelToken,
@@ -169,7 +169,7 @@ class AuthApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    AuthControllerCheckPermission200Response? _responseData;
+    AuthControllerCheckPermission201Response? _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -178,9 +178,9 @@ class AuthApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                AuthControllerCheckPermission200Response,
+                AuthControllerCheckPermission201Response,
               ),
-            ) as AuthControllerCheckPermission200Response;
+            ) as AuthControllerCheckPermission201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -191,7 +191,7 @@ class AuthApi {
       );
     }
 
-    return Response<AuthControllerCheckPermission200Response>(
+    return Response<AuthControllerCheckPermission201Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,

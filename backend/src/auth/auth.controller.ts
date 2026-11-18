@@ -56,7 +56,7 @@ export class AuthController {
   @AllowWithoutMfa()
   @Post('permissions/check')
   @ApiOperation({ summary: 'Check user permission' })
-  @ProjectedResponse(ApiDtoErrorsPermissionCheckResponseDto)
+  @ProjectedResponse(ApiDtoErrorsPermissionCheckResponseDto, { created: true }) // POST without @HttpCode answers 201 (INV-CONTRACT-032)
   async checkPermission(
     @Request() req: AuthenticatedRequest,
     @Body() data: CheckPermissionDto,

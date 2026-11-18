@@ -16862,7 +16862,7 @@
           }
         },
         "responses": {
-          "200": {
+          "201": {
             "description": "Success",
             "content": {
               "application/json": {
@@ -17333,7 +17333,7 @@
           }
         },
         "responses": {
-          "200": {
+          "201": {
             "description": "Success",
             "content": {
               "application/json": {
@@ -23611,7 +23611,7 @@
     },
     "/api/v1/security/visitors": {
       "get": {
-        "operationId": "SecurityVisitorsController_getVisitors",
+        "operationId": "SecurityOnpremController_getVisitors",
         "parameters": [
           {
             "name": "search",
@@ -23692,7 +23692,7 @@
     },
     "/api/v1/security/visitors/current": {
       "get": {
-        "operationId": "SecurityVisitorsController_getCurrentVisitors",
+        "operationId": "SecurityOnpremController_getCurrentVisitors",
         "parameters": [],
         "responses": {
           "200": {
@@ -112499,7 +112499,7 @@
         ]
       },
       "post": {
-        "operationId": "ActivitiesSportsWritesController_createSportsTeam",
+        "operationId": "ActivitiesSportsController_createSportsTeam",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -112619,7 +112619,7 @@
         ]
       },
       "post": {
-        "operationId": "ActivitiesSportsWritesController_createSportsEvent",
+        "operationId": "ActivitiesSportsController_createSportsEvent",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -112687,7 +112687,7 @@
     },
     "/api/v1/activities/sports/events/{id}": {
       "patch": {
-        "operationId": "ActivitiesSportsWritesController_updateSportsEvent",
+        "operationId": "ActivitiesSportsController_updateSportsEvent",
         "parameters": [
           {
             "name": "id",
@@ -112765,7 +112765,7 @@
     },
     "/api/v1/activities/sessions/{id}/cancel": {
       "post": {
-        "operationId": "ActivitiesSessionActionsController_cancelSession",
+        "operationId": "ActivitiesSessionsController_cancelSession",
         "parameters": [
           {
             "name": "id",
@@ -112820,7 +112820,7 @@
     },
     "/api/v1/activities/sessions/{id}/attendance": {
       "post": {
-        "operationId": "ActivitiesSessionActionsController_recordSessionAttendance",
+        "operationId": "ActivitiesSessionsController_recordSessionAttendance",
         "parameters": [
           {
             "name": "id",
@@ -146928,7 +146928,7 @@
     },
     "/api/v1/timetables/assign-teacher": {
       "post": {
-        "operationId": "TimetableTeacherAssignmentController_assignTeacher",
+        "operationId": "TimetableEntriesController_assignTeacher",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -161198,7 +161198,7 @@
     },
     "/api/v1/imports/staff/assign-class-teacher": {
       "post": {
-        "operationId": "MiscStaffClassTeacherController_assignClassTeacher",
+        "operationId": "MiscStaffImportController_assignClassTeacher",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -177521,22 +177521,6 @@
       "post": {
         "operationId": "BackupController_restoreData",
         "parameters": [
-          {
-            "name": "idempotency-key",
-            "required": true,
-            "in": "header",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "x-idempotency-key",
-            "required": true,
-            "in": "header",
-            "schema": {
-              "type": "string"
-            }
-          },
           {
             "name": "Idempotency-Key",
             "in": "header",

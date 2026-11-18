@@ -4,13 +4,13 @@
 
 // ignore_for_file: unused_element
 import 'package:brightpath_api/src/model/bright_path_response_meta.dart';
-import 'package:brightpath_api/src/model/activities_sports_event_view_dto.dart';
+import 'package:brightpath_api/src/model/api_dto_errors_role_permission_check_response_dto.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
-part 'activities_sports_writes_controller_create_sports_event201_response.g.dart';
+part 'roles_permissions_controller_check_permission201_response.g.dart';
 
-/// ActivitiesSportsWritesControllerCreateSportsEvent201Response
+/// RolesPermissionsControllerCheckPermission201Response
 ///
 /// Properties:
 /// * [success]
@@ -18,17 +18,17 @@ part 'activities_sports_writes_controller_create_sports_event201_response.g.dart
 /// * [message]
 /// * [meta]
 @BuiltValue()
-abstract class ActivitiesSportsWritesControllerCreateSportsEvent201Response
+abstract class RolesPermissionsControllerCheckPermission201Response
     implements
         Built<
-          ActivitiesSportsWritesControllerCreateSportsEvent201Response,
-          ActivitiesSportsWritesControllerCreateSportsEvent201ResponseBuilder
+          RolesPermissionsControllerCheckPermission201Response,
+          RolesPermissionsControllerCheckPermission201ResponseBuilder
         > {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
   @BuiltValueField(wireName: r'data')
-  ActivitiesSportsEventViewDto get data;
+  ApiDtoErrorsRolePermissionCheckResponseDto get data;
 
   @BuiltValueField(wireName: r'message')
   String? get message;
@@ -36,45 +36,41 @@ abstract class ActivitiesSportsWritesControllerCreateSportsEvent201Response
   @BuiltValueField(wireName: r'meta')
   BrightPathResponseMeta? get meta;
 
-  ActivitiesSportsWritesControllerCreateSportsEvent201Response._();
+  RolesPermissionsControllerCheckPermission201Response._();
 
-  factory ActivitiesSportsWritesControllerCreateSportsEvent201Response([
-    void updates(
-      ActivitiesSportsWritesControllerCreateSportsEvent201ResponseBuilder b,
-    ),
-  ]) = _$ActivitiesSportsWritesControllerCreateSportsEvent201Response;
+  factory RolesPermissionsControllerCheckPermission201Response([
+    void updates(RolesPermissionsControllerCheckPermission201ResponseBuilder b),
+  ]) = _$RolesPermissionsControllerCheckPermission201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    ActivitiesSportsWritesControllerCreateSportsEvent201ResponseBuilder b,
+    RolesPermissionsControllerCheckPermission201ResponseBuilder b,
   ) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<
-    ActivitiesSportsWritesControllerCreateSportsEvent201Response
-  >
+  static Serializer<RolesPermissionsControllerCheckPermission201Response>
   get serializer =>
-      _$ActivitiesSportsWritesControllerCreateSportsEvent201ResponseSerializer();
+      _$RolesPermissionsControllerCheckPermission201ResponseSerializer();
 }
 
-class _$ActivitiesSportsWritesControllerCreateSportsEvent201ResponseSerializer
+class _$RolesPermissionsControllerCheckPermission201ResponseSerializer
     implements
         PrimitiveSerializer<
-          ActivitiesSportsWritesControllerCreateSportsEvent201Response
+          RolesPermissionsControllerCheckPermission201Response
         > {
   @override
   final Iterable<Type> types = const [
-    ActivitiesSportsWritesControllerCreateSportsEvent201Response,
-    _$ActivitiesSportsWritesControllerCreateSportsEvent201Response,
+    RolesPermissionsControllerCheckPermission201Response,
+    _$RolesPermissionsControllerCheckPermission201Response,
   ];
 
   @override
   final String wireName =
-      r'ActivitiesSportsWritesControllerCreateSportsEvent201Response';
+      r'RolesPermissionsControllerCheckPermission201Response';
 
   Iterable<Object?> _serializeProperties(
     Serializers serializers,
-    ActivitiesSportsWritesControllerCreateSportsEvent201Response object, {
+    RolesPermissionsControllerCheckPermission201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
     yield r'success';
@@ -85,7 +81,7 @@ class _$ActivitiesSportsWritesControllerCreateSportsEvent201ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(ActivitiesSportsEventViewDto),
+      specifiedType: const FullType(ApiDtoErrorsRolePermissionCheckResponseDto),
     );
     if (object.message != null) {
       yield r'message';
@@ -106,7 +102,7 @@ class _$ActivitiesSportsWritesControllerCreateSportsEvent201ResponseSerializer
   @override
   Object serialize(
     Serializers serializers,
-    ActivitiesSportsWritesControllerCreateSportsEvent201Response object, {
+    RolesPermissionsControllerCheckPermission201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
     return _serializeProperties(
@@ -121,8 +117,7 @@ class _$ActivitiesSportsWritesControllerCreateSportsEvent201ResponseSerializer
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
-    required ActivitiesSportsWritesControllerCreateSportsEvent201ResponseBuilder
-    result,
+    required RolesPermissionsControllerCheckPermission201ResponseBuilder result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -139,8 +134,10 @@ class _$ActivitiesSportsWritesControllerCreateSportsEvent201ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(ActivitiesSportsEventViewDto),
-          ) as ActivitiesSportsEventViewDto;
+            specifiedType: const FullType(
+              ApiDtoErrorsRolePermissionCheckResponseDto,
+            ),
+          ) as ApiDtoErrorsRolePermissionCheckResponseDto;
           result.data.replace(valueDes);
           break;
         case r'message':
@@ -166,13 +163,13 @@ class _$ActivitiesSportsWritesControllerCreateSportsEvent201ResponseSerializer
   }
 
   @override
-  ActivitiesSportsWritesControllerCreateSportsEvent201Response deserialize(
+  RolesPermissionsControllerCheckPermission201Response deserialize(
     Serializers serializers,
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
   }) {
     final result =
-        ActivitiesSportsWritesControllerCreateSportsEvent201ResponseBuilder();
+        RolesPermissionsControllerCheckPermission201ResponseBuilder();
     final serializedList = (serialized as Iterable<Object?>).toList();
     final unhandled = <Object?>[];
     _deserializeProperties(

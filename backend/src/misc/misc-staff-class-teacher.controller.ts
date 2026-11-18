@@ -1,5 +1,18 @@
-import { Body, Controller, HttpCode, HttpStatus, Post, Req, UseGuards } from '@nestjs/common';
-import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  Body,
+  Controller,
+  HttpCode,
+  HttpStatus,
+  Post,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+} from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import {
   SchoolCapability,
@@ -26,12 +39,24 @@ export class MiscStaffClassTeacherController {
 
   @Post('assign-class-teacher')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Assign a class teacher to an active class section of a granted school' })
-  @ApiOkResponse({ description: 'The class section id, or null when no such active section is in scope' })
+  @ApiOperation({
+    summary:
+      'Assign a class teacher to an active class section of a granted school',
+    // INV-CONTRACT-032: keep the released operationId (generated clients name methods from it)
+    operationId: 'MiscStaffImportController_assignClassTeacher',
+  })
+  @ApiOkResponse({
+    description:
+      'The class section id, or null when no such active section is in scope',
+  })
   assignClassTeacher(
     @Body() dto: StaffImportAssignClassTeacherDto,
     @Req() req: SchoolCapabilityRequest,
   ) {
-    return this.write.assignClassTeacher(requestTenantId(req), requestRoleScope(req), dto);
+    return this.write.assignClassTeacher(
+      requestTenantId(req),
+      requestRoleScope(req),
+      dto,
+    );
   }
 }

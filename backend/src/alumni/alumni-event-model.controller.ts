@@ -17,6 +17,7 @@ import {
   ApiBearerAuth,
   ApiForbiddenResponse,
   ApiNotFoundResponse,
+  ApiOkResponse,
   ApiOperation,
   ApiTags,
   ApiUnauthorizedResponse,
@@ -44,6 +45,10 @@ import {
   AlumniEventListQueryDto,
   AlumniEventUpdateDto,
 } from './dto/alumni-event-model.dto';
+import {
+  AlumniEventModelPageResponseDto,
+  AlumniEventModelViewResponseDto,
+} from './dto/alumni-event-model-response.dto';
 
 /** BPB-ALUMNI-EVENT-MODEL FR-001..FR-006: versioned events (capability-gated, deny by default). */
 @ApiTags('Alumni Events')
@@ -69,11 +74,12 @@ export class AlumniEventModelController {
   @Patch('events/:id')
   @RequiresAlumniEventCapability('alumni.event.update')
   @ApiOperation({ summary: 'Append a new event version (CAS on expected_version)' })
+  @ApiOkResponse({ type: AlumniEventModelViewResponseDto })
   update(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: AlumniEventUpdateDto,
     @Req() req: RoleScopedRequest,
-  ) {
+  ): Promise<AlumniEventModelViewResponseDto> {
     return updateAlumniEvent(this.model.deps, alumniEventContext(req), id, body);
   }
 
@@ -101,14 +107,22 @@ export class AlumniEventModelController {
   @Get('events')
   @RequiresAlumniEventCapability('alumni.event.read')
   @ApiOperation({ summary: 'Keyset page of leaf-scoped events (limit <= 100)' })
-  list(@Query() query: AlumniEventListQueryDto, @Req() req: RoleScopedRequest) {
+  @ApiOkResponse({ type: AlumniEventModelPageResponseDto })
+  list(
+    @Query() query: AlumniEventListQueryDto,
+    @Req() req: RoleScopedRequest,
+  ): Promise<AlumniEventModelPageResponseDto> {
     return listAlumniEvents(this.model.deps, alumniEventContext(req), query);
   }
 
   @Get('events/:id')
   @RequiresAlumniEventCapability('alumni.event.read')
   @ApiOperation({ summary: 'One event with its current version' })
-  get(@Param('id', ParseUUIDPipe) id: string, @Req() req: RoleScopedRequest) {
+  @ApiOkResponse({ type: AlumniEventModelViewResponseDto })
+  get(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() req: RoleScopedRequest,
+  ): Promise<AlumniEventModelViewResponseDto> {
     return getAlumniEvent(this.model.deps, alumniEventContext(req), id);
   }
 }

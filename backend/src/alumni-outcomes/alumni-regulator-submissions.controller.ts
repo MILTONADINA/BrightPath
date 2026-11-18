@@ -9,6 +9,7 @@ import {
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
+  ApiCreatedResponse,
   ApiForbiddenResponse,
   ApiNotFoundResponse,
   ApiOperation,
@@ -32,6 +33,7 @@ import {
   AlumniOutcomesRegulatorCorrectionDto,
   AlumniOutcomesRegulatorSubmissionDto,
 } from './dto/alumni-outcomes-regulator.dto';
+import { AlumniOutcomesCorrectionReceiptDto } from './dto/alumni-outcomes-response.dto';
 
 const ROW = 'BP-BLUEPRINT-0731-001' as const;
 
@@ -63,11 +65,12 @@ export class AlumniRegulatorSubmissionsController {
   @AlumniOutcomesOperation({ row: ROW, capability: CAP.REGULATOR_CORRECT })
   @ApiOperation({ summary: 'Record a correction receipt; the original submission is unchanged' })
   @ApiParam({ name: 'submissionId', format: 'uuid' })
+  @ApiCreatedResponse({ type: AlumniOutcomesCorrectionReceiptDto })
   correct(
     @Param('submissionId', ParseUUIDPipe) submissionId: string,
     @Body() dto: AlumniOutcomesRegulatorCorrectionDto,
     @Req() req: RoleScopedRequest,
-  ) {
+  ): Promise<AlumniOutcomesCorrectionReceiptDto> {
     const ctx = resolveAlumniOutcomesContext(req, dto.organization_id);
     return this.submissions.correct(ctx, submissionId, dto);
   }

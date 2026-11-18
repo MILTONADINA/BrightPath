@@ -14,8 +14,10 @@ import {
 import {
   ApiBearerAuth,
   ApiConflictResponse,
+  ApiCreatedResponse,
   ApiForbiddenResponse,
   ApiNotFoundResponse,
+  ApiOkResponse,
   ApiOperation,
   ApiTags,
   ApiUnauthorizedResponse,
@@ -48,6 +50,12 @@ import {
   AlumniEventCheckInDto,
   AlumniEventModelPageQueryDto,
 } from './dto/alumni-event-model.dto';
+import {
+  AlumniEventModelAccommodationResponseDto,
+  AlumniEventModelAttendanceDecisionResponseDto,
+  AlumniEventModelCheckInResponseDto,
+  AlumniEventModelOperationsViewResponseDto,
+} from './dto/alumni-event-model-response.dto';
 
 /** BPB-ALUMNI-EVENT-MODEL FR-009 and FR-011: check-in, attendance and operator projections. */
 @ApiTags('Alumni Events')
@@ -78,11 +86,12 @@ export class AlumniEventOperationsController {
   @HttpCode(HttpStatus.CREATED)
   @RequiresAlumniEventCapability('alumni.event.operate')
   @ApiOperation({ summary: 'Append a correction; the original evidence is retained' })
+  @ApiCreatedResponse({ type: AlumniEventModelCheckInResponseDto })
   correct(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: AlumniEventCheckInCorrectionDto,
     @Req() req: RoleScopedRequest,
-  ) {
+  ): Promise<AlumniEventModelCheckInResponseDto> {
     return correctCheckIn(this.model.deps, alumniEventContext(req), id, body);
   }
 
@@ -90,22 +99,24 @@ export class AlumniEventOperationsController {
   @HttpCode(HttpStatus.CREATED)
   @RequiresAlumniEventCapability('alumni.event.attendance')
   @ApiOperation({ summary: 'Reasoned, versioned attendance decision from evidence (CAS)' })
+  @ApiCreatedResponse({ type: AlumniEventModelAttendanceDecisionResponseDto })
   decide(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: AlumniEventAttendanceDecisionDto,
     @Req() req: RoleScopedRequest,
-  ) {
+  ): Promise<AlumniEventModelAttendanceDecisionResponseDto> {
     return decideAttendance(this.model.deps, alumniEventContext(req), id, body);
   }
 
   @Get('events/:id/operations-view')
   @RequiresAlumniEventCapability('alumni.event.operate')
   @ApiOperation({ summary: 'Minimum registration/accommodation projection for operators' })
+  @ApiOkResponse({ type: AlumniEventModelOperationsViewResponseDto })
   operationsView(
     @Param('id', ParseUUIDPipe) id: string,
     @Query() query: AlumniEventModelPageQueryDto,
     @Req() req: RoleScopedRequest,
-  ) {
+  ): Promise<AlumniEventModelOperationsViewResponseDto> {
     return eventOperationsView(this.model.deps, alumniEventContext(req), id, query);
   }
 
@@ -113,11 +124,12 @@ export class AlumniEventOperationsController {
   @HttpCode(HttpStatus.CREATED)
   @RequiresAlumniEventCapability('alumni.event.accommodation.record')
   @ApiOperation({ summary: 'Record an operational adjustment; the basis goes to the restricted partition' })
+  @ApiCreatedResponse({ type: AlumniEventModelAccommodationResponseDto })
   accommodation(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: AlumniEventAccommodationDto,
     @Req() req: RoleScopedRequest,
-  ) {
+  ): Promise<AlumniEventModelAccommodationResponseDto> {
     return recordAccommodation(this.model.deps, alumniEventContext(req), id, body);
   }
 

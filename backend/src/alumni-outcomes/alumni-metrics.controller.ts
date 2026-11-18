@@ -11,6 +11,8 @@ import {
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
+  ApiCreatedResponse,
+  ApiOkResponse,
   ApiForbiddenResponse,
   ApiNotFoundResponse,
   ApiOperation,
@@ -36,6 +38,11 @@ import {
   AlumniOutcomesScopeQueryDto,
   AlumniOutcomesWithdrawMetricDto,
 } from './dto/alumni-outcomes-metric.dto';
+import {
+  AlumniOutcomesMetricKillSwitchDto,
+  AlumniOutcomesMetricReadDto,
+  AlumniOutcomesMetricWithdrawnDto,
+} from './dto/alumni-outcomes-response.dto';
 
 const ROW = 'BP-BLUEPRINT-0726-001' as const;
 
@@ -67,11 +74,12 @@ export class AlumniMetricsController {
   @AlumniOutcomesOperation({ row: ROW, capability: CAP.METRIC_READ })
   @ApiOperation({ summary: 'Read one metric with completeness label (NOT_MEASURED when unsupported)' })
   @ApiParam({ name: 'metricId', format: 'uuid' })
+  @ApiOkResponse({ type: AlumniOutcomesMetricReadDto })
   read(
     @Param('metricId', ParseUUIDPipe) metricId: string,
     @Query() query: AlumniOutcomesScopeQueryDto,
     @Req() req: RoleScopedRequest,
-  ) {
+  ): Promise<AlumniOutcomesMetricReadDto> {
     const ctx = resolveAlumniOutcomesContext(req, query.organization_id);
     return this.metrics.read(ctx, metricId);
   }
@@ -81,11 +89,12 @@ export class AlumniMetricsController {
   @AlumniOutcomesOperation({ row: ROW, capability: CAP.METRIC_WITHDRAW })
   @ApiOperation({ summary: 'Withdraw an unsupported claim after correction (revocation, not edit)' })
   @ApiParam({ name: 'metricId', format: 'uuid' })
+  @ApiCreatedResponse({ type: AlumniOutcomesMetricWithdrawnDto })
   withdraw(
     @Param('metricId', ParseUUIDPipe) metricId: string,
     @Body() dto: AlumniOutcomesWithdrawMetricDto,
     @Req() req: RoleScopedRequest,
-  ) {
+  ): Promise<AlumniOutcomesMetricWithdrawnDto> {
     const ctx = resolveAlumniOutcomesContext(req, dto.organization_id);
     return this.metrics.withdraw(ctx, metricId, dto);
   }
@@ -95,11 +104,12 @@ export class AlumniMetricsController {
   @AlumniOutcomesOperation({ row: ROW, capability: CAP.METRIC_KILL_SWITCH })
   @ApiOperation({ summary: 'Engage the metric kill switch (containment)' })
   @ApiParam({ name: 'metricId', format: 'uuid' })
+  @ApiCreatedResponse({ type: AlumniOutcomesMetricKillSwitchDto })
   killSwitch(
     @Param('metricId', ParseUUIDPipe) metricId: string,
     @Body() dto: AlumniOutcomesKillSwitchDto,
     @Req() req: RoleScopedRequest,
-  ) {
+  ): Promise<AlumniOutcomesMetricKillSwitchDto> {
     const ctx = resolveAlumniOutcomesContext(req, dto.organization_id);
     return this.metrics.engageKillSwitch(ctx, metricId, dto.expected_version);
   }

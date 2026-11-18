@@ -1,5 +1,5 @@
 import { Body, Controller, Get, HttpCode, HttpStatus, Inject, Param, ParseUUIDPipe, Post, Query, Req, UseGuards } from '@nestjs/common';
-import { ApiBearerAuth, ApiForbiddenResponse, ApiNotFoundResponse, ApiOperation, ApiTags, ApiUnauthorizedResponse } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiCreatedResponse, ApiOkResponse, ApiForbiddenResponse, ApiNotFoundResponse, ApiOperation, ApiTags, ApiUnauthorizedResponse } from '@nestjs/swagger';
 import { AuditService } from '../audit/audit.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -16,6 +16,14 @@ import { ALUMNI_JOBS_COMMUNITY_PORTS, alumniJcActorFrom, type AlumniJcDeps, type
 import { createJobPosting, moderateJobPosting } from './alumni-job-postings.helper';
 import { listVisibleJobs } from './alumni-job-visibility.helper';
 import { issueHandoff, readHandoffNotice, reportJobPosting } from './alumni-job-handoff.helper';
+import {
+  AlumniJcHandoffDto,
+  AlumniJcHandoffNoticeDto,
+  AlumniJcModerationResultDto,
+  AlumniJcPostingReportReceiptDto,
+  AlumniJcStaffPostingDto,
+  AlumniJcViewerPostingPageDto,
+} from './dto/alumni-jobs-community-response.dto';
 
 /**
  * BPB-ALUMNI-JOBS-COMMUNITY jobs (FR-001..FR-004, US-47.1, US-47.2).
@@ -46,52 +54,67 @@ export class AlumniJobsCommunityController {
   @Post()
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Draft a job posting for moderation (alumni.job.post)' })
-  create(@Body() body: AlumniJobsCreatePostingDto, @Req() req: RoleScopedRequest) {
+  @ApiCreatedResponse({ type: AlumniJcStaffPostingDto })
+  create(
+    @Body() body: AlumniJobsCreatePostingDto,
+    @Req() req: RoleScopedRequest,
+  ): Promise<AlumniJcStaffPostingDto> {
     return createJobPosting(this.deps, alumniJcActorFrom(req), body, new Date());
   }
 
   @Post(':id/moderation')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Record a moderation decision (alumni.job.moderate; not the poster)' })
+  @ApiOkResponse({ type: AlumniJcModerationResultDto })
   moderate(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: AlumniJobsModerationDto,
     @Req() req: RoleScopedRequest,
-  ) {
+  ): Promise<AlumniJcModerationResultDto> {
     return moderateJobPosting(this.deps, alumniJcActorFrom(req), id, body, new Date());
   }
 
   @Get()
   @ApiOperation({ summary: 'Keyset-paged discovery of moderated postings in the viewer audience' })
-  list(@Query() query: AlumniJobsListQueryDto, @Req() req: RoleScopedRequest) {
+  @ApiOkResponse({ type: AlumniJcViewerPostingPageDto })
+  list(
+    @Query() query: AlumniJobsListQueryDto,
+    @Req() req: RoleScopedRequest,
+  ): Promise<AlumniJcViewerPostingPageDto> {
     return listVisibleJobs(this.deps, alumniJcActorFrom(req), query, new Date());
   }
 
   @Get(':id/handoff-notice')
   @ApiOperation({ summary: 'Read the reviewed external hand-off notice (no side effect)' })
-  notice(@Param('id', ParseUUIDPipe) id: string, @Req() req: RoleScopedRequest) {
+  @ApiOkResponse({ type: AlumniJcHandoffNoticeDto })
+  notice(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() req: RoleScopedRequest,
+  ): Promise<AlumniJcHandoffNoticeDto> {
     return readHandoffNotice(this.deps, alumniJcActorFrom(req), id, new Date());
   }
 
   @Post(':id/handoffs')
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Issue a single-use external hand-off token after re-validation' })
+  @ApiCreatedResponse({ type: AlumniJcHandoffDto })
   handoff(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: AlumniJobsHandoffDto,
     @Req() req: RoleScopedRequest,
-  ) {
+  ): Promise<AlumniJcHandoffDto> {
     return issueHandoff(this.deps, alumniJcActorFrom(req), id, body, new Date());
   }
 
   @Post(':id/reports')
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Report an abusive or unsafe posting' })
+  @ApiCreatedResponse({ type: AlumniJcPostingReportReceiptDto })
   report(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: AlumniJobsReportDto,
     @Req() req: RoleScopedRequest,
-  ) {
+  ): Promise<AlumniJcPostingReportReceiptDto> {
     return reportJobPosting(this.deps, alumniJcActorFrom(req), id, body, new Date());
   }
 }

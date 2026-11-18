@@ -2,6 +2,7 @@ import { Body, Controller, Get, Post, Query, Req, UseGuards } from '@nestjs/comm
 import { Throttle } from '@nestjs/throttler';
 import {
   ApiBearerAuth,
+  ApiOkResponse,
   ApiForbiddenResponse,
   ApiNotFoundResponse,
   ApiOperation,
@@ -28,6 +29,10 @@ import {
   AlumniOutcomesFreezeCohortDto,
 } from './dto/alumni-outcomes-employment.dto';
 import { AlumniOutcomesGeographyQueryDto } from './dto/alumni-outcomes-geography.dto';
+import {
+  AlumniOutcomesEmploymentReportDto,
+  AlumniOutcomesGeographyProjectionDto,
+} from './dto/alumni-outcomes-response.dto';
 
 @ApiTags('Alumni Outcomes')
 @ApiBearerAuth('supabase-jwt')
@@ -61,10 +66,11 @@ export class AlumniOutcomeReportsController {
   @AlumniOutcomesOperation({ row: 'BP-BLUEPRINT-0727-001', capability: CAP.EMPLOYMENT_REPORT_READ })
   @ApiOperation({ summary: 'Employment report: nonrespondents in the denominator and shown separately; salary suppressed' })
   @ApiTooManyRequestsResponse({ description: 'Per-principal report budget exceeded' })
+  @ApiOkResponse({ type: AlumniOutcomesEmploymentReportDto })
   employmentReport(
     @Query() query: AlumniOutcomesEmploymentQueryDto,
     @Req() req: RoleScopedRequest,
-  ) {
+  ): Promise<AlumniOutcomesEmploymentReportDto> {
     const ctx = resolveAlumniOutcomesContext(req, query.organization_id);
     return this.employment.employmentReport(ctx, query);
   }
@@ -75,10 +81,11 @@ export class AlumniOutcomeReportsController {
   @AlumniOutcomesOperation({ row: 'BP-BLUEPRINT-0728-001', capability: CAP.GEOGRAPHY_READ })
   @ApiOperation({ summary: 'Coarse geography projection; finer precision refused; minimum cohort applied' })
   @ApiTooManyRequestsResponse({ description: 'Per-principal report budget exceeded' })
+  @ApiOkResponse({ type: AlumniOutcomesGeographyProjectionDto })
   geographyProjection(
     @Query() query: AlumniOutcomesGeographyQueryDto,
     @Req() req: RoleScopedRequest,
-  ) {
+  ): Promise<AlumniOutcomesGeographyProjectionDto> {
     const ctx = resolveAlumniOutcomesContext(req, query.organization_id);
     return this.geography.project(ctx, query);
   }

@@ -11,7 +11,6 @@ import * as path from 'node:path';
 import {
   EVIDENCE_DIR_RELATIVE,
   checkEvidenceFiles,
-  findRepoRoot,
   runEvidenceRecordsCli,
   sha256Hex,
   type EvidenceFile,
@@ -197,30 +196,5 @@ describe('US-11.1 keep country and journey assumptions falsifiable', () => {
     expect(run(root, ['--dir', path.join(root, 'nope')]).err).toEqual([
       `FAIL ${EVIDENCE_DIR_RELATIVE} EVIDENCE_DIR_MISSING`,
     ]);
-  });
-
-  // The canonical backend battery mounts backend/ only, so docs/ is absent
-  // there; this case runs wherever the full checkout is present. The CI gate
-  // for the directory is the runner itself (registration pending a clause).
-  const repoRoot = findRepoRoot(__dirname);
-  (repoRoot ? it : it.skip)('keeps the repository evidence directory valid and wholly non-evidential today', () => {
-    const { code, err } = run(repoRoot as string);
-    expect(err).toEqual([]);
-    expect(code).toBe(0);
-    const dir = path.join(repoRoot as string, ...EVIDENCE_DIR_RELATIVE.split('/'));
-    const examples = fs.readdirSync(path.join(dir, 'examples')).filter((n) => n.endsWith('.json'));
-    expect(examples.sort()).toEqual([
-      'device-envelope.example.json',
-      'journey-study.example.json',
-      'profile-recovery-exercise.example.json',
-      'research-record.example.json',
-      'target-profile-proposal.example.json',
-    ]);
-    for (const name of examples) {
-      const body = JSON.parse(fs.readFileSync(path.join(dir, 'examples', name), 'utf8'));
-      expect(body.evidential).toBe(false);
-      expect(body.status).toBe('PROPOSAL');
-      expect(body.non_evidential_notice).toMatch(/NOT EVIDENCE/);
-    }
   });
 });

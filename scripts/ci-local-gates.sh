@@ -2344,7 +2344,7 @@ jest_repo_contract_floor() { # jest_repo_contract_floor <floor>
   echo "PASS ($_jr_pass/$_jr_total, floor $1)"
   return 0
 }
-jest_repo_contract_floor 62
+jest_repo_contract_floor 65
 [ $? -ne 0 ] && fail=1
 
 # Feature 80 supply-chain gates [75]-[81]. Every scanner below proves a

@@ -15,7 +15,7 @@ import 'package:brightpath_api/src/model/create_role_context_dto.dart';
 import 'package:brightpath_api/src/model/roles_contexts_controller_create_role_context201_response.dart';
 import 'package:brightpath_api/src/model/roles_contexts_controller_get_all_contexts200_response.dart';
 import 'package:brightpath_api/src/model/roles_controller_get_effective_roles200_response.dart';
-import 'package:brightpath_api/src/model/roles_permissions_controller_check_permission200_response.dart';
+import 'package:brightpath_api/src/model/roles_permissions_controller_check_permission201_response.dart';
 import 'package:brightpath_api/src/model/roles_permissions_controller_get_identity_by_username200_response.dart';
 import 'package:brightpath_api/src/model/update_role_context_dto.dart';
 
@@ -596,9 +596,9 @@ class AuthRolesApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future] containing a [Response] with a [RolesPermissionsControllerCheckPermission200Response] as data
+  /// Returns a [Future] containing a [Response] with a [RolesPermissionsControllerCheckPermission201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<RolesPermissionsControllerCheckPermission200Response>>
+  Future<Response<RolesPermissionsControllerCheckPermission201Response>>
   rolesPermissionsControllerCheckPermission({
     required CheckRolePermissionDto checkRolePermissionDto,
     CancelToken? cancelToken,
@@ -648,7 +648,7 @@ class AuthRolesApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    RolesPermissionsControllerCheckPermission200Response? _responseData;
+    RolesPermissionsControllerCheckPermission201Response? _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -657,9 +657,9 @@ class AuthRolesApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                RolesPermissionsControllerCheckPermission200Response,
+                RolesPermissionsControllerCheckPermission201Response,
               ),
-            ) as RolesPermissionsControllerCheckPermission200Response;
+            ) as RolesPermissionsControllerCheckPermission201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -670,7 +670,7 @@ class AuthRolesApi {
       );
     }
 
-    return Response<RolesPermissionsControllerCheckPermission200Response>(
+    return Response<RolesPermissionsControllerCheckPermission201Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,

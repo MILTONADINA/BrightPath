@@ -34,9 +34,20 @@ export class TimetableTeacherAssignmentController {
   constructor(private readonly timetableService: TimetableService) {}
 
   @Post('assign-teacher')
-  @ApiOperation({ summary: 'Assign a teacher to a subject and class of a granted school' })
+  @ApiOperation({
+    summary: 'Assign a teacher to a subject and class of a granted school',
+    // INV-CONTRACT-032: keep the released operationId (generated clients name methods from it)
+    operationId: 'TimetableEntriesController_assignTeacher',
+  })
   @ApiResponse({ status: 201, description: 'Teacher assigned' })
-  assignTeacher(@Body() dto: AssignTeacherDto, @Req() req: SchoolCapabilityRequest) {
-    return this.timetableService.assignTeacher(requestTenantId(req), dto, requestRoleScope(req));
+  assignTeacher(
+    @Body() dto: AssignTeacherDto,
+    @Req() req: SchoolCapabilityRequest,
+  ) {
+    return this.timetableService.assignTeacher(
+      requestTenantId(req),
+      dto,
+      requestRoleScope(req),
+    );
   }
 }

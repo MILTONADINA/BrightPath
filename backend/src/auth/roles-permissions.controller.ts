@@ -43,7 +43,9 @@ export class RolesPermissionsController {
    */
   @Post('permissions/check')
   @ApiOperation({ summary: 'Check if a user has a specific permission' })
-  @ProjectedResponse(ApiDtoErrorsRolePermissionCheckResponseDto)
+  @ProjectedResponse(ApiDtoErrorsRolePermissionCheckResponseDto, {
+    created: true,
+  }) // POST without @HttpCode answers 201 (INV-CONTRACT-032)
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
   async checkPermission(
     @Request() req: RoleScopedRequest,

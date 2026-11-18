@@ -1,12 +1,4 @@
-import {
-  Controller,
-  Get,
-  Post,
-  Body,
-  UseGuards,
-  Req,
-  Headers,
-} from '@nestjs/common';
+import { Controller, Get, Post, Body, UseGuards, Req } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import {
   ApiTags,
@@ -91,9 +83,12 @@ export class BackupController {
   restoreData(
     @Body() dto: RestoreBackupDto,
     @Req() req: RoleScopedRequest,
-    @Headers('idempotency-key') idempotencyKey?: string,
-    @Headers('x-idempotency-key') legacyKey?: string,
   ): Promise<BackupRestoreResultDto> {
+    // INV-CONTRACT-032: read the key from the request, not @Headers(), so the
+    // OpenAPI document advertises one case-insensitive Idempotency-Key header
+    // (the @ApiHeader above) instead of three separately required headers.
+    const idempotencyKey = headerValue(req.headers?.['idempotency-key']);
+    const legacyKey = headerValue(req.headers?.['x-idempotency-key']);
     assertTenantWideOrganizationScope(req.organizationScope);
     const tenantId = requireTenantId(req.user?.tenant_id);
     // FR-003: refused before any work without an Idempotency-Key; replay and
@@ -101,4 +96,8 @@ export class BackupController {
     requireRestoreIdempotencyKey(idempotencyKey, legacyKey);
     return this.backupService.restoreData(tenantId, dto);
   }
+}
+
+function headerValue(v: string | string[] | undefined): string | undefined {
+  return Array.isArray(v) ? v[0] : v;
 }

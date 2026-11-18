@@ -62,7 +62,12 @@ describe('BPA-BOARDING FR-002 placement policy (BP-BOARDING-PLACE-001)', () => {
               typeof idIn === 'string'
                 ? schools.includes(idIn)
                 : schools.some((s) => idIn?.in?.includes(s));
-            return ok ? { id: where.id } : null;
+            // Return the row the database would: the matching school's id.
+            const id =
+              typeof idIn === 'string'
+                ? idIn
+                : schools.find((s) => idIn?.in?.includes(s));
+            return ok ? { id } : null;
           },
         ),
       },
@@ -215,5 +220,25 @@ describe('BPA-BOARDING FR-002 placement policy (BP-BOARDING-PLACE-001)', () => {
       ),
     ).rejects.toBeInstanceOf(NotFoundException);
     expect(db.policies).toHaveLength(0);
+  });
+  it('AUTHFIELD-BOARDING-001: an in-scope school never stands in for the named out-of-scope school', async () => {
+    // Both schools exist in the tenant; the actor is scoped to school-a only.
+    const db = makeDb({ schools: [SCHOOL, 'school-b'] });
+    await expect(
+      configurePlacementPolicy(
+        db.prisma,
+        TENANT,
+        'school-b',
+        'admin-1',
+        {
+          intent_id: 'a1b2c3d4-0000-4000-8000-000000000005',
+          inclusive_placement_review: false,
+          safeguarding_review_required: false,
+        },
+        scopeA,
+      ),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(db.policies).toHaveLength(0);
+    expect(db.policyTable.create).not.toHaveBeenCalled();
   });
 });

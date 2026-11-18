@@ -242,4 +242,20 @@ describe('FR-005 leave policy versions (BP-BOARDING-LEAVE-APPROVE-001)', () => {
       select: { organization_id: true },
     });
   });
+  it('AUTHFIELD-BOARDING-001: a leave policy is never published for a school outside the actor scope, even when an in-scope school exists', async () => {
+    const fake = makeDouble({});
+    // The school lookup finds a row (school-a is real and in scope); the named
+    // school-b must still be refused because the scope does not cover it.
+    await expect(
+      configureLeavePolicy(
+        fake.prisma,
+        TENANT,
+        'school-b',
+        ACTOR,
+        { intent_id: 'intent-leave-authfield', policy_reference: 'leave-x' },
+        SCOPE,
+      ),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(fake.boarding_leave_policy_versions.create).not.toHaveBeenCalled();
+  });
 });

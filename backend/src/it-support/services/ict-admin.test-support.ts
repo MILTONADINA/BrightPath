@@ -71,15 +71,3 @@ export async function codeOf(promise: Promise<unknown>): Promise<string> {
     return body?.code ?? String(error);
   }
 }
-
-export function syncCodeOf(fn: () => unknown): string {
-  try {
-    fn();
-    return 'no-error';
-  } catch (error) {
-    const e = error as { code?: string; getResponse?: () => unknown };
-    if (e.code) return e.code;
-    const body = e.getResponse?.() as { code?: string } | undefined;
-    return body?.code ?? String(error);
-  }
-}

@@ -148,6 +148,10 @@ export function createIctAdminFakePrisma() {
       try {
         return await fn(prisma);
       } catch (error) {
+        // A table first written inside the failed transaction rolls back too.
+        for (const key of Object.keys(store)) {
+          if (Array.isArray(store[key]) && !snapshot.has(key)) store[key] = [];
+        }
         for (const [key, rows] of snapshot) store[key] = rows;
         throw error;
       }

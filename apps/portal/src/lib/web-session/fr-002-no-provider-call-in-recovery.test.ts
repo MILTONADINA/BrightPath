@@ -143,12 +143,10 @@ describe("FR-002 recovery sources keep no provider path outside legacy", () => {
     }
   });
 
-  it("the provider recovery call sits only behind the legacy branch", () => {
+  it("the recovery request has no provider call in any mode", () => {
     const source = read("lib/auth/password-recovery-request.ts");
-    const legacyGuard = source.indexOf('if (mode !== "legacy")');
-    const providerCall = source.indexOf("resetPasswordForEmail");
-    expect(legacyGuard).toBeGreaterThan(-1);
-    expect(providerCall).toBeGreaterThan(legacyGuard);
+    expect(source).not.toMatch(/resetPasswordForEmail|supabase\.auth|supabase-client/);
+    expect(source).toContain("requestBffRecovery(email)");
     expect(CEREMONY_COPY.identityOpaque).toBe("If this address can sign in, we sent a link.");
   });
 });

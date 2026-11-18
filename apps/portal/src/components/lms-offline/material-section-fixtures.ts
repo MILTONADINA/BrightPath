@@ -3,7 +3,7 @@
  * not a test file itself).
  */
 import type { Mock } from 'vitest';
-import { httpError, MATERIAL_ID } from './lms-offline-test-utils';
+import { httpError, MATERIAL_ID } from '@/tests/components/lms-offline/lms-offline-test-utils';
 
 export const MB = 1024 * 1024;
 export const H264 = { id: 'rep-h264', codec: 'h264', container: 'mp4', byte_size: 12 * MB, measured_compatible: true };

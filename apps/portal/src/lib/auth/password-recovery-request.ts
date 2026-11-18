@@ -5,10 +5,9 @@
  * ceremony `POST /api/v1/auth/web-session/recovery/start` (identity-opaque,
  * issue-limited): no provider call, no token, and the confirmation is the same
  * for every address. In the auth-unavailable mode it refuses without any
- * request (deny by default). The non-production legacy branch keeps the
- * transitional provider request unchanged.
+ * request (deny by default). The non-production legacy session mode uses the
+ * same ceremony, so the portal never calls provider auth directly.
  */
-import { supabase } from "@/lib/auth/supabase-client";
 import { getPortalSessionMode } from "@/lib/web-session/session-mode";
 import { BFF_COPY } from "@/lib/web-session/bff-session-types";
 import {
@@ -19,7 +18,6 @@ import {
 
 export type RecoveryRequestResult = { ok: true } | { ok: false; message: string };
 
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const INVALID_EMAIL = "Please enter a valid email address";
 
 /** True when the recovery form may be shown at all in this mode. */
@@ -36,26 +34,11 @@ async function requestBffRecovery(email: string): Promise<RecoveryRequestResult>
 }
 
 export async function requestPasswordRecovery(email: string): Promise<RecoveryRequestResult> {
-  const mode = getPortalSessionMode();
-  if (mode === "bff") return requestBffRecovery(email);
-  if (mode !== "legacy") return { ok: false, message: BFF_COPY.recoveryUnavailable };
-  if (!email || !EMAIL.test(email)) {
-    return { ok: false, message: INVALID_EMAIL };
+  // FR-002: no executable provider auth call in the portal. Every mode that may
+  // show the form (bff and the non-production legacy session) uses the NestJS
+  // recovery ceremony; the auth-unavailable mode refuses without a request.
+  if (getPortalSessionMode() === "unavailable") {
+    return { ok: false, message: BFF_COPY.recoveryUnavailable };
   }
-  try {
-    const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${window.location.origin}/reset-password`,
-    });
-    if (error) {
-      return {
-        ok: false,
-        message: /email/i.test(error.message)
-          ? INVALID_EMAIL
-          : "Failed to send reset email. Please try again.",
-      };
-    }
-    return { ok: true };
-  } catch {
-    return { ok: false, message: "Failed to send reset email. Please try again." };
-  }
+  return requestBffRecovery(email);
 }

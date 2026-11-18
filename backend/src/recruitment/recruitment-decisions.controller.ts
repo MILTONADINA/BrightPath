@@ -11,6 +11,7 @@ import {
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
+  ApiCreatedResponse,
   ApiForbiddenResponse,
   ApiOperation,
   ApiParam,
@@ -28,6 +29,7 @@ import {
 } from './recruitment-capability.guard';
 import { RecordRecruitmentDecisionDto } from './recruitment-decision.dto';
 import { RecruitmentDecisionsService } from './recruitment-decisions.service';
+import { RecruitmentDecisionViewDto } from './recruitment-application-response.dto';
 
 /**
  * BPA-RECRUITMENT human decisions (staff, ADR-005 BFF session). Routes are
@@ -52,11 +54,12 @@ export class RecruitmentDecisionsController {
       'Record one source-linked human decision on an application against the reviewed version (idempotent by intent_id; refuses stale, conflicted or concurrent decisions)',
   })
   @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiCreatedResponse({ type: RecruitmentDecisionViewDto })
   record(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: RecordRecruitmentDecisionDto,
     @Req() req: RoleScopedRequest,
-  ) {
+  ): Promise<RecruitmentDecisionViewDto> {
     return this.service.record(recruitmentActorOf(req), id, body);
   }
 }

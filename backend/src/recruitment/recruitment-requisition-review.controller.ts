@@ -11,6 +11,7 @@ import {
 import {
   ApiBearerAuth,
   ApiForbiddenResponse,
+  ApiOkResponse,
   ApiOperation,
   ApiParam,
   ApiQuery,
@@ -27,6 +28,10 @@ import {
   RequireRecruitmentCapability,
 } from './recruitment-capability.guard';
 import { RecruitmentRequisitionReviewService } from './recruitment-requisition-review.service';
+import {
+  RecruitmentRequisitionChecklistDto,
+  RecruitmentRequisitionReviewStatusDto,
+} from './recruitment-requisition-response.dto';
 
 /**
  * BPA-RECRUITMENT requisition review reads (FR-007, FR-009). Routes are
@@ -49,10 +54,11 @@ export class RecruitmentRequisitionReviewController {
       'Completeness checklist of a requisition version: every missing part, and whether it can be published (FR-007)',
   })
   @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiOkResponse({ type: RecruitmentRequisitionChecklistDto })
   checklist(
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: RoleScopedRequest,
-  ) {
+  ): Promise<RecruitmentRequisitionChecklistDto> {
     return this.service.checklist(recruitmentActorOf(req), id);
   }
 
@@ -64,11 +70,12 @@ export class RecruitmentRequisitionReviewController {
   })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiQuery({ name: 'reviewed_revision', type: Number, minimum: 1 })
+  @ApiOkResponse({ type: RecruitmentRequisitionReviewStatusDto })
   reviewStatus(
     @Param('id', ParseUUIDPipe) id: string,
     @Query('reviewed_revision', ParseIntPipe) reviewedRevision: number,
     @Req() req: RoleScopedRequest,
-  ) {
+  ): Promise<RecruitmentRequisitionReviewStatusDto> {
     return this.service.reviewStatus(
       recruitmentActorOf(req),
       id,

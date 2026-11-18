@@ -8,6 +8,7 @@ import {
 } from '../common/request-identity';
 import { TIMETABLE_CAPABILITY } from '../common/capabilities/timetable.capabilities';
 import { TimetableVersionPolicyDto } from './dto/timetable-version.dto';
+import { TimetableVersionPolicyViewDto } from './dto/timetable-version-policy-view.dto';
 import { RequireTimetableCapability } from './timetable-capability.guard';
 import { TimetableVersionApi } from './timetable-version-api.decorator';
 import { TimetableVersionPolicyService } from './timetable-version-policy.service';
@@ -42,7 +43,10 @@ export class TimetableVersionPolicyController {
     summary:
       'The latest policy version; 409 TIMETABLE.POLICY_NOT_CONFIGURED when none',
   })
-  current(@Req() req: RoleScopedRequest) {
+  @ApiOkResponse({ type: TimetableVersionPolicyViewDto })
+  current(
+    @Req() req: RoleScopedRequest,
+  ): Promise<TimetableVersionPolicyViewDto> {
     return this.policies.current(
       requestActorId(req),
       requestTenantId(req),

@@ -18,6 +18,7 @@ import {
   ApiParam,
   ApiTags,
   ApiCreatedResponse,
+  ApiNoContentResponse,
   ApiOkResponse,
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
@@ -101,6 +102,7 @@ export class CounselingSupportPlanController {
   @ApiOperation({ summary: 'Withdraw a shared action from its recipient' })
   @ApiParam({ name: 'caseId', format: 'uuid' })
   @ApiParam({ name: 'actionId', format: 'uuid' })
+  @ApiNoContentResponse({ description: 'Share withdrawn; no body' })
   async withdraw(
     @Param('caseId', ParseUUIDPipe) caseId: string,
     @Param('actionId', ParseUUIDPipe) actionId: string,

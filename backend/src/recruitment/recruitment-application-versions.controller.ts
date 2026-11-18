@@ -12,7 +12,9 @@ import {
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
+  ApiCreatedResponse,
   ApiForbiddenResponse,
+  ApiOkResponse,
   ApiOperation,
   ApiParam,
   ApiTags,
@@ -33,6 +35,11 @@ import {
   RecruitmentCapabilityGuard,
   RequireRecruitmentCapability,
 } from './recruitment-capability.guard';
+import {
+  RecruitmentApplicationCompletenessDto,
+  RecruitmentApplicationPacketDto,
+  RecruitmentApplicationViewDto,
+} from './recruitment-application-response.dto';
 
 /**
  * BPA-RECRUITMENT application versions and review reads (staff-recorded; the
@@ -59,11 +66,12 @@ export class RecruitmentApplicationVersionsController {
       'Append a corrected application version over the version seen; the superseded version is retained (idempotent by intent_id)',
   })
   @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiCreatedResponse({ type: RecruitmentApplicationViewDto })
   correct(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: CorrectRecruitmentApplicationDto,
     @Req() req: RoleScopedRequest,
-  ) {
+  ): Promise<RecruitmentApplicationViewDto> {
     return this.versions.correct(recruitmentActorOf(req), id, body);
   }
 
@@ -75,11 +83,12 @@ export class RecruitmentApplicationVersionsController {
       'Record that the applicant withdrew: processing stops, nothing is deleted (idempotent by intent_id)',
   })
   @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiCreatedResponse({ type: RecruitmentApplicationViewDto })
   withdraw(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: WithdrawRecruitmentApplicationDto,
     @Req() req: RoleScopedRequest,
-  ) {
+  ): Promise<RecruitmentApplicationViewDto> {
     return this.versions.withdraw(recruitmentActorOf(req), id, body);
   }
 
@@ -90,10 +99,11 @@ export class RecruitmentApplicationVersionsController {
       'Reviewer packet: permitted fields only, with the evidence digest a decision must quote',
   })
   @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiOkResponse({ type: RecruitmentApplicationPacketDto })
   packet(
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: RoleScopedRequest,
-  ) {
+  ): Promise<RecruitmentApplicationPacketDto> {
     return this.review.packet(recruitmentActorOf(req), id);
   }
 
@@ -104,10 +114,11 @@ export class RecruitmentApplicationVersionsController {
       'Factual completeness against the school policy; reports missing fields only and never ranks or decides',
   })
   @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiOkResponse({ type: RecruitmentApplicationCompletenessDto })
   completeness(
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: RoleScopedRequest,
-  ) {
+  ): Promise<RecruitmentApplicationCompletenessDto> {
     return this.review.completeness(recruitmentActorOf(req), id);
   }
 }

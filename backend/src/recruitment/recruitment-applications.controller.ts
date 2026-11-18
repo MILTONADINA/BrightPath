@@ -11,6 +11,7 @@ import {
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
+  ApiCreatedResponse,
   ApiForbiddenResponse,
   ApiOperation,
   ApiParam,
@@ -28,6 +29,7 @@ import {
 } from './recruitment-capability.guard';
 import { SubmitRecruitmentApplicationDto } from './recruitment-application.dto';
 import { RecruitmentApplicationsService } from './recruitment-applications.service';
+import { RecruitmentApplicationViewDto } from './recruitment-application-response.dto';
 
 /**
  * BPA-RECRUITMENT staff-recorded applications (FR-011, FR-012, FR-014). Routes
@@ -51,11 +53,12 @@ export class RecruitmentApplicationsController {
       'Record a data-minimised application against a published requisition (idempotent by intent_id; creates no account, employee, offer, payee or role)',
   })
   @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiCreatedResponse({ type: RecruitmentApplicationViewDto })
   submit(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: SubmitRecruitmentApplicationDto,
     @Req() req: RoleScopedRequest,
-  ) {
+  ): Promise<RecruitmentApplicationViewDto> {
     return this.service.submit(recruitmentActorOf(req), id, body);
   }
 }

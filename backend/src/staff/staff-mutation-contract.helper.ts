@@ -20,6 +20,10 @@ import {
   StaffBoundaryErrorCode,
   StaffBoundaryException,
 } from './staff-boundary-errors';
+import {
+  StaffHireRecordResponseDto,
+  StaffUpdatedRecordResponseDto,
+} from './dto/staff-mutation-response.dto';
 
 /**
  * FR-003 (BP-GLOBAL-AC-004): every effectful staff mutation declares its
@@ -209,7 +213,7 @@ export class EmploymentRelationshipsStaffExitResponseDto {
   fenced!: boolean;
 }
 
-export const StaffCreateContract = () =>
+export const ApiStaffCreatedContract = () =>
   applyDecorators(
     ...contractDecorators('staff.create'),
     ApiOperation({
@@ -217,21 +221,24 @@ export const StaffCreateContract = () =>
     }),
     ApiCreatedResponse({
       description: 'Staff record created; access.granted is always false',
-      type: EmploymentRelationshipsStaffHireResponseDto,
+      type: StaffHireRecordResponseDto,
     }),
     ApiResponse({ status: 400, description: 'Invalid input data' }),
   );
 
-export const StaffUpdateContract = () =>
+export const ApiStaffUpdateOkContract = () =>
   applyDecorators(
     ...contractDecorators('staff.update'),
     ApiOperation({ summary: 'Update a staff member' }),
-    ApiOkResponse({ description: 'Staff member updated successfully' }),
+    ApiOkResponse({
+      description: 'Staff member updated successfully',
+      type: StaffUpdatedRecordResponseDto,
+    }),
     ApiResponse({ status: 400, description: 'Invalid input data' }),
     ApiResponse({ status: 404, description: 'Staff member not found' }),
   );
 
-export const StaffExitContract = () =>
+export const ApiStaffExitOkContract = () =>
   applyDecorators(
     ...contractDecorators('staff.exit.schedule'),
     ApiOperation({

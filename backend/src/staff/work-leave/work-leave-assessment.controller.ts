@@ -19,6 +19,8 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
   ApiResponse,
+  ApiCreatedResponse,
+  ApiOkResponse,
 } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { SupabaseGuard } from '../../auth/supabase.guard';
@@ -40,6 +42,7 @@ import {
   WorkLeavePublishCriteriaDto,
   WorkLeaveRecordAssessmentDto,
 } from './dto/work-leave-assessment.dto';
+import * as WLRes from './dto/work-leave-route-response.dto';
 
 /** Performance and development assessments (FR-013/FR-014). No pay or discipline effect. */
 @ApiTags('Staff Work and Leave')
@@ -56,7 +59,8 @@ export class WorkLeaveAssessmentController {
   @Post('criteria')
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Publish job-related criteria and permitted source kinds' })
-  publishCriteria(@Body() body: WorkLeavePublishCriteriaDto, @Req() req: Request) {
+  @ApiCreatedResponse({ description: 'The published criteria version', type: WLRes.StaffWorkLeaveCriteriaVersionResponseDto })
+  publishCriteria(@Body() body: WorkLeavePublishCriteriaDto, @Req() req: Request): Promise<WLRes.StaffWorkLeaveCriteriaVersionResponseDto> {
     return publishCriteria(this.ctx.deps, actorOf(req), body);
   }
 
@@ -71,29 +75,32 @@ export class WorkLeaveAssessmentController {
 
   @Get(':id')
   @ApiOperation({ summary: 'Employee or assessor view: versions, permitted sources, responses, appeals' })
-  read(@Param('id', ParseUUIDPipe) assessmentId: string, @Req() req: Request) {
+  @ApiOkResponse({ description: 'Versions, responses and appeals', type: WLRes.StaffWorkLeaveAssessmentViewResponseDto })
+  read(@Param('id', ParseUUIDPipe) assessmentId: string, @Req() req: Request): Promise<WLRes.StaffWorkLeaveAssessmentViewResponseDto> {
     return readAssessment(this.ctx.deps, actorOf(req), assessmentId);
   }
 
   @Post(':id/responses')
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Employee response or accommodation request on an exact version' })
+  @ApiCreatedResponse({ description: 'The stored response', type: WLRes.StaffWorkLeaveAssessmentReplyResponseDto })
   respond(
     @Param('id', ParseUUIDPipe) assessmentId: string,
     @Body() body: WorkLeaveAssessmentResponseDto,
     @Req() req: Request,
-  ) {
+  ): Promise<WLRes.StaffWorkLeaveAssessmentReplyResponseDto> {
     return respondToAssessment(this.ctx.deps, actorOf(req), assessmentId, body);
   }
 
   @Post(':id/appeals')
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Employee appeal of an exact assessment version' })
+  @ApiCreatedResponse({ description: 'The stored appeal', type: WLRes.StaffWorkLeaveAssessmentAppealResponseDto })
   appeal(
     @Param('id', ParseUUIDPipe) assessmentId: string,
     @Body() body: WorkLeaveAssessmentAppealDto,
     @Req() req: Request,
-  ) {
+  ): Promise<WLRes.StaffWorkLeaveAssessmentAppealResponseDto> {
     return appealAssessment(this.ctx.deps, actorOf(req), assessmentId, body);
   }
 }

@@ -12,6 +12,7 @@ import { IS_PUBLIC_KEY } from './public.decorator';
 import { ALLOW_WITHOUT_MFA_KEY } from './allow-without-mfa.decorator';
 import { PrismaService } from '../prisma/prisma.service';
 import { MFA_PROOF_MODE_KEY, MfaProofMode } from './mfa-proof.decorator';
+import { principalRequiresMfa } from './mfa-required-principal.helper';
 import {
   type RequestAuthorizationSnapshot,
   requestAuthorizationSnapshot,
@@ -27,12 +28,21 @@ import {
  * - every proof mode needs that elevation. `first-enrollment` no longer
  *   bypasses: BrightPath cannot see provider factor state per request, and the
  *   provider-owned enrolment routes are @AllowWithoutMfa (deny by default);
- * - outside proof mode, a tenant-less principal or a tenant without
- *   require_mfa passes; otherwise the same elevation is required.
+ * - OWNER-IDENTITY-001 Option A (BP-IDENTITY-MFA-001): a principal whose
+ *   LIVE role rows place it in the platform-operator or school-administrator
+ *   population (principalRequiresMfa) needs that elevation on every route
+ *   that is not @Public/@AllowWithoutMfa, whatever the tenant setting and
+ *   with or without a tenant. Without a verified factor it can therefore
+ *   only reach the enrolment/challenge/sign-out allowlist;
+ * - otherwise, a tenant-less principal or a tenant without require_mfa
+ *   passes; else the same elevation is required.
  * Snapshot `assurance` is aal2 exactly when that elevation holds.
  */
 export function decideMfaPolicy(
-  snapshot: Pick<RequestAuthorizationSnapshot, 'subjectId' | 'principalTenantId' | 'mfa'>,
+  snapshot: Pick<
+    RequestAuthorizationSnapshot,
+    'subjectId' | 'principalTenantId' | 'mfa' | 'roleRows'
+  >,
   proofMode: MfaProofMode | undefined,
   targetUserIdParam: string | undefined,
 ): 'allow' | 'deny' {
@@ -41,13 +51,26 @@ export function decideMfaPolicy(
   // bypass left, every proof mode needs the caller's own elevation.
   void targetUserIdParam;
   if (proofMode) return proven ? 'allow' : 'deny';
+  if (principalRequiresMfa(snapshot.roleRows)) return proven ? 'allow' : 'deny';
   if (!snapshot.principalTenantId || !snapshot.mfa.requireMfa) return 'allow';
   return proven ? 'allow' : 'deny';
 }
 
+/**
+ * One message for every non-proof-mode denial, whether it came from the
+ * tenant's require_mfa or from the principal population, so the refusal does
+ * not reveal which rule (or which role) applied.
+ */
+export const MFA_REQUIRED_MESSAGE =
+  'Your school requires two-step sign-in. Enter a code from your ' +
+  'authenticator app to continue.';
+
 /** True when this snapshot's principal must still complete two-step sign-in. */
 export function mfaStillRequired(
-  snapshot: Pick<RequestAuthorizationSnapshot, 'subjectId' | 'principalTenantId' | 'mfa'>,
+  snapshot: Pick<
+    RequestAuthorizationSnapshot,
+    'subjectId' | 'principalTenantId' | 'mfa' | 'roleRows'
+  >,
 ): boolean {
   return decideMfaPolicy(snapshot, undefined, undefined) === 'deny';
 }
@@ -65,7 +88,9 @@ export function mfaStillRequired(
  * A caller in a require_mfa tenant must hold an ENABLED and VERIFIED second
  * factor and must have completed a challenge in the CURRENT Supabase session.
  * Historical enrollment is not proof that a new password-authenticated session
- * completed MFA.
+ * completed MFA. The same rule applies, in every tenant and without one, to a
+ * platform-operator or school-administrator principal (OWNER-IDENTITY-001
+ * Option A; population from live role rows, mfa-required-principal.helper.ts).
  *
  * Registered as a GLOBAL APP_GUARD (like MustChangePasswordGuard), so it runs
  * BEFORE the controller-scoped SupabaseGuard/RolesGuard and `request.user` is
@@ -147,8 +172,7 @@ export class MfaPolicyGuard implements CanActivate {
       code: 'MFA_REQUIRED',
       message: proofMode
         ? 'Complete two-factor verification before changing MFA settings.'
-        : 'Your school requires two-step sign-in. Enter a code from your ' +
-          'authenticator app to continue.',
+        : MFA_REQUIRED_MESSAGE,
     });
   }
 }

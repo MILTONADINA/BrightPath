@@ -34,6 +34,7 @@ type Args = {
   orderBy?: FakeRow;
   take?: number;
   data?: FakeRow | FakeRow[];
+  select?: Record<string, boolean>;
 };
 
 function comparable(value: unknown): unknown {

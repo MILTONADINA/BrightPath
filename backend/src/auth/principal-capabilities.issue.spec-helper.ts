@@ -33,7 +33,13 @@ export function transitionHarness(store: MemoryGrantStore) {
 }
 
 /** Exit-fence prisma double: work items, remaining-grant count and transactions. */
+/** Grant ids that carry a BP-GRANT-REVOKE-001 revocation fact (tests push into it). */
+export const revokedGrantIds: string[] = [];
+
 export function exitPrisma(store: MemoryGrantStore) {
+  const liveGrants = (where: { tenant_id: string; principal_id: string }) =>
+    store.grants.filter((g) => g.tenant_id === where.tenant_id && g.principal_id === where.principal_id && g.status === 'ACTIVE' && (g.effective_to === null || g.effective_to > new Date()));
+
   const items: Record<string, unknown>[] = [];
   const match = (r: Record<string, unknown>, where: Record<string, unknown>) =>
     Object.entries(where).every(([k, v]) => r[k] === v);
@@ -49,7 +55,15 @@ export function exitPrisma(store: MemoryGrantStore) {
     },
     access_grants: {
       count: jest.fn(({ where }: { where: { tenant_id: string; principal_id: string } }) =>
-        Promise.resolve(store.grants.filter((g) => g.tenant_id === where.tenant_id && g.principal_id === where.principal_id && g.status === 'ACTIVE' && (g.effective_to === null || g.effective_to > new Date())).length),
+        Promise.resolve(liveGrants(where).length),
+      ),
+      findMany: jest.fn(({ where }: { where: { tenant_id: string; principal_id: string } }) =>
+        Promise.resolve(liveGrants(where).map((g) => ({ id: g.id }))),
+      ),
+    },
+    access_grant_revocations: {
+      findMany: jest.fn(({ where }: { where: { grant_id: { in: string[] } } }) =>
+        Promise.resolve(revokedGrantIds.filter((id) => where.grant_id.in.includes(id)).map((grant_id) => ({ grant_id }))),
       ),
     },
   };

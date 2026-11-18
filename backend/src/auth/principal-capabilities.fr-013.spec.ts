@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { EXIT_WORK_ITEM_KINDS } from '../common/capabilities/principal-capabilities.capabilities';
 import { EXIT_ITEM_INITIAL_STATE, runExitFence } from './principal-exit-fence.helper';
-import { exitPrisma } from './principal-capabilities.issue.spec-helper';
+import { exitPrisma, revokedGrantIds } from './principal-capabilities.issue.spec-helper';
 import { ADMIN, HOUR, MemoryGrantStore, SCHOOL_A, SCHOOL_B, T1, TEACHER, grant, liveFor } from './principal-capabilities.spec-helper';
 
 jest.mock('./session-tracking.helper', () => ({ revokeAllUserSessions: jest.fn().mockResolvedValue({ count: 1 }) }));
@@ -51,6 +51,23 @@ describe('FR-013 scheduled exit fences grants at the effective boundary', () => 
     const fence = seedFence(prisma, new Date(now.getTime() - 1000));
     await runExitFence(prisma as never, fence, now, () => store);
     expect(revokeAllUserSessions).toHaveBeenCalledWith(prisma, TEACHER, expect.objectContaining({ tenantId: T1 }));
+  });
+
+  it('BP-GRANT-REVOKE-001 a role grant revoked elsewhere does not keep sessions alive', async () => {
+    revokeAllUserSessions.mockClear();
+    // The other-school grant was revoked as an append-only fact; its row is still ACTIVE.
+    const otherSchool = grant({ principal_id: TEACHER, organization_id: SCHOOL_B });
+    const store = new MemoryGrantStore([grant({ principal_id: TEACHER }), otherSchool]);
+    revokedGrantIds.push(otherSchool.id);
+    try {
+      const prisma = exitPrisma(store);
+      const fence = seedFence(prisma, new Date(now.getTime() - 1000));
+      await runExitFence(prisma as never, fence, now, () => store);
+      expect(otherSchool.status).toBe('ACTIVE');
+      expect(revokeAllUserSessions).toHaveBeenCalledWith(prisma, TEACHER, expect.objectContaining({ tenantId: T1 }));
+    } finally {
+      revokedGrantIds.splice(0);
+    }
   });
 
   it('a resumed run replays nothing twice', async () => {

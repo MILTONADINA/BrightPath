@@ -19,8 +19,9 @@ import type { IdentityInvitationAcceptDto } from './dto/identity-invitation.dto'
  * generic refusal (reason class only in the internal audit label). The
  * consumption is a compare-and-set on (state = pending, version), so of a
  * concurrent acceptance and revocation exactly one wins. The grant is written
- * in the same transaction through the grant port; while OWNER-GRANT-001 is
- * undecided that port writes nothing and the whole acceptance rolls back.
+ * in the same transaction through the grant port (OWNER-GRANT-001 role-grant
+ * template); a ceiling naming no first-school role, or a refused grant rule,
+ * writes nothing and the whole acceptance rolls back.
  */
 export interface InvitationAcceptSession {
   /** Verified provider subject from the session (never from the body). */
@@ -203,8 +204,11 @@ export async function acceptIdentityInvitation(
       organizationId: row.organization_id,
       subjectId: session.subjectId,
       capabilityCeilingRef: row.capability_ceiling_ref,
+      inviterId: row.issued_by,
+      invitationId: row.id,
     });
-    // No decided grant template: roll the consumption back, never a bare accept.
+    // No grant for this ceiling (unknown role or a refused grant rule): roll
+    // the consumption back, never a bare accept.
     if (!grantId) throw operationDisabled();
     await tx.audit_logs.create({
       data: {

@@ -185,6 +185,10 @@ jobs:
           run_proof scripts/mobile-dart-sdk/extract-mobile-openapi.test.mjs 3
           run_proof scripts/check-masterpiece-lifecycle.test.mjs 28
           run_proof scripts/cto-readiness-error-tracking.test.mjs 2
+          run_proof scripts/release-evidence/record-ux-evidence.test.mjs 7
+          run_proof scripts/session-custody-channel-policy.test.mjs 9
+          run_proof scripts/session-custody-store-scan.test.mjs 10
+          run_proof scripts/verify-session-custody-claims.test.mjs 9
           exit "$status"
 
       - name: Semgrep ratchet regression tests

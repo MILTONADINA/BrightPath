@@ -364,7 +364,7 @@ describe('HttpExceptionFilter', () => {
       expect(mockResponse.json.mock.calls[0][0].error.code).toBe('BAD_REQUEST');
     });
 
-    it('leaves a genuine server-fault Prisma code (P2024 pool timeout) at 500', () => {
+    it('keeps a pool timeout (P2024) a server fault: 5xx SERVICE.OVERLOADED, never a 4xx client fault (SCALE-5)', () => {
       const exception = new Prisma.PrismaClientKnownRequestError(
         'Timed out fetching a new connection from the pool',
         { code: 'P2024', clientVersion: 'test' },
@@ -372,7 +372,14 @@ describe('HttpExceptionFilter', () => {
 
       filter.catch(exception, mockHost);
 
-      expect(mockResponse.status).toHaveBeenCalledWith(500);
+      // INV-SCALE-004: saturation sheds with 503 + Retry-After (still a 5xx,
+      // still reported) instead of an opaque 500.
+      expect(mockResponse.status).toHaveBeenCalledWith(503);
+      expect(mockResponse.json).toHaveBeenCalledWith(
+        expect.objectContaining({
+          error: expect.objectContaining({ code: 'SERVICE.OVERLOADED' }),
+        }),
+      );
     });
 
     it('should handle non-Error thrown values', () => {

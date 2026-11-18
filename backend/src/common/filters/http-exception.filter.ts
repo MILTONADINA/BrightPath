@@ -11,6 +11,8 @@ import { Request, Response } from 'express';
 import { DomainException } from '../errors/domain.exception';
 import { SentryService } from '../monitoring/sentry.service';
 import { mapPrismaError } from './prisma-error.mapper';
+import { poolSaturationException, poolSaturationOutcome } from './pool-saturation.helper';
+import { poolRetryAfterSeconds, resolvePoolConfig } from '../../prisma/pool-config.helper';
 import { correlationIdFor } from '../errors/error-contract.redaction';
 import {
   errorContractFields,
@@ -58,7 +60,15 @@ export class HttpExceptionFilter implements ExceptionFilter {
     const request = ctx.getRequest<Request>();
     // BPB-API-REPLAY FR-010: a declared replay route never answers a possible
     // effect with a generic gateway failure or a resend instruction.
-    const exception = resolveApiReplayException(raw, request);
+    // SCALE-5 (INV-SCALE-004): a saturated pool sheds with 503 + Retry-After
+    // when no effect can have committed; otherwise the effect is INDETERMINATE.
+    const saturation = poolSaturationOutcome(raw, request);
+    const exception = saturation
+      ? poolSaturationException(saturation)
+      : resolveApiReplayException(raw, request);
+    if (saturation === 'shed' && typeof response.setHeader === 'function' && !response.headersSent) {
+      response.setHeader('Retry-After', String(poolRetryAfterSeconds(resolvePoolConfig())));
+    }
     withholdResendInstruction(exception, response);
     // Never copy query parameters into logs, monitoring, or the client-facing
     // error envelope; signed URLs and recovery links may contain secrets.

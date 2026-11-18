@@ -13461,6 +13461,30 @@ ci-local-gates receipt blocks Tier A.
 
 **Enforced by:** `backend/src/queues/scale-job-backoff-jitter.spec.ts` (SCALE-4-jitter-*), `backend/src/queues/scale-job-dead-letter.pglite.spec.ts` (SCALE-4-dead-letter-reaper and -shape, the reaper's exact SQL over PGlite with migration `20261118151000_scale_job_queue_dead_letter.sql`), `backend/src/queues/job-drain.service.spec.ts` (SCALE-4-dead-letter) and `backend/src/queues/queue-status.service.spec.ts` (SCALE-4-dead-letter-listing).
 
+### INV-SCALE-004 — A saturated database pool MUST shed with 503 and Retry-After, never 500, and never for an effect that may have committed
+
+**Applies to:** `backend/src/common/filters/http-exception.filter.ts`, `backend/src/common/filters/pool-saturation.helper.ts`, `backend/src/common/interceptors/response.interceptor.ts`.
+
+**Normative:** When a request fails because no pooled database connection could be acquired (pg-pool `timeout exceeded when trying to connect`, or Prisma `P2024`), the global exception filter MUST answer `503 SERVICE.OVERLOADED` with a `Retry-After` header derived from the configured acquire window, provided no effect can have committed: the method is safe (GET, HEAD, OPTIONS) or the failure happened before the handler started (guards only read). An unsafe request whose handler had started MUST answer `IDEMPOTENCY.EFFECT.INDETERMINATE` with no `Retry-After`, so the client reconciles instead of resending. Any other server fault keeps its existing answer.
+
+**Falsified by:** a pool acquire timeout answered 500; a shed answer without `Retry-After`; a mutation that failed after its handler started answered 503 or carrying `Retry-After`.
+
+**Why:** Scaling audit 2026-11-18 (matrix n92): pool exhaustion surfaced as an opaque 500, which tells a client neither to back off nor whether its write happened. Measured: through `@prisma/adapter-pg` the condition arrives as pg-pool's plain Error, not a Prisma error.
+
+**Enforced by:** `backend/src/common/filters/scale-pool-saturation.spec.ts` (SCALE-5-*, using the real pg-pool acquire-timeout error) and `backend/src/common/filters/http-exception.filter.spec.ts` (P2024 answers 503 SERVICE.OVERLOADED).
+
+### INV-SCALE-005 — Database pool sizing MUST come from validated configuration and fit the declared connection budget
+
+**Applies to:** `backend/src/prisma/pool-config.helper.ts`, `backend/src/prisma/prisma.service.ts` (self-host target per ADR-009 and serverless).
+
+**Normative:** Pool size, acquire timeout and idle timeout MUST be read from `PG_POOL_MAX`, `PG_POOL_ACQUIRE_TIMEOUT_MS` and `PG_POOL_IDLE_TIMEOUT_MS`, each a whole number within the bounds named in `POOL_BOUNDS`; an absent value takes the named default in `POOL_DEFAULTS`, and an invalid value MUST fail the boot rather than fall back. When the operator declares `PG_MAX_CONNECTIONS`, `PG_POOL_MAX × BACKEND_INSTANCES + PG_RESERVED_CONNECTIONS` MUST NOT exceed it. No pool parameter may be an inline literal at the construction site.
+
+**Falsified by:** a non-integer or out-of-bounds pool setting accepted; a pool that over-subscribes a declared connection budget; a literal pool size or timeout reintroduced in `prisma.service.ts`.
+
+**Why:** Scaling audit 2026-11-18 (matrix n45, n93): the pool was sized by `Number(process.env.PG_POOL_MAX ?? (VERCEL ? 3 : 10))` with literal timeouts, so `PG_POOL_MAX=abc` produced `NaN` and nothing related the pool to Postgres `max_connections` on the self-hosted VM, where GoTrue and storage-api share the same budget.
+
+**Enforced by:** `backend/src/prisma/scale-pool-config.spec.ts` (SCALE-6-*).
+
 ## Enforcement debt
 
 Clauses marked `UNENFORCED` are found by detection agents each round rather than

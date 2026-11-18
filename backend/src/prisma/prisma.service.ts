@@ -7,6 +7,7 @@ import {
 import { PrismaClient } from '@prisma/client';
 import { Pool } from 'pg';
 import { PrismaPg } from '@prisma/adapter-pg';
+import { resolvePoolConfig } from './pool-config.helper';
 import { applyAssessmentSoftDelete } from '../assessments/assessment-soft-delete.proxy';
 
 @Injectable()
@@ -20,13 +21,15 @@ export class PrismaService
     // holds its own Pool, so an unbounded `max` (pg default 10) x N instances
     // can exhaust the Supabase pooler's client slots. Cap per-instance
     // connections and fail fast on acquisition instead of hanging forever.
-    const isServerless = !!process.env.VERCEL;
+    // SCALE-6 (INV-SCALE-005): sizing and timeouts come from validated config
+    // (pool-config.helper.ts); an invalid value fails the boot.
+    const config = resolvePoolConfig();
     const pool = new Pool({
       connectionString,
-      max: Number(process.env.PG_POOL_MAX ?? (isServerless ? 3 : 10)),
-      idleTimeoutMillis: 10_000,
-      connectionTimeoutMillis: 5_000,
-      allowExitOnIdle: isServerless,
+      max: config.max,
+      idleTimeoutMillis: config.idleTimeoutMs,
+      connectionTimeoutMillis: config.acquireTimeoutMs,
+      allowExitOnIdle: config.allowExitOnIdle,
     });
     // pg emits 'error' ON THE POOL whenever a client that is sitting IDLE in
     // the pool errors out — routine Supavisor recycling, a DB failover, a

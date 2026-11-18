@@ -9,6 +9,7 @@ import {
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { Request, Response } from 'express';
+import { markHandlerStarted } from '../filters/pool-saturation.helper';
 import { stripStatusColours } from '../ux/ux-status-semantics.helper';
 import {
   RESPONSE_DTO_KEY,
@@ -118,6 +119,8 @@ export class ResponseInterceptor<T> implements NestInterceptor<
   ): Observable<ApiResponse<T>> {
     const request = context.switchToHttp().getRequest<Request>();
     const response = context.switchToHttp().getResponse<Response>();
+    // SCALE-5: guards passed; from here a pool timeout may follow a committed write.
+    markHandlerStarted(request);
 
     return next.handle().pipe(
       map((handled: T): ApiResponse<T> => {

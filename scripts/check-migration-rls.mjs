@@ -38,8 +38,13 @@ const ALLOWLIST_FILE = 'scripts/migration-rls-control-plane-allowlist.json';
 const BASELINE_FILE = 'scripts/migration-rls-baseline.json';
 // The control-plane catalogue is content-addressed like the legacy lists: a new tenant-less table cannot be exempted by adding
 // an entry alone. Changing the catalogue means changing this size and hash in the same reviewed diff.
-export const ALLOWLIST_SIZE = 64;
-export const ALLOWLIST_SHA256 = '0d4bc2054ed4076346c7d385bed86127c060f7276e7779b765f2d6688b91e5e8';
+// 64 -> 69 (2026-11-18): adds release_authority_manifests, release_authority_audit,
+// release_authority_fences and release_authority_activations (ADR-007 PLATFORM_CONTROL_PLANE,
+// INV-AUTHZ-042), independently reviewed in the ADR-007 release review (finding F9 and its
+// fixes). The pin also covers session_custody_audit_events, which arrived earlier via merge
+// cb482ae4f and was NOT part of that review.
+export const ALLOWLIST_SIZE = 69;
+export const ALLOWLIST_SHA256 = '28bf387caf955ce75d1963c4ad71960e322fe0214d7fb4d5abea639a3e1e72e4';
 const MIN_MIGRATIONS = 150;
 const MIN_PUBLIC_TABLES = 300;
 // The baseline may only shrink: lower this when entries are fixed, never raise.

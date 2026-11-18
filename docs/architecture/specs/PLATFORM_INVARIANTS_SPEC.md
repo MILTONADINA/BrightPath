@@ -3792,7 +3792,12 @@ raw response (`@Res()`/`@Next()`) or returns a streamed file MUST be refused unl
 the manifest declares that operation's byte bound, and a stream MUST abort past
 it. A mutation MUST NOT be discarded after its effect committed; it is fenced
 inside its transaction (`admitEffectOnFence`: fence row read FOR SHARE, commit
-only under the admitted generation). When the gate is
+only under the admitted generation). In a restricted runtime a per-client-IP
+budget (`ReleasePreGateThrottlerGuard`, durable throttler storage, bounds
+`RELEASE_PREGATE_LIMIT`/`RELEASE_PREGATE_TTL_MS` with validated documented
+defaults) MUST run as the first global guard, before `ReleaseAdmissionGuard`, so
+requests past it never reach the gate's database snapshot; it MUST NOT reorder
+the per-user `AppThrottlerGuard`. When the gate is
 provided it supersedes the feature 08 admitter. With no installed boot policy or
 no admitted `ENABLED` manifest every product operation MUST be refused with the
 registered `RELEASE_AUTHORITY_UNAVAILABLE` response; development and test
@@ -3805,7 +3810,8 @@ rotated policy, another artifact, an untrusted key or with altered bytes or
 columns that still serves; a staged cohort that denies the whole target; a
 revoked operation served from an earlier positive decision; a safe or error
 response serialized after the fence advanced; an unbounded raw or streamed
-response; a committed mutation answered 503; production serving any product operation with no admitted
+response; a committed mutation answered 503; a request past the pre-gate budget
+that reaches the gate, or an invalid bound that widens the budget; production serving any product operation with no admitted
 `ENABLED` manifest.
 
 **Why:** ADR-007 sections 6-7 require deterministic, caller-independent
@@ -3817,7 +3823,9 @@ and `backend/src/release-authority/release-auth-ac-006-007.gate.spec.ts`
 check, the first-byte recheck, the guard's use of the gate, the trust binding, the
 post-authentication cohort resolution, the raw-response bound, the error recheck
 or the safe-method restriction each fail them; `RA-REV-F3-*`, `RA-REV-F7-*`,
-`RA-REV-F8-*`), with `scripts/check-release-authority-readiness.mjs` keeping the
+`RA-REV-F8-*`), `backend/src/common/guards/release-pregate-throttler.guard.spec.ts`
+(`RA-REV-LOW-pregate`; mutation proofs: removing the budget check or the
+AppModule registration each fail it), with `scripts/check-release-authority-readiness.mjs` keeping the
 guard's fail-closed contract.
 
 ## INV-CONTRACT — agreement between two surfaces

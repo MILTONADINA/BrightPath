@@ -157,6 +157,7 @@ import { CredentialChannelGuard } from './auth/web-credentials/credential-channe
 import { PurposeElevationGuard } from './auth/web-credentials/purpose-elevation.guard';
 import { bffWebSessionRegistered } from './auth/bff-config.helper';
 import { ReleaseAdmissionGuard } from './common/guards/release-admission.guard';
+import { ReleasePreGateThrottlerGuard } from './common/guards/release-pregate-throttler.guard';
 import { ReleaseOperationGuard } from './common/guards/release-operation.guard';
 import { ReleaseControlModule } from './release-control/release-control.module';
 import { ReleaseCatalogueModule } from './release-catalogue/release-catalogue.module';
@@ -417,6 +418,10 @@ import { PrivacyRightsModule } from './privacy-rights/privacy-rights.module';
     // operation-level authority envelope is still OPEN. This first global
     // guard contains every product route in deployed/production runtimes while
     // retaining only explicitly marked tenant-data-free health probes.
+    // Review LOW (INV-AUTHZ-043): per-IP pre-gate budget on the durable
+    // throttler storage, before the release gate's database snapshot. It does
+    // not move AppThrottlerGuard (per-user metering stays after BFF intake).
+    { provide: APP_GUARD, useClass: ReleasePreGateThrottlerGuard },
     { provide: APP_GUARD, useClass: ReleaseAdmissionGuard },
     // Feature 39: emergency disable, legacy generic-sync denial and the
     // closed-catalogue gate (FR-008/010/012/015).

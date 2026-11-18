@@ -56,7 +56,14 @@ export class AttendanceTrendsService {
       Prisma.sql`
         SELECT
           r.date,
-          COUNT(*) AS total_entries,
+          -- FR-002: named denominator = marked entries only. A missing learner
+          -- has no row and an UNMARKED/blank status is excluded, so neither is
+          -- ever counted as absent or as a non-present mark.
+          COUNT(*) FILTER (
+            WHERE e.status IS NOT NULL
+              AND e.status <> ''
+              AND lower(e.status) <> 'unmarked'
+          ) AS total_entries,
           COUNT(*) FILTER (WHERE e.status = 'present') AS present_entries,
           COUNT(*) FILTER (WHERE e.status = 'absent') AS absent_entries
         FROM public.attendance_records AS r

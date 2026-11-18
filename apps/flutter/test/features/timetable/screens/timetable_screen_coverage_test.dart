@@ -4,13 +4,13 @@
 //
 // These exercise the branches the screen exposes through its
 // `timetableAsync.when(...)` and the private `_TimeSlotCard`:
-//   * loading state (CircularProgressIndicator)
+//   * loading state (TimetableLoadingSkeleton)
 //   * error state (icon + 'Failed to load timetable' + Retry FilledButton)
 //   * Retry tap -> ref.invalidate(timetableProvider) flips back to loading
 //   * data state with entries: grouping by the day-NAME day_of_week string,
 //     per-day sort by start_time, the populated tab vs the 'No classes
 //     scheduled' empty tab
-//   * _TimeSlotCard field branches: nested subjects.name vs 'Class' default,
+//   * _TimeSlotCard field branches: nested subjects.name vs 'Subject' default,
 //     nested staff.profiles.full_name teacher, teacher/room subtitle present
 //     vs absent, and the start_time substring(0,5) vs short-string branch
 //
@@ -38,6 +38,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:brightpath/core/api/api_client.dart';
 import 'package:brightpath/core/auth/auth_service.dart';
 import 'package:brightpath/features/timetable/data/timetable_cache.dart';
+import 'package:brightpath/features/timetable/screens/timetable_loading_skeleton.dart';
 import 'package:brightpath/features/timetable/screens/timetable_screen.dart';
 
 import '../../../helpers/fake_secure_storage.dart';
@@ -123,7 +124,7 @@ void main() {
   });
 
   group('TimetableScreen loading state', () {
-    testWidgets('shows a CircularProgressIndicator while the future is pending',
+    testWidgets('shows the loading skeleton while the future is pending',
         (tester) async {
       await tester.binding.setSurfaceSize(const Size(800, 1200));
       addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -149,7 +150,7 @@ void main() {
       // Pump a single frame only — the future is still pending.
       await tester.pump();
 
-      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.byType(TimetableLoadingSkeleton), findsOneWidget);
     });
   });
 
@@ -282,7 +283,7 @@ void main() {
             'start_time': '9:0',
             'subjects': {'name': 'Science'},
           },
-          // No subjects object (and no flat fallback) -> default label 'Class'.
+          // No subjects object (and no flat fallback) -> neutral label 'Subject'.
           // Only a room (no teacher / staff is null) -> '· Room A' branch.
           {
             'day_of_week': 'monday',
@@ -302,7 +303,7 @@ void main() {
       // nested subject name used.
       expect(find.text('Science'), findsOneWidget);
       // default label when neither nested subjects.name nor flat fallback present.
-      expect(find.text('Class'), findsOneWidget);
+      expect(find.text('Subject'), findsOneWidget);
       // short start_time printed verbatim (no substring crash).
       expect(find.text('9:0'), findsOneWidget);
       // room-only subtitle (empty teacher, room present).

@@ -105,16 +105,21 @@ const HomeworkTracker: React.FC = () => {
     });
   };
 
+  // GET /teacher/homework returns bare lms_assignments rows (class_id /
+  // subject_id, no joined relations), so names resolve from the loaded lists.
+  const className = (id: string) => classes?.find(c => c.id === id)?.name;
+  const subjectName = (id: string) => subjects?.find(s => s.id === id)?.name;
+
   // Filter homework by search
   const filteredHomework = homeworkList?.filter(hw =>
     hw.title?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    hw.subjects?.name?.toLowerCase().includes(searchTerm.toLowerCase())
+    subjectName(hw.subject_id)?.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
   // Calculate stats
   const stats = {
     total: homeworkList?.length || 0,
-    active: homeworkList?.filter(h => h.status === 'active').length || 0,
+    active: homeworkList?.filter(h => !isPastDueDay(h.due_date, today)).length || 0,
     dueSoon: homeworkList?.filter(h => {
       const diff = calendarDayDistance(today, h.due_date);
       return diff <= 2 && diff >= 0;
@@ -122,8 +127,8 @@ const HomeworkTracker: React.FC = () => {
     overdue: homeworkList?.filter(h => isPastDueDay(h.due_date, today)).length || 0
   };
 
-  const getStatusBadge = (status: string, dueDate: string) => {
-    if (status === 'closed') return <Badge variant="secondary">Closed</Badge>;
+  // The homework row carries no open/closed status; the badge derives from the due day.
+  const getStatusBadge = (dueDate: string | undefined) => {
     if (isPastDueDay(dueDate, today)) return <Badge variant="destructive">Overdue</Badge>;
     
     const daysLeft = calendarDayDistance(today, dueDate);
@@ -236,7 +241,6 @@ const HomeworkTracker: React.FC = () => {
                     <TableHead>Class</TableHead>
                     <TableHead>Subject</TableHead>
                     <TableHead>Due Date</TableHead>
-                    <TableHead>Points</TableHead>
                     <TableHead>Status</TableHead>
                     <TableHead>Actions</TableHead>
                   </TableRow>
@@ -245,11 +249,10 @@ const HomeworkTracker: React.FC = () => {
                   {filteredHomework.map((hw) => (
                     <TableRow key={hw.id}>
                       <TableCell sx={{ fontWeight: 500 }}>{hw.title}</TableCell>
-                      <TableCell>{hw.classes?.name || '-'}</TableCell>
-                      <TableCell>{hw.subjects?.name || '-'}</TableCell>
+                      <TableCell>{className(hw.class_id) || '-'}</TableCell>
+                      <TableCell>{subjectName(hw.subject_id) || '-'}</TableCell>
                       <TableCell>{formatDbDate(hw.due_date, 'MMM d, yyyy')}</TableCell>
-                      <TableCell>{hw.max_points || '-'}</TableCell>
-                      <TableCell>{getStatusBadge(hw.status, hw.due_date)}</TableCell>
+                      <TableCell>{getStatusBadge(hw.due_date)}</TableCell>
                       <TableCell>
                         <Button variant="ghost" size="sm" disabled title="Homework details coming soon" aria-label="View homework (coming soon)">View</Button>
                       </TableCell>

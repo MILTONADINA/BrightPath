@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/auth/auth_service.dart';
 import '../../../core/offline/connectivity_monitor.dart';
+import '../../../core/offline/native_offline_admission.dart';
 import '../../../core/offline/sync_owner_scope.dart';
 import '../../../core/offline/sync_queue.dart';
 import '../../../core/offline/sync_replay_actions.dart';
@@ -40,8 +41,13 @@ class IncidentSaveService {
   IncidentSaveService(WidgetRef ref)
       : _create = ref.read(securityApiProvider).createIncident,
         _isOnline = (() => ref.read(isOnlineProvider)),
-        _enqueue =
-            ((operation) => ref.read(syncQueueProvider).enqueue(operation)),
+        // Feature 27 FR-003: the online outbox journal is not offline
+        // queueing; an offline save is refused unless the profile admits it.
+        _enqueue = ((operation) => ref.read(syncQueueProvider).enqueue(
+              ref.read(isOnlineProvider)
+                  ? operation
+                  : ref.read(offlineQueueGateProvider).admit(operation),
+            )),
         _complete = ((id) => ref.read(syncQueueProvider).markCompleted(id)),
         _commit = ((id) => ref.read(syncQueueProvider).markCommitted(id)),
         _owner = (() {

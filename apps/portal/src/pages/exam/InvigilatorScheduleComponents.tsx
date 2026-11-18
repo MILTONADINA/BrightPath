@@ -131,7 +131,7 @@ function InvigilatorsList({ entryId }: { entryId: string }) {
 
     return (
         <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
-            {invigilators.map((inv) => (
+            {invigilators.map((inv: InvigilatorAssignment) => (
                 <Box key={inv.id} sx={{ display: 'flex', alignItems: 'center', gap: 1, px: 1.5, py: 1, borderRadius: '8px', bgcolor: 'action.hover' }}>
                     <HowToRegIcon sx={{ height: 16, width: 16 }} />
                     <Box component="span" sx={{ fontSize: '0.875rem' }}>
@@ -259,7 +259,7 @@ export function AssignInvigilatorDialog({
                     </Box>
                     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                         <Label>Role *</Label>
-                        <select
+                        <Box component="select"
                             sx={{ width: '100%', p: 1, border: 1, borderColor: 'divider', borderRadius: 1 }}
                             value={formData.role}
                             onChange={(e) => setFormData({ ...formData, role: e.target.value as InvigilatorRole })}
@@ -267,7 +267,7 @@ export function AssignInvigilatorDialog({
                             <option value="invigilator">Invigilator</option>
                             <option value="chief_invigilator">Chief Invigilator</option>
                             <option value="relief">Relief</option>
-                        </select>
+                        </Box>
                     </Box>
                     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                         <Label>Room *</Label>

@@ -14,7 +14,7 @@ part 'create_exam_registration_dto.g.dart';
 /// * [examPeriodId] - Exam period
 /// * [courseRegistrationId] - Course registration
 /// * [studentId] - Student
-/// * [status] - Status
+/// * [expectedPeriodVersion] - Exam period version the caller read; a different current version is refused with 409
 @BuiltValue()
 abstract class CreateExamRegistrationDto
     implements
@@ -31,9 +31,9 @@ abstract class CreateExamRegistrationDto
   @BuiltValueField(wireName: r'student_id')
   String? get studentId;
 
-  /// Status
-  @BuiltValueField(wireName: r'status')
-  String? get status;
+  /// Exam period version the caller read; a different current version is refused with 409
+  @BuiltValueField(wireName: r'expected_period_version')
+  num? get expectedPeriodVersion;
 
   CreateExamRegistrationDto._();
 
@@ -82,11 +82,11 @@ class _$CreateExamRegistrationDtoSerializer
         specifiedType: const FullType(String),
       );
     }
-    if (object.status != null) {
-      yield r'status';
+    if (object.expectedPeriodVersion != null) {
+      yield r'expected_period_version';
       yield serializers.serialize(
-        object.status,
-        specifiedType: const FullType(String),
+        object.expectedPeriodVersion,
+        specifiedType: const FullType(num),
       );
     }
   }
@@ -137,12 +137,12 @@ class _$CreateExamRegistrationDtoSerializer
           ) as String;
           result.studentId = valueDes;
           break;
-        case r'status':
+        case r'expected_period_version':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(String),
-          ) as String;
-          result.status = valueDes;
+            specifiedType: const FullType(num),
+          ) as num;
+          result.expectedPeriodVersion = valueDes;
           break;
         default:
           unhandled.add(key);

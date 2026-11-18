@@ -5,24 +5,28 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../api/api_client.dart';
 import '../auth/sync_session_fence.dart';
+import '../domain_persistence/reconnect_authority_gate.dart';
 import '../../features/messaging/data/message_replay.dart'
     show MessageReplay, messageReplayProvider;
+import '../../features/security/data/observation_replay.dart'
+    show SecurityObservationReplay, securityObservationReplayProvider;
 import '../services/file_upload_service.dart'
     show
         FileUploadReplay,
         FileUploadNonRetryableException,
         fileUploadServiceProvider;
+import '../../offline/legacy_replay_gate.dart';
+import '../../offline/typed_outbox_drain.dart';
+import 'intent/intent_dispatcher.dart' show IntentDispatcher;
+import 'intent/intent_providers.dart' show intentDispatcherProvider;
 import 'sync_dio_failure_helper.dart';
 import 'sync_create_preflight.dart';
+import 'offline_approval_draft.dart' show isApprovalDraft;
 import 'sync_queue.dart';
 import 'sync_replay_scope.dart';
 import 'sync_read_model_handoff.dart';
 import 'sync_retry_policy.dart';
-import 'sync_ordering.dart'
-    show
-        blockedByEarlierEntityIntent,
-        blockedByEarlierMessage,
-        blockedBySyncingSameOwnerEntity;
+import 'sync_ordering.dart';
 
 export 'sync_state.dart' show SyncState, syncStateProvider;
 part 'sync_service_providers.dart';
@@ -40,6 +44,11 @@ class SyncService {
   final bool _allowLegacyUnownedOperations;
   final FileUploadReplay? _uploadReplay; // R4-05: replays queued file uploads
   final MessageReplay? _messageReplay; // replays queued offline chat messages
+  final Set<String> _enabledLegacy; // f39 FR-003: none enabled by any profile
+  final TypedOutboxDrain? _typedDrain;
+  final ReconnectAuthorityGate? _reconnectGate; // FR-002 cached authority
+  final SecurityObservationReplay? _observationReplay; // FR-012 typed replay
+  final IntentDispatcher? _intents; // feature 57 typed intents (gated)
   Timer? _periodicSync;
   StreamSubscription<List<ConnectivityResult>>? _connectivitySub;
   bool _isSyncing = false;
@@ -53,13 +62,23 @@ class SyncService {
     bool allowLegacyUnownedOperations = true,
     FileUploadReplay? uploadReplay,
     MessageReplay? messageReplay,
+    Set<String> enabledLegacyOperations = const <String>{},
+    TypedOutboxDrain? typedDrain,
+    ReconnectAuthorityGate? reconnectGate,
+    SecurityObservationReplay? observationReplay,
+    IntentDispatcher? intentDispatcher,
   })  : _api = api,
+        _intents = intentDispatcher,
         _queue = queue,
         _currentUserId = currentUserId,
         _currentTenantId = currentTenantId,
         _allowLegacyUnownedOperations = allowLegacyUnownedOperations,
         _uploadReplay = uploadReplay,
-        _messageReplay = messageReplay;
+        _messageReplay = messageReplay,
+        _enabledLegacy = enabledLegacyOperations,
+        _typedDrain = typedDrain,
+        _reconnectGate = reconnectGate,
+        _observationReplay = observationReplay;
 
   void startPeriodicSync() {
     _periodicSync?.cancel();
@@ -71,10 +90,7 @@ class SyncService {
     _connectivitySub =
         Connectivity().onConnectivityChanged.listen((results) async {
       final isOnline = !results.contains(ConnectivityResult.none);
-      if (isOnline && _wasOffline) {
-        debugPrint('[SyncService] Connectivity restored — immediate sync');
-        await processQueue(connectivityRestored: true);
-      }
+      if (isOnline && _wasOffline) await _onConnectivityRestored();
       _wasOffline = !isOnline;
     });
   }
@@ -91,6 +107,7 @@ class SyncService {
     bool connectivityRestored = false,
   }) async {
     if (_isSyncing) return 0;
+    if (_reconnectGate?.replayHeld ?? false) return 0; // FR-002 fail closed
     _isSyncing = true;
     int processed = 0;
 
@@ -98,7 +115,6 @@ class SyncService {
       final pending = await _queue.recoverStaleClaimsAndGetPending();
       final now = DateTime.now().millisecondsSinceEpoch;
 
-      // When fencing is wired, drain only the signed-in user's operations.
       final fencing = _currentUserId != null;
       final tenantFencing = _currentTenantId != null;
       final sessionUser = _currentUserId?.call();
@@ -107,6 +123,7 @@ class SyncService {
       if (tenantFencing && sessionTenant == null) return processed;
 
       for (final op in pending) {
+        if (isApprovalDraft(op)) continue; // FR-022: drafts are never replayed
         if (fencing &&
             ((op.userId.isEmpty && !_allowLegacyUnownedOperations) ||
                 (op.userId.isNotEmpty && op.userId != sessionUser))) {
@@ -117,11 +134,9 @@ class SyncService {
                 (op.tenantId.isNotEmpty && op.tenantId != sessionTenant))) {
           continue;
         }
-        // F-007: anchor backoff to the last attempt, not creation time.
         final backoffMs = SyncRetryPolicy.backoffDelay(op.retries);
         final recordedAnchor = op.lastAttemptAt ?? op.timestamp;
-        // A corrected device clock must not wedge the mutation until a bogus
-        // future wall-clock value catches up. Treat future anchors as due now.
+        // Future anchors (corrected clock) are due now, never wedged.
         final anchor = recordedAnchor > now ? now - backoffMs : recordedAnchor;
         if ((op.retryNotBeforeAt ?? 0) > now) continue;
         if (!force &&
@@ -132,13 +147,11 @@ class SyncService {
         if (!force && op.retries > 0 && now < anchor + backoffMs) continue;
 
         // Serialize by entity — skip while a same-entity op is in-flight.
-        final blocked = blockedBySyncingSameOwnerEntity(op, _queue.all);
-        if (blocked) continue;
+        if (blockedBySyncingSameOwnerEntity(op, _queue.all)) continue;
         // R68: preserve per-conversation chat order (hold behind earlier msg).
         if (blockedByEarlierMessage(op, _queue.all)) continue;
         if (blockedByEarlierEntityIntent(op, _queue.all)) continue;
-        // Atomically CLAIM (pending→syncing); a losing concurrent drain skips.
-        if (!await _queue.claim(op.id)) continue;
+        if (!await _queue.claim(op.id)) continue; // atomic pending→syncing
         // Superseded by a newer same-entity op → drop the stale payload (LWW).
         if (_queue.all.any((o) => o.id == op.id && o.superseded)) {
           await _queue.markCompleted(op.id);
@@ -146,8 +159,13 @@ class SyncService {
         }
         try {
           await runInSyncReplayScope(op, () async {
+            ensureLegacyReplayAllowed(op, _enabledLegacy); // before any request
             if (await createReplayAlreadyCommitted(_api, op)) return;
-            await _executeOperation(op);
+            await executeLegacyOperation(_api, op,
+                enabledLegacy: _enabledLegacy,
+                uploadReplay: _uploadReplay,
+                messageReplay: _messageReplay,
+                observationReplay: _observationReplay);
           });
           if (requiresReadModelHandoff(op)) {
             await _queue.markCommitted(op.id);
@@ -157,6 +175,9 @@ class SyncService {
           processed++;
         } on DioException catch (e) {
           if (await handleSyncDioFailure(_queue, op, e)) break;
+        } on LegacyGenericReplayLocked catch (e) {
+          // Locked with recovery (copy/ask admin); kept, never silently dropped.
+          await _queue.markFailed(op.id, e.reason, permanent: true);
         } on CreateReplayConflict catch (e) {
           await _queue.markConflicted(op.id, e.message);
         } on FileUploadNonRetryableException catch (e) {
@@ -166,32 +187,13 @@ class SyncService {
           await _queue.markFailed(op.id, e.toString());
         }
       }
+      processed += await _typedDrain?.drain() ?? 0;
+      await _intents?.drain(); // f57 FR-015: gate denies by default
     } finally {
       _isSyncing = false;
     }
 
     return processed;
-  }
-
-  Future<void> _executeOperation(SyncOperation op) async {
-    if (op.table == 'file_uploads') return _uploadReplay!(op); // R4-05
-    if (op.table == 'messages') return _messageReplay!(op); // offline chat send
-    if (op.table == 'clinic_visits' &&
-        op.type == SyncOperationType.create &&
-        !op.data.containsKey('_base_updated_at')) {
-      await _api.post<void>('/clinic-visits', data: op.data);
-      return;
-    }
-    switch (op.type) {
-      case SyncOperationType.create:
-        await _api.post<void>('/sync/record/${op.table}', data: op.data);
-      case SyncOperationType.update:
-        final id = op.data['id'];
-        await _api.patch<void>('/sync/record/${op.table}/$id', data: op.data);
-      case SyncOperationType.delete:
-        final id = op.data['id'];
-        await _api.delete<void>('/sync/record/${op.table}/$id');
-    }
   }
 
   void dispose() => stopPeriodicSync();

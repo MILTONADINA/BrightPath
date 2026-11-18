@@ -28,6 +28,7 @@ import {
     type ExamTimetableEntry,
 } from './InvigilatorScheduleComponents';
 import { formatDbDate } from "@/lib/db-calendar-date";
+import type { ExamSession } from "@/lib/api/exams/sessions";
 
 export function InvigilatorSchedulePage() {
     const { user } = useAuth();
@@ -35,7 +36,7 @@ export function InvigilatorSchedulePage() {
     const [selectedEntry, setSelectedEntry] = useState<ExamTimetableEntry | null>(null);
 
     const sessionsQuery = useExamSessions();
-    const currentSession = sessionsQuery.data?.find(s => s.status === 'ongoing') || sessionsQuery.data?.[0];
+    const currentSession = sessionsQuery.data?.find((s: ExamSession) => s.status === 'ongoing') || sessionsQuery.data?.[0];
 
     const timetableQuery = useExamTimetable(currentSession?.id || '');
     const staffIdQuery = useQuery({

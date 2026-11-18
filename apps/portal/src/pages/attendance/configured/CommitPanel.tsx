@@ -1,0 +1,94 @@
+/**
+ * Commit controls and outcomes for one configured session (FR-006, FR-007).
+ * Commit is disabled until every learner is marked. A roster or policy conflict
+ * shows both versions and a Reload that keeps the local intent and marks; an
+ * unconfirmed (lost) response is retried with the same intent; success shows
+ * the server-issued effect_id.
+ */
+import Alert from '@mui/material/Alert';
+import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
+import Typography from '@mui/material/Typography';
+import type { ConfiguredMarkingState } from './useConfiguredMarking';
+import { isCompletelyMarked } from './useConfiguredMarking';
+
+interface CommitPanelProps {
+  state: ConfiguredMarkingState;
+  onCommit: () => void;
+  onReload: () => void;
+}
+
+function conflictVersions(details: Record<string, unknown> | null): string | null {
+  if (!details) return null;
+  if ('current_roster_version' in details) {
+    return `Your marks were taken against roster version ${String(details.base_roster_version)}; the current version is ${String(details.current_roster_version)}.`;
+  }
+  if ('current_policy_version_id' in details) {
+    return 'The attendance policy changed after this session was opened.';
+  }
+  return null;
+}
+
+export function CommitPanel({ state, onCommit, onReload }: CommitPanelProps) {
+  const { phase, learners, marks, committed, refusal, errorMessage } = state;
+  const markedCount = learners.filter((id) => marks[id] && marks[id] !== 'UNMARKED').length;
+  const complete = isCompletelyMarked(learners, marks);
+  const canCommit = ['ready', 'conflict', 'indeterminate'].includes(phase);
+
+  return (
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, mt: 2 }}>
+      {phase === 'committed' && committed && (
+        <Alert severity="success" data-testid="commit-success">
+          Attendance committed. Effect id: <strong>{committed.effect_id}</strong>
+        </Alert>
+      )}
+      {phase === 'conflict' && (
+        <Alert
+          severity="warning"
+          data-testid="commit-conflict"
+          action={
+            <Button color="inherit" size="small" onClick={onReload}>
+              Reload
+            </Button>
+          }
+        >
+          <Typography variant="body2" sx={{ fontWeight: 600 }}>
+            {refusal?.code === 'ATTENDANCE_POLICY_CONFLICT' ? 'Policy conflict' : 'Roster conflict'}
+          </Typography>
+          <Typography variant="body2">
+            {conflictVersions(refusal?.details ?? null) ?? errorMessage}
+          </Typography>
+          <Typography variant="body2">
+            Nothing was saved. Reload keeps your marks and this attempt; review every learner before committing again.
+          </Typography>
+        </Alert>
+      )}
+      {phase === 'indeterminate' && (
+        <Alert severity="info" data-testid="commit-indeterminate">
+          Not confirmed yet. Retrying sends the same attempt, so it cannot be recorded twice.
+        </Alert>
+      )}
+      {phase === 'closed' && (
+        <Alert severity="info" data-testid="commit-closed">
+          This session is already committed. Use a correction to change it.
+        </Alert>
+      )}
+      {phase === 'error' && errorMessage && <Alert severity="error">{errorMessage}</Alert>}
+      {canCommit && (
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
+          <Typography data-testid="marked-count">
+            {markedCount} of {learners.length} learners marked
+          </Typography>
+          <Button variant="contained" disabled={!complete} onClick={onCommit}>
+            {phase === 'indeterminate' ? 'Retry commit' : 'Commit attendance'}
+          </Button>
+          {!complete && (
+            <Typography variant="body2" color="text.secondary">
+              Mark every learner before committing.
+            </Typography>
+          )}
+        </Box>
+      )}
+    </Box>
+  );
+}

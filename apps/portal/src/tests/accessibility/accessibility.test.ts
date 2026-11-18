@@ -3,8 +3,7 @@
  * Comprehensive accessibility testing for WCAG 2.1 AA compliance
  */
 
-import { describe, it, expect, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { describe, it, expect } from 'vitest';
 import { hasAriaLabel, isKeyboardAccessible, validateAriaAttributes, validateFormLabels, runAccessibilityAudit } from '@/lib/accessibility/accessibility-utils';
 
 describe('Accessibility Utilities', () => {

@@ -1,6 +1,12 @@
 import { validate } from 'class-validator';
 import { plainToInstance } from 'class-transformer';
 import { CreateStaffDto } from './create-staff.dto';
+import {
+  type ActiveReleaseProfile,
+  bindStaffV1ProfileSource,
+  STAFF_ACCOUNT_CORE_FIELDS,
+  STAFF_ACCOUNT_DATA_CLASS,
+} from '../staff-v1-data-class.helper';
 
 // The Add-Staff form labels phone "Optional" and its zod schema makes it
 // optional. The DTO must agree: a blank/omitted phone PASSES, but a present
@@ -13,6 +19,22 @@ const base = (overrides: Record<string, unknown> = {}) => ({
   hireDate: '2025-01-15',
   ...overrides,
 });
+
+// Feature 17 FR-017: under the fail-closed V1 floor these fields are rejected
+// (covered by the FR-017 specs). This spec checks the create-DTO format rules
+// under a signed profile whose staff_account row admits them.
+beforeAll(() => {
+  bindStaffV1ProfileSource(() => ({
+    signed: true,
+    dataClasses: [
+      {
+        data_class: STAFF_ACCOUNT_DATA_CLASS,
+        admitted_fields: [...STAFF_ACCOUNT_CORE_FIELDS, 'personal_phone', 'employment_terms'],
+      },
+    ],
+  }) as ActiveReleaseProfile);
+});
+afterAll(() => bindStaffV1ProfileSource(null));
 
 describe('CreateStaffDto', () => {
   it('validates a well-formed DTO with a phone', async () => {

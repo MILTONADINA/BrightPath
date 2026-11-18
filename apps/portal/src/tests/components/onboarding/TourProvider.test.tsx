@@ -32,7 +32,7 @@ const wrap = (ui: React.ReactElement) => render(
 
 describe('TourProvider', () => {
   it('renders TourProvider without crashing', () => {
-    const { container } = wrap(<TourProvider  />);
+    const { container } = wrap(<TourProvider><span>content</span></TourProvider>);
     expect(container).toBeTruthy();
   });
 });

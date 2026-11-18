@@ -10,6 +10,7 @@ import 'package:dio/dio.dart';
 
 import 'package:brightpath_api/src/api_util.dart';
 import 'package:brightpath_api/src/model/create_signed_url_dto.dart';
+import 'package:brightpath_api/src/model/native_session_custody_storage_transfer_error_dto.dart';
 
 class StorageApi {
   final Dio _dio;
@@ -143,7 +144,7 @@ class StorageApi {
     return _response;
   }
 
-  /// Upload a file to a tenant-scoped bucket/path
+  /// Disabled: legacy client-path upload (use an upload reservation)
   ///
   ///
   /// Parameters:
@@ -159,6 +160,7 @@ class StorageApi {
   ///
   /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
+  @Deprecated('This operation has been deprecated')
   Future<Response<void>> storageControllerUpload({
     required String bucket,
     required String path,

@@ -37,10 +37,20 @@ const INDETERMINATE_INTENT = 'intent-define-indeterminate-01';
 
 type Row = Record<string, unknown>;
 
+function isInFilter(value: unknown): value is { in: unknown[] } {
+  return (
+    value !== null &&
+    typeof value === 'object' &&
+    Array.isArray((value as { in?: unknown }).in) &&
+    Object.keys(value).length === 1
+  );
+}
+
 function matches(row: Row, where: Row | undefined): boolean {
   if (!where) return true;
   return Object.entries(where).every(([key, expected]) => {
     const actual = row[key];
+    if (isInFilter(expected)) return expected.in.includes(actual);
     if (
       expected !== null &&
       typeof expected === 'object' &&
@@ -84,7 +94,9 @@ function currentPolicyRow(): Row {
 function definitionTx(state: { policies: Row[]; auditFails: boolean }) {
   const creates = {
     definition: jest.fn(async ({ data }: { data: Row }) => ({ ...data })),
+    actors: jest.fn(async ({ data }: { data: Row[] }) => ({ count: data.length })),
     version: jest.fn(async ({ data }: { data: Row }) => ({
+      id: `version-${String(data.version)}`,
       version: data.version,
       supersedes_version: data.supersedes_version,
       policy_version_id: data.policy_version_id,
@@ -104,6 +116,12 @@ function definitionTx(state: { policies: Row[]; auditFails: boolean }) {
     },
     class_subjects: {
       findFirst: jest.fn(async () => ({ id: 'cs-live' })),
+      // FR-002: ACTOR holds the live subject/cohort/period assignment.
+      findMany: jest.fn(async () => [{ teacher_id: ACTOR }]),
+    },
+    assessment_definition_version_actors: {
+      createMany: creates.actors,
+      findMany: jest.fn(async () => []),
     },
     assessment_policy_versions: {
       findFirst: jest.fn(
@@ -139,6 +157,11 @@ function policyTx(versions: Row[]) {
     assessment_policy_versions: {
       findMany: jest.fn(async ({ where }: { where: Row }) =>
         versions.filter((r) => matches(r, where)),
+      ),
+      // A STALE_BASE_VERSION refusal carries the current policy for the client to reload.
+      findFirst: jest.fn(
+        async ({ where }: { where: Row }) =>
+          versions.find((r) => matches(r, where)) ?? null,
       ),
       create: jest.fn(async ({ data }: { data: Row }) => ({
         ...data,
@@ -283,6 +306,7 @@ const defineDto = (): DefineAssessmentDto =>
     unit: 'marks',
     weight: '30',
     assessment_date: '2026-03-01',
+    responsible_actor_ids: [ACTOR],
   }) as DefineAssessmentDto;
 
 const policyDto = (): PublishAssessmentPolicyDto =>

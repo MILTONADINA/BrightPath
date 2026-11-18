@@ -3,6 +3,8 @@ import { LmsAssignmentsController } from './lms-assignments.controller';
 import { LmsAssignmentsService } from './lms-assignments.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { LmsCapabilityGuard } from './lms-capability.guard';
+import { scenario0634 } from './lms-assignment-model-anchor-scenarios.spec-helper';
 
 describe('LmsAssignmentsController', () => {
   let controller: LmsAssignmentsController;
@@ -20,6 +22,8 @@ describe('LmsAssignmentsController', () => {
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
       .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(LmsCapabilityGuard)
       .useValue({ canActivate: () => true })
       .compile();
     controller = module.get(LmsAssignmentsController);
@@ -49,5 +53,25 @@ describe('LmsAssignmentsController', () => {
     const out = await controller.mySubmission('a1', req);
     expect(service.mySubmission).toHaveBeenCalledWith('u1', 'a1');
     expect(out).toBeNull();
+  });
+});
+
+describe('BPB-LMS-ASSIGNMENT-MODEL D4 joined journey', () => {
+  it('BP-BLUEPRINT-0634-AC-001: Create an assignment with a cross-school or double anchor', async () => {
+    // POST /lms/assignments through the controller over the real service: the principal
+    // and its route-authorized role rows come from the request, never the body.
+    const subjects: string[] = [];
+    await scenario0634((service, dto, rows) => {
+      const controller = new LmsAssignmentsController(service);
+      subjects.push('u1');
+      return controller.create(
+        dto as never,
+        {
+          user: { sub: 'u1', tenant_id: 't1' },
+          authorizedRoleRows: rows,
+        } as never,
+      );
+    });
+    expect(subjects).toHaveLength(4);
   });
 });

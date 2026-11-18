@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/ux/bidi_identifier.dart';
+import '../../../core/ux/person_initials.dart';
+import '../../../core/ux/person_name_display.dart';
 import '../../../l10n/l10n_context.dart';
 import '../models/message_models.dart';
 import '../providers/messages_providers.dart';
@@ -28,15 +31,13 @@ class _NewConversationScreenState extends ConsumerState<NewConversationScreen> {
     if (_creating) return;
     setState(() => _creating = true);
     try {
-      final result = await ref
-          .read(conversationStartServiceProvider)
-          .start([recipient.id]);
+      final result = await ref.read(conversationStartServiceProvider).start([
+        recipient.id,
+      ]);
       if (!mounted) return;
       if (result.queuedOffline) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(context.l10n.conversationSavedOffline),
-          ),
+          SnackBar(content: Text(context.l10n.conversationSavedOffline)),
         );
         if (context.canPop()) {
           context.pop();
@@ -115,12 +116,12 @@ class _NewConversationScreenState extends ConsumerState<NewConversationScreen> {
                 final filtered = _query.isEmpty
                     ? recipients
                     : recipients
-                        .where(
-                          (r) =>
-                              r.displayName.toLowerCase().contains(_query) ||
-                              r.email.toLowerCase().contains(_query),
-                        )
-                        .toList();
+                          .where(
+                            (r) =>
+                                r.displayName.toLowerCase().contains(_query) ||
+                                r.email.toLowerCase().contains(_query),
+                          )
+                          .toList();
                 if (filtered.isEmpty) {
                   return Center(
                     child: Column(
@@ -129,17 +130,18 @@ class _NewConversationScreenState extends ConsumerState<NewConversationScreen> {
                         Icon(
                           Icons.people_outline,
                           size: 56,
-                          color: theme.colorScheme.onSurfaceVariant
-                              .withValues(alpha: 0.4),
+                          color: theme.colorScheme.onSurfaceVariant.withValues(
+                            alpha: 0.4,
+                          ),
                         ),
                         const SizedBox(height: 12),
                         Text(
                           mayBeTruncated
                               ? 'The school directory is incomplete. Reconnect '
-                                  'or ask an administrator to narrow the list.'
+                                    'or ask an administrator to narrow the list.'
                               : recipients.isEmpty
-                                  ? context.l10n.noOneAvailable
-                                  : context.l10n.noMatches,
+                              ? context.l10n.noOneAvailable
+                              : context.l10n.noMatches,
                           style: theme.textTheme.bodyMedium?.copyWith(
                             color: theme.colorScheme.onSurfaceVariant,
                           ),
@@ -154,15 +156,21 @@ class _NewConversationScreenState extends ConsumerState<NewConversationScreen> {
                   itemBuilder: (context, index) {
                     final r = filtered[index];
                     return ListTile(
-                      leading: CircleAvatar(
-                        child: Text(
-                          r.displayName.isNotEmpty
-                              ? r.displayName[0].toUpperCase()
-                              : '?',
+                      // Feature 40 US-40.3: grapheme-safe initials, the
+                      // whole (possibly single-part) name, and the e-mail
+                      // isolated as a Latin identifier.
+                      leading: ExcludeSemantics(
+                        child: CircleAvatar(
+                          child: Text(personInitials(r.displayName)),
                         ),
                       ),
-                      title: Text(r.displayName),
-                      subtitle: r.email.isNotEmpty ? Text(r.email) : null,
+                      title: PersonNameText(r.displayName),
+                      subtitle: r.email.isNotEmpty
+                          ? Text(
+                              isolatedInline(r.email),
+                              semanticsLabel: sanitizeIdentifier(r.email),
+                            )
+                          : null,
                       enabled: !_creating,
                       onTap: () => _startConversation(r),
                     );

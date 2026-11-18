@@ -3,6 +3,7 @@
 //
 
 // ignore_for_file: unused_element
+import 'package:built_value/json_object.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -11,13 +12,20 @@ part 'update_store_item_dto.g.dart';
 /// UpdateStoreItemDto
 ///
 /// Properties:
-/// * [currentQuantity] - New on-hand quantity
+/// * [currentQuantity] - Refused: on-hand is a ledger projection (STOCK.PROJECTION.READ_ONLY)
+/// * [currentStock] - Refused: on-hand is a ledger projection (STOCK.PROJECTION.READ_ONLY)
 @BuiltValue()
 abstract class UpdateStoreItemDto
     implements Built<UpdateStoreItemDto, UpdateStoreItemDtoBuilder> {
-  /// New on-hand quantity
+  /// Refused: on-hand is a ledger projection (STOCK.PROJECTION.READ_ONLY)
+  @Deprecated('currentQuantity has been deprecated')
   @BuiltValueField(wireName: r'current_quantity')
-  num get currentQuantity;
+  JsonObject? get currentQuantity;
+
+  /// Refused: on-hand is a ledger projection (STOCK.PROJECTION.READ_ONLY)
+  @Deprecated('currentStock has been deprecated')
+  @BuiltValueField(wireName: r'current_stock')
+  JsonObject? get currentStock;
 
   UpdateStoreItemDto._();
 
@@ -45,11 +53,20 @@ class _$UpdateStoreItemDtoSerializer
     UpdateStoreItemDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
-    yield r'current_quantity';
-    yield serializers.serialize(
-      object.currentQuantity,
-      specifiedType: const FullType(num),
-    );
+    if (object.currentQuantity != null) {
+      yield r'current_quantity';
+      yield serializers.serialize(
+        object.currentQuantity,
+        specifiedType: const FullType.nullable(JsonObject),
+      );
+    }
+    if (object.currentStock != null) {
+      yield r'current_stock';
+      yield serializers.serialize(
+        object.currentStock,
+        specifiedType: const FullType.nullable(JsonObject),
+      );
+    }
   }
 
   @override
@@ -80,9 +97,18 @@ class _$UpdateStoreItemDtoSerializer
         case r'current_quantity':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(num),
-          ) as num;
+            specifiedType: const FullType.nullable(JsonObject),
+          ) as JsonObject?;
+          if (valueDes == null) continue;
           result.currentQuantity = valueDes;
+          break;
+        case r'current_stock':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(JsonObject),
+          ) as JsonObject?;
+          if (valueDes == null) continue;
+          result.currentStock = valueDes;
           break;
         default:
           unhandled.add(key);

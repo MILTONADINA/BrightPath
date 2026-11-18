@@ -4,6 +4,7 @@ import {
 } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
 import { PrismaService } from '../prisma/prisma.service';
+import { ErrorCode } from '../common/errors/error-codes';
 import {
   classifyConversationRelationshipTargets,
   assertConversationTenantPolicy,
@@ -105,7 +106,7 @@ describe('message relationship-policy edge contracts', () => {
 });
 
 describe('message attachment and query edges', () => {
-  it('keeps malformed external URLs as legacy links instead of treating them as files', async () => {
+  it('refuses malformed external URLs instead of storing them as attachment links (FR-025)', async () => {
     await expect(
       durableMessageAttachments(
         {} as PrismaService,
@@ -114,9 +115,8 @@ describe('message attachment and query edges', () => {
         'tenant-1',
         'sender-1',
       ),
-    ).resolves.toEqual({
-      clientMessageId: 'client-message-1',
-      url: 'not a URL',
+    ).rejects.toMatchObject({
+      code: ErrorCode.VALIDATION_FIELD_INVALID,
     });
   });
 

@@ -1,4 +1,7 @@
-import { PrismaService } from '../prisma/prisma.service';
+import {
+  JoinableDbClient,
+  withJoinedTransaction,
+} from '../common/joined-transaction.helper';
 import { startOfTenantLocalDay } from '../common/tenant-timezone.util';
 import { ENROLLED_STATUSES } from './enrollment-status';
 import { releaseStudentMemberships } from './student-membership-release.helper';
@@ -20,7 +23,7 @@ import { auditStudentRecordMutation } from './student-official-record-audit.help
  * Tenant-scoped.
  */
 export async function softDeleteStudentCascade(
-  prisma: PrismaService,
+  prisma: JoinableDbClient,
   id: string,
   tenantId: string,
   actorUserId: string | null,
@@ -29,7 +32,7 @@ export async function softDeleteStudentCascade(
   // @db.Date columns (deallocation_date / end_date) — use the tenant-local
   // calendar day, not the current instant (avoids the UTC+ off-by-one).
   const localDay = await startOfTenantLocalDay(prisma, tenantId);
-  return prisma.$transaction(async (tx) => {
+  return withJoinedTransaction(prisma, async (tx) => {
     // INV-TENANCY-001: the tenant and live-row predicates travel with the
     // write. A foreign-tenant or already-deleted id matches nothing and throws.
     const student = await tx.students.update({

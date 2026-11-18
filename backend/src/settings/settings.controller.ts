@@ -25,6 +25,7 @@ import {
 } from './dto/settings.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { OrganizationTenantRootGuard } from '../organization/organization-tenant-root.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { requireTenantId } from '../common/require-tenant-id';
 
@@ -50,6 +51,7 @@ export class SettingsController {
   }
 
   @Post('ai')
+  @UseGuards(OrganizationTenantRootGuard)
   @ApiOperation({ summary: 'Create or update AI settings' })
   @ApiResponse({ status: 201, description: 'AI settings saved' })
   @ApiResponse({ status: 400, description: 'Validation failed' })
@@ -79,6 +81,7 @@ export class SettingsController {
   }
 
   @Patch('ai/detailed')
+  @UseGuards(OrganizationTenantRootGuard)
   @ApiOperation({ summary: 'Update detailed AI feature settings' })
   @ApiResponse({ status: 200, description: 'Detailed AI settings updated' })
   @ApiResponse({ status: 400, description: 'Validation failed' })
@@ -111,6 +114,7 @@ export class SettingsController {
   }
 
   @Post('admission-numbers')
+  @UseGuards(OrganizationTenantRootGuard)
   @ApiOperation({ summary: 'Create or update admission number settings' })
   @ApiResponse({ status: 201, description: 'Admission number settings saved' })
   @ApiResponse({ status: 400, description: 'Validation failed' })

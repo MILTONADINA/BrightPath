@@ -49,7 +49,7 @@
   "selectAssessmentLabel": "اختيار التقييم", "noStudentsEnrolled": "لا يوجد طلاب مسجلون",
   "selectClass": "اختر الفصل", "noAssessmentsForClass": "لا توجد تقييمات لهذا الفصل",
   "assessmentOption": "{name} ({subject}الحد الأقصى: {maxMarks})", "studentsGraded": "تم تقييم {filledCount} من أصل {totalCount} طالباً",
-  "saveGrades": "حفظ الدرجات", "addRemarks": "إضافة ملاحظات",
+  "saveGrades": "حفظ الدرجات", "addRemarks": "إضافة ملاحظات", "gradeNotEntered": "لم تُدخل",
   "optionalRemarks": "ملاحظات اختيارية...", "mondayShort": "الاث",
   "tuesdayShort": "الثلا", "wednesdayShort": "الأرب",
   "thursdayShort": "الخمي", "fridayShort": "الجم",

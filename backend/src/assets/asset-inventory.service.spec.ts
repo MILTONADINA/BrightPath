@@ -15,8 +15,11 @@ describe('AssetInventoryService', () => {
   const profileWithTenant = { id: userId, tenant_id: tenantId };
   const profileNoTenant = { id: userId, tenant_id: null };
 
+  const ORG = 'school-1';
   const mockPrismaService = {
     profiles: { findUnique: jest.fn() },
+    user_roles: { findMany: jest.fn() },
+    organizations: { findFirst: jest.fn(), findMany: jest.fn() },
     inventory_items: {
       findMany: jest.fn(),
       count: jest.fn(),
@@ -28,6 +31,14 @@ describe('AssetInventoryService', () => {
   };
 
   beforeEach(async () => {
+    // A tenant-wide admin in a one-school tenant (FR-014 backfill-free path).
+    mockPrismaService.user_roles.findMany.mockResolvedValue([
+      { role: 'admin', organization_id: null },
+    ]);
+    mockPrismaService.organizations.findMany.mockResolvedValue([
+      { id: ORG, parent_organization_id: null },
+    ]);
+    mockPrismaService.organizations.findFirst.mockResolvedValue({ id: ORG });
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         AssetInventoryService,
@@ -182,12 +193,17 @@ describe('AssetInventoryService', () => {
       expect(result.item_name).toBe('A4 Paper');
       // item_code present → duplicate guard runs first
       expect(mockPrismaService.inventory_items.findFirst).toHaveBeenCalledWith({
-        where: { tenant_id: tenantId, item_code: 'INV-001' },
+        where: {
+          tenant_id: tenantId,
+          organization_id: ORG,
+          item_code: 'INV-001',
+        },
         select: { id: true },
       });
       expect(mockPrismaService.inventory_items.create).toHaveBeenCalledWith({
         data: expect.objectContaining({
           tenant_id: tenantId,
+          organization_id: ORG,
           item_name: 'A4 Paper',
           quantity: 50,
           unit_price: 450,
@@ -224,7 +240,11 @@ describe('AssetInventoryService', () => {
       );
 
       expect(mockPrismaService.inventory_items.findFirst).toHaveBeenCalledWith({
-        where: { tenant_id: tenantId, item_code: 'INV-001' },
+        where: {
+          tenant_id: tenantId,
+          organization_id: ORG,
+          item_code: 'INV-001',
+        },
         select: { id: true },
       });
       expect(mockPrismaService.inventory_items.create).toHaveBeenCalledWith({
@@ -279,6 +299,7 @@ describe('AssetInventoryService', () => {
       mockPrismaService.inventory_items.findFirst.mockResolvedValue({
         id: 'inv-1',
         tenant_id: tenantId,
+        organization_id: ORG,
       });
       mockPrismaService.inventory_items.update.mockResolvedValue({
         id: 'inv-1',
@@ -288,8 +309,9 @@ describe('AssetInventoryService', () => {
       const result = await service.update('inv-1', { quantity: 75 }, userId);
 
       expect(result.quantity).toBe(75);
+      // FR-014 (BP-BLUEPRINT-0755-001): the write carries the tenant predicate.
       expect(mockPrismaService.inventory_items.update).toHaveBeenCalledWith({
-        where: { id: 'inv-1' },
+        where: { id: 'inv-1', tenant_id: tenantId, organization_id: ORG },
         data: expect.objectContaining({
           quantity: 75,
           updated_at: expect.any(Date),
@@ -318,6 +340,7 @@ describe('AssetInventoryService', () => {
         .mockResolvedValueOnce({
           id: 'inv-1',
           tenant_id: tenantId,
+          organization_id: ORG,
           item_code: 'INV-001',
         })
         .mockResolvedValueOnce({ id: 'inv-other' });
@@ -331,6 +354,7 @@ describe('AssetInventoryService', () => {
       ).toHaveBeenLastCalledWith({
         where: {
           tenant_id: tenantId,
+          organization_id: ORG,
           item_code: 'INV-002',
           id: { not: 'inv-1' },
         },
@@ -347,6 +371,7 @@ describe('AssetInventoryService', () => {
       mockPrismaService.inventory_items.findFirst.mockResolvedValueOnce({
         id: 'inv-1',
         tenant_id: tenantId,
+        organization_id: ORG,
         item_code: 'INV-001',
       });
       mockPrismaService.inventory_items.update.mockResolvedValue({
@@ -367,7 +392,7 @@ describe('AssetInventoryService', () => {
       );
       expect(mockPrismaService.inventory_items.update).toHaveBeenCalled();
       expect(mockPrismaService.inventory_items.update).toHaveBeenCalledWith({
-        where: { id: 'inv-1' },
+        where: { id: 'inv-1', tenant_id: tenantId, organization_id: ORG },
         data: expect.objectContaining({ item_code: 'INV-001' }),
       });
     });
@@ -376,6 +401,29 @@ describe('AssetInventoryService', () => {
   // ====================================================================
   // remove
   // ====================================================================
+
+  // FR-014 (BP-BLUEPRINT-0755-001): the stock write is predicated on the caller's
+  // tenant, so a row that leaves the tenant after the ownership check is not
+  // updated by a write keyed on id alone.
+  describe('FR-014 BP-BLUEPRINT-0755-001: inventory writes are tenant-scoped', () => {
+    it('FR-014 BP-BLUEPRINT-0755-001: an update writes only inside the caller tenant', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+      mockPrismaService.inventory_items.findFirst.mockResolvedValue({
+        id: 'inv-9',
+        tenant_id: tenantId,
+        organization_id: ORG,
+      });
+      mockPrismaService.inventory_items.update.mockResolvedValue({
+        id: 'inv-9',
+      });
+      await service.update('inv-9', { quantity: 3 }, userId);
+      expect(
+        mockPrismaService.inventory_items.update.mock.calls[0][0].where,
+      ).toEqual({ id: 'inv-9', tenant_id: tenantId, organization_id: ORG });
+    });
+  });
 
   describe('remove', () => {
     it('should delete an item when it belongs to the tenant', async () => {

@@ -121,7 +121,7 @@ export default function PrincipalDashboard() {
           </CardHeader>
           <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             {communicationsError ? (
-              <ErrorState error={communicationsError} title="Failed to load communications" message="Unable to load recent communications." sx={{ minHeight: '100px' }} />
+              <ErrorState error={communicationsError} title="Failed to load communications" message="Unable to load recent communications." />
             ) : recentCommunications && recentCommunications.length > 0 ? (
               recentCommunications.slice(0, 5).map((comm) => (
                 <Box key={comm.id} sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', fontSize: '0.875rem' }}>
@@ -153,7 +153,7 @@ export default function PrincipalDashboard() {
           </CardHeader>
           <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             {eventsError ? (
-              <ErrorState error={eventsError} title="Failed to load events" message="Unable to load upcoming events." sx={{ minHeight: '100px' }} />
+              <ErrorState error={eventsError} title="Failed to load events" message="Unable to load upcoming events." />
             ) : upcomingEvents && upcomingEvents.length > 0 ? (
               upcomingEvents.slice(0, 3).map((event) => (
                 <Box key={event.id} sx={{ fontSize: '0.875rem' }}>

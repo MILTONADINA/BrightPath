@@ -108,6 +108,8 @@ describe('RolesInvitesStep', () => {
               onNext: mockOnNext,
               onSkip: mockOnSkip,
               correlationId: 'test-corr-id',
+              stepNumber: 1,
+              totalSteps: 1,
               ...props,
             }),
           ),

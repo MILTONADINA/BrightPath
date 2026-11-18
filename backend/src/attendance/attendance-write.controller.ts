@@ -27,6 +27,8 @@ import {
   MAX_BULK_ATTENDANCE_ENTRIES,
 } from './dto';
 import { requireTenantId } from '../common/require-tenant-id';
+import { ReleaseJourney } from '../common/guards/release-evidence-admission.helper';
+import { JOURNEY_ATTENDANCE_001 } from '../common/guards/release-journey.registry';
 
 @ApiTags('Attendance')
 @ApiExtraModels(UpsertAttendanceEntryDto)
@@ -34,6 +36,7 @@ import { requireTenantId } from '../common/require-tenant-id';
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('attendance')
+@ReleaseJourney(JOURNEY_ATTENDANCE_001)
 @UseGuards(SupabaseGuard, RolesGuard)
 export class AttendanceWriteController {
   constructor(private readonly attendanceService: AttendanceService) {}

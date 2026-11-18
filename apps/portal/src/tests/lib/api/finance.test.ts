@@ -257,7 +257,7 @@ describe('Finance API Service', () => {
 
   describe('createInvoice', () => {
     it('calls POST /finance/invoices', async () => {
-      const input = { student_id: 'st1', total_amount: 5000, due_date: '2025-06-01' };
+      const input = { student_id: 'st1', total_amount: '5000.00', due_date: '2025-06-01' };
       mockPost.mockResolvedValueOnce({ data: { id: 'i1', ...input } });
       const result = await createInvoice(input);
       expect(mockPost).toHaveBeenCalledWith('/finance/invoices', input);
@@ -307,10 +307,10 @@ describe('Finance API Service', () => {
 
   describe('updateInvoice', () => {
     it('calls PATCH /finance/invoices/:id', async () => {
-      mockPatch.mockResolvedValueOnce({ data: { id: 'i1', total_amount: 6000 } });
-      const result = await updateInvoice('i1', { total_amount: 6000 });
-      expect(mockPatch).toHaveBeenCalledWith('/finance/invoices/i1', { total_amount: 6000 });
-      expect(result.total_amount).toBe(6000);
+      mockPatch.mockResolvedValueOnce({ data: { id: 'i1', total_amount: '6000.00' } });
+      const result = await updateInvoice('i1', { total_amount: '6000.00' });
+      expect(mockPatch).toHaveBeenCalledWith('/finance/invoices/i1', { total_amount: '6000.00' });
+      expect(result.total_amount).toBe('6000.00');
     });
   });
 
@@ -318,7 +318,7 @@ describe('Finance API Service', () => {
 
   describe('recordPayment', () => {
     it('calls POST /finance/payments', async () => {
-      const input = { student_id: 'st1', amount: 3000, payment_method: 'mpesa' };
+      const input = { student_id: 'st1', amount: '3000.00', payment_method: 'mpesa' };
       mockPost.mockResolvedValueOnce({ data: { id: 'p1', ...input } });
       const result = await recordPayment(input);
       expect(mockPost).toHaveBeenCalledWith('/finance/payments', input);

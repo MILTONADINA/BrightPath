@@ -20,6 +20,12 @@ import {
   IncidentQueryDto,
 } from './dto/security-ops.dto';
 import type { RoleScopedRequest } from '../auth/roles.guard';
+import {
+  RequireSecurityCapability,
+  SecurityOperationsCapabilityGuard,
+} from './security-operations-capability.guard';
+import { SecurityActorService } from './security-actor.service';
+import { SecurityIncidentEvidenceService } from './security-incident-evidence.service';
 
 /**
  * Security operations — the security officer's patrol rounds + incident log
@@ -30,14 +36,17 @@ import type { RoleScopedRequest } from '../auth/roles.guard';
 @ApiTags('SecurityOps')
 @ApiBearerAuth('supabase-jwt')
 @Controller('security-ops')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard, RolesGuard, SecurityOperationsCapabilityGuard)
 export class SecurityOpsController {
   constructor(
     private readonly roundsService: SecurityRoundsService,
     private readonly incidentsService: SecurityIncidentsService,
+    private readonly actors: SecurityActorService,
+    private readonly incidentRecords: SecurityIncidentEvidenceService,
   ) {}
 
   @Get('rounds/today')
+  @RequireSecurityCapability('security.round.record')
   @Roles(UserRole.SECURITY, UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: "Today's patrol rounds" })
   async roundsToday(@Request() req: RoleScopedRequest) {
@@ -49,6 +58,7 @@ export class SecurityOpsController {
   }
 
   @Get('rounds')
+  @RequireSecurityCapability('security.round.record')
   @Roles(UserRole.SECURITY, UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'List patrol rounds (paginated)' })
   async listRounds(
@@ -67,6 +77,7 @@ export class SecurityOpsController {
   }
 
   @Post('rounds')
+  @RequireSecurityCapability('security.round.record')
   @Roles(UserRole.SECURITY, UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Log a patrol round (offline-capable)' })
   createRound(
@@ -86,6 +97,7 @@ export class SecurityOpsController {
   }
 
   @Get('incidents')
+  @RequireSecurityCapability('security.incident.review')
   @Roles(UserRole.SECURITY, UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'List incidents (paginated)' })
   async listIncidents(
@@ -99,20 +111,34 @@ export class SecurityOpsController {
       query,
       req.organizationScope,
     );
-    return { success: true, data: result.data, meta: result.meta };
+    // FR-005/FR-007: the list carries the allegation summary only; evidence
+    // (descriptions, persons, witnesses) is read per incident by its actors.
+    const data = (result.data as Array<Record<string, unknown>>).map(
+      (row) => ({
+        id: row.id,
+        incident_type: row.incident_type,
+        severity: row.severity,
+        title: row.title,
+        location: row.location,
+        occurred_at: row.occurred_at,
+        status: row.status,
+      }),
+    );
+    return { success: true, data, meta: result.meta };
   }
 
   @Post('incidents')
+  @RequireSecurityCapability('security.incident.record')
   @Roles(UserRole.SECURITY, UserRole.ADMIN, UserRole.PRINCIPAL)
-  @ApiOperation({ summary: 'Report a security incident (offline-capable)' })
-  createIncident(
+  @ApiOperation({
+    summary: 'Record a security incident as a restricted allegation',
+  })
+  async createIncident(
     @Body() data: CreateIncidentDto,
     @Request() req: RoleScopedRequest,
   ) {
-    return this.incidentsService.create(
-      data,
-      req.user.sub,
-      req.organizationScope,
-    );
+    // FR-004..FR-006: summary row + evidence version 1 + reporter actor; no
+    // inference and no external effect.
+    return this.incidentRecords.record(await this.actors.resolve(req.user), data);
   }
 }

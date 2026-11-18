@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/offline/sync_queue.dart'
     show SyncOperation, SyncOperationType, SyncQueueManager, SyncQueueScopedOps;
 import '../../../core/offline/sync_service.dart' show syncQueueProvider;
+import '../../../core/offline/native_offline_admission.dart';
+import '../../../core/offline/native_offline_boundary.dart';
 import '../../../core/offline/offline_error.dart';
 import '../../../core/offline/sync_owner_scope.dart';
 import '../models/message_models.dart';
@@ -116,7 +118,16 @@ bool _isReplayOwnerMismatch(DioException error) {
 }
 
 /// Build an enqueue that requires the immutable owner captured at send start.
-MessageOfflineEnqueue buildMessageOfflineEnqueue(SyncQueueManager queue) {
+///
+/// Feature 27 FR-003: [admit] refuses an unadmitted record before the queue is
+/// touched; without one the record is checked against the V1 boundary, which
+/// admits nothing.
+MessageOfflineEnqueue buildMessageOfflineEnqueue(
+  SyncQueueManager queue, {
+  SyncOperation Function(SyncOperation operation)? admit,
+}) {
+  final gate = admit ??
+      OfflineQueueGate(NativeOfflineBoundary.firstSchoolPortalV1).admit;
   return ({
     required SyncOwnerScope owner,
     required String conversationId,
@@ -127,21 +138,23 @@ MessageOfflineEnqueue buildMessageOfflineEnqueue(SyncQueueManager queue) {
     String? replyToId,
   }) async {
     await queue.enqueue(
-      SyncOperation(
-        id: 'message_$clientMessageId',
-        type: SyncOperationType.create,
-        table: 'messages',
-        entityId: clientMessageId,
-        tenantId: owner.tenantId,
-        userId: owner.userId,
-        data: {
-          'conversationId': conversationId,
-          'content': content,
-          'clientMessageId': clientMessageId,
-          'contentType': contentType,
-          if (attachmentUrl != null) 'attachmentUrl': attachmentUrl,
-          if (replyToId != null) 'replyToId': replyToId,
-        },
+      gate(
+        SyncOperation(
+          id: 'message_$clientMessageId',
+          type: SyncOperationType.create,
+          table: 'messages',
+          entityId: clientMessageId,
+          tenantId: owner.tenantId,
+          userId: owner.userId,
+          data: {
+            'conversationId': conversationId,
+            'content': content,
+            'clientMessageId': clientMessageId,
+            'contentType': contentType,
+            if (attachmentUrl != null) 'attachmentUrl': attachmentUrl,
+            if (replyToId != null) 'replyToId': replyToId,
+          },
+        ),
       ),
     );
   };
@@ -155,7 +168,10 @@ MessageOfflineAcknowledge buildMessageOfflineAcknowledge(
 /// Provides the [MessageOfflineEnqueue] bound to the live sync queue + session
 /// user, mirroring `fileUploadServiceProvider`'s `currentUserId` stamping.
 final messageOfflineEnqueueProvider = Provider<MessageOfflineEnqueue>((ref) {
-  return buildMessageOfflineEnqueue(ref.read(syncQueueProvider));
+  return buildMessageOfflineEnqueue(
+    ref.read(syncQueueProvider),
+    admit: ref.read(offlineQueueGateProvider).admit,
+  );
 });
 
 final messageOfflineAcknowledgeProvider =

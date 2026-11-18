@@ -5,6 +5,7 @@ import { PlatformAdminController } from './platform-admin.controller';
 import { PlatformService } from './platform.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { AuditDisclosureGuard } from '../audit/audit-disclosure.guard';
 
 describe('PlatformAdminController', () => {
   let controller: PlatformAdminController;
@@ -29,6 +30,10 @@ describe('PlatformAdminController', () => {
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
       .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      // Feature 78 FR-013: the disclosure guard is proved in
+      // security-audit-fr-013.spec.ts; this spec proves delegation only.
+      .overrideGuard(AuditDisclosureGuard)
       .useValue({ canActivate: () => true })
       .compile();
 
@@ -71,12 +76,12 @@ describe('PlatformAdminController', () => {
 
   describe('audit logs', () => {
     it('getAuditLogs forwards limit', async () => {
-      await controller.getAuditLogs(50);
+      await controller.getAuditLogs({ limit: 50 });
       expect(platform.getAuditLogs).toHaveBeenCalledWith(50);
     });
 
     it('getAuditLogs uses default limit 100 when not provided', async () => {
-      await controller.getAuditLogs();
+      await controller.getAuditLogs({} as never);
       expect(platform.getAuditLogs).toHaveBeenCalledWith(100);
     });
 

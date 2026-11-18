@@ -35,7 +35,7 @@ import {
   useFeeCollectionAnalytics,
   usePerformanceTrends,
   useStudentEngagement,
-  useStudentsAtRisk,
+  useReviewCues,
 } from './useAdvancedAnalytics';
 
 function makeWrapper() {
@@ -52,7 +52,7 @@ const hookCases: Array<[string, () => unknown, 'api' | 'course']> = [
   ['performance trends', () => usePerformanceTrends('student-r101'), 'api'],
   ['fee collection', () => useFeeCollectionAnalytics(), 'api'],
   ['class comparison', () => useClassComparison(), 'api'],
-  ['students at risk', () => useStudentsAtRisk(), 'api'],
+  ['review cues', () => useReviewCues(), 'api'],
   ['student engagement', () => useStudentEngagement(), 'api'],
   ['advanced overview', () => useAdvancedAnalytics(), 'api'],
   ['course performance', () => useCoursePerformance(), 'course'],
@@ -88,7 +88,7 @@ describe('advanced analytics outage observability', () => {
 
   it('preserves a genuine empty at-risk response as successful empty data', async () => {
     mocks.apiGet.mockResolvedValue({ data: [] });
-    const { result } = renderHook(() => useStudentsAtRisk(), {
+    const { result } = renderHook(() => useReviewCues(), {
       wrapper: makeWrapper(),
     });
 

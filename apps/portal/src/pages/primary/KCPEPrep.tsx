@@ -34,7 +34,7 @@ const KCPEPrep: React.FC = () => {
     queryFn: fetchActiveStudentCount,
   });
   const { profile } = useAuth();
-  const tenantId = profile?.tenant_id;
+  const tenantId = profile?.tenant_id ?? undefined;
   const [selectedSubject, setSelectedSubject] = useState<string>('all');
   const [selectedStudent, setSelectedStudent] = useState<string>('');
   const [studentSearch, setStudentSearch] = useState('');

@@ -97,6 +97,8 @@ describe('DocumentsManagerService', () => {
           is_archived: false,
           category: 'administrative',
           AND: [
+            // Upload admission: only unscanned-legacy or scanned_usable rows list.
+            { OR: [{ lifecycle_state: null }, { lifecycle_state: 'scanned_usable' }] },
             {
               OR: [
                 { access_level: null },
@@ -141,10 +143,13 @@ describe('DocumentsManagerService', () => {
 
       await service.list('u1', [APP_ROLES.ADMIN], {});
 
+      // The usable-lifecycle predicate applies to every reader; no
+      // restricted-row (access_level) predicate is added for an admin.
       expect(prisma.documents.findMany.mock.calls[0][0].where).toEqual({
         tenant_id: 't1',
         deleted_at: null,
         is_archived: false,
+        AND: [{ OR: [{ lifecycle_state: null }, { lifecycle_state: 'scanned_usable' }] }],
       });
       expect(prisma.documents.findMany.mock.calls[0][0].take).toBe(25);
     });
@@ -168,7 +173,12 @@ describe('DocumentsManagerService', () => {
 
       expect(prisma.documents.findFirst).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { id: 'd1', tenant_id: 't1', deleted_at: null },
+          where: {
+            id: 'd1',
+            tenant_id: 't1',
+            deleted_at: null,
+            ...{ OR: [{ lifecycle_state: null }, { lifecycle_state: 'scanned_usable' }] },
+          },
         }),
       );
       expect(dto).toMatchObject({
@@ -247,9 +257,11 @@ describe('DocumentsManagerService', () => {
       expect(result.url).toBe('http://127.0.0.1:54321/signed?token=xyz');
       // Signed from the bucket + object path derived from the stored URL, 1h TTL.
       expect(supabase.getClient().storage.from).toHaveBeenCalledWith('uploads');
+      // Feature 79: requested as an attachment under the safe name.
       expect(createSignedUrl).toHaveBeenCalledWith(
         't1/documents/abc-p.pdf',
         3600,
+        { download: 'p.pdf' },
       );
       expect(prisma.$executeRaw.mock.calls[0][0].values).toEqual([
         't1',
@@ -269,7 +281,9 @@ describe('DocumentsManagerService', () => {
       await expect(service.downloadUrl('u1', 'd1')).rejects.toBeInstanceOf(
         BadGatewayException,
       );
-      expect(prisma.$executeRaw).not.toHaveBeenCalled();
+      // FR-011: the receipt is committed before signing, so a signing failure
+      // leaves an attempt receipt but releases no URL.
+      expect(prisma.$executeRaw).toHaveBeenCalledTimes(1);
     });
 
     it.each([

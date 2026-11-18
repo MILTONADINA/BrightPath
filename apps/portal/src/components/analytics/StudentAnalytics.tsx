@@ -4,7 +4,7 @@ import PeopleIcon from "@mui/icons-material/People";
 import PersonAddIcon from "@mui/icons-material/PersonAdd";
 import PersonRemoveIcon from "@mui/icons-material/PersonRemove";
 import SchoolIcon from "@mui/icons-material/School";
-import { StudentAtRiskCard } from "./StudentAtRiskCard";
+import { ReviewCuesCard } from "./ReviewCuesCard";
 import { StudentEngagementCard } from "./StudentEngagementCard";
 import { ClassComparisonCard } from "./ClassComparisonCard";
 import { useAdvancedAnalytics } from "@/hooks/useAdvancedAnalytics";
@@ -91,7 +91,7 @@ export function StudentAnalytics() {
 
       {/* Detailed Analytics */}
       <Box sx={{ display: 'grid', gap: { xs: 3, sm: 2.5 }, gridTemplateColumns: { xs: '1fr', md: 'repeat(2, 1fr)' } }}>
-        <StudentAtRiskCard />
+        <ReviewCuesCard />
         <StudentEngagementCard />
       </Box>
 

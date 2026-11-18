@@ -247,6 +247,7 @@ describe('GuardianImportService canonical atomic import', () => {
       'admin-1',
       'parent',
       'org-1',
+      ['admin', 'principal'],
     );
   });
 

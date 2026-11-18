@@ -36,20 +36,21 @@ vi.mock('@/components/ui/alert-dialog', () => ({
 }));
 
 import { RouteFormDialog, DeleteRouteDialog } from '@/pages/admin/TransportVehicleTab';
+import type { RouteFormData } from '@/pages/admin/hooks/useTransportManagement';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(
   <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
 
-const defaultRouteForm = {
+const defaultRouteForm: RouteFormData = {
   route_name: '',
   description: '',
   vehicle_registration: '',
   capacity: 40,
   driver_name: '',
   driver_phone: '',
-  monthly_fee: 0,
+  monthly_fee: '',
 };
 
 describe('RouteFormDialog', () => {

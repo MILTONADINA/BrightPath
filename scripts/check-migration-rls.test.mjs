@@ -25,6 +25,8 @@ import {
   VARIABLE_FORMAT_LEGACY,
   VARIABLE_FORMAT_LEGACY_SIZE,
   privilegeDdl,
+  PINNED_ROLES,
+  PINNED_ROLES_SIZE,
   privilegeProblems,
   policyFunctionNames,
   allowlistPinProblems,
@@ -1218,4 +1220,32 @@ test('round 46 (finding 1): padded, flagged and starred format() placeholders st
   ]) assert.ok(after(dyn(spec, arg, declare), replace).length > 0, `${spec} ${arg}`);
   // A padded placeholder naming an unrelated function does not protect h1.
   assert.deepEqual(after(dyn('%-10I', "'other'", ''), replace), []);
+});
+
+test('INV-TENANCY-010 pinned writer role: the declared shape is accepted, every widening is refused', () => {
+  const create = 'CREATE ROLE bp_release_evidence_writer NOLOGIN NOINHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;';
+  const usage = 'GRANT USAGE ON SCHEMA public TO bp_release_evidence_writer;';
+  const insert = 'GRANT INSERT (journey_id, kind, artifact_digest, device, locale, result)\n  ON TABLE public.ux_evidence_records TO bp_release_evidence_writer;';
+  const wrapped = `DO $role$\nBEGIN\n  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'bp_release_evidence_writer') THEN\n    ${create}\n  END IF;\nEND\n$role$;`;
+  for (const sql of [create, usage, insert, wrapped]) assert.deepEqual(privilegeDdl(sql), [], sql);
+  for (const sql of [
+    // extra grant: another privilege, another column set, another table, another grantee alongside
+    'GRANT INSERT, UPDATE (journey_id, kind, artifact_digest, device, locale, result) ON TABLE public.ux_evidence_records TO bp_release_evidence_writer;',
+    'GRANT SELECT ON TABLE public.ux_evidence_records TO bp_release_evidence_writer;',
+    'GRANT INSERT (journey_id) ON TABLE public.ux_evidence_records TO bp_release_evidence_writer;',
+    'GRANT INSERT (journey_id, kind, artifact_digest, device, locale, result) ON TABLE public.students TO bp_release_evidence_writer;',
+    'GRANT USAGE ON SCHEMA public TO bp_release_evidence_writer, service_role;',
+    'GRANT bp_release_evidence_writer TO authenticated;',
+    // LOGIN / BYPASSRLS / missing NOLOGIN / authority attribute
+    'CREATE ROLE bp_release_evidence_writer LOGIN NOBYPASSRLS;',
+    'CREATE ROLE bp_release_evidence_writer NOLOGIN BYPASSRLS;',
+    'CREATE ROLE bp_release_evidence_writer NOBYPASSRLS;',
+    'CREATE ROLE bp_release_evidence_writer NOLOGIN;',
+    'CREATE ROLE bp_release_evidence_writer NOLOGIN NOBYPASSRLS CREATEROLE;',
+    'CREATE ROLE bp_release_evidence_writer NOLOGIN NOBYPASSRLS PASSWORD \'x\';',
+    // unlisted role
+    'CREATE ROLE bp_other_writer NOLOGIN NOBYPASSRLS;',
+    'GRANT INSERT ON TABLE public.ux_evidence_records TO bp_other_writer;',
+  ]) assert.ok(privilegeDdl(sql).length > 0, sql);
+  assert.equal(Object.keys(PINNED_ROLES).length, PINNED_ROLES_SIZE);
 });

@@ -1,3 +1,15 @@
+import { ForbiddenException as F62Forbidden } from '@nestjs/common';
+import { plainToInstance as f62PlainToInstance } from 'class-transformer';
+import { validate as f62Validate } from 'class-validator';
+import {
+  INSTITUTION_AUTHORITY_OPERATIONS as F62OPS,
+  overrideInstitutionAuthorityForTest as f62OverrideAuthority,
+} from '../common/capabilities/institution-model-authority.capabilities';
+import { PrismaService as F62PrismaService } from '../prisma/prisma.service';
+import { InstitutionModelOptionalLeafPageQueryDto as F62LeafPageQueryDto } from './dto/organization-authority.dto';
+import { OrganizationNetworkReportsController as F62NetworkReportsController } from './organization-network-reports.controller';
+import { OrganizationNetworkReportsService as F62NetworkReportsService } from './organization-network-reports.service';
+import * as F62A from './organization-authority.spec-fixture';
 import { Test, TestingModule } from '@nestjs/testing';
 import { OrganizationDetailController } from './organization-detail.controller';
 import { OrganizationDetailService } from './organization-detail.service';
@@ -136,4 +148,65 @@ describe('OrganizationDetailController', () => {
       expect(result).toBe(rows);
     });
   });
+});
+
+// ── Feature 62 D4 anchor (features/feature-62-institution-model.md) ──────────
+// Through the routes: GET /organization/schools/:schoolId/parents refuses a
+// caller whose only role row names the group root, and GET
+// /organization/network/reports gives that caller no operational row. The
+// page query DTO caps limit at 100 and requires a UUID leaf. Written, not run.
+it('BP-BLUEPRINT-0501-001 BP-BLUEPRINT-0501-AC-001: A group-root admin without a leaf grant sees only authorized scopes', async () => {
+  const ADMIN = '8d000000-0000-4000-8000-000000000001';
+  const SCHOOL_ID = '8d000000-0000-4000-8000-0000000000aa';
+  const prisma = {
+    profiles: { findUnique: jest.fn() },
+    schools: {
+      findFirst: jest.fn().mockResolvedValue({ organization_id: F62A.LEAF_A }),
+    },
+    guardians: { findMany: jest.fn().mockResolvedValue([]) },
+  };
+  const detail = new OrganizationDetailController(
+    new OrganizationDetailService(prisma as unknown as F62PrismaService),
+  );
+  const user: AuthUser = { sub: ADMIN, tenant_id: F62A.TENANT };
+  const scoped = (organizationIds: string[]) =>
+    ({ organizationScope: { tenantWide: false, organizationIds } }) as never;
+
+  await expect(
+    detail.getSchoolParents(user, SCHOOL_ID, scoped([F62A.GROUP_ROOT])),
+  ).rejects.toBeInstanceOf(F62Forbidden);
+  expect(prisma.guardians.findMany).not.toHaveBeenCalled();
+  await expect(
+    detail.getSchoolParents(user, SCHOOL_ID, scoped([F62A.LEAF_A])),
+  ).resolves.toEqual([]);
+
+  const restore = f62OverrideAuthority({ [F62OPS.NETWORK_REPORT_READ]: ['org_admin'] });
+  try {
+    const authority = F62A.createAuthorityPrisma();
+    F62A.grantRole(authority, ADMIN, F62A.GROUP_ROOT, 'org_admin');
+    F62A.grantRole(authority, ADMIN, null, 'org_admin');
+    const reports = new F62NetworkReportsController(
+      new F62NetworkReportsService(authority),
+    );
+    const req = { user: { sub: ADMIN, tenant_id: F62A.TENANT } } as never;
+    await expect(reports.report(req, {})).resolves.toMatchObject({
+      data: [],
+      meta: { total: 0 },
+    });
+    await expect(
+      reports.report(req, { organization_id: F62A.LEAF_A }),
+    ).resolves.toMatchObject({ data: [] });
+    expect(authority.invoices.groupBy).not.toHaveBeenCalled();
+  } finally {
+    restore();
+  }
+
+  const tooMany = await f62Validate(
+    f62PlainToInstance(F62LeafPageQueryDto, { limit: 101 }),
+  );
+  expect(tooMany.map((e) => e.property)).toContain('limit');
+  const notALeaf = await f62Validate(
+    f62PlainToInstance(F62LeafPageQueryDto, { organization_id: 'group-root' }),
+  );
+  expect(notALeaf.map((e) => e.property)).toContain('organization_id');
 });

@@ -88,6 +88,7 @@ describe('usePaymentGateways', () => {
 
       await act(async () => {
         result.current.configureGateway({
+          gatewayId: 'gw-mpesa',
           provider: 'mpesa',
           config: { shortcode: '174379' },
           is_test_mode: true,
@@ -96,11 +97,8 @@ describe('usePaymentGateways', () => {
 
       await waitFor(() => expect(mockConfigurePaymentGateway).toHaveBeenCalled());
 
-      expect(mockConfigurePaymentGateway).toHaveBeenCalledWith({
-        provider: 'mpesa',
-        config: { shortcode: '174379' },
-        is_test_mode: true,
-      });
+      // configurePaymentGateway(gatewayId, config) — provider/test-mode go to the audit log only.
+      expect(mockConfigurePaymentGateway).toHaveBeenCalledWith('gw-mpesa', { shortcode: '174379' });
       expect(mockToast).toHaveBeenCalledWith(
         expect.objectContaining({ title: 'Gateway Configured' })
       );
@@ -113,7 +111,7 @@ describe('usePaymentGateways', () => {
       const { result } = renderHook(() => usePaymentGateways(), { wrapper });
 
       await act(async () => {
-        result.current.configureGateway({ provider: 'stripe', config: {} });
+        result.current.configureGateway({ gatewayId: 'gw-stripe', provider: 'stripe', config: {} });
       });
 
       await waitFor(() =>

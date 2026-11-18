@@ -6,6 +6,12 @@ import { PrismaService } from '../prisma/prisma.service';
 const U = 'user-1';
 const T = 'tenant-1';
 
+// Test fixture only (never a runtime default): a tenant scale for the fixture letters.
+const TEST_SCALE_FIXTURE = [
+  { letter: 'A', points: 4 },
+  { letter: 'B+', points: 3.3 },
+];
+
 describe('GradesEnrollmentsService', () => {
   let service: GradesEnrollmentsService;
   let prisma: {
@@ -20,6 +26,7 @@ describe('GradesEnrollmentsService', () => {
     students: { findFirst: jest.Mock };
     courses: { findFirst: jest.Mock };
     semesters: { findFirst: jest.Mock };
+    grading_systems: { findFirst: jest.Mock };
     user_roles: { findMany: jest.Mock };
   };
 
@@ -46,6 +53,11 @@ describe('GradesEnrollmentsService', () => {
       },
       courses: { findFirst: jest.fn().mockResolvedValue({ id: 'c1' }) },
       semesters: { findFirst: jest.fn().mockResolvedValue(null) },
+      grading_systems: {
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({ grade_ranges: TEST_SCALE_FIXTURE }),
+      },
       user_roles: { findMany: jest.fn().mockResolvedValue([]) },
     };
     const module: TestingModule = await Test.createTestingModule({
@@ -76,6 +88,23 @@ describe('GradesEnrollmentsService', () => {
         take: 101,
       }),
     );
+  });
+
+  it('FR-002 leaves grade_points unset when the tenant has no grading scale', async () => {
+    prisma.grading_systems.findFirst.mockResolvedValue(null);
+    prisma.student_course_enrollments.findMany.mockResolvedValueOnce([
+      {
+        id: 'e1',
+        student_id: 'stu-1',
+        course_id: 'c1',
+        status: 'completed',
+        grade: 'A',
+        enrollment_date: null,
+        courses: courseRel,
+      },
+    ]);
+    const page = await service.listEnrollments(U, 'stu-1');
+    expect(page.data[0].grade_points).toBeUndefined();
   });
 
   it('listEnrollments maps course fields and derives grade_points', async () => {

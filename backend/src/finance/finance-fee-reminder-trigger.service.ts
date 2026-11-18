@@ -9,6 +9,7 @@ import { assertMaterializationWithinLimit } from '../common/materialization-limi
 import { OUTSTANDING_INVOICE_STATUSES } from './invoice-status';
 import { enabledFeeReminderRuleWhere } from './fee-reminder-rule-status.helper';
 import { assertFinanceCohortRelationIntegrity } from './finance-relation-integrity-preflight.helper';
+import { assertFeeReminderDispatchPermitted } from './fee-reminder-dispatch-gate.helper';
 
 // Issued-and-owing invoices — the reminder target. Uses the canonical set
 // (pending/partial/overdue); the legacy 'sent' was removed by the status backfill
@@ -19,6 +20,11 @@ const OPEN_INVOICE_STATUSES = OUTSTANDING_INVOICE_STATUSES;
 type TriggerResult = { triggered: number; errors: number; processed: number };
 
 /**
+ * FR-013 / FR-025: reminders are disabled by default. `trigger` first asks the
+ * reminder control gate; without an approved reminder policy it answers the
+ * registered disabled-operation response before any tenant, rule or invoice
+ * read, so no reminder log (and no later delivery) is ever created.
+ *
  * Manual fee-reminder dispatch. For each active rule (optionally a single rule),
  * a reminder log row is written per outstanding invoice — the honest persistent
  * effect, mirrored by the existing fee-reminder logs/stats endpoints (no SMS/email
@@ -38,6 +44,9 @@ export class FinanceFeeReminderTriggerService {
   }
 
   async trigger(userId: string, ruleId?: string): Promise<TriggerResult> {
+    assertFeeReminderDispatchPermitted(
+      'legacy:POST /finance/fee-reminders/trigger',
+    );
     const zero: TriggerResult = { triggered: 0, errors: 0, processed: 0 };
     const t = await this.tenant(userId);
     if (!t) return zero;

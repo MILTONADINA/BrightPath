@@ -12,6 +12,8 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { RecentReauthGuard } from '../auth/recent-reauth.guard';
 import { SKIP_ROLES_KEY } from '../auth/skip-roles.decorator';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
 
 describe('UsersController', () => {
   // Proxy merging all sub-controllers so existing tests pass unchanged
@@ -436,14 +438,22 @@ describe('UsersController', () => {
   });
 
   describe('create', () => {
-    it('should call usersService.create with tenant_id and data', () => {
-      mockUsersService.create.mockResolvedValue({ id: 'new-user' });
-      controller.create(mockUser, { full_name: 'New User' } as any);
-      expect(mockUsersService.create).toHaveBeenCalledWith(
-        'tenant-1',
-        expect.any(Object),
-        undefined,
+    // F21 O-21-2 (DECIDED 2026-10-09): POST /users is a role-string account
+    // path, denied before any read or write; accounts are created only by
+    // accepting an identity invitation (FR-019).
+    it('refuses with RELEASE.OPERATION.DISABLED and never reaches the service', () => {
+      let refusal: unknown;
+      try {
+        controller.create();
+      } catch (error) {
+        refusal = error;
+      }
+      expect(refusal).toBeInstanceOf(DomainException);
+      expect((refusal as DomainException).code).toBe(
+        ErrorCode.RELEASE_OPERATION_DISABLED,
       );
+      expect((refusal as DomainException).getStatus()).toBe(404);
+      expect(mockUsersService.create).not.toHaveBeenCalled();
     });
   });
 

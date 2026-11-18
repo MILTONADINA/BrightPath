@@ -20,7 +20,6 @@ const BILLING_READ_ROLES = [
   UserRole.OWNER,
   UserRole.FINANCE,
   UserRole.BURSAR,
-  UserRole.PLATFORM_ADMIN,
 ];
 
 @ApiTags('Finance')

@@ -57,4 +57,20 @@ export const CAPABILITY_RULES: ReadonlyArray<{ claimClass: ClaimClass; pattern: 
       'giu',
     ),
   },
+  // FR-026 / BP-OFFLINE-UNSUPPORTED-TRANSPORT-001: peer-to-peer sync, predictive
+  // private caching, guaranteed background delivery and lost-device byte recovery
+  // are not admitted capabilities, so any such claim in product text is refused.
+  {
+    claimClass: 'unsupported-transport',
+    pattern: new RegExp(
+      `\\bpeer[\\s-]+to[\\s-]+peer\\b|\\bP2P\\b|\\bdevice[\\s-]+to[\\s-]+device${SP}sync\\w*` +
+        `|\\bcach(?:e|es|ing)${SP}(?:ahead|in${SP}advance)\\b|\\bpredictive(?:ly)?${SP}(?:private${SP})?cach(?:e|es|ing|ed)\\b|\\bcach(?:e|es|ing)${SP}(?:ahead|before)${SP}(?:you|users?|people)${SP}(?:need|ask|request)\\b` +
+        `|\\b(?:guaranteed|guarantee[sd]?|ensures?|always)${SP}(?:background${SP}(?:delivery|sync\\w*|upload\\w*|updates?)|delivery${SP}(?:in|while)${SP}(?:the${SP})?background)\\b` +
+        `|\\bbackground${SP}(?:sync\\w*|delivery|upload\\w*)${SP}(?:guarantees?|ensures?)\\b` +
+        `|\\b(?:syncs?|sends?|uploads?|delivers?)${SP}(?:[\\p{L}]+${SP}){0,2}?in${SP}the${SP}background${SP}(?:even|even${SP}when|even${SP}if|no${SP}matter)\\b` +
+        `|\\b(?:recover|recovers|recovery|restore|restores|retrieve|retrieves|get${SP}back)${SP}(?:[\\p{L}]+${SP}){0,4}?(?:lost|stolen|damaged)${SP}(?:device|phone|tablet|laptop|bytes?|data|files?)s?\\b` +
+        `|\\b(?:lost|stolen|damaged)${SP}(?:device|phone|tablet|laptop|bytes?|data|files?)s?${SP}(?:[\\p{L}]+${SP}){0,3}?(?:can|will|could)${SP}be${SP}(?:recovered|restored|retrieved)\\b`,
+      'giu',
+    ),
+  },
 ];

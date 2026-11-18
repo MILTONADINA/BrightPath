@@ -167,7 +167,8 @@ export async function bulkEnroll(enrollments: EnrollmentFormData[], _tenantId?: 
   const { data } = await backendApi.post<Enrollment[]>('/enrollments/bulk', { enrollments }); return data;
 }
 
-export async function withdrawEnrollment(id: string, reason: string): Promise<void> { await backendApi.post(`/enrollments/${id}/withdraw`, { reason }); }
+// Withdrawal lives in ../enrolment-exit.ts (withdrawEnrolment): the route requires
+// intent_id, effective_at and reason_code, so the legacy { reason } call was removed.
 
 export async function transferEnrollment(id: string, newClassSectionId: string, newGradeLevelId?: string): Promise<Enrollment> {
   const { data } = await backendApi.post<Enrollment>(`/enrollments/${id}/transfer`, { newClassSectionId, newGradeLevelId }); return data;

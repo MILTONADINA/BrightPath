@@ -220,10 +220,10 @@ describe('api/activities', () => {
   });
 
   it('getHouseLeaderboard calls GET /activities/houses/leaderboard', async () => {
-    mockGet.mockResolvedValue({ data: [{ id: 'h1', total_points: 100 }] });
+    mockGet.mockResolvedValue({ data: [{ id: 'h1', points_total: 100 }] });
     const result = await getHouseLeaderboard();
     expect(mockGet).toHaveBeenCalledWith('/activities/houses/leaderboard', expect.any(Object));
-    expect(result[0].total_points).toBe(100);
+    expect(result[0].points_total).toBe(100);
   });
 
   it('getHousePointsHistory calls GET /activities/houses/:id/points-history', async () => {

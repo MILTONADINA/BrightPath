@@ -19,6 +19,7 @@ import { ErrorState } from "@/components/shared/ErrorState";
 import { createSignedUrl } from "@/lib/api/storage";
 import { toast } from "sonner";
 import Box from "@mui/material/Box";
+import { openSafeUrl } from '@/lib/safe-url';
 
 export default function ResourceLibrary() {
   const [selectedType, setSelectedType] = useState<string>("all");
@@ -82,7 +83,7 @@ export default function ResourceLibrary() {
       const signedUrl = await createSignedUrl("shared-resources", filePath, 300);
 
       // Open in new tab for viewing
-      window.open(signedUrl, "_blank");
+      openSafeUrl(signedUrl);
     } catch (error) {
       const { prodConsole } = await import("@/lib/production-logger");
       prodConsole.error("Error viewing resource:", error);

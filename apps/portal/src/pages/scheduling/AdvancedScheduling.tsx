@@ -67,24 +67,24 @@ export default function AdvancedScheduling() {
               <table style={{ borderCollapse: 'collapse', width: '100%' }}>
                 <thead>
                   <tr>
-                    <th sx={{ border: 1, borderColor: 'divider', p: 1, bgcolor: 'grey.100' }}>
+                    <Box component="th" sx={{ border: 1, borderColor: 'divider', p: 1, bgcolor: 'grey.100' }}>
                       <AccessTimeIcon sx={{ height: 16, width: 16, mx: 'auto' }} />
-                    </th>
+                    </Box>
                     {axes.days.map((day) => (
-                      <th key={day.value} sx={{ border: 1, borderColor: 'divider', p: 1, bgcolor: 'grey.100', fontWeight: 500 }}>
+                      <Box component="th" key={day.value} sx={{ border: 1, borderColor: 'divider', p: 1, bgcolor: 'grey.100', fontWeight: 500 }}>
                         {day.label}
-                      </th>
+                      </Box>
                     ))}
                   </tr>
                 </thead>
                 <tbody>
                   {axes.slots.map((slot) => (
                     <tr key={slot}>
-                      <td sx={{ border: 1, borderColor: 'divider', p: 1, bgcolor: 'grey.100', fontSize: '0.875rem', fontWeight: 500 }}>{slot}</td>
+                      <Box component="td" sx={{ border: 1, borderColor: 'divider', p: 1, bgcolor: 'grey.100', fontSize: '0.875rem', fontWeight: 500 }}>{slot}</Box>
                       {axes.days.map((day) => {
                         const daySchedules = getScheduleForSlot(day.value, slot);
                         return (
-                          <td key={`${day.value}-${slot}`} sx={{ border: 1, borderColor: 'divider', p: 1, minWidth: '150px' }}>
+                          <Box component="td" key={`${day.value}-${slot}`} sx={{ border: 1, borderColor: 'divider', p: 1, minWidth: '150px' }}>
                             {daySchedules.map((schedule) => (
                               <Box
                                 key={schedule.id} sx={{ mb: 1, p: 1, borderRadius: 1, fontSize: '0.875rem', bgcolor: (t) => alpha(t.palette.primary.main, 0.1) }}>
@@ -101,7 +101,7 @@ export default function AdvancedScheduling() {
                                 )}
                               </Box>
                             ))}
-                          </td>
+                          </Box>
                         );
                       })}
                     </tr>

@@ -7,6 +7,7 @@ import { DirectionProvider } from '@/components/DirectionProvider';
 import { ErrorBoundary } from '@/components/shared/ErrorBoundary';
 import { ThemeProvider } from '@/components/theme-provider';
 import { AppRoutes } from '@/routes';
+import { PortalPrincipalBoundary } from '@/layouts/PortalPrincipalBoundary';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { Toaster } from '@/components/ui/toaster';
 import { Toaster as SonnerToaster } from '@/components/ui/sonner';
@@ -14,8 +15,9 @@ import { SkipToContent } from '@/components/accessibility/SkipToContent';
 import { PWAInstallPrompt } from '@/components/pwa/PWAInstallPrompt';
 import { UpdateNotification } from '@/components/pwa/UpdateNotification';
 import { SplashScreen } from '@/components/pwa/SplashScreen';
-import { OfflineIndicator } from '@/components/offline/OfflineIndicator';
+import { OfflineRetirementBanner } from '@/components/offline/OfflineRetirementBanner';
 import { RealtimeToast } from '@/components/common/RealtimeToast';
+import { CohortExportRequestHost } from '@/components/exports/CohortExportRequestHost';
 import { AppWrapper } from '@/components/AppWrapper';
 import { TourProvider } from '@/components/onboarding/TourProvider';
 import { queryClient } from '@/lib/queryClient';
@@ -44,10 +46,14 @@ export default function AuthenticatedApplication() {
                     <AppWrapper>
                       <SplashScreen />
                       <SkipToContent />
-                      <AppRoutes />
+                      {/* Feature 39 FR-002: full-width online-only message (LB-18). */}
+                      <OfflineRetirementBanner />
+                      <PortalPrincipalBoundary>
+                        <AppRoutes />
+                      </PortalPrincipalBoundary>
+                      <CohortExportRequestHost />
                       <PWAInstallPrompt />
                       <UpdateNotification />
-                      <OfflineIndicator />
                       <RealtimeToast />
                       <Toaster />
                       <SonnerToaster />

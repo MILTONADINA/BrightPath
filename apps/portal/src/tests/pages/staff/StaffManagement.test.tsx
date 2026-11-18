@@ -23,7 +23,7 @@ vi.mock('@/hooks/useToast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
 
 vi.mock('@/lib/csvParser', () => ({ bulkImportStaff: vi.fn().mockResolvedValue({ success: 0, failed: 0, errors: [] }) }));
 
-vi.mock('@/lib/excel-utils', () => ({ exportToExcel: vi.fn().mockResolvedValue(undefined) }));
+vi.mock('@/lib/excel-utils', () => ({ exportTemplateToExcel: vi.fn().mockResolvedValue(undefined) }));
 
 vi.mock('@/lib/constants/roles', () => ({ STAFF_ROLE_OPTIONS: [{ value: 'teacher', label: 'Teacher' }, { value: 'admin', label: 'Admin' }] }));
 

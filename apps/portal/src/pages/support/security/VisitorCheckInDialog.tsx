@@ -44,7 +44,7 @@ export function VisitorCheckInDialog({
         </DialogHeader>
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <div>
-            <label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Visitor Name</label>
+            <Box component="label" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Visitor Name</Box>
             <Input
               value={newVisitor.visitor_name}
               onChange={(e) => setNewVisitor({ ...newVisitor, visitor_name: e.target.value })}
@@ -53,7 +53,7 @@ export function VisitorCheckInDialog({
             />
           </div>
           <div>
-            <label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Phone Number</label>
+            <Box component="label" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Phone Number</Box>
             <Input
               value={newVisitor.visitor_phone}
               onChange={(e) => setNewVisitor({ ...newVisitor, visitor_phone: e.target.value })}
@@ -62,7 +62,7 @@ export function VisitorCheckInDialog({
             />
           </div>
           <div>
-            <label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Purpose of Visit</label>
+            <Box component="label" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Purpose of Visit</Box>
             <Select
               value={newVisitor.purpose}
               onValueChange={(value) => setNewVisitor({ ...newVisitor, purpose: value })}
@@ -81,7 +81,7 @@ export function VisitorCheckInDialog({
             </Select>
           </div>
           <div>
-            <label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Visiting</label>
+            <Box component="label" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Visiting</Box>
             <Input
               value={newVisitor.visiting}
               onChange={(e) => setNewVisitor({ ...newVisitor, visiting: e.target.value })}
@@ -90,7 +90,7 @@ export function VisitorCheckInDialog({
             />
           </div>
           <div>
-            <label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Vehicle Registration (Optional)</label>
+            <Box component="label" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Vehicle Registration (Optional)</Box>
             <Input
               value={newVisitor.vehicle_registration}
               onChange={(e) => setNewVisitor({ ...newVisitor, vehicle_registration: e.target.value })}

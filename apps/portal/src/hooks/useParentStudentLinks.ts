@@ -99,8 +99,8 @@ export function useCreateParentStudentLink() {
         action: "create_parent_student_link",
         entity_type: "parent_student_link",
         entity_id: result.id,
-        description: `Parent-student relationship created: ${data.relationship}`,
         metadata: {
+          description: `Parent-student relationship created: ${data.relationship}`,
           parent_id: data.parent_id,
           student_id: data.student_id,
           relationship: data.relationship,

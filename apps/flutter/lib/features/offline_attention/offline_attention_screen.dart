@@ -1,0 +1,98 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../core/offline/connectivity_monitor.dart';
+import '../../core/offline/sync_attention_state.dart';
+import 'attention_copy.dart';
+import 'attention_export.dart';
+import 'offline_attention_actions.dart';
+import 'offline_attention_card.dart';
+import 'offline_attention_provider.dart';
+import 'offline_attention_routes_paths.dart';
+import 'offline_attention_states.dart';
+
+/// Feature 25 (FR-006, US-25.2) "Needs attention": every retained failed,
+/// conflicted and indeterminate intent with its preserved work and one safe
+/// typed next action. States: loading, empty, typed error, offline (labelled
+/// local) and denied/revoked. No card offers a delete.
+class OfflineAttentionScreen extends ConsumerStatefulWidget {
+  const OfflineAttentionScreen({super.key});
+
+  @override
+  ConsumerState<OfflineAttentionScreen> createState() =>
+      _OfflineAttentionScreenState();
+}
+
+class _OfflineAttentionScreenState
+    extends ConsumerState<OfflineAttentionScreen> {
+  final Set<String> _busy = {};
+
+  Future<void> _run(SyncAttentionItem item) async {
+    if (_busy.contains(item.operationId)) return;
+    setState(() => _busy.add(item.operationId));
+    try {
+      await OfflineAttentionActions(context, ref).run(item);
+    } finally {
+      if (mounted) setState(() => _busy.remove(item.operationId));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final snapshot = ref.watch(offlineAttentionProvider);
+    final interfaceOnline = ref.watch(isOnlineProvider);
+    final hasItems = snapshot.value?.isEmpty == false;
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text(attentionTitle),
+        actions: [
+          if (hasItems)
+            IconButton(
+              key: const ValueKey('attention-copy-all'),
+              tooltip: attentionCopyDetails,
+              icon: const Icon(Icons.copy_all_outlined),
+              onPressed: () => copyAttentionDetails(context, ref),
+            ),
+        ],
+      ),
+      body: SafeArea(
+        child: snapshot.when(
+          loading: () => const AttentionLoadingView(),
+          error: (_, __) => const AttentionErrorView(),
+          data: (data) => _body(data, interfaceOnline),
+        ),
+      ),
+    );
+  }
+
+  Widget _body(OfflineAttentionSnapshot data, bool interfaceOnline) {
+    if (data.access == AttentionAccess.denied) {
+      return AttentionDeniedView(
+        onSupport: () => context.push(supportPathFor(null)),
+      );
+    }
+    return Column(
+      children: [
+        AttentionLocalLabel(interfaceOnline: interfaceOnline),
+        Expanded(
+          child: data.isEmpty
+              ? const AttentionEmptyView()
+              : ListView.separated(
+                  padding: const EdgeInsets.all(16),
+                  itemCount: data.items.length,
+                  separatorBuilder: (_, __) => const SizedBox(height: 12),
+                  itemBuilder: (context, index) {
+                    final item = data.items[index];
+                    return OfflineAttentionCard(
+                      item: item,
+                      busy: _busy.contains(item.operationId),
+                      onAction: () => _run(item),
+                    );
+                  },
+                ),
+        ),
+      ],
+    );
+  }
+}

@@ -73,10 +73,8 @@ export function useCountryPreset(tenantId?: string) {
     }
   };
 
-  const formatPhone = (phone: string): string => {
-    if (!preset?.formats?.phone?.mask) return phone;
-    return phone;
-  };
+  // Country presets carry no phone mask yet, so numbers are shown as entered.
+  const formatPhone = (phone: string): string => phone;
 
   const formatDate = (date: Date | string): string => {
     if (!preset?.formats?.date) return new Date(date).toLocaleDateString();

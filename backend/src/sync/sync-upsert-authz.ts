@@ -19,8 +19,6 @@ import { ATTENDANCE_WRITE_ROLES } from '../attendance/attendance-access';
  *
  * Per-table rules (mirrored from the online CREATE controllers):
  *  - attendance_records → ADMIN | TEACHER            (POST /attendance/records)
- *  - clinic_visits      → ADMIN | NURSE | PRINCIPAL  (POST /clinic-visits — CLINIC_ROLES;
- *                         NURSE INCLUDED here, unlike the DELETE map)
  *  - security_rounds    → SECURITY | ADMIN | PRINCIPAL (POST /security-ops/rounds)
  *
  * grades is intentionally absent: its object-level authorization (privileged
@@ -30,7 +28,6 @@ import { ATTENDANCE_WRITE_ROLES } from '../attendance/attendance-access';
  */
 const UPSERT_ROLE_MAP: Partial<Record<SyncableTable, string[]>> = {
   attendance_records: ATTENDANCE_WRITE_ROLES,
-  clinic_visits: ['admin', 'nurse', 'principal'],
   security_rounds: ['security', 'admin', 'principal'],
 };
 

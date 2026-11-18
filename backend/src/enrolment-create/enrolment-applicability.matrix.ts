@@ -42,14 +42,44 @@ export const ENROLMENT_APPLICABILITY_MATRIX: readonly ApplicabilityCase[] = [
   },
   {
     case: 'ambiguous payment',
-    applicability: 'OPEN',
-    open_reason:
-      'Enrolment emits no payment (FR-022). The ambiguous-payment case is open until a payment path that enrolment could touch exists.',
+    applicability: 'APPLIES',
+    evidence_spec: 'FR-022.spec.ts',
+    evidence_test: 'touches no delegate of any forbidden effect class',
   },
   {
     case: 'interrupted transfer or batch',
     applicability: 'OPEN',
+    evidence_spec: '../record-boundaries/transfers/FR-035.spec.ts',
+    evidence_test:
+      'rolls back a transition whose audit write fails, and the retry commits it once',
     open_reason:
-      'Batch onboarding (BP-LEARNER-ONBOARD-BATCH-001) and transfer are not implemented; their interruption cases stay open.',
+      'The interrupted-transfer half has evidence (a failed transition rolls back and the same intent commits once), but internal transfer is list C in FIRST_SCHOOL_PORTAL_V1 and batch onboarding (BP-LEARNER-ONBOARD-BATCH-001) is not implemented, so the case stays open.',
+  },
+];
+
+/**
+ * FR-023: reusing the school admission/enrolment endpoints for a tertiary
+ * application does not satisfy tertiary requirements. Each stays OPEN until its
+ * own exact criterion is supplied (BP-BLUEPRINT-0545-R04-AC-001); none is
+ * inferred from the school path.
+ */
+export const ENROLMENT_TERTIARY_REUSE_OPEN: readonly ApplicabilityCase[] = [
+  {
+    case: 'tertiary inquiry',
+    applicability: 'OPEN',
+    open_reason:
+      'No tertiary inquiry criterion exists; the school prerequisite path is not a tertiary inquiry.',
+  },
+  {
+    case: 'tertiary equivalency',
+    applicability: 'OPEN',
+    open_reason:
+      'Qualification equivalency has no specified criterion; a school prerequisite never stands in for it.',
+  },
+  {
+    case: 'tertiary waitlist',
+    applicability: 'OPEN',
+    open_reason:
+      'No waitlist exists until the institution supplies one (LB-07-VALUES: create is refused, not defaulted).',
   },
 ];

@@ -31,6 +31,7 @@ import { PaymentPlanPageQueryDto } from './dto/payment-plan-page-query.dto';
 import { PaymentPlanDetailedPageResponseDto } from './dto/payment-plan-detailed-response.dto';
 import { PaymentPlanSummaryResponseDto } from './dto/payment-plan-summary-response.dto';
 import { requireActorId } from '../common/require-actor-id';
+import { LegacyFinanceWriterRoute } from '../finance-adjustments/legacy/legacy-finance-writer.decorator';
 
 const READ_ROLES = [
   UserRole.ADMIN,
@@ -108,6 +109,7 @@ export class FinanceDashboardController {
   @ApiOperation({ summary: 'Record an installment payment (mark paid)' })
   @ApiParam({ name: 'planId', format: 'uuid' })
   @ApiParam({ name: 'installmentId', format: 'uuid' })
+  @LegacyFinanceWriterRoute(200)
   recordInstallmentPayment(
     @Req() req: RoleScopedRequest,
     @Param('planId', ParseUUIDPipe) planId: string,
@@ -123,7 +125,7 @@ export class FinanceDashboardController {
   }
 
   @Get('users/:userId/organization')
-  @Roles(UserRole.ADMIN, UserRole.FINANCE, UserRole.PLATFORM_ADMIN)
+  @Roles(UserRole.ADMIN, UserRole.FINANCE)
   @ApiOperation({ summary: "A user's organization (school) id" })
   @ApiParam({ name: 'userId', format: 'uuid' })
   userOrganization(

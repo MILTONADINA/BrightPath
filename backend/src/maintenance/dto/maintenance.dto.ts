@@ -51,6 +51,25 @@ export class CreateMaintenanceRequestDto {
   @IsString()
   @MaxLength(255)
   location?: string;
+
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description:
+      'School (organization) the work order belongs to. Required unless the caller or tenant has exactly one school.',
+  })
+  @IsOptional()
+  @IsUUID()
+  organization_id?: string;
+
+  @ApiPropertyOptional({
+    format: 'uuid',
+    nullable: true,
+    description:
+      'FR-006: the asset the work order is for; it must be in the same school.',
+  })
+  @IsOptional()
+  @IsUUID()
+  asset_id?: string;
 }
 
 export class UpdateMaintenanceRequestDto {

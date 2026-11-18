@@ -9,9 +9,10 @@ import { attendanceRecordReadWhere } from './attendance-read-scope.helper';
 import { computeAttendanceTeacherStats } from './attendance-teacher-stats.helper';
 import { resolveAttendanceTeacherSchools } from './attendance-teacher-scope.helper';
 import {
-  countAttendanceEntries,
-  projectAttendanceRate,
-} from './attendance-projection-counts.helper';
+  classOrganizationId,
+  labelledEntryProjection,
+  studentOrganizationId,
+} from './attendance-stats-labelled.helper';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 
 const NO_TENANT = 'User not found or no tenant associated';
@@ -26,12 +27,6 @@ export class AttendanceStatsService {
     });
     if (!user?.tenant_id) throw new ForbiddenException(NO_TENANT);
     return user.tenant_id;
-  }
-
-  private buildStatsFromGroupBy(
-    entries: { status: string | null; _count: { status: number } }[],
-  ) {
-    return projectAttendanceRate(countAttendanceEntries(entries));
   }
 
   async getStudentStats(
@@ -63,13 +58,18 @@ export class AttendanceStatsService {
       };
     }
 
-    const entries = await this.prisma.attendance_entries.groupBy({
-      by: ['status'],
+    // FR-013/FR-014: labelled with period, timezone and the learner's school policy.
+    return labelledEntryProjection(this.prisma, {
+      tenantId,
+      organizationId: await studentOrganizationId(
+        this.prisma,
+        tenantId,
+        studentId,
+      ),
       where: whereClause,
-      _count: { status: true },
+      from: startDate,
+      to: endDate,
     });
-
-    return this.buildStatsFromGroupBy(entries);
   }
 
   async getClassStats(
@@ -93,13 +93,13 @@ export class AttendanceStatsService {
       },
     };
 
-    const entries = await this.prisma.attendance_entries.groupBy({
-      by: ['status'],
+    return labelledEntryProjection(this.prisma, {
+      tenantId,
+      organizationId: await classOrganizationId(this.prisma, tenantId, classId),
       where,
-      _count: { status: true },
+      from: date,
+      to: date,
     });
-
-    return this.buildStatsFromGroupBy(entries);
   }
 
   // INV-TENANCY-003: "school-wide" follows class.organization_id.
@@ -122,13 +122,13 @@ export class AttendanceStatsService {
       },
     };
 
-    const entries = await this.prisma.attendance_entries.groupBy({
-      by: ['status'],
+    return labelledEntryProjection(this.prisma, {
+      tenantId,
+      organizationId,
       where,
-      _count: { status: true },
+      from: date,
+      to: date,
     });
-
-    return this.buildStatsFromGroupBy(entries);
   }
 
   async getTeacherStats(

@@ -13,6 +13,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
 import Box from "@mui/material/Box";
+import { StudentRecognitionSection } from "@/components/recognition/StudentRecognitionSection";
 import {
   fetchStudentById,
   fetchStudentGradesWithDetails,
@@ -214,6 +215,8 @@ export default function StudentDetails() {
                 </PanelState>
               </CardContent>
             </Card>
+            {/* Feature 63 US-63.3: staff view of audience-filtered, correctable recognition. */}
+            <Card sx={{ mt: 2 }}><CardContent><StudentRecognitionSection studentId={id} /></CardContent></Card>
           </TabsContent>
 
           <TabsContent value="finance">

@@ -7,7 +7,7 @@ import {
 } from '../common/keyset-pagination.helper';
 import type { PaginationQueryDto } from '../common/dto/pagination.dto';
 import type { SubscriptionPaymentsQueryDto } from './dto/subscription-payments-query.dto';
-import { PLATFORM_DEFAULT_CURRENCY } from './currency-default';
+import { explicitCurrencyOrNull } from './currency-default';
 
 async function actorTenant(prisma: PrismaService, userId: string) {
   const profile = await prisma.profiles.findUnique({
@@ -46,7 +46,7 @@ export async function subscriptionInvoicePage(
       tenant_id: row.tenant_id,
       invoice_number: row.invoice_number,
       amount: row.total_amount.toFixed(2),
-      currency: row.currency ?? PLATFORM_DEFAULT_CURRENCY,
+      currency: explicitCurrencyOrNull(row.currency),
       status: row.status ?? 'pending',
       due_date: row.due_date,
       paid_date: row.paid_at ?? undefined,
@@ -84,7 +84,7 @@ export async function subscriptionPaymentPage(
       invoice_id: row.invoice_id,
       tenant_id: row.tenant_id,
       amount: row.amount.toFixed(2),
-      currency: row.currency ?? PLATFORM_DEFAULT_CURRENCY,
+      currency: explicitCurrencyOrNull(row.currency),
       method: row.payment_method,
       status: row.status ?? 'pending',
       transaction_id: row.payment_reference ?? undefined,

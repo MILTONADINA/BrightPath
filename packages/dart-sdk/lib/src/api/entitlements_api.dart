@@ -11,7 +11,6 @@ import 'package:dio/dio.dart';
 import 'package:brightpath_api/src/api_util.dart';
 import 'package:brightpath_api/src/model/entitlements_increment_usage_dto.dart';
 import 'package:brightpath_api/src/model/log_entitlement_denial_dto.dart';
-import 'package:brightpath_api/src/model/subscribe_to_plan_dto.dart';
 
 class EntitlementsApi {
   final Dio _dio;
@@ -372,51 +371,6 @@ class EntitlementsApi {
     return _response;
   }
 
-  /// Cancel tenant subscription at period end
-  ///
-  ///
-  /// Parameters:
-  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
-  /// * [headers] - Can be used to add additional headers to the request
-  /// * [extras] - Can be used to add flags to the request
-  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
-  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
-  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
-  ///
-  /// Returns a [Future]
-  /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> entitlementsSubscriptionControllerCancelSubscription({
-    CancelToken? cancelToken,
-    Map<String, dynamic>? headers,
-    Map<String, dynamic>? extra,
-    ValidateStatus? validateStatus,
-    ProgressCallback? onSendProgress,
-    ProgressCallback? onReceiveProgress,
-  }) async {
-    final _path = r'/api/v1/entitlements/subscription/cancel';
-    final _options = Options(
-      method: r'POST',
-      headers: <String, dynamic>{...?headers},
-      extra: <String, dynamic>{
-        'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
-        ],
-        ...?extra,
-      },
-      validateStatus: validateStatus,
-    );
-
-    final _response = await _dio.request<Object>(
-      _path,
-      options: _options,
-      cancelToken: cancelToken,
-      onSendProgress: onSendProgress,
-      onReceiveProgress: onReceiveProgress,
-    );
-
-    return _response;
-  }
-
   /// Get all active plans from catalog
   ///
   ///
@@ -564,11 +518,10 @@ class EntitlementsApi {
     return _response;
   }
 
-  /// Subscribe tenant to a plan
+  /// Approved offers for this tenant, or status \&quot;unavailable\&quot;
   ///
   ///
   /// Parameters:
-  /// * [subscribeToPlanDto]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -578,8 +531,7 @@ class EntitlementsApi {
   ///
   /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> entitlementsSubscriptionControllerSubscribeToPlan({
-    required SubscribeToPlanDto subscribeToPlanDto,
+  Future<Response<void>> tenantOffersControllerGetOffers({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -587,9 +539,9 @@ class EntitlementsApi {
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
   }) async {
-    final _path = r'/api/v1/entitlements/subscription';
+    final _path = r'/api/v1/entitlements/offers';
     final _options = Options(
-      method: r'POST',
+      method: r'GET',
       headers: <String, dynamic>{...?headers},
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
@@ -597,30 +549,11 @@ class EntitlementsApi {
         ],
         ...?extra,
       },
-      contentType: 'application/json',
       validateStatus: validateStatus,
     );
 
-    dynamic _bodyData;
-
-    try {
-      const _type = FullType(SubscribeToPlanDto);
-      _bodyData = _serializers.serialize(
-        subscribeToPlanDto,
-        specifiedType: _type,
-      );
-    } catch (error, stackTrace) {
-      throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
-        type: DioExceptionType.unknown,
-        error: error,
-        stackTrace: stackTrace,
-      );
-    }
-
     final _response = await _dio.request<Object>(
       _path,
-      data: _bodyData,
       options: _options,
       cancelToken: cancelToken,
       onSendProgress: onSendProgress,

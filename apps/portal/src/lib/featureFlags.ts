@@ -26,9 +26,11 @@ type FeatureFlagKey =
   | "advanced-analytics"
   | "bulk-sms"
   | "mobile-money-payments"
-  | "parent-portal";
+  | "parent-portal"
+  // Feature 52 cohort exports (OFF by default; no V1 profile enables exports)
+  | "cohort-exports";
 
-interface FeatureFlag {
+export interface FeatureFlag {
   key: string;
   value: boolean;
   conditions?: Record<string, unknown>;
@@ -135,9 +137,10 @@ class FeatureFlagsService {
   }
 
   /**
-   * Toggle a feature flag global default (platform admin only)
+   * Toggle a feature flag global default (platform admin only). Takes any
+   * stored flag key, since the platform console lists the flags it is served.
    */
-  async toggle(key: FeatureFlagKey, value: boolean): Promise<void> {
+  async toggle(key: string, value: boolean): Promise<void> {
     try {
       await backendApi.patch(`/feature-flags/${key}`, { default_enabled: value });
 

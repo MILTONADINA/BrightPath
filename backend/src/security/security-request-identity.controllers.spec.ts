@@ -90,14 +90,12 @@ const CASES: Array<[Ctor, Array<[string, Need]>]> = [
     SecurityOnpremController,
     [
       ['getCurrentSession', 'actor'],
-      ['getCurrentVisitors', 'actor'],
       ['getGatePasses', 'actor'],
       ['getIncidents', 'actor'],
       ['getSessionDetails', 'tenant'],
       ['getSessionSettings', 'actor'],
       ['getSettings', 'actor'],
       ['getStats', 'actor'],
-      ['getVisitors', 'actor'],
     ],
   ],
   [
@@ -112,6 +110,8 @@ const CASES: Array<[Ctor, Array<[string, Need]>]> = [
     [
       ['checkIn', 'actor'],
       ['checkOut', 'actor'],
+      ['getCurrentVisitors', 'actor'],
+      ['getVisitors', 'actor'],
     ],
   ],
   [

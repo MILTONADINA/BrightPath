@@ -13,6 +13,7 @@ part 'correct_in_kind_dto.g.dart';
 ///
 /// Properties:
 /// * [intentId] - Client intent identifier for idempotent replay
+/// * [relationshipVersionId] - Current principal-to-alumnus relationship version, re-checked for this transition (FR-003)
 /// * [reason] - Why the acceptance is corrected
 /// * [custodyOutcome] - The actual custody outcome after the correction
 /// * [expectedVersion] - Acceptance version the caller last saw (compare-and-swap)
@@ -22,6 +23,10 @@ abstract class CorrectInKindDto
   /// Client intent identifier for idempotent replay
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
+
+  /// Current principal-to-alumnus relationship version, re-checked for this transition (FR-003)
+  @BuiltValueField(wireName: r'relationship_version_id')
+  String get relationshipVersionId;
 
   /// Why the acceptance is corrected
   @BuiltValueField(wireName: r'reason')
@@ -65,6 +70,11 @@ class _$CorrectInKindDtoSerializer
     yield r'intent_id';
     yield serializers.serialize(
       object.intentId,
+      specifiedType: const FullType(String),
+    );
+    yield r'relationship_version_id';
+    yield serializers.serialize(
+      object.relationshipVersionId,
       specifiedType: const FullType(String),
     );
     yield r'reason';
@@ -117,6 +127,13 @@ class _$CorrectInKindDtoSerializer
             specifiedType: const FullType(String),
           ) as String;
           result.intentId = valueDes;
+          break;
+        case r'relationship_version_id':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.relationshipVersionId = valueDes;
           break;
         case r'reason':
           final valueDes = serializers.deserialize(

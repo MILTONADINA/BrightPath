@@ -1,0 +1,61 @@
+import {
+  Body,
+  Controller,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiParam,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
+import { UniversityResearchSupervisorService } from './university-research-supervisor.service';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { SkipRoles } from '../auth/skip-roles.decorator';
+import type { RoleScopedRequest } from '../auth/roles.guard';
+import { AssignSupervisorDto } from './dto/university-research-supervisor.dto';
+import { universityAuthorizationContext } from './university-authorization-context.helper';
+
+/**
+ * UniversityResearchSupervisorController - FR-004 / FR-018 / US-77.2. Assigns a
+ * supervisor under the programme rule. Authentication is required; authority is
+ * the research.supervisor.assign capability, checked by the service before any
+ * effect (role labels grant nothing).
+ */
+@ApiTags('University')
+@ApiBearerAuth('supabase-jwt')
+@Controller('university/research')
+@UseGuards(SupabaseGuard, RolesGuard)
+export class UniversityResearchSupervisorController {
+  constructor(private readonly service: UniversityResearchSupervisorService) {}
+
+  @Post(':id/supervisors')
+  @SkipRoles()
+  @ApiOperation({
+    summary:
+      'Assign a supervisor with conflict, qualification and capacity checks',
+  })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiResponse({ status: 201, description: 'Supervisor assignment recorded' })
+  @ApiResponse({ status: 400, description: 'Validation failed or no reason' })
+  @ApiResponse({ status: 403, description: 'RESEARCH.AUTHORITY.MISSING' })
+  @ApiResponse({ status: 404, description: 'Research project not found' })
+  @ApiResponse({
+    status: 409,
+    description:
+      'RESEARCH.SUPERVISOR.NOT_ELIGIBLE, RESEARCH.CONFLICT.OF_INTEREST, RESEARCH.CAPACITY.EXCEEDED, RESEARCH.RULE.NOT_CONFIGURED, RESEARCH.VERSION.CONFLICT, RESEARCH.INTENT.CONFLICT',
+  })
+  assign(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: AssignSupervisorDto,
+    @Req() req: RoleScopedRequest,
+  ) {
+    return this.service.assign(universityAuthorizationContext(req), id, dto);
+  }
+}

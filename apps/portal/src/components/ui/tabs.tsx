@@ -77,9 +77,10 @@ interface TabsListProps {
   children?: React.ReactNode;
   className?: string;
   style?: React.CSSProperties;
+  sx?: SxProps<Theme>;
 }
 
-export function TabsList({ children, className, style }: TabsListProps) {
+export function TabsList({ children, className, style, sx }: TabsListProps) {
   const { value, setValue } = React.useContext(TabsContext);
 
   const handleChange = (_event: React.SyntheticEvent, newValue: string) => {
@@ -95,6 +96,7 @@ export function TabsList({ children, className, style }: TabsListProps) {
       onChange={handleChange}
       className={className}
       style={style}
+      sx={sx}
     >
       {children}
     </MuiTabs>
@@ -109,6 +111,7 @@ interface TabsTriggerProps {
   className?: string;
   disabled?: boolean;
   style?: React.CSSProperties;
+  sx?: SxProps<Theme>;
 }
 
 export function TabsTrigger({
@@ -117,7 +120,11 @@ export function TabsTrigger({
   className,
   disabled,
   style,
+  sx,
 }: TabsTriggerProps) {
+  // MUI Tabs only wires onChange into a direct Tab child. This wrapper is not
+  // that child, so the click must select the tab through our own context.
+  const { value: current, setValue } = React.useContext(TabsContext);
   return (
     <MuiTab
       value={value}
@@ -125,6 +132,11 @@ export function TabsTrigger({
       className={className}
       disabled={disabled}
       style={style}
+      sx={sx}
+      selected={current === value}
+      onClick={() => {
+        if (!disabled) setValue(value);
+      }}
     />
   );
 }

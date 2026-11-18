@@ -35,7 +35,6 @@ export function OnboardingLayout({
   showBack = false,
   onBack,
   onSaveAndContinueLater,
-  _className,
 }: OnboardingLayoutProps) {
   const navigate = useNavigate();
   const { toast } = useToast();

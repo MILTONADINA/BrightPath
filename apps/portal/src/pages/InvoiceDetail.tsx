@@ -32,20 +32,20 @@ import { formatStoredFeeBalance, formatStoredFeeMoney } from "@/lib/fee-currency
 import { resolveInvoiceDetailMoney } from "./invoice-detail-money";
 import { formatDbDate } from "@/lib/db-calendar-date";
 import { compareExactMoney } from '@/lib/exact-money';
+import type { MappedInvoiceItemAmounts } from '@/lib/api/financial/invoice-row-mapper';
 
 const InvoiceDetail = () => {
   // The route is `/invoice/:id` (finance.routes.tsx) — the ONLY mount — and
   // five call sites navigate to `/invoice/${id}`. Reading `invoiceId` yielded
   // undefined, which disabled the query, so `isLoading` was false with no data
-  // and EVERY invoice rendered "Invoice not found". The unit test hid it by
-  // mocking useParams with the name the router never supplies.
+  // and EVERY invoice rendered "Invoice not found" (a test mocked the wrong param name).
   const { id: invoiceId } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const [isPaymentDialogOpen, setIsPaymentDialogOpen] = useState(false);
   const [isMpesaDialogOpen, setIsMpesaDialogOpen] = useState(false);
   const [isVoidDialogOpen, setIsVoidDialogOpen] = useState(false);
   const { data: invoice, isLoading, isError, error, refetch } = useInvoice(invoiceId!);
-  usePayments(invoiceId);
+  usePayments({ invoice_id: invoiceId });
 
   const { isDownloadingPdf, handleDownloadPdf } = useInvoicePdfDownload(
     invoiceId,
@@ -195,7 +195,7 @@ const InvoiceDetail = () => {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {invoice.invoiceItems?.map((item) => (
+                    {invoice.invoiceItems?.map((item: MappedInvoiceItemAmounts) => (
                       <TableRow key={item.id}>
                         <TableCell>{item.description}</TableCell>
                         <TableCell sx={{ textAlign: 'right' }}>

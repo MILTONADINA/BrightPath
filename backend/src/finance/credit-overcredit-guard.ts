@@ -1,39 +1,42 @@
 import { BadRequestException, ConflictException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { loadLedgerObligation } from '../finance-collection/ledger/ledger-headroom.helper';
 
 /**
- * Atomic over-credit backstop for applyCreditNote (mirrors
- * payments-invoice-guards assertNoOverCollection). The terminal-status WHERE on
- * the credit increment does not cap the applied amount against the remaining
- * balance, so a credit note larger than the outstanding amount would push
- * amount_paid past total_amount (over-credit, lost value). The increment
- * serializes on the invoice row, so re-reading AFTER the increment sees the true
- * post-write total; if a positive credit pushed paid past a positive total,
- * throw to roll the whole tx (credit decrement + application + increment) back.
+ * Over-credit backstop for credit-note redemption (FR-018). A credit is now a
+ * distinct ledger_adjustments fact and never increments invoices.amount_paid,
+ * so the post-write check is the shared ledger headroom: legacy recorded paid
+ * + net settlement allocations + credits + waivers (applied or pending) must
+ * not exceed the obligation total. Over-commitment throws so the whole
+ * transaction (note decrement, application row and credit fact) rolls back.
+ * A zero-value obligation has no headroom either.
  */
 export async function assertNoOverCredit(
   tx: Prisma.TransactionClient,
   tenantId: string,
   invoiceId: string,
   scopeWhere: Prisma.invoicesWhereInput = {},
+  actorScope?: ActorOrganizationScope,
 ): Promise<void> {
   const post = await tx.invoices.findFirst({
     where: { id: invoiceId, tenant_id: tenantId, ...scopeWhere },
-    select: { amount_paid: true, total_amount: true },
+    select: { id: true },
   });
-  if (!post && Object.keys(scopeWhere).length) {
+  if (!post) {
     throw new ConflictException(
       `Invoice ${invoiceId} became inaccessible while the credit note was being applied; the credit note was not consumed`,
     );
   }
-  const paid = new Prisma.Decimal(post?.amount_paid ?? 0);
-  const total = new Prisma.Decimal(post?.total_amount ?? 0);
-  // A zero-value invoice has no payable headroom either. The old
-  // positive-total guard let a positive credit note turn a zero obligation
-  // into a paid invoice.
-  if (paid.greaterThan(total)) {
+  const obligation = await loadLedgerObligation(tx, {
+    tenantId,
+    obligationId: invoiceId,
+    scope: actorScope ?? { tenantWide: true, organizationIds: [] },
+    requireOpen: false,
+  });
+  if (obligation.overcommitted) {
     throw new BadRequestException(
-      `Credit note would over-credit the invoice (paid ${paid.toFixed(2)} exceeds total ${total.toFixed(2)}); reduce the applied amount to the outstanding balance.`,
+      `Credit note would over-credit the invoice (total ${obligation.total.toFixed(2)}); reduce the applied amount to the outstanding balance.`,
     );
   }
 }

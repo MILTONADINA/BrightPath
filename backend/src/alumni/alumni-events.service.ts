@@ -16,13 +16,13 @@ import {
 } from './alumni-organization-scope.helper';
 import {
   cancelScopedEventRegistration,
-  markScopedEventAttendance,
   registerScopedAlumniForEvent,
 } from './alumni-event-registration-scope.helper';
 import {
   AlumniContributionFilters,
   findAlumniContributions,
 } from './alumni-events-read.helper';
+import { withoutImplicitRecognition } from './alumni-community-capability.helper';
 
 @Injectable()
 export class AlumniEventsService {
@@ -38,7 +38,11 @@ export class AlumniEventsService {
       String(data.alumni_id),
       scope,
     );
-    return addContributionIdempotently(this.prisma, data);
+    // FR-012: recognition/publication needs its own consent (deny by default).
+    return addContributionIdempotently(
+      this.prisma,
+      withoutImplicitRecognition(data),
+    );
   }
 
   async findContributions(
@@ -164,18 +168,6 @@ export class AlumniEventsService {
     );
   }
 
-  async markAttendance(
-    registrationId: string,
-    tenantId: string,
-    scope: ActorOrganizationScope | undefined,
-  ) {
-    return markScopedEventAttendance(
-      this.prisma,
-      registrationId,
-      tenantId,
-      scope,
-    );
-  }
 
   async getAlumniStats(
     tenantId: string,

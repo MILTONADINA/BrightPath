@@ -29,7 +29,16 @@ vi.mock('@/components/ui/alert', () => ({
 }));
 
 import { ValidationResultsPanel } from '@/components/grades/ValidationResultsPanel';
-import type { ValidationResult } from '@/components/grades/gradeValidation';
+import type { ValidationResult, ValidatedGradeRow } from '@/components/grades/gradeValidation';
+
+const gradeRow = (student_id: string): ValidatedGradeRow => ({
+  student_id,
+  assessment_id: 'a1',
+  score: 80,
+  remarks: null,
+  studentName: 'Student',
+  admissionNumber: 'ADM-1',
+});
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) =>
@@ -50,13 +59,13 @@ describe('ValidationResultsPanel', () => {
   });
 
   it('shows success alert when valid with data', () => {
-    const result = makeResult({ valid: true, data: [{ student_id: 's1' }] });
+    const result = makeResult({ valid: true, data: [gradeRow('s1')] });
     wrap(<ValidationResultsPanel validationResult={result} />);
     expect(screen.getByText(/Ready to import 1 grade/)).toBeTruthy();
   });
 
   it('pluralizes grades correctly for multiple records', () => {
-    const result = makeResult({ valid: true, data: [{ id: 1 }, { id: 2 }] });
+    const result = makeResult({ valid: true, data: [gradeRow('s1'), gradeRow('s2')] });
     wrap(<ValidationResultsPanel validationResult={result} />);
     expect(screen.getByText(/Ready to import 2 grades/)).toBeTruthy();
   });
@@ -145,7 +154,7 @@ describe('ValidationResultsPanel', () => {
   });
 
   it('shows success description text', () => {
-    const result = makeResult({ valid: true, data: [{}] });
+    const result = makeResult({ valid: true, data: [gradeRow('s1')] });
     wrap(<ValidationResultsPanel validationResult={result} />);
     expect(screen.getByText(/Import Grades/)).toBeTruthy();
   });

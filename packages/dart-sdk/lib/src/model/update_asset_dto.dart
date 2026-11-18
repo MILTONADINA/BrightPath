@@ -15,15 +15,14 @@ part 'update_asset_dto.g.dart';
 /// * [description] - Asset description
 /// * [assetCode] - Asset code
 /// * [serialNumber] - Serial number
+/// * [barcode] - Barcode (unique within the school)
 /// * [manufacturer] - Manufacturer
 /// * [model] - Model
 /// * [purchaseDate] - Purchase date
 /// * [purchasePrice] - Exact decimal purchase price
-/// * [currentValue] - Exact decimal current value
+/// * [purchaseCurrency] - ISO-4217 currency code of purchase_price
 /// * [supplier] - Supplier
-/// * [location] - Location
 /// * [status] - Status
-/// * [condition] - Condition
 /// * [assetCategoryId] - Asset category ID
 /// * [organizationId] - Organization ID
 @BuiltValue()
@@ -45,6 +44,10 @@ abstract class UpdateAssetDto
   @BuiltValueField(wireName: r'serial_number')
   String? get serialNumber;
 
+  /// Barcode (unique within the school)
+  @BuiltValueField(wireName: r'barcode')
+  String? get barcode;
+
   /// Manufacturer
   @BuiltValueField(wireName: r'manufacturer')
   String? get manufacturer;
@@ -61,25 +64,17 @@ abstract class UpdateAssetDto
   @BuiltValueField(wireName: r'purchase_price')
   String? get purchasePrice;
 
-  /// Exact decimal current value
-  @BuiltValueField(wireName: r'current_value')
-  String? get currentValue;
+  /// ISO-4217 currency code of purchase_price
+  @BuiltValueField(wireName: r'purchase_currency')
+  String? get purchaseCurrency;
 
   /// Supplier
   @BuiltValueField(wireName: r'supplier')
   String? get supplier;
 
-  /// Location
-  @BuiltValueField(wireName: r'location')
-  String? get location;
-
   /// Status
   @BuiltValueField(wireName: r'status')
   String? get status;
-
-  /// Condition
-  @BuiltValueField(wireName: r'condition')
-  String? get condition;
 
   /// Asset category ID
   @BuiltValueField(wireName: r'asset_category_id')
@@ -143,6 +138,13 @@ class _$UpdateAssetDtoSerializer
         specifiedType: const FullType(String),
       );
     }
+    if (object.barcode != null) {
+      yield r'barcode';
+      yield serializers.serialize(
+        object.barcode,
+        specifiedType: const FullType(String),
+      );
+    }
     if (object.manufacturer != null) {
       yield r'manufacturer';
       yield serializers.serialize(
@@ -171,10 +173,10 @@ class _$UpdateAssetDtoSerializer
         specifiedType: const FullType(String),
       );
     }
-    if (object.currentValue != null) {
-      yield r'current_value';
+    if (object.purchaseCurrency != null) {
+      yield r'purchase_currency';
       yield serializers.serialize(
-        object.currentValue,
+        object.purchaseCurrency,
         specifiedType: const FullType(String),
       );
     }
@@ -185,24 +187,10 @@ class _$UpdateAssetDtoSerializer
         specifiedType: const FullType(String),
       );
     }
-    if (object.location != null) {
-      yield r'location';
-      yield serializers.serialize(
-        object.location,
-        specifiedType: const FullType(String),
-      );
-    }
     if (object.status != null) {
       yield r'status';
       yield serializers.serialize(
         object.status,
-        specifiedType: const FullType(String),
-      );
-    }
-    if (object.condition != null) {
-      yield r'condition';
-      yield serializers.serialize(
-        object.condition,
         specifiedType: const FullType(String),
       );
     }
@@ -275,6 +263,13 @@ class _$UpdateAssetDtoSerializer
           ) as String;
           result.serialNumber = valueDes;
           break;
+        case r'barcode':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.barcode = valueDes;
+          break;
         case r'manufacturer':
           final valueDes = serializers.deserialize(
             value,
@@ -303,12 +298,12 @@ class _$UpdateAssetDtoSerializer
           ) as String;
           result.purchasePrice = valueDes;
           break;
-        case r'current_value':
+        case r'purchase_currency':
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(String),
           ) as String;
-          result.currentValue = valueDes;
+          result.purchaseCurrency = valueDes;
           break;
         case r'supplier':
           final valueDes = serializers.deserialize(
@@ -317,26 +312,12 @@ class _$UpdateAssetDtoSerializer
           ) as String;
           result.supplier = valueDes;
           break;
-        case r'location':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
-          result.location = valueDes;
-          break;
         case r'status':
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(String),
           ) as String;
           result.status = valueDes;
-          break;
-        case r'condition':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
-          result.condition = valueDes;
           break;
         case r'asset_category_id':
           final valueDes = serializers.deserialize(

@@ -17,7 +17,7 @@ import { useChildrenForParent } from "@/hooks/useStudents";
 import { studentPortalService } from "@/lib/api/student-portal";
 import { PaymentHistoryTimeline } from "@/components/fees/PaymentHistoryTimeline";
 import { useGenerateReceiptPDF } from "@/hooks/usePdf";
-import { useInvoices } from "@/hooks/useFinance";
+import { useInvoices } from "@/hooks/useFees";
 import { useFeatureConfigurationPrompt } from "@/hooks/useFeatureConfigurationPrompt";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
@@ -46,7 +46,7 @@ export default function ParentFees() {
   const [stripeDialogOpen, setStripeDialogOpen] = useState(false);
   const [bankTransferDialogOpen, setBankTransferDialogOpen] = useState(false);
 
-  const { invoices: rawInvoices, isLoading: invoicesLoading } = useInvoices({ student_id: selectedChildId });
+  const { data: rawInvoices, isLoading: invoicesLoading } = useInvoices({ student_id: selectedChildId });
 
   const invoices: InvoiceWithDetails[] = (rawInvoices || []).map((inv) => ({
     ...inv,
@@ -57,8 +57,8 @@ export default function ParentFees() {
     status: inv.status,
     student_id: inv.student_id,
     students: inv.students ? {
-      admission_number: inv.students.admission_number,
-      profiles: { full_name: inv.students.profiles?.full_name || "Unknown" }
+      admission_number: inv.students.admission_number ?? "",
+      profiles: { full_name: [inv.students.first_name, inv.students.last_name].filter(Boolean).join(" ") || "Unknown" }
     } : undefined
   }));
 

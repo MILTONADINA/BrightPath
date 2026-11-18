@@ -118,7 +118,7 @@ describe('airtel initiation failure is never silent', () => {
     });
     const { result } = renderHook(() => useInitiateAirtelPayment(), { wrapper });
     await act(async () => {
-      result.current.mutate({ invoiceId: 'inv-9', phoneNumber: '256750000000', amount: 100 });
+      result.current.mutate({ invoiceId: 'inv-9', phoneNumber: '256750000000', amount: '100.00' });
     });
     await waitFor(() =>
       expect(toast.error).toHaveBeenCalledWith('Payment already pending for invoice'),
@@ -133,7 +133,7 @@ describe('airtel initiation failure is never silent', () => {
     });
     const { result } = renderHook(() => useInitiateAirtelPayment(), { wrapper });
     await act(async () => {
-      result.current.mutate({ invoiceId: 'inv-9', phoneNumber: '256750000000', amount: 100 });
+      result.current.mutate({ invoiceId: 'inv-9', phoneNumber: '256750000000', amount: '100.00' });
     });
     await waitFor(() =>
       expect(toast.error).toHaveBeenCalledWith(

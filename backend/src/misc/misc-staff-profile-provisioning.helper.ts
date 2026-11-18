@@ -12,6 +12,7 @@ import { resolveStaffImportTenant } from './misc-staff-import-tenant.helper';
 import { APP_ROLES } from '../auth/app-roles';
 import { generateStaffNumber } from '../staff/staff-number.util';
 import { assertInviterCanGrant } from '../onboarding/invitation-role-ceiling';
+import { MISC_STAFF_IMPORT_AUTHORIZING_ROLES } from '../onboarding/inviter-authorizing-roles';
 
 export async function provisionImportedStaffProfile(
   prisma: PrismaService,
@@ -42,7 +43,14 @@ export async function provisionImportedStaffProfile(
   if (!organization) {
     throw new BadRequestException('Tenant has no organization defined');
   }
-  await assertInviterCanGrant(prisma, tenantId, userId, role, organization.id);
+  await assertInviterCanGrant(
+    prisma,
+    tenantId,
+    userId,
+    role,
+    organization.id,
+    MISC_STAFF_IMPORT_AUTHORIZING_ROLES,
+  );
 
   const authResult = await supabase.auth.admin.inviteUserByEmail(dto.email, {
     data: { full_name: dto.full_name, tenant_id: tenantId, role },
@@ -131,14 +139,9 @@ export async function provisionImportedStaffProfile(
         },
         select: { id: true },
       });
-      await tx.user_roles.create({
-        data: {
-          user_id: newId,
-          tenant_id: tenantId,
-          organization_id: organization.id,
-          role,
-        },
-      });
+      // FR-013 (BP-GRANT-ISSUE-001): hiring writes only the employment record.
+      // No user_roles, access_grants or session row is created here; access
+      // comes only from the separate grant-issue path, deny-by-default.
       return { profile, staff };
     });
     return {
@@ -147,7 +150,8 @@ export async function provisionImportedStaffProfile(
       tenant_id: profile.tenant_id ?? tenantId,
       full_name: profile.full_name ?? dto.full_name,
       email: profile.email ?? dto.email,
-      role,
+      requested_role: role,
+      access_granted: false,
       created_at: new Date().toISOString(),
     };
   } catch {

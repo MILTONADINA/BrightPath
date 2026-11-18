@@ -6,10 +6,15 @@ import {
   Max,
   IsString,
   Matches,
+  MaxLength,
 } from 'class-validator';
 import { Transform } from 'class-transformer';
 import { queryInt } from './query-int.transform';
 import { PAGE_WINDOW_MAX_PAGE } from './page-window.dto';
+import { MutuallyExclusiveWith } from '../validation/cross-field.decorators';
+
+/** Feature 53 FR-003: same bound as CursorListQueryDto's opaque cursor. */
+export const PAGINATION_CURSOR_MAX_LENGTH = 2048;
 
 /**
  * Shared pagination query DTO (Batch 2.0)
@@ -39,16 +44,24 @@ export class PaginationQueryDto {
   @ApiPropertyOptional({
     description:
       'Cursor for forward pagination (opaque string from previous response)',
+    maxLength: PAGINATION_CURSOR_MAX_LENGTH,
   })
   @IsOptional()
   @IsString()
+  // FR-003: opaque cursors share the cursor-list bound; longer is rejected, never cut.
+  @MaxLength(PAGINATION_CURSOR_MAX_LENGTH)
+  // FR-005: a cursor and an offset page are different pagination modes; mixing them is rejected, never reinterpreted.
+  @MutuallyExclusiveWith(['page'])
   after?: string;
 
   @ApiPropertyOptional({
     description: 'Cursor for backward pagination',
+    maxLength: PAGINATION_CURSOR_MAX_LENGTH,
   })
   @IsOptional()
   @IsString()
+  @MaxLength(PAGINATION_CURSOR_MAX_LENGTH)
+  @MutuallyExclusiveWith(['page'])
   before?: string;
 
   @ApiPropertyOptional({

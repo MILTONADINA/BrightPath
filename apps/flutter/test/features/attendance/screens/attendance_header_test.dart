@@ -20,7 +20,7 @@ void main() {
     String className = 'Grade 5A',
     int presentCount = 28,
     int absentCount = 4,
-    bool useAllPresentLabel = false,
+    int unmarkedCount = 0,
     Locale locale = const Locale('en'),
     DateTime? date,
   }) {
@@ -38,7 +38,7 @@ void main() {
           className: className,
           presentCount: presentCount,
           absentCount: absentCount,
-          useAllPresentLabel: useAllPresentLabel,
+          unmarkedCount: unmarkedCount,
           date: date,
         ),
       ),
@@ -111,27 +111,21 @@ void main() {
       expect(find.text('Absent 4'), findsOneWidget);
     });
 
-    testWidgets('shows All Present label when useAllPresentLabel is true',
+    testWidgets('never shows an All Present label, even with no absences (FR-012)',
         (tester) async {
       await tester.pumpWidget(
-        buildHeader(
-          presentCount: 32,
-          absentCount: 0,
-          useAllPresentLabel: true,
-        ),
+        buildHeader(presentCount: 32, absentCount: 0),
       );
-      expect(find.text('All Present 32'), findsOneWidget);
+      expect(find.textContaining('All Present'), findsNothing);
+      expect(find.text('Present 32'), findsOneWidget);
     });
 
-    testWidgets('shows Present label when useAllPresentLabel is false',
+    testWidgets('shows the Present label and the unmarked count',
         (tester) async {
       await tester.pumpWidget(
-        buildHeader(
-          presentCount: 20,
-          absentCount: 5,
-          useAllPresentLabel: false,
-        ),
+        buildHeader(presentCount: 20, absentCount: 5, unmarkedCount: 3),
       );
+      expect(find.text('Unmarked 3'), findsOneWidget);
       expect(find.text('Present 20'), findsOneWidget);
       expect(find.text('All Present 20'), findsNothing);
     });

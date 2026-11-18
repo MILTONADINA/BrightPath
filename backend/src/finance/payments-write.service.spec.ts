@@ -84,9 +84,11 @@ describe('PaymentsWriteService', () => {
     mockPrisma.payments.updateMany.mockResolvedValue({ count: 1 });
     // creditInvoice's atomic {increment} updateMany — default to a claimed row.
     mockPrisma.invoices.updateMany.mockResolvedValue({ count: 1 });
-    // Tenant timezone lookup for resolveTenantLocalDate (EAT, UTC+3).
+    // Tenant timezone lookup for resolveTenantLocalDate (EAT, UTC+3); FR-009:
+    // the configured currency is the only unit an unlinked payment may take.
     mockPrisma.tenants.findUnique.mockResolvedValue({
       timezone: 'Africa/Nairobi',
+      currency: 'KES',
     });
   });
 
@@ -352,6 +354,7 @@ describe('PaymentsWriteService', () => {
       // Outstanding-balance precheck (deleted_at: null filter).
       mockPrisma.invoices.findFirst.mockResolvedValueOnce({
         id: 'inv-1',
+        currency: 'KES',
         amount_paid: 0,
         total_amount: 10000,
         deleted_at: null,
@@ -421,6 +424,7 @@ describe('PaymentsWriteService', () => {
       mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: tenantId });
       mockPrisma.invoices.findFirst.mockResolvedValueOnce({
         id: 'inv-1',
+        currency: 'KES',
         student_id: 'student-1',
         amount_paid: 0,
         total_amount: 1000,
@@ -507,6 +511,7 @@ describe('PaymentsWriteService', () => {
       // pre-check: outstanding 1000, our 800 passes.
       mockPrisma.invoices.findFirst.mockResolvedValueOnce({
         id: 'inv-1',
+        currency: 'KES',
         amount_paid: 0,
         total_amount: 1000,
         deleted_at: null,
@@ -539,6 +544,7 @@ describe('PaymentsWriteService', () => {
       mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: tenantId });
       mockPrisma.invoices.findFirst.mockResolvedValueOnce({
         id: 'inv-1',
+        currency: 'KES',
         amount_paid: 0,
         total_amount: 10000,
         deleted_at: null,
@@ -565,6 +571,7 @@ describe('PaymentsWriteService', () => {
       mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: tenantId });
       mockPrisma.invoices.findFirst.mockResolvedValue({
         id: 'inv-1',
+        currency: 'KES',
         amount_paid: 8000,
         total_amount: 10000,
         deleted_at: null,
@@ -599,6 +606,7 @@ describe('PaymentsWriteService', () => {
       mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: tenantId });
       mockPrisma.invoices.findFirst.mockResolvedValue({
         id: 'inv1',
+        currency: 'KES',
         amount_paid: null,
         total_amount: null,
         deleted_at: null,
@@ -661,6 +669,7 @@ describe('PaymentsWriteService', () => {
       mockPrisma.students.findFirst.mockResolvedValue({ id: 'student-A' });
       mockPrisma.invoices.findFirst.mockResolvedValue({
         id: 'inv-1',
+        currency: 'KES',
         student_id: 'student-B',
         amount_paid: 0,
         total_amount: 10000,

@@ -36,7 +36,7 @@ const wrap = (ui: React.ReactElement) => render(
 
 describe('DateField', () => {
   it('renders DateField without crashing', () => {
-    const { container } = wrap(<DateField />);
+    const { container } = wrap(<DateField label="Label" />);
     expect(container).toBeTruthy();
   });
 });

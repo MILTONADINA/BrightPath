@@ -11,6 +11,9 @@ import {
   ParseUUIDPipe,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import { ProjectedResponse } from '../common/validation/response-projection';
+import { ApiDtoErrorsRolePermissionCheckResponseDto } from './dto/auth-common-response.dto';
+import { ApiDtoErrorsTenantProfileIdentityResponseDto as ProfileIdentityDto } from './dto/auth-identity-response.dto';
 import { SupabaseGuard } from './supabase.guard';
 import { RolesGuard } from './roles.guard';
 import { Roles, UserRole } from './roles.decorator';
@@ -20,6 +23,7 @@ import { CheckRolePermissionDto } from './dto/check-role-permission.dto';
 import {
   organizationAuthorityWhere,
   permissionTenantClause,
+  permittedRolesForCheck,
 } from './roles-permissions-scope.helper';
 import { ROLE_PERMISSIONS } from './roles-permissions-matrix.helper';
 
@@ -39,6 +43,9 @@ export class RolesPermissionsController {
    */
   @Post('permissions/check')
   @ApiOperation({ summary: 'Check if a user has a specific permission' })
+  @ProjectedResponse(ApiDtoErrorsRolePermissionCheckResponseDto, {
+    created: true,
+  }) // POST without @HttpCode answers 201 (INV-CONTRACT-032)
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
   async checkPermission(
     @Request() req: RoleScopedRequest,
@@ -50,18 +57,12 @@ export class RolesPermissionsController {
     // target -> zero rows -> deny, no existence leak. (Global rows: see permissionTenantClause.)
     const tenantId = req.tenantId ?? req.user?.tenant_id;
     if (!tenantId) return { allowed: false, reason: 'Permission denied' };
-    const permittedRoles = Object.entries(ROLE_PERMISSIONS)
-      .filter(([, permissions]) => {
-        const wildcard = permissions['*'];
-        const entity = permissions[data.entityType];
-        return (
-          wildcard?.includes('*') ||
-          wildcard?.includes(data.action) ||
-          entity?.includes('*') ||
-          entity?.includes(data.action)
-        );
-      })
-      .map(([role]) => role);
+    // US-82.1: advisory only; a missing action/entity type or an unmatched
+    // pair fails closed without reading the DB (no document status is read).
+    const permittedRoles = permittedRolesForCheck(ROLE_PERMISSIONS, data);
+    if (permittedRoles.length === 0) {
+      return { allowed: false, reason: 'Permission denied' };
+    }
     // INV-TRUTH-004: capability and tenant scope are evaluated on one DB row;
     // a capped role prefix must never turn a later authorizing grant into deny.
     const grant = await this.prisma.user_roles.findFirst({
@@ -83,6 +84,7 @@ export class RolesPermissionsController {
    */
   @Get('identity/by-username')
   @ApiOperation({ summary: 'Look up user identity by username (own tenant)' })
+  @ProjectedResponse(ProfileIdentityDto, { description: 'Identity or null' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
   async getIdentityByUsername(
     @Request() req: RoleScopedRequest,
@@ -112,6 +114,7 @@ export class RolesPermissionsController {
    */
   @Get('identity/:userId')
   @ApiOperation({ summary: 'Get user identity by user ID (own tenant)' })
+  @ProjectedResponse(ProfileIdentityDto, { description: 'Identity or null' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
   async getIdentity(
     @Request() req: RoleScopedRequest,

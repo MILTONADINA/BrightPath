@@ -199,7 +199,7 @@ export function GDPRTools() {
                   onClick={() =>
                     deleteTenantData.mutate("User requested full data deletion")
                   }
-                  sx={{ bgcolor: 'error.main', color: 'error.contrastText', '&:hover': { bgcolor: 'error.dark' } }}
+                  color="error"
                 >
                   Record Erasure Request
                 </AlertDialogAction>

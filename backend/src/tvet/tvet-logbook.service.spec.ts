@@ -265,8 +265,14 @@ describe('TvetLogbookService', () => {
     });
 
     it('updates when staff and the entry is in tenant', async () => {
+      // FR-017 (feature-92): the edit first checks the entry's placement is
+      // still open, read under the caller tenant.
       mockPrismaService.attachment_logbooks.findFirst.mockResolvedValue({
         id: 'lb-1',
+        attachment_id: 'att-1',
+      });
+      mockPrismaService.industry_attachments.findFirst.mockResolvedValue({
+        status: 'active',
       });
       mockPrismaService.attachment_logbooks.update.mockResolvedValue({
         id: 'lb-1',
@@ -279,6 +285,12 @@ describe('TvetLogbookService', () => {
       );
 
       expect(result).toEqual({ id: 'lb-1' });
+      expect(
+        mockPrismaService.industry_attachments.findFirst,
+      ).toHaveBeenCalledWith({
+        where: { id: 'att-1', tenant_id: 'tenant-a' },
+        select: { status: true },
+      });
       expect(mockPrismaService.attachment_logbooks.update).toHaveBeenCalled();
     });
 
@@ -303,11 +315,11 @@ describe('TvetLogbookService', () => {
 
     it('allows a student editing their OWN entry', async () => {
       mockPrismaService.attachment_logbooks.findFirst
-        .mockResolvedValueOnce({ id: 'lb-1' })
+        .mockResolvedValueOnce({ id: 'lb-1', attachment_id: 'att-1' })
         .mockResolvedValueOnce({ attachment_id: 'att-1' });
-      mockPrismaService.industry_attachments.findFirst.mockResolvedValue({
-        student_id: 'own-student',
-      });
+      mockPrismaService.industry_attachments.findFirst
+        .mockResolvedValueOnce({ student_id: 'own-student' }) // ownership
+        .mockResolvedValueOnce({ status: 'active' }); // FR-017 placement open
       mockPrismaService.students.findFirst.mockResolvedValue({
         id: 'own-student',
       });
@@ -326,11 +338,11 @@ describe('TvetLogbookService', () => {
 
     it('strips supervisor sign-off fields a student tries to patch (own entry)', async () => {
       mockPrismaService.attachment_logbooks.findFirst
-        .mockResolvedValueOnce({ id: 'lb-1' })
+        .mockResolvedValueOnce({ id: 'lb-1', attachment_id: 'att-1' })
         .mockResolvedValueOnce({ attachment_id: 'att-1' });
-      mockPrismaService.industry_attachments.findFirst.mockResolvedValue({
-        student_id: 'own-student',
-      });
+      mockPrismaService.industry_attachments.findFirst
+        .mockResolvedValueOnce({ student_id: 'own-student' }) // ownership
+        .mockResolvedValueOnce({ status: 'active' }); // FR-017 placement open
       mockPrismaService.students.findFirst.mockResolvedValue({
         id: 'own-student',
       });
@@ -358,6 +370,10 @@ describe('TvetLogbookService', () => {
     it('keeps supervisor sign-off fields when an instructor (staff) patches the entry', async () => {
       mockPrismaService.attachment_logbooks.findFirst.mockResolvedValue({
         id: 'lb-1',
+        attachment_id: 'att-1',
+      });
+      mockPrismaService.industry_attachments.findFirst.mockResolvedValue({
+        status: 'active',
       });
       mockPrismaService.attachment_logbooks.update.mockResolvedValue({
         id: 'lb-1',

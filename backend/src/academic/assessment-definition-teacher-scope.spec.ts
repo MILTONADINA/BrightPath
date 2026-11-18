@@ -73,8 +73,11 @@ const definitions: Row[] = [
 
 function versionOf(definitionId: string): Row {
   return {
+    id: `version-of-${definitionId}`,
     definition_id: definitionId,
     tenant_id: TENANT,
+    // latestDefinitionVersion predicates tenant and school (FR-002 / FR-004).
+    organization_id: ORG_A,
     version: 1,
     supersedes_version: null,
     policy_version_id: POLICY,
@@ -156,6 +159,8 @@ function serviceWithStub() {
         matches(policy, where) ? policy : null,
       ),
     },
+    // FR-002: reads include each version's responsible actors (none recorded here).
+    assessment_definition_version_actors: { findMany: jest.fn(async () => []) },
     terms: {
       findFirst: jest.fn(async ({ where }: { where: Row }) =>
         matches(

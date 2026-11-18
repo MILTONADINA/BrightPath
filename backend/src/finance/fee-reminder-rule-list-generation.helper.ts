@@ -5,7 +5,11 @@ type QueryClient = Pick<Prisma.TransactionClient, '$queryRaw'>;
 export const EMPTY_FEE_REMINDER_RULE_GENERATION =
   'd41d8cd98f00b204e9800998ecf8427e';
 
-/** Fingerprint the exact mapped values emitted by the reminder-rule page. */
+/**
+ * Fingerprint the exact mapped values emitted by the reminder-rule page.
+ * A NULL `is_active` maps to disabled (FR-013), matching
+ * `feeReminderRuleEnabled` in the page mapping.
+ */
 export async function feeReminderRuleListGeneration(
   tx: QueryClient,
   tenantId: string,
@@ -26,7 +30,7 @@ export async function feeReminderRuleListGeneration(
           WHEN r.reminder_type IS NULL THEN '[]'::jsonb
           ELSE jsonb_build_array(r.reminder_type)
         END,
-        COALESCE(r.is_active, TRUE),
+        COALESCE(r.is_active, FALSE),
         r.created_at::text
       )::text,
       E'\n' ORDER BY r.created_at DESC, r.id DESC

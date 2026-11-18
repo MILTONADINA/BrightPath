@@ -10,6 +10,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import type { AxiosRequestConfig } from 'axios';
 
 vi.mock('@/lib/api/backendApi', () => ({
   backendApi: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() },
@@ -45,7 +46,7 @@ const allRows = Array.from({ length: ROSTER_SIZE }, (_, i) => row(i));
  * observes exactly the production truncation.
  */
 function serveBothHandlers() {
-  mockGet.mockImplementation((url: string, config?: { params?: Record<string, unknown> }) => {
+  mockGet.mockImplementation((url: string, config?: AxiosRequestConfig) => {
     if (url === `/enrollments/class/${CLASS_ID}/detailed`) {
       return Promise.resolve({ data: allRows.slice(0, 100) } as never);
     }

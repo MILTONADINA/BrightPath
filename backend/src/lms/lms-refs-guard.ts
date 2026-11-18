@@ -85,6 +85,7 @@ export async function authorizeLmsRefs(
   refs: LmsRefs,
   authorizedRoleRows: readonly ActorRoleRow[],
   capabilityRoles: readonly string[],
+  options: { crossSchoolError?: () => Error } = {},
 ): Promise<AuthorizedLmsRefs> {
   const [course, offering, subject, klass] = await Promise.all([
     refs.course_id
@@ -133,8 +134,11 @@ export async function authorizeLmsRefs(
     subjectOrganization &&
     classOrganization !== subjectOrganization
   ) {
-    throw new ForbiddenException(
-      'The referenced class and subject belong to different schools',
+    throw (
+      options.crossSchoolError?.() ??
+      new ForbiddenException(
+        'The referenced class and subject belong to different schools',
+      )
     );
   }
   const organizationId = classOrganization ?? subjectOrganization;

@@ -1,9 +1,28 @@
+import { controllerDriver } from './lms-quiz-acceptance.spec-helper';
+import { ac0642, ac0644, ac0648, ac0649 } from './lms-quiz-acceptance-scenarios.spec-helper';
 import { Test, TestingModule } from '@nestjs/testing';
 import { AssessmentsController } from './assessments.controller';
 import { AssessmentsReadController } from './assessments-read.controller';
 import { AssessmentsService } from './assessments.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { LmsQuizJourneyAnswerService } from './lms-quiz-journey-answer.service';
+import { LmsQuizJourneyAttemptController } from './lms-quiz-journey-attempt.controller';
+import { LmsQuizJourneyAttemptService } from './lms-quiz-journey-attempt.service';
+import { LmsQuizJourneyController } from './lms-quiz-journey.controller';
+import { LmsQuizJourneyPublishService } from './lms-quiz-journey-publish.service';
+import { LmsQuizJourneyReadService } from './lms-quiz-journey-read.service';
+import { LmsQuizJourneyStaffService } from './lms-quiz-journey-staff.service';
+import { requireLmsIdempotencyKey, type LmsQuizJourneyRequest } from './lms-quiz-journey.helper';
+import { requireActorId } from '../common/require-actor-id';
+import { requireTenantId } from '../common/require-tenant-id';
+import { QUIZ, SCHOOL, SCOPE, TENANT } from './lms-quiz-journey.spec-helper';
+import {
+  T0,
+  runClockBackDisconnectScenario,
+  timedQuizWorld,
+  type LmsAttemptJourneyApi,
+} from './lms-quiz-journey-0658.spec-helper';
 
 describe('AssessmentsController', () => {
   let controller: AssessmentsController;
@@ -322,5 +341,82 @@ describe('AssessmentsController', () => {
         } as any),
       );
     } catch (_) {}
+  });
+});
+
+/**
+ * BPB-LMS-QUIZ-MODEL D4 joined journey (features/feature-71-lms-quiz-model.md, Test
+ * Coverage Map): each case drives the LmsQuizModel, LmsQuizKeys and LmsQuizAttempts controllers behind the real global pipes
+ * and asserts every sentence of its Gherkin scenario.
+ */
+describe('BPB-LMS-QUIZ-MODEL D4 joined journey', () => {
+  it('BP-BLUEPRINT-0642-AC-001: Create a quiz with no audience anchor or a cross-school class and subject', () => ac0642(controllerDriver));
+  it('BP-BLUEPRINT-0644-AC-001: Use a matching question with multiple-choice options and fractional totals that exceed the maximum', () => ac0644(controllerDriver));
+  it('BP-BLUEPRINT-0648-AC-001: Reorder and race answer saves, kill the app and reconnect at the deadline', () => ac0648(controllerDriver));
+  it('BP-BLUEPRINT-0649-AC-001: Race attempt creation using a caller-selected attempt number', () => ac0649(controllerDriver));
+});
+// BPB-LMS-QUIZ-JOURNEY D4 anchor (features/feature-70-lms-quiz-journey.md, Test Coverage Map):
+// the joined journey through LmsQuizJourneyAttemptController (learner routes) and the staff
+// reconcile route, each wired to the real services over a stateful world.
+describe('BPB-LMS-QUIZ-JOURNEY D4 joined journey', () => {
+  beforeEach(() => {
+    jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'] });
+    jest.setSystemTime(T0);
+  });
+  afterEach(() => jest.useRealTimers());
+
+  it('BP-BLUEPRINT-0658-AC-001: Roll the device clock backward and disconnect during a timed quiz', async () => {
+    const world = timedQuizWorld();
+    const attemptService = new LmsQuizJourneyAttemptService(world.prisma, world.p.accommodations, world.p.grants);
+    const answerService = new LmsQuizJourneyAnswerService(world.prisma, world.p.answers);
+    const learnerRoutes = new LmsQuizJourneyAttemptController(attemptService, answerService);
+    const staffRoutes = new LmsQuizJourneyController(
+      new LmsQuizJourneyPublishService(world.prisma, world.p.drafts, world.p.grants),
+      new LmsQuizJourneyReadService(world.prisma, world.p.grants),
+      new LmsQuizJourneyStaffService(world.prisma, world.p.grants),
+    );
+    const req = (userId: string): LmsQuizJourneyRequest => ({
+      user: { sub: userId, tenant_id: TENANT },
+      organizationScope: SCOPE,
+    });
+    const key = (intentId: string) => `key-${intentId}`;
+    const api: LmsAttemptJourneyApi = {
+      start: (userId, version, intentId) =>
+        learnerRoutes.start(req(userId), QUIZ, { organization_id: SCHOOL, intent_id: intentId, version }, key(intentId)),
+      // PUT attempts/:id/answers/:questionId and GET attempts/:id belong to feature 71
+      // (OP-DEDUP-QUIZ); the feature 70 timed save/read services are driven exactly as
+      // the removed duplicate handlers drove them, key check included.
+      save: (userId, attemptId, questionId, sequence, response, clientElapsedMs) => {
+        const r = req(userId);
+        requireLmsIdempotencyKey(key(`${attemptId}-${sequence}`));
+        return answerService.save(
+          requireActorId(r.user.sub), attemptId, questionId,
+          { organization_id: SCHOOL, sequence, response, ...(clientElapsedMs === undefined ? {} : { client_elapsed_ms: clientElapsedMs }) },
+          r.organizationScope, requireTenantId(r.user.tenant_id),
+        );
+      },
+      submit: (userId, attemptId, intentId, clientReportedAt) =>
+        learnerRoutes.submit(
+          req(userId), attemptId,
+          { organization_id: SCHOOL, intent_id: intentId, ...(clientReportedAt ? { client_reported_at: clientReportedAt } : {}) },
+          key(intentId),
+        ),
+      get: (userId, attemptId) => {
+        const r = req(userId);
+        return attemptService.get(requireActorId(r.user.sub), attemptId, SCHOOL, r.organizationScope, requireTenantId(r.user.tenant_id));
+      },
+      reconcile: (staffId, attemptId, intentId) =>
+        staffRoutes.reconcile(req(staffId), attemptId, { organization_id: SCHOOL, intent_id: intentId }, key(intentId)),
+    };
+    await runClockBackDisconnectScenario(world, api);
+
+    // Joined journey: a mutation without an Idempotency-Key is refused at the route before any read.
+    const reads = world.tx.lms_attempt_timing.findFirst.mock.calls.length;
+    expect(() =>
+      learnerRoutes.submit(req('55555555-5555-4555-8555-555555555555'), 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', {
+        organization_id: SCHOOL, intent_id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+      }),
+    ).toThrow('Idempotency-Key header is required');
+    expect(world.tx.lms_attempt_timing.findFirst.mock.calls.length).toBe(reads);
   });
 });

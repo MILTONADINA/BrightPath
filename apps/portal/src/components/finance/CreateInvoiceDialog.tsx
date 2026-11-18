@@ -37,6 +37,7 @@ import { Box } from "@mui/material";
 import { useTenantConfig } from "@/hooks/useTenantConfig";
 import { tenantInvoiceIssueDate } from "@/components/finance/invoice-issue-date";
 import { isExactMoneyInRange } from "@/lib/exact-money";
+import { OfflineFormBoundary } from "@/components/offline/OfflineFormBoundary";
 
 const invoiceSchema = z.object({
   student_id: z.string().min(1, "Student is required"),
@@ -247,9 +248,9 @@ export default function CreateInvoiceDialog() {
               <Button type="button" variant="outline" onClick={() => setOpen(false)}>
                 Cancel
               </Button>
-              <Button type="submit" disabled={isCreating || configLoading}>
+              <OfflineFormBoundary workflowId="finance.invoice.create" dataClass="finance_invoice"><Button type="submit" disabled={isCreating || configLoading}>
                 {isCreating ? "Creating..." : "Create Invoice"}
-              </Button>
+              </Button></OfflineFormBoundary>
             </Box>
           </Box>
         </Form>

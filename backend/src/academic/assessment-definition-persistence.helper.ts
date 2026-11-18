@@ -33,6 +33,7 @@ export const DEFINITION_SELECT = {
 } as const;
 
 export const VERSION_SELECT = {
+  id: true,
   version: true,
   supersedes_version: true,
   policy_version_id: true,
@@ -69,9 +70,15 @@ export async function findDefinitionIdentity(
 export async function latestDefinitionVersion(
   reader: Reader,
   definitionId: string,
+  tenantId: string,
+  organizationId: string,
 ): Promise<DefinitionVersionRow> {
   const row = await reader.assessment_definition_versions.findFirst({
-    where: { definition_id: definitionId },
+    where: {
+      definition_id: definitionId,
+      tenant_id: tenantId,
+      organization_id: organizationId,
+    },
     select: VERSION_SELECT,
     orderBy: { version: 'desc' },
   });
@@ -110,7 +117,12 @@ export async function latestForPeriod(
     out.push(
       toDefinitionVersion(
         identity,
-        await latestDefinitionVersion(tx, identity.id),
+        await latestDefinitionVersion(
+          tx,
+          identity.id,
+          tenantId,
+          organizationId,
+        ),
       ),
     );
   }

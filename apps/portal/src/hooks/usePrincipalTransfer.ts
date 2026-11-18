@@ -7,7 +7,8 @@ import { requirePermission } from "@/lib/authorization/checkPermissions";
 import { logAuditEvent } from "@/lib/audit/auditLogger";
 
 // Re-export types from API
-export type { TransferStatus, PrincipalTransferRequest } from "@/lib/api/tenant";
+export type { TransferRequest as PrincipalTransferRequest } from "@/lib/api/tenant";
+export type TransferStatus = tenantApi.TransferRequest["status"];
 
 export function useCurrentTransferRequest() {
   const { profile } = useAuth();

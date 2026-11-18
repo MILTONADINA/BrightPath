@@ -5,6 +5,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import type { AxiosRequestConfig } from 'axios';
 
 vi.mock('@/lib/api/backend-api-client', () => ({
   backendApi: {
@@ -21,6 +22,7 @@ vi.mock('@/types/common', () => ({
 }));
 
 import { backendApi } from '@/lib/api/backend-api-client';
+import * as platformApi from '@/lib/api/platform';
 import {
   fetchPlatformStats,
   fetchTenants,
@@ -41,7 +43,6 @@ import {
   fetchTransferRequests,
   reviewTransferRequest,
   fetchTenantSubscription,
-  upsertTenantSubscription,
   fetchAllPlans,
   fetchApiKeys,
   fetchChangelogEntries,
@@ -78,8 +79,6 @@ import {
   fetchPlatformPaymentIssues,
   fetchTenantDirectoryList,
   fetchTenantRegistryList,
-  platformSuspendTenant,
-  platformActivateTenant,
   fetchTenantPrincipalUser,
   fetchPlatformAuditLogsFiltered,
   fetchAuditLogUniqueActions,
@@ -140,10 +139,11 @@ describe('Platform API', () => {
       const tenants = Array.from({ length: 250 }, (_, index) => ({ id: `t${index + 1}` }));
       mockGet.mockImplementation(async (
         _url: string,
-        config: { params: { after?: string } },
+        config?: AxiosRequestConfig,
       ) => {
-        const start = config.params.after
-          ? tenants.findIndex((tenant) => tenant.id === config.params.after) + 1
+        const after: string | undefined = config?.params?.after;
+        const start = after
+          ? tenants.findIndex((tenant) => tenant.id === after) + 1
           : 0;
         const data = tenants.slice(start, start + 100);
         const hasMore = start + data.length < tenants.length;
@@ -152,7 +152,7 @@ describe('Platform API', () => {
             data,
             meta: {
               hasMore,
-              nextCursor: hasMore ? data.at(-1)?.id : null,
+              nextCursor: hasMore ? data[data.length - 1]?.id : null,
             },
           },
         };
@@ -162,7 +162,7 @@ describe('Platform API', () => {
 
       expect(result).toHaveLength(250);
       expect(result.length).toBeGreaterThan(100);
-      expect(result.at(-1)?.id).toBe('t250');
+      expect(result[result.length - 1]?.id).toBe('t250');
       expect(mockGet).toHaveBeenCalledTimes(3);
     });
   });
@@ -320,7 +320,7 @@ describe('Platform API', () => {
 
       expect(result).toHaveLength(250);
       expect(result.length).toBeGreaterThan(100);
-      expect(result.at(-1)).toEqual({ id: 'audit-250' });
+      expect(result[result.length - 1]).toEqual({ id: 'audit-250' });
       expect(mockGet).toHaveBeenNthCalledWith(2, '/platform/audit-logs/security', {
         params: { limit: 100, after: 'audit-100' },
       });
@@ -446,12 +446,10 @@ describe('Platform API', () => {
     });
   });
 
-  describe('upsertTenantSubscription', () => {
-    it('should create/update subscription', async () => {
-      mockPost.mockResolvedValue({ data: { id: 'sub1' } });
-      const res = await upsertTenantSubscription('t1', { plan_id: 'p1' });
-      expect(mockPost).toHaveBeenCalledWith('/platform/tenants/t1/subscription', { plan_id: 'p1' });
-      expect(res.id).toBe('sub1');
+  describe('upsertTenantSubscription (retired, feature 36 FR-006)', () => {
+    it('is no longer exported: terms activate only from an approved offer', () => {
+      expect(platformApi).not.toHaveProperty('upsertTenantSubscription');
+      expect(mockPost).not.toHaveBeenCalled();
     });
   });
 
@@ -873,21 +871,11 @@ describe('Platform API', () => {
     });
   });
 
-  describe('platformSuspendTenant', () => {
-    it('should suspend tenant via PATCH /platform/tenants/:id', async () => {
-      // Realigned to the canonical PATCH /platform/tenants/:id (UpdateTenantDto
-      // accepts status: 'suspended'); there is no dedicated /suspend sub-route.
-      mockPatch.mockResolvedValue({ data: undefined });
-      await platformSuspendTenant('t1');
-      expect(mockPatch).toHaveBeenCalledWith('/platform/tenants/t1', { status: 'suspended' });
-    });
-  });
-
-  describe('platformActivateTenant', () => {
-    it('should activate tenant via PATCH /platform/tenants/:id', async () => {
-      mockPatch.mockResolvedValue({ data: undefined });
-      await platformActivateTenant('t1');
-      expect(mockPatch).toHaveBeenCalledWith('/platform/tenants/t1', { status: 'active' });
+  describe('platformSuspendTenant / platformActivateTenant (retired, feature 36 FR-022)', () => {
+    it('are no longer exported: restriction uses the catalogued lifecycle operations', () => {
+      expect(platformApi).not.toHaveProperty('platformSuspendTenant');
+      expect(platformApi).not.toHaveProperty('platformActivateTenant');
+      expect(mockPatch).not.toHaveBeenCalled();
     });
   });
 
@@ -904,31 +892,37 @@ describe('Platform API', () => {
   // AUDIT LOG HELPERS
   // ============================================================================
 
+  // Feature 37 FR-002: the platform audit-log screen reads the scoped
+  // GET /audit/search (operator = control-plane facts only, no payload).
   describe('fetchPlatformAuditLogsFiltered', () => {
-    it('should get filtered audit logs', async () => {
-      mockGet.mockResolvedValue({ data: [] });
-      await fetchPlatformAuditLogsFiltered({ action: 'login' });
-      expect(mockGet).toHaveBeenCalledWith('/platform/audit-logs/search', {
+    it('FR-002: reads one bounded page of the scoped audit search', async () => {
+      mockGet.mockResolvedValue({
+        data: {
+          data: [{ id: 'f1', tenant_id: 't1', school_id: null, user_id: 'u1', action: 'login', resource_type: 'Tenant', resource_id: null, status: 'success', created_at: '2026-11-01T00:00:00Z' }],
+          meta: { consistency: 'LIVE_KEYSET', limit: 100, hasMore: false, nextCursor: null, complete_cohort: false, integrity: 'UNVERIFIED' },
+        },
+      });
+      const rows = await fetchPlatformAuditLogsFiltered({ action: 'login' });
+      expect(mockGet).toHaveBeenCalledWith('/audit/search', {
         params: { action: 'login', limit: 100 },
       });
+      expect(rows[0]).toMatchObject({ id: 'f1', entity_type: 'Tenant', metadata: null, ip_address: null });
     });
   });
 
   describe('fetchAuditLogUniqueActions', () => {
-    it('should get unique actions', async () => {
-      mockGet.mockResolvedValue({ data: ['create'] });
+    it('FR-002: no longer scans every tenant audit row for actions', async () => {
       const res = await fetchAuditLogUniqueActions();
-      expect(mockGet).toHaveBeenCalledWith('/platform/audit-logs/actions');
-      expect(res).toEqual(['create']);
+      expect(mockGet).not.toHaveBeenCalledWith('/platform/audit-logs/actions');
+      expect(res).toEqual([]);
     });
   });
 
   describe('fetchAuditLogUniqueEntityTypes', () => {
-    it('should get unique entity types', async () => {
-      mockGet.mockResolvedValue({ data: ['user'] });
+    it('FR-002: offers only the closed control-plane resource types', async () => {
       const res = await fetchAuditLogUniqueEntityTypes();
-      expect(mockGet).toHaveBeenCalledWith('/platform/audit-logs/entity-types');
-      expect(res).toEqual(['user']);
+      expect(mockGet).not.toHaveBeenCalledWith('/platform/audit-logs/entity-types');
+      expect(res).toEqual(['Tenant', 'SubscriptionPlan', 'entitlement']);
     });
   });
 

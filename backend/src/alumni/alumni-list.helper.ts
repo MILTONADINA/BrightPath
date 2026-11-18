@@ -5,6 +5,7 @@ import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identit
 import { ALUMNI_EMPLOYMENT_ORDER } from './alumni-employment-order';
 import { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { alumniStudentScopeWhere } from './alumni-organization-scope.helper';
+import { redactAlumniContactPage } from './alumni-community-capability.helper';
 
 export interface AlumniListQuery {
   graduationYear?: number;
@@ -45,7 +46,8 @@ export async function listAlumniPage(
   scope: ActorOrganizationScope | undefined,
   query: AlumniListQuery = {},
 ) {
-  const limit = query.limit ?? 50;
+  // Keyset page: default 25, never more than 100 (API Requirements).
+  const limit = Math.min(Math.max(query.limit ?? 25, 1), 100);
   const where: Prisma.alumniWhereInput = {
     tenant_id: tenantId,
     ...alumniStudentScopeWhere(scope),
@@ -55,8 +57,10 @@ export async function listAlumniPage(
   const searchTerms = query.search?.trim().split(/\s+/).filter(Boolean) ?? [];
   for (const term of searchTerms) {
     and.push({
+      // FR-002 (feature 45) / FR-008 (feature 50): contact points are never
+      // searchable. They live in the contact partition and are matched by no
+      // list/search; only the displayed student identity is searchable.
       OR: [
-        { current_email: { contains: term, mode: 'insensitive' } },
         {
           students: {
             is: {
@@ -100,7 +104,8 @@ export async function listAlumniPage(
   const data = rows.slice(0, limit);
   const last = data[data.length - 1];
   return {
-    data,
+    // FR-012: a search/list never projects a phone number.
+    data: redactAlumniContactPage(data),
     meta: {
       limit,
       hasMore,

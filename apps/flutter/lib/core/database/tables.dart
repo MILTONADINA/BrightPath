@@ -1,5 +1,13 @@
 import 'package:drift/drift.dart';
 
+// Feature-57 partitioned intent, pull-checkpoint and dataset-descriptor tables
+// live beside the intent store (file-size budget); exported so the database
+// declaration below keeps one table import.
+export '../offline/intent/offline_partition_tables.dart';
+// Sync-queue mutex and upload-checkpoint tables live in their own file for the
+// same reason.
+export 'sync_support_tables.dart';
+
 // ---------------------------------------------------------------------------
 // Generic cached entity tables
 // Each table stores a JSON blob (data) alongside metadata required for
@@ -157,20 +165,6 @@ class SyncOperations extends Table {
   /// "processing" — currently being sent (in-flight guard).
   /// "failed"     — exhausted retries; requires manual intervention or discard.
   TextColumn get status => text().withDefault(const Constant('pending'))();
-
-  @override
-  Set<Column> get primaryKey => {id};
-}
-
-/// Process-independent serialization point for the secure-storage sync queue.
-///
-/// The queue itself remains encrypted in platform secure storage. Updating this
-/// singleton row inside a SQLite write transaction makes SQLite own the lock,
-/// so Android can tear down a WorkManager Flutter engine without leaving a
-/// process-global Dart coordinator behind.
-class SyncQueueMutexes extends Table {
-  TextColumn get id => text()();
-  IntColumn get generation => integer().withDefault(const Constant(0))();
 
   @override
   Set<Column> get primaryKey => {id};

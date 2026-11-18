@@ -44,7 +44,6 @@ export function ConsentStep({ onNext, correlationId }: OnboardingStepProps) {
     const { toast } = useToast();
 
     const {
-        _register,
         handleSubmit,
         watch,
         setValue,
@@ -143,6 +142,7 @@ export function ConsentStep({ onNext, correlationId }: OnboardingStepProps) {
                                             component="a"
                                             href="/terms"
                                             target="_blank"
+                                            rel="noopener noreferrer"
                                             sx={{ color: 'primary.main', '&:hover': { textDecoration: 'underline' } }}
                                         >
                                             Terms and Conditions
@@ -180,6 +180,7 @@ export function ConsentStep({ onNext, correlationId }: OnboardingStepProps) {
                                             component="a"
                                             href="/privacy"
                                             target="_blank"
+                                            rel="noopener noreferrer"
                                             sx={{ color: 'primary.main', '&:hover': { textDecoration: 'underline' } }}
                                         >
                                             Privacy Policy

@@ -81,10 +81,12 @@ describe('platform approximate-count HTTP contract', () => {
       expect.objectContaining({
         success: false,
         data: null,
-        error: {
+        // Error envelope v1 adds correlation and retry guidance fields.
+        error: expect.objectContaining({
           code: 'INTERNAL_SERVER_ERROR',
           message: 'An unexpected error occurred. Please try again later.',
-        },
+          retryable: true,
+        }),
         meta: expect.objectContaining({
           path: '/platform/stats',
           method: 'GET',
@@ -92,6 +94,7 @@ describe('platform approximate-count HTTP contract', () => {
       }),
     );
     expect(response.body).not.toHaveProperty('totalUsers');
+    expect(JSON.stringify(response.body)).not.toContain('TAGGED_PLATFORM_USER_COUNT_FAILURE');
   });
 
   it.each([

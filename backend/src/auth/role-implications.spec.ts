@@ -2,6 +2,7 @@ import { ExecutionContext, ForbiddenException } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { RolesGuard } from './roles.guard';
 import { PrismaService } from '../prisma/prisma.service';
+import { requestSnapshotReads } from './request-snapshot-prisma.spec-helper';
 import {
   APP_ROLES,
   ROLE_ALIASES,
@@ -77,7 +78,9 @@ describe('ROLE_IMPLICATIONS — class_teacher is-a teacher', () => {
 describe('RolesGuard — class_teacher route authorization', () => {
   let guard: RolesGuard;
   let reflector: Reflector;
-  let prisma: { user_roles: { findMany: jest.Mock; findFirst: jest.Mock } };
+  let prisma: ReturnType<typeof requestSnapshotReads> & {
+    user_roles: { findMany: jest.Mock; findFirst: jest.Mock };
+  };
 
   const buildContext = (request: CapturedRequest): ExecutionContext =>
     ({
@@ -112,6 +115,8 @@ describe('RolesGuard — class_teacher route authorization', () => {
   beforeEach(() => {
     reflector = new Reflector();
     prisma = {
+      // FR-014: the guard decides on the snapshot of a live tenant-ct principal.
+      ...requestSnapshotReads({ tenantId: 'tenant-ct' }),
       user_roles: { findMany: jest.fn(), findFirst: jest.fn() },
     };
     guard = new RolesGuard(reflector, prisma as unknown as PrismaService);

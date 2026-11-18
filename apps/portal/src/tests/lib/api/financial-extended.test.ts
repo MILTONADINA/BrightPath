@@ -155,7 +155,7 @@ describe('Financial API Extended', () => {
 
   describe('createSubscriptionAddon', () => {
     it('should create addon', async () => {
-      const addon = { name: 'Extra Storage', price: 50, billing_cycle: 'monthly' as const };
+      const addon = { name: 'Extra Storage', price: '50', billing_cycle: 'monthly' as const };
       mockPost.mockResolvedValue({ data: { id: 'a2', ...addon } });
       const result = await createSubscriptionAddon(addon);
       // Only the whitelisted CreateSubscriptionAddonDto keys are sent; billing_cycle

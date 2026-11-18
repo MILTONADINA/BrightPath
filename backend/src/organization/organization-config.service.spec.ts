@@ -1,3 +1,5 @@
+import { UnprocessableEntityException as F62Unprocessable } from '@nestjs/common';
+import * as F62IM from '../institution-model/institution-model.spec-fixture';
 import { Test, TestingModule } from '@nestjs/testing';
 import { OrganizationConfigService } from './organization-config.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -229,4 +231,136 @@ describe('OrganizationConfigService', () => {
       expect(result).toEqual({ config: { a: 1 } });
     });
   });
+});
+
+// ── Feature 62 D3 anchors (features/feature-62-institution-model.md) ─────────
+// The tenant config envelope this service reads is opaque data: it can CLAIM
+// an outcome approval or a classification promotion but it grants neither.
+// The authority lives in the feature-62 institution-model services, which
+// read with explicit tenant + school predicates. Written, not run (owner
+// order 2026-11-10).
+const f62Intent = (n: number) =>
+  `84000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+
+function f62ConfigClaiming(config: Record<string, unknown>) {
+  const prisma = {
+    profiles: { findUnique: jest.fn() },
+    tenants: {
+      findUnique: jest.fn().mockResolvedValue({ settings: { config } }),
+    },
+  };
+  return {
+    prisma,
+    service: new OrganizationConfigService(prisma as unknown as PrismaService),
+  };
+}
+
+it('BP-BLUEPRINT-0493-001 BP-BLUEPRINT-0493-AC-001: Approving registration does not approve research, transcript, exams or TVET', async () => {
+  const claimed = {
+    approvals: { registration: 'approved', research: 'approved', family: 'tertiary' },
+  };
+  const { prisma, service } = f62ConfigClaiming(claimed);
+  await expect(
+    service.getTenantConfig(F62IM.USER, F62IM.TENANT, F62IM.TENANT),
+  ).resolves.toEqual({ config: claimed });
+  expect(prisma.tenants.findUnique).toHaveBeenCalledWith({
+    where: { id: F62IM.TENANT },
+    select: { settings: true },
+  });
+
+  const model = F62IM.buildInstitutionModel();
+  // The config claim alone approves nothing, not even registration.
+  await expect(
+    model.approvals.accessFor(F62IM.schoolCtx, 'registration'),
+  ).resolves.toMatchObject({ allowed: false });
+
+  await model.approvals.recordApproval(F62IM.schoolCtx, {
+    organization_id: F62IM.SCHOOL,
+    intent_id: f62Intent(1),
+    outcome: 'registration',
+    scope: 'outcome',
+    status: 'approved',
+  });
+  await expect(
+    model.approvals.accessFor(F62IM.schoolCtx, 'registration'),
+  ).resolves.toMatchObject({ outcome: 'registration', allowed: true });
+  for (const outcome of [
+    'research',
+    'transcript',
+    'exams',
+    'tvet_competency',
+  ] as const) {
+    await expect(
+      model.approvals.accessFor(F62IM.schoolCtx, outcome),
+    ).resolves.toMatchObject({
+      outcome,
+      allowed: false,
+      refusal: 'outcome_not_approved',
+    });
+  }
+
+  const reads = model.calls.filter(
+    (c) => c.model === 'institution_outcome_approvals' && c.op === 'findFirst',
+  );
+  expect(reads.length).toBeGreaterThan(0);
+  for (const read of reads) {
+    expect(read.where).toMatchObject({
+      tenant_id: F62IM.TENANT,
+      organization_id: F62IM.SCHOOL,
+    });
+  }
+  expect(model.rowsOf('institution_outcome_approvals')).toHaveLength(1);
+});
+
+it('BP-BLUEPRINT-0494-001 BP-BLUEPRINT-0494-AC-001: Classification cannot be promoted without matrix evidence', async () => {
+  const claimed = { classification: { 'CLAIM-REG-001': 'approved' } };
+  const { service } = f62ConfigClaiming(claimed);
+  await expect(
+    service.getTenantConfig(F62IM.USER, F62IM.TENANT, F62IM.TENANT),
+  ).resolves.toEqual({ config: claimed });
+
+  const model = F62IM.buildInstitutionModel();
+  const claim = (intent: string, over: Record<string, unknown>) => ({
+    organization_id: F62IM.SCHOOL,
+    intent_id: intent,
+    claim_id: 'CLAIM-REG-001',
+    source_class: 'candidate' as const,
+    source_trace: ['BLUEPRINT.md#chapter-19'],
+    ...over,
+  }) as never;
+
+  await expect(
+    model.claims.recordClaim(
+      F62IM.schoolCtx,
+      claim(f62Intent(2), { requested_status: 'approved' }),
+    ),
+  ).rejects.toMatchObject({
+    response: { refusal: 'matrix_evidence_required' },
+  });
+  await expect(
+    model.claims.recordClaim(
+      F62IM.schoolCtx,
+      claim(f62Intent(3), {
+        source_class: 'sketch',
+        requested_status: 'implemented',
+      }),
+    ),
+  ).rejects.toBeInstanceOf(F62Unprocessable);
+  expect(model.rowsOf('institution_source_claims')).toHaveLength(0);
+
+  const stored = await model.claims.recordClaim(
+    F62IM.schoolCtx,
+    claim(f62Intent(4), {
+      source_class: 'normative',
+      requested_status: 'approved',
+      matrix_evidence_ref: 'MATRIX-ROW-7',
+    }),
+  );
+  expect(stored).toMatchObject({
+    source_trace: ['BLUEPRINT.md#chapter-19'],
+    requested_status: 'approved',
+    matrix_evidence_ref: 'MATRIX-ROW-7',
+  });
+  const audit = model.calls.find((c) => c.model === 'audit_logs');
+  expect(audit).toMatchObject({ op: 'create', inTransaction: true });
 });

@@ -53,7 +53,11 @@ class RecordingPostApiClient extends ApiClient {
   RecordingPostApiClient() : super(storage: FakeSecureStorage());
 
   @override
-  Future<Response<T>> post<T>(String path, {dynamic data}) async {
+  Future<Response<T>> post<T>(
+    String path, {
+    dynamic data,
+    Map<String, String>? headers,
+  }) async {
     posts.add((path: path, data: data));
     final g = gate;
     if (g != null) await g.future;

@@ -5,10 +5,12 @@ import {
   toCursorPage,
 } from '../common/keyset-pagination.helper';
 import { PrismaService } from '../prisma/prisma.service';
+import { labelSecurityAuditRow } from '../audit/audit-read-scope.helper';
 
 type SecurityAuditCursorRow = Record<string, unknown> & {
   id: string;
   created_at: Date | string | null;
+  assertion_class: string | null;
 };
 
 export async function listSecurityAuditPage(
@@ -68,7 +70,7 @@ export async function listSecurityAuditPage(
       prisma.$queryRaw<SecurityAuditCursorRow[]>(Prisma.sql`
         SELECT sae.id, sae.tenant_id, sae.user_id, sae.event_type,
                sae.severity, sae.description, sae.ip_address, sae.user_agent,
-               sae.metadata, sae.resolved, sae.created_at,
+               sae.metadata, sae.resolved, sae.created_at, sae.assertion_class,
                auth_user.email AS user_email
         FROM security_audit_events AS sae
         LEFT JOIN auth.users AS auth_user ON auth_user.id = sae.user_id
@@ -80,7 +82,9 @@ export async function listSecurityAuditPage(
         SELECT COUNT(*) AS total FROM security_audit_events
       `,
     ]);
-    return toCursorPage(rows, safeLimit, Number(totals[0]?.total ?? 0));
+    const page = toCursorPage(rows, safeLimit, Number(totals[0]?.total ?? 0));
+    // FR-011/FR-013 (feature 78): every row carries a visible evidence label.
+    return { ...page, data: page.data.map((row) => labelSecurityAuditRow(row)) };
   } catch (error) {
     logger.error(
       'getSecurityAuditLogs canonical security-event query failed',

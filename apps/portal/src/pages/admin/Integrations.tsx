@@ -32,6 +32,7 @@ import {
 } from "@/hooks/useIntegrations";
 import { MpesaConfigCard, MpesaFormState } from "./IntegrationsMpesaConfig";
 import { ApiKeysCard } from "./IntegrationsApiKeys";
+import { ProviderCallbackStatusCards } from "./provider-callbacks/ProviderCallbackStatusCards";
 import {
   EMAIL_INTEGRATION_AVAILABLE,
   SSO_INTEGRATION_AVAILABLE,
@@ -111,10 +112,11 @@ export default function Integrations() {
     // When already configured, secrets are preserve-on-empty (the backend never
     // returns them), so only require them on first-time setup.
     const secretsRequired = !mpesaSettings?.is_configured;
+    // The consumer key is write-only too (the finance view never returns it).
     if (
       !mpesaForm.shortcode ||
-      !mpesaForm.consumer_key ||
-      (secretsRequired && (!mpesaForm.consumer_secret || !mpesaForm.passkey))
+      (secretsRequired &&
+        (!mpesaForm.consumer_key || !mpesaForm.consumer_secret || !mpesaForm.passkey))
     ) {
       toast.error("Please fill in all required fields"); return;
     }
@@ -199,6 +201,8 @@ export default function Integrations() {
           );
         })}
       </Box>
+
+      <ProviderCallbackStatusCards />
 
       <MpesaConfigCard
         configRef={mpesaConfigRef}

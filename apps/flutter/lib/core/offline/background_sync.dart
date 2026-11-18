@@ -5,7 +5,10 @@ import 'package:workmanager/workmanager.dart';
 import '../../features/messaging/data/message_replay.dart' show MessageReplay;
 import '../../features/messaging/data/message_replay_dispatch.dart';
 import '../../features/messaging/repositories/messages_repository.dart';
+import '../../features/security/data/observation_replay.dart';
+import '../../features/security/data/round_observation_api.dart';
 import '../../features/security/data/security_api.dart';
+import '../../features/transport/data/transport_api.dart';
 import '../api/api_client.dart';
 import '../auth/app_secure_storage.dart';
 import '../auth/sync_session_fence.dart';
@@ -13,8 +16,8 @@ import '../database/app_database.dart';
 import '../services/file_upload_service.dart';
 import 'background_task_outcome.dart';
 import 'sync_queue.dart';
+import 'sync_queue_drift_store.dart';
 import 'sync_queue_isolate_lock.dart';
-import 'sync_queue_lock.dart';
 import 'sync_service.dart';
 
 /// Unique name + tag for the periodic background-sync task.
@@ -42,6 +45,7 @@ Future<int> runQueueFlush({
   CurrentTenantIdProvider? currentTenantId,
   FileUploadReplay? uploadReplay,
   MessageReplay? messageReplay,
+  SecurityObservationReplay? observationReplay,
 }) async {
   await queue.init();
   if (queue.pendingCount == 0) return 0;
@@ -55,6 +59,8 @@ Future<int> runQueueFlush({
     allowLegacyUnownedOperations: false,
     uploadReplay: uploadReplay ?? _backgroundUploadReplay(api, queue),
     messageReplay: messageReplay ?? _backgroundMessageReplay(api),
+    observationReplay:
+        observationReplay ?? buildObservationReplay(RoundObservationApi(api)),
   );
   return service.processQueue();
 }
@@ -69,6 +75,7 @@ MessageReplay _backgroundMessageReplay(ApiClient api) {
       repo,
       op,
       createIncident: SecurityApi(api).createIncident,
+      transportCapture: (queued) => TransportApi(api).send(queued),
     );
   };
 }
@@ -101,7 +108,7 @@ Future<bool> runBackgroundSyncTask({
 }) async {
   AppDatabase? database;
   try {
-    database = await (databaseFactory ?? AppDatabase.open)();
+    final opened = database = await (databaseFactory ?? AppDatabase.open)();
     return await reportBackgroundTaskOutcome(
       () async {
         // F-008: fence the background drain to the user whose session is current
@@ -111,10 +118,7 @@ Future<bool> runBackgroundSyncTask({
         await _rejectHiddenLegacyFence(storage, userId, tenantId);
         await runQueueFlush(
           api: ApiClient(storage: storage),
-          queue: SyncQueueManager(
-            storage: storage,
-            lock: SyncQueueLock(database: database),
-          ),
+          queue: driftSyncQueue(opened, legacyStorage: storage),
           currentUserId: () => userId,
           currentTenantId: () => tenantId,
         );

@@ -91,10 +91,18 @@ export class CreatePaymentPlanDto {
   // Constrain to the ISO 4217 shape here, where the value enters the system.
   // The transform keeps lower-case or padded client input working rather than
   // turning a cosmetic difference into a 400.
-  @ApiProperty({
-    description: 'ISO 4217 currency code — 3 letters (e.g. KES, USD, NGN)',
+  //
+  // FR-009 (feature 18): the stored currency is server-owned, taken from the
+  // linked invoice. This field is now an optional assertion only: a value that
+  // differs from the invoice currency is refused with FINANCE.CURRENCY.MISMATCH
+  // and it never sets the stored currency.
+  @ApiPropertyOptional({
+    description:
+      'Optional ISO 4217 assertion; must equal the linked invoice currency',
     example: 'KES',
+    nullable: false,
   })
+  @IsOptional()
   @IsCanonicalCurrencyCode()
-  currency!: string;
+  currency?: string;
 }

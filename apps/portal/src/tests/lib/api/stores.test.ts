@@ -21,13 +21,13 @@ import {
   fetchStoreItems,
   fetchAllStoreItemsForReport,
   fetchStoreItem,
-  updateStoreItemQuantity,
   fetchStoreTransactions,
   createStoreTransaction,
   adjustStock,
   fetchStoreRequisitions,
   processRequisition,
 } from '@/lib/api/stores';
+import * as storesApi from '@/lib/api/stores';
 
 function storeItem(overrides: Record<string, unknown> = {}) {
   return {
@@ -117,7 +117,7 @@ describe('api/stores', () => {
     const result = await fetchAllStoreItemsForReport('t1');
 
     expect(result).toHaveLength(101);
-    expect(result.at(-1)?.id).toBe('i101');
+    expect(result[result.length - 1]?.id).toBe('i101');
     expect(mockGet).toHaveBeenLastCalledWith('/assets/stores/items', {
       params: { search: undefined, limit: '100', page: '2' },
     });
@@ -131,12 +131,12 @@ describe('api/stores', () => {
     expect(result.name).toBe('Marker');
   });
 
-  it('updateStoreItemQuantity calls PATCH /assets/stores/items/:id with current_quantity', async () => {
-    const item = storeItem({ current_quantity: '75.00' });
-    mockPatch.mockResolvedValue({ data: item });
-    const result = await updateStoreItemQuantity('i1', 75);
-    expect(mockPatch).toHaveBeenCalledWith('/assets/stores/items/i1', { current_quantity: 75 });
-    expect(result.current_quantity).toBe('75.00');
+  // FR-009/FR-011: on-hand quantity is a read-only projection of the stock
+  // ledger; there is no client call that sets it (PATCH refuses it with
+  // STOCK.PROJECTION.READ_ONLY). Changes go through adjustStock.
+  it('exposes no client call that sets an item quantity directly', () => {
+    expect(storesApi).not.toHaveProperty('updateStoreItemQuantity');
+    expect(mockPatch).not.toHaveBeenCalled();
   });
 
   // ---- Transactions ----
@@ -163,12 +163,13 @@ describe('api/stores', () => {
     const txn = { id: 'tx1', item_id: 'i1', type: 'stock_in', quantity: 50 };
     mockPost.mockResolvedValue({ data: txn });
     const result = await createStoreTransaction('t1', {
+      intent_id: 'intent-tx1',
       item_id: 'i1',
       type: 'stock_in',
       quantity: 50,
       reason: 'Restocking',
     });
-    expect(mockPost).toHaveBeenCalledWith('/assets/stores/transactions', expect.objectContaining({ item_id: 'i1', type: 'stock_in' }));
+    expect(mockPost).toHaveBeenCalledWith('/assets/stores/transactions', expect.objectContaining({ intent_id: 'intent-tx1', item_id: 'i1', type: 'stock_in' }));
     expect(result.id).toBe('tx1');
   });
 

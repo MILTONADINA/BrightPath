@@ -4,7 +4,7 @@
 
 import { backendApi } from '../backend-api-client';
 import { fetchAllPlatformTenantRows } from './tenant-pages';
-import { fetchAllFilteredAuditLogs } from './audit-log-pages';
+import { controlPlaneAuditEntityTypes, fetchControlPlaneAuditPage } from './control-plane-audit';
 import { mapPlanCatalog, mapPlanFeatures, unwrapList, type BackendPlan } from './revenue-mappers';
 import { normalizeMrrData, normalizeMonthlyRevenue, normalizeOutstanding, normalizeRevenueByCountry, normalizeRevenueByPlan, normalizeTopTenants } from './revenue-response';
 import { requireCurrencyBuckets, requireExactWireMoney, requireRecord } from './exact-response';
@@ -151,16 +151,9 @@ export async function fetchTenantRegistryList(): Promise<TenantDirectoryItem[]> 
   return fetchAllPlatformTenantRows<TenantDirectoryItem>();
 }
 
-export async function platformSuspendTenant(tenantId: string): Promise<void> {
-  // Realigned to the canonical PATCH /platform/tenants/:id (UpdateTenantDto
-  // accepts status: 'suspended'); there is no dedicated /suspend sub-route.
-  await backendApi.patch(`/platform/tenants/${tenantId}`, { status: 'suspended' });
-}
-
-export async function platformActivateTenant(tenantId: string): Promise<void> {
-  // Realigned to PATCH /platform/tenants/:id with status: 'active'.
-  await backendApi.patch(`/platform/tenants/${tenantId}`, { status: 'active' });
-}
+// Suspend/activate through PATCH status is retired (feature 36 FR-022): a
+// tenant is restricted or lifted only through the separately catalogued
+// operations on /platform-admin/tenants/:id/restriction.
 
 export async function fetchTenantPrincipalUser(tenantId: string): Promise<{ id: string; full_name: string } | null> {
   const { data } = await backendApi.get<{ id: string; full_name: string } | null>(`/platform/tenants/${tenantId}/principal-user`);
@@ -196,18 +189,21 @@ export interface PlatformAuditLogFilters {
   search?: string;
 }
 
+// Feature 37 FR-002: repointed to the scoped GET /audit/search (operator =
+// control-plane facts only, no payload); see ./control-plane-audit.ts.
 export async function fetchPlatformAuditLogsFiltered(filters: PlatformAuditLogFilters): Promise<PlatformAuditLogEntry[]> {
-  return fetchAllFilteredAuditLogs<PlatformAuditLogEntry>(filters);
+  return fetchControlPlaneAuditPage(filters);
 }
 
+// GET /platform/audit-logs/actions scanned every tenant's audit rows and is
+// denied to the operator (FR-002). No control-plane action facet route exists
+// yet (open question s37), so the action filter is free text.
 export async function fetchAuditLogUniqueActions(): Promise<string[]> {
-  const { data } = await backendApi.get<string[]>('/platform/audit-logs/actions');
-  return data;
+  return [];
 }
 
 export async function fetchAuditLogUniqueEntityTypes(): Promise<string[]> {
-  const { data } = await backendApi.get<string[]>('/platform/audit-logs/entity-types');
-  return data;
+  return controlPlaneAuditEntityTypes();
 }
 
 // ============================================================================

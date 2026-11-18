@@ -207,3 +207,82 @@ describe('finance-gateway-settings.util', () => {
     });
   });
 });
+
+import { InternalServerErrorException } from '@nestjs/common';
+import {
+  decryptGatewaySettings,
+  gatewayErrorMessage,
+} from './finance-gateway-settings.util';
+
+describe('finance-gateway-settings.util decrypt and messages', () => {
+  it('returns an empty config when nothing is stored', () => {
+    const decrypt = jest.fn();
+    expect(decryptGatewaySettings(undefined, decrypt)).toEqual({});
+    expect(decryptGatewaySettings({}, decrypt)).toEqual({});
+    expect(decrypt).not.toHaveBeenCalled();
+  });
+  it('parses the decrypted blob', () => {
+    expect(
+      decryptGatewaySettings({ _enc: 'c' }, () => '{"passkey":"p"}'),
+    ).toEqual({ passkey: 'p' });
+  });
+  it('fails loud when decryption or parsing fails', () => {
+    expect(() =>
+      decryptGatewaySettings({ _enc: 'c' }, () => {
+        throw new Error('bad key');
+      }),
+    ).toThrow(InternalServerErrorException);
+    expect(() =>
+      decryptGatewaySettings({ _enc: 'c' }, () => 'not json'),
+    ).toThrow(InternalServerErrorException);
+  });
+  it('reports dispatch readiness for mpesa callback urls', () => {
+    const base = {
+      consumer_key: 'k',
+      consumer_secret: 's',
+      business_shortcode: '1',
+      passkey: 'p',
+    };
+    expect(isGatewayDispatchReady('mpesa', base)).toBe(false);
+    expect(
+      isGatewayDispatchReady('mpesa', { ...base, callback_url: 'not a url' }),
+    ).toBe(false);
+    expect(
+      isGatewayDispatchReady('mpesa', {
+        ...base,
+        callback_url: 'http://x.example/cb',
+      }),
+    ).toBe(false);
+    expect(
+      isGatewayDispatchReady('mpesa', {
+        ...base,
+        callback_url: 'https://x.example/cb',
+      }),
+    ).toBe(true);
+  });
+  it('falls back to secret presence for unknown gateways and checks stripe mode', () => {
+    expect(isGatewayReady('other', { secret_key: 'x' })).toBe(true);
+    expect(isGatewayReady('other', {})).toBe(false);
+    const stripe = {
+      publishable_key: 'pk_test_1',
+      secret_key: 'sk_test_1',
+      webhook_secret: 'whsec_1',
+    };
+    expect(isGatewayDispatchReady('stripe', stripe)).toBe(true);
+    expect(
+      isGatewayDispatchReady('stripe', { ...stripe, is_test_mode: false }),
+    ).toBe(false);
+    expect(
+      isGatewayDispatchReady('mtn', {
+        api_key: 'a',
+        collection_url: 'https://x',
+        currency: 'UGX',
+      }),
+    ).toBe(true);
+  });
+  it('uses a generic gateway error message', () => {
+    expect(gatewayErrorMessage(new Error('secret detail'))).toBe(
+      'Connection failed',
+    );
+  });
+});

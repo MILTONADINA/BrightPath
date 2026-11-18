@@ -9,6 +9,15 @@ import 'package:built_value/serializer.dart';
 import 'package:dio/dio.dart';
 
 import 'package:brightpath_api/src/api_util.dart';
+import 'package:brightpath_api/src/model/api_dto_errors_contract_controller_report200_response.dart';
+import 'package:brightpath_api/src/model/health_admin_checks_controller_check_integrations200_response.dart';
+import 'package:brightpath_api/src/model/health_admin_checks_controller_check_security200_response.dart';
+import 'package:brightpath_api/src/model/health_admin_controller_check_data_integrity200_response.dart';
+import 'package:brightpath_api/src/model/health_admin_controller_check_performance200_response.dart';
+import 'package:brightpath_api/src/model/health_admin_controller_check_rls_policies200_response.dart';
+import 'package:brightpath_api/src/model/health_controller_get_database_connectivity200_response.dart';
+import 'package:brightpath_api/src/model/health_controller_get_database_health200_response.dart';
+import 'package:brightpath_api/src/model/health_controller_get_health200_response.dart';
 
 class HealthApi {
   final Dio _dio;
@@ -16,6 +25,111 @@ class HealthApi {
   final Serializers _serializers;
 
   const HealthApi(this._dio, this._serializers);
+
+  /// Report which routes lack a request DTO or response schema
+  ///
+  ///
+  /// Parameters:
+  /// * [limit]
+  /// * [after] - Opaque keyset cursor: next_cursor of the previous page
+  /// * [violation] - Only operations carrying this violation
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [ApiDtoErrorsContractControllerReport200Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<ApiDtoErrorsContractControllerReport200Response>>
+  apiDtoErrorsContractControllerReport({
+    int? limit = 25,
+    String? after,
+    String? violation,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/health/api-contract';
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+        ],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _queryParameters = <String, dynamic>{
+      if (limit != null)
+        r'limit': encodeQueryParameter(
+          _serializers,
+          limit,
+          const FullType(int),
+        ),
+      if (after != null)
+        r'after': encodeQueryParameter(
+          _serializers,
+          after,
+          const FullType(String),
+        ),
+      if (violation != null)
+        r'violation': encodeQueryParameter(
+          _serializers,
+          violation,
+          const FullType(String),
+        ),
+    };
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      queryParameters: _queryParameters,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    ApiDtoErrorsContractControllerReport200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                ApiDtoErrorsContractControllerReport200Response,
+              ),
+            ) as ApiDtoErrorsContractControllerReport200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<ApiDtoErrorsContractControllerReport200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
 
   /// Check integration readiness
   ///
@@ -28,9 +142,10 @@ class HealthApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [HealthAdminChecksControllerCheckIntegrations200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> healthAdminChecksControllerCheckIntegrations({
+  Future<Response<HealthAdminChecksControllerCheckIntegrations200Response>>
+  healthAdminChecksControllerCheckIntegrations({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -59,7 +174,38 @@ class HealthApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    HealthAdminChecksControllerCheckIntegrations200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                HealthAdminChecksControllerCheckIntegrations200Response,
+              ),
+            ) as HealthAdminChecksControllerCheckIntegrations200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<HealthAdminChecksControllerCheckIntegrations200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Check security settings
@@ -73,9 +219,10 @@ class HealthApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [HealthAdminChecksControllerCheckSecurity200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> healthAdminChecksControllerCheckSecurity({
+  Future<Response<HealthAdminChecksControllerCheckSecurity200Response>>
+  healthAdminChecksControllerCheckSecurity({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -104,7 +251,38 @@ class HealthApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    HealthAdminChecksControllerCheckSecurity200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                HealthAdminChecksControllerCheckSecurity200Response,
+              ),
+            ) as HealthAdminChecksControllerCheckSecurity200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<HealthAdminChecksControllerCheckSecurity200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Check data integrity
@@ -118,9 +296,10 @@ class HealthApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [HealthAdminControllerCheckDataIntegrity200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> healthAdminControllerCheckDataIntegrity({
+  Future<Response<HealthAdminControllerCheckDataIntegrity200Response>>
+  healthAdminControllerCheckDataIntegrity({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -149,7 +328,38 @@ class HealthApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    HealthAdminControllerCheckDataIntegrity200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                HealthAdminControllerCheckDataIntegrity200Response,
+              ),
+            ) as HealthAdminControllerCheckDataIntegrity200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<HealthAdminControllerCheckDataIntegrity200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Check query performance
@@ -163,9 +373,10 @@ class HealthApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [HealthAdminControllerCheckPerformance200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> healthAdminControllerCheckPerformance({
+  Future<Response<HealthAdminControllerCheckPerformance200Response>>
+  healthAdminControllerCheckPerformance({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -194,7 +405,38 @@ class HealthApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    HealthAdminControllerCheckPerformance200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                HealthAdminControllerCheckPerformance200Response,
+              ),
+            ) as HealthAdminControllerCheckPerformance200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<HealthAdminControllerCheckPerformance200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Check RLS policy status
@@ -208,9 +450,10 @@ class HealthApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [HealthAdminControllerCheckRlsPolicies200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> healthAdminControllerCheckRlsPolicies({
+  Future<Response<HealthAdminControllerCheckRlsPolicies200Response>>
+  healthAdminControllerCheckRlsPolicies({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -239,7 +482,38 @@ class HealthApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    HealthAdminControllerCheckRlsPolicies200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                HealthAdminControllerCheckRlsPolicies200Response,
+              ),
+            ) as HealthAdminControllerCheckRlsPolicies200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<HealthAdminControllerCheckRlsPolicies200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Database connectivity check
@@ -253,9 +527,10 @@ class HealthApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [HealthControllerGetDatabaseConnectivity200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> healthControllerGetDatabaseConnectivity({
+  Future<Response<HealthControllerGetDatabaseConnectivity200Response>>
+  healthControllerGetDatabaseConnectivity({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -284,7 +559,38 @@ class HealthApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    HealthControllerGetDatabaseConnectivity200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                HealthControllerGetDatabaseConnectivity200Response,
+              ),
+            ) as HealthControllerGetDatabaseConnectivity200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<HealthControllerGetDatabaseConnectivity200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Full database health check
@@ -298,9 +604,10 @@ class HealthApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [HealthControllerGetDatabaseHealth200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> healthControllerGetDatabaseHealth({
+  Future<Response<HealthControllerGetDatabaseHealth200Response>>
+  healthControllerGetDatabaseHealth({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -329,7 +636,38 @@ class HealthApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    HealthControllerGetDatabaseHealth200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                HealthControllerGetDatabaseHealth200Response,
+              ),
+            ) as HealthControllerGetDatabaseHealth200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<HealthControllerGetDatabaseHealth200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Detailed health check for monitoring
@@ -383,9 +721,10 @@ class HealthApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [HealthControllerGetHealth200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> healthControllerGetHealth({
+  Future<Response<HealthControllerGetHealth200Response>>
+  healthControllerGetHealth({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -409,7 +748,38 @@ class HealthApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    HealthControllerGetHealth200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                HealthControllerGetHealth200Response,
+              ),
+            ) as HealthControllerGetHealth200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<HealthControllerGetHealth200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// A student&#39;s aggregated health profile

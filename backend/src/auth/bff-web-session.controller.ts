@@ -11,17 +11,13 @@ import {
   UnauthorizedException,
   UseGuards,
 } from '@nestjs/common';
-import {
-  ApiCookieAuth,
-  ApiNoContentResponse,
-  ApiOkResponse,
-  ApiOperation,
-  ApiTags,
-} from '@nestjs/swagger';
+import { ApiCookieAuth, ApiNoContentResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
 import { SkipSubscription } from '../common/decorators/skip-subscription.decorator';
 import { SkipIdempotency } from '../common/skip-idempotency.decorator';
+import { AbuseBudget } from '../common/abuse-budget/abuse-budget.decorator';
+import { AUTH_LOGIN_BUDGET } from '../common/abuse-budget/abuse-budget-routes.helper';
 import { BffRoute } from './bff-route-mode.decorator';
 import { Public } from './public.decorator';
 import { SupabaseGuard } from './supabase.guard';
@@ -30,6 +26,7 @@ import {
   BffSessionApiErrors,
   BFF_SESSION_SECURITY,
 } from './bff-web-session.swagger';
+import { CredentialChannels } from '../common/guards/credential-channel.decorator';
 import {
   BFF_WEB_SESSION_RUNTIME,
   type BffWebSessionRuntime,
@@ -40,19 +37,17 @@ import {
   type BffPrincipal,
 } from './bff-web-session.response';
 import { BffLoginDto, BffSessionStatusDto } from './dto/bff-web-session.dto';
+import { PasswordLoginBudgetGuard } from '../auth-ceremonies/password-login-budget.guard';
 
 /**
- * ADR-005 portal session endpoints, served under the global `api/v1` prefix.
- * Registered by AuthModule only when BFF_WEB_SESSION_ENABLED=true (INV-SEC-035);
- * when the switch is off these routes do not exist and answer 404 by default.
- * When registered, every route is gated by BffIntakeGate.
- *
- * Session ceremonies opt out of the global idempotency cache (SkipIdempotency):
- * their callers are identified only by the session cookie, which the
- * interceptor cannot see, so a shared Idempotency-Key must never replay one
- * session's response to another.
+ * ADR-005 portal session endpoints under `api/v1`; registered only when
+ * BFF_WEB_SESSION_ENABLED=true (INV-SEC-035), gated by BffIntakeGate and
+ * BFF_SESSION-only (FR-010). SkipIdempotency: callers are known only by the
+ * session cookie, so a shared Idempotency-Key must never replay one session's
+ * response to another. Login: feature-34 and feature-55 abuse budgets.
  */
 @ApiTags('Auth')
+@CredentialChannels('BFF_SESSION')
 @SkipSubscription()
 @SkipIdempotency()
 @Controller('auth/web-session')
@@ -78,11 +73,13 @@ export class BffWebSessionController {
   @BffRoute('login')
   @HttpCode(200)
   @Throttle({ long: { ttl: 60000, limit: 10 } })
+  @UseGuards(PasswordLoginBudgetGuard)
+  @AbuseBudget(AUTH_LOGIN_BUDGET)
   @ApiOperation({
     summary: 'Portal password login; sets the opaque session cookie',
   })
   @ApiOkResponse({ type: BffSessionStatusDto })
-  @BffSessionApiErrors(400, 401, 403, 429)
+  @BffSessionApiErrors(400, 401, 403, 429, 503)
   async login(
     @Body() dto: BffLoginDto,
     @Res({ passthrough: true }) res: Response,

@@ -13,7 +13,6 @@ vi.mock('@/lib/api/disciplinary', () => ({
   updateIncidentById: vi.fn().mockResolvedValue({}),
   resolveIncident: vi.fn().mockResolvedValue({}),
   markParentNotified: vi.fn().mockResolvedValue({}),
-  deleteIncident: vi.fn().mockResolvedValue(undefined),
   addDisciplinaryAction: vi.fn().mockResolvedValue({}),
   updateAction: vi.fn().mockResolvedValue({}),
   completeAction: vi.fn().mockResolvedValue({}),

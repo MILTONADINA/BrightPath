@@ -84,6 +84,10 @@ services:
       GOTRUE_SITE_URL: ${SITE_URL:-}
       GOTRUE_URI_ALLOW_LIST: ${ADDITIONAL_REDIRECT_URLS:-}
       GOTRUE_DISABLE_SIGNUP: ${DISABLE_SIGNUP:-true}
+      # SEC-F12: without this GoTrue applies no per-client rate limit at all ("request does not have a value for
+      # the rate limiting header, rate limiting is not applied"). Caddy sets X-BP-Client-IP from CF-Connecting-IP
+      # and rejects /auth/v1 requests without it. The limits themselves are GoTrue's defaults (GOTRUE_RATE_LIMIT_*).
+      GOTRUE_RATE_LIMIT_HEADER: X-BP-Client-IP
       GOTRUE_JWT_ADMIN_ROLES: service_role
       GOTRUE_JWT_AUD: authenticated
       GOTRUE_JWT_DEFAULT_GROUP_NAME: authenticated

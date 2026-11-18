@@ -5,7 +5,8 @@
 // tenant solely by
 //     .from("whatsapp_settings").select("tenant_id")
 //       .eq("phone_number_id", phoneNumberId).eq("is_active", true)
-// with a legacy fallback over `tenants.settings.whatsapp.phone_number_id`.
+// (its legacy `tenants.settings.whatsapp` fallback is retired, DEC-SETTINGS;
+// the legacy claim check below stays as a conservative uniqueness guard).
 // store-integration-credentials persisted a CLIENT-SUPPLIED phoneNumberId with
 // `is_active` defaulting to true and performed no ownership check at all, and
 // the table is unique on `tenant_id` only (see

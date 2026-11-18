@@ -7,8 +7,7 @@ import 'core/database/app_database.dart';
 import 'core/database/database_provider.dart';
 import 'core/monitoring/error_handlers.dart';
 import 'core/monitoring/sentry_service.dart';
-import 'core/offline/sync_queue.dart';
-import 'core/offline/sync_queue_lock.dart';
+import 'core/offline/sync_queue_drift_store.dart';
 import 'core/offline/sync_service.dart';
 
 Future<void> main() async {
@@ -42,7 +41,9 @@ Future<void> _startApplication() async {
   // The queue must be initialised (loading persisted operations) before the
   // widget tree accesses syncQueueProvider. This ensures Riverpod consumers
   // and the deferred SyncService share the same instance.
-  final syncQueue = SyncQueueManager(lock: SyncQueueLock(database: db));
+  // Feature 27 FR-005: allowlisted Drift records; the legacy secure-storage
+  // blob is migrated once and deleted.
+  final syncQueue = driftSyncQueue(db);
   await syncQueue.init();
 
   // ── Non-critical init deferred to after first frame ─────────────────────

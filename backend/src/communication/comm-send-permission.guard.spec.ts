@@ -1,3 +1,4 @@
+import { COMM_CAPABILITY_NOT_GRANTED } from './outbox/comm-capability-grants';
 import { ExecutionContext, ForbiddenException } from '@nestjs/common';
 import { GUARDS_METADATA, MODULE_METADATA } from '@nestjs/common/constants';
 import { Reflector } from '@nestjs/core';
@@ -152,6 +153,7 @@ describe('CommSendPermissionGuard (CanActivate)', () => {
     user_roles: { findMany: jest.Mock };
     $queryRaw: jest.Mock;
   };
+  let grants: { isGranted: jest.Mock };
 
   const makeContext = (request: Record<string, unknown>): ExecutionContext =>
     ({
@@ -182,9 +184,13 @@ describe('CommSendPermissionGuard (CanActivate)', () => {
       user_roles: { findMany: jest.fn().mockResolvedValue([]) },
       $queryRaw: jest.fn().mockResolvedValue([{ count: 1 }]),
     };
+    // FR-024: the capability is the authority. These cases exercise the matrix
+    // NARROWING that runs only after a granted capability, so the source grants.
+    grants = { isGranted: jest.fn().mockResolvedValue(true) };
     guard = new CommSendPermissionGuard(
       reflector as unknown as Reflector,
       prisma as unknown as PrismaService,
+      grants,
     );
   });
 
@@ -522,7 +528,7 @@ describe('CommSendPermissionGuard (CanActivate)', () => {
     expect(prisma.user_roles.findMany).not.toHaveBeenCalled();
   });
 
-  it('enforces an assigned-role denial when authentication omitted the sender id', async () => {
+  it('FR-024: refuses a send whose authentication omitted the sender id before any matrix read', async () => {
     reflector.getAllAndOverride.mockReturnValue({
       kind: 'send',
       channel: 'sms',
@@ -535,11 +541,15 @@ describe('CommSendPermissionGuard (CanActivate)', () => {
       user: { tenant_id: 'tenant-1' },
     };
 
-    await expect(
-      guard.canActivate(makeContext(request)),
-    ).rejects.toBeInstanceOf(ForbiddenException);
+    // A capability is held by an actor; with no actor there is nothing to grant.
+    await expect(guard.canActivate(makeContext(request))).rejects.toThrow(
+      COMM_CAPABILITY_NOT_GRANTED,
+    );
+    expect(grants.isGranted).not.toHaveBeenCalled();
     expect(prisma.user_roles.findMany).not.toHaveBeenCalled();
-    expect(prisma.communication_role_permissions.findMany).toHaveBeenCalled();
+    expect(
+      prisma.communication_role_permissions.findMany,
+    ).not.toHaveBeenCalled();
     expect(prisma.$queryRaw).not.toHaveBeenCalled();
   });
 
@@ -744,10 +754,13 @@ describe('CommSendPermissionGuard (CanActivate)', () => {
     ).not.toHaveBeenCalled();
   });
 
-  it('allows platform-scope callers with no tenant context (matrix is tenant-scoped)', async () => {
+  it('FR-024: refuses a caller with no tenant context (no grant to hold), before the matrix', async () => {
     reflector.getAllAndOverride.mockReturnValue({ kind: 'send' });
     const request = { user: { sub: 'u-1' }, body: {} };
-    await expect(guard.canActivate(makeContext(request))).resolves.toBe(true);
+    await expect(guard.canActivate(makeContext(request))).rejects.toThrow(
+      COMM_CAPABILITY_NOT_GRANTED,
+    );
+    expect(grants.isGranted).not.toHaveBeenCalled();
     expect(
       prisma.communication_role_permissions.findMany,
     ).not.toHaveBeenCalled();

@@ -27,6 +27,10 @@ import {
   setIdentityUsername,
 } from './auth-identity.helpers';
 import { consumeFreshReauthProof } from './auth-reauth-proof.helper';
+import { ProjectedResponse } from '../common/validation/response-projection';
+import { rethrowLogged } from './auth-response-logging.helper';
+import * as R from './dto/auth-identity-response.dto';
+import * as C from './dto/auth-common-response.dto';
 
 @ApiTags('Auth')
 @ApiBearerAuth('supabase-jwt')
@@ -43,6 +47,7 @@ export class AuthIdentityController {
   // Declared BEFORE @Get('identity/:userId') — else :userId swallows this path.
   @Get('identity/by-username')
   @ApiOperation({ summary: 'Get identity by username (own tenant only)' })
+  @ProjectedResponse(R.ApiDtoErrorsIdentityByUsernameResponseDto)
   @SkipRoles()
   async getIdentityByUsername(
     @Request() req: AuthenticatedRequest,
@@ -53,25 +58,18 @@ export class AuthIdentityController {
     if (!tenantId || typeof username !== 'string' || username.length === 0) {
       return null;
     }
-    try {
-      return await findIdentityByUsername(
-        this.prisma,
-        tenantId,
-        req.user.sub,
-        username,
-      );
-    } catch (error) {
-      this.logger.error(
-        'getIdentityByUsername failed',
-        (error as Error)?.message || error,
-      );
-      // INV-TRUTH-001: a failed lookup is distinct from a successful not-found.
-      throw error;
-    }
+    // INV-TRUTH-001: a failed lookup is distinct from a successful not-found.
+    return findIdentityByUsername(
+      this.prisma,
+      tenantId,
+      req.user.sub,
+      username,
+    ).catch(rethrowLogged(this.logger, 'getIdentityByUsername failed'));
   }
 
   @Get('identity/:userId')
   @ApiOperation({ summary: 'Get identity by user ID (own tenant only)' })
+  @ProjectedResponse(R.ApiDtoErrorsIdentityResponseDto)
   @SkipRoles()
   async getIdentityById(
     @Request() req: AuthenticatedRequest,
@@ -85,20 +83,15 @@ export class AuthIdentityController {
         'Identity lookup is limited to your account',
       );
     }
-    try {
-      return await findIdentityById(this.prisma, tenantId, userId);
-    } catch (error) {
-      this.logger.error(
-        'getIdentityById failed',
-        (error as Error)?.message || error,
-      );
-      // INV-TRUTH-001: a failed lookup is distinct from a successful not-found.
-      throw error;
-    }
+    // INV-TRUTH-001: a failed lookup is distinct from a successful not-found.
+    return findIdentityById(this.prisma, tenantId, userId).catch(
+      rethrowLogged(this.logger, 'getIdentityById failed'),
+    );
   }
 
   @Post('identity/set-username')
   @ApiOperation({ summary: 'Set username for a user' })
+  @ProjectedResponse(C.ApiDtoErrorsSuccessResponseDto, { created: true })
   // Self-only by construction (keys on req.user.sub); @SkipRoles is the policy.
   @SkipRoles()
   async setUsername(
@@ -124,6 +117,7 @@ export class AuthIdentityController {
 
   @Post('identity/:userId/reauth')
   @ApiOperation({ summary: 'Record a fresh re-authentication for the caller' })
+  @ProjectedResponse(C.ApiDtoErrorsSuccessMessageResponseDto, { created: true })
   @SkipRoles()
   async triggerReauth(
     @Request() req: AuthenticatedRequest,

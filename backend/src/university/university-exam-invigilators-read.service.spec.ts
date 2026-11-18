@@ -62,6 +62,43 @@ describe('UniversityExamInvigilatorsReadService', () => {
     ]);
   });
 
+  it('WIRE-INVIGILATOR-STATES filters by lifecycle state and returns the version', async () => {
+    prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+    prisma.university_exam_invigilators.findMany.mockResolvedValue([
+      {
+        id: 'i3',
+        tenant_id: 't1',
+        tertiary_exam_timetable_id: 'tt1',
+        staff_id: null,
+        exam_venue_id: null,
+        lifecycle_status: 'confirmed',
+        lifecycle_version: 3,
+        created_at: new Date('2026-01-01'),
+        updated_at: new Date('2026-01-02'),
+      },
+    ]);
+
+    const result = await service.listInvigilators(context, 'tt1', 'confirmed');
+
+    expect(prisma.university_exam_invigilators.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          tenant_id: 't1',
+          tertiary_exam_timetable_id: 'tt1',
+          lifecycle_status: 'confirmed',
+        },
+        take: 100,
+      }),
+    );
+    expect(result).toEqual([
+      expect.objectContaining({
+        id: 'i3',
+        lifecycle_status: 'confirmed',
+        lifecycle_version: 3,
+      }),
+    ]);
+  });
+
   it('scopes by tenant only when no timetableId filter is given', async () => {
     prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
     prisma.university_exam_invigilators.findMany.mockResolvedValue([]);

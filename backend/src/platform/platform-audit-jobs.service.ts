@@ -1,21 +1,29 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, Optional } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { isUndefinedTableError } from '../common/pg-error.util';
 import { findScheduledJobTenantId } from './platform-audit-tenant.helper';
 import { listSecurityAuditPage } from './platform-security-audit-pagination.helper';
+import { authoritativeAuditLogSql } from '../audit/audit-read-scope.helper';
+import { PlatformReleaseReadinessReader } from './platform-release-readiness.helper';
 
 @Injectable()
 export class PlatformAuditJobsService {
   private readonly logger = new Logger(PlatformAuditJobsService.name);
 
-  constructor(private prisma: PrismaService) {}
+  private readonly releaseReader: PlatformReleaseReadinessReader;
+
+  constructor(
+    private prisma: PrismaService,
+    @Optional() releaseReader?: PlatformReleaseReadinessReader,
+  ) {
+    this.releaseReader = releaseReader ?? new PlatformReleaseReadinessReader();
+  }
 
   // ===== AUDIT LOGS =====
 
   async getAuditLogs(limit = 100) {
-    // Cap the client-supplied limit (1..500) so a huge `take` can't be used to
-    // pull the entire audit table at scale, matching the sibling methods.
-    const safeLimit = Math.min(Math.max(1, Number(limit) || 100), 500);
+    // FR-012 (feature 78): interactive audit reads page at 100 or fewer.
+    const safeLimit = Math.min(Math.max(1, Number(limit) || 100), 100);
     return this.prisma.audit_log_entries.findMany({
       orderBy: { created_at: 'desc' },
       take: safeLimit,
@@ -101,6 +109,9 @@ export class PlatformAuditJobsService {
    *   - functions: confirms a core RPC exists in pg_proc — "healthy" | "down"
    *   - storage:   Supabase Storage env presence — "healthy" | "unconfigured"
    * A probe failure is surfaced, never swallowed into a green status.
+   * Feature 35 US-35.5: `release` adds artifact identity (git tree hash),
+   * catalogue digest and release authority state ("down" while ADR-007 is
+   * unaccepted) from the verified manifest file; never a secret.
    */
   async getSystemHealth() {
     const lastChecked = new Date().toISOString();
@@ -108,8 +119,9 @@ export class PlatformAuditJobsService {
     const database = await this.probeDatabase();
     const functions = await this.probeFunctions();
     const storage = this.probeStorage();
+    const release = await this.releaseReader.healthIdentity();
 
-    return { database, storage, functions, lastChecked };
+    return { database, storage, functions, release, lastChecked };
   }
 
   /** DB connectivity probe — "healthy" when a trivial round-trip succeeds. */
@@ -162,10 +174,10 @@ export class PlatformAuditJobsService {
   }
 
   async getLiveActivityFeed(limit = 50) {
-    const safeLimit = Math.min(Math.max(1, Number(limit) || 50), 500);
+    // FR-012/FR-013 (feature 78): authoritative facts only, at most 100 rows.
+    const safeLimit = Math.min(Math.max(1, Number(limit) || 50), 100);
     try {
-      return await this.prisma
-        .$queryRaw`SELECT * FROM audit_logs ORDER BY created_at DESC LIMIT ${safeLimit}`;
+      return await this.prisma.$queryRaw`SELECT * FROM audit_logs WHERE ${authoritativeAuditLogSql()} ORDER BY created_at DESC LIMIT ${safeLimit}`;
     } catch (error) {
       this.logger.error(
         'getLiveActivityFeed failed',

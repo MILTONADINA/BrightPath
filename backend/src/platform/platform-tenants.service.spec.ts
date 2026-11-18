@@ -1,13 +1,23 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { ConflictException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PlatformTenantsService } from './platform-tenants.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { SubscriptionCacheService } from '../subscriptions/subscription-cache.service';
+import { SlugClaimService } from './tenant-lifecycle/slug-claim.service';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
 import { encodeCreatedAtCursor } from '../common/keyset-pagination.helper';
 
-describe('PlatformTenantsService create/delete', () => {
+const ACTOR = 'actor-1';
+
+/**
+ * Feature 36 (FR-006, FR-020, FR-022, FR-024): tenant create reserves and
+ * confirms a slug claim in the create transaction (no find-then-suffix), the
+ * status/decommission/subscription-upsert bypasses are retired in favour of the
+ * catalogued lifecycle operations (legacy-bypass-retired.US-36.2.spec.ts).
+ */
+describe('PlatformTenantsService create/update', () => {
   let service: PlatformTenantsService;
-  let subscriptionCache: { invalidateTenantCache: jest.Mock };
+  let slugClaims: { reserveInTx: jest.Mock; transitionInTx: jest.Mock };
   let prisma: {
     tenants: {
       findUnique: jest.Mock;
@@ -17,6 +27,8 @@ describe('PlatformTenantsService create/delete', () => {
       delete: jest.Mock;
       update: jest.Mock;
     };
+    tenant_subscription: { findUnique: jest.Mock; update: jest.Mock; create: jest.Mock };
+    $transaction: jest.Mock;
   };
 
   beforeEach(async () => {
@@ -34,88 +46,83 @@ describe('PlatformTenantsService create/delete', () => {
         update: jest.fn(),
         create: jest.fn(),
       },
-      user_roles: { findFirst: jest.fn() },
-      profiles: { findFirst: jest.fn() },
+      $transaction: jest.fn(),
     };
-    subscriptionCache = {
-      invalidateTenantCache: jest.fn().mockResolvedValue(undefined),
+    prisma.$transaction.mockImplementation(async (fn: (tx: unknown) => unknown) => fn(prisma));
+    slugClaims = {
+      reserveInTx: jest.fn().mockResolvedValue({ id: 'claim-1', state: 'reserved' }),
+      transitionInTx: jest.fn().mockResolvedValue({ id: 'claim-1', state: 'confirmed' }),
     };
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         PlatformTenantsService,
         { provide: PrismaService, useValue: prisma },
-        { provide: SubscriptionCacheService, useValue: subscriptionCache },
+        { provide: SlugClaimService, useValue: slugClaims },
       ],
     }).compile();
     service = module.get(PlatformTenantsService);
   });
 
   it('derives a slug from the name and creates with sane defaults', async () => {
-    prisma.tenants.findUnique.mockResolvedValue(null);
     prisma.tenants.create.mockImplementation(({ data }) => ({
       id: 't-1',
       ...data,
     }));
 
-    const res = await service.createTenant({
-      name: 'Bright Academy!!',
-      country_code: 'ke',
-    });
+    const res = await service.createTenant(
+      { name: 'Bright Academy!!', country_code: 'ke' },
+      ACTOR,
+    );
 
     const arg = prisma.tenants.create.mock.calls[0][0].data;
     expect(arg.slug).toBe('bright-academy');
     expect(arg.country_code).toBe('KE');
     expect(arg.currency).toBe('KES');
     expect(arg.type).toBe('k12');
+    expect(arg.domain).toBeNull();
     expect(res.id).toBe('t-1');
+    // FR-024: the exact slug is reserved and confirmed in the same transaction.
+    expect(slugClaims.reserveInTx).toHaveBeenCalledWith(
+      prisma, 't-1', ACTOR, expect.objectContaining({ slug: 'bright-academy' }), expect.any(Date),
+    );
+    expect(slugClaims.transitionInTx).toHaveBeenCalledWith(
+      prisma, 'confirm', 't-1', 'claim-1', ACTOR, expect.objectContaining({ intent_id: expect.any(String) }), expect.any(Date),
+    );
   });
 
-  it('suffixes the slug when the base slug is taken', async () => {
-    prisma.tenants.findUnique
-      .mockResolvedValueOnce({ id: 'existing' })
-      .mockResolvedValueOnce(null);
-    prisma.tenants.create.mockImplementation(({ data }) => data);
+  it('answers a taken slug with the uniform 409 slug conflict and never suffixes it', async () => {
+    prisma.tenants.create.mockRejectedValue(
+      new Prisma.PrismaClientKnownRequestError('unique', { code: 'P2002', clientVersion: 'test' }),
+    );
 
-    const res = await service.createTenant({
-      name: 'Acme',
-      country_code: 'KE',
-    });
-    expect(res.slug).toBe('acme-1');
+    const error = await service
+      .createTenant({ name: 'Acme', country_code: 'KE' }, ACTOR)
+      .catch((e: unknown) => e);
+
+    expect(error).toBeInstanceOf(DomainException);
+    expect((error as DomainException).getStatus()).toBe(409);
+    expect((error as DomainException).code).toBe(ErrorCode.SLUG_CONFLICT);
+    expect(prisma.tenants.create).toHaveBeenCalledTimes(1);
+    expect(prisma.tenants.create.mock.calls[0][0].data.slug).toBe('acme');
   });
 
-  it('throws when no unique slug can be derived', async () => {
-    prisma.tenants.findUnique.mockResolvedValue({ id: 'always-taken' });
+  it('refuses a slug that cannot be a DNS label before any write', async () => {
     await expect(
-      service.createTenant({ name: 'Dup', country_code: 'KE' }),
-    ).rejects.toBeInstanceOf(ConflictException);
+      service.createTenant({ name: '!!', country_code: 'KE' }, ACTOR),
+    ).rejects.toMatchObject({ code: ErrorCode.VALIDATION_FIELD_INVALID });
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+    expect(prisma.tenants.create).not.toHaveBeenCalled();
   });
 
-  it('REGRESSION: reactivating a tenant clears is_active, not just status', async () => {
-    // assertTenantActive refuses on EITHER signal and the decommission write
-    // sets both, but PATCH wrote status alone and UpdateTenantDto has no
-    // is_active field — so nothing could ever clear the flag and a
-    // "reversible" decommission locked out an entire school permanently,
-    // recoverable only by direct SQL.
-    prisma.tenants.update.mockResolvedValue({ id: 't-1' });
-
-    await service.updateTenant('t-1', { status: 'active' });
-
-    expect(prisma.tenants.update).toHaveBeenCalledWith({
-      where: { id: 't-1' },
-      data: expect.objectContaining({ status: 'active', is_active: true }),
-    });
-  });
-
-  it('keeps is_active false when the status is itself an inactive one', async () => {
-    prisma.tenants.update.mockResolvedValue({ id: 't-1' });
-
-    await service.updateTenant('t-1', { status: 'suspended' });
-
-    expect(prisma.tenants.update).toHaveBeenCalledWith({
-      where: { id: 't-1' },
-      data: expect.objectContaining({ status: 'suspended', is_active: false }),
-    });
-  });
+  it.each([['active'], ['suspended']])(
+    'FR-022: refuses a direct status write (%s) and writes nothing',
+    async (status) => {
+      await expect(
+        service.updateTenant('t-1', { status } as unknown as { name?: string }),
+      ).rejects.toMatchObject({ code: ErrorCode.PLATFORM_LEGACY_OPERATION_RETIRED });
+      expect(prisma.tenants.update).not.toHaveBeenCalled();
+    },
+  );
 
   it('does not touch is_active when the caller is not changing status', async () => {
     prisma.tenants.update.mockResolvedValue({ id: 't-1' });
@@ -123,37 +130,19 @@ describe('PlatformTenantsService create/delete', () => {
     await service.updateTenant('t-1', { name: 'Renamed' });
 
     const data = prisma.tenants.update.mock.calls.at(-1)![0].data;
+    expect(data).toEqual({ name: 'Renamed' });
     expect(data).not.toHaveProperty('is_active');
   });
 
-  it('REGRESSION: DECOMMISSIONS a tenant instead of hard-deleting it', async () => {
-    // 325 tables carry ON DELETE CASCADE to tenants(id), so the old
-    // prisma.tenants.delete() erased an entire school — students, grades,
-    // payments, medical records — from one unconfirmed DELETE, with no
-    // dependant count and nothing to restore from (tenants has no deleted_at).
-    // This spec previously ASSERTED that behaviour, which is how it survived.
-    prisma.tenants.findUnique.mockResolvedValue({ id: 'd-1' });
-    prisma.tenants.update.mockResolvedValue({ id: 'd-1' });
-
-    const res = await service.deleteTenant('d-1');
-
+  it('FR-020: exposes no hard-delete or decommission write (retain-and-restrict)', () => {
+    const surface = service as unknown as Record<string, unknown>;
+    expect(surface.deleteTenant).toBeUndefined();
     expect(prisma.tenants.delete).not.toHaveBeenCalled();
-    expect(prisma.tenants.update).toHaveBeenCalledWith({
-      where: { id: 'd-1' },
-      data: expect.objectContaining({
-        status: 'decommissioned',
-        is_active: false,
-      }),
-    });
-    expect(res).toEqual({ success: true, id: 'd-1', decommissioned: true });
   });
 
-  it('404s an unknown tenant rather than reporting a successful no-op', async () => {
-    prisma.tenants.findUnique.mockResolvedValue(null);
-    await expect(service.deleteTenant('nope')).rejects.toThrow(
-      'Tenant not found',
-    );
-    expect(prisma.tenants.update).not.toHaveBeenCalled();
+  it('FR-006: exposes no direct subscription upsert that could activate a plan', () => {
+    const surface = service as unknown as Record<string, unknown>;
+    expect(surface.upsertTenantSubscription).toBeUndefined();
   });
 
   it('cursor-paginates tenants and signals a multi-page first result', async () => {
@@ -211,34 +200,6 @@ describe('PlatformTenantsService create/delete', () => {
     await expect(service.getTenants()).resolves.toEqual({
       data: [{ id: 'only' }],
       meta: { total: 1, limit: 100, hasMore: false, nextCursor: null },
-    });
-  });
-
-  describe('upsertTenantSubscription cache invalidation', () => {
-    // Locking test for FINDING [13]: the SubscriptionGuard caches
-    // `sub:status:${tenantId}` for 60s, so a platform-admin subscription change
-    // MUST invalidate that cache or the guard serves the stale status.
-    it('invalidates the guard status cache after creating a subscription', async () => {
-      prisma.tenant_subscription.findUnique.mockResolvedValue(null);
-      prisma.tenant_subscription.create.mockResolvedValue({ id: 'sub-1' });
-      await service.upsertTenantSubscription('t-1', {
-        plan_id: 'p1',
-        status: 'suspended',
-      });
-      expect(subscriptionCache.invalidateTenantCache).toHaveBeenCalledWith(
-        't-1',
-      );
-    });
-
-    it('invalidates the guard status cache after updating an existing subscription', async () => {
-      prisma.tenant_subscription.findUnique.mockResolvedValue({
-        current_period_end: new Date(),
-      });
-      prisma.tenant_subscription.update.mockResolvedValue({ id: 'sub-1' });
-      await service.upsertTenantSubscription('t-2', { plan_id: 'p2' });
-      expect(subscriptionCache.invalidateTenantCache).toHaveBeenCalledWith(
-        't-2',
-      );
     });
   });
 });

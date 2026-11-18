@@ -41,7 +41,7 @@ export function OAuthTabContent({ formData, onChange, callbackUrl }: OAuthTabCon
             under Authentication &rarr; Providers.
           </Box>
           <Box component="p" sx={{ fontSize: '0.875rem' }}>
-            Callback URL: <code sx={{ fontSize: '0.75rem', bgcolor: 'grey.100', px: 0.5, py: 0.25, borderRadius: 1 }}>{callbackUrl}</code>
+            Callback URL: <Box component="code" sx={{ fontSize: '0.75rem', bgcolor: 'grey.100', px: 0.5, py: 0.25, borderRadius: 1 }}>{callbackUrl}</Box>
           </Box>
         </AlertDescription>
       </Alert>

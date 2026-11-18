@@ -1,0 +1,184 @@
+/**
+ * Level structure (feature 24, US-24.1; FR-007, FR-012). Version timeline with
+ * the version in force, effective dates and the institution type. A school with
+ * no structure can create its first version from an admitted variant; the
+ * prior versions stay visible and unchanged. Online-only (FR-006).
+ */
+import { useState, type FormEvent } from 'react';
+import Alert from '@mui/material/Alert';
+import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
+import MenuItem from '@mui/material/MenuItem';
+import Stack from '@mui/material/Stack';
+import TextField from '@mui/material/TextField';
+import Typography from '@mui/material/Typography';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useAuth } from '@/contexts/AuthContext';
+import {
+  createLevelStructure,
+  fetchLevelStructures,
+  fetchLocalePolicyView,
+  localePolicyErrorKind,
+  newLocalePolicyIntentId,
+} from '@/lib/api/locale-policy';
+import { EmptyState, FailureState, LoadingState, OfflineBanner, useOnline } from './LocalePolicyScreenState';
+
+const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
+/** One level per line: CODE, Name. Order of lines gives the ordinal. */
+function parseLevels(text: string) {
+  return text
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line, index) => {
+      const [code, ...rest] = line.split(',');
+      return { code: code.trim(), name: rest.join(',').trim(), ordinal: index + 1 };
+    });
+}
+
+export default function LevelStructuresPage() {
+  const { getCurrentOrganizationId } = useAuth();
+  const organizationId = getCurrentOrganizationId();
+  const online = useOnline();
+  const queryClient = useQueryClient();
+  const [variantId, setVariantId] = useState('');
+  const [effectiveFrom, setEffectiveFrom] = useState('');
+  const [levelsText, setLevelsText] = useState('');
+  const [formError, setFormError] = useState<string | null>(null);
+  // One intent per open form: a retry after a lost response reuses it.
+  const [intentId, setIntentId] = useState(newLocalePolicyIntentId);
+
+  const structures = useQuery({
+    queryKey: ['locale-level-structures', organizationId],
+    enabled: Boolean(organizationId) && online,
+    queryFn: () => fetchLevelStructures(organizationId as string),
+    retry: false,
+  });
+  const view = useQuery({
+    queryKey: ['locale-policy-view', organizationId],
+    enabled: Boolean(organizationId) && online,
+    queryFn: () => fetchLocalePolicyView(organizationId as string),
+    retry: false,
+  });
+  const available = (view.data?.variants ?? []).filter((v) => v.availability === 'available');
+
+  const create = useMutation({
+    mutationFn: createLevelStructure,
+    onSuccess: async () => {
+      setIntentId(newLocalePolicyIntentId());
+      setLevelsText('');
+      await queryClient.invalidateQueries({ queryKey: ['locale-level-structures', organizationId] });
+    },
+    onError: (error) => {
+      setFormError(
+        localePolicyErrorKind(error) === 'conflict'
+          ? 'This school already has a level structure, or it changed since you opened it. Reload and try again.'
+          : 'The level structure was not saved. Check the values and try again.',
+      );
+    },
+  });
+
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setFormError(null);
+    const levels = parseLevels(levelsText);
+    if (!organizationId || !online) return;
+    if (!variantId) return setFormError('Choose the variant your school has adopted.');
+    if (!DATE_PATTERN.test(effectiveFrom)) return setFormError('Enter the effective date as YYYY-MM-DD.');
+    if (levels.length === 0 || levels.some((l) => !l.code || !l.name)) {
+      return setFormError('Enter one level per line as CODE, Name.');
+    }
+    create.mutate({
+      intent_id: intentId,
+      organization_id: organizationId,
+      schema_variant_id: variantId,
+      effective_from: effectiveFrom,
+      levels,
+    });
+  };
+
+  const rows = structures.data?.data ?? [];
+  return (
+    <Box component="main" aria-labelledby="level-structure-title" sx={{ p: { xs: 2, md: 3 } }}>
+      <Typography id="level-structure-title" variant="h4" component="h1" gutterBottom>
+        Level structure
+      </Typography>
+      <OfflineBanner online={online} />
+      {view.data && (
+        <Alert severity="info" sx={{ mb: 2 }}>
+          Institution type: {view.data.institution_type}. Named curricula are examples only and never
+          configure your school by default.
+        </Alert>
+      )}
+      {structures.isLoading && <LoadingState label="Loading level structure versions" />}
+      {structures.isError && <FailureState error={structures.error} />}
+      {structures.isSuccess && rows.length === 0 && <EmptyState>No levels yet.</EmptyState>}
+      {rows.length > 0 && (
+        <Stack component="ol" aria-label="Level structure versions" spacing={2} sx={{ pl: 0, listStyle: 'none' }}>
+          {rows.map((s) => (
+            <Box component="li" key={s.id} sx={{ border: 1, borderColor: 'divider', borderRadius: 1, p: 2 }}>
+              <Typography component="h2" variant="h6">
+                Version {s.version_no} — {s.status === 'current' ? 'In force' : 'Superseded'}
+              </Typography>
+              <Typography variant="body2">
+                From {s.effective_from}
+                {s.effective_to ? ` until ${s.effective_to}` : ''}
+              </Typography>
+              <Box component="ul" sx={{ mt: 1, overflowWrap: 'anywhere' }}>
+                {s.levels.map((l) => (
+                  <li key={l.id}>
+                    {l.code} — {l.name}
+                  </li>
+                ))}
+              </Box>
+            </Box>
+          ))}
+        </Stack>
+      )}
+      {structures.isSuccess && rows.length === 0 && (
+        <Box component="form" noValidate onSubmit={submit} aria-labelledby="create-structure-title" sx={{ mt: 3 }}>
+          <Typography id="create-structure-title" component="h2" variant="h6" gutterBottom>
+            Create the first version
+          </Typography>
+          <Stack spacing={2} sx={{ maxWidth: 560 }}>
+            <TextField
+              select
+              label="Adopted variant"
+              value={variantId}
+              onChange={(e) => setVariantId(e.target.value)}
+              helperText={available.length === 0 ? 'No variant is available for this institution type yet.' : ' '}
+            >
+              {available.map((v) => (
+                <MenuItem key={v.id} value={v.id}>
+                  {v.name} (version {v.version})
+                </MenuItem>
+              ))}
+            </TextField>
+            <TextField
+              label="Effective from (YYYY-MM-DD)"
+              value={effectiveFrom}
+              onChange={(e) => setEffectiveFrom(e.target.value)}
+              inputProps={{ inputMode: 'numeric' }}
+            />
+            <TextField
+              label="Levels, one per line as CODE, Name"
+              value={levelsText}
+              onChange={(e) => setLevelsText(e.target.value)}
+              multiline
+              minRows={4}
+            />
+            {formError && (
+              <Alert severity="error" role="alert">
+                {formError}
+              </Alert>
+            )}
+            <Button type="submit" variant="contained" disabled={!online || create.isPending}>
+              {create.isPending ? 'Saving…' : 'Save level structure'}
+            </Button>
+          </Stack>
+        </Box>
+      )}
+    </Box>
+  );
+}

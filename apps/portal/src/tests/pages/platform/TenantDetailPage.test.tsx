@@ -7,6 +7,7 @@ import React from 'react';
 const api = vi.hoisted(() => ({
   tenant: vi.fn(),
   principal: vi.fn(),
+  search: { value: '' },
 }));
 
 vi.mock('react-router-dom', async () => {
@@ -14,7 +15,7 @@ vi.mock('react-router-dom', async () => {
   return {
     ...actual,
     useParams: () => ({ id: 'tenant-1' }),
-    useSearchParams: () => [new URLSearchParams(), vi.fn()],
+    useSearchParams: () => [new URLSearchParams(api.search.value), vi.fn()],
     useNavigate: () => vi.fn(),
   };
 });
@@ -59,6 +60,7 @@ const renderPage = () => render(
 
 describe('TenantDetailPage', () => {
   beforeEach(() => {
+    api.search.value = '';
     api.tenant.mockResolvedValue({ id: 'tenant-1', name: 'Bright School', status: 'active', plan: 'Pro' });
     api.principal.mockResolvedValue({ id: 'principal-1', full_name: 'Ada Principal' });
   });
@@ -73,5 +75,21 @@ describe('TenantDetailPage', () => {
     renderPage();
     expect(await screen.findByTestId('errorstate')).toHaveTextContent('principal offline');
     expect(screen.queryByText(/No principal user is assigned/)).not.toBeInTheDocument();
+  });
+
+  // FR-016 / O-05-2: support impersonation is absent from release 1; the
+  // backend start/end routes were removed (INV-CONTRACT-032 B7).
+  it('offers no impersonation action and mounts no impersonation dialog', async () => {
+    renderPage();
+    expect(await screen.findByText('Ada Principal')).toBeInTheDocument();
+    expect(screen.queryByText(/Impersonate/i)).not.toBeInTheDocument();
+    expect(screen.queryByTestId('impersonate-dialog')).not.toBeInTheDocument();
+  });
+
+  it('ignores a ?action=impersonate deep link', async () => {
+    api.search.value = 'action=impersonate';
+    renderPage();
+    expect(await screen.findByText('Ada Principal')).toBeInTheDocument();
+    expect(screen.queryByTestId('impersonate-dialog')).not.toBeInTheDocument();
   });
 });

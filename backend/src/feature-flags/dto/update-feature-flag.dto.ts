@@ -9,10 +9,12 @@ export class UpdateFeatureFlagDto {
   name?: string;
 
   @ApiPropertyOptional({
+    maxLength: 2000,
     description: 'Description of what this flag controls',
   })
   @IsOptional()
   @IsString()
+  @MaxLength(2000)
   description?: string;
 
   @ApiPropertyOptional({ description: 'Global default enabled state' })

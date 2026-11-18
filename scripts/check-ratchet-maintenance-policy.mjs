@@ -89,6 +89,10 @@ const REGISTRY = Object.freeze({
   'scripts/check-cross-surface-source-proofs.mjs': {
     strategy: 'shared', helper: 'updateShrinkOnlyRatchet', modes: ['--update'],
   },
+  'scripts/check-domain-persistence-contract.mjs': {
+    strategy: 'native', modes: ['--write-baseline'],
+    proof: 'scripts/check-domain-persistence-contract.test.mjs',
+  },
   'scripts/check-endpoint-dto-binding.mjs': {
     strategy: 'shared', helper: 'updateShrinkOnlyRatchet', modes: ['--update'],
   },

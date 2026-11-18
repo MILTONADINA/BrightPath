@@ -28,8 +28,8 @@ describe('StudentImportUpload', () => {
   const mockDownloadTemplate = vi.fn();
   const mockDownloadReferenceData = vi.fn();
   const mockHandleFileUpload = vi.fn();
-  const mockClickFn = vi.fn();
-  const mockFileInputRef = { current: { click: mockClickFn } };
+  // The component attaches this ref to its hidden file input on mount.
+  const mockFileInputRef = React.createRef<HTMLInputElement>();
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -58,7 +58,7 @@ describe('StudentImportUpload', () => {
             React.createElement(StudentImportUpload, {
               isValidating: false,
               isImporting: false,
-              fileInputRef: mockFileInputRef as React.RefObject<HTMLInputElement>,
+              fileInputRef: mockFileInputRef,
               downloadTemplate: mockDownloadTemplate,
               downloadReferenceData: mockDownloadReferenceData,
               handleFileUpload: mockHandleFileUpload,

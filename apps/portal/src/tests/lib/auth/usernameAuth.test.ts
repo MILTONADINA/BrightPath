@@ -18,6 +18,19 @@ vi.mock('@/lib/api/backendApi', () => ({
   },
 }));
 
+const web = vi.hoisted(() => ({
+  webSessionLogin: vi.fn(),
+  currentWebSessionPrincipal: vi.fn(() => null),
+  webSessionStatus: vi.fn(),
+}));
+
+vi.mock('@/lib/api/auth/web-session', async () => {
+  const actual = await vi.importActual<typeof import('@/lib/api/auth/web-session')>(
+    '@/lib/api/auth/web-session',
+  );
+  return { ...actual, ...web };
+});
+
 vi.mock('@/lib/auth/supabase-client', () => ({
   supabase: {
     auth: {
@@ -43,6 +56,16 @@ import {
 } from '@/lib/auth/usernameAuth';
 import { supabase } from '@/lib/auth/supabase-client';
 import { prodConsole } from '@/lib/production-logger';
+import { WebSessionError } from '@/lib/api/auth/web-session';
+
+const principal = {
+  userId: 'u1',
+  tenantId: 't1',
+  role: 'teacher',
+  mustChangePassword: false,
+  assurance: 'aal1' as const,
+  mfaRequired: false,
+};
 
 describe('usernameAuth', () => {
   beforeEach(() => {
@@ -228,37 +251,29 @@ describe('usernameAuth', () => {
 
   // ========== loginWithUsernameOrEmail ==========
   describe('loginWithUsernameOrEmail', () => {
-    it('logs in with email directly', async () => {
-      (supabase.auth.signInWithPassword as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
-        data: { user: { id: 'u1' } },
-        error: null,
-      });
-      mockPost.mockResolvedValueOnce({}); // updateLastReauth
+    it('logs in with email through the BFF', async () => {
+      web.webSessionLogin.mockResolvedValueOnce(principal);
+      mockPost.mockResolvedValueOnce({});
 
       const result = await loginWithUsernameOrEmail('user@test.com', 'pass123');
       expect(result.success).toBe(true);
-      expect(supabase.auth.signInWithPassword).toHaveBeenCalledWith({
-        email: 'user@test.com',
-        password: 'pass123',
-      });
-      expect(mockPost).toHaveBeenCalledWith('/auth/session/login');
+      expect(web.webSessionLogin).toHaveBeenCalledWith('user@test.com', 'pass123');
+      expect(supabase.auth.signInWithPassword).not.toHaveBeenCalled();
+      expect(mockPost).toHaveBeenCalledWith('/auth/identity/u1/reauth');
+      expect(JSON.stringify(principal)).not.toContain('access_token');
+      expect(JSON.stringify(principal)).not.toContain('provider-');
     });
 
-    it('keeps a valid login successful when session tracking is unavailable', async () => {
-      (supabase.auth.signInWithPassword as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
-        data: { user: { id: 'u1' } },
-        error: null,
-      });
-      mockPost.mockImplementation((path: string) =>
-        path === '/auth/session/login'
-          ? Promise.reject(new Error('session tracking unavailable'))
-          : Promise.resolve({}),
-      );
+    it('keeps a valid login successful when reauth tracking is unavailable', async () => {
+      web.webSessionLogin.mockResolvedValueOnce(principal);
+      mockPost.mockRejectedValueOnce(new Error('session tracking unavailable'));
 
       const result = await loginWithUsernameOrEmail('user@test.com', 'pass123');
 
-      expect(mockPost).toHaveBeenCalledWith('/auth/session/login');
+      expect(web.webSessionLogin).toHaveBeenCalledWith('user@test.com', 'pass123');
+      expect(mockPost).toHaveBeenCalledWith('/auth/identity/u1/reauth');
       expect(result).toEqual({ success: true });
+      expect(supabase.auth.signInWithPassword).not.toHaveBeenCalled();
     });
 
     it('rejects username sign-in without calling the public email oracle', async () => {
@@ -276,30 +291,27 @@ describe('usernameAuth', () => {
         expect.anything(),
       );
       expect(supabase.auth.signInWithPassword).not.toHaveBeenCalled();
+      expect(web.webSessionLogin).not.toHaveBeenCalled();
     });
 
     it('maps revealing provider auth failures to one opaque credential error', async () => {
-      (supabase.auth.signInWithPassword as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
-        data: { user: null },
-        error: { message: 'User not found: email does not exist' },
-      });
+      web.webSessionLogin.mockRejectedValueOnce(new WebSessionError('denied', 401));
       const result = await loginWithUsernameOrEmail('user@test.com', 'wrong');
       expect(result).toEqual({ success: false, error: GENERIC_LOGIN_FAILURE });
       expect(result.error).not.toMatch(/user not found|email does not exist/i);
+      expect(supabase.auth.signInWithPassword).not.toHaveBeenCalled();
     });
 
-    it('returns error when no user returned', async () => {
-      (supabase.auth.signInWithPassword as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
-        data: { user: null },
-        error: null,
-      });
+    it('returns the opaque error when the BFF refuses the login', async () => {
+      web.webSessionLogin.mockRejectedValueOnce(new WebSessionError('refused', 400));
       const result = await loginWithUsernameOrEmail('user@test.com', 'pass');
       expect(result.success).toBe(false);
       expect(result.error).toBe(GENERIC_LOGIN_FAILURE);
+      expect(supabase.auth.signInWithPassword).not.toHaveBeenCalled();
     });
 
     it('keeps thrown provider details out of the response and client diagnostics', async () => {
-      (supabase.auth.signInWithPassword as ReturnType<typeof vi.fn>).mockRejectedValueOnce(
+      web.webSessionLogin.mockRejectedValueOnce(
         new Error('User not found: email does not exist')
       );
       const result = await loginWithUsernameOrEmail('user@test.com', 'pass');
@@ -307,6 +319,15 @@ describe('usernameAuth', () => {
       expect(result.error).toBe(GENERIC_LOGIN_FAILURE);
       expect(prodConsole.error).not.toHaveBeenCalled();
       expect(prodConsole.warn).not.toHaveBeenCalled();
+      expect(supabase.auth.signInWithPassword).not.toHaveBeenCalled();
+    });
+
+    it('reports an outage without turning it into a credential failure', async () => {
+      const unavailable = new WebSessionError('unavailable', 503);
+      web.webSessionLogin.mockRejectedValueOnce(unavailable);
+      const result = await loginWithUsernameOrEmail('user@test.com', 'pass');
+      expect(result).toEqual({ success: false, error: unavailable.message });
+      expect(supabase.auth.signInWithPassword).not.toHaveBeenCalled();
     });
   });
 });

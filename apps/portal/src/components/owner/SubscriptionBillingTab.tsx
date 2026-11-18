@@ -28,6 +28,8 @@ import { ErrorState } from "@/components/shared/ErrorState";
 import { normalizeExactMoney } from "@/lib/exact-money";
 import { useCompleteSubscriptionBilling } from "@/hooks/useCompleteSubscriptionBilling";
 import { SubscriptionLedgerPageControls } from "./billing/SubscriptionLedgerPageControls";
+import { TenantOffersPanel } from "@/components/tenancy-lifecycle/TenantOffersPanel";
+import { invoicePaid } from "./billing/billing-invoice-fields";
 
 export function SubscriptionBillingTab() {
   const [generateDialogOpen, setGenerateDialogOpen] = useState(false);
@@ -72,7 +74,7 @@ export function SubscriptionBillingTab() {
         ...inv,
         amount: normalizeExactMoney(inv.amount) ?? "0.00",
         due_date: inv.due_date ?? undefined,
-        paid_amount: normalizeExactMoney(inv.paid_amount) ?? "0.00"
+        paid_amount: invoicePaid(inv)
       })));
     } else if (selectedTab === "payments") {
       exportPayments.mutate(completePayments.map(p => ({
@@ -86,7 +88,14 @@ export function SubscriptionBillingTab() {
         status: p.status,
       })));
     } else if (selectedTab === "activity" && billingHistory) {
-      exportBillingHistory.mutate(billingHistory);
+      // The ledger row's `type` (invoice/payment/credit/refund) is both the
+      // event and the entity kind; the export columns predate this shape.
+      exportBillingHistory.mutate(billingHistory.map((h) => ({
+        created_at: h.created_at,
+        event_type: h.type,
+        entity_type: h.type,
+        description: h.description,
+      })));
     }
   };
 
@@ -140,6 +149,8 @@ export function SubscriptionBillingTab() {
         </TabsList>
 
         <TabsContent value="overview" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          {/* Feature 36 FR-009: approved offers are read-only; there is no self-subscribe action. */}
+          <TenantOffersPanel />
           <BillingDashboard />
         </TabsContent>
 
@@ -147,7 +158,7 @@ export function SubscriptionBillingTab() {
           <InvoiceListCard invoices={(invoices || []).map(inv => ({
             ...inv,
             amount: normalizeExactMoney(inv.amount) ?? "0.00",
-            paid_amount: normalizeExactMoney(inv.paid_amount) ?? "0.00"
+            paid_amount: invoicePaid(inv)
           }))} />
           <SubscriptionLedgerPageControls
             loaded={invoices.length}
@@ -176,7 +187,7 @@ export function SubscriptionBillingTab() {
           <CollectionReportCard invoices={completeInvoices.map(inv => ({
             ...inv,
             amount: normalizeExactMoney(inv.amount) ?? "0.00",
-            paid_amount: normalizeExactMoney(inv.paid_amount) ?? "0.00"
+            paid_amount: invoicePaid(inv)
           }))} />
         </TabsContent>
 
@@ -184,12 +195,12 @@ export function SubscriptionBillingTab() {
           <BillingAnalyticsCard invoices={completeInvoices.map(inv => ({
             ...inv,
             amount: normalizeExactMoney(inv.amount) ?? "0.00",
-            paid_amount: normalizeExactMoney(inv.paid_amount) ?? "0.00"
+            paid_amount: invoicePaid(inv)
           }))} />
           <RevenueReportCard invoices={completeInvoices.map(inv => ({
             ...inv,
             amount: normalizeExactMoney(inv.amount) ?? "0.00",
-            paid_amount: normalizeExactMoney(inv.paid_amount) ?? "0.00"
+            paid_amount: invoicePaid(inv)
           }))} />
         </TabsContent>
 

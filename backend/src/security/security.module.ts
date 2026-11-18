@@ -17,6 +17,7 @@ import { SecurityService } from './security.service';
 import { SecurityWriteService } from './security-write.service';
 import { SecuritySessionsService } from './security-sessions.service';
 import { SecurityMfaService } from './security-mfa.service';
+import { SecurityMfaMethodsService } from './security-mfa-methods.service';
 import { SecurityMfaBackupCodesService } from './security-mfa-backup-codes.service';
 import { SecurityLockoutService } from './security-lockout.service';
 import { SecurityOnpremService } from './security-onprem.service';
@@ -29,6 +30,7 @@ import { SecurityVisitorsWriteService } from './security-visitors-write.service'
 import { SecurityDevicesService } from './security-devices.service';
 import { Security2faService } from './security-2fa.service';
 import { SameTenantUserGuard } from './same-tenant-user.guard';
+import { ClientClaimsService } from './client-claims.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 @Module({
@@ -53,6 +55,7 @@ import { PrismaService } from '../prisma/prisma.service';
     SecurityWriteService,
     SecuritySessionsService,
     SecurityMfaService,
+    SecurityMfaMethodsService,
     SecurityMfaBackupCodesService,
     SecurityLockoutService,
     SecurityOnpremService,
@@ -64,6 +67,11 @@ import { PrismaService } from '../prisma/prisma.service';
     SecurityVisitorsWriteService,
     SecurityDevicesService,
     Security2faService,
+    // Feature 80 FR-019: telemetry-only client claims recorded on the device
+    // routes. Provided here (stateless, over this module's PrismaService)
+    // rather than importing SecurityKeysSupplyChainModule, so the security
+    // module does not activate the operator key routes as a side effect.
+    ClientClaimsService,
     SameTenantUserGuard,
     PrismaService,
   ],

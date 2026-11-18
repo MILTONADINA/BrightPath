@@ -1,12 +1,12 @@
 /**
  * Tests for services/authService.ts
  *
- * Mocks supabase auth client and tests each exported function.
+ * Password refresh goes through the BFF web session. Disabled ceremonies
+ * throw AUTH_OPERATION_DISABLED and never touch supabase.auth.
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-// Mock production logger
 vi.mock('@/lib/production-logger', () => ({
   prodConsole: {
     error: vi.fn(),
@@ -17,7 +17,6 @@ vi.mock('@/lib/production-logger', () => ({
   registerErrorTracker: vi.fn(),
 }));
 
-// Mock supabase client
 const mockSignOut = vi.fn();
 const mockSignUp = vi.fn();
 const mockSignInWithOAuth = vi.fn();
@@ -42,11 +41,26 @@ vi.mock('@/lib/auth/supabase-client', () => ({
   },
 }));
 
+const web = vi.hoisted(() => ({
+  currentWebSessionPrincipal: vi.fn(() => null as null),
+  webSessionStatus: vi.fn(),
+  webSessionRefresh: vi.fn(),
+  webSessionLogin: vi.fn(),
+}));
+
+vi.mock('@/lib/api/auth/web-session', async () => {
+  const actual = await vi.importActual<typeof import('@/lib/api/auth/web-session')>(
+    '@/lib/api/auth/web-session',
+  );
+  return { ...actual, ...web };
+});
+
 const mockBackendPost = vi.fn();
 vi.mock('@/lib/api/backend-api-client', () => ({
   backendApi: { post: (...args: unknown[]) => mockBackendPost(...args) },
 }));
 
+import { AUTH_OPERATION_DISABLED } from '@/lib/auth/authService';
 import {
   getCurrentUser,
   requireCurrentUser,
@@ -58,285 +72,236 @@ import {
   signInWithOAuth,
   refreshSession,
 } from '@/lib/services/authService';
+import { WebSessionError } from '@/lib/api/auth/web-session';
+
+const principal = {
+  userId: 'u1',
+  tenantId: 't1',
+  role: 'teacher',
+  mustChangePassword: false,
+  assurance: 'aal1' as const,
+  mfaRequired: false,
+};
+
+function expectNoProviderAuth() {
+  expect(mockSignOut).not.toHaveBeenCalled();
+  expect(mockSignUp).not.toHaveBeenCalled();
+  expect(mockSignInWithOAuth).not.toHaveBeenCalled();
+  expect(mockSignInWithPassword).not.toHaveBeenCalled();
+  expect(mockUpdateUser).not.toHaveBeenCalled();
+  expect(mockGetUser).not.toHaveBeenCalled();
+  expect(mockGetSession).not.toHaveBeenCalled();
+  expect(mockRefreshSession).not.toHaveBeenCalled();
+}
 
 describe('authService (services)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    Object.defineProperty(window, 'location', {
-      value: { origin: 'http://localhost:8080' },
-      writable: true,
-    });
+    web.currentWebSessionPrincipal.mockReturnValue(null);
   });
 
-  // ============ getCurrentUser ============
-
   describe('getCurrentUser', () => {
-    it('returns user when authenticated', async () => {
-      const user = { id: 'u1', email: 'test@test.com' };
-      mockGetUser.mockResolvedValueOnce({ data: { user }, error: null });
+    it('returns the BFF principal when authenticated', async () => {
+      web.webSessionStatus.mockResolvedValueOnce(principal);
       const result = await getCurrentUser();
-      expect(result).toEqual(user);
+      expect(result?.id).toBe('u1');
+      expect(JSON.stringify(result)).not.toContain('access_token');
+      expect(JSON.stringify(result)).not.toContain('provider-');
+      expectNoProviderAuth();
     });
 
     it('returns null on error', async () => {
-      mockGetUser.mockResolvedValueOnce({ data: { user: null }, error: new Error('Not auth') });
+      web.webSessionStatus.mockRejectedValueOnce(new Error('Not auth'));
       const result = await getCurrentUser();
       expect(result).toBeNull();
+      expectNoProviderAuth();
     });
   });
 
-  // ============ requireCurrentUser ============
-
   describe('requireCurrentUser', () => {
     it('returns user when authenticated', async () => {
-      const user = { id: 'u1' };
-      mockGetUser.mockResolvedValueOnce({ data: { user }, error: null });
+      web.webSessionStatus.mockResolvedValueOnce(principal);
       const result = await requireCurrentUser();
-      expect(result).toEqual(user);
+      expect(result?.id).toBe('u1');
     });
 
     it('throws when not authenticated', async () => {
-      mockGetUser.mockResolvedValueOnce({ data: { user: null }, error: null });
+      web.webSessionStatus.mockResolvedValueOnce(null);
       await expect(requireCurrentUser()).rejects.toThrow('User not authenticated');
     });
   });
 
-  // ============ getCurrentSession ============
-
   describe('getCurrentSession', () => {
-    it('returns session when active', async () => {
-      const session = { access_token: 'token', user: { id: 'u1' } };
-      mockGetSession.mockResolvedValueOnce({ data: { session }, error: null });
+    it('returns null and never a provider session', async () => {
+      mockGetSession.mockResolvedValueOnce({
+        data: { session: { access_token: 'token', user: { id: 'u1' } } },
+        error: null,
+      });
       const result = await getCurrentSession();
-      expect(result).toEqual(session);
+      expect(result).toBeNull();
+      expect(mockGetSession).not.toHaveBeenCalled();
     });
 
     it('returns null on error', async () => {
       mockGetSession.mockResolvedValueOnce({ data: { session: null }, error: new Error('expired') });
       const result = await getCurrentSession();
       expect(result).toBeNull();
+      expect(mockGetSession).not.toHaveBeenCalled();
     });
   });
-
-  // signOut removed from this module by audit F-063 (dead-code duplicate that
-  // bypassed the centralized logout flush); canonical path is signOutUser in
-  // contexts/auth-helpers.ts. No test here — the export no longer exists.
-
-  // ============ signUp ============
 
   describe('signUp', () => {
-    it('calls supabase signUp with email and password', async () => {
-      const authData = { user: { id: 'u1' }, session: null };
-      mockSignUp.mockResolvedValueOnce({ data: authData, error: null });
-      const result = await signUp({ email: 'test@test.com', password: 'Password123!' });
-      expect(mockSignUp).toHaveBeenCalledWith({
-        email: 'test@test.com',
-        password: 'Password123!',
-        options: undefined,
-      });
-      expect(result).toEqual(authData);
+    it('is disabled and does not call supabase signUp', async () => {
+      await expect(signUp({ email: 'test@test.com', password: 'Password123!' })).rejects.toThrow(
+        AUTH_OPERATION_DISABLED,
+      );
+      expectNoProviderAuth();
     });
 
-    it('passes options through', async () => {
-      mockSignUp.mockResolvedValueOnce({ data: { user: null }, error: null });
-      await signUp({
-        email: 'test@test.com',
-        password: 'Pass123!',
-        options: { data: { role: 'teacher' } },
-      });
-      expect(mockSignUp).toHaveBeenCalledWith({
-        email: 'test@test.com',
-        password: 'Pass123!',
-        options: { data: { role: 'teacher' } },
-      });
+    it('stays disabled when options are passed', async () => {
+      await expect(
+        signUp({
+          email: 'test@test.com',
+          password: 'Pass123!',
+          options: { data: { role: 'teacher' } },
+        }),
+      ).rejects.toThrow(AUTH_OPERATION_DISABLED);
+      expect(mockSignUp).not.toHaveBeenCalled();
     });
 
-    it('throws on error', async () => {
+    it('does not surface a provider sign-up error', async () => {
       mockSignUp.mockResolvedValueOnce({ data: null, error: new Error('Email taken') });
-      await expect(signUp({ email: 'test@test.com', password: 'Pass123!' })).rejects.toThrow('Email taken');
+      await expect(signUp({ email: 'test@test.com', password: 'Pass123!' })).rejects.toThrow(
+        AUTH_OPERATION_DISABLED,
+      );
+      expect(mockSignUp).not.toHaveBeenCalled();
     });
   });
-
-  // ============ signUpWithPhone ============
 
   describe('signUpWithPhone', () => {
-    it('calls supabase signUp with phone metadata', async () => {
-      const authData = { user: { id: 'u1' }, session: null };
-      mockSignUp.mockResolvedValueOnce({ data: authData, error: null });
-      const result = await signUpWithPhone({
-        email: 'test@test.com',
-        password: 'Pass123!',
-        fullName: 'John Doe',
-        phone: '+254712345678',
-      });
-      expect(mockSignUp).toHaveBeenCalledWith({
-        email: 'test@test.com',
-        password: 'Pass123!',
-        options: {
-          data: {
-            full_name: 'John Doe',
-            phone: '+254712345678',
-            phone_verified: false,
-          },
-        },
-      });
-      expect(result).toEqual(authData);
+    it('is disabled and does not call supabase signUp', async () => {
+      await expect(
+        signUpWithPhone({
+          email: 'test@test.com',
+          password: 'Pass123!',
+          fullName: 'John Doe',
+          phone: '+254712345678',
+        }),
+      ).rejects.toThrow(AUTH_OPERATION_DISABLED);
+      expect(mockSignUp).not.toHaveBeenCalled();
     });
 
-    it('passes phoneVerified flag', async () => {
-      mockSignUp.mockResolvedValueOnce({ data: { user: null }, error: null });
-      await signUpWithPhone({
-        email: 'test@test.com',
-        password: 'Pass123!',
-        fullName: 'Jane Doe',
-        phone: '+254712345678',
-        phoneVerified: true,
-      });
-      expect(mockSignUp).toHaveBeenCalledWith(
-        expect.objectContaining({
-          options: {
-            data: expect.objectContaining({ phone_verified: true }),
-          },
-        })
-      );
+    it('stays disabled when phoneVerified is set', async () => {
+      await expect(
+        signUpWithPhone({
+          email: 'test@test.com',
+          password: 'Pass123!',
+          fullName: 'Jane Doe',
+          phone: '+254712345678',
+          phoneVerified: true,
+        }),
+      ).rejects.toThrow(AUTH_OPERATION_DISABLED);
+      expect(mockSignUp).not.toHaveBeenCalled();
     });
 
-    it('throws on error', async () => {
+    it('does not surface a provider error', async () => {
       mockSignUp.mockResolvedValueOnce({ data: null, error: new Error('Invalid') });
-      await expect(signUpWithPhone({
-        email: 'a@b.com', password: 'p', fullName: 'X', phone: '123',
-      })).rejects.toThrow('Invalid');
+      await expect(
+        signUpWithPhone({ email: 'a@b.com', password: 'p', fullName: 'X', phone: '123' }),
+      ).rejects.toThrow(AUTH_OPERATION_DISABLED);
+      expect(mockSignUp).not.toHaveBeenCalled();
     });
   });
 
-  // ============ updatePassword ============
-
   describe('updatePassword', () => {
-    it('calls supabase updateUser with new password', async () => {
-      const authData = { user: { id: 'u1' } };
-      mockUpdateUser.mockResolvedValueOnce({ data: authData, error: null });
-      const result = await updatePassword('NewPass123!');
-      expect(mockUpdateUser).toHaveBeenCalledWith({ password: 'NewPass123!' });
-      expect(result).toEqual(authData);
+    it('is disabled and does not call supabase updateUser', async () => {
+      await expect(updatePassword('NewPass123!')).rejects.toThrow(AUTH_OPERATION_DISABLED);
+      expect(mockUpdateUser).not.toHaveBeenCalled();
     });
 
-    it('throws on error', async () => {
+    it('does not surface a provider password error', async () => {
       mockUpdateUser.mockResolvedValueOnce({ data: null, error: new Error('Too weak') });
-      await expect(updatePassword('weak')).rejects.toThrow('Too weak');
+      await expect(updatePassword('weak')).rejects.toThrow(AUTH_OPERATION_DISABLED);
+      expect(mockUpdateUser).not.toHaveBeenCalled();
     });
   });
 
   describe('changePassword', () => {
-    it('reauthenticates the same user before updating the password', async () => {
-      const user = { id: 'u1', email: 'test@test.com' };
-      mockGetUser.mockResolvedValueOnce({ data: { user }, error: null });
-      mockSignInWithPassword.mockResolvedValueOnce({ data: { user }, error: null });
-      mockBackendPost.mockResolvedValueOnce({});
-      mockUpdateUser.mockResolvedValueOnce({ data: { user }, error: null });
-
-      await changePassword('CurrentPass123!', 'NewPass123!');
-
-      expect(mockSignInWithPassword).toHaveBeenCalledWith({
-        email: 'test@test.com',
-        password: 'CurrentPass123!',
-      });
-      expect(mockUpdateUser).toHaveBeenCalledWith({ password: 'NewPass123!' });
-      expect(mockSignInWithPassword.mock.invocationCallOrder[0]).toBeLessThan(
-        mockUpdateUser.mock.invocationCallOrder[0],
+    it('is disabled and does not reauthenticate through supabase', async () => {
+      await expect(changePassword('CurrentPass123!', 'NewPass123!')).rejects.toThrow(
+        AUTH_OPERATION_DISABLED,
       );
-    });
-
-    it('does not update when the current password is rejected', async () => {
-      const user = { id: 'u1', email: 'test@test.com' };
-      mockGetUser.mockResolvedValueOnce({ data: { user }, error: null });
-      mockSignInWithPassword.mockResolvedValueOnce({
-        data: { user: null },
-        error: new Error('Invalid login credentials'),
-      });
-
-      await expect(changePassword('wrong', 'NewPass123!')).rejects.toThrow(
-        'Invalid login credentials',
-      );
+      expect(mockSignInWithPassword).not.toHaveBeenCalled();
       expect(mockUpdateUser).not.toHaveBeenCalled();
       expect(mockBackendPost).not.toHaveBeenCalled();
     });
 
-    it('does not update when reauthentication returns another identity', async () => {
-      const user = { id: 'u1', email: 'test@test.com' };
-      mockGetUser.mockResolvedValueOnce({ data: { user }, error: null });
+    it('does not update when the current password would have been rejected', async () => {
+      mockSignInWithPassword.mockResolvedValueOnce({
+        data: { user: null },
+        error: new Error('Invalid login credentials'),
+      });
+      await expect(changePassword('wrong', 'NewPass123!')).rejects.toThrow(AUTH_OPERATION_DISABLED);
+      expect(mockUpdateUser).not.toHaveBeenCalled();
+      expect(mockSignInWithPassword).not.toHaveBeenCalled();
+    });
+
+    it('does not update when a provider would return another identity', async () => {
       mockSignInWithPassword.mockResolvedValueOnce({
         data: { user: { id: 'u2', email: 'test@test.com' } },
         error: null,
       });
-
       await expect(changePassword('CurrentPass123!', 'NewPass123!')).rejects.toThrow(
-        'Reauthentication identity mismatch',
+        AUTH_OPERATION_DISABLED,
+      );
+      expect(mockUpdateUser).not.toHaveBeenCalled();
+      expect(mockSignInWithPassword).not.toHaveBeenCalled();
+    });
+
+    it('does not continue into a provider write after an inventory outage', async () => {
+      mockBackendPost.mockRejectedValueOnce(new Error('offline'));
+      await expect(changePassword('CurrentPass123!', 'NewPass123!')).rejects.toThrow(
+        AUTH_OPERATION_DISABLED,
       );
       expect(mockUpdateUser).not.toHaveBeenCalled();
     });
-
-    it('continues after a session-inventory write outage', async () => {
-      const user = { id: 'u1', email: 'test@test.com' };
-      mockGetUser.mockResolvedValueOnce({ data: { user }, error: null });
-      mockSignInWithPassword.mockResolvedValueOnce({ data: { user }, error: null });
-      mockBackendPost.mockRejectedValueOnce(new Error('offline'));
-      mockUpdateUser.mockResolvedValueOnce({ data: { user }, error: null });
-
-      await expect(
-        changePassword('CurrentPass123!', 'NewPass123!'),
-      ).resolves.toEqual({ user });
-      expect(mockUpdateUser).toHaveBeenCalledTimes(1);
-    });
   });
-
-  // ============ signInWithOAuth ============
 
   describe('signInWithOAuth', () => {
-    it('calls supabase signInWithOAuth for google', async () => {
-      const authData = { url: 'https://auth.google.com/...' };
-      mockSignInWithOAuth.mockResolvedValueOnce({ data: authData, error: null });
-      const result = await signInWithOAuth('google');
-      expect(mockSignInWithOAuth).toHaveBeenCalledWith({
-        provider: 'google',
-        options: {
-          redirectTo: 'http://localhost:8080/auth/callback',
-          skipBrowserRedirect: false,
-        },
-      });
-      expect(result).toEqual(authData);
+    it('is disabled and does not call supabase signInWithOAuth', async () => {
+      await expect(signInWithOAuth('google')).rejects.toThrow(AUTH_OPERATION_DISABLED);
+      expect(mockSignInWithOAuth).not.toHaveBeenCalled();
     });
 
-    it('uses custom redirectTo', async () => {
-      mockSignInWithOAuth.mockResolvedValueOnce({ data: {}, error: null });
-      await signInWithOAuth('azure', { redirectTo: 'http://custom.com/callback' });
-      expect(mockSignInWithOAuth).toHaveBeenCalledWith({
-        provider: 'azure',
-        options: {
-          redirectTo: 'http://custom.com/callback',
-          skipBrowserRedirect: false,
-        },
-      });
+    it('ignores a custom redirectTo', async () => {
+      await expect(signInWithOAuth('azure', { redirectTo: 'http://custom.com/callback' })).rejects.toThrow(
+        AUTH_OPERATION_DISABLED,
+      );
+      expect(mockSignInWithOAuth).not.toHaveBeenCalled();
     });
 
-    it('throws on error', async () => {
+    it('does not surface a provider OAuth error', async () => {
       mockSignInWithOAuth.mockResolvedValueOnce({ data: null, error: new Error('OAuth failed') });
-      await expect(signInWithOAuth('google')).rejects.toThrow('OAuth failed');
+      await expect(signInWithOAuth('google')).rejects.toThrow(AUTH_OPERATION_DISABLED);
+      expect(mockSignInWithOAuth).not.toHaveBeenCalled();
     });
   });
 
-  // ============ refreshSession ============
-
   describe('refreshSession', () => {
-    it('refreshes the session', async () => {
-      const sessionData = { session: { access_token: 'new_token' }, user: { id: 'u1' } };
-      mockRefreshSession.mockResolvedValueOnce({ data: sessionData, error: null });
+    it('rotates the BFF session and returns no token', async () => {
+      web.webSessionRefresh.mockResolvedValueOnce(principal);
       const result = await refreshSession();
-      expect(result).toEqual(sessionData);
+      expect(web.webSessionRefresh).toHaveBeenCalledTimes(1);
+      expect(result).toEqual({ session: null });
+      expect(JSON.stringify(result)).not.toContain('access_token');
+      expect(mockRefreshSession).not.toHaveBeenCalled();
     });
 
-    it('throws on error', async () => {
-      mockRefreshSession.mockResolvedValueOnce({ data: null, error: new Error('Expired') });
-      await expect(refreshSession()).rejects.toThrow('Expired');
+    it('rethrows a refresh failure', async () => {
+      const unavailable = new WebSessionError('unavailable', 503);
+      web.webSessionRefresh.mockRejectedValueOnce(unavailable);
+      await expect(refreshSession()).rejects.toBe(unavailable);
+      expect(mockRefreshSession).not.toHaveBeenCalled();
     });
   });
 });

@@ -24,6 +24,7 @@ import { useTenantConfig } from "@/hooks/useTenantConfig";
 import { toCreateStudentInput } from "@/lib/api/students/create-input";
 import { tenantToday } from "@/lib/date/tenant-day";
 import { prodConsole } from "@/lib/production-logger";
+import { OfflineFormBoundary } from "@/components/offline/OfflineFormBoundary";
 
 interface AddStudentDialogProps {
   open: boolean;
@@ -240,13 +241,13 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
             >
               Cancel
             </Button>
-            <Button
+            <OfflineFormBoundary workflowId="students.create" dataClass="learner_record"><Button
               type="submit"
               disabled={createMutation.isPending}
               sx={{ minHeight: { sm: '40px' }, fontSize: { sm: '0.875rem' }, width: { sm: 'auto' }, touchAction: 'manipulation' }}
             >
               {createMutation.isPending ? "Creating..." : "Create Student"}
-            </Button>
+            </Button></OfflineFormBoundary>
           </DialogFooter>
         </form>
       </DialogContent>

@@ -34,6 +34,9 @@ export class AssetsService {
   getCategories(userId: string) {
     return this.categories.getCategories(userId);
   }
+  getCategoryPolicyStatus(id: string, userId: string) {
+    return this.categories.getCategoryPolicyStatus(id, userId);
+  }
   createCategory(data: Prisma.asset_categoriesCreateInput, userId: string) {
     return this.categories.createCategory(data, userId);
   }

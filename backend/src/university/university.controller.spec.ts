@@ -1,3 +1,14 @@
+// Feature 62 anchor imports (FR-015 BP-BLUEPRINT-0502-001, FR-017
+// BP-TERTIARY-DEPARTMENT-VERSION-001; D4).
+import { BadRequestException as BadRequest62, ForbiddenException as Forbidden62, NotFoundException as NotFound62 } from '@nestjs/common';
+import { HTTP_CODE_METADATA, METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
+import { plainToInstance as toInstance62 } from 'class-transformer';
+import { validate as validate62 } from 'class-validator';
+import type { PrismaService as Prisma62 } from '../prisma/prisma.service';
+import * as t62 from './university-tertiary.spec-fixture';
+import { UniversityDepartmentVersionsController as DepartmentVersionsController62 } from './university-department-versions.controller';
+import { UniversityDepartmentVersionsService as DepartmentVersions62 } from './university-department-versions.service';
+import { InstitutionModelDepartmentVersionCreateDto as DepartmentVersionCreate62 } from './dto/university-structure-versions.dto';
 import { Test, TestingModule } from '@nestjs/testing';
 import { UniversityController } from './university.controller';
 import { UniversityFacultyController } from './university-faculty.controller';
@@ -1967,5 +1978,111 @@ describe('UniversityController', () => {
         await controller.getDeptStaff({ user: {} } as any);
       } catch {}
     });
+  });
+});
+
+// Spec: features/feature-62-institution-model.md FR-015 / FR-017,
+// Test Coverage Map rows D4. Written, not run (owner order 2026-11-10).
+function departmentHarness62(departmentLeaf: string) {
+  const prisma = t62.tertiaryPrisma();
+  prisma.academic_departments.findFirst.mockImplementation(
+    ({ where }: { where: { tenant_id?: string; faculties?: { organization_id?: { in?: string[] } } } }) =>
+      Promise.resolve(
+        where.tenant_id === t62.TENANT && where.faculties?.organization_id?.in?.includes(departmentLeaf)
+          ? { id: t62.DEPARTMENT, faculties: { organization_id: departmentLeaf } }
+          : null,
+      ),
+  );
+  prisma.department_versions.create.mockImplementation(({ data }: { data: Record<string, unknown> }) =>
+    Promise.resolve({ id: t62.intent(7100), created_at: new Date(), publication_state: 'draft', published_at: null, ...data }),
+  );
+  const rules = {
+    currentRule: jest.fn().mockResolvedValue({ model: 'flat', allowDepartmentNesting: false, ruleRef: 'rule-flat-v1' }),
+  };
+  const service = new DepartmentVersions62(prisma as unknown as Prisma62, t62.allowAllGrants(), rules);
+  return { prisma, controller: new DepartmentVersionsController62(service) };
+}
+
+const request62 = (organizationIds: string[] | null, tenantId = t62.TENANT) =>
+  ({
+    user: { tenant_id: tenantId, sub: t62.ACTOR },
+    authorizedRoleRows:
+      organizationIds === null
+        ? []
+        : organizationIds.map((id) => ({ role: 'admin', organization_id: id })),
+  }) as never;
+
+describe('BP-BLUEPRINT-0502-001', () => {
+  it('BP-BLUEPRINT-0502-AC-001: Correct tenant but another school or resource is denied', async () => {
+    // The department lives in school B; the caller is scoped to school A.
+    const { prisma, controller } = departmentHarness62(t62.SCHOOL_B);
+    await expect(controller.history(request62([t62.SCHOOL_A]), t62.DEPARTMENT, {})).rejects.toBeInstanceOf(NotFound62);
+    await expect(
+      controller.createDraft(request62([t62.SCHOOL_A]), 'idem-key-0502', t62.DEPARTMENT, {
+        intent_id: t62.intent(1),
+        department_name: 'Computing',
+        department_code: 'CS',
+      }),
+    ).rejects.toBeInstanceOf(NotFound62);
+    expect(prisma.department_versions.create).not.toHaveBeenCalled();
+    expect(prisma.department_versions.findMany).not.toHaveBeenCalled();
+
+    // Another resource id in the caller's own school is also a 404.
+    const own = departmentHarness62(t62.SCHOOL_A);
+    own.prisma.academic_departments.findFirst.mockResolvedValueOnce(null);
+    await expect(own.controller.history(request62([t62.SCHOOL_A]), t62.intent(4040), {})).rejects.toBeInstanceOf(NotFound62);
+
+    // A session without scoped role rows is refused before any query.
+    const bare = departmentHarness62(t62.SCHOOL_A);
+    expect(() => bare.controller.history(request62(null), t62.DEPARTMENT, {})).toThrow(Forbidden62);
+    expect(bare.prisma.academic_departments.findFirst).not.toHaveBeenCalled();
+
+    // The tenant and school never come from the body: the DTO rejects them.
+    const errors = await validate62(
+      toInstance62(DepartmentVersionCreate62, {
+        intent_id: t62.intent(1),
+        department_name: 'Computing',
+        department_code: 'CS',
+        tenant_id: t62.TENANT,
+        organization_id: t62.SCHOOL_B,
+      }),
+      { whitelist: true, forbidNonWhitelisted: true },
+    );
+    expect(errors.map((e) => e.property).sort()).toEqual(['organization_id', 'tenant_id']);
+  });
+});
+
+describe('BP-TERTIARY-DEPARTMENT-VERSION-001', () => {
+  it('BP-TERTIARY-DEPARTMENT-VERSION-AC-001: Department versions follow the structure model and preserve references', async () => {
+    const proto = DepartmentVersionsController62.prototype;
+    // Creation and publication are two separate POST routes; history is a GET.
+    expect(Reflect.getMetadata(PATH_METADATA, proto.createDraft)).toBe(':id/versions');
+    expect(Reflect.getMetadata(METHOD_METADATA, proto.createDraft)).toBe(1); // RequestMethod.POST
+    expect(Reflect.getMetadata(HTTP_CODE_METADATA, proto.createDraft)).toBe(201);
+    expect(Reflect.getMetadata(PATH_METADATA, proto.publish)).toBe(':id/versions/:versionId/publish');
+    expect(Reflect.getMetadata(METHOD_METADATA, proto.history)).toBe(0); // RequestMethod.GET
+
+    // The mutation requires an Idempotency-Key before reaching the service.
+    const { prisma, controller } = departmentHarness62(t62.SCHOOL_A);
+    const dto = { intent_id: t62.intent(1), department_name: 'Computing', department_code: 'CS' };
+    expect(() => controller.createDraft(request62([t62.SCHOOL_A]), undefined, t62.DEPARTMENT, dto)).toThrow(BadRequest62);
+    expect(prisma.academic_departments.findFirst).not.toHaveBeenCalled();
+
+    // With a key, the draft follows the structure rule and grants nothing.
+    const view = await controller.createDraft(request62([t62.SCHOOL_A]), 'idem-key-dept-1', t62.DEPARTMENT, dto);
+    expect(view).toMatchObject({ structure_model: 'flat', structure_rule_ref: 'rule-flat-v1', authority_effect: 'none' });
+    expect(prisma.academic_departments.update).not.toHaveBeenCalled();
+
+    // The body may name parents only by UUID version ids; no authority fields.
+    const bad = await validate62(
+      toInstance62(DepartmentVersionCreate62, {
+        ...dto,
+        faculty_version_id: 'faculty-of-science',
+        parent_department_version_id: 'not-a-uuid',
+        chair_id: t62.STAFF,
+      }),
+      { whitelist: true, forbidNonWhitelisted: true },
+    );
+    expect(bad.map((e) => e.property).sort()).toEqual(['chair_id', 'faculty_version_id', 'parent_department_version_id']);
   });
 });

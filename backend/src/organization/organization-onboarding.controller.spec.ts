@@ -87,7 +87,7 @@ describe('OrganizationOnboardingController', () => {
   });
 
   describe('trackOnboardingEvent', () => {
-    it('binds the JWT caller and forwards the complete portal contract', async () => {
+    it('is refused before any write while no analytics inventory is approved (feature 83 FR-004)', async () => {
       mockService.trackOnboardingEvent.mockResolvedValue({});
       const dto = {
         eventType: 'step_completed',
@@ -96,14 +96,15 @@ describe('OrganizationOnboardingController', () => {
         completedAt: '2026-07-29T10:01:30.000Z',
         metadata: { source: 'portal' },
       };
-      await controller.trackOnboardingEvent(
-        { sub: 'u1', tenant_id: 't1' } as any,
-        dto as any,
-      );
-      expect(mockService.trackOnboardingEvent).toHaveBeenCalledWith(
-        { userId: 'u1', tenantId: 't1' },
-        dto,
-      );
+      await expect(
+        controller.trackOnboardingEvent(
+          { sub: 'u1', tenant_id: 't1' } as any,
+          dto as any,
+        ),
+      ).rejects.toMatchObject({
+        response: { code: 'RELEASE.OPERATION.DISABLED' },
+      });
+      expect(mockService.trackOnboardingEvent).not.toHaveBeenCalled();
     });
   });
 

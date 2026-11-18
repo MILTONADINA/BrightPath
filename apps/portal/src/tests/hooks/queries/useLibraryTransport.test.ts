@@ -10,7 +10,6 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 vi.mock('@/lib/api/library', () => ({
   addBook: vi.fn().mockResolvedValue({ id: 'b1', title: 'Book One' }),
   searchBooks: vi.fn().mockResolvedValue([{ id: 'b1', title: 'Book One' }]),
-  borrowBook: vi.fn().mockResolvedValue({ id: 'bor1' }),
   returnBook: vi.fn().mockResolvedValue({ id: 'bor1', status: 'returned' }),
   getBorrowingHistory: vi.fn().mockResolvedValue([{ id: 'bor1' }]),
   getOverdueBooks: vi.fn().mockResolvedValue([{ id: 'b2', title: 'Overdue' }]),
@@ -55,7 +54,6 @@ import {
   useRouteAssignments,
   useClassTimetable,
   useAddBook,
-  useBorrowBook,
   useReturnBook,
   useAddRouteStops,
   useAssignToRoute,
@@ -153,22 +151,6 @@ describe('useLibraryTransport hooks', () => {
       });
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
       expect(libraryApi.addBook).toHaveBeenCalled();
-    });
-  });
-
-  describe('useBorrowBook', () => {
-    it('borrows a book', async () => {
-      const { result } = renderHook(() => useBorrowBook(), { wrapper });
-      await act(async () => {
-        result.current.mutate({
-          bookId: 'b1',
-          borrowerType: 'student',
-          borrowerId: 's1',
-          dueDate: '2026-06-01',
-        });
-      });
-      await waitFor(() => expect(result.current.isSuccess).toBe(true));
-      expect(libraryApi.borrowBook).toHaveBeenCalled();
     });
   });
 

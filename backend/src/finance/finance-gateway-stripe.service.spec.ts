@@ -6,6 +6,7 @@ import { FinanceGatewaySettingsService } from './finance-gateway-settings.servic
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
+import { FinanceProviderGate } from './finance-provider-decision-gate.helper';
 
 jest.mock('axios');
 jest.mock('./finance-exact-relation-guard.helper', () => ({
@@ -14,6 +15,8 @@ jest.mock('./finance-exact-relation-guard.helper', () => ({
   lockFinanceTenantWriter: jest.fn().mockResolvedValue(undefined),
 }));
 const mockedAxios = axios as jest.Mocked<typeof axios>;
+/** Feature-75 FR-014: every provider effect needs an admitting decision; this unit admits. */
+const providerGate = { admit: async () => 'dec-provider-1' };
 
 const U = 'user-1';
 const T = 'tenant-1';
@@ -87,6 +90,7 @@ describe('FinanceGatewayStripeService', () => {
         FinanceGatewayStripeService,
         { provide: PrismaService, useValue: prisma },
         { provide: FinanceGatewaySettingsService, useValue: gateways },
+        { provide: FinanceProviderGate, useValue: providerGate },
       ],
     }).compile();
     service = module.get(FinanceGatewayStripeService);

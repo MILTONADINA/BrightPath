@@ -18,6 +18,7 @@ import {
 import { BankInitiateDto } from './dto/payments-gateway.dto';
 import { createBankPendingPayment } from './bank-pending-payment.helper';
 import { resolveFinanceTenant } from './finance-tenant-context.helper';
+import { resolveSchoolFeeMerchantBinding as bindMerchant } from './merchant-initiation-binding.guard';
 
 /**
  * Bank-transfer payment initiation. A bank transfer has NO external gateway: it
@@ -66,6 +67,8 @@ export class FinanceBankService {
       if (!isValidChargeAmount(dto.amount, ctx.balance)) {
         throw new BadRequestException('Invalid amount for invoice balance');
       }
+      // FR-014: bind to the school leaf's single verified merchant first.
+      const merchant = await bindMerchant(tx, { tenantId: t, organizationId: ctx.organizationId, gateway: 'bank_transfer', config: null });
       const reservation = await reserveInvoicePaymentAttempt(tx, attempt);
       if (!reservation) return null;
       const dup = await findRecentPendingPayment(tx, attempt);
@@ -76,6 +79,7 @@ export class FinanceBankService {
           invoiceId,
           amount: dto.amount,
           description: dto.description,
+          merchant,
         }),
       };
     });

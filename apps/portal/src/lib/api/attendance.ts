@@ -8,10 +8,6 @@ import { backendApi } from './backendApi';
 import { fetchAllRows } from './pagination';
 import { assertCallerOwnSchool } from './self-school-scope';
 
-interface _AttendanceEntryStatus {
-  status: 'present' | 'absent' | 'late' | 'excused';
-}
-
 export interface AttendanceRecord {
   id: string;
   tenant_id: string;

@@ -16,17 +16,19 @@ import {
   ApiOperation,
   ApiResponse,
   ApiParam,
-  ApiQuery,
   ApiBearerAuth,
   ApiUnauthorizedResponse,
   ApiForbiddenResponse,
+  ApiExtension,
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { LibraryService } from './library.service';
-import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { LIBRARY_ROUTE_GUARDS } from './library-route-guards';
+import { RequireLibraryCapability } from './library-capability.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { CreateBookDto, UpdateBookDto } from './dto/library.dto';
+import { LibraryBookListQueryDto } from './dto/library-list-query.dto';
+import { LIBRARY_CAPABILITIES } from '../common/capabilities/library.capabilities';
 import { PrismaService } from '../prisma/prisma.service';
 import { resolveActorCapabilityOrganizationId } from '../common/organization-tenant-guard';
 import { LibraryStatsResponse } from './library-money.swagger';
@@ -37,7 +39,8 @@ import { requireActorId } from '../common/require-actor-id';
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('library')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(...LIBRARY_ROUTE_GUARDS)
+@ApiExtension('x-library-capabilities', [...LIBRARY_CAPABILITIES])
 export class LibraryController {
   constructor(
     private readonly libraryService: LibraryService,
@@ -46,6 +49,7 @@ export class LibraryController {
   // ========== BOOKS ==========
   @Post('books')
   @Roles(UserRole.ADMIN, UserRole.LIBRARIAN)
+  @RequireLibraryCapability('library.catalogue.write')
   @ApiOperation({ summary: 'Add a new book to the library' })
   @ApiResponse({ status: 201, description: 'Book created' })
   async createBook(@Body() data: CreateBookDto, @Req() req: Request) {
@@ -69,29 +73,21 @@ export class LibraryController {
   @Get('books')
   @Roles(UserRole.ADMIN, UserRole.LIBRARIAN, UserRole.TEACHER, UserRole.STUDENT)
   @ApiOperation({ summary: 'List books with optional filters' })
-  @ApiQuery({ name: 'category', required: false })
-  @ApiQuery({ name: 'available', required: false, enum: ['true', 'false'] })
-  @ApiQuery({ name: 'search', required: false })
   @ApiResponse({ status: 200, description: 'List of books' })
-  findAllBooks(
-    @Req() req: Request,
-    @Query('category') category?: string,
-    @Query('available') available?: string,
-    @Query('search') search?: string,
-  ) {
+  findAllBooks(@Req() req: Request, @Query() query: LibraryBookListQueryDto) {
     const tenantId = requireTenantId(req.user?.tenant_id);
     return this.libraryService.findAllBooks(
       tenantId,
       requireActorId(req.user?.sub),
       {
-        category,
+        category: query.category,
         available:
-          available === 'true'
+          query.available === 'true'
             ? true
-            : available === 'false'
+            : query.available === 'false'
               ? false
               : undefined,
-        search,
+        search: query.search,
       },
     );
   }
@@ -110,6 +106,7 @@ export class LibraryController {
 
   @Patch('books/:id')
   @Roles(UserRole.ADMIN, UserRole.LIBRARIAN)
+  @RequireLibraryCapability('library.catalogue.write')
   @ApiOperation({ summary: 'Update a book' })
   @ApiParam({ name: 'id', format: 'uuid' })
   updateBook(
@@ -127,6 +124,7 @@ export class LibraryController {
 
   @Delete('books/:id')
   @Roles(UserRole.ADMIN, UserRole.LIBRARIAN)
+  @RequireLibraryCapability('library.catalogue.write')
   @ApiOperation({ summary: 'Delete a book from the library' })
   @ApiParam({ name: 'id', format: 'uuid' })
   deleteBook(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {

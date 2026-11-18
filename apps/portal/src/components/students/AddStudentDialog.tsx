@@ -2,7 +2,6 @@ import { useEffect } from 'react';
 import Box from '@mui/material/Box';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useQueryClient } from '@tanstack/react-query';
 import {
   Dialog,
   DialogContent,
@@ -42,6 +41,7 @@ import {
   AddStudentGuardianFields,
   AddStudentMedicalAndEnrollmentFields,
 } from './AddStudentGuardianFields';
+import { OfflineFormBoundary } from "@/components/offline/OfflineFormBoundary";
 
 interface AddStudentDialogProps {
   open: boolean;
@@ -67,7 +67,6 @@ const studentDefaults = (admissionDate = ''): AddStudentFormValues => ({
 
 export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) {
   const { toast } = useToast();
-  const _queryClient = useQueryClient();
   const { profile } = useAuth();
   const classSectionsQuery = useClassSections();
   const academicYearsQuery = useAcademicYears();
@@ -284,9 +283,9 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
               <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
                 Cancel
               </Button>
-              <Button type="submit" disabled={isCreating || isChecking}>
+              <OfflineFormBoundary workflowId="students.add" dataClass="learner_record"><Button type="submit" disabled={isCreating || isChecking}>
                 {isChecking ? 'Checking quota...' : isCreating ? 'Adding...' : 'Add Student'}
-              </Button>
+              </Button></OfflineFormBoundary>
             </Box>
           </Box>
         </Form>

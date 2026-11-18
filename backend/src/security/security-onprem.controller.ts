@@ -15,6 +15,7 @@ import {
   ApiBearerAuth,
   ApiUnauthorizedResponse,
   ApiForbiddenResponse,
+  ApiOkResponse,
 } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -23,10 +24,10 @@ import { SkipRoles } from '../auth/skip-roles.decorator';
 import { SecurityOnpremService } from './security-onprem.service';
 import { SecuritySettingsService } from './security-settings.service';
 import {
-  ListVisitorsDto,
   ListGatePassesDto,
   ListIncidentsDto,
 } from './dto/security-onprem.dto';
+import { SecuritySettingsResponseDto } from './dto/security-settings-response.dto';
 import { securityOrganizationScope } from './security-tenantwide-authority.helper';
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
@@ -56,18 +57,8 @@ export class SecurityOnpremController {
   getStats(@Req() req: Request) {
     return this.onprem.getStats(sub(req), securityOrganizationScope(req));
   }
-  @Get('visitors')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER, UserRole.SECURITY)
-  @ApiOperation({ summary: 'List visitor logs' })
-  getVisitors(@Req() req: Request, @Query() q: ListVisitorsDto) {
-    return this.onprem.listVisitors(sub(req), q.search, q.limit ?? 50);
-  }
-  @Get('visitors/current')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER, UserRole.SECURITY)
-  @ApiOperation({ summary: 'List visitors currently on site' })
-  getCurrentVisitors(@Req() req: Request) {
-    return this.onprem.listCurrentVisitors(sub(req));
-  }
+  // GET visitors and visitors/current live on SecurityVisitorsController behind
+  // the feature-33 `security.visitor.record` capability (FR-007).
   @Get('gate-passes')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER, UserRole.SECURITY)
   @ApiOperation({ summary: 'List gate passes' })
@@ -92,6 +83,7 @@ export class SecurityOnpremController {
   @Get('settings')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER, UserRole.SECURITY)
   @ApiOperation({ summary: 'Get tenant security settings' })
+  @ApiOkResponse({ type: SecuritySettingsResponseDto })
   getSettings(@Req() req: Request) {
     return this.settings.getSettings(sub(req));
   }

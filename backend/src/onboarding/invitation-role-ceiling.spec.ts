@@ -90,6 +90,7 @@ describe('invitation-role-ceiling (R18-11)', () => {
   });
 
   describe('assertInviterCanGrant', () => {
+    const AUTHORIZING = ['admin', 'platform_admin', 'owner'];
     const makePrisma = (
       roles: { role: string; organization_id: string | null }[],
     ) =>
@@ -99,7 +100,14 @@ describe('invitation-role-ceiling (R18-11)', () => {
 
     it('resolves roles scoped to the user and tenant', async () => {
       const prisma = makePrisma([{ role: 'admin', organization_id: null }]);
-      await assertInviterCanGrant(prisma, 't1', 'u1', 'teacher', null);
+      await assertInviterCanGrant(
+        prisma,
+        't1',
+        'u1',
+        'teacher',
+        null,
+        AUTHORIZING,
+      );
       expect(prisma.user_roles.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: { user_id: 'u1', tenant_id: 't1' },
@@ -113,14 +121,14 @@ describe('invitation-role-ceiling (R18-11)', () => {
     it('rejects when the resolved roles cannot grant the target', async () => {
       const prisma = makePrisma([{ role: 'admin', organization_id: null }]);
       await expect(
-        assertInviterCanGrant(prisma, 't1', 'u1', 'owner', null),
+        assertInviterCanGrant(prisma, 't1', 'u1', 'owner', null, AUTHORIZING),
       ).rejects.toThrow(ForbiddenException);
     });
 
     it('resolves to no role and rejects (fail closed)', async () => {
       const prisma = makePrisma([]);
       await expect(
-        assertInviterCanGrant(prisma, 't1', 'u1', 'teacher', null),
+        assertInviterCanGrant(prisma, 't1', 'u1', 'teacher', null, AUTHORIZING),
       ).rejects.toThrow(ForbiddenException);
     });
 
@@ -129,7 +137,7 @@ describe('invitation-role-ceiling (R18-11)', () => {
         { role: 'platform_admin', organization_id: null },
       ]);
       await expect(
-        assertInviterCanGrant(prisma, 't1', '', 'teacher', null),
+        assertInviterCanGrant(prisma, 't1', '', 'teacher', null, AUTHORIZING),
       ).rejects.toThrow(ForbiddenException);
       expect(prisma.user_roles.findMany).not.toHaveBeenCalled();
     });
@@ -139,7 +147,7 @@ describe('invitation-role-ceiling (R18-11)', () => {
         { role: 'platform_admin', organization_id: null },
       ]);
       await expect(
-        assertInviterCanGrant(prisma, '', 'u1', 'teacher', null),
+        assertInviterCanGrant(prisma, '', 'u1', 'teacher', null, AUTHORIZING),
       ).rejects.toThrow(ForbiddenException);
       expect(prisma.user_roles.findMany).not.toHaveBeenCalled();
     });

@@ -17,7 +17,7 @@ import {
   assertPayableBankDestination,
   payableBankAccountWhere,
 } from './bank-transfer-destination.helper';
-import { DEFAULT_CURRENCY } from './currency-default';
+import { requireExplicitCurrency } from './currency-default';
 import { resolveFinanceTenant } from './finance-tenant-context.helper';
 
 /**
@@ -101,7 +101,7 @@ export class BankTransferService {
       bank_name: r.bank_name,
       account_name: r.account_name,
       account_number: r.account_number,
-      currency: (r.currency ?? DEFAULT_CURRENCY).toUpperCase(),
+      currency: requireExplicitCurrency(r.currency, 'bank account'),
     }));
   }
 

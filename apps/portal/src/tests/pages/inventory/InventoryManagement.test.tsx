@@ -176,7 +176,7 @@ describe('InventoryManagement', () => {
       submit(view, '1234.05');
 
       await waitFor(() => expect(api.createInventoryItem).toHaveBeenCalledTimes(1));
-      const payload = vi.mocked(api.createInventoryItem).mock.calls[0][0] as Record<string, unknown>;
+      const payload = vi.mocked(api.createInventoryItem).mock.calls[0][0];
       expect(payload.unit_price).toBe('1234.05');
       expect(typeof payload.unit_price).toBe('string');
 
@@ -191,7 +191,7 @@ describe('InventoryManagement', () => {
       submit(view, '');
 
       await waitFor(() => expect(api.createInventoryItem).toHaveBeenCalledTimes(1));
-      const payload = vi.mocked(api.createInventoryItem).mock.calls[0][0] as Record<string, unknown>;
+      const payload = vi.mocked(api.createInventoryItem).mock.calls[0][0];
       expect(payload.unit_price).toBeUndefined();
 
       vi.doUnmock('@/components/ui/input');

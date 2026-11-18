@@ -1,296 +1,107 @@
-/** Predictive Analytics Dashboard — risk scoring, alerts, trend analysis */
+/**
+ * Support cue review page (/analytics/predictive), feature 63 FR-007 / US-63.2.
+ *
+ * The earlier page showed risk-level cards (critical / high / moderate / low)
+ * computed from automatic risk scores and a bulk "recalculate" action. FR-007
+ * says no automatic output may be presented as an at-risk finding, so this
+ * page now shows only review-required cues: legacy alert cues and support
+ * cues, each with reasons, sources and limits, under a "cues are not
+ * decisions" banner. There is no risk level, severity count or recalculate
+ * action. Online-only: the backend is read on demand and nothing is cached.
+ */
 import { useState } from "react";
-import { ErrorState } from "@/components/shared/ErrorState";
-import WarningIcon from "@mui/icons-material/Warning";
-import PersonIcon from "@mui/icons-material/Person";
-import RefreshIcon from "@mui/icons-material/Refresh";
 import CircularProgress from "@mui/material/CircularProgress";
-import Alert from "@mui/material/Alert";
-import AlertTitle from "@mui/material/AlertTitle";
+import Box from "@mui/material/Box";
+import { ErrorState } from "@/components/shared/ErrorState";
 import { PageHeader } from "@/components/shared/PageHeader";
-import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { AtRiskStudentsTab } from "./AtRiskStudentsTab";
-import { Progress } from "@/components/ui/progress";
-import {
-  useStudentRiskScores,
-  useRiskAlerts,
-  useBulkCalculateRiskScores,
-  useAcknowledgeAlert,
-} from "@/hooks/usePredictiveAnalytics";
-import { format } from "date-fns";
+import { SupportCuesTab } from "./SupportCuesTab";
+import { AlertCuesBanner, RiskAlertCuesList } from "./RiskAlertCuesList";
+import { useRiskAlerts } from "@/hooks/usePredictiveAnalytics";
 
-import Box from "@mui/material/Box";
-const riskColors: Record<string, string> = {
-  critical: "error.main",
-  high: "warning.main",
-  moderate: "warning.main",
-  low: "success.main",
-};
-
-const severityVariant: Record<string, "destructive" | "warning" | "secondary"> = {
-  critical: "destructive",
-  high: "warning",
-  medium: "warning",
-  low: "secondary",
-};
-
-// Build-decision: the risk-analytics backend (GET /analytics/risk/scores,
-// GET /analytics/risk/alerts, POST /analytics/risk/calculate-bulk) is not yet
-// built — every read/write here 404s. Gate the page behind this flag so the
-// dead reads never fire and Recalculate All is disabled (Coming-soon).
-const RISK_ANALYTICS_AVAILABLE = false;
+// FR-007: GET /analytics/risk/alerts returns review-required cues (no
+// severity, score or level), so the alert cue list is read online-only.
+const ALERT_CUES_AVAILABLE = true;
 
 export default function PredictiveAnalytics() {
   const [activeTab, setActiveTab] = useState("overview");
-
-  const { data: riskScores, isLoading: scoresLoading } = useStudentRiskScores(undefined, RISK_ANALYTICS_AVAILABLE);
-  const { data: alerts, isLoading: alertsLoading, error, } = useRiskAlerts({ status: ["new", "acknowledged"] }, RISK_ANALYTICS_AVAILABLE);
-  const bulkCalculateMutation = useBulkCalculateRiskScores();
-  const acknowledgeMutation = useAcknowledgeAlert();
-  const isLoading = scoresLoading || alertsLoading;
-  // Calculate stats
-  const stats = {
-    total: riskScores?.length || 0,
-    critical: riskScores?.filter((s) => s.risk_level === "critical").length || 0,
-    high: riskScores?.filter((s) => s.risk_level === "high").length || 0,
-    moderate: riskScores?.filter((s) => s.risk_level === "medium").length || 0,
-    low: riskScores?.filter((s) => s.risk_level === "low").length || 0,
-    activeAlerts: alerts?.filter((a) => a.status === "new").length || 0,
-  };
-
-  const handleRecalculate = () => bulkCalculateMutation.mutate();
-  const handleAcknowledge = (alertId: string) => acknowledgeMutation.mutate(alertId);
+  const { data: alerts, isLoading, error: alertsError } = useRiskAlerts(
+    { state: ["SUGGESTED", "UNDER_REVIEW"] },
+    ALERT_CUES_AVAILABLE,
+  );
+  const suggestedCount = alerts?.filter((a) => a.state === "SUGGESTED").length || 0;
 
   if (isLoading) {
     return (
-      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
-        <CircularProgress size={32} sx={{ color: 'primary.main' }} />
+      <Box sx={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: "400px" }}>
+        <CircularProgress size={32} sx={{ color: "primary.main" }} />
       </Box>
     );
   }
 
-  // Error state
-  if (error) {
-    return (<ErrorState error={error} title="Failed to load" message="Please try again or contact support." />);
-  }
+  // An alert-cue read failure is shown inside the alert cards only, so the
+  // Support Cues tab stays usable (FR-007).
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <PageHeader title="Predictive Analytics" description="Monitor student risk scores, alerts, and performance trends" />
-        <Button onClick={handleRecalculate} disabled={!RISK_ANALYTICS_AVAILABLE || bulkCalculateMutation.isPending}>
-          <RefreshIcon sx={{ mr: 1, height: 16, width: 16 }} />
-          {bulkCalculateMutation.isPending ? "Calculating..." : "Recalculate All"}
-        </Button>
-      </Box>
+    <Box sx={{ display: "flex", flexDirection: "column", gap: 3 }}>
+      <PageHeader
+        title="Support cues for review"
+        description="Suggestions that need a person to review them. Cues are not decisions about a learner."
+      />
+      <AlertCuesBanner />
 
-      {!RISK_ANALYTICS_AVAILABLE && (
-        <Alert severity="info"><AlertTitle>Coming soon</AlertTitle>Predictive risk scoring and bulk recalculation are not yet available. This dashboard will be enabled once the analytics risk service ships.</Alert>
-      )}
-
-      {/* Risk Distribution Cards */}
-      <Box sx={{ gridTemplateColumns: { md: 'repeat(5, 1fr)' } ,  display: 'grid', gap: 2 }}>
-        <Card>
-          <CardHeader sx={{ pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Students</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats.total}</Box>
-          </CardContent>
-        </Card>
-        <Card sx={{ borderLeft: 4, borderColor: 'error.main' }}>
-          <CardHeader sx={{ pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'error.main' }}>Critical Risk</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'error.main' }}>{stats.critical}</Box>
-          </CardContent>
-        </Card>
-        <Card sx={{ borderLeft: 4, borderColor: 'warning.main' }}>
-          <CardHeader sx={{ pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'warning.main' }}>High Risk</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'warning.main' }}>{stats.high}</Box>
-          </CardContent>
-        </Card>
-        <Card sx={{ borderLeft: 4, borderColor: 'warning.main' }}>
-          <CardHeader sx={{ pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'warning.main' }}>Moderate</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'warning.main' }}>{stats.moderate}</Box>
-          </CardContent>
-        </Card>
-        <Card sx={{ borderLeft: 4, borderColor: 'success.main' }}>
-          <CardHeader sx={{ pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'success.main' }}>Low Risk</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'success.main' }}>{stats.low}</Box>
-          </CardContent>
-        </Card>
-      </Box>
-
-      {/* Tabs */}
       <Tabs value={activeTab} onValueChange={setActiveTab}>
         <TabsList>
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="alerts">
-            Alerts
-            {stats.activeAlerts > 0 && (
-              <Badge variant="destructive" sx={{ ml: 1 }}>
-                {stats.activeAlerts}
+            Alert cues
+            {suggestedCount > 0 && (
+              <Badge variant="outline" sx={{ ml: 1 }}>
+                {suggestedCount}
               </Badge>
             )}
           </TabsTrigger>
-          <TabsTrigger value="students">At-Risk Students</TabsTrigger>
+          <TabsTrigger value="students">Support Cues</TabsTrigger>
         </TabsList>
 
-        {/* Overview Tab */}
-        <TabsContent value="overview" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-          <Box sx={{ gridTemplateColumns: { md: 'repeat(2, 1fr)' } ,  display: 'grid', gap: 2 }}>
-            {/* Risk Distribution */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Risk Distribution</CardTitle>
-                <CardDescription>Student risk score breakdown</CardDescription>
-              </CardHeader>
-              <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                {["critical", "high", "moderate", "low"].map((level) => {
-                  const count = stats[level as keyof typeof stats] as number;
-                  const percent = stats.total > 0 ? (count / stats.total) * 100 : 0;
-                  return (
-                    <Box key={level} sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                      <Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.875rem' }}>
-                        <Box component="span" sx={{ textTransform: 'capitalize' }}>{level}</Box>
-                        <span>{count} ({percent.toFixed(1)}%)</span>
-                      </Box>
-                      <Progress value={percent} sx={{ height: 8, '& .MuiLinearProgress-bar': { bgcolor: riskColors[level] } }} />
-                    </Box>
-                  );
-                })}
-              </CardContent>
-            </Card>
-
-            {/* Recent Alerts */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Recent Alerts</CardTitle>
-                <CardDescription>Latest risk alerts requiring attention</CardDescription>
-              </CardHeader>
-              <CardContent>
-                {alerts && alerts.length > 0 ? (
-                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-                    {alerts.slice(0, 5).map((alert) => (
-                      <Box key={alert.id} sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5, p: 1, border: 1, borderColor: 'divider', borderRadius: 1 }}>
-                        <WarningIcon sx={{ height: 20, width: 20, color:
-                          alert.severity === "critical" ? 'error.main' :
-                          alert.severity === "high" ? 'warning.main' : 'warning.main'
-                        }} />
-                        <Box sx={{ flex: 1, minWidth: 0 }}>
-                          <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{alert.title}</Box>
-                          <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
-                            {alert.students?.first_name} {alert.students?.last_name}
-                          </Box>
-                        </Box>
-                        <Badge variant={severityVariant[alert.severity] || "secondary"}>
-                          {alert.severity}
-                        </Badge>
-                      </Box>
-                    ))}
-                  </Box>
-                ) : (
-                  <Box component="p" sx={{ textAlign: 'center', color: 'text.secondary', py: 2 }}>No active alerts</Box>
-                )}
-              </CardContent>
-            </Card>
-          </Box>
-        </TabsContent>
-
-        {/* Alerts Tab */}
-        <TabsContent value="alerts">
+        {/* Overview: recent alert cues (FR-007: review-required, never a risk finding) */}
+        <TabsContent value="overview">
           <Card>
             <CardHeader>
-              <CardTitle>Risk Alerts</CardTitle>
-              <CardDescription>All active and acknowledged alerts</CardDescription>
+              <CardTitle>Recent alert cues</CardTitle>
+              <CardDescription>Suggestions that need a person to review them</CardDescription>
             </CardHeader>
             <CardContent>
-              {alerts && alerts.length > 0 ? (
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Student</TableHead>
-                      <TableHead>Alert</TableHead>
-                      <TableHead>Type</TableHead>
-                      <TableHead>Severity</TableHead>
-                      <TableHead>Status</TableHead>
-                      <TableHead>Date</TableHead>
-                      <TableHead>Actions</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {alerts.map((alert) => (
-                      <TableRow key={alert.id}>
-                        <TableCell>
-                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                            <PersonIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
-                            <span>{alert.students?.first_name} {alert.students?.last_name}</span>
-                          </Box>
-                        </TableCell>
-                        <TableCell sx={{ fontWeight: 500 }}>{alert.title}</TableCell>
-                        <TableCell sx={{ textTransform: 'capitalize' }}>{alert.alert_type?.replace("_", " ")}</TableCell>
-                        <TableCell>
-                          <Badge variant={severityVariant[alert.severity] || "secondary"}>
-                            {alert.severity}
-                          </Badge>
-                        </TableCell>
-                        <TableCell>
-                          <Badge variant={alert.status === "new" ? "destructive" : "secondary"}>
-                            {alert.status}
-                          </Badge>
-                        </TableCell>
-                        <TableCell>
-                          {alert.created_at ? format(new Date(alert.created_at), "MMM d, yyyy") : "-"}
-                        </TableCell>
-                        <TableCell>
-                          {alert.status === "new" && (
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={() => handleAcknowledge(alert.id)}
-                            >
-                              Acknowledge
-                            </Button>
-                          )}
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
+              {alertsError ? (
+                <Box component="p" sx={{ color: "text.secondary" }}>Alert cues could not be loaded.</Box>
               ) : (
-                <Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}>
-                  <WarningIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} />
-                  <p>No alerts to display</p>
-                </Box>
+                <RiskAlertCuesList alerts={(alerts ?? []).slice(0, 5)} compact />
               )}
             </CardContent>
           </Card>
         </TabsContent>
 
-        {/* At-Risk Students Tab */}
+        {/* Alert cues tab: legacy alerts as review-required cues (FR-007) */}
+        <TabsContent value="alerts">
+          <Card>
+            <CardHeader>
+              <CardTitle>Alert cues - need your review</CardTitle>
+              <CardDescription>Suggested and under-review cues from the older alert rule</CardDescription>
+            </CardHeader>
+            <CardContent sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
+              {/* No review action here: the spec names none for legacy alert cues (deny by default). */}
+              {alertsError ? (
+                <ErrorState error={alertsError} title="Failed to load" message="Alert cues could not be loaded. Please try again." />
+              ) : (
+                <RiskAlertCuesList alerts={alerts ?? []} />
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
         <TabsContent value="students">
-          <AtRiskStudentsTab riskScores={riskScores} />
+          <SupportCuesTab />
         </TabsContent>
       </Tabs>
     </Box>

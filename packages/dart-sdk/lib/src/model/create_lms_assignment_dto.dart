@@ -3,6 +3,7 @@
 //
 
 // ignore_for_file: unused_element
+import 'package:built_collection/built_collection.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -11,22 +12,25 @@ part 'create_lms_assignment_dto.g.dart';
 /// CreateLmsAssignmentDto
 ///
 /// Properties:
-/// * [courseId]
+/// * [courseId] - Not an approved anchor: a value is refused with ASSIGNMENT_ANCHOR_INVALID.
 /// * [courseOfferingId]
 /// * [subjectId]
 /// * [classId]
 /// * [title]
 /// * [description]
 /// * [instructions]
-/// * [maxScore]
+/// * [maxScore] - Must be greater than 0; a zero or negative maximum is refused.
+/// * [submissionFormat]
 /// * [dueDate]
-/// * [allowLateSubmission]
-/// * [latePenaltyPercent]
-/// * [isPublished]
+/// * [allowLateSubmission] - Legacy wire field. Never read or written on the enabled path; true is refused with ASSIGNMENT_MUTABLE_POLICY_FIELD_FORBIDDEN.
+/// * [latePenaltyPercent] - Legacy wire field. A penalty exists only as an authorized consequence record; any value is refused.
+/// * [isPublished] - Legacy wire field. Publication is POST /lms/assignments/:id/publish; true is refused.
 /// * [createdBy]
 @BuiltValue()
 abstract class CreateLmsAssignmentDto
     implements Built<CreateLmsAssignmentDto, CreateLmsAssignmentDtoBuilder> {
+  /// Not an approved anchor: a value is refused with ASSIGNMENT_ANCHOR_INVALID.
+  @Deprecated('courseId has been deprecated')
   @BuiltValueField(wireName: r'course_id')
   String? get courseId;
 
@@ -48,18 +52,29 @@ abstract class CreateLmsAssignmentDto
   @BuiltValueField(wireName: r'instructions')
   String? get instructions;
 
+  /// Must be greater than 0; a zero or negative maximum is refused.
   @BuiltValueField(wireName: r'max_score')
   num? get maxScore;
+
+  @BuiltValueField(wireName: r'submission_format')
+  CreateLmsAssignmentDtoSubmissionFormatEnum? get submissionFormat;
+  // enum submissionFormatEnum {  text_entry,  external_link,  file_upload,  online_quiz,  };
 
   @BuiltValueField(wireName: r'due_date')
   DateTime? get dueDate;
 
+  /// Legacy wire field. Never read or written on the enabled path; true is refused with ASSIGNMENT_MUTABLE_POLICY_FIELD_FORBIDDEN.
+  @Deprecated('allowLateSubmission has been deprecated')
   @BuiltValueField(wireName: r'allow_late_submission')
   bool? get allowLateSubmission;
 
+  /// Legacy wire field. A penalty exists only as an authorized consequence record; any value is refused.
+  @Deprecated('latePenaltyPercent has been deprecated')
   @BuiltValueField(wireName: r'late_penalty_percent')
   num? get latePenaltyPercent;
 
+  /// Legacy wire field. Publication is POST /lms/assignments/:id/publish; true is refused.
+  @Deprecated('isPublished has been deprecated')
   @BuiltValueField(wireName: r'is_published')
   bool? get isPublished;
 
@@ -146,6 +161,15 @@ class _$CreateLmsAssignmentDtoSerializer
       yield serializers.serialize(
         object.maxScore,
         specifiedType: const FullType(num),
+      );
+    }
+    if (object.submissionFormat != null) {
+      yield r'submission_format';
+      yield serializers.serialize(
+        object.submissionFormat,
+        specifiedType: const FullType(
+          CreateLmsAssignmentDtoSubmissionFormatEnum,
+        ),
       );
     }
     if (object.dueDate != null) {
@@ -266,6 +290,15 @@ class _$CreateLmsAssignmentDtoSerializer
           ) as num;
           result.maxScore = valueDes;
           break;
+        case r'submission_format':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              CreateLmsAssignmentDtoSubmissionFormatEnum,
+            ),
+          ) as CreateLmsAssignmentDtoSubmissionFormatEnum;
+          result.submissionFormat = valueDes;
+          break;
         case r'due_date':
           final valueDes = serializers.deserialize(
             value,
@@ -328,4 +361,29 @@ class _$CreateLmsAssignmentDtoSerializer
     );
     return result.build();
   }
+}
+
+class CreateLmsAssignmentDtoSubmissionFormatEnum extends EnumClass {
+  @BuiltValueEnumConst(wireName: r'text_entry')
+  static const CreateLmsAssignmentDtoSubmissionFormatEnum textEntry =
+      _$createLmsAssignmentDtoSubmissionFormatEnum_textEntry;
+  @BuiltValueEnumConst(wireName: r'external_link')
+  static const CreateLmsAssignmentDtoSubmissionFormatEnum externalLink =
+      _$createLmsAssignmentDtoSubmissionFormatEnum_externalLink;
+  @BuiltValueEnumConst(wireName: r'file_upload')
+  static const CreateLmsAssignmentDtoSubmissionFormatEnum fileUpload =
+      _$createLmsAssignmentDtoSubmissionFormatEnum_fileUpload;
+  @BuiltValueEnumConst(wireName: r'online_quiz')
+  static const CreateLmsAssignmentDtoSubmissionFormatEnum onlineQuiz =
+      _$createLmsAssignmentDtoSubmissionFormatEnum_onlineQuiz;
+
+  static Serializer<CreateLmsAssignmentDtoSubmissionFormatEnum>
+  get serializer => _$createLmsAssignmentDtoSubmissionFormatEnumSerializer;
+
+  const CreateLmsAssignmentDtoSubmissionFormatEnum._(String name) : super(name);
+
+  static BuiltSet<CreateLmsAssignmentDtoSubmissionFormatEnum> get values =>
+      _$createLmsAssignmentDtoSubmissionFormatEnumValues;
+  static CreateLmsAssignmentDtoSubmissionFormatEnum valueOf(String name) =>
+      _$createLmsAssignmentDtoSubmissionFormatEnumValueOf(name);
 }

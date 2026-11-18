@@ -22,6 +22,7 @@ part 'student_grade_detailed_dto.g.dart';
 /// * [termId]
 /// * [marksObtained] - Decimal(6,2) serialized as a JSON string.
 /// * [maxMarks]
+/// * [maxMarksExact] - FR-006 exact maximum: Decimal(12,4) serialized as a JSON string; null when no exact maximum was recorded.
 /// * [percentage] - Decimal(5,2) serialized as a JSON string.
 /// * [letterGrade]
 /// * [points]
@@ -66,6 +67,10 @@ abstract class StudentGradeDetailedDto
 
   @BuiltValueField(wireName: r'max_marks')
   num get maxMarks;
+
+  /// FR-006 exact maximum: Decimal(12,4) serialized as a JSON string; null when no exact maximum was recorded.
+  @BuiltValueField(wireName: r'max_marks_exact')
+  String? get maxMarksExact;
 
   /// Decimal(5,2) serialized as a JSON string.
   @BuiltValueField(wireName: r'percentage')
@@ -187,6 +192,13 @@ class _$StudentGradeDetailedDtoSerializer
       object.maxMarks,
       specifiedType: const FullType(num),
     );
+    if (object.maxMarksExact != null) {
+      yield r'max_marks_exact';
+      yield serializers.serialize(
+        object.maxMarksExact,
+        specifiedType: const FullType.nullable(String),
+      );
+    }
     if (object.percentage != null) {
       yield r'percentage';
       yield serializers.serialize(
@@ -362,6 +374,14 @@ class _$StudentGradeDetailedDtoSerializer
             specifiedType: const FullType(num),
           ) as num;
           result.maxMarks = valueDes;
+          break;
+        case r'max_marks_exact':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
+          result.maxMarksExact = valueDes;
           break;
         case r'percentage':
           final valueDes = serializers.deserialize(

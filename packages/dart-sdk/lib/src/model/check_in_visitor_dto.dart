@@ -12,20 +12,14 @@ part 'check_in_visitor_dto.g.dart';
 ///
 /// Properties:
 /// * [visitorName] - Visitor full name
-/// * [visitorPhone] - Visitor phone number
 /// * [purpose] - Purpose of the visit
 /// * [visiting] - Person/office being visited
-/// * [vehicleRegistration] - Vehicle registration, if any
 @BuiltValue()
 abstract class CheckInVisitorDto
     implements Built<CheckInVisitorDto, CheckInVisitorDtoBuilder> {
   /// Visitor full name
   @BuiltValueField(wireName: r'visitor_name')
   String get visitorName;
-
-  /// Visitor phone number
-  @BuiltValueField(wireName: r'visitor_phone')
-  String? get visitorPhone;
 
   /// Purpose of the visit
   @BuiltValueField(wireName: r'purpose')
@@ -34,10 +28,6 @@ abstract class CheckInVisitorDto
   /// Person/office being visited
   @BuiltValueField(wireName: r'visiting')
   String? get visiting;
-
-  /// Vehicle registration, if any
-  @BuiltValueField(wireName: r'vehicle_registration')
-  String? get vehicleRegistration;
 
   CheckInVisitorDto._();
 
@@ -70,13 +60,6 @@ class _$CheckInVisitorDtoSerializer
       object.visitorName,
       specifiedType: const FullType(String),
     );
-    if (object.visitorPhone != null) {
-      yield r'visitor_phone';
-      yield serializers.serialize(
-        object.visitorPhone,
-        specifiedType: const FullType(String),
-      );
-    }
     yield r'purpose';
     yield serializers.serialize(
       object.purpose,
@@ -86,13 +69,6 @@ class _$CheckInVisitorDtoSerializer
       yield r'visiting';
       yield serializers.serialize(
         object.visiting,
-        specifiedType: const FullType(String),
-      );
-    }
-    if (object.vehicleRegistration != null) {
-      yield r'vehicle_registration';
-      yield serializers.serialize(
-        object.vehicleRegistration,
         specifiedType: const FullType(String),
       );
     }
@@ -130,13 +106,6 @@ class _$CheckInVisitorDtoSerializer
           ) as String;
           result.visitorName = valueDes;
           break;
-        case r'visitor_phone':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
-          result.visitorPhone = valueDes;
-          break;
         case r'purpose':
           final valueDes = serializers.deserialize(
             value,
@@ -150,13 +119,6 @@ class _$CheckInVisitorDtoSerializer
             specifiedType: const FullType(String),
           ) as String;
           result.visiting = valueDes;
-          break;
-        case r'vehicle_registration':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
-          result.vehicleRegistration = valueDes;
           break;
         default:
           unhandled.add(key);

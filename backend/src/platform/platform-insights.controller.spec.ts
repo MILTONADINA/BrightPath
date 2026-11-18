@@ -3,6 +3,7 @@ import { PlatformInsightsController } from './platform-insights.controller';
 import { PlatformInsightsService } from './platform-insights.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { AuditDisclosureGuard } from '../audit/audit-disclosure.guard';
 
 describe('PlatformInsightsController', () => {
   let controller: PlatformInsightsController;
@@ -25,6 +26,10 @@ describe('PlatformInsightsController', () => {
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
       .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      // Feature 78 FR-013: the disclosure guard is proved in
+      // security-audit-fr-013.spec.ts; this spec proves delegation only.
+      .overrideGuard(AuditDisclosureGuard)
       .useValue({ canActivate: () => true })
       .compile();
 

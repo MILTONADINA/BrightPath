@@ -24,7 +24,7 @@ import {
   saveTenantConfig,
   type SchoolProfileData,
   type CommunicationSettings,
-  _type } from '@/lib/api/admin';
+} from '@/lib/api/admin';
 import type {
   AdminStats,
   UserProfile,

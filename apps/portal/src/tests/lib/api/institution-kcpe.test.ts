@@ -269,10 +269,10 @@ describe('Institution API — Form Rankings & Streams', () => {
   });
 
   it('fetchFormStreamsWithTenant calls GET', async () => {
-    mockGet.mockResolvedValue({ data: [{ id: 'fs1', name: 'Form 3A' }] });
+    mockGet.mockResolvedValue({ data: [{ id: 'fs1', stream_name: 'Form 3A' }] });
     const result = await fetchFormStreamsWithTenant('t1', 'ay1', 3);
     expect(mockGet).toHaveBeenCalledWith('/institution/secondary/form-streams', { params: { academicYearId: 'ay1', formLevel: 3 } });
-    expect(result[0].name).toBe('Form 3A');
+    expect(result[0].stream_name).toBe('Form 3A');
   });
 
   it('fetchSubjectCombinationsWithTenant without streamType', async () => {

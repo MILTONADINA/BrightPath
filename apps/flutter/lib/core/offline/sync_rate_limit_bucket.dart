@@ -67,6 +67,8 @@ class SyncRateLimitBuckets {
     if (offlineAction == createConversationOfflineAction) {
       return possible..add(conversationCreate);
     }
+    // Transport captures use their own throttled handlers, not messages:send.
+    if (transportOfflineActions.contains(offlineAction)) return possible;
     if (operation.table == 'messages') return possible..add(messageSend);
     if (operation.table == 'file_uploads') {
       if (operation.data['confirmedFileId'] is! String) {

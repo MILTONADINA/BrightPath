@@ -66,7 +66,7 @@ vi.mock('@/components/ui/select', () => ({
 }));
 
 vi.mock('@/pages/teacher/GradeEntryStatusCard', () => ({
-  GradeEntryStatusCard: (props: any) => <div data-testid="GradeEntryStatusCard" />
+  GradeEntryStatusCard: () => <div data-testid="GradeEntryStatusCard" />
 }));
 
 import GradeEntry from '@/pages/teacher/GradeEntry';

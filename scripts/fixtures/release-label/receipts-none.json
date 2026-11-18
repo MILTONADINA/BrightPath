@@ -1,0 +1,6 @@
+{
+  "note": "US-14.6 fixture: a local green artifact with no receipts at all.",
+  "artifact_ref": "brightpath-android@0.0.0-local",
+  "artifact_digest": "sha256:3f1c9a0d6b2e4f5a7c8d9e0f1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d",
+  "receipts": {}
+}

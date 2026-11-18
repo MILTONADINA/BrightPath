@@ -59,7 +59,7 @@ export default function StudentHome() {
   const { data: studentTimetable, isError: timetableError } = useStudentTimetable(studentData?.id || "");
   type TimetableSlot = {
     id?: string; day_of_week?: string; start_time?: string; end_time?: string;
-    subjects?: { name?: string } | null; room?: string | null; [key: string]: unknown;
+    subjects?: { name?: string } | null; room?: string | null;
   };
   const todaySlots = (studentTimetable || [])
     .filter((slot: TimetableSlot) => slot.day_of_week?.toLowerCase() === todayDayName)
@@ -105,10 +105,11 @@ export default function StudentHome() {
   // react-query result, so reading a payload field off it is always undefined.
   const { data: feeSummary, isError: feeError } = useStudentFeeSummary(studentData?.id || "");
 
-  type Assignment = { status?: string; [key: string]: unknown };
+  // `status` is projected by the API but absent from AssignmentWithDetails.
+  const statusOf = (a: object): unknown => Reflect.get(a, "status");
   const assignments = assignmentsData ? {
-    pending: (assignmentsData as Assignment[]).filter((a: Assignment) => a.status === "draft" || a.status === "submitted").length,
-    submitted: (assignmentsData as Assignment[]).filter((a: Assignment) => a.status === "released").length,
+    pending: assignmentsData.filter((a) => statusOf(a) === "draft" || statusOf(a) === "submitted").length,
+    submitted: assignmentsData.filter((a) => statusOf(a) === "released").length,
   } : { pending: 0, submitted: 0 };
 
   // The endpoint names it `summary.balance`; `totalOutstanding` appears

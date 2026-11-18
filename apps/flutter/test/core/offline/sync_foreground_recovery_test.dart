@@ -1,0 +1,82 @@
+// test/core/offline/sync_foreground_recovery_test.dart
+//
+// FR-015 (BP-OFFLINE-FOREGROUND-RECOVERY-001): with background work disabled
+// and the process killed, the foreground resume must still reconcile the
+// queue. Background execution is not a correctness dependency.
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:brightpath/core/offline/background_sync.dart';
+import 'package:brightpath/core/offline/sync_queue.dart';
+import 'package:brightpath/core/offline/sync_service.dart';
+
+import '../../helpers/fake_secure_storage.dart';
+import 'sync_service_test_helpers.dart';
+
+void main() {
+  group('FR-015 foreground recovery without background execution', () {
+    test(
+      'FR-015 a killed process leaves the queue; a fresh foreground resume drains it with no background task',
+      () async {
+        final storage = FakeSecureStorage();
+
+        // Process 1 authors the work and is killed before any sync runs.
+        final authoring = SyncQueueManager(storage: storage);
+        await authoring.init();
+        await authoring.enqueue(makeOp(id: 'fg-1'));
+        await authoring.enqueue(makeOp(id: 'fg-2', tenantId: 'tenant-1'));
+        expect(authoring.pendingCount, 2);
+
+        // Process 2 is a foreground resume: no WorkManager, no isolate.
+        final resumed = SyncQueueManager(storage: storage);
+        await resumed.init();
+        expect(resumed.pendingCount, 2, reason: 'queue survives process death');
+
+        final api = RecordingApiClient();
+        final processed =
+            await SyncService(api: api, queue: resumed).processQueue();
+
+        expect(processed, 2);
+        expect(resumed.pendingCount, 0);
+        expect(
+          api.calls.where((c) => c == 'POST /sync/record/grades'),
+          hasLength(2),
+        );
+      },
+    );
+
+    test(
+      'FR-015 the foreground path and the background flush converge on the same queue result',
+      () async {
+        final storage = FakeSecureStorage();
+        final seed = SyncQueueManager(storage: storage);
+        await seed.init();
+        await seed.enqueue(makeOp(id: 'fg-3'));
+
+        // Background flush (the shared runQueueFlush wiring) on this queue.
+        final bgApi = RecordingApiClient();
+        final bgQueue = SyncQueueManager(storage: storage);
+        final bgProcessed = await runQueueFlush(
+          api: bgApi,
+          queue: bgQueue,
+        );
+        expect(bgProcessed, 1);
+        expect(bgQueue.pendingCount, 0);
+
+        // Foreground on an identical, freshly persisted queue: same outcome.
+        final fgStorage = FakeSecureStorage();
+        final fgSeed = SyncQueueManager(storage: fgStorage);
+        await fgSeed.init();
+        await fgSeed.enqueue(makeOp(id: 'fg-3'));
+        final fgApi = RecordingApiClient();
+        final fgQueue = SyncQueueManager(storage: fgStorage);
+        await fgQueue.init();
+        final fgProcessed =
+            await SyncService(api: fgApi, queue: fgQueue).processQueue();
+
+        expect(fgProcessed, bgProcessed);
+        expect(fgQueue.pendingCount, bgQueue.pendingCount);
+        expect(fgApi.calls, bgApi.calls);
+      },
+    );
+  });
+}

@@ -19,6 +19,21 @@ import Box from "@mui/material/Box";
 import { CsvTemplatesCard, BulkImportCard } from "./DataToolsTemplates";
 import { StaffImportDialog, StudentsImportDialog, PlaceholderImportDialog } from "./DataToolsImportDialogs";
 
+/** One row of GET /admin/import-history (import_history columns read here). */
+interface ImportHistoryRow {
+  id: string;
+  file_name: string;
+  import_type: string;
+  records_total: number;
+  records_success: number;
+  records_failed: number;
+  status: string;
+  started_at: string;
+}
+
+const isImportRow = (row: unknown): row is Record<string, unknown> =>
+  typeof row === "object" && row !== null && !Array.isArray(row);
+
 export default function DataTools() {
   const [importDialogOpen, setImportDialogOpen] = useState(false);
   const [importType, setImportType] = useState<string>("");
@@ -104,7 +119,7 @@ export default function DataTools() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {recentImports.map((import_) => (
+                  {recentImports.map((import_: ImportHistoryRow) => (
                     <TableRow key={import_.id}>
                       <TableCell sx={{ fontWeight: 500 }}>{import_.file_name}</TableCell>
                       <TableCell sx={{ textTransform: 'capitalize' }}>{import_.import_type}</TableCell>
@@ -188,14 +203,14 @@ export default function DataTools() {
       <StaffImportDialog
         open={importDialogOpen && importType === "staff"}
         onOpenChange={setImportDialogOpen}
-        onImport={async (data) => staffImportMutation.mutateAsync(data)}
+        onImport={async (data) => staffImportMutation.mutateAsync(data.filter(isImportRow))}
         onComplete={handleImportComplete}
       />
 
       <StudentsImportDialog
         open={importDialogOpen && importType === "students"}
         onOpenChange={setImportDialogOpen}
-        onImport={async (data) => studentsImportMutation.mutateAsync(data)}
+        onImport={async (data) => studentsImportMutation.mutateAsync(data.filter(isImportRow))}
         onComplete={handleImportComplete}
       />
 

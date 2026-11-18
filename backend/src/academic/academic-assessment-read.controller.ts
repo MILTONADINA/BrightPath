@@ -16,12 +16,16 @@ import {
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
+  ApiServiceUnavailableResponse,
   ApiTags,
 } from '@nestjs/swagger';
 import { requireTenantId } from '../common/require-tenant-id';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { AcademicCatalogueOperation } from './academic-catalogue-operation.decorator';
+import { AcademicCatalogueOperationGuard } from './academic-catalogue-operation.guard';
+import { PreviewAssessmentApi } from './academic-assessment-throttle.decorator';
 import { AssessmentDefinitionBindingService } from './assessment-definition-binding.service';
 import { assessmentReadActor } from './assessment-read-actor.helper';
 import {
@@ -31,8 +35,8 @@ import {
 } from './academic-structure.helper';
 import {
   AssessmentListQueryDto,
-  AssessmentPreviewDto,
   AssessmentVersionListQueryDto,
+  AssessmentPreviewDto,
   PreviewAssessmentDto,
 } from './dto/academic-structure.dto';
 
@@ -51,13 +55,17 @@ const READ_ROLES = [...ACADEMIC_POLICY_ROLES, ...ACADEMIC_DEFINE_ROLES];
   description: 'Unknown, foreign or out-of-scope record (identical body)',
 })
 @Controller('academic')
-@UseGuards(SupabaseGuard, RolesGuard)
+@ApiServiceUnavailableResponse({
+  description: 'RELEASE_AUTHORITY_UNAVAILABLE: not admitted by the release profile',
+})
+@UseGuards(AcademicCatalogueOperationGuard, SupabaseGuard, RolesGuard)
 export class AcademicAssessmentReadController {
   constructor(
     private readonly definitions: AssessmentDefinitionBindingService,
   ) {}
 
   @Get('assessments')
+  @AcademicCatalogueOperation('academic.assessment_definition.list')
   @Roles(...READ_ROLES)
   @ApiOperation({
     summary: 'List assessment definitions of one period (keyset, limit <= 100)',
@@ -79,9 +87,13 @@ export class AcademicAssessmentReadController {
   }
 
   @Get('assessments/:id/versions')
+  @AcademicCatalogueOperation('academic.assessment_definition.versions')
   @Roles(...READ_ROLES)
   @ApiOperation({
     summary: 'Read-only version history of one definition (limit <= 100)',
+  })
+  @ApiOkResponse({
+    description: 'Keyset page of AssessmentDefinitionVersionDto, oldest first',
   })
   versions(
     @Request() req: AcademicRequest,
@@ -98,18 +110,16 @@ export class AcademicAssessmentReadController {
   }
 
   @Post('assessments/:id/preview')
+  @AcademicCatalogueOperation('academic.assessment_definition.preview')
   @HttpCode(200)
   @Roles(...ACADEMIC_DEFINE_ROLES)
-  @ApiOperation({
-    summary:
-      'Preview a contribution from exact source values; nothing is stored (preview: true)',
-  })
+  @PreviewAssessmentApi()
   @ApiOkResponse({ type: AssessmentPreviewDto })
   preview(
     @Request() req: AcademicRequest,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: PreviewAssessmentDto,
-  ) {
+  ): Promise<AssessmentPreviewDto> {
     return this.definitions.preview(
       id,
       dto,

@@ -169,7 +169,7 @@ const StudentTimetable = () => {
         </CardHeader>
         <CardContent>
           <Tabs value={String(selectedDay ?? currentDayOfWeek)} onValueChange={(v) => setSelectedDay(Number(v))}>
-            <TabsList sx={{ display: 'grid', gridTemplateColumns: { md: 'repeat(7, 1fr)' }, mb: 3 }}>
+            <TabsList>
               {DAYS_OF_WEEK.map((day) => (
                 <TabsTrigger key={day.value} value={String(day.value)}>
                   <Box component="span" sx={{ display: { md: 'inline' } }}>{day.label}</Box>

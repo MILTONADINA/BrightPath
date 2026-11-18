@@ -16,6 +16,7 @@ import {
 } from '../grades/hod-department-guard';
 import { ATTENDANCE_WRITE_ROLES } from '../attendance/attendance-access';
 import { GRADE_WRITE_ROLES } from '../grades/grades-access';
+import { admitTenantLocalClient } from '../domain-persistence/tenant-archive-admission.helper';
 
 /**
  * Object-level authorization for the offline-sync DELETE path
@@ -37,8 +38,6 @@ import { GRADE_WRITE_ROLES } from '../grades/grades-access';
  *                         (grades-ownership.service)
  *  - students           → ADMIN                     (students.controller @Delete)
  *  - classes            → ADMIN                     (classes.controller @Delete)
- *  - clinic_visits      → ADMIN | PRINCIPAL         (clinic-visits.controller @Delete;
- *                         NURSE may create but NOT delete)
  *  - security_rounds    → SECURITY | ADMIN | PRINCIPAL (no online DELETE exists;
  *                         mirrors the rounds create roles), and a plain SECURITY
  *                         officer may delete ONLY their own rounds (officer_id)
@@ -61,12 +60,11 @@ const PRIVILEGED_GRADE_ROLES = [
 
 // Per-table role allowlists mirroring each online REST DELETE handler. A table
 // whose entry includes a role here is the SAME set @Roles guards that endpoint.
-const DELETE_ROLE_MAP: Record<SyncableTable, readonly string[]> = {
+export const DELETE_ROLE_MAP: Record<SyncableTable, readonly string[]> = {
   attendance_records: ATTENDANCE_WRITE_ROLES,
   grades: GRADE_WRITE_ROLES,
   students: ['admin'],
   classes: ['admin'],
-  clinic_visits: ['admin', 'principal'],
   security_rounds: ['security', 'admin', 'principal'],
 };
 
@@ -103,6 +101,7 @@ export class SyncDeleteAuthzService {
         `Your role may not delete '${table}' records`,
       );
     }
+    await admitTenantLocalClient(this.prisma, tenantId); // FR-011: archived => no replay
     // (b) tenant-scope + (c) per-record ownership per table.
     switch (table) {
       case 'grades':

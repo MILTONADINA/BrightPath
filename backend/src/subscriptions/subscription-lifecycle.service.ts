@@ -11,6 +11,7 @@ import {
   processDunningForTenant,
   DunningTenantDeps,
 } from './dunning-tenant-processor';
+import { reportClockOnlyPastDueRetired } from './lifecycle/saas-legacy-clock-retirement.helper';
 
 @Injectable()
 export class SubscriptionLifecycleService {
@@ -30,18 +31,9 @@ export class SubscriptionLifecycleService {
     const now = new Date();
 
     try {
-      const expiredActive = await this.prisma.tenant_subscription.updateMany({
-        where: {
-          status: SubscriptionStatus.ACTIVE,
-          current_period_end: { lt: now },
-        },
-        data: { status: SubscriptionStatus.PAST_DUE, updated_at: now },
-      });
-      if (expiredActive.count > 0) {
-        this.logger.warn(
-          `Marked ${expiredActive.count} active subscription(s) as past_due`,
-        );
-      }
+      // FR-009: elapsed time alone never enters past-due; the only entry is
+      // SaasPastDueService's recorded policy-versioned transition.
+      await reportClockOnlyPastDueRetired(this.prisma, this.logger, now);
 
       const expiredTrials = await this.prisma.tenant_subscription.updateMany({
         where: {
@@ -96,7 +88,8 @@ export class SubscriptionLifecycleService {
   private async processDunning(now: Date): Promise<void> {
     // Cursor-paginate the FULL past-due set: a fixed take:500 starved the tail
     // once >500 tenants were PAST_DUE (reminder tiers don't change status, so the
-    // same 500 re-occupied the window) → some auto-suspended with no notice.
+    // same 500 re-occupied the window) → some tenants never got their notice.
+    // The suspend tier is denied (FR-010); only reminders are sent.
     // tenant_id is unique per subscription, so it is a stable id cursor.
     const deps: DunningTenantDeps = {
       prisma: this.prisma,
@@ -116,7 +109,7 @@ export class SubscriptionLifecycleService {
       });
       if (!page.length) break;
       for (const sub of page) {
-        // Contain a transient per-tenant DB fault (e.g. the suspend update) to
+        // Contain a transient per-tenant DB fault (e.g. a settings read) to
         // that tenant — otherwise it aborts the whole hourly loop, leaving the
         // remaining past-due tenants unprocessed and caches un-invalidated.
         try {

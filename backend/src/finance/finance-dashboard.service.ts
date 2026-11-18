@@ -4,7 +4,7 @@ import { startOfTenantLocalDay } from '../common/tenant-timezone.util';
 import { resolveTenantCurrency } from '../financial/financial-currency.helper';
 import { Prisma } from '@prisma/client';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
-import { DEFAULT_CURRENCY } from './currency-default';
+import { explicitCurrencyOrNull } from './currency-default';
 import {
   emptyStudentInvoicePage,
   readStudentInvoicePage,
@@ -16,8 +16,9 @@ import {
 } from './exact-decimal.helper';
 
 const toDecimal = (v: unknown) => new Prisma.Decimal((v ?? 0) as never);
+/** FR-009: a row's own unit, or null when unrecorded — never a default. */
 const currencyOf = (value: string | null | undefined) =>
-  (value ?? DEFAULT_CURRENCY).trim().toUpperCase() || DEFAULT_CURRENCY;
+  explicitCurrencyOrNull(value);
 
 /**
  * Misc finance dashboard reads (overdue fees, per-student fee lists, the user's

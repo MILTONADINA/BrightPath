@@ -1,5 +1,8 @@
 import { Prisma } from '@prisma/client';
-import { statementSourceVersion } from './finance-statement-digest.helper';
+import {
+  statementCohortId,
+  statementSourceVersion,
+} from './finance-statement-digest.helper';
 import { decimalFromUnknown } from './exact-decimal.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { assertMaterializationWithinLimit } from '../common/materialization-limit.helper';
@@ -12,11 +15,7 @@ import { assertPaymentInvoiceRelationIdentity } from './payment-invoice-relation
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { assertFinanceCohortRelationIntegrity } from './finance-relation-integrity-preflight.helper';
-import { DEFAULT_CURRENCY } from './currency-default';
-import {
-  isSupportedCurrencyCode,
-  normalizeCurrencyCode,
-} from '../common/iso-currency';
+import { requireExplicitCurrency } from './currency-default';
 
 // Voided and not-yet-obligation invoices do not contribute to the balance.
 const NON_OWING_STATUSES = ['cancelled', 'refunded', 'draft'];
@@ -53,6 +52,8 @@ export async function getStudentStatementSnapshot(
         paymentCount: 0,
         complete: true as const,
         ...statementDisclosure({
+          tenantId: null,
+          studentId,
           actorScope,
           currencies: [],
           invoices: [],
@@ -192,6 +193,8 @@ export async function getStudentStatementSnapshot(
           paymentCount: payments.length,
           complete: true as const,
           ...statementDisclosure({
+            tenantId,
+            studentId,
             actorScope,
             currencies: byCurrency.map((c) => c.currency),
             invoices: invoiceRows,
@@ -231,6 +234,8 @@ interface StatementDisclosureRow {
  * cohort and any change to a row is visible as a new version.
  */
 function statementDisclosure(input: {
+  tenantId: string | null;
+  studentId: string;
   actorScope: ActorOrganizationScope | undefined;
   currencies: string[];
   invoices: StatementDisclosureRow[];
@@ -238,8 +243,24 @@ function statementDisclosure(input: {
 }) {
   const scope: 'school' | 'tenant' =
     input.actorScope && !input.actorScope.tenantWide ? 'school' : 'tenant';
+  const asOf = new Date().toISOString();
   return {
-    generatedAt: new Date().toISOString(),
+    generatedAt: asOf,
+    // FR-033: the as-of instant and the identity of the complete cohort. A
+    // paginated view and an export that name the same cohortId and
+    // sourceVersion were cut from the same rows and must agree by currency.
+    asOf,
+    cohortId: statementCohortId({
+      tenantId: input.tenantId,
+      studentId: input.studentId,
+      authorization: {
+        scope,
+        organizationIds:
+          scope === 'school' ? [...(input.actorScope?.organizationIds ?? [])] : [],
+      },
+      invoiceIds: input.invoices.map((row) => row.id),
+      paymentIds: input.payments.map((row) => row.id),
+    }),
     sourceVersion: statementSourceVersion(input.invoices, input.payments),
     currencies: input.currencies,
     coverage: { capped: false as const, estimated: false as const },
@@ -313,19 +334,60 @@ function summariseByCurrency(
     });
 }
 
+/**
+ * The owing invoice rows of each currency must sum, inside that currency only,
+ * to exactly the aggregate totals (FR-033). Rows whose status does not owe are
+ * shown but never counted, matching the aggregate's filter.
+ */
+export function assertRowsMatchCurrencyTotals(
+  invoiceRows: readonly {
+    currency: string;
+    status: string;
+    total_amount: string | null | undefined;
+    amount_paid: string | null | undefined;
+  }[],
+  byCurrency: readonly StatementCurrencyTotal[],
+): void {
+  const fromRows = new Map<
+    string,
+    { invoiced: Prisma.Decimal; paid: Prisma.Decimal }
+  >();
+  for (const row of invoiceRows) {
+    if (NON_OWING_STATUSES.includes(row.status)) continue;
+    const entry = fromRows.get(row.currency) ?? {
+      invoiced: new Prisma.Decimal(0),
+      paid: new Prisma.Decimal(0),
+    };
+    entry.invoiced = entry.invoiced.plus(exactDecimal(row.total_amount ?? 0));
+    entry.paid = entry.paid.plus(exactDecimal(row.amount_paid ?? 0));
+    fromRows.set(row.currency, entry);
+  }
+  const groups = new Map(byCurrency.map((g) => [g.currency, g]));
+  const agree =
+    fromRows.size === groups.size &&
+    [...fromRows].every(([currency, v]) => {
+      const group = groups.get(currency);
+      return (
+        !!group &&
+        v.invoiced.toFixed(2) === group.totalInvoiced &&
+        v.paid.toFixed(2) === group.totalPaid
+      );
+    });
+  if (!agree) {
+    throw new DomainException(
+      ErrorCode.INTERNAL_ERROR,
+      'Statement rows and per-currency totals did not read the same cohort',
+    );
+  }
+}
+
 /** Every statement money row leaves the backend with one canonical unit. */
 function statementCurrency(
   value: string | null | undefined,
   context: string,
 ): string {
-  const currency = normalizeCurrencyCode(value ?? DEFAULT_CURRENCY);
-  if (!isSupportedCurrencyCode(currency)) {
-    throw new DomainException(
-      ErrorCode.INTERNAL_ERROR,
-      `${context} has an unsupported currency`,
-    );
-  }
-  return currency;
+  // FR-009: a statement row with no recorded unit is refused (422), never KES.
+  return requireExplicitCurrency(value, context);
 }
 
 function exactOutstanding(

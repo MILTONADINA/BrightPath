@@ -1,3 +1,4 @@
+import { assertRegulatorSubmissionValid as f49AssertRegulatorSubmissionValid } from '../alumni-outcomes/alumni-regulator-schema.helper';
 jest.mock('./attendance-report-dataset.helper', () => ({
   buildAttendanceReportDataset: jest.fn(),
 }));
@@ -55,5 +56,41 @@ describe('ReportDatasetsService', () => {
       context,
       query,
     );
+  });
+});
+
+describe('BPB-ALUMNI-OUTCOMES-INTERNATIONAL primitive', () => {
+  it('BP-BLUEPRINT-0731-AC-001 rejects a regulator submission built for another regulator schema and any classification of nonresponse as unemployment', () => {
+    const registry = [
+      { regulator: 'NITA', version: '2026.1', current: true, minimum_dataset: ['cohort_year', 'employed_count'], authority_ref: 'AUTH-NITA' },
+    ];
+    const nitaShaped = {
+      regulator: 'NITA',
+      schema_regulator: 'NITA',
+      schema_version: '2026.1',
+      authority_ref: 'AUTH-NITA',
+      dataset_fields: ['cohort_year', 'employed_count'],
+    };
+    expect(() => f49AssertRegulatorSubmissionValid(nitaShaped, registry)).not.toThrow();
+    // The same NITA-shaped file submitted to another regulator is refused.
+    const reasonsOf = (input: typeof nitaShaped & { category_mapping?: Record<string, string> }) => {
+      try {
+        f49AssertRegulatorSubmissionValid(input, registry);
+      } catch (error) {
+        return error as { code: string; details: Record<string, unknown> };
+      }
+      return null;
+    };
+    expect(reasonsOf({ ...nitaShaped, regulator: 'TVETA' })).toMatchObject({
+      code: 'ALUMNI.REGULATOR.SCHEMA_MISMATCH',
+      details: { reasons: ['SCHEMA_REGULATOR_MISMATCH', 'SCHEMA_NOT_APPROVED'] },
+    });
+    // Nonresponse classified as unemployment (or any outcome) is rejected.
+    for (const target of ['UNEMPLOYED', 'EMPLOYED']) {
+      expect(reasonsOf({ ...nitaShaped, category_mapping: { NONRESPONSE: target } })).toMatchObject({
+        code: 'ALUMNI.OUTCOME.DENOMINATOR_REJECTED',
+      });
+    }
+    expect(reasonsOf({ ...nitaShaped, category_mapping: { NONRESPONSE: 'NONRESPONSE' } })).toBeNull();
   });
 });

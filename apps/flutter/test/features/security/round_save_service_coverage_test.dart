@@ -45,7 +45,11 @@ class _RecordingApiClient extends ApiClient {
   _RecordingApiClient() : super(storage: FakeSecureStorage());
 
   @override
-  Future<Response<T>> post<T>(String path, {dynamic data}) async {
+  Future<Response<T>> post<T>(
+    String path, {
+    dynamic data,
+    Map<String, String>? headers,
+  }) async {
     posts.add((path: path, data: data));
     if (shouldThrow) {
       // R9-22: the offline fallback only triggers on a genuine connectivity

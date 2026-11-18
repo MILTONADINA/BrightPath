@@ -36,6 +36,7 @@ vi.mock('@/components/ui/scroll-area', () => ({
 }));
 
 import { ClassesPreviewTable } from '@/components/onboarding/steps/imports/ClassesPreviewTable';
+import type { ImportResult } from '@/components/onboarding/steps/imports/hooks/classesImportTypes';
 
 type ParsedClass = {
   row: number;
@@ -60,7 +61,7 @@ describe('ClassesPreviewTable', () => {
 
   const renderComponent = (props: {
     parsedData: ParsedClass[];
-    importResult?: { successful: number; failed: number; errors: unknown[] } | null;
+    importResult?: ImportResult | null;
     hasValidationErrors?: boolean;
   }) =>
     render(
@@ -96,7 +97,7 @@ describe('ClassesPreviewTable', () => {
 
   it('does not show parsed rows alert when importResult is set', () => {
     const data: ParsedClass[] = [{ row: 2, name: 'Form 1A', program: 'Science' }];
-    renderComponent({ parsedData: data, importResult: { successful: 1, failed: 0, errors: [] } });
+    renderComponent({ parsedData: data, importResult: { total: 1, successful: 1, failed: 0, errors: [] } });
     expect(screen.queryByText(/Parsed/)).toBeNull();
   });
 

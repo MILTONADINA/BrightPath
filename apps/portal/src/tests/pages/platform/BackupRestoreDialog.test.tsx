@@ -40,7 +40,7 @@ const wrap = (ui: React.ReactElement) => render(
 
 describe('BackupRestoreDialog', () => {
   it('renders BackupRestoreDialog without crashing', () => {
-    const { container } = wrap(<BackupRestoreDialog openfalse onOpenChange={undefined as any} selectedBackup={undefined as any} onRestore={undefined as any} />);
+    const { container } = wrap(<BackupRestoreDialog open={false} onOpenChange={undefined as any} selectedBackup={undefined as any} onRestore={undefined as any} />);
     expect(container).toBeTruthy();
   });
 });

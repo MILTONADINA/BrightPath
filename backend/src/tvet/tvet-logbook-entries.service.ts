@@ -9,6 +9,10 @@ import {
   isStudentOnlyCaller,
   AttachmentOwnershipContext,
 } from './tvet-attachments.helpers';
+import {
+  assertLogbookActivityOpen,
+  LOG_ENTRY_ACTIVITY,
+} from './tvet-logbook-activity-guard.helper';
 import { attachmentOrganizationWhere } from './tvet-organization-scope.helper';
 
 /**
@@ -50,6 +54,12 @@ export class TvetLogbookEntriesService {
     if (!attachment) throw new NotFoundException('Attachment not found');
     // R62: a student caller may only add entries to their OWN attachment.
     await assertAttachmentOwnedBySelf(this.prisma, owner, input.attachment_id);
+    // FR-017: no new entry on a suspended/terminated placement.
+    await assertLogbookActivityOpen(this.prisma, {
+      tenantId,
+      placementId: attachment.id,
+      operation: LOG_ENTRY_ACTIVITY.create,
+    });
     // R101: a student-only caller cannot self-forge the supervisor attestation —
     // strip supervisor_comments for students, mirroring the nested sibling
     // addLogbookEntry (tvet-logbook.service). Staff (level<80) retain it.

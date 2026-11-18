@@ -34,7 +34,7 @@ const wrap = (ui: React.ReactElement) => render(
 
 describe('IndexHero', () => {
   it('renders IndexHero without crashing', () => {
-    const { container } = wrap(<IndexHero />);
+    const { container } = wrap(<IndexHero scrolled={false} mobileMenuOpen={false} setMobileMenuOpen={vi.fn()} />);
     expect(container).toBeTruthy();
   });
 });

@@ -34,11 +34,13 @@ import { requireActorId } from '../common/require-actor-id';
 /**
  * Activities House Points Controller (split from ActivitiesHousesController)
  */
+import { EffectCardinality } from './activities-operations';
 @ApiTags('Activities')
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('activities')
+@EffectCardinality('ZERO_OR_ONE')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class ActivitiesHousePointsController {
   constructor(

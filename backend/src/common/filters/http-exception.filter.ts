@@ -11,7 +11,35 @@ import { Request, Response } from 'express';
 import { DomainException } from '../errors/domain.exception';
 import { SentryService } from '../monitoring/sentry.service';
 import { mapPrismaError } from './prisma-error.mapper';
+import { poolSaturationException, poolSaturationOutcome } from './pool-saturation.helper';
+import { poolRetryAfterSeconds, resolvePoolConfig } from '../../prisma/pool-config.helper';
+import { correlationIdFor } from '../errors/error-contract.redaction';
+import {
+  errorContractFields,
+  redactedErrorPayload,
+} from './error-envelope.helper';
+import {
+  envelopeHints,
+  isPreAuthCeremonyPath,
+  neutralizePreAuthCeremonyError,
+  toUxFieldErrors,
+  UxFieldError,
+  withoutSubmittedValues,
+} from '../ux/ux-error-recovery.helper';
+import { fallbackCodeForStatus } from './side-state-code.helper';
 import { isExplicitDevelopmentOrTest } from '../runtime-environment';
+import {
+  resolveApiReplayException,
+  withholdResendInstruction,
+} from '../api-replay/api-replay-exception.helper';
+import {
+  redactExceptionForReport,
+  scrubLogText,
+  scrubLogTextOrNull,
+} from '../log-redaction.util';
+
+const MALFORMED_JSON_MESSAGE =
+  /is not valid JSON|JSON at position|Unexpected (token|end of JSON)/;
 
 /**
  * Global exception filter — formats all errors in standard API response format.
@@ -26,18 +54,35 @@ export class HttpExceptionFilter implements ExceptionFilter {
 
   constructor(@Optional() private readonly sentryService?: SentryService) {}
 
-  catch(exception: unknown, host: ArgumentsHost) {
+  catch(raw: unknown, host: ArgumentsHost) {
     const ctx = host.switchToHttp();
     const response = ctx.getResponse<Response>();
     const request = ctx.getRequest<Request>();
+    // BPB-API-REPLAY FR-010: a declared replay route never answers a possible
+    // effect with a generic gateway failure or a resend instruction.
+    // SCALE-5 (INV-SCALE-004): a saturated pool sheds with 503 + Retry-After
+    // when no effect can have committed; otherwise the effect is INDETERMINATE.
+    const saturation = poolSaturationOutcome(raw, request);
+    const exception = saturation
+      ? poolSaturationException(saturation)
+      : resolveApiReplayException(raw, request);
+    if (saturation === 'shed' && typeof response.setHeader === 'function' && !response.headersSent) {
+      response.setHeader('Retry-After', String(poolRetryAfterSeconds(resolvePoolConfig())));
+    }
+    withholdResendInstruction(exception, response);
     // Never copy query parameters into logs, monitoring, or the client-facing
     // error envelope; signed URLs and recovery links may contain secrets.
     const requestPath = request.path || request.url.split('?')[0];
+    // FR-008: logs and error reports never carry raw email, IP, user agent,
+    // credential, card, learner or phone data, even when it sits in a path.
+    const loggedPath = scrubLogText(requestPath);
     let status = HttpStatus.INTERNAL_SERVER_ERROR;
     let message = 'An unexpected error occurred';
     let code: string = 'INTERNAL_SERVER_ERROR';
     let details: Record<string, unknown> | null = null;
     let validationErrors: Record<string, string[]> | null = null;
+    // Feature 40 FR-009: structured `{path, code}` field errors; never values.
+    let fieldErrors: UxFieldError[] = [];
 
     const prismaMapped = mapPrismaError(exception);
 
@@ -57,6 +102,14 @@ export class HttpExceptionFilter implements ExceptionFilter {
       } else if (typeof exceptionResponse === 'object') {
         const responseObj = exceptionResponse as Record<string, unknown>;
         message = (responseObj.message as string) || message;
+        // A JSON parse failure from the body parser quotes a fragment of the
+        // rejected body; never echo it (feature 53 FR-007).
+        if (
+          status === HttpStatus.BAD_REQUEST &&
+          MALFORMED_JSON_MESSAGE.test(message)
+        ) {
+          message = 'Request body is not valid JSON';
+        }
 
         // Handle validation errors (from class-validator via ValidationPipe)
         if (Array.isArray(responseObj.message)) {
@@ -66,8 +119,19 @@ export class HttpExceptionFilter implements ExceptionFilter {
         } else if (responseObj.errors && Array.isArray(responseObj.errors)) {
           // Handle structured validation errors from our custom exceptionFactory
           message = (responseObj.message as string) || 'Validation failed';
-          validationErrors = { fields: responseObj.errors as string[] };
+          // Feature 40 FR-009: never echo submitted values (a raw
+          // ValidationError carries `value` and `target`).
+          validationErrors = {
+            fields: withoutSubmittedValues(responseObj.errors) as string[],
+          };
+          fieldErrors = toUxFieldErrors(responseObj.errors);
           code = 'VALIDATION.FAILED';
+          // Feature 25 FR-008: safe field paths only, never rejected values.
+          details = {
+            fields: (responseObj.errors as Array<{ field?: unknown }>)
+              .map((e) => e?.field)
+              .filter((f): f is string => typeof f === 'string'),
+          };
         } else if (
           typeof responseObj.code === 'string' &&
           responseObj.code.trim() !== ''
@@ -77,13 +141,25 @@ export class HttpExceptionFilter implements ExceptionFilter {
           // of collapsing every structured 403 into the generic FORBIDDEN.
           code = responseObj.code;
         }
+        // FR-005 (feature 02, INV-CONC-019): a proven no-effect refusal may carry a
+        // retained-intent body (authored intent + current authorized version). Only
+        // exceptions that declare provenNoEffect pass details through.
+        if (
+          (exception as { provenNoEffect?: unknown }).provenNoEffect === true &&
+          typeof responseObj.details === 'object' &&
+          responseObj.details !== null &&
+          !Array.isArray(responseObj.details)
+        ) {
+          details = responseObj.details as Record<string, unknown>;
+        }
       }
 
-      // Use generic HTTP status code mapping if no domain code set.
+      // Fallback code when none was set (feature 41 FR-006: a bare 401 is
+      // AUTH.SESSION.REQUIRED; see side-state-code.helper.ts).
       // 'INTERNAL_SERVER_ERROR' is the sentinel initial value of `code`,
       // not an ErrorCode member, so the comparison is intentional.
       if (code === 'INTERNAL_SERVER_ERROR') {
-        code = this.httpStatusToCode(status);
+        code = fallbackCodeForStatus(status);
       }
     } else if (this.isMulterError(exception)) {
       // Multer aborted the upload before the handler ran (fileSize/count/field
@@ -101,7 +177,7 @@ export class HttpExceptionFilter implements ExceptionFilter {
         message = 'Invalid file upload';
       }
       this.logger.warn(
-        `Multer rejected an upload (${mErr.code ?? 'unknown'}) on ${request.method} ${requestPath}`,
+        `Multer rejected an upload (${scrubLogText(mErr.code ?? 'unknown')}) on ${request.method} ${loggedPath}`,
       );
     } else if (prismaMapped) {
       // Systemic safety net: an UNHANDLED Prisma input/constraint error (P2002
@@ -115,9 +191,9 @@ export class HttpExceptionFilter implements ExceptionFilter {
       code = prismaMapped.code;
       message = prismaMapped.message;
       this.logger.warn(
-        `Prisma error mapped to ${status} on ${request.method} ${requestPath}: ${
-          (exception as { code?: string }).code ?? 'validation'
-        }`,
+        `Prisma error mapped to ${status} on ${request.method} ${loggedPath}: ${scrubLogText(
+          (exception as { code?: string }).code ?? 'validation',
+        )}`,
       );
     } else if (exception instanceof Error) {
       // F-021: never surface a raw non-HttpException message to the client.
@@ -126,9 +202,9 @@ export class HttpExceptionFilter implements ExceptionFilter {
       // for diagnosis, but return a generic message in EVERY environment — the
       // previous prod-only redaction below leaked internals on dev/preview.
       this.logger.error(
-        `Unexpected error: ${exception.message}`,
-        exception.stack,
-        `${request.method} ${requestPath}`,
+        `Unexpected error: ${scrubLogText(exception.message)}`,
+        scrubLogTextOrNull(exception.stack) ?? undefined,
+        `${request.method} ${loggedPath}`,
       );
       message = 'An unexpected error occurred. Please try again later.';
       details = null;
@@ -146,8 +222,8 @@ export class HttpExceptionFilter implements ExceptionFilter {
       const requestId =
         (request as Request & { requestId?: string }).requestId ??
         (request.headers?.['x-request-id'] as string | undefined);
-      this.sentryService.captureException(exception, {
-        url: requestPath,
+      this.sentryService.captureException(redactExceptionForReport(exception), {
+        url: loggedPath,
         method: request.method,
         statusCode: status,
         ...(requestId && { requestId }),
@@ -163,6 +239,44 @@ export class HttpExceptionFilter implements ExceptionFilter {
       details = null;
     }
 
+    // Feature 40 FR-009/FR-010: typed user_key + safe next action. Validation
+    // failures always point at the fields; the entered input stays client-side.
+    let hints: { user_key: string; next_action: string } | null =
+      code === 'VALIDATION.FAILED'
+        ? { user_key: 'errors.validation.failed', next_action: 'CORRECT_FIELDS' }
+        : envelopeHints(code);
+
+    // Feature 40 FR-009: on a pre-auth credential ceremony, an unknown
+    // account, a wrong credential and every other existence-revealing answer
+    // leave as ONE envelope (status, code, message, key, action), so the
+    // response cannot be used to learn whether an account exists.
+    const neutral =
+      code === 'VALIDATION.FAILED' || !isPreAuthCeremonyPath(requestPath)
+        ? null
+        : neutralizePreAuthCeremonyError(code, status);
+    if (neutral) {
+      status = neutral.status;
+      code = neutral.code;
+      message = neutral.message;
+      details = null;
+      validationErrors = null;
+      fieldErrors = [];
+      hints = { user_key: neutral.user_key, next_action: neutral.next_action };
+    }
+    // Feature 25 (BP-ERROR-CONTRACT-001): registry binding, correlation id and
+    // redaction are added beside the existing shape (rollout step 1).
+    const correlationId = correlationIdFor(
+      (request as Request & { requestId?: string }).requestId,
+      request.headers?.['x-request-id'],
+    );
+    if (typeof response.setHeader === 'function' && !response.headersSent) {
+      response.setHeader('X-Request-Id', correlationId);
+    }
+    const contract = errorContractFields(code, status, correlationId);
+    const redacted = redactedErrorPayload(code, message, details);
+    message = redacted.message;
+    details = redacted.details;
+
     // justified: canonical error-envelope builder — this is the ONE place
     // success:false is correct, paired with the real HTTP status set below.
     const errorResponse = {
@@ -171,8 +285,19 @@ export class HttpExceptionFilter implements ExceptionFilter {
       error: {
         code,
         message,
+        message_key: contract.message_key,
+        correlation_id: contract.correlation_id,
+        envelope_version: contract.envelope_version,
+        retryable: contract.retryable,
+        retryability: contract.retryability,
+        reconciliation: contract.reconciliation,
+        client_transition: contract.client_transition,
+        // Feature 53 FR-007: the same correlation id under its request_id name.
+        request_id: contract.correlation_id,
         ...(details && { details }),
         ...(validationErrors && { errors: validationErrors }),
+        ...(hints && hints),
+        ...(fieldErrors.length > 0 && { fields: fieldErrors }),
       },
       meta: {
         timestamp: new Date().toISOString(),
@@ -181,6 +306,16 @@ export class HttpExceptionFilter implements ExceptionFilter {
       },
     };
 
+    // Feature 79 FR-013: an error carries the same no-store and nosniff as a
+    // successful sensitive response, even when a handler set a cacheable
+    // header before it failed.
+    if (!response.headersSent && typeof response.setHeader === 'function') {
+      response.setHeader(
+        'Cache-Control',
+        'no-store, no-cache, must-revalidate, proxy-revalidate',
+      );
+      response.setHeader('X-Content-Type-Options', 'nosniff');
+    }
     response.status(status).json(errorResponse);
   }
 
@@ -193,22 +328,5 @@ export class HttpExceptionFilter implements ExceptionFilter {
     exception: unknown,
   ): exception is Error & { code?: string } {
     return exception instanceof Error && exception.name === 'MulterError';
-  }
-
-  private httpStatusToCode(status: number): string {
-    const codeMap: Record<number, string> = {
-      400: 'BAD_REQUEST',
-      401: 'UNAUTHORIZED',
-      403: 'FORBIDDEN',
-      404: 'NOT_FOUND',
-      409: 'CONFLICT',
-      413: 'PAYLOAD_TOO_LARGE',
-      422: 'UNPROCESSABLE_ENTITY',
-      429: 'TOO_MANY_REQUESTS',
-      500: 'INTERNAL_SERVER_ERROR',
-      502: 'BAD_GATEWAY',
-      503: 'SERVICE_UNAVAILABLE',
-    };
-    return codeMap[status] || 'UNKNOWN_ERROR';
   }
 }

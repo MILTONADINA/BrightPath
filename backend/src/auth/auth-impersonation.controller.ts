@@ -11,12 +11,10 @@ import {
 import {
   ApiBearerAuth,
   ApiOperation,
-  ApiPropertyOptional,
   ApiTags,
   ApiUnauthorizedResponse,
   ApiForbiddenResponse,
 } from '@nestjs/swagger';
-import { IsOptional, IsString } from 'class-validator';
 import { Throttle } from '@nestjs/throttler';
 import { SkipSubscription } from '../common/decorators/skip-subscription.decorator';
 import { SupabaseGuard } from './supabase.guard';
@@ -30,26 +28,18 @@ import {
   ImpersonationLogsQueryDto,
   ImpersonationStatsQueryDto,
 } from './dto/auth.dto';
+import { EndImpersonationDto } from './dto/impersonation-end.dto';
+import { SupportElevationIdempotentMutation } from './security-principal-threat.helper';
 import type { RoleScopedRequest } from './roles.guard';
-import { requireActorId } from '../common/require-actor-id';
 import { requireTenantId } from '../common/require-tenant-id';
-
-class EndImpersonationDto {
-  @ApiPropertyOptional()
-  @IsOptional()
-  @IsString()
-  notes?: string;
-}
-
-const actorId = (req: RoleScopedRequest) =>
-  requireActorId(req.user.actorSub ?? req.user.sub);
-const isGlobalPlatformAdmin = (req: RoleScopedRequest) =>
-  !req.user.tenant_id &&
-  req.authorizedRoles?.includes(UserRole.PLATFORM_ADMIN) === true;
-// A global platform administrator legitimately carries no tenant; the service
-// derives the target tenant. Every other caller must present a tenant.
-const impersonationTenant = (req: RoleScopedRequest) =>
-  isGlobalPlatformAdmin(req) ? undefined : requireTenantId(req.user.tenant_id);
+import {
+  impersonationActorId as actorId,
+  impersonationTenant,
+  isGlobalPlatformAdmin,
+} from './auth-impersonation-request.helper';
+import { ProjectedResponse } from '../common/validation/response-projection';
+import * as R from './dto/auth-impersonation-response.dto';
+import { ApiDtoErrorsSuccessResponseDto as SuccessDto } from './dto/auth-common-response.dto';
 
 @ApiTags('Auth')
 @ApiBearerAuth('supabase-jwt')
@@ -66,6 +56,7 @@ export class AuthImpersonationController {
 
   @Get('impersonation/logs')
   @ApiOperation({ summary: 'List impersonation audit logs for the tenant' })
+  @ProjectedResponse(R.ApiDtoErrorsImpersonationLogPageResponseDto)
   @UseGuards(RolesGuard)
   @Roles(UserRole.ADMIN, UserRole.OWNER)
   async getImpersonationLogs(
@@ -81,6 +72,7 @@ export class AuthImpersonationController {
 
   @Get('impersonation/stats')
   @ApiOperation({ summary: 'Aggregate impersonation stats for the tenant' })
+  @ProjectedResponse(R.ApiDtoErrorsImpersonationStatsResponseDto)
   @UseGuards(RolesGuard)
   @Roles(UserRole.ADMIN, UserRole.OWNER)
   async getImpersonationStats(
@@ -97,8 +89,12 @@ export class AuthImpersonationController {
   @Throttle({ long: { ttl: 60000, limit: 3 } })
   @Post('impersonation/start')
   @ApiOperation({ summary: 'Start impersonation session' })
+  @ProjectedResponse(R.ApiDtoErrorsImpersonationStartResponseDto, {
+    created: true,
+  })
+  @SupportElevationIdempotentMutation('Time-bound support elevation started')
   @UseGuards(RolesGuard)
-  @Roles(UserRole.ADMIN, UserRole.OWNER, UserRole.PLATFORM_ADMIN)
+  @Roles(UserRole.ADMIN, UserRole.OWNER)
   async startImpersonation(
     @Request() req: RoleScopedRequest,
     @Body() data: StartImpersonationDto,
@@ -113,8 +109,10 @@ export class AuthImpersonationController {
 
   @Post('impersonation/:sessionId/end')
   @ApiOperation({ summary: 'End impersonation session' })
+  @ProjectedResponse(SuccessDto, { created: true })
+  @SupportElevationIdempotentMutation('Support elevation ended')
   @UseGuards(RolesGuard)
-  @Roles(UserRole.ADMIN, UserRole.OWNER, UserRole.PLATFORM_ADMIN)
+  @Roles(UserRole.ADMIN, UserRole.OWNER)
   async endImpersonation(
     @Request() req: RoleScopedRequest,
     @Param('sessionId') sessionId: string,
@@ -131,6 +129,7 @@ export class AuthImpersonationController {
 
   @Post('impersonation/:sessionId/log-action')
   @ApiOperation({ summary: 'Log an action during impersonation' })
+  @ProjectedResponse(SuccessDto, { created: true })
   @UseGuards(RolesGuard)
   @Roles(UserRole.ADMIN, UserRole.OWNER)
   async logImpersonationAction(

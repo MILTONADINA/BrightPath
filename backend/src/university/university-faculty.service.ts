@@ -1,16 +1,14 @@
-import {
-  Injectable,
-  NotFoundException,
-  ConflictException,
-} from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { UpdateFacultyDto } from './dto/faculty.dto';
-import { assertDeanInTenant } from './university-fk-guards';
+import { updateScopedFaculty } from './university-faculty-update.helper';
 import { deleteFacultyLocked } from './university-faculty-delete.helper';
+import type { UniversityAuthorizationContext } from './university-authorization-context.helper';
 import {
-  type UniversityAuthorizationContext,
-  universityOrganizationWhere,
-} from './university-authorization-context.helper';
+  tertiaryOrganizationWhere,
+  tertiaryResourceNotFound,
+  type TertiaryOperation,
+} from './university-tertiary-scope.helper';
 import {
   mapUniversityFaculty,
   universityFacultySelect,
@@ -19,13 +17,18 @@ import {
 @Injectable()
 export class UniversityFacultyService {
   constructor(private prisma: PrismaService) {}
+
+  /** FR-015: the concrete operational-leaf predicate for one operation. */
+  private leaves(context: UniversityAuthorizationContext, op: TertiaryOperation) {
+    return tertiaryOrganizationWhere(this.prisma, context, op);
+  }
   async getFaculties(context: UniversityAuthorizationContext) {
     const { tenantId } = context;
     const faculties = await this.prisma.faculties.findMany({
       where: {
         tenant_id: tenantId,
         is_active: true,
-        ...universityOrganizationWhere(context),
+        ...(await this.leaves(context, 'faculty.read')),
       },
       select: universityFacultySelect,
       orderBy: { faculty_name: 'asc' },
@@ -39,74 +42,21 @@ export class UniversityFacultyService {
       where: {
         id,
         tenant_id: tenantId,
-        ...universityOrganizationWhere(context),
+        ...(await this.leaves(context, 'faculty.read')),
       },
       select: universityFacultySelect,
     });
     if (!faculty)
-      throw new NotFoundException(`Faculty with ID ${id} not found`);
+      throw tertiaryResourceNotFound('faculty.read', id, `Faculty with ID ${id} not found`);
     return mapUniversityFaculty(faculty);
   }
 
-  async updateFaculty(
+  updateFaculty(
     context: UniversityAuthorizationContext,
     id: string,
     data: UpdateFacultyDto,
   ) {
-    const { tenantId } = context;
-    const faculty = await this.prisma.faculties.findFirst({
-      where: {
-        id,
-        tenant_id: tenantId,
-        ...universityOrganizationWhere(context),
-      },
-    });
-    if (!faculty)
-      throw new NotFoundException(`Faculty with ID ${id} not found`);
-    // R14-02: a dean_id re-point must validate the NEW value is in-tenant; explicit null clears the dean, no lookup.
-    if (data.dean_id != null)
-      await assertDeanInTenant(
-        this.prisma,
-        tenantId,
-        data.dean_id,
-        faculty.organization_id,
-      );
-    if (data.faculty_code && data.faculty_code !== faculty.faculty_code) {
-      const existing = await this.prisma.faculties.findFirst({
-        where: {
-          tenant_id: tenantId,
-          organization_id: faculty.organization_id,
-          faculty_code: data.faculty_code.toUpperCase(),
-          id: { not: id },
-        },
-      });
-      if (existing)
-        throw new ConflictException(
-          `Faculty with code ${data.faculty_code} already exists`,
-        );
-    }
-    const updated = await this.prisma.faculties.update({
-      where: { id },
-      data: {
-        ...(data.faculty_name != null && {
-          faculty_name: data.faculty_name.trim(),
-        }),
-        ...(data.faculty_code != null && {
-          faculty_code: data.faculty_code.toUpperCase().trim(),
-        }),
-        ...(data.dean_id !== undefined && { dean_id: data.dean_id }),
-        ...(data.description !== undefined && {
-          description: data.description?.trim() || null,
-        }),
-        ...(data.established_year !== undefined && {
-          established_year: data.established_year,
-        }),
-        ...(data.is_active !== undefined && { is_active: data.is_active }),
-        updated_at: new Date(),
-      },
-      select: universityFacultySelect,
-    });
-    return mapUniversityFaculty(updated);
+    return updateScopedFaculty(this.prisma, context, id, data);
   }
 
   // The department guard and the delete must run inside ONE transaction that
@@ -119,12 +69,12 @@ export class UniversityFacultyService {
       where: {
         id,
         tenant_id: tenantId,
-        ...universityOrganizationWhere(context),
+        ...(await this.leaves(context, 'faculty.write')),
       },
       select: { id: true },
     });
     if (!authorized)
-      throw new NotFoundException(`Faculty with ID ${id} not found`);
+      throw tertiaryResourceNotFound('faculty.write', id, `Faculty with ID ${id} not found`);
     return deleteFacultyLocked(this.prisma, tenantId, id);
   }
   async getPotentialDeans(context: UniversityAuthorizationContext) {
@@ -132,7 +82,7 @@ export class UniversityFacultyService {
     const staff = await this.prisma.staff.findMany({
       where: {
         tenant_id: tenantId,
-        ...universityOrganizationWhere(context),
+        ...(await this.leaves(context, 'faculty.read')),
         deleted_at: null,
         employment_status: 'active',
       },
@@ -155,7 +105,7 @@ export class UniversityFacultyService {
       where: {
         tenant_id: tenantId,
         is_active: true,
-        ...universityOrganizationWhere(context),
+        ...(await this.leaves(context, 'faculty.read')),
       },
       select: { id: true, faculty_name: true },
       orderBy: { faculty_name: 'asc' },
@@ -170,7 +120,7 @@ export class UniversityFacultyService {
       where: {
         tenant_id: tenantId,
         is_active: true,
-        ...universityOrganizationWhere(context),
+        ...(await this.leaves(context, 'faculty.read')),
       },
       select: {
         id: true,

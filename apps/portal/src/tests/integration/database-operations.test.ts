@@ -22,6 +22,7 @@ vi.mock('axios', () => {
     post: mockPost,
     put: mockPut,
     delete: mockDelete,
+    defaults: { withCredentials: false, headers: { common: {}, post: {} } },
     interceptors: {
       request: { use: vi.fn() },
       response: { use: vi.fn() },

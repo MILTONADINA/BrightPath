@@ -56,7 +56,7 @@ export function RecipientsTab() {
       const groups = await Promise.all(
         requestedTypes.map(async (type) => ({
           type,
-          rows: await fetchCommunicationRecipients(type, organizationId),
+          rows: await fetchCommunicationRecipients(type, organizationId ?? undefined),
         })),
       );
       return groups.flatMap(({ type, rows }) => rows.map((row) => toRecipient(row, type)));
@@ -124,7 +124,7 @@ export function RecipientsTab() {
             </Box>
             <Box sx={{ width: '12rem' }}>
               <Label htmlFor="filter">Filter by Type</Label>
-              <select
+              <Box component="select"
                 id="filter"
                 value={filterType}
                 onChange={(e) => setFilterType(e.target.value)}
@@ -134,7 +134,7 @@ export function RecipientsTab() {
                 <option value="student">Students</option>
                 <option value="parent">Parents</option>
                 <option value="staff">Staff</option>
-              </select>
+              </Box>
             </Box>
           </Box>
 

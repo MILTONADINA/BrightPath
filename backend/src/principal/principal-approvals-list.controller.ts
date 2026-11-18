@@ -13,7 +13,6 @@ const PRINCIPAL_ROLES = [
   UserRole.TVET_PRINCIPAL,
   UserRole.ADMIN,
   UserRole.ORG_ADMIN,
-  UserRole.PLATFORM_ADMIN,
 ] as const;
 
 /** Principal approvals-page lists and recent dashboard communications. */

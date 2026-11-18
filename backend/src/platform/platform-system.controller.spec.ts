@@ -3,6 +3,7 @@ import { METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
 import { Test, TestingModule } from '@nestjs/testing';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { AuditDisclosureGuard } from '../audit/audit-disclosure.guard';
 import { PlatformService } from './platform.service';
 import { PlatformSystemController } from './platform-system.controller';
 
@@ -40,6 +41,10 @@ describe('PlatformSystemController', () => {
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
       .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      // Feature 78 FR-013: the disclosure guard is proved in
+      // security-audit-fr-013.spec.ts; this spec proves delegation only.
+      .overrideGuard(AuditDisclosureGuard)
       .useValue({ canActivate: () => true })
       .compile();
 

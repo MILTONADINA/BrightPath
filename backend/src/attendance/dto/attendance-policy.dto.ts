@@ -37,15 +37,19 @@ export class AttendancePolicyConfigurationDto {
   @IsArray()
   @ArrayMinSize(1)
   @ArrayMaxSize(50)
+  // A configured_session_id appears once per version (FR-011); the publish
+  // function enforces the same rule for any stored draft.
+  @ArrayUnique((s: PolicySessionDto) => s?.id)
   @ValidateNested({ each: true })
   @Type(() => PolicySessionDto)
   sessions!: PolicySessionDto[];
 
-  @ApiProperty({ enum: POLICY_STATUSES, isArray: true })
+  @ApiProperty({ enum: POLICY_STATUSES, isArray: true, maxItems: POLICY_STATUSES.length })
   @IsArray()
   @ArrayMinSize(1)
   @ArrayUnique()
   @IsIn(POLICY_STATUSES, { each: true })
+  @ArrayMaxSize(POLICY_STATUSES.length)
   statuses!: (typeof POLICY_STATUSES)[number][];
 
   @ApiPropertyOptional({
@@ -82,6 +86,22 @@ export class PublishPolicyDto {
   })
   @IsUUID()
   intent_id!: string;
+
+  @ApiPropertyOptional({
+    maximum: Number.MAX_SAFE_INTEGER,
+    type: Number,
+    minimum: 1,
+    nullable: true,
+    description:
+      'Authoritative base version the caller last read (the draft version_no). ' +
+      'The transition, operation and contract version are server-derived and never read from the request. ' +
+      'Under the current report-only contract entry a missing or stale value is logged, not refused.',
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(Number.MAX_SAFE_INTEGER)
+  base_version?: number | null;
 }
 
 export class PoliciesQueryDto {

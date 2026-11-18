@@ -6,12 +6,19 @@ import { PrismaService } from './prisma/prisma.service';
 import { PostgresThrottlerStorage } from './cache/postgres-throttler.storage';
 import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { IdempotencyInterceptor } from './common/interceptors/idempotency.interceptor';
+import { DeviceClaimStripInterceptor } from './common/interceptors/device-claim-strip.interceptor';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { AuthModule } from './auth/auth.module';
+import { PrincipalCapabilitiesModule } from './auth/principal-capabilities.module';
+import { RoleGrantsModule } from './auth/role-grants/role-grants.module';
 import { UsersModule } from './users/users.module';
 import { AcademicModule } from './academic/academic.module';
 import { FinanceModule } from './finance/finance.module';
+import { FinanceAdjustmentsModule } from './finance-adjustments/finance-adjustments.module';
+import { FinanceCollectionModule } from './finance-collection/finance-collection.module';
+import { FinanceLedgerModule } from './finance-collection/ledger/finance-ledger.module';
+import { FinanceCollectionProviderModule } from './finance-collection/provider/finance-collection-provider.module';
 import { CommunicationModule } from './communication/communication.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { CacheModule } from './cache/cache.module';
@@ -27,30 +34,72 @@ import { ClassesModule } from './classes/classes.module';
 import { AttendanceModule } from './attendance/attendance.module';
 import { EnrolmentCreateModule } from './enrolment-create/enrolment-create.module';
 import { AttendanceConfiguredModule } from './attendance/attendance-configured.module';
+import { TertiaryAttendanceDecisionsModule } from './attendance/tertiary-attendance-decisions.module';
+import { AcademicVersionsModule } from './academic-versions/academic-versions.module';
+import { RecordBoundariesAttendanceExportsModule } from './record-boundaries/attendance-exports/attendance-exports.module';
+import { RecordBoundariesAttendanceProjectionsModule } from './record-boundaries/attendance-projections/attendance-projections.module';
+import { RecordBoundariesReportCardIssuesModule } from './record-boundaries/report-cards/report-card-issues.module';
+import { RecordBoundariesTransfersModule } from './record-boundaries/transfers/transfers.module';
+import { RecordBoundariesFinanceModule } from './record-boundaries/finance/record-boundaries-finance.module';
+import { RecordBoundariesMessagesModule } from './record-boundaries/messages/record-boundaries-messages.module';
+import { WorkflowContractModule } from './workflow-contract/workflow-contract.module';
 import { AnalyticsModule } from './analytics/analytics.module';
 import { GuardiansModule } from './guardians/guardians.module';
 import { HealthModule } from './health/health.module';
 import { MedicalRecordsModule } from './medical-records/medical-records.module';
 import { ClinicVisitsModule } from './clinic-visits/clinic-visits.module';
+import { ClinicalEncountersModule } from './clinical-encounters/clinical-encounters.module';
+import { ClinicalEmergencyModule } from './clinical-emergency/clinical-emergency.module';
+import { ClinicalScreeningModule } from './clinical-screening/clinical-screening.module';
+import { ClinicalReferralModule } from './clinical-referrals/clinical-referral.module';
+import { ClinicalBillingModule } from './clinical-billing/clinical-billing.module';
+import { ClinicalMedicationModule } from './clinical-medication/clinical-medication.module';
 import { ImmunizationsModule } from './immunizations/immunizations.module';
 import { CounselingModule } from './counseling/counseling.module';
 import { GradesModule } from './grades/grades.module';
-import { LeaveModule } from './staff/leave/leave.module';
+import { WorkLeaveModule } from './staff/work-leave/work-leave.module';
 import { SmsModule } from './communication/sms/sms.module';
 import { OnboardingModule } from './onboarding/onboarding.module';
 import { ReportCardsModule } from './academic/report-cards/report-cards.module';
 import { IntegrationsModule } from './integrations/integrations.module';
+import { LmsVideoProviderModule } from './integrations/lms-video-provider.module';
+import { LmsVideoLessonsModule } from './lms/video/lms-video-lessons.module';
+import { LmsVideoCallbacksModule } from './lms/video-participation/lms-video-callbacks.module';
+import { VideoRecordingModule } from './lms/video-recording/video-recording.module';
 // New modules for 100% BLUEPRINT coverage
 import { LibraryModule } from './library/library.module';
+import { AdmissionsModule } from './admissions/admissions.module';
+import { AdmissionsEvidenceModule } from './admissions/admissions-evidence.module';
+import { AdmissionsReviewModule } from './admissions/admissions-review.module';
+import { AdmissionsDecisionModule } from './admissions/admissions-decision.module';
+import { AdmissionsOfferModule } from './admissions/admissions-offer.module';
+import { AdmissionsCapacityModule } from './admissions/admissions-capacity.module';
+import { AdmissionsCorrectionModule } from './admissions/admissions-correction.module';
+import { AdmissionsAppealModule } from './admissions/admissions-appeal.module';
+import { AdmissionsLeadModule } from './admissions/admissions-lead.module';
+import { AdmissionsExpiryModule } from './admissions/admissions-expiry.module';
 import { TransportModule } from './transport/transport.module';
+import { UxJourneysModule } from './ux-journeys/ux-journeys.module';
+import { InstitutionModelModule } from './institution-model/institution-model.module';
+import { InstitutionRulesModule } from './institution-rules/institution-rules.module';
+import { OrganizationAuthorityModule } from './organization/organization-authority.module';
+import { OrganizationInstitutionsModule } from './organization/organization-institutions.module';
+import { UniversityStructureVersionsModule } from './university/university-structure-versions.module';
+import { ProviderMoneyMessagesIdentityModule } from './finance/provider-money-messages-identity.module';
 import { MaintenanceModule } from './maintenance/maintenance.module';
 import { AlumniModule } from './alumni/alumni.module';
+import { RecruitmentModule } from './recruitment/recruitment.module';
+import { AlumniOutcomesModule } from './alumni-outcomes/alumni-outcomes.module';
+import { TertiaryModule } from './tertiary/tertiary.module';
 import { BoardingModule } from './boarding/boarding.module';
 import { DisciplinaryModule } from './disciplinary/disciplinary.module';
 import { TvetModule } from './tvet/tvet.module';
 import { ActivitiesModule } from './activities/activities.module';
+import { CohortProfilesModule } from './cohort-profiles/cohort-profiles.module';
 import { AssetsModule } from './assets/assets.module';
 import { CommonModule } from './common/common.module';
+import { SecurityContentModule } from './common/security-content/security-content.module';
+import { AuthorityFieldGuard } from './common/security-content/authority-field.guard';
 import { SupabaseModule } from './supabase/supabase.module';
 import { InstitutionModule } from './institution/institution.module';
 import { OrganizationModule } from './organization/organization.module';
@@ -64,10 +113,12 @@ import { UniversityModule } from './university/university.module';
 import { TimetableModule } from './timetable/timetable.module';
 import { LabModule } from './lab/lab.module';
 import { SettingsModule } from './settings/settings.module';
+import { LocalePolicyModule } from './locale-policy/locale-policy.module';
 import { HodModule } from './hod/hod.module';
 import { OwnerModule } from './owner/owner.module';
 import { FinancialModule } from './financial/financial.module';
 import { SecurityModule } from './security/security.module';
+import { SecurityKeysSupplyChainModule } from './auth/security-keys-supply-chain.module';
 import { ParentsModule } from './parents/parents.module';
 import { EnrollmentsModule } from './enrollments/enrollments.module';
 import { GdprModule } from './gdpr/gdpr.module';
@@ -77,7 +128,12 @@ import { LogsModule } from './logs/logs.module';
 import { ConsentsModule } from './consents/consents.module';
 import { SyncModule } from './sync/sync.module';
 import { EntitlementsModule } from './entitlements/entitlements.module';
+import { TenancyLifecycleModule } from './tenancy-lifecycle/tenancy-lifecycle.module';
+import { AuthorityGenerationGuard } from './tenancy-lifecycle/authority-generation.guard';
+import { LifecycleBoundaryGuard } from './tenancy-lifecycle/lifecycle-boundary.guard';
+import { PlatformTenantLifecycleModule } from './platform/tenant-lifecycle/platform-tenant-lifecycle.module';
 import { LmsModule } from './lms/lms.module';
+import { LmsOfflineExperienceModule } from './lms/lms-offline-experience.module';
 import { OfflineModule } from './offline/offline.module';
 import { AdminModule } from './admin/admin.module';
 import { AuthCalendarBillingModule } from './auth-calendar-billing/auth-calendar-billing.module';
@@ -87,15 +143,27 @@ import { RealTimeMessagesModule } from './messages/messages.module';
 import { AppVersionModule } from './app-version/app-version.module';
 import { BackupModule } from './backup/backup.module';
 import { AuditModule } from './audit/audit.module';
+import { ReportProjectionModule } from './reports/report-projection.module';
 import { WinstonLoggerModule } from './common/logger/winston.config';
 import { SubscriptionModule } from './subscriptions/subscription.module';
+import { SaasLifecycleModule } from './subscriptions/lifecycle/saas-lifecycle.module';
 import { SubscriptionGuard } from './common/guards/subscription.guard';
 import { AppThrottlerGuard } from './common/guards/app-throttler.guard';
+import { LoginBudgetGuard } from './common/session-custody/login-budget.guard';
 import { MustChangePasswordGuard } from './auth/must-change-password.guard';
 import { MfaPolicyGuard } from './auth/mfa-policy.guard';
 import { BffIntakeGate } from './auth/bff-intake.gate';
+import { CredentialChannelGuard } from './auth/web-credentials/credential-channel.guard';
+import { PurposeElevationGuard } from './auth/web-credentials/purpose-elevation.guard';
 import { bffWebSessionRegistered } from './auth/bff-config.helper';
 import { ReleaseAdmissionGuard } from './common/guards/release-admission.guard';
+import { ReleasePreGateThrottlerGuard } from './common/guards/release-pregate-throttler.guard';
+import { ReleaseOperationGuard } from './common/guards/release-operation.guard';
+import { ReleaseControlModule } from './release-control/release-control.module';
+import { ReleaseCatalogueModule } from './release-catalogue/release-catalogue.module';
+import { WorkflowTransitionGuard } from './common/guards/workflow-transition.guard';
+import { CredentialChannelGuard as SurfaceCredentialChannelGuard } from './common/guards/credential-channel.guard';
+import { ClientVersionInterceptor } from './common/interceptors/client-version.interceptor';
 import { EventsModule } from './events/events.module';
 import { FeatureFlagsModule } from './feature-flags/feature-flags.module';
 import { ExamsMessagesModule } from './exams-messages/exams-messages.module';
@@ -104,13 +172,24 @@ import { SecurityOpsModule } from './security-ops/security-ops.module';
 import { ContentModule } from './content/content.module';
 import { BillingModule } from './billing/billing.module';
 import { UniversityExamsModule } from './university/university-exams.module';
+import { TertiaryAttendanceModule } from './tertiary-attendance/tertiary-attendance.module';
 import { ExamTimetableSlotsModule } from './exams/exam-timetable-slots.module';
 import { KcseAnalyticsModule } from './analytics/kcse-analytics.module';
 import { SignupIntentsModule } from './auth/signup-intents.module';
+import { AuthCeremoniesModule } from './auth-ceremonies/auth-ceremonies.module';
 import { ReportCardEmailModule } from './notifications/report-card-email.module';
 import { AutomationWorkflowsModule } from './communication/automation-workflows.module';
 import { MiscModule } from './misc/misc.module';
 import { ImportModule } from './import/import.module';
+import { AcademicPublicationModule } from './academic-publication/academic-publication.module';
+import { DomainPersistenceModule } from './domain-persistence/domain-persistence.module';
+import { ReleaseActivationModule } from './release-activation/release-activation.module';
+import { ReleaseAuthorityModule } from './release-authority/release-authority.module';
+import { AnnouncementVersionsModule } from './communication/announcement-versions/announcement-versions.module';
+import { IdentityModule } from './identity/identity.module';
+import { LearnerMembershipModule } from './learner-membership/learner-membership.module';
+import { ApiReplayModule } from './common/api-replay/api-replay.module';
+import { PrivacyRightsModule } from './privacy-rights/privacy-rights.module';
 
 @Module({
   imports: [
@@ -147,6 +226,8 @@ import { ImportModule } from './import/import.module';
       }),
     }),
     CommonModule,
+    // Feature 79: redirect allowlist and response-policy evidence services.
+    SecurityContentModule,
     SupabaseModule,
     PrismaModule,
     // In-process cache + Postgres-native rate limiter (Render→Vercel Phase 3)
@@ -158,9 +239,15 @@ import { ImportModule } from './import/import.module';
     NotificationModule,
     CalendarModule,
     AuthModule,
+    PrincipalCapabilitiesModule,
+    RoleGrantsModule,
     UsersModule,
     AcademicModule,
     FinanceModule,
+    FinanceAdjustmentsModule,
+    FinanceCollectionModule,
+    FinanceLedgerModule,
+    FinanceCollectionProviderModule,
     CommunicationModule,
     StudentsModule,
     StaffModule,
@@ -168,29 +255,67 @@ import { ImportModule } from './import/import.module';
     AttendanceModule,
     EnrolmentCreateModule,
     AttendanceConfiguredModule,
+    TertiaryAttendanceDecisionsModule,
+    AcademicVersionsModule,
+    RecordBoundariesMessagesModule,
+    RecordBoundariesFinanceModule,
+    RecordBoundariesTransfersModule,
+    RecordBoundariesReportCardIssuesModule,
+    RecordBoundariesAttendanceExportsModule,
+    RecordBoundariesAttendanceProjectionsModule,
+    WorkflowContractModule,
     AnalyticsModule,
     GuardiansModule,
     MedicalRecordsModule,
     ClinicVisitsModule,
+    ClinicalEncountersModule,
+    ClinicalEmergencyModule,
+    ClinicalScreeningModule,
+    ClinicalReferralModule,
+    ClinicalBillingModule,
+    ClinicalMedicationModule,
     ImmunizationsModule,
     CounselingModule,
     HealthModule,
     GradesModule,
-    LeaveModule,
+    WorkLeaveModule,
     SmsModule,
     ReportCardsModule,
     // New modules for 100% BLUEPRINT coverage
     LibraryModule,
+    // Admissions: every route release-gated (FR-017, features/feature-04-admissions.md)
+    AdmissionsModule,
+    AdmissionsEvidenceModule,
+    AdmissionsReviewModule,
+    AdmissionsDecisionModule,
+    AdmissionsOfferModule,
+    AdmissionsCapacityModule,
+    AdmissionsCorrectionModule,
+    AdmissionsAppealModule,
+    AdmissionsLeadModule,
+    AdmissionsExpiryModule,
     TransportModule,
+    UxJourneysModule,
+    InstitutionModelModule,
+    InstitutionRulesModule,
+    ProviderMoneyMessagesIdentityModule,
     MaintenanceModule,
+    // Feature 49 before AlumniModule: its static /alumni/journeys and
+    // /alumni/chapters paths must not be shadowed by /alumni/:id.
+    AlumniOutcomesModule,
     AlumniModule,
+    RecruitmentModule,
+    TertiaryModule,
     BoardingModule,
     DisciplinaryModule,
     TvetModule,
     ActivitiesModule,
+    CohortProfilesModule,
     AssetsModule,
     InstitutionModule,
     OrganizationModule,
+    OrganizationInstitutionsModule,
+    OrganizationAuthorityModule,
     PlatformModule,
     TeacherModule,
     AssessmentsModule,
@@ -198,15 +323,25 @@ import { ImportModule } from './import/import.module';
     AssignmentsModule,
     ExamsModule,
     UniversityModule,
+    LearnerMembershipModule,
+    UniversityStructureVersionsModule,
     TimetableModule,
     LabModule,
     SettingsModule,
+    LocalePolicyModule,
     HodModule,
     OwnerModule,
     OnboardingModule,
     IntegrationsModule,
+    // Feature 72 (BPB-LMS-VIDEO-PROVIDER): every video operation is disabled
+    // until the signed release profile lists it (OWNER-PROVIDER-001).
+    LmsVideoProviderModule,
+    LmsVideoLessonsModule,
+    LmsVideoCallbacksModule,
+    VideoRecordingModule,
     FinancialModule,
     SecurityModule,
+    SecurityKeysSupplyChainModule,
     ParentsModule,
     // Misc owns the literal /enrollments/batch-operations route. It must be
     // inserted before EnrollmentsModule, whose GET /enrollments/:id would
@@ -221,7 +356,10 @@ import { ImportModule } from './import/import.module';
     ConsentsModule,
     SyncModule,
     EntitlementsModule,
+    TenancyLifecycleModule,
+    PlatformTenantLifecycleModule,
     LmsModule,
+    LmsOfflineExperienceModule,
     OfflineModule,
     AdminModule,
     AuthCalendarBillingModule,
@@ -234,7 +372,9 @@ import { ImportModule } from './import/import.module';
     // Tenant data backup/restore (P2 fix)
     BackupModule,
     AuditModule,
+    ReportProjectionModule,
     SubscriptionModule,
+    SaasLifecycleModule,
     // Real-time SSE event streaming (SG-18)
     EventsModule,
     // Feature flags system (SG-10)
@@ -249,12 +389,27 @@ import { ImportModule } from './import/import.module';
     ContentModule,
     BillingModule,
     UniversityExamsModule,
+    TertiaryAttendanceModule,
     ExamTimetableSlotsModule,
     KcseAnalyticsModule,
     SignupIntentsModule,
+    AuthCeremoniesModule,
     ReportCardEmailModule,
     AutomationWorkflowsModule,
     ImportModule,
+    AcademicPublicationModule,
+    DomainPersistenceModule,
+    // Feature 15: release activation state machine + versioned announcements.
+    ReleaseActivationModule,
+    AnnouncementVersionsModule,
+    IdentityModule,
+    ReleaseControlModule,
+    // Feature 39 FR-007/008/012: typed catalogue, startup totality, request gate.
+    ReleaseCatalogueModule,
+    // ADR-007 (Proposed): release-authority gate consulted by ReleaseAdmissionGuard.
+    ReleaseAuthorityModule,
+    ApiReplayModule,
+    PrivacyRightsModule,
   ],
   controllers: [AppController],
   providers: [
@@ -263,17 +418,47 @@ import { ImportModule } from './import/import.module';
     // operation-level authority envelope is still OPEN. This first global
     // guard contains every product route in deployed/production runtimes while
     // retaining only explicitly marked tenant-data-free health probes.
+    // Review LOW (INV-AUTHZ-043): per-IP pre-gate budget on the durable
+    // throttler storage, before the release gate's database snapshot. It does
+    // not move AppThrottlerGuard (per-user metering stays after BFF intake).
+    { provide: APP_GUARD, useClass: ReleasePreGateThrottlerGuard },
     { provide: APP_GUARD, useClass: ReleaseAdmissionGuard },
+    // Feature 39: emergency disable, legacy generic-sync denial and the
+    // closed-catalogue gate (FR-008/010/012/015).
+    { provide: APP_GUARD, useClass: ReleaseOperationGuard },
+    // Feature 94: handlers bound with @WorkflowTransition must resolve to a
+    // published contract entry. Runs after the release containment guard.
+    { provide: APP_GUARD, useClass: WorkflowTransitionGuard },
     // ADR-005 web-session intake (AUTH-WEB-AC-004). Registered only when
     // BFF_WEB_SESSION_ENABLED=true (INV-SEC-035); placed before the throttler
     // so per-user metering and every policy guard see the cookie principal.
     ...(bffWebSessionRegistered(process.env)
       ? [{ provide: APP_GUARD, useClass: BffIntakeGate }]
       : []),
+    // Feature 42 FR-004 stage two: credential-channel admission right after
+    // the global authentication stage, before throttling, subscription,
+    // password, MFA, route guards and every handler. Unconditional: with BFF
+    // off no request carries BFF_SESSION, so an enabled op fails closed (503).
+    { provide: APP_GUARD, useClass: CredentialChannelGuard },
+    // Feature 35 FR-010: a Bearer request to an operation whose
+    // @CredentialChannels entry names only BFF_SESSION (or cookie+Bearer) is
+    // refused here, after intake verified any cookie principal and before any
+    // handler or business effect. Unmarked operations are unchanged (ADR-007).
+    { provide: APP_GUARD, useClass: SurfaceCredentialChannelGuard },
+    // Feature 42 FR-009: purpose-bound elevation on mapped routes (BFF channel).
+    { provide: APP_GUARD, useClass: PurposeElevationGuard },
     // Global rate limiting guard (Batch 1.2). AppThrottlerGuard meters per
     // authenticated user (JWT sub) instead of per-IP so shared-NAT school
     // routers don't let devices starve each other's budget (finding [4]).
     { provide: APP_GUARD, useClass: AppThrottlerGuard },
+    // FR-006 (feature 34): per-submitted-identifier login/ceremony budgets on
+    // the same durable PostgresThrottlerStorage; env-configured, fails closed
+    // when unbound, address ceiling report-only until the LB-34 measurement.
+    { provide: APP_GUARD, useClass: LoginBudgetGuard },
+    // Feature 79 FR-002: prototype-pollution keys are refused on every route,
+    // and the full authority-field rule on handlers that opt in, before any
+    // policy guard, pipe or handler reads the body.
+    { provide: APP_GUARD, useClass: AuthorityFieldGuard },
     // Global subscription enforcement guard (SG-3)
     // Runs after auth guards; skipped for @Public() and @SkipSubscription() routes
     { provide: APP_GUARD, useClass: SubscriptionGuard },
@@ -289,9 +474,29 @@ import { ImportModule } from './import/import.module';
     // @Public() and @AllowWithoutMfa() (MFA status/enable/verify, own profile)
     // — that allowlist is why a blocked user can still become compliant.
     { provide: APP_GUARD, useClass: MfaPolicyGuard },
+    // Feature 36 FR-003: durable authority generation, re-read on every
+    // authenticated tenant request (no TTL). Runs after every guard that
+    // resolves or polices the principal; a generation committed on another
+    // instance since this one last admitted the principal denies the request
+    // and drops this instance's tenant caches. @Public(), release probes and
+    // bearer-less requests pass through unchanged.
+    { provide: APP_GUARD, useClass: AuthorityGenerationGuard },
+    // Feature 36 FR-023 / FR-010: restricted, suspended or cancelled tenants
+    // authenticate (tenant-active.guard.ts) but reach only retained paths that
+    // RETAINED_PATH_POLICY and RETAINED_PATH_GRANTS authorize (deny by default).
+    { provide: APP_GUARD, useClass: LifecycleBoundaryGuard },
     // Global response format interceptor (A3.3)
     // ResponseInterceptor is provided once by the @Global CommonModule
     // (BDB-15: this second APP_INTERCEPTOR registration ran it twice per request).
+    // Feature 81 FR-004/US-81.2: strip untrusted client device claims before
+    // the idempotency fingerprint and every pipe (must stay BEFORE the
+    // idempotency interceptor so rooted:true/false fingerprint identically).
+    { provide: APP_INTERCEPTOR, useClass: DeviceClaimStripInterceptor },
+    // Feature 35 FR-016 (O-35-1/2/4): out-of-window web builds answer
+    // CLIENT.VERSION.UNSUPPORTED 426 before any handler; deprecated builds get
+    // Deprecation/Sunset/Link. Native is log-only; no verified policy means
+    // report-only. Registered before idempotency so a refusal reserves no key.
+    { provide: APP_INTERCEPTOR, useClass: ClientVersionInterceptor },
     // Global idempotency interceptor (Batch 6.5)
     { provide: APP_INTERCEPTOR, useClass: IdempotencyInterceptor },
   ],

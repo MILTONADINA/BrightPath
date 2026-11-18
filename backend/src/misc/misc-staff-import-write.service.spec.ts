@@ -80,7 +80,11 @@ describe('MiscStaffImportWriteService', () => {
       expect(result.id).toBe('real-id');
       expect(result.tenant_id).toBe('t1');
       expect(result.staff_id).toBe('staff-real-id-tag');
-      expect(result.role).toBe('teacher');
+      // Feature 30 FR-013 (BP-GRANT-ISSUE-001): the role is only requested;
+      // hiring grants no access.
+      expect(result.requested_role).toBe('teacher');
+      expect(result.access_granted).toBe(false);
+      expect(result).not.toHaveProperty('role');
       // upsert keyed by the server-provisioned id, scoped to the caller tenant
       expect(prisma.profiles.upsert).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -120,17 +124,11 @@ describe('MiscStaffImportWriteService', () => {
           }),
         }),
       );
-      expect(prisma.user_roles.create).toHaveBeenCalledWith({
-        data: {
-          user_id: 'real-id',
-          tenant_id: 't1',
-          organization_id: 's1',
-          role: 'teacher',
-        },
-      });
+      // FR-013: hiring writes only the employment record, never a role row.
+      expect(prisma.user_roles.create).not.toHaveBeenCalled();
     });
 
-    it('persists an explicitly validated canonical staff role', async () => {
+    it('carries an explicitly validated canonical staff role as a request only (FR-013)', async () => {
       supabase.auth.admin.inviteUserByEmail.mockResolvedValue({
         data: { user: { id: 'cook-auth-tag' } },
         error: null,
@@ -149,21 +147,18 @@ describe('MiscStaffImportWriteService', () => {
         role: 'cook',
       } as any);
 
-      expect(result.role).toBe('cook');
+      expect(result.requested_role).toBe('cook');
+      expect(result.access_granted).toBe(false);
       expect(supabase.auth.admin.inviteUserByEmail).toHaveBeenCalledWith(
         'cook@example.test',
         expect.objectContaining({
           data: expect.objectContaining({ role: 'cook' }),
         }),
       );
-      expect(prisma.user_roles.create).toHaveBeenCalledWith(
-        expect.objectContaining({
-          data: expect.objectContaining({ role: 'cook' }),
-        }),
-      );
+      expect(prisma.user_roles.create).not.toHaveBeenCalled();
     });
 
-    it('compensates the auth invitation when authoritative role persistence fails', async () => {
+    it('compensates the auth invitation when the authoritative employment write fails', async () => {
       supabase.auth.admin.inviteUserByEmail.mockResolvedValue({
         data: { user: { id: 'role-failure-auth-tag' } },
         error: null,
@@ -174,8 +169,9 @@ describe('MiscStaffImportWriteService', () => {
         full_name: 'Role Failure',
         email: 'failure@example.test',
       });
-      prisma.staff.create.mockResolvedValue({ id: 'staff-before-role-tag' });
-      prisma.user_roles.create.mockRejectedValue(new Error('role-write-tag'));
+      // FR-013: the employment record is the last authoritative write; its
+      // failure must roll back the provider invitation.
+      prisma.staff.create.mockRejectedValue(new Error('staff-write-tag'));
 
       await expect(
         service.createProfile('u1', {
@@ -186,6 +182,7 @@ describe('MiscStaffImportWriteService', () => {
       expect(supabase.auth.admin.deleteUser).toHaveBeenCalledWith(
         'role-failure-auth-tag',
       );
+      expect(prisma.user_roles.create).not.toHaveBeenCalled();
     });
 
     it('rejects a requested school that cannot be resolved in the caller tenant', async () => {
@@ -572,10 +569,12 @@ describe('MiscStaffImportWriteService', () => {
   });
 
   describe('assignClassTeacher', () => {
-    it('resolves teacher + section in tenant then stamps class_teacher_id', async () => {
+    // Grant-rewire review F4: tenant and scope come from SchoolCapabilityGuard.
+    const SCOPE = { tenantWide: false, organizationIds: ['org1'] };
+    it('resolves teacher + section in the granted school then stamps class_teacher_id', async () => {
       prisma.staff.findFirst.mockResolvedValue({ id: 'staff9' });
       prisma.class_sections.findFirst.mockResolvedValue({ id: 'sec9' });
-      const out = await service.assignClassTeacher('u1', {
+      const out = await service.assignClassTeacher('t1', SCOPE, {
         classSectionId: 'section-current-tag',
         teacherId: 't9',
       });
@@ -585,6 +584,10 @@ describe('MiscStaffImportWriteService', () => {
           id: 'section-current-tag',
           tenant_id: 't1',
           is_active: true,
+          OR: [
+            { classes: { organization_id: { in: ['org1'] } } },
+            { programs: { organization_id: { in: ['org1'] } } },
+          ],
         },
         select: { id: true },
       });
@@ -597,7 +600,7 @@ describe('MiscStaffImportWriteService', () => {
     it('throws when teacher not in tenant', async () => {
       prisma.staff.findFirst.mockResolvedValue(null);
       await expect(
-        service.assignClassTeacher('u1', {
+        service.assignClassTeacher('t1', SCOPE, {
           classSectionId: 'section-current-tag',
           teacherId: 't9',
         }),
@@ -608,7 +611,7 @@ describe('MiscStaffImportWriteService', () => {
       prisma.staff.findFirst.mockResolvedValue({ id: 'staff9' });
       prisma.class_sections.findFirst.mockResolvedValue(null);
       expect(
-        await service.assignClassTeacher('u1', {
+        await service.assignClassTeacher('t1', SCOPE, {
           classSectionId: 'section-missing-tag',
           teacherId: 't9',
         }),

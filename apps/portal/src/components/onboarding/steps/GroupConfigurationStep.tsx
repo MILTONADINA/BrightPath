@@ -89,9 +89,9 @@ export function GroupConfigurationStep({
       try {
         const user = await getCurrentOnboardingUser();
         if (!user) return;
-        const tenantId = await getUserTenantId(user.id);
+        const tenantId = await getUserTenantId();
         if (!tenantId) return;
-        const curr = await getTenantCurrency(tenantId);
+        const curr = await getTenantCurrency();
         if (curr) {
           setDefaultCurrency(curr);
           setValue("currency", curr);

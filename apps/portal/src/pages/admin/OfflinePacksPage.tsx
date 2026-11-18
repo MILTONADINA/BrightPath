@@ -14,6 +14,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 
 import { Button } from "@/components/ui/button";
 import { useOfflinePacks } from "@/hooks/useOfflinePacks";
+import { PwaOfflineStoragePanel } from "@/components/offline/PwaOfflineStoragePanel";
 
 import Box from "@mui/material/Box";
 
@@ -50,6 +51,9 @@ export default function OfflinePacksPage() {
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader title="Offline Packs" description="Review planned offline content packs" />
+
+      {/* Feature 27 US-27.3: renders nothing while PWA mode is off (release 1, O-27-2). */}
+      <PwaOfflineStoragePanel />
 
       <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>

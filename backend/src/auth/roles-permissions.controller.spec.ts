@@ -4,6 +4,14 @@ import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseGuard } from './supabase.guard';
 import { RolesGuard } from './roles.guard';
 import { CheckRolePermissionDto } from './dto/check-role-permission.dto';
+import {
+  BASELINE_THREAT_CLASSES,
+  SHARED_DEVICE_SENSITIVE_THREATS,
+  TRUST_BOUNDARIES,
+  evaluateJourneyAdmission,
+  evaluateMissingInventory,
+  securityLifecycleState,
+} from '../common/graph-security-principal-threat-policy-helper';
 
 /**
  * Regression coverage for R5-15 / R5-16: POST /auth/roles/permissions/check must
@@ -220,5 +228,163 @@ describe('RolesPermissionsController', () => {
       expect(result).toBeNull();
       expect(prisma.profiles.findFirst).not.toHaveBeenCalled();
     });
+  });
+});
+
+/**
+ * BPB-SECURITY-PRINCIPAL-THREAT D4 surface (US-82.1, BP-BLUEPRINT-0416/0417).
+ * POST /auth/roles/permissions/check is ADVISORY: it reports whether a live
+ * grant row covers (entityType, action) and creates nothing. It fails closed
+ * on a missing action/entity type, never matches a role outside the matrix,
+ * and no document-status or journey field on the body can turn it into
+ * authority.
+ */
+describe('BPB-SECURITY-PRINCIPAL-THREAT surface', () => {
+  const prisma = {
+    user_roles: { findFirst: jest.fn(), findMany: jest.fn() },
+  };
+  const controller = new RolesPermissionsController(prisma as never);
+  const req = {
+    user: { sub: 'admin-A', tenant_id: 't-A' },
+    organizationScope: { tenantWide: false, organizationIds: ['school-A'] },
+  } as never;
+
+  beforeEach(() => {
+    prisma.user_roles.findFirst.mockReset();
+    prisma.user_roles.findMany.mockReset();
+  });
+
+  it('BP-BLUEPRINT-0416-AC-001 Approved security draft heading without journey evidence confers nothing', async () => {
+    prisma.user_roles.findFirst.mockResolvedValue(null);
+    const body = {
+      userId: 'target-user',
+      action: 'read',
+      entityType: 'students',
+      // Document-status fields a client might send: never authority.
+      documentStatus: 'APPROVED',
+      securitySpecHeading: 'Approved security baseline',
+      releaseReady: true,
+      capabilityCreated: true,
+    } as unknown as CheckRolePermissionDto;
+
+    const result = await controller.checkPermission(req, body);
+
+    // No live grant row -> denied; the response is advisory and carries no
+    // capability, release or status field back.
+    expect(result).toEqual({ allowed: false, reason: 'Permission denied' });
+    expect(Object.keys(result).sort()).toEqual(['allowed', 'reason']);
+    // The only read is the live grant row, under explicit tenant + school
+    // predicates; no status field reached the query.
+    expect(prisma.user_roles.findFirst).toHaveBeenCalledTimes(1);
+    const where = prisma.user_roles.findFirst.mock.calls[0][0].where;
+    expect(Object.keys(where).sort()).toEqual([
+      'OR',
+      'organization_id',
+      'role',
+      'user_id',
+    ]);
+    expect(where.OR).toEqual([{ tenant_id: 't-A' }]);
+    expect(where.organization_id).toEqual({ in: ['school-A'] });
+    expect(JSON.stringify(where)).not.toMatch(/APPROVED|Approved|release/);
+
+    // The lifecycle policy agrees: the approved heading creates no capability,
+    // keeps release blocked and names the absent journey evidence.
+    const lifecycle = securityLifecycleState({
+      requirementId: 'BP-BLUEPRINT-0416-001',
+      journeyId: 'roles.permission_check',
+      documentStatus: 'APPROVED',
+      inventory: null,
+      journeyEvidenceRef: null,
+      acceptedDecisionRef: null,
+    });
+    expect(lifecycle.capabilityCreated).toBe(false);
+    expect(lifecycle.releaseReady).toBe(false);
+    expect(lifecycle.documentStatusConsidered).toBe(false);
+    expect(lifecycle.missing).toEqual(
+      expect.arrayContaining([
+        'journey_threat_inventory',
+        'journey_evidence',
+        'accepted_decision',
+      ]),
+    );
+  });
+
+  it('BP-BLUEPRINT-0417-AC-001 Health-data journey on a shared device without an inventory is caught before admission', async () => {
+    const healthCheck = (over: Record<string, unknown>) =>
+      ({
+        userId: 'nurse-user',
+        action: 'read',
+        entityType: 'health_records',
+        deviceContext: 'SHARED_DEVICE',
+        journeyId: 'nurse.clinic_visit',
+        ...over,
+      }) as unknown as CheckRolePermissionDto;
+
+    // Missing or blank entity type / action: fail closed before any DB read.
+    for (const over of [
+      { entityType: undefined },
+      { entityType: '   ' },
+      { action: undefined },
+      { action: '' },
+    ]) {
+      await expect(
+        controller.checkPermission(req, healthCheck(over)),
+      ).resolves.toEqual({ allowed: false, reason: 'Permission denied' });
+    }
+    expect(prisma.user_roles.findFirst).not.toHaveBeenCalled();
+
+    // An inherited object key is not an entity: no crash, no wildcard.
+    prisma.user_roles.findFirst.mockResolvedValue(null);
+    for (const entityType of ['constructor', '__proto__', 'toString']) {
+      await expect(
+        controller.checkPermission(req, healthCheck({ entityType })),
+      ).resolves.toEqual({ allowed: false, reason: 'Permission denied' });
+    }
+
+    // An unknown role (a "nurse" row the matrix does not define) is never in
+    // the role set, so a health-record check is decided by matrix roles only.
+    prisma.user_roles.findFirst.mockReset().mockResolvedValue(null);
+    await expect(
+      controller.checkPermission(req, healthCheck({})),
+    ).resolves.toEqual({ allowed: false, reason: 'Permission denied' });
+    const roles: string[] =
+      prisma.user_roles.findFirst.mock.calls[0][0].where.role.in;
+    expect(roles).not.toContain('nurse');
+    expect(roles.sort()).toEqual(['owner', 'platform_admin']);
+
+    // Specification review: with no inventory the custody and disclosure
+    // threats are named and admission is refused without a capability owner.
+    const missing = evaluateMissingInventory('nurse.clinic_visit');
+    expect(missing.admitted).toBe(false);
+    expect(missing.refusals).toEqual(
+      expect.arrayContaining(['NO_CAPABILITY_OWNER', 'MISSING_THREAT']),
+    );
+    expect(missing.missingThreats).toEqual(
+      expect.arrayContaining([...SHARED_DEVICE_SENSITIVE_THREATS]),
+    );
+
+    // Adding the inventory with a review receipt lets admission proceed...
+    const admitted = evaluateJourneyAdmission({
+      journeyId: 'nurse.clinic_visit',
+      version: 1,
+      assets: ['HEALTH_RECORD'],
+      actors: ['nurse'],
+      subjects: [{ kind: 'student', minor: true }],
+      deviceContexts: ['SHARED_DEVICE'],
+      threats: [...BASELINE_THREAT_CLASSES, ...SHARED_DEVICE_SENSITIVE_THREATS],
+      boundariesCrossed: [TRUST_BOUNDARIES[0].name],
+      capabilityOwner: 'health',
+      reviewReceipt: 'review-receipt-1',
+    });
+    expect(admitted.admitted).toBe(true);
+    // ...but admission is still not authority: the advisory check stays a
+    // live-grant read and denies while no grant row exists.
+    prisma.user_roles.findFirst.mockReset().mockResolvedValue(null);
+    await expect(
+      controller.checkPermission(
+        req,
+        healthCheck({ inventoryAdmitted: true, reviewReceipt: 'r-1' }),
+      ),
+    ).resolves.toEqual({ allowed: false, reason: 'Permission denied' });
   });
 });

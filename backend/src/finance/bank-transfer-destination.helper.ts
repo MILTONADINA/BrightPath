@@ -2,24 +2,18 @@ import { Prisma } from '@prisma/client';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { PrismaService } from '../prisma/prisma.service';
-import { DEFAULT_CURRENCY } from './currency-default';
+import { exactCurrencyWhere } from './currency-default';
 
 export function payableBankAccountWhere(
   tenantId: string,
   currency: string,
 ): Prisma.bank_accountsWhereInput {
-  const code = currency.trim().toUpperCase();
+  // FR-009: an account with no recorded currency accepts no currency; it was
+  // previously treated as KES and offered for any KES invoice.
   return {
     tenant_id: tenantId,
     is_active: true,
-    ...(code === DEFAULT_CURRENCY
-      ? {
-          OR: [
-            { currency: { equals: code, mode: 'insensitive' as const } },
-            { currency: null },
-          ],
-        }
-      : { currency: { equals: code, mode: 'insensitive' as const } }),
+    ...exactCurrencyWhere(currency, 'invoice'),
   };
 }
 

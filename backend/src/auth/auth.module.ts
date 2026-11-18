@@ -10,9 +10,9 @@ import { AuthSessionController } from './auth-session.controller';
 import { AuthDevController } from './auth-dev.controller';
 import { AuthIdentityController } from './auth-identity.controller';
 import { AuthUsernameController } from './auth-username.controller';
-import { AuthImpersonationController } from './auth-impersonation.controller';
 import { AuthVerificationController } from './auth-verification.controller';
 import { AuthVerificationService } from './auth-verification.service';
+import { AuthFactorAdmissionService } from './auth-factor-admission.service';
 import { EmailModule } from '../communication/email/email.module';
 import { ImpersonationService } from './impersonation.service';
 import { ImpersonationAuditService } from './impersonation-audit.service';
@@ -31,6 +31,21 @@ import {
   createBffWebSessionRuntime,
 } from './bff-web-session.runtime';
 import { bffWebSessionRegistered, loadBffConfig } from './bff-config.helper';
+import type { BffWebSessionRuntime } from './bff-web-session.runtime';
+import { webCeremoniesRegistered } from './web-ceremonies/ceremony-config.helper';
+import {
+  WEB_CEREMONIES_RUNTIME,
+  createWebCeremoniesRuntime,
+} from './web-ceremonies/web-ceremonies.runtime';
+import { RecoveryCeremonyController } from './web-ceremonies/recovery-ceremony.controller';
+import { WebSessionMfaCeremonyController } from './web-ceremonies/mfa-ceremony.controller';
+import { ElevationCeremonyController } from './web-ceremonies/elevation-ceremony.controller';
+import { ProviderCeremonyController } from './web-ceremonies/provider-ceremony.controller';
+import { WebNativeCredentialsController } from './web-native-credentials.controller';
+import {
+  WEB_NATIVE_CREDENTIALS_RUNTIME,
+  createWebNativeCredentialsRuntime,
+} from './web-native-credentials.helper';
 
 // INV-SEC-035: the BFF route exists only while BFF_WEB_SESSION_ENABLED=true.
 // Decided here, at module construction, so a disabled switch leaves no route.
@@ -41,6 +56,28 @@ import { bffWebSessionRegistered, loadBffConfig } from './bff-config.helper';
 const bffWebSessionRoutes =
   bffWebSessionRegistered(process.env) || process.env.SWAGGER_EXPORT === 'true'
     ? [BffWebSessionController]
+    : [];
+
+// Feature 42: ceremony routes exist only while BFF_WEB_SESSION_ENABLED=true AND
+// BFF_CEREMONIES_ENABLED=true (unset = no route = 404, no cookie). The offline
+// OpenAPI export registers them for documentation only (runtime stays null,
+// every route answers 404 there).
+const webCeremonyRoutes =
+  webCeremoniesRegistered(process.env) || process.env.SWAGGER_EXPORT === 'true'
+    ? [
+        RecoveryCeremonyController,
+        WebSessionMfaCeremonyController,
+        ElevationCeremonyController,
+        ProviderCeremonyController,
+      ]
+    : [];
+
+// Feature 42 session list/revoke routes: same switch as the BFF routes.
+// Revoke-all is enabled with BFF_WEB_SESSION_ENABLED; list and revoke-one also
+// answer RELEASE.OPERATION.DISABLED (404) unless BFF_SESSION_LIST_ENABLED=true.
+const webNativeCredentialRoutes =
+  bffWebSessionRegistered(process.env) || process.env.SWAGGER_EXPORT === 'true'
+    ? [WebNativeCredentialsController]
     : [];
 
 @Global()
@@ -58,15 +95,20 @@ const bffWebSessionRoutes =
     AuthDevController,
     AuthIdentityController,
     AuthUsernameController,
-    AuthImpersonationController,
+    // O-05-2 (feature 05): /auth/impersonation/* is absent from the release-1
+    // build, not merely denied; AuthImpersonationController is not registered.
     AuthVerificationController,
     PasskeyController,
     ...bffWebSessionRoutes,
+    ...webCeremonyRoutes,
+    ...webNativeCredentialRoutes,
   ],
   providers: [
     SupabaseStrategy,
     PrismaService,
     AuthVerificationService,
+    // FR-015: exact provider-factor admission at each factor's provider effect.
+    AuthFactorAdmissionService,
     ImpersonationService,
     ImpersonationAuditService,
     SecurityService,
@@ -88,6 +130,20 @@ const bffWebSessionRoutes =
         ),
     },
     {
+      // Feature 42 ceremonies. Null unless both switches are true.
+      provide: WEB_CEREMONIES_RUNTIME,
+      inject: [BFF_WEB_SESSION_RUNTIME, PrismaService],
+      useFactory: (bff: BffWebSessionRuntime | null, prisma: PrismaService) =>
+        createWebCeremoniesRuntime(process.env, bff, prisma),
+    },
+    {
+      // Feature 42 session list/revoke API. Null unless BFF_WEB_SESSION_ENABLED=true.
+      provide: WEB_NATIVE_CREDENTIALS_RUNTIME,
+      inject: [BFF_WEB_SESSION_RUNTIME, PrismaService],
+      useFactory: (bff: BffWebSessionRuntime | null, prisma: PrismaService) =>
+        createWebNativeCredentialsRuntime(process.env, bff, prisma),
+    },
+    {
       provide: 'SUPABASE_CLIENT',
       useFactory: () => {
         return createClient(
@@ -101,8 +157,10 @@ const bffWebSessionRoutes =
     SupabaseStrategy,
     PassportModule,
     RecentReauthGuard,
+    AuthFactorAdmissionService,
     'SUPABASE_CLIENT',
     BFF_WEB_SESSION_RUNTIME,
+    WEB_CEREMONIES_RUNTIME,
   ],
 })
 export class AuthModule {}

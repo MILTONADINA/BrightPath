@@ -201,13 +201,13 @@ describe('AppVersionController', () => {
         'swagger/apiModelPropertiesArray',
         VersionCheckErrorDetailDto.prototype,
       ) as string[];
-      expect(meta).toContain(':errors');
+      expect(meta).toContain(':details');
       const prop = Reflect.getMetadata(
         'swagger/apiModelProperties',
         VersionCheckErrorDetailDto.prototype,
-        'errors',
-      ) as { example: { fields: { constraints: { isIn: string } }[] } };
-      expect(prop.example.fields[0].constraints.isIn).toBe(e.constraints?.isIn);
+        'details',
+      ) as { example: { fields: { message: string }[] } };
+      expect(prop.example.fields[0].message).toBe(e.constraints?.isIn);
     });
 
     it('DTO rejects a non-string platform instead of stringifying it (typeof guard)', async () => {

@@ -19,6 +19,10 @@ import { LmsAssignmentsService } from './lms-assignments.service';
 import { CreateLmsAssignmentDto } from './dto/create-lms-assignment.dto';
 import { UpdateLmsAssignmentDto } from './dto/update-lms-assignment.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import {
+  LmsCapabilityGuard,
+  RequireLmsCapability,
+} from './lms-capability.guard';
 import { type RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { LMS_ASSIGNMENT_AUTHOR_ROLES } from './lms-access-roles';
@@ -30,7 +34,8 @@ import { LMS_ASSIGNMENT_AUTHOR_ROLES } from './lms-access-roles';
 @ApiTags('LMS')
 @ApiBearerAuth('supabase-jwt')
 @Controller('lms')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard, RolesGuard, LmsCapabilityGuard)
+@RequireLmsCapability('assessment')
 export class LmsAssignmentsController {
   constructor(private readonly service: LmsAssignmentsService) {}
 

@@ -87,6 +87,8 @@ describe('OrgBasicsStep', () => {
             React.createElement(OrgBasicsStep, {
               onNext: mockOnNext,
               correlationId: 'test-corr-id',
+              stepNumber: 1,
+              totalSteps: 1,
               ...props,
             }),
           ),

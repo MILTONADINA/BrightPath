@@ -22,6 +22,7 @@ const STATUSES: MarkedAttendanceStatus[] = ["present", "absent"];
  * FR-003). Rendered only when the school approved it; otherwise absent. When
  * enabled it announces its scope, always confirms, is undoable before save and
  * holds the save until the bulk-marked learners are reviewed.
+ * Feature 40 FR-017: every control is a visible 48 x 48 CSS px target.
  */
 export function MarkAttendanceBulkControl({
   approved,
@@ -46,13 +47,13 @@ export function MarkAttendanceBulkControl({
             size="sm"
             disabled={unmarkedCount === 0}
             onClick={() => setPending(status)}
-            sx={{ minHeight: "44px" }}
+            sx={{ minHeight: "48px", minWidth: "48px" }}
           >
             {`Mark the ${unmarkedCount} unmarked learners ${status}`}
           </Button>
         ))}
         {undoAvailable && (
-          <Button variant="outline" size="sm" onClick={onUndo} sx={{ minHeight: "44px" }}>
+          <Button variant="outline" size="sm" onClick={onUndo} sx={{ minHeight: "48px", minWidth: "48px" }}>
             Undo bulk mark
           </Button>
         )}
@@ -62,7 +63,7 @@ export function MarkAttendanceBulkControl({
           <AlertDescription>
             Bulk-marked learners need review before you save. Check them, then confirm the review.
           </AlertDescription>
-          <Button size="sm" onClick={onConfirmReview} sx={{ minHeight: "44px" }}>
+          <Button size="sm" onClick={onConfirmReview} sx={{ minHeight: "48px", minWidth: "48px" }}>
             Confirm review
           </Button>
         </Alert>

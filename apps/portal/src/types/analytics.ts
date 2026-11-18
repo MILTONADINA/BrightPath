@@ -57,19 +57,6 @@ export interface StudentRanking {
   rank: number;
 }
 
-export interface StudentAtRisk {
-  id: string;
-  name: string;
-  admissionNumber: string;
-  class: string;
-  riskScore: number;
-  riskLevel: "high" | "medium" | "low";
-  reasons: string[];
-  averageGrade: number;
-  attendanceRate: number;
-  interventions: string[];
-}
-
 export interface ClassPerformance {
   classId: string;
   className: string;

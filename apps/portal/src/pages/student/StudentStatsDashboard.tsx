@@ -29,7 +29,7 @@ export default function StudentStatsDashboard() {
 
   const { data: stats, isLoading, error, refetch } = useStudentStats(studentId);
 
-  const typedStats = stats as { totalAssessments?: number; averagePercentage?: number; passRate?: number; trend?: string; trendPercentage?: number; subjectStats?: SubjectStat[]; classComparison?: { studentAverage: number; classAverage: number; position?: number; totalStudents?: number } } | null;
+  const typedStats = stats as { totalAssessments?: number; averagePercentage?: number; passRate?: number; trend?: string; trendPercentage?: number; subjectStats?: SubjectStat[]; classComparison?: { studentAverage: number; classAverage: number; totalStudents?: number } } | null;
 
   // INV-TRUTH-001: a failed statistics read is not a genuine zero-assessment,
   // 0%-average student record.
@@ -91,10 +91,10 @@ export default function StudentStatsDashboard() {
             <Card>
               <CardHeader><CardTitle>Class Comparison</CardTitle></CardHeader>
               <CardContent>
-                <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2, textAlign: 'center' }}>
+                {/* FR-001 / US-01.1: no class position — ranking has no accepted operation. */}
+                <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2, textAlign: 'center' }}>
                   <Box sx={{ p: 2, bgcolor: 'blue.50', borderRadius: '8px' }}><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'blue.600' }}>{typedStats.classComparison.studentAverage?.toFixed(1)}%</Box><Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Your Average</Box></Box>
                   <Box sx={{ p: 2, bgcolor: 'action.hover', borderRadius: '8px' }}><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{typedStats.classComparison.classAverage?.toFixed(1)}%</Box><Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Class Average</Box></Box>
-                  <Box sx={{ p: 2, bgcolor: 'green.50', borderRadius: '8px' }}><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>#{typedStats.classComparison.position || "-"}</Box><Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Position</Box></Box>
                   <Box sx={{ p: 2, bgcolor: 'purple.50', borderRadius: '8px' }}><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{typedStats.classComparison.totalStudents || 0}</Box><Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Students</Box></Box>
                 </Box>
               </CardContent>

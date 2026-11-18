@@ -129,7 +129,7 @@ export function BorrowedBooksTab({ borrowedBooks, borrowedStats }: BorrowedBooks
                   <Box sx={{ display: 'flex', gap: 2 }}>
                     {transaction.book?.cover_url ? (
                       <Box sx={{ width: 80, height: 112, bgcolor: 'grey.100', borderRadius: 1, overflow: 'hidden', flexShrink: 0 }}>
-                        <img
+                        <Box component="img"
                           src={transaction.book.cover_url}
                           alt={transaction.book.title}
                           sx={{ width: '100%', height: '100%', objectFit: 'cover' }}

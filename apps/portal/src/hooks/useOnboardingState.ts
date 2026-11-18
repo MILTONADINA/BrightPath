@@ -125,7 +125,8 @@ export function useOnboardingState({
             );
           } else {
             prodConsole.warn('Failed to create server state, using local temporary state', err);
-            createdState = { ...newState, id: 'temp-local-id' } as OnboardingState;
+            const at = new Date().toISOString();
+            createdState = { ...newState, id: 'temp-local-id', tenant_id: newState.tenant_id ?? '', started_at: at, completed_at: null, last_updated_at: at, created_at: at };
             setSyncStatus('failed');
             setSyncError(err instanceof Error ? err : new Error(String(err)));
           }

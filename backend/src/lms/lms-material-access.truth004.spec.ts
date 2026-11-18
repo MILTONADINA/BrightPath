@@ -1,5 +1,6 @@
 import { APP_ROLES } from '../auth/app-roles';
 import { PrismaService } from '../prisma/prisma.service';
+import { guardianGrantedMaterialIds } from './lms-guardian-grant.helper';
 import {
   resolveMaterialAudienceForCaller,
   resolveMaterialClassIdsForCaller,
@@ -58,14 +59,40 @@ describe('lms material audiences satisfy INV-TRUTH-004', () => {
     expect(audience?.courseIds).toContain('course-late');
   });
 
-  it('keeps a linked child beyond the former 100-row guardian cap', async () => {
+  it('FR-003: a granted guardian keeps a linked child beyond the former 100-row guardian cap', async () => {
     const links = [
       ...Array.from({ length: 100 }, () => ({ student_id: 'student-1' })),
       { student_id: 'student-late' },
     ];
+    prisma.lms_capability_profile = {
+      findMany: jest.fn().mockResolvedValue([{ organization_id: 'school-1' }]),
+    };
     prisma.student_guardians.findMany.mockImplementation((query: any) =>
       cap(links, query),
     );
+    prisma.lms_material_guardian_grants = {
+      findMany: jest.fn().mockResolvedValue([
+        {
+          organization_id: 'school-1',
+          material_id: 'material-1',
+          student_id: 'student-late',
+          guardian_user_id: 'guardian-user',
+          purpose: 'learning_content',
+          projection: 'content',
+          revoked_at: null,
+        },
+      ]),
+    };
+    prisma.course_materials = {
+      findMany: jest.fn().mockResolvedValue([
+        {
+          id: 'material-1',
+          organization_id: 'school-1',
+          class_id: 'class-late',
+          course_id: null,
+        },
+      ]),
+    };
     prisma.student_enrollments.findMany.mockImplementation((query: any) =>
       query.where.student_id.in.includes('student-late')
         ? [{ class_sections: { class_id: 'class-late' } }]
@@ -73,9 +100,7 @@ describe('lms material audiences satisfy INV-TRUTH-004', () => {
     );
 
     await expect(
-      resolveMaterialClassIdsForCaller(p(), 'guardian-user', tenantId, [
-        APP_ROLES.PARENT,
-      ]),
-    ).resolves.toContain('class-late');
+      guardianGrantedMaterialIds(p(), tenantId, 'guardian-user'),
+    ).resolves.toEqual(['material-1']);
   });
 });

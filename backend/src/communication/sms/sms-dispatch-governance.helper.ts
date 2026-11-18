@@ -3,12 +3,20 @@ import { randomUUID } from 'crypto';
 import { PrismaService } from '../../prisma/prisma.service';
 import { tenantLocalMonthInstantBounds } from '../../common/tenant-timezone.util';
 import { claimCommDailySlot } from '../comm-send-governance.helper';
+import { checkSmsBudget, type SmsBudgetClient } from './sms-budget.helper';
 
 /** The paid feature and authoritative usage meter for every SMS effect. */
 export const SMS_FEATURE_KEY = 'sms_notifications';
 export const SMS_USAGE_COUNTER = 'sms_sent';
 export const SMS_SYSTEM_DAILY_LIMIT = 1000;
-type SmsDispatchGovernanceClient = Pick<PrismaService, '$queryRaw' | 'tenants'>;
+type SmsDispatchGovernanceClient = Pick<
+  PrismaService,
+  | '$queryRaw'
+  | 'tenants'
+  | 'communication_sms_budget_policies'
+  | 'communication_provider_acceptances'
+  | 'comm_outbox'
+>;
 
 /**
  * Context carried from the route or durable queue job to the final provider
@@ -66,6 +74,12 @@ export interface SmsDispatchAuthorization {
 /**
  * Enforce that production provider calls are classified and pre-authorized.
  * Development simulation and tests intentionally retain their existing path.
+ *
+ * features/feature-09 FR-023 / FR-017: `budgetClient` is the transaction that holds
+ * the tenant's budget row FOR UPDATE (sms-budget-lock.helper.ts), so the budget
+ * check reads under the same lock the outbox enqueue takes. The plan-usage
+ * reservation stays on `prisma` (autocommit), so it survives a lock-transaction
+ * rollback after a provider effect.
  */
 export async function authorizeSmsDispatch(
   prisma: SmsDispatchGovernanceClient,
@@ -73,9 +87,24 @@ export async function authorizeSmsDispatch(
   recipientCount: number,
   context: SmsDispatchContext | undefined,
   requireContext: boolean,
+  body = '',
+  budgetClient: SmsBudgetClient = prisma,
 ): Promise<SmsDispatchAuthorization> {
-  if (requireContext && !context) {
+  // A governed provider call needs both a tenant to reserve against and a
+  // context naming the actor; either missing is refused before the provider.
+  if (requireContext && (!context || !tenantId)) {
     return { governed: false, error: 'SMS_GOVERNANCE_CONTEXT_REQUIRED' };
+  }
+  // FR-017: a tenant's send must fit its approved segment budget. A missing
+  // budget refuses (fail closed) before any reservation is consumed.
+  if (tenantId) {
+    const budgetRefusal = await checkSmsBudget(
+      budgetClient,
+      tenantId,
+      body,
+      recipientCount,
+    );
+    if (budgetRefusal) return { governed: false, error: budgetRefusal };
   }
   if (!tenantId || !context) return { governed: false };
 

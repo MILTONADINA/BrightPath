@@ -1,4 +1,4 @@
-import { IsOptional, IsString } from 'class-validator';
+import { IsOptional, IsString, MaxLength } from 'class-validator';
 import { ApiPropertyOptional } from '@nestjs/swagger';
 
 /**
@@ -8,10 +8,12 @@ import { ApiPropertyOptional } from '@nestjs/swagger';
  */
 export class SelfDataExportDto {
   @ApiPropertyOptional({
+    maxLength: 20,
     description: 'Export format (e.g. json, csv)',
     default: 'json',
   })
   @IsOptional()
   @IsString()
+  @MaxLength(20)
   format?: string;
 }

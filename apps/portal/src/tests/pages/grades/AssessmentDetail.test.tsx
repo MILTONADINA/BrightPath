@@ -26,9 +26,9 @@ vi.mock('@/components/ui/button', () => ({
   Button: ({ children, ...props }: any) => <div data-testid="button" {...props}>{children}</div>
 }));
 
-vi.mock('@/components/grades/GradeWorkflowActions', () => ({
-  GradeWorkflowActions: ({ children, ...props }: any) => <div data-testid="gradeworkflowactions" {...props}>{children}</div>
-}));
+// Feature 01: the page mounts GradeLifecycleReviewPanel, which reads the
+// review queue through backendApi (the legacy GradeWorkflowActions is gone).
+vi.mock('@/lib/api/backendApi', () => ({ backendApi: { get: vi.fn().mockRejectedValue(new Error('offline')), post: vi.fn() } }));
 
 vi.mock('@/components/shared/LoadingSpinner', () => ({
   LoadingSpinner: ({ children, ...props }: any) => <div data-testid="loadingspinner" {...props}>{children}</div>

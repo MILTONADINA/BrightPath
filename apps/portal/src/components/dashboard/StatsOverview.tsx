@@ -28,8 +28,8 @@ export function StatsOverview() {
       trend: { value: 12, isPositive: true },
     },
     {
-      label: "Active Courses",
-      value: dashboardStats?.activeCourses || 0,
+      label: "Total Classes",
+      value: dashboardStats?.totalClasses || 0,
       icon: MenuBookIcon,
       trend: { value: 3, isPositive: true },
     },
@@ -41,7 +41,7 @@ export function StatsOverview() {
     },
     {
       label: "Avg. Attendance",
-      value: `${dashboardStats?.attendancePercentage || 0}%`,
+      value: `${dashboardStats?.attendanceRate ?? 0}%`,
       icon: TrendingUpIcon,
       trend: { value: 2, isPositive: true },
     },

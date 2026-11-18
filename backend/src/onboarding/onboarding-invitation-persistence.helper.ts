@@ -42,6 +42,10 @@ export async function persistCustomInvitation(
   const existing = await prisma.user_invitations_v2.findFirst({
     where: {
       tenant_id: input.tenantId,
+      // Feature 96 FR-009: a revoked row is a terminal tombstone; it neither
+      // blocks a new invitation nor is ever revived (partial unique indexes
+      // ignore status 'revoked').
+      status: { not: 'revoked' },
       OR: [{ email: input.email }, { username: input.username }],
     },
     omit: USER_INVITATIONS_V2_UNAPPLIED_OMIT,

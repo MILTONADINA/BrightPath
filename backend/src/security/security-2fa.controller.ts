@@ -19,6 +19,7 @@ import { SecurityService } from './security.service';
 import { Security2faService } from './security-2fa.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { LegacyCredentialWriteGuard } from '../auth-ceremonies/legacy-credential-write.guard';
 import { SkipRoles } from '../auth/skip-roles.decorator';
 import { Verify2faDto } from './dto/security-extras.dto';
 import { AllowWithoutMfa } from '../auth/allow-without-mfa.decorator';
@@ -40,7 +41,8 @@ const sub = (req: Request) =>
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('security')
-@UseGuards(SupabaseGuard, RolesGuard)
+// FR-012: legacy TOTP seed/backup-code writes are denied (quarantined material).
+@UseGuards(LegacyCredentialWriteGuard, SupabaseGuard, RolesGuard)
 export class Security2faController {
   constructor(
     private readonly security: SecurityService,
@@ -88,7 +90,6 @@ export class Security2faController {
   @SkipRoles()
   @ApiOperation({ summary: 'Disable two-factor for the current user' })
   async disable(@Req() req: Request): Promise<{ success: boolean }> {
-    await this.security.disableMFA(sub(req));
-    return { success: true };
+    return this.twoFactor.disable(sub(req));
   }
 }

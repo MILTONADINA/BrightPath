@@ -53,8 +53,12 @@ export async function computeWeeklySummary(
   let totalAbsent = 0;
   let totalLate = 0;
   let totalRecords = 0;
+  // FR-002: the named denominator (totalRecords) is marked entries only. A
+  // missing learner has no row and an UNMARKED/blank status is excluded, so
+  // neither ever counts as absent or drags the rate down.
   for (const g of grouped) {
     const n = g._count.status;
+    if (!g.status || g.status.toLowerCase() === 'unmarked') continue;
     totalRecords += n;
     if (g.status === 'present') totalPresent += n;
     else if (g.status === 'absent') totalAbsent += n;

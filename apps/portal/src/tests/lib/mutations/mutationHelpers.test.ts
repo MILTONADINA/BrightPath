@@ -5,10 +5,14 @@
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
+const mockUserId = vi.fn();
+vi.mock('@/lib/api/authenticated-user', () => ({
+  getAuthenticatedUserId: (...args: unknown[]) => mockUserId(...args),
+}));
+
+const supabaseAuth = vi.fn();
 vi.mock('@/lib/auth/supabase-client', () => ({
-  supabase: {
-    auth: { getUser: vi.fn() },
-  },
+  supabase: { auth: new Proxy({}, { get: () => supabaseAuth }) },
 }));
 
 vi.mock('@/lib/api/backendApi', () => ({
@@ -32,12 +36,10 @@ import {
   checkAuth,
   logMutation,
 } from '@/lib/mutations/withAuthAndAudit';
-import { supabase } from '@/lib/auth/supabase-client';
 import { backendApi } from '@/lib/api/backendApi';
 import { requirePermission } from '@/lib/authorization/checkPermissions';
 import { logAuditEvent } from '@/lib/audit/auditLogger';
 
-const mockGetUser = vi.mocked(supabase.auth.getUser);
 const mockGet = vi.mocked(backendApi.get);
 const mockRequirePermission = vi.mocked(requirePermission);
 const mockLogAuditEvent = vi.mocked(logAuditEvent);
@@ -49,10 +51,7 @@ beforeEach(() => {
 // ------------------------------------------------------------------ getMutationContext
 describe('getMutationContext', () => {
   it('returns context when user is authenticated and profile exists', async () => {
-    mockGetUser.mockResolvedValue({
-      data: { user: { id: 'user-1' } },
-      error: null,
-    } as any);
+    mockUserId.mockResolvedValue('user-1');
     mockGet.mockResolvedValue({ data: { tenant_id: 'tenant-1', id: 'profile-1' } });
 
     const ctx = await getMutationContext();
@@ -62,23 +61,21 @@ describe('getMutationContext', () => {
   });
 
   it('throws when user is not authenticated', async () => {
-    mockGetUser.mockResolvedValue({ data: { user: null }, error: null } as any);
+    mockUserId.mockResolvedValue(null);
     await expect(getMutationContext()).rejects.toThrow('Not authenticated');
   });
 
-  it('propagates a resolved auth error before fetching mutation context', async () => {
+  it('propagates an auth outage before fetching mutation context', async () => {
     const authError = new Error('auth unavailable');
-    mockGetUser.mockResolvedValue({ data: { user: null }, error: authError } as any);
+    mockUserId.mockRejectedValue(authError);
 
     await expect(getMutationContext()).rejects.toBe(authError);
     expect(mockGet).not.toHaveBeenCalled();
+    expect(supabaseAuth).not.toHaveBeenCalled();
   });
 
   it('throws when profile has no tenant_id', async () => {
-    mockGetUser.mockResolvedValue({
-      data: { user: { id: 'user-1' } },
-      error: null,
-    } as any);
+    mockUserId.mockResolvedValue('user-1');
     mockGet.mockResolvedValue({ data: { id: 'profile-1' } }); // missing tenant_id
     await expect(getMutationContext()).rejects.toThrow(/profile/i);
   });

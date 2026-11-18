@@ -18,10 +18,19 @@ import { NotificationsSystemService } from './notifications-system.service';
 import { PrismaModule } from '../prisma/prisma.module';
 import { EntitlementsModule } from '../entitlements/entitlements.module';
 import { NotificationTestEntitlementGuard } from './notification-test-entitlement.guard';
+import { ConsentsModule } from '../consents/consents.module';
+import { DependentProcessingGate } from '../privacy-rights/dependent-processing-gate.helper';
+import {
+  COMM_CAPABILITY_GRANTS,
+  DenyAllCommCapabilityGrants,
+} from '../communication/outbox/comm-capability-grants';
 
 @Module({
-  imports: [PrismaModule, EntitlementsModule],
+  // ConsentsModule exports ConsentQueuedRecheckService for the Feature 83
+  // FR-008/FR-017 per-recipient stop gate (no cycle: it imports neither).
+  imports: [PrismaModule, EntitlementsModule, ConsentsModule],
   providers: [
+    DependentProcessingGate,
     NotificationService,
     NotificationPushService,
     NotificationDeliveryService,
@@ -33,6 +42,9 @@ import { NotificationTestEntitlementGuard } from './notification-test-entitlemen
     NotificationTemplatesService,
     NotificationsSystemService,
     NotificationTestEntitlementGuard,
+    // SEC-F2 / FR-024: POST /notifications and /notifications/bulk ask the
+    // communication capability source; none is decided (OWNER-GRANT-001).
+    { provide: COMM_CAPABILITY_GRANTS, useClass: DenyAllCommCapabilityGrants },
   ],
   controllers: [
     // NotificationBroadcastController owns the literal DELETE/POST

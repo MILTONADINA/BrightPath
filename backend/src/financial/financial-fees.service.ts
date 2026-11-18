@@ -13,6 +13,10 @@ import {
   readLegacyInvoiceById,
   readLegacyInvoicePage,
 } from './financial-ledger-read.helper';
+import {
+  payerInvoiceView,
+  withPayerItemRefusals,
+} from './financial-child-scope.helper';
 
 @Injectable()
 export class FinancialFeesService {
@@ -77,13 +81,22 @@ export class FinancialFeesService {
     parentScopeUserId?: string,
     scope?: ActorOrganizationScope,
   ) {
-    return readLegacyInvoicePage(
+    const page = await readLegacyInvoicePage(
       this.prisma,
       tenantId,
       query,
       parentScopeUserId,
       scope,
     );
+    // FR-021 / US-21.9: staff or flag OFF -> view is null, page unchanged.
+    const view = await payerInvoiceView(
+      this.prisma,
+      tenantId,
+      parentScopeUserId,
+      scope,
+      page.data.map((r) => r.id),
+    );
+    return withPayerItemRefusals(page, view);
   }
 
   async findOneInvoice(

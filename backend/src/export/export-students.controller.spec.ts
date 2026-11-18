@@ -3,6 +3,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import {
   ForbiddenException,
   InternalServerErrorException,
+  StreamableFile,
 } from '@nestjs/common';
 import { ExportStudentsController } from './export-students.controller';
 import { DataExportService } from './export.service';
@@ -18,6 +19,34 @@ import {
   FeatureEntitlementGuard,
   REQUIRED_ENTITLEMENT_KEY,
 } from '../entitlements/feature-entitlement.guard';
+import { randomUUID } from 'crypto';
+import {
+  CORRECTED_ADDRESS,
+  FIELDS,
+  HOLDER,
+  ISSUER,
+  PREPARER,
+  REQUEST,
+  STUDENT,
+  TENANT as TRANSCRIPT_TENANT,
+  issuanceFixture,
+  pem,
+  second,
+} from '../grades/transcript-issuance-fixture.spec-helper';
+import { ExportLifecycleGuard } from './export-lifecycle-guard';
+
+// The transcript issuance fixture's staff school predicate (ADR-006) is stubbed.
+jest.mock('../grades/grades-read-authorization.helper', () => ({
+  ...jest.requireActual('../grades/grades-read-authorization.helper'),
+  gradeStaffSchoolWhere: jest.fn(),
+}));
+// The FR-026 activation gate (deny until every evidence case passed) is proved in
+// fr-026-activation-gate.spec.ts; these anchors prove the bytes of an issuance that the
+// gate has admitted, so the gate is opened here and only here.
+jest.mock('../grades/transcript-activation-gate.helper', () => ({
+  ...jest.requireActual('../grades/transcript-activation-gate.helper'),
+  assertTranscriptActivationEvidenced: jest.fn().mockResolvedValue(undefined),
+}));
 
 describe('ExportStudentsController', () => {
   let controller: ExportStudentsController;
@@ -35,8 +64,30 @@ describe('ExportStudentsController', () => {
     return r;
   };
 
+  // FR-004 / FR-006 (feature 74): the handler reads only behind the grant the
+  // ExportLifecycleGuard established — one school, one purpose, one
+  // verified recipient and the purpose's column allowlist.
+  const GRANT_COLUMNS = [
+    'admission_number',
+    'first_name',
+    'last_name',
+    'grade_level',
+    'current_status',
+    'enrollment_date',
+  ];
+  const grant = (organizationId = 'org-a') => ({
+    dataset: 'students' as const,
+    purpose: 'register.audit',
+    recipientId: '0b8f3f4e-8a65-4d6f-9b1e-3c2d1a0f9e11',
+    organizationId,
+    columns: GRANT_COLUMNS,
+  });
   const req = (tenantId = 'tenant-1') =>
-    ({ user: { sub: 'u1', tenant_id: tenantId } }) as any;
+    ({
+      user: { sub: 'u1', tenant_id: tenantId },
+      organizationScope: { tenantWide: true, organizationIds: [] },
+      exportLifecycle: grant(),
+    }) as any;
 
   it('is backend-gated by the bulk_operations entitlement', () => {
     const guards =
@@ -54,6 +105,7 @@ describe('ExportStudentsController', () => {
     chain = {
       select: jest.fn().mockReturnThis(),
       eq: jest.fn().mockReturnThis(),
+      in: jest.fn().mockReturnThis(),
       is: jest.fn().mockReturnThis(),
       order: jest.fn().mockReturnThis(),
       // The read is paged (PostgREST max_rows) — .range() is the terminal call.
@@ -82,6 +134,10 @@ describe('ExportStudentsController', () => {
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
       .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      // FR-004/FR-006 lifecycle refusal is proven in its own guard spec;
+      // this spec exercises the handler behind an admitting guard.
+      .overrideGuard(ExportLifecycleGuard)
       .useValue({ canActivate: () => true })
       .overrideGuard(FeatureEntitlementGuard)
       .useValue({ canActivate: () => true })
@@ -124,11 +180,12 @@ describe('ExportStudentsController', () => {
         },
       ],
       'csv',
+      GRANT_COLUMNS,
     );
     expect(res.setHeader).toHaveBeenCalledWith('Content-Type', 'text/csv');
     expect(res.setHeader).toHaveBeenCalledWith(
       'Content-Disposition',
-      expect.stringMatching(/attachment; filename=students-\d+\.csv/),
+      expect.stringMatching(/^attachment; filename="students-\d+\.csv"; filename\*=UTF-8''students-\d+\.csv$/),
     );
     expect(res.send).toHaveBeenCalled();
   });
@@ -174,6 +231,7 @@ describe('ExportStudentsController', () => {
         }),
       ],
       'csv',
+      GRANT_COLUMNS,
     );
   });
 
@@ -323,7 +381,11 @@ describe('ExportStudentsController', () => {
   it('handles null data gracefully', async () => {
     chain.range.mockResolvedValue({ data: null, error: null });
     await controller.exportStudents('csv', req(), res);
-    expect(exportService.exportStudents).toHaveBeenCalledWith([], 'csv');
+    expect(exportService.exportStudents).toHaveBeenCalledWith(
+      [],
+      'csv',
+      GRANT_COLUMNS,
+    );
   });
 
   // Regression: an unbounded select is capped at PostgREST max_rows (1000) and
@@ -385,5 +447,143 @@ describe('ExportStudentsController', () => {
     expect(runPage).toHaveBeenCalledTimes(2);
     expect(result.data).toBeNull();
     expect(result.error?.message).toContain('4-row ceiling');
+  });
+
+  it('FR-001: the grant school is the leaf predicate in the query before paging', async () => {
+    chain.range.mockResolvedValue({ data: [], error: null });
+    const scoped = {
+      user: { sub: 'u1', tenant_id: 'tenant-1' },
+      organizationScope: { tenantWide: false, organizationIds: ['org-a'] },
+      exportLifecycle: grant('org-a'),
+    } as any;
+    await controller.exportStudents('csv', scoped, res);
+    expect(chain.eq).toHaveBeenCalledWith('tenant_id', 'tenant-1');
+    expect(chain.eq).toHaveBeenCalledWith('organization_id', 'org-a');
+    const leafCall = chain.eq.mock.calls.findIndex(
+      (call: unknown[]) => call[0] === 'organization_id',
+    );
+    expect(chain.eq.mock.invocationCallOrder[leafCall]).toBeLessThan(
+      chain.range.mock.invocationCallOrder[0],
+    );
+  });
+
+  it('FR-001 / FR-004: a caller without the lifecycle grant, or with another dataset grant, reads nothing', async () => {
+    const none = {
+      user: { sub: 'u1', tenant_id: 'tenant-1' },
+      organizationScope: { tenantWide: false, organizationIds: [] },
+    } as any;
+    await expect(controller.exportStudents('csv', none, res)).rejects.toMatchObject({
+      code: 'EXPORT.CAPABILITY.REQUIRED',
+    });
+    await expect(
+      controller.exportStudents(
+        'csv',
+        {
+          user: { sub: 'u1', tenant_id: 'tenant-1' },
+          exportLifecycle: { ...grant(), dataset: 'staff' },
+        } as any,
+        res,
+      ),
+    ).rejects.toMatchObject({ code: 'EXPORT.CAPABILITY.REQUIRED' });
+    expect(chain.range).not.toHaveBeenCalled();
+    expect(exportService.exportStudents).not.toHaveBeenCalled();
+  });
+
+  it('FR-006: even a tenant-wide caller is confined to the one school of its grant', async () => {
+    chain.range.mockResolvedValue({ data: [], error: null });
+    await controller.exportStudents('csv', req(), res);
+    expect(chain.in).not.toHaveBeenCalled();
+    expect(chain.eq).toHaveBeenCalledWith('organization_id', 'org-a');
+  });
+});
+
+/**
+ * PRODUCT-D3 trace anchor, US-90.10 (BP-BLUEPRINT-0588-001). A student export is
+ * never the transcript of record. The issued transcript's exact bytes are retrieved
+ * through the short-lived capability route (TranscriptRetrievalController) and stay
+ * byte-identical and verifiable against their historical key after the issuer key is
+ * rotated and a source result is corrected; the old record points to the correction.
+ */
+describe('ExportStudentsController', () => {
+  const ttlNames = ['TRANSCRIPT_RETENTION_MS', 'TRANSCRIPT_RETRIEVAL_TTL_MS'];
+  const priorTtl = new Map<string, string | undefined>();
+  beforeAll(() => {
+    for (const name of ttlNames) priorTtl.set(name, process.env[name]);
+    process.env.TRANSCRIPT_RETENTION_MS = String(14 * 24 * 60 * 60 * 1000);
+    process.env.TRANSCRIPT_RETRIEVAL_TTL_MS = String(5 * 60 * 1000);
+  });
+  afterAll(() => {
+    for (const [name, value] of priorTtl) {
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
+  });
+
+  async function readStream(file: StreamableFile): Promise<Buffer> {
+    const chunks: Buffer[] = [];
+    for await (const chunk of file.getStream()) chunks.push(Buffer.from(chunk));
+    return Buffer.concat(chunks);
+  }
+  const issueDto = () => ({
+    intent_id: randomUUID(),
+    issuer_id: ISSUER,
+    requested_fields: FIELDS,
+  });
+
+  it('BP-BLUEPRINT-0588-AC-001 keeps old issued bytes verifiable after key rotation and source correction', async () => {
+    const env = await issuanceFixture();
+    const original = await env.issueController.issue(REQUEST, issueDto(), env.as(HOLDER));
+    const originalBytes = Buffer.from(original.artifact_bytes);
+
+    await env.keys.register(TRANSCRIPT_TENANT, PREPARER, {
+      intent_id: randomUUID(),
+      issuer_id: ISSUER,
+      public_key_pem: pem(second.publicKey),
+      custody_ref: 'transcript.issuer.v2',
+    });
+    env.projections.push({
+      id: '50000000-0000-4000-8000-000000000012',
+      tenant_id: TRANSCRIPT_TENANT,
+      student_id: STUDENT,
+      version_no: 2,
+      content_address: CORRECTED_ADDRESS,
+    });
+    const corrected = await env.issueController.issue(REQUEST, issueDto(), env.as(HOLDER));
+    expect(corrected.supersedes).toBe(original.id);
+
+    // Retrieval of the ORIGINAL issuance returns its exact bytes, not the correction.
+    const minted = await env.retrieval.mint(
+      original.id,
+      { intent_id: randomUUID() } as never,
+      env.as(HOLDER),
+    );
+    const file = await env.retrieval.download(
+      original.id,
+      minted.capability as string,
+      env.as(HOLDER),
+    );
+    const retrieved = await readStream(file);
+    expect(retrieved.equals(originalBytes)).toBe(true);
+    expect(retrieved.equals(Buffer.from(corrected.artifact_bytes))).toBe(false);
+
+    // Those bytes verify against the historical key version, now superseded.
+    await expect(
+      env.verifier.verify(TRANSCRIPT_TENANT, {
+        issuer_id: ISSUER,
+        key_version: 1,
+        algorithm: 'ed25519',
+        document_base64: retrieved.toString('base64'),
+        signature_base64: original.signature,
+      }),
+    ).resolves.toMatchObject({ verified: true, key_version: 1, key_state: 'superseded' });
+
+    const record = await env.records.record(original.id, env.as(HOLDER));
+    expect(record).toMatchObject({ superseded_by: corrected.id });
+    expect(record.verification).toMatchObject({
+      key_version: 1,
+      key_state: 'superseded',
+      digest_matches: true,
+      signature_valid: true,
+    });
   });
 });

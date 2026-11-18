@@ -37,7 +37,7 @@ import {
   useFeeCollectionAnalytics,
   useFeeCollection,
   useClassComparison,
-  useStudentsAtRisk,
+  useReviewCues,
   useStudentEngagement,
   useAdvancedAnalytics,
   useClassPerformanceComparison,
@@ -205,9 +205,9 @@ describe('useClassComparison', () => {
   });
 });
 
-describe('useStudentsAtRisk', () => {
+describe('useReviewCues', () => {
   it('returns query result', () => {
-    const { result } = renderHook(() => useStudentsAtRisk(), { wrapper });
+    const { result } = renderHook(() => useReviewCues(), { wrapper });
     expect(result.current).toBeDefined();
     expect(result.current).toHaveProperty('data');
   });

@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { FinanceFeeReminderTriggerService } from './finance-fee-reminder-trigger.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { withApprovedReminderPolicy } from './fee-reminder-policy.spec-helper';
 
 const U = 'user-1';
 const T = 'tenant-1';
@@ -8,6 +9,8 @@ const T = 'tenant-1';
 describe('FinanceFeeReminderTriggerService', () => {
   let service: FinanceFeeReminderTriggerService;
   let prisma: any;
+
+  withApprovedReminderPolicy();
 
   beforeEach(async () => {
     prisma = {
@@ -82,31 +85,32 @@ describe('FinanceFeeReminderTriggerService', () => {
       expect.objectContaining({
         where: {
           tenant_id: T,
-          OR: [{ is_active: true }, { is_active: null }],
+          is_active: true,
           id: 'r-1',
         },
       }),
     );
   });
 
-  it('selects a legacy NULL-active rule as enabled and queues its reminder', async () => {
-    prisma.fee_reminder_rules.findMany.mockResolvedValueOnce([
-      { id: 'legacy-null', reminder_type: 'email' },
-    ]);
+  it('selects only explicitly enabled rules: a legacy NULL-active rule queues nothing (FR-013)', async () => {
+    // The database answers the is_active=true predicate; a NULL-active legacy
+    // rule is not in the page.
+    prisma.fee_reminder_rules.findMany.mockResolvedValueOnce([]);
 
-    await expect(service.trigger(U)).resolves.toMatchObject({ triggered: 1 });
+    await expect(service.trigger(U)).resolves.toEqual({
+      triggered: 0,
+      errors: 0,
+      processed: 0,
+    });
     expect(prisma.fee_reminder_rules.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: {
           tenant_id: T,
-          OR: [{ is_active: true }, { is_active: null }],
+          is_active: true,
         },
       }),
     );
-    expect(prisma.fee_reminder_logs.createMany).toHaveBeenCalledWith({
-      data: [expect.objectContaining({ rule_id: 'legacy-null' })],
-      skipDuplicates: true,
-    });
+    expect(prisma.fee_reminder_logs.createMany).not.toHaveBeenCalled();
   });
 
   it('writes a tenant-scoped log per rule x invoice and reports counts', async () => {
@@ -200,5 +204,31 @@ describe('FinanceFeeReminderTriggerService', () => {
     prisma.fee_reminder_logs.createMany.mockResolvedValueOnce({ count: 0 });
     const res = await service.trigger(U);
     expect(res).toEqual({ triggered: 0, errors: 1, processed: 0 });
+  });
+});
+
+describe('FinanceFeeReminderTriggerService without an approved reminder policy (FR-013)', () => {
+  it('refuses with the disabled-operation answer before any tenant, rule or invoice read', async () => {
+    const prisma = {
+      $transaction: jest.fn(),
+      profiles: { findUnique: jest.fn() },
+      fee_reminder_rules: { findMany: jest.fn() },
+      invoices: { findMany: jest.fn() },
+      fee_reminder_logs: { createMany: jest.fn() },
+    };
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        FinanceFeeReminderTriggerService,
+        { provide: PrismaService, useValue: prisma },
+      ],
+    }).compile();
+    const service = module.get(FinanceFeeReminderTriggerService);
+    await expect(service.trigger(U)).rejects.toMatchObject({
+      code: 'RELEASE.OPERATION.DISABLED',
+      status: 404,
+    });
+    expect(prisma.profiles.findUnique).not.toHaveBeenCalled();
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+    expect(prisma.fee_reminder_logs.createMany).not.toHaveBeenCalled();
   });
 });

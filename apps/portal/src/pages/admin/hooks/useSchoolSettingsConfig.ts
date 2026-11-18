@@ -45,7 +45,7 @@ export function useSchoolSettingsConfig() {
   const communicationSettingsLoaded = commData != null;
 
   useEffect(() => {
-    if (commData) setCommunicationSettings({ enableSMS: commData.sms_enabled ?? false, enableWhatsApp: commData.whatsapp_enabled ?? false, enableEmail: commData.email_enabled ?? true });
+    if (commData) setCommunicationSettings({ enableSMS: commData.enable_sms ?? false, enableWhatsApp: commData.enable_whatsapp ?? false, enableEmail: commData.enable_email ?? true });
   }, [commData]);
 
   const handleSaveCommunication = async () => {
@@ -54,7 +54,7 @@ export function useSchoolSettingsConfig() {
       return;
     }
     try {
-      await updateCommSettings({ tenantId: profile?.tenant_id || "", settings: { sms_enabled: communicationSettings.enableSMS, whatsapp_enabled: communicationSettings.enableWhatsApp, email_enabled: communicationSettings.enableEmail } });
+      await updateCommSettings({ tenantId: profile?.tenant_id || "", settings: { enable_sms: communicationSettings.enableSMS, enable_whatsapp: communicationSettings.enableWhatsApp, enable_email: communicationSettings.enableEmail } });
       toast.success("Communication settings updated");
     } catch { toast.error("Failed to save communication settings"); }
   };

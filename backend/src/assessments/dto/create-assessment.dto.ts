@@ -59,9 +59,10 @@ export class CreateAssessmentDto {
   @MaxLength(255)
   name!: string;
 
-  @ApiPropertyOptional({ description: 'Assessment description' })
+  @ApiPropertyOptional({ description: 'Assessment description', maxLength: 2000 })
   @IsOptional()
   @IsString()
+  @MaxLength(2000)
   description?: string;
 
   @ApiProperty({ enum: AssessmentType, description: 'Type of assessment' })

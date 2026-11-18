@@ -1,0 +1,213 @@
+/**
+ * US-05.4 behaviour tests for the portal sign-in challenge step
+ * (SignInMfaStep) and the web-session assurance projection: after a BFF login
+ * that reports mfaRequired, the step lists factors, challenges one, and only a
+ * server-confirmed aal2 status ends it. Paste allowed, errors in a live
+ * region, single-flight submit, no SMS/email option, lost-device path.
+ * Written for the integrator; not run in this delivery.
+ */
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  __resetWebSessionForTests,
+  webSessionLogin,
+  webSessionMfa,
+  type MfaFactorSummary,
+  type WebSessionPrincipal,
+} from '@/lib/api/auth/web-session';
+import { SignInMfaStep, SIGN_IN_MFA_COPY } from './SignInMfaStep';
+import { MFA_MESSAGES } from './mfa-messages';
+import { MfaTransportError } from './mfa-transport';
+
+vi.mock('qrcode', () => ({
+  toDataURL: vi.fn(async () => 'data:image/png;base64,QUFBQQ=='),
+  default: { toDataURL: vi.fn(async () => 'data:image/png;base64,QUFBQQ==') },
+}));
+
+const principal = (over: Partial<WebSessionPrincipal> = {}): WebSessionPrincipal => ({
+  userId: 'u-1',
+  tenantId: 't-1',
+  role: 'school_admin',
+  mustChangePassword: false,
+  assurance: 'aal2',
+  mfaRequired: false,
+  ...over,
+});
+
+const TWO: MfaFactorSummary[] = [
+  { factor_id: 'f-work', friendly_name: 'Work phone', verified: true },
+  { factor_id: 'f-home', friendly_name: null, verified: true },
+  { factor_id: 'f-pending', friendly_name: 'Pending', verified: false },
+];
+
+function setup(opts: {
+  factors?: MfaFactorSummary[];
+  challenge?: (factorId: string, code: string, intentId: string) => Promise<{ status: string }>;
+  status?: () => Promise<WebSessionPrincipal | null>;
+} = {}) {
+  const challenge = vi.fn(opts.challenge ?? (async () => ({ status: 'verified' })));
+  const refreshStatus = vi.fn(opts.status ?? (async () => principal()));
+  const onElevated = vi.fn();
+  const onCancel = vi.fn();
+  render(
+    <SignInMfaStep
+      onElevated={onElevated}
+      onCancel={onCancel}
+      transport={{ challenge }}
+      listFactors={async () => opts.factors ?? TWO}
+      refreshStatus={refreshStatus}
+    />,
+  );
+  return { challenge, refreshStatus, onElevated, onCancel };
+}
+
+const codeInput = () => screen.findByLabelText(new RegExp(MFA_MESSAGES.codeLabel, 'i'));
+const verifyButton = () => screen.getByRole('button', { name: new RegExp(MFA_MESSAGES.verify, 'i') });
+
+describe('BPA-AUTH-CEREMONIES US-05.4 sign-in challenge step', () => {
+  it('challenges the chosen verified factor and ends only on a server-confirmed aal2', async () => {
+    const user = userEvent.setup();
+    const t = setup();
+    expect(await screen.findByRole('radio', { name: 'Work phone' })).toBeChecked();
+    expect(screen.queryByRole('radio', { name: 'Pending' })).toBeNull();
+    await user.click(screen.getByRole('radio', { name: SIGN_IN_MFA_COPY.unnamed(2) }));
+    await user.type(await codeInput(), '123456');
+    await user.click(verifyButton());
+    await waitFor(() => expect(t.onElevated).toHaveBeenCalledTimes(1));
+    expect(t.challenge).toHaveBeenCalledWith('f-home', '123456', expect.stringMatching(/^intent:/));
+    expect(t.refreshStatus).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not end the step when the server still reports aal1 or mfaRequired', async () => {
+    const user = userEvent.setup();
+    const t = setup({ status: async () => principal({ assurance: 'aal1', mfaRequired: true }) });
+    await user.type(await codeInput(), '123456');
+    await user.click(verifyButton());
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(MFA_MESSAGES.errors['not-confirmed']));
+    expect(t.onElevated).not.toHaveBeenCalled();
+  });
+
+  it('accepts a pasted code with spaces', async () => {
+    setup();
+    const input = await codeInput();
+    fireEvent.paste(input, { clipboardData: { getData: () => ' 123 456 ' } });
+    expect(input).toHaveValue('123456');
+  });
+
+  it('announces a refused (or replayed) code in the live region', async () => {
+    const user = userEvent.setup();
+    const t = setup({ challenge: async () => { throw new MfaTransportError('AUTH.CEREMONY.REFUSED', true); } });
+    await user.type(await codeInput(), '000000');
+    await user.click(verifyButton());
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveAttribute('aria-live', 'assertive');
+    await waitFor(() => expect(alert).toHaveTextContent(MFA_MESSAGES.errors['code-rejected']));
+    expect(t.onElevated).not.toHaveBeenCalled();
+  });
+
+  it('a stale session asks the user to sign in again', async () => {
+    const user = userEvent.setup();
+    setup({ challenge: async () => { throw new MfaTransportError('AUTH.SESSION.EXPIRED', true); } });
+    await user.type(await codeInput(), '123456');
+    await user.click(verifyButton());
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(MFA_MESSAGES.errors['step-up']));
+  });
+
+  it('submits once while a challenge is in flight (single-flight)', async () => {
+    let release: (v: { status: string }) => void = () => undefined;
+    const t = setup({ challenge: () => new Promise((r) => { release = r; }) });
+    const input = await codeInput();
+    fireEvent.change(input, { target: { value: '123456' } });
+    const form = input.closest('form') as HTMLFormElement;
+    fireEvent.submit(form);
+    fireEvent.submit(form);
+    fireEvent.submit(form);
+    expect(t.challenge).toHaveBeenCalledTimes(1);
+    await act(async () => release({ status: 'verified' }));
+    await waitFor(() => expect(t.onElevated).toHaveBeenCalledTimes(1));
+  });
+
+  it('retries an unconfirmed attempt with the same intent id', async () => {
+    const user = userEvent.setup();
+    let calls = 0;
+    const t = setup({
+      challenge: async () => {
+        calls += 1;
+        if (calls === 1) throw new MfaTransportError(null, false);
+        return { status: 'verified' };
+      },
+    });
+    await user.type(await codeInput(), '123456');
+    await user.click(verifyButton());
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(MFA_MESSAGES.errors['not-confirmed']));
+    await user.click(verifyButton());
+    await waitFor(() => expect(t.onElevated).toHaveBeenCalled());
+    expect(t.challenge.mock.calls[0][2]).toBe(t.challenge.mock.calls[1][2]);
+  });
+
+  it('offers no SMS or email option and shows the lost-device path', async () => {
+    setup();
+    await codeInput();
+    const controls = [...screen.queryAllByRole('button'), ...screen.queryAllByRole('radio'), ...screen.queryAllByRole('link')];
+    for (const c of controls) expect(c.textContent ?? c.getAttribute('aria-label') ?? '').not.toMatch(/sms|text message|email/i);
+    expect(screen.getByText(MFA_MESSAGES.lostTitle)).toBeInTheDocument();
+    for (const step of MFA_MESSAGES.lostSteps) expect(screen.getByText(step)).toBeInTheDocument();
+    expect(screen.getByText(MFA_MESSAGES.noWeakerFactor)).toBeInTheDocument();
+  });
+
+  it('a principal with no verified factor is sent to set two up first', async () => {
+    setup({ factors: [] });
+    expect(await screen.findByText(SIGN_IN_MFA_COPY.noFactor)).toBeInTheDocument();
+    expect(screen.queryByLabelText(new RegExp(MFA_MESSAGES.codeLabel, 'i'))).toBeNull();
+  });
+
+  it('cancel leaves the step', async () => {
+    const user = userEvent.setup();
+    const t = setup();
+    await codeInput();
+    await user.click(screen.getByRole('button', { name: SIGN_IN_MFA_COPY.cancel }));
+    expect(t.onCancel).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('BPA-AUTH-CEREMONIES US-05.4 web-session assurance projection', () => {
+  const json = (body: unknown, status = 200) =>
+    new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+
+  beforeEach(() => __resetWebSessionForTests());
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('login projects only server assurance and mfaRequired', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => json({
+      principal: { userId: 'u-1', tenantId: 't-1', role: 'school_admin', mustChangePassword: false, assurance: 'aal1', mfaRequired: true, token: 'leak' },
+      csrfToken: 'c',
+    })));
+    const p = await webSessionLogin('a@school.test', 'pw');
+    expect(p).toEqual({ userId: 'u-1', tenantId: 't-1', role: 'school_admin', mustChangePassword: false, assurance: 'aal1', mfaRequired: true });
+  });
+
+  it('anything but an exact aal2 is aal1', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => json({
+      principal: { userId: 'u-1', tenantId: null, role: 'r', mustChangePassword: false, assurance: 'AAL2', mfaRequired: 'yes' },
+      csrfToken: 'c',
+    })));
+    const p = await webSessionLogin('a@school.test', 'pw');
+    expect(p.assurance).toBe('aal1');
+    expect(p.mfaRequired).toBe(false);
+  });
+
+  it('factors() is a cookie GET without Authorization and keeps only id, name and verified', async () => {
+    const fetchMock = vi.fn(async () => json({
+      factors: [{ factor_id: 'f1', friendly_name: 'Work', verified: true, secret: 'S3CRET', otpauth_uri: 'otpauth://x' }],
+    }));
+    vi.stubGlobal('fetch', fetchMock);
+    const list = await webSessionMfa.factors();
+    expect(list).toEqual([{ factor_id: 'f1', friendly_name: 'Work', verified: true }]);
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe('/api/v1/auth/mfa/factors');
+    expect(init.method).toBe('GET');
+    expect(init.credentials).toBe('include');
+    expect(new Headers(init.headers).has('Authorization')).toBe(false);
+  });
+});

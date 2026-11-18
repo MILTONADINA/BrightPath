@@ -24,12 +24,12 @@ interface Submission {
 interface Assignment {
   id: string;
   title: string;
-  due_date: string;
+  due_date: string | null;
   total_points?: number;
-  allow_late_submission?: boolean;
-  course_id?: string;
-  course?: { id?: string; name?: string };
-  class_section?: { name?: string };
+  allow_late_submission?: boolean | null;
+  course_id?: string | null;
+  course?: { id?: string; name?: string } | null;
+  class_section?: { name?: string } | null;
   my_submission?: Submission | null;
 }
 

@@ -110,7 +110,7 @@ export class SmsMessagesService {
         ...(statusWhere ? { AND: [statusWhere] } : {}),
       },
       orderBy: { created_at: 'desc' },
-      take: Math.min(query.limit ?? 100, 1000),
+      take: Math.min(query.limit ?? 100, 100),
       select: {
         id: true,
         tenant_id: true,

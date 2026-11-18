@@ -4,6 +4,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 
+import 'crash_canary_denial.dart';
+import 'crash_inventory_gate.dart';
 import 'sentry_privacy.dart';
 
 /// Why Sentry is, or is not, active (INV-SEC-045). Resolved once at start-up
@@ -15,7 +17,10 @@ enum SentryInitState {
   /// No DSN in a release build: reporting is OFF and this is logged loudly.
   disabledMissingDsnRelease,
 
-  /// DSN present: reporting is configured.
+  /// DSN present without an approved CRASH inventory (FR-010/FR-011): OFF.
+  disabledCrashInventory,
+
+  /// DSN present and the CRASH inventory admitted: reporting is configured.
   enabled,
 
   /// DSN present but the SDK failed to start (e.g. malformed DSN): reporting
@@ -27,8 +32,13 @@ enum SentryInitState {
 SentryInitState resolveSentryInitState({
   required String dsn,
   required bool isReleaseBuild,
+  CrashInventoryAdmission? crash,
 }) {
-  if (dsn.isNotEmpty) return SentryInitState.enabled;
+  if (dsn.isNotEmpty) {
+    return (crash ?? resolveCrashAdmission(dsn: dsn)).admitted
+        ? SentryInitState.enabled
+        : SentryInitState.disabledCrashInventory;
+  }
   return isReleaseBuild
       ? SentryInitState.disabledMissingDsnRelease
       : SentryInitState.disabledDebug;
@@ -46,6 +56,8 @@ String sentryInitMessage(SentryInitState state) {
     case SentryInitState.disabledInitFailed:
       return '[SentryService] ERROR: Sentry failed to initialise (check '
           'SENTRY_DSN) — crash reporting is DISABLED.';
+    case SentryInitState.disabledCrashInventory:
+      return crashInventoryDisabledMessage;
     case SentryInitState.enabled:
       return '[SentryService] Sentry enabled (Dart errors only: native '
           'crashes are NOT reported, enableNativeCrashHandling is off).';
@@ -98,6 +110,8 @@ void configureSentryOptions(
   // result the SDK then casts to SentryTransaction (INV-SEC-045).
   options.beforeSendTransaction =
       (SentryTransaction t) => filterSentryTransaction(t, dropAll: dropAll);
+  // Canary denial, minimal fields, withdrawal gate, no offline cache (FR-010).
+  applyCrashCollectionPolicy(options);
 }
 
 /// Navigation observer that records breadcrumbs only. Auto-transactions attach
@@ -134,9 +148,13 @@ Future<SentryInitState> startSentry({
   bool dropAll = kDebugMode || kProfileMode,
   void Function(String message) log = _defaultLog,
   void Function()? onActive,
+  CrashInventoryAdmission? crash,
 }) async {
-  final state =
-      resolveSentryInitState(dsn: dsn, isReleaseBuild: isReleaseBuild);
+  final state = resolveSentryInitState(
+    dsn: dsn,
+    isReleaseBuild: isReleaseBuild,
+    crash: crash,
+  );
   log(sentryInitMessage(state));
   if (state != SentryInitState.enabled) {
     await appRunner();

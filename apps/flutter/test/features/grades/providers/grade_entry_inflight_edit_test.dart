@@ -71,7 +71,11 @@ class _GatedGradeApi extends ApiClient {
       );
 
   @override
-  Future<Response<T>> post<T>(String path, {dynamic data}) async {
+  Future<Response<T>> post<T>(
+    String path, {
+    dynamic data,
+    Map<String, String>? headers,
+  }) async {
     posts.add({'path': path, ...Map<String, dynamic>.from(data as Map)});
     if (!received.isCompleted) received.complete();
     await gate?.future;

@@ -17,7 +17,7 @@ import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { useAuth } from "@/contexts/AuthContext";
 import { fetchImportDetails } from "@/lib/api/imports";
 import { toast } from "sonner";
-import { exportToExcel } from "@/lib/excel-utils";
+import { exportTemplateToExcel } from "@/lib/excel-utils";
 import { Box } from "@mui/material";
 import { ImportSummarySection, ImportSummaryBox } from "./ImportSummarySection";
 import { ImportErrorsTable } from "./ImportErrorsTable";
@@ -74,7 +74,7 @@ export function ImportDetailsDialog({ importId, open, onOpenChange }: ImportDeta
         Error: error.error, Reason: error.reason || "N/A",
       }));
       const timestamp = new Date().toISOString().split("T")[0];
-      await exportToExcel(csvData, `failed_rows_${importDetails.entity_type}_${timestamp}`, "Failed Rows");
+      await exportTemplateToExcel(csvData, `failed_rows_${importDetails.entity_type}_${timestamp}`, "Failed Rows");
       toast.success("Failed rows downloaded. Fix the errors and re-upload the file.");
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : "Failed to download";

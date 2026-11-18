@@ -8,6 +8,7 @@ import {
   VersionCheckErrorResponseDto,
   VersionCheckResponseDto,
 } from './app-version-response.dto';
+import { ProjectResponseOnto } from '../common/validation/response-projection';
 
 // ---------------------------------------------------------------------------
 // Controller
@@ -52,6 +53,7 @@ export class AppVersionController {
   constructor(private readonly config: ConfigService) {}
 
   @Get('version-check')
+  @ProjectResponseOnto(VersionCheckResponseDto)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary: 'Check app version',

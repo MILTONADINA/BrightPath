@@ -1,3 +1,8 @@
+import { PrismaService } from '../prisma/prisma.service';
+import { AlumniWiresService as F49WiresService } from '../alumni-outcomes/alumni-wires.service';
+import { requestDigest as f49RequestDigest } from '../alumni-outcomes/alumni-outcomes-intent.helper';
+import { nextSettlementStep as f49NextSettlementStep } from '../alumni-outcomes/alumni-restriction.helper';
+import { CTX as F49_CTX } from '../alumni-outcomes/alumni-outcomes.spec-helper';
 import {
   ForbiddenException,
   UnprocessableEntityException,
@@ -9,6 +14,7 @@ import { AlumniStatsService } from './alumni-stats.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { offerContribution } from './alumni-contribution-model.helper';
+import { AlumniContributionReadQueryDto } from './dto/alumni-contribution-read.dto';
 
 describe('AlumniContributionsController', () => {
   let controller: AlumniContributionsController;
@@ -18,6 +24,13 @@ describe('AlumniContributionsController', () => {
     findContributions: jest.fn().mockResolvedValue([]),
     getAlumniStats: jest.fn(),
     markContributionAcknowledged: jest.fn().mockResolvedValue({ id: 'don-1' }),
+  };
+  // Contribution index rows for the feature 44 FR-005 legacy list routes.
+  const mockPrisma = {
+    alumni_contribution_families: {
+      findMany: jest.fn().mockResolvedValue([]),
+      count: jest.fn().mockResolvedValue(0),
+    },
   };
   const mockStatsService = {
     getStatistics: jest.fn().mockResolvedValue({ total: 0 }),
@@ -30,6 +43,8 @@ describe('AlumniContributionsController', () => {
       providers: [
         { provide: AlumniService, useValue: mockAlumniService },
         { provide: AlumniStatsService, useValue: mockStatsService },
+        // Feature 44 FR-005: legacy contribution lists read the index directly.
+        { provide: PrismaService, useValue: mockPrisma },
       ],
     })
       .overrideGuard(SupabaseGuard)
@@ -60,31 +75,31 @@ describe('AlumniContributionsController', () => {
   const mockReq = (overrides?: Partial<{ tenant_id: string }>) =>
     ({ user: { tenant_id: 'tenant-1', ...overrides } }) as any;
   const noTenantReq = () => ({ user: { sub: 'u1' } }) as any;
+  const ALUMNUS = '11111111-1111-4111-8111-111111111111';
+  /** A caller whose RolesGuard-derived alumni organization scope is present. */
+  const scopedReq = (organizationIds: string[] = []) =>
+    ({
+      user: { tenant_id: 'tenant-1' },
+      organizationScope: {
+        tenantWide: organizationIds.length === 0,
+        organizationIds,
+      },
+    }) as any;
 
   describe('markThankYouSent (POST donations/:id/thank-you)', () => {
-    it('acknowledges the donation using the JWT tenant', () => {
-      controller.markThankYouSent(
-        '11111111-1111-1111-1111-111111111111',
-        mockReq(),
+    it('FR-014 answers RELEASE.OPERATION.DISABLED and acknowledges nothing', () => {
+      let thrown: unknown;
+      try {
+        controller.markThankYouSent('11111111-1111-1111-1111-111111111111');
+      } catch (error) {
+        thrown = error;
+      }
+      expect((thrown as { getResponse(): { code: string } }).getResponse().code).toBe(
+        'RELEASE.OPERATION.DISABLED',
       );
       expect(
         mockAlumniService.markContributionAcknowledged,
-      ).toHaveBeenCalledWith(
-        '11111111-1111-1111-1111-111111111111',
-        'tenant-1',
-      );
-    });
-
-    it('rejects a tenant-less caller', () => {
-      expect(() =>
-        controller.markThankYouSent(
-          '11111111-1111-1111-1111-111111111111',
-          noTenantReq(),
-        ),
-      ).toThrow(ForbiddenException);
-      [mockAlumniService, mockStatsService].forEach((m) =>
-        Object.values(m).forEach((fn) => expect(fn).not.toHaveBeenCalled()),
-      );
+      ).not.toHaveBeenCalled();
     });
   });
 
@@ -94,47 +109,53 @@ describe('AlumniContributionsController', () => {
       expect(mockStatsService.getStatistics).toHaveBeenCalledWith('tenant-1');
     });
 
-    it('findDonations maps the year window to from/to dates', async () => {
-      await controller.findDonations(mockReq(), 'al-1', '2025');
-      expect(mockAlumniService.findContributions).toHaveBeenCalledWith(
-        'tenant-1',
-        {
-          alumniId: 'al-1',
-          fromDate: new Date('2025-01-01T00:00:00Z'),
-          // Dec 31, not the next Jan 1: the filter applies toDate with `lte`,
-          // so the old bound made a Jan-1 gift match two consecutive years.
-          toDate: new Date('2025-12-31T00:00:00Z'),
+    // Feature 44 FR-005: the deprecated donations list is one page of the
+    // contribution index, filtered by the school-local offer period, inside
+    // the caller's tenant and school scope; the legacy service is not used.
+    it('findDonations maps a school-local period onto the offer instant, scoped to the tenant', async () => {
+      await controller.findDonations(scopedReq(), {
+        limit: 25,
+        alumni_id: ALUMNUS,
+        from: '2025-01-01',
+        to: '2025-12-31',
+      } as AlumniContributionReadQueryDto);
+      const args = mockPrisma.alumni_contribution_families.findMany.mock.calls[0][0];
+      expect(args.where).toMatchObject({
+        tenant_id: 'tenant-1',
+        alumni_id: ALUMNUS,
+        alumni_contribution_instants: {
+          some: {
+            tenant_id: 'tenant-1',
+            // Inclusive `to`: the day after Dec 31 is the exclusive bound, so
+            // a Jan-1 gift never matches two consecutive years.
+            local_value: { gte: '2025-01-01', lt: '2026-01-01' },
+          },
         },
-      );
+      });
+      expect(args.take).toBe(26);
+      expect(mockAlumniService.findContributions).not.toHaveBeenCalled();
     });
 
-    it('findDonations omits dates when no year is given', async () => {
-      await controller.findDonations(mockReq());
-      expect(mockAlumniService.findContributions).toHaveBeenCalledWith(
-        'tenant-1',
-        {
-          alumniId: undefined,
-          fromDate: undefined,
-          toDate: undefined,
-        },
-      );
+    it('findDonations applies no period when none is given', async () => {
+      const page = await controller.findDonations(scopedReq(), {
+        limit: 25,
+      } as AlumniContributionReadQueryDto);
+      const args = mockPrisma.alumni_contribution_families.findMany.mock.calls[0][0];
+      expect(args.where).not.toHaveProperty('alumni_contribution_instants');
+      expect(args.where.tenant_id).toBe('tenant-1');
+      expect(page).toEqual({ items: [], next_cursor: null });
     });
 
-    it('getDonationStats parses the year (ignoring NaN)', async () => {
-      await controller.getDonationStats(mockReq(), '2024');
+    it('getDonationStats forwards the validated year (FR-006 ledger totals)', async () => {
+      await controller.getDonationStats(mockReq(), { year: 2024 });
       expect(mockStatsService.getDonationStats).toHaveBeenCalledWith(
         'tenant-1',
         2024,
       );
-      await controller.getDonationStats(mockReq(), 'abc');
-      expect(mockStatsService.getDonationStats).toHaveBeenCalledWith(
-        'tenant-1',
-        undefined,
-      );
     });
 
     it('getDonationStats omits the year when none is supplied (year? branch false)', async () => {
-      await controller.getDonationStats(mockReq());
+      await controller.getDonationStats(mockReq(), {});
       expect(mockStatsService.getDonationStats).toHaveBeenCalledWith(
         'tenant-1',
         undefined,
@@ -153,7 +174,10 @@ describe('AlumniContributionsController', () => {
 
     it('findDonations refuses with 403 when the JWT has no tenant_id', async () => {
       await expect(
-        (async () => controller.findDonations(noTenantReq(), 'al-9', '2030'))(),
+        (async () =>
+          controller.findDonations(noTenantReq(), {
+            limit: 25,
+          } as AlumniContributionReadQueryDto))(),
       ).rejects.toThrow(ForbiddenException);
       [mockAlumniService, mockStatsService].forEach((m) =>
         Object.values(m).forEach((fn) => expect(fn).not.toHaveBeenCalled()),
@@ -162,25 +186,13 @@ describe('AlumniContributionsController', () => {
 
     it('getDonationStats refuses with 403 when the JWT has no tenant_id', async () => {
       await expect(
-        (async () => controller.getDonationStats(noTenantReq(), '2024'))(),
+        (async () => controller.getDonationStats(noTenantReq(), { year: 2024 }))(),
       ).rejects.toThrow(ForbiddenException);
       [mockAlumniService, mockStatsService].forEach((m) =>
         Object.values(m).forEach((fn) => expect(fn).not.toHaveBeenCalled()),
       );
     });
 
-    it('markThankYouSent uses the JWT tenant even when only req.user.sub is set', () => {
-      controller.markThankYouSent(
-        '22222222-2222-2222-2222-222222222222',
-        mockReq(),
-      );
-      expect(
-        mockAlumniService.markContributionAcknowledged,
-      ).toHaveBeenCalledWith(
-        '22222222-2222-2222-2222-222222222222',
-        'tenant-1',
-      );
-    });
   });
 
   // =========================================================================
@@ -238,44 +250,58 @@ describe('AlumniContributionsController', () => {
   });
 
   describe('findContributions', () => {
-    it('should list contributions with filters', async () => {
-      mockAlumniService.findContributions.mockResolvedValue([]);
-      await controller.findContributions(
-        mockReq(),
-        'alumni-1',
-        'donation',
-        '2024-01-01',
-        '2024-12-31',
-      );
-      expect(mockAlumniService.findContributions).toHaveBeenCalledWith(
-        'tenant-1',
-        {
-          alumniId: 'alumni-1',
-          type: 'donation',
-          fromDate: expect.any(Date),
-          toDate: expect.any(Date),
+    it('should list contributions with filters (FR-005 contribution index)', async () => {
+      await controller.findContributions(scopedReq(['school-a']), {
+        limit: 10,
+        alumni_id: ALUMNUS,
+        family: 'finance',
+        from: '2024-01-01',
+        to: '2024-12-31',
+      } as AlumniContributionReadQueryDto);
+      const args = mockPrisma.alumni_contribution_families.findMany.mock.calls[0][0];
+      expect(args.where).toMatchObject({
+        tenant_id: 'tenant-1',
+        alumni_id: ALUMNUS,
+        family: 'finance',
+        alumni_contribution_instants: {
+          some: { local_value: { gte: '2024-01-01', lt: '2025-01-01' } },
         },
-      );
+      });
+      // A school-scoped caller never reads another school's contributions.
+      expect(JSON.stringify(args.where)).toContain('school-a');
+      expect(args.take).toBe(11);
+      expect(mockAlumniService.findContributions).not.toHaveBeenCalled();
     });
 
     it('should handle no date filters', async () => {
-      mockAlumniService.findContributions.mockResolvedValue([]);
-      await controller.findContributions(mockReq());
-      expect(mockAlumniService.findContributions).toHaveBeenCalledWith(
-        'tenant-1',
-        {
-          alumniId: undefined,
-          type: undefined,
-          fromDate: undefined,
-          toDate: undefined,
-        },
-      );
+      await controller.findContributions(scopedReq(), {
+        limit: 25,
+      } as AlumniContributionReadQueryDto);
+      const args = mockPrisma.alumni_contribution_families.findMany.mock.calls[0][0];
+      expect(args.where).not.toHaveProperty('alumni_contribution_instants');
+      expect(args.where).not.toHaveProperty('family');
+      expect(args.where.tenant_id).toBe('tenant-1');
+    });
+
+    it('refuses a caller with no alumni organization scope before any read', async () => {
+      await expect(
+        (async () =>
+          controller.findContributions(mockReq(), {
+            limit: 25,
+          } as AlumniContributionReadQueryDto))(),
+      ).rejects.toThrow(ForbiddenException);
+      expect(
+        mockPrisma.alumni_contribution_families.findMany,
+      ).not.toHaveBeenCalled();
     });
 
     it('refuses with 403 when the JWT has no tenant_id', async () => {
       mockAlumniService.findContributions.mockResolvedValue([]);
       await expect(
-        (async () => controller.findContributions(noTenantReq()))(),
+        (async () =>
+          controller.findContributions(noTenantReq(), {
+            limit: 25,
+          } as AlumniContributionReadQueryDto))(),
       ).rejects.toThrow(ForbiddenException);
       [mockAlumniService, mockStatsService].forEach((m) =>
         Object.values(m).forEach((fn) => expect(fn).not.toHaveBeenCalled()),
@@ -284,7 +310,10 @@ describe('AlumniContributionsController', () => {
 
     it('findContributions null', async () => {
       try {
-        await controller.findContributions({} as any);
+        await controller.findContributions(
+          {} as any,
+          { limit: 25 } as AlumniContributionReadQueryDto,
+        );
       } catch {
         /* expected */
       }
@@ -397,5 +426,52 @@ describe('graph-alumni-contribution-model D3 contract', () => {
     expect(kinds).toEqual(['offer']);
     expect(kinds).not.toContain('acceptance');
     expect(kinds).not.toContain('service_completion');
+  });
+});
+
+describe('BPB-ALUMNI-OUTCOMES-INTERNATIONAL journey', () => {
+  it('BP-BLUEPRINT-0733-AC-001 a lost provider response during contribution or refund retains one exact money operation with an indeterminate state and reconciles the original identity', async () => {
+    const body = { country_code: 'GB', currency: 'GBP', account_ref: 'ACC-1', amount_minor: '250000' };
+    const prisma = {
+      alumni_wire_attempts: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'w-0',
+          intent_id: 'i-0',
+          state: 'INDETERMINATE',
+          denial_reasons: [],
+          reconciliation_ref: 'REC-1',
+          request_digest: f49RequestDigest(body),
+          currency: 'GBP',
+          amount_minor: { toString: () => '250000' },
+        }),
+      },
+      alumni_wire_prerequisites: { findFirst: jest.fn() },
+      $transaction: jest.fn(),
+    };
+    const service = new F49WiresService(prisma as never);
+    // The retry after a lost response returns the original operation for reconciliation.
+    const first = await service.initiate(F49_CTX, { organization_id: 'o-1', intent_id: 'i-0', ...body });
+    const second = await service.initiate(F49_CTX, { organization_id: 'o-1', intent_id: 'i-0', ...body });
+    for (const answer of [first, second]) {
+      expect(answer).toEqual({
+        intent_id: 'i-0',
+        state: 'INDETERMINATE',
+        denial_reasons: [],
+        reconciliation_ref: 'REC-1',
+        reconciliation_open: true,
+        currency: 'GBP',
+        amount_minor: '250000',
+      });
+    }
+    // No second charge: no new attempt, no prerequisite re-evaluation.
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+    expect(prisma.alumni_wire_prerequisites.findFirst).not.toHaveBeenCalled();
+    // A different amount under the same intent is refused, never re-applied.
+    await expect(
+      service.initiate(F49_CTX, { organization_id: 'o-1', intent_id: 'i-0', ...body, amount_minor: '250001' }),
+    ).rejects.toMatchObject({ response: { code: 'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST' } });
+    expect(
+      f49NextSettlementStep({ state: 'INDETERMINATE', operation_id: 'w-0', reconciliation_ref: 'REC-1' }),
+    ).toBe('RECONCILE_ORIGINAL');
   });
 });

@@ -1,4 +1,4 @@
-import { supabase } from "@/lib/auth/supabase-client";
+import { getAuthenticatedUserId } from "@/lib/api/authenticated-user";
 import { backendApi } from "@/lib/api/backendApi";
 import { prodConsole } from "@/lib/production-logger";
 import { logLoginSuccess } from "@/lib/auth/securityAuditLogger";
@@ -6,20 +6,12 @@ import { logLoginSuccess } from "@/lib/auth/securityAuditLogger";
 /**
  * Records a successful password login through the JWT-derived backend route.
  * User lookup is needed only for the legacy fallback and must not gate the
- * canonical audit write when Supabase Auth is temporarily unreachable.
+ * canonical audit write. The id comes from the BFF principal (FR-011); the
+ * browser makes no provider call.
  */
 export async function recordSuccessfulLogin(): Promise<void> {
-  let userId: string | undefined;
-  try {
-    const { data, error } = await supabase.auth.getUser();
-    if (error) {
-      prodConsole.debug("Post-login user lookup failed", error);
-    } else {
-      userId = data.user?.id;
-    }
-  } catch (error) {
-    prodConsole.debug("Post-login user lookup failed", error);
-  }
+  // getAuthenticatedUserId never throws; null means no live portal session.
+  const userId = (await getAuthenticatedUserId()) ?? undefined;
 
   try {
     await backendApi.post("/auth/session/login");

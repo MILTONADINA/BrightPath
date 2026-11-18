@@ -39,16 +39,27 @@ describe('LibraryBooksService.findAllBooks — completeness', () => {
   const books = Array.from({ length: CATALOGUE }, (_, i) => ({
     id: `book-${String(i).padStart(5, '0')}`,
     title: `Title ${String(i).padStart(5, '0')}`,
-    total_copies: 3,
-    available_copies: 1,
+    title_id: `title-${String(i).padStart(5, '0')}`,
+    // Stale legacy counters: FR-008 drops them from the response.
+    total_copies: 99,
+    available_copies: 99,
     is_active: true,
+  }));
+  // F23 FR-008: each title's availability is derived from its copies (3
+  // registered, 1 available), read in bounded title chunks.
+  const copyRows = books.map((b) => ({
+    title_id: b.title_id,
+    copies_total: 3,
+    copies_available: 1,
   }));
 
   let service: LibraryBooksService;
   let findMany: ReturnType<typeof pagedFindMany>;
+  let queryRaw: jest.Mock;
 
   beforeEach(async () => {
     findMany = pagedFindMany(books);
+    queryRaw = jest.fn().mockResolvedValue(copyRows);
     const module = await Test.createTestingModule({
       providers: [
         LibraryBooksService,
@@ -56,6 +67,7 @@ describe('LibraryBooksService.findAllBooks — completeness', () => {
           provide: PrismaService,
           useValue: {
             library_books: { findMany },
+            $queryRaw: queryRaw,
             user_roles: {
               findMany: jest
                 .fn()
@@ -75,8 +87,13 @@ describe('LibraryBooksService.findAllBooks — completeness', () => {
 
     expect(rows).toHaveLength(CATALOGUE);
     // The three tiles the tab renders, computed exactly as it computes them.
-    const totalBooks = rows.reduce((s, b) => s + b.total_copies, 0);
-    const available = rows.reduce((s, b) => s + b.available_copies, 0);
+    // FR-008: the figures are copy-derived; the stale counters never leak.
+    const totalBooks = rows.reduce((s, b) => s + b.copies_total, 0);
+    const available = rows.reduce((s, b) => s + b.copies_available, 0);
+    expect(rows[0]).not.toHaveProperty('total_copies');
+    expect(rows[0]).not.toHaveProperty('available_copies');
+    // Every title's copies were read: 2,500 titles in chunks of 500.
+    expect(queryRaw).toHaveBeenCalledTimes(CATALOGUE / 500);
     expect(totalBooks).toBe(CATALOGUE * 3);
     expect(available).toBe(CATALOGUE);
     expect(totalBooks - available).toBe(CATALOGUE * 2);

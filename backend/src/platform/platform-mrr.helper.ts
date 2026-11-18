@@ -1,5 +1,5 @@
 import { Prisma } from '@prisma/client';
-import { PLATFORM_DEFAULT_CURRENCY } from '../finance/currency-default';
+import { explicitCurrencyOrNull } from '../finance/currency-default';
 import { PrismaService } from '../prisma/prisma.service';
 import { exactDecimal, fixedMoney } from './revenue-math.util';
 
@@ -9,9 +9,13 @@ type HistoricalMrrRow = {
 };
 
 export interface HistoricalMrr {
+  /** Exact MRR in `currency`; '0.00' when no single explicit unit applies. */
   mrr: string;
-  currency: string;
+  /** FR-009: the explicit unit of `mrr`, or null when none can be named. */
+  currency: string | null;
   unconvertedCurrencies: string[];
+  /** Invoices with no recorded currency: excluded from `mrr`, never defaulted. */
+  unresolvedCurrencyRows: boolean;
 }
 
 /** Exact active-catalog MRR from integer minor-unit plan prices. */
@@ -32,9 +36,12 @@ export function sumCatalogMrr(
 /**
  * Previous calendar month's recurring BrightPath subscription charges.
  *
- * `subscription_invoices` is the platform-to-tenant ledger (USD by schema),
- * unlike `payments`, which is each school's parent-fee collection ledger and
- * defaults to KES. An invoice contributes its monthly-normalised pre-tax amount
+ * `subscription_invoices` is the platform-to-tenant ledger. FR-009: no unit is
+ * compiled in. The figure is reported in `reportingCurrency` when the caller
+ * names one, otherwise in the ONE explicit currency present; with several
+ * currencies and no named unit, every currency is listed as unconverted and
+ * nothing is summed across units. Rows with no recorded currency are excluded
+ * and flagged, never folded into USD. An invoice contributes its monthly-normalised pre-tax amount
  * when its billed period overlaps the previous month. Explicit OVG invoices
  * are usage overages, not recurring plan revenue, and cancelled/void invoices
  * are not commitments.
@@ -42,6 +49,7 @@ export function sumCatalogMrr(
 export async function loadPreviousSubscriptionMrr(
   prisma: PrismaService,
   now = new Date(),
+  reportingCurrency: string | null = null,
 ): Promise<HistoricalMrr> {
   const monthStart = new Date(
     Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1),
@@ -50,7 +58,7 @@ export async function loadPreviousSubscriptionMrr(
     Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1),
   );
   const rows = await prisma.$queryRaw<HistoricalMrrRow[]>(Prisma.sql`
-    SELECT UPPER(COALESCE(si.currency, ${PLATFORM_DEFAULT_CURRENCY})) AS currency,
+    SELECT UPPER(BTRIM(si.currency)) AS currency,
            COALESCE(SUM(
              si.amount / GREATEST(
                1,
@@ -65,20 +73,44 @@ export async function loadPreviousSubscriptionMrr(
       AND si.billing_period_end >= ${monthStart}::date
       AND COALESCE(si.status, 'draft') NOT IN ('cancelled', 'void')
       AND si.invoice_number NOT LIKE 'OVG-%'
-    GROUP BY UPPER(COALESCE(si.currency, ${PLATFORM_DEFAULT_CURRENCY}))
+    GROUP BY UPPER(BTRIM(si.currency))
   `);
 
-  let mrr = new Prisma.Decimal(0);
-  const unconvertedCurrencies: string[] = [];
+  return foldHistoricalMrr(rows, reportingCurrency);
+}
+
+/** Pure fold of the per-currency MRR rows; exported for the FR-009 test. */
+export function foldHistoricalMrr(
+  rows: HistoricalMrrRow[],
+  reportingCurrency: string | null,
+): HistoricalMrr {
+  const explicit = new Map<string, Prisma.Decimal>();
+  let unresolvedCurrencyRows = false;
   for (const row of rows) {
-    const currency = (row.currency || PLATFORM_DEFAULT_CURRENCY).toUpperCase();
-    if (currency === PLATFORM_DEFAULT_CURRENCY) {
-      mrr = mrr.plus(exactDecimal(row.mrr ?? 0));
-    } else unconvertedCurrencies.push(currency);
+    const code = explicitCurrencyOrNull(row.currency);
+    if (!code) {
+      unresolvedCurrencyRows = true;
+      continue;
+    }
+    explicit.set(
+      code,
+      (explicit.get(code) ?? new Prisma.Decimal(0)).plus(
+        exactDecimal(row.mrr ?? 0),
+      ),
+    );
   }
+  const named = explicitCurrencyOrNull(reportingCurrency);
+  const target =
+    named ?? (explicit.size === 1 ? [...explicit.keys()][0] : null);
+  const unconvertedCurrencies = [...explicit.keys()]
+    .filter((code) => code !== target)
+    .sort();
   return {
-    mrr: fixedMoney(mrr),
-    currency: PLATFORM_DEFAULT_CURRENCY,
-    unconvertedCurrencies: [...new Set(unconvertedCurrencies)].sort(),
+    mrr: fixedMoney(
+      (target && explicit.get(target)) || new Prisma.Decimal(0),
+    ),
+    currency: target,
+    unconvertedCurrencies,
+    unresolvedCurrencyRows,
   };
 }

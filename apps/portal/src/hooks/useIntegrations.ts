@@ -148,8 +148,7 @@ export function useSaveBankAccountSettings() {
 
 import {
     fetchGoogleClassroomIntegration,
-    syncClassroomCourses,
-    type ClassroomCourse
+    requestClassroomSync,
 } from '@/lib/api/integrations';
 
 export function useGoogleClassroomIntegration() {
@@ -159,14 +158,13 @@ export function useGoogleClassroomIntegration() {
     });
 }
 
+/** Server-side sync only (feature 73 US-73.2); the browser sends no courses. */
 export function useSyncClassroomCourses() {
-    const { profile } = useAuth();
     const queryClient = useQueryClient();
 
     return useMutation({
-        mutationFn: async (courses: ClassroomCourse[]) => {
-            if (!profile?.tenant_id) throw new Error('Tenant ID not found');
-            await syncClassroomCourses(courses, profile.tenant_id);
+        mutationFn: async () => {
+            await requestClassroomSync();
         },
         onSuccess: () => {
              void queryClient.invalidateQueries({ queryKey: ['classes'] });

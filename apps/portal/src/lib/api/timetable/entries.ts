@@ -76,8 +76,11 @@ export async function updateTimetableEntry(id: string, data: Partial<TimetableEn
 
 export async function deleteTimetableEntry(id: string): Promise<void> { await backendApi.delete(`/timetables/entries/${id}`); }
 
-export async function bulkCreateTimetableEntries(entries: Array<Omit<TimetableEntryFormData, 'class_section_id'> & { class_section_id?: string }>, _tenantId?: string): Promise<TimetableEntryWithDetails[]> {
-  const processedEntries = entries.map(entry => ({ ...entry, day_of_week: typeof entry.day_of_week === 'number' ? dayNumberToName(entry.day_of_week as unknown as number) : entry.day_of_week }));
+/** A bulk entry may carry its day as a name or as a day number (mapped to the name). */
+type BulkTimetableEntryInput = Omit<TimetableEntryFormData, 'class_section_id' | 'day_of_week'> & { class_section_id?: string; day_of_week: string | number };
+
+export async function bulkCreateTimetableEntries(entries: BulkTimetableEntryInput[], _tenantId?: string): Promise<TimetableEntryWithDetails[]> {
+  const processedEntries = entries.map(entry => ({ ...entry, day_of_week: typeof entry.day_of_week === 'number' ? dayNumberToName(entry.day_of_week) : entry.day_of_week }));
   const { data } = await backendApi.post<TimetableEntryWithDetails[]>('/timetables/entries/bulk', processedEntries); return data;
 }
 

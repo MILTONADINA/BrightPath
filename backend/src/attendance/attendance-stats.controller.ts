@@ -31,10 +31,13 @@ import {
   AttendanceTrendsQueryDto,
   ClassStatsQueryDto,
 } from './dto';
+import { ReleaseJourney } from '../common/guards/release-evidence-admission.helper';
+import { JOURNEY_ATTENDANCE_001 } from '../common/guards/release-journey.registry';
 
 @ApiTags('Attendance')
 @ApiBearerAuth('supabase-jwt')
 @Controller('attendance')
+@ReleaseJourney(JOURNEY_ATTENDANCE_001)
 @UseGuards(SupabaseGuard, RolesGuard)
 export class AttendanceStatsController {
   constructor(private readonly attendanceService: AttendanceService) {}

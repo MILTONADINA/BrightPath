@@ -1,7 +1,8 @@
-import { ForbiddenException, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { requireAppliedSchema } from '../common/pending-schema.helper';
 import { PrismaService } from '../prisma/prisma.service';
-import { resolveAuthorizedAttendanceClassOrganization } from './attendance-class-ownership.helper';
+import type { SchoolCapabilityGrant } from '../auth/role-grants/school-capability-grants.helper';
+import { resolveGrantedAttendanceCohort } from './attendance-grant-cohort.helper';
 import {
   ATTENDANCE_CONFIGURED_FEATURE,
   ATTENDANCE_OPEN_INTENT_MIGRATION,
@@ -42,7 +43,7 @@ export class AttendanceConfiguredSessionService {
   open(
     actorId: string,
     tenantId: string,
-    roles: string[],
+    grants: readonly SchoolCapabilityGrant[],
     dto: OpenConfiguredSessionDto,
   ): Promise<ConfiguredSessionView> {
     return requireAppliedSchema(
@@ -52,19 +53,13 @@ export class AttendanceConfiguredSessionService {
         const sessionDate = parseSessionDate(dto.session_date);
         // The school is the cohort's own school; only an actor authorized for the
         // cohort gets past this point.
-        const organizationId =
-          await resolveAuthorizedAttendanceClassOrganization(
-            this.prisma,
-            actorId,
-            dto.cohort_id,
-            tenantId,
-            roles,
-          );
-        if (!organizationId) {
-          throw new ForbiddenException(
-            'Attendance class is outside your scope',
-          );
-        }
+        const organizationId = await resolveGrantedAttendanceCohort(
+          this.prisma,
+          actorId,
+          tenantId,
+          dto.cohort_id,
+          grants,
+        );
         const req: OpenRequest = {
           tenantId,
           organizationId,

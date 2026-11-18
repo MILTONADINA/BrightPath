@@ -1,3 +1,4 @@
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import {
   BadRequestException,
   Inject,
@@ -140,10 +141,11 @@ export class MiscStaffImportWriteService {
   }
 
   async assignClassTeacher(
-    userId: string,
+    tenantId: string,
+    scope: ActorOrganizationScope,
     dto: StaffImportAssignClassTeacherDto,
   ): Promise<{ id: string } | null> {
-    return assignExactClassTeacher(this.prisma, userId, dto);
+    return assignExactClassTeacher(this.prisma, tenantId, scope, dto);
   }
 
   async assignHod(

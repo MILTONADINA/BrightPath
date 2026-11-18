@@ -27,11 +27,11 @@ export function MpesaCredentialFields({ formData, setFormData, settings }: Props
       </Box>
 
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-        <Label htmlFor="consumerKey">Consumer Key {settings?.consumer_key ? "(saved)" : "*"}</Label>
+        <Label htmlFor="consumerKey">Consumer Key {settings?.is_configured ? "(saved)" : "*"}</Label>
         <Input
           id="consumerKey"
           type="password"
-          placeholder={settings?.consumer_key ? "\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022" : "Enter consumer key"}
+          placeholder={settings?.is_configured ? "\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022 (leave blank to keep)" : "Enter consumer key"}
           value={formData.consumer_key}
           onChange={(e) => setFormData({ ...formData, consumer_key: e.target.value })}
         />

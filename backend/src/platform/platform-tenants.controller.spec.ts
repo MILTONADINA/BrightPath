@@ -139,19 +139,33 @@ describe('PlatformTenantsController', () => {
     expect(tenantAnalytics.getSubscriptionPlanCatalog).toHaveBeenCalledTimes(1);
   });
 
-  it('createTenant forwards the dto to the tenants service', async () => {
+  it('createTenant forwards the dto and the authenticated actor to the tenants service', async () => {
     tenants.createTenant.mockResolvedValue({ id: 'new-1', slug: 'acme' });
     const dto = { name: 'Acme', country_code: 'KE' } as any;
-    const result = await controller.createTenant(dto);
-    expect(tenants.createTenant).toHaveBeenCalledWith(dto);
+    const req = { user: { sub: 'actor-1' } } as never;
+    const result = await controller.createTenant(req, dto);
+    expect(tenants.createTenant).toHaveBeenCalledWith(dto, 'actor-1');
     expect(result).toEqual({ id: 'new-1', slug: 'acme' });
   });
 
-  it('deleteTenant forwards the id to the tenants service', async () => {
-    tenants.deleteTenant.mockResolvedValue({ success: true, id: 'uuid-1' });
-    const result = await controller.deleteTenant('uuid-1');
-    expect(tenants.deleteTenant).toHaveBeenCalledWith('uuid-1');
-    expect(result).toEqual({ success: true, id: 'uuid-1' });
+  it('createTenant refuses a request with no authenticated actor', async () => {
+    const dto = { name: 'Acme', country_code: 'KE' } as any;
+    await expect(controller.createTenant({ user: {} } as never, dto)).rejects.toThrow(
+      'Authenticated actor required',
+    );
+    expect(tenants.createTenant).not.toHaveBeenCalled();
+  });
+
+  it('deleteTenant is retired (feature 36 FR-020/FR-022) and reaches no service', () => {
+    let caught: unknown;
+    try {
+      controller.deleteTenant('uuid-1');
+    } catch (error) {
+      caught = error;
+    }
+    expect(caught).toMatchObject({ code: 'PLATFORM.OPERATION.RETIRED' });
+    expect((caught as { getStatus(): number }).getStatus()).toBe(410);
+    expect(tenants.deleteTenant).not.toHaveBeenCalled();
   });
 
   it('getTenantPrincipalUser delegates to the principal service', async () => {

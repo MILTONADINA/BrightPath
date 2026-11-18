@@ -79,14 +79,18 @@ export async function fetchSchoolIdByTenant(_tenantId?: string): Promise<string 
 // BATCH OPERATIONS
 // ============================================================================
 
+export type BatchOperationType = 'enrollment' | 'promotion' | 'transfer' | 'withdrawal';
+export type BatchOperationStatus = 'pending' | 'processing' | 'completed' | 'failed';
+
+/** A batch_operations row as GET /enrollments/batch-operations returns it. */
 export interface BatchOperation {
-  id: string; tenant_id: string; type: 'enrollment' | 'promotion' | 'transfer' | 'withdrawal';
-  status: 'pending' | 'processing' | 'completed' | 'failed'; total_records: number;
-  processed_records: number; error_count: number; started_at?: string; completed_at?: string;
-  created_by: string; created_at: string;
+  id: string; tenant_id: string; operation_type: string; entity_type: string;
+  status: string | null; total_records: number | null; processed_records: number | null;
+  failed_records: number | null; error_details: unknown; started_by: string | null;
+  started_at: string | null; completed_at: string | null; created_at: string | null; updated_at: string | null;
 }
 
-export async function fetchBatchOperations(type?: BatchOperation['type'], status?: BatchOperation['status']): Promise<BatchOperation[]> {
+export async function fetchBatchOperations(type?: BatchOperationType, status?: BatchOperationStatus): Promise<BatchOperation[]> {
   const { data } = await backendApi.get<BatchOperation[]>('/enrollments/batch-operations', { params: { type, status } }); return data;
 }
 

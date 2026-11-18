@@ -12,13 +12,14 @@ vi.mock('@/lib/api/backendApi', () => ({
   },
 }));
 
-const mockGetUser = vi.fn();
+const mockUserId = vi.fn();
+vi.mock('@/lib/api/authenticated-user', () => ({
+  getAuthenticatedUserId: (...args: unknown[]) => mockUserId(...args),
+}));
+
+const supabaseAuth = vi.fn();
 vi.mock('@/lib/auth/supabase-client', () => ({
-  supabase: {
-    auth: {
-      getUser: (...args: unknown[]) => mockGetUser(...args),
-    },
-  },
+  supabase: { auth: new Proxy({}, { get: () => supabaseAuth }) },
 }));
 
 import {
@@ -30,7 +31,7 @@ describe('api/payments', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockGet.mockResolvedValue({ data: null });
-    mockGetUser.mockResolvedValue({ data: { user: null }, error: null });
+    mockUserId.mockResolvedValue(null);
   });
 
   // ---- getPlatformStripeSettings ----
@@ -61,15 +62,16 @@ describe('api/payments', () => {
 
   // ---- getCurrentProfile ----
 
-  it('getCurrentProfile returns null when no supabase user', async () => {
-    mockGetUser.mockResolvedValue({ data: { user: null } });
+  it('getCurrentProfile returns null when there is no BFF principal', async () => {
+    mockUserId.mockResolvedValue(null);
     const result = await getCurrentProfile();
     expect(result).toBeNull();
     expect(mockGet).not.toHaveBeenCalled();
+    expect(supabaseAuth).not.toHaveBeenCalled();
   });
 
   it('getCurrentProfile calls GET /users/me/profile when user is authenticated', async () => {
-    mockGetUser.mockResolvedValue({ data: { user: { id: 'supabase-user-1' } }, error: null });
+    mockUserId.mockResolvedValue('user-1');
     mockGet.mockResolvedValue({
       data: { id: 'profile1', tenant_id: 't1', full_name: 'John Doe', email: 'john@school.ke' },
     });
@@ -80,7 +82,7 @@ describe('api/payments', () => {
   });
 
   it('getCurrentProfile returns profile data with optional fields', async () => {
-    mockGetUser.mockResolvedValue({ data: { user: { id: 'supabase-user-2' } }, error: null });
+    mockUserId.mockResolvedValue('user-2');
     mockGet.mockResolvedValue({
       data: { id: 'profile2', tenant_id: 't2' },
     });
@@ -89,11 +91,12 @@ describe('api/payments', () => {
     expect(result?.full_name).toBeUndefined();
   });
 
-  it('does not treat a resolved auth error as an unauthenticated profile absence', async () => {
+  it('does not treat an auth outage as an unauthenticated profile absence', async () => {
     const authError = new Error('auth unavailable');
-    mockGetUser.mockResolvedValue({ data: { user: null }, error: authError });
+    mockUserId.mockRejectedValue(authError);
 
     await expect(getCurrentProfile()).rejects.toBe(authError);
     expect(mockGet).not.toHaveBeenCalled();
+    expect(supabaseAuth).not.toHaveBeenCalled();
   });
 });

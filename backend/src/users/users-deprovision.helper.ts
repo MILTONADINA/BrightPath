@@ -11,6 +11,7 @@ import {
 } from '../common/organization-scope.helper';
 import { resolveUserRoleAdminRows } from './user-role-admin-authority.helper';
 import { withUserRoleMembershipTransaction } from './user-role-membership-transaction.helper';
+import { bumpPrincipalAuthority } from '../tenancy-lifecycle/authority-generation-bump.helper';
 
 /**
  * Fail closed if the actor cannot revoke the tenant roles held by the target.
@@ -162,6 +163,8 @@ export async function deprovisionProfile(
           : { organization_id: { in: scope.organizationIds } }),
       },
     });
+    // FR-003: deprovisioned roles must stop authorizing at the next request.
+    await bumpPrincipalAuthority(tx, { tenantId, principalId: id, reason: 'ROLE', actorUserId });
 
     // Global identity state may change only after the tenant role removal has
     // proven that no legitimate grant remains anywhere else.

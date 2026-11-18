@@ -107,7 +107,7 @@ export function useFeatureConfigurationPrompt() {
           }
           break;
         case "airtel": {
-          if (!airtelConfig.configured) {
+          if (!airtelConfig?.configured) {
             config = {
               feature: "airtel",
               configured: false,
@@ -119,7 +119,7 @@ export function useFeatureConfigurationPrompt() {
           break;
         }
         case "mtn": {
-          if (!mtnConfig.configured) {
+          if (!mtnConfig?.configured) {
             config = {
               feature: "mtn",
               configured: false,

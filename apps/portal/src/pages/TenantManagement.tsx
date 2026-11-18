@@ -121,9 +121,8 @@ export default function TenantManagement() {
               <Table>
                 <TableHeader>
                   <TableRow>
+                    {/* GET /platform/tenants projects no country_code/currency, so no such columns. */}
                     <TableHead>Name</TableHead>
-                    <TableHead>Country</TableHead>
-                    <TableHead>Currency</TableHead>
                     <TableHead>Tier</TableHead>
                     <TableHead>Status</TableHead>
                     <TableHead>Created</TableHead>
@@ -139,8 +138,6 @@ export default function TenantManagement() {
                           {tenant.name}
                         </Box>
                       </TableCell>
-                      <TableCell>{tenant.country_code}</TableCell>
-                      <TableCell>{tenant.currency}</TableCell>
                       <TableCell><Badge variant="outline">{tenant.tier}</Badge></TableCell>
                       <TableCell><Badge variant={tenant.active ? "default" : "secondary"}>{tenant.active ? "Active" : "Inactive"}</Badge></TableCell>
                       <TableCell>{new Date(tenant.created_at).toLocaleDateString()}</TableCell>
@@ -171,7 +168,7 @@ export default function TenantManagement() {
               <AlertDialogDescription>This will permanently delete the tenant "{selectedTenant?.name}". This action cannot be undone.</AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel onClick={() => setIsDeleteDialogOpen(false)} sx={{ minHeight: { sm: '44px' } }}>Cancel</AlertDialogCancel>
+              <AlertDialogCancel onClick={() => setIsDeleteDialogOpen(false)} style={{ minHeight: 44 }}>Cancel</AlertDialogCancel>
               <AlertDialogAction onClick={() => { void handleDelete(); /* handleDelete catches its own errors */ }} color="error" style={{ minHeight: 44 }}>
                 {deleteTenant.isPending && <CircularProgress sx={{ mr: { sm: 1 }, height: { sm: 16 }, width: { sm: 16 }, animation: 'spin 1s linear infinite' }} />}
                 Delete

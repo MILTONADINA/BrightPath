@@ -62,6 +62,10 @@ function makeDeps(
         .mockResolvedValue({ id: 'accept-row-1', version_no: 1 }),
     },
     alumni_contribution_instants: { create: jest.fn().mockResolvedValue({}) },
+    alumni_contribution_transitions: {
+      findFirst: jest.fn().mockResolvedValue(null),
+      create: jest.fn().mockResolvedValue({ id: 't-1', version_no: 1 }),
+    },
     $transaction: jest.fn(),
   };
   prisma.$transaction.mockImplementation(async (cb: (t: unknown) => unknown) =>
@@ -131,7 +135,12 @@ describe('alumni in-kind acceptance (US-44.4, FR-008)', () => {
     });
     expect(prisma.alumni_contribution_families.updateMany).toHaveBeenCalledWith(
       {
-        where: { id: FAMILY, tenant_id: TENANT, state: 'OFFERED' },
+        where: {
+          id: FAMILY,
+          tenant_id: TENANT,
+          leaf_organization_id: ORG,
+          state: 'OFFERED',
+        },
         data: { state: 'ACCEPTED' },
       },
     );
@@ -253,5 +262,50 @@ describe('LIFECYCLE_TRANSITIONS wired through acceptance (graph-alumni-contribut
       acceptInKindOffer(deps, ctx, FAMILY, body),
     ).resolves.toBeDefined();
     expect(prisma.alumni_contribution_families.updateMany).toHaveBeenCalled();
+  });
+});
+
+describe('UNCONFIGURED_ACCEPTANCE_PORTS', () => {
+  it('has no policy, relationship, calendar or conflict answer', async () => {
+    const { UNCONFIGURED_ACCEPTANCE_PORTS } = await import('./alumni-contribution-acceptance.helper');
+    await expect(UNCONFIGURED_ACCEPTANCE_PORTS.approvedValuationPolicy('t', 'o')).resolves.toBeNull();
+    await expect(UNCONFIGURED_ACCEPTANCE_PORTS.actorIsOfferingAlumnus('t', 'a', 'u')).resolves.toBeNull();
+    await expect(UNCONFIGURED_ACCEPTANCE_PORTS.schoolCalendar('t', 'o')).resolves.toBeNull();
+    await expect(UNCONFIGURED_ACCEPTANCE_PORTS.relationshipFacts('t', 'r')).resolves.toBeNull();
+  });
+});
+
+describe('in-kind acceptance replay, actor and calendar guards', () => {
+  it('rejects an intent already used for a different contribution family', async () => {
+    const { deps, prisma } = makeDeps();
+    prisma.in_kind_acceptance_versions.findFirst.mockResolvedValue({
+      id: 'accept-row-9',
+      version_no: 1,
+      contribution_family_id: 'other-family',
+      custody_outcome: 'pending',
+    });
+    await expect(acceptInKindOffer(deps, ctx, FAMILY, body)).rejects.toMatchObject({
+      response: { code: 'intent_replay_mismatch' },
+    });
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it('refuses without an authenticated acceptor before the conflict-of-interest check', async () => {
+    const actorIsOfferingAlumnus = jest.fn().mockResolvedValue(false);
+    const { deps, prisma } = makeDeps({ ...readyPorts, actorIsOfferingAlumnus });
+    await expect(
+      acceptInKindOffer(deps, { ...ctx, actorUserId: null }, FAMILY, body),
+    ).rejects.toThrow('An authenticated acceptor is required');
+    expect(actorIsOfferingAlumnus).not.toHaveBeenCalled();
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it('refuses when the school calendar is not configured and audits only the code', async () => {
+    const { deps, prisma, audit } = makeDeps({ ...readyPorts, schoolCalendar: async () => null });
+    await expect(acceptInKindOffer(deps, ctx, FAMILY, body)).rejects.toMatchObject({
+      response: { code: 'school_calendar_unconfigured' },
+    });
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+    expect(JSON.stringify(audit.logAwait.mock.calls)).toContain('school_calendar_unconfigured');
   });
 });

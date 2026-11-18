@@ -2,10 +2,40 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   DeploymentVerificationError,
+  deploymentProvenanceProblem,
+  provenanceRecordProblem,
   verifyVercelDeployment,
 } from './verify-vercel-deployment.mjs';
 
 const SHA = '0123456789abcdef0123456789abcdef01234567';
+const TESTED = 'a'.repeat(64);
+const REBUILT = 'b'.repeat(64);
+
+/** BuildProvenanceRecord in the shape scripts/build-provenance.mjs writes. */
+function provenanceRecord(overrides = {}) {
+  return {
+    source_commit: SHA,
+    tree_hash: 'c'.repeat(40),
+    catalogue_digest: 'd'.repeat(64),
+    ancestry: { branch: 'main', is_ancestor: true },
+    lockfile_digests: { 'pnpm-lock.yaml': 'e'.repeat(64) },
+    toolchain: { node: 'v22.0.0', pnpm: '10.0.0' },
+    generated_client_digests: { 'backend/openapi.json': 'f'.repeat(64) },
+    configuration_digest: '1'.repeat(64),
+    artifact_digests: { backend: TESTED },
+    sbom_digests: { backend: '2'.repeat(64) },
+    ...overrides,
+  };
+}
+
+/** Every call verifies the exact tested artifact unless a case overrides it. */
+function verify(options) {
+  return verifyVercelDeployment({
+    provenance: provenanceRecord(),
+    servedArtifactDigest: TESTED,
+    ...options,
+  });
+}
 
 function jsonResponse(body, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -45,9 +75,11 @@ function healthyFetch(overrides = {}) {
 
 test('accepts a healthy Vercel deployment bound to the approved SHA', async () => {
   const { fetchImpl, calls } = healthyFetch();
-  const result = await verifyVercelDeployment({ expectedSha: SHA, fetchImpl });
+  const result = await verify({ expectedSha: SHA, fetchImpl });
   assert.equal(result.status, 'verified');
   assert.equal(result.observed_sha, SHA);
+  assert.equal(result.artifact_digest, TESTED);
+  assert.equal(result.provenance.branch, 'main');
   assert.deepEqual(
     calls.map((entry) => new URL(entry.url).pathname),
     ['/api/v1/health', '/api/v1/health/detailed'],
@@ -58,7 +90,7 @@ test('accepts a healthy Vercel deployment bound to the approved SHA', async () =
 test('rejects a missing, abbreviated, or non-hex approved SHA', async () => {
   for (const expectedSha of [undefined, 'abc123', 'z'.repeat(40)]) {
     await assert.rejects(
-      verifyVercelDeployment({
+      verify({
         expectedSha,
         fetchImpl: healthyFetch().fetchImpl,
       }),
@@ -70,7 +102,7 @@ test('rejects a missing, abbreviated, or non-hex approved SHA', async () => {
 test('rejects a healthy response from the wrong artifact', async () => {
   const { fetchImpl } = healthyFetch({ version: 'f'.repeat(40) });
   await assert.rejects(
-    verifyVercelDeployment({ expectedSha: SHA, fetchImpl }),
+    verify({ expectedSha: SHA, fetchImpl }),
     /does not match approved SHA/,
   );
 });
@@ -94,7 +126,7 @@ test('rejects wrong provider, degraded state, and every required down check', as
     },
   ]) {
     await assert.rejects(
-      verifyVercelDeployment({
+      verify({
         expectedSha: SHA,
         fetchImpl: healthyFetch(overrides).fetchImpl,
       }),
@@ -105,7 +137,7 @@ test('rejects wrong provider, degraded state, and every required down check', as
 
 test('rejects liveness failure and non-2xx readiness', async () => {
   await assert.rejects(
-    verifyVercelDeployment({
+    verify({
       expectedSha: SHA,
       fetchImpl: healthyFetch({ liveness: 'down' }).fetchImpl,
     }),
@@ -114,7 +146,7 @@ test('rejects liveness failure and non-2xx readiness', async () => {
 
   let calls = 0;
   await assert.rejects(
-    verifyVercelDeployment({
+    verify({
       expectedSha: SHA,
       fetchImpl: async () => {
         calls += 1;
@@ -129,7 +161,7 @@ test('rejects liveness failure and non-2xx readiness', async () => {
 
 test('rejects raw health data without the canonical response envelope', async () => {
   await assert.rejects(
-    verifyVercelDeployment({
+    verify({
       expectedSha: SHA,
       fetchImpl: async () => jsonResponse({ status: 'ok' }),
     }),
@@ -150,7 +182,7 @@ test('rejects non-JSON, oversized, malformed UTF-8, and malformed JSON', async (
   ];
   for (const response of invalid) {
     await assert.rejects(
-      verifyVercelDeployment({
+      verify({
         expectedSha: SHA,
         fetchImpl: async () => response.clone(),
       }),
@@ -166,7 +198,7 @@ test('rejects unsafe origins and invalid timeouts before network access', async 
     'https://example.com?token=secret',
   ]) {
     await assert.rejects(
-      verifyVercelDeployment({
+      verify({
         expectedSha: SHA,
         baseUrl,
         fetchImpl: healthyFetch().fetchImpl,
@@ -175,11 +207,86 @@ test('rejects unsafe origins and invalid timeouts before network access', async 
     );
   }
   await assert.rejects(
-    verifyVercelDeployment({
+    verify({
       expectedSha: SHA,
       timeoutMs: 0,
       fetchImpl: healthyFetch().fetchImpl,
     }),
     /timeout/,
   );
+});
+
+test('rejects a rebuilt artifact whose served digest is not the tested artifact', async () => {
+  // Same commit, same file names, different bytes: the SHA check alone passes.
+  const { fetchImpl, calls } = healthyFetch();
+  await assert.rejects(
+    verify({ expectedSha: SHA, servedArtifactDigest: REBUILT, fetchImpl }),
+    /provenance rejected: ARTIFACT_DIGEST_MISMATCH/,
+  );
+  // Rejected only after activation was observed (post-activation check).
+  assert.equal(calls.length, 2);
+  // The exact tested artifact is accepted.
+  const accepted = await verify({ expectedSha: SHA, fetchImpl: healthyFetch().fetchImpl });
+  assert.equal(accepted.artifact_digest, TESTED);
+});
+
+test('rejects a wrong-branch or ancestry-unproven provenance record before network access', async () => {
+  for (const [ancestry, reason] of [
+    [{ branch: 'feature/rebuild', is_ancestor: true }, /BRANCH_NOT_PROTECTED/],
+    [{ branch: 'release/x', is_ancestor: true }, /BRANCH_NOT_PROTECTED/],
+    [{ branch: 'main', is_ancestor: false }, /ANCESTRY_UNPROVEN/],
+    [{ branch: 'dev' }, /ANCESTRY_UNPROVEN/],
+  ]) {
+    const { fetchImpl, calls } = healthyFetch();
+    await assert.rejects(
+      verify({ expectedSha: SHA, provenance: provenanceRecord({ ancestry }), fetchImpl }),
+      reason,
+    );
+    assert.equal(calls.length, 0);
+  }
+});
+
+test('rejects a missing, incomplete, other-commit or other-surface provenance record', async () => {
+  const cases = [
+    [undefined, /RECORD_INCOMPLETE/],
+    [provenanceRecord({ tree_hash: 'abc' }), /RECORD_INCOMPLETE/],
+    [provenanceRecord({ lockfile_digests: {} }), /RECORD_INCOMPLETE/],
+    [provenanceRecord({ artifact_digests: { backend: 'not-a-digest' } }), /RECORD_INCOMPLETE/],
+    [provenanceRecord({ source_commit: '9'.repeat(40) }), /SOURCE_COMMIT_MISMATCH/],
+    [provenanceRecord({ artifact_digests: { portal: TESTED } }), /SURFACE_NOT_RECORDED/],
+  ];
+  for (const [provenance, reason] of cases) {
+    await assert.rejects(
+      verify({ expectedSha: SHA, provenance, fetchImpl: healthyFetch().fetchImpl }),
+      reason,
+    );
+  }
+  await assert.rejects(
+    verify({ expectedSha: SHA, surface: 'desktop', fetchImpl: healthyFetch().fetchImpl }),
+    /SURFACE_NOT_RECORDED/,
+  );
+});
+
+test('rejects an unmeasured or malformed served artifact digest', async () => {
+  for (const servedArtifactDigest of [undefined, '', 'A'.repeat(63), 'z'.repeat(64)]) {
+    await assert.rejects(
+      verify({ expectedSha: SHA, servedArtifactDigest, fetchImpl: healthyFetch().fetchImpl }),
+      DeploymentVerificationError,
+    );
+  }
+});
+
+test('mirrors the deployment-artifact-identity helper rejection vocabulary', () => {
+  const record = provenanceRecord();
+  assert.equal(provenanceRecordProblem(record, 'backend', SHA), null);
+  const deployed = (o = {}) => ({
+    surface: 'backend', healthy: true, artifact_digest: TESTED,
+    tree_hash: record.tree_hash, catalogue_digest: record.catalogue_digest, ...o,
+  });
+  assert.equal(deploymentProvenanceProblem(record, deployed()), null);
+  assert.equal(deploymentProvenanceProblem(record, deployed({ healthy: false })), 'RECORD_INCOMPLETE');
+  assert.equal(deploymentProvenanceProblem(record, deployed({ artifact_digest: REBUILT })), 'ARTIFACT_DIGEST_MISMATCH');
+  assert.equal(deploymentProvenanceProblem(record, deployed({ tree_hash: '0'.repeat(40) })), 'TREE_HASH_MISMATCH');
+  assert.equal(deploymentProvenanceProblem(record, deployed({ catalogue_digest: '0'.repeat(64) })), 'CATALOGUE_DIGEST_MISMATCH');
+  assert.equal(deploymentProvenanceProblem(record, deployed({ surface: 'portal' })), 'SURFACE_NOT_RECORDED');
 });

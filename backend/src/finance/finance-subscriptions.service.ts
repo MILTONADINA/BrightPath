@@ -5,7 +5,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { startOfTenantLocalDay } from '../common/tenant-timezone.util';
-import { PLATFORM_DEFAULT_CURRENCY } from './currency-default';
+import { explicitCurrencyOrNull } from './currency-default';
 import { loadSubscriptionBillingHistory } from './subscription-billing-history.helper';
 import { loadUpcomingSubscriptionObligations } from './subscription-upcoming-invoices.helper';
 import type { PaginationQueryDto } from '../common/dto/pagination.dto';
@@ -86,7 +86,7 @@ export class FinanceSubscriptionsService {
       amount,
       // Without the invoice's denomination, KES/NGN subscription rows were
       // rendered with a "$" in the Billing Dashboard and misstated what was due.
-      currency: i.currency ?? PLATFORM_DEFAULT_CURRENCY,
+      currency: explicitCurrencyOrNull(i.currency),
       status: i.status ?? 'pending',
       due_date: i.due_date,
       paid_date: i.paid_at ?? undefined,
@@ -151,7 +151,7 @@ export class FinanceSubscriptionsService {
       amount: money(p.amount),
       // INV-MONEY-001: subscription_payments.currency is per row. Omitting it
       // forced the client to invent "$" for KES/NGN payments.
-      currency: p.currency ?? PLATFORM_DEFAULT_CURRENCY,
+      currency: explicitCurrencyOrNull(p.currency),
       method: p.payment_method,
       status: p.status ?? 'pending',
       transaction_id: p.payment_reference ?? undefined,

@@ -1,5 +1,10 @@
+// AttendanceStudentRow after feature 01 FR-002 (deliberate per-learner
+// capture) and feature 40 FR-018 (semantic status badge): only a status chip
+// marks, the clear button reverts to unmarked, and the current status is shown
+// as icon plus text, never by colour or text styling alone.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:brightpath/core/ux/semantic_status_badge.dart';
 import 'package:brightpath/features/attendance/screens/attendance_student_row.dart';
 import 'package:brightpath/features/attendance/screens/attendance_models.dart';
 
@@ -12,21 +17,22 @@ void main() {
 
   Widget buildRow({
     AttendanceStudent? s,
-    bool isPresent = true,
-    String? status,
-    VoidCallback? onToggle,
+    String status = 'present',
+    ValueChanged<String>? onStatusSelected,
   }) {
     return MaterialApp(
       home: Scaffold(
         body: AttendanceStudentRow(
           student: s ?? student,
-          isPresent: isPresent,
           status: status,
-          onToggle: onToggle ?? () {},
+          enabledStatuses: const ['present', 'absent', 'excused'],
+          onStatusSelected: onStatusSelected ?? (_) {},
         ),
       ),
     );
   }
+
+  Finder badge(String label) => find.widgetWithText(SemanticStatusBadge, label);
 
   group('AttendanceStudentRow', () {
     testWidgets('renders without exception', (tester) async {
@@ -39,92 +45,88 @@ void main() {
       expect(find.text('Alice Mwangi'), findsOneWidget);
     });
 
-    testWidgets('shows check_circle icon when present', (tester) async {
-      await tester.pumpWidget(buildRow(isPresent: true));
-      expect(find.byIcon(Icons.check_circle), findsOneWidget);
-      expect(find.byIcon(Icons.cancel), findsNothing);
+    testWidgets('shows a Present badge when present', (tester) async {
+      await tester.pumpWidget(buildRow(status: 'present'));
+      expect(badge('Present'), findsOneWidget);
+      expect(badge('Absent'), findsNothing);
     });
 
-    testWidgets('shows cancel icon when absent', (tester) async {
-      await tester.pumpWidget(buildRow(isPresent: false));
-      expect(find.byIcon(Icons.cancel), findsOneWidget);
-      expect(find.byIcon(Icons.check_circle), findsNothing);
-    });
-
-    testWidgets('shows ABSENT badge when student is absent', (tester) async {
-      await tester.pumpWidget(buildRow(isPresent: false));
-      expect(find.text('ABSENT'), findsOneWidget);
+    testWidgets('shows an Absent badge when absent', (tester) async {
+      await tester.pumpWidget(buildRow(status: 'absent'));
+      expect(badge('Absent'), findsOneWidget);
+      expect(badge('Present'), findsNothing);
     });
 
     testWidgets('preserves valid non-present attendance statuses',
         (tester) async {
-      await tester.pumpWidget(buildRow(isPresent: false, status: 'late'));
-      expect(find.text('LATE'), findsOneWidget);
-      expect(find.text('ABSENT'), findsNothing);
+      await tester.pumpWidget(buildRow(status: 'late'));
+      expect(badge('Late'), findsOneWidget);
+      expect(badge('Absent'), findsNothing);
 
-      await tester.pumpWidget(buildRow(isPresent: false, status: 'excused'));
-      expect(find.text('EXCUSED'), findsOneWidget);
-      expect(find.text('ABSENT'), findsNothing);
+      await tester.pumpWidget(buildRow(status: 'excused'));
+      expect(badge('Excused'), findsOneWidget);
+      expect(badge('Absent'), findsNothing);
     });
 
-    testWidgets('does not show ABSENT badge when student is present',
+    testWidgets('an unmarked learner shows Not marked and no clear button',
         (tester) async {
-      await tester.pumpWidget(buildRow(isPresent: true));
-      expect(find.text('ABSENT'), findsNothing);
+      await tester.pumpWidget(buildRow(status: attendanceUnmarked));
+      expect(badge(attendanceNotMarkedLabel), findsOneWidget);
+      expect(find.byTooltip('Clear mark for Alice Mwangi'), findsNothing);
     });
 
-    testWidgets('calls onToggle when row is tapped', (tester) async {
-      var toggled = false;
+    testWidgets('a tap on the row marks nothing', (tester) async {
+      final selected = <String>[];
       await tester.pumpWidget(
-        buildRow(
-          isPresent: true,
-          onToggle: () => toggled = true,
-        ),
+        buildRow(status: attendanceUnmarked, onStatusSelected: selected.add),
       );
-      await tester.tap(find.byType(InkWell).first);
-      expect(toggled, isTrue);
+      await tester.tap(find.text('Alice Mwangi'));
+      expect(selected, isEmpty);
     });
 
-    testWidgets('calls onToggle when absent row is tapped', (tester) async {
-      var toggled = false;
+    testWidgets('selecting a status chip marks that status', (tester) async {
+      final selected = <String>[];
       await tester.pumpWidget(
-        buildRow(
-          isPresent: false,
-          onToggle: () => toggled = true,
-        ),
+        buildRow(status: 'present', onStatusSelected: selected.add),
       );
-      await tester.tap(find.byType(InkWell).first);
-      expect(toggled, isTrue);
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Absent'));
+      expect(selected, ['absent']);
     });
 
-    testWidgets('absent student name has line-through decoration',
+    testWidgets('the clear button reverts the learner to unmarked',
         (tester) async {
-      await tester.pumpWidget(buildRow(isPresent: false));
+      final selected = <String>[];
+      await tester.pumpWidget(
+        buildRow(status: 'absent', onStatusSelected: selected.add),
+      );
+      await tester.tap(find.byTooltip('Clear mark for Alice Mwangi'));
+      expect(selected, [attendanceUnmarked]);
+    });
+
+    testWidgets('absence is shown by the badge, not by name styling alone',
+        (tester) async {
+      await tester.pumpWidget(buildRow(status: 'absent'));
       final texts = tester.widgetList<Text>(find.text('Alice Mwangi')).toList();
       expect(texts, isNotEmpty);
-      final style = texts.first.style;
-      expect(style?.decoration, TextDecoration.lineThrough);
+      expect(texts.first.style?.decoration, isNot(TextDecoration.lineThrough));
+      expect(badge('Absent'), findsOneWidget);
     });
 
-    testWidgets('present student name has no line-through', (tester) async {
-      await tester.pumpWidget(buildRow(isPresent: true));
-      final texts = tester.widgetList<Text>(find.text('Alice Mwangi')).toList();
-      expect(texts, isNotEmpty);
-      final style = texts.first.style;
-      expect(style?.decoration, isNot(TextDecoration.lineThrough));
-    });
-
-    testWidgets('row has fixed height of 56', (tester) async {
+    testWidgets('row is at least 56 dp tall', (tester) async {
       await tester.pumpWidget(buildRow());
       final container = tester.widget<Container>(
         find
-            .ancestor(
-              of: find.byType(Row),
+            .descendant(
+              of: find.byType(AttendanceStudentRow),
               matching: find.byType(Container),
             )
             .first,
       );
-      expect(container.constraints?.maxHeight, 56.0);
+      expect(
+        container.constraints?.minHeight,
+        AttendanceStudentRow.minRowHeight,
+      );
+      expect(AttendanceStudentRow.minRowHeight, 56.0);
     });
 
     testWidgets('renders different student names correctly', (tester) async {

@@ -13,6 +13,9 @@ import {
   ForbiddenException,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import { ProjectedResponse } from '../common/validation/response-projection';
+import * as R from './dto/role-context-response.dto';
+import { ApiDtoErrorsSuccessResponseDto } from './dto/auth-common-response.dto';
 import { SupabaseGuard } from './supabase.guard';
 import { RolesGuard } from './roles.guard';
 import { Roles, UserRole } from './roles.decorator';
@@ -47,6 +50,7 @@ export class RolesContextsController {
 
   @Get('contexts')
   @ApiOperation({ summary: 'Get all role contexts for the tenant' })
+  @ProjectedResponse(R.ApiDtoErrorsRoleContextPageResponseDto)
   @Roles(UserRole.ADMIN)
   async getAllContexts(
     @Request() req: AuthenticatedRequest,
@@ -66,6 +70,7 @@ export class RolesContextsController {
 
   @Post('contexts')
   @ApiOperation({ summary: 'Create a new role context' })
+  @ProjectedResponse(R.ApiDtoErrorsRoleContextResponseDto, { created: true })
   @Roles(UserRole.ADMIN)
   @UseGuards(RecentReauthGuard)
   async createRoleContext(
@@ -90,6 +95,7 @@ export class RolesContextsController {
 
   @Patch('contexts/:id')
   @ApiOperation({ summary: 'Update a role context' })
+  @ProjectedResponse(R.ApiDtoErrorsRoleContextResponseDto)
   @Roles(UserRole.ADMIN)
   @UseGuards(RecentReauthGuard)
   async updateRoleContext(
@@ -112,6 +118,7 @@ export class RolesContextsController {
 
   @Delete('contexts/:id')
   @ApiOperation({ summary: 'Delete a role context' })
+  @ProjectedResponse(ApiDtoErrorsSuccessResponseDto)
   @Roles(UserRole.ADMIN)
   @UseGuards(RecentReauthGuard)
   async deleteRoleContext(

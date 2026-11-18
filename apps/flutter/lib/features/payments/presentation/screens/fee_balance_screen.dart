@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../../core/offline/native_offline_boundary.dart';
 import '../../../../l10n/l10n_context.dart';
 import '../money_format.dart';
 import '../providers/payment_provider.dart';
@@ -24,6 +25,11 @@ class FeeBalanceScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final invoicesAsync = ref.watch(studentInvoicesProvider(studentId));
+    // Feature 27 FR-004: an unadmitted settlement has no entry at all.
+    final payAdmitted = ref
+            .watch(nativeOfflineBoundaryProvider)
+            .stateOf(paymentSettlementOperationId, online: true) !=
+        NativeOperationState.absent;
     final theme = Theme.of(context);
 
     return Scaffold(
@@ -113,10 +119,12 @@ class FeeBalanceScreen extends ConsumerWidget {
                     final invoice = invoices[index];
                     return _InvoiceCard(
                       invoice: invoice,
-                      onPayPressed: () => context.push(
-                        '/payments/initiate',
-                        extra: invoice,
-                      ),
+                      onPayPressed: payAdmitted
+                          ? () => context.push(
+                                '/payments/initiate',
+                                extra: invoice,
+                              )
+                          : null,
                     );
                   },
                 ),

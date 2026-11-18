@@ -367,35 +367,19 @@ describe('api/principal-portal (principalPortalService)', () => {
     });
   });
 
-  // ---- approveLeaveRequest ----
+  // ---- approveLeaveRequest / denyLeaveRequest (feature 43) ----
 
-  it('approveLeaveRequest posts /staff/leave/requests/:id/approve', async () => {
-    // Canonical route is POST /staff/leave/requests/:id/approve — tenant &
-    // approver are derived server-side from the JWT, not sent by the client.
-    await principalPortalService.approveLeaveRequest('tenant1', 'lr1', 'approver1');
-    expect(mockPost).toHaveBeenCalledWith('/staff/leave/requests/lr1/approve', {});
-  });
-
-  // ---- denyLeaveRequest ----
-
-  it('denyLeaveRequest posts /staff/leave/requests/:id/reject with a reason', async () => {
-    // The backend models a denial as a rejection; the reject DTO requires a
-    // non-empty reason collected from the approver rather than fabricated.
-    await principalPortalService.denyLeaveRequest(
-      'tenant1',
-      'lr1',
-      'approver1',
-      '  Staffing coverage is unavailable  '
-    );
-    expect(mockPost).toHaveBeenCalledWith('/staff/leave/requests/lr1/reject', {
-      reason: 'Staffing coverage is unavailable',
-    });
-  });
-
-  it('denyLeaveRequest refuses to fabricate a missing reason', async () => {
+  it('approveLeaveRequest calls no retired route and refuses', async () => {
     await expect(
-      principalPortalService.denyLeaveRequest('tenant1', 'lr1', 'approver1', '   ')
-    ).rejects.toThrow('A denial reason is required');
+      principalPortalService.approveLeaveRequest('tenant1', 'lr1', 'approver1')
+    ).rejects.toThrow('manager leave queue');
+    expect(mockPost).not.toHaveBeenCalled();
+  });
+
+  it('denyLeaveRequest calls no retired reject/deny route and refuses', async () => {
+    await expect(
+      principalPortalService.denyLeaveRequest('tenant1', 'lr1', 'approver1', 'Staffing coverage')
+    ).rejects.toThrow('manager leave queue');
     expect(mockPost).not.toHaveBeenCalled();
   });
 

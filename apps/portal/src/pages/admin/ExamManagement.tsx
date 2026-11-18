@@ -65,7 +65,7 @@ export default function ExamManagementPage() {
             <PageHeader
                 title="Exam Management"
                 description="Manage exam periods, timetables, and venues for tertiary education"
-                action={<CreateExamPeriodDialog />}
+                actions={<CreateExamPeriodDialog />}
             />
 
             {/* Stats */}

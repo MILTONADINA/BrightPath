@@ -252,10 +252,10 @@ export default function CurrencyLocalizationSettings() {
 
         <Tabs defaultValue="currencies" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <TabsList>
-            <TabsTrigger value="currencies" sx={{ gap: 1 }}>
+            <TabsTrigger value="currencies">
               <AttachMoneyIcon sx={{ height: 16, width: 16 }} /> Currencies
             </TabsTrigger>
-            <TabsTrigger value="languages" sx={{ gap: 1 }}>
+            <TabsTrigger value="languages">
               <TranslateIcon sx={{ height: 16, width: 16 }} /> Languages
             </TabsTrigger>
           </TabsList>

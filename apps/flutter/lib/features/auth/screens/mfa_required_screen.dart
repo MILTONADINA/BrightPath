@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/auth/auth_compliance_api.dart';
 import '../../../core/auth/auth_service.dart';
 import 'mfa_enrollment_details.dart';
+import '../typed_failure_messages.dart';
+import 'login_screen_components.dart';
 
 class MfaRequiredScreen extends ConsumerStatefulWidget {
   const MfaRequiredScreen({super.key});
@@ -33,8 +35,9 @@ class _MfaRequiredScreenState extends ConsumerState<MfaRequiredScreen> {
 
   Future<void> _loadStatus() async {
     try {
-      final status =
-          await ref.read(authComplianceGatewayProvider).loadMfaStatus();
+      final status = await ref
+          .read(authComplianceGatewayProvider)
+          .loadMfaStatus();
       if (mounted) {
         setState(() {
           _needsEnrollment = !status.enabled || !status.verified;
@@ -44,7 +47,7 @@ class _MfaRequiredScreenState extends ConsumerState<MfaRequiredScreen> {
     } catch (error) {
       if (mounted) {
         setState(() {
-          _error = '$error';
+          _error = authFailureMessage(error, AuthFailureContext.mfa);
           _loading = false;
         });
       }
@@ -64,7 +67,11 @@ class _MfaRequiredScreenState extends ConsumerState<MfaRequiredScreen> {
           .beginMfaEnrollment(userId);
       if (mounted) setState(() => _enrollment = enrollment);
     } catch (error) {
-      if (mounted) setState(() => _error = '$error');
+      if (mounted) {
+        setState(
+          () => _error = authFailureMessage(error, AuthFailureContext.mfa),
+        );
+      }
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -79,15 +86,20 @@ class _MfaRequiredScreenState extends ConsumerState<MfaRequiredScreen> {
       _error = null;
     });
     try {
-      final valid =
-          await ref.read(authComplianceGatewayProvider).verifyMfa(userId, code);
+      final valid = await ref
+          .read(authComplianceGatewayProvider)
+          .verifyMfa(userId, code);
       if (!valid) {
         if (mounted) setState(() => _error = 'That code was not accepted.');
         return;
       }
       await ref.read(authProvider.notifier).refreshIdentityAfterCompliance();
     } catch (error) {
-      if (mounted) setState(() => _error = '$error');
+      if (mounted) {
+        setState(
+          () => _error = authFailureMessage(error, AuthFailureContext.mfa),
+        );
+      }
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -130,13 +142,16 @@ class _MfaRequiredScreenState extends ConsumerState<MfaRequiredScreen> {
                   ),
                   const SizedBox(height: 24),
                   if (_error != null) ...[
-                    Text(_error!, style: const TextStyle(color: Colors.red)),
+                    LoginErrorBanner(message: _error!),
                     const SizedBox(height: 12),
                   ],
                   if (_loading)
                     const Center(child: CircularProgressIndicator())
                   else if (_needsEnrollment && _enrollment == null)
                     FilledButton.icon(
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size.fromHeight(48),
+                      ),
                       key: const ValueKey('begin-mfa-enrollment'),
                       onPressed: _beginEnrollment,
                       icon: const Icon(Icons.add_moderator_outlined),
@@ -159,6 +174,9 @@ class _MfaRequiredScreenState extends ConsumerState<MfaRequiredScreen> {
                     ),
                     const SizedBox(height: 12),
                     FilledButton(
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size.fromHeight(48),
+                      ),
                       key: const ValueKey('verify-mfa'),
                       onPressed: _verify,
                       child: const Text('Verify and continue'),

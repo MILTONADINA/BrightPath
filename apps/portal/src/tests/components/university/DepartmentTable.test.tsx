@@ -37,7 +37,7 @@ vi.mock('@/components/ui/button', () => ({
 }));
 
 vi.mock('@/components/ui/dialog', () => ({
-  Dialog: ({ children, open, onOpenChange }: any) => (
+  Dialog: ({ children, open }: any) => (
     <div data-testid="dialog" data-open={String(open)}>{children}</div>
   ),
   DialogContent: ({ children }: any) => <div data-testid="dialog-content">{children}</div>,

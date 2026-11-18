@@ -3,14 +3,14 @@ import { bookFormResolver, type BookFormInput } from '@/components/library/bookF
 
 const input: BookFormInput = {
   title: 'School Atlas', author: 'A. Author', category: 'Geography',
-  total_copies: '3', publication_year: '2025', price: '123.45',
+  publication_year: '2025', price: '123.45',
 };
 
 describe('book form Zod 4 validation', () => {
   it('submits transformed quantities and years with exact money unchanged', async () => {
     const result = await bookFormResolver(input, undefined, { fields: {}, shouldUseNativeValidation: false });
     expect(result.errors).toEqual({});
-    expect(result.values).toEqual({ ...input, total_copies: 3, publication_year: 2025 });
+    expect(result.values).toEqual({ ...input, publication_year: 2025 });
   });
 
   it('returns field errors for invalid input instead of throwing a Zod error', async () => {

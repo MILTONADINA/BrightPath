@@ -148,7 +148,6 @@ export type AppRole = (typeof APP_ROLES)[keyof typeof APP_ROLES];
  * (any authenticated user could forge grades).
  */
 export const SYNC_WRITE_ROLES: AppRole[] = [
-  APP_ROLES.PLATFORM_ADMIN,
   APP_ROLES.OWNER,
   APP_ROLES.SCHOOL_OWNER,
   APP_ROLES.ORG_ADMIN,

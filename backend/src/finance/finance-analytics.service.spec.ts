@@ -60,11 +60,9 @@ describe('FinanceAnalyticsService', () => {
     });
 
   /** KES is the schema default, so legacy NULL rows belong to it. */
+  // FR-009: exactly the tenant unit; a NULL-currency row is never folded in.
   const KES_WHERE = {
-    OR: [
-      { currency: { equals: 'KES', mode: 'insensitive' } },
-      { currency: null },
-    ],
+    currency: { equals: 'KES', mode: 'insensitive' },
   };
 
   beforeEach(async () => {
@@ -398,12 +396,15 @@ describe('FinanceAnalyticsService', () => {
       expect(values).toContain('NGN');
     });
 
-    it('monthlyRevenue keeps legacy NULL rows for a KES tenant', async () => {
+    it('monthlyRevenue never folds legacy NULL rows into a KES tenant (FR-009)', async () => {
       prisma.$queryRaw.mockResolvedValueOnce([]);
       await service.monthlyRevenue(U);
-      // A KES scope must include rows written before the currency column was
-      // populated; excluding them would erase a Kenyan school's history.
-      expect(rawSql(0).text).toContain('p.currency IS NULL');
+      // An unrecorded unit is not assumed to be the tenant's; only exact
+      // KES rows are summed.
+      const { text, values } = rawSql(0);
+      expect(text).toContain('p.currency');
+      expect(values).toContain('KES');
+      expect(text).not.toContain('p.currency IS NULL');
     });
 
     it('avgInvoice narrows the invoice aggregate', async () => {
@@ -474,11 +475,14 @@ describe('FinanceAnalyticsService', () => {
       expect(rawSql(1).values).toContain('NGN');
     });
 
-    it('falls back to the KES default when the tenant row has no currency', async () => {
+    it('FR-009: refuses when the tenant row has no currency instead of assuming KES', async () => {
       prisma.tenants.findUnique.mockResolvedValue({ currency: null });
       prisma.$queryRaw.mockResolvedValueOnce([]);
-      await service.paymentMethods(U);
-      expect(rawSql(0).text).toContain('p.currency IS NULL');
+      await expect(service.paymentMethods(U)).rejects.toMatchObject({
+        code: 'FINANCE.CURRENCY.UNRESOLVED',
+        status: 422,
+      });
+      expect(dataRawCalls()).toHaveLength(0);
     });
   });
 

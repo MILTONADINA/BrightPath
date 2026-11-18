@@ -1,4 +1,5 @@
 ﻿import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import AddIcon from "@mui/icons-material/Add";
 import AssignmentIcon from "@mui/icons-material/Assignment";
@@ -15,19 +16,16 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { VisitorCheckInDialog } from "./VisitorCheckInDialog";
 import { format } from "date-fns";
 import {
   useSecurityStats,
   useCurrentVisitors,
   useGatePasses,
   useSecurityIncidents,
-  useCheckInVisitor,
   useCheckOutVisitor,
   useProcessGatePass,
   VisitorLog,
   GatePass,
-  CheckInVisitorInput,
   VISITOR_WRITE_AVAILABLE,
 } from "@/hooks/useSecurity";
 
@@ -37,20 +35,14 @@ import { ErrorState } from "@/components/shared/ErrorState";
 export default function SecurityDashboard() {
   const [activeTab, setActiveTab] = useState("visitors");
   const [searchTerm, setSearchTerm] = useState("");
-  const [isCheckInDialogOpen, setIsCheckInDialogOpen] = useState(false);
-  const [newVisitor, setNewVisitor] = useState<CheckInVisitorInput>({
-    visitor_name: "",
-    visitor_phone: "",
-    purpose: "",
-    visiting: "",
-    vehicle_registration: "",
-  });
+  // Feature 33 (FR-013): new visitor entries go to the purpose-limited register,
+  // which collects only the fields the school's entry procedure names (no phone by default).
+  const navigate = useNavigate();
 
   const { data: stats, isLoading: statsLoading, error: statsError, refetch: refetchStats } = useSecurityStats();
   const { data: visitors, isLoading: visitorsLoading, error: visitorsError, refetch: refetchVisitors } = useCurrentVisitors();
   const { data: gatePasses, error: passesError, refetch: refetchPasses } = useGatePasses('pending');
   const { data: incidents, error: incidentsError, refetch: refetchIncidents } = useSecurityIncidents(20);
-  const checkInMutation = useCheckInVisitor();
   const checkOutMutation = useCheckOutVisitor();
   const processPassMutation = useProcessGatePass();
   // INV-TRUTH-001: rejected security reads are not four zero KPIs or proof
@@ -59,14 +51,6 @@ export default function SecurityDashboard() {
   if (readError) return <ErrorState error={readError} retry={() => void Promise.all([refetchStats(), refetchVisitors(), refetchPasses(), refetchIncidents()])} />;
   // Visitor check-in/out backend write routes don't exist yet — disable honestly.
   const writeDisabledProps = VISITOR_WRITE_AVAILABLE ? {} : { disabled: true, title: "Visitor check-in/out coming soon" };
-  const handleCheckIn = () => {
-    checkInMutation.mutate(newVisitor, {
-      onSuccess: () => {
-        setIsCheckInDialogOpen(false);
-        setNewVisitor({ visitor_name: "", visitor_phone: "", purpose: "", visiting: "", vehicle_registration: "" });
-      },
-    });
-  };
 
   // Filter visitors by search
   const filteredVisitors = visitors?.filter((v) => (searchTerm ? v.visitor_name.toLowerCase().includes(searchTerm.toLowerCase()) : true));
@@ -91,7 +75,7 @@ export default function SecurityDashboard() {
             <AssignmentIcon sx={{ mr: 1, height: 16, width: 16 }} />
             Reports
           </Button>
-          <Button onClick={() => setIsCheckInDialogOpen(true)} {...writeDisabledProps}>
+          <Button onClick={() => navigate("/security/visitor-entries")} title="Opens the purpose-limited visitor register">
             <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
             Check In Visitor
           </Button>
@@ -284,16 +268,6 @@ export default function SecurityDashboard() {
           </Card>
         </TabsContent>
       </Tabs>
-
-      {/* Check In Dialog */}
-      <VisitorCheckInDialog
-        open={isCheckInDialogOpen}
-        onOpenChange={setIsCheckInDialogOpen}
-        newVisitor={newVisitor}
-        setNewVisitor={setNewVisitor}
-        onCheckIn={handleCheckIn}
-        isPending={checkInMutation.isPending}
-      />
     </Box>
   );
 }

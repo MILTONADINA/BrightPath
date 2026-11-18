@@ -1,3 +1,8 @@
+import { DomainException as F25DomainException } from '../common/errors/domain.exception';
+import { ErrorCode as F25ErrorCode } from '../common/errors/error-codes';
+import {
+  filterException as f25Filter,
+} from '../common/filters/error-envelope.fixture';
 import { Test, TestingModule } from '@nestjs/testing';
 import { BadRequestException } from '@nestjs/common';
 import { GUARDS_METADATA } from '@nestjs/common/constants';
@@ -7,8 +12,11 @@ import { SyncUpsertService } from './sync-upsert.service';
 import { SyncDeleteAuthzService } from './sync-delete-authz.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import * as admission from './sync-offline-admission.helper';
+import { FIRST_SCHOOL_PORTAL_V1_OFFLINE_BOUNDARY } from '../common/graph-offline-boundaries-policy.helper';
 
 describe('SyncRecordController', () => {
+  let admissionSpy: jest.SpyInstance;
   let controller: SyncRecordController;
 
   const mockHelper = {
@@ -44,6 +52,11 @@ describe('SyncRecordController', () => {
       .compile();
 
     controller = module.get<SyncRecordController>(SyncRecordController);
+    // Feature 27: the legacy behaviour cases below run as if the record type's
+    // operation were admitted; the admission describe restores the real gate.
+    admissionSpy = jest
+      .spyOn(admission, 'assertSyncReplayAdmitted')
+      .mockImplementation(() => undefined);
     // Default: authorized. Delete tests that assert rejection override this with
     // mockRejectedValueOnce so the implementation does not leak across tests
     // (clearAllMocks resets calls, not mockRejectedValue implementations).
@@ -52,6 +65,7 @@ describe('SyncRecordController', () => {
 
   afterEach(() => {
     jest.clearAllMocks();
+    admissionSpy.mockRestore();
   });
 
   it('should be defined', () => {
@@ -251,5 +265,69 @@ describe('SyncRecordController', () => {
         await controller.syncRecordDelete(mockReq, 'classes', 'id1'),
       ).toEqual({ success: true });
     });
+  });
+
+  it('primitive: BP-PORTAL-OFFLINE-BOUNDARY-AC-001: A portal workflow without a custody approval cannot persist business data', async () => {
+    // Real gate, compiled FIRST_SCHOOL_PORTAL_V1 profile: no custody approval,
+    // no admitted journey, no admitted native operation.
+    admissionSpy.mockRestore();
+    const deny = { status: 404, response: { code: 'RELEASE.OPERATION.DISABLED' } };
+    // A record type inside the generated allowlist but not admitted is refused.
+    await expect(
+      controller.syncRecordCreate(mockReq, 'attendance_records', { id: 'a1' } as any),
+    ).rejects.toMatchObject(deny);
+    await expect(
+      controller.syncRecordUpdate(mockReq, 'grades', 'g1', {} as any),
+    ).rejects.toMatchObject(deny);
+    await expect(
+      controller.syncRecordDelete(mockReq, 'classes', 'c1'),
+    ).rejects.toMatchObject(deny);
+    // A record type outside the generated allowlist (an arbitrary HTTP
+    // replay target) is refused the same way and never reaches a handler.
+    for (const table of ['messages', 'payments', 'http', '__proto__', 'constructor']) {
+      await expect(
+        controller.syncRecordCreate(mockReq, table, { id: 'x' } as any),
+      ).rejects.toMatchObject(deny);
+    }
+    expect(mockUpsert.upsert).not.toHaveBeenCalled();
+    expect(mockDeleteAuthz.assertCanDelete).not.toHaveBeenCalled();
+    expect(mockHelper.softDeleteSafe).not.toHaveBeenCalled();
+
+    // Admitting attendance offline admits only that record type: the
+    // projection or a client can never widen it to another table.
+    const profile = {
+      ...FIRST_SCHOOL_PORTAL_V1_OFFLINE_BOUNDARY,
+      nativeOperations: [
+        { catalogueOperationId: 'attendance.capture.commit', offline: true, effectfulProvider: false },
+      ],
+    };
+    expect(admission.syncReplayAdmitted('attendance_records', profile)).toBe(true);
+    expect(admission.syncReplayAdmitted('grades', profile)).toBe(false);
+    expect(admission.syncReplayAdmitted('messages', profile)).toBe(false);
+    expect(admission.syncReplayAdmitted('toString', profile)).toBe(false);
+  });
+});
+
+describe('feature 25 native offline journeys anchors', () => {
+  it('journey: BP-BLUEPRINT-0388-AC-001: Trigger an internal exception containing a provider token and private record identifier', () => {
+    const token = ['sk', 'live', 'M1n2B3v4C5x6Z7a8'].join('_');
+    const privateId = '7e6d5c4b-3a29-4817-8f6e-5d4c3b2a1908';
+    const r = f25Filter(new Error(`provider ${token} rejected ${privateId}`));
+    expect(r.status).toBe(500);
+    expect(r.raw).not.toContain(token);
+    expect(r.raw).not.toContain(privateId);
+    expect(r.body.error.correlation_id).toEqual(expect.any(String));
+    expect(r.body.error.code).toEqual(expect.any(String));
+  });
+  it('journey: BP-BLUEPRINT-0389-AC-001: Trigger validation, authentication, forbidden/non-disclosing lookup, conflict', () => {
+    const cases = [
+      F25ErrorCode.AUTH_SESSION_EXPIRED,
+      F25ErrorCode.RESOURCE_NOT_FOUND,
+      F25ErrorCode.SYNC_CONFLICT,
+      F25ErrorCode.SYNC_QUEUE_FULL,
+      F25ErrorCode.PROVIDER_SERVICE_DEGRADED,
+    ].map((code) => f25Filter(new F25DomainException(code, 'x')));
+    expect(cases.map((r) => r.status)).toEqual([401, 404, 409, 429, 503]);
+    expect(new Set(cases.map((r) => r.body.error.code)).size).toBe(5);
   });
 });

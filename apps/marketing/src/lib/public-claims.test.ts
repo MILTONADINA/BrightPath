@@ -168,6 +168,52 @@ describe('INV-TRUTH-028 public-claim vocabulary', () => {
   });
 });
 
+describe('FR-026 unsupported transport claims (BP-OFFLINE-UNSUPPORTED-TRANSPORT-001)', () => {
+  it('FR-026 refuses peer-to-peer sync claims', () => {
+    assertDetects('unsupported-transport', [
+      'Devices sync peer-to-peer without a server.',
+      'Phones share records peer to peer.',
+      'Device-to-device sync keeps classrooms current.',
+      'Works over P2P.',
+    ]);
+  });
+
+  it('FR-026 refuses predictive private caching claims', () => {
+    assertDetects('unsupported-transport', [
+      'Predictive caching loads the pages you will need.',
+      'We cache ahead of what users request.',
+      'Predictively cached private data is ready offline.',
+    ]);
+  });
+
+  it('FR-026 refuses guaranteed background delivery claims', () => {
+    assertDetects('unsupported-transport', [
+      'Guaranteed background delivery of every attendance mark.',
+      'Background sync guarantees that nothing is lost.',
+      'Changes sync in the background even when the app is closed.',
+      'Records upload in the background no matter what.',
+    ]);
+  });
+
+  it('FR-026 refuses lost-device byte recovery claims', () => {
+    assertDetects('unsupported-transport', [
+      'Recover your data from a lost phone.',
+      'Restore records on a stolen device.',
+      'Lost tablet files can be retrieved.',
+    ]);
+  });
+
+  it('FR-026 states no unsupported transport in the approved copy', () => {
+    for (const approved of [
+      'Anything not yet saved to BrightPath, such as a form you are still filling in, can be lost if the connection or device is lost.',
+      'The first release needs an internet connection and has no offline mode.',
+      'Native Android and iOS apps are planned and not yet available.',
+    ]) {
+      assert.ok(!classesIn(approved).includes('unsupported-transport'), approved);
+    }
+  });
+});
+
 describe('INV-TRUTH-028 legal pages (LB-08)', () => {
   // Counsel has not rewritten the privacy and terms text, so the pages must be a
   // neutral placeholder: no legal assertion and nothing the draft profile lacks.

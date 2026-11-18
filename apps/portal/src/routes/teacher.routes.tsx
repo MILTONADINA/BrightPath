@@ -30,6 +30,19 @@ const TeacherAssignmentsPage = lazyWithRetry(() => import("@/pages/teacher/Teach
 const CreateAssignment = lazyWithRetry(() => import("@/pages/teacher/CreateAssignment"), "CreateAssignment");
 const AssignmentSubmissions = lazyWithRetry(() => import("@/pages/teacher/AssignmentSubmissions"), "AssignmentSubmissions");
 const LMSDashboard = lazyWithRetry(() => import("@/pages/teacher/LMSDashboard"), "LMSDashboard");
+// Feature 72 (FR-002 / FR-004): teacher live-lesson screens. Every operation is
+// authorized and release-admitted by NestJS; learner join routes stay out of
+// scope until LB-08 approves them.
+const LiveLessonsPage = lazyWithRetry(() => import("@/pages/lms/video/routes/LiveLessonsPage"), "LiveLessonsPage");
+const LiveLessonSchedulePage = lazyWithRetry(
+  () => import("@/pages/lms/video/routes/LiveLessonSchedulePage"),
+  "LiveLessonSchedulePage"
+);
+const LiveLessonJoinPage = lazyWithRetry(() => import("@/pages/lms/video/routes/LiveLessonJoinPage"), "LiveLessonJoinPage");
+const LiveLessonRecordingPage = lazyWithRetry(
+  () => import("@/pages/lms/video/routes/LiveLessonRecordingPage"),
+  "LiveLessonRecordingPage"
+);
 
 export const teacherRoutes: RouteObject[] = [
   rbacRoute("/teacher/home", TeacherHome),
@@ -59,6 +72,10 @@ export const teacherRoutes: RouteObject[] = [
   rbacRoute("/teacher/course-materials", CourseMaterials),
   rbacRoute("/teacher/assignment-reminders", AssignmentReminderConfig),
   rbacRoute("/teacher/lms", LMSDashboard),
+  rbacRoute("/teacher/lms/live-lessons", LiveLessonsPage),
+  rbacRoute("/teacher/lms/live-lessons/schedule/:classId/:subjectId", LiveLessonSchedulePage),
+  rbacRoute("/teacher/lms/live-lessons/:lessonId/join", LiveLessonJoinPage),
+  rbacRoute("/teacher/lms/live-lessons/:lessonId/recording", LiveLessonRecordingPage),
   {
     path: "/teacher/assignments",
     element: <RoleBasedLayout />,

@@ -226,13 +226,14 @@ export default function TenantNotesCRM() {
                   <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                     <Label>Add Note:</Label>
                     <Box sx={{ display: 'flex', gap: 1 }}>
-                      <Textarea
-                        value={newNote}
-                        onChange={(e) => setNewNote(e.target.value)}
-                        placeholder="Add a note..."
-                        rows={2}
-                        sx={{ flex: 1 }}
-                      />
+                      <Box sx={{ flex: 1 }}>
+                        <Textarea
+                          value={newNote}
+                          onChange={(e) => setNewNote(e.target.value)}
+                          placeholder="Add a note..."
+                          rows={2}
+                        />
+                      </Box>
                       <Tooltip title="Add Note">
                         <IconButton onClick={addNote} color="primary" size="small" aria-label="Add note">
                           <AddIcon fontSize="small" />

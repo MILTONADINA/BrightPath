@@ -50,7 +50,6 @@ export class AnalyticsPlatformMetricsController {
   @ApiResponse({ status: 200, description: 'Success' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Roles(
-    UserRole.PLATFORM_ADMIN,
     UserRole.OWNER,
     UserRole.SCHOOL_OWNER,
     UserRole.ORG_ADMIN,

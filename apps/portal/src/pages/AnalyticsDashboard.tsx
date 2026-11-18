@@ -64,20 +64,20 @@ export default function AnalyticsDashboard() {
     const handleExportPayment = () => runExport('payment', () => exportPaymentReport(dateRange.from, dateRange.to, tenantTimezone));
 
     return (
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3, p: 3 }}>
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3, p: { xs: 0, sm: 3 }, minWidth: 0 }}>
             {/* Header */}
-            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 2 }}>
                 <div>
                     <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Analytics Dashboard</Box>
                     <Box component="p" sx={{ color: 'text.secondary' }}>
                         Track onboarding, user engagement, and payment performance
                     </Box>
                 </div>
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1, maxWidth: '100%' }}>
                     <Popover>
                         <PopoverTrigger asChild>
-                            <Button variant="outline" sx={{ width: '280px', justifyContent: 'flex-start', textAlign: 'left', fontWeight: 400 }}>
-                                <CalendarTodayIcon sx={{ mr: 1, height: 16, width: 16 }} />
+                            <Button variant="outline" aria-label="Date range" sx={{ width: { xs: '100%', sm: '280px' }, maxWidth: '100%', minHeight: '48px', justifyContent: 'flex-start', textAlign: 'left', fontWeight: 400 }}>
+                                <CalendarTodayIcon sx={{ mr: 1, height: 16, width: 16 }} aria-hidden="true" />
                                 {dateRange.from ? (
                                     dateRange.to ? (
                                         <>
@@ -106,8 +106,8 @@ export default function AnalyticsDashboard() {
                             />
                         </PopoverContent>
                     </Popover>
-                    <Button variant="outline" onClick={() => { void handleExportAll(); }} disabled={exporting !== null}>
-                        <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />
+                    <Button variant="outline" onClick={() => { void handleExportAll(); }} disabled={exporting !== null} sx={{ minHeight: '48px', minWidth: '48px' }}>
+                        <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} aria-hidden="true" />
                         {exporting === 'all' ? 'Exporting…' : 'Export'}
                     </Button>
                 </Box>
@@ -115,10 +115,10 @@ export default function AnalyticsDashboard() {
 
             {/* Analytics Tabs */}
             <Tabs defaultValue="onboarding" sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-                <TabsList sx={{ display: 'grid', width: { lg: '600px' }, gridTemplateColumns: 'repeat(3, 1fr)' }}>
-                    <TabsTrigger value="onboarding">Onboarding</TabsTrigger>
-                    <TabsTrigger value="engagement">Engagement</TabsTrigger>
-                    <TabsTrigger value="payments">Payments</TabsTrigger>
+                <TabsList sx={{ display: 'grid', height: 'auto', width: { xs: '100%', lg: '600px' }, gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' }}>
+                    <TabsTrigger value="onboarding" sx={{ minHeight: '48px', whiteSpace: 'normal' }}>Onboarding</TabsTrigger>
+                    <TabsTrigger value="engagement" sx={{ minHeight: '48px', whiteSpace: 'normal' }}>Engagement</TabsTrigger>
+                    <TabsTrigger value="payments" sx={{ minHeight: '48px', whiteSpace: 'normal' }}>Payments</TabsTrigger>
                 </TabsList>
 
                 <TabsContent value="onboarding" sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -140,15 +140,15 @@ export default function AnalyticsDashboard() {
                     <CardTitle>Quick Actions</CardTitle>
                     <CardDescription>Common analytics tasks and reports</CardDescription>
                 </CardHeader>
-                <CardContent sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(3, 1fr)' } }}>
-                    <Button variant="outline" sx={{ justifyContent: 'flex-start' }} onClick={() => { void handleExportFunnel(); }} disabled={exporting !== null}>
-                        📊 {exporting === 'funnel' ? 'Downloading…' : 'Download Funnel Report'}
+                <CardContent sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'repeat(3, minmax(0, 1fr))' } }}>
+                    <Button variant="outline" sx={{ justifyContent: 'flex-start', minHeight: '48px', whiteSpace: 'normal' }} onClick={() => { void handleExportFunnel(); }} disabled={exporting !== null}>
+                        <span aria-hidden="true">📊</span> {exporting === 'funnel' ? 'Downloading…' : 'Download Funnel Report'}
                     </Button>
-                    <Button variant="outline" sx={{ justifyContent: 'flex-start' }} onClick={() => { void handleExportEngagement(); }} disabled={exporting !== null}>
-                        📈 {exporting === 'engagement' ? 'Downloading…' : 'Download Engagement Report'}
+                    <Button variant="outline" sx={{ justifyContent: 'flex-start', minHeight: '48px', whiteSpace: 'normal' }} onClick={() => { void handleExportEngagement(); }} disabled={exporting !== null}>
+                        <span aria-hidden="true">📈</span> {exporting === 'engagement' ? 'Downloading…' : 'Download Engagement Report'}
                     </Button>
-                    <Button variant="outline" sx={{ justifyContent: 'flex-start' }} onClick={() => { void handleExportPayment(); }} disabled={exporting !== null}>
-                        💰 {exporting === 'payment' ? 'Downloading…' : 'Download Payment Report'}
+                    <Button variant="outline" sx={{ justifyContent: 'flex-start', minHeight: '48px', whiteSpace: 'normal' }} onClick={() => { void handleExportPayment(); }} disabled={exporting !== null}>
+                        <span aria-hidden="true">💰</span> {exporting === 'payment' ? 'Downloading…' : 'Download Payment Report'}
                     </Button>
                 </CardContent>
             </Card>

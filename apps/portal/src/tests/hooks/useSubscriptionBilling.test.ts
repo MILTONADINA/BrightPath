@@ -195,7 +195,7 @@ describe('useSubscriptionBilling', () => {
   it('generateInvoice calls the API client with (tenantId, { amount, description, due_date })', async () => {
     const { result } = renderHook(() => useSubscriptionBilling(), { wrapper });
     await result.current.generateInvoice.mutateAsync({
-      tenantId: 't1', getCurrentTenantId: () => 't1',
+      tenantId: 't1',
       amount: '500.00',
       description: 'June subscription',
       due_date: '2026-07-15',
@@ -273,6 +273,7 @@ describe('useSubscriptionBilling', () => {
         invoiceId: 'inv1',
         amount: '10.005',
         method: 'cash',
+        transactionId: 'CASH-3',
       })
     ).rejects.toThrow();
     await waitFor(() =>
@@ -301,6 +302,7 @@ describe('useSubscriptionBilling', () => {
         invoiceId: 'inv1',
         amount: '0.00',
         method: 'cash',
+        transactionId: 'CASH-4',
       })
     ).rejects.toThrow();
     await waitFor(() =>

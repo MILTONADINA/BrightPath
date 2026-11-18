@@ -28,7 +28,7 @@ vi.mock('@/lib/api/onboarding', () => ({
 }));
 
 vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, onClick, variant, size, 'aria-label': ariaLabel }: any) => (
+  Button: ({ children, onClick, variant, 'aria-label': ariaLabel }: any) => (
     <button data-testid="button" onClick={onClick} data-variant={variant} aria-label={ariaLabel}>
       {children}
     </button>

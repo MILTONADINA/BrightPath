@@ -22,12 +22,12 @@ const wrap = (ui: React.ReactElement) => render(
 
 describe('NavBar', () => {
   it('renders NavBar without crashing', () => {
-    const { container } = wrap(<NavBar className="" scrolled={undefined as any} />);
+    const { container } = wrap(<NavBar className=""><span>content</span></NavBar>);
     expect(container).toBeTruthy();
   });
 
   it('renders NavBarGlass without crashing', () => {
-    const { container } = wrap(<NavBarGlass />);
+    const { container } = wrap(<NavBarGlass><span>content</span></NavBarGlass>);
     expect(container).toBeTruthy();
   });
 });

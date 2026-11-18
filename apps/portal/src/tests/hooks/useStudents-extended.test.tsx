@@ -20,7 +20,7 @@ vi.mock('@/contexts/AuthContext', () => ({
 // Mock student API functions
 vi.mock('@/lib/api/students', () => ({
   fetchChildrenForParent: vi.fn().mockResolvedValue([{ id: 'child1', name: 'Child 1' }]),
-  fetchStudentProfile: vi.fn().mockResolvedValue({ id: 's1', full_name: 'Test Student' }),
+  fetchStudentProfile: vi.fn().mockResolvedValue({ id: 's1', admission_number: 'ADM-001' }),
   fetchStudentCoursesCount: vi.fn().mockResolvedValue(5),
   fetchStudentRecentGrades: vi.fn().mockResolvedValue([{ id: 'g1', score: 85 }]),
   fetchStudentAllGrades: vi.fn().mockResolvedValue([{ id: 'g1' }, { id: 'g2' }]),
@@ -158,7 +158,7 @@ describe('useStudents hooks', () => {
     it('should fetch student profile', async () => {
       const { result } = renderHook(() => useStudentProfile('p1'), { wrapper: createWrapper() });
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
-      expect(result.current.data?.full_name).toBe('Test Student');
+      expect(result.current.data?.admission_number).toBe('ADM-001');
     });
 
     it('should not fetch when profileId is undefined', () => {

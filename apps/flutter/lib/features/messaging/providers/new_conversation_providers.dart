@@ -5,6 +5,7 @@ import 'package:dio/dio.dart';
 import '../../../core/auth/auth_service.dart';
 import '../../../core/database/database_provider.dart';
 import '../../../core/offline/connectivity_monitor.dart';
+import '../../../core/offline/native_offline_admission.dart';
 import '../../../core/offline/sync_owner_scope.dart';
 import '../../../core/offline/sync_retry_policy.dart';
 import '../../../core/offline/sync_service.dart';
@@ -28,7 +29,10 @@ final conversationStartServiceProvider = Provider<ConversationStartService>(
   (ref) => ConversationStartService(
     create: ref.read(messagesRepositoryProvider).createConversation,
     isOnline: () => ref.read(isOnlineProvider),
-    enqueue: (operation) => ref.read(syncQueueProvider).enqueue(operation),
+    // Feature 27 FR-003: refused unless the release profile admits it.
+    enqueue: (operation) => ref
+        .read(syncQueueProvider)
+        .enqueue(ref.read(offlineQueueGateProvider).admit(operation)),
     owner: () {
       final auth = ref.read(authProvider);
       return SyncOwnerScope.require(

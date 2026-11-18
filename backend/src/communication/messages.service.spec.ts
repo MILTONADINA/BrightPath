@@ -28,6 +28,10 @@ describe('Communication MessagesService', () => {
       findUnique: jest.fn(),
       findMany: jest.fn(),
     },
+    // FR-001 hidden-counterpart lookups (active blocks, revoked relationships).
+    comm_user_blocks: { findMany: jest.fn() },
+    user_roles: { findMany: jest.fn() },
+    $queryRaw: jest.fn(),
     $transaction: jest.fn((fn) => fn(mockPrismaService)),
   };
 
@@ -234,6 +238,22 @@ describe('Communication MessagesService', () => {
   // ========== FIND ALL ==========
 
   describe('findAll', () => {
+    // FR-001 (BP-BLUEPRINT-0284-R03-AC-001): the list first resolves hidden
+    // counterparts with a distinct sender lookup, so the page read is the
+    // messages.findMany call without `distinct`.
+    const pageArgs = () =>
+      mockPrismaService.messages.findMany.mock.calls
+        .map(([args]) => args)
+        .find((args) => !args.distinct);
+
+    beforeEach(() => {
+      // No active block and no counterpart role rows: nothing is hidden.
+      mockPrismaService.message_recipients.findMany.mockResolvedValue([]);
+      mockPrismaService.comm_user_blocks.findMany.mockResolvedValue([]);
+      mockPrismaService.user_roles.findMany.mockResolvedValue([]);
+      mockPrismaService.$queryRaw.mockResolvedValue([]);
+    });
+
     const listedMessage = {
       id: 'msg-1',
       tenant_id: 'tenant-1',
@@ -320,9 +340,15 @@ describe('Communication MessagesService', () => {
           folder as 'inbox' | 'sent' | 'archived',
         );
 
-        const actualWhere =
-          mockPrismaService.messages.findMany.mock.calls[0][0].where;
-        expect(actualWhere).toEqual(
+        const actualWhere = pageArgs().where;
+        // The mailbox is the first conjunct; the hidden-counterpart filter is last.
+        expect(actualWhere.AND[2]).toEqual({
+          sender_id: { notIn: [] },
+          message_recipients: {
+            some: { deleted_at: null, recipient_id: { notIn: [] } },
+          },
+        });
+        expect(actualWhere.AND[0]).toEqual(
           expect.objectContaining({
             ...where,
             message_recipients: {
@@ -389,7 +415,7 @@ describe('Communication MessagesService', () => {
         '  attendance  ',
       );
 
-      const where = mockPrismaService.messages.findMany.mock.calls[0][0].where;
+      const where = pageArgs().where;
       expect(where.AND[0]).toEqual(
         expect.objectContaining({
           tenant_id: 'tenant-1',
@@ -487,9 +513,7 @@ describe('Communication MessagesService', () => {
           }),
         }),
       );
-      const recipientWhere =
-        mockPrismaService.messages.findMany.mock.calls[0][0].include
-          .message_recipients.where;
+      const recipientWhere = pageArgs().include.message_recipients.where;
       expect(recipientWhere.tenant_id).toBe('tenant-1');
     });
 
@@ -499,7 +523,7 @@ describe('Communication MessagesService', () => {
 
       await service.findAll('user-1', 'tenant-1');
 
-      const arg = mockPrismaService.messages.findMany.mock.calls[0][0];
+      const arg = pageArgs();
       const recipientSelect =
         arg.include.message_recipients.include.users.select;
       expect(recipientSelect.email).toBeUndefined();

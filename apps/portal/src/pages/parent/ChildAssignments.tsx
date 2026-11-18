@@ -6,7 +6,6 @@
 import { useState, useMemo } from "react";
 import DescriptionIcon from "@mui/icons-material/Description";
 import PersonIcon from "@mui/icons-material/Person";
-import { useNavigate } from "react-router-dom";
 import { isPast } from "date-fns";
 import { useAuth } from "@/contexts/AuthContext";
 import { useParentChildAssignments } from "@/hooks/useAssignments";
@@ -22,21 +21,14 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { studentPortalService } from "@/lib/api/student-portal";
-import { useQuery } from "@tanstack/react-query";
+import { useChildrenForParent } from "@/hooks/useStudents";
 import Box from "@mui/material/Box";
 import { ChildAssignmentStatsCards } from "./ChildAssignmentStatsCards";
 import { ChildAssignmentCard } from "./ChildAssignmentCard";
-
-interface _ChildInfo {
-  id: string;
-  full_name: string;
-  admission_number?: string;
-}
+import { toChildSubmission } from "./ChildAssignmentCard.helpers";
 
 export default function ChildAssignments() {
-  const _navigate = useNavigate();
-  const { user } = useAuth();
+  const { profile } = useAuth();
   const [selectedChildId, setSelectedChildId] = useState<string>("");
   const [statusFilter, setStatusFilter] = useState<
     "all" | "pending" | "submitted" | "graded"
@@ -48,14 +40,7 @@ export default function ChildAssignments() {
     isLoading: loadingChildren,
     error: childrenError,
     refetch: refetchChildren,
-  } = useQuery({
-    queryKey: ["parent-children", user?.id],
-    queryFn: async () => {
-      if (!user?.id) return [];
-      return studentPortalService.getParentChildren(user.id);
-    },
-    enabled: !!user?.id,
-  });
+  } = useChildrenForParent(profile?.id || "");
 
   // Set default selected child
   useMemo(() => {
@@ -66,13 +51,19 @@ export default function ChildAssignments() {
 
   // Get assignments for selected child
   const {
-    data: assignments,
+    data: assignmentRows,
     isLoading: loadingAssignments,
     error: assignmentsError,
     refetch: refetchAssignments,
   } = useParentChildAssignments(selectedChildId);
 
   const isLoading = loadingChildren || loadingAssignments;
+
+  // The wire row carries the child's submission as `my_submission`.
+  const assignments = useMemo(
+    () => assignmentRows?.map((a) => ({ ...a, child_submission: toChildSubmission(a.my_submission) })),
+    [assignmentRows],
+  );
 
   // Filter assignments
   const filteredAssignments = useMemo(() => {
@@ -113,7 +104,7 @@ export default function ChildAssignments() {
       overdue: assignments.filter((a) => {
         const sub = a.child_submission;
         const isPending = !sub || ["not_started", "in_progress"].includes(sub.status || "not_started");
-        return isPending && isPast(new Date(a.due_date));
+        return isPending && a.due_date !== null && isPast(new Date(a.due_date));
       }).length,
     };
   }, [assignments]);
@@ -169,7 +160,7 @@ export default function ChildAssignments() {
                 <SelectContent>
                   {children.map((child) => (
                     <SelectItem key={child.id} value={child.id}>
-                      {child.full_name}
+                      {child.profiles?.full_name}
                       {child.admission_number && ` (${child.admission_number})`}
                     </SelectItem>
                   ))}

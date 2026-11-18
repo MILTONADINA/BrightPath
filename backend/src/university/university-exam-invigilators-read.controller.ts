@@ -3,7 +3,6 @@ import {
   ApiTags,
   ApiOperation,
   ApiResponse,
-  ApiQuery,
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { UniversityExamInvigilatorsReadService } from './university-exam-invigilators-read.service';
@@ -12,6 +11,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { universityAuthorizationContext } from './university-authorization-context.helper';
+import { ListInvigilatorsQueryDto } from './dto/university-exam-invigilator-list.dto';
 
 const EXAM_ADMIN_ROLES = [
   UserRole.ADMIN,
@@ -38,15 +38,15 @@ export class UniversityExamInvigilatorsReadController {
   @Get('invigilators')
   @Roles(...EXAM_ADMIN_ROLES)
   @ApiOperation({ summary: 'List tertiary exam invigilator assignments' })
-  @ApiQuery({ name: 'timetableId', required: false, format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Invigilator assignments returned' })
   listInvigilators(
-    @Query('timetableId') timetableId: string | undefined,
+    @Query() query: ListInvigilatorsQueryDto,
     @Req() req: RoleScopedRequest,
   ) {
     return this.invigilators.listInvigilators(
       universityAuthorizationContext(req),
-      timetableId,
+      query.timetableId,
+      query.status,
     );
   }
 }

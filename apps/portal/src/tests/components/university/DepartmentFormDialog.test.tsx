@@ -55,13 +55,13 @@ vi.mock('@/components/ui/select', () => ({
 }));
 
 vi.mock('@/components/ui/dialog', () => ({
-  Dialog: ({ children, open, onOpenChange }: any) => (
+  Dialog: ({ children, open }: any) => (
     <div data-testid="dialog" data-open={open}>{children}</div>
   ),
   DialogContent: ({ children }: any) => <div data-testid="dialog-content">{children}</div>,
   DialogHeader: ({ children }: any) => <div data-testid="dialog-header">{children}</div>,
   DialogTitle: ({ children }: any) => <h2 data-testid="dialog-title">{children}</h2>,
-  DialogTrigger: ({ children, asChild }: any) => <div data-testid="dialog-trigger">{children}</div>,
+  DialogTrigger: ({ children }: any) => <div data-testid="dialog-trigger">{children}</div>,
 }));
 
 import { DepartmentFormDialog } from '@/components/university/DepartmentFormDialog';

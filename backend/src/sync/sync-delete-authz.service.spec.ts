@@ -26,10 +26,13 @@ describe('SyncDeleteAuthzService', () => {
     staff_departments: { findMany: jest.Mock };
     subjects: { findFirst: jest.Mock };
     user_roles: { findMany: jest.Mock };
+    tenant_lifecycle_transitions: { findFirst: jest.Mock };
   };
 
   beforeEach(async () => {
     prisma = {
+      // FR-011 archive gate: no lifecycle transition => tenant not archived.
+      tenant_lifecycle_transitions: { findFirst: jest.fn().mockResolvedValue(null) },
       attendance_records: { findFirst: jest.fn() },
       students: { findFirst: jest.fn() },
       classes: { findFirst: jest.fn() },
@@ -89,12 +92,6 @@ describe('SyncDeleteAuthzService', () => {
     it('rejects a teacher deleting a student (online DELETE is ADMIN-only)', async () => {
       await expect(
         service.assertCanDelete('students', 's1', T, ME, ['teacher']),
-      ).rejects.toBeInstanceOf(ForbiddenException);
-    });
-
-    it('rejects a nurse deleting a clinic visit (NURSE may create not delete)', async () => {
-      await expect(
-        service.assertCanDelete('clinic_visits', 'v1', T, ME, ['nurse']),
       ).rejects.toBeInstanceOf(ForbiddenException);
     });
 

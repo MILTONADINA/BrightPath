@@ -159,7 +159,7 @@ const SettingsPage = () => {
                 </TabsTrigger>
               </FeatureGate>
             </TabsList>
-            <ScrollBar orientation="horizontal" sx={{ height: { md: 8 } }} />
+            <ScrollBar orientation="horizontal" />
           </ScrollArea>
           </Box>
 

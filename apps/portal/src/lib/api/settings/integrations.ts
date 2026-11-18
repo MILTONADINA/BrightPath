@@ -3,6 +3,7 @@
  */
 
 import { backendApi } from '../backendApi';
+import { readCanonicalMpesa, writeCanonicalMpesa } from '../mpesa-canonical-settings';
 
 // ============================================================================
 // SMS
@@ -48,12 +49,12 @@ export async function upsertSmsSettings(
 // MPESA
 // ============================================================================
 
-// READ shape of `GET /settings/integrations/mpesa` (backend safeMpesaView, R11-10).
-// The secrets `consumer_secret` and `passkey` are stripped from the response; a
+// M-Pesa settings adapted from the canonical `GET /finance/settings/mpesa` view
+// (DEC-SETTINGS). Secrets, including the consumer key, are never returned; a
 // boolean `is_configured` is returned in their place. Secrets are sent on POST only.
 export interface MpesaSettings {
   id: string;
-  tenant_id: string;
+  tenant_id?: string;
   consumer_key?: string | null;
   environment?: string | null;
   shortcode?: string | null;
@@ -63,7 +64,7 @@ export interface MpesaSettings {
   updated_at?: string;
 }
 
-// WRITE payload for `POST /settings/integrations/mpesa`. Secrets are optional:
+// WRITE payload, sent to `POST /finance/settings/mpesa`. Secrets are optional:
 // omitting `consumer_secret`/`passkey` preserves the stored value server-side
 // (preserve-on-empty), so a blank secret input must not wipe stored credentials.
 export interface UpsertMpesaSettingsPayload {
@@ -75,15 +76,26 @@ export interface UpsertMpesaSettingsPayload {
 }
 
 export async function fetchMpesaSettings(): Promise<MpesaSettings | null> {
-  const { data } = await backendApi.get<MpesaSettings | null>('/settings/integrations/mpesa');
-  return data;
+  const view = await readCanonicalMpesa();
+  if (!view) return null;
+  return {
+    // One M-Pesa gateway row per tenant; the gateway key identifies it.
+    id: 'mpesa',
+    shortcode: view.business_shortcode ?? null,
+    environment: view.is_sandbox === false ? 'production' : 'sandbox',
+    is_configured: !!view.is_configured,
+  };
 }
 
-export async function upsertMpesaSettings(
-  input: UpsertMpesaSettingsPayload
-): Promise<MpesaSettings> {
-  const { data } = await backendApi.post<MpesaSettings>('/settings/integrations/mpesa', input);
-  return data;
+/** Saves through the canonical finance writer; enablement is left unchanged. */
+export async function upsertMpesaSettings(input: UpsertMpesaSettingsPayload): Promise<void> {
+  await writeCanonicalMpesa({
+    shortcode: input.shortcode,
+    consumer_key: input.consumer_key,
+    consumer_secret: input.consumer_secret,
+    passkey: input.passkey,
+    is_sandbox: input.environment !== 'production',
+  });
 }
 
 // ============================================================================

@@ -6,7 +6,6 @@
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import React from 'react';
 
 const hook = vi.hoisted(() => ({ state: null as unknown as Record<string, unknown> }));
 

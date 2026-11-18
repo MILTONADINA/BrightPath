@@ -232,7 +232,8 @@ export class ListLimitQueryDto {
   @Type(() => Number)
   @IsInt()
   @Min(1)
-  @Max(TRANSPORT_LIST_MAX_LIMIT)
+  // FR-014: numeric literal (== TRANSPORT_LIST_MAX_LIMIT) so the route inventory reads the cap.
+  @Max(100)
   limit?: number;
 }
 
@@ -261,7 +262,8 @@ export class TodayTripsQueryDto {
   @Type(() => Number)
   @IsInt()
   @Min(1)
-  @Max(TRANSPORT_LIST_MAX_LIMIT)
+  // FR-014: numeric literal (== TRANSPORT_LIST_MAX_LIMIT) so the route inventory reads the cap.
+  @Max(100)
   limit?: number;
 
   @ApiPropertyOptional({ default: 1, minimum: 1, maximum: 1000 })

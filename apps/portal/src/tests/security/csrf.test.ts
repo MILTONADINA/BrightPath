@@ -25,7 +25,6 @@ describe('CSRF Protection Tests', () => {
 
   describe('Token Generation', () => {
     it('should generate a valid CSRF token', async () => {
-      const mockToken = 'test-token-' + Math.random().toString(36);
       vi.mocked(secureStorage.setItem).mockResolvedValue(undefined);
 
       const token = await generateCSRFToken();

@@ -10,6 +10,7 @@ import { assertOrganizationInTenant } from '../common/organization-tenant-guard'
 import { idempotencyFingerprint } from '../common/idempotency-fingerprint.helper';
 import { APP_ROLES } from '../auth/app-roles';
 import { StaffService } from '../staff/staff.service';
+import { PRINCIPAL_INVITE_AUTHORIZING_ROLES } from '../onboarding/inviter-authorizing-roles';
 
 export interface OwnerSchoolInput {
   name: string;
@@ -360,6 +361,9 @@ export async function inviteOwnerSchoolPrincipal(
     },
     userId,
     tenantId,
+    undefined,
+    // SEC-F5-REV: invite-principal is @Roles(OWNER); only OWNER rows authorize.
+    PRINCIPAL_INVITE_AUTHORIZING_ROLES,
   );
   if (!staff.user_id) {
     throw new InternalServerErrorException(

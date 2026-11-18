@@ -10,6 +10,7 @@ import { FinancePdfService } from './finance-pdf.service';
 import { FinancePlatformWritesService } from './finance-platform-writes.service';
 import { AuditService } from '../audit/audit.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { withApprovedReminderPolicy } from './fee-reminder-policy.spec-helper';
 
 const U = 'user-1';
 const T = 'tenant-1';
@@ -19,6 +20,9 @@ const T = 'tenant-1';
 describe('adjudication repro: bulk trigger batch violates queued-claim uniqueness (finance-fee-reminder-trigger.service.ts:138)', () => {
   let service: FinanceFeeReminderTriggerService;
   let prisma: any;
+
+  // FR-013: the claim-key mechanics are pinned under an approved policy.
+  withApprovedReminderPolicy();
 
   beforeEach(async () => {
     prisma = {

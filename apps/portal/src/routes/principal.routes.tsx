@@ -2,9 +2,13 @@
  * Principal route definitions.
  */
 
+import { Suspense, type ComponentType } from "react";
 import { RouteObject } from "react-router-dom";
 import { lazyWithRetry } from "@/utils/lazyWithRetry";
-import { rbacRoute } from "./route-helpers";
+import { ErrorBoundary } from "@/components/shared/ErrorBoundary";
+import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
+import { RequireOperation } from "@/pages/principal/RevokedEntitlementNavigation";
+import { rbacRoute, RoleBasedLayout } from "./route-helpers";
 
 // Principal lazy imports
 const PrincipalDashboard = lazyWithRetry(() => import("@/pages/principal/PrincipalDashboard"), "PrincipalDashboard");
@@ -12,7 +16,36 @@ const Approvals = lazyWithRetry(() => import("@/pages/principal/Approvals"), "Ap
 const GradeRelease = lazyWithRetry(() => import("@/pages/principal/GradeRelease"), "GradeRelease");
 const Broadcast = lazyWithRetry(() => import("@/pages/principal/Broadcast"), "Broadcast");
 const PrincipalReports = lazyWithRetry(() => import("@/pages/principal/PrincipalReports"), "PrincipalReports");
+// Feature 37 US-37.4: one bounded report projection (GET /reports/:projection).
+const ReportProjectionView = lazyWithRetry(() => import("@/pages/principal/ReportProjectionView"), "ReportProjectionView");
 const HODAuditTool = lazyWithRetry(() => import("@/pages/principal/HODAuditTool"), "HODAuditTool");
+// FEATURE-30 access pages: gated by the server capability decision, never a role label.
+const GrantNotificationState = lazyWithRetry(() => import("@/pages/principal/GrantNotificationState"), "GrantNotificationState");
+const RoleCompositionScope = lazyWithRetry(() => import("@/pages/principal/RoleCompositionScope"), "RoleCompositionScope");
+const AccessGrants = lazyWithRetry(() => import("@/pages/principal/AccessGrants"), "AccessGrants");
+const ExitChecklist = lazyWithRetry(() => import("@/pages/principal/ExitChecklist"), "ExitChecklist");
+
+/** A route whose page renders only when the server allows `operationId` now (FR-018). */
+function capabilityRoute(path: string, operationId: string, Component: ComponentType): RouteObject {
+  return {
+    path,
+    element: <RoleBasedLayout />,
+    children: [
+      {
+        index: true,
+        element: (
+          <ErrorBoundary>
+            <Suspense fallback={<LoadingSpinner />}>
+              <RequireOperation operationId={operationId}>
+                <Component />
+              </RequireOperation>
+            </Suspense>
+          </ErrorBoundary>
+        ),
+      },
+    ],
+  };
+}
 const CoursesManagement = lazyWithRetry(() => import("@/pages/courses/CoursesManagement"), "CoursesManagement");
 
 // Pre-Primary / Kindergarten (ECD)
@@ -55,7 +88,12 @@ export const principalRoutes: RouteObject[] = [
   rbacRoute("/principal/grade-release", GradeRelease),
   rbacRoute("/principal/broadcast", Broadcast),
   rbacRoute("/principal/reports", PrincipalReports),
+  rbacRoute("/principal/reports/projections/:projection", ReportProjectionView),
   rbacRoute("/principal/hod-audit", HODAuditTool),
+  capabilityRoute("/principal/access/grants/:grantId/notifications", "access.grant.read", GrantNotificationState),
+  capabilityRoute("/principal/access/custom-roles", "access.custom_role.compose", RoleCompositionScope),
+  capabilityRoute("/principal/access/grants", "access.grant.read", AccessGrants),
+  capabilityRoute("/principal/access/exits/:exitId", "access.exit.read", ExitChecklist),
   rbacRoute("/principal/courses", CoursesManagement),
 
   // Pre-Primary / Kindergarten Routes

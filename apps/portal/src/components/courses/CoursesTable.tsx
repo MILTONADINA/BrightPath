@@ -38,6 +38,22 @@ interface CourseRow {
   program?: { id?: string; name?: string };
 }
 
+/** Narrow an untyped course row to the fields this table renders and edits. */
+function toCourseRow(row: Record<string, unknown>): CourseRow {
+  const str = (value: unknown) => (typeof value === "string" ? value : undefined);
+  const program =
+    row.program && typeof row.program === "object"
+      ? (row.program as Record<string, unknown>)
+      : undefined;
+  return {
+    id: str(row.id) ?? "",
+    code: str(row.code),
+    name: str(row.name),
+    credits: typeof row.credits === "number" ? row.credits : null,
+    program: program ? { id: str(program.id), name: str(program.name) } : undefined,
+  };
+}
+
 interface CoursesTableProps {
   searchQuery: string;
 }
@@ -63,7 +79,7 @@ export function CoursesTable({ searchQuery }: CoursesTableProps) {
     retry: 1,
   });
 
-  const courses = coursePage?.data ?? [];
+  const courses = (coursePage?.data ?? []).map(toCourseRow);
 
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
@@ -165,10 +181,10 @@ export function CoursesTable({ searchQuery }: CoursesTableProps) {
               <TableCell>{course.credits || "-"}</TableCell>
               <TableCell sx={{ textAlign: 'right' }}>
                 <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
-                  <Button variant="ghost" size="sm" aria-label={`View ${course.name}`} onClick={() => setViewCourse(course as unknown as CourseRow)}>
+                  <Button variant="ghost" size="sm" aria-label={`View ${course.name}`} onClick={() => setViewCourse(course)}>
                     <VisibilityIcon sx={{ height: 16, width: 16 }} aria-hidden="true" />
                   </Button>
-                  <Button variant="ghost" size="sm" aria-label={`Edit ${course.name}`} onClick={() => openEdit(course as unknown as CourseRow)}>
+                  <Button variant="ghost" size="sm" aria-label={`Edit ${course.name}`} onClick={() => openEdit(course)}>
                     <EditIcon sx={{ height: 16, width: 16 }} aria-hidden="true" />
                   </Button>
                   <Button variant="ghost" size="sm" aria-label={`Delete ${course.name}`} onClick={() => deleteMutation.mutate(course.id)}>

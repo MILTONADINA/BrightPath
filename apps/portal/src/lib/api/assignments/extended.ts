@@ -17,6 +17,8 @@ import type {
   AssignmentFormData,
   GradeSubmissionData,
   SubmissionPayload,
+  AssignmentAttemptReceipt,
+  AssignmentResultReceipt,
 } from './core';
 import {
   fetchTeacherAssignments,
@@ -25,13 +27,11 @@ import {
   fetchStudentSubmissions,
   gradeSubmission,
   returnSubmission,
-  submitAssignment,
-  uploadAssignmentFile,
-  uploadSubmissionFile,
   deleteAssignmentFile,
   deleteSubmissionFile,
   normalizeAssignment,
 } from './core';
+
 
 // ============================================================================
 // EXTENDED FUNCTIONS FOR useAssignments HOOK
@@ -105,15 +105,19 @@ export async function fetchSubmissionWithDetails(
  */
 export async function gradeSubmissionRPC(
   gradeData: GradeSubmissionData
-): Promise<AssignmentSubmission> {
+): Promise<AssignmentResultReceipt> {
   return gradeSubmission(gradeData);
 }
 
+/**
+ * Feature 64 (FR-009): a RETURN is a new result version, so it needs the mark and the base
+ * result version the grader saw; feedback alone can no longer return work.
+ */
 export async function returnSubmissionWithFeedback(
-  submissionId: string,
-  feedback?: string
-): Promise<AssignmentSubmission> {
-  return returnSubmission(submissionId, feedback);
+  attemptId: string,
+  input: Omit<GradeSubmissionData, 'submission_id' | 'action'>
+): Promise<AssignmentResultReceipt> {
+  return returnSubmission(attemptId, input);
 }
 
 export async function fetchStudentAssignmentsWithSubmissions(
@@ -159,8 +163,12 @@ export async function submitAssignmentRPC(
   _tenantId: string,
   assignmentId: string,
   submissionData: SubmissionPayload
-): Promise<AssignmentSubmission> {
-  return submitAssignment(assignmentId, submissionData);
+): Promise<AssignmentAttemptReceipt> {
+  const { data } = await backendApi.post<AssignmentAttemptReceipt>(
+    `/assignments/${assignmentId}/submit`,
+    submissionData,
+  );
+  return data;
 }
 
 export async function saveAssignmentDraft(
@@ -174,38 +182,7 @@ export async function saveAssignmentDraft(
   return data;
 }
 
-export interface FileUploadResult {
-  id: string;
-  url: string;
-  fileName: string;
-  fileSize: number;
-}
-
-/**
- * Upload an attachment through the domain multipart route. These endpoints
- * persist the metadata in assignment_files/submission_files, which are the
- * tables used by assignment reads and delete operations.
- *
- * @param file        the binary to upload
- * @param entityType  'assignment' | 'submission' — what the file belongs to
- * @param entityId    UUID of the assignment or submission
- */
-export async function uploadFileToStorage(
-  file: File,
-  entityType: 'assignment' | 'submission',
-  entityId: string
-): Promise<FileUploadResult> {
-  const record =
-    entityType === 'assignment'
-      ? await uploadAssignmentFile(entityId, file)
-      : await uploadSubmissionFile(entityId, file);
-  return {
-    id: record.id,
-    url: record.url,
-    fileName: record.name,
-    fileSize: record.size,
-  };
-}
+export { uploadFileToStorage, type FileUploadResult } from './assignment-file-reserve';
 
 export async function deleteFileRecord(
   fileId: string,

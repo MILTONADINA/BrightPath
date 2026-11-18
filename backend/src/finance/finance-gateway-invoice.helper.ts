@@ -4,7 +4,10 @@ import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { validateParentChildAccess } from '../common/guards/parent-child.guard';
 import { resolvePaymentAuthorizedRoles } from './payments-roles.util';
-import { resolveAccessibleStudentIds } from './payments-scope.util';
+import {
+  payerInvoiceRefusal,
+  resolveAccessibleStudentIds,
+} from './payments-scope.util';
 import {
   normalizeInvoiceStatus,
   OUTSTANDING_INVOICE_STATUSES,
@@ -12,6 +15,7 @@ import {
 import { Prisma } from '@prisma/client';
 import { readFinanceCohortSnapshot } from './finance-relation-integrity-preflight.helper';
 import { lockAndAssertInvoiceRelations } from './finance-exact-relation-guard.helper';
+import { requireExplicitCurrency } from './currency-default';
 import { minorUnitsFromMoney } from './exact-decimal.helper';
 
 export interface ChargeContext {
@@ -19,6 +23,8 @@ export interface ChargeContext {
   organizationId: string | null;
   balance: Prisma.Decimal;
   currency: string;
+  /** FR-021: the invoice being settled, for the per-item payer check. */
+  invoiceId?: string;
 }
 
 /**
@@ -75,7 +81,10 @@ export async function resolveChargeContext(
     studentId: inv.student_id,
     organizationId: inv.organization_id ?? null,
     balance,
-    currency: (inv.currency || 'KES').toLowerCase(),
+    // FR-009: the charge is denominated in the invoice's own recorded
+    // currency; a missing one is refused (422), never assumed to be KES.
+    currency: requireExplicitCurrency(inv.currency, 'invoice').toLowerCase(),
+    invoiceId,
   };
 }
 
@@ -119,7 +128,10 @@ export async function resolveLockedChargeContext(
       new Prisma.Decimal(inv.total_amount ?? 0).minus(inv.amount_paid ?? 0),
       0,
     ),
-    currency: (inv.currency || 'KES').toLowerCase(),
+    // FR-009: the charge is denominated in the invoice's own recorded
+    // currency; a missing one is refused (422), never assumed to be KES.
+    currency: requireExplicitCurrency(inv.currency, 'invoice').toLowerCase(),
+    invoiceId,
   };
 }
 
@@ -262,6 +274,21 @@ export async function assertCallerLinkedToInvoiceStudent(
     roles,
     tenantId,
   );
+  // FR-021 / US-21.9: with identity.relationships ON, an end-user payer may
+  // settle only an item delegated to them. A refused item is denied with the
+  // same response as a missing family link (no per-item existence oracle).
+  if (ctx.invoiceId) {
+    const refusal = await payerInvoiceRefusal(
+      prisma,
+      userId,
+      tenantId,
+      roles,
+      ctx.invoiceId,
+    );
+    if (refusal) {
+      throw new ForbiddenException('Payment authorization context is missing');
+    }
+  }
 }
 
 /** Resolve an M-Pesa status only inside the caller's organization/family scope. */

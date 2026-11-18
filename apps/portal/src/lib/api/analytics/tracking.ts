@@ -122,7 +122,7 @@ export async function updateOnboardingState(
   }
 }
 
-export async function getOnboardingStateViaEdgeFunction(_userId: string, _persona: string) {
+export async function getOnboardingStateViaEdgeFunction(_userId: string, _persona: string): Promise<OnboardingState | null> {
   return null;
 }
 

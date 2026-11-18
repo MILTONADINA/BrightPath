@@ -139,8 +139,7 @@ export function InvoiceExportDialog({ open, onOpenChange }: InvoiceExportDialogP
         return baseData;
       });
 
-      await exportInvoices(exportData);
-      toast.success(`Exported ${filteredInvoices.length} invoice(s)`);
+      if ((await exportInvoices(exportData)) !== false) toast.success(`Exported ${filteredInvoices.length} invoice(s)`);
       onOpenChange(false);
 
       // Reset filters

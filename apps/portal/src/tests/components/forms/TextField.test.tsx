@@ -30,7 +30,7 @@ const wrap = (ui: React.ReactElement) => render(
 
 describe('TextField', () => {
   it('renders TextField without crashing', () => {
-    const { container } = wrap(<TextField />);
+    const { container } = wrap(<TextField label="Label" />);
     expect(container).toBeTruthy();
   });
 });

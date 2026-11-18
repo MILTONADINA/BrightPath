@@ -2,6 +2,17 @@ import { PrismaService } from '../prisma/prisma.service';
 import { NotificationDeliveryService } from './notification-delivery.service';
 import { fanOutGradeRelease } from './notification-grade-release.helper';
 
+// SEC-F13: the release-authority object check (school scope, teaching
+// assignment, HOD department) is exercised in its own spec; here it admits.
+jest.mock('../assessments/assessment-read.helper', () => ({
+  assertAssessmentReadable: jest.fn().mockResolvedValue(undefined),
+}));
+jest.mock('../grades/hod-department-guard', () => ({
+  assertHodDepartmentAuthority: jest.fn().mockResolvedValue(undefined),
+}));
+const GRADE_CALLER = { userId: 'teacher-1', roles: ['teacher'] };
+
+
 describe('fanOutGradeRelease completeness', () => {
   it('INV-TRUTH-004: duplicate completed rows cannot hide another completed recipient', async () => {
     const prisma = {
@@ -41,9 +52,7 @@ describe('fanOutGradeRelease completeness', () => {
       delivery as unknown as NotificationDeliveryService,
       'tenant-1',
       'assessment-1',
-      'Midterm',
-      'Math',
-      'Class A',
+      GRADE_CALLER,
     );
 
     expect(result).toBe(2);

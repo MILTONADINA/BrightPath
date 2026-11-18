@@ -6,7 +6,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import Box from "@mui/material/Box";
-import type { ReportDefinition } from "@/hooks/usePlatform";
+import type { BuilderReport } from "./custom-report-model";
 
 interface DataSource {
   id: string;
@@ -17,9 +17,9 @@ interface DataSource {
 interface ReportBuilderDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  editing: ReportDefinition | null;
-  onEditingChange: (report: ReportDefinition) => void;
-  onSave: (report: ReportDefinition) => void;
+  editing: BuilderReport | null;
+  onEditingChange: (report: BuilderReport) => void;
+  onSave: (report: BuilderReport) => void;
   dataSources: DataSource[];
 }
 

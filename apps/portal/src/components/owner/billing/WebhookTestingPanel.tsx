@@ -179,9 +179,9 @@ export function WebhookTestingPanel() {
               ) : (
                 <Box sx={{ fontSize: '0.875rem', color: 'error.main' }}>
                   <Box sx={{ fontWeight: 500 }}>Error:</Box>
-                  <code sx={{ display: 'block', mt: 1, p: 1, bgcolor: 'background.default', borderRadius: 1 }}>
+                  <Box component="code" sx={{ display: 'block', mt: 1, p: 1, bgcolor: 'background.default', borderRadius: 1 }}>
                     {String(lastResult.error)}
-                  </code>
+                  </Box>
                 </Box>
               )}
 

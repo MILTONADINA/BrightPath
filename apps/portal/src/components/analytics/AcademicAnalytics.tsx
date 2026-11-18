@@ -10,7 +10,7 @@ import { StudentRankingCard } from "./StudentRankingCard";
 import { CoursePerformanceCard } from "./CoursePerformanceCard";
 import {
   useAdvancedAnalytics,
-  useStudentsAtRisk,
+  useReviewCues,
   useClassPerformanceComparison,
   useCoursePerformance,
 } from "@/hooks/useAdvancedAnalytics";
@@ -21,10 +21,10 @@ import { Button } from "@/components/ui/button";
 export function AcademicAnalytics() {
   const { data: analyticsData, isLoading, error } = useAdvancedAnalytics();
   const {
-    data: studentsAtRisk,
-    isError: studentsAtRiskFailed,
-    refetch: refetchStudentsAtRisk,
-  } = useStudentsAtRisk();
+    data: reviewCues,
+    isError: reviewCuesFailed,
+    refetch: refetchReviewCues,
+  } = useReviewCues();
   // With no selected academic-year filter, the endpoint derives the caller's
   // organization from the JWT and compares every active class in that scope.
   // A school/organization id must never be sent as academicYearId.
@@ -53,10 +53,10 @@ export function AcademicAnalytics() {
   }
 
   const topPerformers = analyticsData?.overview?.topPerformers ?? 0;
-  const atRiskCount = studentsAtRiskFailed
+  const reviewCueCount = reviewCuesFailed
     ? "—"
-    : Array.isArray(studentsAtRisk)
-      ? studentsAtRisk.length
+    : Array.isArray(reviewCues)
+      ? reviewCues.length
       : 0;
 
   return (
@@ -118,16 +118,16 @@ export function AcademicAnalytics() {
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: { md: 1 }, p: { md: 3 } }}>
             <CardTitle sx={{ fontSize: { md: '0.875rem' }, fontWeight: 500 }}>
-              At Risk
+              Review Cues
             </CardTitle>
             <PeopleIcon sx={{ height: { md: 16 }, width: { md: 16 }, color: 'text.secondary' }} />
           </CardHeader>
           <CardContent sx={{ p: { md: 3 } }}>
             <Box sx={{ fontSize: { xs: '1.875rem', sm: '1.5rem' }, fontWeight: 700 }}>
-              {atRiskCount}
+              {reviewCueCount}
             </Box>
             <Box component="p" sx={{ fontSize: { xs: '0.875rem', sm: '0.75rem' }, color: 'text.secondary', mt: { xs: 1, sm: 0.5 } }}>
-              Students with low grades
+              Suggested for teacher review
             </Box>
           </CardContent>
         </Card>
@@ -166,11 +166,11 @@ export function AcademicAnalytics() {
           retry={() => void refetchCoursePerformance()}
         />
       </Box>
-      {studentsAtRiskFailed && (
+      {reviewCuesFailed && (
         <Alert variant="destructive">
           <AlertDescription>
-            At-risk students could not be measured.{" "}
-            <Button variant="outline" size="sm" onClick={() => void refetchStudentsAtRisk()} sx={{ ml: 1 }}>
+            Review cues could not be loaded.{" "}
+            <Button variant="outline" size="sm" onClick={() => void refetchReviewCues()} sx={{ ml: 1 }}>
               Retry
             </Button>
           </AlertDescription>

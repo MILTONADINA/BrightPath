@@ -1396,8 +1396,11 @@ echo "     real gates cannot run inside themselves. Tier A consumes the real rec
 node_test_floor 'ci-local gates receipt fail-closed' scripts/ci-local-gates-receipt.test.mjs 8
 [ $? -ne 0 ] && fail=1
 
-hr; echo "[29] Portal CSP is singular, Stripe-capable, and not broadly widened."
+hr; echo "[29] Portal CSP is singular, profile-driven, and not broadly widened (INV-SEC-002)."
 node scripts/check-portal-csp.mjs
+[ $? -ne 0 ] && fail=1
+node_test_floor 'portal CSP single layer and profile-driven target (INV-SEC-002)' \
+  scripts/fr-010-portal-csp-single-layer.test.mjs 12
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[30] Verification workflows are wired and fail closed."
@@ -2148,6 +2151,7 @@ fi
 for selfhost_f in $selfhost_files; do
   case "$selfhost_f" in
     deploy/selfhost/tests/crontab-example.test.mjs|deploy/selfhost/tests/regression.sh) ;;
+    deploy/selfhost/tests/envoy-query-apikey.test.mjs) ;; # run by regression.sh (test_envoy_query_apikey_linear)
     *) echo "FAIL: $selfhost_f is not run by gate [71]; add it with its literal path."; fail=1 ;;
   esac
 done
@@ -2162,6 +2166,346 @@ if [ "$selfhost_status" -ne 0 ] || [ "$selfhost_pass" -lt 1 ] || printf '%s\n' "
   fail=1
 else
   echo "PASS deploy/selfhost/tests/regression.sh ($selfhost_pass passed)"
+fi
+
+hr; echo "[72] Feature 14 persistence contract: exact schema, scope classes, namespaces, JSON boundary."
+echo "     INV-TENANCY-029: FR-001 intended fields are PROPOSAL unless Prisma, the ordered"
+echo "     migration and DTO/OpenAPI all carry them; FR-014 tenant_id / NOT NULL leaf"
+echo "     organization_id or a reviewed closed catalogue class; FR-006 authority"
+echo "     namespaces; FR-008 registered JSON extensions. Shrink-only fingerprint baseline."
+node_test_floor 'domain persistence contract shrink-only maintenance path' \
+  scripts/check-domain-persistence-contract.test.mjs 3
+[ $? -ne 0 ] && fail=1
+node scripts/check-domain-persistence-contract.mjs --selftest \
+  && node scripts/check-domain-persistence-contract.mjs
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[73] New migrations pass feature-14 review; history tables are append-only."
+echo "     INV-TENANCY-030: each table created at/after the review cutoff has static RLS,"
+echo "     USING + WITH CHECK policies, a tenant/school access-path index, a restore note"
+echo "     and, for history tables, a raising BEFORE UPDATE and BEFORE DELETE trigger."
+node scripts/check-migration-review.mjs --selftest && node scripts/check-migration-review.mjs
+[ $? -ne 0 ] && fail=1
+node_test_floor 'migration review mutation proof' scripts/fixtures/migration-review/FR-007.migration-review.test.mjs 16
+[ $? -ne 0 ] && fail=1
+node_test_floor 'history append-only mutation proof' scripts/fixtures/migration-review/FR-015.history-append-only.test.mjs 8
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[74] A local green artifact is never labelled release-ready."
+echo "     INV-VERIFY-092: guarded release labels need five verified receipts from a"
+echo "     configured source; per-channel labels need a verified profile approval."
+node_test_floor 'release label guard' scripts/check-release-label.US-14.6.test.mjs 12
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[82] Country evidence stays falsifiable until the evidence runner accepts it (INV-VERIFY-093)."
+echo "     Feature 11: every docs/product/country-evidence JSON record is validated."
+echo "     An ENABLED label, a personal-data-shaped value, a broken evidential record"
+echo "     or a missing directory fails. A green run admits nothing."
+if ( cd backend && npx --no-install ts-node --transpile-only \
+  ../backend/src/common/country-profiles/evidence-records.cli.ts ); then
+  echo "PASS evidence-records.cli"
+else
+  echo "FAIL: evidence-records.cli (INV-VERIFY-093)"
+  fail=1
+fi
+
+hr; echo "[83] Cross-repo backend contract proofs run where their evidence lives (INV-VERIFY-010)."
+echo "     The canonical backend receipt mounts only backend/. Assertions that read"
+echo "     supabase/, docs/, apps/ or other repository files run here instead, where"
+echo "     a missing file throws. Floors equal the exact number of moved tests."
+node_test_floor 'cross-repo migration DDL contracts' \
+  scripts/cross-repo-contracts/migration-text-contracts.test.mjs 4
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo inbound callback edge functions' \
+  scripts/cross-repo-contracts/inbound-provider-callback-edge.test.mjs 6
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo academic-versions--FR-021.cohort-capacity-guard' \
+  scripts/cross-repo-contracts/academic-versions--FR-021.cohort-capacity-guard.test.mjs 4
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo assets--asset-register-cells' \
+  scripts/cross-repo-contracts/assets--asset-register-cells.test.mjs 8
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo domain-persistence--FR-016.decimal-string-contract' \
+  scripts/cross-repo-contracts/domain-persistence--FR-016.decimal-string-contract.test.mjs 8
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo identity--identity-FR-023-FR-016-FR-013-records' \
+  scripts/cross-repo-contracts/identity--identity-FR-023-FR-016-FR-013-records.test.mjs 12
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo institution-rules--institution-rules-sc-004' \
+  scripts/cross-repo-contracts/institution-rules--institution-rules-sc-004.test.mjs 57
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo library--library-offline-boundary' \
+  scripts/cross-repo-contracts/library--library-offline-boundary.test.mjs 3
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo assets--FR-009.stock-projection-backfill' \
+  scripts/cross-repo-contracts/assets--FR-009.stock-projection-backfill.test.mjs 5
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo audit--platform-audit-fr-004-fr-007' \
+  scripts/cross-repo-contracts/audit--platform-audit-fr-004-fr-007.test.mjs 1
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo auth-ceremonies--fr-002-password-ceremony' \
+  scripts/cross-repo-contracts/auth-ceremonies--fr-002-password-ceremony.test.mjs 1
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo auth--web-credentials--fr-008-unsafe-cookie-request-policy' \
+  scripts/cross-repo-contracts/auth--web-credentials--fr-008-unsafe-cookie-request-policy.test.mjs 1
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo auth--web-credentials--fr-012-refresh-cas-terminal-fence' \
+  scripts/cross-repo-contracts/auth--web-credentials--fr-012-refresh-cas-terminal-fence.test.mjs 1
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo clinical-billing--clinical-billing.FR-008' \
+  scripts/cross-repo-contracts/clinical-billing--clinical-billing.FR-008.test.mjs 1
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo clinical-medication--clinical-medication.FR-001' \
+  scripts/cross-repo-contracts/clinical-medication--clinical-medication.FR-001.test.mjs 1
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo common--graph-provider-data-exchange-fr-003' \
+  scripts/cross-repo-contracts/common--graph-provider-data-exchange-fr-003.test.mjs 1
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo export--cohort-export-us-52-3-fr-011-fr-018' \
+  scripts/cross-repo-contracts/export--cohort-export-us-52-3-fr-011-fr-018.test.mjs 1
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo files--lifecycle--fr-007-capability-custody' \
+  scripts/cross-repo-contracts/files--lifecycle--fr-007-capability-custody.test.mjs 1
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo finance-adjustments--legacy--FR-009.legacy-currency' \
+  scripts/cross-repo-contracts/finance-adjustments--legacy--FR-009.legacy-currency.test.mjs 1
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo finance-adjustments--rows--FR-013' \
+  scripts/cross-repo-contracts/finance-adjustments--rows--FR-013.test.mjs 4
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo grades--FR-006.grade-max-exact' \
+  scripts/cross-repo-contracts/grades--FR-006.grade-max-exact.test.mjs 1
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo tvet--tvet-placement-result-fr-013' \
+  scripts/cross-repo-contracts/tvet--tvet-placement-result-fr-013.test.mjs 1
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo common--fr-016-fr-017-pin-policy' \
+  scripts/cross-repo-contracts/common--fr-016-fr-017-pin-policy.test.mjs 2
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo common--graph-department-acceptance-rows-fr003-006' \
+  scripts/cross-repo-contracts/common--graph-department-acceptance-rows-fr003-006.test.mjs 1
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo common--graph-domain-persistence-acceptance' \
+  scripts/cross-repo-contracts/common--graph-domain-persistence-acceptance.test.mjs 5
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo common--graph-provider-custody-acceptance' \
+  scripts/cross-repo-contracts/common--graph-provider-custody-acceptance.test.mjs 1
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo auth--roles.guard' \
+  scripts/cross-repo-contracts/auth--roles.guard.test.mjs 1
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo session-replay--us-42-8-replay-off-by-default' \
+  scripts/cross-repo-contracts/session-replay--us-42-8-replay-off-by-default.test.mjs 3
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo staff--us-17-1-payroll-separation' \
+  scripts/cross-repo-contracts/staff--us-17-1-payroll-separation.test.mjs 3
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo staff--fr-012-hr-payroll-separation' \
+  scripts/cross-repo-contracts/staff--fr-012-hr-payroll-separation.test.mjs 1
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo staff--payroll--payroll-register-cells' \
+  scripts/cross-repo-contracts/staff--payroll--payroll-register-cells.test.mjs 2
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo staff--work-leave--FR-012.leave-ledger' \
+  scripts/cross-repo-contracts/staff--work-leave--FR-012.leave-ledger.test.mjs 2
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo tenancy-lifecycle--tenancy-acceptance.FR-001' \
+  scripts/cross-repo-contracts/tenancy-lifecycle--tenancy-acceptance.FR-001.test.mjs 2
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo grades--scale-trigram-search.pglite' \
+  scripts/cross-repo-contracts/grades--scale-trigram-search.pglite.test.mjs 1
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo queues--scale-job-dead-letter.pglite' \
+  scripts/cross-repo-contracts/queues--scale-job-dead-letter.pglite.test.mjs 1
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo identity--identity-FR-012-US-21.8-propagation' \
+  scripts/cross-repo-contracts/identity--identity-FR-012-US-21.8-propagation.test.mjs 3
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo common--workflow-contract--FR-004.transition-record' \
+  scripts/cross-repo-contracts/common--workflow-contract--FR-004.transition-record.test.mjs 3
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[84] Backend jest suites that read repository files run on the host (INV-VERIFY-010)."
+echo "     The canonical backend receipt mounts only backend/, so tests that read"
+echo "     supabase/, docs/ or other files outside it live in *.repo-contract.test.ts"
+echo "     (not collected there) and run here via jest.repo-contract.config.js, where"
+echo "     a missing file throws. The floor equals the exact number of moved tests."
+jest_repo_contract_floor() { # jest_repo_contract_floor <floor>
+  _jr_out=$(cd backend && npx jest -c jest.repo-contract.config.js --silent 2>&1)
+  _jr_status=$?
+  _jr_total=$(printf '%s\n' "$_jr_out" | sed -n 's/^Tests:.* \([0-9][0-9]*\) total.*/\1/p' | tail -1)
+  _jr_pass=$(printf '%s\n' "$_jr_out" | sed -n 's/^Tests:.* \([0-9][0-9]*\) passed.*/\1/p' | tail -1)
+  _jr_total=${_jr_total:-0}; _jr_pass=${_jr_pass:-0}
+  if [ "$_jr_status" -ne 0 ] || [ "$_jr_total" -lt "$1" ] || [ "$_jr_pass" -ne "$_jr_total" ]; then
+    echo "FAIL: backend repo-contract jest (exit $_jr_status, $_jr_pass/$_jr_total, floor $1):"
+    printf '%s\n' "$_jr_out" | tail -n 60
+    return 1
+  fi
+  echo "PASS ($_jr_pass/$_jr_total, floor $1)"
+  return 0
+}
+jest_repo_contract_floor 65
+[ $? -ne 0 ] && fail=1
+
+# Feature 80 supply-chain gates [75]-[81]. Every scanner below proves a
+# non-empty population per target and none ends in a concealed success: a
+# removed target, a zero population, a scanner error or an expired exception
+# FAILS (FR-012, US-80.3). Scratch directories come from mktemp; they are removed
+# on success and kept (path echoed) on failure so the evidence can be read.
+sc_scratch() { # sc_scratch <label>: prints a fresh scratch directory or nothing
+  _sc_dir=$(mktemp -d "${TMPDIR:-/tmp}/brightpath-$1.XXXXXX" 2>/dev/null)
+  if [ -n "$_sc_dir" ] && [ -d "$_sc_dir" ]; then printf '%s\n' "$_sc_dir"; fi
+}
+
+hr; echo "[75] No secret-shaped variable carries a public build prefix (INV-SEC-065)."
+echo "     FR-007: VITE_, NEXT_PUBLIC_ and EXPO_PUBLIC_ values are compiled into"
+echo "     browser bundles. Workflows, portal and marketing sources and the env"
+echo "     examples are scanned with a floor per root; a missing root or example"
+echo "     file is a removed target and fails."
+node_test_floor 'FR-007 public-prefix scanner rules and per-root floors' \
+  scripts/feature-80-fr-007-public-secret-prefix.test.mjs 7
+[ $? -ne 0 ] && fail=1
+node scripts/check-public-secret-prefix.mjs
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[76] Client builds with server-secret canaries leak no canary (INV-SEC-066)."
+echo "     FR-010: one random canary per server-secret name from the committed env"
+echo "     examples; portal and marketing are built with them and every artifact"
+echo "     plus its build log is scanned raw, base64, hex and URL-encoded (large files"
+echo "     in overlapping chunks, never skipped). A failed build, an empty log or an"
+echo "     empty artifact proves nothing and fails."
+node_test_floor 'FR-010 canary generation, encodings and target floors' \
+  scripts/feature-80-fr-010-secret-canary.test.mjs 10
+[ $? -ne 0 ] && fail=1
+SC_CANARY_DIR=$(sc_scratch canary-build)
+if [ -z "$SC_CANARY_DIR" ]; then
+  echo "FAIL: could not allocate the canary build directory."
+  fail=1
+else
+  if node scripts/secret-canary-scan.mjs build --out "$SC_CANARY_DIR"; then
+    rm -rf "$SC_CANARY_DIR"
+  else
+    echo "     Canary build logs and artifacts kept for inspection: $SC_CANARY_DIR"
+    fail=1
+  fi
+fi
+
+hr; echo "[77] Supply-chain exceptions expire to failure; the workspace audit gates at HIGH (INV-SEC-067)."
+echo "     FR-011/FR-012/US-80.3: security/supply-chain-exceptions.json is the only"
+echo "     exception channel. An expired or incomplete entry fails, an advisory muted"
+echo "     in package.json pnpm.auditConfig without a live entry fails, and the"
+echo "     production pnpm audit fails on a missing lockfile, a scanner error, a zero"
+echo "     population, an unknown severity or an uncovered HIGH/CRITICAL finding."
+node_test_floor 'FR-012 scanner-evidence adapter and muted-advisory rules' \
+  scripts/feature-80-fr-012-scanner-evidence.test.mjs 9
+[ $? -ne 0 ] && fail=1
+node_test_floor 'US-80.3 removed target and expired exception fail the CLI' \
+  scripts/feature-80-us-80-3-scans-cannot-pass-silently.test.mjs 9
+[ $? -ne 0 ] && fail=1
+SC_AUDIT_DIR=$(sc_scratch pnpm-audit)
+if [ -z "$SC_AUDIT_DIR" ]; then
+  echo "FAIL: could not allocate the pnpm audit report directory."
+  fail=1
+else
+  pnpm audit --prod --json > "$SC_AUDIT_DIR/pnpm-audit.json" 2> "$SC_AUDIT_DIR/pnpm-audit.err"
+  SC_AUDIT_STATUS=$?
+  node scripts/check-supply-chain-exceptions.mjs \
+    --pnpm-audit "$SC_AUDIT_DIR/pnpm-audit.json" --audit-status "$SC_AUDIT_STATUS" --threshold HIGH
+  if [ $? -ne 0 ]; then
+    echo "     pnpm audit exit $SC_AUDIT_STATUS; last stderr lines:"
+    tail -n 20 "$SC_AUDIT_DIR/pnpm-audit.err"
+    echo "     Audit report kept for inspection: $SC_AUDIT_DIR"
+    fail=1
+  else
+    rm -rf "$SC_AUDIT_DIR"
+  fi
+fi
+
+hr; echo "[78] Security overrides agree between the root and backend manifests (INV-STRUCT-005)."
+echo "     FR-021: package.json pnpm.overrides and backend/package.json overrides"
+echo "     must pin the same specifier for every shared package. Each manifest must"
+echo "     contribute overrides; an emptied block is a removed target, not agreement."
+node_test_floor 'FR-021 cross-manifest override rules and manifest floors' \
+  scripts/feature-80-fr-021-override-consistency.test.mjs 6
+[ $? -ne 0 ] && fail=1
+node scripts/check-override-consistency.mjs
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[79] Every deployable surface yields a CycloneDX 1.5 SBOM bound to its lockfile (INV-SEC-068)."
+echo "     FR-022/O-80-6: the exact pinned @cyclonedx/cyclonedx-npm generates one SBOM"
+echo "     per surface; verify fails on a missing SBOM, wrong format, zero components"
+echo "     or a lockfile digest different from the committed lockfile."
+node_test_floor 'FR-022 SBOM evaluation, lockfile binding and surface floor' \
+  scripts/feature-80-fr-022-sbom.test.mjs 7
+[ $? -ne 0 ] && fail=1
+SC_SBOM_DIR=$(sc_scratch sbom)
+if [ -z "$SC_SBOM_DIR" ]; then
+  echo "FAIL: could not allocate the SBOM directory."
+  fail=1
+else
+  if node scripts/sbom.mjs all "$SC_SBOM_DIR"; then
+    rm -rf "$SC_SBOM_DIR"
+  else
+    echo "     SBOM output kept for inspection: $SC_SBOM_DIR"
+    fail=1
+  fi
+fi
+
+hr; echo "[80] Build provenance binds exact artifact digests to protected-branch source (INV-SEC-069)."
+echo "     FR-013/FR-014: a rebuilt artifact with identical file names, a wrong-branch"
+echo "     record and an unrecorded surface are rejected. record refuses a branch other"
+echo "     than main/dev by design, so it runs in security.yml on main; locally the"
+echo "     rule proofs below run, with a floor, for every supply-chain script."
+node_test_floor 'Feature 80 supply-chain rule proofs (FR-007/010/011/012/013/021/022)' \
+  scripts/feature-80-supply-chain.test.mjs 6
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[81] Container and IaC scans prove a non-empty tracked population and fail closed (INV-SEC-071)."
+echo "     FR-012/US-80.3: the pinned Trivy release (exact version, embedded checks)"
+echo "     scans the tracked Dockerfiles; compose files"
+echo "     and workflow YAML are scanned by the BP-IAC rules. A removed target, a zero"
+echo "     population, a missing/empty report, a scanner error, an uncovered HIGH or"
+echo "     an expired exception fails. A missing or wrong-version scanner FAILS; it is"
+echo "     never read as a pass."
+node_test_floor 'FR-012/US-80.3 container and IaC scan rules' \
+  scripts/feature-80-fr-012-container-iac-scan.test.mjs 10
+[ $? -ne 0 ] && fail=1
+echo "     SEC-F7/F17/F23/F10/F11: monitoring and data ports bind 127.0.0.1, no secret has a compose default,"
+echo "     monitoring .env is mode 600, and the DB backup workflow uploads only age ciphertext."
+node_test_floor 'ops hardening: loopback ports, no default secrets, private .env, encrypted backup artifact' \
+  scripts/sec-ops-hardening.test.mjs 9
+[ $? -ne 0 ] && fail=1
+SC_TRIVY_WANT=$(node -e "import('./scripts/check-container-iac-scan.mjs').then(m=>console.log(m.TRIVY_VERSION))" 2>/dev/null)
+SC_TRIVY_HAVE=$(trivy --version 2>/dev/null | awk '/^Version:/ {print $2; exit}')
+if [ -z "$SC_TRIVY_WANT" ]; then
+  echo "FAIL: could not read the pinned Trivy version from scripts/check-container-iac-scan.mjs."
+  fail=1
+elif ! command -v trivy >/dev/null 2>&1; then
+  echo "FAIL: trivy is not installed; the container/IaC scan did not run (install Trivy $SC_TRIVY_WANT)."
+  fail=1
+elif [ "$SC_TRIVY_HAVE" != "$SC_TRIVY_WANT" ]; then
+  echo "FAIL: trivy ${SC_TRIVY_HAVE:-unknown} found; the gate is pinned to $SC_TRIVY_WANT."
+  fail=1
+else
+  SC_TRIVY_DIR=$(sc_scratch trivy-config)
+  if [ -z "$SC_TRIVY_DIR" ]; then
+    echo "FAIL: could not allocate the Trivy report directory."
+    fail=1
+  else
+    trivy config --skip-check-update --quiet --format json \
+      --output "$SC_TRIVY_DIR/trivy-config.json" \
+      --skip-dirs '**/node_modules' . 2> "$SC_TRIVY_DIR/trivy.err"
+    SC_TRIVY_STATUS=$?
+    if node scripts/check-container-iac-scan.mjs \
+        --trivy-report "$SC_TRIVY_DIR/trivy-config.json" --trivy-status "$SC_TRIVY_STATUS" --threshold HIGH; then
+      rm -rf "$SC_TRIVY_DIR"
+    else
+      echo "     trivy exit $SC_TRIVY_STATUS; last stderr lines:"
+      tail -n 20 "$SC_TRIVY_DIR/trivy.err"
+      echo "     Trivy report kept for inspection: $SC_TRIVY_DIR"
+      fail=1
+    fi
+  fi
 fi
 
 hr

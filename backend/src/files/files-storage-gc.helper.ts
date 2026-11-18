@@ -128,6 +128,86 @@ export async function purgeStoredObject(
   }
 }
 
+/** Structural view of the storage client the durable cleanup needs. */
+export interface StorageRemoveListClient {
+  storage: {
+    from(bucket: string): {
+      remove(
+        paths: string[],
+      ): Promise<{ data?: unknown; error: { message: string } | null }>;
+      list(
+        folder: string,
+        options: { search: string; limit: number },
+      ): Promise<{
+        data: Array<{ name: string }> | null;
+        error: { message: string } | null;
+      }>;
+    };
+  };
+}
+
+/**
+ * Result of removing one exact object for the durable cleanup (FR-008).
+ * - `removed`       — remove succeeded AND a follow-up listing proves absence.
+ * - `already-absent`— the object was not there before this removal attempt.
+ * - `failed`        — the provider refused; bytes are presumed still present.
+ * - `indeterminate` — no trustworthy answer (thrown/timed-out call, or the
+ *                     listing could not be read): never reported as purged.
+ */
+export type ExactRemoveOutcome =
+  | 'removed'
+  | 'already-absent'
+  | 'failed'
+  | 'indeterminate';
+
+function splitStoragePath(path: string): { folder: string; name: string } {
+  const slash = path.lastIndexOf('/');
+  return slash < 0
+    ? { folder: '', name: path }
+    : { folder: path.slice(0, slash), name: path.slice(slash + 1) };
+}
+
+async function objectPresent(
+  client: StorageRemoveListClient,
+  bucket: string,
+  path: string,
+): Promise<boolean | null> {
+  const { folder, name } = splitStoragePath(path);
+  const { data, error } = await client.storage
+    .from(bucket)
+    .list(folder, { search: name, limit: 100 });
+  if (error || !data) return null;
+  return data.some((entry) => entry.name === name);
+}
+
+/**
+ * Remove EXACTLY one already-validated storage key and verify the outcome.
+ *
+ * Exactly one path is ever passed to remove(), so this can never delete
+ * another object. Absence is confirmed by listing afterwards, so a provider
+ * that answers "ok" without removing, or a lost response, can never be
+ * reported as a purge. The caller must have run assertSafeTenantPath first.
+ * Never throws.
+ */
+export async function removeExactStoredObject(
+  client: StorageRemoveListClient,
+  bucket: string,
+  path: string,
+): Promise<ExactRemoveOutcome> {
+  try {
+    const before = await objectPresent(client, bucket, path);
+    if (before === null) return 'indeterminate';
+    if (before === false) return 'already-absent';
+    const { error } = await client.storage.from(bucket).remove([path]);
+    if (error) return 'failed';
+    const after = await objectPresent(client, bucket, path);
+    if (after === null) return 'indeterminate';
+    return after ? 'failed' : 'removed';
+  } catch {
+    return 'indeterminate';
+  }
+}
+
 /**
  * Days a soft-deleted file stays recoverable before the reaper destroys its
  * bytes. The published API contract (files-management.controller DELETE) states
@@ -195,6 +275,14 @@ export async function softDeleteFileRecord(
 }
 
 /**
+ * LEGACY — no longer scheduled. Feature 15 FR-008 migrated the file-purge cron
+ * onto the durable cleanup contract (`POST /internal/files/cleanup`,
+ * usage/files-cleanup.service.ts); `GET /internal/cron/file-purge` now
+ * delegates there and is denied before any claim while OWNER-FILE-001 holds.
+ * Legacy `file_records` rows reach cleanup only after the D3-FILE-BACKFILL
+ * labels them into `file_objects`; this function is kept, unreferenced by any
+ * route, until that backfill retires the table (no parallel second purge).
+ *
  * The reaper the original code's comment promised and never had.
  *
  * Destroys the storage objects of records soft-deleted longer ago than the
@@ -236,20 +324,26 @@ export async function purgeExpiredFileObjects(args: {
   // retained indefinitely, which is the exact bug this reaper exists to fix.
   // Rows that cannot be attempted no longer consume the batch budget; the scan
   // walks past them (bounded) until batchSize rows have actually been attempted.
-  const due: Array<{ id: string; path: string; tenant_id: string }> = [];
+  type DueRow = {
+    id: string;
+    path: string;
+    tenant_id: string;
+    promoted_path: string | null;
+  };
+  const due: DueRow[] = [];
   let cursor: string | null = null;
   let skipped = 0;
   for (let page = 0; page < FILE_PURGE_MAX_SCAN_PAGES; page++) {
-    const rows: Array<{ id: string; path: string; tenant_id: string }> =
-      await prisma.file_records.findMany({
-        where: {
-          deleted_at: { not: null, lt: cutoff },
-          ...(cursor ? { id: { gt: cursor } } : {}),
-        },
-        select: { id: true, path: true, tenant_id: true },
-        orderBy: { id: 'asc' },
-        take: batchSize,
-      });
+    const rows: DueRow[] = await prisma.file_records.findMany({
+      where: {
+        deleted_at: { not: null, lt: cutoff },
+        ...(cursor ? { id: { gt: cursor } } : {}),
+      },
+      // Feature 73: the promoted immutable copy is reaped with the staging bytes.
+      select: { id: true, path: true, tenant_id: true, promoted_path: true },
+      orderBy: { id: 'asc' },
+      take: batchSize,
+    });
     if (rows.length === 0) break;
     cursor = rows[rows.length - 1].id;
     for (const r of rows) {
@@ -273,6 +367,23 @@ export async function purgeExpiredFileObjects(args: {
   let purged = 0;
   let failed = 0;
   for (const row of due) {
+    // Feature 73 FR-008: a promoted copy is purged first; any failure keeps
+    // the row (the only pointer to the copy) for the next sweep.
+    const promotedOutcome =
+      row.promoted_path && isPurgeablePath(row.promoted_path, row.tenant_id)
+        ? await purgeStoredObject({
+            prisma,
+            client,
+            logger,
+            bucket,
+            tenantId: row.tenant_id,
+            path: row.promoted_path,
+          })
+        : 'purged';
+    if (promotedOutcome === 'failed') {
+      failed++;
+      continue;
+    }
     const outcome = await purgeStoredObject({
       prisma,
       client,

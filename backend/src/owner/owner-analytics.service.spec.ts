@@ -68,12 +68,9 @@ describe('OwnerAnalyticsService', () => {
         // `cancelled` (written off, total_amount retained) invoice must not
         // inflate the denominator behind collection_rate.
         status: { in: ['pending', 'partial', 'overdue', 'paid'] },
-        // …and ONE denomination. The default currency also admits the legacy
-        // NULL rows written before invoices.currency had a default.
-        OR: [
-          { currency: { equals: 'KES', mode: 'insensitive' } },
-          { currency: null },
-        ],
+        // …and ONE denomination. Feature 19 FR-009: a NULL currency matches
+        // no currency, so legacy unit-less rows are never folded into KES.
+        currency: { equals: 'KES', mode: 'insensitive' },
       });
       // Total count scopes entries by the related record's attendance date.
       expect(
@@ -270,7 +267,9 @@ describe('OwnerAnalyticsService', () => {
       });
     });
 
-    it('admits legacy NULL rows for the default currency', async () => {
+    // Feature 19 FR-009 (BP-GLOBAL-AC-006): there is no default currency; a
+    // NULL row is unresolved and forms no part of a KES total.
+    it('excludes legacy NULL-currency rows even for a KES tenant', async () => {
       mockPrisma.tenants.findUnique.mockResolvedValueOnce({ currency: 'KES' });
       mockPrisma.attendance_entries.count.mockResolvedValue(0);
       mockPrisma.invoices.aggregate.mockResolvedValue({
@@ -279,12 +278,9 @@ describe('OwnerAnalyticsService', () => {
 
       await service.getAggregatedMetrics(mockTenantId);
 
-      expect(
-        mockPrisma.invoices.aggregate.mock.calls.at(-1)?.[0].where.OR,
-      ).toEqual([
-        { currency: { equals: 'KES', mode: 'insensitive' } },
-        { currency: null },
-      ]);
+      const where = mockPrisma.invoices.aggregate.mock.calls.at(-1)?.[0].where;
+      expect(where.currency).toEqual({ equals: 'KES', mode: 'insensitive' });
+      expect(where.OR).toBeUndefined();
     });
   });
 

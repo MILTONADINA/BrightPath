@@ -9,6 +9,7 @@ import 'package:brightpath_api/src/model/passkey_user_entity_dto.dart';
 import 'package:built_collection/built_collection.dart';
 import 'package:brightpath_api/src/model/passkey_algorithm_dto.dart';
 import 'package:brightpath_api/src/model/passkey_authenticator_selection_dto.dart';
+import 'package:built_value/json_object.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -25,6 +26,8 @@ part 'passkey_registration_public_key_dto.g.dart';
 /// * [authenticatorSelection]
 /// * [timeout]
 /// * [attestation]
+/// * [extensions] - WebAuthn client extension inputs (for example credProps)
+/// * [hints] - WebAuthn hints
 @BuiltValue()
 abstract class PasskeyRegistrationPublicKeyDto
     implements
@@ -56,6 +59,14 @@ abstract class PasskeyRegistrationPublicKeyDto
   @BuiltValueField(wireName: r'attestation')
   PasskeyRegistrationPublicKeyDtoAttestationEnum? get attestation;
   // enum attestationEnum {  none,  direct,  enterprise,  };
+
+  /// WebAuthn client extension inputs (for example credProps)
+  @BuiltValueField(wireName: r'extensions')
+  JsonObject? get extensions;
+
+  /// WebAuthn hints
+  @BuiltValueField(wireName: r'hints')
+  BuiltList<String>? get hints;
 
   PasskeyRegistrationPublicKeyDto._();
 
@@ -137,6 +148,20 @@ class _$PasskeyRegistrationPublicKeyDtoSerializer
         specifiedType: const FullType(
           PasskeyRegistrationPublicKeyDtoAttestationEnum,
         ),
+      );
+    }
+    if (object.extensions != null) {
+      yield r'extensions';
+      yield serializers.serialize(
+        object.extensions,
+        specifiedType: const FullType(JsonObject),
+      );
+    }
+    if (object.hints != null) {
+      yield r'hints';
+      yield serializers.serialize(
+        object.hints,
+        specifiedType: const FullType(BuiltList, [FullType(String)]),
       );
     }
   }
@@ -227,6 +252,20 @@ class _$PasskeyRegistrationPublicKeyDtoSerializer
             ),
           ) as PasskeyRegistrationPublicKeyDtoAttestationEnum;
           result.attestation = valueDes;
+          break;
+        case r'extensions':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(JsonObject),
+          ) as JsonObject;
+          result.extensions = valueDes;
+          break;
+        case r'hints':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [FullType(String)]),
+          ) as BuiltList<String>;
+          result.hints.replace(valueDes);
           break;
         default:
           unhandled.add(key);

@@ -35,7 +35,6 @@ const BILLING_ROLES = [
   UserRole.OWNER,
   UserRole.FINANCE,
   UserRole.BURSAR,
-  UserRole.PLATFORM_ADMIN,
 ];
 /** Tenant subscription reads plus guarded global catalog aliases. */
 @ApiTags('Finance')

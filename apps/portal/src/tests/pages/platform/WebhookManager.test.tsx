@@ -4,7 +4,6 @@ import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
-const testMutate = vi.fn();
 const webhookRow = {
   id: 'wh-1',
   name: 'Slack',
@@ -19,7 +18,6 @@ vi.mock('@/hooks/usePlatformSettings', () => ({
   usePlatformSettingsValue: () => ({ data: [webhookRow], isLoading: false, error: null }),
   useSavePlatformSettingsArrayItem: () => ({ mutate: vi.fn(), isPending: false }),
   useDeletePlatformSettingsArrayItem: () => ({ mutate: vi.fn(), isPending: false }),
-  useTestPlatformWebhook: () => ({ mutate: testMutate, isPending: false, variables: undefined }),
 }));
 
 vi.mock('react-router-dom', async () => {
@@ -78,7 +76,6 @@ const wrap = (ui: React.ReactElement) => render(
 
 describe('WebhookManager', () => {
   beforeEach(() => {
-    testMutate.mockClear();
   });
 
   it('renders without crashing', () => {
@@ -86,10 +83,9 @@ describe('WebhookManager', () => {
     expect(container).toBeTruthy();
   });
 
-  it('Test button triggers the real server-side test mutation (no faked 200 OK)', () => {
-    const { getByLabelText } = wrap(<WebhookManager />);
-    fireEvent.click(getByLabelText('Test Slack'));
-    expect(testMutate).toHaveBeenCalledWith('wh-1');
+  it('offers no webhook test action (feature 76 FR-001: the probe is unadmitted)', () => {
+    const { queryByLabelText } = wrap(<WebhookManager />);
+    expect(queryByLabelText('Test Slack')).toBeNull();
   });
 
   it('does not claim automatic dispatch state that no dispatcher implements', () => {

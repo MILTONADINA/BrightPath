@@ -1,4 +1,4 @@
-import { PrismaService } from '../prisma/prisma.service';
+import { JoinableDbClient } from '../common/joined-transaction.helper';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
@@ -48,7 +48,7 @@ const pairKey = (studentId: string, classId: string) =>
 export async function canonicalizeAssessmentGradeRefs<
   T extends AssessmentLinkedGrade,
 >(
-  prisma: PrismaService,
+  prisma: JoinableDbClient,
   grades: T[],
   tenantId: string,
   options: CanonicalizeOptions,
@@ -125,7 +125,7 @@ export async function canonicalizeAssessmentGradeRefs<
  * shares the same term-aware enrollment rules without a second assessment read.
  */
 export async function resolveAssessmentGradeSections(
-  prisma: PrismaService,
+  prisma: JoinableDbClient,
   grades: readonly Pick<
     AssessmentLinkedGrade,
     'student_id' | 'assessment_id'

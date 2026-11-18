@@ -1,10 +1,12 @@
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { endTenantAssuranceInTransaction } from '../security/factor-removal-revocation.helper';
 import {
   assertScopeCoversOrganization,
   type ActorOrganizationScope,
 } from '../common/organization-scope.helper';
+import { bumpPrincipalAuthority } from '../tenancy-lifecycle/authority-generation-bump.helper';
 
 const HOD_ROLES = ['hod', 'hod_tvet'];
 const ACTIVE_EMPLOYMENT = ['active', 'probation', 'on_leave'];
@@ -99,7 +101,7 @@ async function retireUnscopedHodRole(
   ]);
   if (openAssignments || headedDepartments) return;
 
-  await tx.user_roles.deleteMany({
+  const removed = await tx.user_roles.deleteMany({
     where: {
       tenant_id: tenantId,
       user_id: userId,
@@ -114,6 +116,14 @@ async function retireUnscopedHodRole(
         : {}),
     },
   });
+  // Feature 42 FR-016: role removal ends the tenant-scope assurance.
+  if (removed.count > 0) {
+    await endTenantAssuranceInTransaction(tx, { userId, tenantId });
+  }
+  if (removed.count > 0) {
+    // FR-003: the retired HOD role stops authorizing at the next request.
+    await bumpPrincipalAuthority(tx, { tenantId, principalId: userId, reason: 'ASSIGNMENT', actorUserId: null });
+  }
 }
 
 export async function assignPrincipalHod(

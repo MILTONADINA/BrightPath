@@ -158,12 +158,21 @@ describe('OrganizationBillingWriteService', () => {
       prisma.subscription_invoices.findFirst.mockResolvedValue({
         ...invoice,
         status: null,
-        currency: null,
         tax_amount: null,
         line_items: { not: 'an array' },
       });
       const res = await service.invoiceDownloadUrl('u1', 'inv-1', 't1');
       expect(res.url).toMatch(/^data:application\/pdf;base64,/);
+    });
+
+    it('feature 19 FR-009: refuses an invoice with no explicit currency instead of defaulting one', async () => {
+      prisma.subscription_invoices.findFirst.mockResolvedValue({
+        ...invoice,
+        currency: null,
+      });
+      await expect(
+        service.invoiceDownloadUrl('u1', 'inv-1', 't1'),
+      ).rejects.toMatchObject({ code: 'FINANCE.CURRENCY.UNRESOLVED' });
     });
 
     it('labels items with a non-string description as "Item"', async () => {

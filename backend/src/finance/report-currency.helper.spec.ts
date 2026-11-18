@@ -4,7 +4,6 @@ import {
   LedgerGroup,
 } from './report-currency.helper';
 import { Prisma } from '@prisma/client';
-import { DEFAULT_CURRENCY } from './currency-default';
 
 const g = (
   status: string | null,
@@ -28,14 +27,16 @@ describe('foldLedgerGroups', () => {
 
   // The whole point of the fix: the report used to send amounts with NO
   // currency, so the portal formatted a KES ledger as USD.
-  it('treats a NULL currency as the school default, not as its own currency', () => {
+  // FR-009: NULL is unresolved — its own bucket, never folded into KES.
+  it('keeps a NULL currency as its own unresolved bucket, never KES', () => {
     const f = foldLedgerGroups([
       g('paid', null, 100, 100),
       g('pending', 'KES', 100, 0),
     ]);
-    expect(f.currency).toBe(DEFAULT_CURRENCY);
-    expect(f.currency).toBe('KES');
-    expect(f.mixedCurrency).toBe(false);
+    expect(f.currency).toBeNull();
+    expect(f.mixedCurrency).toBe(true);
+    expect(f.totalExpected).toBeNull();
+    expect(f.currencyTotals.map((t) => t.currency)).toEqual(['KES', null]);
   });
 
   // A NULL currency alongside a NON-default one is the only case that can tell
@@ -62,9 +63,9 @@ describe('foldLedgerGroups', () => {
     expect(f.mixedCurrency).toBe(true);
   });
 
-  it('falls back to the school default for an empty term', () => {
+  it('reports no currency for an empty term when none is configured', () => {
     const f = foldLedgerGroups([]);
-    expect(f.currency).toBe(DEFAULT_CURRENCY);
+    expect(f.currency).toBeNull();
     expect(f.mixedCurrency).toBe(false);
     expect(f.collectionRate).toBe('0.0');
   });

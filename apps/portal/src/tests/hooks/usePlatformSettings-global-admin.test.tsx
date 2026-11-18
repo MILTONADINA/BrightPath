@@ -19,11 +19,6 @@ vi.mock('@/lib/audit/auditLogger', () => ({
 
 vi.mock('@/lib/api/platform', () => ({
   savePlatformSettingsValue: vi.fn().mockResolvedValue(undefined),
-  testPlatformWebhook: vi.fn().mockResolvedValue({
-    ok: true,
-    status: 204,
-    latencyMs: 5,
-  }),
 }));
 
 vi.mock('sonner', () => ({
@@ -34,7 +29,6 @@ import { logAuditEvent } from '@/lib/audit/auditLogger';
 import * as platformApi from '@/lib/api/platform';
 import {
   useSavePlatformSettingsValue,
-  useTestPlatformWebhook,
 } from '@/hooks/usePlatformSettings/settings-json';
 
 function wrapper() {
@@ -53,24 +47,17 @@ describe('global platform-admin settings hooks', () => {
     const save = renderHook(() => useSavePlatformSettingsValue(), {
       wrapper: wrapper(),
     });
-    const webhook = renderHook(() => useTestPlatformWebhook(), {
-      wrapper: wrapper(),
-    });
 
     await act(async () => {
       await save.result.current.mutateAsync({
         key: 'backup_history',
         value: [],
       });
-      await webhook.result.current.mutateAsync('webhook-global');
     });
 
     expect(platformApi.savePlatformSettingsValue).toHaveBeenCalledWith(
       'backup_history',
       [],
-    );
-    expect(platformApi.testPlatformWebhook).toHaveBeenCalledWith(
-      'webhook-global',
     );
     expect(logAuditEvent).toHaveBeenCalledWith(
       expect.objectContaining({

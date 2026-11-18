@@ -44,7 +44,7 @@ describe('bulk report roster pagination', () => {
     const roster = await fetchClassEnrollmentsForReports('class-1');
 
     expect(roster).toHaveLength(101);
-    expect(roster.at(-1)).toMatchObject({
+    expect(roster[roster.length - 1]).toMatchObject({
       student_id: 'student-101',
       student_name: 'PAGE TWO 101',
       student_number: 'ADM-101',

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -46,7 +46,7 @@ vi.mock('@/components/ui/separator', () => ({
 }));
 
 vi.mock('@/components/ui/radio-group', () => ({
-  RadioGroup: ({ children, value, onValueChange }: any) => (
+  RadioGroup: ({ children, value }: any) => (
     <div data-testid="radio-group" data-value={value}>{children}</div>
   ),
   RadioGroupItem: ({ value, id }: any) => (

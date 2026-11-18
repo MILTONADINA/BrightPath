@@ -1,0 +1,143 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:uuid/uuid.dart';
+
+import '../../../core/auth/auth_service.dart';
+import '../../../core/offline/connectivity_monitor.dart';
+import '../../../core/offline/sync_enqueue.dart';
+import '../../../core/offline/sync_owner_capture.dart';
+import '../../../core/offline/sync_queue.dart';
+import '../../../core/offline/sync_replay_scope.dart';
+import '../../../core/offline/sync_service.dart' show syncQueueProvider;
+import '../data/observation_operation.dart';
+import '../providers/round_providers.dart';
+
+/// Result of recording one checkpoint observation.
+class ObservationSaveResult {
+  final ObservationSyncOutcome outcome;
+  final String? errorMessage;
+
+  const ObservationSaveResult(this.outcome, {this.errorMessage});
+
+  bool get success =>
+      outcome == ObservationSyncOutcome.recorded ||
+      outcome == ObservationSyncOutcome.duplicateReconciled ||
+      outcome == ObservationSyncOutcome.retry;
+
+  bool get savedOffline => outcome == ObservationSyncOutcome.retry;
+
+  String get message => errorMessage ?? observationOutcomeMessage(outcome);
+}
+
+typedef SendObservation = Future<ObservationSyncOutcome> Function(
+  SyncOperation op,
+);
+typedef IdentityRead = String? Function();
+typedef OutboxEnqueue = Future<void> Function(SyncOperation op);
+typedef OutboxSettle = Future<void> Function(String operationId);
+
+/// Records `security_round_observation.record` (FR-010, FR-012). The outbox
+/// record is written FIRST (the commit point), then sent when online; only a
+/// connectivity-class failure keeps it queued. Typed refusals remove it and
+/// tell the officer why. No arbitrary HTTP request is ever queued.
+class ObservationSaveService {
+  static const _uuid = Uuid();
+
+  final SendObservation _send;
+  final bool Function() _isOnline;
+  final OutboxEnqueue _enqueue;
+  final OutboxSettle _complete;
+  final IdentityRead _tenantId;
+  final IdentityRead _userId;
+
+  ObservationSaveService(WidgetRef ref)
+    : _send = _sendFromRef(ref),
+      _isOnline = (() => ref.read(isOnlineProvider)),
+      _enqueue = ref.read(enqueueSyncProvider),
+      _complete = ((id) => ref.read(syncQueueProvider).markCompleted(id)),
+      _tenantId = (() => ref.read(authProvider).tenantId),
+      _userId = (() => ref.read(authProvider).user?.id);
+
+  @visibleForTesting
+  ObservationSaveService.withDeps({
+    required SendObservation send,
+    required bool Function() isOnline,
+    required OutboxEnqueue enqueue,
+    required OutboxSettle complete,
+    required IdentityRead tenantId,
+    required IdentityRead userId,
+  }) : _send = send,
+       _isOnline = isOnline,
+       _enqueue = enqueue,
+       _complete = complete,
+       _tenantId = tenantId,
+       _userId = userId;
+
+  static SendObservation _sendFromRef(WidgetRef ref) => (op) {
+    final decoded = SecurityObservationOperation.decode(op);
+    final reachable = ref.read(securityBackendReachableProvider.notifier);
+    return reachable.track(
+      () => ref
+          .read(roundObservationApiProvider)
+          .recordObservation(decoded.roundId, decoded.body),
+    );
+  };
+
+  Future<ObservationSaveResult> record({
+    required String roundId,
+    required String checkpoint,
+    required String status,
+    required bool locationPresent,
+    List<String>? requiredCheckpoints,
+    DateTime Function() now = DateTime.now,
+  }) async {
+    final label = checkpoint.trim();
+    if (label.isEmpty || label.length > 120) {
+      return const ObservationSaveResult(
+        ObservationSyncOutcome.rejected,
+        errorMessage: 'Choose a checkpoint for this round.',
+      );
+    }
+    if (requiredCheckpoints != null && !requiredCheckpoints.contains(label)) {
+      return const ObservationSaveResult(
+        ObservationSyncOutcome.rejected,
+        errorMessage: 'That checkpoint is not part of this round.',
+      );
+    }
+    final owner = captureSyncOwner(_tenantId, _userId);
+    if (owner == null) {
+      return const ObservationSaveResult(
+        ObservationSyncOutcome.rejected,
+        errorMessage: syncOwnerUnavailableMessage,
+      );
+    }
+    final op = SecurityObservationOperation.build(
+      owner: owner,
+      roundId: roundId,
+      observationId: _uuid.v4(),
+      checkpoint: label,
+      capturedAt: now(),
+      locationPresent: locationPresent,
+      status: status,
+    );
+    try {
+      await _enqueue(op);
+    } catch (error) {
+      return ObservationSaveResult(
+        ObservationSyncOutcome.rejected,
+        errorMessage: error is StateError ? error.message : '$error',
+      );
+    }
+    if (!_isOnline()) {
+      return const ObservationSaveResult(ObservationSyncOutcome.retry);
+    }
+    ObservationSyncOutcome outcome;
+    try {
+      outcome = await runInSyncReplayScope(op, () => _send(op));
+    } catch (error) {
+      outcome = classifyObservationError(error);
+    }
+    if (outcome != ObservationSyncOutcome.retry) await _complete(op.id);
+    return ObservationSaveResult(outcome);
+  }
+}

@@ -39,8 +39,10 @@ interface RawChildInvoiceRow {
 type ChildInvoice = Omit<RawChildInvoiceRow, 'total_amount' | 'amount_paid' | 'balance'> &
   { total_amount: string; paid_amount: string; balance: string };
 
-// Extend the core service object with communication methods
-Object.assign(core, {
+// Extend the core service object with communication methods. Object.assign
+// mutates `core` (so './core' importers see the methods at runtime) and its
+// return type carries them statically.
+const extended = Object.assign(core, {
   /**
    * Get announcements for a tenant.
    *
@@ -285,4 +287,4 @@ Object.assign(core, {
 });
 
 // Re-export the extended service
-export { core as studentPortalServiceExtended };
+export { extended as studentPortalServiceExtended };

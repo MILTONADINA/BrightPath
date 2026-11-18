@@ -68,7 +68,7 @@ export default function BursarDashboard() {
       `${p.students?.first_name ?? ""} ${p.students?.last_name ?? ""}`.trim(),
       p.students?.admission_number ?? "",
       p.payment_method ?? "",
-      p.reference_number ?? "",
+      p.payment_reference ?? "",
       String(p.amount ?? 0),
       p.currency ?? "KES",
       p.created_at ?? "",

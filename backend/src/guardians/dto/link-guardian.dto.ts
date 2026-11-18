@@ -4,6 +4,7 @@ import {
   IsBoolean,
   IsUUID,
   IsOptional,
+  MaxLength,
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
@@ -101,10 +102,12 @@ export class LinkGuardianToStudentDto {
   custody_rights?: CustodyRights;
 
   @ApiPropertyOptional({
+    maxLength: 2000,
     description: 'Additional notes',
     example: 'Lives abroad, available by phone',
   })
   @IsString()
   @IsOptional()
+  @MaxLength(2000)
   notes?: string;
 }

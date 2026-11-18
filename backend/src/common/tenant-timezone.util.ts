@@ -316,7 +316,7 @@ export async function resolveTenantCalendarDateInput(
  * calendar-date semantics the fine/return engines already use.
  */
 export async function startOfTenantLocalDay(
-  prisma: PrismaService,
+  prisma: TenantTimezoneReader,
   tenantId: string,
   at: Date = new Date(),
 ): Promise<Date> {

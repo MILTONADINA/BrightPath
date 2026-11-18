@@ -8,9 +8,24 @@ import { Prisma } from '@prisma/client';
 import { StaffCoreService } from './staff-core.service';
 import { BackendProvisioningPending } from '../common/provisioning-saga.helper';
 
-jest.mock('../entitlements/tenant-seat-quota.helper', () => ({
-  assertTenantSeatAvailable: jest.fn().mockResolvedValue(undefined),
+// Feature 36 FR-002: the staff seat is held/committed through the quota
+// reservation helper inside the staff transaction; this spec fakes the seat
+// ledger and asserts staff behaviour only.
+jest.mock('../tenancy-lifecycle/quota-reservation.helper', () => ({
+  ...jest.requireActual('../tenancy-lifecycle/quota-reservation.helper'),
+  holdSeatsInTransaction: jest.fn().mockResolvedValue({ id: 'seat-held-1' }),
+  commitHeldSeatsInTransaction: jest.fn().mockResolvedValue(undefined),
 }));
+
+/** Feature 36 FR-002 seat reservation, faked as an always-granted hold. */
+const passThroughSeats = {
+  holdOrCloseSaga: jest.fn().mockResolvedValue('seat-held-1'),
+  guardEffect: jest.fn(
+    (_tenantId: string, _reservationId: string, _sagaId: string, effect: () => Promise<unknown>) =>
+      effect(),
+  ),
+  settleQuietly: jest.fn().mockResolvedValue(undefined),
+};
 
 describe('StaffCoreService.create — catch re-throws HttpException (no 500 mask)', () => {
   const $transaction = jest.fn();
@@ -44,6 +59,7 @@ describe('StaffCoreService.create — catch re-throws HttpException (no 500 mask
     supabase,
     { log: auditLog } as never,
     {} as never,
+    passThroughSeats as never,
   );
   const dto = {
     email: 'a@b.c',
@@ -100,6 +116,7 @@ describe('StaffCoreService.create — catch re-throws HttpException (no 500 mask
         profiles: { upsert: profileUpsert },
         public_users: { upsert: publicUserUpsert },
         staff: { create: staffCreate },
+        audit_logs: { create: jest.fn().mockResolvedValue({}) }, // FR-004 in-tx audit
         user_roles: { create: roleCreate },
       }),
     );
@@ -128,7 +145,8 @@ describe('StaffCoreService.create — catch re-throws HttpException (no 500 mask
       data: {
         full_name: 'A B',
         tenant_id: 'tenant-1',
-        role: 'teacher',
+        // US-17.2 / FR-013: the requested role is never sent as provider
+        // metadata; access comes only from the separate grant path.
         provisioning_attempt_id: expect.any(String),
       },
     });
@@ -176,14 +194,8 @@ describe('StaffCoreService.create — catch re-throws HttpException (no 500 mask
         }),
       }),
     );
-    expect(roleCreate).toHaveBeenCalledWith({
-      data: {
-        user_id: 'u1',
-        tenant_id: 'tenant-1',
-        organization_id: 'org-1',
-        role: 'teacher',
-      },
-    });
+    // FR-013: hiring creates no user_roles row.
+    expect(roleCreate).not.toHaveBeenCalled();
   });
 
   it('uses an explicit in-tenant organization without choosing a tenant default', async () => {
@@ -198,6 +210,7 @@ describe('StaffCoreService.create — catch re-throws HttpException (no 500 mask
         profiles: { upsert: jest.fn().mockResolvedValue({}) },
         public_users: { upsert: jest.fn().mockResolvedValue({}) },
         staff: { create: jest.fn().mockResolvedValue({ id: 'staff-2' }) },
+        audit_logs: { create: jest.fn().mockResolvedValue({}) }, // FR-004 in-tx audit
         user_roles: { create: roleCreate },
       }),
     );
@@ -210,12 +223,8 @@ describe('StaffCoreService.create — catch re-throws HttpException (no 500 mask
       where: { id: organizationId, tenant_id: 'tenant-1' },
       select: { id: true },
     });
-    expect(roleCreate).toHaveBeenCalledWith({
-      data: expect.objectContaining({
-        tenant_id: 'tenant-1',
-        organization_id: organizationId,
-      }),
-    });
+    // FR-013: hiring creates no user_roles row in any school.
+    expect(roleCreate).not.toHaveBeenCalled();
   });
 
   it('rejects an explicit foreign organization before role checks or invitations', async () => {
@@ -279,17 +288,16 @@ describe('StaffCoreService.create — catch re-throws HttpException (no 500 mask
     expect($transaction).not.toHaveBeenCalled();
   });
 
-  it('rolls back the provisioned auth user when the authoritative role row fails', async () => {
-    const roleError = new Error('role write failed');
+  it('rolls back the provisioned auth user when the staff employment row fails', async () => {
+    const staffError = new Error('staff write failed');
     $transaction.mockImplementation(async (operation) =>
       operation({
         security_audit_events: (prisma as any).security_audit_events,
         profiles: { upsert: jest.fn().mockResolvedValue({}) },
         public_users: { upsert: jest.fn().mockResolvedValue({}) },
         staff: {
-          create: jest.fn().mockResolvedValue({ id: 'staff-1' }),
+          create: jest.fn().mockRejectedValue(staffError),
         },
-        user_roles: { create: jest.fn().mockRejectedValue(roleError) },
       }),
     );
 
@@ -306,6 +314,7 @@ describe('StaffCoreService.create — catch re-throws HttpException (no 500 mask
         profiles: { upsert: jest.fn().mockResolvedValue({}) },
         public_users: { upsert: jest.fn().mockResolvedValue({}) },
         staff: { create: jest.fn().mockResolvedValue({ id: 'staff-1' }) },
+        audit_logs: { create: jest.fn().mockResolvedValue({}) }, // FR-004 in-tx audit
         user_roles: { create: jest.fn().mockResolvedValue({}) },
       });
       throw new Error('transaction commit rolled back');
@@ -439,6 +448,7 @@ describe('StaffCoreService.create — catch re-throws HttpException (no 500 mask
         profiles: { upsert: jest.fn().mockResolvedValue({}) },
         public_users: { upsert: jest.fn().mockResolvedValue({}) },
         staff: { create: jest.fn().mockResolvedValue({ id: 'staff-replay' }) },
+        audit_logs: { create: jest.fn().mockResolvedValue({}) }, // FR-004 in-tx audit
         user_roles: { create: jest.fn().mockResolvedValue({}) },
       }),
     );
@@ -477,6 +487,7 @@ describe('StaffCoreService.create — catch re-throws HttpException (no 500 mask
         profiles: { upsert: jest.fn().mockResolvedValue({}) },
         public_users: { upsert: jest.fn().mockResolvedValue({}) },
         staff: { create: jest.fn().mockResolvedValue({ id: 'staff-missing' }) },
+        audit_logs: { create: jest.fn().mockResolvedValue({}) }, // FR-004 in-tx audit
         user_roles: { create: jest.fn().mockResolvedValue({}) },
       }),
     );
@@ -530,5 +541,47 @@ describe('StaffCoreService.create — catch re-throws HttpException (no 500 mask
       scopedService.getStats('tenant-1', 'school-a'),
     ).resolves.toEqual({ total: 3 });
     expect(getStats).toHaveBeenCalledWith('tenant-1', 'school-a');
+  });
+});
+
+describe('StaffCoreService reads and update (feature 17 FR-017)', () => {
+  const crud = {
+    findAll: jest.fn(),
+    findOne: jest.fn(),
+    update: jest.fn(),
+  };
+
+  it('serves GET /staff and GET /staff/:id from the minimized SELECT, not the whole-row include', async () => {
+    const findMany = jest.fn().mockResolvedValue([]);
+    const findFirst = jest.fn().mockResolvedValue(null);
+    const count = jest.fn().mockResolvedValue(0);
+    const svc = new StaffCoreService(
+      { staff: { findMany, findFirst, count } } as never,
+      {} as never,
+      {} as never,
+      crud as never,
+    );
+    await svc.findAll({ tenantId: 'tenant-1' });
+    await svc.findOne('staff-1', 'tenant-1');
+    expect(crud.findAll).not.toHaveBeenCalled();
+    expect(crud.findOne).not.toHaveBeenCalled();
+    expect(findMany.mock.calls[0][0].include).toBeUndefined();
+    expect(findMany.mock.calls[0][0].select).toBeDefined();
+    expect(findFirst.mock.calls[0][0].select).toBeDefined();
+  });
+
+  it('rejects a V1-excluded PATCH field before opening a transaction', () => {
+    const $transaction = jest.fn();
+    const svc = new StaffCoreService(
+      { $transaction } as never,
+      {} as never,
+      {} as never,
+      crud as never,
+    );
+    expect(() =>
+      svc.update('staff-1', 'tenant-1', { phone: '+254700000000' } as never),
+    ).toThrow();
+    expect($transaction).not.toHaveBeenCalled();
+    expect(crud.update).not.toHaveBeenCalled();
   });
 });

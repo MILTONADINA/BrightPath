@@ -24,7 +24,8 @@ export function buildPlatformInvoiceView(
     invoice_number:
       invoice.invoice_number || `INV-${String(1000 + index).padStart(5, "0")}`,
     amount: normalizeExactMoney(invoice.amount) ?? "0.00",
-    currency: invoice.currency || "USD",
+    // FR-009: an unrecorded currency stays null; it is never defaulted to USD.
+    currency: invoice.currency ?? null,
     status: statusOf(invoice),
     due_date: invoice.due_date || new Date().toISOString(),
     paid_at: invoice.paid_date || undefined,

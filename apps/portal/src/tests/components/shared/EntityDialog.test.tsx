@@ -46,7 +46,7 @@ vi.mock('@/components/ui/button', () => ({
 
 vi.mock('@/components/ui/form', () => ({
   Form: ({ children }: any) => <div data-testid="form-wrapper">{children}</div>,
-  FormField: ({ render: renderFn, control, name }: any) =>
+  FormField: ({ render: renderFn, name }: any) =>
     renderFn({ field: { value: '', onChange: vi.fn(), name } }),
   FormItem: ({ children }: any) => <div>{children}</div>,
   FormLabel: ({ children }: any) => <label>{children}</label>,
@@ -144,8 +144,8 @@ describe('EntityDialog', () => {
 
   it('disables buttons when isSubmitting', () => {
     wrap(<EntityDialogWrapper isSubmitting={true} />);
-    const buttons = screen.getAllByRole('button');
-    expect(buttons.every((b: HTMLButtonElement) => b.disabled)).toBe(true);
+    const buttons = screen.getAllByRole<HTMLButtonElement>('button');
+    expect(buttons.every((b) => b.disabled)).toBe(true);
   });
 });
 

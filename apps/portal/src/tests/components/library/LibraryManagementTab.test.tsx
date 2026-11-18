@@ -52,9 +52,6 @@ vi.mock('@/components/library/BookDialog', () => ({
   AddBookDialog: (props: any) => <div data-testid="AddBookDialog">{props.children || 'AddBookDialog'}</div>
 }));
 
-vi.mock('@/components/library/IssueBookDialog', () => ({
-  IssueBookDialog: (props: any) => <div data-testid="IssueBookDialog">{props.children || 'IssueBookDialog'}</div>
-}));
 
 vi.mock('@/components/library/RecentBookIssuesTable', () => ({
   RecentBookIssuesTable: (props: any) => <div data-testid="RecentBookIssuesTable">{props.children || 'RecentBookIssuesTable'}</div>
@@ -80,8 +77,8 @@ describe('LibraryManagementTab', () => {
         author: 'Chinua Achebe',
         isbn: '9780385474542',
         category: 'fiction',
-        total_copies: 2,
-        available_copies: 1,
+        copies_total: 2,
+        copies_available: 1,
       }],
       isLoading: false,
       error: null,

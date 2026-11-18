@@ -1,9 +1,12 @@
+import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { FilesController } from './files.controller';
 import { FilesManagementController } from './files-management.controller';
 import { FilesService } from './files.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { FilesReadService } from './usage/files-read.service';
+import { FilesUseProfileGuard } from './usage/files-use-profile.guard';
 
 describe('FilesController', () => {
   // Proxy merging all sub-controllers so existing tests pass unchanged
@@ -12,11 +15,16 @@ describe('FilesController', () => {
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [FilesController, FilesManagementController],
-      providers: [{ provide: FilesService, useValue: {} }],
+      providers: [
+        { provide: FilesService, useValue: {} },
+        { provide: FilesReadService, useValue: { envelope: jest.fn() } },
+      ],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
       .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(FilesUseProfileGuard)
       .useValue({ canActivate: () => true })
       .compile();
 
@@ -159,40 +167,116 @@ describe('FilesController', () => {
   describe('getFile — caller scoping (IDOR)', () => {
     let mgmt: FilesManagementController;
     let svc: { getFile: jest.Mock };
+    // Feature 15 delta (2): GET /files/:id is the FR-010 read envelope served
+    // by FilesReadService under the caller's tenant + subject (file.read is
+    // checked on the record there), never a role-list lookup.
+    let reads: { envelope: jest.Mock };
 
     beforeEach(async () => {
       svc = { getFile: jest.fn().mockResolvedValue({ id: 'f1' }) };
+      reads = { envelope: jest.fn().mockResolvedValue({ mode: 'PROXY' }) };
       const module: TestingModule = await Test.createTestingModule({
         controllers: [FilesManagementController],
+        providers: [
+          { provide: FilesService, useValue: svc },
+          { provide: FilesReadService, useValue: reads },
+        ],
+      })
+        .overrideGuard(SupabaseGuard)
+        .useValue({ canActivate: () => true })
+        .overrideGuard(RolesGuard)
+        .useValue({ canActivate: () => true })
+        .overrideGuard(FilesUseProfileGuard)
+        .useValue({ canActivate: () => true })
+        .compile();
+      mgmt = module.get(FilesManagementController);
+    });
+
+    it('forwards the caller tenant + subject (never role titles) to the read envelope', async () => {
+      await mgmt.getFile('f1', {
+        user: { sub: 'parent-7', tenant_id: 't1' },
+        userRoles: ['parent', 'security'],
+        authorizedRoles: ['parent'],
+      } as any);
+      expect(reads.envelope).toHaveBeenCalledWith(
+        'f1',
+        { variant: 'original' },
+        { tenantId: 't1', userId: 'parent-7' },
+      );
+      expect(svc.getFile).not.toHaveBeenCalled();
+    });
+
+    it('refuses before any read when the tenant or subject is absent', async () => {
+      await expect(
+        mgmt.getFile('f1', { user: { sub: 'u1' } } as any),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      await expect(
+        mgmt.getFile('f1', { user: { tenant_id: 't1' } } as any),
+      ).rejects.toBeInstanceOf(UnauthorizedException);
+      expect(reads.envelope).not.toHaveBeenCalled();
+    });
+  });
+
+  // Feature 73 FR-008/FR-009, BP-BLUEPRINT-0446-AC-001 (D4 anchor).
+  describe('confirm quarantine boundary', () => {
+    let filesCtrl: FilesController;
+    let svc: { confirmUpload: jest.Mock };
+    const req = { user: { sub: 'u1', tenant_id: 't1' } } as any;
+    const dto = { path: 't1/document/2026/a.pdf', category: 'document' } as any;
+    const base = {
+      id: 'f1',
+      tenantId: 't1',
+      path: 't1/document/2026/a.pdf',
+      filename: 'a.pdf',
+      mimeType: 'application/pdf',
+      fileSize: 10,
+      category: 'document',
+      url: '',
+      uploadedBy: 'u1',
+      createdAt: '2026-11-12T00:00:00.000Z',
+      deletedAt: null,
+    };
+
+    beforeEach(async () => {
+      svc = { confirmUpload: jest.fn() };
+      const module: TestingModule = await Test.createTestingModule({
+        controllers: [FilesController],
         providers: [{ provide: FilesService, useValue: svc }],
       })
         .overrideGuard(SupabaseGuard)
         .useValue({ canActivate: () => true })
         .overrideGuard(RolesGuard)
         .useValue({ canActivate: () => true })
+        .overrideGuard(FilesUseProfileGuard)
+        .useValue({ canActivate: () => true })
         .compile();
-      mgmt = module.get(FilesManagementController);
+      filesCtrl = module.get(FilesController);
     });
 
-    it('forwards userId + only route-authorized roles to the service', async () => {
-      await mgmt.getFile('f1', {
-        user: { sub: 'parent-7', tenant_id: 't1' },
-        userRoles: ['parent', 'security'],
-        authorizedRoles: ['parent'],
-      } as any);
-      expect(svc.getFile).toHaveBeenCalledWith('f1', 't1', {
-        userId: 'parent-7',
-        roles: ['parent'],
+    it('FilesController confirmUpload returns a quarantined state and never a usable one', async () => {
+      svc.confirmUpload.mockResolvedValueOnce({
+        ...base,
+        lifecycleState: 'QUARANTINED',
+        // Even if a read capability leaked into the service result, the
+        // confirmation response never carries one.
+        signedUrl: 'https://storage.example/sign/x',
+        residualLifetimeSeconds: 3600,
+        expiresAt: '2026-11-12T01:00:00.000Z',
       });
-    });
+      const out = await filesCtrl.confirmUpload(dto, req);
+      expect(out.lifecycleState).toBe('QUARANTINED');
+      expect(out.signedUrl).toBeUndefined();
+      expect(out.residualLifetimeSeconds).toBeNull();
+      expect(out.expiresAt).toBeNull();
 
-    it('defaults roles to [] when authorizedRoles are absent', async () => {
-      await mgmt.getFile('f1', {
-        user: { sub: 'u1', tenant_id: 't1' },
-      } as any);
-      expect(svc.getFile).toHaveBeenCalledWith('f1', 't1', {
-        userId: 'u1',
-        roles: [],
+      // A capability replay that finds the row already promoted is refused,
+      // never reported as USABLE.
+      svc.confirmUpload.mockResolvedValueOnce({
+        ...base,
+        lifecycleState: 'USABLE',
+      });
+      await expect(filesCtrl.confirmUpload(dto, req)).rejects.toMatchObject({
+        code: 'FILE.LIFECYCLE.NOT_USABLE',
       });
     });
   });

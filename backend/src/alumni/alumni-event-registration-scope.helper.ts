@@ -68,7 +68,7 @@ async function updateScopedRegistrationStatus(
   registrationId: string,
   tenantId: string,
   scope: ActorOrganizationScope | undefined,
-  attendanceStatus: 'cancelled' | 'attended',
+  attendanceStatus: 'cancelled',
 ) {
   const registration = await prisma.alumni_event_registrations.findFirst({
     where: {
@@ -101,20 +101,5 @@ export function cancelScopedEventRegistration(
     tenantId,
     scope,
     'cancelled',
-  );
-}
-
-export function markScopedEventAttendance(
-  prisma: PrismaService,
-  registrationId: string,
-  tenantId: string,
-  scope: ActorOrganizationScope | undefined,
-) {
-  return updateScopedRegistrationStatus(
-    prisma,
-    registrationId,
-    tenantId,
-    scope,
-    'attended',
   );
 }

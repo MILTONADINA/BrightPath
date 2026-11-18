@@ -9,7 +9,7 @@ import LockIcon from "@mui/icons-material/Lock";
 import { Button } from "@/components/ui/button";
 import { useNavigate } from "react-router-dom";
 import { getFeature } from "@/lib/features/featureRegistry";
-import { getPlan } from "@/lib/features/planMatrix";
+import { getPlan, type PlanCode } from "@/lib/features/planMatrix";
 import { Box } from "@mui/material";
 
 interface UpgradeCTAProps {
@@ -27,7 +27,7 @@ export function UpgradeCTA({ featureKey, compact = false }: UpgradeCTAProps) {
   let requiredPlan = "a higher tier";
   try {
     // Check which plans include this feature
-    const plans = ["standalone-free", "standalone-basic", "standalone-pro", "standalone-enterprise"];
+    const plans: PlanCode[] = ["standalone-free", "standalone-basic", "standalone-pro", "standalone-enterprise"];
     for (const planCode of plans) {
       const plan = getPlan(planCode);
       if (plan?.features.includes(featureKey)) {

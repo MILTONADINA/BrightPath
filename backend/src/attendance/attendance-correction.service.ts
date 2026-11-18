@@ -3,7 +3,8 @@ import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { requireAppliedSchema } from '../common/pending-schema.helper';
 import { PrismaService } from '../prisma/prisma.service';
-import { resolveAuthorizedAttendanceClassOrganization } from './attendance-class-ownership.helper';
+import type { SchoolCapabilityGrant } from '../auth/role-grants/school-capability-grants.helper';
+import { resolveGrantedAttendanceCohort } from './attendance-grant-cohort.helper';
 import {
   ATTENDANCE_CONFIGURED_FEATURE,
   ATTENDANCE_CORRECTIONS_MIGRATION,
@@ -34,7 +35,7 @@ export class AttendanceCorrectionService {
   correct(
     actorId: string,
     tenantId: string,
-    roles: string[],
+    grants: readonly SchoolCapabilityGrant[],
     commitId: string,
     dto: CorrectAttendanceMarkDto,
   ): Promise<CorrectionView> {
@@ -68,12 +69,12 @@ export class AttendanceCorrectionService {
           );
         }
         // Authority is re-checked now, not at commit time: a removed assignment refuses.
-        const classOrg = await resolveAuthorizedAttendanceClassOrganization(
+        const classOrg = await resolveGrantedAttendanceCohort(
           this.prisma,
           actorId,
-          session.cohort_id,
           tenantId,
-          roles,
+          session.cohort_id,
+          grants,
         );
         if (classOrg !== organizationId) {
           throw new ForbiddenException(

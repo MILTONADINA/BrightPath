@@ -85,7 +85,6 @@ import {
   useParentChildren,
   useChildGrades,
   useChildFees,
-  useParentMessages,
   useParentProfile,
   useUpdateParentProfile,
   useParentTerms,
@@ -182,11 +181,11 @@ describe('useParent hooks', () => {
       await act(async () => {
         await result.current.mutateAsync({
           userId: 'parent-1',
-          data: { full_name: 'Jane Smith' },
+          data: { full_name: 'Jane Smith', phone: '+254700000001' },
         });
       });
 
-      expect(mockUpdateParentProfile).toHaveBeenCalledWith('parent-1', { full_name: 'Jane Smith' });
+      expect(mockUpdateParentProfile).toHaveBeenCalledWith('parent-1', { full_name: 'Jane Smith', phone: '+254700000001' });
       expect(toast.success).toHaveBeenCalledWith('Profile updated');
     });
 
@@ -197,7 +196,7 @@ describe('useParent hooks', () => {
 
       await act(async () => {
         try {
-          await result.current.mutateAsync({ userId: 'parent-1', data: {} });
+          await result.current.mutateAsync({ userId: 'parent-1', data: { full_name: '', phone: '' } });
         } catch {
           // expected
         }

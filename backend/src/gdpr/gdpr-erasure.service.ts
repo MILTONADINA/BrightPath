@@ -13,14 +13,16 @@ import { readCompleteGdprRows } from './gdpr-complete-read.helper';
 import type { GdprActorContext } from './gdpr-subject-organization.guard';
 import { assertGdprErasureAuthority } from './gdpr-erasure-authority.helper';
 import { gdprErasureToken } from './gdpr-erasure-token.helper';
+import {
+  RETAINED_RECORD_CLASSES,
+  assertApprovedErasureCase,
+} from './gdpr-erasure-case.guard';
 
-// for Q-10. The export side stays in GdprDataService since data
-// portability is a different right with different requirements.
-//
-// Erasure cascades through: profile (anonymize PII, status='erased'), the
-// students row (anonymize child + guardian PII, tombstone), enrollments
-// (withdrawn), notifications (delete), medical records (null clinical fields)
-// and consents (granted=false + revoked timestamp). Every run leaves an
+// Export stays in GdprDataService. Runs only from an approved ERASURE case
+// (gdpr-erasure-case.guard). Cascades through: profile (anonymize PII), the students row (anonymize child +
+// guardian PII, tombstone), enrollments (withdrawn), notifications (delete),
+// clinical records and consents (revoked). Attendance, grades and financial
+// records are retained by design (DEC-ERASURE; FR-013). Every run leaves an
 // audit-event row.
 
 @Injectable()
@@ -31,7 +33,8 @@ export class GdprErasureService {
     userId: string,
     reason: string | null,
     tenantId: string,
-    actor?: GdprActorContext,
+    actor: GdprActorContext | undefined,
+    approvedCaseId: string,
   ) {
     const anonymizedHash = gdprErasureToken(userId);
     const now = new Date();
@@ -42,12 +45,29 @@ export class GdprErasureService {
 
     const counts = emptyErasureCounts();
 
-    // R4-10: the ~8 PII writes below MUST be all-or-nothing — independent
-    // statements left residual PII (medical rows gone, profile still
-    // un-anonymized) while we logged 'completed'. One interactive transaction;
-    // the completion audit event is logged only after it commits.
+    // R4-10: the PII writes below are all-or-nothing in one interactive
+    // transaction; the completion audit event is logged only after it commits.
     await this.prisma.$transaction(async (tx) => {
       await assertGdprErasureAuthority(tx, userId, tenantId, actor);
+      await assertApprovedErasureCase(
+        tx,
+        tenantId,
+        userId,
+        approvedCaseId,
+        actor,
+      );
+      // Student-scoped tables (enrollments, grades, attendance, medical) key on
+      // students.id, NOT the profile/auth id. The previous code filtered those by
+      // userId (a profile id) and so erased NOTHING from them — child medical PII
+      // and grades survived the erasure. Resolve this profile's student rows first.
+      const studentRecords = await tx.students.findMany({
+        where: { profile_id: userId, tenant_id: tenantId },
+        select: { id: true },
+        // INV-TRUTH-004; prisma-scan-allow-unbounded: an identity's own student rows
+        // are inherently bounded (~1); a cap could leave downstream PII unerased.
+      });
+      const studentIds = studentRecords.map((s) => s.id);
+
       const identity = await eraseIdentityAccess(
         tx,
         userId,
@@ -60,18 +80,6 @@ export class GdprErasureService {
       counts.rolesRevoked = identity.rolesRevoked;
       counts.sessionsRevoked = identity.sessionsRevoked;
       counts.preferencesCleared = identity.preferencesCleared;
-
-      // Student-scoped tables (enrollments, grades, attendance, medical) key on
-      // students.id, NOT the profile/auth id. The previous code filtered those by
-      // userId (a profile id) and so erased NOTHING from them — child medical PII
-      // and grades survived the erasure. Resolve this profile's student rows first.
-      const studentRecords = await tx.students.findMany({
-        where: { profile_id: userId, tenant_id: tenantId },
-        select: { id: true },
-        // INV-TRUTH-004; prisma-scan-allow-unbounded: an identity's own student rows
-        // are inherently bounded (~1); a cap could leave downstream PII unerased.
-      });
-      const studentIds = studentRecords.map((s) => s.id);
 
       // The students ROW itself must be anonymized too. Erasing only the child
       // tables left the child's name/DOB/national_id/photo/notes and the
@@ -104,21 +112,7 @@ export class GdprErasureService {
       });
       counts.enrollmentsSoftDeleted = enrollmentResult.count;
 
-      const gradesResult = await tx.grades.updateMany({
-        where: {
-          student_id: { in: studentIds },
-          tenant_id: tenantId,
-          deleted_at: null,
-        },
-        data: { deleted_at: now, updated_at: now },
-      });
-      counts.gradesSoftDeleted = gradesResult.count;
-
-      const attendanceResult = await tx.attendance_entries.deleteMany({
-        where: { student_id: { in: studentIds }, tenant_id: tenantId },
-      });
-      counts.attendanceSoftDeleted = attendanceResult.count;
-
+      // Grades and attendance are retained (RETAINED_RECORD_CLASSES).
       const notificationResult = await tx.notifications.deleteMany({
         where: { recipient_id: userId, tenant_id: tenantId },
       });
@@ -193,6 +187,11 @@ export class GdprErasureService {
       },
     });
 
-    return { success: true, message: 'Data erasure completed', counts };
+    return {
+      success: true,
+      message: 'Data erasure completed',
+      counts,
+      retained: RETAINED_RECORD_CLASSES,
+    };
   }
 }

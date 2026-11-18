@@ -1,6 +1,6 @@
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
-import { CreateBookDto, UpdateBookDto, WaiveFineDto } from './library.dto';
+import { CreateBookDto, UpdateBookDto } from './library.dto';
 
 /**
  * Regression guard for the "Unbounded money DTOs" audit finding (MED): the book
@@ -136,26 +136,6 @@ describe('library book DTO free-text bounds (cover_image_url / notes) (R39-03)',
         await errorsFor({ notes: 'n'.repeat(2000) }, 'notes'),
       ).toHaveLength(0);
     });
-  });
-});
-
-describe('WaiveFineDto.reason bounds (R39-03)', () => {
-  async function errorsFor(value: unknown) {
-    const dto = plainToInstance(WaiveFineDto, { reason: value });
-    const errors = await validate(dto);
-    return errors.filter((e) => e.property === 'reason');
-  }
-
-  it('rejects an empty reason', async () => {
-    expect(await errorsFor('')).not.toHaveLength(0);
-  });
-
-  it('rejects an over-length reason (>1000)', async () => {
-    expect(await errorsFor('r'.repeat(1001))).not.toHaveLength(0);
-  });
-
-  it('accepts an at-cap reason (1000)', async () => {
-    expect(await errorsFor('r'.repeat(1000))).toHaveLength(0);
   });
 });
 

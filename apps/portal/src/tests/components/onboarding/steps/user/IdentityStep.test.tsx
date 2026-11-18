@@ -125,7 +125,7 @@ vi.mock('@/components/ui/switch', () => ({
 }));
 
 vi.mock('@/components/ui/tabs', () => ({
-  Tabs: ({ children, value, onValueChange }: any) => (
+  Tabs: ({ children, value }: any) => (
     <div data-testid="tabs" data-value={value}>
       {children}
     </div>

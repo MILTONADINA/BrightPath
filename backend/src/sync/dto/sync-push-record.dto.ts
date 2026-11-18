@@ -257,11 +257,24 @@ export class SyncPushRecordDto {
   _tombstone_token?: string;
 }
 
+/**
+ * BPB-API-REPLAY: the replay envelope (intent_id, base_versions) is bound by the
+ * dispatch interceptor into the intent identity; it is never a record field, so
+ * it is removed before the strict per-table DTO whitelist.
+ */
+export const SYNC_REPLAY_ENVELOPE_FIELDS: readonly string[] = [
+  'intent_id',
+  'base_versions',
+];
+
 /** Remove class-field placeholders before the strict table DTO whitelist. */
 export function definedSyncPushPayload(
   dto: SyncPushRecordDto,
 ): Record<string, unknown> {
   return Object.fromEntries(
-    Object.entries(dto).filter(([, value]) => value !== undefined),
+    Object.entries(dto).filter(
+      ([key, value]) =>
+        value !== undefined && !SYNC_REPLAY_ENVELOPE_FIELDS.includes(key),
+    ),
   );
 }

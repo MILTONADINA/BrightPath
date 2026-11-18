@@ -145,7 +145,7 @@ class GDPRApi {
     return _response;
   }
 
-  /// Request data erasure for a user
+  /// Execute an approved erasure case for a user (attendance, grades and financial records are retained)
   ///
   ///
   /// Parameters:
@@ -354,7 +354,7 @@ class GDPRApi {
     return _response;
   }
 
-  /// Request erasure of the caller&#39;s own data
+  /// Request erasure of the caller&#39;s own data (opens a review case; nothing is deleted immediately)
   ///
   ///
   /// Parameters:

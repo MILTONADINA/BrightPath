@@ -28,7 +28,7 @@ export function useTranslations(localeCode?: string) {
     mutationFn: async (translationData: Omit<tenantApi.Translation, 'id' | 'created_at' | 'updated_at' | 'tenant_id'>) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
       await requirePermission(profile.id, "create", "translations");
-      const result = await tenantApi.createTranslation(translationData, profile.tenant_id);
+      const result = await tenantApi.createTranslation(translationData);
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "translation.created", entityType: "translation", entityId: result?.id, details: { key: translationData.key, locale: translationData.language } });
       return result;
     },

@@ -118,7 +118,7 @@ export class BoardingRoomsService {
   // ========== ROOMS ==========
   async createRoom(
     tenantId: string,
-    data: Prisma.dormitory_roomsUncheckedCreateInput,
+    data: Omit<Prisma.dormitory_roomsUncheckedCreateInput, 'tenant_id'>,
     scope: ActorOrganizationScope = TENANT_WIDE_BOARDING_SCOPE,
   ) {
     const dormitory = await this.prisma.dormitories.findFirst({

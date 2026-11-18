@@ -31,7 +31,7 @@ describe("fetchAllRows", () => {
             data,
             meta: {
               hasMore: start + data.length < liveRows.length,
-              nextCursor: data.at(-1),
+              nextCursor: data[data.length - 1],
             },
           },
         };
@@ -132,7 +132,7 @@ describe("fetchAllRows", () => {
     });
 
     await expect(result).rejects.toEqual(
-      expect.objectContaining<RowMaterializationLimitError>({
+      expect.objectContaining<Partial<RowMaterializationLimitError>>({
         name: "RowMaterializationLimitError",
         resource: "Payment export",
         limit: 2,
@@ -189,7 +189,7 @@ describe("fetchAllRows", () => {
     });
 
     await expect(
-      fetchAllPages(fetchPage, (page) => page.length === 0, {
+      fetchAllPages<number[]>(fetchPage, (page) => page.length === 0, {
         maxRows: 2,
         resource: "Statement page materialization",
       }),

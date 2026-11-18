@@ -1,9 +1,8 @@
 import { Prisma } from '@prisma/client';
 import { assertSafeIdentifier } from '../common/safe-sql-identifier.helper';
 import { PrismaService } from '../prisma/prisma.service';
-import { DEFAULT_CURRENCY } from './currency-default';
+import { requireExplicitCurrency } from './currency-default';
 import { resolveTenantCurrency } from '../financial/financial-currency.helper';
-import { normalizeCurrencyCode } from '../common/iso-currency';
 
 /**
  * Tenant + currency scope for every finance-dashboard aggregate.
@@ -49,10 +48,9 @@ const CURRENCY_ALIASES = [
 /**
  * The SQL twin of `sameCurrencyWhere`, for the raw aggregates.
  *
- * A NULL currency column means the schema default (KES), not "unknown" — so a
- * KES scope must include the legacy NULL rows, and a non-KES scope must exclude
- * them. Getting that backwards would silently drop every pre-migration invoice
- * out of a Kenyan school's revenue chart.
+ * FR-009: a NULL currency column is UNRESOLVED, not KES. It matches no scope
+ * currency, so an unresolved row is never summed into any currency's totals;
+ * it stays visible through the per-currency report buckets instead.
  */
 export function sameCurrencySql(alias: string, currency: string): Prisma.Sql {
   // `alias` is interpolated raw, so the one shared guard checks it (INV-SEC-033)
@@ -62,8 +60,6 @@ export function sameCurrencySql(alias: string, currency: string): Prisma.Sql {
       allowed: CURRENCY_ALIASES,
     })}.currency`,
   );
-  const code = normalizeCurrencyCode(currency);
-  return code === DEFAULT_CURRENCY
-    ? Prisma.sql`AND (upper(btrim(${column})) = ${DEFAULT_CURRENCY} OR ${column} IS NULL)`
-    : Prisma.sql`AND upper(btrim(${column})) = ${code}`;
+  const code = requireExplicitCurrency(currency, 'report scope');
+  return Prisma.sql`AND upper(btrim(${column})) = ${code}`;
 }

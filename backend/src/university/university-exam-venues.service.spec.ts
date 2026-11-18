@@ -103,12 +103,20 @@ describe('UniversityExamVenuesService', () => {
 
       expect(result).toEqual({ id: 'i1' });
       expect(prisma.staff.findFirst).toHaveBeenCalledWith({
-        where: {
+        where: { id: 'st1', tenant_id: TENANT },
+        select: { id: true },
+      });
+      expect(prisma.staff.findFirst).toHaveBeenCalledWith({
+        where: expect.objectContaining({
           id: 'st1',
           tenant_id: TENANT,
           deleted_at: null,
           employment_status: { in: ['active', 'probation', 'on_leave'] },
-        },
+          OR: [
+            { contract_end_date: null },
+            { contract_end_date: { gte: expect.any(Date) } },
+          ],
+        }),
         select: { id: true },
       });
       expect(prisma.university_exam_invigilators.create).toHaveBeenCalledWith({
@@ -118,6 +126,22 @@ describe('UniversityExamVenuesService', () => {
           staff_id: 'st1',
         }),
       });
+    });
+
+    it('FR-011: an assignment whose staff contract has ended is refused with no write', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
+      prisma.university_exam_timetable.findFirst.mockResolvedValue({
+        id: 'tt1',
+      });
+      prisma.staff.findFirst
+        .mockResolvedValueOnce({ id: 'st1' })
+        .mockResolvedValueOnce(null);
+
+      await expect(
+        service.assignInvigilator(context, dto),
+      ).rejects.toBeInstanceOf(ConflictException);
+      expect(prisma.university_exam_invigilators.create).not.toHaveBeenCalled();
+      expect(prisma.$transaction).not.toHaveBeenCalled();
     });
 
     it('rejects a duplicate assignment', async () => {

@@ -8,6 +8,9 @@ import { RouteParamtypes } from '@nestjs/common/enums/route-paramtypes.enum';
 import { LmsMaterialsWriteController } from './lms-materials-write.controller';
 import { LmsMaterialsController } from './lms-materials.controller';
 import { MaterialProgressController } from './material-progress.controller';
+import { LmsContentConfigController } from './lms-content-config.controller';
+import { LmsMaterialContentController } from './lms-material-content.controller';
+import { LmsMaterialPublicationController } from './lms-material-publication.controller';
 
 /**
  * Fail-closed request identity for the lms controllers: a request without a
@@ -61,22 +64,66 @@ const label = ([ctrl, handler]: Case) => `${ctrl.name}.${handler}`;
 
 /** Handlers that read the tenant: refuse with 403 when absent. */
 const TENANT_CASES: Case[] = [
-  [LmsMaterialsWriteController, 'setPublishStatus'],
-  [LmsMaterialsWriteController, 'getDownloadUrl'],
+  [LmsMaterialPublicationController, 'review'],
+  [LmsMaterialPublicationController, 'publish'],
+  [LmsMaterialPublicationController, 'withdraw'],
+  [LmsMaterialContentController, 'read'],
+  [LmsMaterialContentController, 'versions'],
+  [LmsContentConfigController, 'capabilities'],
+  [LmsContentConfigController, 'validateExternalResource'],
+  [LmsMaterialsWriteController, 'editDraft'],
   [LmsMaterialsController, 'deleteMaterial'],
-  [LmsMaterialsController, 'deleteMaterialFile'],
 ];
 
 /** Handlers that read the actor: refuse with 401 when absent. */
 const ACTOR_CASES: Case[] = [
-  [LmsMaterialsWriteController, 'setPublishStatus'],
-  [LmsMaterialsWriteController, 'getDownloadUrl'],
+  [LmsMaterialPublicationController, 'review'],
+  [LmsMaterialPublicationController, 'publish'],
+  [LmsMaterialPublicationController, 'withdraw'],
+  [LmsMaterialContentController, 'read'],
+  [LmsMaterialContentController, 'versions'],
+  [LmsMaterialsWriteController, 'editDraft'],
   [LmsMaterialsController, 'deleteMaterial'],
-  [LmsMaterialsController, 'deleteMaterialFile'],
   [MaterialProgressController, 'track'],
 ];
 
+/**
+ * Feature 66 FR-008 / FR-009 / US-66.5: material files are off in release 1.
+ * These handlers answer the single registered disabled-operation response
+ * (404 RELEASE.OPERATION.DISABLED) whatever identity the request carries, and
+ * never reach a service (so no signed URL or storage delete can happen).
+ */
+const FILES_OFF_CASES: Case[] = [
+  [LmsMaterialsWriteController, 'getDownloadUrl'],
+  [LmsMaterialsController, 'deleteMaterialFile'],
+];
+
+const IDENTITIES = [
+  ['no tenant', { organizationScope: { tenantWide: true }, user: { sub: 'actor-1' } }],
+  ['no actor', { organizationScope: { tenantWide: true }, user: { tenant_id: 'tenant-1' } }],
+  [
+    'a full identity',
+    { organizationScope: { tenantWide: true }, user: { sub: 'actor-1', tenant_id: 'tenant-1' } },
+  ],
+] as const;
+
 describe('lms request identity (controllers)', () => {
+  it.each(
+    FILES_OFF_CASES.flatMap((c) =>
+      IDENTITIES.map(([who, req]) => [label(c), who, c[0], c[1], req] as const),
+    ),
+  )(
+    '%s answers 404 RELEASE.OPERATION.DISABLED with %s (files off)',
+    async (_name, _who, ctrl, handler, req) => {
+      const fn = (ctrl.prototype as Record<string, unknown>)[handler] as object;
+      expect(Reflect.getMetadata(PATH_METADATA, fn)).toBeDefined();
+      await expect(invoke(ctrl, handler, req)).rejects.toMatchObject({
+        status: 404,
+        code: 'RELEASE.OPERATION.DISABLED',
+      });
+    },
+  );
+
   it.each([...TENANT_CASES, ...ACTOR_CASES])(
     '%s is a routed handler',
     (...c) => {

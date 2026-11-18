@@ -11,6 +11,8 @@ vi.mock('react-router-dom', async () => {
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+const refetchMock = vi.hoisted(() => vi.fn());
+
 vi.mock('@/hooks/useBackendHealth', () => ({
   useBackendHealth: () => ({
     isHealthy: true,
@@ -20,7 +22,7 @@ vi.mock('@/hooks/useBackendHealth', () => ({
     latency: 45,
     databaseConnected: true,
     isChecking: false,
-    refetch: vi.fn(),
+    refetch: refetchMock,
   }),
   useConnectionQuality: () => ({
     quality: 'excellent',
@@ -81,12 +83,11 @@ describe('BackendHealthDashboard', () => {
   });
 
   it('calls refetch when Refresh is clicked', () => {
-    const mockRefetch = vi.fn();
-    vi.mocked(vi.importMock('@/hooks/useBackendHealth'));
+    refetchMock.mockClear();
     wrap(<BackendHealthDashboard />);
     fireEvent.click(screen.getByText('Refresh'));
     // refetch called via the hook's refetch
-    expect(screen.getByText('Refresh')).toBeTruthy();
+    expect(refetchMock).toHaveBeenCalledTimes(1);
   });
 
   it('renders progress bar for connection health', () => {

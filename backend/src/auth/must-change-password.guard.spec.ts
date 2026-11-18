@@ -8,12 +8,25 @@ import { Reflector } from '@nestjs/core';
 import { MustChangePasswordGuard } from './must-change-password.guard';
 import { ALLOW_PASSWORD_CHANGE_KEY } from './allow-password-change.decorator';
 import { IS_PUBLIC_KEY } from './public.decorator';
-import * as resolver from '../common/guards/subscription-tenant-resolver';
+import * as bearer from './supabase-token-verification.helper';
+import { requestSnapshotReads } from './request-snapshot-prisma.spec-helper';
 
 describe('MustChangePasswordGuard', () => {
+  // FR-014: the flag is read from the request's ONE snapshot of live state
+  // (profiles.must_change_password), built from the verified bearer or the
+  // authenticated principal; a cached request.user field is never an input.
   let guard: MustChangePasswordGuard;
   let reflector: Reflector;
-  let prisma: { profiles: { findUnique: jest.Mock } };
+  let prisma: ReturnType<typeof requestSnapshotReads>;
+
+  const flagged = (mustChangePassword: boolean) =>
+    prisma.profiles.findUnique.mockResolvedValue({
+      tenant_id: 'tenant-1',
+      organization_id: null,
+      status: 'active',
+      updated_at: new Date('2026-01-01T00:00:00Z'),
+      must_change_password: mustChangePassword,
+    });
 
   const context = (
     opts: {
@@ -43,21 +56,18 @@ describe('MustChangePasswordGuard', () => {
 
   beforeEach(() => {
     reflector = new Reflector();
-    prisma = { profiles: { findUnique: jest.fn() } };
+    prisma = requestSnapshotReads();
     guard = new MustChangePasswordGuard(reflector, prisma as never);
-    jest.spyOn(resolver, 'resolveAuthenticatedPrincipal').mockResolvedValue({
+    jest.spyOn(bearer, 'verifyRequestBearer').mockResolvedValue({
       status: 'verified',
-      userId: 'flagged-user',
-      sessionId: null,
+      payload: { sub: 'flagged-user', role: 'authenticated' } as never,
     });
   });
 
   afterEach(() => jest.restoreAllMocks());
 
   it('403s a flagged user on a normal endpoint (global-guard path, no req.user)', async () => {
-    prisma.profiles.findUnique.mockResolvedValue({
-      must_change_password: true,
-    });
+    flagged(true);
     await expect(
       guard.canActivate(context({ authHeader: 'Bearer x' })),
     ).rejects.toBeInstanceOf(ForbiddenException);
@@ -68,12 +78,13 @@ describe('MustChangePasswordGuard', () => {
         code: 'FORCE_PASSWORD_CHANGE',
       });
     }
+    expect(prisma.profiles.findUnique).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: 'flagged-user' } }),
+    );
   });
 
   it('ALLOWS a flagged user on the @AllowPasswordChange() endpoint (no lockout)', async () => {
-    prisma.profiles.findUnique.mockResolvedValue({
-      must_change_password: true,
-    });
+    flagged(true);
     await expect(
       guard.canActivate(context({ allow: true, authHeader: 'Bearer x' })),
     ).resolves.toBe(true);
@@ -82,9 +93,7 @@ describe('MustChangePasswordGuard', () => {
   });
 
   it('does NOT affect a normal (unflagged) user', async () => {
-    prisma.profiles.findUnique.mockResolvedValue({
-      must_change_password: false,
-    });
+    flagged(false);
     await expect(
       guard.canActivate(context({ authHeader: 'Bearer x' })),
     ).resolves.toBe(true);
@@ -100,7 +109,7 @@ describe('MustChangePasswordGuard', () => {
 
   it('still defers a request with no bearer to SupabaseGuard without a profile lookup', async () => {
     jest
-      .spyOn(resolver, 'resolveAuthenticatedPrincipal')
+      .spyOn(bearer, 'verifyRequestBearer')
       .mockResolvedValueOnce({ status: 'absent' });
     prisma.profiles.findUnique.mockRejectedValue(new Error('database down'));
 
@@ -110,7 +119,7 @@ describe('MustChangePasswordGuard', () => {
 
   it('refuses (401) a bearer that cannot be verified instead of skipping the policy', async () => {
     jest
-      .spyOn(resolver, 'resolveAuthenticatedPrincipal')
+      .spyOn(bearer, 'verifyRequestBearer')
       .mockResolvedValueOnce({ status: 'unverifiable' });
 
     await expect(
@@ -119,24 +128,40 @@ describe('MustChangePasswordGuard', () => {
     expect(prisma.profiles.findUnique).not.toHaveBeenCalled();
   });
 
+  // FR-014: an authenticated req.user (no bearer) identifies the subject only;
+  // its cached mustChangePassword field is not an input, the live flag is.
   it('403s via the req.user fast path when populated', async () => {
+    jest
+      .spyOn(bearer, 'verifyRequestBearer')
+      .mockResolvedValue({ status: 'absent' });
+    flagged(true);
     await expect(
       guard.canActivate(
-        context({ user: { sub: 'u1', mustChangePassword: true } }),
+        context({ user: { sub: 'u1', mustChangePassword: false } }),
       ),
     ).rejects.toBeInstanceOf(ForbiddenException);
-    expect(prisma.profiles.findUnique).not.toHaveBeenCalled();
+    expect(prisma.profiles.findUnique).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: 'u1' } }),
+    );
   });
 
-  it('allows an unflagged req.user fast path without a profile lookup', async () => {
+  it('allows an unflagged req.user principal on one live profile read, ignoring the cached claim', async () => {
+    jest
+      .spyOn(bearer, 'verifyRequestBearer')
+      .mockResolvedValue({ status: 'absent' });
+    flagged(false);
     await expect(
       guard.canActivate(
         context({
-          user: { sub: 'unflagged-fast-user', mustChangePassword: false },
+          user: { sub: 'unflagged-fast-user', mustChangePassword: true },
         }),
       ),
     ).resolves.toBe(true);
-    expect(prisma.profiles.findUnique).not.toHaveBeenCalled();
+    // One live read of the subject's own profile, never a second one.
+    expect(prisma.profiles.findUnique).toHaveBeenCalledTimes(1);
+    expect(prisma.profiles.findUnique).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: 'unflagged-fast-user' } }),
+    );
   });
 
   it('lets @Public() routes through', async () => {

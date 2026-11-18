@@ -16,31 +16,14 @@ export interface UploadOptions {
   allowedTypes?: string[];
 }
 
-export interface UploadResult {
-  publicUrl: string;
-  path: string;
-}
-
 // ============================================
 // API Functions
 // ============================================
 
-export async function uploadFile(
-  file: File,
-  bucket: string,
-  path: string
-): Promise<UploadResult> {
-  const formData = new FormData();
-  formData.append('file', file);
-  formData.append('bucket', bucket);
-  formData.append('path', path);
-
-  const { data } = await backendApi.post<UploadResult>('/storage/upload', formData, {
-    headers: { 'Content-Type': 'multipart/form-data' },
-  });
-
-  return data;
-}
+// Feature 26 FR-012: the legacy client-path upload (POST /storage/upload) is
+// disabled on the backend. Uploads go through the server-issued reservation
+// in `@/lib/api/file-reservation` (uploadThroughReservation); a client never
+// chooses or persists a bucket path.
 
 export async function deleteFile(_bucket: string, _path: string): Promise<void> {
   // GATED (audit wave C): the backend exposes presigned-URL file management via

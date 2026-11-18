@@ -124,7 +124,7 @@ describe('FinanceSubscriptionsService', () => {
     expect(upcoming[0].amount).toBe('120.00');
   });
 
-  it('invoiceDto preserves the denomination and defaults a null platform currency to USD', async () => {
+  it('invoiceDto preserves the denomination and never defaults a null platform currency (FR-009)', async () => {
     // A missing currency on the wire made a real KES subscription invoice look
     // like a dollar debt in both invoice tables on the Billing Dashboard.
     prisma.subscription_invoices.findMany.mockResolvedValueOnce([
@@ -158,7 +158,8 @@ describe('FinanceSubscriptionsService', () => {
 
     expect(result.map(({ id, currency }) => ({ id, currency }))).toEqual([
       { id: 'i-kes', currency: 'KES' },
-      { id: 'i-default', currency: 'USD' },
+      // An unrecorded unit stays explicitly unknown; USD is never assumed.
+      { id: 'i-default', currency: null },
     ]);
   });
 
@@ -182,7 +183,7 @@ describe('FinanceSubscriptionsService', () => {
         invoice_number: 'PARTIAL-1',
         amount: '500.00',
         total_amount: '500.00',
-        currency: null,
+        currency: 'USD',
         status: 'partial',
         due_date: due,
         paid_at: null,
@@ -245,10 +246,12 @@ describe('FinanceSubscriptionsService', () => {
 
     const result = await service.upcomingInvoices(U, 30);
 
+    // FR-009: only same-unit (USD) coverage nets the obligation; a payment
+    // with no recorded unit and a KES payment cover nothing (500 - 300).
     expect(result).toEqual([
       expect.objectContaining({
         id: 'partial',
-        amount: '100.00',
+        amount: '200.00',
         currency: 'USD',
       }),
     ]);
@@ -650,11 +653,11 @@ describe('FinanceSubscriptionsService', () => {
       },
     ]);
     const res = await service.listPayments(U);
-    // INV-MONEY-001: legacy NULL is the platform-billing schema default (USD),
-    // never an omitted unit that leaves the portal to guess.
+    // INV-MONEY-001 + FR-009: the unit is always present on the row; a legacy
+    // NULL is reported as unknown (null), never the USD schema default.
     expect(res[0]).toMatchObject({
       amount: '0.00',
-      currency: 'USD',
+      currency: null,
       status: 'pending',
     });
     expect(res[0].transaction_id).toBeUndefined();

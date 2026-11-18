@@ -166,6 +166,15 @@ export class StartImpersonationDto {
   @IsString()
   @MaxLength(2000)
   reason!: string;
+
+  @ApiProperty({
+    description:
+      'Client intent id (UUID v4); equals the Idempotency-Key header and is reused on retry (feature 82 FR-011)',
+    format: 'uuid',
+    nullable: false,
+  })
+  @IsUUID('4')
+  intent_id!: string;
 }
 
 export class LogImpersonationActionDto {

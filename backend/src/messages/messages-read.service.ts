@@ -5,7 +5,6 @@ import { ErrorCode } from '../common/errors/error-codes';
 import {
   ConversationResponseDto,
   ConversationParticipantDto,
-  MessageResponseDto,
   PaginatedConversationsResponseDto,
 } from './dto/message-response.dto';
 import { MessagesConversationsService } from './messages-conversations.service';
@@ -14,6 +13,10 @@ import {
   countUnreadConversationMessages,
   listConversationPage,
 } from './messages-conversation-list-page.helper';
+import {
+  projectMessagesForViewer,
+  visibleConversationHistoryWhere,
+} from './message-visibility.helper';
 
 @Injectable()
 export class MessagesReadService {
@@ -45,10 +48,17 @@ export class MessagesReadService {
     userId: string,
     tenantId: string,
   ): Promise<ConversationResponseDto> {
-    await this.conversationsService.verifyParticipant(
+    await this.conversationsService.verifyCurrentReader(
       conversationId,
       userId,
       tenantId,
+    );
+    // FR-001: the last message and unread count use the same visibility as history.
+    const visible = await visibleConversationHistoryWhere(
+      this.prisma,
+      tenantId,
+      conversationId,
+      userId,
     );
 
     const conv = await this.prisma.conversations.findFirst({
@@ -68,7 +78,7 @@ export class MessagesReadService {
           },
         },
         conversation_messages: {
-          where: { is_deleted: false },
+          where: { is_deleted: false, ...visible },
           orderBy: { created_at: 'desc' },
           take: 1,
           include: {
@@ -105,14 +115,19 @@ export class MessagesReadService {
         tenant_id: tenantId,
         is_deleted: false,
         sender_id: { not: userId },
+        AND: [visible],
         ...(lastReadAt ? { created_at: { gt: lastReadAt } } : {}),
       },
     });
 
-    const lastMsg =
-      conv.conversation_messages.length > 0
-        ? await this.toMessageResponse(conv.conversation_messages[0], tenantId)
-        : null;
+    // FR-006: a restricted last message is returned only as its moderated projection.
+    const [lastMsg = null] = await projectMessagesForViewer(
+      this.prisma,
+      tenantId,
+      conv.conversation_messages,
+      (m, moderated) =>
+        this.conversationsService.toMessageResponse(m, tenantId, moderated),
+    );
 
     return {
       id: conv.id,
@@ -131,12 +146,5 @@ export class MessagesReadService {
       unreadCount,
       createdAt: (conv.created_at || new Date()).toISOString(),
     };
-  }
-
-  private async toMessageResponse(
-    message: Record<string, unknown>,
-    tenantId: string,
-  ): Promise<MessageResponseDto> {
-    return this.conversationsService.toMessageResponse(message, tenantId);
   }
 }

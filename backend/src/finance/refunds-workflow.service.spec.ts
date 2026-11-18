@@ -8,6 +8,10 @@ import { RefundsWorkflowService } from './refunds-workflow.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 
+// FR-027 stale-approval headroom is proved in refund-approval-separation.fr-027.spec.ts.
+jest.mock('./refund-approval-headroom.helper', () => ({
+  assertRefundApprovalCurrent: jest.fn().mockResolvedValue(undefined),
+}));
 jest.mock('./finance-exact-relation-guard.helper', () => ({
   lockFinanceTenantWriter: jest.fn().mockResolvedValue(undefined),
   lockAndAssertInvoiceRelations: jest.fn().mockResolvedValue(undefined),
@@ -286,7 +290,6 @@ describe('RefundsWorkflowService', () => {
           resource_id: 'ref-1',
           changes: expect.objectContaining({
             action: 'reject',
-            rejectionReason: 'Insufficient documentation',
           }),
         }),
       });

@@ -12,6 +12,9 @@ import { StatsMetricsService } from './stats-metrics.service';
 import { StatsService } from './stats.service';
 import { StatsTenantAnalyticsService } from './stats-tenant-analytics.service';
 
+const UUID =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
 describe('analytics dependency failure HTTP contract', () => {
   let app: INestApplication;
   const prisma = {
@@ -109,9 +112,19 @@ describe('analytics dependency failure HTTP contract', () => {
         expect.objectContaining({
           success: false,
           data: null,
+          // Error envelope v1: the redacted 500 carries its retry contract
+          // and one correlation id echoed as the request id.
           error: {
+            envelope_version: 1,
             code: 'INTERNAL_SERVER_ERROR',
             message: 'An unexpected error occurred. Please try again later.',
+            message_key: 'error.internal.retry_later',
+            client_transition: 'retry_later',
+            reconciliation: 'read_status_by_intent',
+            retryability: 'with_backoff',
+            retryable: true,
+            correlation_id: expect.stringMatching(UUID),
+            request_id: response.body.error.correlation_id,
           },
           meta: expect.objectContaining({ path, method: 'GET' }),
         }),

@@ -189,7 +189,6 @@ export function useOrgBasicsForm(onNext?: () => void) {
         capacity: data.capacity,
       };
 
-      // @ts-expect-error - setupType mismatch string literal 'group' vs 'standalone' | 'group' if inference fails
       await initializeOrganization({
         ...payload,
         setupType: isGroupSignup ? 'group' : 'standalone'

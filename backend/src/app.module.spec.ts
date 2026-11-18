@@ -1,9 +1,11 @@
+import { ThrottlerModule } from '@nestjs/throttler';
 import { ConfigModule } from '@nestjs/config';
 import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { CommonModule } from './common/common.module';
 import { ResponseInterceptor } from './common/interceptors/response.interceptor';
 import { HealthModule } from './health/health.module';
 import { ReleaseAdmissionGuard } from './common/guards/release-admission.guard';
+import { ReleasePreGateThrottlerGuard } from './common/guards/release-pregate-throttler.guard';
 
 // AppModule validates production configuration as soon as it is imported.
 // This suite inspects Nest decorator metadata only, so replace the ConfigModule
@@ -20,6 +22,24 @@ afterAll(() => configForRoot.mockRestore());
 describe('AppModule', () => {
   it('should be defined', () => {
     expect(AppModule).toBeDefined();
+  });
+
+  it('builds the postgres throttler options from the injected prisma client', () => {
+    const imports = Reflect.getMetadata('imports', AppModule) as unknown[];
+    const factories: Array<(prisma: unknown) => { throttlers: Array<{ name: string; limit: number }> }> = [];
+    const seen = new Set<unknown>();
+    const walk = (value: unknown) => {
+      if (!value || (typeof value !== 'object' && typeof value !== 'function') || seen.has(value)) return;
+      seen.add(value);
+      if (typeof value === 'function' && value.toString().includes('throttlers')) {
+        factories.push(value as (prisma: unknown) => { throttlers: Array<{ name: string; limit: number }> });
+      }
+      for (const child of Object.values(value as object)) walk(child);
+    };
+    imports.forEach(walk);
+    const options = factories.map((factory) => factory({ tag: 'prisma' })).find((item) => item?.throttlers);
+    expect(options?.throttlers.map((tier) => tier.name)).toEqual(['short', 'medium', 'long']);
+    expect(ThrottlerModule).toBeDefined();
   });
 
   it('should be a class that can be instantiated', () => {
@@ -84,10 +104,12 @@ describe('AppModule', () => {
       (provider) => provider.provide === APP_GUARD,
     );
 
-    expect(guards[0]).toEqual({
-      provide: APP_GUARD,
-      useClass: ReleaseAdmissionGuard,
-    });
+    // INV-AUTHZ-043: the per-IP pre-gate budget runs first, then the
+    // fail-closed release boundary, before every other global guard.
+    expect(guards.slice(0, 2)).toEqual([
+      { provide: APP_GUARD, useClass: ReleasePreGateThrottlerGuard },
+      { provide: APP_GUARD, useClass: ReleaseAdmissionGuard },
+    ]);
   });
 
   it('should include ResponseInterceptor as APP_INTERCEPTOR', () => {

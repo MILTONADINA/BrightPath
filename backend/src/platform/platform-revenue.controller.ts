@@ -11,6 +11,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { DashboardTenantsQueryDto } from './dto/dashboard-tenants-query.dto';
 import * as PlatformDocs from './platform-exact-money-response-docs.decorator';
+import { AuditDisclosureGuard, AuditDisclosureRoute } from '../audit/audit-disclosure.guard';
 
 /**
  * Cross-tenant platform revenue + dashboard analytics for the platform-admin
@@ -43,7 +44,7 @@ export class PlatformRevenueController {
   @Get('revenue/monthly')
   @ApiOperation({ summary: 'Monthly completed-payment revenue series' })
   @PlatformDocs.ApiPlatformMonthlyRevenueResponse()
-  @Roles(UserRole.PLATFORM_ADMIN)
+  @Roles()
   getMonthlyRevenue() {
     return this.revenue.getMonthlyRevenue();
   }
@@ -59,7 +60,7 @@ export class PlatformRevenueController {
   @Get('revenue/by-country')
   @ApiOperation({ summary: 'Revenue + tenants grouped by country' })
   @PlatformDocs.ApiPlatformRevenueByCountryResponse()
-  @Roles(UserRole.PLATFORM_ADMIN)
+  @Roles()
   getRevenueByCountry() {
     return this.revenue.getRevenueByCountry();
   }
@@ -67,7 +68,7 @@ export class PlatformRevenueController {
   @Get('revenue/top-tenants')
   @ApiOperation({ summary: 'Top-paying tenants by completed payments' })
   @PlatformDocs.ApiPlatformTopTenantsResponse()
-  @Roles(UserRole.PLATFORM_ADMIN)
+  @Roles()
   getTopTenants() {
     return this.revenue.getTopTenants();
   }
@@ -82,8 +83,12 @@ export class PlatformRevenueController {
 
   @Get('audit-logs/actions')
   @ApiOperation({ summary: 'Distinct audit-log actions (filter dropdown)' })
-  @ApiResponse({ status: 200, description: 'Distinct action strings' })
-  @Roles(UserRole.PLATFORM_ADMIN)
+  @ApiResponse({ status: 200, description: 'Distinct action strings (at most 100, no counts)' })
+  // Feature 37 FR-002: operator route denied (empty role set) until a
+  // control-plane classification admits it; feature 78 guards stay attached.
+  @Roles()
+  @UseGuards(AuditDisclosureGuard)
+  @AuditDisclosureRoute({ route: 'GET /platform/audit-logs/actions', scope: 'platform' })
   getAuditActions() {
     return this.revenue.getAuditActions();
   }
@@ -92,8 +97,12 @@ export class PlatformRevenueController {
   @ApiOperation({
     summary: 'Distinct audit-log entity types (filter dropdown)',
   })
-  @ApiResponse({ status: 200, description: 'Distinct entity-type strings' })
-  @Roles(UserRole.PLATFORM_ADMIN)
+  @ApiResponse({ status: 200, description: 'Distinct entity-type strings (at most 100, no counts)' })
+  // Feature 37 FR-002: operator route denied (empty role set) until a
+  // control-plane classification admits it; feature 78 guards stay attached.
+  @Roles()
+  @UseGuards(AuditDisclosureGuard)
+  @AuditDisclosureRoute({ route: 'GET /platform/audit-logs/entity-types', scope: 'platform' })
   getAuditEntityTypes() {
     return this.revenue.getAuditEntityTypes();
   }

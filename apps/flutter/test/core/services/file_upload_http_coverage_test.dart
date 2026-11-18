@@ -44,7 +44,11 @@ class _ConfigurableApiClient extends ApiClient {
   }) : super(storage: FakeSecureStorage());
 
   @override
-  Future<Response<T>> post<T>(String path, {dynamic data}) async {
+  Future<Response<T>> post<T>(
+    String path, {
+    dynamic data,
+    Map<String, String>? headers,
+  }) async {
     postCalls.add(MapEntry(path, data));
     final err = postErrors[path];
     if (err != null) throw err;

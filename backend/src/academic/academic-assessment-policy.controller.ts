@@ -13,21 +13,25 @@ import {
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
-  ApiConflictResponse,
-  ApiCreatedResponse,
   ApiForbiddenResponse,
-  ApiHeader,
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
+  ApiServiceUnavailableResponse,
   ApiTags,
-  ApiUnprocessableEntityResponse,
+  ApiCreatedResponse,
 } from '@nestjs/swagger';
 import { requireActorId } from '../common/require-actor-id';
 import { requireTenantId } from '../common/require-tenant-id';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { AcademicCatalogueOperation } from './academic-catalogue-operation.decorator';
+import { AcademicCatalogueOperationGuard } from './academic-catalogue-operation.guard';
+import {
+  PublishAssessmentPolicyApi,
+  SupersedeAssessmentPolicyApi,
+} from './academic-assessment-throttle.decorator';
 import { AssessmentPolicyVersionsService } from './assessment-policy-versions.service';
 import {
   ACADEMIC_DEFINE_ROLES,
@@ -46,7 +50,8 @@ const READ_ROLES = [...ACADEMIC_POLICY_ROLES, ...ACADEMIC_DEFINE_ROLES];
 
 /**
  * BP-ASSESSMENT-POLICY-001 routes (US-02.1, FR-001), relative to /api/v1. Publishing and
- * superseding are the policy capability only; reads are open to staff of the school.
+ * superseding are the policy capability only and share one per-actor rate-limit bucket
+ * (academic-assessment-throttle.decorator.ts); reads are open to staff of the school.
  */
 @ApiTags('Academic Structure')
 @ApiBearerAuth('supabase-jwt')
@@ -55,25 +60,18 @@ const READ_ROLES = [...ACADEMIC_POLICY_ROLES, ...ACADEMIC_DEFINE_ROLES];
   description: 'Unknown, foreign or out-of-scope record (identical body)',
 })
 @Controller('academic')
-@UseGuards(SupabaseGuard, RolesGuard)
+@ApiServiceUnavailableResponse({
+  description: 'RELEASE_AUTHORITY_UNAVAILABLE: not admitted by the release profile',
+})
+@UseGuards(AcademicCatalogueOperationGuard, SupabaseGuard, RolesGuard)
 export class AcademicAssessmentPolicyController {
   constructor(private readonly policies: AssessmentPolicyVersionsService) {}
 
   @Post('assessment-policies')
+  @AcademicCatalogueOperation('academic.assessment_policy.publish')
   @Roles(...ACADEMIC_POLICY_ROLES)
-  @ApiHeader({ name: 'Idempotency-Key', required: true })
-  @ApiOperation({
-    summary:
-      'Publish the first grading policy version of a school (BP-ASSESSMENT-POLICY-001)',
-  })
-  @ApiUnprocessableEntityResponse({
-    description:
-      'WEIGHTS_OVERLAP, WEIGHTS_INCOMPLETE, ROUNDING_POLICY_UNKNOWN, DATE_INVALID',
-  })
+  @PublishAssessmentPolicyApi()
   @ApiCreatedResponse({ type: AssessmentPolicyVersionDto })
-  @ApiConflictResponse({
-    description: 'STALE_BASE_VERSION: a current version exists; supersede it',
-  })
   publish(
     @Request() req: AcademicRequest,
     @Body() dto: PublishAssessmentPolicyDto,
@@ -89,14 +87,10 @@ export class AcademicAssessmentPolicyController {
   }
 
   @Post('assessment-policies/:id/supersede')
+  @AcademicCatalogueOperation('academic.assessment_policy.supersede')
   @Roles(...ACADEMIC_POLICY_ROLES)
-  @ApiHeader({ name: 'Idempotency-Key', required: true })
-  @ApiOperation({
-    summary:
-      'Supersede the current policy version; prior grades keep their version',
-  })
+  @SupersedeAssessmentPolicyApi()
   @ApiCreatedResponse({ type: AssessmentPolicyVersionDto })
-  @ApiConflictResponse({ description: 'STALE_BASE_VERSION (nothing written)' })
   supersede(
     @Request() req: AcademicRequest,
     @Param('id', ParseUUIDPipe) id: string,
@@ -114,6 +108,7 @@ export class AcademicAssessmentPolicyController {
   }
 
   @Get('assessment-policies')
+  @AcademicCatalogueOperation('academic.assessment_policy.list')
   @Roles(...READ_ROLES)
   @ApiOperation({
     summary: 'List policy versions of a school (keyset, limit <= 100)',
@@ -132,6 +127,7 @@ export class AcademicAssessmentPolicyController {
   }
 
   @Get('assessment-policies/:id')
+  @AcademicCatalogueOperation('academic.assessment_policy.get')
   @Roles(...READ_ROLES)
   @ApiOperation({ summary: 'Read one policy version with its effective range' })
   @ApiOkResponse({ type: AssessmentPolicyVersionDto })

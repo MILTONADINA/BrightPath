@@ -103,7 +103,10 @@ export class GdprController {
   }
 
   @Post('data-erasure')
-  @ApiOperation({ summary: 'Request data erasure for a user' })
+  @ApiOperation({
+    summary:
+      'Execute an approved erasure case for a user (attendance, grades and financial records are retained)',
+  })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   async requestDataErasure(
     @Body() dto: RequestDataErasureDto,
@@ -118,6 +121,7 @@ export class GdprController {
         actorUserId: requireActorId(req.user?.sub),
         organizationScope: req.organizationScope,
       },
+      dto.caseId,
     );
   }
 }

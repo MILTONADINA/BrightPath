@@ -74,14 +74,14 @@ vi.mock('@/components/ui/label', () => ({
 }));
 
 vi.mock('@/components/ui/dialog', () => ({
-  Dialog: ({ children, open, onOpenChange }: any) => (
+  Dialog: ({ children, open }: any) => (
     <div data-testid="dialog" data-open={open}>{children}</div>
   ),
   DialogContent: ({ children }: any) => <div>{children}</div>,
   DialogHeader: ({ children }: any) => <div>{children}</div>,
   DialogTitle: ({ children }: any) => <h2>{children}</h2>,
   DialogDescription: ({ children }: any) => <p>{children}</p>,
-  DialogTrigger: ({ children, asChild }: any) => <div data-testid="dialog-trigger">{children}</div>,
+  DialogTrigger: ({ children }: any) => <div data-testid="dialog-trigger">{children}</div>,
 }));
 
 vi.mock('@/components/ui/badge', () => ({

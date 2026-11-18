@@ -103,7 +103,7 @@ export function AssignStudentsDialog({
         </DialogHeader>
 
         <Tabs defaultValue="assign" sx={{ width: '100%' }}>
-          <TabsList sx={{ display: 'grid', width: '100%', gridTemplateColumns: 'repeat(2, 1fr)' }}>
+          <TabsList>
             <TabsTrigger value="assign">Assign New</TabsTrigger>
             <TabsTrigger value="current">
               Current ({assignments?.length || 0})

@@ -9,12 +9,10 @@ import {
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import type { Database } from "@/integrations/supabase/types";
-
-type AddonCatalog = Database["public"]["Tables"]["addon_catalog"]["Row"];
+import type { SubscriptionAddon } from "@/lib/api/financial/subscription-management";
 
 interface BillingHistoryProps {
-  addons: AddonCatalog[] | undefined;
+  addons: SubscriptionAddon[] | undefined;
   onCreateAddon: () => void;
 }
 
@@ -49,7 +47,7 @@ export function BillingHistory({ addons, onCreateAddon }: BillingHistoryProps) {
           }}
         >
           {addons && addons.length > 0 ? (
-            addons.map((addon: AddonCatalog) => (
+            addons.map((addon) => (
               <Card key={addon.id}>
                 <CardHeader>
                   <CardTitle sx={{ fontSize: "1.125rem" }}>
@@ -83,22 +81,9 @@ export function BillingHistory({ addons, onCreateAddon }: BillingHistoryProps) {
                         Price:
                       </Box>
                       <Box component="span" sx={{ fontWeight: 600 }}>
-                        {addon.currency} {addon.base_price}/{addon.billing_cycle}
+                        {addon.price}/{addon.billing_cycle}
                       </Box>
                     </Box>
-                    {addon.unit && (
-                      <Box
-                        sx={{
-                          display: "flex",
-                          justifyContent: "space-between",
-                        }}
-                      >
-                        <Box component="span" sx={{ color: "text.secondary" }}>
-                          Unit:
-                        </Box>
-                        <span>{addon.unit}</span>
-                      </Box>
-                    )}
                   </Box>
                 </CardContent>
               </Card>

@@ -39,7 +39,6 @@ import {
   useAlumniStats,
   useAlumni,
   useCreateAlumni,
-  useAlumniDirectory,
   useAlumniEvents,
   useCreateAlumniEvent,
   useAlumniDonations,
@@ -68,7 +67,7 @@ describe('useAlumni', () => {
 
   it('accepts filter options', () => {
     const { result } = renderHook(
-      () => useAlumni({ search: 'Alice', graduationYear: 2020, limit: 10 }),
+      () => useAlumni({ graduationYear: 2020, limit: 10 }),
       { wrapper }
     );
     expect(result.current).toBeDefined();
@@ -111,18 +110,8 @@ describe('useCreateAlumni', () => {
   });
 });
 
-describe('useAlumniDirectory', () => {
-  it('returns query result', () => {
-    const { result } = renderHook(() => useAlumniDirectory(), { wrapper });
-    expect(result.current).toBeDefined();
-    expect(result.current).toHaveProperty('data');
-  });
-
-  it('accepts search term and limit', () => {
-    const { result } = renderHook(() => useAlumniDirectory('Bob', 20), { wrapper });
-    expect(result.current).toBeDefined();
-  });
-});
+// useAlumniDirectory was removed (feature 45 FR-001/FR-002/US-45.1): directory
+// search is the grant-bound GET /alumni/directory, not GET /alumni?search=.
 
 describe('useAlumniEvents', () => {
   it('returns query result', () => {

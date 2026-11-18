@@ -90,6 +90,8 @@ describe('OnboardingSuccessStep', () => {
             React.createElement(OnboardingSuccessStep, {
               onNext: mockOnNext,
               correlationId: 'test-corr-id',
+              stepNumber: 1,
+              totalSteps: 1,
               ...props,
             }),
           ),

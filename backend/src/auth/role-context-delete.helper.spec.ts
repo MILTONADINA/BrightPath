@@ -5,6 +5,8 @@ describe('deleteRoleContextWithContinuity', () => {
   it('fails closed when a tenant-scoped delete changes no role row', async () => {
     const transactionClient = {
       user_roles: {
+        // The holder lookups (feature 42 FR-016 / feature 36 FR-003) find no row.
+        findFirst: jest.fn().mockResolvedValue(null),
         deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
       },
     };

@@ -43,15 +43,6 @@ interface ClassWithDetails {
   courses: { id: string; name: string; code: string }[];
 }
 
-interface _Student {
-  id: string;
-  admission_number: string;
-  profiles?: {
-    full_name?: string;
-    email?: string;
-  } | null;
-}
-
 const MyClasses = () => {
   const navigate = useNavigate();
   useAuth();

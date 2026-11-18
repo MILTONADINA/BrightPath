@@ -10,6 +10,7 @@
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { supabase } from '@/lib/auth/supabase-client';
+import { supabaseRpcDouble } from './supabase-rpc-double';
 
 describe('global fixture contract (INV-VERIFY-023)', () => {
   beforeEach(() => {
@@ -31,7 +32,10 @@ describe('global fixture contract (INV-VERIFY-023)', () => {
   });
 
   it('does not grant an import lock backed only by the test process', async () => {
-    const result = await supabase.rpc('acquire_import_lock', {
+    // The RPC is absent from the generated Database type, so it is called on
+    // the installed double's implementation rather than the typed client.
+    expect(vi.mocked(supabase.rpc).getMockImplementation()).toBe(supabaseRpcDouble);
+    const result = await supabaseRpcDouble('acquire_import_lock', {
       p_tenant_id: 'tenant-a',
       p_entity_type: 'students',
       p_user_id: 'user-a',

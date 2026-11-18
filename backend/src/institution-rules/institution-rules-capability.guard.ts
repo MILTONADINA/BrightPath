@@ -1,0 +1,92 @@
+import {
+  CanActivate,
+  ExecutionContext,
+  Inject,
+  Injectable,
+  Logger,
+  Optional,
+  SetMetadata,
+} from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
+import type {
+  InstitutionRulesCapability,
+  InstitutionRulesCapabilityGrant,
+  InstitutionRulesCapabilityGrantSource,
+} from '../common/capabilities/institution-model-rules.capabilities';
+import { INSTITUTION_RULES_CAPABILITY_GRANTS } from '../common/capabilities/institution-model-rules.capabilities';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
+import type { InstitutionRulesRequest } from './institution-rules-scope.helper';
+
+export const INSTITUTION_RULES_CAPABILITY_KEY = 'institution-rules:capability';
+
+/** Declares the one capability an institution-rules route needs. */
+export const RequireInstitutionRulesCapability = (
+  capability: InstitutionRulesCapability,
+) => SetMetadata(INSTITUTION_RULES_CAPABILITY_KEY, capability);
+
+/**
+ * Feature 62 FR-006/007/008: authorize by an explicit capability at the
+ * caller's leaf scope, never by a role list, office title or taxonomy.
+ * Deny-by-default: an undeclared capability, no bound grant source, a
+ * principal without tenant and subject, or no grant at any leaf all refuse.
+ * On success the request carries the leaves the capability was granted at and
+ * every service query predicates tenant_id plus one of those leaves.
+ * Denials are logged by capability name only, never by caller or tenant id.
+ */
+@Injectable()
+export class InstitutionRulesCapabilityGuard implements CanActivate {
+  private readonly logger = new Logger(InstitutionRulesCapabilityGuard.name);
+
+  constructor(
+    private readonly reflector: Reflector,
+    @Optional()
+    @Inject(INSTITUTION_RULES_CAPABILITY_GRANTS)
+    private readonly grants?: InstitutionRulesCapabilityGrantSource,
+  ) {}
+
+  async canActivate(context: ExecutionContext): Promise<boolean> {
+    const required = this.reflector.get<InstitutionRulesCapability | undefined>(
+      INSTITUTION_RULES_CAPABILITY_KEY,
+      context.getHandler(),
+    );
+    const request = context
+      .switchToHttp()
+      .getRequest<InstitutionRulesRequest>();
+    const tenantId = request.user?.tenant_id;
+    const actorId = request.user?.sub;
+    const organizationIds =
+      required && this.grants && tenantId && actorId
+        ? leavesGrantingRule(
+            await this.grants.grantsFor(tenantId, actorId),
+            required,
+          )
+        : [];
+    if (required && tenantId && organizationIds.length > 0) {
+      request.institutionRulesScope = { tenantId, organizationIds };
+      return true;
+    }
+    const label = required ?? 'undeclared';
+    this.logger.warn(`Institution rules capability denied: ${label}`);
+    throw new DomainException(
+      ErrorCode.INSTITUTION_RULES_CAPABILITY_REQUIRED,
+      'An institution-rules capability grant is required for this operation',
+      { capability: label },
+    );
+  }
+}
+
+/** The distinct, explicitly scoped leaves at which `required` is granted. */
+export function leavesGrantingRule(
+  grants: readonly InstitutionRulesCapabilityGrant[],
+  required: InstitutionRulesCapability,
+): string[] {
+  const leaves = new Set<string>();
+  for (const grant of grants) {
+    if (grant.capability !== required) continue;
+    if (typeof grant.organization_id !== 'string') continue;
+    if (grant.organization_id.trim() === '') continue;
+    leaves.add(grant.organization_id);
+  }
+  return [...leaves];
+}

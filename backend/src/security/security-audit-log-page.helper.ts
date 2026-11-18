@@ -6,6 +6,7 @@ import {
   toCursorPage,
 } from '../common/keyset-pagination.helper';
 import { SecurityAuditLogPageQueryDto } from './dto/security-audit-log-query.dto';
+import { labelSecurityAuditRow } from '../audit/audit-read-scope.helper';
 
 export const MAX_SECURITY_AUDIT_PAGE_SIZE = 100;
 
@@ -60,14 +61,16 @@ export async function fetchSecurityAuditLogPage(
         resolved: true,
         resolved_at: true,
         resolved_by: true,
+        assertion_class: true,
       },
     }),
   ]);
   const page = toCursorPage(rows, limit, total);
   return {
     ...page,
+    // FR-011/FR-013 (feature 78): CLIENT_ASSERTED rows are visibly labelled.
     data: page.data.map((row) => ({
-      ...row,
+      ...labelSecurityAuditRow(row),
       resolved: row.resolved === true,
     })),
   };

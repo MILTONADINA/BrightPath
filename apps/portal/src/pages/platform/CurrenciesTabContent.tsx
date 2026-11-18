@@ -84,7 +84,8 @@ export function CurrenciesTabContent({
                 No currency is enabled yet.
               </Box>
             ) : (
-              <select
+              <Box
+                component="select"
                 value={defaultCurrency}
                 onChange={(e) => onDefaultCurrencyChange(e.target.value)}
                 sx={{ border: 1, borderColor: 'divider', borderRadius: 1, px: 1.5, py: 0.5 }}
@@ -92,7 +93,7 @@ export function CurrenciesTabContent({
                 {enabled.map((c) => (
                   <option key={c.code} value={c.code}>{c.code} - {c.name}</option>
                 ))}
-              </select>
+              </Box>
             )}
           </Box>
 

@@ -28,7 +28,6 @@ const FIN_ROLES = [
   UserRole.FINANCE,
   UserRole.BURSAR,
   UserRole.PRINCIPAL,
-  UserRole.PLATFORM_ADMIN,
 ];
 
 /** Finance dashboard analytics endpoints (all static /finance/analytics/* paths). */

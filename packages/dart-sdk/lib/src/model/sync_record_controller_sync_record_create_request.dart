@@ -7,7 +7,6 @@ import 'package:brightpath_api/src/model/sync_attendance_entry_dto.dart';
 import 'package:built_collection/built_collection.dart';
 import 'package:brightpath_api/src/model/sync_push_attendance_dto.dart';
 import 'package:brightpath_api/src/model/sync_push_security_round_dto.dart';
-import 'package:brightpath_api/src/model/sync_push_clinic_visit_dto.dart';
 import 'package:brightpath_api/src/model/sync_push_grade_dto.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
@@ -39,17 +38,6 @@ part 'sync_record_controller_sync_record_create_request.g.dart';
 /// * [clientIntent] - Explicit client write intent; omitted payloads retain strict replay semantics
 /// * [clientCreatedAt] - UTC creation time of the queued client operation; retained for queue diagnostics and never authorizes tombstone revival
 /// * [tombstoneToken] - Opaque server-issued capability for one exact grade tombstone and payload
-/// * [complaint]
-/// * [visitDate] - Date the visit actually happened (YYYY-MM-DD), captured on-device at creation. It is required so replay never falls through to the database session date, which may differ from the tenant-local calendar day.
-/// * [visitTime] - Time the visit actually happened (HH:mm or HH:mm:ss)
-/// * [diagnosis]
-/// * [treatment]
-/// * [prescription]
-/// * [temperature]
-/// * [bloodPressure]
-/// * [weight]
-/// * [referredTo]
-/// * [returnToClass]
 /// * [checkpoint]
 /// * [roundTime] - When the checkpoint was actually patrolled (ISO8601), captured on-device. Without it an offline round replays with round_time = now() at SYNC time, mis-ordering rounds/today and the activity log.
 @BuiltValue()
@@ -59,7 +47,7 @@ abstract class SyncRecordControllerSyncRecordCreateRequest
           SyncRecordControllerSyncRecordCreateRequest,
           SyncRecordControllerSyncRecordCreateRequestBuilder
         > {
-  /// One Of [SyncPushAttendanceDto], [SyncPushClinicVisitDto], [SyncPushGradeDto], [SyncPushSecurityRoundDto]
+  /// One Of [SyncPushAttendanceDto], [SyncPushGradeDto], [SyncPushSecurityRoundDto]
   OneOf get oneOf;
 
   SyncRecordControllerSyncRecordCreateRequest._();
@@ -119,7 +107,6 @@ class _$SyncRecordControllerSyncRecordCreateRequestSerializer
     final targetType = const FullType(OneOf, [
       FullType(SyncPushAttendanceDto),
       FullType(SyncPushGradeDto),
-      FullType(SyncPushClinicVisitDto),
       FullType(SyncPushSecurityRoundDto),
     ]);
     oneOfDataSrc = serialized;

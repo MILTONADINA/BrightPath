@@ -23,7 +23,7 @@ export interface MpesaFormState {
 }
 
 interface MpesaConfigCardProps {
-  configRef: React.RefObject<HTMLDivElement | null>;
+  configRef: React.RefObject<HTMLDivElement>;
   mpesaForm: MpesaFormState;
   onFormChange: (form: MpesaFormState) => void;
   /**

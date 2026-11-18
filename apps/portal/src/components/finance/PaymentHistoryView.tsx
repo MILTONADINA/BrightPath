@@ -31,6 +31,8 @@ import { Button } from '@/components/ui/button';
 import { usePaymentHistory } from '@/hooks/queries/usePayments';
 import { ErrorState } from '@/components/shared/ErrorState';
 import { buildPaymentHistoryCsv } from './payment-history-csv';
+import { cohortExportsBuildEnabled } from '@/lib/cohort-exports/flag';
+import { routeClientExportToServerJob } from '@/lib/cohort-exports/client-export-gate';
 import { Box } from "@mui/material";
 
 export function PaymentHistoryView() {
@@ -72,7 +74,15 @@ export function PaymentHistoryView() {
     return <Badge variant={variants[status] || 'secondary'}>{status}</Badge>;
   };
 
-  const exportToCSV = () => {
+  const exportToCSV = async () => {
+    // FR-008: loaded payment rows are never built into a browser file when the
+    // cohort-export flag is ON (no server purpose exists, so it is refused).
+    if (
+      cohortExportsBuildEnabled() &&
+      (await routeClientExportToServerJob({ label: 'Payment history', server: null }))
+    ) {
+      return;
+    }
     const csv = buildPaymentHistoryCsv(filteredHistory);
     const blob = new Blob([csv], { type: 'text/csv' });
     const url = window.URL.createObjectURL(blob);
@@ -98,7 +108,7 @@ export function PaymentHistoryView() {
             <CardDescription>View all payment transactions and their statuses</CardDescription>
           </div>
           <Button
-            onClick={exportToCSV}
+            onClick={() => { void exportToCSV(); }}
             variant="outline"
             size="sm"
             disabled={!isSuccess || isError || isLoading}
@@ -192,7 +202,7 @@ export function PaymentHistoryView() {
                         </Box>
                       </TableCell>
                       {/* payments.currency is per-row; every sibling table already passes it. */}
-                      <TableCell sx={{ fontWeight: 500 }}>{formatCurrency(item.amount, item.currency)}</TableCell>
+                      <TableCell sx={{ fontWeight: 500 }}>{formatCurrency(item.amount, item.currency ?? undefined)}</TableCell>
                       <TableCell>{getStatusBadge(item.status)}</TableCell>
                       <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.75rem' }}>
                         {item.transaction_id || item.transaction_ref || '-'}

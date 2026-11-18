@@ -31,8 +31,6 @@ const CONTROLLERS: ReadonlyArray<readonly [Type<object>, readonly Row[]]> = [
     [
       ['createAssessment', true, true],
       ['findAssessments', true, true],
-      ['updateAssessment', true, true],
-      ['deleteAssessment', true, true],
       ['getStudentProgress', true, true],
     ],
   ],
@@ -107,10 +105,28 @@ const CONTROLLERS: ReadonlyArray<readonly [Type<object>, readonly Row[]]> = [
       ['createCompetencyUnit', true, false],
       ['findAllCompetencyUnits', true, false],
       ['findCompetencyUnit', true, false],
-      ['updateCompetencyUnit', true, false],
-      ['deleteCompetencyUnit', true, false],
     ],
   ],
+];
+
+/**
+ * Feature-91 FR-014 / FR-009: the legacy in-place unit and assessment writes
+ * are retired. They refuse for EVERY caller (with or without identity) with
+ * the typed 409 before reading identity or touching any dependency.
+ */
+const RETIRED: ReadonlyArray<readonly [Type<object>, string, string]> = [
+  [
+    TvetAssessmentsController,
+    'updateAssessment',
+    'COMPETENCY.OUTCOME_IMMUTABLE',
+  ],
+  [
+    TvetAssessmentsController,
+    'deleteAssessment',
+    'COMPETENCY.OUTCOME_IMMUTABLE',
+  ],
+  [TvetController, 'updateCompetencyUnit', 'COMPETENCY.UNIT_VERSION_CONFLICT'],
+  [TvetController, 'deleteCompetencyUnit', 'COMPETENCY.UNIT_VERSION_CONFLICT'],
 ];
 
 // Any call into a dependency fails the test: nothing may be reached. Reading
@@ -217,6 +233,32 @@ describe('tvet request identity fails closed', () => {
               expect(refusal).toBeInstanceOf(UnauthorizedException);
             });
           }
+        });
+      }
+    });
+  }
+});
+
+describe('retired tvet legacy writes refuse every identity', () => {
+  const IDENTITIES = [
+    ['no identity', NO_IDENTITY],
+    ['no tenant', NO_TENANT],
+    ['no actor', NO_ACTOR],
+    ['a full identity', { user: { sub: 'actor-1', tenant_id: 'tenant-1' } }],
+  ] as const;
+  for (const [cls, method, code] of RETIRED) {
+    describe(`${cls.name}.${method}`, () => {
+      it('is a routed handler', () => {
+        const handler = cls.prototype[method];
+        expect(Reflect.getMetadata(METHOD_METADATA, handler)).toBeDefined();
+        expect(Reflect.getMetadata(PATH_METADATA, handler)).toBeDefined();
+      });
+      for (const [label, req] of IDENTITIES) {
+        it(`refuses ${label} with 409 ${code} and reaches no dependency`, async () => {
+          const controller = build(cls);
+          const args = argsFor(cls, method, req);
+          const refusal = await refusalOf(() => controller[method](...args));
+          expect(refusal).toMatchObject({ status: 409, code });
         });
       }
     });

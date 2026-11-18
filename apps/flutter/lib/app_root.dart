@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'l10n/app_localizations.dart';
+import 'i18n/locale_activation_gate.dart';
 import 'core/auth/auth_service.dart';
 import 'core/debug/sync_debug_overlay.dart';
 import 'core/notifications/push_notification_service.dart';
@@ -14,6 +15,8 @@ import 'core/realtime/event_feed_lifecycle.dart';
 import 'core/realtime/event_feed_provider.dart';
 import 'core/theme/brightpath_theme.dart';
 import 'core/update/update_dialog.dart';
+import 'features/offline_preload/providers/offline_preload_providers.dart'
+    show partitionFenceSyncProvider;
 
 /// Root widget. Kept in its own file to keep main.dart focused on bootstrap.
 class BrightPathApp extends ConsumerWidget {
@@ -22,6 +25,9 @@ class BrightPathApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final router = ref.watch(routerProvider);
+    // Feature 57 FR-003/FR-017: apply the offline partition fence on every
+    // session change, even while the preload screen is closed.
+    ref.watch(partitionFenceSyncProvider);
 
     // F-022: wire push-notification taps to the in-app router, gated on auth so
     // a tap while signed out does not deep-link into an authed screen. Cheap +
@@ -41,6 +47,8 @@ class BrightPathApp extends ConsumerWidget {
       title: 'BrightPath',
       theme: BrightPathTheme.light,
       darkTheme: BrightPathTheme.dark,
+      highContrastTheme: BrightPathTheme.highContrast,
+      highContrastDarkTheme: BrightPathTheme.highContrast,
       themeMode: ThemeMode.system,
       routerConfig: router,
       debugShowCheckedModeBanner: false,
@@ -51,7 +59,12 @@ class BrightPathApp extends ConsumerWidget {
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
-      supportedLocales: AppLocalizations.supportedLocales,
+      // FR-013: only profile-admitted locales are advertised; a denied device
+      // locale resolves to English (the rendering fallback).
+      supportedLocales:
+          kNativeLocaleGate.admittedLocales(AppLocalizations.supportedLocales),
+      localeResolutionCallback: (device, supported) =>
+          kNativeLocaleGate.resolve(device, supported),
       // Use system locale; falls back to English if unsupported.
       // Layer order (innermost → outermost):
       //   UpdateGate → blocks navigation until update check passes.

@@ -10,6 +10,7 @@ import {
   ArrayMaxSize,
   Min,
   Max,
+  MaxLength,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
@@ -19,18 +20,21 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
  * portal's body-supplied `tenant_id`; tenant comes from the JWT.
  */
 export class BulkDepartmentItemDto {
-  @ApiProperty({ description: 'Department name' })
+  @ApiProperty({ description: 'Department name', maxLength: 255 })
   @IsString()
+  @MaxLength(255)
   name!: string;
 
-  @ApiPropertyOptional({ description: 'Department code' })
+  @ApiPropertyOptional({ description: 'Department code', maxLength: 255 })
   @IsOptional()
   @IsString()
+  @MaxLength(255)
   code?: string;
 
-  @ApiPropertyOptional({ description: 'Department description' })
+  @ApiPropertyOptional({ description: 'Department description', maxLength: 2000 })
   @IsOptional()
   @IsString()
+  @MaxLength(2000)
   description?: string;
 
   @ApiPropertyOptional({ description: 'Head of department staff ID' })

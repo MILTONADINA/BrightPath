@@ -238,7 +238,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
-      expect(find.text('Class'), findsOneWidget);
+      expect(find.text('Subject'), findsOneWidget);
       expect(find.textContaining('Hall B'), findsOneWidget);
     });
   });

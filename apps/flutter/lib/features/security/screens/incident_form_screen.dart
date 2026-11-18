@@ -8,6 +8,7 @@ import '../../../core/validation/sync_text_constraints.dart';
 import '../../../shared/widgets/sync_status_indicator.dart';
 import '../models/security_incident.dart';
 import '../providers/security_providers.dart';
+import '../widgets/security_outage_panel.dart';
 import 'incident_payload_validator.dart';
 import 'incident_save_service.dart';
 
@@ -93,6 +94,7 @@ class _IncidentFormScreenState extends ConsumerState<IncidentFormScreen> {
           child: ListView(
             padding: const EdgeInsets.all(16),
             children: [
+              const SecurityOutagePanel(),
               TextFormField(
                 controller: _typeController,
                 maxLength: incidentTypeMaxLength,

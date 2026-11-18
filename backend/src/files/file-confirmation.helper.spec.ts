@@ -126,6 +126,8 @@ describe('registerConfirmedFile', () => {
         file_name: 'server-issued-name.pdf',
         uploaded_by: freshInput.requestedBy,
         size_bytes: BigInt(731),
+        // Feature 73 FR-008: confirmation quarantines only.
+        lifecycle_state: 'QUARANTINED',
       }),
     });
   });

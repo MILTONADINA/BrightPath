@@ -28,6 +28,7 @@ import {
 } from "@/components/ui/select";
 import { prodConsole } from "@/lib/production-logger";
 import { toast } from "sonner";
+import { openSafeUrl } from '@/lib/safe-url';
 
 
 
@@ -70,8 +71,10 @@ const StudentMaterials = () => {
       // Get unique subjects
       const uniqueSubjects = new Map();
       data?.forEach((entry) => {
-        if (entry.subjects) {
-          uniqueSubjects.set(entry.subjects.id, entry.subjects);
+        if (typeof entry !== "object" || entry === null) return;
+        const subjects: unknown = Reflect.get(entry, "subjects");
+        if (typeof subjects === "object" && subjects !== null) {
+          uniqueSubjects.set(Reflect.get(subjects, "id"), subjects);
         }
       });
 
@@ -125,12 +128,12 @@ const StudentMaterials = () => {
   const handleDownload = async (material: CourseMaterial) => {
     try {
       if (material.file_url) {
-        window.open(material.file_url, "_blank");
+        openSafeUrl(material.file_url);
       } else if (material.storage_path) {
         // Get signed URL from Supabase storage
         const signedUrl = await studentPortalService.getSignedUrl(material.storage_path);
         if (signedUrl) {
-          window.open(signedUrl, "_blank");
+          openSafeUrl(signedUrl);
         }
       }
     } catch (error: unknown) {

@@ -22,7 +22,7 @@ vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn(), info: vi.f
 vi.mock('@/lib/api/teacher', () => ({}));
 
 vi.mock('@/components/ui/form', () => ({
-  FormField: ({ render: renderFn, control, name }: any) =>
+  FormField: ({ render: renderFn, name }: any) =>
     renderFn({ field: { value: '', onChange: vi.fn(), onBlur: vi.fn(), ref: vi.fn(), name } }),
   FormItem: ({ children }: any) => <div>{children}</div>,
   FormLabel: ({ children }: any) => <label>{children}</label>,

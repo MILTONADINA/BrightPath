@@ -76,6 +76,14 @@ const ISOLATED_ENV = [
   'FRONTEND_URL',
   'MARKETING_URL',
   'VERCEL_PREVIEW_SCOPE',
+  'BFF_WEB_SESSION_ENABLED',
+  'BFF_SESSION_ACTIVE_KEY_ID',
+  'BFF_SESSION_KEYS',
+  'BFF_IDLE_TIMEOUT_SECONDS',
+  'BFF_ABSOLUTE_TIMEOUT_SECONDS',
+  'BFF_PORTAL_ORIGIN',
+  'BFF_HANDLE_KEY_V1',
+  'BFF_ENCRYPTION_KEY_V1',
 ] as const;
 const SAVED_ENV: Record<string, string | undefined> = {};
 for (const key of ISOLATED_ENV) SAVED_ENV[key] = process.env[key];
@@ -183,6 +191,102 @@ describe('serverless handler — CORS', () => {
       prodRes,
     );
     expect(prodRes.headers['Access-Control-Allow-Origin']).toBeUndefined();
+  });
+});
+
+function enableBff(origin: string): void {
+  process.env.BFF_WEB_SESSION_ENABLED = 'true';
+  process.env.BFF_SESSION_ACTIVE_KEY_ID = 'v1';
+  process.env.BFF_SESSION_KEYS = 'v1';
+  process.env.BFF_IDLE_TIMEOUT_SECONDS = '1800';
+  process.env.BFF_ABSOLUTE_TIMEOUT_SECONDS = '43200';
+  process.env.BFF_PORTAL_ORIGIN = origin;
+  process.env['BFF_HANDLE_KEY_V1'] = Buffer.alloc(32, 1).toString('base64url');
+  process.env['BFF_ENCRYPTION_KEY_V1'] = Buffer.alloc(32, 2).toString(
+    'base64url',
+  );
+}
+
+describe('serverless handler — FR-009 CORS bound to the BFF origin', () => {
+  const PORTAL = 'https://portal.example.com';
+
+  it('FR-009 answers a credentialed preflight only for the exact BFF origin', async () => {
+    enableBff(PORTAL);
+    process.env.FRONTEND_URL = PORTAL;
+    const { handler } = load();
+    const res = makeRes();
+    await handler({ method: 'OPTIONS', headers: { origin: PORTAL } }, res);
+    expect(res.headers['Access-Control-Allow-Origin']).toBe(PORTAL);
+    expect(res.headers['Access-Control-Allow-Credentials']).toBe('true');
+    expect(res.headers['Access-Control-Allow-Headers']).toContain('X-BP-CSRF');
+    expect(res.statusCode).toBe(204);
+  });
+
+  it('FR-009 OPTIONS from an unconfigured origin returns no Access-Control header', async () => {
+    enableBff(PORTAL);
+    const { handler, core } = load();
+    for (const origin of [
+      'https://evil.example',
+      'https://portal.example.com.evil.example',
+      'null',
+    ]) {
+      const res = makeRes();
+      await handler({ method: 'OPTIONS', headers: { origin } }, res);
+      expect(res.statusCode).toBe(204);
+      expect(
+        Object.keys(res.headers).filter((h) =>
+          h.toLowerCase().startsWith('access-control-'),
+        ),
+      ).toEqual([]);
+    }
+    expect(core.NestFactory.create).not.toHaveBeenCalled();
+  });
+
+  it('FR-009 an origin from FRONTEND_URL that is not the BFF origin is never credentialed', async () => {
+    enableBff(PORTAL);
+    process.env.FRONTEND_URL = 'https://other.example.com';
+    const { handler } = load();
+    const res = makeRes();
+    await handler(
+      { method: 'GET', headers: { origin: 'https://other.example.com' } },
+      res,
+    );
+    expect(res.headers['Access-Control-Allow-Origin']).toBe(
+      'https://other.example.com',
+    );
+    expect(res.headers['Access-Control-Allow-Credentials']).toBeUndefined();
+  });
+
+  it('FR-009 Host and forwarded headers never admit an origin', async () => {
+    enableBff(PORTAL);
+    const { handler } = load();
+    const res = makeRes();
+    await handler(
+      {
+        method: 'OPTIONS',
+        headers: {
+          origin: 'https://evil.example',
+          host: 'portal.example.com',
+          'x-forwarded-host': 'evil.example',
+          forwarded: 'host=evil.example',
+        },
+      },
+      res,
+    );
+    expect(res.headers['Access-Control-Allow-Origin']).toBeUndefined();
+    expect(res.headers['Access-Control-Allow-Credentials']).toBeUndefined();
+  });
+
+  it('FR-009 a malformed BFF origin closes credentialed CORS for every origin', async () => {
+    enableBff('http://portal.example.com');
+    process.env.FRONTEND_URL = 'http://portal.example.com';
+    const { handler } = load();
+    const res = makeRes();
+    await handler(
+      { method: 'GET', headers: { origin: 'http://portal.example.com' } },
+      res,
+    );
+    expect(res.headers['Access-Control-Allow-Credentials']).toBeUndefined();
   });
 });
 

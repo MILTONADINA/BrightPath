@@ -222,7 +222,7 @@ describe('ReportCardsController', () => {
       const ctrl = mod.get(ReportCardsController);
 
       const res: any = {
-        set: jest.fn(),
+        setHeader: jest.fn(),
         end: jest.fn(),
       };
       await ctrl.generateReportCard(
@@ -239,15 +239,15 @@ describe('ReportCardsController', () => {
         'term-1',
         'tenant-1',
       );
-      expect(res.set).toHaveBeenCalledWith(
-        expect.objectContaining({
-          'Content-Type': 'application/pdf',
-          'Content-Disposition': expect.stringContaining(
-            'report-card-student-1.pdf',
-          ),
-          'Content-Length': buffer.length,
-        }),
+      // Feature 79 FR-007: headers come from setDownloadHeaders().
+      expect(res.setHeader).toHaveBeenCalledWith('Content-Type', 'application/pdf');
+      expect(res.setHeader).toHaveBeenCalledWith(
+        'Content-Disposition',
+        'attachment; filename="report-card-student-1.pdf"; ' +
+          "filename*=UTF-8''report-card-student-1.pdf",
       );
+      expect(res.setHeader).toHaveBeenCalledWith('X-Content-Type-Options', 'nosniff');
+      expect(res.setHeader).toHaveBeenCalledWith('Content-Length', buffer.length);
       expect(res.end).toHaveBeenCalledWith(buffer);
     });
 
@@ -460,5 +460,111 @@ describe('ReportCardsController', () => {
     expect(typeof limit).toBe('number');
     expect(limit).toBeLessThanOrEqual(30);
     expect(ttl).toBe(60000);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Feature 02 (BPA-ACADEMIC-STRUCTURE) D4 anchor: the joined report-card route
+// accepts no client-calculated total, percentage or letter. Forged query keys
+// are dropped at the controller boundary and the service is asked to
+// recompute from ids alone (features/feature-02-academic-structure.md SC-004).
+// ---------------------------------------------------------------------------
+describe('BPA-ACADEMIC-STRUCTURE D4', () => {
+  const UUID = '22222222-2222-2222-2222-222222222222';
+  let app: INestApplication;
+  const svc = {
+    generateReportCard: jest.fn().mockResolvedValue(Buffer.from('PDF')),
+  };
+  const queue = {
+    generateBulkReportCards: jest.fn().mockResolvedValue({ id: 'job-02' }),
+  };
+  const prismaStub = {
+    class_sections: {
+      findFirst: jest.fn().mockResolvedValue({
+        id: 'c1',
+        class_id: 'parent-c1',
+        class_teacher_id: null,
+        classes: { organization_id: 'org-a' },
+        programs: null,
+      }),
+    },
+    staff: { findFirst: jest.fn() },
+    classes: { findFirst: jest.fn() },
+    timetable_entries: { findFirst: jest.fn() },
+    class_subjects: { findFirst: jest.fn() },
+    subject_assignments: { findFirst: jest.fn() },
+    student_enrollments: { findFirst: jest.fn() },
+    terms: {
+      findFirst: jest.fn().mockResolvedValue({ academic_year_id: 'year-1' }),
+    },
+    students: {
+      findFirst: jest.fn().mockResolvedValue({
+        id: UUID,
+        profile_id: null,
+        organization_id: 'org-a',
+      }),
+    },
+    guardians: { findFirst: jest.fn() },
+    user_roles: {
+      findMany: jest
+        .fn()
+        .mockResolvedValue([{ role: 'admin', organization_id: null }]),
+    },
+  };
+
+  beforeAll(async () => {
+    const mod = await Test.createTestingModule({
+      controllers: [ReportCardsController],
+      providers: [
+        { provide: ReportCardsService, useValue: svc },
+        { provide: QueueService, useValue: queue },
+        { provide: PrismaService, useValue: prismaStub },
+      ],
+    })
+      .overrideGuard(SupabaseGuard)
+      .useValue({
+        canActivate: (ctx: ExecutionContext) => {
+          const req = ctx.switchToHttp().getRequest();
+          req.user = { sub: 'u1', tenant_id: 't1' };
+          req.authorizedRoles = [APP_ROLES.ADMIN];
+          return true;
+        },
+      })
+      .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(ParentChildGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(FeatureEntitlementGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
+    app = mod.createNestApplication();
+    app.setGlobalPrefix('api/v1');
+    await app.init();
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  it('BP-BLUEPRINT-0176-R02-AC-001: Assessment policy: Client calculations cannot become authoritative academic results', async () => {
+    const forged =
+      'total=100&percentage=100&letter=A&letter_grade=A%2B&contribution=30';
+    await request(app.getHttpServer())
+      .get(`/api/v1/report-cards/student/${UUID}?termId=${UUID}&${forged}`)
+      .send({ total: '100', letter_grade: 'A+' })
+      .expect(200);
+    // Only the ids and the server-derived tenant reach the computation.
+    expect(svc.generateReportCard).toHaveBeenCalledTimes(1);
+    expect(svc.generateReportCard).toHaveBeenCalledWith(UUID, UUID, 't1');
+
+    await request(app.getHttpServer())
+      .get(`/api/v1/report-cards/class/${UUID}/bulk?termId=${UUID}&${forged}`)
+      .expect(200);
+    expect(queue.generateBulkReportCards).toHaveBeenCalledWith({
+      classId: UUID,
+      termId: UUID,
+      tenantId: 't1',
+      userId: 'u1',
+    });
   });
 });

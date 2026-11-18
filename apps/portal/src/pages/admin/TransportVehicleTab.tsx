@@ -201,7 +201,7 @@ export function DeleteRouteDialog({
           <AlertDialogCancel>Cancel</AlertDialogCancel>
           <AlertDialogAction
             onClick={onConfirm}
-            sx={{ bgcolor: 'error.main', color: 'error.contrastText', '&:hover': { bgcolor: 'error.dark' } }}
+            color="error"
           >
             {isPending ? "Deleting..." : "Delete"}
           </AlertDialogAction>

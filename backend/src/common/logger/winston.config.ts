@@ -1,5 +1,6 @@
 import { createLogger, format, transports } from 'winston';
 import { WinstonModule } from 'nest-winston';
+import { deviceStatusScrubFormat } from './device-status-scrub.format';
 
 const isProduction = process.env.NODE_ENV === 'production';
 // On Vercel (and any serverless host) the filesystem is read-only except
@@ -14,6 +15,8 @@ export const winstonLogger = createLogger({
   format: format.combine(
     format.timestamp({ format: 'YYYY-MM-DDTHH:mm:ss.SSSZ' }),
     format.errors({ stack: !isProduction }),
+    // Feature 81 FR-006: no device-status field reaches a log line.
+    deviceStatusScrubFormat(),
     format.json(),
   ),
   defaultMeta: {

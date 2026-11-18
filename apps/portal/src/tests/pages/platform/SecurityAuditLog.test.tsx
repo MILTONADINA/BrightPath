@@ -4,9 +4,14 @@ import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
+type AuditEventRow = {
+  id: string; tenant_id: string; event_type: string; severity: string;
+  description: string; ip_address: string; created_at: string;
+};
+
 const { mockUseSecurityAuditLogs } = vi.hoisted(() => ({
   mockUseSecurityAuditLogs: vi.fn(() => ({
-    data: [], isLoading: false, error: null, refetch: vi.fn(),
+    data: [] as AuditEventRow[], isLoading: false, error: null, refetch: vi.fn(),
   })),
 }));
 
@@ -117,7 +122,7 @@ describe('SecurityAuditLog', () => {
 
     const view = wrap(<SecurityAuditLog />);
     for (const label of ['Critical Events', 'Warnings', 'Failed Logins', 'Blocked IPs']) {
-      const card = view.getByText(label).closest('[data-testid="card"]');
+      const card = view.getByText(label).closest<HTMLElement>('[data-testid="card"]');
       expect(card).not.toBeNull();
       expect(within(card!).getByText('1')).toBeInTheDocument();
     }

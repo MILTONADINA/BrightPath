@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseService } from '../supabase/supabase.service';
+import { RedirectAllowlistService } from '../common/security-content/redirect-allowlist.service';
 import {
   type AttemptEvent,
   type AttemptMetadata,
@@ -37,6 +38,7 @@ export class ProvisioningAttemptReconciliationService {
     private readonly prisma: PrismaService,
     private readonly supabaseService: SupabaseService,
     private readonly config: ConfigService,
+    private readonly redirects: RedirectAllowlistService,
   ) {}
 
   async reconcilePending(
@@ -65,9 +67,7 @@ export class ProvisioningAttemptReconciliationService {
       } catch (error) {
         failed++;
         const message = error instanceof Error ? error.message : String(error);
-        this.logger.error(
-          `Provisioning attempt ${event.id} failed: ${message}`,
-        );
+        this.logger.error(`Provisioning attempt ${event.id} failed: ${message}`);
       }
     }
     const remaining = await this.prisma.security_audit_events.count({
@@ -138,6 +138,7 @@ export class ProvisioningAttemptReconciliationService {
       metadata,
       event.tenant_id,
       this.config.get<string>('SUPABASE_SERVICE_ROLE_KEY') ?? '',
+      (target) => this.redirects.assertRedirectAllowed(target, 'portal', new Date()),
     );
     await this.resolve(event, metadata, 'completed');
   }

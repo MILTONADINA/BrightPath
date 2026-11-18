@@ -1,4 +1,4 @@
-import { UnauthorizedException } from '@nestjs/common';
+import { NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { Request } from 'express';
 import { ProgramsService } from './academic/programs.service';
 import { AcademicProgramsCoursesController } from './academic-programs-courses.controller';
@@ -10,9 +10,8 @@ import { ClassesController } from './classes/classes.controller';
 import { ClassesGradeLevelsController } from './classes/classes-grade-levels.controller';
 import { OfflinePacksService } from './offline/offline-packs.service';
 import { OfflineController } from './offline/offline.controller';
-import { LeaveService } from './staff/leave/leave.service';
-import { LeaveSelfStaffHelper } from './staff/leave/leave-self-staff.helper';
 import { LeaveController } from './staff/leave/leave.controller';
+import { WorkLeaveDepsProvider } from './staff/work-leave/work-leave-deps.provider';
 
 // INV-TENANCY-012: an authenticated request that carries a tenant but no `sub`
 // must be refused with 401 before any service runs (it used to be a TypeError
@@ -36,10 +35,7 @@ describe('controllers refuse a request without an actor', () => {
   const attendanceSessions = new AttendanceSessionsController(
     proto(AttendanceService),
   );
-  const leave = new LeaveController(
-    proto(LeaveService),
-    proto(LeaveSelfStaffHelper),
-  );
+  const leave = new LeaveController(proto(WorkLeaveDepsProvider));
   const offline = new OfflineController(proto(OfflinePacksService));
 
   const cases: Array<[string, () => unknown]> = [
@@ -70,9 +66,8 @@ describe('controllers refuse a request without an actor', () => {
       'attendance createSession',
       () => attendanceSessions.createSession(noActor, any()),
     ],
-    ['leave approve', () => leave.approve('id', noActor)],
-    ['leave cancel', () => leave.cancel('id', noActor)],
-    ['offline install', () => offline.install(noActor, any())],
+    ['leave decide', () => leave.decide('id', any(), noActor)],
+    ['leave cancel', () => leave.cancel('id', any(), noActor)],
     ['offline download', () => offline.download(noActor, 'id', any())],
   ];
 
@@ -80,5 +75,17 @@ describe('controllers refuse a request without an actor', () => {
     await expect(Promise.resolve().then(call)).rejects.toBeInstanceOf(
       UnauthorizedException,
     );
+  });
+
+  // The PWA install log is disabled in release 1 (feature 27 offline boundaries): it takes no
+  // actor and refuses EVERY caller with the release-disabled 404, so a request
+  // without an actor can never write an install record either.
+  it('offline install is disabled for every caller -> 404', async () => {
+    await expect(
+      Promise.resolve().then(() => offline.install(any())),
+    ).rejects.toMatchObject({
+      constructor: NotFoundException,
+      response: { code: 'RELEASE.OPERATION.DISABLED' },
+    });
   });
 });

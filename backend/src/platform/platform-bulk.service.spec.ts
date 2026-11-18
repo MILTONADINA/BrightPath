@@ -15,6 +15,7 @@ describe('PlatformBulkService', () => {
       update: jest.Mock;
     };
     $executeRaw: jest.Mock;
+    $transaction: jest.Mock;
   };
 
   beforeEach(async () => {
@@ -28,7 +29,10 @@ describe('PlatformBulkService', () => {
         update: jest.fn(),
       },
       $executeRaw: jest.fn().mockResolvedValue(1),
+      $transaction: jest.fn(),
     };
+    // FR-001: every tenant's job commits in one outbox transaction.
+    prisma.$transaction.mockImplementation((fn: (tx: typeof prisma) => unknown) => fn(prisma));
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         PlatformBulkService,
@@ -59,6 +63,7 @@ describe('PlatformBulkService', () => {
       );
 
       expect(res).toEqual({ tenantsTargeted: 2, recipients: 3, queued: 2 });
+      expect(prisma.$transaction).toHaveBeenCalledTimes(1);
       expect(prisma.job_queue.create).toHaveBeenCalledTimes(2);
       const firstPayload = prisma.job_queue.create.mock.calls[0][0].data;
       expect(firstPayload.queue).toBe('email');
@@ -89,6 +94,21 @@ describe('PlatformBulkService', () => {
       expect(res).toEqual({ tenantsTargeted: 1, recipients: 0, queued: 0 });
       expect(prisma.profiles.findMany).not.toHaveBeenCalled();
       expect(prisma.job_queue.create).not.toHaveBeenCalled();
+    });
+
+    it('skips a role with no tenant and a user with no profile, and omits a null name', async () => {
+      prisma.user_roles.findMany.mockResolvedValue([
+        { id: 'r0', tenant_id: null, user_id: 'u0' },
+        { id: 'r1', tenant_id: 't1', user_id: 'u-missing' },
+        { id: 'r2', tenant_id: 't1', user_id: 'u1' },
+      ]);
+      prisma.profiles.findMany.mockResolvedValue([
+        { id: 'u1', email: 'named@x.test', full_name: null },
+      ]);
+      const res = await service.sendBulkEmail(['t1'], 'S', 'B', 'actor-1');
+      expect(res).toEqual({ tenantsTargeted: 1, recipients: 1, queued: 1 });
+      const payload = prisma.job_queue.create.mock.calls[0][0].data.payload;
+      expect(payload.recipients).toEqual([{ email: 'named@x.test', name: undefined }]);
     });
 
     // Locking test: the audience must come from the FULL cursor-paged role set —

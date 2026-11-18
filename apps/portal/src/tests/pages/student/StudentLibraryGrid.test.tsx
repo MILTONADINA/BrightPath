@@ -24,20 +24,21 @@ vi.mock('@/components/ui/badge', () => ({
 vi.mock('@/pages/student/hooks/useStudentLibrary', () => ({}));
 
 import { PhysicalBookGrid, DigitalResourceGrid } from '@/pages/student/StudentLibraryGrid';
+import type { BookWithDetails } from '@/pages/student/hooks/useStudentLibrary';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(
   <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
 
-const sampleBooks = [
-  { id: 'b1', title: 'Algebra Basics', author: 'Jane Doe', category: 'Mathematics', is_available: true, resource_type: null },
-  { id: 'b2', title: 'Chemistry 101', author: 'John Smith', category: 'Science', is_available: false, resource_type: null },
+const sampleBooks: BookWithDetails[] = [
+  { id: 'b1', tenant_id: 't1', school_id: 'sch1', is_digital: false, title: 'Algebra Basics', author: 'Jane Doe', category: 'Mathematics', is_available: true, resource_type: null },
+  { id: 'b2', tenant_id: 't1', school_id: 'sch1', is_digital: false, title: 'Chemistry 101', author: 'John Smith', category: 'Science', is_available: false, resource_type: null },
 ];
 
-const sampleResources = [
-  { id: 'r1', title: 'Physics PDF', author: 'Dr. Brown', resource_type: 'pdf', is_available: true, category: 'Science' },
-  { id: 'r2', title: 'Biology Video', author: 'Prof. Green', resource_type: 'video', is_available: true, category: 'Science' },
+const sampleResources: BookWithDetails[] = [
+  { id: 'r1', tenant_id: 't1', school_id: 'sch1', is_digital: true, title: 'Physics PDF', author: 'Dr. Brown', resource_type: 'pdf', is_available: true, category: 'Science' },
+  { id: 'r2', tenant_id: 't1', school_id: 'sch1', is_digital: true, title: 'Biology Video', author: 'Prof. Green', resource_type: 'video', is_available: true, category: 'Science' },
 ];
 
 describe('PhysicalBookGrid', () => {

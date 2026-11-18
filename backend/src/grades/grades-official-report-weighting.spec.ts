@@ -5,6 +5,12 @@ import {
   aggregateTranscriptHistory,
   TranscriptTermEntry,
 } from './grades-transcript-aggregation.helper';
+import {
+  freezeSourceRows,
+  gpaContentAddress,
+  type GpaSourceRow,
+} from './gpa-projection.helper';
+import { appendGpaProjectionVersion } from './gpa-projection-write.helper';
 
 const gradeRanges = [
   { letter: 'B', minScore: 60, maxScore: 69 },
@@ -366,5 +372,119 @@ describe('official grade output assessment weighting', () => {
     const result = aggregateTranscriptHistory(transcript, () => 'B');
 
     expect(result.cumulativeAverage).toBe(64.23);
+  });
+});
+
+/**
+ * PRODUCT-D3 trace anchor, US-90.5 (BP-BLUEPRINT-0583-001). The official GPA
+ * projection is content-addressed over the rule version, the scale and the frozen
+ * course results: the same frozen inputs give the same sha256 address in any read
+ * order. A source correction appends version n+1 that names version n as its
+ * supersedes link, with the audit row in the same transaction; version n is kept
+ * unchanged, and an unchanged recompute writes nothing.
+ */
+describe('official report weighting', () => {
+  const TENANT = 'tenant-A';
+  const STUDENT = 'student-1';
+  const SCALE = [
+    { letter: 'A', points: 4 },
+    { letter: 'B', points: 3 },
+    { letter: 'C', points: 2 },
+  ];
+  const RULE = { attempted_vs_earned: 'earned_credits', repeats: 'latest_attempt' };
+  const row = (id: string, grade: string, credits: number): GpaSourceRow => ({
+    id,
+    grade,
+    credits_earned: new Prisma.Decimal(credits),
+    semester_id: 's1',
+    courses: { credit_hours: credits },
+  });
+  const address = (rows: GpaSourceRow[]) =>
+    gpaContentAddress({
+      ruleVersionNo: 1,
+      rule: RULE,
+      scale: SCALE,
+      source: freezeSourceRows(rows, SCALE).frozen,
+    });
+
+  function projectionStore() {
+    const rows: Array<Record<string, any>> = [];
+    const events: string[] = [];
+    const tx = {
+      gpa_projections: {
+        findFirst: jest.fn(async () =>
+          [...rows].sort((a, b) => b.version_no - a.version_no)[0] ?? null,
+        ),
+        create: jest.fn(async ({ data }: any) => {
+          events.push('create');
+          const created = { id: `proj-${rows.length + 1}`, ...data };
+          rows.push(created);
+          return created;
+        }),
+      },
+    };
+    const prisma = {
+      $transaction: jest.fn(async (fn: (t: typeof tx) => unknown) => {
+        events.push('begin');
+        const result = await fn(tx);
+        events.push('commit');
+        return result;
+      }),
+    };
+    const audit = {
+      logAwait: jest.fn(async (_entry: unknown, opts: { tx?: unknown }) => {
+        events.push(opts?.tx === tx ? 'audit-in-tx' : 'audit-outside-tx');
+      }),
+    };
+    return { rows, events, prisma, audit };
+  }
+  const append = (
+    store: ReturnType<typeof projectionStore>,
+    contentAddress: string,
+    intentId: string,
+  ) =>
+    appendGpaProjectionVersion(store.prisma as never, store.audit as never, {
+      tenantId: TENANT,
+      userId: 'registrar-1',
+      studentId: STUDENT,
+      intentId,
+      ruleVersionNo: 1,
+      address: contentAddress,
+      sourceCount: 2,
+      summary: { cumulativeGpa: 3.5, totalCredits: 6, totalGradePoints: 21 },
+    });
+
+  it('BP-BLUEPRINT-0583-AC-001 reproduces the same content-addressed projection and supersedes atomically on correction', async () => {
+    const frozenRows = [row('b', 'B', 3), row('a', 'A', 3)];
+    const first = address(frozenRows);
+    expect(first).toMatch(/^sha256:[0-9a-f]{64}$/);
+    // Replay in another order (another process) gives the identical address.
+    expect(address([...frozenRows].reverse())).toBe(first);
+    // A corrected source result changes the address.
+    const corrected = address([row('b', 'C', 3), row('a', 'A', 3)]);
+    expect(corrected).not.toBe(first);
+
+    const store = projectionStore();
+    const v1 = await append(store, first, 'intent-1');
+    const v1Snapshot = JSON.stringify(v1);
+    // Recomputing the same frozen inputs writes nothing and returns version 1.
+    await expect(append(store, first, 'intent-2')).resolves.toBe(v1);
+    expect(store.rows).toHaveLength(1);
+
+    const v2 = await append(store, corrected, 'intent-3');
+    expect(v2).toMatchObject({
+      version_no: 2,
+      supersedes: v1.id,
+      content_address: corrected,
+    });
+    // Version 1 is retained unchanged; the link and its audit row commit together.
+    expect(JSON.stringify(store.rows[0])).toBe(v1Snapshot);
+    expect(store.events.slice(-4)).toEqual([
+      'begin',
+      'create',
+      'audit-in-tx',
+      'commit',
+    ]);
+    expect(store.events).not.toContain('audit-outside-tx');
   });
 });

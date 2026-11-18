@@ -36,7 +36,11 @@ describe('counseling.access', () => {
       action: 'READ',
       resourceType: 'CounselingSession',
       resourceId: undefined,
-      changes: { scope: 'list' },
+      changes: {
+        scope: 'list',
+        category: 'session',
+        purpose: 'counseling.session.read',
+      },
     });
   });
 
@@ -53,7 +57,11 @@ describe('counseling.access', () => {
         resourceType: 'WelfareRecord',
         action: 'UPDATE',
         resourceId: 'w-1',
-        changes: { scope: 'status' },
+        changes: {
+          scope: 'status',
+          category: 'welfare',
+          purpose: 'counseling.welfare.write',
+        },
       }),
     );
   });

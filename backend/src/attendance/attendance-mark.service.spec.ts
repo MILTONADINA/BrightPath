@@ -7,6 +7,7 @@ import { AuditService } from '../audit/audit.service';
 import { NotificationService } from '../notifications/notification.service';
 import { createAttendanceMarkAuthorization } from './attendance-mark-authorization.helper';
 import * as bulkPolicy from './attendance-bulk-policy.helper';
+import * as guardianNoticePolicy from './attendance-guardian-notice-policy.helper';
 
 describe('AttendanceMarkService', () => {
   let service: AttendanceMarkService;
@@ -128,8 +129,20 @@ describe('AttendanceMarkService', () => {
       .mockReturnValue(true);
   });
 
+  // FR-002 / LB-08 (BP-ATTENDANCE-CAPTURE-001): guardian absence notices are
+  // denied by default. The fan-out specs below exercise the recipient logic a
+  // future approved notice source would use; they opt in explicitly.
+  let noticeSpy: jest.SpyInstance | undefined;
+  const approveGuardianNotice = () => {
+    noticeSpy = jest
+      .spyOn(guardianNoticePolicy, 'isAttendanceGuardianAbsenceNoticeApproved')
+      .mockReturnValue(true);
+  };
+
   afterEach(() => {
     bulkPolicySpy.mockRestore();
+    noticeSpy?.mockRestore();
+    noticeSpy = undefined;
   });
 
   describe('markBulkAttendance', () => {
@@ -499,7 +512,31 @@ describe('AttendanceMarkService', () => {
       expect(notify.notifyAbsence).not.toHaveBeenCalled();
     });
 
+    it('FR-002: with no approved notice source an absent mark notifies nobody', async () => {
+      setupHappyPath();
+      prisma.student_guardians.findMany.mockResolvedValue([
+        {
+          student_id: 's1',
+          guardians: { user_id: 'guardian-user-1' },
+          students: { first_name: 'Ada', last_name: 'Lovelace' },
+        },
+      ]);
+
+      await service.markBulkAttendance(
+        authorization(),
+        'class-1',
+        new Date('2026-04-01'),
+        ['s1'],
+        'absent',
+      );
+      await new Promise((r) => setImmediate(r));
+
+      expect(prisma.student_guardians.findMany).not.toHaveBeenCalled();
+      expect(notify.notifyAbsence).not.toHaveBeenCalled();
+    });
+
     it('triggers notifyAbsence addressed to each GUARDIAN user_id (not the student)', async () => {
+      approveGuardianNotice();
       // The "your child was marked absent" alert is PARENT-addressed: resolve
       // recipients via student_guardians → guardians.user_id, never the student
       // (who would also be wrongly SMS-billed for a parent-worded message).
@@ -556,6 +593,7 @@ describe('AttendanceMarkService', () => {
     });
 
     it('dedupes a guardian linked to several absent children into one notification', async () => {
+      approveGuardianNotice();
       // One guardian for both absentees → a single notification listing both
       // children, not one per child.
       setupHappyPath();
@@ -588,6 +626,7 @@ describe('AttendanceMarkService', () => {
     });
 
     it('INV-TRUTH-004: notifies a linked guardian beyond the old fan-out cap', async () => {
+      approveGuardianNotice();
       setupHappyPath();
       const links = [
         ...Array.from({ length: 1000 }, (_, i) => ({
@@ -624,6 +663,7 @@ describe('AttendanceMarkService', () => {
     });
 
     it('skips guardians with no linked user account (user_id null)', async () => {
+      approveGuardianNotice();
       // A guardian whose user_id is null has no public_users row to receive the
       // notification — it must be skipped, mirroring the old profile_id-null skip.
       setupHappyPath();
@@ -658,6 +698,7 @@ describe('AttendanceMarkService', () => {
     });
 
     it('does not re-send absence notifications for an unchanged replay', async () => {
+      approveGuardianNotice();
       setupHappyPath();
       let absenceReads = 0;
       prisma.attendance_entries.findMany.mockReset();
@@ -702,6 +743,7 @@ describe('AttendanceMarkService', () => {
     });
 
     it('survives a notifyAbsence rejection without crashing', async () => {
+      approveGuardianNotice();
       setupHappyPath();
       prisma.student_guardians.findMany.mockResolvedValue([
         {
@@ -729,6 +771,7 @@ describe('AttendanceMarkService', () => {
     });
 
     it('survives a student_guardians.findMany rejection inside the notify path', async () => {
+      approveGuardianNotice();
       setupHappyPath();
       prisma.student_guardians.findMany.mockRejectedValueOnce(
         new Error('db hiccup'),

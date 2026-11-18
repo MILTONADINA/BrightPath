@@ -12,6 +12,7 @@ import { UpdateProfileDto } from './dto/update-profile.dto';
 import { UsersProfileService } from './users-profile.service';
 import { deprovisionProfile } from './users-deprovision.helper';
 import { updateForcedPassword } from './users-password-change.helper';
+import { endAssuranceAfterPasswordChange } from '../security/factor-removal-revocation.helper';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { createScopedProfile } from './users-create-school.helper';
 import { profileOrganizationAuthorityWhere } from './users-profile-organization-scope.helper';
@@ -178,8 +179,9 @@ export class UsersService {
     return profile?.must_change_password ?? false;
   }
 
-  updateForcedPassword(userId: string, newPassword: string) {
-    return updateForcedPassword(this.supabase, userId, newPassword);
+  async updateForcedPassword(userId: string, newPassword: string) {
+    await updateForcedPassword(this.supabase, userId, newPassword);
+    await endAssuranceAfterPasswordChange(this.prisma, userId); // F42 FR-016
   }
 
   async clearMustChangePassword(userId: string) {

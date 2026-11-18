@@ -65,6 +65,21 @@ describe('term report authoritative response boundary', () => {
     await expect(fetchFinancialReportByTerm('term-1')).rejects.toThrow();
   });
 
+  it('accepts invoices with no recorded currency as their own null bucket (B2, FR-009)', async () => {
+    const report = {
+      ...validReport(),
+      currency: null,
+      currencyTotals: [{ ...validReport().currencyTotals[0], currency: null }],
+      invoices: [{ ...invoice, currency: null }],
+    };
+    get.mockResolvedValue({ data: report });
+
+    const result = await fetchFinancialReportByTerm('term-1');
+    expect(result.currency).toBeNull();
+    expect(result.currencyTotals[0].currency).toBeNull();
+    expect(result.invoices[0].currency).toBeNull();
+  });
+
   it('rejects an internally inconsistent currency bucket', async () => {
     const report = validReport();
     report.currencyTotals[0] = {

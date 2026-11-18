@@ -5,6 +5,7 @@ import { ROLES_KEY } from '../auth/roles.decorator';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { PrismaService } from '../prisma/prisma.service';
 import { FinanceStudentRecordGuard } from './finance-student-record.guard';
+import { livePrincipalSnapshotReads } from './principal-snapshot.spec-helper';
 
 const SCHOOL_A = '11111111-1111-4111-8111-111111111111';
 const SCHOOL_B = '22222222-2222-4222-8222-222222222222';
@@ -15,10 +16,12 @@ const USER = '55555555-5555-4555-8555-555555555555';
 describe('FinanceStudentRecordGuard role-row pairing (INV-TENANCY-002)', () => {
   const prisma = {
     user_roles: { findMany: jest.fn(), findFirst: jest.fn() },
-    organizations: { findMany: jest.fn() },
+    organizations: { findMany: jest.fn(), findFirst: jest.fn() },
     schools: { findMany: jest.fn() },
     students: { findFirst: jest.fn() },
     guardians: { findFirst: jest.fn() },
+    // FR-014 (ADR-006): the reads RolesGuard's per-request snapshot needs.
+    ...livePrincipalSnapshotReads(TENANT),
   };
   const reflector = {
     getAllAndOverride: jest.fn((key: string) =>

@@ -18,18 +18,18 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
-import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
-import { Roles } from '../auth/roles.decorator';
+import {
+  SchoolCapability,
+  SchoolCapabilityGuard,
+  type SchoolCapabilityRequest,
+} from '../auth/role-grants/school-capability.guard';
+import { WorkflowTransition } from '../common/decorators/workflow-transition.decorator';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import {
   requestActorId,
   requestRoleScope,
   requestTenantId,
 } from '../common/request-identity';
-import {
-  ATTENDANCE_APPROVER_ROLES,
-  ATTENDANCE_STAFF_READ_ROLES,
-} from './attendance-access';
 import { AttendancePolicyService } from './attendance-policy.service';
 import {
   AttendancePolicyViewDto,
@@ -37,22 +37,22 @@ import {
   PoliciesQueryDto,
   PublishPolicyDto,
 } from './dto/attendance-policy.dto';
+import { ReleaseJourney } from '../common/guards/release-evidence-admission.helper';
+import { JOURNEY_ATTENDANCE_001 } from '../common/guards/release-journey.registry';
 
-/**
- * School attendance policy (BP-ATTENDANCE-POLICY-001). Drafting and publishing are
- * school-leadership acts (ATTENDANCE_APPROVER_ROLES); reading is staff-wide.
- */
+/** School attendance policy (BP-ATTENDANCE-POLICY-001). Leadership drafts and publishes; staff read. */
 @ApiTags('Attendance')
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('attendance/policies')
-@UseGuards(SupabaseGuard, RolesGuard)
+@ReleaseJourney(JOURNEY_ATTENDANCE_001)
+@UseGuards(SupabaseGuard, SchoolCapabilityGuard)
 export class AttendancePolicyController {
   constructor(private readonly policies: AttendancePolicyService) {}
 
   @Post()
-  @Roles(...ATTENDANCE_APPROVER_ROLES)
+  @SchoolCapability('BP-ATTENDANCE-POLICY-001')
   @ApiOperation({
     summary:
       'Draft a new attendance policy version (no default; idempotent by intent_id)',
@@ -68,7 +68,7 @@ export class AttendancePolicyController {
       'ATTENDANCE_INTENT_CONFLICT or ATTENDANCE_POLICY_VERSION_CONFLICT',
   })
   createDraft(
-    @Req() req: RoleScopedRequest,
+    @Req() req: SchoolCapabilityRequest,
     @Body() dto: CreatePolicyDraftDto,
   ) {
     return this.policies.createDraft(
@@ -80,12 +80,12 @@ export class AttendancePolicyController {
   }
 
   @Get()
-  @Roles(...ATTENDANCE_STAFF_READ_ROLES)
+  @SchoolCapability('BP-ATTENDANCE-POLICY-001', 'BP-ATTENDANCE-PROJECTION-001')
   @ApiOperation({
     summary: 'List policy versions, newest first (max 100 per page)',
   })
   @ApiOkResponse({ description: 'Cursor page of policy versions' })
-  list(@Req() req: RoleScopedRequest, @Query() query: PoliciesQueryDto) {
+  list(@Req() req: SchoolCapabilityRequest, @Query() query: PoliciesQueryDto) {
     return this.policies.list(
       requestActorId(req),
       requestTenantId(req),
@@ -95,7 +95,7 @@ export class AttendancePolicyController {
   }
 
   @Get('current')
-  @Roles(...ATTENDANCE_STAFF_READ_ROLES)
+  @SchoolCapability('BP-ATTENDANCE-POLICY-001', 'BP-ATTENDANCE-PROJECTION-001')
   @ApiOperation({
     summary: 'The published attendance policy of the caller school',
   })
@@ -107,7 +107,7 @@ export class AttendancePolicyController {
     status: 409,
     description: 'ATTENDANCE_POLICY_NOT_CONFIGURED: no published policy',
   })
-  current(@Req() req: RoleScopedRequest) {
+  current(@Req() req: SchoolCapabilityRequest) {
     return this.policies.current(
       requestActorId(req),
       requestTenantId(req),
@@ -116,7 +116,8 @@ export class AttendancePolicyController {
   }
 
   @Post(':id/publish')
-  @Roles(...ATTENDANCE_APPROVER_ROLES)
+  @WorkflowTransition('ATTENDANCE_POLICY_PUBLISH')
+  @SchoolCapability('BP-ATTENDANCE-POLICY-001')
   @ApiOperation({
     summary:
       'Publish a draft policy and supersede the previous one (idempotent by intent_id)',
@@ -132,7 +133,7 @@ export class AttendancePolicyController {
       'ATTENDANCE_POLICY_NOT_CONFIGURED, ATTENDANCE_POLICY_NOT_DRAFT or ATTENDANCE_INTENT_CONFLICT',
   })
   publish(
-    @Req() req: RoleScopedRequest,
+    @Req() req: SchoolCapabilityRequest,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: PublishPolicyDto,
   ) {

@@ -3,10 +3,19 @@ import {
   NestInterceptor,
   ExecutionContext,
   CallHandler,
+  Logger,
+  Type,
 } from '@nestjs/common';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { Request, Response } from 'express';
+import { markHandlerStarted } from '../filters/pool-saturation.helper';
+import { stripStatusColours } from '../ux/ux-status-semantics.helper';
+import {
+  RESPONSE_DTO_KEY,
+  projectResponse,
+  undeclaredResponseKeys,
+} from '../validation/response-projection';
 
 /**
  * Standard API Response Format
@@ -30,20 +39,102 @@ export interface ApiResponse<T> {
   };
 }
 
+/**
+ * Feature 79 FR-009 / US-79.3: the Cache-Control value every API response gets
+ * from the global middleware in `app-setup.ts`. It is exported here so that the
+ * middleware and this interceptor share one value.
+ */
+export const SENSITIVE_NO_STORE_CACHE_CONTROL =
+  'no-store, no-cache, must-revalidate, proxy-revalidate';
+
+function isAuthenticatedRequest(request: Request): boolean {
+  const withUser = request as Request & { user?: unknown };
+  if (withUser.user) return true;
+  const authorization = request.headers?.authorization;
+  return typeof authorization === 'string' && authorization.trim() !== '';
+}
+
+/**
+ * Keep `no-store` on authenticated (sensitive) responses. The global
+ * middleware already sets it on every response, so in the normal case this
+ * does nothing. It re-asserts the value only when a handler (`@Header()` or
+ * `res.setHeader`) loosened Cache-Control on an authenticated response.
+ * Unauthenticated public responses keep whatever policy their handler chose.
+ * The deployed-response evidence check (FR-011) judges that policy, not this
+ * interceptor.
+ */
+export function enforceSensitiveNoStore(
+  request: Request,
+  response: Response,
+): void {
+  if (!isAuthenticatedRequest(request)) return;
+  if (response.headersSent) return;
+  if (typeof response.setHeader !== 'function') return;
+  const current =
+    typeof response.getHeader === 'function'
+      ? response.getHeader('Cache-Control')
+      : undefined;
+  const value = Array.isArray(current)
+    ? current.join(',')
+    : current === undefined || current === null
+      ? ''
+      : String(current);
+  if (/\bno-store\b/i.test(value)) return;
+  response.setHeader('Cache-Control', SENSITIVE_NO_STORE_CACHE_CONTROL);
+  response.setHeader('Pragma', 'no-cache');
+  response.setHeader('Surrogate-Control', 'no-store');
+}
+
 @Injectable()
 export class ResponseInterceptor<T> implements NestInterceptor<
   T,
   ApiResponse<T>
 > {
+  private readonly logger = new Logger(ResponseInterceptor.name);
+
+  /** FR-006: project a result onto the route's declared response DTO. */
+  private project(context: ExecutionContext, data: T): T {
+    const handler =
+      typeof context.getHandler === 'function'
+        ? context.getHandler()
+        : undefined;
+    const dto = handler
+      ? (Reflect.getMetadata(RESPONSE_DTO_KEY, handler) as
+          Type<unknown> | undefined)
+      : undefined;
+    if (!dto) return data;
+    const extra = undeclaredResponseKeys(dto, data);
+    if (extra.length > 0) {
+      // Names only, never values: a service returned more than its DTO.
+      this.logger.warn(
+        `response_contract_extra_fields dto=${dto.name} fields=${extra.join(',')}`,
+      );
+    }
+    return projectResponse(dto, data) as T;
+  }
+
   intercept(
     context: ExecutionContext,
     next: CallHandler<T>,
   ): Observable<ApiResponse<T>> {
     const request = context.switchToHttp().getRequest<Request>();
     const response = context.switchToHttp().getResponse<Response>();
+    // SCALE-5: guards passed; from here a pool timeout may follow a committed write.
+    markHandlerStarted(request);
 
     return next.handle().pipe(
-      map((data: T): ApiResponse<T> => {
+      map((handled: T): ApiResponse<T> => {
+        // Runs after the handler, and therefore after any `@Header()` or
+        // `res.setHeader` it applied, and before the body is written.
+        enforceSensitiveNoStore(request, response);
+        // Feature 53 FR-006: project onto the route's declared response DTO.
+        const raw = this.project(context, handled);
+        // Feature 40 FR-001 / FR-018: the API carries semantic status values,
+        // never colours. A colour-valued status or a status-colour field is a
+        // theme leak; strip it (paths only are logged, never values) so the
+        // client themes the semantic value through its own tokens.
+        const data = this.semanticOnly(raw, request);
+
         // If data is already in the expected format, return as-is
         if (data && typeof data === 'object' && 'success' in (data as object)) {
           return data as unknown as ApiResponse<T>;
@@ -92,5 +183,23 @@ export class ResponseInterceptor<T> implements NestInterceptor<
         return apiResponse;
       }),
     );
+  }
+
+  private semanticOnly(raw: T, request: Request): T {
+    const { payload, stripped } = stripStatusColours(raw);
+    if (stripped.length > 0) {
+      const route =
+        (request as Request & { route?: { path?: string } }).route?.path ??
+        request.path;
+      this.logger.warn(
+        JSON.stringify({
+          event: 'ux_status_colour_stripped',
+          method: request.method,
+          route,
+          paths: stripped.slice(0, 20).map((s) => s.path),
+        }),
+      );
+    }
+    return payload;
   }
 }

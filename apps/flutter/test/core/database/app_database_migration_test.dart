@@ -106,7 +106,8 @@ void main() {
     expect(gradeRow.read<String?>('feed_scope'), isNull);
   });
 
-  test('upgrade creates every later table and reports schemaVersion 4', () async {
+  test('upgrade creates every later table and reports schemaVersion 8',
+      () async {
     final db = AppDatabase(v1Executor());
     addTearDown(db.close);
     final version = await db.customSelect('PRAGMA user_version').getSingle();
@@ -126,7 +127,26 @@ void main() {
         )
         .getSingleOrNull();
     expect(syncMutexTable, isNotNull);
-    expect(db.schemaVersion, 4);
-    expect(version.read<int>('user_version'), 4);
+
+    // Feature 27 FR-005 (schema 5): allowlisted offline operation records.
+    final recordsTable = await db
+        .customSelect(
+          "SELECT name FROM sqlite_master WHERE type='table' "
+          "AND name='offline_operation_records'",
+        )
+        .getSingleOrNull();
+    expect(recordsTable, isNotNull);
+
+    // Schema 7 (conduct drafts) and schema 8 (feature 57 typed intents).
+    for (final table in ['conduct_drafts', 'offline_intents']) {
+      final row = await db.customSelect(
+        "SELECT name FROM sqlite_master WHERE type='table' AND name = ?",
+        variables: [Variable.withString(table)],
+      ).getSingleOrNull();
+      expect(row, isNotNull, reason: table);
+    }
+    expect(db.schemaVersion, 8);
+    // Drift stamps the migrated file with the current schema version.
+    expect(version.read<int>('user_version'), 8);
   });
 }

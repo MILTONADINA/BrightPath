@@ -26,11 +26,11 @@ export class SmsMessagesQueryDto {
   @IsEnum(SMS_RECIPIENT_TYPES)
   recipientType?: SmsRecipientType;
 
-  @ApiPropertyOptional({ minimum: 1, maximum: 1000, default: 100 })
+  @ApiPropertyOptional({ minimum: 1, maximum: 100, default: 100 })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
   @Min(1)
-  @Max(1000)
+  @Max(100)
   limit?: number;
 }

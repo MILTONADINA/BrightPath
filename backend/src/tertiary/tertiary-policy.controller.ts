@@ -1,0 +1,73 @@
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Post,
+  Query,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiCreatedResponse,
+  ApiForbiddenResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+  ApiUnauthorizedResponse,
+} from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
+import { Roles } from '../auth/roles.decorator';
+import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { rolesForTertiaryCapability } from '../common/capabilities/tertiary-admission-progression.capabilities';
+import {
+  TertiaryPolicyListQueryDto,
+  TertiaryPolicyView,
+  TertiaryPublishPolicyDto,
+} from './dto/tertiary-policy.dto';
+import { TertiaryPolicyService } from './tertiary-policy.service';
+import { tertiaryActor } from './tertiary-scope.helper';
+import { TERTIARY_STAFF_THROTTLE } from './tertiary-throttle';
+
+/** Versioned tertiary policies; no policy exists until a school publishes one. */
+@ApiTags('Tertiary')
+@ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
+@Controller('tertiary/policies')
+@UseGuards(SupabaseGuard, RolesGuard)
+export class TertiaryPolicyController {
+  constructor(private readonly policies: TertiaryPolicyService) {}
+
+  @Post()
+  @HttpCode(HttpStatus.CREATED)
+  @Roles(...rolesForTertiaryCapability('tertiary.policy.publish'))
+  @Throttle(TERTIARY_STAFF_THROTTLE)
+  @ApiOperation({
+    summary:
+      'Publish a versioned tertiary policy (supersedes the previous version)',
+  })
+  @ApiCreatedResponse({ type: TertiaryPolicyView })
+  publish(
+    @Req() req: RoleScopedRequest,
+    @Body() dto: TertiaryPublishPolicyDto,
+  ) {
+    return this.policies.publish(tertiaryActor(req), dto);
+  }
+
+  @Get()
+  @Roles(...rolesForTertiaryCapability('tertiary.policy.publish'))
+  @ApiOperation({
+    summary: 'List tertiary policy versions (keyset, limit <= 100)',
+  })
+  @ApiOkResponse({ description: 'Policy versions page' })
+  list(
+    @Req() req: RoleScopedRequest,
+    @Query() query: TertiaryPolicyListQueryDto,
+  ) {
+    return this.policies.list(tertiaryActor(req), query);
+  }
+}

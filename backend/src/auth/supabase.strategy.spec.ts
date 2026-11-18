@@ -4,6 +4,11 @@ import { generateKeyPairSync } from 'node:crypto';
 import { SupabaseStrategy } from './supabase.strategy';
 import { PrismaService } from '../prisma/prisma.service';
 import { atTimestampVersion } from '../common/timestamp-version';
+import {
+  admittedLegacyHs256Secret,
+  jwksValidationMode,
+} from './jwks-validation-flag.helper';
+import { JWKS_REFRESH_INTERVAL_MS } from './supabase-jwks.helper';
 
 describe('SupabaseStrategy', () => {
   let strategy: SupabaseStrategy;
@@ -23,7 +28,21 @@ describe('SupabaseStrategy', () => {
         .fn()
         .mockResolvedValue({ status: 'active', is_active: true }),
     },
+    access_grants: { findMany: jest.fn().mockResolvedValue([]) },
+    access_grant_revocations: { findMany: jest.fn().mockResolvedValue([]) },
     tenant_security_settings: { findUnique: jest.fn() },
+    // FR-014: the strategy decides on the request snapshot, which also reads
+    // the principal's live role rows, leaf school and public user.
+    user_roles: {
+      findMany: jest.fn().mockResolvedValue([]),
+      findFirst: jest.fn().mockResolvedValue(null),
+    },
+    organizations: { findFirst: jest.fn().mockResolvedValue(null) },
+    public_users: {
+      findFirst: jest
+        .fn()
+        .mockResolvedValue({ status: 'active', deleted_at: null, tenant_id: 'tenant-1' }),
+    },
     user_sessions: {
       findMany: jest.fn().mockResolvedValue([]),
       updateMany: jest.fn().mockResolvedValue({ count: 0 }),
@@ -108,6 +127,8 @@ describe('SupabaseStrategy', () => {
               email: 'target@example.test',
               status: 'active',
               target_organization_id: null,
+              // Feature 82 FR-011: an active elevation always carries an expiry.
+              expires_at: new Date(Date.now() + 30 * 60_000),
             },
           ],
     );
@@ -594,6 +615,170 @@ describe('SupabaseStrategy', () => {
           role: 'authenticated',
         }),
       ).rejects.toThrow('locked');
+    });
+  });
+
+  // Feature 80 US-80.2 / BP-BLUEPRINT-0428-AC-001 (D3 anchor), FR-009 enforce mode.
+  it('validates tokens through provider signing keys, holds no invented JWT secret and recovers after provider key rotation', async () => {
+    const INVENTED_SECRET = 'invented-shared-secret-canary-0428';
+    const ISSUER_ORIGIN = 'https://rotation-0428.supabase.co';
+    const issuer = `${ISSUER_ORIGIN}/auth/v1`;
+    const saved = {
+      mode: process.env.AUTH_JWKS_VALIDATION,
+      secret: process.env.SUPABASE_JWT_SECRET,
+      url: process.env.SUPABASE_URL,
+    };
+    process.env.AUTH_JWKS_VALIDATION = 'enforce';
+    process.env.SUPABASE_JWT_SECRET = INVENTED_SECRET;
+    // A dedicated issuer gets its own JWKS cache, isolated from other cases.
+    process.env.SUPABASE_URL = ISSUER_ORIGIN;
+
+    const before = generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
+    const after = generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
+    const jwk = (pair: typeof before, kid: string) => ({
+      ...pair.publicKey.export({ format: 'jwk' }),
+      kid,
+      alg: 'ES256',
+      use: 'sig',
+    });
+    let published = [jwk(before, 'key-2026-a')];
+    const fetchMock = jest
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(async () => new Response(JSON.stringify({ keys: published })));
+    let clock = Date.UTC(2026, 10, 12, 9, 0, 0);
+    const nowSpy = jest.spyOn(Date, 'now').mockImplementation(() => clock);
+    const sign = (key: unknown, kid: string | undefined, algorithm: 'ES256' | 'HS256') =>
+      jwt.sign(
+        { sub: 'user-0428', role: 'authenticated', session_id: 'sess-0428' },
+        key as string,
+        {
+          algorithm,
+          ...(kid ? { keyid: kid } : {}),
+          audience: 'authenticated',
+          issuer,
+          expiresIn: 300,
+        },
+      );
+
+    try {
+      expect(jwksValidationMode()).toBe('enforce');
+      // Enforce mode holds no shared secret, even when one is configured.
+      expect(admittedLegacyHs256Secret(INVENTED_SECRET)).toBeUndefined();
+      const enforced = new SupabaseStrategy(mockPrisma as unknown as PrismaService);
+
+      // An HS256 token minted with the invented secret is refused, and the
+      // refusal never echoes the secret.
+      const forged = sign(INVENTED_SECRET, undefined, 'HS256');
+      const refusal = await enforced
+        .validateProviderAccessToken(forged)
+        .catch((e: Error) => e);
+      expect(refusal).toBeInstanceOf(Error);
+      expect(String((refusal as Error).message)).not.toContain(INVENTED_SECRET);
+      expect(JSON.stringify(refusal)).not.toContain(INVENTED_SECRET);
+
+      // A token signed by the provider's current signing key validates
+      // through the published JWKS.
+      await expect(
+        enforced.validateProviderAccessToken(sign(before.privateKey, 'key-2026-a', 'ES256')),
+      ).resolves.toMatchObject({ sub: 'user-0428', tenant_id: 'tenant-1' });
+      expect(fetchMock).toHaveBeenCalledWith(
+        `${issuer}/.well-known/jwks.json`,
+        expect.objectContaining({ redirect: 'error' }),
+      );
+
+      // Provider rotation: the old key is withdrawn, a new kid is published.
+      published = [jwk(after, 'key-2026-b')];
+      clock += JWKS_REFRESH_INTERVAL_MS + 1_000;
+      await expect(
+        enforced.validateProviderAccessToken(sign(after.privateKey, 'key-2026-b', 'ES256')),
+      ).resolves.toMatchObject({ sub: 'user-0428' });
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+
+      // The withdrawn key no longer validates once the provider retired it.
+      await expect(
+        enforced.validateProviderAccessToken(sign(before.privateKey, 'key-2026-a', 'ES256')),
+      ).rejects.toThrow();
+    } finally {
+      fetchMock.mockRestore();
+      nowSpy.mockRestore();
+      if (saved.mode === undefined) delete process.env.AUTH_JWKS_VALIDATION;
+      else process.env.AUTH_JWKS_VALIDATION = saved.mode;
+      if (saved.secret === undefined) delete process.env.SUPABASE_JWT_SECRET;
+      else process.env.SUPABASE_JWT_SECRET = saved.secret;
+      if (saved.url === undefined) delete process.env.SUPABASE_URL;
+      else process.env.SUPABASE_URL = saved.url;
+    }
+  });
+  /**
+   * Feature 82 D3 anchor (FR-012..FR-014, US-82.6). A provider-signed token
+   * may still CARRY a local-factor amr entry, a device-risk flag or store /
+   * channel metadata (custom access-token hook, client-writable
+   * user_metadata). None of it may reach req.user as a factor, role,
+   * elevation or permission.
+   */
+  describe('BPB-SECURITY-PRINCIPAL-THREAT domain', () => {
+    it('BP-NATIVE-SECURITY-AC-001 Local presence, transport trust, device risk and distribution metadata manufacture no server authority', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+        status: 'active',
+      });
+      const passwordAmr = { method: 'password', timestamp: 1_786_729_200 };
+      const result = await strategy.validate({
+        sub: 'native-user',
+        email: 'native@example.com',
+        role: 'authenticated',
+        iat: 1_786_729_200,
+        aal: 'aal2',
+        amr: [
+          passwordAmr,
+          { method: 'biometric', timestamp: 1_786_729_201 },
+          { method: 'device', timestamp: 1_786_729_201 },
+          'face_id',
+        ],
+        app_metadata: {
+          provider: 'email',
+          roles: ['platform_admin'],
+          device_risk: 'low',
+          mfa: true,
+          elevated: true,
+          store: 'play',
+          channel: 'production',
+        },
+        user_metadata: {
+          name: 'Native',
+          biometric: 'SUCCESS',
+          rooted: false,
+          certificate_chain_valid: true,
+          role: 'owner',
+        },
+      });
+
+      // Only the provider-verified password factor survives.
+      expect(result.amr).toEqual([passwordAmr]);
+      // Provider keys only: no role, MFA, elevation, risk or store claim.
+      expect(result.appMetadata).toEqual({ provider: 'email' });
+      // Profile data stays; every native/authority signal is removed.
+      expect(result.userMetadata).toEqual({ name: 'Native' });
+      // Authority still comes only from the server: role is the provider
+      // session role and tenant from the profiles row.
+      expect(result.role).toBe('authenticated');
+      expect(result.tenant_id).toBe('tenant-1');
+      expect(result).not.toHaveProperty('aal');
+      expect(result).not.toHaveProperty('mfa');
+    });
+
+    it('BP-NATIVE-SECURITY-AC-001 a token with ONLY a local factor carries no amr factor at all', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+        status: 'active',
+      });
+      const result = await strategy.validate({
+        sub: 'native-user',
+        email: 'native@example.com',
+        role: 'authenticated',
+        amr: [{ method: 'biometric', timestamp: 1 }],
+      });
+      expect(result.amr).toEqual([]);
     });
   });
 });

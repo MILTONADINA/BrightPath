@@ -2,7 +2,17 @@ import { Prisma } from '@prisma/client';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { PrismaService } from '../prisma/prisma.service';
-import { FileCategory } from './dto';
+import { ConfirmUploadDto, FileCategory } from './dto';
+import { FileCustodyState } from '../common/custody/file-custody-state';
+
+/**
+ * Feature 26 FR-012: a confirm DTO after the server resolved the object path
+ * (and school) from the reservation named by `intentId`.
+ */
+export type ResolvedConfirmUploadDto = ConfirmUploadDto & {
+  path: string;
+  organizationId: string | null;
+};
 
 export interface ConfirmedFileData {
   tenantId: string;
@@ -13,11 +23,19 @@ export interface ConfirmedFileData {
   resolvedSize: number;
   entityType?: string;
   entityId?: string;
+  /** FR-012: the reservation id the confirm is bound to. */
+  intentId?: string;
+  /** Leaf school inherited from the reservation; never client-supplied. */
+  organizationId?: string | null;
+  /** Feature 73 FR-008: backend sha256 of the confirmed bytes. */
+  confirmedHash?: string;
+  /** Feature 73 FR-008: provider object version (eTag) at confirmation. */
+  confirmedVersion?: string | null;
 }
 
 type ConfirmationClaim = Pick<
   ConfirmedFileData,
-  'tenantId' | 'path' | 'requestedBy' | 'category'
+  'tenantId' | 'path' | 'requestedBy' | 'category' | 'intentId'
 >;
 
 type FileRecordClient = Pick<
@@ -56,6 +74,7 @@ export async function preflightFileConfirmation(
 
   const intent = await prisma.file_upload_intents.findFirst({
     where: {
+      ...(input.intentId ? { id: input.intentId } : {}),
       tenant_id: input.tenantId,
       path: input.path,
       requested_by: input.requestedBy,
@@ -92,6 +111,7 @@ export async function registerConfirmedFile(
     const now = new Date();
     const intent = await tx.file_upload_intents.findFirst({
       where: {
+        ...(input.intentId ? { id: input.intentId } : {}),
         tenant_id: input.tenantId,
         path: input.path,
         requested_by: input.requestedBy,
@@ -120,10 +140,19 @@ export async function registerConfirmedFile(
         mime_type: input.resolvedMime,
         size_bytes: BigInt(Math.max(0, Math.trunc(input.resolvedSize))),
         category: intent.category,
+        // FR-012: business metadata never retains an authority-bearing URL.
         url: '',
+        // FR-014: exact bytes confirm only to quarantine; a scan decides.
+        custody_state: FileCustodyState.QUARANTINED,
+        organization_id: intent.organization_id ?? null,
         entity_type: input.entityType ?? null,
         entity_id: input.entityId ?? null,
         uploaded_by: input.requestedBy,
+        // Confirmation quarantines only; a separately authorized scan
+        // promotes to USABLE or REJECTED (FR-008, FR-009).
+        lifecycle_state: 'QUARANTINED',
+        confirmed_hash: input.confirmedHash ?? null,
+        confirmed_version: input.confirmedVersion ?? null,
       },
     });
   });

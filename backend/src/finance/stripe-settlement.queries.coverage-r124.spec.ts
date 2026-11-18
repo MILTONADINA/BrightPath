@@ -1431,3 +1431,46 @@ describe('stripe settlement defensive transaction contracts (R124 coverage) [PEN
     });
   });
 });
+
+describe('stripe settlement terminal-fee and reconcile edges', () => {
+  beforeEach(() => {
+    relationGuard.mockReset().mockResolvedValue();
+  });
+
+  it('reports nothing applied when no subscription payment carries the provider reference', async () => {
+    const fake = queuedTx([[]]);
+    await expect(reconcileStripeSubscriptionInTransaction(fake.tx, reconcileDto())).resolves.toEqual({ applied: false });
+    expect(fake.consumed()).toBe(1);
+  });
+
+  it('rejects a provider currency that is not a three-letter code', async () => {
+    const fake = queuedTx([
+      [{ id: PAYMENT, invoice_id: INVOICE, status: 'pending' }],
+      [{ currency: 'USD', amount: '500.00' }],
+      [],
+    ]);
+    await expect(
+      reconcileStripeSubscriptionInTransaction(fake.tx, { ...reconcileDto(), provider_currency: 'US1' }),
+    ).rejects.toThrow('invalid ledger currency');
+  });
+
+  it('refuses a fully refunded fee whose retained allocation belongs to another tenant', async () => {
+    const aggregate = storedEffect('refund_aggregate', 'charge_refunds', {
+      active_amount: '500.00',
+      state: 'active',
+    });
+    const fake = queuedTx([feeContext({ status: 'refunded' }), [aggregate]], [], '500.00', {
+      allocations: [
+        {
+          id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+          tenant_id: '99999999-9999-4999-8999-999999999999',
+          invoice_id: INVOICE,
+          amount: '500.00',
+        },
+      ],
+    });
+    await expect(
+      applyStripeFinancialEffectInTransaction(fake.tx, effectDto()),
+    ).rejects.toThrow('Terminal Stripe fee retained an allocation');
+  });
+});

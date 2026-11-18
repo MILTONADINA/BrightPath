@@ -9,21 +9,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-
-interface AuditLog {
-  id: string;
-  created_at: string;
-  action: string;
-  entity_type?: string;
-  entity_id?: string;
-  user_id?: string;
-  tenant_id?: string;
-  ip_address?: string;
-  user_agent?: string;
-  old_values?: Record<string, unknown>;
-  new_values?: Record<string, unknown>;
-  metadata?: Record<string, unknown>;
-}
+import type { PlatformAuditLogEntry as AuditLog } from "@/lib/api/platform";
 
 interface AuditLogDetailDialogProps {
   selectedLog: AuditLog | null;

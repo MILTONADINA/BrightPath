@@ -8,7 +8,25 @@ import { IntegrationsCountryConfigService } from './integrations-country-config.
 import { IntegrationsController } from './integrations.controller';
 import { IntegrationsManagementController } from './integrations-management.controller';
 import { IntegrationsCountryConfigController } from './integrations-country-config.controller';
+import { ProviderCustodyController } from './provider-custody.controller';
+import { ProviderDecisionsController } from './provider-decisions.controller';
+import { ProviderCustodyOAuthService } from './provider-custody-oauth.service';
+import { ProviderDecisionsService } from './provider-decisions.service';
+import { ProviderCustodyAdmissionGuard } from './provider-custody-admission.guard';
+import {
+  EMPTY_PROVIDER_OAUTH_ADAPTERS,
+  PROVIDER_OAUTH_ADAPTERS,
+} from './provider-custody.helper';
+import { IntegrationsWebhooksController } from './integrations-webhooks.controller';
+import { IntegrationsWebhooksService } from './integrations-webhooks.service';
+import { IntegrationsWebhooksKeysService } from './integrations-webhooks-keys.service';
+import { WebhookAdmissionGuard } from './webhook-admission.guard';
+import { WebhookCapabilityGuard } from './webhook-capability.guard';
 import { PrismaModule } from '../prisma/prisma.module';
+import { ProviderCallbackService } from './provider-callback.service';
+import { ProviderCallbackReconciliationService } from './provider-callback-reconciliation.service';
+import { ProviderCallbackController } from './provider-callback.controller';
+import { ProviderCallbackReceiptsController } from './provider-callback-receipts.controller';
 import { HttpModule } from '@nestjs/axios';
 import { ConfigModule } from '@nestjs/config';
 
@@ -18,6 +36,11 @@ import { ConfigModule } from '@nestjs/config';
     IntegrationsController,
     IntegrationsManagementController,
     IntegrationsCountryConfigController,
+    ProviderCallbackReceiptsController,
+    ProviderCallbackController,
+    ProviderCustodyController,
+    ProviderDecisionsController,
+    IntegrationsWebhooksController,
   ],
   providers: [
     IntegrationsService,
@@ -26,7 +49,21 @@ import { ConfigModule } from '@nestjs/config';
     IntegrationsMessagingTestService,
     IntegrationsManagementService,
     IntegrationsCountryConfigService,
+    ProviderCallbackService,
+    ProviderCallbackReconciliationService,
+    ProviderDecisionsService,
+    ProviderCustodyOAuthService,
+    ProviderCustodyAdmissionGuard,
+    // Feature 73: no provider adapter ships (no live keys, no SDK calls).
+    {
+      provide: PROVIDER_OAUTH_ADAPTERS,
+      useValue: EMPTY_PROVIDER_OAUTH_ADAPTERS,
+    },
+    IntegrationsWebhooksService,
+    IntegrationsWebhooksKeysService,
+    WebhookAdmissionGuard,
+    WebhookCapabilityGuard,
   ],
-  exports: [IntegrationsService],
+  exports: [IntegrationsService, ProviderDecisionsService],
 })
 export class IntegrationsModule {}

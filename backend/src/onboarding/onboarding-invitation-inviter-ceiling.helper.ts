@@ -1,6 +1,7 @@
 import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import { assertInviterCanGrant } from './invitation-role-ceiling';
+import { ACCOUNT_PROVISIONING_ROLES } from './inviter-authorizing-roles';
 import { InvitationAcceptanceGuardError } from './onboarding-invitation-acceptance.guard';
 
 export const INVITER_NO_LONGER_AUTHORIZED =
@@ -29,6 +30,7 @@ export async function assertInviterStillCanGrant(
       invitation.invited_by,
       grantedRole,
       organizationId,
+      ACCOUNT_PROVISIONING_ROLES,
     );
   } catch (error) {
     if (

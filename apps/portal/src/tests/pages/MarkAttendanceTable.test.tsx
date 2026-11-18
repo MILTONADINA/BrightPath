@@ -44,6 +44,7 @@ vi.mock('@mui/icons-material/PersonOff', () => ({ default: (props: any) => <svg 
 vi.mock('@mui/material/Box', () => ({ default: ({ children, component, ...props }: any) => { const Tag = component || 'div'; return <Tag {...props}>{children}</Tag>; } }));
 
 import { AttendanceTable, AttendanceStatsCards } from '@/pages/MarkAttendanceTable';
+import type { AttendanceDraft } from '@/pages/attendance-marking-guard';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(
@@ -58,7 +59,7 @@ const sampleEnrollments = [
   },
 ];
 
-const sampleAttendance = {
+const sampleAttendance: AttendanceDraft = {
   s1: { status: 'present', remarks: '' },
 };
 

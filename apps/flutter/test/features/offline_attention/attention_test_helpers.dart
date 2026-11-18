@@ -1,0 +1,93 @@
+import 'package:brightpath/core/offline/connectivity_monitor.dart';
+import 'package:brightpath/core/offline/sync_queue.dart';
+import 'package:brightpath/core/offline/sync_service.dart';
+import 'package:brightpath/features/offline_attention/offline_attention_screen.dart';
+import 'package:dio/dio.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../helpers/fake_secure_storage.dart';
+
+/// Shared fixtures for the Feature 25 offline-attention row tests.
+SyncOperation attentionOp({
+  required String id,
+  String table = 'attendance_records',
+  SyncStatus status = SyncStatus.pending,
+  String? lastError,
+  int retries = 0,
+  int timestamp = 1000,
+  Map<String, dynamic>? data,
+}) => SyncOperation(
+  id: id,
+  type: SyncOperationType.create,
+  table: table,
+  entityId: 'entity-$id',
+  data: data ?? {'id': 'entity-$id', 'status': 'present', 'notes': 'kept'},
+  tenantId: 'tenant-1',
+  status: status,
+  lastError: lastError,
+  retries: retries,
+  timestamp: timestamp,
+);
+
+Future<SyncQueueManager> attentionQueue(List<SyncOperation> ops) async {
+  final queue = SyncQueueManager(storage: FakeSecureStorage());
+  await queue.init();
+  for (final op in ops) {
+    await queue.enqueue(op);
+  }
+  return queue;
+}
+
+DioException httpFailure(
+  int status,
+  Map<String, Object?> body, {
+  String path = '/sync/record/attendance_records',
+}) {
+  final request = RequestOptions(path: path);
+  return DioException(
+    requestOptions: request,
+    response: Response<dynamic>(
+      requestOptions: request,
+      statusCode: status,
+      data: body,
+      headers: Headers.fromMap({
+        Headers.contentTypeHeader: ['application/json'],
+      }),
+    ),
+    type: DioExceptionType.badResponse,
+  );
+}
+
+DioException timeoutFailure() => DioException(
+  requestOptions: RequestOptions(path: '/sync/record/attendance_records'),
+  type: DioExceptionType.connectionTimeout,
+);
+
+Map<String, Object?> envelope(
+  String code,
+  String transition, {
+  Map<String, Object?> details = const {},
+}) => {
+  'success': false,
+  'data': null,
+  'error': {
+    'code': code,
+    'message': 'safe',
+    'message_key': 'error.${code.toLowerCase()}',
+    'correlation_id': 'corr-1',
+    'envelope_version': 1,
+    'retryable': false,
+    'client_transition': transition,
+    'details': details,
+  },
+};
+
+Widget attentionApp(SyncQueueManager queue, {bool online = true}) =>
+    ProviderScope(
+      overrides: [
+        syncQueueProvider.overrideWithValue(queue),
+        isOnlineProvider.overrideWithValue(online),
+      ],
+      child: const MaterialApp(home: OfflineAttentionScreen()),
+    );

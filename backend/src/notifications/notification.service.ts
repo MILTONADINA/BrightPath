@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, OnModuleInit } from '@nestjs/common';
+import { Injectable, OnModuleInit } from '@nestjs/common';
 import { DevicePlatform } from './dto/device-token.dto';
 import {
   Notification,
@@ -9,6 +9,11 @@ import { NotificationPreferencesService } from './notification-preferences.servi
 import { NotificationRecordsService } from './notification-records.service';
 import { NotificationTriggersService } from './notification-triggers.service';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  createSingleNotification,
+  type SingleSendInput,
+} from './notification-single-send.helper';
+import type { GradeReleaseCaller } from './notification-grade-release-guard';
 
 export type { Notification };
 
@@ -45,58 +50,11 @@ export class NotificationService implements OnModuleInit {
   }
 
   /**
-   * Create a single notification for one recipient. `channelLabel` is the
-   * sender-supplied type (email/whatsapp/sms/push) mapped to a real delivery
-   * channel; severity is always recorded as info. Tenant is the caller's JWT
-   * tenant, never the body.
+   * Create a single route-originated notification. Tenant is the caller's JWT
+   * tenant and `senderId` the JWT subject, never the body (SEC-F2).
    */
-  async createSingle(input: {
-    tenantId: string;
-    userId: string;
-    title: string;
-    message: string;
-    channelLabel?: string;
-    data?: Record<string, unknown>;
-  }): Promise<{ success: boolean }> {
-    // Recipient must belong to the caller's tenant (code-enforced — Prisma
-    // bypasses RLS). Uniform 404 on miss avoids a cross-tenant PII oracle for
-    // arbitrary client UUIDs, mirroring the bulk path's filter (R45-01).
-    const recipient = await this.prisma.profiles.findFirst({
-      where: { id: input.userId, tenant_id: input.tenantId },
-      select: { id: true },
-    });
-    if (!recipient) throw new NotFoundException('Recipient not found');
-
-    // Idempotency: collapse a double-submit — short-circuit an identical
-    // notification recorded for this recipient within the last 60s.
-    const recent = await this.prisma.notifications.findFirst({
-      where: {
-        tenant_id: input.tenantId,
-        recipient_id: input.userId,
-        subject: input.title,
-        body: input.message,
-        status: { in: ['sent', 'delivered', 'read'] },
-        created_at: { gte: new Date(Date.now() - 60_000) },
-      },
-      select: { id: true },
-    });
-    if (recent) return { success: true };
-    const channel: 'push' | 'email' | 'sms' =
-      input.channelLabel === 'email'
-        ? 'email'
-        : input.channelLabel === 'sms' || input.channelLabel === 'whatsapp'
-          ? 'sms'
-          : 'push';
-    const outcome = await this.delivery.sendNotification({
-      tenantId: input.tenantId,
-      userId: input.userId,
-      title: input.title,
-      message: input.message,
-      type: 'info',
-      channels: [channel],
-      data: { ...input.data, channelLabel: input.channelLabel },
-    });
-    return { success: outcome === 'sent' };
+  createSingle(input: SingleSendInput): Promise<{ success: boolean }> {
+    return createSingleNotification(this.prisma, this.delivery, input);
   }
   getUserNotifications(
     userId: string,
@@ -137,23 +95,20 @@ export class NotificationService implements OnModuleInit {
       metadata?: Record<string, unknown>;
     }>,
     tenantId?: string,
+    senderId?: string,
   ) {
-    return this.triggers.createBulkNotifications(notifications, tenantId);
+    return this.triggers.createBulkNotifications(
+      notifications,
+      tenantId,
+      senderId,
+    );
   }
   fanOutGradeRelease(
     tenantId: string,
     assessmentId: string,
-    assessmentName: string,
-    courseName: string,
-    className: string,
+    caller: GradeReleaseCaller,
   ) {
-    return this.triggers.fanOutGradeRelease(
-      tenantId,
-      assessmentId,
-      assessmentName,
-      courseName,
-      className,
-    );
+    return this.triggers.fanOutGradeRelease(tenantId, assessmentId, caller);
   }
   notifyGradePosted(
     userId: string,

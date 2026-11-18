@@ -2,6 +2,10 @@ import { ForbiddenException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CommMessageFolder } from './dto/comm-messages.dto';
+import {
+  hiddenLegacyInboxCounterparts,
+  legacyVisibleMessageWhere,
+} from '../messages/messages-inbox-visibility.helper';
 
 const personSelect = {
   id: true,
@@ -128,22 +132,33 @@ export async function listMessages(
 
   const mailbox = mailboxWhere(tenantId, userId, folder);
   const term = search?.trim();
-  const where: Prisma.messagesWhereInput = term
+  const match: Prisma.messagesWhereInput = term
     ? {
-        AND: [
-          mailbox,
-          {
-            OR: [
-              { subject: { contains: term, mode: 'insensitive' } },
-              { body: { contains: term, mode: 'insensitive' } },
-            ],
-          },
+        OR: [
+          { subject: { contains: term, mode: 'insensitive' } },
+          { body: { contains: term, mode: 'insensitive' } },
         ],
       }
-    : mailbox;
+    : {};
+  // FR-001 (BP-BLUEPRINT-0284-R03-AC-001): hidden counterparts (active block either
+  // way, revoked relationship) are filtered inside both the page and the total, so
+  // the total never counts a hidden hit. An undecidable view is an empty page.
+  const { hidden, complete } = await hiddenLegacyInboxCounterparts(
+    prisma,
+    tenantId,
+    userId,
+    { received: match, sent: match },
+  );
+  if (!complete) {
+    return { data: [], meta: { total: 0, page, limit, hasMore: false } };
+  }
+  const where: Prisma.messagesWhereInput = {
+    AND: [mailbox, match, legacyVisibleMessageWhere(hidden)],
+  };
   const recipientWhere = {
     tenant_id: tenantId,
     deleted_at: null,
+    recipient_id: { notIn: hidden },
     users: { tenant_id: tenantId },
     ...(folder === CommMessageFolder.SENT
       ? {}

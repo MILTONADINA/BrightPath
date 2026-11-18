@@ -110,7 +110,6 @@ describe('useQuotaCheck', () => {
       current: 0,
       limit: undefined,
       percentUsed: 0,
-      reason: null,
     });
     vi.mocked(incrementUsage).mockClear();
     const { result } = renderHook(() => useQuotaCheck());

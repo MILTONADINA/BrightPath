@@ -21,7 +21,6 @@ import { useAuth } from "@/contexts/AuthContext";
 import { fetchInvoiceStudentProfile } from "@/lib/api/financial";
 import { Invoice } from "@/types/common";
 import { PaymentMethod } from "./PaymentMethodSelector";
-import type { PaymentMethod as DbPaymentMethod } from "@/types/supabase-helpers";
 import { toast } from "sonner";
 import { formatCurrency } from "@/lib/utils";
 import { compareExactMoney, normalizeExactMoney } from "@/lib/exact-money";
@@ -148,7 +147,7 @@ export function RecordPaymentDialog({
         student_id: invoice.student_id,
         receipt_number: `RCP-${Date.now()}`,
         amount: exactAmount,
-        payment_method: formData.method as DbPaymentMethod,
+        payment_method: formData.method,
         payment_reference: paymentRef,
         status: "completed",
         payment_date: paymentDate,

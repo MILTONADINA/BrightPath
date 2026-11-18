@@ -5,9 +5,9 @@
  * Direct supabase.storage calls are prohibited — the backend owns storage access.
  *
  * Upload flow:
- *   1. POST /files/upload-url  → receive { uploadUrl, path, expiresIn }
+ *   1. POST /files/upload-url  → receive { intentId, uploadUrl, expiresIn }
  *   2. PUT uploadUrl (raw HTTP, no auth header) → upload the binary to presigned URL
- *   3. POST /files/confirm     → register metadata in DB, receive FileResponseDto
+ *   3. POST /files/confirm     → { intentId } only (FR-012: the server selects the path)
  *
  * Read flow:
  *   GET /files/:id             → returns FileResponseDto (includes a signedUrl when applicable)
@@ -23,8 +23,9 @@ import { backendApi } from '@/lib/backend-api';
 export type FileCategory = 'avatar' | 'document' | 'assignment' | 'chat_attachment';
 
 export interface UploadUrlResponse {
+  /** Feature 26 FR-012: the reservation id sent back on confirm. */
+  intentId: string;
   uploadUrl: string;
-  path: string;
   expiresIn: number;
 }
 
@@ -83,13 +84,13 @@ export async function putFileToPresignedUrl(
  * Step 3: Confirm the upload with the backend to register metadata.
  */
 export async function confirmUpload(
-  path: string,
+  intentId: string,
   category: FileCategory,
   entityType?: string,
   entityId?: string,
 ): Promise<FileRecord> {
   const { data } = await backendApi.post<FileRecord>('/files/confirm', {
-    path,
+    intentId,
     category,
     entityType,
     entityId,
@@ -107,9 +108,9 @@ export async function uploadFile(
   entityType?: string,
   entityId?: string,
 ): Promise<FileRecord> {
-  const { uploadUrl, path } = await requestUploadUrl(file, category);
+  const { uploadUrl, intentId } = await requestUploadUrl(file, category);
   await putFileToPresignedUrl(uploadUrl, file);
-  return confirmUpload(path, category, entityType, entityId);
+  return confirmUpload(intentId, category, entityType, entityId);
 }
 
 // ── Read helpers ─────────────────────────────────────────────────────────────

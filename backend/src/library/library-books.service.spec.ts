@@ -208,7 +208,9 @@ describe('LibraryBooksService — retirement (is_active) is an effective remedy'
 });
 
 describe('LibraryBooksService — create stock counters', () => {
-  it('persists all declared copies as available when the client omits availability', async () => {
+  // F23 FR-008 / FR-021: availability is derived from registered copies, so
+  // createBook no longer writes the mutable total/available counters.
+  it('writes no total_copies / available_copies counter on create', async () => {
     const create = jest.fn().mockImplementation(({ data }) => data);
     const prisma = {
       organizations: {
@@ -235,16 +237,20 @@ describe('LibraryBooksService — create stock counters', () => {
         organization_id: 'org-1',
         title: 'A Grain of Wheat',
         category: 'fiction',
+        // A legacy caller's counters are dropped, never persisted.
         total_copies: 8,
+        available_copies: 8,
       },
       'actor-1',
     );
 
     expect(create).toHaveBeenCalledWith({
-      data: expect.objectContaining({
-        total_copies: 8,
-        available_copies: 8,
-      }),
+      data: {
+        tenant_id: 'tenant-1',
+        organization_id: 'org-1',
+        title: 'A Grain of Wheat',
+        category: 'fiction',
+      },
     });
   });
 });

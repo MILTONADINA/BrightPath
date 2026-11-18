@@ -20,7 +20,6 @@ import {
   addBook,
   updateBook,
   deleteBook,
-  borrowBook,
   returnBook,
   fetchBorrowings,
   fetchOverdueBooks,
@@ -77,8 +76,6 @@ describe('api/library', () => {
         title: 'Biology',
         category: 'textbook' as const,
         language: 'en',
-        total_copies: 5,
-        available_copies: 5,
         condition: 'good' as const,
         is_active: true,
       };
@@ -90,8 +87,8 @@ describe('api/library', () => {
   describe('updateBook', () => {
     it('calls PATCH /library/books/:id', async () => {
       mockPatch.mockResolvedValue({ data: { id: 'bk1' } });
-      await updateBook('bk1', { available_copies: 3 });
-      expect(mockPatch).toHaveBeenCalledWith('/library/books/bk1', { available_copies: 3 });
+      await updateBook('bk1', { title: 'Revised' });
+      expect(mockPatch).toHaveBeenCalledWith('/library/books/bk1', { title: 'Revised' });
     });
   });
 
@@ -102,58 +99,22 @@ describe('api/library', () => {
     });
   });
 
-  describe('borrowBook', () => {
-    it('calls POST /library/borrow with mapped fields', async () => {
-      mockPost.mockResolvedValue({ data: { id: 'b1' } });
-      await borrowBook({
-        book_id: 'bk1',
-        borrower_type: 'student',
-        borrower_id: 's1',
-        due_date: '2026-05-15',
-      });
-      expect(mockPost).toHaveBeenCalledWith('/library/borrow', {
-        bookId: 'bk1',
-        borrowerId: 's1',
-        borrowerType: 'student',
-        dueDate: '2026-05-15',
-      });
-    });
-
-    it('uses student_id as fallback for borrower_id', async () => {
-      mockPost.mockResolvedValue({ data: { id: 'b1' } });
-      await borrowBook({
-        book_id: 'bk1',
-        borrower_type: 'student',
-        student_id: 's2',
-        due_date: '2026-05-15',
-      });
-      expect(mockPost).toHaveBeenCalledWith(
-        '/library/borrow',
-        expect.objectContaining({ borrowerId: 's2' })
-      );
-    });
-
-    it('throws when no borrower id supplied', async () => {
-      await expect(
-        borrowBook({ book_id: 'bk1', borrower_type: 'student', due_date: '2026-05-15' })
-      ).rejects.toThrow('Borrower ID required');
-    });
-  });
-
   describe('returnBook', () => {
     it('calls POST /library/return/:borrowingId', async () => {
       mockPost.mockResolvedValue({
-        data: { id: 'b1', fineAmount: '0.00', fine_amount: null },
+        data: { id: 'b1', conditionDisputed: false },
       });
       const result = await returnBook('b1');
       expect(mockPost).toHaveBeenCalledWith('/library/return/b1');
-      expect(result.fineAmount).toBe('0.00');
+      expect(result.conditionDisputed).toBe(false);
     });
 
-    it('rejects a numeric fine response instead of rounding it', async () => {
-      mockPost.mockResolvedValue({ data: { id: 'b1', fineAmount: 50 } });
+    // BP-LIBRARY-RETURN-001: a return carries no money; a non-boolean condition
+    // flag is rejected at the boundary rather than coerced.
+    it('rejects a response without a boolean condition flag', async () => {
+      mockPost.mockResolvedValue({ data: { id: 'b1', conditionDisputed: 'no' } });
       await expect(returnBook('b1')).rejects.toThrow(
-        /Invalid library return fine amount/,
+        /Invalid library return condition flag/,
       );
     });
   });

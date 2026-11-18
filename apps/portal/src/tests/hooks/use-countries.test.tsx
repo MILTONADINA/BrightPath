@@ -21,7 +21,7 @@ describe("useCountries", () => {
     const { result } = renderHook(() => useCountries());
     expect(result.current.isLoading).toBe(true);
     expect(result.current.countries).toEqual(
-      expect.arrayContaining(ALL_AFRICAN_COUNTRIES as unknown[])
+      expect.arrayContaining([...ALL_AFRICAN_COUNTRIES])
     );
   });
 

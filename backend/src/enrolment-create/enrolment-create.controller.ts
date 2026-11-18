@@ -8,6 +8,7 @@ import {
   ApiOperation,
   ApiTags,
   ApiUnauthorizedResponse,
+  ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
 import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -44,10 +45,14 @@ export class EnrolmentCreateController {
   })
   @ApiConflictResponse({
     description:
-      'Coded refusal: ENROLMENT_PREREQUISITE_NOT_CONFIGURED, ENROLMENT_PREREQUISITE_NOT_AUTHORIZED, ENROLMENT_DUPLICATE_ACTIVE, ENROLMENT_COHORT_NOT_CURRENT, ENROLMENT_INTENT_REUSED or ENROLMENT_CONFLICT',
+      'Coded refusal: ENROLMENT_PREREQUISITE_NOT_CONFIGURED, ENROLMENT_PREREQUISITE_NOT_AUTHORIZED, ENROLMENT_DUPLICATE_ACTIVE, ENROLMENT_COHORT_NOT_CURRENT, ENROLMENT_COHORT_FULL, ENROLMENT_INTENT_REUSED or ENROLMENT_CONFLICT',
   })
   @ApiNotFoundResponse({
     description: 'Learner or cohort version not found at this school',
+  })
+  @ApiUnprocessableEntityResponse({
+    description:
+      'ENROLMENT_APPLICATION_DECISION_REQUIRED: the prerequisite is a submitted or scored application; the decision, offer and acceptance transitions come first (FR-022)',
   })
   create(
     @Body() dto: CreateEnrolmentMembershipDto,

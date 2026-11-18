@@ -90,6 +90,8 @@ export interface ScheduleSubject {
 export interface ScheduleTeacher {
   id: string;
   user_id: string;
+  /** staff.staff_number (GET /staff rows). */
+  staff_number?: string;
   profiles?: { full_name: string };
 }
 

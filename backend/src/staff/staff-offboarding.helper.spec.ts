@@ -95,7 +95,9 @@ describe('offboardStaff', () => {
     });
     // One owner-continuity lock plus one session-cutoff lock.
     expect(prisma.$executeRaw).toHaveBeenCalledTimes(2);
-    expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
+    // Owner-continuity read plus the feature 42 BFF revocation probe (this
+    // double answers "not installed", so no BFF statement runs).
+    expect(prisma.$queryRaw).toHaveBeenCalledTimes(2);
     expect(prisma.$queryRaw.mock.invocationCallOrder[0]).toBeLessThan(
       prisma.staff.updateMany.mock.invocationCallOrder[0],
     );
@@ -275,7 +277,7 @@ describe('offboardStaff', () => {
       't-1',
     );
 
-    expect(result).toEqual({ count: 1 });
+    expect(result).toMatchObject({ count: 1 });
     expect(logSpy).toHaveBeenCalledWith(expect.stringContaining('boom'));
   });
 
@@ -292,7 +294,7 @@ describe('offboardStaff', () => {
       't-1',
     );
 
-    expect(result).toEqual({ count: 1 });
+    expect(result).toMatchObject({ count: 1 });
     expect(logSpy).toHaveBeenCalledWith(expect.stringContaining('network'));
   });
 

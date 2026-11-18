@@ -45,7 +45,7 @@ vi.mock('@/components/ui/dialog', () => ({
 
 vi.mock('@/components/ui/form', () => ({
   Form: ({ children, ...props }: any) => <div data-testid="form" {...props}>{children}</div>,
-  FormField: ({ render, control, name }: any) => {
+  FormField: ({ render, name }: any) => {
     const field = { value: '', onChange: vi.fn(), onBlur: vi.fn(), name, ref: vi.fn() };
     return <div data-testid={`form-field-${name}`}>{render({ field })}</div>;
   },
@@ -56,7 +56,7 @@ vi.mock('@/components/ui/form', () => ({
 }));
 
 vi.mock('@/components/ui/select', () => ({
-  Select: ({ children, onValueChange, value }: any) => <div data-testid="select">{children}</div>,
+  Select: ({ children }: any) => <div data-testid="select">{children}</div>,
   SelectTrigger: ({ children, ...props }: any) => <div data-testid="select-trigger" {...props}>{children}</div>,
   SelectValue: ({ placeholder }: any) => <span data-testid="select-value">{placeholder}</span>,
   SelectContent: ({ children, ...props }: any) => <div data-testid="select-content" {...props}>{children}</div>,

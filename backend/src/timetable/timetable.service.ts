@@ -1,3 +1,4 @@
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
@@ -179,19 +180,12 @@ export class TimetableService extends TimetableEntryFacadeHelper {
       filters,
     );
   }
+  /** Scope = the granted leaf schools (SchoolCapabilityGuard, F4). */
   async assignTeacher(
     tenantId: string,
     data: Parameters<TimetableSchedulesService['assignTeacher']>[1],
-    actorUserId = MISSING_TIMETABLE_ACTOR,
+    scope: ActorOrganizationScope,
   ) {
-    const activeId = data.timetableId
-      ? null
-      : ((await this.findActive(tenantId, actorUserId))?.id ?? null);
-    return this.schedules.assignTeacher(
-      tenantId,
-      data,
-      data.timetableId ?? activeId,
-      actorUserId,
-    );
+    return this.schedules.assignTeacher(tenantId, data, scope);
   }
 }

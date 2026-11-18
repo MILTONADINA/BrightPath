@@ -4,6 +4,7 @@ import { RolesGuard, type RoleScopedRequest } from './roles.guard';
 import { APP_ROLES } from './app-roles';
 import { SKIP_ROLES_KEY } from './skip-roles.decorator';
 import { RELATIONSHIP_AUTHORIZED_ORGANIZATION_PARAMS_KEY } from './relationship-authorized-organization.decorator';
+import { requestSnapshotReads } from './request-snapshot-prisma.spec-helper';
 
 /**
  * INV-TENANCY-002 — organization scope is not tenant scope.
@@ -17,9 +18,12 @@ const SCHOOL_A = '11111111-1111-4111-8111-111111111111';
 const SCHOOL_B = '22222222-2222-4222-8222-222222222222';
 
 describe('RolesGuard organization scope (INV-TENANCY-002)', () => {
+  // FR-014: the guard decides on the per-request snapshot of a live tenant-1 principal.
+  const reads = requestSnapshotReads();
   const prisma = {
+    ...reads,
     user_roles: { findMany: jest.fn(), findFirst: jest.fn() },
-    organizations: { findMany: jest.fn() },
+    organizations: { ...reads.organizations, findMany: jest.fn() },
     schools: { findMany: jest.fn() },
   };
   const reflector = {

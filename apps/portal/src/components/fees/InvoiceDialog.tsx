@@ -145,7 +145,7 @@ export function CreateInvoiceDialog({ open, onOpenChange }: CreateInvoiceDialogP
                   </SelectTrigger>
                   <SelectContent>
                     {students?.map((student) => {
-                      const studentName = student.profiles?.full_name ||
+                      const studentName =
                         `${student.first_name} ${student.last_name}`.trim() ||
                         student.admission_number;
                       return (

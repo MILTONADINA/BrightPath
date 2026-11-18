@@ -1,3 +1,4 @@
+import { buildEmploymentReport as f49BuildEmploymentReport } from '../alumni-outcomes/alumni-employment-report.helper';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { getScopedDashboardStats } from './analytics-dashboard-stats.helper';
@@ -213,5 +214,41 @@ describe('analytics reporting scope', () => {
     expect(prisma.students.count.mock.calls[0][0].where).toMatchObject({
       organization_id: 'school-legacy',
     });
+  });
+});
+
+describe('BPB-ALUMNI-OUTCOMES-INTERNATIONAL journey', () => {
+  it('BP-BLUEPRINT-0727-AC-001 an employment report binds cohort period provenance and selection bias limits and never claims complete population coverage', () => {
+    const cohort = {
+      id: 'c-1',
+      purpose: 'REGULATORY' as const,
+      period_start: new Date('2025-01-01'),
+      period_end: new Date('2025-12-31'),
+      provenance_ref: 'registrar-export-v3',
+      selection_bias_note: 'contactable graduates only; abroad graduates under-reached',
+      row_count: 60,
+      member_digest: 'a'.repeat(64),
+    };
+    const observation = { employmentGranted: 45, employed: 30, industries: [] };
+    const report = f49BuildEmploymentReport(cohort, observation, {});
+    expect(report.cohort).toEqual({
+      id: 'c-1',
+      purpose: 'REGULATORY',
+      period_start: cohort.period_start,
+      period_end: cohort.period_end,
+      provenance_ref: 'registrar-export-v3',
+      selection_bias_note: cohort.selection_bias_note,
+      member_digest: cohort.member_digest,
+    });
+    expect(report.coverage).toBe('PARTIAL');
+    // A complete-population claim with nonrespondents or absent grants is refused.
+    expect(() => f49BuildEmploymentReport(cohort, observation, { claimCompletePopulation: true })).toThrow(
+      expect.objectContaining({ code: 'ALUMNI.OUTCOME.DENOMINATOR_REJECTED' }),
+    );
+    // Only a fully observed cohort may be described as the complete population.
+    expect(
+      f49BuildEmploymentReport(cohort, { employmentGranted: 60, employed: 60, industries: [] }, { claimCompletePopulation: true })
+        .coverage,
+    ).toBe('COMPLETE_POPULATION');
   });
 });

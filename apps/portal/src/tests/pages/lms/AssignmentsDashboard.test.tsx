@@ -17,6 +17,10 @@ vi.mock('@/hooks/useAssignments', () => ({
   useTeacherAssignments: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
 }));
 
+vi.mock('@/hooks/useCapabilities', () => ({ useCapabilities: () => ({ canAccessRoute: () => true }) }));
+
+vi.mock('@/hooks/useOnlineStatus', () => ({ useOnlineStatus: () => true }));
+
 vi.mock('@/components/shared/ErrorState', () => ({
   ErrorState: ({ children, ...props }: any) => <div data-testid="errorstate" {...props}>{children}</div>
 }));

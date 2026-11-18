@@ -5,6 +5,7 @@
 // ignore_for_file: unused_element
 import 'package:brightpath_api/src/model/passkey_credential_descriptor_dto.dart';
 import 'package:built_collection/built_collection.dart';
+import 'package:built_value/json_object.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -18,6 +19,7 @@ part 'passkey_authentication_public_key_dto.g.dart';
 /// * [userVerification]
 /// * [timeout]
 /// * [allowCredentials]
+/// * [extensions] - WebAuthn client extension inputs, when any
 @BuiltValue()
 abstract class PasskeyAuthenticationPublicKeyDto
     implements
@@ -40,6 +42,10 @@ abstract class PasskeyAuthenticationPublicKeyDto
 
   @BuiltValueField(wireName: r'allowCredentials')
   BuiltList<PasskeyCredentialDescriptorDto> get allowCredentials;
+
+  /// WebAuthn client extension inputs, when any
+  @BuiltValueField(wireName: r'extensions')
+  JsonObject? get extensions;
 
   PasskeyAuthenticationPublicKeyDto._();
 
@@ -102,6 +108,13 @@ class _$PasskeyAuthenticationPublicKeyDtoSerializer
         FullType(PasskeyCredentialDescriptorDto),
       ]),
     );
+    if (object.extensions != null) {
+      yield r'extensions';
+      yield serializers.serialize(
+        object.extensions,
+        specifiedType: const FullType(JsonObject),
+      );
+    }
   }
 
   @override
@@ -167,6 +180,13 @@ class _$PasskeyAuthenticationPublicKeyDtoSerializer
             ]),
           ) as BuiltList<PasskeyCredentialDescriptorDto>;
           result.allowCredentials.replace(valueDes);
+          break;
+        case r'extensions':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(JsonObject),
+          ) as JsonObject;
+          result.extensions = valueDes;
           break;
         default:
           unhandled.add(key);

@@ -54,7 +54,7 @@ const wrap = (ui: React.ReactElement) => render(
 
 describe('SupportTicketTable', () => {
   it('renders SupportTicketTable without crashing', () => {
-    const { container } = wrap(<SupportTicketTable tickets={undefined as any} onReply={undefined as any} onStatusUpdate={undefined as any} />);
+    const { container } = wrap(<SupportTicketTable tickets={undefined} onStatusUpdate={vi.fn()} />);
     expect(container).toBeTruthy();
   });
 });

@@ -1,5 +1,6 @@
 import { ForbiddenException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { maxMarksExactAtResponseEdge } from '../grades/grades-max-exact.helper';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 
 /** A term surfaced on the principal grade-release page. */
@@ -16,6 +17,8 @@ export interface AssessmentForRelease {
   name: string;
   type: string;
   max_marks: number;
+  /** FR-006: exact maximum as a decimal string (response-edge rounding boundary). */
+  max_marks_exact: string | null;
   due_date: Date | null;
   is_published: boolean;
   created_at: Date;
@@ -109,6 +112,7 @@ export class PrincipalGradeReleaseService {
         name: true,
         type: true,
         max_marks: true,
+        max_marks_exact: true,
         due_date: true,
         is_published: true,
         created_at: true,
@@ -117,7 +121,11 @@ export class PrincipalGradeReleaseService {
       orderBy: { created_at: 'desc' },
       take: 1000,
     });
-    return rows.map((r) => ({ ...r, terms: r.terms ?? null }));
+    return rows.map((r) => ({
+      ...r,
+      max_marks_exact: maxMarksExactAtResponseEdge(r.max_marks_exact),
+      terms: r.terms ?? null,
+    }));
   }
 
   /** Entered-grade count per assessment for a term (tenant-scoped). */

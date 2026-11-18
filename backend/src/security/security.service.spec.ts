@@ -10,11 +10,14 @@ import { SecurityMfaService } from './security-mfa.service';
 import { SecurityLockoutService } from './security-lockout.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { EncryptionService } from '../common/encryption.service';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
 import { atTimestampVersion } from '../common/timestamp-version';
 
 describe('SecurityService', () => {
   let service: SecurityService;
   let prisma: any;
+  let encryption: any;
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -71,6 +74,11 @@ describe('SecurityService', () => {
             profiles: {
               findUnique: jest.fn().mockResolvedValue({ tenant_id: 't-prof' }),
             },
+            // Feature 42 FR-010: a factor change ends the principal's
+            // elevations in the same transaction.
+            session_elevations: {
+              updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+            },
             backup_codes: {
               findFirst: jest.fn(),
               create: jest.fn(),
@@ -89,6 +97,7 @@ describe('SecurityService', () => {
 
     service = module.get<SecurityService>(SecurityService);
     prisma = module.get(PrismaService);
+    encryption = module.get(EncryptionService);
     prisma.$transaction.mockImplementation((operation: unknown) =>
       typeof operation === 'function'
         ? operation(prisma)
@@ -834,6 +843,44 @@ describe('SecurityService', () => {
       const result = await service.getMFASecret('u1');
       expect(result).toBeNull();
     });
+
+    it('SecurityService getMFASecret fails closed instead of returning stored bytes when decryption fails after key rotation', async () => {
+      // FR-004 / US-80.1: the row was written under a key version that is no
+      // longer held (rotated and retired), so decryption throws. With no
+      // flagged legacy-plaintext window the stored bytes must never surface.
+      const savedWindow = process.env.ENCRYPTION_LEGACY_PLAINTEXT_UNTIL;
+      delete process.env.ENCRYPTION_LEGACY_PLAINTEXT_UNTIL;
+      const stored = 'bp1.A256GCM.v0.cmV0aXJlZC1rZXktY2lwaGVydGV4dA';
+      jest.spyOn(encryption, 'decrypt').mockImplementation(() => {
+        throw new Error('DECRYPTION_FAILED');
+      });
+      prisma.user_mfa.findFirst.mockResolvedValue({
+        id: 'mfa-rotated',
+        secret_encrypted: stored,
+        verified_at: new Date('2026-08-24T10:00:00.000Z'),
+        updated_at: new Date('2026-08-24T10:00:00.000Z'),
+      });
+      try {
+        let caught: unknown;
+        let returned: unknown;
+        try {
+          returned = await service.getMFASecret('u1');
+        } catch (error) {
+          caught = error;
+        }
+        expect(returned).toBeUndefined();
+        expect(returned).not.toBe(stored);
+        expect(caught).toBeInstanceOf(DomainException);
+        expect((caught as DomainException).code).toBe(
+          ErrorCode.SECURITY_DECRYPTION_FAILED,
+        );
+        expect(JSON.stringify((caught as DomainException).getResponse())).not.toContain(stored);
+      } finally {
+        if (savedWindow === undefined)
+          delete process.env.ENCRYPTION_LEGACY_PLAINTEXT_UNTIL;
+        else process.env.ENCRYPTION_LEGACY_PLAINTEXT_UNTIL = savedWindow;
+      }
+    });
   });
 
   // ============================================
@@ -904,6 +951,7 @@ describe('SecurityService', () => {
   describe('disableMFA', () => {
     it('should disable all MFA methods for user', async () => {
       prisma.user_mfa.updateMany.mockResolvedValue({ count: 1 });
+      prisma.user_sessions.updateMany.mockResolvedValue({ count: 0 });
       const result = await service.disableMFA('u1');
       expect(result.count).toBe(1);
       expect(prisma.user_mfa.updateMany).toHaveBeenCalledWith({
@@ -913,6 +961,12 @@ describe('SecurityService', () => {
           verified_at: null,
           updated_at: expect.any(Date),
         },
+      });
+      // FR-010 / US-42.4: the changed factor ends the principal's elevations
+      // in the profile's tenant, inside the same transaction.
+      expect(prisma.session_elevations.updateMany).toHaveBeenCalledWith({
+        where: { tenant_id: 't-prof', user_id: 'u1', revoked_at: null },
+        data: { revoked_at: expect.any(Date) },
       });
     });
   });

@@ -13,6 +13,8 @@ import {
   requiredOrganizationRecordScopeWhere,
 } from './organization-scope.helper';
 import type { RoleScopedRequest } from '../auth/roles.guard';
+import { ProjectedResponse } from './validation/response-projection';
+import * as R from './dto/health-admin-response.dto';
 
 interface AuthenticatedRequest extends Request {
   user: { sub: string; tenant_id?: string };
@@ -43,6 +45,7 @@ export class HealthAdminController {
    */
   @Get('rls-check')
   @ApiOperation({ summary: 'Check RLS policy status' })
+  @ProjectedResponse(R.ApiDtoErrorsRlsCheckResponseDto)
   @UseGuards(SupabaseGuard, RolesGuard)
   @Roles(UserRole.ADMIN)
   async checkRlsPolicies() {
@@ -68,6 +71,7 @@ export class HealthAdminController {
    */
   @Get('data-integrity')
   @ApiOperation({ summary: 'Check data integrity' })
+  @ProjectedResponse(R.ApiDtoErrorsDataIntegrityResponseDto)
   @UseGuards(SupabaseGuard, RolesGuard)
   @Roles(UserRole.ADMIN)
   async checkDataIntegrity(@Request() req: RoleScopedRequest) {
@@ -104,6 +108,7 @@ export class HealthAdminController {
    */
   @Get('performance')
   @ApiOperation({ summary: 'Check query performance' })
+  @ProjectedResponse(R.ApiDtoErrorsQueryPerformanceResponseDto)
   @UseGuards(SupabaseGuard, RolesGuard)
   @Roles(UserRole.ADMIN)
   async checkPerformance(@Request() req: AuthenticatedRequest) {

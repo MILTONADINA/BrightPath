@@ -1957,11 +1957,13 @@ describe('InvoicesService', () => {
         .mockResolvedValue([
           {
             status: 'partial',
+            currency: 'KES',
             _sum: { total_amount: 10000, amount_paid: 4000 },
             _count: { _all: 1 },
           },
           {
             status: 'paid',
+            currency: 'KES',
             _sum: { total_amount: 5000, amount_paid: 5000 },
             _count: { _all: 1 },
           },
@@ -1999,10 +2001,8 @@ describe('InvoicesService', () => {
           student_id: 's-1',
           deleted_at: null,
           // INV-MONEY-003: a scalar total is one resolved denomination.
-          OR: [
-            { currency: { equals: 'KES', mode: 'insensitive' } },
-            { currency: null },
-          ],
+          // FR-009: exactly the tenant unit; NULL-currency rows never count.
+          currency: { equals: 'KES', mode: 'insensitive' },
           AND: expect.any(Array),
         }),
         _sum: { total_amount: true },

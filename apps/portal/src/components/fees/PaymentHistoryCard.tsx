@@ -17,6 +17,18 @@ import {
   TableRow,
 } from "@/components/ui/table";
 
+/** Row shape served by GET /finance/invoices/:id/payments as rendered here. */
+interface InvoicePaymentRow {
+  id: string;
+  created_at: string;
+  method: string;
+  transaction_ref?: string | null;
+  payment_reference?: string | null;
+  amount: string;
+  currency?: string | null;
+  status: string;
+}
+
 interface PaymentHistoryCardProps {
   invoiceId: string;
 }
@@ -94,7 +106,7 @@ export function PaymentHistoryCard({ invoiceId }: PaymentHistoryCardProps) {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {payments.map((payment) => (
+            {payments.map((payment: InvoicePaymentRow) => (
               <TableRow key={payment.id}>
                 <TableCell>
                   {format(new Date(payment.created_at), "MMM d, yyyy HH:mm")}

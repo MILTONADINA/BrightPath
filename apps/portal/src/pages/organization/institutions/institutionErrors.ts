@@ -1,0 +1,59 @@
+/**
+ * Maps a backend error to a screen state. Clients discriminate by `code`, never
+ * by HTTP status alone (features/README.md cross-spec convention).
+ */
+export type InstitutionErrorState =
+  | { kind: 'disabled' }
+  | { kind: 'denied' }
+  | { kind: 'incomplete'; missing: string[] }
+  | { kind: 'conflict'; message: string }
+  | { kind: 'invalid'; message: string }
+  | { kind: 'error'; message: string };
+
+interface ErrorLike {
+  response?: {
+    status?: number;
+    data?: { code?: string; message?: string | string[]; details?: { missing?: string[] } | null };
+  };
+}
+
+export function institutionErrorState(error: unknown): InstitutionErrorState {
+  const res = (error as ErrorLike)?.response;
+  const code = res?.data?.code;
+  const raw = res?.data?.message;
+  const message = Array.isArray(raw) ? raw.join('; ') : (raw ?? 'Something went wrong. Try again.');
+  switch (code) {
+    case 'RELEASE.OPERATION.DISABLED':
+    case 'RELEASE_AUTHORITY_UNAVAILABLE':
+      return { kind: 'disabled' };
+    case 'INSTITUTION.POLICY.INCOMPLETE':
+      return { kind: 'incomplete', missing: res?.data?.details?.missing ?? [] };
+    case 'INSTITUTION.LEAF_TYPE.INVALID':
+      return { kind: 'invalid', message };
+    case 'INSTITUTION.VERSION.CONFLICT':
+    case 'INSTITUTION.POLICY.WINDOW_OVERLAP':
+    case 'IDEMPOTENCY.KEY.REUSED_WITH_DIFFERENT_REQUEST':
+      return { kind: 'conflict', message };
+    default:
+      break;
+  }
+  if (res?.status === 403) return { kind: 'denied' };
+  return { kind: 'error', message };
+}
+
+/** Plain-language names for missing policy elements and fields. */
+export const POLICY_FIELD_LABELS: Record<string, string> = {
+  age: 'Age policy',
+  'age.age_of_majority_years': 'Age of majority',
+  guardian: 'Guardian policy',
+  'guardian.minor_requires_guardian': 'Whether minors need a guardian',
+  'guardian.adult_guardian_access': 'Guardian access for adult learners',
+  calendar: 'Calendar policy',
+  'calendar.calendar_ref': 'Calendar',
+  'calendar.timezone': 'Time zone',
+  grading: 'Grading policy',
+  'grading.grading_scheme_ref': 'Grading scheme',
+  attendance: 'Attendance policy',
+  'attendance.attendance_mode': 'Attendance mode',
+  'attendance.notify_guardian_of_minor_absence': 'Guardian absence notice for minors',
+};

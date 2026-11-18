@@ -87,6 +87,9 @@ export function useAttendance(
             const records = Array.isArray(body) ? body : (body?.data ?? []);
             return {
                 records,
+                // FR-005: only a real rows array proves the page; a drifted
+                // envelope is not an empty page.
+                complete: Array.isArray(body) || Array.isArray(body?.data),
                 pagination: Array.isArray(body) || !body?.meta
                     ? { total: records.length, page: filters?.page ?? 1, limit: filters?.limit ?? 25, hasMore: false }
                     : body.meta,
@@ -224,6 +227,8 @@ export function useAttendance(
         attendanceRecords: query.data?.records ?? [],
         pagination: query.data?.pagination ?? { total: 0, page: filters?.page ?? 1, limit: filters?.limit ?? 25, hasMore: false },
         isLoading: query.isLoading,
+        isPending: query.isPending,
+        listComplete: query.data?.complete ?? null,
         error: query.error,
         refetch: query.refetch,
         markAttendance: createAttendance,

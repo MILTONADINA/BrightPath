@@ -49,7 +49,6 @@ export function QuotaBlockDialog({
   alternativeAction,
 }: QuotaBlockDialogProps) {
   const navigate = useNavigate();
-  const _percentUsed = limit > 0 ? (currentUsage / limit) * 100 : 100;
 
   const handleUpgrade = () => {
     void navigate("/settings/billing?upgrade=true"); // void: router navigation does not reject unhandled

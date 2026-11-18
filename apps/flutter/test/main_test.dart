@@ -20,8 +20,6 @@ import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:brightpath/core/theme/brightpath_theme.dart';
 import 'package:brightpath/core/router/app_router.dart';
 
-import 'helpers/fake_secure_storage.dart';
-
 // ---------------------------------------------------------------------------
 // Fake auth notifier — returns unauthenticated so router goes to /login
 // ---------------------------------------------------------------------------
@@ -113,9 +111,6 @@ void main() {
 
   group('routerProvider', () {
     test('routerProvider returns a GoRouter', () {
-      final storage = FakeSecureStorage();
-      storage.seed('access_token', 'fake-token');
-
       final container = ProviderContainer(
         overrides: [
           authProvider.overrideWith(FakeAuthNotifier.new),

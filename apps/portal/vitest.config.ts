@@ -8,6 +8,10 @@ export default defineConfig({
     globals: false,
     environment: 'jsdom',
     setupFiles: ['./src/tests/setup/setup-tests.ts'],
+    // FR-005: missing session-mode config resolves to the BFF. The existing
+    // suites exercise the documented dev/test-only supabase-js path, so the
+    // test build opts into it explicitly; FR-005 tests pass their own inputs.
+    env: { VITE_PORTAL_SESSION_MODE: 'supabase-direct-transitional' },
     include: ['src/**/*.test.{ts,tsx}'],
     // Playwright specs live in e2e/ and are excluded here. `src/tests/e2e/**`
     // is kept as a guard: that directory previously held BOTH a vitest file
@@ -61,6 +65,7 @@ export default defineConfig({
         '**/*.config.*',
         '**/mockData',
         '**/*.test.{ts,tsx}',
+        'src/tests/ux/harness/**',
       ],
       // RATCHET-ONLY floor (audit 2026-06-10, finding CQ-4). The previous
       // 90/90/90/80 was dead-letter: measured coverage is 62.24/54.14/59.86/

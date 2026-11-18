@@ -5,17 +5,17 @@
  */
 
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import BlockIcon from "@mui/icons-material/Block";
 import BusinessIcon from "@mui/icons-material/Business";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import CircularProgress from "@mui/material/CircularProgress";
 import CreditCardIcon from "@mui/icons-material/CreditCard";
-import ManageAccountsIcon from "@mui/icons-material/ManageAccounts";
 import MoreHorizIcon from "@mui/icons-material/MoreHoriz";
 import PeopleIcon from "@mui/icons-material/People";
 import VisibilityIcon from "@mui/icons-material/Visibility";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
@@ -25,45 +25,29 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { formatDistanceToNow } from "date-fns";
 import { DashboardLayout } from "@/components/DashboardLayout";
-import { useToast } from "@/hooks/useToast";
 import Box from "@mui/material/Box";
 import {
-  fetchTenantDirectoryList, fetchTenantRegistryList, platformSuspendTenant, platformActivateTenant, fetchTenantPrincipalUser,
+  fetchTenantDirectoryList, fetchTenantRegistryList,
   type TenantDirectoryItem,
 } from "@/lib/api/platform";
-import { TenantDetailsDialog, SubscriptionDialog, SuspendDialog, ImpersonateDialogWrapper } from "./TenantDirectoryDialogs";
+import { TenantDetailsDialog } from "./TenantDirectoryDialogs";
+import { tenantLifecyclePath, tenantRestrictionPath } from "./tenantLifecycleLinks";
 
 export default function TenantDirectory() {
-  const { toast } = useToast();
-  const queryClient = useQueryClient();
+  const navigate = useNavigate();
 
   const [selectedTenant, setSelectedTenant] = useState<TenantDirectoryItem | null>(null);
-  const [subscriptionDialogOpen, setSubscriptionDialogOpen] = useState(false);
   const [detailsDialogOpen, setDetailsDialogOpen] = useState(false);
-  const [suspendDialogOpen, setSuspendDialogOpen] = useState(false);
-  const [impersonateDialogOpen, setImpersonateDialogOpen] = useState(false);
-  const [selectedUserForImpersonation, setSelectedUserForImpersonation] = useState<{ id: string; name: string; tenantName: string } | null>(null);
 
   const { data: tenants, isLoading } = useQuery({ queryKey: ["platform-tenants"], queryFn: () => fetchTenantDirectoryList() });
 
-  const _registry = useQuery({
+  // Warms the shared ["platform-registry"] cache; this page reads no field of it.
+  useQuery({
     queryKey: ["platform-registry"],
     queryFn: async () => {
       const data = await fetchTenantRegistryList();
       return data.map(tenant => ({ id: tenant.id, schema_name: `tenant_${tenant.id.replace(/-/g, '_')}`, isolation_type: "row_level_security" as const, created_at: tenant.created_at, name: tenant.name }));
     },
-  });
-
-  const suspendTenant = useMutation({
-    mutationFn: (tenantId: string) => platformSuspendTenant(tenantId),
-    onSuccess: () => { toast({ title: "Tenant suspended", description: "The tenant has been suspended successfully" }); setSuspendDialogOpen(false); setSelectedTenant(null); void queryClient.invalidateQueries({ queryKey: ["platform-tenants"] }); },
-    onError: (error: Error) => { toast({ title: "Failed to suspend tenant", description: error.message, variant: "destructive" }); },
-  });
-
-  const activateTenant = useMutation({
-    mutationFn: (tenantId: string) => platformActivateTenant(tenantId),
-    onSuccess: () => { toast({ title: "Tenant activated", description: "The tenant has been activated successfully" }); void queryClient.invalidateQueries({ queryKey: ["platform-tenants"] }); },
-    onError: (error: Error) => { toast({ title: "Failed to activate tenant", description: error.message, variant: "destructive" }); },
   });
 
   if (isLoading) {
@@ -130,24 +114,14 @@ export default function TenantDirectory() {
                         <DropdownMenuLabel>Actions</DropdownMenuLabel>
                         <DropdownMenuSeparator />
                         <DropdownMenuItem onClick={() => { setSelectedTenant(tenant); setDetailsDialogOpen(true); }}><VisibilityIcon sx={{ mr: 1, height: 16, width: 16 }} />View Details</DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => { setSelectedTenant(tenant); setSubscriptionDialogOpen(true); }}><CreditCardIcon sx={{ mr: 1, height: 16, width: 16 }} />Manage Subscription</DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => { void navigate(tenantLifecyclePath(tenant.id)); }}><CreditCardIcon sx={{ mr: 1, height: 16, width: 16 }} />Subscription &amp; lifecycle</DropdownMenuItem>
+                        {/* FR-016 / O-05-2: support impersonation is absent from release 1. */}
                         <DropdownMenuSeparator />
-                        <DropdownMenuItem onClick={() => {
-                          void (async () => {
-                            try {
-                              const principal = await fetchTenantPrincipalUser(tenant.id);
-                              if (principal) { setSelectedUserForImpersonation({ id: principal.id, name: principal.full_name, tenantName: tenant.name || "Unknown" }); setImpersonateDialogOpen(true); }
-                              else { toast({ title: "No principal found", description: "This tenant doesn't have a principal user to impersonate.", variant: "destructive" }); }
-                            } catch (error) {
-                              toast({ title: "Could not look up the principal", description: error instanceof Error ? error.message : "Please try again.", variant: "destructive" });
-                            }
-                          })(); // errors are caught and toasted inside the async wrapper
-                        }}><ManageAccountsIcon sx={{ mr: 1, height: 16, width: 16 }} />Impersonate User</DropdownMenuItem>
-                        <DropdownMenuSeparator />
+                        {/* FR-022: restrict and lift are separate catalogued operations. */}
                         {tenant.active !== false ? (
-                          <DropdownMenuItem onClick={() => { setSelectedTenant(tenant); setSuspendDialogOpen(true); }}><BlockIcon sx={{ mr: 1, height: 16, width: 16 }} />Suspend Tenant</DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => { void navigate(tenantRestrictionPath(tenant.id)); }}><BlockIcon sx={{ mr: 1, height: 16, width: 16 }} />Restrict Tenant</DropdownMenuItem>
                         ) : (
-                          <DropdownMenuItem onClick={() => activateTenant.mutate(tenant.id)}><CheckCircleIcon sx={{ mr: 1, height: 16, width: 16 }} />Activate Tenant</DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => { void navigate(tenantRestrictionPath(tenant.id)); }}><CheckCircleIcon sx={{ mr: 1, height: 16, width: 16 }} />Lift Restriction</DropdownMenuItem>
                         )}
                       </DropdownMenuContent>
                     </DropdownMenu>
@@ -160,9 +134,6 @@ export default function TenantDirectory() {
       </Card>
 
       <TenantDetailsDialog open={detailsDialogOpen} onOpenChange={setDetailsDialogOpen} tenant={selectedTenant} />
-      <SubscriptionDialog open={subscriptionDialogOpen} onOpenChange={setSubscriptionDialogOpen} tenant={selectedTenant} />
-      <SuspendDialog open={suspendDialogOpen} onOpenChange={setSuspendDialogOpen} tenant={selectedTenant} onSuspend={() => selectedTenant && suspendTenant.mutate(selectedTenant.id)} isPending={suspendTenant.isPending} />
-      <ImpersonateDialogWrapper open={impersonateDialogOpen} onClose={() => { setImpersonateDialogOpen(false); setSelectedUserForImpersonation(null); }} user={selectedUserForImpersonation} />
     </Box>
     </DashboardLayout>
   );

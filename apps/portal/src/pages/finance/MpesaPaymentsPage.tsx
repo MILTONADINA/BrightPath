@@ -20,6 +20,7 @@ import { format } from "date-fns";
 import Box from "@mui/material/Box";
 import { formatFeeAggregate, formatStoredFeeMoney, resolveFeeAggregateCurrency } from "@/lib/fee-currency";
 import { sumPaymentAmounts } from './mpesa-payment-totals';
+import { isUnknownProviderStatus } from "@/components/ux/ux-provider-outcome";
 
 interface Payment { id: string; amount: unknown; currency?: string | null; status: string; method?: string; phone_number?: string; transaction_ref?: string; created_at: string; paid_at?: string }
 
@@ -99,7 +100,7 @@ export default function MpesaPaymentsPage() {
                     <TableCell>{p.phone_number || "-"}</TableCell>
                   <TableCell sx={{ textAlign: 'right', fontWeight: 500 }}>{typeof p.amount === "string" || typeof p.amount === "number" ? formatStoredFeeMoney(p.amount, p.currency) : "Amount unavailable"}</TableCell>
                     <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.75rem' }}>{p.transaction_ref || "-"}</TableCell>
-                    <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[p.status] || "outline"}>{p.status}</Badge></TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}><Badge variant={isUnknownProviderStatus(p.status) ? "warning" : statusColors[p.status] || "outline"}>{isUnknownProviderStatus(p.status) ? "Not confirmed: check status" : p.status}</Badge></TableCell>
                   </TableRow>
                 ))}
               </TableBody>

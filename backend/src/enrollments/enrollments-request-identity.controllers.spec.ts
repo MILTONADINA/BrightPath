@@ -8,6 +8,7 @@ import { EnrollmentsBulkController } from './enrollments-bulk.controller';
 import { EnrollmentsBatchWithdrawController } from './enrollments-batch-withdraw.controller';
 import { EnrollmentsClassQueriesController } from './enrollments-class-queries.controller';
 import { EnrollmentsMutationsController } from './enrollments-mutations.controller';
+import { EnrolmentExitController } from './enrolment-exit.controller';
 import { EnrollmentsController } from './enrollments.controller';
 import { StudentEnrollmentsCompatController } from './student-enrollments-compat.controller';
 
@@ -25,8 +26,15 @@ const CASES: IdentityCase[] = [
     actor: [],
   },
   {
+    // Feature 14: batch withdraw is disabled for every caller (see below).
     controller: EnrollmentsBatchWithdrawController,
-    tenant: ['batchWithdraw'],
+    tenant: [],
+    actor: [],
+  },
+  {
+    // Feature 14: withdraw moved here (same path/operation id) + exit read.
+    controller: EnrolmentExitController,
+    tenant: ['withdraw', 'read'],
     actor: [],
   },
   {
@@ -42,7 +50,7 @@ const CASES: IdentityCase[] = [
   },
   {
     controller: EnrollmentsMutationsController,
-    tenant: ['create', 'update', 'withdraw', 'transfer', 'complete', 'delete'],
+    tenant: ['create', 'update', 'transfer', 'complete', 'delete'],
     actor: [],
   },
   {
@@ -161,6 +169,24 @@ describe('enrollments request identity (fail closed)', () => {
       await expect(
         invoke(c.controller, name, { sub: 'u-1', userId: 'u-1' }),
       ).rejects.toBeInstanceOf(ForbiddenException);
+    },
+  );
+
+  it.each([
+    ['without a tenant', { sub: 'u-1', userId: 'u-1' }],
+    ['with a tenant', { sub: 'u-1', userId: 'u-1', tenantId: 't-1' }],
+  ])(
+    'EnrollmentsBatchWithdrawController.batchWithdraw is disabled %s (404) and never reaches a service',
+    async (_label, user) => {
+      expect(routedHandlers(EnrollmentsBatchWithdrawController)).toContain(
+        'batchWithdraw',
+      );
+      await expect(
+        invoke(EnrollmentsBatchWithdrawController, 'batchWithdraw', user),
+      ).rejects.toMatchObject({
+        status: 404,
+        code: 'RELEASE.OPERATION.DISABLED',
+      });
     },
   );
 });

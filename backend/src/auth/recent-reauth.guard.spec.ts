@@ -35,18 +35,31 @@ describe('RecentReauthGuard', () => {
   afterAll(() => jest.useRealTimers());
   beforeEach(() => jest.clearAllMocks());
 
+  const REAUTH_REQUIRED = {
+    status: 403,
+    response: {
+      code: 'AUTH.REAUTH.REQUIRED',
+      details: { stepUp: 'REAUTH_REQUIRED' },
+    },
+  };
+
   it.each([
     ['missing user', undefined],
     ['missing subject', { tenant_id: 'tenant-freshness', sessionId: 's' }],
     ['missing tenant', { sub: 'user-freshness', sessionId: 's' }],
-    [
-      'missing session',
-      { sub: 'user-freshness', tenant_id: 'tenant-freshness' },
-    ],
   ])('rejects %s without querying proof state', async (_label, user) => {
     await expect(guard.canActivate(context(user))).rejects.toEqual(
       new UnauthorizedException('Recent re-authentication required'),
     );
+    expect(findFirst).not.toHaveBeenCalled();
+  });
+
+  it('FR-007 rejects a missing session with the typed step-up code without querying proof state', async () => {
+    await expect(
+      guard.canActivate(
+        context({ sub: 'user-freshness', tenant_id: 'tenant-freshness' }),
+      ),
+    ).rejects.toMatchObject(REAUTH_REQUIRED);
     expect(findFirst).not.toHaveBeenCalled();
   });
 
@@ -72,8 +85,8 @@ describe('RecentReauthGuard', () => {
     'rejects %s [PENDING MIGRATION — NOT DEPLOYED: session_reauth_proofs]',
     async (_label, proof) => {
       findFirst.mockResolvedValue(proof);
-      await expect(guard.canActivate(context(actor))).rejects.toEqual(
-        new UnauthorizedException('Recent re-authentication required'),
+      await expect(guard.canActivate(context(actor))).rejects.toMatchObject(
+        REAUTH_REQUIRED,
       );
     },
   );
@@ -115,7 +128,7 @@ describe('RecentReauthGuard', () => {
 
     await expect(
       guard.canActivate(context({ ...actor, sessionId: 'session-a-stolen' })),
-    ).rejects.toBeInstanceOf(UnauthorizedException);
+    ).rejects.toMatchObject(REAUTH_REQUIRED);
     await expect(
       guard.canActivate(
         context({ ...actor, sessionId: 'session-b-legitimate' }),

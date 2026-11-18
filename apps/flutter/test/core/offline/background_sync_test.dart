@@ -36,7 +36,11 @@ class _RecordingApi extends ApiClient {
   final List<String> posts = [];
 
   @override
-  Future<Response<T>> post<T>(String path, {dynamic data}) async {
+  Future<Response<T>> post<T>(
+    String path, {
+    dynamic data,
+    Map<String, String>? headers,
+  }) async {
     posts.add(path);
     // POST /messages replies with the created message row (the repository
     // parses it); other endpoints don't read the body in these tests.

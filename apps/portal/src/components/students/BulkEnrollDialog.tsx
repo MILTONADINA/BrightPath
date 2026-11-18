@@ -151,8 +151,8 @@ export function BulkEnrollDialog({ open, onOpenChange, students }: BulkEnrollDia
                         <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{student.admission_number}</Box>
                       </Box>
                     </Box>
-                    <Badge variant={student.status === "active" ? "default" : "secondary"}>
-                      {student.status}
+                    <Badge variant={student.current_status === "active" ? "default" : "secondary"}>
+                      {student.current_status}
                     </Badge>
                   </Box>
                 ))}

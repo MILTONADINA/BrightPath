@@ -20,10 +20,27 @@ import { FileCategory } from './upload-url.dto';
  */
 export class ConfirmUploadDto {
   @ApiProperty({
-    description: 'Storage path returned from the upload-url endpoint',
+    description:
+      'Feature 26 FR-012: id of the server-issued upload reservation (the ' +
+      '`intentId` returned by POST /files/upload-url). The server resolves the ' +
+      'object path from this tenant- and school-scoped reservation.',
+    format: 'uuid',
+    example: 'b7c1e9a2-3f4d-4e5f-8a6b-7c8d9e0f1a2b',
+  })
+  @IsUUID('4')
+  intentId!: string;
+
+  @ApiPropertyOptional({
+    description:
+      'Deprecated (FR-012). Do not send: the server selects the object path ' +
+      'from the reservation. When present it must equal the reserved path ' +
+      'exactly or the confirmation is refused (STORAGE.TRANSFER.CLIENT_PATH_REFUSED).',
     example: 'tenant-123/avatar/2026/abc-def.jpg',
     maxLength: 512,
+    deprecated: true,
+    nullable: true,
   })
+  @IsOptional()
   @IsString()
   @MaxLength(512)
   // SEC (R74): allow-list a safe storage-key shape (no leading slash/backslash)
@@ -31,7 +48,7 @@ export class ConfirmUploadDto {
   // edge. Backend FilesStorageService re-checks (defense in depth).
   @Matches(/^[A-Za-z0-9_][A-Za-z0-9_\-./]*$/, { message: 'invalid path' })
   @Matches(/^(?!.*\.\.).*$/, { message: 'path traversal not allowed' })
-  path!: string;
+  path?: string;
 
   @ApiProperty({
     description: 'File category (must match the original upload request)',

@@ -92,7 +92,7 @@ export default function StudentAssignments() {
     pending: assignments?.filter((a) => !a.my_submission || a.my_submission.status === "not_started" || a.my_submission.status === "in_progress").length || 0,
     submitted: assignments?.filter((a) => a.my_submission?.status === "submitted" || a.my_submission?.status === "late").length || 0,
     graded: assignments?.filter((a) => a.my_submission?.status === "graded" || a.my_submission?.status === "returned").length || 0,
-    overdue: assignments?.filter((a) => isPast(new Date(a.due_date)) && (!a.my_submission || a.my_submission.status === "not_started" || a.my_submission.status === "in_progress")).length || 0,
+    overdue: assignments?.filter((a) => isPast(new Date(a.due_date ?? 0)) && (!a.my_submission || a.my_submission.status === "not_started" || a.my_submission.status === "in_progress")).length || 0,
   };
 
   if (isLoading) {

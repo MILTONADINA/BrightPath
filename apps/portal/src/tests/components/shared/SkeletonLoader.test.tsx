@@ -18,7 +18,7 @@ vi.mock('@/lib/production-logger', () => ({
 }));
 
 vi.mock('@/components/ui/skeleton', () => ({
-  Skeleton: ({ sx, className }: { sx?: object; className?: string }) => <div data-testid="skeleton" className={className} />,
+  Skeleton: ({ className }: { sx?: object; className?: string }) => <div data-testid="skeleton" className={className} />,
 }));
 
 vi.mock('@/components/ui/card', () => ({

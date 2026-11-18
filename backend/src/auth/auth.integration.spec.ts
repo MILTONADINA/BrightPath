@@ -258,6 +258,26 @@ describe('Auth flow integration (contract tests)', () => {
         findFirst: jest.fn().mockResolvedValue(null),
         create: jest.fn().mockResolvedValue({}),
       },
+      // FR-014: the request snapshot also reads the tenant MFA policy, the
+      // leaf school and the public user of the authenticated subject.
+      access_grants: { findMany: jest.fn().mockResolvedValue([]) },
+      access_grant_revocations: { findMany: jest.fn().mockResolvedValue([]) },
+      tenant_security_settings: {
+        findUnique: jest.fn().mockResolvedValue({ require_mfa: false }),
+      },
+      organizations: { findFirst: jest.fn().mockResolvedValue(null) },
+      // SupabaseGuard admits a tenant session only after the archive
+      // lifecycle check; no transition means a live, unarchived tenant.
+      tenant_lifecycle_transitions: {
+        findFirst: jest.fn().mockResolvedValue(null),
+      },
+      public_users: {
+        findFirst: jest.fn().mockResolvedValue({
+          status: 'active',
+          deleted_at: null,
+          tenant_id: 'tenant-001',
+        }),
+      },
     };
 
     // Very high limits — these tests should never hit the rate limit
@@ -669,5 +689,43 @@ describe('Auth rate limiting enforcement (isolated throttle limits)', () => {
     if (rateLimitedBody) {
       expect(rateLimitedBody.success).toBe(false);
     }
+  });
+});
+
+// ------------------------------------------------- BPA-SESSION-CUSTODY D4
+import { readFileSync as read34, readdirSync as list34, statSync as stat34 } from 'node:fs';
+import { join as join34 } from 'node:path';
+import { scanSourcesForRetiredFields as scan34 } from '../common/session-custody/legacy-credential-scan.helper';
+import { evaluateRetirementRehearsal as rehearse34, REHEARSAL_STEPS as STEPS34 } from '../common/session-custody/legacy-credential.helper';
+import { assertReceiptHasNoSecret as noSecret34 } from '../common/session-custody/evidence-receipt-filter.helper';
+
+describe('BPA-SESSION-CUSTODY D4 legacy credential retirement across the auth journey', () => {
+  it('BPA-SESSION-CUSTODY D4 BP-LEGACY-CREDENTIAL-RETIREMENT-AC-001: redacted inventory, rehearsed removal and restore, no secret in receipts', () => {
+    const roots = ['auth', 'users', 'staff', 'onboarding'].map((d) => join34(__dirname, '..', d));
+    const files: { path: string; content: string }[] = [];
+    const walk = (dir: string) => {
+      let names: string[] = [];
+      try {
+        names = list34(dir);
+      } catch {
+        return;
+      }
+      for (const n of names) {
+        const p = join34(dir, n);
+        if (stat34(p).isDirectory()) walk(p);
+        else if (p.endsWith('.ts')) files.push({ path: p.replace(/\\/g, '/'), content: read34(p, 'utf8') });
+      }
+    };
+    roots.forEach(walk);
+    expect(files.length).toBeGreaterThan(0);
+    expect(scan34(files)).toEqual([]);
+    const canary = 'd4-canary-JBSWY3DPEHPK3PXP';
+    const steps = STEPS34.map((step) => ({
+      step,
+      completed_at: '2026-11-10T00:00:00.000Z',
+      artifact_digest: `sha256:${'d'.repeat(64)}`,
+    }));
+    expect(rehearse34(steps, [canary]).ok).toBe(true);
+    expect(() => noSecret34({ restore_log: canary }, [canary])).toThrow();
   });
 });

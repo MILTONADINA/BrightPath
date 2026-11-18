@@ -1,6 +1,12 @@
 /**
- * Assessment Detail Page
- * View and manage individual assessment with workflow controls
+ * Assessment Detail Page (route /grades/assessment/:id)
+ *
+ * Feature 01 submission / review surface: moderation and approval go only
+ * through POST /academic-publication/grades/:versionId/{moderation,decision}
+ * (FR-007, FR-008, FR-014). The legacy verify / reject / release workflow
+ * (GradeWorkflowActions) is intentionally NOT mounted here: it bypassed the
+ * decision route and separation of duties. This page never publishes and has
+ * no learner or guardian audience.
  */
 
 import { useParams, useNavigate } from "react-router-dom";
@@ -14,11 +20,10 @@ import { fetchAssessmentWithRelations } from "@/lib/api/grades";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { GradeWorkflowActions } from "@/components/grades/GradeWorkflowActions";
+import { GradeLifecycleReviewPanel } from "@/components/grades/lifecycle-review/GradeLifecycleReviewPanel";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { formatDbDate } from "@/lib/db-calendar-date";
 import Box from "@mui/material/Box";
-import { toGradeStatus } from "./assessmentDetailTypes";
 
 export default function AssessmentDetail() {
   const { id } = useParams<{ id: string }>();
@@ -94,7 +99,7 @@ export default function AssessmentDetail() {
           <Box sx={{ flex: 1 }}>
             <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>{assessment.name}</Box>
             <Box component="p" sx={{ color: 'text.secondary' }}>
-              Assessment details and workflow management
+              Assessment details and grade review
             </Box>
           </Box>
           <Button onClick={() => { void navigate(`/teacher/grade-entry/${assessment.id}`); /* void: router navigation does not reject unhandled */ }}>
@@ -212,24 +217,17 @@ export default function AssessmentDetail() {
           </Box>
         </Box>
 
-        {/* Workflow Actions */}
+        {/* Moderation and approval (configured stages only; staff only) */}
         <Card>
           <CardHeader>
-            <CardTitle>Grade Workflow</CardTitle>
+            <CardTitle>Grade review</CardTitle>
             <CardDescription>
-              Manage the approval and release process for this assessment
+              Moderation (only if the school policy has it) and approval under
+              separation of duties. Approval never publishes.
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <GradeWorkflowActions
-              assessmentId={assessment.id}
-              currentStatus={toGradeStatus(
-                (assessment as { status?: string }).status,
-              )}
-              courseId={(assessment.course_id as string) || ""}
-              departmentId={undefined}
-              onStatusChange={() => { void refetch(); /* void: TanStack refetch does not reject by default */ }}
-            />
+            <GradeLifecycleReviewPanel assessmentId={String(assessment.id)} />
           </CardContent>
         </Card>
       </Box>

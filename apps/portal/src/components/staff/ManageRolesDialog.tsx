@@ -2,6 +2,7 @@ import { useState, useCallback, useMemo } from 'react';
 import Box from '@mui/material/Box';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { backendApi } from '@/lib/backend-api';
+import { withStepUp } from '@/lib/web-session/step-up-broker';
 import {
   Dialog,
   DialogContent,
@@ -69,10 +70,10 @@ export function ManageRolesDialog({
   // Update roles mutation
   const updateRolesMutation = useMutation({
     mutationFn: async (roles: string[]) => {
-      await backendApi.put(`/user-roles/${userId}`, {
+      await withStepUp('ROLE_GRANT', () => backendApi.put(`/user-roles/${userId}`, {
         roles,
         organization_id: organizationId,
-      });
+      }));
     },
     onSuccess: () => {
       toast.success('Roles updated successfully');

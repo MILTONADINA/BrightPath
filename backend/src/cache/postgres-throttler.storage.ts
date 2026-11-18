@@ -118,6 +118,12 @@ export class PostgresThrottlerStorage implements ThrottlerStorage {
    * Runs off the response path — the caller does not await it — and never
    * surfaces an error: a failed sweep must not affect the request that
    * happened to trigger it.
+   *
+   * BPB-API-REPLAY FR-008: idempotency_keys cleanup (shared-interceptor rows
+   * and api-replay intent identities) is measured against the named admitted
+   * replay configuration read from the process environment; it is refused
+   * when that configuration is not admitted and never deletes a row at or
+   * before its window/retain_until boundary.
    */
   private maybeReap(now: number): void {
     if (now - this.lastReapAt < PostgresThrottlerStorage.REAP_INTERVAL_MS) {

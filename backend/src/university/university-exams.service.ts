@@ -1,5 +1,10 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { examClockFor } from './university-exam-clock.helper';
 import {
   CreateExamPeriodDto,
   CreateExamRegistrationDto,
@@ -7,14 +12,15 @@ import {
   ListExamRegistrationsQueryDto,
 } from './dto/university-exams.dto';
 import {
-  assertExamVenueInTenant,
   assertPeriodDates,
-  examSlot,
+  assertPeriodStatusOnCreate,
 } from './university-exams.helpers';
 import {
-  createExamRegistration,
-  createExamTimetable,
-} from './university-exam-write.helper';
+  assertRegistrationWindowOpen,
+  assertWindowOrdered,
+} from './university-exam-period-window.helper';
+import { createExamRegistration } from './university-exam-write.helper';
+import { createTimetableSlot } from './university-exam-timetable-create.helper';
 import type { UniversityAuthorizationContext } from './university-authorization-context.helper';
 import { assertTenantWideOrganizationScope } from '../common/organization-scope.helper';
 import {
@@ -85,7 +91,17 @@ export class UniversityExamsService {
 
     // R86 business-logic: reject a negative-duration period (end before start).
     assertPeriodDates(dto.start_date, dto.end_date);
+    assertPeriodStatusOnCreate(dto.status);
+    const windowOpens = dto.window_opens_at
+      ? new Date(dto.window_opens_at)
+      : null;
+    const windowCloses = dto.window_closes_at
+      ? new Date(dto.window_closes_at)
+      : null;
+    assertWindowOrdered(windowOpens, windowCloses);
 
+    // FR-003: a period is created as a non-active draft; availability changes
+    // only through publication (university-exam-period-lifecycle.service.ts).
     return this.prisma.university_exam_periods.create({
       data: {
         tenant_id: tenantId,
@@ -93,7 +109,12 @@ export class UniversityExamsService {
         name: dto.name.trim(),
         start_date: new Date(dto.start_date),
         end_date: new Date(dto.end_date),
-        status: dto.status ?? 'planned',
+        status: 'draft',
+        version: 1,
+        window_opens_at: windowOpens,
+        window_closes_at: windowCloses,
+        window_start_inclusive: dto.window_start_inclusive ?? true,
+        window_end_inclusive: dto.window_end_inclusive ?? false,
       },
     });
   }
@@ -114,10 +135,22 @@ export class UniversityExamsService {
 
     const period = await this.prisma.university_exam_periods.findFirst({
       where: { id: dto.exam_period_id, tenant_id: tenantId },
-      select: { id: true },
     });
     if (!period) {
       throw new NotFoundException('Exam period not found for this tenant');
+    }
+    // FR-003: only a published period inside its explicit window admits a
+    // registration; a draft or superseded period denies.
+    assertRegistrationWindowOpen(period, new Date());
+    // FR-005: a registration made against a superseded period version is a
+    // substituted aggregate and is refused, not silently re-bound.
+    if (
+      dto.expected_period_version !== undefined &&
+      dto.expected_period_version !== period.version
+    ) {
+      throw new ConflictException(
+        'Exam period version changed; re-read the period before registering',
+      );
     }
 
     // Cross-tenant FK guard: the optional student_id is client-supplied and
@@ -130,7 +163,11 @@ export class UniversityExamsService {
       dto.student_id,
     );
 
-    return createExamRegistration(this.prisma, tenantId, dto);
+    const clock = await examClockFor(this.prisma, tenantId);
+    return createExamRegistration(this.prisma, tenantId, dto, {
+      ...clock,
+      period_version: period.version,
+    });
   }
 
   // ---- Timetable ----
@@ -139,20 +176,6 @@ export class UniversityExamsService {
     dto: CreateExamTimetableDto,
   ) {
     assertTenantWideOrganizationScope(context.organizationScope);
-    const { tenantId } = context;
-
-    const period = await this.prisma.university_exam_periods.findFirst({
-      where: { id: dto.exam_period_id, tenant_id: tenantId },
-      select: { id: true },
-    });
-    if (!period) {
-      throw new NotFoundException('Exam period not found for this tenant');
-    }
-    await assertExamVenueInTenant(this.prisma, tenantId, dto.exam_venue_id);
-
-    // R86 business-logic: reject a negative-duration slot (end at/before start).
-    const [startTime, endTime] = await examSlot(this.prisma, tenantId, dto);
-
-    return createExamTimetable(this.prisma, tenantId, dto, startTime, endTime);
+    return createTimetableSlot(this.prisma, context.tenantId, dto);
   }
 }

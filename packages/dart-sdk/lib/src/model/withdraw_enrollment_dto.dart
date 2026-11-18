@@ -3,6 +3,7 @@
 //
 
 // ignore_for_file: unused_element
+import 'package:built_collection/built_collection.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -11,13 +12,29 @@ part 'withdraw_enrollment_dto.g.dart';
 /// WithdrawEnrollmentDto
 ///
 /// Properties:
-/// * [reason] - Reason for withdrawal
+/// * [effectiveAt] - Effective instant of the withdrawal, ISO 8601 with an explicit offset (not in the future)
+/// * [reasonCode] - Withdrawal reason code; involuntary exclusion is not a withdrawal and stays disabled
+/// * [reasonText] - Optional minimal reason; never required
+/// * [intentId] - Client intent id; a replay returns the same result
 @BuiltValue()
 abstract class WithdrawEnrollmentDto
     implements Built<WithdrawEnrollmentDto, WithdrawEnrollmentDtoBuilder> {
-  /// Reason for withdrawal
-  @BuiltValueField(wireName: r'reason')
-  String get reason;
+  /// Effective instant of the withdrawal, ISO 8601 with an explicit offset (not in the future)
+  @BuiltValueField(wireName: r'effective_at')
+  String get effectiveAt;
+
+  /// Withdrawal reason code; involuntary exclusion is not a withdrawal and stays disabled
+  @BuiltValueField(wireName: r'reason_code')
+  WithdrawEnrollmentDtoReasonCodeEnum get reasonCode;
+  // enum reasonCodeEnum {  VOLUNTARY,  };
+
+  /// Optional minimal reason; never required
+  @BuiltValueField(wireName: r'reason_text')
+  String? get reasonText;
+
+  /// Client intent id; a replay returns the same result
+  @BuiltValueField(wireName: r'intent_id')
+  String get intentId;
 
   WithdrawEnrollmentDto._();
 
@@ -49,9 +66,26 @@ class _$WithdrawEnrollmentDtoSerializer
     WithdrawEnrollmentDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
-    yield r'reason';
+    yield r'effective_at';
     yield serializers.serialize(
-      object.reason,
+      object.effectiveAt,
+      specifiedType: const FullType(String),
+    );
+    yield r'reason_code';
+    yield serializers.serialize(
+      object.reasonCode,
+      specifiedType: const FullType(WithdrawEnrollmentDtoReasonCodeEnum),
+    );
+    if (object.reasonText != null) {
+      yield r'reason_text';
+      yield serializers.serialize(
+        object.reasonText,
+        specifiedType: const FullType(String),
+      );
+    }
+    yield r'intent_id';
+    yield serializers.serialize(
+      object.intentId,
       specifiedType: const FullType(String),
     );
   }
@@ -81,12 +115,33 @@ class _$WithdrawEnrollmentDtoSerializer
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
-        case r'reason':
+        case r'effective_at':
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(String),
           ) as String;
-          result.reason = valueDes;
+          result.effectiveAt = valueDes;
+          break;
+        case r'reason_code':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(WithdrawEnrollmentDtoReasonCodeEnum),
+          ) as WithdrawEnrollmentDtoReasonCodeEnum;
+          result.reasonCode = valueDes;
+          break;
+        case r'reason_text':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.reasonText = valueDes;
+          break;
+        case r'intent_id':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.intentId = valueDes;
           break;
         default:
           unhandled.add(key);
@@ -115,4 +170,21 @@ class _$WithdrawEnrollmentDtoSerializer
     );
     return result.build();
   }
+}
+
+class WithdrawEnrollmentDtoReasonCodeEnum extends EnumClass {
+  /// Withdrawal reason code; involuntary exclusion is not a withdrawal and stays disabled
+  @BuiltValueEnumConst(wireName: r'VOLUNTARY')
+  static const WithdrawEnrollmentDtoReasonCodeEnum VOLUNTARY =
+      _$withdrawEnrollmentDtoReasonCodeEnum_VOLUNTARY;
+
+  static Serializer<WithdrawEnrollmentDtoReasonCodeEnum> get serializer =>
+      _$withdrawEnrollmentDtoReasonCodeEnumSerializer;
+
+  const WithdrawEnrollmentDtoReasonCodeEnum._(String name) : super(name);
+
+  static BuiltSet<WithdrawEnrollmentDtoReasonCodeEnum> get values =>
+      _$withdrawEnrollmentDtoReasonCodeEnumValues;
+  static WithdrawEnrollmentDtoReasonCodeEnum valueOf(String name) =>
+      _$withdrawEnrollmentDtoReasonCodeEnumValueOf(name);
 }

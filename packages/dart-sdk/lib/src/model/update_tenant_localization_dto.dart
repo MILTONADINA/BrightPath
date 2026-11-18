@@ -3,6 +3,7 @@
 //
 
 // ignore_for_file: unused_element
+import 'package:built_collection/built_collection.dart';
 import 'package:built_value/json_object.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
@@ -14,7 +15,7 @@ part 'update_tenant_localization_dto.g.dart';
 /// Properties:
 /// * [timezone] - IANA timezone, e.g. \"Africa/Nairobi\".
 /// * [currency] - ISO 4217 currency code, e.g. \"KES\".
-/// * [settings] - Free-form tenant settings (merged).
+/// * [settings] - Free-form tenant settings (merged). MUST NOT carry phone, address or name rules or any regular expression: those come only from the selected country profile (feature 11 FR-004, BP-LOCALE-CONTACT-001).
 @BuiltValue()
 abstract class UpdateTenantLocalizationDto
     implements
@@ -27,9 +28,9 @@ abstract class UpdateTenantLocalizationDto
   @BuiltValueField(wireName: r'currency')
   String? get currency;
 
-  /// Free-form tenant settings (merged).
+  /// Free-form tenant settings (merged). MUST NOT carry phone, address or name rules or any regular expression: those come only from the selected country profile (feature 11 FR-004, BP-LOCALE-CONTACT-001).
   @BuiltValueField(wireName: r'settings')
-  JsonObject? get settings;
+  BuiltMap<String, JsonObject?>? get settings;
 
   UpdateTenantLocalizationDto._();
 
@@ -79,7 +80,10 @@ class _$UpdateTenantLocalizationDtoSerializer
       yield r'settings';
       yield serializers.serialize(
         object.settings,
-        specifiedType: const FullType(JsonObject),
+        specifiedType: const FullType(BuiltMap, [
+          FullType(String),
+          FullType.nullable(JsonObject),
+        ]),
       );
     }
   }
@@ -126,9 +130,12 @@ class _$UpdateTenantLocalizationDtoSerializer
         case r'settings':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(JsonObject),
-          ) as JsonObject;
-          result.settings = valueDes;
+            specifiedType: const FullType(BuiltMap, [
+              FullType(String),
+              FullType.nullable(JsonObject),
+            ]),
+          ) as BuiltMap<String, JsonObject?>;
+          result.settings.replace(valueDes);
           break;
         default:
           unhandled.add(key);

@@ -6,6 +6,12 @@
 import { RouteObject, Navigate, useLocation } from "react-router-dom";
 import { rbacRoute } from "./route-helpers";
 import { lazyWithRetry } from "@/utils/lazyWithRetry";
+import { workLeaveRoutes } from "./work-leave.routes";
+// Feature 16 FR-001 / feature 43: prototype HR leave paths are not admitted.
+const FeatureNotAvailablePage = lazyWithRetry(
+  () => import("@/pages/employment/FeatureNotAvailablePage"),
+  "FeatureNotAvailablePage",
+);
 
 /**
  * Redirect that preserves the incoming query string (and hash).
@@ -28,10 +34,12 @@ const SchoolSettings = lazyWithRetry(() => import("@/pages/admin/SchoolSettings"
 const AcademicStructure = lazyWithRetry(() => import("@/pages/admin/AcademicStructure"), "AcademicStructure");
 const Enrollment = lazyWithRetry(() => import("@/pages/admin/Enrollment"), "Enrollment");
 const Integrations = lazyWithRetry(() => import("@/pages/admin/Integrations"), "Integrations");
+const VideoProviderProfile = lazyWithRetry(() => import("@/pages/integrations/VideoProviderProfile"), "VideoProviderProfile");
+const ProviderCallbackReceipts = lazyWithRetry(() => import("@/pages/admin/provider-callbacks/ProviderCallbackReceipts"), "ProviderCallbackReceipts");
 const CommunicationsPolicies = lazyWithRetry(() => import("@/pages/admin/CommunicationsPolicies"), "CommunicationsPolicies");
 const DataTools = lazyWithRetry(() => import("@/pages/admin/DataTools"), "DataTools");
 const SecurityEvents = lazyWithRetry(() => import("@/pages/security/SecurityEvents"), "SecurityEvents");
-const ImpersonationAudit = lazyWithRetry(() => import("@/pages/admin/ImpersonationAudit"), "ImpersonationAudit");
+const AuditEvidencePage = lazyWithRetry(() => import("@/pages/security/audit-evidence/AuditEvidencePage"), "AuditEvidencePage");
 const TransportManagement = lazyWithRetry(() => import("@/pages/admin/TransportManagement"), "TransportManagement");
 const DisciplinaryManagement = lazyWithRetry(() => import("@/pages/admin/DisciplinaryManagement"), "DisciplinaryManagement");
 const ActivitiesManagement = lazyWithRetry(() => import("@/pages/admin/ActivitiesManagement"), "ActivitiesManagement");
@@ -40,6 +48,10 @@ const RubricsManagement = lazyWithRetry(() => import("@/pages/admin/RubricsManag
 const ExamManagement = lazyWithRetry(() => import("@/pages/admin/ExamManagement"), "ExamManagement");
 const AssetManagement = lazyWithRetry(() => import("@/pages/admin/AssetManagement"), "AssetManagement");
 const InventoryManagement = lazyWithRetry(() => import("@/pages/inventory/InventoryManagement"), "InventoryManagement");
+const AssetRegisterPage = lazyWithRetry(() => import("@/pages/inventory/asset-stock/AssetRegisterPage"), "AssetRegisterPage");
+const AssetDetailPage = lazyWithRetry(() => import("@/pages/inventory/asset-stock/AssetDetailPage"), "AssetDetailPage");
+const StockItemDetailPage = lazyWithRetry(() => import("@/pages/inventory/asset-stock/StockItemDetailPage"), "StockItemDetailPage");
+const AssetJourneysWorkspace = lazyWithRetry(() => import("@/pages/asset-journeys/AssetJourneysWorkspace"), "AssetJourneysWorkspace");
 const SubjectCatalog = lazyWithRetry(() => import("@/pages/admin/SubjectCatalog"), "SubjectCatalog");
 const AutomationWorkflows = lazyWithRetry(() => import("@/pages/admin/AutomationWorkflows"), "AutomationWorkflows");
 const PredictiveAnalytics = lazyWithRetry(() => import("@/pages/analytics/PredictiveAnalytics"), "PredictiveAnalytics");
@@ -55,26 +67,28 @@ const OnboardingAnalytics = lazyWithRetry(() => import("@/pages/analytics/Onboar
 const ActivityFeed = lazyWithRetry(() => import("@/pages/admin/ActivityFeed"), "ActivityFeed");
 const ExtraCurricularActivities = lazyWithRetry(() => import("@/pages/admin/ExtraCurricularActivities"), "ExtraCurricularActivities");
 const EventManagement = lazyWithRetry(() => import("@/pages/admin/EventManagement"), "EventManagement");
-const StaffLeaveRequests = lazyWithRetry(() => import("@/pages/hr/StaffLeaveRequests"), "StaffLeaveRequests");
 const SchoolCalendar = lazyWithRetry(() => import("@/pages/admin/SchoolCalendar"), "SchoolCalendar");
 const GuardianManagement = lazyWithRetry(() => import("@/pages/admin/GuardianManagement"), "GuardianManagement");
+// Feature 93 (FR-010): tenant SaaS standing / minimum-rights page; under /settings/billing so the 402 redirect exemption applies.
+const SubscriptionStandingPage = lazyWithRetry(() => import("@/pages/billing/saas-standing/SubscriptionStandingPage"), "SubscriptionStandingPage");
 const AcademicYearManagement = lazyWithRetry(() => import("@/pages/admin/AcademicYearManagement"), "AcademicYearManagement");
 const GradeLevelManagement = lazyWithRetry(() => import("@/pages/admin/GradeLevelManagement"), "GradeLevelManagement");
 const ClassesManagement = lazyWithRetry(() => import("@/pages/admin/ClassesManagement"), "ClassesManagement");
-const LeaveBalanceManagement = lazyWithRetry(() => import("@/pages/hr/LeaveBalanceManagement"), "LeaveBalanceManagement");
 const AlumniManagement = lazyWithRetry(() => import("@/pages/admin/AlumniManagement"), "AlumniManagement");
 const AnnouncementsManagement = lazyWithRetry(() => import("@/pages/admin/AnnouncementsManagement"), "AnnouncementsManagement");
 const AttendanceReports = lazyWithRetry(() => import("@/pages/analytics/AttendanceReports"), "AttendanceReports");
+const ExportsAndSubmissions = lazyWithRetry(() => import("@/pages/exchange/ExportsAndSubmissions"), "ExportsAndSubmissions");
 const AIAssistant = lazyWithRetry(() => import("@/pages/admin/AIAssistant"), "AIAssistant");
 const HousesList = lazyWithRetry(() => import("@/pages/admin/HouseManagement"), "HousesList");
 const StudentBulkImport = lazyWithRetry(() => import("@/pages/admin/StudentBulkImport"), "StudentBulkImport");
 const DocumentManager = lazyWithRetry(() => import("@/pages/admin/DocumentManager"), "DocumentManager");
 const ExtraCurricularManager = lazyWithRetry(() => import("@/pages/admin/ExtraCurricularManager"), "ExtraCurricularManager");
 const AuditLogViewer = lazyWithRetry(() => import("@/pages/admin/AuditLogViewer"), "AuditLogViewer");
+// Feature 37 US-37.1: scoped, metadata-only audit search (GET /audit/search).
+const AuditSearch = lazyWithRetry(() => import("@/pages/admin/AuditSearch"), "AuditSearch");
 const BackendHealthDashboard = lazyWithRetry(() => import("@/pages/admin/BackendHealthDashboard"), "BackendHealthDashboard");
 const BulkOperationsManager = lazyWithRetry(() => import("@/pages/admin/BulkOperationsManager"), "BulkOperationsManager");
 const AdminGuardiansManager = lazyWithRetry(() => import("@/pages/admin/GuardiansManager"), "AdminGuardiansManager");
-const LeaveManagementDashboard = lazyWithRetry(() => import("@/pages/hr/LeaveManagementDashboard"), "LeaveManagementDashboard");
 const BatchOperationsDashboard = lazyWithRetry(() => import("@/pages/admin/BatchOperationsDashboard"), "BatchOperationsDashboard");
 const UsageTrackingDashboard = lazyWithRetry(() => import("@/pages/admin/UsageTrackingDashboard"), "UsageTrackingDashboard");
 const AIToolsPage = lazyWithRetry(() => import("@/pages/admin/AIToolsPage"), "AIToolsPage");
@@ -93,10 +107,38 @@ const SecurityDashboard = lazyWithRetry(() => import("@/pages/support/security/D
 const CalendarEventsPage = lazyWithRetry(() => import("@/pages/admin/CalendarEventsPage"), "CalendarEventsPage");
 const SystemHealthDashboard = lazyWithRetry(() => import("@/pages/platform/SystemHealthDashboard"), "SystemHealthDashboard");
 
+// Conduct and due process workspace (feature 60, staff only; access is granted
+// per route in useCapabilities and enforced by backend purpose grants).
+const ConductCaseList = lazyWithRetry(() => import("@/pages/conduct/ConductCaseList"), "ConductCaseList");
+const ConductCaseDetail = lazyWithRetry(() => import("@/pages/conduct/ConductCaseDetail"), "ConductCaseDetail");
+const HearingScheduler = lazyWithRetry(() => import("@/pages/conduct/HearingScheduler"), "HearingScheduler");
+
 // HR
 const StaffDirectory = lazyWithRetry(() => import("@/pages/hr/StaffDirectory"), "StaffDirectory");
 const StaffAssignmentsPage = lazyWithRetry(() => import("@/pages/hr/StaffAssignmentsPage"), "StaffAssignmentsPage");
-const LeaveManagement = lazyWithRetry(() => import("@/pages/hr/LeaveManagement"), "LeaveManagement");
+// Feature 22 learner membership (server-gated; no role route list owns /learner-membership yet)
+const LearnerProgressionPanel = lazyWithRetry(() => import("@/pages/learner-membership/progression/LearnerProgressionPanel"), "LearnerProgressionPanel");
+const ProgressionReentryPage = lazyWithRetry(() => import("@/pages/learner-membership/progression/ProgressionReentryPage"), "ProgressionReentryPage");
+const ProgressionBatchListPage = lazyWithRetry(() => import("@/pages/learner-membership/progression/ProgressionBatchListPage"), "ProgressionBatchListPage");
+const ProgressionBatchApplyPage = lazyWithRetry(() => import("@/pages/learner-membership/progression/ProgressionBatchApplyPage"), "ProgressionBatchApplyPage");
+const ProgressionBatchDetailPage = lazyWithRetry(() => import("@/pages/learner-membership/progression/ProgressionBatchDetailPage"), "ProgressionBatchDetailPage");
+const TransferSagaListPage = lazyWithRetry(() => import("@/pages/learner-membership/transfers/TransferSagaListPage"), "TransferSagaListPage");
+const TransferSagaDetailPage = lazyWithRetry(() => import("@/pages/learner-membership/transfers/TransferSagaDetailPage"), "TransferSagaDetailPage");
+const TransferHandoverPacketPage = lazyWithRetry(() => import("@/pages/learner-membership/transfers/TransferHandoverPacketPage"), "TransferHandoverPacketPage");
+
+// Recruitment (feature 32): presentation-only routes; every backend operation stays capability-gated.
+const RecruitmentRequisitions = lazyWithRetry(() => import("@/pages/staff/recruitment/RequisitionPublish"), "RecruitmentRequisitions");
+const RecruitmentApplicantInbox = lazyWithRetry(() => import("@/pages/staff/recruitment/ApplicantInbox"), "RecruitmentApplicantInbox");
+const RecruitmentInterviewScorecard = lazyWithRetry(() => import("@/pages/staff/recruitment/InterviewScorecard"), "RecruitmentInterviewScorecard");
+const RecruitmentApplicantDecision = lazyWithRetry(() => import("@/pages/staff/recruitment/ApplicantDecision"), "RecruitmentApplicantDecision");
+const RecruitmentOfferManage = lazyWithRetry(() => import("@/pages/staff/recruitment/OfferManage"), "RecruitmentOfferManage");
+const RecruitmentConversionWizard = lazyWithRetry(() => import("@/pages/staff/recruitment/ConversionWizard"), "RecruitmentConversionWizard");
+
+// feature-16 protected employment screens (US-16.1, US-16.3, US-16.4, US-16.6)
+const ReportConcernPage = lazyWithRetry(() => import("@/pages/employment/ReportConcernPage"), "ReportConcernPage");
+const MyConcernsPage = lazyWithRetry(() => import("@/pages/employment/MyConcernsPage"), "MyConcernsPage");
+const CaseWorkspacePage = lazyWithRetry(() => import("@/pages/employment/CaseWorkspacePage"), "CaseWorkspacePage");
+const ExitChecklistPage = lazyWithRetry(() => import("@/pages/employment/ExitChecklistPage"), "ExitChecklistPage");
 
 export const adminRoutes: RouteObject[] = [
   // Admin Routes
@@ -107,6 +149,8 @@ export const adminRoutes: RouteObject[] = [
   rbacRoute("/admin/academic-structure", AcademicStructure),
   rbacRoute("/admin/enrollment", Enrollment),
   rbacRoute("/admin/integrations", Integrations),
+  rbacRoute("/admin/integrations/video", VideoProviderProfile),
+  rbacRoute("/admin/integrations/callbacks", ProviderCallbackReceipts),
   rbacRoute("/admin/communications-policies", CommunicationsPolicies),
   rbacRoute("/admin/data-tools", DataTools),
   rbacRoute("/admin/automation", AutomationWorkflows),
@@ -116,20 +160,30 @@ export const adminRoutes: RouteObject[] = [
   rbacRoute("/admin/api-keys", APIKeysManagement),
   rbacRoute("/admin/security", SecurityDashboard),
   rbacRoute("/security/events", SecurityEvents),
+  // Feature 78 Audit area: platform operator and school administrator only
+  // (route lists in hooks/useCapabilities/roles-admin.ts); backend re-authorizes.
+  rbacRoute("/admin/security/audit-evidence", AuditEvidencePage),
   rbacRoute("/admin/error-logs", ErrorLogs),
   rbacRoute("/admin/communication-templates", CommunicationTemplates),
   rbacRoute("/admin/report-templates", ReportTemplates),
   rbacRoute("/admin/payment-gateways", PaymentGatewaySettings),
   rbacRoute("/admin/broadcast-logs", BroadcastLogs),
   rbacRoute("/admin/usage", UsageDashboard),
-  rbacRoute("/admin/impersonation-audit", ImpersonationAudit),
+  // FR-016 / O-05-2: /admin/impersonation-audit is absent from release 1.
   rbacRoute("/admin/transport", TransportManagement),
   rbacRoute("/admin/disciplinary", DisciplinaryManagement),
+  rbacRoute("/admin/conduct/cases", ConductCaseList),
+  rbacRoute("/admin/conduct/cases/:incidentId", ConductCaseDetail),
+  rbacRoute("/admin/conduct/hearings/:hearingId", HearingScheduler),
   rbacRoute("/admin/activities", ActivitiesManagement),
   rbacRoute("/admin/boarding", BoardingManagement),
   rbacRoute("/admin/exams", ExamManagement),
   rbacRoute("/admin/assets", AssetManagement),
   rbacRoute("/admin/inventory", InventoryManagement),
+  rbacRoute("/admin/inventory/assets", AssetRegisterPage),
+  rbacRoute("/admin/inventory/assets/:assetId", AssetDetailPage),
+  rbacRoute("/admin/inventory/stock/:itemId", StockItemDetailPage),
+  rbacRoute("/admin/asset-journeys", AssetJourneysWorkspace),
   rbacRoute("/admin/courses", CoursesManagement),
   rbacRoute("/admin/subjects", SubjectCatalog),
   rbacRoute("/admin/activity-feed", ActivityFeed),
@@ -150,6 +204,7 @@ export const adminRoutes: RouteObject[] = [
   rbacRoute("/admin/ai-assistant", AIAssistant),
   rbacRoute("/admin/houses", HousesList),
   rbacRoute("/admin/audit-logs", AuditLogViewer),
+  rbacRoute("/admin/audit-search", AuditSearch),
   rbacRoute("/admin/backend-health", BackendHealthDashboard),
   rbacRoute("/admin/bulk-operations", BulkOperationsManager),
   rbacRoute("/admin/guardians-manager", AdminGuardiansManager),
@@ -168,16 +223,46 @@ export const adminRoutes: RouteObject[] = [
   rbacRoute("/admin/offline-content", OfflinePacksManagement),
 
   // HR Routes
-  rbacRoute("/hr/leave-requests", StaffLeaveRequests),
-  rbacRoute("/hr/leave-balance", LeaveBalanceManagement),
+  rbacRoute("/hr/leave-requests", FeatureNotAvailablePage),
+  rbacRoute("/hr/leave-balance", FeatureNotAvailablePage),
   rbacRoute("/hr/staff-directory", StaffDirectory),
   rbacRoute("/hr/staff-assignments", StaffAssignmentsPage),
-  rbacRoute("/hr/leave", LeaveManagement),
-  rbacRoute("/hr/leave-management", LeaveManagementDashboard),
+  rbacRoute("/hr/leave", FeatureNotAvailablePage),
+  rbacRoute("/hr/leave-management", FeatureNotAvailablePage),
+
+  // Feature 43 (Staff Work, Time and Leave); unreachable until a role capability admits /hr/work-leave
+  ...workLeaveRoutes,
+
+  // Recruitment (feature 32, US-32.1..US-32.6)
+  rbacRoute("/portal/staff/recruitment/requisitions", RecruitmentRequisitions),
+  rbacRoute("/portal/staff/recruitment/applications", RecruitmentApplicantInbox),
+  rbacRoute("/portal/staff/recruitment/interviews", RecruitmentInterviewScorecard),
+  rbacRoute("/portal/staff/recruitment/decisions", RecruitmentApplicantDecision),
+  rbacRoute("/portal/staff/recruitment/offers", RecruitmentOfferManage),
+  rbacRoute("/portal/staff/recruitment/conversion", RecruitmentConversionWizard),
+
+  // feature-16 protected employment screens; access also needs the route
+  // capability (useCapabilities) and server-side admission of each operation.
+  rbacRoute("/employment/report-concern", ReportConcernPage),
+  rbacRoute("/employment/my-concerns", MyConcernsPage),
+  rbacRoute("/employment/cases/:caseId", CaseWorkspacePage),
+  rbacRoute("/employment/staff/:staffId/exits/:transitionId", ExitChecklistPage),
 
   // Analytics routes under admin
   rbacRoute("/analytics/onboarding", OnboardingAnalytics),
   rbacRoute("/analytics/attendance-reports", AttendanceReports),
+  // Feature 74: presentation-only guard; NestJS capabilities (deny-by-default) authorize.
+  rbacRoute("/reports/exchange", ExportsAndSubmissions),
+
+  // Feature 22 learner membership: unreachable until a role route list owns /learner-membership
+  rbacRoute("/learner-membership/progression/learners/:learnerId", LearnerProgressionPanel),
+  rbacRoute("/learner-membership/progression/learners/:learnerId/reentry", ProgressionReentryPage),
+  rbacRoute("/learner-membership/progression/batches", ProgressionBatchListPage),
+  rbacRoute("/learner-membership/progression/batches/new", ProgressionBatchApplyPage),
+  rbacRoute("/learner-membership/progression/batches/:batchId", ProgressionBatchDetailPage),
+  rbacRoute("/learner-membership/transfers", TransferSagaListPage),
+  rbacRoute("/learner-membership/transfers/:transferId", TransferSagaDetailPage),
+  rbacRoute("/learner-membership/transfers/:transferId/handover", TransferHandoverPacketPage),
 
   // E2E Test Compatibility: Settings route aliases
   { path: "/admin/settings", element: <Navigate to="/settings" replace /> },
@@ -185,6 +270,7 @@ export const adminRoutes: RouteObject[] = [
   { path: "/admin/settings/admission-numbers", element: <Navigate to="/settings" replace /> },
   { path: "/admin/settings/contracts", element: <Navigate to="/settings" replace /> },
   { path: "/owner/settings/subscription", element: <RedirectPreservingQuery to="/owner/billing" /> },
+  rbacRoute("/settings/billing/standing", SubscriptionStandingPage),
   { path: "/settings/billing", element: <RedirectPreservingQuery to="/finance/subscription-billing" /> },
   { path: "/settings/subscription", element: <RedirectPreservingQuery to="/finance/subscription-billing" /> },
 ];

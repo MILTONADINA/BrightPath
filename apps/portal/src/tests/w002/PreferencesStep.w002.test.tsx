@@ -13,6 +13,14 @@ vi.mock("@/lib/api/analytics", () => ({ upsertAccessibilityPreferences: mocks.ac
 vi.mock("@/hooks/useToast", () => ({ useToast: () => ({ toast: mocks.toast }) }));
 
 import { PreferencesStep } from "@/components/onboarding/steps/user/PreferencesStep";
+import type { OnboardingStepProps } from "@/types/onboarding";
+
+const stepProps: OnboardingStepProps = {
+  onNext: mocks.onNext,
+  correlationId: "w002-corr",
+  stepNumber: 1,
+  totalSteps: 3,
+};
 
 describe("W002 onboarding preferences", () => {
   beforeEach(() => {
@@ -24,7 +32,7 @@ describe("W002 onboarding preferences", () => {
   });
 
   it("persists and immediately applies reduced motion before reporting success", async () => {
-    render(<PreferencesStep onNext={mocks.onNext} />);
+    render(<PreferencesStep {...stepProps} />);
     fireEvent.click(screen.getByRole("switch", { name: "Reduced Motion" }));
     fireEvent.click(screen.getByRole("button", { name: "Save & Continue" }));
 
@@ -39,7 +47,7 @@ describe("W002 onboarding preferences", () => {
 
   it("preserves the disabled reduced-motion choice and no longer offers unsupported quiet hours", async () => {
     document.documentElement.classList.add("reduced-motion");
-    render(<PreferencesStep onNext={mocks.onNext} />);
+    render(<PreferencesStep {...stepProps} />);
     expect(screen.queryByRole("switch", { name: "Quiet Hours" })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Save & Continue" }));
 
@@ -50,7 +58,7 @@ describe("W002 onboarding preferences", () => {
 
   it("does not advance or report success when accessibility persistence rejects", async () => {
     mocks.accessibility.mockRejectedValue(new Error("W002-ACCESSIBILITY-OUTAGE"));
-    render(<PreferencesStep onNext={mocks.onNext} />);
+    render(<PreferencesStep {...stepProps} />);
     fireEvent.click(screen.getByRole("button", { name: "Save & Continue" }));
 
     await waitFor(() => expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({

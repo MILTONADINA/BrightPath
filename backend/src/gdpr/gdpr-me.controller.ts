@@ -68,7 +68,10 @@ export class GdprMeController {
 
   @Post('data-erasure')
   @SkipRoles()
-  @ApiOperation({ summary: "Request erasure of the caller's own data" })
+  @ApiOperation({
+    summary:
+      "Request erasure of the caller's own data (opens a review case; nothing is deleted immediately)",
+  })
   async requestMyDataErasure(
     @Body() dto: SelfDataErasureDto,
     @Request() req: AuthenticatedRequest,
@@ -76,7 +79,7 @@ export class GdprMeController {
     const userId = req.user?.sub;
     if (!userId) throw new UnauthorizedException('User not authenticated');
     const tenantId = requireTenantId(req.user?.tenant_id);
-    return this.gdprService.requestDataErasure(
+    return this.gdprService.requestSelfDataErasure(
       userId,
       dto.reason ?? null,
       tenantId,

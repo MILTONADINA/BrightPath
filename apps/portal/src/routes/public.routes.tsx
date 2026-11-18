@@ -20,11 +20,12 @@ const Terms = lazyWithRetry(() => import("@/pages/Terms"), "Terms");
 const SecurityPage = lazyWithRetry(() => import("@/pages/Security"), "SecurityPage");
 const Contact = lazyWithRetry(() => import("@/pages/Contact"), "Contact");
 const AcceptInvitation = lazyWithRetry(() => import("@/pages/AcceptInvitation"), "AcceptInvitation");
-const SchoolAdminSignup = lazyWithRetry(() => import("@/pages/SchoolAdminSignup"), "SchoolAdminSignup");
-// NewSignupFlow removed — /signup now redirects to /school-admin/signup
-const ResumeSignup = lazyWithRetry(() => import("@/pages/ResumeSignup"), "ResumeSignup");
+// Self-service sign-up (SchoolAdminSignup, ResumeSignup, NewSignupFlow) is off
+// in release 1 (OWNER-IDENTITY-001): its routes redirect to sign-in below.
 const ResetPassword = lazyWithRetry(() => import("@/pages/ResetPassword"), "ResetPassword");
+const SetupAccount = lazyWithRetry(() => import("@/pages/SetupAccount"), "SetupAccount");
 const AuthCallback = lazyWithRetry(() => import("@/pages/AuthCallback"), "AuthCallback");
+const MfaCeremonyPage = lazyWithRetry(() => import("@/pages/auth/MfaCeremonyPage"), "MfaCeremonyPage");
 const SetupRequired = lazyWithRetry(() => import("@/pages/SetupRequired"), "SetupRequired");
 const Setup = lazyWithRetry(() => import("@/pages/Setup"), "Setup");
 const HelpPage = lazyWithRetry(() => import("@/pages/Help"), "HelpPage");
@@ -40,6 +41,11 @@ const GroupOrganization = lazyWithRetry(
   "GroupOrganization"
 );
 const GroupSchools = lazyWithRetry(() => import("@/pages/onboarding/GroupSchools"), "GroupSchools");
+// Feature 84: public-minimum certificate verification (valid, superseded, revoked or not found).
+const CertificateVerificationPage = lazyWithRetry(
+  () => import("@/pages/tertiary/graduation/CertificateVerificationPage"),
+  "CertificateVerificationPage"
+);
 
 interface LayoutProps {
   publicLayout: React.FC<{ children: React.ReactNode }>;
@@ -65,8 +71,8 @@ export function getPublicRoutes({ publicLayout: PublicPageLayout, protectedLayou
         </PublicPageLayout>
       ),
     },
-    { path: "/signup", element: <Navigate to="/school-admin/signup" replace /> },
-    { path: "/verify-email", element: <Navigate to="/school-admin/signup" replace /> },
+    { path: "/signup", element: <Navigate to="/auth" replace /> },
+    { path: "/verify-email", element: <Navigate to="/auth" replace /> },
     { path: "/signin", element: <Navigate to="/auth" replace /> },
     {
       path: "/contact",
@@ -118,8 +124,9 @@ export function getPublicRoutes({ publicLayout: PublicPageLayout, protectedLayou
         </PublicPageLayout>
       ),
     },
-    {
-      path: "/accept-invitation",
+    // Feature 96 O-96-3: /accept#t=<token> is the link form; the legacy forms rewrite into the fragment.
+    ...["/accept", "/accept-invitation", "/accept-invitation/:token"].map((path) => ({
+      path,
       element: (
         <PublicPageLayout>
           <Suspense fallback={<LoadingSpinner />}>
@@ -127,27 +134,9 @@ export function getPublicRoutes({ publicLayout: PublicPageLayout, protectedLayou
           </Suspense>
         </PublicPageLayout>
       ),
-    },
-    {
-      path: "/school-admin/signup",
-      element: (
-        <PublicPageLayout>
-          <Suspense fallback={<LoadingSpinner />}>
-            <SchoolAdminSignup />
-          </Suspense>
-        </PublicPageLayout>
-      ),
-    },
-    {
-      path: "/resume-signup",
-      element: (
-        <PublicPageLayout>
-          <Suspense fallback={<LoadingSpinner />}>
-            <ResumeSignup />
-          </Suspense>
-        </PublicPageLayout>
-      ),
-    },
+    })),
+    { path: "/school-admin/signup", element: <Navigate to="/auth" replace /> },
+    { path: "/resume-signup", element: <Navigate to="/auth" replace /> },
     {
       path: "/reset-password",
       element: (
@@ -158,6 +147,10 @@ export function getPublicRoutes({ publicLayout: PublicPageLayout, protectedLayou
         </PublicPageLayout>
       ),
     },
+    // Feature 42 FR-001: BFF link ceremonies (backend LINK_PATHS); public, pre-principal.
+    { path: "/auth/recovery", element: <PublicPageLayout><Suspense fallback={<LoadingSpinner />}><ResetPassword /></Suspense></PublicPageLayout> },
+    { path: "/auth/setup", element: <PublicPageLayout><Suspense fallback={<LoadingSpinner />}><SetupAccount /></Suspense></PublicPageLayout> },
+    { path: "/auth/mfa", element: <PublicPageLayout><Suspense fallback={<LoadingSpinner />}><MfaCeremonyPage /></Suspense></PublicPageLayout> },
     {
       path: "/auth/callback",
       element: (
@@ -259,6 +252,17 @@ export function getPublicRoutes({ publicLayout: PublicPageLayout, protectedLayou
             <OwnerOnboarding />
           </Suspense>
         </ProtectedPageLayout>
+      ),
+    },
+
+    {
+      path: "/verify-certificate/:hash",
+      element: (
+        <PublicPageLayout>
+          <Suspense fallback={<LoadingSpinner />}>
+            <CertificateVerificationPage />
+          </Suspense>
+        </PublicPageLayout>
       ),
     },
 

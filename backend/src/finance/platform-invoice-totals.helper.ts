@@ -1,5 +1,5 @@
 import { Prisma } from '@prisma/client';
-import { PLATFORM_DEFAULT_CURRENCY } from './currency-default';
+import { explicitCurrencyOrNull } from './currency-default';
 
 type TotalRow = {
   bucket: 'paid' | 'pending' | 'overdue';
@@ -8,7 +8,8 @@ type TotalRow = {
 };
 
 export interface PlatformInvoiceCurrencyTotal {
-  currency: string;
+  /** FR-009: null = rows with no recorded currency; never merged or defaulted. */
+  currency: string | null;
   amount: string;
 }
 
@@ -30,15 +31,14 @@ export async function readPlatformInvoiceTotals(
       SELECT
         p.tenant_id,
         p.invoice_id,
-        COALESCE(p.currency, ${PLATFORM_DEFAULT_CURRENCY}) AS currency,
+        UPPER(BTRIM(p.currency)) AS currency,
         SUM(p.amount) AS paid_amount
       FROM public.subscription_payments p
       WHERE LOWER(COALESCE(p.status, '')) = 'completed'
-      GROUP BY p.tenant_id, p.invoice_id,
-        COALESCE(p.currency, ${PLATFORM_DEFAULT_CURRENCY})
+      GROUP BY p.tenant_id, p.invoice_id, UPPER(BTRIM(p.currency))
     ), balances AS (
       SELECT
-        COALESCE(i.currency, ${PLATFORM_DEFAULT_CURRENCY}) AS currency,
+        UPPER(BTRIM(i.currency)) AS currency,
         COALESCE(pc.paid_amount, 0) AS paid_amount,
         GREATEST(i.total_amount - COALESCE(pc.paid_amount, 0), 0) AS outstanding,
         i.due_date < (
@@ -52,7 +52,8 @@ export async function readPlatformInvoiceTotals(
       LEFT JOIN payment_coverage pc
         ON pc.tenant_id = i.tenant_id
        AND pc.invoice_id = i.id
-       AND pc.currency = COALESCE(i.currency, ${PLATFORM_DEFAULT_CURRENCY})
+       -- Strict equality: an unrecorded unit on either side covers nothing.
+       AND pc.currency = UPPER(BTRIM(i.currency))
       WHERE LOWER(COALESCE(i.status, '')) <> 'cancelled'
     ), classified AS (
       SELECT 'paid'::text AS bucket, currency, paid_amount AS total_amount
@@ -75,12 +76,20 @@ export async function readPlatformInvoiceTotals(
     rows
       .filter((row) => row.bucket === name)
       .map((row) => ({
-        currency: row.currency ?? PLATFORM_DEFAULT_CURRENCY,
+        currency: explicitCurrencyOrNull(row.currency),
         amount: new Prisma.Decimal(
           (row.total_amount ?? 0) as Prisma.Decimal.Value,
         ).toFixed(2),
       }))
-      .sort((left, right) => left.currency.localeCompare(right.currency));
+      .sort((left, right) =>
+        left.currency === right.currency
+          ? 0
+          : left.currency === null
+            ? 1
+            : right.currency === null
+              ? -1
+              : left.currency.localeCompare(right.currency),
+      );
   return {
     paid: bucket('paid'),
     pending: bucket('pending'),

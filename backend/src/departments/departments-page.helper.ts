@@ -2,17 +2,22 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { DEPARTMENTS_UNAPPLIED_OMIT } from '../common/pending-schema.helper';
 import { DepartmentsQueryDto } from './dto/departments-query.dto';
+import {
+  DepartmentLeafScope,
+  departmentScopeWhere,
+} from './department-scope.helper';
 
 export async function findDepartmentPage(
   prisma: PrismaService,
-  tenantId: string,
+  scope: DepartmentLeafScope,
   query: DepartmentsQueryDto,
 ) {
   const page = query.page ?? 1;
-  const limit = query.limit ?? 25;
+  const limit = Math.min(query.limit ?? 25, 100);
   const where: Prisma.departmentsWhereInput = {
-    tenant_id: tenantId,
-    ...(query.schoolId && { organization_id: query.schoolId }),
+    // Feature 13 FR-002: tenant AND granted leaves; the caller narrows the
+    // scope to `query.schoolId` (404 outside it) before reaching here.
+    ...departmentScopeWhere(scope),
     ...(query.name && {
       name: { equals: query.name, mode: 'insensitive' },
     }),

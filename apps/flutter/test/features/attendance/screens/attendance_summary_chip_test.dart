@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:brightpath/core/ux/semantic_status_badge.dart';
+import 'package:brightpath/core/ux/semantic_status_tokens.dart';
 import 'package:brightpath/features/attendance/screens/attendance_summary_chip.dart';
 
 void main() {
   Widget buildChip({
     String label = 'Present',
     int count = 10,
-    Color color = Colors.green,
+    SemanticStatus status = SemanticStatus.success,
     bool isActive = true,
   }) {
     return MaterialApp(
@@ -14,7 +16,7 @@ void main() {
         body: AttendanceSummaryChip(
           label: label,
           count: count,
-          color: color,
+          status: status,
           isActive: isActive,
         ),
       ),
@@ -41,7 +43,7 @@ void main() {
       await tester.pumpWidget(buildChip(
         label: 'Absent',
         count: 3,
-        color: Colors.red,
+        status: SemanticStatus.error,
         isActive: false,
       ),);
       expect(find.text('Absent 3'), findsOneWidget);
@@ -53,26 +55,36 @@ void main() {
       expect(textFinder, findsOneWidget);
     });
 
-    testWidgets('active chip text style uses provided color', (tester) async {
-      await tester.pumpWidget(buildChip(
-        label: 'Present',
-        count: 5,
-        color: Colors.green,
-        isActive: true,
-      ),);
-      final text = tester.widget<Text>(find.text('Present 5'));
-      expect(text.style?.color, Colors.green);
+    testWidgets('an active chip shows its semantic status', (tester) async {
+      await tester.pumpWidget(
+        buildChip(
+          label: 'Present',
+          count: 5,
+          status: SemanticStatus.success,
+          isActive: true,
+        ),
+      );
+      expect(find.text('Present 5'), findsOneWidget);
+      final badge = tester.widget<SemanticStatusBadge>(
+        find.byType(SemanticStatusBadge),
+      );
+      expect(badge.status, SemanticStatus.success);
     });
 
-    testWidgets('inactive chip text style uses grey', (tester) async {
-      await tester.pumpWidget(buildChip(
-        label: 'Present',
-        count: 0,
-        color: Colors.green,
-        isActive: false,
-      ),);
-      final text = tester.widget<Text>(find.text('Present 0'));
-      expect(text.style?.color, Colors.grey);
+    testWidgets('an inactive chip is shown as neutral', (tester) async {
+      await tester.pumpWidget(
+        buildChip(
+          label: 'Present',
+          count: 0,
+          status: SemanticStatus.success,
+          isActive: false,
+        ),
+      );
+      expect(find.text('Present 0'), findsOneWidget);
+      final badge = tester.widget<SemanticStatusBadge>(
+        find.byType(SemanticStatusBadge),
+      );
+      expect(badge.status, SemanticStatus.neutral);
     });
 
     testWidgets('chip is wrapped in a Container', (tester) async {

@@ -81,11 +81,11 @@ export async function requestDataExport(userId: string): Promise<void> {
 }
 
 /**
- * Request data erasure (GDPR right to be forgotten)
+ * Ask the school to erase the signed-in user's own data. The backend opens a
+ * review case; nothing is deleted until the school approves it, and
+ * attendance, grades and payment records are kept (DEC-ERASURE). The subject
+ * is the signed-in user, never a client-chosen id.
  */
-export async function requestDataErasure(
-  userId: string,
-  reason: string | null
-): Promise<void> {
-  await backendApi.post('/gdpr/data-erasure', { userId, reason });
+export async function requestDataErasure(reason: string | null): Promise<void> {
+  await backendApi.post('/gdpr/me/data-erasure', { reason });
 }

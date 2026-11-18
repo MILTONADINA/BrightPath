@@ -395,7 +395,7 @@ class TimetablesApi {
     return _response;
   }
 
-  /// Assign a teacher to a subject and class
+  /// Assign a teacher to a subject and class of a granted school
   ///
   ///
   /// Parameters:

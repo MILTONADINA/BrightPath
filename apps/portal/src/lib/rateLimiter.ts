@@ -170,8 +170,8 @@ export function useRateLimit(key: string) {
  */
 export function rateLimit(key: string) {
   return function (
-    target: unknown,
-    propertyKey: string,
+    _target: unknown,
+    _propertyKey: string,
     descriptor: PropertyDescriptor
   ) {
     const originalMethod = descriptor.value;

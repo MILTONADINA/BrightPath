@@ -1,0 +1,330 @@
+/**
+ * Row-named behaviour specs for feature 41 (one case per brief row id).
+ */
+import { ErrorCode, ERROR_STATUS_MAP } from '../errors/error-codes';
+import {
+  GLOBAL_CRITERIA,
+  MATRIX_SCENARIO_CLASSES,
+  OUTCOME_SAFE_ACTION,
+  UI_OUTCOME_CLASSES,
+  UX_OUTCOME_CODES,
+  VIEW_STATES,
+  appendCorrection,
+  contrastRatio,
+  evaluateJourneyPackage,
+  evaluateProfileMatrix,
+  evaluateTokenChange,
+  isProfileDiscoverable,
+  outcomeForCode,
+  planRestore,
+  projectNavigation,
+  resolveAudience,
+  restoreStatus,
+  viewStateForList,
+} from '../graph-ux-journeys-policy-helper';
+
+const NOW = Date.UTC(2026, 10, 10, 9, 0, 0);
+
+describe('feature 41 rows', () => {
+  it('FR-001 refuses a package that lacks actor context, wireframes, required states and measurable criteria', () => {
+    const verdict = evaluateJourneyPackage({ journeyId: 'j', authorId: 'a' });
+    expect(verdict.authorizesUi).toBe(false);
+    expect(verdict.missing).toEqual(
+      expect.arrayContaining([
+        'actor_context.actor',
+        'wireframes',
+        'wireflow',
+        'state.degraded',
+        'state.error',
+        'state.indeterminate',
+        'criterion.success',
+        'criterion.recovery',
+        'approval.product_owner',
+      ]),
+    );
+  });
+
+  it('FR-002 a prototype is not a package and engineering cannot self-approve', () => {
+    const verdict = evaluateJourneyPackage({
+      journeyId: 'j',
+      authorId: 'eng-1',
+      wireframes: [
+        {
+          stateId: 'error',
+          family: 'adverse',
+          evidence: { id: 'proto-1', kind: 'prototype' },
+        },
+      ],
+      approvals: [{ role: 'engineering', approverId: 'eng-2' }],
+    });
+    expect(verdict.missing).toEqual(
+      expect.arrayContaining(['wireframes', 'approval.product_owner']),
+    );
+  });
+
+  it('FR-003 requires a cell for every global criterion 001..013', () => {
+    expect(GLOBAL_CRITERIA).toHaveLength(13);
+    const verdict = evaluateProfileMatrix({
+      profileId: 'P',
+      journeyCriteria: [],
+      cells: [],
+      scenarios: [],
+    });
+    expect(
+      verdict.failures.filter((f) => f.kind === 'missing_cell').map((f) => f.ref),
+    ).toEqual(GLOBAL_CRITERIA);
+  });
+
+  it('FR-004 requires retained evidence for every named scenario class and keeps unsupported profiles undiscoverable', () => {
+    const verdict = evaluateProfileMatrix({
+      profileId: 'P',
+      journeyCriteria: [],
+      cells: [],
+      scenarios: [],
+    });
+    expect(
+      verdict.failures
+        .filter((f) => f.kind === 'missing_scenario_evidence')
+        .map((f) => f.ref),
+    ).toEqual([...MATRIX_SCENARIO_CLASSES]);
+    expect(isProfileDiscoverable('P', [])).toBe(false);
+  });
+
+  it('FR-005 declares one explicit view-state model and a failed load is never empty', () => {
+    expect(VIEW_STATES).toEqual(
+      expect.arrayContaining([
+        'not_requested',
+        'stale_offline',
+        'local_draft',
+        'reconciling',
+        'retained_for_manual_recovery',
+      ]),
+    );
+    expect(viewStateForList({ ok: false })).not.toBe('empty');
+  });
+
+  it('FR-006 registers distinct stable codes and maps each side state by code', () => {
+    expect(ERROR_STATUS_MAP[ErrorCode.RELEASE_OPERATION_DISABLED]).toBe(404);
+    expect(ERROR_STATUS_MAP[ErrorCode.RELEASE_AUTHORITY_UNAVAILABLE]).toBe(503);
+    expect(ERROR_STATUS_MAP[ErrorCode.CLIENT_VERSION_UNSUPPORTED]).toBe(426);
+    expect(ERROR_STATUS_MAP[ErrorCode.PROVIDER_SERVICE_DEGRADED]).toBe(503);
+    expect(ERROR_STATUS_MAP[ErrorCode.AUTH_AUTHORITY_REVOKED]).toBe(403);
+    expect(ERROR_STATUS_MAP[ErrorCode.AUTH_SESSION_REQUIRED]).toBe(401);
+    expect(String(ErrorCode.PROVIDER_SERVICE_DEGRADED)).toBe(
+      UX_OUTCOME_CODES.PROVIDER_DEGRADED,
+    );
+    expect(outcomeForCode(ErrorCode.RELEASE_AUTHORITY_UNAVAILABLE)).toBe(
+      'disabled',
+    );
+    expect(outcomeForCode(ErrorCode.PROVIDER_SERVICE_DEGRADED)).toBe(
+      'provider_degraded',
+    );
+  });
+
+  it('FR-007 restores a revoked principal intent as quarantined text status, not a retry', () => {
+    const restored = restoreStatus(
+      {
+        intentId: 'i',
+        catalogueOperationId: 'GRADE_ENTER',
+        status: 'failed',
+        createdAtMs: NOW - 5_000,
+      },
+      NOW,
+      true,
+    );
+    expect(restored).toMatchObject({
+      semanticStatus: 'quarantined',
+      ageSeconds: 5,
+      recoveryAction: 'contact_school_quarantined',
+    });
+    expect(restored.textStatus.length).toBeGreaterThan(0);
+    const many = planRestore(
+      Array.from({ length: 40 }, (_, n) => ({
+        intentId: `i-${n}`,
+        catalogueOperationId: 'ATTENDANCE_MARK',
+        status: 'pending' as const,
+        createdAtMs: NOW,
+      })),
+      NOW,
+    );
+    expect(many.announcements).toHaveLength(1);
+  });
+
+  it('FR-008 refuses an unauthorized correction and never rewrites the committed version', () => {
+    const committed = {
+      versionId: 'p1',
+      aggregate: 'payment' as const,
+      recordId: 'pay-1',
+      version: 1,
+      priorVersionId: null,
+      reason: null,
+      actorId: 'bursar-1',
+      authority: null,
+      snapshot: { amount_minor: '50000', currency: 'KES' },
+    };
+    const history = [committed];
+    expect(
+      appendCorrection(history, {
+        newVersionId: 'p2',
+        actorId: 'x',
+        reason: 'r',
+        authority: 'a',
+        actorAuthorized: false,
+        snapshot: {},
+      }),
+    ).toEqual({ ok: false, refusal: 'actor_not_authorized' });
+    expect(appendCorrection([], {
+      newVersionId: 'p2',
+      actorId: 'x',
+      reason: 'r',
+      authority: 'a',
+      actorAuthorized: true,
+      snapshot: {},
+    })).toEqual({ ok: false, refusal: 'not_committed' });
+    expect(history).toEqual([committed]);
+  });
+
+  it('FR-009 a role label or route row without publication admits nothing', () => {
+    expect(
+      projectNavigation({
+        releaseState: 'ADMITTED',
+        published: [],
+        grantedOperations: new Set(['admin', 'ROUTE_ROW_OP']),
+        surface: 'portal',
+      }),
+    ).toEqual([]);
+  });
+
+  it('FR-010 prototype modules stay denied even when published and granted', () => {
+    expect(
+      projectNavigation({
+        releaseState: 'ADMITTED',
+        published: [
+          { operationId: 'PAY', surfaces: ['portal'], module: 'finance_payment' },
+          { operationId: 'BOARD', surfaces: ['portal'], module: 'boarding' },
+          { operationId: 'TVET', surfaces: ['portal'], module: 'tertiary_tvet' },
+        ],
+        grantedOperations: new Set(['PAY', 'BOARD', 'TVET']),
+        surface: 'portal',
+      }),
+    ).toEqual([]);
+  });
+
+  it('FR-011 tokens are semantic only and contrast is computed per WCAG', () => {
+    expect(contrastRatio('#000000', '#ffffff')).toBeCloseTo(21, 0);
+    const verdict = evaluateTokenChange(
+      {
+        tokens: [{ name: 'auth.cookie.name', category: 'storage', values: {} }],
+        contrastPairs: [],
+        addedDependencies: [{ surface: 'web', name: '@capacitor/core' }],
+        webStorageKeys: [],
+        nativeStorageKeys: [],
+        artifacts: [],
+      },
+      'canary',
+    );
+    expect(verdict.failures.map((f) => f.kind).sort()).toEqual([
+      'credential_coupling',
+      'non_semantic_category',
+      'webview_dependency',
+    ]);
+  });
+
+  it('FR-012 refuses implicit audiences for every community purpose', () => {
+    for (const purpose of [
+      'directory',
+      'fundraising',
+      'mentoring',
+      'recognition',
+      'publication',
+    ] as const) {
+      expect(resolveAudience('all_parents', purpose, [], true, NOW).refusal).toBe(
+        'implicit_audience',
+      );
+    }
+  });
+
+  it('US-41.1 a complete package unblocks only once every missing element is supplied', () => {
+    expect(evaluateJourneyPackage({ journeyId: 'j', authorId: 'a' }).dependentUiTask).toBe('blocked');
+  });
+
+  it('US-41.2 an N/A without approver is a blanket exclusion', () => {
+    const verdict = evaluateProfileMatrix({
+      profileId: 'P',
+      journeyCriteria: [],
+      cells: GLOBAL_CRITERIA.map((criterionId) => ({
+        criterionId,
+        applicability: 'N/A' as const,
+        reason: 'No provider enabled in this profile',
+        evidenceRef: 'receipt-1',
+      })),
+      scenarios: [],
+    });
+    expect(verdict.failures.filter((f) => f.kind === 'blanket_na')).toHaveLength(13);
+  });
+
+  it('US-41.3 every outcome class has exactly one safe action', () => {
+    for (const outcome of UI_OUTCOME_CLASSES) {
+      expect(OUTCOME_SAFE_ACTION[outcome]).toBeDefined();
+    }
+  });
+
+  it('US-41.4 a committed intent is the only restored status shown as saved', () => {
+    const plan = planRestore(
+      [
+        { intentId: 'a', catalogueOperationId: 'X', status: 'committed', createdAtMs: NOW },
+        { intentId: 'b', catalogueOperationId: 'X', status: 'indeterminate', createdAtMs: NOW },
+      ],
+      NOW,
+    );
+    expect(plan.restored.map((r) => r.presentsAsSaved)).toEqual([true, false]);
+    expect(plan.restored[1].recoveryAction).toBe('reconcile_outcome');
+  });
+
+  it('US-41.5 an unavailable release authority projects nothing on any surface', () => {
+    for (const surface of ['portal', 'native', 'pwa'] as const) {
+      expect(
+        projectNavigation({
+          releaseState: 'AUTHORITY_UNAVAILABLE',
+          published: [{ operationId: 'A', surfaces: [surface] }],
+          grantedOperations: new Set(['A']),
+          surface,
+        }),
+      ).toEqual([]);
+    }
+  });
+
+  it('US-41.6 a shared web/native storage key fails the token gate', () => {
+    const verdict = evaluateTokenChange(
+      {
+        tokens: [],
+        contrastPairs: [],
+        addedDependencies: [],
+        webStorageKeys: ['bp.auth'],
+        nativeStorageKeys: ['bp.auth'],
+        artifacts: [],
+      },
+      'canary',
+    );
+    expect(verdict.passes).toBe(false);
+  });
+
+  it('US-41.7 a consent for one purpose does not admit another', () => {
+    const consents = [
+      {
+        personId: 'p',
+        purpose: 'recognition' as const,
+        lawfulBasis: 'consent',
+        grantedAtMs: NOW - 1,
+      },
+    ];
+    expect(
+      resolveAudience([{ personId: 'p' }], 'fundraising', consents, true, NOW)
+        .personIds,
+    ).toEqual([]);
+    expect(
+      resolveAudience([{ personId: 'p' }], 'recognition', consents, true, NOW)
+        .personIds,
+    ).toEqual(['p']);
+  });
+});

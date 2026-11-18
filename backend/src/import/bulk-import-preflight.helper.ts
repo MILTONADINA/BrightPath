@@ -7,6 +7,7 @@ import type { ActorOrganizationScope } from '../common/organization-scope.helper
 import { assertScopeCoversOrganization } from '../common/organization-scope.helper';
 import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
 import { assertInviterCanGrant } from '../onboarding/invitation-role-ceiling';
+import { BULK_IMPORT_AUTHORIZING_ROLES } from '../onboarding/inviter-authorizing-roles';
 import { PrismaService } from '../prisma/prisma.service';
 import type { BulkImportRequestDto } from './dto/bulk-import.dto';
 import { validateAndPrepareBulkImport } from './bulk-import-validation.helper';
@@ -63,6 +64,7 @@ export async function prepareBulkImport(
       actorId,
       role,
       dto.organizationId,
+      BULK_IMPORT_AUTHORIZING_ROLES,
     );
   }
   return result;

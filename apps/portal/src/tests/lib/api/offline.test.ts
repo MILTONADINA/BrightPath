@@ -76,8 +76,18 @@ describe('api/offline', () => {
     };
     mockPost.mockResolvedValue({ data: { id: 'new-pack', ...pack } });
     const result = await createOfflinePack(pack);
-    expect(mockPost).toHaveBeenCalledWith('/lms/offline/packs', pack);
+    expect(mockPost).toHaveBeenCalledWith('/lms/offline/packs', pack, {
+      headers: { 'Idempotency-Key': expect.stringMatching(/^[0-9a-f-]{36}$/) },
+    });
     expect(result.id).toBe('new-pack');
+  });
+
+  it('createOfflinePack refuses a pack without its school before any request', async () => {
+    mockPost.mockClear();
+    await expect(
+      createOfflinePack({ tenant_id: 't1', school_id: '', name: 'x' } as never),
+    ).rejects.toThrow(/school/);
+    expect(mockPost).not.toHaveBeenCalled();
   });
 
   // ---- recordPackDownload ----

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Box from "@mui/material/Box";
 import CameraAltIcon from "@mui/icons-material/CameraAlt";
 import CircularProgress from "@mui/material/CircularProgress";
@@ -13,7 +13,11 @@ interface StudentPhotoUploadProps {
   currentPhotoUrl?: string;
   studentId: string;
   studentName: string;
-  onPhotoUpdated?: (url: string) => void;
+  /**
+   * Feature 26 FR-012: called with the uploaded file's id (a non-authorizing
+   * reference), or "" on removal. No storage URL or path is ever passed out.
+   */
+  onPhotoUpdated?: (fileId: string) => void;
 }
 
 export function StudentPhotoUpload({
@@ -23,7 +27,14 @@ export function StudentPhotoUpload({
   onPhotoUpdated,
 }: StudentPhotoUploadProps) {
   const [photoUrl, setPhotoUrl] = useState(currentPhotoUrl);
-  const { uploadFile, deleteFile, isUploading } = useFileUpload();
+  const { uploadFile, isUploading } = useFileUpload();
+  // Local preview only: a blob: URL of the user's own file, never a provider URL.
+  const previewRef = useRef<string | null>(null);
+  const releasePreview = () => {
+    if (previewRef.current) URL.revokeObjectURL(previewRef.current);
+    previewRef.current = null;
+  };
+  useEffect(() => releasePreview, []);
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -38,24 +49,26 @@ export function StudentPhotoUpload({
       return;
     }
 
-    const url = await uploadFile(file, "student-photos", studentId);
-    if (url) {
-      setPhotoUrl(url);
-      onPhotoUpdated?.(url);
+    const uploaded = await uploadFile(file, {
+      category: "avatar",
+      entityType: "student",
+      entityId: studentId,
+    });
+    if (uploaded) {
+      releasePreview();
+      previewRef.current = URL.createObjectURL(file);
+      setPhotoUrl(previewRef.current);
+      onPhotoUpdated?.(uploaded.id);
     }
   };
 
-  const handleRemovePhoto = async () => {
+  // Removal clears the local reference; the file record is retired by the
+  // backend file lifecycle, never by a client-chosen bucket path.
+  const handleRemovePhoto = () => {
     if (!photoUrl) return;
-
-    // Extract path from URL
-    const path = photoUrl.split("/").slice(-2).join("/");
-    const success = await deleteFile("student-photos", path);
-
-    if (success) {
-      setPhotoUrl(undefined);
-      onPhotoUpdated?.("");
-    }
+    releasePreview();
+    setPhotoUrl(undefined);
+    onPhotoUpdated?.("");
   };
 
   const initials = studentName

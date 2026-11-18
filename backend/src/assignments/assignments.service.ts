@@ -1,5 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
 import { SupabaseService } from '../supabase/supabase.service';
 import { CreateAssignmentDto } from './dto/create-assignment.dto';
 import { UpdateAssignmentDto } from './dto/update-assignment.dto';
@@ -130,25 +132,18 @@ export class AssignmentsService {
     );
   }
 
-  async publish(
-    id: string,
-    tenantId: string,
-    userId?: string,
-    roles?: string[],
-  ) {
-    const existing = await verifyAssignmentOwnership(
-      this.prisma,
-      id,
-      tenantId,
-      userId,
-      roles,
-    );
-    return requireAssignmentMetadataSchema(() =>
-      this.prisma.lms_assignments.update({
-        where: { id, tenant_id: tenantId, class_id: existing.class_id },
-        data: { is_published: true },
-        select: LMS_ASSIGNMENT_METADATA_SELECT,
-      }),
+  /**
+   * Feature 64 FR-001: publishing is an immutable version + server-derived audience written by
+   * LmsAssignmentPublicationService (POST /assignments/:id/publications). The legacy
+   * is_published flag flip without a version is retired: this path never writes, and the
+   * route is denied by LmsJourneyAdmissionGuard before it is reached.
+   */
+  publish(_id: string, _tenantId: string, _userId?: string): Promise<never> {
+    return Promise.reject(
+      new DomainException(
+        ErrorCode.LMS_ASSIGNMENT_LEGACY_PATH_DENIED,
+        'Publishing without a version is retired; use POST /assignments/:id/publications.',
+      ),
     );
   }
 

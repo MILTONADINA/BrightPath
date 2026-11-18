@@ -6,7 +6,7 @@
 import { prodConsole } from "@/lib/production-logger";
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
-import { checkReauthRequired, performReauth, logSensitiveAction } from '@/lib/auth/reauth';
+import { checkReauthRequired, performReauth, logSensitiveAction, type ReauthElevation } from '@/lib/auth/reauth';
 
 interface UseReauthOptions {
   entityType: string;
@@ -48,14 +48,17 @@ export function useReauth(options: UseReauthOptions) {
     void checkReauth();
   }, [user, options.entityType, checkReauth]);
 
-  const reauth = async (password: string): Promise<{ success: boolean; error?: string }> => {
+  const reauth = async (
+    password: string,
+    elevation?: ReauthElevation,
+  ): Promise<{ success: boolean; error?: string }> => {
     if (!user) {
       return { success: false, error: 'Not authenticated' };
     }
 
     setIsReauthing(true);
     try {
-      const result = await performReauth(password);
+      const result = await performReauth(password, elevation);
 
       if (result.success) {
         setIsReauthRequired(false);

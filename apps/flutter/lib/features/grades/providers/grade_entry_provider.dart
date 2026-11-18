@@ -74,6 +74,7 @@ class GradeEntryNotifier extends Notifier<GradeEntryState>
   set _saveState(GradeEntryState value) => state = value;
   AuthState get _saveAuth => ref.read(authProvider);
   bool get _saveOnline => ref.read(isOnlineProvider);
+  IntentSaveContext get _saveIntents => ref.read(intentSaveContextProvider);
   bool get _saveMounted => ref.mounted;
 }
 

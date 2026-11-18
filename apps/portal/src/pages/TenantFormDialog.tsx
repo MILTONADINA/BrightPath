@@ -44,7 +44,7 @@ function TenantFormFields({ formData, onChange, idPrefix }: TenantFormFieldsProp
       </Box>
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
         <Label htmlFor={`${idPrefix}-subdomain`}>Subdomain (optional)</Label>
-        <Input id={`${idPrefix}-subdomain`} value={formData.subdomain} onChange={(e) => onChange({ ...formData, subdomain: e.target.value })} placeholder="abc-school" />
+        <Input id={`${idPrefix}-subdomain`} value={formData.subdomain ?? ""} onChange={(e) => onChange({ ...formData, subdomain: e.target.value })} placeholder="abc-school" />
       </Box>
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
         <Switch id={`${idPrefix}-active`} checked={formData.active} onCheckedChange={(checked) => onChange({ ...formData, active: checked })} />

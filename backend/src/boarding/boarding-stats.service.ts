@@ -18,7 +18,7 @@ export class BoardingStatsService {
     scope: ActorOrganizationScope = TENANT_WIDE_BOARDING_SCOPE,
   ) {
     const dormitoryWhere = boardingDormitoryWhere(tenantId, scope);
-    const roomWhere = { dormitories: dormitoryWhere };
+    const roomWhere = { tenant_id: tenantId, dormitories: dormitoryWhere };
     const liveStudentWhere = boardingStudentWhere(tenantId, scope);
     const [
       totalDormitories,

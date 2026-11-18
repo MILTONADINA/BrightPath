@@ -75,8 +75,9 @@ export class UpdateInvoiceDto {
   @IsNonNegativeMoney()
   amount_paid?: string;
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({ maxLength: 2000 })
   @IsOptional()
   @IsString()
+  @MaxLength(2000)
   notes?: string;
 }

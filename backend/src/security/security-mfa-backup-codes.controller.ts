@@ -20,6 +20,7 @@ import {
 import { SecurityMfaBackupCodesService } from './security-mfa-backup-codes.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { LegacyCredentialWriteGuard } from '../auth-ceremonies/legacy-credential-write.guard';
 import { SameTenantUserGuard } from './same-tenant-user.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { PrismaService } from '../prisma/prisma.service';
@@ -34,7 +35,13 @@ import { ValidateBackupCodeDto } from './dto/security-extras.dto';
 @ApiTags('Security')
 @ApiBearerAuth('supabase-jwt')
 @Controller('security')
-@UseGuards(SupabaseGuard, RolesGuard, SameTenantUserGuard)
+// FR-012: legacy backup-code verifier writes are denied (quarantined material).
+@UseGuards(
+  LegacyCredentialWriteGuard,
+  SupabaseGuard,
+  RolesGuard,
+  SameTenantUserGuard,
+)
 export class SecurityMfaBackupCodesController {
   constructor(
     private readonly backupCodes: SecurityMfaBackupCodesService,

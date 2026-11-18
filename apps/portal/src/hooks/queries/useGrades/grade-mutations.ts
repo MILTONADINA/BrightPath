@@ -29,7 +29,7 @@ export function useEnterGrade() {
 
             await requirePermission(user.id, "create", "grades");
 
-            const result = await enterGrade(input, user.id);
+            const result = await enterGrade(input);
 
             await logAuditEvent({
                 userId: user.id,
@@ -72,7 +72,7 @@ export function useBulkEnterGrades() {
 
             await requirePermission(user.id, "create", "grades");
 
-            const result = await bulkEnterGrades(grades, user.id);
+            const result = await bulkEnterGrades(grades);
 
             await logAuditEvent({
                 userId: user.id,
@@ -137,7 +137,7 @@ export function useUpsertGrade() {
 
             await requirePermission(user.id, "create", "grades");
 
-            const result = await upsertGrade({ ...input, tenant_id: profile.tenant_id }, user.id);
+            const result = await upsertGrade({ ...input, tenant_id: profile.tenant_id });
 
             await logAuditEvent({
                 userId: user.id,
@@ -177,7 +177,6 @@ export function useBulkUpsertGrades() {
 
             const result = await bulkUpsertGrades(
                 grades.map(g => ({ ...g, tenant_id: profile.tenant_id! })),
-                user.id
             );
 
             await logAuditEvent({
@@ -210,7 +209,7 @@ export function useVerifyGrade() {
 
             await requirePermission(user.id, "update", "grades", gradeId);
 
-            const result = await verifyGrade(gradeId, profile.tenant_id, user.id);
+            const result = await verifyGrade(gradeId);
 
             await logAuditEvent({
                 userId: user.id,
@@ -243,7 +242,7 @@ export function useDeleteGrade() {
 
             await requirePermission(profile.id, "delete", "grades", gradeId);
 
-            const result = await deleteGrade(gradeId, profile.tenant_id);
+            const result = await deleteGrade(gradeId);
 
             await logAuditEvent({
                 userId: profile.id,

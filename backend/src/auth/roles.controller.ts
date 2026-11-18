@@ -6,7 +6,14 @@ import {
   Request,
   ParseUUIDPipe,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiBearerAuth,
+  ApiOkResponse,
+} from '@nestjs/swagger';
+import { ProjectResponseOnto } from '../common/validation/response-projection';
+import { ApiDtoErrorsRoleContextResponseDto as RoleContextDto } from './dto/role-context-response.dto';
 import { SupabaseGuard } from './supabase.guard';
 import { RolesGuard } from './roles.guard';
 import { Roles, UserRole } from './roles.decorator';
@@ -42,6 +49,8 @@ export class RolesController {
    */
   @Get(':userId/effective')
   @ApiOperation({ summary: 'Get effective roles for a user' })
+  @ApiOkResponse({ type: [RoleContextDto] })
+  @ProjectResponseOnto(RoleContextDto)
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
   async getEffectiveRoles(
     @Request() req: AuthenticatedRequest,
@@ -64,6 +73,8 @@ export class RolesController {
    */
   @Get(':userId/contexts')
   @ApiOperation({ summary: 'Get all role contexts for a user' })
+  @ApiOkResponse({ type: [RoleContextDto] })
+  @ProjectResponseOnto(RoleContextDto)
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
   async getUserRoleContexts(
     @Request() req: AuthenticatedRequest,

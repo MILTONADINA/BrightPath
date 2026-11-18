@@ -15,8 +15,17 @@ import {
   ApiTags,
   ApiOperation,
   ApiParam,
+  ApiResponse,
   ApiBearerAuth,
 } from '@nestjs/swagger';
+import {
+  AssetJourneyAdmissionGuard,
+  AssetJourneyOperation,
+} from './journeys/asj-admission.guard';
+import {
+  ASSET_PATCH_FORBIDDEN_FIELDS,
+  LegacyPatchForbids,
+} from './journeys/asj-legacy-patch.guard';
 import { Prisma } from '@prisma/client';
 import { AssetsService } from './assets.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -93,9 +102,12 @@ export class AssetsController {
     );
   }
 
+  // FR-016: custody, location, status and value change only via journeys.
+  @LegacyPatchForbids(ASSET_PATCH_FORBIDDEN_FIELDS)
   @Patch(':id')
   @Roles(...ASSET_ADMIN_ROLES)
-  @ApiOperation({ summary: 'Update an asset' })
+  @ApiOperation({ summary: 'Update descriptive asset fields' })
+  @ApiResponse({ status: 200, description: 'Asset updated' })
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
   update(
     @Param('id', ParseUUIDPipe) id: string,
@@ -105,6 +117,9 @@ export class AssetsController {
     return this.assetsService.update(id, data, req.user.sub);
   }
 
+  // FR-016 / O-58-5 (O-48-6): legacy writer disabled until the journey is admitted.
+  @UseGuards(AssetJourneyAdmissionGuard)
+  @AssetJourneyOperation('legacy.asset.delete')
   @Delete(':id')
   @Roles(...ASSET_ADMIN_ROLES)
   @ApiOperation({ summary: 'Delete an asset' })

@@ -1,3 +1,5 @@
+import { serviceDriver } from '../lms-quiz-acceptance.spec-helper';
+import { ac0644 } from '../lms-quiz-acceptance-scenarios.spec-helper';
 import { validate } from 'class-validator';
 import { plainToInstance } from 'class-transformer';
 import { CreateAssessmentDto, AssessmentType } from './create-assessment.dto';
@@ -121,4 +123,13 @@ describe('CreateAssessmentDto', () => {
       expect(err?.constraints).toHaveProperty('isIn');
     });
   }
+});
+
+/**
+ * BPB-LMS-QUIZ-MODEL D3 server primitives (features/feature-71-lms-quiz-model.md, Test
+ * Coverage Map): each case drives the real lms-quiz services on mocked Prisma
+ * and asserts every sentence of its Gherkin scenario.
+ */
+describe('BPB-LMS-QUIZ-MODEL D3 server primitives', () => {
+  it('BP-BLUEPRINT-0644-AC-001: Use a matching question with multiple-choice options and fractional totals that exceed the maximum', () => ac0644(serviceDriver));
 });

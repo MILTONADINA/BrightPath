@@ -14,6 +14,9 @@ vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 vi.mock('@/lib/constants/countryMappings', () => ({
+  AFRICAN_COUNTRY_MAPPINGS: {
+    KE: { code: 'KE', name: 'Kenya', currency: 'KES', timezone: 'Africa/Nairobi' },
+  },
   getCurrencyForCountry: (_code: string) => 'KES',
   getCountryPreset: (_code: string) => ({ name: 'Kenya' }),
   getTimezoneForCountry: (_code: string) => 'Africa/Nairobi',

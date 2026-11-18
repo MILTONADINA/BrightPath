@@ -38,7 +38,7 @@ vi.mock('@/components/ui/textarea', () => ({
 }));
 
 vi.mock('@/components/ui/select', () => ({
-  Select: ({ children, value, onValueChange }: any) => (
+  Select: ({ children, value }: any) => (
     <div data-testid="select" data-value={value}>{children}</div>
   ),
   SelectTrigger: ({ children }: any) => <div data-testid="select-trigger">{children}</div>,
@@ -49,7 +49,7 @@ vi.mock('@/components/ui/select', () => ({
 
 vi.mock('@/components/ui/form', () => ({
   Form: ({ children }: any) => <div>{children}</div>,
-  FormField: ({ render: renderFn, control, name }: any) =>
+  FormField: ({ render: renderFn, name }: any) =>
     renderFn({ field: { value: '', onChange: vi.fn(), onBlur: vi.fn(), name, ref: vi.fn() } }),
   FormItem: ({ children }: any) => <div>{children}</div>,
   FormLabel: ({ children }: any) => <label>{children}</label>,

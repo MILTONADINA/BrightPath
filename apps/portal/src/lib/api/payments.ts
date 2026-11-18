@@ -5,7 +5,7 @@
  * All endpoints are authenticated via JWT - tenant context is derived from token.
  */
 
-import { supabase } from '@/lib/auth/supabase-client';
+import { getAuthenticatedUserId } from '@/lib/api/authenticated-user';
 import { backendApi } from './backendApi';
 
 // ============================================================================
@@ -43,15 +43,10 @@ export async function getPlatformStripeSettings(): Promise<PlatformStripeSetting
 
 /**
  * Get current user's profile for payment operations
- * NOTE: Auth must use Supabase client directly for security
+ * FR-011: the signed-in user comes from the BFF principal; no provider call.
  */
 export async function getCurrentProfile(): Promise<CurrentProfile | null> {
-  const {
-    data: { user },
-    error,
-  } = await supabase.auth.getUser();
-  if (error) throw error;
-  if (!user) return null;
+  if (!(await getAuthenticatedUserId())) return null;
 
   const { data } = await backendApi.get<CurrentProfile>('/users/me/profile');
   return data;

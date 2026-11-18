@@ -8,6 +8,11 @@
 import { backendApi } from './backendApi';
 import { neutralizeSpreadsheetValue } from '@/lib/spreadsheet-safe';
 import { normalizeExactMoney } from '@/lib/exact-money';
+import { cohortExportsBuildEnabled } from '@/lib/cohort-exports/flag';
+import {
+  clientExportSourceFor,
+  routeClientExportToServerJob,
+} from '@/lib/cohort-exports/client-export-gate';
 
 // ============================================
 // Types
@@ -110,8 +115,23 @@ export async function generateFinancialReport(
 
 /**
  * Export data to CSV
+ *
+ * FR-008 choke point: with the cohort-export flag ON the browser never builds this
+ * file (server request or refusal). Flag OFF: synchronous and unchanged.
  */
-export function exportToCSV(data: Record<string, unknown>[], filename: string): void {
+export function exportToCSV(
+  data: Record<string, unknown>[],
+  filename: string,
+): void | Promise<void> {
+  if (cohortExportsBuildEnabled()) {
+    return routeClientExportToServerJob(clientExportSourceFor(filename)).then((routed) => {
+      if (!routed) buildCsvFile(data, filename);
+    });
+  }
+  buildCsvFile(data, filename);
+}
+
+function buildCsvFile(data: Record<string, unknown>[], filename: string): void {
   if (data.length === 0) return;
 
   const headers = Object.keys(data[0]);

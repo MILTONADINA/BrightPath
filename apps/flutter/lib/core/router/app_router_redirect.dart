@@ -13,6 +13,14 @@ const _roleGuards = <String, List<String>>{
   '/payments': ['parent', 'student'],
   '/clinic': ['nurse', 'admin', 'principal'],
   '/security': ['security', 'admin', 'principal'],
+  // Presentation only; the server's @Roles and release profile decide.
+  '/transport': [
+    'driver',
+    'transport_officer',
+    'admin',
+    'school_admin',
+    'principal',
+  ],
 };
 
 /// Pure redirect decision shared by the router and offline cold-start tests.

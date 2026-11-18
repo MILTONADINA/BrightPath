@@ -1,17 +1,13 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import SaveIcon from "@mui/icons-material/Save";
 import WifiOffIcon from "@mui/icons-material/WifiOff";
 import { useParams, useSearchParams, useNavigate } from "react-router-dom";
 import { DashboardLayout } from "@/components/DashboardLayout";
-import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { useAttendance } from "@/hooks/useAttendance";
 import { useClassEnrollments } from "@/hooks/useEnrollments";
 import { ConflictResolutionDialog } from "@/components/attendance/ConflictResolutionDialog";
-import { useAttendanceConflicts } from "@/hooks/useAttendanceConflicts";
 import { useNetworkStatus } from "@/hooks/useOffline";
 import Box from "@mui/material/Box";
 import { AttendanceTable, AttendanceStatsCards } from "./MarkAttendanceTable";
@@ -19,10 +15,14 @@ import { formatDbDate } from "@/lib/db-calendar-date";
 import { useStableTenantDay } from "@/hooks/useStableTenantDay";
 import { useTenantConfig } from "@/hooks/useTenantConfig";
 import { toast } from "sonner";
-import { MarkAttendanceReadFailure } from "./MarkAttendanceLoadState";
-import { type AttendanceDraft, type AttendanceDraftStatus, type MarkedAttendanceStatus, hydrateAttendanceDraft, isAttendanceDraftComplete } from "./attendance-marking-guard";
-import { applyBulkStatus, isAttendanceBulkMarkingApproved, unmarkedStudentIds } from "./attendance-bulk-mark";
+import { MarkAttendanceEmptyRoster, MarkAttendanceLoading, MarkAttendanceReadFailure } from "./MarkAttendanceLoadState";
+import { type AttendanceDraft, type AttendanceDraftStatus, type MarkedAttendanceStatus, isAttendanceDraftComplete } from "./attendance-marking-guard";
+import { applyBulkStatus, fitsOneRegisterCommit, isAttendanceBulkMarkingApproved, unmarkedStudentIds } from "./attendance-bulk-mark";
 import { MarkAttendanceBulkControl } from "./MarkAttendanceBulkControl";
+import { draftFromRoster } from "./attendance-configured-submit";
+import { sessionVersionKey, useConfiguredAttendanceSession } from "./useConfiguredAttendanceSession";
+import { MarkAttendanceConfiguredNotice } from "./MarkAttendanceConfiguredNotice";
+import { PendingMutationStatus, StatusChip } from "@/components/ux";
 
 const MarkAttendance = () => {
   const { classId } = useParams<{ classId: string }>();
@@ -40,66 +40,52 @@ const MarkAttendance = () => {
     error: enrollmentsError,
     refetch: refetchEnrollments,
   } = useClassEnrollments(classId || "");
-  const {
-    attendanceRecords: existingSessions,
-    createAttendanceSession,
-    bulkUpsertAttendance,
-    isMarking: isCreating,
-    isUpserting: _isUpserting,
-    isLoading: attendanceLoading,
-    error: attendanceError,
-    refetch: refetchAttendance,
-  } = useAttendance(
-    { classId: classId || undefined, date: date || undefined },
-    { enabled: Boolean(classId && date) },
-  );
+  // FR-002: the server-issued roster (every learner UNMARKED) with its roster and
+  // policy versions is the only capture path; there is no legacy fallback.
+  const configured = useConfiguredAttendanceSession(classId || "", date, searchParams.get("session"));
+  const { roster, session } = configured;
 
   const [attendance, setAttendance] = useState<AttendanceDraft>({});
   // BP-ATTENDANCE-BULK-001: the pre-bulk draft (undo) and the review hold.
   const [bulkUndo, setBulkUndo] = useState<AttendanceDraft | null>(null);
   const [bulkReviewPending, setBulkReviewPending] = useState(false);
-  const studentIds = useMemo(
-    () => enrollments?.map((enrollment) => enrollment.student_id) ?? [],
-    [enrollments],
-  );
+  const studentIds = useMemo(() => roster?.map((entry) => entry.learner_id) ?? [], [roster]);
+  // The class list must be the server roster; otherwise a learner would be unseen yet required.
+  const rosterMismatch = useMemo(() => {
+    if (!roster || !enrollments) return false;
+    const listed = new Set(enrollments.map((enrollment) => enrollment.student_id));
+    return listed.size !== studentIds.length || studentIds.some((id) => !listed.has(id));
+  }, [roster, enrollments, studentIds]);
 
-  // LB-18: the portal is online-only. An offline save is refused with an
-  // explicit error by useAttendanceConflicts; nothing is queued locally.
+  // LB-18: the portal is online-only. Offline, Save is disabled; nothing is queued locally.
   const { isOnline } = useNetworkStatus();
-  const existingSession = existingSessions?.find(
-    (record) => record.class_id === classId && record.date.slice(0, 10) === date,
-  );
 
-  const {
-    conflictDialogOpen,
-    setConflictDialogOpen,
-    conflictData,
-    handleSave,
-    handleConflictResolution,
-  } = useAttendanceConflicts({
-    classId,
-    date,
-    sessionId: existingSession?.id,
-    attendance,
-    studentIds,
-    setAttendance,
-    existingSessions,
-    createAttendanceSession,
-    bulkUpsertAttendance,
-    isOnline,
-  });
-
+  // Hydrate once per server roster version, so scrolling, focus or a refetch never re-marks anyone.
+  const hydratedKey = useRef<string | null>(null);
   useEffect(() => {
-    if (!enrollments || !classId || attendanceError) return;
-    setAttendance(
-      hydrateAttendanceDraft(
-        studentIds,
-        existingSession?.attendance_entries ?? [],
-      ),
-    );
+    if (!roster || !session) return;
+    const key = sessionVersionKey(session);
+    if (hydratedKey.current === key) return;
+    hydratedKey.current = key;
+    setAttendance(draftFromRoster(roster));
     setBulkUndo(null);
     setBulkReviewPending(false);
-  }, [enrollments, existingSession, classId, attendanceError, studentIds]);
+  }, [roster, session]);
+
+  const handleSave = async () => {
+    const result = await configured.submit(attendance);
+    if (result.kind === "committed") toast.success("Attendance saved");
+    else if (result.kind === "refused") toast.error(result.message);
+  };
+
+  const handleConflictResolution = (resolution: "keep-mine" | "keep-server" | "merge", merged?: Parameters<typeof configured.resolveConflict>[1]) => {
+    const resolved = configured.resolveConflict(resolution, merged);
+    if (!resolved) return;
+    hydratedKey.current = resolved.versionKey;
+    setAttendance(resolved.draft);
+    setBulkUndo(null);
+    toast.info("Review the register, then save again.");
+  };
 
   if (!classId) {
     return (
@@ -136,27 +122,16 @@ const MarkAttendance = () => {
     setBulkReviewPending(false);
   };
 
-  if ((tenantConfigLoading && !explicitDate) || enrollmentsLoading || attendanceLoading) {
-    return (
-      <DashboardLayout>
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-          <Box sx={{ animation: 'pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite', height: '32px', width: '33%', bgcolor: 'action.hover', borderRadius: 1 }}/>
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-            {[1, 2, 3, 4, 5].map((i) => (
-              <Box key={i} sx={{ animation: 'pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite', height: '64px', bgcolor: 'action.hover', borderRadius: 1 }}/>
-            ))}
-          </Box>
-        </Box>
-      </DashboardLayout>
-    );
+  if ((tenantConfigLoading && !explicitDate) || enrollmentsLoading || configured.state === "loading") {
+    return <MarkAttendanceLoading />;
   }
 
-  if (attendanceError) {
+  if (configured.state === "error") {
     return (
       <MarkAttendanceReadFailure
         kind="attendance"
         onBack={() => void navigate("/attendance/tracker")}
-        onRetry={() => void refetchAttendance()}
+        onRetry={() => window.location.reload()}
       />
     );
   }
@@ -172,23 +147,7 @@ const MarkAttendance = () => {
   }
 
   if (!enrollments || enrollments.length === 0) {
-    return (
-      <DashboardLayout>
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-          <Button variant="outline" onClick={() => void navigate("/attendance/tracker")}>
-            <ArrowBackIcon sx={{ mr: 1, height: 16, width: 16 }} />
-            Back
-          </Button>
-          <Card>
-            <CardContent sx={{ py: 6, textAlign: 'center' }}>
-              <Box component="p" sx={{ color: 'text.secondary' }}>
-                No students enrolled in this class
-              </Box>
-            </CardContent>
-          </Card>
-        </Box>
-      </DashboardLayout>
-    );
+    return <MarkAttendanceEmptyRoster onBack={() => void navigate("/attendance/tracker")} />;
   }
 
   const stats = {
@@ -198,48 +157,66 @@ const MarkAttendance = () => {
     excused: Object.values(attendance).filter((a) => a.status === "excused").length,
   };
   const attendanceComplete = isAttendanceDraftComplete(attendance, studentIds);
+  const canSave = configured.state === "ready" && attendanceComplete && !rosterMismatch && !bulkReviewPending && isOnline;
   const unmarkedCount = studentIds.length - Object.values(stats).reduce((a, b) => a + b, 0);
+  // FR-004: the whole register commits in one save; a roster beyond the
+  // single-commit bound is refused rather than split silently.
+  const oneCommit = fitsOneRegisterCommit(studentIds.length);
+  // Feature 40 FR-015: an unconfirmed configured commit is shown as pending, never saved.
+  const savePending = configured.isSubmitting;
+  const onSave = () => {
+    Promise.resolve(handleSave()).catch((error: unknown) => {
+      toast.error(error instanceof Error ? error.message : "Failed to save attendance");
+    });
+  };
 
   return (
     <DashboardLayout>
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         {/* Header */}
-        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-            <Button variant="outline" size="icon" onClick={() => void navigate("/attendance/tracker")} aria-label="Go back to attendance">
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 2 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, minWidth: 0 }}>
+            <Button variant="outline" size="icon" onClick={() => void navigate("/attendance/tracker")} aria-label="Go back to attendance" sx={{ minHeight: '48px', minWidth: '48px' }}>
               <ArrowBackIcon sx={{ height: 16, width: 16 }} aria-hidden="true" />
             </Button>
-            <div>
-              <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Mark Attendance</Box>
-              <Box component="p" sx={{ color: 'text.secondary' }}>
+            <Box sx={{ minWidth: 0 }}>
+              <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700, overflowWrap: 'anywhere' }}>Mark Attendance</Box>
+              <Box component="p" sx={{ color: 'text.secondary', overflowWrap: 'anywhere' }}>
                 {enrollments[0]?.class_sections?.name} - {formatDbDate(date, "EEEE, MMMM d, yyyy")}
               </Box>
-            </div>
+            </Box>
           </Box>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-            {!isOnline && (
-              <Badge variant="destructive" sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                <WifiOffIcon sx={{ height: 12, width: 12 }} />
-                Offline
-              </Badge>
-            )}
-            <Button onClick={() => { Promise.resolve(handleSave()).catch((error: unknown) => { toast.error(error instanceof Error ? error.message : "Failed to save attendance"); }); }} disabled={isCreating || !attendanceComplete || bulkReviewPending} sx={{ minHeight: '44px' }}>
-              <SaveIcon sx={{ mr: 1, height: 16, width: 16 }} />
-              {isCreating ? "Saving..." : "Save Attendance"}
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1 }}>
+            {!isOnline && <StatusChip tone="warning" label="Offline" />}
+            <Button onClick={onSave} disabled={savePending || !canSave || !oneCommit} sx={{ minHeight: '48px', minWidth: '48px' }}>
+              <SaveIcon sx={{ mr: 1, height: 16, width: 16 }} aria-hidden="true" />
+              {savePending ? "Saving..." : "Save Attendance"}
             </Button>
           </Box>
         </Box>
 
+        <PendingMutationStatus phase={savePending ? "pending" : "idle"} />
+
+        {!oneCommit && (
+          <Alert>
+            <AlertDescription>
+              This register has more learners than one save can record. Ask an administrator to split the class before marking.
+            </AlertDescription>
+          </Alert>
+        )}
+
         {!isOnline && (
           <Alert>
-            <WifiOffIcon sx={{ height: 16, width: 16 }} />
+            <WifiOffIcon sx={{ height: 16, width: 16 }} aria-hidden="true" />
             <AlertDescription>
               You're currently offline. Nothing is saved until you reconnect.
             </AlertDescription>
           </Alert>
         )}
 
-        {!attendanceComplete && (
+        <MarkAttendanceConfiguredNotice state={configured.state} rosterMismatch={rosterMismatch} />
+
+        {configured.state === "ready" && !attendanceComplete && (
           <Alert>
             <AlertDescription>
               {unmarkedCount} student{unmarkedCount === 1 ? " is" : "s are"} not marked.
@@ -266,14 +243,16 @@ const MarkAttendance = () => {
           attendance={attendance}
           onStatusChange={handleStatusChange}
           onRemarksChange={handleRemarksChange}
+          enabledStatuses={configured.enabledStatuses}
+          disabled={savePending}
         />
       </Box>
 
       <ConflictResolutionDialog
-        open={conflictDialogOpen}
-        onClose={() => setConflictDialogOpen(false)}
-        onResolve={(resolution, merged) => { Promise.resolve(handleConflictResolution(resolution, merged)).catch(() => { toast.error("Failed to resolve the attendance conflict"); }); }}
-        conflictData={conflictData}
+        open={configured.conflictData !== null}
+        onClose={configured.dismissConflict}
+        onResolve={handleConflictResolution}
+        conflictData={configured.conflictData}
       />
     </DashboardLayout>
   );

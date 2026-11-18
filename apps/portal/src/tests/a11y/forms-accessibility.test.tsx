@@ -122,7 +122,7 @@ describe('Form Components Accessibility Tests', () => {
   // FormMessage now uses role="alert" and aria-live="assertive" for screen reader announcements
   describe('FormMessage component', () => {
     it('should announce errors with role="alert"', async () => {
-      const { FormMessage, FormItem, Form } = await import('@/components/ui/form');
+      const { FormMessage, FormItem } = await import('@/components/ui/form');
       const { useForm, FormProvider } = await import('react-hook-form');
 
       // Wrapper that provides react-hook-form context

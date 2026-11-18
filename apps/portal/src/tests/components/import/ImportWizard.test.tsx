@@ -54,7 +54,7 @@ const wrap = (ui: React.ReactElement) => render(
 
 describe('ImportWizard', () => {
   it('renders ImportWizard without crashing', () => {
-    const { container } = wrap(<ImportWizard title="test" description="test" requiredFields={undefined as any} optionalFields={undefined as any} fieldAliases={undefined as any} />);
+    const { container } = wrap(<ImportWizard title="test" description="test" requiredFields={[]} onImport={vi.fn().mockResolvedValue({ success: 0, failed: 0 })} />);
     expect(container).toBeTruthy();
   });
 });

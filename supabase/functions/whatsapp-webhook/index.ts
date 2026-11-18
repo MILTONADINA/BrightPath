@@ -201,10 +201,11 @@ serve(async (req) => {
               // here: its recipient_id is a NOT-NULL FK to public_users, but an
               // inbound message arrives from an arbitrary external phone that has
               // no user identity. R32-07.
-              // The tenant is resolved as a three-way disposition: a failed or
-              // AMBIGUOUS lookup must never be answered from the stale legacy
-              // JSONB mapping, which would file this sender's phone number and
-              // message body under the wrong tenant and ack Meta with 200.
+              // The tenant is resolved as a three-way disposition from the
+              // validated whatsapp_settings row only (no legacy JSONB
+              // fallback, DEC-SETTINGS): a failed or AMBIGUOUS lookup is an
+              // error, never a guess that files this sender's phone number and
+              // message body under the wrong tenant.
               const resolution = await resolveInboundTenant(
                 supabase,
                 value.metadata.phone_number_id,

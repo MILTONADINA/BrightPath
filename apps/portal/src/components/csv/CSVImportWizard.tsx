@@ -126,11 +126,11 @@ export function CSVImportWizard() {
           setProgress(prog);
         });
       } else if (entityType === "courses") {
-        importResult = await bulkImportCourses(data, (prog) => {
+        importResult = await bulkImportCourses(data, context, (prog) => {
           setProgress(prog);
         });
       } else if (entityType === "fees") {
-        importResult = await bulkImportFeeStructures(data, (prog) => {
+        importResult = await bulkImportFeeStructures(data, context, (prog) => {
           setProgress(prog);
         });
       } else {

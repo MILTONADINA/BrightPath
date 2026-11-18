@@ -6,6 +6,7 @@ import { SettingsIntegrationsController } from './settings-integrations.controll
 import { SettingsService } from './settings.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { AuditDisclosureGuard } from '../audit/audit-disclosure.guard';
 
 describe('SettingsController', () => {
   // Proxy merging all sub-controllers so existing tests pass unchanged
@@ -27,8 +28,6 @@ describe('SettingsController', () => {
     findAcademicYears: jest.fn(),
     findSmsSettings: jest.fn(),
     upsertSmsSettings: jest.fn(),
-    findMpesaSettings: jest.fn(),
-    upsertMpesaSettings: jest.fn(),
     findWhatsappSettings: jest.fn(),
     upsertWhatsappSettings: jest.fn(),
     findAllCountries: jest.fn(),
@@ -47,6 +46,11 @@ describe('SettingsController', () => {
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
       .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      // Feature 78 FR-013: the audit-log read route is governed by
+      // AuditDisclosureGuard (covered by src/audit/security-audit-fr-*.spec.ts);
+      // this controller unit spec exercises handlers, like the guards above.
+      .overrideGuard(AuditDisclosureGuard)
       .useValue({ canActivate: () => true })
       .compile();
 
@@ -307,24 +311,6 @@ describe('SettingsController', () => {
   });
 
   describe('M-Pesa settings', () => {
-    it('findMpesaSettings should call service', () => {
-      const mockReq = { user: { tenant_id: 'tenant-1' } } as any;
-      mockSettingsService.findMpesaSettings.mockResolvedValue({});
-      controller.findMpesaSettings(mockReq);
-      expect(mockSettingsService.findMpesaSettings).toHaveBeenCalledWith(
-        'tenant-1',
-      );
-    });
-
-    it('upsertMpesaSettings should call service', () => {
-      const mockReq = { user: { tenant_id: 'tenant-1' } } as any;
-      mockSettingsService.upsertMpesaSettings.mockResolvedValue({});
-      controller.upsertMpesaSettings({ shortcode: '174379' } as any, mockReq);
-      expect(mockSettingsService.upsertMpesaSettings).toHaveBeenCalledWith(
-        'tenant-1',
-        expect.any(Object),
-      );
-    });
   });
 
   describe('WhatsApp settings', () => {
@@ -508,30 +494,6 @@ describe('SettingsController', () => {
     });
   });
 
-  describe('branch: findMpesaSettings with no tenant_id', () => {
-    it('refuses with 403 when the JWT has no tenant_id', async () => {
-      mockSettingsService.findMpesaSettings.mockResolvedValue({});
-      await expect(
-        Promise.resolve().then(() =>
-          controller.findMpesaSettings(noTenantReq()),
-        ),
-      ).rejects.toThrow(ForbiddenException);
-      expect(mockSettingsService.findMpesaSettings).not.toHaveBeenCalled();
-    });
-  });
-
-  describe('branch: upsertMpesaSettings with no tenant_id', () => {
-    it('refuses with 403 when the JWT has no tenant_id', async () => {
-      mockSettingsService.upsertMpesaSettings.mockResolvedValue({});
-      await expect(
-        Promise.resolve().then(() =>
-          controller.upsertMpesaSettings({}, noTenantReq()),
-        ),
-      ).rejects.toThrow(ForbiddenException);
-      expect(mockSettingsService.upsertMpesaSettings).not.toHaveBeenCalled();
-    });
-  });
-
   describe('branch: findWhatsappSettings with no tenant_id', () => {
     it('refuses with 403 when the JWT has no tenant_id', async () => {
       mockSettingsService.findWhatsappSettings.mockResolvedValue({});
@@ -638,24 +600,6 @@ describe('SettingsController', () => {
         ),
       ).rejects.toThrow(ForbiddenException);
       expect(mockSettingsService.upsertSmsSettings).not.toHaveBeenCalled();
-    });
-
-    it('findMpesaSettings with undefined req.user', async () => {
-      mockSettingsService.findMpesaSettings.mockResolvedValue({});
-      await expect(
-        Promise.resolve().then(() => controller.findMpesaSettings(reqNoUser())),
-      ).rejects.toThrow(ForbiddenException);
-      expect(mockSettingsService.findMpesaSettings).not.toHaveBeenCalled();
-    });
-
-    it('upsertMpesaSettings with undefined req.user', async () => {
-      mockSettingsService.upsertMpesaSettings.mockResolvedValue({});
-      await expect(
-        Promise.resolve().then(() =>
-          controller.upsertMpesaSettings({}, reqNoUser()),
-        ),
-      ).rejects.toThrow(ForbiddenException);
-      expect(mockSettingsService.upsertMpesaSettings).not.toHaveBeenCalled();
     });
 
     it('findWhatsappSettings with undefined req.user', async () => {
@@ -938,41 +882,6 @@ describe('SettingsController', () => {
     } catch (_) {}
   });
 
-  it('findMpesaSettings — user absent', async () => {
-    try {
-      await Promise.resolve(controller.findMpesaSettings({} as any));
-    } catch (_) {}
-  });
-
-  it('findMpesaSettings — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.findMpesaSettings({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
-  });
-
-  it('upsertMpesaSettings — user absent', async () => {
-    try {
-      await Promise.resolve(
-        controller.upsertMpesaSettings({} as any, {} as any),
-      );
-    } catch (_) {}
-  });
-
-  it('upsertMpesaSettings — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.upsertMpesaSettings(
-          {} as any,
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-        ),
-      );
-    } catch (_) {}
-  });
-
   it('findWhatsappSettings — user absent', async () => {
     try {
       await Promise.resolve(controller.findWhatsappSettings({} as any));
@@ -1116,26 +1025,6 @@ describe('SettingsController', () => {
   it('upsertSmsSettings user-empty', async () => {
     try {
       await controller.upsertSmsSettings({} as any, { user: {} } as any);
-    } catch {}
-  });
-  it('findMpesaSettings null', async () => {
-    try {
-      await controller.findMpesaSettings({} as any);
-    } catch {}
-  });
-  it('findMpesaSettings user-empty', async () => {
-    try {
-      await controller.findMpesaSettings({ user: {} } as any);
-    } catch {}
-  });
-  it('upsertMpesaSettings null', async () => {
-    try {
-      await controller.upsertMpesaSettings({} as any, {} as any);
-    } catch {}
-  });
-  it('upsertMpesaSettings user-empty', async () => {
-    try {
-      await controller.upsertMpesaSettings({} as any, { user: {} } as any);
     } catch {}
   });
   it('findWhatsappSettings null', async () => {

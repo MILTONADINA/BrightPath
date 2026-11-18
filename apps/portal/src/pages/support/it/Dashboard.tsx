@@ -1,148 +1,134 @@
-import { useState } from "react";
-import AccessTimeIcon from "@mui/icons-material/AccessTime";
-import AddIcon from "@mui/icons-material/Add";
-import CheckCircleIcon from "@mui/icons-material/CheckCircle";
-import DesktopWindowsIcon from "@mui/icons-material/DesktopWindows";
-import DnsIcon from "@mui/icons-material/Dns";
-import WarningIcon from "@mui/icons-material/Warning";
-
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Button } from "@/components/ui/button";
-
+/**
+ * Feature 20 — ICT support dashboard (portal only; MUI v7; NestJS via BFF).
+ *
+ * FR-005: the whole feature is disabled for the first-school profile. When the
+ * server answers a release-disabled code, the page renders the denied state
+ * and nothing else. The /it/dashboard route is mounted (support.routes.tsx);
+ * the server, not the route, decides that every operation is denied.
+ * FR-006: online-only; nothing queued, cached offline or replayed.
+ * FR-007: every view has loading, empty, error (retry + request id), offline
+ * and denied states; tabs and dialogs are keyboard complete; text states.
+ * Tabs other than tickets appear only when the server reports the capability.
+ */
+import { useState } from 'react';
+import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
+import Card from '@mui/material/Card';
+import CardContent from '@mui/material/CardContent';
+import Tab from '@mui/material/Tab';
+import Tabs from '@mui/material/Tabs';
+import Typography from '@mui/material/Typography';
+import { useITStats, useIctCapabilities } from '@/hooks/useITSupport';
+import { useOnlineStatus } from '@/hooks/useOnlineStatus';
+import { ICT_CAPABILITIES, type IctStats } from '@/components/ict-support/ict-types';
+import { classifyIctError } from '@/components/ict-support/ict-errors';
 import {
-  useITStats,
-  useITTickets,
-  useITDevices,
-  useCreateITTicket,
-  useUpdateITTicketStatus,
-  CreateITTicketInput,
-} from "@/hooks/useITSupport";
+  IctDenied, IctEmpty, IctErrorAlert, IctOfflineBanner, IctSkeleton, ICT_TARGET_SX,
+} from '@/components/ict-support/IctViewStates';
+import { DeviceInventory } from '@/components/ict-support/DeviceInventory';
+import { ServiceDependencies } from '@/components/ict-support/ServiceDependencies';
+import { IntegrationChangePanels } from '@/components/ict-support/IntegrationChangePanels';
+import { TicketsPanel } from './ITTabContent';
+import { TicketDialog } from './TicketDialog';
 
-import Box from "@mui/material/Box";
-import { TicketDialog } from "./TicketDialog";
-import { TicketsTab, DevicesTab, NetworkTab, SecurityTab } from "./ITTabContent";
-import { ErrorState } from "@/components/shared/ErrorState";
+type TabKey = 'tickets' | 'devices' | 'services' | 'integration';
 
-export default function ITSupportDashboard() {
-  const [activeTab, setActiveTab] = useState("tickets");
-  const [isTicketDialogOpen, setIsTicketDialogOpen] = useState(false);
-  const [newTicket, setNewTicket] = useState<CreateITTicketInput>({
-    title: "",
-    category: "",
-    priority: "normal",
-    description: "",
-  });
+const STAT_LABELS: ReadonlyArray<{ key: keyof IctStats; label: string }> = [
+  { key: 'openTickets', label: 'Open tickets' },
+  { key: 'resolvedToday', label: 'Resolved today' },
+  { key: 'activeDevices', label: 'Active devices' },
+  { key: 'criticalIssues', label: 'Critical tickets open' },
+];
 
-  const { data: stats, isLoading: statsLoading, error: statsError, refetch: refetchStats } = useITStats();
-  const { data: tickets, isLoading: ticketsLoading, error: ticketsError, refetch: refetchTickets } = useITTickets(30);
-  const { data: devices, error: devicesError, refetch: refetchDevices } = useITDevices();
-
-  const createTicketMutation = useCreateITTicket();
-  const updateStatusMutation = useUpdateITTicketStatus();
-  // INV-TRUTH-001: rejected IT reads are not zero tickets/devices and must not
-  // flow into the same UI as genuinely empty operational records.
-  const readError = statsError || ticketsError || devicesError;
-  if (readError) return <ErrorState error={readError} retry={() => void Promise.all([refetchStats(), refetchTickets(), refetchDevices()])} />;
-
-
-  const handleCreateTicket = () => {
-    // The requester is always the authenticated JWT user (set server-side as an
-    // anti-spoof invariant) — never client-supplied. We therefore send no
-    // requested_by field; including it would be rejected by the backend's
-    // forbidNonWhitelisted ValidationPipe (400).
-    createTicketMutation.mutate(newTicket, {
-      onSuccess: () => {
-        setIsTicketDialogOpen(false);
-        setNewTicket({ title: "", category: "", priority: "normal", description: "" });
-      },
-    });
-  };
-
-  const statCards = [
-    { label: "Open Tickets", value: stats?.openTickets || 0, icon: AccessTimeIcon, color: "warning.main" },
-    { label: "Resolved Today", value: stats?.resolvedToday || 0, icon: CheckCircleIcon, color: "success.main" },
-    { label: "Active Devices", value: stats?.activeDevices || 0, icon: DesktopWindowsIcon, color: "info.main" },
-    { label: "Critical Issues", value: stats?.criticalIssues || 0, icon: WarningIcon, color: "error.main" },
-  ];
-
+function StatsSection({ query }: { query: ReturnType<typeof useITStats> }) {
+  if (query.isLoading) return <IctSkeleton label="support counts" rows={1} />;
+  if (query.error) {
+    const info = classifyIctError(query.error);
+    // A requester without inventory/ticket read sees no counts and no hint.
+    if (info.kind === 'denied') return null;
+    return <IctErrorAlert info={info} onRetry={() => void query.refetch()} />;
+  }
+  const stats = query.data;
+  if (!stats) return null;
   return (
-    <Box sx={{ maxWidth: 'lg', mx: 'auto', px: 2, p: 3, display: 'flex', flexDirection: 'column', gap: 3 }}>
-      {/* Header */}
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-        <div>
-          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>IT Support Dashboard</Box>
-          <Box component="p" sx={{ color: 'text.secondary' }}>Helpdesk, device management, and network monitoring</Box>
-        </div>
-        <Box sx={{ display: 'flex', gap: 1 }}>
-          <Button variant="outline" onClick={() => setActiveTab("network")}>
-            <DnsIcon sx={{ mr: 1, height: 16, width: 16 }} />
-            System Status
-          </Button>
-          <Button onClick={() => setIsTicketDialogOpen(true)}>
-            <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
-            New Ticket
-          </Button>
-        </Box>
-      </Box>
-
-      {/* Critical Alert */}
-      {stats?.criticalIssues && stats.criticalIssues > 0 && (
-        <Card sx={{ bgcolor: 'error.light', border: 1, borderColor: 'error.light' }}>
-          <CardHeader sx={{ pb: 1 }}>
-            <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1, color: 'error.main' }}>
-              <WarningIcon sx={{ height: 20, width: 20 }} />
-              {stats.criticalIssues} Critical Issue{stats.criticalIssues > 1 ? "s" : ""} Open
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <Button size="sm" variant="outline" sx={{ bgcolor: 'background.paper' }} onClick={() => setActiveTab("tickets")}>View Critical</Button>
-          </CardContent>
-        </Card>
-      )}
-
-      {/* Stats Grid */}
-      <Box sx={{ gridTemplateColumns: { lg: 'repeat(4, 1fr)' }, display: 'grid', gap: 2 }}>
-        {statCards.map((stat) => (
-          <Card key={stat.label}>
-            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{stat.label}</CardTitle>
-              <stat.icon sx={{ fontSize: 16, color: stat.color }} />
-            </CardHeader>
+    <Box component="section" aria-label="Support counts">
+      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr 1fr', lg: 'repeat(4, 1fr)' } }}>
+        {STAT_LABELS.map(({ key, label }) => (
+          <Card key={key} variant="outlined">
             <CardContent>
-              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{statsLoading ? "..." : stat.value}</Box>
+              <Typography component="p" variant="body2" sx={{ color: 'text.secondary' }}>{label}</Typography>
+              <Typography component="p" variant="h5" sx={{ fontWeight: 700 }}>
+                {stats[key] ?? 'Not available'}
+              </Typography>
             </CardContent>
           </Card>
         ))}
       </Box>
+      {stats.openTickets === 0 && <IctEmpty title="No open tickets" />}
+    </Box>
+  );
+}
 
-      {/* Main Content */}
-      <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList>
-          <TabsTrigger value="tickets">Support Tickets</TabsTrigger>
-          <TabsTrigger value="devices">Device Inventory</TabsTrigger>
-          <TabsTrigger value="network">Network</TabsTrigger>
-          <TabsTrigger value="security">Security</TabsTrigger>
-        </TabsList>
+export default function ITSupportDashboard() {
+  const stats = useITStats();
+  const caps = useIctCapabilities();
+  const online = useOnlineStatus();
+  const [tab, setTab] = useState<TabKey>('tickets');
+  const [dialogOpen, setDialogOpen] = useState(false);
 
-        <TicketsTab
-          tickets={tickets}
-          ticketsLoading={ticketsLoading}
-          onUpdateStatus={updateStatusMutation.mutate}
-        />
-        <DevicesTab devices={devices} />
-        <NetworkTab />
-        <SecurityTab />
+  // FR-005: a release-disabled answer is the denied state for the whole page,
+  // decided by error code, before any other content renders.
+  if (stats.error && classifyIctError(stats.error).kind === 'disabled') {
+    return (
+      <Box component="div" sx={{ maxWidth: 'lg', mx: 'auto', p: 3 }}>
+        <Typography component="h1" variant="h4" sx={{ mb: 2 }}>ICT support</Typography>
+        <IctDenied />
+      </Box>
+    );
+  }
+
+  const tabs: Array<{ key: TabKey; label: string; shown: boolean }> = [
+    { key: 'tickets', label: 'Tickets', shown: true },
+    { key: 'devices', label: 'Devices', shown: caps.has(ICT_CAPABILITIES.inventoryRead) },
+    { key: 'services', label: 'Service dependencies', shown: caps.has(ICT_CAPABILITIES.serviceRead) },
+    {
+      key: 'integration',
+      label: 'Integration changes',
+      shown: caps.has(ICT_CAPABILITIES.integrationPropose) || caps.has(ICT_CAPABILITIES.integrationReview),
+    },
+  ];
+  const visible = tabs.filter((t) => t.shown);
+  const active = visible.some((t) => t.key === tab) ? tab : 'tickets';
+
+  return (
+    <Box component="div" sx={{ maxWidth: 'lg', mx: 'auto', p: { xs: 2, md: 3 }, display: 'flex', flexDirection: 'column', gap: 3 }}>
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 2, flexWrap: 'wrap' }}>
+        <Box>
+          <Typography component="h1" variant="h4" sx={{ fontWeight: 700 }}>ICT support</Typography>
+          <Typography component="p" sx={{ color: 'text.secondary' }}>Support tickets and school devices</Typography>
+        </Box>
+        <Button variant="contained" onClick={() => setDialogOpen(true)} disabled={!online} sx={ICT_TARGET_SX}>
+          New ticket
+        </Button>
+      </Box>
+
+      <IctOfflineBanner />
+      <StatsSection query={stats} />
+
+      <Tabs value={active} onChange={(_e, v: TabKey) => setTab(v)} aria-label="ICT support sections"
+        variant="scrollable" allowScrollButtonsMobile>
+        {visible.map((t) => (
+          <Tab key={t.key} value={t.key} label={t.label} id={`ict-tab-${t.key}`} aria-controls={`ict-panel-${t.key}`} sx={ICT_TARGET_SX} />
+        ))}
       </Tabs>
+      <Box role="tabpanel" id={`ict-panel-${active}`} aria-labelledby={`ict-tab-${active}`}>
+        {active === 'tickets' && <TicketsPanel />}
+        {active === 'devices' && <DeviceInventory />}
+        {active === 'services' && <ServiceDependencies />}
+        {active === 'integration' && <IntegrationChangePanels />}
+      </Box>
 
-      <TicketDialog
-        open={isTicketDialogOpen}
-        onOpenChange={setIsTicketDialogOpen}
-        newTicket={newTicket}
-        setNewTicket={setNewTicket}
-        onCreate={handleCreateTicket}
-        isPending={createTicketMutation.isPending}
-      />
+      <TicketDialog open={dialogOpen} onClose={() => setDialogOpen(false)} />
     </Box>
   );
 }

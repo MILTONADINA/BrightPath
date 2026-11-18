@@ -7,7 +7,7 @@ import { requirePermission } from "@/lib/authorization/checkPermissions";
 import { logAuditEvent } from "@/lib/audit/auditLogger";
 
 // Re-export types from API
-export type { UserSessionDetailed as UserSession } from "@/lib/api/sessions";
+export type { SessionWithDetails as UserSession } from "@/lib/api/sessions";
 
 export function useUserSessions() {
   const { toast } = useToast();

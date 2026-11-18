@@ -1,7 +1,8 @@
 import { Prisma } from '@prisma/client';
-import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import type { IctCapabilityScope } from '../common/capabilities/ict-support.capabilities';
 import { PrismaService } from '../prisma/prisma.service';
-import { organizationSettingsSql } from './it-support-ticket-scope.helper';
+import { ICT_TICKET_OPEN_STATUSES } from './dto/ict-ticket-vocabulary';
+import { leafScopeWhere } from './tickets/ict-ticket-access.helper';
 
 export interface TicketStatCounts {
   openTickets: number;
@@ -10,55 +11,61 @@ export interface TicketStatCounts {
 }
 
 /**
- * Aggregate IT-ticket counts DB-side over the FULL set.
- *
- * Tickets live one row per ticket in tenant_settings
- * (literal `it_ticket_` setting-category prefix), with status/priority/resolved_at
- * inside the settings JSONB. A capped, unordered findMany page silently
- * under-counts past the cap, so the buckets are computed with COUNT(*) FILTER
- * jsonb-path predicates instead.
- *
- * `todayStart` is the tenant-LOCAL day start (R75), computed by the caller so
- * the timezone logic stays in one place, and bound here as a timestamptz param
- * for the "resolved today" bucket. All values are bound parameters. The
- * `it_ticket_` prefix is matched literally. `resolved_at <> ''` guards the
- * timestamptz cast against a blank value (a NULL/absent key yields NULL and is
- * excluded), matching the prior JS `new Date('') >= today === false` semantics.
+ * Dashboard ticket counts, computed DB-side (COUNT) over the FULL scoped set:
+ * tenant AND leaf in the caller's ict.ticket.read grant. Never over a capped
+ * page. `todayStart` is the tenant-LOCAL day start (R75), computed by the
+ * caller. An empty grant scope counts nothing.
  */
 export async function countTicketStats(
   prisma: PrismaService,
   tenantId: string,
   todayStart: Date,
-  scope: ActorOrganizationScope | undefined,
+  scope: IctCapabilityScope,
 ): Promise<TicketStatCounts> {
-  const rows = await prisma.$queryRaw<
-    Array<{ open: bigint; resolved_today: bigint; critical: bigint }>
-  >(Prisma.sql`
-    SELECT
-      COUNT(*) FILTER (
-        WHERE settings->>'status' IN ('open', 'in_progress')
-      ) AS open,
-      COUNT(*) FILTER (
-        WHERE settings->>'status' = 'resolved'
-          AND settings->>'resolved_at' <> ''
-          AND (settings->>'resolved_at')::timestamptz >= ${todayStart}
-      ) AS resolved_today,
-      COUNT(*) FILTER (
-        WHERE settings->>'priority' = 'critical'
-          -- R72: an in_progress critical ticket is still unresolved — match the
-          -- 'open' bucket above, else a critical ticket a technician started
-          -- working silently drops out of the Critical Issues KPI (shows 0).
-          AND settings->>'status' IN ('open', 'in_progress')
-      ) AS critical
-    FROM tenant_settings
-    WHERE tenant_id = ${tenantId}
-      AND LEFT(setting_category, LENGTH('it_ticket_')) = 'it_ticket_'
-      ${organizationSettingsSql(scope)}
-  `);
-  const counts = rows[0] ?? { open: 0n, resolved_today: 0n, critical: 0n };
-  return {
-    openTickets: Number(counts.open) || 0,
-    resolvedToday: Number(counts.resolved_today) || 0,
-    criticalIssues: Number(counts.critical) || 0,
+  const leaf = leafScopeWhere(scope);
+  if (!leaf) return { openTickets: 0, resolvedToday: 0, criticalIssues: 0 };
+  const base: Prisma.ict_support_ticketsWhereInput = {
+    tenant_id: tenantId,
+    AND: [leaf],
   };
+  const open = { in: [...ICT_TICKET_OPEN_STATUSES] };
+  const [openTickets, resolvedToday, criticalIssues] = await Promise.all([
+    prisma.ict_support_tickets.count({ where: { ...base, status: open } }),
+    prisma.ict_support_tickets.count({
+      where: { ...base, status: 'resolved', resolved_at: { gte: todayStart } },
+    }),
+    // R72: an in_progress critical ticket is still unresolved.
+    prisma.ict_support_tickets.count({
+      where: { ...base, priority: 'critical', status: open },
+    }),
+  ]);
+  return { openTickets, resolvedToday, criticalIssues };
+}
+
+/**
+ * Active device count over the full scoped set (tenant AND leaf in the
+ * caller's ict.inventory.read grant). The `ict_devices` table and its status
+ * vocabulary belong to group g2 (devices/); this counts rows whose status is
+ * 'active'. Returns null when the caller holds no inventory read grant, so the
+ * dashboard never implies a device count it is not entitled to.
+ */
+export async function countActiveDevices(
+  prisma: PrismaService,
+  tenantId: string,
+  scope: IctCapabilityScope,
+): Promise<number | null> {
+  if (!scope.tenantWide && scope.organizationIds.length === 0) return null;
+  const leafSql = scope.tenantWide
+    ? Prisma.empty
+    : Prisma.sql`AND organization_id IN (${Prisma.join(
+        scope.organizationIds.map((id) => Prisma.sql`${id}::uuid`),
+      )})`;
+  const rows = await prisma.$queryRaw<Array<{ count: bigint }>>(Prisma.sql`
+    SELECT COUNT(*) AS count
+    FROM public.ict_devices
+    WHERE tenant_id = ${tenantId}::uuid
+      AND status = 'active'
+      ${leafSql}
+  `);
+  return Number(rows[0]?.count ?? 0);
 }

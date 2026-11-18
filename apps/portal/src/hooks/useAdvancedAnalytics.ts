@@ -7,6 +7,7 @@ import {
   fetchCoursePerformanceData,
   type AdvancedAnalyticsData as AdvancedDashboardData,
   type CoursePerformanceItem,
+  type ReviewCueRow,
 } from '@/lib/api/analytics';
 import type { CollectionRateData } from '@/lib/api/financial';
 import {
@@ -18,7 +19,6 @@ import {
 import { normalizeCurrencyCode } from '@/lib/fee-currency';
 import type {
   AdvancedAnalyticsData,
-  StudentAtRisk,
   ClassPerformance,
   ClassComparison,
   StudentEngagement,
@@ -192,13 +192,14 @@ export function useClassComparison() {
 }
 
 /**
- * Students at risk of failing
+ * Review cues: SUGGESTED prompts for human review (feature 63, FR-007). Not a
+ * prediction and not an at-risk finding.
  */
-export function useStudentsAtRisk() {
+export function useReviewCues() {
   const { profile } = useAuth();
 
-  return useQuery<StudentAtRisk[]>({
-    queryKey: ['students_at_risk', profile?.tenant_id],
+  return useQuery<ReviewCueRow[]>({
+    queryKey: ['review_cues', profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return [];
 

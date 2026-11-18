@@ -67,6 +67,38 @@ export class FileResponseDto {
   signedUrl?: string;
 
   @ApiPropertyOptional({
+    type: Number,
+    nullable: true,
+    description:
+      'Feature 73 FR-010: explicit residual lifetime (seconds) of the issued ' +
+      'signedUrl. An issued read capability cannot be recalled; it stays ' +
+      'valid for at most this long after issue. Null when no URL was issued.',
+    example: 3600,
+  })
+  residualLifetimeSeconds?: number | null;
+
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    description:
+      'Feature 73 FR-010: ISO 8601 instant at which the issued signedUrl ' +
+      'expires. Null when no URL was issued.',
+    example: '2026-03-23T11:30:00.000Z',
+  })
+  expiresAt?: string | null;
+
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    enum: ['RESERVED', 'QUARANTINED', 'USABLE', 'REJECTED'],
+    description:
+      'Feature 73 FR-008: quarantine-first lifecycle state. A confirmation ' +
+      'returns QUARANTINED, never USABLE. Null for a legacy pre-lifecycle row.',
+    example: 'QUARANTINED',
+  })
+  lifecycleState?: 'RESERVED' | 'QUARANTINED' | 'USABLE' | 'REJECTED' | null;
+
+  @ApiPropertyOptional({
     description: 'Entity type this file is associated with',
     example: 'student',
   })

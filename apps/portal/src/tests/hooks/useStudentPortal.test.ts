@@ -113,7 +113,22 @@ describe('useStudentPayments', () => {
 
   it('returns query result when invoices provided', () => {
     const { result } = renderHook(
-      () => useStudentPayments([{ id: 'inv1' }]),
+      () =>
+        useStudentPayments([
+          {
+            id: 'inv1',
+            invoice_number: 'INV-001',
+            currency: 'KES',
+            total_amount: '1000.00',
+            paid_amount: '0.00',
+            status: 'pending',
+            due_date: '2026-02-01',
+            created_at: '2026-01-01',
+            description: null,
+            terms: null,
+            academic_years: null,
+          },
+        ]),
       { wrapper }
     );
     expect(result.current).toHaveProperty('data');

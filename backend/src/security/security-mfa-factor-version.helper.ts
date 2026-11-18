@@ -2,6 +2,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { EncryptionService } from '../common/encryption.service';
 import { deriveAppliedMfaFactorVersion } from '../auth/user-mfa-version-fallback.helper';
 import { atNullableTimestampVersion } from '../common/timestamp-version';
+import { decryptStoredMfaSecret } from './security-decrypt-fail-closed.helper';
 
 export interface MfaChallengeFactor {
   id: string;
@@ -45,12 +46,9 @@ export async function loadMfaChallengeFactor(
     : null;
   const stored = row?.secret_encrypted ?? null;
   if (!row || !stored) return null;
-  let secret = stored;
-  try {
-    secret = encryption.decrypt(stored);
-  } catch {
-    // Legacy plaintext written before AES-256-GCM migration.
-  }
+  // FR-004: fail closed; stored bytes are returned only inside the flagged,
+  // bounded legacy-plaintext migration window.
+  const secret = decryptStoredMfaSecret(encryption, stored);
   return {
     id: row.id,
     version: row.version,

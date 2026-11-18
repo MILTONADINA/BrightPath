@@ -3,6 +3,9 @@ import type { RoleCapabilities } from "./types";
 export const ACADEMIC_ROLES: Record<string, RoleCapabilities> = {
   principal: {
     routes: [
+      // Feature 21 (FR-007): exact paths only; the backend authorizes each call.
+      '/identity/invitations',
+      '/learners/:learnerId/relationships',
       '/dashboard',
       '/grading/verification',
       '/principal/dashboard',
@@ -32,6 +35,7 @@ export const ACADEMIC_ROLES: Record<string, RoleCapabilities> = {
       '/exam/completeness',
       '/exam/timetable',
       '/exam/reports',
+      '/tertiary/graduation',
     ],
     features: ['manage_assessments', 'verify_exams', 'view_completeness', 'manage_exam_schedule'],
     actions: ['create_assessment', 'verify_exam', 'check_completeness', 'build_exam_schedule'],
@@ -48,6 +52,7 @@ export const ACADEMIC_ROLES: Record<string, RoleCapabilities> = {
       '/hod/delegations',
       '/hod/department-staff',
       '/resources/shared',
+      '/tertiary/admissions',
     ],
     features: ['manage_department', 'verify_department_grades', 'view_department_analytics', 'message_department'],
     actions: ['verify_department_grades', 'manage_department_staff', 'message_department_staff', 'message_department_parents'],
@@ -84,6 +89,9 @@ export const ACADEMIC_ROLES: Record<string, RoleCapabilities> = {
       '/finance/reconciliation',
       '/finance/bank-transfers',
       '/finance/reports',
+      // Feature 18 screens; presentation only, the backend decides access.
+      '/finance/adjustments',
+      '/finance/payment-operations',
     ],
     features: ['manage_finance', 'create_invoices', 'record_payments', 'reconcile_payments', 'view_finance_reports'],
     actions: ['create_invoice', 'bulk_create_invoices', 'record_payment', 'generate_receipt', 'reconcile_mpesa', 'export_statements'],

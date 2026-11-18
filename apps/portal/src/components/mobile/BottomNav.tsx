@@ -1,3 +1,4 @@
+import type { SvgIconProps } from "@mui/material/SvgIcon";
 import { useLocation, useNavigate } from "react-router-dom";
 import BarChartIcon from "@mui/icons-material/BarChart";
 import DescriptionIcon from "@mui/icons-material/Description";
@@ -9,7 +10,7 @@ import { useCapabilities } from "@/hooks/useCapabilities";
 import { Box } from "@mui/material";
 
 interface NavItem {
-  icon: React.ComponentType<{ className?: string }>;
+  icon: React.ComponentType<SvgIconProps>;
   label: string;
   path: string;
   roles?: string[];

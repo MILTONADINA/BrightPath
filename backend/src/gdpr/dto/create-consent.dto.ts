@@ -1,4 +1,4 @@
-import { IsBoolean, IsString, IsUUID } from 'class-validator';
+import { IsBoolean, IsString, IsUUID, MaxLength } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 
 export class CreateConsentDto {
@@ -6,8 +6,9 @@ export class CreateConsentDto {
   @IsUUID()
   userId!: string;
 
-  @ApiProperty({ description: 'Type of consent (e.g. marketing, analytics)' })
+  @ApiProperty({ description: 'Type of consent (e.g. marketing, analytics)', maxLength: 100 })
   @IsString()
+  @MaxLength(100)
   consentType!: string;
 
   @ApiProperty({ description: 'Whether the consent is granted' })

@@ -17,6 +17,7 @@ import {
   ApiAnalyticsEngagement,
 } from './analytics-money-responses.swagger';
 import { requireTenantId } from '../common/require-tenant-id';
+import { assertAnalyticsCollectionAdmitted } from '../privacy-rights/analytics-collection-gate.helper';
 import { ApiAssessmentUnavailable } from '../assessments/assessment-delete-responses.decorator';
 
 // Analytics Engagement Controller (split from AnalyticsMetricsController):
@@ -111,14 +112,16 @@ export class AnalyticsEngagementController {
   @ApiOperation({ summary: 'Track onboarding event' })
   @ApiResponse({ status: 201, description: 'Created successfully' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 404, description: 'RELEASE.OPERATION.DISABLED' })
   // Every authenticated persona uses the shared onboarding flow. The write is
   // caller/tenant-bound in persistOnboardingEvent; no analytics read access is
-  // granted by this role skip.
+  // granted by this role skip. Feature 83 FR-004: no approved inventory, no write.
   @SkipRoles()
   trackOnboardingEvent(
     @CurrentUser() user: AuthUser,
     @Body() data: TrackOnboardingEventDto,
   ) {
+    assertAnalyticsCollectionAdmitted();
     return this.statsService.trackOnboardingEvent(
       { userId: user.sub, tenantId: user.tenant_id },
       data,

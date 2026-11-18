@@ -21,6 +21,9 @@ part 'file_response_dto.g.dart';
 /// * [category] - Upload category
 /// * [url] - Storage URL for the file. Empty for new uploads — the private bucket is not world-readable; use signedUrl from GET /files/:id to download.
 /// * [signedUrl] - Short-lived signed download URL (≈1h TTL), generated per-request only after the tenant/ownership guard passes. Present on the guarded read (GET /files/:id); absent on confirm. Clients must re-fetch when it expires.
+/// * [residualLifetimeSeconds] - Feature 73 FR-010: explicit residual lifetime (seconds) of the issued signedUrl. An issued read capability cannot be recalled; it stays valid for at most this long after issue. Null when no URL was issued.
+/// * [expiresAt] - Feature 73 FR-010: ISO 8601 instant at which the issued signedUrl expires. Null when no URL was issued.
+/// * [lifecycleState] - Feature 73 FR-008: quarantine-first lifecycle state. A confirmation returns QUARANTINED, never USABLE. Null for a legacy pre-lifecycle row.
 /// * [entityType] - Entity type this file is associated with
 /// * [entityId] - UUID of the associated entity
 /// * [uploadedBy] - User who uploaded the file
@@ -65,6 +68,19 @@ abstract class FileResponseDto
   /// Short-lived signed download URL (≈1h TTL), generated per-request only after the tenant/ownership guard passes. Present on the guarded read (GET /files/:id); absent on confirm. Clients must re-fetch when it expires.
   @BuiltValueField(wireName: r'signedUrl')
   String? get signedUrl;
+
+  /// Feature 73 FR-010: explicit residual lifetime (seconds) of the issued signedUrl. An issued read capability cannot be recalled; it stays valid for at most this long after issue. Null when no URL was issued.
+  @BuiltValueField(wireName: r'residualLifetimeSeconds')
+  num? get residualLifetimeSeconds;
+
+  /// Feature 73 FR-010: ISO 8601 instant at which the issued signedUrl expires. Null when no URL was issued.
+  @BuiltValueField(wireName: r'expiresAt')
+  String? get expiresAt;
+
+  /// Feature 73 FR-008: quarantine-first lifecycle state. A confirmation returns QUARANTINED, never USABLE. Null for a legacy pre-lifecycle row.
+  @BuiltValueField(wireName: r'lifecycleState')
+  FileResponseDtoLifecycleStateEnum? get lifecycleState;
+  // enum lifecycleStateEnum {  RESERVED,  QUARANTINED,  USABLE,  REJECTED,  };
 
   /// Entity type this file is associated with
   @BuiltValueField(wireName: r'entityType')
@@ -157,6 +173,29 @@ class _$FileResponseDtoSerializer
       yield serializers.serialize(
         object.signedUrl,
         specifiedType: const FullType(String),
+      );
+    }
+    if (object.residualLifetimeSeconds != null) {
+      yield r'residualLifetimeSeconds';
+      yield serializers.serialize(
+        object.residualLifetimeSeconds,
+        specifiedType: const FullType.nullable(num),
+      );
+    }
+    if (object.expiresAt != null) {
+      yield r'expiresAt';
+      yield serializers.serialize(
+        object.expiresAt,
+        specifiedType: const FullType.nullable(String),
+      );
+    }
+    if (object.lifecycleState != null) {
+      yield r'lifecycleState';
+      yield serializers.serialize(
+        object.lifecycleState,
+        specifiedType: const FullType.nullable(
+          FileResponseDtoLifecycleStateEnum,
+        ),
       );
     }
     if (object.entityType != null) {
@@ -282,6 +321,32 @@ class _$FileResponseDtoSerializer
           ) as String;
           result.signedUrl = valueDes;
           break;
+        case r'residualLifetimeSeconds':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(num),
+          ) as num?;
+          if (valueDes == null) continue;
+          result.residualLifetimeSeconds = valueDes;
+          break;
+        case r'expiresAt':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
+          result.expiresAt = valueDes;
+          break;
+        case r'lifecycleState':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(
+              FileResponseDtoLifecycleStateEnum,
+            ),
+          ) as FileResponseDtoLifecycleStateEnum?;
+          if (valueDes == null) continue;
+          result.lifecycleState = valueDes;
+          break;
         case r'entityType':
           final valueDes = serializers.deserialize(
             value,
@@ -378,4 +443,36 @@ class FileResponseDtoCategoryEnum extends EnumClass {
       _$fileResponseDtoCategoryEnumValues;
   static FileResponseDtoCategoryEnum valueOf(String name) =>
       _$fileResponseDtoCategoryEnumValueOf(name);
+}
+
+class FileResponseDtoLifecycleStateEnum extends EnumClass {
+  /// Feature 73 FR-008: quarantine-first lifecycle state. A confirmation returns QUARANTINED, never USABLE. Null for a legacy pre-lifecycle row.
+  @BuiltValueEnumConst(wireName: r'RESERVED')
+  static const FileResponseDtoLifecycleStateEnum RESERVED =
+      _$fileResponseDtoLifecycleStateEnum_RESERVED;
+
+  /// Feature 73 FR-008: quarantine-first lifecycle state. A confirmation returns QUARANTINED, never USABLE. Null for a legacy pre-lifecycle row.
+  @BuiltValueEnumConst(wireName: r'QUARANTINED')
+  static const FileResponseDtoLifecycleStateEnum QUARANTINED =
+      _$fileResponseDtoLifecycleStateEnum_QUARANTINED;
+
+  /// Feature 73 FR-008: quarantine-first lifecycle state. A confirmation returns QUARANTINED, never USABLE. Null for a legacy pre-lifecycle row.
+  @BuiltValueEnumConst(wireName: r'USABLE')
+  static const FileResponseDtoLifecycleStateEnum USABLE =
+      _$fileResponseDtoLifecycleStateEnum_USABLE;
+
+  /// Feature 73 FR-008: quarantine-first lifecycle state. A confirmation returns QUARANTINED, never USABLE. Null for a legacy pre-lifecycle row.
+  @BuiltValueEnumConst(wireName: r'REJECTED')
+  static const FileResponseDtoLifecycleStateEnum REJECTED =
+      _$fileResponseDtoLifecycleStateEnum_REJECTED;
+
+  static Serializer<FileResponseDtoLifecycleStateEnum> get serializer =>
+      _$fileResponseDtoLifecycleStateEnumSerializer;
+
+  const FileResponseDtoLifecycleStateEnum._(String name) : super(name);
+
+  static BuiltSet<FileResponseDtoLifecycleStateEnum> get values =>
+      _$fileResponseDtoLifecycleStateEnumValues;
+  static FileResponseDtoLifecycleStateEnum valueOf(String name) =>
+      _$fileResponseDtoLifecycleStateEnumValueOf(name);
 }

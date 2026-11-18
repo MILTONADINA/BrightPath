@@ -6,6 +6,8 @@ import {
   ROUTE_ARGS_METADATA,
 } from '@nestjs/common/constants';
 import { AuditController } from './audit.controller';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
 
 /**
  * Fail-closed request identity: every handler below must refuse a request that
@@ -13,7 +15,12 @@ import { AuditController } from './audit.controller';
  * Backend Prisma runs as service_role, so a '' tenant/actor must never reach it.
  */
 type Ctor = new (...args: never[]) => object;
-type Need = 'tenant' | 'actor' | 'both';
+/**
+ * 'disabled': the handler is removed from every enabled profile and refuses
+ * every caller with RELEASE.OPERATION.DISABLED before reading identity or
+ * touching a service (feature 15 FR-002, O-15-2: POST /audit-logs).
+ */
+type Need = 'tenant' | 'actor' | 'both' | 'disabled';
 type ArgMeta = {
   index: number;
   data?: unknown;
@@ -21,7 +28,7 @@ type ArgMeta = {
 };
 
 const CASES: Array<[Ctor, Array<[string, Need]>]> = [
-  [AuditController, [['create', 'tenant']]],
+  [AuditController, [['create', 'disabled']]],
 ];
 
 const serviceCalls: string[] = [];
@@ -120,12 +127,31 @@ describe('audit request identity (fail closed)', () => {
     ),
   );
 
-  it.each(rows.filter(([, , , need]) => need !== 'actor'))(
-    '%s refuses a request with no tenant (403)',
+  const tenantRows = rows.filter(
+    ([, , , need]) => need === 'tenant' || need === 'both',
+  );
+  if (tenantRows.length > 0) {
+    it.each(tenantRows)(
+      '%s refuses a request with no tenant (403)',
+      async (_label, ctor, handler) => {
+        await expect(
+          invoke(ctor, handler, withoutTenant),
+        ).rejects.toBeInstanceOf(ForbiddenException);
+        expect(serviceCalls).toEqual([]);
+      },
+    );
+  }
+
+  it.each(rows.filter(([, , , need]) => need === 'disabled'))(
+    '%s is disabled for every caller and touches no service (feature 15 FR-002)',
     async (_label, ctor, handler) => {
-      await expect(invoke(ctor, handler, withoutTenant)).rejects.toBeInstanceOf(
-        ForbiddenException,
-      );
+      for (const req of [withoutTenant, { ...scope, user: { sub: 'actor-1', tenant_id: 'tenant-1' } }]) {
+        const error = await invoke(ctor, handler, req).catch((e: unknown) => e);
+        expect(error).toBeInstanceOf(DomainException);
+        expect(error).toMatchObject({
+          code: ErrorCode.RELEASE_OPERATION_DISABLED,
+        });
+      }
       expect(serviceCalls).toEqual([]);
     },
   );

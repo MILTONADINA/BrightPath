@@ -12,7 +12,6 @@ export {
   useStaffStats,
   useCreateStaff,
   useUpdateStaff,
-  useDeleteStaff,
 } from './staff-core';
 
 export {
@@ -20,11 +19,6 @@ export {
   useRemoveSubjectAssignment,
   useStaffAssignments,
   useAllStaffAssignments,
-  useCreateLeaveRequest,
-  useApproveLeaveRequest,
-  useRejectLeaveRequest,
-  useLeaveRequests,
-  useStaffLeaveBalance,
 } from './assignments-leave';
 
 export { useDepartments, useCreateDepartment, useUpdateDepartment } from './departments';

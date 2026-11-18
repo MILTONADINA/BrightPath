@@ -1,6 +1,10 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { StaffByUserService } from './staff-by-user.service';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  STAFF_DIRECTORY_PROFILE_SELECT,
+  STAFF_DIRECTORY_SELECT,
+} from './staff-directory-select';
 
 describe('StaffByUserService', () => {
   let service: StaffByUserService;
@@ -54,13 +58,13 @@ describe('StaffByUserService', () => {
         users: { is: { tenant_id: 't-1' } },
         OR: [{ user_id: 'u-1' }, { profile_id: 'u-1' }],
       }),
-      select: expect.objectContaining({
-        id: true,
-        staff_number: true,
-        designation: true,
-        profiles: { select: { id: true, full_name: true, email: true } },
-      }),
+      // FR-017: the shared minimized directory projection (designation is
+      // an HR column outside the section 5 staff-account class).
+      select: STAFF_DIRECTORY_SELECT,
     });
+    const select = prisma.staff.findFirst.mock.calls[0][0].select;
+    expect(select).toMatchObject({ id: true, staff_number: true });
+    expect(select.designation).toBeUndefined();
   });
 
   it('PII clamp: never selects salary / national_id / bank / tax_pin', async () => {
@@ -89,8 +93,17 @@ describe('StaffByUserService', () => {
     }
     // The relation projection must also stay minimal (no full profiles row).
     expect(arg.select.profiles).toEqual({
-      select: { id: true, full_name: true, email: true },
+      select: STAFF_DIRECTORY_PROFILE_SELECT,
     });
+    expect(Object.keys(arg.select.profiles.select).sort()).toEqual([
+      'avatar_url',
+      'email',
+      'full_name',
+      'id',
+      'organization_id',
+      'status',
+      'tenant_id',
+    ]);
   });
 
   it('returns null when no staff record is found', async () => {

@@ -33,7 +33,7 @@ export class EventFeedQueryDto {
   @Type(() => Number)
   @IsInt()
   @Min(1)
-  @Max(EVENT_FEED_MAX_LIMIT)
+  @Max(100) // == EVENT_FEED_MAX_LIMIT; a literal so the FR-014 inventory reads it
   limit: number = EVENT_FEED_DEFAULT_LIMIT;
 }
 

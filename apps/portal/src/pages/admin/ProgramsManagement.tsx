@@ -216,7 +216,7 @@ const ProgramsManagement = () => {
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
-              sx={{ bgcolor: 'error.main', color: 'error.contrastText', '&:hover': { bgcolor: 'error.dark' } }}
+              color="error"
               onClick={() => selectedProgram && deleteMutation.mutate(selectedProgram.id)}
             >
               Delete

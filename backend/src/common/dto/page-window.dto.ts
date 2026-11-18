@@ -27,7 +27,7 @@ export class PageWindowQueryDto {
   @IsOptional()
   @IsInt()
   @Min(1)
-  @Max(PAGE_WINDOW_MAX_LIMIT)
+  @Max(100) // == PAGE_WINDOW_MAX_LIMIT; a literal so the FR-014 inventory reads it
   @Transform(({ value }) => queryInt(value))
   limit?: number;
 

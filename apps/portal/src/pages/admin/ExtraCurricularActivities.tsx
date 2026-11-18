@@ -113,12 +113,13 @@ export default function ExtraCurricularActivities() {
       <PageHeader
         title="Extra-Curricular Activities"
         description="Manage clubs, sports, and student activities"
-      >
-        <Button onClick={() => setShowCreateDialog(true)}>
-          <AddIcon sx={{ height: 16, width: 16, mr: 1 }} />
-          New Activity
-        </Button>
-      </PageHeader>
+        actions={
+          <Button onClick={() => setShowCreateDialog(true)}>
+            <AddIcon sx={{ height: 16, width: 16, mr: 1 }} />
+            New Activity
+          </Button>
+        }
+      />
 
       {/* Stats */}
       <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>

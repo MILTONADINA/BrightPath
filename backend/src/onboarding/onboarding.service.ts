@@ -1,4 +1,4 @@
-import { Injectable, BadRequestException } from '@nestjs/common';
+import { Injectable, BadRequestException, Optional } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { EmailService } from '../communication/email/email.service';
 import { ConfigService } from '@nestjs/config';
@@ -6,6 +6,7 @@ import { OnboardingOtpService } from './onboarding-otp.service';
 import type { OnboardingOtpActor } from './onboarding-otp-ownership.helper';
 import type { OnboardingListQueryDto } from './dto/list-query.dto';
 import { assertInviterCanGrant } from './invitation-role-ceiling';
+import { ONBOARDING_INVITATION_AUTHORIZING_ROLES } from './inviter-authorizing-roles';
 import { deriveInvitationUsername } from './invitation-username';
 import { buildInvitationEmailHtml } from './invitation-email.template';
 import { CreateInvitationDto } from './dto/create-invitation.dto';
@@ -13,6 +14,9 @@ import { resolveInvitationOrganization } from './onboarding-invitation-organizat
 import { persistCustomInvitation } from './onboarding-invitation-persistence.helper';
 import { assertCustomInvitationRoleSupported } from './custom-invitation-role.policy';
 import { normalizeRole } from '../auth/app-roles';
+import { RedirectAllowlistService } from '../common/security-content/redirect-allowlist.service';
+import { admitPortalReturnTarget } from '../common/security-content/return-target.helper';
+import { OnboardingInvitationSetupLinkIssuer } from './onboarding-invitation-setup-link.helper';
 import {
   INVITATION_EXPIRY_HOURS,
   INVITATION_EXPIRY_MS,
@@ -27,6 +31,8 @@ export class OnboardingService {
     private readonly emailService: EmailService,
     private readonly configService: ConfigService,
     private readonly otpService: OnboardingOtpService,
+    private readonly redirects: RedirectAllowlistService,
+    @Optional() private readonly setupLinks?: OnboardingInvitationSetupLinkIssuer,
   ) {}
 
   async createInvitation(
@@ -70,6 +76,7 @@ export class OnboardingService {
       invitedByUserId,
       normalizedRole,
       organizationId,
+      ONBOARDING_INVITATION_AUTHORIZING_ROLES,
     );
     // The hierarchy check runs before the product-surface check so an actor
     // cannot probe unsupported high-authority roles without first satisfying
@@ -87,6 +94,14 @@ export class OnboardingService {
       );
     }
 
+    // Feature 79 FR-008: admit the invitation return target BEFORE any write,
+    // so a refused target (REDIRECT_NOT_ALLOWED) leaves no orphan invitation.
+    const acceptBase = await admitPortalReturnTarget(
+      this.redirects,
+      this.configService.get<string>('FRONTEND_URL') ||
+        'https://bright-path-ten.vercel.app',
+      '/accept',
+    );
     const token = issueInvitationToken();
     const expiresAt = new Date(Date.now() + INVITATION_EXPIRY_MS);
 
@@ -102,11 +117,16 @@ export class OnboardingService {
       tokenHash: hashInvitationToken(token),
       expiresAt,
     });
+    // FR-003: single-use setup link instead of a browser-created password.
+    await this.setupLinks?.issueForInvitation({
+      tenantId,
+      email: lowerEmail,
+      actorUserId: invitedByUserId,
+    });
 
-    const frontendUrl =
-      this.configService.get<string>('FRONTEND_URL') ||
-      'https://bright-path-ten.vercel.app';
-    const invitationUrl = `${frontendUrl}/accept-invitation?token=${token}`;
+    // Feature 96 O-96-3: the token travels in the fragment (/accept#t=), never
+    // a query string; the base is still admitted by the redirect allowlist.
+    const invitationUrl = `${acceptBase}#t=${token}`;
 
     const emailResult = await this.sendInvitationEmail(
       lowerEmail,

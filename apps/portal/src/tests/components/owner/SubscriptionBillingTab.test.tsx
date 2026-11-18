@@ -30,6 +30,7 @@ vi.mock('@/hooks/useBillingExport', () => ({
   useBillingExport: () => exportHook.value,
 }));
 
+vi.mock('@/components/tenancy-lifecycle/TenantOffersPanel', () => ({ TenantOffersPanel: () => null }));
 vi.mock('@/lib/api/owner', () => ({
   fetchAllPlanInstances: vi.fn()
 }));

@@ -1,5 +1,11 @@
 import { Module } from '@nestjs/common';
 import { PlatformController } from './platform.controller';
+import { FullPlatformCoverageController } from './full-platform-coverage.controller';
+import {
+  FULL_PLATFORM_COVERAGE_REGISTER_PROVIDER,
+  FullPlatformCoverageService,
+} from './full-platform-coverage.service';
+import { ACTIVE_RELEASE_PROFILE_PROVIDER } from '../common/active-release-profile';
 import { PlatformPoliciesController } from './platform-policies.controller';
 import { PlatformTenantsController } from './platform-tenants.controller';
 import { PlatformSubscriptionsController } from './platform-subscriptions.controller';
@@ -9,6 +15,8 @@ import { PlatformInsightsController } from './platform-insights.controller';
 import { PlatformRevenueController } from './platform-revenue.controller';
 import { PlatformBulkController } from './platform-bulk.controller';
 import { PlatformHodAuditController } from './platform-hod-audit.controller';
+import { PlatformReleaseReadinessController } from './platform-release-readiness.controller';
+import { PlatformReleaseReadinessReader } from './platform-release-readiness.helper';
 import { PlatformService } from './platform.service';
 import { PlatformStatsService } from './platform-stats.service';
 import { PlatformInsightsService } from './platform-insights.service';
@@ -35,10 +43,16 @@ import { PlatformTransfersService } from './platform-transfers.service';
 import { PlatformBulkService } from './platform-bulk.service';
 import { PlatformHodAuditService } from './platform-hod-audit.service';
 import { PrismaModule } from '../prisma/prisma.module';
+import { SessionCustodyModule } from '../common/session-custody/session-custody.module';
+import { PlatformTenantLifecycleModule } from './tenant-lifecycle/platform-tenant-lifecycle.module';
 
 @Module({
-  imports: [PrismaModule],
+  // SlugClaimService: tenant create reserves + confirms its slug claim (FR-024).
+  // The lifecycle module imports nothing from PlatformModule (no cycle).
+  imports: [PrismaModule, SessionCustodyModule, PlatformTenantLifecycleModule],
   controllers: [
+    // Feature 61 coverage reads first so no `platform/:param` route shadows them.
+    FullPlatformCoverageController,
     PlatformSettingsItemsController,
     PlatformController,
     PlatformPoliciesController,
@@ -50,6 +64,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     PlatformRevenueController,
     PlatformBulkController,
     PlatformHodAuditController,
+    PlatformReleaseReadinessController,
   ],
   providers: [
     PlatformService,
@@ -80,6 +95,10 @@ import { PrismaModule } from '../prisma/prisma.module';
     PlatformTransfersService,
     PlatformBulkService,
     PlatformHodAuditService,
+    FullPlatformCoverageService,
+    FULL_PLATFORM_COVERAGE_REGISTER_PROVIDER,
+    ACTIVE_RELEASE_PROFILE_PROVIDER,
+    PlatformReleaseReadinessReader,
   ],
   exports: [PlatformService],
 })

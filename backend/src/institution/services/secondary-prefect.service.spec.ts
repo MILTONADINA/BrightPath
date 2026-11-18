@@ -22,6 +22,8 @@ describe('SecondaryPrefectService', () => {
     },
     prefect_duty_roster: { findFirst: jest.fn(), create: jest.fn() },
     tenants: { findUnique: jest.fn() },
+    // SEC-F8-SIB: default caller is tenant-wide staff (no school on the row).
+    user_roles: { findMany: jest.fn() },
   };
 
   beforeEach(async () => {
@@ -33,6 +35,9 @@ describe('SecondaryPrefectService', () => {
     }).compile();
     service = module.get<SecondaryPrefectService>(SecondaryPrefectService);
     jest.clearAllMocks();
+    mockPrisma.user_roles.findMany.mockResolvedValue([
+      { role: 'admin', organization_id: null },
+    ]);
   });
 
   it('should be defined', () => {

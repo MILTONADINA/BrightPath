@@ -103,7 +103,7 @@ describe('GdprController', () => {
 
     it('requestDataErasure should pass userId and reason', async () => {
       await ctrl.requestDataErasure(
-        { userId: 'u2', reason: 'GDPR request' } as any,
+        { userId: 'u2', reason: 'GDPR request', caseId: 'case-9' } as any,
         req,
       );
       expect(mockService.requestDataErasure).toHaveBeenCalledWith(
@@ -111,16 +111,21 @@ describe('GdprController', () => {
         'GDPR request',
         't1',
         { actorUserId: 'u1', organizationScope },
+        'case-9',
       );
     });
 
     it('requestDataErasure should default reason to null', async () => {
-      await ctrl.requestDataErasure({ userId: 'u2' } as any, req);
+      await ctrl.requestDataErasure(
+        { userId: 'u2', caseId: 'case-9' } as any,
+        req,
+      );
       expect(mockService.requestDataErasure).toHaveBeenCalledWith(
         'u2',
         null,
         't1',
         { actorUserId: 'u1', organizationScope },
+        'case-9',
       );
     });
   });

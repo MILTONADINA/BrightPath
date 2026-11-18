@@ -35,7 +35,6 @@ export default function LibraryManagement() {
     author: "",
     isbn: "",
     category: "",
-    total_copies: 1,
   });
 
   const { data: books, isLoading } = useQuery({
@@ -48,7 +47,7 @@ export default function LibraryManagement() {
     onSuccess: () => {
       toast({ title: "Book added successfully" });
       setIsDialogOpen(false);
-      setNewBook({ title: "", author: "", isbn: "", category: "", total_copies: 1 });
+      setNewBook({ title: "", author: "", isbn: "", category: "" });
       void queryClient.invalidateQueries({ queryKey: ["library-books"] });
     },
     onError: (error: Error) => {
@@ -117,15 +116,7 @@ export default function LibraryManagement() {
                   </SelectContent>
                 </Select>
               </div>
-              <div>
-                <Label>Total Copies</Label>
-                <Input
-                  type="number"
-                  min="1"
-                  value={newBook.total_copies}
-                  onChange={(e) => setNewBook({ ...newBook, total_copies: parseInt(e.target.value) })}
-                />
-              </div>
+              {/* FR-008: copies are registered one by one; a title has no quantity. */}
               <Button
                 onClick={() => addBookMutation.mutate(newBook)}
                 disabled={addBookMutation.isPending || !newBook.title.trim() || !newBook.category.trim()}
@@ -183,8 +174,8 @@ export default function LibraryManagement() {
                     <TableCell>{book.isbn}</TableCell>
                     <TableCell>{book.category}</TableCell>
                     <TableCell>
-                      <Box component="span" sx={book.available_copies === 0 ? { color: 'error.main' } : {}}>
-                        {book.available_copies || 0}/{book.total_copies || 0}
+                      <Box component="span" sx={book.copies_available === 0 ? { color: 'error.main' } : {}}>
+                        {book.copies_available || 0}/{book.copies_total || 0}
                       </Box>
                     </TableCell>
                   </TableRow>

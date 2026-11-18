@@ -40,7 +40,7 @@ describe('communication aggregate pagination', () => {
   it('returns all 201 uniquely tagged templates beyond the old 200-row cap', async () => {
     mockGet.mockImplementation((_path: string, config: { params: { after?: string } }) => {
       if (!config) throw new Error(`missing config for ${_path}`);
-      const start = config.params.after ? Number(config.params.after.split('-').at(-1)) : 0;
+      const start = config.params.after ? Number(config.params.after.split('-').pop()) : 0;
       const count = Math.min(100, 201 - start);
       return Promise.resolve({
         data: {

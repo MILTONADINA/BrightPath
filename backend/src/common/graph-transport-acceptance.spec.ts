@@ -54,9 +54,13 @@ const as = (
 });
 const ORG = 'org-1';
 const TRIP = 'trip-1';
-const PAST = new Date(Date.now() - 30 * 86_400_000);
-const FUTURE = new Date(Date.now() + 30 * 86_400_000);
 const AT = '2026-10-12T06:40:00.000Z';
+// The seeded authority window must cover BOTH the fixed capture time AT (the
+// invariant checker judges a release at captured_at) and the real clock (the
+// service reads the authority as of now). Anchoring PAST to Date.now() alone
+// let the window drift past AT as wall time advanced.
+const PAST = new Date(Math.min(Date.parse(AT), Date.now()) - 30 * 86_400_000);
+const FUTURE = new Date(Date.now() + 30 * 86_400_000);
 
 // ------------------------------------------------------------------ the double
 

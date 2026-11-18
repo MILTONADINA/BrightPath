@@ -1,3 +1,4 @@
+import 'sync_attention_state.dart';
 import 'sync_operation.dart';
 
 class SyncFailedQueueMutations {
@@ -18,6 +19,9 @@ class SyncFailedQueueMutations {
       // A second fresh-key reconciliation also became indeterminate. A generic
       // retry would reuse that now-poisoned key; retain it for export/discard.
       if (operation.indeterminateReconciliation) continue;
+      // Feature 25 FR-009: an outcome that is still indeterminate waits for
+      // an authenticated status read; a generic retry cannot resolve it.
+      if (operation.lastError == attentionMarkerIndeterminate) continue;
       if (operation.superseded) {
         queue.removeAt(index);
         continue;

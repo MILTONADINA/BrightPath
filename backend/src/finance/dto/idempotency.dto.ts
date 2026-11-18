@@ -13,9 +13,10 @@ export class IdempotencyCheckDto {
   @MaxLength(255)
   key!: string;
 
-  @ApiPropertyOptional({ description: 'Deprecated — ignored; tenant from JWT' })
+  @ApiPropertyOptional({ description: 'Deprecated — ignored; tenant from JWT', maxLength: 64 })
   @IsOptional()
   @IsString()
+  @MaxLength(64)
   tenant_id?: string;
 }
 

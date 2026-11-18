@@ -1,5 +1,6 @@
 import { NotFoundException } from '@nestjs/common';
 import { HealthProfileService } from './health-profile.service';
+import { UnconfiguredHealthClinicalRead } from './health-clinical-read.port';
 import { ImmunizationsService } from '../immunizations/immunizations.service';
 
 const TENANT = 'tenant-health';
@@ -38,9 +39,13 @@ describe('health target-student organization boundary', () => {
   });
 
   it('denies a school-B profile before clinic, immunization or decrypted medical reads', async () => {
-    const service = new HealthProfileService(prisma, {
-      decrypt: jest.fn(),
-    } as any);
+    const service = new HealthProfileService(
+      prisma,
+      {
+        decrypt: jest.fn(),
+      } as any,
+      new UnconfiguredHealthClinicalRead(),
+    );
     prisma.students.findFirst.mockResolvedValue(null);
     await expect(
       service.getProfile(TENANT, 'student-b', A_SCOPE),
@@ -60,11 +65,15 @@ describe('health target-student organization boundary', () => {
   });
 
   it('preserves a tenant-wide profile read while still proving a live in-tenant student', async () => {
-    const service = new HealthProfileService(prisma, {
-      decrypt: jest.fn(),
-    } as any);
+    const service = new HealthProfileService(
+      prisma,
+      {
+        decrypt: jest.fn(),
+      } as any,
+      { hasClinicalReadAuthority: jest.fn().mockResolvedValue(true) },
+    );
     prisma.students.findFirst.mockResolvedValue({ id: 'student-a' });
-    await service.getProfile(TENANT, 'student-a', TENANT_WIDE);
+    await service.getProfile(TENANT, 'student-a', TENANT_WIDE, 'user-1');
     expect(prisma.students.findFirst).toHaveBeenCalledWith({
       where: { id: 'student-a', tenant_id: TENANT, deleted_at: null },
       select: { id: true },

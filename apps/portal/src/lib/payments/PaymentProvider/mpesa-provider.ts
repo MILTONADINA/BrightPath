@@ -16,25 +16,16 @@ import { exactMoneyMinorUnits, normalizeExactMoney } from "@/lib/exact-money";
 
 export class MPesaProvider implements PaymentProvider {
   name = "mpesa";
-  private _consumerKey: string;
-  private _consumerSecret: string;
-  private _shortcode: string;
-  private _passkey: string;
-  private _isSandbox: boolean;
 
-  constructor(config: {
+  // Credentials stay server-side: the backend holds and uses the gateway
+  // configuration, so the browser provider does not retain them.
+  constructor(_config: {
     consumerKey: string;
     consumerSecret: string;
     shortcode: string;
     passkey: string;
     isSandbox?: boolean;
-  }) {
-    this._consumerKey = config.consumerKey;
-    this._consumerSecret = config.consumerSecret;
-    this._shortcode = config.shortcode;
-    this._passkey = config.passkey;
-    this._isSandbox = config.isSandbox || false;
-  }
+  }) {}
 
   async initiate(request: PaymentInitiateRequest): Promise<PaymentInitiateResponse> {
     try {
@@ -123,15 +114,11 @@ export class MPesaProvider implements PaymentProvider {
       }
 
       let amount = "0.00";
-      let _phoneNumber = "";
-      let _mpesaReceiptNumber = "";
       let transactionDate = "";
 
       if (stkCallback.CallbackMetadata?.Item) {
         stkCallback.CallbackMetadata.Item.forEach((item) => {
           if (item.Name === "Amount") amount = normalizeExactMoney(item.Value) ?? "0.00";
-          if (item.Name === "MpesaReceiptNumber") _mpesaReceiptNumber = String(item.Value);
-          if (item.Name === "PhoneNumber") _phoneNumber = String(item.Value);
           if (item.Name === "TransactionDate") transactionDate = String(item.Value);
         });
       }

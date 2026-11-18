@@ -4,11 +4,11 @@
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
-import { createEvent, updateEvent, deleteEvent, fetchEvents, fetchEventById, rsvpToEvent, markEventAttendance, fetchEventAttendees, getEventStatistics, fetchUpcomingEvents, fetchEventsByMonth, type CreateEventInput, type UpdateEventInput, type EventListParams } from '@/lib/api/events';
+import { createEvent, updateEvent, deleteEvent, fetchEvents, fetchEventById, rsvpToEvent, markEventAttendance, fetchEventAttendees, getEventStatistics, fetchUpcomingEvents, fetchEventsByMonth, type CreateEventInput, type UpdateEventInput, type EventListParams, type EventAttendee } from '@/lib/api/events';
 import { requirePermission } from '@/lib/authorization/checkPermissions';
 import { logAuditEvent } from '@/lib/audit/auditLogger';
 
-type RSVPStatus = 'attending' | 'maybe' | 'declined';
+type RSVPStatus = EventAttendee['rsvp_status'];
 
 export const eventKeys = {
   all: ['events'] as const,

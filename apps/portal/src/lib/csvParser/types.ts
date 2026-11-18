@@ -51,7 +51,7 @@ export interface ImportResult {
   errors: Array<{
     row: number;
     error: string;
-    data: Partial<StudentCSVRow | StaffCSVRow>;
+    data: Partial<StudentCSVRow | StaffCSVRow | CourseCSVRow | FeeStructureCSVRow>;
   }>;
 }
 

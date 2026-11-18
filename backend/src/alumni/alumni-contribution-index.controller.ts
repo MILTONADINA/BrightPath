@@ -5,18 +5,21 @@ import {
   ParseUUIDPipe,
   Query,
   Req,
-  UseGuards,
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiForbiddenResponse,
+  ApiOkResponse,
   ApiOperation,
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import { PrismaService } from '../prisma/prisma.service';
-import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { UseAlumniContributionGuards } from '../common/capabilities/alumni-contribution-capability.guard';
+import {
+  ALUMNI_CONTRIBUTION_CAPABILITIES as CAP,
+  RequiresAlumniContributionCapability,
+} from '../common/capabilities/alumni-contribution.capabilities';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { requireTenantId } from '../common/require-tenant-id';
@@ -28,15 +31,20 @@ import { listContributionFamilies } from './alumni-contribution-projection.helpe
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('alumni')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseAlumniContributionGuards()
 export class AlumniContributionIndexController {
   constructor(private readonly prisma: PrismaService) {}
 
   @Get(':alumniId/contribution-families')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @RequiresAlumniContributionCapability(CAP.READ)
   @ApiOperation({
     summary:
       'List an alumnus contribution families with separate authoritative instants (US-44.1, FR-007)',
+  })
+  @ApiOkResponse({
+    description:
+      'The alumnus contribution families with separate instants; no amount, tax or receipt field',
   })
   list(
     @Param('alumniId', ParseUUIDPipe) alumniId: string,

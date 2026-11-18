@@ -37,6 +37,7 @@ import {
   assertReportCardStudentAccess,
 } from './report-card-class-authz.helper';
 import { requireTenantId } from '../../common/require-tenant-id';
+import { setDownloadHeaders } from '../../common/security-content/download-headers.helper';
 const REPORT_CARD_STAFF_ROLES = [
   UserRole.TEACHER,
   UserRole.ADMIN,
@@ -95,12 +96,11 @@ export class ReportCardsController {
       tenantId,
     );
 
-    res.set({
-      'Content-Type': 'application/pdf',
-      'Content-Disposition': `attachment; filename=report-card-${studentId}.pdf`,
-      'Content-Length': pdfBuffer.length,
+    setDownloadHeaders(res, {
+      contentType: 'application/pdf',
+      filename: `report-card-${studentId}.pdf`,
+      contentLength: pdfBuffer.length,
     });
-
     res.end(pdfBuffer);
   }
 
@@ -135,16 +135,14 @@ export class ReportCardsController {
       termId,
     );
 
+    // FR-001: no domain write owns this job (a read-only GET that only starts
+    // generation), so there is no transaction to share; standalone enqueue.
     const job = await this.queueService.generateBulkReportCards({
       classId,
       termId,
       tenantId,
       userId,
     });
-
-    return {
-      message: 'Bulk report generation started',
-      jobId: job.id,
-    };
+    return { message: 'Bulk report generation started', jobId: job.id };
   }
 }

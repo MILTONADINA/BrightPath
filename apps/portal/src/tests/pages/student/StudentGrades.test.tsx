@@ -80,7 +80,7 @@ vi.mock('@/components/ui/alert', () => ({
 }));
 
 vi.mock('@/components/ui/select', () => ({
-  Select: ({ children, value, onValueChange }: any) => <div data-testid="select">{children}</div>,
+  Select: ({ children }: any) => <div data-testid="select">{children}</div>,
   SelectContent: ({ children }: any) => <div>{children}</div>,
   SelectItem: ({ children, value }: any) => <div data-value={value}>{children}</div>,
   SelectTrigger: ({ children }: any) => <div>{children}</div>,
@@ -92,7 +92,7 @@ vi.mock('@/components/shared/PageHeader', () => ({
 }));
 
 vi.mock('@/pages/student/GradesSummaryCards', () => ({
-  GradesSummaryCards: ({ overallStats, subjectCount }: any) => (
+  GradesSummaryCards: ({ subjectCount }: any) => (
     <div data-testid="grades-summary-cards">GradesSummaryCards-{subjectCount}</div>
   )
 }));
@@ -106,7 +106,7 @@ vi.mock('@/pages/student/gradeUtils', () => ({
     average: 80,
     letterGrade: 'A',
   }] : [],
-  computeOverallStats: (subjects: any[], totalGrades: number) => ({ average: 80, grade: 'A', totalGrades }),
+  computeOverallStats: (_subjects: any[], totalGrades: number) => ({ average: 80, grade: 'A', totalGrades }),
   letterFromScale: () => null,
 }));
 

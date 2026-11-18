@@ -111,16 +111,13 @@ describe('GuardiansController', () => {
     });
   });
 
-  describe('findByPhone', () => {
-    it('should call guardiansService.findByPhone', () => {
-      mockGuardiansService.findByPhone.mockResolvedValue({ id: 'g-1' });
-      const result = controller.findByPhone('+254712345678', mockReq);
-      expect(mockGuardiansService.findByPhone).toHaveBeenCalledWith(
-        '+254712345678',
-        'tenant-1',
-        ORGANIZATION_SCOPE,
+  describe('findByPhone (O-21-2: server-denied lookup by contact)', () => {
+    it('answers RELEASE.OPERATION.DISABLED and never reads', () => {
+      mockGuardiansService.findByPhone.mockClear();
+      expect(() => controller.findByPhone('+254712345678', mockReq)).toThrow(
+        expect.objectContaining({ code: 'RELEASE.OPERATION.DISABLED' }),
       );
-      return expect(result).resolves.toEqual({ id: 'g-1' });
+      expect(mockGuardiansService.findByPhone).not.toHaveBeenCalled();
     });
   });
 
@@ -319,11 +316,11 @@ describe('GuardiansController', () => {
   });
 
   describe('branch: findByPhone with no tenant_id', () => {
-    it('should refuse with 403 and not call the service', async () => {
+    it('is refused before any tenant or service read', async () => {
       mockGuardiansService.findByPhone.mockClear();
       await expect(
         (async () => controller.findByPhone('+254', noTenantReq2))(),
-      ).rejects.toThrow(ForbiddenException);
+      ).rejects.toMatchObject({ code: 'RELEASE.OPERATION.DISABLED' });
       expect(mockGuardiansService.findByPhone).not.toHaveBeenCalled();
     });
   });

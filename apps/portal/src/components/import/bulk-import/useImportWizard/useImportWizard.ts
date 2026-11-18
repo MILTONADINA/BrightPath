@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useToast } from "@/hooks/useToast";
 import { validateBulkImport, type BulkImportValidationResult } from "@/lib/api/imports";
-import { secureReadFile, secureSheetToJson } from "@/lib/xlsx-secure-wrapper";
+import { readExcelFile } from "@/lib/excel-utils";
 import { safeLogger } from "@/lib/pii-safe-logger";
 import { downloadBlob } from "@/lib/utils/download";
 import {
@@ -78,9 +78,8 @@ export function useImportWizard(onComplete?: () => void) {
       }
       setIsProcessing(true);
       safeLogger.log("Parsing uploaded file:", uploadedFile.name);
-      const workbook = await secureReadFile(uploadedFile, { cellDates: true, raw: false });
-      const worksheet = workbook.Sheets[workbook.SheetNames[0]];
-      const jsonData = secureSheetToJson(worksheet, { defval: "", raw: false, dateNF: "yyyy-mm-dd" });
+      // Same exceljs reader the sibling ImportWizard uses (the xlsx wrapper was retired).
+      const { data: jsonData } = await readExcelFile(uploadedFile);
       if (jsonData.length === 0) {
         throw new Error("No data rows found in file");
       }

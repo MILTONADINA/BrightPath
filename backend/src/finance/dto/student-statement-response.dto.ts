@@ -112,6 +112,19 @@ export class StudentStatementMetaResponseDto {
   @ApiProperty({ type: String, format: 'date-time' }) generatedAt!: string;
   @ApiProperty({
     type: String,
+    format: 'date-time',
+    description: 'The single as-of point the cohort was read at (equals generatedAt)',
+  })
+  asOf!: string;
+  @ApiProperty({
+    type: String,
+    pattern: '^[0-9a-f]{64}$',
+    description:
+      'Order-independent digest of tenant, student, authorization scope and row ids',
+  })
+  cohortId!: string;
+  @ApiProperty({
+    type: String,
     pattern: '^[0-9a-f]{64}$',
     description: 'SHA-256 digest of the exact invoice and payment rows read',
   })

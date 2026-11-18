@@ -41,6 +41,14 @@ export class CreateClinicVisitDto {
   @IsUUID()
   id?: string;
 
+  @ApiProperty({
+    description:
+      'Client intent id (FR-011). Binds this create to one effect: a replay with the same intent returns the same visit, and a reused intent for a different write is refused.',
+    format: 'uuid',
+  })
+  @IsUUID()
+  intent_id!: string;
+
   @ApiProperty({ description: 'Student UUID', format: 'uuid' })
   @IsUUID()
   student_id!: string;

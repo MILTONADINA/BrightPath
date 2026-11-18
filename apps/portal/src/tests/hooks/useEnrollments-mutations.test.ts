@@ -64,7 +64,6 @@ import {
   useDeleteEnrollment,
   useTransferStudent,
   useBulkEnroll,
-  useWithdrawEnrollment,
   useUpdateEnrollment,
 } from '@/hooks/useEnrollments';
 

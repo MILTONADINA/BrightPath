@@ -22,7 +22,11 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { ErrorState } from "@/components/shared/ErrorState";
 import { useAuth } from "@/contexts/AuthContext";
-import { studentPortalService } from "@/lib/api/student-portal";
+import {
+  studentPortalService,
+  type StudentAnnouncement,
+  type StudentMessage,
+} from "@/lib/api/student-portal";
 import { getPriorityBadge } from "./studentAnnouncementsUtils";
 import { format, formatDistanceToNow } from "date-fns";
 import {
@@ -33,29 +37,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
-interface Announcement {
-  id: string;
-  subject: string;
-  body: string;
-  type: string;
-  priority?: string;
-  created_at: string;
-  sent_at?: string;
-  profiles?: {
-    full_name: string;
-  } | null;
-}
-
-interface _Message {
-  id: string;
-  subject: string;
-  body: string;
-  created_at: string;
-  read_at?: string;
-  sender?: {
-    full_name: string;
-  } | null;
-}
+type Announcement = StudentAnnouncement;
 
 const StudentAnnouncements = () => {
   const { profile } = useAuth();
@@ -152,7 +134,7 @@ const StudentAnnouncements = () => {
         <CardContent>
           {announcements && announcements.length > 0 ? (
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-              {announcements.map((announcement) => (
+              {announcements.map((announcement: Announcement) => (
                 <Box
                   key={announcement.id}
                   sx={{ p: 2, border: 1, borderColor: 'divider', borderRadius: 2, cursor: 'pointer', '&:hover': { bgcolor: 'action.hover' }, transition: 'background-color 0.2s' }}
@@ -212,7 +194,7 @@ const StudentAnnouncements = () => {
         <CardContent>
           {messages && messages.length > 0 ? (
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-              {messages.map((message) => (
+              {messages.map((message: StudentMessage) => (
                 <Box
                   key={message.id}
                   sx={{ p: 2, border: 1, borderColor: !message.read_at ? 'primary.light' : 'divider', borderRadius: 2, bgcolor: !message.read_at ? 'primary.50' : 'transparent' }}

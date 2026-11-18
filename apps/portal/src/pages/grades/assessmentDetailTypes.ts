@@ -1,5 +1,11 @@
 /**
- * Types for AssessmentDetail page
+ * Legacy assessment workflow status mapping.
+ *
+ * AssessmentDetail no longer drives the legacy verify/release workflow; its
+ * review surface uses the feature-01 grade version states from
+ * `@/lib/api/academic-publication/grade-reviews`. `toGradeStatus` is kept for
+ * the remaining legacy caller (GradeEntryForm) only and must not gate any
+ * moderation, approval or publication decision.
  */
 
 export type GradeStatus =

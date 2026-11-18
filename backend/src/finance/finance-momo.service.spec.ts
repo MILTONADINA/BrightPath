@@ -6,6 +6,8 @@ import { FinanceGatewaySettingsService } from './finance-gateway-settings.servic
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
+import { FinanceProviderGate } from './finance-provider-decision-gate.helper';
+import { verifiedMerchantBindings } from './merchant-binding.spec-helper';
 
 jest.mock('axios');
 jest.mock('./finance-exact-relation-guard.helper', () => ({
@@ -14,9 +16,12 @@ jest.mock('./finance-exact-relation-guard.helper', () => ({
   lockAndAssertPaymentRelations: jest.fn().mockResolvedValue(undefined),
 }));
 const mockedAxios = axios as jest.Mocked<typeof axios>;
+/** Feature-75 FR-014: every provider effect needs an admitting decision; this unit admits. */
+const providerGate = { admit: async () => 'dec-provider-1' };
 
 const U = 'user-1';
 const INV = '11111111-1111-1111-1111-111111111111';
+const MOMO_ACCOUNT = 'MOMO-ACC-0001';
 
 describe('FinanceMomoService', () => {
   let service: FinanceMomoService;
@@ -41,7 +46,7 @@ describe('FinanceMomoService', () => {
     user_roles: { findMany: jest.Mock };
     students: { findFirst: jest.Mock; findMany: jest.Mock };
     guardians: { findFirst: jest.Mock; findMany: jest.Mock };
-  };
+  } & ReturnType<typeof verifiedMerchantBindings>;
 
   beforeEach(async () => {
     // R7-02: the initiator MUST read the DECRYPTED config via getForCharge(),
@@ -102,12 +107,22 @@ describe('FinanceMomoService', () => {
         findFirst: jest.fn().mockResolvedValue(null),
         findMany: jest.fn().mockResolvedValue([]),
       },
+      // FR-014: the invoice's school leaf has one verified merchant per rail.
+      ...verifiedMerchantBindings({
+        tenantId: 'tenant-1',
+        organizationId: 'school-1',
+        bindings: [
+          { gateway: 'mtn', environment: 'sandbox', accountRef: MOMO_ACCOUNT },
+          { gateway: 'airtel', environment: 'sandbox', accountRef: MOMO_ACCOUNT },
+        ],
+      }),
     };
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         FinanceMomoService,
         { provide: FinanceGatewaySettingsService, useValue: gateways },
         { provide: PrismaService, useValue: prisma },
+        { provide: FinanceProviderGate, useValue: providerGate },
       ],
     }).compile();
     service = module.get(FinanceMomoService);
@@ -127,6 +142,8 @@ describe('FinanceMomoService', () => {
     collection_url: 'https://momo.example/pay',
     api_key: 'k',
     currency: 'KES',
+    merchant_environment: 'sandbox',
+    merchant_account_ref: MOMO_ACCOUNT,
     ...extra,
   });
 
@@ -227,6 +244,7 @@ describe('FinanceMomoService', () => {
       amount_paid: 200,
       currency: 'UGX',
       status: 'partial',
+      organization_id: 'school-1',
     });
     mockedAxios.post.mockResolvedValueOnce({
       data: { transactionId: 'tx-ugx' },
@@ -286,6 +304,7 @@ describe('FinanceMomoService', () => {
       amount_paid: '200.00',
       currency: 'USD',
       status: 'partial',
+      organization_id: 'school-1',
     });
     mockedAxios.post.mockResolvedValueOnce({ data: { transactionId: 'usd' } });
 

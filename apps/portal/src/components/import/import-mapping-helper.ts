@@ -1,4 +1,6 @@
 /** Pure import-contract helpers shared by the wizard and its behavioral tests. */
+import type { ImportResult } from "./ImportWizard.types";
+
 export function normalizeImportHeader(header: string): string {
   return header
     .toLowerCase()
@@ -58,4 +60,20 @@ export function mapValidImportRows(
     });
     return [mapped];
   });
+}
+
+type ImportRowError = NonNullable<ImportResult["errors"]>[number];
+
+/** Narrow an importer's untyped row error to the shape the result step renders. */
+export function toImportRowError(value: unknown): ImportRowError {
+  if (!value || typeof value !== "object") return { error: String(value) };
+  const row = value as Record<string, unknown>;
+  return {
+    row: typeof row.row === "number" ? row.row : undefined,
+    error: typeof row.error === "string" ? row.error : undefined,
+    errors: Array.isArray(row.errors)
+      ? row.errors.filter((e): e is string => typeof e === "string")
+      : undefined,
+    data: row.data,
+  };
 }

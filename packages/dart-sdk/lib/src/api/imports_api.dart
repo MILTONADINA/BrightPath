@@ -1187,7 +1187,7 @@ class ImportsApi {
     return _response;
   }
 
-  /// Assign a class teacher to an active class section
+  /// Assign a class teacher to an active class section of a granted school
   ///
   ///
   /// Parameters:

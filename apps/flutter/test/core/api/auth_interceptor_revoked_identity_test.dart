@@ -23,6 +23,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:brightpath/core/api/auth_interceptor.dart';
+import 'package:brightpath/core/auth/refresh_only_session.dart';
 import 'package:brightpath/core/auth/sync_session_fence.dart';
 
 import '../../helpers/fake_secure_storage.dart';
@@ -137,10 +138,11 @@ class _SpyErrorHandler extends ErrorInterceptorHandler {
   }
 }
 
+const _adapterSession = '{"access_token":"placeholder","refresh_token":"refresh"}';
+
 Future<FakeSecureStorage> _seeded() async {
   final storage = FakeSecureStorage();
-  await storage.write(key: 'access_token', value: 'stale');
-  await storage.write(key: 'refresh_token', value: 'refresh');
+  await storage.write(key: nativeSessionPersistKey(), value: _adapterSession);
   await storage.write(key: syncUserIdKey, value: 'teacher-1');
   await storage.write(key: syncTenantIdKey, value: 'tenant-1');
   return storage;
@@ -170,6 +172,7 @@ void main() {
     expect(adapter.fetchCount, 1, reason: 'the retry must be attempted');
     // Pre-fix both of these survived, leaving a revoked user signed in with
     // their cached tenant data still reachable.
+    expect(await storage.read(key: nativeSessionPersistKey()), isNull);
     expect(await storage.read(key: 'access_token'), isNull);
     expect(await storage.read(key: 'refresh_token'), isNull);
     expect(await storage.read(key: syncUserIdKey), isNull);
@@ -197,8 +200,7 @@ void main() {
     await handler.terminalCall;
 
     expect(adapter.fetchCount, 1);
-    expect(await storage.read(key: 'access_token'), 'stale');
-    expect(await storage.read(key: 'refresh_token'), 'refresh');
+    expect(await storage.read(key: nativeSessionPersistKey()), _adapterSession);
     expect(await storage.read(key: syncUserIdKey), 'teacher-1');
     expect(await storage.read(key: syncTenantIdKey), 'tenant-1');
   });
@@ -215,8 +217,7 @@ void main() {
     await handler.terminalCall;
 
     expect(adapter.fetchCount, 1);
-    expect(await storage.read(key: 'access_token'), 'stale');
-    expect(await storage.read(key: 'refresh_token'), 'refresh');
+    expect(await storage.read(key: nativeSessionPersistKey()), _adapterSession);
     expect(await storage.read(key: syncUserIdKey), 'teacher-1');
   });
 
@@ -231,8 +232,7 @@ void main() {
 
     // Offline-first: a dropped 3G request must never sign a teacher out
     // mid-lesson. Over-reaching here would be worse than the bug being fixed.
-    expect(await storage.read(key: 'access_token'), isNotNull);
-    expect(await storage.read(key: 'refresh_token'), isNotNull);
+    expect(await storage.read(key: nativeSessionPersistKey()), _adapterSession);
   });
 
   test('a 500 on the retry also keeps the session intact', () async {
@@ -245,6 +245,6 @@ void main() {
     await handler.terminalCall;
 
     // A server fault says nothing about the caller's authorization.
-    expect(await storage.read(key: 'access_token'), isNotNull);
+    expect(await storage.read(key: nativeSessionPersistKey()), _adapterSession);
   });
 }

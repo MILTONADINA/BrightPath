@@ -43,6 +43,14 @@ export type InvoiceCreateContext = {
     tx: Prisma.TransactionClient,
     student: { id: string; organization_id: string | null },
   ) => Promise<void>;
+  /**
+   * Server-only hook run on the same transaction client right after the
+   * insert (FR-004: the bulk issue audit fact commits with the invoice).
+   */
+  afterInsert?: (
+    tx: Prisma.TransactionClient,
+    created: { id: string; organization_id: string | null },
+  ) => Promise<unknown>;
 };
 
 type ReplayCandidate = {
@@ -360,6 +368,10 @@ export async function createFinanceInvoiceSerialized(
       invoiceId: created.id,
       context: 'Created invoice',
       actorScope: scope,
+    });
+    await context.afterInsert?.(tx, {
+      id: created.id,
+      organization_id: lockedStudent.organization_id,
     });
     return created;
   });

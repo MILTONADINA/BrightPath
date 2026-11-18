@@ -4,47 +4,41 @@
  * communication, messaging, scheduling, grades, attendance, academic, etc.
  */
 
-import { Suspense } from "react";
+import { Suspense, lazy } from "react";
 import { RouteObject } from "react-router-dom";
 import { rbacRoute, createRBACRoute, RoleBasedLayout } from "./route-helpers";
+import {
+  sharedRoutesRemainder,
+  sharedRoutesOperations,
+} from "./shared.routes.operations";
+import { payrollRoutes } from "@/pages/staff/payroll/payroll.routes";
+import { routesInBuild } from "./release-profile-routes";
+import { RosterBatchRoutePage } from "@/pages/students/roster-batch/RosterBatchRoute";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 
 // All lazy-loaded page imports are centralized in shared.routes.imports.ts
 import {
-  DashboardPage, MonitoringDashboardDirect, MessageDetailPage,
-  Students, Staff, StaffDetails, StaffDetailsEdit, Departments, Settings, Reports, Analytics,
-  LibraryPage, Communication, HouseholdsPage, CommunicationHub,
-  StudentDetails, Calendar, ClassesManagement,
-  LibraryDashboard, OverdueBooks, BorrowingHistory,
-  ClassTimetable, TimetableViewer, TimetableGeneratorPage, ScheduleCreator, AdvancedScheduling,
-  AnnouncementsPage, SMSBroadcast,
-  InboxMessages, BroadcastLogsDashboard, CommunicationTemplatesManager,
-  SMSMessagingCenter, WhatsAppMessagingPage, DeliveryTrackingPage, MessagingChannelsPage, ConversationsPage,
-  NotificationCenter,
-  ReportCardGenerator, ClassGradeEntry, RubricsManager, ReportCardsGenerator, GradesManager, AssessmentDetail,
-  GradeVerificationPage, GradeScaleSnapshotPage,
-  AttendanceTracker, AttendanceStatsDashboard, AttendanceSessionDetail,
+  DashboardPage, MonitoringDashboardDirect, MessageDetailPage, Students, Staff, StaffDetails,
+  StaffDetailsEdit, Departments, Settings, Reports, Analytics, LibraryPage, Communication, HouseholdsPage,
+  CommunicationHub, StudentDetails, Calendar, ClassesManagement, LibraryDashboard, LibraryCatalogue,
+  OverdueBooks, BorrowingHistory, LibraryCopiesLicences, LibraryCirculationDesk, LibraryLossDamage,
+  LibraryFinesAppeals, ClassTimetable, TimetableViewer, TimetableAuthoring, TimetableGeneratorPage,
+  ScheduleCreator, AdvancedScheduling, AnnouncementsPage, SMSBroadcast, AnnouncementVersionsPage,
+  InboxMessages, BroadcastLogsDashboard, CommunicationTemplatesManager, SMSMessagingCenter,
+  WhatsAppMessagingPage, DeliveryTrackingPage, MessagingChannelsPage, ConversationsPage, NotificationCenter,
+  ReportCardGenerator, ClassGradeEntry, RubricsManager, ReportCardsGenerator, GradesManager,
+  AssessmentDetail, GradeVerificationPage, GradeScaleSnapshotPage, AttendanceTracker,
+  AttendanceStatsDashboard, AttendanceSessionDetail, AttendancePolicyAdmin, ConfiguredSessionMark,
   GradeLevelsManager, AcademicCalendarManager, AcademicDataManager, CourseCreditsPage, EnrollmentsManager,
-  AssessmentPolicyManager, AssessmentDefinitionForm,
-  CountriesManager, SecuritySettingsPage, AccessibilitySettings, NotificationPreferencesPage,
-  SessionManagement, LocaleSettingsPage, TranslationsManager, CountryPresetPage, ValidationRulesPage,
-  PrivacySettingsPage,
-  SessionManagementDashboard, ImpersonationAuditDashboard, MFASettingsPage, Profile, SubscriptionRequired,
-  ActivitiesDashboard, UsageTrackingPage, ActivityFeed,
-  CalendarEventsManager,
-  TransportDashboard, TransportFleet, TransportRouteManagement,
-  MedicalRecordsPage, ClinicVisitsPage,
-  ReportTemplatesManager,
-  AlumniDonations, AlumniManager,
-  AssignmentSubmissions, AssignmentsDashboard, DiscussionForums, ForumDetail,
-  EventAttendeesPage,
-  DormitoryManagement, BoardingDashboard,
-  SubjectCatalogManager, CourseMaterialsPage,
-  SharedResourcesDashboard,
-  StaffLeaveManagement,
-  HouseManagement, ClinicManagement,
-  MarkAttendance,
+  WithdrawLearnerPage, AssessmentPolicyManager, AssessmentDefinitionsPage, CountriesManager,
+  SecuritySettingsPage, AccessibilitySettings, NotificationPreferencesPage, SessionManagement,
+  LocaleSettingsPage, TranslationsManager, CountryPresetPage, ValidationRulesPage, PrivacySettingsPage,
+  SessionManagementDashboard, MFASettingsPage, Profile, SubscriptionRequired, AssignmentSubmissions,
+  AssignmentsDashboard, DiscussionForums, ForumDetail, QuizExaminerKeyView, MarkAttendance,
+  ModerationWorkspacePage, EmergencyConsolePage, DispatchStatusPage, CommunicationPreferencesPage,
 } from "./shared.routes.imports";
+// Feature 73: integrations settings, also the fixed delegated-OAuth return route (OAUTH_RETURN_ROUTE).
+const IntegrationsSettings = lazy(() => import("@/pages/settings/IntegrationsSettings"));
 
 // Universal route: RoleBasedLayout + Suspense, deliberately NO RBACRoute.
 const universalRoute = (path: string, Page: typeof MFASettingsPage): RouteObject => ({
@@ -104,6 +98,7 @@ export const sharedRoutes: RouteObject[] = [
         path: ":id/details",
         element: createRBACRoute("/students/:id/details", StudentDetails),
       },
+      { path: "roster-batch", element: createRBACRoute("/students/roster-batch", RosterBatchRoutePage) },
     ],
   },
   {
@@ -116,7 +111,8 @@ export const sharedRoutes: RouteObject[] = [
     ],
   },
   rbacRoute("/classes", ClassesManagement),
-  rbacRoute("/departments", Departments),
+  // FR-003 / O-13-1: absent from the release build (release-profile-routes.ts).
+  ...routesInBuild([rbacRoute("/departments", Departments)]),
   rbacRoute("/settings", Settings),
   rbacRoute("/reports", Reports),
   rbacRoute("/analytics", Analytics),
@@ -140,12 +136,16 @@ export const sharedRoutes: RouteObject[] = [
   // Library
   rbacRoute("/library", LibraryPage),
   rbacRoute("/library/dashboard", LibraryDashboard),
+  rbacRoute("/library/catalogue", LibraryCatalogue),
+  rbacRoute("/library/copies-licences", LibraryCopiesLicences), rbacRoute("/library/desk", LibraryCirculationDesk),
+  rbacRoute("/library/loss-damage", LibraryLossDamage), rbacRoute("/library/fines-appeals", LibraryFinesAppeals),
   rbacRoute("/library/overdue", OverdueBooks),
   rbacRoute("/library/borrowing-history", BorrowingHistory),
 
   // Scheduling
   rbacRoute("/scheduling/class-timetable", ClassTimetable),
   rbacRoute("/scheduling/timetable", TimetableViewer),
+  rbacRoute("/scheduling/timetable-authoring", TimetableAuthoring),
   rbacRoute("/scheduling/generator", TimetableGeneratorPage),
   {
     path: "/scheduling",
@@ -169,6 +169,12 @@ export const sharedRoutes: RouteObject[] = [
   // Communication
   rbacRoute("/communication/announcements", AnnouncementsPage),
   rbacRoute("/communication/sms-broadcast", SMSBroadcast),
+  rbacRoute("/communication/announcement-versions", AnnouncementVersionsPage),
+  // features/feature-09: emergency is a separate route, never linked from compose
+  rbacRoute("/communication/moderation", ModerationWorkspacePage),
+  rbacRoute("/communication/emergency", EmergencyConsolePage),
+  rbacRoute("/communication/dispatches/:id", DispatchStatusPage),
+  rbacRoute("/communication/preferences", CommunicationPreferencesPage),
 
   // Messaging
   rbacRoute("/messaging/inbox", InboxMessages),
@@ -198,6 +204,8 @@ export const sharedRoutes: RouteObject[] = [
   },
   rbacRoute("/lms/submissions", AssignmentSubmissions),
   rbacRoute("/lms/assignments", AssignmentsDashboard),
+  // Feature 71 examiner key view: no role route grant yet (deny by default).
+  rbacRoute("/lms/quiz-keys", QuizExaminerKeyView),
 
   // Grades
   rbacRoute("/grades/report-card-generator", ReportCardGenerator),
@@ -218,16 +226,21 @@ export const sharedRoutes: RouteObject[] = [
   rbacRoute("/attendance/stats", AttendanceStatsDashboard),
   // F-010: single attendance-session view ("View session" button)
   rbacRoute("/attendance/session/:id", AttendanceSessionDetail),
+  // Feature 31: policy (admin capability routes) and configured-session marking (admin + teacher)
+  rbacRoute("/attendance/policy", AttendancePolicyAdmin),
+  rbacRoute("/attendance/configured/mark", ConfiguredSessionMark),
+  rbacRoute("/teacher/attendance/configured", ConfiguredSessionMark),
 
   // Academic
   rbacRoute("/academic/grade-levels", GradeLevelsManager),
   rbacRoute("/academic/calendar", AcademicCalendarManager),
   rbacRoute("/academic/data", AcademicDataManager),
   rbacRoute("/academic/credits", CourseCreditsPage),
+  rbacRoute("/academic/enrollments/:enrolmentId/withdraw", WithdrawLearnerPage),
   rbacRoute("/academic/enrollments/:classId?", EnrollmentsManager),
   // BP-ASSESSMENT-POLICY-001 (publish/supersede) and BP-ASSESSMENT-DEFINE-001 (define)
   rbacRoute("/academic/assessment-policies", AssessmentPolicyManager),
-  rbacRoute("/academic/assessment-definitions", AssessmentDefinitionForm),
+  rbacRoute("/academic/assessment-definitions", AssessmentDefinitionsPage),
 
   // Settings
   rbacRoute("/settings/sessions", SessionManagement),
@@ -240,57 +253,16 @@ export const sharedRoutes: RouteObject[] = [
   rbacRoute("/settings/country", CountryPresetPage),
   rbacRoute("/settings/validation", ValidationRulesPage),
   rbacRoute("/settings/privacy", PrivacySettingsPage),
+  rbacRoute("/settings/integrations", IntegrationsSettings),
 
   // Security
   rbacRoute("/security/sessions", SessionManagementDashboard),
-  rbacRoute("/security/impersonation-audit", ImpersonationAuditDashboard),
+  // FR-016 / O-05-2: support impersonation is absent from release 1, so
+  // /security/impersonation-audit has no route entry (not merely denied).
   universalRoute("/security/mfa", MFASettingsPage),
   universalRoute("/profile", Profile),
   universalRoute("/subscription-required", SubscriptionRequired),
-  // Activities
-  rbacRoute("/activities/dashboard", ActivitiesDashboard),
-
-  // Analytics
-  rbacRoute("/analytics/activity-feed", ActivityFeed),
-  rbacRoute("/analytics/usage", UsageTrackingPage),
-
-  // Calendar
-  rbacRoute("/calendar/events", CalendarEventsManager),
-
-  // Transport
-  rbacRoute("/transport", TransportDashboard),
-  rbacRoute("/transport/routes", TransportRouteManagement),
-  rbacRoute("/transport/fleet", TransportFleet),
-
-  // Health
-  rbacRoute("/health/medical-records", MedicalRecordsPage),
-  rbacRoute("/health/clinic-visits", ClinicVisitsPage),
-
-  // Events
-  rbacRoute("/events/attendees", EventAttendeesPage),
-
-  // Boarding
-  rbacRoute("/boarding/dormitories", DormitoryManagement),
-  rbacRoute("/boarding", BoardingDashboard),
-
-  // Curriculum
-  rbacRoute("/curriculum/subjects", SubjectCatalogManager),
-  rbacRoute("/curriculum/materials", CourseMaterialsPage),
-
-  // Resources
-  rbacRoute("/resources/shared", SharedResourcesDashboard),
-
-  // Reports
-  rbacRoute("/reports/templates", ReportTemplatesManager),
-
-  // Alumni
-  rbacRoute("/alumni/donations", AlumniDonations),
-  rbacRoute("/alumni", AlumniManager),
-
-  // Staff
-  rbacRoute("/staff/leave", StaffLeaveManagement),
-
-  // Advanced Features
-  rbacRoute("/houses", HouseManagement),
-  rbacRoute("/clinic", ClinicManagement),
+  ...sharedRoutesOperations,
+  ...payrollRoutes, // feature 29: always registered, gated off inside each page
+  ...sharedRoutesRemainder,
 ];

@@ -380,7 +380,7 @@ describe('grades API', () => {
       const result = await fetchClassGrades('c1', 'sub1', 'a1');
 
       expect(result).toHaveLength(101);
-      expect(result.at(-1)?.id).toBe('g-tail');
+      expect(result[result.length - 1]?.id).toBe('g-tail');
       expect(mockGet).toHaveBeenNthCalledWith(2, '/grades', {
         params: {
           classId: 'c1',
@@ -471,7 +471,7 @@ describe('grades API', () => {
       const result = await fetchAssessments();
 
       expect(result).toHaveLength(101);
-      expect(result.at(-1)).toMatchObject({ id: 'a100' });
+      expect(result[result.length - 1]).toMatchObject({ id: 'a100' });
       expect(mockGet).toHaveBeenNthCalledWith(2, '/assessments', {
         params: { limit: 100, after: 'a99' },
       });

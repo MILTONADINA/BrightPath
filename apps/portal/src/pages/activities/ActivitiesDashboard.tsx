@@ -1,131 +1,137 @@
 /**
- * Activities Dashboard
- * View and manage extra-curricular activities
+ * Activities Dashboard (BPA-ACTIVITIES D4, features/feature-03-activities.md).
+ * Staff-only, through the canonical backend API. Hosts the read-only register
+ * plus the schedule (US-03.3), participation roster (US-03.2), results
+ * (US-03.4) and recognition review (US-03.5) panels as tabs. A result is
+ * selected for recognition review from the Results tab ("Review recognition",
+ * rendered only when ACTIVITY_RECOGNITION_PUBLISH is enabled). The media
+ * publication review (US-03.6) is its own route, MediaPublicationReviewPage.
+ *
+ * INV-TRUTH-003 and spec line 205: every mutation control renders only when
+ * `enabledOperations` contains its operation. OPEN QUESTION: the spec names no
+ * client-readable source for the release profile's enabled set, so it defaults
+ * to empty (deny by default) and, while it is empty, this page renders no
+ * publish, withdraw, schedule, enrol or record control.
  */
+import { useId, useState } from 'react';
+import Alert from '@mui/material/Alert';
+import Box from '@mui/material/Box';
+import Tab from '@mui/material/Tab';
+import Tabs from '@mui/material/Tabs';
+import Typography from '@mui/material/Typography';
+import {
+  NO_ENABLED_ACTIVITY_OPERATIONS,
+  type EnabledActivityOperations,
+  type RecognitionState,
+} from './activitiesApi';
+import ActivityRegister, { type ActivitySummary } from './ActivityRegister';
+import EventSchedulePanel from './EventSchedulePanel';
+import ParticipationRosterPanel from './ParticipationRosterPanel';
+import RecognitionReviewPanel from './RecognitionReviewPanel';
+import ResultsPanel from './ResultsPanel';
+import type { ReviewFactsLoader } from './publicationReview';
 
-import { useState } from "react";
-import SportsIcon from "@mui/icons-material/Sports";
-import { ErrorState } from "@/components/shared/ErrorState";
-import GroupsIcon from "@mui/icons-material/Groups";
-import PersonIcon from "@mui/icons-material/Person";
-import EventIcon from "@mui/icons-material/Event";
-import CircularProgress from "@mui/material/CircularProgress";
-import { PageHeader } from "@/components/shared/PageHeader";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Badge } from "@/components/ui/badge";
-import { useActivities, useActivitiesStats } from "@/hooks/useActivities";
-import { ActivityRegisterControls } from "@/pages/admin/ActivityRegisterControls";
+export { fetchActivityPage } from './ActivityRegister';
+export type { ActivityPage, ActivitySummary } from './ActivityRegister';
 
-import Box from "@mui/material/Box";
+const TABS = ['Register', 'Schedule', 'Participation', 'Results', 'Recognition review'] as const;
+type TabName = (typeof TABS)[number];
 
-interface Activity { id: string; activity_name: string; activity_type?: string; status?: string; max_members?: number; location?: string; _count?: { activity_participation: number }; }
+interface Props {
+  enabledOperations?: EnabledActivityOperations;
+  /** Result whose recognition is under review at first render; none by default. */
+  reviewResultId?: string | null;
+  loadRecognitionFacts?: ReviewFactsLoader;
+}
 
-export default function ActivitiesDashboard() {
-  const [page, setPage] = useState(1);
-  const [search, setSearch] = useState("");
-  const [category, setCategory] = useState("");
-  const activitiesQuery = useActivities({
-    page,
-    limit: 25,
-    search: search || undefined,
-    category: category || undefined,
-  });
-  const statsQuery = useActivitiesStats();
-  const { data: activitiesPage } = activitiesQuery;
-  const isLoading = activitiesQuery.isLoading || statsQuery.isLoading;
-  const error = activitiesQuery.error || statsQuery.error;
-
-  if (isLoading) {
-    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
-  }
-
-
-  // Error state
-  if (error) {
-    return (
-      <ErrorState
-        error={error}
-        title="Failed to load"
-        message="Please try again or contact support."
-        retry={() => void Promise.all([activitiesQuery.refetch(), statsQuery.refetch()])}
-      />
-    );
-  }
-  const typedActivities = (activitiesPage?.data || []) as Activity[];
-  const stats = statsQuery.data;
-  const sports = stats?.activitiesByType
-    .filter((row) => row.activity_type === "sport" || row.activity_type === "sports")
-    .reduce((total, row) => total + row._count, 0) ?? 0;
-
-  const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { active: "success", inactive: "outline", completed: "secondary" };
-  const typeColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { sport: "secondary", club: "secondary", art: "secondary", music: "warning" };
+export default function ActivitiesDashboard({
+  enabledOperations = NO_ENABLED_ACTIVITY_OPERATIONS,
+  reviewResultId = null,
+  loadRecognitionFacts,
+}: Props) {
+  const baseId = useId();
+  const [tab, setTab] = useState<TabName>('Register');
+  const [activity, setActivity] = useState<ActivitySummary | null>(null);
+  const [review, setReview] = useState<{ id: string; state: RecognitionState | null } | null>(
+    reviewResultId ? { id: reviewResultId, state: null } : null,
+  );
+  const tabId = (name: TabName) => `${baseId}-tab-${TABS.indexOf(name)}`;
+  const panelId = (name: TabName) => `${baseId}-panel-${TABS.indexOf(name)}`;
 
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-      <PageHeader title="Activities Dashboard" description="View and manage extra-curricular activities" />
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3, p: 2 }}>
+      <Typography variant="h5" component="h1">
+        Activities
+      </Typography>
 
-      <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
-        <Card>
-          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Activities</CardTitle>
-            <EventIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
-          </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats?.totalActivities ?? 0}</Box></CardContent>
-        </Card>
-        <Card>
-          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Active</CardTitle>
-            <GroupsIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
-          </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{stats?.activeActivities ?? 0}</Box></CardContent>
-        </Card>
-        <Card>
-          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Sports</CardTitle>
-            <SportsIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
-          </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{sports}</Box></CardContent>
-        </Card>
-        <Card>
-          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Participants</CardTitle>
-            <PersonIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
-          </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'orange.600' }}>{stats?.totalParticipation ?? 0}</Box></CardContent>
-        </Card>
+      <Alert severity="info">
+        Publication of results, recognition and media is disabled in this release. Activity records
+        stay private to the school.
+      </Alert>
+
+      {activity ? (
+        <Typography color="text.secondary" sx={{ overflowWrap: 'anywhere' }}>
+          Showing schedule and roster for: {activity.activity_name}
+        </Typography>
+      ) : null}
+
+      <Tabs
+        value={tab}
+        onChange={(_event, value: TabName) => setTab(value)}
+        aria-label="Activity sections"
+        variant="scrollable"
+        allowScrollButtonsMobile
+      >
+        {TABS.map((name) => (
+          <Tab key={name} value={name} label={name} id={tabId(name)} aria-controls={panelId(name)} />
+        ))}
+      </Tabs>
+
+      <Box role="tabpanel" id={panelId(tab)} aria-labelledby={tabId(tab)}>
+        {tab === 'Register' ? (
+          <ActivityRegister
+            selectedId={activity?.id ?? null}
+            onSelect={(next) => {
+              setActivity(next);
+              setTab('Schedule');
+            }}
+          />
+        ) : null}
+        {tab === 'Schedule' ? (
+          <EventSchedulePanel activityId={activity?.id ?? null} enabledOperations={enabledOperations} />
+        ) : null}
+        {tab === 'Participation' ? (
+          <ParticipationRosterPanel
+            activityId={activity?.id ?? null}
+            enabledOperations={enabledOperations}
+          />
+        ) : null}
+        {tab === 'Results' ? (
+          <ResultsPanel
+            enabledOperations={enabledOperations}
+            onReviewRecognition={(id, state) => {
+              setReview({ id, state });
+              setTab('Recognition review');
+            }}
+          />
+        ) : null}
+        {tab === 'Recognition review' ? (
+          review ? (
+            <RecognitionReviewPanel
+              key={review.id}
+              resultId={review.id}
+              recognitionState={review.state}
+              enabledOperations={enabledOperations}
+              loadReviewFacts={loadRecognitionFacts}
+            />
+          ) : (
+            <Alert severity="info">
+              No result is under recognition review. Results stay private unless a separate,
+              reviewed recognition is published.
+            </Alert>
+          )
+        ) : null}
       </Box>
-
-      <ActivityRegisterControls
-        search={search}
-        category={category}
-        meta={activitiesPage?.meta}
-        onSearchChange={(value) => { setSearch(value); setPage(1); }}
-        onCategoryChange={(value) => { setCategory(value); setPage(1); }}
-        onPageChange={setPage}
-      />
-
-      <Card>
-        <CardHeader><CardTitle>Activities</CardTitle><CardDescription>{typedActivities.length} of {activitiesPage?.meta.total ?? 0} matching activities</CardDescription></CardHeader>
-        <CardContent>
-          {typedActivities.length > 0 ? (
-            <Table>
-              <TableHeader><TableRow><TableHead>Name</TableHead><TableHead>Type</TableHead><TableHead>Location</TableHead><TableHead sx={{ textAlign: 'center' }}>Capacity</TableHead><TableHead sx={{ textAlign: 'center' }}>Status</TableHead></TableRow></TableHeader>
-              <TableBody>
-                {typedActivities.map((act) => (
-                  <TableRow key={act.id}>
-                    <TableCell sx={{ fontWeight: 500 }}>{act.activity_name}</TableCell>
-                    <TableCell><Badge variant={typeColors[act.activity_type || ""]}>{act.activity_type || "Other"}</Badge></TableCell>
-                    <TableCell>{act.location || "-"}</TableCell>
-                    <TableCell sx={{ textAlign: 'center' }}>{act.max_members || "-"}</TableCell>
-                    <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[act.status || ""]}>{act.status || "active"}</Badge></TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          ) : (<Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}><SportsIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} /><p>No activities</p></Box>)}
-        </CardContent>
-      </Card>
     </Box>
   );
 }

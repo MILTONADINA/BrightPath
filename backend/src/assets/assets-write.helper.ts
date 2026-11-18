@@ -16,6 +16,12 @@ import {
 import { ASSET_ADMIN_ROLES } from './assets-policy.roles';
 import { AssetsReadsService } from './assets-reads.service';
 import { executeAssetTransfers } from './assets-transfer-execution.helper';
+import { withAssetIdentityGuard } from './assets-identity.helper';
+import { assertCategoryOperable } from './asset-category-policy.helper';
+import { DomainException, ErrorCode } from '../common/errors';
+import { recordRegistrationAcquisition } from './asset-acquisition.helper';
+import { recordOpeningCondition } from './asset-condition.helper';
+import { assertReturnToServiceAllowed } from './asset-return-to-service.guard';
 
 export async function createScopedAsset(
   prisma: PrismaService,
@@ -44,28 +50,75 @@ export async function createScopedAsset(
     ASSET_ADMIN_ROLES,
     'that asset school',
   );
-  return prisma.assets.create({
-    data: {
-      asset_name: data.asset_name,
-      description: data.description,
-      asset_code:
-        data.asset_code ||
-        `AST-${Date.now().toString(36)}-${globalThis.crypto.randomUUID().slice(0, 6)}`,
+  // FR-001 + FR-003 (BP-BLUEPRINT-0749/0750-001): an asset is registered only
+  // under an enabled class with a complete, in-window category policy.
+  await assertCategoryOperable(
+    prisma,
+    tenantId,
+    fks.asset_category_id,
+    fks.organization_id,
+  );
+  return withAssetIdentityGuard(
+    prisma,
+    tenantId,
+    fks.organization_id,
+    {
+      barcode: assetData.barcode as string | undefined,
       serial_number: data.serial_number,
-      manufacturer: data.manufacturer,
-      model: data.model,
-      purchase_date: data.purchase_date,
-      purchase_price: purchasePrice,
-      current_value: data.current_value,
-      supplier: (assetData.supplier as string | undefined) ?? undefined,
-      location: data.location,
-      status: data.status || 'available',
-      condition,
-      asset_category_id: fks.asset_category_id,
-      organization_id: fks.organization_id,
-      tenant_id: tenantId,
     },
-  });
+    () =>
+      prisma.$transaction(async (tx) => {
+        const asset = await tx.assets.create({
+          data: {
+            asset_name: data.asset_name,
+            description: data.description,
+            asset_code:
+              data.asset_code ||
+              `AST-${Date.now().toString(36)}-${globalThis.crypto.randomUUID().slice(0, 6)}`,
+            serial_number: data.serial_number,
+            barcode: assetData.barcode as string | undefined,
+            manufacturer: data.manufacturer,
+            model: data.model,
+            purchase_date: data.purchase_date,
+            purchase_price: purchasePrice,
+            purchase_currency:
+              (assetData.purchase_currency as string | undefined) ?? null,
+            supplier: (assetData.supplier as string | undefined) ?? undefined,
+            location: data.location,
+            status: data.status || 'available',
+            condition,
+            asset_category_id: fks.asset_category_id,
+            organization_id: fks.organization_id,
+            // FR-008: the registering leaf is the legal owner; custody moves later never do.
+            legal_owner_organization_id: fks.organization_id,
+            tenant_id: tenantId,
+          },
+        });
+        // FR-004 (BP-BLUEPRINT-0751-001): the identity is bound to its
+        // acquisition record and its OPENING condition/location version in the
+        // same transaction, so no asset exists without either.
+        await recordRegistrationAcquisition(tx, {
+          tenantId,
+          organizationId: fks.organization_id,
+          assetId: asset.id,
+          actorId: userId,
+          purchaseDate: asset.purchase_date,
+          purchasePrice: asset.purchase_price,
+          purchaseCurrency: asset.purchase_currency,
+          supplier: asset.supplier,
+          warrantyExpiry: asset.warranty_expiry,
+        });
+        await recordOpeningCondition(tx, {
+          tenantId,
+          organizationId: fks.organization_id,
+          assetId: asset.id,
+          actorId: userId,
+          condition: asset.condition,
+          location: asset.location,
+        });
+        return asset;
+      }),
+  );
 }
 
 export async function updateScopedAsset(
@@ -83,6 +136,8 @@ export async function updateScopedAsset(
     ASSET_ADMIN_ROLES,
   );
   const fk = data as Record<string, unknown>;
+  assertNoInPlaceConditionWrite(fk);
+  await assertReturnToServiceAllowed(prisma, existing, fk.status); // FR-006
   await assertAssetFksInTenant(prisma, tenantId, {
     asset_category_id: fk.asset_category_id as string | undefined,
     organization_id: fk.organization_id as string | undefined,
@@ -97,14 +152,52 @@ export async function updateScopedAsset(
       'that destination asset school',
     );
   }
-  return prisma.assets.update({
-    where: {
-      id,
-      tenant_id: tenantId,
-      organization_id: existing.organization_id,
+  return withAssetIdentityGuard(
+    prisma,
+    tenantId,
+    existing.organization_id,
+    {
+      asset_code: fk.asset_code as string | undefined,
+      barcode: fk.barcode as string | undefined,
+      serial_number: fk.serial_number as string | undefined,
     },
-    data: { ...data, updated_at: new Date() },
-  });
+    () =>
+      prisma.assets.update({
+        where: {
+          id,
+          tenant_id: tenantId,
+          organization_id: existing.organization_id,
+        },
+        data: { ...withoutDerivedAssetFields(data), updated_at: new Date() },
+      }),
+    existing.id,
+  );
+}
+
+/**
+ * FR-004 (BP-BLUEPRINT-0751-001): condition and location change only by
+ * appending a version (asset-condition.helper.ts). UpdateAssetDto already
+ * refuses both keys; this refuses them again at the persistence boundary so no
+ * other caller of the generic update can overwrite them in place.
+ */
+export function assertNoInPlaceConditionWrite(
+  data: Record<string, unknown>,
+): void {
+  if (data.condition !== undefined || data.location !== undefined) {
+    throw new DomainException(
+      ErrorCode.ASSET_CONDITION_APPEND_ONLY,
+      'Condition and location change only through POST /assets/:id/condition-events.',
+    );
+  }
+}
+
+/** FR-005: `current_value`/`photo_url` are never client writable; the DTOs
+ * refuse them and this strips them again at the persistence boundary. */
+export function withoutDerivedAssetFields(
+  data: Prisma.assetsUpdateInput,
+): Prisma.assetsUpdateInput {
+  const { current_value: _value, photo_url: _photo, ...writable } = data;
+  return writable;
 }
 
 export async function removeScopedAsset(
@@ -120,13 +213,34 @@ export async function removeScopedAsset(
     userId,
     ASSET_ADMIN_ROLES,
   );
-  return prisma.assets.deleteMany({
-    where: {
-      id,
-      tenant_id: tenantId,
-      organization_id: existing.organization_id,
-    },
-  });
+  try {
+    return await prisma.assets.deleteMany({
+      where: {
+        id,
+        tenant_id: tenantId,
+        organization_id: existing.organization_id,
+      },
+    });
+  } catch (err) {
+    // FR-004/FR-017: acquisition, condition and custody records are retained
+    // (ON DELETE RESTRICT); an asset with history is never hard-deleted.
+    if (isForeignKeyViolation(err)) {
+      throw new DomainException(
+        ErrorCode.ASSET_HISTORY_RETAINED,
+        'This asset has recorded history and cannot be deleted.',
+      );
+    }
+    throw err;
+  }
+}
+
+function isForeignKeyViolation(err: unknown): boolean {
+  return (
+    typeof err === 'object' &&
+    err !== null &&
+    'code' in err &&
+    err.code === 'P2003'
+  );
 }
 
 export async function assignScopedAsset(

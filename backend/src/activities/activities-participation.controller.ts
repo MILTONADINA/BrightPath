@@ -37,11 +37,13 @@ import { requireActorId } from '../common/require-actor-id';
 /**
  * Activities Participation Controller (split from ActivitiesController)
  */
+import { EffectCardinality } from './activities-operations';
 @ApiTags('Activities')
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('activities')
+@EffectCardinality('ZERO_OR_ONE')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class ActivitiesParticipationController {
   constructor(private readonly activitiesService: ActivitiesService) {}

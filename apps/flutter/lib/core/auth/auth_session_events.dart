@@ -42,13 +42,17 @@ extension AuthSessionEvents on AuthNotifier {
 
     _hydrationGeneration++;
     await _clearTokens();
-    // Cached-read wipe only: unsynced operations remain owner-fenced.
+    // Cached-read wipe plus conduct-draft rows and keys (US-60.8): unsynced
+    // operations remain owner-fenced.
     // ignore: invalid_use_of_protected_member
-    await wipeOfflineData(ref);
+    await wipeOfflineDataAndConductDrafts(ref);
     // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
     state = state.signedOut();
     // ignore: invalid_use_of_protected_member
     ref.invalidate(syncStateProvider);
+    // FR-005/FR-011: stop crash capture, purge queued envelopes, close the SDK.
+    // withdraw() is idempotent and never throws, so sign-out is unchanged.
+    unawaited(CrashConsentQueue.instance.withdraw());
     SentryService.setUser();
   }
 }

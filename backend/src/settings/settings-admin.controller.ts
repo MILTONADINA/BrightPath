@@ -14,6 +14,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { SettingsAuditLogsQueryDto } from './dto/settings-audit-logs-query.dto';
 import { requireTenantId } from '../common/require-tenant-id';
+import { AuditDisclosureGuard, AuditDisclosureRoute } from '../audit/audit-disclosure.guard';
 
 @ApiTags('Settings')
 @ApiBearerAuth('supabase-jwt')
@@ -54,6 +55,8 @@ export class SettingsAdminController {
   }
 
   @Get('audit-logs')
+  @UseGuards(AuditDisclosureGuard)
+  @AuditDisclosureRoute({ route: 'GET /settings/audit-logs', scope: 'tenant' })
   @ApiOperation({ summary: 'Get audit logs' })
   @ApiResponse({ status: 200, description: 'List of audit logs' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })

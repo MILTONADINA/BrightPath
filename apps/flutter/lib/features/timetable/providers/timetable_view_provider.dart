@@ -1,15 +1,14 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/api_client.dart';
-import '../../../core/api/self_scope.dart';
 import '../../../core/auth/auth_service.dart';
 import '../../../core/auth/role_implications.dart';
 import '../../../core/database/database_provider.dart';
-import '../../../core/offline/offline_error.dart';
 import '../data/timetable_cache.dart';
-import 'timetable_page_loader.dart';
+import 'timetable_current_sync.dart';
 
-/// Administrative roles that need the tenant-wide entries feed.
+/// Administrative roles that read the school-scope view (`scope=school`);
+/// historically the tenant-wide entries feed.
 ///
 /// INV-CONTRACT-006: this mirrors the backend's own `TIMETABLE_READ_ROLES`
 /// (`backend/src/timetable/timetable-policy.roles.ts`, enforced by
@@ -31,20 +30,20 @@ const _administrativeTimetableRoles = <String>{
 bool hasAdministrativeTimetableRole(Iterable<String> roles) =>
     roles.any(_administrativeTimetableRoles.contains);
 
-/// Timetable rows for the signed-in user, resolved by role:
-/// - teacher → their server-derived weekly schedule, which also backs the
-///   teacher dashboard schedule card.
-/// - administrative staff → the tenant entries feed (`GET /timetables/entries`).
-/// - student → their own class section's weekly schedule from the active
-///   timetable (resolve `class_section_id`, then
-///   `GET /timetables/class/:id/schedule`).
+/// The current timetable for the signed-in user (FR-013, FR-014, FR-016).
 ///
-/// Previously this always called the staff-only entries feed, so every student
-/// got a hard 403. `getClassSchedule` returns the identical nested shape
-/// (`subjects` + `staff.profiles`) as `/timetables/entries`, so the screen
-/// renders both without change. Parents have no class section of their own and
-/// the class-schedule route is student-scoped, so they get a calm empty
-/// schedule rather than a 403.
+/// Every role reads `GET /timetables/current`, the projection of the ONE
+/// currently published (or superseding) version; the server applies the view
+/// capability and relationship re-check and answers revoked or foreign
+/// requests with the same generic `TIMETABLE.NO_PUBLISHED_VERSION`.
+/// - administrative staff ask for the school scope (`scope=school`);
+/// - every other role asks for its own projection (`scope=mine`);
+/// - a parent-only account has no own timetable and this endpoint has no
+///   child selector, so the guardian view stays disabled (generic
+///   "unavailable", no request) until the spec names that operation.
+///
+/// The offline copy is kept per user, school and feed kind, in custody: see
+/// [syncCurrentTimetable] and [timetableFeedAfterFailure].
 final timetableFeedProvider =
     FutureProvider.autoDispose<TimetableFeed>((ref) async {
   final api = ref.read(apiClientProvider);
@@ -68,9 +67,10 @@ final timetableFeedProvider =
               : isTeacher
                   ? 'teacher'
                   : 'other';
-  final feedScope = userId == null
-      ? null
-      : '$userId:${organizationId ?? 'no-organization'}:$feedKind';
+  if (userId == null || tenantId == null || feedKind == 'parent') {
+    return const TimetableFeed.blocked(TimetableFeedStatus.unavailable);
+  }
+  final feedScope = '$userId:${organizationId ?? 'no-organization'}:$feedKind';
   bool requestIsCurrent() {
     if (!ref.mounted) return false;
     final current = ref.read(authProvider);
@@ -79,66 +79,19 @@ final timetableFeedProvider =
         current.organizationId == organizationId;
   }
 
-  try {
-    List<Map<String, dynamic>> rows;
-    if (isAdministrativeStaff && !isStudent && !isParent) {
-      // Tenant-wide administration keeps the complete entries view, including
-      // when the same account also carries a teacher role.
-      rows = await loadAllTimetableEntries(api);
-    } else if (isTeacher && !isStudent && !isParent) {
-      if (userId == null) {
-        rows = const <Map<String, dynamic>>[];
-      } else {
-        final response = await api.get<dynamic>(
-          '/timetables/teacher/$userId/schedule',
-        );
-        rows = requireCompleteTimetableSchedule(response.data, 'teacher');
-      }
-    } else if (isStudent && userId != null) {
-      final classSectionId = await resolveOwnClassSectionId(api, userId);
-      if (classSectionId == null) {
-        rows = const <Map<String, dynamic>>[];
-      } else {
-        final response = await api
-            .get<dynamic>('/timetables/class/$classSectionId/schedule');
-        rows = requireCompleteTimetableSchedule(response.data, 'class');
-      }
-    } else {
-      rows = const <Map<String, dynamic>>[];
-    }
-    if (!requestIsCurrent()) {
-      return const TimetableFeed.live(<Map<String, dynamic>>[]);
-    }
-    // Offline-first (rule 6): cache the fresh schedule so it still renders when
-    // the device later drops to no connectivity.
-    if (tenantId != null && feedScope != null) {
-      await cacheTimetableRows(
-        dao,
-        tenantId,
-        rows,
-        feedScope: feedScope,
-      );
-    }
-    if (!requestIsCurrent()) {
-      return const TimetableFeed.live(<Map<String, dynamic>>[]);
-    }
-    return TimetableFeed.live(rows);
-  } on Object catch (e) {
-    if (!requestIsCurrent()) {
-      return const TimetableFeed.live(<Map<String, dynamic>>[]);
-    }
-    // Connectivity failure → serve the last-synced schedule instead of the
-    // 'Failed to load timetable' error on a mandated offline daily-reference.
-    if (tenantId != null && feedScope != null && isOfflineDioError(e)) {
-      final cached = await readCachedTimetable(
-        dao,
-        tenantId,
-        feedScope: feedScope,
-      );
-      if (cached.cachedAt != null) return cached;
-    }
-    rethrow;
+  final feed = await syncCurrentTimetable(
+    api: api,
+    dao: dao,
+    tenantId: tenantId,
+    feedScope: feedScope,
+    scope: feedKind == 'staff' ? 'school' : 'mine',
+    now: DateTime.now().toUtc(),
+    isCurrent: requestIsCurrent,
+  );
+  if (!requestIsCurrent()) {
+    return const TimetableFeed.live(<Map<String, dynamic>>[]);
   }
+  return feed;
 });
 
 /// Rows-only compatibility view used by the teacher dashboard and existing

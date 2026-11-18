@@ -22,7 +22,7 @@ import { fetchAllAcademicCourseRefs, fetchAllAcademicPrograms } from './academic
 // ============================================================================
 
 export interface ProgramRef {
-  id?: string;
+  id: string;
   name: string;
 }
 

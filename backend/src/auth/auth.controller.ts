@@ -19,10 +19,15 @@ import { PrismaService } from '../prisma/prisma.service';
 import { SecurityService } from '../security/security.service';
 import { CheckPermissionDto } from './dto/auth.dto';
 import { AllowWithoutMfa } from './allow-without-mfa.decorator';
-import { evaluatePermissionCheck } from './permission-check.policy';
+import { evaluateReleaseAwarePermissionCheck } from './release-operation-permission-check.helper';
 import { resolvePermissionCheckRoles } from './auth-permission-target.helper';
 import { readCurrentUserAuthority } from './current-user-authority.helper';
 import { CurrentUserRolesResponseDto } from './dto/current-user-roles-response.dto';
+import {
+  ProjectResponseOnto,
+  ProjectedResponse,
+} from '../common/validation/response-projection';
+import { ApiDtoErrorsPermissionCheckResponseDto } from './dto/auth-common-response.dto';
 
 interface AuthenticatedRequest extends Request {
   user: { sub: string; tenant_id?: string };
@@ -51,6 +56,7 @@ export class AuthController {
   @AllowWithoutMfa()
   @Post('permissions/check')
   @ApiOperation({ summary: 'Check user permission' })
+  @ProjectedResponse(ApiDtoErrorsPermissionCheckResponseDto, { created: true }) // POST without @HttpCode answers 201 (INV-CONTRACT-032)
   async checkPermission(
     @Request() req: AuthenticatedRequest,
     @Body() data: CheckPermissionDto,
@@ -70,7 +76,7 @@ export class AuthController {
         callerRows,
         { callerId, tenantId, userId: data.userId },
       );
-      const allowed = evaluatePermissionCheck(userRoles, {
+      const allowed = evaluateReleaseAwarePermissionCheck(userRoles, {
         action: data.action,
         entityType: data.entityType,
       });
@@ -88,6 +94,7 @@ export class AuthController {
   @Get('roles')
   @ApiOperation({ summary: 'Get the current user roles' })
   @ApiOkResponse({ type: CurrentUserRolesResponseDto })
+  @ProjectResponseOnto(CurrentUserRolesResponseDto)
   async getCurrentUserRoles(@Request() req: AuthenticatedRequest) {
     try {
       const userId = req.user.sub;

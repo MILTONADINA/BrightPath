@@ -49,7 +49,7 @@
   "selectAssessmentLabel": "Chagua tathmini", "noStudentsEnrolled": "Hakuna wanafunzi walioandikishwa",
   "selectClass": "Chagua darasa", "noAssessmentsForClass": "Hakuna tathmini za darasa hili",
   "assessmentOption": "{name} ({subject}kiwango cha juu: {maxMarks})", "studentsGraded": "Wanafunzi {filledCount} kati ya {totalCount} wamewekewa alama",
-  "saveGrades": "Hifadhi alama", "addRemarks": "Ongeza maoni",
+  "saveGrades": "Hifadhi alama", "addRemarks": "Ongeza maoni", "gradeNotEntered": "Haijaingizwa",
   "optionalRemarks": "Maoni ya hiari...", "mondayShort": "Jtn",
   "tuesdayShort": "Jnn", "wednesdayShort": "Jtn",
   "thursdayShort": "Alh", "fridayShort": "Ijm",

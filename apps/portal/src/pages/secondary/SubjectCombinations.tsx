@@ -7,7 +7,7 @@ import LayersIcon from "@mui/icons-material/Layers";
 import PeopleIcon from "@mui/icons-material/People";
 import SearchIcon from "@mui/icons-material/Search";
 
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -25,7 +25,6 @@ import { alpha } from "@mui/material/styles";
 const SubjectCombinations: React.FC = () => {
   const { profile } = useAuth();
   const tenantId = profile?.tenant_id;
-  const _queryClient = useQueryClient();
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [selectedStream, setSelectedStream] = useState<string>('all');
   const [searchTerm, setSearchTerm] = useState('');

@@ -12,7 +12,7 @@ import { PageHeader } from "@/components/shared/PageHeader";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import { useAccessibility, type AccessibilityPreferences } from "@/hooks/useAccessibility";
+import { useAccessibility, type UiAccessibilityPreferences } from "@/hooks/useAccessibility";
 
 import Box from "@mui/material/Box";
 
@@ -34,7 +34,7 @@ export default function AccessibilitySettings() {
       />
     );
   }
-  const handleToggle = (key: keyof AccessibilityPreferences) => {
+  const handleToggle = (key: Exclude<keyof UiAccessibilityPreferences, "id">) => {
     updatePreference({ [key]: !preferences[key] });
   };
 

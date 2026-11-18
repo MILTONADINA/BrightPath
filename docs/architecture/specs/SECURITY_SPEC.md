@@ -228,6 +228,33 @@ absolute lifetime and is bounded by the login throttle. No other route inherits
 this exemption. Proof: the session-ceremony idempotency tests in
 `backend/src/auth/bff-web-session.http.spec.ts`.
 
+Video-provider exemption (feature 72). Three routes also carry
+`@SkipIdempotency()` because the global response cache would store or replay
+the wrong body:
+
+- `POST /lms/lessons` (`lms-video-lessons.controller.ts`) replays the current
+  reconciliation state from its durable scheduling intent, not a cached HTTP body.
+- `POST /lms/lessons/:id/join` issues a personal short-lived handoff that must
+  not be stored in plaintext in the response cache.
+- `POST /integrations/video/webhooks/:accountRef` is an unauthenticated
+  provider callback. Callers share no principal, and a cached body would replay
+  one account's acknowledgement to another. Replay safety is the provider
+  event id inside the signed body.
+
+Each of these still requires its own idempotency control (the lesson
+`Idempotency-Key` guard, or the webhook's provider event id). No other video
+route inherits the exemption.
+
+Replay-declared routes (feature 56) also carry `@SkipIdempotency()` so the
+method-keyed interceptor cannot reserve a second identity. Their replay is the
+intent primitive (`x-brightpath-replay`), not an exemption from idempotency.
+The privacy export redeem routes `POST /privacy/rights-cases/:id/access-export/capabilities`
+and `POST /privacy/rights-exports/redeem` (feature 83) carry `@SkipIdempotency()`
+because the capability is single-use: a shared interceptor cache would replay
+export bytes to a later caller. Redemption itself refuses a spent capability
+(`RIGHTS.EXPORT.CAPABILITY_INVALID` / `RIGHTS.EXPORT.ISSUE_REPLAYED`). Grants
+for those routes are empty until OWNER-GRANT-001.
+
 Expected implementation and evidence surfaces include
 `backend/src/common/interceptors/idempotency.interceptor.ts`, its behavioral
 spec, `backend/prisma/schema.prisma` (`idempotency_keys`), and the ordered

@@ -22,12 +22,12 @@ const wrap = (ui: React.ReactElement) => render(
 
 describe('TimedOutView', () => {
   it('renders TimedOutView without crashing', () => {
-    const { container } = wrap(<TimedOutView onCompleteSetup={undefined as any} onLogout={undefined as any} />);
+    const { container } = wrap(<TimedOutView onCompleteSetup={undefined as any} onContactSupport={vi.fn()} onLogout={undefined as any} />);
     expect(container).toBeTruthy();
   });
 
   it('renders NoRolesView without crashing', () => {
-    const { container } = wrap(<NoRolesView onContactSupport={undefined as any} onLogout={undefined as any} />);
+    const { container } = wrap(<NoRolesView onCompleteSetup={vi.fn()} onContactSupport={undefined as any} onLogout={undefined as any} />);
     expect(container).toBeTruthy();
   });
 });

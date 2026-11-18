@@ -52,47 +52,47 @@
    {
     "requirement": "BP-EMPLOYMENT-CONVERSION-001",
     "acceptance": "BP-EMPLOYMENT-CONVERSION-AC-001",
-    "anchor": "JEST-CASE backend/src/common/graph-recruitment-policy-helper.spec.ts::policy: BP-EMPLOYMENT-CONVERSION-AC-001: Retry onboarding after ambiguous response and changed authority"
+    "anchor": "JEST-CASE backend/src/recruitment/recruitment-policy.helper.spec.ts::policy: BP-EMPLOYMENT-CONVERSION-AC-001: Retry onboarding after ambiguous response and changed authority"
    },
    {
     "requirement": "BP-EMPLOYMENT-OFFER-001",
     "acceptance": "BP-EMPLOYMENT-OFFER-AC-001",
-    "anchor": "JEST-CASE backend/src/common/graph-recruitment-policy-helper.spec.ts::policy: BP-EMPLOYMENT-OFFER-AC-001: Race accept/withdraw/reject with lost response"
+    "anchor": "JEST-CASE backend/src/recruitment/recruitment-policy.helper.spec.ts::policy: BP-EMPLOYMENT-OFFER-AC-001: Race accept/withdraw/reject with lost response"
    },
    {
     "requirement": "BP-RECRUITMENT-ASSESSMENT-RIGHTS-001",
     "acceptance": "BP-RECRUITMENT-ASSESSMENT-RIGHTS-AC-001",
-    "anchor": "JEST-CASE backend/src/common/graph-recruitment-policy-helper.spec.ts::policy: BP-RECRUITMENT-ASSESSMENT-RIGHTS-AC-001: Interviewers use the same approved criterion version and minimized notes"
+    "anchor": "JEST-CASE backend/src/recruitment/recruitment-policy.helper.spec.ts::policy: BP-RECRUITMENT-ASSESSMENT-RIGHTS-AC-001: Interviewers use the same approved criterion version and minimized notes"
    },
    {
     "requirement": "BP-RECRUITMENT-CRITERIA-001",
     "acceptance": "BP-RECRUITMENT-CRITERIA-AC-001",
-    "anchor": "JEST-CASE backend/src/common/graph-recruitment-policy-helper.spec.ts::policy: BP-RECRUITMENT-CRITERIA-AC-001: Publish a requisition only when versioned job purpose, essential criteria, location/terms"
+    "anchor": "JEST-CASE backend/src/recruitment/recruitment-policy.helper.spec.ts::policy: BP-RECRUITMENT-CRITERIA-AC-001: Publish a requisition only when versioned job purpose, essential criteria, location/terms"
    },
    {
     "requirement": "BP-RECRUITMENT-DATA-MINIMIZATION-001",
     "acceptance": "BP-RECRUITMENT-DATA-MINIMIZATION-AC-001",
-    "anchor": "JEST-CASE backend/src/common/graph-recruitment-policy-helper.spec.ts::policy: BP-RECRUITMENT-DATA-MINIMIZATION-AC-001: Without field-specific necessity/timing/reviewer/fairness authority, protected traits, photo"
+    "anchor": "JEST-CASE backend/src/recruitment/recruitment-policy.helper.spec.ts::policy: BP-RECRUITMENT-DATA-MINIMIZATION-AC-001: Without field-specific necessity/timing/reviewer/fairness authority, protected traits, photo"
    },
    {
     "requirement": "BP-RECRUITMENT-HUMAN-DECISION-001",
     "acceptance": "BP-RECRUITMENT-HUMAN-DECISION-AC-001",
-    "anchor": "JEST-CASE backend/src/common/graph-recruitment-policy-helper.spec.ts::policy: BP-RECRUITMENT-HUMAN-DECISION-AC-001: A completeness or factual calculation cannot auto-rank, recommend"
+    "anchor": "JEST-CASE backend/src/recruitment/recruitment-policy.helper.spec.ts::policy: BP-RECRUITMENT-HUMAN-DECISION-AC-001: A completeness or factual calculation cannot auto-rank, recommend"
    },
    {
     "requirement": "BP-RECRUITMENT-CRITERIA-001",
     "acceptance": "BP-RECRUITMENT-CRITERIA-AC-002",
-    "anchor": "JEST-CASE backend/src/common/graph-recruitment-policy-helper.spec.ts::policy: BP-RECRUITMENT-CRITERIA-AC-002: Given a complete approved requisition draft, the authorized actor publishes exactly that version"
+    "anchor": "JEST-CASE backend/src/recruitment/recruitment-policy.helper.spec.ts::policy: BP-RECRUITMENT-CRITERIA-AC-002: Given a complete approved requisition draft, the authorized actor publishes exactly that version"
    },
    {
     "requirement": "BP-RECRUITMENT-DATA-MINIMIZATION-001",
     "acceptance": "BP-RECRUITMENT-DATA-MINIMIZATION-AC-002",
-    "anchor": "JEST-CASE backend/src/common/graph-recruitment-policy-helper.spec.ts::policy: BP-RECRUITMENT-DATA-MINIMIZATION-AC-002: A prospective applicant can submit the accessible minimum application for the exact published"
+    "anchor": "JEST-CASE backend/src/recruitment/recruitment-policy.helper.spec.ts::policy: BP-RECRUITMENT-DATA-MINIMIZATION-AC-002: A prospective applicant can submit the accessible minimum application for the exact published"
    },
    {
     "requirement": "BP-RECRUITMENT-HUMAN-DECISION-001",
     "acceptance": "BP-RECRUITMENT-HUMAN-DECISION-AC-002",
-    "anchor": "JEST-CASE backend/src/common/graph-recruitment-policy-helper.spec.ts::policy: BP-RECRUITMENT-HUMAN-DECISION-AC-002: An authorized conflict-checked reviewer records one decision and its source-linked reasons using"
+    "anchor": "JEST-CASE backend/src/recruitment/recruitment-policy.helper.spec.ts::policy: BP-RECRUITMENT-HUMAN-DECISION-AC-002: An authorized conflict-checked reviewer records one decision and its source-linked reasons using"
    }
   ],
   "PRODUCT-D3-BPA-RECRUITMENT": [
@@ -253,7 +253,7 @@
    "backend/src/staff/recruitment/recruitment-hiring.journey.spec.ts"
   ],
   "PRODUCT-D2-BPA-RECRUITMENT": [
-   "backend/src/common/graph-recruitment-policy-helper.spec.ts"
+   "backend/src/recruitment/recruitment-policy.helper.spec.ts"
   ],
   "PRODUCT-D5-BPA-RECRUITMENT": [
    "backend/src/common/graph-recruitment-acceptance.spec.ts"

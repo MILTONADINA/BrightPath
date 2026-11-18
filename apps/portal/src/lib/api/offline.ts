@@ -72,9 +72,15 @@ export async function fetchOfflinePacks(classId?: string): Promise<OfflinePack[]
  * Create an offline pack.
  */
 export async function createOfflinePack(
-  pack: Omit<OfflinePack, 'id' | 'created_at' | 'download_count' | 'version'>
+  pack: Omit<OfflinePack, 'id' | 'created_at' | 'download_count' | 'version'>,
+  idempotencyKey: string = crypto.randomUUID(),
 ): Promise<OfflinePack> {
-  const { data } = await backendApi.post<OfflinePack>('/lms/offline/packs', pack);
+  // POST /lms/offline/packs requires an Idempotency-Key naming one intent and a
+  // school_id (the pack's school scope; part of the pack shape).
+  if (!pack.school_id) throw new Error('An offline pack needs its school');
+  const { data } = await backendApi.post<OfflinePack>('/lms/offline/packs', pack, {
+    headers: { 'Idempotency-Key': idempotencyKey },
+  });
   return data;
 }
 

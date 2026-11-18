@@ -30,10 +30,13 @@ export async function durableMessageAttachments(
 
   const path = signedStoragePath(attachmentUrl);
   if (!path) {
-    // Backward compatibility for permanent external links. Only Supabase's
-    // expiring URL shape is converted to a durable file reference.
-    attachments.url = attachmentUrl;
-    return attachments;
+    // FR-025 (features/feature-09): a public or provider URL is never stored as
+    // an attachment. Only a confirmed file-lifecycle upload is accepted.
+    throw new DomainException(
+      ErrorCode.VALIDATION_FIELD_INVALID,
+      'Attachments must be uploaded through the file lifecycle',
+      { field: 'attachmentUrl' },
+    );
   }
 
   const file = await prisma.file_records.findFirst({

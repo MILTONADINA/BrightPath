@@ -1,0 +1,24 @@
+{
+  "note": "FR-007 / FR-015 fixtures for scripts/check-migration-review.mjs --selftest. Each case is a migration directory reviewed in full; the value is the exact set of table:REASON findings it must yield.",
+  "cases": {
+    "good": [],
+    "no-rls": ["fixture_no_rls:RLS_DISABLED"],
+    "no-policy": ["fixture_no_policy:POLICY_MISSING"],
+    "no-with-check": ["fixture_no_with_check:WITH_CHECK_MISSING"],
+    "no-index": ["fixture_no_index:INDEX_MISSING"],
+    "no-restore": ["fixture_no_restore:RESTORE_PATH_MISSING"],
+    "scope-invalid": ["fixture_ownerless_catalogue:SCOPE_INVALID", "fixture_unscoped:SCOPE_INVALID"],
+    "history-mutable": [
+      "fixture_audit_events:HISTORY_NOT_APPEND_ONLY",
+      "fixture_grade_entries:HISTORY_NOT_APPEND_ONLY",
+      "fixture_invoices:HISTORY_NOT_APPEND_ONLY"
+    ],
+    "history-declared": [
+      "enrolment_exits:HISTORY_NOT_APPEND_ONLY",
+      "fixture_student_moves:HISTORY_NOT_APPEND_ONLY"
+    ],
+    "dynamic-ddl": ["*:DYNAMIC_DDL", "fixture_dynamic:POLICY_MISSING", "fixture_dynamic:RLS_DISABLED"],
+    "later-fix": [],
+    "disabled-later": ["fixture_disabled:POLICY_MISSING", "fixture_disabled:RLS_DISABLED"]
+  }
+}

@@ -22,7 +22,7 @@ import {
 } from './subscription-invoice-lock.helper';
 import { createTenantSubscriptionInvoice } from './subscription-invoice-create.helper';
 import { assertSubscriptionPaymentMethod } from './subscription-payment-method.helper';
-import { PLATFORM_DEFAULT_CURRENCY } from './currency-default';
+import { requireExplicitCurrency } from './currency-default';
 import { logSubscriptionPlanDeletion } from './finance-platform-audit.helper';
 import { completedSubscriptionPaymentReplay } from './subscription-payment-replay.helper';
 
@@ -125,7 +125,7 @@ export class FinancePlatformWritesService {
           return completedSubscriptionPaymentReplay(
             existing,
             dto,
-            (inv.currency ?? PLATFORM_DEFAULT_CURRENCY).toUpperCase(),
+            requireExplicitCurrency(inv.currency, 'subscription invoice'),
           );
         }
       }
@@ -147,9 +147,11 @@ export class FinancePlatformWritesService {
       });
       if (!inv) throw new NotFoundException('Subscription invoice not found');
       const now = new Date();
-      const invoiceCurrency = (
-        inv.currency ?? PLATFORM_DEFAULT_CURRENCY
-      ).toUpperCase();
+      // FR-009: refuse an invoice with no recorded unit; never assume USD.
+      const invoiceCurrency = requireExplicitCurrency(
+        inv.currency,
+        'subscription invoice',
+      );
       const method = assertSubscriptionPaymentMethod(dto, invoiceCurrency);
       // Idempotency backstop (see subscription-payment-idempotency.helper): a
       // double-click / retry must NOT insert a 2nd 'completed' row that the

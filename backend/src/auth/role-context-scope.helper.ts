@@ -1,8 +1,11 @@
+import { ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { ROLE_CONTEXT_MUTATION_AUTHORIZING_ROLES } from '../onboarding/inviter-authorizing-roles';
 import { assertRoleTargetInTenant } from './role-mutation-policy';
 import {
   resolveActorCapabilityOrganizationScope,
   resolveActorRoleRows,
+  roleRowsAuthorizingCapabilities,
   scopeFromRoleRows,
 } from '../common/organization-scope.helper';
 import {
@@ -10,6 +13,10 @@ import {
   resolveGrantOrganizationId,
   roleRowWriteScopeWhere,
 } from './role-grant-scope.helper';
+import {
+  ROLE_CONTEXT_RESPONSE_SELECT,
+  toRoleContextResponse,
+} from './role-context-response.mapper';
 
 /**
  * INV-TENANCY-002 for /auth/roles/contexts.
@@ -48,18 +55,19 @@ export async function listRoleContextsInActorScope(
     prisma,
     tenantId,
     actorUserId,
-    ['admin'],
+    ROLE_CONTEXT_MUTATION_AUTHORIZING_ROLES,
   );
   const rows = await prisma.user_roles.findMany({
     where: { tenant_id: tenantId, ...roleRowWriteScopeWhere(scope) },
     orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
     take: page.take + 1,
     ...(page.cursor ? { cursor: { id: page.cursor }, skip: 1 } : {}),
+    select: ROLE_CONTEXT_RESPONSE_SELECT,
   });
   const hasMore = rows.length > page.take;
   const items = hasMore ? rows.slice(0, page.take) : rows;
   return {
-    items,
+    items: items.map(toRoleContextResponse),
     hasMore,
     nextCursor: hasMore ? (items.at(-1)?.id ?? null) : null,
   };
@@ -77,7 +85,19 @@ export async function createRoleContextInActorScope(
 ) {
   // tenant_id comes ONLY from the JWT; ignore any body-supplied tenant_id.
   await assertRoleTargetInTenant(prisma, tenantId, data.user_id);
-  const actorRows = await resolveActorRoleRows(prisma, tenantId, actorUserId);
+  // SEC-F5-REV: only the rows whose own role admits POST /roles/contexts
+  // (@Roles ADMIN) donate scope and ceiling. Otherwise ADMIN@A plus a
+  // NULL-organization TEACHER row resolved a tenant-wide scope and filed a
+  // tenant-wide grant on school-A authority.
+  const actorRows = roleRowsAuthorizingCapabilities(
+    await resolveActorRoleRows(prisma, tenantId, actorUserId),
+    ROLE_CONTEXT_MUTATION_AUTHORIZING_ROLES,
+  );
+  if (actorRows.length === 0) {
+    throw new ForbiddenException(
+      'No role row authorizes this organization-scoped operation',
+    );
+  }
   const organizationId = resolveGrantOrganizationId(
     scopeFromRoleRows(actorRows),
     data.organization_id,
@@ -87,7 +107,7 @@ export async function createRoleContextInActorScope(
     organizationId,
     data.role,
   );
-  return prisma.user_roles.create({
+  const created = await prisma.user_roles.create({
     data: {
       user_id: data.user_id,
       role,
@@ -96,5 +116,7 @@ export async function createRoleContextInActorScope(
       tenant_id: tenantId,
       organization_id: organizationId,
     },
+    select: ROLE_CONTEXT_RESPONSE_SELECT,
   });
+  return toRoleContextResponse(created);
 }

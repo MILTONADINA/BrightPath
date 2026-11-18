@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { RecentStudentsCard } from "./RecentStudentsCard";
+import { RecognitionPanel } from "./recognition/RecognitionPanel";
 
 import Box from "@mui/material/Box";
 import CircularProgress from "@mui/material/CircularProgress";
@@ -103,6 +104,7 @@ export default function RegistrarDashboard() {
           <TabsTrigger value="admissions">Admissions</TabsTrigger>
           <TabsTrigger value="transcripts">Transcripts</TabsTrigger>
           <TabsTrigger value="graduation">Graduation</TabsTrigger>
+          <TabsTrigger value="recognition">Recognition</TabsTrigger>
         </TabsList>
 
         <TabsContent value="students" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
@@ -238,6 +240,12 @@ export default function RegistrarDashboard() {
               </Box>
             </CardContent>
           </Card>
+        </TabsContent>
+
+        {/* FR-021 / FR-025 / BR-08: recognition is a versioned award projection; nothing
+            is published without an award rule/decision, consent and issuer policy. */}
+        <TabsContent value="recognition">
+          <RecognitionPanel />
         </TabsContent>
       </Tabs>
     </Box>

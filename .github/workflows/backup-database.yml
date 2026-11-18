@@ -21,7 +21,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y postgresql-common
           sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
-          sudo apt-get install -y postgresql-client-17
+          sudo apt-get install -y postgresql-client-17 age
 
       - name: Set backup filename
         id: filename
@@ -84,9 +84,41 @@ jobs:
             exit 1
           fi
 
-      - name: Upload backup artifact
+      # SEC-F10/F11: anyone with repository read access (or an actions:read token) can download workflow
+      # artifacts, so the plaintext dump must never be uploaded. It is encrypted to an age public key whose
+      # identity (private key) is held offline by the owner; only the ciphertext leaves this step. age is
+      # authenticated encryption (ChaCha20-Poly1305), so a modified file fails to decrypt. The recipient is
+      # public and lives in the repository variable BACKUP_AGE_RECIPIENT; with no recipient the job FAILS
+      # rather than uploading plaintext. Restore: age -d -i <identity> FILE.age | gunzip | psql ...
+      - name: Encrypt backup (age, public-key) and remove the plaintext
+        id: encrypt
+        env:
+          BACKUP_AGE_RECIPIENT: ${{ vars.BACKUP_AGE_RECIPIENT }}
+        run: |
+          set -euo pipefail
+          FILE="${{ steps.filename.outputs.backup_file }}"
+          if [ -z "${BACKUP_AGE_RECIPIENT:-}" ]; then
+            rm -f -- "$FILE"
+            echo "::error::Repository variable BACKUP_AGE_RECIPIENT (an age1... public key) is not set; refusing to upload an unencrypted dump."
+            exit 1
+          fi
+          if ! printf '%s' "$BACKUP_AGE_RECIPIENT" | grep -Eqx 'age1[02-9ac-hj-np-z]{58}'; then
+            rm -f -- "$FILE"
+            echo "::error::BACKUP_AGE_RECIPIENT is not a single age X25519 public key (age1...)."
+            exit 1
+          fi
+          umask 077
+          age --encrypt --recipient "$BACKUP_AGE_RECIPIENT" --output "$FILE.age" "$FILE"
+          # Ciphertext sanity: the age header, and no gzip/pg_dump plaintext.
+          head -c 21 "$FILE.age" | grep -q '^age-encryption.org/v1'
+          rm -f -- "$FILE"
+          [ ! -e "$FILE" ]
+          echo "encrypted_file=$FILE.age" >> "$GITHUB_OUTPUT"
+
+      - name: Upload encrypted backup artifact
         uses: actions/upload-artifact@v4
         with:
           name: db-backup-${{ steps.filename.outputs.timestamp }}
-          path: ${{ steps.filename.outputs.backup_file }}
-          retention-days: 30
+          path: ${{ steps.encrypt.outputs.encrypted_file }}
+          if-no-files-found: error
+          retention-days: 7

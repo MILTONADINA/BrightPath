@@ -39,3 +39,26 @@ export const LMS_FORUM_AUTHOR_ROLES: AppRole[] = [
   ...LMS_ASSIGNMENT_AUTHOR_ROLES,
   APP_ROLES.REGISTRAR,
 ];
+
+/**
+ * Roles that may review a material draft (FR-009). A review is its own
+ * capability: a plain author role does not hold it, and where the school's
+ * policy requires separation the reviewer must also differ from the author.
+ */
+export const LMS_MATERIAL_REVIEW_ROLES: AppRole[] = [
+  APP_ROLES.ADMIN,
+  APP_ROLES.SCHOOL_ADMIN,
+  APP_ROLES.PRINCIPAL,
+  APP_ROLES.HOD,
+];
+
+/**
+ * Roles that may sign a new version of a school's LMS content policy (FR-006,
+ * LB-07). School leadership only: an author or reviewer role cannot set the
+ * categories and limits its own material is checked against.
+ */
+export const LMS_CONTENT_POLICY_SIGN_ROLES: AppRole[] = [
+  APP_ROLES.ADMIN,
+  APP_ROLES.SCHOOL_ADMIN,
+  APP_ROLES.PRINCIPAL,
+];

@@ -26,7 +26,7 @@ const wrap = (ui: React.ReactElement) => render(
 
 describe('DistributeTemplateDialog', () => {
   it('renders DistributeTemplateDialog without crashing', () => {
-    const { container } = wrap(<DistributeTemplateDialog openfalse onOpenChange={undefined as any} tenants={undefined as any} isDistributing={undefined as any} onDistribute={undefined as any} />);
+    const { container } = wrap(<DistributeTemplateDialog open={false} onOpenChange={undefined as any} tenants={undefined as any} isDistributing={undefined as any} onDistribute={undefined as any} />);
     expect(container).toBeTruthy();
   });
 });

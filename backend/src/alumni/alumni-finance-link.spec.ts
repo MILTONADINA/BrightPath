@@ -40,13 +40,23 @@ function body(
   } as LinkFinanceContributionDto;
 }
 
+// FR-006 / FR-007: a proved settlement is a well-formed ledger fact with an
+// exact decimal amount and the ledger's own settlement instant.
+const SETTLED_AT = new Date('2026-11-03T07:30:00.000Z');
+const settled = (currency: string) => ({
+  currency,
+  status: 'settled' as const,
+  amount: '5000.00',
+  settled_at: SETTLED_AT,
+});
+
 const readyPorts: FinanceLinkPorts = {
   relationshipFacts: async () => ({ alumnus_id: ALUMNUS, status: 'current' }),
   schoolCalendar: async () => ({
     timezone: 'Africa/Nairobi',
     timezone_calendar_version: 'tz-2026a',
   }),
-  financeSettlement: async () => ({ currency: 'KES', status: 'settled' }),
+  financeSettlement: async () => settled('KES'),
   financeReference: async () => null,
 };
 
@@ -124,7 +134,7 @@ describe('alumni finance link (FR-005, US-44.3)', () => {
   it('FR-005 a currency mismatch is refused as incompatible and creates no received money', async () => {
     const { deps, prisma } = makeDeps({
       ...readyPorts,
-      financeSettlement: async () => ({ currency: 'USD', status: 'settled' }),
+      financeSettlement: async () => settled('USD'),
     });
     const attempt = linkFinanceContribution(
       deps,
@@ -158,7 +168,12 @@ describe('alumni finance link (FR-005, US-44.3)', () => {
       tx.alumni_contribution_instants.create.mock.calls[0][0].data,
     ).toMatchObject({
       kind: 'receipt',
-      source: 'finance_link_operation',
+      // FR-007: the receipt instant is the ledger settlement time, not the
+      // link time, with the school-local value and calendar version.
+      source: 'finance_settlement',
+      instant_utc: SETTLED_AT,
+      local_value: '2026-11-03T10:30:00',
+      timezone_calendar_version: 'tz-2026a',
     });
     expect(audit.logAwait.mock.calls[0][1]).toHaveProperty('tx');
   });

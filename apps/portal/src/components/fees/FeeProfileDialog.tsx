@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useCreateFeeProfile, useUpdateFeeProfile, useAcademicYearsDirect } from "@/hooks/useFees";
-import type { FeeProfile } from "@/types/database";
+import type { FeeStructure as FeeProfile } from "@/hooks/useFees";
 import type { CreateFeeStructureInput } from "@/lib/api/financial/types";
 import { Box } from "@mui/material";
 import { ErrorState } from "@/components/shared/ErrorState";

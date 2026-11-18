@@ -31,9 +31,13 @@ describe('assignPrincipalHod', () => {
     };
     const roles = new Set(['user-old-W012']);
     const auditRows: unknown[] = [];
+    // Tenancy FR-003 bump audits are kept apart from the assignment audit.
+    const authorityAuditRows: any[] = [];
     const notifications: unknown[] = [];
     const staffQueries: Prisma.Sql[] = [];
     const roleQueries: unknown[] = [];
+    const elevationRevocations: unknown[] = [];
+    const authorityBumps: unknown[] = [];
     let assignmentNumber = 0;
     let lockTail = Promise.resolve();
 
@@ -51,6 +55,13 @@ describe('assignPrincipalHod', () => {
               await predecessor;
               return [{ ...department }];
             }
+            if (text.includes('public.authority_generations')) {
+              authorityBumps.push(query.values);
+              return [{ generation: BigInt(authorityBumps.length) }];
+            }
+            if (text.includes('public.bff_sessions')) {
+              return [{ installed: false }];
+            }
             staffQueries.push(query);
             const requestedUser = query.values.find((value) =>
               staffByUser.has(String(value)),
@@ -60,6 +71,17 @@ describe('assignPrincipalHod', () => {
               : undefined;
             return row ? [row] : [];
           }),
+          $executeRaw: jest.fn(async () => 1),
+          session_elevations: {
+            updateMany: jest.fn(async ({ where }: any) => {
+              elevationRevocations.push(where);
+              return { count: 0 };
+            }),
+          },
+          user_sessions: {
+            updateMany: jest.fn(async () => ({ count: 0 })),
+            create: jest.fn(async () => ({ id: 'session-cutoff-W012' })),
+          },
           hod_assignments: {
             findFirst: jest.fn(async () =>
               openAssignment ? { ...openAssignment } : null,
@@ -123,6 +145,10 @@ describe('assignPrincipalHod', () => {
           },
           audit_logs: {
             create: jest.fn(async ({ data }: any) => {
+              if (data.action === 'AUTHORITY_GENERATION_BUMP') {
+                authorityAuditRows.push(data);
+                return { id: `authority-audit-${authorityAuditRows.length}` };
+              }
               auditRows.push(data);
               return { id: `audit-${auditRows.length}-W012` };
             }),
@@ -177,9 +203,12 @@ describe('assignPrincipalHod', () => {
       department,
       roles,
       auditRows,
+      authorityAuditRows,
       notifications,
       staffQueries,
       roleQueries,
+      elevationRevocations,
+      authorityBumps,
       openAssignment: () => openAssignment,
       removeStaff: (userId: string) => staffByUser.delete(userId),
     };
@@ -211,6 +240,20 @@ describe('assignPrincipalHod', () => {
         assigned_user_id: 'user-new-W012',
         reason: 'succession-W012',
       }),
+    });
+    // Feature 42 FR-016 + tenancy FR-003: retiring the predecessor's HOD
+    // role ends their tenant assurance and bumps their authority generation.
+    expect(db.elevationRevocations).toEqual([
+      {
+        tenant_id: '00000000-0000-4000-8000-000000000203',
+        user_id: 'user-old-W012',
+        revoked_at: null,
+      },
+    ]);
+    expect(db.authorityAuditRows).toHaveLength(1);
+    expect(db.authorityAuditRows[0]).toMatchObject({
+      resource_id: 'user-old-W012',
+      changes: expect.objectContaining({ reason: 'ASSIGNMENT' }),
     });
     expect(db.notifications).toHaveLength(1);
     expect(db.notifications[0]).toMatchObject({

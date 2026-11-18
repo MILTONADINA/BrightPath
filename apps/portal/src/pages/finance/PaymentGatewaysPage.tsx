@@ -17,11 +17,25 @@ import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { usePaymentGateways, usePaymentTransactions } from "@/hooks/usePaymentGateways";
 import { format } from "date-fns";
+import type { PaymentGateway } from "@/lib/api/financial/gateway-settings";
 
 import Box from "@mui/material/Box";
 import { ErrorState } from '@/components/shared/ErrorState';
 
 interface Gateway { id: string; provider: string; is_active: boolean; is_test_mode: boolean; created_at: string; }
+
+/** The backend gateway DTO carries provider/is_active/is_test_mode/created_at beyond the declared client type. */
+function toGateway(gw: PaymentGateway): Gateway {
+  const raw: Record<string, unknown> = { ...gw };
+  const { provider, is_active, is_test_mode, created_at } = raw;
+  return {
+    id: gw.id,
+    provider: typeof provider === "string" ? provider : gw.type,
+    is_active: typeof is_active === "boolean" ? is_active : gw.is_enabled,
+    is_test_mode: typeof is_test_mode === "boolean" ? is_test_mode : false,
+    created_at: typeof created_at === "string" ? created_at : "",
+  };
+}
 interface Transaction { id: string; amount: string; currency: string; status: string; payment_method?: string; created_at: string; }
 
 /**
@@ -43,7 +57,7 @@ export default function PaymentGatewaysPage() {
   const readError = gatewaysError || transactionsError;
   if (readError) return <ErrorState error={readError} retry={() => void Promise.all([refetchGateways(), refetchTransactions()])} />;
 
-  const typedGateways = (gateways || []) as Gateway[];
+  const typedGateways = (gateways || []).map(toGateway);
   const typedTransactions = (transactions || []) as Transaction[];
   const activeGateways = typedGateways.filter(g => g.is_active);
 
@@ -110,7 +124,7 @@ export default function PaymentGatewaysPage() {
                         onCheckedChange={(checked) => { if (!isComingSoon) toggleGateway({ id: gw.id, is_active: checked }); }}
                       />
                     </TableCell>
-                    <TableCell>{format(new Date(gw.created_at), "MMM d, yyyy")}</TableCell>
+                    <TableCell>{gw.created_at ? format(new Date(gw.created_at), "MMM d, yyyy") : "—"}</TableCell>
                     <TableCell sx={{ textAlign: 'right' }}>
                       <IconButton size="small" aria-label="Settings" disabled={isComingSoon}>
                         <SettingsIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />

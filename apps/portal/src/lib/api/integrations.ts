@@ -6,6 +6,7 @@
  */
 
 import { backendApi } from './backendApi';
+import { readCanonicalMpesa, writeCanonicalMpesa } from './mpesa-canonical-settings';
 import {
   selectPayerFacingAccount,
   type BankAccountListItem,
@@ -16,11 +17,9 @@ import {
 // ============================================================================
 
 /**
- * READ shape of `GET /settings/integrations/mpesa` (backend safeMpesaView, R11-10).
- *
- * Secrets are WRITE-ONLY: the backend strips `consumer_secret` and `passkey` from
- * the response and exposes a boolean `is_configured` instead. Never type those
- * secret fields on the fetched shape — they are not returned.
+ * M-Pesa settings as this screen reads them, adapted from the canonical
+ * `GET /finance/settings/mpesa` view (DEC-SETTINGS). Secrets, including the
+ * consumer key, are WRITE-ONLY and never returned.
  */
 export interface MpesaSettings {
   id: string;
@@ -41,9 +40,8 @@ export interface MpesaSettings {
 }
 
 /**
- * WRITE payload for `POST /settings/integrations/mpesa`. Still carries the
- * secrets (`consumer_secret`, `passkey`) — they are accepted on save but never
- * read back.
+ * WRITE payload, sent to `POST /finance/settings/mpesa`. Carries the secrets
+ * (`consumer_secret`, `passkey`) — accepted on save but never read back.
  */
 export interface MpesaFormData {
   shortcode: string;
@@ -59,8 +57,16 @@ export interface MpesaFormData {
 // ============================================================================
 
 export async function fetchMpesaSettings(_tenantId?: string): Promise<MpesaSettings | null> {
-  const { data } = await backendApi.get<MpesaSettings | null>('/settings/integrations/mpesa');
-  return data ?? null;
+  const view = await readCanonicalMpesa();
+  if (!view) return null;
+  return {
+    // One M-Pesa gateway row per tenant; the gateway key identifies it.
+    id: 'mpesa',
+    shortcode: view.business_shortcode ?? null,
+    environment: view.is_sandbox === false ? 'production' : 'sandbox',
+    is_configured: !!view.is_configured,
+    is_enabled: !!view.is_enabled,
+  };
 }
 
 export async function saveMpesaSettings(
@@ -68,24 +74,18 @@ export async function saveMpesaSettings(
   formData: MpesaFormData,
   existingId?: string
 ): Promise<void> {
-  // Preserve-on-empty: the backend never returns secrets, so a blank secret input
-  // means "keep the stored value". Omit blank secrets rather than overwriting them.
-  const consumerSecret = formData.consumer_secret.trim();
-  const passkey = formData.passkey.trim();
-  // The integrations route is an adapter over the canonical finance gateway
-  // row; tenant_id is derived from the JWT and enablement is persisted there.
-  const payload = {
-    shortcode: formData.shortcode.trim(),
-    consumer_key: formData.consumer_key.trim(),
-    ...(consumerSecret ? { consumer_secret: consumerSecret } : {}),
-    ...(passkey ? { passkey } : {}),
-    environment: formData.is_sandbox ? 'sandbox' : 'production',
-    is_enabled: formData.is_enabled,
-  };
-
-  // Backend endpoint is an upsert keyed by tenant; no per-id PATCH route exists.
+  // Preserve-on-empty: the backend never returns secrets, so a blank secret
+  // input means "keep the stored value"; writeCanonicalMpesa omits blanks.
+  // The route is an upsert keyed by tenant; no per-id PATCH route exists.
   void existingId;
-  await backendApi.post('/settings/integrations/mpesa', payload);
+  await writeCanonicalMpesa({
+    shortcode: formData.shortcode,
+    consumer_key: formData.consumer_key,
+    consumer_secret: formData.consumer_secret,
+    passkey: formData.passkey,
+    is_sandbox: formData.is_sandbox,
+    is_enabled: formData.is_enabled,
+  });
 }
 
 export async function testMpesaConnection(_params: {
@@ -208,23 +208,16 @@ export async function fetchCountryIntegrationConfig(
 // GOOGLE CLASSROOM
 // ============================================================================
 
+/**
+ * Secret-free projection of the Google Classroom integration (feature 73,
+ * INV-SEC-023). Tokens never reach the browser; the backend owns the OAuth
+ * ceremony and every provider read.
+ */
 export interface ClassroomIntegration {
   id: string;
   provider: 'google_classroom';
-  access_token: string;
-  refresh_token: string;
-  expires_at: string;
-  last_sync_at: string | null;
-  tenant_id: string;
-}
-
-export interface ClassroomCourse {
-  id: string;
-  name: string;
-  section: string;
-  descriptionHeading?: string;
-  courseState: string;
-  enrollmentCode: string;
+  is_active: boolean | null;
+  last_synced_at: string | null;
 }
 
 export async function fetchGoogleClassroomIntegration(): Promise<ClassroomIntegration | null> {
@@ -234,36 +227,10 @@ export async function fetchGoogleClassroomIntegration(): Promise<ClassroomIntegr
   return data;
 }
 
-export async function syncClassroomCourses(
-  courses: ClassroomCourse[],
-  _tenantId: string
-): Promise<void> {
-  await backendApi.post('/integrations/google-classroom/sync', { courses });
-}
-
-export async function fetchGoogleCourses(accessToken: string): Promise<ClassroomCourse[]> {
-  const response = await fetch('https://classroom.googleapis.com/v1/courses', {
-    headers: {
-      Authorization: `Bearer ${accessToken}`,
-    },
-  });
-
-  if (!response.ok) throw new Error('Failed to fetch courses');
-
-  const data = await response.json();
-  return data.courses || [];
-}
-
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export async function fetchGoogleGrades(accessToken: string): Promise<any[]> {
-  const response = await fetch('https://classroom.googleapis.com/v1/courses/-/courseWork', {
-    headers: {
-      Authorization: `Bearer ${accessToken}`,
-    },
-  });
-
-  if (!response.ok) throw new Error('Failed to fetch assignments');
-
-  const data = await response.json();
-  return data.courseWork || [];
+/**
+ * Ask the backend to run a server-side Classroom sync with its stored
+ * credential. No browser-fetched provider payload is sent or trusted.
+ */
+export async function requestClassroomSync(): Promise<void> {
+  await backendApi.post('/integrations/google-classroom/sync', {});
 }

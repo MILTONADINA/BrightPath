@@ -12,7 +12,7 @@ vi.mock('react-router-dom', async () => {
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1' }, isLoading: false }) }));
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
-const getCurrentTermMock = vi.hoisted(() => vi.fn((..._args: unknown[]) => Promise.resolve(null)));
+const getCurrentTermMock = vi.hoisted(() => vi.fn((..._args: unknown[]) => Promise.resolve<{ id: string; name: string; start_date: string; end_date: string } | null>(null)));
 const getAssessmentsMock = vi.hoisted(() => vi.fn((..._args: unknown[]) => Promise.resolve([])));
 const getGradeStatsMock = vi.hoisted(() => vi.fn((..._args: unknown[]) => Promise.resolve([])));
 const getTotalStudentsMock = vi.hoisted(() => vi.fn((..._args: unknown[]) => Promise.resolve(0)));

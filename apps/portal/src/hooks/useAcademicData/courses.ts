@@ -24,7 +24,8 @@ export function useCourses(programId?: string) {
     queryFn: async () => {
       if (!profile?.tenant_id) return [];
 
-      return await fetchCoursesWithRelations({ programId }) as CourseWithDetails[];
+      const courses: CourseWithDetails[] = await fetchCoursesWithRelations({ programId });
+      return courses;
     },
     enabled: !!profile?.tenant_id,
   });
@@ -37,7 +38,8 @@ export function useCoursePage(params: CoursePageParams) {
     queryFn: async () => {
       if (!profile?.tenant_id) throw new Error("Not authenticated");
       const page = await fetchCoursePageWithRelations(params);
-      return { ...page, data: page.data as CourseWithDetails[] };
+      const data: CourseWithDetails[] = page.data;
+      return { ...page, data };
     },
     enabled: !!profile?.tenant_id,
   });

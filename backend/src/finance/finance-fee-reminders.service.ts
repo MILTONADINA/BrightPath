@@ -18,6 +18,7 @@ import {
   feeReminderLogsPage,
 } from './fee-reminder-logs-page.helper';
 import type { FeeReminderLogsQueryDto } from './dto/fee-reminder-logs-query.dto';
+import { feeReminderRuleEnabled } from './fee-reminder-rule-status.helper';
 
 type RuleRow = {
   id: string;
@@ -66,7 +67,7 @@ export class FinanceFeeRemindersService {
       days_offset: r.days_before_due ?? r.days_after_due ?? 0,
       message_template_id: r.template_id ?? undefined,
       channels: r.reminder_type ? [r.reminder_type] : [],
-      is_enabled: r.is_active ?? true,
+      is_enabled: feeReminderRuleEnabled(r.is_active),
       created_at: r.created_at,
     };
   }
@@ -92,7 +93,7 @@ export class FinanceFeeRemindersService {
         ...days(dto.trigger_type, dto.days_offset),
         reminder_type: dto.channels?.[0] ?? 'email',
         template_id: dto.message_template_id ?? null,
-        is_active: dto.is_enabled ?? true,
+        is_active: dto.is_enabled ?? false,
       },
     });
     return this.ruleDto(row);

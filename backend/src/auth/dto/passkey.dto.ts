@@ -209,6 +209,15 @@ export class PasskeyRegistrationPublicKeyDto {
 
   @ApiPropertyOptional({ enum: ['none', 'direct', 'enterprise'] })
   attestation?: string;
+
+  @ApiPropertyOptional({
+    type: Object,
+    description: 'WebAuthn client extension inputs (for example credProps)',
+  })
+  extensions?: Record<string, unknown>;
+
+  @ApiPropertyOptional({ type: [String], description: 'WebAuthn hints' })
+  hints?: string[];
 }
 
 export class PasskeyRegistrationCreationOptionsDto {
@@ -239,6 +248,12 @@ export class PasskeyAuthenticationPublicKeyDto {
 
   @ApiProperty({ type: [PasskeyCredentialDescriptorDto] })
   allowCredentials!: PasskeyCredentialDescriptorDto[];
+
+  @ApiPropertyOptional({
+    type: Object,
+    description: 'WebAuthn client extension inputs, when any',
+  })
+  extensions?: Record<string, unknown>;
 }
 
 export class PasskeyAuthenticationRequestOptionsDto {

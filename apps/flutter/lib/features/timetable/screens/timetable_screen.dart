@@ -1,11 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/ux/motion_and_targets.dart';
 import '../../../l10n/l10n_context.dart';
 import '../../../core/time/tenant_clock_provider.dart';
+import '../../../core/view_state/view_state.dart';
+import '../../../core/view_state/view_state_from_failure.dart';
+import '../../../core/view_state/view_state_view.dart';
+import '../data/timetable_feed.dart';
 import '../providers/timetable_view_provider.dart';
 import '../timetable_time.dart';
+import 'timetable_dst_note.dart';
+import 'timetable_loading_skeleton.dart';
 import 'timetable_offline_banner.dart';
 import 'timetable_slot_card.dart';
+import 'timetable_status_view.dart';
 
 export '../providers/timetable_view_provider.dart'
     show timetableFeedProvider, timetableProvider;
@@ -78,80 +87,106 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen>
       context.l10n.sundayShort,
     ];
 
+    final timetableState = viewStateFromAsync<TimetableFeed>(
+      timetableAsync,
+      scope: context.l10n.timetable,
+      // Per-day emptiness is rendered inside the tabs below.
+      isEmpty: (_) => false,
+      emptyCause: '',
+      lastConfirmedAt: (feed) => feed.cachedAt,
+    );
+
     return Scaffold(
       appBar: AppBar(
         title: Text(context.l10n.timetable),
         bottom: TabBar(
           controller: _tabController,
           isScrollable: true,
-          tabs: days.map((d) => Tab(text: d)).toList(),
+          // Feature 40 FR-002: a text-only Tab defaults to 46 dp; each day
+          // tab is a 48 dp target.
+          tabs: days.map((d) => Tab(height: kMinTapTarget, text: d)).toList(),
         ),
       ),
-      body: timetableAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, _) => Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.error_outline, size: 48, color: Colors.red),
-              const SizedBox(height: 16),
-              Text(context.l10n.failedLoadTimetable),
-              const SizedBox(height: 8),
-              FilledButton(
-                onPressed: () => ref.invalidate(timetableFeedProvider),
-                child: Text(context.l10n.retry),
+      // Feature 89 US-89.6: a first load shows the timetable skeleton.
+      body: timetableState is Loading<TimetableFeed>
+          ? const TimetableLoadingSkeleton()
+          : ViewStateView<TimetableFeed>(
+              state: timetableState,
+              errorText: context.l10n.failedLoadTimetable,
+              retryLabel: context.l10n.retry,
+              staleText: (at) => timetableOfflineText(context, at),
+              actions: ViewStateActions(
+                onRetry: () => ref.invalidate(timetableFeedProvider),
               ),
-            ],
-          ),
-        ),
-        data: (feed) {
-          final entries = feed.rows;
-          // Group entries by day_of_week. The backend sends a lowercase day
-          // NAME string ('monday'..'sunday'), so map it to a 1..7 weekday
-          // number. Entries with an unrecognised day are skipped rather than
-          // crashing the screen.
-          final byDay = <int, List<Map<String, dynamic>>>{};
-          for (final entry in entries) {
-            final day = weekdayFromDayOfWeek(entry['day_of_week']);
-            if (day == null) continue;
-            (byDay[day] ??= []).add(entry);
-          }
-          // Sort each day by start_time, normalised to HH:mm first so ISO
-          // datetime strings and bare "HH:MM" values order consistently.
-          for (final list in byDay.values) {
-            list.sort(
-              (a, b) => formatTimetableTime(a['start_time'] as String?)
-                  .compareTo(formatTimetableTime(b['start_time'] as String?)),
-            );
-          }
+              builder: (context, feed) {
+                // Only the current published (or superseding) version renders a
+                // schedule. Empty, unavailable, locked, expired and withdrawn views
+                // show their state and nothing else (FR-013, FR-014, FR-016).
+                if (!feed.mayShowSchedule) {
+                  return TimetableStatusView(
+                    feed: feed,
+                    onRetry: () => ref.invalidate(timetableFeedProvider),
+                  );
+                }
+                final entries = feed.rows;
+                // Group entries by day_of_week. The backend sends a lowercase day
+                // NAME string ('monday'..'sunday'), so map it to a 1..7 weekday
+                // number. Entries with an unrecognised day are skipped rather than
+                // crashing the screen.
+                final byDay = <int, List<Map<String, dynamic>>>{};
+                for (final entry in entries) {
+                  final day = weekdayFromDayOfWeek(entry['day_of_week']);
+                  if (day == null) continue;
+                  (byDay[day] ??= []).add(entry);
+                }
+                // Sort each day by start_time, normalised to HH:mm first so ISO
+                // datetime strings and bare "HH:MM" values order consistently.
+                for (final list in byDay.values) {
+                  list.sort(
+                    (a, b) => formatTimetableTime(a['start_time'] as String?)
+                        .compareTo(
+                          formatTimetableTime(b['start_time'] as String?),
+                        ),
+                  );
+                }
 
-          return Column(
-            children: [
-              buildTimetableOfflineStatus(feed),
-              Expanded(
-                child: TabBarView(
-                  controller: _tabController,
-                  children: _dayNumbers.map((dayNum) {
-                    final slots = byDay[dayNum] ?? [];
-                    if (slots.isEmpty) {
-                      return Center(
-                        child: Text(context.l10n.noClassesScheduled),
-                      );
-                    }
-                    return ListView.builder(
-                      padding: const EdgeInsets.all(16),
-                      itemCount: slots.length,
-                      itemBuilder: (context, index) {
-                        return TimetableSlotCard(slot: slots[index]);
-                      },
-                    );
-                  }).toList(),
-                ),
-              ),
-            ],
-          );
-        },
-      ),
+                return Column(
+                  children: [
+                    buildTimetableOfflineStatus(feed),
+                    Expanded(
+                      child: TabBarView(
+                        controller: _tabController,
+                        children: _dayNumbers.map((dayNum) {
+                          final slots = byDay[dayNum] ?? [];
+                          final dstNote = timetableDstNoteFor(feed, dayNum);
+                          if (slots.isEmpty && dstNote == null) {
+                            return ViewStateView<TimetableFeed>(
+                              state: Empty(
+                                cause: context.l10n.noClassesScheduled,
+                              ),
+                              builder: (_, __) => const SizedBox.shrink(),
+                            );
+                          }
+                          return ListView(
+                            padding: const EdgeInsets.all(16),
+                            children: [
+                              if (dstNote != null)
+                                TimetableDstNote(feed: feed, date: dstNote),
+                              if (slots.isEmpty)
+                                Center(
+                                  child: Text(context.l10n.noClassesScheduled),
+                                ),
+                              for (final slot in slots)
+                                TimetableSlotCard(slot: slot),
+                            ],
+                          );
+                        }).toList(),
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
     );
   }
 }

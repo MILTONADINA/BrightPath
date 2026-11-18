@@ -1,8 +1,15 @@
-
 import { useState, useEffect } from 'react';
 import WifiOffIcon from "@mui/icons-material/WifiOff";
 import { isOffline, enableOfflineMode, disableOfflineMode } from '@/lib/offlineMode';
-import { Box } from "@mui/material";
+import { Alert } from "@mui/material";
+
+/**
+ * Global offline banner (feature 27 US-27.2, Screen Requirements). The portal
+ * is online-only in release 1 (LB-18): nothing is queued or saved on the
+ * device, and the banner says so. Non-modal, announced politely, never steals
+ * focus, and states the condition in text, not by colour alone.
+ */
+export const OFFLINE_BANNER_TEXT = 'You are offline. Nothing is saved on this device.';
 
 export function OfflineIndicator() {
   const [offline, setOffline] = useState(isOffline());
@@ -31,9 +38,14 @@ export function OfflineIndicator() {
   }
 
   return (
-    <Box sx={{ position: 'fixed', bottom: 16, right: 16, bgcolor: 'error.main', color: 'error.contrastText', p: 1.5, borderRadius: '50%', boxShadow: 3, display: 'flex', alignItems: 'center', gap: 1 }}>
-      <WifiOffIcon sx={{ fontSize: 18 }} />
-      <Box component="span" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Offline</Box>
-    </Box>
+    <Alert
+      severity="warning"
+      role="status"
+      aria-live="polite"
+      icon={<WifiOffIcon fontSize="small" />}
+      sx={{ position: 'fixed', bottom: 16, insetInlineEnd: 16, zIndex: 'snackbar', boxShadow: 3, maxWidth: 360 }}
+    >
+      {OFFLINE_BANNER_TEXT}
+    </Alert>
   );
 }

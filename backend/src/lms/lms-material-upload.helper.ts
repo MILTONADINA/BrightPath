@@ -5,7 +5,7 @@ import {
 } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import type { SupabaseService } from '../supabase/supabase.service';
-import { safeContentType } from '../common/safe-content-type';
+import { admitUploadOrThrow } from '../common/security-content/upload-disposition.helper';
 import {
   LMS_MATERIAL_STORAGE_BUCKET as STORAGE_BUCKET,
   removeMaterialStorageObject,
@@ -46,7 +46,8 @@ export function safeMaterialFileName(name: string): string {
  * Store the bytes under a key this server mints:
  * `${tenantId}/lms-materials/${randomUUID()}-<safe name>` in the `uploads`
  * bucket. The client never chooses the key (INV-STORAGE-003), and the same
- * shape is what removeMaterialStorageObject accepts for purge. Returns the key.
+ * shape is what removeMaterialStorageObject accepts for purge. The stored
+ * Content-Type is the detected type (feature 79 FR-004). Returns the key.
  */
 export async function storeMaterialObject(args: {
   client: MaterialUploadClient;
@@ -55,16 +56,18 @@ export async function storeMaterialObject(args: {
   file: MaterialUploadFile;
 }): Promise<string> {
   const { client, logger, tenantId, file } = args;
+  // Feature 79 FR-004: admission by DETECTED type runs before any byte is
+  // written. An executable (whatever its label) throws 415 and nothing is
+  // stored; script-capable markup or a label that disagrees with the bytes is
+  // stored as the non-rendering octet-stream (`uploads` is public, so a
+  // script-capable type would otherwise render inline: stored XSS). The client
+  // label is never the stored type. No lifecycle column exists on
+  // course_materials yet; quarantine/scan persistence belongs to feature 73.
+  const contentType = admitUploadOrThrow(file);
   const path = `${tenantId}/lms-materials/${randomUUID()}-${safeMaterialFileName(file.originalname)}`;
   const { error } = await client.storage
     .from(STORAGE_BUCKET)
-    .upload(path, file.buffer, {
-      // SECURITY: sanitise the stored Content-Type — `uploads` is public, so a
-      // script-capable type (text/html, svg) would execute inline on the
-      // storage origin (stored XSS). Downgrade to octet-stream at rest.
-      contentType: safeContentType(file.mimetype),
-      upsert: false,
-    });
+    .upload(path, file.buffer, { contentType, upsert: false });
   if (error) {
     logger.warn(`Storage upload failed for "${path}": ${error.message}`);
     throw new InternalServerErrorException('Failed to store the uploaded file');

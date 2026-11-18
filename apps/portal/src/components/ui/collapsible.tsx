@@ -5,6 +5,7 @@
 
 import Collapse from "@mui/material/Collapse";
 import Box from "@mui/material/Box";
+import type { SxProps, Theme } from "@mui/material/styles";
 import * as React from "react";
 
 interface CollapsibleContextType {
@@ -49,7 +50,7 @@ export const Collapsible: React.FC<CollapsibleProps> = ({
   );
 };
 
-export const CollapsibleTrigger: React.FC<{ children: React.ReactNode; asChild?: boolean; className?: string }> = ({ 
+export const CollapsibleTrigger: React.FC<{ children: React.ReactNode; asChild?: boolean; className?: string; sx?: SxProps<Theme> }> = ({ 
   children, 
   asChild,
   className,
@@ -76,16 +77,22 @@ export const CollapsibleTrigger: React.FC<{ children: React.ReactNode; asChild?:
   );
 };
 
-export const CollapsibleContent: React.FC<{ children: React.ReactNode; className?: string }> = ({ 
+export const CollapsibleContent: React.FC<{
+  children: React.ReactNode;
+  className?: string;
+  /** Layout for the revealed content; applied inside the Collapse so the height animation is untouched. */
+  sx?: SxProps<Theme>;
+}> = ({ 
   children,
   className,
+  sx,
   ...props 
 }) => {
   const { isOpen } = React.useContext(CollapsibleContext);
   
   return (
     <Collapse in={isOpen} className={className} {...props}>
-      {children}
+      {sx ? <Box sx={sx}>{children}</Box> : children}
     </Collapse>
   );
 };

@@ -6,7 +6,7 @@ import {
 import { Prisma } from '@prisma/client';
 import { createHash } from 'crypto';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
-import { DEFAULT_CURRENCY } from './currency-default';
+import { requireExplicitCurrency } from './currency-default';
 import {
   fixedMoneyFromMinorUnits,
   minorUnitsFromMoney,
@@ -100,7 +100,7 @@ export function planManualReversal(payment: ReversiblePayment): ReversalPlan {
   return {
     invoiceId: payment.invoice_id,
     amount: fixedMoneyFromMinorUnits(minor),
-    currency: (payment.currency ?? DEFAULT_CURRENCY).toUpperCase(),
+    currency: requireExplicitCurrency(payment.currency, 'payment'),
     paymentMethod: method,
   };
 }

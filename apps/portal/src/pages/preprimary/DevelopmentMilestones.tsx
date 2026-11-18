@@ -77,11 +77,10 @@ const DevelopmentMilestones: React.FC = () => {
     return matchesSearch && matchesDomain;
   });
 
-  const groupedMilestones = filteredMilestones?.reduce((acc, m) => {
-    if (!acc[m.domain]) acc[m.domain] = [];
-    acc[m.domain].push(m);
+  const groupedMilestones = filteredMilestones.reduce<Record<string, typeof filteredMilestones>>((acc, m) => {
+    (acc[m.domain] ??= []).push(m);
     return acc;
-  }, {} as Record<string, typeof milestones>);
+  }, {});
 
   const getProgressStatus = (milestoneId: string) => {
     const progress = childProgress?.find(p => p.milestone_id === milestoneId);

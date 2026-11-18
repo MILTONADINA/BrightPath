@@ -72,6 +72,8 @@ SelectTrigger.displayName = 'SelectTrigger';
 interface SelectContentProps {
   children: React.ReactNode;
   className?: string;
+  /** Accepted for shadcn API parity, like `className`; the menu surface is rendered by the Select root. */
+  sx?: SxProps<Theme>;
   position?: 'popper' | 'item-aligned';
 }
 

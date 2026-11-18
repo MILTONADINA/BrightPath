@@ -2,7 +2,8 @@ import { Prisma } from '@prisma/client';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { CreateGradeDto } from './dto/create-grade.dto';
-import { assertAssessmentsAcceptGradeWrites } from './grades-assessment-write-lock.helper';
+import { lockAssessmentsForGradeWrites } from './grades-assessment-write-lock.helper';
+import { exactPercentage } from './grades-max-exact.helper';
 import { calculateLetterGrade, loadGradeRanges } from './grades-scale.helper';
 
 /**
@@ -12,10 +13,11 @@ import { calculateLetterGrade, loadGradeRanges } from './grades-scale.helper';
 async function resolveUpsertLetterGrade(
   tx: Prisma.TransactionClient,
   dto: CreateGradeDto,
-  max: number,
+  max: Prisma.Decimal | null,
 ): Promise<string> {
   if (dto.letter_grade) return dto.letter_grade;
-  const percentage = max > 0 ? (dto.marks_obtained / max) * 100 : 0;
+  // FR-006: Decimal arithmetic on the exact maximum; only the scale lookup gets a number.
+  const percentage = exactPercentage(dto.marks_obtained, max).toNumber();
   return calculateLetterGrade(
     percentage,
     await loadGradeRanges(tx, dto.tenant_id),
@@ -29,7 +31,7 @@ export async function upsertOneGrade(
   userId: string,
   serverMax: number,
 ) {
-  const lockedMax = await assertAssessmentsAcceptGradeWrites(
+  const lockedMax = await lockAssessmentsForGradeWrites(
     tx,
     dto.tenant_id,
     [
@@ -40,7 +42,9 @@ export async function upsertOneGrade(
       },
     ],
   );
-  const lockedServerMax = lockedMax.get(dto.assessment_id) ?? serverMax;
+  const locked = lockedMax.get(dto.assessment_id);
+  const lockedServerMax = locked?.legacy ?? serverMax;
+  const lockedExact = locked?.exact ?? null;
   // Full composite key inside the tenant (INV-TENANCY-023): a write for another
   // subject or term in the same assessment is a different record, never an update.
   const existing = await tx.grades.findFirst({
@@ -76,7 +80,8 @@ export async function upsertOneGrade(
       data: {
         marks_obtained: dto.marks_obtained,
         max_marks: lockedServerMax,
-        letter_grade: await resolveUpsertLetterGrade(tx, dto, lockedServerMax),
+        ...(lockedExact ? { max_marks_exact: lockedExact } : {}),
+        letter_grade: await resolveUpsertLetterGrade(tx, dto, lockedExact),
         points: dto.points ?? null,
         remarks: dto.remarks,
         updated_at: new Date(),
@@ -98,7 +103,8 @@ export async function upsertOneGrade(
       term_id: dto.term_id,
       marks_obtained: dto.marks_obtained,
       max_marks: lockedServerMax,
-      letter_grade: await resolveUpsertLetterGrade(tx, dto, lockedServerMax),
+      ...(lockedExact ? { max_marks_exact: lockedExact } : {}),
+      letter_grade: await resolveUpsertLetterGrade(tx, dto, lockedExact),
       points: dto.points,
       remarks: dto.remarks,
       entered_by: userId,

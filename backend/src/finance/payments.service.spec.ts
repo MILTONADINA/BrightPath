@@ -129,8 +129,12 @@ describe('PaymentsService', () => {
     // R79 idempotency: default to no existing plan so happy-path createPaymentPlan
     // specs proceed to the create; the dedup test overrides this.
     mockPrisma.payment_plans.findFirst.mockResolvedValue(null);
-    // reconcile()'s tenant-local payment_date resolution needs a timezone row.
-    mockPrisma.tenants.findUnique.mockResolvedValue({ timezone: 'UTC' });
+    // reconcile()'s tenant-local payment_date resolution needs a timezone row;
+    // FR-009: the tenant's configured currency is the only unit for unlinked rows.
+    mockPrisma.tenants.findUnique.mockResolvedValue({
+      timezone: 'UTC',
+      currency: 'KES',
+    });
   });
 
   it('should be defined', () => {
@@ -940,6 +944,65 @@ describe('PaymentsService', () => {
   // createPaymentPlan — installment calculation
   // =========================================================================
   describe('createPaymentPlan', () => {
+    // FR-009: a plan's currency is server-owned, taken from the invoice it
+    // settles (read with tenant + student predicates); there is no default.
+    const PLAN_INVOICE = 'inv-plan-1';
+    beforeEach(() => {
+      mockPrisma.invoices.findFirst.mockResolvedValue({
+        id: PLAN_INVOICE,
+        currency: 'KES',
+        status: 'pending',
+        total_amount: '100000.00',
+        amount_paid: '0.00',
+      });
+    });
+
+    it('FR-009: refuses a plan with no linked invoice instead of guessing a currency', async () => {
+      await expect(
+        service.createPaymentPlan(tenantId, {
+          studentId: 's1',
+          totalAmount: '1000.00',
+          installmentsCount: 2,
+          frequency: 'monthly',
+          startDate: '2024-01-01',
+          currency: 'KES',
+        }),
+      ).rejects.toMatchObject({ code: 'FINANCE.PROVENANCE.REQUIRED' });
+      expect(mockPrisma.payment_plans.create).not.toHaveBeenCalled();
+    });
+
+    it('FR-009: stores the invoice currency, read under tenant and student predicates', async () => {
+      mockPrisma.payment_plans.create.mockResolvedValue({ id: 'pp1' });
+      mockPrisma.payment_installments.createMany.mockResolvedValue({ count: 2 });
+      mockPrisma.invoices.findFirst.mockResolvedValue({
+        id: PLAN_INVOICE,
+        currency: 'UGX',
+        status: 'pending',
+        total_amount: '1000.00',
+        amount_paid: '0.00',
+      });
+      await service.createPaymentPlan(tenantId, {
+        studentId: 's1',
+        invoiceId: PLAN_INVOICE,
+        totalAmount: '1000.00',
+        installmentsCount: 2,
+        frequency: 'monthly',
+        startDate: '2024-01-01',
+      });
+      expect(mockPrisma.invoices.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            id: PLAN_INVOICE,
+            tenant_id: tenantId,
+            student_id: 's1',
+          }),
+        }),
+      );
+      expect(mockPrisma.payment_plans.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({ currency: 'UGX' }),
+      });
+    });
+
     // F-019: installments are now inserted with a single createMany({ data: [] })
     // instead of N per-row create() calls. These specs assert against the
     // createMany payload array.
@@ -957,6 +1020,7 @@ describe('PaymentsService', () => {
 
       const result = await service.createPaymentPlan(tenantId, {
         studentId: 's1',
+        invoiceId: PLAN_INVOICE,
         totalAmount: '10000.00',
         installmentsCount: 4,
         frequency: 'monthly',
@@ -988,6 +1052,7 @@ describe('PaymentsService', () => {
 
       const result = await service.createPaymentPlan(tenantId, {
         studentId: 's1',
+        invoiceId: PLAN_INVOICE,
         totalAmount: '10000.00',
         installmentsCount: 4,
         frequency: 'monthly',
@@ -1025,6 +1090,7 @@ describe('PaymentsService', () => {
 
       await service.createPaymentPlan(tenantId, {
         studentId: 's1',
+        invoiceId: PLAN_INVOICE,
         totalAmount: '300.00',
         installmentsCount: 3,
         frequency: 'monthly',
@@ -1048,6 +1114,7 @@ describe('PaymentsService', () => {
 
       await service.createPaymentPlan(tenantId, {
         studentId: 's1',
+        invoiceId: PLAN_INVOICE,
         totalAmount: '100.00',
         installmentsCount: 3,
         frequency: 'monthly',
@@ -1078,6 +1145,7 @@ describe('PaymentsService', () => {
 
       await service.createPaymentPlan(tenantId, {
         studentId: 's1',
+        invoiceId: PLAN_INVOICE,
         totalAmount: '5000.00',
         installmentsCount: 2,
         frequency: 'weekly',
@@ -1096,6 +1164,7 @@ describe('PaymentsService', () => {
 
       await service.createPaymentPlan(tenantId, {
         studentId: 's1',
+        invoiceId: PLAN_INVOICE,
         totalAmount: '12000.00',
         installmentsCount: 3,
         frequency: 'termly',
@@ -1114,6 +1183,7 @@ describe('PaymentsService', () => {
 
       await service.createPaymentPlan(tenantId, {
         studentId: 's1',
+        invoiceId: PLAN_INVOICE,
         totalAmount: '9000.00',
         installmentsCount: 3,
         frequency: 'monthly',
@@ -1165,6 +1235,7 @@ describe('PaymentsService', () => {
 
       await service.createPaymentPlan(tenantId, {
         studentId: 's1',
+        invoiceId: PLAN_INVOICE,
         totalAmount: '100.00',
         installmentsCount: 2,
         frequency: 'one_time' as any,
@@ -1321,6 +1392,7 @@ describe('PaymentsService', () => {
         id: 'inv1',
         amount_paid: null,
         total_amount: null,
+        currency: 'KES',
         deleted_at: null,
       });
       mockPrisma.payments.findFirst.mockResolvedValue(null);

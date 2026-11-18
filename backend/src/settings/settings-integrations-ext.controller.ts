@@ -26,6 +26,7 @@ import { UpsertSsoSettingsDto } from './dto/sso-settings.dto';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { OrganizationTenantRootGuard } from '../organization/organization-tenant-root.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { Public } from '../auth/public.decorator';
 import { requireTenantId } from '../common/require-tenant-id';
@@ -81,6 +82,7 @@ export class SettingsIntegrationsExtController {
   @ApiUnauthorizedResponse({ description: 'Unauthorized' })
   @ApiForbiddenResponse({ description: 'Forbidden' })
   @Get('integrations/email')
+  @UseGuards(OrganizationTenantRootGuard)
   @ApiOkResponse({ description: 'Email settings returned' })
   @Roles(...CONFIG_ROLES)
   @ApiOperation({ summary: 'Get email/SMTP integration settings' })
@@ -92,6 +94,7 @@ export class SettingsIntegrationsExtController {
   @ApiUnauthorizedResponse({ description: 'Unauthorized' })
   @ApiForbiddenResponse({ description: 'Forbidden' })
   @Post('integrations/email')
+  @UseGuards(OrganizationTenantRootGuard)
   @ApiCreatedResponse({ description: 'Email settings saved' })
   @Roles(...CONFIG_ROLES)
   @ApiOperation({ summary: 'Create or update email/SMTP integration settings' })
@@ -117,6 +120,7 @@ export class SettingsIntegrationsExtController {
   @ApiUnauthorizedResponse({ description: 'Unauthorized' })
   @ApiForbiddenResponse({ description: 'Forbidden' })
   @Get('integrations/sso')
+  @UseGuards(OrganizationTenantRootGuard)
   @ApiOkResponse({ description: 'SSO settings returned' })
   @Roles(...CONFIG_ROLES)
   @ApiOperation({ summary: 'Get SSO (OAuth/SAML) integration settings' })
@@ -128,6 +132,7 @@ export class SettingsIntegrationsExtController {
   @ApiUnauthorizedResponse({ description: 'Unauthorized' })
   @ApiForbiddenResponse({ description: 'Forbidden' })
   @Post('integrations/sso')
+  @UseGuards(OrganizationTenantRootGuard)
   @ApiCreatedResponse({ description: 'SSO settings saved' })
   @Roles(...CONFIG_ROLES)
   @ApiOperation({ summary: 'Create or update SSO integration settings' })

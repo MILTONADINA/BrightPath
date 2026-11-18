@@ -28,11 +28,13 @@ class IdentityUnavailableScreen extends ConsumerWidget {
               ),
               const SizedBox(height: 20),
               FilledButton(
+                // 48dp minimum touch target (UX_SPEC, Material 3).
+                style: FilledButton.styleFrom(minimumSize: const Size(48, 48)),
                 onPressed: retrying
                     ? null
                     : () => ref
-                        .read(authProvider.notifier)
-                        .refreshIdentityAfterCompliance(),
+                          .read(authProvider.notifier)
+                          .refreshIdentityAfterCompliance(),
                 child: retrying
                     ? const SizedBox.square(
                         dimension: 20,
@@ -42,6 +44,7 @@ class IdentityUnavailableScreen extends ConsumerWidget {
               ),
               const SizedBox(height: 12),
               TextButton(
+                style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
                 onPressed: retrying
                     ? null
                     : () => ref.read(authProvider.notifier).signOut(),

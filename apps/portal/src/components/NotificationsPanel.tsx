@@ -97,7 +97,7 @@ export function NotificationsPanel() {
     );
   }
 
-  if (notifications?.length === 0) {
+  if (!notifications || notifications.length === 0) {
     return (
       <Box sx={{ display: { xs: 'flex', lg: 'flex' }, flexDirection: { xs: 'column', lg: 'column' }, gap: { xs: 4, lg: 2.5 } }}>
         <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', py: { xs: 10, lg: 5 }, textAlign: 'center' }}>

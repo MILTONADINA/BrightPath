@@ -56,11 +56,16 @@ https://bp-staging.localhost:18443 {
 		-X-Powered-By
 	}
 
-	# No CF-Connecting-IP locally (no Cloudflare in front), so the direct peer is the client address.
+	# SEC-F12 / DEC-SETTINGS: GoTrue applies its per-client rate limits only when GOTRUE_RATE_LIMIT_HEADER
+	# (X-BP-Client-IP, from docker-compose.yml) carries a value. Staging has no Cloudflare edge, so the key is
+	# the connecting peer address ({remote_host}); Caddy overwrites any client-sent X-BP-Client-IP, so a client
+	# can never choose its own limiter key. Production (../Caddyfile) keys on CF-Connecting-IP and refuses
+	# /auth/v1 without it, because there the peer is always the Cloudflare edge.
 	@supabase path /auth/v1/* /storage/v1/*
 	handle @supabase {
 		reverse_proxy api-gw:8000 {
 			header_up X-Forwarded-For {remote_host}
+			header_up X-BP-Client-IP {remote_host}
 		}
 	}
 

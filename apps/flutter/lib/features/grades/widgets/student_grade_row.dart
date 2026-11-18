@@ -100,6 +100,14 @@ class _StudentGradeRowState extends State<StudentGradeRow> {
               ],
             ),
 
+            // FR-018: a blank mark is an explicit, localized "Not entered"
+            // state in text — never 0, never published, not colour alone.
+            if (!hasMarks)
+              const Padding(
+                padding: EdgeInsets.only(left: 28, top: 4),
+                child: GradeNotEnteredLabel(),
+              ),
+
             // Remarks field (collapsible)
             if (_showRemarks)
               Padding(

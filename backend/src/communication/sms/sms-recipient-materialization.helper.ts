@@ -6,10 +6,13 @@ import {
 import { PrismaService } from '../../prisma/prisma.service';
 import type { SmsBroadcastIntent } from './sms-broadcast-intent';
 import { dropExplicitSmsOptOuts } from './sms-consent.helper';
+import type { DependentDispatchSubject } from '../../privacy-rights/dependent-processing-gate.helper';
 
 export interface SmsRecipient {
   phone: string;
   name?: string;
+  /** Feature 83: subject identity for the dependent-processing stop gate. */
+  privacy?: DependentDispatchSubject | null;
 }
 
 const PAGE = 500;

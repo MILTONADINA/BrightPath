@@ -31,6 +31,7 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { AddDormitoryDialog } from './AddDormitoryDialog';
 import { ExeatRequestsSection } from './ExeatRequestsSection';
+import { ApproveExeatDialog } from './ApproveExeatDialog';
 import { LoadingSpinner } from '@/components/shared/LoadingSpinner';
 import { ErrorState } from '@/components/shared/ErrorState';
 
@@ -48,6 +49,7 @@ export function K12BoardingTab() {
     const [editingDormitory, setEditingDormitory] = useState<Dormitory | null>(null);
     const [rejectDialogOpen, setRejectDialogOpen] = useState(false);
     const [selectedExeat, setSelectedExeat] = useState<ExeatRequest | null>(null);
+    const [approveTarget, setApproveTarget] = useState<ExeatRequest | null>(null);
     const [rejectionReason, setRejectionReason] = useState('');
 
     // Data hooks
@@ -99,13 +101,10 @@ export function K12BoardingTab() {
         setEditingDormitory(null);
     };
 
-    // `mutate`, not `mutateAsync`: ExeatRequestsSection's `onApprove` is a void
-    // callback, so the promise from `mutateAsync` had no owner — a failed
-    // approval surfaced as an unhandled rejection. `mutate` never rejects; the
-    // hook's own onError raises the "Failed to approve exeat" toast.
+    // Approval opens the snapshot dialog; the dialog submits the reviewed ref.
     const handleApproveExeat = (exeat: ExeatRequest) => {
         if (!user?.id) return;
-        approveMutation.mutate(exeat.id);
+        setApproveTarget(exeat);
     };
 
     const handleOpenRejectDialog = (exeat: ExeatRequest) => {
@@ -260,6 +259,14 @@ export function K12BoardingTab() {
                 setRejectionReason={setRejectionReason}
                 onConfirmReject={handleConfirmReject}
             />
+
+            {approveTarget && (
+                <ApproveExeatDialog
+                    exeat={approveTarget}
+                    approve={approveMutation}
+                    onClose={() => setApproveTarget(null)}
+                />
+            )}
 
             {/* Add/Edit Dormitory Dialog */}
             <AddDormitoryDialog

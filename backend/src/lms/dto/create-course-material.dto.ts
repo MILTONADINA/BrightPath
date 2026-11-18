@@ -5,9 +5,11 @@ import {
   IsOptional,
   IsString,
   IsUUID,
+  Matches,
   Max,
   MaxLength,
   Min,
+  MinLength,
 } from 'class-validator';
 
 /** Allowed material_type values (course_materials.material_type VarChar(50)). */
@@ -20,12 +22,8 @@ export const MATERIAL_TYPES = [
   'other',
 ] as const;
 
-/** Allowed visibility values (course_materials.visibility VarChar(50)). */
-export const MATERIAL_VISIBILITIES = [
-  'public',
-  'students_only',
-  'draft',
-] as const;
+/** Upper bound of any school's description limit (lms_content_policies CHECK). */
+export const MATERIAL_DESCRIPTION_HARD_MAX_CHARS = 10_000;
 
 /**
  * Body for POST /lms/materials.
@@ -34,18 +32,53 @@ export const MATERIAL_VISIBILITIES = [
  * `uploadCourseMaterial` shape). Server-owned fields — tenant_id,
  * organization_id, uploaded_by, id, created_at, updated_at — are IGNORED even
  * if sent: tenant/organization come from the JWT subject, never the client.
- * Column widths: title VarChar(500); material_type/visibility VarChar(50).
+ * Column widths: title VarChar(500); material_type VarChar(50).
+ *
+ * BPB-LMS-CONTENT: the coarse `visibility` switch is gone (a material is created as
+ * a draft; publication is the versioned review/publish/withdraw transition). The
+ * category list, description limits and locales are the school's signed content
+ * policy (no default), enforced by the service; the DTO carries only hard bounds.
  */
 export class CreateCourseMaterialDto {
   @ApiProperty({ maxLength: 500 })
   @IsString()
+  @MinLength(1)
   @MaxLength(500)
   title!: string;
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({ maxLength: MATERIAL_DESCRIPTION_HARD_MAX_CHARS })
   @IsOptional()
   @IsString()
+  @MaxLength(MATERIAL_DESCRIPTION_HARD_MAX_CHARS)
   description?: string;
+
+  @ApiPropertyOptional({
+    description: 'Language of the description (must be an approved locale).',
+    example: 'en',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(35)
+  @Matches(/^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$/)
+  description_locale?: string;
+
+  @ApiProperty({
+    description: "A category from the school's approved content policy.",
+    maxLength: 100,
+  })
+  @IsString()
+  @MinLength(1)
+  @MaxLength(100)
+  category!: string;
+
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description:
+      'Optional client intent id: a retry with the same id returns the original outcome.',
+  })
+  @IsOptional()
+  @IsUUID()
+  intent_id?: string;
 
   @ApiProperty({ enum: MATERIAL_TYPES })
   @IsString()
@@ -78,12 +111,6 @@ export class CreateCourseMaterialDto {
   @IsOptional()
   @IsUUID()
   class_id?: string;
-
-  @ApiPropertyOptional({ enum: MATERIAL_VISIBILITIES })
-  @IsOptional()
-  @IsString()
-  @IsIn(MATERIAL_VISIBILITIES)
-  visibility?: (typeof MATERIAL_VISIBILITIES)[number];
 
   @ApiPropertyOptional({ minimum: 0 })
   @IsOptional()

@@ -213,6 +213,17 @@ describe('NotificationTemplatesService', () => {
       expect(res).toEqual({ success: false });
     });
 
+    it('SEC-F2 a test send is route-originated: attributed to the caller, never a system send', async () => {
+      await service.sendTest('u-1', { channel: 'sms', body: 'Hello' });
+      expect(notifications.sendNotification).toHaveBeenCalledWith(
+        expect.objectContaining({
+          userId: 'u-1',
+          channels: ['sms'],
+          sender: { actorId: 'u-1' },
+        }),
+      );
+    });
+
     it('falls back to push for unknown channels', async () => {
       await service.sendTest('u-1', { channel: 'whatsapp', body: 'Hello' });
       expect(notifications.sendNotification).toHaveBeenCalledWith(

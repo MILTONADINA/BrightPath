@@ -1,60 +1,75 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { startOfTenantLocalDay } from '../common/tenant-timezone.util';
+import { COUNSELING_ROLES } from '../counseling/counseling.access';
+import { DISCIPLINE_MANAGE_ROLES } from './disciplinary-access';
+import {
+  type DisciplineActor,
+  incidentLeafWhere,
+  resolveDisciplineScope,
+  studentLeafWhere,
+} from './disciplinary-sanction-update.helper';
 
+/**
+ * FR-020: every count, group and list below predicates tenant AND the school
+ * leaf (the row's student in the caller's schools). A student of another school
+ * yields the same empty summary as an unknown id.
+ */
 @Injectable()
 export class DisciplinaryStatsService {
   constructor(private prisma: PrismaService) {}
 
-  async getStudentBehaviorSummary(studentId: string, tenantId: string) {
+  async getStudentBehaviorSummary(studentId: string, actor: DisciplineActor) {
+    const { tenantId } = actor;
+    const scope = await resolveDisciplineScope(
+      this.prisma,
+      actor,
+      COUNSELING_ROLES,
+    );
+    const incidentWhere = {
+      ...incidentLeafWhere(tenantId, scope),
+      student_id: studentId,
+    };
+    const students = studentLeafWhere(tenantId, scope);
     // R6-04: behavior_incidents is soft-deleted (deleted_at). Every read here
     // must filter deleted_at: null so soft-deleted incidents never leak into a
     // student's behavior summary or its by-type / by-severity rollups.
     const [incidents, totalIncidents, activeSanctions, counselingSessions] =
       await Promise.all([
         this.prisma.behavior_incidents.findMany({
-          where: {
-            student_id: studentId,
-            tenant_id: tenantId,
-            deleted_at: null,
-          },
+          where: incidentWhere,
           orderBy: { incident_date: 'desc' },
           take: 10,
         }),
         // totalIncidents must be the true (uncapped) count — the `incidents`
         // list above is capped at 10, so incidents.length understated the total
         // and contradicted the uncapped by-type/by-severity rollups below.
-        this.prisma.behavior_incidents.count({
-          where: {
-            student_id: studentId,
-            tenant_id: tenantId,
-            deleted_at: null,
-          },
-        }),
+        this.prisma.behavior_incidents.count({ where: incidentWhere }),
         this.prisma.disciplinary_sanctions.findMany({
           where: {
             student_id: studentId,
             tenant_id: tenantId,
             status: 'active',
+            students,
             // R6-04: sanctions have no own deleted_at; drop those whose required
             // parent incident was soft-deleted so they don't leak into summaries.
-            behavior_incidents: { deleted_at: null },
+            behavior_incidents: incidentLeafWhere(tenantId, scope),
           },
           take: 100,
         }),
         this.prisma.counseling_sessions.count({
-          where: { student_id: studentId, tenant_id: tenantId },
+          where: { student_id: studentId, tenant_id: tenantId, students },
         }),
       ]);
 
     const incidentsByType = await this.prisma.behavior_incidents.groupBy({
       by: ['incident_type'],
-      where: { student_id: studentId, tenant_id: tenantId, deleted_at: null },
+      where: incidentWhere,
       _count: true,
     });
     const incidentsBySeverity = await this.prisma.behavior_incidents.groupBy({
       by: ['severity'],
-      where: { student_id: studentId, tenant_id: tenantId, deleted_at: null },
+      where: incidentWhere,
       _count: true,
     });
 
@@ -69,9 +84,17 @@ export class DisciplinaryStatsService {
   }
 
   async getDisciplinaryStats(
-    tenantId: string,
+    actor: DisciplineActor,
     dateRange?: { from: Date; to: Date },
   ) {
+    const { tenantId } = actor;
+    const scope = await resolveDisciplineScope(
+      this.prisma,
+      actor,
+      DISCIPLINE_MANAGE_ROLES,
+    );
+    const leaf = incidentLeafWhere(tenantId, scope);
+    const students = studentLeafWhere(tenantId, scope);
     const dateFilter = dateRange
       ? { incident_date: { gte: dateRange.from, lte: dateRange.to } }
       : {};
@@ -88,16 +111,16 @@ export class DisciplinaryStatsService {
       recentIncidents,
     ] = await Promise.all([
       this.prisma.behavior_incidents.count({
-        where: { tenant_id: tenantId, deleted_at: null, ...dateFilter },
+        where: { ...leaf, ...dateFilter },
       }),
       this.prisma.behavior_incidents.groupBy({
         by: ['severity'],
-        where: { tenant_id: tenantId, deleted_at: null, ...dateFilter },
+        where: { ...leaf, ...dateFilter },
         _count: true,
       }),
       this.prisma.behavior_incidents.groupBy({
         by: ['incident_type'],
-        where: { tenant_id: tenantId, deleted_at: null, ...dateFilter },
+        where: { ...leaf, ...dateFilter },
         _count: true,
       }),
       this.prisma.disciplinary_sanctions.count({
@@ -106,14 +129,12 @@ export class DisciplinaryStatsService {
         where: {
           tenant_id: tenantId,
           status: 'active',
-          behavior_incidents: { deleted_at: null },
+          students,
+          behavior_incidents: leaf,
         },
       }),
       this.prisma.disciplinary_sanctions.count({
-        where: {
-          tenant_id: tenantId,
-          behavior_incidents: { deleted_at: null },
-        },
+        where: { tenant_id: tenantId, students, behavior_incidents: leaf },
       }),
       this.prisma.disciplinary_hearings.count({
         where: {
@@ -121,11 +142,11 @@ export class DisciplinaryStatsService {
           decision: 'pending',
           hearing_date: { gte: startOfToday },
           // R6-04: exclude hearings orphaned by a soft-deleted parent incident.
-          behavior_incidents: { deleted_at: null },
+          behavior_incidents: leaf,
         },
       }),
       this.prisma.behavior_incidents.findMany({
-        where: { tenant_id: tenantId, deleted_at: null },
+        where: leaf,
         include: {
           students: {
             select: {

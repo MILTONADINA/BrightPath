@@ -191,6 +191,23 @@ describe('FinancePaymentGatewaysService', () => {
     ]);
   });
 
+  it('defaults a missing aggregate currency and amount to KES zero', async () => {
+    prisma.payments.count.mockResolvedValueOnce(0);
+    prisma.payments.findMany.mockResolvedValueOnce([]);
+    prisma.payments.groupBy
+      .mockResolvedValueOnce([
+        { currency: null, _sum: { amount: null }, _count: { _all: 1 } },
+      ])
+      .mockResolvedValueOnce([
+        { currency: null, _sum: { amount: null }, _count: { _all: 2 } },
+      ]);
+    const res = await service.listTransactions(U, {});
+    expect(res.aggregates).toEqual([{ currency: 'KES', amount: '0', count: 1 }]);
+    expect(res.settledAggregates).toEqual([
+      { currency: 'KES', amount: '0', count: 2 },
+    ]);
+  });
+
   it('listTransactions floors limit to at least 1', async () => {
     await service.listTransactions(U, { limit: 0 });
     expect(prisma.payments.findMany).toHaveBeenCalledWith(

@@ -57,7 +57,7 @@ export function useStudentInvoicesForMatch(studentId: string | undefined) {
 
   return useQuery({
     queryKey: ["student-invoices-for-match", studentId, profile?.tenant_id],
-    queryFn: () => fetchStudentInvoicesForMatch(profile!.tenant_id!, studentId!),
+    queryFn: () => fetchStudentInvoicesForMatch(studentId!),
     enabled: !!profile?.tenant_id && !!studentId,
   });
 }
@@ -131,7 +131,8 @@ export function useAutoMatchPayments() {
 
       await requirePermission(profile.id, "create", "payment_match"); // Bulk match
 
-      const result = await autoMatchPayments(profile.tenant_id, unmatchedPayments, unpaidInvoices);
+      // The backend selects and matches candidates itself; the caller's lists are context only.
+      const result = await autoMatchPayments();
 
        await logAuditEvent({
         userId: profile.id,
@@ -139,11 +140,11 @@ export function useAutoMatchPayments() {
         action: "finance.auto_matched",
         entityType: "payment_match_batch",
         entityId: "batch",
-        details: { count: result }
+        details: { matched: result.matched, unmatched: result.unmatched, candidatePayments: unmatchedPayments.length, candidateInvoices: unpaidInvoices.length }
       });
       return result;
     },
-    onSuccess: (matchedCount) => {
+    onSuccess: ({ matched: matchedCount }) => {
       void queryClient.invalidateQueries({ queryKey: ["unmatched-payments"] });
       void queryClient.invalidateQueries({ queryKey: ["unpaid-invoices"] });
       toast.success(`Auto-matched ${matchedCount} payment(s)`);

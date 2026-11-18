@@ -52,9 +52,9 @@ export default function TVETDashboard() {
     pendingApproval: attachments?.filter(a => a.status === 'pending').length || 0,
   };
 
-  const competencyRate = stats.totalAssessments > 0
-    ? Math.round((stats.competentCount / stats.totalAssessments) * 100)
-    : 0;
+  // FR-011 / US-91.6: no rate here. competent / assessments treated every
+  // non-competent row as a failure and implied a denominator this read does
+  // not have; the learner Progress view states the full denominator.
 
   if (isLoading) {
     return (
@@ -117,14 +117,14 @@ export default function TVETDashboard() {
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>
-              Competency Rate
+              Competent Results Recorded
             </CardTitle>
             <CheckCircleIcon sx={{ height: 20, width: 20, color: 'success.main' }} />
           </CardHeader>
           <CardContent>
-            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{competencyRate}%</Box>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats.competentCount}</Box>
             <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
-              {stats.competentCount} competent of {stats.totalAssessments}
+              A count, not a rate. See a learner&apos;s Progress for the full denominator.
             </Box>
           </CardContent>
         </Card>

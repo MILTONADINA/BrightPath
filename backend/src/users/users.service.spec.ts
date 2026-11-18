@@ -8,6 +8,10 @@ import { Prisma } from '@prisma/client';
 import { UsersService } from './users.service';
 import { UsersProfileService } from './users-profile.service';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  assuranceTxModels,
+  authorityAwareQueryRaw,
+} from './users-assurance.spec-helper';
 
 describe('UsersService', () => {
   let service: UsersService;
@@ -40,18 +44,20 @@ describe('UsersService', () => {
       count: jest.fn().mockResolvedValue(0),
     },
     user_sessions: {
-      updateMany: jest.fn(),
+      // revokeAllUserSessions reads `.count` from every updateMany.
+      updateMany: jest.fn().mockResolvedValue({ count: 0 }),
       create: jest.fn(),
       // revokeAllUserSessions plants a revocation-cutoff sentinel row so the
       // session inventory stays complete; without it the transaction throws.
       upsert: jest.fn().mockResolvedValue({}),
     },
+    ...assuranceTxModels(),
     $executeRaw: jest.fn().mockResolvedValue(1),
-    $queryRaw: jest
-      .fn()
-      .mockResolvedValue([
-        { target_is_owner: false, owner_would_remain: true },
-      ]),
+    // The owner-survival check answers owner rows; the F36 authority
+    // generation bump (INSERT .. RETURNING generation) answers a generation.
+    $queryRaw: authorityAwareQueryRaw([
+      { target_is_owner: false, owner_would_remain: true },
+    ]),
     // create() binds the email to the auth identity and requires a pending
     // invitation (INV-TENANCY-026/027); defaults are set in describe('create').
     auth_users: { findUnique: jest.fn() },

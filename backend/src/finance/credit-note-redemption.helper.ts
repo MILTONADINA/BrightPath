@@ -6,11 +6,10 @@ import {
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
-import { normalizeCurrencyCode } from '../common/iso-currency';
 import { creditLockedInvoiceOrFail } from './credit-note-apply.helper';
 import {
-  DEFAULT_CURRENCY,
-  PLATFORM_DEFAULT_CURRENCY,
+  requireExplicitCurrency,
+  sameExplicitCurrency,
 } from './currency-default';
 import {
   creditNoteOrganizationWhere,
@@ -22,6 +21,7 @@ import {
 } from './invoice-status';
 import { creditNoteExpiryEligibility } from './credit-note-expiry.helper';
 import { lockAndAssertInvoiceRelations } from './finance-exact-relation-guard.helper';
+import { writeFinanceLegacyAudit } from './finance-legacy-audit.helper';
 
 type RedemptionArgs = {
   tenantId: string;
@@ -119,8 +119,7 @@ async function replayResult(
     !invoice ||
     !note ||
     note.student_id !== invoice.student_id ||
-    normalizeCurrencyCode(note.currency || PLATFORM_DEFAULT_CURRENCY) !==
-      normalizeCurrencyCode(invoice.currency || DEFAULT_CURRENCY)
+    !sameExplicitCurrency(note.currency, invoice.currency)
   ) {
     throw new ConflictException(
       'The prior credit-note redemption is no longer accessible to this caller',
@@ -130,7 +129,7 @@ async function replayResult(
     success: true,
     applicationId: application.id,
     newBalance: money(note?.remaining_balance ?? 0).toFixed(2),
-    currency: normalizeCurrencyCode(note.currency || PLATFORM_DEFAULT_CURRENCY),
+    currency: requireExplicitCurrency(note.currency, 'credit note'),
     creditNoteStatus: note?.status ?? 'used',
     replayed: true,
   };
@@ -159,7 +158,13 @@ export async function applyCreditNoteRedemption(
           deleted_at: null,
           ...invoiceOrganizationWhere(args.actorScope, args.tenantId),
         },
-        select: { id: true, status: true, student_id: true, currency: true },
+        select: {
+          id: true,
+          status: true,
+          student_id: true,
+          currency: true,
+          organization_id: true,
+        },
       });
       if (!invoice) {
         throw new NotFoundException(`Invoice ${args.invoiceId} not found`);
@@ -193,8 +198,8 @@ export async function applyCreditNoteRedemption(
         );
       }
       if (
-        normalizeCurrencyCode(note.currency || PLATFORM_DEFAULT_CURRENCY) !==
-        normalizeCurrencyCode(invoice.currency || DEFAULT_CURRENCY)
+        // FR-009: an unrecorded unit on either side never matches.
+        !sameExplicitCurrency(note.currency, invoice.currency)
       ) {
         throw new BadRequestException(
           'Credit note currency does not match the invoice currency',
@@ -284,14 +289,28 @@ export async function applyCreditNoteRedemption(
         },
         select: { id: true },
       });
-      await creditLockedInvoiceOrFail(tx, lockedInvoice, amount);
+      // FR-018: a ledger credit fact, never an amount_paid increment.
+      await creditLockedInvoiceOrFail(tx, lockedInvoice, amount, {
+        creditNoteId: args.creditNoteId,
+        applicationId: application.id,
+        currency: requireExplicitCurrency(note.currency, 'credit note'),
+        actorId: args.actorId,
+      });
+      // FR-004: the redemption and its audit fact commit or roll back
+      // together; opaque ids only (no amount, currency or payer data).
+      await writeFinanceLegacyAudit(tx, {
+        tenantId: args.tenantId,
+        actorId: args.actorId,
+        resourceType: 'CreditNoteApplication',
+        resourceId: application.id,
+        organizationId: invoice.organization_id,
+        action: 'finance.credit_note.redeemed',
+      });
       return {
         success: true,
         applicationId: application.id,
         newBalance: balance.toFixed(2),
-        currency: normalizeCurrencyCode(
-          note.currency || PLATFORM_DEFAULT_CURRENCY,
-        ),
+        currency: requireExplicitCurrency(note.currency, 'credit note'),
         creditNoteStatus: status,
         replayed: false,
       };

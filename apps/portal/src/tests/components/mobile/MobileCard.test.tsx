@@ -29,7 +29,7 @@ const wrap = (ui: React.ReactElement) => render(
 
 describe('MobileCard', () => {
   it('renders MobileCard without crashing', () => {
-    const { container } = wrap(<MobileCard />);
+    const { container } = wrap(<MobileCard title="Card"><span>content</span></MobileCard>);
     expect(container).toBeTruthy();
   });
 });

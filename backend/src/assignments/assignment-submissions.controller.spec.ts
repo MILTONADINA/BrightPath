@@ -1,10 +1,26 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { ConflictException, ForbiddenException } from '@nestjs/common';
+import { plainToInstance } from 'class-transformer';
+import { validate } from 'class-validator';
+import type { Response } from 'express';
 import { AssignmentSubmissionsController } from './assignment-submissions.controller';
 import { AssignmentSubmissionsService } from './assignment-submissions.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
-import { ForbiddenException } from '@nestjs/common';
+import { LmsJourneyAdmissionGuard } from './journey/lms-assignment-journey-admission.guard';
+import { LMS_JOURNEY_OPERATION } from './journey/lms-assignment-journey.operations';
+import { LmsAssignmentJourneyLegacySubmitDto } from './journey/legacy/lms-assignment-legacy.dto';
+import {
+  admissionCode,
+  responseDouble,
+  routeGuards,
+  routeIsDeprecated,
+  routeOperation,
+} from './journey/legacy/lms-assignment-legacy.spec-helper';
+
+const INTENT_ID = '00000000-0000-4000-8000-0000000000aa';
+import { scenario0639 } from '../lms/lms-assignment-model-anchor-scenarios.spec-helper';
 
 describe('AssignmentSubmissionsController', () => {
   let controller: AssignmentSubmissionsController;
@@ -21,7 +37,10 @@ describe('AssignmentSubmissionsController', () => {
   const req = {
     user: { sub: 'u1', tenant_id: 't1' },
     userRoles: ['teacher'],
+    headers: { 'idempotency-key': 'idem-key-1234' },
   } as unknown as AuthenticatedRequest;
+
+  const res = () => responseDouble() as unknown as Response & { status: jest.Mock };
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -31,6 +50,8 @@ describe('AssignmentSubmissionsController', () => {
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
       .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(LmsJourneyAdmissionGuard)
       .useValue({ canActivate: () => true })
       .compile();
 
@@ -42,20 +63,49 @@ describe('AssignmentSubmissionsController', () => {
     expect(controller).toBeDefined();
   });
 
+  describe('Feature 64 legacy cutover routing', () => {
+    const proto = AssignmentSubmissionsController.prototype;
+
+    it.each([
+      ['submit', proto.submit, LMS_JOURNEY_OPERATION.SUBMIT_ATTEMPT],
+      ['grade', proto.grade, LMS_JOURNEY_OPERATION.RECORD_RESULT],
+      ['returnSubmission', proto.returnSubmission, LMS_JOURNEY_OPERATION.RECORD_RESULT],
+    ])('%s sits behind LmsJourneyAdmissionGuard and is deprecated', (_name, handler, op) => {
+      expect(routeGuards(handler)).toContain(LmsJourneyAdmissionGuard);
+      expect(routeOperation(handler)).toBe(op);
+      expect(routeIsDeprecated(handler)).toBe(true);
+    });
+
+    it.each([
+      ['submit', proto.submit],
+      ['grade', proto.grade],
+      ['returnSubmission', proto.returnSubmission],
+    ])('%s answers RELEASE.OPERATION.DISABLED with no admitting profile', async (_n, handler) => {
+      expect(await admissionCode(AssignmentSubmissionsController, handler)).toBe(
+        'RELEASE.OPERATION.DISABLED',
+      );
+      expect(await admissionCode(AssignmentSubmissionsController, handler, 'FIRST_SCHOOL_PORTAL_V1')).toBe(
+        'RELEASE.OPERATION.DISABLED',
+      );
+    });
+
+    it('leaves the draft, list and own-read routes outside the cutover guard', () => {
+      for (const handler of [proto.saveDraft, proto.listForAssignment, proto.getStudentSubmission]) {
+        expect(routeGuards(handler)).not.toContain(LmsJourneyAdmissionGuard);
+      }
+    });
+  });
+
+  // DC-1 (stage3 merge a39639c17): the deprecated submit route keeps the fenced
+  // legacy single-row path; intent replay and Idempotency-Key belong to feature
+  // 65's POST /lms/assignments/:id/submit.
   it('submit delegates with the JWT tenant + student, never the body', async () => {
-    service.create.mockResolvedValue({ id: 'sub-1', status: 'submitted' });
-    const result = await controller.submit(
-      'asg-1',
-      { text_content: 'My answer', submission_notes: 'note' },
-      req,
-    );
-    expect(service.create).toHaveBeenCalledWith(
-      'asg-1',
-      't1',
-      { text_content: 'My answer', submission_notes: 'note' },
-      'u1',
-    );
-    expect(result).toEqual({ id: 'sub-1', status: 'submitted' });
+    const saved = { id: 'sub-1', status: 'submitted' };
+    service.create.mockResolvedValue(saved);
+    const dto = { text_content: 'My answer', submission_notes: 'note' };
+    const result = await controller.submit('asg-1', dto, req);
+    expect(service.create).toHaveBeenCalledWith('asg-1', 't1', dto, 'u1');
+    expect(result).toBe(saved);
   });
 
   it('submit rejects with 403 and never calls the service when req.user is absent', async () => {
@@ -91,12 +141,7 @@ describe('AssignmentSubmissionsController', () => {
   it('listForAssignment delegates with the JWT tenant, user and roles', async () => {
     service.listForAssignment.mockResolvedValue([{ id: 'sub-1' }]);
     const result = await controller.listForAssignment('asg-1', req);
-    expect(service.listForAssignment).toHaveBeenCalledWith(
-      'asg-1',
-      't1',
-      'u1',
-      ['teacher'],
-    );
+    expect(service.listForAssignment).toHaveBeenCalledWith('asg-1', 't1', 'u1', ['teacher']);
     expect(result).toEqual([{ id: 'sub-1' }]);
   });
 
@@ -107,58 +152,42 @@ describe('AssignmentSubmissionsController', () => {
     expect(service.listForAssignment).not.toHaveBeenCalled();
   });
 
-  it('grade delegates with tenant, dto, user and roles', async () => {
-    service.grade.mockResolvedValue({ id: 'sub-1', status: 'graded' });
-    const result = await controller.grade('sub-1', { score: 90 }, req);
-    expect(service.grade).toHaveBeenCalledWith(
-      'sub-1',
-      't1',
-      { score: 90 },
-      'u1',
-      ['teacher'],
-    );
-    expect(result).toEqual({ id: 'sub-1', status: 'graded' });
+  it('grade delegates a versioned result request with tenant, dto and user', async () => {
+    const body = { resultId: 'res-2', resultVersion: 2, state: 'DRAFT' };
+    service.grade.mockResolvedValue({ replayed: false, body });
+    const dto = { intent_id: INTENT_ID, score: 9, base_result_version: 1 };
+    const r = res();
+    const result = await controller.grade('sub-1', dto, req, r);
+    expect(service.grade).toHaveBeenCalledWith('sub-1', 't1', dto, 'u1');
+    expect(result).toEqual(body);
+    expect(r.status).toHaveBeenCalledWith(201);
   });
 
-  it('returnSubmission delegates with tenant, dto, user and roles', async () => {
-    service.returnToStudent.mockResolvedValue({
-      id: 'sub-1',
-      status: 'returned',
-    });
-    const result = await controller.returnSubmission(
-      'sub-1',
-      { feedback: 'Redo' },
-      req,
-    );
-    expect(service.returnToStudent).toHaveBeenCalledWith(
-      'sub-1',
-      't1',
-      { feedback: 'Redo' },
-      'u1',
-      ['teacher'],
-    );
-    expect(result.status).toBe('returned');
+  it('returnSubmission delegates a RETURN version request with tenant, dto and user', async () => {
+    const body = { resultId: 'res-3', resultVersion: 3, state: 'RETURNED' };
+    service.returnToStudent.mockResolvedValue({ replayed: false, body });
+    const dto = { intent_id: INTENT_ID, feedback: 'Redo', base_result_version: 2 };
+    const result = await controller.returnSubmission('sub-1', dto, req, res());
+    expect(service.returnToStudent).toHaveBeenCalledWith('sub-1', 't1', dto, 'u1');
+    expect(result.state).toBe('RETURNED');
   });
 
   it('grade rejects with 403 and never calls the service when req.user is absent', async () => {
     await expect(async () =>
-      controller.grade('sub-1', { score: 1 }, {} as AuthenticatedRequest),
+      controller.grade(
+        'sub-1',
+        { intent_id: INTENT_ID, score: 1, base_result_version: 0 },
+        {} as AuthenticatedRequest,
+        res(),
+      ),
     ).rejects.toThrow(ForbiddenException);
     expect(service.grade).not.toHaveBeenCalled();
   });
 
   it('getStudentSubmission delegates with the JWT tenant + student only', async () => {
-    service.getStudentSubmission.mockResolvedValue({
-      id: 'sub-1',
-      status: 'draft',
-    });
+    service.getStudentSubmission.mockResolvedValue({ id: 'sub-1', status: 'draft' });
     const result = await controller.getStudentSubmission('asg-1', req);
-    // The URL :studentId is intentionally not forwarded — ownership is JWT-derived.
-    expect(service.getStudentSubmission).toHaveBeenCalledWith(
-      'asg-1',
-      't1',
-      'u1',
-    );
+    expect(service.getStudentSubmission).toHaveBeenCalledWith('asg-1', 't1', 'u1');
     expect(result).toEqual({ id: 'sub-1', status: 'draft' });
   });
 
@@ -167,5 +196,68 @@ describe('AssignmentSubmissionsController', () => {
       controller.getStudentSubmission('asg-1', {} as AuthenticatedRequest),
     ).rejects.toThrow(ForbiddenException);
     expect(service.getStudentSubmission).not.toHaveBeenCalled();
+  });
+});
+
+/**
+ * Feature 64 D4 anchor: at the HTTP surface, only a COMMITTED attempt reads as submitted. The
+ * legacy route is denied until a profile admits it, needs a durable intent, carries no file
+ * URL field, and passes a non-committed outcome through as not submitted.
+ */
+describe('BP-BLUEPRINT-0654-001', () => {
+  it('BP-BLUEPRINT-0654-AC-001: Transfer or quarantine alone never reads as submitted', async () => {
+    const proto = AssignmentSubmissionsController.prototype;
+    expect(await admissionCode(AssignmentSubmissionsController, proto.submit)).toBe(
+      'RELEASE.OPERATION.DISABLED',
+    );
+
+    const missingIntent = await validate(
+      plainToInstance(LmsAssignmentJourneyLegacySubmitDto, { text_content: 'x' }),
+    );
+    expect(missingIntent.map((e) => e.property)).toContain('intent_id');
+    const withIntent = plainToInstance(LmsAssignmentJourneyLegacySubmitDto, { intent_id: INTENT_ID });
+    expect(await validate(withIntent)).toEqual([]);
+    expect(Object.keys(withIntent)).not.toContain('file_urls');
+
+    // DC-1: the legacy route writes its single row only after every check passes; a refused
+    // or unfinished write surfaces as the error, never as a submitted body.
+    const refusal = new ConflictException('This submission changed while it was being edited');
+    const service = { create: jest.fn().mockRejectedValue(refusal) };
+    const controller = new AssignmentSubmissionsController(
+      service as unknown as AssignmentSubmissionsService,
+    );
+    const req = { user: { sub: 'u1', tenant_id: 't1' }, headers: {} } as unknown as AuthenticatedRequest;
+    await expect(controller.submit('asg-1', {}, req)).rejects.toBe(refusal);
+  });
+});
+
+describe('BPB-LMS-ASSIGNMENT-MODEL D4 joined journey', () => {
+  it('BP-BLUEPRINT-0639-AC-001: Apply a lateness fact as a mutable before/after penalty score', async () => {
+    // POST /assignments/submissions/:id/grade through the controller over the real
+    // AssignmentSubmissionsService: a penalized score on a versioned assignment is refused
+    // for a teacher and for a scripted admin caller alike.
+    const callers: string[] = [];
+    await scenario0639(async (service, score) => {
+      const controller = new AssignmentSubmissionsController(service);
+      let last: unknown;
+      for (const roles of [['teacher'], ['admin']]) {
+        callers.push(roles[0]);
+        last = await controller
+          .grade(
+            'legacy-row',
+            { score, feedback: 'late: -15' } as never,
+            {
+              user: { sub: 'u-teacher', tenant_id: 'tenant-1' },
+              userRoles: roles,
+            } as unknown as AuthenticatedRequest,
+          )
+          .catch((e: unknown) => e);
+        expect(last).toMatchObject({
+          code: 'SUBMISSION_RESULT_COLUMNS_FORBIDDEN',
+        });
+      }
+      throw last;
+    });
+    expect(callers).toEqual(['teacher', 'admin']);
   });
 });

@@ -22,6 +22,8 @@ export interface WhatsappDialogSettings {
   /** GET-only: whether an access token is stored (secret never returned). */
   is_configured?: boolean;
   // Write-only (sent on POST, never read back):
+  /** Provider secret; UpsertWhatsappSettingsDto.api_key. */
+  api_key?: string;
   access_token?: string;
   webhook_verify_token?: string;
   is_enabled?: boolean;

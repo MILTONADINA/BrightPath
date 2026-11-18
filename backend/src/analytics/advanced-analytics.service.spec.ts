@@ -44,6 +44,12 @@ describe('AdvancedAnalyticsService', () => {
     }).compile();
 
     service = module.get<AdvancedAnalyticsService>(AdvancedAnalyticsService);
+    // F19 FR-009: money is reported only in the tenant's explicitly
+    // configured ISO 4217 currency; there is no compiled-in default.
+    mockPrismaService.tenants.findUnique.mockResolvedValue({
+      timezone: 'UTC',
+      currency: 'KES',
+    });
   });
 
   afterEach(() => {

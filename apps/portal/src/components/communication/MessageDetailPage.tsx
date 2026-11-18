@@ -33,6 +33,26 @@ interface BroadcastMessage {
   profiles?: { full_name?: string };
 }
 
+/** Narrow the untyped broadcast-log row to the fields this page renders. */
+function toBroadcastMessage(row: Record<string, unknown> | null): BroadcastMessage | null {
+  if (!row) return null;
+  const str = (value: unknown) => (typeof value === "string" ? value : undefined);
+  const profiles =
+    row.profiles && typeof row.profiles === "object"
+      ? { full_name: str((row.profiles as Record<string, unknown>).full_name) }
+      : undefined;
+  return {
+    id: str(row.id) ?? "",
+    message_preview: str(row.message_preview),
+    recipient_count: typeof row.recipient_count === "number" ? row.recipient_count : undefined,
+    status: str(row.status),
+    sent_at: str(row.sent_at),
+    created_at: str(row.created_at),
+    created_by: str(row.created_by),
+    profiles,
+  };
+}
+
 export function MessageDetailPage() {
   const { messageId } = useParams<{ messageId: string }>();
   const navigate = useNavigate();
@@ -55,7 +75,7 @@ export function MessageDetailPage() {
     queryKey: ["message-detail-broadcast", messageId],
     queryFn: async () => {
       if (!messageId) throw new Error("Message ID required");
-      return fetchBroadcastLogById(messageId);
+      return toBroadcastMessage(await fetchBroadcastLogById(messageId));
     },
     enabled: !!messageId && !internalMessage,
   });

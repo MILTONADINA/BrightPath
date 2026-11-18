@@ -169,9 +169,6 @@ describe('api/scheduling', () => {
       period_number: 1,
       start_time: '08:00',
       end_time: '09:00',
-      created_at: '2026-01-01',
-      updated_at: '2026-01-01',
-      tenant_id: 't1',
     });
     expect(mockPost).toHaveBeenCalledWith(
       '/timetables/entries',

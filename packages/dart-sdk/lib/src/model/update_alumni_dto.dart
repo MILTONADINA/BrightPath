@@ -11,28 +11,20 @@ part 'update_alumni_dto.g.dart';
 /// UpdateAlumniDto
 ///
 /// Properties:
-/// * [currentEmail] - Current email
-/// * [currentPhone] - Current phone
-/// * [graduationYear] - Graduation year
-/// * [isContactable] - Whether alumnus is contactable
+/// * [graduationYear] - Refused with ALUMNI.AWARD.AUTHORITY_ONLY: graduation comes from the academic authority
+/// * [degreeObtained] - Refused with ALUMNI.AWARD.AUTHORITY_ONLY: award labels come from the academic authority
 @BuiltValue()
 abstract class UpdateAlumniDto
     implements Built<UpdateAlumniDto, UpdateAlumniDtoBuilder> {
-  /// Current email
-  @BuiltValueField(wireName: r'current_email')
-  String? get currentEmail;
-
-  /// Current phone
-  @BuiltValueField(wireName: r'current_phone')
-  String? get currentPhone;
-
-  /// Graduation year
+  /// Refused with ALUMNI.AWARD.AUTHORITY_ONLY: graduation comes from the academic authority
+  @Deprecated('graduationYear has been deprecated')
   @BuiltValueField(wireName: r'graduation_year')
   num? get graduationYear;
 
-  /// Whether alumnus is contactable
-  @BuiltValueField(wireName: r'is_contactable')
-  bool? get isContactable;
+  /// Refused with ALUMNI.AWARD.AUTHORITY_ONLY: award labels come from the academic authority
+  @Deprecated('degreeObtained has been deprecated')
+  @BuiltValueField(wireName: r'degree_obtained')
+  String? get degreeObtained;
 
   UpdateAlumniDto._();
 
@@ -60,20 +52,6 @@ class _$UpdateAlumniDtoSerializer
     UpdateAlumniDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
-    if (object.currentEmail != null) {
-      yield r'current_email';
-      yield serializers.serialize(
-        object.currentEmail,
-        specifiedType: const FullType(String),
-      );
-    }
-    if (object.currentPhone != null) {
-      yield r'current_phone';
-      yield serializers.serialize(
-        object.currentPhone,
-        specifiedType: const FullType(String),
-      );
-    }
     if (object.graduationYear != null) {
       yield r'graduation_year';
       yield serializers.serialize(
@@ -81,11 +59,11 @@ class _$UpdateAlumniDtoSerializer
         specifiedType: const FullType(num),
       );
     }
-    if (object.isContactable != null) {
-      yield r'is_contactable';
+    if (object.degreeObtained != null) {
+      yield r'degree_obtained';
       yield serializers.serialize(
-        object.isContactable,
-        specifiedType: const FullType(bool),
+        object.degreeObtained,
+        specifiedType: const FullType(String),
       );
     }
   }
@@ -115,20 +93,6 @@ class _$UpdateAlumniDtoSerializer
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
-        case r'current_email':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
-          result.currentEmail = valueDes;
-          break;
-        case r'current_phone':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
-          result.currentPhone = valueDes;
-          break;
         case r'graduation_year':
           final valueDes = serializers.deserialize(
             value,
@@ -136,12 +100,12 @@ class _$UpdateAlumniDtoSerializer
           ) as num;
           result.graduationYear = valueDes;
           break;
-        case r'is_contactable':
+        case r'degree_obtained':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(bool),
-          ) as bool;
-          result.isContactable = valueDes;
+            specifiedType: const FullType(String),
+          ) as String;
+          result.degreeObtained = valueDes;
           break;
         default:
           unhandled.add(key);

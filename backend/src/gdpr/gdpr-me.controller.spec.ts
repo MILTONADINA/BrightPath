@@ -14,6 +14,7 @@ describe('GdprMeController (audit #39 — subject-initiated rights)', () => {
   const mockService = {
     requestDataExport: jest.fn().mockResolvedValue({ requestId: 'r1' }),
     requestDataErasure: jest.fn().mockResolvedValue({ requestId: 'r2' }),
+    requestSelfDataErasure: jest.fn().mockResolvedValue({ requestId: 'r3' }),
   };
 
   const req = { user: { sub: 'subject-1', tenant_id: 't1' } } as any;
@@ -94,16 +95,19 @@ describe('GdprMeController (audit #39 — subject-initiated rights)', () => {
         { reason: 'I want out' } as any,
         req,
       );
-      expect(mockService.requestDataErasure).toHaveBeenCalledWith(
+      // SEC-F14: the subject path is the reviewed self-service entry point,
+      // never the privileged cascade directly.
+      expect(mockService.requestSelfDataErasure).toHaveBeenCalledWith(
         'subject-1',
         'I want out',
         't1',
       );
+      expect(mockService.requestDataErasure).not.toHaveBeenCalled();
     });
 
     it('defaults reason to null', async () => {
       await controller.requestMyDataErasure({} as any, req);
-      expect(mockService.requestDataErasure).toHaveBeenCalledWith(
+      expect(mockService.requestSelfDataErasure).toHaveBeenCalledWith(
         'subject-1',
         null,
         't1',

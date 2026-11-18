@@ -9,6 +9,10 @@ import {
   roleRowsAuthorizingCapabilities,
   scopeFromRoleRows,
 } from '../common/organization-scope.helper';
+import {
+  GUARDIAN_PATH_PROJECTION,
+  liveRelationshipExistsSql,
+} from '../identity/learner-relationship-path-narrowing.helper';
 import { PrismaService } from '../prisma/prisma.service';
 
 export interface ConversationRecipient {
@@ -107,6 +111,13 @@ async function recipientsForParent(
       WHERE guardian.tenant_id = ${tenantId}::uuid
         AND guardian.user_id = ${actorUserId}::uuid
         ${organizationSql(scope, Prisma.sql`child.organization_id`)}
+        ${liveRelationshipExistsSql(
+          tenantId,
+          Prisma.sql`child.id`,
+          Prisma.sql`child.organization_id`,
+          Prisma.sql`${actorUserId}::uuid`,
+          GUARDIAN_PATH_PROJECTION,
+        )}
     ), candidate_teachers AS (
       SELECT child.organization_id,
              COALESCE(section_teacher.user_id, section.class_teacher_id) AS user_id
@@ -301,6 +312,13 @@ async function recipientsForTeacher(
     WHERE guardian.user_id <> ${actorUserId}::uuid
       ${organizationSql(scope, Prisma.sql`student.organization_id`)}
       ${targetRecipientSql(targetIds, Prisma.sql`guardian.user_id`)}
+      ${liveRelationshipExistsSql(
+        tenantId,
+        Prisma.sql`student.id`,
+        Prisma.sql`student.organization_id`,
+        Prisma.sql`guardian.user_id`,
+        GUARDIAN_PATH_PROJECTION,
+      )}
       AND EXISTS (
         SELECT 1
         FROM user_roles role_row
@@ -404,6 +422,13 @@ async function recipientsForHod(
     WHERE guardian.user_id <> ${actorUserId}::uuid
       ${organizationSql(scope, Prisma.sql`student.organization_id`)}
       ${targetRecipientSql(targetIds, Prisma.sql`guardian.user_id`)}
+      ${liveRelationshipExistsSql(
+        tenantId,
+        Prisma.sql`student.id`,
+        Prisma.sql`student.organization_id`,
+        Prisma.sql`guardian.user_id`,
+        GUARDIAN_PATH_PROJECTION,
+      )}
       AND EXISTS (
         SELECT 1
         FROM user_roles role_row

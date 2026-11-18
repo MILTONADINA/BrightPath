@@ -46,6 +46,7 @@ describe('HealthProfileController', () => {
       't1',
       'stu-1',
       expect.objectContaining({ organizationIds: ['school-a'] }),
+      'user-1',
     );
     expect(result).toEqual({
       clinicVisits: [],

@@ -4,7 +4,6 @@
  */
 
 import { backendApi } from '@/lib/api/backendApi';
-import { supabase } from '@/lib/auth/supabase-client';
 import {
   base64UrlToBuffer,
   bufferToBase64Url,
@@ -146,116 +145,14 @@ export async function registerPasskey(
 }
 
 /**
- * Authenticate using a passkey
+ * Passkey sign-in is OFF in release 1 (O-05-1, FR-016). There is no success
+ * path: no server ceremony is started and no provider session is created in
+ * the browser (the former magic-link verifyOtp finish is removed, FR-011).
  */
+export const PASSKEY_SIGN_IN_ENABLED = false;
+
 export async function authenticateWithPasskey(
-  userId?: string,
+  _userId?: string,
 ): Promise<{ success: boolean; userId?: string; error?: string }> {
-  if (!isWebAuthnSupported()) {
-    return {
-      success: false,
-      error: 'WebAuthn is not supported in this browser',
-    };
-  }
-
-  try {
-    // Get authentication options from server
-    const optionsData = (
-      await backendApi.post(
-        '/auth/passkeys/authentication/options',
-        { userId },
-        { skipAuthentication: true },
-      )
-    ).data;
-
-    if (!optionsData?.options || typeof optionsData?.ceremonyId !== 'string') {
-      return { success: false, error: 'Failed to get authentication options' };
-    }
-
-    const options = optionsData.options as CredentialRequestOptions;
-    const ceremonyId = optionsData.ceremonyId as string;
-
-    // Convert base64url challenge to ArrayBuffer
-    if (options.publicKey && typeof options.publicKey.challenge === 'string') {
-      options.publicKey.challenge = base64UrlToBuffer(
-        options.publicKey.challenge,
-      );
-    }
-
-    // Convert allowCredentials IDs to ArrayBuffer
-    if (options.publicKey?.allowCredentials) {
-      options.publicKey.allowCredentials =
-        options.publicKey.allowCredentials.map((cred) => ({
-          ...cred,
-          id:
-            typeof cred.id === 'string' ? base64UrlToBuffer(cred.id) : cred.id,
-        }));
-    }
-
-    // Get credential
-    const credential = (await navigator.credentials.get(
-      options,
-    )) as PublicKeyCredential | null;
-
-    if (!credential) {
-      return { success: false, error: 'Failed to authenticate with passkey' };
-    }
-
-    // Convert ArrayBuffers to base64url for transmission
-    const response = credential.response as AuthenticatorAssertionResponse;
-    const credentialId = bufferToBase64Url(credential.rawId);
-    const clientDataJSON = bufferToBase64Url(response.clientDataJSON);
-    const authenticatorData = bufferToBase64Url(response.authenticatorData);
-    const signature = bufferToBase64Url(response.signature);
-    const userHandle = response.userHandle
-      ? bufferToBase64Url(response.userHandle)
-      : undefined;
-
-    // Verify credential with server
-    const verifyData = (
-      await backendApi.post(
-        '/auth/passkeys/authentication/verify',
-        {
-          ceremonyId,
-          credentialId,
-          clientDataJSON,
-          authenticatorData,
-          signature,
-          userHandle,
-          authenticatorAttachment:
-            credential.authenticatorAttachment ?? undefined,
-          clientExtensionResults: credential.getClientExtensionResults(),
-        },
-        { skipAuthentication: true },
-      )
-    ).data;
-
-    if (
-      verifyData?.assertionVerified !== true ||
-      typeof verifyData?.exchangeTokenHash !== 'string' ||
-      verifyData?.exchangeType !== 'magiclink'
-    ) {
-      return { success: false, error: 'Failed to verify authentication' };
-    }
-
-    const { data: exchangeData, error: exchangeError } =
-      await supabase.auth.verifyOtp({
-        token_hash: verifyData.exchangeTokenHash,
-        type: 'magiclink',
-      });
-    if (exchangeError || !exchangeData.session?.user?.id) {
-      return {
-        success: false,
-        error:
-          exchangeError?.message || 'Failed to establish authenticated session',
-      };
-    }
-
-    return { success: true, userId: exchangeData.session.user.id };
-  } catch (error) {
-    return {
-      success: false,
-      error: passkeyError(error, 'Unknown error occurred'),
-    };
-  }
+  return { success: false, error: 'This option is not available.' };
 }

@@ -138,8 +138,27 @@ describe('finance-gateway-invoice.helper', () => {
         organizationId: null,
         balance: new Prisma.Decimal('750'),
         currency: 'kes',
+        // FR-021: the settled invoice rides along for the per-item payer check.
+        invoiceId: INV,
       });
     });
+
+    it.each([null, ''])(
+      'FR-009: refuses an invoice with no recorded currency (%p) instead of charging KES',
+      async (currency) => {
+        findFirst.mockResolvedValue({
+          student_id: 'stu-1',
+          total_amount: 1000,
+          amount_paid: 250,
+          currency,
+          status: 'partial',
+        });
+        await expect(resolveChargeContext(prisma, T, INV)).rejects.toMatchObject({
+          code: 'FINANCE.CURRENCY.UNRESOLVED',
+          status: 422,
+        });
+      },
+    );
 
     it.each(['pending', 'partial', 'overdue', 'sent', 'SENT'])(
       'accepts an issued, outstanding invoice status (%s)',

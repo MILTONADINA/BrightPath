@@ -33,8 +33,8 @@ import {
 } from '@/lib/storage/storageService';
 
 const FAKE_UPLOAD_URL_RESPONSE: UploadUrlResponse = {
+  intentId: 'b7c1e9a2-3f4d-4e5f-8a6b-7c8d9e0f1a2b',
   uploadUrl: 'https://storage.example.com/presigned-url',
-  path: 'uploads/doc.pdf',
   expiresIn: 3600,
 };
 
@@ -109,11 +109,11 @@ describe('putFileToPresignedUrl', () => {
 describe('confirmUpload', () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it('posts to /files/confirm with path and category', async () => {
+  it('posts to /files/confirm with intentId and category (never a path)', async () => {
     mockPost.mockResolvedValue({ data: FAKE_FILE_RECORD });
-    const result = await confirmUpload('uploads/doc.pdf', 'document');
+    const result = await confirmUpload(FAKE_UPLOAD_URL_RESPONSE.intentId, 'document');
     expect(mockPost).toHaveBeenCalledWith('/files/confirm', {
-      path: 'uploads/doc.pdf',
+      intentId: FAKE_UPLOAD_URL_RESPONSE.intentId,
       category: 'document',
       entityType: undefined,
       entityId: undefined,
@@ -123,7 +123,7 @@ describe('confirmUpload', () => {
 
   it('passes entityType and entityId when provided', async () => {
     mockPost.mockResolvedValue({ data: FAKE_FILE_RECORD });
-    await confirmUpload('path/to/file', 'document', 'course', 'course-42');
+    await confirmUpload(FAKE_UPLOAD_URL_RESPONSE.intentId, 'document', 'course', 'course-42');
     const body = mockPost.mock.calls[0][1];
     expect(body.entityType).toBe('course');
     expect(body.entityId).toBe('course-42');

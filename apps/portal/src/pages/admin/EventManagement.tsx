@@ -284,7 +284,7 @@ export default function EventManagement() {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction sx={{ bgcolor: 'error.main' }} onClick={handleDelete}>
+            <AlertDialogAction color="error" onClick={handleDelete}>
               Delete
             </AlertDialogAction>
           </AlertDialogFooter>

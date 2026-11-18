@@ -26,6 +26,12 @@ export class RoleContextPageQueryDto {
   take = 50;
 }
 
+/**
+ * Feature 53 FR-004: the tenant is derived ONLY from the signed principal, so
+ * the DTO has no tenant field; a body `tenant_id` is rejected as
+ * VALIDATION.FIELD.AUTHORITY_REJECTED. `role` and `organization_id` are
+ * declared grant-target inputs (AUTHORITY_FIELD_DECLARATION_EXCEPTIONS).
+ */
 export class CreateRoleContextDto {
   @ApiProperty({ description: 'User ID', format: 'uuid' })
   @IsUUID()
@@ -37,11 +43,6 @@ export class CreateRoleContextDto {
   @IsNotEmpty()
   @MaxLength(100)
   role!: string;
-
-  @ApiPropertyOptional({ description: 'Tenant ID', format: 'uuid' })
-  @IsOptional()
-  @IsUUID()
-  tenant_id?: string;
 
   @ApiPropertyOptional({
     description: 'Destination organization for the role grant',

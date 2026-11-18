@@ -6,6 +6,20 @@ import { DOCUMENT_SELECT, toDocumentDto } from './documents.mapper';
 import type { ListDocumentsQueryDto } from './dto/list-documents-query.dto';
 import type { DocumentListResponseDto } from './dto/document-response.dto';
 
+/**
+ * Feature 79 FR-004 / US-79.1: a quarantined (or rejected/reserved) upload is
+ * never listed or served. NULL-safe: legacy and type-admitted rows carry NULL.
+ */
+export const USABLE_DOCUMENT_LIFECYCLE: Prisma.documentsWhereInput = {
+  OR: [{ lifecycle_state: null }, { lifecycle_state: 'scanned_usable' }],
+};
+
+/** Not soft-deleted and usable: the single-document read predicate. */
+export const LIVE_USABLE_DOCUMENT: Prisma.documentsWhereInput = {
+  deleted_at: null,
+  ...USABLE_DOCUMENT_LIFECYCLE,
+};
+
 /** Tenant- and access-scoped, bounded document collection read. */
 export async function listVisibleDocuments(
   prisma: PrismaService,
@@ -16,7 +30,7 @@ export async function listVisibleDocuments(
 ): Promise<DocumentListResponseDto> {
   const page = query.page ?? 1;
   const limit = Math.min(query.limit ?? 25, 100);
-  const and: Prisma.documentsWhereInput[] = [];
+  const and: Prisma.documentsWhereInput[] = [USABLE_DOCUMENT_LIFECYCLE];
   const visibility = documentVisibilityWhere(roles, userId);
   if (Object.keys(visibility).length > 0) and.push(visibility);
   if (query.search) {

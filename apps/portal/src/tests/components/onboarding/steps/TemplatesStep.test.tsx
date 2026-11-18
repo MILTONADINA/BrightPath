@@ -77,7 +77,7 @@ vi.mock('@/components/onboarding/steps/TemplateTabContent', () => ({
       React.createElement('textarea', { value, onChange: (e: React.ChangeEvent<HTMLTextAreaElement>) => onChange(e.target.value), 'data-testid': 'sms-textarea' }),
       React.createElement('button', { onClick: () => onPreview(value), 'data-testid': 'preview-sms-btn' }, 'Preview SMS'),
     ),
-  EmailTemplateCard: ({ subject, body, onSubjectChange, onBodyChange, onPreview }: {
+  EmailTemplateCard: ({ subject, body, onPreview }: {
     subject: string; body: string; onSubjectChange: (v: string) => void; onBodyChange: (v: string) => void; onPreview: (v: { subject: string; body: string }) => void;
   }) =>
     React.createElement('div', { 'data-testid': 'email-template-card' },
@@ -117,6 +117,8 @@ describe('TemplatesStep', () => {
               onNext: mockOnNext,
               onSkip: mockOnSkip,
               correlationId: 'test-corr-id',
+              stepNumber: 1,
+              totalSteps: 1,
               ...props,
             }),
           ),

@@ -1,7 +1,7 @@
 /**
  * Tests for useToast hook and reducer
  */
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { reducer, useToast, toast } from '@/hooks/useToast';
 
@@ -145,7 +145,7 @@ describe('useToast hook', () => {
 
   it('should return dismiss and update from toast call', () => {
     const { result } = renderHook(() => useToast());
-    let toastResult: { id: string; dismiss: () => void; update: (props: unknown) => void };
+    let toastResult: ReturnType<typeof toast> | undefined;
     act(() => {
       toastResult = result.current.toast({ title: 'Dismissable' });
     });

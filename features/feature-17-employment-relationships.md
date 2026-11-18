@@ -20,7 +20,7 @@
 **So that** creating a staff record or holding a subscription never enables payroll, and neither family is claimed before its labor, privacy and payment contracts are approved
 
 **Priority:** P1  
-**Independent test:** Create a staff record under a subscription: no payroll operation, route, job or payee exists; both families remain listed as unapproved in reconciliation.  
+**Independent test:** Create a staff record under a subscription whose plan mentions payroll: the HR record or subscription cannot ENABLE payroll (BP-BLUEPRINT-0216-AC-001). Feature 29's payroll routes, models and portal pages may exist but ship disabled: the production payroll and work-leave grant providers are deny-all, every Payroll* controller is guarded by PayrollCapabilityGuard at class level, portal payroll surfaces exist only under `pages/staff/payroll/**` behind `PayrollGate`, and both families remain listed as unapproved in reconciliation.  
 **Owned requirements:** BP-BLUEPRINT-0216-001  
 **Acceptance scenarios:** see US-17.1 under Acceptance Criteria
 

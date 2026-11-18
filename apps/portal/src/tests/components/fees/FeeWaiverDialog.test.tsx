@@ -1,185 +1,153 @@
+/**
+ * FeeWaiverDialog (feature 19 FR-020, FR-007): MUI v7 dialog that submits one
+ * exact waiver to POST /finance/waivers under an intent key, reports success
+ * only after the server answers, and shows denied, error-with-request-id and
+ * offline states.
+ */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
-import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn() };
-});
+const online = vi.hoisted(() => ({ value: true }));
+vi.mock('@/hooks/useOnlineStatus', () => ({ useOnlineStatus: () => online.value }));
 
-const mockToast = vi.fn();
-vi.mock('@/hooks/useToast', () => ({
-  useToast: () => ({ toast: mockToast }),
-}));
-
-vi.mock('@/lib/production-logger', () => ({
-  prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn() },
-}));
-
-vi.mock('@/components/ui/dialog', () => ({
-  Dialog: ({ children, open }: any) => open ? <div data-testid="dialog">{children}</div> : null,
-  DialogContent: ({ children }: any) => <div>{children}</div>,
-  DialogHeader: ({ children }: any) => <div>{children}</div>,
-  DialogTitle: ({ children }: any) => <h2>{children}</h2>,
-  DialogDescription: ({ children }: any) => <p>{children}</p>,
-  DialogFooter: ({ children }: any) => <div>{children}</div>,
-}));
-
-vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, onClick, disabled, variant }: any) => (
-    <button onClick={onClick} disabled={disabled} data-variant={variant}>{children}</button>
-  ),
-}));
-
-vi.mock('@/components/ui/label', () => ({
-  Label: ({ children, htmlFor }: any) => <label htmlFor={htmlFor}>{children}</label>,
-}));
-
-vi.mock('@/components/ui/input', () => ({
-  Input: ({ value, onChange, placeholder, id, type, max }: any) => (
-    <input id={id} value={value} onChange={onChange} placeholder={placeholder} type={type} max={max} />
-  ),
-}));
-
-vi.mock('@/components/ui/textarea', () => ({
-  Textarea: ({ value, onChange, placeholder, id, rows }: any) => (
-    <textarea id={id} value={value} onChange={onChange} placeholder={placeholder} rows={rows} />
-  ),
-}));
-
-vi.mock('@/components/ui/select', () => ({
-  Select: ({ children, value, onValueChange }: any) => (
-    <div data-testid="select" data-value={value}>
-      <select value={value} onChange={(e) => onValueChange && onValueChange(e.target.value)}>
-        {children}
-      </select>
-    </div>
-  ),
-  SelectContent: ({ children }: any) => <>{children}</>,
-  SelectItem: ({ children, value }: any) => <option value={value}>{children}</option>,
-  SelectTrigger: ({ children }: any) => <>{children}</>,
-  SelectValue: ({ placeholder }: any) => <span>{placeholder}</span>,
-}));
-
-vi.mock('@mui/material', () => ({
-  Box: ({ children, component, ...props }: any) => {
-    const Tag = component || 'div';
-    return <Tag {...props}>{children}</Tag>;
-  },
-}));
-
-vi.mock('@mui/icons-material/Save', () => ({ default: () => <span data-testid="save-icon" /> }));
-
-// FeeWaiverDialog uses HandCoins without importing it — inject as a global
-vi.stubGlobal('HandCoins', () => React.createElement('span', { 'data-testid': 'hand-coins-icon' }));
+const api = vi.hoisted(() => ({ requestWaiver: vi.fn() }));
+vi.mock('@/pages/finance/collection/collection-adjustments-api', () => api);
 
 import { FeeWaiverDialog } from '@/components/fees/FeeWaiverDialog';
 
-const makeQc = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });
-
-const defaultProps = {
+const props = {
   open: true,
   onOpenChange: vi.fn(),
-  invoiceId: 'inv-1',
-  studentName: 'Jane Doe',
+  invoiceId: '33333333-3333-4333-8333-333333333333',
+  studentName: 'Learner A',
   totalAmount: '10000.00',
   currency: 'NGN',
 };
 
-const wrap = (ui: React.ReactElement) =>
-  render(
-    <QueryClientProvider client={makeQc()}>
-      <MemoryRouter>{ui}</MemoryRouter>
-    </QueryClientProvider>
-  );
+const httpError = (status: number, code: string, requestId = 'req-777') => ({
+  response: { status, data: { error: { code } }, headers: { 'x-request-id': requestId } },
+});
+
+async function fill(user: ReturnType<typeof userEvent.setup>) {
+  await user.type(screen.getByLabelText(/Waiver amount/), '400.00');
+  await user.type(screen.getByLabelText(/Waiver policy reference/), 'school-waiver-policy-v1');
+  await user.type(screen.getByLabelText(/Reason for the waiver/), 'Bursary committee decision');
+}
+
+beforeEach(() => {
+  online.value = true;
+  api.requestWaiver.mockReset();
+  props.onOpenChange = vi.fn();
+});
 
 describe('FeeWaiverDialog', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
-  it('renders without crashing when open', () => {
-    const { container } = wrap(<FeeWaiverDialog {...defaultProps} />);
-    expect(container).toBeTruthy();
-  });
-
-  it('shows Apply Fee Waiver title', () => {
-    wrap(<FeeWaiverDialog {...defaultProps} />);
-    expect(screen.getByText('Apply Fee Waiver')).toBeInTheDocument();
-  });
-
-  it('shows student name in description', () => {
-    wrap(<FeeWaiverDialog {...defaultProps} />);
-    expect(screen.getByText(/Grant a fee waiver.*Jane Doe/)).toBeInTheDocument();
+  it('is an accessible MUI dialog with the outstanding amount and its currency', () => {
+    render(<FeeWaiverDialog {...props} />);
+    const dialog = screen.getByRole('dialog', { name: /Request a fee waiver/ });
+    expect(within(dialog).getByText('NGN 10,000.00')).toBeInTheDocument();
+    expect(within(dialog).getByRole('radiogroup', { name: 'Waiver type' })).toBeInTheDocument();
+    expect(screen.queryByText(/KES|KSh/)).not.toBeInTheDocument();
   });
 
   it('does not render when closed', () => {
-    wrap(<FeeWaiverDialog {...defaultProps} open={false} />);
-    expect(screen.queryByTestId('dialog')).not.toBeInTheDocument();
+    render(<FeeWaiverDialog {...props} open={false} />);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it('shows Waiver Type selector', () => {
-    wrap(<FeeWaiverDialog {...defaultProps} />);
-    expect(screen.getByText('Waiver Type')).toBeInTheDocument();
+  it('refuses to send an incomplete request and says what is missing', async () => {
+    const user = userEvent.setup();
+    render(<FeeWaiverDialog {...props} />);
+    await user.click(screen.getByRole('button', { name: 'Request waiver' }));
+    expect(api.requestWaiver).not.toHaveBeenCalled();
+    expect(screen.getByLabelText(/Reason for the waiver/)).toHaveAttribute('aria-invalid', 'true');
   });
 
-  it('shows Reason for Waiver textarea', () => {
-    wrap(<FeeWaiverDialog {...defaultProps} />);
-    expect(screen.getByText('Reason for Waiver')).toBeInTheDocument();
+  it('submits through the waiver route with an intent key and reports success only after the server answers', async () => {
+    let answer!: (v: unknown) => void;
+    api.requestWaiver.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    const user = userEvent.setup();
+    render(<FeeWaiverDialog {...props} />);
+    await fill(user);
+    await user.click(screen.getByRole('button', { name: 'Request waiver' }));
+    expect(api.requestWaiver).toHaveBeenCalledWith(expect.any(String), {
+      invoice_id: props.invoiceId,
+      amount: '400.00',
+      currency: 'NGN',
+      reason: 'Bursary committee decision',
+      policy_reference: 'school-waiver-policy-v1',
+    });
+    expect(api.requestWaiver.mock.calls[0][0]).not.toHaveLength(0);
+    expect(screen.queryByText(/Waiver requested/)).not.toBeInTheDocument();
+    answer({ id: 'w1', invoice_id: props.invoiceId, amount: '400.00', currency: 'NGN', status: 'requested', version: 1, kind: 'waiver' });
+    expect(await screen.findByText(/Waiver requested/)).toBeInTheDocument();
+    expect(screen.queryByText(/paid/i)).not.toBeInTheDocument();
   });
 
-  it('shows the original amount in the supplied invoice currency', () => {
-    wrap(<FeeWaiverDialog {...defaultProps} />);
-    expect(screen.getByText('₦ 10,000')).toBeInTheDocument();
-    expect(screen.queryByText(/KSh|KES/)).not.toBeInTheDocument();
+  it('a full waiver sends the whole outstanding amount', async () => {
+    api.requestWaiver.mockResolvedValue({ id: 'w2', invoice_id: props.invoiceId, amount: '10000.00', currency: 'NGN', status: 'requested', version: 1, kind: 'waiver' });
+    const user = userEvent.setup();
+    render(<FeeWaiverDialog {...props} />);
+    await user.click(screen.getByLabelText('The whole outstanding amount'));
+    await user.type(screen.getByLabelText(/Waiver policy reference/), 'policy-v1');
+    await user.type(screen.getByLabelText(/Reason for the waiver/), 'Orphan support');
+    await user.click(screen.getByRole('button', { name: 'Request waiver' }));
+    expect(api.requestWaiver.mock.calls[0][1]).toMatchObject({ amount: '10000.00' });
   });
 
-  it('shows Apply Waiver button', () => {
-    wrap(<FeeWaiverDialog {...defaultProps} />);
-    expect(screen.getByText('Apply Waiver')).toBeInTheDocument();
+  it('shows the denied state without a retry', async () => {
+    api.requestWaiver.mockRejectedValue(httpError(403, 'AUTH.ROLE.INSUFFICIENT'));
+    const user = userEvent.setup();
+    render(<FeeWaiverDialog {...props} />);
+    await fill(user);
+    await user.click(screen.getByRole('button', { name: 'Request waiver' }));
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Not permitted');
+    expect(within(alert).queryByRole('button')).toBeNull();
   });
 
-  it('shows Cancel button', () => {
-    wrap(<FeeWaiverDialog {...defaultProps} />);
-    expect(screen.getByText('Cancel')).toBeInTheDocument();
+  it('shows an error with the request id for support', async () => {
+    api.requestWaiver.mockRejectedValue(httpError(409, 'FINANCE.HEADROOM.EXCEEDED', 'req-headroom-1'));
+    const user = userEvent.setup();
+    render(<FeeWaiverDialog {...props} />);
+    await fill(user);
+    await user.click(screen.getByRole('button', { name: 'Request waiver' }));
+    expect(await screen.findByText('req-headroom-1')).toBeInTheDocument();
+    expect(screen.queryByText(/Waiver requested/)).not.toBeInTheDocument();
   });
 
-  it('calls onOpenChange when Cancel clicked', () => {
-    const onOpenChange = vi.fn();
-    wrap(<FeeWaiverDialog {...defaultProps} onOpenChange={onOpenChange} />);
-    fireEvent.click(screen.getByText('Cancel'));
-    expect(onOpenChange).toHaveBeenCalledWith(false);
+  it('a lost response stays not confirmed and a retry reuses the same intent', async () => {
+    api.requestWaiver.mockRejectedValueOnce(new Error('Network Error'));
+    api.requestWaiver.mockResolvedValueOnce({ id: 'w3', invoice_id: props.invoiceId, amount: '400.00', currency: 'NGN', status: 'requested', version: 1, kind: 'waiver' });
+    const user = userEvent.setup();
+    render(<FeeWaiverDialog {...props} />);
+    await fill(user);
+    await user.click(screen.getByRole('button', { name: 'Request waiver' }));
+    expect(await screen.findByText('Not confirmed yet')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    await screen.findByText(/Waiver requested/);
+    expect(api.requestWaiver.mock.calls[1][0]).toBe(api.requestWaiver.mock.calls[0][0]);
   });
 
-  it('shows toast error when reason is empty on submit', () => {
-    wrap(<FeeWaiverDialog {...defaultProps} />);
-    fireEvent.click(screen.getByText('Apply Waiver'));
-    expect(mockToast).toHaveBeenCalledWith(
-      expect.objectContaining({ title: 'Reason required' })
-    );
+  it('offline: shows the banner and sends nothing', async () => {
+    online.value = false;
+    render(<FeeWaiverDialog {...props} />);
+    expect(screen.getByText('You are offline')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Request waiver' })).toBeDisabled();
+    expect(api.requestWaiver).not.toHaveBeenCalled();
   });
 
-  it('shows partial waiver amount field by default', () => {
-    wrap(<FeeWaiverDialog {...defaultProps} />);
-    expect(screen.getByText('Waiver Amount')).toBeInTheDocument();
+  it('without a recorded currency nothing can be requested and no currency is assumed', () => {
+    render(<FeeWaiverDialog {...props} currency={null} />);
+    expect(screen.getByText(/no recorded currency/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Request waiver' })).toBeDisabled();
+    expect(screen.getByText('Amount unavailable')).toBeInTheDocument();
   });
 
-  it('shows Summary section', () => {
-    wrap(<FeeWaiverDialog {...defaultProps} />);
-    expect(screen.getByText('Summary')).toBeInTheDocument();
-  });
-
-  it('shows Original Amount in summary', () => {
-    wrap(<FeeWaiverDialog {...defaultProps} />);
-    expect(screen.getByText('Original Amount:')).toBeInTheDocument();
-  });
-
-  it('renders with default totalAmount of 0 when not provided', () => {
-    const { container } = wrap(
-      <FeeWaiverDialog open={true} onOpenChange={vi.fn()} />
-    );
-    expect(container).toBeTruthy();
+  it('Cancel closes the dialog', async () => {
+    const user = userEvent.setup();
+    render(<FeeWaiverDialog {...props} />);
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(props.onOpenChange).toHaveBeenCalledWith(false);
   });
 });

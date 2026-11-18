@@ -20,9 +20,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useStaffPage, useDeleteStaff } from "@/hooks/queries/useStaff";
+import { useStaffPage } from "@/hooks/queries/useStaff";
 import { CreateStaffDialog } from "./StaffDialog";
-import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import type { Staff } from "@/lib/api/staff";
 import { Box } from "@mui/material";
 import { StaffDirectoryRow } from "./StaffDirectoryRow";
@@ -66,15 +65,11 @@ export function StaffDirectoryTab({
           ? false
           : undefined,
   });
-  const [deleteConfirmation, setDeleteConfirmation] = useState<{ open: boolean; id?: string }>({
-    open: false,
-  });
   const staff = staffPage?.data ?? [];
   const totalPages = Math.max(
     1,
     Math.ceil((staffPage?.meta.total ?? 0) / (staffPage?.meta.limit || PAGE_SIZE)),
   );
-  const deleteMutation = useDeleteStaff();
 
   // Update local filter when prop changes
   useEffect(() => {
@@ -95,16 +90,6 @@ export function StaffDirectoryTab({
   const handleEdit = (staff: Staff) => {
     setEditingStaff(staff);
     setIsCreateDialogOpen(true);
-  };
-
-  const handleDelete = async (id: string) => {
-    setDeleteConfirmation({ open: true, id });
-  };
-
-  const confirmDelete = async () => {
-    if (deleteConfirmation.id) {
-      await deleteMutation.mutateAsync(deleteConfirmation.id);
-    }
   };
 
   return (
@@ -187,7 +172,6 @@ export function StaffDirectoryTab({
                     key={member.id}
                     member={member}
                     onEdit={handleEdit}
-                    onDelete={(a0) => { void handleDelete(a0); /* handleDelete only opens the confirm dialog; the delete runs in confirmDelete, whose errors ConfirmationDialog catches and reports */ }}
                   />
                 ))}
               </TableBody>
@@ -213,18 +197,6 @@ export function StaffDirectoryTab({
           if (!open) setEditingStaff(null);
         }}
         staff={editingStaff || undefined}
-      />
-
-      <ConfirmationDialog
-        open={deleteConfirmation.open}
-        onOpenChange={(open) => setDeleteConfirmation({ open, id: deleteConfirmation.id })}
-        title="Delete Staff Member"
-        description="Are you sure you want to delete this staff member? This will also delete their profile. This action cannot be undone."
-        confirmText="Delete"
-        cancelText="Cancel"
-        variant="destructive"
-        onConfirm={confirmDelete}
-        errorReported
       />
     </>
   );

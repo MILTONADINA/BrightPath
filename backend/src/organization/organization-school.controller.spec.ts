@@ -1,3 +1,8 @@
+import { plainToInstance as f62PlainToInstance } from 'class-transformer';
+import { validate as f62Validate } from 'class-validator';
+import { InstitutionModelCreateInstitutionDto as F62CreateInstitutionDto } from './dto/organization-institutions.dto';
+import { OrganizationInstitutionsController as F62InstitutionsController } from './organization-institutions.controller';
+import * as F62 from './organization-institutions-spec-fixture';
 import { Test, TestingModule } from '@nestjs/testing';
 import {
   BadRequestException,
@@ -397,5 +402,93 @@ describe('OrganizationSchool', () => {
     expect(mergeValuesJson()).toContain('unpaid');
     expect(mergeValues()).toContain('school-1');
     expect(mergeValues()).toContain('tenant-1');
+  });
+});
+
+// ── Feature 62 D4 anchor (features/feature-62-institution-model.md) ──────────
+// Through the routes: POST /organization/institutions answers a university
+// as organization_type `school` and refuses any other leaf type with 422;
+// PATCH /organization/schools/:id then edits that one leaf only under a role
+// row naming the leaf itself. Written, not run.
+it('BP-BLUEPRINT-0496-001 BP-BLUEPRINT-0496-AC-001: A university is still one school leaf', async () => {
+  const s = F62.buildServices(
+    F62.OWNER_TENANT_WIDE,
+    F62.activationSource([
+      ...F62.ALL_SETUP_OPERATIONS,
+      'institution_model.tier.university',
+    ]),
+  );
+  const institutions = new F62InstitutionsController(s.institutions, s.taxonomy);
+  const req = { user: { sub: F62.USER, tenant_id: F62.TENANT } } as never;
+
+  const created = await institutions.create(
+    req,
+    F62.createDto({ institution_type: 'UNIVERSITY' }),
+    'f62-0496-d4-create',
+  );
+  expect(created).toMatchObject({
+    organization_type: 'school',
+    enabled_operations: [],
+  });
+  await expect(
+    institutions.create(
+      req,
+      F62.createDto({
+        intent_id: '89000000-0000-4000-8000-000000000001',
+        organization_type: 'university',
+      }),
+      'f62-0496-d4-university',
+    ),
+  ).rejects.toMatchObject({ status: 422, code: 'INSTITUTION.LEAF_TYPE.INVALID' });
+  expect(s.tables.organizations.filter((o) => o.type !== 'group')).toHaveLength(1);
+  expect(s.tables.schools).toHaveLength(1);
+
+  const valid = await f62Validate(
+    f62PlainToInstance(F62CreateInstitutionDto, {
+      intent_id: '89000000-0000-4000-8000-000000000002',
+      name: 'Example University',
+      institution_type: 'UNIVERSITY',
+    }),
+  );
+  expect(valid).toHaveLength(0);
+  const unknownType = await f62Validate(
+    f62PlainToInstance(F62CreateInstitutionDto, {
+      intent_id: '89000000-0000-4000-8000-000000000003',
+      name: 'Example Faculty',
+      institution_type: 'FACULTY',
+    }),
+  );
+  expect(unknownType.map((e) => e.property)).toContain('institution_type');
+
+  const leafId = created.organization_id;
+  const prisma = {
+    organizations: {
+      findFirst: jest.fn().mockResolvedValue({ id: leafId }),
+      update: jest.fn().mockResolvedValue({}),
+    },
+    $executeRaw: jest.fn().mockResolvedValue(1),
+  };
+  const metrics = { getSchoolBasic: jest.fn().mockResolvedValue({ id: leafId }) };
+  const schools = new OrganizationSchoolController(
+    new OrganizationSchoolWriteService(
+      prisma as unknown as PrismaService,
+      metrics as unknown as OrganizationMetricsService,
+    ),
+  );
+  const user = { sub: F62.USER, tenant_id: F62.TENANT } as never;
+  const scoped = (organizationIds: string[]) =>
+    ({ organizationScope: { tenantWide: false, organizationIds } }) as never;
+
+  await expect(
+    schools.updateSchool(user, leafId, { name: 'Renamed' } as never, scoped([F62.GROUP_ROOT])),
+  ).rejects.toBeInstanceOf(ForbiddenException);
+  expect(prisma.organizations.update).not.toHaveBeenCalled();
+
+  await expect(
+    schools.updateSchool(user, leafId, { name: 'Renamed' } as never, scoped([leafId])),
+  ).resolves.toEqual({ id: leafId });
+  expect(prisma.organizations.update).toHaveBeenCalledWith({
+    where: { id: leafId, tenant_id: F62.TENANT },
+    data: expect.objectContaining({ name: 'Renamed' }),
   });
 });

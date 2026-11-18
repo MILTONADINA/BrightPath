@@ -2,6 +2,7 @@ import { ConflictException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { idempotencyFingerprint } from '../common/idempotency-fingerprint.helper';
 import { CreateEnrolmentMembershipDto } from './dto/create-enrolment-membership.dto';
+import { assertPrerequisiteIsDecision } from './enrolment-side-effect.guard';
 
 /** Transaction-scoped Prisma surface used by every enrolment read and write. */
 export type EnrolmentTx = Prisma.TransactionClient;
@@ -156,6 +157,7 @@ export async function assertPrerequisiteAuthorized(
   if (!prerequisite || !kinds.includes(prerequisite.prerequisite_kind)) {
     throw prerequisiteNotAuthorized();
   }
+  assertPrerequisiteIsDecision(prerequisite.prerequisite_kind);
 }
 
 export function membershipView(row: {

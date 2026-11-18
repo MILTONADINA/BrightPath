@@ -6,7 +6,6 @@ import 'package:brightpath/features/attendance/data/attendance_pending_overlay.d
 import 'package:brightpath/features/attendance/data/attendance_roster_cache.dart';
 import 'package:brightpath/features/attendance/data/attendance_roster_loader.dart';
 import 'package:brightpath/features/attendance/data/attendance_snapshot_cache.dart';
-import 'package:brightpath/features/attendance/screens/attendance_models.dart';
 import 'package:brightpath/features/attendance/screens/attendance_save_service.dart';
 import 'package:dio/dio.dart';
 import 'package:drift/native.dart';
@@ -20,11 +19,6 @@ const _teacher = 'teacher-a';
 const _classId = '30000000-0000-4000-8000-000000000003';
 const _studentA = 'aaaaaaaa-1111-4111-8111-111111111111';
 const _studentB = 'bbbbbbbb-2222-4222-8222-222222222222';
-
-const _students = [
-  AttendanceStudent(id: _studentA, name: 'Amina First', admissionNumber: 'A1'),
-  AttendanceStudent(id: _studentB, name: 'Biko Second', admissionNumber: 'B2'),
-];
 
 class _OfflineRosterApi extends ApiClient {
   _OfflineRosterApi() : super(storage: FakeSecureStorage());
@@ -69,8 +63,11 @@ class _AttendanceReplayApi extends ApiClient {
   }
 
   @override
-  Future<Response<T>> post<T>(String path, {dynamic data}) async {
-    expect(path, '/sync/record/attendance_records');
+  Future<Response<T>> post<T>(
+    String path, {
+    dynamic data,
+    Map<String, String>? headers,
+  }) async {
     posts.add(Map<String, dynamic>.from(data as Map));
     return Response<T>(
       requestOptions: RequestOptions(path: path),
@@ -83,8 +80,8 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   test(
-      '[R101 attendance regression] save, reopen, resave, and reconnect retains every newest mark',
-      () async {
+      '[R101 attendance regression] a queued roster from an earlier app version '
+      'stays visible on reopen and is locked, never sent or dropped', () async {
     final database = AppDatabase(NativeDatabase.memory());
     addTearDown(database.close);
     final queue = SyncQueueManager(
@@ -122,25 +119,34 @@ void main() {
         studentStatuses: {_studentA: 'present', _studentB: 'present'},
       ),
     );
-    final save = AttendanceSaveService.withDeps(
-      apiPost: (_, __) async => fail('offline save must not call the API'),
-      isOnline: () => false,
-      enqueueSync: queue.enqueue,
-      tenantIdProvider: () => _tenant,
-      userIdProvider: () => _teacher,
-      loadedCalendarDay: today,
-    );
 
-    final first = await save.save(
-      classId: _classId,
-      students: _students,
-      attendance: const {_studentA: 'absent', _studentB: 'present'},
-      baseUpdatedAt: '2026-08-14T07:00:00.000Z',
+    // Feature 01 FR-002: a new offline save is refused, so it adds nothing.
+    final refused = await AttendanceSaveService.withDeps(
+      post: (_, __) async => fail('offline save must not call the API'),
+      isOnline: () => false,
+    ).save(roster: null, attendance: const {}, intentId: 'intent-1');
+    expect(refused.success, isFalse);
+    expect(queue.pending, isEmpty);
+
+    // A roster queued by an earlier app version is still on the device.
+    await queue.enqueue(
+      SyncOperation(
+        id: 'earlier-op',
+        type: SyncOperationType.create,
+        table: 'attendance_records',
+        entityId: 'attendance-$_classId-$today',
+        tenantId: _tenant,
+        userId: _teacher,
+        data: {
+          'class_id': _classId,
+          'date': today,
+          'entries': const [
+            {'student_id': _studentA, 'status': 'absent'},
+            {'student_id': _studentB, 'status': 'late'},
+          ],
+        },
+      ),
     );
-    expect((first.success, first.savedOffline), (true, true));
-    expect(queue.pending, hasLength(1));
-    expect(queue.pending.single.tenantId, _tenant);
-    expect(queue.pending.single.userId, _teacher);
 
     final reopened = await loadAttendanceRoster(
       api: _OfflineRosterApi(),
@@ -153,25 +159,13 @@ void main() {
       pendingOperations: () => queue.all,
     );
     expect(reopened.students, hasLength(2));
-    expect(reopened.studentStatuses, hasLength(2));
     expect(reopened.studentStatuses, {
-      _studentA: 'absent',
-      _studentB: 'present',
-    });
-
-    final second = await save.save(
-      classId: _classId,
-      students: reopened.students,
-      attendance: {...reopened.studentStatuses, _studentB: 'late'},
-      baseUpdatedAt: reopened.baseUpdatedAt,
-    );
-    expect((second.success, second.savedOffline), (true, true));
-    expect(queue.pending, hasLength(1));
-    expect(_queuedStatuses(queue.pending.single), {
       _studentA: 'absent',
       _studentB: 'late',
     });
 
+    // Feature 39 FR-003: no profile enables the generic attendance write, so
+    // the drain locks it with recovery instead of sending or dropping it.
     final api = _AttendanceReplayApi();
     final processed = await SyncService(
       api: api,
@@ -179,22 +173,13 @@ void main() {
       currentTenantId: () => _tenant,
       currentUserId: () => _teacher,
     ).processQueue(force: true);
-    expect(processed, 1);
-    expect(
-      await SyncService(
-        api: api,
-        queue: queue,
-        currentTenantId: () => _tenant,
-        currentUserId: () => _teacher,
-      ).processQueue(force: true),
-      0,
-    );
-    expect(api.posts, hasLength(1));
-    expect(_dataStatuses(api.posts.single), {
+    expect(processed, 0);
+    expect(api.posts, isEmpty);
+    expect(queue.all, hasLength(1));
+    expect(_queuedStatuses(queue.all.single), {
       _studentA: 'absent',
       _studentB: 'late',
     });
-    expect(queue.all, isEmpty);
   });
 
   test('[R101 attendance preservation] another owner never overlays the cache',

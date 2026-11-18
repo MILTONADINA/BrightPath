@@ -41,9 +41,12 @@ describe('SecondarySubjectCombinationService', () => {
       SecondarySubjectCombinationService,
     );
     jest.clearAllMocks();
-    // Default: caller resolves to no restricted roles (staff/internal), so the
-    // horizontal-IDOR guard no-ops. IDOR tests below override user_roles.findMany.
-    mockPrisma.user_roles.findMany.mockResolvedValue([]);
+    // Default: caller is tenant-wide staff (SEC-F8-SIB: a staff row with no
+    // school), so the learner/school guard admits it. IDOR tests below override
+    // user_roles.findMany.
+    mockPrisma.user_roles.findMany.mockResolvedValue([
+      { role: 'admin', organization_id: null },
+    ]);
     mockPrisma.guardians.findFirst.mockResolvedValue(null);
   });
 

@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsNotEmpty, IsString, IsUUID } from 'class-validator';
+import { IsNotEmpty, IsString, IsUUID, MaxLength } from 'class-validator';
 import { IsExactMoney } from '../common/exact-money.decorator';
 
 export class InitiateMpesaPaymentDto {
@@ -8,9 +8,10 @@ export class InitiateMpesaPaymentDto {
   @IsUUID()
   invoice_id!: string;
 
-  @ApiProperty({ example: '+254712345678' })
+  @ApiProperty({ example: '+254712345678', maxLength: 20 })
   @IsNotEmpty()
   @IsString()
+  @MaxLength(20)
   phone_number!: string;
 
   @ApiProperty({

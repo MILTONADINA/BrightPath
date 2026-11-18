@@ -22,7 +22,9 @@ describe('feeReminderRuleListGeneration', () => {
     expect(sql).toContain('COALESCE(r.days_before_due, r.days_after_due, 0)');
     expect(sql).toContain('r.template_id');
     expect(sql).toContain('jsonb_build_array(r.reminder_type)');
-    expect(sql).toContain('COALESCE(r.is_active, TRUE)');
+    // FR-013: a legacy NULL is_active fingerprints as disabled.
+    expect(sql).toContain('COALESCE(r.is_active, FALSE)');
+    expect(sql).not.toContain('COALESCE(r.is_active, TRUE)');
     expect(sql).toContain('r.created_at::text');
     expect(sql).toContain('ORDER BY r.created_at DESC, r.id DESC');
     expect(query.values).toEqual(['tenant-1']);

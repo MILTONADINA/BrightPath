@@ -58,12 +58,6 @@ export class PlatformService {
   getTenantSubscription(tenantId: string) {
     return this.tenants.getTenantSubscription(tenantId);
   }
-  upsertTenantSubscription(
-    tenantId: string,
-    data: { plan_id: string; status?: string },
-  ) {
-    return this.tenants.upsertTenantSubscription(tenantId, data);
-  }
 
   getAllPlans() {
     return this.billing.getAllPlans();

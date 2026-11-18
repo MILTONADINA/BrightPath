@@ -32,6 +32,10 @@ describe('CourseMaterialsService FK tenant guards', () => {
       findFirst: jest.fn(),
       deleteMany: jest.fn(),
     },
+    lms_material_publication_versions: { findFirst: jest.fn() },
+    lms_external_resource_registry: { findMany: jest.fn() },
+    audit_logs: { create: jest.fn() },
+    $transaction: jest.fn(),
   };
 
   const COURSE = '11111111-1111-1111-1111-111111111111';
@@ -54,6 +58,23 @@ describe('CourseMaterialsService FK tenant guards', () => {
       { role: 'teacher', organization_id: 'org-1' },
     ]);
     mockPrisma.organizations.findFirst.mockResolvedValue({ id: 'org-1' });
+    mockPrisma.lms_material_publication_versions.findFirst.mockResolvedValue(
+      null,
+    );
+    mockPrisma.lms_external_resource_registry.findMany.mockResolvedValue([
+      {
+        host: 'example.org',
+        allow_subdomains: false,
+        path_prefix: '/',
+        redirect_policy: 'none',
+        tracking_params_allowed: false,
+        age_safety_status: 'approved',
+        accessibility_status: 'approved',
+        link_status: 'available',
+        alternative_url: null,
+      },
+    ]);
+    mockPrisma.$transaction.mockImplementation((fn: any) => fn(mockPrisma));
   });
 
   afterEach(() => jest.clearAllMocks());
@@ -72,7 +93,7 @@ describe('CourseMaterialsService FK tenant guards', () => {
 
     expect(mockPrisma.subjects.findFirst).toHaveBeenCalledWith({
       where: { id: SUBJECT, tenant_id: 'tenant-1' },
-      select: { id: true },
+      select: { id: true, departments: { select: { organization_id: true } } },
     });
     expect(mockPrisma.course_materials.create).not.toHaveBeenCalled();
   });
@@ -97,8 +118,10 @@ describe('CourseMaterialsService FK tenant guards', () => {
   });
 
   it('checks every supplied FK in-tenant before persisting the material', async () => {
-    mockPrisma.courses.findFirst.mockResolvedValue({ id: COURSE });
-    mockPrisma.subjects.findFirst.mockResolvedValue({ id: SUBJECT });
+    mockPrisma.subjects.findFirst.mockResolvedValue({
+      id: SUBJECT,
+      departments: { organization_id: 'org-1' },
+    });
     mockPrisma.classes.findFirst.mockResolvedValue({
       id: CLASS,
       organization_id: 'org-1',
@@ -109,24 +132,19 @@ describe('CourseMaterialsService FK tenant guards', () => {
       service.create(
         {
           title: 'Full linkage',
-          course_id: COURSE,
           subject_id: SUBJECT,
           class_id: CLASS,
+          external_url: 'https://example.org/linkage',
         },
         'tenant-1',
         'user-1',
       ),
     ).resolves.toEqual({ id: 'mat-1' });
 
-    for (const [model, id] of [
-      [mockPrisma.courses, COURSE],
-      [mockPrisma.subjects, SUBJECT],
-    ] as const) {
-      expect(model.findFirst).toHaveBeenCalledWith({
-        where: { id, tenant_id: 'tenant-1' },
-        select: { id: true },
-      });
-    }
+    expect(mockPrisma.subjects.findFirst).toHaveBeenCalledWith({
+      where: { id: SUBJECT, tenant_id: 'tenant-1' },
+      select: { id: true, departments: { select: { organization_id: true } } },
+    });
     expect(mockPrisma.classes.findFirst).toHaveBeenCalledWith({
       where: { id: CLASS, tenant_id: 'tenant-1' },
       select: { id: true, organization_id: true },
@@ -136,11 +154,41 @@ describe('CourseMaterialsService FK tenant guards', () => {
         tenant_id: 'tenant-1',
         organization_id: 'org-1',
         uploaded_by: 'user-1',
-        course_id: COURSE,
+        course_id: null,
         subject_id: SUBJECT,
         class_id: CLASS,
+        source_kind: 'external',
       }),
     });
+  });
+
+  it('FR-005: a course AND a class-plus-subject (both anchors) is refused before any row', async () => {
+    mockPrisma.courses.findFirst.mockResolvedValue({ id: COURSE });
+    mockPrisma.subjects.findFirst.mockResolvedValue({
+      id: SUBJECT,
+      departments: { organization_id: 'org-1' },
+    });
+    mockPrisma.classes.findFirst.mockResolvedValue({
+      id: CLASS,
+      organization_id: 'org-1',
+    });
+
+    await expect(
+      service.create(
+        {
+          title: 'Both anchors',
+          course_id: COURSE,
+          subject_id: SUBJECT,
+          class_id: CLASS,
+          external_url: 'https://example.org/linkage',
+        },
+        'tenant-1',
+        'user-1',
+      ),
+    ).rejects.toMatchObject({
+      response: { code: 'LMS.MATERIAL.ANCHOR_INVALID' },
+    });
+    expect(mockPrisma.course_materials.create).not.toHaveBeenCalled();
   });
 
   describe('remove — storage object purge', () => {
@@ -154,6 +202,7 @@ describe('CourseMaterialsService FK tenant guards', () => {
         id: 'mat-1',
         organization_id: 'org-1',
         uploaded_by: 'user-1',
+        publication_state: 'draft',
         file_url:
           'https://example.supabase.co/storage/v1/object/public/uploads/tenant-1/lms-materials/3f2b8c1e-9d4a-4b7e-8c2f-1a2b3c4d5e6f-mat-1.pdf',
       });
@@ -179,6 +228,7 @@ describe('CourseMaterialsService FK tenant guards', () => {
         id: 'mat-1',
         organization_id: 'org-1',
         uploaded_by: 'user-1',
+        publication_state: 'draft',
         file_url:
           'https://example.supabase.co/storage/v1/object/public/uploads/tenant-1/lms-materials/3f2b8c1e-9d4a-4b7e-8c2f-1a2b3c4d5e6f-mat-1.pdf',
       });

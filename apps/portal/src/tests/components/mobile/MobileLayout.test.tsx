@@ -26,7 +26,7 @@ const wrap = (ui: React.ReactElement) => render(
 
 describe('MobileLayout', () => {
   it('renders MobileLayout without crashing', () => {
-    const { container } = wrap(<MobileLayout showBottomNav={undefined as any} />);
+    const { container } = wrap(<MobileLayout><span>content</span></MobileLayout>);
     expect(container).toBeTruthy();
   });
 });

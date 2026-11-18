@@ -1,242 +1,94 @@
 import { beforeEach, describe, it, expect, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
+import { readFileSync } from 'fs';
+import path from 'path';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return {
-    ...actual,
-    useNavigate: () => vi.fn(),
-    useParams: () => ({}),
-    useSearchParams: () => [new URLSearchParams(), vi.fn()],
-    useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }),
-  };
-});
+/**
+ * O-21-2 / DC-3: the pending-invitations tab is a read-only list. It never
+ * calls the legacy '@/lib/api/invitations' resend/cancel endpoints; issue and
+ * revoke happen on the identity invitations page, and there is no resend.
+ */
 
-vi.mock('@/contexts/AuthContext', () => ({
-  useAuth: () => ({
-    profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' },
-    roles: [{ role: 'admin' }],
-    hasRole: () => true,
-    isLoading: false,
-    user: { id: 'u1' },
-    tenantId: 't1',
-    getCurrentTenantId: () => 't1',
-  }),
-}));
-
-vi.mock('@/lib/production-logger', () => ({
-  prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() },
-}));
-
-const toastSpy = vi.hoisted(() => vi.fn());
-vi.mock('@/hooks/useToast', () => ({ useToast: () => ({ toast: toastSpy }) }));
-
-vi.mock('@/contexts/AuthContext', () => ({
-  useAuth: () => ({
-    profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' },
-    roles: [{ role: 'admin' }],
-    hasRole: () => true,
-    isLoading: false,
-    user: { id: 'u1' },
-    tenantId: 't1',
-    getCurrentTenantId: () => 't1',
-  }),
-}));
-
-vi.mock('@/lib/api/invitations', () => ({
+const legacy = vi.hoisted(() => ({
   resendInvitation: vi.fn(),
   cancelInvitation: vi.fn(),
 }));
+vi.mock('@/lib/api/invitations', () => legacy);
 
 vi.mock('@/lib/api/staff', () => ({
   fetchPendingInvitations: vi.fn(),
 }));
 
-vi.mock('@/components/ui/card', () => ({
-  Card: ({ children, ...props }: any) => (
-    <div data-testid="card" {...props}>
-      {children}
-    </div>
-  ),
-  CardContent: ({ children, ...props }: any) => (
-    <div data-testid="cardcontent" {...props}>
-      {children}
-    </div>
-  ),
-  CardHeader: ({ children, ...props }: any) => (
-    <div data-testid="cardheader" {...props}>
-      {children}
-    </div>
-  ),
-  CardTitle: ({ children, ...props }: any) => (
-    <div data-testid="cardtitle" {...props}>
-      {children}
-    </div>
-  ),
-}));
-
-vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, ...props }: any) => (
-    <div data-testid="button" {...props}>
-      {children}
-    </div>
-  ),
-}));
-
-vi.mock('@/components/ui/badge', () => ({
-  Badge: ({ children, ...props }: any) => (
-    <div data-testid="badge" {...props}>
-      {children}
-    </div>
-  ),
-}));
-
-vi.mock('@/components/ui/confirmation-dialog', () => ({
-  ConfirmationDialog: ({ children, ...props }: any) => (
-    <div data-testid="confirmationdialog" {...props}>
-      {children}
-    </div>
-  ),
-}));
-
-import { PendingInvitationsTab } from '@/components/staff/PendingInvitationsTab';
+import {
+  IDENTITY_INVITATIONS_PATH,
+  PendingInvitationsTab,
+} from '@/components/staff/PendingInvitationsTab';
 import { fetchPendingInvitations } from '@/lib/api/staff';
-import { resendInvitation } from '@/lib/api/invitations';
 
 const wrap = (ui: React.ReactElement) => {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={qc}>
       <MemoryRouter>{ui}</MemoryRouter>
-    </QueryClientProvider>
+    </QueryClientProvider>,
   );
 };
 
-describe('PendingInvitationsTab', () => {
-  // The fetcher returns one cursor page: { data, meta }.
-  const pendingPage = (rows: unknown[], nextCursor: string | null = null) =>
-    ({
-      data: rows,
-      meta: { total: rows.length, limit: 25, hasMore: nextCursor !== null, nextCursor },
-    }) as never;
+const pendingPage = (rows: unknown[], nextCursor: string | null = null) =>
+  ({
+    data: rows,
+    meta: { total: rows.length, limit: 25, hasMore: nextCursor !== null, nextCursor },
+  }) as never;
 
+const row = {
+  id: 'inv-1',
+  display_name: 'Amina Diallo',
+  username: 'amina.diallo',
+  role: 'teacher',
+  email: 'amina@example.test',
+  phone: null,
+  expires_at: new Date(Date.now() + 86_400_000).toISOString(),
+  created_at: new Date(Date.now() - 3_600_000).toISOString(),
+};
+
+describe('PendingInvitationsTab (O-21-2 / DC-3)', () => {
   beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(fetchPendingInvitations).mockResolvedValue(pendingPage([row]));
+  });
+
+  it('lists pending invitations read-only, with no resend or cancel action', async () => {
+    wrap(<PendingInvitationsTab />);
+    expect(await screen.findByText('Amina Diallo')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /resend/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /cancel/i })).toBeNull();
+    expect(legacy.resendInvitation).not.toHaveBeenCalled();
+    expect(legacy.cancelInvitation).not.toHaveBeenCalled();
+  });
+
+  it('points issue and revoke to the identity invitations page', async () => {
+    wrap(<PendingInvitationsTab />);
+    const link = await screen.findByRole('link', { name: /open invitations/i });
+    expect(link).toHaveAttribute('href', IDENTITY_INVITATIONS_PATH);
+    expect(IDENTITY_INVITATIONS_PATH).toBe('/identity/invitations');
+  });
+
+  it('shows the empty state without any legacy call', async () => {
     vi.mocked(fetchPendingInvitations).mockResolvedValue(pendingPage([]));
-  });
-
-  it('renders PendingInvitationsTab without crashing', () => {
-    const { container } = wrap(<PendingInvitationsTab />);
-    expect(container).toBeTruthy();
-  });
-
-  it('never renders a temporary-password column or stale credential value', async () => {
-    vi.mocked(fetchPendingInvitations).mockResolvedValue(pendingPage([
-      {
-        id: 'inv-1',
-        tenant_id: 'tenant-1',
-        invited_by: 'user-1',
-        username: 'jane',
-        display_name: 'Jane Teacher',
-        email: 'jane@school.test',
-        phone: null,
-        role: 'teacher',
-        department_id: null,
-        class_id: null,
-        status: 'pending',
-        created_at: '2026-07-30T00:00:00.000Z',
-        expires_at: '2026-08-06T00:00:00.000Z',
-        accepted_at: null,
-        tenant_note: null,
-        // Simulate a stale pre-redesign response. The UI must ignore it.
-        temp_password: 'LegacyPass123!',
-      } as never,
-    ]));
-
     wrap(<PendingInvitationsTab />);
-
-    expect(await screen.findByText('Jane Teacher')).toBeTruthy();
-    expect(screen.queryByText('Temp Password')).toBeNull();
-    expect(screen.queryByText('LegacyPass123!')).toBeNull();
+    expect(await screen.findByText('No pending invitations')).toBeInTheDocument();
+    await waitFor(() => expect(fetchPendingInvitations).toHaveBeenCalledTimes(1));
+    expect(legacy.resendInvitation).not.toHaveBeenCalled();
+    expect(legacy.cancelInvitation).not.toHaveBeenCalled();
   });
 
-  it('renders a read failure instead of the successful empty state', async () => {
-    vi.mocked(fetchPendingInvitations).mockRejectedValueOnce(new Error('offline'));
-    wrap(<PendingInvitationsTab />);
-    expect(await screen.findByText('Failed to load pending invitations')).toBeTruthy();
-    expect(screen.queryByText('No pending invitations')).toBeNull();
-  });
-
-  it('loads the next page through the cursor when Load more is pressed', async () => {
-    const row = (id: string, name: string) =>
-      ({
-        id,
-        tenant_id: 'tenant-1',
-        invited_by: 'user-1',
-        username: name.toLowerCase().replace(' ', '.'),
-        display_name: name,
-        email: `${id}@school.test`,
-        phone: null,
-        role: 'teacher',
-        department_id: null,
-        class_id: null,
-        status: 'pending',
-        created_at: '2026-07-30T00:00:00.000Z',
-        expires_at: '2099-08-06T00:00:00.000Z',
-        accepted_at: null,
-        tenant_note: null,
-      }) as never;
-    vi.mocked(fetchPendingInvitations)
-      .mockResolvedValueOnce(pendingPage([row('inv-1', 'Jane Teacher')], 'cursor-1'))
-      .mockResolvedValueOnce(pendingPage([row('inv-2', 'Omar Teacher')]));
-
-    wrap(<PendingInvitationsTab />);
-    expect(await screen.findByText('Jane Teacher')).toBeTruthy();
-    fireEvent.click(await screen.findByText('Load more'));
-
-    expect(await screen.findByText('Omar Teacher')).toBeTruthy();
-    expect(fetchPendingInvitations).toHaveBeenLastCalledWith('cursor-1');
-    expect(screen.getByText('Jane Teacher')).toBeTruthy();
-    expect(screen.queryByText('Load more')).toBeNull();
-  });
-
-  it('resend toast says a new link was sent and the old link no longer works', async () => {
-    vi.mocked(fetchPendingInvitations).mockResolvedValue(pendingPage([
-      {
-        id: 'inv-1',
-        tenant_id: 'tenant-1',
-        invited_by: 'user-1',
-        username: 'jane',
-        display_name: 'Jane Teacher',
-        email: 'jane@school.test',
-        phone: null,
-        role: 'teacher',
-        department_id: null,
-        class_id: null,
-        status: 'pending',
-        created_at: '2026-07-30T00:00:00.000Z',
-        expires_at: '2026-08-06T00:00:00.000Z',
-        accepted_at: null,
-        tenant_note: null,
-      } as never,
-    ]));
-    vi.mocked(resendInvitation).mockResolvedValue({ success: true });
-
-    wrap(<PendingInvitationsTab />);
-    fireEvent.click(await screen.findByLabelText('Resend invitation'));
-
-    await waitFor(() =>
-      expect(toastSpy).toHaveBeenCalledWith(
-        expect.objectContaining({
-          title: 'Invitation Resent',
-          description: 'A new invitation link was sent. The previous link no longer works.',
-        }),
-      ),
-    );
-    expect(toastSpy).not.toHaveBeenCalledWith(
-      expect.objectContaining({ description: 'Expiry extended by 72 hours' }),
-    );
+  it('the component source no longer imports the legacy invitations client', () => {
+    const file = path.resolve(__dirname, '../../../components/staff/PendingInvitationsTab.tsx');
+    const text = readFileSync(file, 'utf8');
+    expect(text).not.toMatch(/@\/lib\/api\/invitations/);
+    expect(text).not.toMatch(/resendInvitation|cancelInvitation/);
   });
 });

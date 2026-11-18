@@ -29,10 +29,20 @@ const SCOPE = { tenantWide: false, organizationIds: [ORG] };
 
 type Row = Record<string, unknown>;
 
+function isInFilter(value: unknown): value is { in: unknown[] } {
+  return (
+    value !== null &&
+    typeof value === 'object' &&
+    Array.isArray((value as { in?: unknown }).in) &&
+    Object.keys(value).length === 1
+  );
+}
+
 function matches(row: Row, where: Row | undefined): boolean {
   if (!where) return true;
   return Object.entries(where).every(([key, expected]) => {
     const actual = row[key];
+    if (isInFilter(expected)) return expected.in.includes(actual);
     if (
       expected !== null &&
       typeof expected === 'object' &&
@@ -160,6 +170,7 @@ const definitionIdentity: Row = {
   component_key: 'test',
 };
 const versionOne: Row = {
+  id: 'version-1',
   version: 1,
   supersedes_version: null,
   policy_version_id: POLICY,
@@ -172,7 +183,9 @@ const versionOne: Row = {
 function makeTx() {
   const creates = {
     definition: jest.fn(async ({ data }: { data: Row }) => ({ ...data })),
+    actors: jest.fn(async ({ data }: { data: Row[] }) => ({ count: data.length })),
     version: jest.fn(async ({ data }: { data: Row }) => ({
+      id: `version-${String(data.version)}`,
       version: data.version,
       supersedes_version: data.supersedes_version,
       policy_version_id: data.policy_version_id,
@@ -201,6 +214,16 @@ function makeTx() {
         async ({ where }: { where: Row }) =>
           classSubjects.find((r) => matches(r, where)) ?? null,
       ),
+      // FR-002: responsible actors are proved live with the same predicate.
+      findMany: jest.fn(async ({ where }: { where: Row }) =>
+        classSubjects
+          .filter((r) => matches(r, where))
+          .map((r) => ({ teacher_id: r.teacher_id })),
+      ),
+    },
+    assessment_definition_version_actors: {
+      createMany: creates.actors,
+      findMany: jest.fn(async () => []),
     },
     assessment_policy_versions: {
       findFirst: jest.fn(
@@ -248,6 +271,7 @@ const defineDto = (cohort: string, period: string): DefineAssessmentDto =>
     unit: 'marks',
     weight: '30',
     assessment_date: '2026-03-01',
+    responsible_actor_ids: [ACTOR],
   }) as DefineAssessmentDto;
 
 const changeDto = (cohort: string, period: string): ChangeAssessmentDto =>
@@ -309,8 +333,11 @@ describe('PR #562 finding 2: assignment liveness is checked against the section 
       TENANT,
       'live-active-define',
     );
-    expect(created).toMatchObject({ version: 1 });
+    expect(created).toMatchObject({ version: 1, responsible_actor_ids: [ACTOR] });
     expect(creates.version).toHaveBeenCalledTimes(1);
+    expect(creates.actors).toHaveBeenCalledWith({
+      data: [expect.objectContaining({ actor_id: ACTOR, tenant_id: TENANT, organization_id: ORG })],
+    });
   });
 
   it('finding-2: change refuses a subject/cohort whose class section is inactive', async () => {

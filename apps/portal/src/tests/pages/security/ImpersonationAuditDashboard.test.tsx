@@ -81,7 +81,7 @@ describe('ImpersonationAuditDashboard', () => {
 
   it('never substitutes the capped log page for unavailable 30-day stats', () => {
     wrap(<ImpersonationAuditDashboard />);
-    const activeCard = screen.getByText('Active (last 30 days)').closest('[data-testid="card"]');
+    const activeCard = screen.getByText('Active (last 30 days)').closest<HTMLElement>('[data-testid="card"]');
     expect(activeCard).not.toBeNull();
     expect(within(activeCard!).getByText('—')).toBeInTheDocument();
     expect(within(activeCard!).queryByText('1')).toBeNull();

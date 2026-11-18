@@ -5,6 +5,7 @@ import 'features/messaging/data/message_replay.dart' show MessageReplay;
 import 'features/messaging/data/message_replay_dispatch.dart';
 import 'features/messaging/repositories/messages_repository.dart';
 import 'features/security/data/security_api.dart';
+import 'features/transport/data/transport_api.dart';
 
 /// R6-02: builds the `file_uploads` replay for the SyncService instance created
 /// outside the Riverpod scope during deferred startup. Without it,
@@ -39,6 +40,7 @@ MessageReplay bootstrapMessageReplay(ApiClient api) {
       repository,
       op,
       createIncident: SecurityApi(api).createIncident,
+      transportCapture: (queued) => TransportApi(api).send(queued),
     );
   };
 }

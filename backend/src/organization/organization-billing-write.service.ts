@@ -4,7 +4,7 @@ import PDFDocument from 'pdfkit';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreatePaymentMethodDto } from './dto/create-payment-method.dto';
 import { PaymentMethodRecord } from './organization-billing-read.service';
-import { PLATFORM_DEFAULT_CURRENCY } from '../finance/currency-default';
+import { requireExplicitCurrency } from '../finance/currency-default';
 import { SUBSCRIPTION_INVOICES_UNAPPLIED_OMIT } from '../common/pending-schema.helper';
 
 export const formatOrganizationBillingMoney = (value: unknown): string =>
@@ -94,6 +94,11 @@ export class OrganizationBillingWriteService {
       omit: SUBSCRIPTION_INVOICES_UNAPPLIED_OMIT,
     });
     if (!inv) throw new NotFoundException('Invoice not found');
+    // FR-009: refuse before rendering; no document carries a guessed unit.
+    const currency = requireExplicitCurrency(
+      inv.currency,
+      'subscription invoice',
+    );
     const items = Array.isArray(inv.line_items)
       ? (inv.line_items as Array<{ description?: unknown; amount?: unknown }>)
       : [];
@@ -124,7 +129,7 @@ export class OrganizationBillingWriteService {
           .text(`Subtotal: ${formatOrganizationBillingMoney(inv.amount)}`);
         doc.text(`Tax: ${formatOrganizationBillingMoney(inv.tax_amount)}`);
         doc.text(
-          `Total: ${inv.currency ?? PLATFORM_DEFAULT_CURRENCY} ${formatOrganizationBillingMoney(inv.total_amount)}`,
+          `Total: ${currency} ${formatOrganizationBillingMoney(inv.total_amount)}`,
         );
         doc.end();
       } catch (e) {

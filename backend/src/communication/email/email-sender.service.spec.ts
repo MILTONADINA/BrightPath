@@ -1,615 +1,213 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { EmailSenderService } from './email-sender.service';
 import { PrismaService } from '../../prisma/prisma.service';
+import { ApiReplayEffectBoundaryService } from '../../common/api-replay/api-replay-effect-boundary.service';
+import { DomainException } from '../../common/errors/domain.exception';
+import { ErrorCode } from '../../common/errors/error-codes';
 
-describe('EmailSenderService', () => {
-  let prisma: { broadcast_logs: { create: jest.Mock } };
-  const ORIGINAL_KEY = process.env.RESEND_API_KEY;
-  const ORIGINAL_FROM = process.env.MAIL_FROM;
-  const ORIGINAL_FROM2 = process.env.EMAIL_FROM;
+const T = '11111111-1111-4111-8111-111111111111';
+const O = '22222222-2222-4222-8222-222222222222';
+const ACTOR = '66666666-6666-4666-8666-666666666666';
+const INTENT = '33333333-3333-4333-8333-333333333333';
+const effect = {
+  scope: { tenantId: T, organizationId: O, actorId: ACTOR },
+  intentId: INTENT,
+};
 
-  const build = async (): Promise<EmailSenderService> => {
-    prisma = { broadcast_logs: { create: jest.fn().mockResolvedValue({}) } };
+describe('EmailSenderService (BPB-API-REPLAY email effect boundary)', () => {
+  let prisma: {
+    broadcast_logs: { create: jest.Mock };
+    $transaction: jest.Mock;
+    api_replay_external_effects: { findFirst: jest.Mock };
+  };
+  let boundary: { reserve: jest.Mock; initiate: jest.Mock };
+  const ORIGINAL_ENV = { ...process.env };
+
+  const build = async (withBoundary = true): Promise<EmailSenderService> => {
+    prisma = {
+      broadcast_logs: { create: jest.fn().mockResolvedValue({}) },
+      $transaction: jest.fn(async (fn: (tx: unknown) => unknown) => fn({})),
+      api_replay_external_effects: { findFirst: jest.fn() },
+    };
+    boundary = {
+      reserve: jest.fn().mockResolvedValue('effect-1'),
+      initiate: jest.fn().mockResolvedValue({
+        state: 'INDETERMINATE',
+        reference: 'sandbox-email-ref',
+      }),
+    };
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         EmailSenderService,
         { provide: PrismaService, useValue: prisma },
+        ...(withBoundary
+          ? [{ provide: ApiReplayEffectBoundaryService, useValue: boundary }]
+          : []),
       ],
     }).compile();
     return module.get(EmailSenderService);
   };
 
   afterEach(() => {
-    if (ORIGINAL_KEY === undefined) delete process.env.RESEND_API_KEY;
-    else process.env.RESEND_API_KEY = ORIGINAL_KEY;
-    if (ORIGINAL_FROM === undefined) delete process.env.MAIL_FROM;
-    else process.env.MAIL_FROM = ORIGINAL_FROM;
-    if (ORIGINAL_FROM2 === undefined) delete process.env.EMAIL_FROM;
-    else process.env.EMAIL_FROM = ORIGINAL_FROM2;
+    process.env = { ...ORIGINAL_ENV };
     jest.clearAllMocks();
   });
 
-  describe('initialization', () => {
-    it('initializes with simulated mode when RESEND_API_KEY is unset', async () => {
-      delete process.env.RESEND_API_KEY;
-      const svc = await build();
-      expect(svc.resend).toBeNull();
-    });
-
-    it('uses MAIL_FROM env when present', async () => {
-      delete process.env.RESEND_API_KEY;
-      process.env.MAIL_FROM = 'School <admin@school.test>';
-      const svc = await build();
-      expect(svc.defaultFrom).toBe('School <admin@school.test>');
-    });
-
-    it('falls back to EMAIL_FROM when MAIL_FROM is unset', async () => {
-      delete process.env.RESEND_API_KEY;
+  describe('from address', () => {
+    it('uses MAIL_FROM, then EMAIL_FROM, then a fixed default', async () => {
+      process.env.MAIL_FROM = 'a@x.test';
+      expect((await build()).defaultFrom).toBe('a@x.test');
       delete process.env.MAIL_FROM;
-      process.env.EMAIL_FROM = 'EmailFrom <admin@school.test>';
-      const svc = await build();
-      expect(svc.defaultFrom).toBe('EmailFrom <admin@school.test>');
-    });
-
-    it('falls back to a hardcoded default when neither env var is set', async () => {
-      delete process.env.RESEND_API_KEY;
-      delete process.env.MAIL_FROM;
+      process.env.EMAIL_FROM = 'b@x.test';
+      expect((await build()).defaultFrom).toBe('b@x.test');
       delete process.env.EMAIL_FROM;
-      const svc = await build();
-      expect(svc.defaultFrom).toMatch(/BrightPath/);
-    });
-
-    it('initializes Resend when RESEND_API_KEY is set', async () => {
-      process.env.RESEND_API_KEY = 're_test_key';
-      const svc = await build();
-      expect(svc.resend).not.toBeNull();
+      expect((await build()).defaultFrom).toBe(
+        'BrightPath <noreply@brightpath.app>',
+      );
     });
   });
 
-  describe('sendEmail (simulated mode)', () => {
-    let svc: EmailSenderService;
-
-    beforeEach(async () => {
-      delete process.env.RESEND_API_KEY;
-      svc = await build();
+  describe('sendEmail with an effect context (the only initiating path)', () => {
+    it('reserves first, then initiates through the boundary with the default from', async () => {
+      delete process.env.MAIL_FROM;
+      delete process.env.EMAIL_FROM;
+      const sender = await build();
+      const result = await sender.sendEmail(
+        { to: 'p@x.test', subject: 's', html: '<p>x</p>' },
+        effect,
+      );
+      expect(result).toEqual({
+        success: true,
+        messageId: 'sandbox-email-ref',
+        effectId: 'effect-1',
+        effectState: 'INDETERMINATE',
+      });
+      expect(boundary.reserve).toHaveBeenCalledWith({}, effect.scope, {
+        intentId: INTENT,
+        catalogueOperationId: 'EMAIL.TRANSACTIONAL.SEND',
+        provider: 'sandbox-email',
+      });
+      expect(boundary.initiate).toHaveBeenCalledWith(
+        effect.scope,
+        'effect-1',
+        expect.objectContaining({
+          from: 'BrightPath <noreply@brightpath.app>',
+          to: 'p@x.test',
+        }),
+      );
+      expect(boundary.reserve.mock.invocationCallOrder[0]).toBeLessThan(
+        boundary.initiate.mock.invocationCallOrder[0],
+      );
     });
 
-    it('returns a mock messageId when resend is unset (dev)', async () => {
-      const result = await svc.sendEmail({
-        to: 'parent@example.com',
-        subject: 'Hi',
-        html: '<p>Hi</p>',
+    it('a boundary denial is non-delivery, never a fabricated send', async () => {
+      const sender = await build();
+      boundary.initiate.mockRejectedValueOnce(
+        new DomainException(ErrorCode.IDEMPOTENCY_EFFECT_DENIED, 'denied'),
+      );
+      await expect(
+        sender.sendEmail({ to: 'p@x.test', subject: 's', html: 'x' }, effect),
+      ).resolves.toEqual({
+        success: false,
+        error: 'EMAIL_EFFECT_DENIED',
+        effectId: 'effect-1',
+        effectState: 'RESERVED',
+      });
+    });
+
+    it('fails closed when the boundary is not available', async () => {
+      const sender = await build(false);
+      await expect(
+        sender.sendEmail({ to: 'p@x.test', subject: 's', html: 'x' }, effect),
+      ).resolves.toEqual({ success: false, error: 'EMAIL_EFFECT_DENIED' });
+    });
+  });
+
+  describe('sendEmail without an effect context', () => {
+    it('simulates only in an explicit development/test runtime and never touches the boundary', async () => {
+      process.env.NODE_ENV = 'test';
+      const sender = await build();
+      const result = await sender.sendEmail({
+        to: ['a@x.test', 'b@x.test'],
+        subject: 's',
+        html: 'x',
       });
       expect(result.success).toBe(true);
       expect(result.messageId).toMatch(/^mock-/);
+      expect(boundary.reserve).not.toHaveBeenCalled();
+      expect(boundary.initiate).not.toHaveBeenCalled();
     });
 
-    it('fails closed (no fabricated delivery) when key absent in production', async () => {
-      const prevEnv = process.env.NODE_ENV;
+    it('does not log recipient addresses or subjects', async () => {
+      process.env.NODE_ENV = 'test';
+      const sender = await build();
+      const log = jest.spyOn(sender.logger, 'log');
+      await sender.sendEmail({ to: 'secret@x.test', subject: 'Private', html: 'x' });
+      const logged = JSON.stringify(log.mock.calls);
+      expect(logged).not.toContain('secret@x.test');
+      expect(logged).not.toContain('Private');
+    });
+
+    it('refuses in production: an unscoped send has no reservation or recheck', async () => {
       process.env.NODE_ENV = 'production';
-      try {
-        const result = await svc.sendEmail({
-          to: 'parent@example.com',
-          subject: 'Hi',
-          html: '<p>Hi</p>',
-        });
-        expect(result.success).toBe(false);
-        expect(result.error).toBe('EMAIL_NOT_CONFIGURED');
-      } finally {
-        process.env.NODE_ENV = prevEnv;
-      }
-    });
-
-    it('handles array recipients in simulated mode', async () => {
-      const result = await svc.sendEmail({
-        to: ['a@example.com', 'b@example.com'],
-        subject: 'Update',
-        html: '<p>x</p>',
-      });
-      expect(result.success).toBe(true);
-    });
-
-    it('does not log recipient addresses or subjects in simulated mode', async () => {
-      const log = jest.spyOn(svc.logger, 'log');
-      await svc.sendEmail({
-        to: ['private-parent@example.test', 'private-student@example.test'],
-        subject: 'Confidential grade outcome',
-        html: '<p>x</p>',
-      });
-      const output = JSON.stringify(log.mock.calls);
-      expect(output).toContain('2 recipient(s)');
-      expect(output).not.toContain('private-parent');
-      expect(output).not.toContain('private-student');
-      expect(output).not.toContain('Confidential grade outcome');
-    });
-
-    it('treats a single string `to` as a one-recipient list', async () => {
-      const result = await svc.sendEmail({
-        to: 'single@example.com',
-        subject: 'broken',
-        html: '<p>x</p>',
-      });
-      expect(result.success).toBe(true);
-    });
-  });
-
-  describe('sendEmail (Resend mode)', () => {
-    let svc: EmailSenderService;
-    let resendSendMock: jest.Mock;
-
-    beforeEach(async () => {
-      process.env.RESEND_API_KEY = 're_test_key';
-      svc = await build();
-      resendSendMock = jest.fn();
-      (svc.resend as any) = {
-        emails: { send: resendSendMock },
-        batch: { send: jest.fn() },
-      };
-    });
-
-    it('forwards required fields to Resend', async () => {
-      resendSendMock.mockResolvedValue({ data: { id: 'msg-1' }, error: null });
-      const result = await svc.sendEmail({
-        to: 'parent@example.com',
-        subject: 'Hi',
-        html: '<p>Hi</p>',
-      });
-      expect(resendSendMock).toHaveBeenCalledWith(
-        expect.objectContaining({
-          from: expect.any(String),
-          to: ['parent@example.com'],
-          subject: 'Hi',
-          html: '<p>Hi</p>',
-        }),
-        expect.objectContaining({
-          idempotencyKey: expect.stringMatching(/^brightpath-email-/),
-        }),
-      );
-      expect(result).toEqual({ success: true, messageId: 'msg-1' });
-    });
-
-    it('strips HTML for the text fallback when text is omitted', async () => {
-      resendSendMock.mockResolvedValue({ data: { id: 'm1' }, error: null });
-      await svc.sendEmail({
-        to: 'p@x.com',
-        subject: 's',
-        html: '<p>Hello <strong>world</strong></p>',
-      });
-      expect(resendSendMock).toHaveBeenCalledWith(
-        expect.objectContaining({ text: 'Hello world' }),
-        expect.objectContaining({ idempotencyKey: expect.any(String) }),
-      );
-    });
-
-    it('passes through provided text without stripping', async () => {
-      resendSendMock.mockResolvedValue({ data: { id: 'm1' }, error: null });
-      await svc.sendEmail({
-        to: 'p@x.com',
-        subject: 's',
-        text: 'plain text body',
-      });
-      expect(resendSendMock).toHaveBeenCalledWith(
-        expect.objectContaining({ text: 'plain text body' }),
-        expect.objectContaining({ idempotencyKey: expect.any(String) }),
-      );
-    });
-
-    it('uses provided `from` when set', async () => {
-      resendSendMock.mockResolvedValue({ data: { id: 'm1' }, error: null });
-      await svc.sendEmail({
-        to: 'p@x.com',
-        subject: 's',
-        html: '<p>x</p>',
-        from: 'override@school.test',
-      });
-      expect(resendSendMock).toHaveBeenCalledWith(
-        expect.objectContaining({ from: 'override@school.test' }),
-        expect.objectContaining({ idempotencyKey: expect.any(String) }),
-      );
-    });
-
-    it('does not expose provider error text when Resend returns an error', async () => {
-      resendSendMock.mockResolvedValue({
-        data: null,
-        error: { message: 'rate-limited' },
-      });
-      const result = await svc.sendEmail({
-        to: 'p@x.com',
-        subject: 's',
-        html: '<p>x</p>',
-      });
-      expect(result).toEqual({
-        success: false,
-        error: 'EMAIL_DELIVERY_FAILED',
-      });
-    });
-
-    describe('transient retry', () => {
-      beforeEach(() => {
-        jest.useFakeTimers();
-      });
-      afterEach(() => {
-        jest.useRealTimers();
-      });
-
-      // Drive the send through its awaited backoff sleeps to completion.
-      const runWithTimers = async (): Promise<any> => {
-        const promise = svc.sendEmail({
-          to: 'p@x.com',
-          subject: 's',
-          html: '<p>x</p>',
-        });
-        await jest.runAllTimersAsync();
-        return promise;
-      };
-
-      it('retries a transient returned error (rate_limit_exceeded) then succeeds', async () => {
-        resendSendMock
-          .mockResolvedValueOnce({
-            data: null,
-            error: { name: 'rate_limit_exceeded', message: 'slow down' },
-          })
-          .mockResolvedValueOnce({ data: { id: 'retried-1' }, error: null });
-        const result = await runWithTimers();
-        expect(resendSendMock).toHaveBeenCalledTimes(2);
-        const keys = resendSendMock.mock.calls.map(
-          (call) => call[1].idempotencyKey,
-        );
-        expect(new Set(keys).size).toBe(1);
-        expect(result).toEqual({ success: true, messageId: 'retried-1' });
-      });
-
-      it('retries a transient 5xx returned error then succeeds', async () => {
-        resendSendMock
-          .mockResolvedValueOnce({
-            data: null,
-            error: { name: 'internal_server_error', message: 'boom' },
-          })
-          .mockResolvedValueOnce({ data: { id: 'ok-2' }, error: null });
-        const result = await runWithTimers();
-        expect(resendSendMock).toHaveBeenCalledTimes(2);
-        expect(result.success).toBe(true);
-      });
-
-      it('retries a transient thrown error (timeout) then succeeds', async () => {
-        resendSendMock
-          .mockRejectedValueOnce(new Error('Connection timeout'))
-          .mockResolvedValueOnce({ data: { id: 'ok-3' }, error: null });
-        const result = await runWithTimers();
-        expect(resendSendMock).toHaveBeenCalledTimes(2);
-        expect(result.success).toBe(true);
-      });
-
-      it('gives up after 3 attempts on a persistent transient error', async () => {
-        resendSendMock.mockResolvedValue({
-          data: null,
-          error: { name: 'rate_limit_exceeded', message: 'still slow' },
-        });
-        const result = await runWithTimers();
-        expect(resendSendMock).toHaveBeenCalledTimes(3);
-        expect(result).toEqual({
-          success: false,
-          error: 'EMAIL_DELIVERY_FAILED',
-        });
-      });
-
-      it('does NOT retry a permanent returned error (validation_error)', async () => {
-        resendSendMock.mockResolvedValue({
-          data: null,
-          error: { name: 'validation_error', message: 'invalid recipient' },
-        });
-        const result = await runWithTimers();
-        expect(resendSendMock).toHaveBeenCalledTimes(1);
-        expect(result).toEqual({
-          success: false,
-          error: 'EMAIL_DELIVERY_FAILED',
-        });
-      });
-
-      it('does NOT retry a permanent thrown error', async () => {
-        resendSendMock.mockRejectedValue(new Error('invalid from address'));
-        const result = await runWithTimers();
-        expect(resendSendMock).toHaveBeenCalledTimes(1);
-        expect(result).toEqual({
-          success: false,
-          error: 'EMAIL_DELIVERY_FAILED',
-        });
-      });
-    });
-
-    it.each([null, {}, { id: '' }, { id: '   ' }])(
-      'fails closed when Resend response lacks a real data.id: %p',
-      async (data) => {
-        resendSendMock.mockResolvedValue({ data, error: null });
-        const result = await svc.sendEmail({
-          to: 'p@x.com',
-          subject: 's',
-          html: '<p>x</p>',
-        });
-        expect(result).toEqual({
-          success: false,
-          error: 'EMAIL_PROVIDER_MISSING_MESSAGE_ID',
-        });
-      },
-    );
-
-    it('returns success:false on a thrown error', async () => {
-      resendSendMock.mockRejectedValue(new Error('network broken'));
-      const result = await svc.sendEmail({
-        to: 'p@x.com',
-        subject: 's',
-        html: '<p>x</p>',
-      });
-      expect(result).toEqual({
-        success: false,
-        error: 'EMAIL_DELIVERY_FAILED',
-      });
-    });
-
-    it('handles non-Error rejections gracefully', async () => {
-      resendSendMock.mockRejectedValue('raw string');
-      const result = await svc.sendEmail({
-        to: 'p@x.com',
-        subject: 's',
-        html: '<p>x</p>',
-      });
-      expect(result.success).toBe(false);
-      expect(result.error).toBe('EMAIL_DELIVERY_FAILED');
-    });
-
-    it('uses a fresh provider idempotency key for a separate logical send', async () => {
-      resendSendMock.mockResolvedValue({ data: { id: 'm1' }, error: null });
-      await svc.sendEmail({ to: 'p@x.com', subject: 'one', html: '<p>x</p>' });
-      await svc.sendEmail({ to: 'p@x.com', subject: 'two', html: '<p>x</p>' });
-      const keys = resendSendMock.mock.calls.map(
-        (call) => call[1].idempotencyKey,
-      );
-      expect(keys[0]).not.toBe(keys[1]);
-    });
-
-    it('forwards Buffer attachments unchanged', async () => {
-      resendSendMock.mockResolvedValue({ data: { id: 'm1' }, error: null });
-      const buf = Buffer.from('test');
-      await svc.sendEmail({
-        to: 'p@x.com',
-        subject: 's',
-        attachments: [{ filename: 'x.pdf', content: buf }],
-      });
-      const call = resendSendMock.mock.calls[0][0];
-      expect(call.attachments[0].content).toBeInstanceOf(Buffer);
-    });
-
-    it('converts string attachment content to a Buffer', async () => {
-      resendSendMock.mockResolvedValue({ data: { id: 'm1' }, error: null });
-      await svc.sendEmail({
-        to: 'p@x.com',
-        subject: 's',
-        attachments: [{ filename: 'x.txt', content: 'hello' as any }],
-      });
-      const call = resendSendMock.mock.calls[0][0];
-      expect(call.attachments[0].content).toBeInstanceOf(Buffer);
-      expect(call.attachments[0].content.toString()).toBe('hello');
-    });
-
-    it('passes through path-based attachments without content', async () => {
-      resendSendMock.mockResolvedValue({ data: { id: 'm1' }, error: null });
-      await svc.sendEmail({
-        to: 'p@x.com',
-        subject: 's',
-        attachments: [
-          {
-            filename: 'x.pdf',
-            path: '/tmp/x.pdf',
-            contentType: 'application/pdf',
-          },
-        ],
-      });
-      const call = resendSendMock.mock.calls[0][0];
-      expect(call.attachments[0].content).toBeUndefined();
-      expect(call.attachments[0].path).toBe('/tmp/x.pdf');
-      expect(call.attachments[0].contentType).toBe('application/pdf');
+      const sender = await build();
+      await expect(
+        sender.sendEmail({ to: 'p@x.test', subject: 's', html: 'x' }),
+      ).resolves.toEqual({ success: false, error: 'EMAIL_NOT_CONFIGURED' });
+      expect(boundary.initiate).not.toHaveBeenCalled();
     });
   });
 
   describe('sendBulkEmail', () => {
-    let svc: EmailSenderService;
-
-    beforeEach(async () => {
-      delete process.env.RESEND_API_KEY;
-      svc = await build();
+    it('sends per recipient through sendEmail and logs when tenantId is given', async () => {
+      process.env.NODE_ENV = 'test';
+      const sender = await build();
+      const spy = jest.spyOn(sender, 'sendEmail');
+      const out = await sender.sendBulkEmail(
+        [{ email: 'a@x.test' }, { email: 'b@x.test' }],
+        's',
+        '<p>x</p>',
+        T,
+      );
+      expect(out).toEqual({ sent: 2, failed: 0 });
+      expect(spy).toHaveBeenCalledTimes(2);
+      expect(prisma.broadcast_logs.create).toHaveBeenCalledTimes(1);
     });
 
-    it('iterates per-recipient when Resend is not initialised', async () => {
-      const sendSpy = jest.spyOn(svc, 'sendEmail').mockResolvedValue({
-        success: true,
-        messageId: 'm',
-      });
-      const result = await svc.sendBulkEmail(
-        [
-          { email: 'a@example.com' },
-          { email: 'b@example.com' },
-          { email: 'c@example.com' },
-        ],
-        'Subject',
-        '<p>Body</p>',
-      );
-      expect(sendSpy).toHaveBeenCalledTimes(3);
-      expect(result).toEqual({ sent: 3, failed: 0 });
-    });
-
-    it('counts per-recipient failures in the simulated path', async () => {
-      jest
-        .spyOn(svc, 'sendEmail')
-        .mockResolvedValueOnce({ success: true })
-        .mockResolvedValueOnce({ success: false, error: 'down' })
-        .mockResolvedValueOnce({ success: true });
-      const result = await svc.sendBulkEmail(
-        [{ email: 'a@x.com' }, { email: 'b@x.com' }, { email: 'c@x.com' }],
-        'S',
-        '<p>X</p>',
-      );
-      expect(result).toEqual({ sent: 2, failed: 1 });
-    });
-
-    it('writes a broadcast_log row when tenantId is provided', async () => {
-      jest.spyOn(svc, 'sendEmail').mockResolvedValue({ success: true });
-      await svc.sendBulkEmail(
-        [{ email: 'a@x.com' }],
-        'S',
-        '<p>X</p>',
-        'tenant-1',
-      );
-      expect(prisma.broadcast_logs.create).toHaveBeenCalledWith(
-        expect.objectContaining({
-          data: expect.objectContaining({
-            tenant_id: 'tenant-1',
-            broadcast_type: 'email',
-            subject: 'S',
-            recipient_count: 1,
-            sent_count: 1,
-            failed_count: 0,
-          }),
-        }),
-      );
-    });
-
-    it('does not log when tenantId is omitted', async () => {
-      jest.spyOn(svc, 'sendEmail').mockResolvedValue({ success: true });
-      await svc.sendBulkEmail([{ email: 'a@x.com' }], 'S', '<p>X</p>');
+    it('counts refusals as failures in production and does not log without tenantId', async () => {
+      process.env.NODE_ENV = 'production';
+      const sender = await build();
+      const out = await sender.sendBulkEmail([{ email: 'a@x.test' }], 's', 'x');
+      expect(out).toEqual({ sent: 0, failed: 1 });
       expect(prisma.broadcast_logs.create).not.toHaveBeenCalled();
     });
   });
 
-  describe('sendBulkEmail (Resend batch path)', () => {
-    let svc: EmailSenderService;
-    let batchSend: jest.Mock;
-
-    beforeEach(async () => {
-      process.env.RESEND_API_KEY = 're_test_key';
-      svc = await build();
-      batchSend = jest.fn();
-      (svc.resend as any) = {
-        emails: { send: jest.fn() },
-        batch: { send: batchSend },
-      };
-    });
-
-    it('uses the batch endpoint when Resend is initialised', async () => {
-      batchSend.mockResolvedValue({
-        data: { data: [{ id: '1' }, { id: '2' }] },
-        error: null,
-      });
-      const result = await svc.sendBulkEmail(
-        [{ email: 'a@x.com' }, { email: 'b@x.com' }],
-        'S',
-        '<p>X</p>',
-      );
-      expect(batchSend).toHaveBeenCalled();
-      expect(result.sent).toBe(2);
-      expect(result.failed).toBe(0);
-    });
-
-    it('marks all as failed on batch error', async () => {
-      batchSend.mockResolvedValue({
-        data: null,
-        error: { message: 'batch down' },
-      });
-      const result = await svc.sendBulkEmail(
-        [{ email: 'a@x.com' }, { email: 'b@x.com' }],
-        'S',
-        '<p>X</p>',
-      );
-      expect(result).toEqual({ sent: 0, failed: 2 });
-    });
-
-    it('marks all as failed on a thrown error in batch', async () => {
-      batchSend.mockRejectedValue(new Error('network'));
-      const result = await svc.sendBulkEmail(
-        [{ email: 'a@x.com' }],
-        'S',
-        '<p>X</p>',
-      );
-      expect(result.failed).toBe(1);
-    });
-
-    it('handles non-Error rejection in batch', async () => {
-      batchSend.mockRejectedValue('raw string');
-      const result = await svc.sendBulkEmail(
-        [{ email: 'a@x.com' }],
-        'S',
-        '<p>X</p>',
-      );
-      expect(result.failed).toBe(1);
-    });
-
-    it('falls back to recipients.length when data.data is missing', async () => {
-      batchSend.mockResolvedValue({ data: { data: null }, error: null });
-      const result = await svc.sendBulkEmail(
-        [{ email: 'a@x.com' }, { email: 'b@x.com' }],
-        'S',
-        '<p>X</p>',
-      );
-      expect(result.sent).toBe(2);
-    });
-
-    it('skips the batch path entirely on empty recipients', async () => {
-      const result = await svc.sendBulkEmail([], 'S', '<p>X</p>');
-      expect(batchSend).not.toHaveBeenCalled();
-      expect(result).toEqual({ sent: 0, failed: 0 });
-    });
-  });
-
   describe('logEmail', () => {
-    let svc: EmailSenderService;
-
-    beforeEach(async () => {
-      delete process.env.RESEND_API_KEY;
-      svc = await build();
-    });
-
-    it('writes a broadcast_logs row with the correct shape', async () => {
-      await svc.logEmail('tenant-1', 'Welcome', 5, 4, 1);
+    it('persists initiated_by as null and swallows DB errors', async () => {
+      const sender = await build();
+      await sender.logEmail(T, 's', 2, 1, 1);
       expect(prisma.broadcast_logs.create).toHaveBeenCalledWith({
         data: expect.objectContaining({
-          tenant_id: 'tenant-1',
-          subject: 'Welcome',
-          recipient_count: 5,
-          sent_count: 4,
+          tenant_id: T,
+          broadcast_type: 'email',
+          recipient_count: 2,
+          sent_count: 1,
           failed_count: 1,
-          channels: ['email'],
+          initiated_by: null,
         }),
       });
-    });
-
-    it('persists initiated_by as null (never an all-zero UUID FK that throws)', async () => {
-      await svc.logEmail('tenant-1', 'Welcome', 5, 4, 1);
-      const data = prisma.broadcast_logs.create.mock.calls[0][0].data;
-      expect(data.initiated_by).toBeNull();
-      expect(data.initiated_by).not.toBe(
-        '00000000-0000-0000-0000-000000000000',
-      );
-    });
-
-    it('swallows DB errors so a logging failure cannot crash a send', async () => {
-      prisma.broadcast_logs.create.mockRejectedValue(new Error('table locked'));
-      await expect(svc.logEmail('t', 's', 1, 1, 0)).resolves.toBeUndefined();
+      prisma.broadcast_logs.create.mockRejectedValueOnce(new Error('db'));
+      await expect(sender.logEmail(T, 's', 1, 0, 1)).resolves.toBeUndefined();
     });
   });
 
   describe('stripHtml', () => {
-    it('removes simple tags', async () => {
-      const svc = await build();
-      expect(svc.stripHtml('<p>Hello <b>world</b></p>')).toBe('Hello world');
-    });
-
-    it('handles nested and self-closing tags', async () => {
-      const svc = await build();
-      expect(svc.stripHtml('<div><br/>line</div>')).toBe('line');
-    });
-
-    it('trims surrounding whitespace', async () => {
-      const svc = await build();
-      expect(svc.stripHtml('  hi  ')).toBe('hi');
+    it('removes tags and trims', async () => {
+      const sender = await build();
+      expect(sender.stripHtml('  <p>Hi <b>there</b><br/></p> ')).toBe(
+        'Hi there',
+      );
     });
   });
 });

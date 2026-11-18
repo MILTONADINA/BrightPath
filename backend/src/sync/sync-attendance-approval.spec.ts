@@ -103,6 +103,8 @@ function makeService(
   scope: { classSchool?: string; actorRows?: RoleRow[] } = {},
 ) {
   const prisma = {
+    // FR-011 archive gate: no lifecycle transition => tenant not archived.
+    tenant_lifecycle_transitions: { findFirst: jest.fn().mockResolvedValue(null) },
     $transaction: jest.fn(async (cb: (c: unknown) => unknown) => cb(tx)),
     classes: {
       findFirst: jest.fn(async () => ({

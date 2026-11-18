@@ -1,4 +1,4 @@
-import { DEFAULT_CURRENCY } from './currency-default';
+import { explicitCurrencyOrNull } from './currency-default';
 import { Prisma } from '@prisma/client';
 
 /**
@@ -13,9 +13,10 @@ import { Prisma } from '@prisma/client';
  * because platform billing really is USD. Sending the currency with the numbers
  * is what makes the portal's formatting correct rather than coincidental.
  *
- * A NULL currency column means "the default" (the column is nullable and rows
- * predate the default), so it folds into DEFAULT_CURRENCY rather than forming
- * its own group.
+ * FR-009: a NULL or unsupported currency is UNRESOLVED. It forms its own
+ * bucket (`currency: null`) and is never folded into KES or any other unit, so
+ * it can never be summed with money in a real currency. A report whose only
+ * bucket is unresolved returns null scalar totals rather than a unit-less sum.
  *
  * Money remains Decimal during the fold and crosses the API boundary only as
  * fixed-decimal strings. The currency is derived in the same pass so no caller
@@ -54,7 +55,8 @@ export interface LedgerFold {
    */
   collectionRate: string | null;
   currencyTotals: Array<{
-    currency: string;
+    /** null = rows with no recorded currency (unresolved; never merged). */
+    currency: string | null;
     totalExpected: string;
     totalCollected: string;
     totalOutstanding: string;
@@ -98,7 +100,7 @@ export function toReportRow(inv: ReportInvoiceRow) {
     amount_paid: new Prisma.Decimal(
       (inv.amount_paid ?? 0) as Prisma.Decimal.Value,
     ).toFixed(2),
-    currency: inv.currency ?? DEFAULT_CURRENCY,
+    currency: explicitCurrencyOrNull(inv.currency),
     status: inv.status,
     due_date: inv.due_date.toISOString().slice(0, 10),
     student_name: inv.students
@@ -110,10 +112,10 @@ export function toReportRow(inv: ReportInvoiceRow) {
 
 export function foldLedgerGroups(
   groups: LedgerGroup[],
-  emptyCurrency = DEFAULT_CURRENCY,
+  emptyCurrency: string | null = null,
 ): LedgerFold {
   const totals = new Map<
-    string,
+    string | null,
     { expected: Prisma.Decimal; collected: Prisma.Decimal }
   >();
   let paidCount = 0;
@@ -121,7 +123,7 @@ export function foldLedgerGroups(
   let overdueCount = 0;
 
   for (const g of groups) {
-    const currency = g.currency || DEFAULT_CURRENCY;
+    const currency = explicitCurrencyOrNull(g.currency);
     const current = totals.get(currency) ?? {
       expected: new Prisma.Decimal(0),
       collected: new Prisma.Decimal(0),
@@ -142,7 +144,9 @@ export function foldLedgerGroups(
   }
 
   const currencyTotals = [...totals.entries()]
-    .sort(([a], [b]) => a.localeCompare(b))
+    .sort(([a], [b]) =>
+      a === b ? 0 : a === null ? 1 : b === null ? -1 : a.localeCompare(b),
+    )
     .map(([currency, value]) => ({
       currency,
       totalExpected: value.expected.toFixed(2),
@@ -152,7 +156,10 @@ export function foldLedgerGroups(
         ? value.collected.dividedBy(value.expected).times(100).toFixed(1)
         : '0.0',
     }));
-  const single = currencyTotals.length === 1 ? currencyTotals[0] : null;
+  const single =
+    currencyTotals.length === 1 && currencyTotals[0].currency !== null
+      ? currencyTotals[0]
+      : null;
   const isEmpty = currencyTotals.length === 0;
 
   return {
@@ -163,7 +170,7 @@ export function foldLedgerGroups(
     pendingCount,
     overdueCount,
     // An empty term has no invoices and therefore no currency of its own; the
-    // school default is the honest answer, not "unknown".
+    // configured scope currency is reported when one exists, else null.
     currency: isEmpty ? emptyCurrency : (single?.currency ?? null),
     mixedCurrency: currencyTotals.length > 1,
     // Guard the zero denominator explicitly: a term with nothing billed has

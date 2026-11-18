@@ -55,7 +55,7 @@ export default function UsersRoles() {
     isError,
     error,
     refetch,
-  } = useTenantUsers(profile?.tenant_id, searchTerm.trim());
+  } = useTenantUsers(profile?.tenant_id ?? undefined, searchTerm.trim());
   const canCreateStaff = hasRole('admin') || hasRole('school_admin');
 
   return (
@@ -112,6 +112,9 @@ export default function UsersRoles() {
               />
               <Input
                 placeholder="Search users..."
+                // FR-011: a search box is never an autofill target on a role screen.
+                autoComplete="off"
+                aria-label="Search users"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 sx={{ pl: 4 }}

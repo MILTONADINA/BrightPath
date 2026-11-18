@@ -183,7 +183,7 @@ export function CreateSessionDialog({
                       <FormControl>
                         <Button
                           variant="outline"
-                          sx={{ pl: 1.5, justifyContent: 'flex-start', fontWeight: 'normal', ...((!field.value) && { color: 'text.secondary' }) }}
+                          sx={{ pl: 1.5, justifyContent: 'flex-start', fontWeight: 'normal', ...(!field.value ? { color: 'text.secondary' } : {}) }}
                         >
                           {field.value ? (
                             format(field.value, "PPP")

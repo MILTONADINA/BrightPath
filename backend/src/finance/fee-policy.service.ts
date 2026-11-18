@@ -1,8 +1,4 @@
-import {
-  ConflictException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { resolveFeeStructureCreateOrganization } from './fee-structure-organization-scope.helper';
@@ -15,7 +11,9 @@ import {
 import { listFeePolicyPage } from './fee-policy-list.helper';
 import {
   assertFeePolicyDraftShape,
-  FeePolicyDraftShape,
+  definedFields,
+  draftShapeFromCreate,
+  mergeDraftShape,
 } from './fee-policy-validation.helper';
 import {
   assertAcademicYearInTenant,
@@ -24,8 +22,18 @@ import {
   feePolicyWriteScopeWhere,
   loadUsableFeeStructures,
 } from './fee-policy-scope.helper';
+import {
+  feePolicyRevisionConflict,
+  writeFeePolicyAudit,
+} from './fee-policy-publish.helper';
 
-/** Draft-edit authority. Holding it does not confer publication (see FeePolicyPublishService). */
+/**
+ * BP-FEE-POLICY-DRAFT-001: one scoped, versioned fee-policy draft, kept apart
+ * from the individual fee items it references. Draft-edit authority does not
+ * confer publication (see FeePolicyPublishService). Every write touches only
+ * the `status = 'draft'` row, so a published version is never changed; the
+ * database immutability trigger enforces the same rule a second time.
+ */
 @Injectable()
 export class FeePolicyService {
   constructor(private readonly prisma: PrismaService) {}
@@ -55,15 +63,7 @@ export class FeePolicyService {
       dto.cohort_grade_level_id,
     );
 
-    const shape: FeePolicyDraftShape = {
-      cohort_grade_level_id: dto.cohort_grade_level_id ?? null,
-      cohort_all_grades: dto.cohort_all_grades ?? false,
-      currency: dto.currency ?? null,
-      due_rule: dto.due_rule ?? null,
-      due_offset: dto.due_offset ?? null,
-      discount_precedence: dto.discount_precedence ?? [],
-      fee_structure_ids: dto.fee_structure_ids ?? [],
-    };
+    const shape = draftShapeFromCreate(dto);
     assertFeePolicyDraftShape(shape);
     await loadUsableFeeStructures(this.prisma, tenantId, {
       academic_year_id: dto.academic_year_id,
@@ -72,20 +72,30 @@ export class FeePolicyService {
     });
 
     const id = randomUUID();
-    return this.prisma.fee_policy_versions.create({
-      data: {
-        id,
-        tenant_id: tenantId,
-        policy_id: id,
-        status: 'draft',
-        revision: 1,
-        organization_id: organizationId,
-        academic_year_id: dto.academic_year_id,
-        name: dto.name,
-        ...shape,
-        created_by: userId,
-        updated_by: userId,
-      },
+    return this.prisma.$transaction(async (tx) => {
+      const draft = await tx.fee_policy_versions.create({
+        data: {
+          id,
+          tenant_id: tenantId,
+          policy_id: id,
+          status: 'draft',
+          revision: 1,
+          organization_id: organizationId,
+          academic_year_id: dto.academic_year_id,
+          name: dto.name,
+          ...shape,
+          created_by: userId,
+          updated_by: userId,
+        },
+      });
+      await writeFeePolicyAudit(tx, {
+        tenantId,
+        actorId: userId,
+        resourceId: draft.id,
+        organizationId: draft.organization_id,
+        action: 'finance.fee_policy.draft_created',
+      });
+      return draft;
     });
   }
 
@@ -109,7 +119,7 @@ export class FeePolicyService {
     return row;
   }
 
-  /** Edits the working draft only. Published versions are never touched. */
+  /** Edits the working draft only; prior published interpretation is preserved. */
   async update(
     userId: string,
     id: string,
@@ -118,18 +128,17 @@ export class FeePolicyService {
     tenantId: string,
   ) {
     const { expected_revision: expectedRevision, ...fields } = dto;
+    const draftWhere = {
+      id,
+      tenant_id: tenantId,
+      status: 'draft',
+      ...feePolicyWriteScopeWhere(scope),
+    };
     const draft = await this.prisma.fee_policy_versions.findFirst({
-      where: {
-        id,
-        tenant_id: tenantId,
-        status: 'draft',
-        ...feePolicyWriteScopeWhere(scope),
-      },
+      where: draftWhere,
     });
     if (!draft) throw new NotFoundException('Fee policy draft not found');
-    if (draft.revision !== expectedRevision) {
-      throw new ConflictException('Fee policy draft changed; reload and retry');
-    }
+    if (draft.revision !== expectedRevision) throw feePolicyRevisionConflict();
 
     const patch = definedFields(fields);
     if (patch.cohort_grade_level_id !== undefined) {
@@ -141,16 +150,7 @@ export class FeePolicyService {
         patch.cohort_grade_level_id,
       );
     }
-    const merged: FeePolicyDraftShape = {
-      cohort_grade_level_id: draft.cohort_grade_level_id,
-      cohort_all_grades: draft.cohort_all_grades,
-      currency: draft.currency,
-      due_rule: draft.due_rule,
-      due_offset: draft.due_offset,
-      discount_precedence: draft.discount_precedence,
-      fee_structure_ids: draft.fee_structure_ids,
-      ...patch,
-    };
+    const merged = mergeDraftShape(draft, patch);
     assertFeePolicyDraftShape(merged);
     if (patch.fee_structure_ids !== undefined) {
       await loadUsableFeeStructures(this.prisma, tenantId, {
@@ -160,33 +160,27 @@ export class FeePolicyService {
       });
     }
 
-    const written = await this.prisma.fee_policy_versions.updateMany({
-      where: {
-        id,
-        tenant_id: tenantId,
-        status: 'draft',
-        revision: draft.revision,
-        ...feePolicyWriteScopeWhere(scope),
-      },
-      data: {
-        ...patch,
-        revision: { increment: 1 },
-        updated_by: userId,
-        // The column has no Prisma @updatedAt (schema parity with the migration),
-        // so the write sets it explicitly.
-        updated_at: new Date(),
-      },
+    await this.prisma.$transaction(async (tx) => {
+      // Optimistic check: the revision predicate makes a concurrent edit lose.
+      const written = await tx.fee_policy_versions.updateMany({
+        where: { ...draftWhere, revision: draft.revision },
+        data: {
+          ...patch,
+          revision: { increment: 1 },
+          updated_by: userId,
+          // No Prisma @updatedAt on this column (migration parity).
+          updated_at: new Date(),
+        },
+      });
+      if (written.count !== 1) throw feePolicyRevisionConflict();
+      await writeFeePolicyAudit(tx, {
+        tenantId,
+        actorId: userId,
+        resourceId: id,
+        organizationId: draft.organization_id,
+        action: 'finance.fee_policy.draft_updated',
+      });
     });
-    if (written.count !== 1) {
-      throw new ConflictException('Fee policy draft changed; reload and retry');
-    }
     return this.findOne(id, scope, tenantId);
   }
-}
-
-/** Keeps only fields the caller actually sent, so omitted fields stay unchanged. */
-function definedFields<T extends object>(dto: T): Partial<T> {
-  return Object.fromEntries(
-    Object.entries(dto).filter(([, value]) => value !== undefined),
-  ) as Partial<T>;
 }

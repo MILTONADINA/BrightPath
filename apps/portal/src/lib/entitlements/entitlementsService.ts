@@ -83,8 +83,8 @@ export async function getFeatureLimit(
  * Log an entitlement denial for analytics
  */
 export async function logEntitlementDenial(
-  tenantId: string,
-  userId: string | null,
+  _tenantId: string,
+  _userId: string | null,
   featureKey: string,
   denialReason: string,
   requestedAction?: string,

@@ -11,22 +11,13 @@ import {
   ParseUUIDPipe,
   ParseIntPipe,
 } from '@nestjs/common';
-import {
-  ApiTags,
-  ApiOperation,
-  ApiResponse,
-  ApiParam,
-  ApiQuery,
-  ApiBearerAuth,
-  ApiUnauthorizedResponse,
-  ApiForbiddenResponse,
-} from '@nestjs/swagger';
+import { BoardingApiController } from './boarding-api-controller.decorator';
+import { ApiOperation, ApiResponse, ApiParam, ApiQuery } from '@nestjs/swagger';
 import { BoardingService } from './boarding.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import {
-  AllocateBedDto,
   EndAllocationDto,
   UpdateAllocationStatusDto,
 } from './dto/boarding.dto';
@@ -37,28 +28,11 @@ import {
 } from './boarding-request-scope.helper';
 import { requireTenantId } from '../common/require-tenant-id';
 
-@ApiTags('Boarding')
-@ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse({ description: 'Unauthorized' })
-@ApiForbiddenResponse({ description: 'Forbidden' })
+@BoardingApiController()
 @Controller('boarding')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class BoardingAllocationsController {
   constructor(private readonly boardingService: BoardingService) {}
-
-  @Post('allocations')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.WARDEN, UserRole.MATRON)
-  @ApiOperation({ summary: 'Allocate a bed to a student' })
-  @ApiResponse({ status: 201, description: 'Bed allocated' })
-  allocateBed(@Body() data: AllocateBedDto, @Req() req: BoardingRequest) {
-    const tenantId = requireTenantId(req.user?.tenant_id);
-    return this.boardingService.allocateBed({
-      ...data,
-      startDate: new Date(data.startDate),
-      tenantId,
-      organizationScope: boardingRequestScope(req),
-    });
-  }
 
   @Post('allocations/:id/end')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)

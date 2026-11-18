@@ -1,0 +1,28 @@
+/** Jest double of the Prisma delegates feature 08 touches (tests only). */
+export function cohortProfilesPrismaDouble() {
+  const delegate = () => ({
+    findFirst: jest.fn().mockResolvedValue(null),
+    findUnique: jest.fn().mockResolvedValue(null),
+    findMany: jest.fn().mockResolvedValue([]),
+    create: jest.fn(),
+    updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+    groupBy: jest.fn().mockResolvedValue([]),
+  });
+  const prisma = {
+    cohort_members: delegate(),
+    release_manifests: delegate(),
+    manifest_transitions: delegate(),
+    profile_cells: delegate(),
+    performance_budgets: delegate(),
+    locale_admissions: delegate(),
+    signal_inventories: delegate(),
+    operational_signal_events: delegate(),
+    operational_signal_drops: delegate(),
+    control_plane_audit_facts: delegate(),
+    $transaction: jest.fn(),
+  };
+  prisma.$transaction.mockImplementation((fn: (tx: unknown) => unknown) =>
+    fn(prisma),
+  );
+  return prisma;
+}

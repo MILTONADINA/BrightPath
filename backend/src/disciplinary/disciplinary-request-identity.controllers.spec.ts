@@ -32,47 +32,45 @@ const CASES: Array<[Ctor, Array<[string, Need]>]> = [
   [
     DisciplinaryActionsController,
     [
-      ['completeAction', 'tenant'],
+      ['completeAction', 'both'],
       ['createAction', 'both'],
-      ['updateAction', 'tenant'],
+      ['updateAction', 'both'],
     ],
   ],
   [
     DisciplinaryController,
     [
-      ['createIncident', 'both'],
-      ['deleteIncident', 'tenant'],
-      ['findAllIncidents', 'tenant'],
-      ['findIncident', 'tenant'],
-      ['updateIncident', 'tenant'],
+      ['findAllIncidents', 'both'],
+      ['findIncident', 'both'],
+      ['updateIncident', 'both'],
     ],
   ],
   [
     DisciplinaryCounselingController,
     [
-      ['createCounselingSession', 'tenant'],
-      ['findCounselingSessions', 'tenant'],
-      ['getStats', 'tenant'],
-      ['getStudentBehaviorSummary', 'tenant'],
-      ['updateCounselingSession', 'tenant'],
+      ['createCounselingSession', 'both'],
+      ['findCounselingSessions', 'both'],
+      ['getStats', 'both'],
+      ['getStudentBehaviorSummary', 'both'],
+      ['updateCounselingSession', 'both'],
     ],
   ],
   [
     DisciplinaryHearingsController,
     [
-      ['findHearings', 'tenant'],
-      ['recordHearingOutcome', 'tenant'],
-      ['scheduleHearing', 'tenant'],
-      ['updateHearing', 'tenant'],
+      ['findHearings', 'both'],
+      ['recordHearingOutcome', 'both'],
+      ['scheduleHearing', 'both'],
+      ['updateHearing', 'both'],
     ],
   ],
   [
     DisciplinarySanctionsController,
     [
-      ['completeSanction', 'tenant'],
+      ['completeSanction', 'both'],
       ['createSanction', 'both'],
-      ['findSanctions', 'tenant'],
-      ['updateSanction', 'tenant'],
+      ['findSanctions', 'both'],
+      ['updateSanction', 'both'],
     ],
   ],
 ];
@@ -116,6 +114,8 @@ function argsFor(ctor: Ctor, handler: string, req: object): unknown[] {
       });
     } else if (key.startsWith('0:')) {
       args[m.index] = req; // @Req() / @Request()
+    } else if (key.startsWith('4:') && typeof m.data === 'string') {
+      args[m.index] = undefined; // an absent named @Query('x') is undefined, not {}
     } else {
       args[m.index] = key.startsWith('5:') ? 'actor-1' : {};
     }

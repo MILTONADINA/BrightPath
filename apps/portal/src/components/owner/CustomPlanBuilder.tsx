@@ -3,7 +3,14 @@ import { useQuery } from "@tanstack/react-query";
 import { backendApi } from "@/lib/backend-api";
 import { Box } from "@mui/material";
 import { useToast } from "@/hooks/useToast";
-import { OwnerPlanConfigPanel, type PlanConfig } from "./OwnerPlanConfigPanel";
+import {
+  OwnerPlanConfigPanel,
+  type AddonCatalogItem,
+  type FeatureCatalogItem,
+  type ParameterCatalogItem,
+  type PlanConfig,
+  type PricingRule,
+} from "./OwnerPlanConfigPanel";
 import { OwnerPlanPricingSummary } from "./OwnerPlanPricingSummary";
 import { ErrorState } from "@/components/shared/ErrorState";
 import {
@@ -27,25 +34,25 @@ export function CustomPlanBuilder() {
 
   const featuresQuery = useQuery({
     queryKey: ["feature-catalog"],
-    queryFn: async () => { const response = await backendApi.get('/feature-catalog'); return response.data; },
+    queryFn: async () => { const response = await backendApi.get<FeatureCatalogItem[]>('/feature-catalog'); return response.data; },
   });
   const { data: features } = featuresQuery;
 
   const parametersQuery = useQuery({
     queryKey: ["parameter-catalog"],
-    queryFn: async () => { const response = await backendApi.get('/parameter-catalog'); return response.data; },
+    queryFn: async () => { const response = await backendApi.get<ParameterCatalogItem[]>('/parameter-catalog'); return response.data; },
   });
   const { data: parameters } = parametersQuery;
 
   const addonsQuery = useQuery({
     queryKey: ["addon-catalog"],
-    queryFn: async () => { const response = await backendApi.get('/addon-catalog'); return response.data; },
+    queryFn: async () => { const response = await backendApi.get<AddonCatalogItem[]>('/addon-catalog'); return response.data; },
   });
   const { data: addons } = addonsQuery;
 
   const pricingRulesQuery = useQuery({
     queryKey: ["pricing-rules"],
-    queryFn: async () => { const response = await backendApi.get('/pricing-rules'); return response.data; },
+    queryFn: async () => { const response = await backendApi.get<PricingRule[]>('/pricing-rules'); return response.data; },
   });
   const { data: pricingRules } = pricingRulesQuery;
 
@@ -110,7 +117,7 @@ export function CustomPlanBuilder() {
     }
 
     interface MultiSchoolTier { min_schools: number; max_schools: number; discount_pct: number; }
-    interface MultiSchoolConfig { tiers: MultiSchoolTier[]; }
+    type MultiSchoolConfig = { tiers: MultiSchoolTier[] };
     if (config.numSchools > 1) {
       const multiSchoolRule = pricingRules?.find((r) => r.rule_type === "multi_school");
       if (multiSchoolRule?.config) {
@@ -130,7 +137,7 @@ export function CustomPlanBuilder() {
     let annualPrice = multiplyExactMoneyByInteger(basePrice, 12);
     if (annualPrice === null) throw new Error("Invalid annual plan price");
 
-    interface AnnualConfig { discount_pct: number; }
+    type AnnualConfig = { discount_pct: number };
     if (config.cadence === "annual") {
       const annualRule = pricingRules?.find((r) => r.rule_type === "annual_prepay");
       if (annualRule?.config) {

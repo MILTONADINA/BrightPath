@@ -133,11 +133,12 @@ export class UniversityDashboardService {
   }
 
   getDVCPending(
-    tenantId: string,
+    context: UniversityAuthorizationContext,
     kind: 'research' | 'thesis',
     query: DVCPendingQueryDto,
   ) {
-    return dvcPendingPage(this.prisma, tenantId, kind, query);
+    const { tenantId, organizationScope } = context;
+    return dvcPendingPage(this.prisma, tenantId, kind, query, organizationScope); // prettier-ignore
   }
 
   async getResearchProjects(context: UniversityAuthorizationContext) {

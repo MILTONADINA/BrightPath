@@ -1,12 +1,16 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, Optional } from '@nestjs/common';
 import { HttpService } from '@nestjs/axios';
 import * as nodemailer from 'nodemailer';
 import { firstValueFrom } from 'rxjs';
 import { promises as dns } from 'node:dns';
 import { isIP } from 'node:net';
 import { isBlockedAddress } from '../common/ssrf-guard';
+import { PrismaService } from '../prisma/prisma.service';
+import { ProviderDecisionsService } from './provider-decisions.service';
+import { admitSmsConnectionTest } from './integrations-provider-gate.helper';
 
 type TestResult = {
+  provider_status?: string; // FR-021: never ENABLED
   success: boolean; // envelope: intentional 200 — success:false here is a connection-test outcome (report data, not an HTTP error; SG-29/BDB-12)
   message?: string;
   error?: string;
@@ -19,53 +23,81 @@ const SMTP_CONNECTION_TIMEOUT_MS = 5000;
 export class IntegrationsMessagingTestService {
   private readonly logger = new Logger(IntegrationsMessagingTestService.name);
 
-  constructor(private httpService: HttpService) {}
+  constructor(
+    private httpService: HttpService,
+    @Optional() private readonly prisma?: PrismaService,
+    @Optional() private readonly decisions?: ProviderDecisionsService,
+  ) {}
 
+  /**
+   * Feature 73 FR-017: an SMS probe runs only on the official path and only
+   * when the exact SMS decision admits it (expired pricing or an unadmitted
+   * purpose refuses with PROVIDER.OPERATION.NOT_ADMITTED). testEmail has its
+   * own contract and never passes through this gate.
+   */
   async testSms(
     provider: string,
     creds: Record<string, unknown>,
+    tenantId?: string,
   ): Promise<TestResult> {
-    if (provider === 'africas_talking' || provider === 'africastalking') {
-      const { apiKey, username, isSandbox } = creds as {
-        apiKey: string;
-        username: string;
-        isSandbox?: boolean;
-      };
-      if (!apiKey || !username)
-        return { success: false, error: 'Missing apiKey or username' };
-      const baseUrl = isSandbox
-        ? 'https://api.sandbox.africastalking.com'
-        : 'https://api.africastalking.com';
-      const url = `${baseUrl}/version1/user?username=${username}`;
-      try {
-        const response = await firstValueFrom(
-          this.httpService.get(url, {
-            headers: { apiKey, Accept: 'application/json' },
-          }),
-        );
-        const atResponse = response.data as {
-          UserData?: { balance?: string };
-        } | null;
-        if (atResponse?.UserData) {
-          return {
-            success: true,
-            message: "SMS Connection Verified (Africa's Talking)",
-            details: { balance: atResponse.UserData.balance },
-          };
-        }
-      } catch {
-        this.logger.error('AT SMS connection failed');
+    const { apiKey, username } = creds as {
+      apiKey?: string;
+      username?: string;
+    };
+    const official =
+      provider === 'africas_talking' || provider === 'africastalking';
+    if (official && (!apiKey || !username))
+      return { success: false, error: 'Missing apiKey or username' };
+    const admission = await admitSmsConnectionTest(
+      { prisma: this.prisma, decisions: this.decisions },
+      tenantId,
+      provider,
+      creds,
+    );
+    const result = await this.probeAfricasTalking(
+      apiKey as string,
+      username as string,
+      admission.environment === 'sandbox',
+    );
+    return result.success
+      ? { ...result, provider_status: admission.provider_status }
+      : result;
+  }
+
+  /** Reached only after admitSmsConnectionTest (sandbox iff username 'sandbox'). */
+  private async probeAfricasTalking(
+    apiKey: string,
+    username: string,
+    sandbox: boolean,
+  ): Promise<TestResult> {
+    const baseUrl = sandbox
+      ? 'https://api.sandbox.africastalking.com'
+      : 'https://api.africastalking.com';
+    const url = `${baseUrl}/version1/user?username=${username}`;
+    try {
+      const response = await firstValueFrom(
+        this.httpService.get(url, {
+          headers: { apiKey, Accept: 'application/json' },
+        }),
+      );
+      const atResponse = response.data as {
+        UserData?: { balance?: string };
+      } | null;
+      if (atResponse?.UserData) {
         return {
-          success: false,
-          error: 'Connection failed: unable to reach SMS provider',
+          success: true,
+          message: "SMS Connection Verified (Africa's Talking)",
+          details: { balance: atResponse.UserData.balance },
         };
       }
-      return { success: false, error: 'Invalid response from provider' };
+    } catch {
+      this.logger.error('AT SMS connection failed');
+      return {
+        success: false,
+        error: 'Connection failed: unable to reach SMS provider',
+      };
     }
-    return {
-      success: true,
-      message: `SMS Connection Check Skipped for ${provider} (Not Implemented)`,
-    };
+    return { success: false, error: 'Invalid response from provider' };
   }
 
   async testEmail(creds: Record<string, unknown>): Promise<TestResult> {

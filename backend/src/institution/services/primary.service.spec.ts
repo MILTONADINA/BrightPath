@@ -52,6 +52,11 @@ describe('PrimaryService', () => {
     // R92: reading-assessment dedup defaults to "no prior row" so existing
     // create-path tests are unaffected; the dedup test overrides this.
     mockPrisma.reading_levels.findFirst.mockResolvedValue(null);
+    // SEC-F8-SIB: default caller holds tenant-wide staff rows (no school).
+    mockPrisma.user_roles.findMany.mockResolvedValue([
+      { role: 'teacher', organization_id: null },
+      { role: 'admin', organization_id: null },
+    ]);
   });
 
   it('should be defined', () => {

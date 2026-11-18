@@ -10,6 +10,11 @@ import {
   type ActorOrganizationScope,
   type ActorRoleRow,
 } from '../common/organization-scope.helper';
+import {
+  GUARDIAN_PATH_PROJECTION,
+  learnerPathAllowed,
+  narrowLearnersForPath,
+} from '../identity/learner-relationship-path-narrowing.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
 
@@ -171,7 +176,21 @@ export async function assertStudentGradeAccess(
       },
       select: { id: true },
     });
-    if (guardian) return;
+    // FR-012/FR-017/FR-018: with identity.relationships ON, a guardian link
+    // also needs a live guardian-purpose relationship for THIS learner.
+    if (
+      guardian &&
+      (await learnerPathAllowed(
+        prisma,
+        tenantId,
+        student.organization_id ? [student.organization_id] : [],
+        caller.userId,
+        studentId,
+        GUARDIAN_PATH_PROJECTION,
+      ))
+    ) {
+      return;
+    }
   }
 
   if (
@@ -285,9 +304,16 @@ async function linkedLearnerStudentIds(
     },
     select: { student_id: true },
   });
-  return [
-    ...new Set([...own.map((s) => s.id), ...links.map((l) => l.student_id)]),
-  ];
+  // FR-012: guardian-derived learners only; the caller's own rows are not.
+  const guardianDerived = await narrowLearnersForPath(
+    prisma,
+    tenantId,
+    undefined,
+    userId,
+    [...new Set(links.map((l) => l.student_id))],
+    GUARDIAN_PATH_PROJECTION,
+  );
+  return [...new Set([...own.map((s) => s.id), ...guardianDerived])];
 }
 
 /**

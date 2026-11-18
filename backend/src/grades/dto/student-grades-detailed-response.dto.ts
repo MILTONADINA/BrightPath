@@ -94,6 +94,13 @@ export class StudentGradeDetailedDto {
   @ApiPropertyOptional({
     nullable: true,
     type: String,
+    description:
+      'FR-006 exact maximum: Decimal(12,4) serialized as a JSON string; null when no exact maximum was recorded.',
+  })
+  max_marks_exact!: string | null;
+  @ApiPropertyOptional({
+    nullable: true,
+    type: String,
     description: 'Decimal(5,2) serialized as a JSON string.',
   })
   percentage!: string | null;

@@ -12,6 +12,7 @@ import {
 } from './finance-organization-scope.helper';
 import { findPaymentPlanSummaries } from './payment-plan-summary.helper';
 import { lockAndAssertPaymentPlanRelations } from './finance-exact-payment-plan-guard.helper';
+import { resolveServerPlanCurrency } from './payment-plan-currency.helper';
 
 @Injectable()
 export class PaymentsPlansService {
@@ -33,7 +34,8 @@ export class PaymentsPlansService {
       installmentsCount: number;
       frequency: string;
       startDate: string;
-      currency: string;
+      /** Client assertion only; the stored currency is the invoice's. */
+      currency?: string;
       /** Invoice this plan pays down; installments credit it as they settle. */
       invoiceId?: string;
     },
@@ -52,12 +54,22 @@ export class PaymentsPlansService {
       throw new NotFoundException(`Student ${data.studentId} not found`);
     }
 
+    // FR-009: currency is server-owned (the linked invoice's), never the
+    // client's and never a compiled column default.
+    const currency = await resolveServerPlanCurrency(this.prisma, {
+      tenantId,
+      studentId: data.studentId,
+      invoiceId: data.invoiceId,
+      clientCurrency: data.currency,
+      actorScope,
+    });
+
     // Compute the exact schedule before opening a transaction. Three-decimal
     // currencies cannot be represented by the current Decimal(10,2)
     // installment column, so they must fail before any plan row is written.
     const installmentAmounts = splitPlanInstallments(
       data.totalAmount,
-      data.currency,
+      currency,
       data.installmentsCount,
     );
 
@@ -96,7 +108,7 @@ export class PaymentsPlansService {
           tenant_id: tenantId,
           student_id: data.studentId,
           total_amount: data.totalAmount,
-          currency: data.currency,
+          currency,
           installments_count: data.installmentsCount,
           frequency: data.frequency,
           start_date: startDate,
@@ -121,7 +133,7 @@ export class PaymentsPlansService {
         tenantId,
         data.studentId,
         data.invoiceId,
-        data.currency,
+        currency,
         data.totalAmount,
         actorScope,
       );
@@ -136,7 +148,7 @@ export class PaymentsPlansService {
           frequency: data.frequency,
           start_date: startDate,
           end_date: endDate,
-          currency: data.currency,
+          currency,
           status: 'active',
         },
       });

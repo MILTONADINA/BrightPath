@@ -4,7 +4,6 @@ import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
 
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
@@ -56,12 +55,13 @@ vi.mock('@/lib/constants/roles', () => ({
 }));
 
 import { AddStaffFormFields } from '@/components/staff/AddStaffFormFields';
+import type { StaffFormData } from '@/components/staff/addStaffSchema';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
 // Wrapper that provides a real form
 function Wrapper({ departments = [], isDepartmentsLoading = false }: { departments?: Array<{ id: string; name: string; code?: string }>; isDepartmentsLoading?: boolean }) {
-  const form = useForm<{ full_name: string; email: string; phone: string; role: string; department_id: string; hire_date: string }>({
+  const form = useForm<StaffFormData>({
     defaultValues: { full_name: '', email: '', phone: '', role: '', department_id: '', hire_date: '' },
   });
   return (

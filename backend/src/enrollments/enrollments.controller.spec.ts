@@ -5,6 +5,8 @@ import { EnrollmentsClassQueriesController } from './enrollments-class-queries.c
 import { EnrollmentsBulkController } from './enrollments-bulk.controller';
 import { EnrollmentsBatchWithdrawController } from './enrollments-batch-withdraw.controller';
 import { EnrollmentsMutationsController } from './enrollments-mutations.controller';
+import { EnrolmentExitController } from './enrolment-exit.controller';
+import { EnrolmentExitService } from './enrolment-exit.service';
 import { EnrollmentsService } from './enrollments.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -83,15 +85,24 @@ const transferDto = Object.assign(new EnrollmentsTransferEnrollmentDto(), {
 // What the controller hands list/aggregate reads: the principal, no scope.
 const NO_READER = { userId: 'u1' };
 
+/** The registered disabled-operation response (O-53-4). */
+const DISABLED = { status: 404, code: 'RELEASE.OPERATION.DISABLED' };
+
 describe('EnrollmentsController', () => {
   // Proxy merging all sub-controllers so existing tests pass unchanged
   let controller: EnrollmentsController &
     EnrollmentsClassQueriesController &
     EnrollmentsBulkController &
     EnrollmentsBatchWithdrawController &
-    EnrollmentsMutationsController;
+    EnrollmentsMutationsController &
+    EnrolmentExitController;
+
+  // Feature 14: the withdrawal exit service behind EnrolmentExitController.
+  const exits = { withdraw: jest.fn(), read: jest.fn() };
 
   beforeEach(async () => {
+    exits.withdraw.mockReset();
+    exits.read.mockReset();
     const module: TestingModule = await Test.createTestingModule({
       controllers: [
         EnrollmentsController,
@@ -99,8 +110,14 @@ describe('EnrollmentsController', () => {
         EnrollmentsBulkController,
         EnrollmentsBatchWithdrawController,
         EnrollmentsMutationsController,
+        // Feature 14 (BP-PROGRESSION-WITHDRAW-001): POST /enrollments/:id/withdraw
+        // moved here unchanged in path and operation id.
+        EnrolmentExitController,
       ],
-      providers: [{ provide: EnrollmentsService, useValue: {} }],
+      providers: [
+        { provide: EnrollmentsService, useValue: {} },
+        { provide: EnrolmentExitService, useValue: exits },
+      ],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
@@ -131,6 +148,9 @@ describe('EnrollmentsController', () => {
     _mutationsCtrl = module.get<EnrollmentsMutationsController>(
       EnrollmentsMutationsController,
     );
+    const _exitCtrl = module.get<EnrolmentExitController>(
+      EnrolmentExitController,
+    );
     controller = Object.assign(
       Object.create(null),
       _baseCtrl,
@@ -138,6 +158,7 @@ describe('EnrollmentsController', () => {
       _bulkCtrl,
       _batchWithdrawCtrl,
       _mutationsCtrl,
+      _exitCtrl,
     ) as any;
     // Bind methods from each sub-controller to their own instance for correct `this`
     for (const ctrl of [
@@ -146,6 +167,7 @@ describe('EnrollmentsController', () => {
       _bulkCtrl,
       _batchWithdrawCtrl,
       _mutationsCtrl,
+      _exitCtrl,
     ]) {
       for (const key of Object.getOwnPropertyNames(
         Object.getPrototypeOf(ctrl),
@@ -206,8 +228,16 @@ describe('EnrollmentsController', () => {
       expect(rolesFor('update')).not.toContain('teacher');
     });
 
-    it('matches the withdraw/transfer/complete ADMIN-only siblings', () => {
-      expect(rolesFor('withdraw')).toEqual(['admin']);
+    it('matches the withdraw/transfer/complete school-admin siblings', () => {
+      // Feature 14: withdraw moved to EnrolmentExitController and carries the
+      // `enrolment.withdraw` capability roles (school admins only, no TEACHER).
+      const withdrawRoles =
+        (Reflect.getMetadata(
+          'roles',
+          EnrolmentExitController.prototype.withdraw,
+        ) as unknown[]) ?? [];
+      expect(withdrawRoles).toEqual(['admin', 'school_admin']);
+      expect(withdrawRoles).not.toContain('teacher');
       expect(rolesFor('transfer')).toEqual(['admin']);
       expect(rolesFor('complete')).toEqual(['admin']);
     });
@@ -550,18 +580,18 @@ describe('EnrollmentsController', () => {
   // batchWithdraw
   // =========================================================================
   describe('batchWithdraw', () => {
-    it('should batch withdraw enrollments', async () => {
+    // Feature 14: one enrolment per withdrawal transition. Batch withdraw is
+    // not part of BP-PROGRESSION-WITHDRAW-001 and is denied with the registered
+    // disabled-operation response before any domain read.
+    it('is refused as a disabled operation and reaches no service', async () => {
       getSvc().batchWithdraw = jest.fn().mockResolvedValue({ withdrawn: 2 });
 
       const dto = { enrollmentIds: ['e1', 'e2'], reason: 'Left school' };
-      await controller.batchWithdraw(mockReq(), dto as any);
+      await expect(
+        controller.batchWithdraw(mockReq(), dto as any),
+      ).rejects.toMatchObject(DISABLED);
 
-      expect(getSvc().batchWithdraw).toHaveBeenCalledWith(
-        'tenant-1',
-        ['e1', 'e2'],
-        'Left school',
-        'u1',
-      );
+      expect(getSvc().batchWithdraw).not.toHaveBeenCalled();
     });
   });
 
@@ -588,15 +618,20 @@ describe('EnrollmentsController', () => {
   // =========================================================================
   describe('withdraw', () => {
     it('should withdraw enrollment with reason', async () => {
-      getSvc().withdraw = jest.fn().mockResolvedValue({ id: 'e1' });
+      exits.withdraw.mockResolvedValue({ id: 'e1' });
 
       await controller.withdraw(mockReq(), 'e1', { reason: 'Moved' } as any);
 
-      expect(getSvc().withdraw).toHaveBeenCalledWith(
-        'tenant-1',
+      // The actor comes from the verified request only (tenant, subject and
+      // the role-row school scope RolesGuard admitted; none here).
+      expect(exits.withdraw).toHaveBeenCalledWith(
+        {
+          tenantId: 'tenant-1',
+          actorId: 'u1',
+          scope: { tenantWide: false, organizationIds: [] },
+        },
         'e1',
-        'Moved',
-        'u1',
+        { reason: 'Moved' },
       );
     });
   });
@@ -825,9 +860,10 @@ describe('EnrollmentsController', () => {
 
     it('batchWithdraw with missing tenant_id is refused (no tenant, no service call)', async () => {
       getSvc().batchWithdraw = jest.fn();
+      // Disabled before identity is read (feature 14): no service call.
       await expect(
         controller.batchWithdraw(reqNoTenant(), batchWithdrawDto),
-      ).rejects.toThrow(ForbiddenException);
+      ).rejects.toMatchObject(DISABLED);
       expect(getSvc().batchWithdraw).not.toHaveBeenCalled();
     });
 
@@ -840,11 +876,10 @@ describe('EnrollmentsController', () => {
     });
 
     it('withdraw with missing tenant_id is refused (no tenant, no service call)', async () => {
-      getSvc().withdraw = jest.fn();
       await expect(
         controller.withdraw(reqNoTenant(), 'e1', withdrawDto),
       ).rejects.toThrow(ForbiddenException);
-      expect(getSvc().withdraw).not.toHaveBeenCalled();
+      expect(exits.withdraw).not.toHaveBeenCalled();
     });
 
     it('transfer with missing tenant_id is refused (no tenant, no service call)', async () => {
@@ -1004,9 +1039,10 @@ describe('EnrollmentsController', () => {
 
     it('batchWithdraw with undefined req.user is refused (no tenant, no service call)', async () => {
       getSvc().batchWithdraw = jest.fn();
+      // Disabled before identity is read (feature 14): no service call.
       await expect(
         controller.batchWithdraw(reqNoUser(), batchWithdrawDto),
-      ).rejects.toThrow(ForbiddenException);
+      ).rejects.toMatchObject(DISABLED);
       expect(getSvc().batchWithdraw).not.toHaveBeenCalled();
     });
 
@@ -1019,11 +1055,10 @@ describe('EnrollmentsController', () => {
     });
 
     it('withdraw with undefined req.user is refused (no tenant, no service call)', async () => {
-      getSvc().withdraw = jest.fn();
       await expect(
         controller.withdraw(reqNoUser(), 'e1', withdrawDto),
       ).rejects.toThrow(ForbiddenException);
-      expect(getSvc().withdraw).not.toHaveBeenCalled();
+      expect(exits.withdraw).not.toHaveBeenCalled();
     });
 
     it('transfer with undefined req.user is refused (no tenant, no service call)', async () => {
@@ -2068,13 +2103,14 @@ describe('EnrollmentsController', () => {
 
     it('batchWithdraw with missing tenant_id is refused with 403', async () => {
       getSvc().batchWithdraw = jest.fn().mockResolvedValue([]);
+      // Disabled before identity is read (feature 14).
       await expect(
         (async () =>
           controller.batchWithdraw(reqNoTenant(), {
             enrollmentIds: ['e1'],
             reason: 'left',
           }))(),
-      ).rejects.toThrow(ForbiddenException);
+      ).rejects.toMatchObject(DISABLED);
       expect(getSvc().batchWithdraw).not.toHaveBeenCalled();
     });
 
@@ -2090,14 +2126,13 @@ describe('EnrollmentsController', () => {
     });
 
     it('withdraw with missing tenant_id is refused with 403', async () => {
-      getSvc().withdraw = jest.fn().mockResolvedValue({});
       await expect(
         (async () =>
           controller.withdraw(reqNoTenant(), 'e1', {
             reason: 'left',
           }))(),
       ).rejects.toThrow(ForbiddenException);
-      expect(getSvc().withdraw).not.toHaveBeenCalled();
+      expect(exits.withdraw).not.toHaveBeenCalled();
     });
 
     it('transfer with missing tenant_id is refused with 403', async () => {
@@ -2302,13 +2337,14 @@ describe('EnrollmentsController', () => {
 
     it('batchWithdraw with undefined req.user is refused with 403', async () => {
       getSvc().batchWithdraw = jest.fn().mockResolvedValue([]);
+      // Disabled before identity is read (feature 14).
       await expect(
         (async () =>
           controller.batchWithdraw(reqNoUser(), {
             enrollmentIds: ['e1'],
             reason: 'left',
           }))(),
-      ).rejects.toThrow(ForbiddenException);
+      ).rejects.toMatchObject(DISABLED);
       expect(getSvc().batchWithdraw).not.toHaveBeenCalled();
     });
 
@@ -2322,12 +2358,11 @@ describe('EnrollmentsController', () => {
     });
 
     it('withdraw with undefined req.user is refused with 403', async () => {
-      getSvc().withdraw = jest.fn().mockResolvedValue({});
       await expect(
         (async () =>
           controller.withdraw(reqNoUser(), 'e1', { reason: 'left' }))(),
       ).rejects.toThrow(ForbiddenException);
-      expect(getSvc().withdraw).not.toHaveBeenCalled();
+      expect(exits.withdraw).not.toHaveBeenCalled();
     });
 
     it('transfer with undefined req.user is refused with 403', async () => {

@@ -1,5 +1,5 @@
 import { BadRequestException, ForbiddenException } from '@nestjs/common';
-import { PrismaService } from '../prisma/prisma.service';
+import { JoinableDbClient } from '../common/joined-transaction.helper';
 import { AuditService } from '../audit/audit.service';
 import { assertNoConflict, throwSyncConflict } from './sync-upsert.helpers';
 import { SyncPushSecurityRoundDto } from './dto/sync-push-security-round.dto';
@@ -24,7 +24,7 @@ export const MAX_SECURITY_ROUND_CLOCK_SKEW_MS = 5 * 60 * 1000;
  * coarse role gate alone does not bind the row to its owner.
  */
 export async function upsertSecurityRound(
-  prisma: PrismaService,
+  prisma: JoinableDbClient,
   audit: AuditService,
   dto: SyncPushSecurityRoundDto,
   userId: string,

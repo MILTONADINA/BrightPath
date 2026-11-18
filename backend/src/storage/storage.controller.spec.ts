@@ -5,6 +5,10 @@ import { StorageService } from './storage.service';
 import { StorageFilesService } from './storage-files.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import {
+  StorageTransferErrorCode,
+  StorageTransferException,
+} from './storage-transfer.errors';
 
 describe('StorageController', () => {
   let controller: StorageController;
@@ -14,9 +18,7 @@ describe('StorageController', () => {
       .mockResolvedValue({ signedUrl: 'https://cdn/signed?token=abc' }),
   };
   const files = {
-    upload: jest
-      .fn()
-      .mockResolvedValue({ publicUrl: 'https://cdn/x', path: 'tenant-1/x' }),
+    upload: jest.fn(),
     download: jest.fn().mockResolvedValue({
       buffer: Buffer.from('data'),
       contentType: 'application/pdf',
@@ -53,17 +55,16 @@ describe('StorageController', () => {
     expect(res).toEqual({ signedUrl: 'https://cdn/signed?token=abc' });
   });
 
-  it('upload delegates to the files service with sub, bucket, path, file', async () => {
-    const dto = { bucket: 'shared-resources', path: 'resources' };
-    const file = { originalname: 'a.pdf' } as any;
-    const res = await controller.upload(dto, file, req);
-    expect(files.upload).toHaveBeenCalledWith(
-      'user-1',
-      'shared-resources',
-      'resources',
-      file,
-    );
-    expect(res).toEqual({ publicUrl: 'https://cdn/x', path: 'tenant-1/x' });
+  it('upload is disabled: it refuses with the typed code and never stores bytes (FR-012)', () => {
+    files.upload.mockImplementation(() => {
+      throw new StorageTransferException(
+        StorageTransferErrorCode.LEGACY_UPLOAD_DISABLED,
+        'disabled',
+      );
+    });
+    expect(() => controller.upload()).toThrow(StorageTransferException);
+    expect(files.upload).toHaveBeenCalledWith();
+    expect(files.download).not.toHaveBeenCalled();
   });
 
   it('download streams as an attachment (stored-XSS guard) StreamableFile', async () => {

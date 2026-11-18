@@ -78,7 +78,7 @@ export default function AssetManagementPage() {
             <PageHeader
                 title="Asset Management"
                 description="Manage school assets and inventory"
-                action={
+                actions={
                     <Button onClick={() => setIsCreateDialogOpen(true)}>
                         <AddIcon sx={{ height: 16, width: 16, mr: 1 }} />
                         Add Asset

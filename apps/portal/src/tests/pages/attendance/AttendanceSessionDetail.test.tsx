@@ -69,7 +69,10 @@ describe('AttendanceSessionDetail', () => {
 
     renderDetail();
 
-    expect(await screen.findByText(/Could not load this session\. Forbidden/)).toBeInTheDocument();
+    // Feature 41 FR-005/FR-006: an error state with re-read; message text is not rendered.
+    expect(await screen.findByText('Could not load this information')).toBeInTheDocument();
+    expect(screen.getByTestId('view-state-panel')).toHaveAttribute('data-state', 'error');
+    expect(screen.queryByText(/Forbidden/)).not.toBeInTheDocument();
     expect(screen.queryByText(/recent sessions/i)).not.toBeInTheDocument();
   });
 });

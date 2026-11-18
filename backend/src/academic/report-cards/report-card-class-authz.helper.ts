@@ -4,6 +4,10 @@ import {
   assertScopeCoversOrganization,
   resolveActorCapabilityOrganizationScope,
 } from '../../common/organization-scope.helper';
+import {
+  GUARDIAN_PATH_PROJECTION,
+  learnerPathAllowed,
+} from '../../identity/learner-relationship-path-narrowing.helper';
 import { PrismaService } from '../../prisma/prisma.service';
 
 const PRIVILEGED_REPORT_ROLES = new Set<AppRole>([
@@ -73,7 +77,22 @@ export async function assertReportCardStudentAccess(
       },
       select: { id: true },
     });
-    if (self || guardian) return;
+    if (self) return;
+    // FR-012/FR-017/FR-018: identity.relationships ON also requires a live
+    // guardian-purpose relationship for THIS learner; OFF: link alone.
+    if (
+      guardian &&
+      (await learnerPathAllowed(
+        prisma,
+        tenantId,
+        student.organization_id ? [student.organization_id] : [],
+        userId,
+        studentId,
+        GUARDIAN_PATH_PROJECTION,
+      ))
+    ) {
+      return;
+    }
   }
 
   if (!roles.includes(APP_ROLES.TEACHER)) {

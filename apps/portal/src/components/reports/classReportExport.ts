@@ -22,11 +22,13 @@ export interface ClassPerformanceData {
   profileMap?: Record<string, string>;
 }
 
-export interface ClassPerformanceExportRow {
+// A type alias (not an interface) so rows stay assignable to the generic
+// Record<string, unknown>[] spreadsheet exporter.
+export type ClassPerformanceExportRow = {
   Student: string;
   Assessment: string;
   Score: number | 'N/A';
-}
+};
 
 export function formatScoreRange(
   lowestScore: number | null | undefined,

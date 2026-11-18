@@ -37,7 +37,7 @@ abstract class TermInvoiceResponseDto
   String get amountPaid;
 
   @BuiltValueField(wireName: r'currency')
-  String get currency;
+  String? get currency;
 
   @BuiltValueField(wireName: r'status')
   String? get status;
@@ -104,10 +104,12 @@ class _$TermInvoiceResponseDtoSerializer
       specifiedType: const FullType(String),
     );
     yield r'currency';
-    yield serializers.serialize(
-      object.currency,
-      specifiedType: const FullType(String),
-    );
+    yield object.currency == null
+        ? null
+        : serializers.serialize(
+            object.currency,
+            specifiedType: const FullType.nullable(String),
+          );
     yield r'status';
     yield object.status == null
         ? null
@@ -189,8 +191,9 @@ class _$TermInvoiceResponseDtoSerializer
         case r'currency':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(String),
-          ) as String;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
           result.currency = valueDes;
           break;
         case r'status':

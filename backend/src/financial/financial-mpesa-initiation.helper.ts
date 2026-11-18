@@ -17,6 +17,11 @@ import {
   isValidMpesaCharge,
   resolveLockedChargeContext,
 } from '../finance/finance-gateway-invoice.helper';
+import {
+  merchantIdentityMetadata,
+  recheckSchoolFeeMerchantBinding,
+} from '../finance/merchant-initiation-binding.guard';
+import type { MerchantIdentity } from '../organization/organization-merchant-binding.helper';
 
 export type MpesaInitiationAttempt = {
   id: string;
@@ -35,6 +40,8 @@ type AttemptArgs = {
   accountReference: string;
   transactionDesc: string;
   reservationToken: string;
+  /** FR-014: identity resolved by resolveSchoolFeeMerchantBinding. */
+  merchant: MerchantIdentity;
 };
 
 type ProviderArgs = {
@@ -160,6 +167,12 @@ export async function createMpesaInitiationAttempt(
         'Invoice balance or currency changed before M-Pesa initiation',
       );
     }
+    const merchant = await recheckSchoolFeeMerchantBinding(
+      tx,
+      args.tenantId,
+      context.organizationId,
+      args.merchant,
+    );
     const row = await createPaymentWithReceiptRetry(
       tx.payments,
       'MPE',
@@ -182,6 +195,7 @@ export async function createMpesaInitiationAttempt(
           reservation_token: args.reservationToken,
           account_reference: args.accountReference,
           transaction_description: args.transactionDesc,
+          ...merchantIdentityMetadata(merchant),
         },
       },
       { select: { id: true } },

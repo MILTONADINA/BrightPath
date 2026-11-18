@@ -48,7 +48,7 @@ export class DataImportLogController {
 
   @Post('import/log')
   @HttpCode(HttpStatus.CREATED)
-  @Roles(UserRole.ADMIN, UserRole.SCHOOL_ADMIN, UserRole.PLATFORM_ADMIN)
+  @Roles(UserRole.ADMIN, UserRole.SCHOOL_ADMIN)
   @ApiOperation({
     summary: 'Record a bulk-import execution in the audit trail',
   })

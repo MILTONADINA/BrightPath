@@ -11,7 +11,7 @@ import { AttendanceConfiguredSessionService } from './attendance-configured-sess
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
-import { resolveAuthorizedAttendanceClassOrganization } from './attendance-class-ownership.helper';
+import { resolveGrantedAttendanceCohort } from './attendance-grant-cohort.helper';
 import { resolveAttendanceScope } from './attendance-organization-scope.helper';
 import { assertAttendanceClassReadable } from './attendance-read-scope.helper';
 import {
@@ -19,9 +19,9 @@ import {
   OpenConfiguredSessionDto,
 } from './dto/attendance-configured-session.dto';
 
-jest.mock('./attendance-class-ownership.helper', () => ({
-  ...jest.requireActual('./attendance-class-ownership.helper'),
-  resolveAuthorizedAttendanceClassOrganization: jest.fn(),
+jest.mock('./attendance-grant-cohort.helper', () => ({
+  ...jest.requireActual('./attendance-grant-cohort.helper'),
+  resolveGrantedAttendanceCohort: jest.fn(),
 }));
 jest.mock('./attendance-organization-scope.helper', () => ({
   ...jest.requireActual('./attendance-organization-scope.helper'),
@@ -33,13 +33,18 @@ jest.mock('./attendance-read-scope.helper', () => ({
 }));
 
 const TENANT = '11111111-1111-4111-8111-111111111111';
-const TENANT_WIDE = { tenantWide: true, organizationIds: [] as string[] };
 const ORG = '22222222-2222-4222-8222-222222222222';
 const COHORT = '33333333-3333-4333-8333-333333333333';
 const ACTOR = '44444444-4444-4444-8444-444444444444';
 const POLICY = '55555555-5555-4555-8555-555555555555';
 const INTENT = '66666666-6666-4666-8666-666666666666';
 const SESSION = '77777777-7777-4777-8777-777777777777';
+/** OWNER-GRANT-001: a current projection grant at the session school. */
+const SCHOOL_GRANTS = {
+  grants: [
+    { organizationId: ORG, role: 'teacher' as const, capability: 'BP-ATTENDANCE-PROJECTION-001' as const },
+  ],
+};
 const LEARNER_A = '88888888-8888-4888-8888-888888888888';
 const LEARNER_B = '99999999-9999-4999-8999-999999999999';
 
@@ -103,7 +108,7 @@ describe('BP-ATTENDANCE-SESSION-001 configured attendance sessions', () => {
     }).compile();
     service = module.get(AttendanceConfiguredSessionService);
     (
-      resolveAuthorizedAttendanceClassOrganization as jest.Mock
+      resolveGrantedAttendanceCohort as jest.Mock
     ).mockResolvedValue(ORG);
     (resolveAttendanceScope as jest.Mock).mockResolvedValue({
       tenantId: TENANT,
@@ -246,9 +251,10 @@ describe('BP-ATTENDANCE-SESSION-001 configured attendance sessions', () => {
   });
 
   it('refuses a cohort outside the caller scope before any read or write', async () => {
+    // OWNER-GRANT-001 seam: an unassigned or ungranted cohort is refused (throws).
     (
-      resolveAuthorizedAttendanceClassOrganization as jest.Mock
-    ).mockResolvedValueOnce(undefined);
+      resolveGrantedAttendanceCohort as jest.Mock
+    ).mockRejectedValueOnce(new ForbiddenException('Attendance class is outside your scope'));
 
     await expect(
       service.open(ACTOR, TENANT, [], openDto()),
@@ -275,7 +281,7 @@ describe('BP-ATTENDANCE-SESSION-001 configured attendance sessions', () => {
     const page = await service.list(
       ACTOR,
       TENANT,
-      { roles: [], roleScope: TENANT_WIDE },
+      SCHOOL_GRANTS,
       {
         cohort_id: COHORT,
         limit: 20,
@@ -302,7 +308,7 @@ describe('BP-ATTENDANCE-SESSION-001 configured attendance sessions', () => {
       service.get(
         ACTOR,
         TENANT,
-        { roles: [], roleScope: TENANT_WIDE },
+        SCHOOL_GRANTS,
         SESSION,
       ),
     ).rejects.toMatchObject({
@@ -313,7 +319,7 @@ describe('BP-ATTENDANCE-SESSION-001 configured attendance sessions', () => {
         where: expect.objectContaining({
           id: SESSION,
           tenant_id: TENANT,
-          organization_id: ORG,
+          organization_id: { in: [ORG] },
         }),
       }),
     );

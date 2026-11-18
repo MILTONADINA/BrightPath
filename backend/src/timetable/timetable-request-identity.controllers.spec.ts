@@ -8,6 +8,7 @@ import {
 import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
 import { TimetableEntriesCrudController } from './timetable-entries-crud.controller';
 import { TimetableEntriesController } from './timetable-entries.controller';
+import { TimetableTeacherAssignmentController } from './timetable-teacher-assignment.controller';
 import { TimetableEntryDeletionController } from './timetable-entry-deletion.controller';
 import { TimetableEntryReplacementController } from './timetable-entry-replacement.controller';
 import { TimetableLifecycleController } from './timetable-lifecycle.controller';
@@ -47,7 +48,6 @@ const CASES: ReadonlyArray<
       'checkConflict',
       'checkSlotConflicts',
       'getAvailableSlots',
-      'assignTeacher',
     ],
     [
       'getTeacherSchedule',
@@ -55,7 +55,6 @@ const CASES: ReadonlyArray<
       'checkConflict',
       'checkSlotConflicts',
       'getAvailableSlots',
-      'assignTeacher',
     ],
   ],
   [
@@ -64,6 +63,8 @@ const CASES: ReadonlyArray<
     ['removeEntry', 'clearClassTimetable'],
   ],
   [TimetableEntryReplacementController, ['replace'], ['replace']],
+  // Grant-rewire review F4: the actor is the SchoolCapabilityGuard principal.
+  [TimetableTeacherAssignmentController, ['assignTeacher'], []],
   [
     TimetableLifecycleController,
     ['findActive', 'getStats', 'setActive'],

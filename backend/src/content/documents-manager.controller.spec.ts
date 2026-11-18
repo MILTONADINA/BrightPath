@@ -5,6 +5,11 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { UnauthorizedException } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+import { SupabaseService } from '../supabase/supabase.service';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
+import { deriveSafeName } from './documents-upload-admission.helper';
 
 describe('DocumentsManagerController', () => {
   let controller: DocumentsManagerController;
@@ -78,5 +83,101 @@ describe('DocumentsManagerController', () => {
       controller.getById('d1', {} as AuthenticatedRequest),
     ).rejects.toThrow(UnauthorizedException);
     expect(service.getById).not.toHaveBeenCalled();
+  });
+  // Feature 79 D4 anchor (BP-BLUEPRINT-0423-AC-001). Wires the REAL service so
+  // the provider request itself is asserted. The route accepts no return or
+  // redirect target at all (id + JWT only), so there is no off-allowlist input
+  // to admit: the only URL returned is the short-lived storage capability.
+  it('serves downloads with an encoded filename and a safe Content-Disposition and refuses an off-allowlist redirect', async () => {
+    const createSignedUrl = jest.fn().mockResolvedValue({
+      data: { signedUrl: 'https://storage.example.test/signed?token=t' },
+      error: null,
+    });
+    const prisma = {
+      profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: 't1' }) },
+      documents: { findFirst: jest.fn() },
+      $executeRaw: jest.fn().mockResolvedValue(1),
+    };
+    const supabase = {
+      getClient: () => ({ storage: { from: () => ({ createSignedUrl }) } }),
+    };
+    const real = await Test.createTestingModule({
+      controllers: [DocumentsManagerController],
+      providers: [
+        DocumentsManagerService,
+        { provide: PrismaService, useValue: prisma },
+        { provide: SupabaseService, useValue: supabase },
+      ],
+    })
+      .overrideGuard(SupabaseGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
+    const live = real.get(DocumentsManagerController);
+    const base = {
+      id: 'd1',
+      tenant_id: 't1',
+      title: 'Report',
+      file_url:
+        'https://x.test/storage/v1/object/public/uploads/t1/documents/k.pdf',
+      uploaded_by: 'u9',
+      access_level: 'public',
+    };
+
+    // 1. Hostile client name: quotes, CR/LF, a path and a double extension.
+    const hostile = '../"evil";\r\nX-Injected: 1.pdf.exe';
+    prisma.documents.findFirst.mockResolvedValueOnce({
+      ...base,
+      file_name: hostile,
+      safe_name: null,
+      lifecycle_state: null,
+    });
+    const served = await live.download('d1', req);
+    expect(Object.keys(served)).toEqual(['url']);
+    expect(served.url).toBe('https://storage.example.test/signed?token=t');
+    const [, ttl, options] = createSignedUrl.mock.calls[0];
+    expect(ttl).toBe(3600);
+    expect(options.download).toBe(deriveSafeName(hostile));
+    expect(options.download).toMatch(/^[A-Za-z0-9._-]+$/);
+    expect(options.download).not.toMatch(/[\r\n";]/);
+    // Tenant-predicated read; the stored safe name wins when present.
+    expect(prisma.documents.findFirst.mock.calls[0][0].where).toMatchObject({
+      id: 'd1',
+      tenant_id: 't1',
+      deleted_at: null,
+    });
+    prisma.documents.findFirst.mockResolvedValueOnce({
+      ...base,
+      file_name: 'ignored.pdf',
+      safe_name: 'Term_2_report.pdf',
+      lifecycle_state: 'scanned_usable',
+    });
+    await live.download('d1', req);
+    expect(createSignedUrl.mock.calls[1][2]).toEqual({
+      download: 'Term_2_report.pdf',
+    });
+
+    // 2. Quarantined / rejected / unknown lifecycle: no URL is ever minted.
+    for (const lifecycle_state of ['quarantined', 'rejected', 'reserved', 'odd']) {
+      createSignedUrl.mockClear();
+      prisma.documents.findFirst.mockResolvedValueOnce({
+        ...base,
+        file_name: 'a.pdf',
+        safe_name: 'a.pdf',
+        lifecycle_state,
+      });
+      const refusal = await live.download('d1', req).catch((e: unknown) => e);
+      expect(refusal).toBeInstanceOf(DomainException);
+      expect((refusal as DomainException).code).toBe(
+        ErrorCode.SECURITY_FILE_NOT_USABLE,
+      );
+      expect((refusal as DomainException).getStatus()).toBe(409);
+      expect(createSignedUrl).not.toHaveBeenCalled();
+    }
+
+    // 3. No redirect input: the handler binds only the id and the request,
+    // so a `return_to`/`redirect` query can never steer the response.
+    expect(live.download.length).toBe(2);
   });
 });

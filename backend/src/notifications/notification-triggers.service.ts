@@ -3,6 +3,8 @@ import { PrismaService } from '../prisma/prisma.service';
 import { NotificationDeliveryService } from './notification-delivery.service';
 import { loadFanOutPolicy } from './notification-fanout-policy.helper';
 import { fanOutGradeRelease } from './notification-grade-release.helper';
+import type { GradeReleaseCaller } from './notification-grade-release-guard';
+import { stripServerOwnedMetadata } from './notification-single-send.helper';
 
 @Injectable()
 export class NotificationTriggersService {
@@ -22,6 +24,8 @@ export class NotificationTriggersService {
       metadata?: Record<string, unknown>;
     }>,
     tenantId?: string,
+    /** SEC-F2: the human route caller; absent for server-internal fan-out. */
+    senderId?: string,
   ): Promise<void> {
     let items = notifications;
     // Authenticated bulk endpoint: force the tenant onto every notification and
@@ -56,7 +60,9 @@ export class NotificationTriggersService {
           type: n.type || 'info',
           category: n.category,
           channels: ['push'],
-          data: n.metadata,
+          // A route caller cannot author server-owned metadata (SEC-F2).
+          data: senderId ? stripServerOwnedMetadata(n.metadata) : n.metadata,
+          ...(senderId ? { sender: { actorId: senderId } } : {}),
         },
         prefsByUser.get(n.user_id) ?? null,
         optOutsByUser.get(n.user_id) ?? new Set(),
@@ -68,18 +74,14 @@ export class NotificationTriggersService {
   async fanOutGradeRelease(
     tenantId: string,
     assessmentId: string,
-    assessmentName: string,
-    courseName: string,
-    className: string,
+    caller: GradeReleaseCaller,
   ): Promise<number> {
     return fanOutGradeRelease(
       this.prisma,
       this.delivery,
       tenantId,
       assessmentId,
-      assessmentName,
-      courseName,
-      className,
+      caller,
     );
   }
 

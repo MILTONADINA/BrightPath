@@ -129,6 +129,7 @@ export function useCreateDefaultReminders() {
 export const REMINDER_TYPE_LABELS: Record<assignmentsApi.AssignmentReminderType, string> = {
   before_due: "Before Due Date", after_due: "After Due Date",
   not_started: "Not Started", in_progress: "In Progress (Draft)",
+  custom: "Custom",
 };
 
 export const REMINDER_TYPE_DESCRIPTIONS: Record<assignmentsApi.AssignmentReminderType, string> = {
@@ -136,4 +137,5 @@ export const REMINDER_TYPE_DESCRIPTIONS: Record<assignmentsApi.AssignmentReminde
   after_due: "Send reminder X days after the due date (for late submissions)",
   not_started: "Send reminder if student hasn't started the assignment",
   in_progress: "Send reminder if student has a draft but hasn't submitted",
+  custom: "Send reminder on a custom schedule",
 };

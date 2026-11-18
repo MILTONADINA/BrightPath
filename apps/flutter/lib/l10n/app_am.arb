@@ -49,7 +49,7 @@
   "selectAssessmentLabel": "ግምገማ ይምረጡ", "noStudentsEnrolled": "ምንም ተማሪ አልተመዘገበም",
   "selectClass": "ክፍል ይምረጡ", "noAssessmentsForClass": "ለዚህ ክፍል ግምገማ አልተገኘም",
   "assessmentOption": "{name} ({subject}ከፍተኛ: {maxMarks})", "studentsGraded": "ከ{totalCount} ተማሪዎች {filledCount} ውጤት ተሰጥቷቸዋል",
-  "saveGrades": "ውጤቶችን አስቀምጥ", "addRemarks": "አስተያየት ጨምር",
+  "saveGrades": "ውጤቶችን አስቀምጥ", "addRemarks": "አስተያየት ጨምር", "gradeNotEntered": "አልገባም",
   "optionalRemarks": "አማራጭ አስተያየት...", "mondayShort": "ሰኞ",
   "tuesdayShort": "ማክ", "wednesdayShort": "ረቡ",
   "thursdayShort": "ሐሙ", "fridayShort": "ዓር",

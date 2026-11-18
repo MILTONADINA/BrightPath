@@ -1,5 +1,8 @@
 import { ForbiddenException } from '@nestjs/common';
-import { assertSyncUpsertAuthorized } from './sync-upsert-authz';
+import {
+  assertSyncUpsertAuthorized,
+  UPSERT_ROLE_MAP,
+} from './sync-upsert-authz';
 import { expandSyncRoles } from './sync-role-expansion.helper';
 
 /**
@@ -45,13 +48,8 @@ describe('assertSyncUpsertAuthorized', () => {
     }
   });
 
-  it('keeps clinic_visits closed to a teacher of any kind', () => {
-    expect(() =>
-      assertSyncUpsertAuthorized('clinic_visits', ['class_teacher']),
-    ).toThrow(ForbiddenException);
-    expect(() =>
-      assertSyncUpsertAuthorized('clinic_visits', ['teacher']),
-    ).toThrow(ForbiddenException);
+  it('FR-009 keeps clinic_visits out of the sync upsert map entirely', () => {
+    expect(Object.keys(UPSERT_ROLE_MAP)).not.toContain('clinic_visits');
   });
 
   it('leaves tables outside the map alone (grades self-authorizes)', () => {

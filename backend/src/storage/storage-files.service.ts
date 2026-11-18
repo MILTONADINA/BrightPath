@@ -1,44 +1,38 @@
 import {
   BadRequestException,
   Injectable,
-  InternalServerErrorException,
-  Logger,
   NotFoundException,
 } from '@nestjs/common';
-import { randomUUID } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseService } from '../supabase/supabase.service';
 import { safeContentType } from '../common/safe-content-type';
+import {
+  refuseLegacyDirectUpload,
+  selectServerObjectPath,
+} from './storage-transfer.helper';
+import {
+  StorageTransferErrorCode,
+  StorageTransferException,
+} from './storage-transfer.errors';
 
 /** Buckets the generic storage proxy may read/write (defence-in-depth). */
 const ALLOWED_BUCKETS = new Set<string>(['shared-resources', 'student-photos']);
-/** 50 MB upload ceiling (DoS guard, matches the assignment/documents budget). */
+/** 50 MB object ceiling (DoS guard, matches the assignment/documents budget). */
 const MAX_FILE_BYTES = 50 * 1024 * 1024;
 
-export interface UploadedFileLike {
-  originalname: string;
-  mimetype: string;
-  buffer: Buffer;
-  size: number;
-}
-
-/** Portal storage contract: UploadResult = { publicUrl, path }. */
-export interface UploadResult {
-  publicUrl: string;
-  path: string;
-}
-
 /**
- * Generic tenant-scoped storage proxy for the portal's uploadFile/downloadFile
- * (bucket + path). Every object is written UNDER a `${tenantId}/` prefix and a
- * download is refused unless the requested path sits under the caller's own
- * tenant prefix — so one tenant can never read or overwrite another's object.
- * Tenant is ALWAYS resolved from the JWT subject, never the request body.
+ * Generic tenant-scoped storage proxy for the portal's downloadFile (bucket +
+ * path). A download is refused unless the requested path sits under the
+ * caller's own tenant prefix. Tenant is ALWAYS resolved from the JWT subject,
+ * never the request body.
+ *
+ * Feature 26 FR-012: the legacy client-path upload is disabled (deny by
+ * default) because the client chose the path segment and received a public
+ * URL. Uploads go through a server-issued reservation, and the confirm path is
+ * derived from that reservation by {@link resolveReservedObjectPath}.
  */
 @Injectable()
 export class StorageFilesService {
-  private readonly logger = new Logger(StorageFilesService.name);
-
   constructor(
     private readonly prisma: PrismaService,
     private readonly supabase: SupabaseService,
@@ -76,22 +70,6 @@ export class StorageFilesService {
     }
   }
 
-  private safeSegment(name: string): string {
-    const cleaned = name.replace(/[^a-zA-Z0-9._/-]/g, '_').slice(0, 200);
-    return /[a-zA-Z0-9]/.test(cleaned) ? cleaned : 'file';
-  }
-
-  /**
-   * Sanitise a single-segment FILE NAME (a filename must not carry path
-   * structure). Unlike safeSegment this strips '/' too, so an uploaded filename
-   * like `z/../../../secret` cannot inject `..` path segments into the object key
-   * and escape the tenant prefix (a filename's `..` without any '/' is inert).
-   */
-  private safeFileName(name: string): string {
-    const cleaned = name.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 200);
-    return /[a-zA-Z0-9]/.test(cleaned) ? cleaned : 'file';
-  }
-
   /**
    * Neutralise a stored (user-controlled) Content-Type for safe download.
    * Delegates to the shared {@link safeContentType} util so every upload/serve
@@ -102,42 +80,49 @@ export class StorageFilesService {
     return safeContentType(raw);
   }
 
-  async upload(
+  /**
+   * FR-012: disabled. The caller-chosen bucket/path upload is refused before
+   * any byte, tenant lookup or provider call. Kept so the route's contract is
+   * explicit and typed rather than silently missing.
+   */
+  upload(): never {
+    return refuseLegacyDirectUpload();
+  }
+
+  /**
+   * FR-012: derive the object path from the bound upload reservation. The
+   * lookup predicates the tenant (from the JWT subject), the reservation id
+   * and the requesting principal, and only an unconsumed, unexpired
+   * reservation qualifies. A cross-tenant, foreign or stale reservation is
+   * indistinguishable from an absent one. A client path that is present and
+   * differs is refused; an absent client path is never needed.
+   *
+   * `file_upload_intents` has no school/organization column today, so the
+   * resource predicate is (tenant, intent id, requester); see the g3 notes.
+   */
+  async resolveReservedObjectPath(
     userId: string,
-    bucket: string,
-    path: string,
-    file?: UploadedFileLike,
-  ): Promise<UploadResult> {
-    this.assertBucket(bucket);
-    this.assertNoTraversal(path);
-    if (!file?.buffer) throw new BadRequestException('No file provided');
-    if (file.size > MAX_FILE_BYTES || file.buffer.length > MAX_FILE_BYTES) {
-      throw new BadRequestException('File exceeds the 50MB limit');
-    }
+    intentId: string,
+    clientPath?: string | null,
+  ): Promise<string> {
     const tenantId = await this.tenant(userId);
-    // Force the object under the tenant prefix; a fresh uuid avoids overwrite.
-    const objectPath = `${tenantId}/${this.safeSegment(path)}/${randomUUID()}-${this.safeFileName(file.originalname)}`;
-    const client = this.supabase.getClient();
-    // SECURITY: sanitise the STORED Content-Type too, not just the download
-    // response. shared-resources is served via a public getPublicUrl(), so a
-    // script-capable stored type (text/html, image/svg+xml) would execute inline
-    // on the Supabase CDN origin when the returned URL is opened — the same
-    // stored-XSS class the download path guards. safeContentType downgrades
-    // those to a non-rendering octet-stream at rest.
-    const { error } = await client.storage
-      .from(bucket)
-      .upload(objectPath, file.buffer, {
-        contentType: StorageFilesService.safeContentType(file.mimetype),
-        upsert: false,
-      });
-    if (error) {
-      this.logger.warn(
-        `Storage upload failed for "${objectPath}": ${error.message}`,
+    const reservation = await this.prisma.file_upload_intents.findFirst({
+      where: {
+        id: intentId,
+        tenant_id: tenantId,
+        requested_by: userId,
+        consumed_at: null,
+        expires_at: { gt: new Date() },
+      },
+      select: { path: true },
+    });
+    if (!reservation) {
+      throw new StorageTransferException(
+        StorageTransferErrorCode.RESERVATION_NOT_FOUND,
+        'No active upload reservation is bound to this caller',
       );
-      throw new InternalServerErrorException('Failed to store the file');
     }
-    const { data } = client.storage.from(bucket).getPublicUrl(objectPath);
-    return { publicUrl: data.publicUrl, path: objectPath };
+    return selectServerObjectPath({ objectPath: reservation.path }, clientPath);
   }
 
   async download(

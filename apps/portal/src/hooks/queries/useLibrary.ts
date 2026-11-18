@@ -78,24 +78,8 @@ export function useUpdateBook() {
   });
 }
 
-export function useBorrowBook() {
-  const queryClient = useQueryClient();
-  const { profile } = useAuth();
-
-  return useMutation({
-    mutationFn: async (borrowing: Parameters<typeof libraryApi.borrowBook>[0]) => {
-      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
-      await requirePermission(profile.id, "create", "library_borrowings");
-      const result = await libraryApi.borrowBook(borrowing);
-      await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "library_book.borrowed", entityType: "library_borrowing", entityId: result?.id, details: { bookId: borrowing.book_id, studentId: borrowing.student_id } });
-      return result;
-    },
-    // R68: also refresh stat cards — a new loan changes Active Loans / Active
-    // Borrowers on the librarian dashboard (['library-stats']).
-    onSuccess: () => { void Promise.all([queryClient.invalidateQueries({ queryKey: ['library-books'] }), queryClient.invalidateQueries({ queryKey: ['library-borrowings'] }), queryClient.invalidateQueries({ queryKey: ['library-stats'] })]); toast.success('Book borrowed'); },
-    onError: (error: Error) => { toast.error(error.message || 'Failed to borrow'); },
-  });
-}
+// FR-021 / FR-008: the legacy POST /library/borrow is retired (410). Loans are
+// committed against one copy at the circulation desk (lib/api/library/circulation-desk.ts).
 
 export function useReturnBook() {
   const queryClient = useQueryClient();

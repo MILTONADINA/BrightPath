@@ -28,19 +28,19 @@ import { ACTIVITIES_OPERATOR_ROLES } from './activities-access';
 import {
   CreateSessionDto,
   UpdateSessionDto,
-  CancelSessionDto,
-  RecordSessionAttendanceDto,
   SessionsQueryDto,
 } from './dto/activities.dto';
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
 import { sessionsListFilters } from './activities-sessions.helpers';
+import { EffectCardinality } from './activities-operations';
 
 @ApiTags('Activities')
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('activities')
+@EffectCardinality('ZERO_OR_ONE')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class ActivitiesSessionsController {
   constructor(private readonly activitiesService: ActivitiesService) {}
@@ -101,50 +101,6 @@ export class ActivitiesSessionsController {
       tenantId,
       requireActorId(req.user?.sub),
       dto,
-    );
-  }
-
-  @Post('sessions/:id/cancel')
-  @Roles(...ACTIVITIES_OPERATOR_ROLES)
-  @ApiOperation({ summary: 'Cancel a session with reason' })
-  @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiResponse({ status: 200, description: 'Session cancelled' })
-  @ApiResponse({ status: 400, description: 'Validation failed' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @ApiResponse({ status: 404, description: 'Session not found' })
-  cancelSession(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: CancelSessionDto,
-    @Req() req: Request,
-  ) {
-    const tenantId = requireTenantId(req.user?.tenant_id);
-    return this.activitiesService.cancelSession(
-      id,
-      tenantId,
-      requireActorId(req.user?.sub),
-      dto.reason,
-    );
-  }
-
-  @Post('sessions/:id/attendance')
-  @Roles(...ACTIVITIES_OPERATOR_ROLES)
-  @ApiOperation({ summary: 'Record attendance for a session' })
-  @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiResponse({ status: 201, description: 'Attendance recorded' })
-  @ApiResponse({ status: 400, description: 'Validation failed' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @ApiResponse({ status: 404, description: 'Session not found' })
-  recordSessionAttendance(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: RecordSessionAttendanceDto,
-    @Req() req: Request,
-  ) {
-    const tenantId = requireTenantId(req.user?.tenant_id);
-    return this.activitiesService.recordSessionAttendance(
-      id,
-      tenantId,
-      requireActorId(req.user?.sub),
-      dto.attendees,
     );
   }
 }

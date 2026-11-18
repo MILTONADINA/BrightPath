@@ -2,6 +2,7 @@
  * Communication API — Integration Status, Automation Workflows, Recipients, Sandbox
  */
 
+import { readCanonicalMpesa } from '../mpesa-canonical-settings';
 import { backendApi } from '../backendApi';
 
 // ============================================================================
@@ -29,8 +30,7 @@ export async function fetchBroadcastRecipientCounts(
 // ============================================================================
 
 export async function checkMpesaConfigured(): Promise<boolean> {
-  const { data } = await backendApi.get<{ is_configured: boolean }>('/settings/integrations/mpesa');
-  return data.is_configured;
+  return !!(await readCanonicalMpesa())?.is_configured;
 }
 
 export async function checkSmsConfigured(): Promise<boolean> {

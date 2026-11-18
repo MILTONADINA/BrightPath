@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../core/auth/auth_actions.dart';
+
 import '../../../core/auth/auth_service.dart';
 import 'login_recovery.dart';
 import 'login_screen_components.dart';
+import '../typed_failure_messages.dart';
 
 /// Login screen per UX_SPEC.md — simple email/password, BrightPath branding
 /// Designed for teachers in Nairobi classrooms and parents on Tecno phones
@@ -38,13 +39,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     });
 
     try {
-      await ref.read(authProvider.notifier).signIn(
+      await ref
+          .read(authProvider.notifier)
+          .signIn(
             email: _emailController.text.trim(),
             password: _passwordController.text,
           );
-    } catch (_) {
+    } catch (error) {
+      // US-53.2: copy chosen by failure code; sign-in stays identity-opaque.
       setState(() {
-        _errorMessage = primaryAuthenticationFailureMessage;
+        _errorMessage = authFailureMessage(error, AuthFailureContext.signIn);
       });
     } finally {
       if (mounted) setState(() => _isLoading = false);
@@ -162,15 +166,15 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       onPressed: _isLoading
                           ? null
                           : () => sendPasswordReset(
-                                ref: ref,
-                                messenger: ScaffoldMessenger.of(context),
-                                email: _emailController.text,
-                                setState: (loading, error) => setState(() {
-                                  _isLoading = loading;
-                                  _errorMessage = error;
-                                }),
-                                isMounted: () => mounted,
-                              ),
+                              ref: ref,
+                              messenger: ScaffoldMessenger.of(context),
+                              email: _emailController.text,
+                              setState: (loading, error) => setState(() {
+                                _isLoading = loading;
+                                _errorMessage = error;
+                              }),
+                              isMounted: () => mounted,
+                            ),
                       child: const Text('Forgot password?'),
                     ),
                   ],

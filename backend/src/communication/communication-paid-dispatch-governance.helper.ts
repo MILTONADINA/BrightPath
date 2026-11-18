@@ -28,6 +28,7 @@ import { evaluateCommSendPermission } from './comm-send-permission.guard';
 import { claimCommDailySlot } from './comm-send-governance.helper';
 import type { DispatchCommunication } from './communications-dispatch.helper';
 import { RecipientType, type RecipientItemDto } from './dto/communications.dto';
+import { whatsAppDispatchDisabledError } from './whatsapp/whatsapp-dispatch.adapter';
 import {
   reserveSmsDispatch,
   SMS_SYSTEM_DAILY_LIMIT,
@@ -128,9 +129,8 @@ export async function claimCommunicationDispatch(
     if (channel === 'whatsapp') {
       // There is no pre-effect WhatsApp entitlement + atomic quota reservation
       // equivalent to reserveSmsDispatch. Never substitute post-send metering.
-      throw new ServiceUnavailableException(
-        'WhatsApp draft dispatch is not available',
-      );
+      // FR-021: no WhatsApp provider is approved; the disabled adapter refuses.
+      throw whatsAppDispatchDisabledError();
     }
     if (channel === 'sms') {
       if ((communication.body?.length ?? 0) > SAVED_SMS_MESSAGE_LIMIT) {

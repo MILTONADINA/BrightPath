@@ -31,6 +31,9 @@ import {
   ATTENDANCE_WRITE_ROLES,
 } from './attendance-access';
 import { AttendanceSessionsQueryDto, CreateAttendanceSessionDto } from './dto';
+import { refuseCourseSessionRequest } from './attendance-course-session.helper';
+import { ReleaseJourney } from '../common/guards/release-evidence-admission.helper';
+import { JOURNEY_ATTENDANCE_001 } from '../common/guards/release-journey.registry';
 
 /**
  * Sessions = the portal's read/write view over attendance_records (one record
@@ -45,6 +48,7 @@ import { AttendanceSessionsQueryDto, CreateAttendanceSessionDto } from './dto';
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('attendance')
+@ReleaseJourney(JOURNEY_ATTENDANCE_001)
 @UseGuards(SupabaseGuard, RolesGuard)
 export class AttendanceSessionsController {
   constructor(private readonly attendanceService: AttendanceService) {}
@@ -98,7 +102,13 @@ export class AttendanceSessionsController {
     status: 403,
     description: 'Class section not found in tenant',
   })
+  @ApiResponse({
+    status: 409,
+    description:
+      'ATTENDANCE.COURSE_SESSION.UNAVAILABLE: the request names a course session (FR-009)',
+  })
   createSession(@Req() req: Request, @Body() dto: CreateAttendanceSessionDto) {
+    refuseCourseSessionRequest('capture', dto);
     return this.attendanceService.createSession(
       requireActorId(req.user?.sub),
       dto.class_section_id,

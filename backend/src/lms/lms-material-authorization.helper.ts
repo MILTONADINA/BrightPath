@@ -17,6 +17,8 @@ export async function authorizeLmsMaterialTarget(
     userId: string;
     authorizedRoleRows: readonly ActorRoleRow[];
     requireOwner: boolean;
+    /** Roles whose rows must be effective in the material's school (default: authors). */
+    capabilityRoles?: readonly string[];
   },
 ) {
   const material = await prisma.course_materials.findFirst({
@@ -30,7 +32,7 @@ export async function authorizeLmsMaterialTarget(
         rolesEffectiveInOrganization(
           roleRowsAuthorizingCapabilities(
             params.authorizedRoleRows,
-            LMS_MATERIAL_AUTHOR_ROLES,
+            params.capabilityRoles ?? LMS_MATERIAL_AUTHOR_ROLES,
           ),
           material.organization_id,
         )

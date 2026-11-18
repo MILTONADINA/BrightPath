@@ -2,6 +2,8 @@ import { AuditService } from '../audit/audit.service';
 import { UserRole } from '../auth/roles.decorator';
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
+import { counselingAuditFact } from './counseling-audit-fact.helper';
+import { COUNSELING_CAPABILITY } from './counseling-capability.service';
 
 interface CounselingAuditRequest {
   user?: { sub?: string; tenant_id?: string };
@@ -35,7 +37,25 @@ function auditResource(
     action,
     resourceType,
     resourceId: id,
-    changes: { scope },
+    changes: counselingAuditFact({
+      category:
+        resourceType === 'WelfareRecord'
+          ? 'welfare'
+          : scope === 'statistics'
+            ? 'statistics'
+            : 'session',
+      scope,
+      purpose:
+        resourceType === 'WelfareRecord'
+          ? action === 'READ'
+            ? COUNSELING_CAPABILITY.WELFARE_READ
+            : COUNSELING_CAPABILITY.WELFARE_WRITE
+          : scope === 'statistics'
+            ? COUNSELING_CAPABILITY.STATISTICS_READ
+            : action === 'READ'
+              ? COUNSELING_CAPABILITY.SESSION_READ
+              : COUNSELING_CAPABILITY.SESSION_WRITE,
+    }),
   });
 }
 

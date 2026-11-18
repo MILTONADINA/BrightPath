@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsBoolean, IsOptional, IsString } from 'class-validator';
+import { IsBoolean, IsOptional, IsString, MaxLength } from 'class-validator';
 
 /**
  * M-Pesa (Daraja) gateway credentials. Secrets are encrypted at rest and are
@@ -7,24 +7,28 @@ import { IsBoolean, IsOptional, IsString } from 'class-validator';
  * field PRESERVES the stored value on save — so they are optional on update.
  */
 export class MpesaSettingsDto {
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({ maxLength: 512 })
   @IsOptional()
   @IsString()
+  @MaxLength(512)
   consumer_key?: string;
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({ maxLength: 512 })
   @IsOptional()
   @IsString()
+  @MaxLength(512)
   consumer_secret?: string;
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({ maxLength: 20 })
   @IsOptional()
   @IsString()
+  @MaxLength(20)
   business_shortcode?: string;
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({ maxLength: 512 })
   @IsOptional()
   @IsString()
+  @MaxLength(512)
   passkey?: string;
 
   @ApiProperty()
@@ -38,19 +42,22 @@ export class MpesaSettingsDto {
 
 /** Stripe gateway credentials. Secrets are encrypted at rest and write-only. */
 export class StripeSettingsDto {
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({ maxLength: 512 })
   @IsOptional()
   @IsString()
+  @MaxLength(512)
   publishable_key?: string;
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({ maxLength: 512 })
   @IsOptional()
   @IsString()
+  @MaxLength(512)
   secret_key?: string;
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({ maxLength: 512 })
   @IsOptional()
   @IsString()
+  @MaxLength(512)
   webhook_secret?: string;
 
   // The portal's gateway card round-trips a test/live toggle; without this the

@@ -5,11 +5,16 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { resolveTenantLocalDate } from '../../common/tenant-timezone.util';
-import { assertStudentInTenant } from '../../counseling/counseling.helpers';
+import { assignPrefectDutyIdempotent } from './prefect-tenant.helper';
 import {
-  assertPrefectInTenant,
-  assignPrefectDutyIdempotent,
-} from './prefect-tenant.helper';
+  PREFECT_DUTY_WRITE_ROLES as DUTY_WRITERS,
+  PREFECT_READ_ROLES as READERS,
+  PREFECT_STAFF_ROLES as STAFF,
+  assertPrefectCandidateInScope,
+  findPrefectInScope,
+  prefectBoardScopeWhere as boardWhere,
+  prefectRosterScopeWhere,
+} from './prefect-scope.helper';
 import { PREFECT_BOARD_SELECT } from './prefect-board-select';
 import { buildFormStreamResponses } from './form-stream-response.helper';
 import {
@@ -109,8 +114,9 @@ export class SecondaryPrefectService {
     const tenantId = await this.requireTenantId(userId);
 
     // PII clamp: served to STUDENT callers — see PREFECT_BOARD_SELECT.
+    // SEC-F8-SIB: only the boards of the caller's own schools (ADR-006).
     return this.prisma.prefect_board.findMany({
-      where: { tenant_id: tenantId },
+      where: await boardWhere(this.prisma, tenantId, userId, READERS),
       select: PREFECT_BOARD_SELECT,
       take: 100,
     });
@@ -119,8 +125,9 @@ export class SecondaryPrefectService {
   async appointPrefect(userId: string, data: AppointPrefectDto) {
     const tenantId = await this.requireTenantId(userId);
 
-    // Cross-tenant FK guard: confirm the client student_id is the caller's.
-    await assertStudentInTenant(this.prisma, tenantId, data.student_id);
+    // Cross-tenant + cross-school FK guard (SEC-F8-SIB): the client
+    // student_id must be a learner of one of the caller's schools.
+    await assertPrefectCandidateInScope(this.prisma, tenantId, userId, data.student_id); // prettier-ignore
 
     const activeYear = await this.prisma.academic_years.findFirst({
       where: { tenant_id: tenantId, is_current: true },
@@ -149,11 +156,9 @@ export class SecondaryPrefectService {
   async removePrefect(userId: string, id: string) {
     const tenantId = await this.requireTenantId(userId);
 
-    // Tenant-scope the target before mutating (bare-id update was an IDOR; 404).
-    const prefect = await this.prisma.prefect_board.findFirst({
-      where: { id, tenant_id: tenantId },
-    });
-    if (!prefect) throw new NotFoundException('Prefect not found');
+    // Tenant- and school-scope the target before mutating (bare-id update was
+    // an IDOR; SEC-F8-SIB: another school's prefect is a 404 too).
+    await findPrefectInScope(this.prisma, tenantId, userId, id, STAFF);
 
     // @db.Date: store tenant-local calendar date at UTC-midnight, not the raw
     // UTC instant (which truncates to the UTC day = off-by-one east of UTC).
@@ -170,7 +175,8 @@ export class SecondaryPrefectService {
     const tenantId = await this.requireTenantId(userId);
 
     return this.prisma.prefect_duty_roster.findMany({
-      where: { tenant_id: tenantId },
+      // SEC-F8-SIB: only duties of prefects on the caller's schools' boards.
+      where: await prefectRosterScopeWhere(this.prisma, tenantId, userId),
       // Include the prefect so the roster's prefect column renders (was empty).
       include: { prefect_board: { select: PREFECT_BOARD_SELECT } },
       orderBy: { duty_date: 'desc' },
@@ -181,7 +187,7 @@ export class SecondaryPrefectService {
   async assignPrefectDuty(userId: string, data: AssignPrefectDutyDto) {
     const tenantId = await this.requireTenantId(userId);
 
-    await assertPrefectInTenant(this.prisma, tenantId, data.prefect_id);
+    await findPrefectInScope(this.prisma, tenantId, userId, data.prefect_id, DUTY_WRITERS, true); // prettier-ignore
 
     // R85 idempotency: dedup on (tenant, prefect, duty date, duty type).
     return assignPrefectDutyIdempotent(this.prisma, tenantId, data);

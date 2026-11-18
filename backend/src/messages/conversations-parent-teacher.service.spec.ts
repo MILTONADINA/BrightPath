@@ -9,7 +9,8 @@ describe('ConversationsParentTeacherService', () => {
     profiles: { findUnique: jest.Mock; findMany: jest.Mock };
     user_roles: { findMany: jest.Mock };
     conversations: { findMany: jest.Mock; updateMany: jest.Mock };
-    conversation_participants: { findFirst: jest.Mock };
+    conversation_participants: { findFirst: jest.Mock; findMany: jest.Mock };
+    comm_user_blocks: { findMany: jest.Mock };
     $queryRaw: jest.Mock;
     $executeRaw: jest.Mock;
   };
@@ -27,7 +28,11 @@ describe('ConversationsParentTeacherService', () => {
       },
       conversation_participants: {
         findFirst: jest.fn().mockResolvedValue({ id: 'participant-1' }),
+        // FR-001 visibility: no other counterparts by default.
+        findMany: jest.fn().mockResolvedValue([]),
       },
+      // FR-001 hidden counterparts: no active block in either direction.
+      comm_user_blocks: { findMany: jest.fn().mockResolvedValue([]) },
       $queryRaw: jest.fn().mockResolvedValue([{ unread: 0 }]),
       $executeRaw: jest.fn().mockResolvedValue(1),
     };

@@ -178,7 +178,7 @@ export class PaymentExportPageResponseDto {
 }
 
 export class TermCurrencyTotalDto {
-  @ApiProperty({ minLength: 3, maxLength: 3 }) currency!: string;
+  @ApiProperty({ type: String, minLength: 3, maxLength: 3, nullable: true }) currency!: string | null;
   @ApiProperty({ type: String, pattern: FIXED_2 }) totalExpected!: string;
   @ApiProperty({ type: String, pattern: FIXED_2 }) totalCollected!: string;
   @ApiProperty({ type: String, pattern: FIXED_2 }) totalOutstanding!: string;
@@ -192,7 +192,7 @@ export class TermInvoiceResponseDto {
   invoice_number!: string | null;
   @ApiProperty({ type: String, pattern: FIXED_2 }) total_amount!: string;
   @ApiProperty({ type: String, pattern: FIXED_2 }) amount_paid!: string;
-  @ApiProperty({ minLength: 3, maxLength: 3 }) currency!: string;
+  @ApiProperty({ type: String, minLength: 3, maxLength: 3, nullable: true }) currency!: string | null;
   @ApiProperty({ type: String, nullable: true }) status!: string | null;
   @ApiProperty({ type: String, format: 'date' }) due_date!: string;
   @ApiProperty() student_name!: string;

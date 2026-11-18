@@ -8,7 +8,6 @@
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
@@ -31,6 +30,12 @@ vi.mock('@/contexts/AuthContext', () => ({
 }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
+// FR-001: the LMS materials capability is enabled for these content tests.
+vi.mock('@/hooks/useLmsCapabilities', () => ({
+  useLmsCapabilities: () => ({ data: ['materials'], isSuccess: true, isPending: false, isError: false, refetch: vi.fn() }),
+  useLmsCapability: (capability: string) => ({ isCapabilityEnabled: capability === 'materials', isSuccess: true, isPending: false, isError: false, refetch: vi.fn() }),
+}));
+
 
 const materialsQuery = { data: undefined as unknown, isLoading: false, isError: false };
 const downloadMutate = vi.fn();

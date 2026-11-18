@@ -124,9 +124,8 @@ describe('useGuardians hooks', () => {
         result.current.mutate({
           first_name: 'Jane',
           last_name: 'Doe',
-          phone: '0700000000',
-          relationship: 'mother',
-        } as Parameters<typeof result.current.mutate>[0]);
+          phone_primary: '0700000000',
+        });
       });
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
       expect(guardiansApi.createGuardian).toHaveBeenCalled();

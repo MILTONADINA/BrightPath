@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, type ComponentProps } from 'react';
 import BarChartIcon from "@mui/icons-material/BarChart";
 import MenuBookIcon from "@mui/icons-material/MenuBook";
 import PeopleIcon from "@mui/icons-material/People";
@@ -19,6 +19,22 @@ import { EmptyState } from '@/components/shared/EmptyState';
 import { backendApi } from '@/lib/backend-api';
 import { KCSEGradeDistribution } from './KCSEGradeDistribution';
 import { KCSETrendCard } from './KCSETrendCard';
+import type { TrendPoint } from './kcse-trend';
+
+/** Response of GET /analytics/kcse/:year (KcseAnalyticsService.getAnalytics). */
+interface KCSEAnalyticsData {
+  totalCandidates: number;
+  meanScore: number;
+  meanGrade: string;
+  universityQualified: number;
+  collegeQualified: number;
+  topScore: string;
+  improvement: string;
+  subjectAnalysis: { subject: string; mean: number; grade: string; improvement: string }[];
+  gradeDistribution: ComponentProps<typeof KCSEGradeDistribution>['gradeDistribution'];
+  streamPerformance: { stream: string; mean: number; candidates: number; topGrade: string }[];
+  yearlyTrend: TrendPoint[];
+}
 
 import Box from "@mui/material/Box";
 
@@ -29,7 +45,7 @@ function useKCSEAnalytics(year: string) {
   return useQuery({
     queryKey: ['kcse-analytics', profile?.tenant_id, year],
     queryFn: async () => {
-      const response = await backendApi.get(`/analytics/kcse/${year}`);
+      const response = await backendApi.get<KCSEAnalyticsData>(`/analytics/kcse/${year}`);
       return response.data;
     },
     enabled: !!profile?.tenant_id,
@@ -37,8 +53,6 @@ function useKCSEAnalytics(year: string) {
 }
 
 const KCSEAnalytics: React.FC = () => {
-  const { profile } = useAuth();
-  const _tenantId = profile?.tenant_id;
   const [selectedYear, setSelectedYear] = useState('2025');
 
   // Fetch KCSE data from API
@@ -106,7 +120,7 @@ const KCSEAnalytics: React.FC = () => {
       )}
 
       {/* Main Content - only show when we have data */}
-      {!isLoading && !error && kcseData && (
+      {!isLoading && !error && kcseStats && (
         <>
       {/* Key Metrics */}
       <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>

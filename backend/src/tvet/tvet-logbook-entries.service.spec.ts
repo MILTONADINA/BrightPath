@@ -120,7 +120,9 @@ describe('TvetLogbookEntriesService', () => {
     it('allows a student writing to their OWN attachment', async () => {
       mockPrismaService.industry_attachments.findFirst
         .mockResolvedValueOnce({ id: 'ia1' })
-        .mockResolvedValueOnce({ student_id: 'own-student' });
+        .mockResolvedValueOnce({ student_id: 'own-student' })
+        // FR-017 (feature-92): the placement must still be open.
+        .mockResolvedValueOnce({ status: 'active' });
       mockPrismaService.students.findFirst.mockResolvedValue({
         id: 'own-student',
       });

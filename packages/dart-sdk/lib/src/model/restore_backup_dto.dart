@@ -3,6 +3,7 @@
 //
 
 // ignore_for_file: unused_element
+import 'package:built_collection/built_collection.dart';
 import 'package:brightpath_api/src/model/backup_metadata_dto.dart';
 import 'package:built_value/json_object.dart';
 import 'package:built_value/built_value.dart';
@@ -17,6 +18,7 @@ part 'restore_backup_dto.g.dart';
 /// * [tenantId] - Tenant ID from the backup
 /// * [tables] - Table data keyed by table name
 /// * [metadata] - Backup metadata
+/// * [confirmation] - Exact literal confirming the destructive restore
 @BuiltValue()
 abstract class RestoreBackupDto
     implements Built<RestoreBackupDto, RestoreBackupDtoBuilder> {
@@ -35,6 +37,11 @@ abstract class RestoreBackupDto
   /// Backup metadata
   @BuiltValueField(wireName: r'metadata')
   BackupMetadataDto get metadata;
+
+  /// Exact literal confirming the destructive restore
+  @BuiltValueField(wireName: r'confirmation')
+  RestoreBackupDtoConfirmationEnum get confirmation;
+  // enum confirmationEnum {  RESTORE_TENANT_DATA,  };
 
   RestoreBackupDto._();
 
@@ -81,6 +88,11 @@ class _$RestoreBackupDtoSerializer
     yield serializers.serialize(
       object.metadata,
       specifiedType: const FullType(BackupMetadataDto),
+    );
+    yield r'confirmation';
+    yield serializers.serialize(
+      object.confirmation,
+      specifiedType: const FullType(RestoreBackupDtoConfirmationEnum),
     );
   }
 
@@ -137,6 +149,13 @@ class _$RestoreBackupDtoSerializer
           ) as BackupMetadataDto;
           result.metadata.replace(valueDes);
           break;
+        case r'confirmation':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(RestoreBackupDtoConfirmationEnum),
+          ) as RestoreBackupDtoConfirmationEnum;
+          result.confirmation = valueDes;
+          break;
         default:
           unhandled.add(key);
           unhandled.add(value);
@@ -164,4 +183,21 @@ class _$RestoreBackupDtoSerializer
     );
     return result.build();
   }
+}
+
+class RestoreBackupDtoConfirmationEnum extends EnumClass {
+  /// Exact literal confirming the destructive restore
+  @BuiltValueEnumConst(wireName: r'RESTORE_TENANT_DATA')
+  static const RestoreBackupDtoConfirmationEnum RESTORE_TENANT_DATA =
+      _$restoreBackupDtoConfirmationEnum_RESTORE_TENANT_DATA;
+
+  static Serializer<RestoreBackupDtoConfirmationEnum> get serializer =>
+      _$restoreBackupDtoConfirmationEnumSerializer;
+
+  const RestoreBackupDtoConfirmationEnum._(String name) : super(name);
+
+  static BuiltSet<RestoreBackupDtoConfirmationEnum> get values =>
+      _$restoreBackupDtoConfirmationEnumValues;
+  static RestoreBackupDtoConfirmationEnum valueOf(String name) =>
+      _$restoreBackupDtoConfirmationEnumValueOf(name);
 }

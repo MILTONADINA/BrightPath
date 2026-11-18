@@ -1,6 +1,7 @@
 import { BadRequestException } from '@nestjs/common';
 import { resolveBulkInvoicePreflight } from './bulk-invoice-preflight.helper';
 import { assertBulkInvoiceApplicabilityLocked } from './bulk-invoice-applicability.helper';
+import { publishedFeeVersions } from './fee-policy-version.spec-helper';
 
 const dto = {
   studentIds: ['student-1'],
@@ -43,6 +44,10 @@ function prismaFor(gradeId: string | null, enrolledGrade?: string) {
         ),
     },
     tenants: { findUnique: jest.fn().mockResolvedValue({ currency: 'KES' }) },
+    // US-19.2: preflight resolves the published version covering the fee.
+    ...publishedFeeVersions({
+      lines: [{ feeStructureId: 'fee-1', name: 'Grade tuition', amount: '100.00' }],
+    }),
   } as never;
 }
 

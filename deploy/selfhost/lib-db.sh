@@ -61,16 +61,73 @@ sha256_file() {
   if command -v sha256sum >/dev/null 2>&1; then sha256sum "$@"; else shasum -a 256 "$@"; fi
 }
 
-# Verifies the sidecar checksum, then decrypts and extracts the payload: dump.custom, manifest.tsv and, when the
-# archive carries local Storage objects, storage.tar.
+# Archive authentication (encrypt-then-MAC, SEC-F22). The archive is AES-256-CBC ciphertext, which on its own proves
+# nothing about who produced it; the offsite buckets are only semi-trusted. Every archive therefore carries a
+# mandatory "<archive>.hmac" sidecar: HMAC-SHA256 over a version tag, the archive's file name and the ciphertext.
+# The MAC key is derived from BP_BACKUP_KEY_FILE under its own domain label, so it is not the cipher key and is
+# independent of the bucket credentials (rclone config). The name binding stops an older archive being renamed
+# over a newer one. The key never reaches a command line: bash builds the padded key blocks with builtins and
+# openssl reads only stdin (see generate-secrets.sh for the same construction).
+BP_ARCHIVE_MAC_TAG="brightpath-backup-hmac-v1"
+
+# Hex string -> raw bytes on stdout, using printf escapes only.
+hex_to_bin() {
+  local h="$1" i fmt=""
+  for ((i = 0; i < ${#h}; i += 2)); do fmt="$fmt\\x${h:i:2}"; done
+  printf '%b' "$fmt"
+}
+
+# Prints the hex HMAC-SHA256 of archive $1 under name $2. BP_BACKUP_KEY_FILE must be set.
+archive_mac() {
+  local file="$1" name="$2" key i kb hx ipad="" opad="" inner outer
+  [ -n "${BP_BACKUP_KEY_FILE:-}" ] && [ -f "$BP_BACKUP_KEY_FILE" ] || return 1
+  key="$({ printf '%s-key\n' "$BP_ARCHIVE_MAC_TAG"; cat "$BP_BACKUP_KEY_FILE"; } | openssl dgst -sha256 -r)" || return 1
+  key="${key%% *}"
+  [ "${#key}" -eq 64 ] || return 1
+  for ((i = 0; i < 64; i++)); do
+    if [ "$i" -lt 32 ]; then kb=$((16#${key:i*2:2})); else kb=0; fi
+    printf -v hx '%02x' $((kb ^ 0x36)); ipad="$ipad\\x$hx"
+    printf -v hx '%02x' $((kb ^ 0x5c)); opad="$opad\\x$hx"
+  done
+  inner="$({ printf '%b' "$ipad"; printf '%s\n%s\n' "$BP_ARCHIVE_MAC_TAG" "$name"; cat "$file"; } | openssl dgst -sha256 -r)" || return 1
+  inner="${inner%% *}"
+  [ "${#inner}" -eq 64 ] || return 1
+  outer="$({ printf '%b' "$opad"; hex_to_bin "$inner"; } | openssl dgst -sha256 -r)" || return 1
+  outer="${outer%% *}"
+  [ "${#outer}" -eq 64 ] || return 1
+  printf '%s\n' "$outer"
+}
+
+# Writes the MAC sidecar for archive $1 (published as $2) to file $3: "<hex>  <name>".
+write_archive_mac() {
+  local mac
+  mac="$(archive_mac "$1" "$2")" || return 1
+  printf '%s  %s\n' "$mac" "$2" > "$3"
+}
+
+# Succeeds only when "<archive>.hmac" exists, names this archive and matches its ciphertext. A missing, malformed
+# or wrong sidecar is a refusal, never a warning: nothing is decrypted without it.
+verify_archive_mac() {
+  local archive="$1" name sidecar want got rest
+  name="$(basename "$archive")"
+  sidecar="$archive.hmac"
+  [ -f "$sidecar" ] || { log "refusing: no authentication sidecar ($name.hmac); the archive is not decrypted"; return 1; }
+  read -r want rest < "$sidecar" || true
+  [[ "$want" =~ ^[0-9a-f]{64}$ ]] && [ "$rest" = "$name" ] \
+    || { log "refusing: malformed authentication sidecar for $name"; return 1; }
+  got="$(archive_mac "$archive" "$name")" || { log "refusing: could not compute the archive MAC"; return 1; }
+  [ "$got" = "$want" ] || { log "refusing: authentication failed for $name (tampered, renamed or wrong key)"; return 1; }
+}
+
+# Verifies the mandatory MAC sidecar (and the transport checksum when present), then decrypts and extracts the
+# payload: dump.custom, manifest.tsv and, when the archive carries local Storage objects, storage.tar.
 # $1 = archive path, $2 = output directory, BP_BACKUP_KEY_FILE must be set.
 unpack_archive() {
   local archive="$1" outdir="$2"
+  verify_archive_mac "$archive" || return 1
   if [ -f "$archive.sha256" ]; then
     (cd "$(dirname "$archive")" && sha256_file -c "$(basename "$archive.sha256")" >/dev/null) \
       || { log "checksum mismatch: $(basename "$archive")"; return 1; }
-  else
-    log "warning: no checksum sidecar for $(basename "$archive")"
   fi
   openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -pass "file:$BP_BACKUP_KEY_FILE" -in "$archive" \
     | tar -C "$outdir" -xf -

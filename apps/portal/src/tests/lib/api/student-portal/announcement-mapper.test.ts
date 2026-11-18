@@ -66,7 +66,7 @@ describe('mapAnnouncementRow', () => {
   });
 
   it('does not leak the raw title/content column names onward', () => {
-    const result = mapAnnouncementRow(base) as Record<string, unknown>;
+    const result: Record<string, unknown> = { ...mapAnnouncementRow(base) };
     expect(result.title).toBeUndefined();
     expect(result.content).toBeUndefined();
     expect(result.users).toBeUndefined();

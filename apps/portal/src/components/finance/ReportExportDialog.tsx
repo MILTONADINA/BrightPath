@@ -130,7 +130,7 @@ export function ReportExportDialog({
               </Box>
             </Box>
           )}
-          {invoicesError && (
+          {Boolean(invoicesError) && (
             <Box role="alert" sx={{ borderRadius: 1, bgcolor: "error.light", p: 1.5 }}>
               <Box component="p" sx={{ fontSize: "0.875rem", mb: 1 }}>
                 Invoice data is unavailable. Export is blocked to prevent an incomplete report.
@@ -140,7 +140,7 @@ export function ReportExportDialog({
               </Button>
             </Box>
           )}
-          {paymentsError && (
+          {Boolean(paymentsError) && (
             <Box role="alert" sx={{ borderRadius: 1, bgcolor: "error.light", p: 1.5 }}>
               <Box component="p" sx={{ fontSize: "0.875rem", mb: 1 }}>
                 Payment data is unavailable. Export is blocked to prevent an incomplete report.

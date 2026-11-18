@@ -1,76 +1,33 @@
-import '../../../core/offline/sync_attendance_commit.dart';
-import 'attendance_bulk_batches.dart';
+import '../../../core/api/api_client.dart';
+import '../data/attendance_configured_commit.dart';
+import '../data/attendance_configured_roster.dart';
 
-typedef AttendanceBulkPost = Future<Object?> Function(
-  String path,
-  Map<String, dynamic> body,
-);
+/// Online attendance save through the configured-session commit
+/// (BP-ATTENDANCE-CAPTURE-001). POST /attendance/records/bulk is refused by the
+/// server (BP-ATTENDANCE-BULK-001), so per-status batches are no longer sent:
+/// one complete roster intent is committed with its roster and policy version.
 
-final class AttendanceOnlineSaveAttempt {
-  final Object? error;
-  final int committedBatchCount;
-  final AttendanceReplayAnchor? replayAnchor;
-  final bool mismatchedRecordIdentity;
+/// GET through the app's authenticated NestJS transport.
+ConfiguredGet configuredGetFrom(ApiClient api) =>
+    (path, {query}) async =>
+        (await api.get<dynamic>(path, queryParameters: query)).data;
 
-  const AttendanceOnlineSaveAttempt({
-    required this.error,
-    required this.committedBatchCount,
-    required this.replayAnchor,
-    required this.mismatchedRecordIdentity,
-  });
+/// POST through the app's authenticated NestJS transport.
+ConfiguredPost configuredPostFrom(ApiClient api) =>
+    (path, body) async => (await api.post<dynamic>(path, data: body)).data;
 
-  bool get completed => error == null;
-
-  bool get hasUnanchoredPartialCommit =>
-      !completed &&
-      committedBatchCount > 0 &&
-      (replayAnchor == null || mismatchedRecordIdentity);
-}
-
-Future<AttendanceOnlineSaveAttempt> postAttendanceBatches({
-  required AttendanceBulkPost post,
-  required String classId,
-  required String date,
-  required Map<String, List<String>> idsByStatus,
-}) async {
-  var committed = 0;
-  String? recordId;
-  AttendanceReplayAnchor? latestAnchor;
-  var mismatchedIdentity = false;
-  try {
-    for (final group in idsByStatus.entries) {
-      for (final studentIds in attendanceBulkBatches(group.value)) {
-        final response = await post('/attendance/records/bulk', {
-          'classId': classId,
-          'date': date,
-          'studentIds': studentIds,
-          'status': group.key,
-        });
-        committed++;
-        final anchor = attendanceReplayAnchorFromBulkResponse(response);
-        if (anchor == null) {
-          latestAnchor = null;
-        } else if (recordId != null && recordId != anchor.recordId) {
-          latestAnchor = null;
-          mismatchedIdentity = true;
-        } else {
-          recordId = anchor.recordId;
-          latestAnchor = anchor;
-        }
-      }
-    }
-    return AttendanceOnlineSaveAttempt(
-      error: null,
-      committedBatchCount: committed,
-      replayAnchor: latestAnchor,
-      mismatchedRecordIdentity: mismatchedIdentity,
-    );
-  } catch (error) {
-    return AttendanceOnlineSaveAttempt(
-      error: error,
-      committedBatchCount: committed,
-      replayAnchor: latestAnchor,
-      mismatchedRecordIdentity: mismatchedIdentity,
-    );
-  }
+/// Builds the complete intent (throws [StateError] when a learner is unmarked
+/// or a status is not enabled) and commits it once.
+Future<AttendanceCommitOutcome> commitAttendanceOnline({
+  required ConfiguredPost post,
+  required ConfiguredAttendanceRoster roster,
+  required Map<String, String> attendance,
+  required String intentId,
+}) {
+  final intent = buildAttendanceCommitIntent(
+    roster: roster,
+    attendance: attendance,
+    intentId: intentId,
+  );
+  return postAttendanceCommit(post: post, intent: intent);
 }

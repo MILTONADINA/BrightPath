@@ -5,6 +5,11 @@ import {
   lockAndAssertInvoiceRelations,
   lockAndAssertPaymentRelations,
 } from './finance-exact-relation-guard.helper';
+import {
+  merchantIdentityMetadata,
+  recheckSchoolFeeMerchantBinding,
+} from './merchant-initiation-binding.guard';
+import type { MerchantIdentity } from '../organization/organization-merchant-binding.helper';
 
 /** Persist the webhook-reconcilable row after a MoMo request-to-pay succeeds. */
 export async function createMomoPendingPayment(
@@ -21,6 +26,8 @@ export async function createMomoPendingPayment(
     gateway: 'mtn' | 'airtel';
     reference: string;
     reservationToken: string;
+    /** FR-014: identity resolved by resolveSchoolFeeMerchantBinding. */
+    merchant: MerchantIdentity;
   },
 ): Promise<string> {
   const paymentDate = await currentPaymentDateForWrite(prisma, args.tenantId);
@@ -30,6 +37,12 @@ export async function createMomoPendingPayment(
       invoiceId: args.invoiceId,
       context: 'MoMo pending payment invoice',
     });
+    const merchant = await recheckSchoolFeeMerchantBinding(
+      tx,
+      args.tenantId,
+      args.organizationId,
+      args.merchant,
+    );
     const created = await tx.payments.create({
       data: {
         tenant_id: args.tenantId,
@@ -48,6 +61,7 @@ export async function createMomoPendingPayment(
         metadata: {
           initiated_by_user_id: args.payerUserId,
           reservation_token: args.reservationToken,
+          ...merchantIdentityMetadata(merchant),
         },
       },
       select: { id: true },

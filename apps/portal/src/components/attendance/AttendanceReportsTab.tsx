@@ -26,6 +26,7 @@ import { useClassAttendanceStats, useStudentAttendanceStats } from "@/hooks/useA
 import { useClassEnrollments } from "@/hooks/useEnrollments";
 import { Progress } from "@/components/ui/progress";
 import { exportToExcel } from "@/lib/excel-utils";
+import { ATTENDANCE_REGISTER_EXPORT_SOURCE } from "@/lib/cohort-exports/client-export-gate";
 import type { ClassSectionWithProgram } from "@/types/database";
 import { ErrorState } from "@/components/shared/ErrorState";
 
@@ -77,12 +78,15 @@ export function AttendanceReportsTab() {
 
     setIsExporting(true);
     try {
-      await exportToExcel(
+      // FR-010: with the cohort-export flag ON a loaded page is never saved as if it
+      // were a complete register; the gate refuses and no file is built (false).
+      const built = await exportToExcel(
         rows,
         `attendance-report-${className}`.replace(/\s+/g, "-"),
         "Attendance",
+        ATTENDANCE_REGISTER_EXPORT_SOURCE,
       );
-      toast.success("Attendance report exported");
+      if (built !== false) toast.success("Attendance report exported");
     } catch {
       toast.error("Failed to export attendance report");
     } finally {

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/ux/motion_scroll.dart';
 import '../../../l10n/l10n_context.dart';
 import '../providers/messages_providers.dart';
 import '../../../core/auth/auth_service.dart';
@@ -85,9 +87,7 @@ class _ConversationDetailScreenState
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(
-              context.l10n.couldNotSendMessage,
-            ),
+            content: Text(context.l10n.couldNotSendMessage),
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -112,27 +112,23 @@ class _ConversationDetailScreenState
   /// service can POST /messages with the resolved attachment URL independent of
   /// widget lifecycle. A fresh stable clientMessageId makes retries idempotent.
   Map<String, dynamic> _buildReconcileContext() => {
-        'conversationId': widget.conversationId,
-        'clientMessageId': newMessageClientId(),
-        'content': '',
-      };
+    'conversationId': widget.conversationId,
+    'clientMessageId': newMessageClientId(),
+    'content': '',
+  };
 
+  // Feature 40 FR-002: jumps instead of animating when the platform asks
+  // for reduced motion.
   void _scrollToBottom() {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_scrollController.hasClients) {
-        _scrollController.animateTo(
-          _scrollController.position.maxScrollExtent,
-          duration: const Duration(milliseconds: 300),
-          curve: Curves.easeOut,
-        );
-      }
-    });
+    if (!mounted) return;
+    scrollToEndAfterFrame(context, _scrollController);
   }
 
   @override
   Widget build(BuildContext context) {
-    final asyncMessagesState =
-        ref.watch(conversationMessagesStateProvider(widget.conversationId));
+    final asyncMessagesState = ref.watch(
+      conversationMessagesStateProvider(widget.conversationId),
+    );
     final authState = ref.watch(authProvider);
     final currentUserId = authState.user?.id ?? '';
     final messagesState =

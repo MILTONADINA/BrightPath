@@ -49,7 +49,7 @@
   "selectAssessmentLabel": "Yan ìdánwò", "noStudentsEnrolled": "Kò sí akẹ́kọ̀ọ́ tí a forúkọsílẹ̀",
   "selectClass": "Yan kíláàsì", "noAssessmentsForClass": "Kò sí ìdánwò fún kíláàsì yìí",
   "assessmentOption": "{name} ({subject}ó pọ̀jù: {maxMarks})", "studentsGraded": "Akẹ́kọ̀ọ́ {filledCount} nínú {totalCount} ni a ti fún ní máàkì",
-  "saveGrades": "Fipamọ́ àwọn máàkì", "addRemarks": "Ṣàfikún àlàyé",
+  "saveGrades": "Fipamọ́ àwọn máàkì", "addRemarks": "Ṣàfikún àlàyé", "gradeNotEntered": "Kò tíì wọlé",
   "optionalRemarks": "Àlàyé àṣàyàn...", "mondayShort": "Ajé",
   "tuesdayShort": "Ìsẹ́g", "wednesdayShort": "Ọjọ́r",
   "thursdayShort": "Ọjọ́b", "fridayShort": "Ẹtì",

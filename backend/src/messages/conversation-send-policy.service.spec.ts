@@ -12,6 +12,8 @@ describe('ConversationSendPolicyService', () => {
     user_roles: { findMany: jest.Mock };
     communication_role_permissions: { findMany: jest.Mock };
     conversation_participants: { findMany: jest.Mock };
+    comm_user_blocks: { findMany: jest.Mock };
+    comm_moderation_restrictions: { findMany: jest.Mock };
     $queryRaw: jest.Mock;
   };
   let settings: { getSettings: jest.Mock };
@@ -36,6 +38,10 @@ describe('ConversationSendPolicyService', () => {
           .fn()
           .mockResolvedValue([{ id: 'participant-1', user_id: 'recipient-1' }]),
       },
+      // FR-001: no active block between the sender and the recipient.
+      comm_user_blocks: { findMany: jest.fn().mockResolvedValue([]) },
+      // FR-010: no conversation_send moderation restriction is in force.
+      comm_moderation_restrictions: { findMany: jest.fn().mockResolvedValue([]) },
       $queryRaw: jest.fn(async (query: { strings?: readonly string[] }) => {
         const sql = query.strings?.join(' ') ?? '';
         return sql.includes('INSERT INTO public.rate_limit')
@@ -53,6 +59,8 @@ describe('ConversationSendPolicyService', () => {
     service = new ConversationSendPolicyService(
       prisma as unknown as PrismaService,
       settings as unknown as CommunicationSettingsService,
+      // FR-024: these cases exercise the checks after a granted capability.
+      { isGranted: () => Promise.resolve(true) },
     );
   });
 
@@ -105,7 +113,7 @@ describe('ConversationSendPolicyService', () => {
 
     await expect(
       service.assertCanSend('conversation-1', 'admin-1', 'tenant-1'),
-    ).resolves.toBeUndefined();
+    ).resolves.toEqual(new Set());
     expect(prisma.communication_role_permissions.findMany).toHaveBeenCalledWith(
       {
         where: { tenant_id: 'tenant-1' },
@@ -142,7 +150,7 @@ describe('ConversationSendPolicyService', () => {
 
     await expect(
       service.assertCanSend('conversation-1', 'parent-1', 'tenant-1'),
-    ).resolves.toBeUndefined();
+    ).resolves.toEqual(new Set());
     const relationshipQuery = prisma.$queryRaw.mock.calls
       .map(([query]) => query)
       .find(
@@ -213,7 +221,7 @@ describe('ConversationSendPolicyService', () => {
 
     await expect(
       service.assertCanSend('conversation-1', 'nurse-1', 'tenant-1'),
-    ).resolves.toBeUndefined();
+    ).resolves.toEqual(new Set());
     expect(settings.getSettings).not.toHaveBeenCalled();
     expect(prisma.$queryRaw).not.toHaveBeenCalled();
   });
@@ -233,7 +241,7 @@ describe('ConversationSendPolicyService', () => {
 
     await expect(
       service.assertCanSend('conversation-1', 'class-teacher-1', 'tenant-1'),
-    ).resolves.toBeUndefined();
+    ).resolves.toEqual(new Set());
   });
 
   it('does not let a secondary parent role erase independent staff messaging reachability', async () => {
@@ -246,7 +254,7 @@ describe('ConversationSendPolicyService', () => {
 
     await expect(
       service.assertCanSend('conversation-1', 'nurse-parent-1', 'tenant-1'),
-    ).resolves.toBeUndefined();
+    ).resolves.toEqual(new Set());
     expect(settings.getSettings).not.toHaveBeenCalled();
     expect(prisma.$queryRaw).not.toHaveBeenCalled();
   });
@@ -270,6 +278,39 @@ describe('ConversationSendPolicyService', () => {
         'tenant-1',
       ),
     ).resolves.toBeUndefined();
+    expect(prisma.$queryRaw).not.toHaveBeenCalled();
+  });
+
+  it('FR-001 US-09.1: a block in a group suppresses that recipient only and the send proceeds', async () => {
+    prisma.conversation_participants.findMany.mockResolvedValue([
+      { id: 'participant-1', user_id: 'recipient-1' },
+      { id: 'participant-2', user_id: 'recipient-2' },
+    ]);
+    recipientRows = [
+      { user_id: 'recipient-1', role: 'teacher' },
+      { user_id: 'recipient-2', role: 'teacher' },
+    ];
+    prisma.comm_user_blocks.findMany.mockResolvedValue([
+      { blocker_id: 'recipient-1', blockee_id: 'sender-1' },
+    ]);
+
+    const suppressed = await service.assertCanSend(
+      'conversation-1',
+      'sender-1',
+      'tenant-1',
+    );
+
+    expect([...suppressed]).toEqual(['recipient-1']);
+  });
+
+  it('BP-COMMS-BLOCK-AC-001: refuses a send to a recipient the sender blocks, before any slot is claimed', async () => {
+    prisma.comm_user_blocks.findMany.mockResolvedValue([
+      { blocker_id: 'sender-1', blockee_id: 'recipient-1' },
+    ]);
+
+    await expect(
+      service.assertCanSend('conversation-1', 'sender-1', 'tenant-1'),
+    ).rejects.toThrow('MESSAGE_RECIPIENT_UNAVAILABLE');
     expect(prisma.$queryRaw).not.toHaveBeenCalled();
   });
 });

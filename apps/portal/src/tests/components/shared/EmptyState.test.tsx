@@ -39,7 +39,7 @@ import {
   PermissionEmptyState,
 } from '@/components/shared/EmptyState';
 
-const MockIcon = ({ sx, 'aria-hidden': ariaHidden }: any) => (
+const MockIcon = ({ 'aria-hidden': ariaHidden }: any) => (
   <svg data-testid="empty-icon" aria-hidden={ariaHidden} />
 );
 

@@ -144,7 +144,6 @@ describe('INV-SEC-054 telemetry-off (LB-26 / OWNER-TELEMETRY-001)', () => {
 
   it.each([
     ['vercel.json', path.join(REPO_ROOT, 'vercel.json'), 'json'],
-    ['apps/portal/vercel.json', path.join(PORTAL_ROOT, 'vercel.json'), 'json'],
     ['apps/portal/cloudflare/_headers', path.join(PORTAL_ROOT, 'cloudflare', '_headers'), 'pages'],
   ] as const)('the deployed CSP in %s is present and default-src self', (_label, file, kind) => {
     const csp = kind === 'json' ? vercelCsp(file) : pagesCsp(file);

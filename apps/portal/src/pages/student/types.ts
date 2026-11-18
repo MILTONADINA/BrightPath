@@ -14,6 +14,8 @@
  */
 
 export type StudentAssignmentSubmissionStatus =
+  // assignment_submissions.status column default (schema.prisma)
+  | "draft"
   | "pending"
   | "in_progress"
   | "submitted"

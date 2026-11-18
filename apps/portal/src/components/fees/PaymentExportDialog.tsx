@@ -78,8 +78,7 @@ export function PaymentExportDialog({ open, onOpenChange }: PaymentExportDialogP
             students: undefined,
           }));
 
-      await exportPayments(exportData);
-      toast.success(`Exported ${payments.length} payment(s)`);
+      if ((await exportPayments(exportData)) !== false) toast.success(`Exported ${payments.length} payment(s)`);
       onOpenChange(false);
 
       // Reset filters

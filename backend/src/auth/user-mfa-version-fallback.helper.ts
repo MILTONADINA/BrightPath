@@ -1,4 +1,3 @@
-import { PrismaService } from '../prisma/prisma.service';
 import { createHash } from 'crypto';
 
 /**
@@ -18,12 +17,6 @@ import { createHash } from 'crypto';
  * valid after a secret change.
  */
 export const MFA_FACTOR_DEFAULT_VERSION = 1;
-
-export interface VerifiedMfaFactor {
-  id: string;
-  version: number;
-  verified_at: Date | null;
-}
 
 /**
  * Applied-schema generation surrogate.
@@ -46,36 +39,4 @@ export function deriveAppliedMfaFactorVersion(
     .update(updatedAt?.toISOString() ?? '')
     .digest();
   return digest.readUIntBE(0, 6) || MFA_FACTOR_DEFAULT_VERSION;
-}
-
-/** The verified, enabled factor derived only from columns in the applied schema. */
-export async function loadVerifiedMfaFactor(
-  prisma: Pick<PrismaService, 'user_mfa'>,
-  userId: string,
-): Promise<VerifiedMfaFactor | null> {
-  const where = {
-    user_id: userId,
-    is_enabled: true,
-    verified_at: { not: null },
-  };
-  const factor = await prisma.user_mfa.findFirst({
-    where,
-    select: {
-      id: true,
-      verified_at: true,
-      secret_encrypted: true,
-      updated_at: true,
-    },
-  });
-  return factor
-    ? {
-        id: factor.id,
-        verified_at: factor.verified_at,
-        version: deriveAppliedMfaFactorVersion(
-          factor.id,
-          factor.secret_encrypted,
-          factor.updated_at,
-        ),
-      }
-    : null;
 }

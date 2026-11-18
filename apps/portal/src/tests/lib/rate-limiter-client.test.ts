@@ -57,7 +57,7 @@ describe('ClientRateLimiter', () => {
       delete store[key];
     });
 
-    vi.mocked(secureStorage.clear).mockImplementation(async (prefix: string) => {
+    vi.mocked(secureStorage.clear).mockImplementation(async (prefix = "") => {
       for (const k of Object.keys(store)) {
         if (k.startsWith(prefix)) delete store[k];
       }

@@ -10,7 +10,6 @@
  * provider it owns (backend/src/communication/sms).
  */
 
-import { } from "@/lib/auth/supabase-client"; // auth only
 import { backendApi } from "@/lib/api/backendApi";
 import { prodConsole } from "@/lib/production-logger";
 

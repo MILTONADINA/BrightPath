@@ -1,10 +1,10 @@
-import { InvitationsController } from './invitations.controller';
+import { InvitationReissueController } from './invitation-reissue.controller';
 import { OnboardingInvitationsController } from './onboarding-invitations.controller';
 
 /**
  * Documented status codes for the 72-hour invitation endpoints. The DTO now
- * rejects any expires_in_hours other than 72 with 400, and resend can answer
- * 400/404/409, so the published OpenAPI responses must say so.
+ * rejects any expires_in_hours other than 72 with 400, and re-issue (revoke plus a
+ * new invitation, FR-009) can answer 400/404/409/429, so the published OpenAPI responses must say so.
  */
 function documentedStatusCodes(handler: object): string[] {
   const responses = Reflect.getMetadata('swagger/apiResponse', handler) as
@@ -13,34 +13,39 @@ function documentedStatusCodes(handler: object): string[] {
 }
 
 describe('invitation endpoints OpenAPI responses', () => {
-  it('POST /onboarding/invitations documents 400 for the fixed 72-hour window', () => {
-    expect(
-      documentedStatusCodes(
-        OnboardingInvitationsController.prototype.createInvitation,
-      ),
-    ).toContain('400');
-  });
-
-  it('POST /onboarding/invitations documents 409 for a duplicate or conflicting invitation', () => {
-    expect(
-      documentedStatusCodes(
-        OnboardingInvitationsController.prototype.createInvitation,
-      ),
-    ).toContain('409');
-  });
-
-  it('POST /invitations/:id/resend documents what 200 means: re-issued, with success=false if the email was not delivered', () => {
-    const responses = Reflect.getMetadata(
+  // O-21-2 (DECIDED 2026-10-09): legacy plaintext-token issue is server-denied
+  // with the one disabled-operation 404 before any validation or read, so it
+  // can never answer the 400 (72-hour window) or 409 (duplicate) it used to
+  // document. Issue lives on POST /identity/invitations (feature 21).
+  it('POST /onboarding/invitations documents the disabled 404 and no 400/409 it can never answer', () => {
+    const classResponses = Reflect.getMetadata(
       'swagger/apiResponse',
-      InvitationsController.prototype.resend,
-    ) as Record<string, { description?: string }>;
-    const description = responses['200']?.description ?? '';
-    expect(description).toMatch(/success/);
-    expect(description).toMatch(/notification_error/);
+      OnboardingInvitationsController,
+    ) as Record<string, unknown> | undefined;
+    expect(Object.keys(classResponses ?? {})).toContain('404');
+    const codes = documentedStatusCodes(
+      OnboardingInvitationsController.prototype.createInvitation,
+    );
+    expect(codes).not.toContain('400');
+    expect(codes).not.toContain('409');
   });
 
-  it('POST /invitations/:id/resend documents 400, 404 and 409', () => {
-    const codes = documentedStatusCodes(InvitationsController.prototype.resend);
-    expect(codes).toEqual(expect.arrayContaining(['200', '400', '404', '409']));
+  it('POST /onboarding/invitations refuses with RELEASE.OPERATION.DISABLED before any read', () => {
+    let thrown: unknown;
+    try {
+      OnboardingInvitationsController.prototype.createInvitation.call({});
+    } catch (error) {
+      thrown = error;
+    }
+    expect(thrown).toMatchObject({ code: 'RELEASE.OPERATION.DISABLED' });
+  });
+
+  it('POST /invitations/:id/reissue documents 200, 400, 404, 409 and 429', () => {
+    const codes = documentedStatusCodes(
+      InvitationReissueController.prototype.reissue,
+    );
+    expect(codes).toEqual(
+      expect.arrayContaining(['200', '400', '404', '409', '429']),
+    );
   });
 });

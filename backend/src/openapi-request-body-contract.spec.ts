@@ -14,6 +14,7 @@ import { StorageService } from './storage/storage.service';
 import { StorageFilesService } from './storage/storage-files.service';
 import { SupabaseGuard } from './auth/supabase.guard';
 import { RolesGuard } from './auth/roles.guard';
+import { LmsCapabilityGuard } from './lms/lms-capability.guard';
 
 describe('OpenAPI request-body contracts', () => {
   async function document() {
@@ -37,6 +38,10 @@ describe('OpenAPI request-body contracts', () => {
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
       .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      // Document generation only: the LMS capability guard
+      // is exercised in lms/lms-capability.guard.spec.ts.
+      .overrideGuard(LmsCapabilityGuard)
       .useValue({ canActivate: () => true })
       .compile();
     const app = moduleRef.createNestApplication();

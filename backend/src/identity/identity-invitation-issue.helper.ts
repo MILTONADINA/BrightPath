@@ -1,0 +1,205 @@
+import { ConflictException, ForbiddenException } from '@nestjs/common';
+import type { PrismaService } from '../prisma/prisma.service';
+import {
+  scopeCoversOrganization,
+  type ActorOrganizationScope,
+} from '../common/organization-scope.helper';
+import {
+  invitationExpiresAt,
+  requireIdentityCeremonyConfig,
+} from './identity-ceremony.config';
+import {
+  assertInvitationQuota,
+  invitationNotIssued,
+} from './identity-invitation-issue-policy.helper';
+import {
+  digestInvitationContact,
+  hashInvitationToken,
+  issueInvitationToken,
+} from './identity-invitation-token.helper';
+import type { InvitationPolicyPorts } from './identity-invitation.ports';
+import {
+  isUniqueViolation,
+  relationshipRequestDigest,
+} from './learner-relationship-write.helper';
+import type {
+  IdentityInvitationIssueDto,
+  IdentityInvitationIssuedDto,
+} from './dto/identity-invitation.dto';
+
+/**
+ * US-21.2 / FR-020 / FR-025: issue one hashed, scope-bound pending invitation.
+ * Order: configuration, scope, ceiling, separation of duty, replay, quota —
+ * all before any row or notification exists. The row and its audit fact
+ * commit together; a delivery failure withdraws the pending row so it never
+ * lingers (FR-020). Every refusal a caller sees is identity-neutral.
+ */
+export interface InvitationIssueContext {
+  tenantId: string;
+  actorUserId: string;
+  scope: ActorOrganizationScope;
+  now: Date;
+}
+
+export interface InvitationIssueDeps {
+  prisma: PrismaService;
+  ports: InvitationPolicyPorts;
+}
+
+function view(row: {
+  id: string;
+  state: string;
+  expires_at: Date;
+  version: number;
+}): IdentityInvitationIssuedDto {
+  return {
+    id: row.id,
+    state: row.state,
+    expires_at: row.expires_at.toISOString(),
+    version: row.version,
+  };
+}
+
+export async function issueIdentityInvitation(
+  deps: InvitationIssueDeps,
+  ctx: InvitationIssueContext,
+  body: IdentityInvitationIssueDto,
+): Promise<IdentityInvitationIssuedDto> {
+  const config = requireIdentityCeremonyConfig();
+  if (!scopeCoversOrganization(ctx.scope, body.organization_id)) {
+    throw new ForbiddenException('This action is not permitted.');
+  }
+  const policy = {
+    tenantId: ctx.tenantId,
+    inviterId: ctx.actorUserId,
+    organizationId: body.organization_id,
+    capabilityCeilingRef: body.capability_ceiling_ref,
+  };
+  if (!(await deps.ports.withinInviterCeiling(policy))) {
+    throw new ForbiddenException('This action is not permitted.');
+  }
+  if (!(await deps.ports.separationOfDutyClear(policy))) {
+    throw new ForbiddenException('This action is not permitted.');
+  }
+  const { intent_id, ...content } = body;
+  const digest = relationshipRequestDigest(
+    'invitation.issue',
+    ctx.actorUserId,
+    {
+      ...content,
+      contact_email: content.contact_email.trim().toLowerCase(),
+    },
+  );
+  const prior = await deps.prisma.identity_invitations.findFirst({
+    where: {
+      tenant_id: ctx.tenantId,
+      issued_by: ctx.actorUserId,
+      issue_intent_id: intent_id,
+    },
+    select: {
+      id: true,
+      state: true,
+      expires_at: true,
+      version: true,
+      request_digest: true,
+    },
+  });
+  if (prior) {
+    if (prior.request_digest !== digest) {
+      throw new ConflictException({
+        code: 'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST',
+        message: 'This intent is already bound to different request content.',
+      });
+    }
+    return view(prior);
+  }
+  await assertInvitationQuota(deps.prisma, {
+    tenantId: ctx.tenantId,
+    inviterId: ctx.actorUserId,
+    organizationId: body.organization_id,
+    now: ctx.now,
+  });
+  const token = issueInvitationToken();
+  const expiresAt = invitationExpiresAt(ctx.now, config);
+  let created: { id: string; state: string; expires_at: Date; version: number };
+  try {
+    created = await deps.prisma.$transaction(async (tx) => {
+      const row = await tx.identity_invitations.create({
+        data: {
+          tenant_id: ctx.tenantId,
+          organization_id: body.organization_id,
+          token_hash: hashInvitationToken(token),
+          intended_contact_digest: digestInvitationContact(body.contact_email),
+          capability_ceiling_ref: body.capability_ceiling_ref,
+          state: 'pending',
+          expires_at: expiresAt,
+          issued_by: ctx.actorUserId,
+          issue_intent_id: intent_id,
+          request_digest: digest,
+          version: 1,
+        },
+        select: { id: true, state: true, expires_at: true, version: true },
+      });
+      await tx.audit_logs.create({
+        data: {
+          tenant_id: ctx.tenantId,
+          user_id: ctx.actorUserId,
+          action: 'identity.invitation.issued',
+          resource_type: 'identity_invitation',
+          resource_id: row.id,
+          school_id: body.organization_id,
+          status: 'success',
+          changes: { version: 1 },
+        },
+      });
+      return row;
+    });
+  } catch (error) {
+    // Duplicate pending contact or a concurrent issue: one neutral answer.
+    if (isUniqueViolation(error)) throw invitationNotIssued();
+    throw error;
+  }
+  const delivered = await deps.ports.deliver({
+    tenantId: ctx.tenantId,
+    invitationId: created.id,
+    contactEmail: body.contact_email,
+    token,
+    expiresAt,
+  });
+  if (delivered !== 'sent') {
+    await withdrawUndelivered(deps.prisma, ctx, created.id);
+    throw invitationNotIssued();
+  }
+  return view(created);
+}
+
+/** FR-020: a pending invitation whose delivery failed never stays usable. */
+async function withdrawUndelivered(
+  prisma: PrismaService,
+  ctx: InvitationIssueContext,
+  invitationId: string,
+): Promise<void> {
+  await prisma.$transaction(async (tx) => {
+    const updated = await tx.identity_invitations.updateMany({
+      where: {
+        id: invitationId,
+        tenant_id: ctx.tenantId,
+        state: 'pending',
+        version: 1,
+      },
+      data: { state: 'withdrawn', version: 2, updated_at: new Date() },
+    });
+    if (updated.count !== 1) return;
+    await tx.audit_logs.create({
+      data: {
+        tenant_id: ctx.tenantId,
+        user_id: ctx.actorUserId,
+        action: 'identity.invitation.withdrawn',
+        resource_type: 'identity_invitation:delivery_failed',
+        resource_id: invitationId,
+        status: 'success',
+        changes: { version: 2 },
+      },
+    });
+  });
+}

@@ -31,6 +31,7 @@ readonly REQUIRED_MIGRATION_FILES=(
   supabase/migrations/tests/grade_revisions_withdrawal_assertions.test.mjs
   supabase/migrations/tests/grade_revisions_withdrawal_lock.test.mjs
   supabase/migrations/tests/grade_revisions_withdrawal_ledger_guard.test.mjs
+  supabase/migrations/tests/grant_store_truncate_guard.test.mjs
   supabase/migrations/tests/import_audit_outcome_unique.test.mjs
   supabase/migrations/tests/invitation_legacy_token_erasure.test.mjs
   supabase/migrations/tests/invitation_legacy_token_expiry.test.mjs
@@ -47,6 +48,7 @@ readonly REQUIRED_MIGRATION_FILES=(
   supabase/migrations/tests/r122_parental_consent_natural_key.test.mjs
   supabase/migrations/tests/r122_postgrest_privilege_boundaries.test.mjs
   supabase/migrations/tests/r123_boarding_organization_ownership.test.mjs
+  supabase/migrations/tests/release_authority_control_plane.test.mjs
   supabase/migrations/tests/r124_announcement_org_scope.test.mjs
   supabase/migrations/tests/r124_bulk_import_jobs.postgres.test.mjs
   supabase/migrations/tests/r124_currency_canonicalization.test.mjs

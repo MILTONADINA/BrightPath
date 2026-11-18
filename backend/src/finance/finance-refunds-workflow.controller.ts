@@ -24,6 +24,7 @@ import type { RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { ApproveRefundDto } from './dto/approve-refund.dto';
 import { requireTenantId } from '../common/require-tenant-id';
+import { LegacyFinanceWriterRoute } from '../finance-adjustments/legacy/legacy-finance-writer.decorator';
 
 @ApiTags('Finance')
 @ApiBearerAuth('supabase-jwt')
@@ -41,6 +42,7 @@ export class FinanceRefundsWorkflowController {
   @ApiResponse({ status: 400, description: 'Refund is not in pending status' })
   @ApiResponse({ status: 404, description: 'Refund not found' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @LegacyFinanceWriterRoute()
   async approveRefund(
     @Request() req: RoleScopedRequest,
     @Param('id', ParseUUIDPipe) id: string,
@@ -61,6 +63,7 @@ export class FinanceRefundsWorkflowController {
   @ApiResponse({ status: 400, description: 'Refund is not in pending status' })
   @ApiResponse({ status: 404, description: 'Refund not found' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @LegacyFinanceWriterRoute()
   async rejectRefund(
     @Request() req: RoleScopedRequest,
     @Param('id', ParseUUIDPipe) id: string,
@@ -83,6 +86,7 @@ export class FinanceRefundsWorkflowController {
   @ApiResponse({ status: 400, description: 'Refund is not in approved status' })
   @ApiResponse({ status: 404, description: 'Refund not found' })
   @Roles(UserRole.ADMIN, UserRole.FINANCE)
+  @LegacyFinanceWriterRoute()
   async processRefund(
     @Request() req: RoleScopedRequest,
     @Param('id', ParseUUIDPipe) id: string,
@@ -101,6 +105,7 @@ export class FinanceRefundsWorkflowController {
   @ApiResponse({ status: 200, description: 'Refund deleted' })
   @ApiResponse({ status: 404, description: 'Refund not found' })
   @Roles(UserRole.ADMIN)
+  @LegacyFinanceWriterRoute()
   async deleteRefund(
     @Request() req: RoleScopedRequest,
     @Param('id', ParseUUIDPipe) id: string,

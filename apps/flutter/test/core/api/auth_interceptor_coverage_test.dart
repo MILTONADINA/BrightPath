@@ -1,7 +1,7 @@
 // ignore_for_file: invalid_use_of_protected_member
 /// Coverage for AuthInterceptor (lib/core/api/auth_interceptor.dart).
 ///
-/// AuthInterceptor.onRequest attaches a Bearer token from secure storage.
+/// AuthInterceptor.onRequest attaches a Bearer token from the session authority.
 /// AuthInterceptor.onError handles 401 token refresh via Supabase and captures
 /// 5xx errors to Sentry.
 ///
@@ -21,8 +21,12 @@ library;
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:brightpath/core/api/auth_interceptor.dart';
+import 'package:brightpath/core/auth/native_custody_activation.dart';
+import 'package:brightpath/core/auth/native_session_authority.dart';
+import 'package:brightpath/core/auth/refresh_only_session.dart';
 import 'package:brightpath/core/offline/sync_operation.dart';
 import 'package:brightpath/core/offline/sync_replay_scope.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show Session, User;
 
 import '../../helpers/fake_secure_storage.dart';
 
@@ -30,6 +34,31 @@ import '../../helpers/fake_secure_storage.dart';
 /// actual refresh fires and introduce a delay so concurrent 401s overlap.
 /// Returning null keeps the test Supabase-/network-free: the interceptor then
 /// runs the local-clear branch (signOut throws and is swallowed).
+NativeSessionAuthority _memoryAuthority(
+  FakeSecureStorage storage,
+  String accessToken,
+) {
+  final authority = NativeSessionAuthority(
+    storage,
+    activation: NativeCustodyActivation.enabledForTesting,
+    authClient: () => null,
+  );
+  authority.adoptSession(
+    Session(
+      accessToken: accessToken,
+      tokenType: 'bearer',
+      user: const User(
+        id: 'user-1',
+        appMetadata: {},
+        userMetadata: {},
+        aud: 'authenticated',
+        createdAt: '2026-01-01T00:00:00Z',
+      ),
+    ),
+  );
+  return authority;
+}
+
 class _CountingAuthInterceptor extends AuthInterceptor {
   _CountingAuthInterceptor(super.storage, super.dio);
 
@@ -138,10 +167,13 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('AuthInterceptor.onRequest', () {
-    test('attaches Bearer token when access_token is present', () async {
+    test('attaches Bearer token from the session authority', () async {
       final storage = FakeSecureStorage();
-      storage.seed('access_token', 'jwt-abc-123');
-      final interceptor = AuthInterceptor(storage, Dio());
+      final interceptor = AuthInterceptor(
+        storage,
+        Dio(),
+        authority: _memoryAuthority(storage, 'jwt-abc-123'),
+      );
 
       final options = RequestOptions(path: '/me');
       final handler = _SpyRequestHandler();
@@ -169,8 +201,11 @@ void main() {
 
     test('forwards the same RequestOptions instance to handler.next', () async {
       final storage = FakeSecureStorage();
-      storage.seed('access_token', 'token-xyz');
-      final interceptor = AuthInterceptor(storage, Dio());
+      final interceptor = AuthInterceptor(
+        storage,
+        Dio(),
+        authority: _memoryAuthority(storage, 'token-xyz'),
+      );
 
       final options = RequestOptions(path: '/items', method: 'POST');
       final handler = _SpyRequestHandler();
@@ -184,8 +219,11 @@ void main() {
 
     test('binds every composite replay request to its queued owner', () async {
       final storage = FakeSecureStorage();
-      storage.seed('access_token', 'token-xyz');
-      final interceptor = AuthInterceptor(storage, Dio());
+      final interceptor = AuthInterceptor(
+        storage,
+        Dio(),
+        authority: _memoryAuthority(storage, 'token-xyz'),
+      );
       final options = RequestOptions(path: '/files/upload-url', method: 'POST');
       final handler = _SpyRequestHandler();
       final operation = SyncOperation(
@@ -300,11 +338,19 @@ void main() {
         () async {
       // Background-isolate safe path: the SDK refresh throws (Supabase not
       // initialized), then the raw-HTTP refresh returns null early because no
-      // refresh_token is stored (NO network call). The interceptor then clears
-      // the stored tokens and forwards the error.
+      // No refresh credential is stored (NO network call). The interceptor
+      // then clears the adapter entry and forwards the error.
       final storage = FakeSecureStorage();
-      storage.seed('access_token', 'expired-jwt');
-      final interceptor = AuthInterceptor(storage, Dio());
+      storage.seed(nativeSessionPersistKey(), 'expired-session');
+      final interceptor = AuthInterceptor(
+        storage,
+        Dio(),
+        authority: NativeSessionAuthority(
+          storage,
+          activation: NativeCustodyActivation.enabledForTesting,
+          authClient: () => null,
+        ),
+      );
 
       final err = _dioError(path: '/secure', statusCode: 401);
       final handler = _SpyErrorHandler();
@@ -313,7 +359,7 @@ void main() {
       await handler.future.then<void>((_) {}, onError: (_) {});
 
       expect(handler.nextError, same(err));
-      expect(await storage.read(key: 'access_token'), isNull);
+      expect(await storage.read(key: nativeSessionPersistKey()), isNull);
     });
 
     test('exactly-500 boundary still triggers Sentry capture branch', () async {
@@ -347,8 +393,6 @@ void main() {
   group('AuthInterceptor.onError — concurrent refresh mutex', () {
     test('two concurrent 401s trigger exactly one refresh', () async {
       final storage = FakeSecureStorage();
-      storage.seed('access_token', 'expired-jwt');
-      storage.seed('refresh_token', 'rotating-refresh');
       final interceptor = _CountingAuthInterceptor(storage, Dio());
 
       final errA = _dioError(path: '/secure-a', statusCode: 401);
@@ -378,8 +422,6 @@ void main() {
     test('a later 401 after the first refresh settles can refresh again',
         () async {
       final storage = FakeSecureStorage();
-      storage.seed('access_token', 'expired-jwt');
-      storage.seed('refresh_token', 'rotating-refresh');
       final interceptor = _CountingAuthInterceptor(storage, Dio());
 
       // First 401 — completes fully before the second is issued.
@@ -388,9 +430,6 @@ void main() {
       interceptor.onError(errA, handlerA);
       await handlerA.future.then<void>((_) {}, onError: (_) {});
 
-      // Re-seed (first refresh cleared tokens) and fire a fresh, non-overlapping
-      // 401: because the shared Future was cleared on completion, this refreshes.
-      storage.seed('refresh_token', 'rotating-refresh-2');
       final errB = _dioError(path: '/secure-b', statusCode: 401);
       final handlerB = _SpyErrorHandler();
       interceptor.onError(errB, handlerB);

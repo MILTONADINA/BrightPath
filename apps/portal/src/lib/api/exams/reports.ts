@@ -147,7 +147,8 @@ export interface AssessmentFormData {
     max_marks: number;
     weight: number;
     due_date: string;
-    term_id: string;
+    /** CreateAssessmentDto.term_id is @IsOptional (nullable column). */
+    term_id?: string;
     // Optional FK linkage — the teacher Create flow supplies these so the new
     // assessment is tied to a subject + class section. Both map to NULLABLE
     // @IsOptional @IsUUID DTO fields (subject_id / class_section_id), so they

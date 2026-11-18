@@ -1,6 +1,6 @@
 import { ConflictException } from '@nestjs/common';
 import { isValidIanaTimezone } from '../common/decorators/is-iana-timezone.decorator';
-import { PLATFORM_DEFAULT_CURRENCY } from './currency-default';
+import { explicitCurrencyOrNull } from './currency-default';
 import {
   fixedMoneyFromMinorUnits,
   minorUnitsFromMoney,
@@ -59,7 +59,7 @@ export function mapPlatformInvoiceRows(
       tenant_name: tenant?.name ?? '',
       invoice_number: row.invoice_number,
       amount: fixedMoneyFromMinorUnits(amountMinor),
-      currency: row.currency ?? PLATFORM_DEFAULT_CURRENCY,
+      currency: explicitCurrencyOrNull(row.currency),
       status,
       due_date: row.due_date,
       ...(row.paid_at ? { paid_date: row.paid_at } : {}),

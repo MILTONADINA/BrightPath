@@ -141,7 +141,7 @@ describe('University API', () => {
 
   describe('createFaculty', () => {
     it('creates a new faculty', async () => {
-      const payload = { faculty_name: 'Faculty of Engineering', faculty_code: 'ENG' };
+      const payload = { organization_id: 'org-1', faculty_name: 'Faculty of Engineering', faculty_code: 'ENG' };
       const created = { id: 'f3', name: 'Faculty of Engineering', code: 'ENG', is_active: true };
       mockPost.mockResolvedValue({ data: created });
       const result = await createFaculty(payload);
@@ -297,10 +297,13 @@ describe('University API', () => {
 
   describe('fetchDeanCourseSections', () => {
     it('returns course sections under dean', async () => {
-      mockGet.mockResolvedValue({ data: [{ id: 'cs1', section_number: '001' }] });
+      mockGet.mockResolvedValue({
+        data: { items: [{ id: 'cs1', section_number: '001' }], total: 1, period: null },
+      });
       const result = await fetchDeanCourseSections('tenant-1');
       expect(mockGet).toHaveBeenCalledWith('/university/dean/sections');
-      expect(result[0].section_number).toBe('001');
+      expect(result.items[0].section_number).toBe('001');
+      expect(result.total).toBe(1);
     });
   });
 

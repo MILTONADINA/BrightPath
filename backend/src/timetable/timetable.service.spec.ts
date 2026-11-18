@@ -1657,6 +1657,8 @@ describe('TimetableService', () => {
   // ====================================================================
 
   describe('assignTeacher', () => {
+    // Grant-rewire review F4: the scope is the SchoolCapabilityGuard grant scope.
+    const GRANTED_SCOPE = { tenantWide: false, organizationIds: ['org-1'] };
     it('upserts the teacher↔subject↔class assignment in class_subjects (no junk entry)', async () => {
       mockPrismaService.staff.findFirst.mockResolvedValue({ id: 'staff-1' });
       mockPrismaService.class_sections.findFirst.mockResolvedValue({
@@ -1671,7 +1673,7 @@ describe('TimetableService', () => {
       const result = await service.assignTeacher(
         'tenant-1',
         { userId: 'user-1', subjectId: 'sub-1', classId: 'cs-1' },
-        'user-1',
+        GRANTED_SCOPE,
       );
 
       expect(result.teacher_id).toBe('user-1');
@@ -1721,7 +1723,7 @@ describe('TimetableService', () => {
         service.assignTeacher(
           'tenant-1',
           { userId: 'user-1', subjectId: 'sub-1', classId: 'cs-1' },
-          'user-1',
+          GRANTED_SCOPE,
         ),
       ).rejects.toThrow(NotFoundException);
       expect(mockPrismaService.class_subjects.upsert).not.toHaveBeenCalled();
@@ -1741,7 +1743,7 @@ describe('TimetableService', () => {
         service.assignTeacher(
           'tenant-1',
           { userId: 'user-1', subjectId: 'sub-1', classId: 'foreign-cs' },
-          'user-1',
+          GRANTED_SCOPE,
         ),
       ).rejects.toThrow('Class section not found');
       expect(mockPrismaService.class_subjects.upsert).not.toHaveBeenCalled();
@@ -1758,7 +1760,7 @@ describe('TimetableService', () => {
         service.assignTeacher(
           'tenant-1',
           { userId: 'user-1', subjectId: 'foreign-sub', classId: 'cs-1' },
-          'user-1',
+          GRANTED_SCOPE,
         ),
       ).rejects.toThrow('Subject not found');
       expect(mockPrismaService.class_subjects.upsert).not.toHaveBeenCalled();

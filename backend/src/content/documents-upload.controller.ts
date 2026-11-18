@@ -22,6 +22,8 @@ import {
   getSchemaPath,
   ApiUnauthorizedResponse,
   ApiForbiddenResponse,
+  ApiConflictResponse,
+  ApiUnsupportedMediaTypeResponse,
 } from '@nestjs/swagger';
 import {
   DocumentsUploadService,
@@ -38,6 +40,8 @@ import {
   DocumentResponseDto,
 } from './dto/document-response.dto';
 import { requireActorId } from '../common/require-actor-id';
+import { UploadAdmissionGuard } from '../common/guards/upload-admission.guard';
+import { LegacyFilePath } from '../common/decorators/legacy-file-path.decorator';
 
 const WRITE_ROLES = [
   UserRole.ADMIN,
@@ -51,17 +55,28 @@ const WRITE_ROLES = [
 /**
  * DocumentsUploadController — multipart write endpoints for the
  * Document-Manager feature. Tenant is resolved from the JWT, never the client.
+ * Feature 79 FR-004: the service admits by DETECTED type; 415 for rejected
+ * content, 409 for a quarantined upload (never published or served inline).
  */
 @ApiTags('Documents')
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'Forbidden' })
+@ApiUnsupportedMediaTypeResponse({
+  description: 'SECURITY.CONTENT_TYPE.UNSUPPORTED: empty or unrecognised content',
+})
+@ApiConflictResponse({
+  description:
+    'SECURITY.FILE.NOT_USABLE: quarantined by detected type (awaiting safety check)',
+})
 @Controller('documents')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class DocumentsUploadController {
   constructor(private readonly service: DocumentsUploadService) {}
 
   @Post('upload-file')
+  @UseGuards(UploadAdmissionGuard)
+  @LegacyFilePath()
   @HttpCode(HttpStatus.OK)
   @Roles(...WRITE_ROLES)
   @UseInterceptors(FileInterceptor('file', MULTER_UPLOAD_LIMITS))
@@ -84,6 +99,7 @@ export class DocumentsUploadController {
   }
 
   @Post()
+  @LegacyFilePath()
   @HttpCode(HttpStatus.CREATED)
   @Roles(...WRITE_ROLES)
   @UseInterceptors(FileInterceptor('file', MULTER_UPLOAD_LIMITS))

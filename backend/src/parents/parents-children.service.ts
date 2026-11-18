@@ -1,16 +1,23 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
+import { liveGuardianLinkWhere } from './parents-live-learners.helper';
 
 @Injectable()
 export class ParentsChildrenService {
   constructor(private prisma: PrismaService) {}
+
+  private live(tenantId: string, parentId: string, orgIds?: string[]) {
+    return liveGuardianLinkWhere(this.prisma, tenantId, parentId, orgIds);
+  }
 
   async getParentChildren(
     tenantId: string,
     parentId: string,
     organizationIds?: string[],
   ) {
+    // FR-012: flag identity.relationships on -> only live guardian learners.
+    const live = await this.live(tenantId, parentId, organizationIds);
     const links = await this.prisma.student_guardians.findMany({
       // R128: filter soft-deleted children via the top-level relation where
       // (students is a to-ONE include — Prisma rejects a `where` inside it).
@@ -21,6 +28,7 @@ export class ParentsChildrenService {
         // on user_id (mirrors parents-consents.service's proven join).
         guardians: { user_id: parentId, tenant_id: tenantId },
         tenant_id: tenantId,
+        ...live,
         students: {
           deleted_at: null,
           ...(organizationIds
@@ -73,6 +81,8 @@ export class ParentsChildrenService {
     parentId: string,
     organizationIds?: string[],
   ) {
+    // FR-012: flag identity.relationships on -> only live guardian learners.
+    const live = await this.live(tenantId, parentId, organizationIds);
     const links = await this.prisma.student_guardians.findMany({
       // students:{deleted_at:null} drops links to soft-deleted children so a
       // withdrawn/removed student stops appearing in the parent's list.
@@ -83,6 +93,7 @@ export class ParentsChildrenService {
         // on user_id (mirrors parents-consents.service's proven join).
         guardians: { user_id: parentId, tenant_id: tenantId },
         tenant_id: tenantId,
+        ...live,
         students: {
           deleted_at: null,
           ...(organizationIds
@@ -110,6 +121,8 @@ export class ParentsChildrenService {
     parentId: string,
     organizationIds?: string[],
   ) {
+    // FR-012: flag identity.relationships on -> only live guardian learners.
+    const live = await this.live(tenantId, parentId, organizationIds);
     const links = await this.prisma.student_guardians.findMany({
       // R128: filter soft-deleted children via the top-level relation where
       // (students is a to-ONE include — Prisma rejects a `where` inside it).
@@ -120,6 +133,7 @@ export class ParentsChildrenService {
         // on user_id (mirrors parents-consents.service's proven join).
         guardians: { user_id: parentId, tenant_id: tenantId },
         tenant_id: tenantId,
+        ...live,
         // INV-TRUTH-004: qualify active children before take:500; filtering the
         // capped rows later let inactive links hide later active children.
         students: {

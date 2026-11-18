@@ -3,6 +3,7 @@
 //
 
 // ignore_for_file: unused_element
+import 'package:built_collection/built_collection.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -11,22 +12,26 @@ part 'update_lms_assignment_dto.g.dart';
 /// UpdateLmsAssignmentDto
 ///
 /// Properties:
-/// * [courseId]
+/// * [courseId] - Not an approved anchor: a value is refused with ASSIGNMENT_ANCHOR_INVALID.
 /// * [courseOfferingId]
 /// * [subjectId]
 /// * [classId]
 /// * [title]
 /// * [description]
 /// * [instructions]
-/// * [maxScore]
+/// * [maxScore] - Must be greater than 0; a zero or negative maximum is refused.
+/// * [submissionFormat]
 /// * [dueDate]
-/// * [allowLateSubmission]
-/// * [latePenaltyPercent]
-/// * [isPublished]
+/// * [allowLateSubmission] - Legacy wire field. Never read or written on the enabled path; true is refused with ASSIGNMENT_MUTABLE_POLICY_FIELD_FORBIDDEN.
+/// * [latePenaltyPercent] - Legacy wire field. A penalty exists only as an authorized consequence record; any value is refused.
+/// * [isPublished] - Legacy wire field. Publication is POST /lms/assignments/:id/publish; true is refused.
 /// * [createdBy]
+/// * [baseVersion] - Compare-and-set against the draft assignment_version.
 @BuiltValue()
 abstract class UpdateLmsAssignmentDto
     implements Built<UpdateLmsAssignmentDto, UpdateLmsAssignmentDtoBuilder> {
+  /// Not an approved anchor: a value is refused with ASSIGNMENT_ANCHOR_INVALID.
+  @Deprecated('courseId has been deprecated')
   @BuiltValueField(wireName: r'course_id')
   String? get courseId;
 
@@ -48,23 +53,38 @@ abstract class UpdateLmsAssignmentDto
   @BuiltValueField(wireName: r'instructions')
   String? get instructions;
 
+  /// Must be greater than 0; a zero or negative maximum is refused.
   @BuiltValueField(wireName: r'max_score')
   num? get maxScore;
+
+  @BuiltValueField(wireName: r'submission_format')
+  UpdateLmsAssignmentDtoSubmissionFormatEnum? get submissionFormat;
+  // enum submissionFormatEnum {  text_entry,  external_link,  file_upload,  online_quiz,  };
 
   @BuiltValueField(wireName: r'due_date')
   DateTime? get dueDate;
 
+  /// Legacy wire field. Never read or written on the enabled path; true is refused with ASSIGNMENT_MUTABLE_POLICY_FIELD_FORBIDDEN.
+  @Deprecated('allowLateSubmission has been deprecated')
   @BuiltValueField(wireName: r'allow_late_submission')
   bool? get allowLateSubmission;
 
+  /// Legacy wire field. A penalty exists only as an authorized consequence record; any value is refused.
+  @Deprecated('latePenaltyPercent has been deprecated')
   @BuiltValueField(wireName: r'late_penalty_percent')
   num? get latePenaltyPercent;
 
+  /// Legacy wire field. Publication is POST /lms/assignments/:id/publish; true is refused.
+  @Deprecated('isPublished has been deprecated')
   @BuiltValueField(wireName: r'is_published')
   bool? get isPublished;
 
   @BuiltValueField(wireName: r'created_by')
   String? get createdBy;
+
+  /// Compare-and-set against the draft assignment_version.
+  @BuiltValueField(wireName: r'base_version')
+  num? get baseVersion;
 
   UpdateLmsAssignmentDto._();
 
@@ -152,6 +172,15 @@ class _$UpdateLmsAssignmentDtoSerializer
         specifiedType: const FullType(num),
       );
     }
+    if (object.submissionFormat != null) {
+      yield r'submission_format';
+      yield serializers.serialize(
+        object.submissionFormat,
+        specifiedType: const FullType(
+          UpdateLmsAssignmentDtoSubmissionFormatEnum,
+        ),
+      );
+    }
     if (object.dueDate != null) {
       yield r'due_date';
       yield serializers.serialize(
@@ -185,6 +214,13 @@ class _$UpdateLmsAssignmentDtoSerializer
       yield serializers.serialize(
         object.createdBy,
         specifiedType: const FullType(String),
+      );
+    }
+    if (object.baseVersion != null) {
+      yield r'base_version';
+      yield serializers.serialize(
+        object.baseVersion,
+        specifiedType: const FullType(num),
       );
     }
   }
@@ -270,6 +306,15 @@ class _$UpdateLmsAssignmentDtoSerializer
           ) as num;
           result.maxScore = valueDes;
           break;
+        case r'submission_format':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              UpdateLmsAssignmentDtoSubmissionFormatEnum,
+            ),
+          ) as UpdateLmsAssignmentDtoSubmissionFormatEnum;
+          result.submissionFormat = valueDes;
+          break;
         case r'due_date':
           final valueDes = serializers.deserialize(
             value,
@@ -305,6 +350,13 @@ class _$UpdateLmsAssignmentDtoSerializer
           ) as String;
           result.createdBy = valueDes;
           break;
+        case r'base_version':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
+          result.baseVersion = valueDes;
+          break;
         default:
           unhandled.add(key);
           unhandled.add(value);
@@ -332,4 +384,29 @@ class _$UpdateLmsAssignmentDtoSerializer
     );
     return result.build();
   }
+}
+
+class UpdateLmsAssignmentDtoSubmissionFormatEnum extends EnumClass {
+  @BuiltValueEnumConst(wireName: r'text_entry')
+  static const UpdateLmsAssignmentDtoSubmissionFormatEnum textEntry =
+      _$updateLmsAssignmentDtoSubmissionFormatEnum_textEntry;
+  @BuiltValueEnumConst(wireName: r'external_link')
+  static const UpdateLmsAssignmentDtoSubmissionFormatEnum externalLink =
+      _$updateLmsAssignmentDtoSubmissionFormatEnum_externalLink;
+  @BuiltValueEnumConst(wireName: r'file_upload')
+  static const UpdateLmsAssignmentDtoSubmissionFormatEnum fileUpload =
+      _$updateLmsAssignmentDtoSubmissionFormatEnum_fileUpload;
+  @BuiltValueEnumConst(wireName: r'online_quiz')
+  static const UpdateLmsAssignmentDtoSubmissionFormatEnum onlineQuiz =
+      _$updateLmsAssignmentDtoSubmissionFormatEnum_onlineQuiz;
+
+  static Serializer<UpdateLmsAssignmentDtoSubmissionFormatEnum>
+  get serializer => _$updateLmsAssignmentDtoSubmissionFormatEnumSerializer;
+
+  const UpdateLmsAssignmentDtoSubmissionFormatEnum._(String name) : super(name);
+
+  static BuiltSet<UpdateLmsAssignmentDtoSubmissionFormatEnum> get values =>
+      _$updateLmsAssignmentDtoSubmissionFormatEnumValues;
+  static UpdateLmsAssignmentDtoSubmissionFormatEnum valueOf(String name) =>
+      _$updateLmsAssignmentDtoSubmissionFormatEnumValueOf(name);
 }

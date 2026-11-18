@@ -20,7 +20,7 @@ vi.mock('@/lib/production-logger', () => ({
 }));
 
 vi.mock('@/components/ui/card', () => ({
-  Card: ({ children, sx }: { children: React.ReactNode; sx?: object }) => <div data-testid="staff-card">{children}</div>,
+  Card: ({ children }: { children: React.ReactNode; sx?: object }) => <div data-testid="staff-card">{children}</div>,
 }));
 
 vi.mock('@/components/ui/badge', () => ({

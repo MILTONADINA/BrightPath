@@ -12,6 +12,8 @@ import {
   UpdateLogbookEntryInput,
 } from './tvet-logbook.service';
 import { TvetOrganizationCaller } from './tvet-organization-scope.helper';
+import { ApproveAttachmentDto } from './dto/approve-attachment.dto';
+import { StartAttachmentDto } from './dto/placement-plan.dto';
 
 /** Attachment/logbook delegation extracted from TvetService's public facade. */
 export class TvetAttachmentFacadeHelper {
@@ -62,43 +64,40 @@ export class TvetAttachmentFacadeHelper {
     id: string,
     tenantId: string,
     approverId: string,
+    input: ApproveAttachmentDto,
     caller?: TvetOrganizationCaller,
   ) {
-    return this.attachments.approveAttachment(id, tenantId, approverId, caller);
+    return this.attachments.approveAttachment(
+      id,
+      tenantId,
+      approverId,
+      input,
+      caller,
+    );
   }
 
   startAttachment(
     id: string,
     tenantId: string,
+    actorId: string,
+    input: StartAttachmentDto,
     caller?: TvetOrganizationCaller,
   ) {
-    return this.attachments.startAttachment(id, tenantId, caller);
-  }
-
-  completeAttachment(
-    id: string,
-    tenantId: string,
-    evaluationScore: number,
-    caller?: TvetOrganizationCaller,
-  ) {
-    return this.attachments.completeAttachment(
+    return this.attachments.startAttachment(
       id,
       tenantId,
-      evaluationScore,
+      actorId,
+      input,
       caller,
     );
   }
 
-  gradeAttachment(
-    id: string,
-    tenantId: string,
-    scores: {
-      industry_supervisor_score: number;
-      institution_assessor_score: number;
-    },
-    caller?: TvetOrganizationCaller,
-  ) {
-    return this.attachments.gradeAttachment(id, tenantId, scores, caller);
+  completeAttachment() {
+    return this.attachments.completeAttachment();
+  }
+
+  gradeAttachment() {
+    return this.attachments.gradeAttachment();
   }
 
   addLogbookEntry(

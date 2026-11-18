@@ -8,6 +8,8 @@ import {
   SyncableTable,
 } from './sync-helper.service';
 
+const TENANT_WIDE = { tenantWide: true, organizationIds: [] };
+
 describe('SyncHelperService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments]', () => {
   let service: SyncHelperService;
   let prisma: any;
@@ -79,7 +81,6 @@ describe('SyncHelperService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_
     expect(ALLOWED_SYNC_TABLES).toEqual([
       'attendance_records',
       'grades',
-      'clinic_visits',
       'security_rounds',
       'students',
       'classes',
@@ -94,7 +95,12 @@ describe('SyncHelperService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_
       'queries %s with tenant + since when since is provided',
       async (table) => {
         prisma.$queryRaw.mockResolvedValue([{ id: '1' }]);
-        const rows = await service.queryTableSafe(table, tenant, since);
+        const rows = await service.queryTableSafe(
+          table,
+          tenant,
+          since,
+          TENANT_WIDE,
+        );
         expect(rows).toEqual([{ id: '1' }]);
         expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
       },
@@ -104,7 +110,12 @@ describe('SyncHelperService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_
       'queries %s with tenant only when since is null',
       async (table) => {
         prisma.$queryRaw.mockResolvedValue([]);
-        const rows = await service.queryTableSafe(table, tenant, null);
+        const rows = await service.queryTableSafe(
+          table,
+          tenant,
+          null,
+          TENANT_WIDE,
+        );
         expect(rows).toEqual([]);
         expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
       },
@@ -126,7 +137,12 @@ describe('SyncHelperService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_
         .mockResolvedValueOnce(fullPage)
         .mockResolvedValueOnce(tailPage);
 
-      const rows = await service.queryTableSafe('students', tenant, since);
+      const rows = await service.queryTableSafe(
+        'students',
+        tenant,
+        since,
+        TENANT_WIDE,
+      );
 
       expect(rows).toHaveLength(512); // 500 + 12 — not capped at one page
       expect(prisma.$queryRaw).toHaveBeenCalledTimes(2);
@@ -137,6 +153,7 @@ describe('SyncHelperService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_
         'evil_drop_table',
         tenant,
         since,
+        TENANT_WIDE,
       );
       expect(rows).toEqual([]);
       expect(prisma.$queryRaw).not.toHaveBeenCalled();
@@ -145,7 +162,7 @@ describe('SyncHelperService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_
     it('forwards prisma rejections', async () => {
       prisma.$queryRaw.mockRejectedValue(new Error('connection lost'));
       await expect(
-        service.queryTableSafe('students', tenant, since),
+        service.queryTableSafe('students', tenant, since, TENANT_WIDE),
       ).rejects.toThrow('connection lost');
     });
   });
@@ -164,14 +181,24 @@ describe('SyncHelperService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_
           { id: 'gone-1' },
           { id: 'gone-2' },
         ]);
-        const ids = await service.queryTombstonesSafe(table, tenant, since);
+        const ids = await service.queryTombstonesSafe(
+          table,
+          tenant,
+          since,
+          TENANT_WIDE,
+        );
         expect(ids).toEqual(['gone-1', 'gone-2']);
         expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
       },
     );
 
     it('returns [] for a table with no soft-delete concept (subjects)', async () => {
-      const ids = await service.queryTombstonesSafe('subjects', tenant, since);
+      const ids = await service.queryTombstonesSafe(
+        'subjects',
+        tenant,
+        since,
+        TENANT_WIDE,
+      );
       expect(ids).toEqual([]);
       expect(prisma.$queryRaw).not.toHaveBeenCalled();
     });
@@ -183,7 +210,12 @@ describe('SyncHelperService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_
       prisma.$queryRaw
         .mockResolvedValueOnce(full)
         .mockResolvedValueOnce([{ id: 'tail-1' }]);
-      const ids = await service.queryTombstonesSafe('students', tenant, since);
+      const ids = await service.queryTombstonesSafe(
+        'students',
+        tenant,
+        since,
+        TENANT_WIDE,
+      );
       expect(ids).toHaveLength(501);
       expect(prisma.$queryRaw).toHaveBeenCalledTimes(2);
     });
@@ -210,7 +242,7 @@ describe('SyncHelperService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_
     const sqlOf = (mock: jest.Mock): string =>
       (mock.mock.calls[0][0] as string[]).join(' ');
 
-    it.each([['grades'], ['clinic_visits']] as const)(
+    it.each([['grades']] as const)(
       'soft-deletes %s via UPDATE ... SET deleted_at',
       async (table) => {
         await service.softDeleteSafe(table as SyncableTable, 'id-1', 't-1');

@@ -11,7 +11,12 @@ describe('assertAssessmentsAcceptGradeWrites', () => {
       $queryRaw: jest
         .fn()
         .mockResolvedValue([
-          { id: 'assessment-1', status: 'draft', max_marks: maxMarks },
+          {
+            id: 'assessment-1',
+            status: 'draft',
+            max_marks: maxMarks,
+            max_marks_exact: String(maxMarks),
+          },
         ]),
     }) as unknown as PrismaService;
 
@@ -67,7 +72,12 @@ describe('assertAssessmentsAcceptGradeWrites', () => {
       $queryRaw: jest
         .fn()
         .mockResolvedValue([
-          { id: 'assessment-1', status: 'released', max_marks: 100 },
+          {
+            id: 'assessment-1',
+            status: 'released',
+            max_marks: 100,
+            max_marks_exact: '100',
+          },
         ]),
     } as unknown as PrismaService;
     await expect(

@@ -57,10 +57,14 @@ export function useApproveAttachment() {
   const { profile } = useAuth();
 
   return useMutation({
-    mutationFn: async (id: string) => {
+    mutationFn: async ({ id, baseVersion, reason }: { id: string; baseVersion: number; reason: string }) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
       await requirePermission(profile.id, "update", "industry_attachments", id);
-      const { data } = await backendApi.post(`/tvet/attachments/${id}/approve`);
+      const { data } = await backendApi.post(`/tvet/attachments/${id}/approve`, {
+        intent_id: crypto.randomUUID(),
+        base_version: baseVersion,
+        reason,
+      });
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "industry_attachment.approved", entityType: "industry_attachment", entityId: id, details: { approved: true } });
       return (data?.data ?? data);
     },
@@ -78,7 +82,7 @@ export function useStartAttachment() {
     mutationFn: async (id: string) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
       await requirePermission(profile.id, "update", "industry_attachments", id);
-      const { data } = await backendApi.post(`/tvet/attachments/${id}/start`);
+      const { data } = await backendApi.post(`/tvet/attachments/${id}/start`, { intent_id: crypto.randomUUID() });
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "industry_attachment.started", entityType: "industry_attachment", entityId: id, details: { started: true } });
       return (data?.data ?? data);
     },

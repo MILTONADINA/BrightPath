@@ -46,6 +46,7 @@ export const DropdownMenuTrigger = ({
 }: {
   children: React.ReactNode;
   asChild?: boolean;
+  sx?: SxProps<Theme>;
 }) => {
   const { setAnchorEl } = React.useContext(DropdownMenuContext);
 
@@ -142,10 +143,12 @@ export const DropdownMenuSeparator = () => <Divider />;
 export const DropdownMenuLabel = ({
   children,
   className,
+  sx,
 }: {
   children: React.ReactNode;
   className?: string;
-}) => <ListSubheader className={className}>{children}</ListSubheader>;
+  sx?: SxProps<Theme>;
+}) => <ListSubheader className={className} sx={sx}>{children}</ListSubheader>;
 
 export const DropdownMenuGroup = ({ children }: { children: React.ReactNode }) => <>{children}</>;
 

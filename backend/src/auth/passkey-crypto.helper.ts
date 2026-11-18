@@ -1,4 +1,4 @@
-import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
+import { createHash, timingSafeEqual } from 'node:crypto';
 import type {
   AuthenticationResponseJSON,
   RegistrationResponseJSON,
@@ -14,6 +14,9 @@ import type {
   VerifyPasskeyRegistrationDto,
 } from './dto/passkey.dto';
 import { idempotencyFingerprint } from '../common/idempotency-fingerprint.helper';
+import {
+  purposeDigest,
+} from '../common/purpose-keys.helper';
 
 export function registrationResponse(
   input: VerifyPasskeyRegistrationDto,
@@ -57,18 +60,22 @@ export function passkeyOperationDigest(
   return idempotencyFingerprint(`brightpath-passkey-${kind}-v1`, input);
 }
 
+/**
+ * FR-005: keyed digest of a passkey-ceremony identifier under the dedicated
+ * PASSKEY_DIGEST purpose key (HKDF from the validated root), never the raw
+ * ENCRYPTION_KEY. The namespace stays a domain separator inside the purpose.
+ */
 export function sensitiveIdentifierDigest(
   namespace: string,
   value: string,
 ): string {
-  const secret = process.env.ENCRYPTION_KEY;
-  if (!secret) throw new Error('Passkey identifier key is unavailable');
-  return createHmac('sha256', secret)
-    .update(namespace)
-    .update('\0')
-    .update(value)
-    .digest('hex');
+  try {
+    return purposeDigest('PASSKEY_DIGEST', [namespace, value]);
+  } catch {
+    throw new Error('Passkey identifier key is unavailable');
+  }
 }
+
 
 export function base64UrlBytes(value: string): Uint8Array_ {
   return isoBase64URL.toBuffer(value);

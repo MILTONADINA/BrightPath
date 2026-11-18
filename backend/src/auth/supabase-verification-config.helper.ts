@@ -7,10 +7,7 @@ export const supabaseVerificationConfig = {
     .required(),
   // Absence disables HS256 user tokens; asymmetric verification uses JWKS.
   SUPABASE_JWT_SECRET: Joi.string(),
-  // Preserve cursor encryption without treating its key as a JWT signing key.
-  EVENT_FEED_CURSOR_SECRET: Joi.string().when('SUPABASE_JWT_SECRET', {
-    is: Joi.exist(),
-    then: Joi.optional(),
-    otherwise: Joi.required(),
-  }),
+  // FR-005 / O-26-1: the cursor key is a dedicated secret, always required;
+  // the provider JWT secret is never a cursor-key fallback.
+  EVENT_FEED_CURSOR_SECRET: Joi.string().required(),
 };

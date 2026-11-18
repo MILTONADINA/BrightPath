@@ -10,7 +10,6 @@ import type {
   INestApplication,
   PipeTransform,
 } from '@nestjs/common';
-import { BadRequestException } from '@nestjs/common';
 import { configureApp } from '../../app-setup';
 import { MaterialDownloadQueryDto } from './material-download-query.dto';
 
@@ -28,6 +27,10 @@ function installedPipe(): PipeTransform {
   expect(useGlobalPipes).toHaveBeenCalledTimes(1);
   return useGlobalPipes.mock.calls[0][0] as PipeTransform;
 }
+
+// Feature 53 FR-002/FR-007: the installed BrightPathValidationPipe answers an
+// unknown key with the typed 400 VALIDATION.FIELD.UNKNOWN DomainException.
+const UNKNOWN_KEY_400 = { status: 400, code: 'VALIDATION.FIELD.UNKNOWN' };
 
 const ORIGINAL_ENV = process.env;
 const META: ArgumentMetadata = {
@@ -60,12 +63,12 @@ describe('MaterialDownloadQueryDto under the installed global ValidationPipe', (
     const pipe = installedPipe();
     await expect(
       pipe.transform({ filePath: 'tenant-b/secret.pdf' }, META),
-    ).rejects.toBeInstanceOf(BadRequestException);
+    ).rejects.toMatchObject(UNKNOWN_KEY_400);
   });
 
   it('rejects any other unknown key with 400', async () => {
     await expect(
       installedPipe().transform({ bucket: 'x' }, META),
-    ).rejects.toBeInstanceOf(BadRequestException);
+    ).rejects.toMatchObject(UNKNOWN_KEY_400);
   });
 });

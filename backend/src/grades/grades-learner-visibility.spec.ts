@@ -12,6 +12,14 @@ import { GradesReportsService } from './grades-reports.service';
 import { GradesStudentReportController } from './grades-student-report.controller';
 import { GradesAcademicReportsController } from './grades-academic-reports.controller';
 import { GradesAcademicStandingController } from './grades-academic-standing.controller';
+import { randomUUID } from 'crypto';
+import { AwardProjectionService } from './award-projection.service';
+import { AwardProjectionController } from './award-projection.controller';
+import { TranscriptRecognitionService } from './transcript-recognition.service';
+import { TranscriptRecognitionReadService } from './transcript-recognition-read.service';
+import { TranscriptRecognitionController } from './transcript-recognition.controller';
+import { makeTable } from './transcript-issuer-key-fake.spec-helper';
+import type { Row } from './transcript-issuer-key-fake.spec-helper';
 
 const LEARNER_VISIBILITY = {
   assessments: { deleted_at: null },
@@ -475,5 +483,129 @@ describe('learner grade visibility', () => {
       grades: { findMany },
     } as any).recentGradesWithAssessments('user-1', 'student-1');
     expect(findMany.mock.calls[0][0].where).not.toHaveProperty('OR');
+  });
+});
+
+/**
+ * PRODUCT-D3 trace anchor, US-90.11 (BP-BLUEPRINT-0589-001). Reaching a high GPA makes
+ * nothing visible: no recognition (dean's list, honours) is published without an
+ * activated, versioned award rule AND an approved award decision with consent, and it
+ * reaches an issuer only through that issuer's approved disclosure policy. Driven
+ * through the real award-projection and recognition controllers and services over
+ * migration-equivalent tables with the real school-scope helpers.
+ */
+describe('grades learner visibility', () => {
+  const TENANT = 'tenant-A';
+  const REGISTRAR = 'registrar-1';
+  const SCHOOL = 'school-1';
+  const ISSUER = 'univ-issuer-01';
+  const OTHER_ISSUER = 'univ-issuer-02';
+  const CODE = 'HONOURS';
+  const LEARNER = '30000000-0000-4000-8000-000000000071';
+  const REQUEST = '40000000-0000-4000-8000-000000000071';
+
+  function setup(gpa: string) {
+    let seq = 0;
+    const projections: Row[] = [];
+    const byTenantIntent = (r: Row, d: Row) =>
+      r.tenant_id === d.tenant_id && r.intent_id === d.intent_id;
+    const db: Row = {
+      students: makeTable([
+        { id: LEARNER, tenant_id: TENANT, organization_id: SCHOOL, profile_id: null, deleted_at: null },
+      ]),
+      user_roles: makeTable([
+        { user_id: REGISTRAR, tenant_id: TENANT, role: 'registrar', organization_id: SCHOOL },
+      ]),
+      transcript_requests: makeTable([
+        { id: REQUEST, tenant_id: TENANT, organization_id: SCHOOL, student_id: LEARNER },
+      ]),
+      // The learner's GPA is high. Nothing below may read it to recognise anything.
+      gpa_projections: makeTable([
+        { tenant_id: TENANT, student_id: LEARNER, gpa, version_no: 1 },
+      ]),
+      transcript_award_rules: makeTable([], [byTenantIntent]),
+      transcript_award_decisions: makeTable([], [byTenantIntent], (row) => {
+        seq += 1;
+        row.recorded_seq = seq;
+      }),
+      transcript_award_projections: makeTable(projections, [
+        byTenantIntent,
+        (r, d) =>
+          r.tenant_id === d.tenant_id &&
+          r.student_id === d.student_id &&
+          r.award_code === d.award_code &&
+          r.projection_no === d.projection_no,
+      ]),
+      transcript_disclosure_policies: makeTable([], [byTenantIntent]),
+    };
+    db.$transaction = jest.fn(async (fn: (tx: Row) => unknown) => fn(db));
+    const audit = { logAwait: jest.fn(async () => undefined) };
+    return {
+      db,
+      projections,
+      awards: new AwardProjectionController(
+        new AwardProjectionService(db as never, audit as never),
+      ),
+      recognition: new TranscriptRecognitionController(
+        new TranscriptRecognitionService(db as never, audit as never),
+        new TranscriptRecognitionReadService(db as never, audit as never),
+      ),
+      req: {
+        user: { sub: REGISTRAR, tenant_id: TENANT },
+        authorizedRoles: ['registrar'],
+      } as never,
+    };
+  }
+  const ruleDto = () =>
+    ({
+      intent_id: randomUUID(),
+      award_code: CODE,
+      eligibility: 'approved_award_decision',
+      exclusions: 'withdrawn_or_pending',
+      ties: 'not_ranked',
+      correction: 'linked_correction',
+      consent: 'granted_required',
+      audience: 'issuer_transcript',
+      publication: 'on_approved_decision',
+    }) as never;
+  const publishDto = () =>
+    ({ intent_id: randomUUID(), student_id: LEARNER, award_code: CODE }) as never;
+  const fields = (issuer: string) => ({ issuer_id: issuer }) as never;
+
+  it('BP-BLUEPRINT-0589-AC-001 publishes no recognition without a versioned award and lawful disclosure decision', async () => {
+    for (const gpa of ['3.5', '4.0']) {
+      const env = setup(gpa);
+      // No award rule: nothing is published, automatically or on request.
+      await expect(env.awards.publish(publishDto(), env.req)).rejects.toMatchObject({
+        response: { code: 'AWARD.RULE.NOT_CONFIGURED' },
+      });
+      // A versioned rule but no award decision: still nothing.
+      await env.awards.activateRule(ruleDto(), env.req);
+      await expect(env.awards.publish(publishDto(), env.req)).rejects.toMatchObject({
+        response: { code: 'AWARD.DECISION.NONE' },
+      });
+      expect(env.projections).toHaveLength(0);
+
+      // An approved, consented decision, but no issuer disclosure decision yet.
+      await env.recognition.recordAwardDecision(
+        { intent_id: randomUUID(), student_id: LEARNER, award_code: CODE, status: 'approved', consent: 'granted' } as never,
+        env.req,
+      );
+      const undisclosed = await env.recognition.recognitionFields(REQUEST, fields(ISSUER), env.req);
+      expect(undisclosed.published).toEqual([]);
+      expect(undisclosed.withheld).toEqual([
+        { award_code: CODE, reason: 'policy_not_configured' },
+      ]);
+
+      // Only the issuer whose approved policy names the award may carry it.
+      await env.recognition.approveDisclosurePolicy(
+        { intent_id: randomUUID(), issuer_id: ISSUER, disclosed_recognition_fields: [CODE] } as never,
+        env.req,
+      );
+      const lawful = await env.recognition.recognitionFields(REQUEST, fields(ISSUER), env.req);
+      expect(lawful.published).toEqual([CODE]);
+      const other = await env.recognition.recognitionFields(REQUEST, fields(OTHER_ISSUER), env.req);
+      expect(other.published).toEqual([]);
+    }
   });
 });

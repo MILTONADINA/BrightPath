@@ -3,6 +3,7 @@
 //
 
 // ignore_for_file: unused_element
+import 'package:built_collection/built_collection.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -15,6 +16,8 @@ part 'bff_principal_dto.g.dart';
 /// * [tenantId]
 /// * [role]
 /// * [mustChangePassword]
+/// * [assurance]
+/// * [mfaRequired]
 @BuiltValue()
 abstract class BffPrincipalDto
     implements Built<BffPrincipalDto, BffPrincipalDtoBuilder> {
@@ -29,6 +32,13 @@ abstract class BffPrincipalDto
 
   @BuiltValueField(wireName: r'mustChangePassword')
   bool get mustChangePassword;
+
+  @BuiltValueField(wireName: r'assurance')
+  BffPrincipalDtoAssuranceEnum get assurance;
+  // enum assuranceEnum {  aal1,  aal2,  };
+
+  @BuiltValueField(wireName: r'mfaRequired')
+  bool get mfaRequired;
 
   BffPrincipalDto._();
 
@@ -76,6 +86,16 @@ class _$BffPrincipalDtoSerializer
     yield r'mustChangePassword';
     yield serializers.serialize(
       object.mustChangePassword,
+      specifiedType: const FullType(bool),
+    );
+    yield r'assurance';
+    yield serializers.serialize(
+      object.assurance,
+      specifiedType: const FullType(BffPrincipalDtoAssuranceEnum),
+    );
+    yield r'mfaRequired';
+    yield serializers.serialize(
+      object.mfaRequired,
       specifiedType: const FullType(bool),
     );
   }
@@ -134,6 +154,20 @@ class _$BffPrincipalDtoSerializer
           ) as bool;
           result.mustChangePassword = valueDes;
           break;
+        case r'assurance':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BffPrincipalDtoAssuranceEnum),
+          ) as BffPrincipalDtoAssuranceEnum;
+          result.assurance = valueDes;
+          break;
+        case r'mfaRequired':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
+          result.mfaRequired = valueDes;
+          break;
         default:
           unhandled.add(key);
           unhandled.add(value);
@@ -161,4 +195,23 @@ class _$BffPrincipalDtoSerializer
     );
     return result.build();
   }
+}
+
+class BffPrincipalDtoAssuranceEnum extends EnumClass {
+  @BuiltValueEnumConst(wireName: r'aal1')
+  static const BffPrincipalDtoAssuranceEnum aal1 =
+      _$bffPrincipalDtoAssuranceEnum_aal1;
+  @BuiltValueEnumConst(wireName: r'aal2')
+  static const BffPrincipalDtoAssuranceEnum aal2 =
+      _$bffPrincipalDtoAssuranceEnum_aal2;
+
+  static Serializer<BffPrincipalDtoAssuranceEnum> get serializer =>
+      _$bffPrincipalDtoAssuranceEnumSerializer;
+
+  const BffPrincipalDtoAssuranceEnum._(String name) : super(name);
+
+  static BuiltSet<BffPrincipalDtoAssuranceEnum> get values =>
+      _$bffPrincipalDtoAssuranceEnumValues;
+  static BffPrincipalDtoAssuranceEnum valueOf(String name) =>
+      _$bffPrincipalDtoAssuranceEnumValueOf(name);
 }

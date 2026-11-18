@@ -22,7 +22,15 @@ describe('ConversationsCrudService', () => {
       findFirst: jest.Mock;
       updateMany: jest.Mock;
     };
-    conversation_participants: { createMany: jest.Mock; updateMany: jest.Mock };
+    conversation_participants: {
+      createMany: jest.Mock;
+      updateMany: jest.Mock;
+      findMany: jest.Mock;
+    };
+    comm_user_blocks: { findMany: jest.Mock };
+    comm_moderation_restrictions: { findMany: jest.Mock };
+    user_roles: { findMany: jest.Mock };
+    conversation_message_versions: { findFirst: jest.Mock; create: jest.Mock };
     conversation_messages: {
       findMany: jest.Mock;
       findFirst: jest.Mock;
@@ -32,6 +40,7 @@ describe('ConversationsCrudService', () => {
   };
   let conversations: {
     verifyParticipant: jest.Mock;
+    verifyCurrentReader: jest.Mock;
     getMessageTimestamp: jest.Mock;
     toMessageResponse: jest.Mock;
   };
@@ -56,11 +65,24 @@ describe('ConversationsCrudService', () => {
       conversation_participants: {
         createMany: jest.fn().mockResolvedValue({ count: 2 }),
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+        // FR-001 history visibility: counterparts of the conversation.
+        findMany: jest.fn().mockResolvedValue([]),
       },
+      // FR-001 hidden counterparts: no active block in either direction.
+      comm_user_blocks: { findMany: jest.fn().mockResolvedValue([]) },
+      // FR-010 moderation: no live message restriction by default.
+      comm_moderation_restrictions: {
+        findMany: jest.fn().mockResolvedValue([]),
+      },
+      user_roles: { findMany: jest.fn().mockResolvedValue([]) },
       conversation_messages: {
         findMany: jest.fn().mockResolvedValue([]),
         findFirst: jest.fn(),
         update: jest.fn(),
+      },
+      conversation_message_versions: {
+        findFirst: jest.fn().mockResolvedValue(null),
+        create: jest.fn().mockResolvedValue({}),
       },
       // By default every requested participant resolves to an in-tenant profile.
       profiles: {
@@ -69,6 +91,7 @@ describe('ConversationsCrudService', () => {
     };
     conversations = {
       verifyParticipant: jest.fn().mockResolvedValue(undefined),
+      verifyCurrentReader: jest.fn().mockResolvedValue(undefined),
       getMessageTimestamp: jest.fn(),
       toMessageResponse: jest.fn((m: { id: string }) => ({ id: m.id })),
     };
@@ -260,7 +283,8 @@ describe('ConversationsCrudService', () => {
         { id: 'm1' },
       ]);
       const res = await service.listMessages('c-1', 'u-1', 't-1', 50);
-      expect(conversations.verifyParticipant).toHaveBeenCalledWith(
+      // FR-028: history reload re-checks current relationship authority.
+      expect(conversations.verifyCurrentReader).toHaveBeenCalledWith(
         'c-1',
         'u-1',
         't-1',
@@ -376,6 +400,9 @@ describe('ConversationsCrudService', () => {
         sender_id: 'u-1',
         attachments: {},
       });
+      prisma.conversation_messages.findFirst.mockResolvedValueOnce({
+        content: 'hi',
+      });
       prisma.conversation_messages.update.mockResolvedValueOnce({});
       const res = await service.deleteMessage('m-1', 'u-1', 't-1');
       expect(prisma.conversation_messages.update).toHaveBeenCalledWith(
@@ -391,6 +418,9 @@ describe('ConversationsCrudService', () => {
         id: 'm-2',
         sender_id: 'u-1',
         attachments: { files: ['a.pdf'] },
+      });
+      prisma.conversation_messages.findFirst.mockResolvedValueOnce({
+        content: 'before',
       });
       prisma.conversation_messages.update.mockResolvedValueOnce({ id: 'm-2' });
       const res = await service.editMessage(
@@ -413,6 +443,9 @@ describe('ConversationsCrudService', () => {
         id: 'm-3',
         sender_id: 'u-1',
         attachments: null,
+      });
+      prisma.conversation_messages.findFirst.mockResolvedValueOnce({
+        content: 'before',
       });
       prisma.conversation_messages.update.mockResolvedValueOnce({ id: 'm-3' });
       await service.editMessage('m-3', { content: 'x' }, 'u-1', 't-1');

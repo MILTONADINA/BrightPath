@@ -1,6 +1,13 @@
 import { ExecutionContext, CallHandler, Logger } from '@nestjs/common';
 import { of, throwError, lastValueFrom } from 'rxjs';
 import { LoggingInterceptor } from './logging.interceptor';
+import { DomainException } from '../errors/domain.exception';
+import { ErrorCode } from '../errors/error-codes';
+import {
+  classifyServerOutcome,
+  redactLogMessage,
+  UX_SERVER_OUTCOMES,
+} from './logging-outcome-redaction.helper';
 
 describe('LoggingInterceptor', () => {
   let interceptor: LoggingInterceptor;
@@ -276,5 +283,81 @@ describe('LoggingInterceptor', () => {
     try {
       await interceptor.tap();
     } catch (_) {}
+  });
+});
+
+// Feature 40 D4 anchor, rows FR-014 (BP-UX-OUTCOME-OBSERVATION-001): server-supplied facet only; the UI
+// half of the criterion is carried by the D3 Playwright/Vitest/Dart cases.
+describe('BPA-UX-ACCESSIBILITY D4', () => {
+  const ctx = (statusCode = 200) =>
+    ({
+      switchToHttp: () => ({
+        getRequest: () => ({
+          method: 'POST',
+          url: '/api/v1/finance/payments?ref=PAY-REF-9',
+          path: '/api/v1/finance/payments',
+          route: { path: '/api/v1/finance/payments' },
+          user: { tenant_id: 'tenant-1', sub: 'user-1' },
+          ip: '127.0.0.1',
+          headers: {},
+          body: { payer_email: 'amina@school.example', amount: '1500.00' },
+        }),
+        getResponse: () => ({ statusCode, setHeader: jest.fn() }),
+      }),
+    }) as unknown as ExecutionContext;
+
+  afterEach(() => jest.restoreAllMocks());
+
+  it('BP-UX-OUTCOME-OBSERVATION-AC-001: green component test cannot claim user success; deployed synthetics and observation support only their environment', async () => {
+    const log = jest.spyOn(Logger.prototype, 'log').mockImplementation();
+    const error = jest.spyOn(Logger.prototype, 'error').mockImplementation();
+    const interceptor = new LoggingInterceptor();
+
+    // A 2xx is logged as a server acceptance scoped to this request only; no
+    // outcome value on a log line claims that the user's journey succeeded.
+    await lastValueFrom(
+      interceptor.intercept(ctx(201), { handle: () => of({ id: 'pay-1', status: 'PENDING' }) } as CallHandler),
+    );
+    const ok = JSON.parse(log.mock.calls[0][0]);
+    expect(ok).toMatchObject({ outcome: 'REQUEST_ACCEPTED', evidence_scope: 'server_request_only' });
+    for (const value of UX_SERVER_OUTCOMES) expect(value).not.toMatch(/SUCCESS|SUCCEEDED|COMPLETE/);
+    // Neither the request body nor the response payload is logged.
+    const okRaw = log.mock.calls[0][0] as string;
+    expect(okRaw).not.toContain('amina@school.example');
+    expect(okRaw).not.toContain('1500.00');
+    expect(okRaw).not.toContain('PENDING');
+    expect(okRaw).not.toContain('PAY-REF-9');
+
+    // An ambiguous provider result is an unknown outcome with its approved,
+    // value-free signal, and its error text is redacted.
+    const ambiguous = new DomainException(
+      ErrorCode.UX_RECONCILE_REQUIRED,
+      'Provider timed out for amina@school.example on +254 700 000 001 ref "PAY-REF-9" id 3f2b9c1e-8a7d-4e6f-9b0a-1c2d3e4f5a6b see https://pay.example/cb?sig=abc',
+    );
+    await lastValueFrom(
+      interceptor.intercept(ctx(), { handle: () => throwError(() => ambiguous) } as CallHandler),
+    ).catch(() => undefined);
+    const raw = error.mock.calls[0][0] as string;
+    const logged = JSON.parse(raw);
+    expect(logged).toMatchObject({
+      statusCode: 409,
+      outcome: 'OUTCOME_UNKNOWN',
+      errorCode: 'UX.OUTCOME.RECONCILE_REQUIRED',
+      signal: 'ux_error_unknown_outcome_total',
+      evidence_scope: 'server_request_only',
+    });
+    for (const leaked of ['amina@school.example', '700 000 001', 'PAY-REF-9', '3f2b9c1e', 'pay.example', 'sig=abc']) {
+      expect(raw).not.toContain(leaked);
+    }
+    expect(logged.error).toContain('Provider timed out');
+
+    // Classification is total and never upgrades a failure to acceptance.
+    expect(classifyServerOutcome(200)).toBe('REQUEST_ACCEPTED');
+    expect(classifyServerOutcome(422)).toBe('REQUEST_REJECTED');
+    expect(classifyServerOutcome(503)).toBe('REQUEST_FAILED');
+    expect(classifyServerOutcome(Number.NaN)).toBe('REQUEST_FAILED');
+    expect(classifyServerOutcome(502, 'PAYMENT.GATEWAY_ERROR')).toBe('OUTCOME_UNKNOWN');
+    expect(redactLogMessage({ secret: 'x' })).toBeNull();
+    expect(redactLogMessage('Bearer eyJhbGciOi.eyJzdWIi.c2ln failed')).toBe('[redacted] failed');
   });
 });

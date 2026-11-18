@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach } from 'vitest';
 import { tenantResolver } from '@/lib/tenancy/TenantResolver';
 import type { TenantInfo } from '@/lib/tenancy/TenantResolver';
 

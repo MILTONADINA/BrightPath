@@ -349,6 +349,9 @@ class AppLocalizationsYo extends AppLocalizations {
   String get addRemarks => 'Ṣàfikún àlàyé';
 
   @override
+  String get gradeNotEntered => 'Kò tíì wọlé';
+
+  @override
   String get optionalRemarks => 'Àlàyé àṣàyàn...';
 
   @override
@@ -703,4 +706,380 @@ class AppLocalizationsYo extends AppLocalizations {
   String partialResultsNotice(int count) {
     return 'Àwọn èsì $count àkọ́kọ́ ni a ń fihàn. Ó lè jẹ́ pé àwọn míì wà.';
   }
+
+  @override
+  String get timetableNoPublishedVersion => 'No timetable published yet';
+
+  @override
+  String get timetableUnavailableTitle => 'Timetable unavailable';
+
+  @override
+  String get timetableUnavailableBody =>
+      'This timetable is not available to you right now.';
+
+  @override
+  String get timetableLockedTitle => 'Timetable locked';
+
+  @override
+  String get timetableLockedBody =>
+      'Your access to this timetable changed, so it was removed from this device.';
+
+  @override
+  String get timetableExpiredTitle => 'Expired - reconnect to refresh';
+
+  @override
+  String get timetableExpiredBody =>
+      'This timetable expired offline. Connect to refresh.';
+
+  @override
+  String get timetableWithdrawnTitle => 'There is no current timetable';
+
+  @override
+  String timetableWithdrawnOn(String date) {
+    return 'This timetable was withdrawn on $date.';
+  }
+
+  @override
+  String timetableWithdrawalScheduled(String date) {
+    return 'This timetable will be withdrawn on $date.';
+  }
+
+  @override
+  String timetableReplacedOn(String date) {
+    return 'This timetable was replaced on $date. You are seeing the new one.';
+  }
+
+  @override
+  String timetableVersionLabel(int number, String timezone) {
+    return 'Version $number · $timezone';
+  }
+
+  @override
+  String timetablePublishedLabel(String timezone) {
+    return 'Published timetable · $timezone';
+  }
+
+  @override
+  String timetableLastUpdated(String age) {
+    return 'Last updated $age';
+  }
+
+  @override
+  String get timetableMayBeOutdated => 'This copy may be out of date.';
+
+  @override
+  String timetableDstNote(String date, String timezone) {
+    return 'Clocks change on $date. Times shown are school time ($timezone).';
+  }
+
+  @override
+  String timetableSlotSemantics(
+      String subject, String room, String start, String end) {
+    return '$subject, $room, $start to $end';
+  }
+
+  @override
+  String timetableSlotSemanticsNoRoom(
+      String subject, String start, String end) {
+    return '$subject, $start to $end';
+  }
+
+  @override
+  String get offlineSectionTitle => 'Works offline';
+
+  @override
+  String get offlineSectionIntro =>
+      'Only the tasks listed here can be used without a connection.';
+
+  @override
+  String get offlineSectionEmpty =>
+      'Nothing works offline in this release. Your work is saved only when you are connected.';
+
+  @override
+  String get offlineStatusReady => 'Ready';
+
+  @override
+  String offlineStatusQueued(int count) {
+    return '$count waiting to sync';
+  }
+
+  @override
+  String get offlineStatusNeedsAttention => 'Needs attention';
+
+  @override
+  String get offlineStatusNeedsConnection => 'Needs a connection to finish.';
+
+  @override
+  String get offlinePendingReconciliation =>
+      'Pending reconciliation until the school\'s records confirm it.';
+
+  @override
+  String get offlineOperationAttendance => 'Attendance';
+
+  @override
+  String get offlineOperationGrades => 'Grades';
+
+  @override
+  String get offlineOperationClinicVisits => 'Clinic visits';
+
+  @override
+  String get offlineOperationSecurityRounds => 'Security rounds';
+
+  @override
+  String get offlineOperationIncidents => 'Incident reports';
+
+  @override
+  String get offlineOperationConversations => 'New conversations';
+
+  @override
+  String get offlineOperationMessages => 'Messages';
+
+  @override
+  String get offlineOperationFileUploads => 'File uploads';
+
+  @override
+  String get offlineOperationFeePayment => 'Fee payment';
+
+  @override
+  String get offlineOperationOther => 'School task';
+
+  @override
+  String get profileUnavailableTitle =>
+      'This is not available for your school profile';
+
+  @override
+  String get profileUnavailableBody =>
+      'Contact your administrator if you need it.';
+
+  @override
+  String get profileUnavailableContactAdmin => 'Contact your administrator';
+
+  @override
+  String get profileUnavailableGoHome => 'Go to home';
+
+  @override
+  String get profileUnavailableSemantics =>
+      'Not available for your school profile';
+
+  @override
+  String get syncProfileUnavailableNote =>
+      'Not available for your school profile. Your work is kept; it has not been saved.';
+
+  @override
+  String get offlineEntryLabel => 'Offline';
+
+  @override
+  String get offlineEntrySemantics => 'Open the Offline section';
+
+  @override
+  String get timetableLoading => 'Loading timetable';
+
+  @override
+  String get timetableSubjectFallback => 'Subject';
+
+  @override
+  String get timetableRoomFallback => 'Room';
+
+  @override
+  String get syncStatusSynchronized => 'All changes synced';
+
+  @override
+  String get syncStatusPending => 'Changes waiting to sync';
+
+  @override
+  String get syncStatusAttention => 'Changes need your attention';
+
+  @override
+  String get syncStatusUnreachable =>
+      'Not synchronized: the BrightPath server is unreachable';
+
+  @override
+  String get syncStatusReview => 'Review';
+
+  @override
+  String syncStatusSemantics(String status) {
+    return 'Sync status: $status';
+  }
+
+  @override
+  String get syncConflictTitle => 'Sync conflict';
+
+  @override
+  String get syncConflictExplicit =>
+      'These versions conflict. Both are kept until someone with current authority resolves the conflict.';
+
+  @override
+  String get syncConflictAuthoredVersion => 'Your version (authored)';
+
+  @override
+  String get syncConflictServerVersion => 'Server version';
+
+  @override
+  String get syncConflictNoServerVersion => 'No server version is recorded.';
+
+  @override
+  String get syncConflictStateOpen => 'Open conflict';
+
+  @override
+  String get syncConflictStateResolved =>
+      'Resolved. Both versions are retained.';
+
+  @override
+  String get syncConflictKeepServer => 'Keep server version';
+
+  @override
+  String get syncConflictApplyAuthored => 'Apply my version';
+
+  @override
+  String get syncConflictNoGradePublish =>
+      'Resolving never publishes a grade. A draft stays a draft.';
+
+  @override
+  String get syncConflictConfirmTitle => 'Resolve this conflict?';
+
+  @override
+  String syncConflictConfirmBody(int version) {
+    return 'Both versions stay in the record. Resolution $version is recorded under your current authority.';
+  }
+
+  @override
+  String get syncConflictResolved =>
+      'Resolution recorded. Both versions are retained.';
+
+  @override
+  String get syncConflictStale =>
+      'This conflict changed since you opened it. Review the latest version before resolving.';
+
+  @override
+  String get syncConflictForbidden =>
+      'You no longer hold the authority to resolve this conflict.';
+
+  @override
+  String get syncConflictNotFound => 'Conflict not found.';
+
+  @override
+  String get syncConflictNotRecorded =>
+      'Your choice was not recorded. Try again when the server is reachable.';
+
+  @override
+  String get syncConflictHistory => 'Resolution history';
+
+  @override
+  String get syncConflictLocalTitle => 'Conflicts on this device';
+
+  @override
+  String get syncConflictLocalEmpty => 'No conflicts on this device.';
+
+  @override
+  String syncConflictLocalKept(String table) {
+    return 'Kept on this device and not sent ($table).';
+  }
+
+  @override
+  String get syncConflictLocalNoServerId =>
+      'The server conflict record for this change is not yet available on this device.';
+
+  @override
+  String get syncActionNotEnabled =>
+      'This action is not enabled for this release.';
+
+  @override
+  String get syncRepairTitle => 'Sync repair';
+
+  @override
+  String syncRepairUnsyncedCount(int count) {
+    return '$count unsynced changes on this device';
+  }
+
+  @override
+  String syncRepairRecoveryPoint(String point) {
+    return 'Recovery point: changes made on this device since $point are not on the server.';
+  }
+
+  @override
+  String get syncRepairRecoveryPointNone =>
+      'Recovery point: every change from this account has reached the server.';
+
+  @override
+  String get syncRepairRpoHeading => 'What can be recovered';
+
+  @override
+  String get syncRepairAttentionHeading => 'Needs attention';
+
+  @override
+  String get syncRepairNoAttention => 'Nothing needs attention.';
+
+  @override
+  String get syncRepairExport => 'Copy details';
+
+  @override
+  String get syncRepairExportDone => 'Details copied';
+
+  @override
+  String get syncRepairExportUnavailable => 'Details unavailable';
+
+  @override
+  String get syncRepairQuarantine => 'Quarantine';
+
+  @override
+  String get syncRepairReset => 'Delete failed changes';
+
+  @override
+  String get syncRepairResetWarningTitle => 'Delete unsynced changes?';
+
+  @override
+  String get syncRepairResetConfirm => 'Delete';
+
+  @override
+  String get syncRepairCancel => 'Cancel';
+
+  @override
+  String get syncRepairAdvisoryFailed =>
+      'Nothing was deleted: the server did not acknowledge the reset.';
+
+  @override
+  String syncRepairDone(int count) {
+    return '$count changes deleted from this device.';
+  }
+
+  @override
+  String syncRepairLocked(int count) {
+    return '$count changes belong to another account on this device. They stay locked and are never sent or deleted here.';
+  }
+
+  @override
+  String get syncNextNone => 'Waiting to send';
+
+  @override
+  String get syncNextRetryWhenOnline =>
+      'Will retry when the server is reachable';
+
+  @override
+  String get syncNextRetryLater => 'Will retry shortly';
+
+  @override
+  String get syncNextSignInAgain => 'Sign in again to send this change';
+
+  @override
+  String get syncNextReviewConflict => 'Review the conflict';
+
+  @override
+  String get syncNextReconcile =>
+      'Checking whether the server received this change';
+
+  @override
+  String get syncNextCopyThenDiscard => 'Copy the details, then decide';
+
+  @override
+  String messageCustodyRetained(int count) {
+    return '$count messages are saved on this device and not yet sent.';
+  }
+
+  @override
+  String messageCustodyLocked(int count) {
+    return '$count messages from another account on this device are locked. They are not shown, sent or deleted.';
+  }
+
+  @override
+  String get messageCustodyOpenRepair => 'Open sync repair';
 }

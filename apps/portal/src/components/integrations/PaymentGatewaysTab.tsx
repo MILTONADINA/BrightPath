@@ -35,7 +35,7 @@ export function PaymentGatewaysTab() {
           ) : (
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
               {Object.entries(gatewayInfo).map(([provider, info]) => {
-                const gateway = gateways?.find((g) => g.provider === provider);
+                const gateway = gateways?.find((g) => g.type === provider);
 
                 return (
                   <Box key={provider} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 2, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
@@ -46,13 +46,10 @@ export function PaymentGatewaysTab() {
                         <Box sx={{ display: 'flex', gap: 1, mt: 0.5 }}>
                           {gateway ? (
                             <>
-                              {gateway.is_active ? (
+                              {gateway.is_enabled ? (
                                 <Badge variant="secondary">Active</Badge>
                               ) : (
                                 <Badge variant="outline">Configured</Badge>
-                              )}
-                              {gateway.is_test_mode && (
-                                <Badge variant="outline">Test Mode</Badge>
                               )}
                             </>
                           ) : (
@@ -64,7 +61,7 @@ export function PaymentGatewaysTab() {
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
                       {gateway && (
                         <Switch
-                          checked={gateway.is_active}
+                          checked={gateway.is_enabled}
                           onCheckedChange={(checked) =>
                             toggleGateway({ id: gateway.id, is_active: checked })
                           }

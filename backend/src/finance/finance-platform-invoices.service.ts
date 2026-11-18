@@ -15,7 +15,7 @@ export interface PlatformInvoiceRow {
   tenant_name: string;
   invoice_number: string;
   amount: string;
-  currency: string;
+  currency: string | null;
   status: string;
   due_date: Date;
   paid_date?: Date;

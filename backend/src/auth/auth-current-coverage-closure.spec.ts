@@ -62,6 +62,18 @@ describe('auth current canonical coverage closure', () => {
           updateMany: jest.fn(),
           create: jest.fn(),
         },
+        // FR-014: the request snapshot also reads live role rows, leaf
+        // school, public user and tenant MFA policy.
+        user_roles: { findMany: jest.fn().mockResolvedValue([]) },
+        organizations: { findFirst: jest.fn().mockResolvedValue(null) },
+        public_users: {
+          findFirst: jest
+            .fn()
+            .mockResolvedValue({ status: 'active', deleted_at: null, tenant_id: 'tenant-a' }),
+        },
+        access_grants: { findMany: jest.fn().mockResolvedValue([]) },
+        access_grant_revocations: { findMany: jest.fn().mockResolvedValue([]) },
+        tenant_security_settings: { findUnique: jest.fn().mockResolvedValue(null) },
         $queryRaw: jest.fn(),
         $executeRaw: jest.fn(),
         $transaction: jest.fn(),

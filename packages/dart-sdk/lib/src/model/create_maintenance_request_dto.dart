@@ -17,6 +17,8 @@ part 'create_maintenance_request_dto.g.dart';
 /// * [category]
 /// * [priority]
 /// * [location]
+/// * [organizationId] - School (organization) the work order belongs to. Required unless the caller or tenant has exactly one school.
+/// * [assetId] - FR-006: the asset the work order is for; it must be in the same school.
 @BuiltValue()
 abstract class CreateMaintenanceRequestDto
     implements
@@ -36,6 +38,14 @@ abstract class CreateMaintenanceRequestDto
 
   @BuiltValueField(wireName: r'location')
   String? get location;
+
+  /// School (organization) the work order belongs to. Required unless the caller or tenant has exactly one school.
+  @BuiltValueField(wireName: r'organization_id')
+  String? get organizationId;
+
+  /// FR-006: the asset the work order is for; it must be in the same school.
+  @BuiltValueField(wireName: r'asset_id')
+  String? get assetId;
 
   CreateMaintenanceRequestDto._();
 
@@ -94,6 +104,20 @@ class _$CreateMaintenanceRequestDtoSerializer
       yield serializers.serialize(
         object.location,
         specifiedType: const FullType(String),
+      );
+    }
+    if (object.organizationId != null) {
+      yield r'organization_id';
+      yield serializers.serialize(
+        object.organizationId,
+        specifiedType: const FullType(String),
+      );
+    }
+    if (object.assetId != null) {
+      yield r'asset_id';
+      yield serializers.serialize(
+        object.assetId,
+        specifiedType: const FullType.nullable(String),
       );
     }
   }
@@ -159,6 +183,21 @@ class _$CreateMaintenanceRequestDtoSerializer
             specifiedType: const FullType(String),
           ) as String;
           result.location = valueDes;
+          break;
+        case r'organization_id':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.organizationId = valueDes;
+          break;
+        case r'asset_id':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
+          result.assetId = valueDes;
           break;
         default:
           unhandled.add(key);

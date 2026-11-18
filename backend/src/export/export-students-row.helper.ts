@@ -52,3 +52,25 @@ export function flattenStudentExportRow(
     enrollment_date: enrollment?.enrollment_date || null,
   };
 }
+
+/**
+ * Explicit select allowlist for the student file export: only the columns the
+ * flattened output consumes (never SELECT '*', which over-fetches unrelated
+ * student PII). The purpose allowlist then narrows the file columns further.
+ */
+export const STUDENT_FILE_EXPORT_SELECT = `
+        admission_number,
+        first_name,
+        last_name,
+        current_status,
+        profiles:profiles!students_profile_id_fkey(full_name, tenant_id),
+        student_enrollments(
+          id,
+          tenant_id,
+          status,
+          deleted_at,
+          enrollment_date,
+          class_sections:class_sections!student_enrollments_class_section_id_fkey(name, tenant_id),
+          grade_levels:grade_levels!student_enrollments_grade_level_id_fkey(name, tenant_id)
+        )
+      `;

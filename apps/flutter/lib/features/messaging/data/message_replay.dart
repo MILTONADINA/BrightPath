@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/offline/sync_queue.dart' show SyncOperation;
 import '../../security/data/security_api.dart';
+import '../../transport/data/transport_api.dart';
 import '../providers/messages_providers.dart' show messagesRepositoryProvider;
 import 'message_replay_dispatch.dart';
 
@@ -27,6 +28,8 @@ MessageReplay buildMessageReplay(Ref ref) {
       op,
       createIncident: (body) =>
           SecurityApi(ref.read(apiClientProvider)).createIncident(body),
+      transportCapture: (queued) =>
+          TransportApi(ref.read(apiClientProvider)).send(queued),
     );
   };
 }

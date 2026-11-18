@@ -35,6 +35,8 @@ describe('FinancePlatformWritesService', () => {
           id: 'si-1',
           tenant_id: T,
           total_amount: 100,
+          // FR-009: the billed unit is recorded on the invoice.
+          currency: 'USD',
           status: 'pending',
         }),
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
@@ -621,6 +623,7 @@ describe('FinancePlatformWritesService', () => {
         id: 'si-1',
         tenant_id: T,
         total_amount: 100,
+        currency: 'USD',
         status: 'pending',
       });
     });

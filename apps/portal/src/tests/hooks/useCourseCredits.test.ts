@@ -54,7 +54,6 @@ import {
   useRequestTranscript,
   useUpdateTranscriptStatus,
   useProgramRequirements,
-  getStandingLabel,
   checkGraduationEligibility,
 } from '@/hooks/useCourseCredits';
 
@@ -136,17 +135,10 @@ describe('useProgramRequirements', () => {
   });
 });
 
-describe('getStandingLabel', () => {
-  it('returns Good Standing for good', () => {
-    expect(getStandingLabel('good')).toBe('Good Standing');
-  });
-
-  it('returns Academic Probation for probation', () => {
-    expect(getStandingLabel('probation')).toBe('Academic Probation');
-  });
-
-  it('returns Dean\'s List for dean_list', () => {
-    expect(getStandingLabel('dean_list')).toBe("Dean's List");
+describe('GPA-derived standing labels (BR-08)', () => {
+  it('no longer exports getStandingLabel, so no honour label is derived from a GPA', async () => {
+    const mod = await import('@/hooks/useCourseCredits');
+    expect((mod as Record<string, unknown>).getStandingLabel).toBeUndefined();
   });
 });
 

@@ -1,0 +1,98 @@
+import type { SessionElevationStore } from '../web-credentials/session-elevation.store';
+import {
+  ELEVATION_METHOD,
+  type ElevationPurpose,
+} from '../web-credentials/session-elevation.policy';
+import { CEREMONY_LIMITS, type BudgetPurpose } from './ceremony-catalogue';
+import type { CeremonyBudgetStore } from './ceremony-budget.store';
+import type { CeremonyContext } from './ceremony-context.helper';
+import { totpStep } from './ceremony-digest.helper';
+import {
+  elevationRequired,
+  mfaVerificationFailed,
+} from './ceremony-errors.helper';
+import type { WebCeremonyProviderPort } from './ceremony-provider.port';
+import { CEREMONY_SIGNALS, type CeremonySignalSink } from './ceremony-signals.helper';
+import type { MfaBindingStore } from './mfa-binding.store';
+
+export interface ElevationProofDeps {
+  readonly bindings: MfaBindingStore;
+  readonly budget: CeremonyBudgetStore;
+  readonly provider: WebCeremonyProviderPort;
+  readonly elevations: Pick<SessionElevationStore, 'grant'>;
+  readonly signals: CeremonySignalSink;
+  readonly now?: () => number;
+}
+
+const BUDGET: Record<ElevationPurpose, BudgetPurpose> = {
+  ROLE_GRANT: 'ELEVATE_ROLE_GRANT',
+  FACTOR_CHANGE: 'ELEVATE_FACTOR_CHANGE',
+  TENANT_LIFECYCLE: 'ELEVATE_TENANT_LIFECYCLE',
+};
+
+/**
+ * Feature 42 FR-014 (with FR-009 / FR-010): server elevation is created ONLY
+ * from a server-verified current password plus a fresh TOTP code on one of
+ * the principal's ACTIVE factors, for one purpose, on the exact current
+ * session. The proof method is the constant PASSWORD_TOTP; there is no input
+ * through which a client can declare a method, so a local biometric success,
+ * a notification acceptance, SMS or email can never create elevation (the DTO
+ * additionally rejects any such field under forbidNonWhitelisted).
+ * Identity-scope sessions (no tenant) cannot hold elevation.
+ */
+export class ElevationProofCeremony {
+  private readonly now: () => number;
+
+  constructor(private readonly deps: ElevationProofDeps) {
+    this.now = deps.now ?? Date.now;
+  }
+
+  async elevate(
+    ctx: CeremonyContext,
+    purpose: ElevationPurpose,
+    proof: { password: string; factorRef: string; code: string },
+  ): Promise<{ expiresAt: Date }> {
+    if (ctx.tenantId === null) throw elevationRequired();
+    const factor = (await this.deps.bindings.active(ctx.userId)).find(
+      (f) => f.id === proof.factorRef,
+    );
+    if (!factor) throw mfaVerificationFailed();
+    const reservation = await this.deps.budget.reserve(ctx.userId, BUDGET[purpose], this.now());
+    let verified = false;
+    try {
+      // Both halves are always evaluated so timing does not reveal which failed.
+      const [password, totp] = await Promise.all([
+        this.deps.provider.verifyPassword(ctx.userId, proof.password).catch(() => false),
+        this.deps.provider.verifyTotp(ctx.userId, factor.providerFactorId, proof.code).catch(() => false),
+      ]);
+      verified = password === true && totp === true;
+    } catch {
+      verified = false;
+    }
+    const step = totpStep(this.now(), CEREMONY_LIMITS.totpStepMs);
+    // Single-use per time step: a replayed code in the same step loses here.
+    if (!verified || !(await this.deps.bindings.recordStep(factor, step))) {
+      await this.deps.budget.fail(reservation);
+      throw mfaVerificationFailed();
+    }
+    await this.deps.budget.release(reservation);
+    const granted = await this.deps.elevations.grant(
+      {
+        tenantId: ctx.tenantId,
+        userId: ctx.userId,
+        sessionId: ctx.sessionId,
+        sessionGeneration: ctx.generation,
+      },
+      purpose,
+      { id: factor.providerFactorId, version: factor.factorVersion },
+      ELEVATION_METHOD,
+      this.now(),
+    );
+    this.deps.signals.emit({
+      signal: CEREMONY_SIGNALS.ELEVATION_GRANTED,
+      ceremony: 'ELEVATE',
+      reason: purpose,
+    });
+    return granted;
+  }
+}

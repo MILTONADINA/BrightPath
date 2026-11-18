@@ -10,6 +10,29 @@ import { NotificationTriggersService } from './notification-triggers.service';
 import { NotificationDeviceTokensService } from './notification-device-tokens.service';
 import { QueueService } from '../queues/queue.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { DependentProcessingGate } from '../privacy-rights/dependent-processing-gate.helper';
+
+// SEC-F13: the release-authority object check (school scope, teaching
+// assignment, HOD department) is exercised in its own spec; here it admits.
+jest.mock('../assessments/assessment-read.helper', () => ({
+  assertAssessmentReadable: jest.fn().mockResolvedValue(undefined),
+}));
+jest.mock('../grades/hod-department-guard', () => ({
+  assertHodDepartmentAuthority: jest.fn().mockResolvedValue(undefined),
+}));
+const GRADE_CALLER = { userId: 'teacher-1', roles: ['teacher'] };
+
+// Feature 83 FR-008/FR-017: the per-recipient stop gate admits every item here.
+const admitAllPrivacyGate = {
+  provide: DependentProcessingGate,
+  useValue: {
+    check: jest.fn().mockResolvedValue({
+      run: true,
+      code: 'PRIVACY.DISPATCH.ADMITTED',
+      exceptions: [],
+    }),
+  },
+};
 
 describe('NotificationService', () => {
   let service: NotificationService;
@@ -116,6 +139,7 @@ describe('NotificationService', () => {
         NotificationRecordsService,
         NotificationTriggersService,
         NotificationDeviceTokensService,
+        admitAllPrivacyGate,
         {
           provide: QueueService,
           useValue: mockQueueService,
@@ -432,6 +456,8 @@ describe('NotificationService', () => {
           to: 'user@example.com',
           subject: 'Test',
         }),
+        // FR-001: enqueued on the same transaction client as the notification row.
+        mockPrismaService,
       );
     });
 
@@ -475,6 +501,8 @@ describe('NotificationService', () => {
         expect.objectContaining({
           to: '+254712345678',
         }),
+        // FR-001: enqueued on the same transaction client as the notification row.
+        mockPrismaService,
       );
     });
 
@@ -1079,7 +1107,7 @@ describe('NotificationService', () => {
     it('R67: throws NotFound for an assessment not in the caller tenant (no fan-out)', async () => {
       mockPrismaService.assessments.findFirst.mockResolvedValueOnce(null);
       await expect(
-        service.fanOutGradeRelease('t1', 'foreign', 'Midterm', 'Math', 'A'),
+        service.fanOutGradeRelease('t1', 'foreign', GRADE_CALLER),
       ).rejects.toThrow('Assessment not found');
       expect(mockPrismaService.$queryRaw).not.toHaveBeenCalled();
       expect(mockPrismaService.notifications.create).not.toHaveBeenCalled();
@@ -1091,7 +1119,7 @@ describe('NotificationService', () => {
         is_published: false,
       });
       await expect(
-        service.fanOutGradeRelease('t1', 'assess-1', 'Midterm', 'Math', 'A'),
+        service.fanOutGradeRelease('t1', 'assess-1', GRADE_CALLER),
       ).rejects.toThrow('have not been released');
       // No premature push, and the idempotency marker is never written.
       expect(mockPrismaService.notifications.create).not.toHaveBeenCalled();
@@ -1113,9 +1141,7 @@ describe('NotificationService', () => {
       const count = await service.fanOutGradeRelease(
         't1',
         'assess-1',
-        'Midterm',
-        'Math',
-        'Class A',
+        GRADE_CALLER,
       );
 
       expect(count).toBe(2);
@@ -1152,9 +1178,7 @@ describe('NotificationService', () => {
       const count = await service.fanOutGradeRelease(
         't1',
         'assess-1',
-        'Midterm',
-        'Math',
-        'Class A',
+        GRADE_CALLER,
       );
 
       expect(count).toBe(2);
@@ -1187,9 +1211,7 @@ describe('NotificationService', () => {
       const count = await service.fanOutGradeRelease(
         't1',
         'assess-1',
-        'Midterm',
-        'Math',
-        'Class A',
+        GRADE_CALLER,
       );
 
       expect(count).toBe(1);
@@ -1221,9 +1243,7 @@ describe('NotificationService', () => {
       const count = await service.fanOutGradeRelease(
         't1',
         'assess-1',
-        'Midterm',
-        'Math',
-        'Class A',
+        GRADE_CALLER,
       );
 
       expect(count).toBe(2);
@@ -1236,9 +1256,7 @@ describe('NotificationService', () => {
       const count = await service.fanOutGradeRelease(
         't1',
         'assess-1',
-        'Midterm',
-        'Math',
-        'Class A',
+        GRADE_CALLER,
       );
 
       expect(count).toBe(0);
@@ -1251,9 +1269,7 @@ describe('NotificationService', () => {
       const count = await service.fanOutGradeRelease(
         't1',
         'assess-1',
-        'Midterm',
-        'Math',
-        'Class A',
+        GRADE_CALLER,
       );
 
       expect(count).toBe(0);
@@ -1280,9 +1296,7 @@ describe('NotificationService', () => {
       const count = await service.fanOutGradeRelease(
         't1',
         'assess-1',
-        'Midterm',
-        'Math',
-        'Class A',
+        GRADE_CALLER,
       );
 
       expect(count).toBe(2500);

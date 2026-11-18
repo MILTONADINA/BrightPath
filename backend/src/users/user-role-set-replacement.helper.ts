@@ -1,6 +1,7 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { endTenantAssuranceInTransaction } from '../security/factor-removal-revocation.helper';
 import { normalizeRole } from '../auth/app-roles';
 import { assertOwnerRemainsAfterUserRemoval } from '../auth/tenant-owner-continuity.guard';
 import { scopeFromRoleRows } from '../common/organization-scope.helper';
@@ -12,6 +13,7 @@ import { resolveUserRoleAdminRows } from './user-role-admin-authority.helper';
 import { profileOrganizationAuthorityWhere } from './users-profile-organization-scope.helper';
 import { withUserRoleMembershipTransaction } from './user-role-membership-transaction.helper';
 import { assertUnchangedProfileEmail } from './users-profile-email-identity.helper';
+import { bumpPrincipalAuthority } from '../tenancy-lifecycle/authority-generation-bump.helper';
 
 export interface UserAccountProfilePatch {
   full_name?: string;
@@ -131,6 +133,10 @@ async function replaceInsideTransaction(
         role: { in: rawRolesToRemove },
       },
     });
+    // Feature 42 FR-016: role removal ends the tenant-scope assurance.
+    await endTenantAssuranceInTransaction(tx, { userId, tenantId });
+    // FR-003: removed roles must stop authorizing at the next request.
+    await bumpPrincipalAuthority(tx, { tenantId, principalId: userId, reason: 'ROLE', actorUserId });
   }
   if (toAdd.length > 0) {
     await tx.user_roles.createMany({

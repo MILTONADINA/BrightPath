@@ -66,7 +66,7 @@ describe('OrganizationBillingReadService', () => {
       expect(rows[0].paid_at).toBe(D('2026-01-05T00:00:00Z').toISOString());
     });
 
-    it('falls back to amount/USD/draft and omits paid_at when null', async () => {
+    it('falls back to amount/draft, never a default currency (feature 19 FR-009), and omits paid_at when null', async () => {
       prisma.subscription_invoices.findMany.mockResolvedValue([
         {
           id: 'i2',
@@ -89,7 +89,7 @@ describe('OrganizationBillingReadService', () => {
       );
       expect(rows[0]).toMatchObject({
         amount: '5.00',
-        currency: 'USD',
+        currency: null,
         status: 'draft',
         created_at: '',
       });

@@ -80,7 +80,7 @@ vi.mock('@/components/ui/textarea', () => ({
 }));
 
 vi.mock('@/components/ui/select', () => ({
-  Select: ({ children, value, onValueChange }: any) => <div data-testid="select">{children}</div>,
+  Select: ({ children }: any) => <div data-testid="select">{children}</div>,
   SelectTrigger: ({ children, id, ...props }: any) => <div data-testid={`select-trigger-${id || 'sel'}`} {...props}>{children}</div>,
   SelectValue: ({ placeholder }: any) => <span>{placeholder}</span>,
   SelectContent: ({ children }: any) => <div>{children}</div>,
@@ -113,6 +113,13 @@ describe('MessageComposer', () => {
   it('renders channel select trigger', () => {
     wrap(<MessageComposer />);
     expect(screen.getByTestId('select-trigger-channel')).toBeTruthy();
+  });
+
+  it('DEC-MSG does not offer an email send that the backend always refuses', () => {
+    wrap(<MessageComposer />);
+    expect(screen.queryByTestId('select-item-email')).toBeNull();
+    expect(screen.getByTestId('select-item-sms')).toBeTruthy();
+    expect(screen.getByTestId('select-item-whatsapp')).toBeTruthy();
   });
 
   it('renders subject input', () => {

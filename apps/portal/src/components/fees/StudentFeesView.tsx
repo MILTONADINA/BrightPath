@@ -172,7 +172,7 @@ export function StudentFeesView() {
               {payments.slice(0, 5).map((payment) => (
                 <Box key={payment.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, border: 1, borderColor: 'divider', borderRadius: 2 }}>
                   <Box>
-                    <Typography sx={{ fontWeight: 500 }}>{payment.payment_reference}</Typography>
+                    <Typography sx={{ fontWeight: 500 }}>{payment.reference_number}</Typography>
                     <Typography sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                       {payment.payment_method} - {formatDbDate(payment.payment_date, "PP", "No date")}
                     </Typography>

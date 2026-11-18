@@ -1,0 +1,33 @@
+/**
+ * Review F3 (INV-AUTHZ-043): a stored manifest serves only while it is still
+ * trusted by THIS boot. Database rows are not trusted on their own: a row
+ * serves only when it was admitted under the current boot policy digest, it
+ * binds the artifact this process is running, and its stored bytes still
+ * verify (digest + quorum) under the current policy's keys. A rotated policy
+ * or key, a row admitted for another artifact, or altered bytes stop serving.
+ */
+import { storedProfileStillTrusted } from './manifest-admission.helper';
+import type { BootPolicy, SelectableManifest } from './release-authority.types';
+
+export interface BootTrust {
+  policy: BootPolicy;
+  policy_digest: string;
+  /** Digest of the artifact manifest admitted for the running build. */
+  artifact_manifest_digest: string;
+}
+
+export function trustedSelectable(
+  manifests: readonly SelectableManifest[],
+  trust: BootTrust,
+): SelectableManifest[] {
+  const trusted: SelectableManifest[] = [];
+  for (const m of manifests) {
+    if (m.policy_digest !== trust.policy_digest) continue;
+    if (m.artifact_manifest_digest !== trust.artifact_manifest_digest) continue;
+    const body = storedProfileStillTrusted(m.manifest_bytes, m.manifest_digest, trust.policy);
+    if (!body || body.artifact_manifest_digest !== trust.artifact_manifest_digest) continue;
+    // Authority comes from the verified signed bytes, not from mutable columns.
+    trusted.push({ ...m, enabled_operations: [...body.enabled_operations], stream_bounds: { ...body.stream_bounds } });
+  }
+  return trusted;
+}

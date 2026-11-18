@@ -21,8 +21,7 @@ import { AdvancedAnalyticsController } from '../analytics/advanced-analytics.con
 import { AnalyticsEngagementController } from '../analytics/analytics-engagement.controller';
 import { HodController } from '../hod/hod.controller';
 import { DepartmentsController } from '../departments/departments.controller';
-import { SyncController } from '../sync/sync.controller';
-import { SyncRecordController } from '../sync/sync-record.controller';
+import { SyncOperationController } from '../sync/sync-operation.controller';
 
 const GRADE_WRITE_HANDLERS: [string, object][] = [
   ['create', GradesController.prototype.create],
@@ -96,15 +95,7 @@ describe('assessment migration-gate 503 on routes reaching the gate through help
     ],
     ['GET hod/department/:id/stats', HodController.prototype.getStats],
     ['GET departments/:id/stats', DepartmentsController.prototype.getStats],
-    ['POST sync/:table', SyncController.prototype.syncTable],
-    [
-      'POST sync/record/:table',
-      SyncRecordController.prototype.syncRecordCreate,
-    ],
-    [
-      'PATCH sync/record/:table/:id',
-      SyncRecordController.prototype.syncRecordUpdate,
-    ],
+    ['POST sync/intents', SyncOperationController.prototype.submit],
   ])('%s documents 503', (_name, handler) => {
     expect(documents503(handler)).toBe(true);
   });
@@ -126,19 +117,12 @@ describe('grade write routes document the assessment 404', () => {
     },
   );
 
-  it.each([
-    ['POST sync/:table', SyncController.prototype.syncTable],
-    [
-      'POST sync/record/:table',
-      SyncRecordController.prototype.syncRecordCreate,
-    ],
-    [
-      'PATCH sync/record/:table/:id',
-      SyncRecordController.prototype.syncRecordUpdate,
-    ],
-  ])('%s documents 404', (_name, handler) => {
-    expect(documents404(handler)).toBe(true);
-  });
+  it.each([['POST sync/intents', SyncOperationController.prototype.submit]])(
+    '%s documents 404',
+    (_name, handler) => {
+      expect(documents404(handler)).toBe(true);
+    },
+  );
 });
 
 describe('assessment edit routes document 409 and 503', () => {
@@ -184,7 +168,7 @@ describe('assessment migration-gate 503 uses one wording', () => {
     ['grades class', GradesAssessmentsController],
     ['teacher class', TeacherAssessmentsController],
     ['assessments read class', AssessmentsReadController],
-    ['sync push', SyncController.prototype.syncTable],
+    ['sync operations', SyncOperationController.prototype.submit],
   ])('%s', (_name, target) => {
     expect(descriptionOf(target)).toBe(ASSESSMENT_UNAVAILABLE_DESCRIPTION);
   });
@@ -207,24 +191,18 @@ describe('sync push routes keep their explicit error responses', () => {
     return responses?.[status]?.description;
   };
 
-  it.each([
-    [
-      'POST sync/record/:table',
-      SyncRecordController.prototype.syncRecordCreate,
-    ],
-    [
-      'PATCH sync/record/:table/:id',
-      SyncRecordController.prototype.syncRecordUpdate,
-    ],
-  ])('%s keeps its own 403 and plain 401/400', (_name, handler) => {
-    // The class-level replay 403 must not be overridden by a method-level one.
-    expect(description(handler, '403')).toBeUndefined();
-    expect(description(SyncRecordController, '403')).toContain(
-      'SYNC.USER_CONTEXT.MISMATCH',
-    );
-    expect(description(handler, '401')).toBe('Unauthorized');
-    expect(description(handler, '400')).toBe('Validation failed');
-  });
+  it.each([['POST sync/intents', SyncOperationController.prototype.submit]])(
+    '%s keeps its own 403 and plain 401/400',
+    (_name, handler) => {
+      // The class-level replay 403 must not be overridden by a method-level one.
+      expect(description(handler, '403')).toBeUndefined();
+      expect(description(SyncOperationController, '403')).toContain(
+        'SYNC.USER_CONTEXT.MISMATCH',
+      );
+      expect(description(handler, '401')).toBe('Unauthorized');
+      expect(description(handler, '400')).toBe('Validation failed');
+    },
+  );
 
   it('the sync push decorator adds no generic 400, 401 or 403', () => {
     class Probe {
@@ -295,15 +273,7 @@ describe('grade write routes document the assessment-maximum 409', () => {
       'teacher POST assessments/:id/grades',
       TeacherAssessmentsController.prototype.saveGrades,
     ],
-    ['POST sync/:table', SyncController.prototype.syncTable],
-    [
-      'POST sync/record/:table',
-      SyncRecordController.prototype.syncRecordCreate,
-    ],
-    [
-      'PATCH sync/record/:table/:id',
-      SyncRecordController.prototype.syncRecordUpdate,
-    ],
+    ['POST sync/intents', SyncOperationController.prototype.submit],
   ])('%s', (_name, target) => {
     expect(descriptionOf(target)).toContain(
       ASSESSMENT_MAX_CONFLICT_DESCRIPTION,

@@ -127,10 +127,27 @@ describe('AttendanceService', () => {
         const ids = where.id?.in ?? [];
         return Promise.resolve(ids.map((id: string) => ({ id })));
       }),
+      findFirst: jest
+        .fn()
+        .mockResolvedValue({ organization_id: 'organization-1' }),
     },
+    // FR-014: the labelled projection reads policy + counts in one snapshot.
+    attendance_policy_versions: {
+      findFirst: jest.fn().mockResolvedValue(null),
+    },
+    $transaction: jest.fn(),
   };
+  const defaultTransaction = (work: (tx: unknown) => unknown) =>
+    Promise.resolve(work(mockPrismaService));
+  mockPrismaService.$transaction.mockImplementation(defaultTransaction);
+  // Several specs swap a whole delegate (or $transaction) for their own case;
+  // restore the shared defaults before every test so no swap leaks into a
+  // later spec (the FR-014 projection reads policy + counts via $transaction).
+  const pristineDelegates = { ...mockPrismaService };
 
   beforeEach(async () => {
+    Object.assign(mockPrismaService, pristineDelegates);
+    mockPrismaService.$transaction.mockImplementation(defaultTransaction);
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         AttendanceService,

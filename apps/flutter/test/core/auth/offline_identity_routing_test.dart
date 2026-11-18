@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:brightpath/core/api/api_client.dart';
 import 'package:brightpath/core/auth/auth_identity_fetcher.dart';
 import 'package:brightpath/core/auth/auth_service.dart';
+import 'package:brightpath/core/auth/refresh_only_session.dart';
 import 'package:brightpath/core/router/app_router.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -459,8 +460,7 @@ void main() {
 
   test('token cleanup removes the current user identity namespace', () async {
     final storage = FakeSecureStorage()
-      ..seed('access_token', 'access-token')
-      ..seed('refresh_token', 'refresh-token')
+      ..seed(nativeSessionPersistKey(), '{"refresh_token":"refresh-token"}')
       ..seed(syncUserIdKey, 'user-1')
       ..seed('auth_identity_user-1', 'current-user')
       ..seed('auth_identity_user-2', 'different-user');
@@ -473,6 +473,7 @@ void main() {
 
     await container.read(authProvider.notifier).clearTokensForTesting();
 
+    expect(storage.rawRead(nativeSessionPersistKey()), isNull);
     expect(storage.rawRead('access_token'), isNull);
     expect(storage.rawRead('refresh_token'), isNull);
     expect(storage.rawRead(syncUserIdKey), isNull);

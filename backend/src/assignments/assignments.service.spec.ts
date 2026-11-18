@@ -11,6 +11,39 @@ import { AssignmentsService } from './assignments.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseService } from '../supabase/supabase.service';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
+import { LmsAssignmentPublicationService } from './journey/lms-assignment-publication.service';
+import {
+  ASSIGNMENT,
+  INTENT,
+  LEARNER,
+  PUBLICATION,
+  STUDENT,
+  TEACHER,
+  TENANT,
+  VERSION,
+  asPrisma,
+  codeOf,
+  journeyPrismaMock,
+  withAssignment,
+  withStaffAssignment,
+} from './journey/lms-assignment-journey.spec-helper';
+
+jest.mock('./journey/lms-assignment-notification.helper', () => {
+  const actual = jest.requireActual('./journey/lms-assignment-notification.helper');
+  return { ...actual, enqueueExternalDeliveries: jest.fn(actual.enqueueExternalDeliveries) };
+});
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const notification = require('./journey/lms-assignment-notification.helper') as {
+  enqueueExternalDeliveries: jest.Mock;
+};
+
+jest.mock('../common/capabilities/lms-assignment-journey.capabilities', () => {
+  const actual = jest.requireActual('../common/capabilities/lms-assignment-journey.capabilities');
+  return {
+    ...actual,
+    journeyCapabilitiesForRoles: () => new Set(Object.values(actual.LMS_JOURNEY_CAPABILITY)),
+  };
+});
 
 describe('AssignmentsService', () => {
   let service: AssignmentsService;
@@ -1105,33 +1138,28 @@ describe('AssignmentsService', () => {
   });
 
   describe('publish', () => {
-    it('should set is_published to true after verifying ownership', async () => {
+    // Feature 64 FR-001: the legacy flag flip without a version is retired; publishing is
+    // POST /assignments/:id/publications (LmsAssignmentPublicationService).
+    it('never flips is_published without a version and answers LEGACY_PATH_DENIED', async () => {
       mockPrismaService.lms_assignments.findFirst.mockResolvedValue({
         id: 'a-1',
         tenant_id: 'tenant-1',
       });
-      mockPrismaService.lms_assignments.update.mockResolvedValue({
-        id: 'a-1',
-        is_published: true,
-      });
 
-      const result = await service.publish('a-1', 'tenant-1');
-
-      expect(result.is_published).toBe(true);
-      expect(mockPrismaService.lms_assignments.update).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: { id: 'a-1', tenant_id: 'tenant-1', class_id: undefined },
-          data: { is_published: true },
-        }),
+      expect(await codeOf(service.publish('a-1', 'tenant-1'))).toBe(
+        'LMS.ASSIGNMENT.LEGACY_PATH_DENIED',
       );
+      expect(mockPrismaService.lms_assignments.update).not.toHaveBeenCalled();
+      expect(mockPrismaService.$transaction).not.toHaveBeenCalled();
     });
 
-    it('should throw NotFoundException when publishing nonexistent assignment', async () => {
+    it('denies the same way for a nonexistent assignment (no existence probe)', async () => {
       mockPrismaService.lms_assignments.findFirst.mockResolvedValue(null);
 
-      await expect(service.publish('bad-id', 'tenant-1')).rejects.toThrow(
-        NotFoundException,
+      expect(await codeOf(service.publish('bad-id', 'tenant-1'))).toBe(
+        'LMS.ASSIGNMENT.LEGACY_PATH_DENIED',
       );
+      expect(mockPrismaService.lms_assignments.findFirst).not.toHaveBeenCalled();
     });
   });
 
@@ -1511,5 +1539,83 @@ describe('AssignmentsService', () => {
     try {
       await service.findOne();
     } catch (_) {}
+  });
+});
+
+/**
+ * Feature 64 D3 anchors (Test Coverage Map). The legacy service path can no longer create a
+ * publication at all, and the one versioned publication path is atomic: a rollback leaves no
+ * audience-visible publication and no dispatchable delivery, and a notification failure after
+ * the commit never undoes or duplicates the publication.
+ */
+function legacyServiceWith(prisma: ReturnType<typeof journeyPrismaMock>) {
+  const lms = prisma.lms_assignments as unknown as Record<string, jest.Mock>;
+  lms.update = jest.fn();
+  return new AssignmentsService(asPrisma(prisma), {} as SupabaseService);
+}
+
+function publishablePrisma() {
+  const prisma = journeyPrismaMock();
+  withAssignment(prisma);
+  withStaffAssignment(prisma);
+  prisma.students.findMany.mockResolvedValue([{ id: STUDENT, profile_id: LEARNER }]);
+  prisma.assignment_versions.create.mockResolvedValue({ id: VERSION, version_no: 1 });
+  prisma.assignment_publications.create.mockResolvedValue({
+    id: PUBLICATION,
+    version_id: VERSION,
+    audience_count: 1,
+  });
+  return prisma;
+}
+
+describe('BP-BLUEPRINT-0653-001', () => {
+  it('BP-BLUEPRINT-0653-AC-001: Publication is atomic and notification failure never changes it', async () => {
+    // The legacy service path writes nothing: no flag flip, no transaction.
+    const legacyPrisma = journeyPrismaMock();
+    const legacy = legacyServiceWith(legacyPrisma);
+    expect(await codeOf(legacy.publish(ASSIGNMENT, TENANT, TEACHER))).toBe(
+      'LMS.ASSIGNMENT.LEGACY_PATH_DENIED',
+    );
+    const lms = legacyPrisma.lms_assignments as unknown as Record<string, jest.Mock>;
+    expect(lms.update).not.toHaveBeenCalled();
+    expect(legacyPrisma.lms_assignments.updateMany).not.toHaveBeenCalled();
+    expect(legacyPrisma.$transaction).not.toHaveBeenCalled();
+
+    // The versioned path: a forced rollback leaves no publication and no delivery.
+    const prisma = publishablePrisma();
+    prisma.$transaction.mockRejectedValue(new Error('forced rollback'));
+    const service = new LmsAssignmentPublicationService(asPrisma(prisma));
+    await expect(
+      service.publish(TENANT, TEACHER, ASSIGNMENT, { intent_id: INTENT, version: 0 }),
+    ).rejects.toThrow('forced rollback');
+    expect(prisma.assignment_publications.create).not.toHaveBeenCalled();
+    expect(prisma.assignment_deliveries.createMany).not.toHaveBeenCalled();
+    expect(notification.enqueueExternalDeliveries).not.toHaveBeenCalled();
+  });
+});
+
+describe('BP-BLUEPRINT-0653-001', () => {
+  it('BP-BLUEPRINT-0653-FRESH019-AC-001: Publication is atomic and notification failure never changes it', async () => {
+    const prisma = publishablePrisma();
+    notification.enqueueExternalDeliveries.mockRejectedValueOnce(new Error('provider outage'));
+    const service = new LmsAssignmentPublicationService(asPrisma(prisma));
+    // The commit happened before the external effect; its failure surfaces but the
+    // publication is not rolled back, rewritten or duplicated.
+    await expect(
+      service.publish(TENANT, TEACHER, ASSIGNMENT, { intent_id: INTENT, version: 0 }),
+    ).rejects.toThrow('provider outage');
+    expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+    expect(prisma.assignment_publications.create).toHaveBeenCalledTimes(1);
+    expect(prisma.assignment_publications.updateMany).not.toHaveBeenCalled();
+    // The legacy flag is dual-written only inside the publication transaction.
+    const flagWrites = prisma.lms_assignments.updateMany.mock.calls.length;
+    expect(flagWrites).toBe(1);
+
+    // A legacy publish afterwards cannot flip anything outside a version either.
+    const legacyPrisma = journeyPrismaMock();
+    expect(await codeOf(legacyServiceWith(legacyPrisma).publish(ASSIGNMENT, TENANT))).toBe(
+      'LMS.ASSIGNMENT.LEGACY_PATH_DENIED',
+    );
+    expect(legacyPrisma.$transaction).not.toHaveBeenCalled();
   });
 });

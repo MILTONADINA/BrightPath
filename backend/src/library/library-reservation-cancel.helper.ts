@@ -1,4 +1,5 @@
 import { NotFoundException } from '@nestjs/common';
+import { auditLibraryMutation } from './library-audit.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { resolveReservationCaller } from './library-reservation-authz.guard';
 import {
@@ -28,14 +29,18 @@ export async function cancelScopedLibraryReservation(
     },
     include: { library_books: { select: { organization_id: true } } },
   });
-  const caller = reservation
-    ? await resolveReservationCaller(
-        prisma,
-        actorUserId,
-        tenantId,
-        reservation.library_books.organization_id,
-      )
-    : null;
+  // A copy- or licence-bound reservation has no legacy book; it is cancelled
+  // through the allocation route, so it reads as absent here.
+  const bookOrganizationId = reservation?.library_books?.organization_id;
+  const caller =
+    reservation && bookOrganizationId
+      ? await resolveReservationCaller(
+          prisma,
+          actorUserId,
+          tenantId,
+          bookOrganizationId,
+        )
+      : null;
   if (
     !reservation ||
     !caller ||
@@ -44,16 +49,28 @@ export async function cancelScopedLibraryReservation(
     throw new NotFoundException('Reservation not found');
   }
 
-  const changed = await prisma.library_reservations.updateMany({
-    where: {
-      id: reservationId,
-      tenant_id: tenantId,
-      book_id: reservation.book_id,
-      ...organizationScope,
-    },
-    data: { status: 'cancelled' },
+  await prisma.$transaction(async (tx) => {
+    const changed = await tx.library_reservations.updateMany({
+      where: {
+        id: reservationId,
+        tenant_id: tenantId,
+        book_id: reservation.book_id,
+        ...organizationScope,
+      },
+      data: { status: 'cancelled' },
+    });
+    if (changed.count === 0)
+      throw new NotFoundException('Reservation not found');
+    await auditLibraryMutation(tx, {
+      tenantId,
+      actorUserId,
+      schoolId: bookOrganizationId ?? null,
+      action: 'UPDATE',
+      resourceType: 'LibraryReservation',
+      resourceId: reservationId,
+      changes: { operation: 'cancel', status: 'cancelled' },
+    });
   });
-  if (changed.count === 0) throw new NotFoundException('Reservation not found');
   const { library_books: _book, ...view } = reservation;
   return { ...view, status: 'cancelled' };
 }

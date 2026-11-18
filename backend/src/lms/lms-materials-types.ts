@@ -20,4 +20,8 @@ export interface CourseMaterialWithDetails {
   created_at: Date;
   updated_at: Date;
   courses: { name: string; code: string } | null;
+  category: string | null;
+  publication_state: string;
+  external_resource_state: 'available' | 'unavailable' | 'none';
+  alternative_url: string | null;
 }

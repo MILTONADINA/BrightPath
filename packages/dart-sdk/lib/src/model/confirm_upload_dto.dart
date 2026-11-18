@@ -12,7 +12,8 @@ part 'confirm_upload_dto.g.dart';
 /// ConfirmUploadDto
 ///
 /// Properties:
-/// * [path] - Storage path returned from the upload-url endpoint
+/// * [intentId] - Feature 26 FR-012: id of the server-issued upload reservation (the `intentId` returned by POST /files/upload-url). The server resolves the object path from this tenant- and school-scoped reservation.
+/// * [path] - Deprecated (FR-012). Do not send: the server selects the object path from the reservation. When present it must equal the reserved path exactly or the confirmation is refused (STORAGE.TRANSFER.CLIENT_PATH_REFUSED).
 /// * [category] - File category (must match the original upload request)
 /// * [entityType] - Entity type this file is associated with (e.g. student, assignment, course)
 /// * [entityId] - UUID of the entity this file is associated with
@@ -22,9 +23,14 @@ part 'confirm_upload_dto.g.dart';
 @BuiltValue()
 abstract class ConfirmUploadDto
     implements Built<ConfirmUploadDto, ConfirmUploadDtoBuilder> {
-  /// Storage path returned from the upload-url endpoint
+  /// Feature 26 FR-012: id of the server-issued upload reservation (the `intentId` returned by POST /files/upload-url). The server resolves the object path from this tenant- and school-scoped reservation.
+  @BuiltValueField(wireName: r'intentId')
+  String get intentId;
+
+  /// Deprecated (FR-012). Do not send: the server selects the object path from the reservation. When present it must equal the reserved path exactly or the confirmation is refused (STORAGE.TRANSFER.CLIENT_PATH_REFUSED).
+  @Deprecated('path has been deprecated')
   @BuiltValueField(wireName: r'path')
-  String get path;
+  String? get path;
 
   /// File category (must match the original upload request)
   @BuiltValueField(wireName: r'category')
@@ -77,11 +83,18 @@ class _$ConfirmUploadDtoSerializer
     ConfirmUploadDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
-    yield r'path';
+    yield r'intentId';
     yield serializers.serialize(
-      object.path,
+      object.intentId,
       specifiedType: const FullType(String),
     );
+    if (object.path != null) {
+      yield r'path';
+      yield serializers.serialize(
+        object.path,
+        specifiedType: const FullType.nullable(String),
+      );
+    }
     yield r'category';
     yield serializers.serialize(
       object.category,
@@ -149,11 +162,19 @@ class _$ConfirmUploadDtoSerializer
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
-        case r'path':
+        case r'intentId':
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(String),
           ) as String;
+          result.intentId = valueDes;
+          break;
+        case r'path':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
           result.path = valueDes;
           break;
         case r'category':

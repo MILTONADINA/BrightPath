@@ -24,7 +24,7 @@ const wrap = (ui: React.ReactElement) => render(
 
 describe('FeatureGuard', () => {
   it('renders FeatureGuard without crashing', () => {
-    const { container } = wrap(<FeatureGuard feature={undefined as any} fallback={undefined as any} />);
+    const { container } = wrap(<FeatureGuard feature="attendance"><span>content</span></FeatureGuard>);
     expect(container).toBeTruthy();
   });
 });

@@ -3,9 +3,12 @@ import type { Prisma } from '@prisma/client';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { claimPendingRefund } from './refund-claim';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
 import { refundOrganizationWhere } from './finance-organization-scope.helper';
 import { lockRefundRow } from './refund-row-lock.helper';
 import { assertRefundRelationIdentity } from './refund-relation-identity.helper';
+import { assertRefundApprovalCurrent } from './refund-approval-headroom.helper';
 
 /** Lock, prove, decide, and re-read one pending refund in one transaction. */
 export async function decidePendingRefund(
@@ -37,6 +40,22 @@ export async function decidePendingRefund(
         `Cannot ${args.status === 'approved' ? 'approve' : 'reject'} refund with status '${refund.status}'. Only pending refunds can be ${args.status}.`,
       );
     }
+    // FR-027: separation of duties. The requester may withdraw (reject) but
+    // never approve their own refund.
+    if (args.status === 'approved' && refund.requested_by === args.approverId) {
+      throw new DomainException(
+        ErrorCode.FINANCE_SEPARATION_OF_DUTIES,
+        'The requester of this refund cannot also approve it',
+      );
+    }
+    // FR-027: a stale approval is refused. The refundable headroom and the
+    // source are re-read under the refund and payment row locks.
+    if (args.status === 'approved') {
+      await assertRefundApprovalCurrent(tx, {
+        tenantId: args.tenantId,
+        refund,
+      });
+    }
     const data: Prisma.refundsUncheckedUpdateManyInput = {
       status: args.status,
       approved_by: args.approverId,
@@ -65,16 +84,12 @@ export async function decidePendingRefund(
         action: 'UPDATE',
         resource_type: 'Refund',
         resource_id: args.id,
-        changes:
-          args.status === 'approved'
-            ? { action: 'approve', previousStatus: 'pending' }
-            : {
-                action: 'reject',
-                previousStatus: 'pending',
-                ...(args.reason !== undefined
-                  ? { rejectionReason: args.reason }
-                  : {}),
-              },
+        // FR-004: opaque decision only; the free-text rejection reason stays
+        // on the refund row and never enters the audit fact.
+        changes: {
+          action: args.status === 'approved' ? 'approve' : 'reject',
+          previousStatus: 'pending',
+        },
         status: 'success',
       },
     });

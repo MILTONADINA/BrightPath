@@ -120,6 +120,14 @@ describe('ChildConsentPolicyService', () => {
       expect(r.isMinor).toBe(false);
       expect(Number.isNaN(r.age)).toBe(true);
     });
+    it('drops a year when the birthday is still ahead this UTC month', () => {
+      const now = new Date();
+      const day = now.getUTCDate() === 28 ? 27 : now.getUTCDate() + 1;
+      const dob = new Date(Date.UTC(now.getUTCFullYear() - 10, now.getUTCMonth(), day));
+      const r = service.assessMinor(dob.toISOString().slice(0, 10), { ...policy, minorAgeThreshold: 10 });
+      expect(r.age).toBe(9);
+      expect(r.isMinor).toBe(true);
+    });
   });
 
   // ---- enforceAtCreation ----

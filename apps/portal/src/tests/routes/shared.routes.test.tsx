@@ -22,8 +22,15 @@ describe('shared security routes', () => {
 
   it('keeps ordinary security management routes RBAC protected', () => {
     expect(indexElementFor('/security/sessions').type).toBe(RBACRouteWrapper);
-    expect(indexElementFor('/security/impersonation-audit').type).toBe(
-      RBACRouteWrapper,
-    );
+  });
+
+  // FR-016 / O-05-2: support impersonation is absent from release 1. The route
+  // is deliberately not registered (absent, not merely denied), in shared and
+  // admin routes alike; the earlier assertion that it is RBAC-wrapped predates
+  // that decision and is retired in favour of this absence proof.
+  it('registers no impersonation audit route in release 1', () => {
+    const paths = sharedRoutes.map((route) => route.path);
+    expect(paths).not.toContain('/security/impersonation-audit');
+    expect(paths.filter((path) => /impersonat/i.test(path ?? ''))).toEqual([]);
   });
 });

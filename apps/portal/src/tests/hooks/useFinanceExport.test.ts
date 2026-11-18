@@ -167,8 +167,8 @@ describe('useFinanceExport', () => {
     ]);
 
     let capturedBlob: Blob | undefined;
-    vi.spyOn(URL, 'createObjectURL').mockImplementation((b: Blob) => {
-      capturedBlob = b;
+    vi.spyOn(URL, 'createObjectURL').mockImplementation((obj: Blob | MediaSource) => {
+      if (obj instanceof Blob) capturedBlob = obj;
       return 'blob:mock';
     });
     vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
@@ -219,8 +219,8 @@ describe('useFinanceExport', () => {
     ]);
 
     let capturedBlob: Blob | undefined;
-    vi.spyOn(URL, 'createObjectURL').mockImplementation((blob: Blob) => {
-      capturedBlob = blob;
+    vi.spyOn(URL, 'createObjectURL').mockImplementation((obj: Blob | MediaSource) => {
+      if (obj instanceof Blob) capturedBlob = obj;
       return 'blob:csv-payments';
     });
     vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
@@ -263,8 +263,8 @@ describe('useFinanceExport', () => {
     ]);
 
     let capturedBlob: Blob | undefined;
-    vi.spyOn(URL, 'createObjectURL').mockImplementation((blob: Blob) => {
-      capturedBlob = blob;
+    vi.spyOn(URL, 'createObjectURL').mockImplementation((obj: Blob | MediaSource) => {
+      if (obj instanceof Blob) capturedBlob = obj;
       return 'blob:csv-escaped';
     });
     vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
@@ -307,8 +307,8 @@ describe('useFinanceExport', () => {
     ]);
 
     let capturedBlob: Blob | undefined;
-    vi.spyOn(URL, 'createObjectURL').mockImplementation((blob: Blob) => {
-      capturedBlob = blob;
+    vi.spyOn(URL, 'createObjectURL').mockImplementation((obj: Blob | MediaSource) => {
+      if (obj instanceof Blob) capturedBlob = obj;
       return 'blob:payments';
     });
     vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
@@ -359,7 +359,7 @@ describe('useFinanceExport', () => {
     const { result } = renderHook(() => useFinanceExport(), { wrapper });
     await waitFor(() => expect(result.current.invoices).toBeDefined());
     await act(async () => {
-      await result.current.handleExport('excel');
+      await result.current.handleExport();
     });
     await waitFor(() => expect(capturedBlob).toBeDefined());
 
@@ -552,7 +552,7 @@ describe('useStatementGeneration', () => {
       events.push(`revoke:${url}`);
     });
     const downloads: string[] = [];
-    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function () {
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
       events.push('download');
       downloads.push(`${this.download}|${this.href}`);
     });

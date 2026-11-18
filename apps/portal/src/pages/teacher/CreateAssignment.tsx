@@ -63,7 +63,7 @@ export default function CreateAssignment() {
               terms={terms}
               selectedCourse={selectedCourse}
               isEditMode={isEditMode}
-              existingAssignment={existingAssignment}
+              existingAssignment={existingAssignment ?? undefined}
               uploadedFiles={uploadedFiles}
               getRootProps={getRootProps}
               getInputProps={getInputProps}

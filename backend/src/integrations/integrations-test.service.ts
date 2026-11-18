@@ -1,10 +1,24 @@
-import { Injectable, BadRequestException, Logger } from '@nestjs/common';
+import {
+  Injectable,
+  BadRequestException,
+  Logger,
+  Optional,
+} from '@nestjs/common';
 import { HttpService } from '@nestjs/axios';
 import { firstValueFrom } from 'rxjs';
 import { IntegrationsCredentialsService } from './integrations-credentials.service';
 import { IntegrationsMessagingTestService } from './integrations-messaging-test.service';
+import { PrismaService } from '../prisma/prisma.service';
+import { ProviderDecisionsService } from './provider-decisions.service';
+import {
+  admitPaymentConnectionTest,
+  mpesaEnvironment,
+  refuseIntegration,
+} from './integrations-provider-gate.helper';
 
 type TestResult = {
+  /** FR-021: never ENABLED; a test PASS is not release authority. */
+  provider_status?: string;
   // envelope: intentional 200 — every success:false in this file is a
   // connection-test outcome the portal renders as the test report; it is
   // data, not an HTTP transport error (SG-29/BDB-12 reviewed).
@@ -22,7 +36,16 @@ export class IntegrationsTestService {
     private httpService: HttpService,
     private credentials: IntegrationsCredentialsService,
     private messagingTest: IntegrationsMessagingTestService,
+    @Optional() private readonly prisma?: PrismaService,
+    @Optional() private readonly decisions?: ProviderDecisionsService,
   ) {}
+
+  /**
+   * Feature 73 FR-016 / FR-021: every provider probe is admitted first by the
+   * exact provider decision (deny => PROVIDER.OPERATION.NOT_ADMITTED for THAT
+   * provider only). A PASS reports at most SANDBOX / LIVE_PENDING_RELEASE and
+   * never production ENABLED. Email keeps its own contract (FR-017).
+   */
 
   async testConnection(
     tenantId: string,
@@ -36,25 +59,46 @@ export class IntegrationsTestService {
     if (!creds)
       throw new BadRequestException('No credentials provided or found');
 
-    if (type === 'mpesa') return this.testMpesa(creds);
-    if (type === 'airtel') return this.testAirtel(creds);
-    if (type === 'sms') return this.messagingTest.testSms(provider, creds);
     if (type === 'email') return this.messagingTest.testEmail(creds);
-    if (type === 'whatsapp') return this.messagingTest.testWhatsapp(creds);
-    if (type === 'stripe') return this.testStripe(creds);
-
-    throw new BadRequestException(`Unknown integration type: ${type}`);
+    if (type === 'sms') {
+      return this.messagingTest.testSms(provider, creds, tenantId);
+    }
+    // OPEN QUESTION (FR-015/FR-017): no WhatsApp catalogue operation or
+    // product version is defined, so the probe stays unreachable.
+    if (type === 'whatsapp') refuseIntegration('operation_undefined');
+    const probe =
+      type === 'mpesa'
+        ? () => this.testMpesa(creds)
+        : type === 'airtel'
+          ? () => this.testAirtel(creds)
+          : type === 'stripe'
+            ? () => this.testStripe(creds)
+            : null;
+    if (!probe) {
+      throw new BadRequestException(`Unknown integration type: ${type}`);
+    }
+    const admission = await admitPaymentConnectionTest(
+      { prisma: this.prisma, decisions: this.decisions },
+      tenantId,
+      type,
+      provider,
+      creds,
+    );
+    const result = await probe();
+    return result.success
+      ? { ...result, provider_status: admission.provider_status }
+      : result;
   }
 
   private async testMpesa(creds: Record<string, unknown>): Promise<TestResult> {
-    const { consumerKey, consumerSecret, isSandbox } = creds as {
-      consumerKey: string;
-      consumerSecret: string;
-      isSandbox?: boolean;
-    };
-    const baseUrl = isSandbox
-      ? 'https://sandbox.safaricom.co.ke'
-      : 'https://api.safaricom.co.ke';
+    const consumerKey = (creds.consumerKey ?? creds.consumer_key) as string;
+    const consumerSecret = (creds.consumerSecret ??
+      creds.consumer_secret) as string;
+    // Same environment the provider decision was evaluated for (FR-016).
+    const baseUrl =
+      mpesaEnvironment(creds) === 'sandbox'
+        ? 'https://sandbox.safaricom.co.ke'
+        : 'https://api.safaricom.co.ke';
     const url = `${baseUrl}/oauth/v1/generate?grant_type=client_credentials`;
     try {
       const auth = Buffer.from(`${consumerKey}:${consumerSecret}`).toString(

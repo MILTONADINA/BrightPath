@@ -2,6 +2,7 @@ import { ConfigService } from '@nestjs/config';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseService } from '../supabase/supabase.service';
+import { RedirectAllowlistService } from '../common/security-content/redirect-allowlist.service';
 import { PROVISIONING_ATTEMPT_EVENT } from './provisioning-attempt-reconciliation.helper';
 import { ProvisioningAttemptReconciliationService } from './provisioning-attempt-reconciliation.service';
 
@@ -25,6 +26,10 @@ describe('ProvisioningAttemptReconciliationService', () => {
     get: jest.fn((key: string) =>
       key === 'SUPABASE_SERVICE_ROLE_KEY' ? 'service-key' : undefined,
     ),
+  };
+  // Feature 79 FR-008: the portal reset target is admitted by the allowlist.
+  const redirects = {
+    assertRedirectAllowed: jest.fn(async (target: string) => target),
   };
   let service: ProvisioningAttemptReconciliationService;
 
@@ -66,6 +71,7 @@ describe('ProvisioningAttemptReconciliationService', () => {
       prisma as unknown as PrismaService,
       supabase as unknown as SupabaseService,
       config as unknown as ConfigService,
+      redirects as unknown as RedirectAllowlistService,
     );
   });
 

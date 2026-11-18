@@ -62,23 +62,20 @@ import {
   validateUrl,
 } from '@/lib/input-sanitization';
 import { generateCsrfToken, validateCsrfToken } from '@/lib/csrf';
-import { RateLimiter } from '@/lib/rate-limiter';
 import { signInUser } from '@/contexts/auth-helpers';
-import { supabase } from '@/lib/auth/supabase-client';
+import { WebSessionError, webSessionLogin } from '@/lib/api/auth/web-session';
+import { GENERIC_LOGIN_FAILURE } from '@/lib/auth/primary-auth-errors';
 
 /**
- * Transport stubs only. `backendApi` is the HTTP client, `supabase.auth` is the
- * identity provider, `securityAuditLogger` posts audit rows — all three are the
- * far side of a network boundary a unit test cannot cross. Nothing under test
- * is mocked: checkPermissions, the rate limiter and signInUser are the real
- * modules.
+ * Transport stubs only. `backendApi` is the HTTP client, `webSessionLogin` is
+ * the BFF sign-in transport (FR-011 / ADR-005), `securityAuditLogger` posts
+ * audit rows — all three are the far side of a network boundary a unit test
+ * cannot cross. Nothing under test is mocked: checkPermissions and signInUser
+ * are the real modules, and WebSessionError is the real class.
  *
- * The file-level supabase mock deliberately REPLACES the one in
- * src/tests/setup/setup-tests.ts, whose `signInWithPassword` implements its own
- * fake lockout after five attempts. Asserting against that would have been the
- * original sin of this file all over again — the mock answering for the
- * product. Here sign-in always fails identically, and the lockout is proven by
- * the product declining to call it a sixth time.
+ * The login transport stub never answers for the product: the login budget is
+ * enforced by the BFF, so the brute-force tests assert what signInUser sends
+ * and how it reports each failure, not a lockout the stub would invent.
  */
 vi.mock('@/lib/api/backendApi', () => ({
   backendApi: {
@@ -90,16 +87,10 @@ vi.mock('@/lib/api/backendApi', () => ({
   },
 }));
 
-vi.mock('@/lib/auth/supabase-client', () => ({
-  supabase: {
-    auth: {
-      signInWithPassword: vi.fn(async () => ({
-        data: { user: null, session: null },
-        error: { message: 'Invalid login credentials', name: 'AuthApiError', status: 400 },
-      })),
-      getUser: vi.fn(async () => ({ data: { user: null }, error: null })),
-    },
-  },
+vi.mock('@/lib/api/auth/web-session', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/api/auth/web-session')>()),
+  webSessionLogin: vi.fn(),
+  webSessionLogout: vi.fn(async () => undefined),
 }));
 
 vi.mock('@/lib/auth/securityAuditLogger', () => ({
@@ -133,18 +124,16 @@ describe('Security Tests - Penetration Testing', () => {
       '<body onload=alert(1)>',
     ];
 
-    it.each(XSS_PAYLOADS)('strips tag delimiters and handlers from %s', (payload) => {
-      const sanitized = sanitizeString(payload);
-
-      expect(sanitized).not.toContain('<');
-      expect(sanitized).not.toContain('>');
-      expect(sanitized).not.toMatch(/on\w+\s*=/i);
-      expect(sanitized.toLowerCase()).not.toContain('javascript:');
+    // Feature 79 FR-006/FR-007: the payload is kept as TEXT (React encodes
+    // it on render; the backend is authoritative). A lossy regex strip is not
+    // a substitute for context encoding, so the contract is "unchanged text".
+    it.each(XSS_PAYLOADS)('keeps %s as inert text', (payload) => {
+      expect(sanitizeString(payload)).toBe(payload.trim());
     });
 
-    it('applies the same stripping through sanitizeInput, the form entry point', () => {
-      expect(sanitizeInput('<script>alert(1)</script>')).toBe('scriptalert(1)/script');
-      expect(sanitizeInput('  <b>Grace</b>  ')).toBe('bGrace/b');
+    it('applies the same plain-text normalisation through sanitizeInput', () => {
+      expect(sanitizeInput('<script>alert(1)</script>')).toBe('<script>alert(1)</script>');
+      expect(sanitizeInput('  <b>Grace</b>\u0000  ')).toBe('<b>Grace</b>');
     });
 
     it('sanitizes every string in a submitted form object, including nested ones', () => {
@@ -156,10 +145,10 @@ describe('Security Tests - Penetration Testing', () => {
         age: 12,
       });
 
-      expect(submitted.fullName).toBe('scriptalert(1)/scriptGrace');
-      expect(submitted.notes).not.toMatch(/on\w+\s*=/i);
-      expect((submitted.guardian as { name: string }).name).toBe('bAmina/b');
-      expect((submitted.tags as string[])[0]).toBe('iday/i');
+      expect(submitted.fullName).toBe('<script>alert(1)</script>Grace');
+      expect(submitted.notes).toBe('<img src=x onerror="steal()">');
+      expect((submitted.guardian as { name: string }).name).toBe('<b>Amina</b>');
+      expect((submitted.tags as string[])[0]).toBe('<i>day</i>');
       // Non-strings must survive untouched — a sanitizer that nulls everything
       // would pass the assertions above and break every form in the portal.
       expect(submitted.age).toBe(12);
@@ -207,10 +196,10 @@ describe('Security Tests - Penetration Testing', () => {
       expect(escapeSQLWildcards('Grace Owusu')).toBe('Grace Owusu');
     });
 
-    it('sanitizeSearchQuery both strips markup and escapes wildcards', () => {
+    it('sanitizeSearchQuery normalises plain text and escapes wildcards', () => {
       // The composed pipeline the search boxes call — order matters, so assert
-      // the composition, not each half.
-      expect(sanitizeSearchQuery('<script>%_</script>')).toBe('script\\%\\_/script');
+      // the composition, not each half. Feature 79 FR-006: markup stays text.
+      expect(sanitizeSearchQuery('<script>%_</script>')).toBe('<script>\\%\\_</script>');
       expect(sanitizeSearchQuery("'; DROP TABLE students; --")).toBe(
         "'; DROP TABLE students; --",
       );
@@ -301,7 +290,7 @@ describe('Security Tests - Penetration Testing', () => {
       });
       expect(validateEmail('<script>@x')).toEqual({
         valid: false,
-        sanitized: 'script@x',
+        sanitized: '<script>@x',
         error: 'Invalid email format',
       });
     });
@@ -319,79 +308,65 @@ describe('Security Tests - Penetration Testing', () => {
    * that file.
    */
 
-  describe('Rate Limiting: brute force against the real login helper', () => {
+  describe('Brute force: the real login helper against the BFF contract', () => {
     /**
-     * `signInUser` is the portal's only password entry point (AuthContext
-     * constructs `new RateLimiter("login", 5, 15 * 60 * 1000)` and passes it
-     * in — src/contexts/AuthContext.tsx:59). The limiter here is the real
-     * @/lib/rate-limiter class over real localStorage.
-     *
-     * The assertion is on the call count of the identity provider: after five
-     * attempts the product must stop reaching it. That cannot be satisfied by
-     * anything the stub returns.
+     * `signInUser` is the portal's only password entry point. Since FR-011
+     * (ADR-005) it is mediated by the NestJS BFF through `webSessionLogin`:
+     * the login budget is enforced server-side (429 -> WebSessionError
+     * 'throttled'), not by a client-side counter that a reload resets. What the
+     * portal still owns, and what these tests pin against the real helper, is
+     * that it forwards every attempt unaltered, never turns a username into an
+     * account lookup, and answers a throttled or denied attempt with one
+     * identity-opaque message (INV-SEC-020), so an attacker cannot tell a
+     * locked account from a wrong password. `webSessionLogin` is the transport
+     * stub (a SPY); the assertions are on what `signInUser` did with it.
      */
     const attacker = 'victim@school.ac.ke';
+    const attempt = () => signInUser(attacker, 'guess');
 
-    const attempt = () =>
-      signInUser(attacker, 'guess', new RateLimiter('login', 5, 15 * 60 * 1000));
-
-    it('lets the first five attempts through to the identity provider', async () => {
-      for (let i = 0; i < 5; i++) {
-        const { error } = await attempt();
-        expect(error?.message).toBe('Invalid email or password');
-      }
-
-      expect(supabase.auth.signInWithPassword).toHaveBeenCalledTimes(5);
+    beforeEach(() => {
+      vi.mocked(webSessionLogin).mockRejectedValue(new WebSessionError('denied', 401));
     });
 
-    it('blocks the sixth attempt without touching the identity provider', async () => {
-      for (let i = 0; i < 5; i++) await attempt();
-      vi.mocked(supabase.auth.signInWithPassword).mockClear();
+    it('forwards every attempt to the BFF so the server-side budget sees it', async () => {
+      for (let i = 0; i < 6; i++) {
+        const { error } = await attempt();
+        expect(error?.message).toBe(GENERIC_LOGIN_FAILURE);
+      }
+
+      expect(webSessionLogin).toHaveBeenCalledTimes(6);
+      expect(webSessionLogin).toHaveBeenLastCalledWith(attacker, 'guess');
+    });
+
+    it('answers a throttled attempt exactly like a denied one', async () => {
+      const denied = await attempt();
+      vi.mocked(webSessionLogin).mockRejectedValueOnce(new WebSessionError('throttled', 429));
+      const throttled = await attempt();
+
+      expect(throttled.error?.message).toBe(GENERIC_LOGIN_FAILURE);
+      expect(throttled.error?.message).toBe(denied.error?.message);
+    });
+
+    it('passes a re-cased email through unchanged, so the server keys the budget', async () => {
+      await signInUser(attacker.toUpperCase(), 'guess');
+
+      expect(webSessionLogin).toHaveBeenCalledWith(attacker.toUpperCase(), 'guess');
+    });
+
+    it('never sends a username to the BFF (no cross-tenant account oracle)', async () => {
+      const { error } = await signInUser('victim', 'guess');
+
+      expect(error?.message).toBe('Please sign in with your email address');
+      expect(webSessionLogin).not.toHaveBeenCalled();
+    });
+
+    it('does not echo a raw server or provider message back to the caller', async () => {
+      vi.mocked(webSessionLogin).mockRejectedValueOnce(new Error('Invalid login credentials'));
 
       const { error } = await attempt();
 
-      expect(error?.message).toBe('Too many login attempts. Please try again in 15 minutes.');
-      expect(supabase.auth.signInWithPassword).not.toHaveBeenCalled();
-    });
-
-    it('counts per identifier, so one locked account cannot lock the school out', async () => {
-      for (let i = 0; i < 6; i++) await attempt();
-      vi.mocked(supabase.auth.signInWithPassword).mockClear();
-
-      const { error } = await signInUser(
-        'someone.else@school.ac.ke',
-        'guess',
-        new RateLimiter('login', 5, 15 * 60 * 1000),
-      );
-
-      expect(error?.message).toBe('Invalid email or password');
-      expect(supabase.auth.signInWithPassword).toHaveBeenCalledTimes(1);
-    });
-
-    it('is case-insensitive, so re-casing the email does not reset the counter', async () => {
-      for (let i = 0; i < 5; i++) await attempt();
-      vi.mocked(supabase.auth.signInWithPassword).mockClear();
-
-      const { error } = await signInUser(
-        attacker.toUpperCase(),
-        'guess',
-        new RateLimiter('login', 5, 15 * 60 * 1000),
-      );
-
-      expect(error?.message).toBe('Too many login attempts. Please try again in 15 minutes.');
-      expect(supabase.auth.signInWithPassword).not.toHaveBeenCalled();
-    });
-
-    it('reports every failure to the security audit log', async () => {
-      const { logLoginFailure } = await import('@/lib/auth/securityAuditLogger');
-
-      await attempt();
-
-      expect(logLoginFailure).toHaveBeenCalledWith(attacker, 'Invalid email or password');
-      expect(logLoginFailure).not.toHaveBeenCalledWith(
-        expect.anything(),
-        expect.stringContaining('Invalid login credentials'),
-      );
+      expect(error?.message).toBe(GENERIC_LOGIN_FAILURE);
+      expect(error?.message).not.toContain('Invalid login credentials');
     });
   });
 

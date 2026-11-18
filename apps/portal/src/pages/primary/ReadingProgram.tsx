@@ -276,17 +276,4 @@ const ReadingProgram: React.FC = () => {
   );
 };
 
-// Simulated reading level generator
-function _getSimulatedReadingLevel() {
-  const levels = ['Pre-emergent', 'Emergent', 'Early', 'Transitional', 'Fluent', 'Advanced'];
-  const weights = [0.05, 0.1, 0.2, 0.3, 0.25, 0.1];
-  const random = Math.random();
-  let cumulative = 0;
-  for (let i = 0; i < levels.length; i++) {
-    cumulative += weights[i];
-    if (random < cumulative) return levels[i];
-  }
-  return levels[3];
-}
-
 export default ReadingProgram;

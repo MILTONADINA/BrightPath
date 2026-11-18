@@ -33,10 +33,8 @@ export function useWebhooks() {
       // Authorization check
       await requirePermission(profile.id, "create", "webhooks");
 
-      const result = await communicationApi.createWebhookEndpoint({
-        ...params,
-        tenant_id: profile.tenant_id,
-      });
+      // The tenant is derived server-side from the session; it is not a client field.
+      const result = await communicationApi.createWebhookEndpoint(params);
 
       // Audit log
       await logAuditEvent({

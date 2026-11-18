@@ -26,7 +26,6 @@ import {
   fetchClassEnrollmentStats,
   createEnrollment,
   bulkEnroll,
-  withdrawEnrollment,
   transferEnrollment,
   promoteEnrollments,
   getEnrollmentStats,
@@ -179,12 +178,6 @@ describe('enrollments API', () => {
     const result = await bulkEnroll(enrollments);
     expect(mockPost).toHaveBeenCalledWith('/enrollments/bulk', { enrollments });
     expect(result).toHaveLength(1);
-  });
-
-  it('withdrawEnrollment posts with reason', async () => {
-    mockPost.mockResolvedValueOnce({} as any);
-    await withdrawEnrollment('e1', 'Moving away');
-    expect(mockPost).toHaveBeenCalledWith('/enrollments/e1/withdraw', { reason: 'Moving away' });
   });
 
   it('transferEnrollment posts transfer data', async () => {

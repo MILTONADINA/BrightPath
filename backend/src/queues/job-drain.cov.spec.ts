@@ -1,0 +1,108 @@
+jest.mock('./job-lease.helper', () => {
+  class JobLeaseLostError extends Error {}
+  return { claimLeasedJobs: jest.fn(), fencedJobUpdate: jest.fn(), JobLeaseLostError, RELEASED_LEASE: { released: true } };
+});
+jest.mock('./job-gate.helper', () => ({ recheckGateOrBlock: jest.fn() }));
+jest.mock('./job-drain-fairness.helper', () => ({ loadDrainPolicy: jest.fn(), reportStarvation: jest.fn() }));
+jest.mock('../domain-persistence/tenant-archive-admission.helper', () => ({ admitTenantJob: jest.fn() }));
+jest.mock('./job-completion', () => ({ persistJobCompletion: jest.fn() }));
+jest.mock('./job-external-effect.helper', () => ({ dispatchExternalDeliveryOnce: jest.fn(), isExternalDelivery: jest.fn(() => false) }));
+jest.mock('./job-failure-reporter', () => ({ reportPermanentFailure: jest.fn() }));
+
+import { admitTenantJob } from '../domain-persistence/tenant-archive-admission.helper';
+import { loadDrainPolicy, reportStarvation } from './job-drain-fairness.helper';
+import { dispatchExternalDeliveryOnce, isExternalDelivery } from './job-external-effect.helper';
+import { claimLeasedJobs, fencedJobUpdate, JobLeaseLostError } from './job-lease.helper';
+import { recheckGateOrBlock } from './job-gate.helper';
+import { reportPermanentFailure } from './job-failure-reporter';
+import { JobDrainService } from './job-drain.service';
+
+const job = (over: Record<string, unknown> = {}) => ({ id: 'j1', queue: 'email', name: 'n', payload: { a: 1 }, attempts: 0, max_attempts: 3, ...over });
+const processor = () => ({ process: jest.fn(async () => 'ok') });
+
+function build() {
+  const prisma = { job_queue: { count: jest.fn(async () => 4) } };
+  const p = { email: processor(), sms: processor(), report: processor(), imp: processor() };
+  const authority = { admit: jest.fn(async () => 'execute') };
+  const sentry = { captureException: jest.fn() };
+  const svc = new JobDrainService(prisma as never, { reclaimOrphaned: jest.fn() } as never, p.email as never, p.sms as never, p.report as never, p.imp as never, sentry as never, authority as never);
+  return { svc, prisma, p, authority };
+}
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  (loadDrainPolicy as jest.Mock).mockResolvedValue(null);
+  (recheckGateOrBlock as jest.Mock).mockResolvedValue({ open: true });
+  (claimLeasedJobs as jest.Mock).mockReset().mockResolvedValueOnce([job()]).mockResolvedValue([]);
+});
+
+describe('JobDrainService.drain policy and outcomes', () => {
+  it('a policy that disables the drain claims nothing and reports the remaining pending count', async () => {
+    (loadDrainPolicy as jest.Mock).mockResolvedValue({ enabled: false, version: 7 });
+    const { svc, prisma } = build();
+    expect(await svc.drain()).toEqual({ processed: 0, failed: 0, remaining: 4, blocked: 0, disabled: true });
+    expect(claimLeasedJobs).not.toHaveBeenCalled();
+    expect(prisma.job_queue.count).toHaveBeenCalledWith({ where: { status: 'pending', run_after: { lte: expect.any(Date) } } });
+  });
+
+  it('counts a gate-blocked job as blocked and a refused intent authority as failed, never running the effect', async () => {
+    (claimLeasedJobs as jest.Mock).mockReset().mockResolvedValueOnce([job({ id: 'a' }), job({ id: 'b' })]).mockResolvedValue([]);
+    (recheckGateOrBlock as jest.Mock).mockResolvedValueOnce({ open: false }).mockResolvedValueOnce({ open: true });
+    const { svc, p, authority } = build();
+    authority.admit.mockResolvedValue('refuse' as never);
+    const out = await svc.drain(50, { budgetMs: 1000 });
+    expect(out).toMatchObject({ processed: 0, failed: 1, blocked: 1 });
+    expect(p.email.process).not.toHaveBeenCalled();
+    expect(admitTenantJob).toHaveBeenCalledTimes(2);
+  });
+
+  it('reports starvation for an active policy and respects its work cap', async () => {
+    const policy = { enabled: true, version: 1, max_work: 1, tenant_share_percent: 25 };
+    (loadDrainPolicy as jest.Mock).mockResolvedValue(policy);
+    (claimLeasedJobs as jest.Mock).mockReset().mockResolvedValue([job()]);
+    const { svc } = build();
+    const out = await svc.drain(50, { budgetMs: 60_000 });
+    expect(out.processed).toBe(1);
+    expect(claimLeasedJobs).toHaveBeenCalledTimes(1);
+    expect(claimLeasedJobs).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ limit: 1, tenantSharePercent: 25 }));
+    expect(reportStarvation).toHaveBeenCalledWith(expect.anything(), expect.anything(), expect.anything(), policy);
+  });
+
+  it('a lost lease is neither processed nor failed, including a loss while recording the failure', async () => {
+    const { svc, p } = build();
+    p.email.process.mockRejectedValueOnce(new JobLeaseLostError('lost'));
+    expect(await svc.drain()).toMatchObject({ processed: 0, failed: 0 });
+    (claimLeasedJobs as jest.Mock).mockReset().mockResolvedValueOnce([job()]).mockResolvedValue([]);
+    p.email.process.mockRejectedValueOnce(new Error('boom'));
+    (fencedJobUpdate as jest.Mock).mockRejectedValueOnce(new JobLeaseLostError('lost'));
+    expect(await svc.drain()).toMatchObject({ processed: 0, failed: 0 });
+  });
+
+  it('rethrows an unexpected failure while recording a job failure', async () => {
+    const { svc, p } = build();
+    p.email.process.mockRejectedValueOnce(new Error('boom'));
+    (fencedJobUpdate as jest.Mock).mockRejectedValueOnce(new Error('db down'));
+    await expect(svc.drain()).rejects.toThrow('db down');
+  });
+
+  it('dispatches each queue to its processor and fails an unknown queue permanently', async () => {
+    const { svc, p } = build();
+    for (const [queue, proc] of [['sms', p.sms], ['report', p.report], ['import', p.imp]] as const) {
+      (claimLeasedJobs as jest.Mock).mockReset().mockResolvedValueOnce([job({ queue })]).mockResolvedValue([]);
+      expect(await svc.drain()).toMatchObject({ processed: 1 });
+      expect(proc.process).toHaveBeenCalledWith({ id: 'j1', name: 'n', data: { a: 1 } });
+    }
+    (claimLeasedJobs as jest.Mock).mockReset().mockResolvedValueOnce([job({ queue: 'nope' })]).mockResolvedValue([]);
+    expect(await svc.drain()).toMatchObject({ processed: 0, failed: 1 });
+    expect(reportPermanentFailure).toHaveBeenCalledWith(expect.anything(), expect.anything(), expect.objectContaining({ id: 'j1', attempts: 1 }), 'Unknown queue: nope');
+  });
+
+  it('an external delivery with an uncertain outcome is reconciled by effect id, not retried', async () => {
+    (isExternalDelivery as jest.Mock).mockReturnValue(true);
+    (dispatchExternalDeliveryOnce as jest.Mock).mockImplementation(async (_p, _j, _run, onUncertain) => { onUncertain('dispatch'); return 'failed'; });
+    const { svc } = build();
+    expect(await svc.drain()).toMatchObject({ failed: 1 });
+    expect(reportPermanentFailure).toHaveBeenCalledWith(expect.anything(), expect.anything(), expect.objectContaining({ id: 'j1' }), expect.stringContaining('uncertain dispatch outcome'));
+    (isExternalDelivery as jest.Mock).mockReturnValue(false);
+  });
+});

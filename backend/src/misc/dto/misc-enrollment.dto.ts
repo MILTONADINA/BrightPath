@@ -85,9 +85,11 @@ export class BatchOperationsQueryDto {
 
   @ApiPropertyOptional({
     enum: ['pending', 'processing', 'completed', 'failed', 'cancelled'],
+    maxLength: 50,
   })
   @IsOptional()
   @IsString()
+  @MaxLength(50)
   status?: string;
 }
 

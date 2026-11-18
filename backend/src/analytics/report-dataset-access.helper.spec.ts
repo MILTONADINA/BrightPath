@@ -1,3 +1,6 @@
+import { AlumniRegulatorSubmissionsService as F49RegulatorService } from '../alumni-outcomes/alumni-regulator-submissions.service';
+import { marketingClaimRejections as f49MarketingClaimRejections } from '../alumni-outcomes/alumni-marketing-claim.helper';
+import { CTX as F49_CTX } from '../alumni-outcomes/alumni-outcomes.spec-helper';
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AnalyticsAccessContext } from './analytics-access-scope.helper';
@@ -130,5 +133,65 @@ describe('report dataset section authorization', () => {
     await expect(
       resolveAuthorizedReportSection(prisma, context(), 'section-b'),
     ).rejects.toBeInstanceOf(ForbiddenException);
+  });
+});
+
+describe('BPB-ALUMNI-OUTCOMES-INTERNATIONAL journey', () => {
+  it('BP-BLUEPRINT-0731-AC-001 correction receipts are retained and a marketing claim needs methodology period and valid aggregation', async () => {
+    const tx = {
+      alumni_regulator_correction_receipts: {
+        create: jest.fn().mockImplementation(({ data }) => ({ id: 'rc-1', ...data })),
+      },
+      audit_logs: { create: jest.fn() },
+    };
+    const prisma = {
+      alumni_regulator_correction_receipts: { findFirst: jest.fn().mockResolvedValue(null) },
+      alumni_regulator_submissions: { findFirst: jest.fn().mockResolvedValue({ id: 's-1' }) },
+      $transaction: jest.fn((fn: (t: typeof tx) => unknown) => fn(tx)),
+    };
+    const receipt = await new F49RegulatorService(prisma as never).correct(F49_CTX, 's-1', {
+      organization_id: 'o-1',
+      intent_id: 'i-cr',
+      reason_code: 'DATA_ERROR',
+      receipt_ref: 'RCPT-1',
+      correction_digest: 'e'.repeat(64),
+    } as never);
+    expect(receipt).toEqual({ id: 'rc-1', submission_id: 's-1', receipt_ref: 'RCPT-1' });
+    expect(tx.alumni_regulator_correction_receipts.create.mock.calls[0][0].data).toMatchObject({
+      tenant_id: 't-1',
+      organization_id: 'o-1',
+      submission_id: 's-1',
+    });
+    expect(prisma.alumni_regulator_submissions.findFirst.mock.calls[0][0].where).toMatchObject({
+      tenant_id: 't-1',
+      organization_id: 'o-1',
+      id: 's-1',
+    });
+
+    expect(f49MarketingClaimRejections({})).toEqual(
+      expect.arrayContaining(['METHODOLOGY_MISSING', 'PERIOD_MISSING', 'INSUFFICIENT_AGGREGATION', 'DENOMINATOR_MISSING']),
+    );
+    expect(
+      f49MarketingClaimRejections({
+        methodology_ref: 'M-1',
+        period_start: new Date('2025-12-31'),
+        period_end: new Date('2025-01-01'),
+        cohort_size: 4,
+      }),
+    ).toEqual(expect.arrayContaining(['PERIOD_MISSING', 'INSUFFICIENT_AGGREGATION']));
+    const valid = {
+      methodology_ref: 'M-1',
+      period_start: new Date('2025-01-01'),
+      period_end: new Date('2025-12-31'),
+      authorization_ref: 'AUTH-1',
+      cohort_size: 40,
+      denominator: 40,
+      nonresponse_count: 6,
+      nonresponse_treatment: 'SEPARATE' as const,
+      includes_profile_data: false,
+    };
+    // OWNER-OUTCOME-001: no outcome claim in V1 even with a valid basis.
+    expect(f49MarketingClaimRejections(valid)).toEqual(['OWNER_OUTCOME_001_NO_OUTCOME_CLAIM']);
+    expect(f49MarketingClaimRejections({ ...valid, profile_allows_outcome_claims: true })).toEqual([]);
   });
 });

@@ -1,4 +1,4 @@
-import { IsOptional, IsString } from 'class-validator';
+import { IsOptional, IsString, MaxLength } from 'class-validator';
 import { ApiPropertyOptional } from '@nestjs/swagger';
 
 /**
@@ -6,8 +6,12 @@ import { ApiPropertyOptional } from '@nestjs/swagger';
  * term filters the tenant list by name (case-insensitive).
  */
 export class DashboardTenantsQueryDto {
-  @ApiPropertyOptional({ description: 'Filter tenants by name (substring).' })
+  @ApiPropertyOptional({
+    description: 'Filter tenants by name (substring).',
+    maxLength: 255,
+  })
   @IsOptional()
   @IsString()
+  @MaxLength(255)
   search?: string;
 }

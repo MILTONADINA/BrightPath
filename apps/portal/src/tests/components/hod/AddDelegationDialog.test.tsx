@@ -28,7 +28,7 @@ vi.mock('@/hooks/useToast', () => ({
 }));
 
 vi.mock('date-fns', () => ({
-  format: (date: Date, fmt: string) => date.toISOString().split('T')[0],
+  format: (date: Date) => date.toISOString().split('T')[0],
 }));
 
 vi.mock('@/lib/api/hod', () => ({
@@ -78,7 +78,7 @@ vi.mock('@/components/ui/textarea', () => ({
 }));
 
 vi.mock('@/components/ui/calendar', () => ({
-  Calendar: ({ onSelect, selected }: any) => (
+  Calendar: ({ onSelect }: any) => (
     <div data-testid="calendar">
       <button onClick={() => onSelect(new Date('2026-06-01'))}>Select Date</button>
     </div>
@@ -87,7 +87,7 @@ vi.mock('@/components/ui/calendar', () => ({
 
 vi.mock('@/components/ui/popover', () => ({
   Popover: ({ children }: any) => <div>{children}</div>,
-  PopoverTrigger: ({ children, asChild }: any) => <div>{children}</div>,
+  PopoverTrigger: ({ children }: any) => <div>{children}</div>,
   PopoverContent: ({ children }: any) => <div data-testid="popover-content">{children}</div>,
 }));
 

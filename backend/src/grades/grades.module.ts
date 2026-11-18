@@ -46,6 +46,59 @@ import { RubricsScoringService } from './rubrics-scoring.service';
 import { GradesRevisionController } from './grades-revision.controller';
 import { GradesRevisionService } from './grades-revision.service';
 import { GradesRevisionDecisionService } from './grades-revision-decision.service';
+import { TranscriptDeliveryController } from './transcript-delivery.controller';
+import { TranscriptDeliveryService } from './transcript-delivery.service';
+import { TranscriptLabelController } from './transcript-label.controller';
+import { TranscriptLabelService } from './transcript-label.service';
+import { TranscriptDisclosureController } from './transcript-disclosure.controller';
+import { TranscriptDisclosureService } from './transcript-disclosure.service';
+import { GpaRuleController } from './gpa-rule.controller';
+import { GpaRuleService } from './gpa-rule.service';
+import { TranscriptIssuerController } from './transcript-issuer.controller';
+import { TranscriptIssuerSchemaService } from './transcript-issuer-schema.service';
+import { TranscriptDocumentService } from './transcript-document.service';
+import { TranscriptFeeController } from './transcript-fee.controller';
+import { TranscriptFeeService } from './transcript-fee.service';
+import { SupportGrantController } from './support-grant.controller';
+import { SupportGrantService } from './support-grant.service';
+import { SupportPlanService } from './support-plan.service';
+import { TranscriptFeeAccessService } from './transcript-fee-access.service';
+import { TranscriptRecognitionController } from './transcript-recognition.controller';
+import { TranscriptRecognitionService } from './transcript-recognition.service';
+import { TranscriptRecognitionReadService } from './transcript-recognition-read.service';
+import { GradingScaleVersionController } from './grading-scale-version.controller';
+import { GradingScaleVersionService } from './grading-scale-version.service';
+import { TranscriptReadinessController } from './transcript-readiness.controller';
+import { TranscriptReadinessService } from './transcript-readiness.service';
+import { ResultMappingController } from './result-mapping.controller';
+import { ResultMappingService } from './result-mapping.service';
+import { AcademicStandingDecisionController } from './academic-standing-decision.controller';
+import { AcademicStandingDecisionService } from './academic-standing-decision.service';
+import { AwardProjectionController } from './award-projection.controller';
+import { AwardProjectionService } from './award-projection.service';
+import { AcademicStandingAppealController } from './academic-standing-appeal.controller';
+import { AcademicStandingAppealService } from './academic-standing-appeal.service';
+import { TranscriptActivationEvidenceController } from './transcript-activation-evidence.controller';
+import { TranscriptActivationEvidenceService } from './transcript-activation-evidence.service';
+import { GpaProjectionController } from './gpa-projection.controller';
+import { GpaProjectionService } from './gpa-projection.service';
+import { EnrollmentPublicationController } from './enrollment-publication.controller';
+import { EnrollmentPublicationService } from './enrollment-publication.service';
+import { TranscriptIssuerKeyController } from './transcript-issuer-key.controller';
+import { TranscriptIssuerKeyService } from './transcript-issuer-key.service';
+import { TranscriptVerifyController } from './transcript-verify.controller';
+import { TranscriptVerifyService } from './transcript-verify.service';
+import { TranscriptIssuanceController } from './transcript-issuance.controller';
+import { TranscriptIssuanceService } from './transcript-issuance.service';
+import { TranscriptIssuanceRecordController } from './transcript-issuance-record.controller';
+import { TranscriptIssuanceRecordService } from './transcript-issuance-record.service';
+import { TranscriptRetrievalController } from './transcript-retrieval.controller';
+import { TranscriptRetrievalService } from './transcript-retrieval.service';
+import { TranscriptCustodyService } from './transcript-custody.service';
+import {
+  TRANSCRIPT_SIGNER,
+  UnconfiguredTranscriptSigner,
+} from './transcript-signer.adapter';
 
 @Module({
   imports: [PrismaModule],
@@ -69,6 +122,28 @@ import { GradesRevisionDecisionService } from './grades-revision-decision.servic
     GradesEnrollmentsController,
     GradesAcademicStandingController,
     GradesRevisionController,
+    TranscriptDeliveryController,
+    TranscriptLabelController,
+    TranscriptDisclosureController,
+    GpaRuleController,
+    TranscriptIssuerController,
+    TranscriptFeeController,
+    TranscriptRecognitionController,
+    SupportGrantController,
+    GradingScaleVersionController,
+    TranscriptReadinessController,
+    ResultMappingController,
+    AcademicStandingDecisionController,
+    AwardProjectionController,
+    AcademicStandingAppealController,
+    TranscriptActivationEvidenceController,
+    GpaProjectionController,
+    EnrollmentPublicationController,
+    TranscriptIssuerKeyController,
+    TranscriptVerifyController,
+    TranscriptIssuanceController,
+    TranscriptIssuanceRecordController,
+    TranscriptRetrievalController,
   ],
   providers: [
     GradesService,
@@ -98,6 +173,34 @@ import { GradesRevisionDecisionService } from './grades-revision-decision.servic
     GradesAcademicStandingService,
     GradesRevisionService,
     GradesRevisionDecisionService,
+    TranscriptDeliveryService,
+    TranscriptLabelService,
+    TranscriptDisclosureService,
+    GpaRuleService,
+    TranscriptIssuerSchemaService,
+    TranscriptDocumentService,
+    TranscriptFeeService,
+    TranscriptFeeAccessService,
+    SupportGrantService,
+    SupportPlanService,
+    TranscriptRecognitionService,
+    TranscriptRecognitionReadService,
+    GradingScaleVersionService,
+    TranscriptReadinessService,
+    ResultMappingService,
+    AcademicStandingDecisionService,
+    AwardProjectionService,
+    AcademicStandingAppealService,
+    TranscriptActivationEvidenceService,
+    GpaProjectionService,
+    EnrollmentPublicationService,
+    TranscriptIssuerKeyService,
+    TranscriptVerifyService,
+    TranscriptIssuanceService,
+    TranscriptIssuanceRecordService,
+    TranscriptRetrievalService,
+    TranscriptCustodyService,
+    { provide: TRANSCRIPT_SIGNER, useClass: UnconfiguredTranscriptSigner },
   ],
   exports: [GradesService],
 })

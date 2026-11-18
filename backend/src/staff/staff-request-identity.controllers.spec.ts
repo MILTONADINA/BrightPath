@@ -31,13 +31,13 @@ const CASES: Array<[Ctor, Array<[string, Need]>]> = [
   [
     LeaveController,
     [
-      ['approve', 'tenant'],
-      ['cancel', 'tenant'],
-      ['deny', 'tenant'],
-      ['findAll', 'tenant'],
-      ['findByStaff', 'tenant'],
-      ['getBalance', 'tenant'],
-      ['reject', 'tenant'],
+      // Re-pointed onto the versioned leave model (feature 43): approve,
+      // reject and deny are merged into `decide`; findByStaff is retired.
+      ['cancel', 'both'],
+      ['createRequest', 'both'],
+      ['decide', 'both'],
+      ['findAll', 'both'],
+      ['getBalance', 'both'],
     ],
   ],
   [

@@ -13,7 +13,6 @@ export const ASSIGNMENT_MANAGER_ROLES = [
   UserRole.EXAM_OFFICER,
   UserRole.OWNER,
   UserRole.ORG_ADMIN,
-  UserRole.PLATFORM_ADMIN,
 ] as const;
 
 export const ASSIGNMENT_GRADER_ROLES = ASSIGNMENT_MANAGER_ROLES;

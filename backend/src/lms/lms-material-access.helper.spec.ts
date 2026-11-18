@@ -3,10 +3,11 @@ import { PrismaService } from '../prisma/prisma.service';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
 import {
   hasTenantMaterialAccess,
+  materialAccessWhereForCaller,
   materialAudienceWhere,
   resolveMaterialAudienceForCaller,
   resolveMaterialClassIdsForCaller,
-  STUDENT_MATERIAL_VISIBILITY,
+  PUBLISHED_MATERIAL_WHERE,
   studentAccessibleMaterialWhere,
 } from './lms-material-access.helper';
 
@@ -16,7 +17,7 @@ import {
  * explicit `tenant_id` in each where clause below is the whole isolation story.
  * The assertions therefore lock three separate things — the tenant scoping, the
  * fail-closed empty audience (a caller with no enrolment must resolve to an
- * allowlist that matches NOTHING, never to "unrestricted"), and the visibility
+ * allowlist that matches NOTHING, never to "unrestricted"), and the publication-state
  * filter that keeps staff-only drafts out of a learner's list.
  */
 describe('lms-material-access.helper', () => {
@@ -155,11 +156,9 @@ describe('lms-material-access.helper', () => {
       ).resolves.toEqual(['cls-real']);
     });
 
-    it('resolves a parent to the de-duplicated classes of their linked children', async () => {
+    it('FR-003: a parent is never resolved to a learner audience through guardian links', async () => {
       prisma.student_guardians.findMany.mockResolvedValue([
         { student_id: 'stud-1' },
-        { student_id: 'stud-1' },
-        { student_id: 'stud-2' },
       ]);
       prisma.student_enrollments.findMany.mockResolvedValue([
         { class_sections: { class_id: 'cls-a' } },
@@ -168,32 +167,11 @@ describe('lms-material-access.helper', () => {
         resolveMaterialClassIdsForCaller(p(), 'guardian-user', TENANT, [
           APP_ROLES.PARENT,
         ]),
-      ).resolves.toEqual(['cls-a']);
-      expect(prisma.student_enrollments.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: expect.objectContaining({
-            student_id: { in: ['stud-1', 'stud-2'] },
-          }),
-        }),
-      );
+      ).resolves.toEqual([]);
+      // Guardian access is the separate grant path; no link or enrolment is read here.
+      expect(prisma.student_guardians.findMany).not.toHaveBeenCalled();
+      expect(prisma.student_enrollments.findMany).not.toHaveBeenCalled();
       expect(prisma.students.findFirst).not.toHaveBeenCalled();
-    });
-
-    // Tenant must be pinned on the link row, the guardian AND the student, or a
-    // guardian id from another tenant could pull a foreign child's classes.
-    it('pins tenant_id on the link, the guardian and the student', async () => {
-      await resolveMaterialClassIdsForCaller(p(), 'guardian-user', TENANT, [
-        APP_ROLES.PARENT,
-      ]);
-      expect(prisma.student_guardians.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: {
-            tenant_id: TENANT,
-            guardians: { user_id: 'guardian-user', tenant_id: TENANT },
-            students: { tenant_id: TENANT, deleted_at: null },
-          },
-        }),
-      );
     });
 
     it('returns an empty allowlist for a parent with no linked children', async () => {
@@ -272,11 +250,9 @@ describe('lms-material-access.helper', () => {
       );
     });
 
-    it('resolves a parent to the audience of their linked children', async () => {
+    it('FR-003: a parent resolves to an empty audience (guardian access is grant-based)', async () => {
       prisma.student_guardians.findMany.mockResolvedValue([
         { student_id: 'stud-1' },
-        { student_id: 'stud-2' },
-        { student_id: 'stud-2' },
       ]);
       prisma.student_course_enrollments.findMany.mockResolvedValue([
         { course_id: 'crs-9' },
@@ -285,14 +261,8 @@ describe('lms-material-access.helper', () => {
         resolveMaterialAudienceForCaller(p(), 'guardian-user', TENANT, [
           APP_ROLES.PARENT,
         ]),
-      ).resolves.toEqual({ classIds: [], courseIds: ['crs-9'] });
-      expect(prisma.student_course_enrollments.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: expect.objectContaining({
-            student_id: { in: ['stud-1', 'stud-2'] },
-          }),
-        }),
-      );
+      ).resolves.toEqual({ classIds: [], courseIds: [] });
+      expect(prisma.student_course_enrollments.findMany).not.toHaveBeenCalled();
     });
 
     it('returns an empty audience when the student row is absent', async () => {
@@ -361,8 +331,10 @@ describe('lms-material-access.helper', () => {
   });
 
   describe('studentAccessibleMaterialWhere', () => {
-    it('exposes exactly the two learner-visible states', () => {
-      expect(STUDENT_MATERIAL_VISIBILITY).toEqual(['students_only', 'public']);
+    it('FR-009: exposes exactly one learner-visible publication state', () => {
+      expect(PUBLISHED_MATERIAL_WHERE).toEqual({
+        publication_state: 'published',
+      });
     });
 
     // The whole point of this predicate: a bare tenant UUID plus a guessed
@@ -383,7 +355,7 @@ describe('lms-material-access.helper', () => {
         id: 'mat-1',
         tenant_id: TENANT,
         OR: [{ class_id: { in: ['cls-a'] } }],
-        visibility: { in: ['students_only', 'public'] },
+        publication_state: 'published',
       });
     });
 
@@ -397,11 +369,11 @@ describe('lms-material-access.helper', () => {
         id: 'mat-1',
         tenant_id: TENANT,
         OR: [{ class_id: null, course_id: { in: ['crs-1'] } }],
-        visibility: { in: ['students_only', 'public'] },
+        publication_state: 'published',
       });
     });
 
-    it('never admits a draft/teacher-only visibility', async () => {
+    it('FR-009: never admits a draft, reviewed or withdrawn version', async () => {
       prisma.student_enrollments.findMany.mockResolvedValue([
         { class_sections: { class_id: 'cls-a' } },
       ]);
@@ -411,9 +383,8 @@ describe('lms-material-access.helper', () => {
         'stud-1',
         'mat-1',
       );
-      const visibility = (where as { visibility: { in: string[] } }).visibility;
-      expect(visibility.in).not.toContain('draft');
-      expect(visibility.in).not.toContain('teachers_only');
+      expect(where).toMatchObject({ publication_state: 'published' });
+      expect(JSON.stringify(where)).not.toContain('visibility');
     });
 
     it('resolves the audience for the given student only, inside the tenant', async () => {
@@ -439,5 +410,104 @@ describe('lms-material-access.helper', () => {
     for (const role of learners) {
       expect(hasTenantMaterialAccess([role])).toBe(false);
     }
+  });
+});
+
+describe('BPB-LMS-CONTENT D3 server primitives', () => {
+  const TENANT = 'tenant-1';
+
+  it('BP-BLUEPRINT-0627-AC-001: Remove a guardian relationship before reading a published assignment or material', async () => {
+    const prisma: any = {
+      lms_capability_profile: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ organization_id: 'school-1' }]),
+      },
+      student_guardians: {
+        findMany: jest.fn().mockResolvedValue([{ student_id: 'stu-1' }]),
+      },
+      lms_material_guardian_grants: {
+        findMany: jest.fn().mockResolvedValue([
+          {
+            organization_id: 'school-1',
+            material_id: 'mat-1',
+            student_id: 'stu-1',
+            guardian_user_id: 'guardian-user',
+            purpose: 'learning_content',
+            projection: 'content',
+            revoked_at: null,
+          },
+        ]),
+      },
+      course_materials: {
+        findMany: jest.fn().mockResolvedValue([
+          {
+            id: 'mat-1',
+            organization_id: 'school-1',
+            class_id: 'cls-a',
+            course_id: null,
+          },
+        ]),
+      },
+      student_enrollments: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ class_sections: { class_id: 'cls-a' } }]),
+      },
+      student_course_enrollments: { findMany: jest.fn().mockResolvedValue([]) },
+    };
+    const branches = () =>
+      materialAccessWhereForCaller(prisma, 'guardian-user', TENANT, [
+        APP_ROLES.PARENT,
+      ]);
+    await expect(branches()).resolves.toEqual([
+      { AND: [{ id: { in: ['mat-1'] } }, { publication_state: 'published' }] },
+    ]);
+    // the relationship is removed: the otherwise valid guardian identity gets nothing
+    prisma.student_guardians.findMany.mockResolvedValue([]);
+    await expect(branches()).resolves.toEqual([]);
+    // a wrong-school grant, and release 1 (no profile enabling guardian reads), deny the same way
+    prisma.student_guardians.findMany.mockResolvedValue([
+      { student_id: 'stu-1' },
+    ]);
+    prisma.course_materials.findMany.mockResolvedValue([
+      {
+        id: 'mat-1',
+        organization_id: 'school-2',
+        class_id: 'cls-a',
+        course_id: null,
+      },
+    ]);
+    await expect(branches()).resolves.toEqual([]);
+    prisma.lms_capability_profile.findMany.mockResolvedValue([]);
+    await expect(branches()).resolves.toEqual([]);
+  });
+
+  it('BP-BLUEPRINT-0633-AC-001: Withdraw material or revoke audience membership after publication', async () => {
+    const prisma: any = {
+      students: { findFirst: jest.fn().mockResolvedValue({ id: 'stu-1' }) },
+      student_enrollments: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ class_sections: { class_id: 'cls-a' } }]),
+      },
+      student_course_enrollments: { findMany: jest.fn().mockResolvedValue([]) },
+    };
+    const branches = () =>
+      materialAccessWhereForCaller(prisma, 'learner-user', TENANT, [
+        APP_ROLES.STUDENT,
+      ]);
+    // a learner reads only the published version of the classes they are enrolled in NOW
+    await expect(branches()).resolves.toEqual([
+      {
+        AND: [
+          { class_id: { in: ['cls-a'] } },
+          { publication_state: 'published' },
+        ],
+      },
+    ]);
+    // removed from class 7A: the direct read is denied by the current grant
+    prisma.student_enrollments.findMany.mockResolvedValue([]);
+    await expect(branches()).resolves.toEqual([]);
   });
 });

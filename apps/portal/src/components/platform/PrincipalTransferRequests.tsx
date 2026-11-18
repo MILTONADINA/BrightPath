@@ -251,7 +251,7 @@ export function PrincipalTransferRequests() {
 
               {reviewAction === "reject" && (
                 <div>
-                  <label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Rejection Reason</label>
+                  <Box component="label" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Rejection Reason</Box>
                   <Textarea
                     value={rejectionReason}
                     onChange={(e) => setRejectionReason(e.target.value)}

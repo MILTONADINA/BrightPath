@@ -21,6 +21,8 @@ import { printTimetable, exportTimetableToExcel } from "@/lib/timetable-export";
 import { exportTimetableToCSV } from "@/lib/timetable-csv";
 import { useAuth } from "@/contexts/AuthContext";
 import { TimetableGeneratorDialog } from "./TimetableGeneratorDialog";
+import { toExportSlots } from "./timetable-export-slots";
+import { programLabel } from "@/components/shared/program-label";
 import { DAYS_OF_WEEK } from "@/types/timetable";
 import { Box } from "@mui/material";
 
@@ -60,7 +62,7 @@ export function ClassTimetableTab() {
     const className = classSections?.find((c) => c.id === selectedClass)?.name || "Class";
 
     try {
-      printTimetable(timetable, className, profile?.school_id ? "School Timetable" : undefined);
+      printTimetable(toExportSlots(timetable), className, profile?.school_id ? "School Timetable" : undefined);
       toast({
         title: "Preparing to print",
         description: "A new window will open with the printable timetable",
@@ -87,7 +89,7 @@ export function ClassTimetableTab() {
     const className = classSections?.find((c) => c.id === selectedClass)?.name || "Class";
 
     try {
-      await exportTimetableToExcel(timetable, className);
+      await exportTimetableToExcel(toExportSlots(timetable), className);
       toast({
         title: "Export successful",
         description: "Timetable has been exported to Excel",
@@ -146,7 +148,7 @@ export function ClassTimetableTab() {
                 <SelectContent>
                   {classSections?.map((section) => (
                     <SelectItem key={section.id} value={section.id}>
-                      {section.name} {section.programs?.name && `(${section.programs.name})`}
+                      {section.name} {programLabel(section.programs) && `(${programLabel(section.programs)})`}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -213,13 +215,13 @@ export function ClassTimetableTab() {
                 <Box component="table" sx={{ width: '100%', borderCollapse: 'collapse' }}>
                   <thead>
                     <tr>
-                      <th sx={{ border: 1, borderColor: 'divider', p: 1, bgcolor: 'grey.100', fontWeight: 500, textAlign: 'left', minWidth: '120px' }}>
+                      <Box component="th" sx={{ border: 1, borderColor: 'divider', p: 1, bgcolor: 'grey.100', fontWeight: 500, textAlign: 'left', minWidth: '120px' }}>
                         Time
-                      </th>
+                      </Box>
                       {DAYS_OF_WEEK.map((day) => (
-                        <th key={day.value} sx={{ border: 1, borderColor: 'divider', p: 1, bgcolor: 'grey.100', fontWeight: 500 }}>
+                        <Box component="th" key={day.value} sx={{ border: 1, borderColor: 'divider', p: 1, bgcolor: 'grey.100', fontWeight: 500 }}>
                           {day.label}
-                        </th>
+                        </Box>
                       ))}
                     </tr>
                   </thead>
@@ -228,16 +230,16 @@ export function ClassTimetableTab() {
                       const [start, end] = timeSlot.split("-");
                       return (
                         <tr key={timeSlot}>
-                          <td sx={{ border: 1, borderColor: 'divider', p: 1, fontSize: '0.875rem', color: 'text.secondary', fontWeight: 500 }}>
+                          <Box component="td" sx={{ border: 1, borderColor: 'divider', p: 1, fontSize: '0.875rem', color: 'text.secondary', fontWeight: 500 }}>
                             {start} - {end}
-                          </td>
+                          </Box>
                           {DAYS_OF_WEEK.map((day) => {
                             const slot = slotsByDay?.[day.value]?.find(
                               (s) => s.start_time === start && s.end_time === end
                             );
 
                             return (
-                              <td key={day.value} sx={{ border: 1, borderColor: 'divider', p: 1 }}>
+                              <Box component="td" key={day.value} sx={{ border: 1, borderColor: 'divider', p: 1 }}>
                                 {slot ? (
                                   <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
                                     <Box sx={{ fontWeight: 500, fontSize: '0.875rem' }}>
@@ -257,7 +259,7 @@ export function ClassTimetableTab() {
                                     -
                                   </Box>
                                 )}
-                              </td>
+                              </Box>
                             );
                           })}
                         </tr>

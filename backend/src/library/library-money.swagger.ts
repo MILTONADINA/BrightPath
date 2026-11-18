@@ -24,20 +24,6 @@ export function LibraryFineListResponse(): MethodDecorator {
   );
 }
 
-export function LibraryFinePaidResponse(): MethodDecorator {
-  return applyDecorators(
-    ApiOperation({ summary: 'Mark a fine as paid' }),
-    ApiCreatedResponse({ type: LibraryFineResponseDto }),
-  );
-}
-
-export function LibraryFineWaivedResponse(): MethodDecorator {
-  return applyDecorators(
-    ApiOperation({ summary: 'Waive a fine' }),
-    ApiCreatedResponse({ type: LibraryFineResponseDto }),
-  );
-}
-
 export function LibraryStatsResponse(): MethodDecorator {
   return applyDecorators(
     ApiOperation({ summary: 'Get library statistics' }),

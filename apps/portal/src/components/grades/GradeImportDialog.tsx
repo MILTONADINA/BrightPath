@@ -16,10 +16,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Progress } from "@/components/ui/progress";
-import { readExcelFile, exportToExcel } from "@/lib/excel-utils";
+import { readExcelFile, exportTemplateToExcel } from "@/lib/excel-utils";
 import { toast } from "@/hooks/useToast";
 import { Box } from "@mui/material";
-import { validateGrades, type ValidationResult } from "./gradeValidation";
+import { validateGrades, type ValidationResult, type ValidatedGradeRow } from "./gradeValidation";
 import { ValidationResultsPanel } from "./ValidationResultsPanel";
 
 interface GradeImportDialogProps {
@@ -33,7 +33,7 @@ interface GradeImportDialogProps {
     name: string;
     admissionNumber: string;
   }>;
-  onImportSuccess: (grades: unknown[]) => void;
+  onImportSuccess: (grades: ValidatedGradeRow[]) => void;
 }
 
 export function GradeImportDialog({
@@ -160,7 +160,7 @@ export function GradeImportDialog({
           Remarks: "",
         })),
       ];
-      await exportToExcel(template, "grade_import_template", "Grades");
+      await exportTemplateToExcel(template, "grade_import_template", "Grades");
     } catch (error) {
       toast({
         title: "Template download failed",

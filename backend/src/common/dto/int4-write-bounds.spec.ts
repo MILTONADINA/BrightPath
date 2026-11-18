@@ -1,5 +1,9 @@
+import { BadRequestException } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
-import { validate } from 'class-validator';
+import { validate, ValidationError } from 'class-validator';
+import { HttpExceptionFilter } from '../filters/http-exception.filter';
+import { ErrorCode } from '../errors/error-codes';
+import { auditFormInputs } from '../ux/ux-form-input.helper';
 import { CreateTermDto, UpdateTermDto } from '../../academic/dto/academic.dto';
 import { AcademicCreateCourseMaterialDto } from '../../academic/dto/course-material.dto';
 import {
@@ -230,4 +234,68 @@ describe('number DTOs converted to BIGINT stay exactly representable', () => {
       ).toHaveProperty('max');
     },
   );
+});
+
+// Feature 40 D4 anchor, rows FR-011 (BP-UX-FORM-INPUT-001): server-supplied facet only; the UI
+// half of the criterion is carried by the D3 Playwright/Vitest/Dart cases.
+describe('BPA-UX-ACCESSIBILITY D4', () => {
+  /** The global ValidationPipe exceptionFactory shape (app-setup.ts). */
+  const reject = (errors: ValidationError[]) =>
+    new BadRequestException({
+      message: 'Validation failed',
+      errors: errors.map((e) => ({ field: e.property, constraints: e.constraints })),
+    });
+  const envelope = (exception: unknown) => {
+    const json = jest.fn();
+    const response = { status: jest.fn().mockReturnThis(), json };
+    const host: any = {
+      switchToHttp: () => ({
+        getResponse: () => response,
+        getRequest: () => ({ url: '/api/v1/x', path: '/api/v1/x', method: 'POST', headers: {} }),
+      }),
+    };
+    new HttpExceptionFilter().catch(exception, host);
+    return { status: response.status.mock.calls[0][0], body: json.mock.calls[0][0] };
+  };
+
+  it('BP-UX-FORM-INPUT-AC-001: autofill cannot select role, consent, payer link or destructive confirmation', async () => {
+    const overflow = 2_147_483_648;
+    for (const [label, Dto, field] of INT4_WRITERS) {
+      const errors = await validate(plainToInstance(Dto, { [field]: overflow }));
+      const { status, body } = envelope(reject(errors));
+      // The rejection names the field the person must change...
+      expect({ label, status }).toEqual({ label, status: 400 });
+      expect(body.error.next_action).toBe('CORRECT_FIELDS');
+      expect(body.error.fields).toContainEqual({
+        path: field,
+        code: ErrorCode.VALIDATION_FIELD_INVALID,
+      });
+      // ...and never echoes the entered value, so the client keeps its own
+      // copy of the input instead of re-rendering a server echo.
+      expect(JSON.stringify(body)).not.toContain(String(overflow));
+    }
+
+    // A missing value is named as required, not as malformed.
+    const missing = envelope(
+      reject([{ property: 'consent_confirmed', constraints: { isDefined: 'consent_confirmed should not be null or undefined' } } as ValidationError]),
+    );
+    expect(missing.body.error.fields).toEqual([
+      { path: 'consent_confirmed', code: ErrorCode.VALIDATION_FIELD_REQUIRED },
+    ]);
+
+    // The server-published autofill contract: protected fields must render
+    // autocomplete="off" and required rules must be textual, not colour-only.
+    expect(
+      auditFormInputs([
+        { name: 'role', kind: 'role', autocomplete: undefined, label: 'Role (required)', required: true },
+        { name: 'consent', kind: 'consent', autocomplete: 'on', label: 'Consent', required: true },
+        { name: 'payer', kind: 'payer_link', autocomplete: 'off', label: 'Payer (required)', required: true },
+        { name: 'confirm', kind: 'destructive_confirmation', autocomplete: 'off', label: 'Type DELETE (required)', required: true },
+      ]),
+    ).toEqual([
+      { field: 'role', rule: 'autofill_on_protected_field' },
+      { field: 'consent', rule: 'autofill_on_protected_field' },
+      { field: 'consent', rule: 'required_not_textual' },
+    ]);
+  });
 });

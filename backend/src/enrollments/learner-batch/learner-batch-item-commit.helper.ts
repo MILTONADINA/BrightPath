@@ -1,0 +1,237 @@
+import { randomUUID } from 'crypto';
+import { Prisma } from '@prisma/client';
+import { ENROLLED_STATUSES } from '../../students/enrollment-status';
+import {
+  LEARNER_BATCH_ITEM_CODES,
+  LEARNER_BATCH_OUTCOMES,
+  LEARNER_BATCH_STATES,
+  LEARNER_STATUSES_PERMITTING_MEMBERSHIP,
+} from './learner-batch.constants';
+import { recordLearnerBatchItemOutcome } from './learner-batch-item-record.helper';
+
+/**
+ * Version label of the rule evaluated at each item's commit (FR-003). The
+ * platform has no versioned enrolment-policy entity yet, so the recorded
+ * version names the capacity recount rule plus the section's own snapshot.
+ */
+export const LEARNER_BATCH_POLICY_VERSION = 'enrolment-capacity-recount:v1';
+
+export class LearnerBatchLeaseLostError extends Error {}
+
+export interface LearnerBatchItemContext {
+  tenantId: string;
+  organizationId: string;
+  academicYearId: string;
+  batchId: string;
+  leaseOwner: string;
+  actorId: string;
+  enrollmentDate: Date;
+}
+
+type ItemRow = Prisma.learner_batch_itemsGetPayload<object>;
+
+interface LockedSection {
+  id: string;
+  capacity: number | null;
+  grade_level_id: string | null;
+  academic_year_id: string | null;
+  is_active: boolean;
+}
+
+/**
+ * Apply ONE batch item inside the caller's Serializable transaction (FR-003:
+ * recount-then-insert at the item's own commit). The item outcome, its effect
+ * and the batch counters commit together, so a crash either leaves the item
+ * `pending` (re-run on resume) or terminal with its effect id — an item is
+ * never applied twice (FR-004, SC-002).
+ */
+export async function commitLearnerBatchItem(
+  tx: Prisma.TransactionClient,
+  ctx: LearnerBatchItemContext,
+  itemIndex: number,
+): Promise<string | null> {
+  const batch = await tx.learner_batches.findFirst({
+    where: {
+      id: ctx.batchId,
+      tenant_id: ctx.tenantId,
+      organization_id: ctx.organizationId,
+      state: LEARNER_BATCH_STATES.PROCESSING,
+      lease_owner: ctx.leaseOwner,
+    },
+    select: { id: true },
+  });
+  if (!batch) throw new LearnerBatchLeaseLostError('Batch lease lost');
+  const item = await tx.learner_batch_items.findFirst({
+    where: {
+      tenant_id: ctx.tenantId,
+      organization_id: ctx.organizationId,
+      batch_id: ctx.batchId,
+      item_index: itemIndex,
+      outcome: LEARNER_BATCH_OUTCOMES.PENDING,
+    },
+  });
+  if (!item) return null; // already terminal: never re-applied
+  const decided = await decideItem(tx, ctx, item);
+  await recordLearnerBatchItemOutcome(tx, ctx, item, decided);
+  return decided.outcome;
+}
+
+export interface LearnerBatchItemDecision {
+  outcome: string;
+  error_code: string | null;
+  capacity_snapshot: Prisma.InputJsonValue | null;
+  effect_id: string | null;
+  student_id: string | null;
+  enrollment_id: string | null;
+}
+
+function refuse(
+  outcome: string,
+  code: string,
+  snapshot: Prisma.InputJsonValue | null = null,
+): LearnerBatchItemDecision {
+  return {
+    outcome,
+    error_code: code,
+    capacity_snapshot: snapshot,
+    effect_id: null,
+    student_id: null,
+    enrollment_id: null,
+  };
+}
+
+async function decideItem(
+  tx: Prisma.TransactionClient,
+  ctx: LearnerBatchItemContext,
+  item: ItemRow,
+): Promise<LearnerBatchItemDecision> {
+  const { REJECTED, CONFLICTED } = LEARNER_BATCH_OUTCOMES;
+  const section = await lockTargetSection(tx, ctx, item);
+  if (!section) return refuse(REJECTED, LEARNER_BATCH_ITEM_CODES.TARGET_INVALID);
+
+  const learner = await tx.students.findFirst({
+    where: { tenant_id: ctx.tenantId, admission_number: item.learner_number },
+    select: {
+      id: true,
+      organization_id: true,
+      current_status: true,
+      deleted_at: true,
+    },
+  });
+  if (
+    learner &&
+    (learner.organization_id !== ctx.organizationId ||
+      learner.deleted_at !== null ||
+      !LEARNER_STATUSES_PERMITTING_MEMBERSHIP.includes(learner.current_status))
+  ) {
+    return refuse(CONFLICTED, LEARNER_BATCH_ITEM_CODES.LEARNER_CONFLICT);
+  }
+  if (!learner && (!item.date_of_birth || !item.gender)) {
+    return refuse(REJECTED, LEARNER_BATCH_ITEM_CODES.FIELDS_REQUIRED);
+  }
+  if (learner) {
+    const active = await tx.student_enrollments.findFirst({
+      where: {
+        tenant_id: ctx.tenantId,
+        student_id: learner.id,
+        academic_year_id: ctx.academicYearId,
+        deleted_at: null,
+        status: { in: ENROLLED_STATUSES },
+      },
+      select: { id: true },
+    });
+    if (active) {
+      return refuse(CONFLICTED, LEARNER_BATCH_ITEM_CODES.ENROLMENT_EXISTS);
+    }
+  }
+
+  const activeInSection =
+    section.capacity == null
+      ? null
+      : await tx.student_enrollments.count({
+          where: {
+            tenant_id: ctx.tenantId,
+            class_section_id: section.id,
+            deleted_at: null,
+            status: { in: ENROLLED_STATUSES },
+          },
+        });
+  const snapshot = { capacity: section.capacity, active: activeInSection };
+  if (section.capacity != null && (activeInSection ?? 0) >= section.capacity) {
+    return refuse(REJECTED, LEARNER_BATCH_ITEM_CODES.CAPACITY_CHANGED, snapshot);
+  }
+
+  const studentId =
+    learner?.id ??
+    (
+      await tx.students.create({
+        data: {
+          tenant_id: ctx.tenantId,
+          organization_id: ctx.organizationId,
+          admission_number: item.learner_number,
+          first_name: item.first_name,
+          last_name: item.last_name,
+          date_of_birth: item.date_of_birth as Date,
+          gender: item.gender as string,
+          current_status: 'active',
+          enrollment_date: ctx.enrollmentDate,
+        },
+        select: { id: true },
+      })
+    ).id;
+  const enrollment = await tx.student_enrollments.create({
+    data: {
+      tenant_id: ctx.tenantId,
+      student_id: studentId,
+      academic_year_id: ctx.academicYearId,
+      grade_level_id: item.grade_level_id,
+      class_section_id: section.id,
+      status: 'enrolled',
+      enrollment_date: ctx.enrollmentDate,
+    },
+    select: { id: true },
+  });
+  return {
+    outcome: LEARNER_BATCH_OUTCOMES.COMMITTED,
+    error_code: null,
+    capacity_snapshot: snapshot,
+    effect_id: randomUUID(),
+    student_id: studentId,
+    enrollment_id: enrollment.id,
+  };
+}
+
+/**
+ * Lock the target section row (tenant-predicated) for the rest of the item's
+ * transaction, then re-verify cohort coherence and school ownership.
+ */
+async function lockTargetSection(
+  tx: Prisma.TransactionClient,
+  ctx: LearnerBatchItemContext,
+  item: ItemRow,
+): Promise<LockedSection | null> {
+  const rows = await tx.$queryRaw<LockedSection[]>(Prisma.sql`
+    SELECT id, capacity, grade_level_id, academic_year_id, is_active
+      FROM public.class_sections
+     WHERE id = ${item.class_section_id}::uuid
+       AND tenant_id = ${ctx.tenantId}::uuid
+     FOR UPDATE`);
+  const section = rows[0];
+  if (!section || !section.is_active) return null;
+  if (section.grade_level_id !== item.grade_level_id) return null;
+  if (
+    section.academic_year_id !== null &&
+    section.academic_year_id !== ctx.academicYearId
+  ) {
+    return null;
+  }
+  const grade = await tx.grade_levels.findFirst({
+    where: {
+      id: item.grade_level_id,
+      tenant_id: ctx.tenantId,
+      OR: [{ organization_id: ctx.organizationId }, { organization_id: null }],
+    },
+    select: { id: true },
+  });
+  return grade ? section : null;
+}

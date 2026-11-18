@@ -15,8 +15,7 @@ import {
   runStudentSerializableTransaction,
 } from './student-transaction.helper';
 import { auditCreatedStudent } from './student-create-audit.helper';
-import { assertTenantSeatAvailable } from '../entitlements/tenant-seat-quota.helper';
-import { QuotaCounterKey } from '../entitlements/quota-counter-key';
+import { StudentSeatReservation } from './student-seat-reservation.helper';
 import { resolveStudentCreationCalendarDates } from './student-creation-calendar-date.helper';
 import {
   assertBulkImportEffectScope,
@@ -35,6 +34,7 @@ export class StudentsMutationsService {
     private auditService: AuditService,
     private createHelpers: StudentsCreateHelpersService,
     private consentPolicy: ChildConsentPolicyService,
+    private seats: StudentSeatReservation,
   ) {}
 
   async create(
@@ -108,17 +108,14 @@ export class StudentsMutationsService {
         data,
         consentPolicy,
       );
-      await assertTenantSeatAvailable(
-        tx,
-        tenant_id,
-        QuotaCounterKey.MAX_STUDENTS,
-      );
+      // FR-002: reserve the seat before INSERT under the tenant row lock.
+      const seat = await this.seats.hold(tx, tenant_id);
       const student = await tx.students.create({
         data: {
           ...(effectId ? { id: effectId } : {}),
           first_name: data.first_name,
           middle_name: data.middle_name || null,
-          last_name: data.last_name,
+          last_name: data.last_name ?? '', // FR-016: single-part name
           preferred_name: data.preferred_name || null,
           admission_number: admissionNumber,
           date_of_birth: dob,
@@ -135,6 +132,7 @@ export class StudentsMutationsService {
           }),
         },
       });
+      await seat.commit(student.id);
 
       await this.createHelpers.attachGuardian(
         tx,

@@ -1,225 +1,49 @@
 /**
- * Academic Standing & GPA
- * View GPA records and academic standing for tertiary students
+ * Academic Standing decisions (routed /tertiary/gpa).
+ *
+ * FR-023 / FR-028 / US-90.12 (BP-BLUEPRINT-0590-001), BR-07 / BR-08: standing is shown
+ * only as reasoned, appealable decisions recorded by a current authorized actor, with
+ * reason, evidence, notice and appeal state. This page no longer reads a GPA record and
+ * renders no GPA-derived standing or honour label ("Dean's List", "President's List",
+ * probation from a GPA) — those were retired with `standingFromGpa`.
+ *
+ * Staff-only: learner/guardian appeal filing stays out of this surface (LB-08, P3).
+ * Online-only: no decision is queued offline.
  */
-
-import TrendingUpIcon from '@mui/icons-material/TrendingUp';
-import { ErrorState } from '@/components/shared/ErrorState';
-import EmojiEventsIcon from '@mui/icons-material/EmojiEvents';
-import WarningIcon from '@mui/icons-material/Warning';
-import SchoolIcon from '@mui/icons-material/School';
-import CircularProgress from '@mui/material/CircularProgress';
-import { PageHeader } from '@/components/shared/PageHeader';
-import { Badge } from '@/components/ui/badge';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
-import { useStudentGPARecords } from '@/hooks/useGrades';
-
+import { useState } from 'react';
 import Box from '@mui/material/Box';
-
-const standingConfig: Record<
-  string,
-  {
-    label: string;
-    variant: 'default' | 'secondary' | 'destructive' | 'outline' | 'success' | 'warning';
-    icon: React.ElementType;
-  }
-> = {
-  good: { label: 'Good Standing', variant: 'success', icon: SchoolIcon },
-  probation: { label: 'Academic Probation', variant: 'warning', icon: WarningIcon },
-  suspension: { label: 'Academic Suspension', variant: 'destructive', icon: WarningIcon },
-  dean_list: { label: "Dean's List", variant: 'secondary', icon: EmojiEventsIcon },
-  president_list: { label: "President's List", variant: 'secondary', icon: EmojiEventsIcon },
-};
+import Card from '@mui/material/Card';
+import CardContent from '@mui/material/CardContent';
+import { PageHeader } from '@/components/shared/PageHeader';
+import { useOnlineStatus } from '@/hooks/useOnlineStatus';
+import { LearnerLookup } from './standing/LearnerLookup';
+import { OnlineOnlyNotice, DecisionEmpty } from './standing/decision-states';
+import { StandingPanel } from './standing/StandingPanel';
 
 export default function AcademicStanding() {
-  const { data: gpaRecordsData, isLoading, error } = useStudentGPARecords();
+  const online = useOnlineStatus();
+  const [studentId, setStudentId] = useState<string | null>(null);
 
-  const gpaRecords = gpaRecordsData ?? [];
-
-  const cumulativeGPA = gpaRecords?.find((r) => r.gpa_type === 'cumulative');
-  const termGPAs = gpaRecords?.filter((r) => r.gpa_type === 'term') || [];
-  const currentStanding = cumulativeGPA?.academic_standing;
-  const standingInfo = currentStanding ? standingConfig[currentStanding] : undefined;
-
-  if (isLoading) {
-    return (
-      <Box
-        sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}
-      >
-        <CircularProgress size={32} sx={{ color: 'primary.main' }} />
-      </Box>
-    );
-  }
-
-  // Error state
-  if (error) {
-    return (
-      <ErrorState
-        error={error}
-        title="Failed to load"
-        message="Please try again or contact support."
-      />
-    );
-  }
-
-  if (!cumulativeGPA) {
-    return (
-      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-        <PageHeader
-          title="Academic Standing"
-          description="View your GPA and academic performance"
-        />
-        <Card>
-          <CardHeader>
-            <CardTitle>No GPA calculated</CardTitle>
-            <CardDescription>
-              Academic standing and GPA metrics will appear after a cumulative GPA is calculated.
-            </CardDescription>
-          </CardHeader>
-        </Card>
-      </Box>
-    );
-  }
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-      <PageHeader title="Academic Standing" description="View your GPA and academic performance" />
-
-      {/* Current Standing Card */}
-      <Card
-        sx={{
-          border: 2,
-          borderColor:
-            currentStanding === 'good'
-              ? 'success.light'
-              : currentStanding?.includes('list')
-                ? 'info.light'
-                : 'warning.light',
-        }}
-      >
-        <CardHeader>
-          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <div>
-              <CardTitle>Current Standing</CardTitle>
-              <CardDescription>Based on cumulative GPA</CardDescription>
-            </div>
-            <Badge variant={standingInfo?.variant || 'outline'}>
-              {standingInfo?.label || 'Unknown'}
-            </Badge>
-          </Box>
-        </CardHeader>
-        <CardContent>
-          <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' }, display: 'grid', gap: 3 }}>
-            <Box sx={{ textAlign: 'center' }}>
-              <Box sx={{ fontSize: '2.25rem', fontWeight: 700, color: 'primary.main' }}>
-                {cumulativeGPA.gpa.toFixed(2)}
-              </Box>
-              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mt: 0.5 }}>
-                Cumulative GPA
-              </Box>
-            </Box>
-            <Box sx={{ textAlign: 'center' }}>
-              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
-                {cumulativeGPA.credits_earned ?? 0}
-              </Box>
-              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mt: 0.5 }}>
-                Credits Earned
-              </Box>
-            </Box>
-            <Box sx={{ textAlign: 'center' }}>
-              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
-                {cumulativeGPA.credits_attempted ?? 0}
-              </Box>
-              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mt: 0.5 }}>
-                Credits Attempted
-              </Box>
-            </Box>
-            <Box sx={{ textAlign: 'center' }}>
-              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
-                Unavailable
-              </Box>
-              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mt: 0.5 }}>
-                Quality Points
-              </Box>
-            </Box>
-          </Box>
-        </CardContent>
-      </Card>
-
-      {/* A tenant-authoritative GPA scale is not part of this response yet. */}
+      <PageHeader
+        title="Academic Standing"
+        description="Reasoned standing decisions with evidence, notice and appeal. Standing is never set from a GPA."
+      />
+      <OnlineOnlyNotice online={online} />
       <Card>
-        <CardHeader>
-          <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-            <TrendingUpIcon sx={{ height: 20, width: 20 }} />
-            GPA Scale Reference
-          </CardTitle>
-        </CardHeader>
         <CardContent>
-          <Box sx={{ color: 'text.secondary' }}>
-            The institution's GPA scale is unavailable in this view.
-          </Box>
+          <LearnerLookup onSelect={setStudentId} />
         </CardContent>
       </Card>
-
-      {/* Term GPA History */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Term GPA History</CardTitle>
-          <CardDescription>Your academic performance by semester</CardDescription>
-        </CardHeader>
-        <CardContent>
-          {termGPAs.length > 0 ? (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Term</TableHead>
-                  <TableHead sx={{ textAlign: 'center' }}>GPA</TableHead>
-                  <TableHead sx={{ textAlign: 'center' }}>Credits Earned</TableHead>
-                  <TableHead sx={{ textAlign: 'center' }}>Credits Attempted</TableHead>
-                  <TableHead sx={{ textAlign: 'center' }}>Standing</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {termGPAs.map((record) => (
-                  <TableRow key={record.id}>
-                    <TableCell sx={{ fontWeight: 500 }}>
-                      {record.term_name || 'Unknown Term'}
-                    </TableCell>
-                    <TableCell sx={{ textAlign: 'center', fontFamily: 'monospace' }}>
-                      {record.gpa?.toFixed(2)}
-                    </TableCell>
-                    <TableCell sx={{ textAlign: 'center' }}>{record.credits_earned ?? '—'}</TableCell>
-                    <TableCell sx={{ textAlign: 'center' }}>{record.credits_attempted ?? '—'}</TableCell>
-                    <TableCell sx={{ textAlign: 'center' }}>
-                      <Badge
-                        variant={standingConfig[record.academic_standing ?? '']?.variant || 'outline'}
-                      >
-                        {standingConfig[record.academic_standing ?? '']?.label ||
-                          record.academic_standing || 'Unknown'}
-                      </Badge>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          ) : (
-            <Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}>
-              <TrendingUpIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} />
-              <p>No term GPA records yet</p>
-              <Box component="p" sx={{ fontSize: '0.875rem', mt: 1 }}>
-                Complete courses to see your GPA history
-              </Box>
-            </Box>
-          )}
-        </CardContent>
-      </Card>
+      {studentId ? (
+        <StandingPanel key={studentId} studentId={studentId} online={online} />
+      ) : (
+        <DecisionEmpty
+          title="Choose a learner"
+          body="Enter a learner to view or record their standing decisions."
+        />
+      )}
     </Box>
   );
 }

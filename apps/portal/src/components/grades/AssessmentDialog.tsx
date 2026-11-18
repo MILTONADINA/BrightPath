@@ -26,9 +26,10 @@ import {
   useTerms,
   useCourses,
 } from "@/hooks/useAcademicData";
-import type { ClassSectionWithProgram, CourseWithRelations } from "@/types/database";
+import type { ClassSectionWithProgram, CourseWithDetails } from "@/types/database";
 import type { Assessment } from "@/lib/api/grades";
 import { ErrorState } from "@/components/shared/ErrorState";
+import { OfflineFormBoundary } from "@/components/offline/OfflineFormBoundary";
 
 interface CreateAssessmentDialogProps {
   open: boolean;
@@ -194,7 +195,7 @@ export function CreateAssessmentDialog({
                     {!lookupsLoading && !lookupError && courses?.length === 0 && (
                       <SelectItem value="unavailable" disabled>No courses configured</SelectItem>
                     )}
-                    {courses?.map((course: CourseWithRelations) => (
+                    {courses?.map((course: CourseWithDetails) => (
                       <SelectItem key={course.id} value={course.id}>
                         {course.code} - {course.name}
                       </SelectItem>
@@ -285,12 +286,12 @@ export function CreateAssessmentDialog({
             >
               Cancel
             </Button>
-            <Button
+            <OfflineFormBoundary workflowId="grades.assessment.save" dataClass="assessment_record"><Button
               type="submit"
               disabled={createMutation.isPending || updateMutation.isPending || lookupsLoading || !!lookupError}
             >
               {assessment ? "Update" : "Create"} Assessment
-            </Button>
+            </Button></OfflineFormBoundary>
           </DialogFooter>
         </Box>
       </DialogContent>

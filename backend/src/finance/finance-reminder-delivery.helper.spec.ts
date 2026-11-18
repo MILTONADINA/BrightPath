@@ -1,24 +1,48 @@
 import { NotFoundException } from '@nestjs/common';
-import * as nodemailer from 'nodemailer';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
 import {
   deliverInvoiceReminder,
   resolveInvoiceReminderContacts,
   sendResolvedInvoiceReminder,
 } from './finance-reminder-delivery.helper';
 
-jest.mock('nodemailer');
-const mockedNodemailer = nodemailer as jest.Mocked<typeof nodemailer>;
+const T = '11111111-1111-4111-8111-111111111111';
+const O = '22222222-2222-4222-8222-222222222222';
+const ACTOR = '66666666-6666-4666-8666-666666666666';
+const DISPATCH = '33333333-3333-4333-8333-333333333333';
+
+/** BPB-API-REPLAY effect-boundary double: reserve + initiate only. */
+function emailEffectDouble(
+  initiate: jest.Mock = jest.fn(async () => ({
+    state: 'INDETERMINATE',
+    reference: 'sandbox-email-ref',
+  })),
+) {
+  const boundary = {
+    reserve: jest.fn(async () => 'effect-1'),
+    initiate,
+  };
+  const store = {
+    $transaction: jest.fn(async (fn: (tx: unknown) => unknown) => fn({})),
+    api_replay_external_effects: { findFirst: jest.fn(async () => null) },
+  };
+  return {
+    boundary,
+    store,
+    emailEffect: {
+      boundary,
+      store,
+      context: {
+        scope: { tenantId: T, organizationId: O, actorId: ACTOR },
+        intentId: DISPATCH,
+      },
+    } as never,
+  };
+}
 
 describe('deliverInvoiceReminder (R16-06)', () => {
   const ORIGINAL_ENV = { ...process.env };
-  let sendMail: jest.Mock;
-
-  beforeEach(() => {
-    sendMail = jest.fn().mockResolvedValue({ messageId: 'm-1' });
-    (mockedNodemailer.createTransport as jest.Mock).mockReturnValue({
-      sendMail,
-    } as unknown as nodemailer.Transporter);
-  });
 
   afterEach(() => {
     process.env = { ...ORIGINAL_ENV };
@@ -30,7 +54,6 @@ describe('deliverInvoiceReminder (R16-06)', () => {
       const out = await deliverInvoiceReminder({ channel });
       expect(out).toEqual({ status: 'queued' });
     }
-    expect(sendMail).not.toHaveBeenCalled();
   });
 
   it('binds SMS idempotency identities to recipients, not query order', async () => {
@@ -85,45 +108,51 @@ describe('deliverInvoiceReminder (R16-06)', () => {
   });
 
   it('email with no recipients => failed (no fabricated sent)', async () => {
-    process.env.SMTP_HOST = 'smtp.example';
-    const out = await deliverInvoiceReminder({ channel: 'email', emails: [] });
+    const d = emailEffectDouble();
+    const out = await deliverInvoiceReminder({
+      channel: 'email',
+      emails: [],
+      emailEffect: d.emailEffect,
+    });
     expect(out.status).toBe('failed');
     expect(out.message).toContain('recipient');
-    expect(sendMail).not.toHaveBeenCalled();
+    expect(d.boundary.reserve).not.toHaveBeenCalled();
   });
 
-  it('email with recipients but no SMTP provider => failed (graceful, no send)', async () => {
-    delete process.env.SMTP_HOST;
+  it('FR-006: email without an effect-boundary context => failed, nothing initiated', async () => {
     const out = await deliverInvoiceReminder({
       channel: 'email',
       emails: ['a@example.com'],
     });
-    expect(out.status).toBe('failed');
-    expect(out.message).toContain('not configured');
-    expect(sendMail).not.toHaveBeenCalled();
+    expect(out).toEqual({
+      status: 'failed',
+      message: 'Email delivery is not available',
+    });
   });
 
-  it('email with a configured provider sends and returns "sent"', async () => {
-    process.env.SMTP_HOST = 'smtp.example';
-    process.env.SMTP_PORT = '465';
-    process.env.SMTP_USER = 'u';
-    process.env.SMTP_PASS = 'p';
+  it('FR-006: reserves the effect before initiating it through the boundary', async () => {
     process.env.MAIL_FROM = 'fees@brightpath.africa';
+    const d = emailEffectDouble();
     const out = await deliverInvoiceReminder({
       channel: 'email',
       emails: ['parent@example.com'],
       subject: 'Reminder: INV-1',
       message: 'You owe 100',
+      emailEffect: d.emailEffect,
     });
     expect(out).toEqual({ status: 'sent' });
-    expect(mockedNodemailer.createTransport).toHaveBeenCalledWith(
-      expect.objectContaining({
-        host: 'smtp.example',
-        port: 465,
-        secure: true,
-      }),
+    expect(d.boundary.reserve).toHaveBeenCalledWith(
+      {},
+      { tenantId: T, organizationId: O, actorId: ACTOR },
+      {
+        intentId: DISPATCH,
+        catalogueOperationId: 'EMAIL.TRANSACTIONAL.SEND',
+        provider: 'sandbox-email',
+      },
     );
-    expect(sendMail).toHaveBeenCalledWith(
+    expect(d.boundary.initiate).toHaveBeenCalledWith(
+      { tenantId: T, organizationId: O, actorId: ACTOR },
+      'effect-1',
       expect.objectContaining({
         from: 'fees@brightpath.africa',
         to: ['parent@example.com'],
@@ -131,40 +160,57 @@ describe('deliverInvoiceReminder (R16-06)', () => {
         text: 'You owe 100',
       }),
     );
+    expect(d.boundary.reserve.mock.invocationCallOrder[0]).toBeLessThan(
+      d.boundary.initiate.mock.invocationCallOrder[0],
+    );
   });
 
-  it('email send failure => failed without exposing provider internals', async () => {
-    process.env.SMTP_HOST = 'smtp.example';
-    delete process.env.SMTP_PORT;
-    delete process.env.SMTP_USER;
-    sendMail.mockRejectedValueOnce(new Error('smtp 550'));
+  it('FR-007: a boundary denial (revoked actor / disabled profile) => failed, nothing sent', async () => {
+    const d = emailEffectDouble(
+      jest.fn(async () => {
+        throw new DomainException(ErrorCode.IDEMPOTENCY_EFFECT_DENIED, 'no');
+      }),
+    );
     const out = await deliverInvoiceReminder({
       channel: 'email',
       emails: ['a@example.com'],
+      emailEffect: d.emailEffect,
     });
-    expect(out.status).toBe('failed');
-    expect(out.message).toBe('Reminder delivery failed');
-    expect(out.message).not.toContain('550');
+    expect(out).toEqual({
+      status: 'failed',
+      message: 'Email delivery is not authorized for this school',
+    });
   });
 
-  it('email uses safe subject/message defaults when omitted', async () => {
-    process.env.SMTP_HOST = 'smtp.example';
-    delete process.env.SMTP_USER;
+  it('FR-006: an unknown provider outcome stays queued for reconciliation, never "sent" or "failed"', async () => {
+    const d = emailEffectDouble(
+      jest.fn(async () => ({ state: 'INDETERMINATE' })),
+    );
+    const out = await deliverInvoiceReminder({
+      channel: 'email',
+      emails: ['a@example.com'],
+      emailEffect: d.emailEffect,
+    });
+    expect(out).toEqual({
+      status: 'queued',
+      message: 'Delivery outcome is pending reconciliation',
+    });
+  });
+
+  it('email uses safe from/subject/message defaults when omitted', async () => {
     delete process.env.MAIL_FROM;
     delete process.env.EMAIL_FROM;
+    const d = emailEffectDouble();
     const out = await deliverInvoiceReminder({
       channel: 'email',
       emails: ['a@example.com'],
+      emailEffect: d.emailEffect,
     });
     expect(out).toEqual({ status: 'sent' });
-    const arg = sendMail.mock.calls[0][0];
+    const arg = d.boundary.initiate.mock.calls[0][2];
     expect(arg.from).toBe('no-reply@brightpath.africa');
     expect(typeof arg.subject).toBe('string');
     expect(typeof arg.text).toBe('string');
-    // No SMTP_USER => auth omitted (undefined), default port 587 (secure false).
-    expect(mockedNodemailer.createTransport).toHaveBeenCalledWith(
-      expect.objectContaining({ port: 587, secure: false, auth: undefined }),
-    );
   });
 });
 
@@ -747,11 +793,6 @@ describe('sendResolvedInvoiceReminder — dispatch claim reuse', () => {
   const prismaError = (code: string, message: string) =>
     Object.assign(new Error(message), { code });
 
-  beforeEach(() => {
-    // Keep email delivery deterministic: no ambient SMTP provider.
-    delete process.env.SMTP_HOST;
-  });
-
   afterEach(() => {
     process.env = { ...ORIGINAL_ENV };
     jest.clearAllMocks();
@@ -793,6 +834,59 @@ describe('sendResolvedInvoiceReminder — dispatch claim reuse', () => {
     // 2000.00 - 500.00, rendered with the currency.
     const body = JSON.stringify(invoke.mock.calls[0] ?? []);
     expect(body).toContain('KES 1500.00');
+  });
+
+  it('FR-006: an email reminder reserves its effect for the invoice school with the dispatch id as intent', async () => {
+    const prisma = claimPrisma();
+    setLockedInvoice(prisma, { organization_id: O });
+    prisma.fee_reminder_logs.create.mockResolvedValue({
+      id: DISPATCH,
+      status: 'queued',
+    });
+    const d = emailEffectDouble();
+
+    const out = await sendResolvedInvoiceReminder(
+      prisma as never,
+      { functions: { invoke: jest.fn() } } as never,
+      T,
+      INVOICE,
+      { channel: 'email' },
+      undefined,
+      undefined,
+      { boundary: d.boundary as never, actorId: ACTOR },
+    );
+
+    expect(out).toMatchObject({ success: true, status: 'sent' });
+    expect(d.boundary.reserve).toHaveBeenCalledWith(
+      expect.anything(),
+      { tenantId: T, organizationId: O, actorId: ACTOR },
+      expect.objectContaining({ intentId: DISPATCH }),
+    );
+  });
+
+  it('FR-006: an invoice without a school cannot scope an email effect, so nothing is sent', async () => {
+    const prisma = claimPrisma();
+    setLockedInvoice(prisma, { organization_id: null });
+    prisma.fee_reminder_logs.create.mockResolvedValue({
+      id: DISPATCH,
+      status: 'queued',
+    });
+    const d = emailEffectDouble();
+
+    const out = await sendResolvedInvoiceReminder(
+      prisma as never,
+      { functions: { invoke: jest.fn() } } as never,
+      T,
+      INVOICE,
+      { channel: 'email' },
+      undefined,
+      undefined,
+      { boundary: d.boundary as never, actorId: ACTOR },
+    );
+
+    expect(out).toMatchObject({ success: false, status: 'failed' });
+    expect(d.boundary.reserve).not.toHaveBeenCalled();
+    expect(d.boundary.initiate).not.toHaveBeenCalled();
   });
 
   it('rejects a settled invoice under lock before claiming or calling a provider', async () => {

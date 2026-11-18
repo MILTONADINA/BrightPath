@@ -31,7 +31,7 @@ const wrap = (ui: React.ReactElement) => render(
 
 describe('PageHeader', () => {
   it('renders PageHeader without crashing', () => {
-    const { container } = wrap(<PageHeader />);
+    const { container } = wrap(<PageHeader title="Title" />);
     expect(container).toBeTruthy();
   });
 });

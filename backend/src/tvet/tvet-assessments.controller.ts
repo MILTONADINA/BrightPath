@@ -3,7 +3,7 @@ import { Controller, Get, Post, Patch, Delete, Body, Param, Query, UseGuards, Re
 // prettier-ignore
 import { ApiTags, ApiOperation, ApiParam, ApiBearerAuth,
   ApiUnauthorizedResponse,
-  ApiForbiddenResponse,
+  ApiForbiddenResponse, ApiConflictResponse,
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { TvetService } from './tvet.service';
@@ -18,6 +18,9 @@ import { resolveAssessorStaffId, requireAssessorStaffId } from './tvet-assessmen
 import { CreateCompetencyAssessmentDto, UpdateCompetencyAssessmentDto, AssessmentsQueryDto } from './dto/tvet.dto';
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
+// prettier-ignore
+import { legacyAssessmentInPlaceRefusal, TVET_ATTEMPT_COMPONENT_ROUTE } from './tvet-assessments.service';
+const LEGACY_ASSESSMENT_DOC = `Deprecated (FR-009). Always 409 COMPETENCY.OUTCOME_IMMUTABLE before any read; use ${TVET_ATTEMPT_COMPONENT_ROUTE}.`;
 @ApiTags('TVET')
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
@@ -84,49 +87,39 @@ export class TvetAssessmentsController {
     );
   }
 
+  // FR-009: attempts are never overwritten or deleted in place; both legacy
+  // routes refuse before any domain read (signatures kept for the expand step).
   @Patch('assessments/:id')
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.INSTRUCTOR)
-  @ApiOperation({ summary: 'Update a competency assessment' })
+  @ApiOperation({
+    summary: 'Retired: assessments are immutable',
+    description: LEGACY_ASSESSMENT_DOC,
+    deprecated: true,
+  })
   @ApiParam({ name: 'id', format: 'uuid' })
-  async updateAssessment(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: UpdateCompetencyAssessmentDto,
-    @Req() req: Request,
-  ) {
-    // prettier-ignore
-    const staffId = await resolveAssessorStaffId(this.prisma, requireActorId(req.user?.sub), requireTenantId(req.user?.tenant_id));
-    // prettier-ignore
-    const roles = (req as Request & { authorizedRoles?: string[] }).authorizedRoles ?? req.userRoles;
-    // prettier-ignore
-    return this.tvetService.updateCompetencyAssessment(
-      id,
-      dto,
-      requireTenantId(req.user?.tenant_id),
-      {
-        userId: staffId ?? requireActorId(req.user?.sub),
-        actorUserId: requireActorId(req.user?.sub),
-        roles,
-      },
-    );
+  @ApiConflictResponse({ description: 'COMPETENCY.OUTCOME_IMMUTABLE' })
+  updateAssessment(
+    @Param('id', ParseUUIDPipe) _id: string,
+    @Body() _dto: UpdateCompetencyAssessmentDto,
+    @Req() _req: Request,
+  ): never {
+    throw legacyAssessmentInPlaceRefusal('update');
   }
 
   @Delete('assessments/:id')
   @Roles(UserRole.ADMIN)
-  @ApiOperation({ summary: 'Delete a competency assessment' })
+  @ApiOperation({
+    summary: 'Retired: assessments are immutable',
+    description: LEGACY_ASSESSMENT_DOC,
+    deprecated: true,
+  })
   @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiConflictResponse({ description: 'COMPETENCY.OUTCOME_IMMUTABLE' })
   deleteAssessment(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Req() req: Request,
-  ) {
-    return this.tvetService.deleteCompetencyAssessment(
-      id,
-      requireTenantId(req.user?.tenant_id),
-      {
-        userId: requireActorId(req.user?.sub),
-        actorUserId: requireActorId(req.user?.sub),
-        roles: req.userRoles,
-      },
-    );
+    @Param('id', ParseUUIDPipe) _id: string,
+    @Req() _req: Request,
+  ): never {
+    throw legacyAssessmentInPlaceRefusal('delete');
   }
 
   // ParentChildGuard: STUDENT may only read own progress (cross-family IDOR).

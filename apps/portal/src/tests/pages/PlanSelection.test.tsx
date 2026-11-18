@@ -105,17 +105,13 @@ describe('PlanSelection', () => {
     expect(screen.getByText('Standard')).toBeTruthy();
   });
 
-  it('dispatches the upgrade with the plan UUID (planId), not the tier string', () => {
+  // Feature 36 US-36.2: the page no longer offers a plan change (the backend
+  // refuses every tenant-initiated move); see PlanSelection.US-36.2.test.tsx.
+  it('offers no plan change: every non-current plan is unavailable', () => {
     wrap(<PlanSelection />);
-    // The current plan is "free", so the Standard card shows an enabled
-    // "Upgrade" button.
-    const upgradeBtn = screen.getByText('Upgrade');
-    fireEvent.click(upgradeBtn);
-    expect(mockUpgradeMutate).toHaveBeenCalledWith({
-      planId: 'plan-std-uuid',
-      planTier: 'standard',
-      billingCycle: 'monthly',
-    });
+    expect(screen.queryByText('Upgrade')).toBeNull();
+    expect(screen.queryByText('Start Free')).toBeNull();
+    expect(mockUpgradeMutate).not.toHaveBeenCalled();
   });
 
   it.each(['currentPlanError', 'plansError'] as const)('blocks false plan choices and retries both reads when %s is set', (failedRead) => {
@@ -125,24 +121,5 @@ describe('PlanSelection', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Retry plans' }));
     expect(queryState.refetchCurrentPlan).toHaveBeenCalledOnce();
     expect(queryState.refetchPlans).toHaveBeenCalledOnce();
-  });
-
-  it('renders provider checkout only after the server returns a durable invoice quote', () => {
-    queryState.upgradeData = {
-      kind: 'checkout',
-      invoice_id: 'invoice-1',
-      amount: '125.00',
-      currency: 'KES',
-      client_secret: 'secret-1',
-      publishable_key: 'pk-1',
-    };
-
-    wrap(<PlanSelection />);
-
-    expect(screen.getByText('Complete plan payment')).toBeTruthy();
-    expect(screen.getByTestId('stripe-card-form').textContent).toBe('KES 125.00');
-    expect(screen.getByTestId('stripe-provider').dataset.secret).toBe(
-      'secret-1',
-    );
   });
 });

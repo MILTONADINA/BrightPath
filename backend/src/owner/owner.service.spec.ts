@@ -101,10 +101,28 @@ describe('OwnerService', () => {
     }).compile();
     service = module.get<OwnerService>(OwnerService);
     jest.clearAllMocks();
+    // Feature 19 FR-009: money reads take the tenant's explicit ISO 4217
+    // currency; there is no compiled-in default to fall back to.
+    // Only the currency read is answered; other tenant lookups (slug claims)
+    // keep their null default.
+    mockPrisma.tenants.findUnique.mockImplementation(
+      (args: { select?: { currency?: boolean } }) =>
+        Promise.resolve(args?.select?.currency ? { currency: 'KES' } : null),
+    );
   });
 
   it('should be defined', () => {
     expect(service).toBeDefined();
+  });
+
+  it('forwards a school provisioning lookup to the schools service', async () => {
+    const schools = (service as unknown as { schoolsSvc: { findSchoolProvisioning: jest.Mock } }).schoolsSvc;
+    schools.findSchoolProvisioning = jest.fn().mockResolvedValue({ id: 'school-1' });
+    const data = { name: 'North' };
+    await expect(
+      service.findSchoolProvisioning('org-1', 'tenant-1', 'actor-1', 'op-1', data as never),
+    ).resolves.toEqual({ id: 'school-1' });
+    expect(schools.findSchoolProvisioning).toHaveBeenCalledWith('org-1', 'tenant-1', 'actor-1', 'op-1', data);
   });
 
   // ========== EXISTING TESTS (preserved) ==========
@@ -682,6 +700,9 @@ describe('OwnerService', () => {
         }),
         'owner-1',
         'tenant-1',
+        undefined,
+        // SEC-F5-REV: invite-principal is @Roles(OWNER); only OWNER rows authorize.
+        ['owner'],
       );
     });
 

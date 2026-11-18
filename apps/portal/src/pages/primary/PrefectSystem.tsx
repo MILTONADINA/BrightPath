@@ -18,7 +18,7 @@ import { ErrorState } from '@/components/shared/ErrorState';
 
 const PrefectSystem: React.FC = () => {
   const { profile } = useAuth();
-  const tenantId = profile?.tenant_id;
+  const tenantId = profile?.tenant_id ?? undefined;
   const [isAppointDialogOpen, setIsAppointDialogOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
 

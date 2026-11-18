@@ -21,7 +21,6 @@ import {
 } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/useToast';
-import type { PlanInstance } from '@/types/common';
 import { Box } from '@mui/material';
 import { formatCurrency } from '@/lib/utils';
 import { normalizeExactMoney } from '@/lib/exact-money';
@@ -37,10 +36,17 @@ function monthlyPriceLabel(pricing: unknown): string | null {
   return `${formatCurrency(amount, currency)}/mo`;
 }
 
+/** Fields of a GET /plan-templates item this dialog reads. */
+interface PlanTemplateOption {
+  id: string;
+  name: string;
+  pricing?: unknown;
+}
+
 type UpgradeRequestDialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  currentPlan: PlanInstance | null;
+  currentPlan: { id: string; template_snapshot?: unknown } | null;
 };
 
 export function UpgradeRequestDialog({
@@ -57,7 +63,7 @@ export function UpgradeRequestDialog({
   const templatesQuery = useQuery({
     queryKey: ['available-templates'],
     queryFn: async () => {
-      const response = await backendApi.get('/plan-templates', {
+      const response = await backendApi.get<{ items: PlanTemplateOption[] }>('/plan-templates', {
         params: { status: 'active', limit: 20 },
       });
       return response.data.items;

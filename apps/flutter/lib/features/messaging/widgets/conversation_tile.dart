@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+
+import '../../../core/ux/person_initials.dart';
+import '../../../core/ux/person_name_display.dart';
 import '../domain/message_time.dart';
 import '../models/message_models.dart';
 
@@ -25,30 +28,41 @@ class ConversationTile extends StatelessWidget {
     final theme = Theme.of(context);
     final hasUnread = conversation.unreadCount > 0;
     final displayName = conversation.displayName(currentUserId);
-    final initials = _getInitials(displayName);
+    final initials = personInitials(displayName);
     final lastMsg = conversation.lastMessage?.content ?? 'No messages yet';
     final timeAgo = conversation.lastMessageAt != null
         ? messageAgeLabel(conversation.lastMessageAt!)
         : '';
 
     return Material(
-      color:
-          isSelected ? theme.colorScheme.primaryContainer : Colors.transparent,
+      color: isSelected
+          ? theme.colorScheme.primaryContainer
+          : Colors.transparent,
       child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-        leading: CircleAvatar(
-          backgroundColor: hasUnread
-              ? theme.colorScheme.primary
-              : theme.colorScheme.surfaceContainerHighest,
-          child: Text(
-            initials,
-            style: TextStyle(
-              color: hasUnread ? Colors.white : theme.colorScheme.onSurface,
-              fontSize: 14,
+        contentPadding: const EdgeInsetsDirectional.symmetric(
+          horizontal: 16,
+          vertical: 4,
+        ),
+        // Decorative: the name below is the accessible name.
+        leading: ExcludeSemantics(
+          child: CircleAvatar(
+            backgroundColor: hasUnread
+                ? theme.colorScheme.primary
+                : theme.colorScheme.surfaceContainerHighest,
+            child: Text(
+              initials,
+              style: TextStyle(
+                color: hasUnread
+                    ? theme.colorScheme.onPrimary
+                    : theme.colorScheme.onSurface,
+                fontSize: 14,
+              ),
             ),
           ),
         ),
-        title: Text(
+        // Feature 40 US-40.3: a single-part or non-Latin name renders whole;
+        // truncation keeps the full name as the accessible name.
+        title: PersonNameText(
           displayName,
           style: theme.textTheme.bodyLarge?.copyWith(
             fontWeight: hasUnread ? FontWeight.bold : FontWeight.normal,
@@ -78,14 +92,20 @@ class ConversationTile extends StatelessWidget {
             if (hasUnread) ...[
               const SizedBox(height: 4),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                padding: const EdgeInsetsDirectional.symmetric(
+                  horizontal: 6,
+                  vertical: 2,
+                ),
                 decoration: BoxDecoration(
                   color: theme.colorScheme.primary,
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Text(
                   '${conversation.unreadCount}',
-                  style: const TextStyle(color: Colors.white, fontSize: 11),
+                  style: TextStyle(
+                    color: theme.colorScheme.onPrimary,
+                    fontSize: 11,
+                  ),
                 ),
               ),
             ],
@@ -94,13 +114,5 @@ class ConversationTile extends StatelessWidget {
         onTap: onTap,
       ),
     );
-  }
-
-  String _getInitials(String name) {
-    final parts = name.trim().split(RegExp(r'\s+'));
-    if (parts.length >= 2) {
-      return '${parts[0][0]}${parts[1][0]}'.toUpperCase();
-    }
-    return name.isNotEmpty ? name[0].toUpperCase() : '?';
   }
 }

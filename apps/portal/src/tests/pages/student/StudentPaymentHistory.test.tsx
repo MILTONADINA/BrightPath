@@ -52,7 +52,7 @@ const wrap = (ui: React.ReactElement) => render(
 
 describe('StudentPaymentHistory', () => {
   it('renders StudentPaymentHistory without crashing', () => {
-    const { container } = wrap(<StudentPaymentHistory payments={undefined as any} currency={undefined as any} />);
+    const { container } = wrap(<StudentPaymentHistory payments={undefined} fallbackCurrency={undefined} />);
     expect(container).toBeTruthy();
   });
 
@@ -68,7 +68,7 @@ describe('StudentPaymentHistory', () => {
       status: 'completed',
       invoices: { invoice_number: 'INV-0007', notes: 'Term 2 fees' },
     }] as any;
-    const { getByText } = wrap(<StudentPaymentHistory payments={payments} currency="KES" />);
+    const { getByText } = wrap(<StudentPaymentHistory payments={payments} fallbackCurrency="KES" />);
     expect(getByText('INV-0007')).toBeTruthy();
     expect(getByText('Term 2 fees')).toBeTruthy();
     // Date column reflects payment_date, not created_at.
@@ -89,7 +89,7 @@ describe('StudentPaymentHistory', () => {
       payment_reference: 'REF456',
       status: 'completed',
     }] as any;
-    const { getByText } = wrap(<StudentPaymentHistory payments={payments} currency="KES" />);
+    const { getByText } = wrap(<StudentPaymentHistory payments={payments} fallbackCurrency="KES" />);
     expect(getByText('Jul 1, 2026')).toBeInTheDocument();
   });
 });

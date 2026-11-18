@@ -118,6 +118,8 @@ describe('LibraryBookManagement', () => {
     expect(payload.category).not.toBe('');
     // Empty isbn is omitted (sent as undefined), not "".
     expect('isbn' in payload).toBe(false);
-    expect(payload.available_copies).toBe(payload.total_copies);
+    // FR-008: no copy counter is sent with a title.
+    expect('available_copies' in payload).toBe(false);
+    expect('total_copies' in payload).toBe(false);
   });
 });

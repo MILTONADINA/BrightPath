@@ -18,7 +18,6 @@ import { UserRole } from '../auth/roles.decorator';
  * both canonical and alias forms are listed for explicitness.)
  */
 export const DASHBOARD_STATS_ROLES = [
-  UserRole.PLATFORM_ADMIN,
   UserRole.OWNER,
   UserRole.ORG_ADMIN,
   UserRole.ADMIN,

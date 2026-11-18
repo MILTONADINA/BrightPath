@@ -1,8 +1,8 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import AddIcon from "@mui/icons-material/Add";
 import BarChartIcon from "@mui/icons-material/BarChart";
 import BookmarkIcon from "@mui/icons-material/Bookmark";
-import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import ErrorIcon from "@mui/icons-material/Error";
 import MenuBookIcon from "@mui/icons-material/MenuBook";
 import PeopleIcon from "@mui/icons-material/People";
@@ -11,19 +11,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import {
-  Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter,
-} from "@/components/ui/dialog";
-import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from "@/components/ui/select";
-import {
   useLibraryBooks, useLibraryStats, useLibraryBorrowings, useOverdueBooks,
-  useBorrowBook, useReturnBook, LibraryBook,
+  useReturnBook,
 } from "@/hooks/queries/useLibrary";
-import { useStudents } from "@/hooks/queries/useStudents";
-import { useTenantConfig } from "@/hooks/useTenantConfig";
-import { formatDbDate } from "@/lib/db-calendar-date";
-import { shiftCalendarDay, tenantToday } from "@/lib/date/tenant-day";
 import Box from "@mui/material/Box";
 import { ErrorState } from "@/components/shared/ErrorState";
 
@@ -33,48 +23,22 @@ import { CirculationTab, OverdueTab } from "./CirculationTab";
 export default function LibrarianDashboard() {
   const [activeTab, setActiveTab] = useState("catalog");
   const [searchTerm, setSearchTerm] = useState("");
-  const [isIssueDialogOpen, setIsIssueDialogOpen] = useState(false);
-  const [selectedBook, setSelectedBook] = useState<LibraryBook | null>(null);
-  const [borrowerInfo, setBorrowerInfo] = useState({ studentId: "", dueInDays: "14" });
+  const navigate = useNavigate();
 
   const { data: stats, isLoading: statsLoading, error: statsError, refetch: refetchStats } = useLibraryStats();
   const { data: catalog, isLoading: catalogLoading, error: catalogError, refetch: refetchCatalog } = useLibraryBooks({ search: searchTerm || undefined });
   const { data: recentLoans, error: loansError, refetch: refetchLoans } = useLibraryBorrowings({ status: 'active' });
   const { data: overdueLoans, error: overdueError, refetch: refetchOverdue } = useOverdueBooks();
-  const { data: students, error: studentsError, refetch: refetchStudents } = useStudents();
-  const borrowBookMutation = useBorrowBook();
   const returnBookMutation = useReturnBook();
-  const { locale, isLoading: tenantConfigLoading } = useTenantConfig();
-  const dueDay = shiftCalendarDay(
-    tenantToday(locale.timezone),
-    parseInt(borrowerInfo.dueInDays),
-  );
   // INV-TRUTH-001: a rejected library read is not zero inventory, zero loans,
   // or proof that no overdue items exist. Stop before every KPI/empty branch.
-  const readError = statsError || catalogError || loansError || overdueError || studentsError;
-  if (readError) return <ErrorState error={readError} retry={() => void Promise.all([refetchStats(), refetchCatalog(), refetchLoans(), refetchOverdue(), refetchStudents()])} />;
+  const readError = statsError || catalogError || loansError || overdueError;
+  if (readError) return <ErrorState error={readError} retry={() => void Promise.all([refetchStats(), refetchCatalog(), refetchLoans(), refetchOverdue()])} />;
 
 
-  const handleIssueBook = (book: LibraryBook) => {
-    setSelectedBook(book);
-    setIsIssueDialogOpen(true);
-  };
-
-  const handleConfirmIssue = () => {
-    if (!selectedBook) return;
-    borrowBookMutation.mutate({
-      book_id: selectedBook.id,
-      borrower_type: 'student',
-      student_id: borrowerInfo.studentId,
-      due_date: dueDay,
-    }, {
-      onSuccess: () => {
-        setIsIssueDialogOpen(false);
-        setSelectedBook(null);
-        setBorrowerInfo({ studentId: "", dueInDays: "14" });
-      },
-    });
-  };
+  // FR-021 / FR-008: the legacy counter borrow is retired. A loan is committed
+  // against one physical copy at the circulation desk (POST /library/loans).
+  const handleIssueBook = () => navigate("/library/desk");
 
   const statCards = [
     { label: "Total Books", value: stats?.totalBooks ?? 0, icon: MenuBookIcon, color: "info.main" },
@@ -156,52 +120,6 @@ export default function LibrarianDashboard() {
         </TabsContent>
       </Tabs>
 
-      <Dialog open={isIssueDialogOpen} onOpenChange={setIsIssueDialogOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Issue Book</DialogTitle>
-            <DialogDescription>{selectedBook?.title} by {selectedBook?.author}</DialogDescription>
-          </DialogHeader>
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-            <div>
-              <label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Borrower (Student)</label>
-              <Select value={borrowerInfo.studentId} onValueChange={(value) => setBorrowerInfo({ ...borrowerInfo, studentId: value })}>
-                <SelectTrigger sx={{ mt: 0.5 }}><SelectValue placeholder="Select student" /></SelectTrigger>
-                <SelectContent>
-                  {students?.map((student) => (
-                    <SelectItem key={student.id} value={student.id}>
-                      {student.first_name} {student.last_name}
-                      {student.admission_number ? ` - ${student.admission_number}` : ""}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div>
-              <label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Loan Period</label>
-              <Select value={borrowerInfo.dueInDays} onValueChange={(value) => setBorrowerInfo({ ...borrowerInfo, dueInDays: value })}>
-                <SelectTrigger sx={{ mt: 0.5 }}><SelectValue placeholder="Select loan period" /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="7">7 days</SelectItem>
-                  <SelectItem value="14">14 days (Standard)</SelectItem>
-                  <SelectItem value="21">21 days</SelectItem>
-                  <SelectItem value="30">30 days</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-              <CalendarTodayIcon sx={{ display: 'inline', height: 16, width: 16, mr: 0.5 }} />
-              Due date: {formatDbDate(dueDay, "PPP")}
-            </Box>
-          </Box>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setIsIssueDialogOpen(false)}>Cancel</Button>
-            <Button onClick={handleConfirmIssue} disabled={tenantConfigLoading || borrowBookMutation.isPending || !borrowerInfo.studentId}>
-              {borrowBookMutation.isPending ? "Issuing..." : "Issue Book"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </Box>
   );
 }

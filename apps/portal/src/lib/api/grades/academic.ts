@@ -156,7 +156,7 @@ export async function createCourseEnrollment(
 export async function updateEnrollmentGrade(
   enrollmentId: string,
   grade: string,
-  gradePoints: number
+  gradePoints?: number
 ): Promise<StudentEnrollment> {
   const { data } = await backendApi.patch<StudentEnrollment>(
     `/grades/enrollments/${enrollmentId}`,

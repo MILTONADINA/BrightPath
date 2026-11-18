@@ -15,6 +15,7 @@
  */
 
 import { CAPABILITY_RULES } from './public-claims-capabilities';
+import { withoutEvidencedClaims } from './profile-claims-artifact';
 
 export type ClaimClass =
   | 'provider'
@@ -29,7 +30,8 @@ export type ClaimClass =
   | 'ai'
   | 'outcome'
   | 'offline'
-  | 'adoption';
+  | 'adoption'
+  | 'unsupported-transport';
 
 export interface ClaimMatch {
   claimClass: ClaimClass;
@@ -294,5 +296,6 @@ export function findUnsupportedClaims(rawText: string): ClaimMatch[] {
       found.push({ claimClass, match });
     }
   }
-  return found;
+  // US-08.1: only a reviewed artifact's EVIDENCED cell supports a claim.
+  return withoutEvidencedClaims(found);
 }

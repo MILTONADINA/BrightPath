@@ -4,6 +4,7 @@
 
 // ignore_for_file: unused_element
 import 'package:brightpath_api/src/model/date.dart';
+import 'package:built_collection/built_collection.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -22,7 +23,8 @@ part 'change_assessment_dto.g.dart';
 /// * [unit]
 /// * [weight] - Weight in percentage points, decimal string
 /// * [assessmentDate]
-/// * [intentId]
+/// * [responsibleActorIds] - Responsible actors (FR-002). Each must hold a live assignment for this subject, cohort and period in this school (422 RESPONSIBLE_ACTOR_INVALID).
+/// * [intentId] - Stable intent id; part of the effect digest bound to the Idempotency-Key (FR-005)
 /// * [baseVersion] - Current version the author based the change on
 @BuiltValue()
 abstract class ChangeAssessmentDto
@@ -63,6 +65,11 @@ abstract class ChangeAssessmentDto
   @BuiltValueField(wireName: r'assessment_date')
   Date get assessmentDate;
 
+  /// Responsible actors (FR-002). Each must hold a live assignment for this subject, cohort and period in this school (422 RESPONSIBLE_ACTOR_INVALID).
+  @BuiltValueField(wireName: r'responsible_actor_ids')
+  BuiltList<String> get responsibleActorIds;
+
+  /// Stable intent id; part of the effect digest bound to the Idempotency-Key (FR-005)
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
 
@@ -148,6 +155,11 @@ class _$ChangeAssessmentDtoSerializer
     yield serializers.serialize(
       object.assessmentDate,
       specifiedType: const FullType(Date),
+    );
+    yield r'responsible_actor_ids';
+    yield serializers.serialize(
+      object.responsibleActorIds,
+      specifiedType: const FullType(BuiltList, [FullType(String)]),
     );
     yield r'intent_id';
     yield serializers.serialize(
@@ -255,6 +267,13 @@ class _$ChangeAssessmentDtoSerializer
             specifiedType: const FullType(Date),
           ) as Date;
           result.assessmentDate = valueDes;
+          break;
+        case r'responsible_actor_ids':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [FullType(String)]),
+          ) as BuiltList<String>;
+          result.responsibleActorIds.replace(valueDes);
           break;
         case r'intent_id':
           final valueDes = serializers.deserialize(

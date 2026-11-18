@@ -12,8 +12,14 @@ import { provisionInvitedPrincipal } from './onboarding-principal-invitation.hel
 import { writeAcceptedProfile } from './onboarding-invitation-profile.helper';
 import { toInvitationAcceptanceFailure } from './onboarding-invitation-acceptance-failure.helper';
 import { USER_INVITATIONS_V2_UNAPPLIED_OMIT } from '../common/pending-schema.helper';
-import { hashInvitationToken } from './invitation-token.helper';
+import { invitationTokenDigestCandidates } from './invitation-token.helper';
 import { assertInviterStillCanGrant } from './onboarding-invitation-inviter-ceiling.helper';
+import { invitationAcceptPrecheck } from './invitation-accept-precheck.helper';
+import {
+  INVITATION_INVALID_MESSAGE,
+  genericInvitationFailure,
+  invitationFailureLogLine,
+} from './invitation-generic-failure.helper';
 
 export interface AuthenticatedUser {
   sub: string;
@@ -38,16 +44,16 @@ export class OnboardingInvitationAcceptanceService {
     try {
       const invitation = await this.prisma.user_invitations_v2.findFirst({
         where: {
-          invitation_token: hashInvitationToken(token),
+          invitation_token: { in: invitationTokenDigestCandidates(token) },
           status: 'pending',
           expires_at: { gt: new Date() },
         },
         select: INVITATION_PREVIEW_SELECT,
       });
-      if (!invitation) return { error: 'Invitation not found or expired' };
+      if (!invitation) return { error: INVITATION_INVALID_MESSAGE };
       return toInvitationPreview(invitation);
     } catch {
-      return { error: 'Failed to fetch invitation' };
+      return { error: INVITATION_INVALID_MESSAGE };
     }
   }
 
@@ -57,38 +63,24 @@ export class OnboardingInvitationAcceptanceService {
   // would change the surfaced message contract (SG-29/BDB-12 reviewed).
   async acceptInvitation(user: AuthenticatedUser, dto: AcceptInvitationDto) {
     try {
-      const tokenHash = hashInvitationToken(dto.invitationToken);
+      const candidates = invitationTokenDigestCandidates(dto.invitationToken);
       const invitation = await this.prisma.user_invitations_v2.findFirst({
-        where: { invitation_token: tokenHash, status: 'pending' },
+        where: { invitation_token: { in: candidates }, status: 'pending' },
         omit: USER_INVITATIONS_V2_UNAPPLIED_OMIT,
       });
-      if (!invitation)
-        return {
-          success: false,
-          error: 'Invitation not found or already accepted',
-        };
-      if (invitation.expires_at < new Date())
-        return { success: false, error: 'Invitation has expired' };
-
-      // R18-12: fail CLOSED. When the invitation is bound to an email, reject
-      // unless the caller's JWT carries that exact email. Previously this also
-      // required `userEmail` to be truthy, so a token-bearer whose JWT lacks an
-      // email claim (phone-only / SSO identities) bypassed the binding check
-      // entirely and acquired the invited role+tenant.
-      const userEmail = user.email?.toLowerCase();
-      const invitationEmail = invitation.email?.toLowerCase();
-      if (invitationEmail && invitationEmail !== userEmail) {
-        return {
-          success: false,
-          error: 'This invitation was sent to a different email address',
-        };
+      // Feature 96 (FR-009, US-96.3): unknown, revoked, used, expired,
+      // different-email and other-tenant links all answer one generic body;
+      // the cause is logged as a class with the invitation id only.
+      const failure = invitationAcceptPrecheck(invitation, user, new Date());
+      if (failure || !invitation) {
+        this.logger.log(
+          invitationFailureLogLine(failure ?? 'not_found_or_used', invitation?.id),
+        );
+        return genericInvitationFailure();
       }
-      if (user.tenant_id && user.tenant_id !== invitation.tenant_id) {
-        return {
-          success: false,
-          error: acceptanceGuard.CROSS_TENANT_ACCOUNT,
-        };
-      }
+      // FR-005: the claim predicate uses the digest the row actually stores.
+      const tokenHash =
+        candidates.find((c) => c === invitation.invitation_token) ?? candidates[0];
 
       await this.prisma.$transaction(async (tx) => {
         const acceptedAt = new Date();

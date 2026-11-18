@@ -12,7 +12,6 @@ describe('bookSchema price wire contract', () => {
     title: 'Algorithms',
     author: 'CLRS',
     category: 'Textbook',
-    total_copies: '5',
   };
 
   it('keeps a typed price as an exact decimal string (never a number)', () => {
@@ -38,7 +37,8 @@ describe('bookSchema price wire contract', () => {
 
   it('still parses the non-money fields it owns', () => {
     const parsed = bookSchema.parse({ ...base, publication_year: '2009', price: '1.00' });
-    expect(parsed.total_copies).toBe(5);
+    // FR-008: the schema owns no copy quantity.
+    expect(parsed).not.toHaveProperty('total_copies');
     expect(parsed.publication_year).toBe(2009);
   });
 });

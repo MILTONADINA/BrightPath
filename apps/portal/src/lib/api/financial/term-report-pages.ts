@@ -37,6 +37,14 @@ function isRate(value: unknown): value is string {
   return typeof value === 'string' && RATE.test(value) && Number(value) <= 100;
 }
 
+/**
+ * FR-009 / INV-MONEY-003: an invoice with no recorded currency reports
+ * `currency: null` and gets its own bucket; it is never defaulted or merged.
+ */
+function isReportCurrency(value: unknown): boolean {
+  return value === null || isWireCurrency(value);
+}
+
 function isReportInvoice(value: unknown): boolean {
   if (!isWireRecord(value)) return false;
   const expected = isFixedMoney(value.total_amount)
@@ -51,7 +59,7 @@ function isReportInvoice(value: unknown): boolean {
     expected !== null &&
     collected !== null &&
     collected <= expected &&
-    isWireCurrency(value.currency) &&
+    isReportCurrency(value.currency) &&
     typeof value.status === 'string' &&
     REPORT_STATUSES.has(value.status) &&
     isWireCalendarDate(value.due_date) &&
@@ -63,7 +71,7 @@ function isReportInvoice(value: unknown): boolean {
 function isCurrencyTotal(value: unknown): boolean {
   if (
     !isWireRecord(value) ||
-    !isWireCurrency(value.currency) ||
+    !isReportCurrency(value.currency) ||
     !isFixedMoney(value.totalExpected) ||
     !isFixedMoney(value.totalCollected) ||
     !isFixedMoney(value.totalOutstanding) ||
@@ -163,7 +171,7 @@ const summaryFingerprint = (report: FinancialReportByTerm) =>
   });
 
 function assertReportRowsReconcile(report: FinancialReportByTerm): void {
-  const buckets = new Map<string, { expected: bigint; collected: bigint }>();
+  const buckets = new Map<string | null, { expected: bigint; collected: bigint }>();
   let paidCount = 0;
   let pendingCount = 0;
   let overdueCount = 0;

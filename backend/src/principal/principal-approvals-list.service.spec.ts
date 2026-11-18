@@ -61,8 +61,8 @@ describe('PrincipalApprovalsListService', () => {
       ]);
       const res = await service.pendingAssessments('u-1');
       expect(res).toEqual([
-        { id: 'a1', name: 'Mid', terms: { name: 'T1' } },
-        { id: 'a2', name: 'End', terms: null },
+        { id: 'a1', max_marks_exact: null, name: 'Mid', terms: { name: 'T1' } },
+        { id: 'a2', max_marks_exact: null, name: 'End', terms: null },
       ]);
       const arg = mockPrisma.assessments.findMany.mock.calls[0][0];
       expect(arg.where).toEqual({

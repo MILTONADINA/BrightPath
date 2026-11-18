@@ -40,14 +40,17 @@ import {
   getPriorityBadge,
   getCategoryIcon,
 } from '@/pages/support/maintenance/MaintenanceTabContent.helpers';
+import type { MaintenanceRequest, Facility } from '@/hooks/useMaintenance';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(
   <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
 
-const sampleRequest = {
+const sampleRequest: MaintenanceRequest = {
   id: 'req1',
+  tenant_id: 't1',
+  updated_at: '2026-04-01T08:00:00Z',
   title: 'Leaking Roof',
   category: 'structural',
   priority: 'urgent',
@@ -56,8 +59,12 @@ const sampleRequest = {
   created_at: '2026-04-01T08:00:00Z',
 };
 
-const sampleFacility = {
+const sampleFacility: Facility = {
   id: 'f1',
+  tenant_id: 't1',
+  status: 'active',
+  created_at: '2026-01-01T00:00:00Z',
+  updated_at: '2026-01-01T00:00:00Z',
   name: 'Science Block',
   type: 'Academic Block',
   capacity: 200,
@@ -94,7 +101,7 @@ describe('WorkOrdersTab', () => {
   });
 
   it('renders Complete button for in_progress request', () => {
-    const inProgressReq = { ...sampleRequest, status: 'in_progress' };
+    const inProgressReq: MaintenanceRequest = { ...sampleRequest, status: 'in_progress' };
     const { getByText } = wrap(
       <WorkOrdersTab requests={[inProgressReq]} requestsLoading={false} onUpdateStatus={vi.fn()} />
     );
@@ -185,7 +192,7 @@ describe('helper functions', () => {
 
 describe('WorkOrdersTab category rendering', () => {
   it('renders a plumbing work order without crashing', () => {
-    const plumbingReq = { ...sampleRequest, category: 'plumbing' };
+    const plumbingReq: MaintenanceRequest = { ...sampleRequest, category: 'plumbing' };
     const { getByText } = wrap(
       <WorkOrdersTab requests={[plumbingReq]} requestsLoading={false} onUpdateStatus={vi.fn()} />
     );

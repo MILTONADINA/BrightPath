@@ -1,7 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { ConflictException, NotFoundException } from '@nestjs/common';
+import { ConflictException, Logger, NotFoundException } from '@nestjs/common';
 import { MaintenanceRequestsService } from './maintenance-requests.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { CompleteWorkOrderDto } from './dto/maintenance-completion.dto';
+import { hashAssetRef } from '../assets/asset-model-signals.helper';
 
 describe('MaintenanceRequestsService', () => {
   let service: MaintenanceRequestsService;
@@ -11,6 +13,8 @@ describe('MaintenanceRequestsService', () => {
       findUnique: jest.fn(),
       findFirst: jest.fn().mockResolvedValue({ id: 'assignee' }), // in-tenant
     },
+    user_roles: { findMany: jest.fn() },
+    organizations: { findFirst: jest.fn(), findMany: jest.fn() },
     tenants: { findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }) },
     maintenance_requests: {
       count: jest.fn(),
@@ -34,8 +38,16 @@ describe('MaintenanceRequestsService', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  const withTenant = () =>
+  // A tenant-wide admin in a one-school tenant.
+  const withTenant = () => {
     prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
+    prisma.user_roles.findMany.mockResolvedValue([
+      { role: 'admin', organization_id: null },
+    ]);
+    prisma.organizations.findMany.mockResolvedValue([
+      { id: 'school-1', parent_organization_id: null },
+    ]);
+  };
   const noTenant = () => prisma.profiles.findUnique.mockResolvedValue(null);
 
   it('is defined', () => expect(service).toBeDefined());
@@ -159,6 +171,9 @@ describe('MaintenanceRequestsService', () => {
       expect(prisma.maintenance_requests.create).toHaveBeenCalledWith({
         data: {
           tenant_id: 'tenant-1',
+          organization_id: 'school-1',
+          // Feature 59 FR-006: no asset reference supplied, so none is bound.
+          asset_id: null,
           title: 'Broken door',
           description: 'd',
           category: 'carpentry',
@@ -215,13 +230,17 @@ describe('MaintenanceRequestsService', () => {
       expect(data.completed_at).toBeUndefined();
     });
 
-    it('sets completed_at when moving to completed', async () => {
+    // FR-006 (BP-BLUEPRINT-0752-001): a PATCH can no longer complete a work order;
+    // completed_at is stamped only by the inspected completion path.
+    it('refuses a PATCH to completed (completion needs an inspected acceptance)', async () => {
       withTenant();
       prisma.maintenance_requests.findFirst.mockResolvedValue({ id: 'r1' });
-      prisma.maintenance_requests.update.mockResolvedValue({ id: 'r1' });
-      await service.update('u1', 'r1', { status: 'completed' });
-      const data = prisma.maintenance_requests.updateMany.mock.calls[0][0].data;
-      expect(data.completed_at).toBeInstanceOf(Date);
+      await expect(
+        service.update('u1', 'r1', { status: 'completed' }),
+      ).rejects.toMatchObject({
+        response: { code: 'MAINTENANCE.ACCEPTANCE.MISSING' },
+      });
+      expect(prisma.maintenance_requests.updateMany).not.toHaveBeenCalled();
     });
 
     it('does not reset started_at when in_progress is retried', async () => {
@@ -239,19 +258,21 @@ describe('MaintenanceRequestsService', () => {
       expect(data.started_at).toBeUndefined();
     });
 
-    it('does not reset completed_at when completed is retried', async () => {
+    // FR-006: a retried PATCH to completed is refused the same way; the first
+    // completion's completed_at is never rewritten by this path.
+    it('refuses a retried PATCH to an already completed work order (FR-006)', async () => {
       withTenant();
       prisma.maintenance_requests.findFirst.mockResolvedValue({
         id: 'r1',
         status: 'completed',
         completed_at: new Date('2026-05-31T16:00:00Z'),
       });
-      prisma.maintenance_requests.update.mockResolvedValue({ id: 'r1' });
-
-      await service.update('u1', 'r1', { status: 'completed' });
-
-      const data = prisma.maintenance_requests.updateMany.mock.calls[0][0].data;
-      expect(data.completed_at).toBeUndefined();
+      await expect(
+        service.update('u1', 'r1', { status: 'completed' }),
+      ).rejects.toMatchObject({
+        response: { code: 'MAINTENANCE.ACCEPTANCE.MISSING' },
+      });
+      expect(prisma.maintenance_requests.updateMany).not.toHaveBeenCalled();
     });
 
     // Terminal state-machine guard: a completed/cancelled request cannot be
@@ -349,4 +370,190 @@ describe('MaintenanceRequestsService', () => {
       );
     });
   });
+});
+
+// ===================================================================
+// Feature 59 D3 anchor (FR-016). TOP-LEVEL so the Jest fullName equals the
+// Test Coverage Map anchor; drives the real MaintenanceRequestsService.
+// ===================================================================
+
+it('BP-BLUEPRINT-0752-001 BP-BLUEPRINT-0752-AC-001: Maintenance completes only with current acceptance evidence', async () => {
+  const TENANT = '10000000-0000-4000-8000-000000000001';
+  const SCHOOL = '20000000-0000-4000-8000-000000000001';
+  const REQUEST = '60000000-0000-4000-8000-000000000001';
+  const INSPECTOR = '40000000-0000-4000-8000-000000000001';
+  const PERFORMER = '40000000-0000-4000-8000-000000000002';
+  const tx = {
+    maintenance_completions: {
+      findFirst: jest.fn().mockResolvedValue(null),
+      create: jest.fn(({ data }: { data: Record<string, unknown> }) =>
+        Promise.resolve({ id: 'completion-1', ...data }),
+      ),
+    },
+    maintenance_requests: {
+      findFirst: jest.fn().mockResolvedValue({
+        status: 'in_progress',
+        work_order_version: 3,
+        organization_id: SCHOOL,
+        asset_id: null,
+      }),
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+    },
+    audit_logs: { create: jest.fn().mockResolvedValue({ id: 'audit-1' }) },
+  };
+  const db = {
+    // The performed instant is labelled in the school's own timezone.
+    tenants: {
+      findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Johannesburg' }),
+    },
+    profiles: {
+      findUnique: jest.fn().mockResolvedValue({ tenant_id: TENANT }),
+      findFirst: jest.fn().mockResolvedValue({ id: PERFORMER }),
+    },
+    user_roles: {
+      findMany: jest
+        .fn()
+        .mockResolvedValue([{ role: 'admin', organization_id: SCHOOL }]),
+    },
+    maintenance_requests: {
+      findFirst: jest.fn().mockResolvedValue({
+        id: REQUEST,
+        status: 'in_progress',
+        organization_id: SCHOOL,
+      }),
+      updateMany: jest.fn(),
+      update: jest.fn(),
+    },
+    $transaction: jest.fn((fn: (client: typeof tx) => unknown) => fn(tx)),
+  };
+  const service = new MaintenanceRequestsService(
+    db as unknown as PrismaService,
+  );
+  const completion = (over: Partial<CompleteWorkOrderDto> = {}) =>
+    Object.assign(new CompleteWorkOrderDto(), {
+      intent_id: '50000000-0000-4000-8000-000000000001',
+      workOrderVersion: 3,
+      performerRef: PERFORMER,
+      performedAt: '2026-11-10T08:30:00Z',
+      cost: { amount: '125.50', currency: 'ZAR' },
+      financeRef: 'FIN-2026-0042',
+      inspectionRef: 'INSP-2026-0107',
+      inspectionAccepted: true,
+      nextDueRule: 'annual',
+      ...over,
+    });
+  const warn = jest
+    .spyOn(Logger.prototype, 'warn')
+    .mockImplementation(() => undefined);
+  const signalLines = () =>
+    warn.mock.calls
+      .map((c) => String(c[0]))
+      .filter((l) => l.includes('ASSET_MODEL_SIGNAL'))
+      .map((l) => JSON.parse(l) as Record<string, unknown>);
+
+  try {
+    // 1. No accepted inspection: refused before any write, and counted.
+    await expect(
+      service.complete(
+        INSPECTOR,
+        REQUEST,
+        completion({ inspectionAccepted: false }),
+      ),
+    ).rejects.toMatchObject({
+      response: { code: 'MAINTENANCE.ACCEPTANCE.MISSING' },
+    });
+    expect(db.$transaction).not.toHaveBeenCalled();
+    expect(signalLines()).toEqual([
+      expect.objectContaining({
+        signal: 'maintenance_acceptance_missing_total',
+        operation: 'maintenance.work_order.complete',
+        outcome: 'MAINTENANCE.ACCEPTANCE.MISSING',
+        asset_hash: hashAssetRef(REQUEST),
+      }),
+    ]);
+    expect(JSON.stringify(signalLines())).not.toContain(REQUEST);
+
+    // 2. A PATCH cannot complete the work order either.
+    await expect(
+      service.update(INSPECTOR, REQUEST, { status: 'completed' as const }),
+    ).rejects.toMatchObject({
+      response: { code: 'MAINTENANCE.ACCEPTANCE.MISSING' },
+    });
+    expect(db.maintenance_requests.updateMany).not.toHaveBeenCalled();
+    expect(db.maintenance_requests.update).not.toHaveBeenCalled();
+    expect(signalLines()).toHaveLength(2);
+
+    // 3. The performer cannot accept their own work.
+    await expect(
+      service.complete(
+        PERFORMER,
+        REQUEST,
+        completion({ intent_id: '50000000-0000-4000-8000-000000000002' }),
+      ),
+    ).rejects.toMatchObject({
+      response: { code: 'MAINTENANCE.ACCEPTANCE.SEPARATION_OF_DUTIES' },
+    });
+    expect(db.$transaction).not.toHaveBeenCalled();
+
+    // 4. Evidence for an older work-order version is not current: refused,
+    //    nothing recorded.
+    await expect(
+      service.complete(
+        INSPECTOR,
+        REQUEST,
+        completion({
+          intent_id: '50000000-0000-4000-8000-000000000003',
+          workOrderVersion: 2,
+        }),
+      ),
+    ).rejects.toMatchObject({
+      response: { code: 'MAINTENANCE.WORK_ORDER.STALE' },
+    });
+    expect(tx.maintenance_completions.create).not.toHaveBeenCalled();
+    expect(tx.maintenance_requests.updateMany).not.toHaveBeenCalled();
+
+    // 5. Current, independently accepted evidence: the completion row (with
+    //    its acceptance) is written first, then the status moves by a
+    //    compare-and-set on the same version, inside the caller's school.
+    await expect(
+      service.complete(
+        INSPECTOR,
+        REQUEST,
+        completion({ intent_id: '50000000-0000-4000-8000-000000000004' }),
+      ),
+    ).resolves.toMatchObject({
+      id: 'completion-1',
+      accepted_by: INSPECTOR,
+      performer_ref: PERFORMER,
+      work_order_version: 3,
+      cost_amount: '125.50',
+      cost_currency: 'ZAR',
+    });
+    const finds = tx.maintenance_requests.findFirst.mock.calls;
+    const findWhere = finds[finds.length - 1][0].where as Record<
+      string,
+      unknown
+    >;
+    expect(findWhere).toMatchObject({
+      id: REQUEST,
+      tenant_id: TENANT,
+      organization_id: { in: [SCHOOL] },
+    });
+    const cas = tx.maintenance_requests.updateMany.mock.calls[0][0] as {
+      where: Record<string, unknown>;
+      data: Record<string, unknown>;
+    };
+    expect(cas.where).toMatchObject({
+      id: REQUEST,
+      tenant_id: TENANT,
+      status: 'in_progress',
+      work_order_version: 3,
+    });
+    expect(cas.data).toMatchObject({ status: 'completed' });
+    expect(
+      tx.maintenance_completions.create.mock.invocationCallOrder[0],
+    ).toBeLessThan(tx.maintenance_requests.updateMany.mock.invocationCallOrder[0]);
+  } finally {
+    warn.mockRestore();
+  }
 });

@@ -23,10 +23,14 @@ import { adminRoutes } from "./admin.routes";
 import { platformRoutes } from "./platform.routes";
 import { ownerRoutes } from "./owner.routes";
 import { examRoutes } from "./exam.routes";
+import { tertiaryAttendanceRoutes } from "./tertiary-attendance.routes";
 import { hodRoutes } from "./hod.routes";
 import { supportRoutes, nurseRoutes, counselorRoutes } from "./support.routes";
 import { sharedRoutes } from "./shared.routes";
 import { vendorRoutes } from "./vendor.routes";
+import { localePolicyRoutes } from "./locale-policy.routes";
+import { cohortExportRoutes } from "./exports.routes";
+import { admissionsRoutes } from "./admissions.routes";
 
 // Layout wrapper for public pages
 function PublicPageLayout({ children }: { children: React.ReactNode }) {
@@ -78,6 +82,7 @@ export function AppRoutes() {
 
     // Domain route modules
     ...sharedRoutes,
+    ...localePolicyRoutes,
     ...teacherRoutes,
     ...principalRoutes,
     ...financeRoutes,
@@ -87,9 +92,14 @@ export function AppRoutes() {
     ...platformRoutes,
     ...ownerRoutes,
     ...examRoutes,
+    ...tertiaryAttendanceRoutes,
     ...hodRoutes,
     ...supportRoutes,
     ...vendorRoutes,
+    // Feature 52: empty unless the cohort-export build gate is open (OFF in V1)
+    ...cohortExportRoutes(),
+    // Admissions staff screens (feature 04); presentation-gated, backend-authorized
+    ...admissionsRoutes,
   ];
 
   const routesConfig: RouteObject[] = [

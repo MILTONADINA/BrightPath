@@ -5,6 +5,8 @@ import { AuthIdentityController } from './auth-identity.controller';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseGuard } from './supabase.guard';
 import { RolesGuard } from './roles.guard';
+import { RecentReauthGuard } from './recent-reauth.guard';
+import { localPresenceGrantsNothing } from '../common/graph-security-principal-threat-policy-helper';
 
 type RawCall = [TemplateStringsArray, ...unknown[]];
 const sqlText = (call: RawCall): string => Array.from(call[0]).join(' ');
@@ -185,5 +187,58 @@ describe('POST /auth/identity/:userId/reauth proof contract', () => {
       error: 'Unauthorized',
     });
     expect(executeRaw).not.toHaveBeenCalled();
+  });
+});
+
+/**
+ * Feature 82 D3 anchor (BP-BLUEPRINT-0419-AC-001). The device may report a
+ * valid local biometric unlock; the server proof row for THIS session has
+ * expired, so the elevated operation is denied with the typed step-up code.
+ * PENDING-MIGRATION-COVERAGE: session_reauth_proofs (the Prisma double models
+ * the post-migration contract).
+ */
+describe('BPB-SECURITY-PRINCIPAL-THREAT domain', () => {
+  it('BP-BLUEPRINT-0419-AC-001 Local biometric unlock with an expired server elevation still denies the elevated operation', async () => {
+    const now = Date.now();
+    const findFirst = jest.fn(
+      ({ where }: { where: { session_id: string } }) =>
+        Promise.resolve(
+          where.session_id === 'session-B'
+            ? { authenticated_at: new Date(now - 5_000), method: 'password' }
+            : // session A: proof exists but is far outside the freshness window
+              { authenticated_at: new Date(now - 24 * 60 * 60_000), method: 'password' },
+        ),
+    );
+    const guard = new RecentReauthGuard({
+      session_reauth_proofs: { findFirst },
+    } as unknown as PrismaService);
+    const localUnlock = localPresenceGrantsNothing('SUCCESS');
+    const contextFor = (sessionId: string) =>
+      ({
+        switchToHttp: () => ({
+          getRequest: () => ({
+            headers: { 'x-local-biometric': 'success' },
+            body: { biometricVerified: true, mfaSatisfied: true },
+            user: { sub: 'staff-1', tenant_id: 'tenant-1', sessionId },
+          }),
+        }),
+      }) as never;
+
+    expect(localUnlock.serverElevation).toBe(false);
+    expect(localUnlock.serverMfa).toBe(false);
+    await expect(guard.canActivate(contextFor('session-A'))).rejects.toMatchObject({
+      status: 403,
+      response: {
+        code: 'AUTH.REAUTH.REQUIRED',
+        details: { stepUp: 'REAUTH_REQUIRED' },
+      },
+    });
+    // Session B's fresh proof never leaks into session A.
+    expect(findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ session_id: 'session-A' }),
+      }),
+    );
+    await expect(guard.canActivate(contextFor('session-B'))).resolves.toBe(true);
   });
 });

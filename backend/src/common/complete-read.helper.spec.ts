@@ -1,5 +1,10 @@
 import { DomainException } from './errors/domain.exception';
 import { readCompleteSet } from './complete-read.helper';
+import {
+  presentsAsSaved,
+  survivesReload,
+  viewStateForList,
+} from './graph-ux-journeys-policy-helper';
 
 /**
  * INV-TRUTH-004 / INV-TRUTH-006 — the walk must reach the END of the set, and
@@ -82,5 +87,61 @@ describe('readCompleteSet', () => {
       readCompleteSet('rows', stuck, { pageSize: 100, ceiling: 500 }),
     ).rejects.toBeInstanceOf(DomainException);
     expect(stuck.mock.calls.length).toBeLessThanOrEqual(6);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Feature 41 Test Coverage Map anchor (graph-ux-journeys D4).
+// ---------------------------------------------------------------------------
+describe('graph-ux-journeys D4 behaviour', () => {
+  it('BP-UX-STATE-MODEL-AC-001 Load failure is not empty and pending is not committed', async () => {
+    /** A scoped list read: completeness metadata only from a full walk. */
+    const listRead = async (
+      fetchPage: (
+        take: number,
+        cursorId: string | null,
+      ) => Promise<{ id: string }[]>,
+    ) => {
+      try {
+        const rows = await readCompleteSet('classes', fetchPage, {
+          pageSize: 2,
+          ceiling: 4,
+        });
+        return viewStateForList({
+          ok: true,
+          itemCount: rows.length,
+          completeness: { complete: true },
+        });
+      } catch {
+        return viewStateForList({ ok: false });
+      }
+    };
+    const rows = (n: number) =>
+      Array.from({ length: n }, (_, i) => ({ id: `c-${i}` }));
+    const pageOf =
+      (all: { id: string }[]) => (take: number, cursorId: string | null) => {
+        const from = cursorId ? all.findIndex((r) => r.id === cursorId) + 1 : 0;
+        return Promise.resolve(all.slice(from, from + take));
+      };
+
+    // A truthful empty answer needs a complete walk.
+    await expect(listRead(pageOf([]))).resolves.toBe('empty');
+    await expect(listRead(pageOf(rows(3)))).resolves.toBe('current');
+    // A failed read and an over-ceiling (partial) read are errors, never empty.
+    await expect(
+      listRead(() => Promise.reject(new Error('connection reset'))),
+    ).resolves.toBe('error');
+    await expect(listRead(pageOf(rows(9)))).resolves.toBe('error');
+    // A list answer without completeness metadata is never empty either.
+    expect(viewStateForList({ ok: true, itemCount: 0 })).toBe('error');
+
+    // Pending local work is never presented as committed, and recovery
+    // states survive a reload.
+    expect(presentsAsSaved('pending_intent')).toBe(false);
+    expect(presentsAsSaved('local_draft')).toBe(false);
+    expect(survivesReload('pending_intent')).toBe(true);
+    expect(survivesReload('conflicted')).toBe(true);
+    expect(survivesReload('indeterminate')).toBe(true);
+    expect(survivesReload('current')).toBe(false);
   });
 });

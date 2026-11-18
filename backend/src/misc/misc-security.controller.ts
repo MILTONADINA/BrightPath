@@ -51,8 +51,7 @@ export class MiscSecurityController {
     @Query() query: ErrorLogsQueryDto,
     @CurrentUser() user: { sub: string },
   ) {
-    const limit = query.limit ? parseInt(query.limit, 10) : 100;
-    return this.errorLogs.list(user.sub, Number.isNaN(limit) ? 100 : limit);
+    return this.errorLogs.list(user.sub, query.limit ?? 100);
   }
 
   @Post('error-logs')

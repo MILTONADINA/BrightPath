@@ -7,11 +7,15 @@ import {
 } from './assessment-policy-persistence.helper';
 import { publishOrSupersedePolicy } from './assessment-policy-versions.helper';
 import {
-  AcademicStructureRefusalException,
-  throwIfRefused,
   toPolicyVersionDto,
   writeAcademicAudit,
 } from './academic-structure.helper';
+import {
+  authoredIntentOf,
+  currentPolicyDto,
+  throwIfStaleOrRefused,
+  throwStalePolicy,
+} from './academic-stale-refusal.helper';
 import type {
   AssessmentPolicyVersionDto,
   SupersedeAssessmentPolicyDto,
@@ -32,21 +36,27 @@ export async function supersedeCurrentPolicy(
 ): Promise<AssessmentPolicyVersionDto> {
   const versions = await loadPolicyVersions(tx, tenantId, organizationId);
   const current = versions.find((v) => v.effective_to === null);
+  // FR-005: a stale refusal retains the authored intent and the current policy version,
+  // read on this transaction under the school row lock. Nothing is written.
+  const authored = authoredIntentOf('ASSESSMENT_POLICY_SUPERSEDE', id, dto);
+  const readCurrent = () => currentPolicyDto(tx, tenantId, organizationId);
   // Only the current version can be superseded; a stale target is a stale base.
   if (!current || current.id !== id) {
-    throw new AcademicStructureRefusalException('STALE_BASE_VERSION');
+    return throwStalePolicy('STALE_BASE_VERSION', authored, readCurrent);
   }
-  const next = throwIfRefused(
+  const next = await throwIfStaleOrRefused(
     publishOrSupersedePolicy(
       versions,
       draftOf(dto),
       randomUUID(),
       dto.base_version,
     ),
+    authored,
+    { policy: readCurrent },
   );
   const closed = next.find((v) => v.id === current.id);
   if (!closed?.effective_to)
-    throw new AcademicStructureRefusalException('POLICY_STALE');
+    return throwStalePolicy('POLICY_STALE', authored, readCurrent);
   await tx.assessment_policy_versions.update({
     where: { id: current.id },
     data: {

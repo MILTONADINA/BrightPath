@@ -8,6 +8,8 @@ import {
 } from './provisioning-attempt-reconciliation.helper';
 
 describe('provisioning attempt reconciliation helpers', () => {
+  // Feature 79 FR-008: tests that do not exercise refusal admit the target.
+  const admit = jest.fn(async (target: string) => target);
   const metadata: AttemptMetadata = {
     schema_version: 1,
     normalized_email: 'new.user@example.test',
@@ -136,6 +138,7 @@ describe('provisioning attempt reconciliation helpers', () => {
       metadata,
       'tenant-a',
       'service-key',
+      admit,
     );
 
     expect(generateLink).toHaveBeenCalledWith({
@@ -166,10 +169,11 @@ describe('provisioning attempt reconciliation helpers', () => {
         { ...metadata, auth_user_id: null },
         'tenant-a',
         'service-key',
+        admit,
       ),
     ).rejects.toThrow('not configured');
     await expect(
-      deliverPendingAccountSetup(client, metadata, 'tenant-a', ''),
+      deliverPendingAccountSetup(client, metadata, 'tenant-a', '', admit),
     ).rejects.toThrow('not configured');
     await expect(
       deliverPendingAccountSetup(
@@ -177,12 +181,13 @@ describe('provisioning attempt reconciliation helpers', () => {
         { ...metadata, frontend_url: 'ftp://portal.example.test' },
         'tenant-a',
         'service-key',
+        admit,
       ),
     ).rejects.toThrow('redirect is invalid');
 
     generateLink.mockResolvedValueOnce({ data: {}, error: null });
     await expect(
-      deliverPendingAccountSetup(client, metadata, 'tenant-a', 'service-key'),
+      deliverPendingAccountSetup(client, metadata, 'tenant-a', 'service-key', admit),
     ).rejects.toThrow('Missing link');
 
     generateLink.mockResolvedValueOnce({
@@ -194,7 +199,7 @@ describe('provisioning attempt reconciliation helpers', () => {
       error: null,
     });
     await expect(
-      deliverPendingAccountSetup(client, metadata, 'tenant-a', 'service-key'),
+      deliverPendingAccountSetup(client, metadata, 'tenant-a', 'service-key', admit),
     ).rejects.toThrow('not acknowledged');
   });
 });

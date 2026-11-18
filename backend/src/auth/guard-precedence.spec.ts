@@ -1,4 +1,22 @@
 import { Reflector } from '@nestjs/core';
+import {
+  RequestMethod,
+  ServiceUnavailableException,
+  type ExecutionContext,
+} from '@nestjs/common';
+import {
+  GUARDS_METADATA,
+  METHOD_METADATA,
+  PATH_METADATA,
+} from '@nestjs/common/constants';
+import { IS_PUBLIC_KEY } from './public.decorator';
+import { ReleaseAdmissionGuard } from '../common/guards/release-admission.guard';
+import { RELEASE_AUTHORITY_PROBE_KEY } from '../common/decorators/release-authority-probe.decorator';
+import { DomainException } from '../common/errors/domain.exception';
+import { ReleaseOperationGuard } from '../subscriptions/release/release-operation.guard';
+import { CATALOGUE_OPERATION_KEY } from '../subscriptions/release/release-operation.decorator';
+import { EntitlementsSubscriptionController } from '../entitlements/entitlements-subscription.controller';
+import { EntitlementsModule } from '../entitlements/entitlements.module';
 import { ALLOW_WITHOUT_MFA_KEY } from './allow-without-mfa.decorator';
 import { ALLOW_PASSWORD_CHANGE_KEY } from './allow-password-change.decorator';
 import { MFA_PROOF_MODE_KEY, MfaProofMode } from './mfa-proof.decorator';
@@ -78,5 +96,125 @@ describe('global guard allowlist precedence', () => {
     expect(has(ALLOW_WITHOUT_MFA_KEY, p, 'verifyMfa')).toBe(true);
     expect(has(ALLOW_PASSWORD_CHANGE_KEY, p, 'enableMfa')).toBe(false);
     expect(has(ALLOW_PASSWORD_CHANGE_KEY, p, 'verifyMfa')).toBe(false);
+  });
+});
+
+/**
+ * Feature 93 Test Coverage Map, task D3 (US-93.2): no allowlist, plan string
+ * or feature flag lets a directly invoked prototype handler through. The
+ * global ReleaseAdmissionGuard answers 503 in a production-like runtime, and
+ * the handler-scoped ReleaseOperationGuard answers 404 in every runtime.
+ */
+describe('global guard allowlist precedence', () => {
+  const reflector = new Reflector();
+  const proto = EntitlementsSubscriptionController.prototype as unknown as Record<
+    string,
+    (...args: unknown[]) => unknown
+  >;
+  const handler = proto.subscribeToPlan;
+
+  const contextFor = (request: Record<string, unknown>): ExecutionContext =>
+    ({
+      getHandler: () => handler,
+      getClass: () => EntitlementsSubscriptionController,
+      switchToHttp: () => ({ getRequest: () => request }),
+    }) as unknown as ExecutionContext;
+
+  /** Runs the guard chain, then the real handler only if every guard passed. */
+  async function invoke(
+    guards: Array<{ canActivate(c: ExecutionContext): unknown }>,
+    request: Record<string, unknown>,
+    service: { subscribeToPlan: jest.Mock },
+  ) {
+    const context = contextFor(request);
+    for (const guard of guards) await guard.canActivate(context);
+    const controller = new EntitlementsSubscriptionController(
+      service as never,
+    );
+    return handler.call(controller, request, { planId: 'plan-1' });
+  }
+
+  /** Runs fn under an exact runtime; returns the thrown error or null. */
+  async function withEnv(
+    env: { NODE_ENV: string },
+    fn: () => Promise<unknown>,
+  ): Promise<unknown> {
+    const keys = ['NODE_ENV', 'VERCEL', 'VERCEL_ENV'] as const;
+    const saved = keys.map((k) => [k, process.env[k]] as const);
+    delete process.env.VERCEL;
+    delete process.env.VERCEL_ENV;
+    process.env.NODE_ENV = env.NODE_ENV;
+    try {
+      await fn();
+      return null;
+    } catch (e) {
+      return e;
+    } finally {
+      for (const [k, v] of saved) {
+        if (v === undefined) delete process.env[k];
+        else process.env[k] = v;
+      }
+    }
+  }
+
+  it('BP-BLUEPRINT-0488-AC-001 keeps a directly invoked prototype handler denied despite module presence', async () => {
+    // The prototype module is compiled in and its route is real.
+    expect(
+      Reflect.getMetadata('controllers', EntitlementsModule) as unknown[],
+    ).toContain(EntitlementsSubscriptionController);
+    expect(typeof handler).toBe('function');
+    expect(Reflect.getMetadata(PATH_METADATA, handler)).toBe('subscription');
+    expect(Reflect.getMetadata(METHOD_METADATA, handler)).toBe(
+      RequestMethod.POST,
+    );
+    expect(Reflect.getMetadata(CATALOGUE_OPERATION_KEY, handler)).toBe(
+      'saas.subscription.create',
+    );
+    expect(Reflect.getMetadata(GUARDS_METADATA, handler)).toContain(
+      ReleaseOperationGuard,
+    );
+    // No allowlist marker can carry it past either release guard.
+    for (const key of [IS_PUBLIC_KEY, RELEASE_AUTHORITY_PROBE_KEY]) {
+      expect(
+        reflector.getAllAndOverride(key, [
+          handler,
+          EntitlementsSubscriptionController,
+        ]),
+      ).toBeUndefined();
+    }
+
+    // An authenticated admin with a plan string and a feature flag naming
+    // the control.
+    const request = {
+      user: { sub: 'user-1', tenant_id: 'tenant-1', plan: 'premium' },
+      headers: { 'x-feature-flag': 'saas.subscription.create' },
+      body: { planId: 'plan-1' },
+    };
+    const service = { subscribeToPlan: jest.fn() };
+    const admission = new ReleaseAdmissionGuard(reflector);
+    const operation = new ReleaseOperationGuard(reflector);
+
+    // Production-like runtime: the global guard refuses first with 503.
+    const denied = await withEnv({ NODE_ENV: 'production' }, () =>
+      invoke([admission, operation], request, service),
+    );
+    expect(denied).toBeInstanceOf(ServiceUnavailableException);
+    expect((denied as ServiceUnavailableException).getResponse()).toMatchObject(
+      { code: 'RELEASE_AUTHORITY_UNAVAILABLE' },
+    );
+
+    // Development/test runtime: the blanket guard steps aside, the
+    // per-operation guard still refuses with the registered 404.
+    const stillDenied = await withEnv({ NODE_ENV: 'test' }, () =>
+      invoke([admission, operation], request, service),
+    );
+    expect(stillDenied).toBeInstanceOf(DomainException);
+    expect((stillDenied as DomainException).code).toBe(
+      'RELEASE.OPERATION.DISABLED',
+    );
+    expect((stillDenied as DomainException).getStatus()).toBe(404);
+
+    // No effect occurred under either runtime.
+    expect(service.subscribeToPlan).not.toHaveBeenCalled();
   });
 });

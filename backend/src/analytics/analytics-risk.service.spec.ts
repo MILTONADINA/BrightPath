@@ -54,7 +54,7 @@ describe('AnalyticsRiskService', () => {
       expect(prisma.risk_alerts.findMany).not.toHaveBeenCalled();
     });
 
-    it('scopes by tenant + filters and maps rows with student names', async () => {
+    it('scopes by tenant + status and maps rows to review-required cues (FR-007)', async () => {
       prisma.risk_alerts.findMany.mockResolvedValue([
         {
           id: 'a1',
@@ -69,31 +69,28 @@ describe('AnalyticsRiskService', () => {
           resolved_at: null,
         },
       ]);
-      prisma.students.findMany.mockResolvedValue([
-        { id: 's1', first_name: 'Ada', last_name: 'Lovelace' },
-      ]);
-      const page = await service.listAlerts('u1', 'acknowledged', 'high');
+      const page = await service.listAlerts('u1', 'acknowledged');
       expect(prisma.risk_alerts.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: expect.objectContaining({
             tenant_id: 't1',
             is_acknowledged: true,
             is_resolved: { not: true },
-            severity: 'high',
           }),
           orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
           take: 101,
         }),
       );
-      const out = page.data;
-      expect(out[0]).toMatchObject({
-        id: 'a1',
-        student_name: 'Ada Lovelace',
-        description: '',
-        status: 'acknowledged',
-        acknowledged_at: '2026-01-02T00:00:00.000Z',
+      expect(page.data[0]).toEqual({
+        alertId: 'a1',
+        studentId: 's1',
+        state: 'UNDER_REVIEW',
+        reasonCodes: ['LOW_ATTENDANCE_SIGNAL'],
+        limits: expect.any(String),
+        reviewRequired: true,
+        createdAt: '2026-01-01T00:00:00.000Z',
       });
-      expect(out[0].resolved_at).toBeUndefined();
+      expect(page.data[0]).not.toHaveProperty('severity');
     });
 
     it('returns hasMore and a cursor naming the last returned alert', async () => {
@@ -101,19 +98,13 @@ describe('AnalyticsRiskService', () => {
         alert('a1', 's1'),
         alert('a2', 's2'),
       ]);
-      const page = await service.listAlerts(
-        'u1',
-        undefined,
-        undefined,
-        undefined,
-        {
-          limit: 1,
-        },
-      );
+      const page = await service.listAlerts('u1', undefined, undefined, {
+        limit: 1,
+      });
       expect(prisma.risk_alerts.findMany).toHaveBeenLastCalledWith(
         expect.objectContaining({ take: 2 }),
       );
-      expect(page.data.map((a) => a.id)).toEqual(['a1']);
+      expect(page.data.map((a) => a.alertId)).toEqual(['a1']);
       expect(page.meta.hasMore).toBe(true);
       expect(decodeCursorId(page.meta.nextCursor)).toBe('a1');
     });
@@ -128,17 +119,10 @@ describe('AnalyticsRiskService', () => {
       // The database applies the students organization predicate, so an
       // out-of-school alert never reaches the page; only a1 is returned.
       prisma.risk_alerts.findMany.mockResolvedValueOnce([alert('a1', 's1')]);
-      prisma.students.findMany.mockResolvedValueOnce([
-        { id: 's1', first_name: 'Ada', last_name: 'Lovelace' },
-      ]);
 
-      const page = await service.listAlerts(
-        'u1',
-        undefined,
-        undefined,
-        context,
-        { limit: 1 },
-      );
+      const page = await service.listAlerts('u1', undefined, context, {
+        limit: 1,
+      });
 
       expect(prisma.risk_alerts.findMany).toHaveBeenCalledTimes(1);
       expect(prisma.risk_alerts.findMany).toHaveBeenCalledWith(
@@ -148,18 +132,12 @@ describe('AnalyticsRiskService', () => {
           }),
         }),
       );
-      expect(prisma.students.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: expect.objectContaining({
-            organization_id: { in: ['school-a'] },
-          }),
-        }),
-      );
-      expect(page.data.map((a) => a.id)).toEqual(['a1']);
+      expect(prisma.students.findMany).not.toHaveBeenCalled();
+      expect(page.data.map((a) => a.alertId)).toEqual(['a1']);
       expect(page.meta).toEqual({ limit: 1, hasMore: false, nextCursor: null });
     });
 
-    it('omits severity filter when not supplied', async () => {
+    it('never filters by severity (FR-007)', async () => {
       prisma.risk_alerts.findMany.mockResolvedValue([]);
       await service.listAlerts('u1');
       const arg = prisma.risk_alerts.findMany.mock.calls[0][0];

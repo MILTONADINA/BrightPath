@@ -5,6 +5,7 @@ import {
   IsNotEmpty,
   IsOptional,
   IsString,
+  IsUUID,
   Max,
   MaxLength,
   Min,
@@ -27,6 +28,14 @@ export class CompleteInKindDto {
   @IsNotEmpty()
   @MaxLength(128)
   intent_id!: string;
+
+  @ApiProperty({
+    description:
+      'Current principal-to-alumnus relationship version, re-checked for this transition (FR-003)',
+    format: 'uuid',
+  })
+  @IsUUID()
+  relationship_version_id!: string;
 
   @ApiProperty({
     description: 'Independent evidence reference for the custody handover',
@@ -65,6 +74,14 @@ export class CorrectInKindDto {
   @IsNotEmpty()
   @MaxLength(128)
   intent_id!: string;
+
+  @ApiProperty({
+    description:
+      'Current principal-to-alumnus relationship version, re-checked for this transition (FR-003)',
+    format: 'uuid',
+  })
+  @IsUUID()
+  relationship_version_id!: string;
 
   @ApiProperty({
     description: 'Why the acceptance is corrected',

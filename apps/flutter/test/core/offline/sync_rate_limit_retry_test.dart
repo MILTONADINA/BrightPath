@@ -14,13 +14,17 @@ import '../../helpers/fake_secure_storage.dart';
 import 'sync_service_test_helpers.dart';
 
 class _RateLimitedApiClient extends ApiClient {
-  _RateLimitedApiClient(this.headers) : super(storage: FakeSecureStorage());
+  _RateLimitedApiClient(this.responseHeaders) : super(storage: FakeSecureStorage());
 
-  final Headers headers;
+  final Headers responseHeaders;
   int calls = 0;
 
   @override
-  Future<Response<T>> post<T>(String path, {dynamic data}) async {
+  Future<Response<T>> post<T>(
+    String path, {
+    dynamic data,
+    Map<String, String>? headers,
+  }) async {
     calls++;
     final request = RequestOptions(method: 'POST', path: path);
     throw DioException(
@@ -28,7 +32,7 @@ class _RateLimitedApiClient extends ApiClient {
       response: Response<T>(
         requestOptions: request,
         statusCode: 429,
-        headers: headers,
+        headers: responseHeaders,
       ),
       type: DioExceptionType.badResponse,
     );
@@ -60,14 +64,18 @@ class _AttendancePreflightLimitedApiClient extends RecordingApiClient {
 }
 
 class _OneShotRateLimitedApiClient extends ApiClient {
-  _OneShotRateLimitedApiClient(this.headers)
+  _OneShotRateLimitedApiClient(this.responseHeaders)
       : super(storage: FakeSecureStorage());
 
-  final Headers headers;
+  final Headers responseHeaders;
   final List<String> calls = [];
 
   @override
-  Future<Response<T>> post<T>(String path, {dynamic data}) async {
+  Future<Response<T>> post<T>(
+    String path, {
+    dynamic data,
+    Map<String, String>? headers,
+  }) async {
     calls.add(path);
     final request = RequestOptions(method: 'POST', path: path);
     if (calls.length == 1) {
@@ -76,7 +84,7 @@ class _OneShotRateLimitedApiClient extends ApiClient {
         response: Response<T>(
           requestOptions: request,
           statusCode: 429,
-          headers: headers,
+          headers: responseHeaders,
         ),
         type: DioExceptionType.badResponse,
       );

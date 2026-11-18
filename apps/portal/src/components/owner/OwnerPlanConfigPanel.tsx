@@ -21,13 +21,18 @@ export type PlanConfig = {
   numSchools: number;
 };
 
+export interface FeatureCatalogItem { id: string; key: string; name: string; description: string; base_price: string | null; dependencies?: string[] }
+export interface ParameterCatalogItem { id: string; key: string; name: string; description: string; unit: string; pricing_tiers?: unknown }
+export interface AddonCatalogItem { id: string; key: string; name: string; description: string; price: string }
+export interface PricingRule { rule_type: string; config?: Record<string, unknown> }
+
 interface OwnerPlanConfigPanelProps {
   config: PlanConfig;
   setConfig: (config: PlanConfig) => void;
-  features: Array<{ id: string; key: string; name: string; description: string; base_price: string | null; dependencies?: string[] }> | undefined;
-  parameters: Array<{ id: string; key: string; name: string; description: string; unit: string }> | undefined;
-  addons: Array<{ id: string; key: string; name: string; description: string; price: string }> | undefined;
-  pricingRules?: Array<{ rule_type: string; config?: Record<string, unknown> }>;
+  features: FeatureCatalogItem[] | undefined;
+  parameters: ParameterCatalogItem[] | undefined;
+  addons: AddonCatalogItem[] | undefined;
+  pricingRules?: PricingRule[];
 }
 
 export function OwnerPlanConfigPanel({ config, setConfig, features, parameters, addons, pricingRules }: OwnerPlanConfigPanelProps) {

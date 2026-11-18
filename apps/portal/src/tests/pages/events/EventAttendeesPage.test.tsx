@@ -1,5 +1,5 @@
 import { beforeEach, describe, it, expect, vi } from 'vitest';
-import { render, fireEvent, screen } from '@testing-library/react';
+import { render, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -14,7 +14,13 @@ const readState = vi.hoisted(() => ({
   statsError: null as Error | null,
   refetchAttendees: vi.fn(),
   refetchStats: vi.fn(),
+  markMutate: vi.fn(),
 }));
+
+// Feature 46 alumni operations: only the transport is mocked; the alumni
+// client, hooks and components are real.
+const alumniTransport = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
+vi.mock('@/lib/api/backendApi', () => ({ backendApi: alumniTransport }));
 
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
@@ -28,7 +34,7 @@ vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: 
 vi.mock('@/hooks/queries/useEvents', () => ({
   useEventAttendees: () => ({ data: attendeesData, isLoading: false, error: readState.attendeesError, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: readState.refetchAttendees }),
   useEventStatistics: () => ({ data: statsData, isLoading: false, error: readState.statsError, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: readState.refetchStats }),
-  useMarkEventAttendance: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useMarkEventAttendance: () => ({ data: [], isLoading: false, error: null, mutate: readState.markMutate, mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
 }));
 
 vi.mock('@/components/shared/ErrorState', () => ({
@@ -75,6 +81,14 @@ vi.mock('@/components/ui/label', () => ({
 }));
 
 import EventAttendeesPage from '@/pages/events/EventAttendeesPage';
+import {
+  EVENT_ID,
+  GUEST_ID,
+  operationsView,
+  reservation,
+  routeGet,
+  summary,
+} from '@/pages/alumni/events/operations/__tests__/alumni-ops-fixtures';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(
@@ -116,5 +130,55 @@ describe('EventAttendeesPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
     expect(readState.refetchAttendees).toHaveBeenCalledTimes(1);
     expect(readState.refetchStats).toHaveBeenCalledTimes(1);
+  });
+
+  it('graph-alumni-event-model D4 behaviour BP-BLUEPRINT-0704-AC-001 Registration implies no check-in or attendance', async () => {
+    readState.markMutate.mockReset();
+    alumniTransport.get.mockReset();
+    alumniTransport.post.mockReset();
+    alumniTransport.get.mockImplementation(
+      routeGet({
+        [`/alumni/events/${EVENT_ID}`]: summary(2),
+        '/reservations': {
+          items: [reservation('registered', { guests: [{ id: GUEST_ID, display_name: 'Ama Mensah', state: 'reserved' }] })],
+          next_cursor: null,
+        },
+        '/operations-view': operationsView(),
+      }),
+    );
+    const { getByTestId } = wrap(<EventAttendeesPage />);
+    fireEvent.click(screen.getByRole('button', { name: 'Alumni event' }));
+    fireEvent.change(getByTestId('input'), { target: { value: EVENT_ID } });
+
+    // The alumni host reads only the alumni operations: no calendar attendee
+    // rows and no mark-attendance-from-registration action.
+    expect(await screen.findByRole('tab', { name: 'Registrations' })).toBeTruthy();
+    expect(screen.queryByText('Alice')).toBeNull();
+    expect(screen.queryByText('Check In')).toBeNull();
+    expect(screen.queryByText('Uncheck')).toBeNull();
+    const urls = alumniTransport.get.mock.calls.map(([url]) => String(url));
+    expect(urls.every((url) => url.startsWith('/alumni/'))).toBe(true);
+
+    // A registered participant with no evidence is not checked in ...
+    fireEvent.click(screen.getByRole('tab', { name: 'Check-in' }));
+    const participants = await screen.findAllByTestId('alumni-checkin-participant');
+    expect(participants).toHaveLength(2);
+    participants.forEach((row) => expect(within(row).getByText('Not checked in')).toBeTruthy());
+
+    // ... and no attended or no-show decision follows automatically.
+    fireEvent.click(screen.getByRole('tab', { name: 'Attendance' }));
+    const decide = await screen.findByRole('button', { name: 'Record attendance decision' });
+    expect((decide as HTMLButtonElement).disabled).toBe(true);
+    await waitFor(() => expect(alumniTransport.get).toHaveBeenCalled());
+    expect(alumniTransport.post).not.toHaveBeenCalled();
+    expect(readState.markMutate).not.toHaveBeenCalled();
+  });
+
+  it('keeps calendar-event behaviour unchanged by default (alumni operations are not read)', () => {
+    alumniTransport.get.mockReset();
+    const { getByTestId, getByText } = wrap(<EventAttendeesPage />);
+    fireEvent.change(getByTestId('input'), { target: { value: 'e1' } });
+    expect(getByText('Alice')).toBeTruthy();
+    expect(alumniTransport.get).not.toHaveBeenCalled();
   });
 });

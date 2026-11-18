@@ -6,10 +6,21 @@ import {
 import type { AuditService } from '../audit/audit.service';
 import type { PrismaService } from '../prisma/prisma.service';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
-import { refusalAudit } from '../common/graph-alumni-contribution-model-policy-helper';
+import {
+  refusalAudit,
+  verifyRelationship,
+} from '../common/graph-alumni-contribution-model-policy-helper';
 import { canTransition } from './alumni-contribution-model-rules.helper';
 import { requireAlumniScope } from './alumni-organization-scope.helper';
+import {
+  appendContributionTransition,
+  rethrowUniqueRace,
+} from './alumni-contribution-engagement-write.helper';
 import type { CompleteInKindDto } from './dto/alumni-contribution-custody.dto';
+import {
+  UNCONFIGURED_CONTRIBUTION_PORTS,
+  type ContributionModelPorts,
+} from './alumni-contribution-model.helper';
 
 /**
  * BPB-ALUMNI-CONTRIBUTION-MODEL - in-kind custody completion (FR-008, US-44.4).
@@ -29,6 +40,34 @@ export interface CustodyContext {
 export interface CustodyDeps {
   prisma: PrismaService;
   audit: AuditService;
+  /**
+   * Relationship facts for the FR-003 re-check. Absent means unconfigured:
+   * every lookup answers null and the transition is refused (deny by default).
+   */
+  ports?: Pick<ContributionModelPorts, 'relationshipFacts'>;
+}
+
+/**
+ * FR-003: every custody transition re-checks the current principal-to-alumnus
+ * relationship version and records it on the transition. A stale, withdrawn
+ * or foreign version is refused before any write.
+ */
+export async function assertCustodyRelationship(
+  deps: CustodyDeps,
+  ctx: CustodyContext,
+  operation: string,
+  relationshipVersionId: string,
+  alumniId: string,
+): Promise<void> {
+  const ports = deps.ports ?? UNCONFIGURED_CONTRIBUTION_PORTS;
+  const facts = await ports.relationshipFacts(
+    ctx.tenantId,
+    relationshipVersionId,
+  );
+  if (!verifyRelationship(facts, alumniId).ok) {
+    await auditRefusal(deps, ctx, operation, 'relationship_stale');
+    throw new ConflictException({ code: 'relationship_stale' });
+  }
 }
 
 /** Tenant + school scoped load of an in-kind family; out of scope answers 404. */
@@ -48,10 +87,18 @@ export async function loadInKindFamily(
         ? {}
         : { leaf_organization_id: { in: scope.organizationIds } }),
     },
-    select: { id: true, state: true, alumni_id: true },
+    select: {
+      id: true,
+      state: true,
+      alumni_id: true,
+      leaf_organization_id: true,
+    },
   });
-  if (!family) throw new NotFoundException('Contribution not found');
-  return family;
+  // A record without a leaf school cannot bind FR-003 scope: not found.
+  if (!family || !family.leaf_organization_id) {
+    throw new NotFoundException('Contribution not found');
+  }
+  return { ...family, leaf_organization_id: family.leaf_organization_id };
 }
 
 /** Refusal audit: the code and operation only, no family or alumnus identifier. */
@@ -116,9 +163,20 @@ export async function completeInKindCustody(
   if (!ctx.actorUserId) {
     throw new ForbiddenException('An authenticated actor is required');
   }
+  await assertCustodyRelationship(
+    deps,
+    ctx,
+    'contribution.complete',
+    body.relationship_version_id,
+    family.alumni_id,
+  );
 
   const latest = await deps.prisma.in_kind_acceptance_versions.findFirst({
-    where: { tenant_id: ctx.tenantId, contribution_family_id: familyId },
+    where: {
+      tenant_id: ctx.tenantId,
+      organization_id: family.leaf_organization_id,
+      contribution_family_id: familyId,
+    },
     orderBy: { version_no: 'desc' },
     select: { version_no: true },
   });
@@ -139,39 +197,65 @@ export async function completeInKindCustody(
   }
 
   const now = new Date();
-  const created = await deps.prisma.$transaction(async (tx) => {
-    const moved = await tx.alumni_contribution_families.updateMany({
-      where: { id: familyId, tenant_id: ctx.tenantId, state: 'ACCEPTED' },
-      data: { state: 'CUSTODY_CONFIRMED' },
-    });
-    if (moved.count !== 1) {
-      throw new ConflictException({ code: 'contribution_state_conflict' });
-    }
-    const row = await tx.in_kind_custody_completions.create({
-      data: {
-        tenant_id: ctx.tenantId,
-        contribution_family_id: familyId,
-        acceptance_version_no: latest.version_no,
-        evidence_reference: body.evidence_reference,
-        custody_outcome: body.custody_outcome,
-        completed_by_user_id: ctx.actorUserId,
-        intent_id: body.intent_id,
-        completed_at: now,
-      },
-      select: { id: true, acceptance_version_no: true, custody_outcome: true },
-    });
-    await deps.audit.logAwait(
-      {
+  const actorUserId = ctx.actorUserId;
+  const created = await deps.prisma
+    .$transaction(async (tx) => {
+      const moved = await tx.alumni_contribution_families.updateMany({
+        where: {
+          id: familyId,
+          tenant_id: ctx.tenantId,
+          leaf_organization_id: family.leaf_organization_id,
+          state: 'ACCEPTED',
+        },
+        data: { state: 'CUSTODY_CONFIRMED' },
+      });
+      if (moved.count !== 1) {
+        throw new ConflictException({ code: 'contribution_state_conflict' });
+      }
+      // FR-001: append-only transition row in the same transaction.
+      await appendContributionTransition(tx, {
         tenantId: ctx.tenantId,
-        userId: ctx.actorUserId,
-        action: 'UPDATE',
-        resourceType: 'alumni_contribution_family',
-        resourceId: familyId,
-      },
-      { tx },
-    );
-    return row;
-  });
+        organizationId: family.leaf_organization_id,
+        familyId,
+        fromState: 'ACCEPTED',
+        toState: 'CUSTODY_CONFIRMED',
+        actorId: actorUserId,
+        intentId: body.intent_id,
+        requestDigest: null,
+        reason: null,
+        relationshipVersionId: body.relationship_version_id,
+      });
+      const row = await tx.in_kind_custody_completions.create({
+        data: {
+          tenant_id: ctx.tenantId,
+          organization_id: family.leaf_organization_id,
+          contribution_family_id: familyId,
+          acceptance_version_no: latest.version_no,
+          evidence_reference: body.evidence_reference,
+          custody_outcome: body.custody_outcome,
+          completed_by_user_id: ctx.actorUserId,
+          intent_id: body.intent_id,
+          completed_at: now,
+        },
+        select: {
+          id: true,
+          acceptance_version_no: true,
+          custody_outcome: true,
+        },
+      });
+      await deps.audit.logAwait(
+        {
+          tenantId: ctx.tenantId,
+          userId: ctx.actorUserId,
+          action: 'UPDATE',
+          resourceType: 'alumni_contribution_family',
+          resourceId: familyId,
+        },
+        { tx },
+      );
+      return row;
+    })
+    .catch(rethrowUniqueRace);
   return completionView(familyId, created);
 }
 

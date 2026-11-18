@@ -5,6 +5,10 @@ import {
   hashInvitationToken,
   issueInvitationToken,
 } from './invitation-token.helper';
+import {
+  purposeDigest,
+  resetPurposeKeysForTest,
+} from '../common/purpose-keys.helper';
 
 describe('invitation token helper (OWNER-INVITE-001)', () => {
   it('fixes the invitation expiry at 72 hours', () => {
@@ -29,21 +33,26 @@ describe('invitation token helper (OWNER-INVITE-001)', () => {
     expect(hashInvitationToken(`${token}x`)).not.toBe(digest);
   });
 
-  it('keys the digest with ENCRYPTION_KEY (OWNER-INVITE-001 keyed hash)', () => {
+  it('keys the digest with the INVITATION_TOKEN purpose key, not the raw ENCRYPTION_KEY (FR-005)', () => {
     const previous = process.env.ENCRYPTION_KEY;
     process.env.ENCRYPTION_KEY = 'invitation-token-test-encryption-key';
+    resetPurposeKeysForTest();
     try {
       const token = 'a'.repeat(64);
-      const keyed = createHmac('sha256', process.env.ENCRYPTION_KEY)
+      const rawRoot = createHmac('sha256', process.env.ENCRYPTION_KEY)
         .update('invitation-token:v1')
         .update('\0')
         .update(token)
         .digest('hex');
       const unkeyed = createHash('sha256').update(token).digest('hex');
-      expect(hashInvitationToken(token)).toBe(keyed);
+      expect(hashInvitationToken(token)).toBe(
+        purposeDigest('INVITATION_TOKEN', ['invitation-token:v1', token]),
+      );
+      expect(hashInvitationToken(token)).not.toBe(rawRoot);
       expect(hashInvitationToken(token)).not.toBe(unkeyed);
     } finally {
       process.env.ENCRYPTION_KEY = previous;
+      resetPurposeKeysForTest();
     }
   });
 

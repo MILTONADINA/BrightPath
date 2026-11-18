@@ -28,6 +28,7 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import { GuardianListQueryDto } from './dto/guardian-list-query.dto';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { requireTenantId } from '../common/require-tenant-id';
+import { operationDisabled } from '../identity/identity-requirement-gate';
 import { requireActorId } from '../common/require-actor-id';
 
 @ApiTags('Guardians')
@@ -84,16 +85,19 @@ export class GuardiansController {
     );
   }
 
+  /**
+   * O-21-2 / FR-005 / FR-010 (feature 21): lookup by contact is an enumeration
+   * and merge path, so this legacy route answers the registered disabled
+   * response before any read until the contract step removes it.
+   */
   @Get('phone/:phone')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  @ApiOperation({ summary: 'Find a guardian by phone number' })
-  findByPhone(@Param('phone') phone: string, @Req() req: RoleScopedRequest) {
-    const tenantId = requireTenantId(req.user?.tenant_id);
-    return this.guardiansService.findByPhone(
-      phone,
-      tenantId,
-      req.organizationScope,
-    );
+  @ApiOperation({ summary: 'Disabled: guardian lookup by phone (O-21-2)' })
+  findByPhone(
+    @Param('phone') _phone: string,
+    @Req() _req: RoleScopedRequest,
+  ): never {
+    throw operationDisabled();
   }
 
   @Get(':id')

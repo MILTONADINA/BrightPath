@@ -38,8 +38,8 @@ export function ErasureDialog({
         <DialogHeader>
           <DialogTitle>Request Data Deletion</DialogTitle>
           <DialogDescription>
-            Are you sure you want to request deletion of your data?
-            This action cannot be undone after the 30-day grace period.
+            Your school will review this request. Nothing is deleted until they
+            approve it.
           </DialogDescription>
         </DialogHeader>
 
@@ -58,8 +58,9 @@ export function ErasureDialog({
           <Alert variant="destructive">
             <ErrorIcon sx={{ height: 16, width: 16 }} />
             <AlertDescription>
-              You will lose access to all your data including academic records,
-              certificates, and account history after the 30-day grace period.
+              You will lose access to your account if your school approves, and
+              your personal details are removed. Attendance, grades and payment
+              records are kept, because the school must keep them.
             </AlertDescription>
           </Alert>
         </Box>

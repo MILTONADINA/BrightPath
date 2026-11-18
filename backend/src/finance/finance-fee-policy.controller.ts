@@ -7,22 +7,12 @@ import {
   Headers,
   Param,
   Query,
-  UseGuards,
   Request,
   ParseUUIDPipe,
 } from '@nestjs/common';
-import {
-  ApiTags,
-  ApiOperation,
-  ApiBearerAuth,
-  ApiUnauthorizedResponse,
-  ApiForbiddenResponse,
-} from '@nestjs/swagger';
+import { ApiTags, ApiOperation } from '@nestjs/swagger';
 import { FeePolicyService } from './fee-policy.service';
 import { FeePolicyPublishService } from './fee-policy-publish.service';
-import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
-import { Roles } from '../auth/roles.decorator';
 import {
   CreateFeePolicyDto,
   FeePolicyListQueryDto,
@@ -35,18 +25,19 @@ import {
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
 import {
-  FEE_POLICY_DRAFT_ROLES,
-  FEE_POLICY_PUBLISH_ROLES,
+  FeePolicyControllerSecurity,
+  FeePolicyDraftAuthority,
   FeePolicyMutationResponses,
+  FeePolicyPublishAuthority,
   FeePolicyRequest,
+  feePolicyScope,
   requireFeePolicyIdempotencyKey,
 } from './fee-policy-controller.helper';
+
+/** FR-015 drafts and FR-016 publication; authority is capability-only. */
 @ApiTags('Finance')
-@ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse({ description: 'Unauthorized' })
-@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('finance')
-@UseGuards(SupabaseGuard, RolesGuard)
+@FeePolicyControllerSecurity()
 export class FinanceFeePolicyController {
   constructor(
     private readonly policies: FeePolicyService,
@@ -56,7 +47,7 @@ export class FinanceFeePolicyController {
   @Post('fee-policy-drafts')
   @ApiOperation({ summary: 'Create a fee policy draft' })
   @FeePolicyMutationResponses([201, FeePolicyVersionResponseDto], 400, 404)
-  @Roles(...FEE_POLICY_DRAFT_ROLES)
+  @FeePolicyDraftAuthority()
   createFeePolicy(
     @Request() req: FeePolicyRequest,
     @Body() data: CreateFeePolicyDto,
@@ -66,7 +57,7 @@ export class FinanceFeePolicyController {
     return this.policies.create(
       requireActorId(req.user.sub),
       data,
-      req.organizationScope,
+      feePolicyScope(req),
       requireTenantId(req.user.tenant_id),
     );
   }
@@ -76,14 +67,14 @@ export class FinanceFeePolicyController {
     summary: 'List fee policy drafts and published versions (max 100 per page)',
   })
   @FeePolicyResponses([200, FeePolicyPageResponseDto], 400)
-  @Roles(...FEE_POLICY_DRAFT_ROLES)
+  @FeePolicyDraftAuthority()
   listFeePolicies(
     @Request() req: FeePolicyRequest,
     @Query() query: FeePolicyListQueryDto,
   ) {
     return this.policies.list(
       query,
-      req.organizationScope,
+      feePolicyScope(req),
       requireTenantId(req.user.tenant_id),
     );
   }
@@ -91,14 +82,14 @@ export class FinanceFeePolicyController {
   @Get('fee-policy-drafts/:id')
   @ApiOperation({ summary: 'Get a fee policy draft or published version' })
   @FeePolicyResponses([200, FeePolicyVersionResponseDto], 400, 404)
-  @Roles(...FEE_POLICY_DRAFT_ROLES)
+  @FeePolicyDraftAuthority()
   getFeePolicy(
     @Request() req: FeePolicyRequest,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
     return this.policies.findOne(
       id,
-      req.organizationScope,
+      feePolicyScope(req),
       requireTenantId(req.user.tenant_id),
     );
   }
@@ -108,7 +99,7 @@ export class FinanceFeePolicyController {
     summary: 'Edit a fee policy draft (published versions are immutable)',
   })
   @FeePolicyMutationResponses([200, FeePolicyVersionResponseDto], 400, 404, 409)
-  @Roles(...FEE_POLICY_DRAFT_ROLES)
+  @FeePolicyDraftAuthority()
   updateFeePolicy(
     @Request() req: FeePolicyRequest,
     @Param('id', ParseUUIDPipe) id: string,
@@ -120,7 +111,7 @@ export class FinanceFeePolicyController {
       requireActorId(req.user.sub),
       id,
       data,
-      req.organizationScope,
+      feePolicyScope(req),
       requireTenantId(req.user.tenant_id),
     );
   }
@@ -131,7 +122,7 @@ export class FinanceFeePolicyController {
       'Publish one immutable version of a draft revision (approver must differ from the drafter)',
   })
   @FeePolicyMutationResponses([201, FeePolicyVersionResponseDto], 400, 404, 409)
-  @Roles(...FEE_POLICY_PUBLISH_ROLES)
+  @FeePolicyPublishAuthority()
   publishFeePolicy(
     @Request() req: FeePolicyRequest,
     @Param('id', ParseUUIDPipe) id: string,
@@ -143,7 +134,7 @@ export class FinanceFeePolicyController {
       requireActorId(req.user.sub),
       id,
       data,
-      req.organizationScope,
+      feePolicyScope(req),
       requireTenantId(req.user.tenant_id),
     );
   }

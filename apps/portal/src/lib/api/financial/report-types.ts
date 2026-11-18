@@ -21,7 +21,8 @@ export interface FinancialReportByTerm {
   totalOutstanding: string | null;
   collectionRate: string | null;
   currencyTotals: Array<{
-    currency: string;
+    /** null = invoices with no recorded currency (FR-009); never merged. */
+    currency: string | null;
     totalExpected: string;
     totalCollected: string;
     totalOutstanding: string;
@@ -44,7 +45,7 @@ export interface FinancialReportByTerm {
     invoice_number: string | null;
     total_amount: string;
     amount_paid: string;
-    currency: string;
+    currency: string | null;
     status: string | null;
     /** Calendar day, YYYY-MM-DD. */
     due_date: string;

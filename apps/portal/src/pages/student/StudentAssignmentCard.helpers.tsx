@@ -18,8 +18,9 @@ interface Submission {
 }
 
 interface AssignmentLike {
-  due_date: string;
-  allow_late_submission?: boolean;
+  /** lms_assignments.due_date is nullable; `new Date(null)` is the epoch. */
+  due_date: string | null;
+  allow_late_submission?: boolean | null;
   my_submission?: Submission | null;
 }
 
@@ -27,7 +28,7 @@ export function getStatusBadge(assignment: AssignmentLike | undefined) {
   if (!assignment) return null;
 
   const submission = assignment.my_submission;
-  const isOverdue = isPast(new Date(assignment.due_date));
+  const isOverdue = isPast(new Date(assignment.due_date ?? 0));
 
   if (!submission || submission.status === "not_started") {
     if (isOverdue && !assignment.allow_late_submission) {
@@ -61,8 +62,8 @@ export function getStatusBadge(assignment: AssignmentLike | undefined) {
   }
 }
 
-export function getDueDateDisplay(dueDate: string) {
-  const date = new Date(dueDate);
+export function getDueDateDisplay(dueDate: string | null) {
+  const date = new Date(dueDate ?? 0);
   const isOverdue = isPast(date);
   const isUpcoming = isFuture(date);
 

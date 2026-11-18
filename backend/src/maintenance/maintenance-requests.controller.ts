@@ -15,6 +15,7 @@ import {
   ApiOperation,
   ApiBearerAuth,
   ApiParam,
+  ApiResponse,
 } from '@nestjs/swagger';
 import { MaintenanceRequestsService } from './maintenance-requests.service';
 import {
@@ -26,6 +27,7 @@ import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { CompleteWorkOrderDto } from './dto/maintenance-completion.dto';
 
 /** Maintenance work-orders + dashboard stats (portal /maintenance). */
 @ApiTags('Maintenance')
@@ -106,5 +108,41 @@ export class MaintenanceRequestsController {
     @Body() dto: UpdateMaintenanceRequestDto,
   ) {
     return this.service.update(req.user.sub, id, dto);
+  }
+
+  @Post('work-orders/:id/completion')
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.SCHOOL_ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.MAINTENANCE_OFFICER,
+  )
+  @ApiOperation({
+    summary:
+      'Complete a work order with an independent inspection (FR-006); refused without acceptance',
+  })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiResponse({
+    status: 201,
+    description: 'Inspected completion recorded or replayed',
+  })
+  @ApiResponse({
+    status: 422,
+    description: 'MAINTENANCE.ACCEPTANCE.MISSING (stays in progress)',
+  })
+  @ApiResponse({
+    status: 403,
+    description: 'MAINTENANCE.ACCEPTANCE.SEPARATION_OF_DUTIES',
+  })
+  @ApiResponse({
+    status: 409,
+    description: 'MAINTENANCE.WORK_ORDER.STALE or intent reuse',
+  })
+  complete(
+    @Req() req: AuthenticatedRequest,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: CompleteWorkOrderDto,
+  ) {
+    return this.service.complete(req.user.sub, id, dto);
   }
 }

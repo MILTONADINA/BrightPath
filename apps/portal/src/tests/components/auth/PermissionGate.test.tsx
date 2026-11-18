@@ -34,17 +34,17 @@ const wrap = (ui: React.ReactElement) => render(
 
 describe('PermissionGate', () => {
   it('renders PermissionGate without crashing', () => {
-    const { container } = wrap(<PermissionGate permission={undefined as any} permissions={undefined as any} requireAll={undefined as any} fallback={undefined as any} />);
+    const { container } = wrap(<PermissionGate><span>content</span></PermissionGate>);
     expect(container).toBeTruthy();
   });
 
   it('renders RoleGate without crashing', () => {
-    const { container } = wrap(<RoleGate role="test" roles={undefined as any} requireAll={undefined as any} fallback={undefined as any} />);
+    const { container } = wrap(<RoleGate role="teacher"><span>content</span></RoleGate>);
     expect(container).toBeTruthy();
   });
 
   it('renders ConditionalRender without crashing', () => {
-    const { container } = wrap(<ConditionalRender condition={undefined as any} fallback={undefined as any} />);
+    const { container } = wrap(<ConditionalRender condition={false}><span>content</span></ConditionalRender>);
     expect(container).toBeTruthy();
   });
 });

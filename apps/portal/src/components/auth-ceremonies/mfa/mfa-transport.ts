@@ -1,0 +1,107 @@
+/**
+ * FR-004 / FR-011: the portal MFA ceremony's only transport.
+ *
+ * Mirrors `webSessionMfa` (apps/portal/src/lib/api/auth/web-session.ts)
+ * request-for-request: same-origin `/api/v1/auth/mfa/{action}` through the BFF
+ * cookie session, the session-bound CSRF header, `X-Idempotency-Key` equal to
+ * the body `intent_id`, and never an Authorization header. It exists only
+ * because `WebSessionError` carries the failure class and status but not the
+ * server `code`, and the ceremony must discriminate by code. The fetch
+ * wrapper below reads the error body's `code` and nothing else; a success
+ * body (which may hold the one-time otpauth URI) is never inspected here.
+ */
+import { currentCsrfToken, webSessionMfa, type MfaEnrolment } from '@/lib/api/auth/web-session';
+import { webSessionRequest, WebSessionError } from '@/lib/api/auth/web-session-helpers';
+import { readErrorCode, type MfaAction } from './mfa-error-map';
+
+export type { MfaEnrolment };
+
+export interface MfaResult {
+  status: 'verified' | 'removed' | 'replaced' | string;
+  reauthentication_required?: boolean;
+}
+
+/** A failure with the server code (null when no response or no code arrived). */
+export class MfaTransportError extends Error {
+  constructor(
+    readonly code: string | null,
+    readonly responded: boolean,
+  ) {
+    super('mfa ceremony request failed');
+    this.name = 'MfaTransportError';
+  }
+}
+
+export interface MfaTransport {
+  enroll(friendlyName: string, intentId: string): Promise<MfaEnrolment>;
+  challenge(factorId: string, code: string, intentId: string): Promise<MfaResult>;
+  replace(factorId: string, replacementFactorId: string, intentId: string): Promise<MfaResult>;
+  remove(factorId: string, intentId: string): Promise<MfaResult>;
+}
+
+function capturingFetch(sink: { code: string | null; responded: boolean }): typeof fetch {
+  return async (input, init) => {
+    const response = await globalThis.fetch(input, init);
+    sink.responded = true;
+    if (!response.ok) {
+      try {
+        sink.code = readErrorCode(await response.clone().json());
+      } catch {
+        sink.code = null;
+      }
+    }
+    return response;
+  };
+}
+
+async function call<T>(action: MfaAction, body: Record<string, unknown>, intentId: string): Promise<T> {
+  const sink = { code: null as string | null, responded: false };
+  try {
+    return await webSessionRequest<T>({
+      method: 'POST',
+      path: `/auth/mfa/${action}`,
+      body: { ...body, intent_id: intentId },
+      csrf: currentCsrfToken(),
+      idempotencyKey: intentId,
+      fetchImpl: capturingFetch(sink),
+    });
+  } catch (error) {
+    // A forward-compatible `code` on WebSessionError wins over the captured one.
+    const carried = (error as { code?: unknown } | null)?.code;
+    const code = typeof carried === 'string' ? carried : sink.code;
+    const responded = sink.responded || (error instanceof WebSessionError && error.status > 0);
+    throw new MfaTransportError(code, responded);
+  }
+}
+
+/** Production transport: request shapes are exactly those of `webSessionMfa`. */
+export const bffMfaTransport: MfaTransport = {
+  enroll: (friendlyName, intentId) =>
+    call<MfaEnrolment>('enroll', { factor_type: 'totp', friendly_name: friendlyName }, intentId),
+  challenge: (factorId, code, intentId) =>
+    call<MfaResult>('challenge', { factor_id: factorId, code }, intentId),
+  replace: (factorId, replacementFactorId, intentId) =>
+    call<MfaResult>('replace', { factor_id: factorId, replacement_factor_id: replacementFactorId }, intentId),
+  remove: (factorId, intentId) => call<MfaResult>('remove', { factor_id: factorId }, intentId),
+};
+
+/**
+ * Adapter over the shared `webSessionMfa` client, for callers that do not
+ * need code discrimination (failures surface with a null code).
+ */
+export const sharedWebSessionMfaTransport: MfaTransport = {
+  enroll: (n, i) => wrap(webSessionMfa.enroll(n, i)),
+  challenge: (f, c, i) => wrap(webSessionMfa.challenge(f, c, i)),
+  replace: (f, r, i) => wrap(webSessionMfa.replace(f, r, i)),
+  remove: (f, i) => wrap(webSessionMfa.remove(f, i)),
+};
+
+async function wrap<T>(p: Promise<T>): Promise<T> {
+  try {
+    return await p;
+  } catch (error) {
+    const carried = (error as { code?: unknown } | null)?.code;
+    const responded = error instanceof WebSessionError && error.status > 0;
+    throw new MfaTransportError(typeof carried === 'string' ? carried : null, responded);
+  }
+}

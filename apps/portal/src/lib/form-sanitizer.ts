@@ -1,8 +1,12 @@
 /**
- * Form input sanitization utilities
+ * Form input sanitization utilities. Plain text is normalised (controls removed,
+ * trimmed at submit), never regex-stripped: React encodes it on render and the
+ * backend is authoritative (Feature 79 FR-006/FR-007).
  */
 
 import { sanitizeHtml, sanitizeFilename } from './input-validation';
+import { stripControlCharacters } from './plain-text';
+import { isObjectRecord } from './type-guards';
 
 export interface SanitizedFormData {
   [key: string]: unknown;
@@ -28,7 +32,7 @@ export function sanitizeFormData(formData: Record<string, unknown>): SanitizedFo
       sanitized[key] = value.map(item =>
         typeof item === 'string' ? sanitizeHtml(item) : item
       );
-    } else if (value !== null && typeof value === 'object') {
+    } else if (isObjectRecord(value)) {
       sanitized[key] = sanitizeFormData(value);
     } else {
       sanitized[key] = value;
@@ -51,7 +55,8 @@ export function createSanitizedChangeHandler(
       // Check if it's a password field
       const isPassword = e.target.type === 'password' ||
                         e.target.name?.toLowerCase().includes('password');
-      setter(isPassword ? value : sanitizeHtml(value));
+      // Per keystroke: control characters only, never trim (Feature 79 FR-006).
+      setter(isPassword ? value : stripControlCharacters(value));
     } else {
       setter(value);
     }

@@ -6,6 +6,7 @@
 import 'package:brightpath_api/src/model/financial_invoice_page_item_response_dto.dart';
 import 'package:built_collection/built_collection.dart';
 import 'package:brightpath_api/src/model/finance_generation_page_meta_dto.dart';
+import 'package:brightpath_api/src/model/identity_payer_item_refusal_dto.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -16,6 +17,7 @@ part 'financial_invoice_page_response_dto.g.dart';
 /// Properties:
 /// * [data]
 /// * [meta]
+/// * [payerItemRefusals] - FR-021 / US-21.9: per-item payer refusals, present only for an end-user payer read with identity.relationships ON.
 @BuiltValue()
 abstract class FinancialInvoicePageResponseDto
     implements
@@ -28,6 +30,10 @@ abstract class FinancialInvoicePageResponseDto
 
   @BuiltValueField(wireName: r'meta')
   FinanceGenerationPageMetaDto get meta;
+
+  /// FR-021 / US-21.9: per-item payer refusals, present only for an end-user payer read with identity.relationships ON.
+  @BuiltValueField(wireName: r'payer_item_refusals')
+  BuiltList<IdentityPayerItemRefusalDto>? get payerItemRefusals;
 
   FinancialInvoicePageResponseDto._();
 
@@ -71,6 +77,15 @@ class _$FinancialInvoicePageResponseDtoSerializer
       object.meta,
       specifiedType: const FullType(FinanceGenerationPageMetaDto),
     );
+    if (object.payerItemRefusals != null) {
+      yield r'payer_item_refusals';
+      yield serializers.serialize(
+        object.payerItemRefusals,
+        specifiedType: const FullType(BuiltList, [
+          FullType(IdentityPayerItemRefusalDto),
+        ]),
+      );
+    }
   }
 
   @override
@@ -113,6 +128,15 @@ class _$FinancialInvoicePageResponseDtoSerializer
             specifiedType: const FullType(FinanceGenerationPageMetaDto),
           ) as FinanceGenerationPageMetaDto;
           result.meta.replace(valueDes);
+          break;
+        case r'payer_item_refusals':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(IdentityPayerItemRefusalDto),
+            ]),
+          ) as BuiltList<IdentityPayerItemRefusalDto>;
+          result.payerItemRefusals.replace(valueDes);
           break;
         default:
           unhandled.add(key);

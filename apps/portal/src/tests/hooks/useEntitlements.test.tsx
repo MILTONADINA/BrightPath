@@ -4,8 +4,28 @@ import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useEntitlements } from '@/hooks/useEntitlements';
 import * as AuthContext from '@/contexts/AuthContext';
+import { makeAuthContext } from './authContextMock';
 import * as EntitlementsService from '@/lib/entitlements/entitlementsService';
 import * as PlanService from '@/lib/entitlements/planService';
+import type { TenantSubscription } from '@/lib/entitlements/planService';
+
+function makeSubscription(
+  overrides: Partial<TenantSubscription> & Pick<TenantSubscription, 'status'>,
+): TenantSubscription {
+  return {
+    id: 'sub1',
+    tenant_id: 'tenant1',
+    plan_id: 'plan1',
+    trial_ends_at: null,
+    current_period_start: null,
+    current_period_end: null,
+    cancel_at_period_end: false,
+    cancelled_at: null,
+    created_at: '2026-01-01T00:00:00.000Z',
+    updated_at: '2026-01-01T00:00:00.000Z',
+    ...overrides,
+  };
+}
 
 // Mock dependencies
 vi.mock('@/contexts/AuthContext');
@@ -36,7 +56,7 @@ describe('useEntitlements Hook', () => {
 
   describe('Entitlements Loading', () => {
     it('should load tenant subscription and entitlements', async () => {
-      vi.spyOn(AuthContext, 'useAuth').mockReturnValue({
+      vi.spyOn(AuthContext, 'useAuth').mockReturnValue(makeAuthContext({
         user: { id: 'user1' },
         profile: { tenant_id: 'tenant1', school_id: 'school1' },
         roles: [{ role: 'admin' }],
@@ -44,21 +64,20 @@ describe('useEntitlements Hook', () => {
         hasRole: vi.fn(),
         hasAnyRole: vi.fn(),
         hasPermission: vi.fn(),
-        getRoleHierarchy: vi.fn(),
         signUp: vi.fn(),
         signIn: vi.fn(),
         signOut: vi.fn(),
         session: null,
-      });
+      }));
 
-      vi.spyOn(PlanService, 'getTenantSubscription').mockResolvedValue({
+      vi.spyOn(PlanService, 'getTenantSubscription').mockResolvedValue(makeSubscription({
         id: 'sub1',
         tenant_id: 'tenant1',
         plan_id: 'plan1',
         status: 'active',
         current_period_start: new Date().toISOString(),
         current_period_end: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
-      });
+      }));
 
       vi.spyOn(EntitlementsService, 'getTenantEntitlements').mockResolvedValue([
         { feature_key: 'student_management', is_enabled: true, limit_value: 200 },
@@ -77,7 +96,7 @@ describe('useEntitlements Hook', () => {
     });
 
     it('should return empty entitlements for user without tenant', async () => {
-      vi.spyOn(AuthContext, 'useAuth').mockReturnValue({
+      vi.spyOn(AuthContext, 'useAuth').mockReturnValue(makeAuthContext({
         user: { id: 'user1' },
         profile: null,
         roles: [],
@@ -85,12 +104,11 @@ describe('useEntitlements Hook', () => {
         hasRole: vi.fn(),
         hasAnyRole: vi.fn(),
         hasPermission: vi.fn(),
-        getRoleHierarchy: vi.fn(),
         signUp: vi.fn(),
         signIn: vi.fn(),
         signOut: vi.fn(),
         session: null,
-      });
+      }));
 
       const { result } = renderHook(() => useEntitlements(), { wrapper });
 
@@ -102,7 +120,7 @@ describe('useEntitlements Hook', () => {
 
   describe('Feature Access Checks', () => {
     it('should check feature access correctly', async () => {
-      vi.spyOn(AuthContext, 'useAuth').mockReturnValue({
+      vi.spyOn(AuthContext, 'useAuth').mockReturnValue(makeAuthContext({
         user: { id: 'user1' },
         profile: { tenant_id: 'tenant1', school_id: 'school1' },
         roles: [{ role: 'admin' }],
@@ -110,12 +128,11 @@ describe('useEntitlements Hook', () => {
         hasRole: vi.fn(),
         hasAnyRole: vi.fn(),
         hasPermission: vi.fn(),
-        getRoleHierarchy: vi.fn(),
         signUp: vi.fn(),
         signIn: vi.fn(),
         signOut: vi.fn(),
         session: null,
-      });
+      }));
 
       vi.spyOn(EntitlementsService, 'hasFeatureAccess').mockResolvedValue(true);
 
@@ -127,7 +144,7 @@ describe('useEntitlements Hook', () => {
     });
 
     it('should deny access when tenant lacks entitlement', async () => {
-      vi.spyOn(AuthContext, 'useAuth').mockReturnValue({
+      vi.spyOn(AuthContext, 'useAuth').mockReturnValue(makeAuthContext({
         user: { id: 'user1' },
         profile: { tenant_id: 'tenant1', school_id: 'school1' },
         roles: [{ role: 'admin' }],
@@ -135,12 +152,11 @@ describe('useEntitlements Hook', () => {
         hasRole: vi.fn(),
         hasAnyRole: vi.fn(),
         hasPermission: vi.fn(),
-        getRoleHierarchy: vi.fn(),
         signUp: vi.fn(),
         signIn: vi.fn(),
         signOut: vi.fn(),
         session: null,
-      });
+      }));
 
       vi.spyOn(EntitlementsService, 'hasFeatureAccess').mockResolvedValue(false);
 
@@ -153,7 +169,7 @@ describe('useEntitlements Hook', () => {
 
   describe('Quota Limits', () => {
     it('should return feature limit', async () => {
-      vi.spyOn(AuthContext, 'useAuth').mockReturnValue({
+      vi.spyOn(AuthContext, 'useAuth').mockReturnValue(makeAuthContext({
         user: { id: 'user1' },
         profile: { tenant_id: 'tenant1', school_id: 'school1' },
         roles: [{ role: 'admin' }],
@@ -161,12 +177,11 @@ describe('useEntitlements Hook', () => {
         hasRole: vi.fn(),
         hasAnyRole: vi.fn(),
         hasPermission: vi.fn(),
-        getRoleHierarchy: vi.fn(),
         signUp: vi.fn(),
         signIn: vi.fn(),
         signOut: vi.fn(),
         session: null,
-      });
+      }));
 
       vi.spyOn(EntitlementsService, 'getFeatureLimit').mockResolvedValue(200);
 
@@ -177,7 +192,7 @@ describe('useEntitlements Hook', () => {
     });
 
     it('should return null for unlimited features', async () => {
-      vi.spyOn(AuthContext, 'useAuth').mockReturnValue({
+      vi.spyOn(AuthContext, 'useAuth').mockReturnValue(makeAuthContext({
         user: { id: 'user1' },
         profile: { tenant_id: 'tenant1', school_id: 'school1' },
         roles: [{ role: 'admin' }],
@@ -185,12 +200,11 @@ describe('useEntitlements Hook', () => {
         hasRole: vi.fn(),
         hasAnyRole: vi.fn(),
         hasPermission: vi.fn(),
-        getRoleHierarchy: vi.fn(),
         signUp: vi.fn(),
         signIn: vi.fn(),
         signOut: vi.fn(),
         session: null,
-      });
+      }));
 
       vi.spyOn(EntitlementsService, 'getFeatureLimit').mockResolvedValue(null);
 
@@ -203,7 +217,7 @@ describe('useEntitlements Hook', () => {
 
   describe('Plan Enforcement', () => {
     it('should enforce trial plan limits', async () => {
-      vi.spyOn(AuthContext, 'useAuth').mockReturnValue({
+      vi.spyOn(AuthContext, 'useAuth').mockReturnValue(makeAuthContext({
         user: { id: 'user1' },
         profile: { tenant_id: 'tenant1', school_id: 'school1' },
         roles: [{ role: 'admin' }],
@@ -211,14 +225,13 @@ describe('useEntitlements Hook', () => {
         hasRole: vi.fn(),
         hasAnyRole: vi.fn(),
         hasPermission: vi.fn(),
-        getRoleHierarchy: vi.fn(),
         signUp: vi.fn(),
         signIn: vi.fn(),
         signOut: vi.fn(),
         session: null,
-      });
+      }));
 
-      vi.spyOn(PlanService, 'getTenantSubscription').mockResolvedValue({
+      vi.spyOn(PlanService, 'getTenantSubscription').mockResolvedValue(makeSubscription({
         id: 'sub1',
         tenant_id: 'tenant1',
         plan_id: 'plan1',
@@ -226,7 +239,7 @@ describe('useEntitlements Hook', () => {
         trial_ends_at: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString(),
         current_period_start: new Date().toISOString(),
         current_period_end: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString(),
-      });
+      }));
 
       const { result } = renderHook(() => useEntitlements(), { wrapper });
 
@@ -236,7 +249,7 @@ describe('useEntitlements Hook', () => {
     });
 
     it('should block access when subscription is lapsed', async () => {
-      vi.spyOn(AuthContext, 'useAuth').mockReturnValue({
+      vi.spyOn(AuthContext, 'useAuth').mockReturnValue(makeAuthContext({
         user: { id: 'user1' },
         profile: { tenant_id: 'tenant1', school_id: 'school1' },
         roles: [{ role: 'admin' }],
@@ -244,21 +257,20 @@ describe('useEntitlements Hook', () => {
         hasRole: vi.fn(),
         hasAnyRole: vi.fn(),
         hasPermission: vi.fn(),
-        getRoleHierarchy: vi.fn(),
         signUp: vi.fn(),
         signIn: vi.fn(),
         signOut: vi.fn(),
         session: null,
-      });
+      }));
 
-      vi.spyOn(PlanService, 'getTenantSubscription').mockResolvedValue({
+      vi.spyOn(PlanService, 'getTenantSubscription').mockResolvedValue(makeSubscription({
         id: 'sub1',
         tenant_id: 'tenant1',
         plan_id: 'plan1',
         status: 'lapsed',
         current_period_start: new Date(Date.now() - 60 * 24 * 60 * 60 * 1000).toISOString(),
         current_period_end: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString(),
-      });
+      }));
 
       vi.spyOn(EntitlementsService, 'hasFeatureAccess').mockResolvedValue(false);
 

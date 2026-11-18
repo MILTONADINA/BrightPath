@@ -12,6 +12,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { requirePermission } from "@/lib/authorization/checkPermissions";
 import { logAuditEvent } from "@/lib/audit/auditLogger";
+import { failureSummaryText, parseTypedFailure } from "@/lib/api/validationFailure";
 import {
   DEFAULT_SESSION_SETTINGS,
   parseUserAgent,
@@ -43,10 +44,12 @@ export function useActiveSessions() {
 
       // If we have custom sessions, use those
       if (sessions?.length) {
-        return sessions.map((s) => {
+        return sessions.map((s): Session => {
           const parsed = parseUserAgent(s.user_agent);
           return {
             ...s,
+            // The session inventory has no separate update stamp; last activity is the latest change.
+            updated_at: s.last_active_at,
             device_type: parsed.device,
             browser: parsed.browser,
             os: parsed.os,
@@ -55,7 +58,7 @@ export function useActiveSessions() {
             // the exact row from the JWT session_id claim; only that ID is safe
             // to protect from revocation.
             is_current: Boolean(currentSession?.id && s.id === currentSession.id),
-          } as Session;
+          };
         });
       }
 
@@ -64,7 +67,7 @@ export function useActiveSessions() {
         const parsed = parseUserAgent(navigator.userAgent);
         return [
           {
-            id: currentSession.id || currentSession.access_token,
+            id: currentSession.id || currentSession.session_id,
             user_id: user.id,
             created_at: currentSession.created_at || new Date().toISOString(),
             updated_at: new Date().toISOString(),
@@ -134,7 +137,8 @@ export function useUpdateSessionSettings() {
       toast.success("Session settings updated");
     },
     onError: (error: Error) => {
-      toast.error(`Failed to update settings: ${error.message}`);
+      // US-53.2: text comes from the typed failure code, never the server message.
+      toast.error(failureSummaryText(parseTypedFailure(error)));
     },
   });
 }
@@ -233,7 +237,7 @@ export function useRecordActivity() {
       if (!authData) return;
 
       // Update last activity in sessions table
-      await sessionsApi.updateSessionActivity(authData.access_token);
+      await sessionsApi.updateSessionActivity(authData.id);
     },
   });
 }

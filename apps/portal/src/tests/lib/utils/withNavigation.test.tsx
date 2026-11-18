@@ -1,20 +1,22 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import React from 'react';
 import { withNavigation } from '@/lib/utils/withNavigation';
 import type { WithNavigationProps } from '@/lib/utils/withNavigation';
 
-interface TestProps extends WithNavigationProps {
+interface LabelProps {
   label: string;
 }
+
+type TestProps = LabelProps & WithNavigationProps;
 
 // A simple class-like component (functional) that renders the label
 const BaseComponent: React.FC<TestProps> = ({ label, navigate }) => (
   <button onClick={() => navigate('/test')}>{label}</button>
 );
 
-const WrappedComponent = withNavigation(BaseComponent);
+const WrappedComponent = withNavigation<LabelProps>(BaseComponent);
 
 describe('withNavigation HOC', () => {
   it('renders the wrapped component', () => {
@@ -32,7 +34,7 @@ describe('withNavigation HOC', () => {
       capturedNavigate = navigate;
       return <div>spy</div>;
     };
-    const WrappedSpy = withNavigation(Spy);
+    const WrappedSpy = withNavigation<LabelProps>(Spy);
 
     render(
       <MemoryRouter>
@@ -69,8 +71,8 @@ describe('withNavigation HOC', () => {
   it('HOC can wrap multiple distinct base components independently', () => {
     const CompA: React.FC<TestProps> = ({ label }) => <span>{`A:${label}`}</span>;
     const CompB: React.FC<TestProps> = ({ label }) => <span>{`B:${label}`}</span>;
-    const WrappedA = withNavigation(CompA);
-    const WrappedB = withNavigation(CompB);
+    const WrappedA = withNavigation<LabelProps>(CompA);
+    const WrappedB = withNavigation<LabelProps>(CompB);
 
     render(
       <MemoryRouter>

@@ -27,15 +27,20 @@ vi.mock('@/components/ui/badge', () => ({
 }));
 
 import { ActivityCards } from '@/pages/preprimary/ActivityCards';
+import type { ActivityAssessment } from '@/lib/api/institution';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(
   <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
 
-const mockAssessments = [
+const mockAssessments: ActivityAssessment[] = [
   {
     id: 'a1',
+    tenant_id: 't1',
+    student_id: 's1',
+    assessed_by: 'teacher-1',
+    created_at: '2024-01-01T10:00:00Z',
     activity_type: 'play',
     activity_name: 'Block Building',
     engagement_level: 'high',

@@ -18,6 +18,7 @@ import {
   ApiHeader,
   ApiNotFoundResponse,
   ApiOperation,
+  ApiServiceUnavailableResponse,
   ApiTags,
   ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
@@ -26,6 +27,8 @@ import { requireTenantId } from '../common/require-tenant-id';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { AcademicCatalogueOperation } from './academic-catalogue-operation.decorator';
+import { AcademicCatalogueOperationGuard } from './academic-catalogue-operation.guard';
 import { AssessmentDefinitionBindingService } from './assessment-definition-binding.service';
 import {
   ACADEMIC_DEFINE_ROLES,
@@ -53,13 +56,17 @@ import {
   description: 'Unknown, foreign or out-of-scope record (identical body)',
 })
 @Controller('academic')
-@UseGuards(SupabaseGuard, RolesGuard)
+@ApiServiceUnavailableResponse({
+  description: 'RELEASE_AUTHORITY_UNAVAILABLE: not admitted by the release profile',
+})
+@UseGuards(AcademicCatalogueOperationGuard, SupabaseGuard, RolesGuard)
 export class AcademicStructureController {
   constructor(
     private readonly definitions: AssessmentDefinitionBindingService,
   ) {}
 
   @Post('assessments')
+  @AcademicCatalogueOperation('academic.assessment_definition.define')
   @Roles(...ACADEMIC_DEFINE_ROLES)
   @ApiHeader({ name: 'Idempotency-Key', required: true })
   @ApiOperation({
@@ -86,6 +93,7 @@ export class AcademicStructureController {
   }
 
   @Put('assessments/:id')
+  @AcademicCatalogueOperation('academic.assessment_definition.change')
   @HttpCode(201)
   @Roles(...ACADEMIC_DEFINE_ROLES)
   @ApiHeader({ name: 'Idempotency-Key', required: true })

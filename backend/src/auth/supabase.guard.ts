@@ -1,4 +1,4 @@
-import { ExecutionContext, Injectable, Logger } from '@nestjs/common';
+import { ExecutionContext, Injectable, Logger, Optional } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { AuthGuard } from '@nestjs/passport';
 import type { Request } from 'express';
@@ -7,12 +7,20 @@ import { AuthenticatedRequest } from './authenticated-request.interface';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { hasValidatedBffPrincipal } from './bff-request-intake.guard';
+import { stampCredentialChannel } from './web-credentials/credential-channel';
+import { PrismaService } from '../prisma/prisma.service';
+import { admitTenantSession } from '../domain-persistence/tenant-archive-admission.helper';
+import { adoptCarriedSnapshot } from './request-authorization-snapshot.helper';
 
 @Injectable()
 export class SupabaseGuard extends AuthGuard('jwt') {
   private readonly logger = new Logger(SupabaseGuard.name);
 
-  constructor(private reflector: Reflector) {
+  constructor(
+    private reflector: Reflector,
+    // FR-011: archive admission reads the lifecycle store; absent => fail closed.
+    @Optional() private readonly prisma?: PrismaService,
+  ) {
     super();
   }
 
@@ -21,7 +29,9 @@ export class SupabaseGuard extends AuthGuard('jwt') {
     // Not a caller-controlled flag or merely request.user. Only the preceding
     // BFF intake can register this exact request/principal pair.
     if (hasValidatedBffPrincipal(request)) {
+      stampCredentialChannel(request); // Feature 42 FR-004: 'BFF_SESSION'.
       this.assertSyncReplayIdentity(context);
+      await admitTenantSession(this.prisma, context.switchToHttp().getRequest());
       return true;
     }
     const isPublic = this.reflector.getAllAndOverride<boolean>(IS_PUBLIC_KEY, [
@@ -48,12 +58,24 @@ export class SupabaseGuard extends AuthGuard('jwt') {
     // supplied a token also arrive here so the token is validated instead of
     // silently being treated as anonymous.
     const authenticated = (await super.canActivate(context)) as boolean;
-    if (authenticated) this.assertSyncReplayIdentity(context);
+    if (authenticated) {
+      stampCredentialChannel(context.switchToHttp().getRequest()); // FR-004: 'BEARER'.
+      this.assertSyncReplayIdentity(context);
+      await admitTenantSession(this.prisma, context.switchToHttp().getRequest());
+    }
     return authenticated;
   }
 
+  /**
+   * FR-014: runs right after authentication. A BFF principal's snapshot is
+   * attached to this request (the strategy took it during token validation);
+   * a bearer request already carries the one the strategy attached. The
+   * queued-tenant check then compares against the snapshot's live profile
+   * tenant, never a header or a token claim.
+   */
   private assertSyncReplayIdentity(context: ExecutionContext): void {
     const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
+    const snapshot = adoptCarriedSnapshot(request);
     const queuedUserId = request.headers?.['x-sync-user-id'];
     if (queuedUserId !== undefined) {
       const authenticatedUserId = request.user?.sub ?? request.user?.userId;
@@ -74,7 +96,9 @@ export class SupabaseGuard extends AuthGuard('jwt') {
 
     const queuedTenantId = request.headers?.['x-tenant-id'];
     if (queuedTenantId !== undefined) {
-      const authenticatedTenantId = request.user?.tenant_id;
+      const authenticatedTenantId = snapshot
+        ? (snapshot.principalTenantId ?? undefined)
+        : request.user?.tenant_id;
       if (
         typeof queuedTenantId !== 'string' ||
         queuedTenantId.length === 0 ||

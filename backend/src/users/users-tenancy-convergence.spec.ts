@@ -4,6 +4,10 @@ import { UsersProfileService } from './users-profile.service';
 import { UsersService } from './users.service';
 import { assignRoleInActorScope } from './user-role-grant.helper';
 import { deprovisionProfile } from './users-deprovision.helper';
+import {
+  assuranceTxModels,
+  authorityAwareQueryRaw,
+} from './users-assurance.spec-helper';
 
 /*
  * Regression specs for the INV-TENANCY-002 findings users-11, users-13 and
@@ -106,12 +110,11 @@ describe('deprovision survivor keeps the tenant boundary (INV-TENANCY-002)', () 
         upsert: jest.fn().mockResolvedValue({}),
         create: jest.fn().mockResolvedValue({}),
       },
+      ...assuranceTxModels(),
       $executeRaw: jest.fn().mockResolvedValue(1),
-      $queryRaw: jest
-        .fn()
-        .mockResolvedValue([
-          { target_is_owner: false, owner_would_remain: true },
-        ]),
+      $queryRaw: authorityAwareQueryRaw([
+        { target_is_owner: false, owner_would_remain: true },
+      ]),
     };
     client.$transaction = jest.fn((work: (tx: unknown) => unknown) =>
       work(client),

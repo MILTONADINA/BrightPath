@@ -4,24 +4,9 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../monitoring/sentry_service.dart';
 import 'sync_operation.dart';
 import 'sync_queue_recovery.dart';
+import 'sync_queue_store.dart';
 
-/// Result of loading the persisted queue from storage.
-class SyncQueueLoad {
-  /// Operations that decoded successfully.
-  final List<SyncOperation> operations;
-
-  /// How many persisted entries failed to decode and were skipped/quarantined.
-  final int corruptCount;
-
-  /// True when the whole blob was unparseable (not just individual entries).
-  final bool wholeBlobReset;
-
-  const SyncQueueLoad({
-    required this.operations,
-    this.corruptCount = 0,
-    this.wholeBlobReset = false,
-  });
-}
+export 'sync_queue_store.dart' show SyncQueueLoad, SyncQueueStore;
 
 /// Owns secure-storage I/O for the sync queue plus crash-safe decode recovery.
 ///
@@ -32,7 +17,7 @@ class SyncQueueLoad {
 /// quarantined + captured). This prevents one malformed entry (e.g. a truncated
 /// tail from a crash mid-write) from silently destroying every valid sibling
 /// op (queued attendance/clinic/security writes).
-class SyncQueuePersistence {
+class SyncQueuePersistence implements SyncQueueStore {
   static const storageKey = 'sync_queue';
   static const backupKey = 'sync_queue_backup';
   static const quarantineKey = 'sync_queue_corrupt';
@@ -68,6 +53,7 @@ class SyncQueuePersistence {
     );
   }
 
+  @override
   Future<SyncQueueLoad> load() async {
     final data = await _storage.read(key: storageKey);
     if (data == null) {
@@ -144,6 +130,7 @@ class SyncQueuePersistence {
     return SyncQueueLoad(operations: ops, corruptCount: corrupt.length);
   }
 
+  @override
   Future<void> persist(List<SyncOperation> queue) async {
     final encoded = jsonEncode(queue.map((e) => e.toJson()).toList());
     final previous = await _storage.read(key: storageKey);
@@ -157,12 +144,14 @@ class SyncQueuePersistence {
     await _storage.write(key: storageKey, value: encoded);
   }
 
+  @override
   Future<void> delete() async {
     await _storage.delete(key: storageKey);
     await _storage.delete(key: backupKey);
   }
 
   /// Reads the last quarantined corrupt payload, if any.
+  @override
   Future<String?> readQuarantine() => _storage.read(key: quarantineKey);
 
   Future<SyncQueueLoad?> _recoverBackup({

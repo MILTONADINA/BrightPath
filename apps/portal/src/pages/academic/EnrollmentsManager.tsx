@@ -53,9 +53,10 @@ export default function EnrollmentsManager() {
   }
   const enrollments = enrollmentPage?.data ?? [];
   const meta = enrollmentPage?.meta ?? { total: 0, page, limit: pageSize, hasMore: false };
-  const active = stats?.active ?? enrollments.filter(e => e.status === "active" || e.status === "enrolled").length;
-  const withdrawn = stats?.withdrawn ?? enrollments.filter(e => e.status === "withdrawn").length;
-  const total = stats?.total ?? meta.total;
+  const fullStats = stats && "active" in stats ? stats : undefined;
+  const active = fullStats?.active ?? enrollments.filter(e => e.status === "active" || e.status === "enrolled").length;
+  const withdrawn = fullStats?.withdrawn ?? enrollments.filter(e => e.status === "withdrawn").length;
+  const total = fullStats?.total ?? meta.total;
 
   const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { active: "success", enrolled: "success", completed: "secondary", transferred: "outline", inactive: "outline", withdrawn: "destructive", pending: "warning" };
 

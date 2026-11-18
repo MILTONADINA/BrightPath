@@ -16,6 +16,7 @@ import {
   isSchoolWideReader,
   type AssessmentReadActor,
 } from './assessment-read-actor.helper';
+import { actorIdsByVersion } from './assessment-definition-actors.helper';
 import type { AssessmentListQueryDto } from './dto/academic-structure.dto';
 
 /**
@@ -70,15 +71,27 @@ export async function listDefinitions(
     take: limit + 1,
   });
   const page = keysetPage(identities, limit, (row) => row.id);
-  const items = [];
+  const latest = [];
   for (const identity of page.items) {
-    items.push(
-      toDefinitionVersionDto(
-        identity,
-        await latestDefinitionVersion(prisma, identity.id),
+    latest.push({
+      identity,
+      row: await latestDefinitionVersion(
+        prisma,
+        identity.id,
+        tenantId,
+        query.organization_id,
       ),
-    );
+    });
   }
+  const actors = await actorIdsByVersion(
+    prisma,
+    tenantId,
+    query.organization_id,
+    latest.map((entry) => entry.row.id),
+  );
+  const items = latest.map(({ identity, row }) =>
+    toDefinitionVersionDto(identity, row, actors.get(row.id) ?? []),
+  );
   return { ...page, items };
 }
 
@@ -97,6 +110,7 @@ export async function listDefinitionVersions(
     where: {
       definition_id: identity.id,
       tenant_id: tenantId,
+      organization_id: identity.organization_id,
       ...(query.cursor ? { version: { gt: Number(query.cursor) } } : {}),
     },
     select: VERSION_SELECT,
@@ -104,8 +118,16 @@ export async function listDefinitionVersions(
     take: limit + 1,
   });
   const page = keysetPage(rows, limit, (row) => String(row.version));
+  const actors = await actorIdsByVersion(
+    prisma,
+    tenantId,
+    identity.organization_id,
+    page.items.map((row) => row.id),
+  );
   return {
     ...page,
-    items: page.items.map((row) => toDefinitionVersionDto(identity, row)),
+    items: page.items.map((row) =>
+      toDefinitionVersionDto(identity, row, actors.get(row.id) ?? []),
+    ),
   };
 }

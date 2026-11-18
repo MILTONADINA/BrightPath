@@ -71,6 +71,14 @@ export function isNonEmptyArray<T = unknown>(value: unknown): value is [T, ...T[
 }
 
 /**
+ * Check if value is any non-null object (arrays and class instances included),
+ * viewed as a string-keyed record. Use {@link isPlainObject} to exclude those.
+ */
+export function isObjectRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+/**
  * Check if value is a plain object
  */
 export function isPlainObject(value: unknown): value is Record<string, unknown> {

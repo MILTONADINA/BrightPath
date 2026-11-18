@@ -27,6 +27,7 @@ import {
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
 import { exportToExcel } from '@/lib/excel-utils';
+import { officialReportExportSource } from '@/lib/cohort-exports/client-export-gate';
 import { buildClassPerformanceExportRows } from './classReportExport';
 import { ClassPerformanceSummary } from './ClassPerformanceSummary';
 import { ReportDatasetState } from './ReportDatasetState';
@@ -105,12 +106,15 @@ export function ClassReportCard() {
     try {
       const exportData = buildClassPerformanceExportRows(performanceData);
 
-      await exportToExcel(
+      // FR-008/FR-009: an official report is never generated in the browser when the
+      // cohort-export flag is ON; the gate refuses and no file is built (false).
+      const built = await exportToExcel(
         exportData,
         `class_performance_${Date.now()}`,
         'Class Performance',
+        officialReportExportSource('Class performance report'),
       );
-      toast.success('Report exported successfully');
+      if (built !== false) toast.success('Report exported successfully');
     } catch {
       toast.error('Failed to export report');
     }

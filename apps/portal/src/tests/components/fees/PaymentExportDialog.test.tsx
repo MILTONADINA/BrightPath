@@ -125,7 +125,7 @@ describe('PaymentExportDialog', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockFetchPaymentsForExport.mockResolvedValue([]);
-    vi.mocked(exportPayments).mockResolvedValue(undefined);
+    vi.mocked(exportPayments).mockResolvedValue(true);
   });
 
   it('renders without crashing when open', () => {

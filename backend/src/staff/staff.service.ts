@@ -25,8 +25,15 @@ export class StaffService {
     creatorId: string,
     tenantId?: string,
     operationId?: string,
+    authorizingRoles?: readonly string[],
   ) {
-    return this.core.create(createStaffDto, creatorId, tenantId, operationId);
+    return this.core.create(
+      createStaffDto,
+      creatorId,
+      tenantId,
+      operationId,
+      authorizingRoles,
+    );
   }
 
   async getStats(
@@ -75,12 +82,13 @@ export class StaffService {
     tenantId: string,
     dto: UpdateStaffDto,
     organizationScope?: ActorOrganizationScope,
+    actorUserId?: string,
   ) {
-    return this.core.update(id, tenantId, dto, organizationScope);
+    return this.core.update(id, tenantId, dto, organizationScope, actorUserId);
   }
 
-  remove(id: string, tenantId: string, actorUserId: string) {
-    return this.core.remove(id, tenantId, actorUserId);
+  remove(...args: Parameters<StaffCoreService['remove']>) {
+    return this.core.remove(...args);
   }
 
   assignSubject(data: {

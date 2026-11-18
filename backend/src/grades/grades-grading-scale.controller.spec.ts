@@ -7,6 +7,8 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { ForbiddenException } from '@nestjs/common';
+import { TranscriptReadinessController } from './transcript-readiness.controller';
+import { TranscriptReadinessService } from './transcript-readiness.service';
 
 describe('GradesGradingScaleController + Service', () => {
   let controller: GradesGradingScaleController;
@@ -277,5 +279,68 @@ describe('GradesGradingScaleController + Service', () => {
       });
       expect(grades).toEqual(expect.arrayContaining(['A', 'B']));
     });
+  });
+});
+
+/**
+ * PRODUCT-D3 trace anchor, US-90.1 (BP-BLUEPRINT-0579-001), through the routes: an
+ * unconfigured institution reads an empty grade scale from GET grading/scale and
+ * GET grading/scale/effective, and GET grades/transcript-readiness/:operation answers
+ * not_configured for grade mapping, GPA, the official transcript and the fee.
+ */
+describe('GradesGradingScaleController', () => {
+  const ANCHOR_TENANT = 'tenant-unconfigured';
+
+  function unconfiguredPrisma(): PrismaService {
+    const model = {
+      findFirst: jest.fn().mockResolvedValue(null),
+      findMany: jest.fn().mockResolvedValue([]),
+      count: jest.fn().mockResolvedValue(0),
+    };
+    return new Proxy({}, { get: () => model }) as unknown as PrismaService;
+  }
+
+  it('BP-BLUEPRINT-0579-AC-001 infers no 4.0 scale fee or official transcript authority for an unconfigured institution', async () => {
+    const prisma = unconfiguredPrisma();
+    const scaleController = new GradesGradingScaleController(
+      new GradesGradingScaleService(prisma),
+    );
+    const readinessController = new TranscriptReadinessController(
+      new TranscriptReadinessService(prisma),
+    );
+    const req = {
+      user: { sub: 'registrar-1', tenant_id: ANCHOR_TENANT },
+    } as unknown as RoleScopedRequest;
+
+    await expect(scaleController.getScale(req)).resolves.toEqual([]);
+    await expect(scaleController.getEffectiveScale(req)).resolves.toEqual([]);
+
+    const answers = await Promise.all(
+      (['grade_mapping', 'gpa', 'official_transcript', 'fee'] as const).map(
+        (operation) =>
+          readinessController.check(
+            { operation } as never,
+            {} as never,
+            req,
+          ),
+      ),
+    );
+    for (const answer of answers) {
+      expect(answer.status).toBe('not_configured');
+    }
+    expect(answers[1]).toMatchObject({
+      operation: 'gpa',
+      missing: ['grading_scale', 'gpa_rule'],
+    });
+    expect(answers[2]).toMatchObject({
+      operation: 'official_transcript',
+      missing: expect.arrayContaining(['issuer_schema', 'disclosure_policy']),
+    });
+    expect(answers[3]).toMatchObject({
+      operation: 'fee',
+      missing: ['fee_schedule'],
+    });
+    // Nothing reported a scale maximum: no band, no points, no 4.0.
+    expect(JSON.stringify(answers)).not.toContain('4.0');
   });
 });

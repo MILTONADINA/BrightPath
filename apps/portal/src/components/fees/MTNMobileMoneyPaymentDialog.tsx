@@ -21,7 +21,7 @@ import { Box } from "@mui/material";
 interface MTNMobileMoneyPaymentDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  invoice: Invoice;
+  invoice: Pick<Invoice, "id" | "currency">;
   balance: string;
 }
 

@@ -23,7 +23,6 @@ import {
   approveAllocation,
   createAllocation,
   fetchHostelAttendance,
-  markHostelAttendance,
 } from '@/lib/api/warden';
 
 const mockGet = vi.mocked(backendApi.get);
@@ -209,55 +208,6 @@ describe('Warden API', () => {
     });
   });
 
-  describe('markHostelAttendance', () => {
-    it('marks student as present', async () => {
-      const record = {
-        id: 'att2',
-        tenant_id: 't1',
-        student_id: 'stu-1',
-        date: '2026-04-09',
-        status: 'present' as const,
-        marked_at: '',
-      };
-      mockPost.mockResolvedValue({ data: record });
-      const result = await markHostelAttendance('stu-1', '2026-04-09', 'present');
-      expect(mockPost).toHaveBeenCalledWith('/boarding/attendance', {
-        student_id: 'stu-1',
-        date: '2026-04-09',
-        status: 'present',
-      });
-      expect(result.status).toBe('present');
-    });
-
-    it('marks student as absent', async () => {
-      const record = {
-        id: 'att3',
-        tenant_id: 't1',
-        student_id: 'stu-2',
-        date: '2026-04-09',
-        status: 'absent' as const,
-        marked_at: '',
-      };
-      mockPost.mockResolvedValue({ data: record });
-      const result = await markHostelAttendance('stu-2', '2026-04-09', 'absent');
-      expect(result.status).toBe('absent');
-    });
-
-    it('marks student as late', async () => {
-      const record = {
-        id: 'att4',
-        tenant_id: 't1',
-        student_id: 'stu-3',
-        date: '2026-04-09',
-        status: 'late' as const,
-        marked_at: '',
-      };
-      mockPost.mockResolvedValue({ data: record });
-      const result = await markHostelAttendance('stu-3', '2026-04-09', 'late');
-      expect(result.status).toBe('late');
-    });
-  });
-
   // ============================================================================
   // Error propagation
   // ============================================================================
@@ -273,10 +223,6 @@ describe('Warden API', () => {
       mockGet.mockRejectedValue(new Error('Forbidden'));
       await expect(fetchWardenStats()).rejects.toThrow('Forbidden');
     });
-
-    it('propagates API errors from post', async () => {
-      mockPost.mockRejectedValue(new Error('Conflict'));
-      await expect(markHostelAttendance('stu-1', '2026-04-09', 'present')).rejects.toThrow('Conflict');
-    });
   });
 });
+

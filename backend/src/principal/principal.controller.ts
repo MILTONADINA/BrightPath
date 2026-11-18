@@ -27,7 +27,6 @@ const PRINCIPAL_ROLES = [
   UserRole.TVET_PRINCIPAL,
   UserRole.ADMIN,
   UserRole.ORG_ADMIN,
-  UserRole.PLATFORM_ADMIN,
 ] as const;
 @ApiTags('Principal')
 @ApiBearerAuth('supabase-jwt')

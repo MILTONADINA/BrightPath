@@ -16,10 +16,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { useInitiateMpesaPayment, usePaymentStatus } from "@/hooks/useMpesa";
-import { ErrorState } from '@/components/shared/ErrorState';
 import { resolveMpesaAmount } from '@/components/fees/mpesa-amount';
 import Alert from '@mui/material/Alert';
 
+import { ProviderOutcomePanel } from '@/components/ux/ProviderOutcomePanel';
+import { useProviderOutcomeGuard } from '@/components/ux/useProviderOutcomeGuard';
 import Box from "@mui/material/Box";
 
 export default function MpesaPayments() {
@@ -38,12 +39,16 @@ export default function MpesaPayments() {
     refetch: refetchStatus,
   } = usePaymentStatus(paymentId);
 
+  // FR-010: an unknown provider outcome offers check status only; no charge-again.
+  const outcomeGuard = useProviderOutcomeGuard(paymentId, (paymentStatus as { status?: string } | null)?.status, statusError);
+
   const handleInitiate = () => {
     if (invoiceId && phoneNumber && amount) {
       const providerAmount = resolveMpesaAmount(amount, amount, setAmountError);
       if (providerAmount === null) return;
       setAmountError(null);
       initiatePayment.mutate({ invoiceId, phoneNumber, amount: providerAmount }, {
+        onError: (error) => outcomeGuard.recordInitiateError(error),
         onSuccess: (data) => {
           if (data?.paymentId) {
             setPaymentId(data.paymentId);
@@ -55,21 +60,13 @@ export default function MpesaPayments() {
 
   const typedStatus = paymentStatus as { status?: string; amount?: string; payment_reference?: string } | null;
 
-  if (paymentId && statusError) {
-    return (
-      <ErrorState
-        error={statusError}
-        title="Payment status unavailable"
-        message="The payment may still be processing. Do not start another charge; retry this status check."
-        retry={() => void refetchStatus()}
-        retryLabel="Retry status"
-      />
-    );
-  }
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader title="M-Pesa Payments" description="Initiate and track M-Pesa payments" />
+      {outcomeGuard.outcome ? (
+        <ProviderOutcomePanel reference={outcomeGuard.outcome.reference} onConfirmed={() => void refetchStatus()} />
+      ) : null}
 
       <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
@@ -120,7 +117,7 @@ export default function MpesaPayments() {
               {amountError ? <Alert severity="error">{amountError}</Alert> : null}
             </Box>
           </Box>
-          <Button onClick={handleInitiate} disabled={!invoiceId || !phoneNumber || !amount || initiatePayment.isPending || !!paymentId}>
+          <Button onClick={handleInitiate} disabled={!invoiceId || !phoneNumber || !amount || initiatePayment.isPending || !!paymentId || outcomeGuard.locked}>
             {initiatePayment.isPending ? <CircularProgress size={16} sx={{ mr: 1 }} /> : <PaymentIcon sx={{ mr: 1, height: 16, width: 16 }} />}
             Send M-Pesa Request
           </Button>

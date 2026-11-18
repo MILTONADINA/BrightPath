@@ -1,6 +1,6 @@
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { CreateClinicVisitDto } from './dto/create-clinic-visit.dto';
 import { UpdateClinicVisitDto } from './dto/update-clinic-visit.dto';
 
@@ -15,6 +15,7 @@ function parseClinicTime(value?: string): Date | undefined {
 /** Whitelist create fields and stamp all server-owned identity columns. */
 export function buildClinicVisitCreateData(
   tenantId: string,
+  organizationId: string,
   dto: CreateClinicVisitDto,
   userId?: string,
 ): Prisma.clinic_visitsCreateInput {
@@ -23,12 +24,10 @@ export function buildClinicVisitCreateData(
   }
   return {
     tenant_id: tenantId,
+    organization_id: organizationId,
     student_id: dto.student_id,
     complaint: dto.complaint,
     status: dto.status ?? 'observation',
-    diagnosis: dto.diagnosis ?? null,
-    treatment: dto.treatment ?? null,
-    prescription: dto.prescription ?? null,
     temperature: dto.temperature ?? null,
     blood_pressure: dto.blood_pressure ?? null,
     weight: dto.weight ?? null,
@@ -41,7 +40,11 @@ export function buildClinicVisitCreateData(
   };
 }
 
-/** Whitelist mutable clinical fields; attended_by remains immutable. */
+/**
+ * Whitelist mutable visit fields; attended_by remains immutable. Diagnosis,
+ * treatment and prescription are clinical items (clinic-visit-items.helper),
+ * written in the same transaction, never on this row.
+ */
 export function buildClinicVisitUpdateData(
   dto: UpdateClinicVisitDto,
 ): Prisma.clinic_visitsUpdateInput {
@@ -56,9 +59,6 @@ export function buildClinicVisitUpdateData(
       'student_id',
       'complaint',
       'status',
-      'diagnosis',
-      'treatment',
-      'prescription',
       'temperature',
       'blood_pressure',
       'weight',
@@ -97,6 +97,7 @@ export function buildClinicVisitUpdateData(
 export async function upsertClinicVisitById(
   prisma: PrismaService,
   tenantId: string,
+  organizationId: string,
   id: string,
   data: Prisma.clinic_visitsCreateInput,
 ): Promise<Row | null> {
@@ -106,6 +107,11 @@ export async function upsertClinicVisitById(
   if (!existing) {
     data.id = id;
     return null;
+  }
+  // FR-010: a replay may only return a visit of the caller's own school. The
+  // same answer as an unknown id, so a foreign id is not confirmed to exist.
+  if (existing.organization_id !== organizationId) {
+    throw new NotFoundException('Clinic visit not found');
   }
   return existing;
 }

@@ -6,7 +6,11 @@ import { CreateMessageDto } from './dto/create-message.dto';
 import { MessageResponseDto } from './dto/message-response.dto';
 import { MessagesConversationsService } from './messages-conversations.service';
 import { durableMessageAttachments } from './messages-attachment.helper';
-import { loadConversationRecipientIds } from './messages-participant-read.helper';
+import { sanitizeMessageForHistory } from './conversation-message-sanitizer.helper';
+import {
+  notifyConversationRecipients,
+  recordBlockSuppressions,
+} from './messages-send-suppression.helper';
 import { ConversationSendPolicyService } from './conversation-send-policy.service';
 
 @Injectable()
@@ -62,8 +66,17 @@ export class MessagesSendService {
 
     // INV-AUTHZ-014: every route converges here before a new message insert.
     // Conversation membership is delivery intent, not recipient authority.
-    await this.sendPolicy.assertCanSend(dto.conversationId, senderId, tenantId);
+    // FR-001 / US-09.1: a block suppresses delivery to that recipient only; the
+    // group's send proceeds and each suppression is recorded with the message.
+    const suppressed = await this.sendPolicy.assertCanSend(
+      dto.conversationId,
+      senderId,
+      tenantId,
+    );
 
+    // FR-025 (BP-COMMS-SMS-DISCLOSURE-001 family, features/feature-09): rich
+    // content passes the versioned sanitizer before it is stored or fanned out.
+    const content = sanitizeMessageForHistory(dto.content);
     const attachments = await durableMessageAttachments(
       this.prisma,
       dto.attachmentUrl,
@@ -80,7 +93,7 @@ export class MessagesSendService {
             tenant_id: tenantId,
             conversation_id: dto.conversationId,
             sender_id: senderId,
-            content: dto.content,
+            content,
             message_type: dto.contentType || 'text',
             reply_to_id: dto.replyToId || null,
             attachments: attachments as Prisma.InputJsonValue,
@@ -99,6 +112,13 @@ export class MessagesSendService {
         await tx.conversations.update({
           where: { id: dto.conversationId },
           data: { last_message_at: new Date(), updated_at: new Date() },
+        });
+
+        await recordBlockSuppressions(tx, {
+          tenantId,
+          conversationId: dto.conversationId,
+          messageId: msg.id,
+          recipientIds: suppressed,
         });
 
         return msg;
@@ -141,7 +161,8 @@ export class MessagesSendService {
       dto.conversationId,
       senderId,
       tenantId,
-      dto.content,
+      content,
+      suppressed,
     ).catch((e) =>
       this.logger.warn(`Message notification failed (non-fatal): ${e}`),
     );
@@ -150,7 +171,6 @@ export class MessagesSendService {
       message,
       tenantId,
     );
-    if (dto.attachmentUrl) response.attachmentUrl = dto.attachmentUrl;
     return response;
   }
 
@@ -159,32 +179,13 @@ export class MessagesSendService {
     senderId: string,
     tenantId: string,
     content: string,
+    suppressedRecipientIds: ReadonlySet<string> = new Set(),
   ) {
-    const recipientIds = await loadConversationRecipientIds(
+    await notifyConversationRecipients(
       this.prisma,
-      conversationId,
-      senderId,
-      tenantId,
-    );
-    const sender = await this.prisma.profiles.findUnique({
-      where: { id: senderId },
-      select: { full_name: true },
-    });
-    const preview =
-      content.length > 50 ? content.slice(0, 50) + '...' : content;
-
-    await Promise.allSettled(
-      recipientIds.map((userId) =>
-        this.notificationService.sendNotification({
-          tenantId,
-          userId,
-          title: `New message from ${sender?.full_name || 'someone'}`,
-          message: preview,
-          type: 'info',
-          channels: ['push'],
-          data: { type: 'message', conversationId },
-        }),
-      ),
+      this.notificationService,
+      { conversationId, senderId, tenantId, content },
+      suppressedRecipientIds,
     );
   }
 }

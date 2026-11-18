@@ -20,8 +20,6 @@ part 'update_book_dto.g.dart';
 /// * [category] - Book category
 /// * [subject] - Subject area
 /// * [language] - Language code
-/// * [totalCopies] - Total number of copies
-/// * [availableCopies] - Number of available copies
 /// * [shelfLocation] - Shelf/location identifier
 /// * [condition] - Physical condition of the book
 /// * [purchaseDate] - Date of purchase
@@ -67,14 +65,6 @@ abstract class UpdateBookDto
   /// Language code
   @BuiltValueField(wireName: r'language')
   String? get language;
-
-  /// Total number of copies
-  @BuiltValueField(wireName: r'total_copies')
-  num? get totalCopies;
-
-  /// Number of available copies
-  @BuiltValueField(wireName: r'available_copies')
-  num? get availableCopies;
 
   /// Shelf/location identifier
   @BuiltValueField(wireName: r'shelf_location')
@@ -190,20 +180,6 @@ class _$UpdateBookDtoSerializer implements PrimitiveSerializer<UpdateBookDto> {
       yield serializers.serialize(
         object.language,
         specifiedType: const FullType(String),
-      );
-    }
-    if (object.totalCopies != null) {
-      yield r'total_copies';
-      yield serializers.serialize(
-        object.totalCopies,
-        specifiedType: const FullType(num),
-      );
-    }
-    if (object.availableCopies != null) {
-      yield r'available_copies';
-      yield serializers.serialize(
-        object.availableCopies,
-        specifiedType: const FullType(num),
       );
     }
     if (object.shelfLocation != null) {
@@ -344,20 +320,6 @@ class _$UpdateBookDtoSerializer implements PrimitiveSerializer<UpdateBookDto> {
             specifiedType: const FullType(String),
           ) as String;
           result.language = valueDes;
-          break;
-        case r'total_copies':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
-          result.totalCopies = valueDes;
-          break;
-        case r'available_copies':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
-          result.availableCopies = valueDes;
           break;
         case r'shelf_location':
           final valueDes = serializers.deserialize(

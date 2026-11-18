@@ -160,8 +160,6 @@ const FormStreaming: React.FC = () => {
         <TabsContent value="streams" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           {streamsLoading ? (
             <Box sx={{ textAlign: 'center', py: 4 }}>Loading streams...</Box>
-          ) : streamsError ? (
-            <ErrorState error={streamsError} retry={() => refetchStreams()} />
           ) : streams?.length === 0 ? (
             <Card>
               <CardContent sx={{ py: 4, textAlign: 'center', color: 'text.secondary' }}>

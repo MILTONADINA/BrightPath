@@ -94,6 +94,12 @@ describe('graph-alumni-contribution-model policy', () => {
   });
 
   it('BP-BLUEPRINT-0697-AC-001 A typed donation amount never becomes received money', () => {
+    // FR-007: a settlement is only evidence with the ledger's exact amount
+    // and its own settled instant (settlementFactsWellFormed).
+    const WELL_FORMED = {
+      amount: '5000.00',
+      settled_at: new Date('2026-03-01T09:00:00Z'),
+    };
     // No settlement reference: the typed amount proves nothing.
     expect(reconcileFinanceClaim('KES', null)).toEqual({
       proved: false,
@@ -103,15 +109,15 @@ describe('graph-alumni-contribution-model policy', () => {
     });
     // Settlement in another currency is unproved.
     expect(
-      reconcileFinanceClaim('KES', { currency: 'USD', status: 'settled' }),
+      reconcileFinanceClaim('KES', { ...WELL_FORMED, currency: 'USD', status: 'settled' }),
     ).toMatchObject({ proved: false, receipt_allowed: false });
     // A reversed settlement is unproved.
     expect(
-      reconcileFinanceClaim('KES', { currency: 'KES', status: 'reversed' }),
+      reconcileFinanceClaim('KES', { ...WELL_FORMED, currency: 'KES', status: 'reversed' }),
     ).toMatchObject({ proved: false });
     // Only a settled, same-currency settlement is proved.
     expect(
-      reconcileFinanceClaim('KES', { currency: 'KES', status: 'settled' }),
+      reconcileFinanceClaim('KES', { ...WELL_FORMED, currency: 'KES', status: 'settled' }),
     ).toEqual({
       proved: true,
       received_money_created: true,

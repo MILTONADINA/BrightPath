@@ -11,6 +11,10 @@ describe('payment-plan applied storage compatibility', () => {
             organization_id: 'school-1',
           }),
         },
+        // FR-009: the plan's currency is the linked invoice's recorded unit.
+        invoices: {
+          findFirst: jest.fn().mockResolvedValue({ currency: 'TND' }),
+        },
         $transaction: jest.fn(),
       };
       const service = new PaymentsPlansService(prisma as never);
@@ -18,6 +22,7 @@ describe('payment-plan applied storage compatibility', () => {
       await expect(
         service.createPaymentPlan('tenant-1', {
           studentId: 'student-1',
+          invoiceId: '33333333-3333-4333-8333-333333333333',
           totalAmount,
           installmentsCount: 3,
           frequency: 'monthly',

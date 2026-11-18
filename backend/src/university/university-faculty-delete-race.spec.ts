@@ -43,18 +43,34 @@ describe('faculty delete / department creation serialization', () => {
         : (query as Prisma.Sql).strings.join('');
 
     const prisma: Record<string, unknown> = {
+      // Feature 62 FR-015: the caller's operational leaves are resolved
+      // first; only the TENANT under test owns one.
+      organizations: {
+        findMany: jest.fn(async ({ where }: { where: { tenant_id: string } }) =>
+          where.tenant_id === TENANT ? [{ id: 'leaf-1' }] : [],
+        ),
+      },
       faculties: {
         // Only the PRE-FIX shape calls this (findFirst + include). Kept so the
         // mutation test can revert the fix and still run against this database.
         findFirst: jest.fn(
-          async ({ where }: { where: Record<string, string> }) => {
+          async ({
+            where,
+            include,
+          }: {
+            where: Record<string, unknown>;
+            include?: unknown;
+          }) => {
             const row =
               facultyExists &&
               where.id === FACULTY &&
               where.tenant_id === TENANT
                 ? { id: FACULTY, academic_departments: departments.slice(0, 1) }
                 : null;
-            guardRead.resolve();
+            // Only the PRE-FIX guard (findFirst + include) is the empty-faculty
+            // guard read; the feature-62 leaf-scoped existence check
+            // (select: { id }) runs before the lock and guards nothing.
+            if (include) guardRead.resolve();
             return row;
           },
         ),

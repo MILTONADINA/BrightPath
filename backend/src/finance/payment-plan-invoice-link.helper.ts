@@ -1,6 +1,7 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { OUTSTANDING_INVOICE_STATUSES } from './invoice-status';
+import { requireExplicitCurrency } from './currency-default';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import {
   invoiceOrganizationWhere,
@@ -72,7 +73,8 @@ export async function resolvePlanInvoiceId(
   // by then the plan and all its installments exist: every settlement attempt
   // would fail identically and the plan could never be closed. Refusing the
   // link is the difference between a rejected request and a stranded plan.
-  const invoiceCurrency = (invoice.currency ?? 'KES').toUpperCase();
+  // FR-009: an unrecorded invoice unit is refused, never read as KES.
+  const invoiceCurrency = requireExplicitCurrency(invoice.currency, 'invoice');
   const planned = planCurrency.toUpperCase();
   if (invoiceCurrency !== planned) {
     throw new BadRequestException(

@@ -19,14 +19,16 @@ import {
   fixedMoneyFromMinorUnits,
   minorUnitsFromMoney,
 } from './exact-decimal.helper';
-import { DEFAULT_CURRENCY } from './currency-default';
+import { explicitCurrencyOrNull } from './currency-default';
 import { resolveFinanceTenant } from './finance-tenant-context.helper';
+import { FinanceProviderGate } from './finance-provider-decision-gate.helper';
 
 type PaymentByReference = {
   id: string;
   status: string;
   amount: string;
-  currency: string;
+  /** FR-009: null when the record has no recorded unit. */
+  currency: string | null;
   payment_reference: string | null;
   updated_at: string;
 } | null;
@@ -46,6 +48,7 @@ export class PaymentsGatewayService {
     private readonly prisma: PrismaService,
     private readonly gateways: FinanceGatewaySettingsService,
     private readonly momo: FinanceMomoService,
+    private readonly providerGate?: FinanceProviderGate,
   ) {}
 
   /**
@@ -116,11 +119,8 @@ export class PaymentsGatewayService {
       id: pay.id,
       status: pay.status,
       amount: fixedMoneyFromMinorUnits(amountMinor),
-      currency: (
-        pay.invoices?.currency ??
-        pay.currency ??
-        DEFAULT_CURRENCY
-      ).toUpperCase(),
+      // FR-009: the record's own unit, or null when unrecorded — never KES.
+      currency: explicitCurrencyOrNull(pay.invoices?.currency ?? pay.currency),
       payment_reference: pay.payment_reference,
       updated_at: pay.updated_at.toISOString(),
     };
@@ -157,13 +157,10 @@ export class PaymentsGatewayService {
   }
 
   /**
-   * Live Stripe refund. Resolves the tenant-scoped payment (row id or Stripe
-   * PaymentIntent ref) and issues the refund on the tenant's decrypted secret.
-   * The signed charge.refunded webhook is the sole ledger writer: it tracks
-   * Stripe's cumulative refunded amount, reverses only the new delta, and keeps
-   * a partial payment completed until the full capture has been refunded.
-   * A missing payment/gateway/Stripe error returns { success:false } so the
-   * portal falls back to its manual path (never a 500).
+   * Live Stripe refund on the tenant's decrypted secret, gated on an exact
+   * refund decision (feature 73). The signed charge.refunded webhook is the
+   * sole ledger writer (cumulative delta; partial stays completed). A missing
+   * payment/gateway/Stripe error returns { success:false } (never a 500).
    */
   async stripeRefund(
     userId: string,
@@ -194,6 +191,8 @@ export class PaymentsGatewayService {
       secretKey: cfg.secret_key as string,
       actorScope,
       reportError: (message) => this.logger.error(message),
+      providerGate: this.providerGate,
+      gatewayConfig: cfg,
     });
   }
 }

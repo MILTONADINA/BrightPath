@@ -1,11 +1,24 @@
-import { Controller, Get, Query, UseGuards, Req, Logger } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Query,
+  UseGuards,
+  UseInterceptors,
+  Req,
+  Logger,
+} from '@nestjs/common';
 import {
   ApiTags,
   ApiOperation,
   ApiBearerAuth,
   ApiOkResponse,
+  ApiBadRequestResponse,
 } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import {
+  LmsCapabilityGuard,
+  RequireLmsCapability,
+} from './lms-capability.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
@@ -16,11 +29,13 @@ import {
 } from './dto/lms-materials-detailed.dto';
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
+import { LmsVideoContractInterceptor } from './lms-video-contract.guard';
 
 @ApiTags('LMS')
 @ApiBearerAuth('supabase-jwt')
 @Controller('lms')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard, RolesGuard, LmsCapabilityGuard)
+@RequireLmsCapability('materials')
 export class LmsController {
   private readonly logger = new Logger(LmsController.name);
 
@@ -47,6 +62,11 @@ export class LmsController {
   )
   @ApiOperation({ summary: 'Get course materials with details' })
   @ApiOkResponse({ type: LmsMaterialsDetailedPageDto })
+  @ApiBadRequestResponse({
+    description:
+      'LMS.VIDEO.CONTRACT_SECRET_REJECTED: a row carried a meeting secret or raw recording/storage URL (FR-005)',
+  })
+  @UseInterceptors(new LmsVideoContractInterceptor('course_material'))
   async getMaterialsDetailed(
     @Req() req: AuthenticatedRequest,
     @Query() query: LmsMaterialsDetailedQueryDto = {},

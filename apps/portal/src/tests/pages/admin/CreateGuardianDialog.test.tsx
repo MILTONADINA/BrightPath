@@ -17,7 +17,7 @@ vi.mock('@/components/ui/button', () => ({ Button: ({ children, onClick, disable
 vi.mock('@/components/ui/input', () => ({ Input: ({ onChange, value, id, ...p }: any) => <input onChange={onChange} value={value} id={id} {...p} /> }));
 vi.mock('@/components/ui/label', () => ({ Label: ({ children, htmlFor, ...p }: any) => <label htmlFor={htmlFor} {...p}>{children}</label> }));
 vi.mock('@/components/ui/select', () => ({
-  Select: ({ children, onValueChange, value }: any) => <div data-value={value}>{children}</div>,
+  Select: ({ children, value }: any) => <div data-value={value}>{children}</div>,
   SelectContent: ({ children }: any) => <div>{children}</div>,
   SelectItem: ({ children, value }: any) => <button data-value={value} onClick={() => {}}>{children}</button>,
   SelectTrigger: ({ children }: any) => <div>{children}</div>,

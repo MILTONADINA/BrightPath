@@ -12,23 +12,14 @@ import {
   DefaultValuePipe,
   ParseIntPipe,
 } from '@nestjs/common';
-import {
-  ApiTags,
-  ApiOperation,
-  ApiResponse,
-  ApiParam,
-  ApiQuery,
-  ApiBearerAuth,
-  ApiUnauthorizedResponse,
-  ApiForbiddenResponse,
-} from '@nestjs/swagger';
+import { BoardingApiController } from './boarding-api-controller.decorator';
+import { ApiOperation, ApiResponse, ApiParam, ApiQuery } from '@nestjs/swagger';
 import { BoardingWardenService } from './boarding-warden.service';
 import { BoardingWardenAllocationsService } from './boarding-warden-allocations.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import {
-  MarkHostelAttendanceDto,
   CreateBoardingAllocationDto,
   UpdateBoardingAllocationStatusDto,
 } from './dto/warden.dto';
@@ -38,10 +29,7 @@ import {
 } from './boarding-request-scope.helper';
 import { BOARDING_WARDEN_DASHBOARD_ROLES } from './boarding-welfare.access';
 import { requireTenantId } from '../common/require-tenant-id';
-@ApiTags('Boarding')
-@ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse({ description: 'Unauthorized' })
-@ApiForbiddenResponse({ description: 'Forbidden' })
+@BoardingApiController()
 @Controller('boarding')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class BoardingWardenController {
@@ -81,21 +69,6 @@ export class BoardingWardenController {
     return this.service.listAttendance(
       requireTenantId(req.user?.tenant_id),
       limit,
-      boardingRequestScope(req),
-    );
-  }
-  @Post('attendance')
-  @Roles(...BOARDING_WARDEN_DASHBOARD_ROLES)
-  @ApiOperation({ summary: 'Mark hostel attendance' })
-  @ApiResponse({ status: 201, description: 'Attendance recorded' })
-  markAttendance(
-    @Body() data: MarkHostelAttendanceDto,
-    @Req() req: BoardingRequest,
-  ) {
-    const tenantId = requireTenantId(req.user?.tenant_id);
-    return this.service.markAttendance(
-      tenantId,
-      data,
       boardingRequestScope(req),
     );
   }

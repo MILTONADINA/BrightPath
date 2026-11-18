@@ -64,7 +64,7 @@ export const CareerSessionDialog: React.FC<CareerSessionDialogProps> = ({ open, 
     isError: studentsFailed,
     error: studentsError,
     refetch: refetchStudents,
-  } = useStudents(profile?.tenant_id || '');
+  } = useStudents();
   const students = studentsData || [];
   const { locale, isLoading: configLoading } = useTenantConfig();
 

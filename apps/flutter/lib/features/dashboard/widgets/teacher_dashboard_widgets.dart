@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/ux/motion_and_targets.dart';
+import '../../../core/ux/scaled_extent.dart';
 import '../../timetable/screens/timetable_screen.dart' show timetableProvider;
 import '../providers/teacher_dashboard_provider.dart';
 import '../domain/teacher_attendance_subtitle.dart';
@@ -30,33 +32,51 @@ class MarkAttendanceCard extends ConsumerWidget {
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
         onTap: () => context.push('/attendance'),
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Row(
-            children: [
-              Icon(Icons.checklist, size: 40, color: theme.colorScheme.primary),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Mark Attendance',
-                      style: theme.textTheme.titleMedium
-                          ?.copyWith(fontWeight: FontWeight.bold),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      subtitle,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
+        // Feature 40 FR-002: >= 48 dp, directional, grows with text scale.
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: kMinTapTarget),
+          child: Padding(
+            padding: const EdgeInsetsDirectional.all(20),
+            child: Row(
+              children: [
+                ExcludeSemantics(
+                  child: Icon(
+                    Icons.checklist,
+                    size: 40,
+                    color: theme.colorScheme.primary,
+                  ),
                 ),
-              ),
-              Icon(Icons.chevron_right, color: theme.colorScheme.primary),
-            ],
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Mark Attendance',
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        subtitle,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                ExcludeSemantics(
+                  child: Icon(
+                    Directionality.of(context) == TextDirection.rtl
+                        ? Icons.chevron_left
+                        : Icons.chevron_right,
+                    color: theme.colorScheme.primary,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -92,8 +112,10 @@ class TeacherScheduleStrip extends ConsumerWidget {
             message: 'No classes scheduled today',
           );
         }
+        // Feature 40 FR-002: the strip grows with text scale so a 200
+        // percent lesson card is not clipped.
         return SizedBox(
-          height: 100,
+          height: scaledExtent(context, 100),
           child: ListView.builder(
             scrollDirection: Axis.horizontal,
             itemCount: slots.length,
@@ -114,10 +136,12 @@ class _ScheduleCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    // Theme roles, never raw white (Feature 40 FR-018).
+    final onCurrent = theme.colorScheme.onPrimary;
     return Container(
-      width: 120,
-      margin: const EdgeInsets.only(right: 12),
-      padding: const EdgeInsets.all(12),
+      width: scaledExtent(context, 120),
+      margin: const EdgeInsetsDirectional.only(end: 12),
+      padding: const EdgeInsetsDirectional.all(12),
       decoration: BoxDecoration(
         color: current ? theme.colorScheme.primary : theme.colorScheme.surface,
         borderRadius: BorderRadius.circular(12),
@@ -133,7 +157,7 @@ class _ScheduleCard extends StatelessWidget {
             slot.time,
             style: TextStyle(
               fontWeight: FontWeight.bold,
-              color: current ? Colors.white : null,
+              color: current ? onCurrent : null,
             ),
           ),
           const SizedBox(height: 4),
@@ -144,7 +168,7 @@ class _ScheduleCard extends StatelessWidget {
             style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w600,
-              color: current ? Colors.white : null,
+              color: current ? onCurrent : null,
             ),
           ),
           Text(
@@ -153,8 +177,9 @@ class _ScheduleCard extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
               fontSize: 12,
-              color:
-                  current ? Colors.white70 : theme.colorScheme.onSurfaceVariant,
+              color: current
+                  ? onCurrent.withValues(alpha: 0.85)
+                  : theme.colorScheme.onSurfaceVariant,
             ),
           ),
         ],

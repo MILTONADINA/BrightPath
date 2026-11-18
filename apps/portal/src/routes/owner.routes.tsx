@@ -12,6 +12,8 @@ const OwnerConsole = lazyWithRetry(() => import("@/pages/owner/NetworkDashboard"
 const OwnerDashboard = lazyWithRetry(() => import("@/pages/owner/OwnerDashboard"), "OwnerDashboard");
 const OwnerSchools = lazyWithRetry(() => import("@/pages/owner/SchoolsDirectory"), "OwnerSchools");
 const OwnerSchoolDetail = lazyWithRetry(() => import("@/pages/owner/OwnerSchoolDetail"), "OwnerSchoolDetail");
+const SchoolTopologySettings = lazyWithRetry(() => import("@/pages/tenancy-lifecycle/SchoolTopologySettingsPage"), "SchoolTopologySettings");
+const TenantClaims = lazyWithRetry(() => import("@/pages/tenancy-lifecycle/organization/TenantClaimsPage"), "TenantClaims");
 const AssignPrincipals = lazyWithRetry(() => import("@/pages/owner/AssignPrincipals"), "AssignPrincipals");
 const TransferRequests = lazyWithRetry(() => import("@/pages/owner/TransferRequests"), "TransferRequests");
 const OwnerBilling = lazyWithRetry(() => import("@/pages/owner/OrganizationBilling"), "OwnerBilling");
@@ -21,19 +23,33 @@ const OwnerSettings = lazyWithRetry(() => import("@/pages/owner/OrganizationSett
 const OrgAdminDashboard = lazyWithRetry(() => import("@/pages/org/OrgAdminDashboard"), "OrgAdminDashboard");
 const NetworkAnalyticsDashboard = lazyWithRetry(() => import("@/pages/org/NetworkAnalyticsDashboard"), "NetworkAnalyticsDashboard");
 
+// Feature 62 institution model (presentation only; the backend decides access)
+const InstitutionSetupPage = lazyWithRetry(() => import("@/pages/organization/institutions/InstitutionSetupPage"), "InstitutionSetupPage");
+const NetworkReportsPage = lazyWithRetry(() => import("@/pages/organization/network/NetworkReportsPage"), "NetworkReportsPage");
+const StaffAssignmentsPage = lazyWithRetry(() => import("@/pages/organization/network/StaffAssignmentsPage"), "StaffAssignmentsPage");
+const MerchantBindingsPage = lazyWithRetry(() => import("@/pages/organization/network/MerchantBindingsPage"), "MerchantBindingsPage");
+
 export const ownerRoutes: RouteObject[] = [
   // Owner Routes
   rbacRoute("/owner/console", OwnerConsole),
   rbacRoute("/owner/dashboard", OwnerDashboard),
   rbacRoute("/owner/schools", OwnerSchools),
+  rbacRoute("/owner/schools/topology", SchoolTopologySettings),
   rbacRoute("/owner/schools/:schoolId", OwnerSchoolDetail),
   rbacRoute("/owner/assign-principals", AssignPrincipals),
   rbacRoute("/owner/transfer-requests", TransferRequests),
   rbacRoute("/owner/billing", OwnerBilling),
+  rbacRoute("/owner/settings/domain", TenantClaims),
   rbacRoute("/owner/settings", OwnerSettings),
 
   // Org Admin Routes
   rbacRoute("/org", OrgAdminDashboard),
   rbacRoute("/org/dashboard", OrgAdminDashboard),
   rbacRoute("/org/network-analytics", NetworkAnalyticsDashboard),
+
+  // Feature 62 institution model routes (no sidebar entry until the profile admits them)
+  rbacRoute("/organization/institutions", InstitutionSetupPage),
+  rbacRoute("/organization/network/reports", NetworkReportsPage),
+  rbacRoute("/organization/network/staff-assignments", StaffAssignmentsPage),
+  rbacRoute("/organization/network/merchant-bindings", MerchantBindingsPage),
 ];

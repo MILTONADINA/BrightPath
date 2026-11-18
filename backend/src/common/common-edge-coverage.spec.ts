@@ -20,9 +20,32 @@ import { maskPhone, scrubPhoneNumbers } from './pii-mask.util';
 import { insertOrCompensate, type StorageBucket } from './storage-object';
 import { authorizeStudentTarget } from './student-target-access.helper';
 import {
+  appendCorrection,
+  evaluateJourneyPackage,
+  evaluateProfileMatrix,
+  evaluateTokenChange,
+  isProfileDiscoverable,
+  planRestore,
+} from './graph-ux-journeys-policy-helper';
+import {
+  UX41_CREDENTIAL_CANARY,
+  ux41CleanTokenChange,
+  ux41CompleteMatrix,
+  ux41CompletePackage,
+} from './ux-journeys/ux-journeys-anchors.spec-helper';
+import {
   tenantDayStartUtc,
   tenantLocalDateInstantRange,
 } from './tenant-timezone.util';
+import {
+  attachmentDisposition,
+  selectContextEncoder,
+  validateHeaderValue,
+  validateNavigationUrl,
+} from './security-content/context-encoders.helper';
+import { matchRedirectTarget } from './security-content/redirect-allowlist.helper';
+import { sanitizeRichText } from './security-content/rich-text-sanitizer.helper';
+import { setDownloadHeaders } from './security-content/download-headers.helper';
 
 class DateWindowDto {
   from?: string;
@@ -211,5 +234,260 @@ describe('common fail-closed edge contracts', () => {
         undefined,
       ),
     ).rejects.toThrow('start_date must be a valid YYYY-MM-DD date');
+  });
+});
+
+// Feature 79 D3 anchor (BP-BLUEPRINT-0423-AC-001): each output context uses its
+// own reviewed handling; unsupported forms are refused, never "repaired".
+describe('common edge coverage', () => {
+  it('context encoders neutralize hostile rich text, javascript URLs, formula cells, off-site redirects and CR/LF header values', () => {
+    const portal = [
+      { surface: 'portal' as const, origin: 'https://portal.example.org', pathPrefix: '/reset-password' },
+    ];
+
+    // Rich text: script nodes, unknown marks and javascript: links are dropped.
+    const rich = sanitizeRichText(
+      {
+        type: 'doc',
+        content: [
+          { type: 'script', text: 'alert(1)' },
+          {
+            type: 'paragraph',
+            content: [
+              {
+                type: 'text',
+                text: 'click',
+                marks: [
+                  { type: 'link', attrs: { href: 'javascript:alert(1)' } },
+                  { type: 'onerror' },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+      { linkSurface: 'portal', linkDestinations: portal },
+    );
+    expect(rich.ok).toBe(true);
+    if (!rich.ok) return;
+    expect(JSON.stringify(rich.doc)).not.toMatch(/javascript:|script|onerror/i);
+    expect(rich.report.droppedNodes).toContain('script');
+    expect(rich.report.droppedAttributes).toContain('link.href');
+
+    // HTML text: the framework-equivalent five-character escape.
+    const html = selectContextEncoder('html_text').encode('<img src=x onerror=alert(1)>');
+    expect(html).toEqual({ ok: true, value: expect.not.stringContaining('<') });
+
+    // URL: javascript:, data:, unknown schemes and control characters refused.
+    for (const url of ['javascript:alert(1)', 'JaVaScRiPt:x', 'data:text/html,x', 'foo:bar', 'https://a\u0000b']) {
+      expect(validateNavigationUrl(url).ok).toBe(false);
+    }
+    expect(validateNavigationUrl('https://portal.example.org/x').ok).toBe(true);
+
+    // CSV: formula cells are neutralised and quoted.
+    for (const cell of ['=HYPERLINK("http://evil")', '+1', '-1+1', '@SUM(A1)']) {
+      const out = selectContextEncoder('csv').encode(cell);
+      expect(out.ok).toBe(true);
+      if (out.ok) expect(out.value).not.toMatch(/^"[=+\-@]/);
+    }
+
+    // Redirect: the selector never falls back; the exact allowlist decides.
+    expect(selectContextEncoder('redirect').encode('https://portal.example.org/reset-password').ok).toBe(false);
+    expect(matchRedirectTarget('https://evil.example/reset-password', 'portal', portal).allowed).toBe(false);
+    expect(matchRedirectTarget('https://portal.example.org@evil.example/', 'portal', portal).allowed).toBe(false);
+    expect(matchRedirectTarget('https://portal.example.org/reset-password', 'portal', []).allowed).toBe(false);
+    expect(matchRedirectTarget('https://portal.example.org/reset-password', 'portal', portal).allowed).toBe(true);
+
+    // Header: CR/LF refused, never stripped; downloads are always attachments.
+    expect(validateHeaderValue('ok\r\nSet-Cookie: x=1')).toEqual({ ok: false, reason: 'control_character' });
+    const disposition = attachmentDisposition('"a";\r\nX: y.pdf');
+    expect(disposition.startsWith('attachment; ')).toBe(true);
+    expect(disposition).not.toMatch(/[\r\n]/);
+    const set = jest.fn();
+    expect(() =>
+      setDownloadHeaders({ setHeader: set }, { contentType: 'text/csv\r\nX: 1', filename: 'a.csv' }),
+    ).toThrow();
+    expect(set).not.toHaveBeenCalled();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Feature 41 Test Coverage Map anchors (graph-ux-journeys D4).
+// ---------------------------------------------------------------------------
+describe('graph-ux-journeys D4 behaviour', () => {
+  it('BP-PROFILE-AC-MATRIX-AC-001 Missing matrix cell or blanket N/A blocks acceptance', () => {
+    const accepted = ux41CompleteMatrix();
+    expect(evaluateProfileMatrix(accepted).accepted).toBe(true);
+
+    // A cell evidenced against an older subject is stale; a missing scenario
+    // class is named; each failure schedules exactly its own proof.
+    const drifted = ux41CompleteMatrix();
+    drifted.cells[0] = { ...drifted.cells[0], evidenceDigest: 'sha-old' };
+    drifted.currentDigests = { 'BP-GLOBAL-AC-001': 'sha-new' };
+    drifted.scenarios = drifted.scenarios.filter(
+      (s) => s.scenario !== 'device.low_end_representative',
+    );
+    const verdict = evaluateProfileMatrix(drifted);
+    expect(verdict.accepted).toBe(false);
+    expect(verdict.failures).toEqual([
+      { kind: 'stale_cell', ref: 'BP-GLOBAL-AC-001' },
+      {
+        kind: 'missing_scenario_evidence',
+        ref: 'device.low_end_representative',
+      },
+    ]);
+    expect(verdict.invalidatedClaims).toEqual(['claim-BP-GLOBAL-AC-001']);
+    expect(verdict.scheduledProofs).toEqual([
+      'FIRST_SCHOOL_PORTAL_V1:BP-GLOBAL-AC-001',
+      'FIRST_SCHOOL_PORTAL_V1:device.low_end_representative',
+    ]);
+    // An unaccepted profile stays undiscoverable (fails closed).
+    expect(isProfileDiscoverable('FIRST_SCHOOL_PORTAL_V1', [])).toBe(false);
+  });
+
+  it('BP-UX-JOURNEY-PACKAGE-AC-001 An incomplete journey package cannot authorize UI implementation', () => {
+    const pkg = ux41CompletePackage();
+    pkg.applicableOwnerRoles = ['legal', 'ux'];
+    expect(evaluateJourneyPackage(pkg)).toMatchObject({
+      authorizesUi: false,
+      missing: ['approval.legal'],
+      dependentUiTask: 'blocked',
+    });
+    pkg.approvals = [
+      ...(pkg.approvals ?? []),
+      { role: 'legal', approverId: 'counsel-1' },
+    ];
+    expect(evaluateJourneyPackage(pkg).dependentUiTask).toBe('unblocked');
+
+    // Removing a required adverse state re-blocks the dependent UI task.
+    pkg.wireframes = (pkg.wireframes ?? []).filter(
+      (w) => w.stateId !== 'error',
+    );
+    expect(evaluateJourneyPackage(pkg)).toMatchObject({
+      authorizesUi: false,
+      missing: ['state.error'],
+    });
+  });
+
+  it('BP-UX-NATIVE-TOKENS-AC-001 A shared token change keeps native semantics and credentials separate', () => {
+    const lowContrast = ux41CleanTokenChange();
+    lowContrast.tokens[0] = {
+      ...lowContrast.tokens[0],
+      values: { ...lowContrast.tokens[0].values, dark: '#222222' },
+    };
+    expect(
+      evaluateTokenChange(lowContrast, UX41_CREDENTIAL_CANARY).failures,
+    ).toEqual([{ kind: 'inaccessible_variant', ref: 'body-text.dark' }]);
+
+    const missingVariant = ux41CleanTokenChange();
+    missingVariant.tokens[1] = {
+      ...missingVariant.tokens[1],
+      values: { light: '#ffffff', dark: '#121212' },
+    };
+    expect(
+      evaluateTokenChange(missingVariant, UX41_CREDENTIAL_CANARY).failures,
+    ).toEqual([{ kind: 'missing_variant', ref: 'body-text.high_contrast' }]);
+
+    const credentialToken = ux41CleanTokenChange();
+    credentialToken.tokens.push({
+      name: 'auth.refresh.slot',
+      category: 'storage',
+      values: {},
+    });
+    expect(
+      evaluateTokenChange(credentialToken, UX41_CREDENTIAL_CANARY)
+        .failures.map((f) => f.kind)
+        .sort(),
+    ).toEqual(['credential_coupling', 'non_semantic_category']);
+  });
+
+  it('BP-UX-STATUS-CORRECTION-AC-001 Durable intent survives process death and committed corrections are versioned', () => {
+    const now = Date.UTC(2026, 10, 12, 9, 0, 0);
+    const records = [
+      {
+        intentId: 'a',
+        catalogueOperationId: 'ATTENDANCE_MARK',
+        status: 'syncing' as const,
+        createdAtMs: now - 90_000,
+      },
+      {
+        intentId: 'b',
+        catalogueOperationId: 'GRADE_ENTER',
+        status: 'indeterminate' as const,
+        createdAtMs: now - 10_000,
+      },
+      {
+        intentId: 'c',
+        catalogueOperationId: 'ATTENDANCE_MARK',
+        status: 'committed' as const,
+        createdAtMs: now - 5_000,
+      },
+    ];
+    const plan = planRestore(records, now);
+    expect(plan.hiddenPendingCount).toBe(0);
+    expect(
+      plan.restored.map((r) => [
+        r.semanticStatus,
+        r.recoveryAction,
+        r.presentsAsSaved,
+      ]),
+    ).toEqual([
+      ['pending', 'wait_for_sync', false],
+      ['indeterminate', 'reconcile_outcome', false],
+      ['committed', 'none', true],
+    ]);
+    expect(plan.restored[0]).toMatchObject({
+      textStatus: 'Waiting to sync, on this device only',
+      ageSeconds: 90,
+    });
+    expect(plan.announcements).toEqual(['2 items not yet saved']);
+
+    const revoked = planRestore(records, now, true);
+    expect(revoked.restored.map((r) => r.semanticStatus)).toEqual([
+      'quarantined',
+      'quarantined',
+      'committed',
+    ]);
+
+    const committed = {
+      versionId: 'g1',
+      aggregate: 'grade' as const,
+      recordId: 'grade-1',
+      version: 1,
+      priorVersionId: null,
+      reason: null,
+      actorId: 'teacher-1',
+      authority: null,
+      snapshot: { mark: '61' },
+    };
+    const history = Object.freeze([committed]);
+    const base = {
+      newVersionId: 'g2',
+      actorId: 'teacher-1',
+      actorAuthorized: true,
+      snapshot: { mark: '67' },
+    };
+    expect(
+      appendCorrection(history, {
+        ...base,
+        reason: ' ',
+        authority: 'cap:GRADE_CORRECT',
+      }),
+    ).toEqual({ ok: false, refusal: 'reason_required' });
+    expect(
+      appendCorrection(history, { ...base, reason: 'marking error' }),
+    ).toEqual({ ok: false, refusal: 'authority_required' });
+    const ok = appendCorrection(history, {
+      ...base,
+      reason: 'marking error',
+      authority: 'cap:GRADE_CORRECT',
+    });
+    expect(
+      ok.ok && ok.history.map((v) => [v.version, v.priorVersionId]),
+    ).toEqual([
+      [1, null],
+      [2, 'g1'],
+    ]);
+    expect(history).toEqual([committed]);
   });
 });

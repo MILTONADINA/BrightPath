@@ -112,7 +112,10 @@ export function PrincipalTransferSection() {
                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
                   <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Current Request</Box>
                   <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                    Requested on {format(new Date(currentRequest.created_at), "MMM d, yyyy 'at' h:mm a")}
+                    Requested on{" "}
+                    {currentRequest.created_at
+                      ? format(new Date(currentRequest.created_at), "MMM d, yyyy 'at' h:mm a")
+                      : "an unknown date"}
                   </Box>
                 </Box>
                 {getStatusBadge(currentRequest.status)}

@@ -17,7 +17,6 @@ vi.mock('@/lib/api/backendApi', () => ({
 }));
 
 import {
-  uploadFile,
   deleteFile,
   downloadFile,
   listFiles,
@@ -30,34 +29,6 @@ describe('api/storage', () => {
     mockGet.mockResolvedValue({ data: {} });
     mockPost.mockResolvedValue({ data: {} });
     mockDelete.mockResolvedValue({});
-  });
-
-  // ---- uploadFile ----
-
-  it('uploadFile calls POST /storage/upload with FormData containing file, bucket, path', async () => {
-    mockPost.mockResolvedValue({ data: { publicUrl: 'https://cdn.example.com/img.png', path: 'uploads/img.png' } });
-
-    const file = new File(['content'], 'test.png', { type: 'image/png' });
-    const result = await uploadFile(file, 'documents', 'uploads/img.png');
-
-    expect(mockPost).toHaveBeenCalledWith(
-      '/storage/upload',
-      expect.any(FormData),
-      { headers: { 'Content-Type': 'multipart/form-data' } }
-    );
-    expect(result.publicUrl).toBe('https://cdn.example.com/img.png');
-    expect(result.path).toBe('uploads/img.png');
-  });
-
-  it('uploadFile includes correct FormData fields', async () => {
-    mockPost.mockResolvedValue({ data: { publicUrl: 'https://cdn.example.com/doc.pdf', path: 'docs/doc.pdf' } });
-    const file = new File(['data'], 'doc.pdf', { type: 'application/pdf' });
-    await uploadFile(file, 'reports', 'docs/doc.pdf');
-
-    const formData: FormData = mockPost.mock.calls[0][1] as FormData;
-    expect(formData.get('bucket')).toBe('reports');
-    expect(formData.get('path')).toBe('docs/doc.pdf');
-    expect(formData.get('file')).toBe(file);
   });
 
   // ---- deleteFile ----

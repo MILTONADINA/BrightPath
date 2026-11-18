@@ -15,6 +15,7 @@ import {
   ApiBearerAuth,
   ApiHeader,
   ApiOkResponse,
+  ApiResponse,
 } from '@nestjs/swagger';
 import { isUUID } from 'class-validator';
 import { PaymentsGatewayService } from './payments-gateway.service';
@@ -28,8 +29,9 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { PAYMENT_ROUTE_ROLES } from './payment-route-roles';
-import { RequireMobileMoney } from './mobile-money-entitlement.guard';
+import { MobileMoneyPrompt } from './legacy-prompt-admission.guard';
 import { PaymentByReferenceResponseDto } from './dto/payment-by-reference-response.dto';
+import { LegacyFinanceWriterRoute } from '../finance-adjustments/legacy/legacy-finance-writer.decorator';
 
 // Payer-capable roles (mirrors FinanceGatewayPaymentsController). A student/
 // parent can only ever touch their OWN payment: initiate/status are anchored to
@@ -87,9 +89,11 @@ export class PaymentsGatewayController {
   }
 
   @Post('airtel/initiate')
-  @RequireMobileMoney()
+  @MobileMoneyPrompt('airtel')
   @Roles(...PAYMENT_ROUTE_ROLES)
   @ApiOperation({ summary: 'Initiate an Airtel Money payment' })
+  @ApiResponse({ status: 201, description: 'Created' })
+  @LegacyFinanceWriterRoute()
   airtel(@Body() dto: AirtelInitiateDto, @Req() req: RoleScopedRequest) {
     return this.service.airtelInitiate(
       req.user.sub,
@@ -104,6 +108,7 @@ export class PaymentsGatewayController {
   @ApiOperation({
     summary: 'Record a pending bank-transfer payment for an invoice',
   })
+  @LegacyFinanceWriterRoute(201)
   bankInitiate(@Body() dto: BankInitiateDto, @Req() req: RoleScopedRequest) {
     return this.bank.bankInitiate(
       req.user.sub,
@@ -121,6 +126,7 @@ export class PaymentsGatewayController {
     required: true,
     description: 'Client-generated UUID retained across retries of one refund',
   })
+  @LegacyFinanceWriterRoute(201)
   stripeRefund(@Body() dto: StripeRefundDto, @Req() req: RoleScopedRequest) {
     const operationId = refundOperationId(req);
     if (!operationId || !isUUID(operationId, '4')) {

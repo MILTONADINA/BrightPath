@@ -26,7 +26,9 @@
     "test:integration": "jest --config ./test/jest-integration.json",
     "test:e2e": "jest --config ./test/jest-e2e.json",
     "seed": "ts-node prisma/seed.ts",
-    "swagger:export": "npm run build && SWAGGER_EXPORT=true node dist/main"
+    "workflow-contract:export": "ts-node -T scripts/export-workflow-contract.ts",
+    "swagger:export": "npm run build && SWAGGER_EXPORT=true node dist/main",
+    "api-inventory:report": "ts-node --transpile-only scripts/api-authority-inventory-report.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.115.0",
@@ -188,7 +190,11 @@
         "branches": 81
       }
     },
-    "testEnvironment": "node"
+    "testEnvironment": "node",
+    "setupFiles": [
+      "<rootDir>/../test/support/api-replay-env.setup.ts"
+    ],
+    "workerIdleMemoryLimit": "2GB"
   },
   "prisma": {
     "seed": "ts-node prisma/seed.ts"

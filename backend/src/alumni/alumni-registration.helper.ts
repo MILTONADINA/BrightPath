@@ -1,5 +1,8 @@
 import { BadRequestException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
+import { recordAlumniOutcomesSignal } from '../alumni-outcomes/alumni-outcomes-scope.helper';
 
 /**
  * Columns present in the applied alumni_event_registrations contract.
@@ -15,6 +18,20 @@ export const ALUMNI_EVENT_REGISTRATION_LIVE_SELECT = {
   updated_at: true,
   tenant_id: true,
 } as const;
+
+/**
+ * Feature 49 FR-015: a capacity race keeps the existing reservations and
+ * answers an explicit CONFLICT (no attendance recorded for the loser), never
+ * a generic BadRequest. The message is unchanged for existing clients.
+ */
+export function alumniEventCapacityConflict(): DomainException {
+  recordAlumniOutcomesSignal('alumni_event_capacity_conflict_total', 'capacity');
+  return new DomainException(
+    ErrorCode.ALUMNI_EVENT_CAPACITY_CONFLICT,
+    'Event is at capacity',
+    { state: 'CONFLICT', attendance_recorded: false },
+  );
+}
 
 /**
  * R65: capacity-checked, dedup-safe, cancel-reactivating alumni-event
@@ -48,7 +65,7 @@ export async function registerForEventTx(
       where: { event_id: eventId, attendance_status: { not: 'cancelled' } },
     });
     if (active >= maxAttendees) {
-      throw new BadRequestException('Event is at capacity');
+      throw alumniEventCapacityConflict();
     }
   }
   if (existing) {

@@ -171,11 +171,14 @@ describe('resolvePlanInvoiceId', () => {
     ).resolves.toBe(INVOICE);
   });
 
-  it('treats a null invoice currency as the KES default, matching settlement', async () => {
+  it('FR-009: refuses a null invoice currency instead of reading it as KES', async () => {
     const tx = txWith({ id: INVOICE, currency: null });
     await expect(
       resolvePlanInvoiceId(tx, TENANT, STUDENT, INVOICE, 'KES', PLAN_TOTAL),
-    ).resolves.toBe(INVOICE);
+    ).rejects.toMatchObject({
+      code: 'FINANCE.CURRENCY.UNRESOLVED',
+      status: 422,
+    });
   });
 
   it('rejects a positive plan linked to a zero-total invoice', async () => {

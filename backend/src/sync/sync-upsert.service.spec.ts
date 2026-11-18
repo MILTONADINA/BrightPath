@@ -1,8 +1,19 @@
+import { DomainException as F25DomainException } from '../common/errors/domain.exception';
+import { ErrorCode as F25ErrorCode } from '../common/errors/error-codes';
+import {
+  classifyFiltered as f25Classify,
+  filterException as f25Filter,
+} from '../common/filters/error-envelope.fixture';
+import * as f25Policy from '../common/graph-native-offline-journeys-policy-helper';
 import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import { SyncUpsertService } from './sync-upsert.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { atTimestampVersion } from '../common/timestamp-version';
+import { ApiReplayPolicyByParam } from '../common/api-replay/api-replay-policy.decorator';
+import { FakeReplayDb } from '../common/api-replay/api-replay.spec-helper';
+import * as dispatchSpec from '../common/api-replay/api-replay-dispatch.spec-helper';
+import type { ReplaySemantic } from '../common/graph-api-replay-policy-helper';
 
 const U = {
   id: 'a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d',
@@ -93,7 +104,8 @@ describe('SyncUpsertService', () => {
       $queryRaw: jest
         .fn()
         .mockResolvedValue([
-          { id: U.assessment, status: 'draft', max_marks: 100 },
+          // FR-006 (feature 02): the locked parent carries its exact maximum.
+          { id: U.assessment, status: 'draft', max_marks: 100, max_marks_exact: '100.0000' },
         ]),
       attendance_records: {
         findFirst: jest.fn().mockResolvedValue(null),
@@ -144,6 +156,8 @@ describe('SyncUpsertService', () => {
       },
     };
     prisma = {
+      // FR-011 archive gate: no lifecycle transition => tenant not archived.
+      tenant_lifecycle_transitions: { findFirst: jest.fn().mockResolvedValue(null) },
       classes: {
         findFirst: jest.fn().mockResolvedValue({
           id: U.class,
@@ -1556,112 +1570,24 @@ describe('SyncUpsertService', () => {
     }
   });
 
-  // ---- clinic visits (offline nurse log) ----
-  const clinicRaw = () => ({
-    id: U.id,
-    student_id: U.student,
-    complaint: 'headache',
-    visit_date: '2026-06-09',
-    status: 'observation',
-  });
+  // ---- FR-009: clinic_visits has no offline/sync write path ----
+  const roundRaw = () => ({ id: U.id, checkpoint: 'Gate A', status: 'clear' });
 
-  it('creates an offline clinic visit (server-derived tenant + attended_by)', async () => {
-    const res = await service.upsert(
-      'clinic_visits' as any,
-      clinicRaw(),
-      USER,
-      TENANT,
-      NURSE,
-    );
-    expect(res.created).toBe(true);
-    const data = prisma.clinic_visits.create.mock.calls[0][0].data;
-    expect(data).toMatchObject({
+  it('FR-009 refuses an offline clinic-visit push for every role and writes nothing', async () => {
+    const raw = {
       id: U.id,
-      tenant_id: TENANT,
-      attended_by: USER,
       student_id: U.student,
       complaint: 'headache',
-    });
-  });
-
-  it('blocks a clinic visit whose student is not in the tenant', async () => {
-    prisma.students.findFirst.mockResolvedValue(null);
-    await expect(
-      service.upsert('clinic_visits' as any, clinicRaw(), USER, TENANT, NURSE),
-    ).rejects.toMatchObject({ code: ErrorCode.SYNC_DEPENDENCY_MISSING });
+      visit_date: '2026-06-09',
+      status: 'observation',
+    };
+    for (const roles of [NURSE, ['admin'], ['principal']]) {
+      await expect(
+        service.upsert('clinic_visits' as any, raw, USER, TENANT, roles),
+      ).rejects.toBeInstanceOf(BadRequestException);
+    }
     expect(prisma.clinic_visits.create).not.toHaveBeenCalled();
   });
-
-  it('keeps an existing clinic visit unchanged on a create-shaped replay', async () => {
-    prisma.clinic_visits.findFirst.mockResolvedValue({
-      id: U.id,
-      updated_at: new Date('2026-05-01T00:00:00Z'),
-    });
-    const res = await service.upsert(
-      'clinic_visits' as any,
-      clinicRaw(),
-      USER,
-      TENANT,
-      NURSE,
-    );
-    expect(res.created).toBe(false);
-    expect(prisma.clinic_visits.update).not.toHaveBeenCalled();
-    expect(prisma.clinic_visits.updateManyAndReturn).not.toHaveBeenCalled();
-  });
-
-  it('rejects a server-only field on a clinic visit (attended_by) — mass-assignment', async () => {
-    await expect(
-      service.upsert(
-        'clinic_visits' as any,
-        { ...clinicRaw(), attended_by: 'evil' },
-        USER,
-        TENANT,
-        NURSE,
-      ),
-    ).rejects.toBeInstanceOf(BadRequestException);
-  });
-
-  it('persists the on-device visit date/time (not the sync-time defaults)', async () => {
-    await service.upsert(
-      'clinic_visits' as any,
-      { ...clinicRaw(), visit_date: '2026-06-09', visit_time: '14:30' },
-      USER,
-      TENANT,
-      NURSE,
-    );
-    const data = prisma.clinic_visits.create.mock.calls[0][0].data;
-    expect(data.visit_date).toEqual(new Date('2026-06-09T00:00:00Z'));
-    expect(data.visit_time).toEqual(new Date('1970-01-01T14:30:00Z'));
-  });
-
-  it('rejects an old-client create without a visit date instead of guessing UTC day', async () => {
-    const { visit_date: _omitted, ...oldClientPayload } = clinicRaw();
-    await expect(
-      service.upsert(
-        'clinic_visits' as any,
-        oldClientPayload,
-        USER,
-        TENANT,
-        NURSE,
-      ),
-    ).rejects.toBeInstanceOf(BadRequestException);
-    expect(prisma.clinic_visits.create).not.toHaveBeenCalled();
-  });
-
-  it('rejects a clinic status outside the DB check constraint (treated)', async () => {
-    await expect(
-      service.upsert(
-        'clinic_visits' as any,
-        { ...clinicRaw(), status: 'treated' },
-        USER,
-        TENANT,
-        NURSE,
-      ),
-    ).rejects.toBeInstanceOf(BadRequestException);
-  });
-
-  // ---- security rounds (offline patrol log) ----
-  const roundRaw = () => ({ id: U.id, checkpoint: 'Gate A', status: 'clear' });
 
   it('creates an offline security round (server-derived tenant + officer)', async () => {
     const res = await service.upsert(
@@ -1833,19 +1759,6 @@ describe('SyncUpsertService', () => {
     expect(tx.attendance_records.create).not.toHaveBeenCalled();
   });
 
-  it('rejects a clinic-visit upsert from a SECURITY officer (CLINIC_ROLES excludes security)', async () => {
-    await expect(
-      service.upsert(
-        'clinic_visits' as any,
-        clinicRaw(),
-        USER,
-        TENANT,
-        SECURITY,
-      ),
-    ).rejects.toBeInstanceOf(ForbiddenException);
-    expect(prisma.clinic_visits.create).not.toHaveBeenCalled();
-  });
-
   it('rejects a security-round upsert from a TEACHER (POST /security-ops/rounds is security/admin/principal)', async () => {
     await expect(
       service.upsert('security_rounds' as any, roundRaw(), USER, TENANT, [
@@ -1862,18 +1775,6 @@ describe('SyncUpsertService', () => {
       ]),
     ).rejects.toBeInstanceOf(ForbiddenException);
     expect(prisma.security_rounds.create).not.toHaveBeenCalled();
-  });
-
-  it('lets ADMIN push a clinic visit (CLINIC_ROLES includes admin)', async () => {
-    const res = await service.upsert(
-      'clinic_visits' as any,
-      clinicRaw(),
-      USER,
-      TENANT,
-      ['admin'],
-    );
-    expect(res.created).toBe(true);
-    expect(prisma.clinic_visits.create).toHaveBeenCalled();
   });
 
   // ---- security-round per-record ownership on UPDATE (MED) ----
@@ -1922,3 +1823,115 @@ describe('SyncUpsertService', () => {
     ).rejects.toBeInstanceOf(BadRequestException);
   });
 });
+
+describe('feature 25 native offline journeys anchors', () => {
+  it('primitive: BP-BLUEPRINT-0390-AC-001: Make the provider succeed while the response is lost', () => {
+    const r = f25Filter(
+      new F25DomainException(F25ErrorCode.IDEMPOTENCY_OUTCOME_INDETERMINATE, 'x'),
+    );
+    const failure = f25Classify(r);
+    expect(failure.client_transition).toBe('check_result');
+    expect(f25Policy.intentTransitionAfterFailure(failure, 1, 8).next_action).toBe(
+      'wait_for_reconciliation',
+    );
+    const identity = {
+      intent_id: 'i-1',
+      idempotency_key: 'k-1',
+      effect_ids: ['e-1'],
+      reconciliation_id: 'r-1',
+    };
+    const plan = f25Policy.retryPlanAfterLostResponse(identity, true);
+    expect(plan.new_request_key).toBe(false);
+    expect(f25Policy.identityRetained(identity, plan.identity)).toBe(true);
+  });
+});
+
+// ── BPB-API-REPLAY (feature 56) — declared replay semantics ─────────────
+
+/**
+ * One POST route that dispatches four operations by a path parameter, one per
+ * replay semantic. The transport method is identical for all of them; only the
+ * declared operation decides what a replay does.
+ */
+class OneMethodFourSemanticsController {
+  @ApiReplayPolicyByParam({
+    param: 'operation',
+    operations: {
+      create: {
+        catalogueOperationId: 'TEST.SYNC.CREATE',
+        semantic: 'CREATE',
+        schoolScoped: true,
+        digestVersion: 1,
+      },
+      replace: {
+        catalogueOperationId: 'TEST.SYNC.AGGREGATE_REPLACE',
+        semantic: 'AGGREGATE_REPLACE',
+        schoolScoped: true,
+        digestVersion: 1,
+        baseVersionFields: ['_base_updated_at'],
+      },
+      append: {
+        catalogueOperationId: 'TEST.SYNC.APPEND',
+        semantic: 'APPEND',
+        schoolScoped: true,
+        digestVersion: 1,
+      },
+      provider: {
+        catalogueOperationId: 'TEST.SYNC.PROVIDER_EFFECT',
+        semantic: 'PROVIDER_EFFECT',
+        schoolScoped: true,
+        digestVersion: 1,
+      },
+    },
+  })
+  create(): void {}
+}
+
+async function replayAfterLostResponse(operation: string) {
+  const db = new FakeReplayDb();
+  const i = dispatchSpec.interceptor(db);
+  const send = () => {
+    const req = dispatchSpec.request({
+      method: 'POST',
+      params: { operation },
+    } as never);
+    const { context } = dispatchSpec.httpContext(
+      req,
+      OneMethodFourSemanticsController,
+    );
+    const { next } = dispatchSpec.effectHandler(req);
+    return dispatchSpec.run(i, context, next);
+  };
+  db.killAfterCommit = true;
+  await send().catch(() => undefined);
+  const outcome = await send().then(
+    () => 'RETURN_STORED',
+    (e: unknown) => (e as DomainException).code,
+  );
+  return { outcome, effects: db.businessIntents.size };
+}
+
+describe('BPB-API-REPLAY sync replay semantics', () => {
+  it('BPB-API-REPLAY primitive BP-BLUEPRINT-0392-AC-001 create, replace, append and provider effects each follow their declared replay policy over the same method', async () => {
+    const expected: Array<[string, ReplaySemantic, string]> = [
+      ['create', 'CREATE', 'RETURN_STORED'],
+      ['replace', 'AGGREGATE_REPLACE', 'RETURN_STORED'],
+      ['append', 'APPEND', 'RETURN_STORED'],
+      [
+        'provider',
+        'PROVIDER_EFFECT',
+        ErrorCode.IDEMPOTENCY_EFFECT_INDETERMINATE,
+      ],
+    ];
+    for (const [operation, , outcome] of expected) {
+      const result = await replayAfterLostResponse(operation);
+      // Every class commits exactly one effect; the replay outcome is the
+      // declared semantic's, never the transport method's.
+      expect(result).toEqual({ outcome, effects: 1 });
+    }
+  });
+});
+
+// The sync intent routes' replay declaration (feature 57 routes, feature 56
+// semantics) is proved in sync-intent-replay-policy.spec.ts; the legacy
+// POST /sync/:table no longer writes (RELEASE.OPERATION.DISABLED).

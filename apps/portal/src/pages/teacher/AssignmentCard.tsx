@@ -28,12 +28,12 @@ interface Assignment {
   id: string;
   title: string;
   status: AssignmentStatus;
-  due_date: string;
-  total_points: number;
+  due_date: string | null;
+  total_points?: number;
   submission_count?: number;
   graded_count?: number;
-  course?: { id?: string; name?: string };
-  class_section?: { name?: string };
+  course?: { id?: string; name?: string } | null;
+  class_section?: { name?: string } | null;
 }
 
 function getStatusBadge(status: AssignmentStatus) {
@@ -86,12 +86,14 @@ export function AssignmentCard({ assignment, onPublish, onClose, onDelete }: Ass
                 {assignment.course?.name}
               </Box>
               <span>{assignment.class_section?.name}</span>
-              <Box component="span" sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                <CalendarTodayIcon sx={{ height: 12, width: 12 }} />
-                Due:{" "}
-                {format(new Date(assignment.due_date), "MMM d, yyyy")}
-              </Box>
-              <span>{assignment.total_points} points</span>
+              {assignment.due_date && (
+                <Box component="span" sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                  <CalendarTodayIcon sx={{ height: 12, width: 12 }} />
+                  Due:{" "}
+                  {format(new Date(assignment.due_date), "MMM d, yyyy")}
+                </Box>
+              )}
+              {assignment.total_points !== undefined && <span>{assignment.total_points} points</span>}
             </Box>
 
             {assignment.submission_count !== undefined && (

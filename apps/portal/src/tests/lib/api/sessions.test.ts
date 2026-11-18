@@ -646,7 +646,7 @@ describe('Sessions API', () => {
         resolved: false,
       });
       expect(events).toHaveLength(101);
-      expect(events.at(-1)).toEqual(olderCritical);
+      expect(events[events.length - 1]).toEqual(olderCritical);
       expect(mockGet).toHaveBeenNthCalledWith(2, '/security/audit-logs', {
         params: { limit: 100, resolved: false, after: 'older' },
       });

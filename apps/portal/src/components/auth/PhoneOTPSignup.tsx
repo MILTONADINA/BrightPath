@@ -86,7 +86,7 @@ export function PhoneOTPSignup() {
         // (audit MED crypto-secrets: replaced non-CSPRNG Math.random()).
         const password = crypto.randomUUID();
 
-        const authData = await signUpWithPhone({
+        await signUpWithPhone({
           email: email || `${phoneNumber.replace(/\D/g, "")}@temp.local`,
           password,
           fullName: form.getValues("fullName"),
@@ -94,20 +94,18 @@ export function PhoneOTPSignup() {
           phoneVerified: true,
         });
 
-        if (authData.user) {
-          // Phone verification is recorded at sign-up (phoneVerified: true) and
-          // stamped server-side by /auth/otp/verify after the real OTP
-          // challenge — no separate mark-verified call (audit MED
-          // auth-control-bypass).
-          setStep("complete");
-          toast({
-            title: "Account created",
-            description: "Your phone has been verified successfully",
-          });
+        // Phone verification is recorded at sign-up (phoneVerified: true) and
+        // stamped server-side by /auth/otp/verify after the real OTP
+        // challenge — no separate mark-verified call (audit MED
+        // auth-control-bypass).
+        setStep("complete");
+        toast({
+          title: "Account created",
+          description: "Your phone has been verified successfully",
+        });
 
-          // Redirect to onboarding
-          setTimeout(() => { void navigate("/onboarding/welcome"); /* void: router navigation does not reject unhandled */ }, 1500);
-        }
+        // Redirect to onboarding
+        setTimeout(() => { void navigate("/onboarding/welcome"); /* void: router navigation does not reject unhandled */ }, 1500);
       } else {
         throw new Error(result.error || "Invalid code");
       }

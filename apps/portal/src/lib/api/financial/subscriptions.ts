@@ -235,15 +235,19 @@ export async function updateSubscriptionInvoice(
   await backendApi.patch(`/finance/invoices/${invoiceId}`, params);
 }
 
+export interface OrganizationBillingContact {
+  name: string;
+  email: string;
+  phone?: string;
+}
+
 export async function fetchOrganizationBillingContact(
   orgId: string,
-): Promise<{ name: string; email: string; phone?: string } | null> {
+): Promise<OrganizationBillingContact | null> {
   try {
-    const { data } = await backendApi.get<{
-      name: string;
-      email: string;
-      phone?: string;
-    }>(`/finance/organizations/${orgId}/billing-contact`);
+    const { data } = await backendApi.get<OrganizationBillingContact>(
+      `/finance/organizations/${orgId}/billing-contact`,
+    );
     return data;
   } catch (error) {
     if ((error as { response?: { status?: number } })?.response?.status === 404) return null;

@@ -144,7 +144,7 @@ describe('applyPaymentToInvoiceRun — cross-entity guards (R44)', () => {
     );
   });
 
-  it('applies when student and currency match (null currency treated as KES)', async () => {
+  it('FR-009: refuses a null currency instead of treating it as a default', async () => {
     const tx = makeTx(
       { id: 'p1', student_id: 'A', currency: null, amount: 100 },
       {
@@ -156,8 +156,12 @@ describe('applyPaymentToInvoiceRun — cross-entity guards (R44)', () => {
         status: 'sent',
       },
     );
-    const ok = await applyPaymentToInvoiceRun(tx, base);
-    expect(ok).toBe(true);
+    await expect(applyPaymentToInvoiceRun(tx, base)).rejects.toMatchObject({
+      code: 'FINANCE.CURRENCY.UNRESOLVED',
+      status: 422,
+    });
+    expect(tx.payments.updateMany).not.toHaveBeenCalled();
+    expect(tx.invoices.updateMany).not.toHaveBeenCalled();
   });
 
   it('rejects a payment snapshot changed after the auto-match strategy read', async () => {

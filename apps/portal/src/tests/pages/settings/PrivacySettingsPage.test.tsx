@@ -155,29 +155,30 @@ describe('PrivacySettingsPage', () => {
     const findDeleteBtn = () =>
       screen
         .getAllByRole('button')
-        .find((b) => b.textContent === 'Erase my account data') as HTMLButtonElement;
+        .find((b) => b.textContent === 'Request erasure') as HTMLButtonElement;
     expect(findDeleteBtn().disabled).toBe(true);
     const input = screen.getByTestId('input') as HTMLInputElement;
     fireEvent.change(input, { target: { value: 'REQUEST ACCOUNT ERASURE' } });
     expect(findDeleteBtn().disabled).toBe(false);
   });
 
-  it('describes the canonical transaction as immediate erasure', () => {
+  it('DEC-ERASURE describes a reviewed request, never an immediate erasure', () => {
     wrap(<PrivacySettingsPage />);
     const description = screen.getByText(
-      'This permanently erases or anonymises the personal data linked to your account and revokes your access immediately.'
+      'Your school will review it. If they approve, your personal details are removed and you lose access to your account.'
     );
     expect(description).toBeVisible();
-    expect(description).not.toHaveTextContent(/within 30 days|administrative follow-up/i);
+    expect(screen.getByText(/Nothing is deleted until they approve it/)).toBeVisible();
+    expect(document.body).not.toHaveTextContent(/immediate|cannot be undone|erase data permanently|within 30 days/i);
   });
 
   it('uses the canonical transactional self-erasure route', async () => {
-    backendPost.mockResolvedValueOnce({ data: { success: true, message: 'Data erasure completed' } });
+    backendPost.mockResolvedValueOnce({ data: { success: true, status: 'pending_review', caseRef: 'case-1' } });
     wrap(<PrivacySettingsPage />);
     fireEvent.change(screen.getByTestId('input'), {
       target: { value: 'REQUEST ACCOUNT ERASURE' },
     });
-    fireEvent.click(screen.getByText('Erase data permanently'));
+    fireEvent.click(screen.getByText('Send request'));
 
     await waitFor(() =>
       expect(backendPost).toHaveBeenCalledWith('/gdpr/me/data-erasure', {
@@ -185,7 +186,7 @@ describe('PrivacySettingsPage', () => {
       })
     );
     expect(toastSuccess).toHaveBeenCalledWith(
-      'Data erasure completed'
+      'Request sent. Your school will review it.'
     );
   });
 });

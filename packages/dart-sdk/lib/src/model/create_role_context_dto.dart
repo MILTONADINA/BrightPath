@@ -13,7 +13,6 @@ part 'create_role_context_dto.g.dart';
 /// Properties:
 /// * [userId] - User ID
 /// * [role] - Role name
-/// * [tenantId] - Tenant ID
 /// * [organizationId] - Destination organization for the role grant
 /// * [department] - Department context
 /// * [title] - Title context
@@ -27,10 +26,6 @@ abstract class CreateRoleContextDto
   /// Role name
   @BuiltValueField(wireName: r'role')
   String get role;
-
-  /// Tenant ID
-  @BuiltValueField(wireName: r'tenant_id')
-  String? get tenantId;
 
   /// Destination organization for the role grant
   @BuiltValueField(wireName: r'organization_id')
@@ -83,13 +78,6 @@ class _$CreateRoleContextDtoSerializer
       object.role,
       specifiedType: const FullType(String),
     );
-    if (object.tenantId != null) {
-      yield r'tenant_id';
-      yield serializers.serialize(
-        object.tenantId,
-        specifiedType: const FullType(String),
-      );
-    }
     if (object.organizationId != null) {
       yield r'organization_id';
       yield serializers.serialize(
@@ -151,13 +139,6 @@ class _$CreateRoleContextDtoSerializer
             specifiedType: const FullType(String),
           ) as String;
           result.role = valueDes;
-          break;
-        case r'tenant_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
-          result.tenantId = valueDes;
           break;
         case r'organization_id':
           final valueDes = serializers.deserialize(

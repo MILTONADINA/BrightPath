@@ -3,16 +3,14 @@
  */
 
 import { z } from "zod";
+import { normalizePlainText } from "./plain-text";
 
 /**
- * Sanitize string input by removing potentially harmful characters
+ * Plain-text normalisation (Feature 79 FR-006/FR-007): trim plus control-
+ * character removal. No lossy regex stripping; React encodes on render.
  */
 export function sanitizeString(input: string): string {
-  return input
-    .trim()
-    .replace(/[<>]/g, "") // Remove < and > to prevent HTML injection
-    .replace(/javascript:/gi, "") // Remove javascript: protocol
-    .replace(/on\w+=/gi, ""); // Remove event handlers like onclick=
+  return normalizePlainText(input);
 }
 
 /**

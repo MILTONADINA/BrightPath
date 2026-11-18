@@ -9,6 +9,7 @@ import {
   MinLength,
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { IsFreeFormAddress } from '../../common/ux/family-label.decorator';
 
 export enum GuardianTitle {
   Mr = 'Mr',
@@ -96,11 +97,14 @@ export class CreateGuardianDto {
   email?: string;
 
   @ApiPropertyOptional({
+    maxLength: 500,
     description: 'Physical address',
     example: '456 Moi Avenue, Nairobi',
   })
   @IsString()
   @IsOptional()
+  @MaxLength(500)
+  @IsFreeFormAddress()
   address?: string;
 
   @ApiPropertyOptional({
@@ -164,11 +168,13 @@ export class CreateGuardianDto {
   national_id?: string;
 
   @ApiPropertyOptional({
+    maxLength: 2048,
     description: 'Profile photo URL',
     example: 'https://storage.example.com/photos/guardian.jpg',
   })
   @IsString()
   @IsOptional()
+  @MaxLength(2048)
   photo_url?: string;
 
   @ApiPropertyOptional({

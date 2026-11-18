@@ -63,7 +63,8 @@ export function LanguagesTabContent({
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
             <Label>Default Language:</Label>
-            <select
+            <Box
+              component="select"
               value={defaultLanguage}
               onChange={(e) => onDefaultLanguageChange(e.target.value)}
               sx={{ border: 1, borderColor: 'divider', borderRadius: 1, px: 1.5, py: 0.5 }}
@@ -71,7 +72,7 @@ export function LanguagesTabContent({
               {languages.filter(l => l.is_enabled).map(l => (
                 <option key={l.code} value={l.code}>{l.name} ({l.native_name})</option>
               ))}
-            </select>
+            </Box>
           </Box>
 
           <Table>

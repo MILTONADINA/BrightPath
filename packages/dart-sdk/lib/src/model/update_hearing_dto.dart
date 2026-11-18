@@ -15,8 +15,6 @@ part 'update_hearing_dto.g.dart';
 /// * [hearingDate] - Hearing date
 /// * [venue] - Hearing venue
 /// * [panelMembers] - Panel members (array of names/roles)
-/// * [decision] - Decision
-/// * [decisionRationale] - Decision rationale
 @BuiltValue()
 abstract class UpdateHearingDto
     implements Built<UpdateHearingDto, UpdateHearingDtoBuilder> {
@@ -31,14 +29,6 @@ abstract class UpdateHearingDto
   /// Panel members (array of names/roles)
   @BuiltValueField(wireName: r'panel_members')
   BuiltList<String>? get panelMembers;
-
-  /// Decision
-  @BuiltValueField(wireName: r'decision')
-  String? get decision;
-
-  /// Decision rationale
-  @BuiltValueField(wireName: r'decision_rationale')
-  String? get decisionRationale;
 
   UpdateHearingDto._();
 
@@ -85,20 +75,6 @@ class _$UpdateHearingDtoSerializer
       yield serializers.serialize(
         object.panelMembers,
         specifiedType: const FullType(BuiltList, [FullType(String)]),
-      );
-    }
-    if (object.decision != null) {
-      yield r'decision';
-      yield serializers.serialize(
-        object.decision,
-        specifiedType: const FullType(String),
-      );
-    }
-    if (object.decisionRationale != null) {
-      yield r'decision_rationale';
-      yield serializers.serialize(
-        object.decisionRationale,
-        specifiedType: const FullType(String),
       );
     }
   }
@@ -148,20 +124,6 @@ class _$UpdateHearingDtoSerializer
             specifiedType: const FullType(BuiltList, [FullType(String)]),
           ) as BuiltList<String>;
           result.panelMembers.replace(valueDes);
-          break;
-        case r'decision':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
-          result.decision = valueDes;
-          break;
-        case r'decision_rationale':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
-          result.decisionRationale = valueDes;
           break;
         default:
           unhandled.add(key);

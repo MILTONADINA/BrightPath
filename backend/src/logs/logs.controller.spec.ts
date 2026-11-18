@@ -174,9 +174,11 @@ describe('LogsController', () => {
 
         expect({ debug, log: info, warn }[method]).toHaveBeenCalledWith(
           `[frontend:u1] reset https://app.example.test/reset?token=[redacted]&lang=sw for [redacted-email]`,
+          // Feature 08 FR-008: the whole value of a sensitive key
+          // (authorization, email) is dropped, not just its token shape.
           {
-            authorization: 'Bearer [redacted]',
-            nested: { email: '[redacted-email]' },
+            authorization: '[redacted]',
+            nested: { email: '[redacted]' },
           },
         );
       },

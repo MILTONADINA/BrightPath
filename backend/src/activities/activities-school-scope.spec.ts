@@ -39,6 +39,8 @@ function makePrisma(roleRows: unknown[]) {
     activity_sessions: {
       findFirst: jest.fn().mockResolvedValue({
         id: 's1',
+        // FR-008: a session row always carries its leaf school.
+        organization_id: SCHOOL_A,
         session_time: null,
         duration_minutes: null,
         status: 'scheduled',
@@ -141,7 +143,12 @@ describe('activities school scope (INV-TENANCY-002)', () => {
       expect(where).toEqual(
         expect.objectContaining({
           tenant_id: TENANT,
-          extra_curricular_activities: schoolAActivityPredicate,
+          // The session's own leaf and its activity's tenant + leaf (FR-008).
+          ...schoolAActivityPredicate,
+          extra_curricular_activities: {
+            tenant_id: TENANT,
+            ...schoolAActivityPredicate,
+          },
         }),
       );
     });
@@ -156,7 +163,12 @@ describe('activities school scope (INV-TENANCY-002)', () => {
         expect.objectContaining({
           id: 's1',
           tenant_id: TENANT,
-          extra_curricular_activities: schoolAActivityPredicate,
+          // The session's own leaf and its activity's tenant + leaf (FR-008).
+          ...schoolAActivityPredicate,
+          extra_curricular_activities: {
+            tenant_id: TENANT,
+            ...schoolAActivityPredicate,
+          },
         }),
       );
     });
@@ -169,7 +181,12 @@ describe('activities school scope (INV-TENANCY-002)', () => {
 
       expect(prisma.activity_sessions.findFirst.mock.calls[0][0].where).toEqual(
         expect.objectContaining({
-          extra_curricular_activities: schoolAActivityPredicate,
+          // The session's own leaf and its activity's tenant + leaf (FR-008).
+          ...schoolAActivityPredicate,
+          extra_curricular_activities: {
+            tenant_id: TENANT,
+            ...schoolAActivityPredicate,
+          },
         }),
       );
     });
@@ -207,7 +224,12 @@ describe('activities school scope (INV-TENANCY-002)', () => {
         expect.objectContaining({
           id: 's1',
           tenant_id: TENANT,
-          extra_curricular_activities: schoolAActivityPredicate,
+          // The session's own leaf and its activity's tenant + leaf (FR-008).
+          ...schoolAActivityPredicate,
+          extra_curricular_activities: {
+            tenant_id: TENANT,
+            ...schoolAActivityPredicate,
+          },
         }),
       );
     });

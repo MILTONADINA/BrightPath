@@ -12,7 +12,6 @@ import {
   fetchStaffById,
   createStaff,
   updateStaff,
-  deleteStaff,
   getStaffStatistics,
   type StaffListParams,
   type CreateStaffPayload,
@@ -137,36 +136,3 @@ export function useUpdateStaff() {
   });
 }
 
-export function useDeleteStaff() {
-  const queryClient = useQueryClient();
-  const { profile } = useAuth();
-
-  return useMutation({
-    mutationFn: async (id: string) => {
-      if (!profile?.id || !profile?.tenant_id) throw new Error('Not authenticated');
-
-      await requirePermission(profile.id, 'delete', 'staff', id);
-
-      const result = await deleteStaff(id);
-
-      await logAuditEvent({
-        userId: profile.id,
-        tenantId: profile.tenant_id,
-        action: 'staff.deleted',
-        entityType: 'staff',
-        entityId: id,
-        details: { deleted: true },
-      });
-
-      return result;
-    },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: staffKeys.all });
-      void invalidateStaffPageStats(queryClient);
-      toast.success('Staff member deleted successfully');
-    },
-    onError: (error: Error) => {
-      toast.error(`Failed to delete staff: ${error.message}`);
-    },
-  });
-}

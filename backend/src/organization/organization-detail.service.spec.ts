@@ -1,3 +1,10 @@
+import { ForbiddenException as F62Forbidden } from '@nestjs/common';
+import {
+  INSTITUTION_AUTHORITY_OPERATIONS as F62OPS,
+  overrideInstitutionAuthorityForTest as f62OverrideAuthority,
+} from '../common/capabilities/institution-model-authority.capabilities';
+import { OrganizationNetworkReportsService as F62NetworkReportsService } from './organization-network-reports.service';
+import * as F62A from './organization-authority.spec-fixture';
 import { Test, TestingModule } from '@nestjs/testing';
 import { OrganizationDetailService } from './organization-detail.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -396,4 +403,82 @@ describe('OrganizationDetailService', () => {
       expect(mockPrisma.schools.findFirst).not.toHaveBeenCalled();
     });
   });
+});
+
+// ── Feature 62 D3 anchor (features/feature-62-institution-model.md) ──────────
+// A group-root administrator holding no leaf grant: the school directory read
+// of this service refuses the leaf (its scope check binds the literal leaf
+// id), and the feature-62 network report returns no operational row. With an
+// explicit grant on one leaf, only that leaf appears, per currency.
+// Written, not run.
+it('BP-BLUEPRINT-0501-001 BP-BLUEPRINT-0501-AC-001: A group-root admin without a leaf grant sees only authorized scopes', async () => {
+  const ADMIN = '8c000000-0000-4000-8000-000000000001';
+  const prisma = {
+    profiles: { findUnique: jest.fn() },
+    schools: {
+      findFirst: jest.fn().mockResolvedValue({ organization_id: F62A.LEAF_A }),
+    },
+    guardians: { findMany: jest.fn().mockResolvedValue([]) },
+  };
+  const detail = new OrganizationDetailService(prisma as unknown as PrismaService);
+
+  await expect(
+    detail.getSchoolParents(ADMIN, 'school-a', F62A.TENANT, {
+      tenantWide: false,
+      organizationIds: [F62A.GROUP_ROOT],
+    }),
+  ).rejects.toBeInstanceOf(F62Forbidden);
+  expect(prisma.guardians.findMany).not.toHaveBeenCalled();
+  expect(prisma.schools.findFirst).toHaveBeenCalledWith({
+    where: { id: 'school-a', tenant_id: F62A.TENANT },
+    select: { organization_id: true },
+  });
+
+  await expect(
+    detail.getSchoolParents(ADMIN, 'school-a', F62A.TENANT, {
+      tenantWide: false,
+      organizationIds: [F62A.LEAF_A],
+    }),
+  ).resolves.toEqual([]);
+  const guardianWhere = prisma.guardians.findMany.mock.calls[0][0].where;
+  expect(guardianWhere).toMatchObject({
+    tenant_id: F62A.TENANT,
+    student_guardians: {
+      some: {
+        tenant_id: F62A.TENANT,
+        students: { tenant_id: F62A.TENANT, organization_id: F62A.LEAF_A },
+      },
+    },
+  });
+
+  const restore = f62OverrideAuthority({ [F62OPS.NETWORK_REPORT_READ]: ['org_admin'] });
+  try {
+    const authority = F62A.createAuthorityPrisma();
+    F62A.grantRole(authority, ADMIN, F62A.GROUP_ROOT, 'org_admin');
+    F62A.grantRole(authority, ADMIN, null, 'org_admin');
+    const reports = new F62NetworkReportsService(authority);
+    const actor = { tenantId: F62A.TENANT, userId: ADMIN };
+
+    const none = await reports.report(actor, {});
+    expect(none.data).toEqual([]);
+    expect(none.meta.total).toBe(0);
+    expect(authority.invoices.groupBy).not.toHaveBeenCalled();
+
+    F62A.grantRole(authority, ADMIN, F62A.LEAF_A, 'org_admin');
+    const one = await reports.report(actor, {});
+    expect(one.data.map((row: { organization_id: string }) => row.organization_id)).toEqual([
+      F62A.LEAF_A,
+    ]);
+    const where = authority.invoices.groupBy.mock.calls[0][0].where;
+    expect(where).toEqual({
+      tenant_id: F62A.TENANT,
+      organization_id: { in: [F62A.LEAF_A] },
+      deleted_at: null,
+    });
+    await expect(
+      reports.report(actor, { organization_id: F62A.LEAF_B }),
+    ).resolves.toMatchObject({ data: [] });
+  } finally {
+    restore();
+  }
 });

@@ -159,8 +159,9 @@ describe('cross-domain query DTO transform contracts', () => {
       limit: '45',
       status: 'sent',
     });
+    // CLAUDE.md / API_DESIGN_SPEC: list pages are capped at 100.
     const sms = plainToInstance(SmsMessagesQueryDto, {
-      limit: '500',
+      limit: '100',
       status: 'delivered',
       recipientType: 'guardian',
     });
@@ -173,12 +174,20 @@ describe('cross-domain query DTO transform contracts', () => {
     });
 
     expect(communication.limit).toBe(45);
-    expect(sms.limit).toBe(500);
+    expect(sms.limit).toBe(100);
     expect(owner.limit).toBe(80);
     expect(profile.limit).toBe(90);
     for (const dto of [communication, sms, owner, profile]) {
       expect(validateSync(dto)).toHaveLength(0);
     }
+    const oversizedSms = plainToInstance(SmsMessagesQueryDto, {
+      limit: '500',
+      status: 'delivered',
+    });
+    expect(oversizedSms.limit).toBe(500);
+    expect(validateSync(oversizedSms).map((e) => e.property)).toEqual([
+      'limit',
+    ]);
   });
 
   it('materializes and validates each nested parent consent decision', () => {

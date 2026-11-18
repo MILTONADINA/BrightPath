@@ -161,7 +161,16 @@ async function currentEntityStillReadable(
   return false;
 }
 
-/** Revalidate current role, organization, and object access for every hint. */
+/**
+ * Revalidate current role, organization, and object access for every hint.
+ *
+ * Feature 26 US-26.5 (BP-BLUEPRINT-0125-R02, BP-BLUEPRINT-0410): every poll on
+ * every instance re-reads role rows (loadEventFeedRoleRows) and the current
+ * resource relationship from the database; nothing here is cached in process,
+ * and the stored `payload` is never consulted for authority. Session
+ * revocation is re-checked per request by SupabaseStrategy (isSessionRevoked).
+ * An entity type without a current-relationship resolver is denied.
+ */
 export async function authorizedEventRows(
   prisma: PrismaService,
   principal: EventFeedPrincipal,

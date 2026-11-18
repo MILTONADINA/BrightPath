@@ -1,90 +1,83 @@
-import 'package:brightpath/core/offline/sync_queue.dart';
-import 'package:brightpath/features/attendance/screens/attendance_models.dart';
+// Feature 01 FR-002 (BP-ATTENDANCE-CAPTURE-001): the online effect is one
+// indivisible configured-session commit, and a lost response never becomes a
+// partial or queued write: the marks stay on screen and a retry replays the
+// SAME intent, so the server can deduplicate it.
+import 'package:brightpath/features/attendance/data/attendance_configured_roster.dart';
 import 'package:brightpath/features/attendance/screens/attendance_save_service.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const _tenant = '10000000-0000-4000-8000-000000000001';
-const _teacher = '20000000-0000-4000-8000-000000000002';
-const _classId = '30000000-0000-4000-8000-000000000003';
+const _session = '30000000-0000-4000-8000-000000000003';
 const _presentStudent = '50000000-0000-4000-8000-000000000005';
 const _absentStudent = '60000000-0000-4000-8000-000000000006';
+const _commitPath = '/attendance/configured-sessions/$_session/commits';
 
-const _roster = [
-  AttendanceStudent(
-    id: _presentStudent,
-    name: 'First student',
-    admissionNumber: 'FIRST',
+const _roster = ConfiguredAttendanceRoster(
+  session: ConfiguredAttendanceSession(
+    id: _session,
+    rosterVersion: 4,
+    policyVersionId: 'policy-1',
+    status: 'open',
   ),
-  AttendanceStudent(
-    id: _absentStudent,
-    name: 'Second student',
-    admissionNumber: 'SECOND',
-  ),
-];
+  entries: [
+    ConfiguredRosterEntry(learnerId: _presentStudent, status: 'UNMARKED'),
+    ConfiguredRosterEntry(learnerId: _absentStudent, status: 'UNMARKED'),
+  ],
+  enabledStatuses: ['present', 'absent', 'excused'],
+);
+
+const _marks = {_presentStudent: 'present', _absentStudent: 'absent'};
 
 void main() {
   test('the online effect is one indivisible full-roster request', () async {
     final posts = <Map<String, dynamic>>[];
-    final queued = <SyncOperation>[];
     final result = await AttendanceSaveService.withDeps(
-      apiPost: (path, body) async {
-        expect(path, '/sync/record/attendance_records');
+      post: (path, body) async {
+        expect(path, _commitPath);
         posts.add(body);
+        return {'effect_id': 'effect-1'};
       },
       isOnline: () => true,
-      enqueueSync: (operation) async => queued.add(operation),
-      tenantIdProvider: () => _tenant,
-      userIdProvider: () => _teacher,
-      loadedCalendarDay: '2026-08-14',
-    ).save(
-      classId: _classId,
-      students: _roster,
-      attendance: const {
-        _presentStudent: 'present',
-        _absentStudent: 'absent',
-      },
-    );
+    ).save(roster: _roster, attendance: _marks, intentId: 'intent-1');
 
     expect(result.success, isTrue);
     expect(posts, hasLength(1));
-    expect(posts.single['entries'], [
-      {'student_id': _presentStudent, 'status': 'present'},
-      {'student_id': _absentStudent, 'status': 'absent'},
+    expect(posts.single['marks'], [
+      {'learner_id': _presentStudent, 'status': 'PRESENT'},
+      {'learner_id': _absentStudent, 'status': 'ABSENT'},
     ]);
-    expect(queued, isEmpty);
   });
 
-  test('a lost atomic response queues exactly the same full roster', () async {
-    Map<String, dynamic>? attempted;
-    final queued = <SyncOperation>[];
-    final result = await AttendanceSaveService.withDeps(
-      apiPost: (path, body) async {
-        attempted = Map<String, dynamic>.from(body);
-        throw DioException(
-          requestOptions: RequestOptions(path: path),
-          type: DioExceptionType.connectionError,
-        );
+  test('a lost atomic response is retried as exactly the same full roster',
+      () async {
+    final attempts = <Map<String, dynamic>>[];
+    var dropNext = true;
+    final service = AttendanceSaveService.withDeps(
+      post: (path, body) async {
+        attempts.add(Map<String, dynamic>.from(body));
+        if (dropNext) {
+          dropNext = false;
+          throw DioException(
+            requestOptions: RequestOptions(path: path),
+            type: DioExceptionType.connectionError,
+          );
+        }
+        return {'effect_id': 'effect-1'};
       },
       isOnline: () => true,
-      enqueueSync: (operation) async => queued.add(operation),
-      tenantIdProvider: () => _tenant,
-      userIdProvider: () => _teacher,
-      loadedCalendarDay: '2026-08-14',
-    ).save(
-      classId: _classId,
-      students: _roster,
-      attendance: const {
-        _presentStudent: 'present',
-        _absentStudent: 'absent',
-      },
     );
 
-    expect(result.success, isTrue);
-    expect(result.savedOffline, isTrue);
-    expect(queued, hasLength(1));
-    expect(queued.single.data, attempted);
-    expect(queued.single.tenantId, _tenant);
-    expect(queued.single.userId, _teacher);
+    final lost =
+        await service.save(roster: _roster, attendance: _marks, intentId: 'i');
+    expect(lost.success, isFalse);
+    expect(lost.savedOffline, isFalse);
+    expect(lost.errorMessage, attendanceConnectionLostMessage);
+
+    final retried =
+        await service.save(roster: _roster, attendance: _marks, intentId: 'i');
+    expect(retried.success, isTrue);
+    expect(attempts, hasLength(2));
+    expect(attempts.last, attempts.first);
+    expect(attempts.first['intent_id'], 'i');
   });
 }

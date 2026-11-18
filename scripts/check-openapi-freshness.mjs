@@ -77,10 +77,9 @@ export async function checkOpenapiFreshness(repoRoot = scriptRoot) {
             incremental: false,
           },
           include: [resolve(backendRoot, 'src/**/*.ts')],
-          exclude: [
-            resolve(backendRoot, 'src/**/*.spec.ts'),
-            resolve(backendRoot, 'src/**/*.spec-helper.ts'),
-          ],
+          // No `exclude` here: an own `exclude` REPLACES the inherited one, which
+          // pulled test fixtures (jest globals) into the production export build.
+          // tsconfig.build.json's list is inherited and resolved from its own dir.
         },
         null,
         2,
@@ -97,11 +96,12 @@ export async function checkOpenapiFreshness(repoRoot = scriptRoot) {
         cwd: backendRoot,
         env: {
           ...process.env,
-          // Node applies the LAST --max-old-space-size it sees, so the 6 GB
-          // cap goes after any inherited NODE_OPTIONS and cannot be lowered.
+          // Node applies the LAST --max-old-space-size it sees, so the 12 GB
+          // floor goes after any inherited NODE_OPTIONS and cannot be lowered.
+          // The all-features backend (97 feature specs) exhausts 6 GB.
           NODE_OPTIONS: [
             process.env.NODE_OPTIONS,
-            '--max-old-space-size=6144',
+            '--max-old-space-size=12288',
           ]
             .filter(Boolean)
             .join(' '),
@@ -132,6 +132,7 @@ export async function checkOpenapiFreshness(repoRoot = scriptRoot) {
         SUPABASE_SERVICE_ROLE_KEY: 'openapi-export-placeholder',
         SUPABASE_JWT_SECRET: 'openapi-export-placeholder-secret-32-characters',
         ENCRYPTION_KEY: 'openapi-export-placeholder-key-32-characters',
+        EVENT_FEED_CURSOR_SECRET: 'openapi-export-placeholder-cursor-secret-32ch',
         FRONTEND_URL: 'http://localhost:8080',
         API_PUBLIC_URL: 'https://brightpath-backend-delta.vercel.app',
       },

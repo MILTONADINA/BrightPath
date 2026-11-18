@@ -3,21 +3,17 @@
  * Manage staff members and departments
  */
 
-import { useState } from "react";
 import PeopleIcon from "@mui/icons-material/People";
 import { ErrorState } from "@/components/shared/ErrorState";
-import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import BusinessIcon from "@mui/icons-material/Business";
 import PersonAddIcon from "@mui/icons-material/PersonAdd";
-import DeleteIcon from "@mui/icons-material/Delete";
 import CircularProgress from "@mui/material/CircularProgress";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useStaff, useDepartments, useStaffStats, useDeleteStaff } from "@/hooks/queries/useStaff";
+import { useStaff, useDepartments, useStaffStats } from "@/hooks/queries/useStaff";
 import { formatDbDate } from "@/lib/db-calendar-date";
 
 import Box from "@mui/material/Box";
@@ -34,9 +30,6 @@ export default function StaffDashboard() {
   const { data: staff, isLoading: staffLoading, error: staffError } = useStaff();
   const { data: departments, isLoading: departmentsLoading, error: departmentsError } = useDepartments();
   const { data: stats, isLoading: staffStatsLoading, error: statsError } = useStaffStats(); // Renamed isLoading to staffStatsLoading to avoid conflict
-  const deleteStaff = useDeleteStaff();
-  // Guard the destructive delete behind an explicit confirmation step.
-  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
 
   // Use a fallback or remove deptLoading if not available
   const isLoading = staffLoading || departmentsLoading || staffStatsLoading; // Combined all relevant loading states
@@ -109,7 +102,7 @@ export default function StaffDashboard() {
             <CardContent>
               {typedStaff.length > 0 ? (
                 <Table>
-                  <TableHeader><TableRow><TableHead>Name</TableHead><TableHead>Email</TableHead><TableHead>Department</TableHead><TableHead>Hire Date</TableHead><TableHead sx={{ textAlign: 'center' }}>Status</TableHead><TableHead sx={{ textAlign: 'center' }}>Actions</TableHead></TableRow></TableHeader>
+                  <TableHeader><TableRow><TableHead>Name</TableHead><TableHead>Email</TableHead><TableHead>Department</TableHead><TableHead>Hire Date</TableHead><TableHead sx={{ textAlign: 'center' }}>Status</TableHead></TableRow></TableHeader>
                   <TableBody>
                     {typedStaff.slice(0, 15).map((s) => (
                       <TableRow key={s.id}>
@@ -118,11 +111,6 @@ export default function StaffDashboard() {
                         <TableCell>{s.department?.name || "-"}</TableCell>
                         <TableCell>{s.hire_date ? formatDbDate(s.hire_date, "MMM d, yyyy") : "-"}</TableCell>
                         <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[s.employment_status || "active"] || "outline"}>{s.employment_status || "active"}</Badge></TableCell>
-                        <TableCell sx={{ textAlign: 'center' }}>
-                          <Button size="sm" variant="outline" onClick={() => setPendingDeleteId(s.id)} sx={{ color: 'error.main' }}>
-                            <DeleteIcon sx={{ height: 16, width: 16 }} />
-                          </Button>
-                        </TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
@@ -156,19 +144,6 @@ export default function StaffDashboard() {
           </Card>
         </TabsContent>
       </Tabs>
-
-      <ConfirmDialog
-        open={pendingDeleteId !== null}
-        onOpenChange={(open) => { if (!open) setPendingDeleteId(null); }}
-        title="Remove staff member?"
-        description="This will permanently remove this staff member. This action cannot be undone."
-        confirmText="Delete"
-        variant="destructive"
-        onConfirm={() => {
-          if (pendingDeleteId) deleteStaff.mutate(pendingDeleteId);
-          setPendingDeleteId(null);
-        }}
-      />
     </Box>
   );
 }

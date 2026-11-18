@@ -13,6 +13,7 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
+vi.mock('@/components/tenancy-lifecycle/TenantRestrictedBanner', () => ({ TenantRestrictedBanner: () => null }));
 vi.mock('@/components/pwa/PWAInstallPrompt', () => ({
   PWAInstallPrompt: ({ children, ...props }: any) => <div data-testid="pwainstallprompt" {...props}>{children}</div>
 }));

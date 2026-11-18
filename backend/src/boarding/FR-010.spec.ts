@@ -1,0 +1,216 @@
+import 'reflect-metadata';
+import {
+  ExecutionContext,
+  RequestMethod,
+  ServiceUnavailableException,
+  Type,
+} from '@nestjs/common';
+import {
+  METHOD_METADATA,
+  MODULE_METADATA,
+  PATH_METADATA,
+} from '@nestjs/common/constants';
+import { Reflector } from '@nestjs/core';
+import { BoardingModule } from './boarding.module';
+import {
+  BOARDING_RELEASE_INVENTORY,
+  boardingReleaseOperationKey,
+  type BoardingReleaseHttpMethod,
+} from './boarding-release-inventory.helper';
+import { ReleaseAdmissionGuard } from '../common/guards/release-admission.guard';
+import { RELEASE_AUTHORITY_PROBE_KEY } from '../common/decorators/release-authority-probe.decorator';
+
+/**
+ * FR-010 (BP-RELEASE-AC-001, SC-006): while FIRST_SCHOOL_PORTAL_V1 enables no
+ * boarding operation, no boarding route has a reachable success path in a
+ * release-restricted runtime, and the inventory is closed over every compiled
+ * boarding route (legacy `/boarding/**`, catering and mess included).
+ */
+
+const TENANT = '10000000-0000-4000-8000-000000000001';
+
+interface DiscoveredRoute {
+  controllerClass: Type<unknown>;
+  controller: string;
+  handler: string;
+  method: BoardingReleaseHttpMethod;
+  path: string;
+  fn: (...args: unknown[]) => unknown;
+}
+
+function asArray(value: unknown): string[] {
+  if (value === undefined) return [''];
+  return Array.isArray(value) ? value.map(String) : [String(value)];
+}
+
+function joinPath(...parts: string[]): string {
+  return parts
+    .flatMap((part) => part.split('/'))
+    .filter((segment) => segment.length > 0)
+    .join('/');
+}
+
+function boardingControllers(): Type<unknown>[] {
+  return (Reflect.getMetadata(MODULE_METADATA.CONTROLLERS, BoardingModule) ??
+    []) as Type<unknown>[];
+}
+
+function discoverRoutes(): DiscoveredRoute[] {
+  const routes: DiscoveredRoute[] = [];
+  for (const controllerClass of boardingControllers()) {
+    const prefixes = asArray(
+      Reflect.getMetadata(PATH_METADATA, controllerClass),
+    );
+    const prototype = controllerClass.prototype as Record<string, unknown>;
+    for (const handler of Object.getOwnPropertyNames(prototype)) {
+      if (handler === 'constructor') continue;
+      const fn = prototype[handler];
+      if (typeof fn !== 'function') continue;
+      const methodValue = Reflect.getMetadata(METHOD_METADATA, fn) as
+        | RequestMethod
+        | undefined;
+      if (methodValue === undefined) continue;
+      const method = RequestMethod[methodValue] as BoardingReleaseHttpMethod;
+      for (const prefix of prefixes) {
+        for (const sub of asArray(Reflect.getMetadata(PATH_METADATA, fn))) {
+          routes.push({
+            controllerClass,
+            controller: controllerClass.name,
+            handler,
+            method,
+            path: joinPath(prefix, sub),
+            fn: fn as (...args: unknown[]) => unknown,
+          });
+        }
+      }
+    }
+  }
+  return routes;
+}
+
+function contextFor(route: DiscoveredRoute): ExecutionContext {
+  return {
+    getHandler: () => route.fn,
+    getClass: () => route.controllerClass,
+    getType: () => 'http',
+    switchToHttp: () => ({
+      getRequest: () => ({
+        method: route.method,
+        url: `/${route.path}`,
+        user: { tenant_id: TENANT, sub: 'actor-1' },
+        organizationScope: { tenantWide: false, organizationIds: ['org-a'] },
+      }),
+      getResponse: () => ({}),
+      getNext: () => undefined,
+    }),
+  } as unknown as ExecutionContext;
+}
+
+describe('FR-010 boarding release inventory and denial proof', () => {
+  const originalEnvironment = { ...process.env };
+  const routes = discoverRoutes();
+
+  afterEach(() => {
+    process.env = { ...originalEnvironment };
+  });
+
+  it('discovers routes from every BoardingModule controller', () => {
+    const controllersWithRoutes = new Set(routes.map((r) => r.controller));
+    for (const controller of boardingControllers()) {
+      expect(controllersWithRoutes.has(controller.name)).toBe(true);
+    }
+    expect(routes.length).toBeGreaterThan(0);
+  });
+
+  it('the compiled boarding route set equals the frozen inventory exactly', () => {
+    const discovered = routes.map(boardingReleaseOperationKey).sort();
+    const inventoried = BOARDING_RELEASE_INVENTORY.map(
+      boardingReleaseOperationKey,
+    ).sort();
+
+    expect(new Set(discovered).size).toBe(discovered.length);
+    expect(new Set(inventoried).size).toBe(inventoried.length);
+    expect(discovered).toEqual(inventoried);
+  });
+
+  it('includes the legacy /boarding/** dormitory, catering and mess routes', () => {
+    const paths = new Set(BOARDING_RELEASE_INVENTORY.map((op) => op.path));
+    for (const legacy of [
+      'boarding/dormitories',
+      'boarding/rooms',
+      'boarding/allocations',
+      'boarding/hostels',
+      'boarding/mess-bills',
+      'boarding/catering/meal-plans',
+      'boarding/warden/allocations',
+    ]) {
+      expect(paths.has(legacy)).toBe(true);
+    }
+  });
+
+  it('marks every inventoried operation disabled and is frozen', () => {
+    expect(Object.isFrozen(BOARDING_RELEASE_INVENTORY)).toBe(true);
+    for (const operation of BOARDING_RELEASE_INVENTORY) {
+      expect(operation.admission).toBe('disabled');
+      expect(Object.isFrozen(operation)).toBe(true);
+    }
+    expect(() =>
+      (BOARDING_RELEASE_INVENTORY as unknown as unknown[]).push({}),
+    ).toThrow(TypeError);
+  });
+
+  it('no boarding controller or handler carries the release-authority probe marker', () => {
+    for (const route of routes) {
+      expect(
+        Reflect.getMetadata(RELEASE_AUTHORITY_PROBE_KEY, route.fn),
+      ).toBeUndefined();
+      expect(
+        Reflect.getMetadata(RELEASE_AUTHORITY_PROBE_KEY, route.controllerClass),
+      ).toBeUndefined();
+    }
+  });
+
+  it.each([
+    [{ NODE_ENV: 'production', VERCEL: '1' }],
+    [{ NODE_ENV: 'production' }],
+    [{ NODE_ENV: 'test', VERCEL: '1' }],
+  ])(
+    'ReleaseAdmissionGuard denies every inventoried handler with a typed tenant-free 503 in %o',
+    (environment) => {
+      process.env = { ...originalEnvironment, ...environment };
+      delete process.env.VERCEL_ENV;
+      if (!('VERCEL' in environment)) delete process.env.VERCEL;
+      const guard = new ReleaseAdmissionGuard(new Reflector());
+
+      for (const route of routes) {
+        let thrown: unknown;
+        try {
+          guard.canActivate(contextFor(route));
+        } catch (error) {
+          thrown = error;
+        }
+        expect(thrown).toBeInstanceOf(ServiceUnavailableException);
+        const exception = thrown as ServiceUnavailableException;
+        expect(exception.getStatus()).toBe(503);
+        const body = exception.getResponse() as Record<string, unknown>;
+        expect(body.code).toBe('RELEASE_AUTHORITY_UNAVAILABLE');
+        expect(Object.keys(body).sort()).toEqual(
+          ['code', 'error', 'message', 'statusCode'].sort(),
+        );
+        const serialized = JSON.stringify(body);
+        expect(serialized).not.toContain(TENANT);
+        expect(serialized).not.toContain('org-a');
+        expect(serialized).not.toContain('actor-1');
+        expect(serialized).not.toMatch(/tenant_id|organization_id/);
+      }
+    },
+  );
+
+  it('exposes no field or function that could admit an operation', () => {
+    for (const operation of BOARDING_RELEASE_INVENTORY) {
+      expect(Object.keys(operation).sort()).toEqual(
+        ['admission', 'controller', 'handler', 'method', 'path'].sort(),
+      );
+    }
+  });
+});

@@ -8,7 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { AttendanceRecord } from "@/lib/api/student-portal";
-import { format, isWeekend } from "date-fns";
+import { format } from "date-fns";
 import Box from "@mui/material/Box";
 import { attendanceStatusLabel, getStatusIcon } from "@/pages/student/AttendanceCalendar.helpers";
 import { dbDateLabel, localDateLabel } from "@/lib/db-calendar-date";
@@ -67,8 +67,6 @@ export function ChildAttendanceCalendar({
               {/* Calendar days */}
               {calendarDays.map((date) => {
                 const attendance = getAttendanceForDate(date);
-                const _isWeekendDay = isWeekend(date);
-                const _isFuture = date > new Date();
 
                 return (
                   <div key={date.toISOString()}>

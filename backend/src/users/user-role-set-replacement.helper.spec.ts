@@ -1,6 +1,7 @@
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { replaceUserRoleSet } from './user-role-set-replacement.helper';
+import { roleRemovalTxModels } from './users-assurance.spec-helper';
 
 const inputFor = (
   prisma: PrismaService,
@@ -36,6 +37,8 @@ describe('replaceUserRoleSet W010 serialization', () => {
           Prisma.TransactionIsolationLevel.Serializable;
         const run = async () =>
           callback({
+            // Removal ends assurance (F42 FR-016) and bumps authority (F36).
+            ...roleRemovalTxModels(),
             $executeRaw: jest.fn().mockResolvedValue(1),
             profiles: {
               findFirst: jest.fn().mockResolvedValue({ id: 'target-1' }),

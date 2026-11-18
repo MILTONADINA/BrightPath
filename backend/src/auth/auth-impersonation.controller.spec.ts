@@ -5,6 +5,12 @@ import { ImpersonationService } from './impersonation.service';
 import { ImpersonationAuditService } from './impersonation-audit.service';
 import { SupabaseGuard } from './supabase.guard';
 import { RolesGuard } from './roles.guard';
+import { GUARDS_METADATA } from '@nestjs/common/constants';
+import { validateSync } from 'class-validator';
+import { plainToInstance } from 'class-transformer';
+import { RequireIdempotencyKeyGuard } from './security-principal-threat.helper';
+import { ImpersonationLogsQueryDto, StartImpersonationDto } from './dto/auth.dto';
+import { EndImpersonationDto } from './dto/impersonation-end.dto';
 
 describe('AuthImpersonationController', () => {
   let controller: AuthImpersonationController;
@@ -169,5 +175,93 @@ describe('AuthImpersonationController', () => {
       ).rejects.toBeInstanceOf(UnauthorizedException);
       expect(impersonation.startImpersonation).not.toHaveBeenCalled();
     });
+  });
+});
+
+/**
+ * FR-011 (BP-BLUEPRINT-0421-001): start and end of a support elevation are
+ * sensitive mutations, so an Idempotency-Key is mandatory (the shared
+ * IdempotencyInterceptor then replays duplicates and answers
+ * IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST); the logs list is bounded.
+ */
+describe('FR-011 support elevation mutations are idempotent and bounded', () => {
+  const ctx = (headers: Record<string, unknown>) =>
+    ({
+      switchToHttp: () => ({ getRequest: () => ({ headers }) }),
+    }) as never;
+
+  it.each(['startImpersonation', 'endImpersonation'] as const)(
+    '%s requires the Idempotency-Key guard',
+    (method) => {
+      const guards = Reflect.getMetadata(
+        GUARDS_METADATA,
+        AuthImpersonationController.prototype[method],
+      ) as unknown[];
+      expect(guards).toContain(RequireIdempotencyKeyGuard);
+    },
+  );
+
+  it('log-action and reads do not demand a key they never needed', () => {
+    const guards = Reflect.getMetadata(
+      GUARDS_METADATA,
+      AuthImpersonationController.prototype.getImpersonationLogs,
+    ) as unknown[];
+    expect(guards).not.toContain(RequireIdempotencyKeyGuard);
+  });
+
+  it('refuses a missing, malformed or duplicated key with AUTH.IDEMPOTENCY_KEY.REQUIRED', () => {
+    const guard = new RequireIdempotencyKeyGuard();
+    for (const headers of [
+      {},
+      { 'idempotency-key': 'short' },
+      { 'idempotency-key': 'has spaces in it' },
+      { 'idempotency-key': ['k-00000001', 'k-00000002'] },
+      { 'idempotency-key': 'x'.repeat(256) },
+    ]) {
+      expect(() => guard.canActivate(ctx(headers))).toThrow(
+        expect.objectContaining({
+          status: 400,
+          response: expect.objectContaining({
+            code: 'AUTH.IDEMPOTENCY_KEY.REQUIRED',
+          }),
+        }),
+      );
+    }
+    expect(guard.canActivate(ctx({ 'idempotency-key': 'start-7f3a9c21' }))).toBe(true);
+    expect(guard.canActivate(ctx({ 'x-idempotency-key': 'end-7f3a9c21' }))).toBe(true);
+  });
+
+  it('caps the impersonation logs page at 100', () => {
+    const errors = (limit: unknown) =>
+      validateSync(plainToInstance(ImpersonationLogsQueryDto, { limit }), {
+        whitelist: true,
+        forbidNonWhitelisted: true,
+      });
+    expect(errors(100)).toHaveLength(0);
+    expect(errors(101).map((e) => e.property)).toEqual(['limit']);
+    expect(errors(0).map((e) => e.property)).toEqual(['limit']);
+  });
+
+  it('end notes are bounded', () => {
+    const errors = validateSync(
+      plainToInstance(EndImpersonationDto, {
+        notes: 'n'.repeat(2001),
+        intent_id: '7c9e6679-7425-40de-944b-e07fc1f90ae7',
+      }),
+    );
+    expect(errors.map((e) => e.property)).toEqual(['notes']);
+  });
+
+  it('FR-011 start and end bodies require a UUID v4 intent_id', () => {
+    const endErrors = validateSync(plainToInstance(EndImpersonationDto, {}));
+    expect(endErrors.map((e) => e.property)).toEqual(['intent_id']);
+    const startErrors = validateSync(
+      plainToInstance(StartImpersonationDto, {
+        targetUserId: '7c9e6679-7425-40de-944b-e07fc1f90ae7',
+        reason: 'support ticket',
+        intent_id: 'not-a-uuid',
+      }),
+    );
+    expect(startErrors.map((e) => e.property)).toEqual(['intent_id']);
   });
 });

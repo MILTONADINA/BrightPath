@@ -58,8 +58,8 @@ import ApplicationDialog from '@/components/secondary/ApplicationDialog';
 import { EMPTY_APPLICATION_FORM, COUNTRY_OPTIONS, type ApplicationFormData } from '@/components/secondary/ApplicationDialog.types';
 
 const mockStudents = [
-  { id: 's1', tenantId: 't1', firstName: 'Alice', lastName: 'Kamau' },
-  { id: 's2', tenantId: 't1', firstName: 'Bob', lastName: 'Otieno' },
+  { id: 's1', first_name: 'Alice', last_name: 'Kamau' },
+  { id: 's2', first_name: 'Bob', last_name: 'Otieno' },
 ];
 
 const defaultFormData: ApplicationFormData = EMPTY_APPLICATION_FORM('2025-01-01');

@@ -1,12 +1,4 @@
-import {
-  Controller,
-  Post,
-  Body,
-  Req,
-  UseGuards,
-  HttpCode,
-  HttpStatus,
-} from '@nestjs/common';
+import { Controller, Post, Body, Req, UseGuards, HttpCode, HttpStatus } from '@nestjs/common';
 import {
   ApiTags,
   ApiOperation,
@@ -29,21 +21,26 @@ import {
 } from './dto';
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
+import { quarantinedConfirmation } from './files-download.helper';
+import { UploadAdmissionGuard } from '../common/guards/upload-admission.guard';
+import { LegacyFilePath } from '../common/decorators/legacy-file-path.decorator';
+import { DurableProcessAdmissionGuard as Admission, DurableProcessOperation as Op } from '../common/durable-process/durable-process-admission.guard';
 
 @ApiTags('Files')
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('files')
-@UseGuards(SupabaseGuard, RolesGuard)
+// FR-018: release admission runs before authentication on every route.
+@UseGuards(Admission, SupabaseGuard, RolesGuard)
 export class FilesController {
   constructor(private readonly filesService: FilesService) {}
 
-  // ──────────────────────────────────────────────
-  // POST /api/v1/files/upload-url
-  // ──────────────────────────────────────────────
-
   @Post('upload-url')
+  @Op('file.legacy.upload-url')
+  @UseGuards(UploadAdmissionGuard)
+  // FR-003: superseded by POST /files/reservations; closed, never reopened.
+  @LegacyFilePath()
   @ApiSyncReplayIdentity()
   @HttpCode(HttpStatus.OK)
   @Roles(
@@ -79,14 +76,19 @@ export class FilesController {
   ): Promise<UploadUrlResponseDto> {
     const tenantId = requireTenantId(req.user?.tenant_id);
     const userId = requireActorId(req.user?.sub);
-    return this.filesService.requestUploadUrl(dto, tenantId, userId);
+    return this.filesService.requestUploadUrl(
+      dto,
+      tenantId,
+      userId,
+      req.userRoles ?? [],
+    );
   }
 
-  // ──────────────────────────────────────────────
-  // POST /api/v1/files/confirm
-  // ──────────────────────────────────────────────
-
   @Post('confirm')
+  @Op('file.legacy.confirm')
+  @UseGuards(UploadAdmissionGuard)
+  // FR-003: superseded by POST /files/reservations/:id/confirm.
+  @LegacyFilePath()
   @ApiSyncReplayIdentity()
   @HttpCode(HttpStatus.CREATED)
   @Roles(
@@ -106,18 +108,22 @@ export class FilesController {
   @ApiOperation({
     summary: 'Confirm a completed file upload',
     description:
-      'After the client has uploaded the file to the presigned URL, call this endpoint to verify the file exists in storage and register its metadata.',
+      'FR-012: send the reservation intentId only; the server resolves the object path from the tenant- and school-scoped reservation. A differing legacy path is refused. The file lands in quarantine.',
   })
   @ApiResponse({
     status: 201,
-    description: 'File upload confirmed and metadata stored',
+    description: 'Upload confirmed into QUARANTINED state (never USABLE)',
     type: FileResponseDto,
   })
   @ApiResponse({ status: 400, description: 'Validation failed' })
-  @ApiResponse({ status: 403, description: 'Path does not belong to tenant' })
+  @ApiResponse({
+    status: 403,
+    description:
+      'Client path differs from the reservation, or a sensitive document binding needs an attachment authorization',
+  })
   @ApiResponse({
     status: 404,
-    description: 'File not found in storage — upload may not have completed',
+    description: 'Reservation or stored object not found for this caller',
   })
   async confirmUpload(
     @Body() dto: ConfirmUploadDto,
@@ -125,20 +131,15 @@ export class FilesController {
   ): Promise<FileResponseDto> {
     const tenantId = requireTenantId(req.user?.tenant_id);
     const userId = requireActorId(req.user?.sub);
-
-    // The client sends the real file name / MIME / size in ConfirmUploadDto;
-    // fall back to deriving the name from the path. The service additionally
-    // reconciles MIME/size against the actual storage object metadata.
-    const pathParts = dto.path.split('/');
-    const filenameFromPath = pathParts[pathParts.length - 1] ?? 'unknown';
-
-    return this.filesService.confirmUpload(
+    // FR-008 (features 54/73): QUARANTINED, never USABLE, no read capability.
+    const confirmed = await this.filesService.confirmUpload(
       dto,
       tenantId,
       userId,
-      dto.fileName ?? filenameFromPath,
+      dto.fileName ?? 'unknown',
       dto.mimeType ?? 'application/octet-stream',
       dto.sizeBytes ?? 0,
     );
+    return quarantinedConfirmation(confirmed);
   }
 }

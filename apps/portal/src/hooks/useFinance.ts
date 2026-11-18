@@ -180,3 +180,6 @@ export function usePayments(options?: { status?: string, method?: string; limit?
     error: failure.suppressQueryError ? null : query.error,
   };
 }
+
+/** Student-filterable invoice list (canonical implementation lives in useFees). */
+export { useInvoices } from '@/hooks/useFees/invoices-payments';

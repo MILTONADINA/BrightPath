@@ -6,19 +6,15 @@
 import { ErrorState } from "@/components/shared/ErrorState";
 import PaymentIcon from "@mui/icons-material/Payment";
 import TrendingUpIcon from "@mui/icons-material/TrendingUp";
-import CheckCircleIcon from "@mui/icons-material/CheckCircle";
-import ErrorIcon from "@mui/icons-material/Error";
 import CircularProgress from "@mui/material/CircularProgress";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+
+/** One row of the payment-method table; the amount stays the backend's exact decimal, formatted. */
+type PaymentMethodRow = { key: string; method: string; amount: string; count: number };
+import { useTheme } from "@mui/material/styles";
+import { Bar, BarChart, ResponsiveContainer, XAxis, YAxis } from "recharts";
+import { ChartWithTable, StatusChip } from "@/components/ux";
 import { usePaymentAnalytics } from "@/hooks/usePaymentAnalytics";
 import { useTenantConfig } from "@/hooks/useTenantConfig";
 import { formatCurrency as formatMoneyByCode } from "@/lib/utils";
@@ -27,6 +23,7 @@ import Box from "@mui/material/Box";
 
 export default function PaymentAnalytics() {
 
+  const theme = useTheme();
   const { data: metrics, isLoading, error } = usePaymentAnalytics();
   const { formatCurrency: formatTenantMoney } = useTenantConfig();
 
@@ -38,10 +35,22 @@ export default function PaymentAnalytics() {
       ? formatMoneyByCode(amount, metrics.currency)
       : formatTenantMoney(amount);
 
+  // Amounts are decimal strings in ONE currency (narrowed server-side); the
+  // chart draws transaction counts, so no money value is converted to float.
+  const methodRows: PaymentMethodRow[] = (metrics?.payment_method_breakdown ?? []).map((m, index) => ({
+    key: `${m.method}-${index}`,
+    method: m.method,
+    amount: formatCurrency(m.amount),
+    count: Number(m.count) || 0,
+  }));
+  const methodSummary = methodRows
+    .map((r) => `${r.method}: ${r.count} transactions, ${r.amount}`)
+    .join('; ');
+
   if (isLoading) {
     return (
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
-        <CircularProgress size={32} sx={{ color: 'primary.main' }} />
+        <CircularProgress size={32} sx={{ color: 'primary.main' }} aria-label="Loading payment analytics" />
       </Box>
     );
   }
@@ -68,7 +77,7 @@ export default function PaymentAnalytics() {
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Revenue</CardTitle>
-            <PaymentIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
+            <PaymentIcon aria-hidden="true" sx={{ height: 16, width: 16, color: 'text.secondary' }} />
           </CardHeader>
           <CardContent>
             <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
@@ -81,7 +90,7 @@ export default function PaymentAnalytics() {
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Pending</CardTitle>
-            <TrendingUpIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
+            <TrendingUpIcon aria-hidden="true" sx={{ height: 16, width: 16, color: 'text.secondary' }} />
           </CardHeader>
           <CardContent>
             <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
@@ -93,11 +102,10 @@ export default function PaymentAnalytics() {
 
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Overdue</CardTitle>
-            <ErrorIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
+            <StatusChip tone="error" label="Overdue" size="small" />
           </CardHeader>
           <CardContent>
-            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'error.main' }}>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
               {formatCurrency(metrics?.total_overdue ?? "0.00")}
             </Box>
             <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Past due invoices</Box>
@@ -106,11 +114,10 @@ export default function PaymentAnalytics() {
 
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Collection Rate</CardTitle>
-            <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
+            <StatusChip tone="info" label="Collection Rate" size="small" />
           </CardHeader>
           <CardContent>
-            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'success.main' }}>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
               {(metrics?.collection_rate ?? 0).toFixed(1)}%
             </Box>
             <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Collected vs invoiced</Box>
@@ -118,41 +125,38 @@ export default function PaymentAnalytics() {
         </Card>
       </Box>
 
-      {/* Payment Method Breakdown */}
+      {/* Payment Method Breakdown (FR-001: the chart always has its table) */}
       <Card>
         <CardHeader>
-          <CardTitle>Payment Methods</CardTitle>
           <CardDescription>Revenue breakdown by payment method</CardDescription>
         </CardHeader>
         <CardContent>
-          {metrics?.payment_method_breakdown && metrics.payment_method_breakdown.length > 0 ? (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Method</TableHead>
-                  <TableHead sx={{ textAlign: 'right' }}>Amount</TableHead>
-                  <TableHead sx={{ textAlign: 'center' }}>Transactions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {metrics.payment_method_breakdown.map((method, index) => (
-                  <TableRow key={method.method + index}>
-                    <TableCell sx={{ fontWeight: 500, textTransform: 'capitalize' }}>
-                      {method.method}
-                    </TableCell>
-                    <TableCell sx={{ textAlign: 'right' }}>
-                      {formatCurrency(method.amount)}
-                    </TableCell>
-                    <TableCell sx={{ textAlign: 'center' }}>
-                      {method.count}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+          {methodRows.length > 0 ? (
+            <ChartWithTable<PaymentMethodRow>
+              title="Payment Methods"
+              summary={methodSummary}
+              chart={
+                <Box sx={{ width: '100%', height: 240 }}>
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={methodRows}>
+                      <XAxis dataKey="method" />
+                      <YAxis allowDecimals={false} />
+                      <Bar dataKey="count" fill={theme.palette.primary.main} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </Box>
+              }
+              columns={[
+                { key: 'method', label: 'Method' },
+                { key: 'amount', label: 'Amount', numeric: true },
+                { key: 'count', label: 'Transactions', numeric: true },
+              ]}
+              rows={methodRows}
+              rowKey={(r) => r.key}
+            />
           ) : (
             <Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}>
-              <PaymentIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} />
+              <PaymentIcon aria-hidden="true" sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} />
               <p>No payment data available</p>
               <Box component="p" sx={{ fontSize: '0.875rem', mt: 1 }}>
                 Payment transactions will appear here once processed

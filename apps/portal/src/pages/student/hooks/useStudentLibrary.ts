@@ -5,7 +5,7 @@
 import { useState, useMemo } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useLibraryBooks } from "@/hooks/useLibrary";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { studentPortalService } from "@/lib/api/student-portal";
 import { toast } from "sonner";
 import { formatDbDate } from "@/lib/db-calendar-date";
@@ -34,7 +34,6 @@ export function useStudentLibrary() {
   const { profile, user } = useAuth();
   const { locale } = useTenantConfig();
   const today = tenantToday(locale.timezone);
-  const _queryClient = useQueryClient();
 
   // UI state
   const [searchQuery, setSearchQuery] = useState("");
@@ -90,15 +89,24 @@ export function useStudentLibrary() {
   // Transform books to add availability and digital flags
   const booksWithDetails = useMemo(() => {
     if (!books) return [];
-    return books.map((book) => ({
-      ...book,
-      is_available: (book.available_copies || book.copies_available || 0) > 0,
-      is_digital:
-        !!book.resource_url ||
-        book.resource_type === "ebook" ||
-        book.resource_type === "pdf" ||
-        book.resource_type === "video",
-    })) as BookWithDetails[];
+    return books.map((book): BookWithDetails => {
+      // Digital-resource fields are not on the /library/books contract; read
+      // them only if a row actually carries them.
+      const resourceUrl: unknown = Reflect.get(book, "resource_url");
+      const resourceType: unknown = Reflect.get(book, "resource_type");
+      const availableCopies: unknown = Reflect.get(book, "available_copies");
+      return {
+        ...book,
+        resource_url: typeof resourceUrl === "string" ? resourceUrl : null,
+        resource_type: typeof resourceType === "string" ? resourceType : null,
+        is_available: ((typeof availableCopies === "number" ? availableCopies : 0) || book.copies_available || 0) > 0,
+        is_digital:
+          (typeof resourceUrl === "string" && resourceUrl !== "") ||
+          resourceType === "ebook" ||
+          resourceType === "pdf" ||
+          resourceType === "video",
+      };
+    });
   }, [books]);
 
   const physicalBooks = useMemo(() => {
@@ -112,7 +120,7 @@ export function useStudentLibrary() {
   const categories = useMemo(() => {
     if (!booksWithDetails) return [];
     const cats = [
-      ...new Set(booksWithDetails.map((b) => b.category).filter(Boolean)),
+      ...new Set(booksWithDetails.map((b) => b.category).filter((c): c is string => !!c)),
     ];
     return cats.sort();
   }, [booksWithDetails]);

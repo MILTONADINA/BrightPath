@@ -11,6 +11,27 @@ type Identity = {
   fresh: boolean;
 };
 
+/**
+ * LB-08-MATRIX-QUESTIONS (DECIDED-PENDING-EVIDENCE) and FR-018: no consent or
+ * authority is inferred. Emergency-contact and pickup are written true only
+ * when the import row states them explicitly as boolean true; anything else
+ * (absent, null, a string such as "yes") writes false. The column defaults are
+ * not changed here, and an existing link's flags are never widened on update.
+ */
+export function explicitLinkFlags(row: unknown): {
+  is_emergency_contact: boolean;
+  can_pickup: boolean;
+} {
+  const flags = (row ?? {}) as {
+    is_emergency_contact?: unknown;
+    can_pickup?: unknown;
+  };
+  return {
+    is_emergency_contact: flags.is_emergency_contact === true,
+    can_pickup: flags.can_pickup === true,
+  };
+}
+
 async function resolveIdentity(
   tx: Tx,
   tenantId: string,
@@ -234,8 +255,7 @@ export function commitGuardianImport(input: {
           guardian_id: guardianId,
           relationship: dto.relationship.trim(),
           is_primary_contact: true,
-          is_emergency_contact: true,
-          can_pickup: true,
+          ...explicitLinkFlags(dto),
         },
         update: {
           relationship: dto.relationship.trim(),

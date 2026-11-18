@@ -3,6 +3,7 @@
 //
 
 // ignore_for_file: unused_element
+import 'package:built_collection/built_collection.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -13,6 +14,13 @@ part 'create_asset_category_dto.g.dart';
 /// Properties:
 /// * [categoryName] - Category name
 /// * [description] - Category description
+/// * [assetClassCode] - Asset class (closed vocabulary)
+/// * [measureUnit] - Unit of measure
+/// * [valuationCurrency] - ISO-4217 valuation currency
+/// * [maintenanceRule] - Maintenance / inspection rule
+/// * [dataClass] - Data classification of the category
+/// * [effectiveFrom] - Effective window start (date)
+/// * [effectiveTo] - Effective window end (exclusive date)
 @BuiltValue()
 abstract class CreateAssetCategoryDto
     implements Built<CreateAssetCategoryDto, CreateAssetCategoryDtoBuilder> {
@@ -23,6 +31,35 @@ abstract class CreateAssetCategoryDto
   /// Category description
   @BuiltValueField(wireName: r'description')
   String? get description;
+
+  /// Asset class (closed vocabulary)
+  @BuiltValueField(wireName: r'asset_class_code')
+  CreateAssetCategoryDtoAssetClassCodeEnum? get assetClassCode;
+  // enum assetClassCodeEnum {  ORDINARY_FURNITURE,  MEDICAL,  LABORATORY,  FOOD,  HAZARDOUS,  };
+
+  /// Unit of measure
+  @BuiltValueField(wireName: r'measure_unit')
+  String? get measureUnit;
+
+  /// ISO-4217 valuation currency
+  @BuiltValueField(wireName: r'valuation_currency')
+  String? get valuationCurrency;
+
+  /// Maintenance / inspection rule
+  @BuiltValueField(wireName: r'maintenance_rule')
+  String? get maintenanceRule;
+
+  /// Data classification of the category
+  @BuiltValueField(wireName: r'data_class')
+  String? get dataClass;
+
+  /// Effective window start (date)
+  @BuiltValueField(wireName: r'effective_from')
+  String? get effectiveFrom;
+
+  /// Effective window end (exclusive date)
+  @BuiltValueField(wireName: r'effective_to')
+  String? get effectiveTo;
 
   CreateAssetCategoryDto._();
 
@@ -63,6 +100,55 @@ class _$CreateAssetCategoryDtoSerializer
       yield r'description';
       yield serializers.serialize(
         object.description,
+        specifiedType: const FullType(String),
+      );
+    }
+    if (object.assetClassCode != null) {
+      yield r'asset_class_code';
+      yield serializers.serialize(
+        object.assetClassCode,
+        specifiedType: const FullType(CreateAssetCategoryDtoAssetClassCodeEnum),
+      );
+    }
+    if (object.measureUnit != null) {
+      yield r'measure_unit';
+      yield serializers.serialize(
+        object.measureUnit,
+        specifiedType: const FullType(String),
+      );
+    }
+    if (object.valuationCurrency != null) {
+      yield r'valuation_currency';
+      yield serializers.serialize(
+        object.valuationCurrency,
+        specifiedType: const FullType(String),
+      );
+    }
+    if (object.maintenanceRule != null) {
+      yield r'maintenance_rule';
+      yield serializers.serialize(
+        object.maintenanceRule,
+        specifiedType: const FullType(String),
+      );
+    }
+    if (object.dataClass != null) {
+      yield r'data_class';
+      yield serializers.serialize(
+        object.dataClass,
+        specifiedType: const FullType(String),
+      );
+    }
+    if (object.effectiveFrom != null) {
+      yield r'effective_from';
+      yield serializers.serialize(
+        object.effectiveFrom,
+        specifiedType: const FullType(String),
+      );
+    }
+    if (object.effectiveTo != null) {
+      yield r'effective_to';
+      yield serializers.serialize(
+        object.effectiveTo,
         specifiedType: const FullType(String),
       );
     }
@@ -107,6 +193,57 @@ class _$CreateAssetCategoryDtoSerializer
           ) as String;
           result.description = valueDes;
           break;
+        case r'asset_class_code':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+              CreateAssetCategoryDtoAssetClassCodeEnum,
+            ),
+          ) as CreateAssetCategoryDtoAssetClassCodeEnum;
+          result.assetClassCode = valueDes;
+          break;
+        case r'measure_unit':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.measureUnit = valueDes;
+          break;
+        case r'valuation_currency':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.valuationCurrency = valueDes;
+          break;
+        case r'maintenance_rule':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.maintenanceRule = valueDes;
+          break;
+        case r'data_class':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.dataClass = valueDes;
+          break;
+        case r'effective_from':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.effectiveFrom = valueDes;
+          break;
+        case r'effective_to':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.effectiveTo = valueDes;
+          break;
         default:
           unhandled.add(key);
           unhandled.add(value);
@@ -134,4 +271,41 @@ class _$CreateAssetCategoryDtoSerializer
     );
     return result.build();
   }
+}
+
+class CreateAssetCategoryDtoAssetClassCodeEnum extends EnumClass {
+  /// Asset class (closed vocabulary)
+  @BuiltValueEnumConst(wireName: r'ORDINARY_FURNITURE')
+  static const CreateAssetCategoryDtoAssetClassCodeEnum ORDINARY_FURNITURE =
+      _$createAssetCategoryDtoAssetClassCodeEnum_ORDINARY_FURNITURE;
+
+  /// Asset class (closed vocabulary)
+  @BuiltValueEnumConst(wireName: r'MEDICAL')
+  static const CreateAssetCategoryDtoAssetClassCodeEnum MEDICAL =
+      _$createAssetCategoryDtoAssetClassCodeEnum_MEDICAL;
+
+  /// Asset class (closed vocabulary)
+  @BuiltValueEnumConst(wireName: r'LABORATORY')
+  static const CreateAssetCategoryDtoAssetClassCodeEnum LABORATORY =
+      _$createAssetCategoryDtoAssetClassCodeEnum_LABORATORY;
+
+  /// Asset class (closed vocabulary)
+  @BuiltValueEnumConst(wireName: r'FOOD')
+  static const CreateAssetCategoryDtoAssetClassCodeEnum FOOD =
+      _$createAssetCategoryDtoAssetClassCodeEnum_FOOD;
+
+  /// Asset class (closed vocabulary)
+  @BuiltValueEnumConst(wireName: r'HAZARDOUS')
+  static const CreateAssetCategoryDtoAssetClassCodeEnum HAZARDOUS =
+      _$createAssetCategoryDtoAssetClassCodeEnum_HAZARDOUS;
+
+  static Serializer<CreateAssetCategoryDtoAssetClassCodeEnum> get serializer =>
+      _$createAssetCategoryDtoAssetClassCodeEnumSerializer;
+
+  const CreateAssetCategoryDtoAssetClassCodeEnum._(String name) : super(name);
+
+  static BuiltSet<CreateAssetCategoryDtoAssetClassCodeEnum> get values =>
+      _$createAssetCategoryDtoAssetClassCodeEnumValues;
+  static CreateAssetCategoryDtoAssetClassCodeEnum valueOf(String name) =>
+      _$createAssetCategoryDtoAssetClassCodeEnumValueOf(name);
 }

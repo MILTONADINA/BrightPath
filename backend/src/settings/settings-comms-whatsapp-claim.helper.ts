@@ -14,7 +14,8 @@ import { PrismaService } from '../prisma/prisma.service';
  * resolves the owning tenant solely by
  *     .from('whatsapp_settings').select('tenant_id')
  *       .eq('phone_number_id', phoneNumberId).eq('is_active', true)
- * with a legacy fallback over `tenants.settings.whatsapp.phone_number_id`.
+ * (its legacy `tenants.settings.whatsapp` fallback is retired, DEC-SETTINGS;
+ * the legacy claim check below stays as a conservative uniqueness guard).
  *
  * The `store-integration-credentials` edge function was hardened (F1235), but
  * `POST /settings/integrations/whatsapp` is the writer a REAL user reaches

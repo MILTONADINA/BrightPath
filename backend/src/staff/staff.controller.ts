@@ -20,6 +20,11 @@ import {
   ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { StaffService } from './staff.service';
+import { StaffCoreCrudService } from './staff-core-crud.service';
+import * as Contract from './staff-mutation-contract.helper';
+import { EmploymentRelationshipsStaffExitQueryDto } from './staff-mutation-contract.helper';
+import type * as StaffRes from './dto/staff-mutation-response.dto';
+import { staffExitArguments } from './staff-offboarding.helper';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { type RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -29,6 +34,7 @@ import { StaffQueryDto, StaffStatsQueryDto } from './dto/staff-query.dto';
 import { NO_STAFF_ORGANIZATION_SCOPE } from './staff-organization-scope.helper';
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
+import { HrPrototypeContained } from './hr-prototype-containment.guard';
 
 @ApiTags('Staff')
 @ApiBearerAuth('supabase-jwt')
@@ -37,23 +43,25 @@ import { requireActorId } from '../common/require-actor-id';
 @Controller('staff')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class StaffController {
-  constructor(private readonly staffService: StaffService) {}
+  constructor(
+    private readonly staffService: StaffService,
+    private readonly crudService: StaffCoreCrudService,
+  ) {}
 
   @Post()
   @Roles(UserRole.ADMIN)
-  @ApiOperation({ summary: 'Create a new staff member' })
-  @ApiResponse({ status: 400, description: 'Invalid input data' })
-  create(@Body() data: CreateStaffDto, @Req() req: RoleScopedRequest) {
-    return this.staffService.create(
+  @Contract.ApiStaffCreatedContract()
+  async create(
+    @Body() data: CreateStaffDto,
+    @Req() req: RoleScopedRequest,
+  ): Promise<StaffRes.StaffHireRecordResponseDto> {
+    const created = await this.staffService.create(
       data,
       requireActorId(req.user?.sub),
       req.user?.tenant_id,
-      String(
-        req.headers?.['idempotency-key'] ??
-          req.headers?.['x-idempotency-key'] ??
-          '',
-      ),
+      Contract.staffMutationIntent(req),
     );
+    return Contract.withNoAccessGranted(created, data.role);
   }
 
   @Get('stats')
@@ -110,40 +118,30 @@ export class StaffController {
 
   @Patch(':id')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.DEPUTY_PRINCIPAL)
-  @ApiOperation({ summary: 'Update a staff member' })
-  @ApiResponse({
-    status: 200,
-    description: 'Staff member updated successfully',
-  })
-  @ApiResponse({ status: 400, description: 'Invalid input data' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @ApiResponse({ status: 404, description: 'Staff member not found' })
+  @Contract.ApiStaffUpdateOkContract()
   update(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() data: UpdateStaffDto,
     @Req() req: RoleScopedRequest,
-  ) {
+  ): Promise<StaffRes.StaffUpdatedRecordResponseDto> {
     return this.staffService.update(
       id,
       requireTenantId(req.user?.tenant_id),
       data,
       req.organizationScope ?? NO_STAFF_ORGANIZATION_SCOPE,
+      requireActorId(req.user?.sub),
     );
   }
 
   @Delete(':id')
   @Roles(UserRole.ADMIN)
-  @ApiOperation({ summary: 'Delete a staff member' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @ApiResponse({ status: 404, description: 'Staff member not found' })
+  @HrPrototypeContained('staff.record.remove')
+  @Contract.ApiStaffExitOkContract()
   remove(
     @Param('id', ParseUUIDPipe) id: string,
+    @Query() exit: EmploymentRelationshipsStaffExitQueryDto,
     @Req() req: RoleScopedRequest,
-  ) {
-    return this.staffService.remove(
-      id,
-      requireTenantId(req.user?.tenant_id),
-      requireActorId(req.user?.sub),
-    );
+  ): Promise<Contract.EmploymentRelationshipsStaffExitResponseDto> {
+    return this.crudService.remove(id, ...staffExitArguments(req, exit));
   }
 }

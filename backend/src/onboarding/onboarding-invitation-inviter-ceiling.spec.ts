@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { OnboardingInvitationAcceptanceService } from './onboarding-invitation-acceptance.service';
 import { INVITER_NO_LONGER_AUTHORIZED } from './onboarding-invitation-inviter-ceiling.helper';
 import { PrismaService } from '../prisma/prisma.service';
+import { INVITATION_INVALID_MESSAGE } from './invitation-generic-failure.helper';
 
 /**
  * INV-AUTHZ-039 regression: an owner invitation is redeemed only if its inviter
@@ -96,10 +97,13 @@ describe('OnboardingInvitationAcceptanceService inviter ceiling (INV-AUTHZ-039)'
       (call) => (call[0] as { data: { role: string } }).data.role === 'owner',
     );
     expect(grantedOwner).toBe(false);
+    // Feature 96 FR-009 / SC-004: the refusal answers the one generic body;
+    // the inviter-ceiling cause is logged as a class, never returned.
     expect(result).toEqual({
       success: false,
-      error: INVITER_NO_LONGER_AUTHORIZED,
+      error: INVITATION_INVALID_MESSAGE,
     });
+    expect(JSON.stringify(result)).not.toContain(INVITER_NO_LONGER_AUTHORIZED);
   });
 
   it('still grants owner when the inviter currently holds tenant-wide owner authority', async () => {

@@ -3,6 +3,7 @@ import {
   resolveTransferablePrincipalAssignment,
   transferResolvedPrincipalAssignment,
 } from './principal-transfer-role.helper';
+import { authorityBumps, authoritySinkTx } from './authority-sink-tx.spec-helper';
 
 describe('principal transfer role helpers', () => {
   it.each([
@@ -61,7 +62,9 @@ describe('principal transfer role helpers', () => {
 
   it('moves exactly one tagged assignment and preserves its role and organization', async () => {
     const tx = {
-      $queryRaw: jest.fn().mockResolvedValue([{ id: 'active-target-staff' }]),
+      // Feature 42 FR-016 / feature 36 FR-003 sinks; other raw reads answer
+      // the active target staff membership.
+      ...authoritySinkTx([{ id: 'active-target-staff' }]),
       user_roles: {
         deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
         create: jest.fn().mockResolvedValue({ id: 'new-role-row' }),
@@ -95,6 +98,16 @@ describe('principal transfer role helpers', () => {
       role: 'tvet_principal',
       organization_id: 'tvet-org',
     });
+    // FR-016: the source principal's tenant-scope elevations end ...
+    expect(tx.session_elevations.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { tenant_id: 'tenant-1', user_id: 'source-user', revoked_at: null },
+      }),
+    );
+    // ... and FR-003: its authority generation is bumped in the same tx.
+    expect(authorityBumps(tx)).toEqual([
+      expect.objectContaining({ tenant_id: 'tenant-1', resource_id: 'source-user' }),
+    ]);
   });
 
   it('aborts without granting when the exact source row changed concurrently', async () => {

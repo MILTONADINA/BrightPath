@@ -49,11 +49,16 @@ export async function exhaustIdCursorPages<T extends { id: string }>(
   }
 }
 
-/** Complete course-grade history used by the authoritative cumulative GPA. */
+/**
+ * Complete course-grade history used by the authoritative cumulative GPA.
+ * FR-007: `publishedOnly` restricts the read to published results (the publication
+ * element of the GPA rule); projections pass it, so an unpublished row never counts.
+ */
 export function loadCompleteGpaRows(
   prisma: PrismaService,
   tenantId: string,
   studentId: string,
+  options: { publishedOnly?: boolean } = {},
 ) {
   // INV-TRUTH-004: GPA is a reduction over every enrollment, so a short page is
   // the only completion signal; the old fixed 1000-row cap biased the result.
@@ -65,12 +70,17 @@ export function loadCompleteGpaRows(
           tenant_id: tenantId,
           student_id: studentId,
           grade: { not: null },
+          ...(options.publishedOnly ? { published_at: { not: null } } : {}),
         },
         select: {
           id: true,
           grade: true,
           credits_earned: true,
           semester_id: true,
+          course_id: true,
+          status: true,
+          enrollment_date: true,
+          created_at: true,
           courses: { select: { credit_hours: true } },
         },
         ...page,

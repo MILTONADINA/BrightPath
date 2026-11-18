@@ -10,6 +10,7 @@ import {
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { STUDENT_STATUSES } from './update-student-status.dto';
+import { IsFamilyLabel } from '../../common/ux/family-label.decorator';
 
 /**
  * Single imported student record that references an already-created profile.
@@ -70,6 +71,7 @@ export class ImportStudentRecordDto {
   @IsString()
   @IsOptional()
   @MaxLength(100)
+  @IsFamilyLabel()
   guardian_relationship?: string;
 
   @ApiPropertyOptional({

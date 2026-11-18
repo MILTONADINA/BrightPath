@@ -73,17 +73,17 @@ vi.mock('@/pages/admin/hooks/useTransportManagement', () => ({
 }));
 
 vi.mock('@/pages/admin/TransportRoutesList', () => ({
-  TransportRoutesList: (props: any) => <div data-testid="transport-routes-list" />,
+  TransportRoutesList: () => <div data-testid="transport-routes-list" />,
 }));
 
 vi.mock('@/pages/admin/TransportVehicleTab', () => ({
-  RouteFormDialog: (props: any) => <div data-testid="route-form-dialog" />,
-  DeleteRouteDialog: (props: any) => <div data-testid="delete-route-dialog" />,
+  RouteFormDialog: () => <div data-testid="route-form-dialog" />,
+  DeleteRouteDialog: () => <div data-testid="delete-route-dialog" />,
 }));
 
 vi.mock('@/pages/admin/TransportDriverTab', () => ({
-  AssignStudentsDialog: (props: any) => <div data-testid="assign-students-dialog" />,
-  RouteStopsDialog: (props: any) => <div data-testid="route-stops-dialog" />,
+  AssignStudentsDialog: () => <div data-testid="assign-students-dialog" />,
+  RouteStopsDialog: () => <div data-testid="route-stops-dialog" />,
 }));
 
 vi.mock('@/components/ui/button', () => ({ Button: ({ children, ...props }: any) => <button {...props}>{children}</button> }));

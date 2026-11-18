@@ -65,12 +65,12 @@ describe('SmsMessagesService', () => {
       });
     });
 
-    it('caps limit at 1000 and defaults to 100', async () => {
+    it('caps limit at 100 (FR-014) and defaults to 100', async () => {
       withTenant('t1');
       prisma.broadcast_logs.findMany.mockResolvedValue([]);
       await service.messages('u1', { limit: 99999 });
       expect(prisma.broadcast_logs.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ take: 1000 }),
+        expect.objectContaining({ take: 100 }),
       );
       await service.messages('u1', {});
       expect(prisma.broadcast_logs.findMany).toHaveBeenLastCalledWith(

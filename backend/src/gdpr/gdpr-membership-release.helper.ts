@@ -11,8 +11,6 @@ export function emptyErasureCounts() {
     profileAnonymized: false,
     studentsAnonymized: 0,
     enrollmentsSoftDeleted: 0,
-    gradesSoftDeleted: 0,
-    attendanceSoftDeleted: 0,
     medicalRecordsErased: 0,
     clinicVisitsErased: 0,
     immunizationRecordsErased: 0,

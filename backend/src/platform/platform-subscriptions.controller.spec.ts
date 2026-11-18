@@ -54,12 +54,15 @@ describe('PlatformSubscriptionsController', () => {
     expect(result).toEqual({ plan: 'pro' });
   });
 
-  it('upsertTenantSubscription forwards tenantId and dto unchanged', async () => {
-    const dto = { plan_id: 'plan-1', billing_cycle: 'annual' } as never;
-    await controller.upsertTenantSubscription('tenant-1', dto);
-    expect(platform.upsertTenantSubscription).toHaveBeenCalledWith(
-      'tenant-1',
-      dto,
-    );
+  it('upsertTenantSubscription is retired (feature 36 US-36.2) and reaches no service', () => {
+    let caught: unknown;
+    try {
+      controller.upsertTenantSubscription('tenant-1');
+    } catch (error) {
+      caught = error;
+    }
+    expect(caught).toMatchObject({ code: 'PLATFORM.OPERATION.RETIRED' });
+    expect((caught as { getStatus(): number }).getStatus()).toBe(410);
+    expect(platform.upsertTenantSubscription).not.toHaveBeenCalled();
   });
 });

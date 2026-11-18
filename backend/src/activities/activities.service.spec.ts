@@ -5,6 +5,27 @@ import { ActivitiesParticipationService } from './activities-participation.servi
 import { ActivitiesSessionsService } from './activities-sessions.service';
 import { ActivitiesSportsService } from './activities-sports.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { NotFoundException } from '@nestjs/common';
+import { ErrorCode } from '../common/errors/error-codes';
+import {
+  ACTIVITY_ID,
+  ACTOR,
+  ENROL_INTENT,
+  LEARNER_ID,
+  OTHER_LEAF,
+  OTHER_TENANT,
+  PERIOD_ID,
+  SCOPE,
+} from './testing/activities-behaviour.fixtures';
+import {
+  FOREIGN_AUTHORITY_MODELS,
+  JUDGMENT_KEY,
+  buildActivityServices,
+  domainCodeOf,
+  programmableFacts,
+  seededStore,
+  type ProgrammableFacts,
+} from './testing/activities-us-acceptance.fixtures';
 
 /**
  * PENDING-MIGRATION-COVERAGE: activity_session_attendance @ 20260817020000_w008_activity_session_attendance.sql
@@ -38,8 +59,11 @@ describe('ActivitiesService', () => {
     activity_participation: {
       findMany: jest.fn(),
       findFirst: jest.fn(),
+      // Leaf-scoped write: updateMany inside tenant + leaf + activity, then re-read.
+      findFirstOrThrow: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
+      updateMany: jest.fn(),
       count: jest.fn(),
     },
     activity_sessions: {
@@ -720,7 +744,8 @@ describe('ActivitiesService', () => {
         mockPrismaService.extra_curricular_activities.findFirst,
       ).toHaveBeenCalledWith({
         where: { id: 'a1', tenant_id: 'tenant-1' },
-        select: { id: true },
+        // The activity's leaf school is read so the session is written under it.
+        select: { id: true, organization_id: true },
       });
     });
 
@@ -1025,9 +1050,15 @@ describe('ActivitiesService', () => {
         status: 'scheduled',
         duration_minutes: 90,
       });
+      // INV-TENANCY-002: the session and its activity are tenant-bound and a
+      // tenant-wide read excludes rows with no leaf school.
       expect(mockPrismaService.activity_sessions.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { tenant_id: 'tenant-1' },
+          where: {
+            tenant_id: 'tenant-1',
+            organization_id: { not: null },
+            extra_curricular_activities: { tenant_id: 'tenant-1' },
+          },
         }),
       );
       expect(result.meta).toEqual({
@@ -1279,6 +1310,8 @@ describe('ActivitiesService', () => {
           id: 's1',
           tenant_id: 'tenant-1',
           activity_id: 'activity-1',
+          // FR-008: the session's leaf school; a NULL-leaf row is not found.
+          organization_id: 'org-1',
           session_date: new Date('2026-03-25T00:00:00Z'),
           status: 'scheduled',
         });
@@ -1509,6 +1542,7 @@ describe('ActivitiesService', () => {
           activity_id: 'a1',
           academic_year_id: 'ay1',
           tenant_id: 'tenant-1',
+          organization_id: 'org-1',
         },
       });
     });
@@ -1521,7 +1555,10 @@ describe('ActivitiesService', () => {
         id: 'p-old',
         status: 'withdrawn',
       });
-      mockPrismaService.activity_participation.update.mockResolvedValue({
+      mockPrismaService.activity_participation.updateMany.mockResolvedValue({
+        count: 1,
+      });
+      mockPrismaService.activity_participation.findFirstOrThrow.mockResolvedValue({
         id: 'p-old',
         status: 'active',
       });
@@ -1533,11 +1570,17 @@ describe('ActivitiesService', () => {
         actorUserId: 'user-1',
       });
 
+      // INV-TENANCY-002: the reactivation is a leaf-scoped write.
       expect(
-        mockPrismaService.activity_participation.update,
+        mockPrismaService.activity_participation.updateMany,
       ).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { id: 'p-old' },
+          where: {
+            id: 'p-old',
+            tenant_id: 'tenant-1',
+            organization_id: 'org-1',
+            activity_id: 'a1',
+          },
           data: expect.objectContaining({ status: 'active' }),
         }),
       );
@@ -1710,6 +1753,7 @@ describe('ActivitiesService', () => {
       expect(countArg.where).toEqual({
         activity_id: 'a1',
         tenant_id: 'tenant-1',
+        organization_id: 'org-1',
         status: 'active',
       });
     });
@@ -1727,7 +1771,10 @@ describe('ActivitiesService', () => {
         students: { organization_id: 'org-1' },
         extra_curricular_activities: { organization_id: 'org-1' },
       });
-      mockPrismaService.activity_participation.update.mockResolvedValue({
+      mockPrismaService.activity_participation.updateMany.mockResolvedValue({
+        count: 1,
+      });
+      mockPrismaService.activity_participation.findFirstOrThrow.mockResolvedValue({
         id: 'p1',
         status: 'inactive',
       });
@@ -1736,9 +1783,14 @@ describe('ActivitiesService', () => {
 
       expect(result.status).toBe('inactive');
       expect(
-        mockPrismaService.activity_participation.update,
+        mockPrismaService.activity_participation.updateMany,
       ).toHaveBeenCalledWith({
-        where: { id: 'p1', tenant_id: 'tenant-1', activity_id: 'a1' },
+        where: {
+          id: 'p1',
+          tenant_id: 'tenant-1',
+          organization_id: 'org-1',
+          activity_id: 'a1',
+        },
         data: expect.objectContaining({ status: 'inactive' }),
       });
     });
@@ -1766,7 +1818,10 @@ describe('ActivitiesService', () => {
         students: { organization_id: 'org-1' },
         extra_curricular_activities: { organization_id: 'org-1' },
       });
-      mockPrismaService.activity_participation.update.mockResolvedValue({
+      mockPrismaService.activity_participation.updateMany.mockResolvedValue({
+        count: 1,
+      });
+      mockPrismaService.activity_participation.findFirstOrThrow.mockResolvedValue({
         id: 'p1',
         role: 'leader',
       });
@@ -1824,6 +1879,9 @@ describe('ActivitiesService', () => {
       expect(
         mockPrismaService.activity_participation.update,
       ).not.toHaveBeenCalled();
+      expect(
+        mockPrismaService.activity_participation.updateMany,
+      ).not.toHaveBeenCalled();
       // The recount + update run inside a Serializable $transaction (TOCTOU).
       expect(mockPrismaService.$transaction).toHaveBeenCalledTimes(1);
       const txOpts = mockPrismaService.$transaction.mock.calls[0][1];
@@ -1834,6 +1892,7 @@ describe('ActivitiesService', () => {
       expect(countArg.where).toEqual({
         activity_id: 'a1',
         tenant_id: 'tenant-1',
+        organization_id: 'org-1',
         status: 'active',
       });
     });
@@ -1850,7 +1909,10 @@ describe('ActivitiesService', () => {
         { max_members: 5 },
       );
       mockPrismaService.activity_participation.count.mockResolvedValue(3);
-      mockPrismaService.activity_participation.update.mockResolvedValue({
+      mockPrismaService.activity_participation.updateMany.mockResolvedValue({
+        count: 1,
+      });
+      mockPrismaService.activity_participation.findFirstOrThrow.mockResolvedValue({
         id: 'p1',
         status: 'active',
       });
@@ -1864,9 +1926,14 @@ describe('ActivitiesService', () => {
 
       expect(result.status).toBe('active');
       expect(
-        mockPrismaService.activity_participation.update,
+        mockPrismaService.activity_participation.updateMany,
       ).toHaveBeenCalledWith({
-        where: { id: 'p1', tenant_id: 'tenant-1', activity_id: 'a1' },
+        where: {
+          id: 'p1',
+          tenant_id: 'tenant-1',
+          organization_id: 'org-1',
+          activity_id: 'a1',
+        },
         data: expect.objectContaining({ status: 'active' }),
       });
     });
@@ -1880,7 +1947,10 @@ describe('ActivitiesService', () => {
         students: { organization_id: 'org-1' },
         extra_curricular_activities: { organization_id: 'org-1' },
       });
-      mockPrismaService.activity_participation.update.mockResolvedValue({
+      mockPrismaService.activity_participation.updateMany.mockResolvedValue({
+        count: 1,
+      });
+      mockPrismaService.activity_participation.findFirstOrThrow.mockResolvedValue({
         id: 'p1',
         status: 'active',
       });
@@ -2044,5 +2114,139 @@ describe('ActivitiesService', () => {
         mockPrismaService.extra_curricular_activities.deleteMany,
       ).toHaveBeenCalledWith({ where: { id: 'a1', tenant_id: 't1' } });
     });
+  });
+});
+
+/**
+ * BPA-ACTIVITIES D3 anchor (features/feature-03-activities.md, Test Coverage
+ * Map). Drives the real FR-002 participation primitive
+ * (ActivitiesRecordsService.enrolLearner) over the in-memory store: each
+ * missing fact refuses with its typed code, writes no participation and leaves
+ * one refusal audit fact; only all three current facts record a participation
+ * that cites the consent and custody it was checked against.
+ */
+describe('BPA-ACTIVITIES D3', () => {
+  const enrol = {
+    learner_id: LEARNER_ID,
+    period_id: PERIOD_ID,
+    intent_id: ENROL_INTENT,
+  };
+
+  const refusals: Array<
+    [string, (facts: ProgrammableFacts) => void, ErrorCode]
+  > = [
+    [
+      'missing consent',
+      (f) => f.setConsent(LEARNER_ID, 'activity_participation', 'MISSING'),
+      ErrorCode.ACTIVITY_CONSENT_MISSING,
+    ],
+    [
+      'revoked consent',
+      (f) => f.setConsent(LEARNER_ID, 'activity_participation', 'REVOKED'),
+      ErrorCode.ACTIVITY_CONSENT_MISSING,
+    ],
+    [
+      'unresolved custody',
+      (f) => f.setCustody(LEARNER_ID, 'UNRESOLVED'),
+      ErrorCode.ACTIVITY_CUSTODY_UNRESOLVED,
+    ],
+    [
+      'ineligible learner',
+      (f) => f.setEligible(LEARNER_ID, false),
+      ErrorCode.ACTIVITY_NOT_ELIGIBLE,
+    ],
+    [
+      'missing consent with unresolved custody (consent reported first)',
+      (f) => {
+        f.setConsent(LEARNER_ID, 'activity_participation', 'MISSING');
+        f.setCustody(LEARNER_ID, 'UNRESOLVED');
+        f.setEligible(LEARNER_ID, false);
+      },
+      ErrorCode.ACTIVITY_CONSENT_MISSING,
+    ],
+  ];
+
+  it('BP-ACTIVITY-PARTICIPATION-RECORD-AC-001: Participation record: missing consent/custody/eligibility refuses participation', async () => {
+    for (const [label, arrange, code] of refusals) {
+      const store = seededStore();
+      const facts = programmableFacts();
+      const services = await buildActivityServices(store, facts);
+      arrange(facts);
+
+      const refused = await domainCodeOf(
+        services.records.enrolLearner(SCOPE, ACTOR, ACTIVITY_ID, enrol),
+      );
+
+      expect([label, refused]).toEqual([label, code]);
+      expect(store.rows('activity_participation_records')).toEqual([]);
+      expect(store.writtenModels()).toEqual(['audit_logs']);
+      expect(store.rows('audit_logs')).toEqual([
+        expect.objectContaining({
+          action: 'activity.participation.refused',
+          status: 'refused',
+          tenant_id: SCOPE.tenantId,
+          school_id: SCOPE.organizationId,
+          changes: expect.objectContaining({ code }),
+        }),
+      ]);
+      // Every fact was read fresh for this learner in this leaf.
+      expect(facts.port.readConsent).toHaveBeenCalledWith(
+        SCOPE,
+        LEARNER_ID,
+        'activity_participation',
+      );
+      expect(facts.port.readCustody).toHaveBeenCalledWith(SCOPE, LEARNER_ID);
+      expect(facts.port.learnerEligibleInLeaf).toHaveBeenCalledWith(
+        SCOPE,
+        LEARNER_ID,
+      );
+    }
+
+    // All three facts current: one participation that cites its evidence.
+    const store = seededStore();
+    const facts = programmableFacts();
+    const services = await buildActivityServices(store, facts);
+    const row = (await services.records.enrolLearner(
+      SCOPE,
+      ACTOR,
+      ACTIVITY_ID,
+      enrol,
+    )) as { id: string };
+    expect(store.rows('activity_participation_records')).toEqual([
+      expect.objectContaining({
+        id: row.id,
+        status: 'enrolled',
+        tenant_id: SCOPE.tenantId,
+        organization_id: SCOPE.organizationId,
+        learner_id: LEARNER_ID,
+        consent_ref: expect.stringContaining('activity_participation'),
+        custody_ref: 'custody-ref-1',
+        consent_checked_at: expect.any(Date),
+        custody_checked_at: expect.any(Date),
+        eligibility_checked_at: expect.any(Date),
+        intent_id: ENROL_INTENT,
+        created_by: ACTOR,
+      }),
+    ]);
+    const [stored] = store.rows('activity_participation_records');
+    expect(Object.keys(stored).filter((k) => JUDGMENT_KEY.test(k))).toEqual([]);
+    expect(store.writtenModels()).toEqual([
+      'activity_participation_records',
+      'audit_logs',
+    ]);
+    for (const model of FOREIGN_AUTHORITY_MODELS) {
+      expect(store.accessed.has(model)).toBe(false);
+    }
+
+    // Another tenant or a sibling leaf cannot enrol into this activity.
+    for (const scope of [OTHER_TENANT, OTHER_LEAF]) {
+      await expect(
+        services.records.enrolLearner(scope, ACTOR, ACTIVITY_ID, {
+          ...enrol,
+          intent_id: `intent-enrol-${scope.organizationId}`,
+        }),
+      ).rejects.toBeInstanceOf(NotFoundException);
+    }
+    expect(store.rows('activity_participation_records')).toHaveLength(1);
   });
 });

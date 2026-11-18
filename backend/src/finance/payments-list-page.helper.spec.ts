@@ -103,6 +103,31 @@ describe('findPaymentsList', () => {
     );
   });
 
+  it('returns an invoice without its tenant and student keys', async () => {
+    const listed = row(
+      '00000000-0000-4000-8000-000000000003',
+      '2026-08-03T00:00:00Z',
+    );
+    prisma.payments.findMany.mockResolvedValueOnce([
+      {
+        ...listed,
+        invoice_id: '00000000-0000-4000-8000-000000000777',
+        invoices: {
+          id: '00000000-0000-4000-8000-000000000777',
+          invoice_number: 'INV-1',
+          student_id: listed.student_id,
+          tenant_id: 'tenant-a',
+        },
+      },
+    ]);
+    prisma.payments.count.mockResolvedValue(1);
+    const page = await findPaymentsList(prisma as never, 'user-a', { limit: 10 });
+    expect(page.data[0].invoices).toEqual({
+      id: '00000000-0000-4000-8000-000000000777',
+      invoice_number: 'INV-1',
+    });
+  });
+
   it('returns an honest empty page when the actor has no tenant', async () => {
     prisma.profiles.findUnique.mockResolvedValue({ tenant_id: null });
     await expect(

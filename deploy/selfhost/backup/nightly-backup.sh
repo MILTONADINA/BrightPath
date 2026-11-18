@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Nightly backup for the self-hosted stack. Runs pg-dump-hourly.sh once, then keeps only the newest
-# BP_NIGHTLY_KEEP archives (default 7) in BP_BACKUP_DIR, each with its checksum sidecar.
+# BP_NIGHTLY_KEEP archives (default 7) in BP_BACKUP_DIR, each with its authentication and checksum sidecars.
 #
 # Run from host cron; see backup/crontab.nightly.example.
 # Environment: the same as pg-dump-hourly.sh (BP_BACKUP_KEY_FILE, BP_BACKUP_DIR, BP_REMOTES or
@@ -48,7 +48,7 @@ if [ "$total" -gt "$BP_NIGHTLY_KEEP" ]; then
   drop=$((total - BP_NIGHTLY_KEEP))
   printf '%s\n' "$archives" | head -n "$drop" | while IFS= read -r old; do
     [ -n "$old" ] || continue
-    rm -f -- "$old" "$old.sha256"
+    rm -f -- "$old" "$old.sha256" "$old.hmac"
     log "pruned $(basename "$old")"
   done
 fi

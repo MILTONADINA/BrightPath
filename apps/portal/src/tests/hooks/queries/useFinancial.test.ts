@@ -231,7 +231,13 @@ describe('useFinancial hooks', () => {
     it('creates a fee structure', async () => {
       const { result } = renderHook(() => useCreateFeeStructure(), { wrapper });
       await act(async () => {
-        result.current.mutate({ fee_name: 'Tuition' } as Parameters<typeof result.current.mutate>[0]);
+        result.current.mutate({
+          academic_year_id: 'ay1',
+          name: 'Tuition',
+          category: 'tuition',
+          amount: '25000.00',
+          billing_frequency: 'per_term',
+        });
       });
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
       expect(financialApi.createFeeStructure).toHaveBeenCalled();
@@ -242,10 +248,10 @@ describe('useFinancial hooks', () => {
     it('updates a fee structure', async () => {
       const { result } = renderHook(() => useUpdateFeeStructure(), { wrapper });
       await act(async () => {
-        result.current.mutate({ id: 'fee1', data: { fee_name: 'Updated' } });
+        result.current.mutate({ id: 'fee1', data: { name: 'Updated' } });
       });
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
-      expect(financialApi.updateFeeStructure).toHaveBeenCalledWith('fee1', { fee_name: 'Updated' });
+      expect(financialApi.updateFeeStructure).toHaveBeenCalledWith('fee1', { name: 'Updated' });
     });
   });
 

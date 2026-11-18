@@ -190,18 +190,21 @@ export async function approveAssessment(assessmentId: string, _tenantId?: string
   });
 }
 
+// Feature 43 retired the role-gated approve/deny leave routes; the single
+// versioned decision operation lives in '@/lib/api/work-leave/leave'. These
+// refuse locally and call no removed route (open question s43).
 export async function approveLeaveRequest(
-  requestId: string,
+  _requestId: string,
   _tenantId?: string,
   _approvedById?: string
 ): Promise<void> {
-  await backendApi.post(`/staff/leave/requests/${requestId}/approve`);
+  throw new Error('Leave decisions are made in the manager leave queue.');
 }
 
 export async function denyLeaveRequest(
-  requestId: string,
+  _requestId: string,
   _tenantId?: string,
   _approvedById?: string
 ): Promise<void> {
-  await backendApi.post(`/staff/leave/requests/${requestId}/deny`);
+  throw new Error('Leave decisions are made in the manager leave queue.');
 }

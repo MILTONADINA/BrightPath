@@ -185,27 +185,27 @@ export default function DeanDashboard() {
             <CardContent>
               {courseSections && courseSections.length > 0 ? (
                 <Box sx={{ overflowX: 'auto' }}>
-                  <table sx={{ width: '100%' }}>
+                  <Box component="table" sx={{ width: '100%' }}>
                     <thead>
-                      <tr sx={{ borderBottom: 1, borderColor: 'divider' }}>
-                        <th sx={{ textAlign: 'left', py: 1, px: 2 }}>Course</th>
-                        <th sx={{ textAlign: 'left', py: 1, px: 2 }}>Section</th>
-                        <th sx={{ textAlign: 'left', py: 1, px: 2 }}>Enrollment</th>
-                        <th sx={{ textAlign: 'left', py: 1, px: 2 }}>Status</th>
-                      </tr>
+                      <Box component="tr" sx={{ borderBottom: 1, borderColor: 'divider' }}>
+                        <Box component="th" sx={{ textAlign: 'left', py: 1, px: 2 }}>Course</Box>
+                        <Box component="th" sx={{ textAlign: 'left', py: 1, px: 2 }}>Section</Box>
+                        <Box component="th" sx={{ textAlign: 'left', py: 1, px: 2 }}>Enrollment</Box>
+                        <Box component="th" sx={{ textAlign: 'left', py: 1, px: 2 }}>Status</Box>
+                      </Box>
                     </thead>
                     <tbody>
                       {courseSections.map((section: CourseSection) => (
-                        <tr key={section.id} sx={{ borderBottom: 1, borderColor: 'divider', '&:hover': { bgcolor: 'action.hover' } }}>
-                          <td sx={{ py: 1, px: 2 }}>
+                        <Box component="tr" key={section.id} sx={{ borderBottom: 1, borderColor: 'divider', '&:hover': { bgcolor: 'action.hover' } }}>
+                          <Box component="td" sx={{ py: 1, px: 2 }}>
                             <Box component="p" sx={{ fontWeight: 500 }}>{section.university_courses?.name || "N/A"}</Box>
                             <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{section.university_courses?.code}</Box>
-                          </td>
-                          <td sx={{ py: 1, px: 2 }}>{section.section_number}</td>
-                          <td sx={{ py: 1, px: 2 }}>
+                          </Box>
+                          <Box component="td" sx={{ py: 1, px: 2 }}>{section.section_number}</Box>
+                          <Box component="td" sx={{ py: 1, px: 2 }}>
                             {section.current_enrollment}/{section.max_enrollment}
-                          </td>
-                          <td sx={{ py: 1, px: 2 }}>
+                          </Box>
+                          <Box component="td" sx={{ py: 1, px: 2 }}>
                             <Badge
                               variant={
                                 section.status === "open"
@@ -217,11 +217,11 @@ export default function DeanDashboard() {
                             >
                               {section.status}
                             </Badge>
-                          </td>
-                        </tr>
+                          </Box>
+                        </Box>
                       ))}
                     </tbody>
-                  </table>
+                  </Box>
                 </Box>
               ) : courseSectionPage?.period ? (
                 <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>

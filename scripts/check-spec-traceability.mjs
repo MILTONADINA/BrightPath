@@ -740,6 +740,11 @@ export function packageScriptReachesJest({
 }
 
 function collectedTest(path, runnerText) {
+  // INV-VERIFY-010: repo-level backend contract tests are collected by the
+  // host-run jest config named in the gate runner, not by the backend script.
+  if (/^backend\/src\/.+\.repo-contract\.test\.ts$/.test(path)) {
+    return /jest\s+-c\s+jest\.repo-contract\.config\.js/.test(runnerText);
+  }
   if (/^backend\/src\/.+\.spec\.ts$/.test(path)) {
     const backendPackage = JSON.parse(
       readFileSync(join('backend', 'package.json'), 'utf8'),

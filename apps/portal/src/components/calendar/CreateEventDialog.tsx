@@ -72,6 +72,8 @@ export default function CreateEventDialog() {
         event_type: values.event_type,
         start_date: values.start_date,
         end_date: values.end_date,
+        is_recurring: false,
+        is_public_holiday: false,
         description: values.description || null,
         color: values.color || null,
         meeting_url: null,

@@ -166,8 +166,11 @@ curl https://brightpath-backend-delta.vercel.app/api/v1/health
 # Expected: {"status":"ok","timestamp":"..."}
 
 node scripts/verify-vercel-deployment.mjs \
-  --expected-sha "$(git rev-parse HEAD)"
-# Expected: status=verified and observed_sha exactly equals the approved SHA
+  --expected-sha "$(git rev-parse HEAD)" \
+  --provenance provenance.json \
+  --served-artifact <served-artifact-dir-or-sha256>
+# Expected: status=verified, observed_sha equals the approved SHA, and the
+# served artifact digest equals the provenance record's digest (FR-014)
 ```
 
 The basic health response proves liveness only. While no profile is approved,
@@ -349,7 +352,9 @@ curl https://brightpath-backend-delta.vercel.app/api/v1/health
 
 # Exact artifact + dependency readiness (run from the approved checkout)
 node scripts/verify-vercel-deployment.mjs \
-  --expected-sha "$(git rev-parse HEAD)"
+  --expected-sha "$(git rev-parse HEAD)" \
+  --provenance provenance.json \
+  --served-artifact <served-artifact-dir-or-sha256>
 # Expected: verified, provider=vercel, exact approved/observed SHA match
 
 # CORS — confirm the portal origin is allowed

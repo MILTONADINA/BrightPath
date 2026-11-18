@@ -45,7 +45,9 @@ cd monitoring/
 docker-compose up -d
 
 # Access Grafana: http://localhost:3000
-# Default login: admin/admin (change immediately!)
+# Login: admin / the GRAFANA_ADMIN_PASSWORD in .env. There is no default: compose refuses to start
+# without it, and deploy.sh generates a random one in a mode-600 .env. All ports bind to 127.0.0.1;
+# from another machine use an SSH tunnel (ssh -L 3000:127.0.0.1:3000 host) or an authenticating proxy.
 ```
 
 ### PagerDuty

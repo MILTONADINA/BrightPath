@@ -3,17 +3,15 @@ import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { requireAppliedSchema } from '../common/pending-schema.helper';
 import { PrismaService } from '../prisma/prisma.service';
-import { resolveAuthorizedAttendanceClassOrganization } from './attendance-class-ownership.helper';
+import type { SchoolCapabilityGrant } from '../auth/role-grants/school-capability-grants.helper';
+import { resolveGrantedAttendanceCohort } from './attendance-grant-cohort.helper';
 import { runAttendanceSerializableTransaction } from './attendance-serializable-transaction.helper';
 import {
   ATTENDANCE_CONFIGURED_FEATURE,
   ATTENDANCE_OPEN_INTENT_MIGRATION,
   isUniqueViolation,
 } from './attendance-intent.helper';
-import {
-  CONFIGURED_SESSION_SELECT,
-  ConfiguredSessionRow,
-} from './attendance-configured-session.helper';
+import { CONFIGURED_SESSION_SELECT } from './attendance-configured-session.helper';
 import {
   COMMIT_SELECT,
   CommitView,
@@ -27,7 +25,7 @@ import {
 } from './attendance-configured-commit-roster.helper';
 import { CommitConfiguredSessionDto } from './dto/attendance-configured-commit.dto';
 import { writeCommit } from './attendance-configured-commit-write.helper';
-import { assertMarksEnabled } from './attendance-status-enablement.helper';
+import { assertConfiguredSessionCommittable } from './attendance-configured-commit-guard.helper';
 
 /**
  * Commit a configured session (BP-ATTENDANCE-COMMIT-001, FR-006..FR-009).
@@ -41,7 +39,7 @@ export class AttendanceConfiguredCommitService {
   commit(
     actorId: string,
     tenantId: string,
-    roles: string[],
+    grants: readonly SchoolCapabilityGrant[],
     sessionId: string,
     dto: CommitConfiguredSessionDto,
   ): Promise<CommitView> {
@@ -60,12 +58,12 @@ export class AttendanceConfiguredCommitService {
           );
         }
         // The session's school must be the school the actor is authorized for.
-        const classOrg = await resolveAuthorizedAttendanceClassOrganization(
+        const classOrg = await resolveGrantedAttendanceCohort(
           this.prisma,
           actorId,
-          session.cohort_id,
           tenantId,
-          roles,
+          session.cohort_id,
+          grants,
         );
         if (classOrg !== session.organization_id) {
           throw new ForbiddenException(
@@ -75,7 +73,8 @@ export class AttendanceConfiguredCommitService {
         const scope = { tenantId, organizationId: session.organization_id };
         const replay = await this.commitByIntent(sessionId, scope, dto);
         if (replay) return replay;
-        await this.assertCommittable(
+        await assertConfiguredSessionCommittable(
+          this.prisma,
           session,
           scope.organizationId,
           tenantId,
@@ -150,50 +149,5 @@ export class AttendanceConfiguredCommitService {
       );
     }
     return toCommitView(commit);
-  }
-
-  /** Refuse unless the session is open, the policy is published and unchanged, and the roster is current. */
-  private async assertCommittable(
-    session: ConfiguredSessionRow,
-    organizationId: string,
-    tenantId: string,
-    dto: CommitConfiguredSessionDto,
-  ): Promise<void> {
-    if (session.status !== 'open') {
-      throw new DomainException(
-        ErrorCode.ATTENDANCE_SESSION_COMMITTED,
-        'This session is already committed',
-      );
-    }
-    const published = await this.prisma.attendance_policy_versions.findFirst({
-      where: {
-        tenant_id: tenantId,
-        organization_id: organizationId,
-        status: 'published',
-      },
-      select: { id: true, configuration: true },
-    });
-    if (!published) {
-      throw new DomainException(
-        ErrorCode.ATTENDANCE_POLICY_NOT_CONFIGURED,
-        'No published attendance policy; commits are refused until one is published',
-      );
-    }
-    if (
-      published.id !== session.policy_version_id ||
-      dto.policy_version_id !== session.policy_version_id
-    ) {
-      throw new DomainException(
-        ErrorCode.ATTENDANCE_POLICY_CONFLICT,
-        'The attendance policy changed since the session was opened',
-      );
-    }
-    if (dto.base_roster_version !== session.roster_version) {
-      throw new DomainException(
-        ErrorCode.ATTENDANCE_ROSTER_CONFLICT,
-        'The session roster changed since the marks were taken; reload and review',
-      );
-    }
-    assertMarksEnabled(published.configuration, dto.marks);
   }
 }

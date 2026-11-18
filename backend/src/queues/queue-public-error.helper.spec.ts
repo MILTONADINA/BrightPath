@@ -29,6 +29,8 @@ describe('queue public failure redaction', () => {
       id: 'job-1',
       queue: 'report',
       last_error: PUBLIC_QUEUE_FAILURE_MESSAGE,
+      // FR-011 (feature 95): the registered error code leaves with the summary.
+      error_code: 'JOB.EXECUTION.FAILED',
     });
   });
 });

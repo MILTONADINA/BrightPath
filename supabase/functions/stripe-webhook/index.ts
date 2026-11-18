@@ -29,6 +29,7 @@ import {
   type StripeLifecycleGateway,
 } from "./stripe-financial-lifecycle.ts";
 import {
+  assertPaymentIntentEventBound,
   assertStripeWebhookTargetProvenance,
   resolveStripeWebhookTarget,
 } from "./dedup-tenant.ts";
@@ -148,6 +149,11 @@ function decodeStripePaymentIntent(value: unknown): Stripe.PaymentIntent {
   const row = value as Record<string, unknown>;
   const amount = providerInteger(row.amount);
   if (
+    // A Stripe PaymentIntent never carries a `payment_intent` field. Signing
+    // secret selection and tenant provenance read that field first, so an
+    // object carrying both could be verified against one payment and write
+    // another (SEC-F1/F20).
+    Object.prototype.hasOwnProperty.call(row, "payment_intent") ||
     row.object !== "payment_intent" || typeof row.id !== "string" ||
     !row.id.trim() || typeof row.currency !== "string" ||
     !/^[a-z]{3}$/.test(row.currency) || typeof row.livemode !== "boolean" ||
@@ -287,13 +293,68 @@ export type StripeFeeSettlementDb = SubscriptionRefundDb;
  */
 export async function reconcileFeePayment(
   db: StripeFeeSettlementDb,
+  verifiedTenantId: string,
   paymentRef: string,
   fromStatus: string,
-  data: Record<string, unknown>,
+  change: {
+    status: string;
+    livemode?: boolean;
+    metadata: Record<string, unknown>;
+  },
 ): Promise<FeeRow[]> {
+  // SEC-F1/F20: a webhook may only write a fee row owned by the tenant whose
+  // Stripe account signed the event. The service role bypasses RLS, so the
+  // tenant predicate here is the isolation boundary.
+  if (typeof verifiedTenantId !== "string" || !verifiedTenantId) {
+    throw new Error(
+      `fee payment write for ${paymentRef} lacks a verified tenant`,
+    );
+  }
+  const { data: current, error: readError } = await db
+    .from("payments")
+    .select("id, tenant_id, metadata")
+    .eq("payment_reference", paymentRef)
+    .eq("payment_method", "stripe")
+    .eq("tenant_id", verifiedTenantId)
+    .eq("status", fromStatus)
+    .maybeSingle();
+  if (readError) {
+    throw new Error(
+      `payments status read failed for ${paymentRef}: ${
+        (readError as { message?: string })?.message ?? "unknown"
+      }`,
+    );
+  }
+  if (!current) return [];
+  const prior: Record<string, unknown> = current.metadata &&
+      typeof current.metadata === "object" && !Array.isArray(current.metadata)
+    ? current.metadata as Record<string, unknown>
+    : {};
+  const reservedLivemode = prior.stripe_livemode;
+  if (
+    typeof reservedLivemode === "boolean" &&
+    typeof change.livemode === "boolean" &&
+    reservedLivemode !== change.livemode
+  ) {
+    // An event from the other Stripe mode is not about this reservation.
+    return [];
+  }
+  // Merge, never replace: reservation keys written at initiation (notably
+  // stripe_livemode, which success settlement requires) must survive.
+  const metadata: Record<string, unknown> = { ...prior };
+  for (const [key, value] of Object.entries(change.metadata)) {
+    if (value !== undefined) metadata[key] = value;
+  }
+  if (typeof reservedLivemode === "boolean") {
+    metadata.stripe_livemode = reservedLivemode;
+  } else if (typeof change.livemode === "boolean") {
+    metadata.stripe_livemode = change.livemode;
+  }
   const { data: rows, error } = await db
     .from("payments")
-    .update(data)
+    .update({ status: change.status, metadata })
+    .eq("id", current.id)
+    .eq("tenant_id", verifiedTenantId)
     .eq("payment_reference", paymentRef)
     .eq("payment_method", "stripe")
     .eq("status", fromStatus)
@@ -783,6 +844,11 @@ export const handleStripeWebhook = async (
       verifiedTenantId,
     );
     const logTenantId = logTarget?.tenantId ?? null;
+    // SEC-F1/F20: every write below must target the provenance-checked
+    // reference. A payment_intent.* object names its own id; refuse one that
+    // also names a different (or any) `payment_intent`.
+    assertPaymentIntentEventBound(event.type, eventObject, settleRef);
+    const feeTenantId = source === "tenant" ? verifiedTenantId : null;
 
     // A completed delivery may be replayed after its local row has already
     // moved out of a claimable source state. Read the exact durable marker
@@ -986,19 +1052,22 @@ export const handleStripeWebhook = async (
       case "payment_intent.payment_failed": {
         const paymentIntent = decodeStripePaymentIntent(event.data.object);
 
-        const feeRows = await reconcileFeePayment(
-          supabase,
-          paymentIntent.id,
-          "pending",
-          {
-            status: "failed",
-            metadata: {
-              stripe_event_id: event.id,
-              stripe_livemode: paymentIntent.livemode,
-              failure_message: paymentIntent.last_payment_error?.message,
+        const feeRows = feeTenantId
+          ? await reconcileFeePayment(
+            supabase,
+            feeTenantId,
+            paymentIntent.id,
+            "pending",
+            {
+              status: "failed",
+              livemode: paymentIntent.livemode,
+              metadata: {
+                stripe_event_id: event.id,
+                failure_message: paymentIntent.last_payment_error?.message,
+              },
             },
-          },
-        );
+          )
+          : [];
         if (
           feeRows.length === 0 &&
           !(await feePaymentExists(supabase, paymentIntent.id)) &&
@@ -1020,20 +1089,25 @@ export const handleStripeWebhook = async (
         );
         const cancellation = {
           status: "cancelled",
+          livemode: paymentIntent.livemode,
           metadata: {
             stripe_event_id: event.id,
             cancellation_reason: paymentIntent.cancellation_reason,
           },
         };
-        let feeRows = await reconcileFeePayment(
-          supabase,
-          paymentIntent.id,
-          "pending",
-          cancellation,
-        );
-        if (feeRows.length === 0) {
+        let feeRows = feeTenantId
+          ? await reconcileFeePayment(
+            supabase,
+            feeTenantId,
+            paymentIntent.id,
+            "pending",
+            cancellation,
+          )
+          : [];
+        if (feeRows.length === 0 && feeTenantId) {
           feeRows = await reconcileFeePayment(
             supabase,
+            feeTenantId,
             paymentIntent.id,
             "failed",
             cancellation,

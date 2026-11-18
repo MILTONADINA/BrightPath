@@ -4,7 +4,15 @@
 // is the existing present-over-counted-marks formula; excused and policy-version
 // treatment are school policy values (LB-07) and are deliberately not invented here.
 
-export type AttendanceRateState = 'COMPUTED' | 'NO_MARKED_ENTRIES';
+/**
+ * POLICY_UNPUBLISHED is set only by the labelled projection
+ * (attendance-projection-labels.helper.ts) when no published attendance policy
+ * binds the figures; projectAttendanceRate itself never returns it.
+ */
+export type AttendanceRateState =
+  | 'COMPUTED'
+  | 'NO_MARKED_ENTRIES'
+  | 'POLICY_UNPUBLISHED';
 
 export interface AttendanceProjectionCounts {
   present: number;

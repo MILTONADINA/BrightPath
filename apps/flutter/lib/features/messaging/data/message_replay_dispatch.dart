@@ -5,6 +5,9 @@ import '../repositories/messages_repository.dart';
 typedef SecurityIncidentReplay = Future<void> Function(
   Map<String, dynamic> body,
 );
+typedef TransportCaptureReplay = Future<void> Function(
+  Map<String, dynamic> queued,
+);
 
 /// Typed actions sharing the existing `messages` replay channel. SyncService
 /// already routes that channel to the real messaging API instead of the
@@ -15,8 +18,17 @@ Future<void> replayMessageChannelOperation(
   MessagesRepository repository,
   SyncOperation operation, {
   SecurityIncidentReplay? createIncident,
+  TransportCaptureReplay? transportCapture,
 }) async {
   final data = operation.data;
+  if (transportOfflineActions.contains(data[offlineActionKey])) {
+    if (transportCapture == null) {
+      throw StateError('Transport capture replay is not configured');
+    }
+    // The queued map keeps its action so the API routes it by allowlist.
+    await transportCapture(Map<String, dynamic>.from(data));
+    return;
+  }
   if (data[offlineActionKey] == createSecurityIncidentOfflineAction) {
     if (createIncident == null) {
       throw StateError('Security incident replay is not configured');

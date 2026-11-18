@@ -9,7 +9,6 @@ import 'package:built_value/serializer.dart';
 import 'package:dio/dio.dart';
 
 import 'package:brightpath_api/src/api_util.dart';
-import 'package:brightpath_api/src/model/create_user_dto.dart';
 import 'package:brightpath_api/src/model/mark_password_changed_dto.dart';
 import 'package:brightpath_api/src/model/update_accessibility_preferences_dto.dart';
 import 'package:brightpath_api/src/model/update_consents_dto.dart';
@@ -100,11 +99,10 @@ class UsersApi {
     return _response;
   }
 
-  /// Create a new user profile
+  /// Disabled: create user profile (O-21-2)
   ///
   ///
   /// Parameters:
-  /// * [createUserDto]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -115,7 +113,6 @@ class UsersApi {
   /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
   Future<Response<void>> usersAdminControllerCreate({
-    required CreateUserDto createUserDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -133,27 +130,11 @@ class UsersApi {
         ],
         ...?extra,
       },
-      contentType: 'application/json',
       validateStatus: validateStatus,
     );
 
-    dynamic _bodyData;
-
-    try {
-      const _type = FullType(CreateUserDto);
-      _bodyData = _serializers.serialize(createUserDto, specifiedType: _type);
-    } catch (error, stackTrace) {
-      throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
-        type: DioExceptionType.unknown,
-        error: error,
-        stackTrace: stackTrace,
-      );
-    }
-
     final _response = await _dio.request<Object>(
       _path,
-      data: _bodyData,
       options: _options,
       cancelToken: cancelToken,
       onSendProgress: onSendProgress,

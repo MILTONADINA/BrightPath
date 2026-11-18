@@ -66,16 +66,16 @@ vi.mock('@/components/communication/hooks/useCommunicationDialog', () => ({
 }));
 
 vi.mock('@/components/communication/CommunicationComposeForm', () => ({
-  CommunicationComposeForm: (props: any) => <div data-testid="compose-form">CommunicationComposeForm</div>,
+  CommunicationComposeForm: () => <div data-testid="compose-form">CommunicationComposeForm</div>,
 }));
 
 vi.mock('@/components/communication/CommunicationRecipientSelect', () => ({
-  CommunicationRecipientSelect: (props: any) => <div data-testid="recipient-select">CommunicationRecipientSelect</div>,
+  CommunicationRecipientSelect: () => <div data-testid="recipient-select">CommunicationRecipientSelect</div>,
 }));
 
 vi.mock('@/components/communication/CommunicationHistory', () => ({
-  CommunicationViewOnly: (props: any) => <div data-testid="view-only">CommunicationViewOnly</div>,
-  CommunicationReview: (props: any) => <div data-testid="review">CommunicationReview</div>,
+  CommunicationViewOnly: () => <div data-testid="view-only">CommunicationViewOnly</div>,
+  CommunicationReview: () => <div data-testid="review">CommunicationReview</div>,
 }));
 
 vi.mock('@/components/ui/dialog', () => ({

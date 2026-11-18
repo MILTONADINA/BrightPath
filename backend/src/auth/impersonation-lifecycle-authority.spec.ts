@@ -67,6 +67,8 @@ function lifecycleDb(opts: {
           email: 'target@example.test',
           status: opts.targetStatus,
           target_organization_id: 'school-a',
+          // Feature 82 FR-011: an active elevation always carries an expiry.
+          expires_at: new Date(Date.now() + 30 * 60_000),
         },
       ];
     }),

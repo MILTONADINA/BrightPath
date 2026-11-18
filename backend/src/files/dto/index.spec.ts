@@ -25,6 +25,31 @@ describe('files/dto/index', () => {
 
     const fileResp = new exported.FileResponseDto();
     expect(fileResp).toBeInstanceOf(exported.FileResponseDto);
+
+    expect(new exported.DurableProcessReserveFileDto()).toBeInstanceOf(
+      exported.DurableProcessReserveFileDto,
+    );
+    expect(new exported.DurableProcessReacquireFileDto()).toBeInstanceOf(
+      exported.DurableProcessReacquireFileDto,
+    );
+    expect(new exported.DurableProcessFileCapabilityDto()).toBeInstanceOf(
+      exported.DurableProcessFileCapabilityDto,
+    );
+    expect(new exported.DurableProcessFileReservationResponseDto()).toBeInstanceOf(
+      exported.DurableProcessFileReservationResponseDto,
+    );
+    expect(new exported.DurableProcessConfirmFileDto()).toBeInstanceOf(
+      exported.DurableProcessConfirmFileDto,
+    );
+    expect(new exported.DurableProcessConfirmFileResponseDto()).toBeInstanceOf(
+      exported.DurableProcessConfirmFileResponseDto,
+    );
+    expect(new exported.DurableProcessScanResultDto()).toBeInstanceOf(
+      exported.DurableProcessScanResultDto,
+    );
+    expect(new exported.DurableProcessScanResultResponseDto()).toBeInstanceOf(
+      exported.DurableProcessScanResultResponseDto,
+    );
   });
 
   it('isMimeTypeAllowed resolves via re-export', () => {

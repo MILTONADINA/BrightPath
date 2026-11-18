@@ -58,7 +58,7 @@ export function PaymentDetailsDialog({
                 Payment Method
               </Box>
               <Box component="p" sx={{ fontSize: '1.125rem', fontWeight: 600 }}>
-                {payment.payment_method || (payment as Record<string, unknown>).method || "N/A"}
+                {payment.payment_method || "N/A"}
               </Box>
             </div>
           </Box>
@@ -109,13 +109,13 @@ export function PaymentDetailsDialog({
               </Box>
             </div>
           )}
-          {(payment.payment_reference || payment.idempotency_key) && (
+          {payment.payment_reference && (
             <div>
               <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>
                 Transaction Reference
               </Box>
               <Box component="p" sx={{ fontFamily: 'monospace', fontSize: '0.875rem', bgcolor: 'grey.100', p: 1, borderRadius: 1 }}>
-                {payment.payment_reference || payment.idempotency_key}
+                {payment.payment_reference}
               </Box>
             </div>
           )}

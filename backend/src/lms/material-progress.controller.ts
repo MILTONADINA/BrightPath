@@ -21,6 +21,10 @@ import {
 import { MaterialProgressService } from './material-progress.service';
 import { TrackMaterialProgressDto } from './dto/material-progress.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import {
+  LmsCapabilityGuard,
+  RequireLmsCapability,
+} from './lms-capability.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
@@ -35,7 +39,8 @@ import { requireActorId } from '../common/require-actor-id';
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('lms')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard, RolesGuard, LmsCapabilityGuard)
+@RequireLmsCapability('materials')
 export class MaterialProgressController {
   constructor(private readonly progressService: MaterialProgressService) {}
 

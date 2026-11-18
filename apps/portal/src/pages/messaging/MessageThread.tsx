@@ -14,6 +14,14 @@ import { CardContent } from "@/components/ui/card";
 import { format } from "date-fns";
 import Box from "@mui/material/Box";
 import { ErrorState } from "@/components/shared/ErrorState";
+import {
+  BlockedNotice,
+  MessageSafetyActions,
+  RetractedMessage,
+  isRetracted,
+} from "@/components/communication-safety/ThreadSafetyNotices";
+import { OfflineBanner } from "@/components/communication-safety/SafetyStates";
+import { useOnline } from "@/components/communication-safety/hooks";
 
 export function MessageThread({ conversationId }: { conversationId: string }) {
   const { profile } = useAuth();
@@ -29,6 +37,10 @@ export function MessageThread({ conversationId }: { conversationId: string }) {
   const sendMessage = useSendMessage();
   const markMessagesRead = useMarkMessagesRead();
   const [newMessage, setNewMessage] = useState("");
+  // features/feature-09 US-09.1: once the caller blocks a participant, the
+  // composer is replaced by the blocked state.
+  const [blocked, setBlocked] = useState(false);
+  const online = useOnline();
   const scrollRef = useRef<HTMLDivElement>(null);
   const loadingOlderRef = useRef(false);
 
@@ -61,7 +73,7 @@ export function MessageThread({ conversationId }: { conversationId: string }) {
   };
 
   const handleSend = () => {
-    if (!newMessage.trim()) return;
+    if (!newMessage.trim() || blocked || !online) return;
     sendMessage.mutate(
       { conversationId, message: newMessage },
       {
@@ -123,12 +135,24 @@ export function MessageThread({ conversationId }: { conversationId: string }) {
                     <Box
                       sx={{ maxWidth: '70%', borderRadius: 1, p: 1.5, bgcolor: isOwn ? 'primary.main' : 'action.hover', color: isOwn ? 'primary.contrastText' : 'text.primary' }}
                     >
-                      <Box component="p" sx={{ fontSize: '0.875rem', whiteSpace: 'pre-wrap' }}>
-                        {msg.message}
-                      </Box>
+                      {isRetracted(msg) ? (
+                        <RetractedMessage />
+                      ) : (
+                        <Box component="p" sx={{ fontSize: '0.875rem', whiteSpace: 'pre-wrap' }}>
+                          {msg.message}
+                        </Box>
+                      )}
                       <Box component="p" sx={{ fontSize: '0.75rem', mt: 0.5, color: isOwn ? 'primary.contrastText' : 'text.secondary', opacity: isOwn ? 0.7 : 1 }}>
                         {format(new Date(msg.created_at), "MMM d, h:mm a")}
                       </Box>
+                      {!isOwn && !isRetracted(msg) && (
+                        <MessageSafetyActions
+                          conversationId={conversationId}
+                          messageId={msg.id}
+                          senderId={msg.sender_id}
+                          onBlocked={() => setBlocked(true)}
+                        />
+                      )}
                     </Box>
                   </Box>
                 );
@@ -143,6 +167,10 @@ export function MessageThread({ conversationId }: { conversationId: string }) {
         </ScrollArea>
       </CardContent>
       <Box sx={{ p: 2, borderTop: 1, borderColor: 'divider' }}>
+        {!online && <OfflineBanner />}
+        {blocked ? (
+          <BlockedNotice />
+        ) : (
         <Box sx={{ display: 'flex', gap: 1 }}>
           <Textarea
             placeholder="Type a message..."
@@ -153,12 +181,14 @@ export function MessageThread({ conversationId }: { conversationId: string }) {
           />
           <Button
             onClick={handleSend}
-            disabled={sendMessage.isPending || !newMessage.trim()}
-            sx={{ alignSelf: 'flex-end' }}
+            disabled={!online || sendMessage.isPending || !newMessage.trim()}
+            aria-label="Send message"
+            sx={{ alignSelf: 'flex-end', minHeight: 48, minWidth: 48 }}
           >
             <SendIcon sx={{ height: 16, width: 16 }} />
           </Button>
         </Box>
+        )}
       </Box>
     </Box>
   );

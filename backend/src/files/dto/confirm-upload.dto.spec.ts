@@ -57,6 +57,8 @@ describe('ConfirmUploadDto', () => {
 
   it('accepts optional entityType/entityId/fileName/mimeType when provided', async () => {
     const dto = plainToInstance(ConfirmUploadDto, {
+      // Feature 26 FR-012: the server-issued reservation id is required.
+      intentId: 'b7c1e9a2-3f4d-4e5f-8a6b-7c8d9e0f1a2b',
       path: 'tenant-1/document/2026/abc.pdf',
       category: 'document',
       entityType: 'student',
@@ -67,6 +69,15 @@ describe('ConfirmUploadDto', () => {
     });
     const errors = await validate(dto);
     expect(errors).toHaveLength(0);
+  });
+
+  it('rejects a confirmation without the server-issued reservation id', async () => {
+    const dto = plainToInstance(ConfirmUploadDto, {
+      path: 'tenant-1/document/2026/abc.pdf',
+      category: 'document',
+    });
+    const errors = await validate(dto);
+    expect(errors.map((e) => e.property)).toEqual(['intentId']);
   });
 
   // SEC (R74): path-traversal allow-list on `path`.

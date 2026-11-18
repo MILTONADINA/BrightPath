@@ -1,7 +1,7 @@
 import { ConflictException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import type { RecordSubscriptionPaymentDto } from './dto/finance-writes.dto';
-import { PLATFORM_DEFAULT_CURRENCY } from './currency-default';
+import { sameExplicitCurrency } from './currency-default';
 import type { SubscriptionPaymentReplay } from './subscription-payment-idempotency.helper';
 import { normalizeSubscriptionPaymentMethod } from './subscription-payment-method.helper';
 
@@ -15,8 +15,8 @@ export function completedSubscriptionPaymentReplay(
     new Prisma.Decimal(existing.amount as Prisma.Decimal.Value).equals(
       dto.amount,
     ) &&
-    (existing.currency ?? PLATFORM_DEFAULT_CURRENCY).toUpperCase() ===
-      currency &&
+    // FR-009: an unrecorded unit never replays as the same intent.
+    sameExplicitCurrency(existing.currency, currency) &&
     normalizeSubscriptionPaymentMethod(existing.payment_method) ===
       normalizeSubscriptionPaymentMethod(dto.method);
   if (!sameIntent) {

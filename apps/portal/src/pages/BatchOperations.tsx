@@ -8,9 +8,11 @@ import { useBatchOperations } from "@/hooks/useBatchOperations";
 import { formatDistanceToNow } from "date-fns";
 import { Box } from "@mui/material";
 import { ErrorState } from "@/components/shared/ErrorState";
+import { toBatchOperationRow } from "@/pages/batchOperationRow";
 
 export default function BatchOperations() {
-  const { operations, isLoading, error, refetch, cancelBatchOperation } = useBatchOperations();
+  const { operations: apiOperations, isLoading, error, refetch, cancelBatchOperation } = useBatchOperations();
+  const operations = apiOperations?.map(toBatchOperationRow);
 
   const getStatusBadge = (status: string) => {
     switch (status) {
@@ -71,9 +73,11 @@ export default function BatchOperations() {
                           {op.processed_records} of {op.total_records} records processed
                           {op.failed_records > 0 && ` • ${op.failed_records} failed`}
                         </Box>
-                        <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
-                          Started {formatDistanceToNow(new Date(op.created_at), { addSuffix: true })}
-                        </Box>
+                        {op.created_at && (
+                          <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
+                            Started {formatDistanceToNow(new Date(op.created_at), { addSuffix: true })}
+                          </Box>
+                        )}
                       </Box>
                       {(op.status === "pending" || op.status === "processing") && (
                         <Button

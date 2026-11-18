@@ -63,7 +63,7 @@ export function BulkMessagingDialog({
     refetch: refetchRecipientCounts,
   } = useQuery({
     queryKey: ["broadcast-recipient-counts", profile?.tenant_id],
-    queryFn: () => fetchBroadcastRecipientCounts(profile?.tenant_id),
+    queryFn: () => fetchBroadcastRecipientCounts(profile?.tenant_id ?? undefined),
     enabled: open && !!profile?.tenant_id,
   });
 

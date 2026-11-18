@@ -12,6 +12,7 @@ describe('RestoreBackupDto', () => {
       tenantId: 'tenant-1',
       tables: { students: [] },
       metadata: { version: '1.0', tableCount: 1, totalRecords: 0 },
+      confirmation: 'RESTORE_TENANT_DATA',
     });
     const errors = await validate(dto);
     expect(dto).toBeInstanceOf(RestoreBackupDto);
@@ -97,6 +98,7 @@ describe('RestoreBackupDto', () => {
       tenantId: 'tenant-1',
       tables: { departments: [] },
       metadata: { version: '1.0', tableCount: 1, totalRecords: 0 },
+      confirmation: 'RESTORE_TENANT_DATA',
     });
     const errors = await validate(dto);
     expect(dto).toBeInstanceOf(RestoreBackupDto);

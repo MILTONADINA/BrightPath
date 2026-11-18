@@ -23,10 +23,10 @@ import { useAuth } from "@/contexts/AuthContext";
 import Box from "@mui/material/Box";
 
 interface CourseEnrollment { id: string; enrollment_status?: string; letter_grade?: string; course?: { code?: string; name?: string; credit_hours?: number } }
-interface GPARecord { id: string; gpa_type?: string; gpa?: number; credits_earned?: number; credits_attempted?: number; academic_standing?: string }
+interface GPARecord { id: string; gpa_type?: string; gpa?: number; credits_earned?: number; credits_attempted?: number }
 
 export default function CourseCreditsPage() {
-  const { user, error: authError } = useAuth(); // Renamed error to authError to avoid conflict
+  const { user } = useAuth();
   const { data: enrollments, isLoading: enrLoading, error: enrError, hasNextPage: enrHasNext, isFetchingNextPage: enrFetchingNext, fetchNextPage: enrFetchNext, total: enrTotal, complete: enrComplete } = useStudentEnrollments(user?.id);
   const { data: gpaRecords, isLoading: gpaLoading, error: gpaError } = useStudentGPA(user?.id);
   const { data: transcripts, isLoading: transcriptLoading, error: transcriptError } = useTranscriptRequests(user?.id);
@@ -38,10 +38,10 @@ export default function CourseCreditsPage() {
   }
 
   // Error state
-  if (authError || enrError || gpaError || transcriptError) {
+  if (enrError || gpaError || transcriptError) {
     return (
       <ErrorState
-        error={authError || enrError || gpaError || transcriptError}
+        error={enrError || gpaError || transcriptError}
         title="Failed to load"
         message="Please try again or contact support."
       />
@@ -136,7 +136,7 @@ export default function CourseCreditsPage() {
             <CardContent>
               {typedGPA.length > 0 ? (
                 <Table>
-                  <TableHeader><TableRow><TableHead>Type</TableHead><TableHead sx={{ textAlign: 'center' }}>GPA</TableHead><TableHead sx={{ textAlign: 'center' }}>Credits Earned</TableHead><TableHead sx={{ textAlign: 'center' }}>Credits Attempted</TableHead><TableHead sx={{ textAlign: 'center' }}>Standing</TableHead></TableRow></TableHeader>
+                  <TableHeader><TableRow><TableHead>Type</TableHead><TableHead sx={{ textAlign: 'center' }}>GPA</TableHead><TableHead sx={{ textAlign: 'center' }}>Credits Earned</TableHead><TableHead sx={{ textAlign: 'center' }}>Credits Attempted</TableHead></TableRow></TableHeader>
                   <TableBody>
                     {typedGPA.map((g) => (
                       <TableRow key={g.id}>
@@ -144,7 +144,6 @@ export default function CourseCreditsPage() {
                         <TableCell sx={{ textAlign: 'center', fontWeight: 700 }}>{g.gpa?.toFixed(2) || "-"}</TableCell>
                         <TableCell sx={{ textAlign: 'center' }}>{g.credits_earned || 0}</TableCell>
                         <TableCell sx={{ textAlign: 'center' }}>{g.credits_attempted || 0}</TableCell>
-                        <TableCell sx={{ textAlign: 'center' }}><Badge sx={{ textTransform: 'capitalize' }}>{g.academic_standing?.replace("_", " ") || "-"}</Badge></TableCell>
                       </TableRow>
                     ))}
                   </TableBody>

@@ -48,7 +48,6 @@ vi.mock('@/pages/platform/TenantDirectoryDialogs', () => ({
   TenantDetailsDialog: (props: any) => <div data-testid="TenantDetailsDialog">{props.children || 'TenantDetailsDialog'}</div>,
   SubscriptionDialog: (props: any) => <div data-testid="SubscriptionDialog">{props.children || 'SubscriptionDialog'}</div>,
   SuspendDialog: (props: any) => <div data-testid="SuspendDialog">{props.children || 'SuspendDialog'}</div>,
-  ImpersonateDialogWrapper: (props: any) => <div data-testid="ImpersonateDialogWrapper">{props.children || 'ImpersonateDialogWrapper'}</div>
 }));
 
 import TenantDirectory from '@/pages/platform/TenantDirectory';

@@ -3,7 +3,6 @@
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
-import React from 'react';
 
 let mockRoles = ['admin'];
 
@@ -118,7 +117,7 @@ describe('UsersRoles', () => {
     expect(screen.getAllByText('Add Staff').length).toBeGreaterThan(0);
     expect(screen.queryByText(/Bulk Import Users/)).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getAllByText('Add Staff').at(-1)!);
+    fireEvent.click(screen.getAllByText('Add Staff').slice(-1)[0]!);
     expect(screen.getByTestId('add-staff-dialog')).toBeInTheDocument();
   });
 

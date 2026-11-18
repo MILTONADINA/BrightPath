@@ -45,7 +45,7 @@ test('fixture: Buffer reads and other fds or paths are accepted', () => {
   }
 });
 
-const files = execFileSync('git', ['ls-files', '-z'], { cwd: root, encoding: 'utf8' })
+const files = execFileSync('git', ['ls-files', '-z'], { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
   .split('\0')
   .filter((f) => SCANNED.test(f) && f !== SELF && !f.includes('node_modules/'));
 

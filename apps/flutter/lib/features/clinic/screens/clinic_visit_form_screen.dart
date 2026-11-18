@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../core/validation/sync_text_constraints.dart';
 import '../../../l10n/l10n_context.dart';
 import '../../../shared/utils/localized_decimal.dart';
 import '../../../shared/widgets/sync_status_indicator.dart';
@@ -14,6 +13,8 @@ import '../providers/clinic_providers.dart';
 import 'clinic_visit_form_validators.dart';
 import 'clinic_visit_status_label.dart';
 import 'clinic_visit_save_service.dart';
+import 'clinic_visit_server_errors.dart';
+import 'clinic_visit_text_field.dart';
 import 'student_picker_field.dart';
 
 class ClinicVisitFormScreen extends ConsumerStatefulWidget {
@@ -33,6 +34,7 @@ class _ClinicVisitFormScreenState extends ConsumerState<ClinicVisitFormScreen> {
   bool _returnToClass = true;
   bool _isSaving = false;
   StudentOption? _selectedStudent;
+  final _errors = ClinicVisitFormErrors(); // Feature 25 FR-008
   @override
   void dispose() {
     _complaintController.dispose();
@@ -43,6 +45,7 @@ class _ClinicVisitFormScreenState extends ConsumerState<ClinicVisitFormScreen> {
   }
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
+    _errors.clear();
     setState(() => _isSaving = true);
     try {
       final service = ClinicVisitSaveService(ref);
@@ -56,6 +59,7 @@ class _ClinicVisitFormScreenState extends ConsumerState<ClinicVisitFormScreen> {
         status: _status,
       );
       if (!mounted) return;
+      if (!result.success) _errors.applyFailure(result, _entered());
       showClinicVisitSaveSnackBar(context, result: result);
       if (result.success) {
         ref.invalidate(clinicVisitsProvider);
@@ -69,6 +73,17 @@ class _ClinicVisitFormScreenState extends ConsumerState<ClinicVisitFormScreen> {
     } finally {
       if (mounted) setState(() => _isSaving = false);
     }
+  }
+  Map<String, String> _entered() => {
+        'student_id': _selectedStudent?.id ?? '',
+        'complaint': _complaintController.text,
+        'diagnosis': _diagnosisController.text,
+        'treatment': _treatmentController.text,
+        'temperature': _temperatureController.text,
+        'status': _status,
+      };
+  void _edited(String f) {
+    if (_errors.fieldError(f) != null) setState(() => _errors.clearField(f));
   }
   @override
   Widget build(BuildContext context) {
@@ -84,66 +99,47 @@ class _ClinicVisitFormScreenState extends ConsumerState<ClinicVisitFormScreen> {
           child: ListView(
             padding: const EdgeInsets.all(16),
             children: [
+              if (_errors.formMessage case final message?)
+                ClinicFormErrorNotice(message: message),
               StudentPickerField(
                 selected: _selectedStudent,
-                onChanged: (option) =>
-                    setState(() => _selectedStudent = option),
+                onChanged: (option) => setState(() {
+                  _selectedStudent = option;
+                  _errors.clearField('student');
+                }),
                 search: ref.read(studentLookupProvider).search,
               ),
               const SizedBox(height: 16),
-              TextFormField(
+              ClinicVisitTextField(
                 controller: _complaintController,
-                decoration: InputDecoration(
-                  labelText: context.l10n.complaintRequiredLabel,
-                  border: const OutlineInputBorder(),
-                ),
+                label: context.l10n.complaintRequiredLabel,
                 maxLines: 2,
-                validator: (v) => validateBoundedSyncText(
-                  v,
-                  maxLength: syncLongTextMaxLength,
-                  requiredMessage: context.l10n.complaintRequired,
-                  maxLengthMessage: context.l10n.maximumCharacters(
-                    syncLongTextMaxLength,
-                  ),
-                ),
+                errorText: _errors.fieldError('complaint'),
+                onChanged: (_) => _edited('complaint'),
+                validator: (v) => clinicLongText(context, v, required: true),
               ),
               const SizedBox(height: 16),
-              TextFormField(
+              ClinicVisitTextField(
                 controller: _diagnosisController,
-                decoration: InputDecoration(
-                  labelText: context.l10n.diagnosis,
-                  border: const OutlineInputBorder(),
-                ),
-                validator: (v) => validateBoundedSyncText(
-                  v,
-                  maxLength: syncLongTextMaxLength,
-                  maxLengthMessage: context.l10n.maximumCharacters(
-                    syncLongTextMaxLength,
-                  ),
-                ),
+                label: context.l10n.diagnosis,
+                errorText: _errors.fieldError('diagnosis'),
+                onChanged: (_) => _edited('diagnosis'),
+                validator: (v) => clinicLongText(context, v),
               ),
               const SizedBox(height: 16),
-              TextFormField(
+              ClinicVisitTextField(
                 controller: _treatmentController,
-                decoration: InputDecoration(
-                  labelText: context.l10n.treatment,
-                  border: const OutlineInputBorder(),
-                ),
-                validator: (v) => validateBoundedSyncText(
-                  v,
-                  maxLength: syncLongTextMaxLength,
-                  maxLengthMessage: context.l10n.maximumCharacters(
-                    syncLongTextMaxLength,
-                  ),
-                ),
+                label: context.l10n.treatment,
+                errorText: _errors.fieldError('treatment'),
+                onChanged: (_) => _edited('treatment'),
+                validator: (v) => clinicLongText(context, v),
               ),
               const SizedBox(height: 16),
-              TextFormField(
+              ClinicVisitTextField(
                 controller: _temperatureController,
-                decoration: InputDecoration(
-                  labelText: context.l10n.temperatureCelsius,
-                  border: const OutlineInputBorder(),
-                ),
+                label: context.l10n.temperatureCelsius,
+                errorText: _errors.fieldError('temperature'),
+                onChanged: (_) => _edited('temperature'),
                 keyboardType:
                     const TextInputType.numberWithOptions(decimal: true),
                 validator: (value) => validateClinicTemperature(

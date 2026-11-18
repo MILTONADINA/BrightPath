@@ -154,7 +154,7 @@ function hasPrivilegedRoleAtDepartment(
 
 /** Resolve the caller's staff id (staff.user_id is unique). */
 export async function resolveCallerStaffId(
-  prisma: PrismaService,
+  prisma: Pick<PrismaService, 'staff'>,
   userId: string,
   tenantId: string,
 ): Promise<string | null> {

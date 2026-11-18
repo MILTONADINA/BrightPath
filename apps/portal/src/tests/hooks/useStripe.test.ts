@@ -164,7 +164,7 @@ describe('useStripe', () => {
       const { result } = renderHook(() => useInitiateStripePayment(), { wrapper });
 
       await act(async () => {
-        await result.current.mutateAsync({ invoiceId: 'inv-1', amount: 10000 });
+        await result.current.mutateAsync({ invoiceId: 'inv-1', amount: '10000.00' });
       });
 
       expect(toast.success).toHaveBeenCalledWith('Payment intent created. Please complete the payment.');
@@ -177,7 +177,7 @@ describe('useStripe', () => {
 
       await act(async () => {
         try {
-          await result.current.mutateAsync({ invoiceId: 'inv-1', amount: 10000 });
+          await result.current.mutateAsync({ invoiceId: 'inv-1', amount: '10000.00' });
         } catch {
           // expected
         }
@@ -193,7 +193,7 @@ describe('useStripe', () => {
 
       await act(async () => {
         try {
-          await result.current.mutateAsync({ invoiceId: 'inv-1', amount: 10000 });
+          await result.current.mutateAsync({ invoiceId: 'inv-1', amount: '10000.00' });
         } catch {
           // expected
         }
@@ -227,7 +227,7 @@ describe('useStripe', () => {
 
       let res: Awaited<ReturnType<typeof result.current.mutateAsync>>;
       await act(async () => {
-        res = await result.current.mutateAsync({ invoiceId: 'inv-1', amount: 10000 });
+        res = await result.current.mutateAsync({ invoiceId: 'inv-1', amount: '10000.00' });
       });
 
       expect(res!.clientSecret).toBe('cs_1');

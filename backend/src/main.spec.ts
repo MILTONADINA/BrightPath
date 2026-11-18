@@ -24,7 +24,11 @@ jest.mock('@nestjs/core', () => ({
   },
 }));
 
+// Only the document builder and module are stubbed: bootstrap's import graph
+// now loads DTOs (e.g. the LMS video webhook DTO) whose decorators need the
+// real ApiProperty and friends at module load.
 jest.mock('@nestjs/swagger', () => ({
+  ...jest.requireActual('@nestjs/swagger'),
   DocumentBuilder: jest.fn().mockReturnValue({
     setTitle: jest.fn().mockReturnThis(),
     setDescription: jest.fn().mockReturnThis(),
@@ -66,6 +70,8 @@ jest.mock('helmet', () => jest.fn(() => jest.fn()));
 jest.mock('express', () => ({
   json: jest.fn(() => jest.fn()),
   urlencoded: jest.fn(() => jest.fn()),
+  // Provider callbacks keep their raw bytes for signature checks (FR-013).
+  raw: jest.fn(() => jest.fn()),
 }));
 
 jest.mock('fs', () => ({
@@ -433,8 +439,20 @@ describe('main.ts bootstrap', () => {
           constraints: { isNotEmpty: 'name must not be empty' },
         },
       ];
+      // Feature 53 FR-002: the one global pipe answers the typed VALIDATION.*
+      // envelope (HTTP 400) naming each failing path and constraint.
       const result = pipe.exceptionFactory(mockErrors);
-      expect(result.constructor.name).toBe('BadRequestException');
+      expect(result.constructor.name).toBe('DomainException');
+      expect(result.getStatus()).toBe(400);
+      expect(result.code).toBe('VALIDATION.FIELD_INVALID');
+      expect(
+        result.getResponse().details.fields.map(
+          (f: { path: string; constraint: string }) => [f.path, f.constraint],
+        ),
+      ).toEqual([
+        ['email', 'isEmail'],
+        ['name', 'isNotEmpty'],
+      ]);
     }
   });
 });

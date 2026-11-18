@@ -60,10 +60,13 @@ function percentage(score: number, maxMarks: number): string {
 }
 
 function assessmentSubject(value: Assessment): { name: string; code: string } {
-  const relation = value.subjects ?? value.courses;
+  if (value.subjects) {
+    return { name: value.subjects.name ?? 'N/A', code: value.subjects.code ?? 'N/A' };
+  }
+  const course = value.courses;
   return {
-    name: relation?.name ?? relation?.course_name ?? 'N/A',
-    code: relation?.code ?? relation?.course_code ?? 'N/A',
+    name: course?.name ?? course?.course_name ?? 'N/A',
+    code: course?.code ?? course?.course_code ?? 'N/A',
   };
 }
 

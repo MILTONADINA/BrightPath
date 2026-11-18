@@ -37,7 +37,8 @@ const CASES: IdentityCase[] = [
       'create',
       'findAll',
       'findByStudent',
-      'findByPhone',
+      // findByPhone is server-denied before any read (O-21-2, feature 21);
+      // guardians.controller.spec.ts asserts its RELEASE.OPERATION.DISABLED.
       'findOne',
       'update',
       'remove',

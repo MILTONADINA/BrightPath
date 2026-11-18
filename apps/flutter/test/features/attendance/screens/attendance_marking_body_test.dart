@@ -33,7 +33,6 @@ Widget _buildBody({
   int studentCount = 30,
   void Function(int, int)? onSaved,
   bool useSafeArea = false,
-  bool useAllPresentLabel = false,
 }) {
   final fakeStorage = FakeSecureStorage();
   final db = AppDatabase(NativeDatabase.memory());
@@ -60,7 +59,6 @@ Widget _buildBody({
           studentCount: studentCount,
           onSaved: onSaved,
           useSafeArea: useSafeArea,
-          useAllPresentLabel: useAllPresentLabel,
         ),
       ),
     ),
@@ -118,11 +116,10 @@ void main() {
       expect(find.text('Failed to load students'), findsOneWidget);
     });
 
-    testWidgets('useAllPresentLabel parameter accepted without throwing',
-        (tester) async {
-      await tester.pumpWidget(_buildBody(useAllPresentLabel: true));
+    testWidgets('renders no All Present label (FR-012)', (tester) async {
+      await tester.pumpWidget(_buildBody());
       await tester.pumpAndSettle(const Duration(seconds: 5));
-      expect(find.text('Failed to load students'), findsOneWidget);
+      expect(find.textContaining('All Present'), findsNothing);
     });
 
     testWidgets('custom className accepted without throwing', (tester) async {

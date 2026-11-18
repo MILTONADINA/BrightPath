@@ -15,9 +15,33 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useGenerateReportCard, useGenerateBulkReportCards } from "@/hooks/useReportCards";
+import { TranscriptLabelsSummary } from "@/pages/tertiary/transcripts/TranscriptLabelsSummary";
+import {
+  showsSeal,
+  unofficialProjectionView,
+  type TranscriptLabelView,
+} from "@/pages/tertiary/transcripts/transcript-labels";
 
 
 import Box from "@mui/material/Box";
+
+/**
+ * FR-014 / US-90.8 (BP-BLUEPRINT-0586-AC-001): a report card or transcript preview carries
+ * scope and authenticity as independent labels plus pending, appealed and omitted markers.
+ * A view that is not official never renders a seal, whatever its completeness.
+ */
+export function ReportCardPreviewLabels({ view }: { view: TranscriptLabelView }) {
+  const safeView: TranscriptLabelView = showsSeal(view) ? view : { ...view, issuance: null };
+  return (
+    <Box component="section" aria-label="Report card labels" data-testid="report-card-preview-labels">
+      <TranscriptLabelsSummary view={safeView} />
+    </Box>
+  );
+}
+
+/** Report cards generated here are browser-requested projections: unofficial and interim. */
+const GENERATED_REPORT_CARD_VIEW = unofficialProjectionView(null);
+
 export default function ReportCardGenerator() {
   const [studentId, setStudentId] = useState("");
   const [termId, setTermId] = useState("");
@@ -42,6 +66,7 @@ export default function ReportCardGenerator() {
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader title="Report Card Generator" description="Generate student report cards" />
+      <ReportCardPreviewLabels view={GENERATED_REPORT_CARD_VIEW} />
 
       <Tabs defaultValue="single" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
         <TabsList>

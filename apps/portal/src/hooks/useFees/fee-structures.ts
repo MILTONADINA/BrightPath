@@ -25,7 +25,7 @@ export function useAcademicYearsDirect() {
             if (!profile?.tenant_id) return [];
             // Academic-year outages must not unlock fee forms with an invented
             // empty selector state (INV-TRUTH-001).
-            return financialApi.fetchAcademicYears(profile.tenant_id);
+            return financialApi.fetchAcademicYears();
         },
         enabled: !!profile?.tenant_id,
     });

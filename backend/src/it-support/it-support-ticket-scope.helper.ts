@@ -1,146 +1,79 @@
-import { ForbiddenException, NotFoundException } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
-import { UserRole } from '../auth/roles.decorator';
-import type {
-  ActorOrganizationScope,
-  ActorRoleRow,
-} from '../common/organization-scope.helper';
-import {
-  resolveActorRoleRows,
-  roleRowsAuthorizingCapabilities,
-  scopeFromRoleRows,
-} from '../common/organization-scope.helper';
+/**
+ * Ticket reads (FR-001, FR-002, US-20.1, US-20.3).
+ *
+ * List and detail predicate: tenant AND (requester = actor AND leaf = actor's
+ * leaf OR leaf in the actor's ict.ticket.read grant). The legacy role-label
+ * manager scope (ADMIN/PRINCIPAL/TECHNICIAN) is gone: role labels grant no ICT
+ * authority. Legacy `tenant_settings` it_ticket_* rows are backfilled by the
+ * migration and are no longer read here (they stay read-only for one release).
+ */
+import { ICT_CAPABILITY, ICT_OPERATION } from '../common/capabilities/ict-support.capabilities';
+import { decodeCreatedAtCursor, createdAtCursorArgs, toCursorPage } from '../common/keyset-pagination.helper';
 import { PrismaService } from '../prisma/prisma.service';
+import type { IctSupportTicketDto, IctSupportTicketPageDto } from './dto/ict-ticket-response.dto';
+import type { IctSupportTicketListQueryDto } from './dto/it-ticket-query.dto';
+import { type IctActorContext, ictNotFound, ictScope, ticketReadWhere } from './tickets/ict-ticket-access.helper';
+import { ICT_TICKET_SELECT, type IctTicketRow, toIctTicketDto } from './tickets/ict-ticket-projection.helper';
 
-const MANAGER_ROLES = [
-  UserRole.ADMIN,
-  UserRole.PRINCIPAL,
-  UserRole.TECHNICIAN,
-] as const;
+export const ICT_TICKET_PAGE_DEFAULT = 25;
+export const ICT_TICKET_PAGE_MAX = 100;
 
-export function requireItSupportScope(
-  scope: ActorOrganizationScope | undefined,
-): ActorOrganizationScope {
-  if (!scope) {
-    throw new ForbiddenException('IT support organization scope is required');
-  }
-  return scope;
+export function boundedTicketLimit(limit: number | undefined): number {
+  const value = Number.isInteger(limit) ? (limit as number) : ICT_TICKET_PAGE_DEFAULT;
+  return Math.min(Math.max(value, 1), ICT_TICKET_PAGE_MAX);
 }
 
-function managerScope(
-  rows: readonly ActorRoleRow[],
-): ActorOrganizationScope | null {
-  const managers = roleRowsAuthorizingCapabilities(rows, MANAGER_ROLES);
-  return managers.length ? scopeFromRoleRows(managers) : null;
-}
-
-function jsonEquals(path: string, value: string) {
-  return { settings: { path: [path], equals: value } };
-}
-
-/** Requesters see themselves; management rows add only their own schools. */
-export async function ticketReadScopeWhere(
+/** Keyset page ordered by (created_at desc, id desc); index-backed. */
+export async function listScopedTickets(
   prisma: PrismaService,
-  tenantId: string,
-  actorUserId: string,
-): Promise<Prisma.tenant_settingsWhereInput> {
-  if (!tenantId || !actorUserId) {
-    throw new ForbiddenException('IT support actor context is required');
+  ctx: IctActorContext,
+  query: IctSupportTicketListQueryDto,
+): Promise<IctSupportTicketPageDto> {
+  const limit = boundedTicketLimit(query.limit);
+  const where = ticketReadWhere(ctx, ictScope(ctx, ICT_CAPABILITY.TICKET_READ));
+  const cursor = decodeCreatedAtCursor(query.after);
+  if (cursor) {
+    // The cursor row itself must be inside the caller's scope; a foreign or
+    // unknown cursor id is the uniform not-found, not an existence oracle.
+    const anchor = await prisma.ict_support_tickets.findFirst({
+      where: { AND: [where, { id: cursor.id }] },
+      select: { id: true },
+    });
+    if (!anchor) throw ictNotFound(ICT_OPERATION.TICKET_LIST.operationId);
   }
-  const scope = managerScope(
-    await resolveActorRoleRows(prisma, tenantId, actorUserId),
-  );
-  if (scope?.tenantWide) return {};
-
-  const visible: Prisma.tenant_settingsWhereInput[] = [
-    jsonEquals('requested_by', actorUserId),
-  ];
-  for (const organizationId of scope?.organizationIds ?? []) {
-    visible.push(jsonEquals('organization_id', organizationId));
-  }
-  return { AND: [{ OR: visible }] };
-}
-
-/** School-owned settings rows; unowned legacy rows need tenant-wide authority. */
-export function organizationSettingsWhere(
-  scopeValue: ActorOrganizationScope | undefined,
-): Prisma.tenant_settingsWhereInput {
-  const scope = requireItSupportScope(scopeValue);
-  if (scope.tenantWide) return {};
-  if (scope.organizationIds.length === 0) return { id: { in: [] } };
+  const [rows, total] = await Promise.all([
+    prisma.ict_support_tickets.findMany({
+      where,
+      orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+      take: limit + 1,
+      select: ICT_TICKET_SELECT,
+      ...createdAtCursorArgs(cursor),
+    }) as Promise<IctTicketRow[]>,
+    prisma.ict_support_tickets.count({ where }),
+  ]);
+  const page = toCursorPage(rows, limit, total);
+  const data: IctSupportTicketDto[] = page.data.map(toIctTicketDto);
   return {
-    AND: [
-      {
-        OR: scope.organizationIds.map((organizationId) =>
-          jsonEquals('organization_id', organizationId),
-        ),
-      },
-    ],
+    data,
+    meta: {
+      ...page.meta,
+      // Completeness is declared: the cursor chain covers the full scoped set
+      // whose size is `total`; this page alone is complete only without more.
+      complete: !page.meta.hasMore,
+    },
   };
 }
 
-/** SQL counterpart used by aggregate and atomic mutation paths. */
-export function organizationSettingsSql(
-  scopeValue: ActorOrganizationScope | undefined,
-): Prisma.Sql {
-  const scope = requireItSupportScope(scopeValue);
-  if (scope.tenantWide) return Prisma.empty;
-  if (scope.organizationIds.length === 0) return Prisma.sql`AND FALSE`;
-  return Prisma.sql`AND settings->>'organization_id' IN (${Prisma.join(
-    scope.organizationIds,
-  )})`;
-}
-
-/** Resolve ticket ownership from server-held profile/role rows, never the DTO. */
-export async function resolveTicketOrganization(
+export async function getScopedTicket(
   prisma: PrismaService,
-  tenantId: string,
-  actorUserId: string,
-): Promise<string | null> {
-  if (!tenantId || !actorUserId) {
-    throw new ForbiddenException('IT support actor context is required');
-  }
-  const profile = await prisma.profiles.findFirst({
-    where: { id: actorUserId, tenant_id: tenantId },
-    select: { organization_id: true },
-  });
-  if (profile?.organization_id) return profile.organization_id;
-
-  const organizationIds = new Set(
-    (await resolveActorRoleRows(prisma, tenantId, actorUserId))
-      .map((row) => row.organization_id)
-      .filter((id): id is string => typeof id === 'string'),
-  );
-  return organizationIds.size === 1 ? [...organizationIds][0] : null;
-}
-
-/** One statement owns category, tenant, organization and JSON merge authority. */
-export async function updateTicketStatusAtomically(
-  prisma: PrismaService,
+  ctx: IctActorContext,
   ticketId: string,
-  tenantId: string,
-  status: string,
-  scope: ActorOrganizationScope | undefined,
-): Promise<{ id: string; settings: Record<string, unknown> }> {
-  if (!tenantId) throw new ForbiddenException('Tenant context required');
-  const patch: Record<string, unknown> = { status };
-  if (status === 'resolved') patch.resolved_at = new Date().toISOString();
-
-  const rows = await prisma.$queryRaw<
-    Array<{ id: string; settings: Record<string, unknown> }>
-  >(Prisma.sql`
-    UPDATE tenant_settings
-    SET settings = COALESCE(settings, '{}'::jsonb) || ${JSON.stringify(
-      patch,
-    )}::jsonb,
-        updated_at = NOW()
-    WHERE id = ${ticketId}::uuid
-      AND tenant_id = ${tenantId}::uuid
-      AND LEFT(setting_category, LENGTH('it_ticket_')) = 'it_ticket_'
-      ${organizationSettingsSql(scope)}
-    RETURNING id, settings
-  `);
-  const updated = rows[0];
-  if (!updated) throw new NotFoundException('Ticket not found');
-  return updated;
+): Promise<IctSupportTicketDto> {
+  const where = ticketReadWhere(ctx, ictScope(ctx, ICT_CAPABILITY.TICKET_READ));
+  const row = (await prisma.ict_support_tickets.findFirst({
+    where: { AND: [where, { id: ticketId }] },
+    select: ICT_TICKET_SELECT,
+  })) as IctTicketRow | null;
+  if (!row) throw ictNotFound(ICT_OPERATION.TICKET_GET.operationId);
+  return toIctTicketDto(row);
 }

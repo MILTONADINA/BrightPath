@@ -1,0 +1,124 @@
+import {
+  FakeAcademicDb,
+  LEARNER_A,
+  REVIEWER,
+  TEACHER,
+  actorFor,
+  allowAssignment,
+  driveLifecycle,
+  seedSchool,
+  uuid,
+} from './academic-publication.spec-helper';
+import { ACADEMIC_PUBLICATION_OPERATIONS as OPS } from '../common/capabilities/academic-publication.capabilities';
+import { GradeAppealService } from './grade-appeal.service';
+
+const APPELLANT = '77777777-7777-4777-8777-777777777774';
+const JUDGE = '77777777-7777-4777-8777-777777777775';
+
+/** FR-012 (BP-GRADE-APPEAL-001): explicit procedure; an appeal never rewrites a grade. */
+describe('FR-012 grade appeal', () => {
+  let db: FakeAcademicDb;
+  let service: GradeAppealService;
+  const file = (versionId: string, evidence = ['doc-1']) =>
+    service.file(actorFor(APPELLANT, OPS.GRADE_APPEAL_FILE), versionId, {
+      intent_id: uuid(),
+      grounds: 'Question 4 was marked against the wrong key',
+      evidence_refs: evidence,
+    });
+  const resolve = (
+    appealId: string,
+    who: string,
+    over: Record<string, unknown> = {},
+  ) =>
+    service.resolve(actorFor(who, OPS.GRADE_APPEAL_RESOLVE), appealId, {
+      intent_id: uuid(),
+      outcome: 'CONFIRM',
+      reason: 'Key verified',
+      next_review_notice: 'You may request a second review',
+      conflict_declared: false,
+      ...over,
+    } as never);
+
+  beforeEach(() => {
+    db = new FakeAcademicDb();
+    seedSchool(db, {
+      appeal_enabled: true,
+      appeal_window_days: 14,
+      appeal_evidence_minimum: 1,
+    });
+    allowAssignment();
+    service = new GradeAppealService(db.asPrisma());
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  it('is disabled when the procedure values are not in the signed policy', async () => {
+    db.rows('academic_publication_policies')[0].appeal_window_days = null;
+    const ids = await driveLifecycle(db, 'PUBLISHED');
+    await expect(file(ids[LEARNER_A])).rejects.toMatchObject({
+      code: 'GRADE.STAGE.DISABLED',
+    });
+  });
+
+  it('files an appeal with an explicit deadline and leaves the grade unchanged', async () => {
+    const ids = await driveLifecycle(db, 'PUBLISHED');
+    const versions = db.rows('grade_versions').length;
+    const appeal = await file(ids[LEARNER_A]);
+    expect(appeal.status).toBe('FILED');
+    expect(new Date(appeal.deadline_at).getTime()).toBeGreaterThan(Date.now());
+    expect(db.rows('grade_versions')).toHaveLength(versions);
+  });
+
+  it('refuses an appeal after the deadline', async () => {
+    const ids = await driveLifecycle(db, 'PUBLISHED');
+    const pub = db
+      .rows('grade_publications')
+      .find((p) => p.grade_version_id === ids[LEARNER_A])!;
+    pub.published_at = new Date(Date.now() - 15 * 24 * 60 * 60 * 1000);
+    await expect(file(ids[LEARNER_A])).rejects.toMatchObject({
+      code: 'GRADE.APPEAL.DEADLINE_PASSED',
+    });
+  });
+
+  it('refuses an appeal below the evidence minimum', async () => {
+    const ids = await driveLifecycle(db, 'PUBLISHED');
+    await expect(file(ids[LEARNER_A], [])).rejects.toMatchObject({
+      code: 'GRADE.APPEAL.EVIDENCE_INSUFFICIENT',
+    });
+  });
+
+  it('refuses a conflicted reviewer: the appellant, a preparer or an earlier reviewer', async () => {
+    const ids = await driveLifecycle(db, 'PUBLISHED');
+    const appeal = await file(ids[LEARNER_A]);
+    for (const who of [APPELLANT, TEACHER, REVIEWER]) {
+      await expect(resolve(appeal.id, who)).rejects.toMatchObject({
+        code: 'GRADE.REVIEW.CONFLICT',
+      });
+    }
+  });
+
+  it('links a CORRECT outcome to a new correction version without overwriting the published grade', async () => {
+    const ids = await driveLifecycle(db, 'PUBLISHED');
+    const appeal = await file(ids[LEARNER_A]);
+    const decided = await resolve(appeal.id, JUDGE, {
+      outcome: 'CORRECT',
+      corrected_value: '48',
+    });
+    expect(decided.status).toBe('CORRECTED');
+    const correction = db
+      .rows('grade_versions')
+      .find((r) => r.id === decided.correction_version_id)!;
+    expect(correction).toMatchObject({
+      state: 'SUBMITTED',
+      source: 'APPEAL_CORRECTION',
+      appeal_id: appeal.id,
+    });
+    expect(
+      db
+        .rows('grade_current_projections')
+        .find((p) => p.learner_id === LEARNER_A)?.current_version_id,
+    ).toBe(ids[LEARNER_A]);
+    await expect(resolve(appeal.id, JUDGE)).rejects.toMatchObject({
+      code: 'GRADE.REVIEW.DUPLICATE',
+    });
+  });
+});

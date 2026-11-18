@@ -9,7 +9,7 @@ import {
   UseGuards,
   Req,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiBearerAuth, ApiExcludeEndpoint } from '@nestjs/swagger';
 import { Request } from 'express';
 import { PlatformService } from './platform.service';
 import { PlatformSettingsJsonService } from './platform-settings-json.service';
@@ -17,6 +17,7 @@ import { PlatformWebhookTestService } from './platform-webhook-test.service';
 import { PlatformIntegrationHealthService } from './platform-integration-health.service';
 import { PlatformPublicSettingsService } from './platform-public-settings.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { WebhookAdmissionGuard } from '../integrations/webhook-admission.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { SkipRoles } from '../auth/skip-roles.decorator';
@@ -82,6 +83,8 @@ export class PlatformController {
   }
 
   @Post('webhooks/:id/test')
+  @UseGuards(WebhookAdmissionGuard) // feature 76 FR-001: unadmitted, unadvertised
+  @ApiExcludeEndpoint()
   @ApiOperation({
     summary:
       'Send a real signed test payload to a configured webhook and return its true status',
@@ -105,7 +108,7 @@ export class PlatformController {
   @Get('revenue')
   @ApiOperation({ summary: 'Get platform revenue data' })
   @PlatformDocs.ApiPlatformRevenueResponse()
-  @Roles(UserRole.PLATFORM_ADMIN)
+  @Roles()
   async getPlatformRevenue(
     @Query('startDate') startDate: string,
     @Query('endDate') endDate: string,
@@ -121,7 +124,7 @@ export class PlatformController {
   // /auth/roles-contexts, but its dashboard's only call was PLATFORM_ADMIN-only,
   // so /vendor/dashboard rendered "Failed to load metrics" for every holder.
   // These are cross-tenant platform aggregates with no per-school rows in them.
-  @Roles(UserRole.PLATFORM_ADMIN, UserRole.VENDOR)
+  @Roles(UserRole.VENDOR)
   async getPlatformMetrics() {
     return this.platformService.getPlatformMetrics();
   }
@@ -129,7 +132,7 @@ export class PlatformController {
   @Get('payment-issues')
   @ApiOperation({ summary: 'Get payment issues' })
   @PlatformDocs.ApiPlatformFailedPaymentsResponse()
-  @Roles(UserRole.PLATFORM_ADMIN)
+  @Roles()
   async getPaymentIssues() {
     return this.platformService.getPaymentIssues();
   }

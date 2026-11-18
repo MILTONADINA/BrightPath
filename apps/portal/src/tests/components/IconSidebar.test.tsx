@@ -33,7 +33,7 @@ const wrap = (ui: React.ReactElement) => render(
 
 describe('IconSidebar', () => {
   it('renders IconSidebar without crashing', () => {
-    const { container } = wrap(<IconSidebar isExpanded={undefined as any} />);
+    const { container } = wrap(<IconSidebar isExpanded={false} setIsExpanded={vi.fn()} />);
     expect(container).toBeTruthy();
   });
 });

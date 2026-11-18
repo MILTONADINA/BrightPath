@@ -11,7 +11,15 @@ export const ADMIN_ROLES: Record<string, RoleCapabilities> = {
       '/platform-admin/presets',
       '/platform-admin/feature-flags',
       '/platform-admin/audit-logs',
+      '/admin/security/audit-evidence',
       '/platform-admin/announcements',
+      // Feature 80: presentation-only; backend security.* capabilities are the authority.
+      '/platform/security-posture',
+      // Feature 93: exact paths only (no '/platform' prefix over-grant).
+      '/platform/saas-lifecycle/subscriptions',
+      '/platform/saas-lifecycle/release-operations',
+      // Feature 95 US-95.2: control-plane job schedules (PLATFORM_ADMIN only).
+      '/platform/job-schedules',
     ],
     features: ['manage_tenants', 'manage_subscriptions', 'manage_platform_settings', 'view_all_data', 'manage_feature_flags'],
     actions: ['create_tenant', 'edit_tenant', 'suspend_tenant', 'manage_plans', 'view_audit_logs', 'impersonate_support'],
@@ -27,12 +35,15 @@ export const ADMIN_ROLES: Record<string, RoleCapabilities> = {
     actions: ['view_subscriptions', 'view_transfers', 'export_financial_data'],
   },
   school_owner: {
-    routes: ['/owner', '/owner/dashboard', '/owner/console', '/owner/schools', '/owner/assign-principals', '/owner/transfer-requests', '/owner/billing', '/owner/settings', '/owner/analytics', '/owner/policies', '/owner/network', '/finance/bank-transfers', '/resources/shared'],
+    routes: ['/owner', '/owner/dashboard', '/owner/console', '/owner/schools', '/owner/assign-principals', '/owner/transfer-requests', '/owner/billing', '/owner/settings', '/owner/analytics', '/owner/policies', '/owner/network', '/finance/bank-transfers', '/resources/shared', '/settings/billing/standing'],
     features: ['manage_network', 'view_organization_analytics', 'manage_schools', 'assign_principals', 'manage_org_billing'],
     actions: ['add_school', 'assign_principal', 'create_transfer_request', 'view_org_billing', 'manage_org_settings'],
   },
   admin: {
     routes: [
+      // Feature 21 (FR-007): exact paths only; the backend authorizes each call.
+      '/identity/invitations',
+      '/learners/:learnerId/relationships',
       '/dashboard',
       '/admin/dashboard',
       '/admin/users-roles',
@@ -59,6 +70,7 @@ export const ADMIN_ROLES: Record<string, RoleCapabilities> = {
       '/admin/courses',
       '/admin/subjects',
       '/admin/impersonation-audit',
+      '/admin/audit-search',
       '/finance',
       '/finance/dashboard',
       '/finance/fee-profiles',
@@ -137,12 +149,18 @@ export const ADMIN_ROLES: Record<string, RoleCapabilities> = {
       '/jss',
       '/secondary',
       '/resources/shared',
+      '/tertiary/graduation',
+      '/tertiary/offerings/publish',
+      '/tertiary/catalogue',
     ],
     features: ['manage_students', 'manage_staff', 'manage_structure', 'manage_settings', 'manage_users_roles', 'manage_integrations', 'bulk_import_export', 'manage_finance', 'view_all_data'],
     actions: ['create_student', 'create_staff', 'edit_structure', 'configure_settings', 'invite_users', 'assign_roles', 'configure_integrations', 'bulk_import', 'bulk_export', 'create_invoice', 'record_payment'],
   },
   school_admin: {
     routes: [
+      // Feature 21 (FR-007): exact paths only; the backend authorizes each call.
+      '/identity/invitations',
+      '/learners/:learnerId/relationships',
       '/dashboard',
       '/admin/dashboard',
       '/admin/users-roles',
@@ -168,6 +186,7 @@ export const ADMIN_ROLES: Record<string, RoleCapabilities> = {
       '/admin/courses',
       '/admin/subjects',
       '/admin/impersonation-audit',
+      '/admin/audit-search',
       '/finance',
       '/finance/dashboard',
       '/finance/fee-profiles',
@@ -244,6 +263,7 @@ export const ADMIN_ROLES: Record<string, RoleCapabilities> = {
       '/jss',
       '/secondary',
       '/resources/shared',
+      '/tertiary/graduation',
     ],
     features: ['manage_students', 'manage_staff', 'manage_structure', 'manage_settings', 'manage_users_roles', 'manage_integrations', 'bulk_import_export', 'manage_finance'],
     actions: ['create_student', 'create_staff', 'edit_structure', 'configure_settings', 'invite_users', 'assign_roles', 'configure_integrations', 'bulk_import', 'bulk_export', 'create_invoice', 'record_payment'],

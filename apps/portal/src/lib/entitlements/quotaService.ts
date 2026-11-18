@@ -21,7 +21,7 @@ export interface QuotaStatus {
  * Check if quota is available for an action
  */
 export async function checkQuotaAvailable(
-  tenantId: string,
+  _tenantId: string,
   counterKey: string,
   increment: number = 1
 ): Promise<QuotaStatus> {
@@ -41,7 +41,7 @@ export async function checkQuotaAvailable(
  * Increment a usage counter
  */
 export async function incrementUsage(
-  tenantId: string,
+  _tenantId: string,
   counterKey: string,
   incrementBy: number = 1
 ): Promise<void> {
@@ -61,7 +61,7 @@ export async function incrementUsage(
  * Get current usage for a counter
  */
 export async function getCurrentUsage(
-  tenantId: string,
+  _tenantId: string,
   counterKey: string
 ): Promise<number> {
   try {

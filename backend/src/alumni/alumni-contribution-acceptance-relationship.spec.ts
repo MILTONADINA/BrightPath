@@ -66,6 +66,10 @@ function makeDeps(finance: AcceptancePorts) {
         .mockResolvedValue({ id: 'accept-row-1', version_no: 1 }),
     },
     alumni_contribution_instants: { create: jest.fn().mockResolvedValue({}) },
+    alumni_contribution_transitions: {
+      findFirst: jest.fn().mockResolvedValue(null),
+      create: jest.fn().mockResolvedValue({ id: 't-1', version_no: 1 }),
+    },
   };
   const prisma = {
     ...models,

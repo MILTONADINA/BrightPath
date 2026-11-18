@@ -61,7 +61,7 @@ const PrimaryDashboard: React.FC = () => {
     retry={() => void Promise.all([refetchGradeLevels(), refetchAnnouncements(), refetchEvents()])} />;
 
   // Quick stats cards
-  const statsCards = [
+  const statsCards: { title: string; value: number | string; icon: typeof PeopleIcon; color: string; bgColor: string; change?: string }[] = [
     {
       title: 'Total Students',
       value: schoolStats.totalStudents,

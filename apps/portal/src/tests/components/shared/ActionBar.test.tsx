@@ -22,7 +22,7 @@ const wrap = (ui: React.ReactElement) => render(
 
 describe('ActionBar', () => {
   it('renders ActionBar without crashing', () => {
-    const { container } = wrap(<ActionBar className="" sticky={undefined as any} />);
+    const { container } = wrap(<ActionBar className=""><span>content</span></ActionBar>);
     expect(container).toBeTruthy();
   });
 });

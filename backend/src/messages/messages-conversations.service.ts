@@ -9,6 +9,14 @@ import {
 } from './dto/message-response.dto';
 import { FilesStorageService } from '../files/files-storage.service';
 import { freshMessageAttachmentUrl } from './messages-attachment.helper';
+import {
+  projectMessagesForViewer,
+  visibleConversationHistoryWhere,
+} from './message-visibility.helper';
+import { assertConversationRelationshipsCurrent } from './messages-current-reader.helper';
+
+/** FR-006: the contentType marker of a message shown only as its moderated projection. */
+export const MODERATED_CONTENT_TYPE = 'moderated';
 
 @Injectable()
 export class MessagesConversationsService {
@@ -23,7 +31,7 @@ export class MessagesConversationsService {
     tenantId: string,
   ): Promise<PaginatedMessagesResponseDto> {
     const limit = query.limit || 50;
-    await this.verifyParticipant(query.conversationId, userId, tenantId);
+    await this.verifyCurrentReader(query.conversationId, userId, tenantId);
 
     // Compound cursor: order by (created_at desc, id desc) and page with a
     // tuple comparison so rows sharing the boundary created_at (same-tick bulk/
@@ -49,6 +57,14 @@ export class MessagesConversationsService {
         conversation_id: query.conversationId,
         tenant_id: tenantId,
         is_deleted: false,
+        // FR-001: suppressed messages and hidden counterparts (block, revoked
+        // relationship) are excluded before the page cap.
+        ...(await visibleConversationHistoryWhere(
+          this.prisma,
+          tenantId,
+          query.conversationId,
+          userId,
+        )),
         ...cursorCondition,
       },
       include: { users: true },
@@ -60,8 +76,11 @@ export class MessagesConversationsService {
     const pageMessages = hasMore ? messages.slice(0, limit) : messages;
 
     return {
-      data: await Promise.all(
-        pageMessages.map((m) => this.toMessageResponse(m, tenantId)),
+      data: await projectMessagesForViewer(
+        this.prisma,
+        tenantId,
+        pageMessages,
+        (m, moderated) => this.toMessageResponse(m, tenantId, moderated),
       ),
       nextCursor:
         hasMore && pageMessages.length > 0
@@ -71,9 +90,15 @@ export class MessagesConversationsService {
     };
   }
 
+  /**
+   * `moderated` (FR-006): the message is under a moderation restriction, so only the
+   * permitted projection is returned: no body, no attachment capability, the
+   * 'moderated' marker. The stored content and its versions are untouched.
+   */
   async toMessageResponse(
     message: Record<string, unknown>,
     tenantId: string,
+    moderated = false,
   ): Promise<MessageResponseDto> {
     const attachments = message['attachments'] as Record<
       string,
@@ -83,14 +108,18 @@ export class MessagesConversationsService {
       id: message['id'] as string,
       conversationId: message['conversation_id'] as string,
       sender: { id: message['sender_id'] as string, displayName: undefined },
-      content: message['content'] as string,
-      contentType: (message['message_type'] as string) || 'text',
-      attachmentUrl: await freshMessageAttachmentUrl(
-        this.prisma,
-        this.storage,
-        attachments,
-        tenantId,
-      ),
+      content: moderated ? '' : (message['content'] as string),
+      contentType: moderated
+        ? MODERATED_CONTENT_TYPE
+        : (message['message_type'] as string) || 'text',
+      attachmentUrl: moderated
+        ? null
+        : await freshMessageAttachmentUrl(
+            this.prisma,
+            this.storage,
+            attachments,
+            tenantId,
+          ),
       clientMessageId: attachments?.['clientMessageId'] as string | null,
       replyToId: (message['reply_to_id'] as string) || null,
       isEdited: (message['is_edited'] as boolean) || false,
@@ -120,6 +149,25 @@ export class MessagesConversationsService {
         { conversationId },
       );
     }
+  }
+
+  /**
+   * History reload (FR-028): a participant whose relationship to a
+   * relationship-bound counterpart was revoked gets the same refusal as a
+   * non-participant, so no content and no count is revealed.
+   */
+  async verifyCurrentReader(
+    conversationId: string,
+    userId: string,
+    tenantId: string,
+  ): Promise<void> {
+    await this.verifyParticipant(conversationId, userId, tenantId);
+    await assertConversationRelationshipsCurrent(
+      this.prisma,
+      conversationId,
+      userId,
+      tenantId,
+    );
   }
 
   async getMessageTimestamp(

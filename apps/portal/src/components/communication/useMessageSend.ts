@@ -16,10 +16,18 @@ import { useFeatureAccess } from "@/hooks/useFeatureAccess";
 import { prodConsole } from "@/lib/production-logger";
 import { WHATSAPP_CAPABILITY } from "@/lib/communication-channel-capabilities";
 
+/**
+ * DEC-MSG: email is not a composer channel. Its only path was POST
+ * /notifications, which refuses a person-to-person send (no catalogue role
+ * grants communication.message.send), so offering it guaranteed a failure.
+ */
+export const MESSAGE_CHANNELS = ["sms", "whatsapp"] as const;
+export type MessageChannel = (typeof MESSAGE_CHANNELS)[number];
+
 interface SendMessageParams {
   subject: string;
   body: string;
-  channel: "email" | "sms" | "whatsapp";
+  channel: MessageChannel;
   recipientType: "all" | "class" | "individual";
   recipients: string[];
 }
@@ -39,6 +47,11 @@ export function useMessageSend() {
   const sendMessage = async ({ subject, body, channel, recipientType, recipients }: SendMessageParams) => {
     if (!subject || !body) {
       toast.error("Please fill in all fields");
+      return false;
+    }
+
+    if (!MESSAGE_CHANNELS.includes(channel)) {
+      toast.error("Email sending is not available here. Please use SMS or WhatsApp.");
       return false;
     }
 
@@ -116,10 +129,8 @@ export function useMessageSend() {
     // Send messages based on channel
     if (channel === "sms") {
       await sendSmsMessages(recipientIds, body);
-    } else if (channel === "whatsapp") {
-      await sendWhatsAppMessages(recipientIds, subject, body);
     } else {
-      await sendEmailMessages(recipientIds, subject, body);
+      await sendWhatsAppMessages(recipientIds, subject, body);
     }
 
     return true;
@@ -203,26 +214,6 @@ export function useMessageSend() {
     toast.success(
       `WhatsApp message sent successfully to ${phoneNumbers.length} recipient${phoneNumbers.length !== 1 ? "s" : ""}`
     );
-  };
-
-  const sendEmailMessages = async (recipientIds: string[], subject: string, body: string) => {
-    if (!profile?.tenant_id) {
-      throw new Error("User profile not fully loaded");
-    }
-    const promises = recipientIds.map(async (recipientId) => {
-      // tenant_id is intentionally omitted: the backend derives tenant from
-      // the caller's JWT (CreateNotificationDto whitelist rejects unknown keys).
-      await backendApi.post('/notifications', {
-        user_id: recipientId,
-        message: body,
-        type: "email",
-        title: subject,
-        data: { status: "pending" },
-      });
-    });
-
-    await Promise.all(promises);
-    toast.success(`Email sent to ${recipientIds.length} recipients`);
   };
 
   return { sendMessage, smsAccess, whatsappAccess };

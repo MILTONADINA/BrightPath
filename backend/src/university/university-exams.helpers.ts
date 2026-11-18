@@ -6,6 +6,20 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 
+/**
+ * FR-003: a period is created as a non-active draft. Only draft (or the legacy
+ * 'planned' value, also non-active) may be requested; any availability state
+ * must come from the publication lifecycle.
+ */
+export function assertPeriodStatusOnCreate(status?: string): void {
+  if (status === undefined || status === 'draft' || status === 'planned') {
+    return;
+  }
+  throw new BadRequestException(
+    'Exam periods are created as drafts; publish them to open registration',
+  );
+}
+
 export function toExamTime(value: string): Date {
   const full = /^\d{2}:\d{2}$/.test(value) ? `${value}:00` : value;
   return new Date(`1970-01-01T${full}Z`);
@@ -36,25 +50,6 @@ export function parseSlotTimes(start: string, end: string): [Date, Date] {
 }
 
 /**
- * Cross-tenant FK guard: the optional `exam_venue_id` is client-supplied and
- * Prisma bypasses RLS, so confirm the venue belongs to the caller's tenant
- * (404 on miss) before stamping a timetable row. No-op when no venue is given.
- */
-export async function assertExamVenueInTenant(
-  prisma: PrismaService,
-  tenantId: string,
-  venueId?: string,
-): Promise<void> {
-  if (!venueId) return;
-  const venue = await prisma.university_exam_venues.findFirst({
-    where: { id: venueId, tenant_id: tenantId },
-    select: { id: true },
-  });
-  if (!venue)
-    throw new NotFoundException('Exam venue not found for this tenant');
-}
-
-/**
  * Parse the slot first (preserving the established invalid-time response), then
  * validate the client-supplied offering before any timetable lookup or write.
  * Service-role Prisma bypasses RLS and the FK targets a bare offering id.
@@ -62,7 +57,13 @@ export async function assertExamVenueInTenant(
 export async function examSlot(
   prisma: PrismaService,
   tenantId: string,
-  dto: { course_offering_id: string; start_time: string; end_time: string },
+  dto: {
+    exam_period_id: string;
+    course_offering_id: string;
+    start_time: string;
+    end_time: string;
+    component_id?: string;
+  },
 ): Promise<[Date, Date]> {
   const times = parseSlotTimes(dto.start_time, dto.end_time);
   const offering = await prisma.course_offerings.findFirst({
@@ -71,6 +72,21 @@ export async function examSlot(
   });
   if (!offering) {
     throw new NotFoundException('Course offering not found for this tenant');
+  }
+  // FR-008: a component must belong to this tenant, period and offering.
+  if (dto.component_id) {
+    const component = await prisma.university_exam_components.findFirst({
+      where: {
+        id: dto.component_id,
+        tenant_id: tenantId,
+        exam_period_id: dto.exam_period_id,
+        course_offering_id: dto.course_offering_id,
+      },
+      select: { id: true },
+    });
+    if (!component) {
+      throw new NotFoundException('Exam component not found for this slot');
+    }
   }
   return times;
 }

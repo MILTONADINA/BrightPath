@@ -11,18 +11,30 @@ import Link from "@mui/material/Link";
 import { useToast } from "@/hooks/useToast";
 import { useNavigate } from "react-router-dom";
 import { PasswordInput } from "@/components/auth/PasswordInput";
-import { SocialLoginButtons } from "@/components/auth/SocialLoginButtons";
-import { supabase } from "@/lib/auth/supabase-client";
 import { loginWithUsernameOrEmail } from "@/lib/auth/usernameAuth";
+import { loginFailureCopy } from "@/lib/auth/pre-auth-copy";
+import { submitPasswordReset } from "./auth-password-reset.helper";
 import { prodConsole } from "@/lib/production-logger";
 import { useAuthRedirect } from "@/hooks/useAuthRedirect";
 import { PasswordResetForm, RedirectMessage } from "./PasswordResetForm";
+import Alert from "@mui/material/Alert";
+import { isAmbiguousTransportFailure } from "@/lib/ux/ux-effect-confirmation";
+import { preAuthFailureMessage, UX_NEXT_ACTION_COPY } from "@/components/ux/ux-form-errors";
 import { AuthFooterLinks } from "./AuthFooterLinks";
+import { SignInMfaStep } from "@/components/auth-ceremonies/mfa/SignInMfaStep";
+import { currentWebSessionPrincipal, webSessionLogout } from "@/lib/api/auth/web-session";
+import { useMfaCeremonyRedirect } from "./auth/mfa-ceremony-redirect.helper";
+import { getPortalSessionMode } from "@/lib/web-session/session-mode";
 
 function Auth() {
-  const { user, showRedirectMessage } = useAuthRedirect();
+  // US-05.4: a live session the server still holds at aal1 under require_mfa.
+  const [mfaStep, setMfaStep] = useState(() => currentWebSessionPrincipal()?.mfaRequired === true);
+  // The post-login redirect holds while the two-step sign-in is open.
+  const { showRedirectMessage } = useAuthRedirect(mfaStep);
   const navigate = useNavigate();
   const { toast } = useToast();
+  // Feature 42 FR-001: BFF mode sends an MFA_REQUIRED principal to /auth/mfa.
+  useMfaCeremonyRedirect(getPortalSessionMode());
 
   // Login state
   const [email, setEmail] = useState("");
@@ -31,6 +43,7 @@ function Auth() {
   const [showPasswordReset, setShowPasswordReset] = useState(false);
   const [resetEmail, setResetEmail] = useState("");
   const [isResettingPassword, setIsResettingPassword] = useState(false);
+  const [loginError, setLoginError] = useState<string | null>(null);
 
   const safeNavigate = (path: string) => {
     try {
@@ -43,35 +56,45 @@ function Auth() {
     }
   };
 
+  // FR-009: one neutral sentence for every pre-auth failure (never branch on
+  // whether an account exists); entered values are kept on any rejection.
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
-
+    setLoginError(null);
     try {
       const result = await loginWithUsernameOrEmail(email, password);
       if (!result.success) {
-        setTimeout(() => {
-          toast({
-            title: "Login failed",
-            description: result.error || "Please check your credentials",
-            variant: "destructive",
-          });
-        }, 0);
+        // FR-008 (feature 25): identity-opaque copy; the entered email is kept.
+        const copy = loginFailureCopy(result.error);
+        setTimeout(() => { toast({ ...copy }); }, 0);
+        // Feature 40 FR-009: the same neutral sentence, inline next to the form.
+        setLoginError(preAuthFailureMessage(result.error));
+        return;
+      }
+      if (currentWebSessionPrincipal()?.mfaRequired === true) {
+        setMfaStep(true); // the server decides; the step re-reads assurance
         return;
       }
       setTimeout(() => {
         toast({ title: "Welcome back!", description: "Logged in successfully" });
       }, 0);
     } catch (error: unknown) {
-      setTimeout(() => {
-        toast({
-          title: "Error",
-          description:
-            (error instanceof Error ? error.message : String(error)) ||
-            "An unexpected error occurred",
-          variant: "destructive",
-        });
-      }, 0);
+      prodConsole.error("[Auth] sign-in failed");
+      // ADR-005: a WebSessionError carries BFF-authored, identity-opaque copy;
+      // everything else maps through the feature-25 pre-auth copy (FR-008).
+      const isWebSessionError = error instanceof Error && error.name === "WebSessionError";
+      const copy = isWebSessionError
+        ? { title: "Error", description: (error as Error).message, variant: "destructive" as const }
+        : loginFailureCopy(error);
+      setTimeout(() => { toast({ ...copy }); }, 0);
+      setLoginError(
+        isWebSessionError
+          ? (error as Error).message
+          : isAmbiguousTransportFailure(error)
+            ? UX_NEXT_ACTION_COPY.WAIT_AND_RETRY
+            : preAuthFailureMessage(error),
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -79,52 +102,25 @@ function Auth() {
 
   const handlePasswordReset = async (e: React.FormEvent) => {
     e.preventDefault();
-    setIsResettingPassword(true);
-
-    try {
-      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-      if (!resetEmail || !emailRegex.test(resetEmail)) {
-        setTimeout(() => {
-          toast({
-            title: "Invalid Email",
-            description: "Please enter a valid email address",
-            variant: "destructive",
-          });
-        }, 0);
-        return;
-      }
-
-      const { error } = await supabase.auth.resetPasswordForEmail(resetEmail, {
-        redirectTo: `${window.location.origin}/reset-password`,
-      });
-
-      if (error) {
-        if (error.message.includes("email") || error.message.includes("Email")) {
-          throw new Error("Please enter a valid email address");
-        }
-        throw error;
-      }
-
-      setTimeout(() => {
-        toast({
-          title: "Reset Email Sent",
-          description: "Check your email for a password reset link",
-        });
-      }, 0);
-      setShowPasswordReset(false);
-      setResetEmail("");
-    } catch (error: unknown) {
-      const errorMessage =
-        error instanceof Error
-          ? error.message
-          : "Failed to send reset email. Please try again.";
-      setTimeout(() => {
-        toast({ title: "Error", description: errorMessage, variant: "destructive" });
-      }, 0);
-    } finally {
-      setIsResettingPassword(false);
-    }
+    await submitPasswordReset(resetEmail, { toast, setShowPasswordReset, setResetEmail, setIsResettingPassword });
   };
+
+  // Two-step sign-in comes before any redirect: business reads stay 403 until aal2.
+  if (mfaStep) {
+    return (
+      <Box sx={{ display: "flex", minHeight: "100vh", alignItems: "center", justifyContent: "center", p: { xs: 2, sm: 3 } }}>
+        <Paper elevation={3} sx={{ width: "100%", maxWidth: 480, p: { xs: 3, sm: 4 }, borderRadius: 3 }}>
+          <SignInMfaStep
+            onElevated={() => {
+              setMfaStep(false);
+              toast({ title: "Welcome back!", description: "Logged in successfully" });
+            }}
+            onCancel={() => { void webSessionLogout().catch(() => undefined).finally(() => setMfaStep(false)); }}
+          />
+        </Paper>
+      </Box>
+    );
+  }
 
   // Show password reset form
   if (showPasswordReset) {
@@ -192,8 +188,7 @@ function Auth() {
           </Typography>
         </Box>
 
-        {/* Social login */}
-        <SocialLoginButtons user={user} />
+        {/* OAuth and passkey sign-in are off in release 1 (O-05-1). */}
 
         {/* Email/password form */}
         <Box
@@ -202,6 +197,7 @@ function Auth() {
           noValidate
           sx={{ display: "flex", flexDirection: "column", gap: 2 }}
         >
+          {loginError ? <Alert severity="error" role="alert" data-ux-preauth-error>{loginError}</Alert> : null}
           <TextField
             id="email-login"
             label="Email"
@@ -213,7 +209,7 @@ function Auth() {
             fullWidth
             size="small"
             helperText="Use the email address registered with your school"
-            inputProps={{ autoComplete: "email" }}
+            slotProps={{ htmlInput: { autoComplete: "username" } }}
           />
 
           <PasswordInput
@@ -260,16 +256,7 @@ function Auth() {
         </Divider>
 
         <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
-          <Button
-            variant="contained"
-            fullWidth
-            onClick={() => safeNavigate("/school-admin/signup")}
-            startIcon={<SchoolIcon />}
-            sx={{ height: 44, textTransform: "none", fontWeight: 600 }}
-          >
-            Sign up
-          </Button>
-
+          {/* Self-service sign-up is off in release 1 (OWNER-IDENTITY-001). */}
           <Button
             variant="outlined"
             fullWidth

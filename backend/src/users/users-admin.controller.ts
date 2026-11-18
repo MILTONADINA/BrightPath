@@ -28,7 +28,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { SkipRoles } from '../auth/skip-roles.decorator';
 import { CurrentUser } from '../auth/current-user.decorator';
-import { CreateUserDto, UpdateUserDto } from './dto/create-user.dto';
+import { UpdateUserDto } from './dto/create-user.dto';
 import { ListUsersQueryDto } from './dto/list-users-query.dto';
 import { UserDirectoryPageResponseDto } from './dto/user-directory-page-response.dto';
 import type { RoleScopedRequest } from '../auth/roles.guard';
@@ -38,6 +38,7 @@ import {
   type UsersAdminPrincipal,
 } from './users-admin.roles';
 import { requireTenantId } from '../common/require-tenant-id';
+import { operationDisabled } from '../identity/identity-requirement-gate';
 @ApiTags('Users')
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
@@ -66,22 +67,21 @@ export class UsersAdminController {
       req?.organizationScope,
     );
   }
+  /**
+   * O-21-2 (DECIDED 2026-10-09): POST /users is a role-string account path and
+   * is denied before any read or write (404 RELEASE.OPERATION.DISABLED). An
+   * account is created only by accepting an identity invitation (FR-019).
+   */
   @Post()
   @Roles(UserRole.ADMIN)
-  @ApiOperation({ summary: 'Create a new user profile' })
-  @ApiResponse({ status: 201, description: 'User created' })
-  @ApiResponse({ status: 400, description: 'Validation error' })
+  @ApiOperation({ summary: 'Disabled: create user profile (O-21-2)' })
+  @ApiResponse({
+    status: 404,
+    description: 'Disabled operation (O-21-2): RELEASE.OPERATION.DISABLED',
+  })
   @ApiResponse({ status: 403, description: 'Forbidden — insufficient role' })
-  create(
-    @CurrentUser() user: UsersAdminPrincipal,
-    @Body() data: CreateUserDto,
-    @Request() req?: RoleScopedRequest,
-  ) {
-    return this.usersService.create(
-      requireTenantId(user.tenant_id),
-      data,
-      req?.organizationScope,
-    );
+  create(): never {
+    throw operationDisabled();
   }
   @Get()
   @Roles(...USER_DIRECTORY_ROLES)

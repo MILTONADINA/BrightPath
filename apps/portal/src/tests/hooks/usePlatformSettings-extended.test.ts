@@ -66,7 +66,6 @@ vi.mock('@/lib/api/platform', () => ({
   saveTenantCRMData: vi.fn().mockResolvedValue(undefined),
   fetchAllTenantsList: vi.fn().mockResolvedValue([{ id: 't1', name: 'School A' }]),
   fetchContractOverrides: vi.fn().mockResolvedValue([]),
-  createContractOverride: vi.fn().mockResolvedValue(undefined),
   fetchPlanCatalog: vi.fn().mockResolvedValue([{ id: 'plan1', name: 'Basic' }]),
   fetchPlanFeatures: vi.fn().mockResolvedValue([{ key: 'sms', label: 'SMS' }]),
   deletePlanCatalogItem: vi.fn().mockResolvedValue(undefined),
@@ -104,11 +103,17 @@ vi.mock('@/lib/api/platform', () => ({
   }),
 }));
 
+// useCreateContractOverride lazy-imports its writer from the contract-overrides module.
+vi.mock('@/lib/api/contractOverrides', () => ({
+  createContractOverride: vi.fn().mockResolvedValue(undefined),
+}));
+
 vi.mock('sonner', () => ({
   toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }),
 }));
 
 import * as platformApi from '@/lib/api/platform';
+import * as contractOverridesApi from '@/lib/api/contractOverrides';
 import {
   useSaveChangelogEntry,
   useDeleteChangelogEntry,
@@ -139,6 +144,8 @@ function createWrapper() {
     React.createElement(QueryClientProvider, { client: qc }, children);
 }
 
+type WebhookItem = { id: string; url: string };
+
 describe('usePlatformSettings Extended Mutations', () => {
   beforeEach(() => vi.clearAllMocks());
 
@@ -151,10 +158,11 @@ describe('usePlatformSettings Extended Mutations', () => {
         await expect(
           result.current.mutateAsync({
             id: 'cl-new',
+            version: 'v2.0',
             title: 'v2.0',
-            description: 'New features',
+            content: 'New features',
+            type: 'feature',
             is_published: false,
-            published_at: null,
             created_at: '2026-04-01',
           })
         ).rejects.toThrow('Changelog changes are unavailable');
@@ -170,10 +178,11 @@ describe('usePlatformSettings Extended Mutations', () => {
         await expect(
           result.current.mutateAsync({
             id: 'cl1',
+            version: 'v1.0',
             title: 'v1.0 Updated',
-            description: 'Updated desc',
+            content: 'Updated desc',
+            type: 'feature',
             is_published: false,
-            published_at: null,
             created_at: '2026-01-01',
           })
         ).rejects.toThrow('Changelog changes are unavailable');
@@ -270,7 +279,7 @@ describe('usePlatformSettings Extended Mutations', () => {
       });
 
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
-      expect(platformApi.createContractOverride).toHaveBeenCalled();
+      expect(contractOverridesApi.createContractOverride).toHaveBeenCalled();
     });
   });
 
@@ -289,7 +298,7 @@ describe('usePlatformSettings Extended Mutations', () => {
 
   describe('useSavePlatformSettingsArrayItem', () => {
     it('should save array item', async () => {
-      const { result } = renderHook(() => useSavePlatformSettingsArrayItem(), {
+      const { result } = renderHook(() => useSavePlatformSettingsArrayItem<WebhookItem>(), {
         wrapper: createWrapper(),
       });
 
@@ -308,7 +317,7 @@ describe('usePlatformSettings Extended Mutations', () => {
 
   describe('useDeletePlatformSettingsArrayItem', () => {
     it('should delete array item', async () => {
-      const { result } = renderHook(() => useDeletePlatformSettingsArrayItem(), {
+      const { result } = renderHook(() => useDeletePlatformSettingsArrayItem<WebhookItem>(), {
         wrapper: createWrapper(),
       });
 

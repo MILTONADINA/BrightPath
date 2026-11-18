@@ -1,3 +1,14 @@
+import { plainToInstance as f62PlainToInstance } from 'class-transformer';
+import { validate as f62Validate } from 'class-validator';
+import {
+  INSTITUTION_AUTHORITY_OPERATIONS as F62OPS,
+  assertCurrentAssignment as f62AssertCurrentAssignment,
+  overrideInstitutionAuthorityForTest as f62OverrideAuthority,
+} from '../common/capabilities/institution-model-authority.capabilities';
+import { InstitutionModelStaffAssignmentCreateDto as F62AssignmentCreateDto } from './dto/organization-authority.dto';
+import { OrganizationStaffAssignmentsController as F62StaffAssignmentsController } from './organization-staff-assignments.controller';
+import { OrganizationStaffAssignmentsService as F62StaffAssignmentsService } from './organization-staff-assignments.service';
+import * as F62A from './organization-authority.spec-fixture';
 import { Test, TestingModule } from '@nestjs/testing';
 import { OrganizationController } from './organization.controller';
 import { OrganizationReferenceController } from './organization-reference.controller';
@@ -215,4 +226,92 @@ describe('OrganizationController', () => {
       await controller.initializeOrganization({ sub: '' } as any, {} as any);
     } catch {}
   });
+});
+
+// ── Feature 62 D4 anchor (features/feature-62-institution-model.md) ──────────
+// Through the routes: POST /organization/staff-assignments and
+// POST /organization/staff-assignments/:id/revocation. Two leaf assignments,
+// one revoked: only the still-current one permits its exact operation, and
+// the create DTO accepts only an assignable operation with a strict ISO
+// window. Written, not run.
+it('BP-BLUEPRINT-0501-ASSIGNMENT-001 BP-BLUEPRINT-0501-ASSIGNMENT-AC-001: Only the still-current staff assignment permits its operation', async () => {
+  const LEAF_ADMIN = '8f000000-0000-4000-8000-000000000001';
+  const STAFF = '8f000000-0000-4000-8000-000000000002';
+  const restore = f62OverrideAuthority({
+    [F62OPS.STAFF_ASSIGNMENT_CREATE]: ['principal'],
+    [F62OPS.STAFF_ASSIGNMENT_REVOKE]: ['principal'],
+    [F62OPS.STAFF_ASSIGNMENT_READ]: ['principal'],
+  });
+  try {
+    const prisma = F62A.createAuthorityPrisma();
+    F62A.grantRole(prisma, LEAF_ADMIN, F62A.LEAF_A, 'principal');
+    F62A.grantRole(prisma, LEAF_ADMIN, F62A.LEAF_B, 'principal');
+    prisma.staff.rows.push({
+      id: 'directory-entry',
+      tenant_id: F62A.TENANT,
+      organization_id: F62A.GROUP_ROOT,
+      user_id: STAFF,
+    });
+    const controller = new F62StaffAssignmentsController(
+      new F62StaffAssignmentsService(prisma),
+    );
+    const req = { user: { sub: LEAF_ADMIN, tenant_id: F62A.TENANT } } as never;
+    const body = (organization_id: string, intent_id: string) =>
+      ({
+        organization_id,
+        intent_id,
+        staff_user_id: STAFF,
+        operation_id: F62OPS.COMMUNICATION_COMPOSE,
+        effective_from: '2026-01-01T00:00:00Z',
+      }) as never;
+
+    const a = await controller.create(req, body(F62A.LEAF_A, '8f000000-0000-4000-8000-0000000000a1'));
+    await controller.create(req, body(F62A.LEAF_B, '8f000000-0000-4000-8000-0000000000b1'));
+    await controller.revoke(req, a.id, {
+      organization_id: F62A.LEAF_A,
+      intent_id: '8f000000-0000-4000-8000-0000000000a2',
+      reason: 'moved',
+    });
+
+    const staff = { tenantId: F62A.TENANT, userId: STAFF };
+    const at = new Date('2026-06-01T00:00:00Z');
+    const status = async (leaf: string, op: string) =>
+      (await F62A.statusOf(f62AssertCurrentAssignment(prisma, staff, leaf, op as never, at))).status;
+    expect(await status(F62A.LEAF_A, F62OPS.COMMUNICATION_COMPOSE)).toBe(403);
+    expect(await status(F62A.LEAF_B, F62OPS.COMMUNICATION_COMPOSE)).toBe(200);
+    expect(await status(F62A.LEAF_B, F62OPS.COMMUNICATION_DISPATCH)).toBe(403);
+    expect(await status(F62A.LEAF_C, F62OPS.COMMUNICATION_COMPOSE)).toBe(403);
+
+    // A group-root role row cannot create an assignment through the route.
+    const groupReq = { user: { sub: STAFF, tenant_id: F62A.TENANT } } as never;
+    F62A.grantRole(prisma, STAFF, F62A.GROUP_ROOT, 'principal');
+    expect(
+      (await F62A.statusOf(
+        controller.create(groupReq, body(F62A.LEAF_C, '8f000000-0000-4000-8000-0000000000c1')),
+      )).status,
+    ).toBe(403);
+  } finally {
+    restore();
+  }
+
+  const merchantOp = await f62Validate(
+    f62PlainToInstance(F62AssignmentCreateDto, {
+      organization_id: F62A.LEAF_A,
+      intent_id: '8f000000-0000-4000-8000-0000000000d1',
+      staff_user_id: STAFF,
+      operation_id: F62OPS.MERCHANT_BINDING_APPROVE,
+      effective_from: '2026-01-01T00:00:00Z',
+    }),
+  );
+  expect(merchantOp.map((e) => e.property)).toContain('operation_id');
+  const looseDate = await f62Validate(
+    f62PlainToInstance(F62AssignmentCreateDto, {
+      organization_id: F62A.LEAF_A,
+      intent_id: '8f000000-0000-4000-8000-0000000000d2',
+      staff_user_id: STAFF,
+      operation_id: F62OPS.COMMUNICATION_COMPOSE,
+      effective_from: 'next monday',
+    }),
+  );
+  expect(looseDate.map((e) => e.property)).toContain('effective_from');
 });

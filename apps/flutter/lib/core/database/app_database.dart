@@ -5,12 +5,17 @@ import 'package:drift/native.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import 'conduct_drafts_table.dart';
+import 'offline_operation_records_table.dart';
 import 'tables.dart';
+import '../../features/tvet_placement/data/placement_log_tables.dart';
 import 'daos/attendance_dao.dart';
 import 'daos/classes_dao.dart';
 import 'daos/clinic_visits_dao.dart';
+import 'daos/conduct_drafts_dao.dart';
 import 'daos/grades_dao.dart';
 import 'daos/messages_dao.dart';
+import 'daos/offline_operation_records_dao.dart';
 import 'daos/students_dao.dart';
 import 'daos/timetable_dao.dart';
 
@@ -43,13 +48,23 @@ part 'app_database.g.dart';
     CachedClinicVisits,
     SyncOperations,
     SyncQueueMutexes,
+    TvetPlacementLogDrafts,
+    TvetPlacementLogDevices,
+    FileUploadCheckpoints,
+    OfflineOperationRecords,
+    ConductDrafts,
+    OfflineIntents,
+    SyncPullCheckpoints,
+    OfflineDatasetDescriptors,
   ],
   daos: [
     AttendanceDao,
     ClassesDao,
     ClinicVisitsDao,
+    ConductDraftsDao,
     GradesDao,
     MessagesDao,
+    OfflineOperationRecordsDao,
     StudentsDao,
     TimetableDao,
   ],
@@ -60,7 +75,7 @@ class AppDatabase extends _$AppDatabase {
   /// Schema version. Increment this whenever tables are added or modified, and
   /// provide a migration step in [migration].
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 8;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -84,6 +99,31 @@ class AppDatabase extends _$AppDatabase {
           }
           if (from < 4) {
             await m.createTable(syncQueueMutexes);
+          }
+          if (from < 5) {
+            // feature-92 FR-014: learner placement log drafts and per-device
+            // sequence counters (journey flag off until approved).
+            await m.createTable(tvetPlacementLogDrafts);
+            await m.createTable(tvetPlacementLogDevices);
+          }
+          if (from < 6) {
+            // FR-007: opaque reservation ref + acknowledged offset only.
+            await m.createTable(fileUploadCheckpoints);
+            // Feature 27 FR-005: allowlisted offline operation records replace
+            // the secure-storage queue blob (migrated once, then deleted).
+            await m.createTable(offlineOperationRecords);
+          }
+          if (from < 7) {
+            // FR-018: durable, encrypted, partition-bounded conduct drafts.
+            await m.createTable(conductDrafts);
+          }
+          if (from < 8) {
+            // Feature 57: typed, partitioned intents replace the generic
+            // table envelope; pull checkpoints and dataset descriptors are
+            // partitioned by principal, tenant and school (FR-010, FR-016).
+            await m.createTable(offlineIntents);
+            await m.createTable(syncPullCheckpoints);
+            await m.createTable(offlineDatasetDescriptors);
           }
         },
       );

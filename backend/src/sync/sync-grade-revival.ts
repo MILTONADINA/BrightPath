@@ -1,8 +1,11 @@
-import { createHmac, timingSafeEqual } from 'node:crypto';
 import {
   SyncGradeClientIntent,
   SyncPushGradeDto,
 } from './dto/sync-push-grade.dto';
+import {
+  matchesPurposeDigest,
+  purposeDigest,
+} from '../common/purpose-keys.helper';
 
 interface GradeRevivalCandidate {
   deletedAt: Date | null;
@@ -18,12 +21,6 @@ export interface GradeTombstoneCapability {
   deletedAt: Date;
   updatedAt: Date;
   dto: SyncPushGradeDto;
-}
-
-function capabilitySecret(): string {
-  const secret = process.env.ENCRYPTION_KEY;
-  if (!secret) throw new Error('ENCRYPTION_KEY is required for grade revival');
-  return secret;
 }
 
 function capabilityBody(candidate: GradeTombstoneCapability): string {
@@ -49,25 +46,39 @@ function capabilityBody(candidate: GradeTombstoneCapability): string {
   ]);
 }
 
-/** Server-issued capability bound to one exact tombstone and write payload. */
+/**
+ * Server-issued capability bound to one exact tombstone and write payload.
+ * FR-005: signed with the dedicated GRADE_REVIVAL_CAPABILITY purpose key, never
+ * the raw ENCRYPTION_KEY.
+ */
 export function createGradeRevivalToken(
   candidate: GradeTombstoneCapability,
 ): string {
-  return createHmac('sha256', capabilitySecret())
-    .update(capabilityBody(candidate))
-    .digest('hex');
+  try {
+    return purposeDigest('GRADE_REVIVAL_CAPABILITY', [capabilityBody(candidate)]);
+  } catch {
+    throw new Error('Grade revival capability key is unavailable');
+  }
 }
 
+/**
+ * Constant-time check. A token minted under the raw root before the FR-005
+ * switch is honoured only while PURPOSE_KEY_LEGACY_DIGEST_UNTIL is open.
+ */
 export function hasValidGradeRevivalToken(
   candidate: GradeTombstoneCapability,
   token?: string,
 ): boolean {
   if (!token || !/^[a-f0-9]{64}$/i.test(token)) return false;
-  const expected = Buffer.from(createGradeRevivalToken(candidate), 'hex');
-  const supplied = Buffer.from(token, 'hex');
-  return (
-    supplied.length === expected.length && timingSafeEqual(supplied, expected)
-  );
+  try {
+    return matchesPurposeDigest(
+      'GRADE_REVIVAL_CAPABILITY',
+      token.toLowerCase(),
+      [capabilityBody(candidate)],
+    );
+  } catch {
+    throw new Error('Grade revival capability key is unavailable');
+  }
 }
 
 /** Decide whether an existing grade must remain unchanged as a replay. */

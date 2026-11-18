@@ -14,14 +14,11 @@ part 'update_incident_dto.g.dart';
 /// * [incidentType] - Type of incident
 /// * [description] - Incident description
 /// * [severity] - Severity level
-/// * [status] - Incident status
 /// * [location] - Location of incident
 /// * [incidentDate] - Date the incident occurred
 /// * [witnesses] - Witnesses to the incident
 /// * [parentNotified] - Whether the parent/guardian was notified
 /// * [notificationDate] - When the parent/guardian was notified
-/// * [resolutionDate] - When the incident was resolved
-/// * [resolutionNotes] - How the incident was resolved
 @BuiltValue()
 abstract class UpdateIncidentDto
     implements Built<UpdateIncidentDto, UpdateIncidentDtoBuilder> {
@@ -36,10 +33,6 @@ abstract class UpdateIncidentDto
   /// Severity level
   @BuiltValueField(wireName: r'severity')
   String? get severity;
-
-  /// Incident status
-  @BuiltValueField(wireName: r'status')
-  String? get status;
 
   /// Location of incident
   @BuiltValueField(wireName: r'location')
@@ -60,14 +53,6 @@ abstract class UpdateIncidentDto
   /// When the parent/guardian was notified
   @BuiltValueField(wireName: r'notification_date')
   String? get notificationDate;
-
-  /// When the incident was resolved
-  @BuiltValueField(wireName: r'resolution_date')
-  String? get resolutionDate;
-
-  /// How the incident was resolved
-  @BuiltValueField(wireName: r'resolution_notes')
-  String? get resolutionNotes;
 
   UpdateIncidentDto._();
 
@@ -116,13 +101,6 @@ class _$UpdateIncidentDtoSerializer
         specifiedType: const FullType(String),
       );
     }
-    if (object.status != null) {
-      yield r'status';
-      yield serializers.serialize(
-        object.status,
-        specifiedType: const FullType(String),
-      );
-    }
     if (object.location != null) {
       yield r'location';
       yield serializers.serialize(
@@ -155,20 +133,6 @@ class _$UpdateIncidentDtoSerializer
       yield r'notification_date';
       yield serializers.serialize(
         object.notificationDate,
-        specifiedType: const FullType(String),
-      );
-    }
-    if (object.resolutionDate != null) {
-      yield r'resolution_date';
-      yield serializers.serialize(
-        object.resolutionDate,
-        specifiedType: const FullType(String),
-      );
-    }
-    if (object.resolutionNotes != null) {
-      yield r'resolution_notes';
-      yield serializers.serialize(
-        object.resolutionNotes,
         specifiedType: const FullType(String),
       );
     }
@@ -220,13 +184,6 @@ class _$UpdateIncidentDtoSerializer
           ) as String;
           result.severity = valueDes;
           break;
-        case r'status':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
-          result.status = valueDes;
-          break;
         case r'location':
           final valueDes = serializers.deserialize(
             value,
@@ -261,20 +218,6 @@ class _$UpdateIncidentDtoSerializer
             specifiedType: const FullType(String),
           ) as String;
           result.notificationDate = valueDes;
-          break;
-        case r'resolution_date':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
-          result.resolutionDate = valueDes;
-          break;
-        case r'resolution_notes':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
-          result.resolutionNotes = valueDes;
           break;
         default:
           unhandled.add(key);

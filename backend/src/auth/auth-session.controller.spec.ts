@@ -8,6 +8,7 @@ import { RolesGuard } from './roles.guard';
 import { ROLES_KEY, UserRole } from './roles.decorator';
 import { SKIP_ROLES_KEY } from './skip-roles.decorator';
 import { ALLOW_WITHOUT_MFA_KEY } from './allow-without-mfa.decorator';
+import { serverAuthorityClaims } from './native-signal-authority.helper';
 
 describe('AuthSessionController', () => {
   let controller: AuthSessionController;
@@ -315,5 +316,117 @@ describe('AuthSessionController', () => {
         ),
       ).toBe(true);
     });
+  });
+  /**
+   * Feature 82 D4 anchor (FR-012..FR-014, US-82.6) on the session surface: the
+   * login hook every native and web client calls after sign-in records exactly
+   * one successful login from the server-derived identity. A local-presence
+   * result, device-risk flag or store/channel claim on the token creates no
+   * MFA, elevation, role, extra telemetry or availability on this surface.
+   */
+  describe('BPB-SECURITY-PRINCIPAL-THREAT surface', () => {
+    it('BP-NATIVE-SECURITY-AC-001 Local presence, transport trust, device risk and distribution metadata manufacture no server authority', async () => {
+      security.recordLoginAttempt.mockResolvedValue(undefined);
+      security.logSecurityEvent.mockResolvedValue({ id: 'e-1' });
+      const claims = serverAuthorityClaims({
+        amr: [
+          { method: 'password', timestamp: 1_786_729_200 },
+          { method: 'biometric', timestamp: 1_786_729_201 },
+        ],
+        app_metadata: {
+          provider: 'email',
+          device_risk: 'rooted',
+          store: 'sideload',
+          roles: ['platform_admin'],
+        },
+        user_metadata: { local_presence: 'SUCCESS', certificate_chain_valid: false },
+      });
+      expect(claims.localPresence).toMatchObject({
+        serverAuthority: false,
+        serverMfa: false,
+        serverElevation: false,
+        telemetryPermission: false,
+      });
+      expect(claims.nativeSignals).toMatchObject({
+        serverAuthority: false,
+        telemetryPermission: false,
+        availability: false,
+        replayLocalDataAsAuthority: false,
+      });
+
+      const nativeReq = {
+        organizationScope: { tenantWide: true, organizationIds: [] },
+        user: {
+          sub: 'u-1',
+          tenant_id: 't-1',
+          amr: claims.amr,
+          appMetadata: claims.appMetadata,
+          userMetadata: claims.userMetadata,
+        },
+        headers: {
+          'x-device-risk': 'rooted',
+          'x-app-store': 'sideload',
+          'x-local-presence': 'SUCCESS',
+        },
+        ip: '203.0.113.7',
+        socket: { remoteAddress: '10.0.0.9' },
+      } as never;
+      await controller.recordLogin(nativeReq);
+
+      // Exactly one success row from the JWT identity; nothing else recorded.
+      expect(security.recordLoginAttempt).toHaveBeenCalledTimes(1);
+      expect(security.recordLoginAttempt).toHaveBeenCalledWith(
+        'u-1',
+        '203.0.113.7',
+        true,
+        't-1',
+      );
+      const recorded = JSON.stringify([
+        security.logSecurityEvent.mock.calls,
+        prisma.user_sessions.create.mock.calls,
+        sessionStore.$executeRaw.mock.calls,
+      ]);
+      for (const leaked of [
+        'biometric',
+        'platform_admin',
+        'device_risk',
+        'sideload',
+        'local_presence',
+        'mfa_verified',
+        'elevat',
+      ]) {
+        expect(recorded).not.toContain(leaked);
+      }
+      // The surface never exempts itself from roles beyond self-recording and
+      // never marks the session MFA-complete.
+      expect(prisma.tenant_settings.upsert).not.toHaveBeenCalled();
+    });
+  });
+});
+
+// ------------------------------------------------- BPA-SESSION-CUSTODY D4
+import { readFileSync as read34 } from 'node:fs';
+import { join as join34 } from 'node:path';
+import {
+  classifyCredentialPresentation as classify34,
+  evaluateCredentialAuthority as authority34,
+} from '../common/session-custody/credential-authority.helper';
+
+describe('BPA-SESSION-CUSTODY D4 auth session routes', () => {
+  it('BPA-SESSION-CUSTODY D4 BP-BLUEPRINT-0153-AC-001: auth session routes accept exactly one credential channel and keep no second credential store, whatever custody is proposed', () => {
+    const src = read34(join34(__dirname, 'auth-session.controller.ts'), 'utf8');
+    // The routes neither read a second credential channel nor write one.
+    expect(src).not.toMatch(/headers\[?\.?['"]?authorization/i);
+    expect(src).not.toMatch(/localStorage|sessionStorage|SharedPreferences|res\.cookie\(|setHeader\(\s*['"]set-cookie/i);
+    expect(src).not.toMatch(/access_token|refresh_token|accessToken|refreshToken/);
+    // Every route is guarded by the one session guard at the class level.
+    expect(src).toMatch(/@UseGuards\(\s*SupabaseGuard/);
+    expect(classify34({ hasSessionCookie: true, hasAuthorizationHeader: true })).toBe('ambiguous');
+    expect(
+      authority34([
+        { surface: 'portal', kind: 'bff_server_session', location: 'bff_sessions', holdsProviderCredential: true },
+        { surface: 'portal', kind: 'log', location: 'session audit', holdsProviderCredential: false },
+      ]),
+    ).toMatchObject({ ok: true, authorityCount: { portal: 1, native: 0 } });
   });
 });

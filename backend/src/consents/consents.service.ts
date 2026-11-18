@@ -3,9 +3,11 @@ import {
   Injectable,
   InternalServerErrorException,
   Logger,
+  Optional,
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { SentryService } from '../common/monitoring/sentry.service';
 import {
   grantTenantConsent,
   revokeTenantConsent,
@@ -21,7 +23,10 @@ import { findScopedActiveConsentUserIds } from './consent-batch-scope.helper';
 export class ConsentsService {
   private readonly logger = new Logger(ConsentsService.name);
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional() private readonly sentry?: SentryService,
+  ) {}
 
   private requireTenant(tenantId: string | null | undefined): string {
     if (!tenantId) throw new ForbiddenException('Tenant context required');
@@ -87,6 +92,10 @@ export class ConsentsService {
     this.requireTenant(tenantId);
     try {
       await revokeTenantConsent(this.prisma, tenantId, userId, type);
+      // FR-011 / US-83.4: after the withdrawal commits, queued crash reports
+      // for this subject are dropped before they reach the provider. Any
+      // withdrawal drops them (conservative: no type-to-purpose map exists).
+      this.sentry?.onConsentWithdrawn(userId);
       return { success: true };
     } catch {
       this.logger.error('revokeConsent failed');

@@ -61,7 +61,6 @@ export function selectWeekTrainingSessions(
       time: format(at, "h:mm a"),
       focus:
         event.name?.trim() ||
-        event.sports_teams?.name ||
         event.event_type ||
         "Training session",
     }));

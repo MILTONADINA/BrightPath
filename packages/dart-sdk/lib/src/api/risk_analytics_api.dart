@@ -9,6 +9,7 @@ import 'package:built_value/serializer.dart';
 import 'package:dio/dio.dart';
 
 import 'package:brightpath_api/src/api_util.dart';
+import 'package:brightpath_api/src/model/analytics_risk_controller_list_alerts200_response.dart';
 import 'package:brightpath_api/src/model/bulk_risk_score_dto.dart';
 import 'package:brightpath_api/src/model/dismiss_alert_dto.dart';
 import 'package:brightpath_api/src/model/resolve_alert_dto.dart';
@@ -142,12 +143,14 @@ class RiskAnalyticsApi {
     return _response;
   }
 
-  /// List student risk alerts (status/severity filter)
+  /// List legacy alerts as review-required cues (FR-007; no severity, &lt;&#x3D; 100)
   ///
   ///
   /// Parameters:
   /// * [limit] - Number of items per page
   /// * [after] - Opaque cursor from the previous response `meta.nextCursor` (forward only)
+  /// * [status] - Legacy status filter: new, acknowledged or resolved
+  /// * [state]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -155,11 +158,14 @@ class RiskAnalyticsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AnalyticsRiskControllerListAlerts200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> analyticsRiskControllerListAlerts({
+  Future<Response<AnalyticsRiskControllerListAlerts200Response>>
+  analyticsRiskControllerListAlerts({
     int? limit = 100,
     String? after,
+    String? status,
+    String? state,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -193,6 +199,18 @@ class RiskAnalyticsApi {
           after,
           const FullType(String),
         ),
+      if (status != null)
+        r'status': encodeQueryParameter(
+          _serializers,
+          status,
+          const FullType(String),
+        ),
+      if (state != null)
+        r'state': encodeQueryParameter(
+          _serializers,
+          state,
+          const FullType(String),
+        ),
     };
 
     final _response = await _dio.request<Object>(
@@ -204,7 +222,38 @@ class RiskAnalyticsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AnalyticsRiskControllerListAlerts200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AnalyticsRiskControllerListAlerts200Response,
+              ),
+            ) as AnalyticsRiskControllerListAlerts200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AnalyticsRiskControllerListAlerts200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Acknowledge a student risk alert

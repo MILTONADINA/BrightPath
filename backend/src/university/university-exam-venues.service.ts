@@ -11,6 +11,7 @@ import {
 } from './dto/university-exams.dto';
 import type { UniversityAuthorizationContext } from './university-authorization-context.helper';
 import { assertTenantWideOrganizationScope } from '../common/organization-scope.helper';
+import { currentStaffAuthorityWhere } from './university-exam-invigilator-lifecycle.helper';
 
 /**
  * UniversityExamVenuesService — tertiary exam venues + invigilator
@@ -65,18 +66,28 @@ export class UniversityExamVenuesService {
       throw new NotFoundException('Exam timetable slot not found for tenant');
     }
 
-    // The staff member must belong to the caller's tenant.
+    // The staff member must belong to the caller's tenant and hold current
+    // authority (FR-011): contract-end and employment status are checked the
+    // same way as replacement, and a lapsed person is refused with no write.
     const staff = await this.prisma.staff.findFirst({
-      where: {
-        id: dto.staff_id,
-        tenant_id: tenantId,
-        deleted_at: null,
-        employment_status: { in: ['active', 'probation', 'on_leave'] },
-      },
+      where: { id: dto.staff_id, tenant_id: tenantId },
       select: { id: true },
     });
     if (!staff) {
       throw new NotFoundException('Staff member not found for this tenant');
+    }
+    const authoritative = await this.prisma.staff.findFirst({
+      where: {
+        id: dto.staff_id,
+        tenant_id: tenantId,
+        ...currentStaffAuthorityWhere(new Date()),
+      },
+      select: { id: true },
+    });
+    if (!authoritative) {
+      throw new ConflictException(
+        'Staff authority is not current for this tenant',
+      );
     }
 
     if (dto.exam_venue_id) {
@@ -123,6 +134,7 @@ export class UniversityExamVenuesService {
             tertiary_exam_timetable_id: dto.tertiary_exam_timetable_id,
             staff_id: dto.staff_id,
             exam_venue_id: dto.exam_venue_id ?? null,
+            lifecycle_status: 'offered',
           },
         });
       });

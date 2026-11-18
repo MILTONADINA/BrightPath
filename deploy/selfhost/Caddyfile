@@ -73,10 +73,25 @@
 	# /rest/v1 (PostgREST) is deliberately not routed here: business data goes through NestJS only.
 	# PostgREST stays on the compose network for storage. The backend reaches it through SUPABASE_INTERNAL_URL
 	# (api-gw on the compose network), so its data calls never go through this public origin.
+	# SEC-F12: /auth/v1 (including the password grant on /auth/v1/token) is public because native clients and the
+	# backend's own BFF exchange (SUPABASE_URL = this origin) use it, so GoTrue's per-client rate limits must hold
+	# here. GoTrue applies them only when GOTRUE_RATE_LIMIT_HEADER names a header with a value (docker-compose.yml
+	# sets X-BP-Client-IP); a request without one is not limited at all. Caddy therefore overwrites X-BP-Client-IP
+	# with Cloudflare's CF-Connecting-IP (a client-sent value never survives) and refuses /auth/v1 requests that do
+	# not carry an IP-shaped CF-Connecting-IP, so no caller can reach GoTrue with an empty limiter key.
+	@auth_without_client_ip {
+		path /auth/v1/*
+		not header_regexp CF-Connecting-IP ^[0-9A-Fa-f:.]{2,45}$
+	}
+	handle @auth_without_client_ip {
+		respond "client address required" 403
+	}
+
 	@supabase path /auth/v1/* /storage/v1/*
 	handle @supabase {
 		reverse_proxy api-gw:8000 {
 			header_up X-Forwarded-For {header.CF-Connecting-IP}
+			header_up X-BP-Client-IP {header.CF-Connecting-IP}
 		}
 	}
 

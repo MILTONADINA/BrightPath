@@ -1,5 +1,10 @@
+import { BadRequestException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  reservedTenantSettingsKeys,
+  reservedTenantSettingsMessage,
+} from './tenant-settings-reserved-keys.helper';
 
 /**
  * The FIXED set of top-level `tenants.settings` sub-keys that writers are
@@ -201,6 +206,10 @@ export async function mergeTenantSettings(
   tenantId: string,
   patch: Record<string, unknown>,
 ): Promise<number> {
+  const reserved = reservedTenantSettingsKeys(patch);
+  if (reserved.length > 0) {
+    throw new BadRequestException(reservedTenantSettingsMessage(reserved));
+  }
   return prisma.$executeRaw(
     Prisma.sql`
       UPDATE tenants

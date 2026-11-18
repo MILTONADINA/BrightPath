@@ -1,8 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { render } from '@testing-library/react';
 import { FEATURE_PERMISSIONS } from '@/lib/rbac';
 import { ROLE_HIERARCHY } from '@/lib/rbac-constants';
-import * as AuthContext from '@/contexts/AuthContext';
 
 // Mock dependencies
 vi.mock('@/contexts/AuthContext');

@@ -54,10 +54,8 @@ const CASES: Array<[Ctor, Array<[string, Need]>]> = [
   [
     SettingsIntegrationsController,
     [
-      ['findMpesaSettings', 'tenant'],
       ['findSmsSettings', 'tenant'],
       ['findWhatsappSettings', 'tenant'],
-      ['upsertMpesaSettings', 'tenant'],
       ['upsertSmsSettings', 'tenant'],
       ['upsertWhatsappSettings', 'tenant'],
     ],

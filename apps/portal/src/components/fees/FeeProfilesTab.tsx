@@ -19,7 +19,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { useFeeProfiles, useDeleteFeeProfile, useFeeStats } from "@/hooks/useFees";
 import { CreateFeeProfileDialog } from "./FeeProfileDialog";
-import type { FeeProfile } from "@/types/database";
+import type { FeeStructure as FeeProfile } from "@/hooks/useFees";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { Box } from "@mui/material";
 import { formatFeeAggregate, resolveNamedFeeCurrency } from "@/lib/fee-currency";
@@ -60,8 +60,7 @@ export function FeeProfilesTab() {
         toast.error("No fee profiles to export");
         return;
       }
-      await exportFeeProfiles(feeProfiles);
-      toast.success(`Exported ${feeProfiles.length} fee profiles`);
+      if ((await exportFeeProfiles(feeProfiles)) !== false) toast.success(`Exported ${feeProfiles.length} fee profiles`);
     } catch {
       toast.error("Failed to export fee profiles");
     }

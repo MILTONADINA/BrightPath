@@ -41,3 +41,20 @@ export function applyBulkStatus(
   }
   return next;
 }
+
+/**
+ * Feature 40 FR-004 (OWNER-UX-001-Q2): the first cohort runs attendance in the
+ * portal, online-only, and a whole register commits in ONE save action: one
+ * entries write (POST /attendance/entries/bulk) carrying every learner. This
+ * mirrors the backend bound MAX_BULK_ATTENDANCE_ENTRIES in
+ * backend/src/attendance/dto/upsert-attendance-entry.dto.ts.
+ */
+export const REGISTER_SINGLE_COMMIT_MAX_ENTRIES = 500;
+
+/** The register size FR-004 measures end to end (50 learners). */
+export const FR004_REGISTER_LEARNERS = 50;
+
+/** True when a register of `learners` commits in one entries write. */
+export function fitsOneRegisterCommit(learners: number): boolean {
+  return Number.isInteger(learners) && learners > 0 && learners <= REGISTER_SINGLE_COMMIT_MAX_ENTRIES;
+}

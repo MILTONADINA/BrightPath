@@ -2,7 +2,7 @@
  * Tests for PoliciesTabPanels components
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, cleanup } from '@testing-library/react';
+import { render, screen, cleanup } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
@@ -59,16 +59,8 @@ import {
   NotificationsTabPanel,
 } from '@/components/onboarding/steps/PoliciesTabPanels';
 
-interface PoliciesForm {
-  gradingSystems: ('percentage' | 'letter' | 'points')[];
-  passingGrade: number;
-  attendanceGracePeriod: number;
-  lateArrivalThreshold: number;
-  feeReminderDays: number[];
-  notifyParentsGrades: boolean;
-  notifyParentsAttendance: boolean;
-  notifyParentsFees: boolean;
-}
+// The panels' form shape is module-private; derive it so the test tracks it.
+type PoliciesForm = React.ComponentProps<typeof GradingTabPanel>['formValues'];
 
 const makeForm = (overrides: Partial<PoliciesForm> = {}): { form: UseFormReturn<PoliciesForm>; formValues: PoliciesForm } => {
   const setValue = vi.fn();

@@ -5,6 +5,7 @@ import MuiDialogActions from "@mui/material/DialogActions";
 import MuiDialogContentText from "@mui/material/DialogContentText";
 import Button from "@mui/material/Button";
 import * as React from "react";
+import type { SxProps, Theme } from "@mui/material/styles";
 
 // ── Context ──────────────────────────────────────────────────────────────────
 
@@ -134,13 +135,14 @@ export const AlertDialogHeader: React.FC<AlertDialogHeaderProps> = ({
 export interface AlertDialogTitleProps {
   children: React.ReactNode;
   className?: string;
+  sx?: SxProps<Theme>;
 }
 
 export const AlertDialogTitle = React.forwardRef<
   HTMLHeadingElement,
   AlertDialogTitleProps
->(({ children, className }, ref) => (
-  <MuiDialogTitle ref={ref} id="alert-dialog-title" className={className}>
+>(({ children, className, sx }, ref) => (
+  <MuiDialogTitle ref={ref} id="alert-dialog-title" className={className} sx={sx}>
     {children}
   </MuiDialogTitle>
 ));
@@ -247,6 +249,8 @@ export interface AlertDialogCancelProps
   extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "color"> {
   children: React.ReactNode;
   className?: string;
+  /** Layout-only overrides (e.g. touch-target minHeight). */
+  sx?: SxProps<Theme>;
 }
 
 export const AlertDialogCancel = React.forwardRef<

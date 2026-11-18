@@ -4,6 +4,7 @@ import {
   createRoleContextInActorScope,
   listRoleContextsInActorScope,
 } from './role-context-scope.helper';
+import { ROLE_CONTEXT_RESPONSE_SELECT } from './role-context-response.mapper';
 
 /**
  * INV-TENANCY-002 for /auth/roles/contexts — the endpoints that both LIST the
@@ -29,6 +30,19 @@ describe('role context scope (INV-TENANCY-002)', () => {
     prisma.user_roles.findMany.mockImplementation((args: any) =>
       args?.select?.organization_id ? rows : [],
     );
+
+  // FR-006: a full ROLE_CONTEXT_RESPONSE_SELECT row (the projected shape).
+  const roleRow = (id: string) => ({
+    id,
+    user_id: 'target-1',
+    tenant_id: 'tenant-1',
+    organization_id: null,
+    role: 'teacher',
+    department: null,
+    title: null,
+    created_at: null,
+    updated_at: null,
+  });
 
   beforeEach(() => {
     prisma.profiles.findFirst.mockReset().mockResolvedValue({ id: 'target-1' });
@@ -86,9 +100,9 @@ describe('role context scope (INV-TENANCY-002)', () => {
       prisma.user_roles.findMany
         .mockResolvedValueOnce([{ role: 'admin', organization_id: null }])
         .mockResolvedValueOnce([
-          { id: 'row-3' },
-          { id: 'row-2' },
-          { id: 'row-1' },
+          roleRow('row-3'),
+          roleRow('row-2'),
+          roleRow('row-1'),
         ]);
 
       await expect(
@@ -96,10 +110,13 @@ describe('role context scope (INV-TENANCY-002)', () => {
           take: 2,
         }),
       ).resolves.toEqual({
-        items: [{ id: 'row-3' }, { id: 'row-2' }],
+        items: [roleRow('row-3'), roleRow('row-2')],
         hasMore: true,
         nextCursor: 'row-2',
       });
+      expect(prisma.user_roles.findMany.mock.calls[1][0].select).toBe(
+        ROLE_CONTEXT_RESPONSE_SELECT,
+      );
     });
   });
 
@@ -122,6 +139,7 @@ describe('role context scope (INV-TENANCY-002)', () => {
           tenant_id: 'tenant-1',
           organization_id: SCHOOL_A,
         },
+        select: ROLE_CONTEXT_RESPONSE_SELECT,
       });
     });
 
@@ -154,6 +172,7 @@ describe('role context scope (INV-TENANCY-002)', () => {
 
       expect(prisma.user_roles.create).toHaveBeenCalledWith({
         data: expect.objectContaining({ organization_id: SCHOOL_A }),
+        select: ROLE_CONTEXT_RESPONSE_SELECT,
       });
     });
 

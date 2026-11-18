@@ -10,7 +10,7 @@ vi.mock('@/lib/api/integrations', () => ({
   fetchBankAccountSettings: vi.fn().mockResolvedValue({ bank_name: 'Equity Bank' }),
   saveBankAccountSettings: vi.fn().mockResolvedValue(undefined),
   fetchGoogleClassroomIntegration: vi.fn().mockResolvedValue({ connected: false }),
-  syncClassroomCourses: vi.fn().mockResolvedValue(undefined),
+  requestClassroomSync: vi.fn().mockResolvedValue(undefined),
 }));
 
 vi.mock('@/contexts/AuthContext', () => ({

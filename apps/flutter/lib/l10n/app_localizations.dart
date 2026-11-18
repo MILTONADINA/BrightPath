@@ -714,6 +714,12 @@ abstract class AppLocalizations {
   /// **'Add remarks'**
   String get addRemarks;
 
+  /// Shown for a mark that has not been entered yet (FR-018): never shown as zero or published.
+  ///
+  /// In en, this message translates to:
+  /// **'Not entered'**
+  String get gradeNotEntered;
+
   /// No description provided for @optionalRemarks.
   ///
   /// In en, this message translates to:
@@ -1355,6 +1361,631 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Showing the first {count} results. More may exist.'**
   String partialResultsNotice(int count);
+
+  /// No description provided for @timetableNoPublishedVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'No timetable published yet'**
+  String get timetableNoPublishedVersion;
+
+  /// No description provided for @timetableUnavailableTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Timetable unavailable'**
+  String get timetableUnavailableTitle;
+
+  /// No description provided for @timetableUnavailableBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This timetable is not available to you right now.'**
+  String get timetableUnavailableBody;
+
+  /// No description provided for @timetableLockedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Timetable locked'**
+  String get timetableLockedTitle;
+
+  /// No description provided for @timetableLockedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your access to this timetable changed, so it was removed from this device.'**
+  String get timetableLockedBody;
+
+  /// No description provided for @timetableExpiredTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Expired - reconnect to refresh'**
+  String get timetableExpiredTitle;
+
+  /// No description provided for @timetableExpiredBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This timetable expired offline. Connect to refresh.'**
+  String get timetableExpiredBody;
+
+  /// No description provided for @timetableWithdrawnTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no current timetable'**
+  String get timetableWithdrawnTitle;
+
+  /// No description provided for @timetableWithdrawnOn.
+  ///
+  /// In en, this message translates to:
+  /// **'This timetable was withdrawn on {date}.'**
+  String timetableWithdrawnOn(String date);
+
+  /// No description provided for @timetableWithdrawalScheduled.
+  ///
+  /// In en, this message translates to:
+  /// **'This timetable will be withdrawn on {date}.'**
+  String timetableWithdrawalScheduled(String date);
+
+  /// No description provided for @timetableReplacedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'This timetable was replaced on {date}. You are seeing the new one.'**
+  String timetableReplacedOn(String date);
+
+  /// No description provided for @timetableVersionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {number} · {timezone}'**
+  String timetableVersionLabel(int number, String timezone);
+
+  /// No description provided for @timetablePublishedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Published timetable · {timezone}'**
+  String timetablePublishedLabel(String timezone);
+
+  /// No description provided for @timetableLastUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Last updated {age}'**
+  String timetableLastUpdated(String age);
+
+  /// No description provided for @timetableMayBeOutdated.
+  ///
+  /// In en, this message translates to:
+  /// **'This copy may be out of date.'**
+  String get timetableMayBeOutdated;
+
+  /// No description provided for @timetableDstNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Clocks change on {date}. Times shown are school time ({timezone}).'**
+  String timetableDstNote(String date, String timezone);
+
+  /// No description provided for @timetableSlotSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'{subject}, {room}, {start} to {end}'**
+  String timetableSlotSemantics(
+      String subject, String room, String start, String end);
+
+  /// No description provided for @timetableSlotSemanticsNoRoom.
+  ///
+  /// In en, this message translates to:
+  /// **'{subject}, {start} to {end}'**
+  String timetableSlotSemanticsNoRoom(String subject, String start, String end);
+
+  /// Native Offline section title (feature 27 US-27.4)
+  ///
+  /// In en, this message translates to:
+  /// **'Works offline'**
+  String get offlineSectionTitle;
+
+  /// Offline section introduction
+  ///
+  /// In en, this message translates to:
+  /// **'Only the tasks listed here can be used without a connection.'**
+  String get offlineSectionIntro;
+
+  /// Offline section empty state when the release admits no offline operation
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing works offline in this release. Your work is saved only when you are connected.'**
+  String get offlineSectionEmpty;
+
+  /// Offline operation status: ready
+  ///
+  /// In en, this message translates to:
+  /// **'Ready'**
+  String get offlineStatusReady;
+
+  /// Offline operation status: records waiting
+  ///
+  /// In en, this message translates to:
+  /// **'{count} waiting to sync'**
+  String offlineStatusQueued(int count);
+
+  /// Offline operation status: records need the user
+  ///
+  /// In en, this message translates to:
+  /// **'Needs attention'**
+  String get offlineStatusNeedsAttention;
+
+  /// Offline operation status: needs connectivity
+  ///
+  /// In en, this message translates to:
+  /// **'Needs a connection to finish.'**
+  String get offlineStatusNeedsConnection;
+
+  /// Settlement note: never shown as saved
+  ///
+  /// In en, this message translates to:
+  /// **'Pending reconciliation until the school\'s records confirm it.'**
+  String get offlinePendingReconciliation;
+
+  /// Offline operation label
+  ///
+  /// In en, this message translates to:
+  /// **'Attendance'**
+  String get offlineOperationAttendance;
+
+  /// Offline operation label
+  ///
+  /// In en, this message translates to:
+  /// **'Grades'**
+  String get offlineOperationGrades;
+
+  /// Offline operation label
+  ///
+  /// In en, this message translates to:
+  /// **'Clinic visits'**
+  String get offlineOperationClinicVisits;
+
+  /// Offline operation label
+  ///
+  /// In en, this message translates to:
+  /// **'Security rounds'**
+  String get offlineOperationSecurityRounds;
+
+  /// Offline operation label
+  ///
+  /// In en, this message translates to:
+  /// **'Incident reports'**
+  String get offlineOperationIncidents;
+
+  /// Offline operation label
+  ///
+  /// In en, this message translates to:
+  /// **'New conversations'**
+  String get offlineOperationConversations;
+
+  /// Offline operation label
+  ///
+  /// In en, this message translates to:
+  /// **'Messages'**
+  String get offlineOperationMessages;
+
+  /// Offline operation label
+  ///
+  /// In en, this message translates to:
+  /// **'File uploads'**
+  String get offlineOperationFileUploads;
+
+  /// Offline operation label: payment settlement
+  ///
+  /// In en, this message translates to:
+  /// **'Fee payment'**
+  String get offlineOperationFeePayment;
+
+  /// Offline operation label fallback
+  ///
+  /// In en, this message translates to:
+  /// **'School task'**
+  String get offlineOperationOther;
+
+  /// No description provided for @profileUnavailableTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This is not available for your school profile'**
+  String get profileUnavailableTitle;
+
+  /// No description provided for @profileUnavailableBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact your administrator if you need it.'**
+  String get profileUnavailableBody;
+
+  /// No description provided for @profileUnavailableContactAdmin.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact your administrator'**
+  String get profileUnavailableContactAdmin;
+
+  /// No description provided for @profileUnavailableGoHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to home'**
+  String get profileUnavailableGoHome;
+
+  /// No description provided for @profileUnavailableSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Not available for your school profile'**
+  String get profileUnavailableSemantics;
+
+  /// No description provided for @syncProfileUnavailableNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Not available for your school profile. Your work is kept; it has not been saved.'**
+  String get syncProfileUnavailableNote;
+
+  /// Teacher home entry to the native Offline section (feature 27 US-27.4)
+  ///
+  /// In en, this message translates to:
+  /// **'Offline'**
+  String get offlineEntryLabel;
+
+  /// Screen-reader label for the Offline section entry (feature 27 US-27.4)
+  ///
+  /// In en, this message translates to:
+  /// **'Open the Offline section'**
+  String get offlineEntrySemantics;
+
+  /// No description provided for @timetableLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading timetable'**
+  String get timetableLoading;
+
+  /// No description provided for @timetableSubjectFallback.
+  ///
+  /// In en, this message translates to:
+  /// **'Subject'**
+  String get timetableSubjectFallback;
+
+  /// No description provided for @timetableRoomFallback.
+  ///
+  /// In en, this message translates to:
+  /// **'Room'**
+  String get timetableRoomFallback;
+
+  /// No description provided for @syncStatusSynchronized.
+  ///
+  /// In en, this message translates to:
+  /// **'All changes synced'**
+  String get syncStatusSynchronized;
+
+  /// No description provided for @syncStatusPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes waiting to sync'**
+  String get syncStatusPending;
+
+  /// No description provided for @syncStatusAttention.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes need your attention'**
+  String get syncStatusAttention;
+
+  /// No description provided for @syncStatusUnreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'Not synchronized: the BrightPath server is unreachable'**
+  String get syncStatusUnreachable;
+
+  /// No description provided for @syncStatusReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Review'**
+  String get syncStatusReview;
+
+  /// No description provided for @syncStatusSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync status: {status}'**
+  String syncStatusSemantics(String status);
+
+  /// No description provided for @syncConflictTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync conflict'**
+  String get syncConflictTitle;
+
+  /// No description provided for @syncConflictExplicit.
+  ///
+  /// In en, this message translates to:
+  /// **'These versions conflict. Both are kept until someone with current authority resolves the conflict.'**
+  String get syncConflictExplicit;
+
+  /// No description provided for @syncConflictAuthoredVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Your version (authored)'**
+  String get syncConflictAuthoredVersion;
+
+  /// No description provided for @syncConflictServerVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Server version'**
+  String get syncConflictServerVersion;
+
+  /// No description provided for @syncConflictNoServerVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'No server version is recorded.'**
+  String get syncConflictNoServerVersion;
+
+  /// No description provided for @syncConflictStateOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open conflict'**
+  String get syncConflictStateOpen;
+
+  /// No description provided for @syncConflictStateResolved.
+  ///
+  /// In en, this message translates to:
+  /// **'Resolved. Both versions are retained.'**
+  String get syncConflictStateResolved;
+
+  /// No description provided for @syncConflictKeepServer.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep server version'**
+  String get syncConflictKeepServer;
+
+  /// No description provided for @syncConflictApplyAuthored.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply my version'**
+  String get syncConflictApplyAuthored;
+
+  /// No description provided for @syncConflictNoGradePublish.
+  ///
+  /// In en, this message translates to:
+  /// **'Resolving never publishes a grade. A draft stays a draft.'**
+  String get syncConflictNoGradePublish;
+
+  /// No description provided for @syncConflictConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Resolve this conflict?'**
+  String get syncConflictConfirmTitle;
+
+  /// No description provided for @syncConflictConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Both versions stay in the record. Resolution {version} is recorded under your current authority.'**
+  String syncConflictConfirmBody(int version);
+
+  /// No description provided for @syncConflictResolved.
+  ///
+  /// In en, this message translates to:
+  /// **'Resolution recorded. Both versions are retained.'**
+  String get syncConflictResolved;
+
+  /// No description provided for @syncConflictStale.
+  ///
+  /// In en, this message translates to:
+  /// **'This conflict changed since you opened it. Review the latest version before resolving.'**
+  String get syncConflictStale;
+
+  /// No description provided for @syncConflictForbidden.
+  ///
+  /// In en, this message translates to:
+  /// **'You no longer hold the authority to resolve this conflict.'**
+  String get syncConflictForbidden;
+
+  /// No description provided for @syncConflictNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Conflict not found.'**
+  String get syncConflictNotFound;
+
+  /// No description provided for @syncConflictNotRecorded.
+  ///
+  /// In en, this message translates to:
+  /// **'Your choice was not recorded. Try again when the server is reachable.'**
+  String get syncConflictNotRecorded;
+
+  /// No description provided for @syncConflictHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Resolution history'**
+  String get syncConflictHistory;
+
+  /// No description provided for @syncConflictLocalTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Conflicts on this device'**
+  String get syncConflictLocalTitle;
+
+  /// No description provided for @syncConflictLocalEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No conflicts on this device.'**
+  String get syncConflictLocalEmpty;
+
+  /// No description provided for @syncConflictLocalKept.
+  ///
+  /// In en, this message translates to:
+  /// **'Kept on this device and not sent ({table}).'**
+  String syncConflictLocalKept(String table);
+
+  /// No description provided for @syncConflictLocalNoServerId.
+  ///
+  /// In en, this message translates to:
+  /// **'The server conflict record for this change is not yet available on this device.'**
+  String get syncConflictLocalNoServerId;
+
+  /// No description provided for @syncActionNotEnabled.
+  ///
+  /// In en, this message translates to:
+  /// **'This action is not enabled for this release.'**
+  String get syncActionNotEnabled;
+
+  /// No description provided for @syncRepairTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync repair'**
+  String get syncRepairTitle;
+
+  /// No description provided for @syncRepairUnsyncedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} unsynced changes on this device'**
+  String syncRepairUnsyncedCount(int count);
+
+  /// No description provided for @syncRepairRecoveryPoint.
+  ///
+  /// In en, this message translates to:
+  /// **'Recovery point: changes made on this device since {point} are not on the server.'**
+  String syncRepairRecoveryPoint(String point);
+
+  /// No description provided for @syncRepairRecoveryPointNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Recovery point: every change from this account has reached the server.'**
+  String get syncRepairRecoveryPointNone;
+
+  /// No description provided for @syncRepairRpoHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'What can be recovered'**
+  String get syncRepairRpoHeading;
+
+  /// No description provided for @syncRepairAttentionHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs attention'**
+  String get syncRepairAttentionHeading;
+
+  /// No description provided for @syncRepairNoAttention.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing needs attention.'**
+  String get syncRepairNoAttention;
+
+  /// No description provided for @syncRepairExport.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy details'**
+  String get syncRepairExport;
+
+  /// No description provided for @syncRepairExportDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Details copied'**
+  String get syncRepairExportDone;
+
+  /// No description provided for @syncRepairExportUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Details unavailable'**
+  String get syncRepairExportUnavailable;
+
+  /// No description provided for @syncRepairQuarantine.
+  ///
+  /// In en, this message translates to:
+  /// **'Quarantine'**
+  String get syncRepairQuarantine;
+
+  /// No description provided for @syncRepairReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete failed changes'**
+  String get syncRepairReset;
+
+  /// No description provided for @syncRepairResetWarningTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete unsynced changes?'**
+  String get syncRepairResetWarningTitle;
+
+  /// No description provided for @syncRepairResetConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get syncRepairResetConfirm;
+
+  /// No description provided for @syncRepairCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get syncRepairCancel;
+
+  /// No description provided for @syncRepairAdvisoryFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing was deleted: the server did not acknowledge the reset.'**
+  String get syncRepairAdvisoryFailed;
+
+  /// No description provided for @syncRepairDone.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} changes deleted from this device.'**
+  String syncRepairDone(int count);
+
+  /// No description provided for @syncRepairLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} changes belong to another account on this device. They stay locked and are never sent or deleted here.'**
+  String syncRepairLocked(int count);
+
+  /// No description provided for @syncNextNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting to send'**
+  String get syncNextNone;
+
+  /// No description provided for @syncNextRetryWhenOnline.
+  ///
+  /// In en, this message translates to:
+  /// **'Will retry when the server is reachable'**
+  String get syncNextRetryWhenOnline;
+
+  /// No description provided for @syncNextRetryLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Will retry shortly'**
+  String get syncNextRetryLater;
+
+  /// No description provided for @syncNextSignInAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in again to send this change'**
+  String get syncNextSignInAgain;
+
+  /// No description provided for @syncNextReviewConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'Review the conflict'**
+  String get syncNextReviewConflict;
+
+  /// No description provided for @syncNextReconcile.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking whether the server received this change'**
+  String get syncNextReconcile;
+
+  /// No description provided for @syncNextCopyThenDiscard.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy the details, then decide'**
+  String get syncNextCopyThenDiscard;
+
+  /// No description provided for @messageCustodyRetained.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} messages are saved on this device and not yet sent.'**
+  String messageCustodyRetained(int count);
+
+  /// No description provided for @messageCustodyLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} messages from another account on this device are locked. They are not shown, sent or deleted.'**
+  String messageCustodyLocked(int count);
+
+  /// No description provided for @messageCustodyOpenRepair.
+  ///
+  /// In en, this message translates to:
+  /// **'Open sync repair'**
+  String get messageCustodyOpenRepair;
 }
 
 class _AppLocalizationsDelegate

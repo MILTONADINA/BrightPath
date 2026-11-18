@@ -12,9 +12,9 @@ import { logAuditEvent } from '@/lib/audit/auditLogger';
 export type { DisciplinaryIncident, DisciplinaryAction, CreateIncidentInput } from '@/lib/api/disciplinary';
 
 // Queries
-export function useDisciplinaryIncidents(studentId?: string, status?: disciplinaryApi.DisciplinaryIncident['status']) { return useQuery({ queryKey: ['disciplinary-incidents', studentId, status], queryFn: () => disciplinaryApi.fetchDisciplinaryIncidents(studentId, status) }); }
+export function useDisciplinaryIncidents(studentId?: string, status?: disciplinaryApi.DisciplinaryIncident['status']) { return useQuery({ queryKey: ['disciplinary-incidents', studentId, status], queryFn: () => disciplinaryApi.fetchDisciplinaryIncidents({ studentId, status }) }); }
 export function useIncident(id: string) { return useQuery({ queryKey: ['disciplinary-incidents', id], queryFn: () => disciplinaryApi.fetchIncidentById(id), enabled: !!id }); }
-export function useDisciplinaryStats() { return useQuery({ queryKey: ['disciplinary-stats'], queryFn: disciplinaryApi.getDisciplinaryStats }); }
+export function useDisciplinaryStats() { return useQuery({ queryKey: ['disciplinary-stats'], queryFn: () => disciplinaryApi.getDisciplinaryStats() }); }
 
 // Mutations
 export function useCreateIncident() {

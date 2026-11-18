@@ -17,7 +17,11 @@ class _NoNetworkApiClient extends ApiClient {
   _NoNetworkApiClient() : super(storage: FakeSecureStorage());
 
   @override
-  Future<Response<T>> post<T>(String path, {dynamic data}) {
+  Future<Response<T>> post<T>(
+    String path, {
+    dynamic data,
+    Map<String, String>? headers,
+  }) {
     throw StateError('replay reached the upload protocol');
   }
 }
@@ -76,6 +80,8 @@ void main() {
     );
     await queue.init();
     final service = FileUploadService(
+      // Feature 27 FR-003: test admits the offline upload (V1 admits none).
+      requireOfflineAdmission: (_) {},
       apiClient: _NoNetworkApiClient(),
       isOnline: () => false,
       syncQueue: queue,
@@ -113,6 +119,8 @@ void main() {
     late File staged;
     var reconciled = false;
     final service = FileUploadService(
+      // Feature 27 FR-003: test admits the offline upload (V1 admits none).
+      requireOfflineAdmission: (_) {},
       apiClient: _SignedUrlApiClient(),
       isOnline: () => false,
       syncQueue: queue,
@@ -167,6 +175,8 @@ void main() {
       ),
     );
     final service = FileUploadService(
+      // Feature 27 FR-003: test admits the offline upload (V1 admits none).
+      requireOfflineAdmission: (_) {},
       apiClient: _NoNetworkApiClient(),
       isOnline: () => true,
       syncQueue: queue,
@@ -212,6 +222,8 @@ void main() {
     );
     await queue.init();
     final service = FileUploadService(
+      // Feature 27 FR-003: test admits the offline upload (V1 admits none).
+      requireOfflineAdmission: (_) {},
       apiClient: _NoNetworkApiClient(),
       isOnline: () => false,
       syncQueue: queue,

@@ -8,6 +8,7 @@ import { renderHook } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
+import { makeAuthContext } from '../hooks/authContextMock';
 
 // Mock dependencies
 vi.mock('@/contexts/AuthContext');
@@ -72,12 +73,9 @@ describe('Performance Tests - Load and Stress', () => {
         role: 'teacher' as const,
       };
 
-      vi.mocked(useAuth).mockReturnValue({
-        profile: mockProfile,
-        user: { id: 'user-1' },
-        loading: false,
-        signOut: vi.fn(),
-      });
+      vi.mocked(useAuth).mockReturnValue(
+        makeAuthContext({ profile: mockProfile, user: { id: 'user-1' } }),
+      );
 
       mockGet.mockResolvedValue({ data: [], status: 200 });
 
@@ -107,12 +105,9 @@ describe('Performance Tests - Load and Stress', () => {
         role: 'teacher' as const,
       };
 
-      vi.mocked(useAuth).mockReturnValue({
-        profile: mockProfile,
-        user: { id: 'user-1' },
-        loading: false,
-        signOut: vi.fn(),
-      });
+      vi.mocked(useAuth).mockReturnValue(
+        makeAuthContext({ profile: mockProfile, user: { id: 'user-1' } }),
+      );
 
       const startTime = performance.now();
 
@@ -127,6 +122,7 @@ describe('Performance Tests - Load and Stress', () => {
       const batchSize = 20;
       for (let i = 0; i < grades.length; i += batchSize) {
         const batch = grades.slice(i, i + batchSize);
+        expect(batch.length).toBeLessThanOrEqual(batchSize);
         // Simulate batch processing
         await new Promise((resolve) => setTimeout(resolve, 10));
       }
@@ -148,12 +144,9 @@ describe('Performance Tests - Load and Stress', () => {
         role: 'teacher' as const,
       };
 
-      vi.mocked(useAuth).mockReturnValue({
-        profile: mockProfile,
-        user: { id: 'user-1' },
-        loading: false,
-        signOut: vi.fn(),
-      });
+      vi.mocked(useAuth).mockReturnValue(
+        makeAuthContext({ profile: mockProfile, user: { id: 'user-1' } }),
+      );
 
       interface PerformanceMemory {
         usedJSHeapSize?: number;
@@ -163,7 +156,7 @@ describe('Performance Tests - Load and Stress', () => {
       // Perform multiple operations
       for (let i = 0; i < 50; i++) {
         const { useCreateStudent } = await import('@/hooks/useStudents');
-        const { result } = renderHook(() => useCreateStudent(), { wrapper });
+        renderHook(() => useCreateStudent(), { wrapper });
         // Clean up
         queryClient.clear();
       }
@@ -205,12 +198,9 @@ describe('Performance Tests - Load and Stress', () => {
         role: 'teacher' as const,
       };
 
-      vi.mocked(useAuth).mockReturnValue({
-        profile: mockProfile,
-        user: { id: 'user-1' },
-        loading: false,
-        signOut: vi.fn(),
-      });
+      vi.mocked(useAuth).mockReturnValue(
+        makeAuthContext({ profile: mockProfile, user: { id: 'user-1' } }),
+      );
 
       mockPost.mockResolvedValue({ data: { id: 'test' }, status: 201 });
 

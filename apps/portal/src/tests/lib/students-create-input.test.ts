@@ -123,7 +123,7 @@ describe('toCreateStudentInput', () => {
   });
 
   it('never emits the rejected raw form keys', () => {
-    const out = toCreateStudentInput(baseForm) as Record<string, unknown>;
+    const out = toCreateStudentInput(baseForm);
     expect(out).not.toHaveProperty('full_name');
     expect(out).not.toHaveProperty('admission_date');
     expect(out).not.toHaveProperty('guardian_name');

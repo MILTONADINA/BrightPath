@@ -69,6 +69,15 @@ export interface UploadDocumentInput {
   related_entity_type?: string;
   related_entity_id?: string;
   organization_id?: string;
+  /** Feature 79 FR-004: client transport only, never sent as a form field. */
+  transport?: UploadTransport;
+}
+
+export interface UploadTransport {
+  /** Upload progress, 0-100. */
+  onProgress?: (percent: number) => void;
+  /** Cancels the in-flight upload. */
+  signal?: AbortSignal;
 }
 
 export interface UpdateDocumentInput {
@@ -145,6 +154,11 @@ export async function uploadDocument(
 
   const { data } = await backendApi.post<Document>('/documents', formData, {
     headers: { 'Content-Type': 'multipart/form-data' },
+    signal: input.transport?.signal,
+    onUploadProgress: (event) => {
+      if (!input.transport?.onProgress || !event.total) return;
+      input.transport.onProgress(Math.min(100, Math.round((event.loaded * 100) / event.total)));
+    },
   });
   return data;
 }

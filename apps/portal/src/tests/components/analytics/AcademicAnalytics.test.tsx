@@ -37,7 +37,7 @@ vi.mock('@/hooks/useAdvancedAnalytics', () => ({
     isLoading: false,
     error: null,
   }),
-  useStudentsAtRisk: () => ({
+  useReviewCues: () => ({
     data: analyticsHooks.riskFailed ? undefined : [],
     isError: analyticsHooks.riskFailed,
     refetch: analyticsHooks.refetchRisk,
@@ -128,7 +128,7 @@ describe('AcademicAnalytics', () => {
     analyticsHooks.courseFailed = true;
     const { container } = wrap(<AcademicAnalytics />);
 
-    expect(container.textContent).toContain('At-risk students could not be measured.');
+    expect(container.textContent).toContain('Review cues could not be loaded.');
     expect(container.textContent).toContain('Class performance is unavailable.');
     expect(container.textContent).toContain('Course performance unavailable');
     expect(container.textContent).toContain('—');

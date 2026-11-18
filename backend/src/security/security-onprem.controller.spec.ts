@@ -72,22 +72,9 @@ describe('SecurityOnpremController', () => {
     expect(onprem.getStats).toHaveBeenCalledWith('u-1', req.organizationScope);
   });
 
-  it('getVisitors passes search and provided limit', async () => {
-    onprem.listVisitors.mockResolvedValue([]);
-    await controller.getVisitors(req, { search: 'Jane', limit: 10 });
-    expect(onprem.listVisitors).toHaveBeenCalledWith('u-1', 'Jane', 10);
-  });
-
-  it('getVisitors defaults limit to 50', async () => {
-    onprem.listVisitors.mockResolvedValue([]);
-    await controller.getVisitors(req, {});
-    expect(onprem.listVisitors).toHaveBeenCalledWith('u-1', undefined, 50);
-  });
-
-  it('getCurrentVisitors delegates', async () => {
-    onprem.listCurrentVisitors.mockResolvedValue([]);
-    await controller.getCurrentVisitors(req);
-    expect(onprem.listCurrentVisitors).toHaveBeenCalledWith('u-1');
+  it('FR-007: no longer exposes the legacy visitor reads (moved behind the visitor capability)', () => {
+    expect((controller as unknown as Record<string, unknown>).getVisitors).toBeUndefined();
+    expect((controller as unknown as Record<string, unknown>).getCurrentVisitors).toBeUndefined();
   });
 
   it('getGatePasses passes status', async () => {

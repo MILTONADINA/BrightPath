@@ -150,7 +150,6 @@ export function CreatePaymentPlanDialog({
                 <SelectContent>
                   {students?.map((student) => {
                     const studentName =
-                      student.profiles?.full_name ||
                       `${student.first_name ?? ''} ${student.last_name ?? ''}`.trim() ||
                       student.admission_number;
                     return (

@@ -20,7 +20,7 @@ type ExamSessionInput = Omit<ExamTypes.ExamSession, 'id' | 'tenant_id' | 'create
 type ClinicVisitParams = Record<string, string | boolean | undefined>;
 
 // ============= BEHAVIOR & HOUSES HOOKS =============
-export const behaviorKeys = { all: ['behavior'] as const, houses: (orgId?: string) => [...behaviorKeys.all, 'houses', orgId] as const, houseLeaderboard: (yearId?: string) => [...behaviorKeys.all, 'leaderboard', yearId] as const, incidents: (params: BehaviorIncidentParams) => [...behaviorKeys.all, 'incidents', params] as const, incidentSummary: (studentId: string) => [...behaviorKeys.all, 'summary', studentId] as const };
+export const behaviorKeys = { all: ['behavior'] as const, houses: (orgId?: string | null) => [...behaviorKeys.all, 'houses', orgId] as const, houseLeaderboard: (yearId?: string) => [...behaviorKeys.all, 'leaderboard', yearId] as const, incidents: (params: BehaviorIncidentParams) => [...behaviorKeys.all, 'incidents', params] as const, incidentSummary: (studentId: string) => [...behaviorKeys.all, 'summary', studentId] as const };
 export function useHouses(organizationId?: string) {
   const { profile, isLoading } = useAuth();
   const resolvedOrganizationId =
@@ -135,7 +135,7 @@ export function useCreateExamSession() {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
       await requirePermission(profile.id, "create", "exam_sessions");
       const result = await createExamSession({ ...input, created_by: user?.id || '' });
-      await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "exam_session.created", entityType: "exam_session", entityId: result?.id, details: { name: input.session_name } });
+      await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "exam_session.created", entityType: "exam_session", entityId: result?.id, details: { name: input.name } });
       return result;
     },
     onSuccess: () => { void queryClient.invalidateQueries({ queryKey: examKeys.all }); },

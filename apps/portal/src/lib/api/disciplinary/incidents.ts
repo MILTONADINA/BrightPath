@@ -15,7 +15,7 @@ import { fetchAllNumberedRows } from '../pagination';
 // INCIDENTS
 // ============================================================================
 
-type CreateIncidentInput = Omit<
+export type CreateIncidentInput = Omit<
   DisciplinaryIncident,
   | 'id'
   | 'tenant_id'
@@ -172,13 +172,6 @@ export async function markParentNotified(
     }
   );
   return data;
-}
-
-/**
- * Delete an incident.
- */
-export async function deleteIncident(id: string): Promise<void> {
-  await backendApi.delete(`/disciplinary/incidents/${id}`);
 }
 
 // ============================================================================

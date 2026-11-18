@@ -3,7 +3,7 @@
  */
 
 import { backendApi } from '../backendApi';
-import { fetchAllRawEventAttendees } from '../events.attendees';
+import { fetchAllRawEventAttendees, type RawEventAttendee } from '../events.attendees';
 import type { CalendarEvent } from './events';
 
 // ============================================
@@ -44,8 +44,9 @@ export interface EventAttendee {
     created_at: string; updated_at: string;
 }
 
-export async function fetchEventAttendees(eventId: string, _tenantId?: string): Promise<EventAttendee[]> {
-  return (await fetchAllRawEventAttendees(eventId)) as EventAttendee[];
+/** The attendees route serves raw `event_attendees` rows (no tenant or update stamps). */
+export async function fetchEventAttendees(eventId: string, _tenantId?: string): Promise<RawEventAttendee[]> {
+  return fetchAllRawEventAttendees(eventId);
 }
 
 export async function addEventAttendees(eventId: string, _tenantId: string, attendees: Omit<EventAttendee, 'id' | 'event_id' | 'tenant_id' | 'created_at' | 'updated_at'>[]): Promise<EventAttendee[]> {

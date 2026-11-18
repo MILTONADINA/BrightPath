@@ -9,6 +9,7 @@ import 'package:built_value/serializer.dart';
 import 'package:dio/dio.dart';
 
 import 'package:brightpath_api/src/api_util.dart';
+import 'package:brightpath_api/src/model/export_controller_get_students_json200_response.dart';
 
 class ExportApi {
   final Dio _dio;
@@ -18,9 +19,11 @@ class ExportApi {
   const ExportApi(this._dio, this._serializers);
 
   /// Get staff data as JSON
-  ///
+  /// BP-EXPORT-001: needs export.generate (deny-by-default), a stated purpose and a recipient verified for it; disabled in release 1. A result stopped at the ceiling answers 200 with X-Export-Completeness: PARTIAL and X-Export-Code: EXPORT.RESULT.PARTIAL.
   ///
   /// Parameters:
+  /// * [recipientId]
+  /// * [purpose]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -28,9 +31,12 @@ class ExportApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [ExportControllerGetStudentsJson200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> exportControllerGetStaffJson({
+  Future<Response<ExportControllerGetStudentsJson200Response>>
+  exportControllerGetStaffJson({
+    required JsonObject recipientId,
+    required JsonObject purpose,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -51,21 +57,68 @@ class ExportApi {
       validateStatus: validateStatus,
     );
 
+    final _queryParameters = <String, dynamic>{
+      r'recipient_id': encodeQueryParameter(
+        _serializers,
+        recipientId,
+        const FullType(JsonObject),
+      ),
+      r'purpose': encodeQueryParameter(
+        _serializers,
+        purpose,
+        const FullType(JsonObject),
+      ),
+    };
+
     final _response = await _dio.request<Object>(
       _path,
       options: _options,
+      queryParameters: _queryParameters,
       cancelToken: cancelToken,
       onSendProgress: onSendProgress,
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    ExportControllerGetStudentsJson200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                ExportControllerGetStudentsJson200Response,
+              ),
+            ) as ExportControllerGetStudentsJson200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<ExportControllerGetStudentsJson200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Get students data as JSON
-  ///
+  /// BP-EXPORT-001: needs export.generate (deny-by-default), a stated purpose and a recipient verified for it; disabled in release 1. A result stopped at the ceiling answers 200 with X-Export-Completeness: PARTIAL and X-Export-Code: EXPORT.RESULT.PARTIAL.
   ///
   /// Parameters:
+  /// * [recipientId]
+  /// * [purpose]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -73,9 +126,12 @@ class ExportApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [ExportControllerGetStudentsJson200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> exportControllerGetStudentsJson({
+  Future<Response<ExportControllerGetStudentsJson200Response>>
+  exportControllerGetStudentsJson({
+    required JsonObject recipientId,
+    required JsonObject purpose,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -96,22 +152,69 @@ class ExportApi {
       validateStatus: validateStatus,
     );
 
+    final _queryParameters = <String, dynamic>{
+      r'recipient_id': encodeQueryParameter(
+        _serializers,
+        recipientId,
+        const FullType(JsonObject),
+      ),
+      r'purpose': encodeQueryParameter(
+        _serializers,
+        purpose,
+        const FullType(JsonObject),
+      ),
+    };
+
     final _response = await _dio.request<Object>(
       _path,
       options: _options,
+      queryParameters: _queryParameters,
       cancelToken: cancelToken,
       onSendProgress: onSendProgress,
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    ExportControllerGetStudentsJson200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                ExportControllerGetStudentsJson200Response,
+              ),
+            ) as ExportControllerGetStudentsJson200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<ExportControllerGetStudentsJson200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Export grades in CSV, Excel, or PDF format
-  ///
+  /// Needs export.generate plus ?purpose and a verified ?recipient_id. A result stopped at the ceiling carries X-Export-Completeness: PARTIAL.
   ///
   /// Parameters:
   /// * [format]
+  /// * [recipientId]
+  /// * [purpose]
   /// * [studentId]
   /// * [termId]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
@@ -125,8 +228,10 @@ class ExportApi {
   /// Throws [DioException] if API call or serialization fails
   Future<Response<void>> exportGradesControllerExportGrades({
     required String format,
-    required String studentId,
-    required String termId,
+    required JsonObject recipientId,
+    required JsonObject purpose,
+    String? studentId,
+    String? termId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -157,15 +262,27 @@ class ExportApi {
     );
 
     final _queryParameters = <String, dynamic>{
-      r'studentId': encodeQueryParameter(
+      if (studentId != null)
+        r'studentId': encodeQueryParameter(
+          _serializers,
+          studentId,
+          const FullType(String),
+        ),
+      if (termId != null)
+        r'termId': encodeQueryParameter(
+          _serializers,
+          termId,
+          const FullType(String),
+        ),
+      r'recipient_id': encodeQueryParameter(
         _serializers,
-        studentId,
-        const FullType(String),
+        recipientId,
+        const FullType(JsonObject),
       ),
-      r'termId': encodeQueryParameter(
+      r'purpose': encodeQueryParameter(
         _serializers,
-        termId,
-        const FullType(String),
+        purpose,
+        const FullType(JsonObject),
       ),
     };
 
@@ -182,10 +299,12 @@ class ExportApi {
   }
 
   /// Export students in CSV, Excel, or PDF format
-  ///
+  /// Needs export.generate plus ?purpose and a verified ?recipient_id. A result stopped at the ceiling carries X-Export-Completeness: PARTIAL.
   ///
   /// Parameters:
   /// * [format]
+  /// * [recipientId]
+  /// * [purpose]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -197,6 +316,8 @@ class ExportApi {
   /// Throws [DioException] if API call or serialization fails
   Future<Response<void>> exportStudentsControllerExportStudents({
     required String format,
+    required JsonObject recipientId,
+    required JsonObject purpose,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -226,9 +347,23 @@ class ExportApi {
       validateStatus: validateStatus,
     );
 
+    final _queryParameters = <String, dynamic>{
+      r'recipient_id': encodeQueryParameter(
+        _serializers,
+        recipientId,
+        const FullType(JsonObject),
+      ),
+      r'purpose': encodeQueryParameter(
+        _serializers,
+        purpose,
+        const FullType(JsonObject),
+      ),
+    };
+
     final _response = await _dio.request<Object>(
       _path,
       options: _options,
+      queryParameters: _queryParameters,
       cancelToken: cancelToken,
       onSendProgress: onSendProgress,
       onReceiveProgress: onReceiveProgress,

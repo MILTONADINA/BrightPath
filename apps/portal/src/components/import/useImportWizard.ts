@@ -3,7 +3,7 @@
  */
 
 import { useState } from "react";
-import { readExcelFile, exportToExcel } from "@/lib/excel-utils";
+import { readExcelFile, exportTemplateToExcel } from "@/lib/excel-utils";
 import { useToast } from "@/hooks/useToast";
 import type {
   Step,
@@ -17,6 +17,7 @@ import {
   detectImportMapping,
   mapValidImportRows,
   skippedCanonicalOptionalFields,
+  toImportRowError,
 } from "./import-mapping-helper";
 
 export function useImportWizard(
@@ -88,7 +89,7 @@ export function useImportWizard(
           ];
 
     try {
-      await exportToExcel(
+      await exportTemplateToExcel(
         templateRows,
         `${title.replace(/\s+/g, "_")}_Template`,
         "Template"
@@ -218,7 +219,7 @@ export function useImportWizard(
 
     try {
       const result = await onImport(validRows);
-      setImportResult(result);
+      setImportResult({ ...result, errors: result.errors?.map(toImportRowError) });
       setStep("complete");
 
       const hasFailures = result.failed > 0;
@@ -248,7 +249,7 @@ export function useImportWizard(
     }));
 
     try {
-      await exportToExcel(
+      await exportTemplateToExcel(
         errorData,
         `${title.replace(/\s+/g, "_")}_Import_Errors`,
         "Errors"

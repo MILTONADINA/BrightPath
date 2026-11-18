@@ -10,7 +10,17 @@ export interface ValidationResult {
   valid: boolean;
   errors: ImportError[];
   warnings: ImportError[];
-  data: unknown[];
+  data: ValidatedGradeRow[];
+}
+
+/** A grade row that passed validation and can be merged into the entry grid. */
+export interface ValidatedGradeRow {
+  student_id: string;
+  assessment_id: string;
+  score: number;
+  remarks: string | null;
+  studentName: string;
+  admissionNumber: string;
 }
 
 interface StudentInfo {
@@ -43,7 +53,7 @@ export function validateGrades(
 ): ValidationResult {
   const errors: ImportError[] = [];
   const warnings: ImportError[] = [];
-  const validData: unknown[] = [];
+  const validData: ValidatedGradeRow[] = [];
 
   data.forEach((row, index) => {
     const rowNumber = index + 2;

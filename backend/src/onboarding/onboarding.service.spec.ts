@@ -12,6 +12,7 @@ import { EmailService } from '../communication/email/email.service';
 import { RateLimitService } from '../cache/rate-limit.service';
 import { ConfigService } from '@nestjs/config';
 import { hashInvitationToken } from './invitation-token.helper';
+import { RedirectAllowlistService } from '../common/security-content/redirect-allowlist.service';
 
 // OWNER-INVITE-001: token digests are keyed by ENCRYPTION_KEY; tests need a key.
 process.env.ENCRYPTION_KEY = 'onboarding-invitation-test-key';
@@ -91,6 +92,11 @@ describe('OnboardingService', () => {
           provide: ConfigService,
           useValue: mockConfigService,
         },
+        // Feature 79 FR-008: the allowlist admits the invitation target here.
+        {
+          provide: RedirectAllowlistService,
+          useValue: { assertRedirectAllowed: jest.fn(async (t: string) => t) },
+        },
       ],
     }).compile();
 
@@ -132,7 +138,10 @@ describe('OnboardingService', () => {
         });
 
         const html = mockEmailService.sendEmail.mock.calls[0][0].html;
-        const emailedToken = /token=([0-9a-f]{64})/.exec(html)?.[1] ?? '';
+        // Feature 96 O-96-3: the token travels in the fragment (/accept#t=),
+        // never a query string.
+        expect(html).not.toMatch(/[?&]token=/);
+        const emailedToken = /\/accept#t=([0-9a-f]{64})/.exec(html)?.[1] ?? '';
         expect(emailedToken).toMatch(/^[0-9a-f]{64}$/);
         expect(html).toContain('expires in 72 hours');
 
@@ -177,7 +186,7 @@ describe('OnboardingService', () => {
       expect(mockEmailService.sendEmail).toHaveBeenCalledWith(
         expect.objectContaining({
           html: expect.stringContaining(
-            'https://app.brightpath.edu/accept-invitation?token=',
+            'https://app.brightpath.edu/accept#t=',
           ),
         }),
       );
@@ -358,6 +367,7 @@ describe('OnboardingService', () => {
         expect.objectContaining({
           where: {
             tenant_id: 'tenant-1',
+            status: { not: 'revoked' },
             OR: [{ email: 'john@example.com' }, { username: 'john.doe' }],
           },
         }),

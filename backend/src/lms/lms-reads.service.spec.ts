@@ -46,6 +46,13 @@ describe('LmsReadsService', () => {
       student_course_enrollments: {
         findMany: jest.fn().mockResolvedValue([]),
       },
+      lms_capability_profile: { findMany: jest.fn().mockResolvedValue([]) },
+      lms_material_guardian_grants: {
+        findMany: jest.fn().mockResolvedValue([]),
+      },
+      lms_external_resource_registry: {
+        findMany: jest.fn().mockResolvedValue([]),
+      },
       course_materials: { findMany: jest.fn() },
       material_progress: { findMany: jest.fn() },
     };
@@ -110,7 +117,7 @@ describe('LmsReadsService', () => {
         {
           AND: [
             { class_id: { in: ['class-a'] } },
-            { visibility: { in: ['students_only', 'public'] } },
+            { publication_state: 'published' },
           ],
         },
       ]);
@@ -147,7 +154,7 @@ describe('LmsReadsService', () => {
                     AND: [
                       { class_id: { in: ['class-a'] } },
                       {
-                        visibility: { in: ['students_only', 'public'] },
+                        publication_state: 'published',
                       },
                     ],
                   },
@@ -159,8 +166,9 @@ describe('LmsReadsService', () => {
       );
     });
 
-    it('allows a linked parent to read published material for the child class', async () => {
+    it('FR-003: a linked parent reads nothing while no profile enables guardian reads', async () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+      prisma.lms_capability_profile.findMany.mockResolvedValue([]);
       prisma.student_guardians.findMany.mockResolvedValue([
         { student_id: 'child-1' },
       ]);
@@ -173,6 +181,40 @@ describe('LmsReadsService', () => {
 
       const out = await service.listMaterials('parent-user', {}, ['parent']);
 
+      expect(out).toEqual([]);
+      expect(prisma.course_materials.findMany).not.toHaveBeenCalled();
+    });
+
+    it('FR-003: a granted guardian reads only the granted, published, in-audience material', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+      prisma.lms_capability_profile.findMany.mockResolvedValue([
+        { organization_id: 'org1' },
+      ]);
+      prisma.student_guardians.findMany.mockResolvedValue([
+        { student_id: 'child-1' },
+      ]);
+      prisma.lms_material_guardian_grants.findMany.mockResolvedValue([
+        {
+          organization_id: 'org1',
+          material_id: 'child-material',
+          student_id: 'child-1',
+          guardian_user_id: 'parent-user',
+          purpose: 'learning_content',
+          projection: 'content',
+          revoked_at: null,
+        },
+      ]);
+      prisma.student_enrollments.findMany.mockResolvedValue([
+        { class_sections: { class_id: 'child-class' } },
+      ]);
+      const granted = materialRow({
+        id: 'child-material',
+        class_id: 'child-class',
+      });
+      prisma.course_materials.findMany.mockResolvedValue([granted]);
+
+      const out = await service.listMaterials('parent-user', {}, ['parent']);
+
       expect(prisma.student_guardians.findMany).toHaveBeenCalledWith({
         where: {
           tenant_id: 't1',
@@ -180,17 +222,18 @@ describe('LmsReadsService', () => {
           students: { tenant_id: 't1', deleted_at: null },
         },
         select: { student_id: true },
+        take: 500,
       });
-      const where = prisma.course_materials.findMany.mock.calls[0][0].where;
-      expect(where).toEqual({
+      const lastCall = prisma.course_materials.findMany.mock.calls.at(-1)[0];
+      expect(lastCall.where).toEqual({
         tenant_id: 't1',
         AND: [
           {
             OR: [
               {
                 AND: [
-                  { class_id: { in: ['child-class'] } },
-                  { visibility: { in: ['students_only', 'public'] } },
+                  { id: { in: ['child-material'] } },
+                  { publication_state: 'published' },
                 ],
               },
             ],
@@ -198,44 +241,6 @@ describe('LmsReadsService', () => {
         ],
       });
       expect(out).toHaveLength(1);
-      expect(out[0]).toMatchObject({
-        id: 'child-material',
-        class_id: 'child-class',
-      });
-    });
-
-    it('lets a linked parent read a child course-only material', async () => {
-      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
-      prisma.student_guardians.findMany.mockResolvedValue([
-        { student_id: 'course-child-tag' },
-      ]);
-      prisma.student_enrollments.findMany.mockResolvedValue([]);
-      prisma.student_course_enrollments.findMany.mockResolvedValue([
-        { course_id: 'parent-course-tag' },
-      ]);
-      prisma.course_materials.findMany.mockResolvedValue([
-        materialRow({
-          id: 'parent-course-material-tag',
-          class_id: null,
-          course_id: 'parent-course-tag',
-        }),
-      ]);
-
-      const result = await service.listMaterials('parent-user', {}, ['parent']);
-
-      expect(result).not.toHaveLength(0);
-      expect(result[0].id).toBe('parent-course-material-tag');
-      expect(
-        prisma.course_materials.findMany.mock.calls[0][0].where.AND[0].OR,
-      ).toContainEqual({
-        AND: [
-          {
-            class_id: null,
-            course_id: { in: ['parent-course-tag'] },
-          },
-          { visibility: { in: ['students_only', 'public'] } },
-        ],
-      });
     });
 
     it.each([
@@ -294,7 +299,7 @@ describe('LmsReadsService', () => {
         {
           AND: [
             { class_id: { in: ['class-school-b'] } },
-            { visibility: { in: ['students_only', 'public'] } },
+            { publication_state: 'published' },
           ],
         },
       ]);

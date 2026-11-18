@@ -1,29 +1,28 @@
 /**
- * Auth Service - Abstracts Supabase auth operations
- * Part of the service layer pattern: Component → Hook → API → Service → Supabase
+ * Auth Service (service layer) — FR-011 (ADR-005).
+ *
+ * The browser holds no provider session: every credential operation goes
+ * through the NestJS BFF web-session client. Self-service and phone sign-up
+ * (OWNER-IDENTITY-001), OAuth (O-05-1) and browser-side password writes are
+ * disabled and have no success path.
  */
+import type { Session } from "@supabase/supabase-js";
+import { webSessionRefresh } from "@/lib/api/auth/web-session";
+import { AUTH_OPERATION_DISABLED, getUser } from "@/lib/auth/authService";
 
-import { supabase } from "@/lib/auth/supabase-client";
-import { prodConsole } from "@/lib/production-logger";
-import { backendApi } from "@/lib/api/backend-api-client";
-
-/**
- * Get the current authenticated user
- * @returns User object or null if not authenticated
- */
-export async function getCurrentUser() {
-  const { data: { user }, error } = await supabase.auth.getUser();
-  if (error) {
-    prodConsole.error("Error getting current user:", error);
-    return null;
-  }
-  return user;
+function disabled(): never {
+  throw new Error(AUTH_OPERATION_DISABLED);
 }
 
-/**
- * Get the current authenticated user with error handling
- * @throws Error if user is not authenticated
- */
+/** Current principal as a User shape, or null when signed out. */
+export async function getCurrentUser() {
+  try {
+    return await getUser();
+  } catch {
+    return null;
+  }
+}
+
 export async function requireCurrentUser() {
   const user = await getCurrentUser();
   if (!user) {
@@ -32,144 +31,54 @@ export async function requireCurrentUser() {
   return user;
 }
 
-/**
- * Get the current session
- */
-export async function getCurrentSession() {
-  const { data: { session }, error } = await supabase.auth.getSession();
-  if (error) {
-    prodConsole.error("Error getting session:", error);
-    return null;
-  }
-  return session;
+/** There is never a provider session in the browser. */
+export async function getCurrentSession(): Promise<Session | null> {
+  return null;
 }
 
-/**
- * Sign up a new user with email and password
- */
-export async function signUp(params: {
+export async function signUp(_params: {
   email: string;
   password: string;
-  options?: {
-    data?: Record<string, unknown>;
-    emailRedirectTo?: string;
-  };
-}) {
-  const { data, error } = await supabase.auth.signUp({
-    email: params.email,
-    password: params.password,
-    options: params.options,
-  });
-  if (error) {
-    throw error;
-  }
-  return data;
+  options?: { data?: Record<string, unknown>; emailRedirectTo?: string };
+}): Promise<never> {
+  return disabled();
 }
 
-/**
- * Sign up with phone number (for OTP-based signup)
- * Creates user with email (can be temp) and phone metadata
- */
-export async function signUpWithPhone(params: {
+export async function signUpWithPhone(_params: {
   email: string;
   password: string;
   fullName: string;
   phone: string;
   phoneVerified?: boolean;
-}) {
-  const { data, error } = await supabase.auth.signUp({
-    email: params.email,
-    password: params.password,
-    options: {
-      data: {
-        full_name: params.fullName,
-        phone: params.phone,
-        phone_verified: params.phoneVerified ?? false,
-      },
-    },
-  });
-  if (error) {
-    throw error;
-  }
-  return data;
+}): Promise<never> {
+  return disabled();
+}
+
+/** Password changes happen only through a recovery/setup link (FR-003). */
+export async function updatePassword(_newPassword: string): Promise<never> {
+  return disabled();
 }
 
 /**
- * Update user password
+ * Authenticated password change has no NestJS-mediated route in this feature
+ * (owned by BP-SESSION-ELEVATE-001 elsewhere); denied rather than invented.
  */
-export async function updatePassword(newPassword: string) {
-  const { data, error } = await supabase.auth.updateUser({
-    password: newPassword,
-  });
-  if (error) {
-    throw error;
-  }
-  return data;
-}
-
-/** Verify the existing credential before changing an authenticated user's password. */
 export async function changePassword(
-  currentPassword: string,
-  newPassword: string,
-) {
-  if (!currentPassword) {
-    throw new Error("Current password is required");
-  }
-
-  const user = await requireCurrentUser();
-  if (!user.email) {
-    throw new Error("Password changes require an email account");
-  }
-
-  const { data, error } = await supabase.auth.signInWithPassword({
-    email: user.email,
-    password: currentPassword,
-  });
-  if (error) throw error;
-  if (!data.user || data.user.id !== user.id) {
-    throw new Error("Reauthentication identity mismatch");
-  }
-
-  // signInWithPassword can rotate the Supabase session. Keep the new session
-  // visible in device inventory, but do not make telemetry availability a
-  // prerequisite for a credential change that already passed reauthentication.
-  try {
-    await backendApi.post("/auth/session/login");
-  } catch (trackingError) {
-    prodConsole.warn("Password reauthentication session tracking skipped", trackingError);
-  }
-
-  return updatePassword(newPassword);
+  _currentPassword: string,
+  _newPassword: string,
+): Promise<never> {
+  return disabled();
 }
 
-/**
- * Sign in with OAuth provider (Google, Microsoft, etc.)
- */
 export async function signInWithOAuth(
-  provider: "google" | "azure",
-  options?: { redirectTo?: string }
-) {
-  const { data, error } = await supabase.auth.signInWithOAuth({
-    provider,
-    options: {
-      redirectTo: options?.redirectTo || `${window.location.origin}/auth/callback`,
-      skipBrowserRedirect: false,
-    },
-  });
-  if (error) {
-    throw error;
-  }
-  return data;
+  _provider: "google" | "azure",
+  _options?: { redirectTo?: string },
+): Promise<never> {
+  return disabled();
 }
 
-/**
- * Refresh the current session
- */
-export async function refreshSession() {
-  const { data, error } = await supabase.auth.refreshSession();
-  if (error) {
-    throw error;
-  }
-  return data;
+/** Rotates the BFF session handle; resolves with no token. */
+export async function refreshSession(): Promise<{ session: null }> {
+  await webSessionRefresh();
+  return { session: null };
 }
-

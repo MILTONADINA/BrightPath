@@ -14,7 +14,7 @@ vi.mock('@/lib/production-logger', () => ({
 }));
 
 vi.mock('date-fns', () => ({
-  format: (date: Date, fmt: string) => `2024-01-01`,
+  format: () => `2024-01-01`,
 }));
 
 vi.mock('@/components/ui/dialog', () => ({
@@ -57,7 +57,7 @@ vi.mock('@/components/ui/select', () => ({
 }));
 
 vi.mock('@/components/ui/calendar', () => ({
-  Calendar: ({ onSelect, selected, mode }: any) => (
+  Calendar: ({ onSelect }: any) => (
     <div data-testid="calendar">
       <button onClick={() => onSelect && onSelect(new Date(2024, 5, 1))}>Pick Date</button>
     </div>

@@ -23,7 +23,7 @@ vi.mock('@/components/ui/textarea', () => ({
     React.createElement('textarea', { id, value, onChange, placeholder, rows }),
 }));
 vi.mock('@/components/ui/select', () => ({
-  Select: ({ children, value, onValueChange }: any) =>
+  Select: ({ children, value }: any) =>
     React.createElement('div', { 'data-testid': 'select', 'data-value': value }, children),
   SelectTrigger: ({ children }: any) =>
     React.createElement('div', { 'data-testid': 'select-trigger' }, children),

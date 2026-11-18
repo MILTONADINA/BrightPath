@@ -49,7 +49,7 @@
   "selectAssessmentLabel": "Sélectionner une évaluation", "noStudentsEnrolled": "Aucun élève inscrit",
   "selectClass": "Sélectionner une classe", "noAssessmentsForClass": "Aucune évaluation trouvée pour cette classe",
   "assessmentOption": "{name} ({subject}maximum : {maxMarks})", "studentsGraded": "{filledCount} élèves notés sur {totalCount}",
-  "saveGrades": "Enregistrer les notes", "addRemarks": "Ajouter des remarques",
+  "saveGrades": "Enregistrer les notes", "addRemarks": "Ajouter des remarques", "gradeNotEntered": "Non saisi",
   "optionalRemarks": "Remarques facultatives...", "mondayShort": "Lun",
   "tuesdayShort": "Mar", "wednesdayShort": "Mer",
   "thursdayShort": "Jeu", "fridayShort": "Ven",

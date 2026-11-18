@@ -35,6 +35,8 @@ import { AcademicAssessmentReadController } from './academic-assessment-read.con
 import { AcademicAssessmentPolicyController } from './academic-assessment-policy.controller';
 import { AssessmentPolicyVersionsService } from './assessment-policy-versions.service';
 import { AssessmentDefinitionBindingService } from './assessment-definition-binding.service';
+import { AcademicAssessmentAssignmentsController } from './academic-assessment-assignments.controller';
+import { AssessmentAssignmentsService } from './assessment-assignments.service';
 
 @Module({
   controllers: [
@@ -58,6 +60,7 @@ import { AssessmentDefinitionBindingService } from './assessment-definition-bind
     AcademicStructureController,
     AcademicAssessmentReadController,
     AcademicAssessmentPolicyController,
+    AcademicAssessmentAssignmentsController,
   ],
   providers: [
     AcademicTimetableInitService,
@@ -70,6 +73,7 @@ import { AssessmentDefinitionBindingService } from './assessment-definition-bind
     ProgramPagesService,
     AssessmentPolicyVersionsService,
     AssessmentDefinitionBindingService,
+    AssessmentAssignmentsService,
     ResearchProjectsService,
     ProgramEnrollmentsService,
     CourseMaterialsService,

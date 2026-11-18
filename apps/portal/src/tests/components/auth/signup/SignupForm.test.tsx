@@ -118,7 +118,7 @@ describe('SignupForm', () => {
 
   it('renders social signup buttons', () => {
     wrap();
-    expect(screen.getByTestId('social-signup-buttons')).toBeInTheDocument();
+    expect(screen.queryByTestId('social-signup-buttons')).not.toBeInTheDocument();
   });
 
   it('renders first name and last name fields', () => {
@@ -166,8 +166,8 @@ describe('SignupForm', () => {
 
   it('calls onSocialSignup when social button clicked', () => {
     wrap();
-    fireEvent.click(screen.getByText('Google'));
-    expect(defaultProps.onSocialSignup).toHaveBeenCalledWith('google');
+    expect(screen.queryByText('Google')).not.toBeInTheDocument();
+    expect(defaultProps.onSocialSignup).not.toHaveBeenCalled();
   });
 
   it('shows terms of service text', () => {

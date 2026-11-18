@@ -9,10 +9,21 @@ import {
 import { materialStorageKey } from './lms-material-object-delete.helper';
 import { LmsMaterialsController } from './lms-materials.controller';
 import { LmsMaterialsQueryService } from './lms-materials-query.service';
+import { LmsMaterialDraftService } from './lms-material-draft.service';
 import { LmsMaterialsWriteController } from './lms-materials-write.controller';
 import { loadCompleteStudentProgress } from './lms-progress-complete-read.helper';
 import { assertLmsRefsInTenant, authorizeLmsRefs } from './lms-refs-guard';
 import { assertLmsSubmitAllowed } from './lms-submit-policy.helper';
+import { LmsDiscussionRetentionService } from './lms-discussion-retention.service';
+import {
+  MemoryDb,
+  MemoryPort,
+  SCHOOL as F67_SCHOOL,
+  TENANT as F67_TENANT,
+  actorOf as f67ActorOf,
+  codeOf as f67CodeOf,
+  uuid as f67Uuid,
+} from './lms-discussion.spec-helper';
 
 const ADMIN_ROWS = [{ role: 'admin', organization_id: null }];
 
@@ -402,14 +413,42 @@ describe('LMS old coverage gap contracts', () => {
         organization_id: 'school-a',
         uploaded_by: 'admin-a',
         file_url: null,
+        title: 'Notes',
+        category: 'notes',
+        description: null,
+        description_locale: null,
+        uploader_assignment_version: 'sa1:test',
+        publication_state: 'draft',
+        publication_version_no: 1,
       };
-      const prisma = {
+      const prismaBase: any = {
         course_materials: {
           findFirst: jest.fn().mockResolvedValue(material),
           deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
           updateMany: jest.fn().mockResolvedValue({ count: 0 }),
         },
-      } as unknown as PrismaService;
+        lms_material_publication_versions: {
+          findFirst: jest.fn().mockResolvedValue(null),
+        },
+        lms_content_policies: {
+          findFirst: jest.fn().mockResolvedValue({
+            id: 'policy-1',
+            categories: ['notes'],
+            locales: ['en'],
+            description_min_chars: 0,
+            description_max_chars: 500,
+            review_separation_required: false,
+          }),
+        },
+        user_roles: {
+          findMany: jest
+            .fn()
+            .mockResolvedValue([{ role: 'admin', organization_id: null }]),
+        },
+        audit_logs: { create: jest.fn() },
+      };
+      prismaBase.$transaction = jest.fn((fn: any) => fn(prismaBase));
+      const prisma = prismaBase as unknown as PrismaService;
       const request = {
         user: { sub: 'admin-a', tenant_id: 'tenant-a' },
         authorizedRoleRows: ADMIN_ROWS,
@@ -417,17 +456,128 @@ describe('LMS old coverage gap contracts', () => {
       const materials = new LmsMaterialsController(prisma, {
         getClient: jest.fn().mockReturnValue({}),
       } as never);
-      const writes = new LmsMaterialsWriteController(prisma, {} as never);
+      const writes = new LmsMaterialsWriteController(
+        new LmsMaterialDraftService(prisma),
+      );
 
       await expect(
         materials.deleteMaterial('material-a', request),
       ).rejects.toBeInstanceOf(ConflictException);
+      // FR-008/FR-009/US-66.5: files are off, so the file purge never races.
       await expect(
         materials.deleteMaterialFile('material-a', request),
-      ).rejects.toBeInstanceOf(ConflictException);
+      ).rejects.toMatchObject({ status: 404 });
+      // FR-009: the draft edit is a compare-and-set on the version; losing it is a 409.
       await expect(
-        writes.setPublishStatus('material-a', { isPublished: true }, request),
-      ).rejects.toBeInstanceOf(ConflictException);
+        writes.editDraft(
+          'material-a',
+          { base_version: 1, title: 'New' },
+          request,
+        ),
+      ).rejects.toMatchObject({ status: 409 });
     });
+  });
+});
+
+describe('BPB-LMS-DISCUSSION-UNLOCKING D3 server primitives', () => {
+  it('BP-BLUEPRINT-0661-RETAIN-AC-001: Apply a synthetic approved retention plan', async () => {
+    const db = new MemoryDb();
+    const port = new MemoryPort();
+    const retention = new LmsDiscussionRetentionService(db.engine(), port);
+    const author = f67Uuid();
+    const worker = f67ActorOf(f67Uuid());
+    const topic = port.seed(author);
+    const ordinary = port.seed(author, topic);
+    const held = port.seed(author, topic);
+    const sealed = port.seed(author, topic);
+    const scope = { tenant_id: F67_TENANT, organization_id: F67_SCHOOL };
+    const planId = f67Uuid();
+    // Given a synthetic approved plan over ordinary content, held evidence
+    // and a protected safeguarding record; no period is supplied or invented.
+    db.tables.lms_discussion_retention_plans.push({
+      id: planId,
+      ...scope,
+      purpose: 'discussion_content',
+      status: 'approved',
+      approved_at: new Date(),
+      approved_by: f67Uuid(),
+      policy_ref: 'synthetic LB-08 matrix',
+    });
+    for (const [kind, id] of [
+      ['contribution', ordinary],
+      ['contribution', held],
+      ['safeguarding_evidence', sealed],
+    ]) {
+      db.tables.lms_discussion_retention_plan_items.push({
+        id: f67Uuid(),
+        ...scope,
+        plan_id: planId,
+        item_kind: kind,
+        contribution_id: id,
+      });
+    }
+    db.tables.lms_discussion_corrections.push({
+      id: f67Uuid(),
+      ...scope,
+      contribution_id: ordinary,
+      version: 2,
+      body: 'correction copy',
+    });
+    db.tables.lms_discussion_holds.push({
+      id: f67Uuid(),
+      ...scope,
+      contribution_id: held,
+      hold_ref: 'lawful hold',
+      released_at: null,
+    });
+
+    // When the worker with the separate retention capability executes it.
+    const run = await retention.execute(worker, planId, {
+      intent_id: f67Uuid(),
+    });
+
+    // Then only the permitted copy set is deleted; thread rows remain.
+    expect(run).toEqual({
+      plan_id: planId,
+      completed: 1,
+      excepted: 2,
+      remaining: 0,
+    });
+    expect(port.redacted).toEqual([ordinary]);
+    expect([topic, ordinary, held, sealed].every((id) => port.posts.has(id))).toBe(
+      true,
+    );
+    expect(db.tables.lms_discussion_corrections[0].body).not.toBe(
+      'correction copy',
+    );
+    // And the hold is preserved and the sealed record is not purged.
+    expect(port.posts.get(held)?.body).toBe('text');
+    expect(port.posts.get(sealed)?.body).toBe('text');
+    expect(db.tables.lms_discussion_holds[0].released_at).toBeNull();
+    // And every copy has exactly one recorded completed or excepted outcome.
+    expect(
+      db.tables.lms_retention_outcomes.map((o) => [
+        o.contribution_id,
+        o.outcome,
+        o.exception_reason,
+      ]),
+    ).toEqual(
+      expect.arrayContaining([
+        [ordinary, 'completed', null],
+        [held, 'excepted', 'hold'],
+        [sealed, 'excepted', 'sealed_partition'],
+      ]),
+    );
+    expect(db.count('lms_retention_outcomes')).toBe(3);
+    // A re-run repeats no work; an unapproved plan is refused.
+    expect(
+      await retention.execute(worker, planId, { intent_id: f67Uuid() }),
+    ).toMatchObject({ completed: 0, excepted: 0, remaining: 0 });
+    db.tables.lms_discussion_retention_plans[0].status = 'draft';
+    expect(
+      await f67CodeOf(
+        retention.execute(worker, planId, { intent_id: f67Uuid() }),
+      ),
+    ).toBe('LMS.RETENTION.PLAN_NOT_APPROVED');
   });
 });

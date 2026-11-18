@@ -75,10 +75,7 @@ vi.mock('@/lib/audit/auditLogger', () => ({
 import {
   useOwnerOrganization,
   useOrganizationSchools,
-  useOwnerOrgViaRoles,
   useNetworkStats,
-  useNetworkSubscription,
-  useSchoolsListWithStats,
   useSchoolsWithPrincipals,
   useAssignPrincipal,
   useCreateSchool,
@@ -202,6 +199,13 @@ describe('useOwner hooks', () => {
 
   describe('useCreateSchool', () => {
     it('creates a school and invalidates queries', async () => {
+      const NEW_SCHOOL = {
+        name: 'New School',
+        address: '1 Main St',
+        phone: '+254700000000',
+        email: 'school@example.com',
+        school_type: 'secondary',
+      };
       mockCreateSchool.mockResolvedValue({ id: 'school-new', name: 'New School' });
 
       const { result } = renderHook(() => useCreateSchool(), { wrapper });
@@ -209,11 +213,11 @@ describe('useOwner hooks', () => {
       await act(async () => {
         await result.current.mutateAsync({
           organizationId: 'org-1',
-          data: { name: 'New School' },
+          data: NEW_SCHOOL,
         });
       });
 
-      expect(mockCreateSchool).toHaveBeenCalledWith('org-1', { name: 'New School' });
+      expect(mockCreateSchool).toHaveBeenCalledWith('org-1', NEW_SCHOOL);
       expect(toast.success).toHaveBeenCalledWith('School created successfully');
     });
   });
@@ -252,10 +256,10 @@ describe('useOwner hooks', () => {
       const { result } = renderHook(() => useCreateInstitution(), { wrapper });
 
       await act(async () => {
-        await result.current.mutateAsync({ name: 'New Inst', country: 'KE' });
+        await result.current.mutateAsync({ name: 'New Inst', admin_email: 'admin@example.com', admin_name: 'Admin User' });
       });
 
-      expect(mockCreateInstitution).toHaveBeenCalledWith({ name: 'New Inst', country: 'KE' });
+      expect(mockCreateInstitution).toHaveBeenCalledWith({ name: 'New Inst', admin_email: 'admin@example.com', admin_name: 'Admin User' });
       expect(toast.success).toHaveBeenCalledWith('Institution created');
     });
   });

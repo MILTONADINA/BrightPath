@@ -2,6 +2,21 @@ import { ForbiddenException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import type { MfaFactorProof } from '../security/security-mfa-factor-version.helper';
+import { isMissingSchemaError } from '../common/pending-schema.helper';
+
+/**
+ * Two kinds of record live here; only the FIRST is assurance.
+ *
+ * 1. Provider-owned elevation (FR-004 / FR-014, SECURITY_SPEC 1.6,
+ *    BP-BLUEPRINT-0148): `loadSessionElevation` reads the row written by
+ *    `auth-ceremonies/mfa-elevation.helper.ts` after the identity provider
+ *    verified a TOTP code. This is the ONLY input the request snapshot uses
+ *    to derive aal2.
+ * 2. LEGACY `user_sessions.device_info` proof (`recordMfaSessionProof`,
+ *    `mfaSessionProof`): written only by the quarantined BrightPath verifier,
+ *    which LegacyCredentialWriteGuard now denies. It is kept for that legacy
+ *    module's compile surface and is NEVER read for assurance.
+ */
 
 export const MFA_SESSION_VERIFIED_AT = 'mfa_verified_at';
 export const MFA_SESSION_FACTOR_ID = 'mfa_factor_id';
@@ -128,4 +143,55 @@ export async function recordMfaSessionProof(
       is_active: true,
     },
   });
+}
+
+/** A provider-owned elevation of one provider session (assurance aal2). */
+export interface SessionElevation {
+  factorId: string;
+  /** Epoch ms of the provider-verified challenge. */
+  elevatedAtMs: number;
+  /** BFF principal epoch the elevation is bound to (bff_revoke_all drops it). */
+  principalEpoch: number;
+}
+
+type ElevationDb = Pick<PrismaService, '$queryRaw'>;
+
+/**
+ * Reads the live elevation of exactly (subject, provider session). Never reads
+ * `user_mfa`, a factor secret or the legacy device_info proof. A row from an
+ * older principal epoch (any bff_revoke_all since) or a revoked row is not
+ * assurance. No session id means no elevation and no query.
+ *
+ * Fail direction: a not-yet-applied migration answers "no elevation" (aal1,
+ * the lower assurance); any other read failure throws so the snapshot fails
+ * closed.
+ */
+export async function loadSessionElevation(
+  db: ElevationDb,
+  subjectId: string,
+  sessionId: string | null,
+): Promise<SessionElevation | null> {
+  if (!sessionId) return null;
+  type Row = { factor_id: string; elevated_at: Date; principal_epoch: number };
+  let rows: Row[];
+  try {
+    rows = await db.$queryRaw<Row[]>(Prisma.sql`
+      SELECT e.factor_id, e.elevated_at, e.principal_epoch
+        FROM public.auth_mfa_elevations e
+        JOIN public.bff_session_principals p
+          ON p.user_id = e.subject_user_id AND p.epoch = e.principal_epoch
+       WHERE e.subject_user_id = ${subjectId}::uuid
+         AND e.provider_session_id = ${sessionId}::text
+         AND e.revoked_at IS NULL
+       ORDER BY e.elevated_at DESC
+       LIMIT 1`);
+  } catch (error) {
+    if (isMissingSchemaError(error)) return null;
+    throw error;
+  }
+  const row = Array.isArray(rows) ? rows[0] : undefined;
+  if (!row || typeof row.factor_id !== 'string' || !row.factor_id) return null;
+  const at = row.elevated_at instanceof Date ? row.elevated_at.getTime() : Date.parse(String(row.elevated_at));
+  if (!Number.isFinite(at) || !Number.isSafeInteger(row.principal_epoch)) return null;
+  return { factorId: row.factor_id, elevatedAtMs: at, principalEpoch: row.principal_epoch };
 }

@@ -14,8 +14,21 @@ import { Observable, from, of, throwError } from 'rxjs';
 import { catchError, concatMap, map, switchMap } from 'rxjs/operators';
 import { PrismaService } from '../../prisma/prisma.service';
 import { idempotencyFingerprint } from '../idempotency-fingerprint.helper';
+import { semanticRequestInput } from './idempotency-effect-digest.helper';
 import { isProvenNoEffect } from '../errors/proven-no-effect-conflict.exception';
 import { SKIP_IDEMPOTENCY_KEY } from '../skip-idempotency.decorator';
+import {
+  DURABLE_MUTATION_KEY,
+  type DurableMutationContract,
+} from '../durable-process/durable-mutation.decorator';
+import {
+  horizonDates,
+  type IdempotencyHorizon,
+  resolveIdempotencyHorizon,
+  staleIdempotencyKey,
+} from './idempotency-window.helper';
+import { WORKFLOW_TRANSITION_KEY } from '../decorators/workflow-transition.decorator';
+import { PUBLISHED_WORKFLOW_CONTRACT } from '../workflow-contract/workflow-contract.registry';
 
 type IdempotencyEnvelope = {
   __idempotencyVersion: 2;
@@ -72,9 +85,17 @@ type IdempotencyRequest = Request & {
  *    lease on the caller, not proof the handler never committed (the same
  *    reasoning as reserveInvoicePaymentAttempt). Taking it over re-ran the
  *    mutation: a retried partial payment was recorded twice. It is now promoted
- *    to an INDETERMINATE marker held for the full 24h dedup horizon and every
+ *    to an INDETERMINATE marker held for the admitted replay horizon and every
  *    retry is refused with 409 — fail closed, because the outcome is genuinely
  *    unknown and inventing "it did not run" is the defect.
+ *
+ * BPB-API-REPLAY FR-008 (O-56-1): the horizon is the NAMED admitted replay
+ * window, never a constant (see idempotency-window.helper.ts). expires_at is
+ * the replay lease (last use + window); retain_until is the identity retention
+ * (last use + retention, strictly beyond the window) that the reaper honours.
+ * An unadmitted configuration fails closed before any reservation. A COMPLETED
+ * row past its window is no longer taken over (that was a silent second
+ * effect): the old key is refused with IDEMPOTENCY.REQUEST.STALE.
  *  - a generic handler error is not proof that no effect committed (an audit,
  *    serialization or downstream call may throw after the write). The claim is
  *    therefore promoted to INDETERMINATE before the error is returned. Only an
@@ -93,12 +114,6 @@ type IdempotencyRequest = Request & {
 @Injectable()
 export class IdempotencyInterceptor implements NestInterceptor {
   private readonly logger = new Logger(IdempotencyInterceptor.name);
-  private static readonly DONE_TTL_MS = 24 * 60 * 60 * 1000;
-  // The ordinary expired-row reaper deletes by expires_at alone. A 60-second
-  // pending expiry therefore reopened the key before a retry could mark the
-  // ambiguous outcome. Keep reservations for the same documented 24h horizon
-  // as completed results; handler errors are promoted to indeterminate.
-  private static readonly PENDING_TTL_MS = IdempotencyInterceptor.DONE_TTL_MS;
   private static readonly MUTATIONS = ['POST', 'PATCH', 'PUT', 'DELETE'];
   // Namespace for callers with no resolved tenant (unauthenticated). It can
   // never collide with a real tenant_id (UUID), so anonymous keys are isolated
@@ -140,16 +155,35 @@ export class IdempotencyInterceptor implements NestInterceptor {
     const tenantId = request.user?.tenant_id;
     const principalFingerprint =
       IdempotencyInterceptor.principalFingerprint(request);
+    // Feature 15 FR-016: a declared durable mutation also binds the key to its
+    // catalogue_operation_id. Routes without the declaration keep the exact v2
+    // digest so live rows written before this change still match.
+    const contract = this.reflector.get<DurableMutationContract | undefined>(
+      DURABLE_MUTATION_KEY,
+      context.getHandler(),
+    );
     // INV-CONC-008: one client key denotes one actor/scope/request effect.
+    // Feature 40 FR-008: a body `confirmed_effect_digest` is folded in as its
+    // own facet, so the same key with another confirmed digest is a
+    // request mismatch (409), never a replay. Bodies without it keep the
+    // pre-existing input byte-for-byte (see idempotency-effect-digest.helper).
     const requestFingerprint = idempotencyFingerprint(
       'brightpath-idempotency-request-v2',
+      // Headers, cookies, IP, user-agent and tracing data are deliberately
+      // excluded: they are transport metadata, not mutation inputs. The
+      // authenticated principal/scope is bound separately in the envelope.
       {
-        // Headers, cookies, IP, user-agent and tracing data are deliberately
-        // excluded: they are transport metadata, not mutation inputs. The
-        // authenticated principal/scope is bound separately in the envelope.
-        body: request.body as unknown,
-        query: request.query,
-        params: request.params,
+        ...semanticRequestInput(
+          request.body as unknown,
+          request.query,
+          request.params,
+        ),
+        ...(contract
+          ? { catalogueOperationId: contract.catalogueOperationId }
+          : {}),
+        // Feature 94: a bound transition binds replay to the contract digest,
+        // so a replay after a contract revision is a conflict, not a replay.
+        ...this.workflowBinding(context),
       },
     );
     const storageKey = IdempotencyInterceptor.storageKey(
@@ -159,17 +193,25 @@ export class IdempotencyInterceptor implements NestInterceptor {
       key,
     );
 
+    // FR-008: resolved per request from the named configuration; an
+    // unadmitted window rejects here, before any row is written.
+    let horizon: IdempotencyHorizon;
     return from(
-      this.reserve(
-        storageKey,
-        tenantId,
-        method,
-        path,
-        requestFingerprint,
-        principalFingerprint,
-      ),
+      (async () => {
+        horizon = resolveIdempotencyHorizon(process.env);
+        return this.reserve(
+          storageKey,
+          tenantId,
+          method,
+          path,
+          requestFingerprint,
+          principalFingerprint,
+          horizon,
+        );
+      })(),
     ).pipe(
       switchMap((res) => {
+        if (res.state === 'stale') throw staleIdempotencyKey();
         if (res.state === 'completed') {
           this.logger.debug(`Idempotency cache hit: ${storageKey}`);
           return of(res.response);
@@ -219,6 +261,7 @@ export class IdempotencyInterceptor implements NestInterceptor {
                 requestFingerprint,
                 principalFingerprint,
                 err,
+                horizon,
               ),
             ).pipe(switchMap(() => throwError(() => err))),
           ),
@@ -233,12 +276,30 @@ export class IdempotencyInterceptor implements NestInterceptor {
                 requestFingerprint,
                 principalFingerprint,
                 response,
+                horizon,
               ),
             ).pipe(map(() => response)),
           ),
         );
       }),
     );
+  }
+
+  /** Transition id and contract digest for a handler bound to the contract. */
+  private workflowBinding(context: ExecutionContext): {
+    workflow?: { transition: string; contractDigest: string };
+  } {
+    const transition = this.reflector.getAllAndOverride<string | undefined>(
+      WORKFLOW_TRANSITION_KEY,
+      [context.getHandler(), context.getClass()],
+    );
+    if (transition === undefined) return {};
+    return {
+      workflow: {
+        transition,
+        contractDigest: PUBLISHED_WORKFLOW_CONTRACT.digest,
+      },
+    };
   }
 
   /**
@@ -253,6 +314,7 @@ export class IdempotencyInterceptor implements NestInterceptor {
     requestFingerprint: string,
     principalFingerprint: string,
     err: unknown,
+    horizon: IdempotencyHorizon,
   ): Promise<void> {
     const pending = IdempotencyInterceptor.pending(
       requestFingerprint,
@@ -271,6 +333,7 @@ export class IdempotencyInterceptor implements NestInterceptor {
         requestFingerprint,
         principalFingerprint,
       ),
+      horizon,
     );
   }
 
@@ -375,8 +438,9 @@ export class IdempotencyInterceptor implements NestInterceptor {
 
   /**
    * Atomically reserve the key. Returns:
-   *  - 'reserved'      we won the insert (or took over a lapsed COMPLETED row)
+   *  - 'reserved'      we won the atomic insert
    *  - 'completed'     a prior request already finished; return its response
+   *  - 'stale'         a COMPLETED row is past its replay window; refused
    *  - 'in_progress'   a concurrent request holds a LIVE reservation; 409
    *  - 'indeterminate' a prior reservation lapsed with no recorded outcome; 409
    * Fails CLOSED on any unexpected DB error: no marker means no safe effect.
@@ -388,10 +452,12 @@ export class IdempotencyInterceptor implements NestInterceptor {
     path: string,
     requestFingerprint: string,
     principalFingerprint: string,
+    horizon: IdempotencyHorizon,
   ): Promise<{
     state:
       | 'reserved'
       | 'completed'
+      | 'stale'
       | 'in_progress'
       | 'indeterminate'
       | 'request_mismatch'
@@ -399,7 +465,7 @@ export class IdempotencyInterceptor implements NestInterceptor {
     response?: unknown;
   }> {
     const now = Date.now();
-    const pendingExpiry = new Date(now + IdempotencyInterceptor.PENDING_TTL_MS);
+    const dates = horizonDates(horizon, now);
     const pending = IdempotencyInterceptor.pending(
       requestFingerprint,
       principalFingerprint,
@@ -410,7 +476,7 @@ export class IdempotencyInterceptor implements NestInterceptor {
         tenantId,
         method,
         path,
-        pendingExpiry,
+        dates,
         pending,
       )
     ) {
@@ -419,9 +485,8 @@ export class IdempotencyInterceptor implements NestInterceptor {
 
     // Key already exists — inspect it.
     try {
-      // One retry is enough for the loser of an expired-row CAS to observe the
-      // winner's PENDING marker. A third inspection covers simultaneous row
-      // maintenance without ever authorizing blindly.
+      // Re-inspect only when the row vanished between the failed insert and
+      // the read (row maintenance); never authorize blindly.
       for (let inspection = 0; inspection < 3; inspection += 1) {
         const row = await this.prisma.idempotency_keys.findFirst({
           where: { key },
@@ -437,7 +502,7 @@ export class IdempotencyInterceptor implements NestInterceptor {
               tenantId,
               method,
               path,
-              pendingExpiry,
+              dates,
               pending,
             )
           ) {
@@ -475,6 +540,7 @@ export class IdempotencyInterceptor implements NestInterceptor {
                     principalFingerprint,
                   )
                 : { __idempotencyIndeterminate: true },
+              horizon,
             );
             return { state: 'indeterminate' };
           }
@@ -482,21 +548,13 @@ export class IdempotencyInterceptor implements NestInterceptor {
           return { state: 'in_progress' };
         }
         if (lapsed) {
-          // Compare-and-set the exact prior completed value AND expiry. Without
-          // this predicate two concurrent readers both returned `reserved` and
-          // executed after the same expired row.
-          const won = await this.takeOverCompleted(
-            key,
-            tenantId,
-            method,
-            path,
-            pendingExpiry,
-            pending,
-            row.response,
-            row.expires_at,
-          );
-          if (won) return { state: 'reserved' };
-          continue;
+          // FR-008: past its replay window but still retained (retain_until is
+          // strictly later). Taking it over re-ran the mutation; the old key
+          // is refused and needs a fresh key. Never a second effect.
+          if (versioned && !boundToRequest) {
+            return { state: 'request_mismatch' };
+          }
+          return { state: 'stale' };
         }
         if (!versioned || resp?.__idempotencyCompleted !== true) {
           return { state: 'legacy_unbound' };
@@ -528,7 +586,7 @@ export class IdempotencyInterceptor implements NestInterceptor {
     tenantId: string | undefined,
     method: string,
     path: string,
-    pendingExpiry: Date,
+    dates: { expiresAt: Date; retainUntil: Date },
     pending: IdempotencyEnvelope,
   ): Promise<boolean> {
     try {
@@ -540,7 +598,8 @@ export class IdempotencyInterceptor implements NestInterceptor {
           path,
           response: pending,
           status_code: 102,
-          expires_at: pendingExpiry,
+          expires_at: dates.expiresAt,
+          retain_until: dates.retainUntil,
         },
       });
       return true;
@@ -551,43 +610,9 @@ export class IdempotencyInterceptor implements NestInterceptor {
     }
   }
 
-  /** Atomically take over one exact expired COMPLETED row. */
-  private async takeOverCompleted(
-    key: string,
-    tenantId: string | undefined,
-    method: string,
-    path: string,
-    pendingExpiry: Date,
-    pending: IdempotencyEnvelope,
-    priorResponse: Prisma.JsonValue | null,
-    priorExpiry: Date,
-  ): Promise<boolean> {
-    const result = await this.prisma.idempotency_keys.updateMany({
-      where: {
-        key,
-        expires_at: priorExpiry,
-        response: {
-          equals:
-            priorResponse === null
-              ? Prisma.DbNull
-              : (priorResponse as Prisma.InputJsonValue),
-        },
-      },
-      data: {
-        tenant_id: tenantId ?? null,
-        method,
-        path,
-        response: pending,
-        status_code: 102,
-        expires_at: pendingExpiry,
-      },
-    });
-    return result.count === 1;
-  }
-
   /**
    * Promote a lapsed reservation to the INDETERMINATE marker and hold it for
-   * the full dedup horizon, so the expired-row reaper does not delete it and
+   * the admitted window and retention, so the reaper does not delete it and
    * hand the next retry a clean slate. Conditional on the row still being
    * PENDING so a concurrent completion is never clobbered. Best-effort: if the
    * write fails the caller still refuses this request (fail closed).
@@ -596,7 +621,9 @@ export class IdempotencyInterceptor implements NestInterceptor {
     key: string,
     pending: Prisma.JsonValue | Prisma.InputJsonValue | null,
     indeterminate: Prisma.InputJsonValue,
+    horizon: IdempotencyHorizon,
   ): Promise<void> {
+    const dates = horizonDates(horizon);
     try {
       await this.prisma.idempotency_keys.updateMany({
         where: {
@@ -608,7 +635,8 @@ export class IdempotencyInterceptor implements NestInterceptor {
         data: {
           response: indeterminate,
           status_code: 409,
-          expires_at: new Date(Date.now() + IdempotencyInterceptor.DONE_TTL_MS),
+          expires_at: dates.expiresAt,
+          retain_until: dates.retainUntil,
         },
       });
     } catch (error) {
@@ -624,7 +652,10 @@ export class IdempotencyInterceptor implements NestInterceptor {
     requestFingerprint: string,
     principalFingerprint: string,
     response: unknown,
+    horizon: IdempotencyHorizon,
   ): Promise<void> {
+    // FR-008: last use is the completion; the lease and retention run from it.
+    const dates = horizonDates(horizon);
     const jsonResponse = {
       __idempotencyVersion: 2,
       __idempotencyCompleted: true,
@@ -639,7 +670,8 @@ export class IdempotencyInterceptor implements NestInterceptor {
         data: {
           response: jsonResponse,
           status_code: 200,
-          expires_at: new Date(Date.now() + IdempotencyInterceptor.DONE_TTL_MS),
+          expires_at: dates.expiresAt,
+          retain_until: dates.retainUntil,
         },
       });
     } catch {

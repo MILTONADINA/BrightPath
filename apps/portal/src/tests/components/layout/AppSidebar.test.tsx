@@ -48,7 +48,7 @@ vi.mock('@/components/ui/scroll-area', () => ({
 }));
 
 vi.mock('@/components/ui/sheet', () => ({
-  Sheet: ({ children, open, onOpenChange }: any) => (
+  Sheet: ({ children, open }: any) => (
     <div data-testid="sheet" data-open={open}>{children}</div>
   ),
   SheetContent: ({ children, side, ...props }: any) => (

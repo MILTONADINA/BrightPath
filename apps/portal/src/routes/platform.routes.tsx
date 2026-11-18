@@ -8,17 +8,25 @@ import { rbacRoute, createRBACRoute, RoleBasedLayout } from "./route-helpers";
 import { lazyWithRetry } from "@/utils/lazyWithRetry";
 
 // Platform Admin lazy imports
+const ReleaseActivationPage = lazyWithRetry(() => import("@/pages/platform/release-activation/ReleaseActivationPage"), "ReleaseActivationPage");
 const PlatformAdminDashboard = lazyWithRetry(() => import("@/pages/platform/PlatformDashboard"), "PlatformAdminDashboard");
 const Tenants = lazyWithRetry(() => import("@/pages/platform/TenantsManager"), "Tenants");
+const TenantProvisioningStatus = lazyWithRetry(() => import("@/pages/platform/tenant-lifecycle/ProvisioningStatusPage"), "TenantProvisioningStatus");
+const TenantLifecycle = lazyWithRetry(() => import("@/pages/platform/tenant-lifecycle/TenantLifecyclePage"), "TenantLifecycle");
 const Subscriptions = lazyWithRetry(() => import("@/pages/platform/PlatformSubscriptions"), "Subscriptions");
 const Transfers = lazyWithRetry(() => import("@/pages/platform/PlatformTransfers"), "Transfers");
 const Presets = lazyWithRetry(() => import("@/pages/platform/CountryPresets"), "Presets");
 const FeatureFlags = lazyWithRetry(() => import("@/pages/platform/PlatformFeatureFlags"), "FeatureFlags");
+// Feature 28 FR-006: read-only operator view of offline-recovery admission.
+const ProfileAdmissionView = lazyWithRetry(() => import("@/pages/platform/ProfileAdmissionView"), "ProfileAdmissionView");
 const InstitutionLevelManager = lazyWithRetry(() => import("@/pages/platform/InstitutionLevelManager"), "InstitutionLevelManager");
 const PlatformRevenueDashboard = lazyWithRetry(() => import("@/pages/platform/PlatformRevenueDashboard"), "PlatformRevenueDashboard");
 const EmailSmsConfiguration = lazyWithRetry(() => import("@/pages/platform/EmailSmsConfiguration"), "EmailSmsConfiguration");
 const DatabaseBrowser = lazyWithRetry(() => import("@/pages/platform/DatabaseBrowser"), "DatabaseBrowser");
 const TenantDetailPage = lazyWithRetry(() => import("@/pages/platform/TenantDetailPage"), "TenantDetailPage");
+const PlatformTenantRestriction = lazyWithRetry(() => import("@/pages/tenancy-lifecycle/PlatformTenantRestrictionPage"), "PlatformTenantRestriction");
+const PlatformTenantLifecycle = lazyWithRetry(() => import("@/pages/tenancy-lifecycle/platform/PlatformTenantLifecyclePage"), "PlatformTenantLifecycle");
+const CommercialOffers = lazyWithRetry(() => import("@/pages/tenancy-lifecycle/platform/CommercialOffersPage"), "CommercialOffers");
 const ApiKeysManagement = lazyWithRetry(() => import("@/pages/platform/ApiKeysManagement"), "ApiKeysManagement");
 const BackupRestoreConsole = lazyWithRetry(() => import("@/pages/platform/BackupRestoreConsole"), "BackupRestoreConsole");
 const SupportTicketsDashboard = lazyWithRetry(() => import("@/pages/platform/SupportTicketsDashboard"), "SupportTicketsDashboard");
@@ -48,6 +56,9 @@ const CustomReportBuilder = lazyWithRetry(() => import("@/pages/platform/CustomR
 const TenantNotesCRM = lazyWithRetry(() => import("@/pages/platform/TenantNotesCRM"), "TenantNotesCRM");
 const InvoiceManagement = lazyWithRetry(() => import("@/pages/platform/InvoiceManagement"), "InvoiceManagement");
 const AuditLogs = lazyWithRetry(() => import("@/pages/platform/PlatformAuditLogs"), "AuditLogs");
+// Feature 37 FR-002 / US-37.1: operator audit search, control-plane facts only.
+const OperatorControlPlaneAuditSearch = lazyWithRetry(() => import("@/pages/platform/OperatorControlPlaneAuditSearch"), "OperatorControlPlaneAuditSearch");
+const DiagnosticsSettings = lazyWithRetry(() => import("@/pages/platform/diagnostics/DiagnosticsSettings"), "DiagnosticsSettings");
 const SystemHealthDashboard = lazyWithRetry(() => import("@/pages/platform/SystemHealthDashboard"), "SystemHealthDashboard");
 const SubscriptionPlans = lazyWithRetry(() => import("@/pages/platform/SubscriptionPlans"), "SubscriptionPlans");
 const Settings = lazyWithRetry(() => import("@/pages/Settings"), "Settings");
@@ -57,12 +68,32 @@ const PrincipalTransferPage = lazyWithRetry(() => import("@/pages/platform/Princ
 const NetworkManagement = lazyWithRetry(() => import("@/pages/platform/NetworkManagement"), "NetworkManagement");
 const NetworkWizard = lazyWithRetry(() => import("@/pages/platform/NetworkWizard"), "NetworkWizard");
 const NetworkDetail = lazyWithRetry(() => import("@/pages/platform/NetworkDetail"), "NetworkDetail");
+// Feature 08 cohort-profile evidence (read-only; platform-admin via the /platform-admin root).
+const ProfileClaimsPanel = lazyWithRetry(() => import("@/pages/platform/cohort-profiles/ProfileClaimsPanel"), "ProfileClaimsPanel");
+const SignalDashboard = lazyWithRetry(() => import("@/pages/platform/cohort-profiles/SignalDashboard"), "SignalDashboard");
+const ReleaseControlPage = lazyWithRetry(() => import("@/pages/platform/cohort-profiles/ReleaseControlPage"), "ReleaseControlPage");
+const CoverageCensusPage = lazyWithRetry(() => import("@/pages/platform/coverage-census/CoverageCensusPage"), "CoverageCensusPage");
+const PlatformSecurityPosture = lazyWithRetry(() => import("@/pages/platform/security-posture/PlatformSecurityPosture"), "PlatformSecurityPosture");
+// Feature 93 (US-93.1, US-93.7): operator SaaS lifecycle console and read-only release operations viewer.
+const SaasSubscriptionConsole = lazyWithRetry(() => import("@/pages/platform/saas-lifecycle/SaasSubscriptionConsole"), "SaasSubscriptionConsole");
+const ReleaseOperationsViewer = lazyWithRetry(() => import("@/pages/platform/saas-lifecycle/ReleaseOperationsViewer"), "ReleaseOperationsViewer");
+// Feature 95 US-95.2: platform-operator (PLATFORM_ADMIN) control-plane schedules
+// page; the backend jobs.schedule.* capability check remains the authority.
+const JobSchedulesPage = lazyWithRetry(() => import("@/pages/platform/job-schedules/JobSchedulesPage"), "JobSchedulesPage");
+const OperationEvidence = lazyWithRetry(() => import("@/pages/platform/operation-evidence/OperationEvidence"), "OperationEvidence");
 
 export const platformRoutes: RouteObject[] = [
   rbacRoute("/platform-admin", PlatformAdminDashboard),
   rbacRoute("/platform-admin/dashboard", PlatformAdminDashboard),
   rbacRoute("/platform-admin/tenants", Tenants),
+  rbacRoute("/platform-admin/tenants/provisioning", TenantProvisioningStatus),
+  rbacRoute("/platform-admin/tenants/lifecycle", TenantLifecycle),
+  rbacRoute("/platform-admin/tenants/:tenantId/lifecycle", TenantLifecycle),
   rbacRoute("/platform-admin/tenants/:id", TenantDetailPage),
+  rbacRoute("/platform-admin/tenants/:id/restriction", PlatformTenantRestriction),
+  // Feature 36: operator lifecycle timeline/actions and the versioned offer catalogue.
+  rbacRoute("/platform-admin/tenants/:id/lifecycle", PlatformTenantLifecycle),
+  rbacRoute("/platform-admin/commercial-offers", CommercialOffers),
   rbacRoute("/platform-admin/subscriptions", Subscriptions),
   rbacRoute("/platform-admin/transfers", Transfers),
   rbacRoute("/platform-admin/presets", Presets),
@@ -90,6 +121,11 @@ export const platformRoutes: RouteObject[] = [
   rbacRoute("/platform-admin/changelog", ChangelogManager),
   rbacRoute("/platform-admin/integrations", IntegrationStatusMonitor),
   rbacRoute("/platform-admin/audit-logs", AuditLogs),
+  rbacRoute("/platform-admin/profile-admission", ProfileAdmissionView),
+  rbacRoute("/platform-admin/audit-logs/control-plane", OperatorControlPlaneAuditSearch),
+  // Feature 74 operator-only diagnostics settings (presentation guard; backend gates).
+  rbacRoute("/platform-admin/diagnostics", DiagnosticsSettings),
+  rbacRoute("/platform-admin/operation-evidence", OperationEvidence),
   rbacRoute("/platform-admin/activity-feed", LiveActivityFeed),
   rbacRoute("/platform-admin/contracts", LicenseContractManagement),
   rbacRoute("/platform-admin/gdpr", GDPRDataExportTools),
@@ -101,6 +137,9 @@ export const platformRoutes: RouteObject[] = [
   rbacRoute("/platform-admin/crm", TenantNotesCRM),
   rbacRoute("/platform-admin/invoices", InvoiceManagement),
   rbacRoute("/platform-admin/plans", SubscriptionPlans),
+  rbacRoute("/platform-admin/profile-claims", ProfileClaimsPanel),
+  rbacRoute("/platform-admin/signals", SignalDashboard),
+  rbacRoute("/platform-admin/release-control", ReleaseControlPage),
   {
     path: "/platform-admin/settings",
     element: <RoleBasedLayout />,
@@ -110,6 +149,9 @@ export const platformRoutes: RouteObject[] = [
   },
 
   // /platform/* routes
+  // Feature 15 US-15.6: release activation (platform operators; backend grants are deny-by-default).
+  rbacRoute("/platform/release-activation", ReleaseActivationPage),
+  rbacRoute("/platform/release-activation/:profileId", ReleaseActivationPage),
   rbacRoute("/platform/plans", SubscriptionPlans),
   rbacRoute("/platform/system-health", SystemHealthDashboard),
   rbacRoute("/platform/pricing", PricingTiersPage),
@@ -121,4 +163,10 @@ export const platformRoutes: RouteObject[] = [
   rbacRoute("/platform/networks", NetworkManagement),
   rbacRoute("/platform/networks/create", NetworkWizard),
   rbacRoute("/platform/networks/:id", NetworkDetail),
+  rbacRoute("/platform/coverage", CoverageCensusPage), // Feature 61 FR-007 operator census (read-only)
+  // Feature 80: operator security posture (key versions, rotation, release evidence).
+  rbacRoute("/platform/security-posture", PlatformSecurityPosture),
+  rbacRoute("/platform/saas-lifecycle/subscriptions", SaasSubscriptionConsole),
+  rbacRoute("/platform/saas-lifecycle/release-operations", ReleaseOperationsViewer),
+  rbacRoute("/platform/job-schedules", JobSchedulesPage),
 ];

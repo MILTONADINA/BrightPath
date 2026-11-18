@@ -408,3 +408,24 @@ describe('BackupRestoreService — destructive-restore guards', () => {
     });
   });
 });
+
+// Feature 81 (BPB-SECURITY-OPERATIONS-INCIDENTS) D3 domain anchor.
+import { reconcileAfterRestore as f81Reconcile } from './backup-effect-reconciliation.helper';
+
+describe('BPB-SECURITY-OPERATIONS-INCIDENTS domain', () => {
+  it('BP-BLUEPRINT-0436-AC-001 Effect timed out after provider success is reconciled after a snapshot restore', async () => {
+    const sent: string[] = [];
+    const out = await f81Reconcile(
+      'tenant-1',
+      new Date('2026-11-10T08:00:00Z'),
+      [
+        { operationId: 'finance.collect', idempotencyKey: 'k-1', committedAt: new Date('2026-11-10T09:00:00Z'), localState: 'INDETERMINATE' },
+        { operationId: 'finance.collect', idempotencyKey: 'k-0', committedAt: new Date('2026-11-10T07:00:00Z'), localState: 'COMMITTED' },
+      ],
+      { findByIdempotencyKeys: async (_t, keys) => { sent.push(...keys); return [{ idempotencyKey: 'k-1', providerReference: 'p-1', status: 'SUCCEEDED' }]; } },
+    );
+    expect(sent).toEqual(['k-1']);
+    expect(out.results).toEqual([expect.objectContaining({ idempotencyKey: 'k-1', state: 'RECONCILED', action: 'MATCHED', reissue: false })]);
+    expect(out.reissued).toBe(0);
+  });
+});

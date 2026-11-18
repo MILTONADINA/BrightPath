@@ -25,6 +25,7 @@ vi.mock('@/components/ui/separator', () => ({
 }));
 
 import { StudentAssignmentInfo, StudentAssignmentSidebar } from '@/pages/student/StudentAssignmentInfo';
+import type { StudentAssignmentView, StudentSubmissionView } from '@/pages/student/types';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(
@@ -33,9 +34,10 @@ const wrap = (ui: React.ReactElement) => render(
 
 const futureDate = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
 
-const assignment = {
+const assignment: StudentAssignmentView = {
   id: 'a1',
   title: 'Math Homework',
+  status: 'published',
   description: 'Complete pages 10-15',
   instructions: 'Show all working',
   due_date: futureDate,
@@ -80,7 +82,7 @@ describe('StudentAssignmentInfo', () => {
   });
 
   it('renders with submitted status', () => {
-    const submission = { status: 'submitted', text_content: 'My answer', files: [] };
+    const submission: StudentSubmissionView = { id: 'sub1', status: 'submitted', submission_text: 'My answer', files: [] };
     const { container } = wrap(
       <StudentAssignmentInfo assignment={assignment} submission={submission} isOverdue={false} />
     );

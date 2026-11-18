@@ -1,3 +1,4 @@
+import type { SvgIconProps } from "@mui/material/SvgIcon";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
@@ -38,7 +39,7 @@ export function PaymentMethodStats({ payments = [] }: PaymentMethodStatsProps) {
 
   const COLORS = CHART_COLORS;
 
-  const methodIcons: Record<string, React.ComponentType<{ className?: string }>> = {
+  const methodIcons: Record<string, React.ComponentType<SvgIconProps>> = {
     mpesa: SmartphoneIcon,
     bank_transfer: BusinessIcon,
     card: CreditCardIcon,
@@ -71,7 +72,7 @@ export function PaymentMethodStats({ payments = [] }: PaymentMethodStatsProps) {
                   fill="hsl(var(--primary))"
                   dataKey="value"
                   label={({ name, percent }) =>
-                    `${name} ${(percent * 100).toFixed(0)}%`
+                    `${name} ${((percent ?? 0) * 100).toFixed(0)}%`
                   }
                 >
                   {chartData.map((entry, index) => (
@@ -82,7 +83,7 @@ export function PaymentMethodStats({ payments = [] }: PaymentMethodStatsProps) {
                   ))}
                 </Pie>
                 <Tooltip
-                  formatter={(value: number) => formatSubscriptionMoney(value)}
+                  formatter={(value) => formatSubscriptionMoney(value)}
                 />
               </PieChart>
             </ResponsiveContainer>

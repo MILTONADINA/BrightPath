@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { ApiReplayModule } from '../common/api-replay/api-replay.module';
 import { FeeStructuresService } from './fee-structures.service';
 import { InvoicesService } from './invoices.service';
 import { InvoicesQueryService } from './invoices-query.service';
@@ -104,6 +105,8 @@ import { FinancePaymentGatewaysService } from './finance-payment-gateways.servic
 import { FinanceFeeReminderTriggerController } from './finance-fee-reminder-trigger.controller';
 import { FinanceFeeReminderTriggerService } from './finance-fee-reminder-trigger.service';
 import { EntitlementsModule } from '../entitlements/entitlements.module';
+import { IntegrationsModule } from '../integrations/integrations.module';
+import { FinanceProviderGate } from './finance-provider-decision-gate.helper';
 import { MobileMoneyEntitlementGuard } from './mobile-money-entitlement.guard';
 import { MobileMoneySettlementController } from './mobile-money-settlement.controller';
 import { MobileMoneySettlementService } from './mobile-money-settlement.service';
@@ -116,14 +119,28 @@ import { FinanceQuarantineService } from './finance-quarantine.service';
 import { SubscriptionPaymentInitiationController } from './subscription-payment-initiation.controller';
 import { SubscriptionStripePaymentService } from './subscription-stripe-payment.service';
 import { SubscriptionMpesaPaymentService } from './subscription-mpesa-payment.service';
+import { FinanceCollectionModule } from '../finance-collection/finance-collection.module';
+
+import { RestrictedFundAllocationsController } from './restricted-fund-allocations.controller';
+import { ALUMNI_OEC_PROVIDERS } from '../alumni/alumni-oec.providers';
 
 @Module({
-  imports: [PrismaModule, CommonModule, EntitlementsModule],
+  // Feature 73 FR-016/FR-018: provider decisions gate new payment effects.
+  imports: [
+    PrismaModule,
+    CommonModule,
+    EntitlementsModule,
+    FinanceCollectionModule,
+    ApiReplayModule,
+    IntegrationsModule,
+  ],
   controllers: [
     // MUST precede FinanceInvoices/FinancePayments controllers so its static
     // routes (payments/unreconciled, invoices/unreconciled, …) register ahead
     // of the :id param routes.
     FinancePaymentsExtraController,
+    // Feature 48: static 'finance/fund-allocations' prefix, no param clash.
+    RestrictedFundAllocationsController,
     FinanceReconciliationCandidatesController,
     FinanceInvoiceOpsController,
     // Static sub-routes (invoices/:id/cancel|void|send-reminder, receipts/:id/
@@ -174,6 +191,7 @@ import { SubscriptionMpesaPaymentService } from './subscription-mpesa-payment.se
     SubscriptionPaymentInitiationController,
   ],
   providers: [
+    ...ALUMNI_OEC_PROVIDERS,
     FeeStructuresService,
     FeePolicyService,
     FeePolicyPublishService,
@@ -207,6 +225,7 @@ import { SubscriptionMpesaPaymentService } from './subscription-mpesa-payment.se
     FinanceGatewayPaymentsService,
     FinanceGatewayStripeService,
     FinanceMomoService,
+    FinanceProviderGate,
     BankTransferService,
     PaymentsGatewayService,
     FinanceBankService,

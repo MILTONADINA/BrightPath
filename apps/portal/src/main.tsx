@@ -18,6 +18,12 @@ import "./index.css";
 import App from "./App.tsx";
 import { setupGlobalErrorHandlers } from "./lib/error-handler/filters";
 import { purgeLegacyOfflineQueueData } from "./lib/offline/offline-purge";
+import { isBffWebSessionMode } from "./lib/bff/bff-mode";
+import { purgeLegacyBrowserSession } from "./lib/bff/legacy-session-purge";
+
+// FR-004: in BFF mode a pre-cutover browser Supabase session is removed before
+// any request is made; staff sign in again through the BFF.
+if (isBffWebSessionMode()) purgeLegacyBrowserSession();
 
 // Setup global error handlers to suppress browser extension errors
 // Must be called before any other code runs

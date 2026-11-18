@@ -537,10 +537,12 @@ describe('Communication API', () => {
   // ============================================================================
 
   describe('checkMpesaConfigured', () => {
-    it('should return true when configured', async () => {
+    it('DEC-SETTINGS reads the canonical finance M-Pesa view', async () => {
       mockGet.mockResolvedValue({ data: { is_configured: true } });
       const res = await checkMpesaConfigured();
       expect(res).toBe(true);
+      expect(mockGet).toHaveBeenCalledWith('/finance/settings/mpesa');
+      expect(mockGet).not.toHaveBeenCalledWith('/settings/integrations/mpesa');
     });
 
     it('should return false when not configured', async () => {
@@ -554,9 +556,10 @@ describe('Communication API', () => {
       await expect(checkMpesaConfigured()).rejects.toThrow('Network');
     });
 
-    it('rejects malformed status data', async () => {
+    it('reads an absent gateway row (null) as not configured', async () => {
+      // GET /finance/settings/mpesa answers null when the tenant has no row.
       mockGet.mockResolvedValue({ data: null });
-      await expect(checkMpesaConfigured()).rejects.toBeInstanceOf(TypeError);
+      await expect(checkMpesaConfigured()).resolves.toBe(false);
     });
   });
 

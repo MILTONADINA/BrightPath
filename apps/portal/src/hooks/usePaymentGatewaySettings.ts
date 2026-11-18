@@ -9,11 +9,14 @@ import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 
 // Re-export types from API
-export type { MPesaSettings, StripeSettings } from "@/lib/api/financial";
+export type { StripeSettings } from "@/lib/api/financial";
+
+/** M-Pesa form state: the wire settings plus the UI's `shortcode` alias for `business_shortcode`. */
+export type MPesaSettings = financialApi.MpesaSettings & { shortcode?: string };
 
 const sameMpesaSettings = (
-  left: financialApi.MPesaSettings,
-  right: financialApi.MPesaSettings,
+  left: MPesaSettings,
+  right: MPesaSettings,
 ) =>
   (left.shortcode ?? left.business_shortcode ?? "") ===
     (right.shortcode ?? right.business_shortcode ?? "") &&
@@ -40,7 +43,7 @@ export function usePaymentGatewaySettings() {
   const [isTesting, setIsTesting] = useState<"mpesa" | "stripe" | null>(null);
   const [loadError, setLoadError] = useState<Error | null>(null);
 
-  const [mpesaSettings, setMpesaSettings] = useState<financialApi.MPesaSettings>({
+  const [mpesaSettings, setMpesaSettings] = useState<MPesaSettings>({
     shortcode: "",
     consumer_key: "",
     consumer_secret: "",
@@ -71,7 +74,7 @@ export function usePaymentGatewaySettings() {
       if (mpesa) {
         // Secrets are write-only. Preserve the UI's legacy `shortcode` field
         // while consuming the safe GET shape's canonical business_shortcode.
-        const legacyShortcode = (mpesa as financialApi.MPesaSettings).shortcode;
+        const legacyShortcode = (mpesa as MPesaSettings).shortcode;
         const normalized = {
           ...mpesa,
           shortcode: legacyShortcode ?? mpesa.business_shortcode ?? "",
@@ -101,7 +104,7 @@ export function usePaymentGatewaySettings() {
     void loadSettings(); // loadSettings catches its own errors
   }, [profile?.tenant_id, loadSettings]);
 
-  const saveMpesaSettings = async (settings: financialApi.MPesaSettings) => {
+  const saveMpesaSettings = async (settings: MPesaSettings) => {
     if (!profile?.tenant_id) {
       toast.error("No tenant found");
       return { success: false };
@@ -149,7 +152,7 @@ export function usePaymentGatewaySettings() {
     }
   };
 
-  const testMpesaConnection = async (settings?: financialApi.MPesaSettings) => {
+  const testMpesaConnection = async (settings?: MPesaSettings) => {
     const settingsToTest = settings || mpesaSettings;
     if (!sameMpesaSettings(settingsToTest, savedMpesaSettings.current)) {
       const message = "Save M-Pesa settings before testing the connection";

@@ -1,47 +1,44 @@
-import { ConflictException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { DEFAULT_CURRENCY } from '../finance/currency-default';
-import {
-  isSupportedCurrencyCode,
-  normalizeCurrencyCode,
-} from '../common/iso-currency';
+import { requireExplicitCurrency } from '../finance/currency-default';
+
+type TenantCurrencyReader = Pick<PrismaService, 'tenants'> | Prisma.TransactionClient;
 
 /**
- * Resolve the school's configured currency for legacy /financial writes.
+ * Resolve the tenant's configured currency for writes that create a money row
+ * with no source record of its own (FR-009, BP-GLOBAL-AC-006).
  *
- * The invoice/payment columns default to KES, but BrightPath tenants span all
- * African markets. Relying on that column default makes a Nigerian tenant's
- * NGN invoice/payment persist as KES, so every displayed amount has the wrong
- * unit even though the numeric value looks plausible.
+ * The configured value is the ONLY source: a missing tenant row, an empty
+ * column or an unsupported code is refused with FINANCE.CURRENCY.UNRESOLVED
+ * (422) — never coalesced to KES or any other compiled-in unit.
+ *
+ * Schools carry no currency column today (schema.prisma model schools); a
+ * school-level configured currency is an open question recorded for feature 19,
+ * so the tenant's configuration is the scope currency until one exists.
  */
 export async function resolveTenantCurrency(
-  prisma: PrismaService,
+  prisma: TenantCurrencyReader,
   tenantId: string,
 ): Promise<string> {
   const tenant = await prisma.tenants.findUnique({
     where: { id: tenantId },
     select: { currency: true },
   });
-  const currency = normalizeCurrencyCode(tenant?.currency || DEFAULT_CURRENCY);
-  if (!isSupportedCurrencyCode(currency)) {
-    throw new ConflictException(
-      'Tenant currency is not a supported ISO 4217 code',
-    );
-  }
-  return currency;
+  return requireExplicitCurrency(tenant?.currency, 'tenant configuration');
 }
 
 /**
- * Invoice-linked payments inherit the invoice unit, never the tenant fallback.
+ * Invoice-linked payments inherit the invoice's own unit, never the tenant's.
  *
- * A legacy NULL invoice currency means the invoices schema default (KES), not
- * the tenant's current currency; changing it here would reinterpret old debt.
+ * A NULL invoice currency is UNRESOLVED, not "KES": the payment is refused
+ * rather than reinterpreting old debt in a unit the invoice never recorded.
+ * Unlinked payments use the (already resolved) tenant currency.
  */
 export function currencyForRecordedPayment(
   invoice: { currency: string | null } | null,
   tenantCurrency: string,
 ): string {
   return invoice
-    ? normalizeCurrencyCode(invoice.currency || DEFAULT_CURRENCY)
-    : normalizeCurrencyCode(tenantCurrency);
+    ? requireExplicitCurrency(invoice.currency, 'invoice')
+    : requireExplicitCurrency(tenantCurrency, 'tenant configuration');
 }

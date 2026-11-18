@@ -208,7 +208,7 @@ export default function GeographicMapView() {
                       cx="50%"
                       cy="50%"
                       outerRadius={100}
-                      label={({ region, count }) => `${region}: ${count}`}
+                      label={({ name, value }) => `${name}: ${value}`}
                     >
                       {data?.regionData.map((entry, index) => (
                         <Cell key={entry.region} fill={COLORS[index % COLORS.length]} />

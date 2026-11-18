@@ -12,6 +12,11 @@ import { TeacherAssignmentsTab } from "@/components/staff/TeacherAssignmentsTab"
 import { useCapabilities } from "@/hooks/useCapabilities";
 import { useSearchParams } from "react-router-dom";
 import Box from "@mui/material/Box";
+import { portalRouteInBuild } from "@/routes/release-profile-routes";
+
+// FR-003 / O-13-1: the departments operations are absent from the release
+// build, so the Departments tab is too (the screen calls /departments only).
+const DEPARTMENTS_IN_BUILD = portalRouteInBuild("/departments");
 
 const Staff = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -105,10 +110,12 @@ const Staff = () => {
               <Box component="span" sx={{ display: { sm: 'inline' } }}>Staff Directory</Box>
               <Box component="span" sx={{ display: { sm: 'none' } }}>Staff</Box>
             </TabsTrigger>
-            <TabsTrigger value="departments" sx={{ flex: 1 }}>
-              <Box component="span" sx={{ display: { sm: 'inline' } }}>Departments</Box>
-              <Box component="span" sx={{ display: { sm: 'none' } }}>Depts</Box>
-            </TabsTrigger>
+            {DEPARTMENTS_IN_BUILD && (
+              <TabsTrigger value="departments" sx={{ flex: 1 }}>
+                <Box component="span" sx={{ display: { sm: 'inline' } }}>Departments</Box>
+                <Box component="span" sx={{ display: { sm: 'none' } }}>Depts</Box>
+              </TabsTrigger>
+            )}
             <TabsTrigger value="assignments" sx={{ flex: 1 }}>
               <Box component="span" sx={{ display: { sm: 'inline' } }}>Teacher Assignments</Box>
               <Box component="span" sx={{ display: { sm: 'none' } }}>Assign</Box>
@@ -122,9 +129,11 @@ const Staff = () => {
             />
           </TabsContent>
 
-          <TabsContent value="departments">
-            <DepartmentsTab />
-          </TabsContent>
+          {DEPARTMENTS_IN_BUILD && (
+            <TabsContent value="departments">
+              <DepartmentsTab />
+            </TabsContent>
+          )}
 
           <TabsContent value="assignments">
             <TeacherAssignmentsTab />

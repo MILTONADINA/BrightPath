@@ -13,6 +13,11 @@ enum SyncStatus {
   indeterminate,
 }
 
+/// LEGACY queue label only (file uploads, chat messages). FR-020 retires the
+/// timestamp/server-wins/client-wins modes: catalogue mutations are typed
+/// intents (core/offline/intent/) whose conflicts are recorded CONFLICTED for
+/// the conflict UI. New operations default to [manual]; the three retired
+/// values remain only until their last readers are migrated (wiring note).
 enum ConflictStrategy { lastWriteWins, serverWins, clientWins, manual }
 
 class SyncOperation {
@@ -43,6 +48,11 @@ class SyncOperation {
   /// server-derived fields like clinic.attended_by / round.officer_id). Empty
   /// string for ops created before this field existed (legacy / migration).
   final String userId;
+
+  /// ADR-006 leaf school (`organization_id`) the record is bound to; feature
+  /// 27 FR-005. Empty only for records that predate the binding, which are
+  /// never replayed automatically (they move to attention).
+  final String organizationId;
 
   String? lastError;
 
@@ -89,7 +99,8 @@ class SyncOperation {
     required this.data,
     required this.tenantId,
     this.userId = '',
-    this.conflictStrategy = ConflictStrategy.lastWriteWins,
+    this.organizationId = '',
+    this.conflictStrategy = ConflictStrategy.manual,
     this.retries = 0,
     this.status = SyncStatus.pending,
     this.superseded = false,
@@ -120,6 +131,7 @@ class SyncOperation {
     ConflictStrategy? conflictStrategy,
     String? tenantId,
     String? userId,
+    String? organizationId,
     String? lastError,
     int? lastAttemptAt,
     int? connectivityRetryNotBeforeAt,
@@ -136,6 +148,7 @@ class SyncOperation {
       data: data ?? this.data,
       tenantId: tenantId ?? this.tenantId,
       userId: userId ?? this.userId,
+      organizationId: organizationId ?? this.organizationId,
       conflictStrategy: conflictStrategy ?? this.conflictStrategy,
       retries: retries ?? this.retries,
       status: status ?? this.status,

@@ -1,17 +1,19 @@
 import { NotFoundException } from '@nestjs/common';
 import { PlatformWebhookTestService } from './platform-webhook-test.service';
 import { PlatformSettingsJsonService } from './platform-settings-json.service';
-import * as ssrf from '../common/ssrf-guard';
+import * as transport from '../queues/provider-webhook-delivery.helper';
 
-jest.mock('../common/ssrf-guard', () => ({
-  assertSafeFetchUrl: jest.fn(),
+jest.mock('../queues/provider-webhook-delivery.helper', () => ({
+  resolveAndVet: jest.fn(),
+  pinnedHttpsPost: jest.fn(),
+  systemWebhookResolver: jest.fn(),
 }));
 
 describe('PlatformWebhookTestService', () => {
   let service: PlatformWebhookTestService;
   let settingsJson: { getValue: jest.Mock; setValue: jest.Mock };
-  const assertSafeFetchUrl = ssrf.assertSafeFetchUrl as jest.Mock;
-  const fetchMock = jest.fn();
+  const resolveAndVet = transport.resolveAndVet as jest.Mock;
+  const fetchMock = transport.pinnedHttpsPost as jest.Mock;
 
   const webhook = {
     id: 'wh-1',
@@ -29,9 +31,13 @@ describe('PlatformWebhookTestService', () => {
     service = new PlatformWebhookTestService(
       settingsJson as unknown as PlatformSettingsJsonService,
     );
-    assertSafeFetchUrl.mockReset().mockResolvedValue(new URL(webhook.url));
+    resolveAndVet.mockReset().mockResolvedValue({
+      allow: true,
+      hostname: 'hooks.example.com',
+      vettedAddress: '93.184.216.34',
+      family: 4,
+    });
     fetchMock.mockReset();
-    (global as { fetch: unknown }).fetch = fetchMock;
   });
 
   it('throws NotFound when the webhook id is not in the tenant config', async () => {
@@ -51,16 +57,16 @@ describe('PlatformWebhookTestService', () => {
 
   it('signs the payload and reports a real 2xx as success, resetting failure_count', async () => {
     settingsJson.getValue.mockResolvedValue([{ ...webhook, failure_count: 3 }]);
-    fetchMock.mockResolvedValue({ ok: true, status: 200 });
+    fetchMock.mockResolvedValue({ kind: 'response', status: 200 });
 
     const result = await service.testWebhook('t-1', 'wh-1');
 
     expect(result.ok).toBe(true);
     expect(result.status).toBe(200);
-    expect(assertSafeFetchUrl).toHaveBeenCalledWith(webhook.url);
-    const [, init] = fetchMock.mock.calls[0];
-    expect(init.method).toBe('POST');
-    expect(init.redirect).toBe('manual');
+    expect(resolveAndVet).toHaveBeenCalledWith(webhook.url, expect.any(Function), false);
+    const [init] = fetchMock.mock.calls[0];
+    // Feature 76 FR-004: the connection is pinned to the address vetted for this probe.
+    expect(init.vettedAddress).toBe('93.184.216.34');
     expect(init.headers['x-brightpath-signature']).toMatch(/^sha256=/);
     // persisted outcome resets failure_count and records success
     const [, , saved] = settingsJson.setValue.mock.calls[0];
@@ -73,15 +79,15 @@ describe('PlatformWebhookTestService', () => {
     settingsJson.getValue.mockResolvedValue([
       { ...webhook, secret: undefined },
     ]);
-    fetchMock.mockResolvedValue({ ok: true, status: 204 });
+    fetchMock.mockResolvedValue({ kind: 'response', status: 204 });
     await service.testWebhook('t-1', 'wh-1');
-    const [, init] = fetchMock.mock.calls[0];
+    const [init] = fetchMock.mock.calls[0];
     expect(init.headers['x-brightpath-signature']).toBeUndefined();
   });
 
   it('reports a non-2xx response as failure and bumps failure_count', async () => {
     settingsJson.getValue.mockResolvedValue([{ ...webhook, failure_count: 1 }]);
-    fetchMock.mockResolvedValue({ ok: false, status: 502 });
+    fetchMock.mockResolvedValue({ kind: 'response', status: 502 });
 
     const result = await service.testWebhook('t-1', 'wh-1');
 
@@ -95,7 +101,7 @@ describe('PlatformWebhookTestService', () => {
 
   it('does NOT call fetch when the SSRF guard rejects the URL', async () => {
     settingsJson.getValue.mockResolvedValue([webhook]);
-    assertSafeFetchUrl.mockRejectedValue(new Error('Blocked URL: private'));
+    resolveAndVet.mockResolvedValue({ allow: false, reason: 'non_public_address' });
 
     const result = await service.testWebhook('t-1', 'wh-1');
 
@@ -106,22 +112,20 @@ describe('PlatformWebhookTestService', () => {
     expect(saved[0].last_status).toBe('failed');
   });
 
-  it('reports a timeout (AbortError) as a failure', async () => {
+  it('reports a timeout as indeterminate, not a definite failure (feature 76 FR-007)', async () => {
     settingsJson.getValue.mockResolvedValue([webhook]);
-    const abortErr = Object.assign(new Error('aborted'), {
-      name: 'AbortError',
-    });
-    fetchMock.mockRejectedValue(abortErr);
+    fetchMock.mockResolvedValue({ kind: 'timeout' });
 
     const result = await service.testWebhook('t-1', 'wh-1');
 
     expect(result.ok).toBe(false);
+    expect(result.indeterminate).toBe(true);
     expect(result.error).toContain('No response within');
   });
 
   it('reports a connection error as a failure', async () => {
     settingsJson.getValue.mockResolvedValue([webhook]);
-    fetchMock.mockRejectedValue(new Error('ECONNREFUSED'));
+    fetchMock.mockResolvedValue({ kind: 'connection_error' });
 
     const result = await service.testWebhook('t-1', 'wh-1');
 

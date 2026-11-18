@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/auth/auth_compliance_api.dart';
 import '../../../core/auth/auth_service.dart';
+import '../typed_failure_messages.dart';
+import 'login_screen_components.dart';
 
 String? validateCompliancePassword(String? value) {
   final password = value ?? '';
@@ -56,7 +58,14 @@ class _PasswordChangeRequiredScreenState
           .changeRequiredPassword(_password.text);
       await ref.read(authProvider.notifier).refreshIdentityAfterCompliance();
     } catch (error) {
-      if (mounted) setState(() => _error = '$error');
+      if (mounted) {
+        setState(
+          () => _error = authFailureMessage(
+            error,
+            AuthFailureContext.passwordChange,
+          ),
+        );
+      }
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -103,7 +112,7 @@ class _PasswordChangeRequiredScreenState
                     ),
                     const SizedBox(height: 24),
                     if (_error != null) ...[
-                      Text(_error!, style: const TextStyle(color: Colors.red)),
+                      LoginErrorBanner(message: _error!),
                       const SizedBox(height: 12),
                     ],
                     TextFormField(
@@ -128,8 +137,9 @@ class _PasswordChangeRequiredScreenState
                       key: const ValueKey('required-password-confirmation'),
                       controller: _confirmation,
                       obscureText: _obscure,
-                      decoration:
-                          const InputDecoration(labelText: 'Confirm password'),
+                      decoration: const InputDecoration(
+                        labelText: 'Confirm password',
+                      ),
                       validator: (value) => value == _password.text
                           ? null
                           : 'Passwords do not match',
@@ -137,6 +147,9 @@ class _PasswordChangeRequiredScreenState
                     ),
                     const SizedBox(height: 24),
                     FilledButton(
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size.fromHeight(48),
+                      ),
                       onPressed: _saving ? null : _submit,
                       child: _saving
                           ? const SizedBox.square(

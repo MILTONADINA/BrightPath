@@ -4,7 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { SubscriptionCacheService } from '../subscriptions/subscription-cache.service';
+import { SlugClaimService } from './tenant-lifecycle/slug-claim.service';
 import { assignPlatformHod } from './platform-hod-audit-assignment.helper';
 import {
   assertDepartmentInScope,
@@ -159,28 +159,38 @@ describe('platform JSON settings concurrency edges', () => {
 });
 
 describe('platform tenant update allowlist edges', () => {
-  it('forwards domain, plan, and country fields without accepting phantom columns', async () => {
-    const update = jest.fn().mockResolvedValue({ id: 'tenant-1' });
-    const service = new PlatformTenantsService(
+  const makeService = (update: jest.Mock) =>
+    new PlatformTenantsService(
       { tenants: { update } } as unknown as PrismaService,
-      {
-        invalidateTenantCache: jest.fn(),
-      } as unknown as SubscriptionCacheService,
+      {} as SlugClaimService,
     );
+
+  it('forwards only name and country fields, never phantom columns', async () => {
+    const update = jest.fn().mockResolvedValue({ id: 'tenant-1' });
     await expect(
-      service.updateTenant('tenant-1', {
-        domain: 'school.example.org',
-        subscription_tier: 'growth',
+      makeService(update).updateTenant('tenant-1', {
+        name: 'Renamed',
         country_code: 'KE',
-      }),
+        phantom: 'x',
+      } as unknown as { name?: string; country_code?: string }),
     ).resolves.toEqual({ id: 'tenant-1' });
     expect(update).toHaveBeenCalledWith({
       where: { id: 'tenant-1' },
-      data: {
-        domain: 'school.example.org',
-        subscription_tier: 'growth',
-        country_code: 'KE',
-      },
+      data: { name: 'Renamed', country_code: 'KE' },
     });
+  });
+
+  it.each([
+    [{ domain: 'school.example.org' }],
+    [{ subscription_tier: 'growth' }],
+  ])('feature 36 FR-021/FR-006: refuses a direct %j write and writes nothing', async (field) => {
+    const update = jest.fn();
+    await expect(
+      makeService(update).updateTenant('tenant-1', {
+        ...field,
+        country_code: 'KE',
+      } as unknown as { country_code?: string }),
+    ).rejects.toMatchObject({ code: 'PLATFORM.OPERATION.RETIRED' });
+    expect(update).not.toHaveBeenCalled();
   });
 });

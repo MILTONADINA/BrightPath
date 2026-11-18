@@ -1,6 +1,6 @@
 import type { PlanCode, PlanDefinition } from "./planMatrix";
 
-export const GROUP_PLANS: Partial<Record<PlanCode, PlanDefinition>> = {
+export const GROUP_PLANS: Record<Extract<PlanCode, `group-${string}`>, PlanDefinition> = {
   // ========== GROUP PLANS ==========
 
   "group-core": {

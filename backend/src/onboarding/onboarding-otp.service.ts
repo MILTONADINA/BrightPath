@@ -7,7 +7,10 @@ import {
   type OnboardingOtpActor,
   resolveOnboardingOtpOwnership,
 } from './onboarding-otp-ownership.helper';
-import { hashOnboardingOtpCode } from './onboarding-otp-code.helper';
+import {
+  hashOnboardingOtpCode,
+  matchesOnboardingOtpCode,
+} from './onboarding-otp-code.helper';
 import { consumeOnboardingOtpChallenge } from './onboarding-otp-consume.helper';
 import type { OnboardingListQueryDto } from './dto/list-query.dto';
 import { findOnboardingStatePage } from './onboarding-state-page.helper';
@@ -141,12 +144,11 @@ export class OnboardingOtpService {
     });
 
     if (!record) return { success: false, error: 'Invalid verification ID' };
-    const digest = hashOnboardingOtpCode(code);
     // Idempotent re-verify must STILL require the correct code — a blanket
     // success on any verified row let anyone holding the verificationId "verify"
     // with an arbitrary code (OTP replay). Mirror AuthVerificationService.verify.
     if (record.verified)
-      return record.code === digest
+      return matchesOnboardingOtpCode(record.code, code)
         ? { success: true }
         : { success: false, error: 'Invalid code' };
     if (record.expires_at < new Date())
@@ -163,7 +165,7 @@ export class OnboardingOtpService {
         error: 'Too many attempts. Please request a new code.',
       };
     }
-    if (record.code !== digest)
+    if (!matchesOnboardingOtpCode(record.code, code))
       return { success: false, error: 'Invalid code' };
 
     // INV-CONC-023: the consume predicate rechecks unused and unexpired state.

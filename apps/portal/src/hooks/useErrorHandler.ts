@@ -2,7 +2,7 @@ import { useCallback } from "react";
 import { ErrorHandler, TypedAppError } from "@/lib/error-handler";
 import { useNavigate } from "react-router-dom";
 import { logger } from "@/lib/logger";
-import * as authApi from "@/lib/api/auth";
+import { currentWebSessionPrincipal, webSessionStatus } from "@/lib/api/auth/web-session";
 
 export function useErrorHandler() {
   const navigate = useNavigate();
@@ -23,9 +23,9 @@ export function useErrorHandler() {
       let userId: string | undefined;
       let tenantId: string | undefined;
       try {
-        const userProfile = await authApi.fetchCurrentUser();
-        userId = userProfile?.id;
-        tenantId = userProfile?.tenant_id;
+        const principal = currentWebSessionPrincipal() ?? (await webSessionStatus());
+        userId = principal?.userId;
+        tenantId = principal?.tenantId ?? undefined;
       } catch {
         // Silently handle auth/profile fetch errors
         import("@/lib/production-logger")

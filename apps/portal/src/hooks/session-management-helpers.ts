@@ -41,11 +41,13 @@ export const DEFAULT_SESSION_SETTINGS: SessionSettings = {
 // Device Detection Utilities
 // ============================================
 
-export function parseUserAgent(ua?: string): { device: string; browser: string; os: string } {
+export type SessionDeviceType = NonNullable<Session["device_type"]>;
+
+export function parseUserAgent(ua?: string): { device: SessionDeviceType; browser: string; os: string } {
   if (!ua) return { device: "unknown", browser: "Unknown", os: "Unknown" };
-  const match = (pairs: [RegExp, string][], fallback: string) =>
+  const match = <T extends string>(pairs: [RegExp, T][], fallback: T): T =>
     pairs.find(([re]) => re.test(ua))?.[1] ?? fallback;
-  const device = match(
+  const device = match<SessionDeviceType>(
     [
       [/tablet|ipad/i, "tablet"],
       [/mobile|mobi|android|iphone/i, "mobile"],

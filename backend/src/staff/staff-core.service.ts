@@ -14,9 +14,17 @@ import { CreateStaffDto } from './dto/create-staff.dto';
 import { StaffCoreCrudService } from './staff-core-crud.service';
 import { generateStaffNumber } from './staff-number.util';
 import { rollbackProvisionedAuthUser } from '../common/auth-user-rollback.helper';
-import { assertInviterCanGrant } from '../onboarding/invitation-role-ceiling';
-import { createStaffDatabaseRows } from './staff-core-create.helper';
-import { resolveStaffProvisioningContext } from './staff-provisioning-context.helper';
+import {
+  assertStaffHireDatePresent,
+  createStaffDatabaseRows,
+} from './staff-core-create.helper';
+import * as directory from './staff-directory-select';
+import {
+  type StaffRecordUpdateArgs,
+  updateStaffRecord,
+} from './staff-update.helper';
+import { StaffSeatReservation } from './staff-seat-reservation.helper';
+import * as provisioning from './staff-provisioning-context.helper';
 import {
   BackendProvisioningPending,
   beginBackendProvisioningSaga,
@@ -32,6 +40,7 @@ export class StaffCoreService {
     @Inject('SUPABASE_CLIENT') private supabase: SupabaseClient,
     @Inject(forwardRef(() => AuditService)) private auditService: AuditService,
     private crudService: StaffCoreCrudService,
+    private seats: StaffSeatReservation,
   ) {}
 
   async create(
@@ -39,24 +48,16 @@ export class StaffCoreService {
     creatorId: string,
     tenantId?: string,
     operationId = '',
+    authorizingRoles?: readonly string[],
   ) {
-    const context = await resolveStaffProvisioningContext(
+    assertStaffHireDatePresent(createStaffDto);
+    // School scope + role ceiling from the issuing route's own @Roles rows
+    // (SEC-F5-REV), before any invitation needs compensation.
+    const context = await provisioning.resolveAuthorizedStaffProvisioning(
       this.prisma,
-      creatorId,
-      tenantId,
-      createStaffDto.organizationId,
+      { creatorId, tenantId, dto: createStaffDto, authorizingRoles },
     );
     tenantId = context.tenantId;
-
-    // Authorization is deterministic and tenant-scoped, so reject an excessive
-    // role before Supabase sends any invitation that would need compensation.
-    await assertInviterCanGrant(
-      this.prisma,
-      tenantId,
-      creatorId,
-      createStaffDto.role,
-      context.organizationId,
-    );
 
     const requestedStaffNumber = createStaffDto.staffNumber?.trim() || null;
     const staffNumber = requestedStaffNumber || generateStaffNumber();
@@ -70,7 +71,7 @@ export class StaffCoreService {
       organizationId: context.organizationId,
       source: 'backend-staff-create',
       frontendUrl: process.env.FRONTEND_URL ?? '',
-      expectedResources: ['profile', 'public_user', 'role', 'staff'],
+      expectedResources: ['profile', 'public_user', 'staff'],
       // A fallback number is generated only after the pre-effect reservation.
       // It is not caller intent: including its randomness in the fingerprint
       // would make a retry of the same operation conflict with its own attempt.
@@ -84,15 +85,13 @@ export class StaffCoreService {
       throw new ConflictException('Completed staff provisioning is incomplete');
     }
     const saga = begun.saga;
-    const identity = await inviteProvisionedIdentity(
-      this.prisma,
-      this.supabase,
-      saga,
-      {
+    // FR-002: hold the seat before the provider effect; a denial sends no invite.
+    const seatReservationId = await this.seats.holdOrCloseSaga(context.tenantId, saga);
+    const identity = await this.seats.guardEffect(context.tenantId, seatReservationId, saga.id, () =>
+      inviteProvisionedIdentity(this.prisma, this.supabase, saga, {
         full_name: createStaffDto.fullName,
-        tenant_id: tenantId,
-        role: createStaffDto.role,
-      },
+        tenant_id: context.tenantId,
+      }),
     );
     const userId = identity.user.id;
     // Completion mutates the in-memory saga after its UPDATE succeeds inside
@@ -117,6 +116,7 @@ export class StaffCoreService {
           organizationId: context.organizationId,
           userId,
           staffNumber,
+          seatReservationId,
         });
         const completion = await completeBackendProvisioningSaga(
           tx,
@@ -138,6 +138,9 @@ export class StaffCoreService {
         throw new InternalServerErrorException(
           'Failed to create staff records and auth rollback could not be confirmed',
         );
+      } finally {
+        // FR-002: release only on saga proof of 'failed'; ambiguity keeps the hold.
+        await this.seats.settleQuietly(context.tenantId, seatReservationId, saga.id);
       }
       // A deliberately-thrown HttpException (e.g. NotFound 'Tenant has no
       // organization defined', or a validation 400) already carries the correct
@@ -168,19 +171,21 @@ export class StaffCoreService {
     return this.crudService.getStats(...args);
   }
 
-  findAll(params: Parameters<StaffCoreCrudService['findAll']>[0]) {
-    return this.crudService.findAll(params);
+  // FR-017/FR-014: minimized directory projection, capped, with completeness.
+  findAll(params: directory.StaffDirectoryQuery) {
+    return directory.findStaffDirectoryPage(this.prisma, params);
   }
 
-  findOne(...args: Parameters<StaffCoreCrudService['findOne']>) {
-    return this.crudService.findOne(...args);
+  findOne(...args: directory.StaffDirectoryRecordArgs) {
+    return directory.findStaffDirectoryRecord(this.prisma, ...args);
   }
 
-  update(...args: Parameters<StaffCoreCrudService['update']>) {
-    return this.crudService.update(...args);
+  /** FR-017: data-class check before any write; update + audit in one tx. */
+  update(...args: StaffRecordUpdateArgs) {
+    return updateStaffRecord(this.prisma, ...args);
   }
 
-  remove(id: string, tenantId: string, actorUserId: string) {
-    return this.crudService.remove(id, tenantId, actorUserId);
+  remove(...args: Parameters<StaffCoreCrudService['remove']>) {
+    return this.crudService.remove(...args);
   }
 }

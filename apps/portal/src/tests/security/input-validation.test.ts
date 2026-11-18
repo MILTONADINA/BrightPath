@@ -204,12 +204,11 @@ describe('sanitizeUrl — protocol allowlist', () => {
 });
 
 describe('sanitizeHtml / sanitizeString — free text that reaches the DOM', () => {
-  it.each(XSS_PAYLOADS)('strips the executable parts of %s', (payload) => {
+  // Feature 79 FR-006/FR-007: free text is kept as text and encoded by React
+  // on render; no single-regex strip. Only control characters are removed.
+  it.each(XSS_PAYLOADS)('keeps %s as inert text', (payload) => {
     for (const cleaned of [sanitizeHtml(payload), sanitizeString(payload)]) {
-      expect(cleaned).not.toContain('<');
-      expect(cleaned).not.toContain('>');
-      expect(cleaned).not.toMatch(/javascript:/i);
-      expect(cleaned).not.toMatch(/\bon\w+=/i);
+      expect(cleaned).toBe(payload.trim());
     }
   });
 

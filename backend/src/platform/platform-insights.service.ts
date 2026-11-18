@@ -83,7 +83,8 @@ export class PlatformInsightsService {
     user_agent: string | null;
     created_at: Date;
   }) {
-    const changes = (r.changes ?? null) as Record<string, unknown> | null;
+    // Feature 37 FR-001/FR-002: metadata only; the operator never receives a
+    // payload, IP address or user agent (fields kept null for the contract).
     return {
       id: r.id,
       tenant_id: r.tenant_id,
@@ -91,11 +92,11 @@ export class PlatformInsightsService {
       action: r.action,
       entity_type: r.resource_type ?? null,
       entity_id: r.resource_id,
-      old_values: (changes?.old as Record<string, unknown>) ?? null,
-      new_values: (changes?.new as Record<string, unknown>) ?? null,
-      metadata: changes,
-      ip_address: r.ip_address,
-      user_agent: r.user_agent,
+      old_values: null,
+      new_values: null,
+      metadata: null,
+      ip_address: null,
+      user_agent: null,
       created_at:
         r.created_at instanceof Date
           ? r.created_at.toISOString()

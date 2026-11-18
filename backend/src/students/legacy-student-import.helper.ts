@@ -15,8 +15,9 @@ export function buildLegacyStudentCreateDto(
 
   return {
     first_name: nameParts[0] || 'Student',
-    last_name:
-      nameParts.length > 1 ? nameParts.slice(1).join(' ') : admissionNumber,
+    // FR-016: a single-part name keeps an empty family part; the admission
+    // number is never fabricated into a surname.
+    last_name: nameParts.length > 1 ? nameParts.slice(1).join(' ') : '',
     admission_number: admissionNumber,
     date_of_birth: dto.date_of_birth,
     gender: dto.gender,

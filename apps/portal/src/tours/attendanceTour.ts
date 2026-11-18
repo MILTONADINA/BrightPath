@@ -22,14 +22,14 @@ export const attendanceTour: TourDefinition = {
       target: "[data-tour='attendance-actions']",
       title: "Mark Attendance",
       description:
-        "Tap Present, Absent, or Late for each student. You can also use 'Mark All Present' for quick entry and then adjust individual students.",
+        "Every student starts unmarked. Choose a status for each student deliberately; you can change it or clear it back to unmarked before you save.",
       placement: "left",
     },
     {
       target: "[data-tour='attendance-submit']",
       title: "Save & Submit",
       description:
-        "Once you are done, hit Save to record attendance. Saved records sync automatically — even offline, they will upload when connectivity returns.",
+        "Save is available once every student is marked. Saving needs a connection; nothing is queued while you are offline.",
       placement: "top",
     },
   ],

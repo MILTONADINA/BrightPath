@@ -16,6 +16,34 @@
 
 **Deferred (need translators):** sw, ar (portal has full key-parity placeholders; Flutter has en/fr/sw/ar scaffolding), and ha/yo/am (portal key-parity present, Flutter scaffolding absent). Not blocking the en+fr launch.
 
+### Per-language release status (feature 11, 2026-11-12)
+
+Key coverage above counts translated strings. It is **not** a language status
+and it enables nothing. Feature 11 (`features/feature-11-country-profiles.md`,
+Assumptions and Documentation & Support) tracks each language as one of three
+statuses:
+
+- `candidate`: named in discovery (BLUEPRINT.md 12.3) only;
+- `reviewed`: a country profile plus human review evidence exist;
+- `enabled`: admitted by the signed release profile (ADR-007, still PROPOSED).
+
+| Language | BCP 47 | Status | Reviewed evidence | Enabled by release profile |
+|----------|--------|--------|-------------------|----------------------------|
+| English | `en` | candidate | none recorded | no |
+| French | `fr` | candidate | none recorded | no |
+| Swahili | `sw` | candidate | none recorded | no |
+| Arabic | `ar` | candidate | none recorded | no |
+| Hausa | `ha` | candidate | none recorded | no |
+| Yoruba | `yo` | candidate | none recorded | no |
+| Amharic | `am` | candidate | none recorded | no |
+
+**No language is enabled.** FIRST_SCHOOL_PORTAL_V1 plans English only for the
+first school's single country, but even English stays `candidate` until its
+profile and human review evidence are recorded and a signed release profile
+admits it. The form and location of language review evidence are not yet
+specified (open question). The "active scope" wording above
+describes translation work, not availability.
+
 ### Original 7-language snapshot (historical, 2026-05-28 AM)
 
 | Surface | Locales present | Coverage | Status |

@@ -21,6 +21,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useTransportVehicles, useTransportRoutes, useCreateRoute } from "@/hooks/useTransport";
 import Box from "@mui/material/Box";
+import { RouteVersionsDialog } from "./custody/RouteVersionsDialog";
 
 interface TransportRoute { 
   id: string; 
@@ -48,6 +49,7 @@ interface CreateRoutePayload {
 export default function TransportRouteManagement() {
   const [showCreateDialog, setShowCreateDialog] = useState(false);
   const [newRoute, setNewRoute] = useState({ name: "", description: "" });
+  const [versionsFor, setVersionsFor] = useState<{ id: string; name: string } | null>(null);
 
   const { data: routes, isLoading: routesLoading, error: routeError } = useTransportRoutes();
   const { data: vehicles, isLoading: vehiclesLoading, error: vehicleError } = useTransportVehicles();
@@ -145,6 +147,7 @@ export default function TransportRouteManagement() {
                   <TableHead>Distance</TableHead>
                   <TableHead>Duration</TableHead>
                   <TableHead sx={{ textAlign: 'center' }}>Status</TableHead>
+                  <TableHead>Versions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -158,6 +161,9 @@ export default function TransportRouteManagement() {
                       <Badge variant={r.is_active ? "default" : "secondary"}>
                         {r.is_active ? "Active" : "Inactive"}
                       </Badge>
+                    </TableCell>
+                    <TableCell>
+                      <Button variant="outline" onClick={() => setVersionsFor({ id: r.id, name: r.name || r.route_name || "Route" })}>Versions</Button>
                     </TableCell>
                   </TableRow>
                 ))}
@@ -241,6 +247,9 @@ export default function TransportRouteManagement() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      {versionsFor && (
+        <RouteVersionsDialog routeId={versionsFor.id} routeName={versionsFor.name} open onClose={() => setVersionsFor(null)} />
+      )}
     </Box>
   );
 }

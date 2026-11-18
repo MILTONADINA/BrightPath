@@ -1,3 +1,5 @@
+import { registerForEventTx as f49RegisterForEventTx } from './alumni-registration.helper';
+import { nextSettlementStep as f49NextSettlementStep } from '../alumni-outcomes/alumni-restriction.helper';
 import { Test, TestingModule } from '@nestjs/testing';
 import { AlumniEventsService } from './alumni-events.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -16,9 +18,10 @@ describe('AlumniEventsService — @db.Date upcoming boundary', () => {
         count: jest.fn().mockResolvedValue(0),
       },
       alumni: { count: jest.fn().mockResolvedValue(0) },
-      alumni_contributions: {
-        aggregate: jest.fn().mockResolvedValue({ _sum: {}, _count: 0 }),
-        groupBy: jest.fn().mockResolvedValue([]),
+      // FR-006: overview totals read the contribution-family finance index.
+      alumni_contribution_families: {
+        findMany: jest.fn().mockResolvedValue([]),
+        count: jest.fn().mockResolvedValue(0),
       },
       tenants: {
         findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }),
@@ -95,14 +98,38 @@ describe('AlumniEventsService — @db.Date upcoming boundary', () => {
   });
 
   it('feature-44 FR-006 / US-44.3: overview totals sum only finance-proved settled contributions, never LEGACY_UNVERIFIED claims', async () => {
-    await service.getAlumniStats(T, TENANT_WIDE);
-    const totalsCall = prisma.alumni_contributions.groupBy.mock.calls.at(-1)[0];
-    expect(totalsCall.by).toEqual(['currency']);
-    expect(totalsCall.where).toMatchObject({
-      tenant_id: T,
-      alumni_contribution_families: {
-        is: { family: 'finance', state: 'RECEIVED_SETTLED' },
+    prisma.alumni_contribution_families.findMany.mockResolvedValueOnce([
+      {
+        id: 'f-1',
+        finance_settlement_id: 's-1',
+        restricted_allocation_id: null,
+        mandate_id: null,
+        correction_id: null,
       },
+    ]);
+    prisma.alumni_contribution_families.count.mockResolvedValueOnce(1);
+    const stats = await service.getAlumniStats(T, TENANT_WIDE);
+    // Only settled finance families are scanned; legacy rows are only counted.
+    expect(
+      prisma.alumni_contribution_families.findMany.mock.calls.at(-1)[0].where,
+    ).toEqual({
+      tenant_id: T,
+      family: 'finance',
+      state: 'RECEIVED_SETTLED',
+      leaf_organization_id: { not: null },
+    });
+    expect(
+      prisma.alumni_contribution_families.count.mock.calls.at(-1)[0].where,
+    ).toEqual({ tenant_id: T, family: 'LEGACY_UNVERIFIED' });
+    // The finance port is unconfigured in this build: nothing is proved, so
+    // nothing is summed and both claims are reported as unproved.
+    expect(stats).toMatchObject({
+      totalContributions: 0,
+      totalContributionAmount: '0.00',
+      contributionCurrency: null,
+      mixedCurrency: false,
+      contributionAmountsByCurrency: [],
+      contributionUnprovedCount: 2,
     });
   });
 });
@@ -159,7 +186,6 @@ function makeDb(rows: Row[]) {
           alumni_id: data.alumni_id,
           contribution_type: data.contribution_type,
           description: data.description,
-          amount: data.amount ?? null,
           contribution_date: data.contribution_date ?? DB_TODAY,
           currency: data.currency ?? null,
           purpose: data.purpose ?? null,
@@ -203,7 +229,6 @@ function kesGift(overrides: Row = {}): Row {
     alumni_id: ALUMNI,
     contribution_type: 'financial',
     description: 'FIXTURE library fund gift',
-    amount: 100,
     contribution_date: GIFT_DATE,
     currency: 'KES',
     purpose: null,
@@ -220,7 +245,6 @@ function kesPayload(overrides: Row = {}): any {
     alumni_id: ALUMNI,
     contribution_type: 'financial',
     description: 'FIXTURE library fund gift',
-    amount: 100,
     contribution_date: GIFT_DATE,
     currency: 'KES',
     ...overrides,
@@ -253,7 +277,6 @@ describe('AlumniEventsService.addContribution — donation idempotency', () => {
     const db = makeDb([
       kesGift({
         id: 'fixture-in-kind-desks',
-        amount: null,
         currency: null,
         contribution_type: 'in_kind',
         description: 'FIXTURE in-kind: 40 desks',
@@ -263,7 +286,6 @@ describe('AlumniEventsService.addContribution — donation idempotency', () => {
 
     const result: any = await service.addContribution(
       kesPayload({
-        amount: undefined,
         currency: undefined,
         contribution_type: 'in_kind',
         description: 'FIXTURE in-kind: 12 laptops',
@@ -440,5 +462,48 @@ describe('AlumniEventsService.addContribution — donation idempotency', () => {
       'Alumni not found',
     );
     expect(db.tx.alumni_contributions.create).not.toHaveBeenCalled();
+  });
+});
+
+describe('BPB-ALUMNI-OUTCOMES-INTERNATIONAL primitive', () => {
+  it('BP-BLUEPRINT-0733-AC-001 races event capacity and retains one authorized reservation with an explicit conflict and no fabricated attendance', async () => {
+    // A serialized double: each transaction sees the rows committed before it.
+    const rows: Array<{ id: string; alumni_id: string; event_id: string; attendance_status: string; tenant_id?: string }> = [];
+    const tx = {
+      alumni_event_registrations: {
+        findFirst: jest.fn(async ({ where }: { where: { alumni_id: string; event_id: string } }) =>
+          rows.find((r) => r.alumni_id === where.alumni_id && r.event_id === where.event_id) ?? null,
+        ),
+        count: jest.fn(async ({ where }: { where: { event_id: string } }) =>
+          rows.filter((r) => r.event_id === where.event_id && r.attendance_status !== 'cancelled').length,
+        ),
+        create: jest.fn(async ({ data }: { data: { alumni_id: string; event_id: string; tenant_id: string; attendance_status: string } }) => {
+          const row = { id: `reg-${rows.length + 1}`, ...data };
+          rows.push(row);
+          return row;
+        }),
+        update: jest.fn(),
+      },
+    };
+    const attempt = (alumniId: string) =>
+      f49RegisterForEventTx(tx as never, { alumniId, eventId: 'ev-1', tenantId: 't-1', maxAttendees: 1 });
+    // The caller runs each registration in a Serializable transaction, so the
+    // racing second transaction observes the first one's committed row.
+    const outcomes: Array<'OK' | { getStatus(): number }> = [];
+    for (const alumniId of ['al-1', 'al-2']) {
+      outcomes.push(await attempt(alumniId).then(() => 'OK' as const, (e: { getStatus(): number }) => e));
+    }
+    expect(outcomes[0]).toBe('OK');
+    expect(outcomes[1]).toMatchObject({
+      code: 'ALUMNI.EVENT.CAPACITY_CONFLICT',
+      details: { state: 'CONFLICT', attendance_recorded: false },
+    });
+    expect((outcomes[1] as { getStatus(): number }).getStatus()).toBe(409);
+    // Exactly one reservation retained; the loser fabricated no attendance row.
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ alumni_id: 'al-1', attendance_status: 'registered', tenant_id: 't-1' });
+    expect(rows.some((r) => r.attendance_status === 'attended')).toBe(false);
+    // A retry of the retained reservation returns it; it is never created twice.
+    expect(f49NextSettlementStep({ state: 'CONFLICT', retained_operation_id: rows[0].id })).toBe('RETURN_EXISTING');
   });
 });

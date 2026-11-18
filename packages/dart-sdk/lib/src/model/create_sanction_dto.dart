@@ -14,8 +14,9 @@ part 'create_sanction_dto.g.dart';
 /// * [incidentId] - Related incident ID
 /// * [studentId] - Student ID
 /// * [sanctionType] - Type of sanction
+/// * [approvalReference] - FR-016: approval reference of the named human applying this sanction
+/// * [approverUserId] - US-60.5: the named human who approves this sanction; must differ from the executor
 /// * [startDate] - Start date of sanction
-/// * [status] - Sanction status
 /// * [endDate] - End date of sanction
 /// * [durationDays] - Duration in days
 /// * [hearingId] - Hearing ID
@@ -36,13 +37,17 @@ abstract class CreateSanctionDto
   @BuiltValueField(wireName: r'sanction_type')
   String get sanctionType;
 
+  /// FR-016: approval reference of the named human applying this sanction
+  @BuiltValueField(wireName: r'approval_reference')
+  String get approvalReference;
+
+  /// US-60.5: the named human who approves this sanction; must differ from the executor
+  @BuiltValueField(wireName: r'approver_user_id')
+  String get approverUserId;
+
   /// Start date of sanction
   @BuiltValueField(wireName: r'start_date')
   String get startDate;
-
-  /// Sanction status
-  @BuiltValueField(wireName: r'status')
-  String? get status;
 
   /// End date of sanction
   @BuiltValueField(wireName: r'end_date')
@@ -105,18 +110,21 @@ class _$CreateSanctionDtoSerializer
       object.sanctionType,
       specifiedType: const FullType(String),
     );
+    yield r'approval_reference';
+    yield serializers.serialize(
+      object.approvalReference,
+      specifiedType: const FullType(String),
+    );
+    yield r'approver_user_id';
+    yield serializers.serialize(
+      object.approverUserId,
+      specifiedType: const FullType(String),
+    );
     yield r'start_date';
     yield serializers.serialize(
       object.startDate,
       specifiedType: const FullType(String),
     );
-    if (object.status != null) {
-      yield r'status';
-      yield serializers.serialize(
-        object.status,
-        specifiedType: const FullType(String),
-      );
-    }
     if (object.endDate != null) {
       yield r'end_date';
       yield serializers.serialize(
@@ -200,19 +208,26 @@ class _$CreateSanctionDtoSerializer
           ) as String;
           result.sanctionType = valueDes;
           break;
+        case r'approval_reference':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.approvalReference = valueDes;
+          break;
+        case r'approver_user_id':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.approverUserId = valueDes;
+          break;
         case r'start_date':
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(String),
           ) as String;
           result.startDate = valueDes;
-          break;
-        case r'status':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
-          result.status = valueDes;
           break;
         case r'end_date':
           final valueDes = serializers.deserialize(

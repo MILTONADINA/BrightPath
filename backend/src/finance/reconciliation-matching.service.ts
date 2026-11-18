@@ -9,7 +9,7 @@ import {
 } from './reconciliation-currency';
 import { applyPaymentToInvoiceRun } from './reconciliation-apply.helper';
 import { Prisma } from '@prisma/client';
-import { DEFAULT_CURRENCY } from './currency-default';
+import { requireExplicitCurrency } from './currency-default';
 import { fetchReconciliationHistory } from './reconciliation-history-query.helper';
 import { assertMaterializationWithinLimit } from '../common/materialization-limit.helper';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
@@ -134,7 +134,7 @@ export class ReconciliationMatchingService {
         matched_invoices: [matchingInvoice.id],
         status: 'partial',
         confidence: 85,
-        notes: `Partial payment of ${payment.currency || DEFAULT_CURRENCY} ${paymentAmount.toFixed(2)} applied to invoice`,
+        notes: `Partial payment of ${requireExplicitCurrency(payment.currency, 'payment')} ${paymentAmount.toFixed(2)} applied to invoice`,
       };
     }
     return null;

@@ -176,6 +176,7 @@ export async function offerContribution(
     await tx.alumni_contribution_instants.create({
       data: {
         tenant_id: ctx.tenantId,
+        organization_id: leafOrganizationId,
         contribution_family_id: family.id,
         kind: 'offer',
         instant_utc: now,

@@ -224,7 +224,7 @@ describe('useAcademicData Extended', () => {
       const { result } = renderHook(() => useCreateTerm(), { wrapper });
 
       await act(async () => {
-        result.current.mutate({ name: 'Term 1', academic_year_id: 'ay1', start_date: '2026-01-01', end_date: '2026-04-30', is_current: true });
+        result.current.mutate({ name: 'Term 1', number: 1, academic_year_id: 'ay1', start_date: '2026-01-01', end_date: '2026-04-30', is_current: true });
       });
 
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
@@ -406,7 +406,7 @@ describe('useAcademicData Extended', () => {
       const { result } = renderHook(() => useCreateCourse(), { wrapper });
 
       await act(async () => {
-        result.current.mutate({ school_id: 'school1', name: 'Math', code: 'MTH101', description: null, credits: 3, department_id: null });
+        result.current.mutate({ course_name: 'Math', course_code: 'MTH101', credit_hours: 3, level: 1 });
       });
 
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
@@ -420,7 +420,7 @@ describe('useAcademicData Extended', () => {
       const { result } = renderHook(() => useUpdateCourse(), { wrapper });
 
       await act(async () => {
-        result.current.mutate({ id: 'co1', data: { name: 'Mathematics' } });
+        result.current.mutate({ id: 'co1', data: { course_name: 'Mathematics' } });
       });
 
       await waitFor(() => expect(result.current.isSuccess).toBe(true));

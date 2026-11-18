@@ -317,14 +317,16 @@ export class CreateProgramDto {
   @Max(1000)
   credit_hours_required?: number;
 
-  @ApiPropertyOptional({ description: 'Program description' })
+  @ApiPropertyOptional({ description: 'Program description', maxLength: 2000 })
   @IsOptional()
   @IsString()
+  @MaxLength(2000)
   description?: string;
 
-  @ApiPropertyOptional({ description: 'Admission requirements' })
+  @ApiPropertyOptional({ description: 'Admission requirements', maxLength: 2000 })
   @IsOptional()
   @IsString()
+  @MaxLength(2000)
   admission_requirements?: string;
 
   @ApiPropertyOptional({
@@ -386,14 +388,16 @@ export class UpdateProgramDto {
   @Max(1000)
   credit_hours_required?: number;
 
-  @ApiPropertyOptional({ description: 'Program description' })
+  @ApiPropertyOptional({ description: 'Program description', maxLength: 2000 })
   @IsOptional()
   @IsString()
+  @MaxLength(2000)
   description?: string;
 
-  @ApiPropertyOptional({ description: 'Admission requirements' })
+  @ApiPropertyOptional({ description: 'Admission requirements', maxLength: 2000 })
   @IsOptional()
   @IsString()
+  @MaxLength(2000)
   admission_requirements?: string;
 
   @ApiPropertyOptional({ description: 'Whether the program is active' })
@@ -449,9 +453,10 @@ export class CreateCourseDto {
   @MaxLength(255)
   course_name!: string;
 
-  @ApiPropertyOptional({ description: 'Course description' })
+  @ApiPropertyOptional({ description: 'Course description', maxLength: 2000 })
   @IsOptional()
   @IsString()
+  @MaxLength(2000)
   description?: string;
 
   @ApiProperty({ description: 'Credit hours', example: 3 })
@@ -518,9 +523,10 @@ export class UpdateCourseDto {
   @MaxLength(255)
   course_name?: string;
 
-  @ApiPropertyOptional({ description: 'Course description' })
+  @ApiPropertyOptional({ description: 'Course description', maxLength: 2000 })
   @IsOptional()
   @IsString()
+  @MaxLength(2000)
   description?: string;
 
   @ApiPropertyOptional({ description: 'Credit hours' })

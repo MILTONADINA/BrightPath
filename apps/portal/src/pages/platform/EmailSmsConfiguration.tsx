@@ -93,10 +93,10 @@ export default function EmailSmsConfiguration() {
 
         <Tabs defaultValue="email" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <TabsList>
-            <TabsTrigger value="email" sx={{ gap: 1 }}>
+            <TabsTrigger value="email">
               <EmailIcon sx={{ height: 16, width: 16 }} /> Email
             </TabsTrigger>
-            <TabsTrigger value="sms" sx={{ gap: 1 }}>
+            <TabsTrigger value="sms">
               <SmsIcon sx={{ height: 16, width: 16 }} /> SMS
             </TabsTrigger>
           </TabsList>

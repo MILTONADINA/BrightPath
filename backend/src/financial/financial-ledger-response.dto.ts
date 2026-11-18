@@ -1,4 +1,5 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { IdentityPayerItemRefusalDto } from '../identity/learner-relationship-payer-items.helper';
 import { FinanceGenerationPageMetaDto } from '../finance/dto/finance-paged-response.dto';
 import { INVOICE_STATUSES } from '../finance/invoice-status';
 import {
@@ -82,6 +83,12 @@ export class FinancialInvoicePageResponseDto {
   data!: FinancialInvoicePageItemResponseDto[];
   @ApiProperty({ type: FinanceGenerationPageMetaDto })
   meta!: FinanceGenerationPageMetaDto;
+  @ApiPropertyOptional({
+    type: () => [IdentityPayerItemRefusalDto],
+    description:
+      'FR-021 / US-21.9: per-item payer refusals, present only for an end-user payer read with identity.relationships ON.',
+  })
+  payer_item_refusals?: IdentityPayerItemRefusalDto[];
 }
 
 export class FinancialPaymentPageItemResponseDto {

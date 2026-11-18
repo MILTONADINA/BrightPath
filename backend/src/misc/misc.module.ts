@@ -1,4 +1,6 @@
-import { Module } from '@nestjs/common';
+import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
+import { FamilyRouteAdmissionMiddleware } from '../common/family-route-admission.middleware';
+import { ACTIVE_RELEASE_PROFILE_PROVIDER } from '../common/active-release-profile';
 import { PrismaModule } from '../prisma/prisma.module';
 import { SmsModule } from '../communication/sms/sms.module';
 import { EmailModule } from '../communication/email/email.module';
@@ -40,6 +42,7 @@ import { MiscImportsController } from './misc-imports.controller';
 import { MiscStaffImportReadService } from './misc-staff-import-read.service';
 import { MiscStaffImportWriteService } from './misc-staff-import-write.service';
 import { MiscStaffImportController } from './misc-staff-import.controller';
+import { MiscStaffClassTeacherController } from './misc-staff-class-teacher.controller';
 
 import { MiscAuthOtpService } from './misc-auth-otp.service';
 import { MiscAuthOtpChallengeService } from './misc-auth-otp-challenge.service';
@@ -69,6 +72,7 @@ import { MiscAuthOtpController } from './misc-auth-otp.controller';
     MiscTvetEquipmentController,
     MiscImportsController,
     MiscStaffImportController,
+    MiscStaffClassTeacherController,
     MiscAuthOtpController,
   ],
   providers: [
@@ -90,6 +94,13 @@ import { MiscAuthOtpController } from './misc-auth-otp.controller';
     MiscStaffImportWriteService,
     MiscAuthOtpService,
     MiscAuthOtpChallengeService,
+    ACTIVE_RELEASE_PROFILE_PROVIDER,
+    FamilyRouteAdmissionMiddleware,
   ],
 })
-export class MiscModule {}
+export class MiscModule implements NestModule {
+  /** Feature 61 FR-003 / US-61.1: BP-TERTIARY family admission, every route and method, fail-closed. */
+  configure(consumer: MiddlewareConsumer): void {
+    consumer.apply(FamilyRouteAdmissionMiddleware).forRoutes(MiscTvetEquipmentController);
+  }
+}

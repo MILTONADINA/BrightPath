@@ -1,3 +1,8 @@
+// Feature 62 anchor imports (FR-008 BP-BLUEPRINT-0500-001; D3).
+import * as rules62 from '../institution-rules/institution-rules.spec-fixture';
+import type { InstitutionRulesCurriculumVersionDto } from '../institution-rules/dto/institution-rules-curriculum.dto';
+import { gradeFromCurriculumRule } from '../institution-rules/institution-rules-decision.helper';
+import type { CurriculumRule } from '../institution-rules/institution-rules-shapes.helper';
 import { Test, TestingModule } from '@nestjs/testing';
 import {
   ConflictException,
@@ -334,5 +339,93 @@ describe('UniversityWriteService', () => {
         mockPrisma.student_program_enrollments.create,
       ).not.toHaveBeenCalled();
     });
+  });
+});
+
+// Spec: features/feature-62-institution-model.md FR-008 (BP-BLUEPRINT-0500-001),
+// Test Coverage Map row D3. Written, not run (owner order 2026-11-10).
+describe('BP-BLUEPRINT-0500-001', () => {
+  /** A polytechnic programme deliberately outside any illustrated duration or scale. */
+  const curriculum62 = (
+    overrides: Partial<InstitutionRulesCurriculumVersionDto> = {},
+  ): InstitutionRulesCurriculumVersionDto => ({
+    organization_id: rules62.SCHOOL,
+    intent_id: rules62.intent(),
+    base_version_no: 0,
+    source_document_ref: 'reviewed-source/polytechnic-handbook/2026',
+    duration: { value: '18', unit: 'months' },
+    credit: { system: 'Fixture credit system', total_required: '95.5', unit_label: 'units' },
+    grading: {
+      scale_name: 'Fixture four-band scale',
+      bands: [
+        { label: 'D', minimum: '0', maximum: '44.99', passing: false },
+        { label: 'C', minimum: '45', maximum: '59.99', passing: true },
+        { label: 'B', minimum: '60', maximum: '74.99', passing: true },
+        { label: 'A', minimum: '75', maximum: '100', passing: true },
+      ],
+    },
+    practical: { required: true, minimum_hours: 310 },
+    attachment: { required: false },
+    ...overrides,
+  });
+
+  it('BP-BLUEPRINT-0500-AC-001: Polytechnic programmes outside the example are governed by their own rules', async () => {
+    const rules = rules62.buildRules();
+    const v1 = await rules.curriculum.appendVersion(rules62.ctx, rules62.UNIVERSITY_PROGRAMME, curriculum62());
+    expect(v1).toMatchObject({ version_no: 1, duration: { value: '18', unit: 'months' } });
+    const asRule = (v: typeof v1) => ({ id: v.id, rule: v as unknown as CurriculumRule });
+    expect(gradeFromCurriculumRule(asRule(v1), '46')).toMatchObject({
+      label: 'C',
+      passing: true,
+      scale_name: 'Fixture four-band scale',
+      curriculum_rule_version_id: v1.id,
+    });
+
+    // The programme's next rule version governs on its own scale; v1 keeps v1's.
+    const v2 = await rules.curriculum.appendVersion(
+      rules62.ctx,
+      rules62.UNIVERSITY_PROGRAMME,
+      curriculum62({
+        base_version_no: 1,
+        duration: { value: '5', unit: 'terms' },
+        grading: {
+          scale_name: 'Fixture pass/fail scale',
+          bands: [
+            { label: 'Fail', minimum: '0', maximum: '49.99', passing: false },
+            { label: 'Pass', minimum: '50', maximum: '100', passing: true },
+          ],
+        },
+      }),
+    );
+    expect(v2.version_no).toBe(2);
+    expect(gradeFromCurriculumRule(asRule(v2), '46')).toMatchObject({ label: 'Fail', passing: false });
+    expect(gradeFromCurriculumRule(asRule(v1), '46').label).toBe('C');
+
+    // No selected rule version: refused, never an example default.
+    expect(() => gradeFromCurriculumRule(null, '46')).toThrow(
+      expect.objectContaining({
+        response: expect.objectContaining({ code: 'INSTITUTION.AUTHORITY.REQUIRED' }),
+      }),
+    );
+    // A missing element is never defaulted; nothing is written.
+    const before = rules.tables.curriculum_rule_versions.length;
+    await rules62.expectCode(
+      rules.curriculum.appendVersion(
+        rules62.ctx,
+        rules62.UNIVERSITY_PROGRAMME,
+        curriculum62({ base_version_no: 2, duration: undefined }),
+      ),
+      'INSTITUTION.RULE.INCOMPLETE',
+      422,
+    );
+    expect(rules.tables.curriculum_rule_versions).toHaveLength(before);
+    // Another leaf cannot read or extend this programme's rules.
+    await expect(
+      rules.curriculum.appendVersion(
+        rules62.otherLeafCtx,
+        rules62.UNIVERSITY_PROGRAMME,
+        curriculum62({ organization_id: rules62.OTHER_SCHOOL }),
+      ),
+    ).rejects.toMatchObject({ status: 404 });
   });
 });

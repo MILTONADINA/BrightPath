@@ -22,7 +22,7 @@ const wrap = (ui: React.ReactElement) => render(
 
 describe('IndexFeatures', () => {
   it('renders IndexFeatures without crashing', () => {
-    const { container } = wrap(<IndexFeatures />);
+    const { container } = wrap(<IndexFeatures featuresRef={React.createRef<HTMLDivElement>()} featuresVisible />);
     expect(container).toBeTruthy();
   });
 });

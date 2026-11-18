@@ -65,9 +65,8 @@ vi.mock('@/lib/api/platform', () => ({
   saveTenantCRMData: vi.fn().mockResolvedValue(undefined),
   fetchAllTenantsList: vi.fn().mockResolvedValue([{ id: 't1', name: 'School A' }]),
   fetchContractOverrides: vi.fn().mockResolvedValue([]),
-  createContractOverride: vi.fn().mockResolvedValue(undefined),
-  fetchPlanCatalog: vi.fn().mockResolvedValue([{ id: 'plan1', name: 'Basic' }]),
-  fetchPlanFeatures: vi.fn().mockResolvedValue([{ key: 'sms', label: 'SMS' }]),
+  fetchPlanCatalog: vi.fn().mockResolvedValue([{ id: 'plan1', tier_name: 'basic', display_name: 'Basic' }]),
+  fetchPlanFeatures: vi.fn().mockResolvedValue([{ id: 'pf1', plan_id: 'plan1', feature_key: 'sms', is_enabled: true }]),
   deletePlanCatalogItem: vi.fn().mockResolvedValue(undefined),
   fetchPlatformSettingsValue: vi.fn().mockResolvedValue({ webhooks: [] }),
   updatePlatformSettingsArray: vi.fn().mockResolvedValue(undefined),
@@ -103,6 +102,11 @@ vi.mock('@/lib/api/platform', () => ({
   }),
 }));
 
+// useCreateContractOverride lazy-imports its writer from the contract-overrides module.
+vi.mock('@/lib/api/contractOverrides', () => ({
+  createContractOverride: vi.fn().mockResolvedValue(undefined),
+}));
+
 vi.mock('sonner', () => ({
   toast: Object.assign(vi.fn(), {
     success: vi.fn(),
@@ -111,6 +115,7 @@ vi.mock('sonner', () => ({
 }));
 
 import * as platformApi from '@/lib/api/platform';
+import * as contractOverridesApi from '@/lib/api/contractOverrides';
 
 import {
   useApiKeys,
@@ -212,13 +217,13 @@ describe('usePlatformSettings hooks', () => {
   it('usePlanCatalog fetches plans', async () => {
     const { result } = renderHook(() => usePlanCatalog(), { wrapper: createWrapper() });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(result.current.data![0].name).toBe('Basic');
+    expect(result.current.data![0].display_name).toBe('Basic');
   });
 
   it('usePlanFeatures fetches features', async () => {
     const { result } = renderHook(() => usePlanFeatures(), { wrapper: createWrapper() });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(result.current.data![0].key).toBe('sms');
+    expect(result.current.data![0].feature_key).toBe('sms');
   });
 
   it('usePlatformSettingsValue fetches value by key', async () => {
@@ -318,7 +323,7 @@ describe('usePlatformSettings hooks', () => {
       reason: 'VIP',
       expires_at: null,
     });
-    expect(platformApi.createContractOverride).toHaveBeenCalled();
+    expect(contractOverridesApi.createContractOverride).toHaveBeenCalled();
   });
 
   it('useDeletePlanCatalogItem deletes plan', async () => {

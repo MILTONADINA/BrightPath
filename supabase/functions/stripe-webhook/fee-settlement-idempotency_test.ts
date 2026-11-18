@@ -362,10 +362,17 @@ Deno.test("a matching test-mode event still cannot credit the production fee led
 Deno.test("a failed fee PaymentIntent can later succeed and credit exactly once", async () => {
   const fake = fakeSettlementDb({ fee: feePayment() });
 
-  const failedRows = await reconcileFeePayment(fake.db, "pi_fee", "pending", {
-    status: "failed",
-    metadata: { stripe_event_id: "evt_failed", stripe_livemode: true },
-  });
+  const failedRows = await reconcileFeePayment(
+    fake.db,
+    fake.state.fee!.tenant_id,
+    "pi_fee",
+    "pending",
+    {
+      status: "failed",
+      livemode: true,
+      metadata: { stripe_event_id: "evt_failed" },
+    },
+  );
   assertEquals(failedRows.length, 1);
   assertEquals(fake.state.fee?.status, "failed");
 

@@ -68,7 +68,11 @@ function makeStub(
     component_key: 'test',
   };
   const version: Row = {
+    id: 'version-1',
     definition_id: DEFINITION,
+    // latestDefinitionVersion predicates tenant and school (FR-002 / FR-004).
+    tenant_id: TENANT,
+    organization_id: ORG,
     version: 1,
     supersedes_version: null,
     policy_version_id: POLICY,
@@ -79,7 +83,9 @@ function makeStub(
   };
   const creates = {
     definition: jest.fn(async ({ data }: { data: Row }) => ({ ...data })),
+    actors: jest.fn(async ({ data }: { data: Row[] }) => ({ count: data.length })),
     version: jest.fn(async ({ data }: { data: Row }) => ({
+      id: `version-${String(data.version)}`,
       version: data.version,
       supersedes_version: data.supersedes_version,
       policy_version_id: data.policy_version_id,
@@ -97,6 +103,12 @@ function makeStub(
     },
     class_subjects: {
       findFirst: jest.fn(async () => ({ id: 'cs-1' })),
+      // FR-002: ACTOR holds the live subject/cohort/period assignment.
+      findMany: jest.fn(async () => [{ teacher_id: ACTOR }]),
+    },
+    assessment_definition_version_actors: {
+      createMany: creates.actors,
+      findMany: jest.fn(async () => []),
     },
     assessment_policy_versions: {
       findFirst: jest.fn(async ({ where }: { where: Row }) =>
@@ -147,6 +159,7 @@ function define(
     unit: 'marks',
     weight,
     assessment_date: '2026-03-01',
+    responsible_actor_ids: [ACTOR],
   } as DefineAssessmentDto;
   return new AssessmentDefinitionBindingService(prisma as never).define(
     ACTOR,
@@ -173,6 +186,7 @@ function change(
     unit: 'marks',
     weight,
     assessment_date: '2026-03-01',
+    responsible_actor_ids: [ACTOR],
     base_version: 1,
   } as ChangeAssessmentDto;
   return new AssessmentDefinitionBindingService(prisma as never).change(

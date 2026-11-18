@@ -57,7 +57,8 @@ export function attemptBody(
  * backfill). Otherwise feature 65's derived fact is times only (`is_late`, deadline,
  * receipt). FR-012 classifies an indeterminate transfer — client capture at or before
  * the deadline, receipt after it — as REVIEW_REQUIRED. That is still a fact: no
- * penalty column is read or written. On-time work stays ON_TIME.
+ * penalty column is read or written. On-time work stays ON_TIME; a late fact with no
+ * receipt instant (or a receipt that does not contradict it) stays LATE.
  */
 export async function latestLatenessClassification(
   prisma: PrismaService,
@@ -80,17 +81,21 @@ export async function latestLatenessClassification(
   if (!derived.is_late || !derived.deadline_instant) return 'ON_TIME';
   const receipt = derived.receipt_id
     ? await prisma.lms_submission_receipts.findFirst({
-        where: { id: derived.receipt_id, tenant_id: scope.tenantId },
+        where: { id: derived.receipt_id, tenant_id: scope.tenantId, attempt_id: attemptId },
         select: { received_at: true, client_captured_at: true },
       })
     : null;
+  // A late fact is never downgraded: without a receipt instant there is nothing to
+  // re-classify, and a receipt that does not contradict lateness stays LATE.
+  if (!receipt?.received_at) return 'LATE';
   const deadline = new Date(derived.deadline_instant);
-  return classifyLateness({
-    receiptAt: receipt?.received_at ? new Date(receipt.received_at) : deadline,
+  const { classification } = classifyLateness({
+    receiptAt: new Date(receipt.received_at),
     dueAt: deadline,
     extensionDueAt: deadline,
-    transferStartedAt: receipt?.client_captured_at ? new Date(receipt.client_captured_at) : null,
-  }).classification;
+    transferStartedAt: receipt.client_captured_at ? new Date(receipt.client_captured_at) : null,
+  });
+  return classification === 'REVIEW_REQUIRED' ? classification : 'LATE';
 }
 
 /** Receipt instant, current file reference and lateness of one attempt. */

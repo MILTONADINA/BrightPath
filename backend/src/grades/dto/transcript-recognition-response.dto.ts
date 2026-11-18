@@ -10,7 +10,12 @@ export class TranscriptAwardDecisionResponseDto {
   @ApiProperty({ enum: ['granted', 'not_recorded', 'withdrawn'] })
   consent!: string;
   @ApiProperty({ format: 'uuid' }) intent_id!: string;
-  @ApiProperty({ type: 'integer', format: 'int64' }) recorded_seq!: bigint;
+  @ApiProperty({
+    type: String,
+    format: 'int64',
+    description: 'Postgres bigint sequence as a decimal string',
+  })
+  recorded_seq!: string;
   @ApiProperty({ format: 'uuid' }) recorded_by!: string;
   @ApiProperty({ type: String, format: 'date-time' }) recorded_at!: Date;
   @ApiProperty({ type: String, format: 'uuid', nullable: true })

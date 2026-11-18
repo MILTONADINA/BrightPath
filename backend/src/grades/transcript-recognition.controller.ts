@@ -1,3 +1,4 @@
+import { toAwardDecisionWire } from './transcript-award-decision-wire.helper';
 import {
   Body,
   Controller,
@@ -60,7 +61,9 @@ export class TranscriptRecognitionController {
     @Req() req: RoleScopedRequest,
   ): Promise<TranscriptAwardDecisionResponseDto> {
     const tenantId = requireTenantId(req.user.tenant_id);
-    return this.recognition.recordAwardDecision(tenantId, req.user.sub, dto);
+    return this.recognition
+      .recordAwardDecision(tenantId, req.user.sub, dto)
+      .then(toAwardDecisionWire);
   }
 
   @Post('transcript-recognition/disclosure-policies')

@@ -60,10 +60,11 @@ function setup(
         ),
     },
     transcript_award_decisions: {
+      // A real insert returns the bigint autoincrement recorded_seq.
       create: jest
         .fn()
         .mockImplementation(({ data }) =>
-          Promise.resolve({ id: 'a1', ...data }),
+          Promise.resolve({ id: 'a1', recorded_seq: 1n, ...data }),
         ),
     },
     transcript_disclosure_policies: {
@@ -247,6 +248,8 @@ describe('FR-025 / US-90.13 recognition fields need award, consent and disclosur
       user: CALLER,
     } as never);
     expect(row).toMatchObject({ award_code: 'HONOURS', status: 'approved' });
+    // The response must survive JSON serialisation (bigint recorded_seq).
+    expect(JSON.parse(JSON.stringify(row)).recorded_seq).toBe('1');
     expect(tx.transcript_award_decisions.create).toHaveBeenCalledTimes(1);
     expect(audit.logAwait).toHaveBeenCalledWith(
       expect.objectContaining({

@@ -88,7 +88,7 @@ export class SecurityEventsController {
   async getAuditLogs(
     @Req() req: Request,
     @Query() query: SecurityAuditLogPageQueryDto = {},
-  ) {
+  ): Promise<SecurityAuditLogPageDto> {
     return this.securityService.fetchAuditLogs(
       requireTenantId(req.user?.tenant_id),
       query,

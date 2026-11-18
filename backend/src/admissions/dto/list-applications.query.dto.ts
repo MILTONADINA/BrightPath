@@ -234,6 +234,7 @@ export class AdmissionsPacketEvidenceItemDto {
   })
   receipt_state!: string;
   @ApiProperty({
+    type: String,
     nullable: true,
     description:
       'Latest separate verification fact, or null when none has been recorded',

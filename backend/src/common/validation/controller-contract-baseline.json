@@ -644,7 +644,6 @@
   "RESPONSE_SCHEMA_MISSING::security/security-2fa.controller.ts::Security2faController.status",
   "RESPONSE_SCHEMA_MISSING::security/security-2fa.controller.ts::Security2faController.verify",
   "RESPONSE_SCHEMA_MISSING::security/security-api-keys.controller.ts::SecurityApiKeysController.revoke",
-  "RESPONSE_SCHEMA_MISSING::security/security-events.controller.ts::SecurityEventsController.getAuditLogs",
   "RESPONSE_SCHEMA_MISSING::security/security-events.controller.ts::SecurityEventsController.getSecurityEvents",
   "RESPONSE_SCHEMA_MISSING::security/security-events.controller.ts::SecurityEventsController.logEvent",
   "RESPONSE_SCHEMA_MISSING::security/security-incidents.controller.ts::SecurityIncidentsController.update",

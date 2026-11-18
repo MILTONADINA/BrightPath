@@ -12852,6 +12852,43 @@ requires each rule to reject its violating fixture and accept the clean one; wir
 gate `[69]` of `scripts/ci-local-gates.sh`. The merge base needs full history: a shallow
 checkout makes the gate fail closed rather than pass.
 
+### INV-DATA-012 — Every committed migration MUST replay in order into one database and every public Prisma column MUST match it, with each failure and mismatch pinned in a shrink-only set
+
+**Applies to:** `supabase/migrations/*.sql` replayed as one chain in filename order,
+every `@@schema("public")` model and view in `backend/prisma/schema.prisma`, and the
+pinned set `scripts/pglite-whole-chain-replay-baseline.json`.
+
+**Normative:** Replaying every committed migration, in filename order, into one
+in-process PGlite database (with only the Supabase substrate a migration cannot create
+itself stubbed: provider roles and schemas, `auth.*` helpers, the realtime publication,
+provider ACLs and the platform default privileges) MUST apply each migration, and
+afterwards every public Prisma model MUST exist and every scalar column of it MUST exist
+with the Prisma type (including enum, list and `@db` type modifier) and nullability. A
+migration that fails, and a column that differs, MUST be listed explicitly in the pinned
+set — a failure with its error fingerprint and a class (`DEFECT`, `CASCADE` of a named
+migration, or `PGLITE` for a substrate PGlite cannot provide) and cause — never skipped.
+The set MUST NOT gain an entry to make a change pass, and an entry that no longer fails
+or differs MUST be removed. A Prisma or `@db` type the comparison cannot map MUST fail,
+never compare as equal. Sampling a subset of models does not satisfy this clause.
+
+**Falsified by:** a new failing migration, a changed failure message, or a new
+model/column mismatch that the test accepts; a pinned entry that no longer fails and
+is still accepted; a planted nullability, type or missing-column drift the comparison
+does not report; an unknown Prisma type that compares as equal.
+
+**Why:** On 2026-11-18 a 15-model spot check of the feature 39/73/80 rewrite passed,
+while the whole chain held ten failing migrations (two naming the Prisma model
+`public_users`, three auto-named CHECK collisions, a `CREATE TABLE` of an existing
+table) and the failure of `20261110124433` rolled back the whole RLS-close migration
+`20261118160000` in every fresh environment. The Docker gate of INV-DATA-001 needs a
+running daemon; this tier runs in seconds with no daemon.
+
+**Enforced by:** `supabase/migrations/tests/whole_chain_prisma_parity.test.mjs`
+(`node --test`), using `scripts/lib/pglite-whole-chain-replay.mjs` and the pinned set
+`scripts/pglite-whole-chain-replay-baseline.json`; its self-test plants a nullability,
+a type and a missing-column drift and requires each to be reported, and requires an
+unknown type to throw.
+
 ### INV-SEC-047 — The portal MUST NOT ship or configure any service-worker cache that stores an `/api/` response
 
 **Applies to:** `apps/portal/public/**`, the `VitePWA` configuration in

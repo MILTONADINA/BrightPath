@@ -87,4 +87,16 @@ describe('ConductEvidenceCustodyService.register edge paths', () => {
     b.prisma.$transaction.mockRejectedValue(boom);
     await expect(b.service.register('tn', 'actor', 'inc', reg)).rejects.toBe(boom);
   });
+
+  it('returns the winning registration as a replay when a concurrent identical intent took the key', async () => {
+    const { prisma, service } = build();
+    prisma.$transaction.mockRejectedValue(unique());
+    const digest = intakeRequestDigest({ ...reg, incident_id: 'inc', actor_id: 'actor' });
+    prisma.conduct_evidence_items.findFirst
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ id: 'ev0', reference_type: 'photo', object_digest: 'od', request_digest: digest });
+    await expect(service.register('tn', 'actor', 'inc', reg)).resolves.toEqual({
+      id: 'ev0', reference_type: 'photo', object_digest: 'od', custody: [], replayed: true,
+    });
+  });
 });

@@ -59,7 +59,9 @@ export class FakeReplayDb {
           where: { key: string };
           data: Row;
         }) => {
-          staged.set(where.key, { ...(staged.get(where.key) as Row), ...data });
+          const base = staged.get(where.key) ?? this.rows.get(where.key);
+          if (!base) throw new Error(`missing idempotency row ${where.key}`);
+          staged.set(where.key, { ...base, ...data });
         },
       },
       business: {

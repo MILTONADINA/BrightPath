@@ -164,7 +164,7 @@ export async function runApiReplayIntent<T>(
     return { replayed: false, body };
   } catch (err) {
     if (reservationCollided)
-      return existingIdentity<T>(prisma, policy, binding, key);
+      return existingIdentity<T>(prisma, policy, binding, key, now);
     if (isIntentBackstop(err)) {
       // Identity cleaned up but the business row still holds this intent: an
       // old request must never silently create a new effect.
@@ -182,6 +182,7 @@ async function existingIdentity<T>(
   policy: ApiReplayPolicyDeclaration,
   binding: ApiReplayIntentBinding,
   key: string,
+  now: Date,
 ): Promise<ApiReplayIntentResult<T>> {
   const row = await prisma.idempotency_keys.findFirst({
     where: { key, tenant_id: binding.tenantId },
@@ -192,6 +193,7 @@ async function existingIdentity<T>(
       digest_version: true,
       catalogue_operation_id: true,
       organization_id: true,
+      expires_at: true,
     },
   });
   if (!row) {
@@ -206,8 +208,26 @@ async function existingIdentity<T>(
     row.digest_version === policy.digestVersion &&
     row.catalogue_operation_id === policy.catalogueOperationId &&
     (row.organization_id ?? null) === binding.organizationId;
+  // FR-005: an expired PENDING reservation is not proof the effect did not
+  // run, and it is never taken over. It becomes INDETERMINATE and the retry
+  // is routed to reconciliation.
+  let state = (row.state ?? 'INDETERMINATE') as StoredReplayState;
+  if (state === 'PENDING') {
+    const expiresAt = row.expires_at;
+    const expired =
+      !(expiresAt instanceof Date) || expiresAt.getTime() <= now.getTime();
+    if (expired) {
+      await prisma.$transaction(async (tx) => {
+        await tx.idempotency_keys.update({
+          where: { key },
+          data: { state: 'INDETERMINATE' },
+        });
+      });
+      state = 'INDETERMINATE';
+    }
+  }
   const action = replayActionFor(policy.semantic, {
-    state: (row.state ?? 'INDETERMINATE') as StoredReplayState,
+    state,
     digestMatches,
   });
   switch (action) {

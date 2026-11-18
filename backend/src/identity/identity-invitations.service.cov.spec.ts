@@ -34,6 +34,30 @@ function service(found: unknown, count = 1) {
   return { tx, svc: new IdentityInvitationsService(prisma as never) };
 }
 
+describe('IdentityInvitationsService.issue and accept', () => {
+  it('delegates issue and accept to the unconfigured ports', async () => {
+    const prisma = {
+      identity_invitations: { findFirst: jest.fn().mockResolvedValue(null) },
+      $transaction: jest.fn(),
+    };
+    const svc = new IdentityInvitationsService(prisma as never);
+    await expect(
+      svc.issue(ctx, {
+        intent_id: 'idem-test-1',
+        organization_id: 'org-1',
+        contact_email: 'ada@school.example',
+        capability_ceiling_ref: 'ceil-1',
+      }),
+    ).rejects.toBeDefined();
+    await expect(
+      svc.accept({ tenantId: 'tenant-1', actorUserId: 'actor-1', now: NOW } as never, {
+        intent_id: 'idem-test-1',
+        token: 'not-a-secret',
+      }),
+    ).rejects.toBeDefined();
+  });
+});
+
 describe('IdentityInvitationsService.revoke', () => {
   it('uses the unconfigured ports when none are injected and hides a missing row', async () => {
     const { svc } = service(null);

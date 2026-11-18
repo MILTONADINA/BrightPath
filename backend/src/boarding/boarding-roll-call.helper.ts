@@ -3,6 +3,7 @@ import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { Prisma } from '@prisma/client';
+import { readCompleteSet } from '../common/complete-read.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import {
@@ -65,14 +66,24 @@ export async function openRollCall(
         },
       }));
     if (!existing) {
-      const placed = await tx.bed_allocations.findMany({
-        where: {
-          status: 'occupied',
-          dormitory_id: dormitory.id,
-          ...boardingBedAllocationWhere(tenantId, scope),
-        },
-        select: { student_id: true },
-      });
+      // Every occupied bed must start UNMARKED: a partial read would silently
+      // drop learners from the roll (INV-TRUTH-004), so walk the whole set.
+      const placed = await readCompleteSet(
+        'occupied beds of the dormitory',
+        (take, cursorId) =>
+          tx.bed_allocations.findMany({
+            where: {
+              status: 'occupied',
+              dormitory_id: dormitory.id,
+              ...boardingBedAllocationWhere(tenantId, scope),
+            },
+            select: { id: true, student_id: true },
+            orderBy: { id: 'asc' },
+            take,
+            ...(cursorId ? { cursor: { id: cursorId }, skip: 1 } : {}),
+          }),
+        { pageSize: 500, ceiling: 20000 },
+      );
       const unique = [...new Set(placed.map((row) => row.student_id))];
       await tx.boarding_roll_call_entries.createMany({
         data: unique.map((studentId) => ({

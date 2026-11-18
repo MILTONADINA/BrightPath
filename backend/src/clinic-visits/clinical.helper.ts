@@ -86,7 +86,9 @@ export interface ClinicalLearnerGrantInput {
  * are read server-side at commit from their owners, never from the request.
  */
 export interface ClinicalEncounterCreatePort {
-  hasEncounterCreateAuthority(input: ClinicalLearnerGrantInput): Promise<boolean>;
+  hasEncounterCreateAuthority(
+    input: ClinicalLearnerGrantInput,
+  ): Promise<boolean>;
   assentForEncounter(input: ClinicalLearnerGrantInput): Promise<boolean>;
 }
 
@@ -135,7 +137,10 @@ export class UnconfiguredClinicalReadPurpose implements ClinicalReadPurposePort 
 // ---------------------------------------------------------------------------
 
 export const clinicalNotFound = () =>
-  new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Clinical record not found');
+  new DomainException(
+    ErrorCode.RESOURCE_NOT_FOUND,
+    'Clinical record not found',
+  );
 
 export const clinicalAuthorityMissing = () =>
   new DomainException(
@@ -490,9 +495,8 @@ export function decodeClinicalCursor(raw: string | undefined): string | null {
   throw clinicalCursorInvalid();
 }
 
-function pageArgs(cursorId: string | null, limit: number) {
+function pageArgs(cursorId: string | null) {
   return {
-    take: limit + 1,
     orderBy: [{ created_at: 'desc' as const }, { id: 'desc' as const }],
     ...(cursorId ? { cursor: { id: cursorId }, skip: 1 } : {}),
   };
@@ -553,8 +557,11 @@ async function readScopedItems(
       tenant_id: tenantId,
       organization_id: organizationId,
       visit_id: { in: visitIds },
+      kind: { in: [...ITEM_KINDS] },
     },
     select: { visit_id: true, kind: true, content: true },
+    // (visit_id, kind) is unique: at most one row per visit and known kind.
+    take: visitIds.length * ITEM_KINDS.length,
   });
   for (const row of rows) {
     const kind = ITEM_KINDS.find((k) => k === row.kind);
@@ -628,7 +635,8 @@ export async function listClinicalEncounters(
         student_id: learner.learnerId,
         deleted_at: null,
       },
-      ...pageArgs(cursorId, limit),
+      take: limit + 1,
+      ...pageArgs(cursorId),
     });
     const { page, next_cursor } = splitPage(rows, limit);
     const items =
@@ -716,7 +724,8 @@ export async function listClinicalMedicationOrders(
         organization_id: learner.organizationId,
         learner_id: learner.learnerId,
       },
-      ...pageArgs(cursorId, limit),
+      take: limit + 1,
+      ...pageArgs(cursorId),
     });
     const { page, next_cursor } = splitPage(rows, limit);
     await auditClinicalFact(tx, {
@@ -763,7 +772,9 @@ export const ClinicalCreateEncounterDocs = () =>
     }),
     IDEMPOTENCY_HEADER,
     ApiCreatedResponse({ type: ClinicalEncounterCreateResultDto }),
-    ApiBadRequestResponse({ description: 'Validation or missing Idempotency-Key' }),
+    ApiBadRequestResponse({
+      description: 'Validation or missing Idempotency-Key',
+    }),
     ApiForbiddenResponse({ description: 'No clinical encounter authority' }),
     ApiNotFoundResponse({
       description: 'Learner not found (identical body for every scope miss)',

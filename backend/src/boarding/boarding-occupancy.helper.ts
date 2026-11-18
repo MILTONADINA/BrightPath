@@ -79,6 +79,8 @@ export async function projectOccupancy(
         { observed_at: 'desc' },
         { created_at: 'desc' },
       ],
+      // distinct student_id: at most one row per requested learner.
+      take: studentIds.length,
     }),
     prisma.boarding_occupancy_observations.findMany({
       where: {
@@ -94,6 +96,8 @@ export async function projectOccupancy(
         { observed_at: 'desc' },
         { created_at: 'desc' },
       ],
+      // distinct student_id: at most one row per requested learner.
+      take: studentIds.length,
     }),
   ]);
   const latestCertain = new Map(certain.map((row) => [row.student_id, row]));

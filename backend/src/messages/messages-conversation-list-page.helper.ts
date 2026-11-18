@@ -79,6 +79,7 @@ async function lastVisibleMessages(
         include: { users: true },
       },
     },
+    take: conversationIds.length, // id is unique: one row per page conversation
   });
   for (const row of rows) {
     const last = row.conversation_messages[0];

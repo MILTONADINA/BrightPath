@@ -13,8 +13,18 @@ type Row = Record<string, any>;
 const matches = (row: Row, where: Row = {}): boolean =>
   Object.entries(where).every(([k, cond]) => {
     const v = row[k];
-    if (cond !== null && typeof cond === 'object' && !(cond instanceof Date) && !Array.isArray(cond)) {
-      if ('gt' in cond) return v !== null && v !== undefined && (v instanceof Date ? v.getTime() > cond.gt.getTime() : v > cond.gt);
+    if (
+      cond !== null &&
+      typeof cond === 'object' &&
+      !(cond instanceof Date) &&
+      !Array.isArray(cond)
+    ) {
+      if ('gt' in cond)
+        return (
+          v !== null &&
+          v !== undefined &&
+          (v instanceof Date ? v.getTime() > cond.gt.getTime() : v > cond.gt)
+        );
       if ('in' in cond) return cond.in.includes(v);
       if ('has' in cond) return Array.isArray(v) && v.includes(cond.has);
     }
@@ -28,7 +38,11 @@ function table(rows: Row[], defaults: () => Row) {
       let out = rows.filter((r) => matches(r, args.where));
       if (args.orderBy) {
         const [[k, dir]] = Object.entries(args.orderBy) as [string, string][];
-        out = [...out].sort((a, b) => (a[k] < b[k] ? -1 : a[k] > b[k] ? 1 : 0) * (dir === 'desc' ? -1 : 1));
+        out = [...out].sort(
+          (a, b) =>
+            (a[k] < b[k] ? -1 : a[k] > b[k] ? 1 : 0) *
+            (dir === 'desc' ? -1 : 1),
+        );
       }
       if (args.distinct) {
         const seen = new Set<string>();
@@ -43,10 +57,12 @@ function table(rows: Row[], defaults: () => Row) {
       return out.map((r) => ({ ...r }));
     },
     async findFirst(args: Row = {}) {
-      return (await this.findMany(args))[0] ?? null;
+      return (await this.findMany({ ...args, take: 1 }))[0] ?? null;
     },
     async findUnique(args: Row) {
-      return rows.find((r) => matches(r, args.where)) ? { ...rows.find((r) => matches(r, args.where))! } : null;
+      return rows.find((r) => matches(r, args.where))
+        ? { ...rows.find((r) => matches(r, args.where))! }
+        : null;
     },
     async findUniqueOrThrow(args: Row) {
       const r = await this.findUnique(args);
@@ -57,7 +73,12 @@ function table(rows: Row[], defaults: () => Row) {
       return rows.filter((r) => matches(r, args.where)).length;
     },
     async create(args: Row) {
-      const row = { id: randomUUID(), created_at: new Date(), ...defaults(), ...args.data };
+      const row = {
+        id: randomUUID(),
+        created_at: new Date(),
+        ...defaults(),
+        ...args.data,
+      };
       rows.push(row);
       return { ...row };
     },
@@ -65,7 +86,8 @@ function table(rows: Row[], defaults: () => Row) {
       const hit = rows.filter((r) => matches(r, args.where));
       for (const r of hit) {
         for (const [k, v] of Object.entries(args.data as Row)) {
-          if (v !== null && typeof v === 'object' && 'increment' in (v as Row)) r[k] += (v as Row).increment;
+          if (v !== null && typeof v === 'object' && 'increment' in (v as Row))
+            r[k] += (v as Row).increment;
           else r[k] = v === Prisma.DbNull ? null : v;
         }
       }
@@ -113,4 +135,6 @@ export function createPrivacyIncidentPrismaFake() {
   return fake;
 }
 
-export type PrivacyIncidentPrismaFake = ReturnType<typeof createPrivacyIncidentPrismaFake>;
+export type PrivacyIncidentPrismaFake = ReturnType<
+  typeof createPrivacyIncidentPrismaFake
+>;

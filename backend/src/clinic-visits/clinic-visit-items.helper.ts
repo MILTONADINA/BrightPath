@@ -87,8 +87,14 @@ export async function readClinicVisitItems(
   const byVisit = new Map<string, ClinicVisitClinicalFields>();
   if (visitIds.length === 0) return byVisit;
   const rows = await prisma.clinic_visit_items.findMany({
-    where: { tenant_id: tenantId, visit_id: { in: visitIds } },
+    where: {
+      tenant_id: tenantId,
+      visit_id: { in: visitIds },
+      kind: { in: [...CLINIC_VISIT_ITEM_KINDS] },
+    },
     select: { visit_id: true, kind: true, content: true },
+    // (visit_id, kind) is unique: at most one row per visit and known kind.
+    take: visitIds.length * CLINIC_VISIT_ITEM_KINDS.length,
   });
   for (const row of rows) {
     const kind = CLINIC_VISIT_ITEM_KINDS.find((k) => k === row.kind);

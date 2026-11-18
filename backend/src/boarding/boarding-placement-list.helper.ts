@@ -103,15 +103,17 @@ export async function actorDormitoryGrants(
   ]);
   const rows = [...placementRows, ...welfareRows];
   if (rows.length === 0) return grants;
+  const dormitoryIds = [...new Set(rows.map((row) => row.dormitory_id))];
   const dormitories = await db.dormitories.findMany({
     where: {
       tenant_id: tenantId,
-      id: { in: [...new Set(rows.map((row) => row.dormitory_id))] },
+      id: { in: dormitoryIds },
       organization_id: {
         in: [...new Set(rows.map((row) => row.organization_id))],
       },
     },
     select: { id: true, organization_id: true },
+    take: dormitoryIds.length, // id is unique: one row per requested id
   });
   const dormitoryOrg = new Map(
     dormitories.map((d) => [d.id, d.organization_id]),

@@ -320,6 +320,7 @@ async function leavesAndDepartures(
         },
       },
       select: LEAVE_SELECT,
+      take: leaveIds.length,
     }),
     db.boarding_departures.findMany({
       where: {
@@ -333,6 +334,8 @@ async function leavesAndDepartures(
         departed_at: true,
         recorded_by: true,
       },
+      // exeat_id is unique on boarding_departures: one row per leave.
+      take: leaveIds.length,
     }),
   ]);
   return {

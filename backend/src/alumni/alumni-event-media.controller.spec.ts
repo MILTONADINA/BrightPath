@@ -76,6 +76,17 @@ describe('FR-012 US-48.7 AlumniEventMediaController wiring', () => {
     }
     expect([ErrorCode.RESOURCE_NOT_FOUND, ErrorCode.ALUMNI_CAPABILITY_MISSING]).toContain(code);
     expect(prisma.alumni_event_media_versions.updateMany).not.toHaveBeenCalled();
+    let draftCode: string | undefined;
+    try {
+      await controller.draft(
+        { id: EVENT },
+        { intent_id: 'media-draft-0001', organization_id: ORG, caption: 'Hall' } as never,
+        req,
+      );
+    } catch (error) {
+      draftCode = (error as { getResponse(): { code: string } }).getResponse().code;
+    }
+    expect(draftCode).toBe(ErrorCode.ALUMNI_CAPABILITY_MISSING);
   });
 
   it('FR-012 keeps the controller under the 150-line cap with logic in the helper', () => {

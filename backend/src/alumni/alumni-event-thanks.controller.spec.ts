@@ -86,6 +86,17 @@ describe('FR-014 US-48.9 AlumniEventThanksController wiring', () => {
     // The leaf is in scope, but the deny-all resolver grants nothing: refused before any domain read.
     expect(code).toBe(ErrorCode.ALUMNI_CAPABILITY_MISSING);
     expect(prisma.alumni_event_thanks.findFirst).not.toHaveBeenCalled();
+    let composeCode: string | undefined;
+    try {
+      await controller.compose(
+        { id: '33333333-3333-4333-8333-333333333333' },
+        { intent_id: 'compose-intent-1', organization_id: org } as never,
+        req,
+      );
+    } catch (error) {
+      composeCode = (error as { getResponse(): { code: string } }).getResponse().code;
+    }
+    expect(composeCode).toBe(ErrorCode.ALUMNI_CAPABILITY_MISSING);
   });
 
   it('FR-014 keeps the controller under the 150-line cap with logic in the helper', () => {

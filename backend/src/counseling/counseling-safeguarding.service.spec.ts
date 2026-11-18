@@ -1,4 +1,5 @@
 import { HttpException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { plainToInstance } from 'class-transformer';
 import { validateSync } from 'class-validator';
 import { ErrorCode } from '../common/errors/error-codes';
@@ -99,7 +100,7 @@ function harness(options: Options = {}) {
     audit as never,
     capability as never,
   );
-  return { service, tx, audit, capability };
+  return { service, tx, prisma, audit, capability };
 }
 
 async function codeOf(promise: Promise<unknown>): Promise<string> {
@@ -279,5 +280,53 @@ describe('counseling safeguarding evidence (features/feature-10-counseling.md FR
       ) as unknown[];
     expect(guards('placeHold')).toContain(CounselingIdempotencyGuard);
     expect(guards('releaseHold')).toContain(CounselingIdempotencyGuard);
+  });
+
+  it('retries placement after a unique violation', async () => {
+    const h = harness();
+    const unique = new Prisma.PrismaClientKnownRequestError('unique', { code: 'P2002', clientVersion: 'test' });
+    h.prisma.$transaction.mockRejectedValueOnce(unique).mockImplementation((cb: (tx: unknown) => unknown) => cb(h.tx));
+    const dto = await h.service.placeHold(PROFESSIONAL, CASE_ID, place());
+    expect(dto.id).toBe(HOLD_ID);
+    expect(h.prisma.$transaction).toHaveBeenCalledTimes(2);
+  });
+
+  it('release reports a missing hold, an already released hold, a lost compare-and-set, and a vanished row', async () => {
+    const missing = harness({ hold: null });
+    expect(
+      await codeOf(missing.service.releaseHold(PROFESSIONAL, CASE_ID, HOLD_ID, plainToInstance(ReleaseHoldDto, { authority_ref: 'RET-REL-7' }))),
+    ).toBe(ErrorCode.COUNSELING_CASE_NOT_FOUND);
+
+    const released = harness({ hold: storedHold({ state: 'RELEASED' }) });
+    const again = await released.service.releaseHold(
+      PROFESSIONAL,
+      CASE_ID,
+      HOLD_ID,
+      plainToInstance(ReleaseHoldDto, { authority_ref: 'RET-REL-7' }),
+    );
+    expect(again.state).toBe('RELEASED');
+    expect(released.tx.counseling_safeguarding_holds.updateMany).not.toHaveBeenCalled();
+
+    const lost = harness({ hold: storedHold() });
+    lost.tx.counseling_safeguarding_holds.updateMany.mockResolvedValue({ count: 0 });
+    expect(
+      await codeOf(lost.service.releaseHold(PROFESSIONAL, CASE_ID, HOLD_ID, plainToInstance(ReleaseHoldDto, { authority_ref: 'RET-REL-7' }))),
+    ).toBe(ErrorCode.COUNSELING_VERSION_CONFLICT);
+
+    const gone = harness();
+    gone.tx.counseling_safeguarding_holds.findFirst = jest
+      .fn()
+      .mockResolvedValueOnce(storedHold())
+      .mockResolvedValueOnce(null);
+    expect(
+      await codeOf(gone.service.releaseHold(PROFESSIONAL, CASE_ID, HOLD_ID, plainToInstance(ReleaseHoldDto, { authority_ref: 'RET-REL-7' }))),
+    ).toBe(ErrorCode.COUNSELING_CASE_NOT_FOUND);
+  });
+
+  it('expireHold delegates to the policy expiry helper through the service', async () => {
+    const h = harness({ hold: storedHold() });
+    await expect(
+      h.service.expireHold({ tenantId: TENANT, organizationId: SCHOOL, caseId: CASE_ID, holdId: HOLD_ID }),
+    ).resolves.toMatchObject({ enabled: false, expired: false });
   });
 });

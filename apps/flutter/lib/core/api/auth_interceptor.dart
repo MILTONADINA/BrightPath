@@ -5,7 +5,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../auth/native_session_authority.dart';
 import '../auth/sync_session_fence.dart';
 import '../monitoring/sentry_service.dart';
-import '../offline/sync_replay_scope.dart';
+import 'auth_replay_scope_binding.dart';
 import 'auth_retry_identity_signal.dart';
 import 'auth_session_clear.dart';
 import 'native_session_refresh.dart';
@@ -41,35 +41,7 @@ class AuthInterceptor extends Interceptor {
     RequestOptions options,
     RequestInterceptorHandler handler,
   ) async {
-    final replayScope = currentSyncReplayScope;
-    if (replayScope != null) {
-      // A lost response must replay under the same durable operation key, not
-      // re-apply an old create over a newer server correction.
-      // Upload reservations are expiring capabilities, not durable mutations;
-      // caching one for 24h would make an expired presign impossible to renew.
-      if (!options.path.endsWith('/files/upload-url')) {
-        options.headers['Idempotency-Key'] = replayScope.operationId;
-      }
-      // RolesGuard compares X-Tenant-ID with the JWT-derived tenant. Without
-      // this binding, a tenant change after claim could commit old-school work
-      // into the new school because replay payloads intentionally omit tenant_id.
-      if (replayScope.tenantId.isNotEmpty) {
-        options.headers['X-Tenant-ID'] = replayScope.tenantId;
-      }
-      // The backend must also validate this against JWT.sub to close the rarer
-      // same-tenant account-switch race; see the audit's cross-scope follow-up.
-      if (replayScope.userId.isNotEmpty) {
-        options.headers['X-Sync-User-ID'] = replayScope.userId;
-      }
-      // FR-011: record the bound intent and owner before send, so a 401
-      // re-fetch is allowed only for this unchanged binding.
-      options.extra[syncReplayBindingExtraKey] = SyncReplayBinding(
-        operationId: replayScope.operationId,
-        idempotencyKey: options.headers['Idempotency-Key'] as String?,
-        principal: replayScope.userId,
-        tenant: replayScope.tenantId,
-      );
-    }
+    bindSyncReplayScope(options);
     // The bearer goes only to the configured NestJS origin; an absolute URL to
     // any other host (e.g. a storage capability) never receives it.
     final token = _isNestTransport(options)

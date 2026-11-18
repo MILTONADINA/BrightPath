@@ -9,6 +9,21 @@
 -- organizations.type. Copy it to the schools profile where that is empty, then
 -- mark every non-group row as a school leaf, so the check can be validated and
 -- later updates of old rows are not refused.
+-- Keep every original value before it is rewritten, so nothing is lost. This
+-- is a closed control-plane record (CLAUDE.md rule 5): RLS on, no client grants,
+-- read only by operators through the service role.
+CREATE TABLE IF NOT EXISTS organizations_type_backup_20261117 (
+  organization_id uuid PRIMARY KEY,
+  tenant_id uuid NOT NULL,
+  original_type varchar(50) NOT NULL,
+  backed_up_at timestamptz NOT NULL DEFAULT now()
+);
+ALTER TABLE organizations_type_backup_20261117 ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON organizations_type_backup_20261117 FROM anon, authenticated;
+INSERT INTO organizations_type_backup_20261117 (organization_id, tenant_id, original_type)
+SELECT id, tenant_id, type FROM organizations WHERE type NOT IN ('school', 'group')
+ON CONFLICT (organization_id) DO NOTHING;
+
 UPDATE schools s
    SET type = o.type
   FROM organizations o

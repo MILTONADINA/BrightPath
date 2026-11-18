@@ -51,6 +51,13 @@ export class EstablishRecipientLinkDto {
 
 export class ChangeRecipientLinkDto {
   @ApiProperty({
+    description: 'Idempotency key for this change (FR-026)',
+    format: 'uuid',
+  })
+  @IsUUID()
+  intent_id!: string;
+
+  @ApiProperty({
     maximum: 2147483647,
     description: 'Version the caller last read (compare-and-set)',
     minimum: 1,

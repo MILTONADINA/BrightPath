@@ -12,11 +12,12 @@ import {
 /**
  * FR-012 (BP-BLUEPRINT-0216-001 / BP-BLUEPRINT-0216-AC-001), Test Coverage Map
  * case (6), platform-wide: HR and payroll remain separate required shipping
- * families. Implementation is BY ABSENCE: no payroll route in any controller
- * reachable from AppModule, no payroll job/queue/cron, no payroll, payee or
- * payslip Prisma model, and no plan-feature path turns a subscription into a
- * payroll surface. Both families stay UNAPPROVED and listed as nonterminal
- * candidates in the full-scope reconciliation (PRODUCT_SPEC).
+ * families. Feature 29 may ship its own payroll routes and payroll_* models.
+ * An HR staff record or a subscription must not enable that family
+ * (payrollFamilyEnabled stays false). Payroll routes belong to Payroll*
+ * controllers, plus the feature-43 time-input ingress. Staff and employment
+ * models carry no payroll relation. No plan-feature gate keys a surface on
+ * payroll. Both families stay UNAPPROVED in the reconciliation (PRODUCT_SPEC).
  */
 
 // AppModule validates production configuration on import; this suite only
@@ -29,6 +30,8 @@ const { AppModule } = jest.requireActual<typeof import('../app.module')>('../app
 afterAll(() => configForRoot.mockRestore());
 
 const PAYROLL = /payroll|payslip|pay[-_ ]?slip|payee/i;
+/** Feature 43 FR-015: one ingress that admits an approved time input. It does not enable the payroll family. */
+const TIME_INPUT_INGRESS = /^\/\/?payroll\/time-inputs$/;
 const BACKEND_ROOT = resolve(__dirname, '../..');
 const REPO_ROOT = resolve(BACKEND_ROOT, '..');
 
@@ -115,18 +118,33 @@ function sourceFiles(dir: string, accept: (file: string) => boolean): string[] {
 const isBackendSource = (f: string) => f.endsWith('.ts') && !f.endsWith('.spec.ts') && !f.endsWith('.d.ts');
 
 describe('FR-012 BP-BLUEPRINT-0216-001 HR and payroll remain separate families', () => {
-  it('no controller reachable from AppModule exposes a payroll, payslip or payee route', () => {
+  it('payroll routes are the payroll family, not an HR or subscription surface', () => {
     const controllers = reachableControllers(AppModule as Ctor);
     const staffControllers = [...controllers].filter((c) => c.name.startsWith('Staff') || c.name.startsWith('Employment'));
     expect(controllers.size).toBeGreaterThan(20);
     expect(staffControllers.length).toBeGreaterThan(0);
-    const offending: string[] = [];
+    const leaked: string[] = [];
+    const payrollFamily: string[] = [];
     for (const controller of controllers) {
       for (const path of routes(controller)) {
-        if (PAYROLL.test(path)) offending.push(`${controller.name} ${path}`);
+        if (!PAYROLL.test(path) && !PAYROLL.test(controller.name)) continue;
+        if (controller.name.startsWith('Payroll')) {
+          payrollFamily.push(`${controller.name} ${path}`);
+          continue;
+        }
+        if (controller.name === 'WorkLeaveTimesheetController' && TIME_INPUT_INGRESS.test(path)) {
+          continue;
+        }
+        leaked.push(`${controller.name} ${path}`);
       }
     }
-    expect(offending).toEqual([]);
+    expect(leaked).toEqual([]);
+    expect(payrollFamily.length).toBeGreaterThan(0);
+    expect(payrollFamilyEnabled({
+      hrStaffRecordExists: true,
+      subscriptionMentionsPayroll: true,
+      payrollProfileRowApproved: true,
+    })).toBe(false);
   });
 
   it('no payroll queue, processor, scheduled handler or cron exists', () => {
@@ -146,11 +164,19 @@ describe('FR-012 BP-BLUEPRINT-0216-001 HR and payroll remain separate families',
     for (const file of scheduled) expect(readFileSync(file, 'utf8')).not.toMatch(PAYROLL);
   });
 
-  it('no payroll, payee or payslip Prisma model or enum exists', () => {
+  it('payroll models are a separate family and are not relations of staff or employment', () => {
     const schema = readFileSync(join(BACKEND_ROOT, 'prisma/schema.prisma'), 'utf8');
     const names = [...schema.matchAll(/^(?:model|enum|view)\s+(\w+)/gm)].map((m) => m[1]);
     expect(names.length).toBeGreaterThan(50);
-    expect(names.filter((n) => PAYROLL.test(n))).toEqual([]);
+    const payrollNames = names.filter((n) => PAYROLL.test(n));
+    expect(payrollNames.length).toBeGreaterThan(0);
+    expect(payrollNames.filter((n) => !/^payroll_/i.test(n))).toEqual([]);
+    for (const model of ['staff', 'hr_employments', 'hr_employment_versions']) {
+      const start = schema.search(new RegExp(`^model\\s+${model}\\s*\\{`, 'm'));
+      if (start < 0) continue;
+      const end = schema.indexOf('\n}', start);
+      expect(schema.slice(start, end)).not.toMatch(PAYROLL);
+    }
   });
 
   it('no subscription, entitlement or feature-flag gate keys a surface on a payroll feature', () => {

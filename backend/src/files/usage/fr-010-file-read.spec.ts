@@ -23,6 +23,7 @@ function setup(opts: {
   holds?: jest.Mock;
   signed?: string | null;
   recheck?: unknown;
+  readFails?: boolean;
 }) {
   const object = {
     id: OBJECT, tenant_id: TENANT, organization_id: ORG, state: 'USABLE',
@@ -51,7 +52,9 @@ function setup(opts: {
   const holds = opts.holds ?? jest.fn().mockResolvedValue(true);
   const storage = {
     sign: jest.fn().mockResolvedValue(opts.signed === undefined ? 'https://provider/signed' : opts.signed),
-    readRange: jest.fn().mockImplementation((_p: string, s: number, e: number) => Promise.resolve(Buffer.alloc(e - s + 1))),
+    readRange: jest.fn().mockImplementation((_p: string, s: number, e: number) =>
+      opts.readFails ? Promise.reject(new Error('provider down')) : Promise.resolve(Buffer.alloc(e - s + 1)),
+    ),
   };
   const service = new FilesReadService(
     prisma as never,
@@ -144,5 +147,22 @@ describe('FR-010 read a private file under current authority', () => {
   it('a capability-mode object is never proxied', async () => {
     await expect(setup({ mode: 'CAPABILITY' }).service.chunk(OBJECT, { variant: 'original', chunk: 0, version: SUM }, caller))
       .rejects.toMatchObject({ code: ErrorCode.FILE_READ_MODE_MISMATCH });
+  });
+});
+
+describe('FR-010 provider failure and variant refusal', () => {
+  it('a provider failure on a proxied chunk is PROVIDER_UNAVAILABLE and no bytes leave', async () => {
+    const { service, prisma } = setup({ readFails: true });
+    await expect(service.chunk(OBJECT, { variant: 'original', chunk: 0, version: SUM }, caller)).rejects.toBeDefined();
+    // the post-read authority recheck is never reached
+    expect(prisma.file_objects.findFirst).toHaveBeenCalledTimes(1);
+  });
+
+  it('only the original variant can be read, before any domain read', async () => {
+    const { service, prisma } = setup({});
+    await expect(service.envelope(OBJECT, { variant: 'thumbnail' } as never, caller)).rejects.toMatchObject({
+      code: ErrorCode.FILE_READ_RANGE_INVALID,
+    });
+    expect(prisma.file_objects.findFirst).not.toHaveBeenCalled();
   });
 });

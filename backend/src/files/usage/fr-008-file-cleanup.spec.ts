@@ -26,6 +26,9 @@ interface Opts {
   removeThrows?: boolean;
   stillListedAfter?: boolean;
   finalClaimCount?: number;
+  shared?: boolean;
+  movedCount?: number;
+  txThrows?: boolean;
 }
 
 function setup(o: Opts = {}) {
@@ -45,7 +48,7 @@ function setup(o: Opts = {}) {
     ]),
     evidence_holds: { findFirst: jest.fn().mockResolvedValue(o.hold ? { id: 'h' } : null) },
     file_attachments: { findFirst: jest.fn().mockResolvedValue(o.reference ? { id: 'a' } : null) },
-    file_objects: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
+    file_objects: { updateMany: jest.fn().mockResolvedValue({ count: o.movedCount ?? 1 }) },
     file_cleanup_attempts: { updateMany: attemptsUpdate },
     audit_logs: { create: jest.fn().mockResolvedValue({}) },
   };
@@ -59,8 +62,11 @@ function setup(o: Opts = {}) {
       findFirst: jest.fn().mockResolvedValue(o.priorPurge ? { id: 'old' } : null),
       updateMany: attemptsUpdate,
     },
-    file_objects: { findFirst: jest.fn().mockResolvedValue(null) },
-    $transaction: jest.fn().mockImplementation(async (fn: (t: typeof tx) => unknown) => fn(tx)),
+    file_objects: { findFirst: jest.fn().mockResolvedValue(o.shared ? { id: 'other' } : null) },
+    $transaction: jest.fn().mockImplementation(async (fn: (t: typeof tx) => unknown) => {
+      if (o.txThrows) throw new Error('tx down');
+      return fn(tx);
+    }),
   };
   let listed = true;
   const bucket = {
@@ -156,5 +162,40 @@ describe('FR-008 durable file cleanup', () => {
   it('a claim recovered by another worker before finalize yields INDETERMINATE, not PURGED', async () => {
     const { service } = setup({ finalClaimCount: 0 });
     expect((await service.runOnce()).outcome).toBe('INDETERMINATE');
+  });
+});
+
+describe('FR-008 cleanup edge outcomes', () => {
+  it('a key shared with another live object is parked for review and never removed', async () => {
+    const { service, bucket } = setup({ shared: true });
+    expect((await service.runOnce()).outcome).toBe('SHARED_PATH');
+    expect(bucket.remove).not.toHaveBeenCalled();
+  });
+
+  it('an object whose state changed under the row lock is closed STATE_CHANGED with no retry delay', async () => {
+    const { service, bucket, closeCalls } = setup({ lockedState: 'PURGED' });
+    expect((await service.runOnce()).outcome).toBe('STATE_CHANGED');
+    expect(bucket.remove).not.toHaveBeenCalled();
+    expect(closeCalls).toEqual(['STATE_CHANGED']);
+  });
+
+  it('an unexpected failure during reconciliation closes the claim INDETERMINATE', async () => {
+    const { service, bucket, closeCalls } = setup({ txThrows: true });
+    expect((await service.runOnce()).outcome).toBe('INDETERMINATE');
+    expect(closeCalls).toEqual(['INDETERMINATE']);
+    expect(bucket.remove).not.toHaveBeenCalled();
+  });
+
+  it('a PURGED CAS miss after removal rolls back to INDETERMINATE, never PURGED', async () => {
+    const { service, closeCalls, tx } = setup({ movedCount: 0 });
+    expect((await service.runOnce()).outcome).toBe('INDETERMINATE');
+    expect(tx.audit_logs.create).not.toHaveBeenCalled();
+    expect(closeCalls).toEqual(['INDETERMINATE']);
+  });
+
+  it('a non-unique claim error propagates instead of reading as a lost claim', async () => {
+    const boom = new Error('db down');
+    const { service } = setup({ claimError: boom });
+    await expect(service.runOnce()).rejects.toBe(boom);
   });
 });

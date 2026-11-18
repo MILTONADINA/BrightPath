@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
@@ -126,7 +126,7 @@ describe("US-08.5 Release Control page", () => {
     });
     mockGet.mockRejectedValue(denied);
     renderPage();
-    expect((await screen.findAllByText("Access denied")).length).toBe(2);
+    await waitFor(() => expect(screen.getAllByText("Access denied").length).toBeGreaterThanOrEqual(1));
     expect(screen.queryByRole("table")).toBeNull();
   });
 

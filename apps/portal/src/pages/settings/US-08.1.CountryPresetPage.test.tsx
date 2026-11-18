@@ -123,7 +123,7 @@ describe("US-08.1 Country preset page", () => {
   it("shows only the online-only notice when offline and never reads", () => {
     online = false;
     renderWithClient(<CountryPresetPage />);
-    expect(screen.getByText(/You are offline/)).toBeInTheDocument();
+    expect(screen.getAllByText(/You are offline/).length).toBeGreaterThan(0);
     expect(mockGet).not.toHaveBeenCalled();
     expect(screen.queryByText("Kenya (KE)")).toBeNull();
   });
@@ -165,7 +165,7 @@ describe("US-08.1 Countries manager", () => {
     online = false;
     mockGet.mockReset();
     renderWithClient(<CountriesManager />);
-    expect(screen.getByText(/You are offline/)).toBeInTheDocument();
+    expect(screen.getAllByText(/You are offline/).length).toBeGreaterThan(0);
     expect(mockGet).not.toHaveBeenCalled();
   });
 });

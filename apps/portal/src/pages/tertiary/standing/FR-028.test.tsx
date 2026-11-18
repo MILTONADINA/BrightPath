@@ -72,6 +72,7 @@ describe('FR-028 standing appeal and immutable outcome', () => {
     expect(fileUrl).toBe(`/grades/standing/decisions/${DECISION_ID}/appeals`);
     expect(fileBody).toEqual({ intent_id: fileConfig.headers['Idempotency-Key'] });
     expect(await screen.findByText('Appeal lodged, awaiting outcome')).toBeTruthy();
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
 
     fireEvent.click(screen.getByRole('button', { name: /record appeal outcome/i }));
     const outcomeDialog = await screen.findByRole('dialog', { name: /record appeal outcome/i });

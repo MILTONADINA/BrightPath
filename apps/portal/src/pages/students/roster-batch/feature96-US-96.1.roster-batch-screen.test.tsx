@@ -131,7 +131,7 @@ describe('feature96 US-96.1 roster batch screen', () => {
     net.online = false;
     renderPage();
     expect(await screen.findByText('You are offline - nothing was saved')).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText('Paste rows'), { target: { value: PASTE } });
+    fireEvent.change(await screen.findByLabelText('Paste rows'), { target: { value: PASTE } });
     fireEvent.click(screen.getByRole('button', { name: 'Add pasted rows' }));
     expect(screen.getByRole('button', { name: 'Validate' })).toBeDisabled();
     expect(api.createLearnerBatch).not.toHaveBeenCalled();

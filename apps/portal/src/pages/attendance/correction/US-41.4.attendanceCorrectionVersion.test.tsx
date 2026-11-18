@@ -54,6 +54,7 @@ describe('US-41.4 attendance corrections append versions', () => {
     await waitFor(() => expect(within(dialog).getByTestId('correction-committed')).toBeInTheDocument());
     expect(within(dialog).queryByRole('button', { name: /undo/i })).toBeNull();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     await waitFor(() => expect(screen.getByTestId('committed-mark-version')).toHaveTextContent('Present, version 2'));
 
     await correct('Parent note received');

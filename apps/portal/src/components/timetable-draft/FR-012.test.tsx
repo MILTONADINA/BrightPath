@@ -103,6 +103,7 @@ describe('FR-012 invalid or colliding schedules keep the published version', () 
     renderEditor();
     await confirmPublish();
     expect(await screen.findByText('The draft changed')).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(screen.getByRole('button', { name: 'Publish timetable' })).toBeDisabled();
     expect(screen.getByTestId('publish-disabled-reason')).toHaveTextContent('Reload it before publishing');
     expect(post).toHaveBeenCalledTimes(1);

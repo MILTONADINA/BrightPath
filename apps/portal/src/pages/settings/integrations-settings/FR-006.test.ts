@@ -33,8 +33,15 @@ const row = (over: Partial<IntegrationProjection>): IntegrationProjection => ({
 const httpError = (status: number, code?: string) =>
   Object.assign(new Error('http'), { response: { status, data: code ? { error: { code } } : {} } });
 
+function failGet(status: number, code?: string) {
+  api.get.mockRejectedValue(httpError(status, code));
+}
+
 describe('FR-006 prototypes stay unavailable until the backend admits them', () => {
-  beforeEach(() => api.get.mockReset());
+  // Return nothing: Vitest 4 runs a function returned from beforeEach as cleanup.
+  beforeEach(() => {
+    api.get.mockReset();
+  });
 
   it.each([null, undefined, 'CANDIDATE', 'LIVE_PENDING_RELEASE', 'SOMETHING_NEW'])(
     'custody_status %s is a candidate with no connect control',
@@ -65,15 +72,15 @@ describe('FR-006 prototypes stay unavailable until the backend admits them', () 
   });
 
   it('a release-disabled list is undiscoverable: empty, not an error', async () => {
-    api.get.mockRejectedValue(httpError(404, 'RELEASE.OPERATION.DISABLED'));
+    failGet(404, 'RELEASE.OPERATION.DISABLED');
     await expect(fetchIntegrations()).resolves.toEqual([]);
     expect(classifyLoadFailure(httpError(503, 'RELEASE.AUTHORITY.UNAVAILABLE'))).toBe('unavailable');
   });
 
   it('a role denial and a server failure are reported distinctly', async () => {
-    api.get.mockRejectedValue(httpError(403, 'AUTH.FORBIDDEN'));
+    failGet(403, 'AUTH.FORBIDDEN');
     await expect(fetchIntegrations()).rejects.toEqual(new IntegrationsLoadError('denied'));
-    api.get.mockRejectedValue(httpError(500));
+    failGet(500);
     await expect(fetchIntegrations()).rejects.toEqual(new IntegrationsLoadError('error'));
   });
 

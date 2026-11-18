@@ -6,6 +6,7 @@
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { AxiosError } from 'axios';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
@@ -34,12 +35,14 @@ function httpError(status: number, code: string) {
   return error;
 }
 
-function openRecognition() {
+async function openRecognition() {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(<QueryClientProvider client={qc}><RegistrarDashboard /></QueryClientProvider>);
-  fireEvent.click(screen.getByRole('tab', { name: /recognition/i }));
-  fireEvent.change(screen.getByLabelText(/learner id/i), { target: { value: STUDENT } });
-  fireEvent.click(screen.getByRole('button', { name: /show decisions/i }));
+  const user = userEvent.setup();
+  await user.click(screen.getByRole('tab', { name: /recognition/i }));
+  const learner = await screen.findByRole('textbox', { name: /learner id/i });
+  fireEvent.change(learner, { target: { value: STUDENT } });
+  await user.click(screen.getByRole('button', { name: /show decisions/i }));
 }
 
 describe('RegistrarDashboard recognition', () => {
@@ -48,7 +51,7 @@ describe('RegistrarDashboard recognition', () => {
   it('BP-BLUEPRINT-0589-AC-001 publishes no recognition without a versioned award and lawful disclosure decision', async () => {
     // A learner with a high GPA but no award decision: the backend has no projection.
     get.mockRejectedValue(httpError(404, 'AWARD.PROJECTION.NONE'));
-    openRecognition();
+    await openRecognition();
     expect(await screen.findByText('No award projections')).toBeTruthy();
     expect(screen.getByText(/Reaching a GPA publishes nothing on its own/)).toBeTruthy();
     expect(screen.queryByText('Published')).toBeNull();
@@ -72,7 +75,7 @@ describe('RegistrarDashboard recognition', () => {
         published: false, created_at: '2026-11-01T00:00:00.000Z',
       },
     ] });
-    openRecognition();
+    await openRecognition();
     const consent = await screen.findByTestId('award-projection-a0000000-0000-4000-8000-000000000001');
     expect(within(consent).getByText('Withheld')).toBeTruthy();
     expect(within(consent).getByText(/consent to disclose is not granted/i)).toBeTruthy();

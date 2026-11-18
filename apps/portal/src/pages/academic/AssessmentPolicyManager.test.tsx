@@ -80,6 +80,9 @@ describe('BPA-ACADEMIC-STRUCTURE D4', () => {
 
     await screen.findByRole('table', { name: 'Grading policy versions' });
     fireEvent.change(screen.getByLabelText('Effective from'), { target: { value: '2026-02-01' } });
+    // FR-007: rounding is not preselected; the school's written policy must choose it.
+    await user.click(screen.getByRole('combobox', { name: 'Rounding policy' }));
+    await user.click(screen.getByRole('option', { name: 'HALF_UP_2DP' }));
     fireEvent.change(screen.getByLabelText('Required weight total'), { target: { value: '100' } });
     fireEvent.change(screen.getByLabelText('Component 1'), { target: { value: 'Test' } });
     fireEvent.change(screen.getByLabelText('Weight 1 (percentage points)'), {

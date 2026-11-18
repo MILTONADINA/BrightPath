@@ -6,6 +6,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { envelopeError, lostResponseError, renderWithQuery } from './ict-test-utils';
 
 const mockGet = vi.fn();
@@ -115,7 +116,11 @@ describe('FR-006 ICT support is online-only with one intent per user action', ()
     expect(screen.getByRole('button', { name: /submit ticket/i })).toBeDisabled();
 
     online = true;
-    rerender(<TicketDialog open onClose={vi.fn()} />);
+    rerender(
+      <QueryClientProvider client={client}>
+        <TicketDialog open onClose={vi.fn()} />
+      </QueryClientProvider>,
+    );
     await new Promise((r) => setTimeout(r, 20));
 
     expect(mockPost).not.toHaveBeenCalled();

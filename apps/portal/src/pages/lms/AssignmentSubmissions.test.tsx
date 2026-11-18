@@ -124,6 +124,7 @@ describe('AssignmentSubmissions', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Lateness facts for Amina Okoro' }));
     expect(await screen.findByText('No lateness facts recorded yet')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Close lateness facts' }));
+    await waitFor(() => expect(document.body.querySelector('[role="dialog"]')).toBeNull());
     fireEvent.click(screen.getByRole('button', { name: 'Grant extension for Amina Okoro' }));
     expect(await screen.findByRole('dialog', { name: /Grant extension — Amina Okoro/ })).toBeInTheDocument();
   });
@@ -138,8 +139,21 @@ describe('AssignmentSubmissions', () => {
   });
 
   it('US-64.3 shows error-with-retry for an unknown failure and retries on demand', async () => {
-    api.get.mockRejectedValueOnce({ response: { status: 500, data: { error: { code: 'INTERNAL.UNEXPECTED' } } } });
-    api.get.mockResolvedValueOnce({ data: { data: [], nextCursor: null } });
+    let attemptReads = 0;
+    api.get.mockImplementation((url: string) => {
+      if (String(url).includes('/attempts')) {
+        attemptReads += 1;
+        if (attemptReads === 1) {
+          const error = Object.assign(new Error('http'), {
+            response: { status: 500, data: { error: { code: 'INTERNAL.UNEXPECTED' } } },
+          });
+          return Promise.resolve().then(() => {
+            throw error;
+          });
+        }
+      }
+      return Promise.resolve({ data: { data: [], nextCursor: null } });
+    });
     renderPage(<AssignmentSubmissions />);
     enterAssignment();
     fireEvent.click(await screen.findByRole('button', { name: 'Retry' }));

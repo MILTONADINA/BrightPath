@@ -3,7 +3,7 @@
 // round (owner order 2026-11-10).
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { act, screen, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 const h = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), online: { value: true } }));
@@ -53,6 +53,7 @@ describe('FR-003 withdrawal at every boundary', () => {
     await user.click(await screen.findByRole('button', { name: /View details/ }));
     expect(await within(screen.getByRole('dialog')).findByText('Acme')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Close' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     withdrawn = true;
     await user.click(screen.getByRole('button', { name: /View details/ }));
     expect(await screen.findByTestId('directory-profile-unavailable')).toHaveTextContent(
@@ -89,6 +90,7 @@ describe('FR-003 withdrawal at every boundary', () => {
   });
 
   it('FR-003 a refresh after withdrawal no longer shows the withdrawn person', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
     const user = userEvent.setup();
     let withdrawn = false;
     routeGets(h.get, {
@@ -99,7 +101,6 @@ describe('FR-003 withdrawal at every boundary', () => {
     renderDirectory();
     await screen.findAllByTestId('directory-card');
     withdrawn = true;
-    vi.useFakeTimers({ shouldAdvanceTime: true });
     await act(async () => {
       vi.advanceTimersByTime(DIRECTORY_STALE_AFTER_MS + 1);
     });

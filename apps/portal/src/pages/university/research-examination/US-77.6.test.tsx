@@ -54,6 +54,7 @@ describe('US-77.6 idempotent examiner control', () => {
     render(<ExaminerAppointmentPanel projectId={PROJECT} online onAppointed={vi.fn()} />);
     fireEvent.change(screen.getByLabelText(/examiner staff id/i), { target: { value: EXAMINER } });
     for (let i = 0; i < 2; i += 1) {
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
       fireEvent.click(screen.getByRole('button', { name: /check and appoint/i }));
       fireEvent.click(screen.getByRole('button', { name: /^appoint$/i }));
       await waitFor(() => expect(post).toHaveBeenCalledTimes(i + 1));

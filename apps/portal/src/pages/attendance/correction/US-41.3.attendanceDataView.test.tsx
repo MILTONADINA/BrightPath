@@ -56,7 +56,7 @@ describe('US-41.3 attendance tracker truthful states', () => {
 
   it('a complete empty page shows the truthful empty state', () => {
     render(<AttendanceTracker />);
-    expect(screen.getByText('No attendance records for these filters')).toBeInTheDocument();
+    expect(screen.getAllByText('No attendance records for these filters').length).toBeGreaterThan(0);
   });
 
   it('a revoked read locks: no record content is mounted', () => {

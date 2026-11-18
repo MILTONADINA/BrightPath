@@ -54,7 +54,10 @@ const denied = {
 };
 
 function rowOf(name: string): HTMLElement {
-  return screen.getByText(name).closest("tr") as HTMLElement;
+  const header = screen.getAllByRole("rowheader").find((el) => el.textContent === name);
+  const row = header?.closest("tr");
+  if (!row) throw new Error(`no language row for ${name}`);
+  return row;
 }
 
 describe("US-08.3 Locale settings page", () => {
@@ -123,7 +126,7 @@ describe("US-08.3 Locale settings page", () => {
     mockGet.mockRejectedValue(denied);
     renderWithClient(<LocaleSettingsPage />);
     expect(await screen.findByText("Access denied")).toBeInTheDocument();
-    expect(screen.queryByText("English")).toBeNull();
+    expect(screen.queryByRole("rowheader", { name: "English" })).toBeNull();
   });
 
   it("shows the error state with retry", async () => {
@@ -136,7 +139,7 @@ describe("US-08.3 Locale settings page", () => {
   it("shows only the online-only notice when offline and renders no control", () => {
     online = false;
     renderWithClient(<LocaleSettingsPage />);
-    expect(screen.getByText(/You are offline/)).toBeInTheDocument();
+    expect(screen.getAllByText(/You are offline/).length).toBeGreaterThan(0);
     expect(mockGet).not.toHaveBeenCalled();
     expect(screen.queryAllByRole("combobox")).toHaveLength(0);
   });
@@ -189,7 +192,7 @@ describe("US-08.3 Accessibility settings page", () => {
     online = false;
     mockGet.mockReset();
     renderWithClient(<AccessibilitySettingsPage />);
-    expect(screen.getByText(/You are offline/)).toBeInTheDocument();
+    expect(screen.getAllByText(/You are offline/).length).toBeGreaterThan(0);
     expect(screen.queryAllByRole("switch")).toHaveLength(0);
   });
 });

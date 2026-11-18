@@ -78,7 +78,10 @@ describe("US-42.4 step-up is mounted for role-grant and tenant-lifecycle calls",
       const run = vi.fn().mockRejectedValue(original);
       render(<StepUpProvider factors={[FACTOR]}><p>app</p></StepUpProvider>);
       let result: Promise<unknown> | undefined;
-      act(() => { result = withStepUp("TENANT_LIFECYCLE", run); });
+      act(() => {
+        result = withStepUp("TENANT_LIFECYCLE", run);
+        void result.catch(() => undefined);
+      });
       await screen.findByText(/Change the school account status/);
       await confirmStepUp();
       expect(run).toHaveBeenCalledTimes(1);
@@ -100,7 +103,8 @@ describe("US-42.4 step-up is mounted for role-grant and tenant-lifecycle calls",
       act(() => { void withStepUp("ROLE_GRANT", () => Promise.reject(elevationRequired())).catch(() => undefined); });
       await screen.findByRole("dialog");
       expect(screen.getByRole("button", { name: /confirm/i })).toBeDisabled();
-      expect(screen.queryByText(/sms|email code/i)).toBeNull();
+      expect(screen.getByText(/no text-message or email code/i)).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /sms|email code/i })).toBeNull();
     });
 
     it("tenant status change and role-context update go through withStepUp", async () => {

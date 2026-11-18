@@ -90,6 +90,7 @@ describe('US-46.5 check-in evidence is separate from registration', () => {
     expect(transport.post.mock.calls[1][0]).toBe(`/alumni/check-ins/${CHECKIN_ID}/corrections`);
     expect(transport.post.mock.calls[1][1]).toMatchObject({ reason: 'Wrong person scanned' });
     expect(await screen.findByText('Corrected')).toBeTruthy();
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     const link = screen.getByRole('link', { name: 'View original evidence' });
     expect(link.getAttribute('href')).toBe(`#alumni-evidence-${CHECKIN_ID}`);
     expect(document.getElementById(`alumni-evidence-${CHECKIN_ID}`)).not.toBeNull();

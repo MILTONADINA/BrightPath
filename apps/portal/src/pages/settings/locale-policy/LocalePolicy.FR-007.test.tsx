@@ -54,8 +54,15 @@ function renderScreen(ui: ReactElement) {
 const httpError = (status: number, code?: string) =>
   Object.assign(new Error('http'), { response: { status, data: code ? { code } : {}, headers: { 'x-request-id': 'req-1' } } });
 
+function failGet(status: number, code?: string) {
+  mockGet.mockRejectedValue(httpError(status, code));
+}
+
 describe('FR-007 screen states and accessibility', () => {
-  beforeEach(() => mockGet.mockReset());
+  // Return nothing: Vitest 4 runs a function returned from beforeEach as cleanup.
+  beforeEach(() => {
+    mockGet.mockReset();
+  });
 
   it('level structure: loading then empty, with a named heading and no axe violations', async () => {
     mockGet.mockImplementation((url: string) =>
@@ -72,7 +79,7 @@ describe('FR-007 screen states and accessibility', () => {
     mockGet.mockResolvedValue({ data: EMPTY_PAGE });
     const { container } = renderScreen(<SubjectVersionsPage />);
     expect(await screen.findByText('No subjects yet.')).toBeInTheDocument();
-    expect(screen.getByRole('checkbox', { name: 'Show history' })).toBeInTheDocument();
+    expect(screen.getByRole('switch', { name: 'Show history' })).toBeInTheDocument();
     expect(await axe(container)).toHaveNoViolations();
   });
 
@@ -84,19 +91,19 @@ describe('FR-007 screen states and accessibility', () => {
   });
 
   it('shows the disabled state for RELEASE.OPERATION.DISABLED', async () => {
-    mockGet.mockRejectedValue(httpError(404, 'RELEASE.OPERATION.DISABLED'));
+    failGet(404, 'RELEASE.OPERATION.DISABLED');
     renderScreen(<SubjectVersionsPage />);
     expect(await screen.findByText('This setting is not available for your school yet.')).toBeInTheDocument();
   });
 
   it('shows the denied state for a missing capability', async () => {
-    mockGet.mockRejectedValue(httpError(403));
+    failGet(403);
     renderScreen(<LocalePolicyPage />);
     expect(await screen.findByRole('alert')).toHaveTextContent('You do not have permission');
   });
 
   it('shows the error state with the request reference', async () => {
-    mockGet.mockRejectedValue(httpError(500));
+    failGet(500);
     renderScreen(<SubjectVersionsPage />);
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Reference: req-1'));
   });

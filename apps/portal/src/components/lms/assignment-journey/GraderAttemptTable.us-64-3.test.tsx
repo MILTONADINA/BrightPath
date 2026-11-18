@@ -44,6 +44,6 @@ describe('US-64.3 grader attempt table (journey attempt list)', () => {
     render(<GraderAttemptTable rows={[{ ...base, outcome: 'INDETERMINATE' }]} onMark={vi.fn()} onHistory={vi.fn()} />);
     expect(screen.queryByText(base.learner.studentRef)).toBeNull();
     expect(screen.queryByText('Submitted')).toBeNull();
-    expect(screen.getByText('Outcome unknown')).toBeInTheDocument();
+    expect(screen.getByLabelText(/Outcome: Unknown/)).toBeInTheDocument();
   });
 });

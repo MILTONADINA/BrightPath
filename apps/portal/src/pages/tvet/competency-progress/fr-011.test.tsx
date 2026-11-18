@@ -83,7 +83,9 @@ function serve(body: unknown) {
 const countCell = (key: string) => within(screen.getByTestId(`count-${key}`)).getAllByRole('cell')[0];
 
 describe('FR-011 competency progress projection', () => {
-  beforeEach(() => mockGet.mockReset());
+  beforeEach(() => {
+    mockGet.mockReset();
+  });
   afterEach(() => vi.restoreAllMocks());
 
   it('reads the projection through the backend, scoped to school and programme, bounded to 100', async () => {

@@ -44,7 +44,7 @@ function serve(p: Record<string, unknown> | null, catalogue: Array<Record<string
       return Promise.resolve({ data: { profile: p, selection_version: 'v1', timezone: 'Africa/Lagos', currency: 'NGN' } });
     }
     if (url === '/settings/country-profiles') {
-      return Promise.resolve({ data: { data: catalogue, meta: { total: catalogue.length, limit: 25, hasMore: false, nextCursor: null } } });
+      return Promise.resolve({ data: { items: catalogue, next_cursor: null } });
     }
     return Promise.reject(new Error(`unexpected GET ${url}`));
   });
@@ -60,7 +60,7 @@ function validationCalls(path: string) {
 }
 
 async function chooseOption(comboName: RegExp, optionName: string | RegExp) {
-  fireEvent.mouseDown(screen.getByRole('combobox', { name: comboName }));
+  fireEvent.mouseDown(await screen.findByRole('combobox', { name: comboName }));
   const listbox = await screen.findByRole('listbox');
   fireEvent.click(within(listbox).getByRole('option', { name: optionName }));
 }
@@ -245,8 +245,8 @@ describe('LocaleSettingsPage country profile journey', () => {
     fireEvent.mouseDown(await screen.findByRole('combobox', { name: /Profile version/ }));
     const listbox = await screen.findByRole('listbox');
     const offered = within(listbox).getAllByRole('option').map((o) => o.textContent);
-    expect(offered).toEqual(['Nigeria test profile (NG) · Version 2026.1']);
-    fireEvent.click(within(listbox).getByRole('option', { name: /Nigeria/ }));
+    expect(offered).toEqual(['NG (NG) · Version 2026.1']);
+    fireEvent.click(within(listbox).getByRole('option', { name: /NG \(NG\)/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Use this profile' }));
     expect(await screen.findByText('Someone changed this; review.')).toBeTruthy();
     expect(api.put.mock.calls[0][1]).toMatchObject({ country_code: 'NG', version: '2026.1', base_version: 'v1' });

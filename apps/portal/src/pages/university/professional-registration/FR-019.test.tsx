@@ -106,10 +106,10 @@ describe('FR-019 registration preparation screen', () => {
     render(<ProfessionalRegistrationPage />);
     await userEvent.type(screen.getByLabelText('Existing case id'), CASE);
     await userEvent.click(screen.getByRole('button', { name: 'Open case' }));
-    await screen.findByRole('cell', { name: 'Degree' });
-    await userEvent.click(screen.getByLabelText(/Checklist item/));
+    await screen.findByRole('rowheader', { name: 'Degree' });
+    await userEvent.click(screen.getByRole('combobox', { name: /^Checklist item/ }));
     await userEvent.click(await screen.findByRole('option', { name: /Degree/ }));
-    await userEvent.click(screen.getByLabelText(/Evidence source/));
+    await userEvent.click(screen.getByRole('combobox', { name: /^Evidence source/ }));
     await userEvent.click(await screen.findByRole('option', { name: /Institution record/ }));
     await userEvent.type(screen.getByLabelText(/Evidence reference/), 'record-9');
     await userEvent.click(screen.getByRole('button', { name: 'Correct evidence' }));

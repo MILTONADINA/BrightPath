@@ -8,6 +8,7 @@
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { AttendanceMarkCorrection } from './AttendanceMarkCorrection';
 import { AttendanceCommittedMarks } from './AttendanceCommittedMarks';
 import {
@@ -57,10 +58,11 @@ describe('FR-008 attendance correct with reason', () => {
       data: { commit_id: COMMIT_ID, learner_id: LEARNER_ID, version_no: 2, status: 'PRESENT', reason: 'Arrived late' },
     });
     render(<AttendanceMarkCorrection mark={mark} operationId={OP} http={{ post }} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Correct with reason' }));
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Correct with reason' }));
     const dialog = screen.getByRole('dialog');
-    fireEvent.mouseDown(within(dialog).getByRole('combobox', { name: 'Corrected status' }));
-    fireEvent.click(screen.getByRole('option', { name: 'Present' }));
+    await user.click(within(dialog).getByRole('combobox', { name: 'Corrected status' }));
+    await user.click(await screen.findByRole('option', { name: 'Present' }));
     fireEvent.change(within(dialog).getByRole('textbox', { name: /Reason for correction/ }), {
       target: { value: '  Arrived after roll call  ' },
     });

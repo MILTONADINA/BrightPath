@@ -153,6 +153,7 @@ describe('FR-007 programme report', () => {
     await user.click(await screen.findByRole('button', { name: /Stop collection \(kill switch\)/ }));
     await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Stop collection' }));
     expect(await screen.findByTestId('inventory-actions-denied')).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(screen.getByRole('button', { name: /Stop collection \(kill switch\)/ })).toBeDisabled();
   });
 });

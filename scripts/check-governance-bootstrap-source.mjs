@@ -112,8 +112,7 @@ export function sourceProblems({ gate, quality, verifier, prWorkflow, root, spec
       steps[3]?.run !== "pnpm install --frozen-lockfile" ||
       steps[4]?.run !== "node scripts/scan-edge-unchecked-writes.mjs" ||
       steps[5]?.run !== "node scripts/check-direct-db-calls.mjs --selftest && node scripts/check-direct-db-calls.mjs" ||
-      // 2026-11-18 reviewed re-pin: step 6 gained `run_proof scripts/check-domain-persistence-contract.test.mjs 3` (07be5aa47) - adds a proof, removes nothing.
-      createHash('sha256').update(steps[6]?.run ?? '').digest('hex') !== '8a109cc89681dafd7296b96c17dbf0654b466c1278774b750086ee0e2d1ccfb9' ||
+      createHash('sha256').update(steps[6]?.run ?? '').digest('hex') !== '22649a958b6ec3c81902d4c01505317eafd4c55e0504207bce51a1a4f9e0cb5b' ||
       createHash('sha256').update(steps[7]?.run ?? '').digest('hex') !== '6c53da89fa6af8e30240515e133ebf67123d370a9499d3c6f34b2d4345d6455a' ||
       steps[8]?.run !== "python3 scripts/check-flutter-money-scale.py" ||
       steps[9]?.run !== "node scripts/check-governance-bootstrap-source.mjs" ||

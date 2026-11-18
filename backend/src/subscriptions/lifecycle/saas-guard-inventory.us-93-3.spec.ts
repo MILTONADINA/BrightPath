@@ -1,5 +1,5 @@
 import { existsSync, readFileSync } from 'fs';
-import { join } from 'path';
+import { join, relative } from 'path';
 import {
   REPLAY_CASES,
   SAAS_LIFECYCLE_GUARD_INVENTORY,
@@ -9,6 +9,9 @@ import {
 } from './saas-lifecycle-guard-inventory';
 
 const ROOT = join(__dirname, '../../../..');
+// Anchors are repository-relative ('backend/...'); resolve them from this
+// package root so the canonical backend-only mount reads the same files.
+const BACKEND_ROOT = join(__dirname, '../../..');
 const RECORDS = join(
   ROOT,
   'docs/audit/guard-mutations/feature-93-mutation-records.json',
@@ -30,7 +33,7 @@ describe('US-93.3 / FR-005 / FR-006 guard inventory and mutation records', () =>
     for (const g of SAAS_LIFECYCLE_GUARD_INVENTORY) {
       for (const anchor of g.anchors) {
         const [file, name] = anchor.split(' :: ');
-        const path = join(ROOT, file);
+        const path = join(BACKEND_ROOT, relative('backend', file));
         expect(existsSync(path)).toBe(true);
         expect(readFileSync(path, 'utf8')).toContain(name);
       }

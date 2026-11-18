@@ -156,7 +156,12 @@ export function newAlumniEventOpsIntent(): string {
 
 export interface AlumniEventOpsScope { organizationId: string; intentId: string }
 
-async function post<T>(path: string, scope: AlumniEventOpsScope, body: Record<string, unknown>): Promise<T> {
+async function post<T>(
+  path: string,
+  scope: AlumniEventOpsScope,
+  body: Record<string, unknown>,
+  options: { omitOrganization?: boolean } = {},
+): Promise<T> {
   if (!INTENT_PATTERN.test(scope.intentId)) {
     throw new AlumniEventOpsError('validation', null, 'Intent id is not in the accepted form.');
   }
@@ -167,7 +172,9 @@ async function post<T>(path: string, scope: AlumniEventOpsScope, body: Record<st
   try {
     const { data } = await backendApi.post<T>(
       path,
-      { ...body, intent_id: scope.intentId, organization_id: scope.organizationId },
+      options.omitOrganization
+        ? { ...body, intent_id: scope.intentId }
+        : { ...body, intent_id: scope.intentId, organization_id: scope.organizationId },
       { headers: { 'Idempotency-Key': scope.intentId } },
     );
     return data;
@@ -182,7 +189,11 @@ const eventPath = (eventId: string) => `/alumni/events/${seg(eventId)}`;
 // ---------- US-48.5 publication + invitations ----------
 
 export function publishAlumniEventVersion(eventId: string, version: number, scope: AlumniEventOpsScope) {
-  return post<AlumniEventOpsPublication>(`${eventPath(eventId)}/versions/${seg(version)}/publish`, scope, {});
+  // OP-DEDUP-FU-PORTAL-ALUMNI: the surviving feature 46 publish derives the
+  // school from the event record and accepts only intent_id in the body.
+  return post<AlumniEventOpsPublication>(`${eventPath(eventId)}/versions/${seg(version)}/publish`, scope, {}, {
+    omitOrganization: true,
+  });
 }
 
 export function dispatchAlumniEventInvitations(eventId: string, publicationId: string, scope: AlumniEventOpsScope) {

@@ -49,8 +49,9 @@ describe('US-48.5 publish events and invitations to a server-derived audience', 
     await screen.findByText(/40 invitations queued/);
     const call = postCall(api.post);
     expect(call.path).toBe(`/alumni/events/${EVENT_ID}/versions/${EVENT_VERSION}/publish`);
-    expect(Object.keys(call.body).sort()).toEqual(['intent_id', 'organization_id']);
-    expectIdempotent(api.post);
+    // OP-DEDUP-FU-PORTAL-ALUMNI: the survivor takes the school from the event record.
+    expect(Object.keys(call.body).sort()).toEqual(['intent_id']);
+    expect(call.headers['Idempotency-Key']).toBe(call.body.intent_id);
   });
 
   it('dispatches invitations as a separate action and reports consent denials as counts only', async () => {

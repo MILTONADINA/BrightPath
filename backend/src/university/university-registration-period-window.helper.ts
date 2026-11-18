@@ -146,21 +146,6 @@ export function localDayIn(timezone: string, now: Date): string | null {
   return localDateIn(now, timezone);
 }
 
-/** Inclusive period interval judged on the period's own calendar day. */
-export function isPeriodWindowOpen(
-  period: PeriodVersionRow,
-  phase: RegistrationWindowPhase,
-  now: Date,
-): boolean {
-  const today = localDayIn(period.timezone, now);
-  if (!today) return false;
-  const end =
-    phase === 'registration' ? period.registration_end : period.add_drop_end;
-  return (
-    today >= storedDate(period.registration_start) && today <= storedDate(end)
-  );
-}
-
 /** True once the inclusive add/drop end day has passed in the period's timezone. */
 function isAfterPeriodAddDropEnd(period: PeriodVersionRow, now: Date): boolean {
   const today = localDayIn(period.timezone, now);

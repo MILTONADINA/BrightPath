@@ -102,7 +102,7 @@ export class LmsDiscussionForumItemDto {
   forum_locked!: boolean;
 
   /** Course the forum is published to. Null when the forum has no course. */
-  @ApiProperty({ format: 'uuid', nullable: true })
+  @ApiProperty({ type: String, format: 'uuid', nullable: true })
   course_id!: string | null;
 
   /** Course name in this tenant. Null when there is no course or the name is outside the tenant. */

@@ -17,8 +17,6 @@ part 'privacy_incident_grant_dto.g.dart';
 /// * [purposes]
 /// * [expiresAt] - Mandatory expiry (time-bounded grant)
 /// * [reason]
-/// * [contentTenantId] - Exact tenant for READ_SCHOOL_CONTENT
-/// * [contentOrganizationId] - Exact school leaf for READ_SCHOOL_CONTENT
 @BuiltValue()
 abstract class PrivacyIncidentGrantDto
     implements Built<PrivacyIncidentGrantDto, PrivacyIncidentGrantDtoBuilder> {
@@ -38,14 +36,6 @@ abstract class PrivacyIncidentGrantDto
 
   @BuiltValueField(wireName: r'reason')
   String get reason;
-
-  /// Exact tenant for READ_SCHOOL_CONTENT
-  @BuiltValueField(wireName: r'content_tenant_id')
-  String? get contentTenantId;
-
-  /// Exact school leaf for READ_SCHOOL_CONTENT
-  @BuiltValueField(wireName: r'content_organization_id')
-  String? get contentOrganizationId;
 
   PrivacyIncidentGrantDto._();
 
@@ -104,20 +94,6 @@ class _$PrivacyIncidentGrantDtoSerializer
       object.reason,
       specifiedType: const FullType(String),
     );
-    if (object.contentTenantId != null) {
-      yield r'content_tenant_id';
-      yield serializers.serialize(
-        object.contentTenantId,
-        specifiedType: const FullType(String),
-      );
-    }
-    if (object.contentOrganizationId != null) {
-      yield r'content_organization_id';
-      yield serializers.serialize(
-        object.contentOrganizationId,
-        specifiedType: const FullType(String),
-      );
-    }
   }
 
   @override
@@ -181,20 +157,6 @@ class _$PrivacyIncidentGrantDtoSerializer
             specifiedType: const FullType(String),
           ) as String;
           result.reason = valueDes;
-          break;
-        case r'content_tenant_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
-          result.contentTenantId = valueDes;
-          break;
-        case r'content_organization_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
-          result.contentOrganizationId = valueDes;
           break;
         default:
           unhandled.add(key);

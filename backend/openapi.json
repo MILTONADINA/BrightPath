@@ -304969,16 +304969,6 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 1000
-          },
-          "content_tenant_id": {
-            "type": "string",
-            "format": "uuid",
-            "description": "Exact tenant for READ_SCHOOL_CONTENT"
-          },
-          "content_organization_id": {
-            "type": "string",
-            "format": "uuid",
-            "description": "Exact school leaf for READ_SCHOOL_CONTENT"
           }
         },
         "required": [

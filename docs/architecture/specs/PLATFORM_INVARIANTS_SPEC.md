@@ -2229,8 +2229,19 @@ SCHEMA` to, any schema other than `public` is refused because the lint covers
 `public` only. Role and privilege statements are accepted only in allowlisted
 shapes: `GRANT ... ON ... TO` roles in {`authenticated`, `service_role`,
 `postgres`}, any `REVOKE`, `ALTER DEFAULT PRIVILEGES` with either, and `ALTER
-ROLE` attributes that only remove authority (`NOSUPERUSER`, `NOBYPASSRLS`, ...);
-role DDL, role membership, `SET ROLE`, `SET SESSION AUTHORIZATION`, `REASSIGN
+ROLE` attributes that only remove authority (`NOSUPERUSER`, `NOBYPASSRLS`, ...),
+and, for the closed list of writer roles pinned in `PINNED_ROLES` (size-pinned by
+`PINNED_ROLES_SIZE`; today only `bp_release_evidence_writer`, feature 40's
+release-evidence writer), `CREATE ROLE <pinned role>` carrying `NOLOGIN` and
+`NOBYPASSRLS` and no attribute other than authority-removing ones, plus exactly
+the grants that list declares for it (whitespace-normalised: schema `USAGE` and
+one column-scoped `INSERT` on one table). Role DDL is otherwise refused because a
+role can carry authority (login, RLS bypass, broad grants, membership); a pinned
+`NOLOGIN`, non-`BYPASSRLS` role holding only its declared grant carries none
+beyond that grant. A pinned role with `LOGIN`, `BYPASSRLS`, any other attribute,
+an extra or different grant, a co-grantee or role membership, and every unlisted
+role, stay refused (2026-11-18 op-rls, CTO ruling on feature 40);
+otherwise role DDL, role membership, `SET ROLE`, `SET SESSION AUTHORIZATION`, `REASSIGN
 OWNED`, `ALTER SYSTEM/DATABASE`, `ALTER SCHEMA ... RENAME`, a grant to `anon`
 or `PUBLIC`, `BYPASSRLS`, `GRANT ALL`, `NO FORCE ROW LEVEL SECURITY`, `OWNER
 TO`, materialised views, a view not created or altered with `security_invoker =

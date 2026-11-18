@@ -136,6 +136,15 @@ describe('FR-004 / FR-007 platform audit log', () => {
     expect(() => deletePlatformAuditFact()).toThrow(PlatformAuditAppendOnlyError);
   });
 
+  it('OP-RLS-SCHOOL platform facts never carry a school, even if a caller smuggles one', async () => {
+    const { tx, prisma } = appendTx(0, AUDIT_GENESIS_HASH);
+    await appendPlatformOperatorAuditFact(prisma, {
+      ...input,
+      schoolId: '20000000-0000-4000-8000-000000000001',
+    } as typeof input);
+    expect(tx.platform_audit_log.create.mock.calls[0][0].data.school_id).toBeNull();
+  });
+
   it('FR-007 a tenant principal cannot write platform_audit_log', async () => {
     const { tx, prisma } = appendTx(0, AUDIT_GENESIS_HASH);
     await expect(

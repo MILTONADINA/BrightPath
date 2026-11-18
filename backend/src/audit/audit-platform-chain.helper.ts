@@ -207,7 +207,6 @@ export interface PlatformAuditAppendInput {
   action: string;
   resourceType: string;
   resourceId?: string | null;
-  schoolId?: string | null;
   status: string;
   changes?: unknown;
   catalogueOperationId?: string | null;
@@ -236,7 +235,8 @@ export async function appendPlatformOperatorAuditFact(
         action: input.action,
         resource_type: input.resourceType,
         resource_id: input.resourceId ?? null,
-        school_id: input.schoolId ?? null,
+        // Platform scope has no school: never caller-supplied (op-rls; DB CHECK platform_audit_log_no_school).
+        school_id: null,
         status: input.status,
         changes: (input.changes ?? {}) as Prisma.InputJsonValue,
         fact_class: 'AUTHORITATIVE',

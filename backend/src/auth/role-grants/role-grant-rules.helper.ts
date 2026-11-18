@@ -93,7 +93,7 @@ export async function grantorAuthorized(
   return null;
 }
 
-/** ADR-006: an active, non-group organization of exactly this tenant. */
+/** ADR-006: an active, unarchived leaf school of exactly this tenant. */
 export async function assertLeafSchool(
   client: Pick<Prisma.TransactionClient, 'organizations'>,
   tenantId: string,
@@ -101,9 +101,9 @@ export async function assertLeafSchool(
 ): Promise<void> {
   const org = await client.organizations.findFirst({
     where: { id: organizationId, tenant_id: tenantId },
-    select: { id: true, type: true, is_active: true },
+    select: { id: true, type: true, is_active: true, archived_at: true },
   });
-  if (!org || org.is_active === false || org.type === 'group') {
+  if (!org || org.is_active === false || org.archived_at || org.type !== 'school') {
     refuse(ErrorCode.ACCESS_GRANT_NOT_FOUND, 'Not found');
   }
 }

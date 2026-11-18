@@ -3,8 +3,14 @@ import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagg
 import { Throttle } from '@nestjs/throttler';
 import { SupabaseGuard } from '../supabase.guard';
 import type { AuthenticatedRequest } from '../authenticated-request.interface';
-import { RoleGrantsService, roleGrantActorOf } from './role-grants.service';
-import { RoleGrantIssueDto, RoleGrantRevokeDto, RoleGrantViewDto } from './dto/role-grants.dto';
+import { RequireMfaProof } from '../mfa-proof.decorator';
+import { platformGrantActorOf, RoleGrantsService, roleGrantActorOf } from './role-grants.service';
+import {
+  PlatformGrantIssueDto,
+  RoleGrantIssueDto,
+  RoleGrantRevokeDto,
+  RoleGrantViewDto,
+} from './dto/role-grants.dto';
 
 const GRANT_WRITE_LIMIT = { long: { limit: 20, ttl: 60_000 } };
 
@@ -46,8 +52,21 @@ export class RoleGrantsController {
     return this.grants.revoke(roleGrantActorOf(req), id, dto);
   }
 
+  @Post('platform')
+  @Throttle(GRANT_WRITE_LIMIT)
+  @RequireMfaProof()
+  @ApiOperation({ summary: 'BP-GRANT-ISSUE-001 (PLATFORM): a live platform operator grants platform_operator to another existing profile' })
+  @ApiResponse({ status: 201, type: RoleGrantViewDto, description: 'The grant (or the first outcome of a retried intent)' })
+  @ApiResponse({ status: 403, description: 'Self-grant, impersonation, no AAL2 session, or the caller is not a live platform operator' })
+  @ApiResponse({ status: 404, description: 'No active profile for that principal' })
+  @ApiResponse({ status: 409, description: 'The principal is already a live platform operator, or intent reuse' })
+  issuePlatform(@Req() req: AuthenticatedRequest, @Body() dto: PlatformGrantIssueDto): Promise<RoleGrantViewDto> {
+    return this.grants.issuePlatform(platformGrantActorOf(req), dto);
+  }
+
   @Post('platform/:id/revocations')
   @Throttle(GRANT_WRITE_LIMIT)
+  @RequireMfaProof()
   @ApiOperation({ summary: 'BP-GRANT-REVOKE-001: revoke one PLATFORM (platform operator) grant (a new fact; history kept)' })
   @ApiResponse({ status: 201, type: RoleGrantViewDto, description: 'The revoked grant (or the first outcome of a retried intent)' })
   @ApiResponse({ status: 404, description: 'Not found, or the caller is not a live platform operator' })
@@ -57,6 +76,6 @@ export class RoleGrantsController {
     @Param('id', new ParseUUIDPipe()) id: string,
     @Body() dto: RoleGrantRevokeDto,
   ): Promise<RoleGrantViewDto> {
-    return this.grants.revokePlatform(roleGrantActorOf(req), id, dto);
+    return this.grants.revokePlatform(platformGrantActorOf(req), id, dto);
   }
 }

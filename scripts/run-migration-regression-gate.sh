@@ -31,6 +31,7 @@ readonly REQUIRED_MIGRATION_FILES=(
   supabase/migrations/tests/grade_revisions_withdrawal_assertions.test.mjs
   supabase/migrations/tests/grade_revisions_withdrawal_lock.test.mjs
   supabase/migrations/tests/grade_revisions_withdrawal_ledger_guard.test.mjs
+  supabase/migrations/tests/grant_store_truncate_guard.test.mjs
   supabase/migrations/tests/import_audit_outcome_unique.test.mjs
   supabase/migrations/tests/invitation_legacy_token_erasure.test.mjs
   supabase/migrations/tests/invitation_legacy_token_expiry.test.mjs

@@ -18,7 +18,7 @@ import {
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { requestActorId, requestTenantId } from '../common/request-identity';
+import { requestTenantId, requestGrantPrincipalId } from '../common/request-identity';
 import { CohortProfilesAccessService } from './cohort-profiles-access.service';
 import { ProfileClaimsService } from './profile-claims.service';
 import {
@@ -57,7 +57,7 @@ export class ProfileClaimsController {
     const tenantId = requestTenantId(req);
     await this.access.requireTenant(
       tenantId,
-      requestActorId(req),
+      requestGrantPrincipalId(req),
       'profile.claims.read',
     );
     return this.claims.claimsForTenant(tenantId);
@@ -78,7 +78,7 @@ export class ProfileClaimsController {
     @Req() req: IdentityRequest,
     @Body() dto: CohortProfilesCheckClaimsDto,
   ) {
-    const actorId = requestActorId(req);
+    const actorId = requestGrantPrincipalId(req);
     await this.access.requirePlatform(actorId, 'profile.claims.check');
     return this.claims.checkClaims(actorId, dto);
   }

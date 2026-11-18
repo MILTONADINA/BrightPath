@@ -80,13 +80,18 @@ export async function revokePlatformGrant(
   actor: Pick<RoleGrantActor, 'principalId' | 'impersonated'>,
   grantId: string,
   dto: RoleGrantRevokeDto,
-  now: Date = new Date(),
+  clock?: Date,
 ): Promise<RoleGrantViewDto> {
   if (actor.impersonated) {
     refuse(ErrorCode.ACCESS_GRANT_SELF_ESCALATION, 'Not while impersonating');
   }
-  const operator = await livePlatformRoleGrants(prisma, { principalId: actor.principalId, now });
-  if (operator.length === 0) refuse(ErrorCode.ACCESS_GRANT_NOT_FOUND, 'Not found');
+  // Early refusal only (reveals nothing to a non-operator); the authority that
+  // decides is re-read under the lock below.
+  const early = await livePlatformRoleGrants(prisma, {
+    principalId: actor.principalId,
+    now: clock ?? new Date(),
+  });
+  if (early.length === 0) refuse(ErrorCode.ACCESS_GRANT_NOT_FOUND, 'Not found');
   const grant = (await prisma.access_grants.findFirst({
     where: { id: grantId, tenant_id: null, scope_kind: 'PLATFORM', role: 'platform_operator' },
     select: GRANT_SELECT,
@@ -101,8 +106,17 @@ export async function revokePlatformGrant(
     prisma.$transaction(async (raw) => {
       const tx = raw as unknown as PlatformGrantTx;
       await lockPlatformGrants(tx);
+      // Grant-rewire review F3: `now` and the revoker's own authority are taken
+      // only once the lock is held. A revoker whose grant was revoked (or whose
+      // profile was disabled) while it waited on the lock is refused, so two
+      // operators revoking each other concurrently cannot both succeed.
+      // A replay returns only this actor's own recorded outcome (the digest
+      // binds revoked_by), so answering it before the re-check grants nothing.
       const prior = await replay(tx, grant, dto.intent_id, digest);
       if (prior) return prior;
+      const now = clock ?? new Date();
+      const operator = await livePlatformRoleGrants(tx, { principalId: actor.principalId, now });
+      if (operator.length === 0) refuse(ErrorCode.ACCESS_GRANT_NOT_FOUND, 'Not found');
       const already = await tx.platform_grant_revocations.findFirst({
         where: { grant_id: grant.id },
         select: { id: true },

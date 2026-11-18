@@ -1,3 +1,4 @@
+import { requestGrantPrincipalId } from '../common/request-identity';
 import {
   Body,
   Controller,
@@ -19,7 +20,6 @@ import {
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { requestActorId } from '../common/request-identity';
 import { CohortProfilesAccessService } from './cohort-profiles-access.service';
 import { ReleaseControlReadService } from './release-control-read.service';
 import { ReleaseManifestAdmissionService } from './release-manifest-admission.service';
@@ -72,7 +72,7 @@ export class CohortProfileReleaseControlController {
     @Req() req: IdentityRequest,
     @Body() dto: CohortProfilesAdmitManifestDto,
   ) {
-    const actorId = requestActorId(req);
+    const actorId = requestGrantPrincipalId(req);
     await this.access.requirePlatform(actorId, 'release.manifest.admit');
     return this.admission.admit(actorId, dto);
   }
@@ -93,7 +93,7 @@ export class CohortProfileReleaseControlController {
     @Param() params: CohortProfilesManifestIdParamDto,
     @Body() dto: CohortProfilesTransitionDto,
   ) {
-    const actorId = requestActorId(req);
+    const actorId = requestGrantPrincipalId(req);
     await this.access.requirePlatform(actorId, 'release.manifest.transition');
     return this.transitions.transition(actorId, params.id, dto);
   }
@@ -111,7 +111,7 @@ export class CohortProfileReleaseControlController {
     @Query() query: CohortProfilesControlPageQueryDto,
   ) {
     await this.access.requirePlatform(
-      requestActorId(req),
+      requestGrantPrincipalId(req),
       'release.manifest.read',
     );
     return this.reads.manifests(query);
@@ -127,7 +127,7 @@ export class CohortProfileReleaseControlController {
     @Query() query: CohortProfilesControlPageQueryDto,
   ) {
     await this.access.requirePlatform(
-      requestActorId(req),
+      requestGrantPrincipalId(req),
       'release.cohort.read',
     );
     return this.reads.cohorts(query);

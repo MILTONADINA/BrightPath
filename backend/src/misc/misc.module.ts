@@ -42,6 +42,7 @@ import { MiscImportsController } from './misc-imports.controller';
 import { MiscStaffImportReadService } from './misc-staff-import-read.service';
 import { MiscStaffImportWriteService } from './misc-staff-import-write.service';
 import { MiscStaffImportController } from './misc-staff-import.controller';
+import { MiscStaffClassTeacherController } from './misc-staff-class-teacher.controller';
 
 import { MiscAuthOtpService } from './misc-auth-otp.service';
 import { MiscAuthOtpChallengeService } from './misc-auth-otp-challenge.service';
@@ -71,6 +72,7 @@ import { MiscAuthOtpController } from './misc-auth-otp.controller';
     MiscTvetEquipmentController,
     MiscImportsController,
     MiscStaffImportController,
+    MiscStaffClassTeacherController,
     MiscAuthOtpController,
   ],
   providers: [

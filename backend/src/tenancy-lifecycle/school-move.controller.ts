@@ -1,3 +1,4 @@
+import { requestGrantPrincipalId } from '../common/request-identity';
 import {
   Body,
   Controller,
@@ -24,7 +25,6 @@ import {
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import { requireActorId } from '../common/require-actor-id';
 import { requireTenantId } from '../common/require-tenant-id';
 import {
   TenancyLifecycleMoveSchoolDto,
@@ -68,7 +68,7 @@ export class SchoolMoveController {
     @Query() query: TenancyLifecycleSchoolTopologyQueryDto,
     @Req() req: RoleScopedRequest,
   ): Promise<TenancyLifecycleSchoolTopologyPageDto> {
-    const actor = requireActorId(req.user?.sub);
+    const actor = requestGrantPrincipalId(req);
     // Part of the move and transfer operations: readable only with one of
     // their grants (both deny-by-default).
     await this.authority
@@ -99,7 +99,7 @@ export class SchoolMoveController {
     @Body() dto: TenancyLifecycleMoveSchoolDto,
     @Req() req: RoleScopedRequest,
   ): Promise<TenancyLifecycleSchoolMoveResponseDto> {
-    const actor = requireActorId(req.user?.sub);
+    const actor = requestGrantPrincipalId(req);
     await this.authority.assertGranted(actor, 'school.move');
     return this.moves.move(
       requireTenantId(req.user?.tenant_id),

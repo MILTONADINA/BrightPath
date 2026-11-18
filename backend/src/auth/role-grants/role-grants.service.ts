@@ -5,8 +5,11 @@ import type { AuthenticatedRequest } from '../authenticated-request.interface';
 import { issueRoleGrant, type RoleGrantRoot } from './role-grant-issue.helper';
 import { revokeRoleGrant } from './role-grant-revoke.helper';
 import { revokePlatformGrant, type PlatformGrantRoot } from './platform-grant-revoke.helper';
+import { issuePlatformGrant, type PlatformGrantActor } from './platform-grant-issue.helper';
+import { requireRequestSnapshot } from '../request-authorization-snapshot.helper';
 import type { RoleGrantActor } from './role-grant-rules.helper';
 import type {
+  PlatformGrantIssueDto,
   RoleGrantIssueDto,
   RoleGrantRevokeDto,
   RoleGrantViewDto,
@@ -37,8 +40,12 @@ export class RoleGrantsService {
     return revokeRoleGrant(this.root(), actor, grantId, dto);
   }
 
+  issuePlatform(actor: PlatformGrantActor, dto: PlatformGrantIssueDto): Promise<RoleGrantViewDto> {
+    return issuePlatformGrant(this.prisma as unknown as PlatformGrantRoot, actor, dto);
+  }
+
   revokePlatform(
-    actor: RoleGrantActor,
+    actor: PlatformGrantActor,
     grantId: string,
     dto: RoleGrantRevokeDto,
   ): Promise<RoleGrantViewDto> {
@@ -57,5 +64,30 @@ export function roleGrantActorOf(req: AuthenticatedRequest): RoleGrantActor {
     tenantId,
     principalId,
     impersonated: Boolean(req.user?.actorSub || req.user?.impersonationSessionId),
+  };
+}
+
+/**
+ * The verified session on a PLATFORM route: a platform operator need not
+ * belong to a tenant, so no tenant is required here (grant-rewire review F5).
+ * `aal2` comes from the request's one authorization snapshot (provider-owned
+ * elevation of the CURRENT session); a missing snapshot is not aal2.
+ */
+export function platformGrantActorOf(req: AuthenticatedRequest): PlatformGrantActor {
+  const principalId = req.user?.sub;
+  if (!principalId) {
+    throw new ForbiddenException({ code: ErrorCode.ACCESS_AUTHORITY_DENIED });
+  }
+  let aal2 = false;
+  try {
+    const snapshot = requireRequestSnapshot(req);
+    aal2 = snapshot.subjectId === principalId && snapshot.mfa.sessionProven === true;
+  } catch {
+    aal2 = false;
+  }
+  return {
+    principalId,
+    impersonated: Boolean(req.user?.actorSub || req.user?.impersonationSessionId),
+    aal2,
   };
 }

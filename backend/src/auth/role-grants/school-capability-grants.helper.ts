@@ -3,6 +3,7 @@ import {
   type RoleCapability,
   rolesHolding,
 } from './first-school-role.catalogue';
+import type { Prisma } from '@prisma/client';
 import type { RoleGrantClient, RoleGrantRow } from './role-grant.resolver';
 
 /**
@@ -12,7 +13,11 @@ import type { RoleGrantClient, RoleGrantRow } from './role-grant.resolver';
  * (access_grants + access_grant_revocations); a user_roles label never
  * answers it. Same current-grant rule as RoleGrantResolver: status ACTIVE,
  * effective_from <= now < effective_to, no revocation fact, SCHOOL scope with
- * the explicit tenant predicate (service_role bypasses RLS).
+ * the explicit tenant predicate (service_role bypasses RLS). The grant's
+ * organization is re-checked at use time: it must still be an active,
+ * unarchived leaf school (type 'school') of the same tenant, so a school that
+ * was deactivated, archived, re-typed as a group or is foreign to the tenant
+ * answers nothing even though its grant row is still ACTIVE.
  */
 export interface SchoolCapabilityGrant {
   organizationId: string;
@@ -22,8 +27,30 @@ export interface SchoolCapabilityGrant {
 
 const SCHOOL_GRANT_MAX = 200;
 
+export type SchoolCapabilityClient = RoleGrantClient &
+  Pick<Prisma.TransactionClient, 'organizations'>;
+
+/** The subset of `organizationIds` that are active leaf schools of the tenant. */
+export async function activeLeafSchools(
+  client: Pick<Prisma.TransactionClient, 'organizations'>,
+  tenantId: string,
+  organizationIds: readonly string[],
+): Promise<Set<string>> {
+  if (organizationIds.length === 0) return new Set();
+  const orgs = await client.organizations.findMany({
+    where: { id: { in: [...organizationIds] }, tenant_id: tenantId },
+    select: { id: true, type: true, is_active: true, archived_at: true },
+    take: organizationIds.length,
+  });
+  return new Set(
+    orgs
+      .filter((o) => o.type === 'school' && o.is_active !== false && !o.archived_at)
+      .map((o) => o.id),
+  );
+}
+
 export async function schoolCapabilityGrants(
-  client: RoleGrantClient,
+  client: SchoolCapabilityClient,
   input: {
     tenantId: string;
     principalId: string;
@@ -61,9 +88,13 @@ export async function schoolCapabilityGrants(
     take: SCHOOL_GRANT_MAX,
   });
   const gone = new Set(revoked.map((r) => r.grant_id));
+  const live = rows.filter((r) => !gone.has(r.id) && r.organization_id);
+  const leaves = await activeLeafSchools(client, input.tenantId, [
+    ...new Set(live.map((r) => r.organization_id as string)),
+  ]);
   const out: SchoolCapabilityGrant[] = [];
-  for (const row of rows) {
-    if (gone.has(row.id) || !row.organization_id) continue;
+  for (const row of live) {
+    if (!row.organization_id || !leaves.has(row.organization_id)) continue;
     for (const [capability, holders] of rolesByCapability) {
       if (holders.includes(row.role as FirstSchoolRole)) {
         out.push({

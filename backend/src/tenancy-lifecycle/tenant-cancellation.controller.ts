@@ -1,3 +1,4 @@
+import { requestGrantPrincipalId } from '../common/request-identity';
 import {
   Body,
   Controller,
@@ -22,7 +23,6 @@ import { Request } from 'express';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import { requireActorId } from '../common/require-actor-id';
 import {
   TenancyLifecycleCancelServiceDto,
   TenancyLifecycleCancellationResponseDto,
@@ -72,7 +72,7 @@ export class TenantCancellationController {
     @Body() dto: TenancyLifecycleCancelServiceDto,
     @Req() req: Request,
   ) {
-    const actor = requireActorId(req.user?.sub);
+    const actor = requestGrantPrincipalId(req);
     await this.authority.assert(actor, 'tenant.cancel');
     return this.cancellations.cancel(tenantId, actor, dto);
   }

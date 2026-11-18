@@ -1,3 +1,4 @@
+import { requestGrantPrincipalId } from '../common/request-identity';
 import {
   Body,
   Controller,
@@ -22,7 +23,6 @@ import { Request } from 'express';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import { requireActorId } from '../common/require-actor-id';
 import {
   TenancyLifecycleLiftSuspensionDto,
   TenancyLifecycleSuspendEntitlementsDto,
@@ -75,7 +75,7 @@ export class EntitlementSuspensionController {
     @Body() dto: TenancyLifecycleSuspendEntitlementsDto,
     @Req() req: Request,
   ) {
-    const actor = requireActorId(req.user?.sub);
+    const actor = requestGrantPrincipalId(req);
     await this.authority.assert(actor, 'saas.suspend');
     return this.suspensions.suspend(tenantId, subscriptionId, actor, dto);
   }
@@ -99,7 +99,7 @@ export class EntitlementSuspensionController {
     @Body() dto: TenancyLifecycleLiftSuspensionDto,
     @Req() req: Request,
   ) {
-    const actor = requireActorId(req.user?.sub);
+    const actor = requestGrantPrincipalId(req);
     await this.authority.assert(actor, 'saas.suspend');
     return this.suspensions.lift(tenantId, subscriptionId, suspensionId, actor, dto);
   }

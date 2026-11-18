@@ -1,3 +1,4 @@
+import { requestGrantPrincipalId } from '../common/request-identity';
 import { Body, Controller, Post, Req, UseGuards } from '@nestjs/common';
 import {
   ApiBearerAuth,
@@ -13,7 +14,6 @@ import {
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import { requireActorId } from '../common/require-actor-id';
 import { requireTenantId } from '../common/require-tenant-id';
 import {
   TenancyLifecycleCreateSchoolDto,
@@ -66,7 +66,7 @@ export class SchoolCreateController {
     @Body() dto: TenancyLifecycleCreateSchoolDto,
     @Req() req: RoleScopedRequest,
   ): Promise<TenancyLifecycleSchoolCreateResponseDto> {
-    const actor = requireActorId(req.user?.sub);
+    const actor = requestGrantPrincipalId(req);
     await this.authority.assert(actor, 'school.create');
     return this.creates.create(
       requireTenantId(req.user?.tenant_id),

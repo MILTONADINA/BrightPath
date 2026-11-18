@@ -1,11 +1,10 @@
 import { NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import {
   classSectionOrganizationWhere,
-  resolveTimetableOrganizationScope,
   subjectOrganizationWhere,
 } from './timetable-organization-scope.helper';
-import { TIMETABLE_WRITE_ROLES } from './timetable-policy.roles';
 
 export interface TimetableTeacherAssignmentInput {
   userId: string;
@@ -14,19 +13,20 @@ export interface TimetableTeacherAssignmentInput {
   timetableId?: string;
 }
 
-/** Validate all assignment targets in the capability-bearing school. */
+/**
+ * Validate all assignment targets in the granted schools. `scope` is the
+ * SchoolCapabilityGuard scope (BP-ACADEMIC-ASSIGNMENT-001 grants, F4); no
+ * role label is read. An empty scope finds nothing (fail closed).
+ */
 export async function assignTimetableTeacher(
   prisma: PrismaService,
   tenantId: string,
   data: TimetableTeacherAssignmentInput,
-  actorUserId: string,
+  scope: ActorOrganizationScope,
 ) {
-  const scope = await resolveTimetableOrganizationScope(
-    prisma,
-    tenantId,
-    actorUserId,
-    TIMETABLE_WRITE_ROLES,
-  );
+  if (!scope.tenantWide && scope.organizationIds.length === 0) {
+    throw new NotFoundException('Staff profile not found');
+  }
   const [staff, classSection, subject] = await Promise.all([
     prisma.staff.findFirst({
       where: {

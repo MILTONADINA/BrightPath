@@ -3,7 +3,7 @@ import type { AuthenticatedRequest } from '../auth/authenticated-request.interfa
 import { resolveAttendanceScope } from '../attendance/attendance-organization-scope.helper';
 import { DomainException, ErrorCode } from '../common/errors';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
-import { requestActorId, requestTenantId } from '../common/request-identity';
+import { requestGrantPrincipalId, requestTenantId } from '../common/request-identity';
 import {
   ACADEMIC_PUBLICATION_PROFILE_DENIED,
   type AcademicPublicationOperation,
@@ -53,7 +53,8 @@ export async function admitAcademicOperation(
       'This operation is not enabled',
     );
   }
-  const actorId = requestActorId(req);
+  // Grants are never read for an impersonated subject (FR-016): 403.
+  const actorId = requestGrantPrincipalId(req);
   const tenantId = requestTenantId(req);
   const capability = ACADEMIC_PUBLICATION_LIST_A[operation];
   const grants = capability

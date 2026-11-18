@@ -9,7 +9,7 @@ import {
 import { Reflector } from '@nestjs/core';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import type { FinanceCollectionCapabilityId } from '../common/capabilities/finance-collection.capabilities';
-import { requireActorId } from '../common/require-actor-id';
+import { requestGrantPrincipalId } from '../common/request-identity';
 import { requireTenantId } from '../common/require-tenant-id';
 import { FinanceCollectionCapabilityService } from './finance-collection-capability.service';
 
@@ -45,7 +45,8 @@ export class FinanceCollectionCapabilityGuard implements CanActivate {
     ]);
     const req = context.switchToHttp().getRequest<RoleScopedRequest>();
     const tenantId = requireTenantId(req.user?.tenant_id);
-    const actorId = requireActorId(req.user?.sub);
+    // Grants are never read for an impersonated subject (FR-016): 403.
+    const actorId = requestGrantPrincipalId(req);
     const schools = needed
       ? await this.capability.organizationsWith(tenantId, actorId, needed)
       : [];

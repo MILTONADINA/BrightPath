@@ -1,3 +1,4 @@
+import { requestGrantPrincipalId } from '../common/request-identity';
 import {
   Body,
   Controller,
@@ -18,7 +19,6 @@ import {
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { requestActorId } from '../common/request-identity';
 import { CohortProfilesAccessService } from './cohort-profiles-access.service';
 import { OpsSignalsService } from './ops-signals.service';
 import {
@@ -64,7 +64,7 @@ export class OpsSignalsController {
     @Req() req: IdentityRequest,
     @Body() dto: CohortProfilesApproveSignalInventoryDto,
   ) {
-    const actorId = requestActorId(req);
+    const actorId = requestGrantPrincipalId(req);
     await this.access.requirePlatform(actorId, 'ops.signal_inventory.approve');
     return this.signals.approveInventory(actorId, dto);
   }
@@ -81,7 +81,7 @@ export class OpsSignalsController {
     @Req() req: IdentityRequest,
     @Param() params: CohortProfilesJourneyParamDto,
   ) {
-    await this.access.requirePlatform(requestActorId(req), 'ops.signal.read');
+    await this.access.requirePlatform(requestGrantPrincipalId(req), 'ops.signal.read');
     return this.signals.readJourney(params.journey);
   }
 }

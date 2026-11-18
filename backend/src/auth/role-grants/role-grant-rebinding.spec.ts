@@ -74,12 +74,14 @@ const REBOUND: Record<string, { adapter: string; modules: string[]; listA: strin
  * (finance/attendance/grades rebind): attendance-configured-commit,
  * attendance-configured-session, attendance-correction, attendance-policy,
  * academic-publication-grades, academic-publication-publication,
- * academic-publication-reviews (32 -> 25). Finance routes never used
+ * academic-publication-reviews (32 -> 25). Removed 2026-11-18 (grant-rewire
+ * review F4, teacher-assignment writers): academic-assignment-version (25 -> 24);
+ * imports/staff/assign-class-teacher and timetables/assign-teacher moved off
+ * their label-gated controllers onto SchoolCapabilityGuard. Finance routes never used
  * RolesGuard; their label/empty sources are pinned in GRANT_STORE_SOURCES.
  */
 const LIST_A_LABEL_GATED_ALLOWLIST = [
   'academic-publication/academic-publication-bulk.controller.ts',
-  'academic-versions/academic-assignment-version.controller.ts',
   'academic-versions/academic-calendar-version.controller.ts',
   'academic-versions/academic-cohort-version.controller.ts',
   'academic/academic-assessment-assignments.controller.ts',

@@ -18,7 +18,7 @@ import {
  */
 export type RoleGrantClient = Pick<
   Prisma.TransactionClient,
-  'access_grants' | 'access_grant_revocations' | 'platform_grant_revocations'
+  'access_grants' | 'access_grant_revocations' | 'platform_grant_revocations' | 'profiles'
 >;
 
 export interface RoleGrantRow {
@@ -113,6 +113,35 @@ export async function liveSchoolRoleGrants(
   return withoutRevoked(client, rows, input.tenantId);
 }
 
+/**
+ * A PLATFORM grant counts only while its principal's profile is live: present,
+ * not archived and status 'active' (or the column default, NULL). A disabled,
+ * suspended, archived or otherwise inactive operator profile never holds the
+ * platform-operator role, never blocks the bootstrap and never counts as "the
+ * other live operator" in the last-operator rule (grant-rewire review F5).
+ */
+export function isLiveOperatorProfile(
+  profile: { status?: string | null; archived_at?: Date | null } | null | undefined,
+): boolean {
+  if (!profile || profile.archived_at) return false;
+  return profile.status == null || profile.status === 'active';
+}
+
+async function withLiveOperatorProfiles(
+  client: RoleGrantClient,
+  rows: RoleGrantRow[],
+): Promise<RoleGrantRow[]> {
+  if (rows.length === 0) return rows;
+  const ids = [...new Set(rows.map((r) => r.principal_id))];
+  const profiles = await client.profiles.findMany({
+    where: { id: { in: ids } },
+    select: { id: true, status: true, archived_at: true },
+    take: ids.length,
+  });
+  const live = new Set(profiles.filter(isLiveOperatorProfile).map((p) => p.id));
+  return rows.filter((r) => live.has(r.principal_id));
+}
+
 /** Current PLATFORM (control-plane) grants of one principal. */
 export async function livePlatformRoleGrants(
   client: RoleGrantClient,
@@ -132,10 +161,10 @@ export async function livePlatformRoleGrants(
     orderBy: { id: 'asc' },
     take: LIVE_ROLE_GRANT_MAX,
   })) as RoleGrantRow[];
-  return withoutRevoked(client, rows, null);
+  return withLiveOperatorProfiles(client, await withoutRevoked(client, rows, null));
 }
 
-/** Every current PLATFORM operator grant (any principal), revocations honoured. */
+/** Every current PLATFORM operator grant (any principal), revocations and profile liveness honoured. */
 export async function liveOperatorGrants(
   client: RoleGrantClient,
   now: Date,
@@ -152,7 +181,7 @@ export async function liveOperatorGrants(
     orderBy: { id: 'asc' },
     take: LIVE_ROLE_GRANT_MAX,
   })) as RoleGrantRow[];
-  return withoutRevoked(client, rows, null);
+  return withLiveOperatorProfiles(client, await withoutRevoked(client, rows, null));
 }
 
 /**

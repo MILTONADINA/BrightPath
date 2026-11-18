@@ -1,3 +1,4 @@
+import { requestGrantPrincipalId } from '../common/request-identity';
 import {
   Controller,
   Get,
@@ -25,7 +26,6 @@ import { Request } from 'express';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import { requireActorId } from '../common/require-actor-id';
 import { TenancyLifecycleAuthority } from './tenancy-lifecycle-authority.port';
 import { LifecycleTimelineService } from './lifecycle-timeline.service';
 
@@ -87,7 +87,7 @@ export class LifecycleTimelineController {
     @Query() query: TenancyLifecycleTimelineQueryDto,
     @Req() req: Request,
   ) {
-    await this.authority.assertGranted(requireActorId(req.user?.sub), 'tenant.lifecycle.read');
+    await this.authority.assertGranted(requestGrantPrincipalId(req), 'tenant.lifecycle.read');
     return this.timeline.page(tenantId, query.limit ?? 25, query.cursor);
   }
 }

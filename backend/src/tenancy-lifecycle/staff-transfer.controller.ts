@@ -1,3 +1,4 @@
+import { requestGrantPrincipalId } from '../common/request-identity';
 import { Body, Controller, Post, Req, UseGuards } from '@nestjs/common';
 import {
   ApiBearerAuth,
@@ -12,7 +13,6 @@ import {
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import { requireActorId } from '../common/require-actor-id';
 import { requireTenantId } from '../common/require-tenant-id';
 import {
   TenancyLifecycleStaffTransferDto,
@@ -59,7 +59,7 @@ export class StaffTransferController {
     @Body() dto: TenancyLifecycleStaffTransferDto,
     @Req() req: RoleScopedRequest,
   ): Promise<TenancyLifecycleStaffTransferResponseDto> {
-    const actor = requireActorId(req.user?.sub);
+    const actor = requestGrantPrincipalId(req);
     await this.authority.assertGranted(actor, 'staff.school.transfer');
     return this.transfers.transfer(
       requireTenantId(req.user?.tenant_id),

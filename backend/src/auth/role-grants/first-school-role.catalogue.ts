@@ -173,14 +173,16 @@ export const ROLE_CAPABILITIES: Readonly<
 /**
  * Who may issue or revoke a grant of each role (OWNER-GRANT-001): the platform
  * operator alone grants a school administrator (first or second); a school
- * administrator grants teacher and finance roles. The platform operator role
- * itself is never issued through the API (no grantor is listed): it is a
- * bootstrap fact, so BP-GRANT-ISSUE-001 refuses it.
+ * administrator grants teacher and finance roles. The FIRST platform operator
+ * is a bootstrap fact (local CLI); after that a live platform operator grants
+ * platform_operator to ANOTHER existing profile through the dedicated platform
+ * route only (grant-rewire review F5: AAL2, never self, audited).
+ * BP-GRANT-ISSUE-001 (school grants) still refuses it.
  */
 export const ROLE_GRANTORS: Readonly<
   Record<FirstSchoolRole, readonly FirstSchoolRole[]>
 > = Object.freeze({
-  platform_operator: Object.freeze([] as const),
+  platform_operator: Object.freeze(['platform_operator'] as const),
   school_administrator: Object.freeze(['platform_operator'] as const),
   teacher: Object.freeze(['school_administrator'] as const),
   finance_preparer: Object.freeze(['school_administrator'] as const),

@@ -16,7 +16,6 @@ import { CurrentUser } from '../auth/current-user.decorator';
 import { MiscStaffImportReadService } from './misc-staff-import-read.service';
 import { MiscStaffImportWriteService } from './misc-staff-import-write.service';
 import {
-  StaffImportAssignClassTeacherDto,
   StaffImportAssignHodDto,
   StaffImportCheckEmailDto,
   StaffImportCheckEmployeeNumberDto,
@@ -106,18 +105,6 @@ export class MiscStaffImportController {
     @CurrentUser() user: AuthUser,
   ) {
     return this.write.createStaffRecord(user.sub, dto);
-  }
-
-  @Post('assign-class-teacher')
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({
-    summary: 'Assign a class teacher to an active class section',
-  })
-  assignClassTeacher(
-    @Body() dto: StaffImportAssignClassTeacherDto,
-    @CurrentUser() user: AuthUser,
-  ) {
-    return this.write.assignClassTeacher(user.sub, dto);
   }
 
   @Post('assign-hod')

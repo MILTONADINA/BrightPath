@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { ROLE_CAPABILITIES } from './first-school-role.catalogue';
 import { writeControlAudit } from '../../cohort-profiles/control-plane-audit.helper';
-import { liveOperatorGrants } from './role-grant.resolver';
+import { isLiveOperatorProfile, liveOperatorGrants } from './role-grant.resolver';
 import { lockPlatformGrants, type PlatformGrantRoot, type PlatformGrantTx } from './platform-grant-revoke.helper';
 import { roleGrantDigest, sha256 } from './role-grant-rules.helper';
 import type { Prisma } from '@prisma/client';
@@ -13,8 +13,9 @@ import type { Prisma } from '@prisma/client';
  * the conservative interim (NEEDS OWNER): a local/ops CLI only, never an HTTP
  * route. It writes ONE PLATFORM grant and its control-plane audit fact in one
  * transaction under the platform-grant advisory lock, and refuses once any
- * live platform operator exists. Granting a second operator, or replacing a
- * revoked one while another is live, is not a bootstrap.
+ * live platform operator exists (an operator whose profile is disabled or
+ * inactive is not live). A second operator is granted through the API by a
+ * live operator (issuePlatformGrant), never by this bootstrap.
  *
  * `granted_by` is the reserved nil principal: no human grantor exists for the
  * first operator, and access_grants refuses principal_id = granted_by.
@@ -25,7 +26,10 @@ export type BootstrapTx = PlatformGrantTx & Pick<Prisma.TransactionClient, 'acce
 
 export type BootstrapOutcome =
   | { ok: true; grantId: string; principalId: string }
-  | { ok: false; reason: 'LIVE_OPERATOR_EXISTS' | 'PRINCIPAL_NOT_FOUND' | 'INVALID_PRINCIPAL' };
+  | {
+      ok: false;
+      reason: 'LIVE_OPERATOR_EXISTS' | 'PRINCIPAL_NOT_FOUND' | 'PRINCIPAL_INACTIVE' | 'INVALID_PRINCIPAL';
+    };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -33,7 +37,6 @@ export async function bootstrapFirstPlatformOperator(
   prisma: PlatformGrantRoot,
   input: { principalId: string; reason: string; now?: Date; intentId?: string },
 ): Promise<BootstrapOutcome> {
-  const now = input.now ?? new Date();
   if (!UUID.test(input.principalId) || input.principalId === BOOTSTRAP_GRANTOR) {
     return { ok: false, reason: 'INVALID_PRINCIPAL' };
   }
@@ -41,14 +44,21 @@ export async function bootstrapFirstPlatformOperator(
   return prisma.$transaction(async (raw) => {
     const tx = raw as unknown as BootstrapTx;
     await lockPlatformGrants(tx);
+    // The clock is read only once the lock is held: a writer that waited on the
+    // lock judges liveness at the moment it may act, not when it was called.
+    const now = input.now ?? new Date();
     if ((await liveOperatorGrants(tx, now)).length > 0) {
       return { ok: false, reason: 'LIVE_OPERATOR_EXISTS' } as const;
     }
     const principal = await tx.profiles.findUnique({
       where: { id: input.principalId },
-      select: { id: true },
+      select: { id: true, status: true, archived_at: true },
     });
     if (!principal) return { ok: false, reason: 'PRINCIPAL_NOT_FOUND' } as const;
+    // A disabled, suspended, archived or inactive profile is never bootstrapped.
+    if (!isLiveOperatorProfile(principal)) {
+      return { ok: false, reason: 'PRINCIPAL_INACTIVE' } as const;
+    }
     const digest = roleGrantDigest('platform_grant.bootstrap', {
       principal_id: input.principalId,
       reason: input.reason,

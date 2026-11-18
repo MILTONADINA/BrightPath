@@ -569,10 +569,12 @@ describe('MiscStaffImportWriteService', () => {
   });
 
   describe('assignClassTeacher', () => {
-    it('resolves teacher + section in tenant then stamps class_teacher_id', async () => {
+    // Grant-rewire review F4: tenant and scope come from SchoolCapabilityGuard.
+    const SCOPE = { tenantWide: false, organizationIds: ['org1'] };
+    it('resolves teacher + section in the granted school then stamps class_teacher_id', async () => {
       prisma.staff.findFirst.mockResolvedValue({ id: 'staff9' });
       prisma.class_sections.findFirst.mockResolvedValue({ id: 'sec9' });
-      const out = await service.assignClassTeacher('u1', {
+      const out = await service.assignClassTeacher('t1', SCOPE, {
         classSectionId: 'section-current-tag',
         teacherId: 't9',
       });
@@ -582,6 +584,10 @@ describe('MiscStaffImportWriteService', () => {
           id: 'section-current-tag',
           tenant_id: 't1',
           is_active: true,
+          OR: [
+            { classes: { organization_id: { in: ['org1'] } } },
+            { programs: { organization_id: { in: ['org1'] } } },
+          ],
         },
         select: { id: true },
       });
@@ -594,7 +600,7 @@ describe('MiscStaffImportWriteService', () => {
     it('throws when teacher not in tenant', async () => {
       prisma.staff.findFirst.mockResolvedValue(null);
       await expect(
-        service.assignClassTeacher('u1', {
+        service.assignClassTeacher('t1', SCOPE, {
           classSectionId: 'section-current-tag',
           teacherId: 't9',
         }),
@@ -605,7 +611,7 @@ describe('MiscStaffImportWriteService', () => {
       prisma.staff.findFirst.mockResolvedValue({ id: 'staff9' });
       prisma.class_sections.findFirst.mockResolvedValue(null);
       expect(
-        await service.assignClassTeacher('u1', {
+        await service.assignClassTeacher('t1', SCOPE, {
           classSectionId: 'section-missing-tag',
           teacherId: 't9',
         }),

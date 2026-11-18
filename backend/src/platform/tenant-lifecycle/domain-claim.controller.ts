@@ -1,3 +1,4 @@
+import { requestGrantPrincipalId } from '../../common/request-identity';
 import { Body, Controller, Param, ParseUUIDPipe, Post, Req, UseGuards } from '@nestjs/common';
 import {
   ApiBearerAuth,
@@ -14,7 +15,6 @@ import { SupabaseGuard } from '../../auth/supabase.guard';
 import { RolesGuard } from '../../auth/roles.guard';
 import type { RoleScopedRequest } from '../../auth/roles.guard';
 import { Roles, UserRole } from '../../auth/roles.decorator';
-import { requireActorId } from '../../common/require-actor-id';
 import { requireTenantId } from '../../common/require-tenant-id';
 import { TenancyLifecycleAuthority } from '../../tenancy-lifecycle/tenancy-lifecycle-authority.port';
 import { assertOwnTenant } from './claim-event.helper';
@@ -51,7 +51,7 @@ export class DomainClaimController {
   ) {}
 
   private async caller(req: RoleScopedRequest, tenantId: string) {
-    const actor = requireActorId(req.user?.sub);
+    const actor = requestGrantPrincipalId(req);
     assertOwnTenant(tenantId, requireTenantId(req.user?.tenant_id));
     await this.authority.assertGranted(actor, 'tenant.domain.claim');
     return actor;

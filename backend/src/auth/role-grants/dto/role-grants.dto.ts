@@ -91,6 +91,32 @@ export class RoleGrantRevokeDto {
   reason?: string;
 }
 
+/**
+ * Grant-rewire review F5: a live platform operator grants platform_operator
+ * to ANOTHER existing, active profile (never the caller).
+ */
+export class PlatformGrantIssueDto {
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Client intent; a retry with the same body returns the same grant',
+  })
+  @IsUUID()
+  intent_id!: string;
+
+  @ApiProperty({
+    format: 'uuid',
+    description: 'The existing, active profile receiving the platform operator role (never the caller)',
+  })
+  @IsUUID()
+  principal_id!: string;
+
+  @ApiPropertyOptional({ maxLength: 500, description: 'Recorded reason (stored as a digest)' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  reason?: string;
+}
+
 /** One role grant as issued or revoked. */
 export class RoleGrantViewDto {
   @ApiProperty({ format: 'uuid' })

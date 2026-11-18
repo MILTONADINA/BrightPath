@@ -413,7 +413,7 @@
     {
       "table": "release_profile_manifests",
       "class": "PLATFORM_CONTROL_PLANE",
-      "reason": "Feature 39 admitted release/profile manifests (minimised metadata, no body); platform-operator only."
+      "reason": "Feature 39 admitted release/profile manifests (minimised metadata, no body; tenant_ids lists the cohort a profile targets, not tenant data); platform-operator only."
     },
     {
       "table": "release_profile_operation_admission",

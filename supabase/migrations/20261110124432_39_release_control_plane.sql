@@ -144,6 +144,23 @@ CREATE TRIGGER release_tcb_components_append_only
   BEFORE UPDATE OR DELETE ON public.release_tcb_components
   FOR EACH ROW EXECUTE FUNCTION public.bp_release_control_append_only_guard();
 
+DROP TRIGGER IF EXISTS release_operation_catalogue_no_truncate ON public.release_operation_catalogue;
+CREATE TRIGGER release_operation_catalogue_no_truncate
+  BEFORE TRUNCATE ON public.release_operation_catalogue
+  FOR EACH STATEMENT EXECUTE FUNCTION public.bp_release_control_append_only_guard();
+DROP TRIGGER IF EXISTS release_profile_manifests_no_truncate ON public.release_profile_manifests;
+CREATE TRIGGER release_profile_manifests_no_truncate
+  BEFORE TRUNCATE ON public.release_profile_manifests
+  FOR EACH STATEMENT EXECUTE FUNCTION public.bp_release_control_append_only_guard();
+DROP TRIGGER IF EXISTS release_admission_receipts_no_truncate ON public.release_admission_receipts;
+CREATE TRIGGER release_admission_receipts_no_truncate
+  BEFORE TRUNCATE ON public.release_admission_receipts
+  FOR EACH STATEMENT EXECUTE FUNCTION public.bp_release_control_append_only_guard();
+DROP TRIGGER IF EXISTS release_tcb_components_no_truncate ON public.release_tcb_components;
+CREATE TRIGGER release_tcb_components_no_truncate
+  BEFORE TRUNCATE ON public.release_tcb_components
+  FOR EACH STATEMENT EXECUTE FUNCTION public.bp_release_control_append_only_guard();
+
 REVOKE ALL ON TABLE public.release_operation_catalogue FROM anon, authenticated;
 REVOKE ALL ON TABLE public.release_profile_manifests FROM anon, authenticated;
 REVOKE ALL ON TABLE public.release_admission_receipts FROM anon, authenticated;

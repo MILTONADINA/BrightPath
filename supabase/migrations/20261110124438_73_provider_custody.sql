@@ -75,7 +75,11 @@ CREATE TABLE IF NOT EXISTS public.integration_provider_decisions (
     CHECK (status IN ('CANDIDATE', 'SANDBOX_VERIFIED', 'LIVE_APPROVED', 'DISABLED', 'SUPERSEDED', 'INVALIDATED')),
   CONSTRAINT integration_provider_decisions_window_check CHECK (valid_to IS NULL OR valid_to > valid_from),
   CONSTRAINT integration_provider_decisions_invalidated_check
-    CHECK (status <> 'INVALIDATED' OR invalidated_at IS NOT NULL)
+    CHECK (status <> 'INVALIDATED' OR invalidated_at IS NOT NULL),
+  -- A platform catalogue row (tenant_id NULL) applies to every tenant, so it must carry
+  -- its independent reviewer; a tenant path cannot create one unreviewed.
+  CONSTRAINT integration_provider_decisions_platform_review_check
+    CHECK (tenant_id IS NOT NULL OR reviewed_by IS NOT NULL)
 );
 CREATE INDEX IF NOT EXISTS idx_integration_provider_decisions_lookup
   ON public.integration_provider_decisions (tenant_id, provider, catalogue_operation_id);
@@ -106,19 +110,9 @@ DROP POLICY IF EXISTS integration_provider_decisions_deny_direct ON public.integ
 CREATE POLICY integration_provider_decisions_deny_direct ON public.integration_provider_decisions
   FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
 
--- integration_settings keeps its pre-existing tenant RLS policies (20260404000002), so a
--- table-level grant would let a browser role read the new token ciphertext or plant
--- custody columns. Narrow the browser grants to columns: the OAuth custody columns are
--- written only by the backend, and oauth_token_encrypted is never readable by a browser.
-REVOKE SELECT, INSERT, UPDATE ON TABLE public.integration_settings FROM anon, authenticated;
-GRANT SELECT (id, tenant_id, integration_type, provider, is_active, config_encrypted, last_synced_at,
-              created_at, updated_at, decision_id, token_version, oauth_status, oauth_account_ref, oauth_scopes)
-  ON public.integration_settings TO authenticated;
-GRANT INSERT (id, tenant_id, integration_type, provider, is_active, config_encrypted, last_synced_at,
-              created_at, updated_at)
-  ON public.integration_settings TO authenticated;
-GRANT UPDATE (integration_type, provider, is_active, config_encrypted, last_synced_at, updated_at)
-  ON public.integration_settings TO authenticated;
+-- integration_settings already has no browser grants (20260904220000 revoked them); keep it
+-- that way now that it holds OAuth token ciphertext: only the backend reaches it.
+REVOKE ALL ON TABLE public.integration_settings FROM anon, authenticated;
 
 REVOKE ALL ON TABLE public.integration_oauth_starts FROM anon, authenticated;
 REVOKE ALL ON TABLE public.integration_provider_decisions FROM anon, authenticated;

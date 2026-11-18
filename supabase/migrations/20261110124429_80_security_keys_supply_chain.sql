@@ -161,6 +161,11 @@ CREATE TRIGGER release_evidence_append_only
   BEFORE UPDATE OR DELETE ON public.release_evidence
   FOR EACH ROW EXECUTE FUNCTION public.bp_release_evidence_append_only_guard();
 
+DROP TRIGGER IF EXISTS release_evidence_no_truncate ON public.release_evidence;
+CREATE TRIGGER release_evidence_no_truncate
+  BEFORE TRUNCATE ON public.release_evidence
+  FOR EACH STATEMENT EXECUTE FUNCTION public.bp_release_evidence_append_only_guard();
+
 REVOKE ALL ON TABLE public.encryption_key_versions FROM anon, authenticated;
 REVOKE ALL ON TABLE public.key_rotation_requests FROM anon, authenticated;
 REVOKE ALL ON TABLE public.secret_inventory FROM anon, authenticated;

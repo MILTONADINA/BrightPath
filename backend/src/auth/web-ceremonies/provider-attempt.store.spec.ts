@@ -1,7 +1,7 @@
 import { ProviderAttemptStore, type ProviderAttemptBinding } from './provider-attempt.store';
 
 const binding: ProviderAttemptBinding = {
-  ceremony: 'OAUTH_LOGIN' as never, state: 'st', verifier: 'vf', redirect: 'rd', origin: 'https://o', flightKey: 'fk', expiresAt: new Date(9000),
+  ceremony: 'OAUTH', state: 'st', verifier: 'vf', redirect: 'rd', origin: 'https://o', flightKey: 'fk', expiresAt: new Date(9000),
 };
 
 function build() {

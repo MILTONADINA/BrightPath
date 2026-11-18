@@ -71,6 +71,9 @@ test('op-rls: tenant tables without a policy now deny anon and authenticated', a
   }
 });
 
+// Isolated to 20261118160000: in the full chain 20261118190000 supersedes this
+// policy with transition_records_deny_direct and revokes the browser grant
+// (INV-AUTHZ-028); see op_migchk_browser_grant_close.test.mjs.
 test('op-rls: transition_records school SELECT requires the caller tenant too', async () => {
   const db = await setup();
   const { rows } = await asRole(db, 'authenticated', 'SELECT tenant_id FROM public.transition_records');

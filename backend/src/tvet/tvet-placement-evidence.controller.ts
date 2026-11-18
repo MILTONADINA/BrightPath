@@ -44,6 +44,8 @@ import { PrismaService } from '../prisma/prisma.service';
 import { TvetPlacementEvidenceGapsResponseDto } from './dto/tvet-placement-reads.dto';
 import { PlacementGrantSource } from './tvet-placement-capability.guard';
 import { readPlacementEvidenceGaps } from './tvet-placement-evidence-read.helper';
+import * as Contract from './tvet-placement-response-contract.helper';
+import type * as TvetRes from './dto/tvet-placement-route-response.dto';
 
 /** feature-92 FR-001/FR-002: placement requirement and evidence records. */
 @ApiTags('TVET')
@@ -81,17 +83,14 @@ export class TvetPlacementEvidenceController {
 
   @Post('attachments/:id/plan-obligations')
   @Roles(...ATTACHMENT_MANAGE_ROLES)
-  @ApiOperation({
-    summary:
-      'Publish the next versioned plan obligations (duration, attendance, evidence) for a pending placement',
-  })
+  @Contract.ApiTvetPlanObligationsCreated()
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiBody({ type: PublishPlanObligationsDto })
   publishPlanObligations(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: PublishPlanObligationsDto,
     @Req() req: Request,
-  ) {
+  ): Promise<TvetRes.TvetPlacementPlanObligationsResponseDto> {
     const caller = tvetOrganizationCaller(
       req as Request & TvetOrganizationRequest,
     );
@@ -106,15 +105,12 @@ export class TvetPlacementEvidenceController {
 
   @Post('placement-requirements')
   @Roles(...ATTACHMENT_APPROVAL_ROLES)
-  @ApiOperation({
-    summary:
-      'Publish a versioned placement requirement for a programme version (no record = no requirement)',
-  })
+  @Contract.ApiTvetPlacementRequirementCreated()
   @ApiBody({ type: PublishPlacementRequirementDto })
   publishRequirement(
     @Body() dto: PublishPlacementRequirementDto,
     @Req() req: Request,
-  ) {
+  ): Promise<TvetRes.TvetPlacementRequirementVersionResponseDto> {
     return this.evidence.publishRequirement(
       requireTenantId(req.user?.tenant_id),
       requireActorId(req.user?.sub),
@@ -124,12 +120,9 @@ export class TvetPlacementEvidenceController {
 
   @Post('placement-evidence')
   @Roles(...ATTACHMENT_MANAGE_ROLES)
-  @ApiOperation({
-    summary:
-      'Record the next append-only evidence version for a placement site or plan and evidence class',
-  })
+  @Contract.ApiTvetPlacementEvidenceCreated()
   @ApiBody({ type: RecordPlacementEvidenceDto })
-  recordEvidence(@Body() dto: RecordPlacementEvidenceDto, @Req() req: Request) {
+  recordEvidence(@Body() dto: RecordPlacementEvidenceDto, @Req() req: Request): Promise<TvetRes.TvetPlacementEvidenceVersionResponseDto> {
     return this.evidence.recordEvidence(
       requireTenantId(req.user?.tenant_id),
       requireActorId(req.user?.sub),

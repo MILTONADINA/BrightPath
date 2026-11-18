@@ -11,7 +11,6 @@ import {
   ApiBearerAuth,
   ApiBody,
   ApiForbiddenResponse,
-  ApiOperation,
   ApiParam,
   ApiTags,
   ApiUnauthorizedResponse,
@@ -23,6 +22,8 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import { AttestLogbookEntryDto } from './dto/logbook-attest.dto';
 import { ownerContext } from './tvet-attachments.helpers';
 import { TvetLogbookAttestService } from './tvet-logbook-attest.service';
+import * as Contract from './tvet-placement-response-contract.helper';
+import type * as TvetRes from './dto/tvet-placement-route-response.dto';
 
 type RoleAwareRequest = Request & {
   authorizedRoles?: string[];
@@ -41,17 +42,14 @@ export class TvetLogbookAttestController {
 
   @Post('logbook/:id/attest')
   @Roles(UserRole.STUDENT)
-  @ApiOperation({
-    summary:
-      'Attest one exact log entry version as the placement learner (idempotent by intent_id; stale versions refused)',
-  })
+  @Contract.ApiTvetLearnerAttestationCreated()
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiBody({ type: AttestLogbookEntryDto })
   attestEntry(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: AttestLogbookEntryDto,
     @Req() req: RoleAwareRequest,
-  ) {
+  ): Promise<TvetRes.TvetLogbookAttestationResponseDto> {
     return this.attest.attest(
       id,
       ownerContext({

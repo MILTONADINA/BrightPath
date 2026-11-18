@@ -12,7 +12,6 @@ import {
   ApiBearerAuth,
   ApiBody,
   ApiForbiddenResponse,
-  ApiOperation,
   ApiParam,
   ApiTags,
   ApiUnauthorizedResponse,
@@ -30,6 +29,8 @@ import {
   TvetOrganizationRequest,
 } from './tvet-organization-scope.helper';
 import { TvetPlacementAssessmentSchemaService } from './tvet-placement-assessment-schema.service';
+import * as Contract from './tvet-placement-response-contract.helper';
+import type * as TvetRes from './dto/tvet-placement-route-response.dto';
 
 const scopeOf = (req: Request) =>
   tvetOrganizationCaller(req as Request & TvetOrganizationRequest)
@@ -47,17 +48,14 @@ export class TvetPlacementAssessmentSchemaController {
 
   @Post('programs/:programId/placement-assessment-schemas')
   @Roles(...ATTACHMENT_READ_ROLES)
-  @ApiOperation({
-    summary:
-      'Publish the next versioned placement assessment schema (capability placement.assessment.schema.publish; idempotent by intent_id)',
-  })
+  @Contract.ApiTvetAssessmentSchemaCreated()
   @ApiParam({ name: 'programId', format: 'uuid' })
   @ApiBody({ type: PlacementAssessmentSchemaDto })
   publish(
     @Param('programId', ParseUUIDPipe) programId: string,
     @Body() dto: PlacementAssessmentSchemaDto,
     @Req() req: Request,
-  ) {
+  ): Promise<TvetRes.TvetPlacementAssessmentSchemaResponseDto> {
     return this.schemas.publish(
       programId,
       requireTenantId(req.user?.tenant_id),
@@ -69,14 +67,12 @@ export class TvetPlacementAssessmentSchemaController {
 
   @Get('programs/:programId/placement-assessment-schemas/current')
   @Roles(...ATTACHMENT_READ_ROLES)
-  @ApiOperation({
-    summary: 'Current published assessment schema of a programme',
-  })
+  @Contract.ApiTvetAssessmentSchemaCurrentOk()
   @ApiParam({ name: 'programId', format: 'uuid' })
   current(
     @Param('programId', ParseUUIDPipe) programId: string,
     @Req() req: Request,
-  ) {
+  ): Promise<TvetRes.TvetPlacementAssessmentSchemaCurrentResponseDto> {
     return this.schemas.current(
       programId,
       requireTenantId(req.user?.tenant_id),
@@ -86,12 +82,9 @@ export class TvetPlacementAssessmentSchemaController {
 
   @Get('attachments/:id/assessment-requirements')
   @Roles(...ATTACHMENT_READ_ROLES)
-  @ApiOperation({
-    summary:
-      'Required assessment components and assessor roles for a placement',
-  })
+  @Contract.ApiTvetAssessmentRequirementsOk()
   @ApiParam({ name: 'id', format: 'uuid' })
-  requirements(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
+  requirements(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request): Promise<TvetRes.TvetPlacementAssessmentRequirementsResponseDto> {
     return this.schemas.requirements(
       id,
       requireTenantId(req.user?.tenant_id),

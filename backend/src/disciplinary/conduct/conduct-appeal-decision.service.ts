@@ -8,6 +8,11 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { DecideAppealDto } from '../dto/conduct-appeal.dto';
 import { ConductGateError } from './conduct-errors';
 import { runConductGate } from './conduct-intake.helper';
+import { assertConductCaseInActorSchool } from './conduct-case-scope.helper';
+import {
+  DISCIPLINE_MANAGE_ROLES,
+  DISCIPLINE_READ_ROLES,
+} from '../disciplinary-access';
 import {
   AppealReviewer,
   assertReviewerEligible,
@@ -49,6 +54,15 @@ export class ConductAppealDecisionService {
       },
     });
     if (!appeal) throw new NotFoundException('Appeal not found');
+    // CONDUCT-SCOPE-appeal-decision: the appeal's school must be the caller's.
+    await assertConductCaseInActorSchool(
+      this.prisma,
+      tenantId,
+      actorId,
+      appeal.organization_id,
+      DISCIPLINE_MANAGE_ROLES,
+      'Appeal not found',
+    );
     const hearing = await this.prisma.disciplinary_hearings.findFirst({
       where: { id: appeal.hearing_id, tenant_id: tenantId },
       select: { presided_by: true },
@@ -127,12 +141,20 @@ export class ConductAppealDecisionService {
   }
 
   /** The learner projection after the appeal: correction shown, history kept. */
-  async projection(tenantId: string, appealId: string) {
+  async projection(tenantId: string, actorId: string, appealId: string) {
     const appeal = await this.prisma.conduct_appeals.findFirst({
       where: { id: appealId, tenant_id: tenantId },
-      select: { id: true, hearing_id: true },
+      select: { id: true, hearing_id: true, organization_id: true },
     });
     if (!appeal) throw new NotFoundException('Appeal not found');
+    await assertConductCaseInActorSchool(
+      this.prisma,
+      tenantId,
+      actorId,
+      appeal.organization_id,
+      DISCIPLINE_READ_ROLES,
+      'Appeal not found',
+    );
     const decision = await this.prisma.conduct_appeal_decisions.findFirst({
       where: { appeal_id: appeal.id, tenant_id: tenantId },
       select: {

@@ -37,6 +37,12 @@ describe('FR-003 versioned case facts wired through the service and route', () =
     audit_logs: { create: jest.fn() },
   };
   const prisma = {
+    // CONDUCT-SCOPE: the caller manages/reads discipline at the case school.
+    user_roles: {
+      findMany: jest
+        .fn()
+        .mockResolvedValue([{ role: 'principal', organization_id: SCHOOL }]),
+    },
     behavior_incidents: { findFirst: jest.fn(), update: jest.fn() },
     students: { findFirst: jest.fn() },
     conduct_case_facts: { findFirst: jest.fn(), findMany: jest.fn() },
@@ -58,6 +64,9 @@ describe('FR-003 versioned case facts wired through the service and route', () =
       student_id: STUDENT,
     });
     prisma.students.findFirst.mockResolvedValue({ organization_id: SCHOOL });
+    prisma.user_roles.findMany.mockResolvedValue([
+      { role: 'principal', organization_id: SCHOOL },
+    ]);
     prisma.conduct_case_facts.findFirst.mockResolvedValue(null);
     tx.conduct_case_facts.findFirst.mockResolvedValue(null);
     tx.conduct_case_facts.create.mockImplementation(
@@ -214,7 +223,7 @@ describe('FR-003 versioned case facts wired through the service and route', () =
   it('FR-003: listing is tenant-predicated and capped at 100 facts per page', async () => {
     prisma.conduct_case_facts.findMany.mockResolvedValueOnce([]);
 
-    await service.listFacts(TENANT, INCIDENT, 'finding', 5000);
+    await service.listFacts(TENANT, ACTOR, INCIDENT, 'finding', 5000);
 
     expect(prisma.conduct_case_facts.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -249,5 +258,49 @@ describe('FR-003 versioned case facts wired through the service and route', () =
       }),
     );
     expect(unknownKind.map((e) => e.property)).toContain('fact_kind');
+  });
+  it('CONDUCT-SCOPE-case-fact-B: a school-B discipline manager cannot record a fact (404, no write)', async () => {
+    prisma.user_roles.findMany.mockResolvedValue([
+      { role: 'principal', organization_id: 'org-2' },
+    ]);
+    await expect(
+      service.recordFact(TENANT, ACTOR, INCIDENT, dto()),
+    ).rejects.toThrow(NotFoundException);
+    expect(tx.conduct_case_facts.create).not.toHaveBeenCalled();
+  });
+
+  it('CONDUCT-SCOPE-case-fact-ROLE: a teacher at the case school cannot record a fact', async () => {
+    prisma.user_roles.findMany.mockResolvedValue([
+      { role: 'principal', organization_id: 'org-2' },
+      { role: 'teacher', organization_id: SCHOOL },
+    ]);
+    await expect(
+      service.recordFact(TENANT, ACTOR, INCIDENT, dto()),
+    ).rejects.toThrow(NotFoundException);
+    expect(tx.conduct_case_facts.create).not.toHaveBeenCalled();
+  });
+
+  it('CONDUCT-SCOPE-case-fact-A: a school-A discipline manager records a fact', async () => {
+    await service.recordFact(TENANT, ACTOR, INCIDENT, dto());
+    expect(tx.conduct_case_facts.create).toHaveBeenCalled();
+  });
+
+  it('CONDUCT-SCOPE-case-fact-list-B: a school-B reader cannot list facts (404, no read)', async () => {
+    prisma.user_roles.findMany.mockResolvedValue([
+      { role: 'teacher', organization_id: 'org-2' },
+    ]);
+    await expect(
+      service.listFacts(TENANT, ACTOR, INCIDENT, 'finding', 10),
+    ).rejects.toThrow(NotFoundException);
+    expect(prisma.conduct_case_facts.findMany).not.toHaveBeenCalled();
+  });
+
+  it('CONDUCT-SCOPE-case-fact-list-A: a discipline reader at the case school lists facts', async () => {
+    prisma.user_roles.findMany.mockResolvedValue([
+      { role: 'teacher', organization_id: SCHOOL },
+    ]);
+    prisma.conduct_case_facts.findMany.mockResolvedValueOnce([]);
+    await service.listFacts(TENANT, ACTOR, INCIDENT, 'finding', 10);
+    expect(prisma.conduct_case_facts.findMany).toHaveBeenCalled();
   });
 });

@@ -55,6 +55,12 @@ function prismaWith(opts: {
   conflictCheck?: object | null;
 }) {
   const prisma = {
+    // CONDUCT-SCOPE: the caller manages/reads discipline at the case school.
+    user_roles: {
+      findMany: jest
+        .fn()
+        .mockResolvedValue([{ role: 'principal', organization_id: ORG_ID }]),
+    },
     disciplinary_hearings: {
       findFirst: jest.fn().mockResolvedValue(
         opts.hearing === undefined
@@ -495,5 +501,42 @@ describe('FR-009 / FR-011 decision-maker conflict register (route level)', () =>
         }),
       }),
     );
+  });
+});
+
+describe('CONDUCT-SCOPE-allegation-decision (FR-020): case school must be the caller school', () => {
+  const call = (controller: Awaited<ReturnType<typeof build>>) =>
+    controller.recordAllegationDecision(
+      HEARING_ID,
+      dto() as never,
+      requestFor('tenant-1', DECIDER),
+    );
+  it('CONDUCT-SCOPE-allegation-decision-B: a school-B discipline manager is refused 404 with no write', async () => {
+    const prisma = prismaWith({});
+    prisma.user_roles.findMany.mockResolvedValue([
+      { role: 'principal', organization_id: 'org-2' },
+    ]);
+    await expect(call(await build(prisma))).rejects.toThrow(NotFoundException);
+    expect(
+      prisma.conduct_hearing_allegation_decisions.create,
+    ).not.toHaveBeenCalled();
+  });
+  it('CONDUCT-SCOPE-allegation-decision-ROLE: a non-manage role at the case school does not admit', async () => {
+    const prisma = prismaWith({});
+    prisma.user_roles.findMany.mockResolvedValue([
+      { role: 'principal', organization_id: 'org-2' },
+      { role: 'teacher', organization_id: ORG_ID },
+    ]);
+    await expect(call(await build(prisma))).rejects.toThrow(NotFoundException);
+    expect(
+      prisma.conduct_hearing_allegation_decisions.create,
+    ).not.toHaveBeenCalled();
+  });
+  it('CONDUCT-SCOPE-allegation-decision-A: a school-A discipline manager is allowed', async () => {
+    const prisma = prismaWith({});
+    await expect(call(await build(prisma))).resolves.toEqual({
+      id: 'dec-1',
+      replayed: false,
+    });
   });
 });

@@ -97,7 +97,13 @@ export class ConductProtectiveMeasureController {
     @Req() req: Request,
   ) {
     const tenantId = requireTenantId(req.user?.tenant_id);
-    return this.measures.listForIncident(tenantId, id, query.limit ?? 50);
+    const actorId = requireActorId(req.user?.sub);
+    return this.measures.listForIncident(
+      tenantId,
+      actorId,
+      id,
+      query.limit ?? 50,
+    );
   }
 
   @Get('protective-measures/escalations')

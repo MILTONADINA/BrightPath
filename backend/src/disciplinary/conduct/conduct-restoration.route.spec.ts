@@ -47,6 +47,12 @@ function prismaWith(opts: {
   createError?: unknown;
 }) {
   const prisma = {
+    // CONDUCT-SCOPE: the caller manages/reads discipline at the case school.
+    user_roles: {
+      findMany: jest
+        .fn()
+        .mockResolvedValue([{ role: 'principal', organization_id: ORG_ID }]),
+    },
     conduct_appeals: {
       findFirst: jest.fn().mockResolvedValue(
         opts.appeal === undefined
@@ -287,5 +293,72 @@ describe('FR-013 restoration of an overturned appeal decision (route level)', ()
     );
     const fields = errors.map((e) => e.property).sort();
     expect(fields).toEqual(['intent_id', 'reasons']);
+  });
+});
+
+describe('CONDUCT-SCOPE-restoration (FR-020): appeal school must be the caller school', () => {
+  it('CONDUCT-SCOPE-restoration-B: a school-B discipline manager cannot record a restoration (404, no write)', async () => {
+    const prisma = prismaWith({});
+    prisma.user_roles.findMany.mockResolvedValue([
+      { role: 'principal', organization_id: 'org-2' },
+    ]);
+    const controller = await build(prisma);
+    await expect(
+      controller.recordRestoration(
+        APPEAL_ID,
+        dto(),
+        requestFor('tenant-1', ACTOR),
+      ),
+    ).rejects.toThrow(NotFoundException);
+    expect(prisma.conduct_restorations.create).not.toHaveBeenCalled();
+  });
+  it('CONDUCT-SCOPE-restoration-ROLE: a teacher at the case school cannot record a restoration', async () => {
+    const prisma = prismaWith({});
+    prisma.user_roles.findMany.mockResolvedValue([
+      { role: 'principal', organization_id: 'org-2' },
+      { role: 'teacher', organization_id: ORG_ID },
+    ]);
+    const controller = await build(prisma);
+    await expect(
+      controller.recordRestoration(
+        APPEAL_ID,
+        dto(),
+        requestFor('tenant-1', ACTOR),
+      ),
+    ).rejects.toThrow(NotFoundException);
+    expect(prisma.conduct_restorations.create).not.toHaveBeenCalled();
+  });
+  it('CONDUCT-SCOPE-restoration-A: a school-A discipline manager records it', async () => {
+    const prisma = prismaWith({});
+    const controller = await build(prisma);
+    const result = await controller.recordRestoration(
+      APPEAL_ID,
+      dto(),
+      requestFor('tenant-1', ACTOR),
+    );
+    expect(result).toEqual(expect.objectContaining({ id: 'restoration-1' }));
+  });
+  it('CONDUCT-SCOPE-restoration-status-B: a school-B reader cannot read restoration status (404)', async () => {
+    const prisma = prismaWith({ existing: null });
+    prisma.user_roles.findMany.mockResolvedValue([
+      { role: 'teacher', organization_id: 'org-2' },
+    ]);
+    const controller = await build(prisma);
+    await expect(
+      controller.restorationStatus(APPEAL_ID, requestFor('tenant-1', ACTOR)),
+    ).rejects.toThrow(NotFoundException);
+    expect(prisma.conduct_appeal_decisions.findFirst).not.toHaveBeenCalled();
+  });
+  it('CONDUCT-SCOPE-restoration-status-A: a discipline reader (teacher) at the case school reads status', async () => {
+    const prisma = prismaWith({ existing: null });
+    prisma.user_roles.findMany.mockResolvedValue([
+      { role: 'teacher', organization_id: ORG_ID },
+    ]);
+    const controller = await build(prisma);
+    const status = await controller.restorationStatus(
+      APPEAL_ID,
+      requestFor('tenant-1', ACTOR),
+    );
+    expect(status.appeal_id).toBe(APPEAL_ID);
   });
 });

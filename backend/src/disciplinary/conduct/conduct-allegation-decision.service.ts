@@ -9,6 +9,8 @@ import { RecordAllegationDecisionDto } from '../dto/conduct-allegation-decision.
 import { ConductGateError } from './conduct-errors';
 import { assertConflictCleared } from './conduct-conflict-gate';
 import { intakeRequestDigest, runConductGate } from './conduct-intake.helper';
+import { assertConductCaseInActorSchool } from './conduct-case-scope.helper';
+import { DISCIPLINE_MANAGE_ROLES } from '../disciplinary-access';
 import { ConductPolicyVersionService } from './conduct-policy-version.service';
 
 const ALLEGATION_DECISION_REUSED_MESSAGE =
@@ -58,6 +60,15 @@ export class ConductAllegationDecisionService {
       select: { id: true, organization_id: true },
     });
     if (!allegation) throw new NotFoundException('Allegation not found');
+    // CONDUCT-SCOPE-allegation-decision: the case school must be the caller's.
+    await assertConductCaseInActorSchool(
+      this.prisma,
+      tenantId,
+      actorId,
+      allegation.organization_id,
+      DISCIPLINE_MANAGE_ROLES,
+      'Hearing not found',
+    );
 
     const digest = intakeRequestDigest({
       ...dto,

@@ -51,6 +51,14 @@ describe('FR-016 no automatic conduct effect (route level)', () => {
     it('returns a proposal that decides nothing and persists nothing', async () => {
       // Only read methods exist on the stub; any write would throw and fail.
       const prisma = {
+        // CONDUCT-SCOPE: the caller manages/reads discipline at the case school.
+        user_roles: {
+          findMany: jest
+            .fn()
+            .mockResolvedValue([
+              { role: 'principal', organization_id: 'org-1' },
+            ]),
+        },
         behavior_incidents: {
           findFirst: jest.fn().mockResolvedValue({ student_id: 's1' }),
         },
@@ -79,6 +87,14 @@ describe('FR-016 no automatic conduct effect (route level)', () => {
 
     it('denies an incident outside the caller tenant without a student lookup', async () => {
       const prisma = {
+        // CONDUCT-SCOPE: the caller manages/reads discipline at the case school.
+        user_roles: {
+          findMany: jest
+            .fn()
+            .mockResolvedValue([
+              { role: 'principal', organization_id: 'org-1' },
+            ]),
+        },
         behavior_incidents: { findFirst: jest.fn().mockResolvedValue(null) },
         students: { findFirst: jest.fn() },
       };
@@ -92,6 +108,44 @@ describe('FR-016 no automatic conduct effect (route level)', () => {
         ),
       ).rejects.toThrow(NotFoundException);
       expect(prisma.students.findFirst).not.toHaveBeenCalled();
+    });
+
+    const scopedPrisma = (roles: object[]) => ({
+      user_roles: { findMany: jest.fn().mockResolvedValue(roles) },
+      behavior_incidents: {
+        findFirst: jest.fn().mockResolvedValue({ student_id: 's1' }),
+      },
+      students: {
+        findFirst: jest.fn().mockResolvedValue({ organization_id: 'org-1' }),
+      },
+    });
+
+    it('CONDUCT-SCOPE-decision-support-B: a school-B reader gets 404 for a school-A case', async () => {
+      const prisma = scopedPrisma([
+        { role: 'teacher', organization_id: 'org-2' },
+      ]);
+      const controller = await build(prisma);
+      await expect(
+        controller.propose(
+          INCIDENT_ID,
+          proposalDto(),
+          requestFor('tenant-1', 'u1'),
+        ),
+      ).rejects.toThrow(NotFoundException);
+    });
+
+    it('CONDUCT-SCOPE-decision-support-A: a discipline reader at the case school gets the proposal', async () => {
+      const prisma = scopedPrisma([
+        { role: 'teacher', organization_id: 'org-1' },
+      ]);
+      const controller = await build(prisma);
+      const proposal = await controller.propose(
+        INCIDENT_ID,
+        proposalDto(),
+        requestFor('tenant-1', 'u1'),
+      );
+      expect(proposal.decides).toBe(false);
+      expect(prisma.user_roles.findMany).toHaveBeenCalled();
     });
 
     it('refuses a dangerousness label as a source at validation', async () => {
@@ -112,6 +166,14 @@ describe('FR-016 no automatic conduct effect (route level)', () => {
 
     it('refuses a label that bypasses validation, with a coded 422', async () => {
       const prisma = {
+        // CONDUCT-SCOPE: the caller manages/reads discipline at the case school.
+        user_roles: {
+          findMany: jest
+            .fn()
+            .mockResolvedValue([
+              { role: 'principal', organization_id: 'org-1' },
+            ]),
+        },
         behavior_incidents: {
           findFirst: jest.fn().mockResolvedValue({ student_id: 's1' }),
         },

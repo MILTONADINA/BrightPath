@@ -7,6 +7,8 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ConductFileAppealDto } from '../dto/conduct-appeal.dto';
 import { intakeRequestDigest, runConductGate } from './conduct-intake.helper';
+import { assertConductCaseInActorSchool } from './conduct-case-scope.helper';
+import { DISCIPLINE_MANAGE_ROLES } from '../disciplinary-access';
 import { ConductGateError } from './conduct-errors';
 import {
   assertAppealChannelAvailable,
@@ -64,6 +66,15 @@ export class ConductAppealService {
       select: { id: true, organization_id: true },
     });
     if (!student) throw new NotFoundException('Hearing not found');
+    // CONDUCT-SCOPE-appeal: an appeal is filed only on a hearing in the caller's school.
+    await assertConductCaseInActorSchool(
+      this.prisma,
+      tenantId,
+      actorId,
+      student.organization_id,
+      DISCIPLINE_MANAGE_ROLES,
+      'Hearing not found',
+    );
 
     const digest = intakeRequestDigest({
       ...dto,

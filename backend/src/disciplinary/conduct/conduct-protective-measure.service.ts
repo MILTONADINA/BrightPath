@@ -8,6 +8,8 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { CreateProtectiveMeasureDto } from '../dto/conduct-protective-measure.dto';
 import { assertSafetyAuthority } from './conduct-safety-authority.helper';
 import { intakeRequestDigest, runConductGate } from './conduct-intake.helper';
+import { assertConductCaseInActorSchool } from './conduct-case-scope.helper';
+import { DISCIPLINE_READ_ROLES } from '../disciplinary-access';
 import { assertProtectiveMeasure } from './conduct-protective-measure.policy';
 import {
   MeasureRow,
@@ -124,12 +126,21 @@ export class ConductProtectiveMeasureService {
   /** Measures on one incident, newest first, capped at 100. */
   async listForIncident(
     tenantId: string,
+    actorId: string,
     incidentId: string,
     limit: number,
     now: Date = new Date(),
   ): Promise<ProtectiveMeasureView[]> {
     const school = await this.incidentSchool(tenantId, incidentId);
-    const org = school.organization_id;
+    // CONDUCT-SCOPE-protective-measure: reads need the caller's school too.
+    const org = await assertConductCaseInActorSchool(
+      this.prisma,
+      tenantId,
+      actorId,
+      school.organization_id,
+      DISCIPLINE_READ_ROLES,
+      'Incident not found',
+    );
     const rows = await this.prisma.conduct_protective_measures.findMany({
       where: {
         tenant_id: tenantId,

@@ -55,6 +55,12 @@ function prismaWith(opts: {
 }) {
   const safety = opts.safety ?? 'same';
   const prisma = {
+    // CONDUCT-SCOPE: the caller manages/reads discipline at the case school.
+    user_roles: {
+      findMany: jest
+        .fn()
+        .mockResolvedValue([{ role: 'principal', organization_id: 'org-1' }]),
+    },
     behavior_incidents: {
       findFirst: jest
         .fn()
@@ -394,5 +400,40 @@ describe('US-60.2 overdue or expired measures escalate for independent review', 
       'temporary_seat_change',
       'temporary_separation',
     ]);
+  });
+});
+
+describe('CONDUCT-SCOPE-protective-measure list (FR-020): case school must be the caller school', () => {
+  it('CONDUCT-SCOPE-protective-measure-list-B: a school-B reader cannot list a school-A case measures (404, no read)', async () => {
+    const prisma = prismaWith({});
+    prisma.user_roles.findMany.mockResolvedValue([
+      { role: 'teacher', organization_id: 'org-2' },
+    ]);
+    const controller = await build(prisma);
+    await expect(
+      controller.listForIncident(
+        INCIDENT_ID,
+        { limit: 10 },
+        requestFor('tenant-1', ACTOR),
+      ),
+    ).rejects.toThrow(NotFoundException);
+    expect(prisma.conduct_protective_measures.findMany).not.toHaveBeenCalled();
+  });
+  it('CONDUCT-SCOPE-protective-measure-list-A: a discipline reader at the case school lists them', async () => {
+    const prisma = prismaWith({ rows: [] });
+    prisma.user_roles.findMany.mockResolvedValue([
+      { role: 'teacher', organization_id: 'org-1' },
+    ]);
+    const controller = await build(prisma);
+    await controller.listForIncident(
+      INCIDENT_ID,
+      { limit: 10 },
+      requestFor('tenant-1', ACTOR),
+    );
+    expect(prisma.conduct_protective_measures.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ organization_id: 'org-1' }),
+      }),
+    );
   });
 });

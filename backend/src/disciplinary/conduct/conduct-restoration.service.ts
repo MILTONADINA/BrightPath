@@ -7,6 +7,11 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RecordRestorationDto } from '../dto/conduct-restoration.dto';
 import { intakeRequestDigest, runConductGate } from './conduct-intake.helper';
+import { assertConductCaseInActorSchool } from './conduct-case-scope.helper';
+import {
+  DISCIPLINE_MANAGE_ROLES,
+  DISCIPLINE_READ_ROLES,
+} from '../disciplinary-access';
 import { ConductGateError } from './conduct-errors';
 
 const RESTORATION_REUSED_MESSAGE =
@@ -42,6 +47,15 @@ export class ConductRestorationService {
       select: { id: true, organization_id: true, behavior_incident_id: true },
     });
     if (!appeal) throw new NotFoundException('Appeal not found');
+    // CONDUCT-SCOPE-restoration: only a restoration in the caller's school.
+    await assertConductCaseInActorSchool(
+      this.prisma,
+      tenantId,
+      actorId,
+      appeal.organization_id,
+      DISCIPLINE_MANAGE_ROLES,
+      'Appeal not found',
+    );
 
     const digest = intakeRequestDigest({
       ...dto,
@@ -116,12 +130,20 @@ export class ConductRestorationService {
    * overturn has been restored. A decided overturn without a restoration is
    * reported as pending, never as restored.
    */
-  async status(tenantId: string, appealId: string) {
+  async status(tenantId: string, actorId: string, appealId: string) {
     const appeal = await this.prisma.conduct_appeals.findFirst({
       where: { id: appealId, tenant_id: tenantId },
-      select: { id: true },
+      select: { id: true, organization_id: true },
     });
     if (!appeal) throw new NotFoundException('Appeal not found');
+    await assertConductCaseInActorSchool(
+      this.prisma,
+      tenantId,
+      actorId,
+      appeal.organization_id,
+      DISCIPLINE_READ_ROLES,
+      'Appeal not found',
+    );
     const decision = await this.prisma.conduct_appeal_decisions.findFirst({
       where: { tenant_id: tenantId, appeal_id: appealId },
       select: { id: true, outcome: true, decided_at: true },

@@ -1,8 +1,10 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CreateDecisionSupportDto } from '../dto/conduct-decision-support.dto';
 import { buildDecisionSupportProposal } from './conduct-no-automation.policy';
 import { runConductGate } from './conduct-intake.helper';
+import { loadIncidentInActorSchool } from './conduct-case-scope.helper';
+import { DISCIPLINE_READ_ROLES } from '../disciplinary-access';
 
 export interface DecisionSupportResult {
   kind: 'decision_support';
@@ -25,33 +27,22 @@ export class ConductDecisionSupportService {
 
   async propose(
     tenantId: string,
+    actorId: string,
     incidentId: string,
     dto: CreateDecisionSupportDto,
   ): Promise<DecisionSupportResult> {
-    await this.incidentSchool(tenantId, incidentId);
+    await loadIncidentInActorSchool(
+      this.prisma,
+      tenantId,
+      actorId,
+      incidentId,
+      DISCIPLINE_READ_ROLES,
+    );
     return runConductGate(() =>
       buildDecisionSupportProposal({
         explanation: dto.explanation,
         sourceFields: dto.source_fields,
       }),
     );
-  }
-
-  /** Tenant- and deletion-scoped incident and student; denies otherwise. */
-  private async incidentSchool(
-    tenantId: string,
-    incidentId: string,
-  ): Promise<{ organization_id: string }> {
-    const incident = await this.prisma.behavior_incidents.findFirst({
-      where: { id: incidentId, tenant_id: tenantId, deleted_at: null },
-      select: { student_id: true },
-    });
-    if (!incident) throw new NotFoundException('Incident not found');
-    const student = await this.prisma.students.findFirst({
-      where: { id: incident.student_id, tenant_id: tenantId, deleted_at: null },
-      select: { organization_id: true },
-    });
-    if (!student) throw new NotFoundException('Incident not found');
-    return student;
   }
 }

@@ -20,7 +20,25 @@ function plain(v) {
   }
   return v;
 }
-const equals = (a, b) => isDeepStrictEqual(plain(a), plain(b));
+// jest asymmetric matchers (expect.arrayContaining) inside toEqual: only when
+// the expected tree holds one does equality recurse structurally; otherwise it
+// is exactly the deep-strict comparison above.
+class Asymmetric {
+  constructor(name, sample, match) { Object.assign(this, { name, sample, match }); }
+  [inspect.custom]() { return `${this.name}(${inspect(this.sample, { depth: 3 })})`; }
+}
+const hasAsym = (v) => v instanceof Asymmetric
+  || (Array.isArray(v) ? v.some(hasAsym) : v && typeof v === 'object' && !(v instanceof RegExp) && !(v instanceof Date)
+    && Object.getPrototypeOf(v) === Object.prototype && Object.values(v).some(hasAsym));
+function equals(a, b) {
+  if (!hasAsym(b)) return isDeepStrictEqual(plain(a), plain(b));
+  if (b instanceof Asymmetric) return b.match(a);
+  if (Array.isArray(b)) return Array.isArray(a) && a.length === b.length && b.every((e, i) => equals(a[i], e));
+  if (!a || typeof a !== 'object' || Array.isArray(a)) return false;
+  const ka = Object.keys(a).filter((k) => a[k] !== undefined).sort();
+  const kb = Object.keys(b).filter((k) => b[k] !== undefined).sort();
+  return isDeepStrictEqual(ka, kb) && kb.every((k) => equals(a[k], b[k]));
+}
 
 function matchesObject(actual, expected) {
   if (Array.isArray(expected)) {
@@ -84,6 +102,8 @@ export function expect(actual) {
   };
   return Object.assign(build(false), { not: build(true) });
 }
+expect.arrayContaining = (sample) => new Asymmetric('ArrayContaining', sample,
+  (actual) => Array.isArray(actual) && sample.every((e) => actual.some((x) => equals(x, e))));
 
 // jest's %s / %p / %d / %i title interpolation for it.each over row arrays.
 function title(t, row) {

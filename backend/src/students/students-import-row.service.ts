@@ -8,6 +8,7 @@ import { Prisma } from '@prisma/client';
 import { operationalSchoolWhere } from '../common/operational-school-scope.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { assertInviterCanGrant } from '../onboarding/invitation-role-ceiling';
+import { SCHOOL_IMPORT_AUTHORIZING_ROLES } from '../onboarding/inviter-authorizing-roles';
 import { StudentsService } from './students.service';
 import { ImportStudentRowDto } from './dto/import-student-row.dto';
 import type { StudentBulkImportEffectIdentity } from './student-bulk-import-effect.helper';
@@ -44,6 +45,7 @@ export class StudentsImportRowService {
       actorUserId,
       'student',
       organization.id,
+      SCHOOL_IMPORT_AUTHORIZING_ROLES,
     );
     return { tenantId: actor.tenant_id };
   }

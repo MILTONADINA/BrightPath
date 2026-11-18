@@ -10,6 +10,10 @@ import {
  * recover the school the authority came from: a school-A admin's row answered
  * "you may grant admin" for a grant that landed in school B.
  */
+// Every role these legacy cases exercise is route-authorizing here; the
+// SEC-F5 cases below narrow it.
+const AUTHORIZING = ['admin', 'teacher', 'owner'];
+
 describe('invitation role ceiling — organization scope', () => {
   const prismaWith = (
     rows: { role: string; organization_id?: string | null }[],
@@ -25,10 +29,22 @@ describe('invitation role ceiling — organization scope', () => {
     ]);
 
     await expect(
-      resolveInviterRolesForOrganization(prisma, 't1', 'u1', 'school-b'),
+      resolveInviterRolesForOrganization(
+        prisma,
+        't1',
+        'u1',
+        'school-b',
+        AUTHORIZING,
+      ),
     ).resolves.toEqual(['teacher']);
     await expect(
-      resolveInviterRolesForOrganization(prisma, 't1', 'u1', 'school-a'),
+      resolveInviterRolesForOrganization(
+        prisma,
+        't1',
+        'u1',
+        'school-a',
+        AUTHORIZING,
+      ),
     ).resolves.toEqual(['admin']);
   });
 
@@ -36,7 +52,13 @@ describe('invitation role ceiling — organization scope', () => {
     const prisma = prismaWith([{ role: 'owner', organization_id: null }]);
 
     await expect(
-      resolveInviterRolesForOrganization(prisma, 't1', 'u1', 'school-b'),
+      resolveInviterRolesForOrganization(
+        prisma,
+        't1',
+        'u1',
+        'school-b',
+        AUTHORIZING,
+      ),
     ).resolves.toEqual(['owner']);
   });
 
@@ -44,7 +66,13 @@ describe('invitation role ceiling — organization scope', () => {
     const prisma = prismaWith([{ role: 'admin', organization_id: 'school-a' }]);
 
     await expect(
-      resolveInviterRolesForOrganization(prisma, 't1', 'u1', 'school-b'),
+      resolveInviterRolesForOrganization(
+        prisma,
+        't1',
+        'u1',
+        'school-b',
+        AUTHORIZING,
+      ),
     ).rejects.toThrow(ForbiddenException);
   });
 
@@ -52,7 +80,7 @@ describe('invitation role ceiling — organization scope', () => {
     const prisma = prismaWith([{ role: 'admin', organization_id: 'school-a' }]);
 
     await expect(
-      resolveInviterRolesForOrganization(prisma, 't1', 'u1', null),
+      resolveInviterRolesForOrganization(prisma, 't1', 'u1', null, AUTHORIZING),
     ).rejects.toThrow(ForbiddenException);
   });
 
@@ -66,6 +94,7 @@ describe('invitation role ceiling — organization scope', () => {
         'u1',
         'admin',
         'school-b',
+        AUTHORIZING,
       ),
     ).rejects.toThrow(ForbiddenException);
     await expect(
@@ -75,6 +104,7 @@ describe('invitation role ceiling — organization scope', () => {
         'u1',
         'admin',
         'school-a',
+        AUTHORIZING,
       ),
     ).resolves.toBeUndefined();
   });
@@ -89,7 +119,50 @@ describe('invitation role ceiling — organization scope', () => {
         'u1',
         'owner',
         'school-a',
+        AUTHORIZING,
       ),
+    ).rejects.toThrow(ForbiddenException);
+  });
+
+  it('SEC-F5 a non-authorizing PARENT@B row cannot donate school B to an ADMIN@A actor', async () => {
+    const prisma = prismaWith([
+      { role: 'admin', organization_id: 'school-a' },
+      { role: 'parent', organization_id: 'school-b' },
+    ]);
+
+    await expect(
+      assertInviterCanGrantInOrganization(
+        prisma,
+        't1',
+        'u1',
+        'parent',
+        'school-b',
+        ['admin', 'principal'],
+      ),
+    ).rejects.toThrow(ForbiddenException);
+    await expect(
+      assertInviterCanGrantInOrganization(
+        prisma,
+        't1',
+        'u1',
+        'parent',
+        'school-a',
+        ['admin', 'principal'],
+      ),
+    ).resolves.toBeUndefined();
+  });
+
+  it('SEC-F5 a staff row in school B donates no ceiling either', async () => {
+    const prisma = prismaWith([
+      { role: 'principal', organization_id: 'school-a' },
+      { role: 'teacher', organization_id: 'school-b' },
+    ]);
+
+    await expect(
+      resolveInviterRolesForOrganization(prisma, 't1', 'u1', 'school-b', [
+        'admin',
+        'principal',
+      ]),
     ).rejects.toThrow(ForbiddenException);
   });
 });

@@ -9,6 +9,7 @@ import {
 import {
   assertScopeCoversOrganization,
   resolveActorRoleRows,
+  roleRowsAuthorizingCapabilities,
   rolesEffectiveInOrganization,
   scopeFromRoleRows,
   type UserRoleScopeReader,
@@ -146,12 +147,21 @@ export function assertCanGrantRole(
  * Resolve only the inviter roles effective where the grant lands. The
  * organization argument is deliberately required: a tenant-only compatibility
  * overload would recreate the school-A -> school-B grant bypass.
+ *
+ * SEC-F5 / INV-TENANCY-002 (ADR-006 one school per leaf): `authorizingRoles`
+ * is equally required. Only the caller's rows whose OWN role holds the
+ * granting capability (the route's @Roles set, or the account-provisioning set
+ * on a re-check) may donate scope or ceiling. Otherwise ADMIN@school-A plus
+ * PARENT@school-B passed the school check through the PARENT row and the
+ * ceiling through equal level, letting a school-A administrator mint a
+ * school-B parent.
  */
 export async function resolveInviterRoles(
   prisma: UserRoleScopeReader,
   tenantId: string,
   invitedByUserId: string,
   organizationId: string | null,
+  authorizingRoles: readonly string[],
 ): Promise<string[]> {
   // Fail closed on a missing inviter / tenant — Prisma treats an `undefined`
   // filter value as "no filter", which would otherwise resolve roles across
@@ -159,7 +169,10 @@ export async function resolveInviterRoles(
   if (!invitedByUserId || !tenantId) {
     throw new ForbiddenException('Cannot resolve the inviter to grant a role');
   }
-  const rows = await resolveActorRoleRows(prisma, tenantId, invitedByUserId);
+  const rows = roleRowsAuthorizingCapabilities(
+    await resolveActorRoleRows(prisma, tenantId, invitedByUserId),
+    authorizingRoles,
+  );
   assertScopeCoversOrganization(
     scopeFromRoleRows(rows),
     organizationId,
@@ -174,12 +187,14 @@ export async function assertInviterCanGrant(
   invitedByUserId: string,
   invitedRole: string,
   organizationId: string | null,
+  authorizingRoles: readonly string[],
 ): Promise<void> {
   const inviterRoles = await resolveInviterRoles(
     prisma,
     tenantId,
     invitedByUserId,
     organizationId,
+    authorizingRoles,
   );
   assertCanGrantRole(inviterRoles, invitedRole);
 }
@@ -205,8 +220,15 @@ export async function resolveInviterRolesForOrganization(
   tenantId: string,
   invitedByUserId: string,
   organizationId: string | null,
+  authorizingRoles: readonly string[],
 ): Promise<string[]> {
-  return resolveInviterRoles(prisma, tenantId, invitedByUserId, organizationId);
+  return resolveInviterRoles(
+    prisma,
+    tenantId,
+    invitedByUserId,
+    organizationId,
+    authorizingRoles,
+  );
 }
 
 /** School-aware `assertInviterCanGrant`. */
@@ -216,12 +238,14 @@ export async function assertInviterCanGrantInOrganization(
   invitedByUserId: string,
   invitedRole: string,
   organizationId: string | null,
+  authorizingRoles: readonly string[],
 ): Promise<void> {
   const inviterRoles = await resolveInviterRolesForOrganization(
     prisma,
     tenantId,
     invitedByUserId,
     organizationId,
+    authorizingRoles,
   );
   assertCanGrantRole(inviterRoles, invitedRole);
 }

@@ -8,6 +8,8 @@ import {
   assertScopeCoversOrganization,
   resolveActorCapabilityOrganizationScope,
 } from '../common/organization-scope.helper';
+import { assertInviterCanGrant } from '../onboarding/invitation-role-ceiling';
+import { STAFF_CREATE_AUTHORIZING_ROLES } from '../onboarding/inviter-authorizing-roles';
 
 interface StaffProvisioningContext {
   tenantId: string;
@@ -101,4 +103,26 @@ export async function resolveStaffProvisioningContext(
   );
 
   return { tenantId: resolvedTenantId, organizationId: organization.id };
+}
+
+/**
+ * SEC-F5: the staff-role ceiling, evaluated over only the rows that can admit
+ * a staff-creation route (ADMIN, or OWNER on invite-principal). An unrelated
+ * TEACHER/PARENT row in the target school never donates grant authority.
+ */
+export function assertStaffCreatorCanGrant(
+  prisma: PrismaService,
+  tenantId: string,
+  creatorId: string,
+  role: string,
+  organizationId: string,
+): Promise<void> {
+  return assertInviterCanGrant(
+    prisma,
+    tenantId,
+    creatorId,
+    role,
+    organizationId,
+    STAFF_CREATE_AUTHORIZING_ROLES,
+  );
 }

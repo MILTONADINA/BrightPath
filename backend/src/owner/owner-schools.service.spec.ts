@@ -363,6 +363,9 @@ describe('OwnerSchoolsService', () => {
         },
         'owner-1',
         mockTenantId,
+        undefined,
+        // SEC-F5-REV: invite-principal is @Roles(OWNER); only OWNER rows authorize.
+        ['owner'],
       );
       expect(mockPrisma.schools.updateMany).toHaveBeenCalledWith({
         where: {

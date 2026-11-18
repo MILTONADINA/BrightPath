@@ -261,13 +261,29 @@ describe('SecondaryService', () => {
 
   it('threads route-authorized learner roles through the career ownership guard', async () => {
     mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
-    mockPrisma.user_roles.findMany.mockResolvedValue([{ role: 'nurse' }]);
+    // An assigned NURSE row the route did not admit must not widen access.
+    mockPrisma.user_roles.findMany.mockResolvedValue([
+      { role: 'nurse', organization_id: null },
+      { role: 'parent', organization_id: 'school-a' },
+    ]);
     mockPrisma.students.findFirst.mockResolvedValue(null);
     mockPrisma.guardians.findFirst.mockResolvedValue(null);
 
     await expect(
       service.getCareerAssessments(userId, 'other-student', ['parent']),
-    ).rejects.toThrow(ForbiddenException);
+    ).rejects.toThrow("You can only access your own children's data");
+    // The ['parent'] route roles reached validateParentChildAccess: the self
+    // check, then the guardian link for exactly that learner.
+    expect(mockPrisma.guardians.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          user_id: userId,
+          student_guardians: {
+            some: expect.objectContaining({ student_id: 'other-student' }),
+          },
+        }),
+      }),
+    );
     expect(mockPrisma.career_assessments.findMany).not.toHaveBeenCalled();
   });
 
@@ -301,6 +317,59 @@ describe('SecondaryService', () => {
         take: 25,
       }),
     );
+  });
+
+  // SEC-F8-REV: school-scoped coverage beside the tenant-wide (NULL-org)
+  // fixtures above — the same facade calls with a TEACHER@school-A row.
+  describe('SEC-F8-REV school-scoped staff rows', () => {
+    const teacherA = [{ role: 'teacher', organization_id: 'school-a' }];
+    const SCHOOL_A = { organization_id: { in: ['school-a'] } };
+
+    it('SEC-F8-REV listCareerAssessments carries the school-A predicate', async () => {
+      mockPrisma.user_roles.findMany.mockResolvedValue(teacherA);
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.career_assessments.findMany.mockResolvedValue([]);
+      await service.listCareerAssessments(userId, 25);
+      expect(
+        mockPrisma.career_assessments.findMany.mock.calls[0][0].where.students,
+      ).toEqual(SCHOOL_A);
+    });
+
+    it('SEC-F8-REV getCareerAssessments refuses a school-B learner for TEACHER@A', async () => {
+      mockPrisma.user_roles.findMany.mockResolvedValue(teacherA);
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.students.findFirst.mockResolvedValue({
+        id: 'stu-b',
+        organization_id: 'school-b',
+      });
+      await expect(
+        service.getCareerAssessments(userId, 'stu-b', ['teacher']),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockPrisma.career_assessments.findMany).not.toHaveBeenCalled();
+    });
+
+    it('SEC-F8-REV getPrefectBoard carries the school-A predicate', async () => {
+      mockPrisma.user_roles.findMany.mockResolvedValue(teacherA);
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.prefect_board.findMany.mockResolvedValue([]);
+      await service.getPrefectBoard(userId);
+      expect(
+        mockPrisma.prefect_board.findMany.mock.calls[0][0].where.students,
+      ).toEqual(SCHOOL_A);
+    });
+
+    it('SEC-F8-REV getUniversityApplications carries the school-A predicate', async () => {
+      mockPrisma.user_roles.findMany.mockResolvedValue(teacherA);
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.university_applications.findMany.mockResolvedValue([]);
+      await service.getUniversityApplications(userId, undefined, undefined, [
+        'teacher',
+      ]);
+      expect(
+        mockPrisma.university_applications.findMany.mock.calls[0][0].where
+          .students,
+      ).toEqual(SCHOOL_A);
+    });
   });
 
   it('getCareerStats delegates and returns tenant-scoped counselor stats', async () => {

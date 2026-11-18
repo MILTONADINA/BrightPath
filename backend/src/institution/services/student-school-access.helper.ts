@@ -4,6 +4,7 @@ import { LEARNER_ROLES } from '../../auth/role-sets';
 import { validateParentChildAccess } from '../../common/guards/parent-child.guard';
 import {
   resolveActorRoleRows,
+  roleRowsAuthorizingCapabilities,
   scopeCoversOrganization,
   scopeFromRoleRowsForCapabilities,
 } from '../../common/organization-scope.helper';
@@ -42,9 +43,12 @@ export async function assertStudentReachableByActor(
     return;
   }
   const allRows = await resolveActorRoleRows(prisma, tenantId, userId);
+  // RolesGuard's authorizedRoles are ROUTE role names; keep every row whose
+  // role implies one of them (class_teacher is-a teacher), as the list/stats
+  // scope paths do. Exact-name matching would drop such rows.
   const rows =
     admitted.size > 0
-      ? allRows.filter((row) => admitted.has(canonical(row.role)))
+      ? roleRowsAuthorizingCapabilities(allRows, [...admitted])
       : allRows;
   const staffScope = scopeFromRoleRowsForCapabilities(rows, staffRoles);
   if (staffScope.tenantWide) return;

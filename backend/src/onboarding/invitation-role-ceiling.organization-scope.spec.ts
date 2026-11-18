@@ -3,6 +3,7 @@ import {
   assertInviterCanGrantInOrganization,
   resolveInviterRolesForOrganization,
 } from './invitation-role-ceiling';
+import { INVITATION_REVOKE_AUTHORIZING_ROLES } from './inviter-authorizing-roles';
 
 /**
  * INV-TENANCY-002 — the platform's shared grant/revoke ceiling resolved the
@@ -10,9 +11,11 @@ import {
  * recover the school the authority came from: a school-A admin's row answered
  * "you may grant admin" for a grant that landed in school B.
  */
-// Every role these legacy cases exercise is route-authorizing here; the
-// SEC-F5 cases below narrow it.
-const AUTHORIZING = ['admin', 'teacher', 'owner'];
+// SEC-F8-REV: a REAL route set (POST /invitations/:id/revoke and /reissue:
+// ADMIN, PRINCIPAL, OWNER, PLATFORM_ADMIN), not an invented one — no production
+// route lets a TEACHER row donate grant authority. The SEC-F5 cases below
+// narrow it further.
+const AUTHORIZING = INVITATION_REVOKE_AUTHORIZING_ROLES;
 
 describe('invitation role ceiling — organization scope', () => {
   const prismaWith = (
@@ -25,7 +28,7 @@ describe('invitation role ceiling — organization scope', () => {
   it('drops the roles that belong to another school', async () => {
     const prisma = prismaWith([
       { role: 'admin', organization_id: 'school-a' },
-      { role: 'teacher', organization_id: 'school-b' },
+      { role: 'principal', organization_id: 'school-b' },
     ]);
 
     await expect(
@@ -36,7 +39,7 @@ describe('invitation role ceiling — organization scope', () => {
         'school-b',
         AUTHORIZING,
       ),
-    ).resolves.toEqual(['teacher']);
+    ).resolves.toEqual(['principal']);
     await expect(
       resolveInviterRolesForOrganization(
         prisma,

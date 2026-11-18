@@ -25,8 +25,15 @@ export class StaffService {
     creatorId: string,
     tenantId?: string,
     operationId?: string,
+    authorizingRoles?: readonly string[],
   ) {
-    return this.core.create(createStaffDto, creatorId, tenantId, operationId);
+    return this.core.create(
+      createStaffDto,
+      creatorId,
+      tenantId,
+      operationId,
+      authorizingRoles,
+    );
   }
 
   async getStats(

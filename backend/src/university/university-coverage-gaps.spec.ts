@@ -466,11 +466,18 @@ describe('university coverage contracts', () => {
         getDVCPending: jest.fn().mockResolvedValue('pending-page'),
       };
       const dvc = new UniversityDVCPendingController(dashboard as never);
+      const dvcRequest = {
+        user: { sub: 'dvc-a', tenant_id: 'tenant-a' },
+        authorizedRoleRows: [{ role: 'admin', organization_id: null }],
+      } as never;
       await expect(
-        dvc.getPending(request, DVCPendingKind.RESEARCH, { page: 2 }),
+        dvc.getPending(dvcRequest, DVCPendingKind.RESEARCH, { page: 2 }),
       ).resolves.toBe('pending-page');
       expect(dashboard.getDVCPending).toHaveBeenCalledWith(
-        'tenant-a',
+        expect.objectContaining({
+          tenantId: 'tenant-a',
+          organizationScope: { tenantWide: true, organizationIds: [] },
+        }),
         DVCPendingKind.RESEARCH,
         { page: 2 },
       );
@@ -571,7 +578,16 @@ describe('university coverage contracts', () => {
       const dashboard = new UniversityDashboardService(prisma);
 
       await expect(
-        dashboard.getDVCPending('tenant-a', 'research', { page: 1, limit: 25 }),
+        dashboard.getDVCPending(
+          {
+            tenantId: 'tenant-a',
+            userId: 'dvc-a',
+            roleRows: [{ role: 'admin', organization_id: null }],
+            organizationScope: { tenantWide: true, organizationIds: [] },
+          },
+          'research',
+          { page: 1, limit: 25 },
+        ),
       ).resolves.toMatchObject({
         items: [{ id: 'research-a' }],
         meta: { page: 1, limit: 25, total: 1, hasMore: false },

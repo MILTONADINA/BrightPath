@@ -15,9 +15,8 @@ import {
   ApiUnauthorizedResponse,
   ApiForbiddenResponse,
 } from '@nestjs/swagger';
-import { Request } from 'express';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { UniversityDashboardService } from './university-dashboard.service';
 import {
@@ -25,6 +24,7 @@ import {
   DVCPendingQueryDto,
 } from './dto/dvc-pending-query.dto';
 import { requireTenantId } from '../common/require-tenant-id';
+import { universityAuthorizationContext } from './university-authorization-context.helper';
 
 @ApiTags('University')
 @ApiBearerAuth('supabase-jwt')
@@ -44,12 +44,14 @@ export class UniversityDVCPendingController {
   @ApiOperation({ summary: 'Paginated DVC pending approval queue' })
   @ApiParam({ name: 'kind', enum: ['research', 'thesis'] })
   getPending(
-    @Req() req: Request,
+    @Req() req: RoleScopedRequest,
     @Param('kind', new ParseEnumPipe(DVCPendingKind)) kind: DVCPendingKind,
     @Query() query: DVCPendingQueryDto,
   ) {
+    requireTenantId(req.user?.tenant_id);
+    // SEC-F8-SIB: the queue is bounded by the schools of the admitting rows.
     return this.dashboard.getDVCPending(
-      requireTenantId(req.user?.tenant_id),
+      universityAuthorizationContext(req),
       kind,
       query,
     );

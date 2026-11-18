@@ -105,3 +105,25 @@ test('op-rls: ux_evidence_records migration creates no custom role and grants se
     { grantee: 'service_role', privilege_type: 'SELECT' },
   ]);
 });
+
+test('op-rls: commercial_offers.eligible_tenant_id becomes tenant_id with its FK, NOT NULL and leading index', async () => {
+  const db = new PGlite();
+  open.push(db);
+  await db.exec(`
+    CREATE TABLE public.tenants (id uuid PRIMARY KEY);
+    CREATE TABLE public.commercial_offers (id uuid PRIMARY KEY,
+      eligible_tenant_id uuid NOT NULL REFERENCES public.tenants(id) ON DELETE RESTRICT, state varchar(16) NOT NULL);
+    CREATE INDEX idx_commercial_offers_tenant_state ON public.commercial_offers (eligible_tenant_id, state);
+    INSERT INTO public.tenants VALUES ('${T1}');
+    INSERT INTO public.commercial_offers VALUES ('${ORG}', '${T1}', 'draft');
+  `);
+  await db.exec(await readFile(join(here, '..', '20261118160001_commercial_offers_tenant_id.sql'), 'utf8'));
+  const col = await db.query(`SELECT is_nullable FROM information_schema.columns
+    WHERE table_name = 'commercial_offers' AND column_name = 'tenant_id'`);
+  assert.deepEqual(col.rows, [{ is_nullable: 'NO' }]);
+  const idx = await db.query(`SELECT indexdef FROM pg_indexes WHERE indexname = 'idx_commercial_offers_tenant_state'`);
+  assert.match(idx.rows[0].indexdef, /\(tenant_id, state\)/);
+  await assert.rejects(db.exec(`INSERT INTO public.commercial_offers VALUES ('${T2}', '${T2}', 'draft')`), /foreign key/);
+  const { rows } = await db.query('SELECT tenant_id FROM public.commercial_offers');
+  assert.deepEqual(rows, [{ tenant_id: T1 }]);
+});

@@ -14329,7 +14329,8 @@ model commercial_offers {
   offer_key          String    @db.VarChar(64)
   version            Int
   plan_code          String    @db.VarChar(100)
-  eligible_tenant_id String    @db.Uuid
+  /// Column tenant_id (op-rls 20261118160001); the API keeps the eligible_tenant_id name.
+  eligible_tenant_id String    @map("tenant_id") @db.Uuid
   cohort             String?   @db.VarChar(100)
   country_code       String    @db.VarChar(2)
   currency           String    @db.VarChar(3)

@@ -38,11 +38,11 @@ const ALLOWLIST_FILE = 'scripts/migration-rls-control-plane-allowlist.json';
 const BASELINE_FILE = 'scripts/migration-rls-baseline.json';
 // The control-plane catalogue is content-addressed like the legacy lists: a new tenant-less table cannot be exempted by adding
 // an entry alone. Changing the catalogue means changing this size and hash in the same reviewed diff.
-// 2026-11-18 op-rls: +45 reviewed closed-class entries, sanitizer_policies class fixed, 10 stale entries removed (the
+// 2026-11-18 op-rls: +44 reviewed closed-class entries (commercial_offers became tenant_id instead), sanitizer_policies class fixed, 10 stale entries removed (the
 // Feature 39 release_* and Feature 80 tables are not in this chain; their lanes re-add them with their migrations).
 // Per-table evidence and the independent review: workers/stage3/rls-classification.md (owner workspace).
-export const ALLOWLIST_SIZE = 100;
-export const ALLOWLIST_SHA256 = '19338ad523a920962139b5eaa0868a6b6a85d63c6eead2377047324a6c5c426c';
+export const ALLOWLIST_SIZE = 99;
+export const ALLOWLIST_SHA256 = '49320363f0dc03ea4c575aff07041dfa65f9c6e20bf1825ef445d5238a594406';
 const MIN_MIGRATIONS = 150;
 const MIN_PUBLIC_TABLES = 300;
 // The baseline may only shrink: lower this when entries are fixed, never raise.

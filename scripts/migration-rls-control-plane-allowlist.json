@@ -331,11 +331,6 @@
       "reason": "Feature 42 one-time recovery/setup link digests per auth user with bounded expiry; identity scope, service_role only, deny-direct."
     },
     {
-      "table": "commercial_offers",
-      "class": "PLATFORM_CONTROL_PLANE",
-      "reason": "Feature 36 PLATFORM_CATALOGUE commercial offers authored and two-person approved by platform operators; eligible_tenant_id names the addressee and the tenant read path predicates it from the server-derived tenant (commercial-offer.service.ts offersForTenant); no client grant."
-    },
-    {
       "table": "control_plane_audit_facts",
       "class": "PLATFORM_CONTROL_PLANE",
       "reason": "Feature 08 append-only audit facts for platform control-plane actions (action, resource, outcome, actor); tenant audit stays in audit_logs; service_role only, deny-direct."
@@ -423,7 +418,7 @@
     {
       "table": "operational_signal_events",
       "class": "PLATFORM_CONTROL_PLANE",
-      "reason": "Feature 08 allowlisted operational signal events validated against signal_inventories field lists; tenant identifiers are not admitted fields; service_role only, append-only."
+      "reason": "Feature 08 allowlisted operational signal events validated against reviewed signal_inventories; an inventory may admit an OPAQUE_ID tenant reference (e.g. tenant_ref) for platform-ops correlation, stored raw; read only by platform-operator aggregate paths (ops-signals-read.helper.ts), never a tenant route; service_role only, append-only."
     },
     {
       "table": "performance_budgets",
@@ -433,7 +428,7 @@
     {
       "table": "platform_audit_log",
       "class": "PLATFORM_CONTROL_PLANE",
-      "reason": "Feature 78 platform-operator audit chain (chain_scope fixed to platform, principal PLATFORM_OPERATOR); tenant audit stays in audit_logs with NOT NULL tenant_id; append-only by trigger; restrictive deny for anon and authenticated (20261117190000 header)."
+      "reason": "Feature 78 platform-operator audit chain (chain_scope NULL or platform, principal PLATFORM_OPERATOR); tenant audit stays in audit_logs with NOT NULL tenant_id; school_id is an unvalidated reference with no caller yet; stores ip_address/user_agent; append-only by trigger; restrictive deny for anon and authenticated."
     },
     {
       "table": "platform_grant_revocations",
@@ -443,7 +438,7 @@
     {
       "table": "privacy_incident_access_grants",
       "class": "PLATFORM_CONTROL_PLANE",
-      "reason": "Feature 81 time-bound access grants on a cross-tenant privacy incident; content_tenant_id narrows content scope server-side; incident register is control plane; service_role only, deny-direct."
+      "reason": "Feature 81 time-bound access grants on a cross-tenant privacy incident; content_tenant_id is always written NULL and READ_SCHOOL_CONTENT grants are refused until scope derivation from privacy_incident_scopes exists; service_role only, deny-direct."
     },
     {
       "table": "privacy_incident_events",

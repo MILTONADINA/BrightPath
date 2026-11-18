@@ -12,13 +12,14 @@
 --
 -- Part 3. Closed catalogue classes (no tenant_id by declared class; scope is
 -- server-derived; NestJS service_role only; independently reviewed and listed
--- in scripts/migration-rls-control-plane-allowlist.json):
+-- in scripts/migration-rls-control-plane-allowlist.json). commercial_offers is
+-- re-asserted here too but becomes tenant-scoped in 20261118160001:
 --   IDENTITY_CONTROL_PLANE:
 --     auth_abuse_budgets, auth_ceremonies, auth_ceremony_effects, auth_ceremony_events
 --     auth_mfa_elevations, bff_ceremony_attempts, bff_ceremony_failures, bff_ceremony_links
 --     mfa_factor_bindings
 --   PLATFORM_CONTROL_PLANE:
---     audit_integrity_leases, commercial_offers, control_plane_audit_facts, country_profile_catalogue_events
+--     audit_integrity_leases, control_plane_audit_facts, country_profile_catalogue_events
 --     diagnostics_profiles, entitlement_operation_maps, exchange_connections, exchange_schema_versions
 --     job_retention_policies, job_schedule_policies, job_schedule_runs, lms_measurement_evidence
 --     locale_admissions, manifest_transitions, operation_evidence_links, operational_signal_drops

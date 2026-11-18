@@ -13,6 +13,7 @@ import { type Tx } from './employment-appeal.helper';
 import {
   assertCaseTransition,
   currentCaseState,
+  EMPLOYMENT_CASE_EVENT_KINDS,
 } from './employment-complaint-case.rules';
 import { assertInvestigatorNotConflicted } from './employment-investigation.rules';
 import { requireComplaintCaseRole } from './employment-case-effect.helper';
@@ -131,6 +132,7 @@ export class EmploymentInvestigationService {
     const recorded = await tx.employment_complaint_events.findMany({
       where: { tenant_id: tenantId, complaint_id: complaint.id },
       select: { event_kind: true },
+      take: EMPLOYMENT_CASE_EVENT_KINDS.length, // unique per (tenant, complaint, kind)
     });
     assertCaseTransition(currentCaseState(recorded), 'investigation_opened');
     await requireComplaintCaseRole(

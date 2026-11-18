@@ -15,6 +15,12 @@ import type {
 } from './payroll-payment';
 import type { PayrollPayeeVault } from './payroll-payee-vault';
 import type { PayrollRuleSet } from './payroll-policy';
+import {
+  payrollCursorArgs,
+  payrollIdCursor,
+  payrollPkCursor,
+  readAllPayrollRows,
+} from './payroll-complete-read.helper';
 import { payrollStoreIntegrity } from './payroll-errors';
 import type {
   PayrollRunMember,
@@ -47,7 +53,9 @@ export interface PayrollAuditEntry {
   details: Record<string, unknown>;
 }
 
-export function isoDate(value: Date | string | null | undefined): string | null {
+export function isoDate(
+  value: Date | string | null | undefined,
+): string | null {
   if (value === null || value === undefined) return null;
   return (value instanceof Date ? value : new Date(value))
     .toISOString()
@@ -99,35 +107,198 @@ export async function loadRunRows(
     corrections,
     correctionApprovals,
   ] = await Promise.all([
-    db.payroll_run_grants.findMany({ where }),
-    db.payroll_cohort_members.findMany({
-      where,
-      orderBy: { input_ordinal: 'asc' },
-    }),
-    db.payroll_cohort_inputs.findMany({ where, orderBy: { ordinal: 'asc' } }),
-    db.payroll_calculations.findMany({ where, orderBy: { version: 'asc' } }),
-    db.payroll_approvals.findMany({ where, orderBy: { ordinal: 'asc' } }),
-    db.payroll_approval_invalidations.findMany({ where }),
-    db.payroll_exports.findMany({ where, orderBy: { ordinal: 'asc' } }),
-    db.payroll_instructions.findMany({ where, orderBy: { ordinal: 'asc' } }),
-    db.payroll_instruction_facts.findMany({
-      where,
-      orderBy: { ledger_ordinal: 'asc' },
-    }),
-    db.payroll_reconciliations.findMany({ where }),
-    db.payroll_corrections.findMany({ where, orderBy: { ordinal: 'asc' } }),
-    db.payroll_correction_approvals.findMany({ where }),
+    readAllPayrollRows(
+      'payroll run grants',
+      (take, c) =>
+        db.payroll_run_grants.findMany({
+          where,
+          orderBy: [{ principal_id: 'asc' }, { capability: 'asc' }],
+          take,
+          ...payrollCursorArgs(c),
+        }),
+      payrollPkCursor([
+        'tenant_id',
+        'organization_id',
+        'run_id',
+        'principal_id',
+        'capability',
+      ]),
+    ),
+    readAllPayrollRows(
+      'payroll cohort members',
+      (take, c) =>
+        db.payroll_cohort_members.findMany({
+          where,
+          orderBy: { input_ordinal: 'asc' },
+          take,
+          ...payrollCursorArgs(c),
+        }),
+      payrollPkCursor([
+        'tenant_id',
+        'organization_id',
+        'run_id',
+        'employee_id',
+      ]),
+    ),
+    readAllPayrollRows(
+      'payroll cohort inputs',
+      (take, c) =>
+        db.payroll_cohort_inputs.findMany({
+          where,
+          orderBy: [{ ordinal: 'asc' }, { employee_id: 'asc' }],
+          take,
+          ...payrollCursorArgs(c),
+        }),
+      payrollPkCursor([
+        'tenant_id',
+        'organization_id',
+        'run_id',
+        'employee_id',
+        'ordinal',
+      ]),
+    ),
+    readAllPayrollRows(
+      'payroll calculations',
+      (take, c) =>
+        db.payroll_calculations.findMany({
+          where,
+          orderBy: { version: 'asc' },
+          take,
+          ...payrollCursorArgs(c),
+        }),
+      payrollIdCursor,
+    ),
+    readAllPayrollRows(
+      'payroll approvals',
+      (take, c) =>
+        db.payroll_approvals.findMany({
+          where,
+          orderBy: { ordinal: 'asc' },
+          take,
+          ...payrollCursorArgs(c),
+        }),
+      payrollIdCursor,
+    ),
+    readAllPayrollRows(
+      'payroll approval invalidations',
+      (take, c) =>
+        db.payroll_approval_invalidations.findMany({
+          where,
+          orderBy: { approval_id: 'asc' },
+          take,
+          ...payrollCursorArgs(c),
+        }),
+      payrollPkCursor(['tenant_id', 'organization_id', 'approval_id']),
+    ),
+    readAllPayrollRows(
+      'payroll exports',
+      (take, c) =>
+        db.payroll_exports.findMany({
+          where,
+          orderBy: { ordinal: 'asc' },
+          take,
+          ...payrollCursorArgs(c),
+        }),
+      payrollIdCursor,
+    ),
+    readAllPayrollRows(
+      'payroll instructions',
+      (take, c) =>
+        db.payroll_instructions.findMany({
+          where,
+          orderBy: { ordinal: 'asc' },
+          take,
+          ...payrollCursorArgs(c),
+        }),
+      payrollPkCursor(['tenant_id', 'organization_id', 'id']),
+    ),
+    readAllPayrollRows(
+      'payroll instruction facts',
+      (take, c) =>
+        db.payroll_instruction_facts.findMany({
+          where,
+          orderBy: [{ ledger_ordinal: 'asc' }, { instruction_id: 'asc' }],
+          take,
+          ...payrollCursorArgs(c),
+        }),
+      payrollPkCursor([
+        'tenant_id',
+        'organization_id',
+        'instruction_id',
+        'ledger_ordinal',
+      ]),
+    ),
+    readAllPayrollRows(
+      'payroll reconciliations',
+      (take, c) =>
+        db.payroll_reconciliations.findMany({
+          where,
+          orderBy: { reconciliation_id: 'asc' },
+          take,
+          ...payrollCursorArgs(c),
+        }),
+      payrollPkCursor([
+        'tenant_id',
+        'organization_id',
+        'run_id',
+        'reconciliation_id',
+      ]),
+    ),
+    readAllPayrollRows(
+      'payroll corrections',
+      (take, c) =>
+        db.payroll_corrections.findMany({
+          where,
+          orderBy: { ordinal: 'asc' },
+          take,
+          ...payrollCursorArgs(c),
+        }),
+      payrollPkCursor([
+        'tenant_id',
+        'organization_id',
+        'run_id',
+        'correction_id',
+      ]),
+    ),
+    readAllPayrollRows(
+      'payroll correction approvals',
+      (take, c) =>
+        db.payroll_correction_approvals.findMany({
+          where,
+          orderBy: { correction_id: 'asc' },
+          take,
+          ...payrollCursorArgs(c),
+        }),
+      payrollPkCursor([
+        'tenant_id',
+        'organization_id',
+        'run_id',
+        'correction_id',
+      ]),
+    ),
   ]);
   const latest = calculations[calculations.length - 1] ?? null;
   const lines = latest
-    ? await db.payroll_lines.findMany({
-        where: {
-          tenant_id: scope.tenantId,
-          organization_id: scope.organizationId,
-          calculation_id: latest.id,
-        },
-        orderBy: { ordinal: 'asc' },
-      })
+    ? await readAllPayrollRows(
+        'payroll lines',
+        (take, c) =>
+          db.payroll_lines.findMany({
+            where: {
+              tenant_id: scope.tenantId,
+              organization_id: scope.organizationId,
+              calculation_id: latest.id,
+            },
+            orderBy: { ordinal: 'asc' },
+            take,
+            ...payrollCursorArgs(c),
+          }),
+        payrollPkCursor([
+          'tenant_id',
+          'organization_id',
+          'calculation_id',
+          'ordinal',
+        ]),
+      )
     : [];
   const payeeIds = members.map((m: Row) => m.payee_account_id as string);
   const payees = payeeIds.length
@@ -137,6 +308,8 @@ export async function loadRunRows(
           organization_id: scope.organizationId,
           id: { in: payeeIds },
         },
+        // exact bound: one account per id, ids come from the complete member set
+        take: payeeIds.length,
       })
     : [];
   const ruleSet = await loadRuleSet(db, scope, run.rule_set_id as string);
@@ -161,7 +334,9 @@ export async function loadRunRows(
   };
 }
 
-export type PayrollRunRows = NonNullable<Awaited<ReturnType<typeof loadRunRows>>>;
+export type PayrollRunRows = NonNullable<
+  Awaited<ReturnType<typeof loadRunRows>>
+>;
 
 /** A school rule set first, then a tenant-wide one by an explicit IS NULL predicate. */
 async function loadRuleSet(db: PayrollDb, scope: PayrollRowScope, id: string) {

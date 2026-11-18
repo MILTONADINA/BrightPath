@@ -1,4 +1,10 @@
 import type { PrismaService } from '../../prisma/prisma.service';
+import {
+  payrollCursorArgs,
+  payrollIdCursor,
+  payrollPkCursor,
+  readAllPayrollRows,
+} from './payroll-complete-read.helper';
 import { mapPayrollUniqueViolation } from './payroll-errors';
 import type { PayrollPayeeVault } from './payroll-payee-vault';
 import type { PayrollReadScope, StoredPayrollRun } from './payroll-run-context';
@@ -105,15 +111,34 @@ export class PayrollRunRepository {
     return writeAudit(this.prisma, run, actorId, [entry]);
   }
 
-  async sealedPayees(scope: PayrollReadScope, runId: string): Promise<string[]> {
-    const members = await this.prisma.payroll_cohort_members.findMany({
-      where: {
-        tenant_id: scope.tenantId,
-        organization_id: { in: [...scope.organizationIds] },
-        run_id: runId,
-      },
-      orderBy: { input_ordinal: 'asc' },
-    });
+  async sealedPayees(
+    scope: PayrollReadScope,
+    runId: string,
+  ): Promise<string[]> {
+    const members = await readAllPayrollRows(
+      'payroll cohort members',
+      (take, c) =>
+        this.prisma.payroll_cohort_members.findMany({
+          where: {
+            tenant_id: scope.tenantId,
+            organization_id: { in: [...scope.organizationIds] },
+            run_id: runId,
+          },
+          orderBy: [
+            { input_ordinal: 'asc' },
+            { organization_id: 'asc' },
+            { employee_id: 'asc' },
+          ],
+          take,
+          ...payrollCursorArgs(c),
+        }),
+      payrollPkCursor([
+        'tenant_id',
+        'organization_id',
+        'run_id',
+        'employee_id',
+      ]),
+    );
     if (members.length === 0) return [];
     const payees = await this.prisma.payroll_payee_accounts.findMany({
       where: {
@@ -121,6 +146,8 @@ export class PayrollRunRepository {
         organization_id: { in: [...scope.organizationIds] },
         id: { in: members.map((m) => m.payee_account_id) },
       },
+      // exact bound: one account per id, ids come from the complete member set
+      take: members.length,
     });
     const byId = new Map(payees.map((p) => [p.id, p.encrypted_account]));
     return members.map((m) => byId.get(m.payee_account_id) ?? '');
@@ -142,8 +169,28 @@ export class PayrollRunRepository {
       run_id: { in: [...runIds] },
     };
     const [approvals, invalidations] = await Promise.all([
-      this.prisma.payroll_approvals.findMany({ where }),
-      this.prisma.payroll_approval_invalidations.findMany({ where }),
+      readAllPayrollRows(
+        'payroll approvals',
+        (take, c) =>
+          this.prisma.payroll_approvals.findMany({
+            where,
+            orderBy: { id: 'asc' },
+            take,
+            ...payrollCursorArgs(c),
+          }),
+        payrollIdCursor,
+      ),
+      readAllPayrollRows(
+        'payroll approval invalidations',
+        (take, c) =>
+          this.prisma.payroll_approval_invalidations.findMany({
+            where,
+            orderBy: [{ organization_id: 'asc' }, { approval_id: 'asc' }],
+            take,
+            ...payrollCursorArgs(c),
+          }),
+        payrollPkCursor(['tenant_id', 'organization_id', 'approval_id']),
+      ),
     ]);
     const revoked = new Set(invalidations.map((i) => i.approval_id));
     return new Set(
@@ -168,15 +215,22 @@ export class PayrollRunRepository {
       take: page.limit,
     });
     if (rows.length === 0) return [];
-    const calculations = await this.prisma.payroll_calculations.findMany({
-      where: {
-        tenant_id: scope.tenantId,
-        organization_id: { in: [...scope.organizationIds] },
-        run_id: { in: rows.map((r) => r.id) },
-      },
-      orderBy: { version: 'asc' },
-      select: { run_id: true, content_digest: true },
-    });
+    const calculations = await readAllPayrollRows(
+      'payroll calculations',
+      (take, c) =>
+        this.prisma.payroll_calculations.findMany({
+          where: {
+            tenant_id: scope.tenantId,
+            organization_id: { in: [...scope.organizationIds] },
+            run_id: { in: rows.map((r) => r.id) },
+          },
+          orderBy: [{ version: 'asc' }, { id: 'asc' }],
+          select: { id: true, run_id: true, content_digest: true },
+          take,
+          ...payrollCursorArgs(c),
+        }),
+      payrollIdCursor,
+    );
     const latest = new Map<string, string>();
     for (const c of calculations) latest.set(c.run_id, c.content_digest);
     return rows.map((r) => ({

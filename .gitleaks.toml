@@ -64,3 +64,147 @@ regexTarget = "secret"
 regexes = [
   '''^BFF_(HANDLE|ENCRYPTION)_KEY_V[0-9]+$''',
 ]
+
+# Branch fix/op-leaks: synthetic fixtures / non-secret identifiers flagged in branch
+# history. Each entry is scoped to ONE rule id and ONE exact file path; every other
+# detector still scans these files. Values were inspected (masked) and classified
+# SYNTHETIC: JWT-shaped strings carry 1-12 char signatures (a real HS256 signature
+# is 43) and only alg/sub claims; the rest are UUIDs, business keys, canaries,
+# log messages or storage-key names.
+
+# (appends to the generic-api-key [[rules]] block above)
+
+[[rules.allowlists]]
+description = "generic-api-key on fr003_authorization_lease_test.dart: expected lease-key UUID literal in a Flutter unit test"
+paths = [
+  '''^apps/flutter/test/core/offline/pull/fr003_authorization_lease_test\.dart$''',
+]
+
+[[rules.allowlists]]
+description = "generic-api-key on fr-011-privacy-safe-session-list.test.tsx: fake session row: JWT-shaped access_token with a 3-char signature and placeholder refresh token"
+paths = [
+  '''^apps/portal/src/components/web\-session/sessions/fr\-011\-privacy\-safe\-session\-list\.test\.tsx$''',
+]
+
+[[rules.allowlists]]
+description = "generic-api-key on custody-quarantine.ts: CUSTODY_QUARANTINE_KEY is a browser storage key NAME, not a credential"
+paths = [
+  '''^apps/portal/src/lib/web\-session/custody\-quarantine\.ts$''',
+]
+
+[[rules.allowlists]]
+description = "generic-api-key on lms-quiz-acceptance-scenarios.spec-helper.ts: KEY_CANARY leak-detection canary constant"
+paths = [
+  '''^backend/src/assessments/lms\-quiz\-acceptance\-scenarios\.spec\-helper\.ts$''',
+]
+
+[[rules.allowlists]]
+description = "generic-api-key on auth-impersonation.controller.spec.ts: idempotency-key header values in guard tests"
+paths = [
+  '''^backend/src/auth/auth\-impersonation\.controller\.spec\.ts$''',
+]
+
+[[rules.allowlists]]
+description = "generic-api-key on FR-008.signal-redaction.spec.ts: fake JWT-shaped token with a 4-char signature that the redaction spec asserts is removed"
+paths = [
+  '''^backend/src/cohort\-profiles/FR\-008\.signal\-redaction\.spec\.ts$''',
+]
+
+[[rules.allowlists]]
+description = "generic-api-key on fr-012.server-selected-transfer.spec.ts: signed-URL fixture on placeholder host xyz.supabase.co with a 3-char-signature fake token"
+paths = [
+  '''^backend/src/common/custody/fr\-012\.server\-selected\-transfer\.spec\.ts$''',
+]
+
+[[rules.allowlists]]
+description = "generic-api-key on fr-013.transfer-checkpoint.spec.ts: fake eyJ-prefixed token whose segments are not JSON; checkpoint fixture"
+paths = [
+  '''^backend/src/common/custody/fr\-013\.transfer\-checkpoint\.spec\.ts$''',
+]
+
+[[rules.allowlists]]
+description = "generic-api-key on fr-026.restore-proof-and-alerts.spec.ts: fake eyJ-prefixed token with a 1-char signature in an alert-redaction fixture"
+paths = [
+  '''^backend/src/common/custody/fr\-026\.restore\-proof\-and\-alerts\.spec\.ts$''',
+]
+
+[[rules.allowlists]]
+description = "generic-api-key on graph-tertiary-admission-progression-acceptance.spec.ts: ceremony_key business identifier in a fixture row"
+paths = [
+  '''^backend/src/common/graph\-tertiary\-admission\-progression\-acceptance\.spec\.ts$''',
+]
+
+[[rules.allowlists]]
+description = "generic-api-key on finance-collection-operation.fr-003.spec.ts: idempotency-key header UUID in a contract test"
+paths = [
+  '''^backend/src/finance\-collection/contracts/finance\-collection\-operation\.fr\-003\.spec\.ts$''',
+]
+
+[[rules.allowlists]]
+description = "generic-api-key on identity-FR-026-timing.spec.ts: fixed fr-0... ENCRYPTION_KEY test constant set in beforeAll"
+paths = [
+  '''^backend/src/identity/identity\-FR\-026\-timing\.spec\.ts$''',
+]
+
+[[rules.allowlists]]
+description = "generic-api-key on FR-021.spec.ts: short sk_test-prefixed string asserted NOT to be a placeholder; 17 chars, not a Stripe key"
+paths = [
+  '''^backend/src/integrations/FR\-021\.spec\.ts$''',
+]
+
+[[rules.allowlists]]
+description = "generic-api-key on library-reservation-authz.guard.ts: logged denial reason-code sentence, no secret material"
+paths = [
+  '''^backend/src/library/library\-reservation\-authz\.guard\.ts$''',
+]
+
+[[rules.allowlists]]
+description = "generic-api-key on library-scope-denial.spec.ts: expected logged denial reason-code sentence"
+paths = [
+  '''^backend/src/library/library\-scope\-denial\.spec\.ts$''',
+]
+
+[[rules.allowlists]]
+description = "generic-api-key on sync-us57-acceptance.spec.ts: idempotency_key business identifier in a sync fixture"
+paths = [
+  '''^backend/src/sync/sync\-us57\-acceptance\.spec\.ts$''',
+]
+
+[[rules.allowlists]]
+description = "generic-api-key on tertiary-graduation.service.spec.ts: ceremony_key business identifier in a fixture row"
+paths = [
+  '''^backend/src/tertiary/tertiary\-graduation\.service\.spec\.ts$''',
+]
+
+[[rules.allowlists]]
+description = "generic-api-key on university-academic-period.helper.spec.ts: period_key business identifier in a fixture row"
+paths = [
+  '''^backend/src/university/university\-academic\-period\.helper\.spec\.ts$''',
+]
+
+[[rules.allowlists]]
+description = "generic-api-key on analytics.controller.spec.ts: same redaction-test JWT-shaped string (10-char signature) as the jwt entry; generic fires once jwt is allowlisted"
+paths = [
+  '''^backend/src/analytics/analytics\.controller\.spec\.ts$''',
+]
+
+[[rules]]
+id = "jwt"
+
+[[rules.allowlists]]
+description = "jwt on web-session.FR-005.test.ts: FAKE_JWT constant with a 12-char signature used to prove the BFF never exposes tokens"
+paths = [
+  '''^apps/portal/src/tests/lib/bff/web\-session\.FR\-005\.test\.ts$''',
+]
+
+[[rules.allowlists]]
+description = "jwt on analytics.controller.spec.ts: redaction test input: JWT-shaped string with a 10-char signature that the spec asserts is scrubbed"
+paths = [
+  '''^backend/src/analytics/analytics\.controller\.spec\.ts$''',
+]
+
+[[rules.allowlists]]
+description = "jwt on crash-diagnostics.fr-010-011.us-83-4.spec.ts: redaction canary list: JWT-shaped string with a 12-char signature asserted to be scrubbed"
+paths = [
+  '''^backend/src/privacy\-rights/crash\-diagnostics\.fr\-010\-011\.us\-83\-4\.spec\.ts$''',
+]

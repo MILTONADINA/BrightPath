@@ -42,7 +42,7 @@ import {
   PrivacyIncidentReportReceiptDto as ReportReceipt,
   PrivacyIncidentViewDto as IncidentView,
 } from './dto/security-operations-incidents-response.dto';
-import { ApiIncidentMutationCreated as Mutation, incidentActor as actor } from './security-operations-incidents-api.helper';
+import { ApiIncidentMutationCreated, incidentActor as actor } from './security-operations-incidents-api.helper';
 
 /**
  * Feature 81 privacy/security incident register (US-81.5, US-81.6): a
@@ -79,7 +79,7 @@ export class SecurityOperationsIncidentsController {
 
   @Post()
   @PrivacyIncidentOperation('privacy_incident.register.report')
-  @Mutation(ReportReceipt)
+  @ApiIncidentMutationCreated(ReportReceipt)
   @ApiOperation({ summary: 'Report a suspected incident (REPORTED)' })
   report(
     @Body() dto: PrivacyIncidentReportDto,
@@ -92,7 +92,7 @@ export class SecurityOperationsIncidentsController {
 
   @Post(':id/transitions')
   @PrivacyIncidentOperation('privacy_incident.register.transition')
-  @Mutation(IncidentView)
+  @ApiIncidentMutationCreated(IncidentView)
   @ApiOperation({ summary: 'Advance one lifecycle state; skips are refused' })
   @ApiUnprocessableEntityResponse({ description: 'Transition not allowed' })
   transition(
@@ -107,7 +107,7 @@ export class SecurityOperationsIncidentsController {
 
   @Post(':id/items')
   @PrivacyIncidentOperation('privacy_incident.register.item')
-  @Mutation(IncidentView)
+  @ApiIncidentMutationCreated(IncidentView)
   @ApiOperation({ summary: 'Set one independently tracked item' })
   setItem(
     @Param('id', ParseUUIDPipe) id: string,
@@ -121,7 +121,7 @@ export class SecurityOperationsIncidentsController {
 
   @Post(':id/notification-decision')
   @PrivacyIncidentOperation('privacy_incident.register.decision')
-  @Mutation(IncidentView)
+  @ApiIncidentMutationCreated(IncidentView)
   @ApiOperation({ summary: "Record the competent authority's decision" })
   decide(
     @Param('id', ParseUUIDPipe) id: string,
@@ -135,7 +135,7 @@ export class SecurityOperationsIncidentsController {
 
   @Post(':id/grants')
   @PrivacyIncidentOperation('privacy_incident.register.grant')
-  @Mutation(GrantIssued)
+  @ApiIncidentMutationCreated(GrantIssued)
   @ApiOperation({ summary: 'Issue a time-bounded, purpose-bound handler grant' })
   grant(
     @Param('id', ParseUUIDPipe) id: string,

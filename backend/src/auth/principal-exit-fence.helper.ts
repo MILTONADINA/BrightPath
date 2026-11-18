@@ -153,14 +153,25 @@ export async function runExitFence(
   } else if (pending.has('SESSIONS')) {
     try {
       await run(async (tx) => {
-        const remaining = await tx.access_grants.count({
+        // A role grant revoked by BP-GRANT-REVOKE-001 keeps status ACTIVE (its
+        // revocation is an append-only fact), so it must not keep sessions alive.
+        const live = await tx.access_grants.findMany({
           where: {
             tenant_id: fence.tenant_id,
             principal_id: fence.principal_id,
             status: 'ACTIVE',
             OR: [{ effective_to: null }, { effective_to: { gt: now } }],
           },
+          select: { id: true },
+          take: 1000, // one principal's grants in one tenant; bounded
         });
+        const revoked = live.length
+          ? await tx.access_grant_revocations.findMany({
+              where: { tenant_id: fence.tenant_id, grant_id: { in: live.map((g) => g.id) } },
+              select: { grant_id: true },
+            })
+          : [];
+        const remaining = live.length - revoked.length;
         // Sessions are tenant-wide; another school's live grant keeps them, and
         // the fenced grants already deny at this school's next boundary.
         if (remaining === 0) {

@@ -63,7 +63,7 @@ describe('settings integration OpenAPI responses', () => {
     },
   );
 
-  it.each(['sms', 'mpesa', 'whatsapp'])(
+  it.each(['sms', 'whatsapp'])(
     'integrations/%s documents 401 once',
     (name) => {
       const op = operation(`/settings/integrations/${name}`, 'get');

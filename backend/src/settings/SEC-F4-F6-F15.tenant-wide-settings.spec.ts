@@ -149,18 +149,6 @@ const ROUTES: Route[] = [
     'principal',
   ],
   [
-    'GET /settings/integrations/mpesa',
-    SettingsIntegrationsController,
-    p(SettingsIntegrationsController).findMpesaSettings,
-    'admin',
-  ],
-  [
-    'POST /settings/integrations/mpesa',
-    SettingsIntegrationsController,
-    p(SettingsIntegrationsController).upsertMpesaSettings,
-    'principal',
-  ],
-  [
     'GET /settings/integrations/whatsapp',
     SettingsIntegrationsController,
     p(SettingsIntegrationsController).findWhatsappSettings,

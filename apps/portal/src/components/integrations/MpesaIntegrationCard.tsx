@@ -106,9 +106,14 @@ export function MpesaIntegrationCard() {
       if (settings?.is_configured) {
         // Already configured: secrets are preserve-on-empty. Validate the strict
         // schema only for secret fields the user actually re-entered.
+        // The consumer key is write-only (never returned), so it is
+        // preserve-on-empty like the secrets.
         mpesaConfigSchema
-          .pick({ shortcode: true, consumer_key: true, is_sandbox: true })
+          .pick({ shortcode: true, is_sandbox: true })
           .parse(formData);
+        if (formData.consumer_key) {
+          mpesaConfigSchema.pick({ consumer_key: true }).parse(formData);
+        }
         if (formData.consumer_secret) {
           mpesaConfigSchema.pick({ consumer_secret: true }).parse(formData);
         }

@@ -238,54 +238,7 @@ export class UpsertSmsSettingsDto {
   daily_limit?: number;
 }
 
-// ========== M-Pesa Settings ==========
 
-export class UpsertMpesaSettingsDto {
-  @ApiProperty({ description: 'M-Pesa consumer key', maxLength: 255 })
-  @IsString()
-  @IsNotEmpty()
-  @MaxLength(255)
-  consumer_key!: string;
-
-  // Optional so the documented preserve-on-empty edit flow works: the service
-  // only writes the secret when present, and GET strips it — so a re-config with
-  // a blank secret must NOT 400 (mirrors api_key in SMS/WhatsApp DTOs).
-  @ApiPropertyOptional({
-    description: 'M-Pesa consumer secret',
-    maxLength: 255,
-  })
-  @IsOptional()
-  @IsString()
-  @MaxLength(255)
-  consumer_secret?: string;
-
-  @ApiPropertyOptional({ description: 'M-Pesa passkey', maxLength: 255 })
-  @IsOptional()
-  @IsString()
-  @MaxLength(255)
-  passkey?: string;
-
-  @ApiPropertyOptional({
-    description: 'M-Pesa environment (sandbox or production)',
-    maxLength: 50,
-    example: 'sandbox',
-  })
-  @IsOptional()
-  @IsString()
-  @MaxLength(50)
-  environment?: string;
-
-  @ApiPropertyOptional({ description: 'M-Pesa shortcode', maxLength: 20 })
-  @IsOptional()
-  @IsString()
-  @MaxLength(20)
-  shortcode?: string;
-
-  @ApiPropertyOptional({ description: 'Enable M-Pesa charge initiation' })
-  @IsOptional()
-  @IsBoolean()
-  is_enabled?: boolean;
-}
 
 // ========== WhatsApp Settings ==========
 

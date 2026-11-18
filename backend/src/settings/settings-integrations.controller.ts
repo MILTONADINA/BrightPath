@@ -11,7 +11,6 @@ import { Request } from 'express';
 import { SettingsService } from './settings.service';
 import {
   UpsertSmsSettingsDto,
-  UpsertMpesaSettingsDto,
   UpsertWhatsappSettingsDto,
 } from './dto/settings.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -56,37 +55,9 @@ export class SettingsIntegrationsController {
     return this.settingsService.upsertSmsSettings(tenantId, data);
   }
 
-  // ========== MPESA SETTINGS ==========
-
-  @ApiBearerAuth('supabase-jwt')
-  @ApiUnauthorizedResponse({ description: 'Unauthorized' })
-  @ApiForbiddenResponse({ description: 'Forbidden' })
-  @Get('integrations/mpesa')
-  @UseGuards(OrganizationTenantRootGuard)
-  @ApiOperation({ summary: 'Get M-Pesa integration settings' })
-  @ApiResponse({ status: 200, description: 'M-Pesa settings returned' })
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  findMpesaSettings(@Req() req: Request) {
-    const tenantId = requireTenantId(req.user?.tenant_id);
-    return this.settingsService.findMpesaSettings(tenantId);
-  }
-
-  @ApiBearerAuth('supabase-jwt')
-  @ApiUnauthorizedResponse({ description: 'Unauthorized' })
-  @ApiForbiddenResponse({ description: 'Forbidden' })
-  @Post('integrations/mpesa')
-  @UseGuards(OrganizationTenantRootGuard)
-  @ApiOperation({ summary: 'Create or update M-Pesa integration settings' })
-  @ApiResponse({ status: 201, description: 'M-Pesa settings saved' })
-  @ApiResponse({ status: 400, description: 'Validation failed' })
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  upsertMpesaSettings(
-    @Body() data: UpsertMpesaSettingsDto,
-    @Req() req: Request,
-  ) {
-    const tenantId = requireTenantId(req.user?.tenant_id);
-    return this.settingsService.upsertMpesaSettings(tenantId, data);
-  }
+  // M-Pesa credentials are written only by the canonical finance route
+  // (POST /finance/settings/mpesa); the settings-module duplicate was removed
+  // (DEC-SETTINGS, 2026-11-18).
 
   // ========== WHATSAPP SETTINGS ==========
 

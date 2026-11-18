@@ -8,6 +8,7 @@ import { loadEffectiveTeachingAssignments } from '../teacher/teacher-effective-a
 import { verifyQuizAnchor, type AnchorVerdict } from '../common/graph-lms-quiz-model-policy-helper';
 import type { LmsQuizAnchorRef, LmsQuizCapabilityGrantPort } from './lms-quiz-model-ports';
 import { decimalToWire } from './lms-quiz-exact-decimal.helper';
+import { LMS_OPERATION } from '../lms/lms-provenance-operations';
 
 /**
  * BPB-LMS-QUIZ-MODEL shared scope helpers: tenant/school derivation, the
@@ -144,6 +145,7 @@ export async function writeQuizAudit(
       tenant_id: scope.tenantId,
       organization_id: scope.organizationId,
       actor_id: scope.userId,
+      operation_id: LMS_OPERATION.quizAudit,
       action,
       subject_type: subjectType,
       subject_id: subjectId,

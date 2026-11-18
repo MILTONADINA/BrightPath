@@ -139,7 +139,7 @@ export class QuizWorld {
   constructor() {
     const prisma: any = {};
     const names = [
-      'profiles', 'classes', 'subjects', 'students', 'student_enrollments', 'lms_quiz_audit_events',
+      'profiles', 'classes', 'subjects', 'students', 'student_enrollments', 'lms_quiz_audit_events', 'lms_accommodation_partitions',
       ...Object.keys(UNIQUE_KEYS),
     ];
     for (const name of names) {
@@ -256,6 +256,10 @@ export class QuizWorld {
     this.tables.subjects.push(
       { id: SUBJECT_X, tenant_id: T, departments: { organization_id: X } },
       { id: SUBJECT_Y, tenant_id: T, departments: { organization_id: Y } },
+    );
+    this.tables.lms_accommodation_partitions.push(
+      { id: 'a0000000-0000-4000-8000-0000000acc01', tenant_id: T, organization_id: X },
+      { id: 'a0000000-0000-4000-8000-0000000acc01', tenant_id: T, organization_id: Y },
     );
     this.tables.students.push({ id: STUDENT_L, profile_id: USER_LEARNER, tenant_id: T, organization_id: X, deleted_at: null });
     this.tables.student_enrollments.push({ id: this.nextId(), tenant_id: T, student_id: STUDENT_L, status: 'enrolled', deleted_at: null });
@@ -390,7 +394,7 @@ export function policyBody(world: QuizWorld, overrides: Row = {}): Row {
     scoring_policy_ref: 'scoring/v1',
     publication_policy_ref: 'publication/v1',
     timing_policy_ref: 'timing/v1',
-    accommodation_policy_ref: 'accommodation/v1',
+    accommodation_policy_ref: 'a0000000-0000-4000-8000-0000000acc01',
     attempt_policy_ref: 'attempts/v1',
     delivery_policy_ref: 'delivery/v1',
     integrity_policy_ref: 'integrity/v1',

@@ -32,6 +32,7 @@ import type {
   LmsQuizJourneyPublicationDto,
   LmsQuizJourneyPublishDto,
 } from './dto/lms-quiz-journey.dto';
+import { LMS_OPERATION } from '../lms/lms-provenance-operations';
 
 function staleBase(message: string): ConflictException {
   return new ConflictException({ code: 'STALE_BASE_VERSION', message });
@@ -148,6 +149,7 @@ export class LmsQuizJourneyPublishService {
             publication_id: publication.id,
             learner_id: m.learnerId,
             enrolment_ref: m.enrolmentRef,
+            operation_id: LMS_OPERATION.quizPublish,
           })),
         });
         await writeLmsQuizAudit(tx, tenantId, actorId, 'lms.quiz.published', 'lms_quiz_publication', publication.id, {

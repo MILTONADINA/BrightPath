@@ -19,7 +19,7 @@ part 'lms_quiz_policy_bind_dto.g.dart';
 /// * [scoringPolicyRef]
 /// * [publicationPolicyRef]
 /// * [timingPolicyRef]
-/// * [accommodationPolicyRef]
+/// * [accommodationPolicyRef] - Opaque id of an lms_accommodation_partitions row (FR-004).
 /// * [attemptPolicyRef]
 /// * [deliveryPolicyRef]
 /// * [integrityPolicyRef]
@@ -58,6 +58,7 @@ abstract class LmsQuizPolicyBindDto
   @BuiltValueField(wireName: r'timing_policy_ref')
   String get timingPolicyRef;
 
+  /// Opaque id of an lms_accommodation_partitions row (FR-004).
   @BuiltValueField(wireName: r'accommodation_policy_ref')
   String get accommodationPolicyRef;
 

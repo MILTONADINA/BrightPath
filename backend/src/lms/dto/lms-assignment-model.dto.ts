@@ -121,10 +121,9 @@ export class LmsAssignmentModelPolicyFieldsDto {
   @Type(() => LmsAssignmentModelFilePolicyDto)
   file_policy?: LmsAssignmentModelFilePolicyDto;
 
-  @ApiPropertyOptional({ maxLength: 200 })
+  @ApiPropertyOptional({ format: 'uuid', description: 'Opaque id of an lms_accommodation_partitions row (FR-004).' })
   @IsOptional()
-  @IsString()
-  @MaxLength(200)
+  @IsUUID()
   accommodation_rule_ref?: string;
 
   @ApiPropertyOptional({ maxLength: 200 })

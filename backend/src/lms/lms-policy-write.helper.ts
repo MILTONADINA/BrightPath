@@ -1,6 +1,7 @@
 import { Prisma } from '@prisma/client';
 import { idempotencyFingerprint } from '../common/idempotency-fingerprint.helper';
 import type { LmsResolvedPolicy } from './lms-assignment-policy.helper';
+import { LMS_OPERATION } from './lms-provenance-operations';
 
 /** Digest binding an intent to the effect-defining request (INV-CONC-008). */
 export function lmsRequestDigest(
@@ -32,6 +33,7 @@ export function policyVersionData(
     tenant_id: tenantId,
     assignment_id: assignmentId,
     version: meta.version,
+    operation_id: LMS_OPERATION.assignmentPolicyWrite,
     kind: meta.kind,
     supersedes_version: meta.version > 1 ? meta.version - 1 : null,
     reason: meta.reason,

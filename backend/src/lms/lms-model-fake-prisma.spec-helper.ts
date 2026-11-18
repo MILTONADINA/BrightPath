@@ -184,7 +184,16 @@ export function buildFakePrisma(seed: { timezone?: string } = {}) {
     class_subjects: new FakeTable('class-subject'),
     user_roles: new FakeTable('role'),
     assessment_definition_versions: new FakeTable('component'),
+    lms_accommodation_partitions: new FakeTable('accommodation'),
   };
+  // FR-004: the accommodation partition rows the fixtures' policy pointers name.
+  for (const organization_id of ['school-x', 'school-y', 'school-b', 'o1']) {
+    t.lms_accommodation_partitions.rows.push({
+      id: 'a0000000-0000-4000-8000-0000000acc01',
+      tenant_id: 'tenant-1',
+      organization_id,
+    });
+  }
   t.tenants.rows.push({
     id: 'tenant-1',
     timezone: seed.timezone ?? 'Africa/Nairobi',

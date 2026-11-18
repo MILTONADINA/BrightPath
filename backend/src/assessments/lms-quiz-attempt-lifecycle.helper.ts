@@ -11,6 +11,7 @@ import {
 import { writeQuizAudit, type QuizTx } from './lms-quiz-model.helper';
 import type { LearnerScope } from './lms-quiz-attempt.helper';
 import { monotonicMs } from './lms-quiz-attempt-write.helper';
+import { LMS_OPERATION } from '../lms/lms-provenance-operations';
 
 /**
  * BPB-LMS-QUIZ-MODEL FR-007 / US-71.5 attempt lifecycle primitive.
@@ -128,6 +129,7 @@ export async function transitionAttemptTx(
       ...scope,
       attempt_id: attempt.id,
       version_no: versionNo,
+      operation_id: LMS_OPERATION.quizAttemptTransition,
       from_status: from,
       to_status: request.to,
       actor_id: request.actorId,
@@ -166,6 +168,7 @@ async function writeReceipt(
       ...scope,
       attempt_id: attempt.id,
       final_status: request.to,
+      operation_id: LMS_OPERATION.quizAttemptReceipt,
       submitted_at: request.now,
       local_value: localInstantValue(request.now, policy.local_timezone),
       local_timezone: policy.local_timezone,

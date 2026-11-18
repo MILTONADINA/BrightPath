@@ -21,6 +21,7 @@ import type { LmsForumActor } from './lms-forum-lifecycle.rows';
 import { topicStateView } from './lms-forum-topic-create.helper';
 import { replyStateView } from './lms-forum-reply-create.helper';
 import { parseRichText, renderRichText } from './lms-rich-text.helper';
+import { LMS_OPERATION } from './lms-provenance-operations';
 
 const DEFAULT_LIMIT = 25;
 const MAX_LIMIT = 100;
@@ -49,17 +50,19 @@ async function countView(
 ) {
   const counted = await prisma.$executeRaw`
     INSERT INTO lms_topic_view_marks
-      (tenant_id, organization_id, topic_id, viewer_id, last_counted_at)
+      (tenant_id, organization_id, topic_id, viewer_id, last_counted_at, operation_id)
     VALUES (${actor.tenantId}::uuid, ${organizationId}::uuid, ${topicId}::uuid,
-            ${actor.actorId}::uuid, NOW())
-    ON CONFLICT (topic_id, viewer_id) DO UPDATE SET last_counted_at = NOW()
+            ${actor.actorId}::uuid, NOW(), ${LMS_OPERATION.forumTopicView})
+    ON CONFLICT (topic_id, viewer_id) DO UPDATE
+      SET last_counted_at = NOW(), operation_id = EXCLUDED.operation_id
     WHERE lms_topic_view_marks.tenant_id = ${actor.tenantId}::uuid
       AND lms_topic_view_marks.last_counted_at
           < NOW() - make_interval(mins => ${VIEW_DEDUPE_MINUTES})`;
   if (counted !== 1) return;
   await prisma.$executeRaw`
     UPDATE lms_topic_counters
-    SET view_count = LEAST(view_count + 1, ${COUNTER_BOUND}), updated_at = NOW()
+    SET view_count = LEAST(view_count + 1, ${COUNTER_BOUND}), updated_at = NOW(),
+        operation_id = ${LMS_OPERATION.forumTopicView}
     WHERE topic_id = ${topicId}::uuid AND tenant_id = ${actor.tenantId}::uuid
       AND organization_id = ${organizationId}::uuid`;
 }

@@ -5,6 +5,7 @@ import type {
   LmsVideoCallbackAccount,
   MinimizedParticipationEvent,
 } from '../../integrations/lms-video-webhook.helper';
+import { LMS_OPERATION } from '../lms-provenance-operations';
 
 /**
  * Feature 72 FR-003 / US-72.3 - persistence for provider participation
@@ -117,6 +118,7 @@ export function recordEvidence(
       event_kind: event.eventKind,
       occurred_at: event.occurredAt,
       correlation_state: correlationState,
+      operation_id: LMS_OPERATION.videoParticipationRecord,
     },
     select: { id: true },
   });
@@ -139,6 +141,7 @@ export function holdCallback(
       event_kind: event.eventKind,
       occurred_at: event.occurredAt,
       state: 'held',
+      operation_id: LMS_OPERATION.videoCallbackHold,
     },
     select: { id: true },
   });
@@ -194,7 +197,7 @@ export async function settleHold(
       provider_event_id: providerEventId,
       state: 'held',
     },
-    data: { state, settled_at: now },
+    data: { state, settled_at: now, operation_id: LMS_OPERATION.videoCallbackSettle },
   });
 }
 

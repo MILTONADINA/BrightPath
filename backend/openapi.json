@@ -274860,8 +274860,8 @@
           },
           "accommodation_policy_ref": {
             "type": "string",
-            "minLength": 1,
-            "maxLength": 200
+            "format": "uuid",
+            "description": "Opaque id of an lms_accommodation_partitions row (FR-004)."
           },
           "attempt_policy_ref": {
             "type": "string",
@@ -297432,7 +297432,8 @@
           },
           "accommodation_rule_ref": {
             "type": "string",
-            "maxLength": 200
+            "format": "uuid",
+            "description": "Opaque id of an lms_accommodation_partitions row (FR-004)."
           },
           "extension_rule_ref": {
             "type": "string",
@@ -297518,7 +297519,8 @@
           },
           "accommodation_rule_ref": {
             "type": "string",
-            "maxLength": 200
+            "format": "uuid",
+            "description": "Opaque id of an lms_accommodation_partitions row (FR-004)."
           },
           "extension_rule_ref": {
             "type": "string",

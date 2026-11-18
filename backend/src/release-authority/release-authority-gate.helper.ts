@@ -1,0 +1,98 @@
+/**
+ * ADR-007 sections 6-7 (INV-AUTHZ-043): pure pieces of the runtime operation
+ * gate. The catalogue operation id is derived from the invoked handler's
+ * route, never from a request field; the selection context at the global
+ * ingress is built from trusted deployment state only.
+ */
+import type { BootObservation } from './boot-policy-verifier.helper';
+import type { SelectionContext } from './profile-selector.helper';
+import type { DeploymentTarget } from './release-authority.types';
+
+export const RELEASE_AUTHORITY_GATE = Symbol('RELEASE_AUTHORITY_GATE');
+export const RELEASE_AUTHORITY_BOOT = Symbol('RELEASE_AUTHORITY_BOOT');
+
+/** Request property carrying the admission generation to the first-byte recheck. */
+export const RELEASE_AUTHORITY_ADMISSION = 'releaseAuthorityAdmission';
+
+export interface ReleaseAuthorityAdmission {
+  target_key: string;
+  manifest_digest: string;
+  generation: bigint;
+}
+
+/**
+ * Everything the gate trusts about this deployment, supplied through the
+ * owner-controlled boot path (never a request, never a manifest).
+ */
+export interface ReleaseAuthorityBootSource {
+  policy_bytes: string | null;
+  anchor_digest: string | null;
+  observation: BootObservation | null;
+  catalogue: { digest: string; ids: ReadonlySet<string> } | null;
+  target: DeploymentTarget | null;
+}
+
+/**
+ * Production boot source: no boot policy is installed. Installing one is the
+ * owner key ceremony (OWNER-RELEASE-001 item 6) through a new protected
+ * boot-policy version; until then every product operation is denied. There
+ * is deliberately no environment switch that supplies a policy.
+ */
+export function uninstalledBootSource(
+  env: Readonly<Record<string, string | undefined>> = process.env,
+): ReleaseAuthorityBootSource {
+  return {
+    policy_bytes: null,
+    anchor_digest: null,
+    observation: null,
+    catalogue: null,
+    target: deploymentTargetFromEnvironment(env),
+  };
+}
+
+const IDENT = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
+
+/**
+ * Host-neutral deployment-target identity (OWNER-RELEASE-001; ADR-009). On
+ * Vercel: the platform-set project id and environment. Self-hosted: the
+ * instance id and release environment provisioned with the instance. Either
+ * value missing or malformed yields null, which no boot policy binds.
+ */
+export function deploymentTargetFromEnvironment(
+  env: Readonly<Record<string, string | undefined>>,
+): DeploymentTarget | null {
+  const onVercel = env.VERCEL === '1' || env.VERCEL_ENV !== undefined;
+  if (onVercel) {
+    const project = env.VERCEL_PROJECT_ID ?? '';
+    const environment = env.VERCEL_ENV ?? '';
+    return IDENT.test(project) && IDENT.test(environment)
+      ? { kind: 'VERCEL', project_id: project, environment }
+      : null;
+  }
+  const instance = env.BRIGHTPATH_SELF_HOSTED_INSTANCE_ID ?? '';
+  const environment = env.BRIGHTPATH_RELEASE_ENVIRONMENT ?? '';
+  return IDENT.test(instance) && IDENT.test(environment)
+    ? { kind: 'SELF_HOSTED', instance_id: instance, environment }
+    : null;
+}
+
+/** `backend:<METHOD> <route template>` exactly as the build catalogue names it. */
+export function catalogueOperationIdForRoute(method: unknown, routePath: unknown): string | null {
+  if (typeof method !== 'string' || typeof routePath !== 'string') return null;
+  if (!/^[A-Z]+$/.test(method) || !routePath.startsWith('/')) return null;
+  return `backend:${method} ${routePath}`;
+}
+
+/**
+ * The selection context at the global ingress. The request is accepted only
+ * to make explicit that nothing in it is read: headers, query, body, token
+ * claims and paths cannot choose or widen a profile. The actor's durable
+ * scope is not known before authentication, so the cohort is UNRESOLVED.
+ */
+export function selectionContextAtIngress(
+  targetKey: string,
+  now: Date,
+  _request: unknown,
+): SelectionContext {
+  return { target_key: targetKey, cohort: { kind: 'UNRESOLVED' }, now };
+}

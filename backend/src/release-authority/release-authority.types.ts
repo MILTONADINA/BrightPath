@@ -1,0 +1,139 @@
+/**
+ * ADR-007 (Proposed) signed operation-level release authority: shared wire and
+ * durable types. Nothing here grants authority; ADR-007 stays Proposed and no
+ * production key exists (OWNER-RELEASE-001 items 6-8 are owner actions).
+ */
+import type { ReleaseActivationState } from '../release-activation/release-activation-states';
+
+/**
+ * Host-neutral deployment-target identity (OWNER-RELEASE-001 basis; ADR-009):
+ * a Vercel project/environment OR a self-hosted instance/environment.
+ */
+export type DeploymentTarget =
+  | { kind: 'VERCEL'; project_id: string; environment: string }
+  | { kind: 'SELF_HOSTED'; instance_id: string; environment: string };
+
+/** ADR-007 section 2: the trusted computing base is exactly these eight. */
+export const RELEASE_AUTHORITY_TCB = [
+  'MANIFEST_VERIFIER',
+  'BOOT_POLICY_KEY_CLOCK_READER',
+  'ARTIFACT_CATALOGUE_IDENTITY_PROBE',
+  'ADMISSION_ACTIVATION_CAS_ENGINE',
+  'FENCE_READER_OPERATION_GATE',
+  'CONTROL_PLANE_AUDIT_WRITER',
+  'DISABLE_ONLY_RECOVERY_PATH',
+  'LIVENESS_READINESS_PROBES',
+] as const;
+export type ReleaseAuthorityTcbComponent = (typeof RELEASE_AUTHORITY_TCB)[number];
+
+/**
+ * The closed control-plane operation list (TCB component 8). A boot policy
+ * must list exactly these; adding an exempt operation needs a new source
+ * version AND a new boot policy (RELEASE-AUTH-AC-005).
+ */
+export const RELEASE_AUTHORITY_CONTROL_PLANE_OPERATIONS = [
+  'backend:GET /api/v1/health',
+  'backend:GET /api/v1/health/detailed',
+] as const;
+
+export type SignerRole = 'ARTIFACT_SIGNER' | 'PROFILE_SIGNER' | 'RECOVERY_ROOT';
+export type QuorumAction = 'ADMIT_ARTIFACT' | 'ADMIT_PROFILE';
+
+export interface BootPolicyKey {
+  key_id: string;
+  algorithm: 'ed25519';
+  /** base64 DER SubjectPublicKeyInfo. Public material only. */
+  public_key: string;
+  roles: SignerRole[];
+  revoked: boolean;
+}
+
+export interface BootPolicy {
+  schema: string;
+  policy_version: number;
+  verifier_digest: string;
+  manifest_schema_digests: { artifact: string; profile: string };
+  keys: BootPolicyKey[];
+  quorum: Record<QuorumAction, { role: SignerRole; threshold: number }>;
+  key_registry_root: string;
+  recovery_root: string;
+  deployment_targets: DeploymentTarget[];
+  max_clock_skew_ms: number;
+  tcb_components: { component: ReleaseAuthorityTcbComponent; digest: string }[];
+  control_plane_operations: string[];
+}
+
+export interface ManifestSignature {
+  key_id: string;
+  algorithm: 'ed25519';
+  signature: string;
+}
+
+export interface ArtifactManifestBody {
+  schema: string;
+  artifact_manifest_id: string;
+  target: DeploymentTarget;
+  catalogue_digest: string;
+  members: { kind: string; digest: string }[];
+  client_contracts: string[];
+  provenance_digest: string;
+}
+
+export interface ProfileManifestBody {
+  schema: string;
+  profile_manifest_id: string;
+  artifact_manifest_digest: string;
+  predecessor_digest: string | null;
+  sequence: number;
+  effective_from: string;
+  effective_to: string;
+  target: DeploymentTarget;
+  cohort: { cohort_id: string; revision: number } | null;
+  enabled_operations: string[];
+  dependencies: Record<string, string[]>;
+  evidence_digests: string[];
+  abort_signals: string[];
+  recovery_id: string;
+}
+
+export interface SignedEnvelope<B> {
+  body: B;
+  signatures: ManifestSignature[];
+}
+
+/** Immutable, content-addressed admission receipt (ADR-007 section 5). */
+export interface AdmissionReceipt {
+  kind: 'ARTIFACT' | 'PROFILE';
+  manifest_digest: string;
+  policy_digest: string;
+  artifact_manifest_digest: string | null;
+  sequence: number | null;
+  signer_key_ids: readonly string[];
+  checks: readonly string[];
+  admitted_at: string;
+  receipt_digest: string;
+}
+
+/** One admitted profile manifest as the selector/gate read it. */
+export interface SelectableManifest {
+  manifest_digest: string;
+  target_key: string;
+  state: ReleaseActivationState;
+  cohort: { cohort_id: string; revision: number } | null;
+  effective_from: Date;
+  effective_to: Date;
+  enabled_operations: readonly string[];
+}
+
+/** Durable snapshot read fresh on every protected boundary (no positive cache). */
+export interface ReleaseAuthoritySnapshot {
+  target_key: string;
+  generation: bigint;
+  manifests: SelectableManifest[];
+}
+
+export function deploymentTargetKey(target: DeploymentTarget): string {
+  return target.kind === 'VERCEL'
+    ? `vercel:${target.project_id}:${target.environment}`
+    : `self-hosted:${target.instance_id}:${target.environment}`;
+}

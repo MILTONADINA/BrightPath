@@ -1,0 +1,160 @@
+/**
+ * Test-only ADR-007 fixtures. Throwaway Ed25519 keys are generated in memory
+ * at runtime; no private key material is ever written to the repository.
+ * Excluded from the production build (tsconfig.build.json: src/** /testing/**).
+ */
+import { generateKeyPairSync, sign, type KeyObject } from 'crypto';
+import {
+  ARTIFACT_MANIFEST_SCHEMA,
+  ARTIFACT_MANIFEST_SCHEMA_DIGEST,
+  PROFILE_MANIFEST_SCHEMA,
+  PROFILE_MANIFEST_SCHEMA_DIGEST,
+  manifestDigest,
+} from '../manifest-admission.helper';
+import { BOOT_POLICY_SCHEMA, type BootObservation } from '../boot-policy-verifier.helper';
+import { sha256Digest, signingPayload } from '../release-authority-canonical.helper';
+import {
+  RELEASE_AUTHORITY_CONTROL_PLANE_OPERATIONS,
+  RELEASE_AUTHORITY_TCB,
+  type ArtifactManifestBody,
+  type BootPolicy,
+  type DeploymentTarget,
+  type ProfileManifestBody,
+  type SignerRole,
+} from '../release-authority.types';
+
+export interface TestSigner {
+  key_id: string;
+  privateKey: KeyObject;
+  publicKeyB64: string;
+}
+
+export function testSigner(key_id: string): TestSigner {
+  const { privateKey, publicKey } = generateKeyPairSync('ed25519');
+  return {
+    key_id,
+    privateKey,
+    publicKeyB64: publicKey.export({ format: 'der', type: 'spki' }).toString('base64'),
+  };
+}
+
+export const TEST_TARGET: DeploymentTarget = {
+  kind: 'SELF_HOSTED',
+  instance_id: 'test-instance-1',
+  environment: 'local-test',
+};
+export const TEST_VERIFIER_DIGEST = sha256Digest('test-verifier-bundle');
+export const TEST_TCB_DIGESTS = Object.fromEntries(
+  RELEASE_AUTHORITY_TCB.map((c) => [c, sha256Digest(`tcb:${c}`)]),
+) as Record<(typeof RELEASE_AUTHORITY_TCB)[number], string>;
+export const TEST_OPS = [
+  'backend:GET /api/v1/widgets',
+  'backend:POST /api/v1/widgets/:id',
+  'backend:GET /api/v1/gadgets',
+];
+export const TEST_CATALOGUE_IDS = new Set<string>([...TEST_OPS, ...RELEASE_AUTHORITY_CONTROL_PLANE_OPERATIONS]);
+export const TEST_CATALOGUE_DIGEST = sha256Digest('test-catalogue');
+
+export function testPolicy(
+  signers: { signer: TestSigner; roles: SignerRole[]; revoked?: boolean }[],
+  overrides: Partial<BootPolicy> = {},
+): BootPolicy {
+  return {
+    schema: BOOT_POLICY_SCHEMA,
+    policy_version: 1,
+    verifier_digest: TEST_VERIFIER_DIGEST,
+    manifest_schema_digests: {
+      artifact: ARTIFACT_MANIFEST_SCHEMA_DIGEST,
+      profile: PROFILE_MANIFEST_SCHEMA_DIGEST,
+    },
+    keys: signers.map(({ signer, roles, revoked }) => ({
+      key_id: signer.key_id,
+      algorithm: 'ed25519',
+      public_key: signer.publicKeyB64,
+      roles,
+      revoked: revoked ?? false,
+    })),
+    quorum: {
+      ADMIT_ARTIFACT: { role: 'ARTIFACT_SIGNER', threshold: 1 },
+      ADMIT_PROFILE: { role: 'PROFILE_SIGNER', threshold: 1 },
+    },
+    key_registry_root: 'test-key-registry-root',
+    recovery_root: 'test-recovery-root',
+    deployment_targets: [TEST_TARGET],
+    max_clock_skew_ms: 5000,
+    tcb_components: RELEASE_AUTHORITY_TCB.map((component) => ({
+      component,
+      digest: TEST_TCB_DIGESTS[component],
+    })),
+    control_plane_operations: [...RELEASE_AUTHORITY_CONTROL_PLANE_OPERATIONS],
+    ...overrides,
+  };
+}
+
+export function testObservation(overrides: Partial<BootObservation> = {}): BootObservation {
+  return {
+    verifier_digest: TEST_VERIFIER_DIGEST,
+    schema_digests: {
+      artifact: ARTIFACT_MANIFEST_SCHEMA_DIGEST,
+      profile: PROFILE_MANIFEST_SCHEMA_DIGEST,
+    },
+    target: TEST_TARGET,
+    tcb_digests: { ...TEST_TCB_DIGESTS },
+    catalogue_ids: TEST_CATALOGUE_IDS,
+    clock_skew_ms: 0,
+    ...overrides,
+  };
+}
+
+export function signEnvelope<B extends { schema: string }>(body: B, signers: TestSigner[]): string {
+  const payload = signingPayload(body.schema, body);
+  return JSON.stringify({
+    body,
+    signatures: signers.map((s) => ({
+      key_id: s.key_id,
+      algorithm: 'ed25519',
+      signature: sign(null, payload, s.privateKey).toString('base64'),
+    })),
+  });
+}
+
+export function testArtifactBody(overrides: Partial<ArtifactManifestBody> = {}): ArtifactManifestBody {
+  return {
+    schema: ARTIFACT_MANIFEST_SCHEMA,
+    artifact_manifest_id: 'artifact-1',
+    target: TEST_TARGET,
+    catalogue_digest: TEST_CATALOGUE_DIGEST,
+    members: [
+      { kind: 'backend', digest: sha256Digest('backend-build') },
+      { kind: 'openapi', digest: sha256Digest('openapi') },
+    ],
+    client_contracts: ['portal@1', 'flutter@1'],
+    provenance_digest: sha256Digest('provenance'),
+    ...overrides,
+  };
+}
+
+export function testProfileBody(
+  artifactDigest: string,
+  overrides: Partial<ProfileManifestBody> = {},
+): ProfileManifestBody {
+  return {
+    schema: PROFILE_MANIFEST_SCHEMA,
+    profile_manifest_id: 'profile-1',
+    artifact_manifest_digest: artifactDigest,
+    predecessor_digest: null,
+    sequence: 1,
+    effective_from: '2026-01-01T00:00:00.000Z',
+    effective_to: '2027-01-01T00:00:00.000Z',
+    target: TEST_TARGET,
+    cohort: null,
+    enabled_operations: ['backend:GET /api/v1/widgets', 'backend:POST /api/v1/widgets/:id'],
+    dependencies: { 'backend:POST /api/v1/widgets/:id': ['backend:GET /api/v1/widgets'] },
+    evidence_digests: [sha256Digest('evidence')],
+    abort_signals: ['error_rate_5xx'],
+    recovery_id: 'recovery-1',
+    ...overrides,
+  };
+}
+
+export { manifestDigest };

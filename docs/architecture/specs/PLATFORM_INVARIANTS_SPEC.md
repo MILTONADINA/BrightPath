@@ -13437,6 +13437,18 @@ ci-local-gates receipt blocks Tier A.
 
 **Enforced by:** `backend/src/auth/scale-request-query-count.spec.ts` (SCALE-1-count, SCALE-1-no-duplicate-row-read, SCALE-1-no-cross-request-cache, SCALE-1-pre-scope-reuse).
 
+### INV-SCALE-002 — A V1 read on a growing table MUST be bounded and index-served, including case-insensitive lookups
+
+**Applies to:** backend list and lookup paths reachable from FIRST_SCHOOL_PORTAL_V1 operations; `supabase/migrations/`.
+
+**Normative:** Every V1 `findMany` MUST carry a top-level `take` that no caller can raise above 100 for a page, or above a structural bound (the size of an input id list) for a set read. A case-insensitive lookup (`mode: 'insensitive'`, i.e. `ILIKE`) on a table that grows with users or terms MUST be served by an index that supports it (a `pg_trgm` GIN index) or rewritten as an indexed prefix/equality match; a full-table scan per request is a defect.
+
+**Falsified by:** a V1 `findMany` without a top-level `take`; a page DTO `limit` whose `@Max` exceeds 100; an `ILIKE` lookup on `public.users.email` or `public.assessments.name` whose plan is a sequential scan after the migrations apply.
+
+**Why:** Scaling audit 2026-11-18 (matrix n44, n61, n62): the unauthenticated recovery request and the invitation setup link matched `users.email ILIKE` with no supporting index, the assessment list searched `name ILIKE %term%` unindexed, and the staff-exit fence read revocation facts without a `take`.
+
+**Enforced by:** `supabase/migrations/tests/scale_trigram_search_indexes.test.mjs` (SCALE-3-trgm, plan assertions over 20 000 synthetic rows) and gate `[5]` of `scripts/ci-local-gates.sh` (top-level `take` on every `findMany`).
+
 ## Enforcement debt
 
 Clauses marked `UNENFORCED` are found by detection agents each round rather than

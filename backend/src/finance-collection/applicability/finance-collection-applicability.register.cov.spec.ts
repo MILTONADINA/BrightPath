@@ -53,3 +53,57 @@ describe('financeCollectionApplicabilityDecision register agreement', () => {
     expect(reg.financeCollectionPendingCriteria('unknown')).toEqual([]);
   });
 });
+
+describe('financeCollectionApplicabilityDecision completeness and activation', () => {
+  const ID = 'BP-FEE-ITEM-001';
+  // The register freezes its rows; load a copy with freezing disabled so a
+  // malformed table can be simulated without touching the real module graph.
+  const loadMutable = (pending: Record<string, string[] | undefined>, activatable?: (id: string) => boolean): Reg => {
+    const spy = jest.spyOn(Object, 'freeze').mockImplementation((value) => value);
+    try {
+      return load(pending, activatable);
+    } finally {
+      spy.mockRestore();
+    }
+  };
+  const cellsOf = (reg: Reg) => reg.FINANCE_COLLECTION_APPLICABILITY[ID].cells as unknown as Record<string, string>;
+
+  it('refuses a row that does not carry exactly one value for every criterion', () => {
+    const reg = loadMutable({ [ID]: ['BP_GLOBAL_AC_005'] });
+    const cells = cellsOf(reg);
+    delete cells.BP_GLOBAL_AC_001;
+    expect(reg.financeCollectionApplicabilityDecision(ID)).toEqual({
+      activatable: false,
+      refusal: 'INCOMPLETE_ROW',
+      pendingCells: ['BP_GLOBAL_AC_005'],
+    });
+  });
+
+  it('refuses a row whose cell holds a value other than APPLIES or PENDING', () => {
+    const reg = loadMutable({ [ID]: ['BP_GLOBAL_AC_005'] });
+    cellsOf(reg).BP_GLOBAL_AC_002 = 'MAYBE';
+    expect(reg.financeCollectionApplicabilityDecision(ID).refusal).toBe('INCOMPLETE_ROW');
+    expect(reg.financeCollectionRowApplicable(ID)).toBe(false);
+  });
+
+  it('refuses when the register is complete with no pending cell but the activation register still withholds the row', () => {
+    const reg = loadMutable({ [ID]: [] }, () => false);
+    cellsOf(reg).BP_GLOBAL_AC_005 = 'APPLIES';
+    expect(reg.financeCollectionApplicabilityDecision(ID)).toEqual({
+      activatable: false,
+      refusal: 'ACTIVATION_REGISTER_PENDING',
+      pendingCells: [],
+    });
+  });
+
+  it('activates only a complete row with no pending cell that both registers admit', () => {
+    const reg = loadMutable({ [ID]: [] }, () => true);
+    cellsOf(reg).BP_GLOBAL_AC_005 = 'APPLIES';
+    expect(reg.financeCollectionApplicabilityDecision(ID)).toEqual({
+      activatable: true,
+      refusal: null,
+      pendingCells: [],
+    });
+    expect(reg.financeCollectionRowApplicable(ID)).toBe(true);
+  });
+});

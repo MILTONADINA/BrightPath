@@ -15,6 +15,7 @@ import {
   currentCaseState,
 } from './employment-complaint-case.rules';
 import { assertInvestigatorNotConflicted } from './employment-investigation.rules';
+import { requireComplaintCaseRole } from './employment-case-effect.helper';
 import { OpenEmploymentInvestigationDto } from './dto/employment-investigation.dto';
 
 const SERIALIZABLE = {
@@ -81,6 +82,14 @@ export class EmploymentInvestigationService {
         replay.staff_id === dto.subject_staff_id &&
         replay.investigator_staff_id === dto.investigator_staff_id
       ) {
+        await requireComplaintCaseRole(
+          tx,
+          tenantId,
+          complaint.organization_id,
+          complaint.id,
+          actorUserId,
+          'investigator',
+        );
         return replay;
       }
       throw new ConflictException(
@@ -124,6 +133,14 @@ export class EmploymentInvestigationService {
       select: { event_kind: true },
     });
     assertCaseTransition(currentCaseState(recorded), 'investigation_opened');
+    await requireComplaintCaseRole(
+      tx,
+      tenantId,
+      complaint.organization_id,
+      complaint.id,
+      actorUserId,
+      'investigator',
+    );
 
     const investigation = await tx.employment_investigations.create({
       data: {

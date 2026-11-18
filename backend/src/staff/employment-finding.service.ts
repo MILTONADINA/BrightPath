@@ -9,6 +9,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { loadScopedStaff, type Tx } from './employment-appeal.helper';
 import { assertFindingOfficerNotConflicted } from './employment-finding.rules';
+import { requireComplaintCaseRole } from './employment-case-effect.helper';
 import { CreateEmploymentFindingDto } from './dto/employment-finding.dto';
 
 /**
@@ -97,6 +98,16 @@ export class EmploymentFindingService {
       subjectStaffId: staff.id,
       complainantStaffId: complaint?.complainant_staff_id ?? null,
     });
+    if (complaint) {
+      await requireComplaintCaseRole(
+        tx,
+        tenantId,
+        staff.organization_id,
+        complaint.id,
+        actorUserId,
+        'finding_officer',
+      );
+    }
 
     if (dto.supersedes_finding_id) {
       const earlier = await tx.employment_findings.findFirst({

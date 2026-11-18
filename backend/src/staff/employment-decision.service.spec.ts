@@ -64,8 +64,11 @@ function build(world: World = {}) {
       ),
     },
     employment_findings: {
-      findFirst: jest.fn(({ where }) =>
-        Promise.resolve(
+      findFirst: jest.fn(({ where }) => {
+        if (where.staff_id && !where.id && !where.supersedes_finding_id) {
+          return Promise.resolve(null);
+        }
+        return Promise.resolve(
           where.supersedes_finding_id
             ? (world.correction ?? null)
             : world.finding === undefined
@@ -76,17 +79,34 @@ function build(world: World = {}) {
                   complaint_id: COMPLAINT,
                 }
               : world.finding,
-        ),
-      ),
+        );
+      }),
     },
     employment_redundancy_proposals: { findFirst: jest.fn().mockResolvedValue(null) },
     employment_complaints: {
-      findFirst: jest.fn().mockResolvedValue({ complainant_staff_id: 'other-staff' }),
+      findFirst: jest.fn().mockResolvedValue({
+        id: COMPLAINT,
+        complainant_staff_id: 'other-staff',
+      }),
+    },
+    employment_case_roles: {
+      findFirst: jest.fn().mockResolvedValue({
+        id: 'role-1',
+        complaint_id: COMPLAINT,
+        principal_id: DECIDER,
+        role: 'decision_maker',
+        created_at: new Date(),
+        revoked_at: null,
+      }),
     },
     employment_investigations: {
-      findFirst: jest.fn().mockResolvedValue({
-        investigator_staff_id: world.investigatorStaff ?? INVESTIGATOR_STAFF,
-      }),
+      findFirst: jest.fn(({ where }) =>
+        Promise.resolve(
+          where.staff_id
+            ? null
+            : { investigator_staff_id: world.investigatorStaff ?? INVESTIGATOR_STAFF },
+        ),
+      ),
     },
     employment_complaint_events: {
       findMany: jest
@@ -107,7 +127,9 @@ function build(world: World = {}) {
       create: jest.fn(({ data }) => Promise.resolve({ id: 'waiver-new', ...data })),
     },
     employment_decisions: {
-      findFirst: jest.fn().mockResolvedValue(world.replay ?? null),
+      findFirst: jest.fn(({ where }) =>
+        Promise.resolve(where.intent_id ? (world.replay ?? null) : null),
+      ),
       create: jest.fn(({ data }) => Promise.resolve({ id: 'decision-1', ...data })),
     },
     audit_logs: { create: jest.fn().mockResolvedValue({}) },

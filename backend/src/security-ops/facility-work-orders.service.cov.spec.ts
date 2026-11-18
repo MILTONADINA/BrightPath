@@ -84,3 +84,59 @@ describe('FacilityWorkOrdersService races and replays', () => {
     expect(ops.auditSecurityOperation).not.toHaveBeenCalled();
   });
 });
+
+describe('FacilityWorkOrdersService state guards and listing', () => {
+  const completeDto = { intent_id: 'idem-test-1', evidence: [{ kind: 'photo', reference: 'ref-1' }] } as never;
+  beforeEach(() => {
+    jest.clearAllMocks();
+    (wo.priorWorkOrderEvent as jest.Mock).mockResolvedValue(false);
+    (wo.workOrderTypeEvidence as jest.Mock).mockResolvedValue({ version: 1, kinds: [] });
+  });
+
+  it('assign: refuses an order that is completed and mutates nothing', async () => {
+    const { prisma, service } = build();
+    (wo.requireWorkOrder as jest.Mock).mockResolvedValue({ id: 'w1', status: 'completed' });
+    await expect(service.assign(actor, 'w1', assignDto)).rejects.toMatchObject({ code: 'FACILITY.WORK_ORDER.STATE_INVALID' });
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+    expect(ops.principalInSchool).not.toHaveBeenCalled();
+  });
+
+  it('complete: refuses an order that was never assigned', async () => {
+    const { prisma, service } = build();
+    (wo.requireWorkOrder as jest.Mock).mockResolvedValue({ id: 'w1', status: 'open', type_code: 'plumbing', type_version: 1 });
+    await expect(service.complete(actor, 'w1', completeDto)).rejects.toMatchObject({ code: 'FACILITY.WORK_ORDER.STATE_INVALID' });
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+    expect(wo.workOrderTypeEvidence).not.toHaveBeenCalled();
+  });
+
+  it('complete: refuses when the order type has no configured evidence', async () => {
+    const { service } = build();
+    (wo.requireWorkOrder as jest.Mock).mockResolvedValue({ id: 'w1', status: 'assigned', type_code: 'plumbing', type_version: 1 });
+    (wo.workOrderTypeEvidence as jest.Mock).mockResolvedValue(null);
+    await expect(service.complete(actor, 'w1', completeDto)).rejects.toMatchObject({ code: 'FACILITY.WORK_ORDER.TYPE_UNCONFIGURED' });
+  });
+
+  it('complete: names the missing evidence kinds when the close is incomplete', async () => {
+    const { service } = build();
+    (wo.requireWorkOrder as jest.Mock).mockResolvedValue({ id: 'w1', status: 'assigned', type_code: 'plumbing', type_version: 1 });
+    (wo.workOrderTypeEvidence as jest.Mock).mockResolvedValue({ version: 1, kinds: ['photo', 'signoff'] });
+    await expect(service.complete(actor, 'w1', completeDto)).rejects.toMatchObject({ details: { missing: ['signoff'] } });
+  });
+
+  it('list: pages work orders for the actor school and projects each row', async () => {
+    const { prisma, service } = build();
+    const rows = [
+      { id: 'w3', created_at: new Date('2026-11-03T00:00:00.000Z') },
+      { id: 'w2', created_at: new Date('2026-11-02T00:00:00.000Z') },
+      { id: 'w1', created_at: new Date('2026-11-01T00:00:00.000Z') },
+    ];
+    (prisma.facility_work_orders as Record<string, unknown>).findMany = jest.fn().mockResolvedValue(rows);
+    const out = await service.list(actor, { limit: 2 } as never);
+    expect(out.data).toEqual([{ view: rows[0] }, { view: rows[1] }]);
+    expect(out.has_more).toBe(true);
+    expect(out.next_cursor).toEqual(expect.any(String));
+    const call = (prisma.facility_work_orders as { findMany: jest.Mock }).findMany.mock.calls[0][0];
+    expect(call.where).toMatchObject({ tenant_id: 't1', organization_id: 'o1' });
+    expect(call.take).toBe(3);
+  });
+});

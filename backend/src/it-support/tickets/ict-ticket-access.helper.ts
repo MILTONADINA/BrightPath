@@ -17,7 +17,6 @@ import {
   type IctGrantSource,
   resolveIctCapabilityScope,
   scopeCoversLeaf,
-  scopeIsEmpty,
 } from '../../common/capabilities/ict-support.capabilities';
 import { PrismaService } from '../../prisma/prisma.service';
 
@@ -166,12 +165,4 @@ export function requireLeafCapability(
     // exists (no 403-versus-404 oracle for a resource-bound operation).
     throw ictNotFound(operationId);
   }
-}
-
-/** Route-level check for count-only reads (stats): 403 with no detail. */
-export function requireAnyLeaf(
-  scope: IctCapabilityScope,
-  operationId: string,
-): void {
-  if (scopeIsEmpty(scope)) throw ictCapabilityDenied(operationId);
 }

@@ -55,8 +55,3 @@ export function classifyIctTicketEscalation(input: {
 
 export const ICT_INCIDENT_ONLY_NOTICE =
   'This request was recorded as an incident only. Password resets, account recovery, signing in as another user, secrets and production changes are handled outside the ICT helpdesk.';
-
-/** True when the class must be held as an incident record only. */
-export function isIncidentOnly(cls: IctTicketEscalationClass): boolean {
-  return cls !== 'NONE';
-}

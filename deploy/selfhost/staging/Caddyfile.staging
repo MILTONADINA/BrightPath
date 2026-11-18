@@ -56,24 +56,16 @@ https://bp-staging.localhost:18443 {
 		-X-Powered-By
 	}
 
-	# SEC-F12 / DEC-SETTINGS, same as ../Caddyfile: GoTrue applies its per-client rate limits only when
-	# GOTRUE_RATE_LIMIT_HEADER (X-BP-Client-IP, from docker-compose.yml) carries a value. Caddy overwrites
-	# X-BP-Client-IP with CF-Connecting-IP (a client-sent value never survives) and refuses /auth/v1 without an
-	# IP-shaped CF-Connecting-IP. There is no Cloudflare locally, so staging clients (the BFF exchange included)
-	# must send CF-Connecting-IP themselves, standing in for the edge.
-	@auth_without_client_ip {
-		path /auth/v1/*
-		not header_regexp CF-Connecting-IP ^[0-9A-Fa-f:.]{2,45}$
-	}
-	handle @auth_without_client_ip {
-		respond "client address required" 403
-	}
-
+	# SEC-F12 / DEC-SETTINGS: GoTrue applies its per-client rate limits only when GOTRUE_RATE_LIMIT_HEADER
+	# (X-BP-Client-IP, from docker-compose.yml) carries a value. Staging has no Cloudflare edge, so the key is
+	# the connecting peer address ({remote_host}); Caddy overwrites any client-sent X-BP-Client-IP, so a client
+	# can never choose its own limiter key. Production (../Caddyfile) keys on CF-Connecting-IP and refuses
+	# /auth/v1 without it, because there the peer is always the Cloudflare edge.
 	@supabase path /auth/v1/* /storage/v1/*
 	handle @supabase {
 		reverse_proxy api-gw:8000 {
-			header_up X-Forwarded-For {header.CF-Connecting-IP}
-			header_up X-BP-Client-IP {header.CF-Connecting-IP}
+			header_up X-Forwarded-For {remote_host}
+			header_up X-BP-Client-IP {remote_host}
 		}
 	}
 

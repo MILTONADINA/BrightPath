@@ -1119,24 +1119,17 @@ test_sec_f12_auth_requires_client_ip() {
   grep -q 'GOTRUE-STUB /storage/v1/object/x' "$WORK/f12-storage.body"
 }
 
-# ---- DEC-SETTINGS: the staging Caddyfile carries the same GoTrue limiter handling as production ----
+# ---- DEC-SETTINGS: staging keys the GoTrue limiter on the peer address (no Cloudflare edge) ----
 
 test_dec_settings_staging_gotrue_limiter() {
-  python3 - "$SELFHOST_DIR/Caddyfile" "$SELFHOST_DIR/staging/Caddyfile.staging" <<'PY2'
+  python3 - "$SELFHOST_DIR/staging/Caddyfile.staging" <<'PY2'
 import re, sys
-def auth_block(text):
-    m = re.search(r"@auth_without_client_ip \{(.*?)\}\s*handle @auth_without_client_ip \{(.*?)\}", text, re.S)
-    assert m, "no @auth_without_client_ip matcher/handler"
-    return " ".join(m.group(1).split()), " ".join(m.group(2).split())
-prod, staging = (open(p).read() for p in sys.argv[1:3])
-assert auth_block(staging) == auth_block(prod), ("staging /auth/v1 refusal differs from production", auth_block(staging), auth_block(prod))
-assert 'respond "client address required" 403' in auth_block(staging)[1]
+staging = open(sys.argv[1]).read()
 sup = re.search(r"handle @supabase \{(.*?)\n\t\}", staging, re.S)
 assert sup, "no @supabase handler in staging"
-assert re.search(r"header_up X-BP-Client-IP \{header\.CF-Connecting-IP\}", sup.group(1)), "staging does not set the limiter key"
-assert "{remote_host}" not in sup.group(1), "staging still keys /auth/v1 on the peer address"
-# The refusal must be evaluated before the proxy: Caddy handle blocks are mutually exclusive in file order.
-assert staging.index("handle @auth_without_client_ip") < staging.index("handle @supabase"), "refusal is not before the proxy"
+body = sup.group(1)
+assert re.search(r"header_up X-BP-Client-IP \{remote_host\}", body), "staging does not key the limiter on the peer address"
+assert "{header.X-BP-Client-IP}" not in body and "{header.CF-Connecting-IP}" not in body, "staging limiter key comes from a client-controlled header"
 PY2
 }
 

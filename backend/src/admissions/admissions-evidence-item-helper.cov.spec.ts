@@ -1,10 +1,15 @@
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { ADMISSIONS_EVIDENCE_MAX_BYTES } from './dto/evidence-item.dto';
+import { ExecutionContext } from '@nestjs/common';
 import {
+  AdmissionsEvidenceItemReleaseGuard,
   assertEvidenceFileAllowed,
+  assertReceivable,
   commitReceipt,
+  intentReused,
   loadOpenRequest,
+  NoAdmissionsEvidenceCustody,
 } from './admissions-evidence-item-helper';
 
 const at = {
@@ -78,5 +83,19 @@ describe('admissions evidence item edges', () => {
         where: expect.objectContaining({ id: 'item-1', tenant_id: 'tenant-1', receipt_state: 'RESERVED' }),
       }),
     );
+  });
+
+  it('refuses custody, a dirty object, a reused intent, and an untagged release', async () => {
+    const custody = new NoAdmissionsEvidenceCustody();
+    await expect(custody.issueUploadCapability()).rejects.toBeInstanceOf(DomainException);
+    await expect(custody.inspectStoredObject('ref')).rejects.toBeInstanceOf(DomainException);
+    expect(() => assertReceivable(null, { declared_mime_type: 'application/pdf', declared_size_bytes: 1 })).toThrow(
+      DomainException,
+    );
+    expect(intentReused().code).toBe(ErrorCode.IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST);
+    const guard = new AdmissionsEvidenceItemReleaseGuard({
+      getAllAndOverride: () => undefined,
+    } as never);
+    expect(() => guard.canActivate({ getHandler() {}, getClass() {} } as ExecutionContext)).toThrow(DomainException);
   });
 });

@@ -42,6 +42,8 @@ describe('one bearer verification per request', () => {
       findUnique: jest.fn(),
       updateMany: jest.fn(),
     },
+    access_grants: { findMany: jest.fn().mockResolvedValue([]) },
+    access_grant_revocations: { findMany: jest.fn().mockResolvedValue([]) },
     tenant_security_settings: {
       findUnique: jest.fn(),
     },

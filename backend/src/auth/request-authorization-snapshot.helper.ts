@@ -1,4 +1,5 @@
 import type { PrismaService } from '../prisma/prisma.service';
+import { principalHoldsMfaRequiredRole } from './role-grants/role-grant.resolver';
 import {
   type Assurance,
   attachSnapshot,
@@ -99,6 +100,8 @@ export interface RequestAuthorizationSnapshot extends AuthorizationSnapshot {
     readonly factor: SnapshotMfaFactor | null;
     /** The CURRENT provider session holds a live provider-owned elevation (aal2). */
     readonly sessionProven: boolean;
+    /** OWNER-IDENTITY-001: a current platform-operator or school-administrator role grant. */
+    readonly grantRequiresMfa?: boolean;
   };
   readonly sessionRevoked: boolean;
 }
@@ -196,7 +199,7 @@ export async function buildRequestAuthorizationSnapshot(
       },
     });
     const tenantId = profile?.tenant_id ?? null;
-    const [tenantRow, roles, settings, elevation, sessionRevoked] = await Promise.all([
+    const [tenantRow, roles, settings, elevation, sessionRevoked, grantRequiresMfa] = await Promise.all([
       tenantId
         ? prisma.tenants.findUnique({
             where: { id: tenantId },
@@ -225,6 +228,7 @@ export async function buildRequestAuthorizationSnapshot(
         principal.iat,
         tenantId,
       ),
+      principalHoldsMfaRequiredRole(prisma as never, tenantId, subjectId),
     ]);
     const roleRows = roles.map((r) => ({
       role: r.role,
@@ -280,6 +284,7 @@ export async function buildRequestAuthorizationSnapshot(
         requireMfa: settings?.require_mfa === true,
         factor: sessionProven ? elevationFactor(elevation as SessionElevation) : null,
         sessionProven,
+        grantRequiresMfa,
       },
       sessionRevoked,
     };

@@ -318,6 +318,8 @@ describe('SupabaseStrategy auto-unlock survives the dropped profiles.school_id',
         .fn()
         .mockResolvedValue({ status: 'active', is_active: true }),
     },
+    access_grants: { findMany: jest.fn().mockResolvedValue([]) },
+    access_grant_revocations: { findMany: jest.fn().mockResolvedValue([]) },
     tenant_security_settings: { findUnique: jest.fn().mockResolvedValue(null) },
     user_sessions: {
       findMany: jest.fn().mockResolvedValue([]),

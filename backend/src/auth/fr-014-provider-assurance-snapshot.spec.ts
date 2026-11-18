@@ -50,6 +50,8 @@ function prismaDouble(opts: Opts = {}) {
     },
     user_roles: { findMany: async () => [] },
     organizations: { findFirst: async () => null },
+    access_grants: { findMany: jest.fn().mockResolvedValue([]) },
+    access_grant_revocations: { findMany: jest.fn().mockResolvedValue([]) },
     tenant_security_settings: { findUnique: async () => ({ require_mfa: opts.requireMfa === true }) },
     user_sessions: {
       findMany: async () =>

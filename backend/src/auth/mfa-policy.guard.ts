@@ -51,7 +51,9 @@ export function decideMfaPolicy(
   // bypass left, every proof mode needs the caller's own elevation.
   void targetUserIdParam;
   if (proofMode) return proven ? 'allow' : 'deny';
-  if (principalRequiresMfa(snapshot.roleRows)) return proven ? 'allow' : 'deny';
+  if (principalRequiresMfa(snapshot.roleRows) || snapshot.mfa.grantRequiresMfa === true) {
+    return proven ? 'allow' : 'deny';
+  }
   if (!snapshot.principalTenantId || !snapshot.mfa.requireMfa) return 'allow';
   return proven ? 'allow' : 'deny';
 }

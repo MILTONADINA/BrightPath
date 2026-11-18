@@ -55,6 +55,9 @@ export function requestSnapshotReads(world: SnapshotWorld = {}) {
       findUnique: jest.fn().mockResolvedValue(tenant),
       findFirst: jest.fn().mockResolvedValue(tenant),
     },
+    // OWNER-IDENTITY-001: role grants read for the MFA population; none by default.
+    access_grants: { findMany: jest.fn(async () => []) },
+    access_grant_revocations: { findMany: jest.fn(async () => []) },
     tenant_security_settings: {
       findUnique: jest.fn().mockResolvedValue({ require_mfa: world.requireMfa === true }),
     },

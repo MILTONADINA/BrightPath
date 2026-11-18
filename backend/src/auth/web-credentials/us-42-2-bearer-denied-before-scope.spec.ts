@@ -17,6 +17,8 @@ describe('US-42.2 native Bearer yields only current application authority', () =
     $transaction: jest.fn(),
     profiles: { findUnique: jest.fn(), updateMany: jest.fn() },
     tenants: { findUnique: jest.fn() },
+    access_grants: { findMany: jest.fn().mockResolvedValue([]) },
+    access_grant_revocations: { findMany: jest.fn().mockResolvedValue([]) },
     tenant_security_settings: { findUnique: jest.fn() },
     // FR-014: the request snapshot also reads live role rows, leaf school and
     // the public user.

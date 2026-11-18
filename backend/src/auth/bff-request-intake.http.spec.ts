@@ -89,6 +89,8 @@ const prisma = {
     create: jest.fn(),
   },
   tenant_subscription: { findUnique: jest.fn() },
+  access_grants: { findMany: async () => [] },
+  access_grant_revocations: { findMany: async () => [] },
   tenant_security_settings: { findUnique: jest.fn() },
   user_mfa: { findFirst: jest.fn() },
   // FR-014: the request snapshot also reads live role rows, leaf school, the

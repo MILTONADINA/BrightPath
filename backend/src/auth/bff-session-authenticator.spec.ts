@@ -54,6 +54,8 @@ describe('BFF intake through the canonical token/live-account validator', () => 
     user_roles: { findMany: jest.fn(), findFirst: jest.fn() },
     organizations: { findFirst: jest.fn() },
     public_users: { findFirst: jest.fn() },
+    access_grants: { findMany: async () => [] },
+    access_grant_revocations: { findMany: async () => [] },
     tenant_security_settings: { findUnique: jest.fn() },
     $queryRaw: jest.fn(),
     $executeRaw: jest.fn(),

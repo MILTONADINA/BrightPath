@@ -260,6 +260,8 @@ describe('Auth flow integration (contract tests)', () => {
       },
       // FR-014: the request snapshot also reads the tenant MFA policy, the
       // leaf school and the public user of the authenticated subject.
+      access_grants: { findMany: jest.fn().mockResolvedValue([]) },
+      access_grant_revocations: { findMany: jest.fn().mockResolvedValue([]) },
       tenant_security_settings: {
         findUnique: jest.fn().mockResolvedValue({ require_mfa: false }),
       },

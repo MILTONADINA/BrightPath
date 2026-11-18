@@ -80,6 +80,8 @@ function world(over: Partial<World> = {}) {
       findMany: seen('organizations.findMany', () => []),
     },
     schools: { findMany: seen('schools.findMany', () => []) },
+    access_grants: { findMany: jest.fn().mockResolvedValue([]) },
+    access_grant_revocations: { findMany: jest.fn().mockResolvedValue([]) },
     tenant_security_settings: {
       findUnique: seen('tenant_security_settings.findUnique', () => ({ require_mfa: state.requireMfa })),
     },

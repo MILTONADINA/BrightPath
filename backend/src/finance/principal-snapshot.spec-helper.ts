@@ -24,6 +24,9 @@ export function livePrincipalSnapshotReads(tenantId: string) {
         subscription_status: 'active',
       })),
     },
+    // OWNER-IDENTITY-001: role grants read for the MFA population; none by default.
+    access_grants: { findMany: jest.fn(async () => []) },
+    access_grant_revocations: { findMany: jest.fn(async () => []) },
     tenant_security_settings: {
       findUnique: jest.fn(async () => ({ require_mfa: false })),
     },

@@ -27,6 +27,9 @@ export function requestSnapshotPrisma(
       }),
     },
     organizations: { findFirst: async () => null },
+    // OWNER-IDENTITY-001: role grants read for the MFA population; none by default.
+    access_grants: { findMany: async () => [] },
+    access_grant_revocations: { findMany: async () => [] },
     tenant_security_settings: {
       findUnique: async () => ({ require_mfa: false }),
     },

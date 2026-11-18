@@ -1,5 +1,4 @@
 import {
-  ConflictException,
   ForbiddenException,
   Injectable,
   NotFoundException,
@@ -11,14 +10,9 @@ import {
   EstablishRecipientLinkDto,
   RecipientLinkPurpose,
 } from './dto/comm-recipient-link.dto';
-import {
-  ACTIVE_STATES,
-  auditRecipientLink,
-  establishDigest,
-  nextRecipientLinkEnd,
-  nextRecipientLinkState,
-} from './recipient-link-rules.helper';
+import { ACTIVE_STATES, establishDigest } from './recipient-link-rules.helper';
 import { establishRecipientLinkTx } from './recipient-link-establish.helper';
+import { changeRecipientLinkWithIntent } from './recipient-link-change.helper';
 
 /**
  * features/feature-09 FR-015 (BP-COMMS-RECIPIENT-LINK-001, BP-COMMS-RECIPIENT-LINK-AC-001).
@@ -90,43 +84,13 @@ export class RecipientLinkService {
     if (!row) throw new NotFoundException('Recipient relationship not found');
     await this.assertLearnerInScope(tenantId, row.learner_ref, scope);
 
-    const now = new Date();
-    const state = nextRecipientLinkState(dto.action, row.state);
-    if (!state) throw new ConflictException('RECIPIENT_LINK_STATE_REFUSED');
-    const effectiveTo = nextRecipientLinkEnd(
-      dto.action,
+    // FR-026: one intent per change; a repeat replays the first result.
+    return changeRecipientLinkWithIntent(this.prisma, {
+      tenantId,
+      actorId,
+      id,
       row,
-      dto.effective_to,
-      now,
-    );
-
-    return this.prisma.$transaction(async (tx) => {
-      const result = await tx.comm_recipient_relationships.updateMany({
-        where: { id, tenant_id: tenantId, version: dto.base_version },
-        data: {
-          state,
-          effective_to: effectiveTo,
-          version: { increment: 1 },
-          updated_at: now,
-        },
-      });
-      if (result.count !== 1) {
-        throw new ConflictException('RECIPIENT_LINK_VERSION_CONFLICT');
-      }
-      await auditRecipientLink(tx, {
-        tenantId,
-        actorId,
-        action: 'UPDATE',
-        resourceId: id,
-        changes: {
-          action: dto.action,
-          state,
-          version: dto.base_version + 1,
-        },
-      });
-      return tx.comm_recipient_relationships.findFirst({
-        where: { id, tenant_id: tenantId },
-      });
+      dto,
     });
   }
 

@@ -49,13 +49,35 @@ export const LMS_PARTITION_TABLES = {
   moderation: 'lms_moderation_partitions',
 } as const;
 
-const PROVENANCE_COLUMNS = [
-  'version_no',
-  'release_profile_version',
-  'actor_authority_version',
-  'operation_id',
-  'publication_version_no',
-];
+/**
+ * Provenance (FR-004) is two facts, both required: a column that versions the row
+ * itself, and a column that names the operation which wrote it. A version of
+ * something else (`policy_version`, `calendar_version`, `thresholds_version`), an
+ * actor (`created_by`), an opaque `*_ref`, a digest or a provider event id is
+ * neither.
+ */
+const ROW_VERSION_COLUMNS = ['version_no', 'row_version', 'version'];
+const isOperationColumn = (column: string): boolean =>
+  column === 'operation_id' ||
+  column === 'idempotency_key' ||
+  /(^|_)intent_id$/.test(column);
+
+/**
+ * Closed catalogue class CONTROL_PLANE (STRUCT-CLOSED-CLASS): exempt from the
+ * tenant/school scope columns only when the table is in this closed list, the
+ * migration that creates it declares the class in its header, and it carries no
+ * learner or principal column. RLS, a policy and provenance are still required.
+ */
+const CONTROL_PLANE_LMS_TABLES = new Set(['lms_measurement_evidence']);
+const LEARNER_OR_PRINCIPAL_COLUMN =
+  /(^|_)(learners?|students?|pupils?|principals?|users?|guardians?|parents?|enrol(l)?ments?|members?)(_|$)/;
+
+/** Moderation flags that are visibility state, not moderation evidence. */
+const MODERATION_STATE_COLUMNS = new Set([
+  'moderation_state',
+  'moderation_required',
+]);
+
 const PUBLICATION_TIME_COLUMNS = [
   'published_at',
   'available_at',
@@ -67,9 +89,44 @@ const PUBLICATION_TIME_COLUMNS = [
 interface TableModel {
   name: string;
   createdIn: string;
-  columns: Set<string>;
+  /** The leading comment block of the migration that created the table. */
+  header: string;
+  /** Column name → its definition text (lower case, after the name). */
+  columns: Map<string, string>;
+  /** Column name → table it references by foreign key. */
+  references: Map<string, string>;
   rls: boolean;
   policies: number;
+}
+
+/** The leading `--` comment block of a migration, joined into one line. */
+function migrationHeader(sql: string): string {
+  const lines: string[] = [];
+  for (const line of sql.split('\n')) {
+    const text = line.trim();
+    if (text === '') continue;
+    if (!text.startsWith('--')) break;
+    lines.push(text.replace(/^--+/, '').trim());
+  }
+  return lines.join(' ').replace(/\s+/g, ' ');
+}
+
+const REFERENCES = /references\s+(?:"?public"?\.)?"?(\w+)"?/i;
+const FOREIGN_KEY =
+  /foreign\s+key\s*\(\s*"?(\w+)"?\s*\)\s*references\s+(?:"?public"?\.)?"?(\w+)"?/gi;
+
+function recordForeignKeys(table: TableModel, text: string): void {
+  for (const fk of text.matchAll(FOREIGN_KEY)) {
+    table.references.set(fk[1].toLowerCase(), fk[2].toLowerCase());
+  }
+}
+
+function addColumn(table: TableModel, name: string, definition: string): void {
+  const column = name.replace(/"/g, '').toLowerCase();
+  const text = definition.trim().toLowerCase();
+  table.columns.set(column, text);
+  const inline = REFERENCES.exec(text);
+  if (inline) table.references.set(column, inline[1].toLowerCase());
 }
 
 const stripComments = (sql: string): string =>
@@ -113,6 +170,7 @@ function replay(chain: readonly LmsMigrationFile[]): {
   const tables = new Map<string, TableModel>();
   const touched = new Set<string>();
   for (const file of [...chain].sort((a, b) => a.name.localeCompare(b.name))) {
+    const header = migrationHeader(file.sql);
     const statements = stripDollarQuoted(stripComments(file.sql)).split(';');
     for (const raw of statements) {
       const statement = raw.trim();
@@ -122,20 +180,25 @@ function replay(chain: readonly LmsMigrationFile[]): {
         );
       if (create) {
         const name = create[1].toLowerCase();
-        const columns = new Set<string>();
-        for (const part of topLevelParts(createBody(statement) ?? '')) {
-          const text = part.trim();
-          if (text && !CONSTRAINT_START.test(text)) {
-            columns.add(text.split(/\s+/)[0].replace(/"/g, '').toLowerCase());
-          }
-        }
-        tables.set(name, {
+        const table: TableModel = {
           name,
           createdIn: file.name,
-          columns,
+          header,
+          columns: new Map(),
+          references: new Map(),
           rls: false,
           policies: 0,
-        });
+        };
+        for (const part of topLevelParts(createBody(statement) ?? '')) {
+          const text = part.trim();
+          if (!text) continue;
+          if (CONSTRAINT_START.test(text)) recordForeignKeys(table, text);
+          else {
+            const [column, ...rest] = text.split(/\s+/);
+            addColumn(table, column, rest.join(' '));
+          }
+        }
+        tables.set(name, table);
         continue;
       }
       const alter =
@@ -147,11 +210,12 @@ function replay(chain: readonly LmsMigrationFile[]): {
         if (!table) continue;
         if (/enable\s+row\s+level\s+security/i.test(alter[2])) table.rls = true;
         for (const add of alter[2].matchAll(
-          /add\s+column\s+(?:if\s+not\s+exists\s+)?"?(\w+)"?/gi,
+          /add\s+column\s+(?:if\s+not\s+exists\s+)?"?(\w+)"?([^,]*)/gi,
         )) {
-          table.columns.add(add[1].toLowerCase());
+          addColumn(table, add[1], add[2]);
           if (file.name > LMS_ADMISSION_CUTOFF) touched.add(table.name);
         }
+        recordForeignKeys(table, alter[2]);
         continue;
       }
       const policy =
@@ -189,27 +253,63 @@ export function protectedPartitionFor(column: string): string | null {
   }
   if (/accommodations?/.test(column)) return LMS_PARTITION_TABLES.accommodation;
   if (/research/.test(column)) return LMS_PARTITION_TABLES.research;
-  if (/moderation/.test(column)) return LMS_PARTITION_TABLES.moderation;
+  if (MODERATION_STATE_COLUMNS.has(column)) return null;
+  if (/moderat/.test(column)) return LMS_PARTITION_TABLES.moderation;
   return null;
+}
+
+/**
+ * A protected column that is only a pointer into its partition stays on the row:
+ * a `*_ref` / `*_id` / `*_version_id` column typed uuid, or a foreign key to that
+ * partition table. A text or jsonb "reference" can carry the payload itself, so it
+ * is refused. An answer-key pointer is never exempt (the name is the key).
+ */
+function isPartitionPointer(
+  table: TableModel,
+  column: string,
+  partition: string,
+): boolean {
+  if (partition === LMS_PARTITION_TABLES.answer_key) return false;
+  if (!/(_ref|_id|_version_id)$/.test(column)) return false;
+  const type = (table.columns.get(column) ?? '').split(/[\s(]/)[0];
+  return type === 'uuid' || table.references.get(column) === partition;
+}
+
+/** Closed-class CONTROL_PLANE exemption from scope columns; see CONTROL_PLANE_LMS_TABLES. */
+function controlPlaneFindings(table: TableModel): string[] | null {
+  if (!CONTROL_PLANE_LMS_TABLES.has(table.name)) return null;
+  const declared = new RegExp(
+    `\\b${table.name}\\b.{0,160}?closed catalogue class\\s+CONTROL_PLANE\\b`,
+    'i',
+  ).test(table.header);
+  if (!declared) return null;
+  const learner = [...table.columns.keys()].filter((column) =>
+    LEARNER_OR_PRINCIPAL_COLUMN.test(column),
+  );
+  return learner.map((column) => `control-plane:learner-column:${column}`);
 }
 
 /** Evaluate one new aggregate; returns the names of everything missing. */
 function missingFor(table: TableModel): string[] {
   const missing: string[] = [];
-  for (const scope of ['tenant_id', 'organization_id']) {
-    if (!table.columns.has(scope)) missing.push(`scope:${scope}`);
+  const controlPlane = controlPlaneFindings(table);
+  if (controlPlane === null || controlPlane.length > 0) {
+    for (const scope of ['tenant_id', 'organization_id']) {
+      if (!table.columns.has(scope)) missing.push(`scope:${scope}`);
+    }
+    missing.push(...(controlPlane ?? []));
   }
   if (!table.rls) missing.push('rls');
   if (table.policies === 0) missing.push('policy');
-  if (!PROVENANCE_COLUMNS.some((column) => table.columns.has(column))) {
-    missing.push('provenance');
-  }
+  const versioned = ROW_VERSION_COLUMNS.some((column) =>
+    table.columns.has(column),
+  );
+  const operation = [...table.columns.keys()].some(isOperationColumn);
+  if (!versioned || !operation) missing.push('provenance');
   const timeAuthority = PUBLICATION_TIME_COLUMNS.some((column) =>
     table.columns.has(column),
   );
-  if (timeAuthority && !table.columns.has('version_no')) {
-    missing.push('timestamp-authority');
-  }
+  if (timeAuthority && !versioned) missing.push('timestamp-authority');
   return missing;
 }
 
@@ -228,9 +328,11 @@ export function admitLmsMigrations(
     const created = table.createdIn > LMS_ADMISSION_CUTOFF;
     const missing = created ? missingFor(table) : [];
     if (created || touched.has(table.name)) {
-      for (const column of table.columns) {
+      for (const column of table.columns.keys()) {
         const partition = protectedPartitionFor(column);
-        if (partition) missing.push(`partition:${partition}`);
+        if (partition && !isPartitionPointer(table, column, partition)) {
+          missing.push(`partition:${partition}`);
+        }
       }
     }
     if (missing.length > 0) findings.push({ table: table.name, missing });

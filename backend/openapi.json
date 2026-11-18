@@ -218404,6 +218404,11 @@
       "ChangeRecipientLinkDto": {
         "type": "object",
         "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Idempotency key for this change (FR-026)",
+            "format": "uuid"
+          },
           "base_version": {
             "type": "number",
             "maximum": 2147483647,
@@ -218424,6 +218429,7 @@
           }
         },
         "required": [
+          "intent_id",
           "base_version",
           "action"
         ]
@@ -218500,6 +218506,11 @@
       "LiftUserBlockDto": {
         "type": "object",
         "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Idempotency key for this lift (FR-026)",
+            "format": "uuid"
+          },
           "base_version": {
             "type": "number",
             "maximum": 2147483647,
@@ -218508,6 +218519,7 @@
           }
         },
         "required": [
+          "intent_id",
           "base_version"
         ]
       },
@@ -218764,6 +218776,11 @@
       "CreateLocaleTemplateDto": {
         "type": "object",
         "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Idempotency intent id (FR-026)"
+          },
           "language_code": {
             "type": "string",
             "example": "ar",
@@ -218786,6 +218803,7 @@
           }
         },
         "required": [
+          "intent_id",
           "language_code",
           "template_key",
           "body_text"

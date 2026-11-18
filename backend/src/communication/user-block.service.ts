@@ -21,6 +21,7 @@ import {
   blockDigest,
   refuseConcurrentBlock,
 } from './user-block-rules.helper';
+import { liftUserBlockWithIntent } from './user-block-lift.helper';
 
 interface UserBlockRow {
   id: string;
@@ -132,7 +133,7 @@ export class UserBlockService {
     }
   }
 
-  /** Lift the caller's own block. Compare-and-set on version; no effect on others. */
+  /** Lift the caller's own block. Compare-and-set on version, idempotent by intent_id. */
   async lift(
     tenantId: string,
     actorId: string,
@@ -151,36 +152,14 @@ export class UserBlockService {
       where: { id, tenant_id: tenantId, blocker_id: actorId },
     });
     if (!row) throw new NotFoundException('USER_BLOCK_NOT_FOUND');
-    if (row.state !== 'active') {
-      throw new ConflictException('USER_BLOCK_NOT_ACTIVE');
-    }
-    const now = new Date();
-    return this.prisma.$transaction(async (tx) => {
-      const result = await tx.comm_user_blocks.updateMany({
-        where: {
-          id,
-          tenant_id: tenantId,
-          blocker_id: actorId,
-          state: 'active',
-          version: dto.base_version,
-        },
-        data: { state: 'lifted', version: { increment: 1 }, updated_at: now },
-      });
-      if (result.count !== 1) {
-        throw new ConflictException('USER_BLOCK_VERSION_CONFLICT');
-      }
-      await auditUserBlock(tx, {
-        tenantId,
-        actorId,
-        action: 'UPDATE',
-        resourceId: id,
-        changes: { state: 'lifted', version: dto.base_version + 1 },
-      });
-      const lifted = await tx.comm_user_blocks.findFirst({
-        where: { id, tenant_id: tenantId, blocker_id: actorId },
-      });
-      if (!lifted) throw new NotFoundException('USER_BLOCK_NOT_FOUND');
-      return toResponse(lifted);
+    // FR-026: one intent per lift; a repeat replays the first result.
+    const lifted = await liftUserBlockWithIntent(this.prisma, {
+      tenantId,
+      actorId,
+      id,
+      state: row.state,
+      dto,
     });
+    return toResponse(lifted);
   }
 }

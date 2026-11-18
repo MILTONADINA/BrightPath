@@ -19,6 +19,7 @@ import {
   LocaleTemplateResultDto,
   RenderedTemplateDto,
 } from './dto/communication-locale.dto';
+import { recordLocaleTemplateWithIntent } from './communication-locale-template.helper';
 
 /**
  * Language enablement and reviewed template text (features/feature-09 FR-005,
@@ -39,16 +40,13 @@ export class CommunicationLocaleService {
     dto: CreateLocaleTemplateDto,
   ): Promise<LocaleTemplateResultDto> {
     try {
-      const row = await this.prisma.communication_locale_templates.create({
-        data: {
-          tenant_id: tenantId,
-          language_code: dto.language_code,
-          template_key: dto.template_key,
-          body_text: dto.body_text,
-          author_id: reviewerId,
-          reviewed_by: reviewerId,
-        },
-      });
+      // FR-026: one intent per template; a repeat replays the first result.
+      const row = await recordLocaleTemplateWithIntent(
+        this.prisma,
+        tenantId,
+        reviewerId,
+        dto,
+      );
       return {
         id: row.id,
         language_code: row.language_code,

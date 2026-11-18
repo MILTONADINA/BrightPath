@@ -100,6 +100,17 @@ export async function idempotentPost<T>(
   return data;
 }
 
+/** PATCH counterpart of {@link idempotentPost}: same intent_id / Idempotency-Key binding. */
+export async function idempotentPatch<T>(
+  path: string,
+  body: { intent_id: string } & Record<string, unknown>,
+): Promise<T> {
+  const { data } = await backendApi.patch<T>(path, body, {
+    headers: { 'Idempotency-Key': body.intent_id },
+  });
+  return data;
+}
+
 /**
  * The caller's communication capabilities for one school. The projection route
  * is requested from the integrator (wiring.md); until it answers, or on any
@@ -188,14 +199,17 @@ export function blockUser(input: {
   return idempotentPost<UserBlock>('/communication/user-blocks', { ...input });
 }
 
-/** PATCH /communication/user-blocks/:id: lift the caller's own block (CAS). */
-export async function liftUserBlock(
+/**
+ * PATCH /communication/user-blocks/:id: lift the caller's own block (CAS). One
+ * intent_id per lift (FR-026); a retry of the same lift reuses it and replays.
+ */
+export function liftUserBlock(
   blockId: string,
   baseVersion: number,
+  intentId: string,
 ): Promise<UserBlock> {
-  const { data } = await backendApi.patch<UserBlock>(
-    `/communication/user-blocks/${blockId}`,
-    { base_version: baseVersion },
-  );
-  return data;
+  return idempotentPatch<UserBlock>(`/communication/user-blocks/${blockId}`, {
+    intent_id: intentId,
+    base_version: baseVersion,
+  });
 }

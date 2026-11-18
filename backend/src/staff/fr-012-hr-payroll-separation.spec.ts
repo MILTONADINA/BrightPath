@@ -1,13 +1,22 @@
 import { readdirSync, readFileSync, statSync } from 'fs';
 import { join, resolve } from 'path';
 import { ConfigModule } from '@nestjs/config';
-import { PATH_METADATA } from '@nestjs/common/constants';
+import { GUARDS_METADATA, PATH_METADATA } from '@nestjs/common/constants';
 import { QUEUE_NAMES } from '../queues/queue.constants';
 import {
   HR_FAMILY_STATUS,
   PAYROLL_FAMILY_STATUS,
   payrollFamilyEnabled,
 } from '../common/graph-employment-relationships-policy-helper';
+import {
+  DenyAllPayrollGrantSource,
+  PAYROLL_GRANT_SOURCE,
+  PayrollCapabilityGuard,
+} from './payroll/payroll-capability.guard';
+import {
+  DENY_ALL_WORK_LEAVE_GRANTS,
+  WORK_LEAVE_GRANTS,
+} from '../common/capabilities/work-and-leave.capabilities';
 
 /**
  * FR-012 (BP-BLUEPRINT-0216-001 / BP-BLUEPRINT-0216-AC-001), Test Coverage Map
@@ -79,6 +88,35 @@ function reachableControllers(root: Ctor): Set<Ctor> {
   }
   return controllers;
 }
+
+/** Every provider registered by a module reachable from root (static and dynamic). */
+function reachableProviders(root: Ctor): unknown[] {
+  const seen = new Set<unknown>();
+  const providers: unknown[] = [];
+  const queue: unknown[] = [root];
+  while (queue.length > 0) {
+    let entry = queue.shift();
+    if (!entry || entry instanceof Promise) continue;
+    if (typeof entry === 'object' && 'forwardRef' in entry) {
+      entry = (entry as { forwardRef: () => unknown }).forwardRef();
+    }
+    const dynamic = typeof entry === 'object' ? (entry as { module?: Ctor; providers?: unknown[]; imports?: unknown[] }) : null;
+    const mod = (typeof entry === 'function' ? entry : dynamic?.module) as Ctor | undefined;
+    providers.push(...(dynamic?.providers ?? []));
+    queue.push(...(dynamic?.imports ?? []));
+    if (!mod || seen.has(mod)) continue;
+    seen.add(mod);
+    providers.push(...((Reflect.getMetadata('providers', mod) as unknown[] | undefined) ?? []));
+    queue.push(...((Reflect.getMetadata('imports', mod) as unknown[] | undefined) ?? []));
+  }
+  return providers;
+}
+
+const bindingsOf = (providers: unknown[], token: symbol) =>
+  providers.filter(
+    (p): p is { provide: symbol; useClass?: unknown; useValue?: unknown; useFactory?: unknown; useExisting?: unknown } =>
+      !!p && typeof p === 'object' && (p as { provide?: unknown }).provide === token,
+  );
 
 function asPaths(value: unknown): string[] {
   if (value === undefined || value === null) return [];
@@ -201,5 +239,33 @@ describe('FR-012 BP-BLUEPRINT-0216-001 HR and payroll remain separate families',
     const spec = readFileSync(join(REPO_ROOT, 'docs/product/PRODUCT_SPEC.md'), 'utf8');
     expect(spec).toMatch(/\|\s*`BP-HR-001`\s*\|/);
     expect(spec).toMatch(/\|\s*`BP-PAYROLL-001`\s*\|/);
+  });
+});
+
+describe('GBFIX-F7 payroll ships disabled: deny-all grants and class-level capability guard', () => {
+  it('GBFIX-F7-deny-all-providers: the only production grant providers are DenyAllPayrollGrantSource and DENY_ALL_WORK_LEAVE_GRANTS', async () => {
+    const providers = reachableProviders(AppModule as Ctor);
+    expect(providers.length).toBeGreaterThan(20);
+    const payroll = bindingsOf(providers, PAYROLL_GRANT_SOURCE);
+    expect(payroll).toEqual([{ provide: PAYROLL_GRANT_SOURCE, useClass: DenyAllPayrollGrantSource }]);
+    const workLeave = bindingsOf(providers, WORK_LEAVE_GRANTS);
+    expect(workLeave).toEqual([{ provide: WORK_LEAVE_GRANTS, useValue: DENY_ALL_WORK_LEAVE_GRANTS }]);
+    // And they grant nothing.
+    await expect(
+      new DenyAllPayrollGrantSource().schoolsHolding(),
+    ).resolves.toEqual([]);
+    await expect(
+      DENY_ALL_WORK_LEAVE_GRANTS.scopeFor('t', 'u', 'employment.terms.read'),
+    ).resolves.toBeNull();
+  });
+
+  it('GBFIX-F7-class-guard: every Payroll* controller carries PayrollCapabilityGuard at class level', () => {
+    const payroll = [...reachableControllers(AppModule as Ctor)].filter((c) => c.name.startsWith('Payroll'));
+    expect(payroll.length).toBeGreaterThanOrEqual(10);
+    const unguarded = payroll.filter((controller) => {
+      const guards = (Reflect.getMetadata(GUARDS_METADATA, controller) as unknown[] | undefined) ?? [];
+      return !guards.includes(PayrollCapabilityGuard);
+    });
+    expect(unguarded.map((c) => c.name)).toEqual([]);
   });
 });

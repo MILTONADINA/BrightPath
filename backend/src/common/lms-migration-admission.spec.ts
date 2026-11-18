@@ -108,6 +108,7 @@ describe('lms migration admission (US-66.2 / FR-004)', () => {
           tenant_id uuid NOT NULL,
           organization_id uuid NOT NULL,
           version_no integer NOT NULL,
+          operation_id uuid NOT NULL,
           key_partition_ref uuid
         );
         ALTER TABLE public.lms_quiz_attempts ENABLE ROW LEVEL SECURITY;
@@ -133,9 +134,13 @@ describe('lms migration admission (US-66.2 / FR-004)', () => {
           FOR ALL TO anon USING (false);
       `),
     );
-    expect(result.findings).toEqual([
-      { table: 'lms_release_windows', missing: ['timestamp-authority'] },
-    ]);
+    // operation_id alone is half of FR-004 provenance; the row has no version.
+    expect(
+      result.findings.find((f) => f.table === 'lms_release_windows'),
+    ).toEqual({
+      table: 'lms_release_windows',
+      missing: ['provenance', 'timestamp-authority'],
+    });
   });
 
   it('FR-004: a later migration that adds a protected column to an existing LMS table is refused', () => {

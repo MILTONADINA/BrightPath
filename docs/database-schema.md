@@ -383,3 +383,19 @@ by trigger, append-only except the attempt state projection):
 `lms_attempt_versions` (exactly-one-payload CHECK), `lms_submission_receipts`,
 `lms_lateness_facts` (no penalty column) and `lms_lateness_consequences`.
 
+
+## Closed catalogue class CONTROL_PLANE: `lms_measurement_evidence` (feature 69)
+
+Migration `20261110124430_69_lms_offline_experience.sql`. `lms_measurement_evidence` has no
+`tenant_id` or `organization_id`: it is the closed catalogue class `CONTROL_PLANE`
+(STRUCT-CLOSED-CLASS, decided 2026-10-09). Owner: release tooling. Scope is server-derived from
+`profile_id` (the release profile); no tenant route writes it; RLS is on and deny-by-default for
+tenant roles; rows are append-only and never contain learner or principal data.
+
+The LMS migration admission gate (`backend/src/lms/lms-migration-admission.helper.ts`, FR-004)
+exempts this table from the scope columns only while (a) its name is in the gate's closed
+CONTROL_PLANE list, (b) the creating migration's header declares
+`lms_measurement_evidence … closed catalogue class CONTROL_PLANE`, and (c) it carries no learner or
+principal column (`learner_*`, `student_*`, `principal_*`, `user_*`, `guardian_*`, `parent_*`,
+`enrolment_*`, `member_*`). RLS, a policy and provenance (a row version plus an operation column)
+are still required; the table currently lacks provenance, so the gate still refuses it.

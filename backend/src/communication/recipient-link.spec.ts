@@ -1,3 +1,4 @@
+import { fakeCommIntents, nextIntent } from './comm-mutation-intent.spec-helper';
 import { ConflictException, ForbiddenException } from '@nestjs/common';
 import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
 import { RecipientLinkService } from './recipient-link.service';
@@ -106,6 +107,7 @@ function harness(options: { rows?: Row[]; learnerInScope?: boolean } = {}) {
     $queryRaw: jest.fn(async () => [{ id: LEARNER }]),
     comm_recipient_relationships: comm,
     audit_logs: { create: jest.fn() },
+    comm_mutation_intents: fakeCommIntents(),
   };
   const prisma = {
     $transaction: jest.fn(async (fn: (client: typeof tx) => unknown) => fn(tx)),
@@ -199,6 +201,7 @@ describe('BP-COMMS-RECIPIENT-LINK-AC-001: a stored address or guardian link cann
     const { service, rows } = harness({ rows: [baseRow()] });
 
     await service.change(TENANT, ACTOR, ALL_SCHOOLS, LINK_ID, {
+      intent_id: nextIntent(),
       base_version: 1,
       action: 'revoke',
     });
@@ -216,6 +219,7 @@ describe('BP-COMMS-RECIPIENT-LINK-AC-001: a stored address or guardian link cann
     ).toBe(false);
     await expect(
       service.change(TENANT, ACTOR, ALL_SCHOOLS, LINK_ID, {
+        intent_id: nextIntent(),
         base_version: 2,
         action: 'dispute',
       }),
@@ -226,6 +230,7 @@ describe('BP-COMMS-RECIPIENT-LINK-AC-001: a stored address or guardian link cann
     const { service } = harness({ rows: [baseRow()] });
 
     await service.change(TENANT, ACTOR, ALL_SCHOOLS, LINK_ID, {
+      intent_id: nextIntent(),
       base_version: 1,
       action: 'dispute',
     });
@@ -248,6 +253,7 @@ describe('BP-COMMS-RECIPIENT-LINK-AC-001: a stored address or guardian link cann
 
     await expect(
       service.change(TENANT, ACTOR, ALL_SCHOOLS, LINK_ID, {
+        intent_id: nextIntent(),
         base_version: 1,
         action: 'narrow',
         effective_to: '2026-07-01T00:00:00.000Z',
@@ -255,6 +261,7 @@ describe('BP-COMMS-RECIPIENT-LINK-AC-001: a stored address or guardian link cann
     ).rejects.toThrow('RECIPIENT_LINK_NARROW_OUTSIDE_INTERVAL');
 
     await service.change(TENANT, ACTOR, ALL_SCHOOLS, LINK_ID, {
+      intent_id: nextIntent(),
       base_version: 1,
       action: 'narrow',
       effective_to: '2026-03-01T00:00:00.000Z',
@@ -268,6 +275,7 @@ describe('BP-COMMS-RECIPIENT-LINK-AC-001: a stored address or guardian link cann
 
     await expect(
       service.change(TENANT, ACTOR, ALL_SCHOOLS, LINK_ID, {
+        intent_id: nextIntent(),
         base_version: 2,
         action: 'dispute',
       }),

@@ -15,6 +15,7 @@ import {
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
+  ApiResponse,
   ApiTags,
   ApiTooManyRequestsResponse,
   ApiUnauthorizedResponse,
@@ -100,7 +101,8 @@ export class AlumniDirectoryMentorshipController {
   @HttpCode(202)
   @AlumniDmOperation('ALUMNI_DIRECTORY_EXPORT')
   @ApiOperation({ summary: 'Export under the same policy (disabled: OWNER-EXPORT-001)' })
-  async export(@Req() req: Request, @Body() _body: AlumniDirectoryExportDto) {
+  @ApiResponse({ status: 404, description: 'RELEASE.OPERATION.DISABLED: no exports in release 1 (OWNER-EXPORT-001); nothing is exported' })
+  async export(@Req() req: Request, @Body() _body: AlumniDirectoryExportDto): Promise<never> {
     await this.scope.resolve(req, 'alumni.directory.export');
     return this.directory.export();
   }

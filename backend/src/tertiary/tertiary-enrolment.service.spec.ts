@@ -2,6 +2,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
+import { Prisma } from '@prisma/client';
 import { ErrorCode } from '../common/errors/error-codes';
 import { TertiaryEnrolDto } from './dto/tertiary-enrolment.dto';
 import { tertiaryClock } from './tertiary-db.helper';
@@ -330,5 +331,78 @@ describe('FR-007 / US-84.6 BP-BLUEPRINT-0547-001: server-allocated, non-secret a
       );
       expect(source).not.toMatch(/admission_number|admissionNumber/);
     }
+  });
+
+  describe('allocation races and unusable formats', () => {
+    beforeEach(() => jest.spyOn(tertiaryClock, 'now').mockReturnValue(NOW));
+    afterEach(() => jest.restoreAllMocks());
+    const unique = () => new Prisma.PrismaClientKnownRequestError('dup', { code: 'P2002', clientVersion: 'x' });
+    const alloc = (s: ReturnType<typeof setup>, id: string, n = 1) =>
+      s.identifiers.allocateFor(s.w.actor, id, { organization_id: SCHOOL, intent_id: `intent-alloc-r${n}` });
+
+    it('refuses an unusable admission number format policy and allocates nothing', async () => {
+      const s = setup(['programme', 'fee', 'accommodation']);
+      const first = await s.enrol(s.seedCase(1), 1);
+      s.w.seedPolicy('admission_number_format', { not: 'a format' } as never);
+      await expect(alloc(s, first.id)).rejects.toMatchObject({
+        response: { code: ErrorCode.TERTIARY_POLICY_INVALID, details: { policy: 'admission_number_format' } },
+      });
+      expect(s.w.db.rows('tertiary_admission_identifiers')).toHaveLength(0);
+    });
+
+    /** The memory client is a Proxy, so overrides wrap it rather than spy on it. */
+    const wrap = (base: object, over: Record<string, unknown>): never =>
+      new Proxy({}, { get: (_t, n: string) => (n in over ? over[n] : (base as Record<string, unknown>)[n]) }) as never;
+    const withPrisma = (s: ReturnType<typeof setup>, over: Record<string, unknown>) =>
+      new TertiaryIdentifierService(wrap(s.w.prisma, over), s.w.audit as never);
+    const allocWith = (svc: TertiaryIdentifierService, s: ReturnType<typeof setup>, id: string, n: number) =>
+      svc.allocateFor(s.w.actor, id, { organization_id: SCHOOL, intent_id: `intent-alloc-w${n}` });
+
+    it('a lost unique race with no stored identifier is a state conflict; any other error propagates', async () => {
+      const s = setup(['programme', 'fee', 'accommodation']);
+      const first = await s.enrol(s.seedCase(1), 1);
+      s.w.seedPolicy('admission_number_format');
+      const tx = jest.fn().mockRejectedValueOnce(unique());
+      const svc = withPrisma(s, { $transaction: tx });
+      await expect(allocWith(svc, s, first.id, 1)).rejects.toMatchObject(code(ErrorCode.TERTIARY_STATE_CONFLICT));
+      const boom = new Error('db down');
+      tx.mockRejectedValueOnce(boom);
+      await expect(allocWith(svc, s, first.id, 2)).rejects.toBe(boom);
+      expect(s.w.db.rows('tertiary_admission_identifiers')).toHaveLength(0);
+    });
+
+    it('a lost unique race whose winner stored the identifier replays it', async () => {
+      const s = setup(['programme', 'fee', 'accommodation']);
+      const first = await s.enrol(s.seedCase(1), 1);
+      s.w.seedPolicy('admission_number_format');
+      const winner = await alloc(s, first.id);
+      const real = s.w.prisma.tertiary_admission_identifiers;
+      const findFirst = jest.fn().mockResolvedValueOnce(null).mockImplementation((a: never) => real.findFirst(a));
+      const svc = withPrisma(s, {
+        tertiary_admission_identifiers: wrap(real, { findFirst }),
+        $transaction: jest.fn().mockRejectedValueOnce(unique()),
+      });
+      await expect(allocWith(svc, s, first.id, 2)).resolves.toMatchObject({ admission_number: winner.admission_number, replayed: true });
+      expect(findFirst).toHaveBeenCalledTimes(2);
+    });
+
+    it('a racing sequence-row create re-reads the winner and keeps numbering gap-free', async () => {
+      const s = setup(['programme', 'fee', 'accommodation']);
+      const a = await s.enrol(s.seedCase(1), 1);
+      const b = await s.enrol(s.seedCase(2), 2);
+      const c = await s.enrol(s.seedCase(3), 3);
+      s.w.seedPolicy('admission_number_format');
+      await alloc(s, a.id);
+      const real = s.w.prisma.tertiary_admission_sequences;
+      const findFirst = jest.fn().mockResolvedValueOnce(null).mockImplementation((x: never) => real.findFirst(x));
+      const create = jest.fn().mockRejectedValueOnce(unique());
+      const svc = withPrisma(s, { tertiary_admission_sequences: wrap(real, { findFirst, create }) });
+      await expect(allocWith(svc, s, b.id, 2)).resolves.toMatchObject({ admission_number: 'ABC/2026/000002' });
+      expect(create).toHaveBeenCalledTimes(1);
+      const boom = new Error('db down');
+      findFirst.mockResolvedValueOnce(null);
+      create.mockRejectedValueOnce(boom);
+      await expect(allocWith(svc, s, c.id, 3)).rejects.toBe(boom);
+    });
   });
 });

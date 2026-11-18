@@ -23,12 +23,18 @@ import {
   scrubUserAgents,
 } from './log-redaction-patterns.helper';
 import { scrubPhoneNumbers } from './pii-mask.util';
+import { RunAnchoredPattern, charClass } from './run-anchored-pattern.helper';
 import { redactSecrets } from './security-secret-hygiene.helper';
 import { configuredSecretValues } from '../config/validated-secrets';
 
 const BEARER_CREDENTIAL = /\bBearer\s+[A-Za-z0-9._~+/=-]+/gi;
 const JWT_SHAPED = /\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/g;
-const EMAIL_ADDRESS = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
+// Linear-time global replace (SEC-F18, CWE-1333): as a plain global pattern
+// this rescans a long letter run with no `@` from every offset (quadratic).
+const EMAIL_ADDRESS = new RunAnchoredPattern(
+  /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g,
+  charClass(/[A-Za-z0-9._%+-]/),
+);
 // Opaque secrets carried in a URL (`?token=`, `#access_token=`). The key must
 // follow `?`, `&`, `#` or `;` so ordinary prose such as `token=...` is left to
 // the JWT rule, and the value runs to the next delimiter.

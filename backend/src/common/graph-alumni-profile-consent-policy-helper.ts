@@ -322,7 +322,19 @@ const BIDI_CONTROL = /[‪-‮⁦-⁩]/;
 // C0 controls except tab, newline and carriage return.
 // eslint-disable-next-line no-control-regex
 const CONTROL = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/;
-const MARKUP = /<[^>]*>|<\s*\/?\s*[a-z!?]/i;
+// Same accept set as /<[^>]*>|<\s*\/?\s*[a-z!?]/i in linear time: the first
+// branch holds exactly when some `<` has a `>` after it, and `\s*(?:\/\s*)?`
+// cannot split one whitespace run two ways (CWE-1333, SEC-F19 sibling).
+const MARKUP_TAG_START = /<\s*(?:\/\s*)?[a-z!?]/i;
+const MARKUP = {
+  test: (value: string): boolean => {
+    const open = value.indexOf('<');
+    return (
+      open !== -1 &&
+      (value.lastIndexOf('>') > open || MARKUP_TAG_START.test(value))
+    );
+  },
+};
 const ACTIVE_SCHEME = /\b(?:javascript|vbscript|data)\s*:/i;
 
 /** FR-013: hostile markup, active schemes and control characters are refused. */

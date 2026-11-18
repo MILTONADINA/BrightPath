@@ -740,6 +740,43 @@ resources:
                         return string.sub(path, 1, string.len(FUNCTIONS_PREFIX)) == FUNCTIONS_PREFIX
                       end
 
+                      -- BrightPath local patch (SEC-F9, CWE-1333): returns the value the upstream loop
+                      -- `for key, value in string.gmatch(query, "([^&]+)=([^&]*)")` stopped at (the
+                      -- first pair whose key is "apikey" with a non-empty value), in linear time. That
+                      -- pattern backtracks over every start offset of a long '&'-free, '='-free query,
+                      -- which is quadratic. Per '&'-separated segment it matched the key up to the
+                      -- segment's last '=' at position 2 or later, so that is what is computed here,
+                      -- with plain finds inside the segment only.
+                      local function query_apikey(query)
+                        local len = string.len(query)
+                        local pos = 1
+                        while pos <= len do
+                          local amp = string.find(query, "&", pos, true)
+                          local segment = string.sub(query, pos, amp and (amp - 1) or len)
+                          local eq = nil
+                          local from = 2
+                          while true do
+                            local found = string.find(segment, "=", from, true)
+                            if found == nil then
+                              break
+                            end
+                            eq = found
+                            from = found + 1
+                          end
+                          if eq ~= nil and string.sub(segment, 1, eq - 1) == "apikey" then
+                            local value = string.sub(segment, eq + 1)
+                            if value ~= "" then
+                              return value
+                            end
+                          end
+                          if amp == nil then
+                            break
+                          end
+                          pos = amp + 1
+                        end
+                        return nil
+                      end
+
                       function envoy_on_request(request_handle)
                         local headers = request_handle:headers()
                         if is_functions_request(request_handle, headers) then
@@ -756,12 +793,9 @@ resources:
                           return
                         end
 
-                        local query = string.sub(path, query_start + 1)
-                        for key, value in string.gmatch(query, "([^&]+)=([^&]*)") do
-                          if key == "apikey" and value ~= "" then
-                            headers:add("apikey", value)
-                            return
-                          end
+                        local value = query_apikey(string.sub(path, query_start + 1))
+                        if value ~= nil then
+                          headers:add("apikey", value)
                         end
                       end
 
@@ -885,6 +919,43 @@ resources:
                         return nil
                       end
 
+                      -- BrightPath local patch (SEC-F9, CWE-1333): returns the value the upstream loop
+                      -- `for key, value in string.gmatch(query, "([^&]+)=([^&]*)")` stopped at (the
+                      -- first pair whose key is "apikey" with a non-empty value), in linear time. That
+                      -- pattern backtracks over every start offset of a long '&'-free, '='-free query,
+                      -- which is quadratic. Per '&'-separated segment it matched the key up to the
+                      -- segment's last '=' at position 2 or later, so that is what is computed here,
+                      -- with plain finds inside the segment only.
+                      local function query_apikey(query)
+                        local len = string.len(query)
+                        local pos = 1
+                        while pos <= len do
+                          local amp = string.find(query, "&", pos, true)
+                          local segment = string.sub(query, pos, amp and (amp - 1) or len)
+                          local eq = nil
+                          local from = 2
+                          while true do
+                            local found = string.find(segment, "=", from, true)
+                            if found == nil then
+                              break
+                            end
+                            eq = found
+                            from = found + 1
+                          end
+                          if eq ~= nil and string.sub(segment, 1, eq - 1) == "apikey" then
+                            local value = string.sub(segment, eq + 1)
+                            if value ~= "" then
+                              return value
+                            end
+                          end
+                          if amp == nil then
+                            break
+                          end
+                          pos = amp + 1
+                        end
+                        return nil
+                      end
+
                       local function extract_query_apikey(path)
                         if path == nil or path == "" then
                           return nil
@@ -895,14 +966,7 @@ resources:
                           return nil
                         end
 
-                        local query = string.sub(path, query_start + 1)
-                        for key, value in string.gmatch(query, "([^&]+)=([^&]*)") do
-                          if key == "apikey" and value ~= "" then
-                            return value
-                          end
-                        end
-
-                        return nil
+                        return query_apikey(string.sub(path, query_start + 1))
                       end
 
                       local function replace_query_apikey(path, new_value)
@@ -921,7 +985,17 @@ resources:
                         local replaced = false
 
                         for part in string.gmatch(query, "([^&]+)") do
-                          local key, value = string.match(part, "([^=]+)=(.*)")
+                          -- Linear form of string.match(part, "([^=]+)=(.*)"), which backtracks
+                          -- quadratically over a long part with no '=' (SEC-F9): the key is the
+                          -- first run of non-'=' characters, when an '=' follows it.
+                          local key = nil
+                          local key_start = string.find(part, "[^=]")
+                          if key_start ~= nil then
+                            local eq = string.find(part, "=", key_start, true)
+                            if eq ~= nil then
+                              key = string.sub(part, key_start, eq - 1)
+                            end
+                          end
                           if key == "apikey" then
                             part = key .. "=" .. new_value
                             replaced = true

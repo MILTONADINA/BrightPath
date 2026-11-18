@@ -9,6 +9,10 @@
  * never through an HTTP route: removing a provider key is the kill switch
  * (LB-26). An approval for one inventory kind is never borrowed by another.
  */
+import {
+  RunAnchoredPattern,
+  charClass,
+} from '../common/run-anchored-pattern.helper';
 
 export const TELEMETRY_KINDS = [
   'OPERATIONAL',
@@ -180,7 +184,11 @@ const SECRET_PATTERNS: readonly RegExp[] = [
   /\b(password|passwd|secret|api[_-]?key|token|otp|recovery[_-]?code)\s*[:=]\s*\S+/gi,
 ];
 const PII_PATTERNS: readonly RegExp[] = [
-  /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, // email
+  // email; linear-time replace (SEC-F18 sibling, CWE-1333)
+  new RunAnchoredPattern(
+    /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g,
+    charClass(/[A-Za-z0-9._%+-]/),
+  ),
   /\+?\d[\d\s().-]{7,}\d/g, // phone-like
   /\b\d{1,3}(\.\d{1,3}){3}\b/g, // IPv4
 ];

@@ -46,15 +46,43 @@ export const MAX_SETTINGS_DEPTH = 8;
 export const MAX_SETTINGS_ENTRIES = 2000;
 
 const CONTACT_TERMS: ReadonlySet<string> = new Set([
-  'phone', 'phones', 'msisdn', 'mobile', 'tel', 'telephone', 'dial',
-  'address', 'addresses', 'postal', 'postcode', 'zip', 'zipcode',
-  'name', 'names', 'surname', 'contact', 'contacts',
+  'phone',
+  'phones',
+  'msisdn',
+  'mobile',
+  'tel',
+  'telephone',
+  'dial',
+  'address',
+  'addresses',
+  'postal',
+  'postcode',
+  'zip',
+  'zipcode',
+  'name',
+  'names',
+  'surname',
+  'contact',
+  'contacts',
 ]);
 
 const RULE_TERMS: ReadonlySet<string> = new Set([
-  'regex', 'regexp', 'regexes', 'pattern', 'patterns', 'mask', 'masks',
-  'format', 'formats', 'rule', 'rules', 'validation', 'validations',
-  'validator', 'validators', 'validate',
+  'regex',
+  'regexp',
+  'regexes',
+  'pattern',
+  'patterns',
+  'mask',
+  'masks',
+  'format',
+  'formats',
+  'rule',
+  'rules',
+  'validation',
+  'validations',
+  'validator',
+  'validators',
+  'validate',
 ]);
 
 /** Unseparated forms such as `phoneregex` or `addresspattern`. */
@@ -92,11 +120,39 @@ function classifyKey(key: string): KeyTerms {
 
 /** Regex anchors: leading `^` / `/^`, trailing `$` / `$/flags`. */
 const REGEX_ANCHORED = /^\/?\^|\$\/[a-z]*$|\$$/;
-/** Regex metasyntax that ordinary prose and data do not contain. */
-const REGEX_TOKENS: readonly RegExp[] = Object.freeze([
+const ALNUM_RANGE = /[0-9A-Za-z]-[0-9A-Za-z]/;
+
+/**
+ * A bracket class holding a range such as [0-9] or [A-Z]: some `[`, then an
+ * alphanumeric `x-y` before the first `]` after it. Same accept/reject set as
+ * `/\[[^\]]*[0-9A-Za-z]-[0-9A-Za-z][^\]]*\]/`, which backtracks in quadratic
+ * or cubic time on a long value with no `]` (SEC-F3, CWE-1333). Each `[` ... `]`
+ * segment is tested once, from its earliest `[`, so the scan is linear.
+ */
+export function hasBracketRange(value: string): boolean {
+  let open = value.indexOf('[');
+  while (open !== -1) {
+    const close = value.indexOf(']', open + 1);
+    if (close === -1) return false;
+    if (ALNUM_RANGE.test(value.slice(open + 1, close))) return true;
+    open = value.indexOf('[', close + 1);
+  }
+  return false;
+}
+
+interface ValueToken {
+  test(value: string): boolean;
+}
+
+/**
+ * Regex metasyntax that ordinary prose and data do not contain. Every entry
+ * runs on attacker-supplied strings, so each must match in linear time: no two
+ * adjacent or nested unbounded quantifiers over overlapping characters.
+ */
+const REGEX_TOKENS: readonly ValueToken[] = Object.freeze([
   /\\[dDsSwWbB]/, // class escapes
   /\\\+/, // escaped plus, typical of dial prefixes
-  /\[[^\]]*[0-9A-Za-z]-[0-9A-Za-z][^\]]*\]/, // ranges such as [0-9] or [A-Z]
+  { test: hasBracketRange }, // ranges such as [0-9] or [A-Z]
   /\(\?[:=!<]/, // non-capturing / look-around groups
   /[\])]\{\d+(?:,\d*)?\}/, // quantifier after a class or group
   /\\[dDsSwW]\{\d+(?:,\d*)?\}/, // quantifier after an escape
@@ -167,7 +223,10 @@ function scanValue(
       if (terms.compact || (next.contact && next.rule)) {
         // A contact rule set does not belong in free-form settings at all;
         // nothing below it is inspected further.
-        state.violations.push({ path: childPath, rule: 'SETTINGS_CONTACT_RULE_KEY' });
+        state.violations.push({
+          path: childPath,
+          rule: 'SETTINGS_CONTACT_RULE_KEY',
+        });
         continue;
       }
     }
@@ -183,8 +242,14 @@ function scanValue(
 export function findNationalPatternViolations(
   settings: unknown,
 ): readonly TenantSettingsPatternViolation[] {
-  if (settings === null || typeof settings !== 'object' || Array.isArray(settings)) {
-    return Object.freeze([{ path: '', rule: 'SETTINGS_NOT_AN_OBJECT' } as const]);
+  if (
+    settings === null ||
+    typeof settings !== 'object' ||
+    Array.isArray(settings)
+  ) {
+    return Object.freeze([
+      { path: '', rule: 'SETTINGS_NOT_AN_OBJECT' } as const,
+    ]);
   }
   const state: ScanState = { entries: 0, violations: [] };
   scanValue(settings, '', 1, { contact: false, rule: false }, state);

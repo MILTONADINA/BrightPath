@@ -8,6 +8,7 @@
  * English-only: it is a refusal gate, not a translation or classifier, and the
  * matched text is never returned so the refusal cannot echo the detail back.
  */
+import { replaceTagsLinear } from '../common/linear-tag-strip.helper';
 
 export const SENSITIVE_PREVIEW_CATEGORIES = [
   'debt',
@@ -49,7 +50,7 @@ export function emailPreviewText(input: {
   textContent?: string;
   htmlContent: string;
 }): string {
-  const body = input.textContent ?? input.htmlContent.replace(/<[^>]*>/g, ' ');
+  const body = input.textContent ?? replaceTagsLinear(input.htmlContent, ' ');
   return `${input.subject}\n${body.slice(0, EMAIL_PREVIEW_CHARS)}`;
 }
 

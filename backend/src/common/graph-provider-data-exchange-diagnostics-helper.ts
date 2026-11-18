@@ -8,6 +8,7 @@ import {
   exchangeAllow,
   exchangeDeny,
 } from './graph-provider-data-exchange-policy-helper';
+import { RunAnchoredPattern, charClass } from './run-anchored-pattern.helper';
 
 export const DIAGNOSTICS_ADMISSION_ITEMS = [
   'payload_inspected',
@@ -184,7 +185,11 @@ const SECRET_PATTERNS: ReadonlyArray<RegExp> = [
   /Bearer\s+[A-Za-z0-9._~+/=-]+/gi,
   /eyJ[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]*/g,
   /\b(?:password|passwd|secret|token|api[_-]?key|authorization)\s*[:=]\s*\S+/gi,
-  /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g,
+  // Linear-time replace (SEC-F18 sibling, CWE-1333).
+  new RunAnchoredPattern(
+    /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g,
+    charClass(/[A-Za-z0-9._%+-]/),
+  ),
   /\b\d{13,19}\b/g,
 ];
 const MAX_TEXT = 200;

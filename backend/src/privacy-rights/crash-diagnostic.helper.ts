@@ -56,9 +56,27 @@ function safeClass(name: unknown): string {
     : 'Error';
 }
 
+/**
+ * Same output as `filename.replace(/\?.*$/, '')` in linear time: that pattern
+ * restarts at every `?` before the last line terminator and reads to it, which
+ * is quadratic on a long run of `?` (CWE-1333, SEC-F18 sibling). `.` stops at
+ * a line terminator and `$` is the end of input, so the match is the first `?`
+ * after the last line terminator, to the end.
+ */
+function stripQuery(filename: string): string {
+  const lastBreak = Math.max(
+    filename.lastIndexOf('\n'),
+    filename.lastIndexOf('\r'),
+    filename.lastIndexOf('\u2028'),
+    filename.lastIndexOf('\u2029'),
+  );
+  const query = filename.indexOf('?', lastBreak + 1);
+  return query === -1 ? filename : filename.slice(0, query);
+}
+
 function safeFrame(raw: Record<string, unknown>): CrashFrame {
   const filename =
-    typeof raw.filename === 'string' ? raw.filename.replace(/\?.*$/, '') : '';
+    typeof raw.filename === 'string' ? stripQuery(raw.filename) : '';
   return {
     filename: filename.slice(0, 300),
     function:

@@ -47,9 +47,3 @@ export function attendanceActivation(
 
 /** Route family names that FR-001 requires to stay separately activated. */
 export const TERTIARY_ATTENDANCE_ROUTE_PREFIX = '/tertiary/attendance';
-
-export function assertAttendanceOperationAdmitted(
-  flags: Partial<TertiaryAttendanceFlags> | null | undefined,
-): ErrorCode | null {
-  return attendanceActivation(flags).denial;
-}

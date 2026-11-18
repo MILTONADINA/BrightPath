@@ -47,20 +47,6 @@ const POSITION_SELECT = {
   created_at: true,
 } as const;
 
-function offerView(row: {
-  id: string;
-  release_ref: string;
-  state: string;
-  expires_at: Date;
-}) {
-  return {
-    id: row.id,
-    release_ref: row.release_ref,
-    state: row.state,
-    expires_at: row.expires_at.toISOString(),
-  };
-}
-
 /**
  * Waitlist (FR-006, US-84.5): a separately authorised, versioned operation under
  * an explicit fairness policy. Two workers that observe one released place

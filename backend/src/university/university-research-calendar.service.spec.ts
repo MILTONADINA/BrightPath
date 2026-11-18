@@ -1,5 +1,7 @@
 import 'reflect-metadata';
 import { Test, TestingModule } from '@nestjs/testing';
+import { NotFoundException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
@@ -241,6 +243,201 @@ describe('FR-023 school-local calendar (UniversityResearchCalendarService)', () 
             end_day: new Date('2026-11-11'),
           }),
         }),
+      );
+    });
+  });
+
+  const p2002 = () =>
+    new Prisma.PrismaClientKnownRequestError('unique', {
+      code: 'P2002',
+      clientVersion: 'test',
+    });
+  const code = (e: unknown) => (e as DomainException).code;
+
+  describe('FR-023 authority, replay and race paths', () => {
+    const deadline = { ...defence, kind: 'deadline' as const };
+
+    it('refuses a deadline from a caller who is not the assigned supervisor', async () => {
+      mockPrisma.staff.findFirst.mockResolvedValue({ id: 'someone-else' });
+      const error = await service
+        .recordInterval(SUPERVISOR_CONTEXT, PROJECT, deadline)
+        .catch((e: unknown) => e);
+      expect(code(error)).toBe(ErrorCode.RESEARCH_AUTHORITY_MISSING);
+      expect(mockPrisma.$transaction).not.toHaveBeenCalled();
+    });
+
+    it('records a deadline for the assigned supervisor', async () => {
+      await expect(
+        service.recordInterval(SUPERVISOR_CONTEXT, PROJECT, deadline),
+      ).resolves.toMatchObject({ kind: 'deadline', organization_id: ORG });
+    });
+
+    it('replays a committed interval with the same digest and refuses a different one', async () => {
+      await service.recordInterval(REGISTRAR_CONTEXT, PROJECT, defence);
+      const written = mockTx.research_calendar_intervals.create.mock.calls[0][0]
+        .data as { intent_digest: string };
+      const committed = {
+        id: 'interval-1',
+        intent_digest: written.intent_digest,
+      };
+      jest.clearAllMocks();
+      mockPrisma.research_calendar_intervals.findFirst.mockResolvedValue(
+        committed,
+      );
+      await expect(
+        service.recordInterval(REGISTRAR_CONTEXT, PROJECT, defence),
+      ).resolves.toBe(committed);
+      mockPrisma.research_calendar_intervals.findFirst.mockResolvedValue({
+        ...committed,
+        intent_digest: 'other',
+      });
+      const error = await service
+        .recordInterval(REGISTRAR_CONTEXT, PROJECT, defence)
+        .catch((e: unknown) => e);
+      expect(code(error)).toBe(ErrorCode.RESEARCH_INTENT_CONFLICT);
+      expect(mockTx.research_calendar_intervals.create).not.toHaveBeenCalled();
+    });
+
+    it('maps a concurrent duplicate intent to a conflict and rethrows other failures', async () => {
+      mockPrisma.$transaction.mockRejectedValueOnce(p2002());
+      expect(
+        code(
+          await service
+            .recordInterval(REGISTRAR_CONTEXT, PROJECT, defence)
+            .catch((e: unknown) => e),
+        ),
+      ).toBe(ErrorCode.RESEARCH_INTENT_CONFLICT);
+      const boom = new Error('db down');
+      mockPrisma.$transaction.mockRejectedValueOnce(boom);
+      await expect(
+        service.recordInterval(REGISTRAR_CONTEXT, PROJECT, defence),
+      ).rejects.toBe(boom);
+    });
+
+    it('deadline state refuses a caller with neither registrar scope nor supervision', async () => {
+      mockPrisma.staff.findFirst.mockResolvedValue({ id: 'someone-else' });
+      const error = await service
+        .deadlineState(SUPERVISOR_CONTEXT, PROJECT)
+        .catch((e: unknown) => e);
+      expect(code(error)).toBe(ErrorCode.RESEARCH_AUTHORITY_MISSING);
+      expect(
+        mockPrisma.research_calendar_intervals.findFirst,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('deadline state is not found without a deadline and unconfigured without a policy', async () => {
+      await expect(
+        service.deadlineState(REGISTRAR_CONTEXT, PROJECT),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      mockPrisma.research_calendar_intervals.findFirst.mockResolvedValue({
+        id: 'deadline-3',
+        end_day: new Date('2026-11-11'),
+        timezone_rule_version: 'tz-2026a',
+      });
+      mockPrisma.research_school_time_policies.findFirst.mockResolvedValue(
+        null,
+      );
+      const error = await service
+        .deadlineState(REGISTRAR_CONTEXT, PROJECT)
+        .catch((e: unknown) => e);
+      expect(code(error)).toBe(ErrorCode.RESEARCH_RULE_NOT_CONFIGURED);
+    });
+  });
+
+  describe('FR-023 school timezone policy recording', () => {
+    const dto = {
+      organization_id: ORG,
+      timezone: 'Africa/Nairobi',
+      timezone_rule_version: 'tz-2026b',
+      intent_id: INTENT,
+    };
+
+    it('records a valid policy with its rule version and an audit entry', async () => {
+      mockPrisma.research_school_time_policies.findFirst.mockResolvedValue(
+        null,
+      );
+      await expect(
+        policies.recordPolicy(REGISTRAR_CONTEXT, dto),
+      ).resolves.toMatchObject({
+        id: 'policy-2',
+        tenant_id: TENANT,
+        organization_id: ORG,
+        timezone_rule_version: 'tz-2026b',
+        recorded_by: USER,
+      });
+      expect(mockTx.audit_logs.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          action: 'research.school_time_policy.recorded',
+          resource_id: 'policy-2',
+          school_id: ORG,
+        }),
+      });
+    });
+
+    it('refuses a school outside the caller scope before any read', async () => {
+      await expect(
+        policies.recordPolicy(REGISTRAR_CONTEXT, {
+          ...dto,
+          organization_id: 'org-b',
+        }),
+      ).rejects.toThrow();
+      expect(mockPrisma.organizations.findFirst).not.toHaveBeenCalled();
+    });
+
+    it('refuses a school that is not in the tenant', async () => {
+      mockPrisma.organizations.findFirst.mockResolvedValue(null);
+      await expect(
+        policies.recordPolicy(REGISTRAR_CONTEXT, dto),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(mockPrisma.organizations.findFirst).toHaveBeenCalledWith({
+        where: { id: ORG, tenant_id: TENANT },
+        select: { id: true },
+      });
+    });
+
+    it('replays the same intent and refuses a reused intent with other content', async () => {
+      mockPrisma.research_school_time_policies.findFirst.mockResolvedValue(
+        null,
+      );
+      await policies.recordPolicy(REGISTRAR_CONTEXT, dto);
+      const digest = (
+        mockTx.research_school_time_policies.create.mock.calls[0][0].data as {
+          intent_digest: string;
+        }
+      ).intent_digest;
+      jest.clearAllMocks();
+      const committed = { id: 'policy-2', intent_digest: digest };
+      mockPrisma.research_school_time_policies.findFirst.mockResolvedValue(
+        committed,
+      );
+      await expect(policies.recordPolicy(REGISTRAR_CONTEXT, dto)).resolves.toBe(
+        committed,
+      );
+      const error = await policies
+        .recordPolicy(REGISTRAR_CONTEXT, { ...dto, timezone: 'Africa/Lagos' })
+        .catch((e: unknown) => e);
+      expect(code(error)).toBe(ErrorCode.RESEARCH_INTENT_CONFLICT);
+      expect(
+        mockTx.research_school_time_policies.create,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('maps a concurrent duplicate to a conflict and rethrows other failures', async () => {
+      mockPrisma.research_school_time_policies.findFirst.mockResolvedValue(
+        null,
+      );
+      mockPrisma.$transaction.mockRejectedValueOnce(p2002());
+      expect(
+        code(
+          await policies
+            .recordPolicy(REGISTRAR_CONTEXT, dto)
+            .catch((e: unknown) => e),
+        ),
+      ).toBe(ErrorCode.RESEARCH_INTENT_CONFLICT);
+      const boom = new Error('db down');
+      mockPrisma.$transaction.mockRejectedValueOnce(boom);
+      await expect(policies.recordPolicy(REGISTRAR_CONTEXT, dto)).rejects.toBe(
+        boom,
       );
     });
   });

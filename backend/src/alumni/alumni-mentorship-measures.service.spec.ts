@@ -74,3 +74,55 @@ describe('AlumniMentorshipMeasuresService (feature 45)', () => {
     expect((await small.svc.report(SCOPE)).measures[0]).toEqual({ kind: 'CONNECTION', status: 'SUPPRESSED' });
   });
 });
+
+describe('AlumniMentorshipMeasuresService inventory lifecycle', () => {
+  function inv() {
+    const tx = {
+      mentorship_event_inventories: {
+        create: jest.fn((a) => Promise.resolve({ id: 'inv-9', ...a.data })),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
+      audit_logs: { create: jest.fn().mockResolvedValue({}) },
+    };
+    const prisma = {
+      mentorship_event_inventories: { findFirst: jest.fn().mockResolvedValue(null) },
+      $transaction: jest.fn((fn: (t: typeof tx) => unknown) => fn(tx)),
+    };
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return { svc: new AlumniMentorshipMeasuresService(prisma as any, {} as any), prisma, tx };
+  }
+  const DTO = {
+    intent_id: INTENT, purpose: 'p', measure_kinds: ['MEETING'], denominator_rule: 'd', nonresponse_rule: 'n',
+    retention_rule: 'r', effective_from: '2026-02-01T00:00:00Z',
+  };
+
+  it('approves an inventory on the caller leaf, attributed to the actor, and audits it', async () => {
+    const { svc, prisma, tx } = inv();
+    const row = await svc.approveInventory(SCOPE, DTO as never);
+    expect(prisma.mentorship_event_inventories.findFirst).toHaveBeenCalledWith({
+      where: { tenant_id: 't-1', organization_id: 'o-1', intent_id: INTENT } });
+    expect(row).toMatchObject({ tenant_id: 't-1', organization_id: 'o-1', approved_by: 'mentee-1', effective_to: null });
+    expect(tx.audit_logs.create).toHaveBeenCalledTimes(1);
+    const bounded = await svc.approveInventory(SCOPE, { ...DTO, effective_to: '2026-12-01T00:00:00Z' } as never);
+    expect(bounded.effective_to).toEqual(new Date('2026-12-01T00:00:00Z'));
+  });
+
+  it('replays a prior inventory for the same intent without writing', async () => {
+    const { svc, prisma, tx } = inv();
+    prisma.mentorship_event_inventories.findFirst.mockResolvedValue({ id: 'prior' });
+    await expect(svc.approveInventory(SCOPE, DTO as never)).resolves.toEqual({ id: 'prior' });
+    expect(tx.mentorship_event_inventories.create).not.toHaveBeenCalled();
+  });
+
+  it('kills only a leaf-scoped inventory; another leaf answers not found without audit', async () => {
+    const { svc, tx } = inv();
+    await svc.killInventory(SCOPE, 'inv-9');
+    expect(tx.mentorship_event_inventories.updateMany).toHaveBeenCalledWith({
+      where: { tenant_id: 't-1', organization_id: 'o-1', id: 'inv-9' },
+      data: { kill_switch: true, version: { increment: 1 } } });
+    expect(tx.audit_logs.create).toHaveBeenCalledTimes(1);
+    tx.mentorship_event_inventories.updateMany.mockResolvedValue({ count: 0 });
+    await expect(svc.killInventory(SCOPE, 'x')).rejects.toMatchObject({ code: 'MENTORSHIP.NOT_FOUND' });
+    expect(tx.audit_logs.create).toHaveBeenCalledTimes(1);
+  });
+});

@@ -867,7 +867,7 @@ describe('graph-lms-content policy helper', () => {
 
     // The same aggregate, scoped, versioned and with the protected data moved to
     // the partitions, is admitted.
-    const partitioned = draft(scoped('version_no integer NOT NULL, created_at timestamptz'));
+    const partitioned = draft(scoped('version_no integer NOT NULL, intent_id uuid NOT NULL, created_at timestamptz'));
     expect(admitLmsMigrations(partitioned)).toEqual({ admitted: true, findings: [] });
   });
 });

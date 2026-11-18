@@ -61,6 +61,30 @@ describe('PaymentsExportQueryService', () => {
     );
   });
 
+  it('strips tenant identity from an exported invoice relation', async () => {
+    const listed = {
+      ...rows[0],
+      invoice_id: '00000000-0000-4000-8000-000000000777',
+      invoices: {
+        id: '00000000-0000-4000-8000-000000000777',
+        invoice_number: 'INV-1',
+        student_id: rows[0].student_id,
+        tenant_id: tenantId,
+      },
+    };
+    prisma.payments.findMany.mockResolvedValueOnce([listed]);
+    prisma.payments.count.mockResolvedValueOnce(1);
+    const page = await service.findPage('user-1', {
+      limit: 10,
+      start_date: '2026-01-01',
+      end_date: '2026-12-31',
+    });
+    expect(page.data[0].invoices).toEqual({
+      id: '00000000-0000-4000-8000-000000000777',
+      invoice_number: 'INV-1',
+    });
+  });
+
   it('returns an advancing second page containing the tagged row after row 100', async () => {
     prisma.payments.findMany
       .mockResolvedValueOnce(rows)

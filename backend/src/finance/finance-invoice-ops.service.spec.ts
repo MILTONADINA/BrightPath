@@ -808,6 +808,22 @@ describe('FinanceInvoiceOpsService', () => {
     expect(where).not.toHaveProperty('issue_date');
   });
 
+  it('exportInvoices refuses a row that has no currency', async () => {
+    prisma.invoices.findMany.mockResolvedValueOnce([
+      {
+        invoice_number: 'INV-X',
+        total_amount: '1.00',
+        amount_paid: '0.00',
+        currency: null,
+        status: 'draft',
+        students: null,
+      },
+    ]);
+    await expect(service.exportInvoices(U)).rejects.toThrow(
+      /INV-X has no authoritative currency/,
+    );
+  });
+
   it('exportInvoices rejects an invalid calendar key before Prisma', async () => {
     await expect(
       service.exportInvoices(U, 'notadate', '2026-12-31'),

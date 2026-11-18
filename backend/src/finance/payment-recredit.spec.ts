@@ -1215,4 +1215,227 @@ describe('applyPaymentUpdate (R6-20)', () => {
     expect(tx.payments.update).not.toHaveBeenCalled();
     expect(tx.invoices.updateMany).not.toHaveBeenCalled();
   });
+
+  it('rejects a present installment reversal marker that is not a complete record', async () => {
+    const tx = makeTx({
+      existing: {
+        amount: '10.00',
+        status: 'completed',
+        invoice_id: 'inv-1',
+        student_id: 'stu-1',
+        currency: 'KES',
+        metadata: { payment_installment_reversal: { installment_id: 'only' } },
+      },
+      invoices: { 'inv-1': { amount_paid: 10, total_amount: 10 } },
+    });
+    await expect(
+      applyPaymentUpdate(tx as never, T, 'p-1', { status: 'failed' }),
+    ).rejects.toThrow(/reversal marker is malformed/);
+  });
+
+  it('rejects restoring a credit when the reversal constituent cannot be locked', async () => {
+    const tx = makeTx({
+      existing: {
+        amount: '10.00',
+        status: 'failed',
+        invoice_id: 'inv-1',
+        student_id: 'stu-1',
+        currency: 'KES',
+        metadata: {
+          payment_installment_reversal: {
+            installment_id: 'inst-1',
+            plan_id: 'plan-1',
+            amount: '10.00',
+            currency: 'KES',
+          },
+        },
+      },
+      invoices: { 'inv-1': { amount_paid: 0, total_amount: 10 } },
+    });
+    await expect(
+      applyPaymentUpdate(tx as never, T, 'p-1', { status: 'completed' }),
+    ).rejects.toThrow(/could not be restored/);
+  });
+
+  it('rejects an amount change on a payment that is a linked installment', async () => {
+    const installment = await import('./payment-installment-reversal.helper');
+    jest.spyOn(installment, 'lockLinkedInstallment').mockResolvedValue({
+      installment: {
+        id: 'inst-1',
+        payment_plan_id: 'plan-1',
+        amount: new Prisma.Decimal('10.00'),
+        paid_amount: new Prisma.Decimal('10.00'),
+        status: 'paid',
+        paid_date: new Date('2026-11-01T00:00:00Z'),
+        payment_id: 'p-1',
+      },
+      plan: {
+        id: 'plan-1',
+        status: 'active',
+        invoice_id: 'inv-1',
+        student_id: 'stu-1',
+        currency: 'KES',
+        organization_id: 'org-1',
+      },
+    });
+    const tx = makeTx({
+      existing: {
+        amount: '10.00',
+        status: 'completed',
+        invoice_id: 'inv-1',
+        student_id: 'stu-1',
+        currency: 'KES',
+        metadata: null,
+      },
+      invoices: { 'inv-1': { amount_paid: 10, total_amount: 10 } },
+    });
+    await expect(
+      applyPaymentUpdate(tx as never, T, 'p-1', { amount: '11.00' }),
+    ).rejects.toThrow(/cannot change its invoice or amount/);
+    jest.restoreAllMocks();
+  });
+
+  it('reverses each split allocation and re-credits a single invoice on a status round trip', async () => {
+    const failed = makeTx({
+      existing: {
+        amount: '100.00',
+        status: 'completed',
+        invoice_id: 'inv-1',
+        student_id: 'stu-1',
+        currency: 'KES',
+        metadata: {
+          invoice_allocations: [
+            { invoice_id: 'inv-1', amount: '60.00' },
+            { invoice_id: 'inv-2', amount: '40.00' },
+          ],
+        },
+      },
+      invoices: {
+        'inv-1': { amount_paid: 60, total_amount: 100 },
+        'inv-2': { amount_paid: 40, total_amount: 40 },
+      },
+    });
+    await expect(
+      applyPaymentUpdate(failed as never, T, 'p-1', { status: 'failed' }),
+    ).resolves.toEqual({ id: 'p-1', updated: true });
+    expect(incrementCalls(failed.invoices.updateMany).length).toBeGreaterThan(0);
+
+    const restored = makeTx({
+      existing: {
+        amount: '10.00',
+        status: 'failed',
+        invoice_id: 'inv-1',
+        student_id: 'stu-1',
+        currency: 'KES',
+        payment_date: new Date('2026-11-01T00:00:00Z'),
+        metadata: null,
+      },
+      invoices: { 'inv-1': { amount_paid: 0, total_amount: 100 } },
+    });
+    await expect(
+      applyPaymentUpdate(restored as never, T, 'p-1', { status: 'completed' }),
+    ).resolves.toEqual({ id: 'p-1', updated: true });
+  });
+
+  it('records an installment reversal marker when a linked receipt is failed', async () => {
+    const installment = await import('./payment-installment-reversal.helper');
+    const plans = await import('./finance-exact-payment-plan-guard.helper');
+    const linked = {
+      installment: {
+        id: 'inst-1',
+        payment_plan_id: 'plan-1',
+        amount: new Prisma.Decimal('10.00'),
+        paid_amount: new Prisma.Decimal('10.00'),
+        status: 'paid',
+        paid_date: new Date('2026-11-01T00:00:00Z'),
+        payment_id: 'p-1',
+      },
+      plan: {
+        id: 'plan-1',
+        status: 'active',
+        invoice_id: null,
+        student_id: 'stu-1',
+        currency: 'KES',
+        organization_id: 'org-1',
+      },
+    };
+    jest.spyOn(installment, 'lockLinkedInstallment').mockResolvedValue(linked);
+    jest.spyOn(installment, 'reverseLinkedInstallment').mockResolvedValue(undefined);
+    jest.spyOn(plans, 'lockAndAssertPaymentPlanRelations').mockResolvedValue(linked.plan);
+    const tx = makeTx({
+      existing: {
+        amount: '10.00',
+        status: 'completed',
+        invoice_id: 'inv-1',
+        student_id: 'stu-1',
+        currency: 'KES',
+        metadata: { note: 'keep' },
+      },
+      invoices: { 'inv-1': { amount_paid: 10, total_amount: 100 } },
+    });
+    await expect(
+      applyPaymentUpdate(tx as never, T, 'p-1', { status: 'failed' }),
+    ).resolves.toEqual({ id: 'p-1', updated: true });
+    const written = tx.payments.update.mock.calls[0][0].data.metadata;
+    expect(written.payment_installment_reversal).toMatchObject({
+      installment_id: 'inst-1',
+      plan_id: 'plan-1',
+      currency: 'KES',
+    });
+    jest.restoreAllMocks();
+  });
+
+  it('drops the reversal marker and restores the installment when credit returns', async () => {
+    const installment = await import('./payment-installment-reversal.helper');
+    const plans = await import('./finance-exact-payment-plan-guard.helper');
+    const linked = {
+      installment: {
+        id: 'inst-1',
+        payment_plan_id: 'plan-1',
+        amount: new Prisma.Decimal('10.00'),
+        paid_amount: new Prisma.Decimal('0.00'),
+        status: 'pending',
+        paid_date: null,
+        payment_id: null,
+      },
+      plan: {
+        id: 'plan-1',
+        status: 'active',
+        invoice_id: null,
+        student_id: 'stu-1',
+        currency: 'KES',
+        organization_id: 'org-1',
+      },
+    };
+    jest.spyOn(installment, 'lockLinkedInstallment').mockResolvedValue(linked);
+    jest.spyOn(installment, 'restoreLinkedInstallment').mockResolvedValue(undefined);
+    jest.spyOn(plans, 'lockAndAssertPaymentPlanRelations').mockResolvedValue(linked.plan);
+    const tx = makeTx({
+      existing: {
+        amount: '10.00',
+        status: 'failed',
+        invoice_id: 'inv-1',
+        student_id: 'stu-1',
+        currency: 'KES',
+        payment_date: new Date('2026-11-01T00:00:00Z'),
+        metadata: {
+          note: 'keep',
+          payment_installment_reversal: {
+            installment_id: 'inst-1',
+            plan_id: 'plan-1',
+            amount: '10.00',
+            currency: 'KES',
+          },
+        },
+      },
+      invoices: { 'inv-1': { amount_paid: 0, total_amount: 100 } },
+    });
+    await expect(
+      applyPaymentUpdate(tx as never, T, 'p-1', { status: 'completed' }),
+    ).resolves.toEqual({ id: 'p-1', updated: true });
+    const written = tx.payments.update.mock.calls[0][0].data.metadata;
+    expect(written.payment_installment_reversal).toBeUndefined();
+    expect(written.note).toBe('keep');
+    jest.restoreAllMocks();
+  });
 });

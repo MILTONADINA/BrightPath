@@ -119,16 +119,14 @@ export class TranscriptFeeService {
     });
   }
 
-  private assertSameObligation(
-    existing: {
+  private assertSameObligation<
+    T extends {
       request_id: string;
       amount: string;
       currency: string;
       schedule_version: number;
     },
-    requestId: string,
-    obligation: FeeObligation,
-  ) {
+  >(existing: T, requestId: string, obligation: FeeObligation): T {
     if (
       existing.request_id !== requestId ||
       existing.amount !== obligation.amount ||

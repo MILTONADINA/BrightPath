@@ -9,6 +9,7 @@ import {
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
+  ApiCreatedResponse,
   ApiOperation,
   ApiParam,
   ApiTags,
@@ -19,6 +20,7 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import { requireTenantId } from './grades-require-tenant.helper';
 import { RecordTranscriptDeliveryDto } from './dto/transcript-delivery.dto';
 import { TranscriptDeliveryService } from './transcript-delivery.service';
+import { TranscriptDeliveryRecordResponseDto } from './dto/transcript-record-response.dto';
 
 /**
  * FR-017 / US-90.9: records a transcript DELIVERY against a request. The route
@@ -38,11 +40,12 @@ export class TranscriptDeliveryController {
       'Record delivery of a transcript to a recipient for a purpose (delivery only; no acceptance claim)',
   })
   @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiCreatedResponse({ type: TranscriptDeliveryRecordResponseDto })
   recordDelivery(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: RecordTranscriptDeliveryDto,
     @Req() req: RoleScopedRequest,
-  ) {
+  ): Promise<TranscriptDeliveryRecordResponseDto> {
     const tenantId = requireTenantId(req.user.tenant_id);
     return this.deliveries.recordDelivery(id, tenantId, req.user.sub, dto);
   }

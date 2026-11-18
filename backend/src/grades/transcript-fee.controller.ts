@@ -11,6 +11,8 @@ import {
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
+  ApiCreatedResponse,
+  ApiOkResponse,
   ApiOperation,
   ApiParam,
   ApiTags,
@@ -25,6 +27,11 @@ import {
 } from './dto/transcript-fee.dto';
 import { TranscriptFeeService } from './transcript-fee.service';
 import { TranscriptFeeAccessService } from './transcript-fee-access.service';
+import {
+  TranscriptFeeObligationResponseDto,
+  TranscriptFeeTotalResponseDto,
+  TranscriptRetrievalAccessResponseDto,
+} from './dto/transcript-fee-response.dto';
 
 /**
  * FR-020 / US-90.10: records and reads a transcript fee as an exact-money obligation.
@@ -47,11 +54,12 @@ export class TranscriptFeeController {
       'Record a transcript fee obligation (exact money; supersedes only with a higher schedule_version)',
   })
   @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiCreatedResponse({ type: TranscriptFeeObligationResponseDto })
   recordObligation(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: RecordTranscriptFeeDto,
     @Req() req: RoleScopedRequest,
-  ) {
+  ): Promise<TranscriptFeeObligationResponseDto> {
     const tenantId = requireTenantId(req.user.tenant_id);
     return this.fees.recordObligation(id, tenantId, req.user.sub, dto);
   }
@@ -62,10 +70,11 @@ export class TranscriptFeeController {
     summary: 'Read the fee obligation in force for a transcript request',
   })
   @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiOkResponse({ type: TranscriptFeeObligationResponseDto })
   currentObligation(
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: RoleScopedRequest,
-  ) {
+  ): Promise<TranscriptFeeObligationResponseDto> {
     const tenantId = requireTenantId(req.user.tenant_id);
     return this.fees.getCurrentObligation(id, tenantId);
   }
@@ -77,11 +86,12 @@ export class TranscriptFeeController {
       'Decide retrieval access for a transcript request; a fee never denies a protected right',
   })
   @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiOkResponse({ type: TranscriptRetrievalAccessResponseDto })
   retrievalAccess(
     @Param('id', ParseUUIDPipe) id: string,
     @Query() query: RetrievalAccessQueryDto,
     @Req() req: RoleScopedRequest,
-  ) {
+  ): Promise<TranscriptRetrievalAccessResponseDto> {
     const tenantId = requireTenantId(req.user.tenant_id);
     return this.feeAccess.decideRetrievalAccess(
       id,
@@ -97,10 +107,11 @@ export class TranscriptFeeController {
       'Total the current fee obligations of a student in one currency (refuses mixed currencies)',
   })
   @ApiParam({ name: 'studentId', format: 'uuid' })
+  @ApiOkResponse({ type: TranscriptFeeTotalResponseDto })
   feeTotal(
     @Param('studentId', ParseUUIDPipe) studentId: string,
     @Req() req: RoleScopedRequest,
-  ) {
+  ): Promise<TranscriptFeeTotalResponseDto> {
     const tenantId = requireTenantId(req.user.tenant_id);
     return this.feeAccess.totalCurrentObligations(studentId, tenantId);
   }

@@ -11,6 +11,8 @@ import {
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
+  ApiCreatedResponse,
+  ApiOkResponse,
   ApiOperation,
   ApiParam,
   ApiTags,
@@ -26,6 +28,11 @@ import {
 } from './dto/transcript-recognition.dto';
 import { TranscriptRecognitionService } from './transcript-recognition.service';
 import { TranscriptRecognitionReadService } from './transcript-recognition-read.service';
+import {
+  TranscriptAwardDecisionResponseDto,
+  TranscriptDisclosurePolicyResponseDto,
+  TranscriptRecognitionFieldsResponseDto,
+} from './dto/transcript-recognition-response.dto';
 
 /**
  * FR-025 / US-90.13: award decisions, issuer disclosure policies, and the recognition
@@ -47,10 +54,11 @@ export class TranscriptRecognitionController {
     summary:
       'Record an award decision and the learner consent state (append-only)',
   })
+  @ApiCreatedResponse({ type: TranscriptAwardDecisionResponseDto })
   recordAwardDecision(
     @Body() dto: RecordAwardDecisionDto,
     @Req() req: RoleScopedRequest,
-  ) {
+  ): Promise<TranscriptAwardDecisionResponseDto> {
     const tenantId = requireTenantId(req.user.tenant_id);
     return this.recognition.recordAwardDecision(tenantId, req.user.sub, dto);
   }
@@ -61,10 +69,11 @@ export class TranscriptRecognitionController {
     summary:
       'Approve the recognition fields an issuer may disclose (append-only version)',
   })
+  @ApiCreatedResponse({ type: TranscriptDisclosurePolicyResponseDto })
   approveDisclosurePolicy(
     @Body() dto: ApproveDisclosurePolicyDto,
     @Req() req: RoleScopedRequest,
-  ) {
+  ): Promise<TranscriptDisclosurePolicyResponseDto> {
     const tenantId = requireTenantId(req.user.tenant_id);
     return this.recognition.approveDisclosurePolicy(
       tenantId,
@@ -80,11 +89,12 @@ export class TranscriptRecognitionController {
       'List the recognition fields a transcript request may carry for an issuer',
   })
   @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiOkResponse({ type: TranscriptRecognitionFieldsResponseDto })
   recognitionFields(
     @Param('id', ParseUUIDPipe) id: string,
     @Query() query: RecognitionFieldsQueryDto,
     @Req() req: RoleScopedRequest,
-  ) {
+  ): Promise<TranscriptRecognitionFieldsResponseDto> {
     const tenantId = requireTenantId(req.user.tenant_id);
     return this.reads.recognitionFieldsForRequest(
       id,

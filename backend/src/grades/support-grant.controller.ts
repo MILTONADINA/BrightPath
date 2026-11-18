@@ -10,6 +10,8 @@ import {
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
+  ApiCreatedResponse,
+  ApiOkResponse,
   ApiOperation,
   ApiParam,
   ApiTags,
@@ -24,6 +26,11 @@ import {
 } from './dto/support-grant.dto';
 import { SupportGrantService } from './support-grant.service';
 import { SupportPlanService } from './support-plan.service';
+import {
+  SupportGrantRowResponseDto,
+  SupportPlanRowResponseDto,
+  SupportPlanUnderGrantResponseDto,
+} from './dto/support-grant-response.dto';
 
 /**
  * FR-024 / US-90.12: support grants and support plan entries. Support data is read
@@ -45,7 +52,11 @@ export class SupportGrantController {
     summary:
       'Grant one grantee minimum-purpose access to a learner support plan (expires; idempotent)',
   })
-  grant(@Body() dto: CreateSupportGrantDto, @Req() req: RoleScopedRequest) {
+  @ApiCreatedResponse({ type: SupportGrantRowResponseDto })
+  grant(
+    @Body() dto: CreateSupportGrantDto,
+    @Req() req: RoleScopedRequest,
+  ): Promise<SupportGrantRowResponseDto> {
     const tenantId = requireTenantId(req.user.tenant_id);
     return this.grants.grant(tenantId, req.user.sub, dto);
   }
@@ -54,10 +65,11 @@ export class SupportGrantController {
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.REGISTRAR)
   @ApiOperation({ summary: 'Revoke a support grant (one-way; idempotent)' })
   @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiCreatedResponse({ type: SupportGrantRowResponseDto })
   revoke(
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: RoleScopedRequest,
-  ) {
+  ): Promise<SupportGrantRowResponseDto> {
     const tenantId = requireTenantId(req.user.tenant_id);
     return this.grants.revoke(id, tenantId, req.user.sub);
   }
@@ -68,7 +80,11 @@ export class SupportGrantController {
     summary:
       'Append a support plan entry for a learner (append-only; idempotent)',
   })
-  recordPlan(@Body() dto: RecordSupportPlanDto, @Req() req: RoleScopedRequest) {
+  @ApiCreatedResponse({ type: SupportPlanRowResponseDto })
+  recordPlan(
+    @Body() dto: RecordSupportPlanDto,
+    @Req() req: RoleScopedRequest,
+  ): Promise<SupportPlanRowResponseDto> {
     const tenantId = requireTenantId(req.user.tenant_id);
     return this.plans.recordPlan(tenantId, req.user.sub, dto);
   }
@@ -85,10 +101,11 @@ export class SupportGrantController {
       'Read the latest support plan under a grant held by the caller (403 without a valid grant)',
   })
   @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiOkResponse({ type: SupportPlanUnderGrantResponseDto })
   readPlan(
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: RoleScopedRequest,
-  ) {
+  ): Promise<SupportPlanUnderGrantResponseDto> {
     const tenantId = requireTenantId(req.user.tenant_id);
     return this.plans.readPlanUnderGrant(id, tenantId, req.user.sub);
   }

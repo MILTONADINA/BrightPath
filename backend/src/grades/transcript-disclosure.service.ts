@@ -154,12 +154,14 @@ export class TranscriptDisclosureService {
   }
 }
 
-function assertSameGrant(
-  existing: { purpose_code: string; recipient_id: string; status: string },
+function assertSameGrant<
+  T extends { purpose_code: string; recipient_id: string; status: string },
+>(
+  existing: T,
   dto: RecordDisclosureGrantDto,
   purpose: string,
   recipient: string,
-) {
+): T {
   if (
     existing.purpose_code !== purpose ||
     existing.recipient_id !== recipient ||

@@ -112,15 +112,13 @@ export class TranscriptDeliveryService {
     });
   }
 
-  private assertSameDelivery(
-    existing: {
+  private assertSameDelivery<
+    T extends {
       request_id: string;
       purpose_code: string;
       recipient_id: string;
     },
-    requestId: string,
-    dto: RecordTranscriptDeliveryDto,
-  ) {
+  >(existing: T, requestId: string, dto: RecordTranscriptDeliveryDto): T {
     if (
       existing.request_id !== requestId ||
       existing.purpose_code !== dto.purpose_code.trim() ||

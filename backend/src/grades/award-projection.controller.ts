@@ -10,6 +10,8 @@ import {
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
+  ApiCreatedResponse,
+  ApiOkResponse,
   ApiOperation,
   ApiParam,
   ApiTags,
@@ -24,6 +26,10 @@ import {
   PublishAwardProjectionDto,
 } from './dto/award-projection.dto';
 import { AwardProjectionService } from './award-projection.service';
+import {
+  AwardProjectionResponseDto,
+  AwardRuleVersionResponseDto,
+} from './dto/award-projection-response.dto';
 
 /**
  * FR-021 / US-90.11: award rules (activated by an authorized actor) and award projections
@@ -48,10 +54,11 @@ export class AwardProjectionController {
     summary:
       'Activate a versioned award rule with every element stated (idempotent)',
   })
+  @ApiCreatedResponse({ type: AwardRuleVersionResponseDto })
   activateRule(
     @Body() dto: ActivateAwardRuleDto,
     @Req() req: RoleScopedRequest,
-  ) {
+  ): Promise<AwardRuleVersionResponseDto> {
     const tenantId = requireTenantId(req.user.tenant_id);
     return this.awards.activateRule(tenantId, callerOf(req), dto);
   }
@@ -68,10 +75,11 @@ export class AwardProjectionController {
     summary:
       'Publish an award projection from the learner award decision under the rule (idempotent)',
   })
+  @ApiCreatedResponse({ type: AwardProjectionResponseDto })
   publish(
     @Body() dto: PublishAwardProjectionDto,
     @Req() req: RoleScopedRequest,
-  ) {
+  ): Promise<AwardProjectionResponseDto> {
     const tenantId = requireTenantId(req.user.tenant_id);
     return this.awards.publish(tenantId, callerOf(req), dto);
   }
@@ -94,10 +102,11 @@ export class AwardProjectionController {
       'Award projections of the learner, newest first (at most 100; 404 when none)',
   })
   @ApiParam({ name: 'studentId', format: 'uuid' })
+  @ApiOkResponse({ type: [AwardProjectionResponseDto] })
   list(
     @Param('studentId', ParseUUIDPipe) studentId: string,
     @Req() req: RoleScopedRequest,
-  ) {
+  ): Promise<AwardProjectionResponseDto[]> {
     const tenantId = requireTenantId(req.user.tenant_id);
     return this.awards.list(tenantId, callerOf(req), studentId);
   }

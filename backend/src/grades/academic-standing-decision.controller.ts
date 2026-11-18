@@ -10,6 +10,8 @@ import {
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
+  ApiCreatedResponse,
+  ApiOkResponse,
   ApiOperation,
   ApiParam,
   ApiTags,
@@ -21,6 +23,10 @@ import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import { requireTenantId } from './grades-require-tenant.helper';
 import { CreateStandingDecisionDto } from './dto/academic-standing-decision.dto';
 import { AcademicStandingDecisionService } from './academic-standing-decision.service';
+import {
+  AcademicStandingDecisionResponseDto,
+  AcademicStandingProjectionResponseDto,
+} from './dto/academic-standing-response.dto';
 
 /**
  * FR-023 / US-90.12: academic standing decisions (write by an authorized actor) and
@@ -45,10 +51,11 @@ export class AcademicStandingDecisionController {
     summary:
       'Record a reasoned, appealable academic standing decision with notice and appeal deadline (idempotent)',
   })
+  @ApiCreatedResponse({ type: AcademicStandingDecisionResponseDto })
   decide(
     @Body() dto: CreateStandingDecisionDto,
     @Req() req: RoleScopedRequest,
-  ) {
+  ): Promise<AcademicStandingDecisionResponseDto> {
     const tenantId = requireTenantId(req.user.tenant_id);
     return this.decisions.decide(
       tenantId,
@@ -78,10 +85,11 @@ export class AcademicStandingDecisionController {
       'Minimum standing projection of the latest decision (404 when none; never GPA-derived)',
   })
   @ApiParam({ name: 'studentId', format: 'uuid' })
+  @ApiOkResponse({ type: AcademicStandingProjectionResponseDto })
   standing(
     @Param('studentId', ParseUUIDPipe) studentId: string,
     @Req() req: RoleScopedRequest,
-  ) {
+  ): Promise<AcademicStandingProjectionResponseDto> {
     const tenantId = requireTenantId(req.user.tenant_id);
     return this.decisions.latestProjection(
       tenantId,

@@ -11,9 +11,10 @@ import {
 import {
   ApiBearerAuth,
   ApiConflictResponse,
+  ApiOkResponse,
   ApiOperation,
-  ApiTags,
   ApiResponse,
+  ApiTags,
 } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
@@ -21,6 +22,7 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import { requireTenantId } from './grades-require-tenant.helper';
 import { GpaProjectionDto } from './dto/gpa-projection.dto';
 import { GpaProjectionService } from './gpa-projection.service';
+import { GpaProjectionResponseDto } from './dto/gpa-projection-response.dto';
 
 /**
  * FR-009 / US-90.5 / FR-010 / FR-027: publish a content-addressed GPA projection from
@@ -63,10 +65,11 @@ export class GpaProjectionController {
     summary:
       'Read the latest GPA projection of a student (404 when none; never the cumulative_gpa cache)',
   })
+  @ApiOkResponse({ type: GpaProjectionResponseDto })
   current(
     @Param('studentId', ParseUUIDPipe) studentId: string,
     @Req() req: RoleScopedRequest,
-  ) {
+  ): Promise<GpaProjectionResponseDto> {
     return this.projections.current(
       requireTenantId(req.user.tenant_id),
       req.user.sub,

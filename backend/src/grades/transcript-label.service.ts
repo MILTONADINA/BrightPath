@@ -98,11 +98,9 @@ export class TranscriptLabelService {
     });
   }
 
-  private assertSameLabels(
-    existing: { request_id: string; scope: string; authenticity: string },
-    requestId: string,
-    dto: RecordTranscriptLabelDto,
-  ) {
+  private assertSameLabels<
+    T extends { request_id: string; scope: string; authenticity: string },
+  >(existing: T, requestId: string, dto: RecordTranscriptLabelDto): T {
     if (
       existing.request_id !== requestId ||
       existing.scope !== dto.scope ||

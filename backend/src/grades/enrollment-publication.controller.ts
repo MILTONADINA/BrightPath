@@ -9,6 +9,7 @@ import {
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
+  ApiCreatedResponse,
   ApiOperation,
   ApiParam,
   ApiTags,
@@ -20,6 +21,7 @@ import { STUDENT_COURSE_ENROLLMENT_WRITE_ROLES } from '../academic/student-cours
 import { requireTenantId } from './grades-require-tenant.helper';
 import { PublishEnrollmentDto } from './dto/enrollment-publication.dto';
 import { EnrollmentPublicationService } from './enrollment-publication.service';
+import { EnrollmentPublicationResponseDto } from './dto/enrollment-publication-response.dto';
 
 /** FR-007: publish a course result so it can enter a GPA projection. */
 @ApiTags('Grades')
@@ -36,11 +38,12 @@ export class EnrollmentPublicationController {
       'Publish a course result (one-way; only published results enter a GPA projection)',
   })
   @ApiParam({ name: 'enrollmentId', format: 'uuid' })
+  @ApiCreatedResponse({ type: EnrollmentPublicationResponseDto })
   publish(
     @Param('enrollmentId', ParseUUIDPipe) enrollmentId: string,
     @Body() dto: PublishEnrollmentDto,
     @Req() req: RoleScopedRequest,
-  ) {
+  ): Promise<EnrollmentPublicationResponseDto | null> {
     return this.publication.publish(
       requireTenantId(req.user.tenant_id),
       req.user.sub,

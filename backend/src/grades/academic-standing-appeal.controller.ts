@@ -9,6 +9,7 @@ import {
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
+  ApiCreatedResponse,
   ApiOperation,
   ApiParam,
   ApiTags,
@@ -21,6 +22,7 @@ import {
   DecideStandingAppealDto,
   FileStandingAppealDto,
 } from './dto/academic-standing-appeal.dto';
+import { AcademicStandingAppealEventResponseDto } from './dto/academic-standing-response.dto';
 import { AcademicStandingAppealService } from './academic-standing-appeal.service';
 
 /**
@@ -46,11 +48,12 @@ export class AcademicStandingAppealController {
       'File an appeal against a standing decision; late filing needs a recorded exception (idempotent)',
   })
   @ApiParam({ name: 'decisionId', format: 'uuid' })
+  @ApiCreatedResponse({ type: AcademicStandingAppealEventResponseDto })
   file(
     @Param('decisionId', ParseUUIDPipe) decisionId: string,
     @Body() dto: FileStandingAppealDto,
     @Req() req: RoleScopedRequest,
-  ) {
+  ): Promise<AcademicStandingAppealEventResponseDto> {
     return this.appeals.file(
       requireTenantId(req.user.tenant_id),
       callerOf(req),
@@ -72,11 +75,12 @@ export class AcademicStandingAppealController {
       'Record the reasoned, immutable outcome of an appeal by a reviewer who did not file or decide it (idempotent)',
   })
   @ApiParam({ name: 'appealId', format: 'uuid' })
+  @ApiCreatedResponse({ type: AcademicStandingAppealEventResponseDto })
   decide(
     @Param('appealId', ParseUUIDPipe) appealId: string,
     @Body() dto: DecideStandingAppealDto,
     @Req() req: RoleScopedRequest,
-  ) {
+  ): Promise<AcademicStandingAppealEventResponseDto> {
     return this.appeals.decide(
       requireTenantId(req.user.tenant_id),
       callerOf(req),

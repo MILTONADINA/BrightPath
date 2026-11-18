@@ -82,11 +82,9 @@ export function isUniqueViolation(error: unknown): boolean {
 }
 
 /** A replayed revoke intent must name the same key version; otherwise it is a conflict. */
-export function assertSameRevocation(
-  replay: { issuer_id: string; key_version: number; event_kind: string },
-  issuerId: string,
-  keyVersion: number,
-) {
+export function assertSameRevocation<
+  T extends { issuer_id: string; key_version: number; event_kind: string },
+>(replay: T, issuerId: string, keyVersion: number): T {
   if (
     replay.issuer_id !== issuerId ||
     replay.key_version !== keyVersion ||

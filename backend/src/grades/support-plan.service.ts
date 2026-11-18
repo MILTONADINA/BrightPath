@@ -138,10 +138,10 @@ export class SupportPlanService {
     };
   }
 
-  private assertSamePlan(
-    existing: { student_id: string; plan_body: string },
+  private assertSamePlan<T extends { student_id: string; plan_body: string }>(
+    existing: T,
     dto: RecordSupportPlanDto,
-  ) {
+  ): T {
     if (
       existing.student_id !== dto.student_id ||
       existing.plan_body !== dto.plan_body

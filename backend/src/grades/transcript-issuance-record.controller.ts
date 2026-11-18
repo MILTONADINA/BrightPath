@@ -6,12 +6,18 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+} from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { requireTenantId } from './grades-require-tenant.helper';
 import { TranscriptIssuanceRecordService } from './transcript-issuance-record.service';
+import { TranscriptIssuanceRecordResponseDto } from './dto/transcript-record-response.dto';
 
 /**
  * FR-015: read the official issuance record and its re-verification. School scope and
@@ -30,10 +36,11 @@ export class TranscriptIssuanceRecordController {
     summary:
       'Read an official transcript issuance record: issuer, issued_at, exact-bytes digest, algorithm, key version and supersession, with the digest recomputed and the signature re-verified against the bound key version. 404 outside the caller school scope; 409 when the stored bytes do not match the digest.',
   })
+  @ApiOkResponse({ type: TranscriptIssuanceRecordResponseDto })
   record(
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: RoleScopedRequest,
-  ) {
+  ): Promise<TranscriptIssuanceRecordResponseDto> {
     const tenantId = requireTenantId(req.user.tenant_id);
     return this.records.record(
       tenantId,

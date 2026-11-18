@@ -1,5 +1,10 @@
 import { Body, Controller, Post, Req, UseGuards } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiCreatedResponse,
+  ApiOperation,
+  ApiTags,
+} from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -10,6 +15,10 @@ import {
 } from './dto/transcript-issuer.dto';
 import { TranscriptIssuerSchemaService } from './transcript-issuer-schema.service';
 import { TranscriptDocumentService } from './transcript-document.service';
+import {
+  TranscriptIssuerSchemaRowResponseDto,
+  TranscriptMinimizedDocumentResponseDto,
+} from './dto/transcript-issuer-response.dto';
 
 /**
  * FR-011 / US-90.6: approve an issuer's field allowlist, and issue a transcript
@@ -31,10 +40,11 @@ export class TranscriptIssuerController {
     summary:
       'Approve a new transcript field allowlist version for an issuer (fields must come from the closed catalogue)',
   })
+  @ApiCreatedResponse({ type: TranscriptIssuerSchemaRowResponseDto })
   approveSchema(
     @Body() dto: ApproveIssuerSchemaDto,
     @Req() req: RoleScopedRequest,
-  ) {
+  ): Promise<TranscriptIssuerSchemaRowResponseDto> {
     const tenantId = requireTenantId(req.user.tenant_id);
     return this.schemas.approveSchema(tenantId, req.user.sub, dto);
   }
@@ -52,10 +62,11 @@ export class TranscriptIssuerController {
     summary:
       'Issue a transcript document minimized to the issuer approved schema; refused (422) when no schema is approved',
   })
+  @ApiCreatedResponse({ type: TranscriptMinimizedDocumentResponseDto })
   issueMinimized(
     @Body() dto: MinimizedTranscriptDto,
     @Req() req: RoleScopedRequest,
-  ) {
+  ): Promise<TranscriptMinimizedDocumentResponseDto> {
     const tenantId = requireTenantId(req.user.tenant_id);
     return this.documents.issueMinimizedDocument(
       tenantId,

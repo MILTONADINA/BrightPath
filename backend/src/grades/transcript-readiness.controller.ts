@@ -1,5 +1,10 @@
 import { Controller, Get, Param, Query, Req, UseGuards } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+} from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -9,6 +14,7 @@ import {
   TranscriptReadinessQueryDto,
 } from './dto/transcript-readiness.dto';
 import { TranscriptReadinessService } from './transcript-readiness.service';
+import { TranscriptReadinessResponseDto } from './dto/transcript-record-response.dto';
 
 /**
  * FR-001 / US-90.1: answers whether a transcript operation has every authority it
@@ -27,11 +33,12 @@ export class TranscriptReadinessController {
     summary:
       'Whether a transcript operation is configured; answers not_configured and names each missing authority',
   })
+  @ApiOkResponse({ type: TranscriptReadinessResponseDto })
   check(
     @Param() params: TranscriptReadinessParamsDto,
     @Query() query: TranscriptReadinessQueryDto,
     @Req() req: RoleScopedRequest,
-  ) {
+  ): Promise<TranscriptReadinessResponseDto> {
     return this.readiness.readiness(
       requireTenantId(req.user.tenant_id),
       params.operation,

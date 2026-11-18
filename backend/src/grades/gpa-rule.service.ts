@@ -102,10 +102,10 @@ export class GpaRuleService {
     });
   }
 
-  private assertSameRule(
-    existing: { treatments: Prisma.JsonValue },
+  private assertSameRule<T extends { treatments: Prisma.JsonValue }>(
+    existing: T,
     treatments: Record<string, unknown>,
-  ) {
+  ): T {
     const same =
       JSON.stringify(sortKeys(asTreatments(existing.treatments))) ===
       JSON.stringify(sortKeys(treatments));

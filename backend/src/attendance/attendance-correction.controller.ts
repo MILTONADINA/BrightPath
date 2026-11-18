@@ -23,6 +23,8 @@ import { requestActorId, requestTenantId } from '../common/request-identity';
 import { ATTENDANCE_WRITE_ROLES } from './attendance-access';
 import { AttendanceCorrectionService } from './attendance-correction.service';
 import { CorrectAttendanceMarkDto } from './dto/attendance-correction.dto';
+import { ReleaseJourney } from '../common/guards/release-evidence-admission.helper';
+import { JOURNEY_ATTENDANCE_001 } from '../common/guards/release-journey.registry';
 
 /** Appended, reasoned corrections of a committed attendance mark (BP-ATTENDANCE-CORRECT-001). */
 @ApiTags('Attendance')
@@ -30,6 +32,7 @@ import { CorrectAttendanceMarkDto } from './dto/attendance-correction.dto';
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('attendance/commits')
+@ReleaseJourney(JOURNEY_ATTENDANCE_001)
 @UseGuards(SupabaseGuard, RolesGuard)
 export class AttendanceCorrectionController {
   constructor(private readonly corrections: AttendanceCorrectionService) {}

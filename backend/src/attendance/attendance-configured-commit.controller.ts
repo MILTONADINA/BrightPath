@@ -23,6 +23,8 @@ import { requestActorId, requestTenantId } from '../common/request-identity';
 import { ATTENDANCE_WRITE_ROLES } from './attendance-access';
 import { AttendanceConfiguredCommitService } from './attendance-configured-commit.service';
 import { CommitConfiguredSessionDto } from './dto/attendance-configured-commit.dto';
+import { ReleaseJourney } from '../common/guards/release-evidence-admission.helper';
+import { JOURNEY_ATTENDANCE_001 } from '../common/guards/release-journey.registry';
 
 /**
  * Commits of configured sessions (BP-ATTENDANCE-COMMIT-001). The commit is the
@@ -41,6 +43,7 @@ import { CommitConfiguredSessionDto } from './dto/attendance-configured-commit.d
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('attendance/configured-sessions')
+@ReleaseJourney(JOURNEY_ATTENDANCE_001)
 @UseGuards(SupabaseGuard, RolesGuard)
 export class AttendanceConfiguredCommitController {
   constructor(private readonly commits: AttendanceConfiguredCommitService) {}

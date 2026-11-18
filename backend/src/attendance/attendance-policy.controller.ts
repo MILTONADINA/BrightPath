@@ -38,16 +38,16 @@ import {
   PoliciesQueryDto,
   PublishPolicyDto,
 } from './dto/attendance-policy.dto';
+import { ReleaseJourney } from '../common/guards/release-evidence-admission.helper';
+import { JOURNEY_ATTENDANCE_001 } from '../common/guards/release-journey.registry';
 
-/**
- * School attendance policy (BP-ATTENDANCE-POLICY-001). Drafting and publishing are
- * school-leadership acts (ATTENDANCE_APPROVER_ROLES); reading is staff-wide.
- */
+/** School attendance policy (BP-ATTENDANCE-POLICY-001). Leadership drafts and publishes; staff read. */
 @ApiTags('Attendance')
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('attendance/policies')
+@ReleaseJourney(JOURNEY_ATTENDANCE_001)
 @UseGuards(SupabaseGuard, RolesGuard)
 export class AttendancePolicyController {
   constructor(private readonly policies: AttendancePolicyService) {}

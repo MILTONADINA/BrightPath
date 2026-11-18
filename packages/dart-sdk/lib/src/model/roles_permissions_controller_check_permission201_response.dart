@@ -4,13 +4,13 @@
 
 // ignore_for_file: unused_element
 import 'package:brightpath_api/src/model/bright_path_response_meta.dart';
-import 'package:brightpath_api/src/model/privacy_rights_intake_acknowledgement_dto.dart';
+import 'package:brightpath_api/src/model/api_dto_errors_role_permission_check_response_dto.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
-part 'rights_cases_controller_open202_response.g.dart';
+part 'roles_permissions_controller_check_permission201_response.g.dart';
 
-/// RightsCasesControllerOpen202Response
+/// RolesPermissionsControllerCheckPermission201Response
 ///
 /// Properties:
 /// * [success]
@@ -18,17 +18,17 @@ part 'rights_cases_controller_open202_response.g.dart';
 /// * [message]
 /// * [meta]
 @BuiltValue()
-abstract class RightsCasesControllerOpen202Response
+abstract class RolesPermissionsControllerCheckPermission201Response
     implements
         Built<
-          RightsCasesControllerOpen202Response,
-          RightsCasesControllerOpen202ResponseBuilder
+          RolesPermissionsControllerCheckPermission201Response,
+          RolesPermissionsControllerCheckPermission201ResponseBuilder
         > {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
   @BuiltValueField(wireName: r'data')
-  PrivacyRightsIntakeAcknowledgementDto get data;
+  ApiDtoErrorsRolePermissionCheckResponseDto get data;
 
   @BuiltValueField(wireName: r'message')
   String? get message;
@@ -36,34 +36,41 @@ abstract class RightsCasesControllerOpen202Response
   @BuiltValueField(wireName: r'meta')
   BrightPathResponseMeta? get meta;
 
-  RightsCasesControllerOpen202Response._();
+  RolesPermissionsControllerCheckPermission201Response._();
 
-  factory RightsCasesControllerOpen202Response([
-    void updates(RightsCasesControllerOpen202ResponseBuilder b),
-  ]) = _$RightsCasesControllerOpen202Response;
+  factory RolesPermissionsControllerCheckPermission201Response([
+    void updates(RolesPermissionsControllerCheckPermission201ResponseBuilder b),
+  ]) = _$RolesPermissionsControllerCheckPermission201Response;
 
   @BuiltValueHook(initializeBuilder: true)
-  static void _defaults(RightsCasesControllerOpen202ResponseBuilder b) => b;
+  static void _defaults(
+    RolesPermissionsControllerCheckPermission201ResponseBuilder b,
+  ) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<RightsCasesControllerOpen202Response> get serializer =>
-      _$RightsCasesControllerOpen202ResponseSerializer();
+  static Serializer<RolesPermissionsControllerCheckPermission201Response>
+  get serializer =>
+      _$RolesPermissionsControllerCheckPermission201ResponseSerializer();
 }
 
-class _$RightsCasesControllerOpen202ResponseSerializer
-    implements PrimitiveSerializer<RightsCasesControllerOpen202Response> {
+class _$RolesPermissionsControllerCheckPermission201ResponseSerializer
+    implements
+        PrimitiveSerializer<
+          RolesPermissionsControllerCheckPermission201Response
+        > {
   @override
   final Iterable<Type> types = const [
-    RightsCasesControllerOpen202Response,
-    _$RightsCasesControllerOpen202Response,
+    RolesPermissionsControllerCheckPermission201Response,
+    _$RolesPermissionsControllerCheckPermission201Response,
   ];
 
   @override
-  final String wireName = r'RightsCasesControllerOpen202Response';
+  final String wireName =
+      r'RolesPermissionsControllerCheckPermission201Response';
 
   Iterable<Object?> _serializeProperties(
     Serializers serializers,
-    RightsCasesControllerOpen202Response object, {
+    RolesPermissionsControllerCheckPermission201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
     yield r'success';
@@ -74,7 +81,7 @@ class _$RightsCasesControllerOpen202ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(PrivacyRightsIntakeAcknowledgementDto),
+      specifiedType: const FullType(ApiDtoErrorsRolePermissionCheckResponseDto),
     );
     if (object.message != null) {
       yield r'message';
@@ -95,7 +102,7 @@ class _$RightsCasesControllerOpen202ResponseSerializer
   @override
   Object serialize(
     Serializers serializers,
-    RightsCasesControllerOpen202Response object, {
+    RolesPermissionsControllerCheckPermission201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
     return _serializeProperties(
@@ -110,7 +117,7 @@ class _$RightsCasesControllerOpen202ResponseSerializer
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
-    required RightsCasesControllerOpen202ResponseBuilder result,
+    required RolesPermissionsControllerCheckPermission201ResponseBuilder result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -128,9 +135,9 @@ class _$RightsCasesControllerOpen202ResponseSerializer
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(
-              PrivacyRightsIntakeAcknowledgementDto,
+              ApiDtoErrorsRolePermissionCheckResponseDto,
             ),
-          ) as PrivacyRightsIntakeAcknowledgementDto;
+          ) as ApiDtoErrorsRolePermissionCheckResponseDto;
           result.data.replace(valueDes);
           break;
         case r'message':
@@ -156,12 +163,13 @@ class _$RightsCasesControllerOpen202ResponseSerializer
   }
 
   @override
-  RightsCasesControllerOpen202Response deserialize(
+  RolesPermissionsControllerCheckPermission201Response deserialize(
     Serializers serializers,
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    final result = RightsCasesControllerOpen202ResponseBuilder();
+    final result =
+        RolesPermissionsControllerCheckPermission201ResponseBuilder();
     final serializedList = (serialized as Iterable<Object?>).toList();
     final unhandled = <Object?>[];
     _deserializeProperties(

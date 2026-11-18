@@ -1,4 +1,3 @@
-import DeleteIcon from "@mui/icons-material/Delete";
 import EditIcon from "@mui/icons-material/Edit";
 import MailIcon from "@mui/icons-material/Mail";
 import PhoneIcon from "@mui/icons-material/Phone";
@@ -12,7 +11,6 @@ import { Box } from "@mui/material";
 interface StaffDirectoryRowProps {
   member: Staff;
   onEdit: (staff: Staff) => void;
-  onDelete: (id: string) => void;
 }
 
 function getInitials(name: string) {
@@ -24,7 +22,7 @@ function getInitials(name: string) {
     .slice(0, 2);
 }
 
-export function StaffDirectoryRow({ member, onEdit, onDelete }: StaffDirectoryRowProps) {
+export function StaffDirectoryRow({ member, onEdit }: StaffDirectoryRowProps) {
   const fullName = member.profiles?.full_name?.trim()
     || [member.users?.first_name, member.users?.last_name].filter(Boolean).join(" ")
     || member.staff_number;
@@ -93,14 +91,8 @@ export function StaffDirectoryRow({ member, onEdit, onDelete }: StaffDirectoryRo
           >
             <EditIcon sx={{ height: 16, width: 16 }} aria-hidden="true" />
           </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => onDelete(member.id)}
-            aria-label="Delete staff member"
-          >
-            <DeleteIcon sx={{ height: 16, width: 16 }} aria-hidden="true" />
-          </Button>
+          {/* No delete: DELETE /staff/:id is contained (feature 16 FR-001) and
+              V1 staff exit is grant plus session revocation (FIRST_SCHOOL_PORTAL_V1). */}
         </Box>
       </TableCell>
     </TableRow>

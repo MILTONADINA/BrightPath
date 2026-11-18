@@ -10,7 +10,6 @@ import CircularProgress from "@mui/material/CircularProgress";
 import WebhookIcon from "@mui/icons-material/Webhook";
 import AddIcon from "@mui/icons-material/Add";
 import DeleteIcon from "@mui/icons-material/Delete";
-import PlayArrowIcon from "@mui/icons-material/PlayArrow";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
@@ -21,7 +20,6 @@ import {
   usePlatformSettingsValue,
   useSavePlatformSettingsArrayItem,
   useDeletePlatformSettingsArrayItem,
-  useTestPlatformWebhook,
 } from "@/hooks/usePlatformSettings";
 
 import Box from "@mui/material/Box";
@@ -48,8 +46,9 @@ export default function WebhookManager() {
   const { data: webhooks, isLoading, error, } = usePlatformSettingsValue<WebhookConfig[]>("webhooks");
   const saveMutation = useSavePlatformSettingsArrayItem<WebhookConfig>();
   const deleteMutation = useDeletePlatformSettingsArrayItem<WebhookConfig>();
-  const testMutation = useTestPlatformWebhook();
-  const testing = testMutation.isPending ? testMutation.variables : null;
+  // Feature 76 FR-001 / BP-INT-WEBHOOK-001: the platform probe
+  // POST /platform/webhooks/:id/test is unadmitted and unadvertised, so this
+  // screen offers no test action (INV-CONTRACT-032 B7).
 
   const handleSave = (webhook: WebhookConfig) => {
     saveMutation.mutate({
@@ -70,12 +69,6 @@ export default function WebhookManager() {
       existingItems: webhooks || [],
       itemId: id,
     });
-  };
-
-  // Test webhook — the backend performs a REAL signed POST behind an SSRF
-  // guard and reports the true status/latency; the hook surfaces it via toast.
-  const handleTest = (webhook: WebhookConfig) => {
-    testMutation.mutate(webhook.id);
   };
 
   const handleNew = () => {
@@ -166,22 +159,6 @@ export default function WebhookManager() {
                       </TableCell>
                       <TableCell sx={{ textAlign: 'right' }}>
                         <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
-                          <Tooltip title="Test Webhook">
-                            <span>
-                              <IconButton
-                                size="small"
-                                aria-label={`Test ${webhook.name}`}
-                                onClick={() => handleTest(webhook)}
-                                disabled={testing === webhook.id}
-                              >
-                                {testing === webhook.id ? (
-                                  <CircularProgress size={16} />
-                                ) : (
-                                  <PlayArrowIcon fontSize="small" />
-                                )}
-                              </IconButton>
-                            </span>
-                          </Tooltip>
                           <Button
                             variant="outline"
                             size="sm"

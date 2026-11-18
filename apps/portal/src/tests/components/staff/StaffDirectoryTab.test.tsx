@@ -9,7 +9,6 @@ import { ThemeProvider as MuiThemeProvider } from '@mui/material/styles';
 import { lightTheme } from '@/theme/muiTheme';
 
 // Mock hooks
-const mockDeleteMutateAsync = vi.fn().mockResolvedValue(undefined);
 const mockStaffRefetch = vi.fn();
 let staffPageError: Error | null = null;
 let forceEmptyStaffPage = false;
@@ -92,9 +91,6 @@ vi.mock('@/hooks/queries/useStaff', () => ({
     isLoading: false,
   }),
   useStaffPage: (...args: Parameters<typeof mockUseStaffPage>) => mockUseStaffPage(...args),
-  useDeleteStaff: () => ({
-    mutateAsync: mockDeleteMutateAsync,
-  }),
   useDepartments: () => ({
     data: [
       { id: 'd1', name: 'Teaching' },
@@ -314,22 +310,10 @@ describe('StaffDirectoryTab', () => {
     expect(screen.getByText('Editing')).toBeTruthy();
   });
 
-  it('opens delete confirmation dialog', () => {
+  it('offers no staff delete (feature 16 FR-001: DELETE /staff/:id is contained)', () => {
     renderTab();
-    const deleteButtons = screen.getAllByLabelText('Delete staff member');
-    fireEvent.click(deleteButtons[0]);
-    expect(screen.getByTestId('confirm-dialog')).toBeTruthy();
-    expect(screen.getByText('Delete Staff Member')).toBeTruthy();
-  });
-
-  it('calls deleteMutation on confirm delete', async () => {
-    renderTab();
-    const deleteButtons = screen.getAllByLabelText('Delete staff member');
-    fireEvent.click(deleteButtons[0]);
-    fireEvent.click(screen.getByTestId('confirm-delete'));
-    await waitFor(() => {
-      expect(mockDeleteMutateAsync).toHaveBeenCalledWith('staff1');
-    });
+    expect(screen.queryAllByLabelText('Delete staff member')).toHaveLength(0);
+    expect(screen.getAllByLabelText('Edit staff member').length).toBeGreaterThan(0);
   });
 
   it('renders Add Staff Member button in empty state', () => {

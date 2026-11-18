@@ -56,7 +56,11 @@ export class ActivitiesSportsWritesController {
 
   @Post('sports/teams')
   @Roles(...ACTIVITIES_MANAGER_ROLES)
-  @ApiOperation({ summary: 'Create a sports team' })
+  @ApiOperation({
+    summary: 'Create a sports team',
+    // INV-CONTRACT-032: keep the released operationId (generated clients name methods from it)
+    operationId: 'ActivitiesSportsController_createSportsTeam',
+  })
   @ApiCreatedResponse({ type: ActivitiesSportsTeamViewDto })
   createSportsTeam(
     @Body() dto: CreateSportsTeamDto,
@@ -69,7 +73,11 @@ export class ActivitiesSportsWritesController {
 
   @Post('sports/events')
   @Roles(...ACTIVITIES_OPERATOR_ROLES)
-  @ApiOperation({ summary: 'Create a sports event' })
+  @ApiOperation({
+    summary: 'Create a sports event',
+    // INV-CONTRACT-032: keep the released operationId (generated clients name methods from it)
+    operationId: 'ActivitiesSportsController_createSportsEvent',
+  })
   @ApiCreatedResponse({ type: ActivitiesSportsEventViewDto })
   createSportsEvent(
     @Body() dto: CreateSportsEventDto,
@@ -82,7 +90,11 @@ export class ActivitiesSportsWritesController {
 
   @Patch('sports/events/:id')
   @Roles(...ACTIVITIES_OPERATOR_ROLES)
-  @ApiOperation({ summary: 'Update a sports event result/score' })
+  @ApiOperation({
+    summary: 'Update a sports event result/score',
+    // INV-CONTRACT-032: keep the released operationId (generated clients name methods from it)
+    operationId: 'ActivitiesSportsController_updateSportsEvent',
+  })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiOkResponse({ type: ActivitiesSportsEventViewDto })
   updateSportsEvent(

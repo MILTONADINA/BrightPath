@@ -73,8 +73,8 @@ describe('BackupController', () => {
         {
           user: { tenant_id: 't1' },
           organizationScope: { tenantWide: true, organizationIds: [] },
+          headers: { 'idempotency-key': 'restore-key-1' },
         } as never,
-        'restore-key-1',
       );
       expect(mockSvc.restoreData).toHaveBeenCalledWith('t1', dto);
     });
@@ -154,14 +154,41 @@ import { RESTORE_CONFIRMATION_LITERAL as F81_CONFIRM } from './backup-restore-ha
 
 describe('BPB-SECURITY-OPERATIONS-INCIDENTS surface', () => {
   it('BP-BLUEPRINT-0436-AC-001 Effect timed out after provider success is reconciled after a snapshot restore', async () => {
-    const restoreData = jest.fn().mockResolvedValue({ success: true, restoredTables: [], clearedTables: [], totalRecords: 0, notUndone: [{ effectClass: 'PROVIDER_EFFECTS', remedy: 'RECONCILE_BY_ORIGINAL_IDENTITY' }] });
+    const restoreData = jest.fn().mockResolvedValue({
+      success: true,
+      restoredTables: [],
+      clearedTables: [],
+      totalRecords: 0,
+      notUndone: [
+        {
+          effectClass: 'PROVIDER_EFFECTS',
+          remedy: 'RECONCILE_BY_ORIGINAL_IDENTITY',
+        },
+      ],
+    });
     const controller = new F81BackupController({ restoreData } as never);
-    const req = { user: { tenant_id: 'tenant-1' }, organizationScope: { tenantWide: true, organizationIds: [] } } as never;
-    const dto = { exportedAt: '2026-01-01T00:00:00Z', tenantId: 'tenant-1', tables: {}, metadata: { version: '1.0', tableCount: 0, totalRecords: 0 }, confirmation: F81_CONFIRM } as never;
-    expect(() => controller.restoreData(dto, req, undefined, undefined)).toThrow();
+    const req = {
+      user: { tenant_id: 'tenant-1' },
+      organizationScope: { tenantWide: true, organizationIds: [] },
+    } as never;
+    const dto = {
+      exportedAt: '2026-01-01T00:00:00Z',
+      tenantId: 'tenant-1',
+      tables: {},
+      metadata: { version: '1.0', tableCount: 0, totalRecords: 0 },
+      confirmation: F81_CONFIRM,
+    } as never;
+    expect(() => controller.restoreData(dto, req)).toThrow();
     expect(restoreData).not.toHaveBeenCalled();
-    const out = await controller.restoreData(dto, req, 'restore-key-1', undefined);
+    const keyed = {
+      ...(req as object),
+      headers: { 'idempotency-key': 'restore-key-1' },
+    } as never;
+    const out = await controller.restoreData(dto, keyed);
     expect(restoreData).toHaveBeenCalledWith('tenant-1', dto);
-    expect(out.notUndone[0]).toMatchObject({ effectClass: 'PROVIDER_EFFECTS', remedy: 'RECONCILE_BY_ORIGINAL_IDENTITY' });
+    expect(out.notUndone[0]).toMatchObject({
+      effectClass: 'PROVIDER_EFFECTS',
+      remedy: 'RECONCILE_BY_ORIGINAL_IDENTITY',
+    });
   });
 });

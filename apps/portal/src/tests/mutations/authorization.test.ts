@@ -41,7 +41,6 @@ vi.mock('@/lib/api/students', () => ({
 vi.mock('@/lib/api/staff', () => ({
   createStaff: vi.fn().mockResolvedValue({ id: 'staff-1', full_name: 'Test Staff' }),
   updateStaff: vi.fn(),
-  deleteStaff: vi.fn(),
   fetchStaff: vi.fn(),
   fetchStaffById: vi.fn(),
 }));

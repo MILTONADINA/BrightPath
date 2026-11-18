@@ -4,13 +4,13 @@
 
 // ignore_for_file: unused_element
 import 'package:brightpath_api/src/model/bright_path_response_meta.dart';
-import 'package:brightpath_api/src/model/alumni_event_ops_publication_response_dto.dart';
+import 'package:brightpath_api/src/model/locale_policy_rights_receipt_dto.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
-part 'alumni_event_publication_controller_publish200_response.g.dart';
+part 'locale_policy_rights_controller_open202_response.g.dart';
 
-/// AlumniEventPublicationControllerPublish200Response
+/// LocalePolicyRightsControllerOpen202Response
 ///
 /// Properties:
 /// * [success]
@@ -18,17 +18,17 @@ part 'alumni_event_publication_controller_publish200_response.g.dart';
 /// * [message]
 /// * [meta]
 @BuiltValue()
-abstract class AlumniEventPublicationControllerPublish200Response
+abstract class LocalePolicyRightsControllerOpen202Response
     implements
         Built<
-          AlumniEventPublicationControllerPublish200Response,
-          AlumniEventPublicationControllerPublish200ResponseBuilder
+          LocalePolicyRightsControllerOpen202Response,
+          LocalePolicyRightsControllerOpen202ResponseBuilder
         > {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
   @BuiltValueField(wireName: r'data')
-  AlumniEventOpsPublicationResponseDto get data;
+  LocalePolicyRightsReceiptDto get data;
 
   @BuiltValueField(wireName: r'message')
   String? get message;
@@ -36,40 +36,36 @@ abstract class AlumniEventPublicationControllerPublish200Response
   @BuiltValueField(wireName: r'meta')
   BrightPathResponseMeta? get meta;
 
-  AlumniEventPublicationControllerPublish200Response._();
+  LocalePolicyRightsControllerOpen202Response._();
 
-  factory AlumniEventPublicationControllerPublish200Response([
-    void updates(AlumniEventPublicationControllerPublish200ResponseBuilder b),
-  ]) = _$AlumniEventPublicationControllerPublish200Response;
+  factory LocalePolicyRightsControllerOpen202Response([
+    void updates(LocalePolicyRightsControllerOpen202ResponseBuilder b),
+  ]) = _$LocalePolicyRightsControllerOpen202Response;
 
   @BuiltValueHook(initializeBuilder: true)
-  static void _defaults(
-    AlumniEventPublicationControllerPublish200ResponseBuilder b,
-  ) => b;
+  static void _defaults(LocalePolicyRightsControllerOpen202ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<AlumniEventPublicationControllerPublish200Response>
-  get serializer =>
-      _$AlumniEventPublicationControllerPublish200ResponseSerializer();
+  static Serializer<LocalePolicyRightsControllerOpen202Response>
+  get serializer => _$LocalePolicyRightsControllerOpen202ResponseSerializer();
 }
 
-class _$AlumniEventPublicationControllerPublish200ResponseSerializer
+class _$LocalePolicyRightsControllerOpen202ResponseSerializer
     implements
-        PrimitiveSerializer<
-          AlumniEventPublicationControllerPublish200Response
-        > {
+        PrimitiveSerializer<LocalePolicyRightsControllerOpen202Response> {
   @override
   final Iterable<Type> types = const [
-    AlumniEventPublicationControllerPublish200Response,
-    _$AlumniEventPublicationControllerPublish200Response,
+    LocalePolicyRightsControllerOpen202Response,
+    _$LocalePolicyRightsControllerOpen202Response,
   ];
 
   @override
-  final String wireName = r'AlumniEventPublicationControllerPublish200Response';
+  final String wireName = r'LocalePolicyRightsControllerOpen202Response';
 
   Iterable<Object?> _serializeProperties(
     Serializers serializers,
-    AlumniEventPublicationControllerPublish200Response object, {
+    LocalePolicyRightsControllerOpen202Response object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
     yield r'success';
@@ -80,7 +76,7 @@ class _$AlumniEventPublicationControllerPublish200ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(AlumniEventOpsPublicationResponseDto),
+      specifiedType: const FullType(LocalePolicyRightsReceiptDto),
     );
     if (object.message != null) {
       yield r'message';
@@ -101,7 +97,7 @@ class _$AlumniEventPublicationControllerPublish200ResponseSerializer
   @override
   Object serialize(
     Serializers serializers,
-    AlumniEventPublicationControllerPublish200Response object, {
+    LocalePolicyRightsControllerOpen202Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
     return _serializeProperties(
@@ -116,7 +112,7 @@ class _$AlumniEventPublicationControllerPublish200ResponseSerializer
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
-    required AlumniEventPublicationControllerPublish200ResponseBuilder result,
+    required LocalePolicyRightsControllerOpen202ResponseBuilder result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -133,8 +129,8 @@ class _$AlumniEventPublicationControllerPublish200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(AlumniEventOpsPublicationResponseDto),
-          ) as AlumniEventOpsPublicationResponseDto;
+            specifiedType: const FullType(LocalePolicyRightsReceiptDto),
+          ) as LocalePolicyRightsReceiptDto;
           result.data.replace(valueDes);
           break;
         case r'message':
@@ -160,12 +156,12 @@ class _$AlumniEventPublicationControllerPublish200ResponseSerializer
   }
 
   @override
-  AlumniEventPublicationControllerPublish200Response deserialize(
+  LocalePolicyRightsControllerOpen202Response deserialize(
     Serializers serializers,
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    final result = AlumniEventPublicationControllerPublish200ResponseBuilder();
+    final result = LocalePolicyRightsControllerOpen202ResponseBuilder();
     final serializedList = (serialized as Iterable<Object?>).toList();
     final unhandled = <Object?>[];
     _deserializeProperties(

@@ -177,18 +177,30 @@ export interface CreateStaffResult {
   user_id: string;
 }
 
-export async function createStaff(input: CreateStaffPayload): Promise<CreateStaffResult> {
-  const { data } = await backendApi.post<CreateStaffResult>('/staff', input);
+/**
+ * POST /staff and PATCH /staff/:id require an `Idempotency-Key` header naming
+ * one intent (ZERO_OR_ONE): without it the backend refuses the write. A caller
+ * retrying the same intent passes the same key; by default each call is a new
+ * intent.
+ */
+export async function createStaff(
+  input: CreateStaffPayload,
+  idempotencyKey: string = crypto.randomUUID(),
+): Promise<CreateStaffResult> {
+  const { data } = await backendApi.post<CreateStaffResult>('/staff', input, {
+    headers: { 'Idempotency-Key': idempotencyKey },
+  });
   return data;
 }
 
-export async function updateStaff(id: string, input: UpdateStaffInput) {
-  const { data } = await backendApi.patch(`/staff/${id}`, input);
-  return data;
-}
-
-export async function deleteStaff(id: string) {
-  const { data } = await backendApi.delete(`/staff/${id}`);
+export async function updateStaff(
+  id: string,
+  input: UpdateStaffInput,
+  idempotencyKey: string = crypto.randomUUID(),
+) {
+  const { data } = await backendApi.patch(`/staff/${id}`, input, {
+    headers: { 'Idempotency-Key': idempotencyKey },
+  });
   return data;
 }
 

@@ -109,7 +109,7 @@ export class FinanceDashboardController {
   @ApiOperation({ summary: 'Record an installment payment (mark paid)' })
   @ApiParam({ name: 'planId', format: 'uuid' })
   @ApiParam({ name: 'installmentId', format: 'uuid' })
-  @LegacyFinanceWriterRoute()
+  @LegacyFinanceWriterRoute(200)
   recordInstallmentPayment(
     @Req() req: RoleScopedRequest,
     @Param('planId', ParseUUIDPipe) planId: string,

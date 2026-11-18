@@ -8,7 +8,6 @@ const mockDeleteStaff = vi.fn();
 
 vi.mock('@/lib/api/staff', () => ({
     createStaff: (...args: unknown[]) => mockCreateStaff(...args),
-    deleteStaff: (...args: unknown[]) => mockDeleteStaff(...args),
 }));
 
 vi.mock('@/contexts/AuthContext', () => ({
@@ -29,7 +28,7 @@ vi.mock('sonner', () => ({
     toast: { success: vi.fn(), error: vi.fn() },
 }));
 
-import { useCreateStaff, useDeleteStaff } from './staff-core';
+import { useCreateStaff } from './staff-core';
 
 describe('staff mutation cache invalidation', () => {
     let queryClient: QueryClient;
@@ -63,13 +62,4 @@ describe('staff mutation cache invalidation', () => {
         expect(invalidate).toHaveBeenCalledWith({ queryKey: ['staff-stats'] });
     });
 
-    it('refreshes Staff page statistics after deleting a member', async () => {
-        const { result } = renderHook(() => useDeleteStaff(), { wrapper });
-
-        await act(async () => {
-            await result.current.mutateAsync('staff-1');
-        });
-
-        expect(invalidate).toHaveBeenCalledWith({ queryKey: ['staff-stats'] });
-    });
 });

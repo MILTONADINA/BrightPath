@@ -27,7 +27,6 @@ import {
   fetchStaffById,
   createStaff,
   updateStaff,
-  deleteStaff,
   assignSubjectToStaff,
   removeSubjectAssignment,
   fetchStaffAssignments,
@@ -191,7 +190,7 @@ describe('Staff API Service', () => {
       };
       mockPost.mockResolvedValueOnce({ data: { id: 's1' } });
       const result = await createStaff(input);
-      expect(mockPost).toHaveBeenCalledWith('/staff', input);
+      expect(mockPost).toHaveBeenCalledWith('/staff', input, { headers: { 'Idempotency-Key': expect.stringMatching(/^[0-9a-f-]{36}$/) } });
       expect(result).toEqual({ id: 's1' });
     });
   });
@@ -200,18 +199,8 @@ describe('Staff API Service', () => {
     it('calls PATCH /staff/:id', async () => {
       mockPatch.mockResolvedValueOnce({ data: { id: 's1', phone: '123' } });
       const result = await updateStaff('s1', { phone: '123' });
-      expect(mockPatch).toHaveBeenCalledWith('/staff/s1', { phone: '123' });
+      expect(mockPatch).toHaveBeenCalledWith('/staff/s1', { phone: '123' }, { headers: { 'Idempotency-Key': expect.stringMatching(/^[0-9a-f-]{36}$/) } });
       expect(result).toEqual({ id: 's1', phone: '123' });
-    });
-  });
-
-  describe('deleteStaff', () => {
-    it('uses the identity-offboarding DELETE endpoint', async () => {
-      mockDelete.mockResolvedValueOnce({ data: { id: 's1', deleted_at: '2026-08-17' } });
-      const result = await deleteStaff('s1');
-      expect(mockDelete).toHaveBeenCalledWith('/staff/s1');
-      expect(mockPatch).not.toHaveBeenCalled();
-      expect(result).toEqual(expect.objectContaining({ deleted_at: '2026-08-17' }));
     });
   });
 

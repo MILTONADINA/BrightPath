@@ -113,8 +113,6 @@ class BackupApi {
   ///
   /// Parameters:
   /// * [idempotencyKey]
-  /// * [xIdempotencyKey]
-  /// * [idempotencyKey2]
   /// * [restoreBackupDto]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
@@ -127,8 +125,6 @@ class BackupApi {
   /// Throws [DioException] if API call or serialization fails
   Future<Response<BackupRestoreResultDto>> backupControllerRestoreData({
     required String idempotencyKey,
-    required String xIdempotencyKey,
-    required String idempotencyKey2,
     required RestoreBackupDto restoreBackupDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -141,9 +137,7 @@ class BackupApi {
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
-        r'idempotency-key': idempotencyKey,
-        r'x-idempotency-key': xIdempotencyKey,
-        r'Idempotency-Key': idempotencyKey2,
+        r'Idempotency-Key': idempotencyKey,
         ...?headers,
       },
       extra: <String, dynamic>{

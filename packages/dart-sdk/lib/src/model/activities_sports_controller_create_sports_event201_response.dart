@@ -4,13 +4,13 @@
 
 // ignore_for_file: unused_element
 import 'package:brightpath_api/src/model/bright_path_response_meta.dart';
-import 'package:brightpath_api/src/model/lms_quiz_journey_answer_ack_dto.dart';
+import 'package:brightpath_api/src/model/activities_sports_event_view_dto.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
-part 'lms_quiz_journey_attempt_controller_save_answer200_response.g.dart';
+part 'activities_sports_controller_create_sports_event201_response.g.dart';
 
-/// LmsQuizJourneyAttemptControllerSaveAnswer200Response
+/// ActivitiesSportsControllerCreateSportsEvent201Response
 ///
 /// Properties:
 /// * [success]
@@ -18,17 +18,17 @@ part 'lms_quiz_journey_attempt_controller_save_answer200_response.g.dart';
 /// * [message]
 /// * [meta]
 @BuiltValue()
-abstract class LmsQuizJourneyAttemptControllerSaveAnswer200Response
+abstract class ActivitiesSportsControllerCreateSportsEvent201Response
     implements
         Built<
-          LmsQuizJourneyAttemptControllerSaveAnswer200Response,
-          LmsQuizJourneyAttemptControllerSaveAnswer200ResponseBuilder
+          ActivitiesSportsControllerCreateSportsEvent201Response,
+          ActivitiesSportsControllerCreateSportsEvent201ResponseBuilder
         > {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
   @BuiltValueField(wireName: r'data')
-  LmsQuizJourneyAnswerAckDto get data;
+  ActivitiesSportsEventViewDto get data;
 
   @BuiltValueField(wireName: r'message')
   String? get message;
@@ -36,41 +36,43 @@ abstract class LmsQuizJourneyAttemptControllerSaveAnswer200Response
   @BuiltValueField(wireName: r'meta')
   BrightPathResponseMeta? get meta;
 
-  LmsQuizJourneyAttemptControllerSaveAnswer200Response._();
+  ActivitiesSportsControllerCreateSportsEvent201Response._();
 
-  factory LmsQuizJourneyAttemptControllerSaveAnswer200Response([
-    void updates(LmsQuizJourneyAttemptControllerSaveAnswer200ResponseBuilder b),
-  ]) = _$LmsQuizJourneyAttemptControllerSaveAnswer200Response;
+  factory ActivitiesSportsControllerCreateSportsEvent201Response([
+    void updates(
+      ActivitiesSportsControllerCreateSportsEvent201ResponseBuilder b,
+    ),
+  ]) = _$ActivitiesSportsControllerCreateSportsEvent201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    LmsQuizJourneyAttemptControllerSaveAnswer200ResponseBuilder b,
+    ActivitiesSportsControllerCreateSportsEvent201ResponseBuilder b,
   ) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<LmsQuizJourneyAttemptControllerSaveAnswer200Response>
+  static Serializer<ActivitiesSportsControllerCreateSportsEvent201Response>
   get serializer =>
-      _$LmsQuizJourneyAttemptControllerSaveAnswer200ResponseSerializer();
+      _$ActivitiesSportsControllerCreateSportsEvent201ResponseSerializer();
 }
 
-class _$LmsQuizJourneyAttemptControllerSaveAnswer200ResponseSerializer
+class _$ActivitiesSportsControllerCreateSportsEvent201ResponseSerializer
     implements
         PrimitiveSerializer<
-          LmsQuizJourneyAttemptControllerSaveAnswer200Response
+          ActivitiesSportsControllerCreateSportsEvent201Response
         > {
   @override
   final Iterable<Type> types = const [
-    LmsQuizJourneyAttemptControllerSaveAnswer200Response,
-    _$LmsQuizJourneyAttemptControllerSaveAnswer200Response,
+    ActivitiesSportsControllerCreateSportsEvent201Response,
+    _$ActivitiesSportsControllerCreateSportsEvent201Response,
   ];
 
   @override
   final String wireName =
-      r'LmsQuizJourneyAttemptControllerSaveAnswer200Response';
+      r'ActivitiesSportsControllerCreateSportsEvent201Response';
 
   Iterable<Object?> _serializeProperties(
     Serializers serializers,
-    LmsQuizJourneyAttemptControllerSaveAnswer200Response object, {
+    ActivitiesSportsControllerCreateSportsEvent201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
     yield r'success';
@@ -81,7 +83,7 @@ class _$LmsQuizJourneyAttemptControllerSaveAnswer200ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(LmsQuizJourneyAnswerAckDto),
+      specifiedType: const FullType(ActivitiesSportsEventViewDto),
     );
     if (object.message != null) {
       yield r'message';
@@ -102,7 +104,7 @@ class _$LmsQuizJourneyAttemptControllerSaveAnswer200ResponseSerializer
   @override
   Object serialize(
     Serializers serializers,
-    LmsQuizJourneyAttemptControllerSaveAnswer200Response object, {
+    ActivitiesSportsControllerCreateSportsEvent201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
     return _serializeProperties(
@@ -117,7 +119,8 @@ class _$LmsQuizJourneyAttemptControllerSaveAnswer200ResponseSerializer
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
-    required LmsQuizJourneyAttemptControllerSaveAnswer200ResponseBuilder result,
+    required ActivitiesSportsControllerCreateSportsEvent201ResponseBuilder
+    result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -134,8 +137,8 @@ class _$LmsQuizJourneyAttemptControllerSaveAnswer200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(LmsQuizJourneyAnswerAckDto),
-          ) as LmsQuizJourneyAnswerAckDto;
+            specifiedType: const FullType(ActivitiesSportsEventViewDto),
+          ) as ActivitiesSportsEventViewDto;
           result.data.replace(valueDes);
           break;
         case r'message':
@@ -161,13 +164,13 @@ class _$LmsQuizJourneyAttemptControllerSaveAnswer200ResponseSerializer
   }
 
   @override
-  LmsQuizJourneyAttemptControllerSaveAnswer200Response deserialize(
+  ActivitiesSportsControllerCreateSportsEvent201Response deserialize(
     Serializers serializers,
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
   }) {
     final result =
-        LmsQuizJourneyAttemptControllerSaveAnswer200ResponseBuilder();
+        ActivitiesSportsControllerCreateSportsEvent201ResponseBuilder();
     final serializedList = (serialized as Iterable<Object?>).toList();
     final unhandled = <Object?>[];
     _deserializeProperties(

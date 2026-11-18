@@ -3,14 +3,14 @@
 //
 
 // ignore_for_file: unused_element
-import 'package:brightpath_api/src/model/file_lifecycle_attach_response_dto.dart';
+import 'package:brightpath_api/src/model/api_dto_errors_permission_check_response_dto.dart';
 import 'package:brightpath_api/src/model/bright_path_response_meta.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
-part 'file_lifecycle_controller_attach200_response.g.dart';
+part 'auth_controller_check_permission201_response.g.dart';
 
-/// FileLifecycleControllerAttach200Response
+/// AuthControllerCheckPermission201Response
 ///
 /// Properties:
 /// * [success]
@@ -18,17 +18,17 @@ part 'file_lifecycle_controller_attach200_response.g.dart';
 /// * [message]
 /// * [meta]
 @BuiltValue()
-abstract class FileLifecycleControllerAttach200Response
+abstract class AuthControllerCheckPermission201Response
     implements
         Built<
-          FileLifecycleControllerAttach200Response,
-          FileLifecycleControllerAttach200ResponseBuilder
+          AuthControllerCheckPermission201Response,
+          AuthControllerCheckPermission201ResponseBuilder
         > {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
   @BuiltValueField(wireName: r'data')
-  FileLifecycleAttachResponseDto get data;
+  ApiDtoErrorsPermissionCheckResponseDto get data;
 
   @BuiltValueField(wireName: r'message')
   String? get message;
@@ -36,34 +36,34 @@ abstract class FileLifecycleControllerAttach200Response
   @BuiltValueField(wireName: r'meta')
   BrightPathResponseMeta? get meta;
 
-  FileLifecycleControllerAttach200Response._();
+  AuthControllerCheckPermission201Response._();
 
-  factory FileLifecycleControllerAttach200Response([
-    void updates(FileLifecycleControllerAttach200ResponseBuilder b),
-  ]) = _$FileLifecycleControllerAttach200Response;
+  factory AuthControllerCheckPermission201Response([
+    void updates(AuthControllerCheckPermission201ResponseBuilder b),
+  ]) = _$AuthControllerCheckPermission201Response;
 
   @BuiltValueHook(initializeBuilder: true)
-  static void _defaults(FileLifecycleControllerAttach200ResponseBuilder b) => b;
+  static void _defaults(AuthControllerCheckPermission201ResponseBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<FileLifecycleControllerAttach200Response> get serializer =>
-      _$FileLifecycleControllerAttach200ResponseSerializer();
+  static Serializer<AuthControllerCheckPermission201Response> get serializer =>
+      _$AuthControllerCheckPermission201ResponseSerializer();
 }
 
-class _$FileLifecycleControllerAttach200ResponseSerializer
-    implements PrimitiveSerializer<FileLifecycleControllerAttach200Response> {
+class _$AuthControllerCheckPermission201ResponseSerializer
+    implements PrimitiveSerializer<AuthControllerCheckPermission201Response> {
   @override
   final Iterable<Type> types = const [
-    FileLifecycleControllerAttach200Response,
-    _$FileLifecycleControllerAttach200Response,
+    AuthControllerCheckPermission201Response,
+    _$AuthControllerCheckPermission201Response,
   ];
 
   @override
-  final String wireName = r'FileLifecycleControllerAttach200Response';
+  final String wireName = r'AuthControllerCheckPermission201Response';
 
   Iterable<Object?> _serializeProperties(
     Serializers serializers,
-    FileLifecycleControllerAttach200Response object, {
+    AuthControllerCheckPermission201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
     yield r'success';
@@ -74,7 +74,7 @@ class _$FileLifecycleControllerAttach200ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(FileLifecycleAttachResponseDto),
+      specifiedType: const FullType(ApiDtoErrorsPermissionCheckResponseDto),
     );
     if (object.message != null) {
       yield r'message';
@@ -95,7 +95,7 @@ class _$FileLifecycleControllerAttach200ResponseSerializer
   @override
   Object serialize(
     Serializers serializers,
-    FileLifecycleControllerAttach200Response object, {
+    AuthControllerCheckPermission201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
     return _serializeProperties(
@@ -110,7 +110,7 @@ class _$FileLifecycleControllerAttach200ResponseSerializer
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
-    required FileLifecycleControllerAttach200ResponseBuilder result,
+    required AuthControllerCheckPermission201ResponseBuilder result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -127,8 +127,10 @@ class _$FileLifecycleControllerAttach200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(FileLifecycleAttachResponseDto),
-          ) as FileLifecycleAttachResponseDto;
+            specifiedType: const FullType(
+              ApiDtoErrorsPermissionCheckResponseDto,
+            ),
+          ) as ApiDtoErrorsPermissionCheckResponseDto;
           result.data.replace(valueDes);
           break;
         case r'message':
@@ -154,12 +156,12 @@ class _$FileLifecycleControllerAttach200ResponseSerializer
   }
 
   @override
-  FileLifecycleControllerAttach200Response deserialize(
+  AuthControllerCheckPermission201Response deserialize(
     Serializers serializers,
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    final result = FileLifecycleControllerAttach200ResponseBuilder();
+    final result = AuthControllerCheckPermission201ResponseBuilder();
     final serializedList = (serialized as Iterable<Object?>).toList();
     final unhandled = <Object?>[];
     _deserializeProperties(

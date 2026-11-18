@@ -3,14 +3,14 @@
 //
 
 // ignore_for_file: unused_element
+import 'package:brightpath_api/src/model/locale_policy_rights_case_dto.dart';
 import 'package:brightpath_api/src/model/bright_path_response_meta.dart';
-import 'package:brightpath_api/src/model/file_lifecycle_transition_response_dto.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
-part 'file_lifecycle_controller_promote200_response.g.dart';
+part 'locale_policy_rights_controller_read200_response.g.dart';
 
-/// FileLifecycleControllerPromote200Response
+/// LocalePolicyRightsControllerRead200Response
 ///
 /// Properties:
 /// * [success]
@@ -18,17 +18,17 @@ part 'file_lifecycle_controller_promote200_response.g.dart';
 /// * [message]
 /// * [meta]
 @BuiltValue()
-abstract class FileLifecycleControllerPromote200Response
+abstract class LocalePolicyRightsControllerRead200Response
     implements
         Built<
-          FileLifecycleControllerPromote200Response,
-          FileLifecycleControllerPromote200ResponseBuilder
+          LocalePolicyRightsControllerRead200Response,
+          LocalePolicyRightsControllerRead200ResponseBuilder
         > {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
   @BuiltValueField(wireName: r'data')
-  FileLifecycleTransitionResponseDto get data;
+  LocalePolicyRightsCaseDto get data;
 
   @BuiltValueField(wireName: r'message')
   String? get message;
@@ -36,35 +36,36 @@ abstract class FileLifecycleControllerPromote200Response
   @BuiltValueField(wireName: r'meta')
   BrightPathResponseMeta? get meta;
 
-  FileLifecycleControllerPromote200Response._();
+  LocalePolicyRightsControllerRead200Response._();
 
-  factory FileLifecycleControllerPromote200Response([
-    void updates(FileLifecycleControllerPromote200ResponseBuilder b),
-  ]) = _$FileLifecycleControllerPromote200Response;
+  factory LocalePolicyRightsControllerRead200Response([
+    void updates(LocalePolicyRightsControllerRead200ResponseBuilder b),
+  ]) = _$LocalePolicyRightsControllerRead200Response;
 
   @BuiltValueHook(initializeBuilder: true)
-  static void _defaults(FileLifecycleControllerPromote200ResponseBuilder b) =>
+  static void _defaults(LocalePolicyRightsControllerRead200ResponseBuilder b) =>
       b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<FileLifecycleControllerPromote200Response> get serializer =>
-      _$FileLifecycleControllerPromote200ResponseSerializer();
+  static Serializer<LocalePolicyRightsControllerRead200Response>
+  get serializer => _$LocalePolicyRightsControllerRead200ResponseSerializer();
 }
 
-class _$FileLifecycleControllerPromote200ResponseSerializer
-    implements PrimitiveSerializer<FileLifecycleControllerPromote200Response> {
+class _$LocalePolicyRightsControllerRead200ResponseSerializer
+    implements
+        PrimitiveSerializer<LocalePolicyRightsControllerRead200Response> {
   @override
   final Iterable<Type> types = const [
-    FileLifecycleControllerPromote200Response,
-    _$FileLifecycleControllerPromote200Response,
+    LocalePolicyRightsControllerRead200Response,
+    _$LocalePolicyRightsControllerRead200Response,
   ];
 
   @override
-  final String wireName = r'FileLifecycleControllerPromote200Response';
+  final String wireName = r'LocalePolicyRightsControllerRead200Response';
 
   Iterable<Object?> _serializeProperties(
     Serializers serializers,
-    FileLifecycleControllerPromote200Response object, {
+    LocalePolicyRightsControllerRead200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
     yield r'success';
@@ -75,7 +76,7 @@ class _$FileLifecycleControllerPromote200ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(FileLifecycleTransitionResponseDto),
+      specifiedType: const FullType(LocalePolicyRightsCaseDto),
     );
     if (object.message != null) {
       yield r'message';
@@ -96,7 +97,7 @@ class _$FileLifecycleControllerPromote200ResponseSerializer
   @override
   Object serialize(
     Serializers serializers,
-    FileLifecycleControllerPromote200Response object, {
+    LocalePolicyRightsControllerRead200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
     return _serializeProperties(
@@ -111,7 +112,7 @@ class _$FileLifecycleControllerPromote200ResponseSerializer
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
-    required FileLifecycleControllerPromote200ResponseBuilder result,
+    required LocalePolicyRightsControllerRead200ResponseBuilder result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -128,8 +129,8 @@ class _$FileLifecycleControllerPromote200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(FileLifecycleTransitionResponseDto),
-          ) as FileLifecycleTransitionResponseDto;
+            specifiedType: const FullType(LocalePolicyRightsCaseDto),
+          ) as LocalePolicyRightsCaseDto;
           result.data.replace(valueDes);
           break;
         case r'message':
@@ -155,12 +156,12 @@ class _$FileLifecycleControllerPromote200ResponseSerializer
   }
 
   @override
-  FileLifecycleControllerPromote200Response deserialize(
+  LocalePolicyRightsControllerRead200Response deserialize(
     Serializers serializers,
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    final result = FileLifecycleControllerPromote200ResponseBuilder();
+    final result = LocalePolicyRightsControllerRead200ResponseBuilder();
     final serializedList = (serialized as Iterable<Object?>).toList();
     final unhandled = <Object?>[];
     _deserializeProperties(

@@ -8,9 +8,9 @@ import 'package:brightpath_api/src/model/bright_path_response_meta.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
-part 'activities_sports_writes_controller_create_sports_team201_response.g.dart';
+part 'activities_sports_controller_create_sports_team201_response.g.dart';
 
-/// ActivitiesSportsWritesControllerCreateSportsTeam201Response
+/// ActivitiesSportsControllerCreateSportsTeam201Response
 ///
 /// Properties:
 /// * [success]
@@ -18,11 +18,11 @@ part 'activities_sports_writes_controller_create_sports_team201_response.g.dart'
 /// * [message]
 /// * [meta]
 @BuiltValue()
-abstract class ActivitiesSportsWritesControllerCreateSportsTeam201Response
+abstract class ActivitiesSportsControllerCreateSportsTeam201Response
     implements
         Built<
-          ActivitiesSportsWritesControllerCreateSportsTeam201Response,
-          ActivitiesSportsWritesControllerCreateSportsTeam201ResponseBuilder
+          ActivitiesSportsControllerCreateSportsTeam201Response,
+          ActivitiesSportsControllerCreateSportsTeam201ResponseBuilder
         > {
   @BuiltValueField(wireName: r'success')
   bool get success;
@@ -36,43 +36,43 @@ abstract class ActivitiesSportsWritesControllerCreateSportsTeam201Response
   @BuiltValueField(wireName: r'meta')
   BrightPathResponseMeta? get meta;
 
-  ActivitiesSportsWritesControllerCreateSportsTeam201Response._();
+  ActivitiesSportsControllerCreateSportsTeam201Response._();
 
-  factory ActivitiesSportsWritesControllerCreateSportsTeam201Response([
+  factory ActivitiesSportsControllerCreateSportsTeam201Response([
     void updates(
-      ActivitiesSportsWritesControllerCreateSportsTeam201ResponseBuilder b,
+      ActivitiesSportsControllerCreateSportsTeam201ResponseBuilder b,
     ),
-  ]) = _$ActivitiesSportsWritesControllerCreateSportsTeam201Response;
+  ]) = _$ActivitiesSportsControllerCreateSportsTeam201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    ActivitiesSportsWritesControllerCreateSportsTeam201ResponseBuilder b,
+    ActivitiesSportsControllerCreateSportsTeam201ResponseBuilder b,
   ) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<ActivitiesSportsWritesControllerCreateSportsTeam201Response>
+  static Serializer<ActivitiesSportsControllerCreateSportsTeam201Response>
   get serializer =>
-      _$ActivitiesSportsWritesControllerCreateSportsTeam201ResponseSerializer();
+      _$ActivitiesSportsControllerCreateSportsTeam201ResponseSerializer();
 }
 
-class _$ActivitiesSportsWritesControllerCreateSportsTeam201ResponseSerializer
+class _$ActivitiesSportsControllerCreateSportsTeam201ResponseSerializer
     implements
         PrimitiveSerializer<
-          ActivitiesSportsWritesControllerCreateSportsTeam201Response
+          ActivitiesSportsControllerCreateSportsTeam201Response
         > {
   @override
   final Iterable<Type> types = const [
-    ActivitiesSportsWritesControllerCreateSportsTeam201Response,
-    _$ActivitiesSportsWritesControllerCreateSportsTeam201Response,
+    ActivitiesSportsControllerCreateSportsTeam201Response,
+    _$ActivitiesSportsControllerCreateSportsTeam201Response,
   ];
 
   @override
   final String wireName =
-      r'ActivitiesSportsWritesControllerCreateSportsTeam201Response';
+      r'ActivitiesSportsControllerCreateSportsTeam201Response';
 
   Iterable<Object?> _serializeProperties(
     Serializers serializers,
-    ActivitiesSportsWritesControllerCreateSportsTeam201Response object, {
+    ActivitiesSportsControllerCreateSportsTeam201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
     yield r'success';
@@ -104,7 +104,7 @@ class _$ActivitiesSportsWritesControllerCreateSportsTeam201ResponseSerializer
   @override
   Object serialize(
     Serializers serializers,
-    ActivitiesSportsWritesControllerCreateSportsTeam201Response object, {
+    ActivitiesSportsControllerCreateSportsTeam201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
     return _serializeProperties(
@@ -119,7 +119,7 @@ class _$ActivitiesSportsWritesControllerCreateSportsTeam201ResponseSerializer
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
-    required ActivitiesSportsWritesControllerCreateSportsTeam201ResponseBuilder
+    required ActivitiesSportsControllerCreateSportsTeam201ResponseBuilder
     result,
     required List<Object?> unhandled,
   }) {
@@ -164,13 +164,13 @@ class _$ActivitiesSportsWritesControllerCreateSportsTeam201ResponseSerializer
   }
 
   @override
-  ActivitiesSportsWritesControllerCreateSportsTeam201Response deserialize(
+  ActivitiesSportsControllerCreateSportsTeam201Response deserialize(
     Serializers serializers,
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
   }) {
     final result =
-        ActivitiesSportsWritesControllerCreateSportsTeam201ResponseBuilder();
+        ActivitiesSportsControllerCreateSportsTeam201ResponseBuilder();
     final serializedList = (serialized as Iterable<Object?>).toList();
     final unhandled = <Object?>[];
     _deserializeProperties(

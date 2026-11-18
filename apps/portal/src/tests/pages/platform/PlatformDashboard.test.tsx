@@ -364,17 +364,18 @@ describe('PlatformDashboard', () => {
 
     fireEvent.click(screen.getByText(/View All Tenants/i));
     fireEvent.click(screen.getByLabelText('View Acme School'));
-    fireEvent.click(screen.getByLabelText('Manage Acme School'));
+    // FR-016 / O-05-2: no impersonation shortcut is offered.
+    expect(screen.queryByLabelText('Manage Acme School')).toBeNull();
     fireEvent.click(screen.getByText('Suspend'));
 
     expect(mockNavigate.mock.calls).toEqual(
       expect.arrayContaining([
         ['/platform-admin/tenants'],
         ['/platform-admin/tenants/tenant-1'],
-        ['/platform-admin/tenants/tenant-1?action=impersonate'],
         ['/platform-admin/tenants/tenant-1?action=suspend'],
       ])
     );
+    expect(mockNavigate.mock.calls.flat()).not.toContain('/platform-admin/tenants/tenant-1?action=impersonate');
   });
 
   it('routes reactivation and payment-issue suspension to admitted tenant details', () => {

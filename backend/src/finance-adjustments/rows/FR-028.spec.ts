@@ -50,7 +50,8 @@ function writeHandlers(): Handler[] {
           controller: path.basename(file),
           method: m[1].toUpperCase(),
           route: normaliseLegacyFinancePath(`${classPath}/${m[2]}`),
-          decorated: block.includes(DECORATOR),
+          // LIVE writers pass their success status: @LegacyFinanceWriterRoute(201).
+          decorated: /@LegacyFinanceWriterRoute\((200|201)?\)/.test(block),
         });
       }
     }
@@ -224,6 +225,23 @@ describe('FR-028 ledger is the only school-fee money write contract', () => {
     const guards = Reflect.getMetadata(GUARDS_METADATA, OrderProbeController.prototype.mtn) as unknown[];
     expect(guards[0]).toBe(LegacyFinanceWriterGuard);
     expect(guards).toContain(FirstGuardProbe);
+  });
+
+  it('a LIVE writer publishes its 2xx next to the disabled 404; a DISABLED writer publishes only the 404', () => {
+    @Controller('probe-live')
+    class LiveProbeController {
+      @Post('live')
+      @LegacyFinanceWriterRoute(201)
+      live(): void {}
+
+      @Post('off')
+      @LegacyFinanceWriterRoute()
+      off(): void {}
+    }
+    const responses = (name: 'live' | 'off') =>
+      Object.keys(Reflect.getMetadata('swagger/apiResponse', LiveProbeController.prototype[name]) ?? {});
+    expect(responses('live').sort()).toEqual(['201', '404']);
+    expect(responses('off')).toEqual(['404']);
   });
 
   it('the real provider-initiation handlers place the decorator last (guard runs first)', () => {

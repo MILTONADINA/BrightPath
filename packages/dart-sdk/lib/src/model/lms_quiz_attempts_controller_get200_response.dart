@@ -3,14 +3,14 @@
 //
 
 // ignore_for_file: unused_element
-import 'package:brightpath_api/src/model/api_dto_errors_permission_check_response_dto.dart';
 import 'package:brightpath_api/src/model/bright_path_response_meta.dart';
+import 'package:brightpath_api/src/model/lms_quiz_own_attempt_view_dto.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
-part 'auth_controller_check_permission200_response.g.dart';
+part 'lms_quiz_attempts_controller_get200_response.g.dart';
 
-/// AuthControllerCheckPermission200Response
+/// LmsQuizAttemptsControllerGet200Response
 ///
 /// Properties:
 /// * [success]
@@ -18,17 +18,17 @@ part 'auth_controller_check_permission200_response.g.dart';
 /// * [message]
 /// * [meta]
 @BuiltValue()
-abstract class AuthControllerCheckPermission200Response
+abstract class LmsQuizAttemptsControllerGet200Response
     implements
         Built<
-          AuthControllerCheckPermission200Response,
-          AuthControllerCheckPermission200ResponseBuilder
+          LmsQuizAttemptsControllerGet200Response,
+          LmsQuizAttemptsControllerGet200ResponseBuilder
         > {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
   @BuiltValueField(wireName: r'data')
-  ApiDtoErrorsPermissionCheckResponseDto get data;
+  LmsQuizOwnAttemptViewDto get data;
 
   @BuiltValueField(wireName: r'message')
   String? get message;
@@ -36,34 +36,34 @@ abstract class AuthControllerCheckPermission200Response
   @BuiltValueField(wireName: r'meta')
   BrightPathResponseMeta? get meta;
 
-  AuthControllerCheckPermission200Response._();
+  LmsQuizAttemptsControllerGet200Response._();
 
-  factory AuthControllerCheckPermission200Response([
-    void updates(AuthControllerCheckPermission200ResponseBuilder b),
-  ]) = _$AuthControllerCheckPermission200Response;
+  factory LmsQuizAttemptsControllerGet200Response([
+    void updates(LmsQuizAttemptsControllerGet200ResponseBuilder b),
+  ]) = _$LmsQuizAttemptsControllerGet200Response;
 
   @BuiltValueHook(initializeBuilder: true)
-  static void _defaults(AuthControllerCheckPermission200ResponseBuilder b) => b;
+  static void _defaults(LmsQuizAttemptsControllerGet200ResponseBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<AuthControllerCheckPermission200Response> get serializer =>
-      _$AuthControllerCheckPermission200ResponseSerializer();
+  static Serializer<LmsQuizAttemptsControllerGet200Response> get serializer =>
+      _$LmsQuizAttemptsControllerGet200ResponseSerializer();
 }
 
-class _$AuthControllerCheckPermission200ResponseSerializer
-    implements PrimitiveSerializer<AuthControllerCheckPermission200Response> {
+class _$LmsQuizAttemptsControllerGet200ResponseSerializer
+    implements PrimitiveSerializer<LmsQuizAttemptsControllerGet200Response> {
   @override
   final Iterable<Type> types = const [
-    AuthControllerCheckPermission200Response,
-    _$AuthControllerCheckPermission200Response,
+    LmsQuizAttemptsControllerGet200Response,
+    _$LmsQuizAttemptsControllerGet200Response,
   ];
 
   @override
-  final String wireName = r'AuthControllerCheckPermission200Response';
+  final String wireName = r'LmsQuizAttemptsControllerGet200Response';
 
   Iterable<Object?> _serializeProperties(
     Serializers serializers,
-    AuthControllerCheckPermission200Response object, {
+    LmsQuizAttemptsControllerGet200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
     yield r'success';
@@ -74,7 +74,7 @@ class _$AuthControllerCheckPermission200ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(ApiDtoErrorsPermissionCheckResponseDto),
+      specifiedType: const FullType(LmsQuizOwnAttemptViewDto),
     );
     if (object.message != null) {
       yield r'message';
@@ -95,7 +95,7 @@ class _$AuthControllerCheckPermission200ResponseSerializer
   @override
   Object serialize(
     Serializers serializers,
-    AuthControllerCheckPermission200Response object, {
+    LmsQuizAttemptsControllerGet200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
     return _serializeProperties(
@@ -110,7 +110,7 @@ class _$AuthControllerCheckPermission200ResponseSerializer
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
-    required AuthControllerCheckPermission200ResponseBuilder result,
+    required LmsQuizAttemptsControllerGet200ResponseBuilder result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -127,10 +127,8 @@ class _$AuthControllerCheckPermission200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              ApiDtoErrorsPermissionCheckResponseDto,
-            ),
-          ) as ApiDtoErrorsPermissionCheckResponseDto;
+            specifiedType: const FullType(LmsQuizOwnAttemptViewDto),
+          ) as LmsQuizOwnAttemptViewDto;
           result.data.replace(valueDes);
           break;
         case r'message':
@@ -156,12 +154,12 @@ class _$AuthControllerCheckPermission200ResponseSerializer
   }
 
   @override
-  AuthControllerCheckPermission200Response deserialize(
+  LmsQuizAttemptsControllerGet200Response deserialize(
     Serializers serializers,
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    final result = AuthControllerCheckPermission200ResponseBuilder();
+    final result = LmsQuizAttemptsControllerGet200ResponseBuilder();
     final serializedList = (serialized as Iterable<Object?>).toList();
     final unhandled = <Object?>[];
     _deserializeProperties(

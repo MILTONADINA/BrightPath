@@ -98,7 +98,7 @@ export function FinancialReportCard() {
         Student: inv.student_name || 'N/A',
         'Admission No.': inv.admission_number || 'N/A',
         'Invoice No.': inv.invoice_number || 'N/A',
-        Currency: inv.currency,
+        Currency: inv.currency ?? 'Not recorded',
         'Total Amount': inv.total_amount,
         'Paid Amount': inv.amount_paid ?? '0.00',
         Outstanding:

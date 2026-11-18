@@ -13,7 +13,6 @@ vi.mock('@/lib/api/staff', () => ({
   fetchStaffById: vi.fn().mockResolvedValue({ id: 'staff1', first_name: 'John' }),
   createStaff: vi.fn().mockResolvedValue({ id: 'staff-new' }),
   updateStaff: vi.fn().mockResolvedValue({ id: 'staff1' }),
-  deleteStaff: vi.fn().mockResolvedValue(undefined),
   assignSubjectToStaff: vi.fn().mockResolvedValue({ id: 'assign1' }),
   removeSubjectAssignment: vi.fn().mockResolvedValue(undefined),
   fetchStaffAssignments: vi.fn().mockResolvedValue([{ id: 'a1' }]),
@@ -59,7 +58,6 @@ import {
   useStaffStats,
   useCreateStaff,
   useUpdateStaff,
-  useDeleteStaff,
   useAssignSubject,
   useRemoveSubjectAssignment,
   useStaffAssignments,
@@ -75,7 +73,6 @@ import {
   fetchStaffById,
   createStaff,
   updateStaff,
-  deleteStaff,
   assignSubjectToStaff,
   removeSubjectAssignment,
   fetchStaffAssignments,
@@ -269,24 +266,6 @@ describe('useStaff Hooks', () => {
     });
   });
 
-  describe('useDeleteStaff', () => {
-    it('should delete staff with permission check and audit', async () => {
-      const wrapper = createWrapper();
-      const { result } = renderHook(() => useDeleteStaff(), { wrapper });
-
-      await act(async () => {
-        await result.current.mutateAsync('s1');
-      });
-
-      expect(requirePermission).toHaveBeenCalledWith('user1', 'delete', 'staff', 's1');
-      expect(deleteStaff).toHaveBeenCalledWith('s1');
-      expect(logAuditEvent).toHaveBeenCalledWith(expect.objectContaining({
-        action: 'staff.deleted',
-        entityId: 's1',
-      }));
-    });
-  });
-
   describe('useAssignSubject', () => {
     it('should assign subject with permission check and audit', async () => {
       const wrapper = createWrapper();
@@ -396,15 +375,5 @@ describe('useStaff Hooks', () => {
       expect(createStaff).toHaveBeenCalledWith(input);
     });
 
-    it('useDeleteStaff should call deleteStaff API', async () => {
-      const wrapper = createWrapper();
-      const { result } = renderHook(() => useDeleteStaff(), { wrapper });
-
-      await act(async () => {
-        await result.current.mutateAsync('staff-to-delete');
-      });
-
-      expect(deleteStaff).toHaveBeenCalledWith('staff-to-delete');
-    });
   });
 });

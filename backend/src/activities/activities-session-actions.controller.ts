@@ -47,7 +47,11 @@ export class ActivitiesSessionActionsController {
 
   @Post('sessions/:id/cancel')
   @Roles(...ACTIVITIES_OPERATOR_ROLES)
-  @ApiOperation({ summary: 'Cancel a session with reason' })
+  @ApiOperation({
+    summary: 'Cancel a session with reason',
+    // INV-CONTRACT-032: keep the released operationId (generated clients name methods from it)
+    operationId: 'ActivitiesSessionsController_cancelSession',
+  })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Session cancelled' })
   @ApiResponse({ status: 400, description: 'Validation failed' })
@@ -69,7 +73,11 @@ export class ActivitiesSessionActionsController {
 
   @Post('sessions/:id/attendance')
   @Roles(...ACTIVITIES_OPERATOR_ROLES)
-  @ApiOperation({ summary: 'Record attendance for a session' })
+  @ApiOperation({
+    summary: 'Record attendance for a session',
+    // INV-CONTRACT-032: keep the released operationId (generated clients name methods from it)
+    operationId: 'ActivitiesSessionsController_recordSessionAttendance',
+  })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({ status: 201, description: 'Attendance recorded' })
   @ApiResponse({ status: 400, description: 'Validation failed' })

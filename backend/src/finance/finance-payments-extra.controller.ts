@@ -98,7 +98,7 @@ export class FinancePaymentsExtraController {
   @Post('payments/pending')
   @Roles(...FIN_ROLES)
   @ApiOperation({ summary: 'Create a pending payment for an online intent' })
-  @LegacyFinanceWriterRoute()
+  @LegacyFinanceWriterRoute(201)
   createPending(
     @Req() req: RoleScopedRequest,
     @Body() dto: CreatePendingPaymentDto,

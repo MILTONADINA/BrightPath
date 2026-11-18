@@ -3,7 +3,8 @@ import { unwrapPage } from '../pagination';
 import type { SubscriptionInvoice } from './subscriptions';
 
 export interface PlatformInvoiceCurrencyTotal {
-  currency: string;
+  /** null = invoices with no recorded currency (FR-009). */
+  currency: string | null;
   amount: string;
 }
 

@@ -26,7 +26,6 @@ import {
   updateIncidentById,
   resolveIncident,
   markParentNotified,
-  deleteIncident,
   addDisciplinaryAction,
   updateAction,
   completeAction,
@@ -286,16 +285,6 @@ describe('Disciplinary API', () => {
 
       const callBody = mockPatch.mock.calls[0][1] as any;
       expect(callBody.notification_date).toBeDefined();
-    });
-  });
-
-  describe('deleteIncident', () => {
-    it('should delete an incident', async () => {
-      mockDelete.mockResolvedValue({} as any);
-
-      await deleteIncident('inc-1');
-
-      expect(mockDelete).toHaveBeenCalledWith('/disciplinary/incidents/inc-1');
     });
   });
 

@@ -17,6 +17,7 @@ part 'file_issuance_reserve_dto.g.dart';
 /// * [fileName]
 /// * [mimeType]
 /// * [sizeBytes] - Exact expected byte count
+/// * [intentId] - Stable client intent (FR-016 durable contract kept from the removed feature 15 reserve route)
 @BuiltValue()
 abstract class FileIssuanceReserveDto
     implements Built<FileIssuanceReserveDto, FileIssuanceReserveDtoBuilder> {
@@ -37,6 +38,10 @@ abstract class FileIssuanceReserveDto
   /// Exact expected byte count
   @BuiltValueField(wireName: r'size_bytes')
   num get sizeBytes;
+
+  /// Stable client intent (FR-016 durable contract kept from the removed feature 15 reserve route)
+  @BuiltValueField(wireName: r'intent_id')
+  String get intentId;
 
   FileIssuanceReserveDto._();
 
@@ -92,6 +97,11 @@ class _$FileIssuanceReserveDtoSerializer
     yield serializers.serialize(
       object.sizeBytes,
       specifiedType: const FullType(num),
+    );
+    yield r'intent_id';
+    yield serializers.serialize(
+      object.intentId,
+      specifiedType: const FullType(String),
     );
   }
 
@@ -154,6 +164,13 @@ class _$FileIssuanceReserveDtoSerializer
             specifiedType: const FullType(num),
           ) as num;
           result.sizeBytes = valueDes;
+          break;
+        case r'intent_id':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.intentId = valueDes;
           break;
         default:
           unhandled.add(key);

@@ -4,13 +4,14 @@
 
 // ignore_for_file: unused_element
 import 'package:brightpath_api/src/model/bright_path_response_meta.dart';
-import 'package:brightpath_api/src/model/api_dto_errors_role_permission_check_response_dto.dart';
+import 'package:built_collection/built_collection.dart';
+import 'package:brightpath_api/src/model/security_ops_legacy_visitor_log_dto.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
-part 'roles_permissions_controller_check_permission200_response.g.dart';
+part 'security_onprem_controller_get_visitors200_response.g.dart';
 
-/// RolesPermissionsControllerCheckPermission200Response
+/// SecurityOnpremControllerGetVisitors200Response
 ///
 /// Properties:
 /// * [success]
@@ -18,17 +19,17 @@ part 'roles_permissions_controller_check_permission200_response.g.dart';
 /// * [message]
 /// * [meta]
 @BuiltValue()
-abstract class RolesPermissionsControllerCheckPermission200Response
+abstract class SecurityOnpremControllerGetVisitors200Response
     implements
         Built<
-          RolesPermissionsControllerCheckPermission200Response,
-          RolesPermissionsControllerCheckPermission200ResponseBuilder
+          SecurityOnpremControllerGetVisitors200Response,
+          SecurityOnpremControllerGetVisitors200ResponseBuilder
         > {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
   @BuiltValueField(wireName: r'data')
-  ApiDtoErrorsRolePermissionCheckResponseDto get data;
+  BuiltList<SecurityOpsLegacyVisitorLogDto> get data;
 
   @BuiltValueField(wireName: r'message')
   String? get message;
@@ -36,41 +37,38 @@ abstract class RolesPermissionsControllerCheckPermission200Response
   @BuiltValueField(wireName: r'meta')
   BrightPathResponseMeta? get meta;
 
-  RolesPermissionsControllerCheckPermission200Response._();
+  SecurityOnpremControllerGetVisitors200Response._();
 
-  factory RolesPermissionsControllerCheckPermission200Response([
-    void updates(RolesPermissionsControllerCheckPermission200ResponseBuilder b),
-  ]) = _$RolesPermissionsControllerCheckPermission200Response;
+  factory SecurityOnpremControllerGetVisitors200Response([
+    void updates(SecurityOnpremControllerGetVisitors200ResponseBuilder b),
+  ]) = _$SecurityOnpremControllerGetVisitors200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    RolesPermissionsControllerCheckPermission200ResponseBuilder b,
+    SecurityOnpremControllerGetVisitors200ResponseBuilder b,
   ) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<RolesPermissionsControllerCheckPermission200Response>
+  static Serializer<SecurityOnpremControllerGetVisitors200Response>
   get serializer =>
-      _$RolesPermissionsControllerCheckPermission200ResponseSerializer();
+      _$SecurityOnpremControllerGetVisitors200ResponseSerializer();
 }
 
-class _$RolesPermissionsControllerCheckPermission200ResponseSerializer
+class _$SecurityOnpremControllerGetVisitors200ResponseSerializer
     implements
-        PrimitiveSerializer<
-          RolesPermissionsControllerCheckPermission200Response
-        > {
+        PrimitiveSerializer<SecurityOnpremControllerGetVisitors200Response> {
   @override
   final Iterable<Type> types = const [
-    RolesPermissionsControllerCheckPermission200Response,
-    _$RolesPermissionsControllerCheckPermission200Response,
+    SecurityOnpremControllerGetVisitors200Response,
+    _$SecurityOnpremControllerGetVisitors200Response,
   ];
 
   @override
-  final String wireName =
-      r'RolesPermissionsControllerCheckPermission200Response';
+  final String wireName = r'SecurityOnpremControllerGetVisitors200Response';
 
   Iterable<Object?> _serializeProperties(
     Serializers serializers,
-    RolesPermissionsControllerCheckPermission200Response object, {
+    SecurityOnpremControllerGetVisitors200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
     yield r'success';
@@ -81,7 +79,9 @@ class _$RolesPermissionsControllerCheckPermission200ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(ApiDtoErrorsRolePermissionCheckResponseDto),
+      specifiedType: const FullType(BuiltList, [
+        FullType(SecurityOpsLegacyVisitorLogDto),
+      ]),
     );
     if (object.message != null) {
       yield r'message';
@@ -102,7 +102,7 @@ class _$RolesPermissionsControllerCheckPermission200ResponseSerializer
   @override
   Object serialize(
     Serializers serializers,
-    RolesPermissionsControllerCheckPermission200Response object, {
+    SecurityOnpremControllerGetVisitors200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
     return _serializeProperties(
@@ -117,7 +117,7 @@ class _$RolesPermissionsControllerCheckPermission200ResponseSerializer
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
-    required RolesPermissionsControllerCheckPermission200ResponseBuilder result,
+    required SecurityOnpremControllerGetVisitors200ResponseBuilder result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -134,10 +134,10 @@ class _$RolesPermissionsControllerCheckPermission200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              ApiDtoErrorsRolePermissionCheckResponseDto,
-            ),
-          ) as ApiDtoErrorsRolePermissionCheckResponseDto;
+            specifiedType: const FullType(BuiltList, [
+              FullType(SecurityOpsLegacyVisitorLogDto),
+            ]),
+          ) as BuiltList<SecurityOpsLegacyVisitorLogDto>;
           result.data.replace(valueDes);
           break;
         case r'message':
@@ -163,13 +163,12 @@ class _$RolesPermissionsControllerCheckPermission200ResponseSerializer
   }
 
   @override
-  RolesPermissionsControllerCheckPermission200Response deserialize(
+  SecurityOnpremControllerGetVisitors200Response deserialize(
     Serializers serializers,
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    final result =
-        RolesPermissionsControllerCheckPermission200ResponseBuilder();
+    final result = SecurityOnpremControllerGetVisitors200ResponseBuilder();
     final serializedList = (serialized as Iterable<Object?>).toList();
     final unhandled = <Object?>[];
     _deserializeProperties(

@@ -59,7 +59,9 @@ const RETIRED =
 @ApiTags('Security')
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
-@ApiForbiddenResponse({ description: 'SECURITY.CAPABILITY.REQUIRED or SECURITY.SCOPE.SCHOOL_REQUIRED' })
+@ApiForbiddenResponse({
+  description: 'SECURITY.CAPABILITY.REQUIRED or SECURITY.SCOPE.SCHOOL_REQUIRED',
+})
 @Controller('security')
 @UseGuards(SupabaseGuard, SecurityOperationsCapabilityGuard)
 export class SecurityVisitorsController {
@@ -70,7 +72,12 @@ export class SecurityVisitorsController {
 
   @Get('visitors')
   @RequireSecurityCapability('security.visitor.record')
-  @ApiOperation({ summary: "List the caller's school legacy visitor logs (minimised, at most 100)" })
+  @ApiOperation({
+    summary:
+      "List the caller's school legacy visitor logs (minimised, at most 100)",
+    // INV-CONTRACT-032: keep the released operationId (generated clients name methods from it)
+    operationId: 'SecurityOnpremController_getVisitors',
+  })
   @ApiOkResponse({ type: SecurityOpsLegacyVisitorLogDto, isArray: true })
   getVisitors(@Req() req: Request, @Query() q: ListVisitorsDto) {
     return this.onprem.listVisitors(principal(req), q.search, q.limit ?? 50);
@@ -78,7 +85,12 @@ export class SecurityVisitorsController {
 
   @Get('visitors/current')
   @RequireSecurityCapability('security.visitor.record')
-  @ApiOperation({ summary: "List the caller's school legacy visitors still checked in (minimised)" })
+  @ApiOperation({
+    summary:
+      "List the caller's school legacy visitors still checked in (minimised)",
+    // INV-CONTRACT-032: keep the released operationId (generated clients name methods from it)
+    operationId: 'SecurityOnpremController_getCurrentVisitors',
+  })
   @ApiOkResponse({ type: SecurityOpsLegacyVisitorLogDto, isArray: true })
   getCurrentVisitors(@Req() req: Request) {
     return this.onprem.listCurrentVisitors(principal(req));
@@ -87,8 +99,13 @@ export class SecurityVisitorsController {
   @Post('visitors/check-in')
   @HttpCode(201)
   @RequireSecurityCapability('security.visitor.record')
-  @ApiOperation({ summary: 'Retired legacy check-in (always refused; collects nothing)' })
-  @ApiCreatedResponse({ type: SecurityOpsLegacyVisitorLogDto, description: 'Never returned while the legacy writer is retired' })
+  @ApiOperation({
+    summary: 'Retired legacy check-in (always refused; collects nothing)',
+  })
+  @ApiCreatedResponse({
+    type: SecurityOpsLegacyVisitorLogDto,
+    description: 'Never returned while the legacy writer is retired',
+  })
   @ApiGoneResponse({ description: RETIRED })
   checkIn(@Req() req: Request, @Body() dto: CheckInVisitorDto) {
     return this.service.checkIn(sub(req), dto);
@@ -97,9 +114,15 @@ export class SecurityVisitorsController {
   @Post('visitors/:visitorLogId/check-out')
   @HttpCode(200)
   @RequireSecurityCapability('security.visitor.record')
-  @ApiOperation({ summary: 'Retired legacy check-out (always refused; history is never rewritten)' })
+  @ApiOperation({
+    summary:
+      'Retired legacy check-out (always refused; history is never rewritten)',
+  })
   @ApiParam({ name: 'visitorLogId', format: 'uuid' })
-  @ApiOkResponse({ type: SecurityOpsLegacyVisitorLogDto, description: 'Never returned while the legacy writer is retired' })
+  @ApiOkResponse({
+    type: SecurityOpsLegacyVisitorLogDto,
+    description: 'Never returned while the legacy writer is retired',
+  })
   @ApiGoneResponse({ description: RETIRED })
   checkOut(
     @Req() req: Request,

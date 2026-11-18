@@ -37,9 +37,22 @@ describe('FR-014 exceptional support access is disabled and has no product opera
     const catalogue = JSON.parse(
       readFileSync(resolve(__dirname, '..', '..', 'operation-catalogue.json'), 'utf8'),
     ) as Catalogue;
-    const offending = catalogue.operations
-      .map((operation) => operation.id)
-      .filter((id) => /\/support\/elevations|elevat/i.test(id));
+    const ids = catalogue.operations.map((operation) => operation.id);
+    const offending = ids.filter((id) =>
+      /\/support\/elevations|impersonat|exceptional[-_]?access|support[^ ]*elevat/i.test(id),
+    );
     expect(offending).toEqual([]);
+  });
+
+  it('FR-014: the only elevation route is the closed self step-up (feature 05 SC-006), not support access', () => {
+    // Password+TOTP step-up elevates the caller's own current session for one
+    // purpose; it grants no cross-principal or exceptional support access
+    // (O-05-2). Any other elevation-shaped route must be reviewed here.
+    const ids = JSON.parse(
+      readFileSync(resolve(__dirname, '..', '..', 'operation-catalogue.json'), 'utf8'),
+    ) as Catalogue;
+    expect(ids.operations.map((o) => o.id).filter((id) => /elevat/i.test(id))).toEqual([
+      'backend:POST /api/v1/auth/web-session/elevate',
+    ]);
   });
 });

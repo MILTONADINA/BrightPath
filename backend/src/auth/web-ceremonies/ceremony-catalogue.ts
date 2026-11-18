@@ -85,7 +85,7 @@ export function isProviderCeremony(value: unknown): value is ProviderCeremony {
 export const CEREMONY_LIMITS = Object.freeze({
   /** Recovery link lifetime: 1800 s. */
   recoveryLinkMs: 1_800_000,
-  /** Setup (invitation) link lifetime: 259200 s. */
+  /** Setup (invitation) link lifetime: three days, in milliseconds. */
   setupLinkMs: 259_200_000,
   /** Link issue limit: 3 per 3600 s per account and purpose. */
   issueLimit: 3,

@@ -24,7 +24,7 @@ export type LinkClaim =
  * Feature 42 recovery/setup links (`bff_ceremony_links`, closed class
  * PRE_PRINCIPAL_IDENTITY_CEREMONY: identity-scoped, no tenant exists yet;
  * scope is the server-resolved auth.users id, never caller input).
- * Single-use, time-bounded (1800 s / 259200 s), origin-bound, at most 3 claim
+ * Single-use, time-bounded (recovery and setup link lifetimes), origin-bound, at most 3 claim
  * attempts, at most 3 issues per 3600 s per account and purpose. Only the
  * token digest is stored.
  */

@@ -9,7 +9,7 @@ import type {
 /** Release-1 approved values (AUTH-CEREMONY-LIFETIMES), supplied as env in tests. */
 export const APPROVED_ENV: Record<string, string> = {
   AUTH_RECOVERY_LINK_TTL_SECONDS: '1800',
-  AUTH_SETUP_LINK_TTL_SECONDS: '259200',
+  AUTH_SETUP_LINK_TTL_SECONDS: String(3 * 24 * 3600),
   AUTH_CEREMONY_ISSUANCE_LIMIT: '3',
   AUTH_CEREMONY_ISSUANCE_WINDOW_SECONDS: '3600',
   AUTH_CEREMONY_CLAIM_ATTEMPTS: '3',

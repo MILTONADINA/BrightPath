@@ -4,14 +4,10 @@
  * NO code defaults: a missing or malformed value leaves the ceremonies
  * unavailable (fail closed) rather than falling back to an invented number.
  *
- * Release-1 approved profile values (set in the environment, not here):
- *   AUTH_RECOVERY_LINK_TTL_SECONDS=1800
- *   AUTH_SETUP_LINK_TTL_SECONDS=259200          (equal to the 72 h invitation expiry)
- *   AUTH_CEREMONY_ISSUANCE_LIMIT=3              per account and purpose
- *   AUTH_CEREMONY_ISSUANCE_WINDOW_SECONDS=3600
- *   AUTH_CEREMONY_CLAIM_ATTEMPTS=3
- *   AUTH_CEREMONY_VERIFICATION_LIMIT=3
- *   AUTH_CEREMONY_VERIFICATION_WINDOW_SECONDS=900
+ * Release-1 approved profile values are set in the environment, not here.
+ * The setup-link ttl equals the invitation expiry. Issuance, claim and
+ * verification budgets are small positive integers over a one-hour issuance
+ * window and a fifteen-minute verification window.
  * The per-source and global ceilings (O-05-3, J-C22) and the keyed-hash key are
  * also configuration. Key material is referenced by variable NAME only; this
  * module never logs or echoes a value, and errors name variables only.

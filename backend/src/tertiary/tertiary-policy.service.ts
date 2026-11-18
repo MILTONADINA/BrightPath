@@ -119,6 +119,7 @@ export class TertiaryPolicyService {
           },
           select: POLICY_SELECT,
           ...page,
+          take: page.take,
         }),
       query.limit,
       query.after,

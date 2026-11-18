@@ -58,6 +58,7 @@ export class TertiaryEngagementService {
           contestation_state: true,
         },
         ...tertiaryCursorArgs(limit, query.cursor),
+        take: limit + 1,
       });
       const page = tertiaryPage(rows, limit);
       return {

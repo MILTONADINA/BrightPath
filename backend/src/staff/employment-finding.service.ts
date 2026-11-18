@@ -1,3 +1,4 @@
+import { requireReplayCaseRole } from './employment-case-effect.helper';
 import {
   BadRequestException,
   ConflictException,
@@ -73,6 +74,14 @@ export class EmploymentFindingService {
         replay.evidence_version_ref === dto.evidence_version_ref &&
         replay.notice_ref === dto.notice_ref
       ) {
+        await requireReplayCaseRole(
+          tx,
+          tenantId,
+          staff.organization_id,
+          replay.complaint_id,
+          actorUserId,
+          'finding_officer',
+        );
         return replay;
       }
       throw new ConflictException(

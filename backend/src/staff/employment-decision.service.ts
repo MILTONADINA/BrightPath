@@ -6,6 +6,7 @@ import { ErrorCode } from '../common/errors/error-codes';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { loadScopedStaff, type Tx } from './employment-appeal.helper';
 import { loadDecisionGateContext } from './employment-decision-gates.helper';
+import { requireReplayCaseRole } from './employment-case-effect.helper';
 import {
   recordWaiverInTransaction,
   submitResponseInTransaction,
@@ -91,11 +92,7 @@ export class EmploymentDecisionService {
     if (!staff) employmentRecordNotFound('Staff member');
 
     const replay = await tx.employment_decisions.findFirst({
-      where: {
-        tenant_id: tenantId,
-        organization_id: staff.organization_id,
-        intent_id: dto.intent_id,
-      },
+      where: { tenant_id: tenantId, organization_id: staff.organization_id, intent_id: dto.intent_id },
     });
     if (replay) {
       const same =
@@ -103,7 +100,8 @@ export class EmploymentDecisionService {
         replay.decision_kind === dto.decision_kind &&
         replay.finding_id === (dto.finding_id ?? null) &&
         replay.redundancy_proposal_id === (dto.redundancy_proposal_id ?? null);
-      if (!same) intentConflict('employment decision');
+      if (!same) intentConflict('employment decision'); // FR-020: role re-checked on replay
+      await requireReplayCaseRole(tx, tenantId, staff.organization_id, replay.complaint_id, actorUserId, 'decision_maker');
       return { decision: replay, effect: EMPLOYMENT_DECISION_EFFECT };
     }
 

@@ -24,6 +24,22 @@ export function requireComplaintCaseRole(
 }
 
 /**
+ * FR-020: an idempotent replay returns a protected record only to an actor who
+ * still holds the case role now; a revoked role gets no record back on retry.
+ */
+export async function requireReplayCaseRole(
+  tx: Tx,
+  tenantId: string,
+  organizationId: string,
+  complaintId: string | null,
+  actorUserId: string,
+  role: EmploymentCaseRole,
+): Promise<void> {
+  if (!complaintId) return;
+  await requireComplaintCaseRole(tx, tenantId, organizationId, complaintId, actorUserId, role);
+}
+
+/**
  * An appeal is a protected case only when an employment decision already linked
  * this staff member to a complaint. Other appeals stay on the independent-reviewer
  * rule. A linked complaint with no current appeal_reviewer role is denied.
@@ -35,7 +51,12 @@ export async function requireAppealReviewerWhenCaseLinked(
   staffId: string,
   actorUserId: string,
 ): Promise<void> {
-  const linked = await tx.employment_decisions.findFirst({
+  // An appeal records only the appealed transition, and a transition does not
+  // name the decision or complaint behind it. Until that link exists the
+  // reviewer must hold appeal_reviewer on EVERY complaint behind this staff
+  // member's decisions; picking one (e.g. the newest) would let a reviewer of
+  // complaint B resolve an appeal that concerns complaint A.
+  const linked = await tx.employment_decisions.findMany({
     where: {
       tenant_id: tenantId,
       organization_id: organizationId,
@@ -43,15 +64,17 @@ export async function requireAppealReviewerWhenCaseLinked(
       complaint_id: { not: null },
     },
     select: { complaint_id: true },
-    orderBy: { created_at: 'desc' },
+    distinct: ['complaint_id'],
   });
-  if (!linked?.complaint_id) return;
-  await requireComplaintCaseRole(
-    tx,
-    tenantId,
-    organizationId,
-    linked.complaint_id,
-    actorUserId,
-    'appeal_reviewer',
-  );
+  for (const { complaint_id } of linked) {
+    if (!complaint_id) continue;
+    await requireComplaintCaseRole(
+      tx,
+      tenantId,
+      organizationId,
+      complaint_id,
+      actorUserId,
+      'appeal_reviewer',
+    );
+  }
 }

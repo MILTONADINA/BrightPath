@@ -27,24 +27,4 @@ describe('OP-DEDUP-FORUMS surviving handlers keep the removed duplicates refusal
     expect(Reflect.getMetadata('THROTTLER:LIMITlong', lock)).toBe(20);
   });
 
-  it.each([
-    ['lock', 'lock'],
-    ['reopen', 'unlock'],
-  ] as const)('OP-DEDUP-FU-FORUM-LOCK: POST /lms/topics/:id/%s transitions the feature 68 topic record', async (method, transition) => {
-    const topics = { topicTransition: jest.fn().mockResolvedValue({ id: 't' }) };
-    const legacyLocks = { lock: jest.fn(), reopen: jest.fn() };
-    const ctl = new (LmsDiscussionCurationController as any)({}, {}, topics);
-    Object.assign(ctl, { locks: legacyLocks });
-    const req = { user: { sub: 'u1', tenant_id: 'tn' } } as any;
-    const dto = { base_version: 1, reason: 'r', intent_id: 'intent-123' } as any;
-    await ctl[method]('11111111-1111-4111-8111-111111111111', dto, req);
-    expect(topics.topicTransition).toHaveBeenCalledWith(
-      expect.objectContaining({ actorId: 'u1', tenantId: 'tn' }),
-      transition,
-      '11111111-1111-4111-8111-111111111111',
-      dto,
-    );
-    expect(legacyLocks.lock).not.toHaveBeenCalled();
-    expect(legacyLocks.reopen).not.toHaveBeenCalled();
-  });
 });

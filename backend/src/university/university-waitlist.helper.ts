@@ -8,6 +8,7 @@ import { scopeCoversOrganization } from '../common/organization-scope.helper';
 import type { OfferReleasedSeatDto } from './dto/tertiary-waitlist.dto';
 import type { UniversityAuthorizationContext } from './university-authorization-context.helper';
 import { membershipActive } from './university-learner-access.helper';
+import { readReservedHolders } from './university-complete-reads.helper';
 
 type Leaf = { tenant_id: string; organization_id: string };
 
@@ -79,15 +80,10 @@ export async function waitlistEligibility(
         deleted_at: null,
       },
       select: { id: true, current_status: true },
+      // students.id is unique, so at most one row per requested position.
+      take: positions.length,
     }),
-    tx.tertiary_course_reservations.findMany({
-      where: {
-        tenant_id: leaf.tenant_id,
-        offering_id: offeringId,
-        outcome: 'reserved',
-      },
-      select: { student_id: true },
-    }),
+    readReservedHolders(tx, leaf.tenant_id, offeringId),
   ]);
   const eligibility = new Map<string, boolean>();
   for (const p of positions) {

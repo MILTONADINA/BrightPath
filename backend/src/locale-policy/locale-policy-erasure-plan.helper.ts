@@ -1,4 +1,5 @@
 import type { Prisma } from '@prisma/client';
+import { readCompleteSet } from '../common/complete-read.helper';
 import {
   caseMayComplete,
   checkDistinctActors,
@@ -174,10 +175,20 @@ export async function executePlanEffect(
       (event, itemId) => audit(tx, scope, event, itemId),
     );
   }
-  const items = await tx.privacy_erasure_work_items.findMany({
-    where,
-    select: { state: true, exception_ground: true },
-  });
+  // Case completion needs EVERY item terminal: a partial read could report a
+  // case complete while unread items are still pending, so walk the whole set.
+  const items = await readCompleteSet(
+    'erasure work items of the case',
+    (take, cursorId) =>
+      tx.privacy_erasure_work_items.findMany({
+        where,
+        select: { id: true, state: true, exception_ground: true },
+        orderBy: { id: 'asc' },
+        take,
+        ...(cursorId ? { cursor: { id: cursorId }, skip: 1 } : {}),
+      }),
+    { pageSize: 500, ceiling: 20000 },
+  );
   const complete = caseMayComplete(
     items.map((i) => ({
       state: i.state as ErasureItemState,

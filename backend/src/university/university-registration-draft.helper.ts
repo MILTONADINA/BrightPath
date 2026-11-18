@@ -79,6 +79,8 @@ export async function buildDraftView(
     ? await Promise.all([
         tx.tertiary_offering_publications.findMany({
           where: { ...leaf, offering_id: { in: ids } },
+          // unique (tenant_id, offering_id): one publication per selected offering.
+          take: ids.length,
           select: {
             offering_id: true,
             slot_starts_at: true,
@@ -87,6 +89,7 @@ export async function buildDraftView(
         }),
         tx.course_offerings.findMany({
           where: { ...leaf, id: { in: ids } },
+          take: ids.length,
           select: {
             id: true,
             courses: {
@@ -206,6 +209,7 @@ export async function assertSelectionsAvailable(
   const sections = await tx.tertiary_offering_sections.findMany({
     where: { ...leaf, id: { in: sectionIds } },
     select: { id: true, offering_id: true },
+    take: sectionIds.length,
   });
   const valid = dto.selections.every(
     (s) =>

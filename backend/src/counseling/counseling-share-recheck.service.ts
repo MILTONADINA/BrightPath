@@ -135,6 +135,7 @@ export class CounselingShareRecheckService {
         id: { in: caseIds },
       },
       select: { id: true, referral_id: true },
+      take: caseIds.length, // id is unique: one row per requested id
     });
     const referrals = await db.counseling_referrals.findMany({
       where: {
@@ -143,6 +144,7 @@ export class CounselingShareRecheckService {
         id: { in: cases.map((c) => c.referral_id) },
       },
       select: { id: true, learner_id: true },
+      take: cases.length, // id is unique: at most one referral per case
     });
     const byReferral = new Map(referrals.map((r) => [r.id, r.learner_id]));
     const out = new Map<string, string>();

@@ -201,4 +201,39 @@ describe('FR-014 visible, resumable erasure execution', () => {
       'privacy.erasure.case.completed',
     ]);
   });
+
+  it('reads every page of work items before deciding the case may complete', async () => {
+    const db = mockPrisma();
+    caseWith(db, [item('a', 'completed')]);
+    const done = (n: number) =>
+      Array.from({ length: n }, (_, i) => ({
+        id: `w${i}`,
+        state: 'completed',
+        exception_ground: null,
+      }));
+    // Page one is all terminal; the unfinished item sits on page two.
+    db.privacy_erasure_work_items.findMany
+      .mockResolvedValueOnce(done(500))
+      .mockResolvedValueOnce([
+        { id: 'w500', state: 'failed', exception_ground: null },
+      ]);
+    const service = new LocalePolicyErasureService(
+      db as unknown as PrismaService,
+      new LocalePolicyErasureExecutorService(),
+    );
+    await service.execute(actorInSchool(), CASE, SCHOOL, {
+      intent_id: 'intent-exec-0004',
+    });
+    const calls = db.privacy_erasure_work_items.findMany.mock.calls;
+    expect(calls).toHaveLength(2);
+    expect(calls[0][0]).toMatchObject({ take: 500 });
+    expect(calls[1][0]).toMatchObject({
+      take: 500,
+      cursor: { id: 'w499' },
+      skip: 1,
+    });
+    expect(db.privacy_rights_cases.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({ data: { state: 'erasure_in_progress' } }),
+    );
+  });
 });

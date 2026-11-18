@@ -69,6 +69,10 @@ function createFakePrisma() {
   const rollCalls: Row[] = [];
   const entries: Row[] = [];
   const submissions: Row[] = [];
+  const placed: { id: string; student_id: string }[] = [
+    { id: 'bed-1', student_id: L1 },
+    { id: 'bed-2', student_id: L2 },
+  ];
   let seq = 0;
   const nextId = (prefix: string) =>
     `${prefix}${String(++seq).padStart(12, '0')}`;
@@ -84,7 +88,19 @@ function createFakePrisma() {
       }),
     },
     bed_allocations: {
-      findMany: jest.fn(async () => [{ student_id: L1 }, { student_id: L2 }]),
+      findMany: jest.fn(
+        async (args?: {
+          take?: number;
+          cursor?: { id: string };
+          skip?: number;
+        }) => {
+          const start = args?.cursor
+            ? placed.findIndex((r) => r.id === args.cursor?.id) +
+              (args.skip ?? 0)
+            : 0;
+          return placed.slice(start, start + (args?.take ?? placed.length));
+        },
+      ),
     },
     boarding_roll_calls: {
       findFirst: jest.fn(
@@ -175,7 +191,7 @@ function createFakePrisma() {
       fn(tables),
     ),
   };
-  return { prisma, rollCalls, entries, submissions };
+  return { prisma, rollCalls, entries, submissions, placed };
 }
 
 const authenticate = (sub: string): CanActivate => ({
@@ -221,6 +237,12 @@ describe('US-06.4 / FR-004 versioned roll call (BP-BOARDING-ROLL-CALL-001)', () 
     fake.rollCalls.length = 0;
     fake.entries.length = 0;
     fake.submissions.length = 0;
+    fake.placed.splice(
+      0,
+      fake.placed.length,
+      { id: 'bed-1', student_id: L1 },
+      { id: 'bed-2', student_id: L2 },
+    );
     actorSub = ACTOR;
   });
 
@@ -249,6 +271,24 @@ describe('US-06.4 / FR-004 versioned roll call (BP-BOARDING-ROLL-CALL-001)', () 
       expect(entry.status).toBe('UNMARKED');
       expect(entry.marked_at).toBeNull();
     }
+  });
+
+  it('US-06.4 opening the roll reads every page of occupied beds, dropping no learner', async () => {
+    fake.prisma.bed_allocations.findMany.mockClear();
+    fake.placed.length = 0;
+    for (let i = 0; i < 503; i += 1) {
+      fake.placed.push({
+        id: `bed-${String(i).padStart(4, '0')}`,
+        student_id: `20000000-0000-4000-8000-${String(i).padStart(12, '0')}`,
+      });
+    }
+    const res = await open();
+    expect(res.status).toBe(201);
+    expect(fake.entries).toHaveLength(503);
+    const calls = fake.prisma.bed_allocations.findMany.mock.calls;
+    expect(calls.length).toBe(2);
+    expect(calls[0][0]).toMatchObject({ take: 500 });
+    expect(calls[1][0]).toMatchObject({ cursor: { id: 'bed-0499' }, skip: 1 });
   });
 
   it('US-06.4 a submission marks some learners, leaves the rest UNMARKED, and moves the roll to version 2', async () => {

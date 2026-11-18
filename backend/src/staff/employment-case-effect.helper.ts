@@ -1,3 +1,4 @@
+import { readCompleteSet } from '../common/complete-read.helper';
 import { requireCurrentCaseRole } from './employment-case-role.guard';
 import type { Tx } from './employment-appeal.helper';
 import type { EmploymentCaseRole } from './employment-case-role.rules';
@@ -36,7 +37,14 @@ export async function requireReplayCaseRole(
   role: EmploymentCaseRole,
 ): Promise<void> {
   if (!complaintId) return;
-  await requireComplaintCaseRole(tx, tenantId, organizationId, complaintId, actorUserId, role);
+  await requireComplaintCaseRole(
+    tx,
+    tenantId,
+    organizationId,
+    complaintId,
+    actorUserId,
+    role,
+  );
 }
 
 /**
@@ -56,16 +64,26 @@ export async function requireAppealReviewerWhenCaseLinked(
   // reviewer must hold appeal_reviewer on EVERY complaint behind this staff
   // member's decisions; picking one (e.g. the newest) would let a reviewer of
   // complaint B resolve an appeal that concerns complaint A.
-  const linked = await tx.employment_decisions.findMany({
-    where: {
-      tenant_id: tenantId,
-      organization_id: organizationId,
-      staff_id: staffId,
-      complaint_id: { not: null },
-    },
-    select: { complaint_id: true },
-    distinct: ['complaint_id'],
-  });
+  const decisions = await readCompleteSet(
+    'employment decisions linked to a complaint',
+    (take, cursorId) =>
+      tx.employment_decisions.findMany({
+        where: {
+          tenant_id: tenantId,
+          organization_id: organizationId,
+          staff_id: staffId,
+          complaint_id: { not: null },
+        },
+        select: { id: true, complaint_id: true },
+        orderBy: { id: 'asc' },
+        take,
+        ...(cursorId === null ? {} : { cursor: { id: cursorId }, skip: 1 }),
+      }),
+    { pageSize: 500, ceiling: 10_000 },
+  );
+  const linked = [
+    ...new Set(decisions.map((d) => d.complaint_id as string)),
+  ].map((complaint_id) => ({ complaint_id }));
   for (const { complaint_id } of linked) {
     if (!complaint_id) continue;
     await requireComplaintCaseRole(

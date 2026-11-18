@@ -203,3 +203,17 @@ describe('FR-010 grievance case routing and distinct case states', () => {
     expect(EMPLOYMENT_CASE_NOTICES.retaliation).toMatch(/Retaliation/);
   });
 });
+
+describe('the case-event read is bounded by the closed event-kind set', () => {
+  it('route reads at most one event per kind (take = kind count)', async () => {
+    const { service, tx } = build();
+    await service.route(COMPLAINT, TENANT, TENANT_SCOPE, dto(), ACTOR);
+    const args = tx.employment_complaint_events.findMany.mock.calls[0][0];
+    expect(args.take).toBe(EMPLOYMENT_CASE_EVENT_KINDS.length);
+    expect(args.take).toBeGreaterThan(0);
+    expect(args.where).toMatchObject({
+      tenant_id: TENANT,
+      complaint_id: COMPLAINT,
+    });
+  });
+});

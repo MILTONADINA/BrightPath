@@ -1,6 +1,7 @@
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { randomUUID } from 'crypto';
+import { readCompleteSet } from '../common/complete-read.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   deriveKeyState,
@@ -15,19 +16,32 @@ import {
 
 export type KeyClient = Prisma.TransactionClient | PrismaService;
 
+/**
+ * The key state is derived from the WHOLE event history, so a partial read would
+ * derive a wrong state (e.g. miss a revocation). The set is walked to exhaustion.
+ */
 export function loadKeyEvents(
   client: KeyClient,
   tenantId: string,
   issuerId: string,
 ): Promise<IssuerKeyEventRow[]> {
-  return client.transcript_issuer_key_events.findMany({
-    where: { tenant_id: tenantId, issuer_id: issuerId },
-    select: {
-      key_version: true,
-      event_kind: true,
-      superseded_by_version: true,
-    },
-  });
+  return readCompleteSet(
+    'issuer key events',
+    (take, cursorId) =>
+      client.transcript_issuer_key_events.findMany({
+        where: { tenant_id: tenantId, issuer_id: issuerId },
+        select: {
+          id: true,
+          key_version: true,
+          event_kind: true,
+          superseded_by_version: true,
+        },
+        orderBy: { id: 'asc' },
+        take,
+        ...(cursorId ? { cursor: { id: cursorId }, skip: 1 } : {}),
+      }),
+    { pageSize: 500, ceiling: 20000 },
+  );
 }
 
 export async function findKeyVersion(

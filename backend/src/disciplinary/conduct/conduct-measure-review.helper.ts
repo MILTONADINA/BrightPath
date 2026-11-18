@@ -87,12 +87,14 @@ export async function loadReviewStates(
       orderBy,
       distinct: ['measure_id'],
       select: REVIEW_FACT_SELECT,
+      take: measureIds.length, // distinct measure_id: one row per measure
     }),
     client.conduct_measure_reviews.findMany({
       where: { ...where, decision: 'extend' },
       orderBy,
       distinct: ['measure_id'],
       select: REVIEW_FACT_SELECT,
+      take: measureIds.length, // distinct measure_id: one row per measure
     }),
   ]);
   for (const row of latest) {

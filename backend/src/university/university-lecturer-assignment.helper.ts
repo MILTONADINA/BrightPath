@@ -1,4 +1,5 @@
 import type { Prisma } from '@prisma/client';
+import { readLecturerAssignments } from './university-catalogue-reads.helper';
 import type {
   WorkloadAssignment,
   WorkloadRule,
@@ -32,16 +33,7 @@ export async function lecturerAssignments(
   leaf: { tenant_id: string; organization_id: string },
   staffId: string,
 ): Promise<WorkloadAssignment[]> {
-  const rows = await tx.tertiary_lecturer_assignments.findMany({
-    where: { ...leaf, staff_id: staffId },
-    select: {
-      organization_id: true,
-      offering_id: true,
-      credit_hundredths: true,
-      contact_hundredths: true,
-      ended_at: true,
-    },
-  });
+  const rows = await readLecturerAssignments(tx, leaf, staffId);
   return rows.map((r) => ({
     schoolId: r.organization_id,
     courseId: r.offering_id,

@@ -67,7 +67,8 @@ const SOURCE_TAG: Record<BoardingReconciliationSource, string> = {
 
 const DISCREPANCY_KIND: Record<string, BoardingReconciliationKind> = {
   DUPLICATE_RETURN: BOARDING_RECONCILIATION_KIND.RETURN_DISCREPANCY,
-  RETURN_WITHOUT_DEPARTURE: BOARDING_RECONCILIATION_KIND.TRANSITION_OUT_OF_ORDER,
+  RETURN_WITHOUT_DEPARTURE:
+    BOARDING_RECONCILIATION_KIND.TRANSITION_OUT_OF_ORDER,
   RETURN_BEFORE_DEPARTURE: BOARDING_RECONCILIATION_KIND.TRANSITION_OUT_OF_ORDER,
   DEPARTURE_AFTER_RETURN: BOARDING_RECONCILIATION_KIND.TRANSITION_OUT_OF_ORDER,
 };
@@ -156,7 +157,11 @@ export interface ResolutionState {
   } | null;
 }
 
-const EMPTY_STATE: ResolutionState = { version: 0, closed: false, latest: null };
+const EMPTY_STATE: ResolutionState = {
+  version: 0,
+  closed: false,
+  latest: null,
+};
 
 export interface ReconciliationDraft {
   id: string;
@@ -201,7 +206,10 @@ function notRecorded(kind: string): BoardingReconciliationObservationDto {
 type Cursor = { id: string; skip: number } | null;
 
 /** One non-union shape, so Prisma infers a single findMany argument type. */
-function cursorArgs(cursor: Cursor): { cursor?: { id: string }; skip?: number } {
+function cursorArgs(cursor: Cursor): {
+  cursor?: { id: string };
+  skip?: number;
+} {
   if (!cursor) return {};
   return { cursor: { id: cursor.id }, skip: cursor.skip };
 }
@@ -241,10 +249,16 @@ function observationDrafts(
       expected_return_at: null,
       sourceOpen: true,
       observations: [
-        recorded('OCCUPANCY_OBSERVATION', row.id, row.observed_at, row.observed_by, {
-          physical_state: row.physical_state,
-          location: row.location,
-        }),
+        recorded(
+          'OCCUPANCY_OBSERVATION',
+          row.id,
+          row.observed_at,
+          row.observed_by,
+          {
+            physical_state: row.physical_state,
+            location: row.location,
+          },
+        ),
       ],
       counterpartOf: { observationId: row.id, createdAt: row.created_at },
     };
@@ -278,7 +292,9 @@ const LEAVE_SELECT = {
   students: { select: { organization_id: true } },
 } as const;
 
-type LeaveRow = Prisma.exeat_requestsGetPayload<{ select: typeof LEAVE_SELECT }>;
+type LeaveRow = Prisma.exeat_requestsGetPayload<{
+  select: typeof LEAVE_SELECT;
+}>;
 
 type DepartureSide = { id: string; departed_at: Date; recorded_by: string };
 
@@ -304,6 +320,7 @@ async function leavesAndDepartures(
         },
       },
       select: LEAVE_SELECT,
+      take: leaveIds.length,
     }),
     db.boarding_departures.findMany({
       where: {
@@ -311,7 +328,14 @@ async function leavesAndDepartures(
         organization_id: { in: ctx.organizationIds },
         exeat_id: { in: leaveIds },
       },
-      select: { id: true, exeat_id: true, departed_at: true, recorded_by: true },
+      select: {
+        id: true,
+        exeat_id: true,
+        departed_at: true,
+        recorded_by: true,
+      },
+      // exeat_id is unique on boarding_departures: one row per leave.
+      take: leaveIds.length,
     }),
   ]);
   return {
@@ -322,7 +346,12 @@ async function leavesAndDepartures(
 
 function departureSide(leave: LeaveRow, departure?: DepartureSide) {
   if (departure) {
-    return recorded('DEPARTURE', departure.id, departure.departed_at, departure.recorded_by);
+    return recorded(
+      'DEPARTURE',
+      departure.id,
+      departure.departed_at,
+      departure.recorded_by,
+    );
   }
   return recorded('DEPARTURE', null, leave.sign_out_time, leave.sign_out_by);
 }
@@ -336,11 +365,9 @@ async function discrepancyDrafts(
   ctx: ReconciliationContext,
   rows: DiscrepancyRow[],
 ): Promise<(ReconciliationDraft | null)[]> {
-  const { leaves, departures } = await leavesAndDepartures(
-    db,
-    ctx,
-    [...new Set(rows.map((r) => r.exeat_id))],
-  );
+  const { leaves, departures } = await leavesAndDepartures(db, ctx, [
+    ...new Set(rows.map((r) => r.exeat_id)),
+  ]);
   return rows.map((row) => {
     const leave = leaves.get(row.exeat_id);
     const kind = DISCREPANCY_KIND[row.kind];
@@ -348,7 +375,9 @@ async function discrepancyDrafts(
     const dormitory = ctx.learnerDormitory.get(leave.student_id);
     if (!dormitory) return null;
     const attemptKind =
-      row.kind === 'DEPARTURE_AFTER_RETURN' ? 'DEPARTURE_ATTEMPT' : 'RETURN_ATTEMPT';
+      row.kind === 'DEPARTURE_AFTER_RETURN'
+        ? 'DEPARTURE_ATTEMPT'
+        : 'RETURN_ATTEMPT';
     const other =
       row.kind === 'DUPLICATE_RETURN' || row.kind === 'DEPARTURE_AFTER_RETURN'
         ? returnSide(leave)
@@ -375,7 +404,9 @@ async function discrepancyDrafts(
 
 function isOverdue(leave: LeaveRow, now: Date) {
   return (
-    leave.status === 'departed' && leave.sign_in_time === null && leave.leave_end < now
+    leave.status === 'departed' &&
+    leave.sign_in_time === null &&
+    leave.leave_end < now
   );
 }
 
@@ -384,7 +415,11 @@ async function overdueDrafts(
   ctx: ReconciliationContext,
   rows: LeaveRow[],
 ): Promise<(ReconciliationDraft | null)[]> {
-  const { departures } = await leavesAndDepartures(db, ctx, rows.map((r) => r.id));
+  const { departures } = await leavesAndDepartures(
+    db,
+    ctx,
+    rows.map((r) => r.id),
+  );
   return rows.map((leave) => {
     const dormitory = ctx.learnerDormitory.get(leave.student_id);
     if (!dormitory) return null;
@@ -462,7 +497,10 @@ async function fetchSourceBatch(
     ...cursorArgs(cursor),
     take: SCAN_BATCH,
   });
-  return { ids: rows.map((r) => r.id), drafts: await overdueDrafts(db, ctx, rows) };
+  return {
+    ids: rows.map((r) => r.id),
+    drafts: await overdueDrafts(db, ctx, rows),
+  };
 }
 
 /** Resolution facts per item: current version, closed flag and latest fact. */
@@ -515,7 +553,11 @@ export async function resolutionStates(
 }
 
 /** The certain observation an uncertain one contradicted (stable: append-only). */
-async function attachCounterpart(db: Db, tenantId: string, draft: ReconciliationDraft) {
+async function attachCounterpart(
+  db: Db,
+  tenantId: string,
+  draft: ReconciliationDraft,
+) {
   if (!draft.counterpartOf) return;
   const other = await db.boarding_occupancy_observations.findFirst({
     where: {
@@ -531,10 +573,16 @@ async function attachCounterpart(db: Db, tenantId: string, draft: Reconciliation
   });
   draft.observations.push(
     other
-      ? recorded('OCCUPANCY_OBSERVATION', other.id, other.observed_at, other.observed_by, {
-          physical_state: other.physical_state,
-          location: other.location,
-        })
+      ? recorded(
+          'OCCUPANCY_OBSERVATION',
+          other.id,
+          other.observed_at,
+          other.observed_by,
+          {
+            physical_state: other.physical_state,
+            location: other.location,
+          },
+        )
       : notRecorded('OCCUPANCY_OBSERVATION'),
   );
   draft.counterpartOf = undefined;
@@ -584,7 +632,10 @@ async function placedLearners(
       tenant_id: tenantId,
       status: 'occupied',
       dormitory_id: { in: [...dormitories.keys()] },
-      dormitories: { tenant_id: tenantId, organization_id: { in: organizationIds } },
+      dormitories: {
+        tenant_id: tenantId,
+        organization_id: { in: organizationIds },
+      },
       students: {
         tenant_id: tenantId,
         organization_id: { in: organizationIds },
@@ -746,7 +797,12 @@ export async function findReconciliationItem(
   const orgs = { in: orgIds };
   const context = async (organizationId: string, learnerId: string) => {
     if (!inScope(scope, organizationId)) return null;
-    const dormitory = await learnerDormitory(db, tenantId, organizationId, learnerId);
+    const dormitory = await learnerDormitory(
+      db,
+      tenantId,
+      organizationId,
+      learnerId,
+    );
     if (!dormitory || visible.get(dormitory) !== organizationId) return null;
     const ctx: ReconciliationContext = {
       tenantId,
@@ -758,11 +814,19 @@ export async function findReconciliationItem(
   };
 
   const observation = await db.boarding_occupancy_observations.findFirst({
-    where: { id: itemId, tenant_id: tenantId, organization_id: orgs, uncertain: true },
+    where: {
+      id: itemId,
+      tenant_id: tenantId,
+      organization_id: orgs,
+      uncertain: true,
+    },
     select: OBSERVATION_SELECT,
   });
   if (observation) {
-    const ctx = await context(observation.organization_id, observation.student_id);
+    const ctx = await context(
+      observation.organization_id,
+      observation.student_id,
+    );
     const draft = ctx ? observationDrafts(ctx, [observation])[0] : null;
     if (draft) await attachCounterpart(db, tenantId, draft);
     return draft;
@@ -776,7 +840,10 @@ export async function findReconciliationItem(
       where: {
         id: discrepancy.exeat_id,
         tenant_id: tenantId,
-        students: { tenant_id: tenantId, organization_id: discrepancy.organization_id },
+        students: {
+          tenant_id: tenantId,
+          organization_id: discrepancy.organization_id,
+        },
       },
       select: { student_id: true },
     });

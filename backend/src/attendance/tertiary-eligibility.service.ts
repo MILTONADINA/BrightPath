@@ -165,6 +165,7 @@ export class TertiaryEligibilityService {
         where: { ...scope, ...anchor },
         select: ELIGIBILITY_DECISION_SELECT,
         ...tertiaryCursorArgs(limit, query.cursor),
+        take: limit + 1,
       });
       const page = tertiaryPage(rows, limit);
       return { data: page.data.map(toEligibilityDecisionView), meta: page.meta };

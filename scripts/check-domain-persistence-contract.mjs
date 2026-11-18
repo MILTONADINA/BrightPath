@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// INV-VERIFY-038-SHRINK-ONLY: the --write-baseline CLI mutation is proved by
+// scripts/check-domain-persistence-contract.test.mjs.
 /**
  * INV-TENANCY-029 (reserved): feature 14 persistence-contract gate (US-14.1).
  *

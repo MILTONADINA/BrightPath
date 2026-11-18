@@ -4,6 +4,10 @@ import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import type { UniversityAuthorizationContext } from './university-authorization-context.helper';
 import type { WaitlistOfferDecision } from './dto/tertiary-waitlist.dto';
+import {
+  readWaitlistOffers,
+  readWaitlistPositions,
+} from './university-complete-reads.helper';
 import type { TertiaryWaitlistNotifier } from './university-waitlist-notifier';
 import {
   waitlistEligibility,
@@ -181,18 +185,8 @@ export async function reofferReleasedSeat(
   now: Date,
 ): Promise<{ studentId: string; expiresAt: Date } | null> {
   const [positions, releaseOffers] = await Promise.all([
-    tx.tertiary_waitlist_positions.findMany({
-      where: { ...leaf, offering_id: offer.offering_id },
-      orderBy: { rank: 'asc' },
-      take: 500,
-    }),
-    tx.tertiary_waitlist_offers.findMany({
-      where: {
-        ...leaf,
-        offering_id: offer.offering_id,
-        release_id: offer.release_id,
-      },
-    }),
+    readWaitlistPositions(tx, leaf, offer.offering_id),
+    readWaitlistOffers(tx, leaf, offer.offering_id, offer.release_id),
   ]);
   const alreadyOffered = new Set(releaseOffers.map((o) => o.student_id));
   const candidates = positions.filter((p) => !alreadyOffered.has(p.student_id));

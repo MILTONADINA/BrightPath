@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { createHash } from 'node:crypto';
 import { PrismaService } from '../prisma/prisma.service';
+import { readPublishedOfferings } from './university-catalogue-reads.helper';
 import {
   browsePublishedOfferings,
   type BrowseRefusal,
@@ -110,14 +111,12 @@ export class UniversityOfferingBrowseService {
         message: 'No browse policy is configured for this programme',
       });
     }
-    const published = await tx.tertiary_offering_publications.findMany({
-      where: {
-        ...leaf,
-        programme_key: query.programme_key,
-        period_key: query.period_key,
-      },
-      orderBy: { offering_id: 'asc' },
-    });
+    const published = await readPublishedOfferings(
+      tx,
+      leaf,
+      query.programme_key,
+      query.period_key,
+    );
     const held = await tx.tertiary_course_reservations.groupBy({
       by: ['offering_id'],
       where: {

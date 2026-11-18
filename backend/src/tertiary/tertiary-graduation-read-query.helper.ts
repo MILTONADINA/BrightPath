@@ -55,9 +55,11 @@ function successorWhere(ctx: TertiaryCtx, predecessorIds: string[]) {
   return {
     where: { ...scopeWhere(ctx), supersedes_id: { in: predecessorIds } },
     select: SUCCESSOR_SELECT,
-    take: predecessorIds.length * 4,
   };
 }
+
+/** Each predecessor has at most a few retained successors (bound: 4 per id). */
+const successorTake = (count: number): number => count * 4;
 
 const NO_SUCCESSORS: Promise<{ id: string; supersedes_id: string | null }[]> =
   Promise.resolve([]);
@@ -76,6 +78,7 @@ export async function readAwardPage(
         },
         select: AWARD_READ_SELECT,
         ...window,
+        take: window.take,
       }),
     query.limit,
     query.after,
@@ -92,7 +95,10 @@ export async function readAwardPage(
         })
       : Promise.resolve([] as ClassificationReadRow[]),
     page.data.length
-      ? db.tertiary_awards.findMany(successorWhere(ctx, ids(page.data)))
+      ? db.tertiary_awards.findMany({
+        ...successorWhere(ctx, ids(page.data)),
+        take: successorTake(page.data.length),
+      })
       : NO_SUCCESSORS,
   ]);
   const byId = new Map<string, ClassificationReadRow>(
@@ -120,15 +126,17 @@ export async function readClearancePage(
         },
         select: CLEARANCE_READ_SELECT,
         ...window,
+        take: window.take,
       }),
     query.limit,
     query.after,
   );
   const successors = successorIndex(
     page.data.length
-      ? await db.tertiary_clearances.findMany(
-          successorWhere(ctx, ids(page.data)),
-        )
+      ? await db.tertiary_clearances.findMany({
+          ...successorWhere(ctx, ids(page.data)),
+          take: successorTake(page.data.length),
+        })
       : [],
   );
   return {
@@ -154,6 +162,7 @@ export async function readRegistrationPage(
         },
         select: REGISTRATION_READ_SELECT,
         ...window,
+        take: window.take,
       }),
     query.limit,
     query.after,
@@ -208,6 +217,7 @@ export async function readCertificatePage(
         },
         select: CERTIFICATE_READ_SELECT,
         ...window,
+        take: window.take,
       }),
     query.limit,
     query.after,
@@ -227,7 +237,10 @@ export async function readCertificatePage(
       orderBy: { created_at: 'asc' },
       take: GRADUATION_HISTORY_MAX + 1,
     }),
-    db.tertiary_certificates.findMany(successorWhere(ctx, certificateIds)),
+    db.tertiary_certificates.findMany({
+      ...successorWhere(ctx, certificateIds),
+      take: successorTake(certificateIds.length),
+    }),
   ]);
   const kept = events.slice(0, GRADUATION_HISTORY_MAX);
   const successorIds = successorIndex(successors);

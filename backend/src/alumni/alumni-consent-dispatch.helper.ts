@@ -10,7 +10,11 @@ import {
   periodStart,
   type DispatchDropReason,
 } from '../common/graph-alumni-jobs-community-policy-helper';
-import { requireFlag, type AlumniJcActor, type AlumniJcDeps } from './alumni-jobs-community.ports';
+import {
+  requireFlag,
+  type AlumniJcActor,
+  type AlumniJcDeps,
+} from './alumni-jobs-community.ports';
 
 /**
  * FR-005..FR-007 / US-47.3 / US-47.4 durable dispatch. There is NO HTTP route
@@ -61,7 +65,12 @@ async function recordDrop(
 ): Promise<boolean> {
   return deps.prisma.$transaction(async (tx) => {
     const res = await tx.alumni_newsletter_dispatches.updateMany({
-      where: { id: dispatchId, tenant_id: job.tenantId, organization_id: job.organizationId, status: 'QUEUED' },
+      where: {
+        id: dispatchId,
+        tenant_id: job.tenantId,
+        organization_id: job.organizationId,
+        status: 'QUEUED',
+      },
       data: { status: 'DROPPED', dropped_reason: reason, decided_at: now },
     });
     if (res.count !== 1) return false;
@@ -86,7 +95,10 @@ export async function runAlumniDispatchBatch(
   limit = ALUMNI_DISPATCH_BATCH_MAX,
 ) {
   await requireFlag(deps, job.tenantId, 'alumni.comms.enabled');
-  const scope = { tenant_id: job.tenantId, organization_id: job.organizationId };
+  const scope = {
+    tenant_id: job.tenantId,
+    organization_id: job.organizationId,
+  };
   const rows = await deps.prisma.alumni_newsletter_dispatches.findMany({
     where: { ...scope, status: 'QUEUED' },
     orderBy: [{ enqueued_at: 'asc' }, { id: 'asc' }],
@@ -113,7 +125,9 @@ export async function runAlumniDispatchBatch(
             purpose,
             channel,
             status: 'SENT',
-            decided_at: { gte: periodStart(consent.period as AlumniFrequencyPeriod, now) },
+            decided_at: {
+              gte: periodStart(consent.period as AlumniFrequencyPeriod, now),
+            },
           },
         })
       : 0;
@@ -141,15 +155,30 @@ export async function runAlumniDispatchBatch(
         content_approved: newsletter?.status === 'APPROVED',
         emergency_authorized: row.emergency_authorized_by !== null,
         quiet_hours: quiet
-          ? { timezone: quiet.timezone, start_minute: quiet.start_minute, end_minute: quiet.end_minute }
+          ? {
+              timezone: quiet.timezone,
+              start_minute: quiet.start_minute,
+              end_minute: quiet.end_minute,
+            }
           : null,
-        cost_approval_current: await costApprovalCurrent(deps, job.tenantId, job.organizationId, purpose, channel, now),
-        provider_approved: await deps.ports.providerApproved(job.tenantId, channel),
+        cost_approval_current: await costApprovalCurrent(
+          deps,
+          job.tenantId,
+          job.organizationId,
+          purpose,
+          channel,
+          now,
+        ),
+        provider_approved: await deps.ports.providerApproved(
+          job.tenantId,
+          channel,
+        ),
       },
       now,
     );
     if (!verdict.send) {
-      if (await recordDrop(deps, job, row.id, verdict.reason, now)) summary.dropped += 1;
+      if (await recordDrop(deps, job, row.id, verdict.reason, now))
+        summary.dropped += 1;
       else summary.skipped += 1;
       continue;
     }
@@ -173,7 +202,10 @@ export async function runAlumniDispatchBatch(
           tenantId: job.tenantId,
           userId: job.approverUserId,
           action: 'UPDATE',
-          resourceType: outcome === 'SENT' ? 'alumni.dispatch.sent' : 'alumni.dispatch.indeterminate',
+          resourceType:
+            outcome === 'SENT'
+              ? 'alumni.dispatch.sent'
+              : 'alumni.dispatch.indeterminate',
           resourceId: row.id,
         },
         { tx },
@@ -210,7 +242,10 @@ export async function enqueuePurposeMessage(
   await requireFlag(deps, actor.tenantId, 'alumni.comms.enabled');
   const org = input.organization_id;
   if (input.alumni_ids.length > ALUMNI_DISPATCH_BATCH_MAX) {
-    throw new DomainException(ErrorCode.VALIDATION_FIELD_INVALID, 'Too many recipients in one batch');
+    throw new DomainException(
+      ErrorCode.VALIDATION_FIELD_INVALID,
+      'Too many recipients in one batch',
+    );
   }
   const wantsEmergency = input.urgent || input.purpose === 'EMERGENCY';
   // Ordinary outreach can never be marked urgent, whoever asks.
@@ -218,24 +253,52 @@ export async function enqueuePurposeMessage(
   if (
     ordinaryMarkedUrgent ||
     (wantsEmergency &&
-      !(await deps.ports.hasCapability(actor.tenantId, actor.userId, org, 'alumni.comms.emergency')))
+      !(await deps.ports.hasCapability(
+        actor.tenantId,
+        actor.userId,
+        org,
+        'alumni.comms.emergency',
+      )))
   ) {
     await deps.audit.logAwait(
-      { tenantId: actor.tenantId, userId: actor.userId, action: 'CREATE', resourceType: 'alumni.comms.urgent_refused' },
+      {
+        tenantId: actor.tenantId,
+        userId: actor.userId,
+        action: 'CREATE',
+        resourceType: 'alumni.comms.urgent_refused',
+      },
       { failClosed: true },
     );
-    throw new DomainException(ErrorCode.ALUMNI_EMERGENCY_CAPABILITY_REQUIRED, 'Emergency authority is required');
+    throw new DomainException(
+      ErrorCode.ALUMNI_EMERGENCY_CAPABILITY_REQUIRED,
+      'Emergency authority is required',
+    );
   }
   if (
     ALUMNI_PAID_CHANNELS.includes(input.channel) &&
-    !(await costApprovalCurrent(deps, actor.tenantId, org, input.purpose, input.channel, now))
+    !(await costApprovalCurrent(
+      deps,
+      actor.tenantId,
+      org,
+      input.purpose,
+      input.channel,
+      now,
+    ))
   ) {
-    throw new DomainException(ErrorCode.ALUMNI_COST_APPROVAL_REQUIRED, 'Cost-owner approval is required');
+    throw new DomainException(
+      ErrorCode.ALUMNI_COST_APPROVAL_REQUIRED,
+      'Cost-owner approval is required',
+    );
   }
   const scope = { tenant_id: actor.tenantId, organization_id: org };
   const recipients = await deps.prisma.alumni.findMany({
-    where: { id: { in: input.alumni_ids }, tenant_id: actor.tenantId, students: { is: { organization_id: org } } },
+    where: {
+      id: { in: input.alumni_ids },
+      tenant_id: actor.tenantId,
+      students: { is: { organization_id: org } },
+    },
     select: { id: true },
+    take: input.alumni_ids.length, // id is unique; the batch size is capped above
   });
   const consents = await deps.prisma.alumni_purpose_consents.findMany({
     where: {
@@ -246,6 +309,11 @@ export async function enqueuePurposeMessage(
       withdrawn_at: null,
     },
     select: { id: true, alumni_id: true },
+    // One consent per recipient is all the dispatch needs, so the read is
+    // bounded by the (capped) recipient list rather than by consent history.
+    distinct: ['alumni_id'],
+    orderBy: [{ alumni_id: 'asc' }, { id: 'asc' }],
+    take: recipients.length,
   });
   const byAlumnus = new Map(consents.map((c) => [c.alumni_id, c.id]));
   return deps.prisma.$transaction(async (tx) => {
@@ -270,13 +338,19 @@ export async function enqueuePurposeMessage(
       skipDuplicates: true,
     });
     await deps.audit.logAwait(
-      { tenantId: actor.tenantId, userId: actor.userId, action: 'CREATE', resourceType: 'alumni.comms.enqueued' },
+      {
+        tenantId: actor.tenantId,
+        userId: actor.userId,
+        action: 'CREATE',
+        resourceType: 'alumni.comms.enqueued',
+      },
       { tx },
     );
     return {
       enqueued: created.count,
       queued: recipients.filter((r) => byAlumnus.has(r.id)).length,
-      dropped_consent_missing: recipients.filter((r) => !byAlumnus.has(r.id)).length,
+      dropped_consent_missing: recipients.filter((r) => !byAlumnus.has(r.id))
+        .length,
     };
   });
 }

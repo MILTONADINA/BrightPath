@@ -1,6 +1,7 @@
 import { NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { readCompleteSet } from '../common/complete-read.helper';
 import { boardingStudentWhere } from './boarding-organization-scope.helper';
 import { computeLeaveCustodyFingerprint } from './boarding-custody-fingerprint.helper';
 
@@ -40,11 +41,27 @@ export async function readLeaveCustodySnapshot(
       request.student_id,
       scope,
     );
-    const links = await tx.student_guardians.findMany({
-      where: { tenant_id: tenantId, student_id: request.student_id, students },
-      select: { relationship: true, can_pickup: true, custody_rights: true },
-      orderBy: { relationship: 'asc' },
-    });
+    const links = await readCompleteSet(
+      'learner custody links',
+      (take, cursorId) =>
+        tx.student_guardians.findMany({
+          where: {
+            tenant_id: tenantId,
+            student_id: request.student_id,
+            students,
+          },
+          select: {
+            id: true,
+            relationship: true,
+            can_pickup: true,
+            custody_rights: true,
+          },
+          orderBy: [{ relationship: 'asc' }, { id: 'asc' }],
+          take,
+          ...(cursorId ? { cursor: { id: cursorId }, skip: 1 } : {}),
+        }),
+      { pageSize: 500, ceiling: 5000 },
+    );
     return {
       custody_snapshot_ref,
       guardian_count: links.length,

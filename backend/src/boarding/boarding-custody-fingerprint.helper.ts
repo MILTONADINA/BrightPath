@@ -1,6 +1,7 @@
 import { createHash } from 'crypto';
 import { Prisma } from '@prisma/client';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { readCompleteSet } from '../common/complete-read.helper';
 import { boardingStudentWhere } from './boarding-organization-scope.helper';
 
 type CustodyReader = Pick<Prisma.TransactionClient, 'student_guardians'>;
@@ -21,20 +22,31 @@ export async function computeLeaveCustodyFingerprint(
   studentId: string,
   scope: ActorOrganizationScope,
 ): Promise<string> {
-  const links = await tx.student_guardians.findMany({
-    where: {
-      tenant_id: tenantId,
-      student_id: studentId,
-      students: boardingStudentWhere(tenantId, scope),
-    },
-    select: {
-      guardian_id: true,
-      relationship: true,
-      can_pickup: true,
-      custody_rights: true,
-    },
-    orderBy: { guardian_id: 'asc' },
-  });
+  // A fingerprint over a partial guardian set would be a wrong digest, so the
+  // whole set is walked (INV-TRUTH-004); the unique (student, guardian) key
+  // keeps the order identical to the former single read.
+  const links = await readCompleteSet(
+    'learner custody links',
+    (take, cursorId) =>
+      tx.student_guardians.findMany({
+        where: {
+          tenant_id: tenantId,
+          student_id: studentId,
+          students: boardingStudentWhere(tenantId, scope),
+        },
+        select: {
+          id: true,
+          guardian_id: true,
+          relationship: true,
+          can_pickup: true,
+          custody_rights: true,
+        },
+        orderBy: [{ guardian_id: 'asc' }, { id: 'asc' }],
+        take,
+        ...(cursorId ? { cursor: { id: cursorId }, skip: 1 } : {}),
+      }),
+    { pageSize: 500, ceiling: 5000 },
+  );
   const canonical = JSON.stringify(
     links.map((link) => [
       link.guardian_id,

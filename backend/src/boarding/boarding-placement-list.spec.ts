@@ -45,16 +45,29 @@ function allocation(id: string, status: string, created: string) {
 
 function makePrisma(grants: Array<Record<string, unknown>>) {
   const rows = [
-    allocation('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2', 'occupied', '2026-03-02T00:00:00Z'),
-    allocation('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', 'vacated', '2026-01-15T00:00:00Z'),
+    allocation(
+      'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2',
+      'occupied',
+      '2026-03-02T00:00:00Z',
+    ),
+    allocation(
+      'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1',
+      'vacated',
+      '2026-01-15T00:00:00Z',
+    ),
   ];
   const bedFindMany = jest.fn(
     async (args: { select: Record<string, boolean>; take: number }) =>
-      rows.slice(0, args.take).map((row) =>
-        Object.fromEntries(
-          Object.keys(args.select).map((k) => [k, (row as Record<string, unknown>)[k]]),
+      rows
+        .slice(0, args.take)
+        .map((row) =>
+          Object.fromEntries(
+            Object.keys(args.select).map((k) => [
+              k,
+              (row as Record<string, unknown>)[k],
+            ]),
+          ),
         ),
-      ),
   );
   const prisma = {
     boarding_placement_assignments: {
@@ -121,7 +134,13 @@ describe('BPA-BOARDING US-06.2 FR-002 placement list', () => {
   it('BP-BOARDING-PLACE-AC-001: a dormitory outside the caller assignments is 404', async () => {
     const { prisma } = makePrisma([placeGrant]);
     await expect(
-      listBoardingPlacements(prisma, TENANT, ACTOR, { dormitory_id: OTHER_DORM }, SCOPE),
+      listBoardingPlacements(
+        prisma,
+        TENANT,
+        ACTOR,
+        { dormitory_id: OTHER_DORM },
+        SCOPE,
+      ),
     ).rejects.toBeInstanceOf(NotFoundException);
   });
 
@@ -137,14 +156,16 @@ describe('BPA-BOARDING US-06.2 FR-002 placement list', () => {
 
   it('BP-BOARDING-PLACE-AC-001: a grant whose dormitory belongs to another school counts for nothing', async () => {
     const { prisma } = makePrisma([
-      { dormitory_id: DORM, organization_id: OTHER_SCHOOL, capability: 'BOARDING_PLACE' },
+      {
+        dormitory_id: DORM,
+        organization_id: OTHER_SCHOOL,
+        capability: 'BOARDING_PLACE',
+      },
     ]);
-    const grants = await actorDormitoryGrants(
-      prisma,
-      TENANT,
-      ACTOR,
-      { tenantWide: false, organizationIds: [SCHOOL, OTHER_SCHOOL] },
-    );
+    const grants = await actorDormitoryGrants(prisma, TENANT, ACTOR, {
+      tenantWide: false,
+      organizationIds: [SCHOOL, OTHER_SCHOOL],
+    });
     expect(grants.place.size).toBe(0);
   });
 

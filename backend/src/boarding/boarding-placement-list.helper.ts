@@ -42,7 +42,9 @@ export interface ActorDormitoryGrants {
 
 type GrantReader = Pick<
   Prisma.TransactionClient,
-  'boarding_placement_assignments' | 'boarding_welfare_assignments' | 'dormitories'
+  | 'boarding_placement_assignments'
+  | 'boarding_welfare_assignments'
+  | 'dormitories'
 >;
 
 function emptyGrants(): ActorDormitoryGrants {
@@ -101,23 +103,28 @@ export async function actorDormitoryGrants(
   ]);
   const rows = [...placementRows, ...welfareRows];
   if (rows.length === 0) return grants;
+  const dormitoryIds = [...new Set(rows.map((row) => row.dormitory_id))];
   const dormitories = await db.dormitories.findMany({
     where: {
       tenant_id: tenantId,
-      id: { in: [...new Set(rows.map((row) => row.dormitory_id))] },
+      id: { in: dormitoryIds },
       organization_id: {
         in: [...new Set(rows.map((row) => row.organization_id))],
       },
     },
     select: { id: true, organization_id: true },
+    take: dormitoryIds.length, // id is unique: one row per requested id
   });
-  const dormitoryOrg = new Map(dormitories.map((d) => [d.id, d.organization_id]));
+  const dormitoryOrg = new Map(
+    dormitories.map((d) => [d.id, d.organization_id]),
+  );
   const target = (capability: string): DormitoryGrantMap | null => {
     if (capability === BOARDING_DORMITORY_CAPABILITY.PLACE) return grants.place;
     if (capability === BOARDING_DORMITORY_CAPABILITY.OCCUPANCY) {
       return grants.occupancy;
     }
-    if (capability === BOARDING_WELFARE_CAPABILITY.READ) return grants.welfareRead;
+    if (capability === BOARDING_WELFARE_CAPABILITY.READ)
+      return grants.welfareRead;
     return null;
   };
   for (const row of rows) {
@@ -205,7 +212,10 @@ export async function listBoardingPlacements(
   const where: Prisma.bed_allocationsWhereInput = {
     tenant_id: tenantId,
     dormitory_id: { in: dormitoryIds },
-    dormitories: { tenant_id: tenantId, organization_id: { in: organizationIds } },
+    dormitories: {
+      tenant_id: tenantId,
+      organization_id: { in: organizationIds },
+    },
     students: { tenant_id: tenantId, organization_id: { in: organizationIds } },
     ...(query.learner_id ? { student_id: query.learner_id } : {}),
     ...(query.status ? { status: STORED_STATUS[query.status] } : {}),
@@ -223,22 +233,20 @@ export async function listBoardingPlacements(
   const page = boardingPage(rows, limit, total);
   return {
     ...page,
-    data: page.data.map(
-      (row): BoardingPlacementListItemDto => ({
-        id: row.id,
-        learner_id: row.student_id,
-        dormitory_id: row.dormitory_id,
-        room_id: row.dormitory_room_id,
-        bed_number: row.bed_number,
-        academic_year_id: row.academic_year_id,
-        status: placementListStatus(row.status),
-        start_date: isoDate(row.allocation_date) as string,
-        end_date: isoDate(row.deallocation_date),
-        placement_policy_version: row.placement_policy_version,
-        placed_by: row.allocated_by,
-        created_at: row.created_at,
-        physical_state: PHYSICAL_STATE.NOT_RECORDED,
-      }),
-    ),
+    data: page.data.map((row): BoardingPlacementListItemDto => ({
+      id: row.id,
+      learner_id: row.student_id,
+      dormitory_id: row.dormitory_id,
+      room_id: row.dormitory_room_id,
+      bed_number: row.bed_number,
+      academic_year_id: row.academic_year_id,
+      status: placementListStatus(row.status),
+      start_date: isoDate(row.allocation_date) as string,
+      end_date: isoDate(row.deallocation_date),
+      placement_policy_version: row.placement_policy_version,
+      placed_by: row.allocated_by,
+      created_at: row.created_at,
+      physical_state: PHYSICAL_STATE.NOT_RECORDED,
+    })),
   };
 }

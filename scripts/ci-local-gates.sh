@@ -2173,6 +2173,9 @@ echo "     INV-TENANCY-029: FR-001 intended fields are PROPOSAL unless Prisma, t
 echo "     migration and DTO/OpenAPI all carry them; FR-014 tenant_id / NOT NULL leaf"
 echo "     organization_id or a reviewed closed catalogue class; FR-006 authority"
 echo "     namespaces; FR-008 registered JSON extensions. Shrink-only fingerprint baseline."
+node_test_floor 'domain persistence contract shrink-only maintenance path' \
+  scripts/check-domain-persistence-contract.test.mjs 3
+[ $? -ne 0 ] && fail=1
 node scripts/check-domain-persistence-contract.mjs --selftest \
   && node scripts/check-domain-persistence-contract.mjs
 [ $? -ne 0 ] && fail=1

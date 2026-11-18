@@ -5,7 +5,10 @@ import {
 } from '../common/organization-scope.helper';
 import { rolesForEmploymentCapability } from '../common/capabilities/employment.capabilities';
 import type { Tx } from './employment-appeal.helper';
-import { currentCaseState } from './employment-complaint-case.rules';
+import {
+  currentCaseState,
+  EMPLOYMENT_CASE_EVENT_KINDS,
+} from './employment-complaint-case.rules';
 import {
   DECISION_POLICY_KIND,
   type DecisionGateFacts,
@@ -111,7 +114,12 @@ export async function loadDecisionGateContext(
   const finding = dto.finding_id
     ? await tx.employment_findings.findFirst({
         where: { ...where, id: dto.finding_id },
-        select: { id: true, outcome: true, finding_officer_id: true, complaint_id: true },
+        select: {
+          id: true,
+          outcome: true,
+          finding_officer_id: true,
+          complaint_id: true,
+        },
       })
     : null;
   const correction = finding
@@ -135,7 +143,11 @@ export async function loadDecisionGateContext(
   };
   const complaint = complaintId
     ? await tx.employment_complaints.findFirst({
-        where: { id: complaintId, tenant_id: scope.tenantId, organization_id: scope.organizationId },
+        where: {
+          id: complaintId,
+          tenant_id: scope.tenantId,
+          organization_id: scope.organizationId,
+        },
         select: { complainant_staff_id: true },
       })
     : null;
@@ -149,6 +161,7 @@ export async function loadDecisionGateContext(
     ? await tx.employment_complaint_events.findMany({
         where: caseScope,
         select: { event_kind: true },
+        take: EMPLOYMENT_CASE_EVENT_KINDS.length, // unique per (tenant, complaint, kind)
       })
     : [];
 

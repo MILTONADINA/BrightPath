@@ -5,7 +5,10 @@ import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { scopeCoversOrganization } from '../common/organization-scope.helper';
 import type { UniversityAuthorizationContext } from './university-authorization-context.helper';
-import type { CommitTertiaryRegistrationDto } from './dto/tertiary-registration-commit.dto';
+import {
+  MAX_COMMIT_COURSES,
+  type CommitTertiaryRegistrationDto,
+} from './dto/tertiary-registration-commit.dto';
 import { registrationScopeError } from './university-registration-commit.helper';
 import type {
   RegistrationFeeDecision,
@@ -171,14 +174,18 @@ export async function replayPriorIntent(
     tx.tertiary_course_reservations.findMany({
       where: { ...leaf, aggregate_id: prior.id },
       select: { offering_id: true },
+      // unique (aggregate_id, offering_id); a commit holds at most MAX_COMMIT_COURSES.
+      take: MAX_COMMIT_COURSES,
     }),
     tx.tertiary_registration_course_outcomes.findMany({
       where: { ...leaf, aggregate_id: prior.id },
       orderBy: { offering_id: 'asc' },
+      take: MAX_COMMIT_COURSES,
     }),
     tx.tertiary_registration_fee_obligations.findMany({
       where: { ...leaf, aggregate_id: prior.id },
       orderBy: { offering_id: 'asc' },
+      take: MAX_COMMIT_COURSES,
     }),
   ]);
   const reservedIds = reservations.map((r) => r.offering_id).sort();

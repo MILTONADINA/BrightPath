@@ -47,9 +47,9 @@ function matches(row: Row, where: Row | undefined): boolean {
 }
 
 function sortRows(rows: Row[], orderBy: unknown): Row[] {
-  const keys = (Array.isArray(orderBy) ? orderBy : orderBy ? [orderBy] : []) as Array<
-    Record<string, 'asc' | 'desc'>
-  >;
+  const keys = (
+    Array.isArray(orderBy) ? orderBy : orderBy ? [orderBy] : []
+  ) as Array<Record<string, 'asc' | 'desc'>>;
   return [...rows].sort((a, b) => {
     for (const entry of keys) {
       const [key, dir] = Object.entries(entry)[0];
@@ -63,13 +63,15 @@ function sortRows(rows: Row[], orderBy: unknown): Row[] {
 }
 
 function table(rows: Row[]) {
-  const select = (args: {
-    where?: Row;
-    orderBy?: unknown;
-    cursor?: { id: string };
-    skip?: number;
-    take?: number;
-  } = {}) => {
+  const select = (
+    args: {
+      where?: Row;
+      orderBy?: unknown;
+      cursor?: { id: string };
+      skip?: number;
+      take?: number;
+    } = {},
+  ) => {
     let out = sortRows(
       rows.filter((r) => matches(r, args.where)),
       args.orderBy,
@@ -235,7 +237,13 @@ const resolveDto = (over: Record<string, unknown> = {}) => ({
 describe('BPA-BOARDING US-06.3 FR-003 reconciliation of uncertain occupancy', () => {
   it('BP-BOARDING-OCCUPANCY-AC-001: an uncertain observation is listed with both observations and the closed resolution options', async () => {
     const { prisma } = world();
-    const page = await listReconciliationItems(prisma, TENANT, RESOLVER, {}, SCOPE);
+    const page = await listReconciliationItems(
+      prisma,
+      TENANT,
+      RESOLVER,
+      {},
+      SCOPE,
+    );
     expect(page.data).toHaveLength(1);
     const [item] = page.data;
     expect(item.kind).toBe('UNCERTAIN_OCCUPANCY');
@@ -254,17 +262,35 @@ describe('BPA-BOARDING US-06.3 FR-003 reconciliation of uncertain occupancy', ()
 
   it('BP-BOARDING-OCCUPANCY-AC-001: a role label without a dormitory grant lists nothing (deny by default)', async () => {
     const { prisma } = world({ occupancyGrant: false });
-    const page = await listReconciliationItems(prisma, TENANT, RESOLVER, {}, SCOPE);
+    const page = await listReconciliationItems(
+      prisma,
+      TENANT,
+      RESOLVER,
+      {},
+      SCOPE,
+    );
     expect(page.data).toEqual([]);
     await expect(
-      listReconciliationItems(prisma, TENANT, RESOLVER, { dormitory_id: DORM }, SCOPE),
+      listReconciliationItems(
+        prisma,
+        TENANT,
+        RESOLVER,
+        { dormitory_id: DORM },
+        SCOPE,
+      ),
     ).rejects.toBeInstanceOf(NotFoundException);
   });
 
   it('BP-BOARDING-OCCUPANCY-AC-001: a malformed cursor is 400 and a valid cursor round-trips', async () => {
     const { prisma } = world();
     await expect(
-      listReconciliationItems(prisma, TENANT, RESOLVER, { after: 'not-a-cursor' }, SCOPE),
+      listReconciliationItems(
+        prisma,
+        TENANT,
+        RESOLVER,
+        { after: 'not-a-cursor' },
+        SCOPE,
+      ),
     ).rejects.toBeInstanceOf(BadRequestException);
     await expect(
       listReconciliationItems(prisma, TENANT, RESOLVER, { limit: 101 }, SCOPE),
@@ -284,23 +310,45 @@ describe('BPA-BOARDING US-06.3 FR-003 reconciliation of uncertain occupancy', ()
   it('BP-BOARDING-OCCUPANCY-AC-001: resolving appends one fact with its audit fact and never edits an observation', async () => {
     const { prisma, db } = world();
     const fact = await resolveReconciliationItem(
-      prisma, TENANT, RESOLVER, UNCERTAIN, resolveDto(), SCOPE,
+      prisma,
+      TENANT,
+      RESOLVER,
+      UNCERTAIN,
+      resolveDto(),
+      SCOPE,
     );
-    expect(fact).toMatchObject({ item_id: UNCERTAIN, version: 1, closes_item: true });
+    expect(fact).toMatchObject({
+      item_id: UNCERTAIN,
+      version: 1,
+      closes_item: true,
+    });
     expect(db.boarding_reconciliation_resolutions.rows).toHaveLength(1);
     expect(db.audit_logs.create).toHaveBeenCalledTimes(1);
     const audit = db.audit_logs.create.mock.calls[0][0].data as Row;
     expect(JSON.stringify(audit)).not.toContain('lights-out');
-    expect(db.boarding_occupancy_observations.updateMany).not.toHaveBeenCalled();
+    expect(
+      db.boarding_occupancy_observations.updateMany,
+    ).not.toHaveBeenCalled();
     expect(db.boarding_occupancy_observations.update).not.toHaveBeenCalled();
-    const page = await listReconciliationItems(prisma, TENANT, RESOLVER, {}, SCOPE);
+    const page = await listReconciliationItems(
+      prisma,
+      TENANT,
+      RESOLVER,
+      {},
+      SCOPE,
+    );
     expect(page.data).toEqual([]);
   });
 
   it('BP-BOARDING-OCCUPANCY-AC-001: a stale base_version is 409 STALE_VERSION and writes nothing', async () => {
     const { prisma, db } = world();
     const error = await resolveReconciliationItem(
-      prisma, TENANT, RESOLVER, UNCERTAIN, resolveDto({ base_version: 3 }), SCOPE,
+      prisma,
+      TENANT,
+      RESOLVER,
+      UNCERTAIN,
+      resolveDto({ base_version: 3 }),
+      SCOPE,
     ).catch((e: unknown) => e);
     expect(error).toBeInstanceOf(DomainException);
     expect((error as DomainException).code).toBe(
@@ -313,15 +361,30 @@ describe('BPA-BOARDING US-06.3 FR-003 reconciliation of uncertain occupancy', ()
   it('BP-BOARDING-OCCUPANCY-AC-001: the same intent replays; the same intent with another payload is refused', async () => {
     const { prisma, db } = world();
     const first = await resolveReconciliationItem(
-      prisma, TENANT, RESOLVER, UNCERTAIN, resolveDto(), SCOPE,
+      prisma,
+      TENANT,
+      RESOLVER,
+      UNCERTAIN,
+      resolveDto(),
+      SCOPE,
     );
     const replay = await resolveReconciliationItem(
-      prisma, TENANT, RESOLVER, UNCERTAIN, resolveDto(), SCOPE,
+      prisma,
+      TENANT,
+      RESOLVER,
+      UNCERTAIN,
+      resolveDto(),
+      SCOPE,
     );
     expect(replay).toEqual(first);
     expect(db.boarding_reconciliation_resolutions.rows).toHaveLength(1);
     const error = await resolveReconciliationItem(
-      prisma, TENANT, RESOLVER, UNCERTAIN, resolveDto({ reason: 'other' }), SCOPE,
+      prisma,
+      TENANT,
+      RESOLVER,
+      UNCERTAIN,
+      resolveDto({ reason: 'other' }),
+      SCOPE,
     ).catch((e: unknown) => e);
     expect(error).toBeInstanceOf(ConflictException);
     expect((error as ConflictException).getResponse()).toMatchObject({
@@ -332,10 +395,20 @@ describe('BPA-BOARDING US-06.3 FR-003 reconciliation of uncertain occupancy', ()
   it('BP-BOARDING-OCCUPANCY-AC-001: escalation keeps the item listed at the next version', async () => {
     const { prisma } = world();
     await resolveReconciliationItem(
-      prisma, TENANT, RESOLVER, UNCERTAIN,
-      resolveDto({ resolution: 'ESCALATED_TO_PHYSICAL_PROCEDURE' }), SCOPE,
+      prisma,
+      TENANT,
+      RESOLVER,
+      UNCERTAIN,
+      resolveDto({ resolution: 'ESCALATED_TO_PHYSICAL_PROCEDURE' }),
+      SCOPE,
     );
-    const page = await listReconciliationItems(prisma, TENANT, RESOLVER, {}, SCOPE);
+    const page = await listReconciliationItems(
+      prisma,
+      TENANT,
+      RESOLVER,
+      {},
+      SCOPE,
+    );
     expect(page.data[0]).toMatchObject({ status: 'ESCALATED', version: 1 });
     // Without WELFARE_READ the free-text reason is withheld.
     expect(page.data[0].latest_resolution?.reason).toBeNull();
@@ -344,31 +417,61 @@ describe('BPA-BOARDING US-06.3 FR-003 reconciliation of uncertain occupancy', ()
   it('BP-BOARDING-OCCUPANCY-AC-001: the reason is shown only with the welfare-read capability', async () => {
     const { prisma } = world({ welfareRead: true });
     await resolveReconciliationItem(
-      prisma, TENANT, RESOLVER, UNCERTAIN,
-      resolveDto({ resolution: 'ESCALATED_TO_PHYSICAL_PROCEDURE' }), SCOPE,
+      prisma,
+      TENANT,
+      RESOLVER,
+      UNCERTAIN,
+      resolveDto({ resolution: 'ESCALATED_TO_PHYSICAL_PROCEDURE' }),
+      SCOPE,
     );
-    const page = await listReconciliationItems(prisma, TENANT, RESOLVER, {}, SCOPE);
+    const page = await listReconciliationItems(
+      prisma,
+      TENANT,
+      RESOLVER,
+      {},
+      SCOPE,
+    );
     expect(page.data[0].latest_resolution?.reason).toContain('lights-out');
   });
 
   it('BP-BOARDING-OCCUPANCY-AC-001: an actor who recorded either observation cannot resolve; no grant is 404', async () => {
     const { prisma } = world();
     const conflicted = world();
-    conflicted.db.boarding_placement_assignments.rows[0].staff_user_id = OBSERVER_B;
+    conflicted.db.boarding_placement_assignments.rows[0].staff_user_id =
+      OBSERVER_B;
     const error = await resolveReconciliationItem(
-      conflicted.prisma, TENANT, OBSERVER_B, UNCERTAIN, resolveDto(), SCOPE,
+      conflicted.prisma,
+      TENANT,
+      OBSERVER_B,
+      UNCERTAIN,
+      resolveDto(),
+      SCOPE,
     ).catch((e: unknown) => e);
     expect((error as DomainException).code).toBe(
       ErrorCode.BOARDING_RECONCILIATION_CONFLICTED_RESOLVER,
     );
     const denied = world({ occupancyGrant: false, welfareRead: true });
     await expect(
-      resolveReconciliationItem(denied.prisma, TENANT, RESOLVER, UNCERTAIN, resolveDto(), SCOPE),
+      resolveReconciliationItem(
+        denied.prisma,
+        TENANT,
+        RESOLVER,
+        UNCERTAIN,
+        resolveDto(),
+        SCOPE,
+      ),
     ).rejects.toBeInstanceOf(NotFoundException);
     await expect(
       resolveReconciliationItem(
-        prisma, TENANT, RESOLVER, UNCERTAIN, resolveDto(),
-        { tenantWide: false, organizationIds: ['99999999-9999-4999-8999-999999999999'] },
+        prisma,
+        TENANT,
+        RESOLVER,
+        UNCERTAIN,
+        resolveDto(),
+        {
+          tenantWide: false,
+          organizationIds: ['99999999-9999-4999-8999-999999999999'],
+        },
       ),
     ).rejects.toBeInstanceOf(NotFoundException);
   });
@@ -379,7 +482,13 @@ describe('BPA-BOARDING US-06.8 FR-008 reconciliation of returns', () => {
     const { prisma, db } = world();
     db.boarding_occupancy_observations.rows.length = 0;
     addOverdueLeave(db);
-    const page = await listReconciliationItems(prisma, TENANT, RESOLVER, {}, SCOPE);
+    const page = await listReconciliationItems(
+      prisma,
+      TENANT,
+      RESOLVER,
+      {},
+      SCOPE,
+    );
     expect(page.data).toHaveLength(1);
     const [item] = page.data;
     expect(item.kind).toBe('RETURN_OVERDUE');
@@ -390,7 +499,9 @@ describe('BPA-BOARDING US-06.8 FR-008 reconciliation of returns', () => {
       observed_at: null,
       physical_state: null,
     });
-    expect(JSON.stringify(item)).not.toMatch(/ABSENT|AWOL|absent without leave/i);
+    expect(JSON.stringify(item)).not.toMatch(
+      /ABSENT|AWOL|absent without leave/i,
+    );
   });
 
   it('BP-BOARDING-RETURN-AC-001: closing a return discrepancy marks it resolved and closes no leave, incident or health workflow', async () => {
@@ -411,16 +522,32 @@ describe('BPA-BOARDING US-06.8 FR-008 reconciliation of returns', () => {
       status: 'open',
       created_at: new Date('2026-11-11T19:05:01Z'),
     });
-    const listed = await listReconciliationItems(prisma, TENANT, RESOLVER, {}, SCOPE);
+    const listed = await listReconciliationItems(
+      prisma,
+      TENANT,
+      RESOLVER,
+      {},
+      SCOPE,
+    );
     expect(listed.data.map((i) => i.kind)).toEqual(['RETURN_DISCREPANCY']);
     await resolveReconciliationItem(
-      prisma, TENANT, RESOLVER, DISCREPANCY,
-      resolveDto({ resolution: 'CONFIRMED_ELSEWHERE_BY_PROCEDURE' }), SCOPE,
+      prisma,
+      TENANT,
+      RESOLVER,
+      DISCREPANCY,
+      resolveDto({ resolution: 'CONFIRMED_ELSEWHERE_BY_PROCEDURE' }),
+      SCOPE,
     );
     expect(db.boarding_return_discrepancies.rows[0].status).toBe('resolved');
     expect(db.exeat_requests.updateMany).not.toHaveBeenCalled();
     expect(db.exeat_requests.update).not.toHaveBeenCalled();
-    const after = await listReconciliationItems(prisma, TENANT, RESOLVER, {}, SCOPE);
+    const after = await listReconciliationItems(
+      prisma,
+      TENANT,
+      RESOLVER,
+      {},
+      SCOPE,
+    );
     expect(after.data).toEqual([]);
   });
 
@@ -435,8 +562,14 @@ describe('BPA-BOARDING US-06.8 FR-008 reconciliation of returns', () => {
       recipient_relationship: 'Guardian',
     };
     for (let attempt = 0; attempt < 2; attempt += 1) {
-      const error = await recordDeparture(prisma, LEAVE, TENANT, OBSERVER_A, input, SCOPE)
-        .catch((e: unknown) => e);
+      const error = await recordDeparture(
+        prisma,
+        LEAVE,
+        TENANT,
+        OBSERVER_A,
+        input,
+        SCOPE,
+      ).catch((e: unknown) => e);
       expect(error).toBeInstanceOf(ConflictException);
       expect((error as ConflictException).getResponse()).toMatchObject({
         code: 'TRANSITION_OUT_OF_ORDER',
@@ -448,5 +581,50 @@ describe('BPA-BOARDING US-06.8 FR-008 reconciliation of returns', () => {
       exeat_id: LEAVE,
       organization_id: SCHOOL,
     });
+  });
+});
+
+describe('BPA-BOARDING reconciliation leave/departure reads carry an exact take', () => {
+  const LEAVE2 = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2';
+
+  it('takes leaveIds.length on both reads (N=2) and still returns every item', async () => {
+    const { prisma, db } = world();
+    db.boarding_occupancy_observations.rows.length = 0;
+    addOverdueLeave(db);
+    db.exeat_requests.rows.push({
+      ...db.exeat_requests.rows[0],
+      id: LEAVE2,
+    });
+    db.boarding_departures.rows.push({
+      ...db.boarding_departures.rows[0],
+      id: 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee2',
+      exeat_id: LEAVE2,
+    });
+    const page = await listReconciliationItems(
+      prisma,
+      TENANT,
+      RESOLVER,
+      {},
+      SCOPE,
+    );
+    expect(page.data.map((i) => i.leave_id).sort()).toEqual([LEAVE, LEAVE2]);
+    const byIds = (calls: Array<[unknown]>) =>
+      calls
+        .map(([a]) => a as { where: Row; take?: number })
+        .filter((a) => {
+          const w = a.where as { id?: unknown; exeat_id?: unknown };
+          return (
+            (w.id !== undefined && typeof w.id === 'object') ||
+            (w.exeat_id !== undefined && typeof w.exeat_id === 'object')
+          );
+        });
+    const leaveReads = byIds(db.exeat_requests.findMany.mock.calls as never);
+    const departureReads = byIds(
+      db.boarding_departures.findMany.mock.calls as never,
+    );
+    expect(leaveReads).toHaveLength(1);
+    expect(departureReads).toHaveLength(1);
+    expect(leaveReads[0].take).toBe(2);
+    expect(departureReads[0].take).toBe(2);
   });
 });

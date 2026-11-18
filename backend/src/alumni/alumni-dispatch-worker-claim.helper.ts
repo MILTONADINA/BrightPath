@@ -43,7 +43,10 @@ export async function listQueuedDispatchScopes(
     orderBy: { _min: { enqueued_at: 'asc' } },
     take: Math.min(Math.max(maxScopes, 1), ALUMNI_DISPATCH_SCOPE_MAX),
   });
-  return groups.map((g) => ({ tenantId: g.tenant_id, organizationId: g.organization_id }));
+  return groups.map((g) => ({
+    tenantId: g.tenant_id,
+    organizationId: g.organization_id,
+  }));
 }
 
 function scopeWhere(scope: AlumniDispatchScope) {
@@ -65,12 +68,21 @@ export async function acquireDispatchLease(
 ): Promise<boolean> {
   const where = scopeWhere(scope);
   await prisma.alumni_dispatch_scope_leases.createMany({
-    data: [{ ...where, holder_id: holderId, leased_until: now, updated_at: now }],
+    data: [
+      { ...where, holder_id: holderId, leased_until: now, updated_at: now },
+    ],
     skipDuplicates: true,
   });
   const taken = await prisma.alumni_dispatch_scope_leases.updateMany({
-    where: { ...where, OR: [{ leased_until: { lte: now } }, { holder_id: holderId }] },
-    data: { holder_id: holderId, leased_until: new Date(now.getTime() + leaseMs), updated_at: now },
+    where: {
+      ...where,
+      OR: [{ leased_until: { lte: now } }, { holder_id: holderId }],
+    },
+    data: {
+      holder_id: holderId,
+      leased_until: new Date(now.getTime() + leaseMs),
+      updated_at: now,
+    },
   });
   return taken.count === 1;
 }
@@ -114,16 +126,27 @@ export async function resolveDispatchPrincipal(
     select: { id: true, newsletter_id: true, emergency_authorized_by: true },
   });
   if (rows.length === 0) return { kind: 'empty' };
-  const newsletterIds = [...new Set(rows.map((r) => r.newsletter_id).filter((id): id is string => id !== null))];
+  const newsletterIds = [
+    ...new Set(
+      rows
+        .map((r) => r.newsletter_id)
+        .filter((id): id is string => id !== null),
+    ),
+  ];
   const newsletters = newsletterIds.length
     ? await prisma.alumni_newsletters.findMany({
         where: { ...where, id: { in: newsletterIds } },
         select: { id: true, approved_by_user_id: true },
+        take: newsletterIds.length, // id is unique: one row per requested id
       })
     : [];
-  const approvedBy = new Map(newsletters.map((n) => [n.id, n.approved_by_user_id]));
+  const approvedBy = new Map(
+    newsletters.map((n) => [n.id, n.approved_by_user_id]),
+  );
   const approverOf = (row: (typeof rows)[number]): string | null =>
-    row.newsletter_id !== null ? (approvedBy.get(row.newsletter_id) ?? null) : row.emergency_authorized_by;
+    row.newsletter_id !== null
+      ? (approvedBy.get(row.newsletter_id) ?? null)
+      : row.emergency_authorized_by;
   const head = approverOf(rows[0]);
   if (head === null) return { kind: 'unattributable', dispatchId: rows[0].id };
   let count = 1;
@@ -131,7 +154,10 @@ export async function resolveDispatchPrincipal(
   return { kind: 'ready', approverUserId: head, count };
 }
 
-function timeout(ms: number): { promise: Promise<'INDETERMINATE'>; cancel: () => void } {
+function timeout(ms: number): {
+  promise: Promise<'INDETERMINATE'>;
+  cancel: () => void;
+} {
   let timer: NodeJS.Timeout | undefined;
   const promise = new Promise<'INDETERMINATE'>((resolve) => {
     timer = setTimeout(() => resolve('INDETERMINATE'), ms);
@@ -164,7 +190,10 @@ export function boundedDispatchPorts(
     deliver: async (tenantId, dispatchId, channel) => {
       const bound = timeout(deliverTimeoutMs);
       try {
-        const answer = await Promise.race([ports.deliver(tenantId, dispatchId, channel), bound.promise]);
+        const answer = await Promise.race([
+          ports.deliver(tenantId, dispatchId, channel),
+          bound.promise,
+        ]);
         return answer === 'SENT' ? 'SENT' : 'INDETERMINATE';
       } catch {
         return 'INDETERMINATE';

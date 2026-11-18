@@ -14,6 +14,9 @@ import {
   Min,
 } from 'class-validator';
 
+/** Most courses one registration commit (and so one aggregate) can hold. */
+export const MAX_COMMIT_COURSES = 20;
+
 /**
  * FR-007 / FR-008 / BP-BLUEPRINT-0507-001: commit one registration aggregate for
  * one learner in one academic year and semester. The caller states the aggregate
@@ -60,7 +63,7 @@ export class CommitTertiaryRegistrationDto {
   })
   @IsArray()
   @ArrayMinSize(1)
-  @ArrayMaxSize(20)
+  @ArrayMaxSize(MAX_COMMIT_COURSES)
   @ArrayUnique()
   @IsUUID('all', { each: true })
   offering_ids!: string[];

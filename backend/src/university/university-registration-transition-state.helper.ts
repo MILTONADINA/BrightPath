@@ -1,5 +1,10 @@
 import { UnprocessableEntityException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { readCompleteSet } from '../common/complete-read.helper';
+import {
+  UNIVERSITY_COMPLETE_READ,
+  idCursorArgs,
+} from './university-complete-reads.helper';
 import type { UniversityAuthorizationContext } from './university-authorization-context.helper';
 import { scopeCoversOrganization } from '../common/organization-scope.helper';
 import {
@@ -72,6 +77,7 @@ export async function loadTransitionState(
       semester: input.semester,
       is_active: true,
     },
+    take: ids.length,
     select: {
       id: true,
       organization_id: true,
@@ -87,15 +93,22 @@ export async function loadTransitionState(
   if (!scope.ok) throw registrationScopeError(scope.refusal);
 
   const leaf = { tenant_id: tenantId, organization_id: scope.organizationId };
-  const seats = await tx.tertiary_course_reservations.findMany({
-    where: {
-      ...leaf,
-      student_id: input.studentId,
-      offering_id: { in: ids },
-    },
-    orderBy: { created_at: 'asc' },
-    select: { offering_id: true, outcome: true },
-  });
+  const seats = await readCompleteSet(
+    'the learner seats of the requested offerings',
+    (take, cursorId) =>
+      tx.tertiary_course_reservations.findMany({
+        where: {
+          ...leaf,
+          student_id: input.studentId,
+          offering_id: { in: ids },
+        },
+        orderBy: [{ created_at: 'asc' }, { id: 'asc' }],
+        select: { id: true, offering_id: true, outcome: true },
+        take,
+        ...idCursorArgs(cursorId),
+      }),
+    UNIVERSITY_COMPLETE_READ,
+  );
   const reserved = await tx.tertiary_course_reservations.groupBy({
     by: ['offering_id'],
     where: {

@@ -4,9 +4,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import {
   TertiaryAdmissionCaseListQueryDto,
   TertiaryAdmissionCasePageView,
-  TertiaryAdmissionIdentifierReadView,
-  TertiaryAdmissionOfferView,
-  TertiaryCaseWaitlistView,
+  TertiaryAdmissionIdentifierReadView, TertiaryAdmissionOfferView, TertiaryCaseWaitlistView,
   TertiaryWaitlistPositionListQueryDto,
   TertiaryWaitlistPositionPageView,
 } from './dto/tertiary-admission-read.dto';
@@ -55,6 +53,7 @@ export class TertiaryAdmissionReadService {
           where: caseQueueWhere(ctx, query),
           select: QUEUE_CASE_SELECT,
           ...p,
+          take: p.take,
         }),
       query.limit,
       query.after,

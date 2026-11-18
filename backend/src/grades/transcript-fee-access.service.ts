@@ -75,6 +75,9 @@ export class TranscriptFeeAccessService {
         request_id: { in: requests.map((request) => request.id) },
       },
       orderBy: [{ request_id: 'asc' }, { schedule_version: 'desc' }],
+      // Only the newest schedule per request is used: one row per request.
+      distinct: ['request_id'],
+      take: requests.length,
     });
     const current = new Map<string, (typeof rows)[number]>();
     for (const row of rows) {

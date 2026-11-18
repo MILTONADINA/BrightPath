@@ -8,6 +8,10 @@ import {
   TertiaryCapabilityGrants,
   requireTertiaryCapability,
 } from './university-capability-grants';
+import {
+  readWaitlistOffers,
+  readWaitlistPositions,
+} from './university-complete-reads.helper';
 import { TertiaryWaitlistNotifier } from './university-waitlist-notifier';
 import {
   requireRelease,
@@ -118,13 +122,8 @@ export class UniversityWaitlistOfferService {
     const policy = await waitlistPolicy(tx, leaf, dto.offering_id, new Date());
     await requireRelease(tx, leaf, dto);
     const [positions, offers] = await Promise.all([
-      tx.tertiary_waitlist_positions.findMany({
-        where: { ...leaf, offering_id: dto.offering_id },
-        orderBy: { rank: 'asc' },
-      }),
-      tx.tertiary_waitlist_offers.findMany({
-        where: { ...leaf, offering_id: dto.offering_id },
-      }),
+      readWaitlistPositions(tx, leaf, dto.offering_id),
+      readWaitlistOffers(tx, leaf, dto.offering_id),
     ]);
     const eligibility = await waitlistEligibility(
       tx,

@@ -107,6 +107,8 @@ export class UniversityTertiaryRegistrationService {
         is_active: true,
       },
       select: { id: true, organization_id: true, max_enrollment: true },
+      // course_offerings.id is unique: at most one row per requested id.
+      take: requested.length,
     });
     const scope = checkOfferingScope(
       offerings,

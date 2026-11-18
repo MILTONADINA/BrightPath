@@ -4,6 +4,10 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
+import {
+  readManifestCourseDrafts,
+  readManifestProgrammeDrafts,
+} from './university-catalogue-reads.helper';
 import type { CatalogueManifestItemDto } from './dto/tertiary-catalogue-publication.dto';
 
 /**
@@ -59,17 +63,9 @@ export async function loadManifestDrafts(
     .filter((i) => i.kind === 'programme')
     .map((i) => i.id);
   const [courses, programmes] = await Promise.all([
-    courseKeys.length
-      ? tx.tertiary_course_versions.findMany({
-          where: { ...leaf, course_key: { in: courseKeys } },
-          select: { course_key: true, actor_id: true },
-        })
-      : [],
+    courseKeys.length ? readManifestCourseDrafts(tx, leaf, courseKeys) : [],
     programmeKeys.length
-      ? tx.tertiary_programme_versions.findMany({
-          where: { ...leaf, programme_key: { in: programmeKeys } },
-          select: { programme_key: true, actor_id: true },
-        })
+      ? readManifestProgrammeDrafts(tx, leaf, programmeKeys)
       : [],
   ]);
   const found = new Set([

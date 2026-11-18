@@ -174,6 +174,7 @@ export class TertiaryNoticesService {
         where: { ...scope, notice_id: id },
         select: DELIVERY_SELECT,
         ...tertiaryCursorArgs(limit, query.cursor),
+        take: limit + 1,
       });
       const page = tertiaryPage(rows, limit);
       return { data: page.data.map(toDelivery), meta: page.meta };

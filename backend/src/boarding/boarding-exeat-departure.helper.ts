@@ -95,7 +95,14 @@ export async function recordDeparture(
       // reconciliation (GET /boarding/reconciliation-items). The fact is
       // written here and the refusal is thrown after the commit, so it is
       // not rolled back. A retried refusal with the same intent adds nothing.
-      await flagDepartureAfterReturn(tx, tenantId, id, actorId, input, students);
+      await flagDepartureAfterReturn(
+        tx,
+        tenantId,
+        id,
+        actorId,
+        input,
+        students,
+      );
       return OUT_OF_ORDER_AFTER_RETURN;
     }
     if (

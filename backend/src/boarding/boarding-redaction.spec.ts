@@ -79,7 +79,9 @@ describe('boarding redaction (FR-013, INV-SEC-005)', () => {
     // Feature 80 FR-020 runs the secret-shape scrub before the email rule, so the
     // address is replaced by a redaction marker in place (never echoed).
     expect(res.body.error.message).not.toContain('parent@example.org');
-    expect(res.body.error.message).toMatch(/\(\[redacted(-email)?\]\) refused placement$/);
+    expect(res.body.error.message).toMatch(
+      /\(\[redacted(-email)?\]\) refused placement$/,
+    );
     expect(res.body.error.details).toEqual({ bed_number: 'B-4' });
   });
 

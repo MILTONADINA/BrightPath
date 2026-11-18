@@ -5,18 +5,21 @@ import { BoardingAllocationsService } from './boarding-allocations.service';
 import { BoardingExeatService } from './boarding-exeat.service';
 import type { ReturnInput } from './boarding-exeat-return.helper';
 import type { LeaveDecisionIntent } from './boarding-leave-decision-intent.helper';
+import { BoardingMessBillFacade } from './boarding-mess-bill-facade';
 import { BoardingStatsService } from './boarding-stats.service';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { TENANT_WIDE_BOARDING_SCOPE } from './boarding-organization-scope.helper';
 
 @Injectable()
-export class BoardingService {
+export class BoardingService extends BoardingMessBillFacade {
   constructor(
     private rooms: BoardingRoomsService,
     private allocations: BoardingAllocationsService,
-    private exeat: BoardingExeatService,
+    protected exeat: BoardingExeatService,
     private stats: BoardingStatsService,
-  ) {}
+  ) {
+    super();
+  }
 
   // ========== DORMITORIES ==========
   createDormitory(
@@ -182,29 +185,6 @@ export class BoardingService {
     scope: ActorOrganizationScope = TENANT_WIDE_BOARDING_SCOPE,
   ) {
     return this.exeat.recordExeatReturn(id, tenantId, actorId, input, scope);
-  }
-
-  // ========== MESS BILLS ==========
-  createMessBill(
-    data: Prisma.mess_billsUncheckedCreateInput,
-    scope: ActorOrganizationScope = TENANT_WIDE_BOARDING_SCOPE,
-  ) {
-    return this.exeat.createMessBill(data, scope);
-  }
-  findMessBills(
-    tenantId: string,
-    filters?: Parameters<BoardingExeatService['findMessBills']>[1],
-    scope: ActorOrganizationScope = TENANT_WIDE_BOARDING_SCOPE,
-  ) {
-    return this.exeat.findMessBills(tenantId, filters, scope);
-  }
-  updateMessBill(
-    id: string,
-    data: Prisma.mess_billsUncheckedUpdateInput,
-    tenantId: string,
-    scope: ActorOrganizationScope = TENANT_WIDE_BOARDING_SCOPE,
-  ) {
-    return this.exeat.updateMessBill(id, data, tenantId, scope);
   }
 
   // ========== STATS ==========

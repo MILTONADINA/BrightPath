@@ -237,7 +237,8 @@ const PAYROLL_MODELS: Record<string, ModelSpec> = {
 const DECIMAL_COLUMNS = ['amount', 'approved_net', 'headroom_remaining'];
 
 function same(a: unknown, b: unknown): boolean {
-  if (a instanceof Date && b instanceof Date) return a.getTime() === b.getTime();
+  if (a instanceof Date && b instanceof Date)
+    return a.getTime() === b.getTime();
   if (Prisma.Decimal.isDecimal(a) || Prisma.Decimal.isDecimal(b)) {
     return String(a) === String(b);
   }
@@ -262,6 +263,24 @@ function matches(row: Row, where: Row | undefined): boolean {
       if ('equals' in c) return same(c.equals, value);
     }
     return same(cond, value);
+  });
+}
+
+/**
+ * Prisma cursor: either flat columns (`{ id }`) or a compound-unique selector
+ * (`{ a_b: { a, b } }`, the name being the columns joined with `_`).
+ */
+function cursorMatches(row: Row, cursor: Row): boolean {
+  return Object.entries(cursor).every(([key, value]) => {
+    if (
+      value !== null &&
+      typeof value === 'object' &&
+      !(value instanceof Date) &&
+      !Prisma.Decimal.isDecimal(value)
+    ) {
+      return cursorMatches(row, value as Row);
+    }
+    return same(row[key], value);
   });
 }
 
@@ -345,13 +364,29 @@ export function memoryPayrollPrisma() {
         return Promise.resolve(found ? { ...found } : null);
       },
       findMany: (
-        args: { where?: Row; orderBy?: Row | Row[]; take?: number } = {},
+        args: {
+          where?: Row;
+          orderBy?: Row | Row[];
+          take?: number;
+          skip?: number;
+          cursor?: Row;
+        } = {},
       ) => {
         const rows = ordered(
           tables[name].filter((r) => matches(r, args.where)),
           args.orderBy,
         );
-        const taken = args.take === undefined ? rows : rows.slice(0, args.take);
+        let start = 0;
+        if (args.cursor) {
+          const at = rows.findIndex((r) => cursorMatches(r, args.cursor!));
+          // Prisma returns nothing when the cursor row is not in the set.
+          if (at < 0) return Promise.resolve([]);
+          start = at;
+        }
+        start += args.skip ?? 0;
+        const window = rows.slice(start);
+        const taken =
+          args.take === undefined ? window : window.slice(0, args.take);
         return Promise.resolve(taken.map((r) => ({ ...r })));
       },
       updateMany: ({ where, data }: { where: Row; data: Row }) => {
@@ -365,7 +400,10 @@ export function memoryPayrollPrisma() {
               new Error(`${name} rows are append-only (trigger)`),
             );
           }
-          if (data.revision !== undefined && data.revision !== row.revision + 1) {
+          if (
+            data.revision !== undefined &&
+            data.revision !== row.revision + 1
+          ) {
             return Promise.reject(new Error('revision must advance by one'));
           }
           Object.assign(row, data);
@@ -379,7 +417,10 @@ export function memoryPayrollPrisma() {
     __tables: tables,
     async $transaction<T>(fn: (tx: Row) => Promise<T>): Promise<T> {
       const snapshot = Object.fromEntries(
-        Object.entries(tables).map(([k, rows]) => [k, rows.map((r) => ({ ...r }))]),
+        Object.entries(tables).map(([k, rows]) => [
+          k,
+          rows.map((r) => ({ ...r })),
+        ]),
       );
       try {
         return await fn(client);

@@ -180,6 +180,7 @@ export class TertiaryProgrammeService {
           },
           select: OFFERING_SELECT,
           ...p,
+          take: p.take,
         }),
       query.limit,
       query.after,

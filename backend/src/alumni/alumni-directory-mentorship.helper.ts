@@ -30,7 +30,9 @@ export interface DirectoryMatch {
   fields: DirectoryValues;
 }
 
-export function filtersFromQuery(q: AlumniDirectorySearchQueryDto): DirectoryFilters {
+export function filtersFromQuery(
+  q: AlumniDirectorySearchQueryDto,
+): DirectoryFilters {
   const f: DirectoryFilters = {};
   if (q.graduationYear?.length) f.GRADUATION_YEAR = q.graduationYear;
   if (q.programme?.length) f.PROGRAMME = q.programme;
@@ -43,8 +45,13 @@ export function filtersFromQuery(q: AlumniDirectorySearchQueryDto): DirectoryFil
   return f;
 }
 
-export function filterDigest(purpose: DirectoryPurpose, filters: DirectoryFilters): string {
-  return createHash('sha256').update(canonicalFilterKey(purpose, filters)).digest('hex');
+export function filterDigest(
+  purpose: DirectoryPurpose,
+  filters: DirectoryFilters,
+): string {
+  return createHash('sha256')
+    .update(canonicalFilterKey(purpose, filters))
+    .digest('hex');
 }
 
 /** Tenant + leaf predicate for alumni (alumni carry the leaf via their student). */
@@ -64,7 +71,10 @@ export async function loadDirectoryCandidates(
   profileId?: string,
 ): Promise<{ values: Map<string, DirectoryValues>; overLimit: boolean }> {
   const rows = await prisma.alumni.findMany({
-    where: { ...alumniLeafWhere(scope), ...(profileId ? { id: profileId } : {}) },
+    where: {
+      ...alumniLeafWhere(scope),
+      ...(profileId ? { id: profileId } : {}),
+    },
     select: {
       id: true,
       full_name: true,
@@ -88,6 +98,10 @@ export async function loadDirectoryCandidates(
       alumni_id: { in: rows.map((r) => r.id) },
     },
     select: { alumni_id: true },
+    // Only "has an active offer" is read: one row per candidate at most.
+    distinct: ['alumni_id'],
+    orderBy: { alumni_id: 'asc' },
+    take: rows.length,
   });
   const mentoring = new Set(offers.map((o) => o.alumni_id));
   const values = new Map<string, DirectoryValues>();

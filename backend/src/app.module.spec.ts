@@ -4,6 +4,7 @@ import { CommonModule } from './common/common.module';
 import { ResponseInterceptor } from './common/interceptors/response.interceptor';
 import { HealthModule } from './health/health.module';
 import { ReleaseAdmissionGuard } from './common/guards/release-admission.guard';
+import { ReleasePreGateThrottlerGuard } from './common/guards/release-pregate-throttler.guard';
 
 // AppModule validates production configuration as soon as it is imported.
 // This suite inspects Nest decorator metadata only, so replace the ConfigModule
@@ -84,10 +85,12 @@ describe('AppModule', () => {
       (provider) => provider.provide === APP_GUARD,
     );
 
-    expect(guards[0]).toEqual({
-      provide: APP_GUARD,
-      useClass: ReleaseAdmissionGuard,
-    });
+    // INV-AUTHZ-043: the per-IP pre-gate budget runs first, then the
+    // fail-closed release boundary, before every other global guard.
+    expect(guards.slice(0, 2)).toEqual([
+      { provide: APP_GUARD, useClass: ReleasePreGateThrottlerGuard },
+      { provide: APP_GUARD, useClass: ReleaseAdmissionGuard },
+    ]);
   });
 
   it('should include ResponseInterceptor as APP_INTERCEPTOR', () => {

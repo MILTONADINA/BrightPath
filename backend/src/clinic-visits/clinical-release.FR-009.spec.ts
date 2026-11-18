@@ -236,10 +236,15 @@ describe('FR-009 clinical release gate', () => {
     const appModule = stripComments(
       readFileSync(join(SRC, 'app.module.ts'), 'utf8'),
     );
-    const firstGuard = /provide:\s*APP_GUARD,\s*useClass:\s*(\w+)/.exec(
-      appModule,
-    )?.[1];
-    expect(firstGuard).toBe('ReleaseAdmissionGuard');
+    const guards = [
+      ...appModule.matchAll(/provide:\s*APP_GUARD,\s*useClass:\s*(\w+)/g),
+    ].map((m) => m[1]);
+    // INV-AUTHZ-043: only the per-IP pre-gate budget (no auth, roles or pipes)
+    // may precede the release guard; the release guard is next.
+    expect(guards.slice(0, 2)).toEqual([
+      'ReleasePreGateThrottlerGuard',
+      'ReleaseAdmissionGuard',
+    ]);
     // The guard holds no Prisma or domain dependency of its own: besides the
     // Reflector it takes only the three optional ADR-007 release-authority ports.
     expect(ReleaseAdmissionGuard.length).toBe(4);

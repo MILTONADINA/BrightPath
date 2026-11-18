@@ -1,5 +1,5 @@
-import { Body, Controller, Get, Header, Param, ParseUUIDPipe, Post, Put, Req, UseGuards } from '@nestjs/common';
-import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { Body, Controller, Get, Header, Headers, Param, ParseUUIDPipe, Post, Put, Req, UseGuards } from '@nestjs/common';
+import { ApiBearerAuth, ApiHeader, ApiOkResponse, ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { type RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
@@ -7,6 +7,8 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import { LmsQuizAttemptsService } from './lms-quiz-attempts.service';
 import { LmsQuizAnswerSaveDto, LmsQuizAttemptAllocateDto } from './dto/lms-quiz-model.dto';
 import { LmsQuizOwnAttemptViewDto } from './dto/lms-quiz-model-response.dto';
+import { requireLmsIdempotencyKey } from './lms-quiz-journey.helper';
+import { requireTenantId } from '../common/require-tenant-id';
 
 /**
  * BPB-LMS-QUIZ-MODEL learner attempts (FR-007, FR-008). The learner is the
@@ -36,7 +38,10 @@ export class LmsQuizAttemptsController {
   }
 
   @Put('attempts/:id/answers/:questionId')
-  @Throttle({ long: { limit: 120, ttl: 60000 } })
+  // OP-DEDUP-QUIZ: kept from the removed feature 70 duplicate handler — the
+  // stricter 60/min limit, a mandatory Idempotency-Key and a tenant-bound caller.
+  @Throttle({ long: { limit: 60, ttl: 60000 } })
+  @ApiHeader({ name: 'Idempotency-Key', required: true })
   @ApiOperation({ summary: 'Save one versioned answer entry' })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiParam({ name: 'questionId', format: 'uuid' })
@@ -46,7 +51,10 @@ export class LmsQuizAttemptsController {
     @Param('questionId', ParseUUIDPipe) questionId: string,
     @Body() dto: LmsQuizAnswerSaveDto,
     @Req() req: RoleScopedRequest,
+    @Headers('idempotency-key') key?: string,
   ) {
+    requireLmsIdempotencyKey(key);
+    requireTenantId(req.user.tenant_id);
     return this.attempts.saveAnswer(req.user.sub, id, questionId, dto);
   }
 
@@ -56,6 +64,7 @@ export class LmsQuizAttemptsController {
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiOkResponse({ type: LmsQuizOwnAttemptViewDto })
   get(@Param('id', ParseUUIDPipe) id: string, @Req() req: RoleScopedRequest): Promise<LmsQuizOwnAttemptViewDto> {
+    requireTenantId(req.user.tenant_id);
     return this.attempts.getAttempt(req.user.sub, id);
   }
 }

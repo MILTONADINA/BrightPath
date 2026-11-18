@@ -186,7 +186,13 @@ const GLOBAL_PREFIX = /^\/?(?:api\/v1\/)?/;
 /** True for a pre-auth ceremony path (query string already removed). */
 export function isPreAuthCeremonyPath(path: string): boolean {
   if (typeof path !== 'string') return false;
-  const p = path.replace(GLOBAL_PREFIX, '').replace(/\/+$/, '');
+  let p = path.replace(GLOBAL_PREFIX, '');
+  // Trailing slashes trimmed by hand: /\/+$/ restarts at every slash of a long
+  // run that is not at the end, quadratic on a pre-auth request path
+  // (CWE-1333, SEC-F18 sibling).
+  let end = p.length;
+  while (end > 0 && p.charCodeAt(end - 1) === 0x2f) end -= 1;
+  p = p.slice(0, end);
   return UX_PRE_AUTH_CEREMONY_ROUTES.includes(p);
 }
 

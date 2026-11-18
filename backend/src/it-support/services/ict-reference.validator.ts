@@ -33,7 +33,10 @@ const SECRET_MARKERS =
   /(password|passwd|pwd=|secret|token|bearer|api[_-]?key|apikey|private[_-]?key|client[_-]?secret|sk_live|sk_test|pk_live|rk_live|xox[abprs]-|ghp_|gho_|github_pat_|-----BEGIN)/i;
 const CLOUD_ACCESS_KEY = /(AKIA|ASIA)[A-Z0-9]{16}/;
 const JWT_SHAPE = /eyJ[A-Za-z0-9_-]{6,}/;
-const URL_WITH_CREDENTIALS = /[a-z][a-z0-9+.-]*:\/\/[^/\s]*@/i;
+// Same accept set as /[a-z][a-z0-9+.-]*:\/\/[^/\s]*@/i, anchored on `://`
+// with the scheme checked behind it. The plain form restarts at every letter
+// of a long run with no `://` (quadratic; CWE-1333, SEC-F18 sibling).
+export const URL_WITH_CREDENTIALS = /(?<=[a-z][a-z0-9+.-]*):\/\/[^/\s]*@/i;
 const HIGH_ENTROPY_RUN = /[A-Za-z0-9+/]{32,}/;
 
 /** True when `value` looks like it carries a credential or secret. */

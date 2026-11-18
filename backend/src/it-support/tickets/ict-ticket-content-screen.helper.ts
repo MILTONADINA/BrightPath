@@ -11,6 +11,10 @@
  * original (Failure Modes, "Ticket text contains a secret").
  */
 import { scrubPhoneNumbers } from '../../common/pii-mask.util';
+import {
+  RunAnchoredPattern,
+  charClass,
+} from '../../common/run-anchored-pattern.helper';
 
 export type IctRedactionClass =
   | 'private_key'
@@ -46,8 +50,14 @@ const RULES: readonly Rule[] = [
     pattern:
       /-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z ]*PRIVATE KEY-----|$)/g,
   },
-  { cls: 'jwt', pattern: /\beyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]+/g },
-  { cls: 'bearer_token', pattern: /\b(?:Bearer|Basic|Token)\s+[A-Za-z0-9._~+/=-]{8,}/gi },
+  {
+    cls: 'jwt',
+    pattern: /\beyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]+/g,
+  },
+  {
+    cls: 'bearer_token',
+    pattern: /\b(?:Bearer|Basic|Token)\s+[A-Za-z0-9._~+/=-]{8,}/gi,
+  },
   {
     cls: 'provider_api_key',
     pattern:
@@ -88,7 +98,15 @@ const RULES: readonly Rule[] = [
       /\b((?:otp|one[- ]time (?:code|password)|verification code|security code|2fa code|mfa code|auth code)\s*(?:is|=|:)?\s*)\d{4,10}\b/gi,
     keepPrefix: true,
   },
-  { cls: 'email_address', pattern: /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g },
+  {
+    cls: 'email_address',
+    // Linear-time replace; a plain global pattern is quadratic on a long
+    // letter run with no `@` (SEC-F18 sibling, CWE-1333).
+    pattern: new RunAnchoredPattern(
+      /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g,
+      charClass(/[A-Za-z0-9._%+-]/),
+    ),
+  },
   /** Long digit runs (national id, passport, account numbers); phones below. */
   { cls: 'identity_number', pattern: /\b[A-Z]{0,3}\d{9,}\b/g },
 ];

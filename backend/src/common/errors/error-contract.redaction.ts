@@ -6,6 +6,11 @@
  */
 import { randomUUID } from 'node:crypto';
 import type { ErrorRegistryEntry } from './error-contract.registry';
+import {
+  RunAnchoredPattern,
+  charClass,
+  wordBoundary,
+} from '../run-anchored-pattern.helper';
 
 export const REDACTED = '[redacted]';
 
@@ -22,9 +27,19 @@ const SECRET_PATTERNS: readonly RegExp[] = [
   /\b[a-f0-9]{32,}\b/gi,
   // Long opaque base64-like runs mixing upper, lower and digits (secrets).
   // Paths ('/') and SCREAMING_SNAKE names never match.
-  /\b(?=[A-Za-z0-9+_-]*\d)(?=[A-Za-z0-9+_-]*[a-z])(?=[A-Za-z0-9+_-]*[A-Z])[A-Za-z0-9+_-]{32,}={0,2}/g,
+  // These two run in linear time: as plain global patterns they rescan a
+  // long run from every word boundary in it (SEC-F18 sibling, CWE-1333).
+  new RunAnchoredPattern(
+    /\b(?=[A-Za-z0-9+_-]*\d)(?=[A-Za-z0-9+_-]*[a-z])(?=[A-Za-z0-9+_-]*[A-Z])[A-Za-z0-9+_-]{32,}={0,2}/g,
+    charClass(/[A-Za-z0-9+_-]/),
+    wordBoundary,
+  ),
   // E-mail addresses (existence signals)
-  /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g,
+  new RunAnchoredPattern(
+    /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g,
+    charClass(/[A-Za-z0-9._%+-]/),
+    wordBoundary,
+  ),
 ];
 
 const STACK_LINE = /\n\s*at\s.+/g;

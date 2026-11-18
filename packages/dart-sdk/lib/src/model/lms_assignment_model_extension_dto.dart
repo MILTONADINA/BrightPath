@@ -22,7 +22,7 @@ part 'lms_assignment_model_extension_dto.g.dart';
 /// * [textMaxChars]
 /// * [attemptsAllowed]
 /// * [filePolicy]
-/// * [accommodationRuleRef]
+/// * [accommodationRuleRef] - Opaque id of an lms_accommodation_partitions row (FR-004).
 /// * [extensionRuleRef]
 /// * [latenessRuleRef] - The school's rule, or the explicit value 'none' (LB-07).
 /// * [correctionRuleRef]
@@ -66,6 +66,7 @@ abstract class LmsAssignmentModelExtensionDto
   @BuiltValueField(wireName: r'file_policy')
   LmsAssignmentModelFilePolicyDto? get filePolicy;
 
+  /// Opaque id of an lms_accommodation_partitions row (FR-004).
   @BuiltValueField(wireName: r'accommodation_rule_ref')
   String? get accommodationRuleRef;
 

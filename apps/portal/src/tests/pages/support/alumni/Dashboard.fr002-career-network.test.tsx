@@ -5,6 +5,9 @@ import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
+vi.mock('@/contexts/AuthContext', () => ({
+  useAuth: () => ({ getCurrentOrganizationId: () => 'org-1', hasRole: () => false, profile: { id: 'u1', tenant_id: 't1' }, user: { id: 'u1' } }),
+}));
 
 // Mutable so the mixed-currency case can be exercised without a second copy
 // of this mock tree.
@@ -52,6 +55,15 @@ vi.mock('@/hooks/useAlumni', () => ({
 }));
 
 vi.mock('@/lib/api/alumni', () => ({}));
+vi.mock('@/hooks/queries/useDocumentsAlumni', () => ({
+  useAlumniDonationStats: () => ({ data: null, error: null, isLoading: false }),
+}));
+vi.mock('@/pages/alumni/outcomes/AlumniOutcomeTilesSection', () => ({
+  AlumniOutcomeTilesSection: () => <div data-testid="outcome-tiles" />,
+}));
+vi.mock('@/pages/alumni/contributions/LegacyClaimsPanel', () => ({
+  LegacyClaimsPanel: () => <div data-testid="legacy-claims" />,
+}));
 
 vi.mock('@/components/ui/card', () => ({
   Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,

@@ -27,6 +27,8 @@ const FORUM_PAGE = {
       class_id: '33333333-3333-4333-8333-000000000001',
       created_at: '2026-11-01T00:00:00.000Z',
       forum_locked: false,
+      course_id: '44444444-4444-4444-8444-444444444444',
+      course_title: 'Form 2 Biology',
       viewer_capabilities: ['lms.discussion.topic.draft', 'lms.discussion.topic.publish'],
     },
   ],

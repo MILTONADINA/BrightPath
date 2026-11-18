@@ -12,11 +12,13 @@ import {
   LMS_DISCUSSION_CONTRIBUTIONS,
   type LmsDiscussionContributionPort,
 } from './lms-discussion-contribution.port';
+import { LmsDiscussionCapabilityService } from './lms-discussion-capability.service';
 import {
   LMS_TOPIC_EXCERPT_MAX,
   lmsKeysetBefore,
   lmsNextCursor,
   lmsTopicListState,
+  lmsViewerCapabilities,
   loadLmsLatestCorrections,
   loadLmsTopicListFacts,
 } from './lms-discussion-thread-view.helper';
@@ -35,6 +37,8 @@ type ForumRow = {
   created_at: Date;
   class_id: string;
   organization_id: string;
+  course_id: string | null;
+  course_title: string | null;
 };
 type TopicRow = {
   id: string;
@@ -45,17 +49,13 @@ type TopicRow = {
 };
 
 /**
- * Forum list and topic list of feature 67 (FR-001, US-67.1; OQ-67-P5). Reads
- * the legacy `discussion_forums` / `forum_posts` rows with explicit tenant
- * AND leaf-school predicates on every statement (Prisma bypasses RLS); the
- * school set is exactly where the caller holds lms.discussion.read. Audience
- * is filtered at the server from current class relationships: a forum outside
- * it is never listed and its topic list answers 404 (no existence leak). A
- * draft topic is listed only to its author; a quarantined topic is withheld
- * for everyone (OPEN QUESTION OQ-67-R2: author/moderator list visibility is
- * answered by neither the spec nor BLUEPRINT.md, so denied). Keyset-paged
- * newest first, default 25, at most 100; filtering may shorten a page, and
- * `next_cursor` still advances past every scanned row.
+ * Forum and topic lists (FR-001, US-67.1). Tenant and leaf-school predicates
+ * on every raw read (Prisma bypasses RLS). Audience is the current class
+ * relationship: an out-of-audience forum is omitted and its topic list is 404.
+ * Drafts are listed only to their author; quarantined topics are withheld
+ * (OQ-67-R2: author/moderator list visibility is unspecified, so denied).
+ * Keyset, newest first, at most 100. `course_id` and `viewer_capabilities`
+ * are on every forum item (OQ-67-P7, OQ-67-P8); capabilities deny by default.
  */
 @Injectable()
 export class LmsDiscussionTopicsReadService {
@@ -63,6 +63,8 @@ export class LmsDiscussionTopicsReadService {
     private readonly engine: LmsDiscussionTransitionEngine,
     @Inject(LMS_DISCUSSION_CONTRIBUTIONS)
     private readonly port: LmsDiscussionContributionPort,
+    /** Deny-all until OWNER-GRANT-001 names a grant source. */
+    private readonly capability: LmsDiscussionCapabilityService = new LmsDiscussionCapabilityService(),
   ) {}
 
   forums(
@@ -77,9 +79,12 @@ export class LmsDiscussionTopicsReadService {
     return this.engine.run(async (tx) => {
       const rows = await tx.$queryRaw<ForumRow[]>`
         SELECT f.id, f.title, f.description, f.is_locked, f.created_at,
+               f.course_id, co.course_name AS course_title,
                c.id AS class_id, c.organization_id
         FROM discussion_forums f
         JOIN classes c ON c.id = f.class_id AND c.tenant_id = f.tenant_id
+        LEFT JOIN courses co
+          ON co.id = f.course_id AND co.tenant_id = f.tenant_id
         WHERE f.tenant_id = ${actor.tenantId}::uuid
           AND c.organization_id = ANY(${orgs}::uuid[])
           ${query.class_id ? Prisma.sql`AND c.id = ${query.class_id}::uuid` : Prisma.empty}
@@ -87,6 +92,7 @@ export class LmsDiscussionTopicsReadService {
         ORDER BY f.created_at DESC, f.id DESC
         LIMIT ${limit}`;
       const member = new Map<string, boolean>();
+      const caps = new Map<string, string[]>();
       const items: LmsDiscussionForumItemDto[] = [];
       for (const r of rows) {
         const key = `${r.organization_id}:${r.class_id}`;
@@ -101,6 +107,17 @@ export class LmsDiscussionTopicsReadService {
           member.set(key, inAudience);
         }
         if (!member.get(key)) continue;
+        if (!caps.has(r.organization_id)) {
+          caps.set(
+            r.organization_id,
+            await lmsViewerCapabilities(
+              this.capability,
+              actor.tenantId,
+              r.organization_id,
+              actor.actorId,
+            ),
+          );
+        }
         items.push({
           id: r.id,
           title: r.title,
@@ -108,6 +125,9 @@ export class LmsDiscussionTopicsReadService {
           class_id: r.class_id,
           created_at: r.created_at.toISOString(),
           forum_locked: r.is_locked,
+          course_id: r.course_id ?? null,
+          course_title: r.course_title ?? null,
+          viewer_capabilities: caps.get(r.organization_id) ?? [],
         });
       }
       return { items, next_cursor: lmsNextCursor(rows, limit) };

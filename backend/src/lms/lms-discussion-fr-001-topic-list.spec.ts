@@ -2,6 +2,7 @@ import type { LmsTx } from './lms-discussion-contribution.port';
 import { LmsDiscussionLockService } from './lms-discussion-lock.service';
 import { LmsDiscussionModerationService } from './lms-discussion-moderation.service';
 import { LmsDiscussionPublishService } from './lms-discussion-publish.service';
+import { LmsDiscussionCapabilityService } from './lms-discussion-capability.service';
 import { LmsDiscussionTopicsReadService } from './lms-discussion-topics-read.service';
 import { LmsDiscussionTransitionEngine } from './lms-discussion-transition.engine';
 import {
@@ -130,6 +131,9 @@ describe('BPB-LMS-DISCUSSION-UNLOCKING FR-001 / US-67.1 forum and topic list rea
       class_id: CLASS,
       created_at: new Date(3000).toISOString(),
       forum_locked: false,
+      course_id: null,
+      course_title: null,
+      viewer_capabilities: [],
     });
     expect(port.audienceCalls).toBe(2);
     const [call] = calls;
@@ -137,6 +141,38 @@ describe('BPB-LMS-DISCUSSION-UNLOCKING FR-001 / US-67.1 forum and topic list rea
     expect(call.sql).toContain('c.organization_id = ANY(');
     expect(call.values).toContain(TENANT);
     expect(call.values).toContainEqual([SCHOOL]);
+  });
+
+  it('FR-001 US-67.1 the forum item carries course_id, course_title and deny-by-default viewer_capabilities (OQ-67-P7, OQ-67-P8)', async () => {
+    const course = uuid();
+    const id = uuid();
+    const granting = new LmsDiscussionCapabilityService();
+    granting.has = () => Promise.resolve(true);
+    const reads = new LmsDiscussionTopicsReadService(
+      listEngine(
+        db,
+        port,
+        [
+          {
+            ...forumRow(id, CLASS, 4000),
+            course_id: course,
+            course_title: 'Form 3 Chemistry',
+          },
+        ],
+        calls,
+      ),
+      port,
+      granting,
+    );
+    const page = await reads.forums(actorOf(learner), {});
+    expect(page.items).toHaveLength(1);
+    expect(page.items[0].course_id).toBe(course);
+    expect(page.items[0].course_title).toBe('Form 3 Chemistry');
+    expect(page.items[0].viewer_capabilities.length).toBeGreaterThan(0);
+    expect(page.items[0].viewer_capabilities).not.toContain('teacher');
+    const [call] = calls;
+    expect(call.sql).toContain('f.course_id');
+    expect(call.sql).toContain('co.tenant_id = f.tenant_id');
   });
 
   it('FR-001 a caller with no read-capable school gets an empty page without any query', async () => {

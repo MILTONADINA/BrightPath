@@ -147,10 +147,10 @@ export const LMS_LIST_PAGE_MAX = 100;
 
 /**
  * One forum the caller may see (GET /lms/forums; mirrors backend
- * LmsDiscussionForumItemDto). `course_id`, `course_title` and
- * `viewer_capabilities` are not returned by the backend yet (open questions
- * OQ-67-P7, OQ-67-P8): while absent, the course-scoped Module access section
- * has no course to offer and "New topic" stays hidden (deny by default).
+ * LmsDiscussionForumItemDto). `course_id` and `course_title` key the
+ * course-scoped Module access section. `viewer_capabilities` lists the exact
+ * feature-67 capability ids the server grants in that school; a missing or
+ * empty list grants nothing (deny by default, OWNER-GRANT-001).
  */
 export interface LmsForumView {
   id: string;
@@ -160,9 +160,9 @@ export interface LmsForumView {
   created_at: string;
   /** Legacy forum-level lock flag (read-only); thread locks are transitions. */
   forum_locked: boolean;
-  course_id?: string | null;
-  course_title?: string | null;
-  viewer_capabilities?: string[];
+  course_id: string | null;
+  course_title: string | null;
+  viewer_capabilities: string[];
 }
 
 export interface LmsForumPage {

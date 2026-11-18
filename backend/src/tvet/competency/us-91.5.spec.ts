@@ -73,8 +73,7 @@ describe('US-91.5 every reassessment attempt retained under policy', () => {
         fn();
       } catch (e) {
         const r = (e as { getResponse?: () => unknown }).getResponse?.() as
-          | { details?: Record<string, unknown> }
-          | undefined;
+          { details?: Record<string, unknown> } | undefined;
         return { code: (e as { code?: string }).code, details: r?.details };
       }
       return { code: 'none', details: undefined };
@@ -126,7 +125,10 @@ describe('US-91.5 every reassessment attempt retained under policy', () => {
       });
     });
     it('once every condition is met a new attempt number is created and earlier attempts are unchanged', () => {
-      const before = prior.map((a) => ({ ...a, openedAt: new Date(a.openedAt) }));
+      const before = prior.map((a) => ({
+        ...a,
+        openedAt: new Date(a.openedAt),
+      }));
       const opened = evaluateTvetAttemptOpening(
         strict,
         prior,

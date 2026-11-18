@@ -215,10 +215,9 @@ export async function fetchStudentSubmissions(studentId: string): Promise<Submis
 }
 
 /**
- * Learner self-submission (FR-005..FR-007): POST /assignments/:id/attempts with opaque file
- * ids only. The learner is the verified principal; no learner id is ever sent, so staff
- * cannot submit for a learner. There is no `file_urls` field and no notes field on the
- * journey; notes are refused rather than silently dropped (open question).
+ * Learner self-submission: draft via POST /lms/assignments/:id/attempts, then
+ * POST /lms/assignments/:id/submit with text, link and one file_id. The learner is
+ * the verified principal. Notes are refused rather than silently dropped.
  */
 export interface SubmissionPayload {
   text_content?: string; submission_notes?: string; linkUrl?: string; fileIds?: string[]; intent_id?: string;

@@ -20,14 +20,13 @@ export function useUploadAssignmentFile() {
 
       await requirePermission(profile.id, "update", "assignments", assignmentId);
 
-      // Real backend presigned-URL flow (POST /files/upload-url → PUT → POST
-      // /files/confirm). The confirm step associates the file with the parent
-      // assignment via entityType/entityId — no dead /storage/upload or
-      // /files/record route is involved.
+      const organizationId = profile.organization_id ?? profile.school_id;
+      if (!organizationId) throw new Error("Not authenticated");
       const result = await assignmentsApi.uploadFileToStorage(
         file,
         "assignment",
         assignmentId,
+        organizationId,
       );
 
       await logAuditEvent({
@@ -56,12 +55,13 @@ export function useUploadSubmissionFile() {
 
       await requirePermission(profile.id, "update", "assignment_submissions", submissionId);
 
-      // Real backend presigned-URL flow; the confirm step associates the file
-      // with the parent submission via entityType/entityId.
+      const organizationId = profile.organization_id ?? profile.school_id;
+      if (!organizationId) throw new Error("Not authenticated");
       const result = await assignmentsApi.uploadFileToStorage(
         file,
         "submission",
         submissionId,
+        organizationId,
       );
 
       await logAuditEvent({

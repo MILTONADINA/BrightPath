@@ -6,43 +6,63 @@ import {
   type SubmissionPayload,
 } from './core';
 
-/**
- * Feature 64: POST /assignments/:id/attempts with the text, link and file-id
- * payload, intent_id and the same Idempotency-Key. A 200 is a replay.
- */
-interface AttemptSubmitResponse {
-  attemptId: string;
-  attemptNo: number;
-  state: string;
-  submitted: boolean;
-  lateness: string | null;
+/** LmsAssignmentSubmitViewDto: attempt header, version, receipt, lateness. */
+interface SubmitView {
+  attempt: { id: string; attempt_no: number; state: string };
+  version: { state: string };
+  receipt: { received_at: string } | null;
+  lateness: { id: string } | null;
 }
 
+/**
+ * LmsAssignmentModelPayloadDto members. Notes are not a payload field.
+ * One opaque file id; a list is the portal form shape, not the wire shape.
+ */
+function payloadFields(submissionData: SubmissionPayload): Record<string, unknown> {
+  if ((submissionData.fileIds?.length ?? 0) > 1) {
+    throw new AssignmentClientError('VALIDATION.FIELD_INVALID', 'A submission accepts one file.');
+  }
+  const fields: Record<string, unknown> = {};
+  if (submissionData.text_content !== undefined) fields.text = submissionData.text_content;
+  if (submissionData.linkUrl !== undefined) fields.link = submissionData.linkUrl;
+  const fileId = submissionData.fileIds?.[0];
+  if (fileId !== undefined) fields.file_id = fileId;
+  return fields;
+}
+
+/**
+ * Create a draft (POST /lms/assignments/:id/attempts), then submit it
+ * (POST /lms/assignments/:id/submit) with attempt_id. Each write has its own
+ * intent_id and Idempotency-Key; a 200 on submit is a replay of that submit.
+ */
 export async function submitAssignment(
   assignmentId: string,
-  submissionData: SubmissionPayload
+  submissionData: SubmissionPayload,
 ): Promise<AssignmentAttemptReceipt> {
   if (submissionData.submission_notes?.trim()) {
     throw new AssignmentClientError('VALIDATION.FIELD_INVALID', 'Submission notes are not part of a submission.');
   }
-  const intent_id = submissionData.intent_id ?? journeyIntentFor(['attempt', assignmentId, submissionData]);
-  const { body: res, replayed } = await journeyWrite<AttemptSubmitResponse>(
-    `/assignments/${encodeURIComponent(assignmentId)}/attempts`,
-    {
-      intent_id,
-      text: submissionData.text_content,
-      linkUrl: submissionData.linkUrl,
-      fileIds: submissionData.fileIds,
-    },
-  );
+  const fields = payloadFields(submissionData);
+  const submitIntent = submissionData.intent_id ?? journeyIntentFor(['attempt', assignmentId, submissionData]);
+  const draftIntent = journeyIntentFor(['attempt-draft', assignmentId, submitIntent]);
+  const assignment = encodeURIComponent(assignmentId);
+  const draft = await journeyWrite<SubmitView>(`/lms/assignments/${assignment}/attempts`, {
+    intent_id: draftIntent,
+    ...fields,
+  });
+  const { body: res, replayed } = await journeyWrite<SubmitView>(`/lms/assignments/${assignment}/submit`, {
+    intent_id: submitIntent,
+    attempt_id: draft.body.attempt.id,
+    ...fields,
+  });
   return {
-    id: res.attemptId,
-    attemptId: res.attemptId,
-    attemptNo: res.attemptNo,
-    state: res.state,
-    submitted: res.submitted,
-    lateness: res.lateness,
-    receiptAt: null,
+    id: res.attempt.id,
+    attemptId: res.attempt.id,
+    attemptNo: res.attempt.attempt_no,
+    state: res.attempt.state,
+    submitted: res.version.state === 'submitted' || res.receipt !== null,
+    lateness: res.lateness?.id ?? null,
+    receiptAt: res.receipt?.received_at ?? null,
     replayed,
   };
 }

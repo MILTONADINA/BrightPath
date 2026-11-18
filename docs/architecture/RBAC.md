@@ -158,6 +158,18 @@ decides the grant model (OWNER-GRANT-001), so every route annotated with one of 
 routes also need an authoring (or, for learners, student) role row that covers the
 assignment's school; a school the caller holds no role in answers 404, not 403.
 
+## Privacy rights capabilities (feature 83)
+
+Rights-case, correction, restriction and telemetry-health routes are guarded
+by exact capabilities in
+`backend/src/common/capabilities/privacy-rights.capabilities.ts`, including
+`privacy.rights_case.open`, `privacy.rights_case.export.issue`,
+`privacy.rights_case.export.redeem` and `privacy.correction.append`.
+
+Every grant list is empty until OWNER-GRANT-001 and LB-08-RIGHTS-MANUAL.
+`RolesGuard` fails closed on an empty list, so these routes deny by default.
+A role label does not create authority.
+
 ## Canonical references
 
 - [Product Specification](../product/PRODUCT_SPEC.md)

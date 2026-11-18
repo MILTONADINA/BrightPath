@@ -86,6 +86,10 @@ describe('OrganizationTenantRootGuard', () => {
         ]),
         findFirst: jest.fn(),
       },
+      // The request snapshot reads role grants. Empty tables mean this row
+      // is authorized only by the user_roles org_admin assignment above.
+      access_grants: { findMany: jest.fn().mockResolvedValue([]) },
+      access_grant_revocations: { findMany: jest.fn().mockResolvedValue([]) },
       organizations: { findMany: jest.fn(), findFirst: jest.fn().mockResolvedValue(null) },
       schools: { findMany: jest.fn() },
     } as unknown as PrismaService;

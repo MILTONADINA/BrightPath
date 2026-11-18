@@ -16,6 +16,7 @@ import {
 } from './dto/settings.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { OrganizationTenantRootGuard } from '../organization/organization-tenant-root.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { Public } from '../auth/public.decorator';
 import { requireTenantId } from '../common/require-tenant-id';
@@ -32,6 +33,7 @@ export class SettingsIntegrationsController {
   @ApiUnauthorizedResponse({ description: 'Unauthorized' })
   @ApiForbiddenResponse({ description: 'Forbidden' })
   @Get('integrations/sms')
+  @UseGuards(OrganizationTenantRootGuard)
   @ApiOperation({ summary: 'Get SMS integration settings' })
   @ApiResponse({ status: 200, description: 'SMS settings returned' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
@@ -44,6 +46,7 @@ export class SettingsIntegrationsController {
   @ApiUnauthorizedResponse({ description: 'Unauthorized' })
   @ApiForbiddenResponse({ description: 'Forbidden' })
   @Post('integrations/sms')
+  @UseGuards(OrganizationTenantRootGuard)
   @ApiOperation({ summary: 'Create or update SMS integration settings' })
   @ApiResponse({ status: 201, description: 'SMS settings saved' })
   @ApiResponse({ status: 400, description: 'Validation failed' })
@@ -59,6 +62,7 @@ export class SettingsIntegrationsController {
   @ApiUnauthorizedResponse({ description: 'Unauthorized' })
   @ApiForbiddenResponse({ description: 'Forbidden' })
   @Get('integrations/mpesa')
+  @UseGuards(OrganizationTenantRootGuard)
   @ApiOperation({ summary: 'Get M-Pesa integration settings' })
   @ApiResponse({ status: 200, description: 'M-Pesa settings returned' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
@@ -71,6 +75,7 @@ export class SettingsIntegrationsController {
   @ApiUnauthorizedResponse({ description: 'Unauthorized' })
   @ApiForbiddenResponse({ description: 'Forbidden' })
   @Post('integrations/mpesa')
+  @UseGuards(OrganizationTenantRootGuard)
   @ApiOperation({ summary: 'Create or update M-Pesa integration settings' })
   @ApiResponse({ status: 201, description: 'M-Pesa settings saved' })
   @ApiResponse({ status: 400, description: 'Validation failed' })
@@ -89,6 +94,7 @@ export class SettingsIntegrationsController {
   @ApiUnauthorizedResponse({ description: 'Unauthorized' })
   @ApiForbiddenResponse({ description: 'Forbidden' })
   @Get('integrations/whatsapp')
+  @UseGuards(OrganizationTenantRootGuard)
   @ApiOperation({ summary: 'Get WhatsApp integration settings' })
   @ApiResponse({ status: 200, description: 'WhatsApp settings returned' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
@@ -101,6 +107,7 @@ export class SettingsIntegrationsController {
   @ApiUnauthorizedResponse({ description: 'Unauthorized' })
   @ApiForbiddenResponse({ description: 'Forbidden' })
   @Post('integrations/whatsapp')
+  @UseGuards(OrganizationTenantRootGuard)
   @ApiOperation({ summary: 'Create or update WhatsApp integration settings' })
   @ApiResponse({ status: 201, description: 'WhatsApp settings saved' })
   @ApiResponse({ status: 400, description: 'Validation failed' })

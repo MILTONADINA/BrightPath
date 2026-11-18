@@ -23,6 +23,7 @@ import {
 import { IntegrationsManagementService } from './integrations-management.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { OrganizationTenantRootGuard } from '../organization/organization-tenant-root.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import {
@@ -82,6 +83,7 @@ export class IntegrationsManagementController {
   }
 
   @Patch(':id')
+  @UseGuards(OrganizationTenantRootGuard)
   @ApiOperation({
     summary: 'Enable/disable an integration or declare a binding change',
   })

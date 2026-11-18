@@ -19,6 +19,7 @@ import { SettingsDataPrivacyService } from './settings-data-privacy.service';
 import { RequestDataDeletionDto } from './dto/data-privacy.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { OrganizationTenantRootGuard } from '../organization/organization-tenant-root.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
@@ -41,6 +42,7 @@ export class SettingsDataPrivacyController {
   constructor(private readonly service: SettingsDataPrivacyService) {}
 
   @Post('data-privacy/deletion-request')
+  @UseGuards(OrganizationTenantRootGuard)
   @HttpCode(HttpStatus.ACCEPTED)
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({

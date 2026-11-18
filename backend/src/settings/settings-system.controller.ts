@@ -24,6 +24,7 @@ import { UpsertSystemSettingDto } from './dto/system-setting.dto';
 import { UpdateTenantLocalizationDto } from './dto/update-tenant-localization.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { OrganizationTenantRootGuard } from '../organization/organization-tenant-root.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
@@ -68,6 +69,7 @@ export class SettingsSystemController {
   }
 
   @Post('system')
+  @UseGuards(OrganizationTenantRootGuard)
   @HttpCode(HttpStatus.CREATED)
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Upsert a tenant system setting' })
@@ -83,6 +85,7 @@ export class SettingsSystemController {
   }
 
   @Patch('tenants')
+  @UseGuards(OrganizationTenantRootGuard)
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: "Update the caller's tenant localization settings" })
   updateTenant(

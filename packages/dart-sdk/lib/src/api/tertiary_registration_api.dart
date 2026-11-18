@@ -98,6 +98,96 @@ class TertiaryRegistrationApi {
     return _response;
   }
 
+  /// List registration accommodations (disabled; FR-004)
+  ///
+  ///
+  /// Parameters:
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future]
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<void>> tertiaryRegistrationAccommodationControllerList({
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/tertiary/registrations/accommodations';
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+        ],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    return _response;
+  }
+
+  /// Record a registration accommodation (disabled; FR-004)
+  ///
+  ///
+  /// Parameters:
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future]
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<void>> tertiaryRegistrationAccommodationControllerRecord({
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/tertiary/registrations/accommodations';
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+        ],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    return _response;
+  }
+
   /// Commit an idempotent registration aggregate with atomic per-course seat reservations
   ///
   ///
@@ -524,9 +614,14 @@ class TertiaryRegistrationApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [TertiaryRegistrationTransitionControllerDropRegistration200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> tertiaryRegistrationSeatControllerAddRegistration({
+  Future<
+    Response<
+      TertiaryRegistrationTransitionControllerDropRegistration200Response
+    >
+  >
+  tertiaryRegistrationSeatControllerAddRegistration({
     required RegistrationTransitionDto registrationTransitionDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -575,7 +670,41 @@ class TertiaryRegistrationApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    TertiaryRegistrationTransitionControllerDropRegistration200Response?
+    _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                TertiaryRegistrationTransitionControllerDropRegistration200Response,
+              ),
+            ) as TertiaryRegistrationTransitionControllerDropRegistration200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<
+      TertiaryRegistrationTransitionControllerDropRegistration200Response
+    >(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Swap a held seat for a target seat as one atomic, idempotent, versioned transition. After the deadline it needs an approved late permission or accommodation under a published override policy (FR-013, FR-009)
@@ -590,9 +719,14 @@ class TertiaryRegistrationApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [TertiaryRegistrationTransitionControllerDropRegistration200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> tertiaryRegistrationSeatControllerSwapRegistration({
+  Future<
+    Response<
+      TertiaryRegistrationTransitionControllerDropRegistration200Response
+    >
+  >
+  tertiaryRegistrationSeatControllerSwapRegistration({
     required TertiaryRegistrationLateTransitionDto
     tertiaryRegistrationLateTransitionDto,
     CancelToken? cancelToken,
@@ -642,7 +776,41 @@ class TertiaryRegistrationApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    TertiaryRegistrationTransitionControllerDropRegistration200Response?
+    _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                TertiaryRegistrationTransitionControllerDropRegistration200Response,
+              ),
+            ) as TertiaryRegistrationTransitionControllerDropRegistration200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<
+      TertiaryRegistrationTransitionControllerDropRegistration200Response
+    >(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Validate a registration against one consistent snapshot and commit it atomically (FR-003, FR-005)

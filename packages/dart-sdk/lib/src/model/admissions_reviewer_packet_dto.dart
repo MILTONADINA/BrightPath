@@ -7,6 +7,7 @@ import 'package:brightpath_api/src/model/admissions_packet_evidence_request_dto.
 import 'package:built_collection/built_collection.dart';
 import 'package:brightpath_api/src/model/admissions_packet_correction_dto.dart';
 import 'package:brightpath_api/src/model/admissions_packet_review_dto.dart';
+import 'package:brightpath_api/src/model/admissions_packet_evidence_item_dto.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -20,6 +21,7 @@ part 'admissions_reviewer_packet_dto.g.dart';
 /// * [applicationState]
 /// * [applicationVersion]
 /// * [evidenceRequests]
+/// * [evidenceItems]
 /// * [corrections]
 /// * [latestReview]
 /// * [evidenceChangedSinceReview]
@@ -41,6 +43,9 @@ abstract class AdmissionsReviewerPacketDto
 
   @BuiltValueField(wireName: r'evidence_requests')
   BuiltList<AdmissionsPacketEvidenceRequestDto> get evidenceRequests;
+
+  @BuiltValueField(wireName: r'evidence_items')
+  BuiltList<AdmissionsPacketEvidenceItemDto> get evidenceItems;
 
   @BuiltValueField(wireName: r'corrections')
   BuiltList<AdmissionsPacketCorrectionDto> get corrections;
@@ -106,6 +111,13 @@ class _$AdmissionsReviewerPacketDtoSerializer
       object.evidenceRequests,
       specifiedType: const FullType(BuiltList, [
         FullType(AdmissionsPacketEvidenceRequestDto),
+      ]),
+    );
+    yield r'evidence_items';
+    yield serializers.serialize(
+      object.evidenceItems,
+      specifiedType: const FullType(BuiltList, [
+        FullType(AdmissionsPacketEvidenceItemDto),
       ]),
     );
     yield r'corrections';
@@ -192,6 +204,15 @@ class _$AdmissionsReviewerPacketDtoSerializer
             ]),
           ) as BuiltList<AdmissionsPacketEvidenceRequestDto>;
           result.evidenceRequests.replace(valueDes);
+          break;
+        case r'evidence_items':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [
+              FullType(AdmissionsPacketEvidenceItemDto),
+            ]),
+          ) as BuiltList<AdmissionsPacketEvidenceItemDto>;
+          result.evidenceItems.replace(valueDes);
           break;
         case r'corrections':
           final valueDes = serializers.deserialize(

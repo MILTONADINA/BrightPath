@@ -129,6 +129,7 @@ import 'package:brightpath_api/src/model/admissions_offer_response_controller_re
 import 'package:brightpath_api/src/model/admissions_offer_response_summary_dto.dart';
 import 'package:brightpath_api/src/model/admissions_offer_response_view_dto.dart';
 import 'package:brightpath_api/src/model/admissions_packet_correction_dto.dart';
+import 'package:brightpath_api/src/model/admissions_packet_evidence_item_dto.dart';
 import 'package:brightpath_api/src/model/admissions_packet_evidence_request_dto.dart';
 import 'package:brightpath_api/src/model/admissions_packet_review_dto.dart';
 import 'package:brightpath_api/src/model/admissions_page_meta_dto.dart';
@@ -3119,6 +3120,8 @@ import 'package:brightpath_api/src/model/school_preferences_dto.dart';
 import 'package:brightpath_api/src/model/security_api_keys_controller_list200_response.dart';
 import 'package:brightpath_api/src/model/security_audit_approve_grant_dto.dart';
 import 'package:brightpath_api/src/model/security_audit_create_export_dto.dart';
+import 'package:brightpath_api/src/model/security_audit_log_page_dto.dart';
+import 'package:brightpath_api/src/model/security_audit_log_row_dto.dart';
 import 'package:brightpath_api/src/model/security_audit_request_grant_dto.dart';
 import 'package:brightpath_api/src/model/security_audit_verify_dto.dart';
 import 'package:brightpath_api/src/model/security_controller_get_my_session_details200_response.dart';
@@ -3126,6 +3129,7 @@ import 'package:brightpath_api/src/model/security_controller_get_user_sessions20
 import 'package:brightpath_api/src/model/security_devices_controller_add_trusted_device201_response.dart';
 import 'package:brightpath_api/src/model/security_devices_controller_check_trusted_device200_response.dart';
 import 'package:brightpath_api/src/model/security_devices_controller_get_trusted_devices200_response.dart';
+import 'package:brightpath_api/src/model/security_events_controller_get_audit_logs200_response.dart';
 import 'package:brightpath_api/src/model/security_keys_approve_dto.dart';
 import 'package:brightpath_api/src/model/security_keys_evidence_item_dto.dart';
 import 'package:brightpath_api/src/model/security_keys_key_version_dto.dart';
@@ -4282,6 +4286,7 @@ part 'serializers.g.dart';
   AdmissionsOfferResponseSummaryDto,
   AdmissionsOfferResponseViewDto,
   AdmissionsPacketCorrectionDto,
+  AdmissionsPacketEvidenceItemDto,
   AdmissionsPacketEvidenceRequestDto,
   AdmissionsPacketReviewDto,
   AdmissionsPageMetaDto,
@@ -7272,6 +7277,8 @@ part 'serializers.g.dart';
   SecurityApiKeysControllerList200Response,
   SecurityAuditApproveGrantDto,
   SecurityAuditCreateExportDto,
+  SecurityAuditLogPageDto,
+  SecurityAuditLogRowDto,
   SecurityAuditRequestGrantDto,
   SecurityAuditVerifyDto,
   SecurityControllerGetMySessionDetails200Response,
@@ -7279,6 +7286,7 @@ part 'serializers.g.dart';
   SecurityDevicesControllerAddTrustedDevice201Response,
   SecurityDevicesControllerCheckTrustedDevice200Response,
   SecurityDevicesControllerGetTrustedDevices200Response,
+  SecurityEventsControllerGetAuditLogs200Response,
   SecurityKeysApproveDto,
   SecurityKeysEvidenceItemDto,
   SecurityKeysKeyVersionDto,

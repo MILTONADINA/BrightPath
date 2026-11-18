@@ -21422,7 +21422,36 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SecurityAuditLogPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -140613,7 +140642,36 @@
         },
         "responses": {
           "200": {
-            "description": "Add applied or replayed"
+            "description": "Add applied or replayed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/TertiaryRegistrationTransitionResultDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid transition"
@@ -140661,7 +140719,36 @@
         },
         "responses": {
           "200": {
-            "description": "Swap applied or replayed"
+            "description": "Swap applied or replayed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/TertiaryRegistrationTransitionResultDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid transition"
@@ -140688,6 +140775,68 @@
           }
         ],
         "summary": "Swap a held seat for a target seat as one atomic, idempotent, versioned transition. After the deadline it needs an approved late permission or accommodation under a published override policy (FR-013, FR-009)",
+        "tags": [
+          "Tertiary Registration"
+        ]
+      }
+    },
+    "/api/v1/tertiary/registrations/accommodations": {
+      "post": {
+        "operationId": "TertiaryRegistrationAccommodationController_record",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "RELEASE.OPERATION.DISABLED"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record a registration accommodation (disabled; FR-004)",
+        "tags": [
+          "Tertiary Registration"
+        ]
+      },
+      "get": {
+        "operationId": "TertiaryRegistrationAccommodationController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "RELEASE.OPERATION.DISABLED"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List registration accommodations (disabled; FR-004)",
         "tags": [
           "Tertiary Registration"
         ]
@@ -205252,6 +205401,53 @@
           "description"
         ]
       },
+      "SecurityAuditLogRowDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "assertion_class": {
+            "type": "string",
+            "enum": [
+              "CLIENT_ASSERTED",
+              "SERVER_AUTHORITATIVE"
+            ]
+          },
+          "evidence_label": {
+            "type": "string",
+            "enum": [
+              "CLIENT_ASSERTED",
+              "SERVER_AUTHORITATIVE"
+            ]
+          },
+          "client_asserted": {
+            "type": "boolean",
+            "description": "True when the row is client-asserted telemetry, not an authoritative audit fact."
+          }
+        },
+        "required": [
+          "id",
+          "assertion_class",
+          "evidence_label",
+          "client_asserted"
+        ]
+      },
+      "SecurityAuditLogPageDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SecurityAuditLogRowDto"
+            }
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
       "EnableMfaDto": {
         "type": "object",
         "properties": {
@@ -238668,6 +238864,43 @@
           "created_at"
         ]
       },
+      "AdmissionsPacketEvidenceItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "evidence_request_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "purpose": {
+            "type": "string",
+            "description": "Approved purpose code, never evidence content"
+          },
+          "item_version": {
+            "type": "number"
+          },
+          "receipt_state": {
+            "type": "string",
+            "description": "Receipt state only. Never a verification result."
+          },
+          "verification_state": {
+            "type": "string",
+            "nullable": true,
+            "description": "Latest separate verification fact, or null when none has been recorded"
+          }
+        },
+        "required": [
+          "id",
+          "evidence_request_id",
+          "purpose",
+          "item_version",
+          "receipt_state",
+          "verification_state"
+        ]
+      },
       "AdmissionsPacketCorrectionDto": {
         "type": "object",
         "properties": {
@@ -238736,6 +238969,12 @@
               "$ref": "#/components/schemas/AdmissionsPacketEvidenceRequestDto"
             }
           },
+          "evidence_items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdmissionsPacketEvidenceItemDto"
+            }
+          },
           "corrections": {
             "type": "array",
             "items": {
@@ -238762,6 +239001,7 @@
           "application_state",
           "application_version",
           "evidence_requests",
+          "evidence_items",
           "corrections",
           "latest_review",
           "evidence_changed_since_review"
@@ -299319,6 +299559,44 @@
           "forum_locked": {
             "type": "boolean",
             "description": "Legacy forum-level lock flag (read-only). Thread locks are transitions; see the thread view."
+          },
+          "course_id": {
+            "type": "object",
+            "format": "uuid",
+            "nullable": true
+          },
+          "course_title": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 255
+          },
+          "viewer_capabilities": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "lms.discussion.topic.draft",
+                "lms.discussion.topic.publish",
+                "lms.discussion.reply",
+                "lms.discussion.read",
+                "lms.discussion.moderation.read",
+                "lms.discussion.report",
+                "lms.discussion.quarantine",
+                "lms.discussion.block",
+                "lms.discussion.escalate",
+                "lms.discussion.safeguarding.read",
+                "lms.discussion.correct",
+                "lms.discussion.appeal",
+                "lms.discussion.pin",
+                "lms.discussion.lock",
+                "lms.discussion.reopen",
+                "lms.discussion.endorse",
+                "lms.discussion.retention.execute",
+                "lms.unlocking.graph.write",
+                "lms.unlocking.state.read",
+                "lms.unlocking.override"
+              ]
+            }
           }
         },
         "required": [
@@ -299327,7 +299605,10 @@
           "description",
           "class_id",
           "created_at",
-          "forum_locked"
+          "forum_locked",
+          "course_id",
+          "course_title",
+          "viewer_capabilities"
         ]
       },
       "LmsDiscussionForumPageDto": {

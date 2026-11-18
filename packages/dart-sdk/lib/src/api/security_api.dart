@@ -24,6 +24,7 @@ import 'package:brightpath_api/src/model/security_controller_get_user_sessions20
 import 'package:brightpath_api/src/model/security_devices_controller_add_trusted_device201_response.dart';
 import 'package:brightpath_api/src/model/security_devices_controller_check_trusted_device200_response.dart';
 import 'package:brightpath_api/src/model/security_devices_controller_get_trusted_devices200_response.dart';
+import 'package:brightpath_api/src/model/security_events_controller_get_audit_logs200_response.dart';
 import 'package:brightpath_api/src/model/security_keys_trusted_device_check_dto.dart';
 import 'package:brightpath_api/src/model/security_keys_trusted_device_register_dto.dart';
 import 'package:brightpath_api/src/model/security_mfa_controller_enable_mfa200_response.dart';
@@ -1600,9 +1601,10 @@ class SecurityApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [SecurityEventsControllerGetAuditLogs200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> securityEventsControllerGetAuditLogs({
+  Future<Response<SecurityEventsControllerGetAuditLogs200Response>>
+  securityEventsControllerGetAuditLogs({
     num? limit = 5,
     String? after,
     bool? resolved,
@@ -1663,7 +1665,38 @@ class SecurityApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    SecurityEventsControllerGetAuditLogs200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                SecurityEventsControllerGetAuditLogs200Response,
+              ),
+            ) as SecurityEventsControllerGetAuditLogs200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<SecurityEventsControllerGetAuditLogs200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Get security events for a user

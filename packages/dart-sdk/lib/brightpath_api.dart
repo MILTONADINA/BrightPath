@@ -315,6 +315,7 @@ export 'package:brightpath_api/src/model/admissions_offer_response_controller_re
 export 'package:brightpath_api/src/model/admissions_offer_response_summary_dto.dart';
 export 'package:brightpath_api/src/model/admissions_offer_response_view_dto.dart';
 export 'package:brightpath_api/src/model/admissions_packet_correction_dto.dart';
+export 'package:brightpath_api/src/model/admissions_packet_evidence_item_dto.dart';
 export 'package:brightpath_api/src/model/admissions_packet_evidence_request_dto.dart';
 export 'package:brightpath_api/src/model/admissions_packet_review_dto.dart';
 export 'package:brightpath_api/src/model/admissions_page_meta_dto.dart';
@@ -3305,6 +3306,8 @@ export 'package:brightpath_api/src/model/school_preferences_dto.dart';
 export 'package:brightpath_api/src/model/security_api_keys_controller_list200_response.dart';
 export 'package:brightpath_api/src/model/security_audit_approve_grant_dto.dart';
 export 'package:brightpath_api/src/model/security_audit_create_export_dto.dart';
+export 'package:brightpath_api/src/model/security_audit_log_page_dto.dart';
+export 'package:brightpath_api/src/model/security_audit_log_row_dto.dart';
 export 'package:brightpath_api/src/model/security_audit_request_grant_dto.dart';
 export 'package:brightpath_api/src/model/security_audit_verify_dto.dart';
 export 'package:brightpath_api/src/model/security_controller_get_my_session_details200_response.dart';
@@ -3312,6 +3315,7 @@ export 'package:brightpath_api/src/model/security_controller_get_user_sessions20
 export 'package:brightpath_api/src/model/security_devices_controller_add_trusted_device201_response.dart';
 export 'package:brightpath_api/src/model/security_devices_controller_check_trusted_device200_response.dart';
 export 'package:brightpath_api/src/model/security_devices_controller_get_trusted_devices200_response.dart';
+export 'package:brightpath_api/src/model/security_events_controller_get_audit_logs200_response.dart';
 export 'package:brightpath_api/src/model/security_keys_approve_dto.dart';
 export 'package:brightpath_api/src/model/security_keys_evidence_item_dto.dart';
 export 'package:brightpath_api/src/model/security_keys_key_version_dto.dart';

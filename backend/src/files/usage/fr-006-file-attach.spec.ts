@@ -3,6 +3,7 @@
  * to one authorized business record and purpose.
  */
 import 'reflect-metadata';
+import { Prisma } from '@prisma/client';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { ErrorCode } from '../../common/errors/error-codes';
@@ -205,5 +206,47 @@ describe('FR-006 attach a usable file to an authorized record', () => {
       });
       expect(errors.length).toBeGreaterThan(0);
     }
+  });
+});
+
+describe('concurrent identical attach intents', () => {
+  const unique = () =>
+    new Prisma.PrismaClientKnownRequestError('unique', { code: 'P2002', clientVersion: 'x' });
+  const racedRow = {
+    id: 'att-raced',
+    object_id: OBJECT,
+    record_type: 'admission_application',
+    record_id: RECORD,
+    purpose: 'identity_document',
+    revoked_at: null,
+    created_at: new Date(0),
+  };
+
+  it('replays the winner when the unique index rejects the loser', async () => {
+    const { service, prisma, tx } = setup({});
+    tx.file_attachments.create.mockRejectedValue(unique());
+    prisma.file_attachments.findFirst.mockResolvedValueOnce(null).mockResolvedValueOnce(racedRow);
+    await expect(service.attach(OBJECT, dto, caller)).resolves.toMatchObject({ id: 'att-raced', replayed: true });
+    expect(prisma.file_attachments.findFirst.mock.calls[1][0].where).toMatchObject({
+      tenant_id: TENANT,
+      organization_id: ORG,
+      created_by: USER,
+      intent_id: INTENT,
+    });
+  });
+
+  it('reports FILE_ATTACH_DUPLICATE when the unique violation has no replayable winner', async () => {
+    const { service, tx } = setup({});
+    tx.file_attachments.create.mockRejectedValue(unique());
+    await expect(service.attach(OBJECT, dto, caller)).rejects.toMatchObject({
+      code: ErrorCode.FILE_ATTACH_DUPLICATE,
+    });
+  });
+
+  it('rethrows an unrelated database error unchanged', async () => {
+    const { service, tx } = setup({});
+    const boom = new Error('db down');
+    tx.file_attachments.create.mockRejectedValue(boom);
+    await expect(service.attach(OBJECT, dto, caller)).rejects.toBe(boom);
   });
 });

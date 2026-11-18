@@ -1,7 +1,8 @@
 import { NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { assertStudentInTenant } from '../../counseling/counseling.helpers';
-import { assertOwnStudentScopeResolving } from './secondary-university-idor-guard';
+import { INSTITUTION_STAFF_ROLES } from './institution-learner-scope.helper';
+import { assertStudentReachableByActor } from './student-school-access.helper';
 
 // KCPE progress rows key on students.id (students.profile_id → profiles.id),
 // NOT the auth/profiles id (req.user.sub). These helpers resolve the caller's
@@ -50,11 +51,14 @@ export async function resolveProgressStudentId(
 ): Promise<string> {
   if (suppliedStudentId) {
     await assertStudentInTenant(prisma, tenantId, suppliedStudentId);
-    await assertOwnStudentScopeResolving(
+    // SEC-F8-SIB: a learner reaches only their own row; staff only a learner
+    // of their own school (ADR-006), never any in-tenant learner.
+    await assertStudentReachableByActor(
       prisma,
+      tenantId,
       userId,
       suppliedStudentId,
-      tenantId,
+      INSTITUTION_STAFF_ROLES,
       roles,
     );
     return suppliedStudentId;

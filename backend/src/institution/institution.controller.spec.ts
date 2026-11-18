@@ -873,7 +873,7 @@ describe('InstitutionController', () => {
       controller.getStudentSubjectRegistrations(mockReq(), 's1');
       expect(
         mockSecondaryService.getStudentSubjectRegistrations,
-      ).toHaveBeenCalledWith('user-1', 's1');
+      ).toHaveBeenCalledWith('user-1', 's1', undefined);
     });
   });
 
@@ -883,7 +883,7 @@ describe('InstitutionController', () => {
       controller.registerSubjectCombination(mockReq(), data);
       expect(
         mockSecondaryService.registerSubjectCombination,
-      ).toHaveBeenCalledWith('user-1', data);
+      ).toHaveBeenCalledWith('user-1', data, undefined);
     });
   });
 
@@ -1156,7 +1156,7 @@ describe('InstitutionController', () => {
       controller.getStudentSubjectRegistrations(mockReq());
       expect(
         mockSecondaryService.getStudentSubjectRegistrations,
-      ).toHaveBeenCalledWith('user-1', undefined);
+      ).toHaveBeenCalledWith('user-1', undefined, undefined);
     });
   });
 
@@ -1435,7 +1435,7 @@ describe('InstitutionController', () => {
       controller.getStudentSubjectRegistrations(mockReq(), 'stu-1');
       expect(
         mockSecondaryService.getStudentSubjectRegistrations,
-      ).toHaveBeenCalledWith('user-1', 'stu-1');
+      ).toHaveBeenCalledWith('user-1', 'stu-1', undefined);
     });
   });
 

@@ -30,6 +30,7 @@ export async function resolveStaffProvisioningContext(
   creatorId: string,
   tenantId: string | undefined,
   requestedOrganizationId: string | undefined,
+  authorizingRoles: readonly string[] = STAFF_CREATE_AUTHORIZING_ROLES,
 ): Promise<StaffProvisioningContext> {
   let resolvedTenantId = tenantId;
   let profile: {
@@ -96,7 +97,7 @@ export async function resolveStaffProvisioningContext(
       prisma,
       resolvedTenantId,
       creatorId,
-      ['admin'],
+      authorizingRoles,
     ),
     organization.id,
     'that school',
@@ -116,6 +117,7 @@ export function assertStaffCreatorCanGrant(
   creatorId: string,
   role: string,
   organizationId: string,
+  authorizingRoles: readonly string[] = STAFF_CREATE_AUTHORIZING_ROLES,
 ): Promise<void> {
   return assertInviterCanGrant(
     prisma,
@@ -123,6 +125,40 @@ export function assertStaffCreatorCanGrant(
     creatorId,
     role,
     organizationId,
-    STAFF_CREATE_AUTHORIZING_ROLES,
+    authorizingRoles,
   );
+}
+
+/**
+ * SEC-F5-REV: context + ceiling for one staff-creation route. `authorizingRoles`
+ * is that route's exact @Roles set (POST /staff and bulk import: ADMIN;
+ * invite-principal: OWNER); an ADMIN row never authorizes the OWNER route's
+ * grant and vice versa.
+ */
+export async function resolveAuthorizedStaffProvisioning(
+  prisma: PrismaService,
+  input: {
+    creatorId: string;
+    tenantId: string | undefined;
+    dto: { organizationId?: string; role: string };
+    authorizingRoles?: readonly string[];
+  },
+): Promise<StaffProvisioningContext> {
+  const roles = input.authorizingRoles ?? STAFF_CREATE_AUTHORIZING_ROLES;
+  const context = await resolveStaffProvisioningContext(
+    prisma,
+    input.creatorId,
+    input.tenantId,
+    input.dto.organizationId,
+    roles,
+  );
+  await assertStaffCreatorCanGrant(
+    prisma,
+    context.tenantId,
+    input.creatorId,
+    input.dto.role,
+    context.organizationId,
+    roles,
+  );
+  return context;
 }

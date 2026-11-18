@@ -346,23 +346,21 @@ describe('RolesController', () => {
           user_id: 'victim',
           role: 'teacher',
         } as any),
-      ).rejects.toThrow(
-        'You do not have a recognised role to grant invitations',
-      );
+      ).rejects.toBeInstanceOf(ForbiddenException);
       expect(mockPrismaService.user_roles.create).not.toHaveBeenCalled();
     });
 
-    it('allows a PLATFORM_ADMIN actor to mint a platform_admin context', async () => {
+    // SEC-F5-REV: /roles/contexts is @Roles(ADMIN). A PLATFORM_ADMIN-only row
+    // cannot pass RolesGuard there, so it must not donate ceiling or scope.
+    it('SEC-F5-REV a PLATFORM_ADMIN-only row does not authorize minting a platform_admin context', async () => {
       asActorRoles('platform_admin');
-      mockPrismaService.user_roles.create.mockResolvedValue({ id: 'rc-pa' });
-      await contextsController.createRoleContext(mockReq, {
-        user_id: 'user-2',
-        role: 'platform_admin',
-      } as any);
-      expect(mockPrismaService.user_roles.create).toHaveBeenCalledWith({
-        data: expect.objectContaining({ role: 'platform_admin' }),
-        select: ROLE_CONTEXT_RESPONSE_SELECT,
-      });
+      await expect(
+        contextsController.createRoleContext(mockReq, {
+          user_id: 'user-2',
+          role: 'platform_admin',
+        } as any),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(mockPrismaService.user_roles.create).not.toHaveBeenCalled();
     });
 
     it('rejects an OWNER actor minting a platform_admin context', async () => {
@@ -381,14 +379,14 @@ describe('RolesController', () => {
 
   describe('updateRoleContext', () => {
     it('updates only within the caller tenant (updateMany scoped) + returns the row', async () => {
-      asActorRoles('owner'); // owner outranks principal, so the grant is allowed
+      asActorRoles('admin'); // admin may grant teacher (SEC-F5-REV: ADMIN rows only)
       mockPrismaService.user_roles.updateMany.mockResolvedValue({ count: 1 });
       // FR-003 (feature 36): the holder of the row is read in the same tx and
       // its authority generation is bumped with the role change.
       mockPrismaService.user_roles.findFirst
         .mockResolvedValueOnce({ role: 'teacher', organization_id: null })
         .mockResolvedValueOnce({ user_id: 'user-2' })
-        .mockResolvedValueOnce({ id: 'rc-1', role: 'principal' });
+        .mockResolvedValueOnce({ id: 'rc-1', role: 'teacher' });
       const ownerRows = [{ target_is_owner: false, owner_would_remain: true }];
       mockPrismaService.$queryRaw.mockImplementation(
         async (sql: { strings?: readonly string[] }) =>
@@ -400,9 +398,9 @@ describe('RolesController', () => {
         const result = await contextsController.updateRoleContext(
           mockReq,
           'rc-1',
-          { role: 'principal' } as any,
+          { role: 'teacher' } as any,
         );
-        expect(result?.role).toBe('principal');
+        expect(result?.role).toBe('teacher');
       } finally {
         mockPrismaService.$queryRaw.mockReset().mockResolvedValue(ownerRows);
       }
@@ -422,7 +420,7 @@ describe('RolesController', () => {
           role: 'teacher',
           organization_id: null,
         },
-        data: { role: 'principal' },
+        data: { role: 'teacher' },
       });
     });
 
@@ -468,6 +466,7 @@ describe('RolesController', () => {
     });
 
     it('passes through an update with no role field (title only)', async () => {
+      asActorRoles('admin');
       mockPrismaService.user_roles.updateMany.mockResolvedValue({ count: 1 });
       mockPrismaService.user_roles.findUnique.mockResolvedValue({ id: 'rc-1' });
       await contextsController.updateRoleContext(mockReq, 'rc-1', {
@@ -497,20 +496,20 @@ describe('RolesController', () => {
       expect(mockPrismaService.user_roles.updateMany).not.toHaveBeenCalled();
     });
 
-    it('rejects demoting the final owner context', async () => {
+    // SEC-F5-REV: an OWNER row no longer donates ceiling on this @Roles(ADMIN)
+    // route, so an owner context cannot be demoted here at all (the final-owner
+    // continuity rule itself is covered by tenant-owner-continuity.guard.spec).
+    it('SEC-F5-REV an OWNER row does not authorize demoting an owner context', async () => {
       mockPrismaService.user_roles.findFirst.mockResolvedValueOnce({
         role: 'owner',
       });
       asActorRoles('owner');
-      mockPrismaService.$queryRaw.mockResolvedValueOnce([
-        { target_is_owner: true, owner_would_remain: false },
-      ]);
 
       await expect(
         contextsController.updateRoleContext(mockReq, 'sole-owner-role', {
           role: 'teacher',
         } as any),
-      ).rejects.toThrow('Assign another owner');
+      ).rejects.toBeInstanceOf(ForbiddenException);
       expect(mockPrismaService.user_roles.updateMany).not.toHaveBeenCalled();
     });
 
@@ -584,36 +583,42 @@ describe('RolesController', () => {
       expect(mockPrismaService.user_roles.deleteMany).not.toHaveBeenCalled();
     });
 
-    it('allows an OWNER to delete an owner role row (governance granter)', async () => {
+    // SEC-F5-REV: /roles/contexts is @Roles(ADMIN); an OWNER row does not
+    // donate revoke ceiling there (governance rows are managed elsewhere).
+    it('SEC-F5-REV an OWNER row does not authorize deleting an owner role row', async () => {
       mockPrismaService.user_roles.findFirst.mockResolvedValueOnce({
         role: 'owner',
         organization_id: null,
       });
-      asActorRoles('owner'); // revoke ceiling for 'owner' -> ok
-      mockPrismaService.$queryRaw.mockResolvedValueOnce([
-        { target_is_owner: true, owner_would_remain: true },
-      ]);
-      mockPrismaService.user_roles.deleteMany.mockResolvedValue({ count: 1 });
-      const result = await contextsController.deleteRoleContext(
-        mockReq,
-        'rc-owner',
-      );
-      expect(result).toEqual({ success: true });
+      asActorRoles('admin', 'owner');
+      await expect(
+        contextsController.deleteRoleContext(mockReq, 'rc-owner'),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(mockPrismaService.user_roles.deleteMany).not.toHaveBeenCalled();
     });
 
-    it('rejects deleting the final owner role context', async () => {
+    it('SEC-F5-REV an ADMIN still deletes a teacher role row', async () => {
+      mockPrismaService.user_roles.findFirst.mockResolvedValueOnce({
+        role: 'teacher',
+        organization_id: null,
+      });
+      asActorRoles('admin');
+      mockPrismaService.user_roles.deleteMany.mockResolvedValue({ count: 1 });
+      await expect(
+        contextsController.deleteRoleContext(mockReq, 'rc-teacher'),
+      ).resolves.toEqual({ success: true });
+    });
+
+    it('SEC-F5-REV an ADMIN cannot delete a sole owner role row', async () => {
       mockPrismaService.user_roles.findFirst.mockResolvedValueOnce({
         role: 'owner',
         organization_id: null,
       });
-      asActorRoles('owner');
-      mockPrismaService.$queryRaw.mockResolvedValueOnce([
-        { target_is_owner: true, owner_would_remain: false },
-      ]);
+      asActorRoles('admin');
 
       await expect(
         contextsController.deleteRoleContext(mockReq, 'sole-owner-role'),
-      ).rejects.toThrow('Assign another owner');
+      ).rejects.toBeInstanceOf(ForbiddenException);
       expect(mockPrismaService.user_roles.deleteMany).not.toHaveBeenCalled();
     });
 

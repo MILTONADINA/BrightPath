@@ -1,8 +1,11 @@
+import { ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { ROLE_CONTEXT_MUTATION_AUTHORIZING_ROLES } from '../onboarding/inviter-authorizing-roles';
 import { assertRoleTargetInTenant } from './role-mutation-policy';
 import {
   resolveActorCapabilityOrganizationScope,
   resolveActorRoleRows,
+  roleRowsAuthorizingCapabilities,
   scopeFromRoleRows,
 } from '../common/organization-scope.helper';
 import {
@@ -52,7 +55,7 @@ export async function listRoleContextsInActorScope(
     prisma,
     tenantId,
     actorUserId,
-    ['admin'],
+    ROLE_CONTEXT_MUTATION_AUTHORIZING_ROLES,
   );
   const rows = await prisma.user_roles.findMany({
     where: { tenant_id: tenantId, ...roleRowWriteScopeWhere(scope) },
@@ -82,7 +85,19 @@ export async function createRoleContextInActorScope(
 ) {
   // tenant_id comes ONLY from the JWT; ignore any body-supplied tenant_id.
   await assertRoleTargetInTenant(prisma, tenantId, data.user_id);
-  const actorRows = await resolveActorRoleRows(prisma, tenantId, actorUserId);
+  // SEC-F5-REV: only the rows whose own role admits POST /roles/contexts
+  // (@Roles ADMIN) donate scope and ceiling. Otherwise ADMIN@A plus a
+  // NULL-organization TEACHER row resolved a tenant-wide scope and filed a
+  // tenant-wide grant on school-A authority.
+  const actorRows = roleRowsAuthorizingCapabilities(
+    await resolveActorRoleRows(prisma, tenantId, actorUserId),
+    ROLE_CONTEXT_MUTATION_AUTHORIZING_ROLES,
+  );
+  if (actorRows.length === 0) {
+    throw new ForbiddenException(
+      'No role row authorizes this organization-scoped operation',
+    );
+  }
   const organizationId = resolveGrantOrganizationId(
     scopeFromRoleRows(actorRows),
     data.organization_id,

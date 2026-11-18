@@ -690,6 +690,9 @@ describe('OwnerService', () => {
         }),
         'owner-1',
         'tenant-1',
+        undefined,
+        // SEC-F5-REV: invite-principal is @Roles(OWNER); only OWNER rows authorize.
+        ['owner'],
       );
     });
 

@@ -52,6 +52,7 @@ export class InstitutionSecondaryCourseRegController {
     return this.secondaryService.getStudentSubjectRegistrations(
       req.user.sub,
       studentId,
+      req.authorizedRoles ?? req.userRoles,
     );
   }
 
@@ -73,7 +74,11 @@ export class InstitutionSecondaryCourseRegController {
     @Request() req: AuthenticatedRequest,
     @Body() data: RegisterSubjectCombinationDto,
   ) {
-    return this.secondaryService.registerSubjectCombination(req.user.sub, data);
+    return this.secondaryService.registerSubjectCombination(
+      req.user.sub,
+      data,
+      req.authorizedRoles ?? req.userRoles,
+    );
   }
 
   @Delete('secondary/course-registrations')

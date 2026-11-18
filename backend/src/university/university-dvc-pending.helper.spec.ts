@@ -1,5 +1,7 @@
 import { dvcPendingPage } from './university-dvc-pending.helper';
 
+const TENANT_WIDE = { tenantWide: true, organizationIds: [] };
+
 describe('DVC pending approval pagination', () => {
   it('reaches pending research beyond the first page with an authoritative total', async () => {
     const prisma = {
@@ -17,10 +19,16 @@ describe('DVC pending approval pagination', () => {
       },
     } as any;
 
-    const result = await dvcPendingPage(prisma, 'tenant-1', 'research', {
-      page: 3,
-      limit: 25,
-    });
+    const result = await dvcPendingPage(
+      prisma,
+      'tenant-1',
+      'research',
+      {
+        page: 3,
+        limit: 25,
+      },
+      TENANT_WIDE,
+    );
 
     expect(result.meta).toEqual({
       page: 3,
@@ -51,10 +59,16 @@ describe('DVC pending approval pagination', () => {
         count: jest.fn().mockResolvedValue(26),
       },
     } as any;
-    const result = await dvcPendingPage(prisma, 'tenant-2', 'thesis', {
-      page: 2,
-      limit: 25,
-    });
+    const result = await dvcPendingPage(
+      prisma,
+      'tenant-2',
+      'thesis',
+      {
+        page: 2,
+        limit: 25,
+      },
+      TENANT_WIDE,
+    );
     expect(result.items[0].id).toBe('t26');
     expect(result.meta.total).toBe(26);
     expect(prisma.thesis_submissions.count).toHaveBeenCalledWith({
@@ -63,5 +77,40 @@ describe('DVC pending approval pagination', () => {
         status: { in: ['pending', 'submitted', 'under_review'] },
       },
     });
+  });
+});
+
+describe('SEC-F8-SIB-6 DVC pending queues are bounded to the caller university', () => {
+  const SCHOOL_A = { tenantWide: false, organizationIds: ['uni-a'] };
+  const learners = { tenant_id: 't1', organization_id: { in: ['uni-a'] } };
+
+  it('SEC-F8-SIB-6 a school-scoped DVC sees only its own learners theses', async () => {
+    const prisma = {
+      thesis_submissions: {
+        findMany: jest.fn().mockResolvedValue([]),
+        count: jest.fn().mockResolvedValue(0),
+      },
+    } as any;
+    await dvcPendingPage(prisma, 't1', 'thesis', {}, SCHOOL_A);
+    expect(
+      prisma.thesis_submissions.findMany.mock.calls[0][0].where.students,
+    ).toEqual(learners);
+    expect(
+      prisma.thesis_submissions.count.mock.calls[0][0].where.students,
+    ).toEqual(learners);
+  });
+
+  it('SEC-F8-SIB-6 a school-scoped DVC sees only its own learners research projects', async () => {
+    const prisma = {
+      research_projects: {
+        findMany: jest.fn().mockResolvedValue([]),
+        count: jest.fn().mockResolvedValue(0),
+      },
+    } as any;
+    await dvcPendingPage(prisma, 't1', 'research', {}, SCHOOL_A);
+    expect(
+      prisma.research_projects.findMany.mock.calls[0][0].where
+        .student_program_enrollments,
+    ).toEqual({ tenant_id: 't1', students: learners });
   });
 });

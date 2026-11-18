@@ -48,24 +48,16 @@ export class StaffCoreService {
     creatorId: string,
     tenantId?: string,
     operationId = '',
+    authorizingRoles?: readonly string[],
   ) {
     assertStaffHireDatePresent(createStaffDto);
-    const context = await provisioning.resolveStaffProvisioningContext(
+    // School scope + role ceiling from the issuing route's own @Roles rows
+    // (SEC-F5-REV), before any invitation needs compensation.
+    const context = await provisioning.resolveAuthorizedStaffProvisioning(
       this.prisma,
-      creatorId,
-      tenantId,
-      createStaffDto.organizationId,
+      { creatorId, tenantId, dto: createStaffDto, authorizingRoles },
     );
     tenantId = context.tenantId;
-
-    // Reject an excessive role before any invitation needs compensation.
-    await provisioning.assertStaffCreatorCanGrant(
-      this.prisma,
-      tenantId,
-      creatorId,
-      createStaffDto.role,
-      context.organizationId,
-    );
 
     const requestedStaffNumber = createStaffDto.staffNumber?.trim() || null;
     const staffNumber = requestedStaffNumber || generateStaffNumber();

@@ -68,7 +68,7 @@ export class GdprService {
    * staff) opens a review case for the school and erases nothing; see
    * gdpr-self-erasure-case.helper.
    */
-  requestSelfDataErasure(userId: string, _reason: string | null, tenantId: string) {
-    return openSelfErasureCase(this.prisma, userId, tenantId);
+  requestSelfDataErasure(userId: string, reason: string | null, tenantId: string) {
+    return openSelfErasureCase(this.prisma, userId, tenantId, reason);
   }
 }

@@ -1,17 +1,12 @@
-import { ForbiddenException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { APP_ROLES, normalizeRole } from '../../auth/app-roles';
-import { LEARNER_ROLES } from '../../auth/role-sets';
-import { validateParentChildAccess } from '../../common/guards/parent-child.guard';
+import { APP_ROLES } from '../../auth/app-roles';
 import {
   type ActorOrganizationScope,
   requiredOrganizationRecordScopeWhere,
   resolveActorCapabilityOrganizationScope,
-  resolveActorRoleRows,
-  scopeCoversOrganization,
-  scopeFromRoleRowsForCapabilities,
 } from '../../common/organization-scope.helper';
 import { PrismaService } from '../../prisma/prisma.service';
+import { assertStudentReachableByActor } from './student-school-access.helper';
 
 /**
  * SEC-F8 / INV-TENANCY-002 (ADR-006 one school per leaf): career-counselling
@@ -93,55 +88,19 @@ export function careerScopeSql(scope: ActorOrganizationScope): Prisma.Sql {
  * themself (STUDENT) or as a live guardian (PARENT). A staff row in another
  * school no longer short-circuits the learner ownership check.
  */
-export async function assertCareerStudentReadable(
+export function assertCareerStudentReadable(
   prisma: PrismaService,
   tenantId: string,
   userId: string,
   studentId: string,
   routeRoles?: readonly string[],
 ): Promise<void> {
-  const canonical = (role: string) => normalizeRole(role) ?? role;
-  const allRows = await resolveActorRoleRows(prisma, tenantId, userId);
-  const admitted = new Set((routeRoles ?? []).map(canonical));
-  // Only the rows that admitted the route count (RolesGuard's filtered set).
-  const rows =
-    admitted.size > 0
-      ? allRows.filter((row) => admitted.has(canonical(row.role)))
-      : allRows;
-  const staffScope = scopeFromRoleRowsForCapabilities(
-    rows,
-    CAREER_STUDENT_READ_STAFF_ROLES,
-  );
-  if (staffScope.tenantWide) return;
-  if (staffScope.organizationIds.length > 0) {
-    const student = await prisma.students.findFirst({
-      where: { id: studentId, tenant_id: tenantId },
-      select: { organization_id: true },
-    });
-    if (
-      student &&
-      scopeCoversOrganization(staffScope, student.organization_id)
-    ) {
-      return;
-    }
-  }
-  const learnerRoles = [
-    ...new Set(
-      rows
-        .map((row) => canonical(row.role))
-        .filter((r) => LEARNER_ROLES.has(r)),
-    ),
-  ];
-  if (learnerRoles.length === 0) {
-    throw new ForbiddenException(
-      'Your role is not scoped to that school; a role row for one school does not authorize another',
-    );
-  }
-  await validateParentChildAccess(
+  return assertStudentReachableByActor(
     prisma,
+    tenantId,
     userId,
     studentId,
-    learnerRoles,
-    tenantId,
+    CAREER_STUDENT_READ_STAFF_ROLES,
+    routeRoles,
   );
 }

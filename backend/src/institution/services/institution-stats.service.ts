@@ -9,6 +9,7 @@ import {
 } from '../../common/active-release-profile';
 import type { InstitutionSchoolLevel } from '../../common/full-platform-coverage-census.catalogue';
 import { assertInstitutionLevelAdmitted } from '../institution-level-admission.helper';
+import { learnerListScopeWhere } from './institution-learner-scope.helper';
 
 /** University-application statuses that count as "awaiting a decision". */
 const PENDING_APPLICATION_STATUSES = [
@@ -60,7 +61,10 @@ export class InstitutionStatsService {
 
   /** Feature 61 FR-003: refuse a non-admitted level before any domain read. */
   private admit(level: InstitutionSchoolLevel): void {
-    assertInstitutionLevelAdmitted(level, admittedLevelsOf(this.profile ?? UNSIGNED_EMPTY_RELEASE_PROFILE));
+    assertInstitutionLevelAdmitted(
+      level,
+      admittedLevelsOf(this.profile ?? UNSIGNED_EMPTY_RELEASE_PROFILE),
+    );
   }
 
   private async tenant(userId: string): Promise<string | null> {
@@ -69,6 +73,11 @@ export class InstitutionStatsService {
       select: { tenant_id: true },
     });
     return u?.tenant_id ?? null;
+  }
+
+  /** SEC-F8-SIB: learner-linked counters cover only the caller's schools. */
+  private learners(tenantId: string, userId: string) {
+    return learnerListScopeWhere(this.prisma, tenantId, userId);
   }
 
   async juniorSecondaryStats(userId: string): Promise<JuniorSecondaryStats> {
@@ -97,12 +106,11 @@ export class InstitutionStatsService {
     const start = new Date(`${todayLocal}T00:00:00.000Z`);
     const end = new Date(start);
     end.setUTCDate(end.getUTCDate() + 1);
+    const scope = await this.learners(tenantId, userId);
     const [totalMilestoneRecords, todayReports] = await Promise.all([
-      this.prisma.child_milestone_progress.count({
-        where: { tenant_id: tenantId },
-      }),
+      this.prisma.child_milestone_progress.count({ where: scope }),
       this.prisma.daily_activity_reports.count({
-        where: { tenant_id: tenantId, report_date: { gte: start, lt: end } },
+        where: { ...scope, report_date: { gte: start, lt: end } },
       }),
     ]);
     return { totalMilestoneRecords, todayReports };
@@ -120,7 +128,7 @@ export class InstitutionStatsService {
         },
       }),
       this.prisma.prefect_board.count({
-        where: { tenant_id: tenantId, is_active: true },
+        where: { ...(await this.learners(tenantId, userId)), is_active: true },
       }),
     ]);
     return { activeHomework, activePrefects };
@@ -133,7 +141,7 @@ export class InstitutionStatsService {
     const [pendingApplications, activeCombinations] = await Promise.all([
       this.prisma.university_applications.count({
         where: {
-          tenant_id: tenantId,
+          ...(await this.learners(tenantId, userId)),
           status: { in: PENDING_APPLICATION_STATUSES },
         },
       }),

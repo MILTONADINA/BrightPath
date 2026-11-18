@@ -17,11 +17,16 @@ export const SCHOOL_IMPORT_AUTHORIZING_ROLES = [
   APP_ROLES.PRINCIPAL,
 ] as const;
 
-/** POST /staff (@Roles ADMIN) and POST /owner/schools/:id/invite-principal (OWNER). */
-export const STAFF_CREATE_AUTHORIZING_ROLES = [
-  APP_ROLES.ADMIN,
-  APP_ROLES.OWNER,
-] as const;
+/**
+ * SEC-F5-REV: one set per staff-creation route, exactly that route's @Roles.
+ * A shared ADMIN+OWNER set let an OWNER row donate ceiling/scope on POST
+ * /staff (@Roles ADMIN) and an ADMIN row on invite-principal (@Roles OWNER).
+ */
+/** POST /staff (@Roles ADMIN). */
+export const STAFF_CREATE_AUTHORIZING_ROLES = [APP_ROLES.ADMIN] as const;
+
+/** POST /owner/schools/:id/invite-principal (@Roles OWNER). */
+export const PRINCIPAL_INVITE_AUTHORIZING_ROLES = [APP_ROLES.OWNER] as const;
 
 /** POST /bulk-import (@Roles ADMIN). */
 export const BULK_IMPORT_AUTHORIZING_ROLES = [APP_ROLES.ADMIN] as const;
@@ -41,14 +46,13 @@ export const INVITATION_REVOKE_AUTHORIZING_ROLES = [
 ] as const;
 
 /**
- * /roles/contexts mutations (@Roles ADMIN). OWNER and PLATFORM_ADMIN rows stay
- * in the set because assertCanGrantRole consults them to permit governance
- * grants; a role below the admin tier never donates scope.
+ * /roles/contexts list and mutations (@Roles ADMIN on every handler) —
+ * SEC-F5-REV: exactly the route set. RolesGuard admits only ADMIN rows
+ * (OWNER/PLATFORM_ADMIN imply nothing), so no other row may donate scope or
+ * ceiling here.
  */
 export const ROLE_CONTEXT_MUTATION_AUTHORIZING_ROLES = [
   APP_ROLES.ADMIN,
-  APP_ROLES.OWNER,
-  APP_ROLES.PLATFORM_ADMIN,
 ] as const;
 
 /** /misc staff import routes (IMPORT_ROLES on MiscStaffImportController). */

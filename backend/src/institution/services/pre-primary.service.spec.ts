@@ -9,6 +9,12 @@ describe('PrePrimaryService', () => {
   let service: PrePrimaryService;
 
   const mockPrismaService = {
+    // SEC-F8-SIB: default caller is tenant-wide staff (role row, no school).
+    user_roles: {
+      findMany: jest
+        .fn()
+        .mockResolvedValue([{ role: 'admin', organization_id: null }]),
+    },
     // getStats' 30-day window resolves the tenant timezone via
     // startOfTenantLocalDay → prisma.tenants.findUnique.
     tenants: {

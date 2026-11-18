@@ -2219,6 +2219,24 @@ node_test_floor 'cross-repo migration DDL contracts' \
 node_test_floor 'cross-repo inbound callback edge functions' \
   scripts/cross-repo-contracts/inbound-provider-callback-edge.test.mjs 6
 [ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo academic-versions--FR-021.cohort-capacity-guard' \
+  scripts/cross-repo-contracts/academic-versions--FR-021.cohort-capacity-guard.test.mjs 4
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo assets--asset-register-cells' \
+  scripts/cross-repo-contracts/assets--asset-register-cells.test.mjs 8
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo domain-persistence--FR-016.decimal-string-contract' \
+  scripts/cross-repo-contracts/domain-persistence--FR-016.decimal-string-contract.test.mjs 8
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo identity--identity-FR-023-FR-016-FR-013-records' \
+  scripts/cross-repo-contracts/identity--identity-FR-023-FR-016-FR-013-records.test.mjs 12
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo institution-rules--institution-rules-sc-004' \
+  scripts/cross-repo-contracts/institution-rules--institution-rules-sc-004.test.mjs 57
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo library--library-offline-boundary' \
+  scripts/cross-repo-contracts/library--library-offline-boundary.test.mjs 3
+[ $? -ne 0 ] && fail=1
 
 # Feature 80 supply-chain gates [75]-[81]. Every scanner below proves a
 # non-empty population per target and none ends in a concealed success: a

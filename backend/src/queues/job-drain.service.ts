@@ -10,6 +10,7 @@ import { ImportProcessor } from './processors/import.processor';
 import { JobReaperService } from './job-reaper.service';
 import { SentryService } from '../common/monitoring/sentry.service';
 import { reportPermanentFailure } from './job-failure-reporter';
+import { deadLetterData, retryBudgetExhausted } from './job-dead-letter.helper';
 import { persistJobCompletion } from './job-completion';
 import {
   dispatchExternalDeliveryOnce,
@@ -189,10 +190,8 @@ export class JobDrainService {
       return false;
     }
     await fencedJobUpdate(this.prisma, job, {
-      status: 'failed',
-      attempts,
-      last_error: error,
-      ...RELEASED_LEASE,
+      ...(retryBudgetExhausted(attempts, max, !!policy) ? deadLetterData('MAX_ATTEMPTS_EXHAUSTED') : { status: 'failed' }),
+      attempts, last_error: error, ...RELEASED_LEASE,
     });
     reportPermanentFailure(this.logger, this.sentry, { ...job, attempts }, error);
     return true;

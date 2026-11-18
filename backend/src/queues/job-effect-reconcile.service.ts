@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { deadLetterData } from './job-dead-letter.helper';
 import {
   operationPolicyFor,
   type JobEffectReconciler,
@@ -97,7 +98,7 @@ export class JobEffectReconcileService {
       where,
       data: retry
         ? { status: 'pending', effect_state: 'none', run_after: new Date(), updated_at: new Date() }
-        : { status: 'failed', effect_state: 'reconciled', last_error: 'JOB.EFFECT.NOT_APPLIED', updated_at: new Date() },
+        : { ...deadLetterData('EFFECT_NOT_APPLIED_EXHAUSTED'), effect_state: 'reconciled', last_error: 'JOB.EFFECT.NOT_APPLIED', updated_at: new Date() },
     });
     if (retry) out.retried++;
     else out.failed++;

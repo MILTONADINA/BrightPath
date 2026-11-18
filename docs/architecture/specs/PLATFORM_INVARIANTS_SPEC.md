@@ -13449,6 +13449,18 @@ ci-local-gates receipt blocks Tier A.
 
 **Enforced by:** `supabase/migrations/tests/scale_trigram_search_indexes.test.mjs` (SCALE-3-trgm, plan assertions over 20 000 synthetic rows) and gate `[5]` of `scripts/ci-local-gates.sh` (top-level `take` on every `findMany`).
 
+### INV-SCALE-003 — A retried job MUST back off with full jitter, and a job that exhausts its retry budget MUST enter a listed dead-letter state
+
+**Applies to:** `backend/src/queues/` (drain, lease reaper, effect reconciler, queue status), `backend/src/communication/email/email-retry.util.ts`, `public.job_queue`.
+
+**Normative:** Every retry delay MUST be drawn uniformly from `[0, ceiling)` where the ceiling is the declared schedule for that attempt (full jitter); a deterministic delay is forbidden because jobs that failed together then retry together. A job whose attempts reach its retry budget (`max_attempts`, narrowed by its operation policy) MUST be stamped `dead_lettered_at` with a closed `dead_letter_reason`, in the same write that marks it `failed`, on every path that can exhaust the budget (drain, lease reaper, effect reconciler); a permanent non-retryable failure, a dispatching (indeterminate) job and a cancelled schedule run MUST NOT be dead-lettered. The database MUST refuse the dead-letter columns on any non-`failed` row or with an open reason. The queue status read MUST list dead letters newest first, at most 100, under the caller's capability-derived tenant/school scope, and never to a control-plane-only caller.
+
+**Falsified by:** two jobs failing at one instant receiving the same retry time from a schedule; an exhausted job left `failed` with `dead_lettered_at` NULL; a dead-letter stamp on a pending, dispatching or cancelled job; a dead-letter listing without the scope predicate or above 100 rows.
+
+**Why:** Scaling audit 2026-11-18 (matrix n94, n107, n108): retry schedules were deterministic (synchronised retry storms against a recovering provider), and a job that exhausted max_attempts was indistinguishable from any other failure and listed nowhere as such.
+
+**Enforced by:** `backend/src/queues/scale-job-backoff-jitter.spec.ts` (SCALE-4-jitter-*), `backend/src/queues/scale-job-dead-letter.pglite.spec.ts` (SCALE-4-dead-letter-reaper and -shape, the reaper's exact SQL over PGlite with migration `20261118151000_scale_job_queue_dead_letter.sql`), `backend/src/queues/job-drain.service.spec.ts` (SCALE-4-dead-letter) and `backend/src/queues/queue-status.service.spec.ts` (SCALE-4-dead-letter-listing).
+
 ## Enforcement debt
 
 Clauses marked `UNENFORCED` are found by detection agents each round rather than

@@ -2,6 +2,7 @@ import { ForbiddenException, Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { JOBS_CAPABILITIES } from '../common/capabilities/workflow-files-offline-jobs.capabilities';
 import { redactFailedJob } from './queue-public-error.helper';
+import { DEAD_LETTER_LIST_MAX } from './job-dead-letter.helper';
 import {
   holdsGlobalJobsCapability,
   resolveJobsCapabilityScope,
@@ -26,6 +27,10 @@ export interface QueueStatus {
   failed: number;
   blocked: number;
   recentFailures: FailedJobSummary[];
+  /** SCALE-4: jobs whose retry budget is exhausted (dead-letter state). */
+  deadLettered: number;
+  /** Newest dead letters in scope, at most DEAD_LETTER_LIST_MAX; empty for control-plane. */
+  recentDeadLetters: FailedJobSummary[];
 }
 
 /**
@@ -41,6 +46,15 @@ export interface QueueStatusScope {
 }
 
 type FailedJobRow = Omit<FailedJobSummary, 'error_code'>;
+
+const FAILED_JOB_SELECT = {
+  id: true,
+  queue: true,
+  name: true,
+  attempts: true,
+  last_error: true,
+  updated_at: true,
+} as const;
 
 interface ResolvedScope {
   where: { tenant_id?: string; organization_id?: { in: string[] } };
@@ -75,7 +89,8 @@ export class QueueStatusService {
     const count = (status: string) =>
       this.prisma.job_queue.count({ where: { ...where, status } });
 
-    const [pending, processing, failed, blocked, recent] = await Promise.all([
+    const take = Math.min(Math.max(failureLimit, 1), DEAD_LETTER_LIST_MAX);
+    const [pending, processing, failed, blocked, recent, deadLettered, dead] = await Promise.all([
       count('pending'),
       count('processing'),
       count('failed'),
@@ -85,15 +100,17 @@ export class QueueStatusService {
         : this.prisma.job_queue.findMany({
             where: { ...where, status: 'failed' },
             orderBy: { updated_at: 'desc' },
-            take: Math.min(Math.max(failureLimit, 1), 100),
-            select: {
-              id: true,
-              queue: true,
-              name: true,
-              attempts: true,
-              last_error: true,
-              updated_at: true,
-            },
+            take,
+            select: FAILED_JOB_SELECT,
+          }),
+      this.prisma.job_queue.count({ where: { ...where, dead_lettered_at: { not: null } } }),
+      controlPlaneOnly
+        ? Promise.resolve([] as FailedJobRow[])
+        : this.prisma.job_queue.findMany({
+            where: { ...where, dead_lettered_at: { not: null } },
+            orderBy: [{ dead_lettered_at: 'desc' }, { id: 'desc' }],
+            take,
+            select: FAILED_JOB_SELECT,
           }),
     ]);
 
@@ -103,6 +120,8 @@ export class QueueStatusService {
       failed,
       blocked,
       recentFailures: recent.map(redactFailedJob),
+      deadLettered,
+      recentDeadLetters: dead.map(redactFailedJob),
     };
   }
 

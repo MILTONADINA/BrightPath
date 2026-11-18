@@ -8754,6 +8754,8 @@ model job_queue {
   gate_state       String?
   actor_user_id    String?   @db.Uuid
   schedule_run_id  String?   @db.Uuid
+  dead_lettered_at   DateTime? @db.Timestamptz(6)
+  dead_letter_reason String?   @db.VarChar(64)
   @@index([tenant_id, organization_id, status], map: "idx_job_queue_tenant_org_status")
 
   @@index([status, run_after], map: "idx_job_queue_status_run_after")

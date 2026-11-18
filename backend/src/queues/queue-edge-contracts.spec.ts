@@ -37,10 +37,11 @@ describe('queue durable-result edge contracts', () => {
     ).toThrow('Completed import job has an invalid entity type');
   });
 
-  it('uses the documented email and SMS retry schedules', () => {
+  it('uses the documented email and SMS retry schedules (as the full-jitter ceiling)', () => {
     jest.spyOn(Date, 'now').mockReturnValue(1_000_000);
-    expect(nextRunAfter(QUEUE_NAMES.EMAIL, 3).getTime()).toBe(1_008_000);
-    expect(nextRunAfter(QUEUE_NAMES.SMS, 9).getTime()).toBe(1_005_000);
+    const top = () => 1;
+    expect(nextRunAfter(QUEUE_NAMES.EMAIL, 3, top).getTime()).toBe(1_008_000);
+    expect(nextRunAfter(QUEUE_NAMES.SMS, 9, top).getTime()).toBe(1_005_000);
     jest.restoreAllMocks();
   });
 

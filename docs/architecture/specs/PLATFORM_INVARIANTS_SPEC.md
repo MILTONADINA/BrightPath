@@ -96,6 +96,7 @@ for the clause, and the clause cites the test.
 | Structure     | `INV-STRUCT`   | the shape of the codebase itself              |
 | Security      | `INV-SEC`      | secrets, headers, guards                      |
 | Verification  | `INV-VERIFY`   | the integrity of the checks themselves        |
+| Scale         | `INV-SCALE`    | capacity of the shared request path under load |
 
 ---
 
@@ -13421,6 +13422,20 @@ ci-local-gates receipt blocks Tier A.
 **Why:** Feature 11 keeps country, journey and device assumptions falsifiable until a representative cohort supports them. There is no write endpoint for these records. Without a gate, a broken or identifying record, or a proposal labelled enabled, could sit in the tree and be cited as if it had been checked.
 
 **Enforced by:** gate `[82]` of `scripts/ci-local-gates.sh`, which runs the country-profiles evidence-records CLI against `docs/product/country-evidence/` and fails when the runner exits non-zero; the runner's behaviour is proved by `backend/src/common/country-profiles/FR-001.evidence-records.cli.spec.ts`, `backend/src/common/country-profiles/FR-002.evidence-records.cli.spec.ts`, `backend/src/common/country-profiles/FR-003.evidence-records.cli.spec.ts`, `backend/src/common/country-profiles/US-11.1.evidence-records.cli.spec.ts`.
+
+## INV-SCALE — capacity of the shared request path under load
+
+### INV-SCALE-001 — A signed-in request MUST NOT exceed its measured authorization query ceiling, and duplicates MUST be removed only by request-scoped memoisation
+
+**Applies to:** backend global and controller guard chain (`MustChangePasswordGuard`, `MfaPolicyGuard`, `SupabaseStrategy`, `SchoolCapabilityGuard`, `backend/src/auth/request-authorization-snapshot.helper.ts`, `backend/src/auth/role-grants/role-grant.resolver.ts`).
+
+**Normative:** One representative signed-in FIRST_SCHOOL_PORTAL_V1 request MUST issue no more Prisma operations through the guard chain than the measured ceiling pinned in `backend/src/auth/scale-request-query-count.spec.ts`. The same row MUST NOT be read twice in one request. A duplicate MAY be removed only by memoisation whose lifetime is the one request (the request object or one snapshot build); positive authorization state MUST NOT be cached across requests, so a revocation committed between two requests MUST deny the second (OWNER-RELEASE-001 item 5). Lowering the ceiling is expected when a duplicate is removed; raising it requires a recorded measurement and reason.
+
+**Falsified by:** a new per-request read that moves the count above the ceiling; the subject's `public_users` row or `profiles` row read twice in one request; a cross-request cache of grants, snapshots or session liveness that lets a revoked grant authorize the next request.
+
+**Why:** Scaling audit 2026-11-18: the chain read `public_users` twice per request (snapshot `user` and `revoked` sources) and `user_sessions` twice (strategy pre-scope check after the snapshot already answered a superset). Measured 17 → 15 operations per request.
+
+**Enforced by:** `backend/src/auth/scale-request-query-count.spec.ts` (SCALE-1-count, SCALE-1-no-duplicate-row-read, SCALE-1-no-cross-request-cache, SCALE-1-pre-scope-reuse).
 
 ## Enforcement debt
 

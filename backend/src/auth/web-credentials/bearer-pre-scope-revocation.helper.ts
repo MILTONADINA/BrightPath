@@ -31,6 +31,13 @@ export interface ProviderSessionLiveness {
 export const DISABLED_PROVIDER_SESSION_LIVENESS: ProviderSessionLiveness =
   Object.freeze({ check: async () => 'UNKNOWN' as const });
 
+/** The revocation answer of a snapshot already taken for this same request. */
+export interface SameRequestRevocation {
+  readonly subjectId: string;
+  readonly sessionId: string | null;
+  readonly sessionRevoked: boolean;
+}
+
 const revokedDenial = () =>
   new UnauthorizedException(
     'This session has been signed out. Please sign in again.',
@@ -40,6 +47,7 @@ export async function assertBearerSessionLiveBeforeScope(
   prisma: PrismaService,
   payload: Record<string, unknown>,
   liveness: ProviderSessionLiveness = DISABLED_PROVIDER_SESSION_LIVENESS,
+  sameRequest?: SameRequestRevocation,
 ): Promise<void> {
   const userId = typeof payload.sub === 'string' ? payload.sub : '';
   if (!userId)
@@ -50,7 +58,15 @@ export async function assertBearerSessionLiveBeforeScope(
   let provider: ProviderSessionState;
   try {
     // No tenant argument: only identity-wide and exact-session signals here.
-    revoked = await isSessionRevoked(prisma, userId, sessionId, iat, null);
+    // SCALE-1 (INV-SCALE-001): when THIS request already took its snapshot for
+    // this exact subject and session, its revocation read (identity-wide,
+    // exact-session AND tenant cutoffs) is a superset of this one, so it is
+    // reused instead of reading user_sessions twice in one request. Any other
+    // case reads live state; nothing is reused across requests.
+    revoked =
+      sameRequest && sameRequest.subjectId === userId && sameRequest.sessionId === sessionId
+        ? sameRequest.sessionRevoked
+        : await isSessionRevoked(prisma, userId, sessionId, iat, null);
     provider = revoked ? 'UNKNOWN' : await liveness.check(userId, sessionId);
   } catch {
     // Fail closed without echoing storage or provider detail.

@@ -16,6 +16,7 @@ import {
   buildRequestAuthorizationSnapshot,
   carrySnapshot,
   DISABLED_PROFILE_STATUSES,
+  isRequestSnapshot,
   type RequestAuthorizationSnapshot,
   requestAuthorizationSnapshot,
   type SnapshotPrincipal,
@@ -24,6 +25,7 @@ import {
 import { resolveLockoutPolicy } from '../security/lockout-policy.helper';
 import { assertBearerSessionLiveBeforeScope } from './web-credentials/bearer-pre-scope-revocation.helper';
 import type { Request } from 'express';
+import { readSnapshot } from '../auth-ceremonies/authorization-snapshot.helper';
 import {
   supabaseTokenSettings,
   verifyBffProviderToken,
@@ -115,7 +117,13 @@ export class SupabaseStrategy extends PassportStrategy(
     // Feature 42 FR-003: a revoked device session or identity-wide logout-all
     // is denied BEFORE any business scope (profile, tenant, role) is read.
     // The tenant-scoped cutoff is still checked below once the tenant is known.
-    await assertBearerSessionLiveBeforeScope(this.prisma, payload);
+    const taken = request ? readSnapshot(request) : undefined;
+    await assertBearerSessionLiveBeforeScope(
+      this.prisma,
+      payload,
+      undefined,
+      isRequestSnapshot(taken) ? taken : undefined,
+    );
 
     // FR-014: account, tenant and session state come from the request's ONE
     // immutable authorization snapshot (built here from the payload just

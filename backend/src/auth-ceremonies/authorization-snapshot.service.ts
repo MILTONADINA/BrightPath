@@ -34,6 +34,22 @@ export function tenantStateFromRow(row: {
   };
 }
 
+/** public_users fields both `user` and `revoked` derive from (one row read). */
+export const SNAPSHOT_USER_SELECT = { status: true, deleted_at: true, tenant_id: true } as const;
+
+type SnapshotUserRow = { status: string; deleted_at: Date | null; tenant_id: string | null };
+
+/** Source `user` answer from one public_users row. */
+export function snapshotUserFromRow(row: SnapshotUserRow | null) {
+  if (!row) return null;
+  return { active: row.status === 'active' && row.deleted_at === null, tenantId: row.tenant_id };
+}
+
+/** Source `revoked` answer from the same public_users row. */
+export function snapshotRevokedFromRow(row: { status: string } | null): boolean {
+  return !row || REVOKED_STATUSES.has(row.status);
+}
+
 /**
  * Live Prisma-backed sources for the FR-014 snapshot. Every read is keyed by
  * the authenticated subject and the tenant derived from that subject's live
@@ -50,13 +66,9 @@ export class AuthorizationSnapshotService implements AuthorizationSources {
   async user(subjectId: string) {
     const row = await this.prisma.public_users.findFirst({
       where: { id: subjectId },
-      select: { status: true, deleted_at: true, tenant_id: true },
+      select: SNAPSHOT_USER_SELECT,
     });
-    if (!row) return null;
-    return {
-      active: row.status === 'active' && row.deleted_at === null,
-      tenantId: row.tenant_id,
-    };
+    return snapshotUserFromRow(row as SnapshotUserRow | null);
   }
 
   async tenant(tenantId: string) {
@@ -76,7 +88,7 @@ export class AuthorizationSnapshotService implements AuthorizationSources {
       where: { id: subjectId },
       select: { status: true },
     });
-    return !row || REVOKED_STATUSES.has(row.status);
+    return snapshotRevokedFromRow(row);
   }
 
   /**

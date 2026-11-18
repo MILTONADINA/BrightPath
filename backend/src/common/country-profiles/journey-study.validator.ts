@@ -119,7 +119,11 @@ const IDENTIFYING_FIELD_NAMES: readonly string[] = Object.freeze([
 ]);
 
 const PSEUDONYM_PATTERN = /^[A-Z]{1,4}-?\d{1,6}$/;
-const EMAIL_PATTERN = /[^\s@]+@[^\s@]+\.[^\s@]+/;
+// Unanchored test with the same accept set as /[^\s@]+@[^\s@]+\.[^\s@]+/:
+// one local character before `@` suffices, and the domain's first dot after
+// its first character is the only split tried, so it runs in linear time
+// (SEC-F21 sibling, CWE-1333).
+export const EMAIL_PATTERN = /[^\s@]@[^\s@][^\s@.]*\.[^\s@]/;
 /**
  * Nine or more digits, optionally `+`-prefixed and space/dash/dot separated
  * (shortest African national significant numbers plus trunk prefix). Eight

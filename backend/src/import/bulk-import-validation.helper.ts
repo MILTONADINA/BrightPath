@@ -13,6 +13,14 @@ const REQUIRED = {
   students: ['full_name', 'admission_number', 'date_of_birth', 'gender'],
   staff: ['full_name', 'role', 'email', 'date_of_birth', 'gender', 'phone'],
 } as const;
+/**
+ * Accepts exactly what `/^[^\s@]+@[^\s@]+\.[^\s@]+$/` accepts, in linear time
+ * (SEC-F21, CWE-1333). In that form the domain class also matches `.`, so a
+ * long dotted value with no match backtracks quadratically. Here the domain's
+ * first character is any non-space, non-`@` character and `[^\s@.]*` stops at
+ * the first dot after it, so only one split is ever tried.
+ */
+export const BULK_IMPORT_EMAIL = /^[^\s@]+@[^\s@][^\s@.]*\.[^\s@]+$/;
 const VALID = {
   students: new Set([
     'full_name',
@@ -247,7 +255,7 @@ export function validateAndPrepareBulkImport(
     }
     if (
       present(row.email) &&
-      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(row.email).trim())
+      !BULK_IMPORT_EMAIL.test(String(row.email).trim())
     ) {
       fail({
         row: sourceRow,

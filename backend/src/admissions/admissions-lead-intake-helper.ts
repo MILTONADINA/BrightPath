@@ -39,7 +39,11 @@ function hasControlOrMarkup(value: string): boolean {
   return false;
 }
 
-const EMAIL = /^[^\s@]{1,64}@[^\s@]+\.[^\s@]+$/;
+// The domain's first character is any non-space, non-`@` character and
+// `[^\s@.]*` stops at the first dot after it, so this accepts what
+// /^[^\s@]{1,64}@[^\s@]+\.[^\s@]+$/ accepts without its quadratic
+// backtracking on a long dotted value (CWE-1333, SEC-F21 sibling).
+const EMAIL = /^[^\s@]{1,64}@[^\s@][^\s@.]*\.[^\s@]+$/;
 const NUMBER = /^\+?[0-9]{7,15}$/;
 
 /** Trimmed single-spaced name, or null when it is empty or carries control or markup characters. */

@@ -75,7 +75,9 @@ const ALWAYS_FATAL_REFUSALS: ReadonlySet<string> = new Set([
 ]);
 
 const ID_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const EMAIL_SHAPE = /[^\s@]+@[^\s@]+\.[^\s@]+/;
+// Same accept set as /[^\s@]+@[^\s@]+\.[^\s@]+/ in linear time; see
+// journey-study.validator.ts (SEC-F21 sibling, CWE-1333).
+export const EMAIL_SHAPE = /[^\s@]@[^\s@][^\s@.]*\.[^\s@]/;
 /** Nine or more digits, as in journey-study.validator (ISO dates excluded). */
 const PHONE_SHAPE = /(?:\+|\b)\d(?:[\s.\-()]*\d){8,}/;
 

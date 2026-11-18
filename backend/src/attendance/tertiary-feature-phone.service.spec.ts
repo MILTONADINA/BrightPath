@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client';
 import { TertiaryFeaturePhoneService } from './tertiary-feature-phone.service';
 import type {
   FeaturePhoneProviderAdapter,
@@ -66,6 +67,20 @@ describe('FR-009 / US-86.8 SMS and USSD check-in are distinct from native roster
     const service = new TertiaryFeaturePhoneService(asPrisma(prisma), [sandbox()]);
     await expect(service.receive('sandbox', {}, dto)).resolves.toEqual({ admitted: false, creates_presence: false });
     expect(prisma.feature_phone_checkins.create).not.toHaveBeenCalled();
+  });
+
+  it('replays a concurrent duplicate of the same provider message', async () => {
+    prisma.feature_phone_checkins.create.mockRejectedValue(
+      new Prisma.PrismaClientKnownRequestError('dup', { code: 'P2002', clientVersion: 'test' }),
+    );
+    const service = new TertiaryFeaturePhoneService(asPrisma(prisma), [sandbox()]);
+    await expect(service.receive('sandbox', {}, dto)).resolves.toEqual({ admitted: false, creates_presence: false });
+  });
+
+  it('rethrows a check-in write that is not a unique violation', async () => {
+    prisma.feature_phone_checkins.create.mockRejectedValue(new Error('db down'));
+    const service = new TertiaryFeaturePhoneService(asPrisma(prisma), [sandbox()]);
+    await expect(service.receive('sandbox', {}, dto)).rejects.toThrow('db down');
   });
 
   it('FR-009 an unauthenticated webhook is the disabled response (no existence leak)', async () => {

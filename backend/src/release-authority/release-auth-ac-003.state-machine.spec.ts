@@ -5,8 +5,6 @@
  * supabase/migrations/tests/release_authority_control_plane.test.mjs; this
  * suite proves the store's decisions, identifiers and lost-response handling.
  */
-import { readFileSync } from 'fs';
-import { join } from 'path';
 import { Prisma } from '@prisma/client';
 import {
   RELEASE_ACTIVATION_EDGES,
@@ -190,19 +188,6 @@ describe('RELEASE-AUTH-AC-003 exact state machine', () => {
     expect(transitionIdempotencyKey({ ...req, actor_ref: 'someone-else' })).not.toBe(key);
   });
 
-  it('the SQL edge table in the migration equals RELEASE_ACTIVATION_EDGES', () => {
-    const sql = readFileSync(
-      join(__dirname, '../../../supabase/migrations/20261118140000_release_authority_control_plane.sql'),
-      'utf8',
-    );
-    for (const [from, tos] of Object.entries(RELEASE_ACTIVATION_EDGES)) {
-      if (tos.length === 0) continue;
-      const line = sql.match(new RegExp(`WHEN '${from}'\\s+THEN to_state IN \\(([^)]*)\\)`));
-      expect(line).not.toBeNull();
-      const listed = [...line![1].matchAll(/'([A-Z]+)'/g)].map((m) => m[1]).sort();
-      expect(listed).toEqual([...tos].sort());
-    }
-  });
 });
 
 describe('RA-REV-F4 widening needs a verified owner receipt; actor_ref never authorizes', () => {

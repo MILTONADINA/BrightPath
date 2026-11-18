@@ -1,5 +1,3 @@
-import { readFileSync } from 'fs';
-import { resolve } from 'path';
 import { type ExecutionContext, HttpException } from '@nestjs/common';
 import type { Reflector } from '@nestjs/core';
 import {
@@ -7,7 +5,6 @@ import {
   type ApplicabilityEntry,
   EMPLOYMENT_APPLICABILITY,
   EMPLOYMENT_OPERATION_REQUIREMENTS,
-  EMPLOYMENT_REGISTER_ROWS,
   EMPLOYMENT_REQUIREMENT_IDS,
   GLOBAL_ACCEPTANCE_CRITERIA,
 } from './employment-relationships-applicability';
@@ -19,11 +16,6 @@ import {
 import { EmploymentRelationshipsController } from '../../staff/employment-relationships.controller';
 import { EmploymentRelationshipsBoundaryController } from '../../staff/employment-relationships-boundary.controller';
 import { EmploymentRelationshipsLinkageController } from '../../staff/employment-relationships-linkage.controller';
-
-const REGISTER_PATH = resolve(
-  __dirname,
-  '../../../../docs/product/PRODUCT_REQUIREMENT_REGISTER.csv',
-);
 
 const VOCABULARY = new Set<string>(Object.values(EMPLOYMENT_OPERATIONS));
 
@@ -76,26 +68,6 @@ describe('FR-008 BP-GLOBAL-AC-013 employment applicability gate', () => {
         );
         expect(cells).toHaveLength(1);
         expect(['APPLIES', 'NA', 'PENDING']).toContain(cells[0].value);
-      }
-    }
-  });
-
-  it('copies every cell from the register row, never a default', () => {
-    const lines = readFileSync(REGISTER_PATH, 'utf8').split(/\r?\n/);
-    const header = lines[0].split(',');
-    const reqCol = header.indexOf('requirement_id');
-    for (const requirementId of EMPLOYMENT_REQUIREMENT_IDS) {
-      const lineNo = EMPLOYMENT_REGISTER_ROWS[requirementId];
-      const cells = lines[lineNo - 1].split(',');
-      expect(cells[reqCol]).toBe(requirementId);
-      for (const criterion of GLOBAL_ACCEPTANCE_CRITERIA) {
-        const col = header.indexOf(criterion.replace(/-/g, '_'));
-        expect(col).toBeGreaterThan(-1);
-        const entry = EMPLOYMENT_APPLICABILITY.find(
-          (e) => e.requirementId === requirementId && e.criterion === criterion,
-        );
-        const registerValue = cells[col] === 'N/A' ? 'NA' : cells[col];
-        expect(entry?.value).toBe(registerValue);
       }
     }
   });

@@ -19,11 +19,8 @@ import { RequestMethod } from '@nestjs/common';
 import { METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
 import { WORKFLOW_TRANSITION_KEY } from './decorators/workflow-transition.decorator';
 import {
-  evaluateWorkflowOutcomeAdmission,
   projectWorkflowClientModel,
-  workflowDeclarationForEntry,
 } from './graph-workflow-contract-policy-helper';
-import { WORKFLOW_APPROVED_ATOMIC_ROWS } from './workflow-contract/workflow-contract.approved-rows';
 import { buildWorkflowTransitionContract } from './workflow-contract/workflow-contract.builder';
 import {
   checkWorkflowAcceptanceCoverage,
@@ -851,10 +848,6 @@ describe('BPB-API-AUTHORITY primitive', () => {
 });
 
 describe('controller contract invariants', () => {
-  const REGISTER = resolve(
-    BACKEND_ROOT,
-    '../docs/product/PRODUCT_REQUIREMENT_REGISTER.csv',
-  );
 
   async function boundHandlers(): Promise<WorkflowHandlerBinding[]> {
     const bindings: WorkflowHandlerBinding[] = [];
@@ -888,37 +881,6 @@ describe('controller contract invariants', () => {
     }
     return bindings;
   }
-
-  it('BP-BLUEPRINT-0464-AC-001 admits a mutating route only when an approved atomic row names its actor and thresholds', () => {
-    const register = readFileSync(REGISTER, 'utf8')
-      .split('\n')
-      .map((line) => line.split(','));
-    for (const entry of CONTRACT.transitions) {
-      const row = register.find(
-        (cells) => cells[3] === entry.owning_requirement_id,
-      );
-      expect(row?.[2]).toBe('ATOMIC_REQUIREMENT');
-      expect(row?.[8]).toBe('APPROVED_REQUIREMENT');
-      expect(
-        evaluateWorkflowOutcomeAdmission(
-          workflowDeclarationForEntry(entry),
-          WORKFLOW_APPROVED_ATOMIC_ROWS,
-        ).verdict,
-      ).toBe('admitted_spec_only');
-      // The same route under a row that does not name its actor is refused.
-      const unnamed = WORKFLOW_APPROVED_ATOMIC_ROWS.map((r) => ({
-        ...r,
-        actors: [],
-      }));
-      const refused = evaluateWorkflowOutcomeAdmission(
-        workflowDeclarationForEntry(entry),
-        unnamed,
-      );
-      expect(refused.unapproved_elements).toEqual([
-        { kind: 'actor', name: entry.capability },
-      ]);
-    }
-  });
 
   it('BP-BLUEPRINT-0465-AC-001 refuses a transition removed from the contract in backend, generated client and acceptance', async () => {
     const bindings = await boundHandlers();

@@ -24,6 +24,7 @@
     "generated/**/*",
     "dist/**/*",
     "**/*.spec.ts",
+    "**/*.repo-contract.test.ts",
     "scripts/**/*",
     "verify_*.ts"
   ]

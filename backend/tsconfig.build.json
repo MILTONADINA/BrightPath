@@ -5,6 +5,7 @@
     "test",
     "dist",
     "**/*spec.ts",
+    "**/*.repo-contract.test.ts",
     "**/*.spec-helper.ts",
     "src/**/testing/**",
     "**/*fixture.ts",

@@ -19,6 +19,10 @@ import {
   UpdateUniversityApplicationDto,
 } from '../dto/institution.dto';
 import { createOrReturnByClientId } from './client-idempotency.helper';
+import {
+  resolveCareerStaffScope as staffScopeFor,
+  studentSchoolScopeWhere as staffSchoolWhere,
+} from './secondary-career-scope.helper';
 
 @Injectable()
 export class SecondaryUniversityService {
@@ -51,9 +55,14 @@ export class SecondaryUniversityService {
       );
     }
 
-    const where: Prisma.university_applicationsWhereInput = {
-      tenant_id: tenantId,
-    };
+    // SEC-F8 sibling: staff see only their own schools' applicants (ADR-006).
+    const where: Prisma.university_applicationsWhereInput =
+      isParentOrStudentOnly(roles)
+        ? { tenant_id: tenantId }
+        : staffSchoolWhere(
+            tenantId,
+            await staffScopeFor(this.prisma, tenantId, userId),
+          );
     if (studentId) where.student_id = studentId;
     if (status && status !== 'All') where.status = status;
 

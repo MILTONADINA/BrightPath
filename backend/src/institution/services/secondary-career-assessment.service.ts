@@ -1,10 +1,12 @@
 import { Injectable, ForbiddenException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
-import { assertStudentOwned } from './institution-student-guard';
-import { validateParentChildAccess } from '../../common/guards/parent-child.guard';
-import { resolveRestrictedRoles } from './secondary-university-idor-guard';
+import { assertStudentInSchoolScope } from '../../counseling/counseling.helpers';
 import { CreateCareerAssessmentDto } from '../dto/institution.dto';
+import {
+  assertCareerStudentReadable,
+  resolveCareerStaffScope,
+} from './secondary-career-scope.helper';
 
 /**
  * Per-student career-assessment read/write, split out of
@@ -29,19 +31,13 @@ export class SecondaryCareerAssessmentService {
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
 
     // Horizontal IDOR guard: a STUDENT/PARENT may only read their own / their
-    // child's assessments. Staff short-circuit inside the helper.
-    const roles = await resolveRestrictedRoles(
+    // child's assessments; staff only a learner in their own school (SEC-F8).
+    await assertCareerStudentReadable(
       this.prisma,
-      userId,
       profile.tenant_id,
-      rolesOverride,
-    );
-    await validateParentChildAccess(
-      this.prisma,
       userId,
       studentId,
-      roles,
-      profile.tenant_id,
+      rolesOverride,
     );
 
     return this.prisma.career_assessments.findMany({
@@ -59,9 +55,14 @@ export class SecondaryCareerAssessmentService {
       where: { id: userId },
     });
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
-    // Staff-only route (@Roles(ADMIN, TEACHER)): a tenant-membership FK check on
-    // the client student_id is sufficient — no caller-self scope needed.
-    await assertStudentOwned(this.prisma, data.student_id, profile.tenant_id);
+    // Staff-only route: the client student_id must be in the tenant AND in a
+    // school the route-authorizing staff row covers (SEC-F8, ADR-006).
+    await assertStudentInSchoolScope(
+      this.prisma,
+      profile.tenant_id,
+      data.student_id,
+      await resolveCareerStaffScope(this.prisma, profile.tenant_id, userId),
+    );
 
     // assessed_by is a FK to staff (NOT profiles): resolve the caller's staff
     // row in-tenant and stamp it server-side. Leave null when the counselor has

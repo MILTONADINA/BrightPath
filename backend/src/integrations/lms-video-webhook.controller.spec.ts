@@ -15,6 +15,7 @@ import {
   sandboxCallbackMac,
 } from './lms-video-webhook.helper';
 import { participantKey } from '../lms/video/lms-video-join.helper';
+import { LMS_OPERATION } from '../lms/lms-provenance-operations';
 
 const TENANT = '11111111-1111-4111-8111-111111111111';
 const SCHOOL = '22222222-2222-4222-8222-222222222222';
@@ -258,9 +259,11 @@ describe('LmsVideoWebhookController FR-003', () => {
     await t.controller.receive(ACCOUNT_REF, signed(event({ chat: 'hello', device: 'ios', ip: '1.2.3.4', display_name: 'Ama' })).req);
     const stored = t.evidence[0];
     expect(Object.keys(stored).sort()).toEqual([
-      'correlation_state', 'event_kind', 'id', 'occurred_at', 'organization_id',
+      // operation_id is server-side provenance (FR-004), never a provider field.
+      'correlation_state', 'event_kind', 'id', 'occurred_at', 'operation_id', 'organization_id',
       'participant_user_id', 'provider_event_id', 'session_id', 'tenant_id',
     ]);
+    expect(stored.operation_id).toBe(LMS_OPERATION.videoParticipationRecord);
     expect(stored.participant_user_id).toBe(LEARNER);
   });
 

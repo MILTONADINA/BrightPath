@@ -1556,7 +1556,7 @@ describe('BPB-LMS-VIDEO-PROVIDER D3 server primitives', () => {
         correlation_state: 'participant_not_in_roster',
       });
       expect(Object.keys(row).sort()).toEqual(
-        ['correlation_state', 'event_kind', 'id', 'occurred_at', 'organization_id', 'participant_user_id', 'provider_event_id', 'session_id', 'tenant_id'].sort(),
+        ['correlation_state', 'event_kind', 'id', 'occurred_at', 'operation_id', 'organization_id', 'participant_user_id', 'provider_event_id', 'session_id', 'tenant_id'].sort(),
       );
     }
     expect(db.evidence.map((r) => r.event_kind)).toEqual(['join', 'leave']);

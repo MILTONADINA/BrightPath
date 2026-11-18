@@ -1,6 +1,6 @@
 # ADR-011: Encrypt the native offline store with SQLCipher and a device-only key
 
-- **Status:** Accepted (decided by the CTO under owner delegation on 2026-11-18); implementation pending
+- **Status:** Proposed. CTO recommends acceptance (2026-11-18); awaiting owner approval. Implementation may proceed locally behind a disabled profile.
 - **Decision owner:** BrightPath technical owner (CTO), under the owner's 2026-11-18 delegation
 - **Accepted:** 2026-11-18
 - **Source decision:** item 2 of "DECIDED 2026-11-18 by CTO with advisor" in the

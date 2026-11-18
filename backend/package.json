@@ -193,7 +193,8 @@
     "testEnvironment": "node",
     "setupFiles": [
       "<rootDir>/../test/support/api-replay-env.setup.ts"
-    ]
+    ],
+    "workerIdleMemoryLimit": "2GB"
   },
   "prisma": {
     "seed": "ts-node prisma/seed.ts"

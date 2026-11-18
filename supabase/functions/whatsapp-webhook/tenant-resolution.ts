@@ -24,9 +24,14 @@
 // claiming one `phone_number_id` is an operator problem, and picking one at
 // random is exactly the cross-tenant misdelivery above.
 
-import { fetchAllPaginatedRows } from "../_shared/paginated-read.ts";
-
-export const LEGACY_TENANT_PAGE_SIZE = 100;
+//
+// DEC-SETTINGS (decided 2026-11-18): the legacy
+// `tenants.settings.whatsapp.phone_number_id` read fallback is RETIRED. Inbound
+// messages route only from the validated `whatsapp_settings` configuration (the
+// row the claim-guarded writers persist after the uniqueness and Meta-ownership
+// checks). A number that only a legacy JSON blob mentions is `no_match`: an
+// unvalidated, operator-editable JSON field must never decide which tenant
+// receives a private message.
 
 export interface TenantLookupError {
   code?: string;
@@ -45,12 +50,6 @@ export type TenantResolution =
   | { disposition: "match"; tenantId: string }
   | { disposition: "no_match" }
   | { disposition: "error"; reason: string };
-
-/** Reduce a value to bare digits so formatting variants (spaces, dashes, a
- * leading '+') compare equal. Used only for the legacy JSONB fallback. */
-export function normalizePhone(phone: unknown): string {
-  return typeof phone === "string" ? phone.replace(/\D/g, "") : "";
-}
 
 function describe(error: TenantLookupError | null): string {
   if (!error) return "unknown error";
@@ -105,34 +104,15 @@ export interface TenantQueryClient {
   };
 }
 
-interface LegacyTenantRow {
-  id?: string | null;
-  settings?: { whatsapp?: { phone_number_id?: unknown } } | null;
-}
-
-export function fetchAllLegacyTenantRows<T>(
-  loadPage: (
-    from: number,
-    to: number,
-  ) => PromiseLike<{ data: T[] | null; error: unknown }>,
-): Promise<T[]> {
-  return fetchAllPaginatedRows(
-    loadPage,
-    LEGACY_TENANT_PAGE_SIZE,
-    "WhatsApp inbound legacy-tenant scan",
-  );
-}
-
 /**
  * Find the owning tenant for an inbound WhatsApp message by Meta's
  * `phone_number_id` — the opaque business-number id echoed in
  * `value.metadata.phone_number_id`.
  *
- * The authoritative source is the `whatsapp_settings` table: both the backend
- * (settings-comms.service) and the `store-integration-credentials` edge function
- * persist a tenant's `phone_number_id` there. The legacy
- * `tenants.settings.whatsapp.phone_number_id` JSONB path is consulted ONLY when
- * the canonical lookup succeeded and genuinely matched nothing.
+ * The only source is the validated `whatsapp_settings` configuration: both
+ * the backend (settings-comms.service) and the `store-integration-credentials`
+ * edge function persist a tenant's `phone_number_id` there behind the claim
+ * guards. There is no legacy fallback (DEC-SETTINGS).
  */
 export async function resolveInboundTenant(
   supabase: TenantQueryClient,
@@ -150,55 +130,8 @@ export async function resolveInboundTenant(
     .eq("is_active", true)
     .limit(2);
 
-  const canonical = classifyTenantRows(
+  return classifyTenantRows(
     primary as TenantRowsResult,
     "whatsapp_settings",
   );
-  // Only a clean, genuinely empty canonical result may fall back. An error or an
-  // ambiguous mapping must NOT be answered from stale legacy JSON.
-  if (canonical.disposition !== "no_match") return canonical;
-
-  const target = normalizePhone(phoneNumberId);
-  if (!target) return { disposition: "no_match" };
-
-  let candidates: LegacyTenantRow[];
-  try {
-    candidates = await fetchAllLegacyTenantRows((from, to) =>
-      supabase
-        .from("tenants")
-        .select("id, settings")
-        .contains("settings", { whatsapp: {} })
-        .order("id", { ascending: true })
-        .range(from, to)
-    );
-  } catch (error) {
-    return {
-      disposition: "error",
-      reason: `legacy tenants.settings lookup failed (${
-        error instanceof Error ? error.message : "unknown error"
-      })`,
-    };
-  }
-  const matches = [
-    ...new Set(
-      candidates
-        .filter((t) =>
-          normalizePhone(t?.settings?.whatsapp?.phone_number_id) === target
-        )
-        .map((t) => t?.id)
-        .filter((id): id is string => typeof id === "string" && id.length > 0),
-    ),
-  ];
-
-  if (matches.length > 1) {
-    return {
-      disposition: "error",
-      reason:
-        `legacy tenants.settings maps this phone_number_id to ${matches.length} tenants — refusing to guess`,
-    };
-  }
-  if (matches.length === 1) {
-    return { disposition: "match", tenantId: matches[0] };
-  }
-  return { disposition: "no_match" };
 }

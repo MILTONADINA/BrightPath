@@ -8,7 +8,7 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { Request } from 'express';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -33,6 +33,8 @@ import {
 import {
   ClinicalDetailEncounterQueryDto,
   ClinicalDetailMedicationOrderQueryDto,
+  ClinicalDetailEncounterDto,
+  ClinicalDetailMedicationOrderDto,
 } from './dto/clinical-detail.dto';
 
 type ClinicalRequest = Request & RoleScopedRequest;
@@ -62,11 +64,12 @@ export class ClinicalDetailController {
   @ReleaseOperationDisabled(CLINICAL_DETAIL_RELEASE_OPERATION.ENCOUNTER_READ)
   @Roles(UserRole.ADMIN, UserRole.NURSE)
   @ClinicalEncounterDetailDocs()
+  @ApiOkResponse({ type: ClinicalDetailEncounterDto })
   readEncounter(
     @Param('id', new ParseUUIDPipe()) id: string,
     @Query() query: ClinicalDetailEncounterQueryDto,
     @Req() req: ClinicalRequest,
-  ) {
+  ): Promise<ClinicalDetailEncounterDto> {
     return readClinicalEncounterDetail(
       this.prisma,
       this.purposes,
@@ -82,11 +85,12 @@ export class ClinicalDetailController {
   )
   @Roles(UserRole.ADMIN, UserRole.NURSE)
   @ClinicalMedicationOrderDetailDocs()
+  @ApiOkResponse({ type: ClinicalDetailMedicationOrderDto })
   readMedicationOrder(
     @Param('id', new ParseUUIDPipe()) id: string,
     @Query() query: ClinicalDetailMedicationOrderQueryDto,
     @Req() req: ClinicalRequest,
-  ) {
+  ): Promise<ClinicalDetailMedicationOrderDto> {
     return readClinicalMedicationOrderDetail(
       this.prisma,
       this.purposes,

@@ -13,6 +13,7 @@ import {
   ApiParam,
   ApiBody,
   ApiBearerAuth,
+  ApiCreatedResponse,
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { LibraryService } from './library.service';
@@ -21,6 +22,8 @@ import { RequireLibraryCapability } from './library-capability.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { ReturnBookDto } from './dto/library-return.dto';
 import { LibraryReturnResponse } from './library-money.swagger';
+import { LibraryReturnResponseDto } from './dto/library-money-response.dto';
+import type { LibraryReturnResult } from './library-return.helper';
 import { actorIdOf, tenantIdOf } from './library-request-identity.helper';
 
 /**
@@ -41,11 +44,12 @@ export class LibraryReturnController {
   @LibraryReturnResponse()
   @ApiParam({ name: 'borrowingId', format: 'uuid' })
   @ApiBody({ type: ReturnBookDto, required: false })
+  @ApiCreatedResponse({ type: LibraryReturnResponseDto })
   returnBook(
     @Param('borrowingId', ParseUUIDPipe) borrowingId: string,
     @Req() req: Request,
     @Body() data?: ReturnBookDto,
-  ) {
+  ): Promise<LibraryReturnResult> {
     return this.libraryService.returnBook(
       borrowingId,
       tenantIdOf(req),

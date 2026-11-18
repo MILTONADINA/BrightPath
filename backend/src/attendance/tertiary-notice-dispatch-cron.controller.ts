@@ -1,8 +1,9 @@
 import { Controller, Get, UseGuards } from '@nestjs/common';
-import { ApiExcludeController } from '@nestjs/swagger';
+import { ApiExcludeController, ApiOkResponse } from '@nestjs/swagger';
 import { CronSecretGuard } from '../common/guards/cron-secret.guard';
 import { PendingMigrationException } from '../common/pending-schema.helper';
 import { TertiaryNoticeDispatchService } from './tertiary-notice-dispatch.service';
+import { TertiaryNoticeDispatchRunResponseDto } from './dto/tertiary-notice-dispatch-run.dto';
 
 /**
  * FR-003 scheduled dispatch of queued tertiary advisory notices. Internal
@@ -17,7 +18,8 @@ export class TertiaryNoticeDispatchCronController {
   constructor(private readonly dispatch: TertiaryNoticeDispatchService) {}
 
   @Get('tertiary-notice-dispatch')
-  async run() {
+  @ApiOkResponse({ type: TertiaryNoticeDispatchRunResponseDto })
+  async run(): Promise<TertiaryNoticeDispatchRunResponseDto> {
     try {
       return { ok: true as const, ...(await this.dispatch.dispatchDue()) };
     } catch (error) {

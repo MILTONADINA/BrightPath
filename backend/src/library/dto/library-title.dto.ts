@@ -164,3 +164,29 @@ export class UpdateLibraryTitleDto {
   @IsBoolean()
   is_active?: boolean;
 }
+
+/** One bibliographic title row, as PATCH /library/titles/:id returns it (US-23.1). */
+export class LibraryTitleRecordDto {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty({ format: 'uuid' }) tenant_id!: string;
+  @ApiProperty({ format: 'uuid' }) organization_id!: string;
+  @ApiProperty() title!: string;
+  @ApiProperty({ type: String, nullable: true }) author!: string | null;
+  @ApiProperty({ type: String, nullable: true }) isbn!: string | null;
+  @ApiProperty({ type: String, nullable: true }) publisher!: string | null;
+  @ApiProperty({ type: Number, nullable: true })
+  publication_year!: number | null;
+  @ApiProperty({ type: String, nullable: true }) edition!: string | null;
+  @ApiProperty() category!: string;
+  @ApiProperty({ type: String, nullable: true }) subject!: string | null;
+  @ApiProperty() language!: string;
+  @ApiProperty() is_active!: boolean;
+  @ApiProperty({ type: String, format: 'date-time' }) created_at!: string;
+  @ApiProperty({ type: String, format: 'date-time' }) updated_at!: string;
+}
+
+/** GET /library/titles/:id: the title row plus availability derived from its copies. */
+export class LibraryTitleDetailDto extends LibraryTitleRecordDto {
+  @ApiProperty() copies_total!: number;
+  @ApiProperty() copies_available!: number;
+}

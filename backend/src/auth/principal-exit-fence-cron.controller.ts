@@ -1,8 +1,8 @@
 import { Controller, Get, Logger, UseGuards } from '@nestjs/common';
-import { ApiExcludeController } from '@nestjs/swagger';
+import { ApiExcludeController, ApiOkResponse } from '@nestjs/swagger';
 import { CronSecretGuard } from '../common/guards/cron-secret.guard';
 import { PrincipalAccessAdminService } from './principal-access-admin.service';
-import { type ExitFenceRunReport } from './principal-exit-read.helper';
+import { PrincipalExitFenceRunResponseDto } from './dto/principal-exit-fence-run-response.dto';
 
 /** Fences processed per invocation; the next tick resumes whatever is left. */
 export const EXIT_FENCE_BATCH = 50;
@@ -27,7 +27,8 @@ export class PrincipalExitFenceCronController {
   constructor(private readonly admin: PrincipalAccessAdminService) {}
 
   @Get('principal-exit-fence')
-  async run(): Promise<{ ok: true } & ExitFenceRunReport> {
+  @ApiOkResponse({ type: PrincipalExitFenceRunResponseDto })
+  async run(): Promise<PrincipalExitFenceRunResponseDto> {
     const report = await this.admin.runDueExitFences(new Date(), EXIT_FENCE_BATCH);
     const failed = report.fences.filter((f) => f.failed).length;
     if (report.ran > 0) this.logger.log(`exit fences run: ${report.ran}, failed: ${failed}`);

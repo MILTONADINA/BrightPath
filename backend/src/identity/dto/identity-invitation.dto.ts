@@ -80,3 +80,10 @@ export class IdentityInvitationIssuedDto {
   @ApiProperty() expires_at!: string;
   @ApiProperty() version!: number;
 }
+
+/** 200 response of POST /identity/invitations/accept: the consumed invitation and its grant. */
+export class IdentityInvitationAcceptedDto {
+  @ApiProperty({ format: 'uuid' }) invitation_id!: string;
+  @ApiProperty({ description: 'Opaque grant reference issued by the grant port' })
+  grant_id!: string;
+}

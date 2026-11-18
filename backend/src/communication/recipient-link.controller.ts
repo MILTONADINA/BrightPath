@@ -26,6 +26,7 @@ import {
   RecipientLinkCheckQueryDto,
   RecipientLinkResponseDto,
 } from './dto/comm-recipient-link.dto';
+import { RecipientLinkDispatchableResponseDto } from './dto/comm-internal-cron-response.dto';
 import { RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -95,10 +96,11 @@ export class RecipientLinkController {
   @ApiOperation({
     summary: 'Recheck whether a relationship permits delayed dispatch',
   })
+  @ApiOkResponse({ type: RecipientLinkDispatchableResponseDto })
   async dispatchable(
     @Query() query: RecipientLinkCheckQueryDto,
     @Req() req: RoleScopedRequest,
-  ) {
+  ): Promise<RecipientLinkDispatchableResponseDto> {
     const tenantId = requireTenantId(req.user?.tenant_id);
     const scope = scopeOf(req);
     await this.links.assertLearnerInScope(tenantId, query.learner_ref, scope);

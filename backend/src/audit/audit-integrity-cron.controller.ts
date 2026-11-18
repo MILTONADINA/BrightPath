@@ -1,5 +1,5 @@
 import { Controller, Get, Inject, Logger, UseGuards } from '@nestjs/common';
-import { ApiExcludeController } from '@nestjs/swagger';
+import { ApiExcludeController, ApiOkResponse } from '@nestjs/swagger';
 import { CronSecretGuard } from '../common/guards/cron-secret.guard';
 import { PrismaService } from '../prisma/prisma.service';
 import {
@@ -10,7 +10,8 @@ import {
 } from './audit-checkpoint.port';
 import { AuditVerifyService } from './audit-verify.service';
 import { AuditIntegrityAlertService } from './audit-integrity-alert.service';
-import { runAuditIntegrityPass, type AuditIntegrityPassSummary } from './audit-integrity-pass.helper';
+import { runAuditIntegrityPass } from './audit-integrity-pass.helper';
+import { AuditIntegrityPassSummaryDto } from './dto/audit-integrity-pass-summary.dto';
 
 /**
  * Internal scheduled-task endpoint for the FR-008 detection SLO.
@@ -44,7 +45,8 @@ export class AuditIntegrityCronController {
   ) {}
 
   @Get('audit-integrity')
-  run(): Promise<AuditIntegrityPassSummary> {
+  @ApiOkResponse({ type: AuditIntegrityPassSummaryDto })
+  run(): Promise<AuditIntegrityPassSummaryDto> {
     return runAuditIntegrityPass({
       prisma: this.prisma,
       signer: this.signer,

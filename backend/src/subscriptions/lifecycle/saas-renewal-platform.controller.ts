@@ -10,7 +10,13 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiCreatedResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+} from '@nestjs/swagger';
 import type { Request } from 'express';
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import { RolesGuard } from '../../auth/roles.guard';
@@ -22,6 +28,11 @@ import {
   SaasLifecycleReconcileDto,
   SaasLifecycleRenewalDto,
 } from './dto/saas-lifecycle.dto';
+import {
+  SaasLifecycleReconcileResultDto,
+  SaasLifecycleRenewalResultDto,
+  SaasLifecycleTermPageDto,
+} from './dto/saas-lifecycle-response.dto';
 import { lifecycleActor } from './saas-lifecycle-actor.helper';
 import { SaasCollectionService } from './saas-collection.service';
 import { SaasRenewalService } from './saas-renewal.service';
@@ -53,21 +64,23 @@ export class SaasRenewalPlatformController {
     summary:
       'Create (or converge on) the one term and collection intent for a renewal',
   })
+  @ApiCreatedResponse({ type: SaasLifecycleRenewalResultDto })
   renew(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: SaasLifecycleRenewalDto,
     @Req() req: Request,
-  ) {
+  ): Promise<SaasLifecycleRenewalResultDto> {
     return this.renewals.renew(id, dto, lifecycleActor(req, 'operator'));
   }
 
   @Get(':id/terms')
   @CatalogueOperation('saas.subscription.terms.list')
   @ApiOperation({ summary: 'List subscription terms (keyset, at most 100)' })
+  @ApiOkResponse({ type: SaasLifecycleTermPageDto })
   listTerms(
     @Param('id', ParseUUIDPipe) id: string,
     @Query() query: SaasLifecyclePageQueryDto,
-  ) {
+  ): Promise<SaasLifecycleTermPageDto> {
     return this.terms.listTerms(id, query.limit ?? 25, query.after ?? 0);
   }
 
@@ -77,12 +90,13 @@ export class SaasRenewalPlatformController {
   @ApiOperation({
     summary: 'Reconcile a collection intent to its recorded outcome',
   })
+  @ApiCreatedResponse({ type: SaasLifecycleReconcileResultDto })
   reconcile(
     @Param('id', ParseUUIDPipe) id: string,
     @Param('intentId', ParseUUIDPipe) intentId: string,
     @Body() dto: SaasLifecycleReconcileDto,
     @Req() req: Request,
-  ) {
+  ): Promise<SaasLifecycleReconcileResultDto> {
     return this.collections.reconcile(
       id,
       intentId,

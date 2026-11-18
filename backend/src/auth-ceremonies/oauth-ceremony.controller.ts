@@ -3,6 +3,7 @@ import {
   ApiNotFoundResponse,
   ApiOperation,
   ApiProperty,
+  ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
 import { IsIn, IsString, Matches, MaxLength } from 'class-validator';
@@ -56,6 +57,7 @@ export class OAuthCeremonyController {
   @Post('start')
   @HttpCode(200)
   @ApiOperation({ summary: 'Start an OAuth ceremony (disabled)' })
+  @ApiResponse({ status: 404, description: 'RELEASE.OPERATION.DISABLED: always refused; no success body' })
   start(@Body() _body: AuthCeremoniesOAuthStartDto): never {
     throw ceremonyOperationDisabledError('BP-IDENTITY-OAUTH-001');
   }
@@ -63,6 +65,7 @@ export class OAuthCeremonyController {
   @Post('callback')
   @HttpCode(200)
   @ApiOperation({ summary: 'Complete an OAuth ceremony (disabled)' })
+  @ApiResponse({ status: 404, description: 'RELEASE.OPERATION.DISABLED: always refused; no success body' })
   callback(@Body() _body: AuthCeremoniesOAuthCallbackDto): never {
     throw ceremonyOperationDisabledError('BP-IDENTITY-OAUTH-001');
   }

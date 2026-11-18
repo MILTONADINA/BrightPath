@@ -9,6 +9,7 @@ import {
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
+  ApiCreatedResponse,
   ApiExtension,
   ApiForbiddenResponse,
   ApiOperation,
@@ -25,7 +26,9 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import {
   GrantLicenceSeatDto,
   ReleaseLicenceSeatDto,
+  LibraryLicenceSeatDto,
 } from './dto/library-licence.dto';
+import type { library_licence_seats } from '@prisma/client';
 import { LIBRARY_CAPABILITIES } from '../common/capabilities/library.capabilities';
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
@@ -76,11 +79,12 @@ export class LibraryLicenceSeatsController {
     summary: 'Release a seat; allowed on expired or exhausted licences',
   })
   @ApiParam({ name: 'seatId', format: 'uuid' })
+  @ApiCreatedResponse({ type: LibraryLicenceSeatDto })
   releaseSeat(
     @Param('seatId', ParseUUIDPipe) seatId: string,
     @Body() data: ReleaseLicenceSeatDto,
     @Req() req: Request,
-  ) {
+  ): Promise<library_licence_seats> {
     return this.seats.releaseSeat(
       seatId,
       requireTenantId(req.user?.tenant_id),

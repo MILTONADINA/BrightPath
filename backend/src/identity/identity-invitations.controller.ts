@@ -38,6 +38,7 @@ import {
   IdentityInvitationIssueDto,
   IdentityInvitationIssuedDto,
   IdentityInvitationRevokeDto,
+  IdentityInvitationAcceptedDto,
 } from './dto/identity-invitation.dto';
 
 /**
@@ -77,10 +78,11 @@ export class IdentityInvitationsController {
   @ApiOperation({
     summary: 'Accept one pending invitation once (generic refusal)',
   })
+  @ApiOkResponse({ type: IdentityInvitationAcceptedDto })
   accept(
     @Body() body: IdentityInvitationAcceptDto,
     @Req() req: RoleScopedRequest,
-  ) {
+  ): Promise<IdentityInvitationAcceptedDto> {
     assertRequirementAdmitted('BP-INVITATION-ACCEPT-001');
     const subjectId = req.user?.sub;
     if (!subjectId)

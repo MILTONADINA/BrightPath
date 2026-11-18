@@ -115,6 +115,7 @@ export class LmsMaterialsController {
   @Roles(...LMS_MATERIAL_AUTHOR_ROLES)
   @ApiOperation({ summary: 'Material file removal (disabled: files off)' })
   @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiResponse({ status: 404, description: 'RELEASE.OPERATION.DISABLED: material files are off in release 1; no success body' })
   deleteMaterialFile(
     @Param('id', ParseUUIDPipe) _id: string,
     @Req() _req: RoleScopedRequest,

@@ -14,6 +14,7 @@ import {
   ApiBearerAuth,
   ApiExtension,
   ApiForbiddenResponse,
+  ApiOkResponse,
   ApiOperation,
   ApiParam,
   ApiResponse,
@@ -28,7 +29,11 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import {
   CreateLibraryTitleDto,
   UpdateLibraryTitleDto,
+  LibraryTitleDetailDto,
+  LibraryTitleRecordDto,
 } from './dto/library-title.dto';
+import type { library_titles } from '@prisma/client';
+import type { LibraryTitleAvailability } from './library-title-availability.helper';
 import { LIBRARY_CAPABILITIES } from '../common/capabilities/library.capabilities';
 import { PrismaService } from '../prisma/prisma.service';
 import { resolveActorCapabilityOrganizationId } from '../common/organization-tenant-guard';
@@ -93,7 +98,11 @@ export class LibraryTitlesController {
   @Roles(UserRole.ADMIN, UserRole.LIBRARIAN)
   @ApiOperation({ summary: 'Get a bibliographic title by ID' })
   @ApiParam({ name: 'id', format: 'uuid' })
-  getTitle(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
+  @ApiOkResponse({ type: LibraryTitleDetailDto })
+  getTitle(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() req: Request,
+  ): Promise<library_titles & LibraryTitleAvailability> {
     return this.titles.getTitle(
       id,
       requireTenantId(req.user?.tenant_id),
@@ -109,11 +118,12 @@ export class LibraryTitlesController {
       'Revise bibliographic fields of a title (no copy or licence change)',
   })
   @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiOkResponse({ type: LibraryTitleRecordDto })
   updateTitle(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() data: UpdateLibraryTitleDto,
     @Req() req: Request,
-  ) {
+  ): Promise<library_titles> {
     return this.titles.updateTitle(
       id,
       requireTenantId(req.user?.tenant_id),

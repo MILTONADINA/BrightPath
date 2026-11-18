@@ -9,7 +9,12 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiCreatedResponse,
+  ApiOkResponse,
+  ApiTags,
+} from '@nestjs/swagger';
 import { Request } from 'express';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -39,6 +44,9 @@ import {
   ClinicalCreateEncounterDto,
   ClinicalListEncountersQueryDto,
   ClinicalListMedicationOrdersQueryDto,
+  ClinicalEncounterCreateResultDto,
+  ClinicalEncounterPageDto,
+  ClinicalMedicationOrderPageDto,
 } from './dto/clinical.dto';
 
 type ClinicalRequest = Request & RoleScopedRequest;
@@ -69,12 +77,13 @@ export class ClinicalController {
   @Roles(UserRole.ADMIN, UserRole.NURSE)
   @ClinicalEffectCardinality(ZERO_OR_ONE)
   @ClinicalCreateEncounterDocs()
+  @ApiCreatedResponse({ type: ClinicalEncounterCreateResultDto })
   create(
     @Body() dto: ClinicalCreateEncounterDto,
     @Headers('idempotency-key') key: string | undefined,
     @Headers('x-idempotency-key') legacyKey: string | undefined,
     @Req() req: ClinicalRequest,
-  ) {
+  ): Promise<ClinicalEncounterCreateResultDto> {
     requireIdempotencyKey(key ?? legacyKey);
     return this.encounters.create(
       requireTenantId(req.user?.tenant_id),
@@ -88,10 +97,11 @@ export class ClinicalController {
   @ReleaseOperationDisabled(CLINICAL_RELEASE_OPERATION.ENCOUNTER_LIST)
   @Roles(UserRole.ADMIN, UserRole.NURSE)
   @ClinicalListEncountersDocs()
+  @ApiOkResponse({ type: ClinicalEncounterPageDto })
   listEncounters(
     @Query() query: ClinicalListEncountersQueryDto,
     @Req() req: ClinicalRequest,
-  ) {
+  ): Promise<ClinicalEncounterPageDto> {
     return listClinicalEncounters(
       this.prisma,
       this.purposes,
@@ -104,10 +114,11 @@ export class ClinicalController {
   @ReleaseOperationDisabled(CLINICAL_RELEASE_OPERATION.MEDICATION_ORDER_LIST)
   @Roles(UserRole.ADMIN, UserRole.NURSE)
   @ClinicalListMedicationOrdersDocs()
+  @ApiOkResponse({ type: ClinicalMedicationOrderPageDto })
   listMedicationOrders(
     @Query() query: ClinicalListMedicationOrdersQueryDto,
     @Req() req: ClinicalRequest,
-  ) {
+  ): Promise<ClinicalMedicationOrderPageDto> {
     return listClinicalMedicationOrders(
       this.prisma,
       this.purposes,

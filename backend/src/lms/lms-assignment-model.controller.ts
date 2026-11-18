@@ -11,6 +11,7 @@ import {
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
+  ApiOkResponse,
   ApiOperation,
   ApiParam,
   ApiResponse,
@@ -25,6 +26,7 @@ import {
   LmsAssignmentModelExtensionDto,
   LmsAssignmentModelPublishDto,
 } from './dto/lms-assignment-model.dto';
+import { LmsAssignmentPublishViewDto } from './dto/lms-assignment-model-response.dto';
 import { LMS_ASSIGNMENT_AUTHOR_ROLES } from './lms-access-roles';
 import {
   LmsCapabilityGuard,
@@ -98,11 +100,12 @@ export class LmsAssignmentModelController {
     summary: 'Record a reasoned superseding extension or correction',
   })
   @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiOkResponse({ type: LmsAssignmentPublishViewDto })
   extend(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: LmsAssignmentModelExtensionDto,
     @Req() req: RoleScopedRequest,
-  ) {
+  ): Promise<LmsAssignmentPublishViewDto> {
     requireIdempotencyKey(req.headers);
     return this.extensionService.extend(
       req.user.sub,

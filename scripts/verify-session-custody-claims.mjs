@@ -120,14 +120,23 @@ export function firstStatus(text) {
 
 const isAccepted = (status) => /^Accepted(?:$|[\s;,.:])/.test(status);
 
-function acceptedIds(root, dir, filePattern, idOf) {
+// An accepted ADR counts as custody evidence only when it says so: a line
+// `Custody-Evidence: INV-SEC-022`. Any other accepted ADR (for example the
+// offline-store encryption ADR, which only shares the secure adapter) is not
+// session-custody evidence just because it is accepted.
+export const CUSTODY_EVIDENCE_MARKER = /^\s*(?:[-*]\s*)?(?:\*\*)?Custody-Evidence:(?:\*\*)?\s*INV-SEC-022\b/m;
+
+function acceptedIds(root, dir, filePattern, idOf, mustDeclare = null) {
   const abs = path.join(root, dir);
   if (!existsSync(abs)) return [];
   const ids = [];
   for (const name of readdirSync(abs).sort()) {
     if (!filePattern.test(name)) continue;
     const rel = path.posix.join(dir, name);
-    if (isAccepted(firstStatus(readRegular(root, rel)))) ids.push(idOf(name));
+    const text = readRegular(root, rel);
+    if (!isAccepted(firstStatus(text))) continue;
+    if (mustDeclare && !mustDeclare.test(text)) continue;
+    ids.push(idOf(name));
   }
   return ids;
 }
@@ -137,7 +146,13 @@ export function gatherRegistry(root) {
   const landedClauseIds = [...spec.matchAll(/^###\s+(INV-[A-Z]+-[0-9]{3})\b/gm)].map((m) => m[1]);
   return {
     landedClauseIds: [...new Set(landedClauseIds)],
-    acceptedAdrIds: acceptedIds(root, ADR_DIR, /^ADR-[0-9]{3}-.+\.md$/, (n) => n.slice(0, 7)),
+    acceptedAdrIds: acceptedIds(
+      root,
+      ADR_DIR,
+      /^ADR-[0-9]{3}-.+\.md$/,
+      (n) => n.slice(0, 7),
+      CUSTODY_EVIDENCE_MARKER,
+    ),
     acceptedThreatModelIds: acceptedIds(
       root,
       THREAT_MODEL_DIR,

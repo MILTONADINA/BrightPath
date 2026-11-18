@@ -47,7 +47,7 @@ const approval = (overrides = {}) => ({
 
 const FULL_EVIDENCE = {
   spec: SPEC_WITH,
-  adrs: { 'ADR-012-NATIVE-SESSION-CUSTODY.md': '# ADR-012\n\n- **Status:** Accepted\n' },
+  adrs: { 'ADR-012-NATIVE-SESSION-CUSTODY.md': '# ADR-012\n\n- **Status:** Accepted\n- **Custody-Evidence:** INV-SEC-022\n' },
   threatModels: { 'TM-NATIVE-001.md': '# TM-NATIVE-001\n\n**Status:** Accepted\n' },
 };
 
@@ -159,8 +159,9 @@ test('FR-001 registry reads landed clause headings and accepted ADR status forms
   const root = repo({
     spec: `${SPEC_WITHOUT}\nmentions INV-SEC-022 in prose only\n`,
     adrs: {
-      'ADR-001-A.md': '- **Status:** Accepted\n',
-      'ADR-002-B.md': 'Status: proposed\n',
+      'ADR-001-A.md': '- **Status:** Accepted\n- **Custody-Evidence:** INV-SEC-022\n',
+      'ADR-002-B.md': 'Status: proposed\nCustody-Evidence: INV-SEC-022\n',
+      'ADR-003-C.md': '- **Status:** Accepted\n',
     },
   });
   try {
@@ -168,6 +169,21 @@ test('FR-001 registry reads landed clause headings and accepted ADR status forms
     assert.deepEqual(reg.landedClauseIds, ['INV-SEC-021']);
     assert.deepEqual(reg.acceptedAdrIds, ['ADR-001']);
     assert.deepEqual(reg.acceptedThreatModelIds, []);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('INV-SEC-022 an accepted ADR on another topic (no Custody-Evidence line) is not custody evidence', () => {
+  const root = repo({
+    ...FULL_EVIDENCE,
+    adrs: { 'ADR-012-NATIVE-OFFLINE-STORE.md': '# ADR-012\n\n- **Status:** Accepted\n\nCites INV-SEC-022 in passing.\n' },
+    approval: approval({ session_custody_threat_model: 'TM-NATIVE-001' }),
+  });
+  try {
+    const r = verifyRepository(root);
+    assert.equal(r.custodyAccepted, false);
+    assert.equal(r.ok, false);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

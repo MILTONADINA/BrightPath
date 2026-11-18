@@ -47,6 +47,7 @@ readonly REQUIRED_MIGRATION_FILES=(
   supabase/migrations/tests/r122_parental_consent_natural_key.test.mjs
   supabase/migrations/tests/r122_postgrest_privilege_boundaries.test.mjs
   supabase/migrations/tests/r123_boarding_organization_ownership.test.mjs
+  supabase/migrations/tests/release_authority_control_plane.test.mjs
   supabase/migrations/tests/r124_announcement_org_scope.test.mjs
   supabase/migrations/tests/r124_bulk_import_jobs.postgres.test.mjs
   supabase/migrations/tests/r124_currency_canonicalization.test.mjs

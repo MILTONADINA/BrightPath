@@ -3597,6 +3597,172 @@ finding onboarding-7).
 **Enforced by:** `backend/src/onboarding/onboarding-invitation-inviter-ceiling.spec.ts`
 and `backend/src/onboarding/onboarding-invitation-acceptance.service.spec.ts`.
 
+### INV-AUTHZ-040 — The release-authority boot policy MUST verify against an independently installed anchor and bind the exact eight-component TCB
+
+**Applies to:** `backend/src/release-authority/boot-policy-verifier.helper.ts`, the
+types `RELEASE_AUTHORITY_TCB` and `RELEASE_AUTHORITY_CONTROL_PLANE_OPERATIONS` in
+`backend/src/release-authority/release-authority.types.ts`, and every caller that
+treats a boot policy as trusted (today `ReleaseAuthorityGate`) — ADR-007 section 2,
+RELEASE-AUTH-AC-002 and RELEASE-AUTH-AC-005.
+
+**Normative:** A boot policy MUST be trusted only when the sha256 of its exact
+bytes equals an anchor digest installed through the owner-controlled protected
+path; neither manifest may supply or replace the anchor. The policy MUST be a
+closed shape (an unknown or missing field refuses it) and MUST bind the observed
+verifier digest, both compiled manifest-schema digests, this deployment target
+(host-neutral: a Vercel project/environment or a self-hosted instance/environment
+per ADR-009), Ed25519 public verification keys only (private key material or any
+other algorithm refuses the policy), a satisfiable non-recovery quorum per
+admission action, a clock-skew bound the observed clock meets, the exact ordered
+eight TCB components of ADR-007 section 2 with content addresses equal to the
+observed components, and a control-plane operation list exactly equal to the
+compiled closed list, each present in the deployed catalogue. A missing policy,
+anchor or observation, and every defect, MUST fail closed; no environment
+variable may supply a policy.
+
+**Falsified by:** a policy accepted after its bytes changed without a new anchor;
+a policy accepted for a target, verifier or schema the running artifact does not
+observe; a removed, corrupted, added or reordered TCB component, an unreadable
+or out-of-bound clock, a private key in the key list, an unsatisfiable or
+recovery-role quorum, or an extra control-plane operation that still verifies.
+
+**Why:** a manifest that can name its own verifier, keys or trust root proves
+nothing (ADR-007 section 2); the boot root terminates recursive trust only if it
+is anchored outside both manifests and pins a small fixed TCB.
+
+**Enforced by:** `backend/src/release-authority/release-auth-ac-002-005.boot-policy.spec.ts`
+(every finding, each of the eight components removed and corrupted, clock denial,
+rollback and boundary skew; mutation proofs: dropping the anchor comparison, the
+component-digest comparison or the exact control-plane comparison each fail it).
+
+### INV-AUTHZ-041 — A release manifest MUST be admitted only by boot-policy keys and MUST yield an immutable receipt without activating anything
+
+**Applies to:** `backend/src/release-authority/manifest-admission.helper.ts`
+(artifact and profile manifest schemas, admission and receipts) — ADR-007
+sections 3, 4 and 5.
+
+**Normative:** Artifact and profile manifests MUST be closed-shape signed
+envelopes whose signatures are Ed25519 over a schema-separated canonical body
+and are checked ONLY against non-revoked boot-policy keys holding the action's
+role; distinct valid signers MUST meet the policy threshold. An artifact manifest
+MUST bind this target, the deployed catalogue digest, a provenance digest and a
+non-empty set of digest-addressed members with unique kinds (a mutable tag
+refuses it). A profile manifest MUST reference an admitted artifact manifest and
+this target, carry a valid unexpired effective window, a sequence strictly above
+and a predecessor equal to the target's prior admitted profile (none for the
+first), enable a non-empty duplicate-free set of catalogued operations that
+contains no control-plane operation, and declare a dependency closure inside
+that set. Any defect MUST refuse admission with typed findings. Success MUST
+produce a frozen, content-addressed receipt binding manifest digest, policy
+digest, signer key ids and, for a profile, artifact digest and sequence; an
+admitted profile begins runtime life `DISABLED` (INV-AUTHZ-042).
+
+**Falsified by:** an admitted manifest signed by an unknown, revoked, wrong-role
+or duplicate key, or below quorum; one that declares its own key or any unknown
+field; a tampered body that still admits; a profile with an uncatalogued,
+duplicate or control-plane operation, an open dependency, an unadmitted artifact,
+a wrong target, an invalid or expired window, or a non-monotonic sequence; a
+receipt that can be mutated after issue.
+
+**Why:** admission is evidence production, not activation (ADR-007 section 5);
+it must be impossible for a manifest to expand the authority of the layer above.
+
+**Enforced by:** `backend/src/release-authority/release-auth-manifest-admission.spec.ts`
+(mutation proofs: removing the quorum threshold or the dependency-closure check
+each fail it).
+
+### INV-AUTHZ-042 — Release-authority state MUST move only along ADR-007 edges, by CAS, with its audit row and a +1 fence in one transaction
+
+**Applies to:** `supabase/migrations/20261118120000_release_authority_control_plane.sql`
+(tables `release_authority_manifests`, `release_authority_audit`,
+`release_authority_fences`, `release_authority_activations`,
+`release_authority_cohort_assignments`), the matching Prisma models, and
+`backend/src/release-authority/release-authority-store.service.ts` — ADR-007
+sections 5 and 7, RELEASE-AUTH-AC-003.
+
+**Normative:** An admitted profile's activation MUST be inserted `DISABLED` with
+its `ADMIT` audit row. Every later change MUST be an edge of
+`RELEASE_ACTIVATION_EDGES` (the SQL edge function MUST equal it), MUST advance
+`row_version` by exactly one from the expected value, and MUST commit in the same
+transaction as (a) an append-only audit row naming that edge, a stable
+`intent_id`, a bound `idempotency_key`, a per-attempt `request_id` and a fresh
+server `effect_id`, and (b) a +1 advance of the target's fence generation made by
+that transaction with a non-decreasing clock. An audit row whose activation update
+did not apply MUST roll back at commit. `REVOKED`, `EXPIRED` and `SUPERSEDED` MUST
+be terminal; a cohort manifest MUST NOT become the `ENABLED`/`SUSPENDED` baseline;
+at most one baseline per target and one staged manifest per (target, cohort) MAY
+exist. Manifests and audit rows MUST be immutable. A lost response MUST be
+resolved by intent lookup (same request: `REPLAYED` with the original effect;
+different request: `INTENT_CONFLICT`); a failure before any write could commit
+MUST be `UNAVAILABLE` with no effect identity; an unprovable outcome MUST be
+`INDETERMINATE` naming the intent. Every table MUST have RLS enabled, a deny
+policy for `anon`/`authenticated`, and no grant to them; the four tables without
+`tenant_id` are the closed `PLATFORM_CONTROL_PLANE` class (CLAUDE.md rule 5).
+
+**Falsified by:** a committed forbidden edge or terminal resurrection; a
+transition that commits without its audit row or without advancing the fence in
+the same transaction; a stale CAS loser that leaves an audit row or fence bump; a
+fence step other than +1 or a clock rollback that commits; two selectable
+baselines or two staged manifests for one cohort; an updated or deleted audit or
+manifest row; a replay that commits twice; a browser role that can read a table.
+
+**Why:** release authority must live in shared durable storage with a monotonic
+fence (ADR-007 section 7); process memory on a warm instance cannot be authority,
+and an orphan audit or fence step would misstate which decision won.
+
+**Enforced by:** gate `[17]` (`scripts/run-migration-regression-gate.sh`, which
+collects every portable migration suite and lists
+`release_authority_control_plane.test.mjs` as required; real Postgres via PGlite;
+mutation proofs: removing the same-transaction fence check, the deferred
+audit-applied check, the +1 fence rule, the baseline exclusion index, an edge or
+the browser revoke each fail it) and
+`backend/src/release-authority/release-auth-ac-003.state-machine.spec.ts`
+(every state pair, replay, conflict, concurrent winner, clock rollback,
+unavailable/indeterminate, identifier disjointness and SQL/TS edge equality;
+mutation proofs: removing the terminal or post-write CAS check each fail it).
+
+### INV-AUTHZ-043 — The global release guard MUST admit an operation only through one deterministically selected manifest and the current fence
+
+**Applies to:** `backend/src/common/guards/release-admission.guard.ts`,
+`backend/src/release-authority/release-authority-gate.service.ts`,
+`release-authority-gate.helper.ts`, `profile-selector.helper.ts` and
+`release-authority-fence.interceptor.ts` — ADR-007 sections 6 and 7,
+RELEASE-AUTH-AC-004 and the local HTTP part of RELEASE-AUTH-AC-006/007.
+
+**Normative:** In a release-restricted runtime a non-probe route MUST be admitted
+only when the boot policy verifies (INV-AUTHZ-040), the handler's route-derived
+`backend:<METHOD> <path>` id is in the deployed catalogue, exactly one manifest is
+selected and it enables that id. Selection MUST use trusted server state only:
+the one `STAGED` cohort manifest whose cohort id and revision equal the current
+durable assignment, otherwise the one cohort-free `ENABLED` manifest, otherwise
+deny; more than one match at either tier, an ambiguous assignment, or (before
+authentication, when the cohort is unresolved) any selectable staged manifest
+MUST deny. Headers, query, body, token claims and paths MUST NOT influence the
+context. Durable state MUST be read on every request (no positive cache), and the
+admission generation MUST be rechecked before the response is serialized; a
+newer generation or unreadable state MUST discard the result. When the gate is
+provided it supersedes the feature 08 admitter. With no installed boot policy or
+no admitted `ENABLED` manifest every product operation MUST be refused with the
+registered `RELEASE_AUTHORITY_UNAVAILABLE` response; development and test
+runtimes are unaffected.
+
+**Falsified by:** an operation admitted without a verified policy, outside the
+catalogue, under two selectable manifests, under a staged profile the actor's
+cohort does not exactly match, or because of a caller-supplied value; a revoked
+operation served from an earlier positive decision; a response serialized after
+the fence advanced; production serving any product operation with no admitted
+`ENABLED` manifest.
+
+**Why:** ADR-007 sections 6-7 require deterministic, caller-independent
+selection and a cross-instance fence; ambiguity always denies.
+
+**Enforced by:** `backend/src/release-authority/release-auth-ac-004.selector.spec.ts`
+and `backend/src/release-authority/release-auth-ac-006-007.gate.spec.ts`
+(mutation proofs: dropping the unresolved-staged or double-baseline denial, the
+enabled-operation check, the first-byte recheck, or the guard's use of the gate
+each fail them), with `scripts/check-release-authority-readiness.mjs` keeping the
+guard's fail-closed contract.
+
 ## INV-CONTRACT — agreement between two surfaces
 
 ### INV-CONTRACT-001 — The OpenAPI document MUST match the controllers

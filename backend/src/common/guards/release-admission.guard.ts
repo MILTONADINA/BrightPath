@@ -16,6 +16,7 @@ import {
   type ReleaseOperationAdmitter,
 } from '../decorators/release-operation.decorator';
 import { isExplicitDevelopmentOrTest } from '../runtime-environment';
+import { RELEASE_AUTHORITY_GATE } from '../../release-authority/release-authority-gate.helper';
 import {
   RELEASE_EVIDENCE_READER,
   RELEASE_JOURNEY_KEY,
@@ -67,6 +68,9 @@ export class ReleaseAdmissionGuard implements CanActivate {
     @Optional()
     @Inject(RELEASE_OPERATION_ADMITTER)
     private readonly operationAdmitter?: ReleaseOperationAdmitter,
+    @Optional()
+    @Inject(RELEASE_AUTHORITY_GATE)
+    private readonly authorityGate?: ReleaseOperationAdmitter,
   ) {}
 
   canActivate(context: ExecutionContext): boolean | Promise<boolean> {
@@ -104,10 +108,15 @@ export class ReleaseAdmissionGuard implements CanActivate {
     // Unreachable while SIGNED_RELEASE_PROFILE_AUTHORITY is false.
     if (decision.serve) return true;
 
-    // Feature 08 FR-006: the per-operation admitter (when provided) decides
-    // non-probe routes on catalogue + signed manifest + profile admit.
-    if (this.operationAdmitter) {
-      return this.operationAdmitter.admitRestricted(context);
+    // ADR-007 section 7 (INV-AUTHZ-043): when the release-authority gate is
+    // provided it is the single per-operation authority: verified boot policy,
+    // deployed catalogue, exactly one selected manifest and the durable fence,
+    // read fresh on every request. It supersedes the feature 08 admitter, which
+    // still decides when only it is provided (FR-006). Either refuses with the
+    // registered response; with no admitted ENABLED manifest nothing passes.
+    const admitter = this.authorityGate ?? this.operationAdmitter;
+    if (admitter) {
+      return admitter.admitRestricted(context);
     }
 
     // Denial signal without identifiers or payloads (CLAUDE.md rule 8).

@@ -1,3 +1,4 @@
+import { RELEASE_AUTHORITY_GATE } from '../release-authority/release-authority-gate.helper';
 import { readdirSync, readFileSync, statSync } from 'fs';
 import { join } from 'path';
 import {
@@ -240,8 +241,8 @@ describe('FR-009 clinical release gate', () => {
     )?.[1];
     expect(firstGuard).toBe('ReleaseAdmissionGuard');
     // The guard holds no Prisma or domain dependency of its own: besides the
-    // Reflector it takes only the two optional ADR-007 release-authority ports.
-    expect(ReleaseAdmissionGuard.length).toBe(3);
+    // Reflector it takes only the three optional ADR-007 release-authority ports.
+    expect(ReleaseAdmissionGuard.length).toBe(4);
     const injected = (
       (Reflect.getMetadata('self:paramtypes', ReleaseAdmissionGuard) ??
         []) as Array<{ index: number; param: unknown }>
@@ -252,6 +253,7 @@ describe('FR-009 clinical release gate', () => {
     expect(injected).toEqual([
       [1, RELEASE_EVIDENCE_READER],
       [2, RELEASE_OPERATION_ADMITTER],
+      [3, RELEASE_AUTHORITY_GATE],
     ]);
   });
 

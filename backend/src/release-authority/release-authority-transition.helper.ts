@@ -1,0 +1,105 @@
+/**
+ * ADR-007 section 5 / RELEASE-AUTH-AC-003 (INV-AUTHZ-042): pure transition
+ * decision and identifier binding for the durable release-authority store.
+ * The edge table is the single TS source shared with feature 15
+ * (RELEASE_ACTIVATION_EDGES); the SQL copy in the migration is asserted equal.
+ */
+import { Prisma } from '@prisma/client';
+import {
+  isAllowedReleaseActivationTransition,
+  isReleaseActivationState,
+  isTerminalReleaseActivationState,
+  type ReleaseActivationState,
+} from '../release-activation/release-activation-states';
+import { canonicalJson, sha256Digest } from './release-authority-canonical.helper';
+
+export interface TransitionRequest {
+  target_key: string;
+  manifest_digest: string;
+  from: ReleaseActivationState;
+  to: ReleaseActivationState;
+  expected_row_version: number;
+  /** Stable logical intent; a retry of a lost response reuses it. */
+  intent_id: string;
+  /** Per-attempt transport identity; never a replay key. */
+  request_id: string;
+  actor_ref: string;
+  now: Date;
+}
+
+export type TransitionRefusal =
+  | 'FORBIDDEN_EDGE'
+  | 'TERMINAL_STATE'
+  | 'COHORT_CANNOT_BE_BASELINE'
+  | 'NOT_ADMITTED'
+  | 'CAS_CONFLICT'
+  | 'FENCE_MISSING'
+  | 'CLOCK_ROLLBACK'
+  | 'INTENT_CONFLICT';
+
+export type TransitionOutcome =
+  | { outcome: 'COMMITTED' | 'REPLAYED'; state: ReleaseActivationState; generation: bigint; effect_id: string }
+  | { outcome: 'REFUSED'; code: TransitionRefusal }
+  /** Failure before any write could commit: nothing to reconcile. */
+  | { outcome: 'UNAVAILABLE' }
+  /** A commit may have happened and could not be proven: look up by intent. */
+  | { outcome: 'INDETERMINATE'; intent_id: string };
+
+/** Typed pre-commit refusal thrown inside the transaction to roll it back. */
+export class TransitionRefused extends Error {
+  constructor(readonly code: TransitionRefusal) {
+    super(code);
+  }
+}
+
+export function decideTransition(
+  from: unknown,
+  to: unknown,
+  cohortId: string | null,
+): TransitionRefusal | null {
+  if (!isReleaseActivationState(from) || !isReleaseActivationState(to)) return 'FORBIDDEN_EDGE';
+  if (isTerminalReleaseActivationState(from)) return 'TERMINAL_STATE';
+  if (!isAllowedReleaseActivationTransition(from, to)) return 'FORBIDDEN_EDGE';
+  if (cohortId !== null && (to === 'ENABLED' || to === 'SUSPENDED')) return 'COHORT_CANNOT_BE_BASELINE';
+  return null;
+}
+
+/** Canonical semantic-request digest (ADR-007 section 1). */
+export function transitionRequestDigest(r: TransitionRequest): string {
+  return sha256Digest(
+    canonicalJson({
+      target_key: r.target_key,
+      manifest_digest: r.manifest_digest,
+      from: r.from,
+      to: r.to,
+      expected_row_version: r.expected_row_version,
+    }),
+  );
+}
+
+/**
+ * Opaque replay key bound to operation + intent + actor + scope + semantic
+ * digest; it can never equal an intent, request or effect identifier.
+ */
+export function transitionIdempotencyKey(r: TransitionRequest): string {
+  return sha256Digest(
+    canonicalJson({
+      catalogue_operation_id: 'control-plane:release-authority.transition',
+      intent_id: r.intent_id,
+      actor_ref: r.actor_ref,
+      target_key: r.target_key,
+      request_digest: transitionRequestDigest(r),
+    }),
+  );
+}
+
+/** Errors the database raises BEFORE commit: the transaction rolled back. */
+export function isPreCommitFailure(error: unknown): TransitionRefusal | 'UNAVAILABLE' | null {
+  if (error instanceof TransitionRefused) return error.code;
+  if (error instanceof Prisma.PrismaClientKnownRequestError) {
+    if (error.code === 'P2034') return 'CAS_CONFLICT';
+    if (error.code === 'P2002') return 'INTENT_CONFLICT';
+    return 'UNAVAILABLE';
+  }
+  return null;
+}

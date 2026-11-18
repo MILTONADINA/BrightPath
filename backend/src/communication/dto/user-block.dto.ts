@@ -21,6 +21,13 @@ export class BlockUserDto {
 /** Lift one of the caller's own blocks, by compare-and-set on its version. */
 export class LiftUserBlockDto {
   @ApiProperty({
+    description: 'Idempotency key for this lift (FR-026)',
+    format: 'uuid',
+  })
+  @IsUUID()
+  intent_id!: string;
+
+  @ApiProperty({
     maximum: 2147483647,
     description: 'Version the caller last read (compare-and-set)',
     minimum: 1,

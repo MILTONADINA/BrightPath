@@ -2198,7 +2198,7 @@ echo "     Feature 11: every docs/product/country-evidence JSON record is valida
 echo "     An ENABLED label, a personal-data-shaped value, a broken evidential record"
 echo "     or a missing directory fails. A green run admits nothing."
 if ( cd backend && npx --no-install ts-node --transpile-only \
-  src/common/country-profiles/evidence-records.cli.ts ); then
+  ../backend/src/common/country-profiles/evidence-records.cli.ts ); then
   echo "PASS evidence-records.cli"
 else
   echo "FAIL: evidence-records.cli (INV-VERIFY-093)"

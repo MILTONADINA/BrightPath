@@ -312,3 +312,47 @@ describe('capture route wiring', () => {
     expect(captureActor(req, 'key-0000001', undefined)).toMatchObject({ tenantId: TENANT, actorId: ACTOR });
   });
 });
+
+describe('capture refusals on hidden resources and racing writes', () => {
+  const remarkDto = { organization_id: ORG, purpose: 'participation', audience: 'lecturer', text: 't', prior_version: null, intent_id: 'intent-rem-09' };
+  const approval = { purposes: ['participation'], audiences: ['lecturer'], retentionDays: { participation: 90 } };
+
+  it('a signal for a session the actor may not capture is hidden and nothing is stored', async () => {
+    const store = makeStore();
+    store.captureSessionFacts.mockResolvedValueOnce(null);
+    const { service } = build(store);
+    await expect(service.submitSignal(actor, SESSION, signalDto())).rejects.toBeInstanceOf(NotFoundException);
+    expect(store.appendSignal).not.toHaveBeenCalled();
+  });
+
+  it('a session with no decision aggregate is hidden and no record is committed', async () => {
+    const store = makeStore();
+    store.recordAggregate.mockResolvedValueOnce(null);
+    const { service } = build(store);
+    await expect(service.commitRecord(actor, SESSION, recordDto())).rejects.toBeInstanceOf(NotFoundException);
+    expect(store.commitCaptureRecord).not.toHaveBeenCalled();
+  });
+
+  it('a whitespace-only correction reason is refused before any record read', async () => {
+    const { service, store } = build();
+    const dto = { organization_id: ORG, state: 'absent' as const, base_version: 1, reason: '   ', intent_id: 'intent-cor-09' };
+    expect(await codeOf(service.correctRecord(actor, RECORD, dto))).toBe(`${ErrorCode.TERTIARY_ATTENDANCE_SIGNAL_REJECTED}:reason_required`);
+    expect(store.captureRecord).not.toHaveBeenCalled();
+  });
+
+  it('a remark on a record the actor may not annotate is hidden', async () => {
+    const store = makeStore();
+    store.captureRecord.mockResolvedValueOnce(recordRow({ actorMayWriteRemark: false }));
+    const { service } = build(store);
+    await expect(service.writeRemark(actor, RECORD, remarkDto)).rejects.toBeInstanceOf(NotFoundException);
+    expect(store.writeRemark).not.toHaveBeenCalled();
+  });
+
+  it('a remark write that lands on a different version is a version conflict', async () => {
+    const store = makeStore();
+    store.remarkApproval.mockResolvedValue(approval);
+    store.writeRemark.mockResolvedValueOnce({ version: 5 });
+    const { service } = build(store);
+    expect(await codeOf(service.writeRemark(actor, RECORD, remarkDto))).toBe(`${ErrorCode.TERTIARY_ATTENDANCE_VERSION_CONFLICT}:remark_version_mismatch`);
+  });
+});

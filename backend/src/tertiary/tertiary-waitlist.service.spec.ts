@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+import { Prisma } from '@prisma/client';
 import { ErrorCode } from '../common/errors/error-codes';
 import {
   nextWaitlistPosition,
@@ -295,3 +297,74 @@ describe('FR-006 / US-84.5 BP-BLUEPRINT-0546-WAITLIST-001: bounded waitlist offe
     ).toBe(true);
   });
 });
+
+describe('FR-006 place release edge paths', () => {
+  beforeEach(() => jest.spyOn(tertiaryClock, 'now').mockReturnValue(NOW));
+  afterEach(() => jest.restoreAllMocks());
+  /** The memory client is a Proxy, so overrides wrap it rather than spy on it. */
+  const wrap = (base: object, over: Record<string, unknown>): never =>
+    new Proxy({}, { get: (_t, n: string) => (n in over ? over[n] : (base as Record<string, unknown>)[n]) }) as never;
+  const unique = () => new Prisma.PrismaClientKnownRequestError('dup', { code: 'P2002', clientVersion: 'x' });
+  const releaseWith = (s: Awaited<ReturnType<typeof setup>>, over: Record<string, unknown>, n = 9, ref = 'place-1') =>
+    new TertiaryWaitlistReleaseService(wrap(s.w.prisma, over), s.w.audit as never).release(s.w.actor, s.offering.id, {
+      organization_id: SCHOOL, release_ref: ref, intent_id: `intent-release-x${n}`,
+    });
+  /** findFirst on offers: the first `nulls` calls see nothing, later calls read the store. */
+  const offersHiding = (s: Awaited<ReturnType<typeof setup>>, nulls: number) => {
+    const real = s.w.prisma.tertiary_admission_waitlist_offers;
+    let n = 0;
+    return wrap(real, { findFirst: (a: never) => (n++ < nulls ? Promise.resolve(null) : real.findFirst(a)) });
+  };
+
+  it('an unknown or unpublished offering is not found', async () => {
+    const s = await setup(1);
+    await expect(s.release.release(s.w.actor, randomUUID(), { organization_id: SCHOOL, release_ref: 'p', intent_id: 'intent-r-nf' }))
+      .rejects.toMatchObject(code(ErrorCode.TERTIARY_NOT_FOUND));
+  });
+
+  it('a second delivery for an offered place returns the standing offer and issues nothing', async () => {
+    const s = await setup();
+    const first = await s.releasePlace(1);
+    const other = await s.releasePlace(2);
+    expect(other).toMatchObject({ issued: false, replayed: false });
+    expect(other.offer.id).toBe(first.offer.id);
+  });
+
+  it('with nobody waiting the release is refused', async () => {
+    const s = await setup(0);
+    await expect(s.releasePlace(1)).rejects.toMatchObject(code(ErrorCode.TERTIARY_WAITLIST_NO_CURRENT_OFFER));
+  });
+
+  it('with nobody waiting, an offer made concurrently for the place is returned', async () => {
+    const s = await setup(1);
+    const first = await s.releasePlace(1);
+    // byIntent and the first current-offer read miss; the queue is now empty; the re-read finds the winner.
+    const out = await releaseWith(s, { tertiary_admission_waitlist_offers: offersHiding(s, 2) });
+    expect(out).toMatchObject({ issued: false, replayed: false });
+    expect(out.offer.id).toBe(first.offer.id);
+  });
+
+  it('a changed applicant position rolls the offer back and is a state conflict', async () => {
+    const s = await setup(1);
+    const $transaction = (cb: (tx: unknown) => unknown) =>
+      s.w.prisma.$transaction((tx) => cb(wrap(tx, {
+        tertiary_admission_waitlist_positions: wrap(tx.tertiary_admission_waitlist_positions, { updateMany: () => Promise.resolve({ count: 0 }) }),
+      })));
+    await expect(releaseWith(s, { $transaction })).rejects.toMatchObject(code(ErrorCode.TERTIARY_STATE_CONFLICT));
+    expect(s.w.db.rows('tertiary_admission_waitlist_offers')).toHaveLength(0);
+  });
+
+  it('losing the unique race returns the winner; an unrelated failure propagates', async () => {
+    const s = await setup(2);
+    const first = await s.releasePlace(1);
+    const out = await releaseWith(s, {
+      tertiary_admission_waitlist_offers: offersHiding(s, 2),
+      tertiary_admission_waitlist_positions: s.w.prisma.tertiary_admission_waitlist_positions,
+      $transaction: () => Promise.reject(unique()),
+    });
+    expect(out.offer.id).toBe(first.offer.id);
+    const boom = new Error('db down');
+    await expect(releaseWith(s, { $transaction: () => Promise.reject(boom) }, 10, 'place-2')).rejects.toBe(boom);
+  });
+});
+

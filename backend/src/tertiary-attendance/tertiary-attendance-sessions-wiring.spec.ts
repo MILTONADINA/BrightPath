@@ -11,7 +11,7 @@ import {
   type TertiaryAttendanceFlagSource,
 } from './tertiary-attendance-admission.service';
 import type { PublicationVersion } from './tertiary-attendance-batch.helper';
-import { tertiaryAttendanceActor } from './tertiary-attendance-sessions-flow.helper';
+import { publicationRequest, tertiaryAttendanceActor } from './tertiary-attendance-sessions-flow.helper';
 import { TertiaryAttendanceSessionsService } from './tertiary-attendance-sessions.service';
 import {
   DisabledTertiaryAttendanceStore,
@@ -200,6 +200,16 @@ describe('FR-004 / US-85.4 and FR-008 session-batch draft', () => {
     expect(store.createDraftBatch.mock.calls[0][0]).toEqual({ tenantId: TENANT, organizationId: ORG });
   });
 
+  it('replays the original draft for the same key and payload without creating another', async () => {
+    const first = mockStore(base);
+    await new TertiaryAttendanceSessionsService(admitAll, first).draftBatch(actor(), draftDto as never, KEY);
+    const committed = { ...first.createDraftBatch.mock.calls[0][2], batchId: BATCH };
+    const store = mockStore({ ...base, findBatchByKey: () => Promise.resolve(committed) });
+    const r = await new TertiaryAttendanceSessionsService(admitAll, store).draftBatch(actor(), draftDto as never, KEY);
+    expect(r).toMatchObject({ batch_id: BATCH, replayed: true });
+    expect(store.createDraftBatch).not.toHaveBeenCalled();
+  });
+
   it('rejects a stale staff assignment before any write (sessionVersionValid)', async () => {
     const store = mockStore({ ...base, staffAssignment: () => Promise.resolve({ ...assignment, active: false }) });
     await expect(new TertiaryAttendanceSessionsService(admitAll, store).draftBatch(actor(), draftDto as never, KEY)).rejects.toMatchObject({
@@ -251,6 +261,26 @@ describe('FR-008 publish keeps the prior version and only the live one is visibl
     expect(commit.versions).toEqual([{ ...prior, status: 'superseded' }, expect.objectContaining({ batchId: BATCH, version: 2, status: 'published' })]);
   });
 
+  it('a replayed publish returns the original identity and commits nothing', async () => {
+    const existing = { ...publicationRequest(stored as never, publishDto, KEY), batchId: BATCH };
+    const store = mockStore({
+      findBatch: () => Promise.resolve(stored),
+      findPublicationByKey: () => Promise.resolve(existing),
+      currentTimetableVersion: () => Promise.resolve(4),
+    });
+    const r = await new TertiaryAttendanceSessionsService(admitAll, store).publishBatch(actor(), BATCH, publishDto, KEY);
+    expect(r).toEqual({ batch_id: BATCH, publication_version: null, status: 'published', superseded_version: null, replayed: true });
+    expect(store.commitPublication).not.toHaveBeenCalled();
+  });
+
+  it('hides a row whose publication version is not the live one', async () => {
+    const live: PublicationVersion = { batchId: BATCH, version: 2, status: 'published', deliveryByRecipient: {} };
+    const row = { sessionId: SESSION, batchId: BATCH, publicationVersion: 1, state: 'published', version: stored.sessions[0].version, publications: [live] };
+    const store = mockStore({ listPublishedSessions: () => Promise.resolve({ items: [row], nextCursor: null }) });
+    const page = await new TertiaryAttendanceSessionsService(admitAll, store).listSessions(actor(), { organization_id: ORG });
+    expect(page.data).toHaveLength(0);
+  });
+
   it('a missing batch (or one in another school) is an opaque not-found', async () => {
     const store = mockStore({ findBatch: () => Promise.resolve(null) });
     await expect(new TertiaryAttendanceSessionsService(admitAll, store).publishBatch(actor(), BATCH, publishDto, KEY)).rejects.toMatchObject({
@@ -284,6 +314,14 @@ describe('FR-005 corrections follow the session policy and keep history', () => 
     expect(store.appendSessionVersion).not.toHaveBeenCalled();
   });
 
+  it('an unknown session has no history and is an opaque not-found', async () => {
+    const store = mockStore({ sessionHistory: () => Promise.resolve([]) });
+    await expect(new TertiaryAttendanceSessionsService(admitAll, store).correctSession(actor(), SESSION, dto, KEY)).rejects.toMatchObject({
+      code: ErrorCode.RESOURCE_NOT_FOUND,
+    });
+    expect(store.sessionTransitionPolicy).not.toHaveBeenCalled();
+  });
+
   it('appends version 2 superseding version 1', async () => {
     const store = mockStore({
       sessionHistory: () => Promise.resolve([v1]),
@@ -313,6 +351,15 @@ describe('FR-002 / US-85.2 roster uses the exact policy and no default threshold
     expect(r).toMatchObject({ roster_version: 2, policy_id: 'p1', policy_version: 7 });
     expect(r.learners[0]).toMatchObject({ unit: 'placement', threshold: 0.6, denominator: null });
     expect(r.learners[1]).toMatchObject({ unit_status: 'pending_review', threshold: null, pending_reason: 'rule_missing' });
+  });
+});
+
+describe('FR-002 roster for an unknown or foreign session', () => {
+  it('is an opaque not-found', async () => {
+    const store = mockStore({ sessionRoster: () => Promise.resolve(null) });
+    await expect(new TertiaryAttendanceSessionsService(admitAll, store).openRoster(actor(), SESSION, { organization_id: ORG })).rejects.toMatchObject({
+      code: ErrorCode.RESOURCE_NOT_FOUND,
+    });
   });
 });
 

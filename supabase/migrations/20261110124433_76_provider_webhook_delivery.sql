@@ -14,6 +14,41 @@
 -- new tables while no history exists.
 BEGIN;
 
+-- The baseline carries an unmodelled legacy webhook_deliveries (endpoint_id,
+-- response_code) that no code path reads. It is set aside, not dropped, so any
+-- rows it holds survive; its indexes are renamed because index names share the
+-- schema namespace with the new table's. The archive is frozen: direct client
+-- access is denied and UPDATE/DELETE raise. A later purge drops the table.
+ALTER TABLE public.webhook_deliveries RENAME TO webhook_deliveries_legacy;
+ALTER INDEX public.webhook_deliveries_pkey RENAME TO webhook_deliveries_legacy_pkey;
+ALTER INDEX IF EXISTS public.idx_webhook_deliveries_tenant_id RENAME TO idx_webhook_deliveries_legacy_tenant_id;
+ALTER INDEX IF EXISTS public.idx_webhook_deliveries_endpoint RENAME TO idx_webhook_deliveries_legacy_endpoint;
+-- Cascading FKs would make tenant/endpoint deletes hit the freeze trigger.
+ALTER TABLE public.webhook_deliveries_legacy
+  DROP CONSTRAINT IF EXISTS webhook_deliveries_tenant_id_fkey,
+  DROP CONSTRAINT IF EXISTS webhook_deliveries_endpoint_id_fkey;
+ALTER TABLE public.webhook_deliveries_legacy ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS webhook_deliveries_tenant_iso ON public.webhook_deliveries_legacy;
+REVOKE ALL ON public.webhook_deliveries_legacy FROM PUBLIC, anon, authenticated;
+DROP POLICY IF EXISTS webhook_deliveries_legacy_deny_direct ON public.webhook_deliveries_legacy;
+CREATE POLICY webhook_deliveries_legacy_deny_direct ON public.webhook_deliveries_legacy
+  FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
+CREATE OR REPLACE FUNCTION public.webhook_deliveries_legacy_frozen()
+RETURNS trigger LANGUAGE plpgsql SET search_path = '' AS $$
+BEGIN
+  RAISE EXCEPTION 'webhook_deliveries_legacy is a frozen archive' USING ERRCODE = '55000';
+END;
+$$;
+REVOKE ALL ON FUNCTION public.webhook_deliveries_legacy_frozen() FROM PUBLIC, anon, authenticated;
+DROP TRIGGER IF EXISTS webhook_deliveries_legacy_frozen ON public.webhook_deliveries_legacy;
+CREATE TRIGGER webhook_deliveries_legacy_frozen
+  BEFORE UPDATE OR DELETE ON public.webhook_deliveries_legacy
+  FOR EACH ROW EXECUTE FUNCTION public.webhook_deliveries_legacy_frozen();
+DROP TRIGGER IF EXISTS webhook_deliveries_legacy_frozen_truncate ON public.webhook_deliveries_legacy;
+CREATE TRIGGER webhook_deliveries_legacy_frozen_truncate
+  BEFORE TRUNCATE ON public.webhook_deliveries_legacy
+  FOR EACH STATEMENT EXECUTE FUNCTION public.webhook_deliveries_legacy_frozen();
+
 CREATE TABLE public.webhook_event_types (
   event_type VARCHAR(100) PRIMARY KEY,
   schema_version VARCHAR(20) NOT NULL,

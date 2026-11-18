@@ -62,7 +62,7 @@ export class BoardingService extends BoardingMessBillFacade {
   // ========== ROOMS ==========
   createRoom(
     tenantId: string,
-    data: Prisma.dormitory_roomsUncheckedCreateInput,
+    data: Omit<Prisma.dormitory_roomsUncheckedCreateInput, 'tenant_id'>,
     scope: ActorOrganizationScope = TENANT_WIDE_BOARDING_SCOPE,
   ) {
     return this.rooms.createRoom(tenantId, data, scope);

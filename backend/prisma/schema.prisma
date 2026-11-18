@@ -680,7 +680,7 @@ model alumni_event_registrations {
   registration_date DateTime      @default(now()) @db.Timestamptz(6)
   created_at        DateTime?     @default(now()) @db.Timestamptz(6)
   attendance_status String?       @db.VarChar(50)
-  updated_at        DateTime?     @default(now()) @db.Timestamptz(6)
+  updated_at        DateTime      @default(now()) @db.Timestamptz(6)
   alumni            alumni        @relation(fields: [alumni_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   alumni_events     alumni_events @relation(fields: [event_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   tenant_id         String?       @db.Uuid
@@ -3016,10 +3016,10 @@ model dormitory_rooms {
   notes             String?
   created_at        DateTime          @default(now()) @db.Timestamptz(6)
   updated_at        DateTime          @default(now()) @db.Timestamptz(6)
-  tenant_id         String?           @db.Uuid
+  tenant_id         String            @db.Uuid
   bed_allocations   bed_allocations[]
   dormitories       dormitories       @relation(fields: [dormitory_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  tenants           tenants?          @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  tenants           tenants           @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@unique([dormitory_id, room_number])
   @@index([dormitory_id], map: "idx_dormitory_rooms_dorm")
@@ -3619,10 +3619,10 @@ model hostel_rooms {
   condition          String?              @default("good") @db.VarChar(50)
   created_at         DateTime             @default(now()) @db.Timestamptz(6)
   updated_at         DateTime             @default(now()) @db.Timestamptz(6)
-  tenant_id          String?              @db.Uuid
+  tenant_id          String               @db.Uuid
   hostel_allocations hostel_allocations[]
   university_hostels university_hostels   @relation(fields: [hostel_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  tenants            tenants?             @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  tenants            tenants              @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@unique([hostel_id, room_number])
   @@index([hostel_id], map: "idx_hostel_rooms_hostel")
@@ -4046,7 +4046,7 @@ model jss_practical_scores {
   graded_by                 String                    @db.Uuid
   graded_at                 DateTime?                 @default(now()) @db.Timestamptz(6)
   created_at                DateTime?                 @default(now()) @db.Timestamptz(6)
-  updated_at                DateTime?                 @default(now()) @db.Timestamptz(6)
+  updated_at                DateTime                  @default(now()) @db.Timestamptz(6)
   jss_practical_assessments jss_practical_assessments @relation(fields: [assessment_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   profiles                  profiles                  @relation(fields: [graded_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
   students                  students                  @relation(fields: [student_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
@@ -8234,7 +8234,7 @@ model user_sessions {
   expires_at     DateTime   @db.Timestamptz(6)
   ended_at       DateTime?  @db.Timestamptz(6)
   is_active      Boolean?   @default(true)
-  updated_at     DateTime?  @default(now()) @db.Timestamptz(6)
+  updated_at     DateTime   @default(now()) @db.Timestamptz(6)
   tenants        tenants?   @relation(fields: [tenant_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
   users          auth_users @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
@@ -8619,8 +8619,8 @@ model user_security_preferences {
   login_alerts_enabled           Boolean   @default(true)
   password_change_alerts_enabled Boolean   @default(true)
   security_alerts_enabled        Boolean   @default(true)
-  created_at                     DateTime? @default(now()) @db.Timestamptz(6)
-  updated_at                     DateTime? @default(now()) @db.Timestamptz(6)
+  created_at                     DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at                     DateTime  @default(now()) @db.Timestamptz(6)
   deleted_at                     DateTime? @db.Timestamptz(6)
 
   @@index([tenant_id], map: "idx_user_security_preferences_tenant")
@@ -8635,7 +8635,7 @@ model credit_note_applications {
   amount_applied Decimal      @db.Decimal(10, 2)
   applied_at     DateTime     @default(now()) @db.Timestamptz(6)
   created_at     DateTime?    @default(now()) @db.Timestamptz(6)
-  updated_at     DateTime?    @default(now()) @db.Timestamptz(6)
+  updated_at     DateTime     @default(now()) @db.Timestamptz(6)
   applied_by     String?      @db.Uuid
   tenant_id      String?      @db.Uuid
   credit_notes   credit_notes @relation(fields: [credit_note_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
@@ -9592,19 +9592,19 @@ model purchase_requisitions {
   id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id       String    @db.Uuid
   organization_id String?   @db.Uuid
-  title           String
-  category        String
+  title           String @db.VarChar(255)
+  category        String @db.VarChar(100)
   description     String?
   estimated_cost  Decimal?  @db.Decimal(12, 2)
   currency        String?   @db.VarChar(3)
-  priority        String?   @default("normal")
-  status          String?   @default("pending")
+  priority        String?   @default("normal") @db.VarChar(50)
+  status          String?   @default("pending") @db.VarChar(50)
   requested_by    String?   @db.Uuid
   approved_by     String?   @db.Uuid
   approved_at     DateTime? @db.Timestamptz(6)
   notes           String?
-  created_at      DateTime? @default(now()) @db.Timestamptz(6)
-  updated_at      DateTime? @default(now()) @db.Timestamptz(6)
+  created_at      DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at      DateTime  @default(now()) @db.Timestamptz(6)
 
   @@index([tenant_id])
   @@schema("public")
@@ -9614,21 +9614,21 @@ model purchase_orders {
   id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id         String    @db.Uuid
   organization_id   String?   @db.Uuid
-  po_number         String
+  po_number         String @db.VarChar(100)
   supplier_id       String?   @db.Uuid
   requisition_id    String?   @db.Uuid
-  order_date        DateTime? @db.Date
+  order_date        DateTime  @default(dbgenerated("CURRENT_DATE")) @db.Date
   expected_delivery DateTime? @db.Date
   delivery_date     DateTime? @db.Date
   total_amount      Decimal   @db.Decimal(12, 2)
   currency          String?   @db.VarChar(3)
-  status            String?   @default("pending")
-  payment_status    String?   @default("pending")
+  status            String?   @default("pending") @db.VarChar(50)
+  payment_status    String?   @default("pending") @db.VarChar(50)
   terms             String?
   notes             String?
   created_by        String?   @db.Uuid
-  created_at        DateTime? @default(now()) @db.Timestamptz(6)
-  updated_at        DateTime? @default(now()) @db.Timestamptz(6)
+  created_at        DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at        DateTime  @default(now()) @db.Timestamptz(6)
 
   @@index([tenant_id])
   @@schema("public")
@@ -9638,19 +9638,19 @@ model suppliers {
   id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id       String    @db.Uuid
   organization_id String?   @db.Uuid
-  name            String
-  category        String?
-  contact_person  String?
-  contact_email   String?
-  contact_phone   String?
+  name            String @db.VarChar(255)
+  category        String? @db.VarChar(100)
+  contact_person  String? @db.VarChar(255)
+  contact_email   String? @db.VarChar(255)
+  contact_phone   String? @db.VarChar(50)
   address         String?
-  tax_id          String?
-  payment_terms   String?
+  tax_id          String? @db.VarChar(100)
+  payment_terms   String? @db.VarChar(100)
   rating          Decimal?  @db.Decimal(3, 2)
   is_active       Boolean?  @default(true)
   notes           String?
-  created_at      DateTime? @default(now()) @db.Timestamptz(6)
-  updated_at      DateTime? @default(now()) @db.Timestamptz(6)
+  created_at      DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at      DateTime  @default(now()) @db.Timestamptz(6)
 
   @@index([tenant_id])
   @@schema("public")
@@ -28413,7 +28413,7 @@ model sync_retained_reports {
   as_of_observed_at DateTime  @db.Timestamptz(6)
   expires_at        DateTime  @db.Timestamptz(6)
   revoked_at        DateTime? @db.Timestamptz(6)
-  created_at        DateTime? @default(now()) @db.Timestamptz(6)
+  created_at        DateTime  @default(now()) @db.Timestamptz(6)
 
   @@unique([id, tenant_id])
   @@index([tenant_id, principal_id, organization_id], map: "idx_sync_retained_reports_principal")
@@ -28436,8 +28436,8 @@ model sync_operation_intents {
   principal_id    String?   @db.Uuid
   /// Server-derived leaf school of the resource the operation targets (ADR-006).
   organization_id String?   @db.Uuid
-  created_at      DateTime? @default(now()) @db.Timestamptz(6)
-  updated_at      DateTime? @default(now()) @db.Timestamptz(6)
+  created_at      DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at      DateTime  @default(now()) @db.Timestamptz(6)
 
   @@unique([tenant_id, intent_id], map: "sync_operation_intents_tenant_intent_key")
   @@index([tenant_id, principal_id, organization_id, intent_id], map: "idx_sync_operation_intents_status_lookup")

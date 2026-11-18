@@ -16,8 +16,23 @@ export const RELEASE_AUTHORITY_ADMISSION = 'releaseAuthorityAdmission';
 
 export interface ReleaseAuthorityAdmission {
   target_key: string;
-  manifest_digest: string;
+  /** null while the cohort is pending post-authentication resolution (F8). */
+  manifest_digest: string | null;
   generation: bigint;
+  operation_id: string;
+  /** Declared stream bound for this operation, if the manifest has one (F7). */
+  stream_bound: { max_bytes: number; chunk_bytes: number } | null;
+}
+
+/**
+ * Review F7: a handler that takes @Res()/@Next() writes the response itself,
+ * so the fence interceptor cannot recheck before its first byte. Read from
+ * Nest's route-argument metadata (RouteParamtypes RESPONSE=1, NEXT=2).
+ */
+export function usesRawResponse(controller: object | undefined, handler: Function | undefined): boolean {
+  if (!controller || !handler) return false;
+  const args = (Reflect.getMetadata('__routeArguments__', controller, handler.name) ?? {}) as Record<string, unknown>;
+  return Object.keys(args).some((k) => k.startsWith('1:') || k.startsWith('2:'));
 }
 
 /**
@@ -30,6 +45,8 @@ export interface ReleaseAuthorityBootSource {
   observation: BootObservation | null;
   catalogue: { digest: string; ids: ReadonlySet<string> } | null;
   target: DeploymentTarget | null;
+  /** Digest of the admitted artifact manifest for the running build (review F3). */
+  artifact_manifest_digest: string | null;
 }
 
 /**
@@ -47,6 +64,7 @@ export function uninstalledBootSource(
     observation: null,
     catalogue: null,
     target: deploymentTargetFromEnvironment(env),
+    artifact_manifest_digest: null,
   };
 }
 

@@ -13,6 +13,7 @@ import {
   closedShapeFindings,
   deploymentTargetFindings,
   ed25519PublicKey,
+  hasDuplicateJsonKeys,
   isDigest,
   isIdentifier,
   isPlainObject,
@@ -37,8 +38,14 @@ const POLICY_KEYS = [
   'max_clock_skew_ms', 'tcb_components', 'control_plane_operations',
 ] as const;
 const KEY_KEYS = ['key_id', 'algorithm', 'public_key', 'roles', 'revoked'] as const;
-const ROLES: readonly SignerRole[] = ['ARTIFACT_SIGNER', 'PROFILE_SIGNER', 'RECOVERY_ROOT'];
-const QUORUM_ACTIONS: readonly QuorumAction[] = ['ADMIT_ARTIFACT', 'ADMIT_PROFILE'];
+const ROLES: readonly SignerRole[] = ['ARTIFACT_SIGNER', 'PROFILE_SIGNER', 'OWNER_APPROVER', 'RECOVERY_ROOT'];
+const QUORUM_ACTIONS: readonly QuorumAction[] = ['ADMIT_ARTIFACT', 'ADMIT_PROFILE', 'APPROVE_WIDENING'];
+/**
+ * OWNER-RELEASE-001 item 1: one human signer. Two keys held by one person are
+ * not two approvals, so a threshold above 1 is refused rather than presented
+ * as a quorum; 2-of-N arrives only with a new policy schema for a second human.
+ */
+const MAX_THRESHOLD = 1;
 
 /** What this running artifact observes about itself (the identity probe). */
 export interface BootObservation {
@@ -67,6 +74,7 @@ export function verifyBootPolicy(
   if (!isDigest(anchorDigest) || digest !== anchorDigest) {
     return { ok: false, findings: ['BOOT_POLICY_ANCHOR_MISMATCH'] };
   }
+  if (hasDuplicateJsonKeys(bytes)) return { ok: false, findings: ['BOOT_POLICY_DUPLICATE_KEY'] };
   let parsed: unknown;
   try {
     parsed = JSON.parse(bytes);
@@ -118,6 +126,7 @@ function keyFindings(p: BootPolicy): string[] {
   const f: string[] = [];
   if (!Array.isArray(p.keys) || p.keys.length === 0) return ['KEYS_EMPTY'];
   const seen = new Set<string>();
+  const material = new Set<string>();
   for (const [i, key] of p.keys.entries()) {
     const shape = closedShapeFindings(key, KEY_KEYS, `keys[${i}]`);
     if (shape.length > 0) {
@@ -130,6 +139,9 @@ function keyFindings(p: BootPolicy): string[] {
     // A private key, certificate or other material does not parse as an
     // Ed25519 SPKI public key and is refused.
     if (!ed25519PublicKey(key.public_key)) f.push(`KEY_NOT_ED25519_PUBLIC:${i}`);
+    // One public key under two ids would count one identity twice.
+    if (material.has(key.public_key)) f.push(`KEY_MATERIAL_DUPLICATE:${i}`);
+    material.add(key.public_key);
     if (
       !Array.isArray(key.roles) || key.roles.length === 0 ||
       key.roles.some((r) => !ROLES.includes(r)) || typeof key.revoked !== 'boolean'
@@ -147,7 +159,7 @@ function keyFindings(p: BootPolicy): string[] {
     ).length;
     if (
       !isPlainObject(rule) || !ROLES.includes(rule.role) || rule.role === 'RECOVERY_ROOT' ||
-      !Number.isInteger(rule.threshold) || rule.threshold < 1 || rule.threshold > holders
+      !Number.isInteger(rule.threshold) || rule.threshold < 1 || rule.threshold > MAX_THRESHOLD || rule.threshold > holders
     ) {
       f.push(`QUORUM_UNSATISFIABLE:${action}`);
     }

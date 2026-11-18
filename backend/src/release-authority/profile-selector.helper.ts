@@ -15,8 +15,11 @@ export interface CohortAssignment {
   tenant_id: string;
   /** null = the assignment covers every school of the tenant. */
   school_id: string | null;
-  cohort_id: string;
+  /** null = an explicit unassignment row (rows are append-only). */
+  cohort_id: string | null;
   revision: number;
+  /** Fence generation that wrote the row; the newest row per scope wins. */
+  generation: number;
   effective_from: Date;
   effective_to: Date;
 }
@@ -84,8 +87,8 @@ export function resolveCohort(
   scope: { tenant_id: string; school_id: string | null },
   now: Date,
 ): CohortContext {
-  const current = assignments.filter(
-    (a) => a.tenant_id === scope.tenant_id && within(now, a.effective_from, a.effective_to),
+  const current = latestPerScope(assignments.filter((a) => a.tenant_id === scope.tenant_id)).filter(
+    (a) => a.cohort_id !== null && within(now, a.effective_from, a.effective_to),
   );
   const school = current.filter((a) => a.school_id !== null && a.school_id === scope.school_id);
   const tenantWide = current.filter((a) => a.school_id === null);
@@ -95,6 +98,20 @@ export function resolveCohort(
   const pick = level[0];
   return {
     kind: 'RESOLVED',
-    assignment: pick ? { cohort_id: pick.cohort_id, revision: pick.revision } : null,
+    assignment: pick?.cohort_id ? { cohort_id: pick.cohort_id, revision: pick.revision } : null,
   };
+}
+
+/**
+ * Review F9: assignments are versioned rows. Only the newest generation per
+ * exact (tenant, school) scope is current; rows sharing that generation all
+ * count (and disagree into AMBIGUOUS).
+ */
+function latestPerScope(rows: readonly CohortAssignment[]): CohortAssignment[] {
+  const newest = new Map<string, number>();
+  for (const a of rows) {
+    const k = `${a.tenant_id}|${a.school_id ?? '*'}`;
+    newest.set(k, Math.max(newest.get(k) ?? -Infinity, a.generation));
+  }
+  return rows.filter((a) => a.generation === newest.get(`${a.tenant_id}|${a.school_id ?? '*'}`));
 }

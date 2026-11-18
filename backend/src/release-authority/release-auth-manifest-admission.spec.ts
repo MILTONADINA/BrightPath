@@ -2,11 +2,12 @@
  * ADR-007 sections 3-5 (INV-AUTHZ-041): signed artifact/profile manifest
  * schemas and admission with immutable receipts. Throwaway keys only.
  */
-import { sha256Digest } from './release-authority-canonical.helper';
+import { hasDuplicateJsonKeys, sha256Digest } from './release-authority-canonical.helper';
 import {
   admitArtifactManifest,
   admitProfileManifest,
   manifestDigest,
+  quorumFindings,
   type AdmissionContext,
 } from './manifest-admission.helper';
 import {
@@ -26,7 +27,7 @@ const revoked = testSigner('revoked-key');
 const stranger = testSigner('not-in-policy');
 const policy = testPolicy([
   { signer: artifactSigner, roles: ['ARTIFACT_SIGNER'] },
-  { signer: profileSigner, roles: ['PROFILE_SIGNER'] },
+  { signer: profileSigner, roles: ['PROFILE_SIGNER', 'OWNER_APPROVER'] },
   { signer: revoked, roles: ['PROFILE_SIGNER'], revoked: true },
 ]);
 const ctx: AdmissionContext = {
@@ -137,5 +138,48 @@ describe('ADR-007 section 4 profile manifest admission', () => {
     const v2 = signEnvelope({ ...testProfileBody(artifactDigest), schema: 'brightpath.release-profile-manifest.v2' }, [profileSigner]);
     expect(admitProfileManifest(v2, ctx, admitted, null)).toEqual({ ok: false, findings: ['SCHEMA_UNKNOWN'] });
     expect(admitProfileManifest('not json', ctx, admitted, null)).toEqual({ ok: false, findings: ['MANIFEST_UNPARSEABLE'] });
+  });
+});
+
+describe('RA-REV-F6 single-signer policy: distinct identities, honest receipts', () => {
+  it('RA-REV-F6-dupkey one public key under two key ids counts once', () => {
+    const twin = { ...profileSigner, key_id: 'owner-profile-twin' };
+    const dupPolicy = testPolicy([
+      { signer: profileSigner, roles: ['PROFILE_SIGNER', 'OWNER_APPROVER'] },
+      { signer: twin, roles: ['PROFILE_SIGNER'] },
+      { signer: artifactSigner, roles: ['ARTIFACT_SIGNER'] },
+    ]);
+    const body = testProfileBody(artifactDigest) as unknown as Record<string, unknown>;
+    const env = JSON.parse(signEnvelope(testProfileBody(artifactDigest), [profileSigner, twin]));
+    const q = quorumFindings('ADMIT_PROFILE', 'brightpath.release-profile-manifest.v1', body, env.signatures, dupPolicy);
+    expect(q.signers).toEqual(['owner-profile']);
+    expect(q.findings).toContain('SIGNER_DUPLICATE:owner-profile-twin');
+  });
+
+  it('RA-REV-F6-receipt receipts list only the checks each admission actually runs', () => {
+    const a = admitArtifactManifest(signEnvelope(artifact, [artifactSigner]), ctx);
+    const p = admitProfileManifest(signEnvelope(testProfileBody(artifactDigest), [profileSigner]), ctx, admitted, null);
+    if (!a.ok || !p.ok) throw new Error('expected admission');
+    expect(a.receipt.checks).not.toContain('SEQUENCE');
+    expect(a.receipt.checks).not.toContain('WINDOW');
+    expect(a.receipt.checks).toContain('CATALOGUE_DIGEST');
+    expect(p.receipt.checks).toEqual(expect.arrayContaining(['SEQUENCE', 'WINDOW', 'STREAM_BOUNDS', 'QUORUM']));
+  });
+});
+
+describe('RA-REV-LOW duplicate JSON keys in raw signed bytes are refused', () => {
+  it('RA-REV-LOW-dupjson the detector sees nested duplicates and ignores keys inside strings', () => {
+    expect(hasDuplicateJsonKeys('{"a":1,"b":{"a":2}}')).toBe(false);
+    expect(hasDuplicateJsonKeys('{"a":1,"a":2}')).toBe(true);
+    expect(hasDuplicateJsonKeys('{"x":{"k":1,"k":3}}')).toBe(true);
+    expect(hasDuplicateJsonKeys('{"x":[{"k":1},{"k":2}],"y":"a,\\"b"}')).toBe(false);
+  });
+
+  it('RA-REV-LOW-dupjson a manifest whose bytes repeat a key is refused before signature checks', () => {
+    const bytes = signEnvelope(testProfileBody(artifactDigest), [profileSigner]);
+    const smuggled = bytes.replace('"sequence":1', '"sequence":1,"sequence":99');
+    expect(smuggled).not.toBe(bytes);
+    const verdict = admitProfileManifest(smuggled, ctx, admitted, null);
+    expect(verdict).toEqual({ ok: false, findings: ['MANIFEST_DUPLICATE_KEY'] });
   });
 });

@@ -9,7 +9,7 @@ import { RELEASE_AUTHORITY_TCB, type BootPolicy } from './release-authority.type
 import { testObservation, testPolicy, testSigner } from './testing/release-authority.fixtures';
 
 const owner = testSigner('owner-online-1');
-const basePolicy = () => testPolicy([{ signer: owner, roles: ['ARTIFACT_SIGNER', 'PROFILE_SIGNER'] }]);
+const basePolicy = () => testPolicy([{ signer: owner, roles: ['ARTIFACT_SIGNER', 'PROFILE_SIGNER', 'OWNER_APPROVER'] }]);
 const install = (policy: BootPolicy) => {
   const bytes = JSON.stringify(policy);
   return { bytes, anchor: sha256Digest(bytes) };
@@ -48,7 +48,7 @@ describe('RELEASE-AUTH-AC-002 independent boot trust root', () => {
     ['schema', { manifest_schema_digests: { artifact: sha256Digest('x'), profile: sha256Digest('y') } }, 'MANIFEST_SCHEMA_DIGEST_MISMATCH'],
     ['project/environment', { deployment_targets: [{ kind: 'VERCEL', project_id: 'prj_other', environment: 'production' }] }, 'DEPLOYMENT_TARGET_NOT_BOUND'],
     ['algorithm', { keys: [{ key_id: 'k', algorithm: 'rsa', public_key: owner.publicKeyB64, roles: ['ARTIFACT_SIGNER', 'PROFILE_SIGNER'], revoked: false }] }, 'KEY_ALGORITHM_REFUSED:0'],
-    ['quorum', { quorum: { ADMIT_ARTIFACT: { role: 'ARTIFACT_SIGNER', threshold: 2 }, ADMIT_PROFILE: { role: 'PROFILE_SIGNER', threshold: 1 } } }, 'QUORUM_UNSATISFIABLE:ADMIT_ARTIFACT'],
+    ['quorum', { quorum: { ADMIT_ARTIFACT: { role: 'ARTIFACT_SIGNER', threshold: 2 }, ADMIT_PROFILE: { role: 'PROFILE_SIGNER', threshold: 1 }, APPROVE_WIDENING: { role: 'OWNER_APPROVER', threshold: 1 } } }, 'QUORUM_UNSATISFIABLE:ADMIT_ARTIFACT'],
   ] as const)('a %s that the running artifact does not observe is refused', (_name, override, finding) => {
     expect(findingsOf({ ...basePolicy(), ...(override as Partial<BootPolicy>) })).toContain(finding);
   });
@@ -111,5 +111,27 @@ describe('RELEASE-AUTH-AC-005 fixed eight-component TCB', () => {
 
   it('boundary skew exactly at the policy limit is accepted', () => {
     expect(findingsOf(basePolicy(), testObservation({ clock_skew_ms: 5000 }))).toEqual([]);
+  });
+});
+
+describe('RA-REV-F6 boot policy key identity and threshold', () => {
+  it('RA-REV-F6-dupkey the same public key under two key ids is refused', () => {
+    const p = basePolicy();
+    const twin = { ...p.keys[0], key_id: 'owner-twin' };
+    expect(findingsOf({ ...p, keys: [...p.keys, twin] })).toContain('KEY_MATERIAL_DUPLICATE:1');
+  });
+
+  it('RA-REV-F6-threshold a threshold above 1 is refused, never presented as a quorum', () => {
+    const second = testSigner('second-key');
+    const p = testPolicy([
+      { signer: owner, roles: ['ARTIFACT_SIGNER', 'PROFILE_SIGNER', 'OWNER_APPROVER'] },
+      { signer: second, roles: ['ARTIFACT_SIGNER'] },
+    ]);
+    expect(findingsOf({ ...p, quorum: { ...p.quorum, ADMIT_ARTIFACT: { role: 'ARTIFACT_SIGNER', threshold: 2 } } })).toContain('QUORUM_UNSATISFIABLE:ADMIT_ARTIFACT');
+  });
+
+  it('RA-REV-LOW-dupjson policy bytes that repeat a key are refused', () => {
+    const bytes = JSON.stringify(basePolicy()).replace('"policy_version":1', '"policy_version":1,"policy_version":2');
+    expect(verifyBootPolicy(bytes, sha256Digest(bytes), testObservation())).toEqual({ ok: false, findings: ['BOOT_POLICY_DUPLICATE_KEY'] });
   });
 });

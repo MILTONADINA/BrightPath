@@ -104,3 +104,39 @@ export function verifyEd25519(key: KeyObject, payload: Buffer, signatureB64: unk
     return false;
   }
 }
+
+/**
+ * True when any JSON object in `text` repeats a key. JSON.parse silently keeps
+ * the last duplicate, so a signer and a verifier could read different values;
+ * raw manifest and policy bytes with duplicate keys are refused.
+ */
+export function hasDuplicateJsonKeys(text: string): boolean {
+  const frames: { object: boolean; keys: Set<string>; expectKey: boolean }[] = [];
+  let i = 0;
+  while (i < text.length) {
+    const ch = text[i];
+    const top = frames[frames.length - 1];
+    if (ch === '"') {
+      let j = i + 1;
+      while (j < text.length && text[j] !== '"') j += text[j] === '\\' ? 2 : 1;
+      if (top?.object && top.expectKey) {
+        let key: string;
+        try {
+          key = JSON.parse(text.slice(i, j + 1)) as string;
+        } catch {
+          return true;
+        }
+        if (top.keys.has(key)) return true;
+        top.keys.add(key);
+        top.expectKey = false;
+      }
+      i = j + 1;
+      continue;
+    }
+    if (ch === '{' || ch === '[') frames.push({ object: ch === '{', keys: new Set(), expectKey: ch === '{' });
+    else if (ch === '}' || ch === ']') frames.pop();
+    else if (ch === ',' && top?.object) top.expectKey = true;
+    i += 1;
+  }
+  return false;
+}

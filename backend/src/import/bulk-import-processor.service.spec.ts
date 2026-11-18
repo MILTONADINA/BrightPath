@@ -387,4 +387,18 @@ describe('BulkImportProcessorService [PENDING MIGRATION — NOT DEPLOYED: bulk_i
     expect(recordOutcome).not.toHaveBeenCalled();
     expect(release).not.toHaveBeenCalled();
   });
+
+  it.each([
+    ['a payload that is not a row array', { rows: 'junk' as never }],
+    ['a row without a numeric source line', { rows: [{ sourceRow: '2', data: {} }, { sourceRow: 3, data: {} }, { sourceRow: 4, data: {} }] as never }],
+    ['a row count that disagrees with the declared total', { total_rows: 5 }],
+  ])('defers for reconciliation, running no effect, on %s', async (_label, over) => {
+    claimOne.mockReset().mockResolvedValueOnce(claimed(over)).mockResolvedValueOnce(null);
+    const result = await processor.drain(10, 10_000);
+    expect(result.rows).toBe(0);
+    expect(defer).toHaveBeenCalledWith(expect.objectContaining({ id: '11111111-1111-4111-8111-111111111111' }), 'Stored import payload requires reconciliation', true);
+    expect(markRowStarted).not.toHaveBeenCalled();
+    expect(execute).not.toHaveBeenCalled();
+    expect(release).not.toHaveBeenCalled();
+  });
 });

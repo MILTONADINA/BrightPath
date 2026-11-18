@@ -5,6 +5,7 @@
 // default-present setting, an in-use version change and a rollback are refused
 // or preserve the prior aggregate interpretation; disabled bulk and status
 // operations stay absent from the API.
+import { Prisma } from '@prisma/client';
 import { Test, TestingModule } from '@nestjs/testing';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
@@ -284,5 +285,67 @@ describe('FR-011 attendance policy is one published version', () => {
     });
     expect(prisma.attendance_policy_versions.update).not.toHaveBeenCalled();
     expect(prisma.attendance_policy_versions.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('returns the draft that won a unique-intent race', async () => {
+    const winner = policyRow({
+      version_no: 4,
+      configuration: { sessions: [{ id: 'morning' }], statuses: ['PRESENT'] },
+    });
+    prisma.attendance_policy_versions.findFirst
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ version_no: 3 })
+      .mockResolvedValueOnce(winner);
+    prisma.attendance_policy_versions.create.mockRejectedValueOnce(
+      new Prisma.PrismaClientKnownRequestError('dup', { code: 'P2002', clientVersion: 'test' }),
+    );
+    const view = await service.createDraft(
+      ACTOR,
+      TENANT,
+      TENANT_WIDE,
+      plainToInstance(CreatePolicyDraftDto, draftPlain({ sessions: [{ id: 'morning' }], statuses: ['PRESENT'] })),
+    );
+    expect(view.version_no).toBe(4);
+  });
+
+  it('conflicts when a unique race has no matching intent draft', async () => {
+    prisma.attendance_policy_versions.findFirst
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ version_no: 3 })
+      .mockResolvedValueOnce(null);
+    prisma.attendance_policy_versions.create.mockRejectedValueOnce(
+      new Prisma.PrismaClientKnownRequestError('dup', { code: 'P2002', clientVersion: 'test' }),
+    );
+    await expect(
+      service.createDraft(
+        ACTOR,
+        TENANT,
+        TENANT_WIDE,
+        plainToInstance(CreatePolicyDraftDto, draftPlain({ sessions: [{ id: 'morning' }], statuses: ['PRESENT'] })),
+      ),
+    ).rejects.toMatchObject({ code: ErrorCode.ATTENDANCE_POLICY_VERSION_CONFLICT });
+  });
+
+  it('rethrows a draft failure that is not a unique violation', async () => {
+    prisma.attendance_policy_versions.findFirst
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ version_no: 1 });
+    prisma.attendance_policy_versions.create.mockRejectedValueOnce(new Error('db down'));
+    await expect(
+      service.createDraft(
+        ACTOR,
+        TENANT,
+        TENANT_WIDE,
+        plainToInstance(CreatePolicyDraftDto, draftPlain({ sessions: [{ id: 'morning' }], statuses: ['PRESENT'] })),
+      ),
+    ).rejects.toThrow('db down');
+  });
+
+  it('refuses publish when the version disappears inside the transaction', async () => {
+    prisma.attendance_policy_versions.findFirst.mockResolvedValueOnce(policyRow());
+    prisma.$executeRaw.mockResolvedValueOnce(1);
+    await expect(
+      service.publish(ACTOR, TENANT, TENANT_WIDE, VERSION, { intent_id: PUBLISH_INTENT }),
+    ).rejects.toMatchObject({ code: ErrorCode.ATTENDANCE_POLICY_NOT_FOUND });
   });
 });

@@ -1,3 +1,4 @@
+import { tertiaryRequestDigest } from './tertiary-attendance-decisions.helper';
 import { TertiaryEligibilityService } from './tertiary-eligibility.service';
 import { computeTertiaryProjection } from './tertiary-projection.helper';
 import {
@@ -117,6 +118,111 @@ describe('FR-001 / US-86.1 a percentage creates no eligibility, warning or bar b
     prisma.attendance_eligibility_decisions.findFirst.mockResolvedValueOnce({ request_digest: 'other' });
     await expect(service.record(actor(), decisionDto('pv'))).rejects.toMatchObject({
       code: 'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST',
+    });
+  });
+
+  it('replays a stored decision intent as the stored view', async () => {
+    grant(prisma, 'tertiary.attendance.eligibility.decide');
+    const dto = decisionDto('pv-1');
+    const created = new Date('2026-11-02T00:00:00Z');
+    prisma.attendance_eligibility_decisions.findFirst.mockResolvedValueOnce({
+      id: 'decision-1',
+      learner_id: LEARNER,
+      exam_ref: EXAM,
+      exam_version: 2,
+      rule_id: RULE,
+      projection_version: 'pv-1',
+      numerator: 1,
+      denominator: 10,
+      version_no: 1,
+      state: 'INELIGIBLE',
+      kind: 'DECISION',
+      reason: dto.reason,
+      notice_reference: null,
+      appeal_window_ends: null,
+      override_expires: null,
+      supersedes_id: null,
+      decided_by: actor().userId,
+      created_at: created,
+      request_digest: tertiaryRequestDigest(dto),
+    });
+    const view = await service.record(actor(), dto);
+    expect(view).toMatchObject({ id: 'decision-1', state: 'INELIGIBLE', created_at: created.toISOString() });
+    expect(prisma.attendance_eligibility_decisions.create).not.toHaveBeenCalled();
+  });
+
+  it('pages the decision chain for one exam rule', async () => {
+    grant(prisma, 'tertiary.attendance.eligibility.read');
+    const anchor = { learner_id: LEARNER, exam_ref: EXAM, exam_version: 2, rule_id: RULE };
+    prisma.attendance_eligibility_decisions.findFirst.mockResolvedValue(anchor);
+    const created = new Date('2026-11-02T00:00:00Z');
+    prisma.attendance_eligibility_decisions.findMany.mockResolvedValue([
+      {
+        id: 'decision-1',
+        ...anchor,
+        projection_version: 'pv-1',
+        numerator: 1,
+        denominator: 10,
+        version_no: 1,
+        state: 'INELIGIBLE',
+        kind: 'DECISION',
+        reason: 'reviewed',
+        notice_reference: null,
+        appeal_window_ends: null,
+        override_expires: null,
+        supersedes_id: null,
+        decided_by: actor().userId,
+        created_at: created,
+      },
+    ]);
+    const page = await service.history(actor(), 'decision-1', { limit: 10 });
+    expect(page.data).toEqual([expect.objectContaining({ id: 'decision-1', version_no: 1 })]);
+    expect(page.meta.limit).toBe(10);
+    expect(prisma.attendance_eligibility_decisions.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ tenant_id: TENANT, organization_id: SCHOOL, ...anchor }),
+      }),
+    );
+  });
+
+  it('rejects an OVERRIDE that does not record OVERRIDDEN', async () => {
+    grant(prisma, 'tertiary.attendance.eligibility.decide');
+    await expect(
+      service.record(actor(), decisionDto('pv', { kind: 'OVERRIDE', state: 'INELIGIBLE' })),
+    ).rejects.toMatchObject({ code: 'VALIDATION.FIELD_INVALID' });
+  });
+
+  it('rejects a correction that does not link a prior version', async () => {
+    grant(prisma, 'tertiary.attendance.eligibility.decide');
+    await expect(
+      service.record(actor(), decisionDto('pv', { kind: 'CORRECTION', base_version: 0 })),
+    ).rejects.toMatchObject({ code: 'VALIDATION.FIELD_INVALID' });
+  });
+
+  it('rejects an override with no future expiry', async () => {
+    grant(prisma, 'tertiary.attendance.eligibility.decide');
+    await expect(
+      service.record(actor(), decisionDto('pv', {
+        kind: 'OVERRIDE',
+        state: 'OVERRIDDEN',
+        base_version: 1,
+        supersedes_id: 'decision-1',
+        override_expires: '2000-01-01T00:00:00Z',
+      })),
+    ).rejects.toMatchObject({ code: 'VALIDATION.FIELD_INVALID' });
+  });
+
+  it('rejects a first decision that names a superseded id', async () => {
+    grant(prisma, 'tertiary.attendance.eligibility.decide');
+    await expect(
+      service.record(actor(), decisionDto('pv', { supersedes_id: 'decision-1' })),
+    ).rejects.toMatchObject({ code: 'VALIDATION.FIELD_INVALID' });
+  });
+
+  it('answers 404 when the decision is outside the leaf', async () => {
+    grant(prisma, 'tertiary.attendance.eligibility.read');
+    await expect(service.history(actor(), 'missing', {})).rejects.toMatchObject({
+      code: 'TERTIARY_ATTENDANCE.RESOURCE.NOT_FOUND',
     });
   });
 });

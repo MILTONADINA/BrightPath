@@ -1,3 +1,4 @@
+import { tertiaryRequestDigest } from './tertiary-attendance-decisions.helper';
 import { TertiaryExceptionsService } from './tertiary-exceptions.service';
 import {
   actor,
@@ -119,5 +120,103 @@ describe('FR-008 / US-86.7 academic exceptions are bounded, reasoned, expiring a
         expires_at: '2027-06-01T00:00:00Z',
       }, now),
     ).rejects.toMatchObject({ code: 'VALIDATION.FIELD_INVALID' });
+  });
+
+  const requestDto = {
+    intent_id: INTENT,
+    learner_id: LEARNER,
+    exam_ref: EXAM,
+    exam_version: 2,
+    rule_id: RULE,
+    exception_policy_id: POLICY,
+    reason: 'documented hardship',
+    evidence_refs: ['ev-1'],
+    expires_at: '2026-12-01T00:00:00Z',
+  };
+
+  it('records a request and audits the learner and exam', async () => {
+    grant(prisma, 'tertiary.attendance.exception.request');
+    prisma.academic_exceptions.create.mockImplementation(({ data }) =>
+      Promise.resolve({ ...stored(), ...data, id: 'exception-1' }),
+    );
+    const view = await service.request(actor(REQUESTER), requestDto, now);
+    expect(view).toMatchObject({ id: 'exception-1', state: 'REQUESTED', supersedes_id: null });
+    expect(prisma.academic_exceptions.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          tenant_id: actor().tenantId,
+          organization_id: actor().organizationId,
+          supersedes_id: null,
+        }),
+      }),
+    );
+    expect(prisma.audit_logs.create).toHaveBeenCalled();
+  });
+
+  it('refuses to supersede an exception that is not in this leaf', async () => {
+    grant(prisma, 'tertiary.attendance.exception.request');
+    await expect(
+      service.request(actor(REQUESTER), { ...requestDto, supersedes_id: 'missing' }, now),
+    ).rejects.toMatchObject({ code: 'TERTIARY_ATTENDANCE.RESOURCE.NOT_FOUND' });
+    expect(prisma.academic_exceptions.create).not.toHaveBeenCalled();
+  });
+
+  it('links a request to the previous exception for the same learner and exam', async () => {
+    grant(prisma, 'tertiary.attendance.exception.request');
+    prisma.academic_exceptions.findFirst
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ id: 'prev' });
+    prisma.academic_exceptions.create.mockImplementation(({ data }) =>
+      Promise.resolve({ ...stored(), ...data, id: 'exception-2' }),
+    );
+    await service.request(actor(REQUESTER), { ...requestDto, supersedes_id: 'prev' }, now);
+    expect(prisma.academic_exceptions.create).toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ supersedes_id: 'prev' }) }),
+    );
+  });
+
+  it('replays a decision intent with the same digest', async () => {
+    const dto = { intent_id: INTENT, outcome: 'APPROVED' as const, reason: 'ok' };
+    prisma.academic_exceptions.findFirst.mockResolvedValue(
+      stored({
+        decision_intent_id: INTENT,
+        decision_digest: tertiaryRequestDigest({ id: 'exception-1', ...dto }),
+        state: 'APPROVED',
+      }),
+    );
+    const view = await service.decide(actor(APPROVER), 'exception-1', dto, now);
+    expect(view.state).toBe('APPROVED');
+    expect(prisma.academic_exceptions.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('refuses a decision intent reused with a different body', async () => {
+    prisma.academic_exceptions.findFirst.mockResolvedValue(
+      stored({ decision_intent_id: INTENT, decision_digest: 'other-digest' }),
+    );
+    await expect(
+      service.decide(actor(APPROVER), 'exception-1', { intent_id: INTENT, outcome: 'REJECTED', reason: 'no' }, now),
+    ).rejects.toMatchObject({ code: 'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST' });
+  });
+
+  it('treats a lost update as already decided', async () => {
+    grant(prisma, 'tertiary.attendance.exception.approve');
+    prisma.academic_exceptions.findFirst.mockResolvedValue(stored());
+    prisma.academic_exceptions.updateMany.mockResolvedValue({ count: 0 });
+    await expect(
+      service.decide(actor(APPROVER), 'exception-1', { intent_id: INTENT, outcome: 'APPROVED', reason: 'ok' }, now),
+    ).rejects.toMatchObject({ code: 'TERTIARY_ATTENDANCE.STATE.CONFLICT' });
+  });
+
+  it('marks the previous exception superseded when an approval replaces it', async () => {
+    grant(prisma, 'tertiary.attendance.exception.approve');
+    prisma.academic_exceptions.findFirst.mockResolvedValue(stored({ supersedes_id: 'prev' }));
+    prisma.academic_exceptions.findFirstOrThrow.mockResolvedValue(stored({ state: 'APPROVED', supersedes_id: 'prev' }));
+    await service.decide(actor(APPROVER), 'exception-1', { intent_id: INTENT, outcome: 'APPROVED', reason: 'ok' }, now);
+    expect(prisma.academic_exceptions.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ id: 'prev', state: 'APPROVED' }),
+        data: { state: 'SUPERSEDED' },
+      }),
+    );
   });
 });

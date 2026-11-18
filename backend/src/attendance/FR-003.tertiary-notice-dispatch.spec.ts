@@ -206,4 +206,18 @@ describe('FR-003 / US-86.2 queued advisory notices are revalidated before dispat
     expect(result.claimed).toBe(0);
     expect(prisma.audit_logs.create).not.toHaveBeenCalled();
   });
+
+  it('sums a bounded batch for every school that still has pending deliveries', async () => {
+    prisma.attendance_notice_deliveries.findMany.mockResolvedValueOnce([
+      { tenant_id: TENANT, organization_id: SCHOOL },
+    ]);
+    const totals = await service([sandbox]).dispatchDue(new Date('2026-11-10T00:00:00Z'));
+    expect(totals).toEqual({ scopes: 1, claimed: 0, delivered: 0, denied: 0 });
+    expect(prisma.attendance_notice_deliveries.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { state: 'PENDING' },
+        distinct: ['tenant_id', 'organization_id'],
+      }),
+    );
+  });
 });

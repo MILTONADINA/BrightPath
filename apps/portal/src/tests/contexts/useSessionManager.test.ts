@@ -2,21 +2,21 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const authState = vi.hoisted(() => ({
-  callback: undefined as undefined | ((event: string, session: any) => void),
-  getSession: vi.fn(),
+  callback: undefined as undefined | ((event: string, principal: { userId: string } | null) => void),
+  status: vi.fn(),
   unsubscribe: vi.fn(),
 }));
 
-vi.mock('@/lib/auth/supabase-client', () => ({
-  supabase: {
-    auth: {
-      getSession: authState.getSession,
-      onAuthStateChange: vi.fn((callback) => {
-        authState.callback = callback;
-        return { data: { subscription: { unsubscribe: authState.unsubscribe } } };
-      }),
-    },
+vi.mock('@/lib/api/auth/web-session', () => ({
+  onWebSessionChange: (callback: (event: string, principal: { userId: string } | null) => void) => {
+    authState.callback = callback;
+    return authState.unsubscribe;
   },
+  webSessionStatus: () => authState.status(),
+  currentWebSessionPrincipal: () => null,
+}));
+vi.mock('@/lib/auth/supabase-client', () => ({
+  supabase: { auth: { getSession: vi.fn(), onAuthStateChange: vi.fn() } },
 }));
 
 const flushClientSessionData = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
@@ -28,11 +28,9 @@ vi.mock('@/lib/production-logger', () => ({
 
 import { useSessionManager } from '@/contexts/useSessionManager';
 import { prodConsole } from '@/lib/production-logger';
+import { supabase } from '@/lib/auth/supabase-client';
 
-const sessionFor = (id: string) => ({
-  access_token: `token-${id}`,
-  user: { id, email: `${id}@example.test` },
-});
+const principalFor = (id: string) => ({ userId: id });
 
 describe('useSessionManager identity transitions', () => {
   const setUser = vi.fn();
@@ -60,7 +58,7 @@ describe('useSessionManager identity transitions', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     authState.callback = undefined;
-    authState.getSession.mockResolvedValue({ data: { session: sessionFor('user-a') }, error: null });
+    authState.status.mockResolvedValue(principalFor('user-a'));
   });
 
   afterEach(() => {
@@ -73,7 +71,7 @@ describe('useSessionManager identity transitions', () => {
     vi.clearAllMocks();
 
     act(() => {
-      authState.callback?.('SIGNED_IN', sessionFor('user-b'));
+      authState.callback?.('SIGNED_IN', principalFor('user-b'));
     });
 
     expect(invalidateUserData).toHaveBeenCalledTimes(1);
@@ -90,7 +88,7 @@ describe('useSessionManager identity transitions', () => {
     vi.clearAllMocks();
 
     act(() => {
-      authState.callback?.('TOKEN_REFRESHED', sessionFor('user-a'));
+      authState.callback?.('REFRESHED', principalFor('user-a'));
     });
 
     expect(invalidateUserData).toHaveBeenCalledTimes(1);
@@ -102,8 +100,8 @@ describe('useSessionManager identity transitions', () => {
     await waitFor(() =>
       expect(fetchUserData).toHaveBeenCalledWith(
         'user-a',
-        'user-a@example.test',
-        'token-user-a',
+        undefined,
+        undefined,
         { bypassRolesCache: true, compareAuthority: true },
       ),
     );
@@ -117,7 +115,7 @@ describe('useSessionManager identity transitions', () => {
     vi.clearAllMocks();
 
     act(() => {
-      authState.callback?.('SIGNED_IN', sessionFor('user-a'));
+      authState.callback?.('SIGNED_IN', principalFor('user-a'));
     });
 
     expect(transitionAuthority).not.toHaveBeenCalled();
@@ -127,8 +125,8 @@ describe('useSessionManager identity transitions', () => {
     await waitFor(() =>
       expect(fetchUserData).toHaveBeenCalledWith(
         'user-a',
-        'user-a@example.test',
-        'token-user-a',
+        undefined,
+        undefined,
         { bypassRolesCache: true, compareAuthority: true },
       ),
     );
@@ -142,7 +140,7 @@ describe('useSessionManager identity transitions', () => {
     vi.clearAllMocks();
 
     act(() => {
-      authState.callback?.('TOKEN_REFRESHED', sessionFor('user-b'));
+      authState.callback?.('REFRESHED', principalFor('user-b'));
     });
 
     expect(transitionAuthority).toHaveBeenCalledTimes(1);
@@ -160,7 +158,7 @@ describe('useSessionManager identity transitions', () => {
     vi.clearAllMocks();
 
     act(() => {
-      authState.callback?.('USER_UPDATED', sessionFor('user-a'));
+      authState.callback?.('USER_UPDATED', principalFor('user-a'));
     });
 
     expect(transitionAuthority).toHaveBeenCalledTimes(1);
@@ -170,13 +168,13 @@ describe('useSessionManager identity transitions', () => {
   });
 
   it('invalidates authority for genuine sign-in and sign-out transitions', async () => {
-    authState.getSession.mockResolvedValue({ data: { session: null }, error: null });
+    authState.status.mockResolvedValue(null);
     renderHook(() => useSessionManager(callbacks));
     await waitFor(() => expect(setIsLoading).toHaveBeenCalledWith(false));
     vi.clearAllMocks();
 
     act(() => {
-      authState.callback?.('SIGNED_IN', sessionFor('user-b'));
+      authState.callback?.('SIGNED_IN', principalFor('user-b'));
     });
     expect(transitionAuthority).toHaveBeenCalledTimes(1);
 
@@ -204,43 +202,49 @@ describe('useSessionManager identity transitions', () => {
   });
 
   it('ignores a stale initial session snapshot after a newer auth event', async () => {
-    let resolveInitial!: (value: { data: { session: ReturnType<typeof sessionFor> } }) => void;
-    authState.getSession.mockReturnValue(new Promise((resolve) => {
+    let resolveInitial!: (value: { userId: string }) => void;
+    authState.status.mockReturnValue(new Promise((resolve) => {
       resolveInitial = resolve;
     }));
     renderHook(() => useSessionManager(callbacks));
 
     act(() => {
-      authState.callback?.('SIGNED_IN', sessionFor('user-b'));
+      authState.callback?.('SIGNED_IN', principalFor('user-b'));
     });
     await act(async () => {
-      resolveInitial({ data: { session: sessionFor('user-a') } });
+      resolveInitial(principalFor('user-a'));
       await Promise.resolve();
     });
 
     expect(setUser).toHaveBeenCalledWith(expect.objectContaining({ id: 'user-b' }));
     expect(setUser).not.toHaveBeenCalledWith(expect.objectContaining({ id: 'user-a' }));
+    expect(supabase.auth.getSession).not.toHaveBeenCalled();
   });
 
-  it('stops loading without accepting a session when getSession resolves an error', async () => {
+  it('stops loading without accepting a session when status restoration fails', async () => {
     const sessionError = new Error('session unavailable');
-    authState.getSession.mockResolvedValue({ data: { session: null }, error: sessionError });
+    authState.status.mockRejectedValue(sessionError);
 
     renderHook(() => useSessionManager(callbacks));
 
     await waitFor(() => expect(setIsLoading).toHaveBeenCalledWith(false));
     expect(setUser).not.toHaveBeenCalled();
-    expect(prodConsole.error).toHaveBeenCalledWith('Error getting session:', sessionError);
+    expect(prodConsole.error).toHaveBeenCalledWith('Error restoring web session:', sessionError);
+    expect(supabase.auth.getSession).not.toHaveBeenCalled();
   });
 
   it('cancels a queued prior-user load when a newer identity arrives', async () => {
     vi.useFakeTimers();
-    authState.getSession.mockReturnValue(new Promise(() => undefined));
+    authState.status.mockResolvedValue(null);
     renderHook(() => useSessionManager(callbacks));
+    await act(async () => {
+      await Promise.resolve();
+      await vi.runAllTimersAsync();
+    });
 
     act(() => {
-      authState.callback?.('SIGNED_IN', sessionFor('user-a'));
-      authState.callback?.('SIGNED_IN', sessionFor('user-b'));
+      authState.callback?.('SIGNED_IN', principalFor('user-a'));
+      authState.callback?.('SIGNED_IN', principalFor('user-b'));
     });
     await act(async () => {
       await vi.runAllTimersAsync();
@@ -249,8 +253,8 @@ describe('useSessionManager identity transitions', () => {
     expect(fetchUserData).toHaveBeenCalledTimes(1);
     expect(fetchUserData).toHaveBeenCalledWith(
       'user-b',
-      'user-b@example.test',
-      'token-user-b',
+      undefined,
+      undefined,
       { bypassRolesCache: true, compareAuthority: false },
     );
   });

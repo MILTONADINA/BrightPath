@@ -9,6 +9,7 @@ import { Reflector } from '@nestjs/core';
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
+import { isImpersonatedRequest } from '../common/request-identity';
 import { FINANCE_ADJUSTMENTS_LIST_A } from '../auth/role-grants/role-grant-module-adapters';
 import {
   grantSchools,
@@ -36,7 +37,12 @@ export interface FinanceAdjustmentsPrincipal {
 }
 
 export type FinanceAdjustmentsRequest = {
-  user?: { sub?: string; tenant_id?: string };
+  user?: {
+    sub?: string;
+    tenant_id?: string;
+    actorSub?: string;
+    impersonationSessionId?: string;
+  };
   financeAdjustmentsPrincipal?: FinanceAdjustmentsPrincipal;
 };
 
@@ -85,6 +91,12 @@ export class FinanceAdjustmentsAdmissionGuard implements CanActivate {
     const req = context.switchToHttp().getRequest<FinanceAdjustmentsRequest>();
     const actorId = req.user?.sub;
     const tenantId = req.user?.tenant_id;
+    // Grants are never read for an impersonated subject (FR-016): impersonating
+    // a preparer then an approver would otherwise defeat preparer != approver.
+    if (isImpersonatedRequest(req)) {
+      this.deny(operation.id, 'impersonation');
+      throw this.forbidden();
+    }
     if (!actorId || !tenantId) {
       this.deny(operation.id, 'no_principal');
       throw this.forbidden();

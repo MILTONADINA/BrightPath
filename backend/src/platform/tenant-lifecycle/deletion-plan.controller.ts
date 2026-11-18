@@ -1,3 +1,4 @@
+import { requestGrantPrincipalId } from '../../common/request-identity';
 import { Body, Controller, Get, Param, ParseUUIDPipe, Post, Req, UseGuards } from '@nestjs/common';
 import {
   ApiBearerAuth,
@@ -15,7 +16,6 @@ import { Request } from 'express';
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import { RolesGuard } from '../../auth/roles.guard';
 import { Roles, UserRole } from '../../auth/roles.decorator';
-import { requireActorId } from '../../common/require-actor-id';
 import { TenancyLifecycleAuthority } from '../../tenancy-lifecycle/tenancy-lifecycle-authority.port';
 import { DeletionPlanService } from './deletion-plan.service';
 import {
@@ -62,7 +62,7 @@ export class DeletionPlanController {
     @Body() dto: TenancyLifecycleCreateDeletionPlanDto,
     @Req() req: Request,
   ): Promise<TenancyLifecycleDeletionPlanResponseDto> {
-    const actor = requireActorId(req.user?.sub);
+    const actor = requestGrantPrincipalId(req);
     await this.authority.assert(actor, 'tenant.delete');
     return this.plans.createDryRun(tenantId, actor, dto);
   }
@@ -77,7 +77,7 @@ export class DeletionPlanController {
     @Param('planId', ParseUUIDPipe) planId: string,
     @Req() req: Request,
   ): Promise<TenancyLifecycleDeletionPlanResponseDto> {
-    const actor = requireActorId(req.user?.sub);
+    const actor = requestGrantPrincipalId(req);
     await this.authority.assertGranted(actor, 'tenant.lifecycle.read');
     return this.plans.read(tenantId, planId);
   }
@@ -94,7 +94,7 @@ export class DeletionPlanController {
     @Body() dto: TenancyLifecycleExecuteDeletionPlanDto,
     @Req() req: Request,
   ): Promise<TenancyLifecycleDeletionPlanResponseDto> {
-    const actor = requireActorId(req.user?.sub);
+    const actor = requestGrantPrincipalId(req);
     await this.authority.assert(actor, 'tenant.delete');
     return this.plans.execute(tenantId, planId, actor, dto);
   }

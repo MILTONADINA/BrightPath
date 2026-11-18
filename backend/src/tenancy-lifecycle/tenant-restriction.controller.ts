@@ -1,3 +1,4 @@
+import { requestGrantPrincipalId } from '../common/request-identity';
 import {
   Body,
   Controller,
@@ -22,7 +23,6 @@ import { Request } from 'express';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import { requireActorId } from '../common/require-actor-id';
 import {
   TenancyLifecycleLiftRestrictionDto,
   TenancyLifecycleRestrictTenantDto,
@@ -63,7 +63,7 @@ export class TenantRestrictionController {
     @Body() dto: TenancyLifecycleRestrictTenantDto,
     @Req() req: Request,
   ) {
-    const actor = requireActorId(req.user?.sub);
+    const actor = requestGrantPrincipalId(req);
     await this.authority.assert(actor, 'tenant.restrict');
     return this.restrictions.restrict(tenantId, actor, dto);
   }
@@ -85,7 +85,7 @@ export class TenantRestrictionController {
     @Body() dto: TenancyLifecycleLiftRestrictionDto,
     @Req() req: Request,
   ) {
-    const actor = requireActorId(req.user?.sub);
+    const actor = requestGrantPrincipalId(req);
     await this.authority.assert(actor, 'tenant.restrict.lift');
     return this.restrictions.lift(tenantId, restrictionId, actor, dto);
   }

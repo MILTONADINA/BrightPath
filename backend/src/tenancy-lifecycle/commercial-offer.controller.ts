@@ -1,3 +1,4 @@
+import { requestGrantPrincipalId } from '../common/request-identity';
 import {
   Body,
   Controller,
@@ -23,7 +24,6 @@ import { Request } from 'express';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import { requireActorId } from '../common/require-actor-id';
 import {
   TenancyLifecycleApproveOfferDto,
   TenancyLifecycleCreateOfferDto,
@@ -55,7 +55,7 @@ export class CommercialOfferController {
     @Query() query: TenancyLifecycleListOffersQueryDto,
     @Req() req: Request,
   ) {
-    await this.authority.assertGranted(requireActorId(req.user?.sub), 'saas.catalog.manage');
+    await this.authority.assertGranted(requestGrantPrincipalId(req), 'saas.catalog.manage');
     return this.offers.listForOperator(query);
   }
 
@@ -64,7 +64,7 @@ export class CommercialOfferController {
   @ApiResponse({ status: 201, description: 'Draft recorded (replay returns it)' })
   @ApiConflictResponse({ description: 'Intent reuse or a concurrent version' })
   async create(@Body() dto: TenancyLifecycleCreateOfferDto, @Req() req: Request) {
-    const actor = requireActorId(req.user?.sub);
+    const actor = requestGrantPrincipalId(req);
     await this.authority.assert(actor, 'saas.catalog.manage');
     return this.offers.createDraft(actor, dto);
   }
@@ -79,7 +79,7 @@ export class CommercialOfferController {
     @Body() _dto: TenancyLifecycleApproveOfferDto,
     @Req() req: Request,
   ) {
-    const actor = requireActorId(req.user?.sub);
+    const actor = requestGrantPrincipalId(req);
     await this.authority.assert(actor, 'saas.catalog.approve');
     return this.offers.approve(actor, offerId);
   }

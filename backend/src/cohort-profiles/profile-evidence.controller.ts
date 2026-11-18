@@ -1,3 +1,4 @@
+import { requestGrantPrincipalId } from '../common/request-identity';
 import { Body, Controller, Param, Post, Req, UseGuards } from '@nestjs/common';
 import {
   ApiBearerAuth,
@@ -9,7 +10,6 @@ import {
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { requestActorId } from '../common/request-identity';
 import { CohortProfilesAccessService } from './cohort-profiles-access.service';
 import { ProfileBudgetsService } from './profile-budgets.service';
 import { ProfileLocaleAdmissionService } from './profile-locale-admission.service';
@@ -53,7 +53,7 @@ export class ProfileEvidenceController {
     @Req() req: IdentityRequest,
     @Body() dto: CohortProfilesRecordBudgetDto,
   ) {
-    const actorId = requestActorId(req);
+    const actorId = requestGrantPrincipalId(req);
     await this.access.requirePlatform(actorId, 'profile.budget.record');
     return this.budgets.recordBudget(actorId, dto);
   }
@@ -76,7 +76,7 @@ export class ProfileEvidenceController {
     @Param() params: CohortProfilesLocaleParamDto,
     @Body() dto: CohortProfilesLocaleAdmissionDto,
   ) {
-    const actorId = requestActorId(req);
+    const actorId = requestGrantPrincipalId(req);
     await this.access.requirePlatform(actorId, 'profile.locale.admit');
     return this.locales.admitLocale(actorId, params.locale, dto);
   }

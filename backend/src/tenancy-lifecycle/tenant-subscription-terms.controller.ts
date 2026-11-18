@@ -1,3 +1,4 @@
+import { requestGrantPrincipalId } from '../common/request-identity';
 import {
   Body,
   Controller,
@@ -22,7 +23,6 @@ import { Request } from 'express';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import { requireActorId } from '../common/require-actor-id';
 import {
   TenancyLifecycleActivateDto,
   TenancyLifecyclePresentOfferDto,
@@ -64,7 +64,7 @@ export class TenantSubscriptionTermsController {
     @Body() dto: TenancyLifecycleActivateDto,
     @Req() req: Request,
   ) {
-    const actor = requireActorId(req.user?.sub);
+    const actor = requestGrantPrincipalId(req);
     await this.authority.assert(actor, 'saas.activate');
     return this.activation.activate(tenantId, actor, dto);
   }
@@ -79,7 +79,7 @@ export class TenantSubscriptionTermsController {
     @Body() dto: TenancyLifecyclePresentOfferDto,
     @Req() req: Request,
   ) {
-    const actor = requireActorId(req.user?.sub);
+    const actor = requestGrantPrincipalId(req);
     await this.authority.assert(actor, 'saas.trial.start');
     return this.trials.start(tenantId, actor, dto);
   }

@@ -1,3 +1,4 @@
+import { requestGrantPrincipalId } from '../common/request-identity';
 import {
   Body,
   Controller,
@@ -21,7 +22,6 @@ import {
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import { requireActorId } from '../common/require-actor-id';
 import { requireTenantId } from '../common/require-tenant-id';
 import { TenancyLifecycleRenameSchoolDto } from './dto/school-rename.dto';
 import { SchoolRenameService } from './school-rename.service';
@@ -55,7 +55,7 @@ export class SchoolRenameController {
     @Body() dto: TenancyLifecycleRenameSchoolDto,
     @Req() req: RoleScopedRequest,
   ) {
-    const actor = requireActorId(req.user?.sub);
+    const actor = requestGrantPrincipalId(req);
     await this.authority.assertGranted(actor, 'school.rename');
     return this.renames.rename(
       requireTenantId(req.user?.tenant_id),

@@ -2717,6 +2717,7 @@ export 'package:brightpath_api/src/model/platform_currency_bucket_response_dto.d
 export 'package:brightpath_api/src/model/platform_dashboard_metrics_response_dto.dart';
 export 'package:brightpath_api/src/model/platform_dashboard_payment_issues_response_dto.dart';
 export 'package:brightpath_api/src/model/platform_failed_payment_response_dto.dart';
+export 'package:brightpath_api/src/model/platform_grant_issue_dto.dart';
 export 'package:brightpath_api/src/model/platform_insights_controller_get_dashboard_metrics200_response.dart';
 export 'package:brightpath_api/src/model/platform_insights_controller_get_mrr200_response.dart';
 export 'package:brightpath_api/src/model/platform_invoice_currency_total_response_dto.dart';

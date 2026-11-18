@@ -11,10 +11,15 @@ part 'lift_user_block_dto.g.dart';
 /// LiftUserBlockDto
 ///
 /// Properties:
+/// * [intentId] - Idempotency key for this lift (FR-026)
 /// * [baseVersion] - Version the caller last read (compare-and-set)
 @BuiltValue()
 abstract class LiftUserBlockDto
     implements Built<LiftUserBlockDto, LiftUserBlockDtoBuilder> {
+  /// Idempotency key for this lift (FR-026)
+  @BuiltValueField(wireName: r'intent_id')
+  String get intentId;
+
   /// Version the caller last read (compare-and-set)
   @BuiltValueField(wireName: r'base_version')
   num get baseVersion;
@@ -45,6 +50,11 @@ class _$LiftUserBlockDtoSerializer
     LiftUserBlockDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
+    yield r'intent_id';
+    yield serializers.serialize(
+      object.intentId,
+      specifiedType: const FullType(String),
+    );
     yield r'base_version';
     yield serializers.serialize(
       object.baseVersion,
@@ -77,6 +87,13 @@ class _$LiftUserBlockDtoSerializer
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
+        case r'intent_id':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.intentId = valueDes;
+          break;
         case r'base_version':
           final valueDes = serializers.deserialize(
             value,

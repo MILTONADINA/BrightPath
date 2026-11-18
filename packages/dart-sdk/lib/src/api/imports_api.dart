@@ -1187,7 +1187,7 @@ class ImportsApi {
     return _response;
   }
 
-  /// Assign a class teacher to an active class section
+  /// Assign a class teacher to an active class section of a granted school
   ///
   ///
   /// Parameters:
@@ -1201,7 +1201,7 @@ class ImportsApi {
   ///
   /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> miscStaffImportControllerAssignClassTeacher({
+  Future<Response<void>> miscStaffClassTeacherControllerAssignClassTeacher({
     required StaffImportAssignClassTeacherDto staffImportAssignClassTeacherDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,

@@ -8635,6 +8635,80 @@
         ]
       }
     },
+    "/api/v1/access/role-grants/platform": {
+      "post": {
+        "operationId": "RoleGrantsController_issuePlatform",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlatformGrantIssueDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The grant (or the first outcome of a retried intent)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/RoleGrantViewDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Self-grant, impersonation, no AAL2 session, or the caller is not a live platform operator"
+          },
+          "404": {
+            "description": "No active profile for that principal"
+          },
+          "409": {
+            "description": "The principal is already a live platform operator, or intent reuse"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "BP-GRANT-ISSUE-001 (PLATFORM): a live platform operator grants platform_operator to another existing profile",
+        "tags": [
+          "Access - Role grants"
+        ]
+      }
+    },
     "/api/v1/access/role-grants/platform/{id}/revocations": {
       "post": {
         "operationId": "RoleGrantsController_revokePlatform",
@@ -147012,7 +147086,7 @@
     },
     "/api/v1/timetables/assign-teacher": {
       "post": {
-        "operationId": "TimetableEntriesController_assignTeacher",
+        "operationId": "TimetableTeacherAssignmentController_assignTeacher",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -147043,7 +147117,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Assign a teacher to a subject and class",
+        "summary": "Assign a teacher to a subject and class of a granted school",
         "tags": [
           "Timetables"
         ]
@@ -161173,45 +161247,6 @@
         ]
       }
     },
-    "/api/v1/imports/staff/assign-class-teacher": {
-      "post": {
-        "operationId": "MiscStaffImportController_assignClassTeacher",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/StaffImportAssignClassTeacherDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": ""
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Assign a class teacher to an active class section",
-        "tags": [
-          "Imports"
-        ]
-      }
-    },
     "/api/v1/imports/staff/assign-hod": {
       "post": {
         "operationId": "MiscStaffImportController_assignHod",
@@ -161246,6 +161281,45 @@
           }
         ],
         "summary": "Assign a HOD to a named department",
+        "tags": [
+          "Imports"
+        ]
+      }
+    },
+    "/api/v1/imports/staff/assign-class-teacher": {
+      "post": {
+        "operationId": "MiscStaffClassTeacherController_assignClassTeacher",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StaffImportAssignClassTeacherDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The class section id, or null when no such active section is in scope"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Assign a class teacher to an active class section of a granted school",
         "tags": [
           "Imports"
         ]
@@ -197699,6 +197773,30 @@
         },
         "required": [
           "intent_id"
+        ]
+      },
+      "PlatformGrantIssueDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Client intent; a retry with the same body returns the same grant"
+          },
+          "principal_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The existing, active profile receiving the platform operator role (never the caller)"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "Recorded reason (stored as a digest)"
+          }
+        },
+        "required": [
+          "intent_id",
+          "principal_id"
         ]
       },
       "CreateEmploymentComplaintDto": {
@@ -292310,6 +292408,24 @@
           "profileId"
         ]
       },
+      "StaffImportAssignHodDto": {
+        "type": "object",
+        "properties": {
+          "departmentName": {
+            "type": "string",
+            "description": "Department name to resolve"
+          },
+          "hodId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "HOD (profile/user) id"
+          }
+        },
+        "required": [
+          "departmentName",
+          "hodId"
+        ]
+      },
       "StaffImportAssignClassTeacherDto": {
         "type": "object",
         "properties": {
@@ -292327,24 +292443,6 @@
         "required": [
           "classSectionId",
           "teacherId"
-        ]
-      },
-      "StaffImportAssignHodDto": {
-        "type": "object",
-        "properties": {
-          "departmentName": {
-            "type": "string",
-            "description": "Department name to resolve"
-          },
-          "hodId": {
-            "type": "string",
-            "format": "uuid",
-            "description": "HOD (profile/user) id"
-          }
-        },
-        "required": [
-          "departmentName",
-          "hodId"
         ]
       },
       "SendPhoneOtpDto": {

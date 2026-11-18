@@ -12,12 +12,17 @@ part 'create_locale_template_dto.g.dart';
 /// CreateLocaleTemplateDto
 ///
 /// Properties:
+/// * [intentId] - Idempotency intent id (FR-026)
 /// * [languageCode] - BCP-47 language tag
 /// * [templateKey]
 /// * [bodyText]
 @BuiltValue()
 abstract class CreateLocaleTemplateDto
     implements Built<CreateLocaleTemplateDto, CreateLocaleTemplateDtoBuilder> {
+  /// Idempotency intent id (FR-026)
+  @BuiltValueField(wireName: r'intent_id')
+  String get intentId;
+
   /// BCP-47 language tag
   @BuiltValueField(wireName: r'language_code')
   String get languageCode;
@@ -59,6 +64,11 @@ class _$CreateLocaleTemplateDtoSerializer
     CreateLocaleTemplateDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
+    yield r'intent_id';
+    yield serializers.serialize(
+      object.intentId,
+      specifiedType: const FullType(String),
+    );
     yield r'language_code';
     yield serializers.serialize(
       object.languageCode,
@@ -101,6 +111,13 @@ class _$CreateLocaleTemplateDtoSerializer
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
+        case r'intent_id':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.intentId = valueDes;
+          break;
         case r'language_code':
           final valueDes = serializers.deserialize(
             value,

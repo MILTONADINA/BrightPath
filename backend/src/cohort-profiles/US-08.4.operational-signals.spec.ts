@@ -52,42 +52,61 @@ function store(
       }
       return row[k] === v;
     });
-  prisma.signal_inventories.create.mockImplementation(({ data }: { data: Row }) => {
-    const row = { id: `inv-${inventories.length + 1}`, created_at: new Date(), ...data };
-    inventories.push(row);
-    return Promise.resolve(row);
-  });
-  prisma.signal_inventories.findFirst.mockImplementation(({ where }: { where: Row }) =>
-    Promise.resolve(inventories.find((r) => matches(r, where)) ?? null),
+  prisma.signal_inventories.create.mockImplementation(
+    ({ data }: { data: Row }) => {
+      const row = {
+        id: `inv-${inventories.length + 1}`,
+        created_at: new Date(),
+        ...data,
+      };
+      inventories.push(row);
+      return Promise.resolve(row);
+    },
   );
-  prisma.signal_inventories.findMany.mockImplementation(({ where }: { where: Row }) =>
-    Promise.resolve(inventories.filter((r) => matches(r, where))),
+  prisma.signal_inventories.findFirst.mockImplementation(
+    ({ where }: { where: Row }) =>
+      Promise.resolve(inventories.find((r) => matches(r, where)) ?? null),
   );
-  prisma.operational_signal_events.create.mockImplementation(({ data }: { data: Row }) => {
-    events.push({ ...data });
-    return Promise.resolve({ id: `ev-${events.length}` });
-  });
-  prisma.operational_signal_events.findFirst.mockImplementation(({ where }: { where: Row }) => {
-    const hits = events
-      .filter((r) => matches(r, where))
-      .sort((a, b) => +(b.observed_at as Date) - +(a.observed_at as Date));
-    return Promise.resolve(hits[0] ?? null);
-  });
-  prisma.operational_signal_events.groupBy.mockImplementation(({ where }: { where: Row }) => {
-    const counts = new Map<string, number>();
-    for (const r of events.filter((e) => matches(e, where))) {
-      counts.set(r.outcome as string, (counts.get(r.outcome as string) ?? 0) + 1);
-    }
-    return Promise.resolve(
-      [...counts.entries()]
-        .sort(([a], [b]) => a.localeCompare(b))
-        .map(([outcome, n]) => ({ outcome, _count: { _all: n } })),
-    );
-  });
-  prisma.operational_signal_drops.create.mockImplementation(({ data }: { data: Row }) => {
-    drops.push({ ...data, dropped_at: new Date() });
-    return Promise.resolve({ id: `drop-${drops.length}` });
-  });
+  prisma.signal_inventories.findMany.mockImplementation(
+    ({ where }: { where: Row }) =>
+      Promise.resolve(inventories.filter((r) => matches(r, where))),
+  );
+  prisma.operational_signal_events.create.mockImplementation(
+    ({ data }: { data: Row }) => {
+      events.push({ ...data });
+      return Promise.resolve({ id: `ev-${events.length}` });
+    },
+  );
+  prisma.operational_signal_events.findFirst.mockImplementation(
+    ({ where }: { where: Row }) => {
+      const hits = events
+        .filter((r) => matches(r, where))
+        .sort((a, b) => +(b.observed_at as Date) - +(a.observed_at as Date));
+      return Promise.resolve(hits[0] ?? null);
+    },
+  );
+  prisma.operational_signal_events.groupBy.mockImplementation(
+    ({ where }: { where: Row }) => {
+      const counts = new Map<string, number>();
+      for (const r of events.filter((e) => matches(e, where))) {
+        counts.set(
+          r.outcome as string,
+          (counts.get(r.outcome as string) ?? 0) + 1,
+        );
+      }
+      return Promise.resolve(
+        [...counts.entries()]
+          .sort(([a], [b]) => a.localeCompare(b))
+          .map(([outcome, n]) => ({ outcome, _count: { _all: n } })),
+      );
+    },
+  );
+  prisma.operational_signal_drops.create.mockImplementation(
+    ({ data }: { data: Row }) => {
+      drops.push({ ...data, dropped_at: new Date() });
+      return Promise.resolve({ id: `drop-${drops.length}` });
+    },
+  );
   prisma.operational_signal_drops.groupBy.mockResolvedValue([]);
   const access = new CohortProfilesAccessService({
     platformGranted: (a: string, c: CohortProfileCapability) =>
@@ -108,10 +127,29 @@ const inventory = (
   journey: 'login',
   signal_name: 'login_outcome',
   unit: 'milliseconds',
-  outcome_values: ['requested', 'accepted', 'succeeded', 'failed', 'indeterminate'],
+  outcome_values: [
+    'requested',
+    'accepted',
+    'succeeded',
+    'failed',
+    'indeterminate',
+  ],
   fields: [
     { name: 'session_ref', transform: 'OPAQUE_ID' },
-    { name: 'fault', transform: 'CATEGORY', allowed_values: ['none', 'provider_outage', 'queue_delay', 'restore_corruption', 'missing_scope', 'delayed_provisioning', 'held_quota', 'exceptional_support'] },
+    {
+      name: 'fault',
+      transform: 'CATEGORY',
+      allowed_values: [
+        'none',
+        'provider_outage',
+        'queue_delay',
+        'restore_corruption',
+        'missing_scope',
+        'delayed_provisioning',
+        'held_quota',
+        'exceptional_support',
+      ],
+    },
     { name: 'age_seconds', transform: 'NUMBER' },
   ],
   labels: [{ name: 'surface', allowed_values: ['web', 'native'] }],
@@ -140,7 +178,10 @@ describe('US-08.4 operational signal: unit/outcome, redaction, bounded labels, m
       outcome: 'succeeded',
       value: 412,
       labels: { surface: 'web' },
-      fields: { session_ref: '9F0B4E1A-0C2D-4E3F-8A9B-0123456789AB', fault: 'none' },
+      fields: {
+        session_ref: '9F0B4E1A-0C2D-4E3F-8A9B-0123456789AB',
+        fault: 'none',
+      },
       artifact_sha: SHA,
     });
     expect(out).toEqual({ accepted: true });
@@ -148,52 +189,122 @@ describe('US-08.4 operational signal: unit/outcome, redaction, bounded labels, m
       journey: 'login',
       outcome: 'succeeded',
       labels: { surface: 'web' },
-      fields: { session_ref: '9f0b4e1a-0c2d-4e3f-8a9b-0123456789ab', fault: 'none' },
+      fields: {
+        session_ref: '9f0b4e1a-0c2d-4e3f-8a9b-0123456789ab',
+        fault: 'none',
+      },
       artifact_sha: SHA,
     });
-    expect(s.prisma.control_plane_audit_facts.create.mock.calls[0][0].data)
-      .toMatchObject({ action: 'ops.signal_inventory.approved', details: { inventory_type: 'OPERATIONS' } });
+    expect(
+      s.prisma.control_plane_audit_facts.create.mock.calls[0][0].data,
+    ).toMatchObject({
+      action: 'ops.signal_inventory.approved',
+      details: { inventory_type: 'OPERATIONS' },
+    });
   });
 
   it('rejects unapproved fields, excessive label cardinality and a wrong artifact identity, counting only the reason', async () => {
     const s = store();
     await s.controller.approve(req, inventory());
     const base = { outcome: 'failed', artifact_sha: SHA };
-    expect(await s.emitter.emit('login', 'login_outcome', { ...base, fields: { request_body: 'x' } }))
-      .toEqual({ accepted: false, reason: 'FIELD_UNAPPROVED' });
-    expect(await s.emitter.emit('login', 'login_outcome', { ...base, labels: { surface: 'tablet-42' } }))
-      .toEqual({ accepted: false, reason: 'CARDINALITY_UNBOUNDED' });
-    expect(await s.emitter.emit('login', 'login_outcome', { ...base, artifact_sha: 'fedcba7654321' }))
-      .toEqual({ accepted: false, reason: 'ARTIFACT_MISMATCH' });
+    expect(
+      await s.emitter.emit('login', 'login_outcome', {
+        ...base,
+        fields: { request_body: 'x' },
+      }),
+    ).toEqual({ accepted: false, reason: 'FIELD_UNAPPROVED' });
+    expect(
+      await s.emitter.emit('login', 'login_outcome', {
+        ...base,
+        labels: { surface: 'tablet-42' },
+      }),
+    ).toEqual({ accepted: false, reason: 'CARDINALITY_UNBOUNDED' });
+    expect(
+      await s.emitter.emit('login', 'login_outcome', {
+        ...base,
+        artifact_sha: 'fedcba7654321',
+      }),
+    ).toEqual({ accepted: false, reason: 'ARTIFACT_MISMATCH' });
     expect(s.events).toHaveLength(0);
-    expect(s.drops.map((d) => d.reason)).toEqual(['FIELD_UNAPPROVED', 'CARDINALITY_UNBOUNDED', 'ARTIFACT_MISMATCH']);
-    expect(Object.keys(s.drops[0]).sort()).toEqual(['dropped_at', 'journey', 'reason', 'signal_name']);
+    expect(s.drops.map((d) => d.reason)).toEqual([
+      'FIELD_UNAPPROVED',
+      'CARDINALITY_UNBOUNDED',
+      'ARTIFACT_MISMATCH',
+    ]);
+    expect(Object.keys(s.drops[0]).sort()).toEqual([
+      'dropped_at',
+      'journey',
+      'reason',
+      'signal_name',
+    ]);
   });
 
   it('refuses an inventory with an unbounded label or an identifier label before any write', async () => {
     const s = store();
-    await expect(s.controller.approve(req, inventory({
-      labels: [{ name: 'school', allowed_values: Array.from({ length: 21 }, (_, i) => `s${i}`) }],
-    }))).rejects.toMatchObject({ code: ErrorCode.OPS_SIGNAL_CARDINALITY_UNBOUNDED });
-    await expect(s.controller.approve(req, inventory({
-      labels: [{ name: 'tenant_id', allowed_values: ['a'] }],
-    }))).rejects.toMatchObject({ code: ErrorCode.OPS_SIGNAL_CARDINALITY_UNBOUNDED });
+    await expect(
+      s.controller.approve(
+        req,
+        inventory({
+          labels: [
+            {
+              name: 'school',
+              allowed_values: Array.from({ length: 21 }, (_, i) => `s${i}`),
+            },
+          ],
+        }),
+      ),
+    ).rejects.toMatchObject({
+      code: ErrorCode.OPS_SIGNAL_CARDINALITY_UNBOUNDED,
+    });
+    await expect(
+      s.controller.approve(
+        req,
+        inventory({
+          labels: [{ name: 'tenant_id', allowed_values: ['a'] }],
+        }),
+      ),
+    ).rejects.toMatchObject({
+      code: ErrorCode.OPS_SIGNAL_CARDINALITY_UNBOUNDED,
+    });
     expect(s.inventories).toHaveLength(0);
   });
 
   it('seeded raw email, phone, IP, user agent and token never survive login/recovery signals (0157-R01, FR-008)', async () => {
     const s = store();
-    await s.controller.approve(req, inventory({ journey: 'recovery', signal_name: 'recovery_outcome' }));
-    for (const field of ['email', 'phone', 'ip', 'user_agent', 'token', 'exception_text']) {
-      await expect(s.controller.approve(req, inventory({
-        intent_id: `bad-${field}`, signal_name: `bad_${field}`,
-        fields: [{ name: field, transform: 'OPAQUE_ID' }],
-      }))).rejects.toMatchObject({ code: ErrorCode.OPS_SIGNAL_FIELD_UNAPPROVED });
+    await s.controller.approve(
+      req,
+      inventory({ journey: 'recovery', signal_name: 'recovery_outcome' }),
+    );
+    for (const field of [
+      'email',
+      'phone',
+      'ip',
+      'user_agent',
+      'token',
+      'exception_text',
+    ]) {
+      await expect(
+        s.controller.approve(
+          req,
+          inventory({
+            intent_id: `bad-${field}`,
+            signal_name: `bad_${field}`,
+            fields: [{ name: field, transform: 'OPAQUE_ID' }],
+          }),
+        ),
+      ).rejects.toMatchObject({ code: ErrorCode.OPS_SIGNAL_FIELD_UNAPPROVED });
     }
-    const canaries = ['ada@example.com', '+254712345678', '203.0.113.7', 'Mozilla/5.0 (Linux; Android 13)', 'eyJhbGciOiJIUzI1NiJ9.e30.sig'];
+    const canaries = [
+      'ada@example.com',
+      '+254712345678',
+      '203.0.113.7',
+      'Mozilla/5.0 (Linux; Android 13)',
+      'eyJhbGciOiJIUzI1NiJ9.e30.sig',
+    ];
     for (const canary of canaries) {
       const out = await s.emitter.emit('recovery', 'recovery_outcome', {
-        outcome: 'failed', artifact_sha: SHA,
+        outcome: 'failed',
+        artifact_sha: SHA,
         fields: { session_ref: canary, fault: canary },
         labels: { surface: 'web' },
       });
@@ -206,18 +317,39 @@ describe('US-08.4 operational signal: unit/outcome, redaction, bounded labels, m
   it('expiry follows the selected data-class schedule, never a fixed two-year default (0157-R01)', async () => {
     const s = store();
     await s.controller.approve(req, inventory({ retention_days: 30 }));
-    await s.controller.approve(req, inventory({ signal_name: 'recovery_outcome', retention_class: 'ops-audit-support', retention_days: 400 }));
-    await s.emitter.emit('login', 'login_outcome', { outcome: 'succeeded', artifact_sha: SHA });
-    await s.emitter.emit('login', 'recovery_outcome', { outcome: 'succeeded', artifact_sha: SHA });
-    const span = (e: Row) => (+(e.expires_at as Date) - +(e.observed_at as Date)) / DAY;
+    await s.controller.approve(
+      req,
+      inventory({
+        signal_name: 'recovery_outcome',
+        retention_class: 'ops-audit-support',
+        retention_days: 400,
+      }),
+    );
+    await s.emitter.emit('login', 'login_outcome', {
+      outcome: 'succeeded',
+      artifact_sha: SHA,
+    });
+    await s.emitter.emit('login', 'recovery_outcome', {
+      outcome: 'succeeded',
+      artifact_sha: SHA,
+    });
+    const span = (e: Row) =>
+      (+(e.expires_at as Date) - +(e.observed_at as Date)) / DAY;
     expect(s.events.map(span)).toEqual([30, 400]);
-    const twoYears = plainToInstance(CohortProfilesApproveSignalInventoryDto, inventory({ retention_days: 730 }));
-    expect((await validate(twoYears)).map((e) => e.property)).toContain('retention_days');
+    const twoYears = plainToInstance(
+      CohortProfilesApproveSignalInventoryDto,
+      inventory({ retention_days: 730 }),
+    );
+    expect((await validate(twoYears)).map((e) => e.property)).toContain(
+      'retention_days',
+    );
     expect(signalExpiresAt(new Date(), 730)).toBeNull();
     // An expired event is never read back as evidence.
     const now = new Date(+(s.events[0].expires_at as Date) + 1000);
     const view = await s.service.readJourney('login', now);
-    expect(view.signals.find((x) => x.signal_name === 'login_outcome')).toMatchObject({ state: 'UNKNOWN', alerting: true });
+    expect(
+      view.signals.find((x) => x.signal_name === 'login_outcome'),
+    ).toMatchObject({ state: 'UNKNOWN', alerting: true });
   });
 
   it('a missing signal alerts and absence is never healthy; a fresh signal shows recovery (0492, 0159-R02, 0027-R02)', async () => {
@@ -225,86 +357,217 @@ describe('US-08.4 operational signal: unit/outcome, redaction, bounded labels, m
     await s.controller.approve(req, inventory());
     const unseen = await s.controller.read(req, { journey: 'login' });
     expect(unseen.signals[0]).toMatchObject({
-      state: 'UNKNOWN', alerting: true, last_seen: null,
-      alert_owner: 'on-call-operator', runbook_ref: 'runbooks/login-outcome.md',
+      state: 'UNKNOWN',
+      alerting: true,
+      last_seen: null,
+      alert_owner: 'on-call-operator',
+      runbook_ref: 'runbooks/login-outcome.md',
     });
-    await s.emitter.emit('login', 'login_outcome', { outcome: 'failed', fields: { fault: 'provider_outage' }, artifact_sha: SHA });
+    await s.emitter.emit('login', 'login_outcome', {
+      outcome: 'failed',
+      fields: { fault: 'provider_outage' },
+      artifact_sha: SHA,
+    });
     const observedAt = s.events[0].observed_at as Date;
-    const stale = await s.service.readJourney('login', new Date(+observedAt + 901_000));
-    expect(stale.signals[0]).toMatchObject({ state: 'MISSING', alerting: true });
-    const fresh = await s.service.readJourney('login', new Date(+observedAt + 60_000));
-    expect(fresh.signals[0]).toMatchObject({ state: 'OBSERVED', alerting: false, outcomes: [{ outcome: 'failed', count: 1 }] });
+    const stale = await s.service.readJourney(
+      'login',
+      new Date(+observedAt + 901_000),
+    );
+    expect(stale.signals[0]).toMatchObject({
+      state: 'MISSING',
+      alerting: true,
+    });
+    const fresh = await s.service.readJourney(
+      'login',
+      new Date(+observedAt + 60_000),
+    );
+    expect(fresh.signals[0]).toMatchObject({
+      state: 'OBSERVED',
+      alerting: false,
+      outcomes: [{ outcome: 'failed', count: 1 }],
+    });
   });
 
   it('a telemetry store failure is reported as not accepted and the read stays alerting (0159-R02)', async () => {
     const s = store();
     await s.controller.approve(req, inventory());
-    s.prisma.operational_signal_events.create.mockRejectedValueOnce(new Error('store down'));
-    expect(await s.emitter.emit('login', 'login_outcome', { outcome: 'succeeded', artifact_sha: SHA }))
-      .toEqual({ accepted: false, reason: 'STORE_UNAVAILABLE' });
-    expect((await s.controller.read(req, { journey: 'login' })).signals[0]).toMatchObject({ alerting: true });
+    s.prisma.operational_signal_events.create.mockRejectedValueOnce(
+      new Error('store down'),
+    );
+    expect(
+      await s.emitter.emit('login', 'login_outcome', {
+        outcome: 'succeeded',
+        artifact_sha: SHA,
+      }),
+    ).toEqual({ accepted: false, reason: 'STORE_UNAVAILABLE' });
+    expect(
+      (await s.controller.read(req, { journey: 'login' })).signals[0],
+    ).toMatchObject({ alerting: true });
   });
 
   it('a required audit failure blocks the inventory approval (0159-R02)', async () => {
     const s = store();
-    s.prisma.control_plane_audit_facts.create.mockRejectedValueOnce(new Error('audit down'));
-    s.prisma.$transaction.mockImplementationOnce(async (fn: (tx: unknown) => unknown) => {
-      const snapshot = s.inventories.length;
-      try { return await fn(s.prisma); } catch (e) { s.inventories.length = snapshot; throw e; }
-    });
-    await expect(s.controller.approve(req, inventory())).rejects.toThrow('audit down');
+    s.prisma.control_plane_audit_facts.create.mockRejectedValueOnce(
+      new Error('audit down'),
+    );
+    s.prisma.$transaction.mockImplementationOnce(
+      async (fn: (tx: unknown) => unknown) => {
+        const snapshot = s.inventories.length;
+        try {
+          return await fn(s.prisma);
+        } catch (e) {
+          s.inventories.length = snapshot;
+          throw e;
+        }
+      },
+    );
+    await expect(s.controller.approve(req, inventory())).rejects.toThrow(
+      'audit down',
+    );
     expect(s.inventories).toHaveLength(0);
   });
 
   it('shows provider request and acceptance separately and alerts while the outcome is unresolved (0463, 0280-R01)', async () => {
     const s = store();
-    await s.controller.approve(req, inventory({ journey: 'fee_payment', signal_name: 'provider_request', alert_owner: 'payments-owner' }));
-    await s.controller.approve(req, inventory({ journey: 'fee_payment', signal_name: 'provider_outcome', alert_owner: 'finance-reconciliation-owner', runbook_ref: 'runbooks/indeterminate-payment.md' }));
-    await s.controller.approve(req, inventory({ journey: 'fee_payment', signal_name: 'callback_auth', alert_owner: 'security-owner', runbook_ref: 'runbooks/callback-auth.md' }));
-    await s.emitter.emit('fee_payment', 'provider_request', { outcome: 'requested', artifact_sha: SHA });
-    await s.emitter.emit('fee_payment', 'provider_request', { outcome: 'accepted', artifact_sha: SHA });
+    await s.controller.approve(
+      req,
+      inventory({
+        journey: 'fee_payment',
+        signal_name: 'provider_request',
+        alert_owner: 'payments-owner',
+      }),
+    );
+    await s.controller.approve(
+      req,
+      inventory({
+        journey: 'fee_payment',
+        signal_name: 'provider_outcome',
+        alert_owner: 'finance-reconciliation-owner',
+        runbook_ref: 'runbooks/indeterminate-payment.md',
+      }),
+    );
+    await s.controller.approve(
+      req,
+      inventory({
+        journey: 'fee_payment',
+        signal_name: 'callback_auth',
+        alert_owner: 'security-owner',
+        runbook_ref: 'runbooks/callback-auth.md',
+      }),
+    );
+    await s.emitter.emit('fee_payment', 'provider_request', {
+      outcome: 'requested',
+      artifact_sha: SHA,
+    });
+    await s.emitter.emit('fee_payment', 'provider_request', {
+      outcome: 'accepted',
+      artifact_sha: SHA,
+    });
     const view = await s.controller.read(req, { journey: 'fee_payment' });
     const by = (n: string) => view.signals.find((x) => x.signal_name === n)!;
-    expect(by('provider_request').outcomes).toEqual([{ outcome: 'accepted', count: 1 }, { outcome: 'requested', count: 1 }]);
-    expect(by('provider_outcome')).toMatchObject({ state: 'UNKNOWN', alerting: true, alert_owner: 'finance-reconciliation-owner' });
-    expect(by('callback_auth')).toMatchObject({ alerting: true, alert_owner: 'security-owner' });
-    expect(by('provider_outcome').alert_owner).not.toBe(by('callback_auth').alert_owner);
+    expect(by('provider_request').outcomes).toEqual([
+      { outcome: 'accepted', count: 1 },
+      { outcome: 'requested', count: 1 },
+    ]);
+    expect(by('provider_outcome')).toMatchObject({
+      state: 'UNKNOWN',
+      alerting: true,
+      alert_owner: 'finance-reconciliation-owner',
+    });
+    expect(by('callback_auth')).toMatchObject({
+      alerting: true,
+      alert_owner: 'security-owner',
+    });
+    expect(by('provider_outcome').alert_owner).not.toBe(
+      by('callback_auth').alert_owner,
+    );
   });
 
   it('tenancy faults emit bounded category/age signals to the named owner without protected ids (0099-R01)', async () => {
     const s = store();
-    await s.controller.approve(req, inventory({ journey: 'provisioning', signal_name: 'tenancy_fault', alert_owner: 'tenancy-recovery-owner' }));
-    for (const fault of ['missing_scope', 'delayed_provisioning', 'held_quota', 'exceptional_support']) {
-      expect(await s.emitter.emit('provisioning', 'tenancy_fault', { outcome: 'failed', fields: { fault, age_seconds: 3600 }, artifact_sha: SHA }))
-        .toEqual({ accepted: true });
+    await s.controller.approve(
+      req,
+      inventory({
+        journey: 'provisioning',
+        signal_name: 'tenancy_fault',
+        alert_owner: 'tenancy-recovery-owner',
+      }),
+    );
+    for (const fault of [
+      'missing_scope',
+      'delayed_provisioning',
+      'held_quota',
+      'exceptional_support',
+    ]) {
+      expect(
+        await s.emitter.emit('provisioning', 'tenancy_fault', {
+          outcome: 'failed',
+          fields: { fault, age_seconds: 3600 },
+          artifact_sha: SHA,
+        }),
+      ).toEqual({ accepted: true });
     }
-    expect(await s.emitter.emit('provisioning', 'tenancy_fault', { outcome: 'failed', labels: { tenant: TENANT_UUID }, artifact_sha: SHA }))
-      .toEqual({ accepted: false, reason: 'FIELD_UNAPPROVED' });
+    expect(
+      await s.emitter.emit('provisioning', 'tenancy_fault', {
+        outcome: 'failed',
+        labels: { tenant: TENANT_UUID },
+        artifact_sha: SHA,
+      }),
+    ).toEqual({ accepted: false, reason: 'FIELD_UNAPPROVED' });
     expect(JSON.stringify(s.events)).not.toContain(TENANT_UUID);
     const view = await s.controller.read(req, { journey: 'provisioning' });
-    expect(view.signals[0]).toMatchObject({ alert_owner: 'tenancy-recovery-owner', outcomes: [{ outcome: 'failed', count: 4 }] });
+    expect(view.signals[0]).toMatchObject({
+      alert_owner: 'tenancy-recovery-owner',
+      outcomes: [{ outcome: 'failed', count: 4 }],
+    });
   });
 
   it('analytics, crash and replay stay independently disabled and cannot borrow the operations approval (0433-FRESH028, 0455-R03)', async () => {
     const s = store();
-    await s.controller.approve(req, inventory({ inventory_type: 'ANALYTICS', intent_id: 'analytics-1' }));
-    expect(await s.emitter.emit('login', 'login_outcome', { outcome: 'succeeded', artifact_sha: SHA }))
-      .toEqual({ accepted: false, reason: 'INVENTORY_UNAPPROVED' });
-    await expect(s.controller.read(req, { journey: 'login' })).rejects.toMatchObject({ code: ErrorCode.OPS_SIGNAL_JOURNEY_NOT_FOUND });
+    await s.controller.approve(
+      req,
+      inventory({ inventory_type: 'ANALYTICS', intent_id: 'analytics-1' }),
+    );
+    expect(
+      await s.emitter.emit('login', 'login_outcome', {
+        outcome: 'succeeded',
+        artifact_sha: SHA,
+      }),
+    ).toEqual({ accepted: false, reason: 'INVENTORY_UNAPPROVED' });
+    await expect(
+      s.controller.read(req, { journey: 'login' }),
+    ).rejects.toMatchObject({ code: ErrorCode.OPS_SIGNAL_JOURNEY_NOT_FOUND });
     await s.controller.approve(req, inventory({ intent_id: 'ops-1' }));
-    expect(await s.emitter.emit('login', 'login_outcome', { outcome: 'succeeded', artifact_sha: SHA })).toEqual({ accepted: true });
-    expect(s.events[0].inventory_id).toBe(s.inventories.find((i) => i.inventory_type === 'OPERATIONS')!.id);
+    expect(
+      await s.emitter.emit('login', 'login_outcome', {
+        outcome: 'succeeded',
+        artifact_sha: SHA,
+      }),
+    ).toEqual({ accepted: true });
+    expect(s.events[0].inventory_id).toBe(
+      s.inventories.find((i) => i.inventory_type === 'OPERATIONS')!.id,
+    );
   });
 
   it('an inventory without a state-age threshold or recovery owner cannot be approved (0492)', async () => {
-    const dto = plainToInstance(CohortProfilesApproveSignalInventoryDto, { ...inventory(), alert_owner: undefined, missing_signal_after_seconds: undefined });
-    expect((await validate(dto)).map((e) => e.property)).toEqual(expect.arrayContaining(['alert_owner', 'missing_signal_after_seconds']));
+    const dto = plainToInstance(CohortProfilesApproveSignalInventoryDto, {
+      ...inventory(),
+      alert_owner: undefined,
+      missing_signal_after_seconds: undefined,
+    });
+    expect((await validate(dto)).map((e) => e.property)).toEqual(
+      expect.arrayContaining(['alert_owner', 'missing_signal_after_seconds']),
+    );
   });
 
   it('refuses approval and reads without the platform capabilities', async () => {
     const s = store([]);
-    await expect(s.controller.approve(req, inventory())).rejects.toMatchObject({ code: ErrorCode.PROFILE_CAPABILITY_NOT_GRANTED });
-    await expect(s.controller.read(req, { journey: 'login' })).rejects.toMatchObject({ code: ErrorCode.PROFILE_CAPABILITY_NOT_GRANTED });
+    await expect(s.controller.approve(req, inventory())).rejects.toMatchObject({
+      code: ErrorCode.PROFILE_CAPABILITY_NOT_GRANTED,
+    });
+    await expect(
+      s.controller.read(req, { journey: 'login' }),
+    ).rejects.toMatchObject({ code: ErrorCode.PROFILE_CAPABILITY_NOT_GRANTED });
     expect(s.prisma.signal_inventories.findUnique).not.toHaveBeenCalled();
     expect(s.prisma.signal_inventories.findMany).not.toHaveBeenCalled();
   });

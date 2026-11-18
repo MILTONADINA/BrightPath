@@ -325,7 +325,11 @@ function respondDto(): AdmissionsRespondOfferDto {
 function matchesFilter(row: Row, where: Row = {}): boolean {
   return Object.entries(where).every(([key, expected]) => {
     const actual = row[key];
-    if (expected && typeof expected === 'object' && !(expected instanceof Date)) {
+    if (
+      expected &&
+      typeof expected === 'object' &&
+      !(expected instanceof Date)
+    ) {
       const filter = expected as { in?: unknown[]; gt?: Date };
       if (filter.in) return filter.in.includes(actual);
       if (filter.gt) {
@@ -346,7 +350,8 @@ function tableDelegate(rows: () => Row[]) {
         for (const [key, value] of Object.entries(args.data)) {
           row[key] =
             value && typeof value === 'object' && 'increment' in value
-              ? Number(row[key]) + Number((value as { increment: number }).increment)
+              ? Number(row[key]) +
+                Number((value as { increment: number }).increment)
               : value;
         }
       }
@@ -441,7 +446,10 @@ async function offerResponseHarness(failure: 'audit' | 'outbox' | null) {
   };
   const audit = {
     logAwait: jest.fn(async (fact: { resourceType?: string }) => {
-      if (failure === 'audit' && fact.resourceType === 'AdmissionOfferResponse') {
+      if (
+        failure === 'audit' &&
+        fact.resourceType === 'AdmissionOfferResponse'
+      ) {
         throw new Error('audit unavailable');
       }
     }),
@@ -547,7 +555,10 @@ describe('BPA-ADMISSIONS US-04.3 one authorized, reasoned admission decision', (
     // Exactly one decision; its notice is PENDING (not delivered) and nothing
     // was enrolled, offered or reserved.
     expect(double.tables.admission_decisions).toHaveLength(1);
-    expect(decision).toMatchObject({ outcome: 'ADMIT', notice_state: 'PENDING' });
+    expect(decision).toMatchObject({
+      outcome: 'ADMIT',
+      notice_state: 'PENDING',
+    });
     expect(double.tables.admission_applications[0].state).toBe('DECIDED');
     for (const name of FOREIGN_AGGREGATES) {
       expect(double.prisma).not.toHaveProperty(name);
@@ -679,7 +690,9 @@ describe('BPA-ADMISSIONS US-04.3 one authorized, reasoned admission decision', (
       const error = await capacity.controller
         .reserve(capacityRequestAs(CAPACITY_TENANT), offerId(1), capacityDto())
         .catch((caught: unknown) => caught);
-      expect(codeOf(error)).toBe(ErrorCode.ADMISSIONS_APPLICATION_STATE_CONFLICT);
+      expect(codeOf(error)).toBe(
+        ErrorCode.ADMISSIONS_APPLICATION_STATE_CONFLICT,
+      );
       expect(capacity.double.tables.admission_capacity_reservations).toEqual(
         [],
       );
@@ -852,14 +865,21 @@ describe('BPA-ADMISSIONS US-04.3 one authorized, reasoned admission decision', (
       controller.recordDecision(
         decider(),
         APPLICATION,
-        dto({ intent_id: 'intent-us043-conflicted', conflict_declaration: true }),
+        dto({
+          intent_id: 'intent-us043-conflicted',
+          conflict_declaration: true,
+        }),
       ),
     ).rejects.toMatchObject({
       code: ErrorCode.ADMISSIONS_REVIEW_CONFLICT_DECLARED,
     });
     expect(double.tables.admission_decisions).toHaveLength(0);
 
-    const valid = await controller.recordDecision(decider(), APPLICATION, dto());
+    const valid = await controller.recordDecision(
+      decider(),
+      APPLICATION,
+      dto(),
+    );
     expect(valid.reasons).toEqual([
       'Meets published criterion 2.1 (evidence request v2)',
     ]);
@@ -898,7 +918,10 @@ describe('BPA-ADMISSIONS US-04.3 one authorized, reasoned admission decision', (
         score_evidence: score,
       }),
     );
-    expect(decision.score_evidence).toEqual({ label: 'EVIDENCE_ONLY', ...score });
+    expect(decision.score_evidence).toEqual({
+      label: 'EVIDENCE_ONLY',
+      ...score,
+    });
     expect(double.tables.admission_decisions[0].score_evidence).toEqual({
       label: 'EVIDENCE_ONLY',
       ...score,
@@ -959,7 +982,11 @@ describe('BPA-ADMISSIONS US-04.3 one authorized, reasoned admission decision', (
       offer_id: 'offer-v2',
       offer_version: 2,
       supersedes_earlier_version: true,
-      appeal: { available: true, decision_id: 'decision-1', decision_version: 1 },
+      appeal: {
+        available: true,
+        decision_id: 'decision-1',
+        decision_version: 1,
+      },
     });
     expect(notice.lines).toEqual(
       expect.arrayContaining([
@@ -1165,7 +1192,9 @@ describe('BPA-ADMISSIONS US-04.3 one authorized, reasoned admission decision', (
       ).rejects.toThrow(`${failure} unavailable`);
       expect(h.tables.admission_offer_responses).toEqual([]);
       expect(h.tables.admission_offers[0].offer_state).toBe('ISSUED');
-      expect(h.tables.admission_capacity_reservations[0].state).toBe('RESERVED');
+      expect(h.tables.admission_capacity_reservations[0].state).toBe(
+        'RESERVED',
+      );
       expect(h.tables.admission_applications[0]).toMatchObject({
         state: 'OFFERED',
         version: 3,
@@ -1228,7 +1257,9 @@ describe('BPA-ADMISSIONS US-04.3 one authorized, reasoned admission decision', (
       'admissions-notice-composer.helper.ts',
     ]) {
       const source = readFileSync(join(__dirname, file), 'utf8');
-      expect(source).not.toMatch(/\.(payments|invoices|fee_\w*|application_fees)\b/);
+      expect(source).not.toMatch(
+        /\.(payments|invoices|fee_\w*|application_fees)\b/,
+      );
     }
   });
 
@@ -1265,9 +1296,9 @@ describe('BPA-ADMISSIONS US-04.3 one authorized, reasoned admission decision', (
     // Waitlist, inquiry and equivalency outcomes stay closed until their own
     // criteria are supplied: the decision contract admits only ADMIT or REJECT.
     for (const outcome of ['WAITLIST', 'INQUIRY', 'EQUIVALENCY', 'DEFER']) {
-      await expect(
-        validateBody(rawBody({ outcome })),
-      ).rejects.toBeInstanceOf(BadRequestException);
+      await expect(validateBody(rawBody({ outcome }))).rejects.toBeInstanceOf(
+        BadRequestException,
+      );
     }
     for (const outcome of ['ADMIT', 'REJECT']) {
       await expect(validateBody(rawBody({ outcome }))).resolves.toMatchObject({

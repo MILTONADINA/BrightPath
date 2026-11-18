@@ -371,7 +371,8 @@ describe('BPA-ADMISSIONS US-04.2 evidence request and conflict-checked review', 
     // Receipt does not verify: no verification fact exists and the item view
     // carries no verification field.
     expect(received.receipt_state).toBe('RECEIVED');
-    for (const key of VERIFICATION_KEYS) expect(received).not.toHaveProperty(key);
+    for (const key of VERIFICATION_KEYS)
+      expect(received).not.toHaveProperty(key);
     expect(double.tables.admission_evidence_verifications).toHaveLength(0);
     // Holding the receipt capability does not grant verification.
     await expect(
@@ -474,7 +475,10 @@ describe('BPA-ADMISSIONS US-04.2 evidence request and conflict-checked review', 
           application_id: APPLICATION,
           reviewer_id: REVIEWER,
           review_state: 'IN_REVIEW',
-          source_versions: { evidence_criteria_version: 2, application_version: 1 },
+          source_versions: {
+            evidence_criteria_version: 2,
+            application_version: 1,
+          },
           created_at: new Date('2026-11-10T12:10:00Z'),
         },
       ],

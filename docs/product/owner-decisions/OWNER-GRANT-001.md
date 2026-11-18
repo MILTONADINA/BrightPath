@@ -4,7 +4,7 @@
 | --- | --- |
 | Decision IDs | `PRODUCT_SPEC.md` row `OWNER-GRANT-001`; profile rows 13-14 and list B `BP-GRANT-NARROW-001`; census LB-20 and LB-21 |
 | Accountable | Product, security and domain owners (the owner, with the school for separation of duties) |
-| Status | OPEN |
+| Status | DECIDED 2026-11-17: Option A |
 | Unblocks | Grant issue and revocation (LB-20); the authorization and isolation evidence (LB-21) |
 
 ## Question
@@ -44,3 +44,7 @@ Role labels create no authority, and grant operations stay disabled
 ## How to answer
 
 "Grants: Option A" (name the exam-officer role if the school uses one).
+
+## Decision
+
+**Option A**, decided 2026-11-17 by Claude (CTO) under explicit owner delegation in chat ("for the 2 things waiting on me, you can actually do them"), following this record's recommendation. Five roles: platform operator (BrightPath only), school administrator, teacher (assigned cohorts only), finance preparer, finance approver. No exam-officer role until a school policy names one. BP-GRANT-NARROW-001 stays disabled.

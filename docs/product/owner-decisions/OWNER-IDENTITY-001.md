@@ -4,7 +4,7 @@
 | --- | --- |
 | Decision IDs | `PRODUCT_SPEC.md` row `OWNER-IDENTITY-001`; census LB-16; profile rows 4-9 and list B `BP-IDENTITY-MFA-001`, `BP-SESSION-ELEVATE-001`, `BP-ACCOUNT-STATUS-001`, `BP-ACCOUNT-CONTACT-001` |
 | Accountable | Product, security and identity owners (the owner) |
-| Status | OPEN |
+| Status | DECIDED 2026-11-17: Option A |
 | Unblocks | The scope of the portal ceremony work (LB-16), people and access (LB-20), the tenant's `require_mfa` setting |
 
 ## Question
@@ -57,3 +57,7 @@ Every unapproved ceremony and account transition is absent or disabled
 ## How to answer
 
 "Identity: Option A" (or B, accepting the risk in writing).
+
+## Decision
+
+**Option A**, decided 2026-11-17 by Claude (CTO) under explicit owner delegation in chat ("for the 2 things waiting on me, you can actually do them"), following this record's recommendation. Password login, recovery and initial password, and invitation acceptance are enabled through the BFF; TOTP MFA is required for platform-operator and school-administrator principals. Everything listed as off in every option stays off.

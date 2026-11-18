@@ -32,8 +32,31 @@ const ALLOWED_TAGS: Record<RichContentSurface, ReadonlySet<string>> = {
 const MAX_RICH_CONTENT_CHARS = 10000;
 
 /** Elements whose content is never displayable text; the whole element goes. */
-const DROPPED_WITH_CONTENT =
-  /<(script|style|iframe|object|embed|svg|math|noscript|template|textarea|title|head)\b[\s\S]*?<\/\1\s*>/gi;
+const DROPPED_ELEMENTS = [
+  'script',
+  'style',
+  'iframe',
+  'object',
+  'embed',
+  'svg',
+  'math',
+  'noscript',
+  'template',
+  'textarea',
+  'title',
+  'head',
+] as const;
+const DROPPED_OPEN = new RegExp(`<(${DROPPED_ELEMENTS.join('|')})\\b`, 'gi');
+const DROPPED_CLOSE: ReadonlyMap<string, RegExp> = new Map(
+  DROPPED_ELEMENTS.map((name) => [name, new RegExp(`<\\/${name}\\s*>`, 'gi')]),
+);
+/**
+ * Removal passes before the input is treated as hostile. Each pass can only
+ * expose a new element by joining text around a removed one, so ordinary
+ * content settles in one or two; past the cap the open-to-end rule below cuts
+ * everything from the first dropped-element tag (deny by default).
+ */
+const MAX_DROP_PASSES = 32;
 /** An unterminated dropped element runs to the end of the input. */
 const DROPPED_OPEN_TO_END =
   /<(script|style|iframe|object|embed|svg|math|noscript|template|textarea|title|head)\b[\s\S]*$/i;
@@ -46,6 +69,46 @@ const CONTROL_CHARS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]/g;
 /** Bidirectional overrides and isolates, used to disguise text direction. */
 const BIDI_CONTROLS = /[\u202A-\u202E\u2066-\u2069]/g;
 
+/**
+ * One pass of `text.replace(/<(script|...)\b[\s\S]*?<\/\1\s*>/gi, '')` in
+ * linear time (SEC-F19, CWE-1333). That lazy pattern rescans to the end of the
+ * input for every opening tag that has no closing tag, which is quadratic.
+ * Here each opening tag is paired with the first closing tag of the same name
+ * after it, found by a per-name forward cursor, so no character is rescanned:
+ * a remembered closing tag is reused while it is still ahead, and "none left"
+ * holds for every later opening tag of that name.
+ */
+export function removeDroppedElements(text: string): string {
+  const nextClose = new Map<string, { at: number; end: number }>();
+  let out = '';
+  let kept = 0;
+  DROPPED_OPEN.lastIndex = 0;
+  let open = DROPPED_OPEN.exec(text);
+  while (open !== null) {
+    const name = open[1].toLowerCase();
+    const contentStart = DROPPED_OPEN.lastIndex;
+    let close = nextClose.get(name);
+    if (close === undefined || (close.at !== -1 && close.at < contentStart)) {
+      const pattern = DROPPED_CLOSE.get(name) as RegExp;
+      pattern.lastIndex = contentStart;
+      const found = pattern.exec(text);
+      close = found
+        ? { at: found.index, end: pattern.lastIndex }
+        : { at: -1, end: -1 };
+      nextClose.set(name, close);
+    }
+    if (close.at === -1) {
+      DROPPED_OPEN.lastIndex = open.index + 1;
+    } else {
+      out += text.slice(kept, open.index);
+      kept = close.end;
+      DROPPED_OPEN.lastIndex = close.end;
+    }
+    open = DROPPED_OPEN.exec(text);
+  }
+  return out + text.slice(kept);
+}
+
 export function sanitizeRichContent(
   content: string,
   surface: RichContentSurface,
@@ -54,10 +117,12 @@ export function sanitizeRichContent(
   // Control characters go first, so no input can forge a placeholder below.
   let text = content.replace(CONTROL_CHARS, '').replace(BIDI_CONTROLS, '');
   let previous: string;
+  let passes = 0;
   do {
     previous = text;
-    text = text.replace(DROPPED_WITH_CONTENT, '');
-  } while (text !== previous);
+    text = removeDroppedElements(text);
+    passes += 1;
+  } while (text !== previous && passes < MAX_DROP_PASSES);
   text = text.replace(DROPPED_OPEN_TO_END, '').replace(ACTIVE_SCHEMES, '');
 
   // Allowed tags are swapped for placeholders, every other angle bracket is

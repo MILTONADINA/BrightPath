@@ -2,6 +2,7 @@ import { Injectable, Logger, Optional } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { EmailOptions, EmailResult } from './email.service';
 import { isExplicitDevelopmentOrTest } from '../../common/runtime-environment';
+import { replaceTagsLinear } from '../../common/linear-tag-strip.helper';
 import { ApiReplayEffectBoundaryService } from '../../common/api-replay/api-replay-effect-boundary.service';
 import {
   EMAIL_EFFECT_ERRORS,
@@ -86,7 +87,11 @@ export class EmailSenderService {
     let sent = 0;
     let failed = 0;
     for (const recipient of recipients) {
-      const result = await this.sendEmail({ to: recipient.email, subject, html });
+      const result = await this.sendEmail({
+        to: recipient.email,
+        subject,
+        html,
+      });
       if (result.success) sent++;
       else failed++;
     }
@@ -128,6 +133,7 @@ export class EmailSenderService {
   }
 
   stripHtml(html: string): string {
-    return html.replace(/<[^>]*>/g, '').trim();
+    // Linear-time strip (CWE-1333): see replaceTagsLinear.
+    return replaceTagsLinear(html, '').trim();
   }
 }

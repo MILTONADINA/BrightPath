@@ -41,6 +41,23 @@ vi.mock('@/lib/bff/web-session/session-mode.config', () => ({
   isBffSessionMode: () => true,
 }));
 
+vi.mock('@/lib/api/auth/web-session', () => ({
+  currentCsrfToken: () => hoisted.adapter.csrf,
+  webSessionStatus: async () => {
+    hoisted.adapter.statusCalls += 1;
+    if (hoisted.adapter.nextCsrf !== null) hoisted.adapter.csrf = hoisted.adapter.nextCsrf;
+    return hoisted.adapter.principal;
+  },
+  webSessionRefresh: async () => {
+    hoisted.adapter.refreshCalls += 1;
+    if (hoisted.adapter.refreshFails) throw new Error('unauthenticated');
+    if (hoisted.adapter.nextCsrf !== null) hoisted.adapter.csrf = hoisted.adapter.nextCsrf;
+    return hoisted.adapter.principal;
+  },
+  webSessionLogout: async () => undefined,
+  onWebSessionChange: () => () => undefined,
+}));
+
 vi.mock('@/lib/bff/web-session/auth-adapter', () => ({
   getBffAuthAdapter: () => ({
     csrfToken: () => hoisted.adapter.csrf,
@@ -199,7 +216,7 @@ describe('FR-005 backendApi in BFF mode: 401 rotates the cookie session once', (
   it('rejects the original 401 without replay when the refresh fails', async () => {
     hoisted.adapter.refreshFails = true;
     const seen = installAdapter({ status: 401 });
-    await expect(backendApi.get('/timetable')).rejects.toMatchObject({ response: { status: 401 } });
+    await expect(backendApi.get('/timetable')).rejects.toThrow('unauthenticated');
     expect(seen).toHaveLength(1);
   });
 });

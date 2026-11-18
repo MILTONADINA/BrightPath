@@ -10,10 +10,12 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 const flushClientSessionData = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
-const authState = vi.hoisted(() => ({
-  callback: undefined as
-    | ((event: string, session: unknown) => void)
-    | undefined,
+const webSession = vi.hoisted(() => ({
+  csrf: null as string | null,
+  status: vi.fn(async () => ({ userId: 'user-1' })),
+  refresh: vi.fn(async () => ({ userId: 'user-1' })),
+  logout: vi.fn(async () => undefined),
+  listener: undefined as ((event: string) => void) | undefined,
 }));
 
 // Mock supabase to avoid real network calls
@@ -23,15 +25,24 @@ vi.mock('@/lib/auth/supabase-client', () => ({
       getSession: vi.fn().mockResolvedValue({ data: { session: null } }),
       refreshSession: vi.fn().mockResolvedValue({ data: { session: null } }),
       signOut: vi.fn().mockResolvedValue({ error: null }),
-      onAuthStateChange: vi.fn((callback) => {
-        authState.callback = callback;
-        return { data: { subscription: { unsubscribe: vi.fn() } } };
-      }),
+      onAuthStateChange: vi.fn(() => ({ data: { subscription: { unsubscribe: vi.fn() } } })),
     },
   },
 }));
 
 vi.mock('@/contexts/auth-helpers', () => ({ flushClientSessionData }));
+
+vi.mock('@/lib/api/auth/web-session', () => ({
+  currentCsrfToken: () => webSession.csrf,
+  webSessionStatus: (...args: unknown[]) => webSession.status(...args),
+  webSessionRefresh: (...args: unknown[]) => webSession.refresh(...args),
+  webSessionLogout: (...args: unknown[]) => webSession.logout(...args),
+  onWebSessionChange: (cb: (event: string) => void) => {
+    webSession.listener = cb;
+    return () => undefined;
+  },
+  WebSessionError: class WebSessionError extends Error {},
+}));
 
 // Mock config
 vi.mock('@/lib/config', () => ({
@@ -72,7 +83,14 @@ describe('api/backend-api-client', () => {
       data: { session: null }, error: null,
     } as never);
     sessionStorage.removeItem('impersonation_token');
-    authState.callback?.('SIGNED_IN', { user: { id: 'user-1' } });
+    webSession.csrf = null;
+    webSession.status.mockReset();
+    webSession.status.mockResolvedValue({ userId: 'user-1' });
+    webSession.refresh.mockReset();
+    webSession.refresh.mockResolvedValue({ userId: 'user-1' });
+    webSession.logout.mockReset();
+    webSession.logout.mockResolvedValue(undefined);
+    webSession.listener?.('SIGNED_IN');
   });
 
   afterEach(() => {
@@ -139,32 +157,28 @@ describe('api/backend-api-client', () => {
       expect(backendApi.defaults.headers).toBeDefined();
     });
 
-    it('does not send a request when getSession resolves an auth outage', async () => {
+    it('does not send a request when the BFF session status is an auth outage', async () => {
       const sessionError = new Error('session unavailable');
-      vi.mocked(supabase.auth.getSession).mockResolvedValueOnce({
-        data: { session: null }, error: sessionError,
-      } as never);
+      webSession.status.mockRejectedValueOnce(sessionError);
       const adapter = vi.fn(async (config) => ({
         data: {}, status: 200, statusText: 'OK', headers: {}, config,
       }));
 
-      await expect(backendApi.get('/session-error', { adapter })).rejects.toBe(sessionError);
+      await expect(backendApi.post('/session-error', {}, { adapter })).rejects.toBe(sessionError);
 
       expect(adapter).not.toHaveBeenCalled();
-      expect(supabase.auth.refreshSession).not.toHaveBeenCalled();
+      expect(webSession.refresh).not.toHaveBeenCalled();
       expect(prodConsole.warn).toHaveBeenCalledWith('[BackendAPI] Failed to get session:', sessionError);
     });
 
-    it('does not send a request when initial refresh resolves an auth outage', async () => {
+    it('does not send a request when establishing the session is an auth outage', async () => {
       const refreshError = new Error('refresh unavailable');
-      vi.mocked(supabase.auth.refreshSession).mockResolvedValueOnce({
-        data: { session: null }, error: refreshError,
-      } as never);
+      webSession.status.mockRejectedValueOnce(refreshError);
       const adapter = vi.fn(async (config) => ({
         data: {}, status: 200, statusText: 'OK', headers: {}, config,
       }));
 
-      await expect(backendApi.get('/refresh-error', { adapter })).rejects.toBe(refreshError);
+      await expect(backendApi.post('/refresh-error', {}, { adapter })).rejects.toBe(refreshError);
 
       expect(adapter).not.toHaveBeenCalled();
       expect(prodConsole.warn).toHaveBeenCalledWith('[BackendAPI] Failed to get session:', refreshError);
@@ -172,12 +186,7 @@ describe('api/backend-api-client', () => {
 
     it('preserves queued client data when a 401 refresh resolves an auth outage', async () => {
       const refreshError = new Error('auth network unavailable');
-      vi.mocked(supabase.auth.getSession).mockResolvedValue({
-        data: { session: { access_token: 'expired-token' } }, error: null,
-      } as never);
-      vi.mocked(supabase.auth.refreshSession).mockResolvedValueOnce({
-        data: { session: null }, error: refreshError,
-      } as never);
+      webSession.refresh.mockRejectedValueOnce(refreshError);
       const adapter = vi.fn(async (config) => {
         throw { response: { status: 401 }, config };
       });
@@ -186,7 +195,7 @@ describe('api/backend-api-client', () => {
 
       expect(adapter).toHaveBeenCalledOnce();
       expect(flushClientSessionData).not.toHaveBeenCalled();
-      expect(supabase.auth.signOut).not.toHaveBeenCalled();
+      expect(webSession.logout).not.toHaveBeenCalled();
       expect(assign).not.toHaveBeenCalled();
       expect(prodConsole.error).toHaveBeenCalledWith(
         '[BackendAPI] Failed to refresh session:',
@@ -220,22 +229,18 @@ describe('api/backend-api-client', () => {
       expect(result.headers['X-Request-Id']).toBe('caller-supplied-id');
     });
 
-    it('forwards the server-issued impersonation credential on each request', async () => {
+    it('does not send the impersonation credential', async () => {
       sessionStorage.setItem(
         'impersonation_token',
         'impersonation_123e4567-e89b-42d3-a456-426614174000',
       );
-      const handler = (backendApi.interceptors.request as any).handlers.find(
-        (entry: any) =>
-          entry?.fulfilled?.toString().includes('impersonation_token'),
-      );
-      const config = { headers: {} as Record<string, string>, url: '/students' };
+      const handlers = (backendApi.interceptors.request as any).handlers
+        .filter((entry: any) => entry && typeof entry.fulfilled === 'function');
+      let config: any = { headers: {} as Record<string, string>, url: '/students', method: 'get' };
+      for (const handler of handlers) config = await handler.fulfilled(config);
 
-      const result = await handler.fulfilled(config);
-
-      expect(result.headers['X-Impersonation-Token']).toBe(
-        'impersonation_123e4567-e89b-42d3-a456-426614174000',
-      );
+      expect(config.headers['X-Impersonation-Token']).toBeUndefined();
+      expect(config.headers.Authorization).toBeUndefined();
     });
 
     it('prevents network retry from replaying a non-idempotent POST', async () => {
@@ -328,11 +333,14 @@ describe('api/backend-api-client', () => {
       });
 
       expect(adapter).toHaveBeenCalledOnce();
-      expect(originalRequest.headers.Authorization).toBe('Bearer fresh-token');
+      expect(webSession.refresh).toHaveBeenCalledTimes(1);
+      const sent = adapter.mock.calls[0][0] as { headers: { Authorization?: string; get?: (n: string) => unknown } };
+      const authorization = sent.headers.get?.('Authorization') ?? sent.headers.Authorization;
+      expect(authorization).toBeFalsy();
       expect(response.data).toEqual([{ id: 's1' }]);
       expect(response.meta.total).toBe(1);
       expect(flushClientSessionData).not.toHaveBeenCalled();
-      expect(supabase.auth.signOut).not.toHaveBeenCalled();
+      expect(webSession.logout).not.toHaveBeenCalled();
     });
 
     it('signs out locally and purges client data when the refreshed retry is also 401', async () => {
@@ -352,7 +360,7 @@ describe('api/backend-api-client', () => {
 
       expect(adapter).toHaveBeenCalledOnce();
       expect(flushClientSessionData).toHaveBeenCalledOnce();
-      expect(supabase.auth.signOut).toHaveBeenCalledWith({ scope: 'local' });
+      expect(webSession.logout).toHaveBeenCalledOnce();
       expect(assign).toHaveBeenCalledWith('/auth');
     });
 
@@ -374,7 +382,7 @@ describe('api/backend-api-client', () => {
       expect(results[0]).toEqual({ status: 'rejected', reason: first.terminalError });
       expect(results[1]).toEqual({ status: 'rejected', reason: second.terminalError });
       expect(flushClientSessionData).toHaveBeenCalledOnce();
-      expect(supabase.auth.signOut).toHaveBeenCalledOnce();
+      expect(webSession.logout).toHaveBeenCalledOnce();
       expect(assign).toHaveBeenCalledOnce();
     });
 
@@ -389,13 +397,11 @@ describe('api/backend-api-client', () => {
         error: null,
       } as never);
       flushClientSessionData.mockRejectedValueOnce(new Error('purge failed'));
-      vi.mocked(supabase.auth.signOut).mockResolvedValueOnce({
-        error: new Error('local sign-out failed'),
-      } as never);
+      webSession.logout.mockRejectedValueOnce(new Error('local sign-out failed'));
       const { terminalError, promise } = runRevokedRetry('/students');
 
       await expect(promise).rejects.toBe(terminalError);
-      expect(supabase.auth.signOut).toHaveBeenCalledWith({ scope: 'local' });
+      expect(webSession.logout).toHaveBeenCalledOnce();
       expect(assign).toHaveBeenCalledWith('/auth');
     });
 
@@ -412,15 +418,15 @@ describe('api/backend-api-client', () => {
 
       const first = runRevokedRetry('/students');
       await expect(first.promise).rejects.toBe(first.terminalError);
-      authState.callback?.('SIGNED_IN', { user: { id: 'user-2' } });
+      webSession.listener?.('SIGNED_IN');
       flushClientSessionData.mockClear();
-      vi.mocked(supabase.auth.signOut).mockClear();
+      webSession.logout.mockClear();
       assign.mockClear();
 
       const second = runRevokedRetry('/invoices');
       await expect(second.promise).rejects.toBe(second.terminalError);
       expect(flushClientSessionData).toHaveBeenCalledOnce();
-      expect(supabase.auth.signOut).toHaveBeenCalledOnce();
+      expect(webSession.logout).toHaveBeenCalledOnce();
       expect(assign).toHaveBeenCalledOnce();
     });
   });
@@ -638,7 +644,7 @@ describe('api/backend-api-client', () => {
       vi.unstubAllEnvs();
     });
 
-    it('passes apikey header to health check', async () => {
+    it('checks same-origin health with credentials omitted', async () => {
       vi.stubEnv('VITE_SUPABASE_URL', 'https://myproject.supabase.co');
       vi.stubEnv('VITE_SUPABASE_PUBLISHABLE_KEY', 'my-anon-key');
 
@@ -646,12 +652,14 @@ describe('api/backend-api-client', () => {
       await checkBackendHealth();
 
       expect(mockFetch).toHaveBeenCalledWith(
-        'https://myproject.supabase.co/auth/v1/health',
+        '/api/v1/health',
         expect.objectContaining({
-          method: 'HEAD',
-          headers: { apikey: 'my-anon-key' },
-        })
+          method: 'GET',
+          credentials: 'omit',
+        }),
       );
+      const init = mockFetch.mock.calls[0][1] as RequestInit;
+      expect(JSON.stringify(init.headers ?? {})).not.toMatch(/apikey/i);
 
       vi.unstubAllEnvs();
     });

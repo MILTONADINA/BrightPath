@@ -17,7 +17,7 @@
  * failure is swallowed. It is out of scope for the FR-016 analytics kill switch.
  */
 import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import path from 'node:path';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import * as posthog from '@/lib/posthog';
 import { AnalyticsService } from '@/lib/analytics/AnalyticsService';
@@ -88,7 +88,7 @@ afterEach(() => {
 describe('BPA-ADMISSIONS D4 US-04.9 portal product analytics disabled', () => {
   describe('lib/posthog.ts', () => {
     it('imports no analytics provider and holds no key or host', () => {
-      const source = readFileSync(fileURLToPath(new URL('../../lib/posthog.ts', import.meta.url)), 'utf8');
+      const source = readFileSync(path.resolve(__dirname, '../../lib/posthog.ts'), 'utf8');
       expect(source).not.toMatch(/^\s*import\s/m);
       expect(source).not.toMatch(/require\(/);
       expect(source).not.toMatch(/posthog-js|VITE_POSTHOG|https?:\/\//i);

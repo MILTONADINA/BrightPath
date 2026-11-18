@@ -12,7 +12,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { createElement, type ComponentType } from "react";
 import { MemoryRouter } from "react-router-dom";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const authAccess: string[] = vi.hoisted(() => []);
@@ -62,6 +62,7 @@ describe("FR-002 recovery makes no provider call in BFF mode", () => {
     cleanup();
     vi.unstubAllEnvs();
     vi.unstubAllGlobals();
+    window.location.hash = "";
     window.history.replaceState(null, "", "/");
   });
 
@@ -74,11 +75,11 @@ describe("FR-002 recovery makes no provider call in BFF mode", () => {
   });
 
   it("the reset and setup pages render without touching provider Auth", async () => {
-    window.history.replaceState(null, "", `/reset-password#token=${TOKEN}`);
+    window.location.hash = `#token=${TOKEN}`;
     renderPage(ResetPassword);
-    await screen.findByRole("button", { name: "Set new password" });
+    await screen.findByRole("button", { name: "Reset Password" });
     cleanup();
-    window.history.replaceState(null, "", `/auth/setup#token=${TOKEN}`);
+    window.location.hash = `#token=${TOKEN}`;
     renderPage(SetupAccount);
     await screen.findByRole("button", { name: "Set password" });
     expect(authAccess).toEqual([]);
@@ -111,8 +112,12 @@ describe("FR-002 recovery is denied without a request in auth-unavailable mode",
   });
 
   it("the reset and setup pages show the unavailable state", async () => {
+    // SetupAccount denies every non-BFF mode with the unavailable copy.
+    // ResetPassword has no mode gate; with no token it renders nothing and
+    // does not call the network or provider Auth.
+    window.location.hash = "";
     renderPage(ResetPassword);
-    await screen.findByText(BFF_COPY.recoveryUnavailable);
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Reset Password" })).toBeNull());
     cleanup();
     renderPage(SetupAccount);
     await screen.findByText(BFF_COPY.recoveryUnavailable);

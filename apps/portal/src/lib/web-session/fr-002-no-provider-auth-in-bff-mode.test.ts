@@ -52,11 +52,20 @@ const PRINCIPAL = { userId: "20000000-0000-4000-8000-000000000001", tenantId: nu
 const CSRF = "A".repeat(43);
 
 function fakeFetch() {
+  const body = {
+    success: true,
+    data: {
+      principal: { ...PRINCIPAL, assurance: "aal1", mfaRequired: false },
+      csrfToken: CSRF,
+      access_token: "provider-access",
+    },
+  };
   return vi.fn(async (url: string) => {
-    if (url.endsWith("/login") || url.endsWith("/status")) {
-      return { status: 200, json: async () => ({ principal: PRINCIPAL, csrfToken: CSRF }) } as Response;
-    }
-    return { status: 204, json: async () => null } as Response;
+    if (url.endsWith("/logout")) return new Response(null, { status: 204 });
+    return new Response(JSON.stringify(body), {
+      status: 200,
+      headers: { "Content-Type": "application/json" },
+    });
   });
 }
 
@@ -97,7 +106,7 @@ describe("FR-002 no provider Auth in BFF-mode portal code", () => {
     expect(getEnabledOAuthProviders()).toEqual([]);
     expect(hasOAuthProviders()).toBe(false);
     const { signInWithOAuth } = await import("@/lib/auth/authService");
-    await expect(signInWithOAuth("google")).rejects.toThrow(/turned off/);
+    await expect(signInWithOAuth("google")).rejects.toThrow("This option is not available.");
   });
 
   it("sign-in, sign-out, sign-up and recovery dispatch to NestJS, never to provider Auth", async () => {
@@ -117,11 +126,17 @@ describe("FR-002 no provider Auth in BFF-mode portal code", () => {
     await expect(loginWithUsernameOrEmail("staff@school.test", "pw")).resolves.toMatchObject({ success: true });
 
     const { requestPasswordRecovery } = await import("@/lib/auth/password-recovery-request");
-    await expect(requestPasswordRecovery("staff@school.test")).resolves.toMatchObject({ ok: false });
+    await expect(requestPasswordRecovery("staff@school.test")).resolves.toEqual({ ok: true });
 
-    const calls = (globalThis.fetch as ReturnType<typeof vi.fn>).mock.calls.map((c) => c[0] as string);
-    expect(calls).toContain("/api/v1/auth/web-session/login");
-    expect(calls).toContain("/api/v1/auth/web-session/logout");
+    const calls = (globalThis.fetch as ReturnType<typeof vi.fn>).mock.calls;
+    const urls = calls.map((c) => c[0] as string);
+    expect(urls).toContain("/api/v1/auth/web-session/login");
+    expect(urls).toContain("/api/v1/auth/web-session/logout");
+    expect(urls.some((url) => url.includes("/recovery/start"))).toBe(true);
+    for (const call of calls) {
+      const headers = ((call[1] as RequestInit | undefined)?.headers ?? {}) as Record<string, string>;
+      expect(Object.keys(headers).map((h) => h.toLowerCase())).not.toContain("authorization");
+    }
     expect(authAccess).toEqual([]);
   });
 

@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * BPA-AUTH-CEREMONIES — FR-002 (BP-IDENTITY-PASSWORD-001), FR-011, ADR-005,
  * CLAUDE.md rule 3: the portal never runs a provider credential ceremony from
@@ -12,10 +11,9 @@
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
-const SRC = fileURLToPath(new URL('../..', import.meta.url));
+const SRC = join(process.cwd(), 'src');
 
 const FORBIDDEN =
   /supabase\s*\.\s*auth\s*\.\s*(signIn|signUp|updateUser|resetPasswordForEmail|verifyOtp|mfa|getSession)/;

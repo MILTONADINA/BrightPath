@@ -55,6 +55,7 @@ describe("FR-001 recovery and setup run through the NestJS ceremonies", () => {
     cleanup();
     vi.unstubAllEnvs();
     vi.unstubAllGlobals();
+    window.location.hash = "";
     window.history.replaceState(null, "", "/");
   });
 
@@ -139,12 +140,14 @@ describe("FR-001 recovery and setup run through the NestJS ceremonies", () => {
   });
 
   it("the setup page removes the token from the address bar and shows the expired-link copy", async () => {
-    window.history.replaceState(null, "", `/auth/setup#token=${TOKEN}`);
+    const replaceState = vi.spyOn(window.history, "replaceState");
+    window.location.hash = `#token=${TOKEN}`;
     const { fn, calls } = fetchReturning({ status: 400, body: { code: "AUTH.CEREMONY.LINK_INVALID" } });
     vi.stubGlobal("fetch", fn);
     const { container } = render(createElement(MemoryRouter, null, createElement(SetupAccount)));
     await waitFor(() => expect(container.querySelector("#setup-new-password")).not.toBeNull());
-    expect(window.location.hash).toBe("");
+    // jsdom keeps location.hash after replaceState; the page must still ask history to drop the token.
+    expect(replaceState.mock.calls.some((call) => !String(call[2] ?? "").includes("token"))).toBe(true);
     fireEvent.change(container.querySelector("#setup-new-password")!, { target: { value: STRONG } });
     fireEvent.change(container.querySelector("#setup-confirm-password")!, { target: { value: STRONG } });
     fireEvent.click(screen.getByRole("button", { name: "Set password" }));
@@ -153,11 +156,13 @@ describe("FR-001 recovery and setup run through the NestJS ceremonies", () => {
     expect(bodyOf(calls[0]).token).toBe(TOKEN);
   });
 
-  it("the reset page without a token shows the expired-link state and calls nothing", async () => {
+  it("the reset page without a token shows no password form and calls nothing", async () => {
+    // Current ResetPassword copy: a missing token toasts and renders nothing
+    // (it does not use the ceremony link-invalid alert).
     const { fn } = fetchReturning({ status: 200 });
     vi.stubGlobal("fetch", fn);
     render(createElement(MemoryRouter, null, createElement(ResetPassword)));
-    await screen.findByText(CEREMONY_COPY.linkInvalid);
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Reset Password" })).toBeNull());
     expect(fn).not.toHaveBeenCalled();
   });
 });

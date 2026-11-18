@@ -44,7 +44,9 @@ describe('FR-007 in-product copy claims check', () => {
   it('ships no reviewed artifact yet, so the committed default denies', () => {
     expect(REVIEWED_PROFILE_CLAIMS_ARTIFACT).toBeNull();
     expect(parseProfileClaimsArtifact(REVIEWED_PROFILE_CLAIMS_ARTIFACT)).toBeNull();
-    expect(subjects([copy('Available in Kenya')], undefined)).toEqual(['country:KE']);
+    // Explicit null: the wrapper's default argument would replace `undefined`
+    // with the evidenced fixture and hide the deny-by-default path.
+    expect(subjects([copy('Available in Kenya')], null)).toEqual(['country:KE']);
   });
 
   it('flags an unsupported country claim and passes an evidenced one', () => {

@@ -67,7 +67,8 @@ describe('US-42.8 replay is off by default on the portal', () => {
   it('default configuration captures nothing, sends nothing and leaks no canary', () => {
     globalThis.fetch ??= (() =>
       Promise.reject(new Error('no network'))) as typeof fetch;
-    const fetchSpy = vi.spyOn(globalThis, 'fetch');
+    const fetchSpy = vi.fn();
+    vi.stubGlobal('fetch', fetchSpy);
     const signals: ReplaySignalDetail[] = [];
     const controller = new SessionReplayController({
       onSignal: (detail) => signals.push(detail),
@@ -83,6 +84,7 @@ describe('US-42.8 replay is off by default on the portal', () => {
     expect(controller.killSwitchOn).toBe(true);
     expect(controller.retentionDays).toBeNull();
     expect(fetchSpy).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
     const serialized = JSON.stringify(signals);
     expect(serialized).not.toMatch(/canary-pw|fp-123|asthma|\/login/);
   });

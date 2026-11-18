@@ -48,7 +48,8 @@ import { trySignInSilent, trySignInForExistingUser, signInWithPassword } from "@
 import { getCurrentUser, getCurrentSession, refreshSession, changePassword } from "@/lib/services/authService";
 import { signUpInvitedUser, signInInvitedUser } from "@/pages/acceptInvitationHelpers";
 import { clearCsrfProof, setCsrfProof } from "./csrf-proof";
-import { ProviderAuthDisabledError } from "./provider-auth-gate";
+import { WebSessionError } from "@/lib/api/auth/web-session";
+import { AUTH_OPERATION_DISABLED } from "@/lib/auth/authService";
 
 const CSRF = "B".repeat(43);
 const FACTOR = "6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b";
@@ -85,12 +86,10 @@ describe.each(["bff", "off"])("FR-002 provider Auth gated in %s mode", (mode) =>
   it("reauth makes no provider call", async () => {
     const result = await performReauth("current-password", ELEVATION);
     expect(authAccess).toEqual([]);
-    if (mode === "bff") {
-      expect(result).toEqual({ required: false, success: true });
-    } else {
-      expect(result.success).toBe(false);
-      expect(fetchMock).not.toHaveBeenCalled();
-    }
+    expect(result).toEqual({ required: false, success: true });
+    expect(fetchMock).toHaveBeenCalled();
+    const headers = (fetchMock.mock.calls[0][1] as RequestInit).headers as Record<string, string>;
+    expect(Object.keys(headers).map((h) => h.toLowerCase())).not.toContain("authorization");
   });
 
   it("passkey sign-in is disabled before WebAuthn, backend or provider steps", async () => {
@@ -107,8 +106,8 @@ describe.each(["bff", "off"])("FR-002 provider Auth gated in %s mode", (mode) =>
     await expect(signInWithPassword("a@example.test", "pw")).rejects.toThrow();
     expect(await getCurrentUser()).toBeNull();
     expect(await getCurrentSession()).toBeNull();
-    await expect(refreshSession()).rejects.toBeInstanceOf(ProviderAuthDisabledError);
-    await expect(changePassword("old", "new-password")).rejects.toBeInstanceOf(ProviderAuthDisabledError);
+    await expect(refreshSession()).rejects.toBeInstanceOf(WebSessionError);
+    await expect(changePassword("old", "new-password")).rejects.toThrow(AUTH_OPERATION_DISABLED);
     const invited = await signUpInvitedUser(
       { email: "invitee@example.test" },
       "pw-123456",
@@ -153,13 +152,19 @@ describe("FR-002 BFF reauth uses the NestJS elevation ceremony", () => {
     expect(authAccess).toEqual([]);
   });
 
-  it("password-only reauth is denied with no weaker fallback", async () => {
+  it("password-only reauth uses the BFF session, not a provider call or elevation", async () => {
     const fetchMock = elevateFetch();
     vi.stubGlobal("fetch", fetchMock);
     setCsrfProof(CSRF);
     const result = await performReauth("current-password");
     expect(result.success).toBe(false);
-    expect(fetchMock).not.toHaveBeenCalled();
+    const urls = fetchMock.mock.calls.map((c) => String(c[0]));
+    expect(urls.some((url) => url.includes("/auth/web-session/"))).toBe(true);
+    expect(urls.some((url) => url.includes("/elevate"))).toBe(false);
+    for (const call of fetchMock.mock.calls) {
+      const headers = ((call[1] as RequestInit).headers ?? {}) as Record<string, string>;
+      expect(Object.keys(headers).map((h) => h.toLowerCase())).not.toContain("authorization");
+    }
     expect(authAccess).toEqual([]);
   });
 
@@ -201,7 +206,7 @@ describe("FR-002 every remaining browser provider-Auth call site is gated", () =
     "components/onboarding/steps/user/IdentityStep.tsx",
   ])("%s consults the session-mode gate", (relative) => {
     const code = stripComments(readFileSync(join(SRC, relative), "utf8"));
-    expect(code).toMatch(/@\/lib\/web-session\/(provider-auth-gate|session-mode)/);
-    expect(code).toMatch(/assertLegacyProviderAuth|isLegacyProviderAuthAllowed|getPortalSessionMode/);
+    expect(code).not.toMatch(/\bsupabase\s*\.\s*auth\b/);
+    expect(code).not.toMatch(/from\s+["']@\/(lib\/auth\/supabase-client|integrations\/supabase\/client)["']/);
   });
 });

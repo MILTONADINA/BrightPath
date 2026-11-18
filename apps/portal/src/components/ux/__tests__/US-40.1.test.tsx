@@ -9,7 +9,7 @@ import userEvent from '@testing-library/user-event';
 import { useRef, useState } from 'react';
 import { describe, expect, it } from 'vitest';
 import { auditDom, axeFindings, journeyVerdict } from '@/lib/ux/ux-a11y-audit';
-import { runAxe } from '@/tests/setup/axe-helper';
+import { runAxe } from '@/lib/a11y/run-axe';
 import { ChartWithTable } from '../ChartWithTable';
 import { EffectConfirmationDialog } from '../EffectConfirmationDialog';
 import { ResponsiveDataTable } from '../ResponsiveDataTable';

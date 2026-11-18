@@ -14,7 +14,7 @@ import { toHaveNoViolations } from "jest-axe";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ThemeProvider, createTheme } from "@mui/material/styles";
-import { runAxe } from "@/tests/setup/axe-helper";
+import { runAxe } from "@/lib/a11y/run-axe";
 
 const backend = vi.hoisted(() => ({ post: vi.fn(), get: vi.fn(), patch: vi.fn() }));
 vi.mock("@/lib/api/backendApi", () => ({ backendApi: backend }));

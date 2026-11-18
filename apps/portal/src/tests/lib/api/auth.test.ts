@@ -18,6 +18,19 @@ vi.mock('@/lib/api/backend-api-client', () => ({
   },
 }));
 
+const web = vi.hoisted(() => ({
+  webSessionLogin: vi.fn(),
+  webSessionStatus: vi.fn(),
+  currentWebSessionPrincipal: vi.fn(() => null as null),
+}));
+
+vi.mock('@/lib/api/auth/web-session', async () => {
+  const actual = await vi.importActual<typeof import('@/lib/api/auth/web-session')>(
+    '@/lib/api/auth/web-session',
+  );
+  return { ...actual, ...web };
+});
+
 vi.mock('@/lib/auth/supabase-client', () => ({
   supabase: {
     auth: {
@@ -35,6 +48,17 @@ vi.mock('@/lib/production-logger', () => ({
 
 import { supabase } from '@/lib/auth/supabase-client';
 import { AUTH_OPERATION_DISABLED } from '@/lib/auth/authService';
+import { GENERIC_LOGIN_FAILURE } from '@/lib/auth/primary-auth-errors';
+import { WebSessionError } from '@/lib/api/auth/web-session';
+
+const principal = {
+  userId: 'u1',
+  tenantId: 't1',
+  role: 'teacher',
+  mustChangePassword: false,
+  assurance: 'aal1' as const,
+  mfaRequired: false,
+};
 import {
   getCurrentUser,
   fetchUserProfile,
@@ -56,21 +80,19 @@ describe('auth API', () => {
   beforeEach(() => vi.clearAllMocks());
 
   describe('getCurrentUser', () => {
-    it('returns user on success', async () => {
-      vi.mocked(supabase.auth.getUser).mockResolvedValue({
-        data: { user: { id: 'u1', email: 'a@b.com' } },
-        error: null,
-      } as never);
+    it('returns the BFF principal as a user', async () => {
+      web.webSessionStatus.mockResolvedValue(principal);
       const user = await getCurrentUser();
       expect(user!.id).toBe('u1');
+      expect(JSON.stringify(user)).not.toContain('access_token');
+      expect(JSON.stringify(user)).not.toContain('provider-');
+      expect(supabase.auth.getUser).not.toHaveBeenCalled();
     });
 
-    it('throws on error', async () => {
-      vi.mocked(supabase.auth.getUser).mockResolvedValue({
-        data: { user: null },
-        error: new Error('Not authenticated'),
-      } as never);
-      await expect(getCurrentUser()).rejects.toThrow();
+    it('rethrows an outage and does not call the provider', async () => {
+      web.webSessionStatus.mockRejectedValue(new Error('Not authenticated'));
+      await expect(getCurrentUser()).rejects.toThrow('Not authenticated');
+      expect(supabase.auth.getUser).not.toHaveBeenCalled();
     });
   });
 
@@ -88,35 +110,32 @@ describe('auth API', () => {
   });
 
   describe('signInWithOAuth', () => {
-    it('calls supabase.auth.signInWithOAuth', async () => {
-      vi.mocked(supabase.auth.signInWithOAuth).mockResolvedValue({ error: null } as never);
-      await signInWithOAuth('google');
-      expect(supabase.auth.signInWithOAuth).toHaveBeenCalledWith({
-        provider: 'google',
-        options: { redirectTo: expect.stringContaining('/auth/callback') },
-      });
+    it('is disabled and never calls supabase.auth', async () => {
+      await expect(signInWithOAuth('google')).rejects.toThrow(AUTH_OPERATION_DISABLED);
+      expect(supabase.auth.signInWithOAuth).not.toHaveBeenCalled();
     });
 
-    it('throws on OAuth error', async () => {
+    it('does not surface a provider OAuth error', async () => {
       vi.mocked(supabase.auth.signInWithOAuth).mockResolvedValue({ error: new Error('fail') } as never);
-      await expect(signInWithOAuth('google')).rejects.toThrow('fail');
+      await expect(signInWithOAuth('google')).rejects.toThrow(AUTH_OPERATION_DISABLED);
+      expect(supabase.auth.signInWithOAuth).not.toHaveBeenCalled();
     });
   });
 
   describe('getProfileForOAuthCallback', () => {
-    it('delegates to fetchUserProfile', async () => {
+    it('is disabled and does not read a profile', async () => {
       mockGet.mockResolvedValue({ data: { id: 'u1' } });
-      const result = await getProfileForOAuthCallback('u1');
-      expect(result).toEqual({ id: 'u1' });
+      await expect(getProfileForOAuthCallback('u1')).rejects.toThrow(AUTH_OPERATION_DISABLED);
+      expect(mockGet).not.toHaveBeenCalled();
+      expect(supabase.auth.getUser).not.toHaveBeenCalled();
     });
   });
 
   describe('getUserRolesForOAuthCallback', () => {
-    it('fetches roles from backend', async () => {
+    it('is disabled and does not fetch roles', async () => {
       mockGet.mockResolvedValue({ data: { roles: ['admin'] } });
-      const roles = await getUserRolesForOAuthCallback('u1', 't1');
-      expect(mockGet).toHaveBeenCalledWith('/auth/roles');
-      expect(roles).toEqual([{ role: 'admin' }]);
+      await expect(getUserRolesForOAuthCallback('u1', 't1')).rejects.toThrow(AUTH_OPERATION_DISABLED);
+      expect(mockGet).not.toHaveBeenCalled();
     });
   });
 
@@ -144,62 +163,46 @@ describe('auth API', () => {
   });
 
   describe('getOrCreateSession', () => {
-    it('returns session on success', async () => {
-      vi.mocked(supabase.auth.signInWithPassword).mockResolvedValue({
-        data: { user: { id: 'u1' }, session: { access_token: 'tok' } },
-        error: null,
-      } as never);
-
+    it('returns no provider session after a successful BFF login', async () => {
+      web.webSessionLogin.mockResolvedValue(principal);
       const result = await getOrCreateSession('a@b.com', 'pass');
-      expect(result.needsEmailConfirmation).toBe(false);
-      expect(result.session).toBeTruthy();
+      expect(web.webSessionLogin).toHaveBeenCalledWith('a@b.com', 'pass');
+      expect(result).toEqual({ session: null, needsEmailConfirmation: false });
+      expect(JSON.stringify(result)).not.toContain('access_token');
+      expect(supabase.auth.signInWithPassword).not.toHaveBeenCalled();
     });
 
-    it('returns needsEmailConfirmation for email not confirmed', async () => {
-      vi.mocked(supabase.auth.signInWithPassword).mockResolvedValue({
-        data: { user: null, session: null },
-        error: { message: 'Email not confirmed' },
-      } as never);
-
-      const result = await getOrCreateSession('a@b.com', 'pass');
-      expect(result.needsEmailConfirmation).toBe(true);
-      expect(result.session).toBeNull();
+    it('has no email-not-confirmed branch', async () => {
+      web.webSessionLogin.mockRejectedValue(new WebSessionError('denied', 401));
+      await expect(getOrCreateSession('a@b.com', 'pass')).rejects.toThrow(GENERIC_LOGIN_FAILURE);
+      expect(supabase.auth.signInWithPassword).not.toHaveBeenCalled();
     });
 
-    it('throws on other errors', async () => {
-      vi.mocked(supabase.auth.signInWithPassword).mockResolvedValue({
-        data: { user: null, session: null },
-        error: { message: 'Server error' },
-      } as never);
-      await expect(getOrCreateSession('a@b.com', 'pass')).rejects.toThrow();
+    it('rethrows an outage', async () => {
+      const unavailable = new WebSessionError('unavailable', 503);
+      web.webSessionLogin.mockRejectedValue(unavailable);
+      await expect(getOrCreateSession('a@b.com', 'pass')).rejects.toBe(unavailable);
     });
   });
 
   describe('signInWithPassword', () => {
-    it('returns user on success', async () => {
-      vi.mocked(supabase.auth.signInWithPassword).mockResolvedValue({
-        data: { user: { id: 'u1' }, session: {} },
-        error: null,
-      } as never);
-
+    it('returns the BFF user id', async () => {
+      web.webSessionLogin.mockResolvedValue(principal);
       const result = await signInWithPassword('a@b.com', 'pass');
+      expect(web.webSessionLogin).toHaveBeenCalledWith('a@b.com', 'pass');
       expect(result.user!.id).toBe('u1');
+      expect(JSON.stringify(result)).not.toContain('access_token');
+      expect(supabase.auth.signInWithPassword).not.toHaveBeenCalled();
     });
 
-    it('maps resolved and thrown provider diagnostics to one stable failure', async () => {
-      vi.mocked(supabase.auth.signInWithPassword)
-        .mockResolvedValueOnce({
-          data: { user: null, session: null },
-          error: { message: 'User not found' },
-        } as never)
+    it('maps non-outage failures to one stable failure and rethrows unavailable', async () => {
+      web.webSessionLogin
+        .mockRejectedValueOnce(new WebSessionError('denied', 401))
         .mockRejectedValueOnce(new Error('account disabled internally'));
 
-      await expect(signInWithPassword('a@b.com', 'pass')).rejects.toThrow(
-        'Invalid email or password',
-      );
-      await expect(signInWithPassword('a@b.com', 'pass')).rejects.toThrow(
-        'Invalid email or password',
-      );
+      await expect(signInWithPassword('a@b.com', 'pass')).rejects.toThrow(GENERIC_LOGIN_FAILURE);
+      await expect(signInWithPassword('a@b.com', 'pass')).rejects.toThrow(GENERIC_LOGIN_FAILURE);
+      expect(supabase.auth.signInWithPassword).not.toHaveBeenCalled();
     });
   });
 
@@ -265,39 +268,33 @@ describe('auth API', () => {
 
   describe('trySignInSilent', () => {
     it('returns true on success', async () => {
-      vi.mocked(supabase.auth.signInWithPassword).mockResolvedValue({ error: null } as never);
+      web.webSessionLogin.mockResolvedValue(principal);
       expect(await trySignInSilent('a@b.com', 'pass')).toBe(true);
+      expect(supabase.auth.signInWithPassword).not.toHaveBeenCalled();
     });
 
-    it('returns false on error', async () => {
-      vi.mocked(supabase.auth.signInWithPassword).mockResolvedValue({ error: new Error('fail') } as never);
+    it('returns false on a denied login', async () => {
+      web.webSessionLogin.mockRejectedValue(new WebSessionError('denied', 401));
       expect(await trySignInSilent('a@b.com', 'pass')).toBe(false);
     });
 
-    it('returns false on exception', async () => {
-      vi.mocked(supabase.auth.signInWithPassword).mockRejectedValue(new Error('crash'));
+    it('returns false on an outage', async () => {
+      web.webSessionLogin.mockRejectedValue(new WebSessionError('unavailable', 503));
       expect(await trySignInSilent('a@b.com', 'pass')).toBe(false);
     });
   });
 
   describe('trySignInForExistingUser', () => {
     it('returns success=true with userId', async () => {
-      vi.mocked(supabase.auth.signInWithPassword).mockResolvedValue({
-        data: { user: { id: 'u1' }, session: {} },
-        error: null,
-      } as never);
-
+      web.webSessionLogin.mockResolvedValue(principal);
       const result = await trySignInForExistingUser('a@b.com', 'pass');
       expect(result.success).toBe(true);
       expect(result.userId).toBe('u1');
+      expect(supabase.auth.signInWithPassword).not.toHaveBeenCalled();
     });
 
     it('returns success=false on error', async () => {
-      vi.mocked(supabase.auth.signInWithPassword).mockResolvedValue({
-        data: { user: null, session: null },
-        error: new Error('fail'),
-      } as never);
-
+      web.webSessionLogin.mockRejectedValue(new WebSessionError('denied', 401));
       const result = await trySignInForExistingUser('a@b.com', 'pass');
       expect(result.success).toBe(false);
       expect(result.userId).toBeNull();

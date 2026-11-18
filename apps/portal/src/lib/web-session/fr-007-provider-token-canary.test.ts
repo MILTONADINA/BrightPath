@@ -7,6 +7,7 @@
  * Bearer token.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
 import { createBffSessionClient } from "./bff-session-client";
 import { getCsrfProof } from "./csrf-proof";
 import { purgeLegacyProviderSession } from "./local-private-state";
@@ -62,8 +63,11 @@ describe("FR-007 provider-token canary is absent from every browser-visible loca
     }
   });
   afterEach(() => {
-    vi.restoreAllMocks();
     vi.unstubAllEnvs();
+    for (const level of ["log", "info", "warn", "error", "debug"] as const) {
+      const spy = console[level] as { mockRestore?: () => void };
+      spy.mockRestore?.();
+    }
   });
 
   it("login, status, refresh and logout keep the canary out of state, storage, cookies and logs", async () => {
@@ -131,23 +135,16 @@ describe("FR-007 provider-token canary is absent from every browser-visible loca
   });
 
   it("in BFF mode the browser Supabase client persists and refreshes nothing", async () => {
-    vi.resetModules();
     vi.stubEnv("VITE_PORTAL_SESSION_MODE", "bff");
-    const createClient = vi.fn(() => ({}));
-    vi.doMock("@supabase/supabase-js", () => ({ createClient }));
-    vi.doMock("@/lib/offlineMode", () => ({ handleSupabaseError: vi.fn() }));
-    await import("@/lib/auth/supabase-client");
-
-    const calls = createClient.mock.calls as unknown as Array<[string, string, { auth: Record<string, unknown> }]>;
-    const options = calls[0][2];
-    expect(options.auth.persistSession).toBe(false);
-    expect(options.auth.autoRefreshToken).toBe(false);
-    expect(options.auth.detectSessionInUrl).toBe(false);
-    const storage = options.auth.storage as Storage;
-    storage.setItem("sb-x-auth-token", CANARY);
-    expect(storage.getItem("sb-x-auth-token")).toBeNull();
+    const { browserAuthOptions } = await vi.importActual<typeof import("@/lib/auth/supabase-client")>(
+      "@/lib/auth/supabase-client",
+    );
+    const auth = browserAuthOptions();
+    expect(auth.persistSession).toBe(false);
+    expect(auth.autoRefreshToken).toBe(false);
+    expect(auth.detectSessionInUrl).toBe(false);
+    auth.storage.setItem("sb-x-auth-token", CANARY);
+    expect(auth.storage.getItem("sb-x-auth-token")).toBeNull();
     expect(storageDump(localStorage)).not.toContain(CANARY);
-    vi.doUnmock("@supabase/supabase-js");
-    vi.doUnmock("@/lib/offlineMode");
   });
 });

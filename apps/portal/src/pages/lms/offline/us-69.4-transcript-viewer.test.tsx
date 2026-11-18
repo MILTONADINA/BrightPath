@@ -6,8 +6,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import TranscriptViewerPage from './TranscriptViewerPage';
-import { MATERIAL_ID, ORG_ID, renderWithQuery } from '@/tests/components/lms-offline/lms-offline-test-utils';
-import { routeSectionGets } from '@/tests/components/lms-offline/material-offline-section-test-utils';
+import { MATERIAL_ID, ORG_ID, renderWithQuery } from '@/components/lms-offline/section-fixtures';
+import { routeSectionGets } from '@/components/lms-offline/material-section-fixtures';
 
 const get = vi.fn();
 vi.mock('@/lib/api/backendApi', () => ({

@@ -175,7 +175,7 @@ describe('BPA-AUTH-CEREMONIES D4', () => {
     expect(screen.getByText(/You're offline. Nothing was saved/)).toBeInTheDocument();
     expect(screen.getByLabelText(/Authenticator name/i)).toBeDisabled();
     online.mockReturnValue(true);
-    fireEvent(window, new Event('online'));
+    window.dispatchEvent(new Event('online'));
     expect(await screen.findByText(/needs an internet connection/)).toBeInTheDocument();
     online.mockRestore();
   });

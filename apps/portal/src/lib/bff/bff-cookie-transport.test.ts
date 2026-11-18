@@ -59,18 +59,22 @@ describe('US-51.2 portal cookie transport', () => {
     expect(seen[0].headers.Authorization).toBeUndefined();
   });
 
-  it('FR-004 a 401 rotates the session once and retries without a stale CSRF value', async () => {
+  it('FR-004 a 401 on a safe read rotates the session once and retries without a CSRF value', async () => {
+    // Feature 56: an unsafe method whose outcome is ambiguous must not be
+    // blindly replayed. CSRF rotation is asserted on the safe replay instead.
     const refresh = vi.fn(async () => true);
     let calls = 0;
     const { client, seen } = cookieClient({
       refresh,
       respond: () => (calls++ === 0 ? { status: 401 } : { status: 200 }),
     });
-    const response = await client.post('/x', {});
+    const response = await client.get('/x');
     expect(response.status).toBe(200);
     expect(refresh).toHaveBeenCalledTimes(1);
     expect(seen).toHaveLength(2);
-    expect(seen[1].headers['x-bp-csrf']).toBe(CSRF_VALUE);
+    expect(seen[0].headers['x-bp-csrf']).toBeUndefined();
+    expect(seen[1].headers['x-bp-csrf']).toBeUndefined();
+    expect(seen[1].headers.Authorization).toBeUndefined();
   });
 
   it('FR-004 an ended session (refresh false) surfaces the 401 instead of retrying', async () => {

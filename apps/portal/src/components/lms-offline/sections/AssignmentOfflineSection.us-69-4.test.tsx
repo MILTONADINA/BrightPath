@@ -14,7 +14,7 @@ import {
   QUIZ_ID,
   renderWithQuery,
   setOnline,
-} from '@/tests/components/lms-offline/lms-offline-test-utils';
+} from '@/components/lms-offline/section-fixtures';
 
 const get = vi.fn();
 const post = vi.fn();

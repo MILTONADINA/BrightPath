@@ -13,6 +13,11 @@ vi.mock('@/lib/auth/supabase-client', () => ({
   },
 }));
 
+const webSessionStatus = vi.hoisted(() => vi.fn(async () => null));
+vi.mock('@/lib/api/auth/web-session', () => ({
+  webSessionStatus: () => webSessionStatus(),
+}));
+
 vi.mock('@/lib/api/backendApi', () => ({
   backendApi: {
     get: vi.fn(),
@@ -57,9 +62,7 @@ describe('ProductionValidator', () => {
   });
 
   it('reports a resolved Supabase Auth error as an authentication failure', async () => {
-    mockSupabase.auth.getSession.mockResolvedValueOnce({
-      data: { session: null }, error: new Error('auth unavailable'),
-    } as never);
+    webSessionStatus.mockRejectedValueOnce(new Error('auth unavailable'));
 
     await expect(checkAuthenticationSetup()).resolves.toEqual(expect.objectContaining({
       category: 'Authentication',

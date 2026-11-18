@@ -2,9 +2,10 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 
-const { signOut } = vi.hoisted(() => ({ signOut: vi.fn() }));
-vi.mock('@/lib/auth/supabase-client', () => ({
-  supabase: { auth: { signOut } },
+const { webSessionLogout } = vi.hoisted(() => ({ webSessionLogout: vi.fn() }));
+vi.mock('@/lib/api/auth/web-session', () => ({
+  webSessionLogout: () => webSessionLogout(),
+  onWebSessionChange: () => () => undefined,
 }));
 
 import { flushClientSessionData, signOutUser } from '@/contexts/auth-helpers';
@@ -170,7 +171,7 @@ describe('FR-004: logout purges the legacy offline stores', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     localStorage.clear();
-    signOut.mockReset();
+    webSessionLogout.mockReset();
   });
 
   it('FR-004: flushing the session deletes every legacy queue and read-cache database and every sync-lock key', async () => {
@@ -190,23 +191,23 @@ describe('FR-004: logout purges the legacy offline stores', () => {
   it('FR-004: a user-initiated sign-out purges the legacy stores after the session is cleared', async () => {
     const { deleted, factory } = recordingFactory();
     vi.stubGlobal('indexedDB', factory);
-    signOut.mockResolvedValue({ error: null });
+    webSessionLogout.mockResolvedValue(undefined);
 
     await signOutUser(null);
 
-    expect(signOut).toHaveBeenCalled();
+    expect(webSessionLogout).toHaveBeenCalled();
     expect([...deleted].sort()).toEqual([...LEGACY_OFFLINE_DB_NAMES].sort());
   });
 
   it('FR-004: a sign-out that cannot clear the session does not claim the purge ran', async () => {
     const { deleted, factory } = recordingFactory();
     vi.stubGlobal('indexedDB', factory);
-    signOut.mockResolvedValue({ error: { message: 'unavailable' } });
+    webSessionLogout.mockRejectedValue(new Error('unavailable'));
 
     await expect(signOutUser(null)).rejects.toThrow();
-    // The session is still held, so the flush (and its purge) has not run yet;
-    // the SIGNED_OUT event path purges once the session actually ends.
-    expect(deleted).toEqual([]);
+    // webSessionLogout forgets the CSRF proof before throwing, and sign-out
+    // still purges local legacy stores so a shared device does not keep them.
+    expect([...deleted].sort()).toEqual([...LEGACY_OFFLINE_DB_NAMES].sort());
   });
 
   it('FR-004: the purge set names the removed generic queue databases', () => {

@@ -47,6 +47,11 @@ function authOptions() {
   };
 }
 
+/** Auth options applied to the browser client. Call-time so tests can stub the session mode. */
+export function browserAuthOptions(): ReturnType<typeof authOptions> {
+  return authOptions();
+}
+
 export const supabase = createClient<Database>(
   supabaseUrl || 'http://localhost:54321',
   supabasePublishableKey || 'dummy-key-for-offline-mode',

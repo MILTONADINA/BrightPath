@@ -84,12 +84,14 @@ describe('FR-019 replay is default off on the web variant', () => {
   it('the default controller captures nothing and makes no request', () => {
     globalThis.fetch ??= (() =>
       Promise.reject(new Error('no network'))) as typeof fetch;
-    const fetchSpy = vi.spyOn(globalThis, 'fetch');
+    const fetchSpy = vi.fn();
+    vi.stubGlobal('fetch', fetchSpy);
     const result = sessionReplay.capture(staticView);
     expect(result).toMatchObject({ capture: false, reason: 'KILL_SWITCH' });
     expect(sessionReplay.queuedCount).toBe(0);
     expect(sessionReplay.flush()).toBe(0);
     expect(fetchSpy).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
   });
 
   it('the module loads no replay SDK, no dynamic import and no transport', () => {

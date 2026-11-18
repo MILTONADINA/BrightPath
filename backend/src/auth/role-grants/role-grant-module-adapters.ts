@@ -3,7 +3,9 @@ import type { TenancyLifecycleCapability } from '../../common/capabilities/tenan
 import type { CohortProfileCapability } from '../../common/capabilities/cohort-profiles.capabilities';
 import type { TenancyLifecycleGrantPort } from '../../tenancy-lifecycle/tenancy-lifecycle-authority.port';
 import type { CohortProfilesCapabilityGrantPort } from '../../cohort-profiles/cohort-profiles-capability.port';
-import type { ListAOperationId } from './first-school-role.catalogue';
+import type { AcademicPublicationOperation } from '../../common/capabilities/academic-publication.capabilities';
+import type { FinanceCollectionCapabilityId } from '../../common/capabilities/finance-collection.capabilities';
+import type { ListAOperationId, RoleCapability } from './first-school-role.catalogue';
 import { RoleGrantResolver } from './role-grant.resolver';
 
 /**
@@ -26,6 +28,55 @@ export const COHORT_PROFILES_LIST_A: Readonly<
 > = Object.freeze({
   'ops.signal.read': 'BP-OPS-SIGNAL-001',
 });
+
+/**
+ * Grades (feature 01 academic publication): list A rows 30-35. The review
+ * queue is the approval worklist, so it needs the approve capability.
+ * Moderation, appeals, bulk drafts and the published/history reads are not in
+ * list A and stay denied.
+ */
+export const ACADEMIC_PUBLICATION_LIST_A: Readonly<
+  Partial<Record<AcademicPublicationOperation, ListAOperationId>>
+> = Object.freeze({
+  'academic-publication.grade.draft.save': 'BP-GRADE-DRAFT-001',
+  'academic-publication.grade.submit': 'BP-GRADE-SUBMIT-001',
+  'academic-publication.grade.decide': 'BP-GRADE-APPROVE-001',
+  'academic-publication.grade.review-queue.read': 'BP-GRADE-APPROVE-001',
+  'academic-publication.grade.publish': 'BP-GRADE-PUBLISH-001',
+  'academic-publication.grade.correct': 'BP-GRADE-CORRECT-001',
+  'academic-publication.grade.withdraw': 'BP-GRADE-WITHDRAW-001',
+});
+
+/**
+ * Finance collection (feature 19): list A rows 36, 37, 39 and 42. Waivers,
+ * disputes, credits, reversals, provider and due-policy capabilities are not
+ * in list A and stay denied.
+ */
+export const FINANCE_COLLECTION_LIST_A: Readonly<
+  Partial<Record<FinanceCollectionCapabilityId, ListAOperationId>>
+> = Object.freeze({
+  'finance.fee.draft': 'BP-FEE-ITEM-001',
+  'finance.invoice.issue': 'BP-INVOICE-ISSUE-001',
+  'finance.settlement.allocate': 'BP-PAYMENT-ALLOCATE-001',
+  'finance.adjustment.read': 'BP-FIN-VIEW-001',
+});
+
+/**
+ * Finance adjustments (feature 18) operations -> the capabilities that admit
+ * them (any one). Preparing and approving a correction are separate
+ * capabilities held by different roles (LB-07); the same-actor refusal of
+ * the transition itself stays in finance-corrections.service.ts.
+ */
+export const FINANCE_ADJUSTMENTS_LIST_A: Readonly<Record<string, readonly RoleCapability[]>> =
+  Object.freeze({
+    'finance.settlement.record_manual': ['BP-FIN-MANUAL-SETTLEMENT-001'],
+    'finance.settlement.get': ['BP-FIN-VIEW-001'],
+    'finance.correction.prepare': ['BP-FIN-CORRECTION-001'],
+    'finance.correction.approve': ['BP-FIN-CORRECTION-001:APPROVE'],
+    'finance.correction.list': ['BP-FIN-CORRECTION-001', 'BP-FIN-CORRECTION-001:APPROVE'],
+    'finance.correction.get': ['BP-FIN-CORRECTION-001', 'BP-FIN-CORRECTION-001:APPROVE'],
+    'finance.report.view': ['BP-FIN-VIEW-001'],
+  });
 
 /** Tenancy lifecycle: list A rows 2 and 3 are platform-operator operations. */
 @Injectable()

@@ -5,23 +5,29 @@
 import { listSessionRoster } from './attendance-configured-session-read.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { resolveAttendanceScope } from './attendance-organization-scope.helper';
-import { assertAttendanceClassReadable } from './attendance-read-scope.helper';
+import { resolveGrantedAttendanceCohort } from './attendance-grant-cohort.helper';
 
 jest.mock('./attendance-organization-scope.helper', () => ({
   ...jest.requireActual('./attendance-organization-scope.helper'),
   resolveAttendanceScope: jest.fn(),
 }));
-jest.mock('./attendance-read-scope.helper', () => ({
-  ...jest.requireActual('./attendance-read-scope.helper'),
-  assertAttendanceClassReadable: jest.fn(),
+// OWNER-GRANT-001: the cohort read authority is the grant-store seam.
+jest.mock('./attendance-grant-cohort.helper', () => ({
+  ...jest.requireActual('./attendance-grant-cohort.helper'),
+  resolveGrantedAttendanceCohort: jest.fn(),
 }));
 
 const TENANT = '11111111-1111-4111-8111-111111111111';
-const TENANT_WIDE = { tenantWide: true, organizationIds: [] as string[] };
 const ORG = '22222222-2222-4222-8222-222222222222';
 const COHORT = '33333333-3333-4333-8333-333333333333';
 const ACTOR = '44444444-4444-4444-8444-444444444444';
 const SESSION = '77777777-7777-4777-8777-777777777777';
+/** A current projection grant at the session school (OWNER-GRANT-001). */
+const SCHOOL_GRANTS = {
+  grants: [
+    { organizationId: ORG, role: 'teacher' as const, capability: 'BP-ATTENDANCE-PROJECTION-001' as const },
+  ],
+};
 const LEARNER = '88888888-8888-4888-8888-888888888888';
 
 const FORBIDDEN_PURPOSE_FIELDS = [
@@ -61,7 +67,7 @@ describe('BP-ATTENDANCE-PROJECTION-001 FR-018 attendance-purpose projection', ()
       tenantId: TENANT,
       organizationId: ORG,
     });
-    (assertAttendanceClassReadable as jest.Mock).mockResolvedValue(undefined);
+    (resolveGrantedAttendanceCohort as jest.Mock).mockResolvedValue(ORG);
   });
 
   it('selects only learner_id and status from the mark table', async () => {
@@ -70,7 +76,7 @@ describe('BP-ATTENDANCE-PROJECTION-001 FR-018 attendance-purpose projection', ()
       prisma,
       ACTOR,
       TENANT,
-      { roles: ['TEACHER'], roleScope: TENANT_WIDE },
+      SCHOOL_GRANTS,
       SESSION,
       {},
     );
@@ -87,7 +93,7 @@ describe('BP-ATTENDANCE-PROJECTION-001 FR-018 attendance-purpose projection', ()
       prisma,
       ACTOR,
       TENANT,
-      { roles: ['TEACHER'], roleScope: TENANT_WIDE },
+      SCHOOL_GRANTS,
       SESSION,
       {},
     );
@@ -111,7 +117,7 @@ describe('BP-ATTENDANCE-PROJECTION-001 FR-018 attendance-purpose projection', ()
       prisma,
       ACTOR,
       TENANT,
-      { roles: ['TEACHER'], roleScope: TENANT_WIDE },
+      SCHOOL_GRANTS,
       SESSION,
       {},
     );

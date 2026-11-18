@@ -13,12 +13,12 @@ import { AttendanceCorrectionService } from './attendance-correction.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
-import { resolveAuthorizedAttendanceClassOrganization } from './attendance-class-ownership.helper';
+import { resolveGrantedAttendanceCohort } from './attendance-grant-cohort.helper';
 import { CorrectAttendanceMarkDto } from './dto/attendance-correction.dto';
 
-jest.mock('./attendance-class-ownership.helper', () => ({
-  ...jest.requireActual('./attendance-class-ownership.helper'),
-  resolveAuthorizedAttendanceClassOrganization: jest.fn(),
+jest.mock('./attendance-grant-cohort.helper', () => ({
+  ...jest.requireActual('./attendance-grant-cohort.helper'),
+  resolveGrantedAttendanceCohort: jest.fn(),
 }));
 
 const TENANT = '11111111-1111-4111-8111-111111111111';
@@ -97,7 +97,7 @@ describe('BP-ATTENDANCE-CORRECT-001 committed mark corrections', () => {
     }).compile();
     service = module.get(AttendanceCorrectionService);
     (
-      resolveAuthorizedAttendanceClassOrganization as jest.Mock
+      resolveGrantedAttendanceCohort as jest.Mock
     ).mockResolvedValue(ORG);
     prisma.attendance_commits.findFirst.mockResolvedValue(commitRow());
     prisma.attendance_sessions.findFirst.mockResolvedValue({
@@ -219,7 +219,7 @@ describe('BP-ATTENDANCE-CORRECT-001 committed mark corrections', () => {
 
   it('re-checks the actor authority for the cohort and refuses when it is gone', async () => {
     (
-      resolveAuthorizedAttendanceClassOrganization as jest.Mock
+      resolveGrantedAttendanceCohort as jest.Mock
     ).mockResolvedValueOnce(undefined);
 
     await expect(

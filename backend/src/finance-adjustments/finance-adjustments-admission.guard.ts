@@ -9,10 +9,11 @@ import { Reflector } from '@nestjs/core';
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
+import { FINANCE_ADJUSTMENTS_LIST_A } from '../auth/role-grants/role-grant-module-adapters';
 import {
-  financeAdjustmentsCapabilitiesForRole,
-  type FinanceAdjustmentsCapability,
-} from '../common/capabilities/finance-adjustments.capabilities';
+  grantSchools,
+  schoolCapabilityGrants,
+} from '../auth/role-grants/school-capability-grants.helper';
 import {
   findFinanceAdjustmentsOperation,
   isFinanceAdjustmentsOperationAdmitted,
@@ -45,9 +46,11 @@ export type FinanceAdjustmentsRequest = {
  * 1. Admission: an operation not admitted by the catalogue answers the single
  *    registered `404 RELEASE.OPERATION.DISABLED` before any domain read.
  * 2. Principal: tenant and actor come from the verified JWT principal; the
- *    leaf school (ADR-006) comes from the one role row that grants any of the
- *    operation's capabilities. A tenant-wide (NULL school) row is not a leaf and grants
- *    nothing here; more than one school is ambiguous and denied.
+ *    leaf school (ADR-006) is the one school where the actor holds a CURRENT
+ *    role grant (OWNER-GRANT-001, grant store only; no user_roles label is
+ *    read) for one of the operation's list A capabilities. An operation with
+ *    no list A capability is denied; more than one school is ambiguous and
+ *    denied. Preparer and approver are separate capabilities (LB-07).
  * 3. Denials are logged with the operation id and a reason code only: no
  *    tenant, school, actor, resource id or payload (FR-001, FR-004).
  */
@@ -89,7 +92,7 @@ export class FinanceAdjustmentsAdmissionGuard implements CanActivate {
     const organizationId = await this.resolveLeaf(
       tenantId,
       actorId,
-      operation.capabilities,
+      operation.id,
     );
     if (!organizationId) {
       this.deny(operation.id, 'capability_missing');
@@ -107,22 +110,18 @@ export class FinanceAdjustmentsAdmissionGuard implements CanActivate {
   private async resolveLeaf(
     tenantId: string,
     userId: string,
-    capabilities: readonly FinanceAdjustmentsCapability[],
+    operationId: string,
   ): Promise<string | null> {
-    const rows = await this.prisma.user_roles.findMany({
-      where: { tenant_id: tenantId, user_id: userId },
-      select: { role: true, organization_id: true },
-      take: 100,
-    });
-    const leaves = new Set<string>();
-    for (const row of rows) {
-      if (!row.organization_id) continue;
-      const granted = financeAdjustmentsCapabilitiesForRole(row.role);
-      if (capabilities.some((c) => granted.includes(c))) {
-        leaves.add(row.organization_id);
-      }
-    }
-    return leaves.size === 1 ? [...leaves][0] : null;
+    const capabilities = FINANCE_ADJUSTMENTS_LIST_A[operationId] ?? [];
+    if (capabilities.length === 0) return null;
+    const leaves = grantSchools(
+      await schoolCapabilityGrants(this.prisma, {
+        tenantId,
+        principalId: userId,
+        capabilities,
+      }),
+    );
+    return leaves.length === 1 ? leaves[0] : null;
   }
 
   private forbidden(): DomainException {

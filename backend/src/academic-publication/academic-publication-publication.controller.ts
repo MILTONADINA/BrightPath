@@ -16,13 +16,14 @@ import {
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
-import { Roles } from '../auth/roles.decorator';
-import { RolesGuard } from '../auth/roles.guard';
+import {
+  SchoolCapability,
+  SchoolCapabilityGuard,
+} from '../auth/role-grants/school-capability.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { ACADEMIC_PUBLICATION_OPERATIONS as OPS } from '../common/capabilities/academic-publication.capabilities';
 import { PrismaService } from '../prisma/prisma.service';
 import {
-  ACADEMIC_PUBLICATION_STAFF_ROLES,
   ACADEMIC_PUBLICATION_THROTTLES,
 } from './academic-publication-access';
 import {
@@ -43,8 +44,7 @@ import {
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'ACADEMIC.CAPABILITY.NOT_GRANTED' })
 @Controller('academic-publication/grades')
-@UseGuards(SupabaseGuard, RolesGuard)
-@Roles(...ACADEMIC_PUBLICATION_STAFF_ROLES)
+@UseGuards(SupabaseGuard, SchoolCapabilityGuard)
 export class AcademicPublicationPublicationController {
   constructor(
     private readonly prisma: PrismaService,
@@ -53,6 +53,7 @@ export class AcademicPublicationPublicationController {
   ) {}
 
   @Post(':versionId/publication')
+  @SchoolCapability('BP-GRADE-PUBLISH-001')
   @Throttle(ACADEMIC_PUBLICATION_THROTTLES.lifecycle)
   @ApiOperation({
     summary:
@@ -75,6 +76,7 @@ export class AcademicPublicationPublicationController {
   }
 
   @Post(':versionId/corrections')
+  @SchoolCapability('BP-GRADE-CORRECT-001')
   @Throttle(ACADEMIC_PUBLICATION_THROTTLES.correction)
   @ApiOperation({
     summary: 'Append a reasoned correction (BP-GRADE-CORRECT-001)',
@@ -98,6 +100,7 @@ export class AcademicPublicationPublicationController {
   }
 
   @Post(':versionId/withdrawal')
+  @SchoolCapability('BP-GRADE-WITHDRAW-001')
   @Throttle(ACADEMIC_PUBLICATION_THROTTLES.lifecycle)
   @ApiOperation({
     summary:

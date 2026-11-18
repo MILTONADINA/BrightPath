@@ -3,7 +3,8 @@ import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { requireAppliedSchema } from '../common/pending-schema.helper';
 import { PrismaService } from '../prisma/prisma.service';
-import { resolveAuthorizedAttendanceClassOrganization } from './attendance-class-ownership.helper';
+import type { SchoolCapabilityGrant } from '../auth/role-grants/school-capability-grants.helper';
+import { resolveGrantedAttendanceCohort } from './attendance-grant-cohort.helper';
 import { runAttendanceSerializableTransaction } from './attendance-serializable-transaction.helper';
 import {
   ATTENDANCE_CONFIGURED_FEATURE,
@@ -38,7 +39,7 @@ export class AttendanceConfiguredCommitService {
   commit(
     actorId: string,
     tenantId: string,
-    roles: string[],
+    grants: readonly SchoolCapabilityGrant[],
     sessionId: string,
     dto: CommitConfiguredSessionDto,
   ): Promise<CommitView> {
@@ -57,12 +58,12 @@ export class AttendanceConfiguredCommitService {
           );
         }
         // The session's school must be the school the actor is authorized for.
-        const classOrg = await resolveAuthorizedAttendanceClassOrganization(
+        const classOrg = await resolveGrantedAttendanceCohort(
           this.prisma,
           actorId,
-          session.cohort_id,
           tenantId,
-          roles,
+          session.cohort_id,
+          grants,
         );
         if (classOrg !== session.organization_id) {
           throw new ForbiddenException(

@@ -1,5 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import type { FinanceCollectionCapabilityId } from '../common/capabilities/finance-collection.capabilities';
+import { PrismaService } from '../prisma/prisma.service';
+import { FINANCE_COLLECTION_LIST_A } from '../auth/role-grants/role-grant-module-adapters';
+import {
+  grantSchools,
+  schoolCapabilityGrants,
+} from '../auth/role-grants/school-capability-grants.helper';
 
 /** Named handles onto the closed capability ids. */
 export const FINANCE_COLLECTION_CAPABILITY = {
@@ -11,19 +17,31 @@ export const FINANCE_COLLECTION_CAPABILITY = {
 } as const satisfies Record<string, FinanceCollectionCapabilityId>;
 
 /**
- * Source of finance-collection capabilities. OWNER-GRANT-001 is OPEN and
- * OWNER-FINANCE-001 keeps waivers and disputes disabled in release 1, so this
- * service grants no capability from any source (FR-005: no reachable success
- * path for a row no approved profile names). Tests supply their own stub.
+ * Source of finance-collection capabilities, rebound to the role-grant store
+ * (OWNER-GRANT-001 Option A). A capability mapped to a list A operation is
+ * held in exactly the leaf schools where the actor holds a CURRENT role grant
+ * whose closed catalogue entry contains that operation; no role label is read.
+ * Unmapped capabilities (waivers, disputes, credits, reversals, provider and
+ * due-policy rows; OWNER-FINANCE-001) are held nowhere.
  */
 @Injectable()
 export class FinanceCollectionCapabilityService {
+  constructor(private readonly prisma: PrismaService) {}
+
   /** The schools of the tenant in which the actor holds the capability. */
-  organizationsWith(
-    _tenantId: string,
-    _actorId: string,
-    _capability: FinanceCollectionCapabilityId,
+  async organizationsWith(
+    tenantId: string,
+    actorId: string,
+    capability: FinanceCollectionCapabilityId,
   ): Promise<string[]> {
-    return Promise.resolve([]);
+    const operation = FINANCE_COLLECTION_LIST_A[capability];
+    if (!operation) return [];
+    return grantSchools(
+      await schoolCapabilityGrants(this.prisma, {
+        tenantId,
+        principalId: actorId,
+        capabilities: [operation],
+      }),
+    );
   }
 }

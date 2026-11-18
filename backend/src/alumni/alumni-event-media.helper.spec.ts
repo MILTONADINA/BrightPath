@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client';
 import { ErrorCode } from '../common/errors/error-codes';
 import type { AlumniOecCapability } from '../common/capabilities/alumni-onboarding-events-contribution.capabilities';
 import { UNCONFIGURED_EVENT_OPS_PORTS, type AlumniEventOpsPorts } from './alumni-event-ops.ports';
@@ -215,5 +216,64 @@ describe('FR-012 US-48.7 event media publication', () => {
       publishEventMedia(h.deps, ports({}), publisher, EVENT, 'missing-media', { intent_id: 'media-publish-0010', version: 1, audience: 'ALUMNI_MEMBERS' }, NOW),
     );
     expect(code).toBe(ErrorCode.RESOURCE_NOT_FOUND);
+  });
+});
+
+describe('event media drafting and publication edge paths', () => {
+  const p2002 = () =>
+    new Prisma.PrismaClientKnownRequestError('dup', { code: 'P2002', clientVersion: 'test' });
+
+  it('drafts media with no identifiable subjects without a registration lookup', async () => {
+    const h = makeDeps();
+    const draft = await draftEventMedia(h.deps, publisher, EVENT, { ...draftBody, subject_participant_ids: [] });
+    expect(draft.subject_count).toBe(0);
+    expect(h.prisma.alumni_event_registrations.count).not.toHaveBeenCalled();
+  });
+
+  it('answers the committed draft when a concurrent same-intent request wins the unique race', async () => {
+    const h = makeDeps();
+    const committed = {
+      id: 'media-9', event_id: EVENT, version: 1, fields: ['image'], audience: 'ALUMNI_MEMBERS', state: 'DRAFT',
+      subject_participant_ids: [], publisher_id: 'publisher-1', published_at: null,
+    };
+    h.prisma.alumni_event_media_versions.findFirst
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce(committed as never);
+    h.prisma.$transaction.mockRejectedValueOnce(p2002());
+    const out = await draftEventMedia(h.deps, publisher, EVENT, { ...draftBody, subject_participant_ids: [] });
+    expect(out).toMatchObject({ id: 'media-9', state: 'DRAFT' });
+  });
+
+  it('refuses reuse of the intent when the raced winner belongs to another publisher', async () => {
+    const h = makeDeps();
+    h.prisma.alumni_event_media_versions.findFirst
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ id: 'media-9', event_id: EVENT, publisher_id: 'someone-else' } as never);
+    h.prisma.$transaction.mockRejectedValueOnce(p2002());
+    expect(await codeOf(draftEventMedia(h.deps, publisher, EVENT, { ...draftBody, subject_participant_ids: [] }))).toBe(
+      ErrorCode.ALUMNI_INTENT_REUSED,
+    );
+  });
+
+  it('rethrows an unexpected transaction failure unchanged', async () => {
+    const h = makeDeps();
+    h.prisma.$transaction.mockRejectedValueOnce(new Error('db down'));
+    await expect(draftEventMedia(h.deps, publisher, EVENT, { ...draftBody, subject_participant_ids: [] })).rejects.toThrow('db down');
+  });
+
+  it('refuses a publish whose guarded update moves no row (stale)', async () => {
+    const h = makeDeps();
+    const draft = await drafted(h);
+    h.prisma.alumni_event_media_versions.updateMany.mockResolvedValueOnce({ count: 0 });
+    const code = await codeOf(
+      publishEventMedia(h.deps, ports({ [P1]: true, [P2]: true }), publisher, EVENT, draft.id, {
+        intent_id: 'media-publish-0020', version: 1, audience: 'ALUMNI_MEMBERS',
+      }, NOW),
+    );
+    expect(code).toBe(ErrorCode.ALUMNI_VERSION_STALE);
+    expect(h.audit.logAwait).not.toHaveBeenCalledWith(
+      expect.objectContaining({ resourceType: 'alumni.event.media.published' }),
+      expect.anything(),
+    );
   });
 });

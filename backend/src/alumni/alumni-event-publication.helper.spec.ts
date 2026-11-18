@@ -2,7 +2,7 @@ import { ErrorCode } from '../common/errors/error-codes';
 import type { AlumniOecCapability } from '../common/capabilities/alumni-onboarding-events-contribution.capabilities';
 import type { AlumniEventOpsPorts } from './alumni-event-ops.ports';
 import { dispatchEventInvitations } from './alumni-event-invitation-dispatch.helper';
-import { publishEventVersion, rejectClientAudienceQuery } from './alumni-event-publication.helper';
+import { MAX_DERIVED_AUDIENCE, publishEventVersion, rejectClientAudienceQuery } from './alumni-event-publication.helper';
 
 /**
  * FR-008 (BP-BLUEPRINT-0712-001, AC BP-BLUEPRINT-0712-AC-001): publish one
@@ -195,5 +195,54 @@ describe('FR-008 publish an exact event version to the server-derived audience',
   it('refuses any client audience query key with 400', () => {
     expect(() => rejectClientAudienceQuery({ audience: 'ALL_ALUMNI' })).toThrow();
     expect(() => rejectClientAudienceQuery({})).not.toThrow();
+  });
+});
+
+describe('publish refusals and the concurrent-duplicate race', () => {
+  const version = (over: Record<string, unknown> = {}) =>
+    jest.fn(async () => ({
+      id: EVENT_VERSION_ID, version: 3, state: 'APPROVED', audienceRuleVersionId: RULE,
+      windowStart: new Date('2026-12-01T00:00:00Z'), windowEnd: new Date('2026-12-02T00:00:00Z'),
+      capacity: 50, providerSessionRef: null, ...over,
+    }));
+
+  it('refuses a version without an id as an invalid publication and writes nothing', async () => {
+    const { deps, prisma } = makeDeps();
+    const { ports } = makePorts({ eventVersion: version({ id: '' }) as never });
+    expect(await codeOf(publish(deps, ports, ['alumni.event.publish']))).toBe(ErrorCode.ALUMNI_EVENT_PUBLICATION_INVALID);
+    expect(prisma.alumni_event_publications.create).not.toHaveBeenCalled();
+  });
+
+  it('refuses a derived audience above the cap', async () => {
+    const { deps, prisma } = makeDeps();
+    const big = Array.from({ length: MAX_DERIVED_AUDIENCE + 1 }, (_, i) => `r-${i}`);
+    const { ports } = makePorts({ deriveAudience: jest.fn(async () => big) });
+    expect(await codeOf(publish(deps, ports, ['alumni.event.publish']))).toBe(ErrorCode.ALUMNI_EVENT_PUBLICATION_INVALID);
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it('rethrows a transaction failure that is not a unique violation', async () => {
+    const { deps, prisma } = makeDeps();
+    const { ports } = makePorts();
+    prisma.$transaction.mockRejectedValueOnce(new Error('db down'));
+    await expect(publish(deps, ports, ['alumni.event.publish'])).rejects.toThrow('db down');
+  });
+
+  it('on a unique violation with no committed twin the version is stale', async () => {
+    const { deps, prisma } = makeDeps();
+    const { ports } = makePorts();
+    prisma.$transaction.mockRejectedValueOnce({ code: 'P2002' });
+    expect(await codeOf(publish(deps, ports, ['alumni.event.publish']))).toBe(ErrorCode.ALUMNI_VERSION_STALE);
+  });
+
+  it('on a unique violation replays the twin committed by the same intent', async () => {
+    const { deps, prisma } = makeDeps();
+    const { ports } = makePorts();
+    const first = await publish(deps, ports, ['alumni.event.publish']);
+    const original = prisma.alumni_event_publications.findFirst.getMockImplementation() as (a: unknown) => Promise<unknown>;
+    let calls = 0;
+    prisma.alumni_event_publications.findFirst.mockImplementation(async (a: unknown) => (++calls <= 2 ? null : original(a)));
+    prisma.$transaction.mockRejectedValueOnce({ code: 'P2002' });
+    expect(await publish(deps, ports, ['alumni.event.publish'])).toEqual(first);
   });
 });

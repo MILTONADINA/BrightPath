@@ -21273,6 +21273,23 @@ model access_grant_events {
   @@schema("public")
 }
 
+/// OWNER-GRANT-001: append-only revocation fact of a PLATFORM (platform operator) grant; closed control-plane class, no tenant.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model platform_grant_revocations {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  grant_id       String   @db.Uuid
+  revoked_by     String   @db.Uuid
+  revoked_at     DateTime @db.Timestamptz(6)
+  intent_id      String   @db.Uuid
+  request_digest String   @db.VarChar(64)
+  reason         String?  @db.VarChar(500)
+  created_at     DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([grant_id], map: "platform_grant_revocations_grant_key")
+  @@unique([intent_id], map: "platform_grant_revocations_intent_key")
+  @@schema("public")
+}
+
 /// FEATURE-30 notification delivery facts, separate from grant state.
 model access_grant_deliveries {
   id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid

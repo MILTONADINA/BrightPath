@@ -18,7 +18,7 @@ import {
  */
 export type RoleGrantClient = Pick<
   Prisma.TransactionClient,
-  'access_grants' | 'access_grant_revocations'
+  'access_grants' | 'access_grant_revocations' | 'platform_grant_revocations'
 >;
 
 export interface RoleGrantRow {
@@ -60,14 +60,20 @@ async function withoutRevoked(
   tenantId: string | null,
 ): Promise<RoleGrantRow[]> {
   if (rows.length === 0) return rows;
-  const revoked = await client.access_grant_revocations.findMany({
-    where: {
-      ...(tenantId ? { tenant_id: tenantId } : {}),
-      grant_id: { in: rows.map((r) => r.id) },
-    },
-    select: { grant_id: true },
-    take: LIVE_ROLE_GRANT_MAX,
-  });
+  const grantIds = rows.map((r) => r.id);
+  // A PLATFORM grant (no tenant) is revoked by its own closed fact table;
+  // a tenant grant by access_grant_revocations under its tenant predicate.
+  const revoked = tenantId
+    ? await client.access_grant_revocations.findMany({
+        where: { tenant_id: tenantId, grant_id: { in: grantIds } },
+        select: { grant_id: true },
+        take: LIVE_ROLE_GRANT_MAX,
+      })
+    : await client.platform_grant_revocations.findMany({
+        where: { grant_id: { in: grantIds } },
+        select: { grant_id: true },
+        take: LIVE_ROLE_GRANT_MAX,
+      });
   const gone = new Set(revoked.map((r) => r.grant_id));
   return rows.filter((r) => !gone.has(r.id));
 }
@@ -121,6 +127,26 @@ export async function livePlatformRoleGrants(
       role: 'platform_operator',
       principal_id: input.principalId,
       ...currentWindow(input.now),
+    },
+    select: ROW_SELECT,
+    orderBy: { id: 'asc' },
+    take: LIVE_ROLE_GRANT_MAX,
+  })) as RoleGrantRow[];
+  return withoutRevoked(client, rows, null);
+}
+
+/** Every current PLATFORM operator grant (any principal), revocations honoured. */
+export async function liveOperatorGrants(
+  client: RoleGrantClient,
+  now: Date,
+): Promise<RoleGrantRow[]> {
+  const rows = (await client.access_grants.findMany({
+    where: {
+      tenant_id: null,
+      organization_id: null,
+      scope_kind: 'PLATFORM',
+      role: 'platform_operator',
+      ...currentWindow(now),
     },
     select: ROW_SELECT,
     orderBy: { id: 'asc' },

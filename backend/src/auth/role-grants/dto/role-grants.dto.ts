@@ -96,11 +96,11 @@ export class RoleGrantViewDto {
   @ApiProperty({ format: 'uuid' })
   id!: string;
 
-  @ApiProperty({ format: 'uuid' })
-  tenant_id!: string;
+  @ApiProperty({ type: String, format: 'uuid', nullable: true, description: 'Null only for a PLATFORM (platform operator) grant' })
+  tenant_id!: string | null;
 
-  @ApiProperty({ format: 'uuid' })
-  organization_id!: string;
+  @ApiProperty({ type: String, format: 'uuid', nullable: true, description: 'Null only for a PLATFORM (platform operator) grant' })
+  organization_id!: string | null;
 
   @ApiProperty({ format: 'uuid' })
   principal_id!: string;

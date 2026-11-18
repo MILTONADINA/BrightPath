@@ -8475,6 +8475,249 @@
         ]
       }
     },
+    "/api/v1/access/role-grants": {
+      "post": {
+        "operationId": "RoleGrantsController_issue",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoleGrantIssueDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The grant (or the first outcome of a retried intent)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/RoleGrantViewDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body or window"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Self-grant, or the role exceeds the caller delegation authority"
+          },
+          "404": {
+            "description": "School not found in the target tenant"
+          },
+          "409": {
+            "description": "Duplicate grant, duty conflict or intent reuse"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "BP-GRANT-ISSUE-001: issue one effective-dated role grant at one school",
+        "tags": [
+          "Access - Role grants"
+        ]
+      }
+    },
+    "/api/v1/access/role-grants/{id}/revocations": {
+      "post": {
+        "operationId": "RoleGrantsController_revoke",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoleGrantRevokeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The revoked grant (or the first outcome of a retried intent)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/RoleGrantViewDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "The grant exceeds the caller authority"
+          },
+          "404": {
+            "description": "Not found in the caller scope"
+          },
+          "409": {
+            "description": "Already revoked, last school administrator, or intent reuse"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "BP-GRANT-REVOKE-001: revoke one role grant (a new fact; history kept)",
+        "tags": [
+          "Access - Role grants"
+        ]
+      }
+    },
+    "/api/v1/access/role-grants/platform/{id}/revocations": {
+      "post": {
+        "operationId": "RoleGrantsController_revokePlatform",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoleGrantRevokeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The revoked grant (or the first outcome of a retried intent)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/RoleGrantViewDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not found, or the caller is not a live platform operator"
+          },
+          "409": {
+            "description": "Already revoked, last live platform operator, or intent reuse"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "BP-GRANT-REVOKE-001: revoke one PLATFORM (platform operator) grant (a new fact; history kept)",
+        "tags": [
+          "Access - Role grants"
+        ]
+      }
+    },
     "/api/v1/staff/employment-complaints": {
       "post": {
         "operationId": "EmploymentComplaintController_submit",
@@ -197373,6 +197616,158 @@
           "intent_id",
           "actor_id",
           "created_at"
+        ]
+      },
+      "RoleGrantIssueDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Client intent; a retry with the same body returns the same grant"
+          },
+          "principal_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The principal receiving the grant (never the caller)"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "platform_operator",
+              "school_administrator",
+              "teacher",
+              "finance_preparer",
+              "finance_approver"
+            ],
+            "description": "One OWNER-GRANT-001 role; platform_operator is never issued here"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The ADR-006 leaf school"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Target tenant; honoured only for the platform operator, otherwise it must equal the session tenant"
+          },
+          "effective_from": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Start of the grant window; omitted means now; never in the past"
+          },
+          "effective_to": {
+            "type": "string",
+            "format": "date-time",
+            "description": "End of the grant window (exclusive); omitted means open-ended"
+          }
+        },
+        "required": [
+          "intent_id",
+          "principal_id",
+          "role",
+          "organization_id"
+        ]
+      },
+      "RoleGrantViewDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Null only for a PLATFORM (platform operator) grant"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Null only for a PLATFORM (platform operator) grant"
+          },
+          "principal_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "platform_operator",
+              "school_administrator",
+              "teacher",
+              "finance_preparer",
+              "finance_approver"
+            ]
+          },
+          "granted_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "effective_from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "effective_to": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "REVOKED"
+            ]
+          },
+          "revoked_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "replayed": {
+            "type": "boolean",
+            "description": "True when this answers a retried intent"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "organization_id",
+          "principal_id",
+          "role",
+          "granted_by",
+          "effective_from",
+          "effective_to",
+          "state",
+          "revoked_at",
+          "replayed"
+        ]
+      },
+      "RoleGrantRevokeDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Client intent; a retry returns the first revocation"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Grant tenant; honoured only for the platform operator, otherwise it must equal the session tenant"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "Recorded reason"
+          }
+        },
+        "required": [
+          "intent_id"
         ]
       },
       "CreateEmploymentComplaintDto": {

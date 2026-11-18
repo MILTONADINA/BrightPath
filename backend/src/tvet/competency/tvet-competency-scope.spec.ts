@@ -150,8 +150,9 @@ describe('tvet competency scope', () => {
   });
 
   it('round-trips values to plain JSON (drops undefined and Dates become strings)', () => {
-    expect(
-      tvetCompetencyJson({ a: 1, b: undefined, d: new Date(0) }),
-    ).toEqual({ a: 1, d: '1970-01-01T00:00:00.000Z' });
+    expect(tvetCompetencyJson({ a: 1, b: undefined, d: new Date(0) })).toEqual({
+      a: 1,
+      d: '1970-01-01T00:00:00.000Z',
+    });
   });
 });

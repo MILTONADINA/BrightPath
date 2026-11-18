@@ -124,9 +124,9 @@ describe('FR-009 reassessment governed by policy, attempts never unlimited', () 
       return { ...r, attemptPolicy: ap };
     };
     for (const v of [-1, 1.5, '7', true]) {
-      expect(err(() => parseTvetCompetencyRule('r', 1, definition(v))).code).toBe(
-        'COMPETENCY.RULE_INVALID',
-      );
+      expect(
+        err(() => parseTvetCompetencyRule('r', 1, definition(v))).code,
+      ).toBe('COMPETENCY.RULE_INVALID');
     }
     expect(
       parseTvetCompetencyRule('r', 1, definition()).attemptPolicy!

@@ -178,3 +178,6 @@ function toReturnResult<T extends BorrowingRow>(
   void storedFineAmount;
   return { ...returned, returned_date: returnedDate, conditionDisputed };
 }
+
+/** What a return answers on the wire: the closed loan row (no fine_amount) and the dispute fact. */
+export type LibraryReturnResult = Awaited<ReturnType<typeof returnLibraryBook>>;

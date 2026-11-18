@@ -17,6 +17,7 @@ import {
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
+  ApiResponse,
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
@@ -61,10 +62,11 @@ export class IdentityAccountController {
   @ApiOperation({
     summary: 'Bind the verified subject to one principal (US-21.1)',
   })
+  @ApiResponse({ status: 404, description: 'RELEASE.OPERATION.DISABLED: always refused; no success body' })
   bind(
     @Body() body: IdentityPrincipalBindingDto,
     @Req() req: RoleScopedRequest,
-  ) {
+  ): never {
     return this.account.bind(req, body);
   }
 
@@ -75,11 +77,12 @@ export class IdentityAccountController {
   @HttpCode(HttpStatus.OK)
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Apply one explicit account status edge (US-21.5)' })
+  @ApiResponse({ status: 404, description: 'RELEASE.OPERATION.DISABLED: always refused; no success body' })
   transitionStatus(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: IdentityAccountStatusTransitionDto,
     @Req() req: RoleScopedRequest,
-  ) {
+  ): Promise<never> {
     return this.account.transitionStatus(req, id, body);
   }
 
@@ -116,11 +119,12 @@ export class IdentityAccountController {
   @ApiOperation({
     summary: 'Minor to adult authority at an effective time (US-21.7)',
   })
+  @ApiResponse({ status: 404, description: 'RELEASE.OPERATION.DISABLED: always refused; no success body' })
   authorityTransition(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: IdentityAuthorityTransitionDto,
     @Req() req: RoleScopedRequest,
-  ) {
+  ): never {
     return this.account.authorityTransition(req, id, body);
   }
 }

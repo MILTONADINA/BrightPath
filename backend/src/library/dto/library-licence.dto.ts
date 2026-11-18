@@ -113,3 +113,14 @@ export class ReleaseLicenceSeatDto {
   @IsUUID()
   intent_id!: string;
 }
+
+/** One concurrent licence seat row, as the seat routes return it (FR-016). */
+export class LibraryLicenceSeatDto {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty({ format: 'uuid' }) tenant_id!: string;
+  @ApiProperty({ format: 'uuid' }) licence_id!: string;
+  @ApiProperty({ format: 'uuid' }) holder_id!: string;
+  @ApiProperty({ type: String, format: 'date-time' }) granted_at!: string;
+  @ApiProperty({ type: String, format: 'date-time', nullable: true })
+  released_at!: string | null;
+}

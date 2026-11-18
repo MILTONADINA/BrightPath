@@ -139,10 +139,43 @@ export class LibraryBorrowingResponseDto {
   library_books?: LibraryBookResponseDto;
 }
 
+/** The copy row a copy-bound loan carries on its return result (US-23.5). */
+export class LibraryReturnCopyDto {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty({ format: 'uuid' }) tenant_id!: string;
+  @ApiProperty({ format: 'uuid' }) organization_id!: string;
+  @ApiProperty({ format: 'uuid' }) title_id!: string;
+  @ApiProperty() copy_identifier!: string;
+  @ApiProperty() condition!: string;
+  @ApiProperty() status!: string;
+  @ApiProperty() custody_version!: number;
+  @ApiProperty({ type: String, format: 'date-time', nullable: true })
+  retired_at!: string | null;
+  @ApiProperty({ type: String, format: 'date-time' }) created_at!: string;
+  @ApiProperty({ type: String, format: 'date-time' }) updated_at!: string;
+}
+
 export class LibraryReturnResponseDto extends OmitType(
   LibraryBorrowingResponseDto,
-  ['fine_amount'] as const,
+  ['fine_amount', 'book_id', 'library_books'] as const,
 ) {
+  @ApiProperty({
+    type: String,
+    format: 'uuid',
+    nullable: true,
+    description: 'Legacy book of a book-bound loan; null for a copy-bound loan',
+  })
+  book_id!: string | null;
+
+  @ApiProperty({ type: String, format: 'uuid', nullable: true })
+  copy_id!: string | null;
+
+  @ApiProperty({ type: LibraryBookResponseDto, nullable: true })
+  library_books!: LibraryBookResponseDto | null;
+
+  @ApiProperty({ type: LibraryReturnCopyDto, nullable: true })
+  library_copies!: LibraryReturnCopyDto | null;
+
   @ApiProperty({
     type: Boolean,
     description:

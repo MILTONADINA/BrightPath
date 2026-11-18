@@ -14,6 +14,7 @@ import {
   ApiTags,
   ApiOperation,
   ApiBearerAuth,
+  ApiOkResponse,
   ApiUnauthorizedResponse,
   ApiForbiddenResponse,
 } from '@nestjs/swagger';
@@ -26,6 +27,7 @@ import { SameTenantUserGuard } from './same-tenant-user.guard';
 import { LogSecurityEventDto } from './dto/security.dto';
 import { clamp } from './clamp.util';
 import { SecurityAuditLogPageQueryDto } from './dto/security-audit-log-query.dto';
+import { SecurityAuditLogPageDto } from './dto/security-audit-log-response.dto';
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
 import { AuditDisclosureGuard, AuditDisclosureRoute } from '../audit/audit-disclosure.guard';
@@ -81,6 +83,7 @@ export class SecurityEventsController {
   @UseGuards(AuditDisclosureGuard)
   @AuditDisclosureRoute({ route: 'GET /security/audit-logs', scope: 'tenant' })
   @ApiOperation({ summary: 'Get recent audit logs' })
+  @ApiOkResponse({ type: SecurityAuditLogPageDto })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
   async getAuditLogs(
     @Req() req: Request,

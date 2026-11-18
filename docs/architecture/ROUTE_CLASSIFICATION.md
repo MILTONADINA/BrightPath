@@ -150,6 +150,8 @@ Each route/module is classified into its **primary surface** and **UX profile**:
 | `/student/fees` | StudentFees.tsx | **APP** | mobile-first | Fee information |
 | `/student/announcements` | StudentAnnouncements.tsx | **APP** | mobile-first | School announcements |
 | `/student/assignments/:id` | StudentAssignmentDetail.tsx | **APP** | mobile-first | Assignment details |
+| `/student/lms/quizzes/:quizId` | QuizNeedsConnectionPage.tsx | **APP** | mobile-first | Feature 69 online-only quiz (needs a connection; no timer) |
+| `/student/lms/materials/:materialId/transcript` | TranscriptViewerPage.tsx | **APP** | mobile-first | Feature 69 transcript and print (print denied until authorized) |
 | `/student/services` | StudentServicesPage.tsx | **APP** | mobile-first | Available services |
 | `/student/guardians` | GuardiansManager.tsx | **APP** | either | Guardian management |
 | `/student/disciplinary` | DisciplinaryManager.tsx | **APP** | either | Disciplinary records |

@@ -19,7 +19,7 @@ import {
  * report-only mode (rollout step 2) unless UX_A11Y_GATE=blocking.
  */
 
-const HARNESS = '/src/components/ux/harness/ux-harness.html';
+const HARNESS = '/src/tests/ux/harness/ux-harness.html';
 const ROWS = 30;
 const LONG_NAME = 'Nnamdi Chukwuemeka Oluwaseun Adebayo-Okonkwo Mohamed Abdirahman Tesfaye Gebremedhin Wanjiru Kamau Mutua';
 type AuditWindow = Window & { __uxHarnessReady?: string; __uxAudit?: typeof import('../src/lib/ux/ux-a11y-audit') };

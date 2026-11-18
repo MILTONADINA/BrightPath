@@ -13,7 +13,7 @@ import { expect, test, type Page, type Route } from '@playwright/test';
  * (idempotency.interceptor.spec.ts), not this file.
  */
 
-const HARNESS = '/src/components/ux/harness/ux-harness.html';
+const HARNESS = '/src/tests/ux/harness/ux-harness.html';
 const D1 = '1'.repeat(64);
 const D2 = '2'.repeat(64);
 

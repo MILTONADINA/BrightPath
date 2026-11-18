@@ -25,7 +25,7 @@ import { UX_APPROVED_WIDTHS } from '../src/lib/ux/ux-layout';
  * suite cannot replace.
  */
 
-const HARNESS = '/src/components/ux/harness/ux-harness.html';
+const HARNESS = '/src/tests/ux/harness/ux-harness.html';
 const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 const requireFromHere = createRequire(import.meta.url);
 

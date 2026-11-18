@@ -54,7 +54,7 @@ describe('DeletionPlanController', () => {
 
   it('refuses an impersonated request before any authority check', async () => {
     const { ctl, authority } = setup();
-    const imp = { user: { sub: 'op-1', impersonation: { active: true } } } as never;
+    const imp = { user: { sub: 'target', actorSub: 'admin' } } as never;
     await expect(ctl.create(TENANT, {} as never, imp)).rejects.toBeInstanceOf(ForbiddenException);
     expect(authority.assert).not.toHaveBeenCalled();
   });

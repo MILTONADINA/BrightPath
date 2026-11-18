@@ -4,7 +4,7 @@ import { GdprDataService } from './gdpr-data.service';
 import { GdprErasureService } from './gdpr-erasure.service';
 import type { GdprActorContext } from './gdpr-subject-organization.guard';
 import { PrismaService } from '../prisma/prisma.service';
-import { openSelfErasureCaseIfLearner } from './gdpr-self-erasure-case.helper';
+import { openSelfErasureCase } from './gdpr-self-erasure-case.helper';
 
 @Injectable()
 export class GdprService {
@@ -46,43 +46,29 @@ export class GdprService {
     return this.dataService.requestDataExport(userId, format, tenantId, actor);
   }
 
+  /** Executes only from an approved ERASURE case (gdpr-erasure-case.guard). */
   requestDataErasure(
     userId: string,
     reason: string | null,
     tenantId: string,
-    actor?: GdprActorContext,
+    actor: GdprActorContext | undefined,
+    approvedCaseId: string,
   ) {
     return this.erasureService.requestDataErasure(
       userId,
       reason,
       tenantId,
       actor,
+      approvedCaseId,
     );
   }
 
   /**
-   * SEC-F14: subject-initiated erasure. A learner's statutory records are
-   * never erased on the subject's word alone; that request opens a rights case
-   * for the school (see gdpr-self-erasure-case.helper). Other subjects keep the
-   * transactional self-erasure, which itself refuses a learner subject.
+   * SEC-F14 / DEC-ERASURE: every subject-initiated erasure (student, parent,
+   * staff) opens a review case for the school and erases nothing; see
+   * gdpr-self-erasure-case.helper.
    */
-  async requestSelfDataErasure(
-    userId: string,
-    reason: string | null,
-    tenantId: string,
-  ) {
-    const pending = await openSelfErasureCaseIfLearner(
-      this.prisma,
-      userId,
-      tenantId,
-    );
-    if (pending) return pending;
-    return this.erasureService.requestDataErasure(
-      userId,
-      reason,
-      tenantId,
-      undefined,
-      true,
-    );
+  requestSelfDataErasure(userId: string, _reason: string | null, tenantId: string) {
+    return openSelfErasureCase(this.prisma, userId, tenantId);
   }
 }

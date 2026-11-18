@@ -1,4 +1,4 @@
-import { ConflictException, ForbiddenException } from '@nestjs/common';
+import { ConflictException } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import {
@@ -8,22 +8,21 @@ import {
 import { isUniqueViolation } from '../privacy-rights/privacy-rights-scope.helper';
 
 /**
- * SEC-F14 — a learner's self-service erasure is a REQUEST, never an execution.
+ * SEC-F14 / DEC-ERASURE — self-service erasure is a REQUEST, never an execution.
  *
- * Attendance registers, grades, enrolments and clinical records are statutory
- * school records (GDPR Art. 17(3)(b)/(e) exemptions). Feature 83 FR-012/FR-013
- * and US-83.11 require erasure to run as a versioned rights case decided by the
- * school as controller, and to preserve immutable academic history where
- * retention authority requires it; retention periods come from counsel
- * (LB-08), never a built-in default. CLAUDE.md: academic and financial history
- * is retained by design.
+ * Decided 2026-11-18 (feature 83 FR-012/FR-013/US-83.11): every self-erasure
+ * (student, parent or staff) opens a review case and nothing is deleted
+ * immediately. Attendance registers, grades and financial records are retained
+ * by design; the school as controller decides through the privacy-rights
+ * decision/fulfilment flow, and the admin erasure route runs only from an
+ * approved case (gdpr-erasure-case.guard). Retention periods come from counsel
+ * (LB-08), never a built-in default.
  *
- * So when the authenticated subject owns any `students` row in the tenant,
- * POST /gdpr/me/data-erasure only opens (or re-joins) an ERASURE rights case
- * filed under the learner's school, with requester authority UNVERIFIED (a
- * bearer token alone is not identity evidence; a phished password must not
- * destroy records). Nothing is deleted, withdrawn or anonymized here; the
- * school decides through the privacy-rights decision/fulfilment flow.
+ * POST /gdpr/me/data-erasure therefore only opens (or re-joins) an ERASURE
+ * rights case with requester authority UNVERIFIED (a bearer token alone is not
+ * identity evidence; a phished password must not destroy records). The case is
+ * keyed on the subject's profile id, the same key staff intake resolves a
+ * claimed subject to, so a staff-opened and a subject-opened case merge.
  */
 export const SELF_SERVICE_INTAKE_CHANNEL = 'SELF_SERVICE';
 
@@ -36,7 +35,7 @@ export interface SelfErasurePendingReview {
 
 type SelfErasureCasePrisma = Pick<
   PrismaService,
-  'students' | 'rights_cases' | 'audit_logs' | '$transaction'
+  'students' | 'user_roles' | 'rights_cases' | 'audit_logs' | '$transaction'
 >;
 
 /** Students rows the subject owns in this tenant (inherently ~1). */
@@ -55,16 +54,41 @@ export async function subjectStudentSchools(
 }
 
 /**
- * Open or re-join the subject's ERASURE case. Returns null when the subject
- * owns no student record (no statutory learner records to protect).
+ * Schools a non-learner subject (parent, staff) holds a role in. Only used to
+ * pick the filing leaf, so two distinct schools are enough to know the case
+ * must be filed tenant-level.
  */
-export async function openSelfErasureCaseIfLearner(
+async function subjectRoleSchools(
+  prisma: Pick<PrismaService, 'user_roles'>,
+  userId: string,
+  tenantId: string,
+): Promise<string[]> {
+  const rows = await prisma.user_roles.findMany({
+    where: {
+      user_id: userId,
+      tenant_id: tenantId,
+      organization_id: { not: null },
+    },
+    select: { organization_id: true },
+    distinct: ['organization_id'],
+    take: 2,
+  });
+  return rows
+    .map((row) => row.organization_id)
+    .filter((id): id is string => typeof id === 'string');
+}
+
+/** Open or re-join the subject's ERASURE case. Never erases anything. */
+export async function openSelfErasureCase(
   prisma: SelfErasureCasePrisma,
   userId: string,
   tenantId: string,
-): Promise<SelfErasurePendingReview | null> {
-  const schools = await subjectStudentSchools(prisma, userId, tenantId);
-  if (schools.length === 0) return null;
+): Promise<SelfErasurePendingReview> {
+  const learnerSchools = await subjectStudentSchools(prisma, userId, tenantId);
+  const schools =
+    learnerSchools.length > 0
+      ? learnerSchools
+      : await subjectRoleSchools(prisma, userId, tenantId);
 
   const dedupeKey = rightsCaseDedupeKey(tenantId, userId, 'ERASURE');
   const openCase = () =>
@@ -92,8 +116,8 @@ export async function openSelfErasureCaseIfLearner(
       const created = await tx.rights_cases.create({
         data: {
           tenant_id: tenantId,
-          // One learner school files the case under that leaf; a learner
-          // enrolled in several schools files a tenant-level case.
+          // One school files the case under that leaf; a subject in several
+          // schools (or none) files a tenant-level case.
           organization_id: schools.length === 1 ? schools[0] : null,
           case_type: 'ERASURE',
           intake_channel: SELF_SERVICE_INTAKE_CHANNEL,
@@ -135,23 +159,8 @@ export async function openSelfErasureCaseIfLearner(
     status: 'pending_review',
     message:
       'Your erasure request has been recorded for review by your school. ' +
-      'Records the school must legally retain are not deleted by this request.',
+      'Nothing is deleted until the school approves it, and records the ' +
+      'school must keep (attendance, grades and financial records) are retained.',
     caseRef: caseId,
   };
-}
-
-/**
- * SEC-F14 in-transaction re-check: a subject may never EXECUTE erasure of their
- * own learner records, so a students row created after the routing check still
- * fails closed instead of reaching the cascade.
- */
-export function assertSelfErasureExcludesLearner(
-  subjectInitiated: boolean,
-  studentIds: readonly string[],
-): void {
-  if (subjectInitiated && studentIds.length > 0) {
-    throw new ForbiddenException(
-      'Learner records are erased only through a reviewed rights case',
-    );
-  }
 }

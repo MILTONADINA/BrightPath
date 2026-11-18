@@ -23,6 +23,7 @@ import {
   PrivacyOpenRightsCaseDto,
 } from './dto/privacy-rights-case.dto';
 import { RIGHTS_CASE_VIEW_SELECT } from './rights-case-view.select';
+import { resolveSubjectKey } from './rights-subject-key.helper';
 
 /**
  * Feature 83 FR-012 / FR-014 / US-83.7: identity-opaque rights intake.
@@ -42,9 +43,15 @@ export class RightsCaseIntakeService {
     dto: PrivacyOpenRightsCaseDto,
   ): Promise<RightsIntakeAcknowledgement> {
     const organizationId = filingOrganization(actor, dto.organization_id);
-    const dedupeKey = rightsCaseDedupeKey(
+    // DEC-ERASURE: key on the subject's profile id when the claim names one.
+    const subjectKey = await resolveSubjectKey(
+      this.prisma,
       actor.tenantId,
       dto.claimed_subject,
+    );
+    const dedupeKey = rightsCaseDedupeKey(
+      actor.tenantId,
+      subjectKey,
       dto.case_type,
     );
     const replay = await this.prisma.rights_cases.findFirst({
@@ -92,7 +99,7 @@ export class RightsCaseIntakeService {
             case_type: dto.case_type,
             intake_channel: dto.intake_channel,
             requester_authority: 'UNVERIFIED',
-            subject_digest: subjectDigest(actor.tenantId, dto.claimed_subject),
+            subject_digest: subjectDigest(actor.tenantId, subjectKey),
             dedupe_key: dedupeKey,
             intent_id: dto.intent_id,
             recorded_by: actor.userId,

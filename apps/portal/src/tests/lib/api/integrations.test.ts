@@ -45,24 +45,22 @@ describe('Integrations API', () => {
 
   // ===== M-Pesa Settings =====
   describe('M-Pesa Settings', () => {
-    it('fetchMpesaSettings consumes the backend safe-view shape (R11-10)', async () => {
-      // Backend safeMpesaView strips consumer_secret/passkey and adds is_configured.
-      const safeView = {
-        id: '1',
-        shortcode: '174379',
-        consumer_key: 'pub-key',
-        environment: 'sandbox',
-        is_configured: true,
-      };
-      mockGet.mockResolvedValue({ data: safeView });
+    it('DEC-SETTINGS fetchMpesaSettings reads the canonical finance view', async () => {
+      mockGet.mockResolvedValue({
+        data: { business_shortcode: '174379', is_sandbox: false, is_configured: true, is_enabled: false },
+      });
 
       const result = await fetchMpesaSettings();
-      expect(mockGet).toHaveBeenCalledWith('/settings/integrations/mpesa');
-      expect(result).toEqual(safeView);
-      // Secrets must never come back from the read endpoint.
+      expect(mockGet).toHaveBeenCalledWith('/finance/settings/mpesa');
+      expect(result).toEqual({
+        id: 'mpesa',
+        shortcode: '174379',
+        environment: 'production',
+        is_configured: true,
+        is_enabled: false,
+      });
       expect(result).not.toHaveProperty('consumer_secret');
       expect(result).not.toHaveProperty('passkey');
-      expect(result?.is_configured).toBe(true);
     });
 
     it('fetchMpesaSettings returns null when not configured', async () => {
@@ -71,33 +69,9 @@ describe('Integrations API', () => {
       expect(result).toBeNull();
     });
 
-    it('saveMpesaSettings creates new settings', async () => {
-      mockPost.mockResolvedValue({ data: {} });
+    it('DEC-SETTINGS saveMpesaSettings posts the finance DTO shape, never the removed settings route', async () => {
+      mockPost.mockResolvedValue({ data: { success: true } });
 
-      await saveMpesaSettings('tenant-1', {
-        shortcode: '174379',
-        consumer_key: 'key',
-        consumer_secret: 'secret',
-        passkey: 'passkey',
-        is_sandbox: true,
-        is_enabled: true,
-      });
-
-      expect(mockPost).toHaveBeenCalledWith('/settings/integrations/mpesa', {
-        shortcode: '174379',
-        consumer_key: 'key',
-        consumer_secret: 'secret',
-        passkey: 'passkey',
-        environment: 'sandbox',
-        is_enabled: true,
-      });
-    });
-
-    it('saveMpesaSettings upserts via POST even when an existing id is supplied', async () => {
-      mockPost.mockResolvedValue({ data: {} });
-
-      // Backend exposes a single upsert route (POST /settings/integrations/mpesa)
-      // keyed by tenant; there is no per-id PATCH route, so existingId is ignored.
       await saveMpesaSettings(
         'tenant-1',
         {
@@ -112,45 +86,38 @@ describe('Integrations API', () => {
       );
 
       expect(mockPatch).not.toHaveBeenCalled();
-      expect(mockPost).toHaveBeenCalledWith('/settings/integrations/mpesa', {
-        shortcode: '174379',
+      expect(mockPost).toHaveBeenCalledTimes(1);
+      expect(mockPost).toHaveBeenCalledWith('/finance/settings/mpesa', {
+        business_shortcode: '174379',
         consumer_key: 'key',
         consumer_secret: 'secret',
         passkey: 'passkey',
-        environment: 'production',
+        is_sandbox: false,
         is_enabled: true,
       });
     });
 
-    it('saveMpesaSettings omits blank secrets (preserve-on-empty)', async () => {
-      mockPost.mockResolvedValue({ data: {} });
+    it('saveMpesaSettings omits blank secrets and a blank consumer key (preserve-on-empty)', async () => {
+      mockPost.mockResolvedValue({ data: { success: true } });
 
-      // An already-configured integration: user edits the shortcode but leaves the
-      // secret inputs blank. Blank secrets must NOT be sent (they would wipe the
-      // stored credentials server-side); non-secret fields are still saved.
       await saveMpesaSettings('tenant-1', {
         shortcode: '174379',
-        consumer_key: 'key',
+        consumer_key: '',
         consumer_secret: '',
         passkey: '   ',
         is_sandbox: true,
         is_enabled: true,
       });
 
-      expect(mockPost).toHaveBeenCalledWith('/settings/integrations/mpesa', {
-        shortcode: '174379',
-        consumer_key: 'key',
-        environment: 'sandbox',
+      expect(mockPost).toHaveBeenCalledWith('/finance/settings/mpesa', {
+        business_shortcode: '174379',
+        is_sandbox: true,
         is_enabled: true,
       });
-      const payload = mockPost.mock.calls[0][1] as Record<string, unknown>;
-      expect(payload).not.toHaveProperty('consumer_secret');
-      expect(payload).not.toHaveProperty('passkey');
-      expect(payload.is_enabled).toBe(true);
     });
 
     it('saveMpesaSettings trims whitespace from fields', async () => {
-      mockPost.mockResolvedValue({ data: {} });
+      mockPost.mockResolvedValue({ data: { success: true } });
 
       await saveMpesaSettings('tenant-1', {
         shortcode: '  174379  ',
@@ -162,7 +129,7 @@ describe('Integrations API', () => {
       });
 
       const call = mockPost.mock.calls[0];
-      expect(call[1].shortcode).toBe('174379');
+      expect(call[1].business_shortcode).toBe('174379');
       expect(call[1].consumer_key).toBe('key');
       expect(call[1].consumer_secret).toBe('secret');
       expect(call[1].passkey).toBe('passkey');

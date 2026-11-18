@@ -74,7 +74,7 @@ export default function PrivacySettingsPage() {
         reason: "User-confirmed self-service erasure",
       }),
     onSuccess: () => {
-      toast.success("Data erasure completed");
+      toast.success("Request sent. Your school will review it.");
       setConfirmText("");
     },
     onError: (error: Error) => {
@@ -126,17 +126,17 @@ export default function PrivacySettingsPage() {
       {/* Request account erasure */}
       <Card sx={{ border: 1, borderColor: "error.main" }}>
         <CardHeader>
-          <CardTitle sx={{ color: "error.main" }}>Erase my account data</CardTitle>
+          <CardTitle sx={{ color: "error.main" }}>Ask to erase my account data</CardTitle>
           <CardDescription>
-            Permanently erase or anonymise the personal data linked to your account.
+            Ask your school to erase or anonymise the personal data linked to your account.
           </CardDescription>
         </CardHeader>
         <CardContent sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
           <Alert variant="destructive">
             <AlertDescription>
-              <strong>This action is immediate and cannot be undone.</strong>{" "}
-              Your identity, access, academic links, clinical records, notifications,
-              and consents are erased or anonymised in one server transaction.
+              <strong>Your school reviews this request first.</strong>{" "}
+              Nothing is deleted until they approve it. Attendance, grades and
+              payment records are kept, because the school must keep them.
             </AlertDescription>
           </Alert>
 
@@ -160,15 +160,15 @@ export default function PrivacySettingsPage() {
                 startIcon={<DeleteForeverIcon />}
                 disabled={!isDeleteConfirmed || deleteMyAccount.isPending}
               >
-                {deleteMyAccount.isPending ? "Processing..." : "Erase my account data"}
+                {deleteMyAccount.isPending ? "Sending..." : "Request erasure"}
               </Button>
             </AlertDialogTrigger>
             <AlertDialogContent>
               <AlertDialogHeader>
-                <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                <AlertDialogTitle>Send this request?</AlertDialogTitle>
                 <AlertDialogDescription>
-                  This permanently erases or anonymises the personal data linked
-                  to your account and revokes your access immediately.
+                  Your school will review it. If they approve, your personal
+                  details are removed and you lose access to your account.
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
@@ -177,7 +177,7 @@ export default function PrivacySettingsPage() {
                   onClick={() => deleteMyAccount.mutate()}
                   color="error"
                 >
-                  Erase data permanently
+                  Send request
                 </AlertDialogAction>
               </AlertDialogFooter>
             </AlertDialogContent>

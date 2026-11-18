@@ -104,18 +104,18 @@ describe('api/consent', () => {
     expect(mockPost).toHaveBeenCalledWith('/gdpr/data-export', { userId: 'u1', format: 'json' });
   });
 
-  it('requestDataErasure calls POST /gdpr/data-erasure', async () => {
+  it('DEC-ERASURE requestDataErasure asks through the self-service review route, never the admin execution route', async () => {
     mockPost.mockResolvedValue({});
-    await requestDataErasure('u1', 'No longer a customer');
-    expect(mockPost).toHaveBeenCalledWith('/gdpr/data-erasure', {
-      userId: 'u1',
+    await requestDataErasure('No longer a customer');
+    expect(mockPost).toHaveBeenCalledWith('/gdpr/me/data-erasure', {
       reason: 'No longer a customer',
     });
+    expect(mockPost).not.toHaveBeenCalledWith('/gdpr/data-erasure', expect.anything());
   });
 
-  it('requestDataErasure accepts null reason', async () => {
+  it('DEC-ERASURE requestDataErasure accepts null reason and sends no subject id', async () => {
     mockPost.mockResolvedValue({});
-    await requestDataErasure('u1', null);
-    expect(mockPost).toHaveBeenCalledWith('/gdpr/data-erasure', { userId: 'u1', reason: null });
+    await requestDataErasure(null);
+    expect(mockPost).toHaveBeenCalledWith('/gdpr/me/data-erasure', { reason: null });
   });
 });

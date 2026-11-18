@@ -115,6 +115,13 @@ describe('MessageComposer', () => {
     expect(screen.getByTestId('select-trigger-channel')).toBeTruthy();
   });
 
+  it('DEC-MSG does not offer an email send that the backend always refuses', () => {
+    wrap(<MessageComposer />);
+    expect(screen.queryByTestId('select-item-email')).toBeNull();
+    expect(screen.getByTestId('select-item-sms')).toBeTruthy();
+    expect(screen.getByTestId('select-item-whatsapp')).toBeTruthy();
+  });
+
   it('renders subject input', () => {
     wrap(<MessageComposer />);
     expect(screen.getByTestId('input-subject')).toBeTruthy();

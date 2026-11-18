@@ -112,10 +112,11 @@ export default function Integrations() {
     // When already configured, secrets are preserve-on-empty (the backend never
     // returns them), so only require them on first-time setup.
     const secretsRequired = !mpesaSettings?.is_configured;
+    // The consumer key is write-only too (the finance view never returns it).
     if (
       !mpesaForm.shortcode ||
-      !mpesaForm.consumer_key ||
-      (secretsRequired && (!mpesaForm.consumer_secret || !mpesaForm.passkey))
+      (secretsRequired &&
+        (!mpesaForm.consumer_key || !mpesaForm.consumer_secret || !mpesaForm.passkey))
     ) {
       toast.error("Please fill in all required fields"); return;
     }

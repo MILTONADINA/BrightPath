@@ -8,7 +8,10 @@
 // tenants.settings.whatsapp JSONB scan and stored the sender's phone number +
 // message body under the WRONG tenant, acking Meta with 200.
 //
-// Run: deno test --no-lock --no-check --allow-all \
+// DEC-SETTINGS (2026-11-18): the legacy tenants.settings.whatsapp fallback is
+// retired; only the validated whatsapp_settings row routes inbound messages.
+//
+// Run: bash scripts/test-edge-functions.sh \
 //   supabase/functions/whatsapp-webhook/tenant-resolution_test.ts
 import {
   assert,
@@ -17,8 +20,6 @@ import {
 } from "https://deno.land/std@0.220.0/assert/mod.ts";
 import {
   classifyTenantRows,
-  fetchAllLegacyTenantRows,
-  LEGACY_TENANT_PAGE_SIZE,
   resolveInboundTenant,
   type TenantResolution,
 } from "./tenant-resolution.ts";
@@ -155,7 +156,8 @@ Deno.test("REGRESSION: two tenants claiming one phone_number_id is refused, not 
   assertEquals(log[0].limit, 2);
 });
 
-Deno.test("REGRESSION: a failed legacy fallback read is an error, never a silent no-match", async () => {
+Deno.test("DEC-SETTINGS a clean empty canonical lookup never consults tenants.settings", async () => {
+  const log: Recorded[] = [];
   const resolution = await resolveInboundTenant(
     clientFor({
       whatsapp_settings: { data: [], error: null },
@@ -163,15 +165,12 @@ Deno.test("REGRESSION: a failed legacy fallback read is an error, never a silent
         data: null,
         error: { code: "08006", message: "connection reset" },
       },
-    }, []),
+    }, log),
     PHONE_NUMBER_ID,
   );
 
-  assertEquals(resolution.disposition, "error");
-  assert(
-    (resolution as { reason: string }).reason.includes("legacy"),
-    "the error must name the failed legacy lookup",
-  );
+  assertEquals(resolution, { disposition: "no_match" } as TenantResolution);
+  assertEquals(log.map((entry) => entry.table), ["whatsapp_settings"]);
 });
 
 Deno.test("PRESERVATION: exactly one active canonical mapping resolves to that tenant", async () => {
@@ -199,25 +198,26 @@ Deno.test("PRESERVATION: exactly one active canonical mapping resolves to that t
   assertEquals(log.map((entry) => entry.table), ["whatsapp_settings"]);
 });
 
-Deno.test("PRESERVATION: legacy-only tenants still resolve, across phone formatting variants", async () => {
+Deno.test("DEC-SETTINGS a number only the legacy tenants.settings JSON names is not routed", async () => {
+  const log: Recorded[] = [];
   const resolution = await resolveInboundTenant(
     clientFor({
       whatsapp_settings: { data: [], error: null },
       tenants: {
         data: [
           legacyTenantsRow("tenant-unrelated-tagged", "PNID-OTHER-000"),
+          legacyTenantsRow(LEGACY_TENANT, PHONE_NUMBER_ID),
           legacyTenantsRow(LEGACY_TENANT, "+777 (PNID-TAGGED)"),
         ],
         error: null,
       },
-    }, []),
+    }, log),
     PHONE_NUMBER_ID,
   );
 
-  assertEquals(resolution, {
-    disposition: "match",
-    tenantId: LEGACY_TENANT,
-  } as TenantResolution);
+  assertEquals(resolution, { disposition: "no_match" } as TenantResolution);
+  assertEquals("tenantId" in resolution, false);
+  assertEquals(log.map((entry) => entry.table), ["whatsapp_settings"]);
 });
 
 Deno.test("PRESERVATION: a genuinely unmapped number is no_match (fail closed), distinct from error", async () => {
@@ -233,26 +233,6 @@ Deno.test("PRESERVATION: a genuinely unmapped number is no_match (fail closed), 
   );
 
   assertEquals(resolution, { disposition: "no_match" } as TenantResolution);
-});
-
-Deno.test("legacy tenant resolution reads past one full PostgREST page", async () => {
-  const ranges: Array<[number, number]> = [];
-  const first = Array.from(
-    { length: LEGACY_TENANT_PAGE_SIZE },
-    (_, index) => legacyTenantsRow(`tenant-${index}`, "OTHER"),
-  );
-  const hiddenOwner = legacyTenantsRow(LEGACY_TENANT, PHONE_NUMBER_ID);
-
-  const rows = await fetchAllLegacyTenantRows((from, to) => {
-    ranges.push([from, to]);
-    return { data: from === 0 ? first : [hiddenOwner], error: null };
-  });
-
-  assertEquals(rows.at(-1), hiddenOwner);
-  assertEquals(ranges, [
-    [0, LEGACY_TENANT_PAGE_SIZE - 1],
-    [LEGACY_TENANT_PAGE_SIZE, LEGACY_TENANT_PAGE_SIZE * 2 - 1],
-  ]);
 });
 
 Deno.test("classifyTenantRows: single object shape, empty, and error inputs", () => {

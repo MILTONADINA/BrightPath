@@ -225,26 +225,36 @@ describe('Settings API', () => {
   });
 
   describe('fetchMpesaSettings', () => {
-    it('should get M-Pesa settings as the backend safe-view (R11-10)', async () => {
-      // safeMpesaView: secrets stripped, is_configured added.
+    it('DEC-SETTINGS reads the canonical finance view and adapts it', async () => {
       mockGet.mockResolvedValue({
-        data: { id: 'mp1', consumer_key: 'pub', shortcode: '174379', is_configured: true },
+        data: { business_shortcode: '174379', is_sandbox: true, is_configured: true, is_enabled: true },
       });
       const res = await fetchMpesaSettings();
-      expect(mockGet).toHaveBeenCalledWith('/settings/integrations/mpesa');
-      expect(res?.id).toBe('mp1');
-      expect(res?.is_configured).toBe(true);
+      expect(mockGet).toHaveBeenCalledWith('/finance/settings/mpesa');
+      expect(res).toEqual({
+        id: 'mpesa',
+        shortcode: '174379',
+        environment: 'sandbox',
+        is_configured: true,
+      });
       expect(res).not.toHaveProperty('consumer_secret');
       expect(res).not.toHaveProperty('passkey');
     });
   });
 
   describe('upsertMpesaSettings', () => {
-    it('should post M-Pesa settings', async () => {
-      mockPost.mockResolvedValue({ data: { id: 'mp1' } });
-      const res = await upsertMpesaSettings({ consumer_key: 'key', consumer_secret: 'secret' });
-      expect(mockPost).toHaveBeenCalledWith('/settings/integrations/mpesa', { consumer_key: 'key', consumer_secret: 'secret' });
-      expect(res.id).toBe('mp1');
+    it('DEC-SETTINGS saves through the canonical finance writer and keeps enablement', async () => {
+      mockGet.mockResolvedValue({ data: { is_enabled: true, is_configured: true } });
+      mockPost.mockResolvedValue({ data: { success: true } });
+      await upsertMpesaSettings({ consumer_key: 'key', consumer_secret: 'secret', shortcode: '174379', environment: 'production' });
+      expect(mockPost).toHaveBeenCalledWith('/finance/settings/mpesa', {
+        consumer_key: 'key',
+        consumer_secret: 'secret',
+        business_shortcode: '174379',
+        is_sandbox: false,
+        is_enabled: true,
+      });
+      expect(mockPost).not.toHaveBeenCalledWith('/settings/integrations/mpesa', expect.anything());
     });
   });
 

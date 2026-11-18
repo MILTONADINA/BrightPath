@@ -167,7 +167,7 @@ export function ConsentToggles({
           <Alert>
             <ErrorIcon sx={{ height: 16, width: 16 }} />
             <AlertDescription>
-              Data deletion requests have a 30-day grace period. You can cancel the request during this time.
+              Your school reviews each deletion request before anything is deleted. Attendance, grades and payment records are kept.
             </AlertDescription>
           </Alert>
         </Box>

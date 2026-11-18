@@ -11,16 +11,13 @@ import {
   WHATSAPP_META_FETCH,
 } from './settings-comms-whatsapp-claim.helper';
 import { upsertWhatsappSettingsWithClaimLock } from './settings-comms-whatsapp-write.helper';
-import {
-  readCanonicalMpesaIntegration,
-  upsertCanonicalMpesaIntegration,
-} from '../finance/mpesa-canonical-settings.helper';
 
 /**
- * SMS / M-Pesa / WhatsApp integration settings.
+ * SMS / WhatsApp integration settings. M-Pesa is written only by the
+ * canonical finance route (POST /finance/settings/mpesa).
  *
- * SECRETS ARE WRITE-ONLY (R11-10): provider credentials (M-Pesa consumer_secret
- * + passkey, SMS/WhatsApp api_key) are encrypted at rest via EncryptionService
+ * SECRETS ARE WRITE-ONLY (R11-10): provider credentials (SMS/WhatsApp
+ * api_key) are encrypted at rest via EncryptionService
  * (AES-256-GCM, ENCRYPTION_KEY) on write and are NEVER returned to the client on
  * read. The find* methods return a SAFE view (non-secret identifiers + an
  * is_configured flag), so GET /settings/integrations/* never echoes secrets.
@@ -88,33 +85,6 @@ export class SettingsCommsService {
       });
     }
     return this.findSmsSettings(tenantId);
-  }
-
-  async findMpesaSettings(tenantId: string) {
-    return readCanonicalMpesaIntegration(
-      this.prisma,
-      this.encryption,
-      tenantId,
-    );
-  }
-
-  async upsertMpesaSettings(
-    tenantId: string,
-    data: {
-      consumer_key: string;
-      consumer_secret?: string;
-      passkey?: string;
-      environment?: string;
-      shortcode?: string;
-      is_enabled?: boolean;
-    },
-  ) {
-    return upsertCanonicalMpesaIntegration(
-      this.prisma,
-      this.encryption,
-      tenantId,
-      data,
-    );
   }
 
   async findWhatsappSettings(tenantId: string) {

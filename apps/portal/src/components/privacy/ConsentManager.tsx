@@ -111,10 +111,10 @@ export function ConsentManager() {
 
             setErasureProcessing(true);
             processing = true;
-            await apiRequestDataErasure(user.id, erasureReason || null);
+            await apiRequestDataErasure(erasureReason || null);
             toast({
-                title: 'Deletion Requested',
-                description: 'You will receive a confirmation email. Your data will be deleted after 30 days unless you cancel the request.',
+                title: 'Request sent',
+                description: 'Your school will review your request. Nothing is deleted until they approve it. Attendance, grades and payment records are kept.',
             });
             setErasureDialogOpen(false);
             setErasureReason('');

@@ -1,6 +1,5 @@
 import {
   BadRequestException,
-  ConflictException,
   ForbiddenException,
   NotFoundException,
 } from '@nestjs/common';
@@ -8,7 +7,6 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { assertStudentInTenant } from '../counseling/counseling.helpers';
 import { LEARNER_ROLES } from '../auth/role-sets';
-import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
 import { ActorOrganizationScope } from '../common/organization-scope.helper';
 import {
   attachmentOrganizationWhere,
@@ -165,56 +163,6 @@ export async function assertLogbookEntryOwnedBySelf(
     );
   }
   await assertAttachmentOwnedBySelf(prisma, ctx, entry.attachment_id);
-}
-
-/**
- * TOCTOU compare-and-set for an attachment status transition. A bare id-keyed
- * update flips status off a stale read, so two concurrent callers double-write
- * (e.g. two approvals, or a complete racing a grade). Guard the flip atomically:
- * updateMany scoped by tenant_id + the EXPECTED source status. count===0 means
- * either the row is absent in this tenant (404) or it already left the source
- * state between read and write (409). Re-reads the full row for the response.
- * Extracted as a free function so the service stays under the line limit.
- */
-export async function transitionAttachmentStatus(
-  prisma: PrismaService,
-  id: string,
-  tenantId: string,
-  fromStatus: string,
-  data: Prisma.industry_attachmentsUncheckedUpdateManyInput,
-  conflictMessage: string,
-  organizationScope?: ActorOrganizationScope,
-): Promise<unknown> {
-  const organizationWhere = organizationScope
-    ? attachmentOrganizationWhere(organizationScope)
-    : {};
-  const claim = await prisma.industry_attachments.updateMany({
-    where: {
-      id,
-      tenant_id: tenantId,
-      status: fromStatus,
-      ...organizationWhere,
-    },
-    data,
-  });
-  if (claim.count === 0) {
-    const exists = await prisma.industry_attachments.findFirst({
-      where: { id, tenant_id: tenantId, ...organizationWhere },
-      select: { id: true },
-    });
-    if (!exists) throw new NotFoundException('Attachment not found');
-    throw new ConflictException(conflictMessage);
-  }
-  return prisma.industry_attachments.findFirst({
-    where: { id, tenant_id: tenantId, ...organizationWhere },
-    include: {
-      // PII clamp: TEACHER reaches the grade transition (POST
-      // /tvet/attachments/:id/grade); the portal renders only first/last name.
-      // `students:true` would leak national_id / date_of_birth / guardian_*.
-      students: { select: STUDENT_IDENTITY_SELECT },
-      attachment_logbooks: { orderBy: { entry_date: 'desc' } },
-    },
-  });
 }
 
 /**

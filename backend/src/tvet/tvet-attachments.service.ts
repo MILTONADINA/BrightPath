@@ -6,7 +6,6 @@ import { AuditService } from '../audit/audit.service';
 import {
   assertAttachmentDateOrder,
   resolveAttachmentCreateData,
-  transitionAttachmentStatus,
   AttachmentCreateInput,
 } from './tvet-attachments.helpers';
 import { startOfTenantLocalDay } from '../common/tenant-timezone.util';

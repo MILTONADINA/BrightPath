@@ -117,27 +117,3 @@ export async function assertCompetencyProgressTarget(
     throw new NotFoundException('Program not found for student school');
   }
 }
-
-export async function findCompetencyAssessmentTargetForCaller(
-  prisma: PrismaService,
-  id: string,
-  tenantId: string,
-  caller: CompetencyAssessmentCaller | undefined,
-  capabilityRoles: readonly string[],
-) {
-  const scope = await resolveTvetOrganizationScope(
-    prisma,
-    tenantId,
-    caller?.actorUserId ?? MISSING_TVET_ACTOR,
-    capabilityRoles,
-  );
-  const assessment = await prisma.competency_assessments.findFirst({
-    where: {
-      id,
-      tenant_id: tenantId,
-      ...competencyAssessmentOrganizationWhere(scope),
-    },
-  });
-  if (!assessment) throw new NotFoundException('Assessment not found');
-  return assessment;
-}

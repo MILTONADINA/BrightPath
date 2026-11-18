@@ -13,12 +13,13 @@ import {
 /**
  * US-17.1 (BP-BLUEPRINT-0216-AC-001), Test Coverage Map case (6), from the
  * staff/subscription journey: creating a staff employment under a subscription
- * whose plan mentions payroll yields no payroll operation, route, job, payee or
- * table, and both families stay UNAPPROVED.
+ * whose plan mentions payroll does not enable the payroll family, touches no
+ * payroll table and grants nothing. Payroll routes and portal files belong to
+ * feature 29 and stay off unless that family's own gate is on. Both families
+ * stay UNAPPROVED.
  *
- * Independent test (spec): "Create a staff record under a subscription: no
- * payroll operation, route, job or payee exists; both families remain listed
- * as unapproved in reconciliation."
+ * Independent test (BP-BLUEPRINT-0216-AC-001): an HR staff record or
+ * subscription cannot enable payroll.
  */
 
 const PAYROLL = /payroll|payslip|pay[-_ ]?slip|payee/i;
@@ -120,13 +121,15 @@ function payrollTrippingTx() {
 }
 
 describe('US-17.1 an HR staff record or subscription cannot enable payroll', () => {
-  it('no controller registered in StaffModule exposes a payroll, payslip or payee route', () => {
+  it('HR staff and employment controllers expose no payroll route', () => {
     const controllers = moduleControllers(StaffModule as Ctor);
     expect(controllers.map((c) => c.name)).toEqual(
       expect.arrayContaining(['StaffController', 'EmploymentRelationshipsController', 'EmploymentRelationshipsBoundaryController']),
     );
-    const offending = controllers.flatMap((c) => routes(c).filter((p) => PAYROLL.test(p)).map((p) => `${c.name} ${p}`));
+    const hr = controllers.filter((c) => c.name.startsWith('Staff') || c.name.startsWith('Employment'));
+    const offending = hr.flatMap((c) => routes(c).filter((p) => PAYROLL.test(p)).map((p) => `${c.name} ${p}`));
     expect(offending).toEqual([]);
+    expect(controllers.some((c) => c.name.startsWith('Payroll'))).toBe(true);
   });
 
   it('creating an employment for a staff record under a payroll-mentioning plan touches no payroll table and grants nothing', async () => {
@@ -163,20 +166,16 @@ describe('US-17.1 an HR staff record or subscription cannot enable payroll', () 
     expect(payrollFamilyEnabled({ ...hrRecordAndPlan, payrollProfileRowApproved: true })).toBe(false);
   });
 
-  it('a plan entitlement named payroll reaches no backend gate, portal surface or native screen', () => {
+  it('a plan entitlement named payroll reaches no backend gate and does not open the portal or native payroll surface', () => {
     const gate = /(@RequireEntitlement|@FeatureFlag|\.isEnabled|hasFeature|requireFeature)\(\s*['"`][^'"`]*(payroll|payslip|payee)/i;
     const backend = files(join(BACKEND_ROOT, 'src'), (f) => f.endsWith('.ts') && !f.endsWith('.spec.ts'));
     expect(backend.filter((f) => gate.test(readFileSync(f, 'utf8')))).toEqual([]);
 
-    const portal = files(join(REPO_ROOT, 'apps/portal/src'), (f) =>
-      /\.(ts|tsx)$/.test(f) &&
-      !/\.(test|spec)\.(ts|tsx)$/.test(f) &&
-      !f.includes(`${join('src', 'tests')}`) &&
-      !f.endsWith(join('integrations', 'supabase', 'types.ts')) &&
-      !f.endsWith(join('types', 'database.types.ts')),
-    );
-    expect(portal.length).toBeGreaterThan(0);
-    expect(portal.filter((f) => PAYROLL_SURFACE.test(readFileSync(f, 'utf8')))).toEqual([]);
+    const gateFile = join(REPO_ROOT, 'apps/portal/src/pages/staff/payroll/payrollGate.ts');
+    const gateSource = readFileSync(gateFile, 'utf8');
+    expect(gateSource).not.toMatch(/subscription|hrStaff|entitlement/i);
+    expect(gateSource).toMatch(/export function isPayrollPortalEnabled[\s\S]*return flagOn\(PAYROLL_PORTAL_FLAG/);
+    expect(gateSource).toMatch(/return value === 'true' \|\| value === true/);
 
     const flutter = files(join(REPO_ROOT, 'apps/flutter/lib'), (f) => f.endsWith('.dart') && !f.endsWith('.g.dart'));
     expect(flutter.filter((f) => PAYROLL_SURFACE.test(readFileSync(f, 'utf8')))).toEqual([]);
@@ -185,7 +184,9 @@ describe('US-17.1 an HR staff record or subscription cannot enable payroll', () 
   it('no payroll, payee or payslip table is reachable from the staff or employment models', () => {
     const schema = readFileSync(join(BACKEND_ROOT, 'prisma/schema.prisma'), 'utf8');
     const models = [...schema.matchAll(/^model\s+(\w+)/gm)].map((m) => m[1]);
-    expect(models.filter((m) => PAYROLL.test(m))).toEqual([]);
+    const payrollModels = models.filter((m) => PAYROLL.test(m));
+    expect(payrollModels.length).toBeGreaterThan(0);
+    expect(payrollModels.filter((m) => !/^payroll_/i.test(m))).toEqual([]);
     for (const model of ['staff', 'hr_employments', 'hr_employment_versions']) {
       if (!models.includes(model)) continue;
       expect(modelBlock(schema, model)).not.toMatch(PAYROLL);

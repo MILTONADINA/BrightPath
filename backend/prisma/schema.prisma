@@ -4653,6 +4653,7 @@ model organizations {
   id                          String                        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id                   String                        @db.Uuid
   name                        String                        @db.VarChar(255)
+  /// SC-003: DB check organizations_authorization_type_chk allows only school or group.
   type                        String                        @db.VarChar(50)
   code                        String?                       @db.VarChar(100)
   address                     String?

@@ -16,7 +16,6 @@ import type {
 import { idempotencyFingerprint } from '../common/idempotency-fingerprint.helper';
 import {
   purposeDigest,
-  purposeDigestCandidates,
 } from '../common/purpose-keys.helper';
 
 export function registrationResponse(
@@ -77,17 +76,6 @@ export function sensitiveIdentifierDigest(
   }
 }
 
-/** Stored digests that may match during the bounded legacy-digest window. */
-export function sensitiveIdentifierDigestCandidates(
-  namespace: string,
-  value: string,
-): string[] {
-  try {
-    return purposeDigestCandidates('PASSKEY_DIGEST', [namespace, value]);
-  } catch {
-    throw new Error('Passkey identifier key is unavailable');
-  }
-}
 
 export function base64UrlBytes(value: string): Uint8Array_ {
   return isoBase64URL.toBuffer(value);

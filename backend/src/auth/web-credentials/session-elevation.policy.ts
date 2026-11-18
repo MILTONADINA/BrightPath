@@ -29,9 +29,6 @@ export type ElevationProofMethod =
   | 'EMAIL_OTP'
   | 'PASSWORD_ONLY';
 
-export function isElevationPurpose(value: unknown): value is ElevationPurpose {
-  return (ELEVATION_PURPOSES as readonly unknown[]).includes(value);
-}
 
 /** Only a fresh password + TOTP ceremony may create elevation. */
 export function proofMethodCreatesElevation(

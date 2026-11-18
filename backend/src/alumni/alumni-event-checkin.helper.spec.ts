@@ -166,3 +166,58 @@ describe('FR-010 check-in evidence is idempotent, scoped and correctable', () =>
     expect(checkIns).toHaveLength(0);
   });
 });
+
+describe('FR-010 check-in race and chain-integrity branches', () => {
+  const unique = () => Object.assign(new Error('unique'), { code: 'P2002' });
+  const operator = () => actor('operator-1', 'alumni.event.operate');
+  const fix = { intent_id: 'intent-correct-x', organization_id: ORG, occurred_at: '2026-11-12T09:05:00.000Z', reason: 'clock drift on device' };
+
+  it('answers the concurrent winner when a same-intent record loses the unique race', async () => {
+    const { deps, prisma, checkIns } = makeDeps();
+    prisma.$transaction.mockImplementationOnce(async () => {
+      checkIns.push({ id: 'ci-winner', corrects_id: null, correction_reason: null, tenant_id: T, organization_id: ORG, event_id: EVENT, event_version: 2, participant_id: PARTICIPANT, actor_or_device: 'operator-1', occurred_at: new Date(AT), intent_id: 'intent-checkin-1' });
+      throw unique();
+    });
+    const result = await recordCheckIn(deps, ports, operator(), EVENT, body());
+    expect(result.id).toBe('ci-winner');
+    expect(checkIns).toHaveLength(1);
+  });
+
+  it('refuses as stale when the unique race was lost to a different item', async () => {
+    const { deps, prisma } = makeDeps();
+    prisma.$transaction.mockImplementationOnce(async () => { throw unique(); });
+    expect(await codeOf(recordCheckIn(deps, ports, operator(), EVENT, body()))).toBe(ErrorCode.ALUMNI_VERSION_STALE);
+  });
+
+  it('rethrows non-unique transaction failures', async () => {
+    const { deps, prisma } = makeDeps();
+    prisma.$transaction.mockImplementationOnce(async () => { throw new Error('boom'); });
+    await expect(recordCheckIn(deps, ports, operator(), EVENT, body())).rejects.toThrow('boom');
+  });
+
+  it('correction: answers the winner on a unique race, refuses stale otherwise, rethrows others', async () => {
+    const { deps, prisma, checkIns } = makeDeps();
+    const original = await recordCheckIn(deps, ports, operator(), EVENT, body());
+    prisma.$transaction.mockImplementationOnce(async () => {
+      checkIns.push({ id: 'ci-win', tenant_id: T, organization_id: ORG, event_id: EVENT, event_version: 2, participant_id: PARTICIPANT, actor_or_device: 'operator-1', occurred_at: new Date(fix.occurred_at), corrects_id: original.id, correction_reason: fix.reason, intent_id: fix.intent_id });
+      throw unique();
+    });
+    const won = await correctCheckIn(deps, operator(), EVENT, original.id, fix);
+    expect(won.id).toBe('ci-win');
+    prisma.$transaction.mockImplementationOnce(async () => { throw unique(); });
+    expect(await codeOf(correctCheckIn(deps, operator(), EVENT, original.id, { ...fix, intent_id: 'intent-other' }))).toBe(ErrorCode.ALUMNI_VERSION_STALE);
+    prisma.$transaction.mockImplementationOnce(async () => { throw new Error('boom'); });
+    await expect(correctCheckIn(deps, operator(), EVENT, original.id, { ...fix, intent_id: 'intent-z' })).rejects.toThrow('boom');
+  });
+
+  it('correctionChain refuses a cyclic or over-long chain as stale', async () => {
+    const { correctionChain } = await import('./alumni-event-checkin.helper');
+    const a = actor('operator-1', 'alumni.event.operate');
+    const cyc = { alumni_event_ops_check_ins: { findFirst: jest.fn(async () => ({ corrects_id: 'x' })) } };
+    expect(await codeOf(correctionChain(cyc as never, a, EVENT, 'x'))).toBe(ErrorCode.ALUMNI_VERSION_STALE);
+    let n = 0;
+    const long = { alumni_event_ops_check_ins: { findFirst: jest.fn(async () => ({ corrects_id: `id-${++n}` })) } };
+    expect(await codeOf(correctionChain(long as never, a, EVENT, 'start'))).toBe(ErrorCode.ALUMNI_VERSION_STALE);
+    expect(n).toBe(50);
+  });
+});

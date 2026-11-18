@@ -98,7 +98,7 @@ export function webSessionHeaders(req: Omit<WebSessionRequest, 'path' | 'fetchIm
 }
 
 export async function webSessionRequest<T>(req: WebSessionRequest): Promise<T> {
-  const doFetch = req.fetchImpl ?? globalThis.fetch.bind(globalThis);
+  const doFetch = req.fetchImpl ?? fetch;
   let response: Response;
   try {
     response = await doFetch(`${WEB_SESSION_BASE}${req.path}`, {

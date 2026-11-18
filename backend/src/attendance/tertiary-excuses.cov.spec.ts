@@ -62,7 +62,7 @@ describe('tertiary excuses branch coverage', () => {
     it('rejects an intent reused with a different request', async () => {
       prisma.attendance_excuses.findFirst.mockResolvedValueOnce({ id: 'excuse-1', request_digest: 'other' });
       await expect(service.request(actor(), requestDto)).rejects.toMatchObject({
-        code: 'IDEMPOTENCY.KEY_REUSED_WITH_DIFFERENT_REQUEST',
+        code: 'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST',
       });
     });
 
@@ -87,7 +87,7 @@ describe('tertiary excuses branch coverage', () => {
       approvedRule(prisma, { EXCUSE: EXCUSE_RULE });
       await expect(
         service.request(actor(), { ...requestDto, reason_category: 'HOLIDAY' }),
-      ).rejects.toMatchObject({ code: 'VALIDATION.FIELD.INVALID' });
+      ).rejects.toMatchObject({ code: 'VALIDATION.FIELD_INVALID' });
       expect(prisma.attendance_excuses.create).not.toHaveBeenCalled();
     });
 
@@ -138,7 +138,7 @@ describe('tertiary excuses branch coverage', () => {
         .mockResolvedValueOnce(null)
         .mockResolvedValueOnce({ version_no: 3 });
       await expect(service.decide(actor(), 'excuse-1', decideDto)).rejects.toMatchObject({
-        code: 'TERTIARY_ATTENDANCE.STALE_BASE',
+        code: 'TERTIARY_ATTENDANCE.BASE.STALE',
       });
       expect(prisma.attendance_excuse_decisions.create).not.toHaveBeenCalled();
     });

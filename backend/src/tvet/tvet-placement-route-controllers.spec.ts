@@ -30,9 +30,7 @@ const req = (over: Record<string, unknown> = {}) =>
   ({
     user: { sub: 'user-1', tenant_id: 't1' },
     authorizedRoles: ['tvet_registrar'],
-    authorizedRoleRows: [
-      { role: 'tvet_registrar', organization_id: 'org-1' },
-    ],
+    authorizedRoleRows: [{ role: 'tvet_registrar', organization_id: 'org-1' }],
     headers: {},
     ...over,
   }) as never;
@@ -263,15 +261,21 @@ describe('TVET placement route controllers', () => {
         orderBy: { version_no: 'desc' },
         take: 3,
       });
-      expect(prisma.industry_attachments.findFirst.mock.calls[0][0].where)
-        .toMatchObject({ id: ID, tenant_id: 't1' });
+      expect(
+        prisma.industry_attachments.findFirst.mock.calls[0][0].where,
+      ).toMatchObject({ id: ID, tenant_id: 't1' });
 
       prisma.placement_result_versions.findMany.mockResolvedValue([]);
-      await expect(c.history(ID, { limit: 500 } as never, req())).resolves
-        .toEqual({ items: [], next_before_version: null });
+      await expect(
+        c.history(ID, { limit: 500 } as never, req()),
+      ).resolves.toEqual({ items: [], next_before_version: null });
       expect(
         prisma.placement_result_versions.findMany.mock.calls[1][0],
-      ).toEqual({ where: rowWhere, orderBy: { version_no: 'desc' }, take: 101 });
+      ).toEqual({
+        where: rowWhere,
+        orderBy: { version_no: 'desc' },
+        take: 101,
+      });
     });
 
     it('defaults the page size to 25', async () => {
@@ -286,9 +290,9 @@ describe('TVET placement route controllers', () => {
     it('hides an out-of-scope placement as not found', async () => {
       const prisma = makePrisma();
       prisma.industry_attachments.findFirst.mockResolvedValue(null);
-      await expect(
-        build(prisma).projection(ID, req()),
-      ).rejects.toBeInstanceOf(NotFoundException);
+      await expect(build(prisma).projection(ID, req())).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
       expect(prisma.placement_result_versions.findFirst).not.toHaveBeenCalled();
     });
 

@@ -16171,6 +16171,7 @@ model lms_quiz_cohort_members {
   publication_id  String   @db.Uuid
   learner_id      String   @db.Uuid
   enrolment_ref   String   @db.Uuid
+  version_no      Int      @default(1)
   created_at      DateTime @default(now()) @db.Timestamptz(6)
 
   @@unique([tenant_id, publication_id, learner_id], map: "lms_quiz_cohort_members_learner_key")
@@ -23861,6 +23862,7 @@ model lms_topic_counters {
   organization_id String   @db.Uuid
   view_count      Int      @default(0)
   reply_count     Int      @default(0)
+  version_no      Int      @default(1)
   updated_at      DateTime @default(now()) @db.Timestamptz(6)
 
   @@index([tenant_id, organization_id], map: "idx_lms_topic_counters_scope")
@@ -23874,6 +23876,7 @@ model lms_topic_view_marks {
   topic_id        String   @db.Uuid
   viewer_id       String   @db.Uuid
   last_counted_at DateTime @db.Timestamptz(6)
+  version_no      Int      @default(1)
 
   @@id([topic_id, viewer_id])
   @@index([tenant_id, organization_id], map: "idx_lms_topic_view_marks_scope")
@@ -24981,6 +24984,7 @@ model lms_discussion_holds {
   created_by      String    @db.Uuid
   created_at      DateTime  @default(now()) @db.Timestamptz(6)
   released_at     DateTime? @db.Timestamptz(6)
+  version_no      Int       @default(1)
 
   @@index([tenant_id, organization_id, contribution_id], map: "lms_discussion_holds_contribution_idx")
   @@schema("public")
@@ -25012,6 +25016,7 @@ model lms_discussion_retention_plan_items {
   plan_id         String                         @db.Uuid
   item_kind       String                         @db.VarChar(30)
   contribution_id String                         @db.Uuid
+  version_no      Int                            @default(1)
   plan            lms_discussion_retention_plans @relation(fields: [plan_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
   outcomes        lms_retention_outcomes[]
 
@@ -25654,6 +25659,7 @@ model lms_recordings {
   quarantined_at        DateTime? @db.Timestamptz(6)
   publication_ref       String?
   released_at           DateTime? @db.Timestamptz(6)
+  version_no            Int       @default(1)
   created_at            DateTime  @default(now()) @db.Timestamptz(6)
   updated_at            DateTime  @default(now()) @db.Timestamptz(6)
 

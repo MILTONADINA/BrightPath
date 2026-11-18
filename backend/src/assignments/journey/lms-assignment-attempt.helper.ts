@@ -1,6 +1,7 @@
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import type { JourneyAssignmentScope } from '../lms-assignment-journey.helper';
+import { classifyLateness } from './lms-assignment-lateness.policy';
 
 /**
  * Feature 64 journey reads over feature 65's attempt model (DC-1: lms_assignment_attempts,
@@ -52,9 +53,11 @@ export function attemptBody(
 }
 
 /**
- * Latest lateness classification: the journey's review fact when one exists (backfilled
- * history and typed reviews), else feature 65's derived fact as LATE / ON_TIME. Nothing else
- * is inferred.
+ * Latest lateness classification. A journey review fact wins (typed reviews and
+ * backfill). Otherwise feature 65's derived fact is times only (`is_late`, deadline,
+ * receipt). FR-012 classifies an indeterminate transfer — client capture at or before
+ * the deadline, receipt after it — as REVIEW_REQUIRED. That is still a fact: no
+ * penalty column is read or written. On-time work stays ON_TIME.
  */
 export async function latestLatenessClassification(
   prisma: PrismaService,
@@ -71,10 +74,23 @@ export async function latestLatenessClassification(
   const derived = await prisma.lms_lateness_facts.findFirst({
     where,
     orderBy: { derived_at: 'desc' },
-    select: { is_late: true },
+    select: { is_late: true, deadline_instant: true, receipt_id: true },
   });
   if (!derived) return null;
-  return derived.is_late ? 'LATE' : 'ON_TIME';
+  if (!derived.is_late || !derived.deadline_instant) return 'ON_TIME';
+  const receipt = derived.receipt_id
+    ? await prisma.lms_submission_receipts.findFirst({
+        where: { id: derived.receipt_id, tenant_id: scope.tenantId },
+        select: { received_at: true, client_captured_at: true },
+      })
+    : null;
+  const deadline = new Date(derived.deadline_instant);
+  return classifyLateness({
+    receiptAt: receipt?.received_at ? new Date(receipt.received_at) : deadline,
+    dueAt: deadline,
+    extensionDueAt: deadline,
+    transferStartedAt: receipt?.client_captured_at ? new Date(receipt.client_captured_at) : null,
+  }).classification;
 }
 
 /** Receipt instant, current file reference and lateness of one attempt. */

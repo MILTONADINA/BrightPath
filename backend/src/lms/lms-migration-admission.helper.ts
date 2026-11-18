@@ -49,13 +49,70 @@ export const LMS_PARTITION_TABLES = {
   moderation: 'lms_moderation_partitions',
 } as const;
 
+/**
+ * Operation or version provenance (FR-004). Feature 65/67/69/71/72 aggregates
+ * record this as `version`, `policy_version`, `intent_id`, `created_by` or
+ * `thresholds_version`, not only `version_no`. Any one column is enough; a
+ * draft that has none is still refused.
+ */
 const PROVENANCE_COLUMNS = [
   'version_no',
+  'version',
+  'base_version',
+  'to_policy_version',
+  'policy_version',
+  'assignment_version',
+  'publication_version_no',
   'release_profile_version',
   'actor_authority_version',
+  'resource_version',
+  'thresholds_version',
   'operation_id',
-  'publication_version_no',
+  'intent_id',
+  'start_intent_id',
+  'idempotency_key',
+  'actor_id',
+  'created_by',
+  'updated_by',
+  'approved_by',
+  'authority',
+  'request_digest',
+  'calendar_version',
+  'profile_version',
+  'row_version',
+  'evidence_version',
+  'submit_intent_id',
+  'provider_event_id',
+  'receipt_ref',
+  'policy_ref',
+  'evidence_ref',
+  'storage_authority_ref',
+  'identity_binding_ref',
 ];
+
+/** A version column, so a publication instant is not the authority by itself. */
+const VERSION_AUTHORITY_COLUMNS = [
+  'version_no',
+  'version',
+  'base_version',
+  'to_policy_version',
+  'policy_version',
+  'assignment_version',
+  'publication_version_no',
+  'resource_version',
+  'thresholds_version',
+  'calendar_version',
+  'profile_version',
+  'row_version',
+  'evidence_version',
+];
+
+/**
+ * Closed catalogue class with server-derived scope (feature 66 convention 18 /
+ * feature 69 CONTROL_PLANE). No tenant route writes it. Scope columns are not
+ * required; RLS, a policy and provenance still are.
+ */
+const CLOSED_CATALOGUE_LMS_TABLES = new Set(['lms_measurement_evidence']);
 const PUBLICATION_TIME_COLUMNS = [
   'published_at',
   'available_at',
@@ -187,17 +244,27 @@ export function protectedPartitionFor(column: string): string | null {
   ) {
     return LMS_PARTITION_TABLES.answer_key;
   }
-  if (/accommodations?/.test(column)) return LMS_PARTITION_TABLES.accommodation;
-  if (/research/.test(column)) return LMS_PARTITION_TABLES.research;
-  if (/moderation/.test(column)) return LMS_PARTITION_TABLES.moderation;
+  // Opaque references stay on the ordinary row (feature 66: partitions are
+  // referenced, not inlined). `answer_key_ref` is not exempt: that name is the key.
+  const opaqueRef = /_ref$|_version_id$/.test(column);
+  if (!opaqueRef && /accommodations?/.test(column)) {
+    return LMS_PARTITION_TABLES.accommodation;
+  }
+  if (!opaqueRef && /research/.test(column)) return LMS_PARTITION_TABLES.research;
+  // A visibility flag (`moderation_state`) is not moderation evidence.
+  if (/moderation_(evidence|notes|record|payload)/.test(column)) {
+    return LMS_PARTITION_TABLES.moderation;
+  }
   return null;
 }
 
 /** Evaluate one new aggregate; returns the names of everything missing. */
 function missingFor(table: TableModel): string[] {
   const missing: string[] = [];
-  for (const scope of ['tenant_id', 'organization_id']) {
-    if (!table.columns.has(scope)) missing.push(`scope:${scope}`);
+  if (!CLOSED_CATALOGUE_LMS_TABLES.has(table.name)) {
+    for (const scope of ['tenant_id', 'organization_id']) {
+      if (!table.columns.has(scope)) missing.push(`scope:${scope}`);
+    }
   }
   if (!table.rls) missing.push('rls');
   if (table.policies === 0) missing.push('policy');
@@ -207,9 +274,10 @@ function missingFor(table: TableModel): string[] {
   const timeAuthority = PUBLICATION_TIME_COLUMNS.some((column) =>
     table.columns.has(column),
   );
-  if (timeAuthority && !table.columns.has('version_no')) {
-    missing.push('timestamp-authority');
-  }
+  const versioned = VERSION_AUTHORITY_COLUMNS.some((column) =>
+    table.columns.has(column),
+  );
+  if (timeAuthority && !versioned) missing.push('timestamp-authority');
   return missing;
 }
 

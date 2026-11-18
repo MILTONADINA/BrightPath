@@ -8,8 +8,22 @@ import TimetablePublicationTab from "@/components/timetable-publication/Timetabl
 import Box from "@mui/material/Box";
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
+import { timetableAuthoringTabsEnabled } from "./timetable-release-profile";
 
 const Timetable = () => {
+  if (!timetableAuthoringTabsEnabled()) {
+    return (
+      <DashboardLayout>
+        <Box component="h1" sx={{ fontSize: { md: '2.25rem' }, fontWeight: 700 }}>Timetable</Box>
+        <Box component="p" role="status">Not available in this release.</Box>
+      </DashboardLayout>
+    );
+  }
+
+  return <TimetableAuthoring />;
+};
+
+function TimetableAuthoring() {
   // A draft link (?draft=<id>) opens straight on the drafts tab.
   const [params] = useSearchParams();
   const [tab, setTab] = useState(() => (params.has("draft") ? "drafts" : "class"));

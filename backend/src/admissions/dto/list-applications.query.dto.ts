@@ -223,6 +223,24 @@ export class AdmissionsPacketEvidenceRequestDto {
   @ApiProperty({ type: String, format: 'date-time' }) created_at!: Date;
 }
 
+export class AdmissionsPacketEvidenceItemDto {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty({ format: 'uuid' }) evidence_request_id!: string;
+  @ApiProperty({ description: 'Approved purpose code, never evidence content' })
+  purpose!: string;
+  @ApiProperty() item_version!: number;
+  @ApiProperty({
+    description: 'Receipt state only. Never a verification result.',
+  })
+  receipt_state!: string;
+  @ApiProperty({
+    nullable: true,
+    description:
+      'Latest separate verification fact, or null when none has been recorded',
+  })
+  verification_state!: string | null;
+}
+
 export class AdmissionsPacketCorrectionDto {
   @ApiProperty() correction_version!: number;
   @ApiProperty() base_version!: number;
@@ -245,6 +263,8 @@ export class AdmissionsReviewerPacketDto {
   @ApiProperty() application_version!: number;
   @ApiProperty({ type: [AdmissionsPacketEvidenceRequestDto] })
   evidence_requests!: AdmissionsPacketEvidenceRequestDto[];
+  @ApiProperty({ type: [AdmissionsPacketEvidenceItemDto] })
+  evidence_items!: AdmissionsPacketEvidenceItemDto[];
   @ApiProperty({ type: [AdmissionsPacketCorrectionDto] })
   corrections!: AdmissionsPacketCorrectionDto[];
   @ApiProperty({ type: AdmissionsPacketReviewDto, nullable: true })

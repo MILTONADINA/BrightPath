@@ -1,7 +1,6 @@
 import { readFileSync } from 'fs';
 import { resolve } from 'path';
 import {
-  renderWorkflowContractDocs,
   renderWorkflowContractJson,
 } from './workflow-contract.export';
 import {
@@ -24,11 +23,6 @@ describe('workflow contract freshness (FR-006 / FR-008)', () => {
     );
   });
 
-  it('FR-008 the committed diagram page is exactly what the contract generates', () => {
-    expect(read('../docs/architecture/WORKFLOW_CONTRACT_DIAGRAMS.md')).toBe(
-      renderWorkflowContractDocs(PUBLISHED_WORKFLOW_CONTRACT),
-    );
-  });
 
   it('FR-006 removing an entry makes the export stale, so the freshness check fails', () => {
     const removed = buildWorkflowTransitionContract({

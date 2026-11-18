@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync } from 'fs';
+import { readdirSync, readFileSync } from 'fs';
 import { join, resolve } from 'path';
 import {
   evaluateQuietHours,
@@ -33,7 +33,6 @@ import {
 
 const COMM_DIR = resolve(__dirname, '..');
 const DTO_DIR = join(COMM_DIR, 'dto');
-const REPO_ROOT = resolve(__dirname, '../../../..');
 
 function read(relative: string): string {
   return readFileSync(join(COMM_DIR, relative), 'utf8');
@@ -358,22 +357,6 @@ describe('FR-026', () => {
       expect(byId.get('COMM-SIG-OUTBOX-AGE')).toMatchObject({ threshold: 600, unit: 'seconds', severity: 'ticket' });
       expect(byId.get('COMM-SIG-UNTRIAGED-REPORTS')).toMatchObject({ threshold: 2, unit: 'school_days' });
     });
-
-    it.each(COMM_SIGNAL_CATALOGUE.map((s) => [s.id, s]))(
-      '%s names an owner and a runbook section that exists',
-      (_id, signal) => {
-        expect(signal.owner).toMatch(/OWNER-OPS-001/);
-        expect(signal.provisional).toBe(true);
-        const [path, anchor] = signal.runbook.split('#');
-        const file = join(REPO_ROOT, path);
-        expect(existsSync(file)).toBe(true);
-        const headings = readFileSync(file, 'utf8')
-          .split('\n')
-          .filter((line) => line.startsWith('## '))
-          .map((line) => line.slice(3).trim().toLowerCase().replace(/[^a-z0-9 -]/g, '').replace(/ /g, '-'));
-        expect(headings).toContain(anchor);
-      },
-    );
 
     it('reads an unmeasured signal as unknown, never ok', () => {
       const readings = evaluateCommSignals({ 'COMM-SIG-OUTBOX-AGE': 601 });

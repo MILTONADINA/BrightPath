@@ -2325,6 +2325,28 @@ node_test_floor 'cross-repo common--workflow-contract--FR-004.transition-record'
   scripts/cross-repo-contracts/common--workflow-contract--FR-004.transition-record.test.mjs 3
 [ $? -ne 0 ] && fail=1
 
+hr; echo "[84] Backend jest suites that read repository files run on the host (INV-VERIFY-010)."
+echo "     The canonical backend receipt mounts only backend/, so tests that read"
+echo "     supabase/, docs/ or other files outside it live in *.repo-contract.test.ts"
+echo "     (not collected there) and run here via jest.repo-contract.config.js, where"
+echo "     a missing file throws. The floor equals the exact number of moved tests."
+jest_repo_contract_floor() { # jest_repo_contract_floor <floor>
+  _jr_out=$(cd backend && npx jest -c jest.repo-contract.config.js --silent 2>&1)
+  _jr_status=$?
+  _jr_total=$(printf '%s\n' "$_jr_out" | sed -n 's/^Tests:.* \([0-9][0-9]*\) total.*/\1/p' | tail -1)
+  _jr_pass=$(printf '%s\n' "$_jr_out" | sed -n 's/^Tests:.* \([0-9][0-9]*\) passed.*/\1/p' | tail -1)
+  _jr_total=${_jr_total:-0}; _jr_pass=${_jr_pass:-0}
+  if [ "$_jr_status" -ne 0 ] || [ "$_jr_total" -lt "$1" ] || [ "$_jr_pass" -ne "$_jr_total" ]; then
+    echo "FAIL: backend repo-contract jest (exit $_jr_status, $_jr_pass/$_jr_total, floor $1):"
+    printf '%s\n' "$_jr_out" | tail -n 60
+    return 1
+  fi
+  echo "PASS ($_jr_pass/$_jr_total, floor $1)"
+  return 0
+}
+jest_repo_contract_floor 33
+[ $? -ne 0 ] && fail=1
+
 # Feature 80 supply-chain gates [75]-[81]. Every scanner below proves a
 # non-empty population per target and none ends in a concealed success: a
 # removed target, a zero population, a scanner error or an expired exception

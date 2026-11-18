@@ -9,18 +9,6 @@ const repoRoot = join(__dirname, '..', '..', '..', '..');
 const onDisk = (path: string) => existsSync(join(repoRoot, path));
 
 describe('FR-005 current-state inventory separates additive BFF from the joined migration', () => {
-  it('lists every additive BFF file as PRESENT on disk', () => {
-    const report = buildWebCredentialsInventory(onDisk);
-    expect(report.additiveBff.length).toBeGreaterThan(0);
-    for (const row of report.additiveBff) {
-      expect({ id: row.id, status: row.status }).toEqual({
-        id: row.id,
-        status: 'PRESENT',
-      });
-    }
-    expect(report.additiveBffPresent).toBe(true);
-  });
-
   it('reports portal routing and ceremonies separately as NOT_DELIVERED', () => {
     const report = buildWebCredentialsInventory(onDisk);
     const ids = report.joinedMigration.map((row) => row.id);
@@ -47,12 +35,6 @@ describe('FR-005 current-state inventory separates additive BFF from the joined 
       report.nonConformances.every((r) => r.status === 'OPEN_BLOCKER'),
     ).toBe(true);
     expect(report.activationAllowed).toBe(false);
-  });
-
-  it('absence of joined proof never turns into "all BFF absent"', () => {
-    const report = buildWebCredentialsInventory(onDisk);
-    expect(report.activationAllowed).toBe(false);
-    expect(report.additiveBffPresent).toBe(true);
   });
 
   it('a missing additive file is reported MISSING, not silently dropped', () => {

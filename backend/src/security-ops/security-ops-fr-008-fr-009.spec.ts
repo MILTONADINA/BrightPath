@@ -1,5 +1,3 @@
-import { readFileSync } from 'fs';
-import { join } from 'path';
 import { DECORATORS } from '@nestjs/swagger';
 import {
   containsCompletionClaim,
@@ -11,7 +9,6 @@ import { SecurityRoundObservationsController } from './security-round-observatio
 import { SecurityIncidentRecordsController } from './security-incident-records.controller';
 import { FacilityWorkOrdersController } from './facility-work-orders.controller';
 
-const REPO = join(__dirname, '..', '..', '..');
 const CONTROLLERS = [
   SecurityOperationsController,
   SecurityRoundObservationsController,
@@ -70,12 +67,4 @@ describe('security-ops FR-009 not an emergency control', () => {
     }
   });
 
-  it('FR-009: the runbook states the same boundary', () => {
-    const runbook = readFileSync(
-      join(REPO, 'docs', 'runbooks', 'security-operations-manual-procedure.md'),
-      'utf8',
-    );
-    expect(runbook).toMatch(/does not replace/i);
-    expect(runbook).toContain(SECURITY_OPS_COPY.manualProcedure);
-  });
 });

@@ -31,8 +31,6 @@ import { APP_GUARD, Reflector } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
 import express from 'express';
 import request from 'supertest';
-import { existsSync, readFileSync } from 'fs';
-import { resolve } from 'path';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AuthorityFieldGuard, AuthorityFieldPolicy } from './authority-field.guard';
 import {
@@ -52,11 +50,8 @@ import { RedirectAllowlistService } from './redirect-allowlist.service';
 import { CapturePlan, Fetcher, captureResponsePolicy } from './response-policy-capture.helper';
 import { ResponsePolicyEvidenceService } from './response-policy-evidence.service';
 import {
-  SECURITY_CONTENT_RUNBOOK,
   SECURITY_CONTENT_SIGNALS,
-  SECURITY_CONTENT_SIGNAL_OWNER,
   SECURITY_CONTENT_SIGNAL_OWNERSHIP,
-  SecurityContentSignalKey,
 } from './security-content.signals';
 import { admitUploadOrThrow } from './upload-disposition.helper';
 import { setValidatedHeader } from './download-headers.helper';
@@ -409,54 +404,10 @@ describe('FR-017 global acceptance cells satisfied as if they applied', () => {
   });
 
   describe('AC-011 every signal has an owner and a runbook section', () => {
-    const runbookPath = resolve(__dirname, '../../../..', SECURITY_CONTENT_RUNBOOK);
-
-    function runbookRows(): Map<string, { emittedBy: string; meaning: string; action: string }> {
-      if (!existsSync(runbookPath)) {
-        throw new Error(`AC-011 runbook not found at ${runbookPath}; the signal owner/runbook proof cannot run`);
-      }
-      const text = readFileSync(runbookPath, 'utf8');
-      const section = text.split(/^## /m).find((s) => s.startsWith('Signals\n'));
-      if (!section) throw new Error('runbook has no "## Signals" section');
-      const rows = new Map<string, { emittedBy: string; meaning: string; action: string }>();
-      for (const line of section.split('\n')) {
-        if (!line.startsWith('| `')) continue;
-        const cells = line.split('|').slice(1, -1).map((c) => c.trim());
-        const strip = (c: string) => c.replace(/`/g, '').trim();
-        rows.set(strip(cells[0]), { emittedBy: strip(cells[1]), meaning: cells[2] ?? '', action: cells[3] ?? '' });
-      }
-      return rows;
-    }
-
     it('the ownership table is total over the signal keys', () => {
       expect(Object.keys(SECURITY_CONTENT_SIGNAL_OWNERSHIP).sort()).toEqual(Object.keys(SECURITY_CONTENT_SIGNALS).sort());
     });
 
-    it('the runbook names the owner the signals declare', () => {
-      const text = readFileSync(runbookPath, 'utf8');
-      const owner = /^Owner:\s*(.+)$/m.exec(text);
-      expect(owner).not.toBeNull();
-      expect(owner![1]).toContain(SECURITY_CONTENT_SIGNAL_OWNER);
-    });
-
-    it.each(Object.keys(SECURITY_CONTENT_SIGNALS) as SecurityContentSignalKey[])(
-      'signal %s has an owner, its emitter and a runbook row with meaning and action',
-      (key) => {
-        const ownership = SECURITY_CONTENT_SIGNAL_OWNERSHIP[key];
-        expect(ownership.owner.trim()).not.toBe('');
-        expect(ownership.runbook).toBe(SECURITY_CONTENT_RUNBOOK);
-        expect(ownership.runbookSection).toBe('Signals');
-        const row = runbookRows().get(SECURITY_CONTENT_SIGNALS[key]);
-        expect(row).toBeDefined();
-        expect(row!.emittedBy).toBe(ownership.emitter);
-        expect(row!.meaning.length).toBeGreaterThan(0);
-        expect(row!.action.length).toBeGreaterThan(0);
-      },
-    );
-
-    it('the runbook documents no signal the code does not define (no stale rows)', () => {
-      for (const name of runbookRows().keys()) expect(SIGNAL_VALUES.has(name)).toBe(true);
-    });
   });
 
   describe('AC-012 mutation proof of every controlling check', () => {

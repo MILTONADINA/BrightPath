@@ -9025,7 +9025,9 @@ from its own location and binds planned source bytes in
 `scripts/masterpiece/coverage_contract.py`; backend spec assertions that read
 repository files outside `backend/` run at repository level, with no existence
 fallback, as `scripts/cross-repo-contracts/*.test.mjs` under exact floors in gate
-`[83]`; the general rule is `UNENFORCED`.
+`[83]`, or as `backend/src/**/*.repo-contract.test.ts` run by
+`backend/jest.repo-contract.config.js` on the host under an exact floor in gate
+`[84]`; the general rule is `UNENFORCED`.
 
 ### INV-VERIFY-011 — A parser MUST NOT assume house style
 
@@ -13753,7 +13755,7 @@ ci-local-gates receipt blocks Tier A.
 
 **Why:** Scaling audit 2026-11-18 (matrix n94, n107, n108): retry schedules were deterministic (synchronised retry storms against a recovering provider), and a job that exhausted max_attempts was indistinguishable from any other failure and listed nowhere as such.
 
-**Enforced by:** `backend/src/queues/scale-job-backoff-jitter.spec.ts` (SCALE-4-jitter-*), `backend/src/queues/scale-job-dead-letter.pglite.spec.ts` (SCALE-4-dead-letter-reaper, the reaper's exact SQL over PGlite with migration `20261118151000_scale_job_queue_dead_letter.sql`), `scripts/cross-repo-contracts/queues--scale-job-dead-letter.pglite.test.mjs` (SCALE-4-dead-letter-shape, gate `[83]`), `backend/src/queues/job-drain.service.spec.ts` (SCALE-4-dead-letter) and `backend/src/queues/queue-status.service.spec.ts` (SCALE-4-dead-letter-listing).
+**Enforced by:** `backend/src/queues/scale-job-backoff-jitter.spec.ts` (SCALE-4-jitter-*), `backend/src/queues/scale-job-dead-letter.pglite.repo-contract.test.ts` (SCALE-4-dead-letter-reaper, the reaper's exact SQL over PGlite with migration `20261118151000_scale_job_queue_dead_letter.sql`), `scripts/cross-repo-contracts/queues--scale-job-dead-letter.pglite.test.mjs` (SCALE-4-dead-letter-shape, gate `[83]`), `backend/src/queues/job-drain.service.spec.ts` (SCALE-4-dead-letter) and `backend/src/queues/queue-status.service.spec.ts` (SCALE-4-dead-letter-listing).
 
 ### INV-SCALE-004 — A saturated database pool MUST shed with 503 and Retry-After, never 500, and never for an effect that may have committed
 

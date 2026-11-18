@@ -31,6 +31,7 @@ import { ContributionInstants } from './ContributionInstants';
 import { ContributionRowActions, type ContributionAction } from './ContributionRowActions';
 import { TARGET_SX } from './ContributionDialogShell';
 import {
+  ContributionListDegraded,
   ContributionListDenied,
   ContributionListEmpty,
   ContributionListError,
@@ -90,11 +91,13 @@ export function ContributionTable(props: ContributionTableProps) {
   if (!query.data) {
     if (!online) return <ContributionListOffline />;
     if (query.isError) {
-      return classifyContributionError(query.error).kind === 'denied' ? (
-        <ContributionListDenied />
-      ) : (
-        <ContributionListError onRetry={() => void query.refetch()} />
-      );
+      const classified = classifyContributionError(query.error);
+      if (classified.kind === 'denied') return <ContributionListDenied />;
+      // FR-006: provider degradation is its own state, never an empty list or a generic failure.
+      if (classified.kind === 'unavailable' || classified.code === 'PROVIDER.SERVICE.DEGRADED') {
+        return <ContributionListDegraded />;
+      }
+      return <ContributionListError onRetry={() => void query.refetch()} />;
     }
     return <ContributionListLoading />;
   }

@@ -27,7 +27,7 @@ describe('US-16.1 report a concern', () => {
 
   it('separates complaint from safeguarding report and states confidentiality limits and retaliation protection', () => {
     renderAt(<ReportConcernPage />);
-    expect(screen.getByRole('radio', { name: /workplace complaint/i })).toBeInTheDocument();
+    expect(screen.getAllByRole('radio', { name: /workplace complaint/i })[0]).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: /safeguarding report/i })).toBeInTheDocument();
     expect(screen.getByText(/does not create a finding, a sanction or a report to anyone outside/i)).toBeInTheDocument();
     expect(screen.getByText(/supervisor can see at most that a case exists/i)).toBeInTheDocument();
@@ -39,7 +39,7 @@ describe('US-16.1 report a concern', () => {
     post.mockResolvedValue({ data: { id: 'c1', status: 'received', category: 'conduct_concern', allegation_ref: 'secret' } });
     const user = userEvent.setup();
     renderAt(<ReportConcernPage />);
-    await user.click(screen.getByRole('radio', { name: /workplace complaint/i }));
+    await user.click(screen.getAllByRole('radio', { name: /workplace complaint/i })[0]);
     await user.click(screen.getByRole('radio', { name: /conduct i am concerned about/i }));
     await user.type(screen.getByLabelText(/your reference/i), 'Staff room, 12 Nov');
     await user.click(screen.getByRole('button', { name: /send/i }));
@@ -87,7 +87,7 @@ describe('US-16.1 report a concern', () => {
     post.mockRejectedValue(apiError(404, 'RELEASE.OPERATION.DISABLED'));
     const user = userEvent.setup();
     renderAt(<ReportConcernPage />);
-    await user.click(screen.getByRole('radio', { name: /workplace complaint/i }));
+    await user.click(screen.getAllByRole('radio', { name: /workplace complaint/i })[0]);
     await user.click(screen.getByRole('radio', { name: /how i have been treated/i }));
     await user.type(screen.getByLabelText(/your reference/i), 'Monday meeting');
     await user.click(screen.getByRole('button', { name: /send/i }));

@@ -7,6 +7,7 @@
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { InKindAcceptanceCorrection } from './InKindAcceptanceCorrection';
 import {
   IN_KIND_CORRECTION_OPERATION_ID,
@@ -48,11 +49,12 @@ describe('FR-008 in-kind correct with reason', () => {
     const post = vi.fn().mockResolvedValue({
       data: { id: FAMILY, acceptance_version: 2, corrects_version: 1, state: 'CORRECTED', custody_outcome: 'partially_received' },
     });
+    const user = userEvent.setup();
     render(<InKindAcceptanceCorrection acceptance={acceptance} operationId={OP} http={{ post }} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Correct with reason' }));
+    await user.click(screen.getByRole('button', { name: 'Correct with reason' }));
     const dialog = screen.getByRole('dialog');
-    fireEvent.mouseDown(within(dialog).getByRole('combobox', { name: 'Actual custody outcome' }));
-    fireEvent.click(screen.getByRole('option', { name: 'Partly received' }));
+    await user.click(within(dialog).getByRole('combobox', { name: 'Actual custody outcome' }));
+    await user.click(await screen.findByRole('option', { name: 'Partly received' }));
     fireEvent.change(within(dialog).getByRole('textbox', { name: /Reason for correction/ }), {
       target: { value: 'Only half the books arrived' },
     });

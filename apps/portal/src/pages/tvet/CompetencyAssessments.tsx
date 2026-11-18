@@ -22,7 +22,6 @@ import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
-import Chip from '@mui/material/Chip';
 import InputAdornment from '@mui/material/InputAdornment';
 import Skeleton from '@mui/material/Skeleton';
 import Table from '@mui/material/Table';
@@ -44,7 +43,7 @@ import { describeCompetencyRefusal } from './competency-attempts/competency-copy
 import { useAuth } from '@/contexts/AuthContext';
 import { usePrograms } from '@/hooks/useAcademicData';
 import {
-  CertificationAuthorityPanel, CertificationText, useCertificationBinding,
+  CertificationAuthorityPanel, CertificationText, EvidenceText, useCertificationBinding,
   type CertificationSelection,
 } from './competency-certification-panel';
 
@@ -58,14 +57,6 @@ const unitTitle = (a: CompetencyAssessment): string =>
   (a.competency_units as { unit_title?: string; title?: string } | undefined)?.unit_title ??
   a.competency_units?.title ??
   '';
-
-/** A legacy stored value shown verbatim; an absent value is never a failure. */
-function LegacyValue({ value }: { value: string | null | undefined }) {
-  if (value === null || value === undefined || value === '') {
-    return <Typography variant="body2" color="text.secondary">Not recorded</Typography>;
-  }
-  return <Typography variant="body2">{value}</Typography>;
-}
 
 export default function CompetencyAssessments() {
   const [searchQuery, setSearchQuery] = useState('');
@@ -203,13 +194,15 @@ export default function CompetencyAssessments() {
                         {assessment.students?.first_name} {assessment.students?.last_name}
                       </TableCell>
                       <TableCell>{unitTitle(assessment) || 'Unknown'}</TableCell>
-                      <TableCell><LegacyValue value={assessment.theory_result} /></TableCell>
-                      <TableCell><LegacyValue value={assessment.practical_result} /></TableCell>
+                      <TableCell><EvidenceText value={assessment.theory_result} /></TableCell>
+                      <TableCell><EvidenceText value={assessment.practical_result} /></TableCell>
                       <TableCell>
                         {assessment.overall_result ? (
-                          <Chip size="small" variant="outlined" label={`${assessment.overall_result} (unverified)`} />
+                          <Typography variant="body2">
+                            Stored legacy value: {assessment.overall_result} (not a certification decision)
+                          </Typography>
                         ) : (
-                          <LegacyValue value={null} />
+                          <EvidenceText value={null} />
                         )}
                       </TableCell>
                       <TableCell><CertificationText binding={binding} /></TableCell>

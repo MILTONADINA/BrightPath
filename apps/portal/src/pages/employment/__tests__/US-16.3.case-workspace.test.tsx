@@ -90,7 +90,7 @@ describe('US-16.3 case workspace and decision gates', () => {
     const gates = await screen.findByTestId('missing-gates');
     expect(within(gates).getByText(/employee's response, accommodation request or a recorded waiver/i)).toBeInTheDocument();
     expect(within(gates).getByText(/all required reviews resolved/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /record decision/i })).toBeDisabled();
+    expect(within(screen.getByRole('region', { name: /record a decision/i })).getByRole('button', { name: /record decision/i })).toBeDisabled();
 
     const [url, body, config] = post.mock.calls[0];
     expect(url).toBe('/staff/staff-1/employment-decisions');

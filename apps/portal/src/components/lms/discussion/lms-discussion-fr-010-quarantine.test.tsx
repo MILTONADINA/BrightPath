@@ -7,7 +7,6 @@ import {
   contribution,
   fillReason,
   intentOf,
-  liveRegion,
   openDialog,
   postCall,
   refusal,
@@ -51,15 +50,18 @@ describe('FR-010 quarantine', () => {
     const dialog = openDialog(/^quarantine$/i, cardOf(REPLY_BODY));
     fillReason(dialog, 'Personal data');
     submitDialog(dialog, /^quarantine$/i);
+    await waitFor(() => expect(post).toHaveBeenCalled());
     // While the request is in flight the browser has hidden nothing.
     expect(screen.getAllByText(REPLY_BODY, { exact: false }).length).toBeGreaterThan(0);
     release();
-    await waitFor(() => expect(liveRegion()).toHaveTextContent('Quarantine recorded.'));
+    expect((await screen.findAllByText(/Quarantine recorded\./)).length).toBeGreaterThan(0);
     expect(postCall(post, 0)[0]).toBe(`/lms/contributions/${REPLY}/quarantine`);
     expect(postCall(post, 0)[1]).toMatchObject({ base_version: 3, reason: 'Personal data' });
     intentOf(postCall(post, 0));
-    expect(await screen.findByText(/a moderator quarantined this contribution/i)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /^quarantine$/i })).not.toBeInTheDocument();
+    const note = await screen.findByText(/a moderator quarantined this contribution/i);
+    const card = note.closest('article');
+    expect(card).not.toBeNull();
+    expect(within(card as HTMLElement).queryByRole('button', { name: /^quarantine$/i })).not.toBeInTheDocument();
   });
 
   it('shows the separation-of-duties and stale refusals by code', async () => {

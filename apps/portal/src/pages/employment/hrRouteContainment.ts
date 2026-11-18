@@ -21,16 +21,16 @@ export interface ContainedHrRoute {
 export const CONTAINED_HR_ROUTES: readonly ContainedHrRoute[] = [
   {
     path: '/hr/leave-requests',
-    operations: ['staff.leave.request.list', 'staff.leave.request.approve', 'staff.leave.request.reject'],
+    operations: ['staff.leave.request.list', 'staff.leave.request.decide', 'staff.leave.request.cancel'],
   },
   {
     path: '/hr/leave-balance',
-    operations: ['staff.leave.request.list', 'staff.leave.request.approve', 'staff.leave.request.reject'],
+    operations: ['staff.leave.balance.read'],
   },
   { path: '/hr/leave', operations: ['staff.leave.request.list'] },
   {
     path: '/hr/leave-management',
-    operations: ['staff.leave.request.list', 'staff.leave.request.approve', 'staff.leave.request.reject'],
+    operations: ['staff.leave.request.list', 'staff.leave.request.decide', 'staff.leave.request.cancel'],
   },
 ];
 

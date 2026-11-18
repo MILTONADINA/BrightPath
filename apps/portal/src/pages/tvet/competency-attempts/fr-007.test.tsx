@@ -49,7 +49,9 @@ async function fillPractical(user: ReturnType<typeof userEvent.setup>) {
 }
 
 describe('FR-007 ComponentOutcomeDialog', () => {
-  beforeEach(() => mockPost.mockReset());
+  beforeEach(() => {
+    mockPost.mockReset();
+  });
 
   it('offers only the components the rule composes and only its vocabulary values', async () => {
     const user = userEvent.setup();

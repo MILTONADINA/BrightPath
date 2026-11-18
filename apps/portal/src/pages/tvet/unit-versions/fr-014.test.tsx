@@ -54,7 +54,9 @@ function fillProvenance() {
 }
 
 describe("FR-014 immutable unit-version authoring", () => {
-  beforeEach(() => post.mockReset());
+  beforeEach(() => {
+    post.mockReset();
+  });
 
   it("builds a first version with exactly the rule's components, no hours and a null base", () => {
     const form = { ...emptyTvetUnitVersionForm(), unitKey: "WELD-01", ruleVersionId: RULE, provenanceSource: "S", provenanceReference: "R" };

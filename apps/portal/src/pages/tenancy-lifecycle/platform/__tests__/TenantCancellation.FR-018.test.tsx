@@ -28,7 +28,9 @@ function fill() {
 }
 
 describe('FR-018 tenant cancellation dialog', () => {
-  beforeEach(() => mockPost.mockReset());
+  beforeEach(() => {
+    mockPost.mockReset();
+  });
 
   it('is never worded as deletion', () => {
     renderDialog();

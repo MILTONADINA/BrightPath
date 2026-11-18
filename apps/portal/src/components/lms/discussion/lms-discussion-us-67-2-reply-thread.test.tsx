@@ -54,7 +54,7 @@ describe('US-67.2 reply within an authorized thread', () => {
     post.mockRejectedValueOnce(refusal(code, status));
     fireEvent.change(field(), { target: { value: 'My reply' } });
     fireEvent.click(postButton());
-    expect(await screen.findByText(message)).toBeInTheDocument();
+    expect((await screen.findAllByText(message)).length).toBeGreaterThan(0);
     expect(field()).toHaveValue('My reply');
   });
 

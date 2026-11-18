@@ -20,7 +20,7 @@ const DATE_FORMATS: Array<[string, string]> = [
 ];
 
 export function UserDisplayPreferences() {
-  const { supportedLocales, userPreference, currentLocale, isLoading, updatePreference, isUpdating, error } = useLocale();
+  const { userPreference, isLoading, updatePreference, isUpdating, error } = useLocale();
   if (isLoading || error) return null;
 
   return (
@@ -28,19 +28,7 @@ export function UserDisplayPreferences() {
       <Typography id="user-display-heading" component="h2" variant="subtitle1" sx={{ fontWeight: 600 }}>
         Your display preferences
       </Typography>
-      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(3, 1fr)' } }}>
-        <FormControl size="small" disabled={isUpdating}>
-          <InputLabel id="user-locale-label">Language</InputLabel>
-          <Select
-            labelId="user-locale-label"
-            label="Language"
-            value={supportedLocales.some((l) => l.locale_code === currentLocale) || currentLocale === 'en' ? currentLocale : ''}
-            onChange={(e) => updatePreference({ locale_code: String(e.target.value) })}
-          >
-            {supportedLocales.map((l) => <MenuItem key={l.id} value={l.locale_code}>{l.locale_name}</MenuItem>)}
-            {supportedLocales.length === 0 && <MenuItem value="en">English</MenuItem>}
-          </Select>
-        </FormControl>
+      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(2, 1fr)' } }}>
         <FormControl size="small" disabled={isUpdating}>
           <InputLabel id="user-date-format-label">Date format</InputLabel>
           <Select

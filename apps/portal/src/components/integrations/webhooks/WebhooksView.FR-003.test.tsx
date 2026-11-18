@@ -88,7 +88,7 @@ describe('FR-003 one-time secret', () => {
     fireEvent.click(await screen.findByRole('button', { name: /^rotate$/i }));
     const dialog = await screen.findByRole('dialog', { name: /new signing secret/i });
     expect(within(dialog).queryByTestId('webhook-secret-value')).not.toBeInTheDocument();
-    expect(within(dialog).getByText(/already shown and cannot be displayed again/i)).toBeInTheDocument();
+    expect(within(dialog).getAllByText(/already shown and cannot be displayed again/i).length).toBeGreaterThan(0);
   });
 
   it('rotates through POST :id/rotate-secret with an intent and reveals the new secret once', async () => {

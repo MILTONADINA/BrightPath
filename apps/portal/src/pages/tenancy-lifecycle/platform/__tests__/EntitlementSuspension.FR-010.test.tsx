@@ -20,7 +20,9 @@ function fillCommon() {
 }
 
 describe('FR-010 entitlement suspension dialog', () => {
-  beforeEach(() => mockPost.mockReset());
+  beforeEach(() => {
+    mockPost.mockReset();
+  });
 
   it('says only mapped operations stop and nothing is removed', () => {
     renderWithClient(

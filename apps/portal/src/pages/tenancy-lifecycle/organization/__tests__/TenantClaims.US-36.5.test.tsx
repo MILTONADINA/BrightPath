@@ -35,7 +35,7 @@ describe('US-36.5 tenant claims page', () => {
       data: { id: 'c1', tenant_id: 'tenant-1', slug: 'hillside', state: 'reserved', expires_at: null, confirmed_at: null, released_at: null, version: 1 },
     });
     render(<TenantClaimsPage />);
-    await userEvent.type(screen.getByLabelText(/Organization address/), 'hillside');
+    await userEvent.type(screen.getByRole('textbox', { name: 'Organization address' }), 'hillside');
     await userEvent.click(screen.getByRole('button', { name: 'Reserve' }));
     await waitFor(() => expect(api.backendApi.post.mock.calls[0][0]).toBe('/platform/tenants/tenant-1/slug-claims'));
   });

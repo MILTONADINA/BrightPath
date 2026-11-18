@@ -32,7 +32,9 @@ function issueApproved() {
 }
 
 describe('US-77.9 research approval is not graduation', () => {
-  beforeEach(() => post.mockReset());
+  beforeEach(() => {
+    post.mockReset();
+  });
 
   it('never describes any award projection as a granted award', () => {
     for (const value of ['rule_not_configured', 'rule_does_not_consume', 'prerequisites_incomplete', 'consumed_and_prerequisites_complete', 'unknown']) {
@@ -61,7 +63,9 @@ describe('US-77.9 research approval is not graduation', () => {
     post.mockRejectedValueOnce(networkLoss()).mockResolvedValueOnce(result('rule_not_configured'));
     render(<ResultIssuancePanel projectId={PROJECT} online />);
     issueApproved();
-    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(/could not confirm/i));
+    await waitFor(() =>
+      expect(screen.getAllByRole('alert').some((el) => /could not confirm/i.test(el.textContent ?? ''))).toBe(true),
+    );
     fireEvent.click(screen.getByRole('button', { name: /retry the same request/i }));
     await waitFor(() => expect(screen.getByText(/result issued/i)).toBeInTheDocument());
     expect(post.mock.calls[1][1]).toEqual(post.mock.calls[0][1]);

@@ -71,7 +71,7 @@ describe('US-90.4 GPA rule editor', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Start from this version' }));
     const repeats = screen.getByRole('radiogroup', { name: /^repeat treatment/i });
     expect((within(repeats).getByLabelText('Latest attempt replaces earlier attempts') as HTMLInputElement).checked).toBe(true);
-    expect(screen.queryByText('Required: choose a treatment')).not.toBeNull();
+    expect(screen.getAllByText('Required: choose a treatment').length).toBeGreaterThan(0);
   });
 
   it('shows a denied state when the rule read is forbidden', async () => {

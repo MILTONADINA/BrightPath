@@ -118,7 +118,8 @@ describe('US-55.1 ProviderCallbackReceipts', () => {
     await screen.findByText('CONFLICT');
     fireEvent.change(screen.getByLabelText(/reason/i), { target: { value: 'Late delivery' } });
     fireEvent.click(screen.getByRole('button', { name: /^reconcile$/i }));
-    expect(await screen.findByText(/the receipt changed/i)).toBeInTheDocument();
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent(/the receipt changed/i);
     expect(screen.getByText(/reconciliation not recorded/i)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /^reconcile$/i }));
     await waitFor(() => expect(post).toHaveBeenCalledTimes(2));

@@ -57,7 +57,8 @@ describe("FR-010 MFA ceremony page and settings are mounted in BFF mode only", (
       at("/auth/mfa-page", <MfaCeremonyPage />);
       expect(screen.getByRole("heading", { name: /two-step sign-in/i })).toBeInTheDocument();
       expect(screen.getByRole("button", { name: /add authenticator/i })).toBeInTheDocument();
-      expect(screen.queryByText(/text message|sms code|email code/i)).toBeNull();
+      expect(screen.getByText(/no text-message or email code/i)).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /text message|sms|email code/i })).toBeNull();
     });
 
     it("Security > MFA renders the panel in replace mode", () => {

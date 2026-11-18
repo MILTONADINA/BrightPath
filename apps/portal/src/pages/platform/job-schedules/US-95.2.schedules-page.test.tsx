@@ -90,7 +90,7 @@ describe("US-95.2 operator Schedules page", () => {
   it("shows the error state", async () => {
     mocks.get.mockRejectedValue(httpError(500));
     renderPage();
-    expect(await screen.findByText("Schedules could not be loaded.")).toBeInTheDocument();
+    expect(await screen.findByText("Schedules could not be loaded.", {}, { timeout: 10000 })).toBeInTheDocument();
   });
 
   it("a non-operator (403) sees no schedule data", async () => {

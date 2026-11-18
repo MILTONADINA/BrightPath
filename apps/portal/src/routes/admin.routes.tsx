@@ -7,9 +7,11 @@ import { RouteObject, Navigate, useLocation } from "react-router-dom";
 import { rbacRoute } from "./route-helpers";
 import { lazyWithRetry } from "@/utils/lazyWithRetry";
 import { workLeaveRoutes } from "./work-leave.routes";
-// Feature 43: the legacy HR leave screens (approve/reject/deny, mutable
-// balances) are retired; their paths render the policy-versioned manager queue.
-const LegacyLeaveQueue = lazyWithRetry(() => import("@/pages/hr/work-leave/leave/ManagerLeaveQueuePage"), "LegacyLeaveQueue");
+// Feature 16 FR-001 / feature 43: prototype HR leave paths are not admitted.
+const FeatureNotAvailablePage = lazyWithRetry(
+  () => import("@/pages/employment/FeatureNotAvailablePage"),
+  "FeatureNotAvailablePage",
+);
 
 /**
  * Redirect that preserves the incoming query string (and hash).
@@ -221,12 +223,12 @@ export const adminRoutes: RouteObject[] = [
   rbacRoute("/admin/offline-content", OfflinePacksManagement),
 
   // HR Routes
-  rbacRoute("/hr/leave-requests", LegacyLeaveQueue),
-  rbacRoute("/hr/leave-balance", LegacyLeaveQueue),
+  rbacRoute("/hr/leave-requests", FeatureNotAvailablePage),
+  rbacRoute("/hr/leave-balance", FeatureNotAvailablePage),
   rbacRoute("/hr/staff-directory", StaffDirectory),
   rbacRoute("/hr/staff-assignments", StaffAssignmentsPage),
-  rbacRoute("/hr/leave", LegacyLeaveQueue),
-  rbacRoute("/hr/leave-management", LegacyLeaveQueue),
+  rbacRoute("/hr/leave", FeatureNotAvailablePage),
+  rbacRoute("/hr/leave-management", FeatureNotAvailablePage),
 
   // Feature 43 (Staff Work, Time and Leave); unreachable until a role capability admits /hr/work-leave
   ...workLeaveRoutes,

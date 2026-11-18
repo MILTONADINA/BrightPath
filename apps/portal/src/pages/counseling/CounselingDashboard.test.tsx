@@ -12,6 +12,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const mockGet = vi.fn();
 const mockPost = vi.fn();
 
+vi.mock('@/contexts/AuthContext', () => ({
+  useAuth: () => ({ user: { id: 'teacher-1' }, getCurrentOrganizationId: () => 'org-1' }),
+}));
 vi.mock('@/lib/api/backend-api-client', () => ({
   backendApi: {
     get: (...args: unknown[]) => mockGet(...args),
@@ -45,7 +48,7 @@ function denial(status: number) {
 }
 
 function chooseOption(label: string, option: string) {
-  fireEvent.mouseDown(screen.getByLabelText(label));
+  fireEvent.mouseDown(screen.getByRole('combobox', { name: label }));
   fireEvent.click(within(screen.getByRole('listbox')).getByText(option));
 }
 

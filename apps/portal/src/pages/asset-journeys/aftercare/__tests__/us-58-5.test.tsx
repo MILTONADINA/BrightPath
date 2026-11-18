@@ -3,7 +3,7 @@
  * separate currencies, and make missing rows and source versions explicit.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import ReportsPanel from '../ReportsPanel';
 import { ORG, USER, coded, renderWithQuery } from './aftercare-test-utils';
 
@@ -84,7 +84,7 @@ describe('US-58.5 ReportsPanel', () => {
   it('keeps disposed and missing rows with state chips and never shows disposed as available', async () => {
     renderWithQuery(<ReportsPanel />);
     expect(await screen.findByText('Disposed — not available')).toBeInTheDocument();
-    expect(screen.getByText('Missing')).toBeInTheDocument();
+    expect(within(screen.getByTestId('register-row-a3')).getByText('Missing')).toBeInTheDocument();
     expect(screen.getByTestId('register-row-a2')).toHaveTextContent('PRJ-2');
     expect(screen.getByTestId('register-row-a3')).toHaveTextContent('Not recorded');
   });

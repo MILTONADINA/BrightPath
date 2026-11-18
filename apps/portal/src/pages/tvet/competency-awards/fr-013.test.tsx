@@ -76,7 +76,9 @@ async function fill(user: ReturnType<typeof userEvent.setup>, kind = 'Award') {
 }
 
 describe('FR-013 award decisions', () => {
-  beforeEach(() => mockPost.mockReset());
+  beforeEach(() => {
+    mockPost.mockReset();
+  });
 
   it('records a decision with rule version, reason, base decision and a reused intent key', async () => {
     const user = userEvent.setup();

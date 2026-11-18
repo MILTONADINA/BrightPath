@@ -8,11 +8,16 @@ import { PROJECT_ID, STAFF_ID, apiError, renderWithQuery, version } from './rese
 // proposal version is kept; a supervisor is assigned only when qualified,
 // conflict-free and within capacity, bound to the examined version.
 
-const { post, get, online } = vi.hoisted(() => ({ post: vi.fn(), get: vi.fn(), online: { value: true } }));
+const { post, get, online, staffId } = vi.hoisted(() => ({
+  post: vi.fn(),
+  get: vi.fn(),
+  online: { value: true },
+  staffId: '22222222-2222-4222-8222-222222222222',
+}));
 vi.mock('@/lib/api/backend-api-client', () => ({ backendApi: { post, get } }));
 vi.mock('@/hooks/useOnlineStatus', () => ({ useOnlineStatus: () => online.value }));
 vi.mock('@/lib/api/university/dashboards', () => ({
-  fetchDeptStaff: vi.fn().mockResolvedValue([{ id: STAFF_ID, users: { email: 'ada@uni.test' } }]),
+  fetchDeptStaff: vi.fn().mockResolvedValue([{ id: staffId, users: { email: 'ada@uni.test' } }]),
 }));
 
 const PROJECT = { id: PROJECT_ID, title: 'Soil salinity in coastal farms', status: 'proposal', proposal_version: 1, programme_id: '44444444-4444-4444-8444-444444444444', relationship_role: 'supervisor', proposal_date: null, submission_date: null };

@@ -80,7 +80,7 @@ describe('US-43.7 leave confidentiality, one state and the emergency procedure',
     fireEvent.click(await screen.findByRole('button', { name: /decide leave/i }));
     fireEvent.change(screen.getByLabelText(/^reason/i), { target: { value: 'ok' } });
     fireEvent.click(screen.getByRole('button', { name: /record decision/i }));
-    expect(await screen.findByText(/recorded conflict of interest/i)).toBeInTheDocument();
+    await waitFor(() => expect(document.body.textContent).toMatch(/recorded conflict of interest/i));
     await waitFor(() => expect(screen.getByRole('button', { name: /decide leave/i })).toBeDisabled());
   });
 

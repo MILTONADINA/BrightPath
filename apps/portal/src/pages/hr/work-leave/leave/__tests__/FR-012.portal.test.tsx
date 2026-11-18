@@ -82,7 +82,7 @@ describe('FR-012 one effective state and an exact balance', () => {
     post.mockRejectedValue(coded(409, 'WORK_LEAVE.BALANCE.INSUFFICIENT'));
     render(<ManagerLeaveQueuePage />);
     await openDecision();
-    expect(await screen.findByText(/not enough leave balance/i)).toBeInTheDocument();
+    await waitFor(() => expect(document.body.textContent).toMatch(/not enough leave balance/i));
     expect(await screen.findByTestId('balance-SCHOOL_ANNUAL')).toHaveTextContent('0.00');
   });
 

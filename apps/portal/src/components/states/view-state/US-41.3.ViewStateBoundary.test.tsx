@@ -35,7 +35,7 @@ describe('US-41.3 ViewStateBoundary', () => {
   it('renders the shared EmptyState only for a complete empty read', () => {
     const view = viewStateFromList({ ok: true, itemCount: 0, completeness: { complete: true } });
     render(<ViewStateBoundary view={view} empty={{ title: 'No sessions recorded for this class' }} />);
-    expect(screen.getByText('No sessions recorded for this class')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'No sessions recorded for this class' })).toBeInTheDocument();
   });
 
   it('does not success-colour pending work and shows the device-only text', () => {

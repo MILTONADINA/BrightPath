@@ -42,7 +42,9 @@ function wrap(ui: ReactElement) {
 }
 
 describe("US-91.8 immutable competency-unit versions", () => {
-  beforeEach(() => post.mockReset());
+  beforeEach(() => {
+    post.mockReset();
+  });
 
   it("authors under two accreditor rules (one practical-only) without inserting universal vocabulary", () => {
     const provenance = { provenanceSource: "Accreditor", provenanceReference: "Schedule 2" };

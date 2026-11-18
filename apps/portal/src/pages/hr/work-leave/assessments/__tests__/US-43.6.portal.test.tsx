@@ -47,7 +47,7 @@ describe('US-43.6 timesheets are approved by a human, not derived', () => {
     await prepareSheet();
     expect(screen.getByText('Disputed')).toBeInTheDocument();
     expect(screen.getByText('Leave overlaps observations')).toBeInTheDocument();
-    expect(screen.getByText(/2 original observations kept/)).toBeInTheDocument();
+    expect(screen.getAllByText((_, node) => node?.textContent?.replace(/\s+/g, ' ').trim() === '2 original observations kept').length).toBeGreaterThan(0);
     expect(post).toHaveBeenCalledTimes(1);
     expect(post.mock.calls[0][0]).toBe('/staff/timesheets');
     expect(screen.getByRole('button', { name: /Approve as version 2/ })).toBeDisabled();

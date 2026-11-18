@@ -17,26 +17,9 @@ import type { RouteObject } from "react-router-dom";
 import { rbacRoute } from "./route-helpers";
 import { lazyWithRetry } from "@/utils/lazyWithRetry";
 
-const MyLeavePage = lazyWithRetry(() => import("@/pages/hr/work-leave/leave/MyLeavePage"), "WorkLeaveMyLeavePage");
-const ManagerLeaveQueuePage = lazyWithRetry(
-  () => import("@/pages/hr/work-leave/leave/ManagerLeaveQueuePage"),
-  "WorkLeaveManagerLeaveQueuePage",
-);
-const TimesheetApprovalPage = lazyWithRetry(
-  () => import("@/pages/hr/work-leave/assessments/TimesheetApprovalPage"),
-  "WorkLeaveTimesheetApprovalPage",
-);
-const TimeDayViewPage = lazyWithRetry(
-  () => import("@/pages/hr/work-leave/time/TimeDayViewPage"),
-  "WorkLeaveTimeDayViewPage",
-);
-const CaptureSettingsPage = lazyWithRetry(
-  () => import("@/pages/hr/work-leave/capture/CaptureSettingsPage"),
-  "WorkLeaveCaptureSettingsPage",
-);
-const AssessmentsPage = lazyWithRetry(
-  () => import("@/pages/hr/work-leave/assessments/AssessmentsPage"),
-  "WorkLeaveAssessmentsPage",
+const FeatureNotAvailablePage = lazyWithRetry(
+  () => import("@/pages/employment/FeatureNotAvailablePage"),
+  "FeatureNotAvailablePage",
 );
 
 export const WORK_LEAVE_ROUTE_PATHS = {
@@ -49,10 +32,10 @@ export const WORK_LEAVE_ROUTE_PATHS = {
 } as const;
 
 export const workLeaveRoutes: RouteObject[] = [
-  rbacRoute(WORK_LEAVE_ROUTE_PATHS.myLeave, MyLeavePage),
-  rbacRoute(WORK_LEAVE_ROUTE_PATHS.leaveQueue, ManagerLeaveQueuePage),
-  rbacRoute(WORK_LEAVE_ROUTE_PATHS.timesheets, TimesheetApprovalPage),
-  rbacRoute(WORK_LEAVE_ROUTE_PATHS.assessments, AssessmentsPage),
-  rbacRoute(WORK_LEAVE_ROUTE_PATHS.time, TimeDayViewPage),
-  rbacRoute(WORK_LEAVE_ROUTE_PATHS.captureSettings, CaptureSettingsPage),
+  rbacRoute(WORK_LEAVE_ROUTE_PATHS.myLeave, FeatureNotAvailablePage),
+  rbacRoute(WORK_LEAVE_ROUTE_PATHS.leaveQueue, FeatureNotAvailablePage),
+  rbacRoute(WORK_LEAVE_ROUTE_PATHS.timesheets, FeatureNotAvailablePage),
+  rbacRoute(WORK_LEAVE_ROUTE_PATHS.assessments, FeatureNotAvailablePage),
+  rbacRoute(WORK_LEAVE_ROUTE_PATHS.time, FeatureNotAvailablePage),
+  rbacRoute(WORK_LEAVE_ROUTE_PATHS.captureSettings, FeatureNotAvailablePage),
 ];

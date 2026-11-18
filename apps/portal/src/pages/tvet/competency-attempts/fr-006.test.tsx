@@ -46,7 +46,9 @@ function renderAccommodation(rule = PRACTICAL_ONLY_RULE) {
 }
 
 describe('FR-006 accommodations', () => {
-  beforeEach(() => mockPost.mockReset());
+  beforeEach(() => {
+    mockPost.mockReset();
+  });
 
   it('offers only the alternatives the rule defines, each bound to its component', async () => {
     const user = userEvent.setup();

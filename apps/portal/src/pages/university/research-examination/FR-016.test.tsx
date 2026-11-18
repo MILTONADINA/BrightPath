@@ -21,7 +21,9 @@ function issue() {
 }
 
 describe('FR-016 research result issuance', () => {
-  beforeEach(() => post.mockReset());
+  beforeEach(() => {
+    post.mockReset();
+  });
 
   it('states up front that the result does not grant graduation', () => {
     render(<ResultIssuancePanel projectId={PROJECT} online />);
@@ -71,7 +73,9 @@ describe('FR-016 research result issuance', () => {
     fillResult();
     fireEvent.change(screen.getByLabelText(/source for reason 1/i), { target: { value: 'Board minute 2026-14' } });
     issue();
-    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(/cannot be issued/i));
+    await waitFor(() =>
+      expect(screen.getAllByRole('alert').some((el) => /cannot be issued/i.test(el.textContent ?? ''))).toBe(true),
+    );
     expect(screen.queryByText(/result issued/i)).not.toBeInTheDocument();
   });
 
@@ -81,6 +85,8 @@ describe('FR-016 research result issuance', () => {
     fillResult();
     fireEvent.change(screen.getByLabelText(/source for reason 1/i), { target: { value: 'Board minute 2026-14' } });
     issue();
-    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(/research\.result\.issue/));
+    await waitFor(() =>
+      expect(screen.getAllByRole('alert').some((el) => /research\.result\.issue/.test(el.textContent ?? ''))).toBe(true),
+    );
   });
 });

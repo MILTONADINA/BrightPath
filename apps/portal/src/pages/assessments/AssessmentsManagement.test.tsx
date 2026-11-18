@@ -7,10 +7,23 @@
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 vi.mock('@/lib/api/backendApi', () => ({ backendApi: { get: vi.fn(), post: vi.fn(), put: vi.fn(), patch: vi.fn() } }));
+vi.mock('@/lib/backend-api', () => ({
+  backendApi: {
+    get: vi.fn(async () => ({ data: { data: { items: [], next_cursor: null } } })),
+    post: vi.fn(),
+  },
+}));
+vi.mock('@/contexts/AuthContext', () => ({
+  useAuth: () => ({ getCurrentOrganizationId: () => '11111111-1111-4111-8111-111111111111', user: { id: 'teacher-1' } }),
+}));
+vi.mock('@/hooks/useTenantConfig', () => ({
+  useTenantConfig: () => ({ locale: { timezone: 'Africa/Nairobi' } }),
+}));
 vi.mock('@/lib/api/lms/lms-quiz.fetch', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/api/lms/lms-quiz.fetch')>()),
   createLmsQuiz: vi.fn(),
@@ -25,8 +38,8 @@ vi.mock('@/lib/api/classes', () => ({ fetchClasses: vi.fn(async () => [{ id: 'cl
 vi.mock('@/lib/api/subjects', () => ({ fetchSubjects: vi.fn(async () => [{ id: 'subject-x', name: 'Mathematics' }]) }));
 vi.mock('@/lib/api/course-offering-api', () => ({ fetchCourseOfferingPage: vi.fn(async () => ({ data: [] })) }));
 // The other tabs and header widgets load their own data; they are not part of this journey.
-vi.mock('@/components/assessments/AssessmentsTable', () => ({ AssessmentsTable: () => <div data-testid="assessments-table" /> }));
-vi.mock('@/components/assessments/GradesTable', () => ({ default: () => <div data-testid="grades-table" /> }));
+vi.mock('@/components/assessments/AssessmentsTable', () => ({ AssessmentsTable: () => null }));
+vi.mock('@/components/assessments/GradesTable', () => ({ default: () => null }));
 vi.mock('@/components/assessments/CreateAssessmentDialog', () => ({ default: () => null }));
 vi.mock('@/components/assessments/AssessmentStats', () => ({ default: () => null }));
 
@@ -59,13 +72,13 @@ async function openDraft() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
   render(
     <QueryClientProvider client={client}>
-      <MemoryRouter>
+      <MemoryRouter initialEntries={['/assessments?tab=quizzes']}>
         <AssessmentsManagement />
       </MemoryRouter>
     </QueryClientProvider>,
   );
-  fireEvent.click(screen.getByRole('tab', { name: /Quizzes/ }));
-  fireEvent.change(screen.getByLabelText(/^Title/), { target: { value: 'Quiz 1' } });
+  await screen.findByRole('tab', { name: /Quizzes/ });
+  fireEvent.change(await screen.findByLabelText(/^Title/), { target: { value: 'Quiz 1' } });
   fireEvent.change(screen.getByLabelText(/^Assessment category version/), { target: { value: 'category/v1' } });
   await choose(/^Class/, '7A');
   await choose(/^Subject/, 'Mathematics');
@@ -79,7 +92,7 @@ async function openDraft() {
 async function addTrueFalse(prompt: string, points: string, calls: number) {
   await choose(/^Question type/, 'True / false');
   fireEvent.change(screen.getByLabelText(/^Prompt/), { target: { value: prompt } });
-  fireEvent.change(screen.getByLabelText(/^Points/), { target: { value: points } });
+  fireEvent.change(screen.getByLabelText(/^Points \(exact decimal\)/), { target: { value: points } });
   fireEvent.change(screen.getByLabelText(/^Accessible text alternative/), { target: { value: `Alt ${prompt}` } });
   fireEvent.click(screen.getByRole('button', { name: 'Add question' }));
   await waitFor(() => expect(addLmsQuizQuestion).toHaveBeenCalledTimes(calls));

@@ -80,7 +80,7 @@ export function LeaveDecisionDialog({ request, blocked, onClose, onDecided, onRe
   }
 
   return (
-    <Dialog open={request !== null} onClose={close} aria-labelledby="decide-title" fullWidth maxWidth="sm">
+    <Dialog open={request !== null} onClose={close} aria-labelledby="decide-title" fullWidth maxWidth="sm" slotProps={{ transition: { timeout: 0 } }}>
       <DialogTitle id="decide-title">Decide leave request</DialogTitle>
       <DialogContent>
         {request ? (

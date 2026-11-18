@@ -13,6 +13,9 @@ const fetchAttendanceSession = vi.fn();
 vi.mock('@/lib/api/attendance', () => ({
   fetchAttendanceSession: (id: string) => fetchAttendanceSession(id),
 }));
+vi.mock('@/contexts/AuthContext', () => ({
+  useAuth: () => ({ user: { id: 'teacher-1' }, getCurrentOrganizationId: () => 'org-1' }),
+}));
 vi.mock('@/lib/backend-api', () => ({ backendApi: { get: vi.fn(), post: vi.fn() } }));
 vi.mock('@/components/navigation/capability-projection/useCapabilityProjection', () => ({
   useIsOperationAdmitted: () => false,
@@ -26,11 +29,24 @@ const panel = () => screen.getByTestId('view-state-panel');
 describe('FR-005 attendance session view state', () => {
   beforeEach(() => fetchAttendanceSession.mockReset());
 
-  it('shows loading without a success tone while the read is in flight', () => {
-    fetchAttendanceSession.mockReturnValue(new Promise(() => {}));
+  it('shows loading without a success tone while the read is in flight', async () => {
+    let release: (value: unknown) => void = () => {};
+    const pending = new Promise((resolve) => {
+      release = resolve;
+    });
+    fetchAttendanceSession.mockReturnValue(pending);
     renderPage();
-    expect(panel()).toHaveAttribute('data-state', 'loading');
-    expect(panel()).not.toHaveAttribute('data-tone', 'success');
+    const loading = screen.getByTestId('view-state-panel');
+    expect(loading).toHaveAttribute('data-state', 'loading');
+    expect(loading).not.toHaveAttribute('data-tone', 'success');
+    release({
+      id: SESSION_ID,
+      date: '2026-11-12',
+      session_type: null,
+      created_at: '',
+      attendance_records: [],
+    });
+    await screen.findByText('No marks recorded for this session');
   });
 
   it('renders a failed read as error with "Try again", never an empty register', async () => {

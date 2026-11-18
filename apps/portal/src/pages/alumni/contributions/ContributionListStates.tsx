@@ -48,6 +48,17 @@ export function ContributionListEmpty({ cause }: { cause: string }) {
   );
 }
 
+/** FR-006: provider degradation is not a generic failure and not an empty list. */
+export function ContributionListDegraded() {
+  return (
+    <StateBlock icon={<CloudOffIcon />} title="Contributions are temporarily unavailable" testId="contribution-degraded">
+      <Typography variant="body2" color="text.secondary" role="status">
+        The service is degraded. Wait and try again. Nothing was recorded and this is not an empty list.
+      </Typography>
+    </StateBlock>
+  );
+}
+
 export function ContributionListError({ onRetry }: { onRetry: () => void }) {
   return (
     <StateBlock icon={<ErrorOutlineIcon />} title="Contributions could not be loaded" testId="contribution-error">

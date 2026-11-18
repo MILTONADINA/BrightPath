@@ -62,6 +62,11 @@ const everyCall: Array<[string, () => Promise<unknown>]> = [
   ['allocateSettlement', () => api.allocateSettlement('i', 's', ALLOCATION)],
   ['listIndeterminateIntents', () => api.listIndeterminateIntents(null)],
   ['reconcileIntent', () => api.reconcileIntent('i', 'p')],
+  ['requestWaiver', () => api.requestWaiver('i', { invoice_id: 'inv', amount: '1.00', currency: 'GHS', reason: 'r', policy_reference: 'p' })],
+  ['listDisputes', () => api.listDisputes(null)],
+  ['openDispute', () => api.openDispute('i', { payment_id: 'pay', amount: '1.00', currency: 'GHS', reason: 'r' })],
+  ['resolveDispute', () => api.resolveDispute('i', 'disp', { outcome: 'upheld', reason: 'r', expected_version: 1 })],
+  ['listRefunds', () => api.listRefunds(null)],
 ];
 
 describe('FR-006 offline: nothing is sent, queued or replayed', () => {

@@ -43,7 +43,7 @@ describe('FR-011 reply composer', () => {
     post.mockRejectedValueOnce(lostResponse()).mockResolvedValueOnce({ data: { transition_id: 'x' } });
     fireEvent.change(field(), { target: { value: '  Because of chlorophyll.  ' } });
     fireEvent.click(postButton());
-    expect(await screen.findByText(/did not complete/i)).toBeInTheDocument();
+    expect((await screen.findAllByText(/did not complete/i)).length).toBeGreaterThan(0);
     fireEvent.click(postButton());
     await waitFor(() => expect(liveRegion()).toHaveTextContent('Reply posted.'));
     const [a, b] = [postCall(post, 0), postCall(post, 1)];

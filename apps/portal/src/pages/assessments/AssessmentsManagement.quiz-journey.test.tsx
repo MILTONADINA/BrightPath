@@ -11,6 +11,7 @@
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
@@ -33,8 +34,8 @@ vi.mock('@/hooks/useTenantConfig', () => ({
   useTenantConfig: () => ({ locale: { timezone: 'Africa/Nairobi' } }),
 }));
 // Sibling panels of the page have their own data sources; they are out of this journey.
-vi.mock('@/components/assessments/AssessmentsTable', () => ({ default: () => <div>assessments-table</div> }));
-vi.mock('@/components/assessments/GradesTable', () => ({ default: () => <div>grades-table</div> }));
+vi.mock('@/components/assessments/AssessmentsTable', () => ({ AssessmentsTable: () => null, default: () => null }));
+vi.mock('@/components/assessments/GradesTable', () => ({ default: () => null }));
 vi.mock('@/components/assessments/CreateAssessmentDialog', () => ({ default: () => null }));
 vi.mock('@/components/assessments/AssessmentStats', () => ({ default: () => null }));
 
@@ -105,13 +106,12 @@ describe('BPB-LMS-QUIZ-JOURNEY D4 joined journey', () => {
     mockGet.mockResolvedValue({ data: { success: true, data: { items: [SUMMARY], next_cursor: null } } });
     const page = render(
       <QueryClientProvider client={client()}>
-        <MemoryRouter initialEntries={['/assessments']}>
+        <MemoryRouter initialEntries={['/assessments?tab=quizzes']}>
           <AssessmentsManagement />
         </MemoryRouter>
       </QueryClientProvider>,
     );
-    fireEvent.click(await screen.findByRole('tab', { name: /Quizzes/ }));
-    expect(await screen.findByText('Published quizzes')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Published quizzes' })).toBeInTheDocument();
     expect(mockGet).toHaveBeenCalledWith('/lms/quizzes', { params: { organization_id: ORG, limit: 25 } });
     fireEvent.click(screen.getByRole('button', { name: `Publish new version of quiz ${QUIZ_ID.slice(0, 8)}` }));
     const dialog = await screen.findByRole('dialog');

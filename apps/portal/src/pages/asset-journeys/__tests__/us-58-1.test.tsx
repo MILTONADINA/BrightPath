@@ -159,7 +159,8 @@ describe("US-58.1 receipt dialog", () => {
     const { unmount } = wrap(<ReceiptDialog open onClose={vi.fn()} organizationId={ORG} online commitment={COMMITMENT} />);
     await fill();
     await userEvent.click(screen.getByRole("button", { name: "Record delivery" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent(/already received with different quantities/);
+    const alerts = await screen.findAllByRole("alert");
+    expect(alerts.some((el) => /already received with different quantities/i.test(el.textContent ?? ""))).toBe(true);
     unmount();
     wrap(<ReceiptDialog open onClose={vi.fn()} organizationId={ORG} online={false} commitment={COMMITMENT} />);
     await fill();

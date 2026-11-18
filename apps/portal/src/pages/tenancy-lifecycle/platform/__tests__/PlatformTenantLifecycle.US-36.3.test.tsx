@@ -35,7 +35,9 @@ function renderPage() {
 }
 
 describe('US-36.3 platform tenant lifecycle page', () => {
-  beforeEach(() => mockGet.mockReset());
+  beforeEach(() => {
+    mockGet.mockReset();
+  });
 
   it('pages the timeline with Load more and distinct, separately worded actions', async () => {
     routeGet([

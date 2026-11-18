@@ -14,7 +14,6 @@ import {
   dialogClosed,
   fillReason,
   intentOf,
-  liveRegion,
   lostResponse,
   openDialog,
   postCall,
@@ -37,6 +36,13 @@ vi.mock('@/lib/api/backend-api-client', () => ({ backendApi: { get, post } }));
 // components/lms/topics/fr-001-us-67-1-topic-list.test.tsx; here it is a fixed
 // server answer so `get` serves only the thread read.
 const TOPIC_ROW = { id: TOPIC, forum_id: FORUM, author_id: TOPIC, created_at: '2026-11-01T08:00:00.000Z', version: 1, excerpt: 'Leaves in the dry season', published: true, locked: false };
+
+/** The discussion announcement, not the always-mounted LMS offline status. */
+function liveRegion(): HTMLElement {
+  const regions = screen.getAllByRole('status').filter((el) => el.getAttribute('data-testid') !== 'lms-offline-live-region');
+  expect(regions).toHaveLength(1);
+  return regions[0];
+}
 vi.mock('@/hooks/queries/useLmsTopics', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/hooks/queries/useLmsTopics')>()),
   useLmsForumTopics: () => ({ isLoading: false, isError: false, hasNextPage: false, data: { pages: [{ items: [TOPIC_ROW], next_cursor: null }] } }),

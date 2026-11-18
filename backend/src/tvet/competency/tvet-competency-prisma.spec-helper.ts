@@ -45,6 +45,7 @@ const MODELS = [
   'competency_assessor_qualifications',
   'competency_awards',
   'competency_award_decisions',
+  'competency_outcome_invalidations',
   'programme_unit_references',
   'tvet_unit_instructor_assignments',
   'audit_logs',

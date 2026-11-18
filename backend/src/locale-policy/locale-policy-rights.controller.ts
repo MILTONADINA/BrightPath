@@ -43,6 +43,7 @@ import {
 } from './locale-policy-request';
 import { LocalePolicyIntentHeader } from './locale-policy-route.decorators';
 import { LocalePolicyRightsIntakeService } from './locale-policy-rights-intake.service';
+import { PrivacyRightsGrantGate } from './locale-policy-rights-route-merge.helper';
 
 /**
  * BP-RIGHTS-INTAKE-001 and BP-RIGHTS-ERASE-001 routes (US-24.3, US-24.4),
@@ -66,6 +67,7 @@ export class LocalePolicyRightsController {
   @Post()
   @HttpCode(202)
   @LocalePolicyOperation('PRIVACY_RIGHTS_CASE_OPEN')
+  @PrivacyRightsGrantGate('privacy.rights_case.open')
   @Throttle({ long: { limit: 5, ttl: 3_600_000 } })
   @LocalePolicyIntentHeader()
   @ApiOperation({
@@ -86,6 +88,7 @@ export class LocalePolicyRightsController {
   @Get(':id')
   @UseGuards(LocalePolicyCapabilityGuard)
   @LocalePolicyOperation('PRIVACY_RIGHTS_CASE_READ')
+  @PrivacyRightsGrantGate('privacy.rights_case.read')
   @ApiOperation({
     summary: 'Case receipt per copy for the school privacy contact (audited)',
   })

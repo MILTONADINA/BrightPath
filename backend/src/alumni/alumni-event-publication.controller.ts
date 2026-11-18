@@ -30,8 +30,6 @@ import {
   dispatchEventInvitations,
 } from './alumni-event-invitation-dispatch.helper';
 import {
-  AlumniEventOpsPublicationResponseDto,
-  publishEventVersion,
   rejectClientAudienceQuery,
 } from './alumni-event-publication.helper';
 import { AlumniOecFlagGate, AlumniOecReleaseGuard } from './alumni-oec-release.guard';
@@ -39,9 +37,7 @@ import { resolveStaffActor } from './alumni-onboarding-events-contribution.helpe
 import {
   AlumniEventOpsDispatchDto,
   AlumniEventOpsEventParamDto,
-  AlumniEventOpsIntentDto,
   AlumniEventOpsNoQueryDto,
-  AlumniEventOpsVersionParamDto,
 } from './dto/alumni-event-operations.dto';
 
 const IDEMPOTENCY_HEADER = {
@@ -52,8 +48,10 @@ const IDEMPOTENCY_HEADER = {
 };
 
 /**
- * Feature 48 FR-008 / US-48.5: publish one exact event version to the
- * server-derived audience and dispatch its per-recipient invitations.
+ * Feature 48 FR-008 / US-48.5: dispatch per-recipient invitations of a
+ * publication. POST :id/versions/:v/publish duplicated the feature 46
+ * `:version/publish` route and was removed (feature 46 owns it; see
+ * alumni-event-route-merge.helper.ts).
  * Unadmitted until `alumni.eventops.enabled` (the release guard answers
  * RELEASE.OPERATION.DISABLED before any domain read); the capability is
  * `alumni.event.publish` from the deny-by-default grant resolver.
@@ -81,23 +79,6 @@ export class AlumniEventPublicationController {
 
   private get deps() {
     return { prisma: this.prisma, audit: this.audit };
-  }
-
-  @Post(':id/versions/:v/publish')
-  @HttpCode(HttpStatus.OK)
-  @Throttle({ long: { limit: 20, ttl: 60_000 } })
-  @ApiHeader(IDEMPOTENCY_HEADER)
-  @ApiOperation({ summary: 'Publish one exact event version to the server-derived audience (alumni.event.publish)' })
-  @ApiOkResponse({ type: AlumniEventOpsPublicationResponseDto, description: 'Publication committed with its queued invitations' })
-  async publish(
-    @Param() params: AlumniEventOpsVersionParamDto,
-    @Body() body: AlumniEventOpsIntentDto,
-    @Query() query: AlumniEventOpsNoQueryDto,
-    @Req() req: RoleScopedRequest,
-  ): Promise<AlumniEventOpsPublicationResponseDto> {
-    rejectClientAudienceQuery(query);
-    const actor = await resolveStaffActor(req, body.organization_id, this.grants);
-    return publishEventVersion(this.deps, this.ports, actor, params.id, params.v, body);
   }
 
   @Post(':id/invitations/dispatch')

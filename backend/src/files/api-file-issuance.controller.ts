@@ -1,4 +1,4 @@
-import { Body, Controller, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Headers, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post, Req, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiForbiddenResponse, ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiTags, ApiUnauthorizedResponse } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import type { Request } from 'express';
@@ -8,6 +8,7 @@ import { SkipRoles } from '../auth/skip-roles.decorator';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   FileIssuanceAttachDto,
+  FileIssuanceConfirmDto,
   FileIssuanceLifecycleResponseDto,
   FileIssuanceReservationResponseDto,
   FileIssuanceReserveDto,
@@ -20,6 +21,12 @@ import { FileQuarantineConfirmService } from './file-quarantine-confirm.service'
 import { FilePromotionService } from './file-promotion.service';
 import { FileScanAttachService } from './file-scan-attach.service';
 import type { FileLifecycleView } from './file-lifecycle-view.helper';
+import { requireProviderCustodyIdempotencyKey } from '../integrations/provider-custody-idempotency.helper';
+import {
+  DurableConfirmRefusals,
+  DurableReserveRefusals,
+  QuarantineLifecycleRefusals,
+} from './api-file-issuance-route-merge.helper';
 
 /**
  * Private file lifecycle (FR-003): reserve -> transfer -> confirm into
@@ -46,6 +53,7 @@ export class ApiFileIssuanceController {
 
   @Post('reservations')
   @FileIssuanceOperation('file.reserve')
+  @DurableReserveRefusals()
   @Throttle({ long: { ttl: 60000, limit: 10 } })
   @ApiOperation({ summary: 'Reserve an upload (opaque server-chosen address)' })
   @ApiOkResponse({ type: FileIssuanceReservationResponseDto })
@@ -57,18 +65,20 @@ export class ApiFileIssuanceController {
       fileName: dto.file_name,
       mimeType: dto.mime_type,
       sizeBytes: dto.size_bytes,
+      intentId: dto.intent_id,
     });
   }
 
   @Post('reservations/:id/confirm')
   @FileIssuanceOperation('file.confirm')
+  @DurableConfirmRefusals()
   @Throttle({ long: { ttl: 60000, limit: 10 } })
   @ApiOperation({ summary: 'Confirm the exact transferred object into QUARANTINED' })
   @ApiOkResponse({ type: FileIssuanceLifecycleResponseDto })
   @HttpCode(HttpStatus.OK)
   async confirm(
     @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
-    @Body() dto: FileIssuanceSchoolScopeDto,
+    @Body() dto: FileIssuanceConfirmDto,
     @Req() req: Request,
   ): Promise<FileLifecycleView> {
     const scope = await resolveFileLifecycleScope(this.prisma, req, dto.organization_id);
@@ -77,6 +87,7 @@ export class ApiFileIssuanceController {
 
   @Post(':id/promote')
   @FileIssuanceOperation('file.promote')
+  @QuarantineLifecycleRefusals()
   @ApiOperation({ summary: 'Promote the verified version to the immutable destination' })
   @ApiOkResponse({ type: FileIssuanceLifecycleResponseDto })
   @HttpCode(HttpStatus.OK)
@@ -84,7 +95,9 @@ export class ApiFileIssuanceController {
     @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
     @Body() dto: FileIssuanceSchoolScopeDto,
     @Req() req: Request,
+    @Headers('idempotency-key') key?: string,
   ): Promise<FileLifecycleView> {
+    requireProviderCustodyIdempotencyKey(key);
     const scope = await resolveFileLifecycleScope(this.prisma, req, dto.organization_id);
     return this.promotion.promote(scope, id);
   }
@@ -105,6 +118,7 @@ export class ApiFileIssuanceController {
 
   @Post(':id/attach')
   @FileIssuanceOperation('file.attach')
+  @QuarantineLifecycleRefusals()
   @ApiOperation({ summary: 'Attach the exact USABLE object to one record' })
   @ApiOkResponse({ type: FileIssuanceLifecycleResponseDto })
   @HttpCode(HttpStatus.OK)
@@ -112,7 +126,9 @@ export class ApiFileIssuanceController {
     @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
     @Body() dto: FileIssuanceAttachDto,
     @Req() req: Request,
+    @Headers('idempotency-key') key?: string,
   ): Promise<FileLifecycleView> {
+    requireProviderCustodyIdempotencyKey(key);
     const scope = await resolveFileLifecycleScope(this.prisma, req, dto.organization_id);
     return this.scanAttach.attach(scope, id, { entityType: dto.entity_type, entityId: dto.entity_id });
   }

@@ -193,16 +193,58 @@ function moduleForSourceFile(srcRoot, file) {
 // controller outside this set serves no route, so it must not be catalogued.
 // A spread of a same-file const (e.g. a flag-gated route list) contributes the
 // class identifiers in its array literals; any other spread fails closed.
-function localArrayIdentifiers(ts, sf, rel, name, node) {
+// A spread may also name a const imported (unaliased or aliased) from a
+// relative module; it then resolves to exactly one exported const array of
+// that module. A package import, a re-export chain or an ambiguous
+// declaration fails closed.
+function constDeclarations(ts, sf, name, exportedOnly) {
   const decls = [];
   const find = (n) => {
     if (ts.isVariableDeclaration(n) && ts.isIdentifier(n.name) && n.name.text === name && n.initializer) {
-      decls.push(n);
+      const statement = n.parent?.parent;
+      const exported =
+        statement &&
+        ts.isVariableStatement(statement) &&
+        (ts.getModifiers?.(statement) ?? statement.modifiers ?? []).some(
+          (m) => m.kind === ts.SyntaxKind.ExportKeyword,
+        );
+      if (!exportedOnly || exported) decls.push(n);
     }
     ts.forEachChild(n, find);
   };
   find(sf);
-  if (decls.length !== 1) fail(rel, ts, node, `spread ${name} must resolve to exactly one local const`);
+  return decls;
+}
+
+function importedConstDeclaration(ts, sf, name) {
+  for (const stmt of sf.statements) {
+    if (!ts.isImportDeclaration(stmt) || !ts.isStringLiteral(stmt.moduleSpecifier)) continue;
+    const bindings = stmt.importClause?.namedBindings;
+    if (!bindings || !ts.isNamedImports(bindings)) continue;
+    const element = bindings.elements.find((el) => el.name.text === name);
+    if (!element) continue;
+    const specifier = stmt.moduleSpecifier.text;
+    if (!specifier.startsWith('.')) return null;
+    const base = resolve(dirname(sf.fileName), specifier);
+    const target = [`${base}.ts`, join(base, 'index.ts')].find((f) => existsSync(f));
+    if (!target) return null;
+    const exportedName = (element.propertyName ?? element.name).text;
+    const targetSf = ts.createSourceFile(target, readFileSync(target, 'utf8'), ts.ScriptTarget.Latest, true);
+    const decls = constDeclarations(ts, targetSf, exportedName, true);
+    return decls.length === 1 ? decls[0] : null;
+  }
+  return null;
+}
+
+function localArrayIdentifiers(ts, sf, rel, name, node) {
+  let decls = constDeclarations(ts, sf, name, false);
+  if (decls.length === 0) {
+    const imported = importedConstDeclaration(ts, sf, name);
+    if (imported) decls = [imported];
+  }
+  if (decls.length !== 1) {
+    fail(rel, ts, node, `spread ${name} must resolve to exactly one local or relatively imported exported const`);
+  }
   const names = new Set();
   const collect = (n) => {
     if (ts.isArrayLiteralExpression(n)) {
@@ -228,9 +270,28 @@ function scanModuleRegistrations(root, ts) {
         for (const expr of decoratorExpressions(ts, node)) {
           if (!ts.isCallExpression(expr) || decoratorName(ts, expr) !== 'Module') continue;
           const meta = expr.arguments[0];
-          if (!meta || !ts.isObjectLiteralExpression(meta)) continue;
+          if (!meta) continue;
+          // Release review finding 10: a registration the scanner cannot read
+          // must fail closed, never be skipped. A non-literal metadata
+          // argument, a spread of another object, a shorthand `controllers`
+          // or a computed/string-keyed `controllers` would otherwise register
+          // controllers the catalogue never sees.
+          if (!ts.isObjectLiteralExpression(meta)) {
+            fail(rel, ts, meta, '@Module metadata must be an object literal');
+          }
           for (const prop of meta.properties) {
-            if (!ts.isPropertyAssignment(prop) || prop.name.text !== 'controllers') continue;
+            if (ts.isSpreadAssignment(prop)) {
+              fail(rel, ts, prop, '@Module metadata must not spread another object');
+            }
+            if (ts.isShorthandPropertyAssignment(prop) && prop.name.text === 'controllers') {
+              fail(rel, ts, prop, '@Module controllers must be an array literal, not a shorthand property');
+            }
+            if (!ts.isPropertyAssignment(prop)) continue;
+            const key = ts.isIdentifier(prop.name) || ts.isStringLiteral(prop.name) ? prop.name.text : null;
+            if (key === null) {
+              fail(rel, ts, prop, '@Module metadata keys must be literal');
+            }
+            if (key !== 'controllers') continue;
             if (!ts.isArrayLiteralExpression(prop.initializer)) {
               fail(rel, ts, prop, '@Module controllers must be an array literal');
             }
@@ -304,6 +365,7 @@ function scanBackendRoutes(root, ts) {
                 public_marker: isPublic,
                 ...(effect ? { effect_cardinality: effect } : {}),
                 source: relFile,
+                controller: node.name ? node.name.text : null,
               });
             }
           }
@@ -373,6 +435,17 @@ function scanScheduledJobs(root, routes) {
   });
 }
 
+// ADR-007 section 3: a globally unreleased candidate is absent from the
+// deployable controllers. A controller kept in source but deliberately left
+// unregistered is declared here with its decision reference; it serves no
+// route, so it is not catalogued. The set is closed: an undeclared
+// unregistered controller still fails generation, and a declared one that a
+// @Module registers fails as stale (INV-VERIFY-090).
+export const WITHHELD_CONTROLLERS = new Map([
+  ['AuthImpersonationController', 'O-05-2: /auth/impersonation/* is absent from the release-1 build'],
+  ['OfflinePreloadController', 'feature 69 FR-001: GET /offline/preload is owned by LmsOfflineManifestController'],
+]);
+
 // Sorts by id (code-unit order) and rejects duplicate ids: an accidental
 // duplicate or repeated binding fails closed.
 export function enumerateOperations(root = DEFAULT_ROOT) {
@@ -383,18 +456,52 @@ export function enumerateOperations(root = DEFAULT_ROOT) {
     if (!controller.name) {
       throw new Error(`${controller.file}: @Controller class must be named`);
     }
-    if (!registered.has(controller.name)) {
+    const withheld = WITHHELD_CONTROLLERS.has(controller.name);
+    if (withheld && registered.has(controller.name)) {
+      throw new Error(
+        `${controller.file}: controller ${controller.name} is declared withheld but is registered in a @Module`,
+      );
+    }
+    if (!withheld && !registered.has(controller.name)) {
       throw new Error(
         `${controller.file}: controller ${controller.name} is not registered in any @Module controllers array`,
       );
     }
   }
-  const ops = [...routes, ...scanEdgeFunctions(root), ...scanScheduledJobs(root, routes)];
+  const withheldSources = new Set(
+    controllers.filter((c) => WITHHELD_CONTROLLERS.has(c.name)).map((c) => `${c.file}#${c.name}`),
+  );
+  const deployable = routes.filter((op) => !withheldSources.has(`${op.source}#${op.controller}`));
+  for (const op of routes) delete op.controller;
+  const ops = [...deployable, ...scanEdgeFunctions(root), ...scanScheduledJobs(root, deployable)];
   ops.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  // Every duplicate is reported at once (each one is a shadowed binding: the
+  // router serves only the first registration), so one run lists the whole
+  // repair set instead of the first collision.
+  const duplicates = [];
   for (let i = 1; i < ops.length; i += 1) {
     if (ops[i].id === ops[i - 1].id) {
-      throw new Error(`duplicate catalogue operation id: ${ops[i].id}`);
+      duplicates.push(`${ops[i].id} (${ops[i - 1].source}, ${ops[i].source})`);
     }
+  }
+  if (duplicates.length > 0) {
+    throw new Error(`duplicate catalogue operation id: ${duplicates.join('; ')}`);
+  }
+  // The router matches by shape, not by parameter name: `:id` and `:ref` in
+  // the same position are one route, so the second registration is shadowed
+  // exactly like a textual duplicate.
+  const byShape = new Map();
+  const shapeDuplicates = [];
+  for (const op of ops) {
+    if (!op.id.startsWith('backend:')) continue;
+    const space = op.id.indexOf(' ');
+    const shape = op.id.slice(0, space) + op.id.slice(space).replace(/\/:[A-Za-z0-9_]+/g, '/:param');
+    const first = byShape.get(shape);
+    if (first) shapeDuplicates.push(`${first.id} (${first.source}) ~ ${op.id} (${op.source})`);
+    else byShape.set(shape, op);
+  }
+  if (shapeDuplicates.length > 0) {
+    throw new Error(`duplicate route shape (parameter names differ): ${shapeDuplicates.join('; ')}`);
   }
   return ops;
 }

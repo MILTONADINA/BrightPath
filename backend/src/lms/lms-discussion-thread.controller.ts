@@ -25,9 +25,7 @@ import { LMS_DISCUSSION_CAPABILITY as CAP } from '../common/capabilities/lms-dis
 import {
   LmsDiscussionCorrectDto,
   LmsDiscussionPublishDto,
-  LmsDiscussionReplyDto,
   LmsDiscussionThreadQueryDto,
-  LmsDiscussionTopicDraftDto,
 } from './dto/lms-discussion-unlocking.dto';
 import {
   LmsDiscussionCapabilityGuard,
@@ -58,20 +56,6 @@ export class LmsDiscussionThreadController {
     private readonly corrections: LmsDiscussionCorrectService,
   ) {}
 
-  @Post('forums/:forumId/topics')
-  @HttpCode(HttpStatus.CREATED)
-  @RequiresLmsDiscussionCapability(CAP.TOPIC_DRAFT)
-  @ApiOperation({ summary: 'Create a topic draft (invisible until published)' })
-  @ApiParam({ name: 'forumId', format: 'uuid' })
-  @ApiResponse({ status: 201, description: 'Draft transition recorded' })
-  draft(
-    @Param('forumId', ParseUUIDPipe) forumId: string,
-    @Body() dto: LmsDiscussionTopicDraftDto,
-    @Req() req: RoleScopedRequest,
-  ) {
-    return this.topics.draftTopic(lmsDiscussionActor(req), forumId, dto);
-  }
-
   @Post('topics/:id/publish')
   @HttpCode(HttpStatus.CREATED)
   @RequiresLmsDiscussionCapability(CAP.TOPIC_PUBLISH)
@@ -84,20 +68,6 @@ export class LmsDiscussionThreadController {
     @Req() req: RoleScopedRequest,
   ) {
     return this.topics.publish(lmsDiscussionActor(req), id, dto);
-  }
-
-  @Post('topics/:id/replies')
-  @HttpCode(HttpStatus.CREATED)
-  @RequiresLmsDiscussionCapability(CAP.REPLY)
-  @ApiOperation({ summary: 'Reply in a thread (idempotent receipt)' })
-  @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiResponse({ status: 201, description: 'Reply receipt' })
-  reply(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: LmsDiscussionReplyDto,
-    @Req() req: RoleScopedRequest,
-  ) {
-    return this.replies.reply(lmsDiscussionActor(req), id, dto);
   }
 
   @Post('contributions/:id/correct')

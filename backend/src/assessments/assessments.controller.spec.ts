@@ -13,7 +13,9 @@ import { LmsQuizJourneyController } from './lms-quiz-journey.controller';
 import { LmsQuizJourneyPublishService } from './lms-quiz-journey-publish.service';
 import { LmsQuizJourneyReadService } from './lms-quiz-journey-read.service';
 import { LmsQuizJourneyStaffService } from './lms-quiz-journey-staff.service';
-import type { LmsQuizJourneyRequest } from './lms-quiz-journey.helper';
+import { requireLmsIdempotencyKey, type LmsQuizJourneyRequest } from './lms-quiz-journey.helper';
+import { requireActorId } from '../common/require-actor-id';
+import { requireTenantId } from '../common/require-tenant-id';
 import { QUIZ, SCHOOL, SCOPE, TENANT } from './lms-quiz-journey.spec-helper';
 import {
   T0,
@@ -381,19 +383,28 @@ describe('BPB-LMS-QUIZ-JOURNEY D4 joined journey', () => {
     const api: LmsAttemptJourneyApi = {
       start: (userId, version, intentId) =>
         learnerRoutes.start(req(userId), QUIZ, { organization_id: SCHOOL, intent_id: intentId, version }, key(intentId)),
-      save: (userId, attemptId, questionId, sequence, response, clientElapsedMs) =>
-        learnerRoutes.saveAnswer(
-          req(userId), attemptId, questionId,
+      // PUT attempts/:id/answers/:questionId and GET attempts/:id belong to feature 71
+      // (OP-DEDUP-QUIZ); the feature 70 timed save/read services are driven exactly as
+      // the removed duplicate handlers drove them, key check included.
+      save: (userId, attemptId, questionId, sequence, response, clientElapsedMs) => {
+        const r = req(userId);
+        requireLmsIdempotencyKey(key(`${attemptId}-${sequence}`));
+        return answerService.save(
+          requireActorId(r.user.sub), attemptId, questionId,
           { organization_id: SCHOOL, sequence, response, ...(clientElapsedMs === undefined ? {} : { client_elapsed_ms: clientElapsedMs }) },
-          key(`${attemptId}-${sequence}`),
-        ),
+          r.organizationScope, requireTenantId(r.user.tenant_id),
+        );
+      },
       submit: (userId, attemptId, intentId, clientReportedAt) =>
         learnerRoutes.submit(
           req(userId), attemptId,
           { organization_id: SCHOOL, intent_id: intentId, ...(clientReportedAt ? { client_reported_at: clientReportedAt } : {}) },
           key(intentId),
         ),
-      get: (userId, attemptId) => learnerRoutes.get(req(userId), attemptId, { organization_id: SCHOOL }),
+      get: (userId, attemptId) => {
+        const r = req(userId);
+        return attemptService.get(requireActorId(r.user.sub), attemptId, SCHOOL, r.organizationScope, requireTenantId(r.user.tenant_id));
+      },
       reconcile: (staffId, attemptId, intentId) =>
         staffRoutes.reconcile(req(staffId), attemptId, { organization_id: SCHOOL, intent_id: intentId }, key(intentId)),
     };

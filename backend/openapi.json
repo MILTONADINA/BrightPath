@@ -54386,499 +54386,6 @@
         ]
       }
     },
-    "/api/v1/transfers": {
-      "post": {
-        "operationId": "TransfersController_open",
-        "parameters": [
-          {
-            "name": "Idempotency-Key",
-            "in": "header",
-            "description": "Client-generated key (8 to 128 URL-safe characters) bound to this operation, the caller and the request content. Send the same key with the same body to retry.",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/LearnerMembershipTransferOpenDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "The saga in state requested",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "data"
-                  ],
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "enum": [
-                        true
-                      ]
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/LearnerMembershipTransferSagaDto"
-                    },
-                    "message": {
-                      "type": "string"
-                    },
-                    "meta": {
-                      "$ref": "#/components/schemas/BrightPathResponseMeta"
-                    }
-                  },
-                  "x-brightpath-response-envelope": true
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "PROGRESSION.CAPABILITY.NOT_GRANTED, PROGRESSION.DECIDER.CONFLICT or PROGRESSION.APPEAL.SAME_REVIEWER"
-          },
-          "404": {
-            "description": "RELEASE.OPERATION.DISABLED when the release profile does not admit the operation; otherwise PROGRESSION.RESOURCE.NOT_FOUND, identical for an absent and an out-of-scope id"
-          },
-          "409": {
-            "description": "IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST (same key or intent_id, different request; nothing written), IDEMPOTENCY_OUTCOME_INDETERMINATE (an earlier attempt has no recorded outcome; read the resource before using a new key), or a domain conflict named by its code"
-          },
-          "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Open an external transfer request (a request grants no access)",
-        "tags": [
-          "Learner membership"
-        ],
-        "x-brightpath-capabilities": [
-          "transfer.out.issue",
-          "transfer.in.admit"
-        ],
-        "x-brightpath-effect": "ZERO_OR_ONE",
-        "x-brightpath-operation": "TRANSFER_OPEN"
-      },
-      "get": {
-        "operationId": "TransfersController_list",
-        "parameters": [
-          {
-            "name": "limit",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "minimum": 1,
-              "maximum": 100,
-              "default": 25,
-              "type": "number"
-            }
-          },
-          {
-            "name": "cursor",
-            "required": false,
-            "in": "query",
-            "description": "Id of the last row of the previous page",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          },
-          {
-            "name": "state",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "type": "string",
-              "enum": [
-                "requested",
-                "source_approved",
-                "source_refused",
-                "staged",
-                "reconciliation_open",
-                "destination_accepted",
-                "destination_rejected",
-                "packet_issued",
-                "handed_over",
-                "source_closed",
-                "destination_failed",
-                "completed",
-                "compensated"
-              ]
-            }
-          },
-          {
-            "name": "direction",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "type": "string",
-              "enum": [
-                "out",
-                "in"
-              ]
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "data, next_cursor and complete",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "data"
-                  ],
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "enum": [
-                        true
-                      ]
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/LearnerMembershipTransferPageDto"
-                    },
-                    "message": {
-                      "type": "string"
-                    },
-                    "meta": {
-                      "$ref": "#/components/schemas/BrightPathResponseMeta"
-                    }
-                  },
-                  "x-brightpath-response-envelope": true
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "PROGRESSION.CAPABILITY.NOT_GRANTED, PROGRESSION.DECIDER.CONFLICT or PROGRESSION.APPEAL.SAME_REVIEWER"
-          },
-          "404": {
-            "description": "RELEASE.OPERATION.DISABLED when the release profile does not admit the operation; otherwise PROGRESSION.RESOURCE.NOT_FOUND, identical for an absent and an out-of-scope id"
-          },
-          "409": {
-            "description": "TRANSFER.STAGE.NOT_ALLOWED, PROGRESSION.TRANSITION.CONFLICT or an idempotency conflict"
-          },
-          "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Keyset page of transfer sagas at the caller leaf (limit <= 100)",
-        "tags": [
-          "Learner membership"
-        ],
-        "x-brightpath-capabilities": [
-          "transfer.in.admit",
-          "transfer.out.issue"
-        ],
-        "x-brightpath-effect": "NONE",
-        "x-brightpath-operation": "TRANSFER_LIST"
-      }
-    },
-    "/api/v1/transfers/{id}/source-decision": {
-      "post": {
-        "operationId": "TransfersController_sourceDecision",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          },
-          {
-            "name": "Idempotency-Key",
-            "in": "header",
-            "description": "Client-generated key (8 to 128 URL-safe characters) bound to this operation, the caller and the request content. Send the same key with the same body to retry.",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/LearnerMembershipTransferDecisionDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "The saga after the stage",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "data"
-                  ],
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "enum": [
-                        true
-                      ]
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/LearnerMembershipTransferSagaDto"
-                    },
-                    "message": {
-                      "type": "string"
-                    },
-                    "meta": {
-                      "$ref": "#/components/schemas/BrightPathResponseMeta"
-                    }
-                  },
-                  "x-brightpath-response-envelope": true
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "PROGRESSION.CAPABILITY.NOT_GRANTED, PROGRESSION.DECIDER.CONFLICT or PROGRESSION.APPEAL.SAME_REVIEWER"
-          },
-          "404": {
-            "description": "RELEASE.OPERATION.DISABLED when the release profile does not admit the operation; otherwise PROGRESSION.RESOURCE.NOT_FOUND, identical for an absent and an out-of-scope id"
-          },
-          "409": {
-            "description": "IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST (same key or intent_id, different request; nothing written), IDEMPOTENCY_OUTCOME_INDETERMINATE (an earlier attempt has no recorded outcome; read the resource before using a new key), or a domain conflict named by its code"
-          },
-          "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Record the source-side decision stage",
-        "tags": [
-          "Learner membership"
-        ],
-        "x-brightpath-capabilities": [
-          "transfer.out.issue",
-          "transfer.in.admit"
-        ],
-        "x-brightpath-effect": "ZERO_OR_ONE",
-        "x-brightpath-operation": "TRANSFER_SOURCE_DECISION"
-      }
-    },
-    "/api/v1/transfers/{id}/destination-decision": {
-      "post": {
-        "operationId": "TransfersController_destinationDecision",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          },
-          {
-            "name": "Idempotency-Key",
-            "in": "header",
-            "description": "Client-generated key (8 to 128 URL-safe characters) bound to this operation, the caller and the request content. Send the same key with the same body to retry.",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/LearnerMembershipTransferDecisionDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "The saga after the stage",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "data"
-                  ],
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "enum": [
-                        true
-                      ]
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/LearnerMembershipTransferSagaDto"
-                    },
-                    "message": {
-                      "type": "string"
-                    },
-                    "meta": {
-                      "$ref": "#/components/schemas/BrightPathResponseMeta"
-                    }
-                  },
-                  "x-brightpath-response-envelope": true
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "PROGRESSION.CAPABILITY.NOT_GRANTED, PROGRESSION.DECIDER.CONFLICT or PROGRESSION.APPEAL.SAME_REVIEWER"
-          },
-          "404": {
-            "description": "RELEASE.OPERATION.DISABLED when the release profile does not admit the operation; otherwise PROGRESSION.RESOURCE.NOT_FOUND, identical for an absent and an out-of-scope id"
-          },
-          "409": {
-            "description": "IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST (same key or intent_id, different request; nothing written), IDEMPOTENCY_OUTCOME_INDETERMINATE (an earlier attempt has no recorded outcome; read the resource before using a new key), or a domain conflict named by its code"
-          },
-          "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Record the destination-side decision stage",
-        "tags": [
-          "Learner membership"
-        ],
-        "x-brightpath-capabilities": [
-          "transfer.out.issue",
-          "transfer.in.admit"
-        ],
-        "x-brightpath-effect": "ZERO_OR_ONE",
-        "x-brightpath-operation": "TRANSFER_DESTINATION_DECISION"
-      }
-    },
-    "/api/v1/transfers/{id}": {
-      "get": {
-        "operationId": "TransfersController_get",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Saga state and stage history",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "data"
-                  ],
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "enum": [
-                        true
-                      ]
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/LearnerMembershipTransferDetailDto"
-                    },
-                    "message": {
-                      "type": "string"
-                    },
-                    "meta": {
-                      "$ref": "#/components/schemas/BrightPathResponseMeta"
-                    }
-                  },
-                  "x-brightpath-response-envelope": true
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "PROGRESSION.CAPABILITY.NOT_GRANTED, PROGRESSION.DECIDER.CONFLICT or PROGRESSION.APPEAL.SAME_REVIEWER"
-          },
-          "404": {
-            "description": "RELEASE.OPERATION.DISABLED when the release profile does not admit the operation; otherwise PROGRESSION.RESOURCE.NOT_FOUND, identical for an absent and an out-of-scope id"
-          },
-          "409": {
-            "description": "TRANSFER.STAGE.NOT_ALLOWED, PROGRESSION.TRANSITION.CONFLICT or an idempotency conflict"
-          },
-          "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "One saga with its stages (no learner profile, no staged packet)",
-        "tags": [
-          "Learner membership"
-        ],
-        "x-brightpath-capabilities": [
-          "transfer.in.admit",
-          "transfer.out.issue"
-        ],
-        "x-brightpath-effect": "NONE",
-        "x-brightpath-operation": "TRANSFER_READ"
-      }
-    },
     "/api/v1/report-cards/issues": {
       "post": {
         "operationId": "RecordBoundariesReportCardIssuesController_issue",
@@ -88694,119 +88201,6 @@
         ]
       }
     },
-    "/api/v1/alumni/events/{id}/versions/{v}/publish": {
-      "post": {
-        "operationId": "AlumniEventPublicationController_publish",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          },
-          {
-            "name": "v",
-            "required": true,
-            "in": "path",
-            "description": "Exact event version to publish",
-            "schema": {
-              "minimum": 1,
-              "maximum": 2147483647,
-              "type": "number"
-            }
-          },
-          {
-            "name": "Idempotency-Key",
-            "in": "header",
-            "description": "Optional transport key (global IdempotencyInterceptor); reuse with a different body answers 409 IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AlumniEventOpsIntentDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Publication committed with its queued invitations",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "data"
-                  ],
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "enum": [
-                        true
-                      ]
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/AlumniEventOpsPublicationResponseDto"
-                    },
-                    "message": {
-                      "type": "string"
-                    },
-                    "meta": {
-                      "$ref": "#/components/schemas/BrightPathResponseMeta"
-                    }
-                  },
-                  "x-brightpath-response-envelope": true
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Unknown field such as audience or an all-alumni filter"
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "ALUMNI.CAPABILITY.MISSING"
-          },
-          "404": {
-            "description": "RELEASE.OPERATION.DISABLED, unknown version or out of scope"
-          },
-          "409": {
-            "description": "ALUMNI.VERSION.STALE, ALUMNI.INTENT.REUSED or idempotency key reuse"
-          },
-          "422": {
-            "description": "ALUMNI.PROVIDER.UNADMITTED or ALUMNI.EVENT.PUBLICATION_INVALID"
-          },
-          "429": {
-            "description": "Rate limited"
-          },
-          "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Publish one exact event version to the server-derived audience (alumni.event.publish)",
-        "tags": [
-          "Alumni Events"
-        ]
-      }
-    },
     "/api/v1/alumni/events/{id}/invitations/dispatch": {
       "post": {
         "operationId": "AlumniEventPublicationController_dispatch",
@@ -88909,57 +88303,6 @@
         ]
       }
     },
-    "/api/v1/alumni/events/{id}/check-ins": {
-      "post": {
-        "operationId": "AlumniEventOperationsController_checkIn",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AlumniEventCheckInDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Created"
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Capability not granted"
-          },
-          "409": {
-            "description": "Wrong event version or evidence already recorded"
-          },
-          "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Record check-in evidence for the exact published version",
-        "tags": [
-          "Alumni Events"
-        ]
-      }
-    },
     "/api/v1/alumni/events/{id}/check-ins/{childId}/corrections": {
       "post": {
         "operationId": "AlumniEventCheckInController_correct",
@@ -89057,83 +88400,6 @@
           }
         ],
         "summary": "Append a correction to check-in evidence (alumni.event.operate); marks dependent decisions for reassessment",
-        "tags": [
-          "Alumni Events"
-        ]
-      }
-    },
-    "/api/v1/alumni/events/{id}/attendance-decisions": {
-      "post": {
-        "operationId": "AlumniEventOperationsController_decide",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AlumniEventAttendanceDecisionDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "data"
-                  ],
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "enum": [
-                        true
-                      ]
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/AlumniEventModelAttendanceDecisionResponseDto"
-                    },
-                    "message": {
-                      "type": "string"
-                    },
-                    "meta": {
-                      "$ref": "#/components/schemas/BrightPathResponseMeta"
-                    }
-                  },
-                  "x-brightpath-response-envelope": true
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Capability not granted"
-          },
-          "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Reasoned, versioned attendance decision from evidence (CAS)",
         "tags": [
           "Alumni Events"
         ]
@@ -92579,6 +91845,57 @@
         ]
       }
     },
+    "/api/v1/alumni/events/{id}/check-ins": {
+      "post": {
+        "operationId": "AlumniEventOperationsController_checkIn",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AlumniEventCheckInDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Capability not granted"
+          },
+          "409": {
+            "description": "Wrong event version or evidence already recorded"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record check-in evidence for the exact published version",
+        "tags": [
+          "Alumni Events"
+        ]
+      }
+    },
     "/api/v1/alumni/check-ins/{id}/corrections": {
       "post": {
         "operationId": "AlumniEventOperationsController_correct",
@@ -92651,6 +91968,83 @@
           }
         ],
         "summary": "Append a correction; the original evidence is retained",
+        "tags": [
+          "Alumni Events"
+        ]
+      }
+    },
+    "/api/v1/alumni/events/{id}/attendance-decisions": {
+      "post": {
+        "operationId": "AlumniEventOperationsController_decide",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AlumniEventAttendanceDecisionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AlumniEventModelAttendanceDecisionResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Capability not granted"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Reasoned, versioned attendance decision from evidence (CAS)",
         "tags": [
           "Alumni Events"
         ]
@@ -132697,13 +132091,14 @@
     },
     "/api/v1/lms/attempts/{id}/answers/{questionId}": {
       "put": {
-        "operationId": "LmsQuizJourneyAttemptController_saveAnswer",
+        "operationId": "LmsQuizAttemptsController_save",
         "parameters": [
           {
             "name": "id",
             "required": true,
             "in": "path",
             "schema": {
+              "format": "uuid",
               "type": "string"
             }
           },
@@ -132712,6 +132107,7 @@
             "required": true,
             "in": "path",
             "schema": {
+              "format": "uuid",
               "type": "string"
             }
           },
@@ -132737,55 +132133,20 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/LmsQuizJourneyAnswerDto"
+                "$ref": "#/components/schemas/LmsQuizAnswerSaveDto"
               }
             }
           }
         },
         "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "data"
-                  ],
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "enum": [
-                        true
-                      ]
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/LmsQuizJourneyAnswerAckDto"
-                    },
-                    "message": {
-                      "type": "string"
-                    },
-                    "meta": {
-                      "$ref": "#/components/schemas/BrightPathResponseMeta"
-                    }
-                  },
-                  "x-brightpath-response-envelope": true
-                }
-              }
-            }
-          },
           "401": {
             "description": "Unauthorized"
           },
           "403": {
-            "description": "LMS.ATTEMPT.NOT_AUTHORIZED"
-          },
-          "404": {
-            "description": "Unknown, foreign or another learner's attempt (identical body)"
+            "description": "Forbidden"
           },
           "409": {
-            "description": "LMS.ATTEMPT.EXPIRED, LMS.ATTEMPT.ALREADY_FINAL or LMS.ATTEMPT.SEQUENCE_GAP"
+            "description": "ATTEMPT_NOT_ACTIVE or ATTEMPT_ANSWER_SEQUENCE_CONFLICT"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -132796,29 +132157,20 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Save one sequence-checked answer until the authoritative deadline",
+        "summary": "Save one versioned answer entry",
         "tags": [
-          "LMS Quiz Journey"
+          "LMS Quizzes"
         ]
       }
     },
     "/api/v1/lms/attempts/{id}": {
       "get": {
-        "operationId": "LmsQuizJourneyAttemptController_get",
+        "operationId": "LmsQuizAttemptsController_get",
         "parameters": [
           {
             "name": "id",
             "required": true,
             "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "organization_id",
-            "required": true,
-            "in": "query",
-            "description": "Leaf school (ADR-006)",
             "schema": {
               "format": "uuid",
               "type": "string"
@@ -132844,7 +132196,7 @@
                       ]
                     },
                     "data": {
-                      "$ref": "#/components/schemas/LmsQuizJourneyAttemptDto"
+                      "$ref": "#/components/schemas/LmsQuizOwnAttemptViewDto"
                     },
                     "message": {
                       "type": "string"
@@ -132862,10 +132214,7 @@
             "description": "Unauthorized"
           },
           "403": {
-            "description": "LMS.ATTEMPT.NOT_AUTHORIZED"
-          },
-          "404": {
-            "description": "Unknown, foreign or another learner's attempt (identical body)"
+            "description": "Forbidden"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -132876,9 +132225,9 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Attempt state and server time (reconnect read; at most once per 30 s)",
+        "summary": "The caller's own attempt on its bound version",
         "tags": [
-          "LMS Quiz Journey"
+          "LMS Quizzes"
         ]
       }
     },
@@ -143172,6 +142521,419 @@
         "x-brightpath-operation": "PROGRESSION_BATCH_READ"
       }
     },
+    "/api/v1/transfers": {
+      "post": {
+        "operationId": "TransfersController_open",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Client-generated key (8 to 128 URL-safe characters) bound to this operation, the caller and the request content. Send the same key with the same body to retry.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LearnerMembershipTransferOpenDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The saga in state requested",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LearnerMembershipTransferSagaDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "PROGRESSION.CAPABILITY.NOT_GRANTED, PROGRESSION.DECIDER.CONFLICT or PROGRESSION.APPEAL.SAME_REVIEWER"
+          },
+          "404": {
+            "description": "RELEASE.OPERATION.DISABLED when the release profile does not admit the operation; otherwise PROGRESSION.RESOURCE.NOT_FOUND, identical for an absent and an out-of-scope id"
+          },
+          "409": {
+            "description": "IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST (same key or intent_id, different request; nothing written), IDEMPOTENCY_OUTCOME_INDETERMINATE (an earlier attempt has no recorded outcome; read the resource before using a new key), or a domain conflict named by its code"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Open an external transfer request (a request grants no access)",
+        "tags": [
+          "Learner membership"
+        ],
+        "x-brightpath-capabilities": [
+          "transfer.out.issue",
+          "transfer.in.admit"
+        ],
+        "x-brightpath-effect": "ZERO_OR_ONE",
+        "x-brightpath-operation": "TRANSFER_OPEN"
+      },
+      "get": {
+        "operationId": "TransfersController_list",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "Id of the last row of the previous page",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "state",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "requested",
+                "source_approved",
+                "source_refused",
+                "staged",
+                "reconciliation_open",
+                "destination_accepted",
+                "destination_rejected",
+                "packet_issued",
+                "handed_over",
+                "source_closed",
+                "destination_failed",
+                "completed",
+                "compensated"
+              ]
+            }
+          },
+          {
+            "name": "direction",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "out",
+                "in"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "data, next_cursor and complete",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LearnerMembershipTransferPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "PROGRESSION.CAPABILITY.NOT_GRANTED, PROGRESSION.DECIDER.CONFLICT or PROGRESSION.APPEAL.SAME_REVIEWER"
+          },
+          "404": {
+            "description": "RELEASE.OPERATION.DISABLED when the release profile does not admit the operation; otherwise PROGRESSION.RESOURCE.NOT_FOUND, identical for an absent and an out-of-scope id"
+          },
+          "409": {
+            "description": "TRANSFER.STAGE.NOT_ALLOWED, PROGRESSION.TRANSITION.CONFLICT or an idempotency conflict"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Keyset page of transfer sagas at the caller leaf (limit <= 100)",
+        "tags": [
+          "Learner membership"
+        ],
+        "x-brightpath-capabilities": [
+          "transfer.in.admit",
+          "transfer.out.issue"
+        ],
+        "x-brightpath-effect": "NONE",
+        "x-brightpath-operation": "TRANSFER_LIST"
+      }
+    },
+    "/api/v1/transfers/{id}/source-decision": {
+      "post": {
+        "operationId": "TransfersController_sourceDecision",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Client-generated key (8 to 128 URL-safe characters) bound to this operation, the caller and the request content. Send the same key with the same body to retry.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LearnerMembershipTransferDecisionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The saga after the stage",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LearnerMembershipTransferSagaDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "PROGRESSION.CAPABILITY.NOT_GRANTED, PROGRESSION.DECIDER.CONFLICT or PROGRESSION.APPEAL.SAME_REVIEWER"
+          },
+          "404": {
+            "description": "RELEASE.OPERATION.DISABLED when the release profile does not admit the operation; otherwise PROGRESSION.RESOURCE.NOT_FOUND, identical for an absent and an out-of-scope id"
+          },
+          "409": {
+            "description": "IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST (same key or intent_id, different request; nothing written), IDEMPOTENCY_OUTCOME_INDETERMINATE (an earlier attempt has no recorded outcome; read the resource before using a new key), or a domain conflict named by its code"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record the source-side decision stage",
+        "tags": [
+          "Learner membership"
+        ],
+        "x-brightpath-capabilities": [
+          "transfer.out.issue",
+          "transfer.in.admit"
+        ],
+        "x-brightpath-effect": "ZERO_OR_ONE",
+        "x-brightpath-operation": "TRANSFER_SOURCE_DECISION"
+      }
+    },
+    "/api/v1/transfers/{id}/destination-decision": {
+      "post": {
+        "operationId": "TransfersController_destinationDecision",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Client-generated key (8 to 128 URL-safe characters) bound to this operation, the caller and the request content. Send the same key with the same body to retry.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LearnerMembershipTransferDecisionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The saga after the stage",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LearnerMembershipTransferSagaDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "PROGRESSION.CAPABILITY.NOT_GRANTED, PROGRESSION.DECIDER.CONFLICT or PROGRESSION.APPEAL.SAME_REVIEWER"
+          },
+          "404": {
+            "description": "RELEASE.OPERATION.DISABLED when the release profile does not admit the operation; otherwise PROGRESSION.RESOURCE.NOT_FOUND, identical for an absent and an out-of-scope id"
+          },
+          "409": {
+            "description": "IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST (same key or intent_id, different request; nothing written), IDEMPOTENCY_OUTCOME_INDETERMINATE (an earlier attempt has no recorded outcome; read the resource before using a new key), or a domain conflict named by its code"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record the destination-side decision stage",
+        "tags": [
+          "Learner membership"
+        ],
+        "x-brightpath-capabilities": [
+          "transfer.out.issue",
+          "transfer.in.admit"
+        ],
+        "x-brightpath-effect": "ZERO_OR_ONE",
+        "x-brightpath-operation": "TRANSFER_DESTINATION_DECISION"
+      }
+    },
     "/api/v1/transfers/{id}/handover": {
       "post": {
         "operationId": "TransfersController_handover",
@@ -143564,6 +143326,86 @@
         ],
         "x-brightpath-effect": "ZERO_OR_ONE",
         "x-brightpath-operation": "TRANSFER_COMPENSATE"
+      }
+    },
+    "/api/v1/transfers/{id}": {
+      "get": {
+        "operationId": "TransfersController_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Saga state and stage history",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LearnerMembershipTransferDetailDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "PROGRESSION.CAPABILITY.NOT_GRANTED, PROGRESSION.DECIDER.CONFLICT or PROGRESSION.APPEAL.SAME_REVIEWER"
+          },
+          "404": {
+            "description": "RELEASE.OPERATION.DISABLED when the release profile does not admit the operation; otherwise PROGRESSION.RESOURCE.NOT_FOUND, identical for an absent and an out-of-scope id"
+          },
+          "409": {
+            "description": "TRANSFER.STAGE.NOT_ALLOWED, PROGRESSION.TRANSITION.CONFLICT or an idempotency conflict"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "One saga with its stages (no learner profile, no staged packet)",
+        "tags": [
+          "Learner membership"
+        ],
+        "x-brightpath-capabilities": [
+          "transfer.in.admit",
+          "transfer.out.issue"
+        ],
+        "x-brightpath-effect": "NONE",
+        "x-brightpath-operation": "TRANSFER_READ"
       }
     },
     "/api/v1/university/faculties/{id}/versions": {
@@ -150817,13 +150659,21 @@
     },
     "/api/v1/privacy/rights-cases": {
       "post": {
-        "operationId": "RightsCasesController_open",
+        "operationId": "LocalePolicyRightsController_open",
         "parameters": [
+          {
+            "name": "idempotency-key",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          },
           {
             "name": "Idempotency-Key",
             "in": "header",
-            "description": "Required on every mutation; same key with a different payload is 409",
-            "required": true,
+            "description": "Equals intent_id",
+            "required": false,
             "schema": {
               "type": "string"
             }
@@ -150834,7 +150684,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/PrivacyOpenRightsCaseDto"
+                "$ref": "#/components/schemas/LocalePolicyOpenRightsCaseDto"
               }
             }
           }
@@ -150858,7 +150708,7 @@
                       ]
                     },
                     "data": {
-                      "$ref": "#/components/schemas/PrivacyRightsIntakeAcknowledgementDto"
+                      "$ref": "#/components/schemas/LocalePolicyRightsReceiptDto"
                     },
                     "message": {
                       "type": "string"
@@ -150872,16 +150722,27 @@
               }
             }
           },
-          "409": {
-            "description": "IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST"
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "RELEASE.OPERATION.DISABLED, or case not visible (identical body)"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
           }
         },
-        "summary": "Record an identity-opaque rights request (one case per subject and type)",
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Open or reconcile one identity-opaque rights case (neutral receipt)",
         "tags": [
-          "privacy"
+          "Locale Policy"
         ]
       },
       "get": {
@@ -150957,7 +150818,7 @@
     },
     "/api/v1/privacy/rights-cases/{id}": {
       "get": {
-        "operationId": "RightsCasesController_get",
+        "operationId": "LocalePolicyRightsController_read",
         "parameters": [
           {
             "name": "id",
@@ -150966,22 +150827,71 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "organization_id",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
           }
         ],
         "responses": {
           "200": {
-            "description": "The case"
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LocalePolicyRightsCaseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
           },
           "404": {
-            "description": "RIGHTS.SUBJECT.UNRESOLVED"
+            "description": "RELEASE.OPERATION.DISABLED, or case not visible (identical body)"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
           }
         },
-        "summary": "Read one rights case with its work items and receipt",
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Case receipt per copy for the school privacy contact (audited)",
         "tags": [
-          "privacy"
+          "Locale Policy"
         ]
       }
     },
@@ -168977,164 +168887,6 @@
         ]
       }
     },
-    "/api/v1/lms/forums": {
-      "post": {
-        "operationId": "LmsForumLifecycleController_create",
-        "parameters": [
-          {
-            "name": "Idempotency-Key",
-            "in": "header",
-            "description": "Replay key; the body intent_id is the durable effect key",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/LmsForumCreateDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "data"
-                  ],
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "enum": [
-                        true
-                      ]
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/LmsForumLifecycleViewDto"
-                    },
-                    "message": {
-                      "type": "string"
-                    },
-                    "meta": {
-                      "$ref": "#/components/schemas/BrightPathResponseMeta"
-                    }
-                  },
-                  "x-brightpath-response-envelope": true
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "LMS.FORUM.ANCHOR_INVALID"
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Create a draft forum on exactly one anchor",
-        "tags": [
-          "LMS"
-        ]
-      },
-      "get": {
-        "operationId": "LmsForumLifecycleController_list",
-        "parameters": [
-          {
-            "name": "limit",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "minimum": 1,
-              "maximum": 100,
-              "default": 25,
-              "type": "number"
-            }
-          },
-          {
-            "name": "cursor",
-            "required": false,
-            "in": "query",
-            "description": "Opaque cursor from a prior page",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "data"
-                  ],
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "enum": [
-                        true
-                      ]
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/LmsForumListPageDto"
-                    },
-                    "message": {
-                      "type": "string"
-                    },
-                    "meta": {
-                      "$ref": "#/components/schemas/BrightPathResponseMeta"
-                    }
-                  },
-                  "x-brightpath-response-envelope": true
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "List active forums (plus own/reviewable drafts)",
-        "tags": [
-          "LMS"
-        ]
-      }
-    },
     "/api/v1/lms/forums/{forumId}/posts": {
       "post": {
         "operationId": "LmsForumsController_createPost",
@@ -170233,199 +169985,6 @@
         ]
       }
     },
-    "/api/v1/lms/forums/{forumId}/topics": {
-      "post": {
-        "operationId": "LmsForumTopicController_createTopic",
-        "parameters": [
-          {
-            "name": "forumId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          },
-          {
-            "name": "Idempotency-Key",
-            "in": "header",
-            "description": "Replay key; the body intent_id is the durable effect key",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/LmsForumTopicCreateDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "data"
-                  ],
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "enum": [
-                        true
-                      ]
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/LmsForumTopicStateDto"
-                    },
-                    "message": {
-                      "type": "string"
-                    },
-                    "meta": {
-                      "$ref": "#/components/schemas/BrightPathResponseMeta"
-                    }
-                  },
-                  "x-brightpath-response-envelope": true
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "LMS.RICH_TEXT.INVALID"
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "409": {
-            "description": "LMS.FORUM.NOT_ACTIVE"
-          },
-          "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Create a versioned rich-text topic in an active forum",
-        "tags": [
-          "LMS"
-        ]
-      },
-      "get": {
-        "operationId": "LmsDiscussionTopicsController_topics",
-        "parameters": [
-          {
-            "name": "forumId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          },
-          {
-            "name": "limit",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "minimum": 1,
-              "maximum": 100,
-              "default": 25,
-              "type": "number"
-            }
-          },
-          {
-            "name": "after_created_at",
-            "required": false,
-            "in": "query",
-            "description": "Keyset cursor: created_at of the last row of the previous page.",
-            "schema": {
-              "format": "date-time",
-              "type": "string"
-            }
-          },
-          {
-            "name": "after_id",
-            "required": false,
-            "in": "query",
-            "description": "Keyset cursor: id of the last row of the previous page.",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "One keyset page (default 25, at most 100 rows)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "data"
-                  ],
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "enum": [
-                        true
-                      ]
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/LmsDiscussionTopicPageDto"
-                    },
-                    "message": {
-                      "type": "string"
-                    },
-                    "meta": {
-                      "$ref": "#/components/schemas/BrightPathResponseMeta"
-                    }
-                  },
-                  "x-brightpath-response-envelope": true
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Read capability not held"
-          },
-          "404": {
-            "description": "Forum not found or not in the caller’s audience"
-          },
-          "503": {
-            "description": "Release authority unavailable (disabled operation)"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "List topics of one forum (drafts only to their author; withheld content omitted)",
-        "tags": [
-          "LMS Discussion"
-        ]
-      }
-    },
     "/api/v1/lms/topics/{id}/publish": {
       "post": {
         "operationId": "LmsDiscussionThreadController_publish",
@@ -170470,55 +170029,6 @@
           }
         ],
         "summary": "Publish a topic draft to the current audience",
-        "tags": [
-          "LMS Discussion"
-        ]
-      }
-    },
-    "/api/v1/lms/topics/{id}/replies": {
-      "post": {
-        "operationId": "LmsDiscussionThreadController_reply",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/LmsDiscussionReplyDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Reply receipt"
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Reply in a thread (idempotent receipt)",
         "tags": [
           "LMS Discussion"
         ]
@@ -170916,6 +170426,199 @@
         ]
       }
     },
+    "/api/v1/lms/forums/{forumId}/topics": {
+      "get": {
+        "operationId": "LmsDiscussionTopicsController_topics",
+        "parameters": [
+          {
+            "name": "forumId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "after_created_at",
+            "required": false,
+            "in": "query",
+            "description": "Keyset cursor: created_at of the last row of the previous page.",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "name": "after_id",
+            "required": false,
+            "in": "query",
+            "description": "Keyset cursor: id of the last row of the previous page.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One keyset page (default 25, at most 100 rows)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LmsDiscussionTopicPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Read capability not held"
+          },
+          "404": {
+            "description": "Forum not found or not in the caller’s audience"
+          },
+          "503": {
+            "description": "Release authority unavailable (disabled operation)"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List topics of one forum (drafts only to their author; withheld content omitted)",
+        "tags": [
+          "LMS Discussion"
+        ]
+      },
+      "post": {
+        "operationId": "LmsForumTopicController_createTopic",
+        "parameters": [
+          {
+            "name": "forumId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Replay key; the body intent_id is the durable effect key",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LmsForumTopicCreateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LmsForumTopicStateDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "LMS.RICH_TEXT.INVALID"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "LMS.FORUM.NOT_ACTIVE"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Create a versioned rich-text topic in an active forum",
+        "tags": [
+          "LMS"
+        ]
+      }
+    },
     "/api/v1/lms/courses/{id}/prerequisites": {
       "put": {
         "operationId": "LmsUnlockingController_saveGraph",
@@ -171289,6 +170992,164 @@
         "summary": "Retained override history, newest first (keyset-paginated)",
         "tags": [
           "LMS Unlocking"
+        ]
+      }
+    },
+    "/api/v1/lms/forums": {
+      "post": {
+        "operationId": "LmsForumLifecycleController_create",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Replay key; the body intent_id is the durable effect key",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LmsForumCreateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LmsForumLifecycleViewDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "LMS.FORUM.ANCHOR_INVALID"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Create a draft forum on exactly one anchor",
+        "tags": [
+          "LMS"
+        ]
+      },
+      "get": {
+        "operationId": "LmsForumLifecycleController_list",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "Opaque cursor from a prior page",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LmsForumListPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List active forums (plus own/reviewable drafts)",
+        "tags": [
+          "LMS"
         ]
       }
     },
@@ -172185,96 +172046,6 @@
           }
         ],
         "summary": "Unpin a topic",
-        "tags": [
-          "LMS"
-        ]
-      }
-    },
-    "/api/v1/lms/topics/{topicId}/lock": {
-      "post": {
-        "operationId": "LmsForumTopicModerationController_lock",
-        "parameters": [
-          {
-            "name": "topicId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          },
-          {
-            "name": "Idempotency-Key",
-            "in": "header",
-            "description": "Replay key; the body intent_id is the durable effect key",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/LmsForumContributionTransitionDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "data"
-                  ],
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "enum": [
-                        true
-                      ]
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/LmsForumTopicStateDto"
-                    },
-                    "message": {
-                      "type": "string"
-                    },
-                    "meta": {
-                      "$ref": "#/components/schemas/BrightPathResponseMeta"
-                    }
-                  },
-                  "x-brightpath-response-envelope": true
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "AUTH.CAPABILITY.REQUIRED"
-          },
-          "409": {
-            "description": "LMS.TOPIC.TRANSITION_INVALID, LMS.FORUM.VERSION_CONFLICT or IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST"
-          },
-          "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Lock a topic to new replies",
         "tags": [
           "LMS"
         ]
@@ -174531,77 +174302,6 @@
         ]
       }
     },
-    "/api/v1/files/reservations": {
-      "post": {
-        "operationId": "ApiFileIssuanceController_reserve",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/FileIssuanceReserveDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "data"
-                  ],
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "enum": [
-                        true
-                      ]
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/FileIssuanceReservationResponseDto"
-                    },
-                    "message": {
-                      "type": "string"
-                    },
-                    "meta": {
-                      "$ref": "#/components/schemas/BrightPathResponseMeta"
-                    }
-                  },
-                  "x-brightpath-response-envelope": true
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Capability not granted"
-          },
-          "404": {
-            "description": "RELEASE.OPERATION.DISABLED or not found"
-          },
-          "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Reserve an upload (opaque server-chosen address)",
-        "tags": [
-          "Files lifecycle"
-        ]
-      }
-    },
     "/api/v1/files/reservations/{ref}/reacquire": {
       "post": {
         "description": "Revalidates caller, purpose, scope, object and offset; answers a fresh capability or a typed denial.",
@@ -174693,54 +174393,16 @@
         ]
       }
     },
-    "/api/v1/files/reservations/{ref}/confirm": {
+    "/api/v1/files/reservations": {
       "post": {
-        "description": "Verifies exact bytes, SHA-256 and signature. The only resulting state is QUARANTINED; never scans or attaches.",
-        "operationId": "FileLifecycleController_confirm",
-        "parameters": [
-          {
-            "name": "ref",
-            "required": true,
-            "in": "path",
-            "description": "Opaque reservation reference",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "Idempotency-Key",
-            "in": "header",
-            "description": "Bound to this operation, caller and body (FR-016)",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "X-Sync-User-ID",
-            "in": "header",
-            "description": "Original durable-queue owner. When supplied, it must match the authenticated JWT subject.",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "X-Tenant-ID",
-            "in": "header",
-            "description": "Original durable-queue tenant. When supplied, it must match the authenticated JWT tenant.",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
+        "operationId": "ApiFileIssuanceController_reserve",
+        "parameters": [],
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/DurableProcessConfirmFileDto"
+                "$ref": "#/components/schemas/FileIssuanceReserveDto"
               }
             }
           }
@@ -174764,7 +174426,7 @@
                       ]
                     },
                     "data": {
-                      "$ref": "#/components/schemas/DurableProcessConfirmFileResponseDto"
+                      "$ref": "#/components/schemas/FileIssuanceReservationResponseDto"
                     },
                     "message": {
                       "type": "string"
@@ -174782,16 +174444,10 @@
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Sync replay owner or tenant does not match the JWT context (SYNC.USER_CONTEXT.MISMATCH or SYNC.TENANT_CONTEXT.MISMATCH)"
+            "description": "Capability not granted"
           },
           "404": {
-            "description": "FILE.NOT_FOUND, or RELEASE.OPERATION.DISABLED while OWNER-FILE-001 holds (FR-018)."
-          },
-          "409": {
-            "description": "FILE.DIGEST.CONFLICT or FILE.RESERVATION.INVALID"
-          },
-          "429": {
-            "description": "Rate limited; see Retry-After"
+            "description": "RELEASE.OPERATION.DISABLED or not found"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -174802,9 +174458,9 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Confirm stored bytes into quarantine (FR-009)",
+        "summary": "Reserve an upload (opaque server-chosen address)",
         "tags": [
-          "Files"
+          "Files lifecycle"
         ]
       }
     },
@@ -174816,6 +174472,111 @@
             "name": "id",
             "required": true,
             "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Bound to this operation, caller and body (FR-016)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FileIssuanceConfirmDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/FileIssuanceLifecycleResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Capability not granted"
+          },
+          "404": {
+            "description": "RELEASE.OPERATION.DISABLED or not found"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Confirm the exact transferred object into QUARANTINED",
+        "tags": [
+          "Files lifecycle"
+        ]
+      }
+    },
+    "/api/v1/files/{id}/promote": {
+      "post": {
+        "operationId": "ApiFileIssuanceController_promote",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
             "schema": {
               "type": "string"
             }
@@ -174882,92 +174643,9 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Confirm the exact transferred object into QUARANTINED",
+        "summary": "Promote the verified version to the immutable destination",
         "tags": [
           "Files lifecycle"
-        ]
-      }
-    },
-    "/api/v1/files/{id}/promote": {
-      "post": {
-        "operationId": "FileLifecycleController_promote",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          },
-          {
-            "name": "idempotency-key",
-            "in": "header",
-            "description": "Client-generated key, 8-128 characters of letters, digits, \"_\" or \"-\". A retry with the same key and body replays the first response.",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "data"
-                  ],
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "enum": [
-                        true
-                      ]
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/FileLifecycleTransitionResponseDto"
-                    },
-                    "message": {
-                      "type": "string"
-                    },
-                    "meta": {
-                      "$ref": "#/components/schemas/BrightPathResponseMeta"
-                    }
-                  },
-                  "x-brightpath-response-envelope": true
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "404": {
-            "description": "FILE.NOT_FOUND or RELEASE.OPERATION.DISABLED"
-          },
-          "409": {
-            "description": "FILE.LIFECYCLE.NOT_USABLE"
-          },
-          "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Scan a quarantined file and promote it to USABLE or REJECTED",
-        "tags": [
-          "Files"
         ]
       }
     },
@@ -175053,21 +174731,27 @@
     },
     "/api/v1/files/{id}/attach": {
       "post": {
-        "operationId": "FileLifecycleController_attach",
+        "operationId": "ApiFileIssuanceController_attach",
         "parameters": [
           {
             "name": "id",
             "required": true,
             "in": "path",
             "schema": {
-              "format": "uuid",
               "type": "string"
             }
           },
           {
             "name": "idempotency-key",
+            "required": true,
             "in": "header",
-            "description": "Client-generated key, 8-128 characters of letters, digits, \"_\" or \"-\". A retry with the same key and body replays the first response.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
             "required": true,
             "schema": {
               "type": "string"
@@ -175079,7 +174763,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/FileLifecycleAttachDto"
+                "$ref": "#/components/schemas/FileIssuanceAttachDto"
               }
             }
           }
@@ -175103,7 +174787,7 @@
                       ]
                     },
                     "data": {
-                      "$ref": "#/components/schemas/FileLifecycleAttachResponseDto"
+                      "$ref": "#/components/schemas/FileIssuanceLifecycleResponseDto"
                     },
                     "message": {
                       "type": "string"
@@ -175121,10 +174805,10 @@
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden"
+            "description": "Capability not granted"
           },
           "404": {
-            "description": "FILE.NOT_FOUND or RELEASE.OPERATION.DISABLED"
+            "description": "RELEASE.OPERATION.DISABLED or not found"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -175135,9 +174819,9 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Attach a USABLE file to an entity",
+        "summary": "Attach the exact USABLE object to one record",
         "tags": [
-          "Files"
+          "Files lifecycle"
         ]
       }
     },
@@ -175223,65 +174907,42 @@
     },
     "/api/v1/files/{id}/content": {
       "get": {
-        "description": "Only USABLE/ATTACHED files stream. Current authority is re-checked before the first byte and at every declared boundary; on revocation the stream stops before the next chunk. Delivered bytes are not recalled. Responses are private, no-store, nosniff and attachment disposition.",
-        "operationId": "FilesProxyController_content",
+        "operationId": "FileLifecycleReadController_content",
         "parameters": [
           {
             "name": "id",
             "required": true,
             "in": "path",
-            "description": "File UUID",
             "schema": {
               "type": "string"
             }
           },
           {
-            "name": "Range",
-            "in": "header",
-            "description": "One byte range, e.g. bytes=0-1023",
-            "required": false,
+            "name": "organization_id",
+            "required": true,
+            "in": "query",
+            "description": "Operational school leaf",
             "schema": {
+              "format": "uuid",
               "type": "string"
             }
           }
         ],
         "responses": {
           "200": {
-            "description": "Whole object",
-            "content": {
-              "application/octet-stream": {
-                "schema": {
-                  "type": "string",
-                  "format": "binary"
-                }
-              }
-            }
-          },
-          "206": {
-            "description": "Requested byte range",
-            "content": {
-              "application/octet-stream": {
-                "schema": {
-                  "type": "string",
-                  "format": "binary"
-                }
-              }
-            }
+            "description": "Bytes byte-identical to the verified digest"
           },
           "401": {
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden or authority changed before the first byte"
+            "description": "Forbidden"
           },
           "404": {
-            "description": "File not found, out of scope or not servable"
-          },
-          "416": {
-            "description": "Range not satisfiable"
+            "description": "RELEASE.OPERATION.DISABLED or not found"
           },
           "503": {
-            "description": "Proxy reads not enabled by the release profile"
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
           }
         },
         "security": [
@@ -175289,9 +174950,9 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Stream file bytes through the revalidating proxy",
+        "summary": "Read the promoted immutable bytes (proxied, revalidated)",
         "tags": [
-          "Files"
+          "Files lifecycle"
         ]
       }
     },
@@ -224678,262 +224339,6 @@
           "requested_at"
         ]
       },
-      "RecordBoundariesTransferCreateRequestDto": {
-        "type": "object",
-        "properties": {
-          "organization_id": {
-            "type": "string",
-            "description": "Source leaf school (organization) the learner belongs to",
-            "format": "uuid"
-          },
-          "destination_organization_id": {
-            "type": "string",
-            "description": "Destination sibling leaf school (organization)",
-            "format": "uuid"
-          },
-          "learner_id": {
-            "type": "string",
-            "description": "Learner (student) id at the source school",
-            "format": "uuid"
-          },
-          "effective_date": {
-            "type": "string",
-            "description": "Requested effective date (school-local calendar date)",
-            "example": "2027-01-11"
-          },
-          "intent_id": {
-            "type": "string",
-            "description": "Client intent id. A retry with the same intent returns the same transfer with no second request.",
-            "format": "uuid"
-          }
-        },
-        "required": [
-          "organization_id",
-          "destination_organization_id",
-          "learner_id",
-          "effective_date",
-          "intent_id"
-        ]
-      },
-      "RecordBoundariesTransferSourceViewResponseDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "learner_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "source_organization_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "destination_organization_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "effective_date": {
-            "type": "string",
-            "example": "2027-01-11"
-          },
-          "state": {
-            "type": "string",
-            "enum": [
-              "requested",
-              "source_approved",
-              "source_refused",
-              "destination_accepted",
-              "destination_refused"
-            ]
-          },
-          "source_decision": {
-            "type": "string",
-            "enum": [
-              "approve",
-              "refuse"
-            ],
-            "nullable": true
-          },
-          "destination_decision": {
-            "type": "string",
-            "enum": [
-              "accept",
-              "refuse"
-            ],
-            "nullable": true
-          },
-          "requested_by": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "source_decided_by": {
-            "type": "string",
-            "format": "uuid",
-            "nullable": true
-          },
-          "source_decided_at": {
-            "type": "string",
-            "format": "date-time",
-            "nullable": true
-          },
-          "source_reason": {
-            "type": "string",
-            "nullable": true
-          },
-          "destination_decided_at": {
-            "type": "string",
-            "format": "date-time",
-            "nullable": true
-          },
-          "created_at": {
-            "type": "string",
-            "format": "date-time"
-          }
-        },
-        "required": [
-          "id",
-          "learner_id",
-          "source_organization_id",
-          "destination_organization_id",
-          "effective_date",
-          "state",
-          "source_decision",
-          "destination_decision",
-          "requested_by",
-          "created_at"
-        ]
-      },
-      "RecordBoundariesTransferSourceDecisionDto": {
-        "type": "object",
-        "properties": {
-          "decision": {
-            "type": "string",
-            "enum": [
-              "approve",
-              "refuse"
-            ]
-          },
-          "reason": {
-            "type": "string",
-            "description": "Reason kept at the source school only; it never crosses to the destination",
-            "maxLength": 500,
-            "nullable": true
-          },
-          "intent_id": {
-            "type": "string",
-            "description": "Client intent id; a retry with the same intent returns the same decision",
-            "format": "uuid"
-          }
-        },
-        "required": [
-          "decision",
-          "intent_id"
-        ]
-      },
-      "RecordBoundariesTransferDestinationDecisionDto": {
-        "type": "object",
-        "properties": {
-          "decision": {
-            "type": "string",
-            "enum": [
-              "accept",
-              "refuse"
-            ]
-          },
-          "reason": {
-            "type": "string",
-            "description": "Reason kept at the destination school",
-            "maxLength": 500,
-            "nullable": true
-          },
-          "intent_id": {
-            "type": "string",
-            "description": "Client intent id; a retry with the same intent returns the same decision",
-            "format": "uuid"
-          }
-        },
-        "required": [
-          "decision",
-          "intent_id"
-        ]
-      },
-      "RecordBoundariesTransferDestinationViewResponseDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "learner_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "source_organization_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "destination_organization_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "effective_date": {
-            "type": "string",
-            "example": "2027-01-11"
-          },
-          "state": {
-            "type": "string",
-            "enum": [
-              "requested",
-              "source_approved",
-              "source_refused",
-              "destination_accepted",
-              "destination_refused"
-            ]
-          },
-          "source_decision": {
-            "type": "string",
-            "enum": [
-              "approve",
-              "refuse"
-            ],
-            "nullable": true
-          },
-          "destination_decision": {
-            "type": "string",
-            "enum": [
-              "accept",
-              "refuse"
-            ],
-            "nullable": true
-          },
-          "destination_decided_by": {
-            "type": "string",
-            "format": "uuid",
-            "nullable": true
-          },
-          "destination_decided_at": {
-            "type": "string",
-            "format": "date-time",
-            "nullable": true
-          },
-          "destination_reason": {
-            "type": "string",
-            "nullable": true
-          }
-        },
-        "required": [
-          "id",
-          "learner_id",
-          "source_organization_id",
-          "destination_organization_id",
-          "effective_date",
-          "state",
-          "source_decision",
-          "destination_decision"
-        ]
-      },
       "RecordBoundariesIssueReportCardDto": {
         "type": "object",
         "properties": {
@@ -248918,81 +248323,6 @@
           "outcome"
         ]
       },
-      "AlumniEventOpsIntentDto": {
-        "type": "object",
-        "properties": {
-          "intent_id": {
-            "type": "string",
-            "description": "Logical mutation id (replay returns the committed fact)"
-          },
-          "organization_id": {
-            "type": "string",
-            "description": "Leaf school (ADR-006)",
-            "format": "uuid"
-          }
-        },
-        "required": [
-          "intent_id",
-          "organization_id"
-        ]
-      },
-      "AlumniEventOpsPublicationResponseDto": {
-        "type": "object",
-        "properties": {
-          "publication_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "event_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "event_version": {
-            "type": "number",
-            "minimum": 1
-          },
-          "state": {
-            "type": "string",
-            "enum": [
-              "PUBLISHED",
-              "SUPERSEDED"
-            ]
-          },
-          "audience_size": {
-            "type": "number",
-            "description": "Server-derived recipients queued for invitation",
-            "minimum": 0
-          },
-          "capacity": {
-            "type": "number",
-            "description": "Registration capacity from the approved event version",
-            "minimum": 1
-          },
-          "window_start": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "window_end": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "published_at": {
-            "type": "string",
-            "format": "date-time"
-          }
-        },
-        "required": [
-          "publication_id",
-          "event_id",
-          "event_version",
-          "state",
-          "audience_size",
-          "capacity",
-          "window_start",
-          "window_end",
-          "published_at"
-        ]
-      },
       "AlumniEventOpsDispatchDto": {
         "type": "object",
         "properties": {
@@ -249072,7 +248402,7 @@
           "denial_code"
         ]
       },
-      "AlumniEventOpsCheckInDto": {
+      "AlumniEventOpsCheckInCorrectionDto": {
         "type": "object",
         "properties": {
           "intent_id": {
@@ -249084,29 +248414,22 @@
             "description": "Leaf school (ADR-006)",
             "format": "uuid"
           },
-          "event_version": {
-            "type": "number",
-            "maximum": 2147483647,
-            "description": "Event version the operator is working",
-            "minimum": 1
-          },
-          "participant_id": {
-            "type": "string",
-            "description": "Registration (participant) checked in",
-            "format": "uuid"
-          },
           "occurred_at": {
             "type": "string",
-            "description": "When the participant was observed (UTC)",
+            "description": "Corrected observation instant (UTC)",
             "format": "date-time"
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why the evidence is corrected",
+            "maxLength": 500
           }
         },
         "required": [
           "intent_id",
           "organization_id",
-          "event_version",
-          "participant_id",
-          "occurred_at"
+          "occurred_at",
+          "reason"
         ]
       },
       "AlumniEventOpsDisclosurePermissionsDto": {
@@ -249181,148 +248504,6 @@
           "occurred_at",
           "corrects_id",
           "reassessment_required",
-          "derived_permissions"
-        ]
-      },
-      "AlumniEventOpsCheckInCorrectionDto": {
-        "type": "object",
-        "properties": {
-          "intent_id": {
-            "type": "string",
-            "description": "Logical mutation id (replay returns the committed fact)"
-          },
-          "organization_id": {
-            "type": "string",
-            "description": "Leaf school (ADR-006)",
-            "format": "uuid"
-          },
-          "occurred_at": {
-            "type": "string",
-            "description": "Corrected observation instant (UTC)",
-            "format": "date-time"
-          },
-          "reason": {
-            "type": "string",
-            "description": "Why the evidence is corrected",
-            "maxLength": 500
-          }
-        },
-        "required": [
-          "intent_id",
-          "organization_id",
-          "occurred_at",
-          "reason"
-        ]
-      },
-      "AlumniEventOpsAttendanceDto": {
-        "type": "object",
-        "properties": {
-          "intent_id": {
-            "type": "string",
-            "description": "Logical mutation id (replay returns the committed fact)"
-          },
-          "organization_id": {
-            "type": "string",
-            "description": "Leaf school (ADR-006)",
-            "format": "uuid"
-          },
-          "event_version": {
-            "type": "number",
-            "maximum": 2147483647,
-            "minimum": 1
-          },
-          "participant_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "check_in_id": {
-            "type": "string",
-            "description": "Check-in evidence the decision rests on",
-            "format": "uuid"
-          },
-          "outcome": {
-            "type": "string",
-            "enum": [
-              "PRESENT",
-              "ABSENT"
-            ]
-          },
-          "reason": {
-            "type": "string",
-            "maxLength": 500
-          },
-          "expected_version": {
-            "type": "number",
-            "maximum": 2147483647,
-            "description": "Current decision version for compare-and-set (0 when none)",
-            "minimum": 0
-          }
-        },
-        "required": [
-          "intent_id",
-          "organization_id",
-          "event_version",
-          "participant_id",
-          "check_in_id",
-          "outcome",
-          "reason",
-          "expected_version"
-        ]
-      },
-      "AlumniEventOpsAttendanceResponseDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "event_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "event_version": {
-            "type": "number",
-            "minimum": 1
-          },
-          "check_in_id": {
-            "type": "string",
-            "format": "uuid",
-            "description": "Check-in evidence the decision rests on"
-          },
-          "outcome": {
-            "type": "string",
-            "enum": [
-              "PRESENT",
-              "ABSENT"
-            ]
-          },
-          "reason": {
-            "type": "string",
-            "maxLength": 500
-          },
-          "version": {
-            "type": "number",
-            "minimum": 1,
-            "description": "Decision version (history retained as earlier versions)"
-          },
-          "supersedes_version": {
-            "type": "number",
-            "nullable": true,
-            "description": "Version this decision supersedes, if any"
-          },
-          "derived_permissions": {
-            "$ref": "#/components/schemas/AlumniEventOpsDisclosurePermissionsDto"
-          }
-        },
-        "required": [
-          "id",
-          "event_id",
-          "event_version",
-          "check_in_id",
-          "outcome",
-          "reason",
-          "version",
-          "supersedes_version",
           "derived_permissions"
         ]
       },
@@ -249615,6 +248796,24 @@
           "channel",
           "purpose_approval_id",
           "created_at"
+        ]
+      },
+      "AlumniEventOpsIntentDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Logical mutation id (replay returns the committed fact)"
+          },
+          "organization_id": {
+            "type": "string",
+            "description": "Leaf school (ADR-006)",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "intent_id",
+          "organization_id"
         ]
       },
       "AlumniEventThanksDispatchResponseDto": {
@@ -276494,71 +275693,6 @@
           "version"
         ]
       },
-      "LmsQuizJourneyAnswerDto": {
-        "type": "object",
-        "properties": {
-          "organization_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "sequence": {
-            "type": "number",
-            "minimum": 1,
-            "description": "Per-attempt save sequence; exactly last + 1"
-          },
-          "response": {
-            "type": "object",
-            "additionalProperties": true,
-            "description": "Answer payload"
-          },
-          "client_elapsed_ms": {
-            "type": "number",
-            "minimum": 0,
-            "description": "Client monotonic elapsed ms since start; evidence only, never authority"
-          }
-        },
-        "required": [
-          "organization_id",
-          "sequence",
-          "response"
-        ]
-      },
-      "LmsQuizJourneyAnswerAckDto": {
-        "type": "object",
-        "properties": {
-          "attempt_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "sequence": {
-            "type": "number"
-          },
-          "outcome": {
-            "type": "string",
-            "enum": [
-              "saved",
-              "replayed"
-            ]
-          },
-          "server_now": {
-            "type": "string"
-          },
-          "deadline_at": {
-            "type": "string"
-          },
-          "remaining_ms": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "attempt_id",
-          "sequence",
-          "outcome",
-          "server_now",
-          "deadline_at",
-          "remaining_ms"
-        ]
-      },
       "LmsQuizJourneySubmitDto": {
         "type": "object",
         "properties": {
@@ -298824,103 +297958,6 @@
           "decided_at"
         ]
       },
-      "LmsDiscussionForumCreateDto": {
-        "type": "object",
-        "properties": {
-          "title": {
-            "type": "string",
-            "maxLength": 500
-          },
-          "description": {
-            "type": "string",
-            "nullable": true,
-            "maxLength": 5000
-          },
-          "class_id": {
-            "type": "string",
-            "format": "uuid",
-            "description": "The class whose leaf school owns the forum."
-          },
-          "course_id": {
-            "type": "string",
-            "format": "uuid",
-            "nullable": true
-          },
-          "subject_id": {
-            "type": "string",
-            "format": "uuid",
-            "nullable": true
-          }
-        },
-        "required": [
-          "title",
-          "class_id"
-        ]
-      },
-      "LmsDiscussionForumViewDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "tenant_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "course_id": {
-            "type": "string",
-            "format": "uuid",
-            "nullable": true
-          },
-          "subject_id": {
-            "type": "string",
-            "format": "uuid",
-            "nullable": true
-          },
-          "class_id": {
-            "type": "string",
-            "format": "uuid",
-            "nullable": true
-          },
-          "title": {
-            "type": "string"
-          },
-          "description": {
-            "type": "string",
-            "nullable": true
-          },
-          "created_by": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "is_locked": {
-            "type": "boolean",
-            "description": "Legacy column, always false on create; the lock state is the lock transition."
-          },
-          "created_at": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "updated_at": {
-            "type": "string",
-            "format": "date-time"
-          }
-        },
-        "required": [
-          "id",
-          "tenant_id",
-          "course_id",
-          "subject_id",
-          "class_id",
-          "title",
-          "description",
-          "created_by",
-          "is_locked",
-          "created_at",
-          "updated_at"
-        ]
-      },
       "LmsDiscussionLegacyPostDto": {
         "type": "object",
         "properties": {
@@ -299528,25 +298565,6 @@
           "reason"
         ]
       },
-      "LmsDiscussionTopicDraftDto": {
-        "type": "object",
-        "properties": {
-          "intent_id": {
-            "type": "string",
-            "format": "uuid",
-            "description": "Durable intent id; a repeat returns the recorded result."
-          },
-          "body": {
-            "type": "string",
-            "maxLength": 20000,
-            "description": "Plain-text topic body."
-          }
-        },
-        "required": [
-          "intent_id",
-          "body"
-        ]
-      },
       "LmsDiscussionPublishDto": {
         "type": "object",
         "properties": {
@@ -299564,29 +298582,6 @@
         "required": [
           "intent_id",
           "base_version"
-        ]
-      },
-      "LmsDiscussionReplyDto": {
-        "type": "object",
-        "properties": {
-          "intent_id": {
-            "type": "string",
-            "format": "uuid",
-            "description": "Durable intent id; a repeat returns the recorded result."
-          },
-          "parent_id": {
-            "type": "string",
-            "format": "uuid",
-            "description": "Parent contribution; defaults to the topic root."
-          },
-          "body": {
-            "type": "string",
-            "maxLength": 5000
-          }
-        },
-        "required": [
-          "intent_id",
-          "body"
         ]
       },
       "LmsDiscussionCorrectDto": {
@@ -299935,108 +298930,6 @@
         },
         "required": [
           "intent_id"
-        ]
-      },
-      "LmsDiscussionForumItemDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "title": {
-            "type": "string",
-            "maxLength": 500
-          },
-          "description": {
-            "type": "string",
-            "nullable": true
-          },
-          "class_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "created_at": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "forum_locked": {
-            "type": "boolean",
-            "description": "Legacy forum-level lock flag (read-only). Thread locks are transitions; see the thread view."
-          },
-          "course_id": {
-            "type": "string",
-            "format": "uuid",
-            "nullable": true
-          },
-          "course_title": {
-            "type": "string",
-            "nullable": true,
-            "maxLength": 255
-          },
-          "viewer_capabilities": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "enum": [
-                "lms.discussion.topic.draft",
-                "lms.discussion.topic.publish",
-                "lms.discussion.reply",
-                "lms.discussion.read",
-                "lms.discussion.moderation.read",
-                "lms.discussion.report",
-                "lms.discussion.quarantine",
-                "lms.discussion.block",
-                "lms.discussion.escalate",
-                "lms.discussion.safeguarding.read",
-                "lms.discussion.correct",
-                "lms.discussion.appeal",
-                "lms.discussion.pin",
-                "lms.discussion.lock",
-                "lms.discussion.reopen",
-                "lms.discussion.endorse",
-                "lms.discussion.retention.execute",
-                "lms.unlocking.graph.write",
-                "lms.unlocking.state.read",
-                "lms.unlocking.override"
-              ]
-            }
-          }
-        },
-        "required": [
-          "id",
-          "title",
-          "description",
-          "class_id",
-          "created_at",
-          "forum_locked",
-          "course_id",
-          "course_title",
-          "viewer_capabilities"
-        ]
-      },
-      "LmsDiscussionForumPageDto": {
-        "type": "object",
-        "properties": {
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/LmsDiscussionForumItemDto"
-            }
-          },
-          "next_cursor": {
-            "nullable": true,
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/LmsDiscussionKeysetCursorDto"
-              }
-            ]
-          }
-        },
-        "required": [
-          "items",
-          "next_cursor"
         ]
       },
       "LmsDiscussionTopicItemDto": {
@@ -302548,54 +301441,23 @@
           "residual_exposure"
         ]
       },
-      "DurableProcessReserveFileDto": {
+      "DurableProcessReacquireFileDto": {
         "type": "object",
         "properties": {
-          "purpose": {
-            "type": "string",
-            "description": "Declared purpose; binds size and type policy",
-            "enum": [
-              "avatar",
-              "document",
-              "assignment",
-              "chat_attachment"
-            ],
-            "example": "document"
-          },
-          "scope_ref": {
-            "type": "string",
-            "description": "School (organization) the object is reserved in",
-            "format": "uuid"
-          },
-          "expected_bytes": {
+          "offset": {
             "type": "number",
-            "description": "Exact byte length the client will transfer",
-            "minimum": 1,
-            "maximum": 52428800,
-            "example": 204800
-          },
-          "content_type": {
-            "type": "string",
-            "description": "Declared content type",
-            "example": "application/pdf"
-          },
-          "checksum": {
-            "type": "string",
-            "description": "Lower-case hex SHA-256 of the exact bytes",
-            "pattern": "^[a-f0-9]{64}$"
+            "description": "Byte offset the client has durably acknowledged",
+            "minimum": 0,
+            "maximum": 52428800
           },
           "intent_id": {
             "type": "string",
-            "description": "Client intent id; a replay returns the same reservation",
+            "description": "Client intent id of this reacquisition (FR-016). Replay safety is the offset CAS; the capability is never cached.",
             "format": "uuid"
           }
         },
         "required": [
-          "purpose",
-          "scope_ref",
-          "expected_bytes",
-          "content_type",
-          "checksum",
+          "offset",
           "intent_id"
         ]
       },
@@ -302645,78 +301507,6 @@
           "expires_at"
         ]
       },
-      "DurableProcessReacquireFileDto": {
-        "type": "object",
-        "properties": {
-          "offset": {
-            "type": "number",
-            "description": "Byte offset the client has durably acknowledged",
-            "minimum": 0,
-            "maximum": 52428800
-          },
-          "intent_id": {
-            "type": "string",
-            "description": "Client intent id of this reacquisition (FR-016). Replay safety is the offset CAS; the capability is never cached.",
-            "format": "uuid"
-          }
-        },
-        "required": [
-          "offset",
-          "intent_id"
-        ]
-      },
-      "DurableProcessConfirmFileDto": {
-        "type": "object",
-        "properties": {
-          "bytes": {
-            "type": "number",
-            "description": "Exact byte length transferred",
-            "minimum": 1,
-            "maximum": 52428800
-          },
-          "checksum": {
-            "type": "string",
-            "description": "Lower-case hex SHA-256 of the transferred bytes",
-            "pattern": "^[a-f0-9]{64}$"
-          },
-          "intent_id": {
-            "type": "string",
-            "description": "Client intent id (FR-016). Bound with the Idempotency-Key to this operation, caller and body; a replay with a different body is refused.",
-            "format": "uuid"
-          }
-        },
-        "required": [
-          "bytes",
-          "checksum",
-          "intent_id"
-        ]
-      },
-      "DurableProcessConfirmFileResponseDto": {
-        "type": "object",
-        "properties": {
-          "file_id": {
-            "type": "string",
-            "description": "File object id",
-            "format": "uuid"
-          },
-          "state": {
-            "type": "string",
-            "description": "The only state confirmation can produce",
-            "enum": [
-              "QUARANTINED"
-            ]
-          },
-          "replayed": {
-            "type": "boolean",
-            "description": "True when this call replayed an earlier confirmation"
-          }
-        },
-        "required": [
-          "file_id",
-          "state",
-          "replayed"
-        ]
-      },
       "FileIssuanceReserveDto": {
         "type": "object",
         "properties": {
@@ -302747,6 +301537,11 @@
             "type": "number",
             "minimum": 1,
             "description": "Exact expected byte count"
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Stable client intent (FR-016 durable contract kept from the removed feature 15 reserve route)"
           }
         },
         "required": [
@@ -302754,7 +301549,8 @@
           "category",
           "file_name",
           "mime_type",
-          "size_bytes"
+          "size_bytes",
+          "intent_id"
         ]
       },
       "FileIssuanceReservationResponseDto": {
@@ -302779,17 +301575,23 @@
           "expiresAt"
         ]
       },
-      "FileIssuanceSchoolScopeDto": {
+      "FileIssuanceConfirmDto": {
         "type": "object",
         "properties": {
           "organization_id": {
             "type": "string",
             "format": "uuid",
             "description": "Operational school leaf"
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Stable client intent (FR-016)"
           }
         },
         "required": [
-          "organization_id"
+          "organization_id",
+          "intent_id"
         ]
       },
       "FileIssuanceLifecycleResponseDto": {
@@ -302837,6 +301639,19 @@
           "ageSeconds",
           "conflictId",
           "attached"
+        ]
+      },
+      "FileIssuanceSchoolScopeDto": {
+        "type": "object",
+        "properties": {
+          "organization_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Operational school leaf"
+          }
+        },
+        "required": [
+          "organization_id"
         ]
       },
       "FileIssuanceAttachDto": {
@@ -303006,45 +301821,6 @@
           "id",
           "lifecycle_state",
           "reason"
-        ]
-      },
-      "FileLifecycleAttachDto": {
-        "type": "object",
-        "properties": {
-          "entity_type": {
-            "type": "string",
-            "example": "student",
-            "pattern": "^[a-z][a-z_]{1,39}$"
-          },
-          "entity_id": {
-            "type": "string",
-            "format": "uuid"
-          }
-        },
-        "required": [
-          "entity_type",
-          "entity_id"
-        ]
-      },
-      "FileLifecycleAttachResponseDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "entity_type": {
-            "type": "string"
-          },
-          "entity_id": {
-            "type": "string",
-            "format": "uuid"
-          }
-        },
-        "required": [
-          "id",
-          "entity_type",
-          "entity_id"
         ]
       },
       "DurableProcessFileRecordRefDto": {
@@ -311664,73 +310440,6 @@
           "items",
           "next_cursor",
           "complete"
-        ]
-      },
-      "PrivacyOpenRightsCaseDto": {
-        "type": "object",
-        "properties": {
-          "intent_id": {
-            "type": "string",
-            "format": "uuid",
-            "description": "Client intent id; replay returns the same case"
-          },
-          "case_type": {
-            "type": "string",
-            "enum": [
-              "ACCESS",
-              "PORTABILITY",
-              "CORRECTION",
-              "RESTRICTION",
-              "OBJECTION",
-              "ERASURE"
-            ]
-          },
-          "intake_channel": {
-            "type": "string",
-            "enum": [
-              "SCHOOL_OFFICE",
-              "WRITTEN_LETTER",
-              "EMAIL",
-              "PHONE",
-              "ASSISTED_IN_PERSON"
-            ]
-          },
-          "claimed_subject": {
-            "type": "string",
-            "description": "The identifier the requester gave for the subject (email, admission number). Stored only as a digest.",
-            "minLength": 3,
-            "maxLength": 320
-          },
-          "organization_id": {
-            "type": "string",
-            "format": "uuid",
-            "description": "School leaf to file under; must be within the handler scope"
-          }
-        },
-        "required": [
-          "intent_id",
-          "case_type",
-          "intake_channel",
-          "claimed_subject"
-        ]
-      },
-      "PrivacyRightsIntakeAcknowledgementDto": {
-        "type": "object",
-        "properties": {
-          "caseRef": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "RECEIVED"
-            ]
-          }
-        },
-        "required": [
-          "caseRef",
-          "status"
         ]
       },
       "PrivacyVerifyRightsCaseDto": {

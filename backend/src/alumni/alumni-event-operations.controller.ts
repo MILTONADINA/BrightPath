@@ -23,7 +23,7 @@ import {
   ApiUnauthorizedResponse,
   ApiResponse,
 } from '@nestjs/swagger';
-import { Throttle } from '@nestjs/throttler';
+import { AlumniEventOpsRefusals } from './alumni-event-route-merge.helper';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import {
@@ -69,7 +69,7 @@ export class AlumniEventOperationsController {
 
   @Post('events/:id/check-ins')
   @HttpCode(HttpStatus.CREATED)
-  @Throttle({ medium: { limit: 30, ttl: 10000 } })
+  @AlumniEventOpsRefusals({ medium: { limit: 30, ttl: 10000 }, long: { limit: 120, ttl: 60_000 } })
   @RequiresAlumniEventCapability('alumni.event.operate')
   @ApiOperation({ summary: 'Record check-in evidence for the exact published version' })
   @ApiConflictResponse({ description: 'Wrong event version or evidence already recorded' })
@@ -97,6 +97,7 @@ export class AlumniEventOperationsController {
 
   @Post('events/:id/attendance-decisions')
   @HttpCode(HttpStatus.CREATED)
+  @AlumniEventOpsRefusals({ long: { limit: 60, ttl: 60_000 } })
   @RequiresAlumniEventCapability('alumni.event.attendance')
   @ApiOperation({ summary: 'Reasoned, versioned attendance decision from evidence (CAS)' })
   @ApiCreatedResponse({ type: AlumniEventModelAttendanceDecisionResponseDto })

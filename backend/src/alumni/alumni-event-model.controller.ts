@@ -31,7 +31,11 @@ import {
   RequiresAlumniEventCapability,
 } from './alumni-event-capability.guard';
 import { alumniEventContext } from './alumni-event-model.helper';
+import { AlumniEventOpsRefusals } from './alumni-event-route-merge.helper';
+import { rejectClientAudienceQuery } from './alumni-event-publication.helper';
+import { AlumniEventOpsNoQueryDto } from './dto/alumni-event-operations.dto';
 import { AlumniEventModelService } from './alumni-event-model.service';
+import { AlumniEventPublishGrantGuard } from './alumni-event-staff-grant.guard';
 import {
   createAlumniEvent,
   getAlumniEvent,
@@ -86,6 +90,8 @@ export class AlumniEventModelController {
   @Post('events/:id/versions/:version/publish')
   @HttpCode(HttpStatus.OK)
   @RequiresAlumniEventCapability('alumni.event.publish')
+  @AlumniEventOpsRefusals({ long: { limit: 20, ttl: 60_000 } })
+  @UseGuards(AlumniEventPublishGrantGuard)
   @ApiOperation({ summary: 'Publish the exact version; refusals name every missing contract' })
   @ApiUnprocessableEntityResponse({ description: 'Ambiguous local time, unvalidated location or missing policy' })
   @ApiResponse({ status: 200, description: 'OK' })
@@ -93,8 +99,10 @@ export class AlumniEventModelController {
     @Param('id', ParseUUIDPipe) id: string,
     @Param('version', ParseIntPipe) version: number,
     @Body() body: AlumniEventIntentDto,
+    @Query() query: AlumniEventOpsNoQueryDto,
     @Req() req: RoleScopedRequest,
   ) {
+    rejectClientAudienceQuery(query);
     return publishAlumniEventVersion(
       this.model.deps,
       alumniEventContext(req),

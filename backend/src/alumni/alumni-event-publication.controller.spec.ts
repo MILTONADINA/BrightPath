@@ -8,7 +8,9 @@ import {
   type AlumniOecCapability,
 } from '../common/capabilities/alumni-onboarding-events-contribution.capabilities';
 import type { AlumniEventOpsPorts } from './alumni-event-ops.ports';
-import { AlumniEventPublicationController } from './alumni-event-publication.controller';
+import { AlumniEventModelController } from './alumni-event-model.controller';
+import { feature48EventOps } from './alumni-event-ops-feature48.spec-helper';
+import { RolesGuard } from '../auth/roles.guard';
 import { ALUMNI_OEC_FLAG_KEY, AlumniOecReleaseGuard } from './alumni-oec-release.guard';
 import { AlumniEventOpsDispatchDto, AlumniEventOpsIntentDto } from './dto/alumni-event-operations.dto';
 
@@ -93,19 +95,29 @@ function harness(caps: AlumniOecCapability[] | null, withdrawn: string[] = []) {
     deliver: jest.fn(async () => 'SENT' as const),
   };
   const grants = caps === null ? DENY_ALL_ALUMNI_OEC_GRANTS : { capabilitiesFor: async () => new Set(caps) };
-  const controller = new AlumniEventPublicationController(prisma as never, audit as never, grants, ports);
+  const controller = feature48EventOps(prisma, audit, grants, ports);
   return { controller, prisma, ports, publications, invitations, audits };
 }
 
 const body = { intent_id: 'intent-publish-1', organization_id: ORG };
 
 describe('US-48.5 publish events and invitations to a server-derived audience', () => {
-  it('is gated by alumni.eventops.enabled and answers the disabled response first', () => {
-    expect(Reflect.getMetadata(ALUMNI_OEC_FLAG_KEY, AlumniEventPublicationController)).toBe('alumni.eventops.enabled');
-    expect(Reflect.getMetadata(GUARDS_METADATA, AlumniEventPublicationController)).toContain(AlumniOecReleaseGuard);
+  it('OP-DEDUP-ALUMNI the surviving feature 46 publish is gated by alumni.eventops.enabled and answers the disabled response first', () => {
+    const handler = AlumniEventModelController.prototype.publish;
+    expect(Reflect.getMetadata(ALUMNI_OEC_FLAG_KEY, handler)).toBe('alumni.eventops.enabled');
+    expect(Reflect.getMetadata(GUARDS_METADATA, handler)).toEqual(expect.arrayContaining([AlumniOecReleaseGuard, RolesGuard]));
     const guard = new AlumniOecReleaseGuard(new Reflector(), UNSIGNED_PROFILE_ALUMNI_OEC_FLAGS);
-    const ctx = { getHandler: () => AlumniEventPublicationController.prototype.publish, getClass: () => AlumniEventPublicationController } as unknown as ExecutionContext;
+    const ctx = { getHandler: () => handler, getClass: () => AlumniEventModelController } as unknown as ExecutionContext;
     expect(() => guard.canActivate(ctx)).toThrow();
+  });
+
+  it('OP-DEDUP-ALUMNI the surviving feature 46 publish refuses an all-alumni query filter before any domain read', async () => {
+    const model = { deps: { prisma: { $transaction: jest.fn() } } };
+    const controller = new AlumniEventModelController(model as never);
+    expect(await codeOf(() => controller.publish(EVENT, 3, { intent_id: 'i' } as never, { audience: 'ALL' } as never, req()))).toBe(
+      ErrorCode.VALIDATION_FIELD_INVALID,
+    );
+    expect(model.deps.prisma.$transaction).not.toHaveBeenCalled();
   });
 
   it.each([

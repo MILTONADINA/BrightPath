@@ -22,6 +22,8 @@ import { LearnerMembershipOperationGuard } from './learner-membership-operation.
 import { ApiLearnerMembershipController, LearnerMembershipRoute } from './learner-membership-route.helper';
 import { TransferHandoverService } from './transfer-handover.service';
 import { TransferInService } from './transfer-in.service';
+import { RecordBoundaryTransferGate } from './transfer-route-merge.guard';
+import { RECORD_BOUNDARY_OPERATIONS as RB } from '../common/capabilities/record-boundaries.capabilities';
 import { TransferSagaService } from './transfer-saga.service';
 
 const tenant = (req: Request) => requireTenantId(req.user?.tenant_id);
@@ -46,6 +48,7 @@ export class TransfersController {
 
   @Post()
   @LearnerMembershipRoute('TRANSFER_OPEN')
+  @RecordBoundaryTransferGate(RB.TRANSFER_REQUEST, { write: true })
   @ApiOperation({ summary: 'Open an external transfer request (a request grants no access)' })
   @ApiCreatedResponse({ type: LearnerMembershipTransferSagaDto, description: 'The saga in state requested' })
   open(@Body() dto: LearnerMembershipTransferOpenDto, @Req() req: Request) {
@@ -54,6 +57,7 @@ export class TransfersController {
 
   @Post(':id/source-decision')
   @LearnerMembershipRoute('TRANSFER_SOURCE_DECISION')
+  @RecordBoundaryTransferGate(RB.TRANSFER_SOURCE_DECIDE, { write: true })
   @ApiOperation({ summary: 'Record the source-side decision stage' })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiCreatedResponse({ type: LearnerMembershipTransferSagaDto, description: 'The saga after the stage' })
@@ -63,6 +67,7 @@ export class TransfersController {
 
   @Post(':id/destination-decision')
   @LearnerMembershipRoute('TRANSFER_DESTINATION_DECISION')
+  @RecordBoundaryTransferGate(RB.TRANSFER_DESTINATION_DECIDE, { write: true })
   @ApiOperation({ summary: 'Record the destination-side decision stage' })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiCreatedResponse({ type: LearnerMembershipTransferSagaDto, description: 'The saga after the stage' })
@@ -116,6 +121,7 @@ export class TransfersController {
 
   @Get(':id')
   @LearnerMembershipRoute('TRANSFER_READ')
+  @RecordBoundaryTransferGate(RB.TRANSFER_READ, { write: false })
   @ApiOperation({ summary: 'One saga with its stages (no learner profile, no staged packet)' })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiOkResponse({ type: LearnerMembershipTransferDetailDto, description: 'Saga state and stage history' })

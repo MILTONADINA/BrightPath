@@ -12,6 +12,7 @@
  */
 
 import { backendApi } from '../backendApi';
+import { plainTextToLmsRichText } from './topics';
 
 // ============================================================================
 // WIRE TYPES (mirror backend/src/lms/lms-discussion-visibility.helper.ts and
@@ -185,10 +186,15 @@ export async function fetchLmsThread(
 // MUTATIONS (each: one user intent, one intent id, reused on retry)
 // ============================================================================
 
-/** POST /lms/topics/:id/replies */
+/**
+ * POST /lms/topics/:id/replies — served by the feature 68 reply model
+ * (OP-DEDUP-FU-PORTAL-DISCUSSION): rich-text body and `parent_reply_id`.
+ */
 export function postLmsReply(topicId: string, input: LmsReplyInput, intentId: string) {
-  const body: LmsReplyInput = { body: input.body.trim() };
-  if (input.parent_id) body.parent_id = input.parent_id;
+  const body: { body: Record<string, unknown>; parent_reply_id?: string } = {
+    body: plainTextToLmsRichText(input.body),
+  };
+  if (input.parent_id) body.parent_reply_id = input.parent_id;
   return postIntent<LmsTransitionView>(
     `/lms/topics/${encodeURIComponent(topicId)}/replies`,
     body,

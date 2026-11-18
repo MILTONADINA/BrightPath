@@ -35,13 +35,13 @@ import {
 } from '../integrations/provider-custody-idempotency.helper';
 import { FileLifecycleService } from './file-lifecycle.service';
 import {
-  FileLifecycleAttachDto,
   FileLifecycleTransitionResponseDto,
-  FileLifecycleAttachResponseDto,
 } from './dto/file-lifecycle.dto';
 
 /**
- * Quarantine-first lifecycle transitions (feature 73 FR-008/FR-009). Each
+ * Quarantine-first lifecycle transitions (feature 73 FR-008/FR-009). Its
+ * promote and attach duplicated the feature 54 routes and were removed
+ * (OP-DEDUP-FILES; their refusals live on the feature 54 handlers). Each
  * transition is separately authorized; every route is disabled in all
  * profiles (`files.quarantine_lifecycle`, OWNER-FILE-001 scanner open).
  */
@@ -58,29 +58,6 @@ import {
 export class FileLifecycleController {
   constructor(private readonly lifecycle: FileLifecycleService) {}
 
-  @Post(':id/promote')
-  @HttpCode(HttpStatus.OK)
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.PLATFORM_ADMIN)
-  @ApiOperation({
-    summary: 'Scan a quarantined file and promote it to USABLE or REJECTED',
-  })
-  @ProviderCustodyIdempotencyHeader()
-  @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiResponse({ status: 200, type: FileLifecycleTransitionResponseDto })
-  @ApiResponse({ status: 409, description: 'FILE.LIFECYCLE.NOT_USABLE' })
-  promote(
-    @Param('id', new ParseUUIDPipe()) id: string,
-    @Headers('idempotency-key') idempotencyKey: string | undefined,
-    @Req() req: AuthenticatedRequest,
-  ): Promise<FileLifecycleTransitionResponseDto> {
-    requireProviderCustodyIdempotencyKey(idempotencyKey);
-    return this.lifecycle.promote(
-      requestTenantId(req),
-      id,
-      requestActorId(req),
-    );
-  }
-
   @Post(':id/reject')
   @HttpCode(HttpStatus.OK)
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.PLATFORM_ADMIN)
@@ -95,27 +72,5 @@ export class FileLifecycleController {
   ): Promise<FileLifecycleTransitionResponseDto> {
     requireProviderCustodyIdempotencyKey(idempotencyKey);
     return this.lifecycle.reject(requestTenantId(req), id, requestActorId(req));
-  }
-
-  @Post(':id/attach')
-  @HttpCode(HttpStatus.OK)
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.PLATFORM_ADMIN)
-  @ApiOperation({ summary: 'Attach a USABLE file to an entity' })
-  @ProviderCustodyIdempotencyHeader()
-  @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiResponse({ status: 200, type: FileLifecycleAttachResponseDto })
-  attach(
-    @Param('id', new ParseUUIDPipe()) id: string,
-    @Headers('idempotency-key') idempotencyKey: string | undefined,
-    @Body() dto: FileLifecycleAttachDto,
-    @Req() req: AuthenticatedRequest,
-  ): Promise<FileLifecycleAttachResponseDto> {
-    requireProviderCustodyIdempotencyKey(idempotencyKey);
-    return this.lifecycle.attach(
-      requestTenantId(req),
-      id,
-      dto.entity_type,
-      dto.entity_id,
-    );
   }
 }

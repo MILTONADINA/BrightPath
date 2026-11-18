@@ -71,12 +71,8 @@ describe('LmsForumsController', () => {
     organizationScope: { tenantWide: false, organizationIds: ['school-1'] },
   };
 
-  it('delegates createForum with the JWT subject and dto', async () => {
-    service.createForum.mockResolvedValue({ id: 'f1' });
-    const dto = { title: 'Week 1', class_id: 'class-1' };
-    const out = await controller.createForum(dto, req);
-    expect(service.createForum).toHaveBeenCalledWith('u1', dto, []);
-    expect(out).toEqual({ id: 'f1' });
+  it('OP-DEDUP-FORUMS no longer binds the legacy POST /lms/forums create (feature 68 owns it)', () => {
+    expect((controller as unknown as Record<string, unknown>).createForum).toBeUndefined();
   });
 
   it('routes createPost through the reply bridge with the capability-scoped actor', async () => {

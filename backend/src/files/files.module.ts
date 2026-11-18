@@ -34,7 +34,6 @@ import { IssuedDocumentsReadController } from './issued-documents-read.controlle
 import { FileLifecycleController } from './file-lifecycle.controller';
 import { FileLifecycleService } from './file-lifecycle.service';
 import { ProviderCustodyAdmissionGuard } from '../integrations/provider-custody-admission.guard';
-import { FilesProxyController } from './files-proxy.controller';
 import {
   FILE_PROXY_PROFILE_SOURCE,
   disabledFileProxyProfileSource,
@@ -67,9 +66,6 @@ import {
     IssuedDocumentsReadController,
     // Feature 73 quarantine lifecycle (disabled: files.quarantine_lifecycle).
     FileLifecycleController,
-    // Feature 26 FR-010: revalidating proxy read (disabled until a release
-    // profile declares the per-boundary exposure).
-    FilesProxyController,
   ],
   providers: [
     FilesService,

@@ -361,7 +361,7 @@ export function controllerDriver(world: QuizWorld): QuizDriver {
   const model = new LmsQuizModelController(s.authoring, s.questions);
   const keys = new LmsQuizKeysController(s.keys);
   const attempts = new LmsQuizAttemptsController(s.attempts);
-  const req = (sub: string) => ({ user: { sub } }) as never;
+  const req = (sub: string) => ({ user: { sub, tenant_id: 'tenant-quiz-world' } }) as never;
   return {
     layer: 'controller',
     create: async (u, b) => model.create(await dtoBody(LmsQuizCreateDto, b), req(u)),
@@ -372,7 +372,8 @@ export function controllerDriver(world: QuizWorld): QuizDriver {
     readKey: async (u, q, id, p) =>
       keys.read(await param(q), await param(id), await dtoBody(LmsQuizKeyReadQueryDto, { purpose: p }, 'query'), req(u)),
     allocate: async (u, q, b) => attempts.allocate(await param(q), await dtoBody(LmsQuizAttemptAllocateDto, b), req(u)),
-    saveAnswer: async (u, a, id, b) => attempts.save(await param(a), await param(id), await dtoBody(LmsQuizAnswerSaveDto, b), req(u)),
+    saveAnswer: async (u, a, id, b) =>
+      attempts.save(await param(a), await param(id), await dtoBody(LmsQuizAnswerSaveDto, b), req(u), 'quiz-world-save-key'),
     getAttempt: async (u, a) => attempts.get(await param(a), req(u)),
   };
 }

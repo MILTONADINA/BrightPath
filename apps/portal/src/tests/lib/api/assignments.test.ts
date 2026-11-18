@@ -602,14 +602,18 @@ describe('assignments API', () => {
         file_name: 'doc.pdf',
         mime_type: 'application/pdf',
         size_bytes: 4,
+        intent_id: expect.stringMatching(/^[0-9a-f-]{36}$/),
       });
       expect(fetchSpy).toHaveBeenCalledWith('https://capability.example/put', expect.objectContaining({
         method: 'PUT',
         credentials: 'omit',
       }));
-      expect(mockPost).toHaveBeenNthCalledWith(2, '/files/reservations/res-1/confirm', {
-        organization_id: 'org-1',
-      });
+      expect(mockPost).toHaveBeenNthCalledWith(
+        2,
+        '/files/reservations/res-1/confirm',
+        { organization_id: 'org-1', intent_id: expect.stringMatching(/^[0-9a-f-]{36}$/) },
+        { headers: { 'Idempotency-Key': expect.stringMatching(/^[0-9a-f-]{36}$/) } },
+      );
       expect(mockPost.mock.calls.map(([path]) => path)).not.toContain('/assignments/a1/files');
       expect(result).toEqual({ id: 'f1', url: '', fileName: 'doc.pdf', fileSize: 4 });
       expect(result.url).not.toContain('capability');

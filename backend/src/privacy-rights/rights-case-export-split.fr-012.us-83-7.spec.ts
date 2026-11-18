@@ -7,11 +7,14 @@
 import {
   HTTP_CODE_METADATA,
   METHOD_METADATA,
+  GUARDS_METADATA,
   PATH_METADATA,
 } from '@nestjs/common/constants';
 import { RequestMethod } from '@nestjs/common';
 import { ROLES_KEY } from '../auth/roles.decorator';
 import { RightsCasesController } from './rights-cases.controller';
+import { LocalePolicyRightsController } from '../locale-policy/locale-policy-rights.controller';
+import { RolesGuard } from '../auth/roles.guard';
 import { RightsCaseFulfilmentController } from './rights-case-fulfilment.controller';
 import { RightsCaseExportController } from './rights-case-export.controller';
 import {
@@ -56,19 +59,33 @@ describe('FR-012 the split keeps every rights-case route and its deny-by-default
     });
   });
 
-  it('open, list and get keep their paths and status codes', () => {
-    expect(route(proto, 'open')).toMatchObject({
+  it('list keeps its path', () => {
+    expect(route(proto, 'list')).toMatchObject({ verb: RequestMethod.GET });
+    expect(Reflect.getMetadata(PATH_METADATA, RightsCasesController)).toBe(
+      'privacy/rights-cases',
+    );
+  });
+
+  // OP-DEDUP-RIGHTS: open (POST /) and get (GET :id) duplicated the feature 24
+  // routes; the surviving feature 24 handlers keep the path, status code and
+  // the empty feature 83 grant.
+  it('OP-DEDUP-RIGHTS open and get keep their paths, status codes and empty grant on the survivor', () => {
+    const survivor = LocalePolicyRightsController.prototype;
+    expect(route(survivor, 'open')).toMatchObject({
       path: '/',
       verb: RequestMethod.POST,
       code: 202,
       roles: [],
     });
-    expect(route(proto, 'list')).toMatchObject({ verb: RequestMethod.GET });
-    expect(route(proto, 'get')).toMatchObject({
+    expect(route(survivor, 'read')).toMatchObject({
       path: ':id',
       verb: RequestMethod.GET,
+      roles: [],
     });
-    expect(Reflect.getMetadata(PATH_METADATA, RightsCasesController)).toBe(
+    for (const m of ['open', 'read']) {
+      expect(Reflect.getMetadata(GUARDS_METADATA, survivor[m as 'open'])).toContain(RolesGuard);
+    }
+    expect(Reflect.getMetadata(PATH_METADATA, LocalePolicyRightsController)).toBe(
       'privacy/rights-cases',
     );
   });

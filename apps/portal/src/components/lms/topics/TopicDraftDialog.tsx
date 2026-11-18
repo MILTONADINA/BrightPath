@@ -20,8 +20,9 @@ import TextField from '@mui/material/TextField';
 import { useDraftLmsTopic } from '@/hooks/queries/useLmsTopics';
 import {
   LMS_TOPIC_BODY_MAX,
+  LMS_TOPIC_TITLE_MAX,
   newLmsIntentId,
-  type LmsTransitionView,
+  type LmsForumTopicState,
 } from '@/lib/api/lms/topics';
 import { describeLmsFailure, useLmsOnline } from './lmsDiscussionErrors';
 
@@ -30,7 +31,7 @@ export interface TopicDraftDialogProps {
   forumId: string;
   forumTitle: string;
   onClose: () => void;
-  onDrafted: (draft: LmsTransitionView) => void;
+  onDrafted: (topic: LmsForumTopicState) => void;
   /** The control that opened the dialog; focus returns to it once the dialog has closed. */
   returnFocusRef?: RefObject<HTMLElement | null>;
 }
@@ -43,18 +44,23 @@ export function TopicDraftDialog({
   onDrafted,
   returnFocusRef,
 }: TopicDraftDialogProps) {
+  const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
   const [status, setStatus] = useState('');
-  const intent = useRef<{ body: string; id: string } | null>(null);
+  const intent = useRef<{ text: string; id: string } | null>(null);
   const online = useLmsOnline();
   const draft = useDraftLmsTopic();
   const failure = draft.error ? describeLmsFailure(draft.error) : null;
   const trimmed = body.trim();
   const tooLong = body.length > LMS_TOPIC_BODY_MAX;
-  const canSave = online && trimmed.length > 0 && !tooLong && !draft.isPending;
+  const titleTrimmed = title.trim();
+  const titleTooLong = title.length > LMS_TOPIC_TITLE_MAX;
+  const canSave =
+    online && trimmed.length > 0 && titleTrimmed.length > 0 && !tooLong && !titleTooLong && !draft.isPending;
 
   const close = () => {
     if (draft.isPending) return;
+    setTitle('');
     setBody('');
     setStatus('');
     intent.current = null;
@@ -66,16 +72,18 @@ export function TopicDraftDialog({
     if (!canSave) return;
     // One intent per user action: a retry of the same text reuses it, so the
     // server returns the recorded draft rather than creating a second one.
-    if (!intent.current || intent.current.body !== body) {
-      intent.current = { body, id: newLmsIntentId() };
+    const text = JSON.stringify([title, body]);
+    if (!intent.current || intent.current.text !== text) {
+      intent.current = { text, id: newLmsIntentId() };
     }
-    setStatus('Saving draft…');
+    setStatus('Saving topic…');
     draft.mutate(
-      { forumId, body, intentId: intent.current.id },
+      { forumId, title, body, intentId: intent.current.id },
       {
         onSuccess: (view) => {
-          setStatus('Draft saved. It is not visible to anyone until it is published.');
+          setStatus('Topic saved.');
           intent.current = null;
+          setTitle('');
           setBody('');
           draft.reset();
           onDrafted(view);
@@ -100,16 +108,26 @@ export function TopicDraftDialog({
       <DialogTitle id="lms-topic-draft-title">New topic in {forumTitle}</DialogTitle>
       <DialogContent>
         <DialogContentText id="lms-topic-draft-description" sx={{ mb: 2 }}>
-          The topic is saved as a draft that nobody else can see. When it is
-          published, the server decides who sees it from the current class or
-          course participants.
+          The server decides who sees the topic from the current class or
+          course participants when it is saved.
         </DialogContentText>
         {!online && (
           <Alert severity="warning" sx={{ mb: 2 }}>
-            You are offline. Drafts are saved online only; nothing is queued,
+            You are offline. Topics are saved online only; nothing is queued,
             and unsaved text is lost when you close this dialog.
           </Alert>
         )}
+        <TextField
+          id="lms-topic-draft-title-field"
+          label="Topic title"
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          fullWidth
+          required
+          error={titleTooLong}
+          helperText={titleTooLong ? `At most ${LMS_TOPIC_TITLE_MAX} characters` : undefined}
+          sx={{ mb: 2 }}
+        />
         <TextField
           id="lms-topic-draft-body"
           label="Topic text"
@@ -147,7 +165,7 @@ export function TopicDraftDialog({
           Cancel
         </Button>
         <Button variant="contained" onClick={save} disabled={!canSave}>
-          {draft.isPending ? 'Saving…' : 'Save draft'}
+          {draft.isPending ? 'Saving…' : 'Save topic'}
         </Button>
       </DialogActions>
     </Dialog>

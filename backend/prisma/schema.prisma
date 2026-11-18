@@ -3906,6 +3906,9 @@ model file_upload_intents {
   created_at   DateTime  @default(now()) @db.Timestamptz(6)
   /// Feature 26: leaf school the reservation was issued for; NULL = tenant-wide content.
   organization_id String? @db.Uuid
+  /// OP-DEDUP-FU-FILES-INTENT: durable intent id and the request digest it is bound to.
+  intent_id      String?
+  request_digest String?
 
   @@unique([tenant_id, path], map: "file_upload_intents_tenant_path_uniq")
   @@index([tenant_id, organization_id], map: "idx_file_upload_intents_tenant_org")
@@ -28668,5 +28671,96 @@ model lms_lateness_consequences {
 
   @@unique([tenant_id, lateness_fact_id], map: "lms_consequences_fact_key")
   @@unique([tenant_id, intent_id], map: "lms_consequences_intent_key")
+  @@schema("public")
+}
+
+// ADR-007 (Proposed) release-authority control plane.
+// Migration: supabase/migrations/20261118140000_release_authority_control_plane.sql
+// FKs, the exact state-machine edge table, CAS, the +1 fence and append-only
+// rules are enforced by SQL triggers; no Prisma relations are declared.
+
+/// PLATFORM_CONTROL_PLANE closed class: immutable admitted manifests + receipts (no tenant_id; scoped by target_key).
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model release_authority_manifests {
+  manifest_digest          String    @id
+  kind                     String
+  target_key               String
+  artifact_manifest_digest String?
+  sequence                 BigInt?
+  cohort_id                String?
+  cohort_revision          Int?
+  effective_from           DateTime? @db.Timestamptz(6)
+  effective_to             DateTime? @db.Timestamptz(6)
+  enabled_operations       String[]  @default([])
+  manifest_bytes           String
+  receipt                  Json
+  receipt_digest           String    @unique
+  policy_digest            String
+  admitted_at              DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([target_key, sequence], map: "release_authority_manifests_target_sequence_key")
+  @@schema("public")
+}
+
+/// PLATFORM_CONTROL_PLANE closed class: append-only admission/transition audit (one row per intent).
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model release_authority_audit {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  target_key      String
+  manifest_digest String
+  action          String
+  from_state      String?
+  to_state        String
+  intent_id       String   @unique
+  idempotency_key String   @unique
+  request_id      String
+  effect_id       String   @unique @db.Uuid
+  generation      BigInt
+  actor_ref       String
+  request_digest  String
+  committed_at    DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([manifest_digest, committed_at(sort: Desc)], map: "release_authority_audit_manifest_idx")
+  @@schema("public")
+}
+
+/// PLATFORM_CONTROL_PLANE closed class: per-target monotonic profile generation fence.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model release_authority_fences {
+  target_key         String   @id
+  generation         BigInt
+  last_transition_at DateTime @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
+/// PLATFORM_CONTROL_PLANE closed class: exact ADR-007 state machine; CAS on row_version.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model release_authority_activations {
+  manifest_digest String   @id
+  target_key      String
+  cohort_id       String?
+  state           String
+  row_version     Int
+  last_audit_id   String   @db.Uuid
+  updated_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
+/// Tenant-scoped server-owned staged cohort assignment (never caller-chosen).
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model release_authority_cohort_assignments {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  target_key     String
+  tenant_id      String   @db.Uuid
+  school_id      String?  @db.Uuid
+  cohort_id      String
+  revision       Int
+  effective_from DateTime @db.Timestamptz(6)
+  effective_to   DateTime @db.Timestamptz(6)
+  created_at     DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([target_key, tenant_id, school_id], map: "release_authority_cohort_assignments_scope_idx")
   @@schema("public")
 }

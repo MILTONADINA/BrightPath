@@ -31,6 +31,7 @@ import {
 } from './lms-discussion-capability.guard';
 import { LmsDiscussionCurationService } from './lms-discussion-curation.service';
 import { LmsDiscussionLockService } from './lms-discussion-lock.service';
+import { RequiresRemovedForumAuthorRole } from './lms-forum-route-merge.helper';
 import { LmsDiscussionRetentionService } from './lms-discussion-retention.service';
 import { lmsDiscussionActor } from './lms-discussion-unlocking.helper';
 import {
@@ -67,6 +68,7 @@ export class LmsDiscussionCurationController {
 
   @Post('topics/:id/lock')
   @HttpCode(HttpStatus.CREATED)
+  @RequiresRemovedForumAuthorRole()
   @RequiresLmsDiscussionCapability(CAP.LOCK)
   @ApiOperation({ summary: 'Lock one thread' })
   @ApiParam({ name: 'id', format: 'uuid' })

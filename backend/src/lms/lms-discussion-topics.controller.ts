@@ -19,8 +19,6 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { LMS_DISCUSSION_CAPABILITY as CAP } from '../common/capabilities/lms-discussion.capabilities';
 import {
-  LmsDiscussionForumListQueryDto,
-  LmsDiscussionForumPageDto,
   LmsDiscussionTopicListQueryDto,
   LmsDiscussionTopicPageDto,
 } from './dto/lms-discussion-read.dto';
@@ -49,27 +47,6 @@ import {
 @RequireLmsCapability('discussion')
 export class LmsDiscussionTopicsController {
   constructor(private readonly reads: LmsDiscussionTopicsReadService) {}
-
-  @Get('forums')
-  @RequiresLmsDiscussionCapability(CAP.READ)
-  @ApiOperation({
-    summary: 'List forums in the caller’s current audience (keyset page)',
-  })
-  @ApiOkResponse({
-    type: LmsDiscussionForumPageDto,
-    description: 'One keyset page (default 25, at most 100 rows)',
-  })
-  @ApiResponse({ status: 403, description: 'Read capability not held' })
-  @ApiResponse({
-    status: 503,
-    description: 'Release authority unavailable (disabled operation)',
-  })
-  forums(
-    @Query() query: LmsDiscussionForumListQueryDto,
-    @Req() req: RoleScopedRequest,
-  ): Promise<LmsDiscussionForumPageDto> {
-    return this.reads.forums(lmsDiscussionActor(req), query);
-  }
 
   @Get('forums/:forumId/topics')
   @RequiresLmsDiscussionCapability(CAP.READ)

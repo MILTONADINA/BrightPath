@@ -21,6 +21,7 @@ import {
   diffCatalogue,
   enumerateOperations,
   serializeCatalogue,
+  WITHHELD_CONTROLLERS,
 } from './generate-operation-catalogue.mjs';
 import { parseClauses } from './spec-clause-grammar.mjs';
 
@@ -224,5 +225,181 @@ export class WidgetsModule {}
   assert.deepEqual(
     enumerateOperations(root).map((o) => o.id),
     ['backend:GET /api/v1/widgets', 'backend:POST /api/v1/widgets/:id'],
+  );
+});
+
+test('fixture: a controller registered through a spread imported from a relative module is catalogued', () => {
+  const root = fixtureRoot({
+    'backend/src/widgets/widgets.controller.ts': CONTROLLER,
+    'backend/src/widgets/widgets.providers.ts': `
+import { WidgetsController } from './widgets.controller';
+export const WIDGET_CONTROLLERS = [WidgetsController];
+`,
+    'backend/src/widgets/widgets.module.ts': `
+import { Module } from '@nestjs/common';
+import { WIDGET_CONTROLLERS } from './widgets.providers';
+@Module({ controllers: [...WIDGET_CONTROLLERS] })
+export class WidgetsModule {}
+`,
+  });
+  assert.deepEqual(
+    enumerateOperations(root).map((o) => o.id),
+    ['backend:GET /api/v1/widgets', 'backend:POST /api/v1/widgets/:id'],
+  );
+});
+
+test('fixture: a spread of a package import or a non-exported const fails closed', () => {
+  for (const providers of [
+    `import { WidgetsController } from './widgets.controller';\nconst WIDGET_CONTROLLERS = [WidgetsController];\n`,
+  ]) {
+    const root = fixtureRoot({
+      'backend/src/widgets/widgets.controller.ts': CONTROLLER,
+      'backend/src/widgets/widgets.providers.ts': providers,
+      'backend/src/widgets/widgets.module.ts': `
+import { Module } from '@nestjs/common';
+import { WIDGET_CONTROLLERS } from './widgets.providers';
+@Module({ controllers: [...WIDGET_CONTROLLERS] })
+export class WidgetsModule {}
+`,
+    });
+    assert.throws(() => enumerateOperations(root), /spread WIDGET_CONTROLLERS must resolve/);
+  }
+  const pkg = fixtureRoot({
+    'backend/src/widgets/widgets.controller.ts': CONTROLLER,
+    'backend/src/widgets/widgets.module.ts': `
+import { Module } from '@nestjs/common';
+import { WIDGET_CONTROLLERS } from 'some-package';
+@Module({ controllers: [...WIDGET_CONTROLLERS] })
+export class WidgetsModule {}
+`,
+  });
+  assert.throws(() => enumerateOperations(pkg), /spread WIDGET_CONTROLLERS must resolve/);
+});
+
+const WITHHELD_CONTROLLER = `
+import { Controller, Get } from '@nestjs/common';
+@Controller('offline')
+export class OfflinePreloadController {
+  @Get('preload')
+  preload() {}
+}
+`;
+
+test('fixture: a declared withheld controller is absent from the catalogue', () => {
+  const root = fixtureRoot({
+    ...WIDGETS_FILES,
+    'backend/src/offline/offline-preload.controller.ts': WITHHELD_CONTROLLER,
+  });
+  assert.deepEqual(
+    enumerateOperations(root).map((o) => o.id),
+    ['backend:GET /api/v1/widgets', 'backend:POST /api/v1/widgets/:id'],
+  );
+});
+
+test('fixture: a declared withheld controller that a @Module registers fails as stale', () => {
+  const root = fixtureRoot({
+    ...WIDGETS_FILES,
+    'backend/src/offline/offline-preload.controller.ts': WITHHELD_CONTROLLER,
+    'backend/src/offline/offline.module.ts': `
+import { Module } from '@nestjs/common';
+import { OfflinePreloadController } from './offline-preload.controller';
+@Module({ controllers: [OfflinePreloadController] })
+export class OfflineModule {}
+`,
+  });
+  assert.throws(() => enumerateOperations(root), /declared withheld but is registered/);
+});
+
+test('fixture: every duplicate binding is reported in one failure', () => {
+  const root = fixtureRoot({
+    ...WIDGETS_FILES,
+    'backend/src/widgets/widgets-copy.controller.ts': CONTROLLER.replace(
+      'class WidgetsController',
+      'class WidgetsCopyController',
+    ),
+    'backend/src/widgets/widgets.module.ts': MODULE.replace(
+      "import { WidgetsController } from './widgets.controller';",
+      "import { WidgetsController } from './widgets.controller';\nimport { WidgetsCopyController } from './widgets-copy.controller';",
+    ).replace('[WidgetsController]', '[WidgetsController, WidgetsCopyController]'),
+  });
+  assert.throws(
+    () => enumerateOperations(root),
+    (error) =>
+      /backend:GET \/api\/v1\/widgets \(/.test(error.message) &&
+      /backend:POST \/api\/v1\/widgets\/:id \(/.test(error.message),
+  );
+});
+
+test('INV-VERIFY-090 Withheld list is exactly the declared withheld controllers', () => {
+  const clause = parseClauses(readFileSync(SPEC, 'utf8')).find((c) => c.id === 'INV-VERIFY-090');
+  const line = clause.body.split('\n').find((l) => l.startsWith('**Withheld controllers'));
+  assert.ok(line, 'INV-VERIFY-090 has no Withheld controllers line');
+  const listed = [...line.matchAll(/`([A-Za-z]+Controller)`/g)].map((m) => m[1]).sort();
+  assert.deepEqual(listed, [...WITHHELD_CONTROLLERS.keys()].sort());
+});
+
+// Release review finding 10: an @Module registration the scanner cannot read
+// literally must fail closed instead of being skipped (a skipped registration
+// hides every route of the controllers it registers).
+test('fixture: release finding 10 — a non-literal or shorthand @Module controllers fails closed', () => {
+  const cases = [
+    [`const controllers = [WidgetsController];\n@Module({ controllers })`, /not a shorthand property/],
+    [`const meta = { controllers: [WidgetsController] };\n@Module(meta)`, /metadata must be an object literal/],
+    [`const base = { controllers: [WidgetsController] };\n@Module({ ...base })`, /must not spread another object/],
+    [`const K = 'controllers';\n@Module({ [K]: [WidgetsController] })`, /metadata keys must be literal/],
+    [`const list = [WidgetsController];\n@Module({ controllers: list })`, /controllers must be an array literal/],
+  ];
+  for (const [decl, pattern] of cases) {
+    const root = fixtureRoot({
+      'backend/src/widgets/widgets.controller.ts': CONTROLLER,
+      'backend/src/widgets/widgets.module.ts': `
+import { Module } from '@nestjs/common';
+import { WidgetsController } from './widgets.controller';
+${decl}
+export class WidgetsModule {}
+`,
+    });
+    assert.throws(() => enumerateOperations(root), pattern, decl);
+  }
+  // A string-literal key is still read literally and catalogued.
+  const quoted = fixtureRoot({
+    'backend/src/widgets/widgets.controller.ts': CONTROLLER,
+    'backend/src/widgets/widgets.module.ts': `
+import { Module } from '@nestjs/common';
+import { WidgetsController } from './widgets.controller';
+@Module({ 'controllers': [WidgetsController] })
+export class WidgetsModule {}
+`,
+  });
+  assert.equal(enumerateOperations(quoted).length, 2);
+});
+
+test('fixture: routes that differ only by parameter name are one shadowed binding', () => {
+  const root = fixtureRoot({
+    'backend/src/widgets/widgets.controller.ts': `
+import { Controller, Get, Post } from '@nestjs/common';
+@Controller('widgets')
+export class WidgetsController {
+  @Post(':id/confirm')
+  confirm() {}
+  @Get(':id/confirm')
+  read() {}
+}
+@Controller('widgets')
+export class OtherWidgetsController {
+  @Post(':ref/confirm')
+  confirm() {}
+}
+`,
+    'backend/src/widgets/widgets.module.ts': `
+import { Module } from '@nestjs/common';
+import { WidgetsController, OtherWidgetsController } from './widgets.controller';
+@Module({ controllers: [WidgetsController, OtherWidgetsController] })
+export class WidgetsModule {}
+`,
+  });
+  assert.throws(
+    () => enumerateOperations(root),
+    /duplicate route shape \(parameter names differ\): backend:POST \/api\/v1\/widgets\/:id\/confirm .* ~ backend:POST \/api\/v1\/widgets\/:ref\/confirm/,
   );
 });

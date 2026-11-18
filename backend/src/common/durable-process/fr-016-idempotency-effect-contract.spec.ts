@@ -19,6 +19,7 @@ import { Reflector } from '@nestjs/core';
 import { getMetadataStorage } from 'class-validator';
 import { lastValueFrom, of } from 'rxjs';
 import { FileLifecycleController } from '../../files/lifecycle/file-lifecycle.controller';
+import { ApiFileIssuanceController } from '../../files/api-file-issuance.controller';
 import { FilesUsageController } from '../../files/usage/files-usage.controller';
 import { AnnouncementVersionsController } from '../../communication/announcement-versions/announcement-versions.controller';
 import { MessageVersionsController } from '../../messages/message-versions/message-versions.controller';
@@ -84,11 +85,20 @@ function validatedProperties(dto: Function): Set<string> {
   );
 }
 
-const mutations = IN_SCOPE.flatMap((ctor) =>
-  handlers(ctor)
-    .filter((h) => EFFECTFUL.has(h.method))
-    .map((h) => ({ ctor, ...h })),
-);
+// OP-DEDUP-FILES: the feature 15 reserve and confirm routes are served by the
+// feature 54 handlers, which carry the same durable contract.
+const SURVIVING_FILE_INTAKE = ['reserve', 'confirm'].map((name) => {
+  const ctor = ApiFileIssuanceController as unknown as Ctor;
+  return handlers(ctor).find((h) => h.name === name)!;
+});
+const mutations = [
+  ...IN_SCOPE.flatMap((ctor) =>
+    handlers(ctor)
+      .filter((h) => EFFECTFUL.has(h.method))
+      .map((h) => ({ ctor, ...h })),
+  ),
+  ...SURVIVING_FILE_INTAKE.map((h) => ({ ctor: ApiFileIssuanceController as unknown as Ctor, ...h })),
+];
 
 describe('FR-016 durable idempotency/effect contract', () => {
   it('covers at least the eleven declared feature-15 mutations', () => {
@@ -158,7 +168,9 @@ describe('FR-016 DurableMutationContractGuard', () => {
       switchToHttp: () => ({ getRequest: () => ({ headers, body }) }),
     }) as unknown as ExecutionContext;
   const publish = AnnouncementVersionsController.prototype.publish;
-  const reserve = FileLifecycleController.prototype.reserve;
+  // OP-DEDUP-FILES: POST /files/reservations is served by the feature 54 handler,
+  // which keeps the feature 15 INTENT_ONLY durable contract.
+  const reserve = ApiFileIssuanceController.prototype.reserve;
   const INTENT = '7f1c2a8e-4b3d-4c5e-8f6a-1b2c3d4e5f60';
 
   function codeOf(fn: () => unknown): string | undefined {

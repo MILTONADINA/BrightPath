@@ -171,8 +171,9 @@ describe('US-70.2 take a timed attempt that survives clock changes and disconnec
   });
 
   it('US-70.2: the deadline moves only by a reasoned, attributed extension record', async () => {
-    const { tx, staff, state } = setup();
-    const before = (attemptRow().server_deadline_at as Date).getTime();
+    const row = attemptRow();
+    const { tx, staff, state } = setup(row);
+    const before = (row.server_deadline_at as Date).getTime();
     const outcome = await staff.extend(
       TEACHER, ATTEMPT, { organization_id: SCHOOL, intent_id: INTENT, extra_seconds: 300, reason: 'Power cut at the centre' }, SCOPE, TENANT,
     );

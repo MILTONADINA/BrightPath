@@ -8,6 +8,7 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { loadScopedStaff } from './employment-appeal.helper';
+import { requireComplaintCaseRole } from './employment-case-effect.helper';
 import { RecordEvidenceItemDto } from './dto/employment-investigation.dto';
 
 const SERIALIZABLE = {
@@ -45,6 +46,16 @@ export class EmploymentEvidenceService {
           investigation.staff_id,
         );
         if (!inScope) throw new BadRequestException('Investigation not found');
+        if (typeof investigation.complaint_id === 'string') {
+          await requireComplaintCaseRole(
+            tx,
+            tenantId,
+            investigation.organization_id,
+            investigation.complaint_id,
+            actorUserId,
+            'investigator',
+          );
+        }
 
         const replay = await tx.employment_evidence_items.findFirst({
           where: { tenant_id: tenantId, intent_id: dto.intent_id },

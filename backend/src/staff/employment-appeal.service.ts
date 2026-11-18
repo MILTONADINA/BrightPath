@@ -17,6 +17,7 @@ import {
   openAppealInTransaction,
   withRestorationRemedies,
 } from './employment-appeal.helper';
+import { requireAppealReviewerWhenCaseLinked } from './employment-case-effect.helper';
 import {
   appendAppealEvent,
   findAppealEventByIntent,
@@ -33,10 +34,7 @@ const SERIALIZABLE = {
 
 /**
  * feature-16 US-16.4 and FR-002: appeal, review and restore without erasing history.
- * Each step is one serializable transaction that appends a versioned event with its
- * own intent id (replays return the stored event) and a value-free audit row (FR-023).
- * A restoration is a new linked row; it never edits the original transition or
- * re-issues revoked grants (FR-014).
+ * Each step is one serializable transaction (FR-023, FR-014).
  */
 @Injectable()
 export class EmploymentAppealService {
@@ -75,6 +73,9 @@ export class EmploymentAppealService {
     return this.inTransaction(() =>
       this.prisma.$transaction(async (tx) => {
         const appeal = await loadScopedAppeal(tx, appealId, tenantId, scope);
+        await requireAppealReviewerWhenCaseLinked(
+          tx, tenantId, appeal.organization_id, appeal.staff_id, actorUserId,
+        );
         assertIndependentReviewer(
           actorUserId,
           appeal.decided_by,

@@ -165,6 +165,14 @@ describe('FR-021 protected employment states are distinct, persisted separately,
       'employment_complaints.findFirst': complaintRow,
       'staff.findFirst': staffByUser,
       'employment_complaint_events.findMany': () => [{ event_kind: 'routed' }],
+      'employment_case_roles.findFirst': () => ({
+        id: 'role-1',
+        complaint_id: CASE,
+        principal_id: OPENER_USER,
+        role: 'investigator',
+        created_at: new Date(),
+        revoked_at: null,
+      }),
     });
     await new EmploymentInvestigationService(prisma).open(
       CASE,
@@ -201,6 +209,14 @@ describe('FR-021 protected employment states are distinct, persisted separately,
     const { prisma, writes } = recordingPrisma({
       'staff.findFirst': staffByUser,
       'employment_complaints.findFirst': () => ({ id: CASE, complainant_staff_id: STAFF_OF[COMPLAINANT_USER] }),
+      'employment_case_roles.findFirst': () => ({
+        id: 'role-1',
+        complaint_id: CASE,
+        principal_id: OFFICER_USER,
+        role: 'finding_officer',
+        created_at: new Date(),
+        revoked_at: null,
+      }),
     });
     await new EmploymentFindingService(prisma).record(
       SUBJECT_STAFF,

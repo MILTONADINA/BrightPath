@@ -27,15 +27,32 @@ const STAFF_BY_USER: Record<string, string> = {
 function build(opts: { complainant?: string; completion?: unknown } = {}) {
   const tx = {
     employment_investigations: {
+      findFirst: jest.fn().mockImplementation(({ where }) =>
+        Promise.resolve(
+          where.staff_id && !where.id
+            ? null
+            : {
+                id: INVESTIGATION,
+                tenant_id: TENANT,
+                organization_id: ORG,
+                complaint_id: COMPLAINT,
+                staff_id: SUBJECT,
+                investigator_staff_id: INVESTIGATOR,
+              },
+        ),
+      ),
+    },
+    employment_case_roles: {
       findFirst: jest.fn().mockResolvedValue({
-        id: INVESTIGATION,
-        tenant_id: TENANT,
-        organization_id: ORG,
+        id: 'role-1',
         complaint_id: COMPLAINT,
-        staff_id: SUBJECT,
-        investigator_staff_id: INVESTIGATOR,
+        principal_id: OFFICER_USER,
+        role: 'finding_officer',
+        created_at: new Date(),
+        revoked_at: null,
       }),
     },
+    employment_decisions: { findFirst: jest.fn().mockResolvedValue(null) },
     employment_investigation_completions: {
       findFirst: jest.fn().mockResolvedValue(opts.completion ?? null),
       create: jest

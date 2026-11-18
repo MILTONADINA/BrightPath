@@ -65,6 +65,18 @@ function build(opts: BuildOpts = {}) {
             : opts.complaint,
         ),
     },
+    employment_case_roles: {
+      findFirst: jest.fn().mockResolvedValue({
+        id: 'role-1',
+        complaint_id: COMPLAINT,
+        principal_id: USER,
+        role: 'finding_officer',
+        created_at: new Date(),
+        revoked_at: null,
+      }),
+    },
+    employment_investigations: { findFirst: jest.fn().mockResolvedValue(null) },
+    employment_decisions: { findFirst: jest.fn().mockResolvedValue(null) },
     employment_findings: {
       findFirst: jest
         .fn()

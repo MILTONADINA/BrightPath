@@ -78,9 +78,23 @@ function buildOpen(
         complainant_staff_id: opts.complainant ?? COMPLAINANT,
       }),
     },
+    employment_case_roles: {
+      findFirst: jest.fn().mockResolvedValue({
+        id: 'role-1',
+        complaint_id: COMPLAINT,
+        principal_id: ACTOR,
+        role: 'investigator',
+        created_at: new Date(),
+        revoked_at: null,
+      }),
+    },
+    employment_findings: { findFirst: jest.fn().mockResolvedValue(null) },
+    employment_decisions: { findFirst: jest.fn().mockResolvedValue(null) },
     staff: { findFirst: staffFindFirst({ actorStaffId: opts.actorStaffId }) },
     employment_investigations: {
-      findFirst: jest.fn().mockResolvedValue(opts.replay ?? null),
+      findFirst: jest.fn().mockImplementation(({ where }) =>
+        Promise.resolve(where.intent_id ? (opts.replay ?? null) : null),
+      ),
       create: jest
         .fn()
         .mockImplementation(({ data }) =>

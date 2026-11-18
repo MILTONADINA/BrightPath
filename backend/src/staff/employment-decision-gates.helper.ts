@@ -14,6 +14,7 @@ import {
   parseDecisionPolicyRules,
 } from './employment-decision.rules';
 import { EmploymentDecisionCommitDto } from './dto/employment-decision.dto';
+import { requireComplaintCaseRole } from './employment-case-effect.helper';
 
 /** The subject staff row and school every read below is predicated on. */
 export interface DecisionScope {
@@ -166,6 +167,17 @@ export async function loadDecisionGateContext(
         orderBy: [{ created_at: 'desc' }],
         select: { id: true },
       });
+
+  if (complaintId) {
+    await requireComplaintCaseRole(
+      tx,
+      scope.tenantId,
+      scope.organizationId,
+      complaintId,
+      actorUserId,
+      'decision_maker',
+    );
+  }
 
   return {
     policyVersionId: policy?.id ?? null,

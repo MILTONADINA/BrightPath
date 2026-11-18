@@ -21,7 +21,6 @@ const DECIMAL = {
 
 const DATE_TIME = { type: String, format: 'date-time' } as const;
 const NULLABLE_DATE_TIME = { ...DATE_TIME, nullable: true } as const;
-const NULLABLE_UUID = { type: String, format: 'uuid', nullable: true } as const;
 
 const CLAIM_STATES = [
   'claimed',
@@ -82,7 +81,8 @@ export class TvetLogbookCorrectedEntryResponseDto {
   @ApiProperty({ type: String, nullable: true })
   supervisor_comments!: string | null;
   @ApiProperty(NULLABLE_DATE_TIME) uploaded_at!: Date | null;
-  @ApiProperty(NULLABLE_UUID) supersedes_id!: string | null;
+  @ApiProperty({ type: String, format: 'uuid', nullable: true })
+  supersedes_id!: string | null;
   @ApiProperty({ type: String, nullable: true })
   correction_intent_id!: string | null;
 }
@@ -129,11 +129,31 @@ export class TvetPlacementAssessmentRequirementComponentDto {
   @ApiProperty() label!: string;
   @ApiProperty() scale_kind!: string;
   @ApiProperty({ ...JSON_VALUE }) scale_values!: Prisma.JsonValue;
-  @ApiProperty(DECIMAL) scale_min!: string | null;
-  @ApiProperty(DECIMAL) scale_max!: string | null;
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'Exact decimal string',
+  })
+  scale_min!: string | null;
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'Exact decimal string',
+  })
+  scale_max!: string | null;
   @ApiProperty({ ...JSON_VALUE }) passing_values!: Prisma.JsonValue;
-  @ApiProperty(DECIMAL) passing_min!: string | null;
-  @ApiProperty(DECIMAL) weight_percent!: string | null;
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'Exact decimal string',
+  })
+  passing_min!: string | null;
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'Exact decimal string',
+  })
+  weight_percent!: string | null;
   @ApiProperty({ ...JSON_VALUE }) required_roles!: Prisma.JsonValue;
 }
 
@@ -187,7 +207,8 @@ export class TvetPlacementPlanObligationsResponseDto {
   @ApiProperty(DATE_TIME) created_at!: Date;
   @ApiProperty() intent_id!: string;
   @ApiProperty() version!: number;
-  @ApiProperty(NULLABLE_UUID) published_by!: string | null;
+  @ApiProperty({ type: String, format: 'uuid', nullable: true }) published_by!:
+    string | null;
   @ApiProperty({ format: 'uuid' }) placement_id!: string;
   @ApiProperty() duration_days!: number;
   @ApiProperty() attendance_min_percent!: number;
@@ -201,7 +222,8 @@ export class TvetPlacementRequirementVersionResponseDto {
   @ApiProperty({ format: 'uuid' }) id!: string;
   @ApiProperty({ format: 'uuid' }) tenant_id!: string;
   @ApiProperty(DATE_TIME) created_at!: Date;
-  @ApiProperty(NULLABLE_UUID) created_by!: string | null;
+  @ApiProperty({ type: String, format: 'uuid', nullable: true }) created_by!:
+    string | null;
   @ApiProperty() requirement_version!: number;
   @ApiProperty({ format: 'uuid' }) program_id!: string;
   @ApiProperty() placement_required!: boolean;
@@ -211,14 +233,17 @@ export class TvetPlacementRequirementVersionResponseDto {
 export class TvetPlacementEvidenceVersionResponseDto {
   @ApiProperty({ format: 'uuid' }) id!: string;
   @ApiProperty({ format: 'uuid' }) tenant_id!: string;
-  @ApiProperty(NULLABLE_UUID) organization_id!: string | null;
+  @ApiProperty({ type: String, format: 'uuid', nullable: true })
+  organization_id!: string | null;
   @ApiProperty(DATE_TIME) created_at!: Date;
   @ApiProperty() version!: number;
-  @ApiProperty(NULLABLE_UUID) recorded_by!: string | null;
+  @ApiProperty({ type: String, format: 'uuid', nullable: true }) recorded_by!:
+    string | null;
   @ApiProperty() subject_kind!: string;
   @ApiProperty({ format: 'uuid' }) subject_id!: string;
   @ApiProperty() evidence_class!: string;
-  @ApiProperty(NULLABLE_UUID) owner_user_id!: string | null;
+  @ApiProperty({ type: String, format: 'uuid', nullable: true })
+  owner_user_id!: string | null;
   @ApiProperty({ type: String, nullable: true }) owner_role!: string | null;
   @ApiProperty(DATE_TIME) valid_from!: Date;
   @ApiProperty(DATE_TIME) valid_until!: Date;
@@ -241,7 +266,8 @@ export class TvetPlacementOutcomeRecordResponseDto {
   @ApiProperty({ ...JSON_VALUE }) evidence_refs!: Prisma.JsonValue;
   @ApiProperty({ ...JSON_VALUE }) rule_snapshot!: Prisma.JsonValue;
   @ApiProperty({ format: 'uuid' }) decided_by!: string;
-  @ApiProperty(NULLABLE_UUID) supersedes!: string | null;
+  @ApiProperty({ type: String, format: 'uuid', nullable: true }) supersedes!:
+    string | null;
 }
 
 /** POST /tvet/attachments/:id/supervisor: the supervisor-of-record row. */
@@ -255,12 +281,14 @@ export class TvetPlacementSupervisorAssignmentResponseDto {
   @ApiProperty() reason!: string;
   @ApiProperty({ format: 'uuid' }) placement_id!: string;
   @ApiProperty(DATE_TIME) valid_from!: Date;
-  @ApiProperty(NULLABLE_UUID) staff_user_id!: string | null;
+  @ApiProperty({ type: String, format: 'uuid', nullable: true })
+  staff_user_id!: string | null;
   @ApiProperty({ type: String, nullable: true })
   external_contact_name!: string | null;
   @ApiProperty(NULLABLE_DATE_TIME) valid_to!: Date | null;
   @ApiProperty({ format: 'uuid' }) assigned_by!: string;
-  @ApiProperty(NULLABLE_UUID) replaces_id!: string | null;
+  @ApiProperty({ type: String, format: 'uuid', nullable: true }) replaces_id!:
+    string | null;
 }
 
 /** GET /tvet/logbook/:id/claim-state. */
@@ -271,7 +299,8 @@ export class TvetPlacementLogClaimStateResponseDto {
   claim_state!: (typeof CLAIM_STATES)[number];
   @ApiProperty() learner_attested!: boolean;
   @ApiProperty() supervisor_attested!: boolean;
-  @ApiProperty(NULLABLE_UUID) open_dispute_id!: string | null;
+  @ApiProperty({ type: String, format: 'uuid', nullable: true })
+  open_dispute_id!: string | null;
   @ApiProperty() supervisor_attestation_pending!: boolean;
 }
 

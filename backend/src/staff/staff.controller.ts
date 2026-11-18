@@ -22,6 +22,7 @@ import {
 import { StaffService } from './staff.service';
 import { StaffCoreCrudService } from './staff-core-crud.service';
 import * as Contract from './staff-mutation-contract.helper';
+import { EmploymentRelationshipsStaffExitQueryDto } from './staff-mutation-contract.helper';
 import type * as StaffRes from './dto/staff-mutation-response.dto';
 import { staffExitArguments } from './staff-offboarding.helper';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -138,7 +139,7 @@ export class StaffController {
   @Contract.ApiStaffExitOkContract()
   remove(
     @Param('id', ParseUUIDPipe) id: string,
-    @Query() exit: Contract.EmploymentRelationshipsStaffExitQueryDto,
+    @Query() exit: EmploymentRelationshipsStaffExitQueryDto,
     @Req() req: RoleScopedRequest,
   ): Promise<Contract.EmploymentRelationshipsStaffExitResponseDto> {
     return this.crudService.remove(id, ...staffExitArguments(req, exit));

@@ -1,4 +1,5 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { TRANSCRIPT_TERM_YEAR_NA_SCHEMA } from '../transcript-openapi-schemas';
+import { ApiProperty, getSchemaPath } from '@nestjs/swagger';
 import { TRANSCRIPT_FIELD_CATALOGUE } from '../transcript-minimization.helper';
 
 const KEY_STATES = ['active', 'superseded', 'revoked'] as const;
@@ -73,7 +74,10 @@ export class TranscriptMinimizedTermResponseDto {
   @ApiProperty() termId!: string;
   @ApiProperty() termName!: string;
   @ApiProperty({
-    oneOf: [{ type: 'integer' }, { type: 'string', enum: ['N/A'] }],
+    oneOf: [
+      { type: 'integer' },
+      { $ref: getSchemaPath(TRANSCRIPT_TERM_YEAR_NA_SCHEMA) },
+    ],
     description: 'Start year of the term, or N/A when it has no start date',
   })
   year!: number | 'N/A';

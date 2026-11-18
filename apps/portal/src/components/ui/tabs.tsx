@@ -122,6 +122,9 @@ export function TabsTrigger({
   style,
   sx,
 }: TabsTriggerProps) {
+  // MUI Tabs only wires onChange into a direct Tab child. This wrapper is not
+  // that child, so the click must select the tab through our own context.
+  const { value: current, setValue } = React.useContext(TabsContext);
   return (
     <MuiTab
       value={value}
@@ -130,6 +133,10 @@ export function TabsTrigger({
       disabled={disabled}
       style={style}
       sx={sx}
+      selected={current === value}
+      onClick={() => {
+        if (!disabled) setValue(value);
+      }}
     />
   );
 }

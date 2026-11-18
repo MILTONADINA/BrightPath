@@ -60,7 +60,13 @@ export class StaffHireRecordResponseDto {
   @ApiProperty({
     description: 'Stored qualifications JSON',
     nullable: true,
-    oneOf: [{ type: 'object' }, { type: 'array' }],
+    oneOf: [
+      { type: 'object' },
+      { type: 'array', items: {} },
+      { type: 'string' },
+      { type: 'number' },
+      { type: 'boolean' },
+    ],
   })
   qualifications!: Prisma.JsonValue | null;
   @ApiProperty({ type: String, nullable: true }) tsc_number!: string | null;

@@ -290,4 +290,44 @@ describe('BPB-LMS-OFFLINE-EXPERIENCE rows US-69.1, FR-001 and FR-012 (preload se
     expect(replay.tx.lms_offline_authorizations.create).not.toHaveBeenCalled();
     expect(again.authorization_id).toBe(manifest.authorization_id);
   });
+
+  describe('concurrent same-intent authorization', () => {
+    const unique = () => Object.assign(new Error('unique'), { code: 'P2002' });
+
+    it('replays through a second attempt after losing a unique race', async () => {
+      const h = harness();
+      h.prisma.$transaction.mockImplementationOnce(() => Promise.reject(unique()));
+      const manifest = await h.service.authorize(actor, dto());
+      expect(manifest.authorization_id).toBe('auth-1');
+      expect(h.prisma.$transaction).toHaveBeenCalledTimes(2);
+    });
+
+    it('answers the authorization conflict when the retry also hits the unique key', async () => {
+      const h = harness();
+      h.prisma.$transaction.mockImplementation(() => Promise.reject(unique()));
+      expect(await codeOf(h.service.authorize(actor, dto()))).toBe(ErrorCode.LMS_OFFLINE_AUTHORIZATION_CONFLICT);
+      expect(h.tx.lms_offline_authorizations.create).not.toHaveBeenCalled();
+    });
+
+    it('rethrows a non-unique failure from the retry and from the first attempt', async () => {
+      const h = harness();
+      h.prisma.$transaction.mockImplementationOnce(() => Promise.reject(unique()));
+      h.prisma.$transaction.mockImplementationOnce(() => Promise.reject(new Error('retry boom')));
+      await expect(h.service.authorize(actor, dto())).rejects.toThrow('retry boom');
+      h.prisma.$transaction.mockImplementationOnce(() => Promise.reject(new Error('first boom')));
+      await expect(h.service.authorize(actor, dto())).rejects.toThrow('first boom');
+    });
+
+    it('a committed authorization whose lease is missing answers not-found, not a manifest', async () => {
+      const first = harness();
+      await first.service.authorize(actor, dto());
+      const created = first.tx.lms_offline_authorizations.create.mock.calls[0][0].data;
+      const h2 = harness({ prior: { id: 'auth-1', ...created } });
+      h2.tx.lms_offline_leases.findFirst.mockResolvedValue(null);
+      expect(await codeOf(h2.service.authorize(actor, dto({ expires_at: created.expires_at.toISOString() })))).toBe('LMS_OFFLINE.RESOURCE.NOT_FOUND');
+      expect(h2.tx.lms_offline_leases.findFirst).toHaveBeenCalledWith({
+        where: { tenant_id: TENANT, organization_id: created.organization_id, intent_id: INTENT },
+      });
+    });
+  });
 });

@@ -130,7 +130,7 @@ Deno.test("resolved grant failures are unavailable, never authentication success
   assertEquals(error.status, 503);
 });
 
-Deno.test("the handler issues only after assertion commit and the portal confirms a session", async () => {
+Deno.test("the handler issues only after assertion commit and the portal creates no provider session", async () => {
   const [handler, portal] = await Promise.all([
     Deno.readTextFile(new URL("./index.ts", import.meta.url)),
     Deno.readTextFile(
@@ -142,6 +142,9 @@ Deno.test("the handler issues only after assertion commit and the portal confirm
       handler.indexOf("if (!updated || updated.length === 0)"),
   );
   assert(!handler.includes("message: \"Authentication successful\""));
-  assert(portal.includes("supabase.auth.verifyOtp({"));
-  assert(portal.includes("exchangeData.session?.user?.id"));
+  // FR-011 / O-05-1: passkey sign-in is off in release 1 and the browser
+  // never finishes a provider session (the verifyOtp finish was removed).
+  assert(!portal.includes("auth.verifyOtp("));
+  assert(!portal.includes("supabase-client"));
+  assert(portal.includes("export const PASSKEY_SIGN_IN_ENABLED = false;"));
 });

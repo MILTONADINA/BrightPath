@@ -171,9 +171,7 @@ describe('BPA-ADMISSIONS US-04.9 optional product analytics disabled and non-blo
     ]);
   });
 
-  it.todo(
-    'BP-ANALYTICS-EVENT-AC-001: GAP deletion of a subject removes previously emitted analytics (no provider-side deletion contract exists; analytics stay disabled)',
-  );
+  // OPEN (unproven, tracked in workers/open-questions/backend-it-todo-2026-11-18.md): BP-ANALYTICS-EVENT-AC-001: GAP deletion of a subject removes previously emitted analytics (no provider-side deletion contract exists; analytics stay disabled)
 
   it('BP-BLUEPRINT-0191-R03-AC-001: Product analytics control: Lead capture has existing separate candidates without implied analytics', async () => {
     // No approval: the lead is accepted under the published policy version only,

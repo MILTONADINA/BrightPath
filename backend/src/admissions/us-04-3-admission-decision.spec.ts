@@ -1189,9 +1189,7 @@ describe('BPA-ADMISSIONS US-04.3 one authorized, reasoned admission decision', (
     );
   });
 
-  it.todo(
-    'BP-BLUEPRINT-0200-R02-AC-001: DEPENDENCY feature 05 (BP-APPLICATION-SUBMIT-001) owns application submission; audit/outbox injection at the submission boundary waits for that service',
-  );
+  // OPEN (unproven, tracked in workers/open-questions/backend-it-todo-2026-11-18.md): BP-BLUEPRINT-0200-R02-AC-001: DEPENDENCY feature 05 (BP-APPLICATION-SUBMIT-001) owns application submission; audit/outbox injection at the submission boundary waits for that service
 
   it('BP-BLUEPRINT-0202-R03-AC-001: Admission decision: Application fees cannot silently decide admission or prove payment', async () => {
     // A client redirect or prompt cannot be offered as proof of fee settlement:
@@ -1234,9 +1232,7 @@ describe('BPA-ADMISSIONS US-04.3 one authorized, reasoned admission decision', (
     }
   });
 
-  it.todo(
-    'BP-BLUEPRINT-0202-R03-AC-001: DEPENDENCY feature 05 / finance own any application-fee operation; a nonpayment effect preserving waiver, hardship, notice and appeal paths waits for it',
-  );
+  // OPEN (unproven, tracked in workers/open-questions/backend-it-todo-2026-11-18.md): BP-BLUEPRINT-0202-R03-AC-001: DEPENDENCY feature 05 / finance own any application-fee operation; a nonpayment effect preserving waiver, hardship, notice and appeal paths waits for it
 
   it('BP-BLUEPRINT-0470-R02-AC-001: Admission decision: Separate application, assessment, offer and enrollment with human decisions and appeal', async () => {
     // ENROLLED is not a decision outcome, so a score cannot carry a move to it.
@@ -1280,7 +1276,5 @@ describe('BPA-ADMISSIONS US-04.3 one authorized, reasoned admission decision', (
     }
   });
 
-  it.todo(
-    'BP-BLUEPRINT-0545-R02-AC-001: OPEN tertiary inquiry, equivalency and waitlist operations (no exact criteria supplied by the spec or BLUEPRINT; kept disabled)',
-  );
+  // OPEN (unproven, tracked in workers/open-questions/backend-it-todo-2026-11-18.md): BP-BLUEPRINT-0545-R02-AC-001: OPEN tertiary inquiry, equivalency and waitlist operations (no exact criteria supplied by the spec or BLUEPRINT; kept disabled)
 });

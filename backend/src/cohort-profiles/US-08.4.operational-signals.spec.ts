@@ -309,7 +309,7 @@ describe('US-08.4 operational signal: unit/outcome, redaction, bounded labels, m
     expect(s.prisma.signal_inventories.findMany).not.toHaveBeenCalled();
   });
 
-  it.todo('0189-R01 academic decimal/rounding oracle, wrong-school, stale policy, self-approval and partial-render mutations: anchored by the academic feature that owns those boundaries');
-  it.todo('0245-R01 HR/payroll protected-field, reviewer conflict, revocation, rounding, bank export and payslip scope mutations: anchored by the HR/payroll feature');
-  it.todo('0280-R01 a sandbox or green UI cannot yield a live settlement readiness receipt: anchored by the payments feature');
+  // OPEN (unproven, tracked in workers/open-questions/backend-it-todo-2026-11-18.md): 0189-R01 academic decimal/rounding oracle, wrong-school, stale policy, self-approval and partial-render mutations: anchored by the academic feature that owns those boundaries
+  // OPEN (unproven, tracked in workers/open-questions/backend-it-todo-2026-11-18.md): 0245-R01 HR/payroll protected-field, reviewer conflict, revocation, rounding, bank export and payslip scope mutations: anchored by the HR/payroll feature
+  // OPEN (unproven, tracked in workers/open-questions/backend-it-todo-2026-11-18.md): 0280-R01 a sandbox or green UI cannot yield a live settlement readiness receipt: anchored by the payments feature
 });

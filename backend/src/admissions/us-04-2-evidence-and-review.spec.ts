@@ -570,7 +570,5 @@ describe('BPA-ADMISSIONS US-04.2 evidence request and conflict-checked review', 
       queries.reviewPacket(TENANT, OUTSIDER, APPLICATION, SCHOOL),
     ).rejects.toMatchObject({ code: ErrorCode.RESOURCE_NOT_FOUND });
   });
-  it.todo(
-    'BP-APPLICATION-REVIEW-AC-001: OPEN QUESTION reviewers cannot infer eligibility from prohibited proxies (spec and BLUEPRINT name no prohibited-proxy catalogue; the reviewer packet infers nothing and keeps a closed allowlist until one is approved)',
-  );
+  // OPEN (unproven, tracked in workers/open-questions/backend-it-todo-2026-11-18.md): BP-APPLICATION-REVIEW-AC-001: OPEN QUESTION reviewers cannot infer eligibility from prohibited proxies (spec and BLUEPRINT name no prohibited-proxy catalogue; the reviewer packet infers nothing and keeps a closed allowlist until one is approved)
 });

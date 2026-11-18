@@ -255,7 +255,5 @@ describe('FR-003 reviewer packet: minimum permitted fields', () => {
     expect(code).toBe(ErrorCode.RELEASE_OPERATION_DISABLED);
   });
 
-  it.todo(
-    'BP-APPLICATION-REVIEW-AC-001: OPEN QUESTION reviewers cannot infer eligibility from prohibited proxies (spec and BLUEPRINT name no prohibited-proxy catalogue; the packet adds no derived attribute and its allowlist stays closed until one is approved)',
-  );
+  // OPEN (unproven, tracked in workers/open-questions/backend-it-todo-2026-11-18.md): BP-APPLICATION-REVIEW-AC-001: OPEN QUESTION reviewers cannot infer eligibility from prohibited proxies (spec and BLUEPRINT name no prohibited-proxy catalogue; the packet adds no derived attribute and its allowlist stays closed until one is approved)
 });

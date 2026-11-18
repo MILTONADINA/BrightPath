@@ -4,8 +4,12 @@ import { ApiOkResponse, DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { Test } from '@nestjs/testing';
 import request = require('supertest');
 import { Public } from '../../auth/public.decorator';
-import { ReleaseAuthorityProbe } from '../decorators/release-authority-probe.decorator';
+import { RolesGuard } from '../../auth/roles.guard';
+import { SupabaseGuard } from '../../auth/supabase.guard';
+import { CacheService } from '../../cache/cache.service';
+import { PrismaService } from '../../prisma/prisma.service';
 import { ReleaseAdmissionGuard } from '../guards/release-admission.guard';
+import { HealthController } from '../health.controller';
 import {
   apiAuthoritySha256,
   buildApiAuthorityInventoryReport,
@@ -29,14 +33,11 @@ class ApiAuthorityInventoryDenialController {
   publicEffect() {
     return { ok: true };
   }
-
-  @ReleaseAuthorityProbe()
-  @Get('probe')
-  @ApiOkResponse({ description: 'ok' })
-  probe() {
-    return { ok: true };
-  }
 }
+
+// The probe route is the REAL allowlisted health liveness probe, not a fixture
+// carrying the release-authority probe decorator: its use is confined to
+// health.controller.ts (scripts/check-release-authority-readiness.mjs).
 
 describe('FR-003 inventory and the release-admission boundary agree', () => {
   const original = { ...process.env };
@@ -45,9 +46,18 @@ describe('FR-003 inventory and the release-admission boundary agree', () => {
 
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({
-      controllers: [ApiAuthorityInventoryDenialController],
-      providers: [{ provide: APP_GUARD, useClass: ReleaseAdmissionGuard }],
-    }).compile();
+      controllers: [ApiAuthorityInventoryDenialController, HealthController],
+      providers: [
+        { provide: APP_GUARD, useClass: ReleaseAdmissionGuard },
+        { provide: PrismaService, useValue: { $queryRaw: jest.fn() } },
+        { provide: CacheService, useValue: { isAvailable: () => true } },
+      ],
+    })
+      .overrideGuard(SupabaseGuard)
+      .useValue({ canActivate: () => false })
+      .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => false })
+      .compile();
     app = moduleRef.createNestApplication();
     await app.init();
     document = SwaggerModule.createDocument(
@@ -76,7 +86,12 @@ describe('FR-003 inventory and the release-admission boundary agree', () => {
       controllerRouteKeys: null,
       decision: null,
     });
-    expect(report.entry_count).toBe(3);
+    // 2 fixture routes + the 4 health routes (2 of them allowlisted probes).
+    expect(report.entry_count).toBe(6);
+    // The allowlisted liveness probe stays reachable, yet the inventory never
+    // reports it (or anything) as admitted by a signed release decision.
+    const probe = await request(app.getHttpServer()).get('/health');
+    expect(probe.status).toBe(200);
 
     for (const [method, path] of [
       ['get', '/inv/product'],

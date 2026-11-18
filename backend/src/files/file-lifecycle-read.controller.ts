@@ -1,4 +1,4 @@
-import { Controller, Get, Param, ParseUUIDPipe, Query, Req, Res, UseGuards } from '@nestjs/common';
+import { Controller, Get, Inject, Param, ParseUUIDPipe, Query, Req, Res, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiProduces, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
@@ -11,8 +11,15 @@ import { FileIssuanceOperation } from './file-issuance-admission.guard';
 import { promotedContentHeaders, resolveFileLifecycleScope } from './api-file-issuance.helper';
 import { FilePromotedReadService } from './file-promoted-read.service';
 import type { FileLifecycleView } from './file-lifecycle-view.helper';
+import { FILE_PROXY_PROFILE_SOURCE, type FileProxyProfileSource } from './files-proxy-stream.helper';
+import { assertProxyReadAdmitted } from './file-content-proxy-admission.helper';
+import { ProxyReadRoleRefusal } from './api-file-issuance-route-merge.helper';
 
-/** Lifecycle reads (FR-007): state/age and proxied promoted bytes only. */
+/**
+ * Lifecycle reads (FR-007): state/age and proxied promoted bytes only. The
+ * content read also keeps the removed feature 26 proxy duplicate's refusals
+ * (OP-DEDUP-FILES; see file-content-proxy-admission.helper.ts).
+ */
 @ApiTags('Files lifecycle')
 @ApiBearerAuth('supabase-jwt')
 @ApiNotFoundResponse({ description: 'RELEASE.OPERATION.DISABLED or not found' })
@@ -23,6 +30,7 @@ export class FileLifecycleReadController {
   constructor(
     private readonly prisma: PrismaService,
     private readonly reader: FilePromotedReadService,
+    @Inject(FILE_PROXY_PROFILE_SOURCE) private readonly profiles: FileProxyProfileSource,
   ) {}
 
   @Get(':id/lifecycle')
@@ -40,6 +48,7 @@ export class FileLifecycleReadController {
 
   @Get(':id/content')
   @FileIssuanceOperation('file.read')
+  @ProxyReadRoleRefusal()
   @Throttle({ long: { ttl: 60000, limit: 60 } })
   @ApiOperation({ summary: 'Read the promoted immutable bytes (proxied, revalidated)' })
   @ApiProduces('application/octet-stream')
@@ -50,6 +59,7 @@ export class FileLifecycleReadController {
     @Req() req: Request,
     @Res() res: Response,
   ): Promise<void> {
+    await assertProxyReadAdmitted(this.prisma, this.profiles, req, id);
     const scope = await resolveFileLifecycleScope(this.prisma, req, query.organization_id);
     const content = await this.reader.readContent(scope, id);
     res.set(promotedContentHeaders(content.mimeType)).send(content.bytes);

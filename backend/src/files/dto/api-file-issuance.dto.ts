@@ -42,6 +42,20 @@ export class FileIssuanceReserveDto extends FileIssuanceSchoolScopeDto {
   @Min(1)
   @Max(2147483647)
   size_bytes!: number;
+
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Stable client intent (FR-016 durable contract kept from the removed feature 15 reserve route)',
+  })
+  @IsUUID()
+  intent_id!: string;
+}
+
+/** Confirm body: the school leaf plus the FR-016 durable intent. */
+export class FileIssuanceConfirmDto extends FileIssuanceSchoolScopeDto {
+  @ApiProperty({ format: 'uuid', description: 'Stable client intent (FR-016)' })
+  @IsUUID()
+  intent_id!: string;
 }
 
 export class FileIssuanceAttachDto extends FileIssuanceSchoolScopeDto {

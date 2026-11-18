@@ -9,6 +9,7 @@ import {
 import { ProviderCustodyController } from './provider-custody.controller';
 import { ProviderDecisionsController } from './provider-decisions.controller';
 import { FileLifecycleController } from '../files/file-lifecycle.controller';
+import { ApiFileIssuanceController } from '../files/api-file-issuance.controller';
 import { IntegrationsManagementController } from './integrations-management.controller';
 import { ErrorCode } from '../common/errors/error-codes';
 
@@ -68,8 +69,13 @@ describe('FR-006 / FR-015 provider-custody operations are unreachable in every r
     expect(tagged(ProviderDecisionsController, 'listDecisions')).toBe(
       'integrations.provider_decisions.read',
     );
-    for (const m of ['promote', 'reject', 'attach']) {
-      expect(tagged(FileLifecycleController, m)).toBe(
+    expect(tagged(FileLifecycleController, 'reject')).toBe(
+      'files.quarantine_lifecycle',
+    );
+    // OP-DEDUP-FILES: promote/attach are now served by the feature 54
+    // handlers, which keep the feature 73 custody tag.
+    for (const m of ['promote', 'attach']) {
+      expect(tagged(ApiFileIssuanceController, m)).toBe(
         'files.quarantine_lifecycle',
       );
     }

@@ -40,21 +40,26 @@ export async function uploadFileToStorage(
     throw new AssignmentClientError('VALIDATION.FIELD_INVALID', 'The file is empty.');
   }
   const mime = file.type || 'application/octet-stream';
+  // FR-016 durable contract: each mutation carries a stable intent_id; confirm
+  // also sends it as the Idempotency-Key.
   const { data: reserved } = await backendApi.post<ReservationResponse>('/files/reservations', {
     organization_id: organizationId,
     category: 'assignment',
     file_name: file.name,
     mime_type: mime,
     size_bytes: file.size,
+    intent_id: crypto.randomUUID(),
   });
   await transferDurableUploadBytes(
     { url: reserved.uploadUrl, expires_at: reserved.expiresAt },
     file,
     mime,
   );
+  const confirmIntent = crypto.randomUUID();
   const { data: confirmed } = await backendApi.post<ConfirmedFile>(
     `/files/reservations/${encodeURIComponent(reserved.reservationId)}/confirm`,
-    { organization_id: organizationId },
+    { organization_id: organizationId, intent_id: confirmIntent },
+    { headers: { 'Idempotency-Key': confirmIntent } },
   );
   return { id: confirmed.id, url: '', fileName: file.name, fileSize: file.size };
 }

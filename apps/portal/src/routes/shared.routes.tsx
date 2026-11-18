@@ -7,51 +7,32 @@
 import { Suspense, lazy } from "react";
 import { RouteObject } from "react-router-dom";
 import { rbacRoute, createRBACRoute, RoleBasedLayout } from "./route-helpers";
+import { sharedRoutesOperations } from "./shared.routes.operations";
 import { routesInBuild } from "./release-profile-routes";
 import { RosterBatchRoutePage } from "@/pages/students/roster-batch/RosterBatchRoute";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
-import { identityRoutes } from "./identity.routes";
 
 // All lazy-loaded page imports are centralized in shared.routes.imports.ts
 import {
-  DashboardPage, MonitoringDashboardDirect, MessageDetailPage,
-  Students, Staff, StaffDetails, StaffDetailsEdit, Departments, Settings, Reports, Analytics,
-  LibraryPage, Communication, HouseholdsPage, CommunicationHub,
-  StudentDetails, Calendar, ClassesManagement,
-  LibraryDashboard, LibraryCatalogue, OverdueBooks, BorrowingHistory,
-  LibraryCopiesLicences, LibraryCirculationDesk, LibraryLossDamage, LibraryFinesAppeals,
-  ClassTimetable, TimetableViewer, TimetableAuthoring, TimetableGeneratorPage, ScheduleCreator, AdvancedScheduling,
-  AnnouncementsPage, SMSBroadcast, AnnouncementVersionsPage,
-  InboxMessages, BroadcastLogsDashboard, CommunicationTemplatesManager,
-  SMSMessagingCenter, WhatsAppMessagingPage, DeliveryTrackingPage, MessagingChannelsPage, ConversationsPage,
-  NotificationCenter,
-  ReportCardGenerator, ClassGradeEntry, RubricsManager, ReportCardsGenerator, GradesManager, AssessmentDetail,
-  GradeVerificationPage, GradeScaleSnapshotPage,
-  AttendanceTracker, AttendanceStatsDashboard, AttendanceSessionDetail, AttendancePolicyAdmin, ConfiguredSessionMark,
-  GradeLevelsManager, AcademicCalendarManager, AcademicDataManager, CourseCreditsPage, EnrollmentsManager, WithdrawLearnerPage,
-  AssessmentPolicyManager, AssessmentDefinitionsPage,
-  CountriesManager, SecuritySettingsPage, AccessibilitySettings, NotificationPreferencesPage,
-  SessionManagement, LocaleSettingsPage, TranslationsManager, CountryPresetPage, ValidationRulesPage,
-  PrivacySettingsPage,
-  SessionManagementDashboard, MFASettingsPage, Profile, SubscriptionRequired,
-  ActivitiesDashboard, MediaPublicationReviewPage, UsageTrackingPage, ActivityFeed,
-  CalendarEventsManager,
-  TransportDashboard, TransportFleet, TransportRouteManagement, TransportCustodyOversight,
-  MedicalRecordsPage, ClinicVisitsPage,
-  ReportTemplatesManager,
-  AlumniDonations, AlumniManager,
-  AssignmentSubmissions, AssignmentsDashboard, DiscussionForums, ForumDetail, QuizExaminerKeyView,
-  EventAttendeesPage,
-  DormitoryManagement, BoardingDashboard, BOARDING_CUSTODY_ROUTES,
-  SubjectCatalogManager, CourseMaterialsPage,
-  SharedResourcesDashboard,
-  StaffLeaveManagement,
-  HouseManagement, ClinicManagement,
-  MarkAttendance,
-  CareersApplicationIntake,
+  DashboardPage, MonitoringDashboardDirect, MessageDetailPage, Students, Staff, StaffDetails,
+  StaffDetailsEdit, Departments, Settings, Reports, Analytics, LibraryPage, Communication, HouseholdsPage,
+  CommunicationHub, StudentDetails, Calendar, ClassesManagement, LibraryDashboard, LibraryCatalogue,
+  OverdueBooks, BorrowingHistory, LibraryCopiesLicences, LibraryCirculationDesk, LibraryLossDamage,
+  LibraryFinesAppeals, ClassTimetable, TimetableViewer, TimetableAuthoring, TimetableGeneratorPage,
+  ScheduleCreator, AdvancedScheduling, AnnouncementsPage, SMSBroadcast, AnnouncementVersionsPage,
+  InboxMessages, BroadcastLogsDashboard, CommunicationTemplatesManager, SMSMessagingCenter,
+  WhatsAppMessagingPage, DeliveryTrackingPage, MessagingChannelsPage, ConversationsPage, NotificationCenter,
+  ReportCardGenerator, ClassGradeEntry, RubricsManager, ReportCardsGenerator, GradesManager,
+  AssessmentDetail, GradeVerificationPage, GradeScaleSnapshotPage, AttendanceTracker,
+  AttendanceStatsDashboard, AttendanceSessionDetail, AttendancePolicyAdmin, ConfiguredSessionMark,
+  GradeLevelsManager, AcademicCalendarManager, AcademicDataManager, CourseCreditsPage, EnrollmentsManager,
+  WithdrawLearnerPage, AssessmentPolicyManager, AssessmentDefinitionsPage, CountriesManager,
+  SecuritySettingsPage, AccessibilitySettings, NotificationPreferencesPage, SessionManagement,
+  LocaleSettingsPage, TranslationsManager, CountryPresetPage, ValidationRulesPage, PrivacySettingsPage,
+  SessionManagementDashboard, MFASettingsPage, Profile, SubscriptionRequired, AssignmentSubmissions,
+  AssignmentsDashboard, DiscussionForums, ForumDetail, QuizExaminerKeyView, MarkAttendance,
   ModerationWorkspacePage, EmergencyConsolePage, DispatchStatusPage, CommunicationPreferencesPage,
 } from "./shared.routes.imports";
-import { payrollRoutes } from "@/pages/staff/payroll/payroll.routes";
 // Feature 73: integrations settings, also the fixed delegated-OAuth return route (OAUTH_RETURN_ROUTE).
 const IntegrationsSettings = lazy(() => import("@/pages/settings/IntegrationsSettings"));
 
@@ -277,58 +258,5 @@ export const sharedRoutes: RouteObject[] = [
   universalRoute("/security/mfa", MFASettingsPage),
   universalRoute("/profile", Profile),
   universalRoute("/subscription-required", SubscriptionRequired),
-  // Activities
-  rbacRoute("/activities/dashboard", ActivitiesDashboard),
-  rbacRoute("/activities/media-publications/review/:mediaObjectId", MediaPublicationReviewPage),
-
-  // Analytics
-  rbacRoute("/analytics/activity-feed", ActivityFeed),
-  rbacRoute("/analytics/usage", UsageTrackingPage),
-
-  // Calendar
-  rbacRoute("/calendar/events", CalendarEventsManager),
-
-  // Transport
-  rbacRoute("/transport", TransportDashboard),
-  rbacRoute("/transport/routes", TransportRouteManagement),
-  rbacRoute("/transport/fleet", TransportFleet),
-  rbacRoute("/transport/custody", TransportCustodyOversight),
-
-  // Health
-  rbacRoute("/health/medical-records", MedicalRecordsPage),
-  rbacRoute("/health/clinic-visits", ClinicVisitsPage),
-
-  // Events
-  rbacRoute("/events/attendees", EventAttendeesPage),
-
-  // Boarding
-  rbacRoute("/boarding/dormitories", DormitoryManagement),
-  rbacRoute("/boarding", BoardingDashboard),
-  ...BOARDING_CUSTODY_ROUTES.map(([path, Component]) => rbacRoute(path, Component)),
-
-  // Curriculum
-  rbacRoute("/curriculum/subjects", SubjectCatalogManager),
-  rbacRoute("/curriculum/materials", CourseMaterialsPage),
-
-  // Resources
-  rbacRoute("/resources/shared", SharedResourcesDashboard),
-
-  // Reports
-  rbacRoute("/reports/templates", ReportTemplatesManager),
-
-  // Alumni
-  rbacRoute("/alumni/donations", AlumniDonations),
-  rbacRoute("/alumni", AlumniManager),
-
-  // Staff
-  rbacRoute("/staff/leave", StaffLeaveManagement),
-  ...payrollRoutes, // feature 29: always registered, gated off inside each page
-
-  // Careers (feature 32): deny-by-default route; the page renders only the closed state (O-32-1)
-  rbacRoute("/careers/apply", CareersApplicationIntake),
-
-  // Advanced Features
-  rbacRoute("/houses", HouseManagement),
-  rbacRoute("/clinic", ClinicManagement),
-  ...identityRoutes, // Feature 21 (FR-007)
+  ...sharedRoutesOperations,
 ];

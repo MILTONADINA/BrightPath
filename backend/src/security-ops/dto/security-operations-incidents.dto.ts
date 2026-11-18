@@ -151,15 +151,10 @@ export class PrivacyIncidentGrantDto {
   @MaxLength(1000)
   reason!: string;
 
-  @ApiPropertyOptional({ format: 'uuid', description: 'Exact tenant for READ_SCHOOL_CONTENT' })
-  @ValidateIf((o: PrivacyIncidentGrantDto) => o.purposes?.includes('READ_SCHOOL_CONTENT'))
-  @IsUUID()
-  content_tenant_id?: string;
-
-  @ApiPropertyOptional({ format: 'uuid', description: 'Exact school leaf for READ_SCHOOL_CONTENT' })
-  @ValidateIf((o: PrivacyIncidentGrantDto) => o.purposes?.includes('READ_SCHOOL_CONTENT'))
-  @IsUUID()
-  content_organization_id?: string;
+  // No content_tenant_id / content_organization_id: content scope is never
+  // caller-selected; READ_SCHOOL_CONTENT is refused until it can be derived from
+  // privacy_incident_scopes (op-rls review, 2026-11-18). Unknown body fields are
+  // rejected by the global whitelist.
 }
 
 export class PrivacyIncidentDecisionDto {

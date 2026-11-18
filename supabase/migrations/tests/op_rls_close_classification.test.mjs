@@ -127,3 +127,12 @@ test('op-rls: commercial_offers.eligible_tenant_id becomes tenant_id with its FK
   const { rows } = await db.query('SELECT tenant_id FROM public.commercial_offers');
   assert.deepEqual(rows, [{ tenant_id: T1 }]);
 });
+
+test('op-rls: platform_audit_log refuses any school_id', async () => {
+  const db = new PGlite();
+  open.push(db);
+  await db.exec('CREATE TABLE public.platform_audit_log (id serial PRIMARY KEY, school_id uuid);');
+  await db.exec(await readFile(join(here, '..', '20261118160002_platform_audit_log_no_school.sql'), 'utf8'));
+  await db.exec('INSERT INTO public.platform_audit_log (school_id) VALUES (NULL)');
+  await assert.rejects(db.exec(`INSERT INTO public.platform_audit_log (school_id) VALUES ('${ORG}')`), /platform_audit_log_no_school/);
+});

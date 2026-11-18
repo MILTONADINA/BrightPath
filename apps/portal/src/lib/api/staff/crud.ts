@@ -204,11 +204,6 @@ export async function updateStaff(
   return data;
 }
 
-export async function deleteStaff(id: string) {
-  const { data } = await backendApi.delete(`/staff/${id}`);
-  return data;
-}
-
 // ============================================
 // Assignments
 // ============================================

@@ -12,7 +12,6 @@ export {
   useStaffStats,
   useCreateStaff,
   useUpdateStaff,
-  useDeleteStaff,
 } from './staff-core';
 
 export {

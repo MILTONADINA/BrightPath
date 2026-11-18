@@ -84,90 +84,88 @@ const wrap = (ui: React.ReactElement) =>
 
 describe('StaffDirectoryRow', () => {
   it('renders without crashing', () => {
-    const { container } = wrap(<StaffDirectoryRow member={baseMember} onEdit={vi.fn()} onDelete={vi.fn()} />);
+    const { container } = wrap(<StaffDirectoryRow member={baseMember} onEdit={vi.fn()} />);
     expect(container).toBeTruthy();
   });
 
   it('renders a table row', () => {
-    wrap(<StaffDirectoryRow member={baseMember} onEdit={vi.fn()} onDelete={vi.fn()} />);
+    wrap(<StaffDirectoryRow member={baseMember} onEdit={vi.fn()} />);
     expect(screen.getByTestId('staff-row')).toBeTruthy();
   });
 
   it('renders staff member full name', () => {
-    wrap(<StaffDirectoryRow member={baseMember} onEdit={vi.fn()} onDelete={vi.fn()} />);
+    wrap(<StaffDirectoryRow member={baseMember} onEdit={vi.fn()} />);
     expect(screen.getByText('Alice Johnson')).toBeTruthy();
   });
 
   it('renders employee number', () => {
-    wrap(<StaffDirectoryRow member={baseMember} onEdit={vi.fn()} onDelete={vi.fn()} />);
+    wrap(<StaffDirectoryRow member={baseMember} onEdit={vi.fn()} />);
     expect(screen.getByText(/EMP-001/)).toBeTruthy();
   });
 
   it('renders avatar with correct initials', () => {
-    wrap(<StaffDirectoryRow member={baseMember} onEdit={vi.fn()} onDelete={vi.fn()} />);
+    wrap(<StaffDirectoryRow member={baseMember} onEdit={vi.fn()} />);
     expect(screen.getByTestId('avatar-fallback').textContent).toBe('AJ');
   });
 
   it('renders designation badge', () => {
-    wrap(<StaffDirectoryRow member={baseMember} onEdit={vi.fn()} onDelete={vi.fn()} />);
+    wrap(<StaffDirectoryRow member={baseMember} onEdit={vi.fn()} />);
     const badges = screen.getAllByTestId('badge');
     const designationBadge = badges.find((b) => b.getAttribute('data-variant') === 'default');
     expect(designationBadge).toBeTruthy();
   });
 
   it('renders employee type badge', () => {
-    wrap(<StaffDirectoryRow member={baseMember} onEdit={vi.fn()} onDelete={vi.fn()} />);
+    wrap(<StaffDirectoryRow member={baseMember} onEdit={vi.fn()} />);
     expect(screen.getByText('full_time')).toBeTruthy();
   });
 
   it('renders department name', () => {
-    wrap(<StaffDirectoryRow member={baseMember} onEdit={vi.fn()} onDelete={vi.fn()} />);
+    wrap(<StaffDirectoryRow member={baseMember} onEdit={vi.fn()} />);
     expect(screen.getByText('Science')).toBeTruthy();
   });
 
   it('renders email from profiles', () => {
-    wrap(<StaffDirectoryRow member={baseMember} onEdit={vi.fn()} onDelete={vi.fn()} />);
+    wrap(<StaffDirectoryRow member={baseMember} onEdit={vi.fn()} />);
     expect(screen.getByText('alice@school.com')).toBeTruthy();
   });
 
   it('renders the canonical staff phone', () => {
-    wrap(<StaffDirectoryRow member={baseMember} onEdit={vi.fn()} onDelete={vi.fn()} />);
+    wrap(<StaffDirectoryRow member={baseMember} onEdit={vi.fn()} />);
     expect(screen.getByText('+254711222333')).toBeTruthy();
   });
 
   it('does not fabricate timetable counts absent from the wire response', () => {
-    wrap(<StaffDirectoryRow member={baseMember} onEdit={vi.fn()} onDelete={vi.fn()} />);
+    wrap(<StaffDirectoryRow member={baseMember} onEdit={vi.fn()} />);
     expect(screen.queryByText(/classes$/)).toBeNull();
     expect(screen.queryByText(/periods$/)).toBeNull();
   });
 
   it('calls onEdit with member when Edit button clicked', () => {
     const onEdit = vi.fn();
-    wrap(<StaffDirectoryRow member={baseMember} onEdit={onEdit} onDelete={vi.fn()} />);
+    wrap(<StaffDirectoryRow member={baseMember} onEdit={onEdit} />);
     fireEvent.click(screen.getByLabelText('Edit staff member'));
     expect(onEdit).toHaveBeenCalledWith(baseMember);
   });
 
-  it('calls onDelete with member id when Delete button clicked', () => {
-    const onDelete = vi.fn();
-    wrap(<StaffDirectoryRow member={baseMember} onEdit={vi.fn()} onDelete={onDelete} />);
-    fireEvent.click(screen.getByLabelText('Delete staff member'));
-    expect(onDelete).toHaveBeenCalledWith('staff-1');
+  it('renders no delete action (DELETE /staff/:id is contained, feature 16 FR-001)', () => {
+    wrap(<StaffDirectoryRow member={baseMember} onEdit={vi.fn()} />);
+    expect(screen.queryByLabelText('Delete staff member')).toBeNull();
   });
 
   it('shows N/A for name when profiles is null', () => {
-    wrap(<StaffDirectoryRow member={{ ...baseMember, profiles: null }} onEdit={vi.fn()} onDelete={vi.fn()} />);
+    wrap(<StaffDirectoryRow member={{ ...baseMember, profiles: null }} onEdit={vi.fn()} />);
     const naElements = screen.getAllByText('N/A');
     expect(naElements.length).toBeGreaterThanOrEqual(1);
   });
 
   it('shows N/A for department when the canonical scalar is empty', () => {
-    wrap(<StaffDirectoryRow member={{ ...baseMember, department: null } as Staff} onEdit={vi.fn()} onDelete={vi.fn()} />);
+    wrap(<StaffDirectoryRow member={{ ...baseMember, department: null } as Staff} onEdit={vi.fn()} />);
     expect(screen.getByText('N/A')).toBeTruthy();
   });
 
   it('shows dash for designation when none provided', () => {
-    wrap(<StaffDirectoryRow member={{ ...baseMember, designation: '' }} onEdit={vi.fn()} onDelete={vi.fn()} />);
+    wrap(<StaffDirectoryRow member={{ ...baseMember, designation: '' }} onEdit={vi.fn()} />);
     expect(screen.getAllByText('—').length).toBeGreaterThanOrEqual(1);
   });
 

@@ -174,13 +174,6 @@ export async function markParentNotified(
   return data;
 }
 
-/**
- * Delete an incident.
- */
-export async function deleteIncident(id: string): Promise<void> {
-  await backendApi.delete(`/disciplinary/incidents/${id}`);
-}
-
 // ============================================================================
 // ACTIONS
 // ============================================================================

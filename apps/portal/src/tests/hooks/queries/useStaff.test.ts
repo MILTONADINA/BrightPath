@@ -12,7 +12,6 @@ vi.mock('@/lib/api/staff', () => ({
   fetchStaffById: vi.fn().mockResolvedValue({ id: 'st1', first_name: 'John' }),
   createStaff: vi.fn().mockResolvedValue({ id: 'st1', designation: 'Teacher' }),
   updateStaff: vi.fn().mockResolvedValue({ id: 'st1', designation: 'Head Teacher' }),
-  deleteStaff: vi.fn().mockResolvedValue(undefined),
   assignSubjectToStaff: vi.fn().mockResolvedValue({ id: 'assign1' }),
   removeSubjectAssignment: vi.fn().mockResolvedValue(undefined),
   fetchStaffAssignments: vi.fn().mockResolvedValue([{ id: 'assign1' }]),
@@ -57,7 +56,6 @@ import {
   useStaffStats,
   useCreateStaff,
   useUpdateStaff,
-  useDeleteStaff,
   useAssignSubject,
   useRemoveSubjectAssignment,
   useStaffAssignments,
@@ -141,17 +139,6 @@ describe('useStaff hooks', () => {
       });
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
       expect(staffApi.updateStaff).toHaveBeenCalledWith('st1', { designation: 'Head Teacher' });
-    });
-  });
-
-  describe('useDeleteStaff', () => {
-    it('deletes a staff member', async () => {
-      const { result } = renderHook(() => useDeleteStaff(), { wrapper });
-      await act(async () => {
-        result.current.mutate('st1');
-      });
-      await waitFor(() => expect(result.current.isSuccess).toBe(true));
-      expect(staffApi.deleteStaff).toHaveBeenCalledWith('st1');
     });
   });
 

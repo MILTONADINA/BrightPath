@@ -31,7 +31,7 @@ describe('ledgerDonationTotals scan bounds and verdicts', () => {
     const { prisma, findMany } = prismaWith([full, [row(100), row(101), row(102)]]);
     const out = await ledgerDonationTotals(prisma, { tenantId: 't1', scope }, ports(settled()));
     expect(out.provedCount).toBe(103);
-    expect(out.amountsByCurrency).toEqual([{ currency: 'KES', amount: '1081.5', count: 103 }]);
+    expect(out.amountsByCurrency).toEqual([{ currency: 'KES', amount: '1081.50', count: 103 }]);
     expect(findMany).toHaveBeenCalledTimes(2);
     expect(findMany.mock.calls[1][0]).toMatchObject({ where: { id: { gt: 'f000099' } } });
   });

@@ -90,7 +90,12 @@ export async function allocateBedAtomic(
           // The outer tenant guard can go stale if withdrawal commits during the
           // preflight reads. Lock/recheck here so no occupied row is inserted after
           // the withdrawal cascade has already finished.
-          await lockLiveBoardingStudent(tx, data.studentId, data.tenantId, scope);
+          await lockLiveBoardingStudent(
+            tx,
+            data.studentId,
+            data.tenantId,
+            scope,
+          );
           await lockCurrentBoardingAcademicYear(
             tx,
             currentYear.id,

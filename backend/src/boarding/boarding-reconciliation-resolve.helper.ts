@@ -119,7 +119,11 @@ async function replayedFact(
   digest: string,
 ): Promise<BoardingReconciliationResolutionFactDto | null> {
   const stored = await db.boarding_reconciliation_resolutions.findFirst({
-    where: { tenant_id: tenantId, organization_id: organizationId, intent_id: intentId },
+    where: {
+      tenant_id: tenantId,
+      organization_id: organizationId,
+      intent_id: intentId,
+    },
     select: FACT_SELECT,
   });
   if (!stored) return null;
@@ -232,10 +236,19 @@ export async function resolveReconciliationItem(
   scope: ActorOrganizationScope,
 ): Promise<BoardingReconciliationResolutionFactDto> {
   const grants = await actorDormitoryGrants(prisma, tenantId, actorId, scope);
-  const item = await findReconciliationItem(prisma, tenantId, scope, grants, itemId);
+  const item = await findReconciliationItem(
+    prisma,
+    tenantId,
+    scope,
+    grants,
+    itemId,
+  );
   // Unknown id, other tenant or school, unplaced learner and a missing
   // occupancy grant all answer the same not-found (INV-AUTHZ-025).
-  if (!item || grants.occupancy.get(item.dormitory_id) !== item.organization_id) {
+  if (
+    !item ||
+    grants.occupancy.get(item.dormitory_id) !== item.organization_id
+  ) {
     throw itemNotFound();
   }
   if (itemRecorders(item).includes(actorId)) {

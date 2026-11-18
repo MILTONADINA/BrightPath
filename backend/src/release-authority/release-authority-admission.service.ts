@@ -1,5 +1,4 @@
 import { readCompleteSet } from '../common/complete-read.helper';
-import { randomUUID } from 'crypto';
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -7,23 +6,20 @@ import {
   admitArtifactManifest,
   admitProfileManifest,
   type AdmissionContext,
-  type AdmissionVerdict,
 } from './manifest-admission.helper';
+import { deploymentTargetKey } from './release-authority.types';
 import {
-  deploymentTargetKey,
-  type AdmissionReceipt,
-} from './release-authority.types';
+  admitted,
+  auditAdmission,
+  insertManifest,
+  type AdmissionIntent,
+  type AdmissionOutcome,
+} from './release-authority-admission-write.helper';
 
-export interface AdmissionIntent {
-  intent_id: string;
-  request_id: string;
-  actor_ref: string;
-}
-
-export type AdmissionOutcome =
-  | { outcome: 'ADMITTED'; manifest_digest: string; receipt_digest: string }
-  | { outcome: 'REFUSED'; findings: string[] }
-  | { outcome: 'UNAVAILABLE' };
+export type {
+  AdmissionIntent,
+  AdmissionOutcome,
+} from './release-authority-admission-write.helper';
 
 /**
  * Review F5/F9 (INV-AUTHZ-041/042): durable manifest admission. Everything
@@ -52,8 +48,8 @@ export class ReleaseAuthorityAdmissionStore {
       const fence = await tx.release_authority_fences.findUnique({
         where: { target_key: targetKey },
       });
-      await this.insertManifest(tx, targetKey, bytes, verdict, null);
-      await this.audit(
+      await insertManifest(tx, targetKey, bytes, verdict, null);
+      await auditAdmission(
         tx,
         targetKey,
         verdict.receipt,
@@ -123,8 +119,8 @@ export class ReleaseAuthorityAdmissionStore {
           last_transition_at: new Date(0),
         },
       });
-      await this.insertManifest(tx, targetKey, bytes, verdict, verdict.body);
-      const audit = await this.audit(
+      await insertManifest(tx, targetKey, bytes, verdict, verdict.body);
+      const audit = await auditAdmission(
         tx,
         targetKey,
         verdict.receipt,
@@ -167,72 +163,4 @@ export class ReleaseAuthorityAdmissionStore {
       return { outcome: 'UNAVAILABLE' };
     }
   }
-
-  private insertManifest(
-    tx: Prisma.TransactionClient,
-    targetKey: string,
-    bytes: string,
-    verdict: Extract<AdmissionVerdict<unknown>, { ok: true }>,
-    profile: {
-      cohort: { cohort_id: string; revision: number } | null;
-      effective_from: string;
-      effective_to: string;
-      enabled_operations: string[];
-    } | null,
-  ) {
-    const r = verdict.receipt;
-    return tx.release_authority_manifests.create({
-      data: {
-        manifest_digest: r.manifest_digest,
-        kind: r.kind,
-        target_key: targetKey,
-        artifact_manifest_digest: r.artifact_manifest_digest,
-        sequence: r.sequence === null ? null : BigInt(r.sequence),
-        cohort_id: profile?.cohort?.cohort_id ?? null,
-        cohort_revision: profile?.cohort?.revision ?? null,
-        effective_from: profile ? new Date(profile.effective_from) : null,
-        effective_to: profile ? new Date(profile.effective_to) : null,
-        enabled_operations: profile ? [...profile.enabled_operations] : [],
-        manifest_bytes: bytes,
-        receipt: JSON.parse(JSON.stringify(r)) as Prisma.InputJsonValue,
-        receipt_digest: r.receipt_digest,
-        policy_digest: r.policy_digest,
-      },
-    });
-  }
-
-  private audit(
-    tx: Prisma.TransactionClient,
-    targetKey: string,
-    r: AdmissionReceipt,
-    action: 'ADMIT' | 'ADMIT_ARTIFACT',
-    toState: 'DISABLED' | 'ADMITTED',
-    generation: bigint,
-    intent: AdmissionIntent,
-  ) {
-    return tx.release_authority_audit.create({
-      data: {
-        target_key: targetKey,
-        manifest_digest: r.manifest_digest,
-        action,
-        from_state: null,
-        to_state: toState,
-        intent_id: intent.intent_id,
-        idempotency_key: `${action}:${r.receipt_digest}`,
-        request_id: intent.request_id,
-        effect_id: randomUUID(),
-        generation,
-        actor_ref: intent.actor_ref,
-        request_digest: r.manifest_digest,
-      },
-    });
-  }
-}
-
-function admitted(r: AdmissionReceipt): AdmissionOutcome {
-  return {
-    outcome: 'ADMITTED',
-    manifest_digest: r.manifest_digest,
-    receipt_digest: r.receipt_digest,
-  };
 }

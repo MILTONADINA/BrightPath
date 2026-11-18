@@ -208,6 +208,13 @@ describe('FR-022 published offering browse (BP-TERTIARY-OFFERING-BROWSE-001)', (
     ).toBe('BROWSE_CATEGORY_NOT_SELECTABLE');
   });
 
+  it('FR-022 the service itself refuses a page size over 100 even if validation was bypassed', async () => {
+    const { controller, asRegistrar, query } = await setup();
+    expect(
+      await refusal(controller.browse(query({ limit: 101 }), asRegistrar())),
+    ).toBe('BROWSE_LIMIT_EXCEEDED');
+  });
+
   it('FR-022 paginates with an opaque cursor and restarts explicitly when the query changes', async () => {
     const { controller, asRegistrar, query } = await setup();
     const first = await controller.browse(query({ limit: 2 }), asRegistrar());

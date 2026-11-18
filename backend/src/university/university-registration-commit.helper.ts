@@ -4,7 +4,6 @@ import {
 } from '@nestjs/common';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { scopeCoversOrganization } from '../common/organization-scope.helper';
-import type { CommitTertiaryRegistrationDto } from './dto/tertiary-registration-commit.dto';
 
 /**
  * FR-007 / BP-BLUEPRINT-0507-001 pure checks for a registration commit. No I/O:
@@ -59,56 +58,6 @@ export function checkOfferingScope(
     return { ok: false, refusal: 'capacity_undefined' };
   }
   return { ok: true, organizationId };
-}
-
-export interface CommitAggregateRow {
-  id: string;
-  organization_id: string;
-  base_version: number;
-  student_id: string;
-  academic_year_id: string;
-  semester: number;
-  tertiary_course_reservations: { offering_id: string }[];
-}
-
-export interface CommitResultShape {
-  status: 'committed' | 'replayed';
-  aggregate_id: string;
-  organization_id: string;
-  base_version: number;
-  reservations: { offering_id: string; outcome: 'reserved' }[];
-}
-
-/** A replay of the same intent must name the same learner, period and course set. */
-export function sameCommitIntent(
-  prior: CommitAggregateRow,
-  dto: CommitTertiaryRegistrationDto,
-  requested: readonly string[],
-): boolean {
-  return (
-    prior.student_id === dto.student_id &&
-    prior.academic_year_id === dto.academic_year_id &&
-    prior.semester === dto.semester &&
-    JSON.stringify(
-      prior.tertiary_course_reservations.map((r) => r.offering_id).sort(),
-    ) === JSON.stringify(requested)
-  );
-}
-
-export function commitResultOf(
-  aggregate: CommitAggregateRow,
-  status: 'committed' | 'replayed',
-): CommitResultShape {
-  return {
-    status,
-    aggregate_id: aggregate.id,
-    organization_id: aggregate.organization_id,
-    base_version: aggregate.base_version,
-    reservations: aggregate.tertiary_course_reservations.map((r) => ({
-      offering_id: r.offering_id,
-      outcome: 'reserved' as const,
-    })),
-  };
 }
 
 /** Maps a refused scope check to its HTTP error; shared by commit and transitions. */

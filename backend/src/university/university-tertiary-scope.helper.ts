@@ -144,18 +144,6 @@ export async function requireTertiaryLeaf(
   });
 }
 
-/** Record-level predicate for a leaf-owned row (tenant + leaf + resource). */
-export function tertiaryResourceWhere(
-  scope: TertiaryLeafScope,
-  id: string,
-): { id: string; tenant_id: string; organization_id: string } {
-  return {
-    id,
-    tenant_id: scope.tenantId,
-    organization_id: scope.organizationId,
-  };
-}
-
 /** A resource the predicates did not reach: log and answer 404. */
 export function tertiaryResourceNotFound(
   operation: TertiaryOperation,

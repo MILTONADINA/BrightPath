@@ -448,6 +448,62 @@ describe('FR-011 invigilator lifecycle, replacement and policy', () => {
       expect(prisma.$transaction).not.toHaveBeenCalled();
     });
 
+    it('FR-011: a replayed replace intent returns the recorded transition; reuse elsewhere conflicts', async () => {
+      const recorded = {
+        id: TRANSITION,
+        invigilator_id: INV,
+        operation: 'replace',
+      };
+      prisma.university_exam_invigilator_transitions.findFirst.mockResolvedValue(
+        recorded,
+      );
+      await expect(
+        replacement.replace(context, INV, replaceBody),
+      ).resolves.toBe(recorded);
+      prisma.university_exam_invigilator_transitions.findFirst.mockResolvedValue(
+        { ...recorded, operation: 'transition' },
+      );
+      await expect(
+        replacement.replace(context, INV, replaceBody),
+      ).rejects.toThrow('intent_id was already used for another transition');
+      prisma.university_exam_invigilator_transitions.findFirst.mockResolvedValue(
+        { ...recorded, invigilator_id: 'other' },
+      );
+      await expect(
+        replacement.replace(context, INV, replaceBody),
+      ).rejects.toThrow('intent_id was already used for another transition');
+      expect(prisma.$transaction).not.toHaveBeenCalled();
+    });
+
+    it('FR-011: an assignment without a slot cannot satisfy the acknowledgment policy', async () => {
+      prisma.university_exam_invigilators.findFirst.mockImplementation(
+        ({ where }: { where: { staff_id?: string } }) =>
+          Promise.resolve(
+            where.staff_id ? null : row({ tertiary_exam_timetable_id: null }),
+          ),
+      );
+      await expect(
+        replacement.replace(context, INV, replaceBody),
+      ).rejects.toThrow('has no acknowledgment under the policy');
+      expect(
+        prisma.university_exam_invigilator_acknowledgments.findFirst,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('FR-011: a concurrent replacement is a conflict; other failures propagate', async () => {
+      prisma.$transaction.mockRejectedValueOnce(
+        Object.assign(new Error('dup'), { code: 'P2002' }),
+      );
+      await expect(
+        replacement.replace(context, INV, replaceBody),
+      ).rejects.toThrow('Replacement was recorded concurrently');
+      const boom = new Error('down');
+      prisma.$transaction.mockRejectedValueOnce(boom);
+      await expect(replacement.replace(context, INV, replaceBody)).rejects.toBe(
+        boom,
+      );
+    });
+
     it('FR-011: a replacement of a cancelled assignment is refused', async () => {
       prisma.university_exam_invigilators.findFirst.mockResolvedValue(
         row({ lifecycle_status: 'cancelled' }),

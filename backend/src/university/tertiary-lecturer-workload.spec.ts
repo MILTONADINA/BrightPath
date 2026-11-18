@@ -224,6 +224,34 @@ describe('FR-017 lecturer workload (BP-BLUEPRINT-0511-001)', () => {
     });
   });
 
+  it('FR-017 source rule versions are reported once each in ascending order', async () => {
+    const { tables, controller, req } = await setup(grantsOf(...ALL));
+    for (const [id, version] of [
+      ['a', 4],
+      ['b', 2],
+      ['c', 4],
+    ] as const) {
+      tables.tertiary_lecturer_assignments.push({
+        id,
+        tenant_id: TENANT,
+        organization_id: SCHOOL,
+        staff_id: STAFF,
+        offering_id: `off-${id}`,
+        credit_hundredths: 100,
+        contact_hundredths: 100,
+        rule_version: version,
+        ended_at: null,
+        started_at: new Date('2026-01-01'),
+      });
+    }
+    expect(
+      await controller.project(
+        { organization_id: SCHOOL, staff_id: STAFF },
+        req(),
+      ),
+    ).toMatchObject({ rule_version: 4, source_rule_versions: [2, 4] });
+  });
+
   it('FR-017 ending an assignment changes the current projection and keeps the historical row', async () => {
     const { tables, controller, req, assign } = await setup(grantsOf(...ALL));
     const first = await controller.assign(assign(1), req());

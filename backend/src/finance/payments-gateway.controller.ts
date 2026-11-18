@@ -108,7 +108,7 @@ export class PaymentsGatewayController {
   @ApiOperation({
     summary: 'Record a pending bank-transfer payment for an invoice',
   })
-  @LegacyFinanceWriterRoute()
+  @LegacyFinanceWriterRoute(201)
   bankInitiate(@Body() dto: BankInitiateDto, @Req() req: RoleScopedRequest) {
     return this.bank.bankInitiate(
       req.user.sub,
@@ -126,7 +126,7 @@ export class PaymentsGatewayController {
     required: true,
     description: 'Client-generated UUID retained across retries of one refund',
   })
-  @LegacyFinanceWriterRoute()
+  @LegacyFinanceWriterRoute(201)
   stripeRefund(@Body() dto: StripeRefundDto, @Req() req: RoleScopedRequest) {
     const operationId = refundOperationId(req);
     if (!operationId || !isUUID(operationId, '4')) {

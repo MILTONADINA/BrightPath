@@ -67,7 +67,7 @@ export class FinancialController {
   @Throttle({ long: { ttl: 60000, limit: 5 } })
   @ApiOperation({ summary: 'Record a payment' })
   @Roles('admin', 'bursar')
-  @LegacyFinanceWriterRoute()
+  @LegacyFinanceWriterRoute(201)
   recordPayment(
     @Request() req: RoleScopedRequest,
     @Body() body: RecordPaymentDto,

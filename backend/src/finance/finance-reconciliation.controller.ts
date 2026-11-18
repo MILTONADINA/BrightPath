@@ -108,7 +108,7 @@ export class FinanceReconciliationController {
   @Post('reconciliation')
   @ApiOperation({ summary: 'Manually reconcile a payment to an invoice' })
   @Roles(...RECONCILIATION_ROLES)
-  @LegacyFinanceWriterRoute()
+  @LegacyFinanceWriterRoute(201)
   reconcilePaymentManual(
     @Request() req: RoleScopedRequest,
     @Body() dto: ReconcilePaymentDto,
@@ -124,7 +124,7 @@ export class FinanceReconciliationController {
   @Post('reconciliation/auto-match')
   @ApiOperation({ summary: 'Auto-match unreconciled payments' })
   @Roles(...RECONCILIATION_ROLES)
-  @LegacyFinanceWriterRoute()
+  @LegacyFinanceWriterRoute(201)
   autoMatchPayments(@Request() req: RoleScopedRequest) {
     return this.reconciliationService.autoMatchAll(
       requireTenantId(req.user.tenant_id),
@@ -135,7 +135,7 @@ export class FinanceReconciliationController {
   @Post('reconciliation/match')
   @ApiOperation({ summary: 'Match a payment to an invoice (full amount)' })
   @Roles(...RECONCILIATION_ROLES)
-  @LegacyFinanceWriterRoute()
+  @LegacyFinanceWriterRoute(201)
   matchPayment(
     @Request() req: RoleScopedRequest,
     @Body() dto: MatchPaymentDto,

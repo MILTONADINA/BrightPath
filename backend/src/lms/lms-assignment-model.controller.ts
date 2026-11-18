@@ -75,7 +75,8 @@ export class LmsAssignmentModelController {
   })
   @ApiResponse({
     status: 409,
-    description: 'ASSIGNMENT_VERSION_CONFLICT or ASSIGNMENT_CREATOR_STALE',
+    description:
+      'ASSIGNMENT_VERSION_CONFLICT, ASSIGNMENT_CREATOR_STALE, or LMS.ACCOMMODATION_POLICY.NOT_CONFIGURED (no accommodation partition in this school; LB-07 open)',
   })
   @ApiResponse({ status: 200, description: 'OK' })
   publish(

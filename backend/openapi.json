@@ -131695,6 +131695,12 @@
           "403": {
             "description": "Forbidden"
           },
+          "404": {
+            "description": "accommodation_policy_ref is not a partition of this school"
+          },
+          "409": {
+            "description": "LMS.ACCOMMODATION_POLICY.NOT_CONFIGURED: this school has no accommodation partition (LB-07 open)"
+          },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
           }
@@ -168517,7 +168523,7 @@
             "description": "Forbidden"
           },
           "409": {
-            "description": "ASSIGNMENT_VERSION_CONFLICT or ASSIGNMENT_CREATOR_STALE"
+            "description": "ASSIGNMENT_VERSION_CONFLICT, ASSIGNMENT_CREATOR_STALE, or LMS.ACCOMMODATION_POLICY.NOT_CONFIGURED (no accommodation partition in this school; LB-07 open)"
           },
           "422": {
             "description": "ASSIGNMENT_POLICY_INVALID with the failing inputs"

@@ -60,6 +60,8 @@ export class LmsQuizModelController {
   @Throttle(AUTHORING_LIMIT)
   @ApiOperation({ summary: 'Bind an immutable policy version' })
   @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiResponse({ status: 409, description: 'LMS.ACCOMMODATION_POLICY.NOT_CONFIGURED: this school has no accommodation partition (LB-07 open)' })
+  @ApiResponse({ status: 404, description: 'accommodation_policy_ref is not a partition of this school' })
   @ApiOkResponse({ type: LmsQuizPolicyVersionViewDto })
   bindPolicy(
     @Param('id', ParseUUIDPipe) id: string,

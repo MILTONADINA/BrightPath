@@ -5,6 +5,7 @@ import { UnverifiedRecruitmentFileContract } from './recruitment-file-contract';
 import { RecruitmentApplicationsService } from './recruitment-applications.service';
 import type { RequisitionActor } from './recruitment-requisition-model.helper';
 import type { SubmitRecruitmentApplicationDto } from './recruitment-application.dto';
+import { applicationIntentDigest } from './recruitment-application-model.helper';
 
 // Spec: features/feature-32-recruitment.md FR-011 (allowlisted fields only),
 // FR-012 (one durable application identity per intent; contacts never merge
@@ -278,5 +279,41 @@ describe('BPA-RECRUITMENT applications (FR-014 submission side effects)', () => 
     expect(second.id).not.toBe(first.id);
     expect(second.duplicate_review_flag).toBe(true);
     expect(store.applications()).toHaveLength(2);
+  });
+
+  it('replays the winning application when the intent insert loses the unique race', async () => {
+    const { actor } = setup();
+    const fields = { ...MINIMUM_FIELDS };
+    const digest = applicationIntentDigest(REQUISITION, fields);
+    const row = {
+      id: 'app-race',
+      requisition_id: REQUISITION,
+      requisition_revision: 3,
+      version: 1,
+      fields,
+      duplicate_review_flag: false,
+      status: 'submitted',
+      submitted_at: new Date('2026-11-10T16:00:00.000Z'),
+      withdrawn_at: null,
+    };
+    const prisma = {
+      $transaction: jest.fn().mockRejectedValue(Object.assign(new Error('unique'), { code: 'P2002' })),
+      recruitment_application_intents: {
+        findFirst: jest.fn().mockResolvedValue({ digest, application_id: row.id }),
+      },
+      recruitment_applications: { findFirst: jest.fn().mockResolvedValue(row) },
+    };
+    const service = new RecruitmentApplicationsService(
+      prisma as never,
+      { logAwait: jest.fn() } as never,
+      new UnverifiedRecruitmentFileContract(),
+    );
+    const out = await service.submit(actor, REQUISITION, submission());
+    expect(out.id).toBe('app-race');
+    expect(prisma.recruitment_applications.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ tenant_id: TENANT, id: 'app-race' }),
+      }),
+    );
   });
 });

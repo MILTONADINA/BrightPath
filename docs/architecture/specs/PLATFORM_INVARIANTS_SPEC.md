@@ -9022,7 +9022,10 @@ it saw 1 of 149 migrations and stayed green.
 **Enforced by:** gate `[31]`
 vendors the DDL and gates its freshness; the coverage sweep derives its checkout
 from its own location and binds planned source bytes in
-`scripts/masterpiece/coverage_contract.py`; the general rule is `UNENFORCED`.
+`scripts/masterpiece/coverage_contract.py`; backend spec assertions that read
+repository files outside `backend/` run at repository level, with no existence
+fallback, as `scripts/cross-repo-contracts/*.test.mjs` under exact floors in gate
+`[83]`; the general rule is `UNENFORCED`.
 
 ### INV-VERIFY-011 — A parser MUST NOT assume house style
 

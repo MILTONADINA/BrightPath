@@ -2209,6 +2209,17 @@ else
   fail=1
 fi
 
+hr; echo "[83] Cross-repo backend contract proofs run where their evidence lives (INV-VERIFY-010)."
+echo "     The canonical backend receipt mounts only backend/. Assertions that read"
+echo "     supabase/, docs/, apps/ or other repository files run here instead, where"
+echo "     a missing file throws. Floors equal the exact number of moved tests."
+node_test_floor 'cross-repo migration DDL contracts' \
+  scripts/cross-repo-contracts/migration-text-contracts.test.mjs 4
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo inbound callback edge functions' \
+  scripts/cross-repo-contracts/inbound-provider-callback-edge.test.mjs 6
+[ $? -ne 0 ] && fail=1
+
 # Feature 80 supply-chain gates [75]-[81]. Every scanner below proves a
 # non-empty population per target and none ends in a concealed success: a
 # removed target, a zero population, a scanner error or an expired exception

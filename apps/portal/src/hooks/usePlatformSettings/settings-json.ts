@@ -83,48 +83,6 @@ export function useDeletePlatformSettingsArrayItem<T extends { id: string }>() {
   });
 }
 
-export function useTestPlatformWebhook() {
-  const queryClient = useQueryClient();
-  const { profile } = useAuth();
-
-  return useMutation({
-    mutationFn: async (webhookId: string) => {
-      if (!profile?.id) throw new Error("Not authenticated");
-
-      await requirePermission(profile.id, "manage", "platform_settings");
-
-      const { testPlatformWebhook } = await import("@/lib/api/platform");
-      const result = await testPlatformWebhook(webhookId);
-
-      await logAuditEvent({
-        userId: profile.id,
-        tenantId: profile.tenant_id ?? null,
-        action: "platform_setting.webhook_tested",
-        entityType: "platform_setting",
-        entityId: "webhooks",
-        details: { itemId: webhookId, ok: result.ok, status: result.status },
-      });
-
-      return result;
-    },
-    onSuccess: (result) => {
-      if (result.ok) {
-        toast.success("Test successful", {
-          description: `Webhook responded with ${result.status} in ${result.latencyMs}ms`,
-        });
-      } else {
-        toast.error("Test failed", {
-          description: result.error ?? `Webhook responded with ${result.status ?? "no status"}`,
-        });
-      }
-      void queryClient.invalidateQueries({ queryKey: ["platform-settings", "webhooks"] });
-    },
-    onError: (error: Error) => {
-      toast.error("Test failed", { description: error.message });
-    },
-  });
-}
-
 export function useSavePlatformSettingsValue() {
   const queryClient = useQueryClient();
   const { profile } = useAuth();

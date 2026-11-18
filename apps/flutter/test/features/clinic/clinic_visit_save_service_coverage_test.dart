@@ -119,6 +119,7 @@ void main() {
         final body = ctx.api.posts.single.data as Map<String, dynamic>;
         expect(body['student_id'], kStudentUuid);
         expect(body['complaint'], 'Headache');
+        expect(body['intent_id'], matches(RegExp(r'^[0-9a-f-]{36}$')));
         // tenant_id + attended_by are server-derived — never sent.
         expect(body.containsKey('tenant_id'), isFalse);
         expect(body.containsKey('attended_by'), isFalse);

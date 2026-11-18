@@ -20,8 +20,8 @@ vi.mock('@/hooks/useSetup', () => legacyHooks);
 import AcceptInvitation, { IDENTITY_ACCEPT_PATH } from '@/pages/AcceptInvitation';
 
 function IdentityAcceptProbe() {
-  const { pathname, search } = useLocation();
-  return <div data-testid="identity-accept">{`${pathname}${search}`}</div>;
+  const { pathname, search, hash } = useLocation();
+  return <div data-testid="identity-accept">{`${pathname}${search}${hash}`}</div>;
 }
 
 const TOKEN = 'b'.repeat(64);
@@ -30,7 +30,9 @@ function renderAt(url: string) {
   return render(
     <MemoryRouter initialEntries={[url]}>
       <Routes>
+        <Route path="/accept" element={<AcceptInvitation />} />
         <Route path="/accept-invitation" element={<AcceptInvitation />} />
+        <Route path="/accept-invitation/:token" element={<AcceptInvitation />} />
         <Route path={IDENTITY_ACCEPT_PATH} element={<IdentityAcceptProbe />} />
       </Routes>
     </MemoryRouter>,
@@ -38,10 +40,22 @@ function renderAt(url: string) {
 }
 
 describe('FR-019: legacy accept page forwards to the identity acceptance', () => {
-  it('redirects to /identity/accept keeping the token query', () => {
+  it('forwards the emitted link form /accept#t= to /identity/accept in the fragment', () => {
+    renderAt(`/accept#t=${TOKEN}`);
+    expect(screen.getByTestId('identity-accept')).toHaveTextContent(
+      `/identity/accept#t=${TOKEN}`,
+    );
+  });
+
+  it('forwards the legacy /accept-invitation/:token path form in the fragment', () => {
+    renderAt(`/accept-invitation/${TOKEN}`);
+    expect(screen.getByTestId('identity-accept')).toHaveTextContent(`/identity/accept#t=${TOKEN}`);
+  });
+
+  it('moves a legacy ?token= query into the fragment', () => {
     renderAt(`/accept-invitation?token=${TOKEN}`);
     expect(screen.getByTestId('identity-accept')).toHaveTextContent(
-      `/identity/accept?token=${TOKEN}`,
+      `/identity/accept#t=${TOKEN}`,
     );
     expect(legacyHooks.useInvitation).not.toHaveBeenCalled();
     expect(legacyHooks.useAcceptInvitation).not.toHaveBeenCalled();

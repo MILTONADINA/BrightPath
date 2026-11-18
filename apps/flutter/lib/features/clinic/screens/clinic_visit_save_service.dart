@@ -126,6 +126,7 @@ class ClinicVisitSaveService {
     final occurrence = ClinicVisitOccurrence.from((now ?? _now)());
     final body = <String, dynamic>{
       'id': visitId,
+      'intent_id': _uuid.v4(), // FR-011: CreateClinicVisitDto requires it
       'student_id': studentId,
       'complaint': complaint,
       'visit_date': occurrence.date,

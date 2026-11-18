@@ -11,6 +11,12 @@ describe('PrePrimaryMilestonesService', () => {
   const profileWithTenant = { id: userId, tenant_id: tenantId };
 
   const mockPrisma = {
+    // SEC-F8-SIB: default caller is tenant-wide staff (role row, no school).
+    user_roles: {
+      findMany: jest
+        .fn()
+        .mockResolvedValue([{ role: 'admin', organization_id: null }]),
+    },
     profiles: { findUnique: jest.fn() },
     // resolveTenantLocalDate -> resolveTenantTimezone reads tenants.timezone.
     tenants: {

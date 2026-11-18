@@ -1,7 +1,10 @@
 import { Injectable, ForbiddenException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
-import { assertStudentInTenant } from '../../counseling/counseling.helpers';
+import {
+  assertLearnerWritable,
+  learnerReadScopeWhere,
+} from './institution-learner-scope.helper';
 import { toValidDate } from '../../common/date-query.helper';
 import {
   CreateDailyReportDto,
@@ -14,10 +17,16 @@ import {
 export class PrePrimaryLogsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  // Cross-tenant FK guard: the body student_id is client-supplied and Prisma
-  // bypasses RLS, so confirm it is the caller's before any log write (404).
-  private assertStudent(tenantId: string, studentId: string): Promise<void> {
-    return assertStudentInTenant(this.prisma, tenantId, studentId);
+  // Cross-tenant/school FK guard (SEC-F8-SIB): the body student_id is client-
+  // supplied and Prisma bypasses RLS; it must be a learner of the caller's school.
+  private async writeCtx(userId: string, studentId: string) {
+    const tenantId = await this.resolveTenantId(userId);
+    await assertLearnerWritable(this.prisma, tenantId, userId, studentId);
+    return { tenantId, staffId: await this.resolveStaffId(userId, tenantId) };
+  }
+  // SEC-F8-SIB: a named learner's logs — own-school staff, or a live guardian.
+  private readScope(tenantId: string, userId: string, studentId?: string) {
+    return learnerReadScopeWhere(this.prisma, tenantId, userId, studentId);
   }
 
   // Resolve the caller's tenant_id from their profile; 403 if absent. Shared by
@@ -41,10 +50,9 @@ export class PrePrimaryLogsService {
   }
   async getDailyReports(userId: string, studentId?: string, date?: string) {
     const tenantId = await this.resolveTenantId(userId);
-
     return this.prisma.daily_activity_reports.findMany({
       where: {
-        tenant_id: tenantId,
+        ...(await this.readScope(tenantId, userId, studentId)),
         student_id: studentId || undefined,
         // toValidDate → clean 400 on a malformed ?date (was an opaque Prisma 500).
         report_date: toValidDate(date, 'date'),
@@ -54,9 +62,7 @@ export class PrePrimaryLogsService {
     });
   }
   async createDailyReport(userId: string, data: CreateDailyReportDto) {
-    const tenantId = await this.resolveTenantId(userId);
-    await this.assertStudent(tenantId, data.student_id);
-    const staffId = await this.resolveStaffId(userId, tenantId);
+    const { tenantId, staffId } = await this.writeCtx(userId, data.student_id);
 
     return this.prisma.daily_activity_reports.create({
       data: {
@@ -82,9 +88,7 @@ export class PrePrimaryLogsService {
   }
 
   async recordFeedingLog(userId: string, data: RecordFeedingLogDto) {
-    const tenantId = await this.resolveTenantId(userId);
-    await this.assertStudent(tenantId, data.student_id);
-    const staffId = await this.resolveStaffId(userId, tenantId);
+    const { tenantId, staffId } = await this.writeCtx(userId, data.student_id);
 
     return this.prisma.feeding_logs.create({
       data: {
@@ -107,7 +111,7 @@ export class PrePrimaryLogsService {
     return this.prisma.feeding_logs.findMany({
       // Per-day filter (@db.Date equality) so "Today's Meals" shows only today.
       where: {
-        tenant_id: tenantId,
+        ...(await this.readScope(tenantId, userId, studentId)),
         student_id: studentId,
         log_date: toValidDate(date, 'date'),
       },
@@ -121,7 +125,7 @@ export class PrePrimaryLogsService {
 
     return this.prisma.nap_logs.findMany({
       where: {
-        tenant_id: tenantId,
+        ...(await this.readScope(tenantId, userId, studentId)),
         student_id: studentId,
         log_date: toValidDate(date, 'date'),
       },
@@ -131,9 +135,7 @@ export class PrePrimaryLogsService {
   }
 
   async recordNapLog(userId: string, data: RecordNapLogDto) {
-    const tenantId = await this.resolveTenantId(userId);
-    await this.assertStudent(tenantId, data.student_id);
-    const staffId = await this.resolveStaffId(userId, tenantId);
+    const { tenantId, staffId } = await this.writeCtx(userId, data.student_id);
 
     return this.prisma.nap_logs.create({
       data: {
@@ -154,9 +156,7 @@ export class PrePrimaryLogsService {
   }
 
   async recordToiletLog(userId: string, data: RecordToiletLogDto) {
-    const tenantId = await this.resolveTenantId(userId);
-    await this.assertStudent(tenantId, data.student_id);
-    const staffId = await this.resolveStaffId(userId, tenantId);
+    const { tenantId, staffId } = await this.writeCtx(userId, data.student_id);
 
     return this.prisma.toilet_training_logs.create({
       data: {
@@ -189,7 +189,7 @@ export class PrePrimaryLogsService {
 
     return this.prisma.toilet_training_logs.findMany({
       where: {
-        tenant_id: tenantId,
+        ...(await this.readScope(tenantId, userId, studentId)),
         student_id: studentId,
         log_date: startDate || endDate ? dateFilter : undefined,
       },

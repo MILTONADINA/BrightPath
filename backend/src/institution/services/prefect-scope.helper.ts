@@ -74,9 +74,9 @@ export async function findPrefectInScope(
     id: prefectId,
     ...(await prefectBoardScopeWhere(prisma, tenantId, userId, roles)),
   };
-  const prefect = await prisma.prefect_board.findFirst(
-    idOnly ? { where, select: { id: true } } : { where },
-  );
+  const prefect = idOnly
+    ? await prisma.prefect_board.findFirst({ where, select: { id: true } })
+    : await prisma.prefect_board.findFirst({ where });
   if (!prefect) throw new NotFoundException('Prefect not found');
   return prefect;
 }

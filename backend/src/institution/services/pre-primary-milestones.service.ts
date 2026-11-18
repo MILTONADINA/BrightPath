@@ -6,6 +6,10 @@ import {
 import { PrismaService } from '../../prisma/prisma.service';
 import { resolveTenantLocalDate } from '../../common/tenant-timezone.util';
 import { RecordMilestoneProgressDto } from '../dto/institution.dto';
+import {
+  assertLearnerWritable,
+  learnerReadScopeWhere,
+} from './institution-learner-scope.helper';
 
 @Injectable()
 export class PrePrimaryMilestonesService {
@@ -30,8 +34,15 @@ export class PrePrimaryMilestonesService {
     });
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
 
+    // SEC-F8-SIB: own-school staff or the live guardian only (ADR-006).
+    const scope = await learnerReadScopeWhere(
+      this.prisma,
+      profile.tenant_id,
+      userId,
+      studentId,
+    );
     return this.prisma.child_milestone_progress.findMany({
-      where: { tenant_id: profile.tenant_id, student_id: studentId },
+      where: { ...scope, student_id: studentId },
       include: { developmental_milestones: true },
       orderBy: { observed_date: 'desc' },
       take: 100,
@@ -58,16 +69,13 @@ export class PrePrimaryMilestonesService {
     // body student_id is attacker-controlled, so confirm it belongs to the
     // caller's tenant before any write. Otherwise a foreign (student_id,
     // milestone_id) pair would upsert another tenant's progress row. 404 on miss
-    // (no existence leak).
-    const student = await this.prisma.students.findFirst({
-      where: {
-        id: data.student_id,
-        tenant_id: profile.tenant_id,
-        deleted_at: null,
-      },
-      select: { id: true },
-    });
-    if (!student) throw new NotFoundException('Student not found');
+    // (no existence leak). SEC-F8-SIB: and to one of the caller's schools.
+    await assertLearnerWritable(
+      this.prisma,
+      profile.tenant_id,
+      userId,
+      data.student_id,
+    );
 
     // Cross-tenant FK guard: milestone_id is attacker-controlled and Prisma
     // bypasses RLS, so confirm the milestone is the caller's before the write.

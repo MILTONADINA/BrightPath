@@ -1,4 +1,7 @@
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import { PrePrimaryAssessmentsService } from './pre-primary-assessments.service';
+import { PrePrimaryLogsService } from './pre-primary-logs.service';
+import { PrePrimaryMilestonesService } from './pre-primary-milestones.service';
 import { SecondaryPrefectService } from './secondary-prefect.service';
 import { SecondarySubjectCombinationService } from './secondary-subject-combination.service';
 import { SecondaryUniversityService } from './secondary-university.service';
@@ -253,5 +256,127 @@ describe('SEC-F8-SIB-3 staff writes to university applications are school-scoped
       where: { id: 'app-b' },
       data: { status: 'accepted', notes: undefined },
     });
+  });
+});
+
+describe('SEC-F8-SIB-4 pre-primary care logs, milestones and assessments are school-scoped', () => {
+  function ecdPrisma(rows: Row[]) {
+    const prisma = prismaFor(rows);
+    const table = () => ({
+      findMany: jest.fn().mockResolvedValue([]),
+      findFirst: jest.fn().mockResolvedValue(null),
+      count: jest.fn().mockResolvedValue(0),
+      create: jest.fn().mockResolvedValue({ id: 'new' }),
+    });
+    for (const t of [
+      'daily_activity_reports',
+      'feeding_logs',
+      'nap_logs',
+      'toilet_training_logs',
+      'child_milestone_progress',
+      'activity_assessments',
+    ]) {
+      prisma[t] = table();
+    }
+    prisma.developmental_milestones = {
+      findFirst: jest.fn().mockResolvedValue({ id: 'm1' }),
+    };
+    prisma.students.findMany = jest.fn().mockResolvedValue([]);
+    return prisma;
+  }
+
+  it('SEC-F8-SIB-4 a TEACHER@A cannot read a school-B child care logs or milestones', async () => {
+    const prisma = ecdPrisma(teacherA);
+    const logs = new PrePrimaryLogsService(prisma);
+    await expect(logs.getFeedingLogs('u1', STUDENT_B.id)).rejects.toBeInstanceOf(ForbiddenException); // prettier-ignore
+    await expect(logs.getNapLogs('u1', STUDENT_B.id)).rejects.toBeInstanceOf(ForbiddenException); // prettier-ignore
+    await expect(logs.getToiletLogs('u1', STUDENT_B.id)).rejects.toBeInstanceOf(ForbiddenException); // prettier-ignore
+    await expect(logs.getDailyReports('u1', STUDENT_B.id)).rejects.toBeInstanceOf(ForbiddenException); // prettier-ignore
+    await expect(
+      new PrePrimaryMilestonesService(prisma).getMilestoneProgress('u1', STUDENT_B.id),
+    ).rejects.toBeInstanceOf(ForbiddenException); // prettier-ignore
+    await expect(
+      new PrePrimaryAssessmentsService(prisma).findAll('u1', STUDENT_B.id),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(prisma.feeding_logs.findMany).not.toHaveBeenCalled();
+    expect(prisma.child_milestone_progress.findMany).not.toHaveBeenCalled();
+    expect(prisma.activity_assessments.findMany).not.toHaveBeenCalled();
+  });
+
+  it('SEC-F8-SIB-4 a TEACHER@B still reads its own school child logs', async () => {
+    const prisma = ecdPrisma(teacherB);
+    await expect(
+      new PrePrimaryLogsService(prisma).getFeedingLogs('u1', STUDENT_B.id),
+    ).resolves.toEqual([]);
+  });
+
+  it('SEC-F8-SIB-4 the unfiltered daily-report list is bounded to the caller school', async () => {
+    const prisma = ecdPrisma(teacherA);
+    await new PrePrimaryLogsService(prisma).getDailyReports('u1');
+    expect(
+      prisma.daily_activity_reports.findMany.mock.calls[0][0].where,
+    ).toEqual(
+      expect.objectContaining({
+        tenant_id: 't1',
+        students: { organization_id: { in: ['school-a'] } },
+      }),
+    );
+  });
+
+  it('SEC-F8-SIB-4 a PARENT naming no child gets no tenant-wide daily-report dump', async () => {
+    const prisma = ecdPrisma([{ role: 'parent', organization_id: 'school-a' }]);
+    await expect(
+      new PrePrimaryLogsService(prisma).getDailyReports('u1'),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(prisma.daily_activity_reports.findMany).not.toHaveBeenCalled();
+  });
+
+  it('SEC-F8-SIB-4 a TEACHER@A cannot write a log, milestone or assessment for a school-B child', async () => {
+    const prisma = ecdPrisma(teacherA);
+    await expect(
+      new PrePrimaryLogsService(prisma).recordFeedingLog('u1', {
+        student_id: STUDENT_B.id,
+        log_date: '2026-11-18',
+        meal_type: 'lunch',
+        feeding_time: '2026-11-18T12:00:00Z',
+      }),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    await expect(
+      new PrePrimaryMilestonesService(prisma).recordMilestoneProgress('u1', {
+        student_id: STUDENT_B.id,
+        milestone_id: 'm1',
+        status: 'achieved',
+      }),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    await expect(
+      new PrePrimaryAssessmentsService(prisma).create('u1', {
+        student_id: STUDENT_B.id,
+        activity_type: 'play',
+      }),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(prisma.feeding_logs.create).not.toHaveBeenCalled();
+    expect(prisma.child_milestone_progress.create).not.toHaveBeenCalled();
+    expect(prisma.activity_assessments.create).not.toHaveBeenCalled();
+  });
+
+  it('SEC-F8-SIB-4 stats tiles and the active roster carry the school predicate', async () => {
+    const prisma = ecdPrisma(teacherA);
+    const svc = new PrePrimaryAssessmentsService(prisma);
+    await svc.getStats('u1');
+    await svc.getDailyReportStats('u1');
+    await svc.getActiveStudents('u1');
+    for (const [arg] of prisma.activity_assessments.count.mock.calls) {
+      expect(arg.where.students).toEqual({
+        organization_id: { in: ['school-a'] },
+      });
+    }
+    expect(
+      prisma.daily_activity_reports.count.mock.calls[0][0].where.students,
+    ).toEqual({
+      organization_id: { in: ['school-a'] },
+    });
+    expect(prisma.students.findMany.mock.calls[0][0].where).toEqual(
+      expect.objectContaining({ organization_id: { in: ['school-a'] } }),
+    );
   });
 });

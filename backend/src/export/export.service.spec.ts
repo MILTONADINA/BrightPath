@@ -709,3 +709,35 @@ describe('ExportService exact bytes', () => {
     expect(newRecord).toMatchObject({ supersedes: original.id, superseded_by: null });
   });
 });
+
+describe('DataExportService allowlists', () => {
+  let service: DataExportService;
+
+  beforeEach(async () => {
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [DataExportService, ExportFormatsService],
+    }).compile();
+    service = module.get(DataExportService);
+  });
+
+  it('keeps only allowlisted student and grade columns', async () => {
+    const students = await service.exportStudents(
+      [{ first_name: 'Ada', current_status: 'enrolled' }],
+      'csv',
+      ['first_name'],
+    );
+    expect(students.extension).toBe('csv');
+    expect(students.data).toContain('first_name');
+    expect(String(students.data)).not.toContain('current_status');
+
+    const grades = await service.exportGrades(
+      [{ subject_name: 'Math', score: 9 }],
+      'csv',
+      { studentName: 'Ada', term: 'T1' },
+      ['score'],
+    );
+    expect(grades.extension).toBe('csv');
+    expect(String(grades.data)).toContain('score');
+    expect(String(grades.data)).not.toContain('subject_name');
+  });
+});

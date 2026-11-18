@@ -37,4 +37,28 @@ describe('release authority fence', () => {
       bounded.getStream().on('end', () => resolve(Buffer.concat(chunks).toString()));
     })).rejects.toThrow('RELEASE_AUTHORITY_STREAM_BOUND_EXCEEDED');
   });
+
+  it('passes a stream that stays inside the byte ceiling', async () => {
+    const file = new StreamableFile(Readable.from([Buffer.from('ab')]));
+    const bounded = boundedStreamable(file, { max_bytes: 8, chunk_bytes: 4 });
+    const text = await new Promise((resolve, reject) => {
+      const chunks: Buffer[] = [];
+      const stream = bounded.getStream();
+      stream.on('data', (c) => chunks.push(c));
+      stream.on('error', reject);
+      stream.on('end', () => resolve(Buffer.concat(chunks).toString()));
+    });
+    expect(text).toBe('ab');
+  });
+
+  it('destroys the limiter when the source stream errors', async () => {
+    const source = new Readable({ read() {} });
+    const file = new StreamableFile(source);
+    const bounded = boundedStreamable(file, { max_bytes: 8, chunk_bytes: 4 });
+    const failed = new Promise((_resolve, reject) => {
+      bounded.getStream().on('error', reject);
+    });
+    source.destroy(new Error('source-down'));
+    await expect(failed).rejects.toThrow('source-down');
+  });
 });

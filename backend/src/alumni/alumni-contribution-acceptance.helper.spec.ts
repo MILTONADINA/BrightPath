@@ -264,3 +264,13 @@ describe('LIFECYCLE_TRANSITIONS wired through acceptance (graph-alumni-contribut
     expect(prisma.alumni_contribution_families.updateMany).toHaveBeenCalled();
   });
 });
+
+describe('UNCONFIGURED_ACCEPTANCE_PORTS', () => {
+  it('has no policy, relationship, calendar or conflict answer', async () => {
+    const { UNCONFIGURED_ACCEPTANCE_PORTS } = await import('./alumni-contribution-acceptance.helper');
+    await expect(UNCONFIGURED_ACCEPTANCE_PORTS.approvedValuationPolicy('t', 'o')).resolves.toBeNull();
+    await expect(UNCONFIGURED_ACCEPTANCE_PORTS.actorIsOfferingAlumnus('t', 'a', 'u')).resolves.toBeNull();
+    await expect(UNCONFIGURED_ACCEPTANCE_PORTS.schoolCalendar('t', 'o')).resolves.toBeNull();
+    await expect(UNCONFIGURED_ACCEPTANCE_PORTS.relationshipFacts('t', 'r')).resolves.toBeNull();
+  });
+});

@@ -182,11 +182,27 @@ describe('createAuthenticatedApiClient replay (US-56.5)', () => {
   });
 
   it('a 401 on a GET still refreshes and replays', async () => {
-    const t = transport([unauthorized, ok]);
-    const res = await t.client.get('/x');
+    // FR-011: the browser replay carries the cookie session, not a bearer.
+    const sent: InternalAxiosRequestConfig[] = [];
+    const refreshSession = vi.fn(async () => true);
+    const client = createAuthenticatedApiClient({
+      baseURL: 'http://api.test',
+      timeout: 1000,
+      cookieSession: {
+        getCsrfToken: async () => null,
+        refreshSession,
+      },
+    });
+    client.defaults.adapter = async (config) => {
+      sent.push(config);
+      const reply = [unauthorized, ok][sent.length - 1];
+      return reply(config);
+    };
+    const res = await client.get('/x');
     expect(res.data).toEqual({ id: 'r1' });
-    expect(t.sent).toHaveLength(2);
-    expect(t.sent[1].headers.Authorization).toBe('Bearer fresh-token');
+    expect(refreshSession).toHaveBeenCalledTimes(1);
+    expect(sent).toHaveLength(2);
+    expect(sent[1].headers.Authorization).toBeUndefined();
   });
 
   it('a timeout on an effectful call is never resent and asks the caller to reconcile', async () => {

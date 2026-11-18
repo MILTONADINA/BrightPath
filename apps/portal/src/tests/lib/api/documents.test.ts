@@ -103,9 +103,10 @@ describe('api/documents', () => {
       is_public: false,
       access_level: 'staff',
     });
-    expect(mockPost).toHaveBeenCalledWith('/documents', expect.any(FormData), {
+    expect(mockPost).toHaveBeenCalledWith('/documents', expect.any(FormData), expect.objectContaining({
       headers: { 'Content-Type': 'multipart/form-data' },
-    });
+      onUploadProgress: expect.any(Function),
+    }));
     expect(result.id).toBe('doc1');
     expect(result.title).toBe('School Report');
   });

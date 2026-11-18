@@ -101,7 +101,7 @@ describe("feature 27 portal rows", () => {
   });
 
   it("US-27.2: storage quota exhaustion refuses before the UI says saved", () => {
-    const spy = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+    const spy = vi.spyOn(localStorage, "setItem").mockImplementation(() => {
       throw new DOMException("quota", "QuotaExceededError");
     });
     expect(saveApprovedDraft(scopeA, "staff-note", {}, NOW, approved)).toEqual({

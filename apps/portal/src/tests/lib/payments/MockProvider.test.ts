@@ -116,7 +116,7 @@ describe('MockProvider', () => {
 
     it('includes amount and paidAt on success', async () => {
       const result = await provider.getStatus('MOCK_1234567890');
-      expect(result.amount).toBe(100);
+      expect(result.amount).toBe('100');
       expect(result.paidAt).toBeDefined();
     });
 
@@ -143,7 +143,7 @@ describe('MockProvider', () => {
       expect(result!.provider).toBe('mock');
       expect(result!.transactionId).toBe('MOCK_TX_001');
       expect(result!.status).toBe('success');
-      expect(result!.amount).toBe(1500);
+      expect(result!.amount).toBe('1500');
       expect(result!.currency).toBe('KES');
       expect(result!.reference).toBe('INV-099');
     });

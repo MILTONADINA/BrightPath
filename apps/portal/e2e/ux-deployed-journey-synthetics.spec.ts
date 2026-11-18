@@ -17,7 +17,7 @@ import {
  * Product analytics and session replay stay off (LB-26): no RUM is used.
  */
 
-const HARNESS = '/src/components/ux/harness/ux-harness.html';
+const HARNESS = '/src/tests/ux/harness/ux-harness.html';
 const JOURNEY = 'attendance-register';
 const ARTIFACT = 'a'.repeat(64);
 const OTHER_ARTIFACT = 'b'.repeat(64);

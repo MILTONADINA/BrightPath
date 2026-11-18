@@ -304,11 +304,11 @@ describe('api/alumni', () => {
   });
 
   it('fetchAlumniEvents pages the canonical collection and maps event_name -> title', async () => {
-    // R54-02: backend column is event_name (no title/event_type column).
-    mockGet.mockResolvedValue({ data: [{ id: 'ev1', event_name: 'Networking' }] });
-    const result = await fetchAlumniEvents({ upcoming: true, isPublished: true, limit: 5 });
-    expect(mockGet).toHaveBeenCalledWith('/alumni/collection-pages/events', {
-      params: { upcoming: true, limit: 100 },
+    // Feature 46: GET /alumni/events is one keyset page. event_name is the stored column.
+    mockGet.mockResolvedValue({ data: { items: [{ id: 'ev1', event_name: 'Networking' }], next_cursor: null } });
+    const result = await fetchAlumniEvents({ upcoming: true, limit: 5 });
+    expect(mockGet).toHaveBeenCalledWith('/alumni/events', {
+      params: { limit: 5 },
     });
     expect(result[0].title).toBe('Networking');
     expect(result[0]).not.toHaveProperty('event_type');

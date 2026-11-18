@@ -31,14 +31,8 @@ vi.mock('@/lib/api/backendApi', () => ({
   },
 }));
 
-// Mock Supabase client (only auth is still used)
-vi.mock('@/lib/auth/supabase-client', () => ({
-  supabase: {
-    auth: {
-      getUser: (...args: unknown[]) => mockGetUserFn(...args),
-      getSession: vi.fn().mockResolvedValue({ data: { session: null } }),
-    },
-  },
+vi.mock('@/lib/api/authenticated-user', () => ({
+  getAuthenticatedUserId: () => mockGetUserFn(),
 }));
 
 describe('Security Audit Logger', () => {
@@ -49,11 +43,7 @@ describe('Security Audit Logger', () => {
     // backendApi.post resolves successfully by default
     mockPost.mockResolvedValue({ data: {}, status: 200 });
 
-    // supabase.auth.getUser returns a test user
-    mockGetUserFn.mockResolvedValue({
-      data: { user: { id: 'test-user-123' } },
-      error: null,
-    });
+    mockGetUserFn.mockResolvedValue('test-user-123');
   });
 
   afterEach(() => {
@@ -154,7 +144,7 @@ describe('Security Audit Logger', () => {
     });
 
     it('surfaces delivery failure when no authenticated retry owner exists', async () => {
-      mockGetUserFn.mockResolvedValue({ data: { user: null }, error: null });
+      mockGetUserFn.mockResolvedValue(null);
       mockPost.mockRejectedValue(new Error('Database error'));
 
       await expect(

@@ -6,7 +6,7 @@ import { describe, expect, it, beforeEach } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import QuizNeedsConnectionPage from './QuizNeedsConnectionPage';
-import { setOnline } from '@/tests/components/lms-offline/lms-offline-test-utils';
+import { setOnline } from '@/components/lms-offline/section-fixtures';
 
 function renderAt(path: string) {
   return render(

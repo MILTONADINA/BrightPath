@@ -7,8 +7,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { screen } from '@testing-library/react';
 import { MaterialOfflineSection } from '@/components/lms-offline/sections/MaterialOfflineSection';
-import { MATERIAL_ID, ORG_ID, renderWithQuery } from '@/tests/components/lms-offline/lms-offline-test-utils';
-import { h264Only, H264, HEVC, routeSectionGets } from '@/tests/components/lms-offline/material-offline-section-test-utils';
+import { MATERIAL_ID, ORG_ID, renderWithQuery } from '@/components/lms-offline/section-fixtures';
+import { h264Only, H264, HEVC, routeSectionGets } from '@/components/lms-offline/material-section-fixtures';
 
 const get = vi.fn();
 const post = vi.fn();

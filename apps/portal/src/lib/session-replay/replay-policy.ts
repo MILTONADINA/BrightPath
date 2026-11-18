@@ -3,7 +3,7 @@
  *
  * Replay has its OWN event inventory, retention value and kill switch. They
  * are separate from operational counters (`../analytics`) and from crash
- * diagnostics (`../monitoring` / Sentry): approving counters never enables
+ * diagnostics (`../monitoring`): approving counters never enables
  * crash payloads or replay. The default policy captures nothing and no
  * surface, field or event is approved anywhere in the repository.
  */

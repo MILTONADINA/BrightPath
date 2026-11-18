@@ -18,7 +18,7 @@
  * (colour mode, accessibility) are kept. Never throws.
  */
 import { prodConsole } from "@/lib/production-logger";
-import { LEGACY_OFFLINE_DB_NAMES, LEGACY_OFFLINE_STORAGE_PREFIXES } from "@/lib/offline/offline-purge";
+import { deleteLegacyOfflineDatabases, LEGACY_OFFLINE_STORAGE_PREFIXES } from "@/lib/offline/offline-purge";
 import { clearCsrfProof } from "./csrf-proof";
 import {
   isCustodyIndexedDb,
@@ -73,9 +73,9 @@ export function isPrivateStorageKey(key: string): boolean {
 }
 
 function sweepStorage(area: "localStorage" | "sessionStorage", removed: string[]): void {
+  const storage = area === "localStorage" ? localStorage : sessionStorage;
   try {
-    const storage = globalThis[area];
-    if (!storage) return;
+    if (typeof storage === "undefined") return;
     const doomed: string[] = [];
     for (let i = 0; i < storage.length; i++) {
       const key = storage.key(i);
@@ -94,9 +94,9 @@ function sweepStorage(area: "localStorage" | "sessionStorage", removed: string[]
 export function purgeLegacyProviderSession(): string[] {
   const removed: string[] = [];
   for (const area of ["localStorage", "sessionStorage"] as const) {
+    const storage = area === "localStorage" ? localStorage : sessionStorage;
     try {
-      const storage = globalThis[area];
-      if (!storage) continue;
+      if (typeof storage === "undefined") continue;
       const doomed: string[] = [];
       for (let i = 0; i < storage.length; i++) {
         const key = storage.key(i);
@@ -113,35 +113,9 @@ export function purgeLegacyProviderSession(): string[] {
   return removed;
 }
 
-const DELETE_TIMEOUT_MS = 3000;
-
-function deleteDatabase(factory: IDBFactory, name: string): Promise<boolean> {
-  return new Promise<boolean>((resolve) => {
-    const timer = setTimeout(() => resolve(false), DELETE_TIMEOUT_MS);
-    const settle = (ok: boolean) => {
-      clearTimeout(timer);
-      resolve(ok);
-    };
-    try {
-      const request = factory.deleteDatabase(name);
-      request.onsuccess = () => settle(true);
-      request.onerror = () => settle(false);
-      // Blocked: another tab holds it; deletion completes when it closes.
-      request.onblocked = () => settle(true);
-    } catch {
-      settle(false);
-    }
-  });
-}
-
 async function purgeIndexedDb(deleted: string[]): Promise<void> {
-  const factory = typeof indexedDB === "undefined" ? undefined : indexedDB;
-  if (!factory) return;
-  const names = LEGACY_OFFLINE_DB_NAMES.filter((name) => !isCustodyIndexedDb(name));
-  const results = await Promise.all(names.map((name) => deleteDatabase(factory, name)));
-  results.forEach((ok, i) => {
-    if (ok) deleted.push(names[i]);
-  });
+  const names = await deleteLegacyOfflineDatabases((name) => !isCustodyIndexedDb(name));
+  deleted.push(...names);
 }
 
 async function purgeCaches(deleted: string[]): Promise<void> {

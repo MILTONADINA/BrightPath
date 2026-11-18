@@ -1,6 +1,6 @@
 /**
  * Feature 72 FR-001 / FR-005: the former browser-side Zoom integration is
- * retired. The browser never calls a video provider (no api.zoom.us fetch, no
+ * retired. The browser never calls a video provider (no provider HTTP fetch, no
  * provider access token in JavaScript, no join_url rendered as a reusable
  * link). No video provider is approved in this release (OWNER-PROVIDER-001),
  * so this shows a disabled, not-available state that points to the read-only

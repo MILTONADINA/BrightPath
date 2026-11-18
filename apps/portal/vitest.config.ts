@@ -65,7 +65,7 @@ export default defineConfig({
         '**/*.config.*',
         '**/mockData',
         '**/*.test.{ts,tsx}',
-        'src/components/ux/harness/**',
+        'src/tests/ux/harness/**',
       ],
       // RATCHET-ONLY floor (audit 2026-06-10, finding CQ-4). The previous
       // 90/90/90/80 was dead-letter: measured coverage is 62.24/54.14/59.86/

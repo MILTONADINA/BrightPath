@@ -25,7 +25,7 @@ import {
  * Real sessions are operator-held evidence; this spec cannot produce them.
  */
 
-const HARNESS = '/src/components/ux/harness/ux-harness.html';
+const HARNESS = '/src/tests/ux/harness/ux-harness.html';
 const ANDROID_UA =
   'Mozilla/5.0 (Linux; Android 14; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36';
 const NAMED = 'NAMED-PHONE-PLACEHOLDER';

@@ -13,19 +13,21 @@ describe('oauthProviders config', () => {
     expect(hasOAuthProviders()).toBe(false);
   });
 
-  it('parses a comma list, trims, lowercases, ignores unknowns', () => {
+  it('ignores a comma list: OAuth stays off in every build (OWNER-IDENTITY-001)', () => {
     vi.stubEnv('VITE_OAUTH_PROVIDERS', ' Google , azure ,nope, TWITTER ');
-    expect(getEnabledOAuthProviders()).toEqual(['google', 'azure', 'twitter']);
-    expect(hasOAuthProviders()).toBe(true);
+    expect(getEnabledOAuthProviders()).toEqual([]);
+    expect(hasOAuthProviders()).toBe(false);
   });
 
-  it('preserves the known provider order regardless of input order', () => {
+  it('does not preserve provider order from the env because none are offered', () => {
     vi.stubEnv('VITE_OAUTH_PROVIDERS', 'twitter,google');
-    expect(getEnabledOAuthProviders()).toEqual(['google', 'twitter']);
+    expect(getEnabledOAuthProviders()).toEqual([]);
+    expect(hasOAuthProviders()).toBe(false);
   });
 
-  it('returns all four when all are configured', () => {
+  it('returns none even when all four names are configured', () => {
     vi.stubEnv('VITE_OAUTH_PROVIDERS', 'google,azure,facebook,twitter');
-    expect(getEnabledOAuthProviders()).toHaveLength(4);
+    expect(getEnabledOAuthProviders()).toEqual([]);
+    expect(hasOAuthProviders()).toBe(false);
   });
 });

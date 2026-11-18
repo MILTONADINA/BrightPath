@@ -18,7 +18,7 @@ import {
  * remains an owner act (PROFILE-R1/R2).
  */
 
-const HARNESS = '/src/components/ux/harness/ux-harness.html';
+const HARNESS = '/src/tests/ux/harness/ux-harness.html';
 const JOURNEY = 'attendance-register';
 const digest = (n: number) => n.toString(16).padStart(64, '0');
 

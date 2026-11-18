@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { createBffSessionClient } from '@/lib/bff/bff-session-client';
-import { captureBrowserState } from './__tests__/capture-browser-state';
+import { captureBrowserState } from './capture-browser-state';
 import {
   emptyBrowserState,
   sessionCookieVisibleToScript,
   sweepBrowserStateForCanaries,
   type CredentialCanary,
-} from './credential-canary-sweep';
+} from '@/lib/security/credential-canary-sweep';
 
 const CANARY_VALUE = 'canary-provider-credential-0001';
 const canaries: CredentialCanary[] = [{ label: 'provider-credential', value: CANARY_VALUE }];

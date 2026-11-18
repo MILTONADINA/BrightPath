@@ -85,7 +85,8 @@ describe('FR-011 portal web-session client', () => {
     const p3 = await webSessionRefresh();
     for (const p of [p1, p2, p3, currentWebSessionPrincipal()]) {
       expect(JSON.stringify(p)).not.toContain('provider-');
-      expect(Object.keys(p ?? {}).sort()).toEqual(['mustChangePassword', 'role', 'tenantId', 'userId']);
+      expect(Object.keys(p ?? {}).sort()).toEqual(['assurance', 'mfaRequired', 'mustChangePassword', 'role', 'tenantId', 'userId']);
+      expect(p).not.toHaveProperty('access_token');
     }
     expect(currentCsrfToken()).toBe(CSRF);
     // Nothing token-like is persisted in browser storage either.

@@ -104,6 +104,20 @@ export async function purgeLegacyOfflineQueueData(): Promise<void> {
  * This module stays the only one that touches IndexedDB, and it only deletes.
  * Never rejects.
  */
+/** Deletes the legacy offline databases, skipping any name `keep` rejects. Returns the names handed to the browser. */
+export async function deleteLegacyOfflineDatabases(keep: (name: string) => boolean = () => true): Promise<string[]> {
+  const names = LEGACY_OFFLINE_DB_NAMES.filter((name) => keep(name));
+  try {
+    const factory = typeof indexedDB === "undefined" ? undefined : indexedDB;
+    if (!factory) return [];
+    await Promise.all(names.map((name) => deleteDatabase(factory, name)));
+    return [...names];
+  } catch (error: unknown) {
+    prodConsole.warn("[offline-purge] IndexedDB purge failed", error);
+    return [];
+  }
+}
+
 export async function purgeOfflineDatabases(
   names: readonly string[],
   prefixes: readonly string[] = [],

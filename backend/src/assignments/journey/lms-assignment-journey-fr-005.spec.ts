@@ -40,14 +40,15 @@ describe('FR-005 only USABLE files attach; file state never changes submission s
     const error = await service
       .submit('u-student', 'asg-1', { intent_id: INTENT, file_id: FILE } as never, 'idem-1')
       .then(() => undefined, (e: unknown) => e as { code?: string });
-    expect(error).toMatchObject({ code: 'FILE.NOT_ACCEPTED' });
+    // feature-64 FR-005 L67 / API table L167 and BLUEPRINT L526: attaching a non-USABLE file at submit is LMS.ASSIGNMENT.FILE_NOT_USABLE; FILE.NOT_ACCEPTED stays on the upload-object boundary.
+    expect(error).toMatchObject({ code: 'LMS.ASSIGNMENT.FILE_NOT_USABLE' });
     expect(prisma.$transaction).not.toHaveBeenCalled();
     expect(tables.lms_assignment_attempts.rows).toHaveLength(0);
   });
 
   it('the refusal is the feature 64 FILE_NOT_USABLE code naming the file state', async () => {
-    // Feature 64 API table: 422 FILE_NOT_USABLE. After DC-1 the feature 65 submit path answers
-    // FILE.NOT_ACCEPTED instead; left failing as a recorded cross-area / owner-decision gap.
+    // Feature 64 API table L167: 422 FILE_NOT_USABLE at the submit boundary (CTO decision,
+    // spec-first: features 64/73/79 and BLUEPRINT L526 name it; FILE.NOT_ACCEPTED is upload-only).
     const { prisma, tables } = buildFakePrisma();
     seedPublishedAssignment(tables, { submission_format: 'file_upload' });
     const service = new LmsAttemptSubmitService(prisma as never, { filePurposesEnabled: true } as never);

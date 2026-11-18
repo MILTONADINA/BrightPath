@@ -182,11 +182,22 @@ export function assertLmsFileAttachable(state: LmsFileObjectState): void {
 }
 
 /**
- * No accepted-object registry exists while files are dormant (OWNER-FILE-001), so no file
- * id can be shown to be accepted: a file payload is refused until one is approved.
+ * Submit/draft attach boundary. No accepted-object registry exists while files are dormant
+ * (OWNER-FILE-001), so no file id can be shown to be USABLE and a file payload is refused
+ * with feature 64's 422 LMS.ASSIGNMENT.FILE_NOT_USABLE naming the state (feature-64 FR-005
+ * L67, API table L167; BLUEPRINT L526). FILE.NOT_ACCEPTED stays on the upload-object
+ * lifecycle (assertLmsFileAttachable).
  */
 export function assertLmsFilePayloadAttachable(
-  payload: { payload_type: string } | null,
+  payload: { payload_type: string; file_id?: string } | null,
 ): void {
-  if (payload?.payload_type === 'file') assertLmsFileAttachable('reserved');
+  if (payload?.payload_type !== 'file') return;
+  throw new DomainException(
+    ErrorCode.LMS_ASSIGNMENT_FILE_NOT_USABLE,
+    'Only files that finished scanning can be attached.',
+    {
+      reason: 'UNKNOWN',
+      files: [{ fileId: payload.file_id ?? null, state: 'UNKNOWN' }],
+    },
+  );
 }

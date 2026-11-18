@@ -777,7 +777,8 @@ export async function scenario0636(
         'idem-636-2',
       ),
     ),
-  ).toBe('FILE.NOT_ACCEPTED');
+    // feature-64 FR-005 L67 / API table L167 and BLUEPRINT L526: attaching a non-USABLE file at submit is LMS.ASSIGNMENT.FILE_NOT_USABLE; FILE.NOT_ACCEPTED stays on the upload-object boundary.
+  ).toBe('LMS.ASSIGNMENT.FILE_NOT_USABLE');
   expect(on.tables.lms_assignment_attempts.rows).toHaveLength(0);
   expect(on.tables.lms_submission_receipts.rows).toHaveLength(0);
 }

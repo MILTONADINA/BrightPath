@@ -308,7 +308,8 @@ describe('FR-003 / US-65.3 file reservation enforcement (BP-BLUEPRINT-0636-AC-00
   it('US-65.3: a file payload cannot be attached while no accepted-object registry exists; text and link are unaffected', () => {
     expect(
       codeOf(() => assertLmsFilePayloadAttachable({ payload_type: 'file' })),
-    ).toBe('FILE.NOT_ACCEPTED');
+      // feature-64 FR-005 L67 / API table L167 and BLUEPRINT L526: attaching a non-USABLE file at submit is LMS.ASSIGNMENT.FILE_NOT_USABLE; FILE.NOT_ACCEPTED stays on the upload-object boundary.
+    ).toBe('LMS.ASSIGNMENT.FILE_NOT_USABLE');
     expect(() =>
       assertLmsFilePayloadAttachable({ payload_type: 'text' }),
     ).not.toThrow();

@@ -125,7 +125,8 @@ describe('graph-lms-assignment-model policy helper', () => {
     ).toBe('RELEASE.OPERATION.DISABLED:');
     expect(
       codeOf(() => policy.filePayloadAttachable({ payload_type: 'file' })),
-    ).toBe('FILE.NOT_ACCEPTED:reserved');
+      // feature-64 FR-005 L67 / API table L167 and BLUEPRINT L526: attaching a non-USABLE file at submit is LMS.ASSIGNMENT.FILE_NOT_USABLE; FILE.NOT_ACCEPTED stays on the upload-object boundary.
+    ).toBe('LMS.ASSIGNMENT.FILE_NOT_USABLE:UNKNOWN');
     await scenario0636();
   });
 

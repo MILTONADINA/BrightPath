@@ -187,4 +187,29 @@ describe('FR-013 US-48.8 event feedback under the exact grant', () => {
     }
     expect(h.prisma.alumni_identity_bindings.findFirst.mock.calls[0][0].where).toMatchObject({ tenant_id: T, organization_id: ORG });
   });
+
+  it('FR-013 a concurrent same-intent submission that lost the unique race answers the winner receipt', async () => {
+    const { Prisma } = await import('@prisma/client');
+    const h = makeDeps([grant(P1)]);
+    const create = h.prisma.alumni_event_feedback_responses.create;
+    const real = create.getMockImplementation()!;
+    create.mockImplementationOnce(async (args: { data: Record<string, unknown> }) => {
+      await real(args);
+      throw new Prisma.PrismaClientKnownRequestError('unique', { code: 'P2002', clientVersion: 'x' });
+    });
+    const result = await submitEventFeedback(h.deps, input(), NOW);
+    expect(result).toMatchObject({ id: 'resp-1', event_id: EVENT, version: 1, receipt_id: 'rcpt-1' });
+    expect(h.responses).toHaveLength(1);
+  });
+
+  it('FR-013 a unique race lost to another intent is the one-response-per-grant refusal; other failures rethrow', async () => {
+    const { Prisma } = await import('@prisma/client');
+    const h = makeDeps([grant(P1)]);
+    h.prisma.alumni_event_feedback_responses.create.mockImplementationOnce(async () => {
+      throw new Prisma.PrismaClientKnownRequestError('unique', { code: 'P2002', clientVersion: 'x' });
+    });
+    expect(await codeOf(submitEventFeedback(h.deps, input(), NOW))).toBe(ErrorCode.ALUMNI_INTENT_REUSED);
+    h.prisma.alumni_event_feedback_responses.create.mockImplementationOnce(async () => { throw new Error('boom'); });
+    await expect(submitEventFeedback(h.deps, input(), NOW)).rejects.toThrow('boom');
+  });
 });

@@ -104,6 +104,11 @@ export class NotificationDeliveryService {
           metadata: {
             ...notification.data,
             original_channels: notification.channels,
+            // SEC-F2: server-stamped attribution, written after the caller's
+            // data so a client key can never forge or erase it.
+            ...(notification.sender
+              ? { origin: 'route', sender_id: notification.sender.actorId }
+              : { origin: 'system' }),
           },
         },
       });

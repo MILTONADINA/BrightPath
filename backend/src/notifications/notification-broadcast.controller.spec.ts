@@ -1,3 +1,4 @@
+import { CommSendPermissionGuard } from '../communication/comm-send-permission.guard';
 import { ForbiddenException } from '@nestjs/common';
 import { GUARDS_METADATA } from '@nestjs/common/constants';
 import { Test, TestingModule } from '@nestjs/testing';
@@ -26,6 +27,7 @@ describe('NotificationBroadcastController', () => {
   };
 
   const caller = { sub: 'caller-1', tenant_id: 'tenant-a' };
+  const teacherReq = { authorizedRoles: ['teacher'] } as never;
 
   beforeEach(async () => {
     notifications = {
@@ -41,6 +43,8 @@ describe('NotificationBroadcastController', () => {
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
       .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(CommSendPermissionGuard)
       .useValue({ canActivate: () => true })
       .compile();
     controller = module.get(NotificationBroadcastController);
@@ -76,6 +80,8 @@ describe('NotificationBroadcastController', () => {
       expect(notifications.createBulkNotifications).toHaveBeenCalledWith(
         dto.notifications,
         'tenant-a',
+        // SEC-F2: the human sender (JWT sub) is recorded on every row.
+        'caller-1',
       );
       const tenantArg = notifications.createBulkNotifications.mock.calls[0][1];
       expect(tenantArg).not.toBe('tenant-b-spoofed');
@@ -126,7 +132,7 @@ describe('NotificationBroadcastController', () => {
   });
 
   describe('notifyGradeRelease', () => {
-    it('forwards the labels in the service argument order and returns the count', async () => {
+    it('SEC-F13 forwards the caller identity and roles, never the body labels, and returns the count', async () => {
       notifications.fanOutGradeRelease.mockResolvedValue(25);
       const dto: NotifyGradeReleaseDto = {
         assessmentId: 'assessment-1',
@@ -135,24 +141,26 @@ describe('NotificationBroadcastController', () => {
         className: 'Form 3A',
       };
 
-      const result = await controller.notifyGradeRelease(caller, dto);
+      const result = await controller.notifyGradeRelease(
+        caller,
+        teacherReq,
+        dto,
+      );
 
       expect(result).toEqual({ notifiedCount: 25 });
-      // A courseName/className swap here would silently push the wrong text to
-      // every student in the class, so pin the positional order exactly.
+      // The push text is derived server-side from the assessment record; the
+      // caller's labels must never reach the fan-out (SEC-F13).
       expect(notifications.fanOutGradeRelease).toHaveBeenCalledWith(
         'tenant-a',
         'assessment-1',
-        'Mid-Term Exam',
-        'Mathematics',
-        'Form 3A',
+        { userId: 'caller-1', roles: ['teacher'] },
       );
     });
 
     it('reports a genuine zero fan-out as notifiedCount 0', async () => {
       notifications.fanOutGradeRelease.mockResolvedValue(0);
 
-      const result = await controller.notifyGradeRelease(caller, {
+      const result = await controller.notifyGradeRelease(caller, teacherReq, {
         assessmentId: 'assessment-1',
         assessmentName: 'Mid-Term Exam',
         courseName: 'Mathematics',
@@ -169,6 +177,7 @@ describe('NotificationBroadcastController', () => {
       await expect(
         controller.notifyGradeRelease(
           { sub: 'caller-1' },
+          teacherReq,
           {
             assessmentId: 'assessment-1',
             assessmentName: 'Mid-Term Exam',
@@ -188,7 +197,7 @@ describe('NotificationBroadcastController', () => {
       );
 
       await expect(
-        controller.notifyGradeRelease(caller, {
+        controller.notifyGradeRelease(caller, teacherReq, {
           assessmentId: 'assessment-1',
           assessmentName: 'Mid-Term Exam',
           courseName: 'Mathematics',

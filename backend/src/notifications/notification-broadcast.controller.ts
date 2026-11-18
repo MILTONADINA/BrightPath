@@ -3,6 +3,7 @@ import {
   Post,
   Body,
   Delete,
+  Req,
   UseGuards,
   ForbiddenException,
 } from '@nestjs/common';
@@ -16,7 +17,11 @@ import {
 } from '@nestjs/swagger';
 import { NotificationService } from './notification.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
+import {
+  CommSendPermission,
+  CommSendPermissionGuard,
+} from '../communication/comm-send-permission.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { SkipRoles } from '../auth/skip-roles.decorator';
 import { CurrentUser } from '../auth/current-user.decorator';
@@ -48,6 +53,10 @@ export class NotificationBroadcastController {
 
   @Post('bulk')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  // SEC-F2: a caller-authored fan-out is a broadcast; it needs the FR-024
+  // communication.broadcast.send capability, never just a role label.
+  @UseGuards(CommSendPermissionGuard)
+  @CommSendPermission({ kind: 'broadcast', channel: 'in_app' })
   @ApiOperation({ summary: 'Send a batch of notifications to multiple users' })
   @ApiResponse({
     status: 201,
@@ -64,6 +73,7 @@ export class NotificationBroadcastController {
     await this.notificationService.createBulkNotifications(
       dto.notifications,
       tenantId,
+      user.sub,
     );
     return { success: true };
   }
@@ -83,14 +93,15 @@ export class NotificationBroadcastController {
   })
   async notifyGradeRelease(
     @CurrentUser() user: AuthenticatedUser,
+    @Req() req: RoleScopedRequest,
     @Body() dto: NotifyGradeReleaseDto,
   ) {
+    // SEC-F13: the caller's release authority over this assessment is checked
+    // server-side; the body's name/course/class labels are not used.
     const count = await this.notificationService.fanOutGradeRelease(
       requireTenantId(user.tenant_id),
       dto.assessmentId,
-      dto.assessmentName,
-      dto.courseName,
-      dto.className,
+      { userId: user.sub, roles: req.authorizedRoles ?? req.userRoles ?? [] },
     );
     return { notifiedCount: count };
   }

@@ -17,6 +17,13 @@ export interface Notification {
   category?: 'grade' | 'fee' | 'announcement' | 'attendance';
   channels: ('push' | 'email' | 'sms')[];
   data?: Record<string, unknown>;
+  /**
+   * SEC-F2: the authenticated human who originated this send through an HTTP
+   * route. Present ⇒ the send is route-originated: it is attributed to this
+   * actor and never carries system_notification / permissionVerified SMS
+   * governance. Absent ⇒ a server-internal system notification.
+   */
+  sender?: { actorId: string };
   read: boolean;
   createdAt: Date;
 }

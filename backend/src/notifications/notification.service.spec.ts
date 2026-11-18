@@ -11,6 +11,17 @@ import { NotificationDeviceTokensService } from './notification-device-tokens.se
 import { PrismaService } from '../prisma/prisma.service';
 import { QueueService } from '../queues/queue.service';
 import { DependentProcessingGate } from '../privacy-rights/dependent-processing-gate.helper';
+
+// SEC-F13: the release-authority object check (school scope, teaching
+// assignment, HOD department) is exercised in its own spec; here it admits.
+jest.mock('../assessments/assessment-read.helper', () => ({
+  assertAssessmentReadable: jest.fn().mockResolvedValue(undefined),
+}));
+jest.mock('../grades/hod-department-guard', () => ({
+  assertHodDepartmentAuthority: jest.fn().mockResolvedValue(undefined),
+}));
+const GRADE_CALLER = { userId: 'teacher-1', roles: ['teacher'] };
+
 // Feature 83 FR-008/FR-017: the per-recipient stop gate admits every item here.
 const admitAllPrivacyGate = {
   provide: DependentProcessingGate,
@@ -22,6 +33,19 @@ const admitAllPrivacyGate = {
     }),
   },
 };
+
+// SEC-F2: the single send resolves the relationship audience through the
+// conversation recipient probe; by default every probed recipient is related.
+const mockRelationshipProbe = jest.fn(
+  async (_p: unknown, _t: string, _s: string, ids: readonly string[]) => [
+    ...ids,
+  ],
+);
+jest.mock('../messages/conversation-recipient-directory.helper', () => ({
+  listAuthorizedRelationshipConversationRecipientIds: (
+    ...args: [unknown, string, string, readonly string[]]
+  ) => mockRelationshipProbe(...args),
+}));
 
 // Mock firebase-admin to prevent actual initialization
 jest.mock('firebase-admin', () => ({
@@ -1140,6 +1164,7 @@ describe('NotificationService', () => {
     it('maps an email channelLabel to the email channel', async () => {
       const res = await service.createSingle({
         tenantId: 't-1',
+        senderId: 'sender-1',
         userId: 'u-1',
         title: 'Hi',
         message: 'Body',
@@ -1165,6 +1190,7 @@ describe('NotificationService', () => {
 
       const res = await service.createSingle({
         tenantId: 't-1',
+        senderId: 'sender-1',
         userId: 'u-1',
         title: 'Hi',
         message: 'Body',
@@ -1182,6 +1208,7 @@ describe('NotificationService', () => {
     it('maps an sms channelLabel to the sms channel', async () => {
       await service.createSingle({
         tenantId: 't-1',
+        senderId: 'sender-1',
         userId: 'u-1',
         title: 'Hi',
         message: 'Body',
@@ -1194,6 +1221,7 @@ describe('NotificationService', () => {
     it('maps a whatsapp channelLabel to the sms channel', async () => {
       await service.createSingle({
         tenantId: 't-1',
+        senderId: 'sender-1',
         userId: 'u-1',
         title: 'Hi',
         message: 'Body',
@@ -1206,6 +1234,7 @@ describe('NotificationService', () => {
     it('defaults an unknown / missing channelLabel to push (in_app)', async () => {
       await service.createSingle({
         tenantId: 't-1',
+        senderId: 'sender-1',
         userId: 'u-1',
         title: 'Hi',
         message: 'Body',
@@ -1225,6 +1254,7 @@ describe('NotificationService', () => {
 
       const res = await service.createSingle({
         tenantId: 't-1',
+        senderId: 'sender-1',
         userId: 'u-1',
         title: 'Hi',
         message: 'Body',
@@ -1251,6 +1281,7 @@ describe('NotificationService', () => {
     it('validates the recipient against the caller tenant before delivery', async () => {
       await service.createSingle({
         tenantId: 't-1',
+        senderId: 'sender-1',
         userId: 'u-1',
         title: 'Hi',
         message: 'Body',
@@ -1269,6 +1300,7 @@ describe('NotificationService', () => {
       await expect(
         service.createSingle({
           tenantId: 't-1',
+          senderId: 'sender-1',
           userId: '7b1c3d2e-4f5a-46b7-89c0-1d2e3f4a5b6c',
           title: 'Attacker title',
           message: 'Attacker body',
@@ -1287,11 +1319,89 @@ describe('NotificationService', () => {
       await expect(
         service.createSingle({
           tenantId: 't-1',
+          senderId: 'sender-1',
           userId: '3a9f8e7d-6c5b-44a3-92b1-0f1e2d3c4b5a',
           title: 'x',
           message: 'y',
         }),
       ).rejects.toThrow('Recipient not found');
+    });
+
+    it('SEC-F2 a route-originated SMS is attributed to the human sender and never carries system_notification / permissionVerified governance', async () => {
+      await service.createSingle({
+        tenantId: 't-1',
+        senderId: 'sender-1',
+        userId: 'u-1',
+        title: 'School Bursar',
+        message: 'Fees overdue - pay today',
+        channelLabel: 'sms',
+      });
+      expect(mockQueueService.sendSMS).toHaveBeenCalledTimes(1);
+      const job = mockQueueService.sendSMS.mock.calls[0][0] as {
+        governance: Record<string, unknown>;
+      };
+      expect(job.governance).toEqual(
+        expect.objectContaining({
+          actorKind: 'route',
+          actorId: 'sender-1',
+          permissionVerified: false,
+        }),
+      );
+      const row = mockPrismaService.notifications.create.mock.calls[0][0];
+      expect(row.data.metadata).toEqual(
+        expect.objectContaining({ origin: 'route', sender_id: 'sender-1' }),
+      );
+    });
+
+    it('SEC-F2 refuses a recipient outside the sender relationship audience and delivers nothing', async () => {
+      mockRelationshipProbe.mockResolvedValueOnce([]);
+      await expect(
+        service.createSingle({
+          tenantId: 't-1',
+          senderId: 'sender-1',
+          userId: 'u-1',
+          title: 'School Bursar',
+          message: 'Fees overdue',
+          channelLabel: 'sms',
+        }),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(mockRelationshipProbe).toHaveBeenLastCalledWith(
+        mockPrismaService,
+        't-1',
+        'sender-1',
+        ['u-1'],
+      );
+      expect(mockPrismaService.notifications.create).not.toHaveBeenCalled();
+      expect(mockQueueService.sendSMS).not.toHaveBeenCalled();
+      expect(mockQueueService.sendEmail).not.toHaveBeenCalled();
+    });
+
+    it('SEC-F2 client data cannot forge server-owned metadata (grade-release marker, sender, origin)', async () => {
+      await service.createSingle({
+        tenantId: 't-1',
+        senderId: 'sender-1',
+        userId: 'u-1',
+        title: 'Hi',
+        message: 'Body',
+        data: {
+          type: 'grade_release',
+          assessment_id: 'a-1',
+          sender_id: 'someone-else',
+          origin: 'system',
+          k: 'v',
+        },
+      });
+      const meta = mockPrismaService.notifications.create.mock.calls[0][0].data
+        .metadata as Record<string, unknown>;
+      expect(meta.type).toBeUndefined();
+      expect(meta.assessment_id).toBeUndefined();
+      expect(meta).toEqual(
+        expect.objectContaining({
+          k: 'v',
+          origin: 'route',
+          sender_id: 'sender-1',
+        }),
+      );
     });
   });
 
@@ -1431,7 +1541,7 @@ describe('NotificationService', () => {
     it('R67: throws NotFound for an assessment not in the caller tenant', async () => {
       mockPrismaService.assessments.findFirst.mockResolvedValueOnce(null);
       await expect(
-        service.fanOutGradeRelease('tenant-1', 'foreign', 'M', 'Math', '1A'),
+        service.fanOutGradeRelease('tenant-1', 'foreign', GRADE_CALLER),
       ).rejects.toThrow('Assessment not found');
       expect(mockPrismaService.$queryRaw).not.toHaveBeenCalled();
       expect(mockPrismaService.notifications.create).not.toHaveBeenCalled();
@@ -1443,7 +1553,7 @@ describe('NotificationService', () => {
         is_published: false,
       });
       await expect(
-        service.fanOutGradeRelease('tenant-1', 'assess-1', 'M', 'Math', '1A'),
+        service.fanOutGradeRelease('tenant-1', 'assess-1', GRADE_CALLER),
       ).rejects.toThrow('have not been released');
       expect(mockPrismaService.notifications.create).not.toHaveBeenCalled();
     });
@@ -1463,9 +1573,7 @@ describe('NotificationService', () => {
       const count = await service.fanOutGradeRelease(
         'tenant-1',
         'assess-1',
-        'Midterm',
-        'Math',
-        'Form 1A',
+        GRADE_CALLER,
       );
 
       expect(count).toBe(2);
@@ -1503,9 +1611,7 @@ describe('NotificationService', () => {
       const count = await service.fanOutGradeRelease(
         'tenant-1',
         'assess-1',
-        'Midterm',
-        'Math',
-        'Form 1A',
+        GRADE_CALLER,
       );
 
       expect(count).toBe(2);
@@ -1555,16 +1661,12 @@ describe('NotificationService', () => {
       const firstCount = await service.fanOutGradeRelease(
         'tenant-1',
         'assess-1',
-        'Midterm',
-        'Math',
-        'Form 1A',
+        GRADE_CALLER,
       );
       const retryCount = await service.fanOutGradeRelease(
         'tenant-1',
         'assess-1',
-        'Midterm',
-        'Math',
-        'Form 1A',
+        GRADE_CALLER,
       );
 
       expect(firstCount).toBe(1);
@@ -1591,9 +1693,7 @@ describe('NotificationService', () => {
       const count = await service.fanOutGradeRelease(
         'tenant-1',
         'assess-1',
-        'Midterm',
-        'Math',
-        'Form 1A',
+        GRADE_CALLER,
       );
 
       expect(count).toBe(1);
@@ -1632,9 +1732,7 @@ describe('NotificationService', () => {
       await service.fanOutGradeRelease(
         'tenant-1',
         'assess-1',
-        'Midterm',
-        'Math',
-        'Form 1A',
+        GRADE_CALLER,
       );
 
       expect(
@@ -1675,9 +1773,7 @@ describe('NotificationService', () => {
       const count = await service.fanOutGradeRelease(
         'tenant-1',
         'assess-1',
-        'Midterm',
-        'Math',
-        'Form 1A',
+        GRADE_CALLER,
       );
 
       expect(count).toBe(1);
@@ -1695,9 +1791,7 @@ describe('NotificationService', () => {
       const count = await service.fanOutGradeRelease(
         'tenant-1',
         'assess-1',
-        'Midterm',
-        'Math',
-        'Form 1A',
+        GRADE_CALLER,
       );
 
       expect(count).toBe(0);
@@ -1723,9 +1817,7 @@ describe('NotificationService', () => {
       const count = await service.fanOutGradeRelease(
         'tenant-1',
         'assess-1',
-        'Midterm',
-        'Math',
-        'Form 1A',
+        GRADE_CALLER,
       );
 
       expect(count).toBe(2500);
@@ -2016,12 +2108,18 @@ describe('NotificationService', () => {
         created_at: new Date(),
       });
       mockPrismaService.tenant_settings.findFirst.mockResolvedValue(null);
+      // SEC-F13: labels come from the assessment record, not the caller.
+      mockPrismaService.assessments.findFirst.mockResolvedValueOnce({
+        id: 'assess-1',
+        is_published: true,
+        name: 'Final Exam',
+        courses: { course_name: 'Math' },
+        classes: { name: 'Form 1A' },
+      });
       await service.fanOutGradeRelease(
         'tenant-1',
         'assess-1',
-        'Final Exam',
-        'Physics',
-        'Form 2B',
+        GRADE_CALLER,
       );
 
       expect(mockPrismaService.notifications.create).toHaveBeenCalledWith(
@@ -3355,9 +3453,7 @@ describe('NotificationService', () => {
       const count = await service.fanOutGradeRelease(
         'tn1',
         'a1',
-        'Test',
-        '',
-        '',
+        GRADE_CALLER,
       );
 
       expect(count).toBe(1);

@@ -1,3 +1,4 @@
+import { CommSendPermissionGuard } from '../communication/comm-send-permission.guard';
 import { Test, TestingModule } from '@nestjs/testing';
 import { ValidationPipe, BadRequestException } from '@nestjs/common';
 import { NotificationsQueryDto } from './dto/notifications.dto';
@@ -44,6 +45,8 @@ describe('NotificationController', () => {
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
       .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(CommSendPermissionGuard)
       .useValue({ canActivate: () => true })
       .compile();
 
@@ -218,7 +221,13 @@ describe('NotificationController', () => {
         courseName: 'Math',
         className: 'F3A',
       };
-      expect(await controller.notifyGradeRelease(user, dto)).toEqual({
+      expect(
+        await controller.notifyGradeRelease(
+          user,
+          { authorizedRoles: ['teacher'] } as never,
+          dto,
+        ),
+      ).toEqual({
         notifiedCount: 25,
       });
     });

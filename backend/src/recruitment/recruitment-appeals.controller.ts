@@ -13,7 +13,9 @@ import {
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
+  ApiCreatedResponse,
   ApiForbiddenResponse,
+  ApiOkResponse,
   ApiOperation,
   ApiParam,
   ApiTags,
@@ -31,6 +33,10 @@ import {
 import { RecruitmentPageQueryDto } from './recruitment-page.dto';
 import { RecordRecruitmentAppealDto } from './recruitment-appeal.dto';
 import { RecruitmentAppealsService } from './recruitment-appeals.service';
+import {
+  RecruitmentAppealPageDto,
+  RecruitmentAppealViewDto,
+} from './recruitment-application-response.dto';
 
 /**
  * BPA-RECRUITMENT appeals and correction requests on a decision (FR-018),
@@ -55,11 +61,12 @@ export class RecruitmentAppealsController {
       'Record an appeal or correction request beside a decision; the original decision and evidence are retained (idempotent by intent_id)',
   })
   @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiCreatedResponse({ type: RecruitmentAppealViewDto })
   record(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: RecordRecruitmentAppealDto,
     @Req() req: RoleScopedRequest,
-  ) {
+  ): Promise<RecruitmentAppealViewDto> {
     return this.service.record(recruitmentActorOf(req), id, body);
   }
 
@@ -69,11 +76,12 @@ export class RecruitmentAppealsController {
     summary: 'List the appeals recorded on a decision (keyset, at most 100)',
   })
   @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiOkResponse({ type: RecruitmentAppealPageDto })
   list(
     @Param('id', ParseUUIDPipe) id: string,
     @Query() query: RecruitmentPageQueryDto,
     @Req() req: RoleScopedRequest,
-  ) {
+  ): Promise<RecruitmentAppealPageDto> {
     return this.service.list(recruitmentActorOf(req), id, query);
   }
 }

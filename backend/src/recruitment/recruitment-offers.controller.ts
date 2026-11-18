@@ -11,7 +11,9 @@ import {
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
+  ApiCreatedResponse,
   ApiForbiddenResponse,
+  ApiOkResponse,
   ApiOperation,
   ApiParam,
   ApiTags,
@@ -32,6 +34,7 @@ import {
   OfferIntentDto,
 } from './recruitment-offer.dto';
 import { RecruitmentOffersService } from './recruitment-offers.service';
+import { RecruitmentOfferViewDto } from './recruitment-offer-response.dto';
 
 /**
  * BPA-RECRUITMENT offers (staff, ADR-005 BFF session). Routes are relative to
@@ -55,7 +58,11 @@ export class RecruitmentOffersController {
     summary:
       'Issue an immutable offer under a published requisition (idempotent by intent_id, FR-003)',
   })
-  issue(@Body() body: IssueRecruitmentOfferDto, @Req() req: RoleScopedRequest) {
+  @ApiCreatedResponse({ type: RecruitmentOfferViewDto })
+  issue(
+    @Body() body: IssueRecruitmentOfferDto,
+    @Req() req: RoleScopedRequest,
+  ): Promise<RecruitmentOfferViewDto> {
     return this.service.issue(recruitmentActorOf(req), body);
   }
 
@@ -67,11 +74,12 @@ export class RecruitmentOffersController {
       'Record candidate acceptance of the exact terms version with an evidence reference (FR-003)',
   })
   @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiOkResponse({ type: RecruitmentOfferViewDto })
   accept(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: AcceptRecruitmentOfferDto,
     @Req() req: RoleScopedRequest,
-  ) {
+  ): Promise<RecruitmentOfferViewDto> {
     return this.service.accept(recruitmentActorOf(req), id, body);
   }
 
@@ -80,11 +88,12 @@ export class RecruitmentOffersController {
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Record rejection of an issued offer (FR-003)' })
   @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiOkResponse({ type: RecruitmentOfferViewDto })
   reject(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: OfferIntentDto,
     @Req() req: RoleScopedRequest,
-  ) {
+  ): Promise<RecruitmentOfferViewDto> {
     return this.service.reject(recruitmentActorOf(req), id, body);
   }
 
@@ -94,11 +103,12 @@ export class RecruitmentOffersController {
   @RequireRecruitmentCapability('recruitment.offer.withdraw')
   @ApiOperation({ summary: 'Withdraw an issued offer (FR-003)' })
   @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiOkResponse({ type: RecruitmentOfferViewDto })
   withdraw(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: OfferIntentDto,
     @Req() req: RoleScopedRequest,
-  ) {
+  ): Promise<RecruitmentOfferViewDto> {
     return this.service.withdraw(recruitmentActorOf(req), id, body);
   }
 }

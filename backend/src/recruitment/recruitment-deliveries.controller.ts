@@ -11,6 +11,7 @@ import {
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
+  ApiCreatedResponse,
   ApiForbiddenResponse,
   ApiOperation,
   ApiParam,
@@ -28,6 +29,7 @@ import {
 } from './recruitment-capability.guard';
 import { RecordOfferDeliveryDto } from './recruitment-delivery.dto';
 import { RecruitmentDeliveriesService } from './recruitment-deliveries.service';
+import { RecruitmentOfferDeliveryResultDto } from './recruitment-offer-response.dto';
 
 /**
  * BPA-RECRUITMENT offer delivery results (staff, ADR-005 BFF session). Routes are
@@ -51,11 +53,12 @@ export class RecruitmentDeliveriesController {
       'Record a notification delivery result for an issued offer; delivered only with a receipt; the offer state and terms are unchanged (idempotent by intent_id, FR-004)',
   })
   @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiCreatedResponse({ type: RecruitmentOfferDeliveryResultDto })
   record(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: RecordOfferDeliveryDto,
     @Req() req: RoleScopedRequest,
-  ) {
+  ): Promise<RecruitmentOfferDeliveryResultDto> {
     return this.service.record(recruitmentActorOf(req), id, body);
   }
 }

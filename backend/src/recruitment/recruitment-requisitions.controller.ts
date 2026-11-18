@@ -12,7 +12,9 @@ import {
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
+  ApiCreatedResponse,
   ApiForbiddenResponse,
+  ApiOkResponse,
   ApiOperation,
   ApiParam,
   ApiTags,
@@ -34,6 +36,7 @@ import {
   PublishRecruitmentRequisitionDto,
   SupersedeRecruitmentRequisitionDto,
 } from './recruitment-requisition.dto';
+import { RecruitmentRequisitionViewDto } from './recruitment-requisition-response.dto';
 
 /**
  * BPA-RECRUITMENT requisitions (staff, ADR-005 BFF session). Routes are
@@ -56,10 +59,11 @@ export class RecruitmentRequisitionsController {
   @ApiOperation({
     summary: 'Create a draft requisition version (idempotent by intent_id)',
   })
+  @ApiCreatedResponse({ type: RecruitmentRequisitionViewDto })
   create(
     @Body() body: CreateRecruitmentRequisitionDto,
     @Req() req: RoleScopedRequest,
-  ) {
+  ): Promise<RecruitmentRequisitionViewDto> {
     return this.service.create(recruitmentActorOf(req), body);
   }
 
@@ -70,11 +74,12 @@ export class RecruitmentRequisitionsController {
       'Edit a draft requisition; the revision advances so earlier reviews go stale (FR-009)',
   })
   @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiOkResponse({ type: RecruitmentRequisitionViewDto })
   edit(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: EditRecruitmentRequisitionDto,
     @Req() req: RoleScopedRequest,
-  ) {
+  ): Promise<RecruitmentRequisitionViewDto> {
     return this.service.edit(recruitmentActorOf(req), id, body);
   }
 
@@ -86,11 +91,12 @@ export class RecruitmentRequisitionsController {
       'Publish exactly the reviewed draft revision; refused when incomplete, stale, conflicted or unconfigured (FR-008/FR-009)',
   })
   @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiOkResponse({ type: RecruitmentRequisitionViewDto })
   publish(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: PublishRecruitmentRequisitionDto,
     @Req() req: RoleScopedRequest,
-  ) {
+  ): Promise<RecruitmentRequisitionViewDto> {
     return this.service.publish(recruitmentActorOf(req), id, body);
   }
 
@@ -102,11 +108,12 @@ export class RecruitmentRequisitionsController {
       'Publish a successor version and retire the published one; the prior version is retained (FR-010)',
   })
   @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiCreatedResponse({ type: RecruitmentRequisitionViewDto })
   supersede(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: SupersedeRecruitmentRequisitionDto,
     @Req() req: RoleScopedRequest,
-  ) {
+  ): Promise<RecruitmentRequisitionViewDto> {
     return this.service.supersede(recruitmentActorOf(req), id, body);
   }
 }

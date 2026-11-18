@@ -13,7 +13,9 @@ import {
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
+  ApiCreatedResponse,
   ApiForbiddenResponse,
+  ApiOkResponse,
   ApiOperation,
   ApiParam,
   ApiTags,
@@ -34,6 +36,10 @@ import {
   PublishRecruitmentPolicyDto,
 } from './recruitment-policy.dto';
 import { RecruitmentPoliciesService } from './recruitment-policies.service';
+import {
+  RecruitmentPolicyPageDto,
+  RecruitmentPolicyViewDto,
+} from './recruitment-requisition-response.dto';
 
 /**
  * BPA-RECRUITMENT school policy versions (staff). Routes are relative to
@@ -57,10 +63,11 @@ export class RecruitmentPoliciesController {
     summary:
       'Draft a school recruitment policy version (idempotent by intent_id; no default values)',
   })
+  @ApiCreatedResponse({ type: RecruitmentPolicyViewDto })
   createDraft(
     @Body() body: CreateRecruitmentPolicyDraftDto,
     @Req() req: RoleScopedRequest,
-  ) {
+  ): Promise<RecruitmentPolicyViewDto> {
     return this.service.createDraft(recruitmentActorOf(req), body);
   }
 
@@ -72,11 +79,12 @@ export class RecruitmentPoliciesController {
       'Publish a complete policy draft; a published version is immutable (idempotent by intent_id)',
   })
   @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiOkResponse({ type: RecruitmentPolicyViewDto })
   publish(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: PublishRecruitmentPolicyDto,
     @Req() req: RoleScopedRequest,
-  ) {
+  ): Promise<RecruitmentPolicyViewDto> {
     return this.service.publish(recruitmentActorOf(req), id, body);
   }
 
@@ -86,10 +94,11 @@ export class RecruitmentPoliciesController {
     summary:
       'List policy versions in scope, newest first (keyset, at most 100)',
   })
+  @ApiOkResponse({ type: RecruitmentPolicyPageDto })
   list(
     @Query() query: ListRecruitmentPoliciesQueryDto,
     @Req() req: RoleScopedRequest,
-  ) {
+  ): Promise<RecruitmentPolicyPageDto> {
     return this.service.list(recruitmentActorOf(req), query);
   }
 }

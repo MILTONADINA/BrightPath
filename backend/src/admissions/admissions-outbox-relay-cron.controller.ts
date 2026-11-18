@@ -1,10 +1,8 @@
 import { Controller, Get, UseGuards } from '@nestjs/common';
-import { ApiExcludeController } from '@nestjs/swagger';
+import { ApiExcludeController, ApiOkResponse } from '@nestjs/swagger';
 import { CronSecretGuard } from '../common/guards/cron-secret.guard';
-import {
-  AdmissionsOutboxRelayService,
-  RelaySummary,
-} from './admissions-outbox-relay.service';
+import { AdmissionsOutboxRelayService } from './admissions-outbox-relay.service';
+import { AdmissionsOutboxRelayCronResultDto } from './dto/admissions-cron-result.dto';
 import {
   AdmissionsOperation,
   AdmissionsReleaseGuard,
@@ -25,7 +23,8 @@ export class AdmissionsOutboxRelayCronController {
 
   @Get('admissions-notice-relay')
   @AdmissionsOperation('BP-ADMISSION-DECIDE-001')
-  run(): Promise<RelaySummary> {
+  @ApiOkResponse({ type: AdmissionsOutboxRelayCronResultDto })
+  run(): Promise<AdmissionsOutboxRelayCronResultDto> {
     return this.relay.sweep(new Date());
   }
 }

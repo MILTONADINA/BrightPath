@@ -11,6 +11,7 @@ import {
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
+  ApiCreatedResponse,
   ApiForbiddenResponse,
   ApiOperation,
   ApiParam,
@@ -32,6 +33,10 @@ import {
 } from './recruitment-assessment.dto';
 import { RecruitmentAccommodationsService } from './recruitment-accommodations.service';
 import { RecruitmentAssessmentsService } from './recruitment-assessments.service';
+import {
+  RecruitmentAccommodationReferenceDto,
+  RecruitmentAssessmentViewDto,
+} from './recruitment-application-response.dto';
 
 /**
  * BPA-RECRUITMENT interview scorecards and accommodations (staff, ADR-005 BFF
@@ -58,11 +63,12 @@ export class RecruitmentAssessmentsController {
       'Record one interviewer scorecard against the approved criterion revision (idempotent by intent_id, FR-005)',
   })
   @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiCreatedResponse({ type: RecruitmentAssessmentViewDto })
   recordAssessment(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: RecordRecruitmentAssessmentDto,
     @Req() req: RoleScopedRequest,
-  ) {
+  ): Promise<RecruitmentAssessmentViewDto> {
     return this.assessments.record(recruitmentActorOf(req), id, body);
   }
 
@@ -74,11 +80,12 @@ export class RecruitmentAssessmentsController {
       'Record a reasonable interview accommodation in its own table, separate from scoring (idempotent by intent_id, FR-005)',
   })
   @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiCreatedResponse({ type: RecruitmentAccommodationReferenceDto })
   recordAccommodation(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: RecordRecruitmentAccommodationDto,
     @Req() req: RoleScopedRequest,
-  ) {
+  ): Promise<RecruitmentAccommodationReferenceDto> {
     return this.accommodations.record(recruitmentActorOf(req), id, body);
   }
 }

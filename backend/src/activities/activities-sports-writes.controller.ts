@@ -15,6 +15,8 @@ import {
   ApiBearerAuth,
   ApiUnauthorizedResponse,
   ApiForbiddenResponse,
+  ApiCreatedResponse,
+  ApiOkResponse,
 } from '@nestjs/swagger';
 import { ActivitiesSportsFacadeService } from './activities-sports-facade.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -29,6 +31,10 @@ import {
   CreateSportsEventDto,
   UpdateSportsEventDto,
 } from './dto/activities.dto';
+import {
+  ActivitiesSportsEventViewDto,
+  ActivitiesSportsTeamViewDto,
+} from './dto/activities-sports-response.dto';
 import { assertTenantWideOrganizationScope } from '../common/organization-scope.helper';
 import { requireTenantId } from '../common/require-tenant-id';
 import { EffectCardinality } from './activities-operations';
@@ -51,10 +57,11 @@ export class ActivitiesSportsWritesController {
   @Post('sports/teams')
   @Roles(...ACTIVITIES_MANAGER_ROLES)
   @ApiOperation({ summary: 'Create a sports team' })
+  @ApiCreatedResponse({ type: ActivitiesSportsTeamViewDto })
   createSportsTeam(
     @Body() dto: CreateSportsTeamDto,
     @Req() req: RoleScopedRequest,
-  ) {
+  ): Promise<ActivitiesSportsTeamViewDto> {
     assertTenantWideOrganizationScope(req.organizationScope);
     const tenantId = requireTenantId(req.user?.tenant_id);
     return this.sportsFacade.createSportsTeam(tenantId, dto);
@@ -63,10 +70,11 @@ export class ActivitiesSportsWritesController {
   @Post('sports/events')
   @Roles(...ACTIVITIES_OPERATOR_ROLES)
   @ApiOperation({ summary: 'Create a sports event' })
+  @ApiCreatedResponse({ type: ActivitiesSportsEventViewDto })
   createSportsEvent(
     @Body() dto: CreateSportsEventDto,
     @Req() req: RoleScopedRequest,
-  ) {
+  ): Promise<ActivitiesSportsEventViewDto> {
     assertTenantWideOrganizationScope(req.organizationScope);
     const tenantId = requireTenantId(req.user?.tenant_id);
     return this.sportsFacade.createSportsEvent(tenantId, dto);
@@ -76,11 +84,12 @@ export class ActivitiesSportsWritesController {
   @Roles(...ACTIVITIES_OPERATOR_ROLES)
   @ApiOperation({ summary: 'Update a sports event result/score' })
   @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiOkResponse({ type: ActivitiesSportsEventViewDto })
   updateSportsEvent(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateSportsEventDto,
     @Req() req: RoleScopedRequest,
-  ) {
+  ): Promise<ActivitiesSportsEventViewDto> {
     assertTenantWideOrganizationScope(req.organizationScope);
     const tenantId = requireTenantId(req.user?.tenant_id);
     return this.sportsFacade.updateSportsEvent(id, tenantId, dto);

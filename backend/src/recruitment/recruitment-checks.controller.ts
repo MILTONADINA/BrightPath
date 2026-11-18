@@ -13,7 +13,9 @@ import {
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
+  ApiCreatedResponse,
   ApiForbiddenResponse,
+  ApiOkResponse,
   ApiOperation,
   ApiParam,
   ApiTags,
@@ -35,6 +37,10 @@ import {
   ResolveRecruitmentCheckDisputeDto,
 } from './recruitment-check.dto';
 import { RecruitmentChecksService } from './recruitment-checks.service';
+import {
+  RecruitmentCheckPageDto,
+  RecruitmentCheckViewDto,
+} from './recruitment-application-response.dto';
 
 /**
  * BPA-RECRUITMENT reference, background and safeguarding checks (FR-006).
@@ -59,11 +65,12 @@ export class RecruitmentChecksController {
       'Record a reference, background or safeguarding check; a legal basis is required (idempotent by intent_id)',
   })
   @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiCreatedResponse({ type: RecruitmentCheckViewDto })
   record(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: RecordRecruitmentCheckDto,
     @Req() req: RoleScopedRequest,
-  ) {
+  ): Promise<RecruitmentCheckViewDto> {
     return this.service.record(recruitmentActorOf(req), id, body);
   }
 
@@ -74,11 +81,12 @@ export class RecruitmentChecksController {
       'List the checks of an application (restricted audience, keyset, at most 100)',
   })
   @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiOkResponse({ type: RecruitmentCheckPageDto })
   list(
     @Param('id', ParseUUIDPipe) id: string,
     @Query() query: RecruitmentPageQueryDto,
     @Req() req: RoleScopedRequest,
-  ) {
+  ): Promise<RecruitmentCheckPageDto> {
     return this.service.list(recruitmentActorOf(req), id, query);
   }
 
@@ -91,12 +99,13 @@ export class RecruitmentChecksController {
   })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiParam({ name: 'checkId', format: 'uuid' })
+  @ApiCreatedResponse({ type: RecruitmentCheckViewDto })
   dispute(
     @Param('id', ParseUUIDPipe) id: string,
     @Param('checkId', ParseUUIDPipe) checkId: string,
     @Body() body: DisputeRecruitmentCheckDto,
     @Req() req: RoleScopedRequest,
-  ) {
+  ): Promise<RecruitmentCheckViewDto> {
     return this.service.dispute(recruitmentActorOf(req), id, checkId, body);
   }
 
@@ -109,12 +118,13 @@ export class RecruitmentChecksController {
   })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiParam({ name: 'checkId', format: 'uuid' })
+  @ApiCreatedResponse({ type: RecruitmentCheckViewDto })
   resolve(
     @Param('id', ParseUUIDPipe) id: string,
     @Param('checkId', ParseUUIDPipe) checkId: string,
     @Body() body: ResolveRecruitmentCheckDisputeDto,
     @Req() req: RoleScopedRequest,
-  ) {
+  ): Promise<RecruitmentCheckViewDto> {
     return this.service.resolve(recruitmentActorOf(req), id, checkId, body);
   }
 }

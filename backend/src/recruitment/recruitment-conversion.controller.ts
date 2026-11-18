@@ -11,7 +11,9 @@ import {
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
+  ApiCreatedResponse,
   ApiForbiddenResponse,
+  ApiOkResponse,
   ApiOperation,
   ApiParam,
   ApiTags,
@@ -28,6 +30,7 @@ import {
 } from './recruitment-capability.guard';
 import { RecruitmentConversionService } from './recruitment-conversion.service';
 import { OfferIntentDto } from './recruitment-offer.dto';
+import { RecruitmentConversionViewDto } from './recruitment-offer-response.dto';
 
 /**
  * BPA-RECRUITMENT hiring-to-employment conversion (staff). Creates one
@@ -51,11 +54,12 @@ export class RecruitmentConversionController {
       'Convert an accepted offer into exactly one employment relationship; no role or access is granted (FR-002)',
   })
   @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiCreatedResponse({ type: RecruitmentConversionViewDto })
   complete(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: OfferIntentDto,
     @Req() req: RoleScopedRequest,
-  ) {
+  ): Promise<RecruitmentConversionViewDto> {
     return this.service.complete(recruitmentActorOf(req), id, body);
   }
 
@@ -67,11 +71,12 @@ export class RecruitmentConversionController {
       'Mark an accepted offer conversion abandoned; explicit and recoverable by a later complete (FR-002)',
   })
   @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiOkResponse({ type: RecruitmentConversionViewDto })
   abandon(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: OfferIntentDto,
     @Req() req: RoleScopedRequest,
-  ) {
+  ): Promise<RecruitmentConversionViewDto> {
     return this.service.abandon(recruitmentActorOf(req), id, body);
   }
 }

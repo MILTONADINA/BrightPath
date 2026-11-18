@@ -1,7 +1,8 @@
 import { Controller, Get, UseGuards } from '@nestjs/common';
-import { ApiExcludeController } from '@nestjs/swagger';
+import { ApiExcludeController, ApiOkResponse } from '@nestjs/swagger';
 import { CronSecretGuard } from '../common/guards/cron-secret.guard';
 import { AdmissionsExpiryService } from './admissions-expiry.service';
+import { AdmissionsExpiryCronResultDto } from './dto/admissions-cron-result.dto';
 import {
   AdmissionsOperation,
   AdmissionsReleaseGuard,
@@ -21,7 +22,8 @@ export class AdmissionsExpiryCronController {
 
   @Get('admissions-offer-expiry')
   @AdmissionsOperation('BP-APPLICATION-EXPIRE-001')
-  run(): Promise<{ examined: number; expired: number }> {
+  @ApiOkResponse({ type: AdmissionsExpiryCronResultDto })
+  run(): Promise<AdmissionsExpiryCronResultDto> {
     return this.expiry.sweepDueOffers(new Date());
   }
 }

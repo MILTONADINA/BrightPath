@@ -8,6 +8,7 @@ import {
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
+  ApiOkResponse,
   ApiOperation,
   ApiParam,
   ApiTags,
@@ -18,10 +19,8 @@ import { Roles } from '../auth/roles.decorator';
 import { RolesGuard } from '../auth/roles.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { SyncRetainedReportParamsDto } from './dto/sync-retained-report-params.dto';
-import {
-  SyncRetainedReportService,
-  type SyncRetainedReportView,
-} from './sync-retained-report.service';
+import { SyncRetainedReportViewDto } from './dto/sync-retained-report-view.dto';
+import { SyncRetainedReportService } from './sync-retained-report.service';
 
 @ApiTags('Sync')
 @ApiBearerAuth('supabase-jwt')
@@ -37,10 +36,11 @@ export class SyncRetainedReportController {
       'Read a retained offline report as-of identity; lock and purge at expiry or revocation (FR-005)',
   })
   @ApiParam({ name: 'reportId', format: 'uuid' })
+  @ApiOkResponse({ type: SyncRetainedReportViewDto })
   read(
     @Req() req: AuthenticatedRequest,
     @Param() params: SyncRetainedReportParamsDto,
-  ): Promise<SyncRetainedReportView> {
+  ): Promise<SyncRetainedReportViewDto> {
     const tenantId = req.user.tenant_id;
     if (!tenantId) throw new BadRequestException('Tenant context required');
     return this.service.read(

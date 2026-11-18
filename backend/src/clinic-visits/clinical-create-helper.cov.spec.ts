@@ -7,6 +7,7 @@ import {
   resolveClinicalLearner,
 } from './clinical.helper';
 import * as helper from './clinical.helper';
+import { ClinicalProjection } from './dto/clinical.dto';
 
 jest.mock('../clinical-encounters/clinical-consent-policy.helper', () => ({
   requireCurrentConsentPolicy: jest.fn().mockResolvedValue({ id: 'pol' }),
@@ -80,5 +81,42 @@ describe('ClinicalEncounterCreateService', () => {
     expect(prisma.clinic_visits.findFirst.mock.calls[0][0].where).toMatchObject({
       id: 'v', tenant_id: 't', organization_id: 'o', student_id: 'l',
     });
+  });
+});
+
+describe('listClinicalEncounters items', () => {
+  const ctx = { tenantId: 't', actorId: 'a', scope: { tenantWide: false, organizationIds: ['o'] } } as never;
+  const mk = (rows: unknown[], items: unknown[]) => {
+    const prisma: Record<string, any> = {
+      students: { findFirst: jest.fn().mockResolvedValue({ id: 'l', organization_id: 'o' }) },
+      clinic_visits: { findMany: jest.fn().mockResolvedValue(rows) },
+      clinic_visit_items: { findMany: jest.fn().mockResolvedValue(items) },
+      audit_logs: { create: jest.fn() },
+      clinical_audit_events: { create: jest.fn() },
+    };
+    prisma.$transaction = jest.fn((fn: (t: unknown) => unknown) => fn(prisma));
+    return prisma;
+  };
+  const purposes = { readGrant: jest.fn().mockResolvedValue({ clinicalContentRead: true }) };
+
+  it('skips the items read when the page is empty', async () => {
+    const prisma = mk([], []);
+    const res = await helper.listClinicalEncounters(prisma as never, purposes as never, ctx, { learner_id: 'l', purpose: 'care' } as never).catch((e: unknown) => e);
+    if (res instanceof Error) throw res;
+    expect(res.data).toEqual([]);
+    expect(prisma.clinic_visit_items.findMany).not.toHaveBeenCalled();
+    expect(res.projection).toBe(ClinicalProjection.CLINICAL);
+  });
+
+  it('ignores stored items of an unknown kind', async () => {
+    const row = { id: 'v1', version_no: 1, status: 'open', visit_date: new Date('2026-01-01T00:00:00Z'), created_at: new Date(0) };
+    const prisma = mk([row], [
+      { visit_id: 'v1', kind: 'diagnosis', content: 'flu' },
+      { visit_id: 'v1', kind: 'mystery', content: 'x' },
+    ]);
+    const res = await helper.listClinicalEncounters(prisma as never, purposes as never, ctx, { learner_id: 'l', purpose: 'care' } as never).catch((e: unknown) => e);
+    if (res instanceof Error) throw res;
+    expect(prisma.clinic_visit_items.findMany.mock.calls[0][0].where).toMatchObject({ tenant_id: 't', organization_id: 'o' });
+    expect(JSON.stringify(res.data)).not.toContain('mystery');
   });
 });

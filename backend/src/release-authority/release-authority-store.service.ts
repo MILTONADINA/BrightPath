@@ -4,6 +4,7 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { isReleaseActivationState } from '../release-activation/release-activation-states';
 import type { ReleaseAuthoritySnapshot, SelectableManifest } from './release-authority.types';
+import { LIVE_ACTIVATION_CEILING, assertWithinLiveActivationCeiling } from './release-authority-snapshot-bound.helper';
 import {
   TransitionRefused,
   decideTransition,
@@ -32,7 +33,10 @@ export class ReleaseAuthorityStore {
         const fence = await tx.release_authority_fences.findUnique({ where: { target_key: targetKey } });
         const activations = await tx.release_authority_activations.findMany({
           where: { target_key: targetKey, state: { in: ['STAGED', 'ENABLED'] } },
+          orderBy: { manifest_digest: 'asc' },
+          take: LIVE_ACTIVATION_CEILING + 1,
         });
+        assertWithinLiveActivationCeiling(activations.length);
         const manifests = await tx.release_authority_manifests.findMany({
           where: {
             manifest_digest: { in: activations.map((a) => a.manifest_digest) },
@@ -40,6 +44,8 @@ export class ReleaseAuthorityStore {
             effective_from: { lte: now },
             effective_to: { gt: now },
           },
+          // manifest_digest is the primary key, so at most one row per activation.
+          take: activations.length,
         });
         const byDigest = new Map(manifests.map((m) => [m.manifest_digest, m]));
         const selectable: SelectableManifest[] = [];

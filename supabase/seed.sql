@@ -16,7 +16,7 @@ ON CONFLICT (id) DO NOTHING;
 -- Create Demo Organization
 INSERT INTO public.organizations (id, tenant_id, name, type)
 VALUES 
-    ('22222222-2222-2222-2222-222222222222', '11111111-1111-1111-1111-111111111111', 'Demo School Main', 'primary')
+    ('22222222-2222-2222-2222-222222222222', '11111111-1111-1111-1111-111111111111', 'Demo School Main', 'school')
 ON CONFLICT (id) DO NOTHING;
 
 -- A non-group organization must have exactly one school profile

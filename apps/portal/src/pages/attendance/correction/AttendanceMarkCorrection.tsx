@@ -73,7 +73,7 @@ export function AttendanceMarkCorrection(props: AttendanceMarkCorrectionProps) {
         onChange={(e) => {
           if (isAttendanceCorrectionStatus(e.target.value)) setStatus(e.target.value);
         }}
-        slotProps={{ select: { MenuProps: { disablePortal: true } } }}
+        slotProps={{ select: { MenuProps: { disablePortal: false } } }}
       >
         {ATTENDANCE_CORRECTION_STATUSES.map((s) => (
           <MenuItem key={s} value={s} sx={{ minHeight: 48 }}>

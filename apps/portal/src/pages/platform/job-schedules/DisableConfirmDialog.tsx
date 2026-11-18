@@ -32,6 +32,7 @@ export function DisableConfirmDialog({ open, policyKey, busy, text, onCancel, on
       onClose={busy ? undefined : onCancel}
       aria-labelledby="job-schedule-disable-title"
       aria-describedby="job-schedule-disable-body"
+      slotProps={{ transition: { timeout: 0 } }}
     >
       <DialogTitle id="job-schedule-disable-title">{text("disableTitle", { policy: policyKey })}</DialogTitle>
       <DialogContent>

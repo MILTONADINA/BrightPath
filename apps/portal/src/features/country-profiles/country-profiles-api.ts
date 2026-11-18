@@ -40,7 +40,18 @@ function idempotencyHeaders(intent: MutationIntent) {
 
 /** Reads the selection, then the full selected version (rules live on the version). */
 export async function fetchTenantCountryProfile(): Promise<TenantCountryProfileSelection> {
-  const { data } = await backendApi.get<WireSelectionResponse>('/settings/country-profile');
+  const { data } = await backendApi.get<WireSelectionResponse & { profile?: CountryProfileVersion | null; selection_version?: string | null; timezone?: string | null; currency?: string | null; effective_at?: string | null; selected_by?: string | null }>('/settings/country-profile');
+  const embedded = data?.profile;
+  if (embedded && (embedded.phone_rules || embedded.name_rules || embedded.label_sets || embedded.supported_scope)) {
+    return {
+      profile: embedded,
+      selection_version: data.selection_version ?? data.selection?.id ?? null,
+      effective_at: data.effective_at ?? data.selection?.effective_from ?? null,
+      selected_by: data.selected_by ?? data.selection?.selected_by ?? null,
+      timezone: data.timezone ?? null,
+      currency: data.currency ?? null,
+    };
+  }
   const sel = data?.selection ?? null;
   const profile = sel ? await fetchCountryProfileVersion(sel.country_code, String(sel.version)) : null;
   return fromWireSelection(data, profile);
@@ -72,7 +83,7 @@ export async function selectCountryProfile(
 ): Promise<TenantCountryProfileSelection> {
   const body: Record<string, unknown> = {
     country_code: input.country_code,
-    version: Number(input.version),
+    version: input.version,
     intent_id: intent.intentId,
   };
   if (input.base_version) body.base_version = input.base_version;

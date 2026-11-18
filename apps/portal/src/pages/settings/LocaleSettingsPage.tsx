@@ -24,6 +24,7 @@ import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { useLocale } from "@/hooks/useLocale";
+import { useOnlineStatus } from "@/hooks/useOnlineStatus";
 import { classifyCohortError } from "@/hooks/cohort-profiles/cohort-profiles-api";
 import {
   useProfileEvidenceCells,
@@ -119,6 +120,7 @@ function LanguageChoice({
 }
 
 export default function LocaleSettingsPage() {
+  const online = useOnlineStatus();
   const evidence = useProfileEvidenceCells();
   const {
     supportedLocales,
@@ -214,11 +216,13 @@ export default function LocaleSettingsPage() {
           </Card>
         </>
       )}
-      <Card variant="outlined">
-        <CardContent>
-          <UserDisplayPreferences />
-        </CardContent>
-      </Card>
+      {online && (
+        <Card variant="outlined">
+          <CardContent>
+            <UserDisplayPreferences />
+          </CardContent>
+        </Card>
+      )}
     </Box>
   );
 }

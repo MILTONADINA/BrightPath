@@ -66,7 +66,7 @@ export function InKindAcceptanceCorrection(props: InKindAcceptanceCorrectionProp
         onChange={(e) => {
           if (isInKindCustodyOutcome(e.target.value)) setOutcome(e.target.value);
         }}
-        slotProps={{ select: { MenuProps: { disablePortal: true } } }}
+        slotProps={{ select: { MenuProps: { disablePortal: false } } }}
       >
         {IN_KIND_CUSTODY_OUTCOMES.map((o) => (
           <MenuItem key={o} value={o} sx={{ minHeight: 48 }}>

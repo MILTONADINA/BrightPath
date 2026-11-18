@@ -15,7 +15,7 @@ import EventAvailableOutlined from '@mui/icons-material/EventAvailableOutlined';
 import HelpOutline from '@mui/icons-material/HelpOutline';
 import RemoveCircleOutline from '@mui/icons-material/RemoveCircleOutline';
 import ReportProblemOutlined from '@mui/icons-material/ReportProblemOutlined';
-import type { WorkLeaveDay, WorkLeaveObservation } from '@/lib/api/work-leave/time';
+import { correctionChains, type WorkLeaveDay, type WorkLeaveObservation } from '@/lib/api/work-leave/time';
 import ObservationHistory from './ObservationHistory';
 import { TARGET_SX, UNRESOLVED_EXPLANATION, dayStateCopy } from './timeCopy';
 
@@ -84,11 +84,7 @@ export default function TimeDayCard({ day, manualAvailable, disabled, onAddManua
           <Typography variant="body2">{day.scheduled ? 'Scheduled to work' : 'No scheduled work'}</Typography>
         </Row>
         <Row label="Observed">
-          <ObservationHistory
-            observations={day.observations}
-            disabled={disabled}
-            onCorrect={manualAvailable ? (latest) => onCorrect(day, latest) : undefined}
-          />
+          <ObservationHistory observations={day.observations} disabled={disabled} />
         </Row>
         <Row label="Approved timesheet">
           <Typography variant="body2" color="text.secondary">
@@ -104,6 +100,23 @@ export default function TimeDayCard({ day, manualAvailable, disabled, onAddManua
           Add manual entry
         </Button>
       ) : null}
+      {manualAvailable
+        ? correctionChains(day.observations).map((chain) => {
+            const latest = chain[chain.length - 1];
+            return (
+              <Button
+                key={latest.id}
+                size="small"
+                variant="text"
+                sx={{ ...TARGET_SX, mt: 0.5 }}
+                disabled={disabled}
+                onClick={() => onCorrect(day, latest)}
+              >
+                Correct this entry
+              </Button>
+            );
+          })
+        : null}
     </Paper>
   );
 }

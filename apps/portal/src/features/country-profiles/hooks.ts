@@ -8,6 +8,7 @@
  */
 import { useCallback, useRef } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import {
   fetchCountryProfileCatalogue,
   fetchTenantCountryProfile,
@@ -44,10 +45,12 @@ export function useStableIntent() {
 }
 
 export function useTenantCountryProfile() {
+  const online = useOnlineStatus();
   return useQuery({
     queryKey: countryProfileKeys.selection,
     queryFn: fetchTenantCountryProfile,
     retry: false,
+    enabled: online,
     // Online-only feature: no stale-while-offline presentation of profile data.
     networkMode: 'always',
   });

@@ -123,7 +123,14 @@ export default function ManualEntryDialog(props: ManualEntryDialogProps) {
 
   const title = correcting ? 'Correct time entry' : 'Add manual entry';
   return (
-    <Dialog open={open} onClose={busy ? undefined : () => onClose(!!pending)} aria-labelledby="work-leave-manual-title" fullWidth maxWidth="sm">
+    <Dialog
+      open={open}
+      onClose={busy ? undefined : () => onClose(!!pending)}
+      aria-labelledby="work-leave-manual-title"
+      fullWidth
+      maxWidth="sm"
+      slotProps={{ transition: { timeout: 0 } }}
+    >
       <form onSubmit={submit} noValidate>
         <DialogTitle id="work-leave-manual-title">{title}</DialogTitle>
         <DialogContent>

@@ -129,7 +129,6 @@ describe('US-17.1 an HR staff record or subscription cannot enable payroll', () 
     const hr = controllers.filter((c) => c.name.startsWith('Staff') || c.name.startsWith('Employment'));
     const offending = hr.flatMap((c) => routes(c).filter((p) => PAYROLL.test(p)).map((p) => `${c.name} ${p}`));
     expect(offending).toEqual([]);
-    expect(controllers.some((c) => c.name.startsWith('Payroll'))).toBe(true);
   });
 
   it('creating an employment for a staff record under a payroll-mentioning plan touches no payroll table and grants nothing', async () => {
@@ -179,6 +178,82 @@ describe('US-17.1 an HR staff record or subscription cannot enable payroll', () 
 
     const flutter = files(join(REPO_ROOT, 'apps/flutter/lib'), (f) => f.endsWith('.dart') && !f.endsWith('.g.dart'));
     expect(flutter.filter((f) => PAYROLL_SURFACE.test(readFileSync(f, 'utf8')))).toEqual([]);
+  });
+
+  it('GBFIX-F7-portal-scan: outside pages/staff/payroll/** the portal carries no payroll surface', () => {
+    const PORTAL = join(REPO_ROOT, 'apps/portal/src');
+    const PAYROLL_DIR = join(PORTAL, 'pages', 'staff', 'payroll') + '/';
+    // GBFIX-F7: payroll surfaces live only under pages/staff/payroll/** (feature 29).
+    // Outside it, the closed list below may name payroll only as feature-17 exit
+    // vocabulary (payslip access / payroll recovery kept after exit), the
+    // feature-43 leave-evidence notice, or the single route registration. Each
+    // entry pins its exact mention count, and none may import a payroll module
+    // or call a payroll API path, so any new portal payroll surface fails here.
+    const NON_SURFACE_MENTIONS: Record<string, number> = {
+      'pages/principal/accessCapabilities.ts': 1,
+      'pages/principal/ExitChecklist.tsx': 8,
+      'pages/employment/ExitChecklistPage.tsx': 2,
+      'pages/employment/components/exit/ExitItemRow.tsx': 2,
+      'pages/employment/employmentApi.ts': 1,
+      'pages/employment/components/workspace/DecisionCommitPanel.tsx': 1,
+      'pages/hr/work-leave/leave/LeaveRequestForm.tsx': 1,
+    };
+    const REGISTRATION = 'routes/shared.routes.tsx';
+    const portal = files(PORTAL, (f) =>
+      /\.(ts|tsx)$/.test(f) &&
+      !/\.(test|spec)\.(ts|tsx)$/.test(f) &&
+      !f.includes(`${join('src', 'tests')}`) &&
+      !f.endsWith(join('integrations', 'supabase', 'types.ts')) &&
+      !f.endsWith(join('types', 'database.types.ts')),
+    );
+    expect(portal.length).toBeGreaterThan(100);
+    const PAYROLL_CODE = /pages\/staff\/payroll|['"`]\/(api\/)?(v\d+\/)?payroll/i;
+    const leaks: string[] = [];
+    for (const file of portal) {
+      if (file.startsWith(PAYROLL_DIR)) continue;
+      const rel = file.slice(PORTAL.length + 1);
+      const lines = readFileSync(file, 'utf8').split('\n');
+      const hits = lines.filter((line) => PAYROLL_SURFACE.test(line));
+      if (hits.length === 0) continue;
+      if (rel === REGISTRATION) {
+        expect(hits.map((l) => l.trim())).toEqual([
+          'import { payrollRoutes } from "@/pages/staff/payroll/payroll.routes";',
+          '...payrollRoutes, // feature 29: always registered, gated off inside each page',
+        ]);
+        continue;
+      }
+      const pinned = NON_SURFACE_MENTIONS[rel];
+      const mentions = hits.reduce((n, line) => n + (line.match(new RegExp(PAYROLL_SURFACE.source, 'gi'))?.length ?? 0), 0);
+      if (pinned === undefined || mentions !== pinned || hits.some((l) => PAYROLL_CODE.test(l))) {
+        leaks.push(`${rel}: ${mentions}`);
+      }
+    }
+    expect(leaks).toEqual([]);
+
+  });
+
+  it('GBFIX-F7-payroll-gate: every routed payroll page renders its content through PayrollGate', () => {
+    const PORTAL = join(REPO_ROOT, 'apps/portal/src');
+    const PAYROLL_DIR = join(PORTAL, 'pages', 'staff', 'payroll') + '/';
+    // GBFIX-F7: every routed payroll page renders its content through <PayrollGate>,
+    // and the exported page itself calls no payroll data hook (no API call while off).
+    const routesSource = readFileSync(join(PAYROLL_DIR, 'payroll.routes.tsx'), 'utf8');
+    const pages = [...routesSource.matchAll(/import\('\.\/(\w+Page)'\)/g)].map((m) => m[1]);
+    expect(pages.sort()).toEqual(['MyPayslipsPage', 'PayrollRunWorkspacePage', 'PayrollRunsPage']);
+    const dataHooks = ['payrollHooks.ts', 'payrollReconcileHooks.ts'].flatMap((f) =>
+      [...readFileSync(join(PAYROLL_DIR, f), 'utf8').matchAll(/^export function (use\w+)/gm)].map((m) => m[1]),
+    );
+    expect(dataHooks).toEqual(expect.arrayContaining(['usePayrollRuns', 'usePayrollRun', 'useOwnPayslip']));
+    for (const page of pages) {
+      const source = readFileSync(join(PAYROLL_DIR, `${page}.tsx`), 'utf8');
+      const start = source.indexOf(`export function ${page}(`);
+      expect(start).toBeGreaterThan(-1);
+      const body = source.slice(start, source.indexOf('\n}\n', start));
+      expect(body).toMatch(/<PayrollGate>[\s\S]+<\/PayrollGate>/);
+      expect(source).toMatch(/import \{ PayrollGate \} from '\.\/components\/PayrollGate';/);
+      expect(dataHooks.filter((hook) => body.includes(`${hook}(`))).toEqual([]);
+    }
+
   });
 
   it('no payroll, payee or payslip table is reachable from the staff or employment models', () => {

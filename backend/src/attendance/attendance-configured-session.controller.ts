@@ -36,6 +36,8 @@ import {
   ConfiguredSessionsQueryDto,
   OpenConfiguredSessionDto,
 } from './dto/attendance-configured-session.dto';
+import { ReleaseJourney } from '../common/guards/release-evidence-admission.helper';
+import { JOURNEY_ATTENDANCE_001 } from '../common/guards/release-journey.registry';
 
 /**
  * Configured attendance sessions (BP-ATTENDANCE-SESSION-001). Tenant and school
@@ -47,6 +49,7 @@ import {
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('attendance/configured-sessions')
+@ReleaseJourney(JOURNEY_ATTENDANCE_001)
 @UseGuards(SupabaseGuard, RolesGuard)
 export class AttendanceConfiguredSessionController {
   constructor(private readonly sessions: AttendanceConfiguredSessionService) {}

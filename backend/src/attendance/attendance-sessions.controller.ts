@@ -32,6 +32,8 @@ import {
 } from './attendance-access';
 import { AttendanceSessionsQueryDto, CreateAttendanceSessionDto } from './dto';
 import { refuseCourseSessionRequest } from './attendance-course-session.helper';
+import { ReleaseJourney } from '../common/guards/release-evidence-admission.helper';
+import { JOURNEY_ATTENDANCE_001 } from '../common/guards/release-journey.registry';
 
 /**
  * Sessions = the portal's read/write view over attendance_records (one record
@@ -46,6 +48,7 @@ import { refuseCourseSessionRequest } from './attendance-course-session.helper';
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('attendance')
+@ReleaseJourney(JOURNEY_ATTENDANCE_001)
 @UseGuards(SupabaseGuard, RolesGuard)
 export class AttendanceSessionsController {
   constructor(private readonly attendanceService: AttendanceService) {}

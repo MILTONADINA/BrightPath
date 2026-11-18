@@ -8,7 +8,7 @@
  */
 
 import { prodConsole } from "@/lib/production-logger";
-import { logLogout } from "@/lib/auth/securityAuditLogger";
+import { logLoginFailure, logLogout } from "@/lib/auth/securityAuditLogger";
 import { purgeLegacyOfflineQueueData } from "@/lib/offline/offline-purge";
 import { purgeJourneyStores } from "@/lib/offline/pwa-journey-partitions";
 import { purgeCustodyDrafts } from "@/lib/offline/portal-offline-custody";
@@ -55,6 +55,13 @@ export async function signInUser(
     // INV-SEC-020 / FR-002: denial and throttling share ONE generic message.
     if (error instanceof WebSessionError && error.failure === "unavailable") {
       return { error: new Error(LOGIN_UNAVAILABLE) };
+    }
+    // Denial stays one generic message. Audit the stable text only — never the
+    // provider diagnostic (it can carry an account id).
+    try {
+      await logLoginFailure(identifier, GENERIC_LOGIN_FAILURE);
+    } catch {
+      /* the audit transport must not change the sign-in result */
     }
     return { error: new Error(GENERIC_LOGIN_FAILURE) };
   }

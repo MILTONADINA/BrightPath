@@ -154,29 +154,23 @@ export function useProfileManager({
           }
         } else if (profileData) {
           // Check user status - prevent suspended/archived users from accessing
-          if (profileData.status === "suspended") {
+          if (profileData.status === "suspended" || profileData.status === "archived") {
             if (!isCurrentRequest()) return;
-            prodConsole.warn("User account is suspended:", userId);
-            await signOutUser(null);
-            if (!isCurrentRequest()) return;
-            setUser(null);
-            setSession(null);
-            setProfile(null);
-            setRoles([]);
-            navigate("/auth?error=suspended");
-            return;
-          }
-
-          if (profileData.status === "archived") {
-            if (!isCurrentRequest()) return;
-            prodConsole.warn("User account is archived:", userId);
-            await signOutUser(null);
+            const blocked = profileData.status;
+            prodConsole.warn(`User account is ${blocked}:`, userId);
+            try {
+              await signOutUser(null);
+            } catch (signOutError) {
+              // Remote revocation can fail; the blocked principal must still
+              // leave local identity state (FR-018 local private-state clear).
+              prodConsole.error("Sign-out failed for blocked account:", signOutError);
+            }
             if (!isCurrentRequest()) return;
             setUser(null);
             setSession(null);
             setProfile(null);
             setRoles([]);
-            navigate("/auth?error=archived");
+            navigate(`/auth?error=${blocked}`);
             return;
           }
 

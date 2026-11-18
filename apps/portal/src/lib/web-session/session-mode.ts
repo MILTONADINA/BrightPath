@@ -32,7 +32,10 @@ export function resolvePortalSessionMode(env: SessionModeEnv): PortalSessionMode
   if (raw === "bff") return "bff";
   if (raw === "off") return "unavailable";
   if (env.production) return "unavailable";
-  if (raw === "" || raw === "legacy") return "legacy";
+  // `legacy` is the canonical non-production opt-in. `supabase-direct-transitional`
+  // is the same opt-in under the name the portal test build already sets
+  // (vitest.config.ts, FR-005); it never selects a provider session in production.
+  if (raw === "" || raw === "legacy" || raw === "supabase-direct-transitional") return "legacy";
   return "unavailable";
 }
 

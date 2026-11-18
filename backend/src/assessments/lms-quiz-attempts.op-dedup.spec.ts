@@ -48,3 +48,24 @@ describe('OP-DEDUP-QUIZ surviving feature 71 attempt routes keep the feature 70 
     expect(attempts.saveAnswer).toHaveBeenCalledWith('u', ATTEMPT, QUESTION, {});
   });
 });
+
+import { loadOwnAttempt } from './lms-quiz-attempt.helper';
+
+describe('OP-DEDUP-FU-QUIZ-SCOPE feature 71 save/read predicate tenant and school themselves', () => {
+  it('loads the attempt only within the learner tenant, school and student', async () => {
+    const findFirst = jest.fn().mockResolvedValue({ id: 'a1' });
+    const learner = { tenantId: 'tn', organizationId: 'org', userId: 'u', studentId: 'st' };
+    await loadOwnAttempt({ lms_quiz_attempts: { findFirst } } as any, learner, 'a1');
+    expect(findFirst).toHaveBeenCalledWith({
+      where: { id: 'a1', tenant_id: 'tn', organization_id: 'org', student_id: 'st' },
+    });
+  });
+
+  it('answers ATTEMPT_NOT_FOUND outside that scope', async () => {
+    const findFirst = jest.fn().mockResolvedValue(null);
+    const learner = { tenantId: 'tn', organizationId: 'org', userId: 'u', studentId: 'st' };
+    await expect(loadOwnAttempt({ lms_quiz_attempts: { findFirst } } as any, learner, 'a1')).rejects.toMatchObject({
+      code: expect.stringMatching(/ATTEMPT_NOT_FOUND|ATTEMPT\.NOT_FOUND/),
+    });
+  });
+});

@@ -7,7 +7,7 @@ import {
   tvetActor,
   tvetRuleDefinition,
   uniqueViolation,
-} from './tvet-competency-prisma.spec-helper';
+} from './tvet-competency-prisma-mock.spec-helper';
 import {
   assertTvetCompetencyStudent,
   isTvetCompetencyUniqueViolation,

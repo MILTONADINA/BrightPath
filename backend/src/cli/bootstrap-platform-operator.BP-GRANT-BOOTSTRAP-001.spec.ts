@@ -8,7 +8,8 @@ import {
   seedOperator,
 } from '../auth/role-grants/role-grants.spec-helper';
 
-const DEV = { NODE_ENV: 'development' };
+const LOCAL_DB = 'postgresql://postgres@127.0.0.1:54322/postgres';
+const DEV = { NODE_ENV: 'development', DATABASE_URL: LOCAL_DB };
 
 function harness(env: Record<string, string | undefined> = DEV) {
   const db = grantStoreFake();
@@ -26,7 +27,7 @@ function harness(env: Record<string, string | undefined> = DEV) {
   return { db, out, err, createClient, run };
 }
 
-const ARGS = ['--principal', OPERATOR, '--reason', 'first BrightPath operator'];
+const ARGS = ['--principal', OPERATOR, '--reason', 'first BrightPath operator', '--i-understand-local-only'];
 
 describe('BP-GRANT-BOOTSTRAP-001 first platform operator (local CLI only)', () => {
   it('writes exactly one PLATFORM operator grant and its control-plane audit fact', async () => {
@@ -80,8 +81,9 @@ describe('BP-GRANT-BOOTSTRAP-001 first platform operator (local CLI only)', () =
 
   it('BP-GRANT-BOOTSTRAP-004: an unknown or nil principal is refused; usage errors exit 2', async () => {
     const h = harness();
-    expect(await h.run(['--principal', '4a000000-0000-4000-8000-00000000004a', '--reason', 'x'])).toBe(1);
-    expect(await h.run(['--principal', BOOTSTRAP_GRANTOR, '--reason', 'x'])).toBe(1);
+    const local = '--i-understand-local-only';
+    expect(await h.run(['--principal', '4a000000-0000-4000-8000-00000000004a', '--reason', 'x', local])).toBe(1);
+    expect(await h.run(['--principal', BOOTSTRAP_GRANTOR, '--reason', 'x', local])).toBe(1);
     expect(await h.run(['--principal', OPERATOR])).toBe(2);
     expect(h.db.access_grants.rows).toHaveLength(0);
   });

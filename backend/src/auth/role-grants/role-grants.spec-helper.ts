@@ -144,7 +144,16 @@ export function seedGrant(db: GrantStoreFake, over: Row): Row {
   return row;
 }
 
+/**
+ * Seed one PLATFORM operator grant. An operator grant counts only while its
+ * principal has a live profile, so one (tenantless, active) is created when
+ * the principal has none.
+ */
 export function seedOperator(db: GrantStoreFake, over: Row = {}): Row {
+  const principal = (over.principal_id as string | undefined) ?? OPERATOR;
+  if (!db.profiles.rows.some((p) => p.id === principal)) {
+    db.profiles.rows.push({ id: principal, tenant_id: null, status: 'active' });
+  }
   return seedGrant(db, {
     tenant_id: null,
     organization_id: null,

@@ -37,6 +37,7 @@ const REFUSALS: Record<Exclude<BootstrapOutcome, { ok: true }>['reason'], string
   LIVE_OPERATOR_EXISTS:
     'refused: a live platform operator already exists; further operators are not a bootstrap',
   PRINCIPAL_NOT_FOUND: 'refused: no profile exists for that principal',
+  PRINCIPAL_INACTIVE: 'refused: that profile is disabled, archived or not active',
   INVALID_PRINCIPAL: 'refused: --principal must be a non-nil UUID',
 };
 

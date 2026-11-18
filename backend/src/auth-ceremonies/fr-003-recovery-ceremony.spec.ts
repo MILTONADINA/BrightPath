@@ -164,3 +164,61 @@ describe('FR-003 recovery ceremony', () => {
     expect(t.store.rows[0].token_hash).toBe(hash);
   });
 });
+
+describe('FR-003 completion edge outcomes', () => {
+  async function issued() {
+    const t = setup();
+    await t.recovery.request('staff@school.example', CTX);
+    await flush();
+    return { t, token: t.sent[0].token };
+  }
+
+  it('reports a conflict, without touching the provider, when the claim CAS is lost after the attempt', async () => {
+    const { t, token } = await issued();
+    t.store.claim = async () => false;
+    await expect(
+      t.completion.complete('recovery', { token, new_password: 'pw', intent_id: 'intent-race-001' }, CTX),
+    ).rejects.toMatchObject({ response: { code: ErrorCode.AUTH_CEREMONY_CONFLICT } });
+    expect(t.provider.calls).toHaveLength(0);
+  });
+
+  it('refuses a replay of a link that was superseded after the claim', async () => {
+    const { t, token } = await issued();
+    t.store.rows[0].claim_intent_id = 'intent-same-001';
+    t.store.rows[0].outcome = 'superseded';
+    await expect(
+      t.completion.complete('recovery', { token, new_password: 'pw', intent_id: 'intent-same-001' }, CTX),
+    ).rejects.toMatchObject({ response: { code: ErrorCode.AUTH_CEREMONY_REFUSED } });
+    expect(t.provider.calls).toHaveLength(0);
+  });
+
+  it('releases the claim and records a policy rejection when the password is rejected', async () => {
+    const { t, token } = await issued();
+    t.provider.setPasswordOutcome = 'rejected';
+    await expect(
+      t.completion.complete('recovery', { token, new_password: 'weak', intent_id: 'intent-weak-001' }, CTX),
+    ).rejects.toMatchObject({ response: { code: ErrorCode.AUTH_CEREMONY_REFUSED } });
+    expect(t.store.events.filter((e) => e.kind === 'link.policy_rejected')).toHaveLength(1);
+    expect(t.store.rows[0].claim_intent_id).toBeNull();
+    expect(t.provider.revoked).toHaveLength(0);
+  });
+
+  it('refuses without revoking sessions when the artifact can no longer be settled', async () => {
+    const { t, token } = await issued();
+    t.store.settle = async () => false;
+    await expect(
+      t.completion.complete('recovery', { token, new_password: 'pw', intent_id: 'intent-settle-01' }, CTX),
+    ).rejects.toMatchObject({ response: { code: ErrorCode.AUTH_CEREMONY_REFUSED } });
+    expect(t.queries.some((q) => q.includes('bff_revoke_all'))).toBe(false);
+    expect(t.provider.revoked).toHaveLength(0);
+  });
+
+  it('completes but flags provider session revocation as pending when the provider is down', async () => {
+    const { t, token } = await issued();
+    t.provider.revokeOutcome = 'unavailable';
+    await expect(
+      t.completion.complete('recovery', { token, new_password: 'pw', intent_id: 'intent-rev-0001' }, CTX),
+    ).resolves.toMatchObject({ status: 'completed' });
+    expect(t.store.events.map((e) => e.kind)).toContain('link.provider_revocation_pending');
+  });
+});

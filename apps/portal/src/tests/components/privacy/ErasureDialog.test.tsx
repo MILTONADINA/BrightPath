@@ -78,9 +78,11 @@ describe('ErasureDialog', () => {
     expect(screen.getByText('Request Data Deletion')).toBeTruthy();
   });
 
-  it('renders dialog description', () => {
+  it('DEC-ERASURE renders a reviewed-request description and promises no grace-period deletion', () => {
     wrap(<ErasureDialog {...defaultProps} />);
-    expect(screen.getAllByText(/30-day grace period/).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText(/Nothing is deleted until they\s+approve it/)).toBeTruthy();
+    expect(screen.getByText(/Attendance, grades and payment\s+records are kept/)).toBeTruthy();
+    expect(screen.queryByText(/30-day grace period/)).toBeNull();
   });
 
   it('renders reason label', () => {

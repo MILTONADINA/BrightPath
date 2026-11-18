@@ -13410,6 +13410,18 @@ ci-local-gates receipt blocks Tier A.
 
 **Enforced by:** gate `[74]` of `scripts/ci-local-gates.sh`, which runs `scripts/check-release-label.US-14.6.test.mjs` under a test-count floor.
 
+### INV-VERIFY-093 — A country, journey, device, target-profile or recovery claim MUST stay unavailable until its repository evidence record passes the evidence runner, and that record MUST NOT enable anything
+
+**Applies to:** every `bp.country-evidence.v1` JSON record under `docs/product/country-evidence/` (kinds `RESEARCH_RECORD`, `JOURNEY_STUDY`, `DEVICE_ENVELOPE`, `TARGET_PROFILE_PROPOSAL` and `PROFILE_RECOVERY_EXERCISE`), the pure validators in `backend/src/common/country-profiles/`, and the runner `backend/src/common/country-profiles/evidence-records.cli.ts` (feature 11 FR-001, FR-002, FR-003, FR-007, FR-008).
+
+**Normative:** The runner MUST load every JSON file in that directory and MUST fail when the directory is missing, a file is a symlink, a duplicate id, or over the size or count bound, or the envelope is malformed. An evidential record MUST pass its kind validator with zero refusals; a target-profile proposal MUST cite only an evidential research record whose bytes match the cited sha256. A non-evidential template MUST NOT be citable. For every record, an `ENABLED` label, an email-shaped, phone-shaped or name-shaped value, or an identifying participant field MUST fail the run. A passing run MUST NOT admit, enable or activate a country, language, provider, operation or release; admission remains the signed release profile.
+
+**Falsified by:** a green run while an evidential record fails its validator, a proposal cites a missing or digest-mismatched research record, a template is treated as evidence, an `ENABLED` label or a personal-data-shaped value is accepted, a symlink or oversized file is skipped, or the runner's success is treated as enabling a profile or operation.
+
+**Why:** Feature 11 keeps country, journey and device assumptions falsifiable until a representative cohort supports them. There is no write endpoint for these records. Without a gate, a broken or identifying record, or a proposal labelled enabled, could sit in the tree and be cited as if it had been checked.
+
+**Enforced by:** gate `[82]` of `scripts/ci-local-gates.sh`, which runs the country-profiles evidence-records CLI against `docs/product/country-evidence/` and fails when the runner exits non-zero; the runner's behaviour is proved by `backend/src/common/country-profiles/FR-001.evidence-records.cli.spec.ts`, `backend/src/common/country-profiles/FR-002.evidence-records.cli.spec.ts`, `backend/src/common/country-profiles/FR-003.evidence-records.cli.spec.ts`, `backend/src/common/country-profiles/US-11.1.evidence-records.cli.spec.ts`.
+
 ## Enforcement debt
 
 Clauses marked `UNENFORCED` are found by detection agents each round rather than

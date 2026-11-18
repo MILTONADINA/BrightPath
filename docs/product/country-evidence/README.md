@@ -39,9 +39,7 @@ cd backend && npx ts-node src/common/country-profiles/evidence-records.cli.ts
 cd backend && npx ts-node src/common/country-profiles/evidence-records.cli.ts --dir ../docs/product/country-evidence
 ```
 
-> The runner is **not yet a registered CI gate**. A new gate in
-> `scripts/ci-local-gates.sh` needs a reserved `INV-*` clause first (gate
-> `[41]`: no gate without a clause). Until then the runner is a manual check.
+The runner is gate `[82]` of `scripts/ci-local-gates.sh` (INV-VERIFY-093).
 
 Exit codes: `0` every record valid, `1` at least one failing rule, `2` usage
 error.

@@ -1,7 +1,16 @@
+import * as conflictContract from '../sync/sync-operation-conflict-contract';
 import { semanticDigest } from '../sync/sync-operation-digest.helper';
 import {
   admitOfflineOperation,
+  deriveSyncStatus,
+  evaluateEvidenceMatrix,
+  evaluateOperationConflict,
   evaluateOfflineApproval,
+  findCredentialPaths,
+  nextIntentState,
+  OFFLINE_CONTROLLED_CASES,
+  OFFLINE_EVIDENCE_DIMENSIONS,
+  type IntentView,
   evaluateQueueRequest,
   evaluateRosterReplay,
   retainIntent,
@@ -90,5 +99,87 @@ describe('api sync policy uncovered branches', () => {
         dependenciesCommitted: true,
       }),
     ).toEqual({ status: null, preserved: true, effectAllowed: true });
+  });
+});
+
+describe('api sync policy remaining branches', () => {
+  it('flags the path of a structure nested deeper than the bound', () => {
+    let nested: unknown = 'plain';
+    for (let i = 0; i < 10; i += 1) nested = { a: nested };
+    expect(findCredentialPaths(nested)).toHaveLength(1);
+    expect(findCredentialPaths({ a: { b: 'plain' } })).toEqual([]);
+  });
+
+  it('leaves a committed intent untouched by any later event', () => {
+    const committed: IntentView = {
+      state: 'COMMITTED',
+      retained: false,
+      attention: false,
+      nextAction: 'none',
+      serverCommitClaimed: true,
+      availability: 'AVAILABLE',
+    };
+    const next = nextIntentState(committed, { kind: 'timeout' } as never);
+    expect(next).toBe(committed);
+  });
+
+  it('returns a commutative merge when the contract proves commutativity', () => {
+    const spy = jest
+      .spyOn(conflictContract, 'conflictContractFor')
+      .mockReturnValue({ kind: 'commutative_merge', retainsBothVersions: true });
+    try {
+      expect(evaluateOperationConflict('grades.upsert', 1, 2)).toMatchObject({
+        resolution: 'commutative_merge',
+        authoredVersion: 1,
+        serverVersion: 2,
+        publishes: false,
+        erasesEvidence: false,
+      });
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it('labels offline and pending sync states', () => {
+    const base = {
+      networkInterfaceUp: true,
+      backendReachable: true,
+      queued: 0,
+      pending: 0,
+      indeterminate: 0,
+      conflicted: 0,
+      attention: 0,
+    };
+    expect(deriveSyncStatus({ ...base, networkInterfaceUp: false })).toEqual({
+      label: 'OFFLINE',
+      allChangesSynced: false,
+    });
+    expect(deriveSyncStatus({ ...base, queued: 2 })).toEqual({
+      label: 'PENDING',
+      allChangesSynced: false,
+    });
+    expect(deriveSyncStatus(base)).toEqual({
+      label: 'SYNCHRONIZED',
+      allChangesSynced: true,
+    });
+  });
+
+  it('reports a non-passing dimension and controlled case as failed', () => {
+    const dimensions = Object.fromEntries(
+      OFFLINE_EVIDENCE_DIMENSIONS.map((d) => [d, 'PASS' as const]),
+    );
+    const controlled = Object.fromEntries(
+      OFFLINE_CONTROLLED_CASES.map((c) => [c, 'PASS' as const]),
+    );
+    const verdict = evaluateEvidenceMatrix({
+      dimensions: { ...dimensions, [OFFLINE_EVIDENCE_DIMENSIONS[0]]: 'FAIL' },
+      controlled: { ...controlled, [OFFLINE_CONTROLLED_CASES[1]]: 'FAIL' },
+      mutants: {},
+    });
+    expect(verdict.complete).toBe(false);
+    expect(verdict.failed).toEqual([
+      OFFLINE_EVIDENCE_DIMENSIONS[0],
+      OFFLINE_CONTROLLED_CASES[1],
+    ]);
   });
 });

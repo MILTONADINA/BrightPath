@@ -263,7 +263,8 @@ describe('graph lms-assignment-journey acceptance (feature 64 D5)', () => {
     const refused = await fileSubmit
       .submit('u-student', 'asg-1', { intent_id: SECOND_INTENT, file_id: FILE } as never, 'idem-0')
       .then(() => undefined, (e: unknown) => e as { code?: string });
-    expect(refused).toMatchObject({ code: 'FILE.NOT_ACCEPTED' });
+    // feature-64 FR-005 L67 / API table L167 and BLUEPRINT L526: attaching a non-USABLE file at submit is LMS.ASSIGNMENT.FILE_NOT_USABLE; FILE.NOT_ACCEPTED stays on the upload-object boundary.
+    expect(refused).toMatchObject({ code: 'LMS.ASSIGNMENT.FILE_NOT_USABLE' });
     expect(files.tables.lms_assignment_attempts.rows).toHaveLength(0);
 
     // The learner submits; the commit answer is lost and every row rolls back.

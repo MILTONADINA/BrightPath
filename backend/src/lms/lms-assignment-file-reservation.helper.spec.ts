@@ -272,7 +272,7 @@ describe('FR-003 / US-65.3 file reservation enforcement (BP-BLUEPRINT-0636-AC-00
       ['accept', 'accepted'],
     ] as Array<[LmsFileObjectEvent, LmsFileObjectState]>) {
       expect(codeOf(() => assertLmsFileAttachable(state))).toBe(
-        'FILE.NOT_ACCEPTED',
+        'LMS.ASSIGNMENT.FILE_NOT_USABLE',
       );
       state = nextLmsFileObjectState(state, event);
       expect(state).toBe(next);
@@ -301,14 +301,15 @@ describe('FR-003 / US-65.3 file reservation enforcement (BP-BLUEPRINT-0636-AC-00
       );
     }
     expect(codeOf(() => assertLmsFileAttachable(failed))).toBe(
-      'FILE.NOT_ACCEPTED',
+      'LMS.ASSIGNMENT.FILE_NOT_USABLE',
     );
   });
 
   it('US-65.3: a file payload cannot be attached while no accepted-object registry exists; text and link are unaffected', () => {
     expect(
       codeOf(() => assertLmsFilePayloadAttachable({ payload_type: 'file' })),
-    ).toBe('FILE.NOT_ACCEPTED');
+      // feature-64 FR-005 L67 / API table L167 and BLUEPRINT L526: attaching a non-USABLE file at submit is LMS.ASSIGNMENT.FILE_NOT_USABLE; FILE.NOT_ACCEPTED stays on the upload-object boundary.
+    ).toBe('LMS.ASSIGNMENT.FILE_NOT_USABLE');
     expect(() =>
       assertLmsFilePayloadAttachable({ payload_type: 'text' }),
     ).not.toThrow();

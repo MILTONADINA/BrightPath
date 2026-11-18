@@ -277,6 +277,22 @@ describe('assignments API', () => {
       expect(result.replayed).toBe(false);
     });
 
+    it('shows a lost commit answer as INDETERMINATE, never submitted', async () => {
+      mockPost
+        .mockResolvedValueOnce({ status: 201, data: draftView })
+        .mockResolvedValueOnce({
+          status: 201,
+          data: {
+            attempt: { state: 'INDETERMINATE', intent_id: 'intent-att' },
+            version: null,
+            receipt: null,
+            lateness: null,
+          },
+        });
+      const result = await submitAssignment('a1', { text_content: 'Answer', intent_id: 'intent-att' });
+      expect(result).toMatchObject({ id: 'att1', state: 'INDETERMINATE', submitted: false, receiptAt: null });
+    });
+
     it('refuses submission notes instead of silently dropping them', async () => {
       await expect(
         submitAssignment('a1', { text_content: 'Answer', submission_notes: 'Done' }),

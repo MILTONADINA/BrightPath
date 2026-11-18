@@ -6,10 +6,14 @@ import {
   type SubmissionPayload,
 } from './core';
 
-/** LmsAssignmentSubmitViewDto: attempt header, version, receipt, lateness. */
+/**
+ * LmsAssignmentSubmitViewDto: attempt header, version, receipt, lateness. A lost commit answer
+ * comes back as `attempt.state === 'INDETERMINATE'` with null version/receipt (feature 64
+ * FR-006, ADR-007 AC-010); retrying with the same intent reconciles it.
+ */
 interface SubmitView {
   attempt: { id: string; attempt_no: number; state: string };
-  version: { state: string };
+  version: { state: string } | null;
   receipt: { received_at: string } | null;
   lateness: { id: string } | null;
 }
@@ -55,12 +59,25 @@ export async function submitAssignment(
     attempt_id: draft.body.attempt.id,
     ...fields,
   });
+  if (res.attempt.state === 'INDETERMINATE') {
+    // Never shown as submitted; the draft attempt is the known identity to retry against.
+    return {
+      id: draft.body.attempt.id,
+      attemptId: draft.body.attempt.id,
+      attemptNo: draft.body.attempt.attempt_no,
+      state: 'INDETERMINATE',
+      submitted: false,
+      lateness: null,
+      receiptAt: null,
+      replayed,
+    };
+  }
   return {
     id: res.attempt.id,
     attemptId: res.attempt.id,
     attemptNo: res.attempt.attempt_no,
     state: res.attempt.state,
-    submitted: res.version.state === 'submitted' || res.receipt !== null,
+    submitted: res.version?.state === 'submitted' || res.receipt !== null,
     lateness: res.lateness?.id ?? null,
     receiptAt: res.receipt?.received_at ?? null,
     replayed,

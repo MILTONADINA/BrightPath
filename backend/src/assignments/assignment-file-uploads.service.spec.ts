@@ -938,7 +938,7 @@ describe('BPB-LMS-ASSIGNMENT-MODEL D3 server primitives', () => {
     // A scan failure is terminal: the object never becomes attachable.
     const scanned = nextLmsFileObjectState('transferred', 'scan_failed');
     expect(() => assertLmsFileAttachable(scanned)).toThrow(
-      expect.objectContaining({ code: 'FILE.NOT_ACCEPTED' }),
+      expect.objectContaining({ code: 'LMS.ASSIGNMENT.FILE_NOT_USABLE' }),
     );
 
     // And a creator whose staff assignment went stale cannot publish the assignment.

@@ -28,6 +28,12 @@ import {
 import { writeSubmission } from './lms-attempt-write.helper';
 import { replayAttemptIntent } from './lms-attempt-replay.helper';
 import { loadSubmitView, type LmsSubmitView } from './lms-attempt-view.helper';
+import {
+  commitOrIndeterminate,
+  indeterminateSubmitView,
+  LMS_COMMIT_INDETERMINATE,
+  type LmsIndeterminateSubmitView,
+} from './lms-attempt-commit.helper';
 
 /**
  * US-65.4 / FR-004 / FR-006: submit one attempt. The learner, tenant and school come from
@@ -49,7 +55,7 @@ export class LmsAttemptSubmitService {
     assignmentId: string,
     dto: LmsAssignmentModelSubmitDto,
     idempotencyKey: string,
-  ): Promise<LmsSubmitView> {
+  ): Promise<LmsSubmitView | LmsIndeterminateSubmitView> {
     const ctx = await loadLearnerContext(this.prisma, userId, assignmentId);
     // A file-format policy is dormant while the profile lists no file purpose.
     if (ctx.policy.submission_format === 'file_upload') {
@@ -102,7 +108,7 @@ export class LmsAttemptSubmitService {
       );
     }
     const versionId = await raceToNull(() =>
-      this.prisma.$transaction((tx) =>
+      commitOrIndeterminate(this.prisma, (tx) =>
         writeSubmission(
           tx,
           {
@@ -120,6 +126,10 @@ export class LmsAttemptSubmitService {
         ),
       ),
     );
+    // AC-010: the commit answer was lost after the body finished; the retry reconciles.
+    if (versionId === LMS_COMMIT_INDETERMINATE) {
+      return indeterminateSubmitView(dto.intent_id);
+    }
     if (versionId === null) {
       const raced = await replayAttemptIntent(this.prisma, {
         tenantId: ctx.tenantId,

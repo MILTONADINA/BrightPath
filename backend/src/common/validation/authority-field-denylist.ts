@@ -68,6 +68,26 @@ export interface AuthorityFieldDeclaration {
 export const AUTHORITY_FIELD_DECLARATION_EXCEPTIONS: Readonly<
   Record<string, AuthorityFieldDeclaration>
 > = {
+  'auth/role-grants/dto/role-grants.dto.ts::RoleGrantIssueDto.role': {
+    declarationClass: 'ADMIN_GRANT_TARGET',
+    check:
+      'role-grant-rules.helper.ts grantorAuthorized (closed ROLE_GRANTORS: only the operator grants school_administrator; platform_operator never issued)',
+  },
+  'auth/role-grants/dto/role-grants.dto.ts::RoleGrantIssueDto.organization_id': {
+    declarationClass: 'ADMIN_GRANT_TARGET',
+    check:
+      "role-grant-rules.helper.ts grantorAuthorized (live administrator grant at exactly this leaf) + assertLeafSchool",
+  },
+  'auth/role-grants/dto/role-grants.dto.ts::RoleGrantIssueDto.tenant_id': {
+    declarationClass: 'ADMIN_GRANT_TARGET',
+    check:
+      'role-grant-rules.helper.ts grantorAuthorized (honoured only with a live PLATFORM operator grant; an administrator must equal the JWT tenant)',
+  },
+  'auth/role-grants/dto/role-grants.dto.ts::RoleGrantRevokeDto.tenant_id': {
+    declarationClass: 'ADMIN_GRANT_TARGET',
+    check:
+      'role-grant-revoke.helper.ts authorize (grant read with this tenant predicate; an administrator must equal the JWT tenant, else operator only)',
+  },
   'auth/dto/role-context.dto.ts::CreateRoleContextDto.role': {
     declarationClass: 'ADMIN_GRANT_TARGET',
     check:

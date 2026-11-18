@@ -19,6 +19,7 @@ import { UniversityRegistrationCoverageService } from './university-registration
 import { TertiaryRegistrationController } from './tertiary-registration.controller';
 import { TertiaryRegistrationTransitionController } from './tertiary-registration-transition.controller';
 import { TertiaryRegistrationSeatController } from './tertiary-registration-seat.controller';
+import { TertiaryRegistrationAccommodationController } from './tertiary-registration-accommodation.controller';
 import { UniversityTertiaryRegistrationService } from './university-registration-commit.service';
 import { TertiaryRegistrationEvaluateController } from './tertiary-registration-evaluate.controller';
 import { UniversityRegistrationEvaluateService } from './university-registration-evaluate.service';
@@ -172,6 +173,7 @@ const UNIVERSITY_CONTROLLERS = [
     TertiaryRegistrationController,
     TertiaryRegistrationTransitionController,
     TertiaryRegistrationSeatController,
+    TertiaryRegistrationAccommodationController,
     TertiaryAcademicPeriodController,
     TertiaryRegistrationEvaluateController,
     TertiaryCourseDraftController,

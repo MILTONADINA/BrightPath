@@ -9,6 +9,7 @@ import {
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
+  ApiOkResponse,
   ApiOperation,
   ApiResponse,
   ApiTags,
@@ -20,6 +21,7 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import {
   RegistrationTransitionDto,
   TertiaryRegistrationLateTransitionDto,
+  TertiaryRegistrationTransitionResultDto,
 } from './dto/tertiary-registration-transition.dto';
 import { UniversityRegistrationTransitionService } from './university-registration-transition.service';
 import { universityAuthorizationContext } from './university-authorization-context.helper';
@@ -52,7 +54,10 @@ export class TertiaryRegistrationSeatController {
     summary:
       'Add a seat in an offering as one idempotent, versioned transition with prior membership kept (FR-010)',
   })
-  @ApiResponse({ status: 200, description: 'Add applied or replayed' })
+  @ApiOkResponse({
+    type: TertiaryRegistrationTransitionResultDto,
+    description: 'Add applied or replayed',
+  })
   @ApiResponse({ status: 400, description: 'Invalid transition' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden' })
@@ -80,7 +85,10 @@ export class TertiaryRegistrationSeatController {
     summary:
       'Swap a held seat for a target seat as one atomic, idempotent, versioned transition. After the deadline it needs an approved late permission or accommodation under a published override policy (FR-013, FR-009)',
   })
-  @ApiResponse({ status: 200, description: 'Swap applied or replayed' })
+  @ApiOkResponse({
+    type: TertiaryRegistrationTransitionResultDto,
+    description: 'Swap applied or replayed',
+  })
   @ApiResponse({ status: 400, description: 'Invalid transition' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden' })

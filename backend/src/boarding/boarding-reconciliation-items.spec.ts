@@ -3,14 +3,17 @@ import {
   ConflictException,
   NotFoundException,
 } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   decodeReconciliationCursor,
   encodeReconciliationCursor,
+  findReconciliationItem,
   listReconciliationItems,
 } from './boarding-reconciliation-items.helper';
+import { actorDormitoryGrants } from './boarding-placement-list.helper';
 import { resolveReconciliationItem } from './boarding-reconciliation-resolve.helper';
 import { recordDeparture } from './boarding-exeat-departure.helper';
 
@@ -626,5 +629,471 @@ describe('BPA-BOARDING reconciliation leave/departure reads carry an exact take'
     expect(departureReads).toHaveLength(1);
     expect(leaveReads[0].take).toBe(2);
     expect(departureReads[0].take).toBe(2);
+  });
+});
+
+describe('BPA-BOARDING reconciliation list edges', () => {
+  it('rejects a cursor with extra keys or over 512 characters', () => {
+    const padded = Buffer.from(
+      JSON.stringify({
+        v: 1,
+        s: 'O',
+        id: UNCERTAIN,
+        x: 0,
+        extra: true,
+      }),
+    ).toString('base64url');
+    expect(() => decodeReconciliationCursor(padded)).toThrow(
+      BadRequestException,
+    );
+    expect(() => decodeReconciliationCursor('a'.repeat(513))).toThrow(
+      BadRequestException,
+    );
+    expect(decodeReconciliationCursor('')).toBeNull();
+    expect(decodeReconciliationCursor(undefined)).toBeNull();
+  });
+
+  it('returns an empty page when the dormitory has no occupied learner', async () => {
+    const { prisma, db } = world();
+    db.bed_allocations.rows.length = 0;
+    const page = await listReconciliationItems(
+      prisma,
+      TENANT,
+      RESOLVER,
+      { limit: 1 },
+      SCOPE,
+    );
+    expect(page).toEqual({
+      success: true,
+      data: [],
+      meta: { limit: 1, hasMore: false, nextCursor: null },
+    });
+  });
+
+  it('pages at the limit and resumes on the cursor row', async () => {
+    const { prisma, db } = world();
+    const second = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2';
+    db.boarding_occupancy_observations.rows.push({
+      id: second,
+      tenant_id: TENANT,
+      organization_id: SCHOOL,
+      student_id: LEARNER,
+      location: 'Hall C',
+      physical_state: 'PRESENT',
+      observed_at: new Date('2026-11-10T21:00:00Z'),
+      observed_by: OBSERVER_A,
+      uncertain: true,
+      created_at: new Date('2026-11-10T21:01:00Z'),
+    });
+    const first = await listReconciliationItems(
+      prisma,
+      TENANT,
+      RESOLVER,
+      { limit: 1 },
+      SCOPE,
+    );
+    expect(first.data.map((i) => i.id)).toEqual([UNCERTAIN]);
+    expect(first.meta.hasMore).toBe(true);
+    const secondPage = await listReconciliationItems(
+      prisma,
+      TENANT,
+      RESOLVER,
+      { limit: 1, after: first.meta.nextCursor ?? undefined },
+      SCOPE,
+    );
+    expect(secondPage.data.map((i) => i.id)).toEqual([second]);
+    expect(secondPage.meta.hasMore).toBe(false);
+  });
+
+  it('uses the leave sign-out when no departure row exists', async () => {
+    const { prisma, db } = world();
+    db.boarding_occupancy_observations.rows.length = 0;
+    addOverdueLeave(db);
+    db.boarding_departures.rows.length = 0;
+    db.exeat_requests.rows[0].status = 'returned';
+    db.exeat_requests.rows[0].sign_in_time = new Date('2026-11-11T19:00:00Z');
+    db.boarding_return_discrepancies.rows.push({
+      id: DISCREPANCY,
+      tenant_id: TENANT,
+      organization_id: SCHOOL,
+      exeat_id: LEAVE,
+      kind: 'RETURN_WITHOUT_DEPARTURE',
+      observed_at: new Date('2026-11-11T19:05:00Z'),
+      recorded_by: OBSERVER_B,
+      status: 'open',
+      created_at: new Date('2026-11-11T19:05:01Z'),
+    });
+    const page = await listReconciliationItems(
+      prisma,
+      TENANT,
+      RESOLVER,
+      {},
+      SCOPE,
+    );
+    expect(page.data).toHaveLength(1);
+    expect(page.data[0].observations[1]).toMatchObject({
+      kind: 'DEPARTURE',
+      observation_id: null,
+      observed_by: OBSERVER_A,
+      observed_at: new Date('2026-11-09T08:00:00Z'),
+    });
+  });
+
+  it('stops the scan at the budget and keeps a cursor after closed rows', async () => {
+    const { prisma, db } = world();
+    db.boarding_occupancy_observations.rows.length = 0;
+    for (let i = 0; i < 1000; i += 1) {
+      const id = `aaaaaaaa-aaaa-4aaa-8aaa-${String(i).padStart(12, '0')}`;
+      db.boarding_occupancy_observations.rows.push({
+        id,
+        tenant_id: TENANT,
+        organization_id: SCHOOL,
+        student_id: LEARNER,
+        location: 'Hall',
+        physical_state: 'PRESENT',
+        observed_at: new Date(2026, 0, 1, 0, 0, i),
+        observed_by: OBSERVER_A,
+        uncertain: true,
+        created_at: new Date(2026, 0, 1, 0, 0, i),
+      });
+      db.boarding_reconciliation_resolutions.rows.push({
+        item_id: id,
+        tenant_id: TENANT,
+        organization_id: SCHOOL,
+        item_source: 'OCCUPANCY_OBSERVATION',
+        version: 1,
+        resolution: 'CONFIRMED_PRESENT',
+        closes_item: true,
+        resolved_by: RESOLVER,
+        resolved_at: new Date('2026-11-12T08:00:00Z'),
+        reason: 'closed',
+      });
+    }
+    const page = await listReconciliationItems(
+      prisma,
+      TENANT,
+      RESOLVER,
+      {},
+      SCOPE,
+    );
+    expect(page.data).toEqual([]);
+    expect(page.meta.hasMore).toBe(true);
+    expect(page.meta.nextCursor).toEqual(expect.any(String));
+  });
+
+  it('finds an overdue leave and a previously resolved leave that is no longer overdue', async () => {
+    const { prisma, db } = world();
+    db.boarding_occupancy_observations.rows.length = 0;
+    addOverdueLeave(db);
+    const grants = await actorDormitoryGrants(prisma, TENANT, RESOLVER, SCOPE);
+    const open = await findReconciliationItem(
+      prisma,
+      TENANT,
+      SCOPE,
+      grants,
+      LEAVE,
+    );
+    expect(open).toMatchObject({
+      id: LEAVE,
+      kind: 'RETURN_OVERDUE',
+      sourceOpen: true,
+    });
+
+    db.exeat_requests.rows[0].status = 'returned';
+    db.exeat_requests.rows[0].sign_in_time = new Date('2026-11-12T08:00:00Z');
+    const neverItem = await findReconciliationItem(
+      prisma,
+      TENANT,
+      SCOPE,
+      grants,
+      LEAVE,
+    );
+    expect(neverItem).toBeNull();
+
+    db.boarding_reconciliation_resolutions.rows.push({
+      item_id: LEAVE,
+      tenant_id: TENANT,
+      organization_id: SCHOOL,
+      item_source: 'OVERDUE_RETURN',
+      version: 1,
+      resolution: 'ESCALATED_TO_PHYSICAL_PROCEDURE',
+      closes_item: false,
+      resolved_by: RESOLVER,
+      resolved_at: new Date('2026-11-12T08:00:00Z'),
+      reason: 'still out',
+      intent_id: 'idem-test-prior',
+      effect_digest: 'digest-prior',
+    });
+    const retained = await findReconciliationItem(
+      prisma,
+      TENANT,
+      SCOPE,
+      grants,
+      LEAVE,
+    );
+    expect(retained).toMatchObject({ id: LEAVE, sourceOpen: false });
+    const closed = await resolveReconciliationItem(
+      prisma,
+      TENANT,
+      RESOLVER,
+      LEAVE,
+      resolveDto({ base_version: 1, intent_id: 'idem-test-closed' }),
+      SCOPE,
+    ).catch((e: unknown) => e);
+    expect((closed as DomainException).code).toBe(
+      ErrorCode.BOARDING_RECONCILIATION_ALREADY_RESOLVED,
+    );
+  });
+
+  it('drops a discrepancy whose kind or learner is outside the list', async () => {
+    const { prisma, db } = world();
+    db.boarding_occupancy_observations.rows.length = 0;
+    const other = '44444444-4444-4444-8444-444444444445';
+    db.students.rows.push({
+      id: other,
+      tenant_id: TENANT,
+      organization_id: SCHOOL,
+    });
+    db.exeat_requests.rows.push({
+      id: LEAVE,
+      tenant_id: TENANT,
+      student_id: other,
+      status: 'returned',
+      leave_end: new Date('2026-11-11T18:00:00Z'),
+      sign_out_time: null,
+      sign_out_by: null,
+      sign_in_time: new Date('2026-11-11T19:00:00Z'),
+      sign_in_by: OBSERVER_A,
+      students: { organization_id: SCHOOL },
+    });
+    db.boarding_return_discrepancies.rows.push(
+      {
+        id: DISCREPANCY,
+        tenant_id: TENANT,
+        organization_id: SCHOOL,
+        exeat_id: LEAVE,
+        kind: 'NOT_A_KIND',
+        observed_at: new Date('2026-11-11T19:05:00Z'),
+        recorded_by: OBSERVER_B,
+        status: 'open',
+        created_at: new Date('2026-11-11T19:05:01Z'),
+      },
+      {
+        id: 'cccccccc-cccc-4ccc-8ccc-ccccccccccc2',
+        tenant_id: TENANT,
+        organization_id: SCHOOL,
+        exeat_id: LEAVE,
+        kind: 'RETURN_BEFORE_DEPARTURE',
+        observed_at: new Date('2026-11-11T19:06:00Z'),
+        recorded_by: OBSERVER_B,
+        status: 'open',
+        created_at: new Date('2026-11-11T19:06:01Z'),
+      },
+    );
+    const page = await listReconciliationItems(
+      prisma,
+      TENANT,
+      RESOLVER,
+      {},
+      SCOPE,
+    );
+    expect(page.data).toEqual([]);
+  });
+
+  it('answers not-found for an unknown id, a school outside scope, and a placement in another dormitory', async () => {
+    const { prisma, db } = world();
+    const grants = await actorDormitoryGrants(prisma, TENANT, RESOLVER, SCOPE);
+    const unknown = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa99';
+    expect(
+      await findReconciliationItem(prisma, TENANT, SCOPE, grants, unknown),
+    ).toBeNull();
+
+    addOverdueLeave(db);
+    expect(
+      await findReconciliationItem(
+        prisma,
+        TENANT,
+        {
+          tenantWide: false,
+          organizationIds: ['99999999-9999-4999-8999-999999999999'],
+        },
+        grants,
+        LEAVE,
+      ),
+    ).toBeNull();
+
+    expect(
+      await findReconciliationItem(
+        prisma,
+        TENANT,
+        { tenantWide: false, organizationIds: ['99999999-9999-4999-8999-999999999999'] },
+        grants,
+        UNCERTAIN,
+      ),
+    ).toBeNull();
+
+    const otherDorm = '33333333-3333-4333-8333-333333333334';
+    db.dormitories.rows.push({
+      id: otherDorm,
+      tenant_id: TENANT,
+      organization_id: SCHOOL,
+    });
+    db.bed_allocations.rows[0].dormitory_id = otherDorm;
+    expect(
+      await findReconciliationItem(prisma, TENANT, SCOPE, grants, UNCERTAIN),
+    ).toBeNull();
+  });
+
+  it('replays a lost race when the stored digest matches and refuses a different payload', async () => {
+    const { prisma, db } = world();
+    const first = await resolveReconciliationItem(
+      prisma,
+      TENANT,
+      RESOLVER,
+      UNCERTAIN,
+      resolveDto({ intent_id: 'idem-test-1' }),
+      SCOPE,
+    );
+    prisma.$transaction = jest.fn(async () => {
+      throw new Prisma.PrismaClientKnownRequestError('dup', {
+        code: 'P2002',
+        clientVersion: 'test',
+        meta: { target: ['intent_id'] },
+      });
+    }) as unknown as PrismaService['$transaction'];
+    const replay = await resolveReconciliationItem(
+      prisma,
+      TENANT,
+      RESOLVER,
+      UNCERTAIN,
+      resolveDto({ intent_id: 'idem-test-1' }),
+      SCOPE,
+    );
+    expect(replay).toEqual(first);
+
+    const reused = await resolveReconciliationItem(
+      prisma,
+      TENANT,
+      RESOLVER,
+      UNCERTAIN,
+      resolveDto({ intent_id: 'idem-test-1', reason: 'different reason' }),
+      SCOPE,
+    ).catch((e: unknown) => e);
+    expect(reused).toBeInstanceOf(ConflictException);
+
+    db.boarding_reconciliation_resolutions.rows.length = 0;
+    prisma.$transaction = jest.fn(async () => {
+      throw new Prisma.PrismaClientKnownRequestError('ser', {
+        code: 'P2034',
+        clientVersion: 'test',
+      });
+    }) as unknown as PrismaService['$transaction'];
+    const stale = await resolveReconciliationItem(
+      prisma,
+      TENANT,
+      RESOLVER,
+      UNCERTAIN,
+      resolveDto({ intent_id: 'idem-test-2' }),
+      SCOPE,
+    ).catch((e: unknown) => e);
+    expect((stale as DomainException).code).toBe(
+      ErrorCode.BOARDING_RECONCILIATION_STALE_VERSION,
+    );
+
+    prisma.$transaction = jest.fn(async () => {
+      throw new Prisma.PrismaClientKnownRequestError('dup', {
+        code: 'P2002',
+        clientVersion: 'test',
+        meta: { target: ['version'] },
+      });
+    }) as unknown as PrismaService['$transaction'];
+    const raced = await resolveReconciliationItem(
+      prisma,
+      TENANT,
+      RESOLVER,
+      UNCERTAIN,
+      resolveDto({ intent_id: 'idem-test-3' }),
+      SCOPE,
+    ).catch((e: unknown) => e);
+    expect((raced as DomainException).code).toBe(
+      ErrorCode.BOARDING_RECONCILIATION_STALE_VERSION,
+    );
+
+    prisma.$transaction = jest.fn(async () => {
+      throw new Prisma.PrismaClientKnownRequestError('dup', {
+        code: 'P2002',
+        clientVersion: 'test',
+        meta: { target: ['intent_id'] },
+      });
+    }) as unknown as PrismaService['$transaction'];
+    const hidden = await resolveReconciliationItem(
+      prisma,
+      TENANT,
+      RESOLVER,
+      UNCERTAIN,
+      resolveDto({ intent_id: 'idem-test-6' }),
+      SCOPE,
+    ).catch((e: unknown) => e);
+    expect(hidden).toBeInstanceOf(ConflictException);
+  });
+
+  it('refuses a closing fact that is already stored and a discrepancy row that is no longer open', async () => {
+    const { prisma, db } = world();
+    db.boarding_reconciliation_resolutions.rows.push({
+      item_id: UNCERTAIN,
+      tenant_id: TENANT,
+      organization_id: SCHOOL,
+      item_source: 'OCCUPANCY_OBSERVATION',
+      version: 1,
+      resolution: 'CONFIRMED_PRESENT',
+      closes_item: true,
+      resolved_by: RESOLVER,
+      resolved_at: new Date('2026-11-12T08:00:00Z'),
+      reason: 'done',
+      intent_id: 'idem-test-prior',
+      effect_digest: 'digest-prior',
+    });
+    const closedFact = await resolveReconciliationItem(
+      prisma,
+      TENANT,
+      RESOLVER,
+      UNCERTAIN,
+      resolveDto({ base_version: 1, intent_id: 'idem-test-4' }),
+      SCOPE,
+    ).catch((e: unknown) => e);
+    expect((closedFact as DomainException).code).toBe(
+      ErrorCode.BOARDING_RECONCILIATION_ALREADY_RESOLVED,
+    );
+
+    db.boarding_reconciliation_resolutions.rows.length = 0;
+    db.boarding_occupancy_observations.rows.length = 0;
+    addOverdueLeave(db);
+    db.exeat_requests.rows[0].status = 'returned';
+    db.exeat_requests.rows[0].sign_in_time = new Date('2026-11-11T19:00:00Z');
+    db.boarding_return_discrepancies.rows.push({
+      id: DISCREPANCY,
+      tenant_id: TENANT,
+      organization_id: SCHOOL,
+      exeat_id: LEAVE,
+      kind: 'DUPLICATE_RETURN',
+      observed_at: new Date('2026-11-11T19:05:00Z'),
+      recorded_by: OBSERVER_B,
+      status: 'open',
+      created_at: new Date('2026-11-11T19:05:01Z'),
+    });
+    db.boarding_return_discrepancies.updateMany.mockResolvedValueOnce({
+      count: 0,
+    });
+    const lost = await resolveReconciliationItem(
+      prisma,
+      TENANT,
+      RESOLVER,
+      DISCREPANCY,
+      resolveDto({ intent_id: 'idem-test-5' }),
+      SCOPE,
+    ).catch((e: unknown) => e);
+    expect((lost as DomainException).code).toBe(
+      ErrorCode.BOARDING_RECONCILIATION_ALREADY_RESOLVED,
+    );
   });
 });

@@ -1,0 +1,125 @@
+import { readFileSync, readdirSync } from 'node:fs';
+import { join, relative, resolve } from 'node:path';
+
+/**
+ * OWNER-GRANT-001 step 6: only modules whose operations are in
+ * FIRST_SCHOOL_PORTAL_V1 list A are rebound from their DenyAll* grant source
+ * to the role-grant resolver. This spec enumerates EVERY DenyAll* source
+ * defined in backend/src and pins which ones are rebound, so adding a source,
+ * removing one or rebinding another is a visible, reviewed change.
+ */
+const SRC = resolve(__dirname, '../..');
+
+/** Every DenyAll* source, `relative/file.ts#Name`. All stay deny-all unless in REBOUND. */
+const DENY_ALL_INVENTORY = [
+  'activities/activities-capability-grants.port.ts#DenyAllActivityCapabilityGrants',
+  'alumni/alumni-dm-capability-grants.port.ts#DenyAllAlumniDmCapabilityGrants',
+  'alumni/alumni-event-capability.guard.ts#DenyAllAlumniEventGrantSource',
+  'analytics/analytics-capability.guard.ts#DenyAllAnalyticsCapabilityGrantSource',
+  'assessments/lms-quiz-journey-ports.ts#DenyAllLmsQuizCapabilityGrants',
+  'assessments/lms-quiz-model-ports.ts#DenyAllLmsQuizCapabilityGrants',
+  'cohort-profiles/cohort-profiles-capability.port.ts#DenyAllCohortProfilesCapabilityGrants',
+  'common/capabilities/alumni-onboarding-events-contribution.capabilities.ts#DENY_ALL_ALUMNI_OEC_GRANTS',
+  'common/capabilities/durable-process-files-use.capabilities.ts#DENY_ALL_FILES_USE_GRANTS',
+  'common/capabilities/ict-support.capabilities.ts#DENY_ALL_ICT_GRANT_SOURCE',
+  'common/capabilities/lms-assignment-model.capabilities.ts#DenyAllLmsCapabilityGrants',
+  'common/capabilities/timetable.capabilities.ts#TIMETABLE_CAPABILITY_GRANTS_DENY_ALL',
+  'common/capabilities/work-and-leave.capabilities.ts#DENY_ALL_WORK_LEAVE_GRANTS',
+  'communication/outbox/comm-capability-grants.ts#DenyAllCommCapabilityGrants',
+  'communication/voice/voice-capability-grants.ts#DenyAllVoiceCapabilityGrants',
+  'finance-collection/ledger/ledger-provider-reversal.seam.ts#DenyAllProviderReversalEvidenceVerifier',
+  'learner-membership/learner-membership-capability-grants.port.ts#DenyAllLearnerMembershipCapabilityGrants',
+  'recruitment/recruitment-capability.guard.ts#DenyAllRecruitmentGrantSource',
+  'release-activation/release-activation-ports.ts#DenyAllReleaseAuthorityVerifier',
+  'release-activation/release-activation-ports.ts#DenyAllReleaseReadinessEvaluator',
+  'release-activation/release-activation-ports.ts#DenyAllReleaseRevalidationEvaluator',
+  'staff/payroll/payroll-capability.guard.ts#DenyAllPayrollGrantSource',
+  'tenancy-lifecycle/revocation-custody.policy.ts#DenyAllCustodyExceptionGrants',
+  'tenancy-lifecycle/revocation-effect.helper.ts#DenyAllRetainedPathGrants',
+  'tenancy-lifecycle/tenancy-lifecycle-authority.port.ts#DenyAllTenancyLifecycleGrants',
+  'tertiary-attendance/tertiary-attendance-admission.service.ts#DenyAllTertiaryAttendanceFlagSource',
+  'tvet/tvet-placement-capability.guard.ts#DenyAllPlacementGrantSource',
+  'university/university-capability-grants.ts#DenyAllTertiaryCapabilityGrants',
+  'university/university-exam-capability.guard.ts#DenyAllExamCapabilityGrants',
+  'university/university-tertiary-ports.ts#DenyAllTertiaryCapabilityGrants',
+  'ux-journeys/release-catalogue.port.ts#DenyAllUxOperationGrants',
+  'ux-journeys/ux-journeys-capability-grants.port.ts#DenyAllUxJourneysCapabilityGrants',
+];
+
+/**
+ * The explicit allowlist: DenyAll source -> the module files that now bind
+ * the role-grant adapter instead, and the list A rows that justify it.
+ */
+const REBOUND: Record<string, { adapter: string; modules: string[]; listA: string[] }> = {
+  DenyAllTenancyLifecycleGrants: {
+    adapter: 'RoleGrantTenancyLifecycleGrants',
+    modules: [
+      'tenancy-lifecycle/tenancy-lifecycle.module.ts',
+      'platform/tenant-lifecycle/platform-tenant-lifecycle.module.ts',
+    ],
+    listA: ['BP-TENANT-RESTRICT-001', 'BP-SAAS-ACTIVATE-001'],
+  },
+  DenyAllCohortProfilesCapabilityGrants: {
+    adapter: 'RoleGrantCohortProfilesGrants',
+    modules: ['cohort-profiles/cohort-profiles.module.ts'],
+    listA: ['BP-OPS-SIGNAL-001'],
+  },
+};
+
+function sources(dir: string): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+    const p = join(dir, e.name);
+    if (e.isDirectory()) return sources(p);
+    return p.endsWith('.ts') && !p.endsWith('.spec.ts') && !p.includes('spec-helper') ? [p] : [];
+  });
+}
+
+const files = sources(SRC).map((p) => ({ rel: relative(SRC, p), text: readFileSync(p, 'utf8') }));
+
+describe('OWNER-GRANT-001 DenyAll grant-source rebinding', () => {
+  it('enumerates every DenyAll* source definition (a new or removed one fails here)', () => {
+    const found: string[] = [];
+    const def = /(?:class|const) (DenyAll\w*|\w*DENY_ALL\w*)/g;
+    for (const f of files) {
+      for (const m of f.text.matchAll(def)) found.push(`${f.rel}#${m[1]}`);
+    }
+    expect(found.sort()).toEqual([...DENY_ALL_INVENTORY].sort());
+  });
+
+  it.each(Object.entries(REBOUND))(
+    '%s is rebound only in its list A modules',
+    (name, spec) => {
+      for (const module of spec.modules) {
+        const text = files.find((f) => f.rel === module)?.text ?? '';
+        expect(text).not.toMatch(new RegExp(`\\b${name}\\b`));
+        expect(text).toMatch(new RegExp(`useExisting: ${spec.adapter}\\b`));
+      }
+      // No other production file binds the rebound DenyAll source any more.
+      const binders = files.filter(
+        (f) => new RegExp(`(useClass|useExisting): ${name}\\b|new ${name}\\(`).test(f.text),
+      );
+      expect(binders.map((f) => f.rel)).toEqual([]);
+    },
+  );
+
+  it('the role-grant adapters are bound nowhere but the allowlisted modules', () => {
+    const adapters = Object.values(REBOUND).map((r) => r.adapter);
+    const allowed = new Set(Object.values(REBOUND).flatMap((r) => r.modules));
+    const users = files.filter(
+      (f) =>
+        !f.rel.startsWith('auth/role-grants/') &&
+        adapters.some((a) => new RegExp(`\\b${a}\\b`).test(f.text)),
+    );
+    expect(users.map((f) => f.rel).sort()).toEqual([...allowed].sort());
+  });
+
+  it('every source that is not rebound is still referenced deny-all (none silently removed)', () => {
+    const rebound = new Set(Object.keys(REBOUND));
+    for (const entry of DENY_ALL_INVENTORY) {
+      const name = entry.split('#')[1];
+      if (rebound.has(name)) continue;
+      const uses = files.filter((f) => new RegExp(`\\b${name}\\b`).test(f.text));
+      expect(uses.length).toBeGreaterThan(0);
+    }
+  });
+});

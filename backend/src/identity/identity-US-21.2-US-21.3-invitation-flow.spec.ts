@@ -12,6 +12,14 @@ import {
   UNCONFIGURED_INVITATION_PORTS,
   type InvitationPolicyPorts,
 } from './identity-invitation.ports';
+import { roleGrantInvitationPorts } from '../auth/role-grants/role-grant-invitation.ports';
+import {
+  ADMIN,
+  grantStoreFake,
+  SCHOOL_A,
+  seedGrant,
+  TENANT_A,
+} from '../auth/role-grants/role-grants.spec-helper';
 
 /**
  * US-21.2 / FR-020 / FR-025 issue and US-21.3 / FR-019 / FR-026 acceptance on
@@ -291,21 +299,72 @@ describe('US-21.3 / FR-019 / FR-026 acceptance', () => {
     ).rejects.toMatchObject({ code: ErrorCode.IDENTITY_INVITATION_REFUSED });
   });
 
-  it('without a decided grant template the acceptance rolls back (no bare accept)', async () => {
+  // OWNER-GRANT-001 (decided Option A): the grant template now exists. An
+  // invitation naming a first-school school role yields that role's grant
+  // through the grant store; any other ceiling (an unknown role, or the
+  // platform operator, which is never issued by invitation) still rolls the
+  // acceptance back: no bare accept.
+  function grantStoreSetup() {
     const h = prismaHarness();
-    h.prisma.identity_invitations.findUnique.mockResolvedValue(pending());
-    await expect(
-      acceptIdentityInvitation(
-        {
-          prisma: h.prisma as never,
-          ports: allowAll({ grantOnAcceptance: async () => null }),
-        },
-        session,
+    const store = grantStoreFake();
+    // ADMIN administers SCHOOL_A from before this spec's clock.
+    seedGrant(store, { effective_from: new Date(NOW.getTime() - 86_400_000) });
+    Object.assign(h.tx, {
+      access_grants: store.access_grants,
+      access_grant_revocations: store.access_grant_revocations,
+      access_grant_events: store.access_grant_events,
+      organizations: store.organizations,
+      $executeRaw: store.$executeRaw,
+    });
+    const ports: InvitationPolicyPorts = {
+      ...roleGrantInvitationPorts(store as never, () => NOW),
+      deliver: async () => 'sent',
+    };
+    return { h, store, ports };
+  }
+  const grantRow = (capability_ceiling_ref: string) =>
+    pending({
+      tenant_id: TENANT_A,
+      organization_id: SCHOOL_A,
+      issued_by: ADMIN,
+      capability_ceiling_ref,
+    });
+  const grantSession = { ...session, tenantId: TENANT_A };
+
+  it.each(['teacher', 'finance_preparer', 'finance_approver'])(
+    'with the decided grant template, accepting a %s invitation issues exactly that grant',
+    async (role) => {
+      const { h, store, ports } = grantStoreSetup();
+      h.prisma.identity_invitations.findUnique.mockResolvedValue(grantRow(`ceiling:${role}`));
+      const out = await acceptIdentityInvitation(
+        { prisma: h.prisma as never, ports },
+        grantSession,
         { intent_id: INTENT, token: TOKEN },
-      ),
-    ).rejects.toMatchObject({ code: ErrorCode.RELEASE_OPERATION_DISABLED });
-    expect(h.tx.audit_logs.create).not.toHaveBeenCalled();
-  });
+      );
+      const issued = store.access_grants.rows.filter((r) => r.principal_id === 's-1');
+      expect(issued).toEqual([expect.objectContaining({ id: out.grant_id, role, granted_by: ADMIN })]);
+    },
+  );
+
+  it.each(['ceiling:librarian', 'ceiling:platform_operator', 'teacher'])(
+    'a ceiling naming no first-school school role (%s) still rolls back (no bare accept)',
+    async (ref) => {
+      const { h, store, ports } = grantStoreSetup();
+      h.prisma.identity_invitations.findUnique.mockResolvedValue(grantRow(ref));
+      await expect(
+        acceptIdentityInvitation(
+          {
+            prisma: h.prisma as never,
+            ports: { ...ports, withinInviterCeiling: async () => true },
+          },
+          grantSession,
+          { intent_id: INTENT, token: TOKEN },
+        ),
+      ).rejects.toMatchObject({ code: ErrorCode.RELEASE_OPERATION_DISABLED });
+      expect(h.tx.audit_logs.create).not.toHaveBeenCalled();
+      expect(store.access_grants.rows).toHaveLength(1);
+    },
+  );
 
   it('one consumption yields one grant and one audit fact', async () => {
     const h = prismaHarness();

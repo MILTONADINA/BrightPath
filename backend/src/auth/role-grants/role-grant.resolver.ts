@@ -127,6 +127,39 @@ export async function livePlatformRoleGrants(
   return withoutRevoked(client, rows, null);
 }
 
+/**
+ * MFA policy input (OWNER-IDENTITY-001: TOTP for platform-operator and
+ * school-administrator principals). True when the principal holds a CURRENT
+ * platform-operator grant, or a CURRENT school-administrator grant at any
+ * leaf school of exactly this tenant. Read from the grant store only; a
+ * legacy user_roles label never answers it.
+ */
+export async function principalHoldsMfaRequiredRole(
+  client: RoleGrantClient,
+  tenantId: string | null,
+  principalId: string,
+  now: Date = new Date(),
+): Promise<boolean> {
+  if (!principalId) return false;
+  if ((await livePlatformRoleGrants(client, { principalId, now })).length > 0) {
+    return true;
+  }
+  if (!tenantId) return false;
+  const rows = (await client.access_grants.findMany({
+    where: {
+      tenant_id: tenantId,
+      scope_kind: 'SCHOOL',
+      role: 'school_administrator',
+      principal_id: principalId,
+      ...currentWindow(now),
+    },
+    select: ROW_SELECT,
+    orderBy: { id: 'asc' },
+    take: LIVE_ROLE_GRANT_MAX,
+  })) as RoleGrantRow[];
+  return (await withoutRevoked(client, rows, tenantId)).length > 0;
+}
+
 export interface SchoolScope {
   tenantId: string;
   organizationId: string;

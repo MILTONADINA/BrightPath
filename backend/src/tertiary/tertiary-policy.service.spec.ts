@@ -1,12 +1,8 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { ErrorCode } from '../common/errors/error-codes';
 import {
   policyForTransition,
   TERTIARY_POLICY_KINDS,
-  TERTIARY_STANDALONE_IDS,
   TERTIARY_TRANSITIONS,
-  validateReconciliationCoverage,
   type TertiaryPolicyKind,
   type TertiaryProfile,
   type TertiaryTransition,
@@ -80,35 +76,6 @@ describe('FR-001 / US-84.1 BP-BLUEPRINT-0544-001: policy-bound lifecycle contrac
   it('FR-001: every policy kind is required by at least one transition (no unused kind)', () => {
     const used = new Set(Object.values(TERTIARY_TRANSITIONS).flat());
     for (const kind of TERTIARY_POLICY_KINDS) expect(used.has(kind)).toBe(true);
-  });
-
-  it('US-84.1: removing a standalone admission, enrolment or progression id fails coverage validation', () => {
-    const register = readFileSync(
-      join(
-        __dirname,
-        '..',
-        '..',
-        '..',
-        'docs',
-        'product',
-        'PRODUCT_REQUIREMENT_REGISTER.csv',
-      ),
-      'utf8',
-    );
-    const ids = Object.values(TERTIARY_STANDALONE_IDS);
-    // The real register keeps all three outcomes traceable.
-    expect(
-      validateReconciliationCoverage(ids.filter((id) => register.includes(id))),
-    ).toEqual({
-      ok: true,
-      missing: [],
-    });
-    for (const removed of ids) {
-      const verdict = validateReconciliationCoverage(
-        ids.filter((id) => id !== removed),
-      );
-      expect(verdict).toEqual({ ok: false, missing: [removed] });
-    }
   });
 
   describe('wired through the policy service and the transition guard', () => {

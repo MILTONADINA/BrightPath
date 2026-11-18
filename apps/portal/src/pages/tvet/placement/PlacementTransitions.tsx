@@ -8,11 +8,6 @@
 import { useState } from 'react';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
-import Dialog from '@mui/material/Dialog';
-import DialogActions from '@mui/material/DialogActions';
-import DialogContent from '@mui/material/DialogContent';
-import DialogContentText from '@mui/material/DialogContentText';
-import DialogTitle from '@mui/material/DialogTitle';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import type { PlacementEvidenceGap, PlacementRecord } from '@/lib/api/tvet/placement-detail';
@@ -114,6 +109,40 @@ export function PlacementTransitions({ placement, gaps, onGaps, onReload }: Plac
           onRetry={() => void submitStart()}
         />
       )}
+      {dialogOpen && (
+        <Box component="form" aria-labelledby="approve-dialog-title" onSubmit={(e) => { e.preventDefault(); void submitApproval(); }} sx={{ mb: 2, maxWidth: 560 }}>
+          <Typography id="approve-dialog-title" variant="subtitle1" component="h3">Approve this placement</Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+            Your decision is recorded once with your reason, against version {placement.placement_version} of this
+            placement. The server checks the site and plan evidence again and refuses the approval if anything
+            changed, is missing, or if you have a conflict of interest.
+          </Typography>
+          {error && <RefusalAlert error={error} onRetry={() => void submitApproval()} />}
+          <TextField
+            label="Reason for approval"
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            required
+            fullWidth
+            multiline
+            minRows={3}
+            inputProps={{ maxLength: 1000 }}
+            helperText={`${reason.length}/1000`}
+            autoFocus
+          />
+          <Box sx={{ display: 'flex', gap: 1, mt: 1 }}>
+            <Button type="button" onClick={() => setDialogOpen(false)} sx={{ minHeight: 48 }}>Cancel</Button>
+            <Button
+              type="submit"
+              variant="contained"
+              disabled={reason.trim().length === 0 || approve.isPending}
+              sx={{ minHeight: 48 }}
+            >
+              Record approval
+            </Button>
+          </Box>
+        </Box>
+      )}
       <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
         <ActionWithReason
           id="placement-approve"
@@ -130,41 +159,6 @@ export function PlacementTransitions({ placement, gaps, onGaps, onReload }: Plac
           onClick={() => void submitStart()}
         />
       </Box>
-
-      <Dialog open={dialogOpen} onClose={() => setDialogOpen(false)} aria-labelledby="approve-dialog-title" fullWidth maxWidth="sm">
-        <DialogTitle id="approve-dialog-title">Approve this placement</DialogTitle>
-        <DialogContent>
-          <DialogContentText sx={{ mb: 2 }}>
-            Your decision is recorded once with your reason, against version {placement.placement_version} of this
-            placement. The server checks the site and plan evidence again and refuses the approval if anything
-            changed, is missing, or if you have a conflict of interest.
-          </DialogContentText>
-          {error && dialogOpen && <RefusalAlert error={error} onRetry={() => void submitApproval()} />}
-          <TextField
-            label="Reason for approval"
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
-            required
-            fullWidth
-            multiline
-            minRows={3}
-            inputProps={{ maxLength: 1000 }}
-            helperText={`${reason.length}/1000`}
-            autoFocus
-          />
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setDialogOpen(false)} sx={{ minHeight: 48 }}>Cancel</Button>
-          <Button
-            variant="contained"
-            onClick={() => void submitApproval()}
-            disabled={reason.trim().length === 0 || approve.isPending}
-            sx={{ minHeight: 48 }}
-          >
-            Record approval
-          </Button>
-        </DialogActions>
-      </Dialog>
     </Box>
   );
 }

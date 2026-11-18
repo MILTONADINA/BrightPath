@@ -76,6 +76,10 @@ interface Row {
   fix: string;
 }
 
+function isGapsRead(data: unknown): data is PlacementEvidenceGapsRead {
+  return !!data && typeof data === 'object' && Array.isArray((data as PlacementEvidenceGapsRead).items);
+}
+
 const SERVER_STATUS: Record<'current' | 'expired' | 'missing', ChecklistStatus> = {
   current: 'Current',
   expired: 'Expired',
@@ -111,13 +115,13 @@ function buildRows(gaps: PlacementEvidenceGap[] | null, passedAtApproval: boolea
         rows.push({
           ...base,
           owner: gapOwner(gap),
-          validity: gap.reason === 'expired' ? 'Expired' : 'No current record',
+          validity: gap.reason === 'expired' ? 'Past the validity end' : 'No current record',
           status: gapStatus(gap),
           detail: gapDetail(gap),
           fix: gapFixAction(gap),
         });
       } else if (gaps) {
-        rows.push({ ...base, owner: '—', validity: 'Current', status: 'Current', detail: null, fix: 'No action needed.' });
+        rows.push({ ...base, owner: '—', validity: '—', status: 'Current', detail: null, fix: 'No action needed.' });
       } else {
         rows.push({
           ...base,
@@ -147,10 +151,13 @@ export function EvidenceChecklist({ placementId, gaps, passedAtApproval, onCheck
       <Typography id="placement-evidence-heading" variant="h6" component="h2">
         Evidence checklist
       </Typography>
-      {(server.data || (!placementId && gaps)) && (
+      {(isGapsRead(server.data) || gaps !== null) && (
         <Button
           size="small"
-          onClick={() => (placementId ? void server.refetch() : onCheckAgain?.())}
+          onClick={() => {
+            onCheckAgain?.();
+            if (placementId) void server.refetch();
+          }}
           disabled={server.isFetching}
           sx={{ minHeight: 48 }}
         >
@@ -167,7 +174,7 @@ export function EvidenceChecklist({ placementId, gaps, passedAtApproval, onCheck
       </Box>
     );
   }
-  if (server.data && !server.data.required) {
+  if (isGapsRead(server.data) && gaps === null && !server.data.required) {
     return (
       <Box component="section" aria-labelledby="placement-evidence-heading" sx={{ mt: 3 }}>
         {heading}
@@ -186,21 +193,23 @@ export function EvidenceChecklist({ placementId, gaps, passedAtApproval, onCheck
       </Box>
     );
   }
-  const rows = server.data ? serverRows(server.data) : buildRows(gaps, passedAtApproval);
+  const serverRead = isGapsRead(server.data) ? server.data : null;
+  // A refusal is the latest authoritative answer and overrides a prior read.
+  const rows = gaps !== null ? buildRows(gaps, passedAtApproval) : serverRead ? serverRows(serverRead) : buildRows(null, passedAtApproval);
   const blocking = rows.filter((r) => r.status === 'Missing' || r.status === 'Expired').length;
   return (
     <Box component="section" aria-labelledby="placement-evidence-heading" sx={{ mt: 3 }}>
       {heading}
       {loadError && <LoadErrorView error={loadError} onRetry={() => void server.refetch()} />}
       <Typography role="status" variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-        {!server.data && gaps === null
+        {!serverRead && gaps === null
           ? 'Evidence has not been checked yet.'
           : blocking > 0
             ? `${blocking} evidence item${blocking === 1 ? '' : 's'} must be fixed before approval or start.`
             : 'All required evidence is current.'}
       </Typography>
       <TableContainer sx={{ maxWidth: '100%', overflowX: 'auto' }}>
-        <Table size="small">
+        <Table size="small" aria-label="Site and plan evidence required before this placement can be approved or started">
           <caption>Site and plan evidence required before this placement can be approved or started</caption>
           <TableHead>
             <TableRow>

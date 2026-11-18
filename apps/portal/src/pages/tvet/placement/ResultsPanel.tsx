@@ -77,10 +77,10 @@ export function ResultsPanel({ placementId, sessionOutcome = null }: ResultsPane
   const [statement, setStatement] = useState('');
   const [error, setError] = useState<PlacementError | null>(null);
 
-  const versions = history.data?.pages.flatMap((p) => p.items) ?? [];
+  const versions = history.data?.pages?.flatMap((p) => p.items ?? []) ?? [];
   const latest = versions[0] ?? null;
   const state = projection.data?.state;
-  const outcome = outcomes.data?.data[0] ?? sessionOutcome;
+  const outcome = outcomes.data?.data?.[0] ?? sessionOutcome;
   const outcomeDenied = !!outcomes.error && classifyPlacementError(outcomes.error).kind === 'denied';
   const outcomeBlock = outcomes.isLoading && !outcome ? 'Loading the recorded outcome.' : publishBlockReason(state, outcome, outcomeDenied);
   const blocked = outcomeBlock ?? (statement.trim() === '' ? 'Write the publication statement.' : null);

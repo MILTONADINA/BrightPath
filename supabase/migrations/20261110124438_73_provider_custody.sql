@@ -1,333 +1,126 @@
--- feature-17 BPA-EMPLOYMENT-RELATIONSHIPS (BP-EMPLOYMENT-TERMS-001,
--- BP-EMPLOYMENT-ACCOUNT-BOUNDARY-001, BP-EMPLOYMENT-DATA-PURPOSE-001,
--- BP-EMPLOYMENT-IDENTITY-LINK-001). Every table is tenant + leaf scoped, RLS on,
--- and denies direct anon/authenticated access: NestJS is the only path. No row
--- here is a role grant; nothing in this migration touches user_roles or staff.
+-- Feature 73 (BPB-PROVIDER-CUSTODY): delegated-OAuth start records, provider-operation
+-- decisions, OAuth custody columns on integration_settings and the file lifecycle
+-- columns on file_records (FR-001..FR-003, FR-008, FR-009, FR-013..FR-021).
+-- Columns mirror backend/prisma/schema.prisma (integration_oauth_starts,
+-- integration_provider_decisions, integration_settings, file_records).
+--
+-- integration_oauth_starts is tenant-scoped (tenant_id NOT NULL; organization_id is the
+-- ADR-006 leaf school, NULL only for a tenant-level integration and never a wildcard).
+-- Only hashes of state, redirect and browser binding are stored; the PKCE verifier and
+-- nonce are references to encrypted material. Consume is one conditional update.
+--
+-- integration_provider_decisions is tenant-scoped; tenant_id NULL is the declared
+-- PLATFORM catalogue class: a platform-level provider/product/version decision whose
+-- scope the server derives, written only by the platform operator and never editable by
+-- a tenant. Revalidation supersedes; invalidation never edits a binding.
+--
+-- Every new table: RLS enabled, deny-direct policy for browser roles and anon/
+-- authenticated privileges revoked; only the NestJS backend (service_role, explicit tenant
+-- predicates) reaches them. file_records.lifecycle_state is owned by feature 54
+-- (20261110124401) and is not touched here.
 BEGIN;
 
-CREATE TABLE IF NOT EXISTS public.hr_employments (
-  id                 uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  tenant_id          uuid NOT NULL REFERENCES public.tenants(id) ON DELETE CASCADE,
-  organization_id    uuid NOT NULL REFERENCES public.organizations(id) ON DELETE RESTRICT,
-  staff_id           uuid NOT NULL REFERENCES public.staff(id) ON DELETE RESTRICT,
-  status             varchar(20) NOT NULL CHECK (status IN ('active', 'ended')),
-  effective_from     date NOT NULL,
-  effective_to       date,
-  current_version    integer NOT NULL CHECK (current_version >= 1),
-  current_version_id uuid,
-  intent_id          uuid NOT NULL,
-  created_by         uuid NOT NULL,
-  created_at         timestamptz NOT NULL DEFAULT now(),
-  updated_at         timestamptz NOT NULL DEFAULT now(),
-  CONSTRAINT hr_employments_period_check CHECK (effective_to IS NULL OR effective_to > effective_from),
-  CONSTRAINT hr_employments_intent_key UNIQUE (tenant_id, intent_id),
-  CONSTRAINT hr_employments_scope_key UNIQUE (tenant_id, organization_id, id)
+CREATE TABLE IF NOT EXISTS public.integration_oauth_starts (
+  id                   uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id            uuid NOT NULL,
+  organization_id      uuid,
+  principal_id         uuid NOT NULL,
+  provider             text NOT NULL,
+  purpose              text NOT NULL,
+  account_ref          text NOT NULL,
+  decision_id          uuid,
+  redirect_hash        text NOT NULL,
+  state_hash           text NOT NULL,
+  pkce_ref             text NOT NULL,
+  nonce_ref            text,
+  browser_binding_hash text NOT NULL,
+  expires_at           timestamptz(6) NOT NULL,
+  consumed_at          timestamptz(6),
+  created_at           timestamptz(6) NOT NULL DEFAULT now(),
+  CONSTRAINT integration_oauth_starts_state_hash_uniq UNIQUE (state_hash),
+  CONSTRAINT integration_oauth_starts_ttl_check CHECK (expires_at > created_at)
 );
-CREATE INDEX IF NOT EXISTS hr_employments_staff_idx
-  ON public.hr_employments (tenant_id, organization_id, staff_id);
+CREATE INDEX IF NOT EXISTS idx_integration_oauth_starts_tenant_principal
+  ON public.integration_oauth_starts (tenant_id, principal_id);
+CREATE INDEX IF NOT EXISTS idx_integration_oauth_starts_expiry
+  ON public.integration_oauth_starts (expires_at);
 
-CREATE TABLE IF NOT EXISTS public.hr_employment_versions (
-  id               uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  tenant_id        uuid NOT NULL REFERENCES public.tenants(id) ON DELETE CASCADE,
-  organization_id  uuid NOT NULL,
-  employment_id    uuid NOT NULL,
-  version          integer NOT NULL CHECK (version >= 1),
-  effective_from   date NOT NULL,
-  effective_to     date,
-  terms_ref        varchar(200),
-  proof_class      varchar(40) NOT NULL,
-  proof_issuer     varchar(200) NOT NULL CHECK (btrim(proof_issuer) <> ''),
-  proof_date       date NOT NULL,
-  reason           varchar(500),
-  actor_id         uuid NOT NULL,
-  prior_version_id uuid REFERENCES public.hr_employment_versions(id) ON DELETE RESTRICT,
-  intent_id        uuid NOT NULL,
-  created_at       timestamptz NOT NULL DEFAULT now(),
-  CONSTRAINT hr_employment_versions_employment_fk FOREIGN KEY (tenant_id, organization_id, employment_id)
-    REFERENCES public.hr_employments (tenant_id, organization_id, id) ON DELETE RESTRICT,
-  CONSTRAINT hr_employment_versions_period_check CHECK (effective_to IS NULL OR effective_to > effective_from),
-  CONSTRAINT hr_employment_versions_reason_check CHECK (version = 1 OR (reason IS NOT NULL AND btrim(reason) <> '')),
-  CONSTRAINT hr_employment_versions_version_key UNIQUE (employment_id, version),
-  CONSTRAINT hr_employment_versions_intent_key UNIQUE (tenant_id, intent_id)
+CREATE TABLE IF NOT EXISTS public.integration_provider_decisions (
+  id                     uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id              uuid,
+  catalogue_operation_id text   NOT NULL,
+  provider               text   NOT NULL,
+  product_version        text   NOT NULL,
+  country                text   NOT NULL,
+  currency               text,
+  account_ref            text   NOT NULL,
+  signing_key_ref        text,
+  environment            text   NOT NULL DEFAULT 'sandbox',
+  status                 text   NOT NULL DEFAULT 'CANDIDATE',
+  evidence_digest        text   NOT NULL,
+  evidence               jsonb  NOT NULL DEFAULT '[]'::jsonb,
+  required_evidence      text[] NOT NULL DEFAULT '{}',
+  admitted_purposes      text[] NOT NULL DEFAULT '{}',
+  valid_from             timestamptz(6) NOT NULL,
+  valid_to               timestamptz(6),
+  superseded_by          uuid,
+  invalidated_at         timestamptz(6),
+  invalidated_reason     text,
+  created_by             uuid,
+  reviewed_by            uuid,
+  created_at             timestamptz(6) NOT NULL DEFAULT now(),
+  updated_at             timestamptz(6) NOT NULL DEFAULT now(),
+  CONSTRAINT integration_provider_decisions_environment_check CHECK (environment IN ('sandbox', 'live')),
+  CONSTRAINT integration_provider_decisions_status_check
+    CHECK (status IN ('CANDIDATE', 'SANDBOX_VERIFIED', 'LIVE_APPROVED', 'DISABLED', 'SUPERSEDED', 'INVALIDATED')),
+  CONSTRAINT integration_provider_decisions_window_check CHECK (valid_to IS NULL OR valid_to > valid_from),
+  CONSTRAINT integration_provider_decisions_invalidated_check
+    CHECK (status <> 'INVALIDATED' OR invalidated_at IS NOT NULL)
 );
+CREATE INDEX IF NOT EXISTS idx_integration_provider_decisions_lookup
+  ON public.integration_provider_decisions (tenant_id, provider, catalogue_operation_id);
 
--- Versions are append-only: no UPDATE, DELETE or TRUNCATE.
-CREATE OR REPLACE FUNCTION public.bp_hr_append_only_guard()
-RETURNS trigger
-LANGUAGE plpgsql
-SET search_path = ''
-AS $fn$
-BEGIN
-  RAISE EXCEPTION 'append-only table %', TG_TABLE_NAME USING ERRCODE = '42501';
-END;
-$fn$;
+ALTER TABLE public.integration_settings
+  ADD COLUMN IF NOT EXISTS decision_id uuid,
+  ADD COLUMN IF NOT EXISTS token_version integer NOT NULL DEFAULT 0,
+  ADD COLUMN IF NOT EXISTS oauth_token_encrypted text,
+  ADD COLUMN IF NOT EXISTS oauth_status text,
+  ADD COLUMN IF NOT EXISTS oauth_account_ref text,
+  ADD COLUMN IF NOT EXISTS oauth_scopes text[] NOT NULL DEFAULT '{}';
 
-DROP TRIGGER IF EXISTS hr_employment_versions_append_only ON public.hr_employment_versions;
-CREATE TRIGGER hr_employment_versions_append_only
-  BEFORE UPDATE OR DELETE ON public.hr_employment_versions
-  FOR EACH ROW EXECUTE FUNCTION public.bp_hr_append_only_guard();
-DROP TRIGGER IF EXISTS hr_employment_versions_no_truncate ON public.hr_employment_versions;
-CREATE TRIGGER hr_employment_versions_no_truncate
-  BEFORE TRUNCATE ON public.hr_employment_versions
-  FOR EACH STATEMENT EXECUTE FUNCTION public.bp_hr_append_only_guard();
+ALTER TABLE public.file_records
+  ADD COLUMN IF NOT EXISTS confirmed_hash text,
+  ADD COLUMN IF NOT EXISTS confirmed_version text,
+  ADD COLUMN IF NOT EXISTS promoted_path text,
+  ADD COLUMN IF NOT EXISTS promoted_version text,
+  ADD COLUMN IF NOT EXISTS lifecycle_changed_at timestamptz(6),
+  ADD COLUMN IF NOT EXISTS lifecycle_changed_by uuid;
 
-CREATE TABLE IF NOT EXISTS public.hr_staff_assignments (
-  id              uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  tenant_id       uuid NOT NULL REFERENCES public.tenants(id) ON DELETE CASCADE,
-  organization_id uuid NOT NULL,
-  employment_id   uuid NOT NULL,
-  kind            varchar(40) NOT NULL,
-  target_id       uuid,
-  effective_from  date NOT NULL,
-  effective_to    date,
-  created_at      timestamptz NOT NULL DEFAULT now(),
-  CONSTRAINT hr_staff_assignments_employment_fk FOREIGN KEY (tenant_id, organization_id, employment_id)
-    REFERENCES public.hr_employments (tenant_id, organization_id, id) ON DELETE RESTRICT,
-  CONSTRAINT hr_staff_assignments_period_check CHECK (effective_to IS NULL OR effective_to > effective_from)
-);
-CREATE INDEX IF NOT EXISTS hr_staff_assignments_employment_idx
-  ON public.hr_staff_assignments (tenant_id, organization_id, employment_id);
+ALTER TABLE public.integration_oauth_starts ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.integration_provider_decisions ENABLE ROW LEVEL SECURITY;
 
-CREATE TABLE IF NOT EXISTS public.hr_exit_transitions (
-  id                uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  tenant_id         uuid NOT NULL REFERENCES public.tenants(id) ON DELETE CASCADE,
-  organization_id   uuid NOT NULL,
-  employment_id     uuid NOT NULL,
-  intent_id         uuid NOT NULL,
-  effective_at      timestamptz NOT NULL,
-  state             varchar(20) NOT NULL CHECK (state IN ('scheduled', 'cancelled', 'effected')),
-  reason            varchar(500) NOT NULL CHECK (btrim(reason) <> ''),
-  actor_id          uuid NOT NULL,
-  cancelled_at      timestamptz,
-  cancelled_by      uuid,
-  cancel_intent_id  uuid,
-  cancel_reason     varchar(500),
-  fencing_event_ref uuid,
-  created_at        timestamptz NOT NULL DEFAULT now(),
-  CONSTRAINT hr_exit_transitions_employment_fk FOREIGN KEY (tenant_id, organization_id, employment_id)
-    REFERENCES public.hr_employments (tenant_id, organization_id, id) ON DELETE RESTRICT,
-  CONSTRAINT hr_exit_transitions_cancel_check CHECK (
-    (state = 'cancelled') = (cancelled_at IS NOT NULL AND cancelled_by IS NOT NULL AND cancel_intent_id IS NOT NULL)
-  ),
-  CONSTRAINT hr_exit_transitions_effected_check CHECK (state <> 'effected' OR fencing_event_ref IS NOT NULL),
-  CONSTRAINT hr_exit_transitions_intent_key UNIQUE (tenant_id, intent_id),
-  CONSTRAINT hr_exit_transitions_cancel_intent_key UNIQUE (tenant_id, cancel_intent_id)
-);
-CREATE INDEX IF NOT EXISTS hr_exit_transitions_employment_idx
-  ON public.hr_exit_transitions (tenant_id, organization_id, employment_id);
--- At most one scheduled exit per employment.
-CREATE UNIQUE INDEX IF NOT EXISTS hr_exit_transitions_one_scheduled
-  ON public.hr_exit_transitions (tenant_id, employment_id) WHERE state = 'scheduled';
-
-CREATE TABLE IF NOT EXISTS public.hr_linkages (
-  id              uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  tenant_id       uuid NOT NULL REFERENCES public.tenants(id) ON DELETE CASCADE,
-  organization_id uuid NOT NULL REFERENCES public.organizations(id) ON DELETE RESTRICT,
-  scope_kind      varchar(10) NOT NULL CHECK (scope_kind IN ('LEAF', 'TENANT')),
-  kind            varchar(40) NOT NULL CHECK (kind IN ('person_account', 'person_employment', 'employment_payee')),
-  left_ref        uuid NOT NULL,
-  right_ref       uuid NOT NULL,
-  proof_ref       varchar(200) NOT NULL CHECK (btrim(proof_ref) <> ''),
-  requested_by    uuid NOT NULL,
-  verified_by     uuid NOT NULL,
-  intent_id       uuid NOT NULL,
-  created_at      timestamptz NOT NULL DEFAULT now(),
-  CONSTRAINT hr_linkages_distinct_verifier CHECK (verified_by <> requested_by),
-  CONSTRAINT hr_linkages_intent_key UNIQUE (tenant_id, intent_id),
-  CONSTRAINT hr_linkages_pair_key UNIQUE (tenant_id, kind, left_ref, right_ref)
-);
-
-CREATE TABLE IF NOT EXISTS public.hr_partition_contact (
-  id                 uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  tenant_id          uuid NOT NULL REFERENCES public.tenants(id) ON DELETE CASCADE,
-  organization_id    uuid NOT NULL,
-  employment_id      uuid NOT NULL,
-  classification     varchar(40) NOT NULL,
-  payload_ciphertext text NOT NULL,
-  created_at         timestamptz NOT NULL DEFAULT now(),
-  updated_at         timestamptz NOT NULL DEFAULT now(),
-  CONSTRAINT hr_partition_contact_employment_fk FOREIGN KEY (tenant_id, organization_id, employment_id)
-    REFERENCES public.hr_employments (tenant_id, organization_id, id) ON DELETE RESTRICT
-);
-CREATE INDEX IF NOT EXISTS hr_partition_contact_employment_idx
-  ON public.hr_partition_contact (tenant_id, organization_id, employment_id);
-
-CREATE TABLE IF NOT EXISTS public.hr_partition_identity (
-  id                 uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  tenant_id          uuid NOT NULL REFERENCES public.tenants(id) ON DELETE CASCADE,
-  organization_id    uuid NOT NULL,
-  employment_id      uuid NOT NULL,
-  classification     varchar(40) NOT NULL,
-  payload_ciphertext text NOT NULL,
-  created_at         timestamptz NOT NULL DEFAULT now(),
-  updated_at         timestamptz NOT NULL DEFAULT now(),
-  CONSTRAINT hr_partition_identity_employment_fk FOREIGN KEY (tenant_id, organization_id, employment_id)
-    REFERENCES public.hr_employments (tenant_id, organization_id, id) ON DELETE RESTRICT
-);
-CREATE INDEX IF NOT EXISTS hr_partition_identity_employment_idx
-  ON public.hr_partition_identity (tenant_id, organization_id, employment_id);
-
-CREATE TABLE IF NOT EXISTS public.hr_partition_safeguarding (
-  id                 uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  tenant_id          uuid NOT NULL REFERENCES public.tenants(id) ON DELETE CASCADE,
-  organization_id    uuid NOT NULL,
-  employment_id      uuid NOT NULL,
-  classification     varchar(40) NOT NULL,
-  payload_ciphertext text NOT NULL,
-  created_at         timestamptz NOT NULL DEFAULT now(),
-  updated_at         timestamptz NOT NULL DEFAULT now(),
-  CONSTRAINT hr_partition_safeguarding_employment_fk FOREIGN KEY (tenant_id, organization_id, employment_id)
-    REFERENCES public.hr_employments (tenant_id, organization_id, id) ON DELETE RESTRICT
-);
-CREATE INDEX IF NOT EXISTS hr_partition_safeguarding_employment_idx
-  ON public.hr_partition_safeguarding (tenant_id, organization_id, employment_id);
-
-CREATE TABLE IF NOT EXISTS public.hr_partition_qualifications (
-  id                 uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  tenant_id          uuid NOT NULL REFERENCES public.tenants(id) ON DELETE CASCADE,
-  organization_id    uuid NOT NULL,
-  employment_id      uuid NOT NULL,
-  classification     varchar(40) NOT NULL,
-  payload_ciphertext text NOT NULL,
-  created_at         timestamptz NOT NULL DEFAULT now(),
-  updated_at         timestamptz NOT NULL DEFAULT now(),
-  CONSTRAINT hr_partition_qualifications_employment_fk FOREIGN KEY (tenant_id, organization_id, employment_id)
-    REFERENCES public.hr_employments (tenant_id, organization_id, id) ON DELETE RESTRICT
-);
-CREATE INDEX IF NOT EXISTS hr_partition_qualifications_employment_idx
-  ON public.hr_partition_qualifications (tenant_id, organization_id, employment_id);
-
-CREATE TABLE IF NOT EXISTS public.hr_partition_health (
-  id                 uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  tenant_id          uuid NOT NULL REFERENCES public.tenants(id) ON DELETE CASCADE,
-  organization_id    uuid NOT NULL,
-  employment_id      uuid NOT NULL,
-  classification     varchar(40) NOT NULL,
-  payload_ciphertext text NOT NULL,
-  created_at         timestamptz NOT NULL DEFAULT now(),
-  updated_at         timestamptz NOT NULL DEFAULT now(),
-  CONSTRAINT hr_partition_health_employment_fk FOREIGN KEY (tenant_id, organization_id, employment_id)
-    REFERENCES public.hr_employments (tenant_id, organization_id, id) ON DELETE RESTRICT
-);
-CREATE INDEX IF NOT EXISTS hr_partition_health_employment_idx
-  ON public.hr_partition_health (tenant_id, organization_id, employment_id);
-
-CREATE TABLE IF NOT EXISTS public.hr_partition_conduct (
-  id                 uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  tenant_id          uuid NOT NULL REFERENCES public.tenants(id) ON DELETE CASCADE,
-  organization_id    uuid NOT NULL,
-  employment_id      uuid NOT NULL,
-  classification     varchar(40) NOT NULL,
-  payload_ciphertext text NOT NULL,
-  created_at         timestamptz NOT NULL DEFAULT now(),
-  updated_at         timestamptz NOT NULL DEFAULT now(),
-  CONSTRAINT hr_partition_conduct_employment_fk FOREIGN KEY (tenant_id, organization_id, employment_id)
-    REFERENCES public.hr_employments (tenant_id, organization_id, id) ON DELETE RESTRICT
-);
-CREATE INDEX IF NOT EXISTS hr_partition_conduct_employment_idx
-  ON public.hr_partition_conduct (tenant_id, organization_id, employment_id);
-
-CREATE TABLE IF NOT EXISTS public.hr_partition_performance (
-  id                 uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  tenant_id          uuid NOT NULL REFERENCES public.tenants(id) ON DELETE CASCADE,
-  organization_id    uuid NOT NULL,
-  employment_id      uuid NOT NULL,
-  classification     varchar(40) NOT NULL,
-  payload_ciphertext text NOT NULL,
-  created_at         timestamptz NOT NULL DEFAULT now(),
-  updated_at         timestamptz NOT NULL DEFAULT now(),
-  CONSTRAINT hr_partition_performance_employment_fk FOREIGN KEY (tenant_id, organization_id, employment_id)
-    REFERENCES public.hr_employments (tenant_id, organization_id, id) ON DELETE RESTRICT
-);
-CREATE INDEX IF NOT EXISTS hr_partition_performance_employment_idx
-  ON public.hr_partition_performance (tenant_id, organization_id, employment_id);
-
-CREATE TABLE IF NOT EXISTS public.hr_partition_compensation (
-  id                 uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  tenant_id          uuid NOT NULL REFERENCES public.tenants(id) ON DELETE CASCADE,
-  organization_id    uuid NOT NULL,
-  employment_id      uuid NOT NULL,
-  classification     varchar(40) NOT NULL,
-  payload_ciphertext text NOT NULL,
-  created_at         timestamptz NOT NULL DEFAULT now(),
-  updated_at         timestamptz NOT NULL DEFAULT now(),
-  CONSTRAINT hr_partition_compensation_employment_fk FOREIGN KEY (tenant_id, organization_id, employment_id)
-    REFERENCES public.hr_employments (tenant_id, organization_id, id) ON DELETE RESTRICT
-);
-CREATE INDEX IF NOT EXISTS hr_partition_compensation_employment_idx
-  ON public.hr_partition_compensation (tenant_id, organization_id, employment_id);
-
-CREATE TABLE IF NOT EXISTS public.hr_partition_bank_tax (
-  id                 uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  tenant_id          uuid NOT NULL REFERENCES public.tenants(id) ON DELETE CASCADE,
-  organization_id    uuid NOT NULL,
-  employment_id      uuid NOT NULL,
-  classification     varchar(40) NOT NULL,
-  payload_ciphertext text NOT NULL,
-  created_at         timestamptz NOT NULL DEFAULT now(),
-  updated_at         timestamptz NOT NULL DEFAULT now(),
-  CONSTRAINT hr_partition_bank_tax_employment_fk FOREIGN KEY (tenant_id, organization_id, employment_id)
-    REFERENCES public.hr_employments (tenant_id, organization_id, id) ON DELETE RESTRICT
-);
-CREATE INDEX IF NOT EXISTS hr_partition_bank_tax_employment_idx
-  ON public.hr_partition_bank_tax (tenant_id, organization_id, employment_id);
-
--- RLS on every table; direct client access denied (static statements, no loops).
-ALTER TABLE public.hr_employments ENABLE ROW LEVEL SECURITY;
-DROP POLICY IF EXISTS hr_employments_deny_direct ON public.hr_employments;
-CREATE POLICY hr_employments_deny_direct ON public.hr_employments
+DROP POLICY IF EXISTS integration_oauth_starts_deny_direct ON public.integration_oauth_starts;
+CREATE POLICY integration_oauth_starts_deny_direct ON public.integration_oauth_starts
   FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
-ALTER TABLE public.hr_employment_versions ENABLE ROW LEVEL SECURITY;
-DROP POLICY IF EXISTS hr_employment_versions_deny_direct ON public.hr_employment_versions;
-CREATE POLICY hr_employment_versions_deny_direct ON public.hr_employment_versions
+DROP POLICY IF EXISTS integration_provider_decisions_deny_direct ON public.integration_provider_decisions;
+CREATE POLICY integration_provider_decisions_deny_direct ON public.integration_provider_decisions
   FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
-ALTER TABLE public.hr_staff_assignments ENABLE ROW LEVEL SECURITY;
-DROP POLICY IF EXISTS hr_staff_assignments_deny_direct ON public.hr_staff_assignments;
-CREATE POLICY hr_staff_assignments_deny_direct ON public.hr_staff_assignments
-  FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
-ALTER TABLE public.hr_exit_transitions ENABLE ROW LEVEL SECURITY;
-DROP POLICY IF EXISTS hr_exit_transitions_deny_direct ON public.hr_exit_transitions;
-CREATE POLICY hr_exit_transitions_deny_direct ON public.hr_exit_transitions
-  FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
-ALTER TABLE public.hr_linkages ENABLE ROW LEVEL SECURITY;
-DROP POLICY IF EXISTS hr_linkages_deny_direct ON public.hr_linkages;
-CREATE POLICY hr_linkages_deny_direct ON public.hr_linkages
-  FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
-ALTER TABLE public.hr_partition_contact ENABLE ROW LEVEL SECURITY;
-DROP POLICY IF EXISTS hr_partition_contact_deny_direct ON public.hr_partition_contact;
-CREATE POLICY hr_partition_contact_deny_direct ON public.hr_partition_contact
-  FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
-ALTER TABLE public.hr_partition_identity ENABLE ROW LEVEL SECURITY;
-DROP POLICY IF EXISTS hr_partition_identity_deny_direct ON public.hr_partition_identity;
-CREATE POLICY hr_partition_identity_deny_direct ON public.hr_partition_identity
-  FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
-ALTER TABLE public.hr_partition_safeguarding ENABLE ROW LEVEL SECURITY;
-DROP POLICY IF EXISTS hr_partition_safeguarding_deny_direct ON public.hr_partition_safeguarding;
-CREATE POLICY hr_partition_safeguarding_deny_direct ON public.hr_partition_safeguarding
-  FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
-ALTER TABLE public.hr_partition_qualifications ENABLE ROW LEVEL SECURITY;
-DROP POLICY IF EXISTS hr_partition_qualifications_deny_direct ON public.hr_partition_qualifications;
-CREATE POLICY hr_partition_qualifications_deny_direct ON public.hr_partition_qualifications
-  FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
-ALTER TABLE public.hr_partition_health ENABLE ROW LEVEL SECURITY;
-DROP POLICY IF EXISTS hr_partition_health_deny_direct ON public.hr_partition_health;
-CREATE POLICY hr_partition_health_deny_direct ON public.hr_partition_health
-  FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
-ALTER TABLE public.hr_partition_conduct ENABLE ROW LEVEL SECURITY;
-DROP POLICY IF EXISTS hr_partition_conduct_deny_direct ON public.hr_partition_conduct;
-CREATE POLICY hr_partition_conduct_deny_direct ON public.hr_partition_conduct
-  FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
-ALTER TABLE public.hr_partition_performance ENABLE ROW LEVEL SECURITY;
-DROP POLICY IF EXISTS hr_partition_performance_deny_direct ON public.hr_partition_performance;
-CREATE POLICY hr_partition_performance_deny_direct ON public.hr_partition_performance
-  FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
-ALTER TABLE public.hr_partition_compensation ENABLE ROW LEVEL SECURITY;
-DROP POLICY IF EXISTS hr_partition_compensation_deny_direct ON public.hr_partition_compensation;
-CREATE POLICY hr_partition_compensation_deny_direct ON public.hr_partition_compensation
-  FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
-ALTER TABLE public.hr_partition_bank_tax ENABLE ROW LEVEL SECURITY;
-DROP POLICY IF EXISTS hr_partition_bank_tax_deny_direct ON public.hr_partition_bank_tax;
-CREATE POLICY hr_partition_bank_tax_deny_direct ON public.hr_partition_bank_tax
-  FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
+
+-- integration_settings keeps its pre-existing tenant RLS policies (20260404000002), so a
+-- table-level grant would let a browser role read the new token ciphertext or plant
+-- custody columns. Narrow the browser grants to columns: the OAuth custody columns are
+-- written only by the backend, and oauth_token_encrypted is never readable by a browser.
+REVOKE SELECT, INSERT, UPDATE ON TABLE public.integration_settings FROM anon, authenticated;
+GRANT SELECT (id, tenant_id, integration_type, provider, is_active, config_encrypted, last_synced_at,
+              created_at, updated_at, decision_id, token_version, oauth_status, oauth_account_ref, oauth_scopes)
+  ON public.integration_settings TO authenticated;
+GRANT INSERT (id, tenant_id, integration_type, provider, is_active, config_encrypted, last_synced_at,
+              created_at, updated_at)
+  ON public.integration_settings TO authenticated;
+GRANT UPDATE (integration_type, provider, is_active, config_encrypted, last_synced_at, updated_at)
+  ON public.integration_settings TO authenticated;
+
+REVOKE ALL ON TABLE public.integration_oauth_starts FROM anon, authenticated;
+REVOKE ALL ON TABLE public.integration_provider_decisions FROM anon, authenticated;
 
 COMMIT;

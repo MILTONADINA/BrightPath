@@ -41,9 +41,11 @@ const BASELINE_FILE = 'scripts/migration-rls-baseline.json';
 // 2026-11-18 op-rls: +44 reviewed closed-class entries (commercial_offers became tenant_id instead), sanitizer_policies class fixed, 10 stale entries removed (the
 // Feature 39 release_* and Feature 80 tables are not in this chain; their lanes re-add them with their migrations).
 // 2026-11-18 merge: +4 ADR-007 release_authority_* PLATFORM_CONTROL_PLANE entries (reviewed by the CTO with the release branch) -> 103.
+// 2026-11-18 op-migfix: +10 PLATFORM_CONTROL_PLANE entries re-added with their real migrations (Feature 39 release_* x5 at
+// 20261110124432, Feature 80 key/secret/evidence/exception x5 at 20261110124429; reasons from 59f980e30 / b31909893) -> 113.
 // Per-table evidence and the independent review: workers/stage3/rls-classification.md (owner workspace).
-export const ALLOWLIST_SIZE = 103;
-export const ALLOWLIST_SHA256 = 'e01f9f0b051361026ad7be86db4fbe7d62bbd5103cfc28e5f7c429b45e23d18c';
+export const ALLOWLIST_SIZE = 113;
+export const ALLOWLIST_SHA256 = '179c2c4efdedb8a242c0a985fd36d459d3d3e35cce37b7f9213e6adb71b519a0';
 const MIN_MIGRATIONS = 150;
 const MIN_PUBLIC_TABLES = 300;
 // The baseline may only shrink: lower this when entries are fixed, never raise.

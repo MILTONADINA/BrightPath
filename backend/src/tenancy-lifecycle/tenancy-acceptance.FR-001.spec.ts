@@ -4,8 +4,6 @@
  * leaves. Each case is a property that holds on the unmutated code and is
  * re-run under one named mutation that must make it fail.
  */
-import { readdirSync, readFileSync } from 'fs';
-import { join, resolve } from 'path';
 import * as helper from './authority-generation.helper';
 import { assertQueuedIntentAuthority, stampQueuedIntent } from './revocation-replay.helper';
 import {
@@ -104,28 +102,6 @@ async function restoreIsolationHolds(m: TwoTenantMutations = {}) {
     JSON.stringify(bBefore, (_k, v) => (typeof v === 'bigint' ? v.toString() : v));
   return !resurrected && bUntouched;
 }
-
-/** Role-specific RLS expectations, read from the migration that creates the table. */
-function rlsExpectationsHold(sql: string) {
-  const table = 'public.authority_generations';
-  const enabled = sql.includes(`ALTER TABLE ${table} ENABLE ROW LEVEL SECURITY;`);
-  const restrictiveDeny = new RegExp(
-    `CREATE POLICY \\w+ ON ${table.replace('.', '\\.')}\\s+AS RESTRICTIVE FOR ALL TO anon, authenticated USING \\(false\\) WITH CHECK \\(false\\);`,
-  ).test(sql);
-  const revoked = sql.includes(`REVOKE ALL ON ${table} FROM anon, authenticated;`);
-  const policies = sql.match(/CREATE POLICY[\s\S]*?;/g) ?? [];
-  const noPermissive = policies.every((p) => /AS RESTRICTIVE/.test(p));
-  const noDynamicSql = !/\bEXECUTE\s+format|\bDO\s+\$\$/i.test(sql);
-  return enabled && restrictiveDeny && revoked && noPermissive && noDynamicSql;
-}
-
-function migrationSql(): string {
-  const dir = resolve(__dirname, '../../../supabase/migrations');
-  const file = readdirSync(dir).find((f) => f.endsWith('_36_tenancy_lifecycle_controls.sql'));
-  if (!file) throw new Error('authority_generations migration is missing');
-  return readFileSync(join(dir, file), 'utf8');
-}
-
 describe('FR-001 two-tenant sibling-leaf acceptance, each case with a failing mutation', () => {
   it('bootstrap race: concurrent first revocations yield two distinct generations', async () => {
     await expect(bootstrapRaceHolds()).resolves.toBe(true);
@@ -150,18 +126,6 @@ describe('FR-001 two-tenant sibling-leaf acceptance, each case with a failing mu
       .spyOn(helper, 'isSnapshotCurrent')
       .mockImplementation((o, c) => o.principalGeneration === c.principalGeneration);
     await expect(siblingIsolationHolds()).resolves.toBe(false);
-  });
-
-  it('role-specific RLS: anon and authenticated denied statically; no permissive policy', () => {
-    expect(rlsExpectationsHold(migrationSql())).toBe(true);
-  });
-  it('MUTATION dropping the restrictive policy or adding a permissive one makes the RLS case fail', () => {
-    const sql = migrationSql();
-    expect(rlsExpectationsHold(sql.replace(/CREATE POLICY authority_generations_deny_direct[\s\S]*?;/, ''))).toBe(false);
-    expect(
-      rlsExpectationsHold(`${sql}\nCREATE POLICY open_read ON public.authority_generations FOR SELECT TO authenticated USING (true);`),
-    ).toBe(false);
-    expect(rlsExpectationsHold(sql.replace('ENABLE ROW LEVEL SECURITY', 'DISABLE ROW LEVEL SECURITY'))).toBe(false);
   });
 
   it('service_role bypasses RLS, so the backend predicate refuses a foreign leaf', async () => {

@@ -1,5 +1,3 @@
-import { readFileSync, readdirSync } from 'fs';
-import { join } from 'path';
 import { Prisma } from '@prisma/client';
 import type { Request } from 'express';
 import { LeaveController } from '../leave/leave.controller';
@@ -81,12 +79,6 @@ describe('FR-012 one effective leave state and an exact ledger balance', () => {
 
   describe('re-pointed balance route and the LEGACY backfill', () => {
     const req = { user: { tenant_id: TENANT, sub: actor.actorUserId } } as unknown as Request;
-    const migrationsDir = join(__dirname, '..', '..', '..', '..', 'supabase', 'migrations');
-    const backfill = () => {
-      const name = readdirSync(migrationsDir).find((n) => /^\d{14}_43_work_and_leave_legacy_backfill\.sql$/.test(n));
-      expect(name).toBeDefined();
-      return readFileSync(join(migrationsDir, name as string), 'utf8');
-    };
 
     it('GET /staff/leave/balance/:staffId is the ledger SUM; LEGACY_OPENING is not confirmed by policy', async () => {
       const f = fakeDeps();
@@ -97,25 +89,6 @@ describe('FR-012 one effective leave state and an exact ledger balance', () => {
       const ctl = new LeaveController({ deps: f.deps } as unknown as WorkLeaveDepsProvider);
       const out = await ctl.getBalance(STAFF_ID, req);
       expect(out.balances).toEqual([{ leave_type_code: 'ANNUAL', days: '9.00', confirmed_by_policy: false }]);
-    });
-
-    it('the backfill copies requests with LEGACY provenance and balances as LEGACY_OPENING (policy NULL)', () => {
-      const sql = backfill();
-      expect(sql).toMatch(/INSERT INTO public\.leave_requests[\s\S]*'LEGACY'[\s\S]*FROM public\.staff_leave_requests/);
-      expect(sql).toMatch(/INSERT INTO public\.leave_balance_ledger[\s\S]*'LEGACY_OPENING'[\s\S]*FROM public\.staff_leave_balances/);
-      expect(sql).toMatch(/CHECK \(provenance = 'LEGACY' OR policy_version_id IS NOT NULL\)/);
-    });
-
-    it('the backfill is static, idempotent, tenant- and school-carrying, grants nothing and copies no document URL', () => {
-      const sql = backfill();
-      expect(sql.match(/ON CONFLICT/g)).toHaveLength(2);
-      expect(sql).toMatch(/s\.tenant_id = r\.tenant_id/);
-      expect(sql).toMatch(/s\.tenant_id = b\.tenant_id/);
-      expect(sql).toMatch(/s\.organization_id/);
-      const code = sql.replace(/--.*$/gm, '');
-      expect(code).not.toMatch(/\bGRANT\b|\bEXECUTE\b|\bDO \$/);
-      expect(code).not.toMatch(/supporting_document_url/);
-      expect(code).not.toMatch(/\b(DELETE|DROP TABLE|TRUNCATE)\b/);
     });
   });
 });

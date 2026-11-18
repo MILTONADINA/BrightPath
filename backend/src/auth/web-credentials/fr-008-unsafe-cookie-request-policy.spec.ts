@@ -352,27 +352,4 @@ describe('FR-008 login attempts are single-use, expiring and captured first', ()
     expect(provider.password).not.toHaveBeenCalled();
   });
 
-  it('the SQL contract consumes once, checks expiry and the principal epoch', () => {
-    const sql = readFileSync(
-      join(
-        __dirname,
-        '..',
-        '..',
-        '..',
-        '..',
-        'supabase',
-        'migrations',
-        '20260906020000_durable_bff_sessions.sql',
-      ),
-      'utf8',
-    );
-    const create = sql.slice(
-      sql.indexOf('CREATE FUNCTION public.bff_create_session'),
-      sql.indexOf('CREATE FUNCTION public.bff_read_session'),
-    );
-    expect(create).toMatch(/consumed_at IS NULL/);
-    expect(create).toMatch(/expires_at > clock_timestamp\(\)/);
-    expect(create).toMatch(/epoch = current_epoch/);
-    expect(create).toMatch(/SET consumed_at = clock_timestamp\(\)/);
-  });
 });

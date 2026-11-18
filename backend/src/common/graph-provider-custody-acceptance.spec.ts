@@ -12,7 +12,7 @@
  * Functions are admitted before every backend invoke and fail closed).
  */
 import { createHash } from 'crypto';
-import { existsSync, readFileSync, readdirSync, statSync } from 'fs';
+import { readFileSync } from 'fs';
 import { join, resolve } from 'path';
 import { Logger } from '@nestjs/common';
 import * as edgeRegistry from './edge-function-registry.helper';
@@ -335,25 +335,9 @@ function filesHarness() {
   return { PATH, objects, records, bucket, files, lifecycle, confirm };
 }
 
-// ───────────────────────────────────────────── portal source scan
-
-const REPO_ROOT = resolve(__dirname, '../../..');
-
-function sourceFiles(dir: string, out: string[] = []): string[] {
-  if (!existsSync(dir)) return out;
-  for (const name of readdirSync(dir)) {
-    const full = join(dir, name);
-    if (statSync(full).isDirectory()) sourceFiles(full, out);
-    else if (/\.(ts|tsx)$/.test(name) && !/\.test\.tsx?$/.test(name)) {
-      out.push(full);
-    }
-  }
-  return out;
-}
-
-/** Strip // and block comments so prose about removed code does not match. */
-const codeOnly = (src: string) =>
-  src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
+// Call sites are backend-relative; resolve them from this package root so the
+// canonical backend-only mount reads the same files.
+const BACKEND_ROOT = resolve(__dirname, '../..');
 
 // ═════════════════════════════════════════════ acceptance cases
 
@@ -437,30 +421,6 @@ describe('provider custody acceptance', () => {
       NOW,
     );
     expect(JSON.stringify(h.settings)).not.toContain('SECRET-ACCESS');
-
-    // Repository side: portal integration code builds no provider
-    // authorization URL and makes no Bearer call to a provider API.
-    const portal = join(REPO_ROOT, 'apps/portal/src');
-    const files = [
-      ...sourceFiles(join(portal, 'integrations')),
-      join(portal, 'lib/api/integrations.ts'),
-    ].filter(existsSync);
-    expect(files.length).toBeGreaterThan(0);
-    const authorizeHost =
-      /accounts\.google\.com\/o\/oauth2|login\.microsoftonline\.com\/[^'"`]*\/authorize|zoom\.us\/oauth\/authorize/;
-    const providerApi =
-      /classroom\.googleapis\.com|graph\.microsoft\.com|api\.zoom\.us/;
-    const bearer = /Authorization['"]?\s*:\s*[`'"]Bearer/;
-    for (const file of files) {
-      const code = codeOnly(readFileSync(file, 'utf8'));
-      expect({ file, hit: authorizeHost.test(code) }).toEqual({
-        file,
-        hit: false,
-      });
-      expect({ file, hit: providerApi.test(code) && bearer.test(code) }).toEqual(
-        { file, hit: false },
-      );
-    }
   });
 
   it('BP-BLUEPRINT-0446-AC-001 Staging overwrite cannot become a usable file', async () => {
@@ -915,7 +875,7 @@ describe('FR-011 / FR-012 / US-73.4 retained Edge Functions fail closed', () => 
         true,
       );
       for (const site of reg.backend_call_sites) {
-        const src = readFileSync(join(REPO_ROOT, 'backend', site), 'utf8');
+        const src = readFileSync(join(BACKEND_ROOT, site), 'utf8');
         expect({ site, guarded: src.includes('edgeInvocationAdmitted(') }).toEqual(
           { site, guarded: true },
         );

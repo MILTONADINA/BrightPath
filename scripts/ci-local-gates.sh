@@ -2209,6 +2209,122 @@ else
   fail=1
 fi
 
+hr; echo "[83] Cross-repo backend contract proofs run where their evidence lives (INV-VERIFY-010)."
+echo "     The canonical backend receipt mounts only backend/. Assertions that read"
+echo "     supabase/, docs/, apps/ or other repository files run here instead, where"
+echo "     a missing file throws. Floors equal the exact number of moved tests."
+node_test_floor 'cross-repo migration DDL contracts' \
+  scripts/cross-repo-contracts/migration-text-contracts.test.mjs 4
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo inbound callback edge functions' \
+  scripts/cross-repo-contracts/inbound-provider-callback-edge.test.mjs 6
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo academic-versions--FR-021.cohort-capacity-guard' \
+  scripts/cross-repo-contracts/academic-versions--FR-021.cohort-capacity-guard.test.mjs 4
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo assets--asset-register-cells' \
+  scripts/cross-repo-contracts/assets--asset-register-cells.test.mjs 8
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo domain-persistence--FR-016.decimal-string-contract' \
+  scripts/cross-repo-contracts/domain-persistence--FR-016.decimal-string-contract.test.mjs 8
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo identity--identity-FR-023-FR-016-FR-013-records' \
+  scripts/cross-repo-contracts/identity--identity-FR-023-FR-016-FR-013-records.test.mjs 12
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo institution-rules--institution-rules-sc-004' \
+  scripts/cross-repo-contracts/institution-rules--institution-rules-sc-004.test.mjs 57
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo library--library-offline-boundary' \
+  scripts/cross-repo-contracts/library--library-offline-boundary.test.mjs 3
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo assets--FR-009.stock-projection-backfill' \
+  scripts/cross-repo-contracts/assets--FR-009.stock-projection-backfill.test.mjs 5
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo audit--platform-audit-fr-004-fr-007' \
+  scripts/cross-repo-contracts/audit--platform-audit-fr-004-fr-007.test.mjs 1
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo auth-ceremonies--fr-002-password-ceremony' \
+  scripts/cross-repo-contracts/auth-ceremonies--fr-002-password-ceremony.test.mjs 1
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo auth--web-credentials--fr-008-unsafe-cookie-request-policy' \
+  scripts/cross-repo-contracts/auth--web-credentials--fr-008-unsafe-cookie-request-policy.test.mjs 1
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo auth--web-credentials--fr-012-refresh-cas-terminal-fence' \
+  scripts/cross-repo-contracts/auth--web-credentials--fr-012-refresh-cas-terminal-fence.test.mjs 1
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo clinical-billing--clinical-billing.FR-008' \
+  scripts/cross-repo-contracts/clinical-billing--clinical-billing.FR-008.test.mjs 1
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo clinical-medication--clinical-medication.FR-001' \
+  scripts/cross-repo-contracts/clinical-medication--clinical-medication.FR-001.test.mjs 1
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo common--graph-provider-data-exchange-fr-003' \
+  scripts/cross-repo-contracts/common--graph-provider-data-exchange-fr-003.test.mjs 1
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo export--cohort-export-us-52-3-fr-011-fr-018' \
+  scripts/cross-repo-contracts/export--cohort-export-us-52-3-fr-011-fr-018.test.mjs 1
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo files--lifecycle--fr-007-capability-custody' \
+  scripts/cross-repo-contracts/files--lifecycle--fr-007-capability-custody.test.mjs 1
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo finance-adjustments--legacy--FR-009.legacy-currency' \
+  scripts/cross-repo-contracts/finance-adjustments--legacy--FR-009.legacy-currency.test.mjs 1
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo finance-adjustments--rows--FR-013' \
+  scripts/cross-repo-contracts/finance-adjustments--rows--FR-013.test.mjs 4
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo grades--FR-006.grade-max-exact' \
+  scripts/cross-repo-contracts/grades--FR-006.grade-max-exact.test.mjs 1
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo tvet--tvet-placement-result-fr-013' \
+  scripts/cross-repo-contracts/tvet--tvet-placement-result-fr-013.test.mjs 1
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo common--fr-016-fr-017-pin-policy' \
+  scripts/cross-repo-contracts/common--fr-016-fr-017-pin-policy.test.mjs 2
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo common--graph-department-acceptance-rows-fr003-006' \
+  scripts/cross-repo-contracts/common--graph-department-acceptance-rows-fr003-006.test.mjs 1
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo common--graph-domain-persistence-acceptance' \
+  scripts/cross-repo-contracts/common--graph-domain-persistence-acceptance.test.mjs 5
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo common--graph-provider-custody-acceptance' \
+  scripts/cross-repo-contracts/common--graph-provider-custody-acceptance.test.mjs 1
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo auth--roles.guard' \
+  scripts/cross-repo-contracts/auth--roles.guard.test.mjs 1
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo session-replay--us-42-8-replay-off-by-default' \
+  scripts/cross-repo-contracts/session-replay--us-42-8-replay-off-by-default.test.mjs 3
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo staff--us-17-1-payroll-separation' \
+  scripts/cross-repo-contracts/staff--us-17-1-payroll-separation.test.mjs 3
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo staff--fr-012-hr-payroll-separation' \
+  scripts/cross-repo-contracts/staff--fr-012-hr-payroll-separation.test.mjs 1
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo staff--payroll--payroll-register-cells' \
+  scripts/cross-repo-contracts/staff--payroll--payroll-register-cells.test.mjs 2
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo staff--work-leave--FR-012.leave-ledger' \
+  scripts/cross-repo-contracts/staff--work-leave--FR-012.leave-ledger.test.mjs 2
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo tenancy-lifecycle--tenancy-acceptance.FR-001' \
+  scripts/cross-repo-contracts/tenancy-lifecycle--tenancy-acceptance.FR-001.test.mjs 2
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo grades--scale-trigram-search.pglite' \
+  scripts/cross-repo-contracts/grades--scale-trigram-search.pglite.test.mjs 1
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo queues--scale-job-dead-letter.pglite' \
+  scripts/cross-repo-contracts/queues--scale-job-dead-letter.pglite.test.mjs 1
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo identity--identity-FR-012-US-21.8-propagation' \
+  scripts/cross-repo-contracts/identity--identity-FR-012-US-21.8-propagation.test.mjs 3
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo common--workflow-contract--FR-004.transition-record' \
+  scripts/cross-repo-contracts/common--workflow-contract--FR-004.transition-record.test.mjs 3
+[ $? -ne 0 ] && fail=1
+
 # Feature 80 supply-chain gates [75]-[81]. Every scanner below proves a
 # non-empty population per target and none ends in a concealed success: a
 # removed target, a zero population, a scanner error or an expired exception

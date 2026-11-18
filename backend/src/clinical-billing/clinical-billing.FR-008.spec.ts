@@ -155,20 +155,6 @@ describe('FR-008 clinical billing: no silent charge, minimum financial fields', 
     expect(result.obligation_state).toBe('open');
   });
 
-  it('FR-008 the database admits only financial obligation states, never a clinical outcome', () => {
-    const sql = readFileSync(
-      join(
-        __dirname,
-        '../../../supabase/migrations/20261110124041_clinical_service_obligations.sql',
-      ),
-      'utf8',
-    );
-    expect(sql).toMatch(/obligation_state IN \('open', 'cancelled'\)/);
-    // The state CHECK is the only state column; no outcome or delivery column exists.
-    const code = sql.replace(/--.*$/gm, '');
-    expect(code).not.toMatch(/\b(outcome|delivery_state|treatment_state)\b/i);
-  });
-
   it('FR-008 no clinical encounter, health or sync path writes or reads a financial obligation', () => {
     const scanned: string[] = [];
     const walk = (dir: string): void => {

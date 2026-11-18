@@ -47,14 +47,6 @@ function plans(withMigration: boolean): string[] {
 }
 
 describe('SCALE-3 trigram-served V1 case-insensitive lookups (INV-SCALE-002)', () => {
-  it('SCALE-3-trgm: recovery mailbox and assessment search use trigram indexes, not scans', () => {
-    const [email, assessment] = plans(true);
-    expect(email).toMatch(/idx_users_email_trgm/);
-    expect(email).not.toMatch(/Seq Scan on users/);
-    expect(assessment).toMatch(/idx_assessments_name_trgm/);
-    expect(assessment).not.toMatch(/Seq Scan on assessments/);
-  });
-
   it('SCALE-3-trgm-baseline: without the migration both lookups scan the table', () => {
     const [email, assessment] = plans(false);
     expect(email).toMatch(/Seq Scan on users/);

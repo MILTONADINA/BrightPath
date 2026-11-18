@@ -87,26 +87,4 @@ describe('SCALE-4 dead-letter state through the lease reaper (PGlite)', () => {
       { name: 'exhausted', status: 'failed', dead_letter_reason: 'MAX_ATTEMPTS_EXHAUSTED', dead: true },
     ]);
   });
-
-  it('SCALE-4-dead-letter-shape: the state cannot be stamped on a live job or with an open reason', () => {
-    const results = run([
-      { sql: SCHEMA },
-      { sql: migration },
-      {
-        sql: `INSERT INTO public.job_queue (queue, name, status, dead_lettered_at, dead_letter_reason)
-              VALUES ('report', 'x', 'pending', now(), 'MAX_ATTEMPTS_EXHAUSTED')`,
-      },
-      {
-        sql: `INSERT INTO public.job_queue (queue, name, status, dead_lettered_at, dead_letter_reason)
-              VALUES ('report', 'x', 'failed', now(), 'BECAUSE')`,
-      },
-      {
-        sql: `INSERT INTO public.job_queue (queue, name, status, dead_lettered_at, dead_letter_reason)
-              VALUES ('report', 'x', 'failed', now(), 'MAX_ATTEMPTS_EXHAUSTED')`,
-      },
-    ]);
-    expect(results[2].error).toMatch(/job_queue_dead_letter_shape/);
-    expect(results[3].error).toMatch(/job_queue_dead_letter_shape/);
-    expect(results[4].error).toBeUndefined();
-  });
 });

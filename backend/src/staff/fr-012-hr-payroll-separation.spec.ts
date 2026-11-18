@@ -42,7 +42,6 @@ const PAYROLL = /payroll|payslip|pay[-_ ]?slip|payee/i;
 /** Feature 43 FR-015: one ingress that admits an approved time input. It does not enable the payroll family. */
 const TIME_INPUT_INGRESS = /^\/\/?payroll\/time-inputs$/;
 const BACKEND_ROOT = resolve(__dirname, '../..');
-const REPO_ROOT = resolve(BACKEND_ROOT, '..');
 
 type Ctor = new (...args: never[]) => unknown;
 
@@ -236,9 +235,6 @@ describe('FR-012 BP-BLUEPRINT-0216-001 HR and payroll remain separate families',
   it('both families are UNAPPROVED and stay nonterminal candidates in the full-scope reconciliation', () => {
     expect(HR_FAMILY_STATUS).toBe('UNAPPROVED');
     expect(PAYROLL_FAMILY_STATUS).toBe('UNAPPROVED');
-    const spec = readFileSync(join(REPO_ROOT, 'docs/product/PRODUCT_SPEC.md'), 'utf8');
-    expect(spec).toMatch(/\|\s*`BP-HR-001`\s*\|/);
-    expect(spec).toMatch(/\|\s*`BP-PAYROLL-001`\s*\|/);
   });
 });
 

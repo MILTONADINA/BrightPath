@@ -5,8 +5,6 @@
 // returns the existing record with no second insert; the same intent against
 // another aggregate is a conflict, never a replay; the table is append-only and
 // RLS-enabled with no client write grant; audit lines are ids-only.
-import { readFileSync, readdirSync } from 'fs';
-import { join } from 'path';
 import { Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { ErrorCode } from '../errors/error-codes';
@@ -180,45 +178,5 @@ describe('FR-004 durable TransitionRecord', () => {
     for (const secret of [TENANT, ORG, ACTOR, INTENT, 'private reason']) {
       expect(joined).not.toContain(secret);
     }
-  });
-
-  describe('migration', () => {
-    const dir = join(__dirname, '../../../../supabase/migrations');
-    const file = readdirSync(dir).find((f) =>
-      /^\d{14}_transition_records\.sql$/.test(f),
-    );
-    const sql = file ? readFileSync(join(dir, file), 'utf8') : '';
-
-    it('exists under the timestamped name', () => {
-      expect(file).toBeDefined();
-    });
-
-    it('declares both replay/ordering unique keys and the same-scope org FK', () => {
-      expect(sql).toMatch(
-        /UNIQUE \(tenant_id, aggregate_type, aggregate_id, result_version\)/,
-      );
-      expect(sql).toMatch(/UNIQUE \(tenant_id, intent_id, transition_id\)/);
-      expect(sql).toMatch(
-        /FOREIGN KEY \(tenant_id, organization_id\)\s+REFERENCES public\.organizations \(tenant_id, id\)/,
-      );
-      expect(sql).toMatch(/tenant_id\s+uuid NOT NULL/);
-      expect(sql).toMatch(/organization_id\s+uuid NOT NULL/);
-    });
-
-    it('is append-only, RLS-enabled with static statements and grants no client write', () => {
-      expect(sql).toMatch(
-        /BEFORE UPDATE OR DELETE ON public\.transition_records/,
-      );
-      expect(sql).toMatch(
-        /ALTER TABLE public\.transition_records ENABLE ROW LEVEL SECURITY;/,
-      );
-      expect(sql).toMatch(
-        /REVOKE ALL ON TABLE public\.transition_records FROM anon, authenticated;/,
-      );
-      expect(sql).not.toMatch(/GRANT (INSERT|UPDATE|DELETE|ALL)/);
-      expect(sql).not.toMatch(/\bEXECUTE format\b|\bDO \$\$/);
-      expect(sql).toMatch(/AS RESTRICTIVE FOR SELECT TO authenticated/);
-      expect(sql).toMatch(/is_active_org_member\(organization_id\)/);
-    });
   });
 });

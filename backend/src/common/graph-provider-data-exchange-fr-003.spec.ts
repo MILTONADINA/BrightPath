@@ -2,8 +2,6 @@
  * FR-003: a regulator rejection or correction is a typed receipt linked to
  * the original submission, append-only; a correction is a new submission.
  */
-import { readFileSync } from 'fs';
-import { join } from 'path';
 import { ConflictException } from '@nestjs/common';
 import * as capabilities from './capabilities/provider-data-exchange.capabilities';
 import { ErrorCode } from './errors/error-codes';
@@ -138,22 +136,4 @@ describe('FR-003 typed, append-only regulator receipts', () => {
     expect(prisma.exchange_receipts.create).not.toHaveBeenCalled();
   });
 
-  it('the migration makes receipts append-only and links corrections to the original submission', () => {
-    const sql = readFileSync(
-      join(
-        __dirname,
-        '../../../supabase/migrations/20261110124404_74_provider_data_exchange.sql',
-      ),
-      'utf8',
-    );
-    expect(sql).toMatch(
-      /CREATE TRIGGER exchange_receipts_append_only\s+BEFORE UPDATE OR DELETE ON public\.exchange_receipts/,
-    );
-    expect(sql).toMatch(
-      /exchange_submissions_corrects_fk FOREIGN KEY \(corrects_submission_id, tenant_id, organization_id\)/,
-    );
-    expect(sql).toMatch(
-      /exchange_receipts_intent_key UNIQUE \(tenant_id, intent_id\)/,
-    );
-  });
 });

@@ -1,5 +1,5 @@
 import { existsSync, readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { relative, resolve } from 'node:path';
 import { ConflictException } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
@@ -1486,9 +1486,11 @@ describe('BPB-TERTIARY-EXAMINATION acceptance', () => {
       ].sort(),
     );
     expect(review.missing).toEqual([]);
-    const repoRoot = resolve(__dirname, '../../..');
+    // Sources are repository-relative ('backend/...'); resolve them from this
+    // package root so the canonical backend-only mount checks the same files.
+    const backendRoot = resolve(__dirname, '../..');
     for (const entry of TERTIARY_EXAM_ADVERSE_SUITE.filter((e) => e.status === 'covered')) {
-      expect(existsSync(resolve(repoRoot, entry.source as string))).toBe(true);
+      expect(existsSync(resolve(backendRoot, relative('backend', entry.source as string)))).toBe(true);
     }
 
     // Seat race: the loser is refused and the winner's seat stands.

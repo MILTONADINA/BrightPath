@@ -25,15 +25,8 @@ const SCOPE = { tenantWide: false, organizationIds: [SCHOOL] };
 const LEARNER = 'stu-a';
 const ORDER = '22222222-2222-4222-8222-222222222222';
 const GROUP = '33333333-3333-4333-8333-333333333333';
-const MIGRATION =
-  '20261110124104_clinical_medication_orders_administrations.sql';
 
 const SRC = join(__dirname, '..');
-const MIGRATION_PATH = join(
-  __dirname,
-  '../../../supabase/migrations',
-  MIGRATION,
-);
 
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
@@ -143,20 +136,5 @@ describe('FR-001 / US-07.1 care boundary: medication order and administration', 
         /\$(executeRaw|queryRaw)[^;]*clinical_medication_/,
       );
     }
-  });
-
-  it('FR-001 the migration stores references only: no dose quantity column, RLS on both tables', () => {
-    const sql = readFileSync(MIGRATION_PATH, 'utf8')
-      .split('\n')
-      .filter((line) => !line.trim().startsWith('--'))
-      .join('\n')
-      .toLowerCase();
-    expect(sql).not.toMatch(/\b(dose_value|dose_mg|dose_amount|quantity)\b/);
-    expect(sql).toMatch(
-      /alter table public\.clinical_medication_orders enable row level security/,
-    );
-    expect(sql).toMatch(
-      /alter table public\.clinical_medication_administrations enable row level security/,
-    );
   });
 });

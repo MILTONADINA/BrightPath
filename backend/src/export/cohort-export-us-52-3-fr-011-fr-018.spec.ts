@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import {
   buildMinimumDeliveryNotice,
   decideRetrieval,
@@ -244,15 +242,6 @@ describe('FR-012 / FR-013 honest irreversibility', () => {
     expect(EXPORT_IRREVERSIBILITY_NOTICE).not.toMatch(
       /has been recalled|will be recalled/,
     );
-  });
-
-  it('FR-013: the runbook records that delivered bytes cannot be recalled', () => {
-    const runbook = readFileSync(
-      join(__dirname, '../../../docs/runbooks/export-revocation.md'),
-      'utf8',
-    );
-    expect(runbook).toMatch(/cannot be recalled/);
-    expect(runbook).toMatch(/Revoke access to an export/);
   });
 });
 

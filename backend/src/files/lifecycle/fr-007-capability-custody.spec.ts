@@ -4,8 +4,6 @@
  * 0327-R06-AC-001, 0328-R02-AC-001. The client half is
  * apps/flutter/test/features/files/fr_007_capability_custody_test.dart.
  */
-import { readFileSync, readdirSync } from 'fs';
-import { join } from 'path';
 import { ErrorCode } from '../../common/errors/error-codes';
 import { DurableProcessReserveFileDto } from '../dto/durable-process-file-reservation.dto';
 import { FileReservationService } from './file-reservation.service';
@@ -123,23 +121,4 @@ describe('FR-007 capability custody and reacquisition', () => {
     ).rejects.toMatchObject({ code: ErrorCode.FILE_NOT_FOUND });
   });
 
-  it('the schema has no column that could hold a capability', () => {
-    const dir = join(__dirname, '../../../../supabase/migrations');
-    // The table ships in the feature-15 durable-process migration; locate it
-    // by the exact CREATE statement so a rename cannot make this vacuous.
-    const creators = readdirSync(dir)
-      .filter((f) => f.endsWith('.sql'))
-      .filter((f) =>
-        readFileSync(join(dir, f), 'utf8').includes(
-          'CREATE TABLE IF NOT EXISTS public.file_reservations',
-        ),
-      );
-    expect(creators).toEqual(['20261110124525_15_durable_process.sql']);
-    const sql = readFileSync(join(dir, creators[0]), 'utf8');
-    const table = sql.slice(
-      sql.indexOf('CREATE TABLE IF NOT EXISTS public.file_reservations'),
-      sql.indexOf('CREATE INDEX IF NOT EXISTS idx_file_reservations_tenant_expiry'),
-    );
-    expect(table).not.toMatch(/\b(url|token|signed|capability|header)\w*\s+(text|jsonb)/i);
-  });
 });

@@ -4,8 +4,8 @@
 // the assessment pass-rate SQL read the exact decimal; existing fields are kept (additive).
 import { ConflictException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { readFileSync, readdirSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import {
   assertAssessmentsAcceptGradeWrites,
   lockAssessmentsForGradeWrites,
@@ -57,17 +57,6 @@ describe('FR-006: exact grade maxima', () => {
     );
   });
 
-  it('FR-006: the expand migration adds, backfills unambiguously, checks > 0 and dual-writes', () => {
-    const dir = resolve(__dirname, '..', '..', '..', 'supabase', 'migrations');
-    const file = readdirSync(dir).find((f) => f.endsWith('_02_grades_max_marks_exact.sql'));
-    expect(file).toBeDefined();
-    const sql = readFileSync(join(dir, file as string), 'utf8');
-    expect(sql).toMatch(/ADD COLUMN IF NOT EXISTS max_marks_exact numeric\(12,4\)/);
-    expect(sql).toMatch(/WHERE max_marks_exact IS NULL\s+AND max_marks > 0/);
-    expect(sql).toMatch(/CHECK \(max_marks_exact > 0\)/);
-    expect(sql).toMatch(/BEFORE INSERT OR UPDATE ON public\.grades/);
-    expect(sql).not.toMatch(/DROP COLUMN/);
-  });
 
   it('FR-006: the write lock reads max_marks_exact and decides in Decimal', async () => {
     const tx = lockTx('20.5000', 20);

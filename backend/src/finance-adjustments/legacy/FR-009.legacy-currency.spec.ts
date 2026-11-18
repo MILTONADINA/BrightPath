@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
@@ -108,10 +108,4 @@ describe('FR-009 legacy payment-plan currency is server-owned and explicit', () 
     expect(src.match(/data\.currency/g)).toEqual(['data.currency']);
   });
 
-  it('the compiled USD default on payment_plans.currency is dropped', () => {
-    const dir = path.resolve(__dirname, '../../../../supabase/migrations');
-    const file = readdirSync(dir).find((n) => /^\d{14}_18_finance_legacy_defaults\.sql$/.test(n));
-    const sql = file ? readFileSync(path.join(dir, file), 'utf8').replace(/\s+/g, ' ') : '';
-    expect(sql).toContain('ALTER TABLE public.payment_plans ALTER COLUMN currency DROP DEFAULT;');
-  });
 });

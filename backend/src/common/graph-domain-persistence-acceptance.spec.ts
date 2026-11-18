@@ -1,8 +1,6 @@
 // BPA-DOMAIN-PERSISTENCE D5 acceptance anchors (features/feature-14-domain-persistence.md).
 // Each case names the acceptance criterion it proves; behaviour-level proofs of
 // the lifecycle operations live in the row-named specs beside their services.
-import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import {
   archivedTenantAllowsEffect,
   authorityFromClientSignal,
@@ -27,22 +25,6 @@ import {
   sumExactMoney,
 } from './graph-domain-persistence-policy-helper';
 
-const MIGRATIONS = join(__dirname, '..', '..', '..', 'supabase', 'migrations');
-const NEW_TABLES = [
-  'tenant_provisioning_intents',
-  'tenant_lifecycle_transitions',
-  'tenant_config_versions',
-  'enrolment_exits',
-  'membership_end_events',
-  'release_labels',
-];
-
-function featureMigration(): string {
-  const file = readdirSync(MIGRATIONS).find((name) => /_14_domain_persistence\.sql$/.test(name));
-  if (!file) throw new Error('feature 14 migration missing');
-  return readFileSync(join(MIGRATIONS, file), 'utf8');
-}
-
 describe('graph BPA-DOMAIN-PERSISTENCE D5 acceptance', () => {
   it('BP-BLUEPRINT-0029-AC-001: unsupported illustrative fields stay proposals', () => {
     const verdict = comparePersistenceContract(
@@ -66,11 +48,6 @@ describe('graph BPA-DOMAIN-PERSISTENCE D5 acceptance', () => {
     expect(evaluateScopedAccess(p, { tenantId: 'B', organizationId: 'S1' }, true)).toBe('DENY_OPAQUE');
     expect(evaluateScopedAccess(p, { tenantId: 'A', organizationId: null }, true)).toBe('DENY_OPAQUE');
     expect(evaluateScopedAccess(p, { tenantId: 'A', organizationId: 'S1', scopeClass: 'PROVISIONING' }, true)).toBe('DENY_OPAQUE');
-    // Subject-to-RLS path: every new table denies anon/authenticated directly.
-    const sql = featureMigration();
-    for (const table of NEW_TABLES) {
-      expect(sql).toContain(`CREATE POLICY ${table}_deny_direct ON public.${table}`);
-    }
   });
 
   it('BP-BLUEPRINT-0032-AC-001: decimals round-trip and currencies never mix', () => {
@@ -88,17 +65,6 @@ describe('graph BPA-DOMAIN-PERSISTENCE D5 acceptance', () => {
     expect(isSameScopeLink({ tenantId: 'A', organizationId: 'S2' }, { tenantId: 'A', organizationId: 'S3' })).toBe(false);
   });
 
-  it('BP-BLUEPRINT-0037-AC-001: every new table ships RLS, WITH CHECK, index and restore path', () => {
-    const sql = featureMigration();
-    for (const table of NEW_TABLES) {
-      expect(sql).toContain(`ALTER TABLE public.${table} ENABLE ROW LEVEL SECURITY;`);
-      expect(sql).toMatch(new RegExp(`CREATE (UNIQUE )?INDEX IF NOT EXISTS [a-z_]+\\s+ON public\\.${table}|CONSTRAINT [a-z_]+ UNIQUE`));
-    }
-    expect(sql.match(/WITH CHECK \(false\)/g)?.length).toBe(NEW_TABLES.length);
-    expect(sql).toContain('Restore path:');
-    expect(sql).not.toMatch(/\bEXECUTE\b\s+format|\bDO\s+\$/);
-  });
-
   it('BP-JSON-EXTENSION-BOUNDARY-AC-001: status/amount/authority JSON rejected', () => {
     const review = reviewJsonExtension({ column: 'value', keys: ['status', 'amount', 'role'], schemaVersion: 1, hasValidator: true, hasIndexOrQueryPlan: true, hasMigrationCases: true });
     expect(review.ok).toBe(false);
@@ -113,7 +79,6 @@ describe('graph BPA-DOMAIN-PERSISTENCE D5 acceptance', () => {
     expect(decideProvisioning(facts, { subjectHash: 'h', requestDigest: 'd' })).toEqual({ action: 'REPLAY', state: 'COMMITTED' });
     expect(decideProvisioning(facts, { subjectHash: 'x', requestDigest: 'd' })).toMatchObject({ action: 'REFUSE' });
     expect(findPrivilegeInjection({ owner_user_id: 'u', role: 'owner' })).toEqual(['role', 'owner_user_id']);
-    expect(featureMigration()).toContain('uq_tenant_provisioning_live_subject');
   });
 
   it('BP-BLUEPRINT-0103-R01-AC-001: an interrupted provisioning resumes the same intent', () => {
@@ -124,7 +89,6 @@ describe('graph BPA-DOMAIN-PERSISTENCE D5 acceptance', () => {
     expect(evaluateArchiveEdge('ACTIVE')).toMatchObject({ allowed: false });
     expect(archivedTenantAllowsEffect('NEW_EFFECT')).toBe(false);
     expect(archivedTenantAllowsEffect('AUDIT_READ')).toBe(true);
-    expect(featureMigration()).toContain("NOT (from_state = 'ACTIVE' AND to_state = 'ARCHIVED')");
   });
 
   it('BP-PROGRESSION-WITHDRAW-AC-001 / 0034-R01 / 0557: only active memberships close', () => {
@@ -146,6 +110,5 @@ describe('graph BPA-DOMAIN-PERSISTENCE D5 acceptance', () => {
   it('BP-NATIVE-SECURITY-AC-001 / BP-BLUEPRINT-0028-R02-AC-001: no receipt, no release-ready label', () => {
     expect(evaluateReleaseLabel('RELEASE_READY', ['signing', 'domain']).allowed).toBe(false);
     expect(authorityFromClientSignal({ kind: 'device_risk', valid: true })).toEqual({ grantsAuthority: false, grantsTelemetry: false, grantsAvailability: false });
-    expect(featureMigration()).toContain('release_labels_receipts_required');
   });
 });

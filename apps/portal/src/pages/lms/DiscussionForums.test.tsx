@@ -101,12 +101,11 @@ describe('BPB-LMS-DISCUSSION-UNLOCKING D4 joined journey', () => {
     expect(screen.queryByText(/coming soon/i)).toBeNull();
   });
 
-  // OP-DEDUP-FU-PORTAL-TOPICS: POST /lms/forums/:forumId/topics is served by the
-  // feature 68 topic model, which creates the topic with a server-derived
-  // audience and has no separate draft/publication step. The feature 67
-  // revoke-between-draft-and-publication journey (BP-BLUEPRINT-0660-AC-001)
-  // is recorded as a stranded operation in duplicate-routes.md.
-  it('OP-DEDUP-FU-PORTAL-TOPICS: creates a feature 68 topic with title, rich-text body and one intent, never an audience', async () => {
+  // OP-DEDUP-FU-PORTAL-F68-CREATE: POST /lms/forums/:forumId/topics is served by
+  // the feature 68 topic model (server-derived audience, no draft/publication
+  // step). This case proves only that create shape; the feature 67 draft and
+  // publication journey is stranded (port task P7) and stays unproven here.
+  it('OP-DEDUP-FU-PORTAL-F68-CREATE: creates a feature 68 topic with title, rich-text body and one intent, never an audience', async () => {
     post.mockResolvedValueOnce({ data: draftView() });
     renderPage(<DiscussionForums />);
     await draftTopic('What did you learn this week?');

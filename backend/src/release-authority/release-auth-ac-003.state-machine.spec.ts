@@ -17,6 +17,7 @@ import { requiresOwnerReceipt } from './owner-receipt.helper';
 import { ownerReceipt, testPolicy, testSigner } from './testing/release-authority.fixtures';
 import {
   decideTransition,
+  isPreCommitFailure,
   transitionIdempotencyKey,
   type TransitionRequest,
 } from './release-authority-transition.helper';
@@ -121,6 +122,19 @@ describe('RELEASE-AUTH-AC-003 exact state machine', () => {
       expect(db.fence.generation).toBe(0n);
       expect(db.audit).toHaveLength(0);
     }
+  });
+
+  it('refuses an unknown state and a cohort move onto the baseline', () => {
+    expect(decideTransition('NOPE', 'ENABLED', null)).toBe('FORBIDDEN_EDGE');
+    expect(decideTransition('STAGED', 'ENABLED', 'pilot')).toBe('COHORT_CANNOT_BE_BASELINE');
+  });
+
+  it('maps serialization and unique failures raised before commit', () => {
+    const known = (code: string) => new Prisma.PrismaClientKnownRequestError('x', { code, clientVersion: 'test' });
+    expect(isPreCommitFailure(known('P2034'))).toBe('CAS_CONFLICT');
+    expect(isPreCommitFailure(known('P2002'))).toBe('INTENT_CONFLICT');
+    expect(isPreCommitFailure(known('P2024'))).toBe('UNAVAILABLE');
+    expect(isPreCommitFailure(new Error('other'))).toBeNull();
   });
 
   it('terminal states report TERMINAL_STATE (never resurrected)', () => {

@@ -167,6 +167,33 @@ describe('RA-REV-F6 single-signer policy: distinct identities, honest receipts',
   });
 });
 
+describe('profile manifest field refusals', () => {
+  it('refuses evidence digests and abort signals that are not digest lists', () => {
+    expect(profileFindings({ evidence_digests: ['not-a-digest'] })).toContain('EVIDENCE_DIGESTS_INVALID');
+    expect(profileFindings({ abort_signals: 'halt' as never })).toContain('ABORT_SIGNALS_INVALID');
+  });
+
+  it('refuses a stream bound for an operation the profile does not enable', () => {
+    expect(profileFindings({
+      stream_bounds: { 'backend:GET /api/v1/other': { max_bytes: 10, chunk_bytes: 10 } },
+    })).toContain('STREAM_BOUND_OPERATION_NOT_ENABLED:backend:GET /api/v1/other');
+  });
+
+  it('refuses a stream bound whose chunk is larger than the ceiling', () => {
+    const op = 'backend:GET /api/v1/widgets';
+    expect(profileFindings({
+      stream_bounds: { [op]: { max_bytes: 1, chunk_bytes: 5 } },
+    })).toContain(`STREAM_BOUND_INVALID:${op}`);
+  });
+
+  it('skips a signature that is not the closed signature shape', () => {
+    const body = testProfileBody(artifactDigest) as unknown as Record<string, unknown>;
+    const q = quorumFindings('ADMIT_PROFILE', 'brightpath.release-profile-manifest.v1', body, [{ extra: true }], policy);
+    expect(q.findings).toContain('SIGNATURE_MALFORMED:0');
+    expect(q.signers).toEqual([]);
+  });
+});
+
 describe('RA-REV-LOW duplicate JSON keys in raw signed bytes are refused', () => {
   it('RA-REV-LOW-dupjson the detector sees nested duplicates and ignores keys inside strings', () => {
     expect(hasDuplicateJsonKeys('{"a":1,"b":{"a":2}}')).toBe(false);

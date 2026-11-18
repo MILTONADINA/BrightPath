@@ -130,6 +130,29 @@ describe('RA-REV-F6 boot policy key identity and threshold', () => {
     expect(findingsOf({ ...p, quorum: { ...p.quorum, ADMIT_ARTIFACT: { role: 'ARTIFACT_SIGNER', threshold: 2 } } })).toContain('QUORUM_UNSATISFIABLE:ADMIT_ARTIFACT');
   });
 
+  it('refuses policy bytes that are not JSON', () => {
+    const bytes = '{';
+    expect(verifyBootPolicy(bytes, sha256Digest(bytes), testObservation())).toEqual({
+      ok: false,
+      findings: ['BOOT_POLICY_UNPARSEABLE'],
+    });
+  });
+
+  it('skips a key whose shape is not closed and refuses bad roles', () => {
+    const p = basePolicy();
+    const extra = { ...p.keys[0], unexpected: true };
+    expect(findingsOf({ ...p, keys: [extra] } as BootPolicy).some((f) => f.includes('UNKNOWN_FIELD'))).toBe(true);
+    const badRoles = { ...p.keys[0], roles: ['NOT_A_ROLE'] };
+    expect(findingsOf({ ...p, keys: [badRoles] })).toContain('KEY_ROLES_INVALID:0');
+  });
+
+  it('refuses a quorum object that is not the closed action map', () => {
+    const p = basePolicy();
+    expect(findingsOf({ ...p, quorum: { ADMIT_ARTIFACT: p.quorum.ADMIT_ARTIFACT } } as BootPolicy)).toContain(
+      'QUORUM_SHAPE_INVALID',
+    );
+  });
+
   it('RA-REV-LOW-dupjson policy bytes that repeat a key are refused', () => {
     const bytes = JSON.stringify(basePolicy()).replace('"policy_version":1', '"policy_version":1,"policy_version":2');
     expect(verifyBootPolicy(bytes, sha256Digest(bytes), testObservation())).toEqual({ ok: false, findings: ['BOOT_POLICY_DUPLICATE_KEY'] });

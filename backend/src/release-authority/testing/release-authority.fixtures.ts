@@ -77,6 +77,7 @@ export function testPolicy(
     quorum: {
       ADMIT_ARTIFACT: { role: 'ARTIFACT_SIGNER', threshold: 1 },
       ADMIT_PROFILE: { role: 'PROFILE_SIGNER', threshold: 1 },
+      APPROVE_WIDENING: { role: 'OWNER_APPROVER', threshold: 1 },
     },
     key_registry_root: 'test-key-registry-root',
     recovery_root: 'test-recovery-root',
@@ -149,6 +150,7 @@ export function testProfileBody(
     target: TEST_TARGET,
     cohort: null,
     enabled_operations: ['backend:GET /api/v1/widgets', 'backend:POST /api/v1/widgets/:id'],
+    stream_bounds: {},
     dependencies: { 'backend:POST /api/v1/widgets/:id': ['backend:GET /api/v1/widgets'] },
     evidence_digests: [sha256Digest('evidence')],
     abort_signals: ['error_rate_5xx'],
@@ -158,3 +160,25 @@ export function testProfileBody(
 }
 
 export { manifestDigest };
+
+/** A signed owner receipt (review F4/F5) for one exact transition. */
+export function ownerReceipt(
+  signer: TestSigner,
+  fields: { action?: 'WIDEN' | 'ANTI_ROLLBACK'; target_key: string; manifest_digest: string; from: string; to: string; intent_id: string },
+  window: { issued_at?: string; expires_at?: string } = {},
+): string {
+  return signEnvelope(
+    {
+      schema: 'brightpath.release-owner-receipt.v1',
+      action: fields.action ?? 'WIDEN',
+      target_key: fields.target_key,
+      manifest_digest: fields.manifest_digest,
+      from_state: fields.from,
+      to_state: fields.to,
+      intent_id: fields.intent_id,
+      issued_at: window.issued_at ?? '2026-01-01T00:00:00.000Z',
+      expires_at: window.expires_at ?? '2027-01-01T00:00:00.000Z',
+    },
+    [signer],
+  );
+}

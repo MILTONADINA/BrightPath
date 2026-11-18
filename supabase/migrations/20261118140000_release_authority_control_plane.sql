@@ -8,6 +8,17 @@
 --   release_authority_activations        exact ADR state machine, CAS row_version
 --   release_authority_cohort_assignments server-owned staged cohort assignment
 --
+-- Scope classes (scripts/check-migration-review.mjs):
+--   release_authority_manifests   CONTROL_PLANE  owner: release authority; backend admission only, no tenant route
+--   release_authority_audit       CONTROL_PLANE  owner: release authority; backend admission/transition only
+--   release_authority_fences      CONTROL_PLANE  owner: release authority; backend transition only
+--   release_authority_activations CONTROL_PLANE  owner: release authority; backend transition only
+-- history: release_authority_audit, release_authority_cohort_assignments
+--
+-- Restore path: every object is new and additive; nothing existing is altered.
+-- Forward recovery is a new migration; the tables are append-only/fenced, so
+-- a bad row is superseded by a later audited transition, never edited.
+--
 -- Catalogue class of the first four tables: PLATFORM_CONTROL_PLANE (closed
 -- class, scripts/migration-rls-control-plane-allowlist.json). They carry no
 -- tenant_id because a release profile is scoped by the server-derived
@@ -101,7 +112,7 @@ CREATE TABLE IF NOT EXISTS public.release_authority_audit (
   id               uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   target_key       text NOT NULL CHECK (char_length(target_key) BETWEEN 1 AND 200),
   manifest_digest  text NOT NULL REFERENCES public.release_authority_manifests (manifest_digest) ON DELETE RESTRICT,
-  action           text NOT NULL CHECK (action IN ('ADMIT', 'TRANSITION')),
+  action           text NOT NULL CHECK (action IN ('ADMIT_ARTIFACT', 'ADMIT', 'TRANSITION')),
   from_state       text,
   to_state         text NOT NULL,
   intent_id        text NOT NULL UNIQUE CHECK (char_length(intent_id) BETWEEN 1 AND 160),
@@ -111,9 +122,20 @@ CREATE TABLE IF NOT EXISTS public.release_authority_audit (
   generation       bigint NOT NULL CHECK (generation >= 0),
   actor_ref        text NOT NULL CHECK (char_length(actor_ref) BETWEEN 1 AND 160),
   request_digest   text NOT NULL CHECK (request_digest ~ '^sha256:[0-9a-f]{64}$'),
+  -- Review F4: digest of the verified owner receipt that authorized a widening edge.
+  owner_receipt_digest   text CHECK (owner_receipt_digest IS NULL OR owner_receipt_digest ~ '^sha256:[0-9a-f]{64}$'),
+  -- Review F5: true only when an ANTI_ROLLBACK owner receipt was verified.
+  anti_rollback_approved boolean NOT NULL DEFAULT false,
   committed_at     timestamptz NOT NULL DEFAULT now(),
+  -- A widening edge (DISABLED->STAGED, any ->ENABLED) carries an owner receipt.
+  CONSTRAINT release_authority_audit_widening_receipt CHECK (
+    NOT (action = 'TRANSITION' AND (to_state = 'ENABLED' OR (from_state = 'DISABLED' AND to_state = 'STAGED')))
+    OR owner_receipt_digest IS NOT NULL),
+  CONSTRAINT release_authority_audit_anti_rollback_receipt CHECK (
+    NOT anti_rollback_approved OR (owner_receipt_digest IS NOT NULL AND to_state = 'ENABLED')),
   CONSTRAINT release_authority_audit_shape CHECK (
-    (action = 'ADMIT' AND from_state IS NULL AND to_state = 'DISABLED')
+    (action = 'ADMIT_ARTIFACT' AND from_state IS NULL AND to_state = 'ADMITTED')
+    OR (action = 'ADMIT' AND from_state IS NULL AND to_state = 'DISABLED')
     OR (action = 'TRANSITION' AND from_state IS NOT NULL
         AND public.bp_release_authority_allowed_edge(from_state, to_state))
   )
@@ -136,7 +158,11 @@ CREATE TRIGGER release_authority_audit_no_truncate
 CREATE TABLE IF NOT EXISTS public.release_authority_fences (
   target_key          text PRIMARY KEY CHECK (char_length(target_key) BETWEEN 1 AND 200),
   generation          bigint NOT NULL CHECK (generation >= 0),
-  last_transition_at  timestamptz NOT NULL
+  last_transition_at  timestamptz NOT NULL,
+  -- Review F5: highest manifest sequence ever ENABLED for the target (non-decreasing).
+  max_enabled_sequence bigint NOT NULL DEFAULT 0 CHECK (max_enabled_sequence >= 0),
+  -- Review F9: the transaction that last advanced the fence (one step per transaction).
+  last_xact           text
 );
 
 CREATE OR REPLACE FUNCTION public.bp_release_authority_fence_guard()
@@ -148,10 +174,18 @@ BEGIN
   IF TG_OP = 'DELETE' THEN
     RAISE EXCEPTION 'release_authority.fence_no_delete' USING ERRCODE = 'check_violation';
   ELSIF TG_OP = 'INSERT' THEN
-    IF NEW.generation <> 0 THEN
+    IF NEW.generation <> 0 OR NEW.max_enabled_sequence <> 0 THEN
       RAISE EXCEPTION 'release_authority.fence_must_start_at_zero' USING ERRCODE = 'check_violation';
     END IF;
+    NEW.last_xact := NULL;
   ELSE
+    IF OLD.last_xact IS NOT DISTINCT FROM pg_catalog.pg_current_xact_id()::text THEN
+      RAISE EXCEPTION 'release_authority.fence_one_step_per_transaction' USING ERRCODE = 'check_violation';
+    END IF;
+    IF NEW.max_enabled_sequence < OLD.max_enabled_sequence THEN
+      RAISE EXCEPTION 'release_authority.max_enabled_sequence_decreased' USING ERRCODE = 'check_violation';
+    END IF;
+    NEW.last_xact := pg_catalog.pg_current_xact_id()::text;
     IF NEW.target_key <> OLD.target_key OR NEW.generation <> OLD.generation + 1 THEN
       RAISE EXCEPTION 'release_authority.fence_not_monotonic' USING ERRCODE = 'check_violation';
     END IF;
@@ -247,7 +281,7 @@ BEGIN
   -- under a fence generation another transition already acknowledged.
   IF NOT EXISTS (
     SELECT 1 FROM public.release_authority_fences
-    WHERE target_key = NEW.target_key AND xmin = pg_catalog.pg_current_xact_id()::xid
+    WHERE target_key = NEW.target_key AND last_xact = pg_catalog.pg_current_xact_id()::text
   ) THEN
     RAISE EXCEPTION 'release_authority.fence_not_committed' USING ERRCODE = 'check_violation';
   END IF;
@@ -255,6 +289,18 @@ BEGIN
      OR NOT public.bp_release_authority_allowed_edge(prior_state, NEW.state) THEN
     RAISE EXCEPTION 'release_authority.forbidden_edge:%->%', prior_state, NEW.state
       USING ERRCODE = 'check_violation';
+  END IF;
+  -- Review F5 anti-rollback from durable state: an ENABLED manifest's sequence
+  -- must be the target's highest ever enabled (the same transaction raised the
+  -- fence maximum to it), unless an ANTI_ROLLBACK owner receipt was verified.
+  IF NEW.state = 'ENABLED' AND NOT a.anti_rollback_approved THEN
+    SELECT * INTO m FROM public.release_authority_manifests WHERE manifest_digest = NEW.manifest_digest;
+    IF NOT EXISTS (
+      SELECT 1 FROM public.release_authority_fences
+      WHERE target_key = NEW.target_key AND max_enabled_sequence = m.sequence
+    ) THEN
+      RAISE EXCEPTION 'release_authority.sequence_rollback' USING ERRCODE = 'check_violation';
+    END IF;
   END IF;
   RETURN NEW;
 END;
@@ -278,6 +324,15 @@ LANGUAGE plpgsql
 SET search_path = ''
 AS $$
 BEGIN
+  IF NEW.action = 'ADMIT_ARTIFACT' THEN
+    IF NOT EXISTS (
+      SELECT 1 FROM public.release_authority_manifests
+      WHERE manifest_digest = NEW.manifest_digest AND kind = 'ARTIFACT' AND target_key = NEW.target_key
+    ) THEN
+      RAISE EXCEPTION 'release_authority.audit_not_applied' USING ERRCODE = 'check_violation';
+    END IF;
+    RETURN NULL;
+  END IF;
   IF NOT EXISTS (
     SELECT 1 FROM public.release_authority_activations
     WHERE manifest_digest = NEW.manifest_digest AND last_audit_id = NEW.id
@@ -287,6 +342,31 @@ BEGIN
   RETURN NULL;
 END;
 $$;
+
+-- Review F9: every admitted manifest (artifact or profile) is auditable: its
+-- admission audit row must exist when the admitting transaction commits.
+CREATE OR REPLACE FUNCTION public.bp_release_authority_manifest_audited()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = ''
+AS $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM public.release_authority_audit
+    WHERE manifest_digest = NEW.manifest_digest AND target_key = NEW.target_key
+      AND action = CASE NEW.kind WHEN 'ARTIFACT' THEN 'ADMIT_ARTIFACT' ELSE 'ADMIT' END
+  ) THEN
+    RAISE EXCEPTION 'release_authority.admission_not_audited' USING ERRCODE = 'check_violation';
+  END IF;
+  RETURN NULL;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS release_authority_manifests_audited ON public.release_authority_manifests;
+CREATE CONSTRAINT TRIGGER release_authority_manifests_audited
+  AFTER INSERT ON public.release_authority_manifests
+  DEFERRABLE INITIALLY DEFERRED
+  FOR EACH ROW EXECUTE FUNCTION public.bp_release_authority_manifest_audited();
 
 DROP TRIGGER IF EXISTS release_authority_audit_applied ON public.release_authority_audit;
 CREATE CONSTRAINT TRIGGER release_authority_audit_applied
@@ -302,15 +382,49 @@ CREATE TABLE IF NOT EXISTS public.release_authority_cohort_assignments (
   target_key      text NOT NULL CHECK (char_length(target_key) BETWEEN 1 AND 200),
   tenant_id       uuid NOT NULL REFERENCES public.tenants (id) ON DELETE CASCADE,
   school_id       uuid REFERENCES public.organizations (id) ON DELETE CASCADE,
-  cohort_id       text NOT NULL CHECK (char_length(cohort_id) BETWEEN 1 AND 160),
+  -- NULL cohort_id is an explicit unassignment. Rows are append-only: a newer
+  -- row (higher generation) for the same scope replaces an older one.
+  cohort_id       text CHECK (cohort_id IS NULL OR char_length(cohort_id) BETWEEN 1 AND 160),
   revision        integer NOT NULL CHECK (revision >= 1),
+  generation      bigint NOT NULL CHECK (generation >= 1),
   effective_from  timestamptz NOT NULL,
   effective_to    timestamptz NOT NULL,
   created_at      timestamptz NOT NULL DEFAULT now(),
   CONSTRAINT release_authority_cohort_assignments_window CHECK (effective_from < effective_to)
 );
 CREATE INDEX IF NOT EXISTS release_authority_cohort_assignments_scope_idx
-  ON public.release_authority_cohort_assignments (target_key, tenant_id, school_id);
+  ON public.release_authority_cohort_assignments (tenant_id, target_key, school_id, generation DESC);
+
+-- Review F9: an assignment changes selection, so it is versioned by a fence
+-- step taken in the same transaction and can never be rewritten.
+CREATE OR REPLACE FUNCTION public.bp_release_authority_cohort_guard()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = ''
+AS $$
+BEGIN
+  IF TG_OP <> 'INSERT' THEN
+    RAISE EXCEPTION 'release_authority.append_only:%', TG_TABLE_NAME USING ERRCODE = 'check_violation';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.release_authority_fences
+    WHERE target_key = NEW.target_key AND generation = NEW.generation
+      AND last_xact = pg_catalog.pg_current_xact_id()::text
+  ) THEN
+    RAISE EXCEPTION 'release_authority.fence_not_committed' USING ERRCODE = 'check_violation';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS release_authority_cohort_assignments_guard ON public.release_authority_cohort_assignments;
+CREATE TRIGGER release_authority_cohort_assignments_guard
+  BEFORE INSERT OR UPDATE OR DELETE ON public.release_authority_cohort_assignments
+  FOR EACH ROW EXECUTE FUNCTION public.bp_release_authority_cohort_guard();
+DROP TRIGGER IF EXISTS release_authority_cohort_assignments_no_truncate ON public.release_authority_cohort_assignments;
+CREATE TRIGGER release_authority_cohort_assignments_no_truncate
+  BEFORE TRUNCATE ON public.release_authority_cohort_assignments
+  FOR EACH STATEMENT EXECUTE FUNCTION public.bp_release_authority_append_only();
 
 -- ---------------------------------------------------------------------------
 -- No browser authority on any release-authority table
@@ -320,6 +434,11 @@ ALTER TABLE public.release_authority_audit ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.release_authority_fences ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.release_authority_activations ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.release_authority_cohort_assignments ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.release_authority_manifests FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.release_authority_audit FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.release_authority_fences FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.release_authority_activations FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.release_authority_cohort_assignments FORCE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS release_authority_manifests_deny_direct ON public.release_authority_manifests;
 CREATE POLICY release_authority_manifests_deny_direct ON public.release_authority_manifests
@@ -342,6 +461,15 @@ REVOKE ALL ON public.release_authority_audit FROM anon, authenticated;
 REVOKE ALL ON public.release_authority_fences FROM anon, authenticated;
 REVOKE ALL ON public.release_authority_activations FROM anon, authenticated;
 REVOKE ALL ON public.release_authority_cohort_assignments FROM anon, authenticated;
+-- Review F9: the backend role gets exactly what ReleaseAuthorityStore needs:
+-- no DELETE/TRUNCATE anywhere, UPDATE only on the activation and fence rows.
+REVOKE ALL ON public.release_authority_manifests, public.release_authority_audit,
+  public.release_authority_fences, public.release_authority_activations,
+  public.release_authority_cohort_assignments FROM service_role;
+GRANT SELECT, INSERT ON public.release_authority_manifests, public.release_authority_audit,
+  public.release_authority_cohort_assignments TO service_role;
+GRANT SELECT, INSERT, UPDATE ON public.release_authority_fences,
+  public.release_authority_activations TO service_role;
 REVOKE ALL ON FUNCTION public.bp_release_authority_allowed_edge(text, text) FROM PUBLIC, anon, authenticated;
 -- The audit CHECK constraint evaluates the edge table as the backend role.
 GRANT EXECUTE ON FUNCTION public.bp_release_authority_allowed_edge(text, text) TO service_role;
@@ -349,3 +477,5 @@ REVOKE ALL ON FUNCTION public.bp_release_authority_append_only() FROM PUBLIC, an
 REVOKE ALL ON FUNCTION public.bp_release_authority_fence_guard() FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.bp_release_authority_activation_guard() FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.bp_release_authority_audit_applied() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.bp_release_authority_cohort_guard() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.bp_release_authority_manifest_audited() FROM PUBLIC, anon, authenticated;

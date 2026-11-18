@@ -28719,6 +28719,8 @@ model release_authority_audit {
   generation      BigInt
   actor_ref       String
   request_digest  String
+  owner_receipt_digest   String?
+  anti_rollback_approved Boolean  @default(false)
   committed_at    DateTime @default(now()) @db.Timestamptz(6)
 
   @@index([manifest_digest, committed_at(sort: Desc)], map: "release_authority_audit_manifest_idx")
@@ -28731,6 +28733,8 @@ model release_authority_fences {
   target_key         String   @id
   generation         BigInt
   last_transition_at DateTime @db.Timestamptz(6)
+  max_enabled_sequence BigInt @default(0)
+  last_xact          String?
 
   @@schema("public")
 }
@@ -28756,8 +28760,9 @@ model release_authority_cohort_assignments {
   target_key     String
   tenant_id      String   @db.Uuid
   school_id      String?  @db.Uuid
-  cohort_id      String
+  cohort_id      String?
   revision       Int
+  generation     BigInt
   effective_from DateTime @db.Timestamptz(6)
   effective_to   DateTime @db.Timestamptz(6)
   created_at     DateTime @default(now()) @db.Timestamptz(6)

@@ -5,7 +5,11 @@
  * cache) and rechecks the fence before the first response byte. Production
  * with no installed boot policy, or with no admitted ENABLED manifest, denies.
  */
-import { Controller, Get, Post, type ExecutionContext, type INestApplication } from '@nestjs/common';
+import { Readable } from 'stream';
+import {
+  Controller, Get, Post, Res, StreamableFile, UseGuards,
+  type CanActivate, type ExecutionContext, type INestApplication,
+} from '@nestjs/common';
 import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
 import request = require('supertest');
@@ -20,34 +24,53 @@ import {
 } from './release-authority-gate.helper';
 import { ReleaseAuthorityGate } from './release-authority-gate.service';
 import { ReleaseAuthorityStore } from './release-authority-store.service';
-import { deploymentTargetKey, type SelectableManifest } from './release-authority.types';
+import type { CohortAssignment } from './profile-selector.helper';
+import { deploymentTargetKey, type ProfileManifestBody, type SelectableManifest } from './release-authority.types';
 import {
   TEST_CATALOGUE_DIGEST,
   TEST_CATALOGUE_IDS,
   TEST_TARGET,
+  manifestDigest,
+  signEnvelope,
   testObservation,
   testPolicy,
+  testProfileBody,
   testSigner,
 } from './testing/release-authority.fixtures';
 
 const TARGET_KEY = deploymentTargetKey(TEST_TARGET);
+const TENANT = '10000000-0000-4000-8000-00000000000a';
 const state = {
   generation: 0n,
   manifests: [] as SelectableManifest[],
   failReads: false,
   reads: 0,
   advanceDuringHandler: false,
+  assignments: [] as CohortAssignment[],
+  mutations: 0,
 };
 const fakeStore = {
   snapshot: async (target_key: string) => {
     state.reads += 1;
     if (state.failReads) throw new Error('store down');
-    return { target_key, generation: state.generation, manifests: state.manifests };
+    return { target_key, generation: state.generation, manifests: state.manifests, now: new Date('2026-06-02T00:00:00Z') };
   },
   generation: async () => state.generation,
+  cohortAssignments: async () => state.assignments,
 };
 
+/** Stands in for SupabaseGuard: a controller guard, so it runs after the global ingress guard. */
+class FakeAuthGuard implements CanActivate {
+  canActivate(context: ExecutionContext): boolean {
+    const req = context.switchToHttp().getRequest();
+    const tenant = req.headers['x-test-tenant'];
+    if (tenant) req.user = { tenant_id: tenant, school_id: null };
+    return true;
+  }
+}
+
 @Controller('widgets')
+@UseGuards(FakeAuthGuard)
 class WidgetsController {
   @Get()
   list() {
@@ -58,7 +81,25 @@ class WidgetsController {
 
   @Post(':id')
   make() {
+    state.mutations += 1;
+    if (state.advanceDuringHandler) state.generation += 1n;
     return { ok: true };
+  }
+
+  @Get('raw')
+  raw(@Res() res: { json: (b: unknown) => void }) {
+    res.json({ rows: ['secret-row'] });
+  }
+
+  @Get('file')
+  file() {
+    return new StreamableFile(Readable.from([Buffer.from('secret-row'), Buffer.alloc(64, 'x')]));
+  }
+
+  @Get('fail')
+  fail() {
+    if (state.advanceDuringHandler) state.generation += 1n;
+    throw new Error('secret-row in an error');
   }
 }
 
@@ -71,24 +112,54 @@ class UncataloguedController {
 }
 
 const owner = testSigner('owner-online-1');
-const policyBytes = JSON.stringify(testPolicy([{ signer: owner, roles: ['ARTIFACT_SIGNER', 'PROFILE_SIGNER'] }]));
+const policyBytes = JSON.stringify(testPolicy([{ signer: owner, roles: ['ARTIFACT_SIGNER', 'PROFILE_SIGNER', 'OWNER_APPROVER'] }]));
+const POLICY_DIGEST = sha256Digest(policyBytes);
+const ARTIFACT = sha256Digest('running-artifact-manifest');
+const EXTRA_OPS = ['backend:GET /api/v1/widgets/raw', 'backend:GET /api/v1/widgets/file', 'backend:GET /api/v1/widgets/fail'];
+const CATALOGUE = new Set<string>([...TEST_CATALOGUE_IDS, ...EXTRA_OPS]);
 const installedBoot: ReleaseAuthorityBootSource = {
   policy_bytes: policyBytes,
   anchor_digest: sha256Digest(policyBytes),
   observation: testObservation(),
-  catalogue: { digest: TEST_CATALOGUE_DIGEST, ids: TEST_CATALOGUE_IDS },
+  catalogue: { digest: TEST_CATALOGUE_DIGEST, ids: CATALOGUE },
   target: TEST_TARGET,
+  artifact_manifest_digest: ARTIFACT,
 };
-const enabled = (over: Partial<SelectableManifest> = {}): SelectableManifest => ({
-  manifest_digest: `sha256:${'e'.repeat(64)}`,
-  target_key: TARGET_KEY,
-  state: 'ENABLED',
-  cohort: null,
-  effective_from: new Date('2026-01-01T00:00:00Z'),
-  effective_to: new Date('2099-01-01T00:00:00Z'),
-  enabled_operations: ['backend:GET /api/v1/widgets'],
-  ...over,
-});
+/**
+ * A stored row exactly as ReleaseAuthorityStore returns it: real signed bytes
+ * admitted under the installed policy for the running artifact. Authority is
+ * read from the verified bytes (review F3), so operation overrides go there.
+ */
+function enabled(
+  over: Partial<SelectableManifest> = {},
+  body: Partial<ProfileManifestBody> = {},
+  signer = owner,
+): SelectableManifest {
+  const b = testProfileBody(over.artifact_manifest_digest ?? ARTIFACT, {
+    enabled_operations: ['backend:GET /api/v1/widgets'],
+    dependencies: {},
+    ...body,
+  });
+  return {
+    manifest_digest: manifestDigest(b),
+    target_key: TARGET_KEY,
+    state: 'ENABLED',
+    cohort: null,
+    effective_from: new Date('2026-01-01T00:00:00Z'),
+    effective_to: new Date('2099-01-01T00:00:00Z'),
+    enabled_operations: b.enabled_operations,
+    sequence: b.sequence,
+    policy_digest: POLICY_DIGEST,
+    artifact_manifest_digest: ARTIFACT,
+    manifest_bytes: signEnvelope(b, [signer]),
+    ...over,
+  };
+}
+const staged = (cohort_id: string, ops: string[]) =>
+  enabled(
+    { state: 'STAGED', cohort: { cohort_id, revision: 1 } },
+    { profile_manifest_id: `staged-${cohort_id}`, sequence: 2, cohort: { cohort_id, revision: 1 }, enabled_operations: ops },
+  );
 
 async function appWith(boot: ReleaseAuthorityBootSource): Promise<INestApplication> {
   const moduleRef = await Test.createTestingModule({
@@ -100,6 +171,7 @@ async function appWith(boot: ReleaseAuthorityBootSource): Promise<INestApplicati
       { provide: RELEASE_AUTHORITY_GATE, useExisting: ReleaseAuthorityGate },
       { provide: APP_GUARD, useClass: ReleaseAdmissionGuard },
       { provide: APP_INTERCEPTOR, useClass: ReleaseAuthorityFenceInterceptor },
+      FakeAuthGuard,
     ],
   }).compile();
   const app = moduleRef.createNestApplication({ logger: false });
@@ -124,7 +196,7 @@ describe('RELEASE-AUTH-AC-006/007 global gate wiring (local HTTP)', () => {
   });
   beforeEach(() => {
     process.env.NODE_ENV = 'production';
-    Object.assign(state, { generation: 0n, manifests: [enabled()], failReads: false, reads: 0, advanceDuringHandler: false });
+    Object.assign(state, { generation: 0n, manifests: [enabled()], failReads: false, reads: 0, advanceDuringHandler: false, assignments: [], mutations: 0 });
   });
 
   const expectDenied = (res: request.Response) => {
@@ -155,14 +227,107 @@ describe('RELEASE-AUTH-AC-006/007 global gate wiring (local HTTP)', () => {
     expectDenied(await request(installed.getHttpServer()).post('/api/v1/widgets/1'));
   });
 
-  it('a route absent from the deployed catalogue is denied', async () => {
-    state.manifests = [enabled({ enabled_operations: ['backend:GET /api/v1/gadgets/uncatalogued'] })];
+  it('a route absent from the deployed catalogue is denied even when a signed manifest enables it', async () => {
+    state.manifests = [enabled({}, { enabled_operations: ['backend:GET /api/v1/gadgets/uncatalogued'] })];
     expectDenied(await request(installed.getHttpServer()).get('/api/v1/gadgets/uncatalogued'));
   });
 
-  it('a staged cohort profile makes the pre-authentication selection ambiguous, so it denies', async () => {
-    state.manifests = [enabled(), enabled({ manifest_digest: `sha256:${'f'.repeat(64)}`, state: 'STAGED', cohort: { cohort_id: 'pilot', revision: 1 } })];
+  it('RA-REV-F8-baseline a staged cohort manifest does not deny the whole target: everyone else gets the baseline', async () => {
+    state.manifests = [enabled(), staged('pilot', ['backend:POST /api/v1/widgets/:id'])];
+    expect((await request(installed.getHttpServer()).get('/api/v1/widgets')).status).toBe(200);
+    expect((await request(installed.getHttpServer()).get('/api/v1/widgets').set('x-test-tenant', TENANT)).status).toBe(200);
+    expectDenied(await request(installed.getHttpServer()).post('/api/v1/widgets/1').set('x-test-tenant', TENANT));
+  });
+
+  it('RA-REV-F8-cohort an authenticated actor assigned to the cohort is served the staged manifest only', async () => {
+    state.manifests = [enabled(), staged('pilot', ['backend:POST /api/v1/widgets/:id'])];
+    state.assignments = [{ tenant_id: TENANT, school_id: null, cohort_id: 'pilot', revision: 1, generation: 1, effective_from: new Date('2026-01-01Z'), effective_to: new Date('2099-01-01Z') }];
+    expect((await request(installed.getHttpServer()).post('/api/v1/widgets/1').set('x-test-tenant', TENANT)).status).toBe(201);
+    expectDenied(await request(installed.getHttpServer()).get('/api/v1/widgets').set('x-test-tenant', TENANT));
+    // The forged header path cannot reach the staged profile without authentication.
+    expectDenied(await request(installed.getHttpServer()).post('/api/v1/widgets/1').set('x-cohort-id', 'pilot'));
+  });
+
+  it('RA-REV-F8-ambiguous two current assignments for the actor deny', async () => {
+    state.manifests = [enabled(), staged('pilot', ['backend:GET /api/v1/widgets'])];
+    const row = { tenant_id: TENANT, school_id: null, revision: 1, generation: 1, effective_from: new Date('2026-01-01Z'), effective_to: new Date('2099-01-01Z') };
+    state.assignments = [{ ...row, cohort_id: 'pilot' }, { ...row, cohort_id: 'other' }];
+    expectDenied(await request(installed.getHttpServer()).get('/api/v1/widgets').set('x-test-tenant', TENANT));
+  });
+
+  it('RA-REV-F3-policy a row admitted under another boot policy digest stops serving', async () => {
+    state.manifests = [enabled({ policy_digest: sha256Digest('rotated-away-policy') })];
     expectDenied(await request(installed.getHttpServer()).get('/api/v1/widgets'));
+  });
+
+  it('RA-REV-F3-artifact-column a row whose stored artifact binding is another artifact stops serving', async () => {
+    const row = enabled();
+    state.manifests = [{ ...row, artifact_manifest_digest: sha256Digest('other-artifact') }];
+    expectDenied(await request(installed.getHttpServer()).get('/api/v1/widgets'));
+  });
+
+  it('RA-REV-F3-artifact-signed a row whose signed body binds another artifact stops serving', async () => {
+    state.manifests = [enabled({}, { artifact_manifest_digest: sha256Digest('other-artifact') })];
+    expectDenied(await request(installed.getHttpServer()).get('/api/v1/widgets'));
+  });
+
+  it('RA-REV-F3-signature a row signed by a key the current policy does not trust stops serving', async () => {
+    state.manifests = [enabled({}, {}, testSigner('rotated-out-key'))];
+    expectDenied(await request(installed.getHttpServer()).get('/api/v1/widgets'));
+  });
+
+  it('RA-REV-F3-tamper a database column widened without re-signing cannot enable an operation', async () => {
+    state.manifests = [enabled({ enabled_operations: ['backend:GET /api/v1/widgets', 'backend:POST /api/v1/widgets/:id'] })];
+    expectDenied(await request(installed.getHttpServer()).post('/api/v1/widgets/1'));
+    state.manifests = [{ ...enabled(), manifest_digest: sha256Digest('forged-digest') }];
+    expectDenied(await request(installed.getHttpServer()).get('/api/v1/widgets'));
+  });
+
+  it('RA-REV-F7-raw a @Res() handler is denied unless the manifest declares its stream bound', async () => {
+    state.manifests = [enabled({}, { enabled_operations: ['backend:GET /api/v1/widgets/raw'] })];
+    expectDenied(await request(installed.getHttpServer()).get('/api/v1/widgets/raw'));
+    state.manifests = [enabled({}, {
+      enabled_operations: ['backend:GET /api/v1/widgets/raw'],
+      stream_bounds: { 'backend:GET /api/v1/widgets/raw': { max_bytes: 4096, chunk_bytes: 1024 } },
+    })];
+    expect((await request(installed.getHttpServer()).get('/api/v1/widgets/raw')).status).toBe(200);
+  });
+
+  it('RA-REV-F7-stream a StreamableFile is denied without a bound and aborted past its declared ceiling', async () => {
+    const op = 'backend:GET /api/v1/widgets/file';
+    state.manifests = [enabled({}, { enabled_operations: [op] })];
+    expectDenied(await request(installed.getHttpServer()).get('/api/v1/widgets/file'));
+    state.manifests = [enabled({}, { enabled_operations: [op], stream_bounds: { [op]: { max_bytes: 4096, chunk_bytes: 1024 } } })];
+    const ok = await request(installed.getHttpServer()).get('/api/v1/widgets/file').buffer(true).parse((res, cb) => {
+      const parts: Buffer[] = [];
+      res.on('data', (c: Buffer) => parts.push(c));
+      res.on('end', () => cb(null, Buffer.concat(parts)));
+    });
+    expect(ok.status).toBe(200);
+    expect((ok.body as Buffer).length).toBe(74);
+    state.manifests = [enabled({}, { enabled_operations: [op], stream_bounds: { [op]: { max_bytes: 16, chunk_bytes: 8 } } })];
+    const capped = await request(installed.getHttpServer()).get('/api/v1/widgets/file').buffer(true).parse((res, cb) => {
+      const parts: Buffer[] = [];
+      res.on('data', (c: Buffer) => parts.push(c));
+      res.on('end', () => cb(null, Buffer.concat(parts)));
+      res.on('error', () => cb(null, Buffer.concat(parts)));
+    }).catch((e: { response?: { body?: Buffer } }) => ({ status: 0, body: e.response?.body ?? Buffer.alloc(0) }));
+    expect(((capped.body as Buffer) ?? Buffer.alloc(0)).length).toBeLessThanOrEqual(16);
+  });
+
+  it('RA-REV-F7-effect a committed mutation is not discarded with 503 when the fence advances afterwards', async () => {
+    state.manifests = [enabled({}, { enabled_operations: ['backend:POST /api/v1/widgets/:id'] })];
+    state.advanceDuringHandler = true;
+    const res = await request(installed.getHttpServer()).post('/api/v1/widgets/1');
+    expect(res.status).toBe(201);
+    expect(state.mutations).toBe(1);
+  });
+
+  it('RA-REV-F7-error a thrown error is rechecked: an advanced fence replaces the error body', async () => {
+    state.manifests = [enabled({}, { enabled_operations: ['backend:GET /api/v1/widgets/fail'] })];
+    expect((await request(installed.getHttpServer()).get('/api/v1/widgets/fail')).status).toBe(500);
+    state.advanceDuringHandler = true;
+    expectDenied(await request(installed.getHttpServer()).get('/api/v1/widgets/fail'));
   });
 
   it('caller-supplied selectors cannot admit a disabled operation', async () => {

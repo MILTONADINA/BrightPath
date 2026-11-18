@@ -13,6 +13,7 @@ import {
   closedShapeFindings,
   deploymentTargetFindings,
   ed25519PublicKey,
+  hasDuplicateJsonKeys,
   isDigest,
   isIdentifier,
   isPlainObject,
@@ -43,7 +44,7 @@ const ARTIFACT_KEYS = [
 const PROFILE_KEYS = [
   'schema', 'profile_manifest_id', 'artifact_manifest_digest', 'predecessor_digest',
   'sequence', 'effective_from', 'effective_to', 'target', 'cohort', 'enabled_operations',
-  'dependencies', 'evidence_digests', 'abort_signals', 'recovery_id',
+  'stream_bounds', 'dependencies', 'evidence_digests', 'abort_signals', 'recovery_id',
 ] as const;
 
 /** Compiled schema digests the boot policy must bind (RELEASE-AUTH-AC-002). */
@@ -53,6 +54,14 @@ export const ARTIFACT_MANIFEST_SCHEMA_DIGEST = sha256Digest(
 export const PROFILE_MANIFEST_SCHEMA_DIGEST = sha256Digest(
   canonicalJson({ schema: PROFILE_MANIFEST_SCHEMA, envelope: ENVELOPE_KEYS, body: PROFILE_KEYS, signature: SIGNATURE_KEYS }),
 );
+
+/** The checks each admission actually runs (receipts record nothing else). */
+const ARTIFACT_CHECKS = ['SCHEMA', 'TARGET', 'CATALOGUE_DIGEST', 'PROVENANCE', 'CLIENT_CONTRACTS', 'MEMBERS', 'SIGNATURES', 'QUORUM'] as const;
+const PROFILE_CHECKS = [
+  'SCHEMA', 'TARGET', 'ARTIFACT_ADMITTED', 'SEQUENCE', 'PREDECESSOR', 'WINDOW', 'COHORT',
+  'OPERATIONS', 'STREAM_BOUNDS', 'DEPENDENCIES', 'EVIDENCE', 'ABORT_SIGNALS', 'SIGNATURES', 'QUORUM',
+] as const;
+export const PROFILE_BODY_KEYS: readonly string[] = PROFILE_KEYS;
 
 export interface AdmissionContext {
   policy: BootPolicy;
@@ -98,7 +107,7 @@ export function admitArtifactManifest(
   ) {
     f.push('MEMBERS_INVALID');
   }
-  return finish('ARTIFACT', 'ADMIT_ARTIFACT', env, f, ctx, null, null);
+  return finish('ARTIFACT', 'ADMIT_ARTIFACT', env, f, ctx, null, null, ARTIFACT_CHECKS);
 }
 
 export function admitProfileManifest(
@@ -115,17 +124,18 @@ export function admitProfileManifest(
   if (f.length === 0 && !sameTarget(b.target, ctx.target)) f.push('WRONG_TARGET');
   if (!admittedArtifactDigests.has(b.artifact_manifest_digest)) f.push('ARTIFACT_NOT_ADMITTED');
   f.push(...sequenceFindings(b, prior), ...windowFindings(b, ctx.now), ...cohortFindings(b.cohort));
-  f.push(...operationFindings(b, ctx.catalogue_ids));
+  f.push(...operationFindings(b, ctx.catalogue_ids), ...streamBoundFindings(b));
   if (!isStringArray(b.evidence_digests) || b.evidence_digests.some((d) => !isDigest(d))) {
     f.push('EVIDENCE_DIGESTS_INVALID');
   }
   if (!isStringArray(b.abort_signals)) f.push('ABORT_SIGNALS_INVALID');
-  return finish('PROFILE', 'ADMIT_PROFILE', env, f, ctx, b.artifact_manifest_digest, b.sequence);
+  return finish('PROFILE', 'ADMIT_PROFILE', env, f, ctx, b.artifact_manifest_digest, b.sequence, PROFILE_CHECKS);
 }
 
-type Envelope = { ok: true; body: Record<string, unknown>; signatures: unknown[] } | { ok: false; findings: string[] };
+export type Envelope = { ok: true; body: Record<string, unknown>; signatures: unknown[] } | { ok: false; findings: string[] };
 
-function parseEnvelope(bytes: string, bodyKeys: readonly string[], schema: string): Envelope {
+export function parseEnvelope(bytes: string, bodyKeys: readonly string[], schema: string): Envelope {
+  if (hasDuplicateJsonKeys(bytes)) return { ok: false, findings: ['MANIFEST_DUPLICATE_KEY'] };
   let parsed: unknown;
   try {
     parsed = JSON.parse(bytes);
@@ -190,7 +200,7 @@ function operationFindings(b: ProfileManifestBody, catalogue: ReadonlySet<string
   return f;
 }
 
-function quorumFindings(
+export function quorumFindings(
   action: QuorumAction,
   schema: string,
   body: Record<string, unknown>,
@@ -200,6 +210,9 @@ function quorumFindings(
   const rule = policy.quorum[action];
   const payload = signingPayload(schema, body);
   const signers = new Set<string>();
+  // Review F6: the threshold counts distinct signer identities (public key
+  // material), so one key listed under two ids can never count twice.
+  const identities = new Set<string>();
   const findings: string[] = [];
   for (const [i, sig] of signatures.entries()) {
     if (closedShapeFindings(sig, SIGNATURE_KEYS, `sig${i}`).length > 0) {
@@ -212,11 +225,14 @@ function quorumFindings(
     else if (key.revoked) findings.push(`SIGNER_REVOKED:${s.key_id}`);
     else if (!key.roles.includes(rule.role)) findings.push(`SIGNER_UNAUTHORIZED:${s.key_id}`);
     else if (s.algorithm !== key.algorithm) findings.push(`SIGNATURE_ALGORITHM_MISMATCH:${s.key_id}`);
-    else if (signers.has(s.key_id)) findings.push(`SIGNER_DUPLICATE:${s.key_id}`);
+    else if (signers.has(s.key_id) || identities.has(key.public_key)) findings.push(`SIGNER_DUPLICATE:${s.key_id}`);
     else {
       const pub = ed25519PublicKey(key.public_key);
       if (!pub || !verifyEd25519(pub, payload, s.signature)) findings.push(`SIGNATURE_INVALID:${s.key_id}`);
-      else signers.add(s.key_id);
+      else {
+        signers.add(s.key_id);
+        identities.add(key.public_key);
+      }
     }
   }
   if (signers.size < rule.threshold) findings.push('QUORUM_INSUFFICIENT');
@@ -231,6 +247,7 @@ function finish<B>(
   ctx: AdmissionContext,
   artifactDigest: string | null,
   sequence: number | null,
+  checks: readonly string[],
 ): AdmissionVerdict<B> {
   const schema = env.body.schema as string;
   const quorum = quorumFindings(action, schema, env.body, env.signatures, ctx.policy);
@@ -243,7 +260,7 @@ function finish<B>(
     artifact_manifest_digest: artifactDigest,
     sequence,
     signer_key_ids: Object.freeze(quorum.signers),
-    checks: Object.freeze(['SCHEMA', 'TARGET', 'CATALOGUE', 'DEPENDENCIES', 'SEQUENCE', 'WINDOW', 'QUORUM']),
+    checks: Object.freeze([...checks]),
     admitted_at: ctx.now.toISOString(),
   };
   const receipt: AdmissionReceipt = Object.freeze({
@@ -251,4 +268,36 @@ function finish<B>(
     receipt_digest: sha256Digest(canonicalJson(unsigned)),
   });
   return { ok: true, body: env.body as unknown as B, receipt };
+}
+
+function streamBoundFindings(b: ProfileManifestBody): string[] {
+  if (!isPlainObject(b.stream_bounds)) return ['STREAM_BOUNDS_INVALID'];
+  const f: string[] = [];
+  const enabled = new Set(isStringArray(b.enabled_operations) ? b.enabled_operations : []);
+  for (const [op, bound] of Object.entries(b.stream_bounds)) {
+    if (!enabled.has(op)) f.push(`STREAM_BOUND_OPERATION_NOT_ENABLED:${op}`);
+    const ok =
+      closedShapeFindings(bound, ['max_bytes', 'chunk_bytes'], 'bound').length === 0 &&
+      Number.isInteger(bound.max_bytes) && Number.isInteger(bound.chunk_bytes) &&
+      bound.chunk_bytes >= 1 && bound.chunk_bytes <= bound.max_bytes;
+    if (!ok) f.push(`STREAM_BOUND_INVALID:${op}`);
+  }
+  return f;
+}
+
+/**
+ * ADR-007 section 7 / review F3: a stored profile manifest is re-verified at
+ * selection against the CURRENT boot policy: its bytes must still parse, hash
+ * to the stored digest and carry a quorum of currently trusted keys. A rotated
+ * or revoked key, or a database row whose bytes were altered, stops serving.
+ */
+export function storedProfileStillTrusted(
+  bytes: string,
+  expectedDigest: string,
+  policy: BootPolicy,
+): ProfileManifestBody | null {
+  const env = parseEnvelope(bytes, PROFILE_KEYS, PROFILE_MANIFEST_SCHEMA);
+  if (!env.ok || manifestDigest(env.body) !== expectedDigest) return null;
+  const quorum = quorumFindings('ADMIT_PROFILE', PROFILE_MANIFEST_SCHEMA, env.body, env.signatures, policy);
+  return quorum.findings.length === 0 ? (env.body as unknown as ProfileManifestBody) : null;
 }

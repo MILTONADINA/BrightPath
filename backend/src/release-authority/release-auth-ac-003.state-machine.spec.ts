@@ -15,6 +15,8 @@ import {
 } from '../release-activation/release-activation-states';
 import type { PrismaService } from '../prisma/prisma.service';
 import { ReleaseAuthorityStore } from './release-authority-store.service';
+import { requiresOwnerReceipt } from './owner-receipt.helper';
+import { ownerReceipt, testPolicy, testSigner } from './testing/release-authority.fixtures';
 import {
   decideTransition,
   transitionIdempotencyKey,
@@ -24,13 +26,26 @@ import {
 const T = 'self-hosted:test-instance-1:local-test';
 const M = `sha256:${'b'.repeat(64)}`;
 
-function fakePrisma(state: ReleaseActivationState, opts: { cohort?: string | null; failCommit?: Error; concurrentWinner?: boolean } = {}) {
+const owner = testSigner('owner-1');
+const stranger = testSigner('stranger-1');
+const POLICY = testPolicy([{ signer: owner, roles: ['ARTIFACT_SIGNER', 'PROFILE_SIGNER', 'OWNER_APPROVER'] }]);
+
+type FakeOpts = {
+  cohort?: string | null; failCommit?: Error; concurrentWinner?: boolean;
+  dbNow?: Date; sequence?: bigint; maxEnabled?: bigint;
+};
+function fakePrisma(state: ReleaseActivationState, opts: FakeOpts = {}) {
   const db = {
     activation: { manifest_digest: M, target_key: T, cohort_id: opts.cohort ?? null, state, row_version: 1, last_audit_id: 'a0' },
-    fence: { target_key: T, generation: 0n, last_transition_at: new Date('2026-06-01T00:00:00Z') },
+    fence: { target_key: T, generation: 0n, last_transition_at: new Date('2026-06-01T00:00:00Z'), max_enabled_sequence: opts.maxEnabled ?? 0n },
     audit: [] as Record<string, unknown>[],
   };
   const tx = {
+    // The authoritative (database) clock.
+    $queryRaw: async () => [{ now: opts.dbNow ?? new Date('2026-06-02T00:00:00Z') }],
+    release_authority_manifests: {
+      findUnique: async () => ({ manifest_digest: M, sequence: opts.sequence ?? 1n }),
+    },
     release_authority_activations: {
       findUnique: async () => ({ ...db.activation }),
       updateMany: async ({ where, data }: { where: { state: string; row_version: number }; data: { state: ReleaseActivationState; last_audit_id: string } }) => {
@@ -43,7 +58,7 @@ function fakePrisma(state: ReleaseActivationState, opts: { cohort?: string | nul
     },
     release_authority_fences: {
       findUnique: async () => ({ ...db.fence }),
-      updateMany: async ({ where, data }: { where: { generation: bigint }; data: { generation: bigint; last_transition_at: Date } }) => {
+      updateMany: async ({ where, data }: { where: { generation: bigint }; data: { generation: bigint; last_transition_at: Date; max_enabled_sequence: bigint } }) => {
         if (db.fence.generation !== where.generation) return { count: 0 };
         Object.assign(db.fence, data);
         return { count: 1 };
@@ -84,9 +99,12 @@ const request = (from: ReleaseActivationState, to: ReleaseActivationState, extra
   intent_id: `intent-${from}-${to}`,
   request_id: 'req-1',
   actor_ref: 'owner',
-  now: new Date('2026-06-02T00:00:00Z'),
+  owner_receipt: requiresOwnerReceipt(from, to)
+    ? ownerReceipt(owner, { target_key: T, manifest_digest: M, from, to, intent_id: extra.intent_id ?? `intent-${from}-${to}` })
+    : null,
   ...extra,
 });
+const transition = (store: ReleaseAuthorityStore, req: TransitionRequest) => store.transition(req, POLICY);
 
 describe('RELEASE-AUTH-AC-003 exact state machine', () => {
   const pairs = RELEASE_ACTIVATION_STATES.flatMap((from) => RELEASE_ACTIVATION_STATES.map((to) => [from, to] as const));
@@ -94,7 +112,7 @@ describe('RELEASE-AUTH-AC-003 exact state machine', () => {
   it.each(pairs)('%s -> %s commits only when it is an ADR-007 edge', async (from, to) => {
     const { store, db } = fakePrisma(from);
     const allowed = (RELEASE_ACTIVATION_EDGES[from] as readonly string[]).includes(to);
-    const outcome = await store.transition(request(from, to));
+    const outcome = await transition(store, request(from, to));
     if (allowed) {
       expect(outcome).toEqual(expect.objectContaining({ outcome: 'COMMITTED', state: to, generation: 1n }));
       expect(db.fence.generation).toBe(1n);
@@ -115,31 +133,31 @@ describe('RELEASE-AUTH-AC-003 exact state machine', () => {
 
   it('a cohort manifest cannot become the ENABLED baseline', async () => {
     const { store } = fakePrisma('STAGED', { cohort: 'pilot' });
-    expect(await store.transition(request('STAGED', 'ENABLED'))).toEqual({ outcome: 'REFUSED', code: 'COHORT_CANNOT_BE_BASELINE' });
+    expect(await transition(store, request('STAGED', 'ENABLED'))).toEqual({ outcome: 'REFUSED', code: 'COHORT_CANNOT_BE_BASELINE' });
   });
 
   it('a stale expected row_version is a CAS conflict and changes nothing', async () => {
     const { store, db } = fakePrisma('DISABLED');
-    expect(await store.transition(request('DISABLED', 'STAGED', { expected_row_version: 7 }))).toEqual({ outcome: 'REFUSED', code: 'CAS_CONFLICT' });
+    expect(await transition(store, request('DISABLED', 'STAGED', { expected_row_version: 7 }))).toEqual({ outcome: 'REFUSED', code: 'CAS_CONFLICT' });
     expect(db.audit).toHaveLength(0);
   });
 
   it('a concurrent winner between read and write is a CAS conflict and the loser rolls back', async () => {
     const { store, db } = fakePrisma('DISABLED', { concurrentWinner: true });
-    expect(await store.transition(request('DISABLED', 'STAGED'))).toEqual({ outcome: 'REFUSED', code: 'CAS_CONFLICT' });
+    expect(await transition(store, request('DISABLED', 'STAGED'))).toEqual({ outcome: 'REFUSED', code: 'CAS_CONFLICT' });
     expect(db.audit).toHaveLength(0);
     expect(db.fence.generation).toBe(0n);
   });
 
   it('a clock earlier than the last committed transition is refused', async () => {
-    const { store } = fakePrisma('DISABLED');
-    expect(await store.transition(request('DISABLED', 'STAGED', { now: new Date('2026-05-01T00:00:00Z') }))).toEqual({ outcome: 'REFUSED', code: 'CLOCK_ROLLBACK' });
+    const { store } = fakePrisma('DISABLED', { dbNow: new Date('2026-05-01T00:00:00Z') });
+    expect(await transition(store, request('DISABLED', 'STAGED'))).toEqual({ outcome: 'REFUSED', code: 'CLOCK_ROLLBACK' });
   });
 
   it('a lost response replays by intent with the same effect identity, never a second commit', async () => {
     const { store, db } = fakePrisma('DISABLED');
-    const first = await store.transition(request('DISABLED', 'STAGED'));
-    const retry = await store.transition(request('DISABLED', 'STAGED', { request_id: 'req-2' }));
+    const first = await transition(store, request('DISABLED', 'STAGED'));
+    const retry = await transition(store, request('DISABLED', 'STAGED', { request_id: 'req-2' }));
     expect(retry).toEqual({ ...first, outcome: 'REPLAYED' });
     expect(db.audit).toHaveLength(1);
     expect(db.fence.generation).toBe(1n);
@@ -147,26 +165,26 @@ describe('RELEASE-AUTH-AC-003 exact state machine', () => {
 
   it('reusing an intent for a different request is an intent conflict', async () => {
     const { store } = fakePrisma('DISABLED');
-    await store.transition(request('DISABLED', 'STAGED', { intent_id: 'shared' }));
-    expect(await store.transition(request('STAGED', 'ENABLED', { intent_id: 'shared', expected_row_version: 2 }))).toEqual({ outcome: 'REFUSED', code: 'INTENT_CONFLICT' });
+    await transition(store, request('DISABLED', 'STAGED', { intent_id: 'shared' }));
+    expect(await transition(store, request('STAGED', 'ENABLED', { intent_id: 'shared', expected_row_version: 2 }))).toEqual({ outcome: 'REFUSED', code: 'INTENT_CONFLICT' });
   });
 
   it('a database error before commit is UNAVAILABLE and invents no effect identity', async () => {
     const preCommit = new Prisma.PrismaClientKnownRequestError('down', { code: 'P1001', clientVersion: 'test' });
     const { store, db } = fakePrisma('DISABLED', { failCommit: preCommit });
-    expect(await store.transition(request('DISABLED', 'STAGED'))).toEqual({ outcome: 'UNAVAILABLE' });
+    expect(await transition(store, request('DISABLED', 'STAGED'))).toEqual({ outcome: 'UNAVAILABLE' });
     expect(db.audit).toHaveLength(0);
   });
 
   it('an unclassifiable failure with no visible commit is INDETERMINATE and names the intent', async () => {
     const { store } = fakePrisma('DISABLED', { failCommit: new Error('connection reset during COMMIT') });
-    expect(await store.transition(request('DISABLED', 'STAGED'))).toEqual({ outcome: 'INDETERMINATE', intent_id: 'intent-DISABLED-STAGED' });
+    expect(await transition(store, request('DISABLED', 'STAGED'))).toEqual({ outcome: 'INDETERMINATE', intent_id: 'intent-DISABLED-STAGED' });
   });
 
   it('identifier namespaces stay disjoint: the idempotency key is none of intent/request/effect', async () => {
     const { store } = fakePrisma('DISABLED');
     const req = request('DISABLED', 'STAGED');
-    const outcome = await store.transition(req);
+    const outcome = await transition(store, req);
     const key = transitionIdempotencyKey(req);
     expect([req.intent_id, req.request_id, 'effect_id' in outcome ? outcome.effect_id : '']).not.toContain(key);
     expect(transitionIdempotencyKey({ ...req, actor_ref: 'someone-else' })).not.toBe(key);
@@ -184,5 +202,78 @@ describe('RELEASE-AUTH-AC-003 exact state machine', () => {
       const listed = [...line![1].matchAll(/'([A-Z]+)'/g)].map((m) => m[1]).sort();
       expect(listed).toEqual([...tos].sort());
     }
+  });
+});
+
+describe('RA-REV-F4 widening needs a verified owner receipt; actor_ref never authorizes', () => {
+  const widening = [['DISABLED', 'STAGED'], ['STAGED', 'ENABLED'], ['SUSPENDED', 'ENABLED']] as const;
+
+  it.each(widening)('RA-REV-F4-missing %s -> %s without a receipt is refused and writes nothing', async (from, to) => {
+    const { store, db } = fakePrisma(from);
+    expect(await transition(store, request(from, to, { owner_receipt: null, actor_ref: 'owner' }))).toEqual({ outcome: 'REFUSED', code: 'OWNER_RECEIPT_REQUIRED' });
+    expect(db.audit).toHaveLength(0);
+    expect(db.fence.generation).toBe(0n);
+  });
+
+  it.each(widening)('RA-REV-F4-forged %s -> %s with a receipt from a key outside the boot policy is refused', async (from, to) => {
+    const { store } = fakePrisma(from);
+    const forged = ownerReceipt(stranger, { target_key: T, manifest_digest: M, from, to, intent_id: `intent-${from}-${to}` });
+    expect(await transition(store, request(from, to, { owner_receipt: forged }))).toEqual({ outcome: 'REFUSED', code: 'OWNER_RECEIPT_REQUIRED' });
+  });
+
+  it('RA-REV-F4-binding a receipt for another edge, manifest, intent or an expired window is refused', async () => {
+    const base = { target_key: T, manifest_digest: M, from: 'STAGED', to: 'ENABLED', intent_id: 'intent-STAGED-ENABLED' };
+    const bad = [
+      ownerReceipt(owner, { ...base, from: 'DISABLED', to: 'STAGED' }),
+      ownerReceipt(owner, { ...base, manifest_digest: `sha256:${'c'.repeat(64)}` }),
+      ownerReceipt(owner, { ...base, intent_id: 'other' }),
+      ownerReceipt(owner, base, { issued_at: '2026-01-01T00:00:00.000Z', expires_at: '2026-02-01T00:00:00.000Z' }),
+      ownerReceipt(owner, { ...base, action: 'ANTI_ROLLBACK' }),
+    ];
+    for (const receipt of bad) {
+      const { store } = fakePrisma('STAGED');
+      expect(await transition(store, request('STAGED', 'ENABLED', { owner_receipt: receipt }))).toEqual({ outcome: 'REFUSED', code: 'OWNER_RECEIPT_REQUIRED' });
+    }
+  });
+
+  it('RA-REV-F4-narrow disable, suspend and terminalize need no receipt', async () => {
+    for (const [from, to] of [['STAGED', 'DISABLED'], ['ENABLED', 'SUSPENDED'], ['ENABLED', 'REVOKED']] as const) {
+      const { store, db } = fakePrisma(from);
+      expect((await transition(store, request(from, to, { owner_receipt: null }))).outcome).toBe('COMMITTED');
+      expect(db.audit[0].owner_receipt_digest).toBeNull();
+    }
+  });
+
+  it('RA-REV-F4-nopolicy without a verified boot policy nothing widens', async () => {
+    const { store } = fakePrisma('STAGED');
+    expect(await store.transition(request('STAGED', 'ENABLED'), null)).toEqual({ outcome: 'REFUSED', code: 'OWNER_RECEIPT_REQUIRED' });
+  });
+
+  it('RA-REV-F4-audit a committed widening records the receipt digest', async () => {
+    const { store, db } = fakePrisma('STAGED');
+    expect((await transition(store, request('STAGED', 'ENABLED'))).outcome).toBe('COMMITTED');
+    expect(db.audit[0].owner_receipt_digest).toMatch(/^sha256:[0-9a-f]{64}$/);
+  });
+});
+
+describe('RA-REV-F5 anti-rollback from durable state', () => {
+  it('RA-REV-F5-lower enabling a sequence below the highest ever enabled is refused without approval', async () => {
+    const { store, db } = fakePrisma('STAGED', { sequence: 4n, maxEnabled: 5n });
+    expect(await transition(store, request('STAGED', 'ENABLED'))).toEqual({ outcome: 'REFUSED', code: 'SEQUENCE_ROLLBACK' });
+    expect(db.fence.max_enabled_sequence).toBe(5n);
+  });
+
+  it('RA-REV-F5-approved a signed ANTI_ROLLBACK receipt permits it and the maximum never decreases', async () => {
+    const { store, db } = fakePrisma('STAGED', { sequence: 4n, maxEnabled: 5n });
+    const approval = ownerReceipt(owner, { action: 'ANTI_ROLLBACK', target_key: T, manifest_digest: M, from: 'STAGED', to: 'ENABLED', intent_id: 'intent-STAGED-ENABLED' });
+    expect((await transition(store, request('STAGED', 'ENABLED', { anti_rollback_receipt: approval }))).outcome).toBe('COMMITTED');
+    expect(db.fence.max_enabled_sequence).toBe(5n);
+    expect(db.audit[0].anti_rollback_approved).toBe(true);
+  });
+
+  it('RA-REV-F5-raise enabling a higher sequence raises the durable maximum', async () => {
+    const { store, db } = fakePrisma('STAGED', { sequence: 7n, maxEnabled: 5n });
+    expect((await transition(store, request('STAGED', 'ENABLED'))).outcome).toBe('COMMITTED');
+    expect(db.fence.max_enabled_sequence).toBe(7n);
   });
 });

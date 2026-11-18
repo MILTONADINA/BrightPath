@@ -23,8 +23,12 @@ export interface TransitionRequest {
   intent_id: string;
   /** Per-attempt transport identity; never a replay key. */
   request_id: string;
+  /** Audit attribution only; never an authorization (review F4). */
   actor_ref: string;
-  now: Date;
+  /** Signed WIDEN owner receipt; required for widening edges. */
+  owner_receipt?: string | null;
+  /** Signed ANTI_ROLLBACK owner receipt; required to enable a lower sequence. */
+  anti_rollback_receipt?: string | null;
 }
 
 export type TransitionRefusal =
@@ -35,7 +39,9 @@ export type TransitionRefusal =
   | 'CAS_CONFLICT'
   | 'FENCE_MISSING'
   | 'CLOCK_ROLLBACK'
-  | 'INTENT_CONFLICT';
+  | 'INTENT_CONFLICT'
+  | 'OWNER_RECEIPT_REQUIRED'
+  | 'SEQUENCE_ROLLBACK';
 
 export type TransitionOutcome =
   | { outcome: 'COMMITTED' | 'REPLAYED'; state: ReleaseActivationState; generation: bigint; effect_id: string }

@@ -85,7 +85,7 @@ describe('RELEASE-AUTH-AC-004 server-owned cohort resolution', () => {
   const SCHOOL_1 = '70000000-0000-4000-8000-000000000001';
   const SCHOOL_2 = '70000000-0000-4000-8000-000000000002';
   const a = (over: Partial<CohortAssignment>): CohortAssignment => ({
-    tenant_id: TENANT_A, school_id: null, cohort_id: 'pilot', revision: 2, effective_from: FROM, effective_to: TO, ...over,
+    tenant_id: TENANT_A, school_id: null, cohort_id: 'pilot', revision: 2, generation: 1, effective_from: FROM, effective_to: TO, ...over,
   });
 
   it('tenant switching recomputes the cohort: the former tenant cohort does not follow', () => {
@@ -103,6 +103,16 @@ describe('RELEASE-AUTH-AC-004 server-owned cohort resolution', () => {
   it('an expired assignment is stale membership and does not apply; conflicting current ones are AMBIGUOUS', () => {
     expect(resolveCohort([a({ effective_to: NOW })], { tenant_id: TENANT_A, school_id: null }, NOW)).toEqual({ kind: 'RESOLVED', assignment: null });
     expect(resolveCohort([a({}), a({ revision: 3 })], { tenant_id: TENANT_A, school_id: null }, NOW)).toEqual({ kind: 'AMBIGUOUS' });
+  });
+
+  it('RA-REV-F9-versioned only the newest assignment row per scope is current; a NULL row unassigns', () => {
+    const scope = { tenant_id: TENANT_A, school_id: null };
+    expect(resolveCohort([a({ generation: 1 }), a({ generation: 2, revision: 3 })], scope, NOW)).toEqual({ kind: 'RESOLVED', assignment: { cohort_id: 'pilot', revision: 3 } });
+    expect(resolveCohort([a({ generation: 1 }), a({ generation: 2, cohort_id: null })], scope, NOW)).toEqual({ kind: 'RESOLVED', assignment: null });
+    // A newer school-level unassignment falls back to the tenant-wide assignment.
+    const school = { tenant_id: TENANT_A, school_id: SCHOOL_1 };
+    expect(resolveCohort([a({ generation: 1 }), a({ school_id: SCHOOL_1, cohort_id: 'x', generation: 2 }), a({ school_id: SCHOOL_1, cohort_id: null, generation: 3 })], school, NOW))
+      .toEqual({ kind: 'RESOLVED', assignment: { cohort_id: 'pilot', revision: 2 } });
   });
 
   it('caller-supplied selectors (headers, query, token claims, body) cannot change the ingress context', () => {

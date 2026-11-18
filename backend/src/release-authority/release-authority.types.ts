@@ -36,8 +36,12 @@ export const RELEASE_AUTHORITY_CONTROL_PLANE_OPERATIONS = [
   'backend:GET /api/v1/health/detailed',
 ] as const;
 
-export type SignerRole = 'ARTIFACT_SIGNER' | 'PROFILE_SIGNER' | 'RECOVERY_ROOT';
-export type QuorumAction = 'ADMIT_ARTIFACT' | 'ADMIT_PROFILE';
+/**
+ * OWNER_APPROVER signs owner receipts (OWNER-RELEASE-001 items 3 and 8):
+ * re-enable, recovery, anti-rollback and any widening of authority.
+ */
+export type SignerRole = 'ARTIFACT_SIGNER' | 'PROFILE_SIGNER' | 'OWNER_APPROVER' | 'RECOVERY_ROOT';
+export type QuorumAction = 'ADMIT_ARTIFACT' | 'ADMIT_PROFILE' | 'APPROVE_WIDENING';
 
 export interface BootPolicyKey {
   key_id: string;
@@ -90,6 +94,8 @@ export interface ProfileManifestBody {
   target: DeploymentTarget;
   cohort: { cohort_id: string; revision: number } | null;
   enabled_operations: string[];
+  /** Declared byte bounds for operations that stream or own the raw response. */
+  stream_bounds: Record<string, { max_bytes: number; chunk_bytes: number }>;
   dependencies: Record<string, string[]>;
   evidence_digests: string[];
   abort_signals: string[];
@@ -123,6 +129,12 @@ export interface SelectableManifest {
   effective_from: Date;
   effective_to: Date;
   enabled_operations: readonly string[];
+  sequence: number;
+  policy_digest: string;
+  artifact_manifest_digest: string;
+  manifest_bytes: string;
+  /** Set only from verified manifest bytes (release-authority-trust.helper). */
+  stream_bounds?: Readonly<Record<string, { max_bytes: number; chunk_bytes: number }>>;
 }
 
 /** Durable snapshot read fresh on every protected boundary (no positive cache). */
@@ -130,6 +142,8 @@ export interface ReleaseAuthoritySnapshot {
   target_key: string;
   generation: bigint;
   manifests: SelectableManifest[];
+  /** Database (authoritative) clock at the snapshot. */
+  now: Date;
 }
 
 export function deploymentTargetKey(target: DeploymentTarget): string {

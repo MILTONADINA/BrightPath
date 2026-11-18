@@ -8,6 +8,7 @@ import {
   uninstalledBootSource,
 } from './release-authority-gate.helper';
 import { ReleaseAuthorityGate } from './release-authority-gate.service';
+import { ReleaseAuthorityAdmissionStore } from './release-authority-admission.service';
 import { ReleaseAuthorityStore } from './release-authority-store.service';
 
 /**
@@ -21,12 +22,13 @@ import { ReleaseAuthorityStore } from './release-authority-store.service';
   imports: [PrismaModule],
   providers: [
     ReleaseAuthorityStore,
+    ReleaseAuthorityAdmissionStore,
     { provide: RELEASE_AUTHORITY_BOOT, useFactory: () => uninstalledBootSource() },
     ReleaseAuthorityGate,
     { provide: RELEASE_AUTHORITY_GATE, useExisting: ReleaseAuthorityGate },
     ReleaseAuthorityFenceInterceptor,
     { provide: APP_INTERCEPTOR, useExisting: ReleaseAuthorityFenceInterceptor },
   ],
-  exports: [RELEASE_AUTHORITY_GATE, ReleaseAuthorityGate, ReleaseAuthorityStore],
+  exports: [RELEASE_AUTHORITY_GATE, ReleaseAuthorityGate, ReleaseAuthorityStore, ReleaseAuthorityAdmissionStore],
 })
 export class ReleaseAuthorityModule {}

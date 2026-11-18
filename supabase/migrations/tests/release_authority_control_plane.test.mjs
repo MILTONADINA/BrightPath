@@ -38,9 +38,16 @@ async function freshDb() {
   const file = (await readdir(migrationsDir)).find((n) => /^\d{14}_release_authority_control_plane\.sql$/.test(n));
   await db.exec(await readFile(join(migrationsDir, file), 'utf8'));
   await db.exec(`
+    BEGIN;
     INSERT INTO public.release_authority_manifests
       (manifest_digest, kind, target_key, manifest_bytes, receipt, receipt_digest, policy_digest)
     VALUES ('${ARTIFACT}', 'ARTIFACT', '${TARGET}', '{}', '{}', '${D('1')}', '${D('9')}');
+    INSERT INTO public.release_authority_audit
+      (target_key, manifest_digest, action, from_state, to_state, intent_id, idempotency_key,
+       request_id, effect_id, generation, actor_ref, request_digest)
+    VALUES ('${TARGET}', '${ARTIFACT}', 'ADMIT_ARTIFACT', NULL, 'ADMITTED', 'admit-artifact', 'idem-admit-artifact',
+       'req-0', gen_random_uuid(), 0, 'owner', '${D('2')}');
+    COMMIT;
     INSERT INTO public.release_authority_fences (target_key, generation, last_transition_at)
     VALUES ('${TARGET}', 0, '2026-06-01T00:00:00Z');
   `);
@@ -48,14 +55,15 @@ async function freshDb() {
 }
 
 let seq = 0;
-async function admitProfile(db, digest, { cohort = null } = {}) {
+async function admitProfile(db, digest, { cohort = null, sequence = null } = {}) {
   seq += 1;
+  const sq = sequence ?? seq;
   await db.exec(`
     BEGIN;
     INSERT INTO public.release_authority_manifests
       (manifest_digest, kind, target_key, artifact_manifest_digest, sequence, cohort_id, cohort_revision,
        effective_from, effective_to, enabled_operations, manifest_bytes, receipt, receipt_digest, policy_digest)
-    VALUES ('${digest}', 'PROFILE', '${TARGET}', '${ARTIFACT}', ${seq}, ${cohort ? `'${cohort}'` : 'NULL'},
+    VALUES ('${digest}', 'PROFILE', '${TARGET}', '${ARTIFACT}', ${sq}, ${cohort ? `'${cohort}'` : 'NULL'},
        ${cohort ? 1 : 'NULL'}, '2026-01-01Z', '2027-01-01Z', ARRAY['backend:GET /api/v1/widgets'],
        '{}', '{}', 'sha256:${String(seq).padStart(64, '0')}', '${D('9')}');
     INSERT INTO public.release_authority_audit
@@ -72,17 +80,26 @@ async function admitProfile(db, digest, { cohort = null } = {}) {
 }
 
 /** The store's transition: audit row, +1 fence, CAS update — one transaction. */
-async function transition(db, digest, from, to, rowVersion, intent, { at = '2026-06-02T00:00:00Z', bumpFence = true } = {}) {
+const WIDENING = (from, to) => to === 'ENABLED' || (from === 'DISABLED' && to === 'STAGED');
+async function transition(
+  db, digest, from, to, rowVersion, intent,
+  { at = '2026-06-02T00:00:00Z', bumpFence = true, receipt = WIDENING(from, to), antiRollback = false, raiseMax = true } = {},
+) {
+  // The store raises the target's max_enabled_sequence to the enabled manifest's sequence.
+  const maxSql = to === 'ENABLED' && raiseMax
+    ? `, max_enabled_sequence = GREATEST(max_enabled_sequence, (SELECT sequence FROM public.release_authority_manifests WHERE manifest_digest = '${digest}'))`
+    : '';
   try {
     await db.exec(`
       BEGIN;
       INSERT INTO public.release_authority_audit
         (target_key, manifest_digest, action, from_state, to_state, intent_id, idempotency_key,
-         request_id, effect_id, generation, actor_ref, request_digest)
+         request_id, effect_id, generation, actor_ref, request_digest, owner_receipt_digest, anti_rollback_approved)
       SELECT '${TARGET}', '${digest}', 'TRANSITION', '${from}', '${to}', '${intent}', 'idem-${intent}',
-         'req-${intent}', gen_random_uuid(), generation + ${bumpFence ? 1 : 0}, 'owner', '${D('3')}'
+         'req-${intent}', gen_random_uuid(), generation + ${bumpFence ? 1 : 0}, 'owner', '${D('3')}',
+         ${receipt ? `'${D('4')}'` : 'NULL'}, ${antiRollback}
       FROM public.release_authority_fences WHERE target_key = '${TARGET}';
-      ${bumpFence ? `UPDATE public.release_authority_fences SET generation = generation + 1, last_transition_at = '${at}' WHERE target_key = '${TARGET}';` : ''}
+      ${bumpFence ? `UPDATE public.release_authority_fences SET generation = generation + 1, last_transition_at = '${at}'${maxSql} WHERE target_key = '${TARGET}';` : ''}
       UPDATE public.release_authority_activations
         SET state = '${to}', row_version = row_version + 1,
             last_audit_id = (SELECT id FROM public.release_authority_audit WHERE intent_id = '${intent}')
@@ -217,4 +234,80 @@ test('INV-AUTHZ-042 browser roles have no authority on any release-authority tab
       await db.exec('RESET ROLE');
     }
   }
+});
+
+test('RA-REV-F4-DB a widening edge without an owner receipt digest cannot commit; narrowing needs none', async () => {
+  const db = await freshDb();
+  await admitProfile(db, D('f'));
+  await assert.rejects(transition(db, D('f'), 'DISABLED', 'STAGED', 1, 'w1', { receipt: false }), /widening_receipt/);
+  await transition(db, D('f'), 'DISABLED', 'STAGED', 1, 'w2');
+  await assert.rejects(transition(db, D('f'), 'STAGED', 'ENABLED', 2, 'w3', { receipt: false }), /widening_receipt/);
+  await transition(db, D('f'), 'STAGED', 'ENABLED', 2, 'w4');
+  assert.equal((await transition(db, D('f'), 'ENABLED', 'SUSPENDED', 3, 'w5', { receipt: false })).state, 'SUSPENDED');
+  await assert.rejects(transition(db, D('f'), 'SUSPENDED', 'ENABLED', 4, 'w6', { receipt: false }), /widening_receipt/);
+  assert.equal((await transition(db, D('f'), 'SUSPENDED', 'REVOKED', 4, 'w7', { receipt: false })).state, 'REVOKED');
+});
+
+test('RA-REV-F5-DB enabling a lower sequence than the highest ever enabled needs an anti-rollback approval', async () => {
+  const db = await freshDb();
+  await admitProfile(db, D('5'), { sequence: 50 });
+  await admitProfile(db, D('4'), { sequence: 40 });
+  for (const [d, i] of [[D('5'), 'n']]) {
+    await transition(db, d, 'DISABLED', 'STAGED', 1, `${i}1`);
+    await transition(db, d, 'STAGED', 'ENABLED', 2, `${i}2`);
+    await transition(db, d, 'ENABLED', 'SUPERSEDED', 3, `${i}3`);
+  }
+  await transition(db, D('4'), 'DISABLED', 'STAGED', 1, 'o1');
+  await assert.rejects(transition(db, D('4'), 'STAGED', 'ENABLED', 2, 'o2'), /sequence_rollback/);
+  // Lowering the durable maximum to fit is itself refused.
+  await assert.rejects(
+    db.exec(`UPDATE public.release_authority_fences SET generation = generation + 1, last_transition_at = now(), max_enabled_sequence = 40`),
+    /max_enabled_sequence_decreased/,
+  );
+  assert.equal((await transition(db, D('4'), 'STAGED', 'ENABLED', 2, 'o3', { antiRollback: true })).state, 'ENABLED');
+  const { rows } = await db.query(`SELECT max_enabled_sequence::int AS m FROM public.release_authority_fences`);
+  assert.equal(rows[0].m, 50);
+});
+
+test('RA-REV-F9-DB an unaudited manifest cannot commit; the fence steps once per transaction', async () => {
+  const db = await freshDb();
+  await assert.rejects(
+    db.exec(`INSERT INTO public.release_authority_manifests
+      (manifest_digest, kind, target_key, manifest_bytes, receipt, receipt_digest, policy_digest)
+      VALUES ('${D('7')}', 'ARTIFACT', '${TARGET}', '{}', '{}', '${D('8')}', '${D('9')}')`),
+    /admission_not_audited/,
+  );
+  await assert.rejects(
+    db.exec(`BEGIN;
+      UPDATE public.release_authority_fences SET generation = generation + 1, last_transition_at = now();
+      UPDATE public.release_authority_fences SET generation = generation + 1, last_transition_at = now();
+      COMMIT;`).catch(async (e) => { await db.exec('ROLLBACK'); throw e; }),
+    /one_step_per_transaction/,
+  );
+});
+
+test('RA-REV-F9-DB cohort assignments are append-only and versioned by a fence step', async () => {
+  const db = await freshDb();
+  const insert = (gen) => `INSERT INTO public.release_authority_cohort_assignments
+    (target_key, tenant_id, cohort_id, revision, generation, effective_from, effective_to)
+    VALUES ('${TARGET}', '${TENANT}', 'pilot', 1, ${gen}, '2026-01-01Z', '2027-01-01Z')`;
+  await assert.rejects(db.exec(insert(1)), /fence_not_committed/);
+  await db.exec(`BEGIN;
+    UPDATE public.release_authority_fences SET generation = generation + 1, last_transition_at = now();
+    ${insert(1)};
+    COMMIT;`);
+  await assert.rejects(db.exec(`UPDATE public.release_authority_cohort_assignments SET cohort_id = 'other'`), /append_only/);
+  await assert.rejects(db.exec(`DELETE FROM public.release_authority_cohort_assignments`), /append_only/);
+});
+
+test('RA-REV-F9-DB release-authority tables force RLS; service_role holds no DELETE or TRUNCATE', async () => {
+  const db = await freshDb();
+  const { rows } = await db.query(`SELECT relname, relforcerowsecurity AS f FROM pg_class WHERE relname LIKE 'release_authority_%' AND relkind = 'r' ORDER BY 1`);
+  assert.equal(rows.length, 5);
+  for (const r of rows) assert.equal(r.f, true, r.relname);
+  const grants = await db.query(`SELECT table_name, privilege_type FROM information_schema.role_table_grants
+    WHERE grantee = 'service_role' AND table_name LIKE 'release_authority_%'`);
+  const bad = grants.rows.filter((g) => ['DELETE', 'TRUNCATE'].includes(g.privilege_type)
+    || (g.privilege_type === 'UPDATE' && !/fences|activations/.test(g.table_name)));
+  assert.deepEqual(bad, []);
 });

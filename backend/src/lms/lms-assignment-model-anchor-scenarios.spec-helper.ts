@@ -16,6 +16,7 @@ import {
   nextLmsFileObjectState,
 } from './lms-assignment-file-reservation.helper';
 import type { LmsSubmitView } from './lms-attempt-view.helper';
+import { committedSubmitView } from './lms-attempt-commit.helper';
 import {
   buildFakePrisma,
   FakeTable,
@@ -166,7 +167,8 @@ export type LmsLearnerPortFactory = (s: LmsLearnerServices) => LmsLearnerPort;
 
 const directPort: LmsLearnerPortFactory = (s) => ({
   createDraft: (u, a, b, k) => s.lifecycle.createDraft(u, a, b, k),
-  submit: (u, a, b, k) => s.submit.submit(u, a, b, k),
+  submit: (u, a, b, k) =>
+    s.submit.submit(u, a, b, k).then(committedSubmitView),
   withdraw: (u, a, id, b, k) => s.withdraw.withdraw(u, a, id, b, k),
 });
 

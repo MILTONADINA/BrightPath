@@ -101,11 +101,37 @@ describe('FR-006 explicit outcome states (feature 64 contract, unimplemented aft
   });
 
   it('a lost commit answer is INDETERMINATE, never submitted', async () => {
-    const { tables, service } = setup();
-    tables.audit_logs.create.mockRejectedValueOnce(new Error('connection lost'));
+    // Setup targets the post-commit boundary (RELEASE-AUTH-AC-010): the transaction body
+    // finishes and its writes stand, then the commit answer is lost. A failure inside the
+    // body (e.g. the audit write) is pre-commit, rolls back and stays an error (see above).
+    const { prisma, tables } = buildFakePrisma();
+    seedPublishedAssignment(tables, {});
+    const service = new LmsAttemptSubmitService(prisma as never);
+    const commit = prisma.$transaction.getMockImplementation()!;
+    prisma.$transaction.mockImplementationOnce(async (fn: (tx: unknown) => Promise<unknown>) => {
+      await commit(fn);
+      throw new Error('connection lost');
+    });
     const out = await service
       .submit(LEARNER, ASSIGNMENT, { intent_id: INTENT, text: 'x' } as never, 'idem-1')
       .catch((e: unknown) => ({ thrown: e }));
     expect(out).toMatchObject({ attempt: { state: 'INDETERMINATE' } });
+  });
+
+  it('a retry after an INDETERMINATE answer converges on the one committed attempt', async () => {
+    const { prisma, tables } = buildFakePrisma();
+    seedPublishedAssignment(tables, {});
+    const service = new LmsAttemptSubmitService(prisma as never);
+    const commit = prisma.$transaction.getMockImplementation()!;
+    prisma.$transaction.mockImplementationOnce(async (fn: (tx: unknown) => Promise<unknown>) => {
+      await commit(fn);
+      throw new Error('connection lost');
+    });
+    const lost = await service.submit(LEARNER, ASSIGNMENT, { intent_id: INTENT, text: 'x' } as never, 'idem-1');
+    expect(lost).toMatchObject({ attempt: { state: 'INDETERMINATE' }, receipt: null });
+    const retried = await service.submit(LEARNER, ASSIGNMENT, { intent_id: INTENT, text: 'x' } as never, 'idem-1');
+    expect(retried.attempt.state).toBe('submitted');
+    expect(tables.lms_assignment_attempts.rows).toHaveLength(1);
+    expect(tables.lms_submission_receipts.rows).toHaveLength(1);
   });
 });

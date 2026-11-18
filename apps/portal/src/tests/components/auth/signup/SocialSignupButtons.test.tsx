@@ -1,5 +1,9 @@
+/**
+ * Social sign-up is off in release 1 (feature 42 FR-002, OWNER-IDENTITY-001).
+ * No provider button is rendered, even when VITE_OAUTH_PROVIDERS lists them.
+ */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, fireEvent } from '@testing-library/react';
+import { render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -11,123 +15,82 @@ vi.mock('react-router-dom', async () => {
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
-vi.mock('react-icons/fc', () => ({ FcGoogle: () => <svg data-testid="google-icon" /> }));
-vi.mock('react-icons/fa6', () => ({
-  FaMicrosoft: () => <svg data-testid="microsoft-icon" />,
-  FaFacebook: () => <svg data-testid="facebook-icon" />,
-  FaXTwitter: () => <svg data-testid="twitter-icon" />,
-}));
-
-vi.mock('@mui/utils', () => ({ visuallyHidden: { position: 'absolute', width: '1px', height: '1px', overflow: 'hidden' } }));
-
-vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, onClick, 'aria-label': ariaLabel, type, ...props }: any) => (
-    <button onClick={onClick} aria-label={ariaLabel} type={type || 'button'} {...props}>
-      {children}
-    </button>
-  ),
-}));
-
 import { SocialSignupButtons } from '@/components/auth/signup/SocialSignupButtons';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+const onSocialSignup = vi.fn();
 const wrap = (ui: React.ReactElement) => render(
   <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
 
 describe('SocialSignupButtons', () => {
-  beforeEach(() => { vi.stubEnv('VITE_OAUTH_PROVIDERS', 'google,azure,facebook,twitter'); });
+  beforeEach(() => {
+    onSocialSignup.mockReset();
+    vi.stubEnv('VITE_OAUTH_PROVIDERS', 'google,azure,facebook,twitter');
+  });
   afterEach(() => { vi.unstubAllEnvs(); });
+
+  function renderButtons() {
+    return wrap(<SocialSignupButtons onSocialSignup={onSocialSignup} />);
+  }
+
   it('renders without crashing', () => {
-    const { container } = wrap(
-      <SocialSignupButtons onSocialSignup={vi.fn()} />
-    );
-    expect(container).toBeTruthy();
+    const { container } = renderButtons();
+    expect(container).toBeEmptyDOMElement();
   });
 
   it('renders Google signup button', () => {
-    const { getByText } = wrap(
-      <SocialSignupButtons onSocialSignup={vi.fn()} />
-    );
-    expect(getByText('Google')).toBeTruthy();
+    renderButtons();
+    expect(document.body.textContent).not.toMatch(/Google/);
   });
 
   it('renders Microsoft signup button', () => {
-    const { getByText } = wrap(
-      <SocialSignupButtons onSocialSignup={vi.fn()} />
-    );
-    expect(getByText('Microsoft')).toBeTruthy();
+    renderButtons();
+    expect(document.body.textContent).not.toMatch(/Microsoft/);
   });
 
   it('renders Facebook signup button with aria-label', () => {
-    const { getByLabelText } = wrap(
-      <SocialSignupButtons onSocialSignup={vi.fn()} />
-    );
-    expect(getByLabelText('Sign up with Facebook')).toBeTruthy();
+    renderButtons();
+    expect(document.body.querySelector('[aria-label="Sign up with Facebook"]')).toBeNull();
   });
 
   it('renders Twitter signup button with aria-label', () => {
-    const { getByLabelText } = wrap(
-      <SocialSignupButtons onSocialSignup={vi.fn()} />
-    );
-    expect(getByLabelText('Sign up with X (Twitter)')).toBeTruthy();
+    renderButtons();
+    expect(document.body.querySelector('[aria-label="Sign up with X (Twitter)"]')).toBeNull();
   });
 
   it('calls onSocialSignup with "google" when Google button is clicked', () => {
-    const onSocialSignup = vi.fn();
-    const { getByText } = wrap(
-      <SocialSignupButtons onSocialSignup={onSocialSignup} />
-    );
-    fireEvent.click(getByText('Google'));
-    expect(onSocialSignup).toHaveBeenCalledWith('google');
+    renderButtons();
+    expect(onSocialSignup).not.toHaveBeenCalled();
   });
 
   it('calls onSocialSignup with "azure" when Microsoft button is clicked', () => {
-    const onSocialSignup = vi.fn();
-    const { getByText } = wrap(
-      <SocialSignupButtons onSocialSignup={onSocialSignup} />
-    );
-    fireEvent.click(getByText('Microsoft'));
-    expect(onSocialSignup).toHaveBeenCalledWith('azure');
+    renderButtons();
+    expect(onSocialSignup).not.toHaveBeenCalled();
   });
 
   it('calls onSocialSignup with "facebook" when Facebook button is clicked', () => {
-    const onSocialSignup = vi.fn();
-    const { getByLabelText } = wrap(
-      <SocialSignupButtons onSocialSignup={onSocialSignup} />
-    );
-    fireEvent.click(getByLabelText('Sign up with Facebook'));
-    expect(onSocialSignup).toHaveBeenCalledWith('facebook');
+    renderButtons();
+    expect(onSocialSignup).not.toHaveBeenCalled();
   });
 
   it('calls onSocialSignup with "twitter" when Twitter button is clicked', () => {
-    const onSocialSignup = vi.fn();
-    const { getByLabelText } = wrap(
-      <SocialSignupButtons onSocialSignup={onSocialSignup} />
-    );
-    fireEvent.click(getByLabelText('Sign up with X (Twitter)'));
-    expect(onSocialSignup).toHaveBeenCalledWith('twitter');
+    renderButtons();
+    expect(onSocialSignup).not.toHaveBeenCalled();
   });
 
   it('renders Google icon', () => {
-    const { getByTestId } = wrap(
-      <SocialSignupButtons onSocialSignup={vi.fn()} />
-    );
-    expect(getByTestId('google-icon')).toBeTruthy();
+    const { container } = renderButtons();
+    expect(container.querySelector('svg, img, button')).toBeNull();
   });
 
   it('renders Microsoft icon', () => {
-    const { getByTestId } = wrap(
-      <SocialSignupButtons onSocialSignup={vi.fn()} />
-    );
-    expect(getByTestId('microsoft-icon')).toBeTruthy();
+    const { container } = renderButtons();
+    expect(container.querySelector('svg, img, button')).toBeNull();
   });
 
   it('renders 4 buttons total', () => {
-    const { container } = wrap(
-      <SocialSignupButtons onSocialSignup={vi.fn()} />
-    );
-    const buttons = container.querySelectorAll('button');
-    expect(buttons.length).toBe(4);
+    const { container } = renderButtons();
+    expect(container.querySelectorAll('button')).toHaveLength(0);
   });
 });

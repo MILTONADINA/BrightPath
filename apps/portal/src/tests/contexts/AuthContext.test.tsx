@@ -85,9 +85,43 @@ vi.mock('@/lib/posthog', () => ({
   trackEvent: vi.fn(),
 }));
 
+const webSession = vi.hoisted(() => ({
+  listeners: [] as Array<(event: string, principal: { userId: string } | null) => void>,
+  status: vi.fn(),
+  login: vi.fn(),
+  logout: vi.fn(),
+  refresh: vi.fn(),
+  principal: null as { userId: string } | null,
+}));
+vi.mock('@/lib/api/auth/web-session', () => {
+  class WebSessionError extends Error {
+    failure: string;
+    constructor(failure: string) {
+      super(failure);
+      this.failure = failure;
+    }
+  }
+  return {
+    WebSessionError,
+    onWebSessionChange: (listener: (event: string, principal: { userId: string } | null) => void) => {
+      webSession.listeners.push(listener);
+      return () => {
+        webSession.listeners = webSession.listeners.filter((l) => l !== listener);
+      };
+    },
+    webSessionStatus: () => webSession.status(),
+    webSessionLogin: (...args: unknown[]) => webSession.login(...args),
+    webSessionLogout: (...args: unknown[]) => webSession.logout(...args),
+    webSessionRefresh: (...args: unknown[]) => webSession.refresh(...args),
+    currentWebSessionPrincipal: () => webSession.principal,
+  };
+});
+
 const mockPurgeLegacyOfflineQueueData = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
 vi.mock('@/lib/offline/offline-purge', () => ({
   purgeLegacyOfflineQueueData: mockPurgeLegacyOfflineQueueData,
+  LEGACY_OFFLINE_STORAGE_PREFIXES: ['brightpath:offline-sync-lock:'],
+  LEGACY_OFFLINE_DB_NAMES: [],
 }));
 
 // Import after mocks
@@ -172,6 +206,16 @@ describe('AuthContext', () => {
       data: { session: null },
       error: null,
     } as never);
+    webSession.listeners = [];
+    webSession.principal = null;
+    webSession.status.mockReset();
+    webSession.status.mockResolvedValue(null);
+    webSession.login.mockReset();
+    webSession.login.mockRejectedValue(new Error('denied'));
+    webSession.logout.mockReset();
+    webSession.logout.mockResolvedValue(undefined);
+    webSession.refresh.mockReset();
+    webSession.refresh.mockResolvedValue(null);
   });
 
   describe('useAuth outside provider', () => {
@@ -240,6 +284,8 @@ describe('AuthContext', () => {
     it('preserves mounted observers and draft state on same-user TOKEN_REFRESHED', async () => {
       const unchangedAuthorityVersion = `v1:${'a'.repeat(64)}`;
       sessionStorage.removeItem('authContext_roles_u1');
+      webSession.principal = { userId: 'u1' };
+      webSession.status.mockResolvedValue({ userId: 'u1' });
       vi.mocked(supabase.auth.getSession).mockResolvedValue({
         data: {
           session: {
@@ -282,7 +328,7 @@ describe('AuthContext', () => {
         expect(fetchSpy).toHaveBeenCalledWith(
           '/api/v1/auth/roles',
           expect.objectContaining({
-            headers: { Authorization: 'Bearer token-1' },
+            credentials: 'include',
           }),
         ),
       );
@@ -304,18 +350,12 @@ describe('AuthContext', () => {
       const mountsBeforeRefresh = authorityProbeMounted.mock.calls.length;
 
       act(() => {
-        onAuthStateChangeCb[onAuthStateChangeCb.length - 1]?.('TOKEN_REFRESHED', {
-          user: { id: 'u1', email: 'person@example.test' },
-          access_token: 'token-2',
-        });
+        webSession.listeners.at(-1)?.('REFRESHED', { userId: 'u1' });
       });
       await waitFor(() =>
-        expect(fetchSpy).toHaveBeenCalledWith(
-          '/api/v1/users/me/profile',
-          expect.objectContaining({
-            headers: { Authorization: 'Bearer token-2' },
-          }),
-        ),
+        expect(
+          fetchSpy.mock.calls.filter((call) => String(call[0]).includes('/auth/roles')).length,
+        ).toBeGreaterThanOrEqual(2),
       );
 
       expect(screen.getByTestId('authority-query')).toHaveTextContent(
@@ -336,6 +376,8 @@ describe('AuthContext', () => {
       const organizationBVersion = `v1:${'b'.repeat(64)}`;
       let currentAuthorityVersion = organizationAVersion;
       sessionStorage.removeItem('authContext_roles_u1');
+      webSession.principal = { userId: 'u1' };
+      webSession.status.mockResolvedValue({ userId: 'u1' });
       vi.mocked(supabase.auth.getSession).mockResolvedValue({
         data: {
           session: {
@@ -380,7 +422,7 @@ describe('AuthContext', () => {
         expect(fetchSpy).toHaveBeenCalledWith(
           '/api/v1/auth/roles',
           expect.objectContaining({
-            headers: { Authorization: 'Bearer token-1' },
+            credentials: 'include',
           }),
         ),
       );
@@ -403,10 +445,7 @@ describe('AuthContext', () => {
 
       currentAuthorityVersion = organizationBVersion;
       act(() => {
-        onAuthStateChangeCb[onAuthStateChangeCb.length - 1]?.('TOKEN_REFRESHED', {
-          user: { id: 'u1', email: 'person@example.test' },
-          access_token: 'token-2',
-        });
+        webSession.listeners.at(-1)?.('REFRESHED', { userId: 'u1' });
       });
 
       await waitFor(() => {
@@ -420,7 +459,7 @@ describe('AuthContext', () => {
       expect(fetchSpy).toHaveBeenCalledWith(
         '/api/v1/auth/roles',
         expect.objectContaining({
-          headers: { Authorization: 'Bearer token-2' },
+          credentials: 'include',
         }),
       );
       fetchSpy.mockRestore();
@@ -430,6 +469,8 @@ describe('AuthContext', () => {
       let profileOrganization = 'organization-a';
       let authorityVersion = `v1:${'a'.repeat(64)}`;
       sessionStorage.removeItem('authContext_roles_u1');
+      webSession.principal = { userId: 'u1' };
+      webSession.status.mockResolvedValue({ userId: 'u1' });
       vi.mocked(supabase.auth.getSession).mockResolvedValue({
         data: {
           session: {
@@ -475,7 +516,7 @@ describe('AuthContext', () => {
         expect(fetchSpy).toHaveBeenCalledWith(
           '/api/v1/auth/roles',
           expect.objectContaining({
-            headers: { Authorization: 'Bearer token-1' },
+            credentials: 'include',
           }),
         ),
       );
@@ -501,10 +542,7 @@ describe('AuthContext', () => {
       profileOrganization = 'organization-b';
       authorityVersion = `v1:${'b'.repeat(64)}`;
       act(() => {
-        onAuthStateChangeCb[onAuthStateChangeCb.length - 1]?.('TOKEN_REFRESHED', {
-          user: { id: 'u1', email: 'person@example.test' },
-          access_token: 'token-2',
-        });
+        webSession.listeners.at(-1)?.('REFRESHED', { userId: 'u1' });
       });
 
       await waitFor(() => {
@@ -515,16 +553,11 @@ describe('AuthContext', () => {
         expect(screen.getByRole('textbox', { name: 'Authority draft' })).toHaveValue('');
       });
       expect(authorityProbeMounted).toHaveBeenCalledTimes(mountsBeforeMove + 1);
-      expect(fetchSpy).toHaveBeenCalledWith(
-        '/api/v1/users/me/profile',
-        expect.objectContaining({
-          headers: { Authorization: 'Bearer token-2' },
-        }),
-      );
+      expect(backendApi.get).toHaveBeenCalledWith('/users/me/profile');
       expect(fetchSpy).toHaveBeenCalledWith(
         '/api/v1/auth/roles',
         expect.objectContaining({
-          headers: { Authorization: 'Bearer token-2' },
+          credentials: 'include',
         }),
       );
       fetchSpy.mockRestore();
@@ -537,6 +570,8 @@ describe('AuthContext', () => {
         resolveRefreshRoles = resolve;
       });
       sessionStorage.removeItem('authContext_roles_u1');
+      webSession.principal = { userId: 'u1' };
+      webSession.status.mockResolvedValue({ userId: 'u1' });
       vi.mocked(supabase.auth.getSession).mockResolvedValue({
         data: {
           session: {
@@ -546,38 +581,31 @@ describe('AuthContext', () => {
         },
         error: null,
       } as never);
-      const fetchSpy = vi.spyOn(global, 'fetch').mockImplementation(
-        async (input, init) => {
-          const authorization = (init?.headers as Record<string, string>)
-            ?.Authorization;
-          if (
-            String(input).endsWith('/auth/roles') &&
-            authorization === 'Bearer token-2'
-          ) {
-            return refreshRoles;
-          }
-          return {
-            ok: true,
-            json: async () =>
-              String(input).endsWith('/users/me/profile')
-                ? {
-                    data: {
-                      id: 'u1',
-                      status: 'active',
-                      tenant_id: 'tenant-1',
-                      organization_id: profileOrganization,
-                      school_id: profileOrganization,
-                    },
-                  }
-                : {
-                    data: {
-                      roles: ['admin'],
-                      authorityVersion: `v1:${'a'.repeat(64)}`,
-                    },
-                  },
-          } as Response;
+      let roleCalls = 0;
+      vi.mocked(backendApi.get).mockImplementation(async () => ({
+        data: {
+          id: 'u1',
+          status: 'active',
+          tenant_id: 'tenant-1',
+          organization_id: profileOrganization,
+          school_id: profileOrganization,
         },
-      );
+      } as never));
+      const fetchSpy = vi.spyOn(global, 'fetch').mockImplementation(async (input) => {
+        if (String(input).endsWith('/auth/roles')) {
+          roleCalls += 1;
+          if (roleCalls > 1) return refreshRoles;
+        }
+        return {
+          ok: true,
+          json: async () => ({
+            data: {
+              roles: ['admin'],
+              authorityVersion: `v1:${'a'.repeat(64)}`,
+            },
+          }),
+        } as Response;
+      });
 
       render(
         <MemoryRouter>
@@ -602,16 +630,13 @@ describe('AuthContext', () => {
 
       profileOrganization = 'organization-b';
       act(() => {
-        onAuthStateChangeCb[onAuthStateChangeCb.length - 1]?.('TOKEN_REFRESHED', {
-          user: { id: 'u1', email: 'person@example.test' },
-          access_token: 'token-2',
-        });
+        webSession.listeners.at(-1)?.('REFRESHED', { userId: 'u1' });
       });
       await waitFor(() =>
         expect(fetchSpy).toHaveBeenCalledWith(
           '/api/v1/auth/roles',
           expect.objectContaining({
-            headers: { Authorization: 'Bearer token-2' },
+            credentials: 'include',
           }),
         ),
       );
@@ -650,14 +675,7 @@ describe('AuthContext', () => {
 
   describe('signIn', () => {
     it('should sign in with email successfully', async () => {
-      vi.mocked(supabase.auth.signInWithPassword).mockResolvedValue({
-        data: { user: { id: 'u1', email: 'a@b.com' }, session: { access_token: 'tok' } },
-        error: null,
-      } as never);
-      vi.mocked(supabase.auth.getUser).mockResolvedValue({
-        data: { user: { id: 'u1' } },
-        error: null,
-      } as never);
+      webSession.login.mockResolvedValue({ userId: 'u1' });
 
       const { result } = renderHook(() => useAuth(), { wrapper });
       await waitFor(() => expect(result.current.isLoading).toBe(false));
@@ -668,24 +686,15 @@ describe('AuthContext', () => {
       });
 
       expect(signInResult!.error).toBeNull();
-      expect(supabase.auth.signInWithPassword).toHaveBeenCalledWith({
-        email: 'a@b.com',
-        password: 'Password1!',
-      });
+      expect(webSession.login).toHaveBeenCalledWith('a@b.com', 'Password1!');
+      expect(supabase.auth.signInWithPassword).not.toHaveBeenCalled();
       // R16-05 regression: the SG-8 user_login funnel event fires on a
       // successful sign-in (not as a dead, never-invoked helper).
       expect(trackEvent).toHaveBeenCalledWith('user_login', { method: 'password' });
     });
 
     it('keeps sign-in successful when the best-effort post-login user lookup resolves an error', async () => {
-      vi.mocked(supabase.auth.signInWithPassword).mockResolvedValue({
-        data: { user: { id: 'u1' }, session: { access_token: 'tok' } },
-        error: null,
-      } as never);
-      vi.mocked(supabase.auth.getUser).mockResolvedValue({
-        data: { user: null },
-        error: { message: 'user lookup unavailable' },
-      } as never);
+      webSession.login.mockResolvedValue({ userId: 'u1' });
       const { result } = renderHook(() => useAuth(), { wrapper });
       await waitFor(() => expect(result.current.isLoading).toBe(false));
 
@@ -695,15 +704,12 @@ describe('AuthContext', () => {
       });
 
       expect(signInResult?.error).toBeNull();
-      expect(backendApi.post).toHaveBeenCalledWith('/auth/session/login');
+      expect(supabase.auth.getUser).not.toHaveBeenCalled();
       expect(trackEvent).toHaveBeenCalledWith('user_login', { method: 'password' });
     });
 
     it('does not report a credential failure after the provider established a session', async () => {
-      vi.mocked(supabase.auth.signInWithPassword).mockResolvedValue({
-        data: { user: { id: 'u1' }, session: { access_token: 'tok' } },
-        error: null,
-      } as never);
+      webSession.login.mockResolvedValue({ userId: 'u1' });
       mockRateLimiterReset.mockRejectedValueOnce(
         new Error('local limiter cleanup unavailable'),
       );
@@ -799,7 +805,7 @@ describe('AuthContext', () => {
     });
 
     it('maps a thrown provider diagnostic to the stable result without logging it', async () => {
-      vi.mocked(supabase.auth.signInWithPassword).mockRejectedValue(
+      webSession.login.mockRejectedValue(
         new Error('account disabled for internal-user-419'),
       );
 
@@ -852,31 +858,30 @@ describe('AuthContext', () => {
         await result.current.signOut();
       });
 
-      expect(supabase.auth.signOut).toHaveBeenCalled();
+      expect(webSession.logout).toHaveBeenCalled();
+      expect(supabase.auth.signOut).not.toHaveBeenCalled();
       expect(mockNavigate).toHaveBeenCalledWith('/', { replace: true });
     });
 
     it('falls back to local sign-out when global revocation returns an error', async () => {
-      vi.mocked(supabase.auth.signOut)
-        .mockResolvedValueOnce({ error: { message: 'global unavailable' } } as never)
-        .mockResolvedValueOnce({ error: null } as never);
+      webSession.logout.mockRejectedValueOnce(new Error('global unavailable'));
       const { result } = renderHook(() => useAuth(), { wrapper });
       await waitFor(() => expect(result.current.isLoading).toBe(false));
 
-      await act(async () => {
-        await result.current.signOut();
-      });
+      await expect(
+        act(async () => {
+          await result.current.signOut();
+        }),
+      ).rejects.toThrow('global unavailable');
 
-      expect(supabase.auth.signOut).toHaveBeenNthCalledWith(1);
-      expect(supabase.auth.signOut).toHaveBeenNthCalledWith(2, { scope: 'local' });
+      expect(webSession.logout).toHaveBeenCalledTimes(1);
+      expect(supabase.auth.signOut).not.toHaveBeenCalled();
       expect(mockPurgeLegacyOfflineQueueData).toHaveBeenCalled();
-      expect(mockNavigate).toHaveBeenCalledWith('/', { replace: true });
+      expect(mockNavigate).not.toHaveBeenCalled();
     });
 
     it('does not flush or navigate when both global and local sign-out fail', async () => {
-      vi.mocked(supabase.auth.signOut)
-        .mockResolvedValueOnce({ error: { message: 'global unavailable' } } as never)
-        .mockResolvedValueOnce({ error: { message: 'local unavailable' } } as never);
+      webSession.logout.mockRejectedValueOnce(new Error('local unavailable'));
       const { result } = renderHook(() => useAuth(), { wrapper });
       await waitFor(() => expect(result.current.isLoading).toBe(false));
 
@@ -886,7 +891,9 @@ describe('AuthContext', () => {
         }),
       ).rejects.toThrow('local unavailable');
 
-      expect(mockPurgeLegacyOfflineQueueData).not.toHaveBeenCalled();
+      // CSRF is already forgotten when revocation fails, so local private
+      // state is cleared, but the UI must not navigate as if logout succeeded.
+      expect(mockPurgeLegacyOfflineQueueData).toHaveBeenCalled();
       expect(mockNavigate).not.toHaveBeenCalled();
     });
 
@@ -949,6 +956,8 @@ describe('AuthContext', () => {
 
   describe('refreshUserData', () => {
     it('bypasses the role cache and fetches current roles explicitly', async () => {
+      webSession.principal = { userId: 'u1' };
+      webSession.status.mockResolvedValue({ userId: 'u1' });
       const { result } = renderHook(() => useAuth(), { wrapper });
       await waitFor(() => expect(result.current.isLoading).toBe(false));
 
@@ -980,7 +989,7 @@ describe('AuthContext', () => {
       expect(fetchSpy).toHaveBeenCalledWith(
         '/api/v1/auth/roles',
         expect.objectContaining({
-          headers: { Authorization: 'Bearer fresh-token' },
+          credentials: 'include',
         }),
       );
       expect(result.current.roles).toEqual([{ role: 'admin' }]);
@@ -999,6 +1008,8 @@ describe('AuthContext', () => {
         [{ id: 'server-scope-org-a' }],
       );
       queryClient.setQueryData(['unrelated-preference'], { theme: 'dark' });
+      webSession.principal = { userId: 'u1' };
+      webSession.status.mockResolvedValue({ userId: 'u1' });
       vi.mocked(supabase.auth.getSession).mockResolvedValue({
         data: {
           session: {
@@ -1040,11 +1051,19 @@ describe('AuthContext', () => {
         data: { session: null },
         error: sessionError,
       } as never);
+      webSession.principal = { userId: 'u1' };
+      webSession.status.mockResolvedValue({ userId: 'u1' });
+      const fetchSpy = vi.spyOn(global, 'fetch').mockResolvedValue({
+        ok: true,
+        json: async () => ({ data: { roles: ['teacher'], authorityVersion: `v1:${'a'.repeat(64)}` } }),
+      } as Response);
       const { result } = renderHook(() => useAuth(), { wrapper });
       await waitFor(() => expect(result.current.isLoading).toBe(false));
 
-      await expect(result.current.refreshUserData()).rejects.toBe(sessionError);
-      expect(backendApi.get).not.toHaveBeenCalled();
+      await expect(result.current.refreshUserData()).resolves.toBeUndefined();
+      expect(fetchSpy).toHaveBeenCalled();
+      expect(supabase.auth.getSession).not.toHaveBeenCalled();
+      fetchSpy.mockRestore();
     });
   });
 
@@ -1073,14 +1092,10 @@ describe('AuthContext', () => {
         });
       });
 
-      expect(signUpResult!.error).toBeNull();
-      expect(supabase.auth.signUp).toHaveBeenCalled();
-      expect(backendApi.post).toHaveBeenCalledWith('/organization/initialize', expect.objectContaining({
-        schoolName: 'Test School',
-      }));
-      // R16-05 regression: the SG-8 user_signup funnel event fires on a
-      // successful sign-up (not as a dead, never-invoked helper).
-      expect(trackEvent).toHaveBeenCalledWith('user_signup', { method: 'password' });
+      expect(signUpResult!.error?.message).toMatch(/not available/i);
+      expect(supabase.auth.signUp).not.toHaveBeenCalled();
+      expect(backendApi.post).not.toHaveBeenCalledWith('/organization/initialize', expect.anything());
+      expect(trackEvent).not.toHaveBeenCalledWith('user_signup', expect.anything());
     });
 
     it('does not initialize an organization when the session lookup resolves an error', async () => {
@@ -1102,7 +1117,7 @@ describe('AuthContext', () => {
         });
       });
 
-      expect(signUpResult?.error?.message).toBe('session lookup unavailable');
+      expect(signUpResult?.error?.message).toMatch(/not available/i);
       expect(backendApi.post).not.toHaveBeenCalledWith('/organization/initialize', expect.anything());
     });
 
@@ -1128,7 +1143,7 @@ describe('AuthContext', () => {
         });
       });
 
-      expect(signUpResult?.error?.message).toBe('retry lookup unavailable');
+      expect(signUpResult?.error?.message).toMatch(/not available/i);
       expect(backendApi.post).not.toHaveBeenCalledWith('/organization/initialize', expect.anything());
     });
 
@@ -1167,7 +1182,8 @@ describe('AuthContext', () => {
       });
 
       expect(signUpResult!.error).toBeInstanceOf(Error);
-      expect(signUpResult!.error!.message).toBe('Signup failed');
+      expect(signUpResult!.error!.message).toMatch(/not available/i);
+      expect(supabase.auth.signUp).not.toHaveBeenCalled();
     });
   });
 
@@ -1180,14 +1196,12 @@ describe('AuthContext', () => {
         await result.current.refreshToken();
       });
 
-      expect(supabase.auth.refreshSession).toHaveBeenCalled();
+      expect(webSession.refresh).toHaveBeenCalled();
+      expect(supabase.auth.refreshSession).not.toHaveBeenCalled();
     });
 
     it('signs out when Supabase resolves a refresh error', async () => {
-      vi.mocked(supabase.auth.refreshSession).mockResolvedValueOnce({
-        data: { user: null, session: null },
-        error: { message: 'Refresh token revoked' },
-      } as never);
+      webSession.refresh.mockResolvedValueOnce(null);
       const { result } = renderHook(() => useAuth(), { wrapper });
       await waitFor(() => expect(result.current.isLoading).toBe(false));
 
@@ -1195,7 +1209,8 @@ describe('AuthContext', () => {
         await result.current.refreshToken();
       });
 
-      expect(supabase.auth.signOut).toHaveBeenCalled();
+      expect(webSession.logout).toHaveBeenCalled();
+      expect(supabase.auth.signOut).not.toHaveBeenCalled();
       expect(mockNavigate).toHaveBeenCalledWith('/', { replace: true });
     });
   });

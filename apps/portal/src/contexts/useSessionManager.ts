@@ -141,16 +141,19 @@ export function useSessionManager({
       }, 0);
     };
 
-    // Set up the web-session listener FIRST
-    const unsubscribe = onWebSessionChange((event, principal) => {
+    // Buffer listener events until the initial status call settles. That call
+    // emits its own SIGNED_IN/SIGNED_OUT; a live event that arrived first must
+    // win, and a late status snapshot must not overwrite it.
+    let initialPending = true;
+    const buffered: Array<[string, WebSessionPrincipal | null]> = [];
+
+    const applyEvent = (event: string, principal: WebSessionPrincipal | null) => {
       if (!isMounted) return;
       const revision = ++authRevision;
       if (timeoutId) {
         clearTimeout(timeoutId);
         timeoutId = null;
       }
-      // A fresh sign-in (incl. a different user on a shared device) must NOT
-      // reuse any prior user's cached roles (cross-user role-cache poisoning).
       const isSameIdentityAuthorityProbe =
         principal?.userId === activeUserId &&
         (event === "REFRESHED" || event === "SIGNED_IN");
@@ -173,17 +176,56 @@ export function useSessionManager({
           compareAuthority: isSameIdentityAuthorityProbe,
         });
       }
+    };
+
+    const dropStatusEcho = (principal: WebSessionPrincipal | null) => {
+      const last = buffered[buffered.length - 1];
+      if (!last) return;
+      if (principal && last[1]?.userId === principal.userId &&
+          (last[0] === "SIGNED_IN" || last[0] === "REFRESHED")) {
+        buffered.pop();
+      } else if (!principal && last[0] === "SIGNED_OUT" && last[1] === null) {
+        buffered.pop();
+      }
+    };
+
+    const flushBuffered = (principal: WebSessionPrincipal | null) => {
+      initialPending = false;
+      dropStatusEcho(principal);
+      if (buffered.length === 0) {
+        if (!principal) {
+          acceptSession(null);
+          return;
+        }
+        applyEvent("SIGNED_IN", principal);
+        return;
+      }
+      const queued = buffered.splice(0);
+      for (const [event, next] of queued) applyEvent(event, next);
+    };
+
+    const unsubscribe = onWebSessionChange((event, principal) => {
+      if (!isMounted) return;
+      if (initialPending) {
+        buffered.push([event, principal]);
+        return;
+      }
+      applyEvent(event, principal);
     });
 
-    // THEN restore an existing portal session (cookie) from the BFF
     webSessionStatus()
       .then((principal) => {
-        // Any event observed after status started is newer and must win.
-        if (!isMounted || authRevision > 1) return;
-        if (!principal) acceptSession(null);
+        if (!isMounted) return;
+        flushBuffered(principal);
       })
       .catch((error) => {
         if (!isMounted) return;
+        initialPending = false;
+        const queued = buffered.splice(0);
+        if (queued.length > 0) {
+          for (const [event, next] of queued) applyEvent(event, next);
+          return;
+        }
         prodConsole.error("Error restoring web session:", error);
         setIsLoading(false);
       });

@@ -79,6 +79,19 @@ export async function fetchRolesWithRetry(
   } catch {
     /* sessionStorage unavailable — non-fatal */
   }
+  // FR-011: the portal holds no provider token. Roles load through the BFF
+  // cookie, and only when the live web-session principal IS `userId`. The
+  // check happens before the cache read so a signed-out or switched session
+  // cannot render another principal's cached roles.
+  const sessionUserId = currentWebSessionPrincipal()?.userId ?? null;
+  if (accessToken !== undefined || sessionUserId !== userId) {
+    prodConsole.warn(
+      '[AuthContext] No web session matching user; skipping role fetch to avoid cross-user cache poisoning:',
+      userId,
+    );
+    return { data: [], error: null, authorityVersion: null };
+  }
+
   const cachedRoles = sessionStorage.getItem(cacheKey);
   let cached: RolesCacheEntry | null = null;
 
@@ -95,19 +108,6 @@ export async function fetchRolesWithRetry(
         };
       }
     }
-  }
-
-  // FR-011: the portal holds no provider token. Roles load through the BFF
-  // cookie, and only when the live web-session principal IS `userId`, so a
-  // shared-device switch can never cache one user's roles under another's id.
-  const sessionUserId = currentWebSessionPrincipal()?.userId ?? null;
-  const sessionLookupError: Error | null = null;
-  if (accessToken !== undefined || sessionUserId !== userId) {
-    prodConsole.warn(
-      '[AuthContext] No web session matching user; skipping role fetch to avoid cross-user cache poisoning:',
-      userId,
-    );
-    return { data: [], error: sessionLookupError, authorityVersion: null };
   }
 
   let rolesData: { role: string }[] | null = null;

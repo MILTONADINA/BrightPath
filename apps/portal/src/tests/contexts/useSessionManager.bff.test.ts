@@ -10,14 +10,13 @@ const bff = vi.hoisted(() => ({
 }));
 
 vi.mock('@/lib/bff/bff-mode', () => ({ isBffWebSessionMode: () => true }));
-vi.mock('@/lib/bff/bff-session-client', () => ({
-  bffSession: {
-    loadStatus: bff.loadStatus,
-    subscribe: vi.fn((listener) => {
-      bff.listener = listener;
-      return bff.unsubscribe;
-    }),
+vi.mock('@/lib/api/auth/web-session', () => ({
+  onWebSessionChange: (listener: (event: string, principal: { userId: string } | null) => void) => {
+    bff.listener = listener;
+    return bff.unsubscribe;
   },
+  webSessionStatus: () => bff.loadStatus(),
+  currentWebSessionPrincipal: () => null,
 }));
 
 const supabaseAuth = vi.hoisted(() => ({
@@ -57,7 +56,7 @@ describe('FR-004 session manager in BFF mode', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     bff.listener = undefined;
-    bff.loadStatus.mockResolvedValue({ principal: principal('user-a'), csrfToken: 'x'.repeat(43) });
+    bff.loadStatus.mockResolvedValue(principal('user-a'));
   });
 
   it('FR-004 restores identity from the cookie session and never touches the Supabase session', async () => {
@@ -67,18 +66,17 @@ describe('FR-004 session manager in BFF mode', () => {
     );
     expect(supabaseAuth.getSession).not.toHaveBeenCalled();
     expect(supabaseAuth.onAuthStateChange).not.toHaveBeenCalled();
-    // The adapter session carries no credential, so the user-data load takes the cookie path.
+    // Cookie session: no provider token is handed to the profile load, and the
+    // context session stays null (FR-011).
     await waitFor(() => expect(callbacks.fetchUserData).toHaveBeenCalled());
     const [id, , token] = callbacks.fetchUserData.mock.calls[0];
     expect(id).toBe('user-a');
-    expect(token).toBe('');
-    const session = callbacks.setSession.mock.calls[0][0];
-    expect(session.access_token).toBe('');
-    expect(session.refresh_token).toBe('');
+    expect(token).toBeUndefined();
+    expect(callbacks.setSession).toHaveBeenCalledWith(null);
   });
 
   it('FR-004 a missing cookie session leaves the user signed out and stops loading', async () => {
-    bff.loadStatus.mockRejectedValue(new Error('401'));
+    bff.loadStatus.mockResolvedValue(null);
     renderHook(() => useSessionManager(callbacks));
     await waitFor(() => expect(callbacks.setIsLoading).toHaveBeenCalledWith(false));
     expect(callbacks.setUser).toHaveBeenCalledWith(null);
@@ -86,7 +84,7 @@ describe('FR-004 session manager in BFF mode', () => {
   });
 
   it('FR-004 a BFF sign-in event loads the new identity and a sign-out clears it', async () => {
-    bff.loadStatus.mockRejectedValue(new Error('401'));
+    bff.loadStatus.mockResolvedValue(null);
     renderHook(() => useSessionManager(callbacks));
     await waitFor(() => expect(bff.listener).toBeDefined());
     await waitFor(() => expect(callbacks.setUser).toHaveBeenCalledWith(null));

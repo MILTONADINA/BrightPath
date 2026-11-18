@@ -4,11 +4,36 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 
-// Mock supabase
+const webSession = vi.hoisted(() => ({
+  principal: {
+    userId: 'user1',
+    tenantId: 'tenant1',
+    role: 'teacher',
+    mustChangePassword: false,
+    assurance: 'aal1' as const,
+    mfaRequired: false,
+  } as null | {
+    userId: string;
+    tenantId: string;
+    role: string;
+    mustChangePassword: boolean;
+    assurance: 'aal1';
+    mfaRequired: boolean;
+  },
+  logout: vi.fn().mockResolvedValue(undefined),
+}));
+
+vi.mock('@/lib/api/auth/web-session', () => ({
+  currentWebSessionPrincipal: () => webSession.principal,
+  webSessionLogout: (...args: unknown[]) => webSession.logout(...args),
+}));
+
+// Mock supabase — business auth must not call it.
 vi.mock('@/lib/auth/supabase-client', () => ({
   supabase: {
     auth: {
       signOut: vi.fn().mockResolvedValue({}),
+      getSession: vi.fn(),
     },
   },
 }));
@@ -68,9 +93,16 @@ describe('useProfileManager', () => {
     vi.mocked(backendApi.get).mockReset();
     vi.mocked(backendApi.get).mockResolvedValue({ data: null } as any);
     vi.mocked(supabase.auth.signOut).mockResolvedValue({ error: null } as any);
-    (supabase.auth as any).getSession = vi
-      .fn()
-      .mockResolvedValue({ data: { session: null }, error: null });
+    webSession.principal = {
+      userId: 'user1',
+      tenantId: 'tenant1',
+      role: 'teacher',
+      mustChangePassword: false,
+      assurance: 'aal1',
+      mfaRequired: false,
+    };
+    webSession.logout.mockReset();
+    webSession.logout.mockResolvedValue(undefined);
     sessionStorage.clear();
   });
 
@@ -79,9 +111,14 @@ describe('useProfileManager', () => {
     // Tests that set a custom supabase.auth.getSession mock (R10-20 role
     // fallback tests) must not leak it into later tests, which assume no
     // resolvable session token. Reset to a no-session default.
-    (supabase.auth as any).getSession = vi
-      .fn()
-      .mockResolvedValue({ data: { session: null } });
+    webSession.principal = {
+      userId: 'user1',
+      tenantId: 'tenant1',
+      role: 'teacher',
+      mustChangePassword: false,
+      assurance: 'aal1',
+      mfaRequired: false,
+    };
   });
 
   it('should return fetchUserData function', () => {
@@ -150,7 +187,8 @@ describe('useProfileManager', () => {
         await result.current.fetchUserData('user1', 'test@test.com');
       });
 
-      expect(supabase.auth.signOut).toHaveBeenCalled();
+      expect(webSession.logout).toHaveBeenCalled();
+      expect(supabase.auth.signOut).not.toHaveBeenCalled();
       expect(mockSetUser).toHaveBeenCalledWith(null);
       expect(mockSetSession).toHaveBeenCalledWith(null);
       expect(mockSetProfile).toHaveBeenCalledWith(null);
@@ -171,7 +209,8 @@ describe('useProfileManager', () => {
         await result.current.fetchUserData('user1', 'test@test.com');
       });
 
-      expect(supabase.auth.signOut).toHaveBeenCalled();
+      expect(webSession.logout).toHaveBeenCalled();
+      expect(supabase.auth.signOut).not.toHaveBeenCalled();
       expect(mockNavigate).toHaveBeenCalledWith('/auth?error=archived');
     });
 
@@ -179,9 +218,7 @@ describe('useProfileManager', () => {
       'still evicts a %s user locally when remote sign-out resolves an error',
       async (status) => {
         vi.mocked(backendApi.get).mockResolvedValueOnce({ data: { id: 'user1', status } } as any);
-        vi.mocked(supabase.auth.signOut).mockResolvedValueOnce({
-          error: new Error('revocation unavailable'),
-        } as any);
+        webSession.logout.mockRejectedValueOnce(new Error('revocation unavailable'));
         const { result } = renderHook(() => useProfileManager(defaultCallbacks));
 
         await act(async () => {
@@ -192,8 +229,8 @@ describe('useProfileManager', () => {
         expect(mockSetSession).toHaveBeenCalledWith(null);
         expect(mockSetRoles).toHaveBeenCalledWith([]);
         expect(mockNavigate).toHaveBeenCalledWith(`/auth?error=${status}`);
-        expect(supabase.auth.signOut).toHaveBeenNthCalledWith(1);
-        expect(supabase.auth.signOut).toHaveBeenNthCalledWith(2, { scope: 'local' });
+        expect(webSession.logout).toHaveBeenCalledTimes(1);
+        expect(supabase.auth.signOut).not.toHaveBeenCalled();
       },
     );
 
@@ -285,12 +322,8 @@ describe('useProfileManager', () => {
       fetchSpy.mockRestore();
     });
 
-    it('distinguishes a resolved session lookup error from an intentional no-session result', async () => {
-      const sessionError = new Error('auth lookup unavailable');
-      (supabase.auth as any).getSession = vi.fn().mockResolvedValue({
-        data: { session: null },
-        error: sessionError,
-      });
+    it('distinguishes a missing web session from an authorized role fetch', async () => {
+      webSession.principal = null;
       const fetchSpy = vi.spyOn(global, 'fetch');
       vi.mocked(backendApi.get).mockResolvedValueOnce({
         data: { id: 'user1', status: 'active' },
@@ -302,10 +335,11 @@ describe('useProfileManager', () => {
       });
 
       expect(fetchSpy).not.toHaveBeenCalled();
+      expect(supabase.auth.getSession).not.toHaveBeenCalled();
       expect(mockSetRoles).toHaveBeenCalledWith([]);
-      expect(prodConsole.error).toHaveBeenCalledWith(
+      expect(prodConsole.error).not.toHaveBeenCalledWith(
         'Failed to fetch user roles:',
-        'auth lookup unavailable',
+        expect.anything(),
       );
       fetchSpy.mockRestore();
     });
@@ -315,9 +349,6 @@ describe('useProfileManager', () => {
         'authContext_roles_user1',
         JSON.stringify({ roles: [{ role: 'teacher' }], timestamp: 0 }),
       );
-      (supabase.auth as any).getSession = vi.fn().mockResolvedValue({
-        data: { session: { user: { id: 'user1' }, access_token: 'tok' } },
-      });
       const fetchSpy = vi
         .spyOn(global, 'fetch')
         .mockRejectedValue(new Error('roles unavailable'));

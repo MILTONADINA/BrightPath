@@ -40,6 +40,8 @@ import {
 } from './dto/tvet-placement-reads.dto';
 import { PlacementGrantSource } from './tvet-placement-capability.guard';
 import { listPlacementOutcomes } from './tvet-placement-outcome-read.helper';
+import * as Contract from './tvet-placement-response-contract.helper';
+import type * as TvetRes from './dto/tvet-placement-route-response.dto';
 
 /** feature-92 FR-012: the placement outcome transition (replaces /complete) and its history read. */
 @ApiTags('TVET')
@@ -82,17 +84,14 @@ export class TvetPlacementOutcomeController {
   // Route door only: authority is the placement.outcome.record capability grant.
   @Post('attachments/:id/outcomes')
   @Roles(...ATTACHMENT_READ_ROLES)
-  @ApiOperation({
-    summary:
-      'Record a reasoned completed, incomplete, suspended or terminated outcome (capability placement.outcome.record; idempotent by intent_id; checks base_version)',
-  })
+  @Contract.ApiTvetPlacementOutcomeCreated()
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiBody({ type: PlacementOutcomeDto })
   record(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: PlacementOutcomeDto,
     @Req() req: Request,
-  ) {
+  ): Promise<TvetRes.TvetPlacementOutcomeRecordResponseDto> {
     return this.outcomes.record(
       id,
       requireTenantId(req.user?.tenant_id),

@@ -11,7 +11,6 @@ import {
   ApiBearerAuth,
   ApiBody,
   ApiForbiddenResponse,
-  ApiOperation,
   ApiParam,
   ApiTags,
   ApiUnauthorizedResponse,
@@ -29,6 +28,8 @@ import {
   TvetOrganizationRequest,
 } from './tvet-organization-scope.helper';
 import { TvetPlacementAssessmentService } from './tvet-placement-assessment.service';
+import * as Contract from './tvet-placement-response-contract.helper';
+import type * as TvetRes from './dto/tvet-placement-route-response.dto';
 
 /** feature-92 FR-011: placement assessment against the approved schema. */
 @ApiTags('TVET')
@@ -43,17 +44,14 @@ export class TvetPlacementAssessmentController {
   // Route door only: authority is the per-role capability grant, not the role label.
   @Post('attachments/:id/assessments')
   @Roles(...ATTACHMENT_READ_ROLES, UserRole.INSTRUCTOR)
-  @ApiOperation({
-    summary:
-      'Record the immutable component outcomes of one assessor role against the approved schema (capability placement.assessment.record per role; idempotent by intent_id)',
-  })
+  @Contract.ApiTvetPlacementAssessmentCreated()
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiBody({ type: PlacementAssessmentSubmissionDto })
   record(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: PlacementAssessmentSubmissionDto,
     @Req() req: Request,
-  ) {
+  ): Promise<TvetRes.TvetPlacementAssessmentRecordResponseDto> {
     return this.assessment.record(
       id,
       requireTenantId(req.user?.tenant_id),

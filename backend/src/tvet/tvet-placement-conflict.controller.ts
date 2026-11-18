@@ -11,7 +11,6 @@ import {
   ApiBearerAuth,
   ApiBody,
   ApiForbiddenResponse,
-  ApiOperation,
   ApiParam,
   ApiTags,
   ApiUnauthorizedResponse,
@@ -29,6 +28,8 @@ import {
   TvetOrganizationRequest,
 } from './tvet-organization-scope.helper';
 import { TvetPlacementConflictService } from './tvet-placement-conflict.service';
+import * as Contract from './tvet-placement-response-contract.helper';
+import type * as TvetRes from './dto/tvet-placement-route-response.dto';
 
 /** feature-92 FR-003: declared conflicts of interest for a placement. */
 @ApiTags('TVET')
@@ -42,17 +43,14 @@ export class TvetPlacementConflictController {
 
   @Post('attachments/:id/conflict-declarations')
   @Roles(...ATTACHMENT_MANAGE_ROLES)
-  @ApiOperation({
-    summary:
-      'Declare an actor conflicted for a placement; that actor cannot approve it (idempotent by intent_id)',
-  })
+  @Contract.ApiTvetPlacementConflictCreated()
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiBody({ type: DeclarePlacementConflictDto })
   declareConflict(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: DeclarePlacementConflictDto,
     @Req() req: Request,
-  ) {
+  ): Promise<TvetRes.TvetPlacementConflictDeclarationResponseDto> {
     const caller = tvetOrganizationCaller(
       req as Request & TvetOrganizationRequest,
     );

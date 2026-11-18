@@ -21,14 +21,8 @@ import {
 } from '@nestjs/swagger';
 import { StaffService } from './staff.service';
 import { StaffCoreCrudService } from './staff-core-crud.service';
-import {
-  EmploymentRelationshipsStaffExitQueryDto,
-  StaffCreateContract,
-  StaffExitContract,
-  StaffUpdateContract,
-  staffMutationIntent,
-  withNoAccessGranted,
-} from './staff-mutation-contract.helper';
+import * as Contract from './staff-mutation-contract.helper';
+import type * as StaffRes from './dto/staff-mutation-response.dto';
 import { staffExitArguments } from './staff-offboarding.helper';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { type RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
@@ -55,15 +49,18 @@ export class StaffController {
 
   @Post()
   @Roles(UserRole.ADMIN)
-  @StaffCreateContract()
-  async create(@Body() data: CreateStaffDto, @Req() req: RoleScopedRequest) {
+  @Contract.ApiStaffCreatedContract()
+  async create(
+    @Body() data: CreateStaffDto,
+    @Req() req: RoleScopedRequest,
+  ): Promise<StaffRes.StaffHireRecordResponseDto> {
     const created = await this.staffService.create(
       data,
       requireActorId(req.user?.sub),
       req.user?.tenant_id,
-      staffMutationIntent(req),
+      Contract.staffMutationIntent(req),
     );
-    return withNoAccessGranted(created, data.role);
+    return Contract.withNoAccessGranted(created, data.role);
   }
 
   @Get('stats')
@@ -120,12 +117,12 @@ export class StaffController {
 
   @Patch(':id')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.DEPUTY_PRINCIPAL)
-  @StaffUpdateContract()
+  @Contract.ApiStaffUpdateOkContract()
   update(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() data: UpdateStaffDto,
     @Req() req: RoleScopedRequest,
-  ) {
+  ): Promise<StaffRes.StaffUpdatedRecordResponseDto> {
     return this.staffService.update(
       id,
       requireTenantId(req.user?.tenant_id),
@@ -138,12 +135,12 @@ export class StaffController {
   @Delete(':id')
   @Roles(UserRole.ADMIN)
   @HrPrototypeContained('staff.record.remove')
-  @StaffExitContract()
+  @Contract.ApiStaffExitOkContract()
   remove(
     @Param('id', ParseUUIDPipe) id: string,
-    @Query() exit: EmploymentRelationshipsStaffExitQueryDto,
+    @Query() exit: Contract.EmploymentRelationshipsStaffExitQueryDto,
     @Req() req: RoleScopedRequest,
-  ) {
+  ): Promise<Contract.EmploymentRelationshipsStaffExitResponseDto> {
     return this.crudService.remove(id, ...staffExitArguments(req, exit));
   }
 }

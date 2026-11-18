@@ -33,6 +33,8 @@ import { PayrollApprovalService } from './payroll/payroll-approval.service';
 import { PayrollPaymentService } from './payroll/payroll-payment.service';
 import { PayrollStepUpGuard } from './payroll/payroll-step-up';
 import { PayrollLimited } from './payroll/payroll-principal-limit';
+import * as Api from './payroll/payroll-response-contract.helper';
+import type * as Res from './dto/staff-payroll-response.dto';
 
 /** Payroll sandbox routes, refused unless the profile enables payroll (FR-025); no export route (V1 guard stays). */
 @ApiTags('Payroll')
@@ -72,14 +74,12 @@ export class PayrollController {
 
   @Post('runs/:runId/source-changes')
   @RequiresPayrollCapability('payroll.prepare')
-  @ApiOperation({
-    summary: 'Report a source change; invalidates approvals (FR-002)',
-  })
+  @Api.ApiPayrollSourceChangeCreated()
   sourceChange(
     @Req() req: RoleScopedRequest,
     @Param('runId') runId: string,
     @Body() dto: PayrollSourceChangeDto,
-  ) {
+  ): Promise<Res.StaffPayrollSourceChangeResponseDto> {
     return this.runs.sourceChange(actorFromRequest(req), runId, dto);
   }
 
@@ -87,8 +87,11 @@ export class PayrollController {
   @RequiresPayrollCapability('payroll.approve')
   @PayrollLimited('approve') // FR-032: configured approvals/principal/hour
   @UseGuards(PayrollStepUpGuard)
-  @ApiOperation({ summary: 'Approve the exact calculated run (FR-001)' })
-  approve(@Req() req: RoleScopedRequest, @Param('runId') runId: string) {
+  @Api.ApiPayrollApprovalCreated()
+  approve(
+    @Req() req: RoleScopedRequest,
+    @Param('runId') runId: string,
+  ): Promise<Res.StaffPayrollApprovalResponseDto> {
     return this.approvals.approve(actorFromRequest(req), runId);
   }
 
@@ -96,28 +99,23 @@ export class PayrollController {
   @RequiresPayrollCapability('payroll.payment.initiate')
   @PayrollLimited('initiate') // FR-032: configured initiation batches/principal/hour
   @UseGuards(PayrollStepUpGuard)
-  @ApiOperation({
-    summary:
-      'Create per-employee instructions and attempt each once under one intent (FR-016)',
-  })
+  @Api.ApiPayrollInstructionsCreated()
   createInstructions(
     @Req() req: RoleScopedRequest,
     @Param('runId') runId: string,
     @Body() dto: PayrollInitiationDto,
-  ) {
+  ): Promise<Res.StaffPayrollInstructionsCreatedResponseDto> {
     return this.payments.createInstructions(actorFromRequest(req), runId, dto);
   }
 
   @Post('runs/:runId/payment-batches/acceptance')
   @RequiresPayrollCapability('payroll.payment.initiate')
-  @ApiOperation({
-    summary: 'Record authenticated sandbox batch acceptance (FR-029, FR-030)',
-  })
+  @Api.ApiPayrollAcceptanceCreated()
   acceptBatch(
     @Req() req: RoleScopedRequest,
     @Param('runId') runId: string,
     @Body() dto: PayrollAcceptanceDto,
-  ) {
+  ): Promise<Res.StaffPayrollPaymentSummaryResponseDto> {
     return this.payments.acceptBatch(actorFromRequest(req), runId, dto);
   }
 
@@ -127,10 +125,11 @@ export class PayrollController {
     'payroll.reconcile',
     'payroll.approve',
   )
-  @ApiOperation({
-    summary: 'Instructed, accepted and settled value kept distinct (FR-030)',
-  })
-  paymentSummary(@Req() req: RoleScopedRequest, @Param('runId') runId: string) {
+  @Api.ApiPayrollPaymentSummaryOk()
+  paymentSummary(
+    @Req() req: RoleScopedRequest,
+    @Param('runId') runId: string,
+  ): Promise<Res.StaffPayrollPaymentSummaryResponseDto> {
     return this.payments.summary(actorFromRequest(req), runId);
   }
 }

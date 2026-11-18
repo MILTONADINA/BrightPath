@@ -21,6 +21,8 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
   ApiResponse,
+  ApiCreatedResponse,
+  ApiOkResponse,
 } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { SupabaseGuard } from '../../auth/supabase.guard';
@@ -42,6 +44,7 @@ import {
   WorkLeaveRecordRelationshipDto,
   WorkLeaveVersionPageQueryDto,
 } from './dto/work-leave-terms.dto';
+import * as WLRes from './dto/work-leave-route-response.dto';
 
 /**
  * Employment relationships, term versions and work schedules (FR-001..FR-003).
@@ -88,23 +91,25 @@ export class WorkLeaveTermsController {
 
   @Get(':id/employment-terms')
   @ApiOperation({ summary: 'Read term version history (keyset, <= 100)' })
+  @ApiOkResponse({ description: 'Term versions', type: WLRes.StaffWorkLeaveTermsPageResponseDto })
   listTerms(
     @Param('id', ParseUUIDPipe) staffId: string,
     @Query() query: WorkLeaveVersionPageQueryDto,
     @Req() req: Request,
-  ) {
+  ): Promise<WLRes.StaffWorkLeaveTermsPageResponseDto> {
     return listTerms(this.ctx.deps, actorOf(req), staffId, query);
   }
 
   @Post(':id/employment-terms/:version/notice-acknowledgements')
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Bind employee notice or acceptance to the exact version (FR-001)' })
+  @ApiCreatedResponse({ description: 'The recorded acknowledgement', type: WLRes.StaffWorkLeaveNoticeAcknowledgementResponseDto })
   acknowledge(
     @Param('id', ParseUUIDPipe) staffId: string,
     @Param('version', ParseIntPipe) version: number,
     @Body() body: WorkLeaveNoticeAcknowledgementDto,
     @Req() req: Request,
-  ) {
+  ): Promise<WLRes.StaffWorkLeaveNoticeAcknowledgementResponseDto> {
     return acknowledgeNotice(this.ctx.deps, actorOf(req), staffId, version, body);
   }
 
@@ -120,11 +125,12 @@ export class WorkLeaveTermsController {
   @Post('schedules/:id/publish')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Publish a schedule version; the prior one stays effective for its dates' })
+  @ApiOkResponse({ description: 'The published schedule version', type: WLRes.StaffWorkLeaveScheduleVersionResponseDto })
   publishSchedule(
     @Param('id', ParseUUIDPipe) scheduleId: string,
     @Body() body: WorkLeaveIntentDto,
     @Req() req: Request,
-  ) {
+  ): Promise<WLRes.StaffWorkLeaveScheduleVersionResponseDto> {
     return publishSchedule(this.ctx.deps, actorOf(req), scheduleId, body);
   }
 }

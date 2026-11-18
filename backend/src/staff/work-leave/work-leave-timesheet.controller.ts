@@ -19,6 +19,7 @@ import {
   ApiUnauthorizedResponse,
   ApiUnprocessableEntityResponse,
   ApiResponse,
+  ApiCreatedResponse,
 } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { SupabaseGuard } from '../../auth/supabase.guard';
@@ -37,6 +38,7 @@ import {
   WorkLeavePayrollTimeInputDto,
   WorkLeavePrepareTimesheetDto,
 } from './dto/work-leave-timesheet.dto';
+import * as WLRes from './dto/work-leave-route-response.dto';
 
 /** Timesheets (FR-010) and payroll time input admission (FR-015). */
 @ApiTags('Staff Work and Leave')
@@ -53,7 +55,8 @@ export class WorkLeaveTimesheetController {
   @Post('staff/timesheets')
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Prepare a timesheet from observations; never self-approves (FR-010)' })
-  prepare(@Body() body: WorkLeavePrepareTimesheetDto, @Req() req: Request) {
+  @ApiCreatedResponse({ description: 'The prepared timesheet (id and version on replay)', type: WLRes.StaffWorkLeaveTimesheetPreparedResponseDto })
+  prepare(@Body() body: WorkLeavePrepareTimesheetDto, @Req() req: Request): Promise<WLRes.StaffWorkLeaveTimesheetPreparedResponseDto> {
     return prepareTimesheet(this.ctx.deps, actorOf(req), body);
   }
 

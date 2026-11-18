@@ -10,6 +10,7 @@ import {
   OpenEmploymentInvestigationDto,
   RecordEvidenceItemDto,
 } from './dto/employment-investigation.dto';
+import { EMPLOYMENT_CASE_EVENT_KINDS } from './employment-complaint-case.rules';
 import { ActorOrganizationScope } from '../common/organization-scope.helper';
 
 const TENANT = '11111111-1111-4111-8111-111111111111';
@@ -308,5 +309,19 @@ describe('FR-011 evidence items are attributable to the assigned investigator', 
       ),
     ).rejects.toBeInstanceOf(BadRequestException);
     expect(tx.employment_evidence_items.create).not.toHaveBeenCalled();
+  });
+});
+
+describe('the case-event read is bounded by the closed event-kind set', () => {
+  it('open reads at most one event per kind (take = kind count)', async () => {
+    const { service, tx } = buildOpen();
+    await service.open(COMPLAINT, TENANT, SCOPE, openDto(), ACTOR);
+    const args = tx.employment_complaint_events.findMany.mock.calls[0][0];
+    expect(args.take).toBe(EMPLOYMENT_CASE_EVENT_KINDS.length);
+    expect(args.take).toBeGreaterThan(0);
+    expect(args.where).toMatchObject({
+      tenant_id: TENANT,
+      complaint_id: COMPLAINT,
+    });
   });
 });

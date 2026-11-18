@@ -12,6 +12,7 @@ import {
   parseDecisionPolicyRules,
 } from './employment-decision.rules';
 import { EMPLOYMENT_TRANSITION_TYPES } from './employment-transition.rules';
+import { EMPLOYMENT_CASE_EVENT_KINDS } from './employment-complaint-case.rules';
 import { ActorOrganizationScope } from '../common/organization-scope.helper';
 
 const TENANT = '11111111-1111-4111-8111-111111111111';
@@ -351,6 +352,20 @@ describe('US-16.3 a category, allegation or absence cannot select or authorize a
     expect(defined.tx.employment_response_waivers.create.mock.calls[0][0].data).toMatchObject({
       policy_version_id: POLICY,
       waived_by: DECIDER,
+    });
+  });
+});
+
+describe('the decision-gate case-event read is bounded by the closed event-kind set', () => {
+  it('commit reads at most one event per kind (take = kind count)', async () => {
+    const { service, tx } = build();
+    await service.commit(SUBJECT, TENANT, SCOPE, commitDto(), DECIDER);
+    const args = tx.employment_complaint_events.findMany.mock.calls[0][0];
+    expect(args.take).toBe(EMPLOYMENT_CASE_EVENT_KINDS.length);
+    expect(args.take).toBeGreaterThan(0);
+    expect(args.where).toMatchObject({
+      tenant_id: TENANT,
+      complaint_id: COMPLAINT,
     });
   });
 });

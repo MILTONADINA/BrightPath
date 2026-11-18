@@ -583,3 +583,48 @@ describe('BPA-BOARDING US-06.8 FR-008 reconciliation of returns', () => {
     });
   });
 });
+
+describe('BPA-BOARDING reconciliation leave/departure reads carry an exact take', () => {
+  const LEAVE2 = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2';
+
+  it('takes leaveIds.length on both reads (N=2) and still returns every item', async () => {
+    const { prisma, db } = world();
+    db.boarding_occupancy_observations.rows.length = 0;
+    addOverdueLeave(db);
+    db.exeat_requests.rows.push({
+      ...db.exeat_requests.rows[0],
+      id: LEAVE2,
+    });
+    db.boarding_departures.rows.push({
+      ...db.boarding_departures.rows[0],
+      id: 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee2',
+      exeat_id: LEAVE2,
+    });
+    const page = await listReconciliationItems(
+      prisma,
+      TENANT,
+      RESOLVER,
+      {},
+      SCOPE,
+    );
+    expect(page.data.map((i) => i.leave_id).sort()).toEqual([LEAVE, LEAVE2]);
+    const byIds = (calls: Array<[unknown]>) =>
+      calls
+        .map(([a]) => a as { where: Row; take?: number })
+        .filter((a) => {
+          const w = a.where as { id?: unknown; exeat_id?: unknown };
+          return (
+            (w.id !== undefined && typeof w.id === 'object') ||
+            (w.exeat_id !== undefined && typeof w.exeat_id === 'object')
+          );
+        });
+    const leaveReads = byIds(db.exeat_requests.findMany.mock.calls as never);
+    const departureReads = byIds(
+      db.boarding_departures.findMany.mock.calls as never,
+    );
+    expect(leaveReads).toHaveLength(1);
+    expect(departureReads).toHaveLength(1);
+    expect(leaveReads[0].take).toBe(2);
+    expect(departureReads[0].take).toBe(2);
+  });
+});

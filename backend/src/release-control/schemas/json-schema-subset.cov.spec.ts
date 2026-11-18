@@ -1,24 +1,77 @@
-import { assertSupportedSchema } from './json-schema-subset';
+import { validateJsonSchema } from './json-schema-subset';
 
-describe('assertSupportedSchema', () => {
-  it('walks $defs, properties, items and object additionalProperties', () => {
+describe('json schema subset edges', () => {
+  it('reports an unresolvable ref, const, enum, string, number and array bounds', () => {
     expect(() =>
-      assertSupportedSchema(
-        {
-          type: 'object',
-          $defs: { d: { type: 'string' } },
-          properties: { a: { type: 'array', items: { type: 'integer' } } },
-          additionalProperties: { type: 'string' },
-        } as never,
-        '',
-      ),
-    ).not.toThrow();
+      validateJsonSchema({ $ref: '#/$defs/missing' }, 1),
+    ).toThrow('unresolvable $ref');
+
+    const violations = validateJsonSchema(
+      {
+        $defs: {
+          name: {
+            type: 'string',
+            const: 'Ada',
+            enum: ['Ada'],
+            minLength: 2,
+            maxLength: 1,
+            pattern: 'Z',
+            format: 'uuid',
+          },
+        },
+        type: 'object',
+        required: ['name', 'when'],
+        properties: {
+          name: { $ref: '#/$defs/name' },
+          count: { type: 'number', minimum: 5, maximum: 1 },
+          tags: {
+            type: 'array',
+            minItems: 3,
+            maxItems: 1,
+            uniqueItems: true,
+            items: { type: 'string', format: 'date-time' },
+          },
+        },
+        additionalProperties: { type: 'integer' },
+      },
+      {
+        name: 'Be',
+        count: 3,
+        tags: ['not-a-date', 'not-a-date'],
+        extra: 1.5,
+      },
+    );
+    const keywords = violations.map((v) => v.keyword);
+    for (const keyword of [
+      'const',
+      'enum',
+      'format',
+      'maxItems',
+      'maxLength',
+      'maximum',
+      'minItems',
+      'minimum',
+      'pattern',
+      'required',
+      'type',
+      'uniqueItems',
+    ]) {
+      expect(keywords).toContain(keyword);
+    }
+    expect(validateJsonSchema({ type: 'string' }, undefined)).toEqual([]);
   });
 
-  it('rejects an unsupported keyword nested under additionalProperties, naming its path', () => {
-    expect(() =>
-      assertSupportedSchema({ type: 'object', additionalProperties: { type: 'string', oneOf: [] } } as never, ''),
-    ).toThrow('unsupported JSON Schema keyword oneOf at /additionalProperties');
-    expect(() => assertSupportedSchema({ type: 'object', additionalProperties: false } as never, '')).not.toThrow();
+  it('escapes pointer segments and accepts a number typed as integer', () => {
+    const violations = validateJsonSchema(
+      {
+        type: 'object',
+        additionalProperties: false,
+        properties: { 'a/b': { type: 'integer' } },
+      },
+      { 'a/b': 2, 'c~d': true },
+    );
+    expect(violations).toEqual([
+      { path: '/c~0d', keyword: 'additionalProperties' },
+    ]);
   });
 });

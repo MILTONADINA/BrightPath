@@ -71,5 +71,6 @@ export class ListProposalVersionsQueryDto {
   @IsOptional()
   @IsInt()
   @Min(0)
+  @Max(2147483647)
   offset?: number;
 }

@@ -5,6 +5,7 @@ import {
   IsNotEmpty,
   IsString,
   IsUUID,
+  Max,
   MaxLength,
   Min,
 } from 'class-validator';
@@ -36,6 +37,7 @@ export class JoinWaitlistDto {
   })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   rank!: number;
 }
 

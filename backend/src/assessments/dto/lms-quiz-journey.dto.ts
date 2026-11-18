@@ -127,6 +127,7 @@ export class LmsQuizJourneyAnswerDto {
   @IsOptional()
   @IsInt()
   @Min(0)
+  @Max(2147483647)
   client_elapsed_ms?: number;
 }
 

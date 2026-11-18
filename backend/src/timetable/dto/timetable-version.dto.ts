@@ -262,11 +262,13 @@ export class TimetableVersionExceptionDto {
   @ApiProperty({ minimum: 1 })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   slot_no_a!: number;
 
   @ApiProperty({ minimum: 1 })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   slot_no_b!: number;
 
   @ApiProperty({
@@ -335,6 +337,7 @@ export class TimetableVersionCurrentQueryDto {
   @Type(() => Number)
   @IsInt()
   @Min(0)
+  @Max(2147483647)
   cursor?: number;
 
   @ApiPropertyOptional({

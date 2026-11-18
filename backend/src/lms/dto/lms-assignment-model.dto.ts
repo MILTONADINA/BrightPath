@@ -40,11 +40,15 @@ export class LmsAssignmentModelFilePolicyDto {
   @ApiPropertyOptional()
   @IsOptional()
   @IsInt()
+  @Min(0)
+  @Max(2147483647)
   max_files?: number;
 
   @ApiPropertyOptional()
   @IsOptional()
   @IsInt()
+  @Min(0)
+  @Max(2147483647)
   max_bytes?: number;
 
   @ApiPropertyOptional()
@@ -100,6 +104,8 @@ export class LmsAssignmentModelPolicyFieldsDto {
   @ApiPropertyOptional({ minimum: 1, maximum: 50000 })
   @IsOptional()
   @IsInt()
+  @Min(0)
+  @Max(2147483647)
   text_max_chars?: number;
 
   @ApiPropertyOptional({ minimum: 1, maximum: 20 })

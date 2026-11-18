@@ -83,6 +83,7 @@ export class CommOutboxListQueryDto {
   @Type(() => Number)
   @IsInt()
   @Min(0)
+  @Max(2147483647)
   offset?: number;
 }
 
@@ -151,6 +152,7 @@ export class CommDispatchStateQueryDto {
   @Type(() => Number)
   @IsInt()
   @Min(0)
+  @Max(2147483647)
   offset?: number;
 }
 

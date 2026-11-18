@@ -36,6 +36,7 @@ export class TertiaryConfigureLatePolicyDto {
   @ValidateIf((o: TertiaryConfigureLatePolicyDto) => !o.remove)
   @IsInt()
   @Min(0)
+  @Max(2147483647)
   grace_interval_minutes?: number;
 
   @ApiPropertyOptional({ maxLength: 500, description: 'Required unless remove' })

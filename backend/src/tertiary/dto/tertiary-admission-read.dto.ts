@@ -72,6 +72,7 @@ export class TertiaryWaitlistPositionListQueryDto extends TertiarySchoolDto {
   @Type(() => Number)
   @IsInt()
   @Min(0)
+  @Max(2147483647)
   after_rank?: number;
 }
 

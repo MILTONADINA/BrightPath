@@ -40,6 +40,7 @@ export class PublishPlanObligationsDto {
   })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   duration_days!: number;
 
   @ApiProperty({
@@ -55,6 +56,7 @@ export class PublishPlanObligationsDto {
   @ApiProperty({ minimum: 1, description: 'Log-entry frequency in days' })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   log_frequency_days!: number;
 
   @ApiProperty({
@@ -63,6 +65,7 @@ export class PublishPlanObligationsDto {
   })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   min_evidence_items!: number;
 
   @ApiProperty({

@@ -155,6 +155,7 @@ export class TvetPlacementLogPageQueryDto {
   @Type(() => Number)
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   page?: number;
 
   @ApiPropertyOptional({ minimum: 1, maximum: 100, default: 100 })

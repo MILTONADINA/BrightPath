@@ -70,6 +70,7 @@ export class FinanceObligationItemListQueryDto {
   @Type(() => Number)
   @IsInt()
   @Min(0)
+  @Max(2147483647)
   cursor?: number;
 
   @ApiPropertyOptional({ minimum: 1, maximum: 100, default: 50 })

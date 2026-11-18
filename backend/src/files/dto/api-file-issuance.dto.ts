@@ -6,6 +6,7 @@ import {
   IsString,
   IsUUID,
   Matches,
+  Max,
   MaxLength,
   Min,
 } from 'class-validator';
@@ -39,6 +40,7 @@ export class FileIssuanceReserveDto extends FileIssuanceSchoolScopeDto {
   @Type(() => Number)
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   size_bytes!: number;
 }
 

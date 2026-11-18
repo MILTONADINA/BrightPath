@@ -12,6 +12,7 @@ import {
   IsString,
   IsUUID,
   Matches,
+  Max,
   MaxLength,
   Min,
   ValidateNested,
@@ -235,6 +236,7 @@ export class TertiaryCourseResultDto {
   @ApiProperty({ minimum: 1 })
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   attempt_no!: number;
 
   @ApiProperty({ description: 'Decimal string' })

@@ -99,11 +99,13 @@ export class CorrectLogbookEntryDto {
   @IsOptional()
   @IsInt()
   @Min(0)
+  @Max(2147483647)
   hours_worked?: number;
 
   @ApiPropertyOptional({ minimum: 1 })
   @IsOptional()
   @IsInt()
   @Min(1)
+  @Max(2147483647)
   week_number?: number;
 }

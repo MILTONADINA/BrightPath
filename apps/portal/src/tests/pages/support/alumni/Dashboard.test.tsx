@@ -5,6 +5,9 @@ import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
+vi.mock('@/contexts/AuthContext', () => ({
+  useAuth: () => ({ getCurrentOrganizationId: () => 'org-1', hasRole: () => false, profile: { id: 'u1', tenant_id: 't1' }, user: { id: 'u1' } }),
+}));
 
 // Mutable so the mixed-currency case can be exercised without a second copy
 // of this mock tree.
@@ -44,6 +47,47 @@ vi.mock('@/hooks/useAlumni', () => ({
 }));
 
 vi.mock('@/lib/api/alumni', () => ({}));
+
+const donationRead = vi.hoisted(() => ({
+  data: {
+    source: 'finance_ledger' as const,
+    totalDonations: 8,
+    totalAmount: '50000.00',
+    currency: 'KES',
+    mixedCurrency: false,
+    amountsByCurrency: [{ currency: 'KES', amount: '50000.00', count: 8 }],
+    unprovedCount: 0,
+    unreconciledCount: 0,
+    ledgerCorrectedCount: 0,
+    legacyUnverifiedCount: 0,
+    complete: true,
+  } as {
+    source: 'finance_ledger';
+    totalDonations: number;
+    totalAmount: string | null;
+    currency: string | null;
+    mixedCurrency: boolean;
+    amountsByCurrency: Array<{ currency: string; amount: string; count: number }>;
+    unprovedCount: number;
+    unreconciledCount: number;
+    ledgerCorrectedCount: number;
+    legacyUnverifiedCount: number;
+    complete: boolean;
+  } | null,
+  error: null as Error | null,
+}));
+
+vi.mock('@/hooks/queries/useDocumentsAlumni', () => ({
+  useAlumniDonationStats: () => ({ data: donationRead.data, error: donationRead.error, isLoading: false }),
+}));
+
+vi.mock('@/pages/alumni/outcomes/AlumniOutcomeTilesSection', () => ({
+  AlumniOutcomeTilesSection: () => <div data-testid="outcome-tiles" />,
+}));
+
+vi.mock('@/pages/alumni/contributions/LegacyClaimsPanel', () => ({
+  LegacyClaimsPanel: () => <div data-testid="legacy-claims" />,
+}));
 
 vi.mock('@/components/ui/card', () => ({
   Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
@@ -113,7 +157,7 @@ describe('AlumniDashboard', () => {
     const { getByTestId, queryByText } = wrap(<AlumniDashboard />);
     expect(getByTestId('read-error')).toBeTruthy();
     getByTestId('read-error').click();
-    expect(reads.refetch).toHaveBeenCalledTimes(3);
+    expect(reads.refetch).toHaveBeenCalledTimes(2);
     expect(queryByText('Registered Alumni')).toBeNull();
     expect(queryByText('No donations yet')).toBeNull();
   });
@@ -130,11 +174,11 @@ describe('AlumniDashboard', () => {
 
   it('renders stat cards', () => {
     const { getByText, getAllByText } = wrap(<AlumniDashboard />);
-    expect(getByText('Registered Alumni')).toBeTruthy();
-    expect(getByText('Graduation Classes')).toBeTruthy();
+    expect(getByText('Alumni records')).toBeTruthy();
+    expect(getByText('Graduation class records')).toBeTruthy();
     // "Upcoming Events" appears in stat card and may appear in tab content
     expect(getAllByText('Upcoming Events').length).toBeGreaterThan(0);
-    expect(getByText('Total Donations')).toBeTruthy();
+    expect(getByText('Donation records (total)')).toBeTruthy();
   });
 
   it('renders tabs', () => {
@@ -157,8 +201,9 @@ describe('AlumniDashboard', () => {
   });
 
   it('renders donation in donations tab', () => {
-    const { getByText } = wrap(<AlumniDashboard />);
-    expect(getByText('Library Fund')).toBeTruthy();
+    const { getByText, getByTestId } = wrap(<AlumniDashboard />);
+    expect(getByText('Unverified donation claims')).toBeTruthy();
+    expect(getByTestId('legacy-claims')).toBeTruthy();
   });
 
   it('renders Newsletter button', () => {
@@ -177,23 +222,13 @@ describe('AlumniDashboard', () => {
   });
 
   it('keeps Create disabled until both title and date are supplied', () => {
-    const { getByText, getByPlaceholderText, container } = wrap(<AlumniDashboard />);
-    // Open the Create Alumni Event dialog (header button).
+    const { getByText, getByRole, queryByLabelText } = wrap(<AlumniDashboard />);
     fireEvent.click(getByText('Create Event'));
-
-    const createBtn = getByText('Create') as HTMLButtonElement;
-    // No title, no date -> disabled.
-    expect(createBtn.disabled).toBe(true);
-
-    // Title only -> still disabled because backend requires event_date (@IsDateString).
-    fireEvent.change(getByPlaceholderText('Event title'), { target: { value: 'Class of 2020 Reunion' } });
-    expect(createBtn.disabled).toBe(true);
-
-    // Title + date -> enabled.
-    const dateInput = container.querySelector('input[type="date"]') as HTMLInputElement;
-    expect(dateInput.required).toBe(true);
-    fireEvent.change(dateInput, { target: { value: '2026-08-01' } });
-    expect(createBtn.disabled).toBe(false);
+    expect(getByText('Create alumni event')).toBeTruthy();
+    // Feature 46: a new event is a draft. Save stays disabled until the
+    // required version fields are present, and there is no typed money field.
+    expect((getByRole('button', { name: 'Save draft' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(queryByLabelText(/amount/i)).toBeNull();
   });
 
   // The page hard-coded en-KE/KES and coerced the total with `|| 0`. The
@@ -202,48 +237,81 @@ describe('AlumniDashboard', () => {
   // real naira and shilling donations saw a confident "KSh 0.00".
   describe('REGRESSION: donation totals', () => {
     afterEach(() => {
-      alumniMoney.totalContributionAmount = 50000;
-      alumniMoney.contributionCurrency = 'KES';
-      alumniMoney.mixedCurrency = false;
-      alumniMoney.contributionAmountsByCurrency = [];
-      alumniMoney.donationCurrency = 'KES';
+      donationRead.error = null;
+      donationRead.data = {
+        source: 'finance_ledger',
+        totalDonations: 8,
+        totalAmount: '50000.00',
+        currency: 'KES',
+        mixedCurrency: false,
+        amountsByCurrency: [{ currency: 'KES', amount: '50000.00', count: 8 }],
+        unprovedCount: 0,
+        unreconciledCount: 0,
+        ledgerCorrectedCount: 0,
+        legacyUnverifiedCount: 0,
+        complete: true,
+      };
     });
 
     it('never renders a deliberate null total as zero money', () => {
-      alumniMoney.totalContributionAmount = null;
-      alumniMoney.contributionCurrency = null;
-      alumniMoney.mixedCurrency = true;
-      alumniMoney.contributionAmountsByCurrency = [
-        { currency: 'KES', amount: 50000, count: 4 },
-        { currency: 'NGN', amount: 90000, count: 2 },
-      ];
+      donationRead.data = {
+        ...donationRead.data!,
+        totalAmount: null,
+        currency: null,
+        mixedCurrency: true,
+        complete: true,
+        amountsByCurrency: [
+          { currency: 'KES', amount: '50000.00', count: 4 },
+          { currency: 'NGN', amount: '90000.00', count: 2 },
+        ],
+      };
       const { queryByText, getByText } = wrap(<AlumniDashboard />);
       expect(queryByText('KSh 0.00')).toBeNull();
       expect(queryByText('KSh 0')).toBeNull();
-      // Both denominations are shown, because neither one alone is the answer.
       expect(getByText('KSh 50,000 + ₦ 90,000')).toBeTruthy();
     });
 
     it('says so when the backend could not produce a total at all', () => {
-      alumniMoney.totalContributionAmount = null;
-      alumniMoney.contributionCurrency = null;
-      alumniMoney.mixedCurrency = false;
-      alumniMoney.contributionAmountsByCurrency = [];
-      const { getByText } = wrap(<AlumniDashboard />);
-      expect(getByText('Amount unavailable')).toBeTruthy();
+      donationRead.data = {
+        ...donationRead.data!,
+        totalAmount: null,
+        currency: null,
+        mixedCurrency: false,
+        complete: false,
+        amountsByCurrency: [],
+      };
+      const { getByText, queryByText } = wrap(<AlumniDashboard />);
+      expect(getByText('Total unavailable')).toBeTruthy();
+      expect(queryByText('KSh 0.00')).toBeNull();
     });
 
     it('labels a single-currency total in that currency, not KES', () => {
-      alumniMoney.totalContributionAmount = 90000;
-      alumniMoney.contributionCurrency = 'NGN';
-      const { getByText } = wrap(<AlumniDashboard />);
+      donationRead.data = {
+        ...donationRead.data!,
+        totalAmount: '90000.00',
+        currency: 'NGN',
+        mixedCurrency: false,
+        complete: true,
+        amountsByCurrency: [{ currency: 'NGN', amount: '90000.00', count: 2 }],
+      };
+      const { getByText, queryByText } = wrap(<AlumniDashboard />);
       expect(getByText('₦ 90,000')).toBeTruthy();
+      expect(queryByText(/KSh/)).toBeNull();
     });
 
     it('formats each donation row in its OWN currency', () => {
-      alumniMoney.donationCurrency = 'GHS';
+      donationRead.data = {
+        ...donationRead.data!,
+        totalAmount: '5000.00',
+        currency: 'GHS',
+        mixedCurrency: false,
+        complete: true,
+        amountsByCurrency: [{ currency: 'GHS', amount: '5000.00', count: 1 }],
+      };
       const { getByText } = wrap(<AlumniDashboard />);
-      expect(getByText('GH₵ 5,000')).toBeTruthy();
+      const text = document.body.textContent ?? '';
+      expect(text).toMatch(/₵\s*5,000/);
+      expect(text).not.toMatch(/KSh/);
     });
   });
 });

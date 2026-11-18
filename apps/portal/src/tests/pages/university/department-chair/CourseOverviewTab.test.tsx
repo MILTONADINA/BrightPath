@@ -14,6 +14,9 @@ vi.mock('@/lib/production-logger', () => ({
 }));
 
 vi.mock('@/hooks/useUniversity', () => ({}));
+vi.mock('@/contexts/AuthContext', () => ({
+  useAuth: () => ({ getCurrentOrganizationId: () => 'org-1', hasRole: () => true }),
+}));
 
 vi.mock('@/components/ui/card', () => ({
   Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,

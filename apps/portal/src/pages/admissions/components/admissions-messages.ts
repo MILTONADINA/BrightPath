@@ -86,10 +86,16 @@ export function formatInstant(value: string | null | undefined, timeZone?: strin
   if (!value) return '—';
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
+  // dateStyle/timeStyle cannot be combined with timeZoneName (ECMA-402); name the
+  // zone so a device clock is never presented as the school's zone.
   return new Intl.DateTimeFormat(undefined, {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-    ...(timeZone ? { timeZone, timeZoneName: 'short' } : { timeZoneName: 'short' }),
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZoneName: 'short',
+    ...(timeZone ? { timeZone } : {}),
   }).format(date);
 }
 

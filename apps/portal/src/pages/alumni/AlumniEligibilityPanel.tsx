@@ -62,7 +62,9 @@ const INVITATION_CODE_MESSAGES: Record<string, string> = {
 function formatInstant(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return 'an unreported time';
-  return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short', timeZoneName: 'short' }).format(date);
+  return new Intl.DateTimeFormat(undefined, {
+    year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', timeZoneName: 'short',
+  }).format(date);
 }
 
 export default function AlumniEligibilityPanel({ eligibility = null, onInvitationIssued }: AlumniEligibilityPanelProps) {

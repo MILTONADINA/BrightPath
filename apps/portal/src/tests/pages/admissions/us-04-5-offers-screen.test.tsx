@@ -70,7 +70,8 @@ describe('US-04.5 Capacity and offers screen', () => {
     show();
     const table = await screen.findByRole('table', { name: /offer history/i });
     expect(within(table).getByText('SUPERSEDED')).toBeInTheDocument();
-    expect(within(table).getByText(/^Superseded /)).toBeInTheDocument();
+    const superseded = within(table).getAllByText(/^Superseded /).map((el) => el.textContent ?? '');
+    expect(superseded.some((text) => text.includes('2026'))).toBe(true);
     expect(within(table).getByText('Current')).toBeInTheDocument();
   });
 

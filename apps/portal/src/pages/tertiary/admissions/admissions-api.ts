@@ -264,8 +264,11 @@ export function newIntentId(): string {
 /** An instant formatted in the school's own timezone (never the browser's). */
 export function schoolLocalTime(iso: string, timeZone: string): string {
   return new Intl.DateTimeFormat(undefined, {
-    dateStyle: 'medium',
-    timeStyle: 'short',
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
     timeZone,
     timeZoneName: 'short',
   }).format(new Date(iso));

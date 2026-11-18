@@ -1,4 +1,7 @@
-import { ProviderCustodyOAuthService } from './provider-custody-oauth.service';
+import {
+  OAUTH_CONNECT_OPERATION,
+  ProviderCustodyOAuthService,
+} from './provider-custody-oauth.service';
 import {
   ProviderOAuthAdapter,
   ProviderTokenSet,
@@ -204,6 +207,18 @@ describe('US-73.1 / FR-002 replayed state is refused before any provider call (B
       code: ErrorCode.INTEGRATION_OAUTH_STATE_INVALID,
     });
     expect(exchangeCode).toHaveBeenCalledTimes(1);
+  });
+
+  it('refuses when the start row is still valid but the consume loses the race', async () => {
+    const { service, state, prisma, exchangeCode } = await started();
+    prisma.integration_oauth_starts.updateMany.mockResolvedValueOnce({ count: 0 });
+    await expect(
+      service.callback(ALICE, state, 'code', 'browser-A', NOW),
+    ).rejects.toMatchObject({
+      code: ErrorCode.INTEGRATION_OAUTH_STATE_INVALID,
+    });
+    expect(exchangeCode).not.toHaveBeenCalled();
+    expect(OAUTH_CONNECT_OPERATION).toBe('integration.oauth.connect');
   });
 
   it('refuses an expired start record', async () => {

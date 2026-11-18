@@ -501,3 +501,46 @@ describe('BPB-API-PROVIDER-OBSERVABILITY primitive', () => {
     expect(messaging.testSms).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('IntegrationsTestService payment probes once the gate admits them', () => {
+  it('calls the Airtel and Stripe probes and reports the admitted status', async () => {
+    await jest.isolateModulesAsync(async () => {
+      jest.doMock('./integrations-provider-gate.helper', () => ({
+        ...jest.requireActual('./integrations-provider-gate.helper'),
+        admitPaymentConnectionTest: jest.fn().mockResolvedValue({
+          decision_id: 'd-admit',
+          provider_status: 'SANDBOX',
+          environment: 'sandbox',
+        }),
+      }));
+      const { of: rxOf } = await import('rxjs');
+      const { IntegrationsTestService: Svc } = await import('./integrations-test.service');
+      const http = {
+        get: jest.fn().mockReturnValue(rxOf({ data: { object: 'balance' } })),
+        post: jest.fn().mockReturnValue(rxOf({ data: { access_token: 'tok' } })),
+      };
+      const service = new Svc(
+        http as never,
+        { getCredentials: jest.fn() } as never,
+        { testEmail: jest.fn(), testSms: jest.fn() } as never,
+      );
+      const airtel = await service.testConnection('t1', 'airtel', 'airtel_money', {
+        api_key: 'client-id',
+        api_secret: 'client-secret',
+        environment: 'sandbox',
+      });
+      expect(airtel).toMatchObject({ success: true, provider_status: 'SANDBOX' });
+      expect(http.post.mock.calls[0][0]).toContain('openapiuat.airtel.africa');
+      const stripe = await service.testConnection('t1', 'stripe', 'stripe', {
+        secret_key: 'sk_test_value',
+      });
+      expect(stripe).toMatchObject({ success: true, provider_status: 'SANDBOX' });
+      expect(http.get).toHaveBeenCalledWith(
+        'https://api.stripe.com/v1/balance',
+        expect.objectContaining({
+          headers: { Authorization: 'Bearer sk_test_value' },
+        }),
+      );
+    });
+  });
+});

@@ -143,6 +143,38 @@ describe('US-73.5 provider decisions service', () => {
     });
   });
 
+  it('returns zero when a binding change matches no tenant decision', async () => {
+    const { prisma, service } = setup([row({ account_ref: 'acct-new' })]);
+    await expect(
+      service.invalidateOnChange(
+        't1',
+        { provider: 'mpesa', account_ref: 'acct-new' },
+        'account_changed',
+        NOW,
+      ),
+    ).resolves.toBe(0);
+    expect(prisma.integration_provider_decisions.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('invalidates every tenant decision for a disconnected provider', async () => {
+    const { prisma, service } = setup([]);
+    prisma.integration_provider_decisions.updateMany.mockResolvedValueOnce({
+      count: 3,
+    });
+    await expect(
+      service.invalidateAllForProvider('t1', 'mpesa', 'disconnected', NOW),
+    ).resolves.toBe(3);
+    expect(prisma.integration_provider_decisions.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ tenant_id: 't1', provider: 'mpesa' }),
+        data: expect.objectContaining({
+          status: 'INVALIDATED',
+          invalidated_reason: 'disconnected',
+        }),
+      }),
+    );
+  });
+
   it('list is keyset paged at most 100 and secret-free', async () => {
     const { prisma, service } = setup([row(), row({ id: 'dec-2' })]);
     const page = await service.list('t1', 1);

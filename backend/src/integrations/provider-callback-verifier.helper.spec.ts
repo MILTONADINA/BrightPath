@@ -207,6 +207,93 @@ describe('FR-002 raw-byte verification with non-revealing denial', () => {
     expect(canonicalSignedBytes(resend, {}, Buffer.from('b'))).toBeNull();
   });
 
+  it('FR-002 denies too many signatures, a bad fixture signature, a bad account and a bad environment', () => {
+    const route = candidate();
+    const tooMany = Array.from({ length: 9 }, () => 'v1,' + 'A'.repeat(43) + '=').join(
+      ' ',
+    );
+    const base = signResend(route.keys[0].secret, BODY, { ts: TS });
+    expect(
+      verifyProviderCallback({
+        contract: resend,
+        rawBody: base.rawBody,
+        headers: { ...base.headers, 'svix-signature': tooMany },
+        candidates: [route],
+        nowMs: NOW,
+      }),
+    ).toEqual({ ok: false, reason: 'header_format' });
+
+    const pay = signPayment(route.keys[0].secret, BODY, { ts: TS });
+    expect(
+      verifyProviderCallback({
+        contract: payment,
+        rawBody: pay.rawBody,
+        headers: { ...pay.headers, 'x-bp-signature': 'v1=zz' },
+        candidates: [route],
+        nowMs: NOW,
+      }),
+    ).toEqual({ ok: false, reason: 'header_format' });
+    expect(
+      verifyProviderCallback({
+        contract: payment,
+        rawBody: pay.rawBody,
+        headers: { ...pay.headers, 'x-bp-account': 'bad account' },
+        candidates: [route],
+        nowMs: NOW,
+      }),
+    ).toEqual({ ok: false, reason: 'routing' });
+    expect(
+      verifyProviderCallback({
+        contract: payment,
+        rawBody: pay.rawBody,
+        headers: { ...pay.headers, 'x-bp-environment': 'staging' },
+        candidates: [route],
+        nowMs: NOW,
+      }),
+    ).toEqual({ ok: false, reason: 'routing' });
+  });
+
+  it('FR-002 denies a missing key id, a canonical header that is absent, and a key id that is not the presented key', () => {
+    const route = candidate({
+      keys: [fixtureKey('k1'), fixtureKey('k2')],
+    });
+    const pay = signPayment(route.keys[1].secret, BODY, { ts: TS, keyId: 'k2' });
+    const { 'x-bp-key-id': _drop, ...noKey } = pay.headers;
+    expect(
+      verifyProviderCallback({
+        contract: payment,
+        rawBody: pay.rawBody,
+        headers: noKey,
+        candidates: [route],
+        nowMs: NOW,
+      }),
+    ).toEqual({ ok: false, reason: 'header_format' });
+
+    const missingCanon = {
+      ...payment,
+      canonicalBytes: [...payment.canonicalBytes, 'header:x-bp-extra'],
+    };
+    expect(
+      verifyProviderCallback({
+        contract: missingCanon,
+        rawBody: pay.rawBody,
+        headers: pay.headers,
+        candidates: [route],
+        nowMs: NOW,
+      }),
+    ).toEqual({ ok: false, reason: 'header_format' });
+
+    const verdict = verifyProviderCallback({
+      contract: payment,
+      rawBody: pay.rawBody,
+      headers: pay.headers,
+      candidates: [route],
+      nowMs: NOW,
+    });
+    expect(verdict.ok).toBe(true);
+    if (verdict.ok) expect(verdict.keyId).toBe('k2');
+  });
+
   it('FR-002 decodes only well-formed svix secrets', () => {
     expect(
       decodeSvixSecret(`whsec_${Buffer.alloc(24, 1).toString('base64')}`)

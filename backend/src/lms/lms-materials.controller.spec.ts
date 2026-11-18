@@ -2,7 +2,7 @@ import {
   LmsCapabilityGuard,
   RequireLmsCapability,
 } from './lms-capability.guard';
-import { LmsForumsController } from './lms-forums.controller';
+import { LmsForumLifecycleController } from './lms-forum-lifecycle.controller';
 import { LmsAssignmentsController } from './lms-assignments.controller';
 import { Reflector } from '@nestjs/core';
 import { Test, TestingModule } from '@nestjs/testing';
@@ -350,7 +350,7 @@ describe('BPB-LMS-CONTENT D4 joined journey', () => {
       response: { code: 'RELEASE.OPERATION.DISABLED' },
     });
     await expect(
-      callRoute(guard, LmsForumsController, 'createForum'),
+      callRoute(guard, LmsForumLifecycleController, 'create'),
     ).rejects.toMatchObject({ status: 404 });
     class RecordingStart {
       start() {}
@@ -383,7 +383,7 @@ describe('BPB-LMS-CONTENT D4 joined journey', () => {
     // adding an approved outcome enables exactly the named operation and no neighbour
     const approved = guardWith([profileRow('discussion')]);
     await expect(
-      callRoute(approved, LmsForumsController, 'createForum'),
+      callRoute(approved, LmsForumLifecycleController, 'create'),
     ).resolves.toBe(true);
     await expect(
       callRoute(approved, LmsMaterialsController, 'deleteMaterial'),

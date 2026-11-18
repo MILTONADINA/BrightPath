@@ -21,6 +21,8 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
+import { RequiresRemovedDiscussionCapability } from './lms-forum-route-merge.helper';
+import { LMS_DISCUSSION_CAPABILITY } from '../common/capabilities/lms-discussion.capabilities';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -69,6 +71,7 @@ export class LmsForumLifecycleController {
   }
 
   @Get()
+  @RequiresRemovedDiscussionCapability(LMS_DISCUSSION_CAPABILITY.READ)
   @ApiOperation({ summary: 'List active forums (plus own/reviewable drafts)' })
   @ApiOkResponse({ type: LmsForumListPageDto })
   list(@Query() query: LmsForumListQueryDto, @Req() req: RoleScopedRequest) {

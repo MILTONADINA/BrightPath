@@ -21,6 +21,8 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
+import { RequiresRemovedDiscussionCapability } from './lms-forum-route-merge.helper';
+import { LMS_DISCUSSION_CAPABILITY } from '../common/capabilities/lms-discussion.capabilities';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -59,6 +61,7 @@ export class LmsForumTopicController {
 
   @Post('forums/:forumId/topics')
   @HttpCode(HttpStatus.CREATED)
+  @RequiresRemovedDiscussionCapability(LMS_DISCUSSION_CAPABILITY.TOPIC_DRAFT)
   @Throttle(CONTRIBUTION_CREATE_THROTTLE)
   @ApiHeader(FORUM_IDEMPOTENCY_HEADER)
   @ApiOperation({ summary: 'Create a versioned rich-text topic in an active forum' })
@@ -88,6 +91,7 @@ export class LmsForumTopicController {
 
   @Post('topics/:topicId/replies')
   @HttpCode(HttpStatus.CREATED)
+  @RequiresRemovedDiscussionCapability(LMS_DISCUSSION_CAPABILITY.REPLY)
   @Throttle(CONTRIBUTION_CREATE_THROTTLE)
   @ApiHeader(FORUM_IDEMPOTENCY_HEADER)
   @ApiOperation({ summary: 'Create a versioned reply bound to the topic version' })

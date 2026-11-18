@@ -89,23 +89,6 @@ export class LmsForumTopicModerationController {
     return this.service.topicTransition(forumActorOf(req), 'unpin', id, dto);
   }
 
-  @Post(':topicId/lock')
-  @HttpCode(HttpStatus.OK)
-  @Throttle(FORUM_TRANSITION_THROTTLE)
-  @ApiHeader(FORUM_IDEMPOTENCY_HEADER)
-  @ApiOperation({ summary: 'Lock a topic to new replies' })
-  @ApiParam({ name: 'topicId', format: 'uuid' })
-  @ApiResponse({ status: 200, type: LmsForumTopicStateDto })
-  @ApiResponse({ status: 403, description: 'AUTH.CAPABILITY.REQUIRED' })
-  @ApiResponse({ status: 409, description: CONFLICTS })
-  lock(
-    @Param('topicId', ParseUUIDPipe) id: string,
-    @Body() dto: LmsForumContributionTransitionDto,
-    @Req() req: RoleScopedRequest,
-  ) {
-    return this.service.topicTransition(forumActorOf(req), 'lock', id, dto);
-  }
-
   @Post(':topicId/unlock')
   @HttpCode(HttpStatus.OK)
   @Throttle(FORUM_TRANSITION_THROTTLE)

@@ -183,11 +183,18 @@ describe('FR-004 durable TransitionRecord', () => {
   });
 
   describe('migration', () => {
+    // Read inside the tests, not at collection time: an unreadable migration
+    // tree must fail these assertions, never abort the whole suite (which
+    // would silently drop the record-helper tests above from the run).
     const dir = join(__dirname, '../../../../supabase/migrations');
-    const file = readdirSync(dir).find((f) =>
-      /^\d{14}_transition_records\.sql$/.test(f),
-    );
-    const sql = file ? readFileSync(join(dir, file), 'utf8') : '';
+    let file: string | undefined;
+    let sql = '';
+    beforeAll(() => {
+      file = readdirSync(dir).find((f) =>
+        /^\d{14}_transition_records\.sql$/.test(f),
+      );
+      sql = file ? readFileSync(join(dir, file), 'utf8') : '';
+    });
 
     it('exists under the timestamped name', () => {
       expect(file).toBeDefined();

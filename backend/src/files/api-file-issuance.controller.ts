@@ -65,6 +65,7 @@ export class ApiFileIssuanceController {
       fileName: dto.file_name,
       mimeType: dto.mime_type,
       sizeBytes: dto.size_bytes,
+      intentId: dto.intent_id,
     });
   }
 

@@ -3888,6 +3888,9 @@ model file_upload_intents {
   created_at   DateTime  @default(now()) @db.Timestamptz(6)
   /// Feature 26: leaf school the reservation was issued for; NULL = tenant-wide content.
   organization_id String? @db.Uuid
+  /// OP-DEDUP-FU-FILES-INTENT: durable intent id and the request digest it is bound to.
+  intent_id      String?
+  request_digest String?
 
   @@unique([tenant_id, path], map: "file_upload_intents_tenant_path_uniq")
   @@index([tenant_id, organization_id], map: "idx_file_upload_intents_tenant_org")

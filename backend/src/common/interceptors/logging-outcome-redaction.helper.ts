@@ -95,13 +95,13 @@ const REDACTIONS: ReadonlyArray<RegExp> = [
   /\bBearer\s+[^\s]+/gi,
   /\beyJ[\w-]*\.[\w-]+(?:\.[\w-]+)?/g,
   // URLs (may carry signed query strings).
-  /\bhttps?:\/\/[^\s'"]+/gi,
+  /\bhttps?:\/\/[^\s\x27\x22]+/gi,
   // Email addresses.
   /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g,
   // UUIDs.
   /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi,
   // Quoted values ('x', "x", `x`).
-  /(['"`])(?:(?!\1).){1,500}\1/g,
+  /([\x27\x22\x60])(?:(?!\1).){1,500}\1/g,
   // Phone numbers and other long digit runs (4+ digits, optional separators).
   /\+?\d(?:[\d\s().-]{2,}\d)/g,
 ];

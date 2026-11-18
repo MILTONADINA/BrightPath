@@ -168,7 +168,7 @@ const FORBIDDEN_VALUE_PATTERNS: readonly RegExp[] = [
   /eyJ[A-Za-z0-9_-]{5,}/, // JWT
   /\+?\d[\d\s-]{7,}\d/, // phone
   /(?:error|exception|stack|at\s+\S+\s+\()/i, // exception text
-  /[{}[\]"]/, // payload fragments
+  /[{}[\]\x22]/, // payload fragments
 ];
 
 export function findSignalClass(

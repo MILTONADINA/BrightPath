@@ -8,6 +8,8 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { CreateHearingReceiptDto } from '../dto/conduct-hearing-receipt.dto';
 import { assertHearingReceiptShape } from './conduct-hearing-binding.policy';
 import { intakeRequestDigest, runConductGate } from './conduct-intake.helper';
+import { assertConductCaseInActorSchool } from './conduct-case-scope.helper';
+import { DISCIPLINE_MANAGE_ROLES } from '../disciplinary-access';
 import { toPartyRole, toReceiptKind } from './conduct-hearing-receipt.gate';
 
 export const RECEIPT_REUSED_MESSAGE =
@@ -71,6 +73,15 @@ export class ConductHearingReceiptService {
       select: { organization_id: true },
     });
     if (!student) throw new NotFoundException('Hearing not found');
+    // CONDUCT-SCOPE-hearing-receipt: the hearing's school must be the caller's.
+    await assertConductCaseInActorSchool(
+      this.prisma,
+      tenantId,
+      actorId,
+      student.organization_id,
+      DISCIPLINE_MANAGE_ROLES,
+      'Hearing not found',
+    );
 
     const digest = intakeRequestDigest({
       ...dto,

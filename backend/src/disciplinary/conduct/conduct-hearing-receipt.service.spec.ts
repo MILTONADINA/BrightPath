@@ -250,4 +250,30 @@ describe('FR-006 hearing receipts wired through the service and finalization', (
       }),
     );
   });
+  it('CONDUCT-SCOPE-hearing-receipt-B: a school-B discipline manager is refused 404 with no write', async () => {
+    prisma.user_roles.findMany.mockResolvedValue([
+      { role: 'principal', organization_id: 'org-2' },
+    ]);
+    await expect(
+      service.recordReceipt(TENANT, ACTOR, HEARING, dto()),
+    ).rejects.toThrow(NotFoundException);
+    expect(tx.conduct_hearing_receipts.create).not.toHaveBeenCalled();
+  });
+
+  it('CONDUCT-SCOPE-hearing-receipt-ROLE: a teacher at the hearing school does not admit', async () => {
+    prisma.user_roles.findMany.mockResolvedValue([
+      { role: 'principal', organization_id: 'org-2' },
+      { role: 'teacher', organization_id: SCHOOL },
+    ]);
+    await expect(
+      service.recordReceipt(TENANT, ACTOR, HEARING, dto()),
+    ).rejects.toThrow(NotFoundException);
+    expect(tx.conduct_hearing_receipts.create).not.toHaveBeenCalled();
+  });
+
+  it('CONDUCT-SCOPE-hearing-receipt-A: a school-A discipline manager records it', async () => {
+    const result = await service.recordReceipt(TENANT, ACTOR, HEARING, dto());
+    expect(result.replayed).toBe(false);
+    expect(tx.conduct_hearing_receipts.create).toHaveBeenCalled();
+  });
 });

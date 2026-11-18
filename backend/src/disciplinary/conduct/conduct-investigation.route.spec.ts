@@ -46,6 +46,12 @@ function prismaWith(opts: {
   replay?: object | null;
 }) {
   const prisma = {
+    // CONDUCT-SCOPE: the caller manages/reads discipline at the case school.
+    user_roles: {
+      findMany: jest
+        .fn()
+        .mockResolvedValue([{ role: 'principal', organization_id: ORG }]),
+    },
     behavior_incidents: {
       findFirst: jest
         .fn()
@@ -246,5 +252,40 @@ describe('FR-009 investigator assignment requires a clear conflict check (route 
       controller.assign(CASE_ID, bodyFor() as never, requestFor(TENANT, ACTOR)),
     ).rejects.toThrow(ConflictException);
     expect(prisma.conduct_investigations.create).not.toHaveBeenCalled();
+  });
+});
+
+describe('CONDUCT-SCOPE-assign (FR-020, feature 60 Data Ownership): case school must be the caller school', () => {
+  it('CONDUCT-SCOPE-assign-B: a school-B discipline manager is refused 404 with no write', async () => {
+    const prisma = prismaWith({});
+    prisma.user_roles.findMany.mockResolvedValue([
+      { role: 'principal', organization_id: 'org-2' },
+    ]);
+    const controller = await build(prisma);
+    await expect(
+      controller.assign(CASE_ID, bodyFor() as never, requestFor(TENANT, ACTOR)),
+    ).rejects.toThrow(NotFoundException);
+    expect(prisma.conduct_investigations.create).not.toHaveBeenCalled();
+    expect(prisma.profiles.findFirst).not.toHaveBeenCalled();
+  });
+  it('CONDUCT-SCOPE-assign-ROLE: a non-manage role at the case school does not admit', async () => {
+    const prisma = prismaWith({});
+    prisma.user_roles.findMany.mockResolvedValue([
+      { role: 'principal', organization_id: 'org-2' },
+      { role: 'teacher', organization_id: ORG },
+    ]);
+    const controller = await build(prisma);
+    await expect(
+      controller.assign(CASE_ID, bodyFor() as never, requestFor(TENANT, ACTOR)),
+    ).rejects.toThrow(NotFoundException);
+    expect(prisma.conduct_investigations.create).not.toHaveBeenCalled();
+  });
+  it('CONDUCT-SCOPE-assign-A: a school-A discipline manager is allowed', async () => {
+    const prisma = prismaWith({});
+    const controller = await build(prisma);
+    await expect(
+      controller.assign(CASE_ID, bodyFor() as never, requestFor(TENANT, ACTOR)),
+    ).resolves.toEqual({ id: 'inv-1', replayed: false });
+    expect(prisma.user_roles.findMany).toHaveBeenCalled();
   });
 });

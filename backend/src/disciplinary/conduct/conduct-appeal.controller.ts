@@ -136,6 +136,7 @@ export class ConductAppealController {
     @Req() req: Request,
   ) {
     const tenantId = requireTenantId(req.user?.tenant_id);
-    return this.decisions.projection(tenantId, id);
+    const actorId = requireActorId(req.user?.sub);
+    return this.decisions.projection(tenantId, actorId, id);
   }
 }

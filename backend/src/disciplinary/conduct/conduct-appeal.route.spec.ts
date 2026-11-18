@@ -583,6 +583,108 @@ describe('FR-013 appeal of a substantiated finding (route level)', () => {
   });
 });
 
+describe('CONDUCT-SCOPE appeal operations (FR-020): case school must be the caller school', () => {
+  const OTHER_SCHOOL = [{ role: 'principal', organization_id: 'org-2' }];
+  const decideBody = {
+    intent_id: INTENT_ID,
+    outcome: 'upheld',
+    reasons: 'Reviewed.',
+  } as never;
+
+  it('CONDUCT-SCOPE-appeal-B: a school-B discipline manager cannot file on a school-A hearing (404, no write)', async () => {
+    const prisma = prismaWith({});
+    prisma.user_roles.findMany.mockResolvedValue(OTHER_SCHOOL);
+    const controller = await build(prisma);
+    await expect(
+      controller.fileAppeal(
+        HEARING_ID,
+        fileDto() as never,
+        requestFor('tenant-1', APPELLANT),
+      ),
+    ).rejects.toThrow(NotFoundException);
+    expect(prisma.conduct_appeals.create).not.toHaveBeenCalled();
+  });
+
+  it('CONDUCT-SCOPE-appeal-A: a school-A discipline manager files it', async () => {
+    const prisma = prismaWith({});
+    const controller = await build(prisma);
+    await expect(
+      controller.fileAppeal(
+        HEARING_ID,
+        fileDto() as never,
+        requestFor('tenant-1', APPELLANT),
+      ),
+    ).resolves.toEqual({ id: APPEAL_ID, replayed: false });
+  });
+
+  it('CONDUCT-SCOPE-appeal-decision-B: a school-B discipline manager cannot decide a school-A appeal (404, no write)', async () => {
+    const prisma = prismaWith({ conflictCheck: { conflict_declared: false } });
+    prisma.user_roles.findMany.mockResolvedValue(OTHER_SCHOOL);
+    const controller = await build(prisma);
+    await expect(
+      controller.decideAppeal(
+        APPEAL_ID,
+        decideBody,
+        requestFor('tenant-1', REVIEWER),
+      ),
+    ).rejects.toThrow(NotFoundException);
+    expect(prisma.conduct_appeal_decisions.create).not.toHaveBeenCalled();
+  });
+
+  it('CONDUCT-SCOPE-appeal-decision-ROLE: a teacher at the appeal school cannot decide it', async () => {
+    const prisma = prismaWith({ conflictCheck: { conflict_declared: false } });
+    prisma.user_roles.findMany.mockResolvedValue([
+      { role: 'principal', organization_id: 'org-2' },
+      { role: 'teacher', organization_id: ORG_ID },
+    ]);
+    const controller = await build(prisma);
+    await expect(
+      controller.decideAppeal(
+        APPEAL_ID,
+        decideBody,
+        requestFor('tenant-1', REVIEWER),
+      ),
+    ).rejects.toThrow(NotFoundException);
+    expect(prisma.conduct_appeal_decisions.create).not.toHaveBeenCalled();
+  });
+
+  it('CONDUCT-SCOPE-appeal-decision-A: a school-A discipline manager decides it', async () => {
+    const prisma = prismaWith({ conflictCheck: { conflict_declared: false } });
+    const controller = await build(prisma);
+    await controller.decideAppeal(
+      APPEAL_ID,
+      decideBody,
+      requestFor('tenant-1', REVIEWER),
+    );
+    expect(prisma.conduct_appeal_decisions.create).toHaveBeenCalled();
+  });
+
+  it('CONDUCT-SCOPE-appeal-projection-B: a school-B reader cannot read a school-A appeal projection (404)', async () => {
+    const prisma = prismaWith({});
+    prisma.user_roles.findMany.mockResolvedValue([
+      { role: 'teacher', organization_id: 'org-2' },
+    ]);
+    const controller = await build(prisma);
+    await expect(
+      controller.appealProjection(APPEAL_ID, requestFor('tenant-1', REVIEWER)),
+    ).rejects.toThrow(NotFoundException);
+    expect(prisma.conduct_appeal_decisions.findFirst).not.toHaveBeenCalled();
+  });
+
+  it('CONDUCT-SCOPE-appeal-projection-A: a discipline reader at the appeal school reads it', async () => {
+    const prisma = prismaWith({});
+    prisma.user_roles.findMany.mockResolvedValue([
+      { role: 'teacher', organization_id: ORG_ID },
+    ]);
+    const controller = await build(prisma);
+    const result = await controller.appealProjection(
+      APPEAL_ID,
+      requestFor('tenant-1', REVIEWER),
+    );
+    expect(result.appeal_id).toBe(APPEAL_ID);
+  });
+});
+
 describe('FR-015 versioned conduct policy (route level)', () => {
   it('FR-015 a policy version is recorded for a school in the caller tenant', async () => {
     const prisma = prismaWith({});

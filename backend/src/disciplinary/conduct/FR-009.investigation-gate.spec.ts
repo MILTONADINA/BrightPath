@@ -41,6 +41,12 @@ function investigationPrisma(
   } = {},
 ) {
   const prisma = {
+    // CONDUCT-SCOPE: the caller manages discipline at the case school.
+    user_roles: {
+      findMany: jest
+        .fn()
+        .mockResolvedValue([{ role: 'principal', organization_id: ORG }]),
+    },
     behavior_incidents: {
       findFirst: jest.fn().mockResolvedValue({ id: CASE_ID, student_id: 'st-1' }),
     },

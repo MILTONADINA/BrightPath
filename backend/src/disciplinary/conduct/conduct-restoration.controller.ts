@@ -88,6 +88,7 @@ export class ConductRestorationController {
     @Req() req: Request,
   ) {
     const tenantId = requireTenantId(req.user?.tenant_id);
-    return this.restorations.status(tenantId, id);
+    const actorId = requireActorId(req.user?.sub);
+    return this.restorations.status(tenantId, actorId, id);
   }
 }

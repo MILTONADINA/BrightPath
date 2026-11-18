@@ -24,6 +24,7 @@ import { Roles } from '../../auth/roles.decorator';
 import { DISCIPLINE_READ_ROLES } from '../disciplinary-access';
 import { CreateDecisionSupportDto } from '../dto/conduct-decision-support.dto';
 import { requireTenantId } from '../../common/require-tenant-id';
+import { requireActorId } from '../../common/require-actor-id';
 import { ConductDecisionSupportService } from './conduct-decision-support.service';
 import { CONDUCT_MUTATION_THROTTLE } from './conduct-throttle';
 
@@ -63,6 +64,7 @@ export class ConductDecisionSupportController {
     @Req() req: Request,
   ) {
     const tenantId = requireTenantId(req.user?.tenant_id);
-    return this.support.propose(tenantId, id, dto);
+    const actorId = requireActorId(req.user?.sub);
+    return this.support.propose(tenantId, actorId, id, dto);
   }
 }

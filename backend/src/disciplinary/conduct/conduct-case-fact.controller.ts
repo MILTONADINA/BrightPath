@@ -86,9 +86,16 @@ export class ConductCaseFactController {
     @Req() req: Request,
   ) {
     const tenantId = requireTenantId(req.user?.tenant_id);
+    const actorId = requireActorId(req.user?.sub);
     if (!(CASE_FACT_KINDS as readonly string[]).includes(query.fact_kind)) {
       throw new BadRequestException('fact_kind is not a known case fact kind');
     }
-    return this.facts.listFacts(tenantId, id, query.fact_kind, query.limit ?? 50);
+    return this.facts.listFacts(
+      tenantId,
+      actorId,
+      id,
+      query.fact_kind,
+      query.limit ?? 50,
+    );
   }
 }

@@ -6,6 +6,8 @@ import {
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AssignInvestigatorDto } from '../dto/conduct-investigation.dto';
+import { assertConductCaseInActorSchool } from './conduct-case-scope.helper';
+import { DISCIPLINE_MANAGE_ROLES } from '../disciplinary-access';
 import { assertConflictCleared } from './conduct-conflict-gate';
 import { assertInvestigationPreconditions } from './conduct-investigation-gate';
 import { intakeRequestDigest } from './conduct-intake.helper';
@@ -49,8 +51,15 @@ export class ConductInvestigationService {
       where: { id: incident.student_id, tenant_id: tenantId, deleted_at: null },
       select: { organization_id: true },
     });
-    const organizationId = student?.organization_id;
-    if (!organizationId) throw new NotFoundException('Case not found');
+    // CONDUCT-SCOPE-assign: the case school must be one the caller manages.
+    const organizationId = await assertConductCaseInActorSchool(
+      this.prisma,
+      tenantId,
+      actorId,
+      student?.organization_id,
+      DISCIPLINE_MANAGE_ROLES,
+      'Case not found',
+    );
     const investigator = await this.prisma.profiles.findFirst({
       where: {
         id: dto.investigator_user_id,

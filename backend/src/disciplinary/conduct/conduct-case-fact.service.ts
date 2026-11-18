@@ -1,8 +1,4 @@
-import {
-  ConflictException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { ConflictException, Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import {
@@ -10,6 +6,11 @@ import {
   CASE_FACT_KINDS,
 } from '../dto/conduct-case-fact.dto';
 import { intakeRequestDigest } from './conduct-intake.helper';
+import { loadIncidentInActorSchool } from './conduct-case-scope.helper';
+import {
+  DISCIPLINE_MANAGE_ROLES,
+  DISCIPLINE_READ_ROLES,
+} from '../disciplinary-access';
 
 export const FACT_REUSED_MESSAGE =
   'intent_id was already used for another request';
@@ -63,7 +64,13 @@ export class ConductCaseFactService {
     incidentId: string,
     dto: CreateCaseFactDto,
   ): Promise<CaseFactResult> {
-    const student = await this.incidentSchool(tenantId, incidentId);
+    const student = await loadIncidentInActorSchool(
+      this.prisma,
+      tenantId,
+      actorId,
+      incidentId,
+      DISCIPLINE_MANAGE_ROLES,
+    );
     const digest = intakeRequestDigest({
       ...dto,
       incident_id: incidentId,
@@ -124,11 +131,18 @@ export class ConductCaseFactService {
   /** Lists one incident's facts of a kind, newest version first, max 100. */
   async listFacts(
     tenantId: string,
+    actorId: string,
     incidentId: string,
     factKind: (typeof CASE_FACT_KINDS)[number],
     limit: number,
   ) {
-    await this.incidentSchool(tenantId, incidentId);
+    await loadIncidentInActorSchool(
+      this.prisma,
+      tenantId,
+      actorId,
+      incidentId,
+      DISCIPLINE_READ_ROLES,
+    );
     return this.prisma.conduct_case_facts.findMany({
       where: {
         tenant_id: tenantId,
@@ -146,24 +160,6 @@ export class ConductCaseFactService {
         created_at: true,
       },
     });
-  }
-
-  /** Tenant- and deletion-scoped incident and student; denies otherwise. */
-  private async incidentSchool(
-    tenantId: string,
-    incidentId: string,
-  ): Promise<{ organization_id: string }> {
-    const incident = await this.prisma.behavior_incidents.findFirst({
-      where: { id: incidentId, tenant_id: tenantId, deleted_at: null },
-      select: { student_id: true },
-    });
-    if (!incident) throw new NotFoundException('Incident not found');
-    const student = await this.prisma.students.findFirst({
-      where: { id: incident.student_id, tenant_id: tenantId, deleted_at: null },
-      select: { organization_id: true },
-    });
-    if (!student) throw new NotFoundException('Incident not found');
-    return student;
   }
 
   private async findReplay(

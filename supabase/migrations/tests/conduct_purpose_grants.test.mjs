@@ -27,11 +27,11 @@ const baseSchema = `
   CREATE TABLE public.tenants (id uuid PRIMARY KEY);
   CREATE TABLE public.organizations (
     id uuid PRIMARY KEY, tenant_id uuid NOT NULL REFERENCES public.tenants(id));
-  CREATE TABLE public.public_users (
+  CREATE TABLE public.users (
     id uuid PRIMARY KEY, tenant_id uuid NOT NULL REFERENCES public.tenants(id));
   INSERT INTO public.tenants (id) VALUES ('${TENANT}');
   INSERT INTO public.organizations (id, tenant_id) VALUES ('${ORG}', '${TENANT}');
-  INSERT INTO public.public_users (id, tenant_id) VALUES ('${PRINCIPAL}', '${TENANT}');
+  INSERT INTO public.users (id, tenant_id) VALUES ('${PRINCIPAL}', '${TENANT}');
 `;
 
 const openDbs = [];

@@ -28,7 +28,7 @@ CREATE TABLE IF NOT EXISTS public.placement_supervisor_assignments (
   reason text NOT NULL CHECK (char_length(reason) BETWEEN 1 AND 1000),
   replaces_id uuid NULL REFERENCES public.placement_supervisor_assignments(id) ON DELETE RESTRICT,
   created_at timestamptz NOT NULL DEFAULT now(),
-  CONSTRAINT placement_supervisor_assignments_kind_check CHECK (
+  CONSTRAINT placement_supervisor_assignments_kind_shape CHECK (
     (kind = 'staff' AND staff_user_id IS NOT NULL AND external_contact_name IS NULL)
     OR (kind = 'external_contact' AND staff_user_id IS NULL AND external_contact_name IS NOT NULL)
   ),

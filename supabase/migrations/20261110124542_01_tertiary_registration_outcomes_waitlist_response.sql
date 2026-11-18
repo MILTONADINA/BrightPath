@@ -66,7 +66,7 @@ CREATE TABLE IF NOT EXISTS public.tertiary_registration_course_outcomes (
   outcome          varchar(16) NOT NULL CHECK (outcome IN ('committed', 'not_committed')),
   reason           varchar(32) CHECK (reason IS NULL OR reason IN ('capacity_full', 'committed_nothing')),
   created_at       timestamptz NOT NULL DEFAULT now(),
-  CONSTRAINT tertiary_registration_course_outcomes_reason_check
+  CONSTRAINT tertiary_registration_course_outcomes_reason_shape
     CHECK ((outcome = 'committed') = (reason IS NULL)),
   CONSTRAINT tertiary_registration_course_outcomes_aggregate_fk
     FOREIGN KEY (aggregate_id, tenant_id, organization_id)

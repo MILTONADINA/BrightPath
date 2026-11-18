@@ -68,7 +68,7 @@ CREATE TABLE IF NOT EXISTS public.comm_moderation_remedies (
                  ('restored', 'not_restored_access_revoked', 'not_restored_not_in_case')),
   checked_at   timestamptz NOT NULL,
   created_at   timestamptz NOT NULL DEFAULT now(),
-  CONSTRAINT comm_moderation_remedies_purpose_check
+  CONSTRAINT comm_moderation_remedies_purpose_required
     CHECK (remedy_kind <> 'recipient_relationship' OR purpose IS NOT NULL),
   CONSTRAINT comm_moderation_remedies_target_key UNIQUE (tenant_id, step_id, remedy_kind, target_ref),
   CONSTRAINT comm_moderation_remedies_ordinal_key UNIQUE (tenant_id, step_id, ordinal)

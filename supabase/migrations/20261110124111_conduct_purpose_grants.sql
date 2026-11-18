@@ -9,7 +9,7 @@ CREATE TABLE IF NOT EXISTS public.conduct_purpose_grants (
   id                uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   tenant_id         uuid NOT NULL REFERENCES public.tenants(id) ON DELETE CASCADE,
   organization_id   uuid NOT NULL REFERENCES public.organizations(id) ON DELETE CASCADE,
-  principal_id      uuid NOT NULL REFERENCES public.public_users(id) ON DELETE CASCADE,
+  principal_id      uuid NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
   partition         text NOT NULL CHECK (partition IN (
                       'allegation', 'witness', 'protected_evidence',
                       'safeguarding', 'appeal', 'outcome')),

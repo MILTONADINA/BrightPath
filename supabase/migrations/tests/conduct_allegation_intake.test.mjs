@@ -34,7 +34,7 @@ const baseSchema = `
     id uuid PRIMARY KEY, tenant_id uuid NOT NULL REFERENCES public.tenants(id));
   CREATE TABLE public.students (
     id uuid PRIMARY KEY, tenant_id uuid NOT NULL REFERENCES public.tenants(id));
-  CREATE TABLE public.public_users (
+  CREATE TABLE public.users (
     id uuid PRIMARY KEY, tenant_id uuid NOT NULL REFERENCES public.tenants(id));
   CREATE TABLE public.behavior_incidents (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -44,7 +44,7 @@ const baseSchema = `
   INSERT INTO public.tenants (id) VALUES ('${TENANT}'), ('${OTHER_TENANT}');
   INSERT INTO public.organizations (id, tenant_id) VALUES ('${ORG}', '${TENANT}');
   INSERT INTO public.students (id, tenant_id) VALUES ('${STUDENT}', '${TENANT}');
-  INSERT INTO public.public_users (id, tenant_id) VALUES ('${USER}', '${TENANT}');
+  INSERT INTO public.users (id, tenant_id) VALUES ('${USER}', '${TENANT}');
   INSERT INTO public.behavior_incidents (id, tenant_id, student_id, status)
     VALUES ('${INCIDENT}', '${TENANT}', '${STUDENT}', 'allegation');
   INSERT INTO public.behavior_incidents (id, tenant_id, student_id, status)

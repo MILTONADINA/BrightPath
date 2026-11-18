@@ -9,10 +9,18 @@
 BEGIN;
 
 -- Composite target so a fact can only reference an incident of its own tenant.
-ALTER TABLE public.behavior_incidents
-  DROP CONSTRAINT IF EXISTS behavior_incidents_id_tenant_key;
-ALTER TABLE public.behavior_incidents
-  ADD CONSTRAINT behavior_incidents_id_tenant_key UNIQUE (id, tenant_id);
+-- Added only when absent: an earlier conduct migration may already hold FKs on it.
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = 'behavior_incidents_id_tenant_key'
+      AND conrelid = 'public.behavior_incidents'::regclass
+  ) THEN
+    ALTER TABLE public.behavior_incidents
+      ADD CONSTRAINT behavior_incidents_id_tenant_key UNIQUE (id, tenant_id);
+  END IF;
+END $$;
 
 CREATE TABLE IF NOT EXISTS public.conduct_case_facts (
   id                 uuid PRIMARY KEY DEFAULT gen_random_uuid(),

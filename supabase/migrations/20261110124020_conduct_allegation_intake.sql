@@ -23,7 +23,7 @@ CREATE TABLE IF NOT EXISTS public.conduct_allegations (
   request_digest              text NOT NULL CHECK (request_digest ~ '^[0-9a-f]{64}$'),
   learner_status              text NOT NULL DEFAULT 'allegation' CHECK (learner_status = 'allegation'),
   narrative                   text NOT NULL CHECK (btrim(narrative) <> ''),
-  reporter_user_id            uuid NOT NULL REFERENCES public.public_users(id),
+  reporter_user_id            uuid NOT NULL REFERENCES public.users(id),
   reporter_contact_permitted  boolean NOT NULL,
   occurred_at_instant         timestamptz NOT NULL,
   reported_at_instant         timestamptz NOT NULL,

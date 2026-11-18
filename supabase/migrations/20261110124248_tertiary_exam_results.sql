@@ -126,6 +126,8 @@ CREATE TABLE IF NOT EXISTS public.university_exam_result_versions (
   published_by text NOT NULL,
   intent_id uuid NOT NULL,
   created_at timestamptz NOT NULL DEFAULT now(),
+  -- Declared in-table so the self-referencing supersedes FK below has its key.
+  CONSTRAINT university_exam_result_versions_id_tenant_key UNIQUE (id, tenant_id),
   CONSTRAINT university_exam_result_versions_registration_fk
     FOREIGN KEY (registration_id, tenant_id)
     REFERENCES public.university_exam_registrations (id, tenant_id),
@@ -151,8 +153,6 @@ CREATE UNIQUE INDEX IF NOT EXISTS university_exam_result_versions_intent_key
 CREATE UNIQUE INDEX IF NOT EXISTS university_exam_result_versions_supersedes_key
   ON public.university_exam_result_versions (tenant_id, supersedes_id)
   WHERE supersedes_id IS NOT NULL;
-CREATE UNIQUE INDEX IF NOT EXISTS university_exam_result_versions_id_tenant_key
-  ON public.university_exam_result_versions (id, tenant_id);
 
 -- Supplementary, retake and deferred decisions. Each keeps its own reason, notice
 -- reference and open appeal state; a decision is never created by publication.

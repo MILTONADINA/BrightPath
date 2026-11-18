@@ -14,6 +14,26 @@
 -- new tables while no history exists.
 BEGIN;
 
+-- The baseline carries an unmodelled legacy webhook_deliveries (endpoint_id,
+-- response_code) that no code path reads. It is set aside, not dropped, so any
+-- rows it holds survive; its pkey index is renamed because index names share
+-- the schema namespace with the new table's pkey. Direct client access to it
+-- is closed (deny-direct); only service_role may read it for a later purge.
+ALTER TABLE IF EXISTS public.webhook_deliveries RENAME TO webhook_deliveries_legacy;
+ALTER INDEX IF EXISTS public.webhook_deliveries_pkey RENAME TO webhook_deliveries_legacy_pkey;
+ALTER INDEX IF EXISTS public.idx_webhook_deliveries_tenant_id RENAME TO idx_webhook_deliveries_legacy_tenant_id;
+DO $$
+BEGIN
+  IF to_regclass('public.webhook_deliveries_legacy') IS NOT NULL THEN
+    EXECUTE 'DROP POLICY IF EXISTS webhook_deliveries_tenant_iso ON public.webhook_deliveries_legacy';
+    EXECUTE 'ALTER TABLE public.webhook_deliveries_legacy ENABLE ROW LEVEL SECURITY';
+    EXECUTE 'REVOKE ALL ON public.webhook_deliveries_legacy FROM anon, authenticated';
+    EXECUTE 'DROP POLICY IF EXISTS webhook_deliveries_legacy_deny_direct ON public.webhook_deliveries_legacy';
+    EXECUTE 'CREATE POLICY webhook_deliveries_legacy_deny_direct ON public.webhook_deliveries_legacy '
+         || 'FOR ALL TO anon, authenticated USING (false) WITH CHECK (false)';
+  END IF;
+END $$;
+
 CREATE TABLE public.webhook_event_types (
   event_type VARCHAR(100) PRIMARY KEY,
   schema_version VARCHAR(20) NOT NULL,

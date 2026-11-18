@@ -11,6 +11,8 @@ import {
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
+  ApiCreatedResponse,
+  ApiOkResponse,
   ApiOperation,
   ApiParam,
   ApiResponse,
@@ -27,6 +29,7 @@ import {
   LmsAssignmentModelSubmitDto,
   LmsAssignmentModelWithdrawDto,
 } from './dto/lms-assignment-model.dto';
+import { LmsAssignmentSubmitViewDto } from './dto/lms-assignment-model-response.dto';
 import {
   LmsCapabilityGuard,
   RequireLmsCapability,
@@ -104,11 +107,12 @@ export class LmsSubmissionsController {
       'Create or continue a draft attempt (the server allocates its identity)',
   })
   @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiCreatedResponse({ type: LmsAssignmentSubmitViewDto })
   createAttempt(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: LmsAssignmentModelAttemptDto,
     @Req() req: AuthenticatedRequest,
-  ) {
+  ): Promise<LmsAssignmentSubmitViewDto> {
     return this.lifecycleService.createDraft(
       req.user.sub,
       id,
@@ -128,12 +132,13 @@ export class LmsSubmissionsController {
   })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiParam({ name: 'attemptId', format: 'uuid' })
+  @ApiOkResponse({ type: LmsAssignmentSubmitViewDto })
   withdraw(
     @Param('id', ParseUUIDPipe) id: string,
     @Param('attemptId', ParseUUIDPipe) attemptId: string,
     @Body() dto: LmsAssignmentModelWithdrawDto,
     @Req() req: AuthenticatedRequest,
-  ) {
+  ): Promise<LmsAssignmentSubmitViewDto> {
     return this.withdrawService.withdraw(
       req.user.sub,
       id,

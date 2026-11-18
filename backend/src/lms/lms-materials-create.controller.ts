@@ -85,10 +85,11 @@ export class LmsMaterialsCreateController {
     },
   })
   @ApiOperation({ summary: 'Material file upload (disabled: files off)' })
+  @ApiResponse({ status: 404, description: 'RELEASE.OPERATION.DISABLED: material files are off in release 1; no success body' })
   uploadFile(
     @UploadedFile() file: UploadedFileLike | undefined,
     @Req() req: AuthenticatedRequest,
-  ) {
+  ): Promise<never> {
     return this.service.uploadFile(req.user.sub, file);
   }
 }

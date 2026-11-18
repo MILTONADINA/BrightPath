@@ -13,6 +13,7 @@ import {
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
+  ApiOkResponse,
   ApiOperation,
   ApiParam,
   ApiTags,
@@ -26,6 +27,11 @@ import {
   LmsAssignmentModelConsequenceDto,
   LmsAssignmentModelPageQueryDto,
 } from './dto/lms-assignment-model.dto';
+import {
+  LmsAssignmentAttemptVersionPageDto,
+  LmsAssignmentConsequenceViewDto,
+  LmsAssignmentLatenessPageDto,
+} from './dto/lms-assignment-model-response.dto';
 import { LMS_ASSIGNMENT_AUTHOR_ROLES } from './lms-access-roles';
 import {
   LmsCapabilityGuard,
@@ -68,12 +74,13 @@ export class LmsAssignmentAuditController {
   })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiParam({ name: 'attemptId', format: 'uuid' })
+  @ApiOkResponse({ type: LmsAssignmentAttemptVersionPageDto })
   versions(
     @Param('id', ParseUUIDPipe) id: string,
     @Param('attemptId', ParseUUIDPipe) attemptId: string,
     @Query() query: LmsAssignmentModelPageQueryDto,
     @Req() req: RoleScopedRequest,
-  ) {
+  ): Promise<LmsAssignmentAttemptVersionPageDto> {
     return this.auditService.versions(
       req.user.sub,
       id,
@@ -89,11 +96,12 @@ export class LmsAssignmentAuditController {
     summary: 'Lateness facts (facts only; consequences are separate)',
   })
   @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiOkResponse({ type: LmsAssignmentLatenessPageDto })
   lateness(
     @Param('id', ParseUUIDPipe) id: string,
     @Query() query: LmsAssignmentModelPageQueryDto,
     @Req() req: RoleScopedRequest,
-  ) {
+  ): Promise<LmsAssignmentLatenessPageDto> {
     return this.auditService.lateness(
       req.user.sub,
       id,
@@ -111,12 +119,13 @@ export class LmsAssignmentAuditController {
   })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiParam({ name: 'factId', format: 'uuid' })
+  @ApiOkResponse({ type: LmsAssignmentConsequenceViewDto })
   decide(
     @Param('id', ParseUUIDPipe) id: string,
     @Param('factId', ParseUUIDPipe) factId: string,
     @Body() dto: LmsAssignmentModelConsequenceDto,
     @Req() req: RoleScopedRequest,
-  ) {
+  ): Promise<LmsAssignmentConsequenceViewDto> {
     requireIdempotencyKey(req.headers);
     return this.consequenceService.decide(
       req.user.sub,

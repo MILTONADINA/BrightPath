@@ -78,9 +78,12 @@ describe('SecondaryService', () => {
     }).compile();
     service = module.get<SecondaryService>(SecondaryService);
     jest.clearAllMocks();
-    // Default: caller has no restrictive roles → R5-18 horizontal-IDOR guard
-    // no-ops, so these facade tests exercise the unchanged tenant-scoped reads.
-    mockPrisma.user_roles.findMany.mockResolvedValue([]);
+    // Default: caller is tenant-wide staff → R5-18 horizontal-IDOR guard and
+    // the SEC-F8-SIB school guard admit it, so these facade tests exercise the
+    // unchanged tenant-scoped reads.
+    mockPrisma.user_roles.findMany.mockResolvedValue([
+      { role: 'admin', organization_id: null },
+    ]);
     // R16-01: appointPrefect / createUniversityApplication / createCareerAssessment /
     // registerSubjectCombination now FK-guards the body student_id +
     // combination_id. Default both to an in-tenant row so the facade write tests

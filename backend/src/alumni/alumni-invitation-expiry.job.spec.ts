@@ -130,4 +130,18 @@ describe('FR-002 US-48.1 invitation expiry settles without a searchable profile'
     const result = await job(deps).run(NOW);
     expect(result).toMatchObject({ expired: 1, failed: 1 });
   });
+
+  it('counts a failure when the stale invitation was already settled by a concurrent run', async () => {
+    const deps = makeDeps({ eligibilityState: 'WITHDRAWN' });
+    deps.prisma.alumni_invitations.updateMany.mockResolvedValue({ count: 0 } as never);
+    const result = await job(deps).run(NOW);
+    expect(result).toMatchObject({ expired: 0, retired: 0, failed: 1 });
+    expect(deps.audit.logAwait).not.toHaveBeenCalled();
+  });
+
+  it('the cron controller reports ok with the job result', async () => {
+    const run = jest.fn(async () => ({ disabled: false, scopes: 1, expired: 2, retired: 0, failed: 0 }));
+    const controller = new AlumniInvitationExpiryCronController({ run } as never);
+    expect(await controller.run()).toEqual({ ok: true, disabled: false, scopes: 1, expired: 2, retired: 0, failed: 0 });
+  });
 });

@@ -157,3 +157,33 @@ describe('feature 48 intent replay', () => {
     expect(prisma.alumni_service_schedules.create).not.toHaveBeenCalled();
   });
 });
+
+describe('feature 48 engagement scope and CAS edges', () => {
+  it('an engagement family outside the actor scope is not found', async () => {
+    const { prisma, deps } = makeDeps();
+    prisma.alumni_contribution_families.findFirst.mockResolvedValue(null as never);
+    expect(await codeOf(acceptServiceOffer(deps, actor('reviewer', 'alumni.contribution.accept'), 'fam-x', { intent_id: 'n1' }))).toBe(ErrorCode.RESOURCE_NOT_FOUND);
+    expect(prisma.alumni_contribution_families.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({ where: expect.objectContaining({ tenant_id: T, leaf_organization_id: ORG, id: 'fam-x', family: 'engagement' }) }),
+    );
+  });
+
+  it('an unknown offering alumnus is not treated as the actor (no conflict) and acceptance proceeds', async () => {
+    const { prisma, deps } = makeDeps();
+    prisma.alumni.findFirst.mockResolvedValue(null as never);
+    await expect(
+      acceptServiceOffer(deps, actor('alumnus-principal', 'alumni.contribution.accept'), 'fam-1', { intent_id: 'n2' }),
+    ).resolves.toEqual({ id: 'acc-1', state: 'ACCEPTED' });
+    expect(prisma.alumni_identity_bindings.findFirst).not.toHaveBeenCalled();
+  });
+
+  it('a lost state CAS while completing a performed session is a stale-version refusal', async () => {
+    const { prisma, deps } = makeDeps();
+    await acceptServiceOffer(deps, actor('reviewer', 'alumni.contribution.accept'), 'fam-1', { intent_id: 'c-a' });
+    await scheduleServiceOffer(deps, actor('scheduler', 'alumni.contribution.schedule'), 'fam-1', { intent_id: 'c-s', scheduled_at: SCHEDULED_AT.toISOString() });
+    prisma.alumni_contribution_families.updateMany.mockResolvedValueOnce({ count: 0 } as never);
+    expect(
+      await codeOf(completeServiceOffer(deps, actor('verifier', 'alumni.contribution.verify'), 'fam-1', { intent_id: 'c-c', evidence_ref: 'log', outcome: 'PERFORMED' })),
+    ).toBe(ErrorCode.ALUMNI_VERSION_STALE);
+  });
+});

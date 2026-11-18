@@ -61,11 +61,13 @@ describe('FR-011 receipt instant, versions and lateness fact recorded as facts',
       tenant_id: TENANT, assignment_id: ASSIGNMENT, attempt_id: ATTEMPT, attempt_version_id: 'attempt-version-1',
       received_at: received, tz_name: 'Africa/Lagos', policy_version: 2, assignment_version: 3,
       local_value: at('2026-11-05T16:00:30.000Z'),
+      operation_id: 'lms.assignment.submission.receipt',
     });
     const fact = tx.lms_lateness_facts.create.mock.calls[0][0].data;
     expect(fact).toEqual({
       tenant_id: TENANT, assignment_id: ASSIGNMENT, attempt_id: ATTEMPT, receipt_id: 'receipt-1',
       policy_version: 2, deadline_instant: due, extension_version: 2, is_late: true, late_by_seconds: 30,
+      operation_id: 'lms.assignment.lateness.record',
     });
     expect(fact).not.toHaveProperty('score');
   });

@@ -16,6 +16,7 @@ import { intentReused, isUniqueViolation, writeQuizAudit } from './lms-quiz-mode
 import { latestQuizVersion } from './lms-quiz-version.helper';
 import type { LearnerScope } from './lms-quiz-attempt.helper';
 import type { LmsQuizAnswerSaveDto } from './dto/lms-quiz-model.dto';
+import { LMS_OPERATION } from '../lms/lms-provenance-operations';
 
 /**
  * BPB-LMS-QUIZ-MODEL attempt writes. Allocation (FR-008) runs in a
@@ -105,7 +106,7 @@ async function allocateOnce(
     },
   });
   await tx.lms_attempt_transitions.create({
-    data: { ...scope, attempt_id: attempt.id, version_no: 1, from_status: null, to_status: 'AUTHORIZED', actor_id: learner.userId, source: 'server.allocation' },
+    data: { ...scope, attempt_id: attempt.id, version_no: 1, operation_id: LMS_OPERATION.quizAttemptTransition, from_status: null, to_status: 'AUTHORIZED', actor_id: learner.userId, source: 'server.allocation' },
   });
   await writeQuizAudit(tx, learner, 'quiz.attempt_allocated', 'lms_quiz_attempt', attempt.id);
   return attempt;
@@ -216,6 +217,7 @@ async function startAttempt(tx: Prisma.TransactionClient, learner: LearnerScope,
       organization_id: learner.organizationId,
       attempt_id: attempt.id,
       version_no: attempt.row_version + 1,
+      operation_id: LMS_OPERATION.quizAttemptTransition,
       from_status: 'AUTHORIZED',
       to_status: 'IN_PROGRESS',
       actor_id: learner.userId,

@@ -77,7 +77,7 @@ describe('FR-014 validated DTOs, bounded lists and durable idempotency', () => {
     await new LmsAssignmentPublishService(prisma as never, profile).publish('u-teacher', 'asg-d', {
       intent_id: '00000000-0000-4000-9000-000000000001', base_version: 1, max_score: '100',
       score_unit: 'points', score_precision: 2, due_local: '2026-11-20T14:00', submission_format: 'text_entry',
-      text_max_chars: 5000, attempts_allowed: 2, accommodation_rule_ref: 'acc-v1', extension_rule_ref: 'ext-v1',
+      text_max_chars: 5000, attempts_allowed: 2, accommodation_rule_ref: 'a0000000-0000-4000-8000-0000000acc01', extension_rule_ref: 'ext-v1',
       lateness_rule_ref: 'none', correction_rule_ref: 'corr-v1', appeal_rule_ref: 'appeal-v1',
     } as never, rows);
     const service = new LmsAssignmentExtensionService(prisma as never, profile);

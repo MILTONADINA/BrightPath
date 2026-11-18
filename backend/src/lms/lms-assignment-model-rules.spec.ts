@@ -295,7 +295,7 @@ describe('BPB-LMS-ASSIGNMENT-MODEL D3 server primitives', () => {
         due_local: '2026-11-20T14:00',
         submission_format: 'external_link',
         attempts_allowed: 1,
-        accommodation_rule_ref: 'a',
+        accommodation_rule_ref: 'a0000000-0000-4000-8000-0000000acc01',
         extension_rule_ref: 'b',
         lateness_rule_ref: 'none',
         correction_rule_ref: 'c',

@@ -826,7 +826,7 @@ describe('BPB-LMS-ASSIGNMENT-MODEL D3 server primitives', () => {
         submission_format: 'file_upload',
         file_policy: filePolicy,
         attempts_allowed: 1,
-        accommodation_rule_ref: 'acc-v1',
+        accommodation_rule_ref: 'a0000000-0000-4000-8000-0000000acc01',
         extension_rule_ref: 'ext-v1',
         lateness_rule_ref: 'none',
         correction_rule_ref: 'corr-v1',

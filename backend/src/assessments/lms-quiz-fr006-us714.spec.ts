@@ -29,7 +29,7 @@ function fakePrisma(status: 'DRAFT' | 'PUBLISHED'): any {
     lms_question_keys: { findMany: jest.fn().mockResolvedValue(QUESTIONS.map((q) => ({ question_id: q.id, version_no: 1 }))) },
     lms_quiz_policy_versions: { findFirst: jest.fn().mockResolvedValue({
       id: 'p1', max_score: '3', score_unit: 'points', score_precision: 0, scoring_policy_ref: 's', publication_policy_ref: 'p',
-      timing_policy_ref: 't', accommodation_policy_ref: 'a', attempts_allowed: 2, attempt_policy_ref: 'ap',
+      timing_policy_ref: 't', accommodation_policy_ref: 'a0000000-0000-4000-8000-0000000acc01', attempts_allowed: 2, attempt_policy_ref: 'ap',
       delivery_policy_ref: 'd', integrity_policy_ref: 'i', explanation_policy: 'NEVER', duration_seconds: 600,
       opens_at: new Date('2026-11-01T08:00:00Z'), closes_at: new Date('2026-11-01T10:00:00Z'), opens_inclusive: true,
       closes_inclusive: false, local_timezone: 'Africa/Nairobi', calendar_version: 'c' }) },

@@ -15,6 +15,7 @@ import {
   type LmsDiscussionActor,
   lmsRequestDigest,
 } from './lms-discussion-unlocking.helper';
+import { LMS_OPERATION } from './lms-provenance-operations';
 
 /** The only thing an escalation returns: an opaque case id. */
 export interface LmsSafeguardingCaseView {
@@ -98,6 +99,7 @@ export class LmsDiscussionSafeguardingService {
           contribution_id: c.id,
           contribution_version: dto.base_version,
           transition_id: row.id,
+          operation_id: LMS_OPERATION.discussionSafeguard,
           reason: dto.reason,
           evidence_ref: dto.evidence_ref ?? null,
           note: dto.safeguarding_note,

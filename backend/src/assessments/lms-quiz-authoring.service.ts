@@ -22,6 +22,7 @@ import { authorizeAuthorForAnchor, authorizeAuthorForQuiz, type QuizAuthorDeps }
 import { policyCreateData, policyView } from './lms-quiz-policy.helper';
 import { decimalPlaces } from './lms-quiz-exact-decimal.helper';
 import type { LmsQuizCreateDto, LmsQuizPolicyBindDto, LmsQuizUpdateDto } from './dto/lms-quiz-model.dto';
+import { assertAccommodationPartition } from '../lms/lms-accommodation-partition.helper';
 
 /**
  * BPB-LMS-QUIZ-MODEL authoring: create a draft on one anchor (FR-001), edit a
@@ -163,6 +164,7 @@ export class LmsQuizAuthoringService {
           orderBy: { version_no: 'desc' },
           select: { version_no: true },
         });
+        await assertAccommodationPartition(tx, scope.tenantId, scope.organizationId, dto.accommodation_policy_ref);
         const row = await tx.lms_quiz_policy_versions.create({
           data: policyCreateData(scope, quiz.id, (latest?.version_no ?? 0) + 1, dto, opens, closes),
         });

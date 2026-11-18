@@ -9,6 +9,7 @@ import {
 import { forumEffectDigest } from './lms-forum-lifecycle.helper';
 import type { LmsForumActor } from './lms-forum-lifecycle.rows';
 import { parseRichText } from './lms-rich-text.helper';
+import { LMS_OPERATION } from './lms-provenance-operations';
 
 export interface LmsTopicRow {
   id: string;
@@ -83,6 +84,7 @@ export async function createForumTopic(
           organization_id: organizationId,
           topic_id: created.id,
           version: 1,
+          operation_id: LMS_OPERATION.forumTopicCreate,
           title: dto.title,
           body: body as unknown as Prisma.InputJsonValue,
           author_id: actor.actorId,
@@ -90,7 +92,12 @@ export async function createForumTopic(
         },
       });
       await tx.lms_topic_counters.create({
-        data: { topic_id: created.id, tenant_id: actor.tenantId, organization_id: organizationId },
+        data: {
+          topic_id: created.id,
+          tenant_id: actor.tenantId,
+          organization_id: organizationId,
+          operation_id: LMS_OPERATION.forumTopicCreate,
+        },
       });
       return created;
     });

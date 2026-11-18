@@ -15,6 +15,7 @@ import {
 import { forumEffectDigest } from './lms-forum-lifecycle.helper';
 import type { LmsForumActor } from './lms-forum-lifecycle.rows';
 import { parseRichText } from './lms-rich-text.helper';
+import { LMS_OPERATION } from './lms-provenance-operations';
 
 export interface LmsReplyStateRow {
   id: string;
@@ -103,6 +104,7 @@ export async function createTopicReply(
           ...scope,
           reply_id: created.id,
           version: 1,
+          operation_id: LMS_OPERATION.forumReplyCreate,
           body: body as unknown as Prisma.InputJsonValue,
           author_id: actor.actorId,
           audience_relationship_version: audienceRelationshipVersion(roles, forum),
@@ -110,7 +112,8 @@ export async function createTopicReply(
       });
       await tx.$executeRaw`
         UPDATE lms_topic_counters
-        SET reply_count = LEAST(reply_count + 1, ${COUNTER_BOUND}), updated_at = NOW()
+        SET reply_count = LEAST(reply_count + 1, ${COUNTER_BOUND}), updated_at = NOW(),
+          operation_id = ${LMS_OPERATION.forumReplyCreate}
         WHERE topic_id = ${topicId}::uuid AND tenant_id = ${actor.tenantId}::uuid
           AND organization_id = ${organizationId}::uuid`;
       return created;

@@ -27,7 +27,7 @@ function policy(overrides: Partial<PolicyFacts> = {}): PolicyFacts {
     scoring_policy_ref: 'scoring/v1',
     publication_policy_ref: 'publication/v1',
     timing_policy_ref: 'timing/v1',
-    accommodation_policy_ref: 'accommodation/v1',
+    accommodation_policy_ref: 'a0000000-0000-4000-8000-0000000acc01',
     attempts_allowed: 2,
     attempt_policy_ref: 'attempts/v1',
     delivery_policy_ref: 'delivery/v1',

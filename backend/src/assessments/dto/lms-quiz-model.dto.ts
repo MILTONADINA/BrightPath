@@ -100,7 +100,9 @@ export class LmsQuizPolicyBindDto {
   @ApiProperty(REF) @IsString() @MinLength(1) @MaxLength(200) scoring_policy_ref!: string;
   @ApiProperty(REF) @IsString() @MinLength(1) @MaxLength(200) publication_policy_ref!: string;
   @ApiProperty(REF) @IsString() @MinLength(1) @MaxLength(200) timing_policy_ref!: string;
-  @ApiProperty(REF) @IsString() @MinLength(1) @MaxLength(200) accommodation_policy_ref!: string;
+  @ApiProperty({ format: 'uuid', description: 'Opaque id of an lms_accommodation_partitions row (FR-004).' })
+  @IsUUID()
+  accommodation_policy_ref!: string;
   @ApiProperty(REF) @IsString() @MinLength(1) @MaxLength(200) attempt_policy_ref!: string;
   @ApiProperty(REF) @IsString() @MinLength(1) @MaxLength(200) delivery_policy_ref!: string;
   @ApiProperty(REF) @IsString() @MinLength(1) @MaxLength(200) integrity_policy_ref!: string;

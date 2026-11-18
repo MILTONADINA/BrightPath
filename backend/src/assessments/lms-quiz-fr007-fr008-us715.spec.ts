@@ -214,7 +214,8 @@ describe('FR-007 / US-71.5 lifecycle transitions, deadline finalization and rece
       where: { id: 'att-2', tenant_id: T, organization_id: X, student_id: 'stud-1', status: 'IN_PROGRESS', row_version: 2 },
       data: { status: 'EXPIRED', row_version: { increment: 1 } } });
     expect(prisma.lms_attempt_transitions.create.mock.calls[0][0].data).toEqual({ tenant_id: T, organization_id: X,
-      attempt_id: 'att-2', version_no: 3, from_status: 'IN_PROGRESS', to_status: 'EXPIRED', actor_id: 'user', source: 'server.deadline' });
+      attempt_id: 'att-2', version_no: 3, from_status: 'IN_PROGRESS', to_status: 'EXPIRED', actor_id: 'user', source: 'server.deadline',
+      operation_id: 'lms.quiz.attempt.transition' });
     const receipt = prisma.lms_attempt_receipts.create.mock.calls[0][0].data;
     expect(receipt).toMatchObject({ tenant_id: T, organization_id: X, attempt_id: 'att-2', final_status: 'EXPIRED',
       submitted_at: now, local_value: '2026-11-12T11:10:00', local_timezone: 'Africa/Nairobi', calendar_version: 'gregorian-2026.1',

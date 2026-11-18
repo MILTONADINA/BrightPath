@@ -50,7 +50,7 @@ export const VALID_POLICY = {
   submission_format: 'text_entry',
   text_max_chars: 5000,
   attempts_allowed: 2,
-  accommodation_rule_ref: 'acc-v1',
+  accommodation_rule_ref: 'a0000000-0000-4000-8000-0000000acc01',
   extension_rule_ref: 'ext-v1',
   lateness_rule_ref: 'none',
   correction_rule_ref: 'corr-v1',

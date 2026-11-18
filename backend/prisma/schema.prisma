@@ -16013,6 +16013,8 @@ model lms_content_policies {
 }
 
 model lms_capability_profile {
+  version_no              Int      @default(1)
+  operation_id            String
   id                      String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id               String   @db.Uuid
   organization_id         String   @db.Uuid
@@ -16028,6 +16030,8 @@ model lms_capability_profile {
 }
 
 model lms_external_resource_registry {
+  version_no              Int       @default(1)
+  operation_id            String
   id                      String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id               String    @db.Uuid
   organization_id         String    @db.Uuid
@@ -16069,6 +16073,8 @@ model lms_material_publication_versions {
 }
 
 model lms_material_guardian_grants {
+  version_no       Int       @default(1)
+  operation_id     String
   id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id        String    @db.Uuid
   organization_id  String    @db.Uuid
@@ -16185,6 +16191,8 @@ model lms_quiz_publications {
 
 /// Server-derived cohort at publication; append-only (FR-001).
 model lms_quiz_cohort_members {
+  version_no      Int      @default(1)
+  operation_id    String
   id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id       String   @db.Uuid
   organization_id String   @db.Uuid
@@ -16199,6 +16207,7 @@ model lms_quiz_cohort_members {
 
 /// Attempt authorization decision at start (FR-002).
 model lms_attempt_authorizations {
+  version_no               Int      @default(1)
   id                       String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id                String   @db.Uuid
   organization_id          String   @db.Uuid
@@ -16250,6 +16259,7 @@ model lms_attempt_timing {
 
 /// Reasoned, actor-attributed deadline change (FR-002). Append-only.
 model lms_attempt_extensions {
+  version_no               Int      @default(1)
   id                       String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id                String   @db.Uuid
   organization_id          String   @db.Uuid
@@ -16269,6 +16279,7 @@ model lms_attempt_extensions {
 
 /// Outcome of an expiry, duplicate, reconnect or indeterminate case (FR-002). Append-only.
 model lms_attempt_reconciliations {
+  version_no      Int      @default(1)
   id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id       String   @db.Uuid
   organization_id String   @db.Uuid
@@ -23764,6 +23775,7 @@ model export_snapshot_members {
 /// pin/lock/moderation states are projections of lms_contribution_transitions,
 /// changed only by attributable capability-checked transitions.
 model lms_topics {
+  version_no           Int      @default(1)
   id                   String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id            String   @db.Uuid
   organization_id      String   @db.Uuid
@@ -23786,6 +23798,7 @@ model lms_topics {
 
 /// Immutable rich-text topic versions with author and audience provenance.
 model lms_topic_versions {
+  operation_id                  String
   id                            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id                     String   @db.Uuid
   organization_id               String   @db.Uuid
@@ -23806,6 +23819,7 @@ model lms_topic_versions {
 /// Feature 68 FR-003: a reply bound to a topic version and optional parent.
 /// Moderation, safeguarding, appeal and endorsement are distinct states.
 model lms_replies {
+  version_no           Int      @default(1)
   id                   String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id            String   @db.Uuid
   organization_id      String   @db.Uuid
@@ -23832,6 +23846,7 @@ model lms_replies {
 
 /// Immutable rich-text reply versions.
 model lms_reply_versions {
+  operation_id                  String
   id                            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id                     String   @db.Uuid
   organization_id               String   @db.Uuid
@@ -23850,6 +23865,7 @@ model lms_reply_versions {
 
 /// Append-only pin/unpin, lock/unlock, endorse/revoke transitions.
 model lms_contribution_transitions {
+  version_no      Int      @default(1)
   id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id       String   @db.Uuid
   organization_id String   @db.Uuid
@@ -23876,6 +23892,8 @@ model lms_contribution_transitions {
 
 /// Derived, bounded telemetry. Never read by any authorization predicate.
 model lms_topic_counters {
+  version_no      Int      @default(1)
+  operation_id    String
   topic_id        String   @id @db.Uuid
   tenant_id       String   @db.Uuid
   organization_id String   @db.Uuid
@@ -23889,6 +23907,8 @@ model lms_topic_counters {
 
 /// Per-principal view dedupe window for lms_topic_counters.view_count.
 model lms_topic_view_marks {
+  version_no      Int      @default(1)
+  operation_id    String
   tenant_id       String   @db.Uuid
   organization_id String   @db.Uuid
   topic_id        String   @db.Uuid
@@ -23903,6 +23923,8 @@ model lms_topic_view_marks {
 /// Protected safeguarding/moderation evidence partition (FR-003). No route
 /// reads or writes it until LB-07/LB-08 approve the behaviour.
 model lms_safeguarding_evidence_refs {
+  version_no      Int      @default(1)
+  operation_id    String
   id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id       String   @db.Uuid
   organization_id String   @db.Uuid
@@ -24912,6 +24934,7 @@ model assignment_result_reads {
 /// escalate, correct, appeal, pin, lock/unlock, endorse); partial unique
 /// indexes and the append-only trigger live in the migration.
 model lms_discussion_transitions {
+  version_no      Int      @default(1)
   id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id       String   @db.Uuid
   organization_id String   @db.Uuid
@@ -24940,6 +24963,8 @@ model lms_discussion_transitions {
 /// Feature 67: sealed safeguarding partition. Never joined into ordinary
 /// reads, counters or exports; its own RLS and no ordinary read route.
 model lms_safeguarding_evidence {
+  version_no           Int      @default(1)
+  operation_id         String
   id                   String   @id @db.Uuid
   tenant_id            String   @db.Uuid
   organization_id      String   @db.Uuid
@@ -24959,6 +24984,7 @@ model lms_safeguarding_evidence {
 
 /// Feature 67: author correction versions; earlier versions are retained.
 model lms_discussion_corrections {
+  operation_id       String
   id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id          String   @db.Uuid
   organization_id    String   @db.Uuid
@@ -24977,6 +25003,7 @@ model lms_discussion_corrections {
 /// Feature 67: the school's signed discussion policy (LB-07 Option A). No
 /// value is defaulted; an unsigned or absent value refuses the operation.
 model lms_discussion_policy_versions {
+  operation_id                 String
   id                           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id                    String    @db.Uuid
   organization_id              String    @db.Uuid
@@ -24993,6 +25020,8 @@ model lms_discussion_policy_versions {
 
 /// Feature 67: lawful holds on discussion content (holds always win).
 model lms_discussion_holds {
+  version_no      Int       @default(1)
+  operation_id    String
   id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id       String    @db.Uuid
   organization_id String    @db.Uuid
@@ -25008,6 +25037,8 @@ model lms_discussion_holds {
 
 /// Feature 67: an approved content/evidence retention plan (LB-08 matrix).
 model lms_discussion_retention_plans {
+  version_no      Int                                  @default(1)
+  operation_id    String
   id              String                               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id       String                               @db.Uuid
   organization_id String                               @db.Uuid
@@ -25026,6 +25057,8 @@ model lms_discussion_retention_plans {
 
 /// Feature 67: the copies an approved plan names.
 model lms_discussion_retention_plan_items {
+  version_no      Int                            @default(1)
+  operation_id    String
   id              String                         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id       String                         @db.Uuid
   organization_id String                         @db.Uuid
@@ -25041,6 +25074,7 @@ model lms_discussion_retention_plan_items {
 
 /// Feature 67: one completed or excepted outcome per plan item.
 model lms_retention_outcomes {
+  version_no       Int                                 @default(1)
   id               String                              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id        String                              @db.Uuid
   organization_id  String                              @db.Uuid
@@ -25080,6 +25114,8 @@ model lms_prerequisite_graph_versions {
 
 /// Feature 67: authoritative completion evidence per learner and module.
 model lms_completion_evidence {
+  version_no       Int       @default(1)
+  operation_id     String
   id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id        String    @db.Uuid
   organization_id  String    @db.Uuid
@@ -25097,6 +25133,7 @@ model lms_completion_evidence {
 
 /// Feature 67: reasoned unlock overrides; history is append-only.
 model lms_unlock_overrides {
+  version_no        Int      @default(1)
   id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id         String   @db.Uuid
   organization_id   String   @db.Uuid
@@ -25119,6 +25156,7 @@ model lms_unlock_overrides {
 
 /// Feature 69 (BPB-LMS-OFFLINE-EXPERIENCE): bounded preload authorization (FR-001). Dormant.
 model lms_offline_authorizations {
+  version_no          Int      @default(1)
   id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id           String   @db.Uuid
   organization_id     String   @db.Uuid
@@ -25146,6 +25184,7 @@ model lms_offline_authorizations {
 
 /// Feature 69: time-bounded lease on one device; revoked rows are immutable (trigger).
 model lms_offline_leases {
+  version_no            Int       @default(1)
   id                    String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id             String    @db.Uuid
   organization_id       String    @db.Uuid
@@ -25174,6 +25213,8 @@ model lms_offline_leases {
 
 /// Feature 69: profile-projected offline-quiz proof receipts (FR-002); no rows = unavailable.
 model lms_offline_quiz_proofs {
+  version_no      Int      @default(1)
+  operation_id    String
   id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id       String   @db.Uuid
   organization_id String   @db.Uuid
@@ -25188,6 +25229,8 @@ model lms_offline_quiz_proofs {
 
 /// Feature 69: CONTROL_PLANE measurement evidence (FR-003); no tenant_id, append-only, no learner data.
 model lms_measurement_evidence {
+  version_no          Int      @default(1)
+  operation_id        String
   id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   profile_id          String   @db.VarChar(64)
   journey             String   @db.VarChar(64)
@@ -25214,6 +25257,8 @@ model lms_measurement_evidence {
 
 /// Feature 69: measured media representations with their text/transcript alternative (FR-004).
 model lms_media_representations {
+  version_no               Int       @default(1)
+  operation_id             String
   id                       String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id                String    @db.Uuid
   organization_id          String    @db.Uuid
@@ -25237,6 +25282,8 @@ model lms_media_representations {
 
 /// Feature 69: per-category transfer limit projected from the signed profile (FR-005).
 model lms_transfer_limits {
+  version_no         Int      @default(1)
+  operation_id       String
   id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id          String   @db.Uuid
   organization_id    String   @db.Uuid
@@ -25253,6 +25300,8 @@ model lms_transfer_limits {
 
 /// Feature 69: separately authorized SMS notice / USSD grade grants (FR-007).
 model lms_channel_authorizations {
+  version_no           Int       @default(1)
+  operation_id         String
   id                   String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id            String    @db.Uuid
   organization_id      String    @db.Uuid
@@ -25308,7 +25357,7 @@ model lms_quiz_policy_versions {
   scoring_policy_ref       String
   publication_policy_ref   String
   timing_policy_ref        String
-  accommodation_policy_ref String
+  accommodation_policy_ref String @db.Uuid
   attempts_allowed         Int
   attempt_policy_ref       String
   delivery_policy_ref      String
@@ -25373,6 +25422,7 @@ model lms_question_keys {
 }
 
 model lms_question_explanations {
+  version_no      Int      @default(1)
   id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id       String   @db.Uuid
   organization_id String   @db.Uuid
@@ -25432,6 +25482,7 @@ model lms_quiz_attempts {
 }
 
 model lms_attempt_transitions {
+  operation_id    String
   id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id       String   @db.Uuid
   organization_id String   @db.Uuid
@@ -25448,6 +25499,7 @@ model lms_attempt_transitions {
 }
 
 model lms_answer_entries {
+  version_no       Int      @default(1)
   id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id        String   @db.Uuid
   organization_id  String   @db.Uuid
@@ -25469,6 +25521,8 @@ model lms_answer_entries {
 }
 
 model lms_attempt_receipts {
+  version_no       Int      @default(1)
+  operation_id     String
   id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id        String   @db.Uuid
   organization_id  String   @db.Uuid
@@ -25494,6 +25548,8 @@ model lms_attempt_receipts {
 }
 
 model lms_quiz_audit_events {
+  version_no      Int      @default(1)
+  operation_id    String
   id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id       String   @db.Uuid
   organization_id String   @db.Uuid
@@ -25512,6 +25568,8 @@ model lms_quiz_audit_events {
 // Relation-free: composite same-scope FKs are enforced in SQL.
 
 model lms_video_provider_profiles {
+  version_no                 Int      @default(1)
+  operation_id               String
   id                         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id                  String   @db.Uuid
   organization_id            String   @db.Uuid
@@ -25540,6 +25598,7 @@ model lms_video_provider_profiles {
 }
 
 model lms_lessons {
+  version_no            Int      @default(1)
   id                    String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id             String   @db.Uuid
   organization_id       String   @db.Uuid
@@ -25569,6 +25628,7 @@ model lms_lessons {
 }
 
 model lms_provider_sessions {
+  version_no           Int       @default(1)
   id                   String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id            String    @db.Uuid
   organization_id      String    @db.Uuid
@@ -25591,6 +25651,7 @@ model lms_provider_sessions {
 }
 
 model lms_join_grants {
+  version_no          Int       @default(1)
   id                  String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id           String    @db.Uuid
   organization_id     String    @db.Uuid
@@ -25608,6 +25669,8 @@ model lms_join_grants {
 }
 
 model lms_participation_evidence {
+  version_no          Int      @default(1)
+  operation_id        String
   id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id           String   @db.Uuid
   organization_id     String   @db.Uuid
@@ -25625,6 +25688,7 @@ model lms_participation_evidence {
 }
 
 model lms_recording_authorizations {
+  version_no            Int       @default(1)
   id                    String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id             String    @db.Uuid
   organization_id       String    @db.Uuid
@@ -25654,6 +25718,7 @@ model lms_recording_authorizations {
 
 // Partial unique index uq_lms_recordings_one_active (state = 'recording') is SQL-only.
 model lms_recordings {
+  version_no            Int       @default(1)
   id                    String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id             String    @db.Uuid
   organization_id       String    @db.Uuid
@@ -25684,6 +25749,8 @@ model lms_recordings {
 }
 
 model lms_video_callback_holds {
+  version_no           Int       @default(1)
+  operation_id         String
   id                   String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id            String    @db.Uuid
   organization_id      String    @db.Uuid
@@ -28509,6 +28576,7 @@ model issued_documents {
 // ---------------------------------------------------------------------------
 
 model lms_assignment_policy_versions {
+  operation_id           String
   id                     String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id              String   @db.Uuid
   organization_id        String?  @db.Uuid
@@ -28530,7 +28598,7 @@ model lms_assignment_policy_versions {
   text_max_chars         Int?
   attempts_allowed       Int
   file_policy            Json?
-  accommodation_rule_ref String
+  accommodation_rule_ref String @db.Uuid
   extension_rule_ref     String
   lateness_rule_ref      String
   correction_rule_ref    String
@@ -28543,6 +28611,7 @@ model lms_assignment_policy_versions {
 }
 
 model lms_assignment_transitions {
+  version_no        Int      @default(1)
   id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id         String   @db.Uuid
   organization_id   String?  @db.Uuid
@@ -28562,6 +28631,7 @@ model lms_assignment_transitions {
 }
 
 model lms_assignment_attempts {
+  version_no         Int      @default(1)
   id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id          String   @db.Uuid
   organization_id    String?  @db.Uuid
@@ -28613,6 +28683,8 @@ model lms_attempt_versions {
 }
 
 model lms_submission_receipts {
+  version_no          Int       @default(1)
+  operation_id        String
   id                  String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id           String    @db.Uuid
   organization_id     String?   @db.Uuid
@@ -28633,6 +28705,8 @@ model lms_submission_receipts {
 }
 
 model lms_lateness_facts {
+  version_no        Int      @default(1)
+  operation_id      String
   id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id         String   @db.Uuid
   organization_id   String?  @db.Uuid
@@ -28652,6 +28726,7 @@ model lms_lateness_facts {
 }
 
 model lms_lateness_consequences {
+  version_no       Int      @default(1)
   id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id        String   @db.Uuid
   organization_id  String?  @db.Uuid

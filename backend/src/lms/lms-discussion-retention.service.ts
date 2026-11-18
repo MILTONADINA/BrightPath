@@ -13,6 +13,7 @@ import {
   lmsInvalidTarget,
   lmsNotFound,
 } from './lms-discussion-unlocking.helper';
+import { LMS_OPERATION } from './lms-provenance-operations';
 
 const BATCH = 100;
 const PURPOSE = 'discussion_content';
@@ -113,7 +114,11 @@ export class LmsDiscussionRetentionService {
             tenant_id: actor.tenantId,
             organization_id: org,
           },
-          data: { status: 'executed', executed_at: new Date() },
+          data: {
+            status: 'executed',
+            executed_at: new Date(),
+            operation_id: LMS_OPERATION.discussionRetentionExecute,
+          },
         });
       }
       return {
@@ -159,7 +164,10 @@ export class LmsDiscussionRetentionService {
         organization_id: org,
         contribution_id: item.contribution_id,
       },
-      data: { body: REDACTED },
+      data: {
+        body: REDACTED,
+        operation_id: LMS_OPERATION.discussionRetentionExecute,
+      },
     });
     return { outcome: 'completed', reason: null };
   }

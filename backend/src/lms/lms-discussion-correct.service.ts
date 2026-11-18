@@ -18,6 +18,7 @@ import {
   assertLmsSafeText,
   lmsRequestDigest,
 } from './lms-discussion-unlocking.helper';
+import { LMS_OPERATION } from './lms-provenance-operations';
 
 /**
  * Author correction (FR-005): appends a new version with the author's body;
@@ -91,6 +92,7 @@ export class LmsDiscussionCorrectService {
           version: row.result_version,
           supersedes_version: dto.base_version,
           transition_id: row.id,
+          operation_id: LMS_OPERATION.discussionCorrect,
           body,
           created_by: actor.actorId,
         },

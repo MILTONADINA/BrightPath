@@ -9,6 +9,7 @@ import {
   tzCalendarVersion,
 } from './lms-assignment-policy-tz.helper';
 import type { LmsValidPayload } from './lms-submission-payload.helper';
+import { LMS_OPERATION } from './lms-provenance-operations';
 
 type Tx = Prisma.TransactionClient;
 type AttemptRow = Prisma.lms_assignment_attemptsGetPayload<object>;
@@ -181,6 +182,7 @@ export async function writeSubmission(
       client_captured_at: clientCapturedAt,
       policy_version: ctx.policy.version,
       assignment_version: ctx.assignment.assignment_version,
+      operation_id: LMS_OPERATION.assignmentSubmissionReceipt,
     },
   });
   const lateness = deriveLateness(now, ctx.policy.due_instant);
@@ -190,6 +192,7 @@ export async function writeSubmission(
       assignment_id: ctx.assignment.id,
       attempt_id: submitted.id,
       receipt_id: receipt.id,
+      operation_id: LMS_OPERATION.assignmentLatenessFact,
       policy_version: ctx.policy.version,
       deadline_instant: ctx.policy.due_instant,
       extension_version: ctx.policy.version,

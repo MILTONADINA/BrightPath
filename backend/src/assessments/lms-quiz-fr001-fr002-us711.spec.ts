@@ -165,7 +165,7 @@ describe('FR-002 / US-71.1 versioned policy and publication readiness', () => {
   it('FR-002: a proctoring or integrity Boolean is not accepted in place of a reviewed policy reference', async () => {
     const body = {
       intent_id: INTENT, max_score: '10', score_unit: 'points', score_precision: 2,
-      scoring_policy_ref: 's', publication_policy_ref: 'p', timing_policy_ref: 't', accommodation_policy_ref: 'a',
+      scoring_policy_ref: 's', publication_policy_ref: 'p', timing_policy_ref: 't', accommodation_policy_ref: 'a0000000-0000-4000-8000-0000000acc01',
       attempt_policy_ref: 'ap', delivery_policy_ref: 'd', integrity_policy_ref: 'i', attempts_allowed: 1,
       explanation_policy: 'NEVER', duration_seconds: 600, opens_at: '2026-11-01T08:00:00Z',
       closes_at: '2026-11-01T10:00:00Z', opens_inclusive: true, closes_inclusive: false,

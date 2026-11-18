@@ -2,6 +2,7 @@ import { Prisma } from '@prisma/client';
 import type { LmsResolvedPolicy } from './lms-assignment-policy.helper';
 import { versionConflict } from './lms-assignment-model-access.helper';
 import { policyVersionData } from './lms-policy-write.helper';
+import { assertAccommodationPartition } from './lms-accommodation-partition.helper';
 
 export interface LmsTransitionInput {
   tenantId: string;
@@ -56,6 +57,12 @@ export async function writePolicyTransition(
       input.baseVersion,
     );
   }
+  await assertAccommodationPartition(
+    tx,
+    input.tenantId,
+    input.organizationId,
+    input.resolved.accommodation_rule_ref,
+  );
   await tx.lms_assignment_policy_versions.create({
     data: policyVersionData(
       input.tenantId,

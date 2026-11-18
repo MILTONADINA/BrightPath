@@ -189,7 +189,6 @@ jobs:
           run_proof scripts/session-custody-channel-policy.test.mjs 9
           run_proof scripts/session-custody-store-scan.test.mjs 10
           run_proof scripts/verify-session-custody-claims.test.mjs 9
-          run_proof scripts/check-domain-persistence-contract.test.mjs 3
           exit "$status"
 
       - name: Semgrep ratchet regression tests

@@ -26,3 +26,8 @@ export const RIGHTS_CASE_VIEW_SELECT = {
   updated_at: true,
   closed_at: true,
 } satisfies Prisma.rights_casesSelect;
+
+/** The case row a handler receives (RIGHTS_CASE_VIEW_SELECT). */
+export type RightsCaseView = Prisma.rights_casesGetPayload<{
+  select: typeof RIGHTS_CASE_VIEW_SELECT;
+}>;

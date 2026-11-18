@@ -1,5 +1,5 @@
 import { Controller, Get, UseGuards } from '@nestjs/common';
-import { ApiExcludeController } from '@nestjs/swagger';
+import { ApiExcludeController, ApiOkResponse } from '@nestjs/swagger';
 import { CronSecretGuard } from '../common/guards/cron-secret.guard';
 import { isWebhookFeatureAdmitted } from '../integrations/webhook-admission.guard';
 import { WebhookProcessor } from './processors/webhook.processor';
@@ -9,6 +9,7 @@ import {
   webhookCronOptionsFromEnv,
   type WebhookCronResult,
 } from './webhook-cron.helper';
+import { WebhookCronDrainResultDto } from './dto/queue-cron-response.dto';
 
 /**
  * Feature 76 FR-006 / FR-008 / US-76.2: internal webhook outbox drain.
@@ -41,6 +42,7 @@ export class WebhookCronController {
   ) {}
 
   @Get('drain')
+  @ApiOkResponse({ type: WebhookCronDrainResultDto })
   async drain(): Promise<WebhookCronResult> {
     return runWebhookCron(
       () => isWebhookFeatureAdmitted(),

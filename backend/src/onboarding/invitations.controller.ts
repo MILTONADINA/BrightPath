@@ -16,6 +16,7 @@ import {
   ApiBadRequestResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
+  ApiResponse,
 } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -81,7 +82,8 @@ export class InvitationsController {
   @HttpCode(HttpStatus.OK)
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
   @ApiOperation({ summary: 'Disabled: legacy invitation resend (O-21-2)' })
-  @ApiNotFoundResponse({
+  @ApiResponse({
+    status: 404,
     description: 'Disabled operation (O-21-2): RELEASE.OPERATION.DISABLED',
   })
   resend(@Param('id') _id: string): never {

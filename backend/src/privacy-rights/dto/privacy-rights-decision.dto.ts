@@ -121,3 +121,46 @@ export class PrivacyAppealRightsCaseDto extends PrivacyVersionedDto {
   @Length(1, 2000)
   reason!: string;
 }
+
+/**
+ * A rights case as a handler sees it (RIGHTS_CASE_VIEW_SELECT): never the
+ * subject digest, dedupe key or intent id.
+ */
+export class PrivacyRightsCaseViewDto {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty({ type: String, format: 'uuid', nullable: true })
+  organization_id!: string | null;
+  @ApiProperty({
+    enum: ['ACCESS', 'PORTABILITY', 'CORRECTION', 'RESTRICTION', 'OBJECTION', 'ERASURE'],
+  })
+  case_type!: string;
+  @ApiProperty({
+    enum: ['RECEIVED', 'IDENTITY_VERIFIED', 'DECIDED', 'FULFILLING', 'CLOSED', 'APPEALED'],
+  })
+  status!: string;
+  @ApiProperty() intake_channel!: string;
+  @ApiProperty({
+    enum: ['SUBJECT', 'REPRESENTATIVE', 'CONTROLLER_INSTRUCTION', 'UNRELATED', 'UNVERIFIED'],
+  })
+  requester_authority!: string;
+  @ApiProperty({ type: String, format: 'uuid', nullable: true })
+  subject_ref!: string | null;
+  @ApiProperty({ type: String, nullable: true })
+  jurisdiction_policy_version!: string | null;
+  @ApiProperty({ type: String, format: 'date-time' }) intake_at!: string;
+  @ApiProperty({ type: String, format: 'date-time', nullable: true })
+  identity_verified_at!: string | null;
+  @ApiProperty({ type: String, format: 'date-time', nullable: true })
+  clock_origin_at!: string | null;
+  @ApiProperty({ type: String, format: 'date-time', nullable: true })
+  deadline_at!: string | null;
+  @ApiProperty({ type: String, enum: [...PRIVACY_DECISIONS], nullable: true })
+  decision!: string | null;
+  @ApiProperty({ type: String, nullable: true }) decision_reason!: string | null;
+  @ApiProperty({ type: String, nullable: true }) appeal_reason!: string | null;
+  @ApiProperty() version!: number;
+  @ApiProperty({ type: String, format: 'date-time' }) created_at!: string;
+  @ApiProperty({ type: String, format: 'date-time' }) updated_at!: string;
+  @ApiProperty({ type: String, format: 'date-time', nullable: true })
+  closed_at!: string | null;
+}

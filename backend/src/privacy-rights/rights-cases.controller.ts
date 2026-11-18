@@ -10,7 +10,7 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
-import { ApiHeader, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { ApiHeader, ApiOkResponse, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
@@ -32,8 +32,10 @@ import {
 import {
   PrivacyAppealRightsCaseDto,
   PrivacyDecideRightsCaseDto,
+  PrivacyRightsCaseViewDto,
   PrivacyVerifyRightsCaseDto,
 } from './dto/privacy-rights-decision.dto';
+import type { RightsCaseView } from './rights-case-view.select';
 
 /**
  * Feature 83 rights cases (BP-PRIVACY-RIGHTS-001). Deferred in release 1:
@@ -105,12 +107,13 @@ export class RightsCasesController {
     'privacy.rights_case.verify',
     'Record identity and authority; unrelated requesters are denied without disclosure',
   )
+  @ApiOkResponse({ type: PrivacyRightsCaseViewDto })
   verify(
     @CurrentUser() user: AuthUser,
     @Req() req: RoleScopedRequest,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: PrivacyVerifyRightsCaseDto,
-  ) {
+  ): Promise<RightsCaseView> {
     return this.decisions.verifyIdentity(privacyActor(user, req), id, dto);
   }
 
@@ -119,12 +122,13 @@ export class RightsCasesController {
     'privacy.rights_case.decide',
     'Decide the case and plan its per-store work items',
   )
+  @ApiOkResponse({ type: PrivacyRightsCaseViewDto })
   decide(
     @CurrentUser() user: AuthUser,
     @Req() req: RoleScopedRequest,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: PrivacyDecideRightsCaseDto,
-  ) {
+  ): Promise<RightsCaseView> {
     return this.decisions.decide(privacyActor(user, req), id, dto);
   }
 
@@ -134,12 +138,13 @@ export class RightsCasesController {
     'Record an appeal against a decision or closure',
     null,
   )
+  @ApiOkResponse({ type: PrivacyRightsCaseViewDto })
   appeal(
     @CurrentUser() user: AuthUser,
     @Req() req: RoleScopedRequest,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: PrivacyAppealRightsCaseDto,
-  ) {
+  ): Promise<RightsCaseView> {
     return this.decisions.appeal(privacyActor(user, req), id, dto);
   }
 }

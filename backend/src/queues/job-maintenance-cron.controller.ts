@@ -1,5 +1,5 @@
 import { Controller, Get, UseGuards } from '@nestjs/common';
-import { ApiExcludeController } from '@nestjs/swagger';
+import { ApiExcludeController, ApiOkResponse } from '@nestjs/swagger';
 import { CronSecretGuard } from '../common/guards/cron-secret.guard';
 import {
   CronOperation,
@@ -17,6 +17,11 @@ import {
   JobEffectReconcileService,
   type ReconcileResult,
 } from './job-effect-reconcile.service';
+import {
+  JobEffectReconcileResultDto,
+  JobRetentionPurgeResultDto,
+  JobScheduleTickResultDto,
+} from './dto/queue-cron-response.dto';
 
 /**
  * Internal triggers for schedule ticks, retention purge and effect
@@ -36,18 +41,21 @@ export class JobMaintenanceCronController {
 
   @Get('schedule-tick')
   @CronOperation('job-schedule-tick')
+  @ApiOkResponse({ type: JobScheduleTickResultDto })
   tick(): Promise<ScheduleTickResult> {
     return this.ticks.tick();
   }
 
   @Get('retention-purge')
   @CronOperation('job-retention-purge')
+  @ApiOkResponse({ type: JobRetentionPurgeResultDto })
   purge(): Promise<RetentionPurgeResult> {
     return this.retention.purge();
   }
 
   @Get('effect-reconcile')
   @CronOperation('job-effect-reconcile')
+  @ApiOkResponse({ type: JobEffectReconcileResultDto })
   reconcileEffects(): Promise<ReconcileResult> {
     return this.reconcile.reconcilePending();
   }

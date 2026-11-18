@@ -16,6 +16,7 @@ import {
   ApiNotFoundResponse,
   ApiUnauthorizedResponse,
   ApiForbiddenResponse,
+  ApiResponse,
 } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -54,6 +55,7 @@ export class OnboardingInvitationsController {
   @ApiUnauthorizedResponse({ description: 'Unauthorized' })
   @ApiForbiddenResponse({ description: 'Forbidden' })
   @ApiOperation({ summary: 'Disabled: legacy invitation issue (O-21-2)' })
+  @ApiResponse({ status: 404, description: 'RELEASE.OPERATION.DISABLED: always refused; no success body' })
   @Roles(UserRole.OWNER, UserRole.PLATFORM_ADMIN)
   createInvitation(): never {
     throw operationDisabled();
@@ -68,6 +70,7 @@ export class OnboardingInvitationsController {
   @Throttle({ long: { ttl: 60000, limit: 10 } })
   @Header('Cache-Control', 'no-store')
   @Header('Referrer-Policy', 'no-referrer')
+  @ApiResponse({ status: 404, description: 'RELEASE.OPERATION.DISABLED: always refused; no success body' })
   @Public()
   getInvitationByToken(@Param('token') _token: string): never {
     throw operationDisabled();
@@ -82,6 +85,7 @@ export class OnboardingInvitationsController {
   @ApiForbiddenResponse({ description: 'Forbidden' })
   @SkipRoles()
   @ApiOperation({ summary: 'Disabled: legacy invitation acceptance (O-21-2)' })
+  @ApiResponse({ status: 404, description: 'RELEASE.OPERATION.DISABLED: always refused; no success body' })
   acceptInvitation(): never {
     throw operationDisabled();
   }

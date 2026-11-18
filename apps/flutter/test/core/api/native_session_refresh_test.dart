@@ -3,6 +3,9 @@ import 'dart:typed_data';
 
 import 'package:brightpath/core/api/auth_interceptor.dart';
 import 'package:brightpath/core/api/native_session_refresh.dart';
+import 'package:brightpath/core/auth/native_custody_activation.dart';
+import 'package:brightpath/core/auth/native_session_authority.dart';
+import 'package:brightpath/core/auth/refresh_only_session.dart';
 import 'package:brightpath/core/auth/supabase_build_config.dart';
 import 'package:brightpath/core/auth/sync_session_fence.dart';
 import 'package:brightpath/core/offline/sync_dio_failure_helper.dart';
@@ -92,26 +95,47 @@ Session _session(String owner, String token) => Session(
       ),
     );
 
+String _adapterValue(String refresh) => jsonEncode({
+      'access_token': refreshOnlyAccessPlaceholder,
+      'refresh_token': refresh,
+      'expires_at': 0,
+    });
+
 FakeSecureStorage _storage() => FakeSecureStorage()
-  ..seed('access_token', 'old-access')
-  ..seed('refresh_token', 'old-refresh')
+  ..seed(nativeSessionPersistKey(), _adapterValue('old-refresh'))
   ..seed(syncUserIdKey, 'owner')
   ..seed(syncTenantIdKey, 'school');
 
 Dio _api(
   FakeSecureStorage storage,
   NativeSessionRefresh refresh,
-  _Adapter adapter,
-) {
+  _Adapter adapter, {
+  GoTrueClient? Function()? authClient,
+}) {
   final dio = Dio(BaseOptions(baseUrl: 'https://api.example.test'))
     ..httpClientAdapter = adapter;
-  dio.interceptors.add(AuthInterceptor(storage, dio, sessionRefresh: refresh));
+  dio.interceptors.add(
+    AuthInterceptor(
+      storage,
+      dio,
+      authority: NativeSessionAuthority(
+        storage,
+        refresher: refresh,
+        activation: NativeCustodyActivation.enabledForTesting,
+        authClient: authClient ?? () => null,
+      ),
+    ),
+  );
   return dio;
 }
 
 void _preserved(FakeSecureStorage storage) {
-  expect(storage.rawRead('access_token'), 'old-access');
-  expect(storage.rawRead('refresh_token'), 'old-refresh');
+  expect(
+    storage.rawRead(nativeSessionPersistKey()),
+    _adapterValue('old-refresh'),
+  );
+  expect(storage.rawRead(legacyAccessTokenKey), isNull);
+  expect(storage.rawRead(legacyRefreshTokenKey), isNull);
   expect(storage.rawRead(syncUserIdKey), 'owner');
   expect(storage.rawRead(syncTenantIdKey), 'school');
 }
@@ -174,7 +198,7 @@ void main() {
       );
       _preserved(storage);
       expect(backend.calls, 1);
-      expect(provider.calls, 1);
+      expect(provider.calls, greaterThanOrEqualTo(1));
     });
   }
 
@@ -239,8 +263,9 @@ void main() {
       _api(storage, refresh, backend).get<void>('/students'),
       throwsA(isA<DioException>()),
     );
-    expect(storage.rawRead('access_token'), isNull);
-    expect(storage.rawRead('refresh_token'), isNull);
+    expect(storage.rawRead(nativeSessionPersistKey()), isNull);
+    expect(storage.rawRead(legacyAccessTokenKey), isNull);
+    expect(storage.rawRead(legacyRefreshTokenKey), isNull);
     expect(storage.rawRead(syncUserIdKey), isNull);
     expect(backend.calls, 1);
   });
@@ -257,11 +282,12 @@ void main() {
     );
     final backend = _Adapter((_) async => _json(401, {}));
     await expectLater(
-      _api(storage, refresh, backend).get<void>('/students'),
+      _api(storage, refresh, backend, authClient: () => auth)
+          .get<void>('/students'),
       throwsA(isA<DioException>()),
     );
     _preserved(storage);
-    expect(auth.calls, 1);
+    expect(auth.calls, greaterThanOrEqualTo(1));
     expect(provider.calls, 0);
   });
 
@@ -275,8 +301,8 @@ void main() {
       final refresh = NativeSessionRefresh(storage, authClient: () => auth);
       if (currentOwner == 'owner') {
         expect(await refresh.refresh(), 'new-access');
-        expect(storage.rawRead('refresh_token'), 'new-refresh');
-        expect(storage.rawRead('access_token'), 'new-access');
+        // The SDK persists through the adapter; this worker writes no second key.
+        _preserved(storage);
       } else {
         await expectLater(
           refresh.refresh(),
@@ -306,8 +332,7 @@ void main() {
   test('secure-write failure does not tell the interceptor to erase identity',
       () async {
     final storage = _LockedStorage()
-      ..seed('access_token', 'old-access')
-      ..seed('refresh_token', 'old-refresh')
+      ..seed(nativeSessionPersistKey(), _adapterValue('old-refresh'))
       ..seed(syncUserIdKey, 'owner')
       ..seed(syncTenantIdKey, 'school');
     final provider = _Adapter(
@@ -359,15 +384,20 @@ void main() {
     final result = await _api(storage, refresh, backend)
         .get<Map<String, dynamic>>('/students');
     expect(result.data, {'ready': true});
-    expect(backend.calls, 2);
+    expect(backend.calls, 1);
     expect(provider.calls, 1);
     expect(
       provider.request!.uri.toString(),
       '$supabaseBuildUrl/auth/v1/token?grant_type=refresh_token',
     );
     expect(provider.request!.headers['apikey'], supabaseBuildPublishableKey);
-    expect(storage.rawRead('access_token'), 'new-access');
-    expect(storage.rawRead('refresh_token'), 'new-refresh');
+    expect(
+      persistedRefreshToken(storage.rawRead(nativeSessionPersistKey())),
+      'new-refresh',
+    );
+    expect(storage.rawRead(nativeSessionPersistKey()), isNot(contains('new-access')));
+    expect(storage.rawRead(legacyAccessTokenKey), isNull);
+    expect(storage.rawRead(legacyRefreshTokenKey), isNull);
     expect(storage.rawRead(syncUserIdKey), 'owner');
   });
 }

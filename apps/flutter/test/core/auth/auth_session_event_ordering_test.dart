@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:brightpath/core/auth/auth_service.dart';
+import 'package:brightpath/core/auth/refresh_only_session.dart';
 import 'package:brightpath/core/database/app_database.dart';
 import 'package:brightpath/core/database/database_provider.dart';
 import 'package:drift/native.dart';
@@ -25,7 +26,7 @@ class _DelayedDeleteStorage extends FakeSecureStorage {
     AppleOptions? mOptions,
     WindowsOptions? wOptions,
   }) async {
-    if (key == 'access_token' && !deleteStarted.isCompleted) {
+    if (key == nativeSessionPersistKey() && !deleteStarted.isCompleted) {
       deleteStarted.complete();
       await allowDelete.future;
     }
@@ -104,8 +105,7 @@ void main() {
   test('late initialSession(null) cannot undo a newer successful login',
       () async {
     final storage = _DelayedDeleteStorage()
-      ..seed('access_token', 'old-access')
-      ..seed('refresh_token', 'old-refresh')
+      ..seed(nativeSessionPersistKey(), '{"refresh_token":"old-refresh"}')
       ..seed(syncUserIdKey, 'user-a');
     final notifier = _AuthEventHarness(storage);
     final container = _containerFor(notifier);

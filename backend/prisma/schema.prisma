@@ -28633,7 +28633,7 @@ model lms_lateness_consequences {
 }
 
 // ADR-007 (Proposed) release-authority control plane.
-// Migration: supabase/migrations/20261118120000_release_authority_control_plane.sql
+// Migration: supabase/migrations/20261118140000_release_authority_control_plane.sql
 // FKs, the exact state-machine edge table, CAS, the +1 fence and append-only
 // rules are enforced by SQL triggers; no Prisma relations are declared.
 

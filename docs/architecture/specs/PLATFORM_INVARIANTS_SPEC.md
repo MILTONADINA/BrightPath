@@ -3673,7 +3673,7 @@ each fail it).
 
 ### INV-AUTHZ-042 — Release-authority state MUST move only along ADR-007 edges, by CAS, with its audit row and a +1 fence in one transaction
 
-**Applies to:** `supabase/migrations/20261118120000_release_authority_control_plane.sql`
+**Applies to:** `supabase/migrations/20261118140000_release_authority_control_plane.sql`
 (tables `release_authority_manifests`, `release_authority_audit`,
 `release_authority_fences`, `release_authority_activations`,
 `release_authority_cohort_assignments`), the matching Prisma models, and

@@ -174,7 +174,7 @@ describe('RELEASE-AUTH-AC-003 exact state machine', () => {
 
   it('the SQL edge table in the migration equals RELEASE_ACTIVATION_EDGES', () => {
     const sql = readFileSync(
-      join(__dirname, '../../../supabase/migrations/20261118120000_release_authority_control_plane.sql'),
+      join(__dirname, '../../../supabase/migrations/20261118140000_release_authority_control_plane.sql'),
       'utf8',
     );
     for (const [from, tos] of Object.entries(RELEASE_ACTIVATION_EDGES)) {

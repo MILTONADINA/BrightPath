@@ -19,7 +19,7 @@ import {
  * release-authority state. A transition is one serializable transaction that
  * writes its append-only audit row, advances the target fence by exactly one
  * and CAS-updates the activation; the database triggers refuse anything else
- * (migration 20261118120000_release_authority_control_plane.sql). Reads are
+ * (migration 20261118140000_release_authority_control_plane.sql). Reads are
  * never cached: every protected boundary calls `snapshot` afresh.
  */
 @Injectable()

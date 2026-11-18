@@ -94,9 +94,8 @@ describe('FR-007 append-only, versioned, bound audit facts', () => {
 });
 
 /**
- * FR-007 platform chain: a null-tenant (platform-level) fact is sealed into
- * its own chain under the fixed scope `platform`. Every statement predicates
- * `tenant_id IS NULL` (never a NULL wildcard) and the platform head row is
+ * FR-007 platform chain: platform-operator facts are sealed on
+ * platform_audit_log (no tenant_id). The head row stays on audit_chain_heads
  * addressed by `chain_scope = 'platform' AND tenant_id IS NULL` only.
  */
 describe('FR-007 platform chain sealing', () => {
@@ -145,8 +144,12 @@ describe('FR-007 platform chain sealing', () => {
     const pending = [platformFact(1), platformFact(2)];
     const { tx, prisma } = platformTx(pending);
     expect(await sealPendingPlatformAuditFacts(prisma)).toBe(2);
-    for (const call of tx.raw) expect(call.sql).toMatch(/tenant_id IS NULL|NULL, 0/);
-    const updates = tx.raw.filter((c) => c.sql.includes('UPDATE public.audit_logs'));
+    for (const call of tx.raw) {
+      if (call.sql.includes('audit_chain_heads')) expect(call.sql).toMatch(/tenant_id IS NULL|NULL, 0/);
+      else expect(call.sql).toContain('platform_audit_log');
+    }
+    expect(tx.raw.some((c) => c.sql.includes('public.audit_logs'))).toBe(false);
+    const updates = tx.raw.filter((c) => c.sql.includes('UPDATE public.platform_audit_log'));
     expect(updates).toHaveLength(2);
     const [scope1, seq1, prev1, hash1] = updates[0].values;
     const [scope2, seq2, prev2] = updates[1].values;

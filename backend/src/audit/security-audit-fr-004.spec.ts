@@ -163,7 +163,8 @@ describe('FR-004 platform chain integrity evidence', () => {
     expect(out.range).toEqual({ from: 1, through: 4 });
     expect(w.raw.audit_chain_heads.findFirst.mock.calls[0][0].where).toEqual({ chain_scope: 'platform', tenant_id: null });
     expect(w.raw.audit_chain_checkpoints.findFirst.mock.calls[0][0].where).toEqual({ chain_scope: 'platform', tenant_id: null });
-    expect(String(w.pages[0][0])).toContain('tenant_id IS NULL AND chain_scope =');
+    expect(String(w.pages[0][0])).toContain('public.platform_audit_log');
+    expect(String(w.pages[0][0])).toContain('chain_scope =');
     expect(w.pages[0][2]).toBe('platform');
   });
 

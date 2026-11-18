@@ -12,6 +12,7 @@ portal-dist/
 *.key
 *.tar.enc
 *.tar.enc.sha256
+*.tar.enc.hmac
 
 # Filled copies of the backup templates (backup/walg.env.example, backup/rclone.conf.example).
 backup/walg.env

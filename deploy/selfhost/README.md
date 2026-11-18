@@ -101,8 +101,15 @@ to Supabase go out through Cloudflare and back in. That is a hairpin, not a bypa
 
 - backup/pg-dump-hourly.sh runs from host cron. It dumps the database in custom format, writes a
   row-count manifest, archives the local Storage directory (volumes/storage, STORAGE_BACKEND=file),
-  packs them into one archive, encrypts it with AES-256-CBC and PBKDF2 (600k iterations), and copies it
+  packs them into one archive, encrypts it with AES-256-CBC and PBKDF2 (600k iterations), authenticates
+  the ciphertext with HMAC-SHA256 (encrypt-then-MAC, sidecar <archive>.hmac), and copies all three files
   to two targets.
+- Authentication (SEC-F22): restore.sh and restore-drill.sh verify <archive>.hmac before anything is
+  decrypted, and refuse when it is missing, malformed or wrong. The MAC covers the archive's file name, so
+  an older archive renamed over a newer one is refused too. The MAC key is derived from the backup key
+  file under its own label; it is unrelated to the bucket credentials. The .sha256 sidecar is only a
+  transport checksum and proves nothing about who wrote the archive. Archives made before the .hmac
+  sidecar existed are refused: take a fresh backup after upgrading.
 - Consistency: pg_dump and the row counts run in one exported REPEATABLE READ snapshot, so the manifest
   matches the dump even while writes continue. Storage bytes are copied after the snapshot ends, so an
   object uploaded or deleted during the run can differ from the database; the restored metadata decides
@@ -121,7 +128,7 @@ to Supabase go out through Cloudflare and back in. That is a hairpin, not a bypa
 - RPO is at most one hour (pg_dump). WAL-G would reduce it to minutes, but it is not wired in.
   See backup/walg.env.example.
 - Publish order: the archive is written to a .partial.* temp file, decrypted and listed to verify it,
-  then published with its checksum (sidecar first). restore-drill only picks brightpath-*.tar.enc, so a
+  then published with its MAC and checksum (sidecars first). restore-drill only picks brightpath-*.tar.enc, so a
   partial file is never restored. Temp files and work dirs older than a day are pruned.
 
 ## Nightly backup and backup drill

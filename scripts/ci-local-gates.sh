@@ -2328,6 +2328,11 @@ echo "     never read as a pass."
 node_test_floor 'FR-012/US-80.3 container and IaC scan rules' \
   scripts/feature-80-fr-012-container-iac-scan.test.mjs 10
 [ $? -ne 0 ] && fail=1
+echo "     SEC-F7/F17/F23/F10/F11: monitoring and data ports bind 127.0.0.1, no secret has a compose default,"
+echo "     monitoring .env is mode 600, and the DB backup workflow uploads only age ciphertext."
+node_test_floor 'ops hardening: loopback ports, no default secrets, private .env, encrypted backup artifact' \
+  scripts/sec-ops-hardening.test.mjs 9
+[ $? -ne 0 ] && fail=1
 SC_TRIVY_WANT=$(node -e "import('./scripts/check-container-iac-scan.mjs').then(m=>console.log(m.TRIVY_VERSION))" 2>/dev/null)
 SC_TRIVY_HAVE=$(trivy --version 2>/dev/null | awk '/^Version:/ {print $2; exit}')
 if [ -z "$SC_TRIVY_WANT" ]; then

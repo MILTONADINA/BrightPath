@@ -25,8 +25,8 @@ cleanup() { find "$WORK" -depth -delete; }
 trap cleanup EXIT
 
 BINDING_TESTS="test_b1_access_log_drops_query test_b1_runtime_log_has_no_token test_b1_runtime_headers_have_no_token test_b2_filled_templates_ignored test_b3_postgrest_not_public test_b4_offsite_targets_enforced test_b5_images_pinned"
-HARDENING_TESTS="test_l1_failed_encryption_publishes_nothing test_l1_success_publishes_verified_archive test_l2_signup_disabled_by_default test_l3_db_isolated_from_edge test_l4_secrets_not_on_argv test_drill_removal_failure_surfaces test_restore_skips_image_extensions_schema test_cleanup_rmdir_guarded test_caddy_postgrest_comment_matches_gap test_static_shell test_gotrue_issuer_matches_backend test_storage_bytes_round_trip test_snapshot_failure_publishes_nothing test_manifest_matches_dump_snapshot test_crontab_example_contract test_synthetic_seed_contract test_nightly_keeps_newest_seven test_nightly_failure_is_loud_and_prunes_nothing test_nightly_rejects_bad_keep test_nightly_retention_outlives_age_prune test_nightly_crontab_example test_backup_drill_round_trip test_backup_drill_detects_row_mismatch"
-PORTAL_TESTS="test_portal_dist_mount_read_only test_portal_index_no_cache test_portal_spa_fallback test_portal_api_routes_to_backend test_portal_headers_present test_portal_hashed_assets_immutable test_portal_csp_same_origin_only"
+HARDENING_TESTS="test_l1_failed_encryption_publishes_nothing test_l1_success_publishes_verified_archive test_l2_signup_disabled_by_default test_l3_db_isolated_from_edge test_l4_secrets_not_on_argv test_drill_removal_failure_surfaces test_restore_skips_image_extensions_schema test_cleanup_rmdir_guarded test_caddy_postgrest_comment_matches_gap test_static_shell test_gotrue_issuer_matches_backend test_storage_bytes_round_trip test_snapshot_failure_publishes_nothing test_manifest_matches_dump_snapshot test_crontab_example_contract test_synthetic_seed_contract test_nightly_keeps_newest_seven test_nightly_failure_is_loud_and_prunes_nothing test_nightly_rejects_bad_keep test_nightly_retention_outlives_age_prune test_nightly_crontab_example test_backup_drill_round_trip test_backup_drill_detects_row_mismatch test_sec_f22_mac_matches_reference test_sec_f22_tampered_archive_refused test_sec_f22_missing_or_renamed_mac_refused test_sec_f22_restore_refuses_before_database"
+PORTAL_TESTS="test_portal_dist_mount_read_only test_portal_index_no_cache test_portal_spa_fallback test_portal_api_routes_to_backend test_portal_headers_present test_portal_hashed_assets_immutable test_portal_csp_same_origin_only test_sec_f12_gotrue_rate_limit_keyed test_sec_f12_auth_requires_client_ip"
 
 # ---- helpers -------------------------------------------------------------
 
@@ -511,6 +511,119 @@ test_static_shell() {
   fi
 }
 
+# ---- SEC-F22: archives are authenticated (encrypt-then-MAC) before decryption ----
+# An attacker with write access to an offsite bucket but not the backup key must not be able to get bytes
+# decrypted and fed to pg_restore or tar. Test data only; docker is stubbed.
+
+f22_published_archive() { # runs one stubbed backup into an emptied backup dir; prints the archive path
+  rm -rf "$WORK/backups"
+  write_stubs
+  backup_run "" 1 > "$WORK/f22-backup.out" 2>&1 || { cat "$WORK/f22-backup.out" >&2; return 1; }
+  set -- "$WORK/backups"/brightpath-*.tar.enc
+  [ -f "$1" ] && [ -f "$1.hmac" ] || { echo "backup published no archive with an .hmac sidecar" >&2; return 1; }
+  printf '%s\n' "$1"
+}
+
+f22_unpack() { # $1 = archive, $2 = output dir; unpack_archive from lib-db.sh in a clean subshell
+  # shellcheck disable=SC2016 # the inner script expands its own positional arguments
+  env -i PATH="/usr/bin:/bin:/usr/sbin:/sbin" HOME="$WORK" BP_BACKUP_KEY_FILE="$WORK/backup.key" \
+    bash -c '. "$1/lib-db.sh"; unpack_archive "$2" "$3"' _ "$SELFHOST_DIR" "$1" "$2"
+}
+
+f22_reseal_checksum() { # attacker step: recompute the unkeyed .sha256 sidecar so only the MAC can catch tampering
+  local a="$1"
+  (cd "$(dirname "$a")" && shasum -a 256 "$(basename "$a")") > "$a.sha256"
+}
+
+test_sec_f22_mac_matches_reference() {
+  local archive want got
+  archive="$(f22_published_archive)"
+  want="$(python3 -I - "$WORK/backup.key" "$archive" <<'PY2'
+import hashlib, hmac, os, sys
+key = hashlib.sha256(b"brightpath-backup-hmac-v1-key\n" + open(sys.argv[1], "rb").read()).digest()
+msg = b"brightpath-backup-hmac-v1\n" + os.path.basename(sys.argv[2]).encode() + b"\n" + open(sys.argv[2], "rb").read()
+print(hmac.new(key, msg, hashlib.sha256).hexdigest() + "  " + os.path.basename(sys.argv[2]))
+PY2
+)"
+  got="$(cat "$archive.hmac")"
+  [ "$got" = "$want" ] || { echo "sidecar '$got' != independent HMAC '$want'" >&2; return 1; }
+  mkdir -p "$WORK/f22-ok"
+  f22_unpack "$archive" "$WORK/f22-ok"
+  [ -s "$WORK/f22-ok/dump.custom" ] && [ -s "$WORK/f22-ok/manifest.tsv" ]
+}
+
+test_sec_f22_tampered_archive_refused() {
+  local archive
+  archive="$(f22_published_archive)"
+  # Flip one byte of the last ciphertext block (CBC: alters the plaintext tail without breaking the padding
+  # check in every case) and reseal the unkeyed checksum, as a bucket-level attacker can.
+  python3 -I - "$archive" <<'PY2'
+import sys
+p = sys.argv[1]
+b = bytearray(open(p, "rb").read())
+b[-40] ^= 0x01
+open(p, "wb").write(bytes(b))
+PY2
+  f22_reseal_checksum "$archive"
+  mkdir -p "$WORK/f22-tamper"
+  if f22_unpack "$archive" "$WORK/f22-tamper" > "$WORK/f22-tamper.out" 2>&1; then
+    echo "tampered archive was unpacked" >&2; return 1
+  fi
+  grep -q 'refusing: authentication failed' "$WORK/f22-tamper.out" || { cat "$WORK/f22-tamper.out" >&2; return 1; }
+  [ -z "$(ls -A "$WORK/f22-tamper")" ] || { echo "bytes were extracted from a tampered archive" >&2; return 1; }
+}
+
+test_sec_f22_missing_or_renamed_mac_refused() {
+  local archive newer
+  archive="$(f22_published_archive)"
+  # Missing sidecar: refused, not a warning.
+  mv "$archive.hmac" "$WORK/f22-saved.hmac"
+  mkdir -p "$WORK/f22-nomac"
+  if f22_unpack "$archive" "$WORK/f22-nomac" > "$WORK/f22-nomac.out" 2>&1; then
+    echo "archive without an .hmac sidecar was unpacked" >&2; return 1
+  fi
+  grep -q 'refusing: no authentication sidecar' "$WORK/f22-nomac.out"
+  [ -z "$(ls -A "$WORK/f22-nomac")" ]
+  # Rollback: a genuine older archive and its genuine sidecar, renamed to a newer timestamp, is refused.
+  newer="$WORK/backups/brightpath-29991231T235959Z.tar.enc"
+  cp "$archive" "$newer"
+  sed "s#$(basename "$archive")#$(basename "$newer")#" "$WORK/f22-saved.hmac" > "$newer.hmac"
+  f22_reseal_checksum "$newer"
+  mkdir -p "$WORK/f22-rename"
+  if f22_unpack "$newer" "$WORK/f22-rename" > "$WORK/f22-rename.out" 2>&1; then
+    echo "renamed archive was unpacked" >&2; return 1
+  fi
+  grep -q 'refusing: authentication failed' "$WORK/f22-rename.out"
+  [ -z "$(ls -A "$WORK/f22-rename")" ]
+}
+
+test_sec_f22_restore_refuses_before_database() {
+  # restore.sh and restore-drill.sh must stop at the MAC check: no docker/pg_restore call, no destructive restore.
+  local archive
+  archive="$(f22_published_archive)"
+  python3 -I -c 'import sys; p=sys.argv[1]; b=bytearray(open(p,"rb").read()); b[-40]^=1; open(p,"wb").write(bytes(b))' "$archive"
+  f22_reseal_checksum "$archive"
+  mkdir -p "$WORK/f22-bin"
+  printf '#!/usr/bin/env bash\necho "docker $*" >> "%s"\nexit 0\n' "$WORK/f22-docker.log" > "$WORK/f22-bin/docker"
+  chmod +x "$WORK/f22-bin/docker"
+  if env -i PATH="$WORK/f22-bin:/usr/bin:/bin:/usr/sbin:/sbin" HOME="$WORK" TMPDIR="$WORK" \
+      BP_BACKUP_KEY_FILE="$WORK/backup.key" BP_DB_CONTAINER=f22-db BP_STORAGE_DIR="$WORK/f22-storage" \
+      bash "$SELFHOST_DIR/backup/restore.sh" "$archive" --force > "$WORK/f22-restore.out" 2>&1 < /dev/null; then
+    echo "restore.sh accepted a tampered archive" >&2; return 1
+  fi
+  grep -q 'refusing: authentication failed' "$WORK/f22-restore.out" || { cat "$WORK/f22-restore.out" >&2; return 1; }
+  if [ -s "$WORK/f22-docker.log" ]; then
+    echo "restore.sh reached the database after a failed MAC: $(cat "$WORK/f22-docker.log")" >&2; return 1
+  fi
+  [ ! -e "$WORK/f22-storage" ]
+  write_drill_stubs
+  if drill_run "$archive" 0 > "$WORK/f22-drill.out" 2>&1; then
+    echo "restore-drill accepted a tampered archive" >&2; return 1
+  fi
+  grep -q 'refusing: authentication failed' "$WORK/f22-drill.out" || { cat "$WORK/f22-drill.out" >&2; return 1; }
+  if grep -q 'drill PASS' "$WORK/f22-drill.out"; then echo "drill passed on a tampered archive" >&2; return 1; fi
+}
+
 # ---- PR #363 review threads ------------------------------------------------
 # Real Postgres in a throwaway container (no network). Needs docker and the image below.
 
@@ -797,7 +910,7 @@ portal_probe_start() { # sets PORTAL_CID, STUB_CID, PORTAL_NET; returns non-zero
 	respond "API-STUB {path}" 200
 }
 :8000 {
-	respond "GOTRUE-STUB {path}" 200
+	respond "GOTRUE-STUB {path} limiter-key=[{header.X-BP-Client-IP}]" 200
 }
 CADDY
   PORTAL_NET="bp-selfhost-portal-$(openssl rand -hex 4)"
@@ -824,9 +937,13 @@ portal_probe_stop() { # removes only the containers and network this test create
   PORTAL_NET=""
 }
 
-portal_get() { # $1 = request path, $2 = result name; body in $WORK/$2.body, response headers in $WORK/$2.headers
-  docker exec "$PORTAL_CID" wget -q -S -O - -T 5 "http://127.0.0.1:8080$1" \
-    > "$WORK/$2.body" 2> "$WORK/$2.headers"
+portal_get() { # $1 = request path, $2 = result name, then optional extra "Name: value" request headers
+  local path="$1" name="$2" h
+  shift 2
+  local args=()
+  for h in "$@"; do args+=(--header "$h"); done
+  docker exec "$PORTAL_CID" wget -q -S -O - -T 5 ${args[@]+"${args[@]}"} "http://127.0.0.1:8080$path" \
+    > "$WORK/$name.body" 2> "$WORK/$name.headers"
 }
 
 portal_header() { # $1 = result name, $2 = header name; prints the value with CR stripped
@@ -923,7 +1040,7 @@ test_portal_api_routes_to_backend() {
   fi
   portal_get /api api-bare
   grep -q 'API-STUB /api' "$WORK/api-bare.body"
-  portal_get /auth/v1/health auth
+  portal_get /auth/v1/health auth 'CF-Connecting-IP: 203.0.113.9'
   grep -q 'GOTRUE-STUB /auth/v1/health' "$WORK/auth.body"
 }
 
@@ -958,6 +1075,43 @@ test_portal_hashed_assets_immutable() {
     echo "missing asset fell back to index.html" >&2
     return 1
   fi
+}
+
+# ---- SEC-F12: GoTrue's per-client limits cannot be bypassed on the public origin ----
+
+test_sec_f12_gotrue_rate_limit_keyed() {
+  # GoTrue skips every per-client rate limit unless GOTRUE_RATE_LIMIT_HEADER is set; the key must be the header
+  # Caddy writes from CF-Connecting-IP.
+  compose_json > "$WORK/compose.json"
+  python3 - "$WORK/compose.json" "$SELFHOST_DIR/Caddyfile" <<'PY2'
+import json, re, sys
+env = json.load(open(sys.argv[1]))["services"]["auth"]["environment"]
+assert env.get("GOTRUE_RATE_LIMIT_HEADER") == "X-BP-Client-IP", ("GoTrue rate limiting is off", env.get("GOTRUE_RATE_LIMIT_HEADER"))
+caddy = open(sys.argv[2]).read()
+assert re.search(r"header_up X-BP-Client-IP \{header\.CF-Connecting-IP\}", caddy), "Caddy does not set the limiter key"
+PY2
+}
+
+test_sec_f12_auth_requires_client_ip() {
+  trap portal_probe_stop EXIT
+  portal_probe_start || { echo "portal probe did not become ready" >&2; return 1; }
+  # The password grant with no client address: refused at Caddy, GoTrue never sees it.
+  if portal_get '/auth/v1/token?grant_type=password' f12-nocf; then
+    echo "password grant without CF-Connecting-IP was proxied" >&2; return 1
+  fi
+  grep -q 'HTTP/1.1 403' "$WORK/f12-nocf.headers"
+  if grep -q 'GOTRUE-STUB' "$WORK/f12-nocf.body"; then echo "request reached GoTrue" >&2; return 1; fi
+  # An empty or non-IP CF-Connecting-IP is refused the same way.
+  if portal_get '/auth/v1/token?grant_type=password' f12-junk 'CF-Connecting-IP: not-an-ip'; then
+    echo "non-IP CF-Connecting-IP was proxied" >&2; return 1
+  fi
+  grep -q 'HTTP/1.1 403' "$WORK/f12-junk.headers"
+  # A client-chosen limiter key is overwritten with the Cloudflare client address.
+  portal_get '/auth/v1/token?grant_type=password' f12-spoof 'CF-Connecting-IP: 203.0.113.7' 'X-BP-Client-IP: 198.51.100.1'
+  grep -q 'GOTRUE-STUB /auth/v1/token limiter-key=\[203.0.113.7\]' "$WORK/f12-spoof.body" || { cat "$WORK/f12-spoof.body" >&2; return 1; }
+  # Storage keeps its own (capability-scoped) access path and is not affected.
+  portal_get /storage/v1/object/x f12-storage
+  grep -q 'GOTRUE-STUB /storage/v1/object/x' "$WORK/f12-storage.body"
 }
 
 # ---- runner --------------------------------------------------------------

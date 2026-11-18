@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Hourly logical backup: pg_dump (custom format) -> manifest of row counts -> tar -> AES-256 -> two offsite targets.
+# Hourly logical backup: pg_dump (custom format) -> manifest of row counts -> tar -> AES-256 + HMAC-SHA256
+# (encrypt-then-MAC, lib-db.sh) -> two offsite targets.
 #
 # Run from host cron, for example:
 #   17 * * * * /opt/brightpath/deploy/selfhost/backup/pg-dump-hourly.sh >> /var/log/brightpath-backup.log 2>&1
@@ -128,7 +129,7 @@ snapshot_close() {
 
 counts_sql="SELECT table_name, (xpath('/row/c/text()', query_to_xml(format('SELECT count(*) AS c FROM public.%I', table_name), false, true, '')))[1]::text::bigint FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE' ORDER BY table_name;"
 
-trap 'snapshot_close; rm -f "$work"/dump.custom "$work"/manifest.tsv "$work"/payload.tar "$work"/listing.txt "$work"/storage.tar "$work"/snapshot.fifo "$work"/snapshot.out "$work"/snapshot.err; if [ -d "$work" ] && [ -z "$(ls -A "$work")" ]; then rmdir "$work"; fi; [ -z "$partial" ] || rm -f "$partial" "$partial.sha256"' EXIT
+trap 'snapshot_close; rm -f "$work"/dump.custom "$work"/manifest.tsv "$work"/payload.tar "$work"/listing.txt "$work"/storage.tar "$work"/snapshot.fifo "$work"/snapshot.out "$work"/snapshot.err; if [ -d "$work" ] && [ -z "$(ls -A "$work")" ]; then rmdir "$work"; fi; [ -z "$partial" ] || rm -f "$partial" "$partial.sha256" "$partial.hmac"' EXIT
 
 ts="$(date -u +%Y%m%dT%H%M%SZ)"
 name="brightpath-$ts.tar.enc"
@@ -167,9 +168,11 @@ grep -qx manifest.tsv "$work/listing.txt" || die "archive is missing manifest.ts
 if [ "$BP_STORAGE_BACKEND" = file ]; then
   grep -qx storage.tar "$work/listing.txt" || die "archive is missing storage.tar"
 fi
-# Checksum sidecar under the final name, then publish: sidecar first, archive last, so a visible archive
-# always has its sidecar.
+# Authentication sidecar (mandatory for restore, SEC-F22) bound to the final name, and the transport checksum.
+# Publish the sidecars first and the archive last, so a visible archive always has both.
+write_archive_mac "$partial" "$name" "$partial.hmac" || die "could not authenticate the archive"
 (cd "$BP_BACKUP_DIR" && sha256_file "$(basename "$partial")") | awk -v n="$name" '{ print $1 "  " n }' > "$partial.sha256"
+mv "$partial.hmac" "$out.hmac"
 mv "$partial.sha256" "$out.sha256"
 mv "$partial" "$out"
 partial=""
@@ -179,6 +182,7 @@ if [ -n "$BP_REMOTES" ]; then
   for remote in $BP_REMOTES; do
     log "copying to remote ${remote%%:*}"
     rclone copyto "$out" "$remote/$name"
+    rclone copyto "$out.hmac" "$remote/$name.hmac"
     rclone copyto "$out.sha256" "$remote/$name.sha256"
     rclone delete "$remote" --min-age "${BP_REMOTE_KEEP_DAYS}d" --include 'brightpath-*.tar.enc*'
   done

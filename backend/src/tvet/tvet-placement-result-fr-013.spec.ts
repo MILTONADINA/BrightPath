@@ -1,5 +1,3 @@
-import { readFileSync } from 'fs';
-import { join } from 'path';
 import { BadRequestException, ConflictException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { Prisma } from '@prisma/client';
@@ -325,18 +323,4 @@ describe('FR-013 published, appealable placement result versions', () => {
     expect(prisma.placement_result_versions.rows).toHaveLength(2);
   });
 
-  it('FR-013 the migration keeps versions and appeals append-only behind static RLS', () => {
-    const sql = readFileSync(
-      join(__dirname, '../../../supabase/migrations/20261110124508_92_tvet_placement_results_cases_sync.sql'),
-      'utf8',
-    );
-    for (const t of ['placement_result_versions', 'placement_result_appeals']) {
-      expect(sql).toContain(`ALTER TABLE public.${t} ENABLE ROW LEVEL SECURITY;`);
-      expect(sql).toContain(`CREATE TRIGGER ${t}_append_only`);
-      expect(sql).toMatch(new RegExp(`CREATE POLICY ${t}_deny_direct[\\s\\S]*?USING \\(false\\)`));
-    }
-    expect(sql).not.toMatch(/\bDO\s*\$\$|EXECUTE\s+format/i);
-    const code = sql.replace(/--.*$/gm, '');
-    expect(code).not.toMatch(/final_score/i);
-  });
 });

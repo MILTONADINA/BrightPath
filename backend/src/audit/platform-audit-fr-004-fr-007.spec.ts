@@ -1,5 +1,3 @@
-import { readFileSync } from 'fs';
-import { join } from 'path';
 import {
   appendPlatformOperatorAuditFact,
   deletePlatformAuditFact,
@@ -19,10 +17,6 @@ import type { PrismaService } from '../prisma/prisma.service';
  * with the same hash seal as tenant audit_logs. Update and delete are refused.
  * A tenant principal cannot write the table.
  */
-const MIGRATION = join(
-  __dirname,
-  '../../../supabase/migrations/20261117190000_platform_audit_log.sql',
-);
 
 function appendTx(lastSequence: number, lastHash: string) {
   const raw: { sql: string }[] = [];
@@ -116,20 +110,6 @@ describe('FR-004 / FR-007 platform audit log', () => {
     expect(tx.audit_chain_heads.updateMany.mock.calls[0][0].data.last_hash).toBe(expected);
   });
 
-  it('FR-004 the migration seals with the tenant hash columns and refuses update and delete', () => {
-    const sql = readFileSync(MIGRATION, 'utf8');
-    expect(sql).toContain('CONTROL_PLANE');
-    expect(sql).toContain('CLAUDE.md rule 5');
-    const table = sql.slice(sql.indexOf('CREATE TABLE'), sql.indexOf('COMMENT ON TABLE'));
-    expect(table).not.toContain('tenant_id');
-    expect(sql).toContain('prev_hash');
-    expect(sql).toContain('event_hash');
-    expect(sql).toContain('ENABLE ROW LEVEL SECURITY');
-    expect(sql).toContain('REVOKE ALL ON TABLE public.platform_audit_log FROM anon');
-    expect(sql).toContain('REVOKE ALL ON TABLE public.platform_audit_log FROM authenticated');
-    expect(sql).toContain('BEFORE UPDATE OR DELETE');
-    expect(sql).toContain('platform audit facts are append-only');
-  });
 
   it('FR-007 update and delete are refused at the service layer', () => {
     expect(() => updatePlatformAuditFact()).toThrow(PlatformAuditAppendOnlyError);

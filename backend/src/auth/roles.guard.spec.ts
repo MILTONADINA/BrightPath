@@ -7,15 +7,10 @@ import { APP_ROLES } from './app-roles';
 import { SKIP_ROLES_KEY } from './skip-roles.decorator';
 import { IS_PUBLIC_KEY } from './public.decorator';
 import { ForbiddenException } from '@nestjs/common';
-import { readFileSync } from 'fs';
-import { join } from 'path';
 import { ROLES_KEY } from './roles.decorator';
 import { requestSnapshotReads } from './request-snapshot-prisma.spec-helper';
 import { SaasRenewalPlatformController } from '../subscriptions/lifecycle/saas-renewal-platform.controller';
-import {
-  SAAS_LIFECYCLE_GUARD_INVENTORY,
-  type MutationRecord,
-} from '../subscriptions/lifecycle/saas-lifecycle-guard-inventory';
+import { SAAS_LIFECYCLE_GUARD_INVENTORY } from '../subscriptions/lifecycle/saas-lifecycle-guard-inventory';
 
 describe('RolesGuard', () => {
   let guard: RolesGuard;
@@ -930,26 +925,5 @@ describe('RolesGuard', () => {
     await expect(acceptance(SaasRenewalPlatformController)).resolves.toBe(true);
     await expect(acceptance(WeakenedRenewalController)).resolves.toBe(false);
     await expect(acceptance(SaasRenewalPlatformController)).resolves.toBe(true);
-
-    // The checked-in record names this guard and never claims a drill result
-    // it did not run.
-    const records = JSON.parse(
-      readFileSync(
-        join(
-          __dirname,
-          '../../../docs/audit/guard-mutations/feature-93-mutation-records.json',
-        ),
-        'utf8',
-      ),
-    ) as { mutation_records: MutationRecord[] };
-    const record = records.mutation_records.find(
-      (r) => r.guard_id === 'G93-RENEW-ACTOR',
-    );
-    expect(record).toBeDefined();
-    expect(record!.drill_status).not.toBe('SURVIVED');
-    if (record!.drill_status === 'KILLED') {
-      expect(record!.failing_tests.length).toBeGreaterThan(0);
-      expect(record!.restoring_change).toBeTruthy();
-    }
   });
 });

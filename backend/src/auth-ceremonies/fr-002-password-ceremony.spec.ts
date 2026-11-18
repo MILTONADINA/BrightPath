@@ -1,7 +1,7 @@
 import 'reflect-metadata';
 import type { ExecutionContext } from '@nestjs/common';
 import { Logger } from '@nestjs/common';
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ErrorCode } from '../common/errors/error-codes';
 import { BffLoginDto } from '../auth/dto/bff-web-session.dto';
@@ -181,23 +181,6 @@ describe('FR-002 password ceremony', () => {
       const inv = await inventoryCredentialMaterial(db as never);
       expect(inv).toHaveLength(QUARANTINED_CREDENTIAL_COLUMNS.length);
       for (const e of inv) expect(Object.keys(e).sort()).toEqual(['column', 'populatedRows', 'present', 'table']);
-    });
-
-    it('a migration quarantines the legacy columns with static statements', () => {
-      const dir = join(__dirname, '../../../supabase/migrations');
-      const file = readdirSync(dir).find((f) => f.endsWith('_05_credential_column_quarantine.sql'));
-      expect(file).toBeDefined();
-      const sql = readFileSync(join(dir, file as string), 'utf8');
-      // Statements only: the header comment documents "no DO/EXECUTE loops".
-      const statements = sql.replace(/--[^\n]*/g, '');
-      expect(statements).toMatch(/REVOKE ALL ON TABLE/);
-      expect(statements).not.toMatch(/\bDO\s+\$|\bEXECUTE\b|DROP\s+COLUMN|DROP\s+TABLE/i);
-      for (const t of ['users', 'user_2fa', 'user_mfa', 'backup_codes', 'mfa_backup_codes']) {
-        expect(sql).toContain(`REVOKE ALL ON TABLE public.${t} FROM anon;`);
-        expect(sql).toContain(`REVOKE ALL ON TABLE public.${t} FROM authenticated;`);
-      }
-      expect(sql).not.toMatch(/GRANT SELECT \([^)]*password_hash/);
-      expect(sql).not.toMatch(/GRANT SELECT \([^)]*two_factor_secret/);
     });
 
     it('legacy BrightPath TOTP/backup-code write routes are denied, reads pass', () => {

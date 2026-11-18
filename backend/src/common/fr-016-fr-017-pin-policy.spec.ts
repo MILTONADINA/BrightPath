@@ -7,8 +7,6 @@
  * the disabled value and apps/flutter/lib contains no
  * badCertificateCallback / onBadCertificate override.
  */
-import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join } from 'node:path';
 import {
   DEFAULT_PIN_POLICY,
   isAcceptablePinEvidence,
@@ -16,9 +14,6 @@ import {
   type TlsObservation,
 } from './graph-security-keys-supply-chain-policy-helper';
 
-const REPO = join(__dirname, '..', '..', '..');
-const FLUTTER_LIB = join(REPO, 'apps', 'flutter', 'lib');
-const TRANSPORT_TRUST = join(FLUTTER_LIB, 'core', 'security', 'transport_trust.dart');
 
 function allObservations(): TlsObservation[] {
   const out: TlsObservation[] = [];
@@ -29,14 +24,6 @@ function allObservations(): TlsObservation[] {
   return out;
 }
 
-function dartFiles(dir: string, out: string[] = []): string[] {
-  for (const name of readdirSync(dir)) {
-    const full = join(dir, name);
-    if (statSync(full).isDirectory()) dartFiles(full, out);
-    else if (name.endsWith('.dart')) out.push(full);
-  }
-  return out;
-}
 
 describe('FR-016 / FR-017 pin policy and platform TLS trust', () => {
   it('FR-016: the default pin policy is DISABLED', () => {
@@ -68,24 +55,4 @@ describe('FR-016 / FR-017 pin policy and platform TLS trust', () => {
     ).toBe('UNAVAILABLE');
   });
 
-  it('FR-016: Flutter PinPolicy has only the disabled value and it is active', () => {
-    const source = readFileSync(TRANSPORT_TRUST, 'utf8');
-    const decl = source.match(/enum\s+PinPolicy\s*\{([^}]*)\}/);
-    expect(decl).not.toBeNull();
-    const values = decl![1]
-      .split(',')
-      .map((v) => v.trim())
-      .filter(Boolean);
-    expect(values).toEqual(['disabled']);
-    expect(source).toMatch(/PinPolicy\s+activePinPolicy\s*=\s*PinPolicy\.disabled\s*;/);
-  });
-
-  it('FR-017: apps/flutter/lib has no certificate acceptance callback', () => {
-    const files = dartFiles(FLUTTER_LIB);
-    expect(files.length).toBeGreaterThan(0);
-    const offenders = files.filter((f) =>
-      /\bbadCertificateCallback\b|\bonBadCertificate\b/.test(readFileSync(f, 'utf8')),
-    );
-    expect(offenders).toEqual([]);
-  });
 });

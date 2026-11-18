@@ -25,7 +25,7 @@ cleanup() { find "$WORK" -depth -delete; }
 trap cleanup EXIT
 
 BINDING_TESTS="test_b1_access_log_drops_query test_b1_runtime_log_has_no_token test_b1_runtime_headers_have_no_token test_b2_filled_templates_ignored test_b3_postgrest_not_public test_b4_offsite_targets_enforced test_b5_images_pinned"
-HARDENING_TESTS="test_l1_failed_encryption_publishes_nothing test_l1_success_publishes_verified_archive test_l2_signup_disabled_by_default test_l3_db_isolated_from_edge test_l4_secrets_not_on_argv test_drill_removal_failure_surfaces test_restore_skips_image_extensions_schema test_cleanup_rmdir_guarded test_caddy_postgrest_comment_matches_gap test_static_shell test_gotrue_issuer_matches_backend test_storage_bytes_round_trip test_snapshot_failure_publishes_nothing test_manifest_matches_dump_snapshot test_crontab_example_contract test_synthetic_seed_contract test_envoy_query_apikey_linear test_nightly_keeps_newest_seven test_nightly_failure_is_loud_and_prunes_nothing test_nightly_rejects_bad_keep test_nightly_retention_outlives_age_prune test_nightly_crontab_example test_backup_drill_round_trip test_backup_drill_detects_row_mismatch test_sec_f22_mac_matches_reference test_sec_f22_tampered_archive_refused test_sec_f22_missing_or_renamed_mac_refused test_sec_f22_restore_refuses_before_database"
+HARDENING_TESTS="test_l1_failed_encryption_publishes_nothing test_l1_success_publishes_verified_archive test_l2_signup_disabled_by_default test_l3_db_isolated_from_edge test_l4_secrets_not_on_argv test_drill_removal_failure_surfaces test_restore_skips_image_extensions_schema test_cleanup_rmdir_guarded test_caddy_postgrest_comment_matches_gap test_static_shell test_gotrue_issuer_matches_backend test_storage_bytes_round_trip test_snapshot_failure_publishes_nothing test_manifest_matches_dump_snapshot test_crontab_example_contract test_synthetic_seed_contract test_envoy_query_apikey_linear test_nightly_keeps_newest_seven test_nightly_failure_is_loud_and_prunes_nothing test_nightly_rejects_bad_keep test_nightly_retention_outlives_age_prune test_nightly_crontab_example test_backup_drill_round_trip test_backup_drill_detects_row_mismatch test_sec_f22_mac_matches_reference test_sec_f22_tampered_archive_refused test_sec_f22_missing_or_renamed_mac_refused test_sec_f22_restore_refuses_before_database test_dec_settings_staging_gotrue_limiter"
 PORTAL_TESTS="test_portal_dist_mount_read_only test_portal_index_no_cache test_portal_spa_fallback test_portal_api_routes_to_backend test_portal_headers_present test_portal_hashed_assets_immutable test_portal_csp_same_origin_only test_sec_f12_gotrue_rate_limit_keyed test_sec_f12_auth_requires_client_ip"
 
 # ---- helpers -------------------------------------------------------------
@@ -1117,6 +1117,27 @@ test_sec_f12_auth_requires_client_ip() {
   # Storage keeps its own (capability-scoped) access path and is not affected.
   portal_get /storage/v1/object/x f12-storage
   grep -q 'GOTRUE-STUB /storage/v1/object/x' "$WORK/f12-storage.body"
+}
+
+# ---- DEC-SETTINGS: the staging Caddyfile carries the same GoTrue limiter handling as production ----
+
+test_dec_settings_staging_gotrue_limiter() {
+  python3 - "$SELFHOST_DIR/Caddyfile" "$SELFHOST_DIR/staging/Caddyfile.staging" <<'PY2'
+import re, sys
+def auth_block(text):
+    m = re.search(r"@auth_without_client_ip \{(.*?)\}\s*handle @auth_without_client_ip \{(.*?)\}", text, re.S)
+    assert m, "no @auth_without_client_ip matcher/handler"
+    return " ".join(m.group(1).split()), " ".join(m.group(2).split())
+prod, staging = (open(p).read() for p in sys.argv[1:3])
+assert auth_block(staging) == auth_block(prod), ("staging /auth/v1 refusal differs from production", auth_block(staging), auth_block(prod))
+assert 'respond "client address required" 403' in auth_block(staging)[1]
+sup = re.search(r"handle @supabase \{(.*?)\n\t\}", staging, re.S)
+assert sup, "no @supabase handler in staging"
+assert re.search(r"header_up X-BP-Client-IP \{header\.CF-Connecting-IP\}", sup.group(1)), "staging does not set the limiter key"
+assert "{remote_host}" not in sup.group(1), "staging still keys /auth/v1 on the peer address"
+# The refusal must be evaluated before the proxy: Caddy handle blocks are mutually exclusive in file order.
+assert staging.index("handle @auth_without_client_ip") < staging.index("handle @supabase"), "refusal is not before the proxy"
+PY2
 }
 
 # ---- runner --------------------------------------------------------------

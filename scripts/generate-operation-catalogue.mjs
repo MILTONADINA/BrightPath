@@ -270,9 +270,28 @@ function scanModuleRegistrations(root, ts) {
         for (const expr of decoratorExpressions(ts, node)) {
           if (!ts.isCallExpression(expr) || decoratorName(ts, expr) !== 'Module') continue;
           const meta = expr.arguments[0];
-          if (!meta || !ts.isObjectLiteralExpression(meta)) continue;
+          if (!meta) continue;
+          // Release review finding 10: a registration the scanner cannot read
+          // must fail closed, never be skipped. A non-literal metadata
+          // argument, a spread of another object, a shorthand `controllers`
+          // or a computed/string-keyed `controllers` would otherwise register
+          // controllers the catalogue never sees.
+          if (!ts.isObjectLiteralExpression(meta)) {
+            fail(rel, ts, meta, '@Module metadata must be an object literal');
+          }
           for (const prop of meta.properties) {
-            if (!ts.isPropertyAssignment(prop) || prop.name.text !== 'controllers') continue;
+            if (ts.isSpreadAssignment(prop)) {
+              fail(rel, ts, prop, '@Module metadata must not spread another object');
+            }
+            if (ts.isShorthandPropertyAssignment(prop) && prop.name.text === 'controllers') {
+              fail(rel, ts, prop, '@Module controllers must be an array literal, not a shorthand property');
+            }
+            if (!ts.isPropertyAssignment(prop)) continue;
+            const key = ts.isIdentifier(prop.name) || ts.isStringLiteral(prop.name) ? prop.name.text : null;
+            if (key === null) {
+              fail(rel, ts, prop, '@Module metadata keys must be literal');
+            }
+            if (key !== 'controllers') continue;
             if (!ts.isArrayLiteralExpression(prop.initializer)) {
               fail(rel, ts, prop, '@Module controllers must be an array literal');
             }
@@ -467,6 +486,22 @@ export function enumerateOperations(root = DEFAULT_ROOT) {
   }
   if (duplicates.length > 0) {
     throw new Error(`duplicate catalogue operation id: ${duplicates.join('; ')}`);
+  }
+  // The router matches by shape, not by parameter name: `:id` and `:ref` in
+  // the same position are one route, so the second registration is shadowed
+  // exactly like a textual duplicate.
+  const byShape = new Map();
+  const shapeDuplicates = [];
+  for (const op of ops) {
+    if (!op.id.startsWith('backend:')) continue;
+    const space = op.id.indexOf(' ');
+    const shape = op.id.slice(0, space) + op.id.slice(space).replace(/\/:[A-Za-z0-9_]+/g, '/:param');
+    const first = byShape.get(shape);
+    if (first) shapeDuplicates.push(`${first.id} (${first.source}) ~ ${op.id} (${op.source})`);
+    else byShape.set(shape, op);
+  }
+  if (shapeDuplicates.length > 0) {
+    throw new Error(`duplicate route shape (parameter names differ): ${shapeDuplicates.join('; ')}`);
   }
   return ops;
 }

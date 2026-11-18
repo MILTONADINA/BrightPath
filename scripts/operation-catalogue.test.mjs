@@ -337,3 +337,69 @@ test('INV-VERIFY-090 Withheld list is exactly the declared withheld controllers'
   const listed = [...line.matchAll(/`([A-Za-z]+Controller)`/g)].map((m) => m[1]).sort();
   assert.deepEqual(listed, [...WITHHELD_CONTROLLERS.keys()].sort());
 });
+
+// Release review finding 10: an @Module registration the scanner cannot read
+// literally must fail closed instead of being skipped (a skipped registration
+// hides every route of the controllers it registers).
+test('fixture: release finding 10 — a non-literal or shorthand @Module controllers fails closed', () => {
+  const cases = [
+    [`const controllers = [WidgetsController];\n@Module({ controllers })`, /not a shorthand property/],
+    [`const meta = { controllers: [WidgetsController] };\n@Module(meta)`, /metadata must be an object literal/],
+    [`const base = { controllers: [WidgetsController] };\n@Module({ ...base })`, /must not spread another object/],
+    [`const K = 'controllers';\n@Module({ [K]: [WidgetsController] })`, /metadata keys must be literal/],
+    [`const list = [WidgetsController];\n@Module({ controllers: list })`, /controllers must be an array literal/],
+  ];
+  for (const [decl, pattern] of cases) {
+    const root = fixtureRoot({
+      'backend/src/widgets/widgets.controller.ts': CONTROLLER,
+      'backend/src/widgets/widgets.module.ts': `
+import { Module } from '@nestjs/common';
+import { WidgetsController } from './widgets.controller';
+${decl}
+export class WidgetsModule {}
+`,
+    });
+    assert.throws(() => enumerateOperations(root), pattern, decl);
+  }
+  // A string-literal key is still read literally and catalogued.
+  const quoted = fixtureRoot({
+    'backend/src/widgets/widgets.controller.ts': CONTROLLER,
+    'backend/src/widgets/widgets.module.ts': `
+import { Module } from '@nestjs/common';
+import { WidgetsController } from './widgets.controller';
+@Module({ 'controllers': [WidgetsController] })
+export class WidgetsModule {}
+`,
+  });
+  assert.equal(enumerateOperations(quoted).length, 2);
+});
+
+test('fixture: routes that differ only by parameter name are one shadowed binding', () => {
+  const root = fixtureRoot({
+    'backend/src/widgets/widgets.controller.ts': `
+import { Controller, Get, Post } from '@nestjs/common';
+@Controller('widgets')
+export class WidgetsController {
+  @Post(':id/confirm')
+  confirm() {}
+  @Get(':id/confirm')
+  read() {}
+}
+@Controller('widgets')
+export class OtherWidgetsController {
+  @Post(':ref/confirm')
+  confirm() {}
+}
+`,
+    'backend/src/widgets/widgets.module.ts': `
+import { Module } from '@nestjs/common';
+import { WidgetsController, OtherWidgetsController } from './widgets.controller';
+@Module({ controllers: [WidgetsController, OtherWidgetsController] })
+export class WidgetsModule {}
+`,
+  });
+  assert.throws(
+    () => enumerateOperations(root),
+    /duplicate route shape \(parameter names differ\): backend:POST \/api\/v1\/widgets\/:id\/confirm .* ~ backend:POST \/api\/v1\/widgets\/:ref\/confirm/,
+  );
+});

@@ -86,6 +86,8 @@ export async function membershipActive(
   const programmes = await tx.programs.findMany({
     where: { ...leaf, program_code: programmeKey },
     select: { id: true },
+    // (tenant_id, program_code) is unique: at most one programme matches.
+    take: 1,
   });
   if (programmes.length === 0) return false;
   const enrolment = await tx.student_program_enrollments.findFirst({

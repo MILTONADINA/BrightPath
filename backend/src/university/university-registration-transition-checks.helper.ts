@@ -182,6 +182,7 @@ export async function revalidateTransitionConsequences(
     gained
       ? tx.course_offerings.findMany({
           where: { ...leaf, ...term, id: gained, is_active: true },
+          take: 1,
           select: { id: true, courses: { select: { course_code: true } } },
         })
       : Promise.resolve([]),

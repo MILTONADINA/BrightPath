@@ -112,6 +112,8 @@ export class UniversityRegistrationDraftService {
           period_key: dto.period_key,
           offering_id: { in: dto.selections.map((s) => s.offering_id) },
         },
+        // unique (tenant_id, offering_id): one publication per selection.
+        take: dto.selections.length,
       }),
     ]);
     if (!policy) {

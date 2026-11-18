@@ -4,6 +4,7 @@ import {
   Injectable,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { readOfferingSections } from './university-complete-reads.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { allocateSection } from '../academic/tertiary-registration.helper';
 import { scopeCoversOrganization } from '../common/organization-scope.helper';
@@ -105,15 +106,15 @@ export class UniversitySectionAllocationService {
     const actor = await placementActor(tx, this.grants, context, dto, leaf);
     const facts = await placementFacts(tx, leaf, dto.offering_id, new Date());
     const [sections, held] = await Promise.all([
-      tx.tertiary_offering_sections.findMany({
-        where: { ...leaf, offering_id: dto.offering_id },
-      }),
+      readOfferingSections(tx, leaf, dto.offering_id),
       tx.tertiary_section_allocations.findMany({
         where: {
           ...leaf,
           offering_id: dto.offering_id,
           student_id: dto.student_id,
         },
+        // unique (tenant_id, offering_id, student_id): at most one allocation.
+        take: 1,
       }),
     ]);
     const allocations: AllocationRow[] = [

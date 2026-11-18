@@ -1,4 +1,9 @@
 import type { Prisma } from '@prisma/client';
+import { readCompleteSet } from '../common/complete-read.helper';
+import {
+  UNIVERSITY_COMPLETE_READ,
+  idCursorArgs,
+} from './university-complete-reads.helper';
 import type { SubmitTertiaryRegistrationDto } from './dto/tertiary-registration-submit.dto';
 
 type Leaf = { tenant_id: string; organization_id: string };
@@ -54,14 +59,22 @@ export async function loadRegistrationSources(
   requestedRows: Array<{ id: string; courses: { course_code: string } }>,
   today: Date,
 ): Promise<RegistrationSources> {
-  const heldReservations = await tx.tertiary_course_reservations.findMany({
-    where: {
-      tenant_id: leaf.tenant_id,
-      student_id: studentId,
-      outcome: 'reserved',
-    },
-    select: { offering_id: true },
-  });
+  const heldReservations = await readCompleteSet(
+    'the held reservations of the learner',
+    (take, cursorId) =>
+      tx.tertiary_course_reservations.findMany({
+        where: {
+          tenant_id: leaf.tenant_id,
+          student_id: studentId,
+          outcome: 'reserved',
+        },
+        select: { id: true, offering_id: true },
+        orderBy: { id: 'asc' },
+        take,
+        ...idCursorArgs(cursorId),
+      }),
+    UNIVERSITY_COMPLETE_READ,
+  );
   const heldRows = heldReservations.length
     ? await tx.course_offerings.findMany({
         where: {
@@ -70,6 +83,8 @@ export async function loadRegistrationSources(
           ...term,
         },
         select: { id: true, courses: { select: { course_code: true } } },
+        // offering ids are unique: at most one row per held reservation.
+        take: heldReservations.length,
       })
     : [];
   const requested = requestedRows.map((r) => ({
@@ -102,13 +117,22 @@ export async function loadRegistrationSources(
     tx.tertiary_achievement_evidence.count({
       where: { ...leaf, student_id: studentId },
     }),
-    tx.tertiary_course_versions.findMany({
-      where: { ...leaf, course_key: { in: codes } },
-      orderBy: { version: 'desc' },
-    }),
+    readCompleteSet(
+      'the course versions of the requested courses',
+      (take, cursorId) =>
+        tx.tertiary_course_versions.findMany({
+          where: { ...leaf, course_key: { in: codes } },
+          orderBy: [{ version: 'desc' }, { id: 'asc' }],
+          take,
+          ...idCursorArgs(cursorId),
+        }),
+      UNIVERSITY_COMPLETE_READ,
+    ),
     tx.tertiary_offering_publications.findMany({
       where: { ...leaf, offering_id: { in: ids } },
       select: { offering_id: true, slot_starts_at: true, slot_ends_at: true },
+      // unique (tenant_id, offering_id): one publication per offering.
+      take: ids.length,
     }),
     tx.tertiary_offering_publications.count({
       where: { ...leaf, slot_starts_at: { not: null } },
@@ -127,16 +151,24 @@ export async function loadRegistrationSources(
   }
   const coreqKeys = [...rules.values()].flatMap((r) => r.corequisites);
   const passed = coreqKeys.length
-    ? await tx.tertiary_achievement_evidence.findMany({
-        where: {
-          ...leaf,
-          student_id: studentId,
-          course_key: { in: coreqKeys },
-          passed: true,
-          grade_state: 'published',
-        },
-        select: { course_key: true },
-      })
+    ? await readCompleteSet(
+        'the passed achievement evidence of the learner',
+        (take, cursorId) =>
+          tx.tertiary_achievement_evidence.findMany({
+            where: {
+              ...leaf,
+              student_id: studentId,
+              course_key: { in: coreqKeys },
+              passed: true,
+              grade_state: 'published',
+            },
+            select: { id: true, course_key: true },
+            orderBy: { id: 'asc' },
+            take,
+            ...idCursorArgs(cursorId),
+          }),
+        UNIVERSITY_COMPLETE_READ,
+      )
     : [];
   const slots = new Map<string, { start: Date; end: Date }>();
   for (const p of publications) {
@@ -193,6 +225,8 @@ export async function loadSubmitRows(
         semester: dto.semester,
         is_active: true,
       },
+      // offering ids are unique: at most one row per requested id.
+      take: requested.length,
       select: {
         id: true,
         organization_id: true,

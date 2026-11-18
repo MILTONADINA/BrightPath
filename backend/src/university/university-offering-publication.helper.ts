@@ -10,6 +10,7 @@ import type {
   OfferingPublishRefusal,
 } from '../academic/tertiary-registration.helper';
 import { assignWithinWorkload } from '../academic/tertiary-registration.helper';
+import { readLecturerQualifications } from './university-catalogue-reads.helper';
 import type { PublishOfferingDto } from './dto/tertiary-offering-publication.dto';
 import {
   currentWorkloadRule,
@@ -147,15 +148,16 @@ export async function lecturerFacts(
   const staff = await tx.staff.findMany({
     where: { ...leaf, id: { in: dto.lecturer_ids } },
     select: { id: true, employment_status: true },
+    // staff.id is unique, so at most one row per requested lecturer id.
+    take: dto.lecturer_ids.length,
   });
-  const quals = await tx.tertiary_lecturer_qualifications.findMany({
-    where: {
-      ...leaf,
-      staff_id: { in: dto.lecturer_ids },
-      programme_key: dto.programme_key,
-      effective_from: { lte: today },
-    },
-  });
+  const quals = await readLecturerQualifications(
+    tx,
+    leaf,
+    dto.lecturer_ids,
+    dto.programme_key,
+    today,
+  );
   const facts: OfferingPublishInput['lecturers'] = [];
   for (const id of dto.lecturer_ids) {
     const member = staff.find((s) => s.id === id);

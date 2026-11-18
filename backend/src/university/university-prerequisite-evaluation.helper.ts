@@ -1,4 +1,5 @@
 import type { Prisma } from '@prisma/client';
+import { readAchievementEvidence } from './university-catalogue-reads.helper';
 import { evaluatePrerequisite } from '../academic/tertiary-registration.helper';
 
 type Leaf = { tenant_id: string; organization_id: string };
@@ -108,14 +109,7 @@ export async function decidePrerequisites(
 ): Promise<ExplainedDecision[]> {
   if (rule.prerequisites.length === 0) return [];
   const [evidence, waivers] = await Promise.all([
-    tx.tertiary_achievement_evidence.findMany({
-      where: {
-        ...leaf,
-        student_id: studentId,
-        course_key: { in: rule.prerequisites },
-      },
-      orderBy: { achievement_version: 'desc' },
-    }),
+    readAchievementEvidence(tx, leaf, studentId, rule.prerequisites),
     tx.tertiary_prerequisite_waivers.findMany({
       where: {
         ...leaf,
@@ -123,6 +117,8 @@ export async function decidePrerequisites(
         course_key: { in: rule.prerequisites },
         rule_version: rule.version,
       },
+      // Unique per (leaf, student, course_key, rule_version): one row per course key.
+      take: rule.prerequisites.length,
     }),
   ]);
   return rule.prerequisites.map((courseKey) => {

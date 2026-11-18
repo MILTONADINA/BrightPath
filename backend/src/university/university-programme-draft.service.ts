@@ -6,6 +6,10 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  readSchoolProgrammeVersions,
+  readTenantCourseVersions,
+} from './university-catalogue-reads.helper';
 import { validateProgrammeDraft } from '../academic/tertiary-registration.helper';
 import { scopeCoversOrganization } from '../common/organization-scope.helper';
 import type { UniversityAuthorizationContext } from './university-authorization-context.helper';
@@ -100,10 +104,7 @@ export class UniversityProgrammeDraftService {
 
     const components = [...new Set(dto.components ?? [])];
     const known = components.length
-      ? await tx.tertiary_course_versions.findMany({
-          where: { tenant_id: tenantId, course_key: { in: components } },
-          select: { course_key: true, organization_id: true },
-        })
+      ? await readTenantCourseVersions(tx, tenantId, components)
       : [];
     const knownKeys = new Set(known.map((k) => k.course_key));
     if (components.some((c) => !knownKeys.has(c))) {
@@ -113,15 +114,11 @@ export class UniversityProgrammeDraftService {
       });
     }
 
-    const leaf: ProgrammeVersionRow[] =
-      await tx.tertiary_programme_versions.findMany({
-        where: { tenant_id: tenantId, organization_id: dto.organization_id },
-        select: {
-          programme_key: true,
-          organization_id: true,
-          version: true,
-        },
-      });
+    const leaf: ProgrammeVersionRow[] = await readSchoolProgrammeVersions(
+      tx,
+      tenantId,
+      dto.organization_id,
+    );
     const latest = latestProgrammeByKey(leaf).get(dto.programme_key);
     const verdict = validateProgrammeDraft({
       leafId: dto.organization_id,

@@ -6,6 +6,10 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  readCourseVersionsElsewhere,
+  readSchoolCourseVersions,
+} from './university-catalogue-reads.helper';
 import { validateCourseDraft } from '../academic/tertiary-registration.helper';
 import { scopeCoversOrganization } from '../common/organization-scope.helper';
 import type { UniversityAuthorizationContext } from './university-authorization-context.helper';
@@ -123,19 +127,10 @@ export class UniversityCourseDraftService {
       dto.load_units,
     );
 
-    const leaf: CourseVersionRow[] = await tx.tertiary_course_versions.findMany(
-      {
-        where: { tenant_id: tenantId, organization_id: dto.organization_id },
-        select: {
-          course_key: true,
-          organization_id: true,
-          version: true,
-          prerequisites: true,
-          corequisites: true,
-          equivalencies: true,
-        },
-      },
-    );
+    const leaf: CourseVersionRow[] = await readSchoolCourseVersions(tx, {
+      tenant_id: tenantId,
+      organization_id: dto.organization_id,
+    });
     const refs = [
       ...new Set([
         ...(dto.prerequisites ?? []),
@@ -144,14 +139,12 @@ export class UniversityCourseDraftService {
       ]),
     ];
     const elsewhere = refs.length
-      ? await tx.tertiary_course_versions.findMany({
-          where: {
-            tenant_id: tenantId,
-            course_key: { in: refs },
-            organization_id: { not: dto.organization_id },
-          },
-          select: { course_key: true, organization_id: true },
-        })
+      ? await readCourseVersionsElsewhere(
+          tx,
+          tenantId,
+          dto.organization_id,
+          refs,
+        )
       : [];
     const verdict = validateCourseDraft(
       {

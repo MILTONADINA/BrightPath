@@ -11,6 +11,9 @@
 --   3. creates access_grant_revocations: a revoke is a NEW append-only fact,
 --      one per grant. The grant row itself is never rewritten or deleted.
 -- Backend-only: RLS on, a deny-all policy and no grants to anon/authenticated.
+-- Restore path: forward recovery only. The new role column and revocation fact
+--   table are additive; roll back in a new migration by dropping
+--   access_grant_revocations and the role column; no grant row is deleted.
 BEGIN;
 
 ALTER TABLE public.access_grants

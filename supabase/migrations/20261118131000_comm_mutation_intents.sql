@@ -7,6 +7,8 @@
 -- digest replays the first result (result_ref); a different digest, operation, actor or
 -- scope is refused with 409. The actor comes from the server-derived session, never
 -- from the body. Append-only: a claim is never updated.
+-- Restore path: forward-only; a new append-only claim table with no data migration.
+--   To roll back, drop the table in a new migration; no existing row is rewritten.
 BEGIN;
 
 CREATE TABLE IF NOT EXISTS public.comm_mutation_intents (

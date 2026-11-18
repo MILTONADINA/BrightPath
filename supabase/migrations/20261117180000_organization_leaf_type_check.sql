@@ -4,6 +4,8 @@
 -- (UNIVERSITY, TVET, ...) stays on institution_taxonomy_versions, not here.
 -- A second schools profile for one organization is already rejected by
 -- schools_organization_id_leaf_key.
+-- Restore path: organizations_type_backup_20261117 holds every normalized row's
+--   prior type; restore with an UPDATE from that table in a new migration.
 
 -- Existing leaf rows carried the school level (secondary, k12, ...) in
 -- organizations.type. Copy it to the schools profile where that is empty, then

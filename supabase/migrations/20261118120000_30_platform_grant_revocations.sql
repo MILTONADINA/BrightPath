@@ -12,6 +12,12 @@
 --   * backend-only: RLS on, a deny-all policy, no grants to anon/authenticated.
 -- The audit fact is written to control_plane_audit_facts in the same
 -- transaction by the backend (role-grants platform revoke path).
+-- Scope classes (scripts/check-migration-review.mjs):
+--   platform_grant_revocations  CONTROL_PLANE  owner: platform operator grant authority; backend role-grants platform revoke path only
+-- history: platform_grant_revocations
+-- Restore path: forward-only; a new append-only fact table with no data migration.
+--   To roll back, drop the table and its trigger function in a new migration; no
+--   existing row or grant is rewritten.
 BEGIN;
 
 CREATE TABLE IF NOT EXISTS public.platform_grant_revocations (

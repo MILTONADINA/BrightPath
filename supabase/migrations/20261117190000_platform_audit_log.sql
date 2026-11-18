@@ -14,6 +14,10 @@
 -- a correction is a new linked fact (correction_of), same rule as audit_logs.
 -- Hash columns match the tenant seal (prev_hash, event_hash, sequence,
 -- chain_scope, chain_origin, sealed_at) so the same canonical hash verifies.
+-- Scope classes (scripts/check-migration-review.mjs):
+--   platform_audit_log  CONTROL_PLANE  owner: platform operations; backend platform-operator audit sealing only
+-- Restore path: forward-only; a new sealed append-only table with no data migration.
+--   To roll back, drop it in a new migration; audit_logs is not touched.
 BEGIN;
 
 CREATE TABLE public.platform_audit_log (

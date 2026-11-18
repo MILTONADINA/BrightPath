@@ -154,29 +154,30 @@ FOR EACH ROW EXECUTE FUNCTION public.bpa_counseling_reject_change();
 
 -- Row level security: enabled on every new table, with an explicit deny policy
 -- for the non-bypass client roles. Backend access is service_role only.
-DO $$
-DECLARE
-  t text;
-BEGIN
-  FOREACH t IN ARRAY ARRAY[
-    'counseling_referrals',
-    'counseling_cases',
-    'counseling_case_assignments',
-    'counseling_case_note_versions'
-  ] LOOP
-    EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY', t);
-    EXECUTE format('REVOKE ALL ON TABLE public.%I FROM anon, authenticated', t);
-    EXECUTE format(
-      'DROP POLICY IF EXISTS %I ON public.%I',
-      t || '_deny_direct', t
-    );
-    EXECUTE format(
-      'CREATE POLICY %I ON public.%I FOR ALL TO anon, authenticated USING (false) WITH CHECK (false)',
-      t || '_deny_direct', t
-    );
-  END LOOP;
-END;
-$$;
+-- Literal DDL (one block per table) so the RLS lint can replay it.
+ALTER TABLE public.counseling_referrals ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public.counseling_referrals FROM anon, authenticated;
+DROP POLICY IF EXISTS counseling_referrals_deny_direct ON public.counseling_referrals;
+CREATE POLICY counseling_referrals_deny_direct ON public.counseling_referrals
+  FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
+
+ALTER TABLE public.counseling_cases ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public.counseling_cases FROM anon, authenticated;
+DROP POLICY IF EXISTS counseling_cases_deny_direct ON public.counseling_cases;
+CREATE POLICY counseling_cases_deny_direct ON public.counseling_cases
+  FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
+
+ALTER TABLE public.counseling_case_assignments ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public.counseling_case_assignments FROM anon, authenticated;
+DROP POLICY IF EXISTS counseling_case_assignments_deny_direct ON public.counseling_case_assignments;
+CREATE POLICY counseling_case_assignments_deny_direct ON public.counseling_case_assignments
+  FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
+
+ALTER TABLE public.counseling_case_note_versions ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public.counseling_case_note_versions FROM anon, authenticated;
+DROP POLICY IF EXISTS counseling_case_note_versions_deny_direct ON public.counseling_case_note_versions;
+CREATE POLICY counseling_case_note_versions_deny_direct ON public.counseling_case_note_versions
+  FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
 
 -- Supabase's default privileges give service_role ALL. Strip it, then grant
 -- only what the backend uses. The note table is append-only (SELECT, INSERT).

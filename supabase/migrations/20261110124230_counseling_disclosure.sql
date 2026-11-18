@@ -113,21 +113,18 @@ CREATE TRIGGER counseling_disclosures_decided_guard
 BEFORE UPDATE OR DELETE ON public.counseling_disclosures
 FOR EACH ROW EXECUTE FUNCTION public.bpa_counseling_disclosure_guard();
 
-DO $$
-DECLARE
-  t text;
-BEGIN
-  FOREACH t IN ARRAY ARRAY['counseling_policy_versions', 'counseling_disclosures'] LOOP
-    EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY', t);
-    EXECUTE format('REVOKE ALL ON TABLE public.%I FROM anon, authenticated', t);
-    EXECUTE format('DROP POLICY IF EXISTS %I ON public.%I', t || '_deny_direct', t);
-    EXECUTE format(
-      'CREATE POLICY %I ON public.%I FOR ALL TO anon, authenticated USING (false) WITH CHECK (false)',
-      t || '_deny_direct', t
-    );
-  END LOOP;
-END;
-$$;
+-- Literal DDL (one block per table) so the RLS lint can replay it.
+ALTER TABLE public.counseling_policy_versions ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public.counseling_policy_versions FROM anon, authenticated;
+DROP POLICY IF EXISTS counseling_policy_versions_deny_direct ON public.counseling_policy_versions;
+CREATE POLICY counseling_policy_versions_deny_direct ON public.counseling_policy_versions
+  FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
+
+ALTER TABLE public.counseling_disclosures ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public.counseling_disclosures FROM anon, authenticated;
+DROP POLICY IF EXISTS counseling_disclosures_deny_direct ON public.counseling_disclosures;
+CREATE POLICY counseling_disclosures_deny_direct ON public.counseling_disclosures
+  FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
 
 REVOKE ALL ON TABLE public.counseling_policy_versions FROM service_role;
 GRANT SELECT, INSERT ON TABLE public.counseling_policy_versions TO service_role;

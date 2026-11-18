@@ -74,4 +74,14 @@ describe('FileScanResultService edge paths', () => {
     await expect(service.record(FID, dto)).resolves.toMatchObject({ transitioned: false, reason: 'NOT_QUARANTINED' });
     expect(tx.file_objects.updateMany).not.toHaveBeenCalled();
   });
+
+  it('feeds prior outcomes under the same policy into the decision (duplicate CLEAN does not conclude twice)', async () => {
+    const { service, tx } = build();
+    tx.file_scan_evidence.findMany.mockResolvedValue([{ outcome: 'CLEAN' }]);
+    await expect(service.record(FID, dto)).resolves.toMatchObject({ transitioned: false, reason: 'DUPLICATE_RESULT' });
+    expect(tx.file_scan_evidence.findMany.mock.calls[0][0].where).toMatchObject({
+      object_id: FID, tenant_id: 't1', organization_id: 'o1', policy_version: FILE_CONTENT_POLICY_VERSION,
+    });
+    expect(tx.file_objects.updateMany).not.toHaveBeenCalled();
+  });
 });

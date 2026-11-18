@@ -1,9 +1,10 @@
-import { StreamableFile } from '@nestjs/common';
+jest.mock('./file-content-proxy-admission.helper', () => ({ assertProxyReadAdmitted: jest.fn().mockResolvedValue(undefined) }));
 import { ApiFileIssuanceController } from './api-file-issuance.controller';
 import { IssuedDocumentsController } from './issued-documents.controller';
 import { IssuedDocumentsReadController } from './issued-documents-read.controller';
 import { FileLifecycleController } from './file-lifecycle.controller';
 import { FileLifecycleReadController } from './file-lifecycle-read.controller';
+import { assertProxyReadAdmitted } from './file-content-proxy-admission.helper';
 import { resolveFileLifecycleScope, promotedContentHeaders } from './api-file-issuance.helper';
 
 const T = '11111111-1111-4111-8111-111111111111';
@@ -139,12 +140,24 @@ describe('FileLifecycleReadController', () => {
     expect(reader.describe).toHaveBeenCalledWith(scope, ID);
   });
 
-  it('content refuses before reading bytes when no proxy profile is available', async () => {
+  it('content sends promoted bytes with download-only headers after admission', async () => {
+    const reader = { describe: jest.fn(), readContent: jest.fn().mockResolvedValue({ mimeType: 'image/png', bytes: Buffer.from('png') }) };
+    const ctl = new FileLifecycleReadController(prisma(), reader as any, { current: jest.fn() } as any);
+    const send = jest.fn();
+    const res: any = { set: jest.fn().mockReturnValue({ send }) };
+    await ctl.content(ID, { organization_id: ORG } as any, req(), res);
+    expect(reader.readContent).toHaveBeenCalledWith(scope, ID);
+    expect(res.set).toHaveBeenCalledWith(expect.objectContaining({ 'Content-Type': 'image/png', 'X-Content-Type-Options': 'nosniff' }));
+    expect(send).toHaveBeenCalledWith(Buffer.from('png'));
+  });
+
+  it('content refuses before reading bytes when admission fails', async () => {
+    (assertProxyReadAdmitted as jest.Mock).mockRejectedValueOnce(new Error('disabled'));
     const reader = { describe: jest.fn(), readContent: jest.fn() };
-    const ctl = new FileLifecycleReadController(prisma(), reader as any, { current: jest.fn().mockResolvedValue(null) } as any);
+    const ctl = new FileLifecycleReadController(prisma(), reader as any, { current: jest.fn() } as any);
     await expect(ctl.content(ID, { organization_id: ORG } as any, req(), {} as any)).rejects.toBeDefined();
     expect(reader.readContent).not.toHaveBeenCalled();
   });
 });
 
-void StreamableFile;
+

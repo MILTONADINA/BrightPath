@@ -2,7 +2,9 @@ import { randomUUID } from 'crypto';
 import { AuditService } from '../audit/audit.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { RecruitmentDecisionsService } from './recruitment-decisions.service';
-import { applicationEvidenceDigest } from './recruitment-decision-model.helper';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
+import { applicationEvidenceDigest, decisionIntentDigest } from './recruitment-decision-model.helper';
 import type { RequisitionActor } from './recruitment-requisition-model.helper';
 import type { RecordRecruitmentDecisionDto } from './recruitment-decision.dto';
 
@@ -415,5 +417,84 @@ describe('BPA-RECRUITMENT human decisions (FR-016, FR-017)', () => {
 
     expect(code).toBe('RESOURCE.NOT_FOUND');
     expect(store.decisions()).toHaveLength(0);
+  });
+});
+
+describe('RecruitmentDecisionsService race and missing requisition', () => {
+  const actor: RequisitionActor = {
+    tenantId: TENANT,
+    userId: REVIEWER,
+    scope: { tenantWide: true, organizationIds: [] },
+  };
+  const dto = decision({ intent_id: 'idem-test-1' });
+  const p2002 = Object.assign(new Error('unique'), { code: 'P2002' });
+
+  it('rethrows a non-unique failure and a unique violation with no winner', async () => {
+    const down = new RecruitmentDecisionsService(
+      { $transaction: jest.fn().mockRejectedValue(new Error('db down')) } as never,
+      { logAwait: jest.fn() } as never,
+    );
+    await expect(down.record(actor, APPLICATION, dto)).rejects.toThrow('db down');
+    const lost = new RecruitmentDecisionsService(
+      {
+        $transaction: jest.fn().mockRejectedValue(p2002),
+        recruitment_decisions: { findFirst: jest.fn().mockResolvedValue(null) },
+      } as never,
+      { logAwait: jest.fn() } as never,
+    );
+    const error = await lost.record(actor, APPLICATION, dto).catch((e: unknown) => e);
+    expect((error as DomainException).code).toBe(ErrorCode.RECRUITMENT_DECISION_CONCURRENT);
+  });
+
+  it('returns the winning decision and refuses a missing requisition', async () => {
+    const digest = decisionIntentDigest(APPLICATION, {
+      application_version: dto.application_version,
+      criteria_revision: dto.criteria_revision,
+      evidence_digest: dto.evidence_digest,
+      outcome: dto.outcome,
+      reasons: dto.reasons,
+    });
+    const recorded = new Date('2026-11-10T12:00:00.000Z');
+    const winner = new RecruitmentDecisionsService(
+      {
+        $transaction: jest.fn().mockRejectedValue(p2002),
+        recruitment_decisions: {
+          findFirst: jest.fn().mockResolvedValue({
+            id: 'dec-1',
+            application_id: APPLICATION,
+            application_version: dto.application_version,
+            criteria_revision: dto.criteria_revision,
+            evidence_digest: dto.evidence_digest,
+            outcome: dto.outcome,
+            reasons: dto.reasons,
+            digest,
+            recorded_at: recorded,
+          }),
+        },
+      } as never,
+      { logAwait: jest.fn() } as never,
+    );
+    const out = await winner.record(actor, APPLICATION, dto);
+    expect(out.id).toBe('dec-1');
+    expect(out.recorded_at).toBe(recorded.toISOString());
+
+    const tx = {
+      recruitment_decisions: { findFirst: jest.fn().mockResolvedValue(null) },
+      recruitment_applications: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: APPLICATION,
+          organization_id: SCHOOL_A,
+          status: 'submitted',
+          requisition_id: 'req-1',
+        }),
+      },
+      recruitment_requisitions: { findFirst: jest.fn().mockResolvedValue(null) },
+    };
+    const missing = new RecruitmentDecisionsService(
+      { $transaction: jest.fn((fn: (t: unknown) => unknown) => fn(tx)) } as never,
+      { logAwait: jest.fn() } as never,
+    );
+    const error = await missing.record(actor, APPLICATION, dto).catch((e: unknown) => e);
+    expect((error as DomainException).code).toBe(ErrorCode.RESOURCE_NOT_FOUND);
   });
 });

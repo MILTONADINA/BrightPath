@@ -1,10 +1,35 @@
 /**
- * "Record Payment" on the invoice detail page. Hands off to the V1 settlement
- * screen (see SettlementHandoffDialog); it never posts to the refused legacy
- * POST /finance/payments.
+ * Finance Payment Recording Flow
+ * Matches specification: Invoice details, payment method selection, amount input,
+ * transaction reference, partial payment handling, receipt generation, SMS/email receipt
  */
-import type { Invoice } from "@/types/common";
-import { SettlementHandoffDialog } from "./SettlementHandoffDialog";
+
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Separator } from "@/components/ui/separator";
+import { useGenerateReceiptPDF, useRecordPayment, useSendReceiptEmail } from "@/hooks/useFees";
+import { useSMS } from "@/hooks/useSMS";
+import { useAuth } from "@/contexts/AuthContext";
+import { fetchInvoiceStudentProfile } from "@/lib/api/financial";
+import { Invoice } from "@/types/common";
+import { PaymentMethod } from "./PaymentMethodSelector";
+import { toast } from "sonner";
+import { formatCurrency } from "@/lib/utils";
+import { compareExactMoney, normalizeExactMoney } from "@/lib/exact-money";
+import { Box } from "@mui/material";
+import { RecordPaymentForm } from "./RecordPaymentForm";
+import type { DuplicateVerificationState } from "./DuplicatePaymentDetector";
+import { ReceiptOptions } from "./ReceiptOptions";
+import { useTenantConfig } from "@/hooks/useTenantConfig";
+import { tenantToday } from "@/lib/date/tenant-day";
 
 interface RecordPaymentDialogProps {
   open: boolean;
@@ -13,12 +38,245 @@ interface RecordPaymentDialogProps {
   balance: string;
 }
 
-export function RecordPaymentDialog({ open, onOpenChange, invoice }: RecordPaymentDialogProps) {
+export function RecordPaymentDialog({
+  open,
+  onOpenChange,
+  invoice,
+  balance,
+}: RecordPaymentDialogProps) {
+  const recordPaymentMutation = useRecordPayment();
+  const sendReceiptEmailMutation = useSendReceiptEmail();
+  const generateReceiptMutation = useGenerateReceiptPDF();
+  const { sendSMSAsync } = useSMS();
+  const { profile } = useAuth();
+  const { locale, isLoading: configLoading } = useTenantConfig();
+  const [clientOperationId, setClientOperationId] = useState(() =>
+    crypto.randomUUID(),
+  );
+  const [operationPaymentDate, setOperationPaymentDate] = useState<
+    string | null
+  >(null);
+  // The INVOICE carries the unit the charge was raised in. `profile.currency`
+  // does not exist — /users/me/profile selects id, tenant_id, school_id,
+  // organization_id, full_name, email, phone, gender, avatar_url, status,
+  // onboarding_complete, consents and the timestamps — so every read fell
+  // through to the "KES" literal and the receipt SMS stated the wrong unit for
+  // any school outside Kenya.
+  const invoiceCurrency = invoice?.currency ?? "KES";
+
+  // `amount` is the user's typed text, not a float. CreatePaymentDto.amount is
+  // @IsExactMoney: the backend takes an exact decimal STRING and rejects a JSON
+  // number outright, so the field is never coerced on the way to the body.
+  const [formData, setFormData] = useState<{
+    amount: string;
+    method: PaymentMethod;
+    payment_reference: string;
+    phone_number?: string;
+  }>({
+    amount: normalizeExactMoney(balance) ?? "",
+    method: "cash",
+    payment_reference: "",
+    phone_number: "",
+  });
+
+  const [generateReceipt, setGenerateReceipt] = useState(true);
+  const [sendEmailReceipt, setSendEmailReceipt] = useState(false);
+  const [sendSMSReceipt, setSendSMSReceipt] = useState(false);
+  const [duplicateVerification, setDuplicateVerification] =
+    useState<DuplicateVerificationState>("idle");
+
+  const needsDuplicateVerification =
+    formData.payment_reference.length > 0 &&
+    (formData.method === "mpesa" ||
+      formData.method === "mtn_momo" ||
+      formData.method === "airtel_money");
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (configLoading) return;
+
+    // Resolve once so persistence and every follow-up receipt in this submit
+    // agree on the tenant's calendar day even if midnight passes mid-flight.
+    const paymentDate = operationPaymentDate ?? tenantToday(locale.timezone);
+    if (operationPaymentDate === null) setOperationPaymentDate(paymentDate);
+
+    // Refuse anything that cannot cross the wire exactly (a third decimal, an
+    // exponent, free text) instead of rounding it into the ledger.
+    const exactAmount = normalizeExactMoney(formData.amount);
+    if (exactAmount === null) {
+      toast.error("Enter a payment amount with at most 2 decimal places");
+      return;
+    }
+    if ((compareExactMoney(exactAmount, "0.00") ?? -1) <= 0) {
+      toast.error("Payment amount must be greater than zero");
+      return;
+    }
+
+    if (compareExactMoney(exactAmount, balance) === 1) {
+      toast.error(
+        `Payment amount cannot exceed balance of ${formatCurrency(
+          balance,
+          invoiceCurrency
+        )}`
+      );
+      return;
+    }
+
+    if (needsDuplicateVerification && duplicateVerification !== "clear") {
+      toast.error(
+        duplicateVerification === "duplicate"
+          ? "This transaction reference has already been recorded"
+          : "Transaction reference verification must succeed before recording this payment",
+      );
+      return;
+    }
+
+    // The generated reference is the durable identity of this logical payment,
+    // not of an individual HTTP attempt. Keep it (and the effect-defining
+    // calendar day) across a timeout/error so a retry reaches the backend's
+    // replay check instead of creating a second payment.
+    const paymentRef = formData.payment_reference || clientOperationId;
+
+    try {
+      // Map to the backend CreatePaymentDto: receipt_number + student_id +
+      // payment_method (was `method`) + payment_date (was `paid_at`) are all
+      // required/whitelisted. `method`/`paid_at`/`completed` status are not DTO
+      // keys for the wire payload, so they're renamed/replaced here.
+      const payment = await recordPaymentMutation.mutateAsync({
+        invoice_id: invoice.id,
+        student_id: invoice.student_id,
+        receipt_number: `RCP-${Date.now()}`,
+        amount: exactAmount,
+        payment_method: formData.method,
+        payment_reference: paymentRef,
+        status: "completed",
+        payment_date: paymentDate,
+        ...(formData.phone_number ? { phone_number: formData.phone_number } : {}),
+      });
+
+      toast.success("Payment recorded");
+      if (generateReceipt && payment?.id) {
+        // Receipt generation owns its own success/error notifications and opens
+        // the returned PDF. Keep it separate from the already-persisted payment.
+        generateReceiptMutation.mutate({ paymentId: payment.id });
+      }
+
+      if (sendEmailReceipt && payment) {
+        try {
+          // The backend /finance/invoices/:id/student-profile selects
+          // students.profiles.email — the receipt-email endpoint
+          // (ReceiptEmailDto.recipientEmail @IsEmail) needs the address, not a
+          // profile UUID, so read and forward `email` under the hook's { email } key.
+          const invoiceData = await fetchInvoiceStudentProfile(invoice.id) as {
+            students?: { profiles?: { email?: string | null } | null } | null;
+          } | null;
+
+          const parentEmail =
+            invoiceData?.students?.profiles?.email ?? undefined;
+
+          if (parentEmail) {
+            const delivery = await sendReceiptEmailMutation.mutateAsync({
+              paymentId: payment.id,
+              email: parentEmail,
+            });
+            if (delivery.sent) {
+              toast.success("Email receipt sent");
+            } else {
+              toast.warning(delivery.message || "Email receipt was not sent");
+            }
+          } else {
+            toast.warning("Parent email not found. Email receipt not sent.");
+          }
+        } catch (emailError) {
+          import("@/lib/production-logger")
+            .then(({ prodConsole }) => {
+              prodConsole.error("Failed to send email receipt:", emailError);
+            })
+            .catch(() => {});
+          toast.error("Failed to send email receipt");
+        }
+      }
+
+      if (sendSMSReceipt && formData.phone_number && payment) {
+        try {
+          await sendSMSAsync({
+            tenant_id: profile?.tenant_id || "",
+            to: formData.phone_number,
+            message: `Payment Receipt: Invoice ${
+              invoice.invoice_number
+            }, Amount: ${formatCurrency(
+              formData.amount,
+              invoiceCurrency
+            )}, Reference: ${paymentRef}`,
+          });
+          toast.success("SMS receipt sent");
+        } catch {
+          toast.error("Failed to send SMS receipt");
+        }
+      }
+
+      onOpenChange(false);
+      setClientOperationId(crypto.randomUUID());
+      setOperationPaymentDate(null);
+      setFormData({ amount: normalizeExactMoney(balance) ?? "", method: "cash", payment_reference: "", phone_number: "" });
+      setGenerateReceipt(true);
+      setSendEmailReceipt(false);
+      setSendSMSReceipt(false);
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : String(error);
+      toast.error(`Failed to record payment: ${errorMessage}`);
+    }
+  };
+
   return (
-    <SettlementHandoffDialog
-      open={open}
-      onOpenChange={onOpenChange}
-      invoiceNumber={invoice.invoice_number}
-    />
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent sx={{ maxWidth: '2xl', maxHeight: '90vh', overflowY: 'auto' }}>
+        <DialogHeader>
+          <DialogTitle>Record Payment</DialogTitle>
+          <DialogDescription>
+            Record a payment for invoice {invoice.invoice_number}
+          </DialogDescription>
+        </DialogHeader>
+        <Box component="form" onSubmit={(e) => { void handleSubmit(e); }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3, py: 2 }}>
+            <RecordPaymentForm
+              invoice={invoice}
+              balance={balance}
+              currency={invoiceCurrency}
+              formData={formData}
+              onFormDataChange={setFormData}
+              onDuplicateVerificationChange={setDuplicateVerification}
+            />
+
+            <Separator />
+
+            <ReceiptOptions
+              generateReceipt={generateReceipt}
+              onGenerateReceiptChange={setGenerateReceipt}
+              sendEmailReceipt={sendEmailReceipt}
+              onSendEmailReceiptChange={setSendEmailReceipt}
+              sendSMSReceipt={sendSMSReceipt}
+              onSendSMSReceiptChange={setSendSMSReceipt}
+              hasPhoneNumber={!!formData.phone_number}
+            />
+          </Box>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              disabled={
+                recordPaymentMutation.isPending ||
+                configLoading ||
+                (needsDuplicateVerification && duplicateVerification !== "clear")
+              }
+            >
+              {recordPaymentMutation.isPending ? "Recording..." : "Record Payment"}
+            </Button>
+          </DialogFooter>
+        </Box>
+      </DialogContent>
+    </Dialog>
   );
 }

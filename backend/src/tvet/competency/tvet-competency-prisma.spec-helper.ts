@@ -1,0 +1,93 @@
+import { Prisma } from '@prisma/client';
+import type { TvetCompetencyActor } from './tvet-competency-scope';
+
+/** Raw (jsonb-shaped) rule definition accepted by parseTvetCompetencyRule. */
+export function tvetRuleDefinition(over: Record<string, unknown> = {}) {
+  return {
+    vocabulary: { competent: ['C'], notYetCompetent: ['NYC'] },
+    components: [
+      { key: 'theory', evidenceForms: ['written', 'oral'] },
+      { key: 'practical', evidenceForms: ['practical'] },
+    ],
+    composition: { kind: 'all', components: ['theory', 'practical'] },
+    accommodations: [
+      { key: 'oral-alt', componentKey: 'theory', evidenceForm: 'oral' },
+    ],
+    assessorAuthority: {
+      requireQualification: false,
+      requireIndependence: false,
+      requireSecondAssessor: false,
+    },
+    attemptPolicy: {
+      maxAttempts: 3,
+      windowDays: 90,
+      minIntervalDays: null,
+      costRequired: false,
+      safetyPreconditions: [],
+      appealRoute: 'appeals-office',
+      remedialSupport: 'tutor',
+    },
+    awardRule: { requiredUnitKeys: ['u1'] },
+    ...over,
+  };
+}
+
+const MODELS = [
+  'organizations',
+  'staff',
+  'students',
+  'programs',
+  'competency_rule_versions',
+  'competency_unit_versions',
+  'competency_attempts',
+  'competency_component_outcomes',
+  'competency_accommodations',
+  'competency_assessor_qualifications',
+  'competency_awards',
+  'competency_award_decisions',
+  'programme_unit_references',
+  'tvet_unit_instructor_assignments',
+  'audit_logs',
+] as const;
+const METHODS = [
+  'findFirst',
+  'findMany',
+  'findUnique',
+  'count',
+  'create',
+  'groupBy',
+  'update',
+] as const;
+
+/** Loose prisma double: every model method is a jest.fn; tx === prisma. */
+export function makeTvetPrisma() {
+  const prisma: Record<string, unknown> = {};
+  for (const m of MODELS) {
+    const model: Record<string, jest.Mock> = {};
+    for (const fn of METHODS) model[fn] = jest.fn();
+    prisma[m] = model;
+  }
+  prisma.$transaction = jest.fn((cb: (tx: unknown) => unknown) => cb(prisma));
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  return prisma as any;
+}
+
+export const SCHOOL = { tenantId: 't1', organizationId: 'org1' };
+
+export function tvetActor(
+  over: Partial<TvetCompetencyActor> = {},
+): TvetCompetencyActor {
+  return {
+    userId: 'u1',
+    roles: ['any'],
+    scope: { tenantWide: false, organizationIds: ['org1'] },
+    ...over,
+  } as TvetCompetencyActor;
+}
+
+export function uniqueViolation() {
+  return new Prisma.PrismaClientKnownRequestError('dup', {
+    code: 'P2002',
+    clientVersion: 'x',
+  });
+}

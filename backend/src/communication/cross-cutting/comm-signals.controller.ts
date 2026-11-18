@@ -1,8 +1,8 @@
 import { Controller, Get, UseGuards } from '@nestjs/common';
-import { ApiExcludeController } from '@nestjs/swagger';
+import { ApiExcludeController, ApiOkResponse } from '@nestjs/swagger';
 import { CronSecretGuard } from '../../common/guards/cron-secret.guard';
 import { PrismaService } from '../../prisma/prisma.service';
-import type { CommSignalReading } from './comm-signal-catalogue';
+import { CommSignalReadingItemDto } from '../dto/comm-internal-cron-response.dto';
 import { measureCommOutboxSignals } from './comm-signal-measure.helper';
 
 /**
@@ -18,7 +18,8 @@ export class CommSignalsController {
   constructor(private readonly prisma: PrismaService) {}
 
   @Get()
-  read(): Promise<CommSignalReading[]> {
+  @ApiOkResponse({ type: [CommSignalReadingItemDto] })
+  read(): Promise<CommSignalReadingItemDto[]> {
     return measureCommOutboxSignals(this.prisma, new Date());
   }
 }

@@ -36,6 +36,7 @@ import {
 import {
   AssessmentListQueryDto,
   AssessmentVersionListQueryDto,
+  AssessmentPreviewDto,
   PreviewAssessmentDto,
 } from './dto/academic-structure.dto';
 
@@ -113,11 +114,12 @@ export class AcademicAssessmentReadController {
   @HttpCode(200)
   @Roles(...ACADEMIC_DEFINE_ROLES)
   @PreviewAssessmentApi()
+  @ApiOkResponse({ type: AssessmentPreviewDto })
   preview(
     @Request() req: AcademicRequest,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: PreviewAssessmentDto,
-  ) {
+  ): Promise<AssessmentPreviewDto> {
     return this.definitions.preview(
       id,
       dto,

@@ -1,10 +1,8 @@
 import { Controller, Get, UseGuards } from '@nestjs/common';
-import { ApiExcludeController } from '@nestjs/swagger';
+import { ApiExcludeController, ApiOkResponse } from '@nestjs/swagger';
 import { CronSecretGuard } from '../../common/guards/cron-secret.guard';
-import {
-  CommOutboxWorkerService,
-  type OutboxDrainResult,
-} from './comm-outbox-worker.service';
+import { CommOutboxWorkerService } from './comm-outbox-worker.service';
+import { CommOutboxDrainResultDto } from '../dto/comm-internal-cron-response.dto';
 
 /**
  * Internal outbox drain, invoked by Vercel Cron (GET) behind CronSecretGuard. It
@@ -18,7 +16,8 @@ export class CommOutboxDrainController {
   constructor(private readonly worker: CommOutboxWorkerService) {}
 
   @Get()
-  run(): Promise<OutboxDrainResult> {
+  @ApiOkResponse({ type: CommOutboxDrainResultDto })
+  run(): Promise<CommOutboxDrainResultDto> {
     return this.worker.drain(50);
   }
 }

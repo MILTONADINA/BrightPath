@@ -1,5 +1,5 @@
 import { Body, Controller, Param, ParseUUIDPipe, Patch, Post, Put, Req, UseGuards } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { type RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
@@ -14,6 +14,7 @@ import {
   LmsQuizReorderDto,
   LmsQuizUpdateDto,
 } from './dto/lms-quiz-model.dto';
+import { LmsQuizPolicyVersionViewDto, LmsQuizReorderResultDto } from './dto/lms-quiz-model-response.dto';
 
 /** Provisional authoring limit (spec: 60/min per principal, LB-34 recalibrates). */
 const AUTHORING_LIMIT = { long: { limit: 60, ttl: 60000 } };
@@ -59,11 +60,12 @@ export class LmsQuizModelController {
   @Throttle(AUTHORING_LIMIT)
   @ApiOperation({ summary: 'Bind an immutable policy version' })
   @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiOkResponse({ type: LmsQuizPolicyVersionViewDto })
   bindPolicy(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: LmsQuizPolicyBindDto,
     @Req() req: RoleScopedRequest,
-  ) {
+  ): Promise<LmsQuizPolicyVersionViewDto> {
     return this.authoring.bindPolicy(req.user.sub, id, dto);
   }
 
@@ -85,7 +87,12 @@ export class LmsQuizModelController {
   @Throttle(AUTHORING_LIMIT)
   @ApiOperation({ summary: 'Reorder questions; after publication this creates a new version' })
   @ApiParam({ name: 'id', format: 'uuid' })
-  reorder(@Param('id', ParseUUIDPipe) id: string, @Body() dto: LmsQuizReorderDto, @Req() req: RoleScopedRequest) {
+  @ApiOkResponse({ type: LmsQuizReorderResultDto })
+  reorder(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: LmsQuizReorderDto,
+    @Req() req: RoleScopedRequest,
+  ): Promise<LmsQuizReorderResultDto> {
     return this.questions.reorder(req.user.sub, id, dto);
   }
 }

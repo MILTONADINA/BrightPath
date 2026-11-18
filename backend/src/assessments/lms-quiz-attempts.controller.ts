@@ -1,11 +1,12 @@
 import { Body, Controller, Get, Header, Param, ParseUUIDPipe, Post, Put, Req, UseGuards } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { type RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { LmsQuizAttemptsService } from './lms-quiz-attempts.service';
 import { LmsQuizAnswerSaveDto, LmsQuizAttemptAllocateDto } from './dto/lms-quiz-model.dto';
+import { LmsQuizOwnAttemptViewDto } from './dto/lms-quiz-model-response.dto';
 
 /**
  * BPB-LMS-QUIZ-MODEL learner attempts (FR-007, FR-008). The learner is the
@@ -53,7 +54,8 @@ export class LmsQuizAttemptsController {
   @Header('Cache-Control', 'private, no-store')
   @ApiOperation({ summary: "The caller's own attempt on its bound version" })
   @ApiParam({ name: 'id', format: 'uuid' })
-  get(@Param('id', ParseUUIDPipe) id: string, @Req() req: RoleScopedRequest) {
+  @ApiOkResponse({ type: LmsQuizOwnAttemptViewDto })
+  get(@Param('id', ParseUUIDPipe) id: string, @Req() req: RoleScopedRequest): Promise<LmsQuizOwnAttemptViewDto> {
     return this.attempts.getAttempt(req.user.sub, id);
   }
 }

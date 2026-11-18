@@ -16,10 +16,9 @@ import {
   HouseManagement, ClinicManagement,
   CareersApplicationIntake,
 } from "./shared.routes.imports";
-import { payrollRoutes } from "@/pages/staff/payroll/payroll.routes";
 
-// Tail of sharedRoutes (split for the portal file cap); order is preserved by
-// spreading this array last in shared.routes.tsx.
+// Middle of sharedRoutes (split for the portal file cap); order is preserved by
+// spreading it in sequence in shared.routes.tsx.
 export const sharedRoutesOperations: RouteObject[] = [
   // Activities
   rbacRoute("/activities/dashboard", ActivitiesDashboard),
@@ -66,8 +65,10 @@ export const sharedRoutesOperations: RouteObject[] = [
 
   // Staff
   rbacRoute("/staff/leave", StaffLeaveManagement),
-  ...payrollRoutes, // feature 29: always registered, gated off inside each page
+];
 
+// Remainder of sharedRoutes, spread after the feature 29 registration.
+export const sharedRoutesRemainder: RouteObject[] = [
   // Careers (feature 32): deny-by-default route; the page renders only the closed state (O-32-1)
   rbacRoute("/careers/apply", CareersApplicationIntake),
 

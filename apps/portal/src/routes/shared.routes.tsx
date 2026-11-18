@@ -7,7 +7,11 @@
 import { Suspense, lazy } from "react";
 import { RouteObject } from "react-router-dom";
 import { rbacRoute, createRBACRoute, RoleBasedLayout } from "./route-helpers";
-import { sharedRoutesOperations } from "./shared.routes.operations";
+import {
+  sharedRoutesRemainder,
+  sharedRoutesOperations,
+} from "./shared.routes.operations";
+import { payrollRoutes } from "@/pages/staff/payroll/payroll.routes";
 import { routesInBuild } from "./release-profile-routes";
 import { RosterBatchRoutePage } from "@/pages/students/roster-batch/RosterBatchRoute";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
@@ -259,4 +263,6 @@ export const sharedRoutes: RouteObject[] = [
   universalRoute("/profile", Profile),
   universalRoute("/subscription-required", SubscriptionRequired),
   ...sharedRoutesOperations,
+  ...payrollRoutes, // feature 29: always registered, gated off inside each page
+  ...sharedRoutesRemainder,
 ];

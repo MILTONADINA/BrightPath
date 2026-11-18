@@ -33,7 +33,10 @@ import 'package:brightpath_api/src/model/library_fine_appeals_controller_assess2
 import 'package:brightpath_api/src/model/library_fine_reads_controller_appeals200_response.dart';
 import 'package:brightpath_api/src/model/library_fine_reads_controller_obligations200_response.dart';
 import 'package:brightpath_api/src/model/library_fines_controller_find_fines200_response.dart';
+import 'package:brightpath_api/src/model/library_licence_seats_controller_release_seat201_response.dart';
 import 'package:brightpath_api/src/model/library_reservation_policy_publish_dto.dart';
+import 'package:brightpath_api/src/model/library_titles_controller_get_title200_response.dart';
+import 'package:brightpath_api/src/model/library_titles_controller_update_title200_response.dart';
 import 'package:brightpath_api/src/model/log_resource_usage_dto.dart';
 import 'package:brightpath_api/src/model/publish_fine_policy_dto.dart';
 import 'package:brightpath_api/src/model/record_loss_dto.dart';
@@ -2563,9 +2566,10 @@ class LibraryApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [LibraryLicenceSeatsControllerReleaseSeat201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> libraryLicenceSeatsControllerReleaseSeat({
+  Future<Response<LibraryLicenceSeatsControllerReleaseSeat201Response>>
+  libraryLicenceSeatsControllerReleaseSeat({
     required String seatId,
     required ReleaseLicenceSeatDto releaseLicenceSeatDto,
     CancelToken? cancelToken,
@@ -2624,7 +2628,38 @@ class LibraryApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    LibraryLicenceSeatsControllerReleaseSeat201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                LibraryLicenceSeatsControllerReleaseSeat201Response,
+              ),
+            ) as LibraryLicenceSeatsControllerReleaseSeat201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<LibraryLicenceSeatsControllerReleaseSeat201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Change a licence concurrency limit or expiry at the version read
@@ -3498,9 +3533,10 @@ class LibraryApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [LibraryTitlesControllerGetTitle200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> libraryTitlesControllerGetTitle({
+  Future<Response<LibraryTitlesControllerGetTitle200Response>>
+  libraryTitlesControllerGetTitle({
     required String id,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -3535,7 +3571,38 @@ class LibraryApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    LibraryTitlesControllerGetTitle200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                LibraryTitlesControllerGetTitle200Response,
+              ),
+            ) as LibraryTitlesControllerGetTitle200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<LibraryTitlesControllerGetTitle200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// List bibliographic titles (cursor page, max 100)
@@ -3616,9 +3683,10 @@ class LibraryApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [LibraryTitlesControllerUpdateTitle200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> libraryTitlesControllerUpdateTitle({
+  Future<Response<LibraryTitlesControllerUpdateTitle200Response>>
+  libraryTitlesControllerUpdateTitle({
     required String id,
     required UpdateLibraryTitleDto updateLibraryTitleDto,
     CancelToken? cancelToken,
@@ -3673,6 +3741,37 @@ class LibraryApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    LibraryTitlesControllerUpdateTitle200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                LibraryTitlesControllerUpdateTitle200Response,
+              ),
+            ) as LibraryTitlesControllerUpdateTitle200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<LibraryTitlesControllerUpdateTitle200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 }

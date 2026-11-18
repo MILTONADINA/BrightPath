@@ -13,6 +13,7 @@ part 'provider_data_exchange_export_snapshot_view_dto.g.dart';
 ///
 /// Properties:
 /// * [id]
+/// * [intentId] - Client intent of the snapshot
 /// * [dataset]
 /// * [purpose]
 /// * [recipientId]
@@ -33,6 +34,10 @@ abstract class ProviderDataExchangeExportSnapshotViewDto
         > {
   @BuiltValueField(wireName: r'id')
   String get id;
+
+  /// Client intent of the snapshot
+  @BuiltValueField(wireName: r'intent_id')
+  String get intentId;
 
   @BuiltValueField(wireName: r'dataset')
   ProviderDataExchangeExportSnapshotViewDtoDatasetEnum get dataset;
@@ -103,6 +108,11 @@ class _$ProviderDataExchangeExportSnapshotViewDtoSerializer
     yield r'id';
     yield serializers.serialize(
       object.id,
+      specifiedType: const FullType(String),
+    );
+    yield r'intent_id';
+    yield serializers.serialize(
+      object.intentId,
       specifiedType: const FullType(String),
     );
     yield r'dataset';
@@ -199,6 +209,13 @@ class _$ProviderDataExchangeExportSnapshotViewDtoSerializer
             specifiedType: const FullType(String),
           ) as String;
           result.id = valueDes;
+          break;
+        case r'intent_id':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.intentId = valueDes;
           break;
         case r'dataset':
           final valueDes = serializers.deserialize(

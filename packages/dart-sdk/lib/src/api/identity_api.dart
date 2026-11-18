@@ -23,6 +23,7 @@ import 'package:brightpath_api/src/model/identity_context_select_dto.dart';
 import 'package:brightpath_api/src/model/identity_invitation_accept_dto.dart';
 import 'package:brightpath_api/src/model/identity_invitation_issue_dto.dart';
 import 'package:brightpath_api/src/model/identity_invitation_revoke_dto.dart';
+import 'package:brightpath_api/src/model/identity_invitations_controller_accept200_response.dart';
 import 'package:brightpath_api/src/model/identity_invitations_controller_issue201_response.dart';
 import 'package:brightpath_api/src/model/identity_learner_relationship_establish_dto.dart';
 import 'package:brightpath_api/src/model/identity_learner_relationship_revoke_dto.dart';
@@ -1112,9 +1113,10 @@ class IdentityApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [IdentityInvitationsControllerAccept200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> identityInvitationsControllerAccept({
+  Future<Response<IdentityInvitationsControllerAccept200Response>>
+  identityInvitationsControllerAccept({
     required IdentityInvitationAcceptDto identityInvitationAcceptDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1163,7 +1165,38 @@ class IdentityApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    IdentityInvitationsControllerAccept200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                IdentityInvitationsControllerAccept200Response,
+              ),
+            ) as IdentityInvitationsControllerAccept200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<IdentityInvitationsControllerAccept200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Issue one hashed, scope-bound pending invitation

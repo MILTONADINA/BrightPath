@@ -15,6 +15,7 @@ import 'package:brightpath_api/src/model/timetable_version_exception_dto.dart';
 import 'package:brightpath_api/src/model/timetable_version_list_controller_exceptions200_response.dart';
 import 'package:brightpath_api/src/model/timetable_version_list_controller_list200_response.dart';
 import 'package:brightpath_api/src/model/timetable_version_policy_controller_create200_response.dart';
+import 'package:brightpath_api/src/model/timetable_version_policy_controller_current200_response.dart';
 import 'package:brightpath_api/src/model/timetable_version_policy_dto.dart';
 import 'package:brightpath_api/src/model/timetable_version_publish_controller_publish200_response.dart';
 import 'package:brightpath_api/src/model/timetable_version_publish_dto.dart';
@@ -799,9 +800,10 @@ class TimetableVersionsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [TimetableVersionPolicyControllerCurrent200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> timetableVersionPolicyControllerCurrent({
+  Future<Response<TimetableVersionPolicyControllerCurrent200Response>>
+  timetableVersionPolicyControllerCurrent({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -830,7 +832,38 @@ class TimetableVersionsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    TimetableVersionPolicyControllerCurrent200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                TimetableVersionPolicyControllerCurrent200Response,
+              ),
+            ) as TimetableVersionPolicyControllerCurrent200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<TimetableVersionPolicyControllerCurrent200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Per-recipient delivery states of a published version (max 100 per page)

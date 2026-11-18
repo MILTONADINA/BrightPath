@@ -8,6 +8,7 @@ import 'package:built_value/json_object.dart';
 import 'package:built_value/serializer.dart';
 import 'package:dio/dio.dart';
 
+import 'package:brightpath_api/src/model/saas_cancellation_controller_cancel201_response.dart';
 import 'package:brightpath_api/src/model/saas_lifecycle_cancellation_dto.dart';
 import 'package:brightpath_api/src/model/saas_standing_tenant_controller_standing200_response.dart';
 
@@ -30,9 +31,10 @@ class SubscriptionApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [SaasCancellationControllerCancel201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> saasCancellationControllerCancel({
+  Future<Response<SaasCancellationControllerCancel201Response>>
+  saasCancellationControllerCancel({
     required SaasLifecycleCancellationDto saasLifecycleCancellationDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -81,7 +83,38 @@ class SubscriptionApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    SaasCancellationControllerCancel201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                SaasCancellationControllerCancel201Response,
+              ),
+            ) as SaasCancellationControllerCancel201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<SaasCancellationControllerCancel201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Current subscription standing: state, term, effective times, policy version, payment and minimum-rights notice

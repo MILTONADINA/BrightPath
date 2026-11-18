@@ -12,6 +12,8 @@ import 'package:brightpath_api/src/api_util.dart';
 import 'package:brightpath_api/src/model/lms_quiz_attempt_allocate_dto.dart';
 import 'package:brightpath_api/src/model/lms_quiz_create_dto.dart';
 import 'package:brightpath_api/src/model/lms_quiz_key_write_dto.dart';
+import 'package:brightpath_api/src/model/lms_quiz_model_controller_bind_policy200_response.dart';
+import 'package:brightpath_api/src/model/lms_quiz_model_controller_reorder200_response.dart';
 import 'package:brightpath_api/src/model/lms_quiz_policy_bind_dto.dart';
 import 'package:brightpath_api/src/model/lms_quiz_question_create_dto.dart';
 import 'package:brightpath_api/src/model/lms_quiz_reorder_dto.dart';
@@ -353,9 +355,10 @@ class LMSQuizzesApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [LmsQuizModelControllerBindPolicy200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> lmsQuizModelControllerBindPolicy({
+  Future<Response<LmsQuizModelControllerBindPolicy200Response>>
+  lmsQuizModelControllerBindPolicy({
     required String id,
     required LmsQuizPolicyBindDto lmsQuizPolicyBindDto,
     CancelToken? cancelToken,
@@ -410,7 +413,38 @@ class LMSQuizzesApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    LmsQuizModelControllerBindPolicy200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                LmsQuizModelControllerBindPolicy200Response,
+              ),
+            ) as LmsQuizModelControllerBindPolicy200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<LmsQuizModelControllerBindPolicy200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Create a draft quiz on exactly one anchor
@@ -492,9 +526,10 @@ class LMSQuizzesApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [LmsQuizModelControllerReorder200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> lmsQuizModelControllerReorder({
+  Future<Response<LmsQuizModelControllerReorder200Response>>
+  lmsQuizModelControllerReorder({
     required String id,
     required LmsQuizReorderDto lmsQuizReorderDto,
     CancelToken? cancelToken,
@@ -549,7 +584,38 @@ class LMSQuizzesApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    LmsQuizModelControllerReorder200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                LmsQuizModelControllerReorder200Response,
+              ),
+            ) as LmsQuizModelControllerReorder200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<LmsQuizModelControllerReorder200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Edit a draft quiz (compare-and-set)

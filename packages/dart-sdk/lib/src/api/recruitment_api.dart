@@ -25,9 +25,29 @@ import 'package:brightpath_api/src/model/record_recruitment_appeal_dto.dart';
 import 'package:brightpath_api/src/model/record_recruitment_assessment_dto.dart';
 import 'package:brightpath_api/src/model/record_recruitment_check_dto.dart';
 import 'package:brightpath_api/src/model/record_recruitment_decision_dto.dart';
+import 'package:brightpath_api/src/model/recruitment_appeals_controller_list200_response.dart';
+import 'package:brightpath_api/src/model/recruitment_appeals_controller_record201_response.dart';
 import 'package:brightpath_api/src/model/recruitment_application_inbox_controller_list200_response.dart';
+import 'package:brightpath_api/src/model/recruitment_application_versions_controller_completeness200_response.dart';
+import 'package:brightpath_api/src/model/recruitment_application_versions_controller_packet200_response.dart';
+import 'package:brightpath_api/src/model/recruitment_applications_controller_submit201_response.dart';
+import 'package:brightpath_api/src/model/recruitment_assessments_controller_record_accommodation201_response.dart';
+import 'package:brightpath_api/src/model/recruitment_assessments_controller_record_assessment201_response.dart';
+import 'package:brightpath_api/src/model/recruitment_checks_controller_list200_response.dart';
+import 'package:brightpath_api/src/model/recruitment_checks_controller_record201_response.dart';
+import 'package:brightpath_api/src/model/recruitment_conversion_controller_complete201_response.dart';
+import 'package:brightpath_api/src/model/recruitment_decisions_controller_record201_response.dart';
+import 'package:brightpath_api/src/model/recruitment_deliveries_controller_record201_response.dart';
+import 'package:brightpath_api/src/model/recruitment_offer_reads_controller_list200_response.dart';
+import 'package:brightpath_api/src/model/recruitment_offer_reads_controller_reconcile200_response.dart';
+import 'package:brightpath_api/src/model/recruitment_offers_controller_issue201_response.dart';
+import 'package:brightpath_api/src/model/recruitment_policies_controller_create_draft201_response.dart';
+import 'package:brightpath_api/src/model/recruitment_policies_controller_list200_response.dart';
 import 'package:brightpath_api/src/model/recruitment_public_controller_list200_response.dart';
 import 'package:brightpath_api/src/model/recruitment_requisition_reads_controller_list200_response.dart';
+import 'package:brightpath_api/src/model/recruitment_requisition_review_controller_checklist200_response.dart';
+import 'package:brightpath_api/src/model/recruitment_requisition_review_controller_review_status200_response.dart';
+import 'package:brightpath_api/src/model/recruitment_requisitions_controller_create201_response.dart';
 import 'package:brightpath_api/src/model/resolve_recruitment_check_dispute_dto.dart';
 import 'package:brightpath_api/src/model/submit_recruitment_application_dto.dart';
 import 'package:brightpath_api/src/model/supersede_recruitment_requisition_dto.dart';
@@ -54,9 +74,10 @@ class RecruitmentApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [RecruitmentAppealsControllerList200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> recruitmentAppealsControllerList({
+  Future<Response<RecruitmentAppealsControllerList200Response>>
+  recruitmentAppealsControllerList({
     required String id,
     num? limit = 25,
     String? after,
@@ -109,7 +130,38 @@ class RecruitmentApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    RecruitmentAppealsControllerList200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                RecruitmentAppealsControllerList200Response,
+              ),
+            ) as RecruitmentAppealsControllerList200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<RecruitmentAppealsControllerList200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Record an appeal or correction request beside a decision; the original decision and evidence are retained (idempotent by intent_id)
@@ -125,9 +177,10 @@ class RecruitmentApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [RecruitmentAppealsControllerRecord201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> recruitmentAppealsControllerRecord({
+  Future<Response<RecruitmentAppealsControllerRecord201Response>>
+  recruitmentAppealsControllerRecord({
     required String id,
     required RecordRecruitmentAppealDto recordRecruitmentAppealDto,
     CancelToken? cancelToken,
@@ -182,7 +235,38 @@ class RecruitmentApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    RecruitmentAppealsControllerRecord201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                RecruitmentAppealsControllerRecord201Response,
+              ),
+            ) as RecruitmentAppealsControllerRecord201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<RecruitmentAppealsControllerRecord201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// List the applications of one requisition with factual completeness only (keyset, at most 100; no score, rank or recommendation)
@@ -314,9 +398,12 @@ class RecruitmentApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [RecruitmentApplicationVersionsControllerCompleteness200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> recruitmentApplicationVersionsControllerCompleteness({
+  Future<
+    Response<RecruitmentApplicationVersionsControllerCompleteness200Response>
+  >
+  recruitmentApplicationVersionsControllerCompleteness({
     required String id,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -356,7 +443,41 @@ class RecruitmentApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    RecruitmentApplicationVersionsControllerCompleteness200Response?
+    _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                RecruitmentApplicationVersionsControllerCompleteness200Response,
+              ),
+            ) as RecruitmentApplicationVersionsControllerCompleteness200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<
+      RecruitmentApplicationVersionsControllerCompleteness200Response
+    >(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Append a corrected application version over the version seen; the superseded version is retained (idempotent by intent_id)
@@ -372,9 +493,10 @@ class RecruitmentApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [RecruitmentApplicationsControllerSubmit201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> recruitmentApplicationVersionsControllerCorrect({
+  Future<Response<RecruitmentApplicationsControllerSubmit201Response>>
+  recruitmentApplicationVersionsControllerCorrect({
     required String id,
     required CorrectRecruitmentApplicationDto correctRecruitmentApplicationDto,
     CancelToken? cancelToken,
@@ -434,7 +556,38 @@ class RecruitmentApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    RecruitmentApplicationsControllerSubmit201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                RecruitmentApplicationsControllerSubmit201Response,
+              ),
+            ) as RecruitmentApplicationsControllerSubmit201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<RecruitmentApplicationsControllerSubmit201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Reviewer packet: permitted fields only, with the evidence digest a decision must quote
@@ -449,9 +602,10 @@ class RecruitmentApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [RecruitmentApplicationVersionsControllerPacket200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> recruitmentApplicationVersionsControllerPacket({
+  Future<Response<RecruitmentApplicationVersionsControllerPacket200Response>>
+  recruitmentApplicationVersionsControllerPacket({
     required String id,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -486,7 +640,38 @@ class RecruitmentApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    RecruitmentApplicationVersionsControllerPacket200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                RecruitmentApplicationVersionsControllerPacket200Response,
+              ),
+            ) as RecruitmentApplicationVersionsControllerPacket200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<RecruitmentApplicationVersionsControllerPacket200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Record that the applicant withdrew: processing stops, nothing is deleted (idempotent by intent_id)
@@ -502,9 +687,10 @@ class RecruitmentApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [RecruitmentApplicationsControllerSubmit201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> recruitmentApplicationVersionsControllerWithdraw({
+  Future<Response<RecruitmentApplicationsControllerSubmit201Response>>
+  recruitmentApplicationVersionsControllerWithdraw({
     required String id,
     required WithdrawRecruitmentApplicationDto
     withdrawRecruitmentApplicationDto,
@@ -565,7 +751,38 @@ class RecruitmentApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    RecruitmentApplicationsControllerSubmit201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                RecruitmentApplicationsControllerSubmit201Response,
+              ),
+            ) as RecruitmentApplicationsControllerSubmit201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<RecruitmentApplicationsControllerSubmit201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Record a data-minimised application against a published requisition (idempotent by intent_id; creates no account, employee, offer, payee or role)
@@ -581,9 +798,10 @@ class RecruitmentApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [RecruitmentApplicationsControllerSubmit201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> recruitmentApplicationsControllerSubmit({
+  Future<Response<RecruitmentApplicationsControllerSubmit201Response>>
+  recruitmentApplicationsControllerSubmit({
     required String id,
     required SubmitRecruitmentApplicationDto submitRecruitmentApplicationDto,
     CancelToken? cancelToken,
@@ -643,7 +861,38 @@ class RecruitmentApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    RecruitmentApplicationsControllerSubmit201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                RecruitmentApplicationsControllerSubmit201Response,
+              ),
+            ) as RecruitmentApplicationsControllerSubmit201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<RecruitmentApplicationsControllerSubmit201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Record a reasonable interview accommodation in its own table, separate from scoring (idempotent by intent_id, FR-005)
@@ -659,9 +908,12 @@ class RecruitmentApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [RecruitmentAssessmentsControllerRecordAccommodation201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> recruitmentAssessmentsControllerRecordAccommodation({
+  Future<
+    Response<RecruitmentAssessmentsControllerRecordAccommodation201Response>
+  >
+  recruitmentAssessmentsControllerRecordAccommodation({
     required String id,
     required RecordRecruitmentAccommodationDto
     recordRecruitmentAccommodationDto,
@@ -722,7 +974,41 @@ class RecruitmentApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    RecruitmentAssessmentsControllerRecordAccommodation201Response?
+    _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                RecruitmentAssessmentsControllerRecordAccommodation201Response,
+              ),
+            ) as RecruitmentAssessmentsControllerRecordAccommodation201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<
+      RecruitmentAssessmentsControllerRecordAccommodation201Response
+    >(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Record one interviewer scorecard against the approved criterion revision (idempotent by intent_id, FR-005)
@@ -738,9 +1024,10 @@ class RecruitmentApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [RecruitmentAssessmentsControllerRecordAssessment201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> recruitmentAssessmentsControllerRecordAssessment({
+  Future<Response<RecruitmentAssessmentsControllerRecordAssessment201Response>>
+  recruitmentAssessmentsControllerRecordAssessment({
     required String id,
     required RecordRecruitmentAssessmentDto recordRecruitmentAssessmentDto,
     CancelToken? cancelToken,
@@ -800,7 +1087,40 @@ class RecruitmentApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    RecruitmentAssessmentsControllerRecordAssessment201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                RecruitmentAssessmentsControllerRecordAssessment201Response,
+              ),
+            ) as RecruitmentAssessmentsControllerRecordAssessment201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<
+      RecruitmentAssessmentsControllerRecordAssessment201Response
+    >(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Open a dispute on a check source; a disputed source is excluded from decisions (idempotent by intent_id)
@@ -817,9 +1137,10 @@ class RecruitmentApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [RecruitmentChecksControllerRecord201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> recruitmentChecksControllerDispute({
+  Future<Response<RecruitmentChecksControllerRecord201Response>>
+  recruitmentChecksControllerDispute({
     required String id,
     required String checkId,
     required DisputeRecruitmentCheckDto disputeRecruitmentCheckDto,
@@ -891,7 +1212,38 @@ class RecruitmentApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    RecruitmentChecksControllerRecord201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                RecruitmentChecksControllerRecord201Response,
+              ),
+            ) as RecruitmentChecksControllerRecord201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<RecruitmentChecksControllerRecord201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// List the checks of an application (restricted audience, keyset, at most 100)
@@ -908,9 +1260,10 @@ class RecruitmentApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [RecruitmentChecksControllerList200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> recruitmentChecksControllerList({
+  Future<Response<RecruitmentChecksControllerList200Response>>
+  recruitmentChecksControllerList({
     required String id,
     num? limit = 25,
     String? after,
@@ -963,7 +1316,38 @@ class RecruitmentApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    RecruitmentChecksControllerList200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                RecruitmentChecksControllerList200Response,
+              ),
+            ) as RecruitmentChecksControllerList200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<RecruitmentChecksControllerList200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Record a reference, background or safeguarding check; a legal basis is required (idempotent by intent_id)
@@ -979,9 +1363,10 @@ class RecruitmentApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [RecruitmentChecksControllerRecord201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> recruitmentChecksControllerRecord({
+  Future<Response<RecruitmentChecksControllerRecord201Response>>
+  recruitmentChecksControllerRecord({
     required String id,
     required RecordRecruitmentCheckDto recordRecruitmentCheckDto,
     CancelToken? cancelToken,
@@ -1036,7 +1421,38 @@ class RecruitmentApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    RecruitmentChecksControllerRecord201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                RecruitmentChecksControllerRecord201Response,
+              ),
+            ) as RecruitmentChecksControllerRecord201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<RecruitmentChecksControllerRecord201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Resolve an open dispute: allow the source back into decisions or uphold the exclusion (idempotent by intent_id)
@@ -1053,9 +1469,10 @@ class RecruitmentApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [RecruitmentChecksControllerRecord201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> recruitmentChecksControllerResolve({
+  Future<Response<RecruitmentChecksControllerRecord201Response>>
+  recruitmentChecksControllerResolve({
     required String id,
     required String checkId,
     required ResolveRecruitmentCheckDisputeDto
@@ -1127,7 +1544,38 @@ class RecruitmentApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    RecruitmentChecksControllerRecord201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                RecruitmentChecksControllerRecord201Response,
+              ),
+            ) as RecruitmentChecksControllerRecord201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<RecruitmentChecksControllerRecord201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Mark an accepted offer conversion abandoned; explicit and recoverable by a later complete (FR-002)
@@ -1143,9 +1591,10 @@ class RecruitmentApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [RecruitmentConversionControllerComplete201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> recruitmentConversionControllerAbandon({
+  Future<Response<RecruitmentConversionControllerComplete201Response>>
+  recruitmentConversionControllerAbandon({
     required String id,
     required OfferIntentDto offerIntentDto,
     CancelToken? cancelToken,
@@ -1202,7 +1651,38 @@ class RecruitmentApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    RecruitmentConversionControllerComplete201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                RecruitmentConversionControllerComplete201Response,
+              ),
+            ) as RecruitmentConversionControllerComplete201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<RecruitmentConversionControllerComplete201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Convert an accepted offer into exactly one employment relationship; no role or access is granted (FR-002)
@@ -1218,9 +1698,10 @@ class RecruitmentApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [RecruitmentConversionControllerComplete201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> recruitmentConversionControllerComplete({
+  Future<Response<RecruitmentConversionControllerComplete201Response>>
+  recruitmentConversionControllerComplete({
     required String id,
     required OfferIntentDto offerIntentDto,
     CancelToken? cancelToken,
@@ -1272,7 +1753,38 @@ class RecruitmentApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    RecruitmentConversionControllerComplete201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                RecruitmentConversionControllerComplete201Response,
+              ),
+            ) as RecruitmentConversionControllerComplete201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<RecruitmentConversionControllerComplete201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Record one source-linked human decision on an application against the reviewed version (idempotent by intent_id; refuses stale, conflicted or concurrent decisions)
@@ -1288,9 +1800,10 @@ class RecruitmentApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [RecruitmentDecisionsControllerRecord201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> recruitmentDecisionsControllerRecord({
+  Future<Response<RecruitmentDecisionsControllerRecord201Response>>
+  recruitmentDecisionsControllerRecord({
     required String id,
     required RecordRecruitmentDecisionDto recordRecruitmentDecisionDto,
     CancelToken? cancelToken,
@@ -1345,7 +1858,38 @@ class RecruitmentApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    RecruitmentDecisionsControllerRecord201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                RecruitmentDecisionsControllerRecord201Response,
+              ),
+            ) as RecruitmentDecisionsControllerRecord201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<RecruitmentDecisionsControllerRecord201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Record a notification delivery result for an issued offer; delivered only with a receipt; the offer state and terms are unchanged (idempotent by intent_id, FR-004)
@@ -1361,9 +1905,10 @@ class RecruitmentApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [RecruitmentDeliveriesControllerRecord201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> recruitmentDeliveriesControllerRecord({
+  Future<Response<RecruitmentDeliveriesControllerRecord201Response>>
+  recruitmentDeliveriesControllerRecord({
     required String id,
     required RecordOfferDeliveryDto recordOfferDeliveryDto,
     CancelToken? cancelToken,
@@ -1418,7 +1963,38 @@ class RecruitmentApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    RecruitmentDeliveriesControllerRecord201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                RecruitmentDeliveriesControllerRecord201Response,
+              ),
+            ) as RecruitmentDeliveriesControllerRecord201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<RecruitmentDeliveriesControllerRecord201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// List offer versions in scope, optionally by application or state (keyset, at most 100)
@@ -1436,9 +2012,10 @@ class RecruitmentApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [RecruitmentOfferReadsControllerList200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> recruitmentOfferReadsControllerList({
+  Future<Response<RecruitmentOfferReadsControllerList200Response>>
+  recruitmentOfferReadsControllerList({
     num? limit = 25,
     String? after,
     String? applicationId,
@@ -1499,7 +2076,38 @@ class RecruitmentApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    RecruitmentOfferReadsControllerList200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                RecruitmentOfferReadsControllerList200Response,
+              ),
+            ) as RecruitmentOfferReadsControllerList200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<RecruitmentOfferReadsControllerList200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Reconcile a lost response: the offer an earlier intent acted on and its current state; 404 means nothing was recorded, so it is safe to retry
@@ -1515,9 +2123,10 @@ class RecruitmentApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [RecruitmentOfferReadsControllerReconcile200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> recruitmentOfferReadsControllerReconcile({
+  Future<Response<RecruitmentOfferReadsControllerReconcile200Response>>
+  recruitmentOfferReadsControllerReconcile({
     required String intentId,
     required String operation,
     CancelToken? cancelToken,
@@ -1566,7 +2175,38 @@ class RecruitmentApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    RecruitmentOfferReadsControllerReconcile200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                RecruitmentOfferReadsControllerReconcile200Response,
+              ),
+            ) as RecruitmentOfferReadsControllerReconcile200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<RecruitmentOfferReadsControllerReconcile200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Record candidate acceptance of the exact terms version with an evidence reference (FR-003)
@@ -1582,9 +2222,10 @@ class RecruitmentApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [RecruitmentOffersControllerIssue201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> recruitmentOffersControllerAccept({
+  Future<Response<RecruitmentOffersControllerIssue201Response>>
+  recruitmentOffersControllerAccept({
     required String id,
     required AcceptRecruitmentOfferDto acceptRecruitmentOfferDto,
     CancelToken? cancelToken,
@@ -1639,7 +2280,38 @@ class RecruitmentApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    RecruitmentOffersControllerIssue201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                RecruitmentOffersControllerIssue201Response,
+              ),
+            ) as RecruitmentOffersControllerIssue201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<RecruitmentOffersControllerIssue201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Issue an immutable offer under a published requisition (idempotent by intent_id, FR-003)
@@ -1654,9 +2326,10 @@ class RecruitmentApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [RecruitmentOffersControllerIssue201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> recruitmentOffersControllerIssue({
+  Future<Response<RecruitmentOffersControllerIssue201Response>>
+  recruitmentOffersControllerIssue({
     required IssueRecruitmentOfferDto issueRecruitmentOfferDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1705,7 +2378,38 @@ class RecruitmentApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    RecruitmentOffersControllerIssue201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                RecruitmentOffersControllerIssue201Response,
+              ),
+            ) as RecruitmentOffersControllerIssue201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<RecruitmentOffersControllerIssue201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Record rejection of an issued offer (FR-003)
@@ -1721,9 +2425,10 @@ class RecruitmentApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [RecruitmentOffersControllerIssue201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> recruitmentOffersControllerReject({
+  Future<Response<RecruitmentOffersControllerIssue201Response>>
+  recruitmentOffersControllerReject({
     required String id,
     required OfferIntentDto offerIntentDto,
     CancelToken? cancelToken,
@@ -1775,7 +2480,38 @@ class RecruitmentApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    RecruitmentOffersControllerIssue201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                RecruitmentOffersControllerIssue201Response,
+              ),
+            ) as RecruitmentOffersControllerIssue201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<RecruitmentOffersControllerIssue201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Withdraw an issued offer (FR-003)
@@ -1791,9 +2527,10 @@ class RecruitmentApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [RecruitmentOffersControllerIssue201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> recruitmentOffersControllerWithdraw({
+  Future<Response<RecruitmentOffersControllerIssue201Response>>
+  recruitmentOffersControllerWithdraw({
     required String id,
     required OfferIntentDto offerIntentDto,
     CancelToken? cancelToken,
@@ -1845,7 +2582,38 @@ class RecruitmentApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    RecruitmentOffersControllerIssue201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                RecruitmentOffersControllerIssue201Response,
+              ),
+            ) as RecruitmentOffersControllerIssue201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<RecruitmentOffersControllerIssue201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Draft a school recruitment policy version (idempotent by intent_id; no default values)
@@ -1860,9 +2628,10 @@ class RecruitmentApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [RecruitmentPoliciesControllerCreateDraft201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> recruitmentPoliciesControllerCreateDraft({
+  Future<Response<RecruitmentPoliciesControllerCreateDraft201Response>>
+  recruitmentPoliciesControllerCreateDraft({
     required CreateRecruitmentPolicyDraftDto createRecruitmentPolicyDraftDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1911,7 +2680,38 @@ class RecruitmentApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    RecruitmentPoliciesControllerCreateDraft201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                RecruitmentPoliciesControllerCreateDraft201Response,
+              ),
+            ) as RecruitmentPoliciesControllerCreateDraft201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<RecruitmentPoliciesControllerCreateDraft201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// List policy versions in scope, newest first (keyset, at most 100)
@@ -1928,9 +2728,10 @@ class RecruitmentApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [RecruitmentPoliciesControllerList200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> recruitmentPoliciesControllerList({
+  Future<Response<RecruitmentPoliciesControllerList200Response>>
+  recruitmentPoliciesControllerList({
     String? organizationId,
     num? limit = 25,
     String? after,
@@ -1984,7 +2785,38 @@ class RecruitmentApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    RecruitmentPoliciesControllerList200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                RecruitmentPoliciesControllerList200Response,
+              ),
+            ) as RecruitmentPoliciesControllerList200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<RecruitmentPoliciesControllerList200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Publish a complete policy draft; a published version is immutable (idempotent by intent_id)
@@ -2000,9 +2832,10 @@ class RecruitmentApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [RecruitmentPoliciesControllerCreateDraft201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> recruitmentPoliciesControllerPublish({
+  Future<Response<RecruitmentPoliciesControllerCreateDraft201Response>>
+  recruitmentPoliciesControllerPublish({
     required String id,
     required PublishRecruitmentPolicyDto publishRecruitmentPolicyDto,
     CancelToken? cancelToken,
@@ -2057,7 +2890,38 @@ class RecruitmentApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    RecruitmentPoliciesControllerCreateDraft201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                RecruitmentPoliciesControllerCreateDraft201Response,
+              ),
+            ) as RecruitmentPoliciesControllerCreateDraft201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<RecruitmentPoliciesControllerCreateDraft201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// List published, open requisitions for applicants (disabled in release 1: answers RELEASE.OPERATION.DISABLED)
@@ -2277,9 +3141,10 @@ class RecruitmentApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [RecruitmentRequisitionReviewControllerChecklist200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> recruitmentRequisitionReviewControllerChecklist({
+  Future<Response<RecruitmentRequisitionReviewControllerChecklist200Response>>
+  recruitmentRequisitionReviewControllerChecklist({
     required String id,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -2314,7 +3179,38 @@ class RecruitmentApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    RecruitmentRequisitionReviewControllerChecklist200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                RecruitmentRequisitionReviewControllerChecklist200Response,
+              ),
+            ) as RecruitmentRequisitionReviewControllerChecklist200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<RecruitmentRequisitionReviewControllerChecklist200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Whether a review of an earlier draft revision is still valid; an edit invalidates it (FR-009)
@@ -2330,9 +3226,12 @@ class RecruitmentApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [RecruitmentRequisitionReviewControllerReviewStatus200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> recruitmentRequisitionReviewControllerReviewStatus({
+  Future<
+    Response<RecruitmentRequisitionReviewControllerReviewStatus200Response>
+  >
+  recruitmentRequisitionReviewControllerReviewStatus({
     required String id,
     required num reviewedRevision,
     CancelToken? cancelToken,
@@ -2382,7 +3281,41 @@ class RecruitmentApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    RecruitmentRequisitionReviewControllerReviewStatus200Response?
+    _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                RecruitmentRequisitionReviewControllerReviewStatus200Response,
+              ),
+            ) as RecruitmentRequisitionReviewControllerReviewStatus200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<
+      RecruitmentRequisitionReviewControllerReviewStatus200Response
+    >(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Create a draft requisition version (idempotent by intent_id)
@@ -2397,9 +3330,10 @@ class RecruitmentApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [RecruitmentRequisitionsControllerCreate201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> recruitmentRequisitionsControllerCreate({
+  Future<Response<RecruitmentRequisitionsControllerCreate201Response>>
+  recruitmentRequisitionsControllerCreate({
     required CreateRecruitmentRequisitionDto createRecruitmentRequisitionDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -2448,7 +3382,38 @@ class RecruitmentApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    RecruitmentRequisitionsControllerCreate201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                RecruitmentRequisitionsControllerCreate201Response,
+              ),
+            ) as RecruitmentRequisitionsControllerCreate201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<RecruitmentRequisitionsControllerCreate201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Edit a draft requisition; the revision advances so earlier reviews go stale (FR-009)
@@ -2464,9 +3429,10 @@ class RecruitmentApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [RecruitmentRequisitionsControllerCreate201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> recruitmentRequisitionsControllerEdit({
+  Future<Response<RecruitmentRequisitionsControllerCreate201Response>>
+  recruitmentRequisitionsControllerEdit({
     required String id,
     required EditRecruitmentRequisitionDto editRecruitmentRequisitionDto,
     CancelToken? cancelToken,
@@ -2521,7 +3487,38 @@ class RecruitmentApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    RecruitmentRequisitionsControllerCreate201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                RecruitmentRequisitionsControllerCreate201Response,
+              ),
+            ) as RecruitmentRequisitionsControllerCreate201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<RecruitmentRequisitionsControllerCreate201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Publish exactly the reviewed draft revision; refused when incomplete, stale, conflicted or unconfigured (FR-008/FR-009)
@@ -2537,9 +3534,10 @@ class RecruitmentApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [RecruitmentRequisitionsControllerCreate201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> recruitmentRequisitionsControllerPublish({
+  Future<Response<RecruitmentRequisitionsControllerCreate201Response>>
+  recruitmentRequisitionsControllerPublish({
     required String id,
     required PublishRecruitmentRequisitionDto publishRecruitmentRequisitionDto,
     CancelToken? cancelToken,
@@ -2594,7 +3592,38 @@ class RecruitmentApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    RecruitmentRequisitionsControllerCreate201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                RecruitmentRequisitionsControllerCreate201Response,
+              ),
+            ) as RecruitmentRequisitionsControllerCreate201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<RecruitmentRequisitionsControllerCreate201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Publish a successor version and retire the published one; the prior version is retained (FR-010)
@@ -2610,9 +3639,10 @@ class RecruitmentApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [RecruitmentRequisitionsControllerCreate201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> recruitmentRequisitionsControllerSupersede({
+  Future<Response<RecruitmentRequisitionsControllerCreate201Response>>
+  recruitmentRequisitionsControllerSupersede({
     required String id,
     required SupersedeRecruitmentRequisitionDto
     supersedeRecruitmentRequisitionDto,
@@ -2668,6 +3698,37 @@ class RecruitmentApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    RecruitmentRequisitionsControllerCreate201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                RecruitmentRequisitionsControllerCreate201Response,
+              ),
+            ) as RecruitmentRequisitionsControllerCreate201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<RecruitmentRequisitionsControllerCreate201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 }

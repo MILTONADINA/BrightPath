@@ -67,6 +67,7 @@ import 'package:brightpath_api/src/model/lift_user_block_dto.dart';
 import 'package:brightpath_api/src/model/mark_notifications_read_dto.dart';
 import 'package:brightpath_api/src/model/message_report_controller_create200_response.dart';
 import 'package:brightpath_api/src/model/parent_to_school_message_dto.dart';
+import 'package:brightpath_api/src/model/recipient_link_controller_dispatchable200_response.dart';
 import 'package:brightpath_api/src/model/recipient_link_controller_establish200_response.dart';
 import 'package:brightpath_api/src/model/review_approval_dto.dart';
 import 'package:brightpath_api/src/model/send_email_dto.dart';
@@ -6226,9 +6227,10 @@ class CommunicationApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [RecipientLinkControllerDispatchable200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> recipientLinkControllerDispatchable({
+  Future<Response<RecipientLinkControllerDispatchable200Response>>
+  recipientLinkControllerDispatchable({
     required String learnerRef,
     required String personRef,
     required String purpose,
@@ -6279,7 +6281,38 @@ class CommunicationApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    RecipientLinkControllerDispatchable200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                RecipientLinkControllerDispatchable200Response,
+              ),
+            ) as RecipientLinkControllerDispatchable200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<RecipientLinkControllerDispatchable200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Establish a purpose-specific recipient relationship

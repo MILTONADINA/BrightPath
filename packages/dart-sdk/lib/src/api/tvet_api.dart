@@ -47,20 +47,36 @@ import 'package:brightpath_api/src/model/tvet_competency_create_programme_refere
 import 'package:brightpath_api/src/model/tvet_competency_create_unit_version_dto.dart';
 import 'package:brightpath_api/src/model/tvet_competency_open_attempt_dto.dart';
 import 'package:brightpath_api/src/model/tvet_competency_record_outcome_dto.dart';
+import 'package:brightpath_api/src/model/tvet_logbook_attest_controller_attest_entry201_response.dart';
+import 'package:brightpath_api/src/model/tvet_logbook_evidence_controller_attach_evidence201_response.dart';
+import 'package:brightpath_api/src/model/tvet_logbook_evidence_controller_correct_entry201_response.dart';
 import 'package:brightpath_api/src/model/tvet_logbook_sync_controller_device_acks200_response.dart';
 import 'package:brightpath_api/src/model/tvet_logbook_sync_controller_sync200_response.dart';
+import 'package:brightpath_api/src/model/tvet_placement_assessment_controller_record201_response.dart';
+import 'package:brightpath_api/src/model/tvet_placement_assessment_schema_controller_current200_response.dart';
+import 'package:brightpath_api/src/model/tvet_placement_assessment_schema_controller_publish201_response.dart';
+import 'package:brightpath_api/src/model/tvet_placement_assessment_schema_controller_requirements200_response.dart';
 import 'package:brightpath_api/src/model/tvet_placement_case_controller_catalogue200_response.dart';
 import 'package:brightpath_api/src/model/tvet_placement_case_controller_list200_response.dart';
 import 'package:brightpath_api/src/model/tvet_placement_case_controller_open201_response.dart';
 import 'package:brightpath_api/src/model/tvet_placement_case_controller_route201_response.dart';
+import 'package:brightpath_api/src/model/tvet_placement_conflict_controller_declare_conflict201_response.dart';
 import 'package:brightpath_api/src/model/tvet_placement_evidence_controller_evidence_gaps200_response.dart';
+import 'package:brightpath_api/src/model/tvet_placement_evidence_controller_publish_plan_obligations201_response.dart';
+import 'package:brightpath_api/src/model/tvet_placement_evidence_controller_publish_requirement201_response.dart';
+import 'package:brightpath_api/src/model/tvet_placement_evidence_controller_record_evidence201_response.dart';
 import 'package:brightpath_api/src/model/tvet_placement_log_sync_entry_dto.dart';
 import 'package:brightpath_api/src/model/tvet_placement_outcome_controller_list200_response.dart';
+import 'package:brightpath_api/src/model/tvet_placement_outcome_controller_record201_response.dart';
 import 'package:brightpath_api/src/model/tvet_placement_result_appeal_controller_list200_response.dart';
 import 'package:brightpath_api/src/model/tvet_placement_result_appeal_controller_open201_response.dart';
 import 'package:brightpath_api/src/model/tvet_placement_result_controller_history200_response.dart';
 import 'package:brightpath_api/src/model/tvet_placement_result_controller_projection200_response.dart';
 import 'package:brightpath_api/src/model/tvet_placement_result_controller_publish201_response.dart';
+import 'package:brightpath_api/src/model/tvet_placement_supervision_controller_assign_supervisor201_response.dart';
+import 'package:brightpath_api/src/model/tvet_placement_supervision_controller_claim_state200_response.dart';
+import 'package:brightpath_api/src/model/tvet_placement_supervision_controller_raise_dispute201_response.dart';
+import 'package:brightpath_api/src/model/tvet_placement_supervision_controller_resolve_dispute201_response.dart';
 import 'package:brightpath_api/src/model/tvet_supervisor_view_controller_view200_response.dart';
 import 'package:brightpath_api/src/model/update_attachment_dto.dart';
 import 'package:brightpath_api/src/model/update_competency_assessment_dto.dart';
@@ -3153,9 +3169,10 @@ class TVETApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [TvetLogbookAttestControllerAttestEntry201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> tvetLogbookAttestControllerAttestEntry({
+  Future<Response<TvetLogbookAttestControllerAttestEntry201Response>>
+  tvetLogbookAttestControllerAttestEntry({
     required String id,
     required AttestLogbookEntryDto attestLogbookEntryDto,
     CancelToken? cancelToken,
@@ -3210,7 +3227,38 @@ class TVETApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    TvetLogbookAttestControllerAttestEntry201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                TvetLogbookAttestControllerAttestEntry201Response,
+              ),
+            ) as TvetLogbookAttestControllerAttestEntry201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<TvetLogbookAttestControllerAttestEntry201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Add a logbook entry for an attachment
@@ -3730,9 +3778,10 @@ class TVETApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [TvetLogbookEvidenceControllerAttachEvidence201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> tvetLogbookEvidenceControllerAttachEvidence({
+  Future<Response<TvetLogbookEvidenceControllerAttachEvidence201Response>>
+  tvetLogbookEvidenceControllerAttachEvidence({
     required String id,
     required AttachLogbookEvidenceDto attachLogbookEvidenceDto,
     CancelToken? cancelToken,
@@ -3787,7 +3836,38 @@ class TVETApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    TvetLogbookEvidenceControllerAttachEvidence201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                TvetLogbookEvidenceControllerAttachEvidence201Response,
+              ),
+            ) as TvetLogbookEvidenceControllerAttachEvidence201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<TvetLogbookEvidenceControllerAttachEvidence201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Correct a log entry by appending a superseding entry; the prior entry and its attestations are kept (idempotent by intent_id)
@@ -3803,9 +3883,10 @@ class TVETApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [TvetLogbookEvidenceControllerCorrectEntry201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> tvetLogbookEvidenceControllerCorrectEntry({
+  Future<Response<TvetLogbookEvidenceControllerCorrectEntry201Response>>
+  tvetLogbookEvidenceControllerCorrectEntry({
     required String id,
     required CorrectLogbookEntryDto correctLogbookEntryDto,
     CancelToken? cancelToken,
@@ -3860,7 +3941,38 @@ class TVETApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    TvetLogbookEvidenceControllerCorrectEntry201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                TvetLogbookEvidenceControllerCorrectEntry201Response,
+              ),
+            ) as TvetLogbookEvidenceControllerCorrectEntry201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<TvetLogbookEvidenceControllerCorrectEntry201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Server-acknowledged entries per device for the learner own placement (anything above the acknowledged sequence is not saved)
@@ -4091,9 +4203,10 @@ class TVETApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [TvetPlacementAssessmentControllerRecord201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> tvetPlacementAssessmentControllerRecord({
+  Future<Response<TvetPlacementAssessmentControllerRecord201Response>>
+  tvetPlacementAssessmentControllerRecord({
     required String id,
     required PlacementAssessmentSubmissionDto placementAssessmentSubmissionDto,
     CancelToken? cancelToken,
@@ -4148,7 +4261,38 @@ class TVETApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    TvetPlacementAssessmentControllerRecord201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                TvetPlacementAssessmentControllerRecord201Response,
+              ),
+            ) as TvetPlacementAssessmentControllerRecord201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<TvetPlacementAssessmentControllerRecord201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Current published assessment schema of a programme
@@ -4163,9 +4307,10 @@ class TVETApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [TvetPlacementAssessmentSchemaControllerCurrent200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> tvetPlacementAssessmentSchemaControllerCurrent({
+  Future<Response<TvetPlacementAssessmentSchemaControllerCurrent200Response>>
+  tvetPlacementAssessmentSchemaControllerCurrent({
     required String programId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -4205,7 +4350,38 @@ class TVETApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    TvetPlacementAssessmentSchemaControllerCurrent200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                TvetPlacementAssessmentSchemaControllerCurrent200Response,
+              ),
+            ) as TvetPlacementAssessmentSchemaControllerCurrent200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<TvetPlacementAssessmentSchemaControllerCurrent200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Publish the next versioned placement assessment schema (capability placement.assessment.schema.publish; idempotent by intent_id)
@@ -4221,9 +4397,10 @@ class TVETApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [TvetPlacementAssessmentSchemaControllerPublish201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> tvetPlacementAssessmentSchemaControllerPublish({
+  Future<Response<TvetPlacementAssessmentSchemaControllerPublish201Response>>
+  tvetPlacementAssessmentSchemaControllerPublish({
     required String programId,
     required PlacementAssessmentSchemaDto placementAssessmentSchemaDto,
     CancelToken? cancelToken,
@@ -4284,7 +4461,38 @@ class TVETApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    TvetPlacementAssessmentSchemaControllerPublish201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                TvetPlacementAssessmentSchemaControllerPublish201Response,
+              ),
+            ) as TvetPlacementAssessmentSchemaControllerPublish201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<TvetPlacementAssessmentSchemaControllerPublish201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Required assessment components and assessor roles for a placement
@@ -4299,9 +4507,12 @@ class TVETApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [TvetPlacementAssessmentSchemaControllerRequirements200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> tvetPlacementAssessmentSchemaControllerRequirements({
+  Future<
+    Response<TvetPlacementAssessmentSchemaControllerRequirements200Response>
+  >
+  tvetPlacementAssessmentSchemaControllerRequirements({
     required String id,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -4341,7 +4552,41 @@ class TVETApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    TvetPlacementAssessmentSchemaControllerRequirements200Response?
+    _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                TvetPlacementAssessmentSchemaControllerRequirements200Response,
+              ),
+            ) as TvetPlacementAssessmentSchemaControllerRequirements200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<
+      TvetPlacementAssessmentSchemaControllerRequirements200Response
+    >(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// The closed catalogue of placement cases: result or denial, signal, containment, recovery routes
@@ -4840,9 +5085,10 @@ class TVETApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [TvetPlacementConflictControllerDeclareConflict201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> tvetPlacementConflictControllerDeclareConflict({
+  Future<Response<TvetPlacementConflictControllerDeclareConflict201Response>>
+  tvetPlacementConflictControllerDeclareConflict({
     required String id,
     required DeclarePlacementConflictDto declarePlacementConflictDto,
     CancelToken? cancelToken,
@@ -4902,7 +5148,38 @@ class TVETApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    TvetPlacementConflictControllerDeclareConflict201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                TvetPlacementConflictControllerDeclareConflict201Response,
+              ),
+            ) as TvetPlacementConflictControllerDeclareConflict201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<TvetPlacementConflictControllerDeclareConflict201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Current site and plan evidence set with status and owner, evaluated as approval and start do (capability placement.evidence.read)
@@ -5002,9 +5279,12 @@ class TVETApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [TvetPlacementEvidenceControllerPublishPlanObligations201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> tvetPlacementEvidenceControllerPublishPlanObligations({
+  Future<
+    Response<TvetPlacementEvidenceControllerPublishPlanObligations201Response>
+  >
+  tvetPlacementEvidenceControllerPublishPlanObligations({
     required String id,
     required PublishPlanObligationsDto publishPlanObligationsDto,
     CancelToken? cancelToken,
@@ -5059,7 +5339,41 @@ class TVETApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    TvetPlacementEvidenceControllerPublishPlanObligations201Response?
+    _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                TvetPlacementEvidenceControllerPublishPlanObligations201Response,
+              ),
+            ) as TvetPlacementEvidenceControllerPublishPlanObligations201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<
+      TvetPlacementEvidenceControllerPublishPlanObligations201Response
+    >(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Publish a versioned placement requirement for a programme version (no record &#x3D; no requirement)
@@ -5074,9 +5388,10 @@ class TVETApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [TvetPlacementEvidenceControllerPublishRequirement201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> tvetPlacementEvidenceControllerPublishRequirement({
+  Future<Response<TvetPlacementEvidenceControllerPublishRequirement201Response>>
+  tvetPlacementEvidenceControllerPublishRequirement({
     required PublishPlacementRequirementDto publishPlacementRequirementDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -5125,7 +5440,40 @@ class TVETApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    TvetPlacementEvidenceControllerPublishRequirement201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                TvetPlacementEvidenceControllerPublishRequirement201Response,
+              ),
+            ) as TvetPlacementEvidenceControllerPublishRequirement201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<
+      TvetPlacementEvidenceControllerPublishRequirement201Response
+    >(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Record the next append-only evidence version for a placement site or plan and evidence class
@@ -5140,9 +5488,10 @@ class TVETApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [TvetPlacementEvidenceControllerRecordEvidence201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> tvetPlacementEvidenceControllerRecordEvidence({
+  Future<Response<TvetPlacementEvidenceControllerRecordEvidence201Response>>
+  tvetPlacementEvidenceControllerRecordEvidence({
     required RecordPlacementEvidenceDto recordPlacementEvidenceDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -5191,7 +5540,38 @@ class TVETApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    TvetPlacementEvidenceControllerRecordEvidence201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                TvetPlacementEvidenceControllerRecordEvidence201Response,
+              ),
+            ) as TvetPlacementEvidenceControllerRecordEvidence201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<TvetPlacementEvidenceControllerRecordEvidence201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Keyset page (max 100) of the immutable outcome history, latest first (capability placement.outcome.read)
@@ -5311,9 +5691,10 @@ class TVETApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [TvetPlacementOutcomeControllerRecord201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> tvetPlacementOutcomeControllerRecord({
+  Future<Response<TvetPlacementOutcomeControllerRecord201Response>>
+  tvetPlacementOutcomeControllerRecord({
     required String id,
     required PlacementOutcomeDto placementOutcomeDto,
     CancelToken? cancelToken,
@@ -5368,7 +5749,38 @@ class TVETApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    TvetPlacementOutcomeControllerRecord201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                TvetPlacementOutcomeControllerRecord201Response,
+              ),
+            ) as TvetPlacementOutcomeControllerRecord201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<TvetPlacementOutcomeControllerRecord201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Keyset page (max 100) of appeals, newest first, each with its pending state (capability placement.result.appeal.read)
@@ -6038,9 +6450,12 @@ class TVETApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [TvetPlacementSupervisionControllerAssignSupervisor201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> tvetPlacementSupervisionControllerAssignSupervisor({
+  Future<
+    Response<TvetPlacementSupervisionControllerAssignSupervisor201Response>
+  >
+  tvetPlacementSupervisionControllerAssignSupervisor({
     required String id,
     required PlacementSupervisorAssignmentDto placementSupervisorAssignmentDto,
     CancelToken? cancelToken,
@@ -6095,7 +6510,41 @@ class TVETApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    TvetPlacementSupervisionControllerAssignSupervisor201Response?
+    _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                TvetPlacementSupervisionControllerAssignSupervisor201Response,
+              ),
+            ) as TvetPlacementSupervisionControllerAssignSupervisor201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<
+      TvetPlacementSupervisionControllerAssignSupervisor201Response
+    >(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Attest one exact log entry version as the current supervisor of record (idempotent by intent_id)
@@ -6111,9 +6560,10 @@ class TVETApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [TvetLogbookAttestControllerAttestEntry201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> tvetPlacementSupervisionControllerAttestAsSupervisor({
+  Future<Response<TvetLogbookAttestControllerAttestEntry201Response>>
+  tvetPlacementSupervisionControllerAttestAsSupervisor({
     required String id,
     required AttestLogbookEntryDto attestLogbookEntryDto,
     CancelToken? cancelToken,
@@ -6168,7 +6618,38 @@ class TVETApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    TvetLogbookAttestControllerAttestEntry201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                TvetLogbookAttestControllerAttestEntry201Response,
+              ),
+            ) as TvetLogbookAttestControllerAttestEntry201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<TvetLogbookAttestControllerAttestEntry201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Claim state of the current entry version
@@ -6183,9 +6664,10 @@ class TVETApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [TvetPlacementSupervisionControllerClaimState200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> tvetPlacementSupervisionControllerClaimState({
+  Future<Response<TvetPlacementSupervisionControllerClaimState200Response>>
+  tvetPlacementSupervisionControllerClaimState({
     required String id,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -6220,7 +6702,38 @@ class TVETApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    TvetPlacementSupervisionControllerClaimState200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                TvetPlacementSupervisionControllerClaimState200Response,
+              ),
+            ) as TvetPlacementSupervisionControllerClaimState200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<TvetPlacementSupervisionControllerClaimState200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Dispute one exact log entry version as the learner or current supervisor; holds it until a human resolution
@@ -6236,9 +6749,10 @@ class TVETApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [TvetPlacementSupervisionControllerRaiseDispute201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> tvetPlacementSupervisionControllerRaiseDispute({
+  Future<Response<TvetPlacementSupervisionControllerRaiseDispute201Response>>
+  tvetPlacementSupervisionControllerRaiseDispute({
     required String id,
     required PlacementLogDisputeDto placementLogDisputeDto,
     CancelToken? cancelToken,
@@ -6293,7 +6807,38 @@ class TVETApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    TvetPlacementSupervisionControllerRaiseDispute201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                TvetPlacementSupervisionControllerRaiseDispute201Response,
+              ),
+            ) as TvetPlacementSupervisionControllerRaiseDispute201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<TvetPlacementSupervisionControllerRaiseDispute201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Resolve a log dispute (placement.dispute.adjudicate)
@@ -6309,9 +6854,10 @@ class TVETApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [TvetPlacementSupervisionControllerResolveDispute201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> tvetPlacementSupervisionControllerResolveDispute({
+  Future<Response<TvetPlacementSupervisionControllerResolveDispute201Response>>
+  tvetPlacementSupervisionControllerResolveDispute({
     required String disputeId,
     required PlacementLogDisputeResolutionDto placementLogDisputeResolutionDto,
     CancelToken? cancelToken,
@@ -6371,7 +6917,40 @@ class TVETApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    TvetPlacementSupervisionControllerResolveDispute201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                TvetPlacementSupervisionControllerResolveDispute201Response,
+              ),
+            ) as TvetPlacementSupervisionControllerResolveDispute201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<
+      TvetPlacementSupervisionControllerResolveDispute201Response
+    >(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// tvetStatsControllerGetHodStats

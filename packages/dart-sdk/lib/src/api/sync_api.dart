@@ -23,6 +23,7 @@ import 'package:brightpath_api/src/model/sync_operation_batch_dto.dart';
 import 'package:brightpath_api/src/model/sync_operation_record_dto.dart';
 import 'package:brightpath_api/src/model/sync_record_controller_sync_record_create_request.dart';
 import 'package:brightpath_api/src/model/sync_repair_advisory_dto.dart';
+import 'package:brightpath_api/src/model/sync_retained_report_controller_read200_response.dart';
 import 'package:brightpath_api/src/model/typed_offline_operation_intake_dto.dart';
 import 'package:brightpath_api/src/model/typed_operation_intake_controller_submit200_response.dart';
 
@@ -1478,9 +1479,10 @@ class SyncApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [SyncRetainedReportControllerRead200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> syncRetainedReportControllerRead({
+  Future<Response<SyncRetainedReportControllerRead200Response>>
+  syncRetainedReportControllerRead({
     required String reportId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1519,7 +1521,38 @@ class SyncApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    SyncRetainedReportControllerRead200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                SyncRetainedReportControllerRead200Response,
+              ),
+            ) as SyncRetainedReportControllerRead200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<SyncRetainedReportControllerRead200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Submit one typed offline operation record (allowlisted catalogue operation only)

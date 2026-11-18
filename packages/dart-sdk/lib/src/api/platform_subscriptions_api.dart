@@ -16,6 +16,11 @@ import 'package:brightpath_api/src/model/saas_lifecycle_renewal_dto.dart';
 import 'package:brightpath_api/src/model/saas_operator_queue_controller_collection_intents200_response.dart';
 import 'package:brightpath_api/src/model/saas_operator_queue_controller_reactivation_eligibility200_response.dart';
 import 'package:brightpath_api/src/model/saas_operator_queue_controller_renewals_due200_response.dart';
+import 'package:brightpath_api/src/model/saas_renewal_platform_controller_list_terms200_response.dart';
+import 'package:brightpath_api/src/model/saas_renewal_platform_controller_reconcile201_response.dart';
+import 'package:brightpath_api/src/model/saas_renewal_platform_controller_renew201_response.dart';
+import 'package:brightpath_api/src/model/saas_standing_platform_controller_enter_past_due201_response.dart';
+import 'package:brightpath_api/src/model/saas_standing_platform_controller_reactivate201_response.dart';
 
 class PlatformSubscriptionsApi {
   final Dio _dio;
@@ -355,9 +360,10 @@ class PlatformSubscriptionsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [SaasRenewalPlatformControllerListTerms200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> saasRenewalPlatformControllerListTerms({
+  Future<Response<SaasRenewalPlatformControllerListTerms200Response>>
+  saasRenewalPlatformControllerListTerms({
     required String id,
     num? limit = 25,
     num? after,
@@ -410,7 +416,38 @@ class PlatformSubscriptionsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    SaasRenewalPlatformControllerListTerms200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                SaasRenewalPlatformControllerListTerms200Response,
+              ),
+            ) as SaasRenewalPlatformControllerListTerms200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<SaasRenewalPlatformControllerListTerms200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Reconcile a collection intent to its recorded outcome
@@ -427,9 +464,10 @@ class PlatformSubscriptionsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [SaasRenewalPlatformControllerReconcile201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> saasRenewalPlatformControllerReconcile({
+  Future<Response<SaasRenewalPlatformControllerReconcile201Response>>
+  saasRenewalPlatformControllerReconcile({
     required String id,
     required String intentId,
     required SaasLifecycleReconcileDto saasLifecycleReconcileDto,
@@ -500,7 +538,38 @@ class PlatformSubscriptionsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    SaasRenewalPlatformControllerReconcile201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                SaasRenewalPlatformControllerReconcile201Response,
+              ),
+            ) as SaasRenewalPlatformControllerReconcile201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<SaasRenewalPlatformControllerReconcile201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Create (or converge on) the one term and collection intent for a renewal
@@ -516,9 +585,10 @@ class PlatformSubscriptionsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [SaasRenewalPlatformControllerRenew201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> saasRenewalPlatformControllerRenew({
+  Future<Response<SaasRenewalPlatformControllerRenew201Response>>
+  saasRenewalPlatformControllerRenew({
     required String id,
     required SaasLifecycleRenewalDto saasLifecycleRenewalDto,
     CancelToken? cancelToken,
@@ -573,7 +643,38 @@ class PlatformSubscriptionsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    SaasRenewalPlatformControllerRenew201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                SaasRenewalPlatformControllerRenew201Response,
+              ),
+            ) as SaasRenewalPlatformControllerRenew201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<SaasRenewalPlatformControllerRenew201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Clear past-due on recorded settlement evidence
@@ -589,9 +690,10 @@ class PlatformSubscriptionsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [SaasStandingPlatformControllerEnterPastDue201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> saasStandingPlatformControllerClearPastDue({
+  Future<Response<SaasStandingPlatformControllerEnterPastDue201Response>>
+  saasStandingPlatformControllerClearPastDue({
     required String id,
     required SaasLifecyclePastDueDto saasLifecyclePastDueDto,
     CancelToken? cancelToken,
@@ -651,7 +753,38 @@ class PlatformSubscriptionsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    SaasStandingPlatformControllerEnterPastDue201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                SaasStandingPlatformControllerEnterPastDue201Response,
+              ),
+            ) as SaasStandingPlatformControllerEnterPastDue201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<SaasStandingPlatformControllerEnterPastDue201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Enter past-due under a signed policy with evidence
@@ -667,9 +800,10 @@ class PlatformSubscriptionsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [SaasStandingPlatformControllerEnterPastDue201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> saasStandingPlatformControllerEnterPastDue({
+  Future<Response<SaasStandingPlatformControllerEnterPastDue201Response>>
+  saasStandingPlatformControllerEnterPastDue({
     required String id,
     required SaasLifecyclePastDueDto saasLifecyclePastDueDto,
     CancelToken? cancelToken,
@@ -724,7 +858,38 @@ class PlatformSubscriptionsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    SaasStandingPlatformControllerEnterPastDue201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                SaasStandingPlatformControllerEnterPastDue201Response,
+              ),
+            ) as SaasStandingPlatformControllerEnterPastDue201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<SaasStandingPlatformControllerEnterPastDue201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Reactivate under new terms, or refuse with blockers
@@ -740,9 +905,10 @@ class PlatformSubscriptionsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [SaasStandingPlatformControllerReactivate201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> saasStandingPlatformControllerReactivate({
+  Future<Response<SaasStandingPlatformControllerReactivate201Response>>
+  saasStandingPlatformControllerReactivate({
     required String id,
     required SaasLifecycleReactivationDto saasLifecycleReactivationDto,
     CancelToken? cancelToken,
@@ -802,6 +968,37 @@ class PlatformSubscriptionsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    SaasStandingPlatformControllerReactivate201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                SaasStandingPlatformControllerReactivate201Response,
+              ),
+            ) as SaasStandingPlatformControllerReactivate201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<SaasStandingPlatformControllerReactivate201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 }

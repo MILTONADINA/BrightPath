@@ -11,8 +11,12 @@ import 'package:dio/dio.dart';
 import 'package:brightpath_api/src/api_util.dart';
 import 'package:brightpath_api/src/model/create_course_material_dto.dart';
 import 'package:brightpath_api/src/model/create_lms_assignment_dto.dart';
+import 'package:brightpath_api/src/model/lms_assignment_audit_controller_decide200_response.dart';
+import 'package:brightpath_api/src/model/lms_assignment_audit_controller_lateness200_response.dart';
+import 'package:brightpath_api/src/model/lms_assignment_audit_controller_versions200_response.dart';
 import 'package:brightpath_api/src/model/lms_assignment_model_attempt_dto.dart';
 import 'package:brightpath_api/src/model/lms_assignment_model_consequence_dto.dart';
+import 'package:brightpath_api/src/model/lms_assignment_model_controller_extend200_response.dart';
 import 'package:brightpath_api/src/model/lms_assignment_model_extension_dto.dart';
 import 'package:brightpath_api/src/model/lms_assignment_model_publish_dto.dart';
 import 'package:brightpath_api/src/model/lms_assignment_model_submit_dto.dart';
@@ -42,6 +46,7 @@ import 'package:brightpath_api/src/model/lms_material_content_controller_version
 import 'package:brightpath_api/src/model/lms_material_draft_edit_dto.dart';
 import 'package:brightpath_api/src/model/lms_material_publication_controller_review200_response.dart';
 import 'package:brightpath_api/src/model/lms_material_transition_dto.dart';
+import 'package:brightpath_api/src/model/lms_submissions_controller_create_attempt201_response.dart';
 import 'package:brightpath_api/src/model/track_material_progress_dto.dart';
 import 'package:brightpath_api/src/model/update_lms_assignment_dto.dart';
 
@@ -66,9 +71,10 @@ class LMSApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [LmsAssignmentAuditControllerDecide200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> lmsAssignmentAuditControllerDecide({
+  Future<Response<LmsAssignmentAuditControllerDecide200Response>>
+  lmsAssignmentAuditControllerDecide({
     required String id,
     required String factId,
     required LmsAssignmentModelConsequenceDto lmsAssignmentModelConsequenceDto,
@@ -139,7 +145,38 @@ class LMSApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    LmsAssignmentAuditControllerDecide200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                LmsAssignmentAuditControllerDecide200Response,
+              ),
+            ) as LmsAssignmentAuditControllerDecide200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<LmsAssignmentAuditControllerDecide200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Lateness facts (facts only; consequences are separate)
@@ -156,9 +193,10 @@ class LMSApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [LmsAssignmentAuditControllerLateness200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> lmsAssignmentAuditControllerLateness({
+  Future<Response<LmsAssignmentAuditControllerLateness200Response>>
+  lmsAssignmentAuditControllerLateness({
     required String id,
     num? limit = 25,
     String? cursor,
@@ -211,7 +249,38 @@ class LMSApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    LmsAssignmentAuditControllerLateness200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                LmsAssignmentAuditControllerLateness200Response,
+              ),
+            ) as LmsAssignmentAuditControllerLateness200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<LmsAssignmentAuditControllerLateness200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Audit read of the retained versions of an attempt
@@ -229,9 +298,10 @@ class LMSApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [LmsAssignmentAuditControllerVersions200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> lmsAssignmentAuditControllerVersions({
+  Future<Response<LmsAssignmentAuditControllerVersions200Response>>
+  lmsAssignmentAuditControllerVersions({
     required String id,
     required String attemptId,
     num? limit = 25,
@@ -300,7 +370,38 @@ class LMSApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    LmsAssignmentAuditControllerVersions200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                LmsAssignmentAuditControllerVersions200Response,
+              ),
+            ) as LmsAssignmentAuditControllerVersions200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<LmsAssignmentAuditControllerVersions200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Record a reasoned superseding extension or correction
@@ -316,9 +417,10 @@ class LMSApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [LmsAssignmentModelControllerExtend200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> lmsAssignmentModelControllerExtend({
+  Future<Response<LmsAssignmentModelControllerExtend200Response>>
+  lmsAssignmentModelControllerExtend({
     required String id,
     required LmsAssignmentModelExtensionDto lmsAssignmentModelExtensionDto,
     CancelToken? cancelToken,
@@ -373,7 +475,38 @@ class LMSApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    LmsAssignmentModelControllerExtend200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                LmsAssignmentModelControllerExtend200Response,
+              ),
+            ) as LmsAssignmentModelControllerExtend200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<LmsAssignmentModelControllerExtend200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Publish a draft and bind its immutable policy version
@@ -4227,9 +4360,10 @@ class LMSApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [LmsSubmissionsControllerCreateAttempt201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> lmsSubmissionsControllerCreateAttempt({
+  Future<Response<LmsSubmissionsControllerCreateAttempt201Response>>
+  lmsSubmissionsControllerCreateAttempt({
     required String id,
     required LmsAssignmentModelAttemptDto lmsAssignmentModelAttemptDto,
     CancelToken? cancelToken,
@@ -4284,7 +4418,38 @@ class LMSApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    LmsSubmissionsControllerCreateAttempt201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                LmsSubmissionsControllerCreateAttempt201Response,
+              ),
+            ) as LmsSubmissionsControllerCreateAttempt201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<LmsSubmissionsControllerCreateAttempt201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Submit the caller&#39;s own attempt; a replay returns the first receipt
@@ -4374,9 +4539,10 @@ class LMSApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [LmsSubmissionsControllerCreateAttempt201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> lmsSubmissionsControllerWithdraw({
+  Future<Response<LmsSubmissionsControllerCreateAttempt201Response>>
+  lmsSubmissionsControllerWithdraw({
     required String id,
     required String attemptId,
     required LmsAssignmentModelWithdrawDto lmsAssignmentModelWithdrawDto,
@@ -4447,7 +4613,38 @@ class LMSApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    LmsSubmissionsControllerCreateAttempt201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                LmsSubmissionsControllerCreateAttempt201Response,
+              ),
+            ) as LmsSubmissionsControllerCreateAttempt201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<LmsSubmissionsControllerCreateAttempt201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Track this student progress on a course material

@@ -9,6 +9,10 @@ import 'package:built_value/serializer.dart';
 import 'package:dio/dio.dart';
 
 import 'package:brightpath_api/src/api_util.dart';
+import 'package:brightpath_api/src/model/provider_data_exchange_controller_create_export_snapshot201_response.dart';
+import 'package:brightpath_api/src/model/provider_data_exchange_controller_record_receipt201_response.dart';
+import 'package:brightpath_api/src/model/provider_data_exchange_controller_register_recipient201_response.dart';
+import 'package:brightpath_api/src/model/provider_data_exchange_controller_submit201_response.dart';
 import 'package:brightpath_api/src/model/provider_data_exchange_create_export_snapshot_dto.dart';
 import 'package:brightpath_api/src/model/provider_data_exchange_import_controller_import_results409_response.dart';
 import 'package:brightpath_api/src/model/provider_data_exchange_import_controller_import_results422_response.dart';
@@ -39,9 +43,12 @@ class ProviderDataExchangeApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [ProviderDataExchangeControllerCreateExportSnapshot201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> providerDataExchangeControllerCreateExportSnapshot({
+  Future<
+    Response<ProviderDataExchangeControllerCreateExportSnapshot201Response>
+  >
+  providerDataExchangeControllerCreateExportSnapshot({
     required ProviderDataExchangeCreateExportSnapshotDto
     providerDataExchangeCreateExportSnapshotDto,
     CancelToken? cancelToken,
@@ -91,7 +98,41 @@ class ProviderDataExchangeApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    ProviderDataExchangeControllerCreateExportSnapshot201Response?
+    _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                ProviderDataExchangeControllerCreateExportSnapshot201Response,
+              ),
+            ) as ProviderDataExchangeControllerCreateExportSnapshot201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<
+      ProviderDataExchangeControllerCreateExportSnapshot201Response
+    >(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Submission with its receipt chain and typed corrections
@@ -106,9 +147,10 @@ class ProviderDataExchangeApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [ProviderDataExchangeControllerSubmit201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> providerDataExchangeControllerGetSubmission({
+  Future<Response<ProviderDataExchangeControllerSubmit201Response>>
+  providerDataExchangeControllerGetSubmission({
     required String id,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -143,7 +185,38 @@ class ProviderDataExchangeApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    ProviderDataExchangeControllerSubmit201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                ProviderDataExchangeControllerSubmit201Response,
+              ),
+            ) as ProviderDataExchangeControllerSubmit201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<ProviderDataExchangeControllerSubmit201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Append a typed regulator receipt to a transmitted submission (append-only)
@@ -159,9 +232,10 @@ class ProviderDataExchangeApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [ProviderDataExchangeControllerRecordReceipt201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> providerDataExchangeControllerRecordReceipt({
+  Future<Response<ProviderDataExchangeControllerRecordReceipt201Response>>
+  providerDataExchangeControllerRecordReceipt({
     required String id,
     required ProviderDataExchangeRecordReceiptDto
     providerDataExchangeRecordReceiptDto,
@@ -217,7 +291,38 @@ class ProviderDataExchangeApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    ProviderDataExchangeControllerRecordReceipt201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                ProviderDataExchangeControllerRecordReceipt201Response,
+              ),
+            ) as ProviderDataExchangeControllerRecordReceipt201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<ProviderDataExchangeControllerRecordReceipt201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Register an external recipient (starts unverified; idempotent by intent_id)
@@ -232,9 +337,10 @@ class ProviderDataExchangeApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [ProviderDataExchangeControllerRegisterRecipient201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> providerDataExchangeControllerRegisterRecipient({
+  Future<Response<ProviderDataExchangeControllerRegisterRecipient201Response>>
+  providerDataExchangeControllerRegisterRecipient({
     required ProviderDataExchangeRegisterRecipientDto
     providerDataExchangeRegisterRecipientDto,
     CancelToken? cancelToken,
@@ -284,7 +390,38 @@ class ProviderDataExchangeApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    ProviderDataExchangeControllerRegisterRecipient201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                ProviderDataExchangeControllerRegisterRecipient201Response,
+              ),
+            ) as ProviderDataExchangeControllerRegisterRecipient201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<ProviderDataExchangeControllerRegisterRecipient201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Submit a bounded dataset against a schema version (refused before transmission when expired or unmapped)
@@ -299,9 +436,10 @@ class ProviderDataExchangeApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [ProviderDataExchangeControllerSubmit201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> providerDataExchangeControllerSubmit({
+  Future<Response<ProviderDataExchangeControllerSubmit201Response>>
+  providerDataExchangeControllerSubmit({
     required ProviderDataExchangeSubmitDto providerDataExchangeSubmitDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -350,7 +488,38 @@ class ProviderDataExchangeApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    ProviderDataExchangeControllerSubmit201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                ProviderDataExchangeControllerSubmit201Response,
+              ),
+            ) as ProviderDataExchangeControllerSubmit201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<ProviderDataExchangeControllerSubmit201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Evaluate an inbound exam result, identity result or external ledger entry (refused in release 1; never auto-posted)

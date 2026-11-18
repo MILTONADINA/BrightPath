@@ -4,6 +4,7 @@
 
 // ignore_for_file: unused_element
 import 'package:built_collection/built_collection.dart';
+import 'package:brightpath_api/src/model/library_return_copy_dto.dart';
 import 'package:brightpath_api/src/model/library_book_response_dto.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
@@ -15,7 +16,6 @@ part 'library_return_response_dto.g.dart';
 /// Properties:
 /// * [id]
 /// * [tenantId]
-/// * [bookId]
 /// * [borrowerType]
 /// * [borrowerId]
 /// * [borrowedDate]
@@ -29,7 +29,10 @@ part 'library_return_response_dto.g.dart';
 /// * [returnedTo]
 /// * [createdAt]
 /// * [updatedAt]
+/// * [bookId] - Legacy book of a book-bound loan; null for a copy-bound loan
+/// * [copyId]
 /// * [libraryBooks]
+/// * [libraryCopies]
 /// * [conditionDisputed] - Physical condition disputed at return, recorded as a separate fact. Never a fine or money amount (BP-LIBRARY-RETURN-001).
 @BuiltValue()
 abstract class LibraryReturnResponseDto
@@ -40,9 +43,6 @@ abstract class LibraryReturnResponseDto
 
   @BuiltValueField(wireName: r'tenant_id')
   String get tenantId;
-
-  @BuiltValueField(wireName: r'book_id')
-  String get bookId;
 
   @BuiltValueField(wireName: r'borrower_type')
   LibraryReturnResponseDtoBorrowerTypeEnum get borrowerType;
@@ -84,8 +84,18 @@ abstract class LibraryReturnResponseDto
   @BuiltValueField(wireName: r'updated_at')
   DateTime get updatedAt;
 
+  /// Legacy book of a book-bound loan; null for a copy-bound loan
+  @BuiltValueField(wireName: r'book_id')
+  String? get bookId;
+
+  @BuiltValueField(wireName: r'copy_id')
+  String? get copyId;
+
   @BuiltValueField(wireName: r'library_books')
   LibraryBookResponseDto? get libraryBooks;
+
+  @BuiltValueField(wireName: r'library_copies')
+  LibraryReturnCopyDto? get libraryCopies;
 
   /// Physical condition disputed at return, recorded as a separate fact. Never a fine or money amount (BP-LIBRARY-RETURN-001).
   @BuiltValueField(wireName: r'conditionDisputed')
@@ -129,11 +139,6 @@ class _$LibraryReturnResponseDtoSerializer
     yield r'tenant_id';
     yield serializers.serialize(
       object.tenantId,
-      specifiedType: const FullType(String),
-    );
-    yield r'book_id';
-    yield serializers.serialize(
-      object.bookId,
       specifiedType: const FullType(String),
     );
     yield r'borrower_type';
@@ -209,13 +214,34 @@ class _$LibraryReturnResponseDtoSerializer
       object.updatedAt,
       specifiedType: const FullType(DateTime),
     );
-    if (object.libraryBooks != null) {
-      yield r'library_books';
-      yield serializers.serialize(
-        object.libraryBooks,
-        specifiedType: const FullType(LibraryBookResponseDto),
-      );
-    }
+    yield r'book_id';
+    yield object.bookId == null
+        ? null
+        : serializers.serialize(
+            object.bookId,
+            specifiedType: const FullType.nullable(String),
+          );
+    yield r'copy_id';
+    yield object.copyId == null
+        ? null
+        : serializers.serialize(
+            object.copyId,
+            specifiedType: const FullType.nullable(String),
+          );
+    yield r'library_books';
+    yield object.libraryBooks == null
+        ? null
+        : serializers.serialize(
+            object.libraryBooks,
+            specifiedType: const FullType.nullable(LibraryBookResponseDto),
+          );
+    yield r'library_copies';
+    yield object.libraryCopies == null
+        ? null
+        : serializers.serialize(
+            object.libraryCopies,
+            specifiedType: const FullType.nullable(LibraryReturnCopyDto),
+          );
     yield r'conditionDisputed';
     yield serializers.serialize(
       object.conditionDisputed,
@@ -261,13 +287,6 @@ class _$LibraryReturnResponseDtoSerializer
             specifiedType: const FullType(String),
           ) as String;
           result.tenantId = valueDes;
-          break;
-        case r'book_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
-          result.bookId = valueDes;
           break;
         case r'borrower_type':
           final valueDes = serializers.deserialize(
@@ -366,12 +385,37 @@ class _$LibraryReturnResponseDtoSerializer
           ) as DateTime;
           result.updatedAt = valueDes;
           break;
+        case r'book_id':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
+          result.bookId = valueDes;
+          break;
+        case r'copy_id':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
+          result.copyId = valueDes;
+          break;
         case r'library_books':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(LibraryBookResponseDto),
-          ) as LibraryBookResponseDto;
+            specifiedType: const FullType.nullable(LibraryBookResponseDto),
+          ) as LibraryBookResponseDto?;
+          if (valueDes == null) continue;
           result.libraryBooks.replace(valueDes);
+          break;
+        case r'library_copies':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(LibraryReturnCopyDto),
+          ) as LibraryReturnCopyDto?;
+          if (valueDes == null) continue;
+          result.libraryCopies.replace(valueDes);
           break;
         case r'conditionDisputed':
           final valueDes = serializers.deserialize(

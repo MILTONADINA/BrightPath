@@ -3,78 +3,76 @@
 //
 
 // ignore_for_file: unused_element
-import 'package:brightpath_api/src/model/employment_relationships_staff_hire_access_dto.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
-part 'employment_relationships_staff_hire_response_dto.g.dart';
+part 'identity_invitation_accepted_dto.g.dart';
 
-/// EmploymentRelationshipsStaffHireResponseDto
+/// IdentityInvitationAcceptedDto
 ///
 /// Properties:
-/// * [id]
-/// * [access]
+/// * [invitationId]
+/// * [grantId] - Opaque grant reference issued by the grant port
 @BuiltValue()
-abstract class EmploymentRelationshipsStaffHireResponseDto
+abstract class IdentityInvitationAcceptedDto
     implements
         Built<
-          EmploymentRelationshipsStaffHireResponseDto,
-          EmploymentRelationshipsStaffHireResponseDtoBuilder
+          IdentityInvitationAcceptedDto,
+          IdentityInvitationAcceptedDtoBuilder
         > {
-  @BuiltValueField(wireName: r'id')
-  String get id;
+  @BuiltValueField(wireName: r'invitation_id')
+  String get invitationId;
 
-  @BuiltValueField(wireName: r'access')
-  EmploymentRelationshipsStaffHireAccessDto get access;
+  /// Opaque grant reference issued by the grant port
+  @BuiltValueField(wireName: r'grant_id')
+  String get grantId;
 
-  EmploymentRelationshipsStaffHireResponseDto._();
+  IdentityInvitationAcceptedDto._();
 
-  factory EmploymentRelationshipsStaffHireResponseDto([
-    void updates(EmploymentRelationshipsStaffHireResponseDtoBuilder b),
-  ]) = _$EmploymentRelationshipsStaffHireResponseDto;
+  factory IdentityInvitationAcceptedDto([
+    void updates(IdentityInvitationAcceptedDtoBuilder b),
+  ]) = _$IdentityInvitationAcceptedDto;
 
   @BuiltValueHook(initializeBuilder: true)
-  static void _defaults(EmploymentRelationshipsStaffHireResponseDtoBuilder b) =>
-      b;
+  static void _defaults(IdentityInvitationAcceptedDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<EmploymentRelationshipsStaffHireResponseDto>
-  get serializer => _$EmploymentRelationshipsStaffHireResponseDtoSerializer();
+  static Serializer<IdentityInvitationAcceptedDto> get serializer =>
+      _$IdentityInvitationAcceptedDtoSerializer();
 }
 
-class _$EmploymentRelationshipsStaffHireResponseDtoSerializer
-    implements
-        PrimitiveSerializer<EmploymentRelationshipsStaffHireResponseDto> {
+class _$IdentityInvitationAcceptedDtoSerializer
+    implements PrimitiveSerializer<IdentityInvitationAcceptedDto> {
   @override
   final Iterable<Type> types = const [
-    EmploymentRelationshipsStaffHireResponseDto,
-    _$EmploymentRelationshipsStaffHireResponseDto,
+    IdentityInvitationAcceptedDto,
+    _$IdentityInvitationAcceptedDto,
   ];
 
   @override
-  final String wireName = r'EmploymentRelationshipsStaffHireResponseDto';
+  final String wireName = r'IdentityInvitationAcceptedDto';
 
   Iterable<Object?> _serializeProperties(
     Serializers serializers,
-    EmploymentRelationshipsStaffHireResponseDto object, {
+    IdentityInvitationAcceptedDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
-    yield r'id';
+    yield r'invitation_id';
     yield serializers.serialize(
-      object.id,
+      object.invitationId,
       specifiedType: const FullType(String),
     );
-    yield r'access';
+    yield r'grant_id';
     yield serializers.serialize(
-      object.access,
-      specifiedType: const FullType(EmploymentRelationshipsStaffHireAccessDto),
+      object.grantId,
+      specifiedType: const FullType(String),
     );
   }
 
   @override
   Object serialize(
     Serializers serializers,
-    EmploymentRelationshipsStaffHireResponseDto object, {
+    IdentityInvitationAcceptedDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
     return _serializeProperties(
@@ -89,28 +87,26 @@ class _$EmploymentRelationshipsStaffHireResponseDtoSerializer
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
-    required EmploymentRelationshipsStaffHireResponseDtoBuilder result,
+    required IdentityInvitationAcceptedDtoBuilder result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
-        case r'id':
+        case r'invitation_id':
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(String),
           ) as String;
-          result.id = valueDes;
+          result.invitationId = valueDes;
           break;
-        case r'access':
+        case r'grant_id':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              EmploymentRelationshipsStaffHireAccessDto,
-            ),
-          ) as EmploymentRelationshipsStaffHireAccessDto;
-          result.access.replace(valueDes);
+            specifiedType: const FullType(String),
+          ) as String;
+          result.grantId = valueDes;
           break;
         default:
           unhandled.add(key);
@@ -121,12 +117,12 @@ class _$EmploymentRelationshipsStaffHireResponseDtoSerializer
   }
 
   @override
-  EmploymentRelationshipsStaffHireResponseDto deserialize(
+  IdentityInvitationAcceptedDto deserialize(
     Serializers serializers,
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    final result = EmploymentRelationshipsStaffHireResponseDtoBuilder();
+    final result = IdentityInvitationAcceptedDtoBuilder();
     final serializedList = (serialized as Iterable<Object?>).toList();
     final unhandled = <Object?>[];
     _deserializeProperties(

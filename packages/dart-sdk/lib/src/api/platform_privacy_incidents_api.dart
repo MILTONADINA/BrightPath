@@ -14,6 +14,10 @@ import 'package:brightpath_api/src/model/privacy_incident_grant_dto.dart';
 import 'package:brightpath_api/src/model/privacy_incident_item_dto.dart';
 import 'package:brightpath_api/src/model/privacy_incident_report_dto.dart';
 import 'package:brightpath_api/src/model/privacy_incident_transition_dto.dart';
+import 'package:brightpath_api/src/model/security_operations_incidents_controller_get200_response.dart';
+import 'package:brightpath_api/src/model/security_operations_incidents_controller_grant201_response.dart';
+import 'package:brightpath_api/src/model/security_operations_incidents_controller_list200_response.dart';
+import 'package:brightpath_api/src/model/security_operations_incidents_controller_report201_response.dart';
 
 class PlatformPrivacyIncidentsApi {
   final Dio _dio;
@@ -38,9 +42,10 @@ class PlatformPrivacyIncidentsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [SecurityOperationsIncidentsControllerGet200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> securityOperationsIncidentsControllerDecide({
+  Future<Response<SecurityOperationsIncidentsControllerGet200Response>>
+  securityOperationsIncidentsControllerDecide({
     required String id,
     required String idempotencyKey,
     required String xIdempotencyKey,
@@ -108,7 +113,38 @@ class PlatformPrivacyIncidentsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    SecurityOperationsIncidentsControllerGet200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                SecurityOperationsIncidentsControllerGet200Response,
+              ),
+            ) as SecurityOperationsIncidentsControllerGet200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<SecurityOperationsIncidentsControllerGet200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Lifecycle view without school content
@@ -123,9 +159,10 @@ class PlatformPrivacyIncidentsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [SecurityOperationsIncidentsControllerGet200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> securityOperationsIncidentsControllerGet({
+  Future<Response<SecurityOperationsIncidentsControllerGet200Response>>
+  securityOperationsIncidentsControllerGet({
     required String id,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -160,7 +197,38 @@ class PlatformPrivacyIncidentsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    SecurityOperationsIncidentsControllerGet200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                SecurityOperationsIncidentsControllerGet200Response,
+              ),
+            ) as SecurityOperationsIncidentsControllerGet200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<SecurityOperationsIncidentsControllerGet200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Issue a time-bounded, purpose-bound handler grant
@@ -179,9 +247,10 @@ class PlatformPrivacyIncidentsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [SecurityOperationsIncidentsControllerGrant201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> securityOperationsIncidentsControllerGrant({
+  Future<Response<SecurityOperationsIncidentsControllerGrant201Response>>
+  securityOperationsIncidentsControllerGrant({
     required String id,
     required String idempotencyKey,
     required String xIdempotencyKey,
@@ -244,7 +313,38 @@ class PlatformPrivacyIncidentsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    SecurityOperationsIncidentsControllerGrant201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                SecurityOperationsIncidentsControllerGrant201Response,
+              ),
+            ) as SecurityOperationsIncidentsControllerGrant201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<SecurityOperationsIncidentsControllerGrant201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Incidents with a live view grant (keyset, max 100)
@@ -260,9 +360,10 @@ class PlatformPrivacyIncidentsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [SecurityOperationsIncidentsControllerList200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> securityOperationsIncidentsControllerList({
+  Future<Response<SecurityOperationsIncidentsControllerList200Response>>
+  securityOperationsIncidentsControllerList({
     String? cursor,
     num? limit = 25,
     CancelToken? cancelToken,
@@ -309,7 +410,38 @@ class PlatformPrivacyIncidentsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    SecurityOperationsIncidentsControllerList200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                SecurityOperationsIncidentsControllerList200Response,
+              ),
+            ) as SecurityOperationsIncidentsControllerList200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<SecurityOperationsIncidentsControllerList200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Report a suspected incident (REPORTED)
@@ -327,9 +459,10 @@ class PlatformPrivacyIncidentsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [SecurityOperationsIncidentsControllerReport201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> securityOperationsIncidentsControllerReport({
+  Future<Response<SecurityOperationsIncidentsControllerReport201Response>>
+  securityOperationsIncidentsControllerReport({
     required String idempotencyKey,
     required String xIdempotencyKey,
     required String idempotencyKey2,
@@ -386,7 +519,38 @@ class PlatformPrivacyIncidentsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    SecurityOperationsIncidentsControllerReport201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                SecurityOperationsIncidentsControllerReport201Response,
+              ),
+            ) as SecurityOperationsIncidentsControllerReport201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<SecurityOperationsIncidentsControllerReport201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Set one independently tracked item
@@ -405,9 +569,10 @@ class PlatformPrivacyIncidentsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [SecurityOperationsIncidentsControllerGet200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> securityOperationsIncidentsControllerSetItem({
+  Future<Response<SecurityOperationsIncidentsControllerGet200Response>>
+  securityOperationsIncidentsControllerSetItem({
     required String id,
     required String idempotencyKey,
     required String xIdempotencyKey,
@@ -470,7 +635,38 @@ class PlatformPrivacyIncidentsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    SecurityOperationsIncidentsControllerGet200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                SecurityOperationsIncidentsControllerGet200Response,
+              ),
+            ) as SecurityOperationsIncidentsControllerGet200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<SecurityOperationsIncidentsControllerGet200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Advance one lifecycle state; skips are refused
@@ -489,9 +685,10 @@ class PlatformPrivacyIncidentsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [SecurityOperationsIncidentsControllerGet200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> securityOperationsIncidentsControllerTransition({
+  Future<Response<SecurityOperationsIncidentsControllerGet200Response>>
+  securityOperationsIncidentsControllerTransition({
     required String id,
     required String idempotencyKey,
     required String xIdempotencyKey,
@@ -554,6 +751,37 @@ class PlatformPrivacyIncidentsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    SecurityOperationsIncidentsControllerGet200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                SecurityOperationsIncidentsControllerGet200Response,
+              ),
+            ) as SecurityOperationsIncidentsControllerGet200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<SecurityOperationsIncidentsControllerGet200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 }

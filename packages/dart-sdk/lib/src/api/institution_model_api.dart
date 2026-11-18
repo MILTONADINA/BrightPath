@@ -10,6 +10,11 @@ import 'package:dio/dio.dart';
 
 import 'package:brightpath_api/src/api_util.dart';
 import 'package:brightpath_api/src/model/dispatch_thank_you_dto.dart';
+import 'package:brightpath_api/src/model/institution_model_controller_outcome_access200_response.dart';
+import 'package:brightpath_api/src/model/institution_model_controller_record_approval201_response.dart';
+import 'package:brightpath_api/src/model/institution_model_controller_record_claim201_response.dart';
+import 'package:brightpath_api/src/model/institution_model_messaging_controller_queue201_response.dart';
+import 'package:brightpath_api/src/model/institution_model_messaging_controller_set_consent201_response.dart';
 import 'package:brightpath_api/src/model/queue_thank_you_dto.dart';
 import 'package:brightpath_api/src/model/record_outcome_approval_dto.dart';
 import 'package:brightpath_api/src/model/record_source_claim_dto.dart';
@@ -35,9 +40,10 @@ class InstitutionModelApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [InstitutionModelControllerOutcomeAccess200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> institutionModelControllerOutcomeAccess({
+  Future<Response<InstitutionModelControllerOutcomeAccess200Response>>
+  institutionModelControllerOutcomeAccess({
     required String outcome,
     required String organizationId,
     CancelToken? cancelToken,
@@ -82,7 +88,38 @@ class InstitutionModelApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    InstitutionModelControllerOutcomeAccess200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                InstitutionModelControllerOutcomeAccess200Response,
+              ),
+            ) as InstitutionModelControllerOutcomeAccess200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<InstitutionModelControllerOutcomeAccess200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Record an approval or revocation for exactly one institution outcome (idempotent by intent_id)
@@ -97,9 +134,10 @@ class InstitutionModelApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [InstitutionModelControllerRecordApproval201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> institutionModelControllerRecordApproval({
+  Future<Response<InstitutionModelControllerRecordApproval201Response>>
+  institutionModelControllerRecordApproval({
     required RecordOutcomeApprovalDto recordOutcomeApprovalDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -143,7 +181,38 @@ class InstitutionModelApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    InstitutionModelControllerRecordApproval201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                InstitutionModelControllerRecordApproval201Response,
+              ),
+            ) as InstitutionModelControllerRecordApproval201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<InstitutionModelControllerRecordApproval201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Record a source-classified claim; a promotion is refused unless the classification verdict allows it (idempotent by intent_id)
@@ -158,9 +227,10 @@ class InstitutionModelApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [InstitutionModelControllerRecordClaim201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> institutionModelControllerRecordClaim({
+  Future<Response<InstitutionModelControllerRecordClaim201Response>>
+  institutionModelControllerRecordClaim({
     required RecordSourceClaimDto recordSourceClaimDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -204,7 +274,38 @@ class InstitutionModelApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    InstitutionModelControllerRecordClaim201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                InstitutionModelControllerRecordClaim201Response,
+              ),
+            ) as InstitutionModelControllerRecordClaim201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<InstitutionModelControllerRecordClaim201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Replay the classification verdict over stored claims and list refusals (page size at most 100)
@@ -283,9 +384,10 @@ class InstitutionModelApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [InstitutionModelMessagingControllerQueue201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> institutionModelMessagingControllerDispatch({
+  Future<Response<InstitutionModelMessagingControllerQueue201Response>>
+  institutionModelMessagingControllerDispatch({
     required String id,
     required DispatchThankYouDto dispatchThankYouDto,
     CancelToken? cancelToken,
@@ -340,7 +442,38 @@ class InstitutionModelApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    InstitutionModelMessagingControllerQueue201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                InstitutionModelMessagingControllerQueue201Response,
+              ),
+            ) as InstitutionModelMessagingControllerQueue201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<InstitutionModelMessagingControllerQueue201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Queue a thank-you message; nothing is sent until dispatch rechecks consent and recipient (idempotent by intent_id)
@@ -355,9 +488,10 @@ class InstitutionModelApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [InstitutionModelMessagingControllerQueue201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> institutionModelMessagingControllerQueue({
+  Future<Response<InstitutionModelMessagingControllerQueue201Response>>
+  institutionModelMessagingControllerQueue({
     required QueueThankYouDto queueThankYouDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -401,7 +535,38 @@ class InstitutionModelApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    InstitutionModelMessagingControllerQueue201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                InstitutionModelMessagingControllerQueue201Response,
+              ),
+            ) as InstitutionModelMessagingControllerQueue201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<InstitutionModelMessagingControllerQueue201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Set current consent, enablement and recipient facts for a subject, purpose and channel
@@ -416,9 +581,10 @@ class InstitutionModelApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [InstitutionModelMessagingControllerSetConsent201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> institutionModelMessagingControllerSetConsent({
+  Future<Response<InstitutionModelMessagingControllerSetConsent201Response>>
+  institutionModelMessagingControllerSetConsent({
     required SetMessageConsentDto setMessageConsentDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -462,6 +628,37 @@ class InstitutionModelApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    InstitutionModelMessagingControllerSetConsent201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                InstitutionModelMessagingControllerSetConsent201Response,
+              ),
+            ) as InstitutionModelMessagingControllerSetConsent201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<InstitutionModelMessagingControllerSetConsent201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 }

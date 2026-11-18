@@ -11,6 +11,10 @@ import 'package:dio/dio.dart';
 import 'package:brightpath_api/src/api_util.dart';
 import 'package:brightpath_api/src/model/payroll_acceptance_dto.dart';
 import 'package:brightpath_api/src/model/payroll_bank_export_create_dto.dart';
+import 'package:brightpath_api/src/model/payroll_controller_accept_batch201_response.dart';
+import 'package:brightpath_api/src/model/payroll_controller_approve201_response.dart';
+import 'package:brightpath_api/src/model/payroll_controller_create_instructions201_response.dart';
+import 'package:brightpath_api/src/model/payroll_controller_source_change201_response.dart';
 import 'package:brightpath_api/src/model/payroll_correction_dto.dart';
 import 'package:brightpath_api/src/model/payroll_documents_controller_issue201_response.dart';
 import 'package:brightpath_api/src/model/payroll_documents_controller_list_mine200_response.dart';
@@ -113,9 +117,10 @@ class PayrollApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [PayrollControllerAcceptBatch201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> payrollControllerAcceptBatch({
+  Future<Response<PayrollControllerAcceptBatch201Response>>
+  payrollControllerAcceptBatch({
     required String runId,
     required PayrollAcceptanceDto payrollAcceptanceDto,
     CancelToken? cancelToken,
@@ -175,7 +180,38 @@ class PayrollApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    PayrollControllerAcceptBatch201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                PayrollControllerAcceptBatch201Response,
+              ),
+            ) as PayrollControllerAcceptBatch201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<PayrollControllerAcceptBatch201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Approve the exact calculated run (FR-001)
@@ -190,9 +226,10 @@ class PayrollApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [PayrollControllerApprove201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> payrollControllerApprove({
+  Future<Response<PayrollControllerApprove201Response>>
+  payrollControllerApprove({
     required String runId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -231,7 +268,38 @@ class PayrollApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    PayrollControllerApprove201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                PayrollControllerApprove201Response,
+              ),
+            ) as PayrollControllerApprove201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<PayrollControllerApprove201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Calculate exact lines; approves, pays and issues nothing (FR-012)
@@ -303,9 +371,10 @@ class PayrollApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [PayrollControllerCreateInstructions201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> payrollControllerCreateInstructions({
+  Future<Response<PayrollControllerCreateInstructions201Response>>
+  payrollControllerCreateInstructions({
     required String runId,
     required PayrollInitiationDto payrollInitiationDto,
     CancelToken? cancelToken,
@@ -364,7 +433,38 @@ class PayrollApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    PayrollControllerCreateInstructions201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                PayrollControllerCreateInstructions201Response,
+              ),
+            ) as PayrollControllerCreateInstructions201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<PayrollControllerCreateInstructions201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Freeze a payroll cohort into a new run (sandbox)
@@ -445,9 +545,10 @@ class PayrollApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [PayrollControllerAcceptBatch201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> payrollControllerPaymentSummary({
+  Future<Response<PayrollControllerAcceptBatch201Response>>
+  payrollControllerPaymentSummary({
     required String runId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -486,7 +587,38 @@ class PayrollApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    PayrollControllerAcceptBatch201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                PayrollControllerAcceptBatch201Response,
+              ),
+            ) as PayrollControllerAcceptBatch201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<PayrollControllerAcceptBatch201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Report a source change; invalidates approvals (FR-002)
@@ -502,9 +634,10 @@ class PayrollApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [PayrollControllerSourceChange201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> payrollControllerSourceChange({
+  Future<Response<PayrollControllerSourceChange201Response>>
+  payrollControllerSourceChange({
     required String runId,
     required PayrollSourceChangeDto payrollSourceChangeDto,
     CancelToken? cancelToken,
@@ -563,7 +696,38 @@ class PayrollApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    PayrollControllerSourceChange201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                PayrollControllerSourceChange201Response,
+              ),
+            ) as PayrollControllerSourceChange201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<PayrollControllerSourceChange201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Approve a pending correction; the approver must hold payroll.approve and not be its preparer (FR-007)

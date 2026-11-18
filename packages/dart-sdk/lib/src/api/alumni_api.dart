@@ -10,6 +10,14 @@ import 'package:dio/dio.dart';
 
 import 'package:brightpath_api/src/api_util.dart';
 import 'package:brightpath_api/src/model/alumni_communication_consent_dto.dart';
+import 'package:brightpath_api/src/model/alumni_communications_controller_approve200_response.dart';
+import 'package:brightpath_api/src/model/alumni_communications_controller_compose201_response.dart';
+import 'package:brightpath_api/src/model/alumni_communications_controller_consent200_response.dart';
+import 'package:brightpath_api/src/model/alumni_community_controller_list200_response.dart';
+import 'package:brightpath_api/src/model/alumni_community_controller_publish201_response.dart';
+import 'package:brightpath_api/src/model/alumni_community_controller_report201_response.dart';
+import 'package:brightpath_api/src/model/alumni_community_controller_space200_response.dart';
+import 'package:brightpath_api/src/model/alumni_community_controller_withdraw200_response.dart';
 import 'package:brightpath_api/src/model/alumni_community_link_publish_dto.dart';
 import 'package:brightpath_api/src/model/alumni_community_link_report_dto.dart';
 import 'package:brightpath_api/src/model/alumni_community_link_withdraw_dto.dart';
@@ -23,6 +31,12 @@ import 'package:brightpath_api/src/model/alumni_contributions_controller_find_do
 import 'package:brightpath_api/src/model/alumni_contributions_controller_get_donation_stats200_response.dart';
 import 'package:brightpath_api/src/model/alumni_job_moderation_controller_queue200_response.dart';
 import 'package:brightpath_api/src/model/alumni_job_moderation_controller_reports200_response.dart';
+import 'package:brightpath_api/src/model/alumni_jobs_community_controller_create201_response.dart';
+import 'package:brightpath_api/src/model/alumni_jobs_community_controller_handoff201_response.dart';
+import 'package:brightpath_api/src/model/alumni_jobs_community_controller_list200_response.dart';
+import 'package:brightpath_api/src/model/alumni_jobs_community_controller_moderate200_response.dart';
+import 'package:brightpath_api/src/model/alumni_jobs_community_controller_notice200_response.dart';
+import 'package:brightpath_api/src/model/alumni_jobs_community_controller_report201_response.dart';
 import 'package:brightpath_api/src/model/alumni_jobs_create_posting_dto.dart';
 import 'package:brightpath_api/src/model/alumni_jobs_handoff_dto.dart';
 import 'package:brightpath_api/src/model/alumni_jobs_moderation_dto.dart';
@@ -212,9 +226,10 @@ class AlumniApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AlumniCommunicationsControllerApprove200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> alumniCommunicationsControllerApprove({
+  Future<Response<AlumniCommunicationsControllerApprove200Response>>
+  alumniCommunicationsControllerApprove({
     required String id,
     required AlumniNewsletterApproveDto alumniNewsletterApproveDto,
     CancelToken? cancelToken,
@@ -269,7 +284,38 @@ class AlumniApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AlumniCommunicationsControllerApprove200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AlumniCommunicationsControllerApprove200Response,
+              ),
+            ) as AlumniCommunicationsControllerApprove200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AlumniCommunicationsControllerApprove200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Compose a newsletter from approved content kinds (alumni.newsletter.compose)
@@ -284,9 +330,10 @@ class AlumniApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AlumniCommunicationsControllerCompose201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> alumniCommunicationsControllerCompose({
+  Future<Response<AlumniCommunicationsControllerCompose201Response>>
+  alumniCommunicationsControllerCompose({
     required AlumniNewsletterComposeDto alumniNewsletterComposeDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -335,7 +382,38 @@ class AlumniApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AlumniCommunicationsControllerCompose201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AlumniCommunicationsControllerCompose201Response,
+              ),
+            ) as AlumniCommunicationsControllerCompose201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AlumniCommunicationsControllerCompose201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Grant or withdraw one purpose consent with its frequency
@@ -351,9 +429,10 @@ class AlumniApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AlumniCommunicationsControllerConsent200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> alumniCommunicationsControllerConsent({
+  Future<Response<AlumniCommunicationsControllerConsent200Response>>
+  alumniCommunicationsControllerConsent({
     required String purpose,
     required AlumniCommunicationConsentDto alumniCommunicationConsentDto,
     CancelToken? cancelToken,
@@ -413,7 +492,38 @@ class AlumniApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AlumniCommunicationsControllerConsent200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AlumniCommunicationsControllerConsent200Response,
+              ),
+            ) as AlumniCommunicationsControllerConsent200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AlumniCommunicationsControllerConsent200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Keyset-paged published community links for the viewer school
@@ -430,9 +540,10 @@ class AlumniApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AlumniCommunityControllerList200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> alumniCommunityControllerList({
+  Future<Response<AlumniCommunityControllerList200Response>>
+  alumniCommunityControllerList({
     String? cursor,
     num? limit = 25,
     num? graduationYear,
@@ -486,7 +597,38 @@ class AlumniApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AlumniCommunityControllerList200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AlumniCommunityControllerList200Response,
+              ),
+            ) as AlumniCommunityControllerList200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AlumniCommunityControllerList200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Publish an external community link with owner, notices and exit (alumni.community.link)
@@ -501,9 +643,10 @@ class AlumniApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AlumniCommunityControllerPublish201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> alumniCommunityControllerPublish({
+  Future<Response<AlumniCommunityControllerPublish201Response>>
+  alumniCommunityControllerPublish({
     required AlumniCommunityLinkPublishDto alumniCommunityLinkPublishDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -552,7 +695,38 @@ class AlumniApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AlumniCommunityControllerPublish201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AlumniCommunityControllerPublish201Response,
+              ),
+            ) as AlumniCommunityControllerPublish201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AlumniCommunityControllerPublish201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Report an unsafe community link (hides it pending review)
@@ -568,9 +742,10 @@ class AlumniApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AlumniCommunityControllerReport201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> alumniCommunityControllerReport({
+  Future<Response<AlumniCommunityControllerReport201Response>>
+  alumniCommunityControllerReport({
     required String id,
     required AlumniCommunityLinkReportDto alumniCommunityLinkReportDto,
     CancelToken? cancelToken,
@@ -625,7 +800,38 @@ class AlumniApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AlumniCommunityControllerReport201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AlumniCommunityControllerReport201Response,
+              ),
+            ) as AlumniCommunityControllerReport201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AlumniCommunityControllerReport201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// News, forum or gallery binding; unavailable unless moderated
@@ -640,9 +846,10 @@ class AlumniApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AlumniCommunityControllerSpace200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> alumniCommunityControllerSpace({
+  Future<Response<AlumniCommunityControllerSpace200Response>>
+  alumniCommunityControllerSpace({
     required String space,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -681,7 +888,38 @@ class AlumniApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AlumniCommunityControllerSpace200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AlumniCommunityControllerSpace200Response,
+              ),
+            ) as AlumniCommunityControllerSpace200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AlumniCommunityControllerSpace200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Withdraw a community link and publish its exit path (alumni.community.link)
@@ -697,9 +935,10 @@ class AlumniApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AlumniCommunityControllerWithdraw200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> alumniCommunityControllerWithdraw({
+  Future<Response<AlumniCommunityControllerWithdraw200Response>>
+  alumniCommunityControllerWithdraw({
     required String id,
     required AlumniCommunityLinkWithdrawDto alumniCommunityLinkWithdrawDto,
     CancelToken? cancelToken,
@@ -754,7 +993,38 @@ class AlumniApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AlumniCommunityControllerWithdraw200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AlumniCommunityControllerWithdraw200Response,
+              ),
+            ) as AlumniCommunityControllerWithdraw200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AlumniCommunityControllerWithdraw200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Complete by family: in-kind custody evidence (FR-008) or engagement SCHEDULED -&gt; COMPLETED_EVIDENCED with required evidence (FR-001)
@@ -3017,9 +3287,10 @@ class AlumniApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AlumniJobsCommunityControllerCreate201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> alumniJobsCommunityControllerCreate({
+  Future<Response<AlumniJobsCommunityControllerCreate201Response>>
+  alumniJobsCommunityControllerCreate({
     required AlumniJobsCreatePostingDto alumniJobsCreatePostingDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -3068,7 +3339,38 @@ class AlumniApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AlumniJobsCommunityControllerCreate201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AlumniJobsCommunityControllerCreate201Response,
+              ),
+            ) as AlumniJobsCommunityControllerCreate201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AlumniJobsCommunityControllerCreate201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Issue a single-use external hand-off token after re-validation
@@ -3084,9 +3386,10 @@ class AlumniApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AlumniJobsCommunityControllerHandoff201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> alumniJobsCommunityControllerHandoff({
+  Future<Response<AlumniJobsCommunityControllerHandoff201Response>>
+  alumniJobsCommunityControllerHandoff({
     required String id,
     required AlumniJobsHandoffDto alumniJobsHandoffDto,
     CancelToken? cancelToken,
@@ -3141,7 +3444,38 @@ class AlumniApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AlumniJobsCommunityControllerHandoff201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AlumniJobsCommunityControllerHandoff201Response,
+              ),
+            ) as AlumniJobsCommunityControllerHandoff201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AlumniJobsCommunityControllerHandoff201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Keyset-paged discovery of moderated postings in the viewer audience
@@ -3158,9 +3492,10 @@ class AlumniApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AlumniJobsCommunityControllerList200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> alumniJobsCommunityControllerList({
+  Future<Response<AlumniJobsCommunityControllerList200Response>>
+  alumniJobsCommunityControllerList({
     String? cursor,
     num? limit = 25,
     num? graduationYear,
@@ -3214,7 +3549,38 @@ class AlumniApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AlumniJobsCommunityControllerList200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AlumniJobsCommunityControllerList200Response,
+              ),
+            ) as AlumniJobsCommunityControllerList200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AlumniJobsCommunityControllerList200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Record a moderation decision (alumni.job.moderate; not the poster)
@@ -3230,9 +3596,10 @@ class AlumniApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AlumniJobsCommunityControllerModerate200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> alumniJobsCommunityControllerModerate({
+  Future<Response<AlumniJobsCommunityControllerModerate200Response>>
+  alumniJobsCommunityControllerModerate({
     required String id,
     required AlumniJobsModerationDto alumniJobsModerationDto,
     CancelToken? cancelToken,
@@ -3287,7 +3654,38 @@ class AlumniApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AlumniJobsCommunityControllerModerate200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AlumniJobsCommunityControllerModerate200Response,
+              ),
+            ) as AlumniJobsCommunityControllerModerate200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AlumniJobsCommunityControllerModerate200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Read the reviewed external hand-off notice (no side effect)
@@ -3302,9 +3700,10 @@ class AlumniApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AlumniJobsCommunityControllerNotice200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> alumniJobsCommunityControllerNotice({
+  Future<Response<AlumniJobsCommunityControllerNotice200Response>>
+  alumniJobsCommunityControllerNotice({
     required String id,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -3339,7 +3738,38 @@ class AlumniApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AlumniJobsCommunityControllerNotice200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AlumniJobsCommunityControllerNotice200Response,
+              ),
+            ) as AlumniJobsCommunityControllerNotice200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AlumniJobsCommunityControllerNotice200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Report an abusive or unsafe posting
@@ -3355,9 +3785,10 @@ class AlumniApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AlumniJobsCommunityControllerReport201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> alumniJobsCommunityControllerReport({
+  Future<Response<AlumniJobsCommunityControllerReport201Response>>
+  alumniJobsCommunityControllerReport({
     required String id,
     required AlumniJobsReportDto alumniJobsReportDto,
     CancelToken? cancelToken,
@@ -3412,7 +3843,38 @@ class AlumniApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AlumniJobsCommunityControllerReport201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AlumniJobsCommunityControllerReport201Response,
+              ),
+            ) as AlumniJobsCommunityControllerReport201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AlumniJobsCommunityControllerReport201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Read own profile, grant and directory states

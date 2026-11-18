@@ -9,6 +9,15 @@ import 'package:built_value/serializer.dart';
 import 'package:dio/dio.dart';
 
 import 'package:brightpath_api/src/api_util.dart';
+import 'package:brightpath_api/src/model/alumni_chapters_controller_approve201_response.dart';
+import 'package:brightpath_api/src/model/alumni_chapters_controller_list200_response.dart';
+import 'package:brightpath_api/src/model/alumni_international_controller_initiate_wire201_response.dart';
+import 'package:brightpath_api/src/model/alumni_international_controller_list_journeys200_response.dart';
+import 'package:brightpath_api/src/model/alumni_metrics_controller_kill_switch201_response.dart';
+import 'package:brightpath_api/src/model/alumni_metrics_controller_read200_response.dart';
+import 'package:brightpath_api/src/model/alumni_metrics_controller_withdraw201_response.dart';
+import 'package:brightpath_api/src/model/alumni_outcome_reports_controller_employment_report200_response.dart';
+import 'package:brightpath_api/src/model/alumni_outcome_reports_controller_geography_projection200_response.dart';
 import 'package:brightpath_api/src/model/alumni_outcomes_activate_metric_dto.dart';
 import 'package:brightpath_api/src/model/alumni_outcomes_approve_chapter_dto.dart';
 import 'package:brightpath_api/src/model/alumni_outcomes_create_chapter_dto.dart';
@@ -18,6 +27,7 @@ import 'package:brightpath_api/src/model/alumni_outcomes_kill_switch_dto.dart';
 import 'package:brightpath_api/src/model/alumni_outcomes_regulator_correction_dto.dart';
 import 'package:brightpath_api/src/model/alumni_outcomes_regulator_submission_dto.dart';
 import 'package:brightpath_api/src/model/alumni_outcomes_withdraw_metric_dto.dart';
+import 'package:brightpath_api/src/model/alumni_regulator_submissions_controller_correct201_response.dart';
 
 class AlumniOutcomesApi {
   final Dio _dio;
@@ -39,9 +49,10 @@ class AlumniOutcomesApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AlumniChaptersControllerApprove201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> alumniChaptersControllerApprove({
+  Future<Response<AlumniChaptersControllerApprove201Response>>
+  alumniChaptersControllerApprove({
     required String chapterId,
     required AlumniOutcomesApproveChapterDto alumniOutcomesApproveChapterDto,
     CancelToken? cancelToken,
@@ -100,7 +111,38 @@ class AlumniOutcomesApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AlumniChaptersControllerApprove201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AlumniChaptersControllerApprove201Response,
+              ),
+            ) as AlumniChaptersControllerApprove201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AlumniChaptersControllerApprove201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Create a regional chapter pending separate approval; no inferred members
@@ -183,9 +225,10 @@ class AlumniOutcomesApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AlumniChaptersControllerList200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> alumniChaptersControllerList({
+  Future<Response<AlumniChaptersControllerList200Response>>
+  alumniChaptersControllerList({
     required String organizationId,
     num? limit = 25,
     String? after,
@@ -238,7 +281,38 @@ class AlumniOutcomesApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AlumniChaptersControllerList200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AlumniChaptersControllerList200Response,
+              ),
+            ) as AlumniChaptersControllerList200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AlumniChaptersControllerList200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Initiate an international wire (disabled; denies on any missing prerequisite)
@@ -253,9 +327,10 @@ class AlumniOutcomesApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AlumniInternationalControllerInitiateWire201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> alumniInternationalControllerInitiateWire({
+  Future<Response<AlumniInternationalControllerInitiateWire201Response>>
+  alumniInternationalControllerInitiateWire({
     required AlumniOutcomesInitiateWireDto alumniOutcomesInitiateWireDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -304,7 +379,38 @@ class AlumniOutcomesApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AlumniInternationalControllerInitiateWire201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AlumniInternationalControllerInitiateWire201Response,
+              ),
+            ) as AlumniInternationalControllerInitiateWire201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AlumniInternationalControllerInitiateWire201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Journey evidence records with effective mode and supported claims
@@ -321,9 +427,10 @@ class AlumniOutcomesApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AlumniInternationalControllerListJourneys200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> alumniInternationalControllerListJourneys({
+  Future<Response<AlumniInternationalControllerListJourneys200Response>>
+  alumniInternationalControllerListJourneys({
     required String organizationId,
     num? limit = 25,
     String? after,
@@ -376,7 +483,38 @@ class AlumniOutcomesApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AlumniInternationalControllerListJourneys200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AlumniInternationalControllerListJourneys200Response,
+              ),
+            ) as AlumniInternationalControllerListJourneys200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AlumniInternationalControllerListJourneys200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Reconciliation read for a prior wire attempt
@@ -392,9 +530,10 @@ class AlumniOutcomesApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AlumniInternationalControllerInitiateWire201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> alumniInternationalControllerReconcileWire({
+  Future<Response<AlumniInternationalControllerInitiateWire201Response>>
+  alumniInternationalControllerReconcileWire({
     required String intentId,
     required String organizationId,
     CancelToken? cancelToken,
@@ -443,7 +582,38 @@ class AlumniOutcomesApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AlumniInternationalControllerInitiateWire201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AlumniInternationalControllerInitiateWire201Response,
+              ),
+            ) as AlumniInternationalControllerInitiateWire201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AlumniInternationalControllerInitiateWire201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Activate a metric definition (FR-001); every element required
@@ -525,9 +695,10 @@ class AlumniOutcomesApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AlumniMetricsControllerKillSwitch201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> alumniMetricsControllerKillSwitch({
+  Future<Response<AlumniMetricsControllerKillSwitch201Response>>
+  alumniMetricsControllerKillSwitch({
     required String metricId,
     required AlumniOutcomesKillSwitchDto alumniOutcomesKillSwitchDto,
     CancelToken? cancelToken,
@@ -587,7 +758,38 @@ class AlumniOutcomesApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AlumniMetricsControllerKillSwitch201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AlumniMetricsControllerKillSwitch201Response,
+              ),
+            ) as AlumniMetricsControllerKillSwitch201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AlumniMetricsControllerKillSwitch201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Read one metric with completeness label (NOT_MEASURED when unsupported)
@@ -603,9 +805,10 @@ class AlumniOutcomesApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AlumniMetricsControllerRead200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> alumniMetricsControllerRead({
+  Future<Response<AlumniMetricsControllerRead200Response>>
+  alumniMetricsControllerRead({
     required String metricId,
     required String organizationId,
     CancelToken? cancelToken,
@@ -654,7 +857,38 @@ class AlumniOutcomesApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AlumniMetricsControllerRead200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AlumniMetricsControllerRead200Response,
+              ),
+            ) as AlumniMetricsControllerRead200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AlumniMetricsControllerRead200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Withdraw an unsupported claim after correction (revocation, not edit)
@@ -670,9 +904,10 @@ class AlumniOutcomesApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AlumniMetricsControllerWithdraw201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> alumniMetricsControllerWithdraw({
+  Future<Response<AlumniMetricsControllerWithdraw201Response>>
+  alumniMetricsControllerWithdraw({
     required String metricId,
     required AlumniOutcomesWithdrawMetricDto alumniOutcomesWithdrawMetricDto,
     CancelToken? cancelToken,
@@ -732,7 +967,38 @@ class AlumniOutcomesApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AlumniMetricsControllerWithdraw201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AlumniMetricsControllerWithdraw201Response,
+              ),
+            ) as AlumniMetricsControllerWithdraw201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AlumniMetricsControllerWithdraw201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Employment report: nonrespondents in the denominator and shown separately; salary suppressed
@@ -749,9 +1015,10 @@ class AlumniOutcomesApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AlumniOutcomeReportsControllerEmploymentReport200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> alumniOutcomeReportsControllerEmploymentReport({
+  Future<Response<AlumniOutcomeReportsControllerEmploymentReport200Response>>
+  alumniOutcomeReportsControllerEmploymentReport({
     required String organizationId,
     required String cohortId,
     bool? claimCompletePopulation,
@@ -803,7 +1070,38 @@ class AlumniOutcomesApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AlumniOutcomeReportsControllerEmploymentReport200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AlumniOutcomeReportsControllerEmploymentReport200Response,
+              ),
+            ) as AlumniOutcomeReportsControllerEmploymentReport200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AlumniOutcomeReportsControllerEmploymentReport200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Freeze an exact research or regulatory cohort (FR-003)
@@ -886,9 +1184,10 @@ class AlumniOutcomesApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AlumniOutcomeReportsControllerGeographyProjection200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> alumniOutcomeReportsControllerGeographyProjection({
+  Future<Response<AlumniOutcomeReportsControllerGeographyProjection200Response>>
+  alumniOutcomeReportsControllerGeographyProjection({
     required String organizationId,
     required String level,
     String? filterKey,
@@ -940,7 +1239,40 @@ class AlumniOutcomesApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AlumniOutcomeReportsControllerGeographyProjection200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AlumniOutcomeReportsControllerGeographyProjection200Response,
+              ),
+            ) as AlumniOutcomeReportsControllerGeographyProjection200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<
+      AlumniOutcomeReportsControllerGeographyProjection200Response
+    >(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Record a correction receipt; the original submission is unchanged
@@ -956,9 +1288,10 @@ class AlumniOutcomesApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AlumniRegulatorSubmissionsControllerCorrect201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> alumniRegulatorSubmissionsControllerCorrect({
+  Future<Response<AlumniRegulatorSubmissionsControllerCorrect201Response>>
+  alumniRegulatorSubmissionsControllerCorrect({
     required String submissionId,
     required AlumniOutcomesRegulatorCorrectionDto
     alumniOutcomesRegulatorCorrectionDto,
@@ -1019,7 +1352,38 @@ class AlumniOutcomesApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AlumniRegulatorSubmissionsControllerCorrect201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AlumniRegulatorSubmissionsControllerCorrect201Response,
+              ),
+            ) as AlumniRegulatorSubmissionsControllerCorrect201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AlumniRegulatorSubmissionsControllerCorrect201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Submit to one regulator schema (versioned; exact authority)

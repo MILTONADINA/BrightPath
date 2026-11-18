@@ -46,6 +46,7 @@ import 'package:brightpath_api/src/model/record_redundancy_proposal_dto.dart';
 import 'package:brightpath_api/src/model/resolve_employment_appeal_dto.dart';
 import 'package:brightpath_api/src/model/route_employment_complaint_dto.dart';
 import 'package:brightpath_api/src/model/staff_controller_create201_response.dart';
+import 'package:brightpath_api/src/model/staff_controller_update200_response.dart';
 import 'package:brightpath_api/src/model/update_staff_dto.dart';
 
 class StaffApi {
@@ -3139,9 +3140,9 @@ class StaffApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [StaffControllerUpdate200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> staffControllerUpdate({
+  Future<Response<StaffControllerUpdate200Response>> staffControllerUpdate({
     required String id,
     required String idempotencyKey,
     required UpdateStaffDto updateStaffDto,
@@ -3197,7 +3198,36 @@ class StaffApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    StaffControllerUpdate200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(StaffControllerUpdate200Response),
+            ) as StaffControllerUpdate200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<StaffControllerUpdate200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Department presets for an institution level

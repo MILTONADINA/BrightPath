@@ -4,7 +4,7 @@
 
 // ignore_for_file: unused_element
 import 'package:brightpath_api/src/model/bright_path_response_meta.dart';
-import 'package:brightpath_api/src/model/employment_relationships_staff_hire_response_dto.dart';
+import 'package:brightpath_api/src/model/staff_hire_record_response_dto.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -28,7 +28,7 @@ abstract class StaffControllerCreate201Response
   bool get success;
 
   @BuiltValueField(wireName: r'data')
-  EmploymentRelationshipsStaffHireResponseDto get data;
+  StaffHireRecordResponseDto get data;
 
   @BuiltValueField(wireName: r'message')
   String? get message;
@@ -74,9 +74,7 @@ class _$StaffControllerCreate201ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(
-        EmploymentRelationshipsStaffHireResponseDto,
-      ),
+      specifiedType: const FullType(StaffHireRecordResponseDto),
     );
     if (object.message != null) {
       yield r'message';
@@ -129,10 +127,8 @@ class _$StaffControllerCreate201ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              EmploymentRelationshipsStaffHireResponseDto,
-            ),
-          ) as EmploymentRelationshipsStaffHireResponseDto;
+            specifiedType: const FullType(StaffHireRecordResponseDto),
+          ) as StaffHireRecordResponseDto;
           result.data.replace(valueDes);
           break;
         case r'message':

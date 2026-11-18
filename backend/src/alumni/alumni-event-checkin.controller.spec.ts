@@ -1,4 +1,6 @@
-import { GUARDS_METADATA, PATH_METADATA } from '@nestjs/common/constants';
+import { GUARDS_METADATA } from '@nestjs/common/constants';
+import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
+import { RolesGuard } from '../auth/roles.guard';
 import { Reflector } from '@nestjs/core';
 import { ErrorCode } from '../common/errors/error-codes';
 import type {
@@ -17,7 +19,8 @@ import {
 } from '../common/graph-alumni-onboarding-events-contribution-policy-helper';
 import { ALUMNI_OEC_FLAG_KEY, AlumniOecReleaseGuard } from './alumni-oec-release.guard';
 import { UNCONFIGURED_EVENT_OPS_PORTS, type AlumniEventOpsPorts } from './alumni-event-ops.ports';
-import { AlumniEventCheckInController } from './alumni-event-checkin.controller';
+import { AlumniEventOperationsController } from './alumni-event-operations.controller';
+import { feature48EventOps } from './alumni-event-ops-feature48.spec-helper';
 
 /**
  * FR-009 (BP-BLUEPRINT-0713-AC-001) and US-48.6 (all four scenarios) through
@@ -104,7 +107,7 @@ function makeHarness(grants: Record<string, AlumniOecCapability[]>) {
         ? { id: 'ev-v3', version: 3, state: 'PUBLISHED', audienceRuleVersionId: 'arv', windowStart: null, windowEnd: null, capacity: 50, providerSessionRef: null }
         : null,
   };
-  const controller = new AlumniEventCheckInController(prisma as never, audit as never, resolver, ports);
+  const controller = feature48EventOps(prisma, audit, resolver, ports);
   return { controller, checkIns, decisions, touched, audit };
 }
 
@@ -125,22 +128,28 @@ const GRANTS: Record<string, AlumniOecCapability[]> = {
   decider: ['alumni.event.attendance'],
 };
 
-describe('AlumniEventCheckInController release wiring', () => {
-  it('US-48.6 every route is flag-gated, guarded and answers disabled while alumni.eventops.enabled is off', () => {
-    expect(Reflect.getMetadata(PATH_METADATA, AlumniEventCheckInController)).toBe('alumni/events');
-    expect(Reflect.getMetadata(ALUMNI_OEC_FLAG_KEY, AlumniEventCheckInController)).toBe('alumni.eventops.enabled');
-    const guards = Reflect.getMetadata(GUARDS_METADATA, AlumniEventCheckInController) as unknown[];
-    expect(guards).toContain(AlumniOecReleaseGuard);
-    const guard = new AlumniOecReleaseGuard(new Reflector(), UNSIGNED_PROFILE_ALUMNI_OEC_FLAGS);
-    const context = { getHandler: () => AlumniEventCheckInController.prototype.checkIn, getClass: () => AlumniEventCheckInController } as never;
-    expect(() => guard.canActivate(context)).toThrow();
-  });
+describe('OP-DEDUP-ALUMNI release wiring of the surviving feature 46 handlers', () => {
+  it.each(['checkIn', 'decide'] as const)(
+    'US-48.6 %s is flag-gated, guarded and answers disabled while alumni.eventops.enabled is off',
+    (method) => {
+      const handler = AlumniEventOperationsController.prototype[method];
+      expect(Reflect.getMetadata(ALUMNI_OEC_FLAG_KEY, handler)).toBe('alumni.eventops.enabled');
+      const guards = Reflect.getMetadata(GUARDS_METADATA, handler) as unknown[];
+      expect(guards).toEqual(expect.arrayContaining([AlumniOecReleaseGuard, RolesGuard]));
+      expect(Reflect.getMetadata(ROLES_KEY, handler)).toEqual([UserRole.ADMIN, UserRole.PRINCIPAL]);
+      const guard = new AlumniOecReleaseGuard(new Reflector(), UNSIGNED_PROFILE_ALUMNI_OEC_FLAGS);
+      const context = { getHandler: () => handler, getClass: () => AlumniEventOperationsController } as never;
+      expect(() => guard.canActivate(context)).toThrow();
+    },
+  );
+});
 
+describe('US-48.6 feature 48 event-operations helpers', () => {
   it('US-48.6 deny-by-default grants refuse every write and record nothing', async () => {
     const { checkIns, decisions } = makeHarness({});
-    const denyAll = new AlumniEventCheckInController(
-      { alumni_event_ops_check_ins: {}, alumni_event_ops_attendance_decisions: {} } as never,
-      { logAwait: jest.fn(async () => undefined) } as never,
+    const denyAll = feature48EventOps(
+      { alumni_event_ops_check_ins: {}, alumni_event_ops_attendance_decisions: {} },
+      { logAwait: jest.fn(async () => undefined) },
       DENY_ALL_ALUMNI_OEC_GRANTS,
       UNCONFIGURED_EVENT_OPS_PORTS,
     );

@@ -9,7 +9,6 @@ import {
   ApiOperation,
   ApiTags,
   ApiUnauthorizedResponse,
-  ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { AuditService } from '../audit/audit.service';
@@ -25,20 +24,17 @@ import {
 import { AlumniOecFlagGate, AlumniOecReleaseGuard } from './alumni-oec-release.guard';
 import { ALUMNI_EVENT_OPS_PORTS, type AlumniEventOpsPorts } from './alumni-event-ops.ports';
 import { resolveStaffActor } from './alumni-onboarding-events-contribution.helper';
-import { AlumniEventOpsCheckInResponseDto, correctCheckIn, recordCheckIn } from './alumni-event-checkin.helper';
-import { AlumniEventOpsAttendanceResponseDto, recordAttendanceDecision } from './alumni-event-attendance.helper';
+import { AlumniEventOpsCheckInResponseDto, correctCheckIn } from './alumni-event-checkin.helper';
 import {
-  AlumniEventOpsAttendanceDto,
   AlumniEventOpsCheckInCorrectionDto,
-  AlumniEventOpsCheckInDto,
   AlumniEventOpsChildParamDto,
-  AlumniEventOpsEventParamDto,
 } from './dto/alumni-event-operations.dto';
 
 /**
- * Feature 48 FR-009 / FR-010 / FR-011 (US-48.6): check-in evidence, its
- * append-only corrections and reasoned versioned attendance decisions. These
- * replace the guarded-off legacy `POST /alumni/registrations/:id/attend`.
+ * Feature 48 FR-010 (US-48.6): append-only corrections of check-in evidence.
+ * POST :id/check-ins and :id/attendance-decisions duplicated the feature 46
+ * event-model routes and were removed (feature 46 owns them; see
+ * alumni-event-route-merge.helper.ts).
  * Unadmitted until `alumni.eventops.enabled`; capabilities are deny-by-default
  * (OWNER-GRANT-001). No route here grants media, feedback or messaging.
  */
@@ -65,20 +61,6 @@ export class AlumniEventCheckInController {
     return { prisma: this.prisma, audit: this.audit };
   }
 
-  @Post(':id/check-ins')
-  @HttpCode(HttpStatus.OK)
-  @Throttle({ long: { limit: 120, ttl: 60_000 } })
-  @ApiOperation({ summary: 'Record attributable check-in evidence (alumni.event.operate); decides no attendance' })
-  @ApiOkResponse({ type: AlumniEventOpsCheckInResponseDto, description: 'The one retained evidence item (a replayed intent answers the same item)' })
-  async checkIn(
-    @Param() params: AlumniEventOpsEventParamDto,
-    @Body() body: AlumniEventOpsCheckInDto,
-    @Req() req: RoleScopedRequest,
-  ): Promise<AlumniEventOpsCheckInResponseDto> {
-    const actor = await resolveStaffActor(req, body.organization_id, this.grants);
-    return recordCheckIn(this.deps, this.ports, actor, params.id, body);
-  }
-
   @Post(':id/check-ins/:childId/corrections')
   @HttpCode(HttpStatus.OK)
   @Throttle({ long: { limit: 30, ttl: 60_000 } })
@@ -91,20 +73,5 @@ export class AlumniEventCheckInController {
   ): Promise<AlumniEventOpsCheckInResponseDto> {
     const actor = await resolveStaffActor(req, body.organization_id, this.grants);
     return correctCheckIn(this.deps, actor, params.id, params.childId, body);
-  }
-
-  @Post(':id/attendance-decisions')
-  @HttpCode(HttpStatus.OK)
-  @Throttle({ long: { limit: 60, ttl: 60_000 } })
-  @ApiOperation({ summary: 'Record a reasoned, versioned attendance decision from check-in evidence (alumni.event.attendance)' })
-  @ApiOkResponse({ type: AlumniEventOpsAttendanceResponseDto, description: 'New decision version; earlier versions retained' })
-  @ApiUnprocessableEntityResponse({ description: 'ALUMNI.EVENT.EVIDENCE_REQUIRED (registration alone never decides attendance)' })
-  async decide(
-    @Param() params: AlumniEventOpsEventParamDto,
-    @Body() body: AlumniEventOpsAttendanceDto,
-    @Req() req: RoleScopedRequest,
-  ): Promise<AlumniEventOpsAttendanceResponseDto> {
-    const actor = await resolveStaffActor(req, body.organization_id, this.grants);
-    return recordAttendanceDecision(this.deps, this.ports, actor, params.id, body);
   }
 }

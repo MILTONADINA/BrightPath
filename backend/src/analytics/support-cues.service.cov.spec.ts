@@ -23,6 +23,16 @@ const cue = (state: string, by: string | null = 'rev', at: Date | null = null) =
 });
 
 describe('SupportCuesService extra branches', () => {
+  it('reviews without a review-intent reader', async () => {
+    const { store, svc } = mk();
+    (store.findCue as jest.Mock).mockResolvedValue(cue('SUGGESTED', null));
+    const result = await svc.reviewCue(scope, 'rev', 'c1', {
+      outcome: 'NEEDS_INFO', intentId: 'idem-test-1', note: 'more',
+    } as never, now);
+    expect(result.state).toBe('UNDER_REVIEW');
+    expect(store.applyTransition).toHaveBeenCalled();
+  });
+
   it('terminal same-reviewer replay falls back to now when reviewedAt is null', async () => {
     const { store, svc } = mk();
     (store.findCue as jest.Mock).mockResolvedValue(cue('CONFIRMED_BY_HUMAN'));

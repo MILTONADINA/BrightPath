@@ -488,3 +488,17 @@ by `backend/src/common/country-profiles/evidence-records.cli.ts`.
 - Desktop users are served by the React/MUI portal and its PWA mode; APP does not imply a Flutter desktop target
 - **~6% of routes** are shared across surfaces
 - **~2% of routes** are marketing/public — must become SSR/static
+
+## 21. Privacy rights API (feature 83)
+
+Portal-only (PRT, desktop-heavy). Deny-by-default until OWNER-GRANT-001.
+`@SkipIdempotency` on the capability issue and redeem routes; redemption is
+single-use in the export service.
+
+| Route | Surface | UX Profile | Notes |
+|-------|---------|------------|-------|
+| `POST /api/v1/privacy/rights-cases` | **PRT** | desktop-heavy | Open one identity-opaque case |
+| `GET /api/v1/privacy/rights-cases/:id` | **PRT** | desktop-heavy | Case read |
+| `POST /api/v1/privacy/rights-cases/:id/access-export/capabilities` | **PRT** | desktop-heavy | Issue single-use export capability |
+| `POST /api/v1/privacy/rights-exports/redeem` | **PRT** | desktop-heavy | Redeem once; no interceptor replay |
+| `GET /api/v1/privacy/telemetry/signals` | **PRT** | desktop-heavy | Signal health; separate from analytics |

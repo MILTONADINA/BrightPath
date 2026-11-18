@@ -68,7 +68,8 @@ export function AppealSection({ placementId, latest, projectionState, onReload }
   });
   const [grounds, setGrounds] = useState('');
   const [opened, setOpened] = useState<PlacementAppealRecord | null>(null);
-  const serverPending = appeals.data?.data.find((a) => a.pending && a.result_version_id === latest?.id) ?? null;
+  const appealRows = Array.isArray(appeals.data?.data) ? appeals.data.data : null;
+  const serverPending = appealRows?.find((a) => a.pending && a.result_version_id === latest?.id) ?? null;
   // A just-opened appeal is used only until the read returns it.
   const appeal: PlacementAppealRecord | null = serverPending ?? (opened?.result_version_id === latest?.id ? opened : null);
   const appealsError = appeals.error ? classifyPlacementError(appeals.error) : null;
@@ -146,12 +147,12 @@ export function AppealSection({ placementId, latest, projectionState, onReload }
       {appealsError?.kind === 'denied' && (
         <Typography variant="body2" color="text.secondary" sx={{ my: 1 }}>You are not permitted to read appeals for this placement.</Typography>
       )}
-      {appeals.data && appeals.data.data.length === 0 && (
+      {appealRows && appealRows.length === 0 && (
         <Typography variant="body2" color="text.secondary" sx={{ my: 1 }}>No appeal has been opened.</Typography>
       )}
-      {appeals.data && appeals.data.data.length > 0 && (
+      {appealRows && appealRows.length > 0 && (
         <List dense aria-label="Appeals, newest first">
-          {appeals.data.data.map((a) => (
+          {appealRows.map((a) => (
             <ListItem key={a.id} disableGutters>
               <ListItemText primary={a.grounds} secondary={`Opened ${a.created_at.slice(0, 10)}`} />
               <Chip size="small" variant="outlined" label={a.pending ? 'Pending' : 'Resolved'} color={a.pending ? 'warning' : 'default'} />

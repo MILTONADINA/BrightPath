@@ -245,6 +245,16 @@ Each of these still requires its own idempotency control (the lesson
 `Idempotency-Key` guard, or the webhook's provider event id). No other video
 route inherits the exemption.
 
+Replay-declared routes (feature 56) also carry `@SkipIdempotency()` so the
+method-keyed interceptor cannot reserve a second identity. Their replay is the
+intent primitive (`x-brightpath-replay`), not an exemption from idempotency.
+The privacy export redeem routes `POST /privacy/rights-cases/:id/access-export/capabilities`
+and `POST /privacy/rights-exports/redeem` (feature 83) carry `@SkipIdempotency()`
+because the capability is single-use: a shared interceptor cache would replay
+export bytes to a later caller. Redemption itself refuses a spent capability
+(`RIGHTS.EXPORT.CAPABILITY_INVALID` / `RIGHTS.EXPORT.ISSUE_REPLAYED`). Grants
+for those routes are empty until OWNER-GRANT-001.
+
 Expected implementation and evidence surfaces include
 `backend/src/common/interceptors/idempotency.interceptor.ts`, its behavioral
 spec, `backend/prisma/schema.prisma` (`idempotency_keys`), and the ordered

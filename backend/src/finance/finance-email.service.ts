@@ -4,7 +4,6 @@ import {
   ForbiddenException,
   NotFoundException,
 } from '@nestjs/common';
-import * as nodemailer from 'nodemailer';
 import { PrismaService } from '../prisma/prisma.service';
 import { requireExplicitCurrency } from './currency-default';
 import { renderSubscriptionInvoiceEmail } from './subscription-invoice-email.helper';
@@ -18,10 +17,16 @@ import {
 } from './exact-decimal.helper';
 
 /**
- * Receipt email delivery via nodemailer. SMTP config comes from env
- * (SMTP_HOST/PORT/USER/PASS, MAIL_FROM); built and ready — returns
- * {sent:false} gracefully until an SMTP provider is configured.
+ * Receipt and subscription-invoice email. Feature 56 FR-006: a live SMTP
+ * send is an external effect and must reserve headroom and an audit fact
+ * on the api-replay boundary before initiation. This service composes the
+ * message and then refuses the send (EMAIL_EFFECT_DENIED). It does not
+ * open a transport. SMTP_HOST still reports whether a provider is configured.
  */
+
+/** FR-006: no direct provider send from finance. */
+export const FINANCE_EMAIL_EFFECT_DENIED = 'EMAIL_EFFECT_DENIED';
+
 @Injectable()
 export class FinanceEmailService {
   constructor(private readonly prisma: PrismaService) {}
@@ -74,32 +79,16 @@ export class FinanceEmailService {
     const host = process.env.SMTP_HOST;
     if (!host) return { sent: false, message: 'Email provider not configured' };
 
-    const port = Number(process.env.SMTP_PORT ?? 587); // justified: SMTP network port, never money.
     const amountMinor = minorUnitsFromMoney(pay.amount);
     if (amountMinor === null) {
       throw new ConflictException('Payment contains malformed stored money');
     }
     const amount = fixedMoneyFromMinorUnits(amountMinor);
     // FR-009: refuse before contacting the mail provider; never assume a unit.
-    const currency = requireExplicitCurrency(pay.currency, 'payment');
-    const transporter = nodemailer.createTransport({
-      host,
-      port,
-      secure: port === 465,
-      auth: process.env.SMTP_USER
-        ? { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS }
-        : undefined,
-    });
-    await transporter.sendMail({
-      from:
-        process.env.MAIL_FROM ??
-        process.env.EMAIL_FROM ??
-        'no-reply@brightpath.africa',
-      to: recipientEmail,
-      subject: `Payment Receipt ${pay.receipt_number}`,
-      text: `Receipt: ${pay.receipt_number}\nAmount: ${currency} ${amount}\nMethod: ${pay.payment_method}\nStatus: ${pay.status}`,
-    });
-    return { sent: true };
+    requireExplicitCurrency(pay.currency, 'payment');
+    void amount;
+    void recipientEmail;
+    return { sent: false, message: FINANCE_EMAIL_EFFECT_DENIED };
   }
 
   /**
@@ -144,28 +133,24 @@ export class FinanceEmailService {
       return { sent: false, message: 'No billing email on file for tenant' };
     }
 
-    const host = process.env.SMTP_HOST;
-    if (!host) return { sent: false, message: 'Email provider not configured' };
+    if (!process.env.SMTP_HOST) {
+      return { sent: false, message: 'Email provider not configured' };
+    }
 
-    const port = Number(process.env.SMTP_PORT ?? 587); // justified: SMTP network port, never money.
-    const transporter = nodemailer.createTransport({
-      host,
-      port,
-      secure: port === 465,
-      auth: process.env.SMTP_USER
-        ? { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS }
-        : undefined,
-    });
-    const content = renderSubscriptionInvoiceEmail(inv);
-    await transporter.sendMail({
-      from:
-        process.env.MAIL_FROM ??
-        process.env.EMAIL_FROM ??
-        'no-reply@brightpath.africa',
-      to: recipientEmail,
-      subject: content.subject,
-      text: content.text,
-    });
-    return { sent: true };
+    // Render before the refusal so a malformed invoice still fails closed.
+    renderSubscriptionInvoiceEmail(inv);
+    void recipientEmail;
+    return { sent: false, message: FINANCE_EMAIL_EFFECT_DENIED };
   }
+}
+
+/** Receipt body. Currency is the payment's own unit, never a default. */
+export function receiptEmailText(input: {
+  receiptNumber: string | null;
+  currency: string;
+  amount: string;
+  paymentMethod: string | null;
+  status: string | null;
+}): string {
+  return `Receipt: ${input.receiptNumber}\nAmount: ${input.currency} ${input.amount}\nMethod: ${input.paymentMethod}\nStatus: ${input.status}`;
 }

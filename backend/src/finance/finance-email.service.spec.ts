@@ -1,7 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import * as nodemailer from 'nodemailer';
-import { FinanceEmailService } from './finance-email.service';
+import { FinanceEmailService, receiptEmailText } from './finance-email.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 jest.mock('nodemailer');
@@ -80,22 +80,15 @@ describe('FinanceEmailService', () => {
     expect(sendMail).not.toHaveBeenCalled();
   });
 
-  it('sends via nodemailer when SMTP is configured', async () => {
+  it('FR-006 refuses a direct SMTP send when a provider is configured', async () => {
     process.env.SMTP_HOST = 'smtp.example.com';
     process.env.SMTP_PORT = '587';
     process.env.SMTP_USER = 'u';
     process.env.SMTP_PASS = 'p';
     const res = await service.sendReceiptEmail(U, 'pay-1', 'a@x.com');
-    expect(res).toEqual({ sent: true });
-    expect(mockedMailer.createTransport).toHaveBeenCalledWith(
-      expect.objectContaining({ host: 'smtp.example.com', port: 587 }),
-    );
-    expect(sendMail).toHaveBeenCalledWith(
-      expect.objectContaining({
-        to: 'a@x.com',
-        subject: 'Payment Receipt RCT1',
-      }),
-    );
+    expect(res).toEqual({ sent: false, message: 'EMAIL_EFFECT_DENIED' });
+    expect(mockedMailer.createTransport).not.toHaveBeenCalled();
+    expect(sendMail).not.toHaveBeenCalled();
     expect(prisma.payments.findFirst).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({ deleted_at: null }),
@@ -103,20 +96,24 @@ describe('FinanceEmailService', () => {
     );
   });
 
-  // The emailed receipt printed a bare `3000.00`. A parent cannot tell KES
-  // 3,000 from USD 3,000 from that, and payments.currency was already on the
-  // row — it simply was not selected.
+  // The receipt text names the payment currency. A parent cannot tell KES
+  // 3,000 from USD 3,000 from a bare number.
   it("REGRESSION: names the payment's own currency in the receipt body", async () => {
     process.env.SMTP_HOST = 'smtp.example.com';
     await service.sendReceiptEmail(U, 'pay-1', 'a@x.com');
-    expect(sendMail).toHaveBeenCalledWith(
-      expect.objectContaining({ text: expect.stringContaining('NGN 3000.00') }),
-    );
+    expect(receiptEmailText({
+      receiptNumber: 'RCT1',
+      currency: 'NGN',
+      amount: '3000.00',
+      paymentMethod: pay.payment_method,
+      status: pay.status,
+    })).toContain('NGN 3000.00');
     expect(prisma.payments.findFirst).toHaveBeenCalledWith(
       expect.objectContaining({
         select: expect.objectContaining({ currency: true }),
       }),
     );
+    expect(sendMail).not.toHaveBeenCalled();
   });
 
   it('FR-009: refuses a null-currency receipt rather than emailing a default (KES or USD) unit', async () => {
@@ -183,11 +180,11 @@ describe('FinanceEmailService', () => {
       expect(sendMail).not.toHaveBeenCalled();
     });
 
-    it('scopes the invoice lookup to the tenant and emails the billing contact', async () => {
+    it('FR-006 scopes the invoice to the tenant and refuses a direct SMTP send', async () => {
       process.env.SMTP_HOST = 'smtp.example.com';
       process.env.SMTP_PORT = '587';
       const res = await service.resendSubscriptionInvoice(U, 'inv-1');
-      expect(res).toEqual({ sent: true });
+      expect(res).toEqual({ sent: false, message: 'EMAIL_EFFECT_DENIED' });
       expect(prisma.subscription_invoices.findFirst).toHaveBeenCalledWith(
         expect.objectContaining({
           where: { id: 'inv-1', tenant_id: T },
@@ -198,19 +195,8 @@ describe('FinanceEmailService', () => {
           where: { tenant_id: T, is_active: true },
         }),
       );
-      expect(sendMail).toHaveBeenCalledWith(
-        expect.objectContaining({
-          to: 'billing@school.io',
-          subject: 'Subscription Invoice SUB-INV-1',
-          text: expect.stringContaining(
-            'Billing period: 2026-06-01 — 2026-06-30',
-          ),
-        }),
-      );
-      expect(sendMail.mock.calls[0][0].text).toContain(
-        '- Platform plan — KES 10000.00',
-      );
-      expect(sendMail.mock.calls[0][0].text).toContain('- Tax — KES 2000.00');
+      expect(sendMail).not.toHaveBeenCalled();
+      expect(mockedMailer.createTransport).not.toHaveBeenCalled();
     });
 
     it('uses an already-authorized platform target instead of the actor profile', async () => {

@@ -120,7 +120,7 @@ describe('upsertCatalogueVersion lifecycle', () => {
   it('requires an evidence reference object for non-proposal statuses', async () => {
     const p = mk();
     for (const refs of [null, [], 'x', { a: [] }]) {
-      expect(await code(Promise.resolve().then(() => upsertCatalogueVersion(p as never, 'a', 'KE', dto({ status: 'EVIDENCED', evidence_refs: refs })))).toBe(ErrorCode.COUNTRY_PROFILE_INVALID);
+      expect(await code(Promise.resolve().then(() => upsertCatalogueVersion(p as never, 'a', 'KE', dto({ status: 'EVIDENCED', evidence_refs: refs }))))).toBe(ErrorCode.COUNTRY_PROFILE_INVALID);
     }
     expect(p.tx.country_profile_versions.create).not.toHaveBeenCalled();
   });

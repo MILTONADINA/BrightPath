@@ -274,3 +274,38 @@ describe('UNCONFIGURED_ACCEPTANCE_PORTS', () => {
     await expect(UNCONFIGURED_ACCEPTANCE_PORTS.relationshipFacts('t', 'r')).resolves.toBeNull();
   });
 });
+
+describe('in-kind acceptance replay, actor and calendar guards', () => {
+  it('rejects an intent already used for a different contribution family', async () => {
+    const { deps, prisma } = makeDeps();
+    prisma.in_kind_acceptance_versions.findFirst.mockResolvedValue({
+      id: 'accept-row-9',
+      version_no: 1,
+      contribution_family_id: 'other-family',
+      custody_outcome: 'pending',
+    });
+    await expect(acceptInKindOffer(deps, ctx, FAMILY, body)).rejects.toMatchObject({
+      response: { code: 'intent_replay_mismatch' },
+    });
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it('refuses without an authenticated acceptor before the conflict-of-interest check', async () => {
+    const actorIsOfferingAlumnus = jest.fn().mockResolvedValue(false);
+    const { deps, prisma } = makeDeps({ ...readyPorts, actorIsOfferingAlumnus });
+    await expect(
+      acceptInKindOffer(deps, { ...ctx, actorUserId: null }, FAMILY, body),
+    ).rejects.toThrow('An authenticated acceptor is required');
+    expect(actorIsOfferingAlumnus).not.toHaveBeenCalled();
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it('refuses when the school calendar is not configured and audits only the code', async () => {
+    const { deps, prisma, audit } = makeDeps({ ...readyPorts, schoolCalendar: async () => null });
+    await expect(acceptInKindOffer(deps, ctx, FAMILY, body)).rejects.toMatchObject({
+      response: { code: 'school_calendar_unconfigured' },
+    });
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+    expect(JSON.stringify(audit.logAwait.mock.calls)).toContain('school_calendar_unconfigured');
+  });
+});

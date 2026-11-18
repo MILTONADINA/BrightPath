@@ -59,15 +59,19 @@ docker compose restart
 
 ## Environment Variables
 
-Your backend `.env` should have:
+docker-compose.yml has no default credentials and binds every port to 127.0.0.1. Before
+`docker compose up`, export (or put in a mode-600 root `.env`) REDIS_PASSWORD, MEILISEARCH_MASTER_KEY and
+GRAFANA_ADMIN_PASSWORD, for example `openssl rand -hex 24` for each.
+
+Your backend `.env` should have (same values as above):
 
 ```env
 REDIS_HOST=localhost
 REDIS_PORT=6379
-REDIS_PASSWORD=***REMOVED***
+REDIS_PASSWORD=<your REDIS_PASSWORD>
 
 MEILISEARCH_HOST=http://localhost:7700
-MEILISEARCH_API_KEY=***REMOVED***
+MEILISEARCH_API_KEY=<your MEILISEARCH_MASTER_KEY>
 ```
 
 ---

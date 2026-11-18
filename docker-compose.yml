@@ -1,5 +1,8 @@
 version: '3.8'
 
+# Local development stack. Every port binds to 127.0.0.1 and no credential has a default (SEC-F7/F17):
+# set REDIS_PASSWORD, MEILISEARCH_MASTER_KEY and GRAFANA_ADMIN_PASSWORD in the shell or a mode-600 .env.
+
 services:
   backend:
     build:
@@ -7,7 +10,7 @@ services:
       dockerfile: Dockerfile
     container_name: brightpath-backend
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"
     env_file:
       - backend/.env
     depends_on:
@@ -22,9 +25,9 @@ services:
   redis:
     image: redis:7-alpine
     container_name: brightpath-redis
-    command: redis-server --appendonly yes --requirepass ${REDIS_PASSWORD:-***REMOVED***}
+    command: redis-server --appendonly yes --requirepass ${REDIS_PASSWORD:?set REDIS_PASSWORD}
     ports:
-      - "6379:6379"
+      - "127.0.0.1:6379:6379"
     volumes:
       - redis_data:/data
     networks:
@@ -34,10 +37,10 @@ services:
     image: getmeili/meilisearch:v1.5
     container_name: brightpath-meilisearch
     environment:
-      - MEILI_MASTER_KEY=${MEILISEARCH_MASTER_KEY:-***REMOVED***}
+      - MEILI_MASTER_KEY=${MEILISEARCH_MASTER_KEY:?set MEILISEARCH_MASTER_KEY}
       - MEILI_ENV=development
     ports:
-      - "7700:7700"
+      - "127.0.0.1:7700:7700"
     volumes:
       - meilisearch_data:/meili_data
     networks:
@@ -47,7 +50,7 @@ services:
     image: grafana/loki:2.9.0
     container_name: brightpath-loki
     ports:
-      - "3100:3100"
+      - "127.0.0.1:3100:3100"
     command: -config.file=/etc/loki/local-config.yaml
     volumes:
       - loki_data:/loki
@@ -72,10 +75,10 @@ services:
     image: grafana/grafana:latest
     container_name: brightpath-grafana
     ports:
-      - "3001:3000"
+      - "127.0.0.1:3001:3000"
     environment:
       - GF_SECURITY_ADMIN_USER=admin
-      - GF_SECURITY_ADMIN_PASSWORD=brightpath
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD:?set GRAFANA_ADMIN_PASSWORD}
     volumes:
       - grafana_data:/var/lib/grafana
     depends_on:

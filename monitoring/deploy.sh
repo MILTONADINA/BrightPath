@@ -27,12 +27,25 @@ fi
 
 echo -e "${GREEN}✅ Docker and Docker Compose are installed${NC}"
 
+# .env holds GRAFANA_ADMIN_PASSWORD and SMTP_PASSWORD: owner-only (SEC-F23). An existing file readable or
+# writable by group or others is refused rather than silently used.
+if [ -e .env ]; then
+    env_mode="$( (stat -c '%a' .env 2>/dev/null) || stat -f '%Lp' .env)"
+    case "$env_mode" in
+        600|400) ;;
+        *) echo -e "${RED}❌ .env has mode ${env_mode}; it holds credentials. Run: chmod 600 .env${NC}"; exit 1 ;;
+    esac
+fi
+
 # Create .env file if it doesn't exist
 if [ ! -f .env ]; then
     echo -e "${YELLOW}📝 Creating .env file...${NC}"
-    cat > .env << EOF
+    command -v openssl >/dev/null 2>&1 || { echo -e "${RED}❌ openssl is needed to generate the Grafana password.${NC}"; exit 1; }
+    grafana_pw="$(openssl rand -hex 24)"
+    [ "${#grafana_pw}" -eq 48 ] || { echo -e "${RED}❌ could not generate a Grafana password.${NC}"; exit 1; }
+    (umask 077 && cat > .env) << EOF
 # Grafana Admin Credentials
-GRAFANA_ADMIN_PASSWORD=changeme_$(openssl rand -hex 8)
+GRAFANA_ADMIN_PASSWORD=${grafana_pw}
 
 # SMTP Settings (for email alerts)
 SMTP_HOST=smtp.gmail.com:587
@@ -42,8 +55,8 @@ SMTP_PASSWORD=your_smtp_password_here
 # Slack Webhook (optional)
 SLACK_WEBHOOK_URL=https://hooks.slack.com/services/YOUR/WEBHOOK/URL
 EOF
-    echo -e "${YELLOW}⚠️  Please update .env with your actual credentials${NC}"
-    echo -e "${YELLOW}⚠️  Especially change GRAFANA_ADMIN_PASSWORD!${NC}"
+    chmod 600 .env
+    echo -e "${YELLOW}⚠️  Please update .env with your actual SMTP and Slack credentials (file is mode 600)${NC}"
     read -p "Press enter to continue after updating .env..."
 fi
 

@@ -1,4 +1,4 @@
-import { Prisma } from '@prisma/client';
+import { Prisma, type alumni_event_versions } from '@prisma/client';
 import { ErrorCode } from '../common/errors/error-codes';
 import {
   ALUMNI_EVENT_AUDIENCE_RULE_VERSION,
@@ -52,7 +52,7 @@ type VersionFields = Pick<
 
 export function eventView(
   event: { id: string; organization_id: string | null; model_state: string | null; current_version: number | null; published_version: number | null },
-  version: Record<string, unknown> | null,
+  version: alumni_event_versions | null,
 ) {
   return {
     event_id: event.id,

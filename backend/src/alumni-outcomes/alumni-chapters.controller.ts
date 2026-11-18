@@ -11,6 +11,8 @@ import {
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
+  ApiCreatedResponse,
+  ApiOkResponse,
   ApiForbiddenResponse,
   ApiNotFoundResponse,
   ApiOperation,
@@ -35,6 +37,10 @@ import {
   AlumniOutcomesChapterListQueryDto,
   AlumniOutcomesCreateChapterDto,
 } from './dto/alumni-outcomes-geography.dto';
+import {
+  AlumniOutcomesChapterPageDto,
+  AlumniOutcomesChapterViewDto,
+} from './dto/alumni-outcomes-response.dto';
 
 const ROW = 'BP-BLUEPRINT-0728-001' as const;
 
@@ -66,11 +72,12 @@ export class AlumniChaptersController {
   @AlumniOutcomesOperation({ row: ROW, capability: CAP.CHAPTER_APPROVE })
   @ApiOperation({ summary: 'Approve a chapter (approver must differ from creator)' })
   @ApiParam({ name: 'chapterId', format: 'uuid' })
+  @ApiCreatedResponse({ type: AlumniOutcomesChapterViewDto })
   approve(
     @Param('chapterId', ParseUUIDPipe) chapterId: string,
     @Body() dto: AlumniOutcomesApproveChapterDto,
     @Req() req: RoleScopedRequest,
-  ) {
+  ): Promise<AlumniOutcomesChapterViewDto> {
     const ctx = resolveAlumniOutcomesContext(req, dto.organization_id);
     return this.chapters.approve(ctx, chapterId, dto);
   }
@@ -79,10 +86,11 @@ export class AlumniChaptersController {
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @AlumniOutcomesOperation({ row: ROW, capability: CAP.CHAPTER_READ })
   @ApiOperation({ summary: 'List chapters (keyset, at most 100)' })
+  @ApiOkResponse({ type: AlumniOutcomesChapterPageDto })
   list(
     @Query() query: AlumniOutcomesChapterListQueryDto,
     @Req() req: RoleScopedRequest,
-  ) {
+  ): Promise<AlumniOutcomesChapterPageDto> {
     const ctx = resolveAlumniOutcomesContext(req, query.organization_id);
     return this.chapters.list(ctx, query);
   }

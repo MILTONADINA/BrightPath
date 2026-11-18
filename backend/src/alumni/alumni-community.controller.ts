@@ -1,5 +1,5 @@
 import { Body, Controller, Get, HttpCode, HttpStatus, Inject, Param, ParseEnumPipe, ParseUUIDPipe, Post, Query, Req, UseGuards } from '@nestjs/common';
-import { ApiBearerAuth, ApiForbiddenResponse, ApiNotFoundResponse, ApiOperation, ApiParam, ApiTags, ApiUnauthorizedResponse } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiCreatedResponse, ApiOkResponse, ApiForbiddenResponse, ApiNotFoundResponse, ApiOperation, ApiParam, ApiTags, ApiUnauthorizedResponse } from '@nestjs/swagger';
 import { AuditService } from '../audit/audit.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -20,6 +20,13 @@ import {
   reportCommunityLink,
   withdrawCommunityLink,
 } from './alumni-community-link.helper';
+import {
+  AlumniJcCommunityLinkDto,
+  AlumniJcCommunityLinkPageDto,
+  AlumniJcCommunityLinkReportReceiptDto,
+  AlumniJcCommunityLinkWithdrawnDto,
+  AlumniJcCommunitySpaceDto,
+} from './dto/alumni-jobs-community-response.dto';
 
 const SPACES = { news: 'news', forum: 'forum', gallery: 'gallery' } as const;
 
@@ -51,45 +58,56 @@ export class AlumniCommunityController {
   @Post('community-links')
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Publish an external community link with owner, notices and exit (alumni.community.link)' })
-  publish(@Body() body: AlumniCommunityLinkPublishDto, @Req() req: RoleScopedRequest) {
+  @ApiCreatedResponse({ type: AlumniJcCommunityLinkDto })
+  publish(
+    @Body() body: AlumniCommunityLinkPublishDto,
+    @Req() req: RoleScopedRequest,
+  ): Promise<AlumniJcCommunityLinkDto> {
     return publishCommunityLink(this.deps, alumniJcActorFrom(req), body);
   }
 
   @Get('community-links')
   @ApiOperation({ summary: 'Keyset-paged published community links for the viewer school' })
-  list(@Query() query: AlumniJobsListQueryDto, @Req() req: RoleScopedRequest) {
+  @ApiOkResponse({ type: AlumniJcCommunityLinkPageDto })
+  list(
+    @Query() query: AlumniJobsListQueryDto,
+    @Req() req: RoleScopedRequest,
+  ): Promise<AlumniJcCommunityLinkPageDto> {
     return listCommunityLinks(this.deps, alumniJcActorFrom(req), query.cursor, query.limit ?? 25);
   }
 
   @Post('community-links/:id/reports')
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Report an unsafe community link (hides it pending review)' })
+  @ApiCreatedResponse({ type: AlumniJcCommunityLinkReportReceiptDto })
   report(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: AlumniCommunityLinkReportDto,
     @Req() req: RoleScopedRequest,
-  ) {
+  ): Promise<AlumniJcCommunityLinkReportReceiptDto> {
     return reportCommunityLink(this.deps, alumniJcActorFrom(req), id, body, new Date());
   }
 
   @Post('community-links/:id/withdraw')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Withdraw a community link and publish its exit path (alumni.community.link)' })
+  @ApiOkResponse({ type: AlumniJcCommunityLinkWithdrawnDto })
   withdraw(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: AlumniCommunityLinkWithdrawDto,
     @Req() req: RoleScopedRequest,
-  ) {
+  ): Promise<AlumniJcCommunityLinkWithdrawnDto> {
     return withdrawCommunityLink(this.deps, alumniJcActorFrom(req), id, body, new Date());
   }
 
   @Get('community/:space')
   @ApiParam({ name: 'space', enum: Object.values(SPACES) })
   @ApiOperation({ summary: 'News, forum or gallery binding; unavailable unless moderated' })
+  @ApiOkResponse({ type: AlumniJcCommunitySpaceDto })
   space(
     @Param('space', new ParseEnumPipe(SPACES)) space: CommunitySpace,
     @Req() req: RoleScopedRequest,
-  ) {
+  ): Promise<AlumniJcCommunitySpaceDto> {
     return readCommunitySpace(this.deps, alumniJcActorFrom(req), space);
   }
 }

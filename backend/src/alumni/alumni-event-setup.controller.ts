@@ -11,6 +11,7 @@ import {
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
+  ApiCreatedResponse,
   ApiForbiddenResponse,
   ApiOperation,
   ApiTags,
@@ -36,6 +37,7 @@ import {
   AlumniEventPolicyCreateDto,
   AlumniEventPolicyVersionDto,
 } from './dto/alumni-event-model.dto';
+import { AlumniEventModelPolicyVersionResponseDto } from './dto/alumni-event-model-response.dto';
 
 /** BPB-ALUMNI-EVENT-MODEL FR-002 and FR-005: locations and registration policies. */
 @ApiTags('Alumni Events')
@@ -61,11 +63,12 @@ export class AlumniEventSetupController {
   @HttpCode(HttpStatus.CREATED)
   @RequiresAlumniEventCapability('alumni.event.policy.manage')
   @ApiOperation({ summary: 'Append a policy version (CAS on expected_version)' })
+  @ApiCreatedResponse({ type: AlumniEventModelPolicyVersionResponseDto })
   versionPolicy(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: AlumniEventPolicyVersionDto,
     @Req() req: RoleScopedRequest,
-  ) {
+  ): Promise<AlumniEventModelPolicyVersionResponseDto> {
     return versionRegistrationPolicy(this.model.deps, alumniEventContext(req), id, body);
   }
 

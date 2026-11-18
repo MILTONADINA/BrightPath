@@ -49,13 +49,12 @@ import DiscussionForums from './DiscussionForums';
 
 function draftView() {
   return {
-    transition_id: '33333333-3333-4333-8333-333333333333',
-    operation: 'draft',
-    object_kind: 'topic',
-    object_id: TOPIC_ID,
-    base_version: 0,
-    result_version: 1,
-    recorded_at: '2026-11-12T10:00:00.000Z',
+    id: TOPIC_ID,
+    forum_id: FORUM_ID,
+    current_version: 1,
+    pin_state: 'unpinned',
+    lock_state: 'open',
+    state_version: 1,
   };
 }
 
@@ -79,8 +78,9 @@ async function draftTopic(text: string) {
   fireEvent.click(trigger);
   const dialog = await screen.findByRole('dialog');
   expect(within(dialog).queryByLabelText(/audience|visible to|members/i)).toBeNull();
+  fireEvent.change(within(dialog).getByLabelText(/topic title/i), { target: { value: 'Week 1' } });
   fireEvent.change(within(dialog).getByLabelText(/topic text/i), { target: { value: text } });
-  fireEvent.click(within(dialog).getByRole('button', { name: /save draft/i }));
+  fireEvent.click(within(dialog).getByRole('button', { name: /save topic/i }));
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   await waitFor(() => expect(trigger).toHaveFocus());
   return trigger;
@@ -101,55 +101,25 @@ describe('BPB-LMS-DISCUSSION-UNLOCKING D4 joined journey', () => {
     expect(screen.queryByText(/coming soon/i)).toBeNull();
   });
 
-  it('BP-BLUEPRINT-0660-AC-001: Revoke a course participant between topic draft and publication', async () => {
-    // Scenario 1: P drafts, is revoked, and the publication is denied; the draft is retained.
-    post
-      .mockResolvedValueOnce({ data: draftView() })
-      .mockRejectedValueOnce(denial('LMS.DISCUSSION.AUDIENCE_DENIED', 403));
-    const first = renderPage(<DiscussionForums />);
-    await draftTopic('What did you learn this week?');
-
-    expect(post).toHaveBeenNthCalledWith(
-      1,
-      `/lms/forums/${FORUM_ID}/topics`,
-      { intent_id: expect.any(String), body: 'What did you learn this week?' },
-      { headers: { 'Idempotency-Key': expect.any(String) } },
-    );
-    const [, draftBody, draftConfig] = post.mock.calls[0];
-    expect(draftConfig.headers['Idempotency-Key']).toBe(draftBody.intent_id);
-
-    fireEvent.click(screen.getByRole('button', { name: /publish topic/i }));
-    const alert = await screen.findByText(/publication was denied/i);
-    expect(alert.textContent).toMatch(/draft and its history are kept/i);
-    expect(alert.closest('[data-error-code]')?.getAttribute('data-error-code')).toBe(
-      'LMS.DISCUSSION.AUDIENCE_DENIED',
-    );
-    const [publishPath, publishBody, publishConfig] = post.mock.calls[1];
-    expect(publishPath).toBe(`/lms/topics/${TOPIC_ID}/publish`);
-    expect(publishBody).toEqual({ intent_id: expect.any(String), base_version: 1 });
-    expect(publishConfig.headers['Idempotency-Key']).toBe(publishBody.intent_id);
-    expect(publishBody.intent_id).not.toBe(draftBody.intent_id);
-    // The denial is terminal for this version: the control cannot re-send it.
-    expect(screen.getByRole('button', { name: /publish topic/i })).toBeDisabled();
-    expect(post).toHaveBeenCalledTimes(2);
-    first.unmount();
-
-    // Scenario 2: a still-current author publishes; the browser sends no audience,
-    // so a learner removed before publication cannot be smuggled into it.
-    post.mockReset();
-    post
-      .mockResolvedValueOnce({ data: draftView() })
-      .mockResolvedValueOnce({
-        data: { ...draftView(), operation: 'publish', base_version: 1, result_version: 2 },
-      });
+  // OP-DEDUP-FU-PORTAL-TOPICS: POST /lms/forums/:forumId/topics is served by the
+  // feature 68 topic model, which creates the topic with a server-derived
+  // audience and has no separate draft/publication step. The feature 67
+  // revoke-between-draft-and-publication journey (BP-BLUEPRINT-0660-AC-001)
+  // is recorded as a stranded operation in duplicate-routes.md.
+  it('OP-DEDUP-FU-PORTAL-TOPICS: creates a feature 68 topic with title, rich-text body and one intent, never an audience', async () => {
+    post.mockResolvedValueOnce({ data: draftView() });
     renderPage(<DiscussionForums />);
-    await draftTopic('Share one question about chapter 2.');
-    fireEvent.click(screen.getByRole('button', { name: /publish topic/i }));
-    expect(
-      await screen.findByText(/published \(version 2\)\. the audience was derived by the server/i),
-    ).toBeInTheDocument();
-    const sent = post.mock.calls[1][1] as Record<string, unknown>;
-    expect(Object.keys(sent).sort()).toEqual(['base_version', 'intent_id']);
-    expect(screen.getByRole('button', { name: /^published$/i })).toBeDisabled();
+    await draftTopic('What did you learn this week?');
+    expect(post).toHaveBeenCalledTimes(1);
+    const [path, body, config] = post.mock.calls[0];
+    expect(path).toBe(`/lms/forums/${FORUM_ID}/topics`);
+    expect(Object.keys(body).sort()).toEqual(['body', 'intent_id', 'title']);
+    expect(body.title).toBe('Week 1');
+    expect(body.body).toEqual({
+      type: 'doc',
+      content: [{ type: 'paragraph', content: [{ type: 'text', text: 'What did you learn this week?' }] }],
+    });
+    expect(config.headers['Idempotency-Key']).toBe(body.intent_id);
+    expect(screen.queryByRole('button', { name: /publish topic/i })).toBeNull();
   });
 });

@@ -94,15 +94,50 @@ function intentHeaders(intentId: string) {
 
 export interface LmsTopicDraftInput {
   forumId: string;
+  title: string;
   body: string;
   intentId: string;
 }
 
-/** POST /lms/forums/:forumId/topics — the draft is invisible to every reader. */
-export async function draftLmsTopic(input: LmsTopicDraftInput): Promise<LmsTransitionView> {
-  const { data } = await backendApi.post<LmsTransitionView>(
+/** Bound mirrored from backend `LmsForumTopicCreateDto.title`; the backend still enforces it. */
+export const LMS_TOPIC_TITLE_MAX = 300;
+
+/** Feature 68 topic state (mirrors backend `LmsForumTopicStateDto`). */
+export interface LmsForumTopicState {
+  id: string;
+  forum_id: string;
+  current_version: number;
+  pin_state: 'unpinned' | 'pinned';
+  lock_state: 'open' | 'locked';
+  state_version: number;
+}
+
+/**
+ * Plain text to the feature 68 rich-text document: one paragraph per
+ * non-blank line. The backend validates the allowlist and size again.
+ */
+export function plainTextToLmsRichText(text: string): Record<string, unknown> {
+  const content = text
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0)
+    .map((line) => ({ type: 'paragraph', content: [{ type: 'text', text: line }] }));
+  return { type: 'doc', content };
+}
+
+/**
+ * POST /lms/forums/:forumId/topics — served by the feature 68 topic model
+ * (OP-DEDUP-FU-PORTAL-TOPICS). The topic is created with its title and
+ * rich-text body; feature 68 has no separate draft step.
+ */
+export async function draftLmsTopic(input: LmsTopicDraftInput): Promise<LmsForumTopicState> {
+  const { data } = await backendApi.post<LmsForumTopicState>(
     `/lms/forums/${encodeURIComponent(input.forumId)}/topics`,
-    { intent_id: input.intentId, body: input.body },
+    {
+      title: input.title.trim(),
+      body: plainTextToLmsRichText(input.body),
+      intent_id: input.intentId,
+    },
     intentHeaders(input.intentId),
   );
   return data;

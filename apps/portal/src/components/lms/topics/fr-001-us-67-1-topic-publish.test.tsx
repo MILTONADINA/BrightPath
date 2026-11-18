@@ -41,27 +41,30 @@ describe('FR-001 / US-67.1 topic draft and publication (portal)', () => {
   });
   afterEach(() => setOnline(true));
 
-  it('drafts with the body and one intent, reusing that intent when the same text is retried', async () => {
+  it('OP-DEDUP-FU-PORTAL-TOPICS: saves a feature 68 topic with one intent, reusing it when the same text is retried', async () => {
     post.mockRejectedValueOnce(new Error('network')).mockResolvedValueOnce({
-      data: {
-        transition_id: 't1', operation: 'draft', object_kind: 'topic', object_id: TOPIC_ID,
-        base_version: 0, result_version: 1, recorded_at: '2026-11-12T10:00:00.000Z',
-      },
+      data: { id: TOPIC_ID, forum_id: FORUM_ID, current_version: 1, pin_state: 'unpinned', lock_state: 'open', state_version: 1 },
     });
     const onDrafted = vi.fn();
     withClient(
       <TopicDraftDialog open forumId={FORUM_ID} forumTitle="Week 1" onClose={vi.fn()} onDrafted={onDrafted} />,
     );
-    const save = screen.getByRole('button', { name: /save draft/i });
+    const save = screen.getByRole('button', { name: /save topic/i });
     expect(save).toBeDisabled();
     fireEvent.change(screen.getByLabelText(/topic text/i), { target: { value: 'Hello class' } });
+    expect(save).toBeDisabled();
+    fireEvent.change(screen.getByLabelText(/topic title/i), { target: { value: 'Week 1' } });
     fireEvent.click(save);
     await screen.findByText(/did not complete/i);
-    fireEvent.click(screen.getByRole('button', { name: /save draft/i }));
+    fireEvent.click(screen.getByRole('button', { name: /save topic/i }));
     await waitFor(() => expect(onDrafted).toHaveBeenCalledTimes(1));
 
     const [firstBody, secondBody] = [post.mock.calls[0][1], post.mock.calls[1][1]];
-    expect(firstBody).toEqual({ intent_id: expect.any(String), body: 'Hello class' });
+    expect(firstBody).toEqual({
+      intent_id: expect.any(String),
+      title: 'Week 1',
+      body: { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Hello class' }] }] },
+    });
     expect(secondBody.intent_id).toBe(firstBody.intent_id);
     expect(post.mock.calls[1][2]).toEqual({ headers: { 'Idempotency-Key': firstBody.intent_id } });
     expect(Object.keys(firstBody)).not.toContain('audience');

@@ -23,8 +23,9 @@ import Typography from '@mui/material/Typography';
 import AddIcon from '@mui/icons-material/Add';
 import ForumIcon from '@mui/icons-material/Forum';
 import LockIcon from '@mui/icons-material/Lock';
-import type { LmsForumView, LmsTransitionView } from '@/lib/api/lms/topics';
-import { PublishTopicButton } from './PublishTopicButton';
+import { useQueryClient } from '@tanstack/react-query';
+import type { LmsForumView } from '@/lib/api/lms/topics';
+import { lmsTopicKeys } from '@/hooks/queries/useLmsTopics';
 import { TopicDraftDialog } from './TopicDraftDialog';
 
 export type ForumCardData = LmsForumView;
@@ -46,18 +47,17 @@ export interface ForumTopicCardProps {
 export function ForumTopicCard({ forum, onOpen }: ForumTopicCardProps) {
   const [dialogOpen, setDialogOpen] = useState(false);
   const newTopicRef = useRef<HTMLButtonElement | null>(null);
-  const [drafts, setDrafts] = useState<LmsTransitionView[]>([]);
+  const queryClient = useQueryClient();
   const [announcement, setAnnouncement] = useState('');
   const mayDraft = forumGrants(forum, LMS_TOPIC_CAP.DRAFT);
-  const mayPublish = forumGrants(forum, LMS_TOPIC_CAP.PUBLISH);
   const titleId = `forum-card-title-${forum.id}`;
 
-  const onDrafted = (draft: LmsTransitionView) => {
-    setDrafts((current) =>
-      current.some((d) => d.object_id === draft.object_id) ? current : [...current, draft],
-    );
+  // OP-DEDUP-FU-PORTAL-TOPICS: the feature 68 topic model has no draft step,
+  // so a saved topic is re-read from the server list rather than published here.
+  const onDrafted = () => {
     setDialogOpen(false);
-    setAnnouncement('Topic draft saved. It stays hidden until you publish it.');
+    setAnnouncement('Topic saved.');
+    void queryClient.invalidateQueries({ queryKey: lmsTopicKeys.forumTopics(forum.id) });
   };
 
   return (
@@ -81,21 +81,6 @@ export function ForumTopicCard({ forum, onOpen }: ForumTopicCardProps) {
         >
           {forum.description || 'No description'}
         </Typography>
-        {drafts.length > 0 && (
-          <Box component="ul" aria-label={`Topic drafts in ${forum.title}`} sx={{ listStyle: 'none', p: 0, m: 0, mt: 2, display: 'grid', gap: 2 }}>
-            {drafts.map((draft) => (
-              <Box component="li" key={draft.object_id}>
-                {mayPublish ? (
-                  <PublishTopicButton topicId={draft.object_id} baseVersion={draft.result_version} />
-                ) : (
-                  <Typography variant="body2" color="text.secondary">
-                    Draft saved. Publishing it is not available to you here.
-                  </Typography>
-                )}
-              </Box>
-            ))}
-          </Box>
-        )}
         <Box
           role="status"
           aria-live="polite"

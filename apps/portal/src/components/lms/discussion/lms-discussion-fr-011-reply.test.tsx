@@ -48,8 +48,12 @@ describe('FR-011 reply composer', () => {
     await waitFor(() => expect(liveRegion()).toHaveTextContent('Reply posted.'));
     const [a, b] = [postCall(post, 0), postCall(post, 1)];
     expect(a[0]).toBe(`/lms/topics/${TOPIC}/replies`);
-    expect(a[1]).toMatchObject({ body: 'Because of chlorophyll.' });
+    // OP-DEDUP-FU-PORTAL-DISCUSSION: feature 68 reply shape (rich-text body).
+    expect(a[1]).toMatchObject({
+      body: { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Because of chlorophyll.' }] }] },
+    });
     expect(a[1]).not.toHaveProperty('parent_id');
+    expect(a[1]).not.toHaveProperty('parent_reply_id');
     expect(intentOf(b)).toBe(intentOf(a));
     expect(field()).toHaveValue('');
   });
@@ -63,7 +67,11 @@ describe('FR-011 reply composer', () => {
     fireEvent.change(field(), { target: { value: 'I agree.' } });
     fireEvent.click(postButton());
     await waitFor(() => expect(post).toHaveBeenCalledTimes(1));
-    expect(postCall(post, 0)[1]).toMatchObject({ body: 'I agree.', parent_id: REPLY });
+    expect(postCall(post, 0)[1]).toMatchObject({
+      body: { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'I agree.' }] }] },
+      parent_reply_id: REPLY,
+    });
+    expect(postCall(post, 0)[1]).not.toHaveProperty('parent_id');
   });
 
   it('shows a persistent lock notice and disables replying after a THREAD_LOCKED refusal', async () => {

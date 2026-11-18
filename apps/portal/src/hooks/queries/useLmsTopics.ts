@@ -25,6 +25,7 @@ import {
   type LmsTopicDraftInput,
   type LmsTopicPage,
   type LmsTopicPublishInput,
+  type LmsForumTopicState,
   type LmsTransitionView,
 } from '@/lib/api/lms/topics';
 
@@ -73,7 +74,7 @@ export function useLmsForumTopics(forumId: string) {
 }
 
 export function useDraftLmsTopic() {
-  return useMutation<LmsTransitionView, unknown, LmsTopicDraftInput>({
+  return useMutation<LmsForumTopicState, unknown, LmsTopicDraftInput>({
     mutationFn: draftLmsTopic,
     networkMode: 'always',
     retry: false,

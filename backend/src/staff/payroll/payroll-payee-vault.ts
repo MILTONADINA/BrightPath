@@ -23,26 +23,3 @@ export class PayrollPayeeVault {
     return this.encryption.decrypt(sealed.slice(SEALED_PREFIX.length));
   }
 }
-
-interface WithPayee {
-  payeeAccountId: string;
-}
-
-/** Apply a payee transform to a run's members and to its frozen snapshot members. */
-export function mapRunPayees<
-  R extends {
-    members: readonly WithPayee[];
-    snapshot: { members: readonly WithPayee[] };
-  },
->(run: R, transform: (account: string) => string): R {
-  const apply = <M extends WithPayee>(members: readonly M[]): M[] =>
-    members.map((m) => ({ ...m, payeeAccountId: transform(m.payeeAccountId) }));
-  return {
-    ...run,
-    members: apply(run.members),
-    snapshot: {
-      ...run.snapshot,
-      members: Object.freeze(apply(run.snapshot.members)),
-    },
-  };
-}

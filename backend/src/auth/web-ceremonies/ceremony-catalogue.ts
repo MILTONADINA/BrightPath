@@ -43,11 +43,39 @@ export type WebCeremony =
   | 'ELEVATE';
 
 /**
+ * OWNER-IDENTITY-001 Option A (DECIDED 2026-11-17): the closed set of web
+ * ceremonies release 1 serves, every one through the NestJS BFF:
+ * password login; recovery and initial password (PASSWORD_RECOVERY);
+ * invitation acceptance (ACCOUNT_SETUP: the setup link sets the initial
+ * password); TOTP enrol, verify and replace (BP-IDENTITY-MFA-001, which
+ * feature 05 FR-004 defines as enrol/challenge/replace/remove with two
+ * factors); and purpose-bound step-up (ELEVATE, BP-SESSION-ELEVATE-001).
+ * Sign-up, OAuth, passkeys, magic links, OTP links, identity linking,
+ * account status, contact and age transitions are not in this set and keep
+ * their registered disabled-operation refusal. Frozen; no runtime enable path.
+ */
+export const RELEASE_1_WEB_CEREMONIES: ReadonlySet<WebCeremony> = Object.freeze(
+  new Set<WebCeremony>([
+    'PASSWORD_LOGIN',
+    'PASSWORD_RECOVERY',
+    'ACCOUNT_SETUP',
+    'MFA_ENROLL',
+    'MFA_VERIFY',
+    'MFA_REPLACE',
+    'ELEVATE',
+  ]),
+) as ReadonlySet<WebCeremony>;
+
+/**
  * The frozen enabled set for provider ceremonies. Empty by owner decision; a
  * test may inject another set into the provider flow, production code cannot.
  */
 export const ENABLED_PROVIDER_CEREMONIES: ReadonlySet<ProviderCeremony> =
-  Object.freeze(new Set<ProviderCeremony>()) as ReadonlySet<ProviderCeremony>;
+  Object.freeze(
+    new Set<ProviderCeremony>(
+      PROVIDER_CEREMONIES.filter((c) => RELEASE_1_WEB_CEREMONIES.has(c)),
+    ),
+  ) as ReadonlySet<ProviderCeremony>;
 
 export function isProviderCeremony(value: unknown): value is ProviderCeremony {
   return (PROVIDER_CEREMONIES as readonly unknown[]).includes(value);

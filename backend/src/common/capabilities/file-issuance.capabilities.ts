@@ -39,7 +39,9 @@ export function rolesHoldFileIssuanceCapability(
   capability: FileIssuanceCapability,
   grants: Readonly<Record<string, readonly FileIssuanceCapability[]>> = FILE_ISSUANCE_GRANTS,
 ): boolean {
-  return roles.some((role) =>
-    (grants[role] ?? []).includes(capability),
+  return roles.some(
+    (role) =>
+      Object.prototype.hasOwnProperty.call(grants, role) &&
+      grants[role].includes(capability),
   );
 }

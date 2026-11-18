@@ -30,7 +30,9 @@ export function holdsTertiaryAttendanceCapability(
   roles: readonly string[],
   capability: string,
 ): boolean {
-  return roles.some((role) =>
-    (TERTIARY_ATTENDANCE_GRANTS[role] ?? []).some((c) => c === capability),
+  return roles.some(
+    (role) =>
+      Object.prototype.hasOwnProperty.call(TERTIARY_ATTENDANCE_GRANTS, role) &&
+      TERTIARY_ATTENDANCE_GRANTS[role].some((c) => c === capability),
   );
 }

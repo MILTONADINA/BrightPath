@@ -55,7 +55,11 @@ export function hasWebNativeCredentialGrant(
   roles: readonly string[],
   operation: WebNativeCredentialOperation,
 ): boolean {
-  return roles.some((role) =>
-    (WEB_NATIVE_CREDENTIAL_ROLE_GRANTS[role] ?? []).includes(operation),
+  return roles.some(
+    (role) =>
+      Object.prototype.hasOwnProperty.call(
+        WEB_NATIVE_CREDENTIAL_ROLE_GRANTS,
+        role,
+      ) && WEB_NATIVE_CREDENTIAL_ROLE_GRANTS[role].includes(operation),
   );
 }

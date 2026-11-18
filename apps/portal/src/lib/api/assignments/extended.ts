@@ -182,45 +182,7 @@ export async function saveAssignmentDraft(
   return data;
 }
 
-export interface FileUploadResult {
-  id: string;
-  url: string;
-  fileName: string;
-  fileSize: number;
-}
-
-/**
- * Upload an attachment through the domain multipart route. These endpoints
- * persist the metadata in assignment_files/submission_files, which are the
- * tables used by assignment reads and delete operations.
- *
- * @param file        the binary to upload
- * @param entityType  'assignment' | 'submission' — what the file belongs to
- * @param entityId    UUID of the assignment or submission
- */
-export async function uploadFileToStorage(
-  file: File,
-  entityType: 'assignment' | 'submission',
-  entityId: string
-): Promise<FileUploadResult> {
-  const path =
-    entityType === 'assignment'
-      ? `/assignments/${entityId}/files`
-      : `/assignments/submissions/${entityId}/files`;
-  const form = new FormData();
-  form.append('file', file);
-  const { data } = await backendApi.post<{ id: string; url: string; name: string; size: number }>(
-    path,
-    form,
-    { headers: { 'Content-Type': 'multipart/form-data' } },
-  );
-  return {
-    id: data.id,
-    url: data.url,
-    fileName: data.name,
-    fileSize: data.size,
-  };
-}
+export { uploadFileToStorage, type FileUploadResult } from './assignment-file-reserve';
 
 export async function deleteFileRecord(
   fileId: string,

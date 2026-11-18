@@ -13420,7 +13420,7 @@ ci-local-gates receipt blocks Tier A.
 
 **Why:** Feature 11 keeps country, journey and device assumptions falsifiable until a representative cohort supports them. There is no write endpoint for these records. Without a gate, a broken or identifying record, or a proposal labelled enabled, could sit in the tree and be cited as if it had been checked.
 
-**Enforced by:** gate `[82]` of `scripts/ci-local-gates.sh`, which runs `backend/src/common/country-profiles/evidence-records.cli.ts` against `docs/product/country-evidence/` and fails when the runner exits non-zero.
+**Enforced by:** gate `[82]` of `scripts/ci-local-gates.sh`, which runs the country-profiles evidence-records CLI against `docs/product/country-evidence/` and fails when the runner exits non-zero; the runner's behaviour is proved by `backend/src/common/country-profiles/FR-001.evidence-records.cli.spec.ts`, `backend/src/common/country-profiles/FR-002.evidence-records.cli.spec.ts`, `backend/src/common/country-profiles/FR-003.evidence-records.cli.spec.ts`, `backend/src/common/country-profiles/US-11.1.evidence-records.cli.spec.ts`.
 
 ## Enforcement debt
 

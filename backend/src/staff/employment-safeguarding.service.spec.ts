@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { EmploymentSafeguardingService } from './employment-safeguarding.service';
@@ -188,6 +189,50 @@ describe('FR-016 a safeguarding report is recorded separately and contacts no ex
 });
 
 describe('US-16.1 the reporter sees status only and a duplicate intake keeps one report', () => {
+  it('refuses a reused intake intent whose summary or urgency differs', async () => {
+    const stored = { id: REPORT, summary_short: 'other summary', urgency: 'routine' };
+    const { service, tx } = build({ reportReplay: stored });
+    await expect(service.submit(TENANT, reportDto(), REPORTER_USER)).rejects.toMatchObject({
+      response: { code: 'EMPLOYMENT.INTENT.CONFLICT' },
+    });
+    expect(tx.employment_safeguarding_reports.create).not.toHaveBeenCalled();
+  });
+
+  it('returns the stored escalation when the same intent is replayed', async () => {
+    const stored = { id: 'escalation-1', report_id: REPORT, intent_id: INTENT };
+    const { service, tx } = build({ escalationReplay: stored });
+    await expect(service.escalate(REPORT, TENANT, SCOPE, escalationDto(), LEAD)).resolves.toMatchObject({
+      escalation: stored,
+      effect: SAFEGUARDING_RECORD_EFFECT,
+    });
+    expect(tx.employment_safeguarding_escalations.create).not.toHaveBeenCalled();
+  });
+
+  it('refuses an escalation intent already stored for another report', async () => {
+    const { service } = build({
+      escalationReplay: { report_id: 'other-report', intent_id: INTENT },
+    });
+    await expect(service.escalate(REPORT, TENANT, SCOPE, escalationDto(), LEAD)).rejects.toMatchObject({
+      response: { code: 'EMPLOYMENT.INTENT.CONFLICT' },
+    });
+  });
+
+  it('maps a unique-constraint failure inside the transaction to an intent conflict', async () => {
+    const { service } = build();
+    const prisma = (service as unknown as { prisma: { $transaction: jest.Mock } }).prisma;
+    prisma.$transaction.mockRejectedValueOnce(
+      new Prisma.PrismaClientKnownRequestError('Unique constraint failed', {
+        code: 'P2002',
+        clientVersion: 'test',
+      }),
+    );
+    await expect(service.submit(TENANT, reportDto(), REPORTER_USER)).rejects.toMatchObject({
+      response: { code: 'EMPLOYMENT.INTENT.CONFLICT' },
+    });
+    prisma.$transaction.mockRejectedValueOnce(new Error('db down'));
+    await expect(service.submit(TENANT, reportDto(), REPORTER_USER)).rejects.toThrow('db down');
+  });
+
   it('replays the same intake intent without a second write', async () => {
     const stored = { id: REPORT, summary_short: reportDto().summary_short, urgency: 'urgent' };
     const { service, tx } = build({ reportReplay: stored });

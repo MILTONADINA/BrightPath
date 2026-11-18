@@ -10,6 +10,9 @@ import {
 } from '../auth-ceremonies/authorization-snapshot.helper';
 import {
   AuthorizationSnapshotService,
+  SNAPSHOT_USER_SELECT,
+  snapshotRevokedFromRow,
+  snapshotUserFromRow,
   tenantStateFromRow,
 } from '../auth-ceremonies/authorization-snapshot.service';
 import { verifyRequestBearer } from './supabase-token-verification.helper';
@@ -243,14 +246,25 @@ export async function buildRequestAuthorizationSnapshot(
       roleRows,
     );
     const service = new AuthorizationSnapshotService(prisma as PrismaService);
+    // SCALE-1 (INV-SCALE-001): `user` and `revoked` derive from the SAME
+    // public_users row, so this build reads it once. The memo lives only in
+    // this build call (one request); nothing survives to the next request.
+    let subjectRow: Promise<Parameters<typeof snapshotUserFromRow>[0]> | undefined;
+    const readSubjectRow = () =>
+      (subjectRow ??= prisma.public_users.findFirst({
+        where: { id: subjectId },
+        select: SNAPSHOT_USER_SELECT,
+      }) as never);
     const sources: AuthorizationSources = {
-      user: (id) => service.user(id),
+      user: async (id) =>
+        id === subjectId ? snapshotUserFromRow(await readSubjectRow()) : service.user(id),
       // One tenants read serves both core and guard state; a public_users
       // tenant that differs from the profile tenant resolves to no tenant.
       tenant: (id) =>
         Promise.resolve(id === tenantId && tenantRow ? tenantStateFromRow(tenantRow) : null),
       grants: () => service.grants(),
-      revoked: (id) => service.revoked(id),
+      revoked: async (id) =>
+        id === subjectId ? snapshotRevokedFromRow(await readSubjectRow()) : service.revoked(id),
     };
     const assurance: Assurance = sessionProven ? 'aal2' : 'aal1';
     const core = await buildAuthorizationSnapshot(sources, {

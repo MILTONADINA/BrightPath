@@ -77,6 +77,22 @@ export class JobReaperService {
             WHEN j.status = 'dispatching' THEN 'indeterminate'
             ELSE j.effect_state
           END,
+          -- SCALE-4: the same branch that answers 'failed' for an exhausted
+          -- budget stamps the dead-letter state (job_queue_dead_letter_shape).
+          dead_lettered_at = CASE
+            WHEN j.status <> 'dispatching'
+              AND NOT EXISTS (SELECT 1 FROM public.job_schedule_runs r
+                              WHERE r.id = j.schedule_run_id AND r.status = 'cancelled')
+              AND j.attempts + 1 >= j.max_attempts THEN now()
+            ELSE j.dead_lettered_at
+          END,
+          dead_letter_reason = CASE
+            WHEN j.status <> 'dispatching'
+              AND NOT EXISTS (SELECT 1 FROM public.job_schedule_runs r
+                              WHERE r.id = j.schedule_run_id AND r.status = 'cancelled')
+              AND j.attempts + 1 >= j.max_attempts THEN 'MAX_ATTEMPTS_EXHAUSTED'
+            ELSE j.dead_letter_reason
+          END,
           effect_id = COALESCE(j.effect_id, gen_random_uuid()),
           last_error = ${JobReaperService.ORPHAN_ERROR},
           lease_token = NULL,

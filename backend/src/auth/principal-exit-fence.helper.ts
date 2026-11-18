@@ -169,6 +169,7 @@ export async function runExitFence(
           ? await tx.access_grant_revocations.findMany({
               where: { tenant_id: fence.tenant_id, grant_id: { in: live.map((g) => g.id) } },
               select: { grant_id: true },
+              take: live.length, // at most one revocation fact per live grant (unique grant_id)
             })
           : [];
         const remaining = live.length - revoked.length;

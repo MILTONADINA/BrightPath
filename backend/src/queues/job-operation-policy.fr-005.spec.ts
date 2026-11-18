@@ -23,8 +23,8 @@ describe('FR-005 operation-specific retry and reconciliation', () => {
 
   it('FR-005 backoff differs by operation', () => {
     const now = new Date('2026-11-10T00:00:00Z');
-    expect(nextAttemptAt(JOB_OPERATION_POLICIES.email, 3, now).getTime() - now.getTime()).toBe(8000);
-    expect(nextAttemptAt(JOB_OPERATION_POLICIES.sms, 3, now).getTime() - now.getTime()).toBe(5000);
+    expect(nextAttemptAt(JOB_OPERATION_POLICIES.email, 3, now, () => 1).getTime() - now.getTime()).toBe(8000);
+    expect(nextAttemptAt(JOB_OPERATION_POLICIES.sms, 3, now, () => 1).getTime() - now.getTime()).toBe(5000);
   });
 
   it('FR-005 a timeout is indeterminate, never success', () => {

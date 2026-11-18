@@ -1,4 +1,5 @@
 import { QUEUE_NAMES } from './queue.constants';
+import { fullJitterMs, type JitterRandom } from './job-backoff';
 
 /**
  * FR-005: operation-specific retry and reconciliation contract.
@@ -100,8 +101,10 @@ export function nextAttemptAt(
   policy: JobOperationPolicy,
   attempts: number,
   now: Date,
+  random: JitterRandom = Math.random,
 ): Date {
-  return new Date(now.getTime() + policy.backoffMs(attempts));
+  // SCALE-4 (INV-SCALE-003): backoffMs is the ceiling; the delay is full jitter over it.
+  return new Date(now.getTime() + fullJitterMs(policy.backoffMs(attempts), random));
 }
 
 /** Outcome a reconciler reports for one effect id. */

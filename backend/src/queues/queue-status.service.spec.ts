@@ -67,7 +67,8 @@ describe('QueueStatusService', () => {
       .mockResolvedValueOnce(5)
       .mockResolvedValueOnce(2)
       .mockResolvedValueOnce(1)
-      .mockResolvedValueOnce(4);
+      .mockResolvedValueOnce(4)
+      .mockResolvedValueOnce(6); // SCALE-4 dead-lettered count
     findMany.mockResolvedValue(failures);
 
     const module: TestingModule = await Test.createTestingModule({
@@ -101,6 +102,13 @@ describe('QueueStatusService', () => {
           last_error: PUBLIC_QUEUE_FAILURE_MESSAGE,
         }),
       ],
+      deadLettered: 6,
+      recentDeadLetters: [
+        expect.objectContaining({
+          ...failures[0],
+          last_error: PUBLIC_QUEUE_FAILURE_MESSAGE,
+        }),
+      ],
     });
     expect(JSON.stringify(result)).not.toContain('pdf engine down');
   });
@@ -108,7 +116,7 @@ describe('QueueStatusService', () => {
   it('scopes every query by tenant_id when a tenant is given', async () => {
     grant('u1', APP_ROLES.ADMIN, 'tenant-1');
     await service.getStatus({ tenantId: 'tenant-1', userId: 'u1' });
-    expect(count).toHaveBeenCalledTimes(4);
+    expect(count).toHaveBeenCalledTimes(5); // + SCALE-4 dead-letter count
     for (const call of count.mock.calls) {
       expect(call[0].where).toEqual(
         expect.objectContaining({ tenant_id: 'tenant-1' }),
@@ -136,19 +144,29 @@ describe('QueueStatusService', () => {
   it('omits tenant scoping for a platform admin with no tenant (counts only)', async () => {
     grant('u-platform', APP_ROLES.PLATFORM_ADMIN, null);
     const result = await service.getStatus({ userId: 'u-platform' });
-    expect(count).toHaveBeenCalledTimes(4);
+    expect(count).toHaveBeenCalledTimes(5); // + SCALE-4 dead-letter count
     for (const call of count.mock.calls) {
       expect(call[0].where).not.toHaveProperty('tenant_id');
     }
     // No per-job rows or error details from any tenant leave the control plane.
     expect(findMany).not.toHaveBeenCalled();
     expect(result.recentFailures).toEqual([]);
+    expect(result.recentDeadLetters).toEqual([]);
+  });
+
+  it('SCALE-4-dead-letter-listing: dead letters are listed in the caller scope, bounded and newest first', async () => {
+    grant('u1', APP_ROLES.ADMIN, 'tenant-1');
+    await service.getStatus({ tenantId: 'tenant-1', userId: 'u1' }, 10_000);
+    const dead = findMany.mock.calls.find((c) => c[0].where.dead_lettered_at)![0];
+    expect(dead.where).toEqual({ tenant_id: 'tenant-1', dead_lettered_at: { not: null } });
+    expect(dead.take).toBe(100);
+    expect(dead.orderBy).toEqual([{ dead_lettered_at: 'desc' }, { id: 'desc' }]);
   });
 
   it('accepts the super_admin alias as platform admin (role normalization)', async () => {
     grant('u-super', 'super_admin', null);
     await service.getStatus({ userId: 'u-super' });
-    expect(count).toHaveBeenCalledTimes(4);
+    expect(count).toHaveBeenCalledTimes(5); // + SCALE-4 dead-letter count
     for (const call of count.mock.calls) {
       expect(call[0].where).not.toHaveProperty('tenant_id');
     }

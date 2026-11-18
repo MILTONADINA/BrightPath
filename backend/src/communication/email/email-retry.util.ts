@@ -3,6 +3,7 @@ import {
   decideOperationRetry,
   resolveOperationRetryPolicy,
 } from '../../common/resilience/operation-retry-policy.helper';
+import { fullJitterMs, type JitterRandom } from '../../queues/job-backoff';
 
 /**
  * Failure classification + backoff helpers for email sends.
@@ -90,9 +91,13 @@ export function isTransientEmailError(err: unknown): boolean {
   );
 }
 
-/** Exponential backoff (200ms, 400ms, …) before the next attempt. */
-export function emailBackoffDelayMs(attempt: number): number {
-  return 200 * Math.pow(2, attempt - 1);
+/**
+ * Exponential backoff ceiling (200ms, 400ms, …) with full jitter (SCALE-4,
+ * INV-SCALE-003): the delay is drawn uniformly below the ceiling so sends that
+ * failed together do not retry together.
+ */
+export function emailBackoffDelayMs(attempt: number, random: JitterRandom = Math.random): number {
+  return fullJitterMs(200 * Math.pow(2, attempt - 1), random);
 }
 
 export const sleep = (ms: number): Promise<void> =>

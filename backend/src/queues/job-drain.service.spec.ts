@@ -415,6 +415,33 @@ describe('JobDrainService', () => {
     expect(result.failed).toBe(1);
   });
 
+  it('SCALE-4-dead-letter: a job that exhausts max_attempts enters the dead-letter state', async () => {
+    queryRaw.mockResolvedValue([row({ queue: 'report', attempts: 2, max_attempts: 3 })]);
+    report.process.mockRejectedValue(new Error('boom'));
+
+    await service.drain();
+
+    expect(update).toHaveBeenCalledWith({
+      where: { id: 'job-1' },
+      data: expect.objectContaining({
+        status: 'failed',
+        attempts: 3,
+        dead_letter_reason: 'MAX_ATTEMPTS_EXHAUSTED',
+        dead_lettered_at: expect.any(Date),
+      }),
+    });
+  });
+
+  it('SCALE-4-dead-letter: a permanent failure with no retry policy is failed, not dead-lettered', async () => {
+    queryRaw.mockResolvedValue([row({ queue: 'mystery', attempts: 0, max_attempts: 1 })]);
+
+    await service.drain();
+
+    const data = update.mock.calls.find((c) => c[0].data.status === 'failed')![0].data;
+    expect(data.dead_lettered_at).toBeUndefined();
+    expect(data.dead_letter_reason).toBeUndefined();
+  });
+
   describe('backoff per queue', () => {
     const captureRunAfter = async (queue: string): Promise<number> => {
       jest.clearAllMocks();
@@ -426,8 +453,12 @@ describe('JobDrainService', () => {
       const proc =
         queue === 'sms' ? sms : queue === 'report' ? report : importP;
       proc.process.mockRejectedValue(new Error('x'));
+      // SCALE-4: delays are full jitter below the schedule; pin the draw to the
+      // top of the window so this asserts the schedule ceiling itself.
+      const draw = jest.spyOn(Math, 'random').mockReturnValue(0.999999);
       const before = Date.now();
       await service.drain();
+      draw.mockRestore();
       const call = update.mock.calls.find(
         (c) => c[0].data.status === 'pending',
       );

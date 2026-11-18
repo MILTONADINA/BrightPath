@@ -155,6 +155,17 @@ export const ERROR_REGISTRY: readonly ErrorRegistryEntry[] = Object.freeze([
     disclosure: 'opaque',
   }),
   entry({
+    code: ErrorCode.SERVICE_OVERLOADED,
+    status: ERROR_STATUS_MAP[ErrorCode.SERVICE_OVERLOADED],
+    meaning: 'Capacity exhausted before any effect was attempted; honour Retry-After',
+    message_key: 'error.rate_limit.retry_later',
+    details: [],
+    retryability: 'after_retry_after',
+    reconciliation: 'replay_same_intent',
+    client_transition: 'retry_later',
+    disclosure: 'opaque',
+  }),
+  entry({
     code: ErrorCode.APP_VERSION_UNSUPPORTED,
     status: ERROR_STATUS_MAP[ErrorCode.APP_VERSION_UNSUPPORTED],
     meaning: 'The calling app build is below the supported minimum',

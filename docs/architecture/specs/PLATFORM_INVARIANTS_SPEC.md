@@ -96,6 +96,7 @@ for the clause, and the clause cites the test.
 | Structure     | `INV-STRUCT`   | the shape of the codebase itself              |
 | Security      | `INV-SEC`      | secrets, headers, guards                      |
 | Verification  | `INV-VERIFY`   | the integrity of the checks themselves        |
+| Scale         | `INV-SCALE`    | capacity of the shared request path under load |
 
 ---
 
@@ -13421,6 +13422,68 @@ ci-local-gates receipt blocks Tier A.
 **Why:** Feature 11 keeps country, journey and device assumptions falsifiable until a representative cohort supports them. There is no write endpoint for these records. Without a gate, a broken or identifying record, or a proposal labelled enabled, could sit in the tree and be cited as if it had been checked.
 
 **Enforced by:** gate `[82]` of `scripts/ci-local-gates.sh`, which runs the country-profiles evidence-records CLI against `docs/product/country-evidence/` and fails when the runner exits non-zero; the runner's behaviour is proved by `backend/src/common/country-profiles/FR-001.evidence-records.cli.spec.ts`, `backend/src/common/country-profiles/FR-002.evidence-records.cli.spec.ts`, `backend/src/common/country-profiles/FR-003.evidence-records.cli.spec.ts`, `backend/src/common/country-profiles/US-11.1.evidence-records.cli.spec.ts`.
+
+## INV-SCALE — capacity of the shared request path under load
+
+### INV-SCALE-001 — A signed-in request MUST NOT exceed its measured authorization query ceiling, and duplicates MUST be removed only by request-scoped memoisation
+
+**Applies to:** backend global and controller guard chain (`MustChangePasswordGuard`, `MfaPolicyGuard`, `SupabaseStrategy`, `SchoolCapabilityGuard`, `backend/src/auth/request-authorization-snapshot.helper.ts`, `backend/src/auth/role-grants/role-grant.resolver.ts`).
+
+**Normative:** One representative signed-in FIRST_SCHOOL_PORTAL_V1 request MUST issue no more Prisma operations through the guard chain than the measured ceiling pinned in `backend/src/auth/scale-request-query-count.spec.ts`. The same row MUST NOT be read twice in one request. A duplicate MAY be removed only by memoisation whose lifetime is the one request (the request object or one snapshot build); positive authorization state MUST NOT be cached across requests, so a revocation committed between two requests MUST deny the second (OWNER-RELEASE-001 item 5). Lowering the ceiling is expected when a duplicate is removed; raising it requires a recorded measurement and reason.
+
+**Falsified by:** a new per-request read that moves the count above the ceiling; the subject's `public_users` row or `profiles` row read twice in one request; a cross-request cache of grants, snapshots or session liveness that lets a revoked grant authorize the next request.
+
+**Why:** Scaling audit 2026-11-18: the chain read `public_users` twice per request (snapshot `user` and `revoked` sources) and `user_sessions` twice (strategy pre-scope check after the snapshot already answered a superset). Measured 17 → 15 operations per request.
+
+**Enforced by:** `backend/src/auth/scale-request-query-count.spec.ts` (SCALE-1-count, SCALE-1-no-duplicate-row-read, SCALE-1-no-cross-request-cache, SCALE-1-pre-scope-reuse).
+
+### INV-SCALE-002 — A V1 read on a growing table MUST be bounded and index-served, including case-insensitive lookups
+
+**Applies to:** backend list and lookup paths reachable from FIRST_SCHOOL_PORTAL_V1 operations; `supabase/migrations/`.
+
+**Normative:** Every V1 `findMany` MUST carry a top-level `take` that no caller can raise above 100 for a page, or above a structural bound (the size of an input id list) for a set read. A case-insensitive lookup (`mode: 'insensitive'`, i.e. `ILIKE`) on a table that grows with users or terms MUST be served by an index that supports it (a `pg_trgm` GIN index) or rewritten as an indexed prefix/equality match; a full-table scan per request is a defect.
+
+**Falsified by:** a V1 `findMany` without a top-level `take`; a page DTO `limit` whose `@Max` exceeds 100; an `ILIKE` lookup on `public.users.email` or `public.assessments.name` whose plan is a sequential scan after the migrations apply.
+
+**Why:** Scaling audit 2026-11-18 (matrix n44, n61, n62): the unauthenticated recovery request and the invitation setup link matched `users.email ILIKE` with no supporting index, the assessment list searched `name ILIKE %term%` unindexed, and the staff-exit fence read revocation facts without a `take`.
+
+**Enforced by:** `backend/src/grades/scale-trigram-search.pglite.spec.ts` (SCALE-3-trgm and SCALE-3-trgm-baseline, plan assertions over 20 000 synthetic rows) and gate `[5]` of `scripts/ci-local-gates.sh` (top-level `take` on every `findMany`).
+
+### INV-SCALE-003 — A retried job MUST back off with full jitter, and a job that exhausts its retry budget MUST enter a listed dead-letter state
+
+**Applies to:** `backend/src/queues/` (drain, lease reaper, effect reconciler, queue status), `backend/src/communication/email/email-retry.util.ts`, `public.job_queue`.
+
+**Normative:** Every retry delay MUST be drawn uniformly from `[0, ceiling)` where the ceiling is the declared schedule for that attempt (full jitter); a deterministic delay is forbidden because jobs that failed together then retry together. A job whose attempts reach its retry budget (`max_attempts`, narrowed by its operation policy) MUST be stamped `dead_lettered_at` with a closed `dead_letter_reason`, in the same write that marks it `failed`, on every path that can exhaust the budget (drain, lease reaper, effect reconciler); a permanent non-retryable failure, a dispatching (indeterminate) job and a cancelled schedule run MUST NOT be dead-lettered. The database MUST refuse the dead-letter columns on any non-`failed` row or with an open reason. The queue status read MUST list dead letters newest first, at most 100, under the caller's capability-derived tenant/school scope, and never to a control-plane-only caller.
+
+**Falsified by:** two jobs failing at one instant receiving the same retry time from a schedule; an exhausted job left `failed` with `dead_lettered_at` NULL; a dead-letter stamp on a pending, dispatching or cancelled job; a dead-letter listing without the scope predicate or above 100 rows.
+
+**Why:** Scaling audit 2026-11-18 (matrix n94, n107, n108): retry schedules were deterministic (synchronised retry storms against a recovering provider), and a job that exhausted max_attempts was indistinguishable from any other failure and listed nowhere as such.
+
+**Enforced by:** `backend/src/queues/scale-job-backoff-jitter.spec.ts` (SCALE-4-jitter-*), `backend/src/queues/scale-job-dead-letter.pglite.spec.ts` (SCALE-4-dead-letter-reaper and -shape, the reaper's exact SQL over PGlite with migration `20261118151000_scale_job_queue_dead_letter.sql`), `backend/src/queues/job-drain.service.spec.ts` (SCALE-4-dead-letter) and `backend/src/queues/queue-status.service.spec.ts` (SCALE-4-dead-letter-listing).
+
+### INV-SCALE-004 — A saturated database pool MUST shed with 503 and Retry-After, never 500, and never for an effect that may have committed
+
+**Applies to:** `backend/src/common/filters/http-exception.filter.ts`, `backend/src/common/filters/pool-saturation.helper.ts`, `backend/src/common/interceptors/response.interceptor.ts`.
+
+**Normative:** When a request fails because no pooled database connection could be acquired (pg-pool `timeout exceeded when trying to connect`, or Prisma `P2024`), the global exception filter MUST answer `503 SERVICE.OVERLOADED` with a `Retry-After` header derived from the configured acquire window, provided no effect can have committed: the method is safe (GET, HEAD, OPTIONS) or the failure happened before the handler started (guards only read). An unsafe request whose handler had started MUST answer `IDEMPOTENCY.EFFECT.INDETERMINATE` with no `Retry-After`, so the client reconciles instead of resending. Any other server fault keeps its existing answer.
+
+**Falsified by:** a pool acquire timeout answered 500; a shed answer without `Retry-After`; a mutation that failed after its handler started answered 503 or carrying `Retry-After`.
+
+**Why:** Scaling audit 2026-11-18 (matrix n92): pool exhaustion surfaced as an opaque 500, which tells a client neither to back off nor whether its write happened. Measured: through `@prisma/adapter-pg` the condition arrives as pg-pool's plain Error, not a Prisma error.
+
+**Enforced by:** `backend/src/common/filters/scale-pool-saturation.spec.ts` (SCALE-5-*, using the real pg-pool acquire-timeout error) and `backend/src/common/filters/http-exception.filter.spec.ts` (P2024 answers 503 SERVICE.OVERLOADED).
+
+### INV-SCALE-005 — Database pool sizing MUST come from validated configuration and fit the declared connection budget
+
+**Applies to:** `backend/src/prisma/pool-config.helper.ts`, `backend/src/prisma/prisma.service.ts` (self-host target per ADR-009 and serverless).
+
+**Normative:** Pool size, acquire timeout and idle timeout MUST be read from `PG_POOL_MAX`, `PG_POOL_ACQUIRE_TIMEOUT_MS` and `PG_POOL_IDLE_TIMEOUT_MS`, each a whole number within the bounds named in `POOL_BOUNDS`; an absent value takes the named default in `POOL_DEFAULTS`, and an invalid value MUST fail the boot rather than fall back. When the operator declares `PG_MAX_CONNECTIONS`, `PG_POOL_MAX × BACKEND_INSTANCES + PG_RESERVED_CONNECTIONS` MUST NOT exceed it. No pool parameter may be an inline literal at the construction site.
+
+**Falsified by:** a non-integer or out-of-bounds pool setting accepted; a pool that over-subscribes a declared connection budget; a literal pool size or timeout reintroduced in `prisma.service.ts`.
+
+**Why:** Scaling audit 2026-11-18 (matrix n45, n93): the pool was sized by `Number(process.env.PG_POOL_MAX ?? (VERCEL ? 3 : 10))` with literal timeouts, so `PG_POOL_MAX=abc` produced `NaN` and nothing related the pool to Postgres `max_connections` on the self-hosted VM, where GoTrue and storage-api share the same budget.
+
+**Enforced by:** `backend/src/prisma/scale-pool-config.spec.ts` (SCALE-6-*).
 
 ## Enforcement debt
 

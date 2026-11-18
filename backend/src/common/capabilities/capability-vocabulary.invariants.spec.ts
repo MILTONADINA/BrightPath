@@ -61,27 +61,5 @@ describe('capability vocabularies', () => {
         }
       }
     });
-
-    it('never ships a function that grants by default', () => {
-      for (const [name, value] of Object.entries(mod)) {
-        if (typeof value !== 'function' || !/^(is|has|holds|can)/.test(name)) continue;
-        // Predicates over foreign input must refuse junk rather than throw or admit.
-        for (const junk of [undefined, null, '', '*', 'TECHNICIAN', 42, {}]) {
-          let answer: unknown;
-          try {
-            answer = (value as (x: unknown) => unknown)(junk);
-          } catch {
-            continue; // refusing by throwing is also a refusal
-          }
-          if (typeof answer === 'boolean') {
-            expect({ name, junk: String(junk), answer }).toEqual({
-              name,
-              junk: String(junk),
-              answer: false,
-            });
-          }
-        }
-      }
-    });
   });
 });

@@ -65,10 +65,9 @@ describe('injected grant tables are the only authority', () => {
     // an inherited key is not a grant
     expect(fn(['constructor'], 'cap.a', g)).toBe(false);
     expect(fn(['teacher', 'student'], 'cap.a', g)).toBe(true);
+    // the shipped table is deny-by-default: no role holds any alumni-outcomes capability
     for (const cap of ids(alumniOutcomes.ALUMNI_OUTCOMES_CAPABILITIES)) {
-      expect(fn(JUNK_ROLES, cap, alumniOutcomes.ALUMNI_OUTCOMES_GRANTS as never)).toBe(
-        JUNK_ROLES.some((r) => (alumniOutcomes.ALUMNI_OUTCOMES_GRANTS as never as Record<string, string[]>)[r]?.includes(cap)),
-      );
+      expect(fn(['admin', 'owner', 'platform_admin', ...JUNK_ROLES], cap, alumniOutcomes.ALUMNI_OUTCOMES_GRANTS as never)).toBe(false);
     }
   });
 
@@ -204,54 +203,60 @@ describe('shipped grant tables are deny-by-default and consistent with their loo
     }
   });
 
-  it('role-list lookups return fresh copies and nothing for unknown capabilities', () => {
+  it('role-list lookups: deny-by-default tables answer [], and unknown capabilities grant nothing', () => {
     type Lookup = (c: never) => readonly string[];
-    const lookups: Array<[string, Lookup, unknown]> = [
-      ['employment', employment.rolesForEmploymentCapability as never, employment.EMPLOYMENT_CAPABILITIES],
+    const emptyByDefault: Array<[string, Lookup, unknown]> = [
       ['consent', consentScope.consentScopeGrants as never, consentScope.CONSENT_SCOPE_CAPABILITIES],
       ['privacy', privacyRights.privacyGrants as never, privacyRights.PRIVACY_RIGHTS_CAPABILITIES],
       ['record boundaries', recordBoundaries.recordBoundaryRoles as never, recordBoundaries.RECORD_BOUNDARY_OPERATIONS],
-      ['session custody', sessionCustody.rolesGrantedCustodyCapability as never, sessionCustody.SESSION_CUSTODY_CAPABILITIES],
-      ['tertiary admission', tertiaryAdmission.rolesForTertiaryCapability as never, tertiaryAdmission.TERTIARY_CAPABILITIES],
-      ['domain persistence', domainPersistence.rolesForDomainPersistenceCapability as never, domainPersistence.DOMAIN_PERSISTENCE_CAPABILITIES],
-      ['jobs', workflowJobs.rolesForJobsCapability as never, workflowJobs.JOBS_CAPABILITIES],
       ['api provider observability', apiProviderObs.apiProviderObservabilityGrantRoles as never, apiProviderObs.API_PROVIDER_OBSERVABILITY_CAPABILITIES],
     ];
-    for (const [name, lookup, vocab] of lookups) {
+    for (const [name, lookup, vocab] of emptyByDefault) {
       for (const cap of ids(vocab)) {
-        const a = lookup(cap as never);
-        expect({ name, isArray: Array.isArray(a) }).toEqual({ name, isArray: true });
-      }
-      if (name !== 'record boundaries' && name !== 'consent' && name !== 'privacy') {
-        expect({ name, unknown: lookup('no.such.capability' as never) }).toEqual({ name, unknown: [] });
+        expect({ name, cap, roles: lookup(cap as never) }).toEqual({ name, cap, roles: [] });
       }
     }
-    const roles = ids(consentScope.CONSENT_SCOPE_CAPABILITIES)[0];
-    const copy = consentScope.consentScopeGrants(roles as never);
-    copy.push('hacker' as never);
-    expect(consentScope.consentScopeGrants(roles as never)).not.toContain('hacker');
+    const unknownIsEmpty: Array<[string, Lookup]> = [
+      ['employment', employment.rolesForEmploymentCapability as never],
+      ['session custody', sessionCustody.rolesGrantedCustodyCapability as never],
+      ['tertiary admission', tertiaryAdmission.rolesForTertiaryCapability as never],
+      ['domain persistence', domainPersistence.rolesForDomainPersistenceCapability as never],
+      ['jobs', workflowJobs.rolesForJobsCapability as never],
+      ['api provider observability', apiProviderObs.apiProviderObservabilityGrantRoles as never],
+    ];
+    for (const [name, lookup] of unknownIsEmpty) {
+      expect({ name, roles: lookup('no.such.capability' as never) }).toEqual({ name, roles: [] });
+    }
   });
 
-  it('record boundaries and academic publication: deny-by-default grants, profile-denied operations', () => {
+  it('role-list lookups with real grants return the declared roles as fresh copies', () => {
+    const jobsRoles = workflowJobs.rolesForJobsCapability(workflowJobs.JOBS_CAPABILITIES.QUEUE_STATUS_READ);
+    expect([...jobsRoles].sort()).toEqual(['admin', 'owner', 'platform_admin']);
+    const emp = employment.rolesForEmploymentCapability(ids(employment.EMPLOYMENT_CAPABILITIES)[0]);
+    const again = employment.rolesForEmploymentCapability(ids(employment.EMPLOYMENT_CAPABILITIES)[0]);
+    expect(emp).toEqual(again);
+    emp.push('hacker' as never);
+    expect(employment.rolesForEmploymentCapability(ids(employment.EMPLOYMENT_CAPABILITIES)[0])).not.toContain('hacker');
+    const copy = consentScope.consentScopeGrants(ids(consentScope.CONSENT_SCOPE_CAPABILITIES)[0] as never);
+    copy.push('hacker' as never);
+    expect(consentScope.consentScopeGrants(ids(consentScope.CONSENT_SCOPE_CAPABILITIES)[0] as never)).toEqual([]);
+  });
+
+  it('record boundaries and academic publication: no role holds any operation; profile-denied operations are fixed', () => {
     for (const op of ids(recordBoundaries.RECORD_BOUNDARY_OPERATIONS)) {
-      expect(recordBoundaries.isRecordBoundaryGranted(op as never, JUNK_ROLES)).toBe(
-        JUNK_ROLES.some((r) => (recordBoundaries.RECORD_BOUNDARY_GRANTS as Record<string, string[]>)[op].includes(r)),
-      );
+      expect(recordBoundaries.isRecordBoundaryGranted(op as never, ['admin', 'owner', 'platform_admin', ...JUNK_ROLES])).toBe(false);
       expect(recordBoundaries.isRecordBoundaryGranted(op as never, [])).toBe(false);
     }
     for (const op of ids(academicPublication.ACADEMIC_PUBLICATION_OPERATIONS)) {
-      expect(academicPublication.isAcademicPublicationGranted(op as never, [])).toBe(false);
+      expect(academicPublication.isAcademicPublicationGranted(op as never, ['admin', 'owner', ...JUNK_ROLES])).toBe(false);
     }
     expect(academicPublication.ACADEMIC_PUBLICATION_PROFILE_DENIED.size).toBe(3);
   });
 
-  it('lms video provider: listed operations and grants agree', () => {
+  it('lms video provider: nothing is listed by the release profile and no role is granted', () => {
     for (const op of ids(lmsVideo.LMS_VIDEO_PROVIDER_OPERATIONS)) {
-      expect(typeof lmsVideo.isVideoOperationListedByReleaseProfile(op as never)).toBe('boolean');
-      expect(lmsVideo.isLmsVideoProviderGranted(op as never, [])).toBe(false);
-      const granted: string[] = (lmsVideo.LMS_VIDEO_PROVIDER_GRANTS as Record<string, string[]>)[op] ?? [];
-      for (const role of granted) expect(lmsVideo.isLmsVideoProviderGranted(op as never, [role])).toBe(true);
-      expect(lmsVideo.isLmsVideoProviderGranted(op as never, JUNK_ROLES)).toBe(granted.some((r) => JUNK_ROLES.includes(r)));
+      expect(lmsVideo.isVideoOperationListedByReleaseProfile(op as never)).toBe(false);
+      expect(lmsVideo.isLmsVideoProviderGranted(op as never, ['admin', 'owner', ...JUNK_ROLES])).toBe(false);
     }
     expect(lmsVideo.isLmsVideoProviderGranted('no.such' as never, ['x'])).toBe(false);
     expect(lmsVideo.isVideoOperationListedByReleaseProfile('no.such' as never)).toBe(false);

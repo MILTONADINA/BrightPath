@@ -111,6 +111,12 @@ function prismaWith(opts: {
           opts.school === undefined ? { id: ORG_ID } : opts.school,
         ),
     },
+    // AUTHFIELD-CONDUCT-001: the caller manages discipline at ORG_ID.
+    user_roles: {
+      findMany: jest
+        .fn()
+        .mockResolvedValue([{ role: 'principal', organization_id: ORG_ID }]),
+    },
     conduct_policy_versions: {
       findFirst: jest
         .fn()

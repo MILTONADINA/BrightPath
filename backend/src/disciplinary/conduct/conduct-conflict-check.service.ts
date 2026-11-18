@@ -4,7 +4,12 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import {
+  resolveActorCapabilityOrganizationScope,
+  scopeCoversOrganization,
+} from '../../common/organization-scope.helper';
 import { PrismaService } from '../../prisma/prisma.service';
+import { DISCIPLINE_MANAGE_ROLES } from '../disciplinary-access';
 import { RecordConflictCheckDto } from '../dto/conduct-conflict-check.dto';
 
 const CONFLICT_CHECK_REUSED_MESSAGE =
@@ -42,6 +47,17 @@ export class ConductConflictCheckService {
       select: { organization_id: true },
     });
     if (!student?.organization_id)
+      throw new NotFoundException('Case not found');
+    // AUTHFIELD-CONDUCT-002: the case's school must be one the caller manages
+    // discipline in (ADR-006). The latest check clears or blocks an assignment,
+    // so a check written on school-A authority must never govern a school-B case.
+    const scope = await resolveActorCapabilityOrganizationScope(
+      this.prisma,
+      tenantId,
+      actorId,
+      DISCIPLINE_MANAGE_ROLES,
+    );
+    if (!scopeCoversOrganization(scope, student.organization_id))
       throw new NotFoundException('Case not found');
     const person = await this.prisma.profiles.findFirst({
       where: {

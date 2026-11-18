@@ -40,8 +40,17 @@ function prismaWith(opts: {
   incident?: object | null;
   person?: object | null;
   replay?: object | null;
+  roles?: Array<{ role: string; organization_id: string | null }>;
 }) {
   const prisma = {
+    // AUTHFIELD-CONDUCT-002: by default the checker manages discipline at ORG.
+    user_roles: {
+      findMany: jest
+        .fn()
+        .mockResolvedValue(
+          opts.roles ?? [{ role: 'principal', organization_id: ORG }],
+        ),
+    },
     behavior_incidents: {
       findFirst: jest
         .fn()
@@ -185,6 +194,34 @@ describe('FR-009 / FR-013 conduct conflict register (route level)', () => {
         requestFor(TENANT, CHECKER),
       ),
     ).rejects.toThrow(ConflictException);
+    expect(prisma.conduct_conflict_checks.create).not.toHaveBeenCalled();
+  });
+  it('AUTHFIELD-CONDUCT-002: a discipline manager of another school cannot record a check on this school case (404, no write)', async () => {
+    // The checker manages discipline at org-2 only; the case belongs to org-1.
+    const prisma = prismaWith({
+      roles: [{ role: 'principal', organization_id: 'org-2' }],
+    });
+    const controller = await build(prisma);
+
+    await expect(
+      controller.record(bodyFor() as never, requestFor(TENANT, CHECKER)),
+    ).rejects.toThrow(NotFoundException);
+    expect(prisma.conduct_conflict_checks.create).not.toHaveBeenCalled();
+    expect(prisma.profiles.findFirst).not.toHaveBeenCalled();
+  });
+
+  it('AUTHFIELD-CONDUCT-002: a non-discipline role at the case school does not authorize a check', async () => {
+    const prisma = prismaWith({
+      roles: [
+        { role: 'principal', organization_id: 'org-2' },
+        { role: 'teacher', organization_id: ORG },
+      ],
+    });
+    const controller = await build(prisma);
+
+    await expect(
+      controller.record(bodyFor() as never, requestFor(TENANT, CHECKER)),
+    ).rejects.toThrow(NotFoundException);
     expect(prisma.conduct_conflict_checks.create).not.toHaveBeenCalled();
   });
 });

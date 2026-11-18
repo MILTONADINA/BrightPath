@@ -1,3 +1,11 @@
+// These rows isolate the FR-014 / AC-010 / AC-011 / FR-013 preconditions, so the
+// ADR-007 subordination term (INV-AUTHZ-028) is held accepted here; it is proved
+// on its own in release-control-adr007-subordination.spec.ts.
+jest.mock('./release-control-runtime.helper', () => ({
+  ...jest.requireActual('./release-control-runtime.helper'),
+  PRODUCTION_ADMISSION_ACCEPTED: true,
+}));
+
 import { TcbState } from '../common/release-tcb.helper';
 import { RehearsalRecord, TYPED_OFFLINE_SIGNALS } from '../common/release-global-ac.helper';
 import {

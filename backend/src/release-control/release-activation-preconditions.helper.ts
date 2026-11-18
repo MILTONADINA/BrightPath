@@ -9,6 +9,7 @@ import {
   signalDefects,
 } from '../common/release-global-ac.helper';
 import { TcbState, availableControlActions } from '../common/release-tcb.helper';
+import { PRODUCTION_ADMISSION_ACCEPTED } from './release-control-runtime.helper';
 
 /**
  * Feature 39 FR-014 / FR-013 activation preconditions, evaluated by
@@ -20,6 +21,9 @@ import { TcbState, availableControlActions } from '../common/release-tcb.helper'
  * 2. AC-010 (APPLIES): mixed-version coexistence, rollback and feature-disable
  *    must each be rehearsed and passed against a named topology.
  * 3. AC-011 (APPLIES): every signal names owner, threshold and runbook.
+ * 0. INV-AUTHZ-028: feature 39 is subordinate to ADR-007. Without the accepted
+ *    ADR-007 production admission (owner receipts, signed boot policy) no
+ *    activation commits, whatever the local key/quorum/precondition checks say.
  * 4. FR-013: under any TCB fault new activation fails closed, while the
  *    emergency disable (pre-admitted local policy) and reconciliation of
  *    already-initiated effects stay available.
@@ -35,6 +39,7 @@ export const TYPED_OFFLINE_BOUND_ROWS: readonly string[] = Object.keys(TYPED_OFF
 export const ADMITTED_REHEARSAL_RECORDS: readonly RehearsalRecord[] = [];
 
 export type ActivationPreconditionReason =
+  | 'ADR007_ADMISSION_NOT_ACCEPTED'
   | 'GLOBAL_AC_PENDING'
   | 'UNKNOWN_ROW'
   | 'REHEARSAL_MISSING'
@@ -65,6 +70,8 @@ export function evaluateActivationPreconditions(input: {
   signals?: readonly ReleaseSignal[];
 }): ActivationPreconditionVerdict {
   const refusals: ActivationPreconditionRefusal[] = [];
+  // Read at call time (never cached): the single ADR-007 acceptance seam.
+  if (!(PRODUCTION_ADMISSION_ACCEPTED as boolean)) refusals.push({ reason: 'ADR007_ADMISSION_NOT_ACCEPTED' });
   for (const rowId of input.rows ?? TYPED_OFFLINE_BOUND_ROWS) {
     const blockers = rowActivationBlockers(rowId);
     if (blockers === 'UNKNOWN_ROW') refusals.push({ reason: 'UNKNOWN_ROW', row_id: rowId });

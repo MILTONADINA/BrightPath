@@ -3472,6 +3472,14 @@ business effect around that boundary; existing-user Auth ceremonies may remain
 available. The backend `service_role` and a backend-issued exact, short-lived
 Storage byte capability are not browser data-plane grants.
 
+A feature-level release-control path (feature 39 `release_control_state`,
+`release_profile_manifests`, `release_admission_receipts`) is subordinate to the
+ADR-007 authority and MUST NOT expand it: its activation and rollback MUST refuse
+to commit, and record a DENIED receipt, while the ADR-007 production-admission term
+is not accepted, independently of its own boot-policy, key, quorum and precondition
+checks; its request-time reads may only deny (emergency disable, catalogue
+admission) and never substitute for the ADR-007 `ReleaseAdmissionGuard` decision.
+
 An owner signature cannot replace technical evidence, and technical tests
 cannot approve a production profile. Code convergence may truthfully end as
 `FIXED_NOT_LIVE` while an owner decision is pending, but `RELEASE-READY`,
@@ -3510,7 +3518,9 @@ contained.
 **Enforced by:** first-global-guard registration, environment/adversarial,
 exact two-method probe allowlist, and release-down detailed-readiness mutation
 coverage in `backend/src/app.module.spec.ts`,
-`backend/src/common/guards/release-admission.guard.spec.ts`, and
+`backend/src/common/guards/release-admission.guard.spec.ts`,
+`backend/src/release-control/release-control-adr007-subordination.spec.ts` (feature 39
+forced fully open still cannot activate or admit traffic without ADR-007 admission), and
 `backend/src/common/health.controller.spec.ts`; non-HTTP production-startup
 provider mutation containment in `backend/src/search/search.service.spec.ts`;
 outermost hosted-Edge denial and zero-delegate behavior in

@@ -173,3 +173,56 @@ describe('FR-008 separately authorized transitions', () => {
     });
   });
 });
+
+describe('FR-008 concurrent transitions have exactly one winner', () => {
+  function raced(row: Record<string, unknown>, scanner: unknown = null) {
+    const prisma: any = {
+      file_records: {
+        findFirst: jest.fn().mockResolvedValue(row),
+        updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+      },
+    };
+    return {
+      prisma,
+      service: new FileLifecycleService(prisma, { getClient: jest.fn() } as any, scanner as any),
+    };
+  }
+  const base = { id: 'f1', path: 'p', confirmed_hash: sha256Hex(GOOD), confirmed_version: 'e' };
+
+  it('reject loses the race: FILE_NOT_USABLE changed_elsewhere, conditioned on the read state', async () => {
+    const { service, prisma } = raced({ ...base, lifecycle_state: 'QUARANTINED' });
+    await expect(service.reject('t1', 'f1', 'admin')).rejects.toMatchObject({
+      code: ErrorCode.FILE_NOT_USABLE,
+      details: { reason: 'changed_elsewhere' },
+    });
+    expect(prisma.file_records.updateMany.mock.calls[0][0].where).toMatchObject({
+      tenant_id: 't1',
+      lifecycle_state: 'QUARANTINED',
+    });
+  });
+
+  it('attach loses the race when the file stops being USABLE between read and write', async () => {
+    const { service } = raced({ ...base, lifecycle_state: 'USABLE' });
+    await expect(service.attach('t1', 'f1', 'student', 's1')).rejects.toMatchObject({
+      code: ErrorCode.FILE_NOT_USABLE,
+    });
+  });
+
+  it('reject refuses a file that is not QUARANTINED', async () => {
+    const { service, prisma } = raced({ ...base, lifecycle_state: 'USABLE' });
+    await expect(service.reject('t1', 'f1', 'admin')).rejects.toMatchObject({
+      code: ErrorCode.FILE_NOT_USABLE,
+    });
+    expect(prisma.file_records.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('promote refuses to scan a quarantined file that has no confirmed hash', async () => {
+    const scanner = { policy_version: 'p', scan: jest.fn() };
+    const { service } = raced({ ...base, confirmed_hash: null, lifecycle_state: 'QUARANTINED' }, scanner);
+    await expect(service.promote('t1', 'f1', 'admin')).rejects.toMatchObject({
+      code: ErrorCode.FILE_NOT_USABLE,
+      details: { reason: 'hash_missing' },
+    });
+    expect(scanner.scan).not.toHaveBeenCalled();
+  });
+});

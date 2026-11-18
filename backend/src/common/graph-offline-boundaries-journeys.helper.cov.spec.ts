@@ -41,4 +41,57 @@ describe('offline boundary journey gaps', () => {
     expect(isSignedPrivateUrl('https://cdn.example/a?name=plain')).toBe(false);
     expect(isSignedPrivateUrl('https://cdn.example/storage/v1/object/sign/bucket/file')).toBe(true);
   });
+
+  it('reports every missing declaration, duplicate id and shared or signed resource', () => {
+    const violations = pwaPartitionViolations([
+      {
+        journeyId: '',
+        stores: [],
+        projectionTypes: ['p'],
+        intentTypes: [],
+        retentionRule: '',
+        purgeRule: '',
+        cacheResources: ['/a?token=idem-test-1'],
+      },
+      {
+        journeyId: 'j-1',
+        stores: ['s1'],
+        projectionTypes: ['p'],
+        intentTypes: [],
+        retentionRule: 'keep',
+        purgeRule: 'drop',
+        cacheResources: ['/a'],
+      },
+      {
+        journeyId: 'j-2',
+        stores: ['s'],
+        projectionTypes: ['p'],
+        intentTypes: [],
+        retentionRule: 'keep',
+        purgeRule: 'drop',
+        cacheResources: ['/a'],
+      },
+      {
+        journeyId: 'j-2',
+        stores: ['s'],
+        projectionTypes: ['p'],
+        intentTypes: [],
+        retentionRule: 'keep',
+        purgeRule: 'drop',
+        cacheResources: [],
+      },
+    ]);
+    expect(violations).toEqual(
+      expect.arrayContaining([
+        'journey_id_missing',
+        'stores_missing:',
+        'retention_missing:',
+        'purge_missing:',
+        'signed_url_declared:',
+        'resource_shared:/a',
+        'journey_duplicated:j-2',
+      ]),
+    );
+    expect(violations).not.toContain('store_shared:s');
+  });
 });

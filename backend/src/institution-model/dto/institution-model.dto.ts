@@ -18,8 +18,8 @@ import {
   SOURCE_CLASSES,
 } from '../../common/graph-institution-model-policy-helper';
 
-const PROMOTION_STATUSES = ['implemented', 'approved'] as const;
-const DELIVERY_MODES = ['provider', 'manual_receipt'] as const;
+export const PROMOTION_STATUSES = ['implemented', 'approved'] as const;
+export const DELIVERY_MODES = ['provider', 'manual_receipt'] as const;
 
 /** Every write names the school it acts for; the service re-checks it. */
 export class SchoolScopedDto {

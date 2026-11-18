@@ -31,12 +31,20 @@ import { ProviderDataExchangeReceiptService } from './provider-data-exchange-rec
 import { ProviderDataExchangeRecipientService } from './provider-data-exchange-recipient.service';
 import { ProviderDataExchangeSubmissionService } from './provider-data-exchange-submission.service';
 import {
-  ApiCreateExportSnapshot,
-  ApiGetSubmission,
-  ApiRecordReceipt,
-  ApiRegisterRecipient,
-  ApiSubmitExchange,
+  ApiCreateExportSnapshotCreated,
+  ApiGetSubmissionOk,
+  ApiRecordReceiptCreated,
+  ApiRegisterRecipientCreated,
+  ApiSubmitExchangeCreated,
 } from './provider-data-exchange.swagger';
+import {
+  ProviderDataExchangeExportSnapshotViewDto as SnapshotView,
+  ProviderDataExchangeRecipientViewDto as RecipientView,
+} from './dto/provider-data-exchange-list.dto';
+import {
+  ProviderDataExchangeReceiptViewDto as ReceiptView,
+  ProviderDataExchangeSubmissionDetailDto as SubmissionDetail,
+} from './dto/provider-data-exchange-response.dto';
 
 const roles = (req: AuthenticatedRequest): string[] =>
   req.authorizedRoles ?? req.userRoles ?? [];
@@ -67,11 +75,11 @@ export class ProviderDataExchangeController {
   ) {}
 
   @Post('recipients')
-  @ApiRegisterRecipient()
+  @ApiRegisterRecipientCreated()
   registerRecipient(
     @Req() req: AuthenticatedRequest,
     @Body() dto: ProviderDataExchangeRegisterRecipientDto,
-  ) {
+  ): Promise<RecipientView> {
     return this.recipients.register(
       requestActorId(req),
       requestTenantId(req),
@@ -81,11 +89,11 @@ export class ProviderDataExchangeController {
   }
 
   @Post('submissions')
-  @ApiSubmitExchange()
+  @ApiSubmitExchangeCreated()
   submit(
     @Req() req: AuthenticatedRequest,
     @Body() dto: ProviderDataExchangeSubmitDto,
-  ) {
+  ): Promise<SubmissionDetail> {
     return this.submissions.submit(
       requestActorId(req),
       requestTenantId(req),
@@ -95,11 +103,11 @@ export class ProviderDataExchangeController {
   }
 
   @Get('submissions/:id')
-  @ApiGetSubmission()
+  @ApiGetSubmissionOk()
   getSubmission(
     @Req() req: AuthenticatedRequest,
     @Param('id', ParseUUIDPipe) id: string,
-  ) {
+  ): Promise<SubmissionDetail> {
     return this.submissions.get(
       requestActorId(req),
       requestTenantId(req),
@@ -109,12 +117,12 @@ export class ProviderDataExchangeController {
   }
 
   @Post('submissions/:id/receipts')
-  @ApiRecordReceipt()
+  @ApiRecordReceiptCreated()
   recordReceipt(
     @Req() req: AuthenticatedRequest,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: ProviderDataExchangeRecordReceiptDto,
-  ) {
+  ): Promise<ReceiptView> {
     return this.receipts.record(
       requestActorId(req),
       requestTenantId(req),
@@ -125,11 +133,11 @@ export class ProviderDataExchangeController {
   }
 
   @Post('export-snapshots')
-  @ApiCreateExportSnapshot()
+  @ApiCreateExportSnapshotCreated()
   createExportSnapshot(
     @Req() req: AuthenticatedRequest,
     @Body() dto: ProviderDataExchangeCreateExportSnapshotDto,
-  ) {
+  ): Promise<SnapshotView> {
     return this.exports.createSnapshot(
       requestActorId(req),
       requestTenantId(req),

@@ -26,8 +26,8 @@ import {
   InstitutionModelAppointmentRecordDto,
 } from './dto/university-appointments.dto';
 import {
-  TertiaryMutationDocs,
-  TertiaryReadDocs,
+  ApiTertiaryMutationSuccess,
+  ApiTertiaryReadOk,
   requireTertiaryIdempotencyKey,
 } from './university-tertiary-http.helper';
 import { TERTIARY_APPOINTMENT_ROLES } from './university-tertiary-roles';
@@ -46,7 +46,7 @@ export class UniversityAppointmentsController {
     summary:
       'Record an effective-dated office appointment bound to a current published unit and a valid staff assignment; creates no grant',
   })
-  @TertiaryMutationDocs(
+  @ApiTertiaryMutationSuccess(
     InstitutionModelAppointmentDto,
     'The appointment fact (a retry returns the same fact)',
     409,
@@ -56,7 +56,7 @@ export class UniversityAppointmentsController {
     @Req() req: RoleScopedRequest,
     @Headers('idempotency-key') key: string | undefined,
     @Body() dto: InstitutionModelAppointmentRecordDto,
-  ) {
+  ): Promise<InstitutionModelAppointmentDto> {
     requireTertiaryIdempotencyKey(key);
     return this.appointments.record(universityAuthorizationContext(req), dto);
   }
@@ -69,7 +69,7 @@ export class UniversityAppointmentsController {
     summary:
       'End an office appointment; office-dependent actions deny from the next request',
   })
-  @TertiaryMutationDocs(
+  @ApiTertiaryMutationSuccess(
     InstitutionModelAppointmentDto,
     'The ended appointment',
     409,
@@ -79,7 +79,7 @@ export class UniversityAppointmentsController {
     @Headers('idempotency-key') key: string | undefined,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: InstitutionModelAppointmentEndDto,
-  ) {
+  ): Promise<InstitutionModelAppointmentDto> {
     requireTertiaryIdempotencyKey(key);
     return this.appointments.end(universityAuthorizationContext(req), id, dto);
   }
@@ -89,11 +89,11 @@ export class UniversityAppointmentsController {
   @ApiOperation({
     summary: 'Appointment history for one school (keyset, limit <= 100)',
   })
-  @TertiaryReadDocs(InstitutionModelAppointmentPageDto, 'Appointment page')
+  @ApiTertiaryReadOk(InstitutionModelAppointmentPageDto, 'Appointment page')
   list(
     @Req() req: RoleScopedRequest,
     @Query() query: InstitutionModelAppointmentListQueryDto,
-  ) {
+  ): Promise<InstitutionModelAppointmentPageDto> {
     return this.appointments.list(universityAuthorizationContext(req), query);
   }
 }

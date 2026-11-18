@@ -40,7 +40,7 @@ function errorResponses(statuses: ErrorStatus[]) {
 }
 
 /** Mutation route: Idempotency-Key header, 200/201 response and error statuses. */
-export function TertiaryMutationDocs(
+export function ApiTertiaryMutationSuccess(
   type: new (...args: never[]) => unknown,
   description: string,
   ...statuses: ErrorStatus[]
@@ -60,7 +60,7 @@ export function TertiaryMutationDocs(
 }
 
 /** Read route: 200 response type and error statuses. */
-export function TertiaryReadDocs(
+export function ApiTertiaryReadOk(
   type: new (...args: never[]) => unknown,
   description: string,
   ...statuses: ErrorStatus[]

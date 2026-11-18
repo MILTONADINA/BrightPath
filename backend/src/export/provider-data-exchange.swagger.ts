@@ -6,9 +6,18 @@ import {
   ApiResponse,
 } from '@nestjs/swagger';
 
+import {
+  ProviderDataExchangeExportSnapshotViewDto,
+  ProviderDataExchangeRecipientViewDto,
+} from './dto/provider-data-exchange-list.dto';
+import {
+  ProviderDataExchangeReceiptViewDto,
+  ProviderDataExchangeSubmissionDetailDto,
+} from './dto/provider-data-exchange-response.dto';
+
 const IDEMPOTENCY = 'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST';
 
-export const ApiRegisterRecipient = () =>
+export const ApiRegisterRecipientCreated = () =>
   applyDecorators(
     ApiOperation({
       summary:
@@ -16,6 +25,7 @@ export const ApiRegisterRecipient = () =>
     }),
     ApiResponse({
       status: 201,
+      type: ProviderDataExchangeRecipientViewDto,
       description: 'Recipient registered (or replayed)',
     }),
     ApiResponse({
@@ -28,7 +38,7 @@ export const ApiRegisterRecipient = () =>
     }),
   );
 
-export const ApiSubmitExchange = () =>
+export const ApiSubmitExchangeCreated = () =>
   applyDecorators(
     ApiOperation({
       summary:
@@ -36,6 +46,7 @@ export const ApiSubmitExchange = () =>
     }),
     ApiResponse({
       status: 201,
+      type: ProviderDataExchangeSubmissionDetailDto,
       description:
         'Submission pending transmission (or replayed); never reported as submitted here',
     }),
@@ -50,13 +61,14 @@ export const ApiSubmitExchange = () =>
     }),
   );
 
-export const ApiGetSubmission = () =>
+export const ApiGetSubmissionOk = () =>
   applyDecorators(
     ApiOperation({
       summary: 'Submission with its receipt chain and typed corrections',
     }),
     ApiResponse({
       status: 200,
+      type: ProviderDataExchangeSubmissionDetailDto,
       description: 'Submission and up to 100 receipts',
     }),
     ApiNotFoundResponse({
@@ -65,13 +77,17 @@ export const ApiGetSubmission = () =>
     }),
   );
 
-export const ApiRecordReceipt = () =>
+export const ApiRecordReceiptCreated = () =>
   applyDecorators(
     ApiOperation({
       summary:
         'Append a typed regulator receipt to a transmitted submission (append-only)',
     }),
-    ApiResponse({ status: 201, description: 'Receipt appended (or replayed)' }),
+    ApiResponse({
+      status: 201,
+      type: ProviderDataExchangeReceiptViewDto,
+      description: 'Receipt appended (or replayed)',
+    }),
     ApiResponse({
       status: 409,
       description: `EXCHANGE_SUBMISSION_NOT_SENT or ${IDEMPOTENCY}`,
@@ -79,7 +95,7 @@ export const ApiRecordReceipt = () =>
     ApiNotFoundResponse({ description: 'EXCHANGE_SUBMISSION_NOT_FOUND' }),
   );
 
-export const ApiCreateExportSnapshot = () =>
+export const ApiCreateExportSnapshotCreated = () =>
   applyDecorators(
     ApiOperation({
       summary:
@@ -87,6 +103,7 @@ export const ApiCreateExportSnapshot = () =>
     }),
     ApiResponse({
       status: 201,
+      type: ProviderDataExchangeExportSnapshotViewDto,
       description: 'Snapshot created (or replayed) with completeness metadata',
     }),
     ApiResponse({

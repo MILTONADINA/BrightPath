@@ -11,12 +11,17 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import { RolesGuard } from '../auth/roles.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { requestActorId, requestTenantId } from '../common/request-identity';
-import { ProviderDataExchangeListQueryDto } from './dto/provider-data-exchange-list.dto';
+import {
+  ProviderDataExchangeExportSnapshotPageDto,
+  ProviderDataExchangeListQueryDto,
+  ProviderDataExchangeRecipientPageDto,
+  ProviderDataExchangeSubmissionPageDto,
+} from './dto/provider-data-exchange-list.dto';
 import { ProviderDataExchangeListService } from './provider-data-exchange-list.service';
 import {
-  ApiListExportSnapshots,
-  ApiListRecipients,
-  ApiListSubmissions,
+  ApiListExportSnapshotsOk,
+  ApiListRecipientsOk,
+  ApiListSubmissionsOk,
 } from './provider-data-exchange-import.swagger';
 
 const roles = (req: AuthenticatedRequest): string[] =>
@@ -30,7 +35,9 @@ const roles = (req: AuthenticatedRequest): string[] =>
 @ApiBearerAuth('supabase-jwt')
 @Throttle({ medium: { limit: 10, ttl: 60_000 } })
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
-@ApiForbiddenResponse({ description: 'Missing capability (CAPABILITY_REQUIRED)' })
+@ApiForbiddenResponse({
+  description: 'Missing capability (CAPABILITY_REQUIRED)',
+})
 @Controller('exchange')
 @UseGuards(SupabaseGuard, RolesGuard)
 @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
@@ -38,11 +45,11 @@ export class ProviderDataExchangeListController {
   constructor(private readonly lists: ProviderDataExchangeListService) {}
 
   @Get('recipients')
-  @ApiListRecipients()
+  @ApiListRecipientsOk()
   recipients(
     @Req() req: AuthenticatedRequest,
     @Query() query: ProviderDataExchangeListQueryDto,
-  ) {
+  ): Promise<ProviderDataExchangeRecipientPageDto> {
     return this.lists.recipients(
       requestActorId(req),
       requestTenantId(req),
@@ -52,11 +59,11 @@ export class ProviderDataExchangeListController {
   }
 
   @Get('submissions')
-  @ApiListSubmissions()
+  @ApiListSubmissionsOk()
   submissions(
     @Req() req: AuthenticatedRequest,
     @Query() query: ProviderDataExchangeListQueryDto,
-  ) {
+  ): Promise<ProviderDataExchangeSubmissionPageDto> {
     return this.lists.submissions(
       requestActorId(req),
       requestTenantId(req),
@@ -66,11 +73,11 @@ export class ProviderDataExchangeListController {
   }
 
   @Get('export-snapshots')
-  @ApiListExportSnapshots()
+  @ApiListExportSnapshotsOk()
   exportSnapshots(
     @Req() req: AuthenticatedRequest,
     @Query() query: ProviderDataExchangeListQueryDto,
-  ) {
+  ): Promise<ProviderDataExchangeExportSnapshotPageDto> {
     return this.lists.exportSnapshots(
       requestActorId(req),
       requestTenantId(req),

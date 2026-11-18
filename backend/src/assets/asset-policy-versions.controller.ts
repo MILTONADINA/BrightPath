@@ -11,6 +11,7 @@ import {
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
+  ApiOkResponse,
   ApiOperation,
   ApiParam,
   ApiResponse,
@@ -25,6 +26,10 @@ import {
   AssetPolicyListQueryDto,
   AssetPolicyVersionDto,
 } from './dto/asset-policy-versions.dto';
+import {
+  AssetApprovalDeclarationListDto,
+  AssetPolicyVersionListDto,
+} from './dto/asset-policy-versions-response.dto';
 
 type Req = { user: { sub: string } };
 
@@ -64,11 +69,12 @@ export class AssetPolicyVersionsController {
     summary: 'List a category policy versions (keyset, max 100)',
   })
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
+  @ApiOkResponse({ type: AssetPolicyVersionListDto })
   listVersions(
     @Request() req: Req,
     @Param('id', ParseUUIDPipe) id: string,
     @Query() query: AssetPolicyListQueryDto,
-  ) {
+  ): Promise<AssetPolicyVersionListDto> {
     return this.service.listVersions(req.user.sub, id, query);
   }
 
@@ -93,11 +99,12 @@ export class AssetPolicyVersionsController {
   @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: 'List declared approval workflows of one class' })
   @ApiParam({ name: 'classCode', type: 'string' })
+  @ApiOkResponse({ type: AssetApprovalDeclarationListDto })
   listApprovals(
     @Request() req: Req,
     @Param('classCode') classCode: string,
     @Query() query: AssetPolicyListQueryDto,
-  ) {
+  ): Promise<AssetApprovalDeclarationListDto> {
     return this.service.listApprovals(req.user.sub, classCode, query);
   }
 }

@@ -9,6 +9,7 @@ import {
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
+  ApiCreatedResponse,
   ApiOperation,
   ApiParam,
   ApiResponse,
@@ -22,6 +23,7 @@ import {
   AssetStockCorrectionDto,
   AssetStockCountDto,
 } from './dto/asset-stock-ledger.dto';
+import { AssetStockCountResultDto } from './dto/asset-stock-ledger-response.dto';
 
 type Req = { user: { sub: string } };
 
@@ -38,7 +40,11 @@ export class AssetStockCountsController {
   @ApiOperation({
     summary: 'Record a physical count; opens a variance, never edits on-hand',
   })
-  recordCount(@Request() req: Req, @Body() dto: AssetStockCountDto) {
+  @ApiCreatedResponse({ type: AssetStockCountResultDto })
+  recordCount(
+    @Request() req: Req,
+    @Body() dto: AssetStockCountDto,
+  ): Promise<AssetStockCountResultDto> {
     return this.service.recordCount(req.user.sub, dto);
   }
 

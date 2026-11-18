@@ -10,6 +10,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import {
+  ApiCreatedResponse,
   ApiOkResponse,
   ApiOperation,
   ApiParam,
@@ -32,6 +33,11 @@ import {
   RecordSourceClaimDto,
   SchoolScopedDto,
 } from './dto/institution-model.dto';
+import {
+  InstitutionModelOutcomeAccessDto,
+  InstitutionModelOutcomeApprovalRecordDto,
+  InstitutionModelSourceClaimRecordDto,
+} from './dto/institution-model-response.dto';
 
 /** BPB-INSTITUTION-MODEL: source claims (FR-002) and outcome approvals (FR-001). */
 @ApiTags('Institution model')
@@ -49,10 +55,11 @@ export class InstitutionModelController {
     summary:
       'Record a source-classified claim; a promotion is refused unless the classification verdict allows it (idempotent by intent_id)',
   })
+  @ApiCreatedResponse({ type: InstitutionModelSourceClaimRecordDto })
   recordClaim(
     @Req() req: AuthenticatedRequest,
     @Body() dto: RecordSourceClaimDto,
-  ) {
+  ): Promise<InstitutionModelSourceClaimRecordDto> {
     return this.claims.recordClaim(
       institutionActorOf(req, dto.organization_id),
       dto,
@@ -83,10 +90,11 @@ export class InstitutionModelController {
     summary:
       'Record an approval or revocation for exactly one institution outcome (idempotent by intent_id)',
   })
+  @ApiCreatedResponse({ type: InstitutionModelOutcomeApprovalRecordDto })
   recordApproval(
     @Req() req: AuthenticatedRequest,
     @Body() dto: RecordOutcomeApprovalDto,
-  ) {
+  ): Promise<InstitutionModelOutcomeApprovalRecordDto> {
     return this.approvals.recordApproval(
       institutionActorOf(req, dto.organization_id),
       dto,
@@ -100,11 +108,12 @@ export class InstitutionModelController {
     summary:
       'Access verdict for one outcome; a family-scoped approval never grants it',
   })
+  @ApiOkResponse({ type: InstitutionModelOutcomeAccessDto })
   outcomeAccess(
     @Req() req: AuthenticatedRequest,
     @Param('outcome') outcome: string,
     @Query() query: SchoolScopedDto,
-  ) {
+  ): Promise<InstitutionModelOutcomeAccessDto> {
     if (!(INSTITUTION_OUTCOMES as readonly string[]).includes(outcome)) {
       throw new BadRequestException('Unknown institution outcome');
     }

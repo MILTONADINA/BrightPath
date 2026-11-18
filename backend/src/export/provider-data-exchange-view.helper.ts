@@ -1,5 +1,7 @@
 /** Feature 74 response shapes. No payload, address or record value is ever echoed. */
 import { Prisma } from '@prisma/client';
+import type { ProviderDataExchangeCorrectionDto } from './dto/provider-data-exchange.dto';
+import type { ExchangeCorrection } from './provider-data-exchange.helper';
 
 export const SUBMISSION_SELECT = {
   id: true,
@@ -36,7 +38,9 @@ export function toReceiptView(r: ReceiptRow) {
     id: r.id,
     kind: r.kind,
     external_reference: r.external_reference,
-    corrections: r.corrections,
+    // JSONB written only from the validated receipt corrections array.
+    corrections:
+      r.corrections as unknown as ProviderDataExchangeCorrectionDto[],
     received_at: r.received_at.toISOString(),
     recorded_at: r.recorded_at.toISOString(),
   };
@@ -57,7 +61,8 @@ export function toSubmissionView(row: SubmissionRow, receipts: ReceiptRow[]) {
     purpose: row.purpose,
     status: row.status,
     refusal_code: row.refusal_code,
-    corrections: row.corrections,
+    // JSONB written only from ExchangeCorrection[] (default '[]').
+    corrections: row.corrections as unknown as ExchangeCorrection[],
     record_count: row.record_count,
     accepted_count: row.accepted_count,
     is_partial: row.is_partial,

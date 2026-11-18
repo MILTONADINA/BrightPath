@@ -22,7 +22,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { AssetAcquisitionService } from './asset-acquisition.service';
-import { ModelRead } from './asset-stock-model-docs.helper';
+import { ApiModelReadOk } from './asset-stock-model-docs.helper';
 import {
   AssetEvidenceAcquisitionPageDto,
   AssetEvidenceConditionEventDto,
@@ -51,7 +51,7 @@ export class AssetEvidenceController {
   constructor(private readonly service: AssetAcquisitionService) {}
 
   @Get(':id/acquisitions')
-  @ModelRead(
+  @ApiModelReadOk(
     'Append-only acquisition records (page <= 100): exact purchase money with its currency, warranty, evidence as a private file id',
     AssetEvidenceAcquisitionPageDto,
     'ASSET.REGISTER.NOT_FOUND',
@@ -60,12 +60,12 @@ export class AssetEvidenceController {
     @Request() req: Req,
     @Param('id', UUID) id: string,
     @Query() q: AssetEvidencePageQueryDto,
-  ) {
+  ): Promise<AssetEvidenceAcquisitionPageDto> {
     return this.service.acquisitions(req.user.sub, id, q);
   }
 
   @Get(':id/condition-history')
-  @ModelRead(
+  @ApiModelReadOk(
     'Versioned condition and location (newest first, page <= 100) with the current version',
     AssetEvidenceConditionHistoryDto,
     'ASSET.REGISTER.NOT_FOUND',
@@ -74,7 +74,7 @@ export class AssetEvidenceController {
     @Request() req: Req,
     @Param('id', UUID) id: string,
     @Query() q: AssetEvidencePageQueryDto,
-  ) {
+  ): Promise<AssetEvidenceConditionHistoryDto> {
     return this.service.conditionHistory(req.user.sub, id, q);
   }
 

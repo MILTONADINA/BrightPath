@@ -12,7 +12,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { AssetStockModelService } from './asset-stock-model.service';
-import { ModelRead } from './asset-stock-model-docs.helper';
+import { ApiModelReadOk } from './asset-stock-model-docs.helper';
 import {
   AssetStockModelCountPageDto,
   AssetStockModelMovementPageDto,
@@ -40,7 +40,7 @@ export class AssetStockModelLedgerController {
   constructor(private readonly service: AssetStockModelService) {}
 
   @Get('items/:id/movements')
-  @ModelRead(
+  @ApiModelReadOk(
     'Signed stock movement ledger',
     AssetStockModelMovementPageDto,
     ITEM,
@@ -49,12 +49,12 @@ export class AssetStockModelLedgerController {
     @Request() req: Req,
     @Param('id', UUID) id: string,
     @Query() q: AssetStockModelPageQueryDto,
-  ) {
+  ): Promise<AssetStockModelMovementPageDto> {
     return this.service.stockRecords(req.user.sub, id, 'movements', q);
   }
 
   @Get('items/:id/reservations')
-  @ModelRead(
+  @ApiModelReadOk(
     'Stock reservations (hold/release/consume)',
     AssetStockModelReservationPageDto,
     ITEM,
@@ -63,12 +63,12 @@ export class AssetStockModelLedgerController {
     @Request() req: Req,
     @Param('id', UUID) id: string,
     @Query() q: AssetStockModelPageQueryDto,
-  ) {
+  ): Promise<AssetStockModelReservationPageDto> {
     return this.service.stockRecords(req.user.sub, id, 'reservations', q);
   }
 
   @Get('items/:id/counts')
-  @ModelRead(
+  @ApiModelReadOk(
     'Physical counts (never edit the balance)',
     AssetStockModelCountPageDto,
     ITEM,
@@ -77,12 +77,12 @@ export class AssetStockModelLedgerController {
     @Request() req: Req,
     @Param('id', UUID) id: string,
     @Query() q: AssetStockModelPageQueryDto,
-  ) {
+  ): Promise<AssetStockModelCountPageDto> {
     return this.service.stockRecords(req.user.sub, id, 'counts', q);
   }
 
   @Get('items/:id/variances')
-  @ModelRead(
+  @ApiModelReadOk(
     'Count variances and whether each is corrected',
     AssetStockModelVariancePageDto,
     ITEM,
@@ -91,7 +91,7 @@ export class AssetStockModelLedgerController {
     @Request() req: Req,
     @Param('id', UUID) id: string,
     @Query() q: AssetStockModelPageQueryDto,
-  ) {
+  ): Promise<AssetStockModelVariancePageDto> {
     return this.service.stockRecords(req.user.sub, id, 'variances', q);
   }
 }

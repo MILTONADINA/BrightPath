@@ -1,5 +1,5 @@
 import { Controller, Get, Inject, Logger, UseGuards } from '@nestjs/common';
-import { ApiExcludeController } from '@nestjs/swagger';
+import { ApiExcludeController, ApiOkResponse } from '@nestjs/swagger';
 import { CronSecretGuard } from '../common/guards/cron-secret.guard';
 import { PrismaService } from '../prisma/prisma.service';
 import { CohortExportGenerationService } from './cohort-export-generation.service';
@@ -15,10 +15,8 @@ import {
   type CohortExportPolicy,
   type CohortExportSources,
 } from './cohort-export-ports';
-import {
-  runCohortExportWorker,
-  type CohortExportWorkerSummary,
-} from './cohort-export-worker.helper';
+import { runCohortExportWorker } from './cohort-export-worker.helper';
+import { CohortExportCronRunResultDto } from './dto/cohort-export-cron.dto';
 
 /**
  * Internal scheduled-task endpoint for feature 52 export generation (FR-004..FR-009).
@@ -54,7 +52,8 @@ export class CohortExportCronController {
   ) {}
 
   @Get('cohort-export-generate')
-  async run(): Promise<{ ok: true } & CohortExportWorkerSummary> {
+  @ApiOkResponse({ type: CohortExportCronRunResultDto })
+  async run(): Promise<CohortExportCronRunResultDto> {
     const summary = await runCohortExportWorker({
       prisma: this.prisma,
       policy: this.policy,

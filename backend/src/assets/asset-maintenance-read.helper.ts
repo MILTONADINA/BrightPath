@@ -1,6 +1,7 @@
 import { DomainException, ErrorCode } from '../common/errors';
 import { PrismaService } from '../prisma/prisma.service';
 import { AssetStockModelPageQueryDto } from './dto/asset-stock-model.dto';
+import type { AssetMaintenanceFindingsDetailDto } from './dto/asset-maintenance.dto';
 import {
   type AssetLeafContext,
   decimalString,
@@ -32,7 +33,10 @@ function completionView(c: CompletionRow, supersededBy: Map<string, string>) {
     performed_local_time: c.performed_local_time,
     performed_timezone: c.performed_timezone,
     findings: c.findings,
-    findings_detail: c.findings_detail ?? null,
+    // JSONB written only by findingsDetailJson (parts + meter_readings) and
+    // CHECKed to be an object; Prisma types the column as plain JSON.
+    findings_detail:
+      (c.findings_detail as AssetMaintenanceFindingsDetailDto | null) ?? null,
     // FR-015: money with its currency; a missing figure stays null (unknown).
     cost: {
       amount: decimalString(c.cost_amount),

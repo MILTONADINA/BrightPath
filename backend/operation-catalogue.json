@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:88a78cf861302a1a06b9292590dc60bafcc5cea0964b8b4da0fd3fd05eff6cb4",
-  "count": 3265,
+  "digest": "sha256:7fd0c458de1ee2d7117643cbcd09fab3844250f475b5ba2bb52004f6cc3c4ce4",
+  "count": 3266,
   "unclassified_count": 67,
   "operations": [
     {
@@ -1677,7 +1677,7 @@
       "owning_module": "academic-versions",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
+        "SchoolCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -1691,7 +1691,7 @@
       "owning_module": "academic-versions",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
+        "SchoolCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -23965,7 +23965,7 @@
       "owning_module": "academic-versions",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
+        "SchoolCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -23979,7 +23979,7 @@
       "owning_module": "academic-versions",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
+        "SchoolCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -23993,7 +23993,7 @@
       "owning_module": "academic-versions",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
+        "SchoolCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -24456,6 +24456,19 @@
       "surface": "backend-http",
       "method": "POST",
       "path": "/api/v1/access/role-grants/:id/revocations",
+      "owning_module": "auth",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/auth/role-grants/role-grants.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/access/role-grants/platform",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/access/role-grants/platform",
       "owning_module": "auth",
       "auth_class": "supabase-session",
       "guards": [
@@ -33499,11 +33512,11 @@
       "owning_module": "misc",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
+        "SchoolCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
-      "source": "backend/src/misc/misc-staff-import.controller.ts"
+      "source": "backend/src/misc/misc-staff-class-teacher.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/imports/staff/assign-hod",
@@ -41893,11 +41906,11 @@
       "owning_module": "timetable",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
+        "SchoolCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
-      "source": "backend/src/timetable/timetable-entries.controller.ts"
+      "source": "backend/src/timetable/timetable-teacher-assignment.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/timetables/check-conflict",

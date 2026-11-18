@@ -2,6 +2,7 @@
 // repository files outside backend/, which the canonical backend receipt never
 // mounts. Assertions are verbatim (TypeScript types stripped); __dirname is
 // pinned to the original spec directory so every relative path resolves unchanged.
+// Enforces INV-VERIFY-091 (cited by the original spec) under INV-VERIFY-010 gate [83].
 import { join as __join } from 'node:path';
 import { REPO as __REPO } from './repo.mjs';
 import { describe, expect, it, test } from './jest-compat.mjs';

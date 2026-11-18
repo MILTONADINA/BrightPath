@@ -3,6 +3,7 @@
 // backend receipt never mounts. The guard-removal drill itself stays in jest;
 // this half proves the record names G93-RENEW-ACTOR and never claims a drill
 // result it did not run. Assertions are verbatim (TypeScript types stripped).
+// Enforces INV-TENANCY-002 (cited by the original spec) under INV-VERIFY-010 gate [83].
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { REPO } from './repo.mjs';

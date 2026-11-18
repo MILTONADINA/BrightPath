@@ -13741,7 +13741,7 @@ ci-local-gates receipt blocks Tier A.
 
 **Why:** Scaling audit 2026-11-18 (matrix n44, n61, n62): the unauthenticated recovery request and the invitation setup link matched `users.email ILIKE` with no supporting index, the assessment list searched `name ILIKE %term%` unindexed, and the staff-exit fence read revocation facts without a `take`.
 
-**Enforced by:** `backend/src/grades/scale-trigram-search.pglite.spec.ts` (SCALE-3-trgm and SCALE-3-trgm-baseline, plan assertions over 20 000 synthetic rows) and gate `[5]` of `scripts/ci-local-gates.sh` (top-level `take` on every `findMany`).
+**Enforced by:** `backend/src/grades/scale-trigram-search.pglite.spec.ts` (SCALE-3-trgm-baseline) and `scripts/cross-repo-contracts/grades--scale-trigram-search.pglite.test.mjs` (SCALE-3-trgm, which applies the migration, gate `[83]`), plan assertions over 20 000 synthetic rows, and gate `[5]` of `scripts/ci-local-gates.sh` (top-level `take` on every `findMany`).
 
 ### INV-SCALE-003 — A retried job MUST back off with full jitter, and a job that exhausts its retry budget MUST enter a listed dead-letter state
 
@@ -13753,7 +13753,7 @@ ci-local-gates receipt blocks Tier A.
 
 **Why:** Scaling audit 2026-11-18 (matrix n94, n107, n108): retry schedules were deterministic (synchronised retry storms against a recovering provider), and a job that exhausted max_attempts was indistinguishable from any other failure and listed nowhere as such.
 
-**Enforced by:** `backend/src/queues/scale-job-backoff-jitter.spec.ts` (SCALE-4-jitter-*), `backend/src/queues/scale-job-dead-letter.pglite.spec.ts` (SCALE-4-dead-letter-reaper and -shape, the reaper's exact SQL over PGlite with migration `20261118151000_scale_job_queue_dead_letter.sql`), `backend/src/queues/job-drain.service.spec.ts` (SCALE-4-dead-letter) and `backend/src/queues/queue-status.service.spec.ts` (SCALE-4-dead-letter-listing).
+**Enforced by:** `backend/src/queues/scale-job-backoff-jitter.spec.ts` (SCALE-4-jitter-*), `backend/src/queues/scale-job-dead-letter.pglite.spec.ts` (SCALE-4-dead-letter-reaper, the reaper's exact SQL over PGlite with migration `20261118151000_scale_job_queue_dead_letter.sql`), `scripts/cross-repo-contracts/queues--scale-job-dead-letter.pglite.test.mjs` (SCALE-4-dead-letter-shape, gate `[83]`), `backend/src/queues/job-drain.service.spec.ts` (SCALE-4-dead-letter) and `backend/src/queues/queue-status.service.spec.ts` (SCALE-4-dead-letter-listing).
 
 ### INV-SCALE-004 — A saturated database pool MUST shed with 503 and Retry-After, never 500, and never for an effect that may have committed
 

@@ -272,7 +272,7 @@ describe('FR-003 / US-65.3 file reservation enforcement (BP-BLUEPRINT-0636-AC-00
       ['accept', 'accepted'],
     ] as Array<[LmsFileObjectEvent, LmsFileObjectState]>) {
       expect(codeOf(() => assertLmsFileAttachable(state))).toBe(
-        'FILE.NOT_ACCEPTED',
+        'LMS.ASSIGNMENT.FILE_NOT_USABLE',
       );
       state = nextLmsFileObjectState(state, event);
       expect(state).toBe(next);
@@ -301,7 +301,7 @@ describe('FR-003 / US-65.3 file reservation enforcement (BP-BLUEPRINT-0636-AC-00
       );
     }
     expect(codeOf(() => assertLmsFileAttachable(failed))).toBe(
-      'FILE.NOT_ACCEPTED',
+      'LMS.ASSIGNMENT.FILE_NOT_USABLE',
     );
   });
 

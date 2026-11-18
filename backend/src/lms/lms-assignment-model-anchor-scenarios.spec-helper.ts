@@ -658,7 +658,7 @@ export async function scenario0636(
   // The separate acceptance step: a scan failure is terminal and never attachable.
   const failedScan = nextLmsFileObjectState('transferred', 'scan_failed');
   expect(() => assertLmsFileAttachable(failedScan)).toThrow(
-    expect.objectContaining({ code: 'FILE.NOT_ACCEPTED' }),
+    expect.objectContaining({ code: 'LMS.ASSIGNMENT.FILE_NOT_USABLE' }),
   );
 
   // And a creator whose staff assignment went stale cannot publish the assignment.

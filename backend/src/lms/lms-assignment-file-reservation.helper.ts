@@ -170,11 +170,14 @@ export function nextLmsFileObjectState(
   return next;
 }
 
-/** Only an accepted object may be attached to an attempt. */
+/**
+ * Only an accepted object may be attached to an attempt. Attaching a non-USABLE object is
+ * feature 64 FR-005's FILE_NOT_USABLE (BLUEPRINT L526), whatever the scan state.
+ */
 export function assertLmsFileAttachable(state: LmsFileObjectState): void {
   if (state !== 'accepted') {
     refuse(
-      ErrorCode.FILE_NOT_ACCEPTED,
+      ErrorCode.LMS_ASSIGNMENT_FILE_NOT_USABLE,
       'This file has not passed checks yet and cannot be attached.',
       state,
     );

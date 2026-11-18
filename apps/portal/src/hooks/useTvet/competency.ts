@@ -25,9 +25,10 @@ export interface CreateCompetencyUnitPayload {
   assessment_criteria?: string;
 }
 
-export function useCompetencyUnits(filters?: { programId?: string; level?: string; search?: string }) {
+export function useCompetencyUnits(filters?: { programId?: string; level?: string; search?: string; enabled?: boolean }) {
   return useQuery({
-    queryKey: ["competency-units", filters],
+    queryKey: ["competency-units", filters?.programId ?? null, filters?.level ?? null, filters?.search ?? null],
+    enabled: filters?.enabled !== false,
     queryFn: async () => {
       const params = new URLSearchParams();
       if (filters?.programId) params.append("programId", filters.programId);

@@ -10,19 +10,18 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 
 const ORG = '22222222-2222-4222-8222-222222222222';
-const get = vi.fn();
+const { get, units } = vi.hoisted(() => ({ get: vi.fn(), units: vi.fn() }));
 vi.mock('@/lib/api/backend-api-client', () => ({ backendApi: { get: (...a: unknown[]) => get(...a) } }));
+vi.mock('@/lib/backend-api', () => ({ backendApi: { get: (...a: unknown[]) => get(...a) } }));
 vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({ getCurrentOrganizationId: () => ORG, profile: { school_id: ORG } }),
 }));
 
-const units = vi.fn();
-const mutation = () => ({ mutate: vi.fn(), isPending: false });
 vi.mock('@/hooks/useTvet', () => ({
   useCompetencyUnits: () => units(),
-  useCreateCompetencyUnit: mutation,
-  useUpdateCompetencyUnit: mutation,
-  useDeleteCompetencyUnit: mutation,
+  useCreateCompetencyUnit: () => ({ mutate: vi.fn(), isPending: false }),
+  useUpdateCompetencyUnit: () => ({ mutate: vi.fn(), isPending: false }),
+  useDeleteCompetencyUnit: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 vi.mock('@/hooks/useAcademicData', () => ({ usePrograms: () => ({ data: [] }) }));
 

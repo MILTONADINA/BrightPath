@@ -32,7 +32,7 @@ import { NewUnitVersionDialog } from "./unit-versions/NewUnitVersionDialog";
 import { ProgrammeUnitReferenceDialog } from "./unit-versions/ProgrammeUnitReferenceDialog";
 import { UnitVersionHistory } from "./unit-versions/UnitVersionHistory";
 import { UnitVersionsTable } from "./unit-versions/UnitVersionsTable";
-import { AccreditorVocabulariesPanel } from "./competency-vocabulary-binding";
+import { AccreditorVocabulariesPanel, CompetencyUnitVocabularyTable } from "./competency-vocabulary-binding";
 import { deriveTvetRuleOptions, latestTvetUnitVersions } from "./unit-versions/unitVersionForm";
 
 const PAGE_SIZE = 50;
@@ -164,7 +164,10 @@ export default function CompetencyUnits() {
         sx={{ maxWidth: "24rem" }}
       />
       <Card>
-        <CardContent>{body}</CardContent>
+        <CardContent>
+          {body}
+          <CompetencyUnitVocabularyTable fetchUnits={!catalogue.isLoading} />
+        </CardContent>
       </Card>
 
       <Card>

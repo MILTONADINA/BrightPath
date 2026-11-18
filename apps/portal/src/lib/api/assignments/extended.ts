@@ -27,13 +27,11 @@ import {
   fetchStudentSubmissions,
   gradeSubmission,
   returnSubmission,
-  uploadAssignmentFile,
-  uploadSubmissionFile,
   deleteAssignmentFile,
   deleteSubmissionFile,
   normalizeAssignment,
 } from './core';
-import { submitAssignment } from './lms-submit-helper';
+
 
 // ============================================================================
 // EXTENDED FUNCTIONS FOR useAssignments HOOK
@@ -166,7 +164,11 @@ export async function submitAssignmentRPC(
   assignmentId: string,
   submissionData: SubmissionPayload
 ): Promise<AssignmentAttemptReceipt> {
-  return submitAssignment(assignmentId, submissionData);
+  const { data } = await backendApi.post<AssignmentAttemptReceipt>(
+    `/assignments/${assignmentId}/submit`,
+    submissionData,
+  );
+  return data;
 }
 
 export async function saveAssignmentDraft(
@@ -201,15 +203,22 @@ export async function uploadFileToStorage(
   entityType: 'assignment' | 'submission',
   entityId: string
 ): Promise<FileUploadResult> {
-  const record =
+  const path =
     entityType === 'assignment'
-      ? await uploadAssignmentFile(entityId, file)
-      : await uploadSubmissionFile(entityId, file);
+      ? `/assignments/${entityId}/files`
+      : `/assignments/submissions/${entityId}/files`;
+  const form = new FormData();
+  form.append('file', file);
+  const { data } = await backendApi.post<{ id: string; url: string; name: string; size: number }>(
+    path,
+    form,
+    { headers: { 'Content-Type': 'multipart/form-data' } },
+  );
   return {
-    id: record.id,
-    url: record.url,
-    fileName: record.name,
-    fileSize: record.size,
+    id: data.id,
+    url: data.url,
+    fileName: data.name,
+    fileSize: data.size,
   };
 }
 

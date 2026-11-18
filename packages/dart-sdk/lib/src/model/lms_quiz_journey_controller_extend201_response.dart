@@ -4,13 +4,13 @@
 
 // ignore_for_file: unused_element
 import 'package:brightpath_api/src/model/bright_path_response_meta.dart';
-import 'package:brightpath_api/src/model/file_lifecycle_transition_response_dto.dart';
+import 'package:brightpath_api/src/model/lms_quiz_journey_attempt_dto.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
-part 'file_lifecycle_controller_promote200_response.g.dart';
+part 'lms_quiz_journey_controller_extend201_response.g.dart';
 
-/// FileLifecycleControllerPromote200Response
+/// LmsQuizJourneyControllerExtend201Response
 ///
 /// Properties:
 /// * [success]
@@ -18,17 +18,17 @@ part 'file_lifecycle_controller_promote200_response.g.dart';
 /// * [message]
 /// * [meta]
 @BuiltValue()
-abstract class FileLifecycleControllerPromote200Response
+abstract class LmsQuizJourneyControllerExtend201Response
     implements
         Built<
-          FileLifecycleControllerPromote200Response,
-          FileLifecycleControllerPromote200ResponseBuilder
+          LmsQuizJourneyControllerExtend201Response,
+          LmsQuizJourneyControllerExtend201ResponseBuilder
         > {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
   @BuiltValueField(wireName: r'data')
-  FileLifecycleTransitionResponseDto get data;
+  LmsQuizJourneyAttemptDto get data;
 
   @BuiltValueField(wireName: r'message')
   String? get message;
@@ -36,35 +36,35 @@ abstract class FileLifecycleControllerPromote200Response
   @BuiltValueField(wireName: r'meta')
   BrightPathResponseMeta? get meta;
 
-  FileLifecycleControllerPromote200Response._();
+  LmsQuizJourneyControllerExtend201Response._();
 
-  factory FileLifecycleControllerPromote200Response([
-    void updates(FileLifecycleControllerPromote200ResponseBuilder b),
-  ]) = _$FileLifecycleControllerPromote200Response;
+  factory LmsQuizJourneyControllerExtend201Response([
+    void updates(LmsQuizJourneyControllerExtend201ResponseBuilder b),
+  ]) = _$LmsQuizJourneyControllerExtend201Response;
 
   @BuiltValueHook(initializeBuilder: true)
-  static void _defaults(FileLifecycleControllerPromote200ResponseBuilder b) =>
+  static void _defaults(LmsQuizJourneyControllerExtend201ResponseBuilder b) =>
       b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<FileLifecycleControllerPromote200Response> get serializer =>
-      _$FileLifecycleControllerPromote200ResponseSerializer();
+  static Serializer<LmsQuizJourneyControllerExtend201Response> get serializer =>
+      _$LmsQuizJourneyControllerExtend201ResponseSerializer();
 }
 
-class _$FileLifecycleControllerPromote200ResponseSerializer
-    implements PrimitiveSerializer<FileLifecycleControllerPromote200Response> {
+class _$LmsQuizJourneyControllerExtend201ResponseSerializer
+    implements PrimitiveSerializer<LmsQuizJourneyControllerExtend201Response> {
   @override
   final Iterable<Type> types = const [
-    FileLifecycleControllerPromote200Response,
-    _$FileLifecycleControllerPromote200Response,
+    LmsQuizJourneyControllerExtend201Response,
+    _$LmsQuizJourneyControllerExtend201Response,
   ];
 
   @override
-  final String wireName = r'FileLifecycleControllerPromote200Response';
+  final String wireName = r'LmsQuizJourneyControllerExtend201Response';
 
   Iterable<Object?> _serializeProperties(
     Serializers serializers,
-    FileLifecycleControllerPromote200Response object, {
+    LmsQuizJourneyControllerExtend201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
     yield r'success';
@@ -75,7 +75,7 @@ class _$FileLifecycleControllerPromote200ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(FileLifecycleTransitionResponseDto),
+      specifiedType: const FullType(LmsQuizJourneyAttemptDto),
     );
     if (object.message != null) {
       yield r'message';
@@ -96,7 +96,7 @@ class _$FileLifecycleControllerPromote200ResponseSerializer
   @override
   Object serialize(
     Serializers serializers,
-    FileLifecycleControllerPromote200Response object, {
+    LmsQuizJourneyControllerExtend201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
     return _serializeProperties(
@@ -111,7 +111,7 @@ class _$FileLifecycleControllerPromote200ResponseSerializer
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
-    required FileLifecycleControllerPromote200ResponseBuilder result,
+    required LmsQuizJourneyControllerExtend201ResponseBuilder result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -128,8 +128,8 @@ class _$FileLifecycleControllerPromote200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(FileLifecycleTransitionResponseDto),
-          ) as FileLifecycleTransitionResponseDto;
+            specifiedType: const FullType(LmsQuizJourneyAttemptDto),
+          ) as LmsQuizJourneyAttemptDto;
           result.data.replace(valueDes);
           break;
         case r'message':
@@ -155,12 +155,12 @@ class _$FileLifecycleControllerPromote200ResponseSerializer
   }
 
   @override
-  FileLifecycleControllerPromote200Response deserialize(
+  LmsQuizJourneyControllerExtend201Response deserialize(
     Serializers serializers,
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    final result = FileLifecycleControllerPromote200ResponseBuilder();
+    final result = LmsQuizJourneyControllerExtend201ResponseBuilder();
     final serializedList = (serialized as Iterable<Object?>).toList();
     final unhandled = <Object?>[];
     _deserializeProperties(

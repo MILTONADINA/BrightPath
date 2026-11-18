@@ -7,7 +7,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { ImpersonateUserDialog } from "@/components/platform/ImpersonateUserDialog";
 import Box from "@mui/material/Box";
 import type { TenantDirectoryItem } from "@/lib/api/platform";
 
@@ -66,22 +65,5 @@ export function TenantDetailsDialog({ open, onOpenChange, tenant }: TenantDetail
 // they wrote the legacy subscription upsert and PATCH status. Subscription
 // terms, trials, restriction and lift live on the tenant lifecycle screens.
 
-interface ImpersonateDialogWrapperProps {
-  open: boolean;
-  onClose: () => void;
-  user: { id: string; name: string; tenantName: string } | null;
-}
-
-export function ImpersonateDialogWrapper({ open, onClose, user }: ImpersonateDialogWrapperProps) {
-  if (!user) return null;
-  return (
-    <ImpersonateUserDialog
-      open={open}
-      onClose={onClose}
-      targetUserId={user.id}
-      targetUserName={user.name}
-      targetTenantName={user.tenantName}
-      onImpersonate={onClose}
-    />
-  );
-}
+// FR-016 / O-05-2: the impersonation dialog wrapper was removed; support
+// impersonation is absent from release 1.

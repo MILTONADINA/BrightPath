@@ -4,13 +4,13 @@
 
 // ignore_for_file: unused_element
 import 'package:brightpath_api/src/model/bright_path_response_meta.dart';
-import 'package:brightpath_api/src/model/durable_process_confirm_file_response_dto.dart';
+import 'package:brightpath_api/src/model/locale_policy_rights_receipt_dto.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
-part 'file_lifecycle_controller_confirm200_response.g.dart';
+part 'locale_policy_rights_controller_open202_response.g.dart';
 
-/// FileLifecycleControllerConfirm200Response
+/// LocalePolicyRightsControllerOpen202Response
 ///
 /// Properties:
 /// * [success]
@@ -18,17 +18,17 @@ part 'file_lifecycle_controller_confirm200_response.g.dart';
 /// * [message]
 /// * [meta]
 @BuiltValue()
-abstract class FileLifecycleControllerConfirm200Response
+abstract class LocalePolicyRightsControllerOpen202Response
     implements
         Built<
-          FileLifecycleControllerConfirm200Response,
-          FileLifecycleControllerConfirm200ResponseBuilder
+          LocalePolicyRightsControllerOpen202Response,
+          LocalePolicyRightsControllerOpen202ResponseBuilder
         > {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
   @BuiltValueField(wireName: r'data')
-  DurableProcessConfirmFileResponseDto get data;
+  LocalePolicyRightsReceiptDto get data;
 
   @BuiltValueField(wireName: r'message')
   String? get message;
@@ -36,35 +36,36 @@ abstract class FileLifecycleControllerConfirm200Response
   @BuiltValueField(wireName: r'meta')
   BrightPathResponseMeta? get meta;
 
-  FileLifecycleControllerConfirm200Response._();
+  LocalePolicyRightsControllerOpen202Response._();
 
-  factory FileLifecycleControllerConfirm200Response([
-    void updates(FileLifecycleControllerConfirm200ResponseBuilder b),
-  ]) = _$FileLifecycleControllerConfirm200Response;
+  factory LocalePolicyRightsControllerOpen202Response([
+    void updates(LocalePolicyRightsControllerOpen202ResponseBuilder b),
+  ]) = _$LocalePolicyRightsControllerOpen202Response;
 
   @BuiltValueHook(initializeBuilder: true)
-  static void _defaults(FileLifecycleControllerConfirm200ResponseBuilder b) =>
+  static void _defaults(LocalePolicyRightsControllerOpen202ResponseBuilder b) =>
       b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<FileLifecycleControllerConfirm200Response> get serializer =>
-      _$FileLifecycleControllerConfirm200ResponseSerializer();
+  static Serializer<LocalePolicyRightsControllerOpen202Response>
+  get serializer => _$LocalePolicyRightsControllerOpen202ResponseSerializer();
 }
 
-class _$FileLifecycleControllerConfirm200ResponseSerializer
-    implements PrimitiveSerializer<FileLifecycleControllerConfirm200Response> {
+class _$LocalePolicyRightsControllerOpen202ResponseSerializer
+    implements
+        PrimitiveSerializer<LocalePolicyRightsControllerOpen202Response> {
   @override
   final Iterable<Type> types = const [
-    FileLifecycleControllerConfirm200Response,
-    _$FileLifecycleControllerConfirm200Response,
+    LocalePolicyRightsControllerOpen202Response,
+    _$LocalePolicyRightsControllerOpen202Response,
   ];
 
   @override
-  final String wireName = r'FileLifecycleControllerConfirm200Response';
+  final String wireName = r'LocalePolicyRightsControllerOpen202Response';
 
   Iterable<Object?> _serializeProperties(
     Serializers serializers,
-    FileLifecycleControllerConfirm200Response object, {
+    LocalePolicyRightsControllerOpen202Response object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
     yield r'success';
@@ -75,7 +76,7 @@ class _$FileLifecycleControllerConfirm200ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(DurableProcessConfirmFileResponseDto),
+      specifiedType: const FullType(LocalePolicyRightsReceiptDto),
     );
     if (object.message != null) {
       yield r'message';
@@ -96,7 +97,7 @@ class _$FileLifecycleControllerConfirm200ResponseSerializer
   @override
   Object serialize(
     Serializers serializers,
-    FileLifecycleControllerConfirm200Response object, {
+    LocalePolicyRightsControllerOpen202Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
     return _serializeProperties(
@@ -111,7 +112,7 @@ class _$FileLifecycleControllerConfirm200ResponseSerializer
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
-    required FileLifecycleControllerConfirm200ResponseBuilder result,
+    required LocalePolicyRightsControllerOpen202ResponseBuilder result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -128,8 +129,8 @@ class _$FileLifecycleControllerConfirm200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(DurableProcessConfirmFileResponseDto),
-          ) as DurableProcessConfirmFileResponseDto;
+            specifiedType: const FullType(LocalePolicyRightsReceiptDto),
+          ) as LocalePolicyRightsReceiptDto;
           result.data.replace(valueDes);
           break;
         case r'message':
@@ -155,12 +156,12 @@ class _$FileLifecycleControllerConfirm200ResponseSerializer
   }
 
   @override
-  FileLifecycleControllerConfirm200Response deserialize(
+  LocalePolicyRightsControllerOpen202Response deserialize(
     Serializers serializers,
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    final result = FileLifecycleControllerConfirm200ResponseBuilder();
+    final result = LocalePolicyRightsControllerOpen202ResponseBuilder();
     final serializedList = (serialized as Iterable<Object?>).toList();
     final unhandled = <Object?>[];
     _deserializeProperties(

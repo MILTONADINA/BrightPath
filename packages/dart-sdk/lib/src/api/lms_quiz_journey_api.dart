@@ -9,9 +9,7 @@ import 'package:built_value/serializer.dart';
 import 'package:dio/dio.dart';
 
 import 'package:brightpath_api/src/api_util.dart';
-import 'package:brightpath_api/src/model/lms_quiz_journey_answer_dto.dart';
-import 'package:brightpath_api/src/model/lms_quiz_journey_attempt_controller_get200_response.dart';
-import 'package:brightpath_api/src/model/lms_quiz_journey_attempt_controller_save_answer200_response.dart';
+import 'package:brightpath_api/src/model/lms_quiz_journey_controller_extend201_response.dart';
 import 'package:brightpath_api/src/model/lms_quiz_journey_controller_publish201_response.dart';
 import 'package:brightpath_api/src/model/lms_quiz_journey_extension_dto.dart';
 import 'package:brightpath_api/src/model/lms_quiz_journey_publish_dto.dart';
@@ -25,231 +23,6 @@ class LMSQuizJourneyApi {
   final Serializers _serializers;
 
   const LMSQuizJourneyApi(this._dio, this._serializers);
-
-  /// Attempt state and server time (reconnect read; at most once per 30 s)
-  ///
-  ///
-  /// Parameters:
-  /// * [id]
-  /// * [organizationId] - Leaf school (ADR-006)
-  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
-  /// * [headers] - Can be used to add additional headers to the request
-  /// * [extras] - Can be used to add flags to the request
-  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
-  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
-  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
-  ///
-  /// Returns a [Future] containing a [Response] with a [LmsQuizJourneyAttemptControllerGet200Response] as data
-  /// Throws [DioException] if API call or serialization fails
-  Future<Response<LmsQuizJourneyAttemptControllerGet200Response>>
-  lmsQuizJourneyAttemptControllerGet({
-    required String id,
-    required String organizationId,
-    CancelToken? cancelToken,
-    Map<String, dynamic>? headers,
-    Map<String, dynamic>? extra,
-    ValidateStatus? validateStatus,
-    ProgressCallback? onSendProgress,
-    ProgressCallback? onReceiveProgress,
-  }) async {
-    final _path = r'/api/v1/lms/attempts/{id}'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
-    final _options = Options(
-      method: r'GET',
-      headers: <String, dynamic>{...?headers},
-      extra: <String, dynamic>{
-        'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
-        ],
-        ...?extra,
-      },
-      validateStatus: validateStatus,
-    );
-
-    final _queryParameters = <String, dynamic>{
-      r'organization_id': encodeQueryParameter(
-        _serializers,
-        organizationId,
-        const FullType(String),
-      ),
-    };
-
-    final _response = await _dio.request<Object>(
-      _path,
-      options: _options,
-      queryParameters: _queryParameters,
-      cancelToken: cancelToken,
-      onSendProgress: onSendProgress,
-      onReceiveProgress: onReceiveProgress,
-    );
-
-    LmsQuizJourneyAttemptControllerGet200Response? _responseData;
-
-    try {
-      final rawResponse = _response.data;
-      _responseData = rawResponse == null
-          ? null
-          : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                LmsQuizJourneyAttemptControllerGet200Response,
-              ),
-            ) as LmsQuizJourneyAttemptControllerGet200Response;
-    } catch (error, stackTrace) {
-      throw DioException(
-        requestOptions: _response.requestOptions,
-        response: _response,
-        type: DioExceptionType.unknown,
-        error: error,
-        stackTrace: stackTrace,
-      );
-    }
-
-    return Response<LmsQuizJourneyAttemptControllerGet200Response>(
-      data: _responseData,
-      headers: _response.headers,
-      isRedirect: _response.isRedirect,
-      requestOptions: _response.requestOptions,
-      redirects: _response.redirects,
-      statusCode: _response.statusCode,
-      statusMessage: _response.statusMessage,
-      extra: _response.extra,
-    );
-  }
-
-  /// Save one sequence-checked answer until the authoritative deadline
-  ///
-  ///
-  /// Parameters:
-  /// * [id]
-  /// * [questionId]
-  /// * [idempotencyKey]
-  /// * [idempotencyKey2]
-  /// * [lmsQuizJourneyAnswerDto]
-  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
-  /// * [headers] - Can be used to add additional headers to the request
-  /// * [extras] - Can be used to add flags to the request
-  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
-  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
-  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
-  ///
-  /// Returns a [Future] containing a [Response] with a [LmsQuizJourneyAttemptControllerSaveAnswer200Response] as data
-  /// Throws [DioException] if API call or serialization fails
-  Future<Response<LmsQuizJourneyAttemptControllerSaveAnswer200Response>>
-  lmsQuizJourneyAttemptControllerSaveAnswer({
-    required String id,
-    required String questionId,
-    required String idempotencyKey,
-    required String idempotencyKey2,
-    required LmsQuizJourneyAnswerDto lmsQuizJourneyAnswerDto,
-    CancelToken? cancelToken,
-    Map<String, dynamic>? headers,
-    Map<String, dynamic>? extra,
-    ValidateStatus? validateStatus,
-    ProgressCallback? onSendProgress,
-    ProgressCallback? onReceiveProgress,
-  }) async {
-    final _path = r'/api/v1/lms/attempts/{id}/answers/{questionId}'
-        .replaceAll(
-          '{'
-          r'id'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            id,
-            const FullType(String),
-          ).toString(),
-        )
-        .replaceAll(
-          '{'
-          r'questionId'
-          '}',
-          encodeQueryParameter(
-            _serializers,
-            questionId,
-            const FullType(String),
-          ).toString(),
-        );
-    final _options = Options(
-      method: r'PUT',
-      headers: <String, dynamic>{
-        r'idempotency-key': idempotencyKey,
-        r'Idempotency-Key': idempotencyKey2,
-        ...?headers,
-      },
-      extra: <String, dynamic>{
-        'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
-        ],
-        ...?extra,
-      },
-      contentType: 'application/json',
-      validateStatus: validateStatus,
-    );
-
-    dynamic _bodyData;
-
-    try {
-      const _type = FullType(LmsQuizJourneyAnswerDto);
-      _bodyData = _serializers.serialize(
-        lmsQuizJourneyAnswerDto,
-        specifiedType: _type,
-      );
-    } catch (error, stackTrace) {
-      throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
-        type: DioExceptionType.unknown,
-        error: error,
-        stackTrace: stackTrace,
-      );
-    }
-
-    final _response = await _dio.request<Object>(
-      _path,
-      data: _bodyData,
-      options: _options,
-      cancelToken: cancelToken,
-      onSendProgress: onSendProgress,
-      onReceiveProgress: onReceiveProgress,
-    );
-
-    LmsQuizJourneyAttemptControllerSaveAnswer200Response? _responseData;
-
-    try {
-      final rawResponse = _response.data;
-      _responseData = rawResponse == null
-          ? null
-          : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                LmsQuizJourneyAttemptControllerSaveAnswer200Response,
-              ),
-            ) as LmsQuizJourneyAttemptControllerSaveAnswer200Response;
-    } catch (error, stackTrace) {
-      throw DioException(
-        requestOptions: _response.requestOptions,
-        response: _response,
-        type: DioExceptionType.unknown,
-        error: error,
-        stackTrace: stackTrace,
-      );
-    }
-
-    return Response<LmsQuizJourneyAttemptControllerSaveAnswer200Response>(
-      data: _responseData,
-      headers: _response.headers,
-      isRedirect: _response.isRedirect,
-      requestOptions: _response.requestOptions,
-      redirects: _response.redirects,
-      statusCode: _response.statusCode,
-      statusMessage: _response.statusMessage,
-      extra: _response.extra,
-    );
-  }
 
   /// Authorize and start a timed attempt on the exact published version
   ///
@@ -266,9 +39,9 @@ class LMSQuizJourneyApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future] containing a [Response] with a [LmsQuizJourneyAttemptControllerGet200Response] as data
+  /// Returns a [Future] containing a [Response] with a [LmsQuizJourneyControllerExtend201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<LmsQuizJourneyAttemptControllerGet200Response>>
+  Future<Response<LmsQuizJourneyControllerExtend201Response>>
   lmsQuizJourneyAttemptControllerStart({
     required String id,
     required String idempotencyKey,
@@ -330,7 +103,7 @@ class LMSQuizJourneyApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    LmsQuizJourneyAttemptControllerGet200Response? _responseData;
+    LmsQuizJourneyControllerExtend201Response? _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -339,9 +112,9 @@ class LMSQuizJourneyApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                LmsQuizJourneyAttemptControllerGet200Response,
+                LmsQuizJourneyControllerExtend201Response,
               ),
-            ) as LmsQuizJourneyAttemptControllerGet200Response;
+            ) as LmsQuizJourneyControllerExtend201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -352,7 +125,7 @@ class LMSQuizJourneyApi {
       );
     }
 
-    return Response<LmsQuizJourneyAttemptControllerGet200Response>(
+    return Response<LmsQuizJourneyControllerExtend201Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -379,9 +152,9 @@ class LMSQuizJourneyApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future] containing a [Response] with a [LmsQuizJourneyAttemptControllerGet200Response] as data
+  /// Returns a [Future] containing a [Response] with a [LmsQuizJourneyControllerExtend201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<LmsQuizJourneyAttemptControllerGet200Response>>
+  Future<Response<LmsQuizJourneyControllerExtend201Response>>
   lmsQuizJourneyAttemptControllerSubmit({
     required String id,
     required String idempotencyKey,
@@ -443,7 +216,7 @@ class LMSQuizJourneyApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    LmsQuizJourneyAttemptControllerGet200Response? _responseData;
+    LmsQuizJourneyControllerExtend201Response? _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -452,9 +225,9 @@ class LMSQuizJourneyApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                LmsQuizJourneyAttemptControllerGet200Response,
+                LmsQuizJourneyControllerExtend201Response,
               ),
-            ) as LmsQuizJourneyAttemptControllerGet200Response;
+            ) as LmsQuizJourneyControllerExtend201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -465,7 +238,7 @@ class LMSQuizJourneyApi {
       );
     }
 
-    return Response<LmsQuizJourneyAttemptControllerGet200Response>(
+    return Response<LmsQuizJourneyControllerExtend201Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -492,9 +265,9 @@ class LMSQuizJourneyApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future] containing a [Response] with a [LmsQuizJourneyAttemptControllerGet200Response] as data
+  /// Returns a [Future] containing a [Response] with a [LmsQuizJourneyControllerExtend201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<LmsQuizJourneyAttemptControllerGet200Response>>
+  Future<Response<LmsQuizJourneyControllerExtend201Response>>
   lmsQuizJourneyControllerExtend({
     required String id,
     required String idempotencyKey,
@@ -556,7 +329,7 @@ class LMSQuizJourneyApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    LmsQuizJourneyAttemptControllerGet200Response? _responseData;
+    LmsQuizJourneyControllerExtend201Response? _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -565,9 +338,9 @@ class LMSQuizJourneyApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                LmsQuizJourneyAttemptControllerGet200Response,
+                LmsQuizJourneyControllerExtend201Response,
               ),
-            ) as LmsQuizJourneyAttemptControllerGet200Response;
+            ) as LmsQuizJourneyControllerExtend201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -578,7 +351,7 @@ class LMSQuizJourneyApi {
       );
     }
 
-    return Response<LmsQuizJourneyAttemptControllerGet200Response>(
+    return Response<LmsQuizJourneyControllerExtend201Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -877,9 +650,9 @@ class LMSQuizJourneyApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future] containing a [Response] with a [LmsQuizJourneyAttemptControllerGet200Response] as data
+  /// Returns a [Future] containing a [Response] with a [LmsQuizJourneyControllerExtend201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<LmsQuizJourneyAttemptControllerGet200Response>>
+  Future<Response<LmsQuizJourneyControllerExtend201Response>>
   lmsQuizJourneyControllerReconcile({
     required String id,
     required String idempotencyKey,
@@ -941,7 +714,7 @@ class LMSQuizJourneyApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    LmsQuizJourneyAttemptControllerGet200Response? _responseData;
+    LmsQuizJourneyControllerExtend201Response? _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -950,9 +723,9 @@ class LMSQuizJourneyApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                LmsQuizJourneyAttemptControllerGet200Response,
+                LmsQuizJourneyControllerExtend201Response,
               ),
-            ) as LmsQuizJourneyAttemptControllerGet200Response;
+            ) as LmsQuizJourneyControllerExtend201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -963,7 +736,7 @@ class LMSQuizJourneyApi {
       );
     }
 
-    return Response<LmsQuizJourneyAttemptControllerGet200Response>(
+    return Response<LmsQuizJourneyControllerExtend201Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,

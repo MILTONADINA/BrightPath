@@ -49,7 +49,6 @@ vi.mock('@/lib/api/platform', () => ({
 
 import {
   TenantDetailsDialog,
-  ImpersonateDialogWrapper,
 } from '@/pages/platform/TenantDirectoryDialogs';
 import * as TenantDirectoryDialogsModule from '@/pages/platform/TenantDirectoryDialogs';
 
@@ -103,22 +102,8 @@ describe('retired tenant dialogs', () => {
   });
 });
 
-describe('ImpersonateDialogWrapper', () => {
-  it('renders nothing when user is null', () => {
-    const { container } = wrap(
-      <ImpersonateDialogWrapper open={true} onClose={vi.fn()} user={null} />
-    );
-    expect(container.firstChild).toBeNull();
-  });
-
-  it('renders when open with a user', () => {
-    const { getByTestId } = wrap(
-      <ImpersonateDialogWrapper
-        open={true}
-        onClose={vi.fn()}
-        user={{ id: 'u-1', name: 'Test Admin', tenantName: 'Sunshine Academy' }}
-      />
-    );
-    expect(getByTestId('ImpersonateUserDialog')).toBeTruthy();
+describe('impersonation (FR-016 / O-05-2: absent from release 1)', () => {
+  it('no longer exports an impersonation dialog wrapper', () => {
+    expect(Object.keys(TenantDirectoryDialogsModule)).not.toContain('ImpersonateDialogWrapper');
   });
 });

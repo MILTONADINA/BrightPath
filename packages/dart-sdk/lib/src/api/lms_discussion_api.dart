@@ -18,7 +18,6 @@ import 'package:brightpath_api/src/model/lms_discussion_lock_dto.dart';
 import 'package:brightpath_api/src/model/lms_discussion_pin_dto.dart';
 import 'package:brightpath_api/src/model/lms_discussion_publish_dto.dart';
 import 'package:brightpath_api/src/model/lms_discussion_quarantine_dto.dart';
-import 'package:brightpath_api/src/model/lms_discussion_reply_dto.dart';
 import 'package:brightpath_api/src/model/lms_discussion_report_dto.dart';
 import 'package:brightpath_api/src/model/lms_discussion_retention_execute_dto.dart';
 import 'package:brightpath_api/src/model/lms_discussion_thread_controller_thread200_response.dart';
@@ -519,79 +518,6 @@ class LMSDiscussionApi {
       const _type = FullType(LmsDiscussionPublishDto);
       _bodyData = _serializers.serialize(
         lmsDiscussionPublishDto,
-        specifiedType: _type,
-      );
-    } catch (error, stackTrace) {
-      throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
-        type: DioExceptionType.unknown,
-        error: error,
-        stackTrace: stackTrace,
-      );
-    }
-
-    final _response = await _dio.request<Object>(
-      _path,
-      data: _bodyData,
-      options: _options,
-      cancelToken: cancelToken,
-      onSendProgress: onSendProgress,
-      onReceiveProgress: onReceiveProgress,
-    );
-
-    return _response;
-  }
-
-  /// Reply in a thread (idempotent receipt)
-  ///
-  ///
-  /// Parameters:
-  /// * [id]
-  /// * [lmsDiscussionReplyDto]
-  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
-  /// * [headers] - Can be used to add additional headers to the request
-  /// * [extras] - Can be used to add flags to the request
-  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
-  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
-  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
-  ///
-  /// Returns a [Future]
-  /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> lmsDiscussionThreadControllerReply({
-    required String id,
-    required LmsDiscussionReplyDto lmsDiscussionReplyDto,
-    CancelToken? cancelToken,
-    Map<String, dynamic>? headers,
-    Map<String, dynamic>? extra,
-    ValidateStatus? validateStatus,
-    ProgressCallback? onSendProgress,
-    ProgressCallback? onReceiveProgress,
-  }) async {
-    final _path = r'/api/v1/lms/topics/{id}/replies'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
-    final _options = Options(
-      method: r'POST',
-      headers: <String, dynamic>{...?headers},
-      extra: <String, dynamic>{
-        'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
-        ],
-        ...?extra,
-      },
-      contentType: 'application/json',
-      validateStatus: validateStatus,
-    );
-
-    dynamic _bodyData;
-
-    try {
-      const _type = FullType(LmsDiscussionReplyDto);
-      _bodyData = _serializers.serialize(
-        lmsDiscussionReplyDto,
         specifiedType: _type,
       );
     } catch (error, stackTrace) {

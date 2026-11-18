@@ -8,19 +8,13 @@ import 'package:built_value/json_object.dart';
 import 'package:built_value/serializer.dart';
 import 'package:dio/dio.dart';
 
-import 'dart:typed_data';
-
 import 'package:brightpath_api/src/api_util.dart';
 import 'package:brightpath_api/src/model/confirm_upload_dto.dart';
 import 'package:brightpath_api/src/model/durable_process_attach_file_dto.dart';
-import 'package:brightpath_api/src/model/durable_process_confirm_file_dto.dart';
 import 'package:brightpath_api/src/model/durable_process_reacquire_file_dto.dart';
 import 'package:brightpath_api/src/model/durable_process_read_envelope_dto.dart';
-import 'package:brightpath_api/src/model/file_lifecycle_attach_dto.dart';
-import 'package:brightpath_api/src/model/file_lifecycle_controller_attach200_response.dart';
-import 'package:brightpath_api/src/model/file_lifecycle_controller_confirm200_response.dart';
-import 'package:brightpath_api/src/model/file_lifecycle_controller_promote200_response.dart';
 import 'package:brightpath_api/src/model/file_lifecycle_controller_reacquire200_response.dart';
+import 'package:brightpath_api/src/model/file_lifecycle_controller_reject200_response.dart';
 import 'package:brightpath_api/src/model/files_controller_confirm_upload201_response.dart';
 import 'package:brightpath_api/src/model/files_controller_request_upload_url200_response.dart';
 import 'package:brightpath_api/src/model/files_management_controller_get_file200_response.dart';
@@ -33,325 +27,6 @@ class FilesApi {
   final Serializers _serializers;
 
   const FilesApi(this._dio, this._serializers);
-
-  /// Attach a USABLE file to an entity
-  ///
-  ///
-  /// Parameters:
-  /// * [id]
-  /// * [idempotencyKey] - Client-generated key, 8-128 characters of letters, digits, \"_\" or \"-\". A retry with the same key and body replays the first response.
-  /// * [fileLifecycleAttachDto]
-  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
-  /// * [headers] - Can be used to add additional headers to the request
-  /// * [extras] - Can be used to add flags to the request
-  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
-  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
-  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
-  ///
-  /// Returns a [Future] containing a [Response] with a [FileLifecycleControllerAttach200Response] as data
-  /// Throws [DioException] if API call or serialization fails
-  Future<Response<FileLifecycleControllerAttach200Response>>
-  fileLifecycleControllerAttach({
-    required String id,
-    required String idempotencyKey,
-    required FileLifecycleAttachDto fileLifecycleAttachDto,
-    CancelToken? cancelToken,
-    Map<String, dynamic>? headers,
-    Map<String, dynamic>? extra,
-    ValidateStatus? validateStatus,
-    ProgressCallback? onSendProgress,
-    ProgressCallback? onReceiveProgress,
-  }) async {
-    final _path = r'/api/v1/files/{id}/attach'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
-    final _options = Options(
-      method: r'POST',
-      headers: <String, dynamic>{
-        r'idempotency-key': idempotencyKey,
-        ...?headers,
-      },
-      extra: <String, dynamic>{
-        'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
-        ],
-        ...?extra,
-      },
-      contentType: 'application/json',
-      validateStatus: validateStatus,
-    );
-
-    dynamic _bodyData;
-
-    try {
-      const _type = FullType(FileLifecycleAttachDto);
-      _bodyData = _serializers.serialize(
-        fileLifecycleAttachDto,
-        specifiedType: _type,
-      );
-    } catch (error, stackTrace) {
-      throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
-        type: DioExceptionType.unknown,
-        error: error,
-        stackTrace: stackTrace,
-      );
-    }
-
-    final _response = await _dio.request<Object>(
-      _path,
-      data: _bodyData,
-      options: _options,
-      cancelToken: cancelToken,
-      onSendProgress: onSendProgress,
-      onReceiveProgress: onReceiveProgress,
-    );
-
-    FileLifecycleControllerAttach200Response? _responseData;
-
-    try {
-      final rawResponse = _response.data;
-      _responseData = rawResponse == null
-          ? null
-          : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                FileLifecycleControllerAttach200Response,
-              ),
-            ) as FileLifecycleControllerAttach200Response;
-    } catch (error, stackTrace) {
-      throw DioException(
-        requestOptions: _response.requestOptions,
-        response: _response,
-        type: DioExceptionType.unknown,
-        error: error,
-        stackTrace: stackTrace,
-      );
-    }
-
-    return Response<FileLifecycleControllerAttach200Response>(
-      data: _responseData,
-      headers: _response.headers,
-      isRedirect: _response.isRedirect,
-      requestOptions: _response.requestOptions,
-      redirects: _response.redirects,
-      statusCode: _response.statusCode,
-      statusMessage: _response.statusMessage,
-      extra: _response.extra,
-    );
-  }
-
-  /// Confirm stored bytes into quarantine (FR-009)
-  /// Verifies exact bytes, SHA-256 and signature. The only resulting state is QUARANTINED; never scans or attaches.
-  ///
-  /// Parameters:
-  /// * [ref] - Opaque reservation reference
-  /// * [idempotencyKey] - Bound to this operation, caller and body (FR-016)
-  /// * [durableProcessConfirmFileDto]
-  /// * [xSyncUserID] - Original durable-queue owner. When supplied, it must match the authenticated JWT subject.
-  /// * [xTenantID] - Original durable-queue tenant. When supplied, it must match the authenticated JWT tenant.
-  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
-  /// * [headers] - Can be used to add additional headers to the request
-  /// * [extras] - Can be used to add flags to the request
-  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
-  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
-  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
-  ///
-  /// Returns a [Future] containing a [Response] with a [FileLifecycleControllerConfirm200Response] as data
-  /// Throws [DioException] if API call or serialization fails
-  Future<Response<FileLifecycleControllerConfirm200Response>>
-  fileLifecycleControllerConfirm({
-    required String ref,
-    required String idempotencyKey,
-    required DurableProcessConfirmFileDto durableProcessConfirmFileDto,
-    String? xSyncUserID,
-    String? xTenantID,
-    CancelToken? cancelToken,
-    Map<String, dynamic>? headers,
-    Map<String, dynamic>? extra,
-    ValidateStatus? validateStatus,
-    ProgressCallback? onSendProgress,
-    ProgressCallback? onReceiveProgress,
-  }) async {
-    final _path = r'/api/v1/files/reservations/{ref}/confirm'.replaceAll(
-      '{'
-      r'ref'
-      '}',
-      encodeQueryParameter(
-        _serializers,
-        ref,
-        const FullType(String),
-      ).toString(),
-    );
-    final _options = Options(
-      method: r'POST',
-      headers: <String, dynamic>{
-        r'Idempotency-Key': idempotencyKey,
-        if (xSyncUserID != null) r'X-Sync-User-ID': xSyncUserID,
-        if (xTenantID != null) r'X-Tenant-ID': xTenantID,
-        ...?headers,
-      },
-      extra: <String, dynamic>{
-        'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
-        ],
-        ...?extra,
-      },
-      contentType: 'application/json',
-      validateStatus: validateStatus,
-    );
-
-    dynamic _bodyData;
-
-    try {
-      const _type = FullType(DurableProcessConfirmFileDto);
-      _bodyData = _serializers.serialize(
-        durableProcessConfirmFileDto,
-        specifiedType: _type,
-      );
-    } catch (error, stackTrace) {
-      throw DioException(
-        requestOptions: _options.compose(_dio.options, _path),
-        type: DioExceptionType.unknown,
-        error: error,
-        stackTrace: stackTrace,
-      );
-    }
-
-    final _response = await _dio.request<Object>(
-      _path,
-      data: _bodyData,
-      options: _options,
-      cancelToken: cancelToken,
-      onSendProgress: onSendProgress,
-      onReceiveProgress: onReceiveProgress,
-    );
-
-    FileLifecycleControllerConfirm200Response? _responseData;
-
-    try {
-      final rawResponse = _response.data;
-      _responseData = rawResponse == null
-          ? null
-          : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                FileLifecycleControllerConfirm200Response,
-              ),
-            ) as FileLifecycleControllerConfirm200Response;
-    } catch (error, stackTrace) {
-      throw DioException(
-        requestOptions: _response.requestOptions,
-        response: _response,
-        type: DioExceptionType.unknown,
-        error: error,
-        stackTrace: stackTrace,
-      );
-    }
-
-    return Response<FileLifecycleControllerConfirm200Response>(
-      data: _responseData,
-      headers: _response.headers,
-      isRedirect: _response.isRedirect,
-      requestOptions: _response.requestOptions,
-      redirects: _response.redirects,
-      statusCode: _response.statusCode,
-      statusMessage: _response.statusMessage,
-      extra: _response.extra,
-    );
-  }
-
-  /// Scan a quarantined file and promote it to USABLE or REJECTED
-  ///
-  ///
-  /// Parameters:
-  /// * [id]
-  /// * [idempotencyKey] - Client-generated key, 8-128 characters of letters, digits, \"_\" or \"-\". A retry with the same key and body replays the first response.
-  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
-  /// * [headers] - Can be used to add additional headers to the request
-  /// * [extras] - Can be used to add flags to the request
-  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
-  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
-  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
-  ///
-  /// Returns a [Future] containing a [Response] with a [FileLifecycleControllerPromote200Response] as data
-  /// Throws [DioException] if API call or serialization fails
-  Future<Response<FileLifecycleControllerPromote200Response>>
-  fileLifecycleControllerPromote({
-    required String id,
-    required String idempotencyKey,
-    CancelToken? cancelToken,
-    Map<String, dynamic>? headers,
-    Map<String, dynamic>? extra,
-    ValidateStatus? validateStatus,
-    ProgressCallback? onSendProgress,
-    ProgressCallback? onReceiveProgress,
-  }) async {
-    final _path = r'/api/v1/files/{id}/promote'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
-    final _options = Options(
-      method: r'POST',
-      headers: <String, dynamic>{
-        r'idempotency-key': idempotencyKey,
-        ...?headers,
-      },
-      extra: <String, dynamic>{
-        'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
-        ],
-        ...?extra,
-      },
-      validateStatus: validateStatus,
-    );
-
-    final _response = await _dio.request<Object>(
-      _path,
-      options: _options,
-      cancelToken: cancelToken,
-      onSendProgress: onSendProgress,
-      onReceiveProgress: onReceiveProgress,
-    );
-
-    FileLifecycleControllerPromote200Response? _responseData;
-
-    try {
-      final rawResponse = _response.data;
-      _responseData = rawResponse == null
-          ? null
-          : _serializers.deserialize(
-              rawResponse,
-              specifiedType: const FullType(
-                FileLifecycleControllerPromote200Response,
-              ),
-            ) as FileLifecycleControllerPromote200Response;
-    } catch (error, stackTrace) {
-      throw DioException(
-        requestOptions: _response.requestOptions,
-        response: _response,
-        type: DioExceptionType.unknown,
-        error: error,
-        stackTrace: stackTrace,
-      );
-    }
-
-    return Response<FileLifecycleControllerPromote200Response>(
-      data: _responseData,
-      headers: _response.headers,
-      isRedirect: _response.isRedirect,
-      requestOptions: _response.requestOptions,
-      redirects: _response.redirects,
-      statusCode: _response.statusCode,
-      statusMessage: _response.statusMessage,
-      extra: _response.extra,
-    );
-  }
 
   /// Reacquire a fresh transfer capability (FR-007)
   /// Revalidates caller, purpose, scope, object and offset; answers a fresh capability or a typed denial.
@@ -475,9 +150,9 @@ class FilesApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future] containing a [Response] with a [FileLifecycleControllerPromote200Response] as data
+  /// Returns a [Future] containing a [Response] with a [FileLifecycleControllerReject200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<FileLifecycleControllerPromote200Response>>
+  Future<Response<FileLifecycleControllerReject200Response>>
   fileLifecycleControllerReject({
     required String id,
     required String idempotencyKey,
@@ -517,7 +192,7 @@ class FilesApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    FileLifecycleControllerPromote200Response? _responseData;
+    FileLifecycleControllerReject200Response? _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -526,9 +201,9 @@ class FilesApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                FileLifecycleControllerPromote200Response,
+                FileLifecycleControllerReject200Response,
               ),
-            ) as FileLifecycleControllerPromote200Response;
+            ) as FileLifecycleControllerReject200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -539,7 +214,7 @@ class FilesApi {
       );
     }
 
-    return Response<FileLifecycleControllerPromote200Response>(
+    return Response<FileLifecycleControllerReject200Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -897,88 +572,6 @@ class FilesApi {
     }
 
     return Response<FilesManagementControllerGetFile200Response>(
-      data: _responseData,
-      headers: _response.headers,
-      isRedirect: _response.isRedirect,
-      requestOptions: _response.requestOptions,
-      redirects: _response.redirects,
-      statusCode: _response.statusCode,
-      statusMessage: _response.statusMessage,
-      extra: _response.extra,
-    );
-  }
-
-  /// Stream file bytes through the revalidating proxy
-  /// Only USABLE/ATTACHED files stream. Current authority is re-checked before the first byte and at every declared boundary; on revocation the stream stops before the next chunk. Delivered bytes are not recalled. Responses are private, no-store, nosniff and attachment disposition.
-  ///
-  /// Parameters:
-  /// * [id] - File UUID
-  /// * [range] - One byte range, e.g. bytes=0-1023
-  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
-  /// * [headers] - Can be used to add additional headers to the request
-  /// * [extras] - Can be used to add flags to the request
-  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
-  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
-  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
-  ///
-  /// Returns a [Future] containing a [Response] with a [Uint8List] as data
-  /// Throws [DioException] if API call or serialization fails
-  Future<Response<Uint8List>> filesProxyControllerContent({
-    required String id,
-    String? range,
-    CancelToken? cancelToken,
-    Map<String, dynamic>? headers,
-    Map<String, dynamic>? extra,
-    ValidateStatus? validateStatus,
-    ProgressCallback? onSendProgress,
-    ProgressCallback? onReceiveProgress,
-  }) async {
-    final _path = r'/api/v1/files/{id}/content'.replaceAll(
-      '{'
-      r'id'
-      '}',
-      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
-    );
-    final _options = Options(
-      method: r'GET',
-      responseType: ResponseType.bytes,
-      headers: <String, dynamic>{
-        if (range != null) r'Range': range,
-        ...?headers,
-      },
-      extra: <String, dynamic>{
-        'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
-        ],
-        ...?extra,
-      },
-      validateStatus: validateStatus,
-    );
-
-    final _response = await _dio.request<Object>(
-      _path,
-      options: _options,
-      cancelToken: cancelToken,
-      onSendProgress: onSendProgress,
-      onReceiveProgress: onReceiveProgress,
-    );
-
-    Uint8List? _responseData;
-
-    try {
-      final rawResponse = _response.data;
-      _responseData = rawResponse == null ? null : rawResponse as Uint8List;
-    } catch (error, stackTrace) {
-      throw DioException(
-        requestOptions: _response.requestOptions,
-        response: _response,
-        type: DioExceptionType.unknown,
-        error: error,
-        stackTrace: stackTrace,
-      );
-    }
-
-    return Response<Uint8List>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,

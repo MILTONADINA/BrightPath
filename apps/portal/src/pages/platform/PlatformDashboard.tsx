@@ -11,7 +11,6 @@ import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
 import BusinessIcon from "@mui/icons-material/Business";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import ErrorIcon from "@mui/icons-material/Error";
-import ManageAccountsIcon from "@mui/icons-material/ManageAccounts";
 import PeopleIcon from "@mui/icons-material/People";
 import SearchIcon from "@mui/icons-material/Search";
 import VisibilityIcon from "@mui/icons-material/Visibility";
@@ -102,9 +101,6 @@ export default function PlatformDashboard() {
         <Box sx={{ display: 'flex', gap: 1 }}>
           <Button variant="ghost" size="sm" onClick={() => { void navigate(`/platform-admin/tenants/${tenant.id}`); /* navigate result is handled by the router */ }} aria-label={`View ${tenant.name}`}>
             <VisibilityIcon sx={{ height: 16, width: 16 }} />
-          </Button>
-          <Button variant="ghost" size="sm" onClick={() => { void navigate(`/platform-admin/tenants/${tenant.id}?action=impersonate`); /* navigate result is handled by the router */ }} aria-label={`Manage ${tenant.name}`}>
-            <ManageAccountsIcon sx={{ height: 16, width: 16 }} />
           </Button>
           {tenant.status === "active" ? (
             <Button variant="ghost" size="sm" onClick={() => { void navigate(`/platform-admin/tenants/${tenant.id}?action=suspend`); /* navigate result is handled by the router */ }}>

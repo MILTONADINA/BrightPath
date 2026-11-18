@@ -3,20 +3,20 @@
  *
  * Real detail/action page for a single tenant. Reaches here from the platform
  * dashboard tenant rows. Reads the ?action= query param to auto-open the
- * relevant action. Impersonation opens here; suspend/reactivate route to the
+ * relevant action. Support impersonation is absent from release 1 (FR-016,
+ * O-05-2), so `?action=impersonate` does nothing; suspend/reactivate route to the
  * feature 36 restriction screen (FR-022: restrict and lift are separately
  * catalogued operations, never a status PATCH, and never fired by a URL). Loading / empty / error states are all
  * honest — no fabricated data.
  */
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useParams, useSearchParams, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import Box from "@mui/material/Box";
 import CircularProgress from "@mui/material/CircularProgress";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import BusinessIcon from "@mui/icons-material/Business";
-import ManageAccountsIcon from "@mui/icons-material/ManageAccounts";
 import BlockIcon from "@mui/icons-material/Block";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -28,7 +28,6 @@ import {
   fetchTenantById,
   fetchTenantPrincipalUser,
 } from "@/lib/api/platform";
-import { ImpersonateUserDialog } from "@/components/platform/ImpersonateUserDialog";
 import CreditCardIcon from "@mui/icons-material/CreditCard";
 import { tenantLifecyclePath, tenantRestrictionPath } from "./tenantLifecycleLinks";
 
@@ -37,7 +36,6 @@ export default function TenantDetailPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
   const action = searchParams.get("action");
-  const [impersonateOpen, setImpersonateOpen] = useState(false);
 
   const { data: tenant, isLoading, error, refetch } = useQuery({
     queryKey: ["platform-tenant", id],
@@ -54,9 +52,7 @@ export default function TenantDetailPage() {
   // Drive the requested action from the ?action= query param exactly once.
   useEffect(() => {
     if (!tenant || !action) return;
-    if (action === "impersonate") {
-      setImpersonateOpen(true);
-    } else if (action === "suspend" || action === "reactivate") {
+    if (action === "suspend" || action === "reactivate") {
       // Navigation only: the restriction screen asks for reason, effective
       // time and confirmation before anything is written.
       void navigate(tenantRestrictionPath(id), { replace: true });
@@ -78,7 +74,7 @@ export default function TenantDetailPage() {
   }
 
   // INV-TRUTH-001: a principal read outage is not an unassigned principal and
-  // must not disable impersonation while presenting that fallback as fact.
+  // must not be presented as one.
   const readError = error ?? principalError;
   if (readError) {
     return (
@@ -146,14 +142,6 @@ export default function TenantDetailPage() {
         </CardHeader>
         <CardContent>
           <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1.5 }}>
-            <Button
-              variant="outline"
-              onClick={() => setImpersonateOpen(true)}
-              disabled={!principal?.id}
-            >
-              <ManageAccountsIcon sx={{ height: 16, width: 16, mr: 1 }} />
-              Impersonate Principal
-            </Button>
             <Button variant="outline" onClick={() => { void navigate(tenantLifecyclePath(id)); }}>
               <CreditCardIcon sx={{ height: 16, width: 16, mr: 1 }} />
               Subscription &amp; lifecycle
@@ -168,23 +156,9 @@ export default function TenantDetailPage() {
               {isActive ? "Restrict Tenant" : "Lift Restriction"}
             </Button>
           </Box>
-          {!principal?.id && (
-            <Box component="p" sx={{ fontSize: "0.75rem", color: "text.secondary", mt: 1.5 }}>
-              No principal user is assigned to this tenant, so impersonation is unavailable.
-            </Box>
-          )}
         </CardContent>
       </Card>
 
-      {principal?.id && (
-        <ImpersonateUserDialog
-          open={impersonateOpen}
-          onClose={() => setImpersonateOpen(false)}
-          targetUserId={principal.id}
-          targetUserName={principal.full_name}
-          targetTenantName={tenant.name}
-        />
-      )}
     </Box>
   );
 }

@@ -3,14 +3,14 @@
 //
 
 // ignore_for_file: unused_element
+import 'package:brightpath_api/src/model/locale_policy_rights_case_dto.dart';
 import 'package:brightpath_api/src/model/bright_path_response_meta.dart';
-import 'package:brightpath_api/src/model/privacy_rights_intake_acknowledgement_dto.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
-part 'rights_cases_controller_open202_response.g.dart';
+part 'locale_policy_rights_controller_read200_response.g.dart';
 
-/// RightsCasesControllerOpen202Response
+/// LocalePolicyRightsControllerRead200Response
 ///
 /// Properties:
 /// * [success]
@@ -18,17 +18,17 @@ part 'rights_cases_controller_open202_response.g.dart';
 /// * [message]
 /// * [meta]
 @BuiltValue()
-abstract class RightsCasesControllerOpen202Response
+abstract class LocalePolicyRightsControllerRead200Response
     implements
         Built<
-          RightsCasesControllerOpen202Response,
-          RightsCasesControllerOpen202ResponseBuilder
+          LocalePolicyRightsControllerRead200Response,
+          LocalePolicyRightsControllerRead200ResponseBuilder
         > {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
   @BuiltValueField(wireName: r'data')
-  PrivacyRightsIntakeAcknowledgementDto get data;
+  LocalePolicyRightsCaseDto get data;
 
   @BuiltValueField(wireName: r'message')
   String? get message;
@@ -36,34 +36,36 @@ abstract class RightsCasesControllerOpen202Response
   @BuiltValueField(wireName: r'meta')
   BrightPathResponseMeta? get meta;
 
-  RightsCasesControllerOpen202Response._();
+  LocalePolicyRightsControllerRead200Response._();
 
-  factory RightsCasesControllerOpen202Response([
-    void updates(RightsCasesControllerOpen202ResponseBuilder b),
-  ]) = _$RightsCasesControllerOpen202Response;
+  factory LocalePolicyRightsControllerRead200Response([
+    void updates(LocalePolicyRightsControllerRead200ResponseBuilder b),
+  ]) = _$LocalePolicyRightsControllerRead200Response;
 
   @BuiltValueHook(initializeBuilder: true)
-  static void _defaults(RightsCasesControllerOpen202ResponseBuilder b) => b;
+  static void _defaults(LocalePolicyRightsControllerRead200ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<RightsCasesControllerOpen202Response> get serializer =>
-      _$RightsCasesControllerOpen202ResponseSerializer();
+  static Serializer<LocalePolicyRightsControllerRead200Response>
+  get serializer => _$LocalePolicyRightsControllerRead200ResponseSerializer();
 }
 
-class _$RightsCasesControllerOpen202ResponseSerializer
-    implements PrimitiveSerializer<RightsCasesControllerOpen202Response> {
+class _$LocalePolicyRightsControllerRead200ResponseSerializer
+    implements
+        PrimitiveSerializer<LocalePolicyRightsControllerRead200Response> {
   @override
   final Iterable<Type> types = const [
-    RightsCasesControllerOpen202Response,
-    _$RightsCasesControllerOpen202Response,
+    LocalePolicyRightsControllerRead200Response,
+    _$LocalePolicyRightsControllerRead200Response,
   ];
 
   @override
-  final String wireName = r'RightsCasesControllerOpen202Response';
+  final String wireName = r'LocalePolicyRightsControllerRead200Response';
 
   Iterable<Object?> _serializeProperties(
     Serializers serializers,
-    RightsCasesControllerOpen202Response object, {
+    LocalePolicyRightsControllerRead200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
     yield r'success';
@@ -74,7 +76,7 @@ class _$RightsCasesControllerOpen202ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(PrivacyRightsIntakeAcknowledgementDto),
+      specifiedType: const FullType(LocalePolicyRightsCaseDto),
     );
     if (object.message != null) {
       yield r'message';
@@ -95,7 +97,7 @@ class _$RightsCasesControllerOpen202ResponseSerializer
   @override
   Object serialize(
     Serializers serializers,
-    RightsCasesControllerOpen202Response object, {
+    LocalePolicyRightsControllerRead200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
     return _serializeProperties(
@@ -110,7 +112,7 @@ class _$RightsCasesControllerOpen202ResponseSerializer
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
-    required RightsCasesControllerOpen202ResponseBuilder result,
+    required LocalePolicyRightsControllerRead200ResponseBuilder result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -127,10 +129,8 @@ class _$RightsCasesControllerOpen202ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              PrivacyRightsIntakeAcknowledgementDto,
-            ),
-          ) as PrivacyRightsIntakeAcknowledgementDto;
+            specifiedType: const FullType(LocalePolicyRightsCaseDto),
+          ) as LocalePolicyRightsCaseDto;
           result.data.replace(valueDes);
           break;
         case r'message':
@@ -156,12 +156,12 @@ class _$RightsCasesControllerOpen202ResponseSerializer
   }
 
   @override
-  RightsCasesControllerOpen202Response deserialize(
+  LocalePolicyRightsControllerRead200Response deserialize(
     Serializers serializers,
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    final result = RightsCasesControllerOpen202ResponseBuilder();
+    final result = LocalePolicyRightsControllerRead200ResponseBuilder();
     final serializedList = (serialized as Iterable<Object?>).toList();
     final unhandled = <Object?>[];
     _deserializeProperties(

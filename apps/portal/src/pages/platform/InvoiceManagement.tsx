@@ -26,7 +26,7 @@ import { DashboardLayout } from "@/components/DashboardLayout";
 import { format } from "date-fns";
 import Box from "@mui/material/Box";
 import { formatDbDate } from "@/lib/db-calendar-date";
-import { formatCurrency } from "@/lib/utils";
+import { formatRecordedMoney } from "./invoice-currency-totals";
 
 export default function InvoiceManagement() {
   const [selectedInvoice, setSelectedInvoice] = useState<Invoice | null>(null);
@@ -172,7 +172,7 @@ export default function InvoiceManagement() {
                     <TableCell sx={{ fontFamily: 'monospace' }}>{invoice.invoice_number}</TableCell>
                     <TableCell sx={{ fontWeight: 500 }}>{invoice.tenant_name}</TableCell>
                     <TableCell>
-                      {formatCurrency(invoice.amount, invoice.currency)}
+                      {formatRecordedMoney(invoice.amount, invoice.currency)}
                     </TableCell>
                     <TableCell>{getStatusBadge(invoice.status)}</TableCell>
                     <TableCell>{formatDbDate(invoice.due_date, "MMM d, yyyy")}</TableCell>

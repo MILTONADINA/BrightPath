@@ -15,7 +15,9 @@ import 'package:brightpath_api/src/model/locale_policy_create_subject_dto.dart';
 import 'package:brightpath_api/src/model/locale_policy_erasure_action_dto.dart';
 import 'package:brightpath_api/src/model/locale_policy_level_structure_controller_create201_response.dart';
 import 'package:brightpath_api/src/model/locale_policy_level_structure_controller_list200_response.dart';
-import 'package:brightpath_api/src/model/locale_policy_rights_controller_approve201_response.dart';
+import 'package:brightpath_api/src/model/locale_policy_open_rights_case_dto.dart';
+import 'package:brightpath_api/src/model/locale_policy_rights_controller_open202_response.dart';
+import 'package:brightpath_api/src/model/locale_policy_rights_controller_read200_response.dart';
 import 'package:brightpath_api/src/model/locale_policy_settings_controller_view200_response.dart';
 import 'package:brightpath_api/src/model/locale_policy_subject_controller_create201_response.dart';
 import 'package:brightpath_api/src/model/locale_policy_subject_controller_list200_response.dart';
@@ -485,9 +487,9 @@ class LocalePolicyApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future] containing a [Response] with a [LocalePolicyRightsControllerApprove201Response] as data
+  /// Returns a [Future] containing a [Response] with a [LocalePolicyRightsControllerRead200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<LocalePolicyRightsControllerApprove201Response>>
+  Future<Response<LocalePolicyRightsControllerRead200Response>>
   localePolicyRightsControllerApprove({
     required String id,
     required String organizationId,
@@ -563,7 +565,7 @@ class LocalePolicyApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    LocalePolicyRightsControllerApprove201Response? _responseData;
+    LocalePolicyRightsControllerRead200Response? _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -572,9 +574,9 @@ class LocalePolicyApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                LocalePolicyRightsControllerApprove201Response,
+                LocalePolicyRightsControllerRead200Response,
               ),
-            ) as LocalePolicyRightsControllerApprove201Response;
+            ) as LocalePolicyRightsControllerRead200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -585,7 +587,7 @@ class LocalePolicyApi {
       );
     }
 
-    return Response<LocalePolicyRightsControllerApprove201Response>(
+    return Response<LocalePolicyRightsControllerRead200Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -613,9 +615,9 @@ class LocalePolicyApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future] containing a [Response] with a [LocalePolicyRightsControllerApprove201Response] as data
+  /// Returns a [Future] containing a [Response] with a [LocalePolicyRightsControllerRead200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<LocalePolicyRightsControllerApprove201Response>>
+  Future<Response<LocalePolicyRightsControllerRead200Response>>
   localePolicyRightsControllerExecute({
     required String id,
     required String organizationId,
@@ -696,7 +698,7 @@ class LocalePolicyApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    LocalePolicyRightsControllerApprove201Response? _responseData;
+    LocalePolicyRightsControllerRead200Response? _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -705,9 +707,9 @@ class LocalePolicyApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                LocalePolicyRightsControllerApprove201Response,
+                LocalePolicyRightsControllerRead200Response,
               ),
-            ) as LocalePolicyRightsControllerApprove201Response;
+            ) as LocalePolicyRightsControllerRead200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -718,7 +720,208 @@ class LocalePolicyApi {
       );
     }
 
-    return Response<LocalePolicyRightsControllerApprove201Response>(
+    return Response<LocalePolicyRightsControllerRead200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Open or reconcile one identity-opaque rights case (neutral receipt)
+  ///
+  ///
+  /// Parameters:
+  /// * [idempotencyKey]
+  /// * [localePolicyOpenRightsCaseDto]
+  /// * [idempotencyKey2] - Equals intent_id
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [LocalePolicyRightsControllerOpen202Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<LocalePolicyRightsControllerOpen202Response>>
+  localePolicyRightsControllerOpen({
+    required String idempotencyKey,
+    required LocalePolicyOpenRightsCaseDto localePolicyOpenRightsCaseDto,
+    String? idempotencyKey2,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/privacy/rights-cases';
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{
+        r'idempotency-key': idempotencyKey,
+        if (idempotencyKey2 != null) r'Idempotency-Key': idempotencyKey2,
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(LocalePolicyOpenRightsCaseDto);
+      _bodyData = _serializers.serialize(
+        localePolicyOpenRightsCaseDto,
+        specifiedType: _type,
+      );
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(_dio.options, _path),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    LocalePolicyRightsControllerOpen202Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                LocalePolicyRightsControllerOpen202Response,
+              ),
+            ) as LocalePolicyRightsControllerOpen202Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<LocalePolicyRightsControllerOpen202Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Case receipt per copy for the school privacy contact (audited)
+  ///
+  ///
+  /// Parameters:
+  /// * [id]
+  /// * [organizationId]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [LocalePolicyRightsControllerRead200Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<LocalePolicyRightsControllerRead200Response>>
+  localePolicyRightsControllerRead({
+    required String id,
+    required String organizationId,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/privacy/rights-cases/{id}'.replaceAll(
+      '{'
+      r'id'
+      '}',
+      encodeQueryParameter(_serializers, id, const FullType(String)).toString(),
+    );
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
+        ],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _queryParameters = <String, dynamic>{
+      r'organization_id': encodeQueryParameter(
+        _serializers,
+        organizationId,
+        const FullType(String),
+      ),
+    };
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      queryParameters: _queryParameters,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    LocalePolicyRightsControllerRead200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                LocalePolicyRightsControllerRead200Response,
+              ),
+            ) as LocalePolicyRightsControllerRead200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<LocalePolicyRightsControllerRead200Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,

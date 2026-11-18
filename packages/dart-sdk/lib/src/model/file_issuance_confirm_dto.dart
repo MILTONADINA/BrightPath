@@ -6,63 +6,62 @@
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
-part 'lms_discussion_topic_draft_dto.g.dart';
+part 'file_issuance_confirm_dto.g.dart';
 
-/// LmsDiscussionTopicDraftDto
+/// FileIssuanceConfirmDto
 ///
 /// Properties:
-/// * [intentId] - Durable intent id; a repeat returns the recorded result.
-/// * [body] - Plain-text topic body.
+/// * [organizationId] - Operational school leaf
+/// * [intentId] - Stable client intent (FR-016)
 @BuiltValue()
-abstract class LmsDiscussionTopicDraftDto
-    implements
-        Built<LmsDiscussionTopicDraftDto, LmsDiscussionTopicDraftDtoBuilder> {
-  /// Durable intent id; a repeat returns the recorded result.
+abstract class FileIssuanceConfirmDto
+    implements Built<FileIssuanceConfirmDto, FileIssuanceConfirmDtoBuilder> {
+  /// Operational school leaf
+  @BuiltValueField(wireName: r'organization_id')
+  String get organizationId;
+
+  /// Stable client intent (FR-016)
   @BuiltValueField(wireName: r'intent_id')
   String get intentId;
 
-  /// Plain-text topic body.
-  @BuiltValueField(wireName: r'body')
-  String get body;
+  FileIssuanceConfirmDto._();
 
-  LmsDiscussionTopicDraftDto._();
-
-  factory LmsDiscussionTopicDraftDto([
-    void updates(LmsDiscussionTopicDraftDtoBuilder b),
-  ]) = _$LmsDiscussionTopicDraftDto;
+  factory FileIssuanceConfirmDto([
+    void updates(FileIssuanceConfirmDtoBuilder b),
+  ]) = _$FileIssuanceConfirmDto;
 
   @BuiltValueHook(initializeBuilder: true)
-  static void _defaults(LmsDiscussionTopicDraftDtoBuilder b) => b;
+  static void _defaults(FileIssuanceConfirmDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<LmsDiscussionTopicDraftDto> get serializer =>
-      _$LmsDiscussionTopicDraftDtoSerializer();
+  static Serializer<FileIssuanceConfirmDto> get serializer =>
+      _$FileIssuanceConfirmDtoSerializer();
 }
 
-class _$LmsDiscussionTopicDraftDtoSerializer
-    implements PrimitiveSerializer<LmsDiscussionTopicDraftDto> {
+class _$FileIssuanceConfirmDtoSerializer
+    implements PrimitiveSerializer<FileIssuanceConfirmDto> {
   @override
   final Iterable<Type> types = const [
-    LmsDiscussionTopicDraftDto,
-    _$LmsDiscussionTopicDraftDto,
+    FileIssuanceConfirmDto,
+    _$FileIssuanceConfirmDto,
   ];
 
   @override
-  final String wireName = r'LmsDiscussionTopicDraftDto';
+  final String wireName = r'FileIssuanceConfirmDto';
 
   Iterable<Object?> _serializeProperties(
     Serializers serializers,
-    LmsDiscussionTopicDraftDto object, {
+    FileIssuanceConfirmDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
+    yield r'organization_id';
+    yield serializers.serialize(
+      object.organizationId,
+      specifiedType: const FullType(String),
+    );
     yield r'intent_id';
     yield serializers.serialize(
       object.intentId,
-      specifiedType: const FullType(String),
-    );
-    yield r'body';
-    yield serializers.serialize(
-      object.body,
       specifiedType: const FullType(String),
     );
   }
@@ -70,7 +69,7 @@ class _$LmsDiscussionTopicDraftDtoSerializer
   @override
   Object serialize(
     Serializers serializers,
-    LmsDiscussionTopicDraftDto object, {
+    FileIssuanceConfirmDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
     return _serializeProperties(
@@ -85,26 +84,26 @@ class _$LmsDiscussionTopicDraftDtoSerializer
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
-    required LmsDiscussionTopicDraftDtoBuilder result,
+    required FileIssuanceConfirmDtoBuilder result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
+        case r'organization_id':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.organizationId = valueDes;
+          break;
         case r'intent_id':
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(String),
           ) as String;
           result.intentId = valueDes;
-          break;
-        case r'body':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
-          result.body = valueDes;
           break;
         default:
           unhandled.add(key);
@@ -115,12 +114,12 @@ class _$LmsDiscussionTopicDraftDtoSerializer
   }
 
   @override
-  LmsDiscussionTopicDraftDto deserialize(
+  FileIssuanceConfirmDto deserialize(
     Serializers serializers,
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    final result = LmsDiscussionTopicDraftDtoBuilder();
+    final result = FileIssuanceConfirmDtoBuilder();
     final serializedList = (serialized as Iterable<Object?>).toList();
     final unhandled = <Object?>[];
     _deserializeProperties(

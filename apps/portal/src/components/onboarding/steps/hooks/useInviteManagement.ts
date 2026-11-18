@@ -80,6 +80,9 @@ export function useInviteManagement(correlationId: string) {
             role: invite.role,
             departmentId: invite.department_id || undefined,
             designation: invite.designation || undefined,
+          }, {
+            // POST /staff requires one intent key per provisioning attempt.
+            headers: { 'Idempotency-Key': crypto.randomUUID() },
           });
 
           setInvites((prev) =>

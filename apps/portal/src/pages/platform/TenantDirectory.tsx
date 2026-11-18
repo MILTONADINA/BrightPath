@@ -12,7 +12,6 @@ import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import CircularProgress from "@mui/material/CircularProgress";
 import CreditCardIcon from "@mui/icons-material/CreditCard";
-import ManageAccountsIcon from "@mui/icons-material/ManageAccounts";
 import MoreHorizIcon from "@mui/icons-material/MoreHoriz";
 import PeopleIcon from "@mui/icons-material/People";
 import VisibilityIcon from "@mui/icons-material/Visibility";
@@ -26,23 +25,19 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { formatDistanceToNow } from "date-fns";
 import { DashboardLayout } from "@/components/DashboardLayout";
-import { useToast } from "@/hooks/useToast";
 import Box from "@mui/material/Box";
 import {
-  fetchTenantDirectoryList, fetchTenantRegistryList, fetchTenantPrincipalUser,
+  fetchTenantDirectoryList, fetchTenantRegistryList,
   type TenantDirectoryItem,
 } from "@/lib/api/platform";
-import { TenantDetailsDialog, ImpersonateDialogWrapper } from "./TenantDirectoryDialogs";
+import { TenantDetailsDialog } from "./TenantDirectoryDialogs";
 import { tenantLifecyclePath, tenantRestrictionPath } from "./tenantLifecycleLinks";
 
 export default function TenantDirectory() {
-  const { toast } = useToast();
   const navigate = useNavigate();
 
   const [selectedTenant, setSelectedTenant] = useState<TenantDirectoryItem | null>(null);
   const [detailsDialogOpen, setDetailsDialogOpen] = useState(false);
-  const [impersonateDialogOpen, setImpersonateDialogOpen] = useState(false);
-  const [selectedUserForImpersonation, setSelectedUserForImpersonation] = useState<{ id: string; name: string; tenantName: string } | null>(null);
 
   const { data: tenants, isLoading } = useQuery({ queryKey: ["platform-tenants"], queryFn: () => fetchTenantDirectoryList() });
 
@@ -120,18 +115,7 @@ export default function TenantDirectory() {
                         <DropdownMenuSeparator />
                         <DropdownMenuItem onClick={() => { setSelectedTenant(tenant); setDetailsDialogOpen(true); }}><VisibilityIcon sx={{ mr: 1, height: 16, width: 16 }} />View Details</DropdownMenuItem>
                         <DropdownMenuItem onClick={() => { void navigate(tenantLifecyclePath(tenant.id)); }}><CreditCardIcon sx={{ mr: 1, height: 16, width: 16 }} />Subscription &amp; lifecycle</DropdownMenuItem>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem onClick={() => {
-                          void (async () => {
-                            try {
-                              const principal = await fetchTenantPrincipalUser(tenant.id);
-                              if (principal) { setSelectedUserForImpersonation({ id: principal.id, name: principal.full_name, tenantName: tenant.name || "Unknown" }); setImpersonateDialogOpen(true); }
-                              else { toast({ title: "No principal found", description: "This tenant doesn't have a principal user to impersonate.", variant: "destructive" }); }
-                            } catch (error) {
-                              toast({ title: "Could not look up the principal", description: error instanceof Error ? error.message : "Please try again.", variant: "destructive" });
-                            }
-                          })(); // errors are caught and toasted inside the async wrapper
-                        }}><ManageAccountsIcon sx={{ mr: 1, height: 16, width: 16 }} />Impersonate User</DropdownMenuItem>
+                        {/* FR-016 / O-05-2: support impersonation is absent from release 1. */}
                         <DropdownMenuSeparator />
                         {/* FR-022: restrict and lift are separate catalogued operations. */}
                         {tenant.active !== false ? (
@@ -150,7 +134,6 @@ export default function TenantDirectory() {
       </Card>
 
       <TenantDetailsDialog open={detailsDialogOpen} onOpenChange={setDetailsDialogOpen} tenant={selectedTenant} />
-      <ImpersonateDialogWrapper open={impersonateDialogOpen} onClose={() => { setImpersonateDialogOpen(false); setSelectedUserForImpersonation(null); }} user={selectedUserForImpersonation} />
     </Box>
     </DashboardLayout>
   );

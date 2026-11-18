@@ -4,13 +4,13 @@
 
 // ignore_for_file: unused_element
 import 'package:brightpath_api/src/model/bright_path_response_meta.dart';
-import 'package:brightpath_api/src/model/lms_quiz_journey_answer_ack_dto.dart';
+import 'package:brightpath_api/src/model/lms_quiz_own_attempt_view_dto.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
-part 'lms_quiz_journey_attempt_controller_save_answer200_response.g.dart';
+part 'lms_quiz_attempts_controller_get200_response.g.dart';
 
-/// LmsQuizJourneyAttemptControllerSaveAnswer200Response
+/// LmsQuizAttemptsControllerGet200Response
 ///
 /// Properties:
 /// * [success]
@@ -18,17 +18,17 @@ part 'lms_quiz_journey_attempt_controller_save_answer200_response.g.dart';
 /// * [message]
 /// * [meta]
 @BuiltValue()
-abstract class LmsQuizJourneyAttemptControllerSaveAnswer200Response
+abstract class LmsQuizAttemptsControllerGet200Response
     implements
         Built<
-          LmsQuizJourneyAttemptControllerSaveAnswer200Response,
-          LmsQuizJourneyAttemptControllerSaveAnswer200ResponseBuilder
+          LmsQuizAttemptsControllerGet200Response,
+          LmsQuizAttemptsControllerGet200ResponseBuilder
         > {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
   @BuiltValueField(wireName: r'data')
-  LmsQuizJourneyAnswerAckDto get data;
+  LmsQuizOwnAttemptViewDto get data;
 
   @BuiltValueField(wireName: r'message')
   String? get message;
@@ -36,41 +36,34 @@ abstract class LmsQuizJourneyAttemptControllerSaveAnswer200Response
   @BuiltValueField(wireName: r'meta')
   BrightPathResponseMeta? get meta;
 
-  LmsQuizJourneyAttemptControllerSaveAnswer200Response._();
+  LmsQuizAttemptsControllerGet200Response._();
 
-  factory LmsQuizJourneyAttemptControllerSaveAnswer200Response([
-    void updates(LmsQuizJourneyAttemptControllerSaveAnswer200ResponseBuilder b),
-  ]) = _$LmsQuizJourneyAttemptControllerSaveAnswer200Response;
+  factory LmsQuizAttemptsControllerGet200Response([
+    void updates(LmsQuizAttemptsControllerGet200ResponseBuilder b),
+  ]) = _$LmsQuizAttemptsControllerGet200Response;
 
   @BuiltValueHook(initializeBuilder: true)
-  static void _defaults(
-    LmsQuizJourneyAttemptControllerSaveAnswer200ResponseBuilder b,
-  ) => b;
+  static void _defaults(LmsQuizAttemptsControllerGet200ResponseBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<LmsQuizJourneyAttemptControllerSaveAnswer200Response>
-  get serializer =>
-      _$LmsQuizJourneyAttemptControllerSaveAnswer200ResponseSerializer();
+  static Serializer<LmsQuizAttemptsControllerGet200Response> get serializer =>
+      _$LmsQuizAttemptsControllerGet200ResponseSerializer();
 }
 
-class _$LmsQuizJourneyAttemptControllerSaveAnswer200ResponseSerializer
-    implements
-        PrimitiveSerializer<
-          LmsQuizJourneyAttemptControllerSaveAnswer200Response
-        > {
+class _$LmsQuizAttemptsControllerGet200ResponseSerializer
+    implements PrimitiveSerializer<LmsQuizAttemptsControllerGet200Response> {
   @override
   final Iterable<Type> types = const [
-    LmsQuizJourneyAttemptControllerSaveAnswer200Response,
-    _$LmsQuizJourneyAttemptControllerSaveAnswer200Response,
+    LmsQuizAttemptsControllerGet200Response,
+    _$LmsQuizAttemptsControllerGet200Response,
   ];
 
   @override
-  final String wireName =
-      r'LmsQuizJourneyAttemptControllerSaveAnswer200Response';
+  final String wireName = r'LmsQuizAttemptsControllerGet200Response';
 
   Iterable<Object?> _serializeProperties(
     Serializers serializers,
-    LmsQuizJourneyAttemptControllerSaveAnswer200Response object, {
+    LmsQuizAttemptsControllerGet200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
     yield r'success';
@@ -81,7 +74,7 @@ class _$LmsQuizJourneyAttemptControllerSaveAnswer200ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(LmsQuizJourneyAnswerAckDto),
+      specifiedType: const FullType(LmsQuizOwnAttemptViewDto),
     );
     if (object.message != null) {
       yield r'message';
@@ -102,7 +95,7 @@ class _$LmsQuizJourneyAttemptControllerSaveAnswer200ResponseSerializer
   @override
   Object serialize(
     Serializers serializers,
-    LmsQuizJourneyAttemptControllerSaveAnswer200Response object, {
+    LmsQuizAttemptsControllerGet200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
     return _serializeProperties(
@@ -117,7 +110,7 @@ class _$LmsQuizJourneyAttemptControllerSaveAnswer200ResponseSerializer
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
-    required LmsQuizJourneyAttemptControllerSaveAnswer200ResponseBuilder result,
+    required LmsQuizAttemptsControllerGet200ResponseBuilder result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -134,8 +127,8 @@ class _$LmsQuizJourneyAttemptControllerSaveAnswer200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(LmsQuizJourneyAnswerAckDto),
-          ) as LmsQuizJourneyAnswerAckDto;
+            specifiedType: const FullType(LmsQuizOwnAttemptViewDto),
+          ) as LmsQuizOwnAttemptViewDto;
           result.data.replace(valueDes);
           break;
         case r'message':
@@ -161,13 +154,12 @@ class _$LmsQuizJourneyAttemptControllerSaveAnswer200ResponseSerializer
   }
 
   @override
-  LmsQuizJourneyAttemptControllerSaveAnswer200Response deserialize(
+  LmsQuizAttemptsControllerGet200Response deserialize(
     Serializers serializers,
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    final result =
-        LmsQuizJourneyAttemptControllerSaveAnswer200ResponseBuilder();
+    final result = LmsQuizAttemptsControllerGet200ResponseBuilder();
     final serializedList = (serialized as Iterable<Object?>).toList();
     final unhandled = <Object?>[];
     _deserializeProperties(

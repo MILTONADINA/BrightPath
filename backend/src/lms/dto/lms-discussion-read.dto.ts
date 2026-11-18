@@ -100,6 +100,21 @@ export class LmsDiscussionForumItemDto {
       'Legacy forum-level lock flag (read-only). Thread locks are transitions; see the thread view.',
   })
   forum_locked!: boolean;
+
+  /** Course the forum is published to. Null when the forum has no course. */
+  @ApiProperty({ format: 'uuid', nullable: true })
+  course_id!: string | null;
+
+  /** Course name in this tenant. Null when there is no course or the name is outside the tenant. */
+  @ApiProperty({ type: String, nullable: true, maxLength: 255 })
+  course_title!: string | null;
+
+  /**
+   * Exact feature-67 capability ids held in this forum's school.
+   * Empty when none are granted (deny by default; OWNER-GRANT-001).
+   */
+  @ApiProperty({ enum: LMS_DISCUSSION_CAPABILITIES, isArray: true })
+  viewer_capabilities!: string[];
 }
 
 export class LmsDiscussionForumPageDto {

@@ -29,6 +29,9 @@ function forum(over: Record<string, unknown> = {}) {
     class_id: '30000000-0000-4000-8000-000000000003',
     created_at: '2026-11-01T00:00:00.000Z',
     forum_locked: false,
+    course_id: null,
+    course_title: null,
+    viewer_capabilities: [],
     ...over,
   };
 }

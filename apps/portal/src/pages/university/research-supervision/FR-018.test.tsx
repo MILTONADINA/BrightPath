@@ -11,10 +11,15 @@ import { PROJECT_ID, STAFF_ID, apiError, renderWithQuery } from './research-supe
 // ignored. The portal never pre-judges capacity: it shows the backend's answer,
 // and the capacity gauge shows the backend's versioned rule and load, never a default.
 
-const { post, get } = vi.hoisted(() => ({ post: vi.fn(), get: vi.fn() }));
+const { post, get, staffId } = vi.hoisted(() => ({
+  post: vi.fn(),
+  get: vi.fn(),
+  // Same value as STAFF_ID. The mock factory is hoisted above imports, so it cannot read STAFF_ID.
+  staffId: '22222222-2222-4222-8222-222222222222',
+}));
 vi.mock('@/lib/api/backend-api-client', () => ({ backendApi: { post, get } }));
 vi.mock('@/lib/api/university/dashboards', () => ({
-  fetchDeptStaff: vi.fn().mockResolvedValue([{ id: STAFF_ID, users: { email: 'ada@uni.test' } }]),
+  fetchDeptStaff: vi.fn().mockResolvedValue([{ id: staffId, users: { email: 'ada@uni.test' } }]),
 }));
 
 function capacityView(overrides: Record<string, unknown> = {}) {

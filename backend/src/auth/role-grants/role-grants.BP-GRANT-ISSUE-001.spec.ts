@@ -1,7 +1,7 @@
 import { ErrorCode } from '../../common/errors/error-codes';
 import { issueRoleGrant } from './role-grant-issue.helper';
 import { revokeRoleGrant } from './role-grant-revoke.helper';
-import {
+import { OUTSIDER,
   actor,
   ADMIN,
   ADMIN_2,
@@ -174,6 +174,15 @@ describe('BP-GRANT-ISSUE-001 scope (ADR-006)', () => {
       db,
       () => issueRoleGrant(asRoot(db), actor(ADMIN), issueBody({ organization_id: SCHOOL_A2 }), NOW),
       ErrorCode.ACCESS_GRANT_CEILING_EXCEEDED,
+    );
+  });
+
+  it('BP-GRANT-ISSUE-001: a grantee who does not belong to the tenant is refused before any row', async () => {
+    const db = seeded();
+    await refusedWith(
+      db,
+      () => issueRoleGrant(asRoot(db), actor(ADMIN), issueBody({ principal_id: OUTSIDER }), NOW),
+      ErrorCode.ACCESS_GRANT_NOT_FOUND,
     );
   });
 

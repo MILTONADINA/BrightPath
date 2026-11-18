@@ -179,3 +179,20 @@ export function toRoleGrantView(
     replayed,
   };
 }
+
+/**
+ * OWNER-GRANT-001 / ADR-006: a school role is granted only to a principal that
+ * already belongs to the same tenant. An unknown principal or one from another
+ * tenant answers the same opaque not-found refusal as a wrong school.
+ */
+export async function assertGranteeInTenant(
+  client: Pick<Prisma.TransactionClient, 'profiles'>,
+  tenantId: string,
+  principalId: string,
+): Promise<void> {
+  const member = await client.profiles.findFirst({
+    where: { id: principalId, tenant_id: tenantId },
+    select: { id: true },
+  });
+  if (!member) refuse(ErrorCode.ACCESS_GRANT_NOT_FOUND, 'Not found');
+}

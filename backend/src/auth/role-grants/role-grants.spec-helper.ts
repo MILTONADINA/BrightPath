@@ -24,6 +24,8 @@ export const ADMIN = '2b000000-0000-4000-8000-00000000002b';
 export const ADMIN_2 = '2c000000-0000-4000-8000-00000000002c';
 export const STAFF = '2d000000-0000-4000-8000-00000000002d';
 export const STAFF_2 = '2e000000-0000-4000-8000-00000000002e';
+/** A principal that belongs to tenant B only. */
+export const OUTSIDER = '2f000000-0000-4000-8000-00000000002f';
 
 function matches(row: Row, where: Where | undefined): boolean {
   if (!where) return true;
@@ -92,6 +94,12 @@ export function grantStoreFake() {
     access_grant_events: table([], [['tenant_id', 'intent_id']]),
     audit_logs: table([], []),
     organizations: table(organizations, []),
+    profiles: table(
+      [ADMIN, ADMIN_2, STAFF, STAFF_2]
+        .map((id) => ({ id, tenant_id: TENANT_A }))
+        .concat([{ id: OUTSIDER, tenant_id: TENANT_B }]),
+      [],
+    ),
     $executeRaw: jest.fn(async () => 1),
     $transaction: jest.fn(
       async (fn: (tx: unknown) => unknown): Promise<unknown> => fn(tables),

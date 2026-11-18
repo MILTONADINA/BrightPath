@@ -8,6 +8,7 @@ import {
 } from './first-school-role.catalogue';
 import type { RoleGrantRow } from './role-grant.resolver';
 import {
+  assertGranteeInTenant,
   assertLeafSchool,
   assertNoDuplicateOrDutyConflict,
   grantorAuthorized,
@@ -191,6 +192,9 @@ export async function issueRoleGrant(
   if (actor.impersonated) {
     refuse(ErrorCode.ACCESS_GRANT_SELF_ESCALATION, 'Not while impersonating');
   }
+  if (dto.principal_id === actor.principalId) {
+    refuse(ErrorCode.ACCESS_GRANT_SELF_ESCALATION, 'You cannot grant access to yourself');
+  }
   if (!isSchoolRole(dto.role)) {
     refuse(ErrorCode.ACCESS_GRANT_CEILING_EXCEEDED, 'This role is not issued here');
   }
@@ -214,6 +218,7 @@ export async function issueRoleGrant(
     );
   }
   await assertLeafSchool(prisma, tenantId, dto.organization_id);
+  await assertGranteeInTenant(prisma as never, tenantId, dto.principal_id);
   const { from, to } = window(dto, now);
   const digest = roleGrantDigest('role_grant.issue', {
     tenant_id: tenantId,

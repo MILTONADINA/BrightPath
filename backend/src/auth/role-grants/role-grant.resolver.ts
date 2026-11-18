@@ -47,6 +47,8 @@ const ROW_SELECT = {
 
 function currentWindow(now: Date, includeScheduled = false) {
   return {
+    // A grant fenced by status (feature 30 exit or revoke) is never current.
+    status: 'ACTIVE',
     ...(includeScheduled ? {} : { effective_from: { lte: now } }),
     OR: [{ effective_to: null }, { effective_to: { gt: now } }],
   };

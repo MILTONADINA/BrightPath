@@ -76,6 +76,11 @@ describe('BP-REVOCATION-001 resolver answers from current grants only', () => {
     expect(await resolver.holdsInSchool(STAFF, 'BP-ATTENDANCE-CAPTURE-001', A, NOW)).toBe(false);
   });
 
+  it('a grant fenced by status (exit or feature-30 revoke) answers no', async () => {
+    const { resolver } = teacherAt({ status: 'REVOKED' });
+    expect(await resolver.holdsInSchool(STAFF, 'BP-ATTENDANCE-CAPTURE-001', A, NOW)).toBe(false);
+  });
+
   it('expires exactly at effective_to (exclusive)', async () => {
     const end = new Date(NOW.getTime() + DAY);
     const { resolver } = teacherAt({ effective_to: end });

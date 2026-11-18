@@ -1818,6 +1818,24 @@ model comm_user_blocks {
   @@schema("public")
 }
 
+/// Durable intent claim for feature-09 mutations whose own rows carry no intent
+/// (migration 20261118131000, FR-026): lift user block, recipient-link change and
+/// locale-template create. Same digest replays result_ref; different digest is 409.
+model comm_mutation_intents {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id      String   @db.Uuid
+  intent_id      String   @db.Uuid
+  operation_id   String   @db.Text
+  actor_id       String   @db.Uuid
+  scope_ref      String   @db.Text
+  request_digest String   @db.Text
+  result_ref     String   @db.Uuid
+  created_at     DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "comm_mutation_intents_intent_key")
+  @@schema("public")
+}
+
 /// Participant report of one message (migration 20261110155021, FR-016). A report
 /// is not a finding: it is open and does not change the message.
 model comm_message_reports {

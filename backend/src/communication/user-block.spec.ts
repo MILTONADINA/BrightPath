@@ -1,3 +1,4 @@
+import { fakeCommIntents, nextIntent } from './comm-mutation-intent.spec-helper';
 import { ConflictException, ForbiddenException } from '@nestjs/common';
 import { UserBlockService } from './user-block.service';
 import { UserBlockController } from './user-block.controller';
@@ -88,7 +89,7 @@ function harness(seed: Row[] = [], options: { targetInTenant?: boolean } = {}) {
       },
     ),
   };
-  const tx = { comm_user_blocks: comm, audit_logs: { create: audit } };
+  const tx = { comm_user_blocks: comm, audit_logs: { create: audit }, comm_mutation_intents: fakeCommIntents() };
   const prisma = {
     $transaction: jest.fn(async (fn: (client: typeof tx) => unknown) => fn(tx)),
     comm_user_blocks: comm,
@@ -232,8 +233,7 @@ describe('BP-COMMS-BLOCK-AC-001: a participant blocks and lifts only their own b
   it('lifts only the caller’s own block, by compare-and-set on version', async () => {
     const { service, rows, audit } = harness([activeRow()]);
 
-    const lifted = await service.lift(TENANT, ALICE, BLOCK_ID, {
-      base_version: 1,
+    const lifted = await service.lift(TENANT, ALICE, BLOCK_ID, { intent_id: nextIntent(), base_version: 1,
     });
 
     expect(lifted).toMatchObject({ state: 'lifted', version: 2 });
@@ -249,7 +249,7 @@ describe('BP-COMMS-BLOCK-AC-001: a participant blocks and lifts only their own b
     const { service, rows } = harness([activeRow()]);
 
     await expect(
-      service.lift(TENANT, BOB, BLOCK_ID, { base_version: 1 }),
+      service.lift(TENANT, BOB, BLOCK_ID, { intent_id: nextIntent(), base_version: 1 }),
     ).rejects.toThrow('USER_BLOCK_NOT_FOUND');
     expect(rows[0].state).toBe('active');
   });
@@ -257,13 +257,13 @@ describe('BP-COMMS-BLOCK-AC-001: a participant blocks and lifts only their own b
   it('refuses a stale lift and a lift of a block that is not active', async () => {
     const stale = harness([activeRow({ version: 3 })]);
     await expect(
-      stale.service.lift(TENANT, ALICE, BLOCK_ID, { base_version: 1 }),
+      stale.service.lift(TENANT, ALICE, BLOCK_ID, { intent_id: nextIntent(), base_version: 1 }),
     ).rejects.toThrow(ConflictException);
     expect(stale.rows[0].state).toBe('active');
 
     const lifted = harness([activeRow({ state: 'lifted' })]);
     await expect(
-      lifted.service.lift(TENANT, ALICE, BLOCK_ID, { base_version: 1 }),
+      lifted.service.lift(TENANT, ALICE, BLOCK_ID, { intent_id: nextIntent(), base_version: 1 }),
     ).rejects.toThrow('USER_BLOCK_NOT_ACTIVE');
   });
 });

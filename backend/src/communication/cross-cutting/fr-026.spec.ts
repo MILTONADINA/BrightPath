@@ -149,6 +149,35 @@ describe('FR-026', () => {
       expect(missing).toEqual([]);
     });
 
+    /** Non-test source files of the feature-09 tree (no DTOs, controllers or specs). */
+    function consumerSources(dir: string, out: string[] = []): string[] {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const full = join(dir, entry.name);
+        if (entry.isDirectory()) consumerSources(full, out);
+        else if (
+          entry.name.endsWith('.ts') &&
+          !/\.(spec|dto|controller)\.ts$/.test(entry.name) &&
+          !entry.name.includes('spec-helper')
+        )
+          out.push(full);
+      }
+      return out;
+    }
+
+    it.each(NAMED_MUTATION_DTOS)(
+      'GBFIX-F5-consumed: %s %s intent_id is read by the code that performs the mutation',
+      (_file, name) => {
+        const readers = consumerSources(COMM_DIR).filter((full) => {
+          const source = readFileSync(full, 'utf8');
+          return (
+            new RegExp(`\\b${name}\\b`).test(source) &&
+            /\b(dto|input|body)\.intent_id\b/.test(source)
+          );
+        });
+        expect(readers.length).toBeGreaterThan(0);
+      },
+    );
+
     it('the provider-originated callback body is exempt only because it carries its replay key', () => {
       const body = classes(read('dto/comm-provider-callback.dto.ts')).get(
         'CommProviderCallbackBodyDto',

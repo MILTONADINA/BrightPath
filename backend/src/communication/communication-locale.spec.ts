@@ -1,3 +1,4 @@
+import { fakeCommIntents, nextIntent } from './comm-mutation-intent.spec-helper';
 import { BadRequestException, ConflictException } from '@nestjs/common';
 import { CommunicationLocaleService } from './communication-locale.service';
 import { CommunicationLocaleController } from './communication-locale.controller';
@@ -28,8 +29,19 @@ type Row = Record<string, unknown>;
 function buildHarness() {
   const templates: Row[] = [];
   const activations: Row[] = [];
+  const intents = fakeCommIntents();
   const prisma = {
-    $transaction: jest.fn(async (cb: (tx: unknown) => unknown) => cb(prisma)),
+    // Rolls the intent claim back with a failed transaction, as Postgres does.
+    $transaction: jest.fn(async (cb: (tx: unknown) => unknown) => {
+      const claimed = intents.rows.length;
+      try {
+        return await cb(prisma);
+      } catch (err) {
+        intents.rows.splice(claimed);
+        throw err;
+      }
+    }),
+    comm_mutation_intents: intents,
     communication_locale_templates: {
       create: jest.fn(async (args: { data: Row }) => {
         const dup = templates.find(
@@ -104,6 +116,7 @@ function template(
   overrides: Partial<CreateLocaleTemplateDto> = {},
 ): CreateLocaleTemplateDto {
   return {
+    intent_id: nextIntent(),
     language_code: 'ar',
     template_key: 'otp_verification',
     body_text: 'رمز التحقق الخاص بك هو 123456 من BrightPath',
@@ -301,8 +314,9 @@ describe('BP-COMMS-LOCALIZATION-AC-001: an enabled RTL language has reviewed cri
     const controller = new CommunicationLocaleController(service);
     const req = { user: { sub: USER, tenant_id: TENANT } } as never;
 
-    await controller.recordTemplate(req, template());
-    expect(recordSpy).toHaveBeenCalledWith(TENANT, USER, template());
+    const dto = template();
+    await controller.recordTemplate(req, dto);
+    expect(recordSpy).toHaveBeenCalledWith(TENANT, USER, dto);
 
     await expect(
       controller.activateLanguage(req, activation('ar')),

@@ -5,7 +5,10 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import {
+  scopeCoversOrganization,
+  type ActorOrganizationScope,
+} from '../common/organization-scope.helper';
 import { TENANT_WIDE_BOARDING_SCOPE } from './boarding-organization-scope.helper';
 
 type PolicyReader = Pick<
@@ -81,12 +84,14 @@ export async function configurePlacementPolicy(
   input: PlacementPolicyInput,
   scope: ActorOrganizationScope = TENANT_WIDE_BOARDING_SCOPE,
 ) {
+  // AUTHFIELD-BOARDING-001: the caller-named leaf itself must be covered. A
+  // spread `id: { in: scope }` after `id` REPLACES the id filter, so any school
+  // in scope would have satisfied the lookup while the write used the named one.
+  if (!scopeCoversOrganization(scope, organizationId)) {
+    throw new NotFoundException('School not found');
+  }
   const school = await prisma.organizations.findFirst({
-    where: {
-      id: organizationId,
-      tenant_id: tenantId,
-      ...(scope.tenantWide ? {} : { id: { in: scope.organizationIds } }),
-    },
+    where: { id: organizationId, tenant_id: tenantId },
     select: { id: true },
   });
   if (!school) throw new NotFoundException('School not found');

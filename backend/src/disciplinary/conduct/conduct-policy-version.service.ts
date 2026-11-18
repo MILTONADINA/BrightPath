@@ -1,5 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { assertOrganizationAccessibleToActor } from '../../common/organization-tenant-guard';
 import { PrismaService } from '../../prisma/prisma.service';
+import { DISCIPLINE_MANAGE_ROLES } from '../disciplinary-access';
 import { CreateConductPolicyVersionDto } from '../dto/conduct-appeal.dto';
 
 const CONDUCT_POLICY_ORG_MISSING = 'Organization not found';
@@ -19,7 +21,7 @@ export interface ConductPolicyVersionView {
 /**
  * FR-015 / US-60.7: versioned conduct policy per school. A version is append-only
  * and its appeal window is configured, never defaulted. The school must belong
- * to the caller's tenant.
+ * to the caller's tenant AND be covered by the caller's discipline-manage role rows.
  */
 @Injectable()
 export class ConductPolicyVersionService {
@@ -35,6 +37,14 @@ export class ConductPolicyVersionService {
       select: { id: true },
     });
     if (!school) throw new NotFoundException(CONDUCT_POLICY_ORG_MISSING);
+    // AUTHFIELD-CONDUCT-001: same tenant is not the caller's school (ADR-006).
+    await assertOrganizationAccessibleToActor(
+      this.prisma,
+      tenantId,
+      actorId,
+      dto.organization_id,
+      DISCIPLINE_MANAGE_ROLES,
+    );
     const row = await this.prisma.conduct_policy_versions.create({
       data: {
         tenant_id: tenantId,

@@ -11,6 +11,7 @@ import {
   createRunbookContext,
   parseRunbookArgs,
   runRunbookCli,
+  runbookMain,
 } from './legacy-credential-runbook.cli';
 
 const OPERATOR = '00000000-0000-4000-8000-000000000001';
@@ -137,5 +138,25 @@ describe('legacy-credential-runbook context and file input', () => {
     expect(err).toHaveBeenCalledWith(
       `runbook parameter-comparison refused: ${text}`,
     );
+  });
+
+  it('main exits with the CLI code, and 1 when bootstrap fails', async () => {
+    const exit = jest.fn();
+    const err = jest.fn();
+    await runbookMain(['nope'], {
+      createContext: jest.fn(),
+      out: jest.fn(),
+      err,
+      exit,
+    });
+    expect(exit).toHaveBeenCalledWith(2);
+    await runbookMain(['inventory', '--operator', OPERATOR], {
+      createContext: () => Promise.reject(new TypeError('boom')),
+      out: jest.fn(),
+      err,
+      exit,
+    });
+    expect(err).toHaveBeenLastCalledWith('runbook bootstrap failed: TypeError');
+    expect(exit).toHaveBeenLastCalledWith(1);
   });
 });

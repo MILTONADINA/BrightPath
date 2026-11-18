@@ -196,12 +196,12 @@ describe('graph-learner-membership-policy-helper', () => {
     expect(evaluateTransitionSource({ status: 'active' })).toEqual({
       outcome: 'apply',
     });
-    expect(evaluateCohortCapacity({ capacity: 2, activeMemberships: 2 })).toEqual(
-      { ok: false, reason: 'capacity_exceeded' },
-    );
-    expect(evaluateCohortCapacity({ capacity: 3, activeMemberships: 1 })).toEqual(
-      { ok: true, remaining: 1 },
-    );
+    expect(
+      evaluateCohortCapacity({ capacity: 2, activeMemberships: 2 }),
+    ).toEqual({ ok: false, reason: 'capacity_exceeded' });
+    expect(
+      evaluateCohortCapacity({ capacity: 3, activeMemberships: 1 }),
+    ).toEqual({ ok: true, remaining: 1 });
   });
 
   it('never blocks completion on debt or library custody', () => {
@@ -229,7 +229,11 @@ describe('graph-learner-membership-policy-helper', () => {
       }),
     ).toEqual({ ok: true });
     expect(
-      evaluateAppealReviewer({ kind: 'promote', reviewerId: 'u1', decidedBy: 'u1' }),
+      evaluateAppealReviewer({
+        kind: 'promote',
+        reviewerId: 'u1',
+        decidedBy: 'u1',
+      }),
     ).toEqual({ ok: true });
   });
 
@@ -242,8 +246,12 @@ describe('graph-learner-membership-policy-helper', () => {
     };
     expect(mayReadDecisionReason(base)).toBe(false);
     expect(mayReadDecisionReason({ ...base, viewerId: 'd' })).toBe(true);
-    expect(mayReadDecisionReason({ ...base, holdsReasonsRead: true })).toBe(true);
-    expect(mayReadDecisionReason({ ...base, holdsAppealReview: true })).toBe(true);
+    expect(mayReadDecisionReason({ ...base, holdsReasonsRead: true })).toBe(
+      true,
+    );
+    expect(mayReadDecisionReason({ ...base, holdsAppealReview: true })).toBe(
+      true,
+    );
   });
 
   describe('evaluateReentry', () => {
@@ -333,12 +341,17 @@ describe('graph-learner-membership-policy-helper', () => {
         reasonClass: 'decision_not_approved',
       });
       expect(
-        evaluateBatchItem({ ...base, correctionOutcomes: ['upheld', 'amended'] }),
+        evaluateBatchItem({
+          ...base,
+          correctionOutcomes: ['upheld', 'amended'],
+        }),
       ).toEqual({ outcome: 'fail', reasonClass: 'decision_corrected' });
       expect(
         evaluateBatchItem({ ...base, correctionOutcomes: ['revoked'] }),
       ).toEqual({ outcome: 'fail', reasonClass: 'decision_corrected' });
-      expect(evaluateBatchItem({ ...base, policyStatus: 'superseded' })).toEqual({
+      expect(
+        evaluateBatchItem({ ...base, policyStatus: 'superseded' }),
+      ).toEqual({
         outcome: 'fail',
         reasonClass: 'policy_changed',
       });
@@ -355,16 +368,23 @@ describe('graph-learner-membership-policy-helper', () => {
         nextTransferState('in', 'staged', 'destination_decision', 'approve'),
       ).toBe('destination_accepted');
       expect(
-        nextTransferState('in', 'handed_over', 'handover', 'destination_enrolled'),
+        nextTransferState(
+          'in',
+          'handed_over',
+          'handover',
+          'destination_enrolled',
+        ),
       ).toBeNull();
       expect(nextTransferState('sideways', 'requested', 'x', 'y')).toBeNull();
       expect(nextTransferState('out', 'unknown', 'x', 'y')).toBeNull();
     });
     it('compensates only non-terminal states', () => {
-      expect(nextTransferState('out', 'source_closed', 'compensation', 'x')).toBe(
-        'compensated',
-      );
-      expect(nextTransferState('out', 'completed', 'compensation', 'x')).toBeNull();
+      expect(
+        nextTransferState('out', 'source_closed', 'compensation', 'x'),
+      ).toBe('compensated');
+      expect(
+        nextTransferState('out', 'completed', 'compensation', 'x'),
+      ).toBeNull();
       expect(
         nextTransferState('out', 'compensated', 'compensation', 'x'),
       ).toBeNull();

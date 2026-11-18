@@ -1144,6 +1144,40 @@ model audit_logs {
   @@schema("public")
 }
 
+/// Feature 78 FR-004 / FR-007. Closed CONTROL_PLANE table (CLAUDE.md rule 5).
+/// No tenant_id. Written only for PLATFORM_OPERATOR principals. Append-only.
+model platform_audit_log {
+  id                     String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id                String?   @db.Uuid
+  principal_type         String
+  action                 String    @db.VarChar(255)
+  resource_type          String    @db.VarChar(100)
+  resource_id            String?   @db.Uuid
+  school_id              String?   @db.Uuid
+  changes                Json?
+  ip_address             String?   @db.Inet
+  user_agent             String?
+  status                 String    @db.VarChar(50)
+  created_at             DateTime  @default(now()) @db.Timestamptz(6)
+  chain_scope            String?
+  sequence               Int?
+  prev_hash              String?
+  event_hash             String?
+  chain_origin           String?
+  sealed_at              DateTime? @db.Timestamptz(6)
+  fact_class             String    @default("AUTHORITATIVE")
+  catalogue_operation_id String?
+  intent_id              String?   @db.Uuid
+  outcome_version        Int?
+  correction_of          String?   @db.Uuid
+  ip_pseudonym           String?
+  ua_class               String?
+  users                  public_users? @relation(fields: [user_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
+
+  @@index([chain_scope, sequence], map: "platform_audit_log_scope_sequence_key")
+  @@schema("public")
+}
+
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
@@ -8237,6 +8271,7 @@ model public_users {
   attachment_placements_attachment_placements_institution_supervisor_idTousers attachment_placements[]              @relation("attachment_placements_institution_supervisor_idTousers")
   attendance_records                                                           attendance_records[]
   audit_logs                                                                   audit_logs[]
+  platform_audit_log                                                           platform_audit_log[]
   behavior_incidents                                                           behavior_incidents[]
   broadcast_logs_broadcast_logs_approved_byTousers                             broadcast_logs[]                     @relation("broadcast_logs_approved_byTousers")
   broadcast_logs_broadcast_logs_initiated_byTousers                            broadcast_logs[]                     @relation("broadcast_logs_initiated_byTousers")

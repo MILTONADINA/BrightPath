@@ -15,18 +15,29 @@ import { AUDIT_SEAL_BATCH, chainFields, toCheckpointRef } from './audit-chain.he
 import type { AuditCheckpointMirror, AuditCheckpointSigner } from './audit-checkpoint.port';
 
 /**
- * FR-004 / FR-007 platform chain. A fact with a null tenant (platform-level
- * event) forms its own chain under the fixed scope `platform` instead of
- * escaping the chain (Data Model: a unique index on a nullable tenant would
- * treat every NULL as distinct). Every statement predicates BOTH
- * `chain_scope = 'platform'` AND `tenant_id IS NULL`: a NULL tenant is never
- * a wildcard and no statement here can touch a tenant chain.
- *
- * `audit_logs` statements are raw SQL because the Prisma model still types
- * `audit_logs.tenant_id` as required (the column was set NOT NULL on
- * 2026-03-24, see notes.md); until that changes this path finds no pending
- * platform fact and creates no head row, so it is inert, never wrong.
+ * FR-004 / FR-007 platform chain. Platform-operator actions are sealed in
+ * `platform_audit_log` (no tenant_id). `audit_logs.tenant_id` stays NOT NULL
+ * and tenant actions never land here. The chain head stays on
+ * `audit_chain_heads` under `chain_scope = 'platform' AND tenant_id IS NULL`.
+ * Hash inputs still carry tenant_id null so the tenant seal algorithm applies.
  */
+/**
+ * Principal allowed to append. Anything else, including a tenant user, is refused
+ * before a write.
+ */
+export const PLATFORM_OPERATOR_PRINCIPAL = 'PLATFORM_OPERATOR';
+
+export class PlatformAuditAppendOnlyError extends Error {
+  constructor() {
+    super('platform_audit_log: platform audit facts are append-only');
+  }
+}
+
+export class PlatformAuditPrincipalError extends Error {
+  constructor() {
+    super('platform_audit_log: tenant principals cannot write');
+  }
+}
 type Tx = Prisma.TransactionClient;
 type Db = PrismaService | Tx;
 
@@ -44,7 +55,7 @@ interface PlatformFactRow extends RawAuditFactRow {
 }
 
 const FACT_COLUMNS = Prisma.sql`
-  id, tenant_id, school_id, user_id, action, resource_type, resource_id, status,
+  id, school_id, user_id, action, resource_type, resource_id, status,
   fact_class, catalogue_operation_id, intent_id, outcome_version, correction_of,
   changes, ip_address::text AS ip_address, user_agent, ip_pseudonym, ua_class,
   created_at, chain_scope, sequence, prev_hash, event_hash`;
@@ -72,28 +83,28 @@ export async function sealPendingPlatformAuditFacts(
 ): Promise<number> {
   return prisma.$transaction(async (tx) => {
     const probe = await tx.$queryRaw<{ id: string }[]>`
-      SELECT id FROM public.audit_logs
-       WHERE tenant_id IS NULL AND sequence IS NULL AND fact_class = 'AUTHORITATIVE'
+      SELECT id FROM public.platform_audit_log
+       WHERE sequence IS NULL AND fact_class = 'AUTHORITATIVE'
        LIMIT 1`;
     if (probe.length === 0) return 0;
     const head = await lockPlatformChainHead(tx);
     const pending = await tx.$queryRaw<PlatformFactRow[]>`
-      SELECT ${FACT_COLUMNS} FROM public.audit_logs
-       WHERE tenant_id IS NULL AND sequence IS NULL AND fact_class = 'AUTHORITATIVE'
+      SELECT ${FACT_COLUMNS} FROM public.platform_audit_log
+       WHERE sequence IS NULL AND fact_class = 'AUTHORITATIVE'
        ORDER BY created_at ASC, id ASC
        LIMIT ${AUDIT_SEAL_BATCH}`;
     let sequence = Number(head.last_sequence);
     let prevHash = head.last_hash;
     for (const row of pending) {
       sequence += 1;
-      const f = chainFields(row, sequence, prevHash);
+      const f = chainFields({ ...row, tenant_id: null }, sequence, prevHash);
       if (f.chain_scope !== PLATFORM) throw new Error('audit platform chain scope mismatch');
       await tx.$executeRaw`
-        UPDATE public.audit_logs
+        UPDATE public.platform_audit_log
            SET chain_scope = ${PLATFORM}, sequence = ${sequence}, prev_hash = ${f.prev_hash},
                event_hash = ${f.event_hash}, ip_pseudonym = ${f.ip_pseudonym},
                ua_class = ${f.ua_class}, sealed_at = ${f.sealed_at}, chain_origin = ${origin}
-         WHERE id = ${row.id}::uuid AND tenant_id IS NULL AND sequence IS NULL`;
+         WHERE id = ${row.id}::uuid AND sequence IS NULL`;
       prevHash = f.event_hash;
     }
     if (pending.length) {
@@ -124,8 +135,8 @@ export function readPlatformChainPage(
 ) {
   const limit = Math.max(1, Math.min(take, AUDIT_PLATFORM_PAGE));
   return prisma.$queryRaw<PlatformFactRow[]>`
-    SELECT ${FACT_COLUMNS} FROM public.audit_logs
-     WHERE tenant_id IS NULL AND chain_scope = ${PLATFORM}
+    SELECT ${FACT_COLUMNS} FROM public.platform_audit_log
+     WHERE chain_scope = ${PLATFORM}
        AND sequence >= ${fromSequence} AND sequence <= ${throughSequence}
      ORDER BY sequence ASC
      LIMIT ${limit}`;
@@ -183,10 +194,107 @@ export async function writePlatformAuditCheckpoint(
 function toChained(row: PlatformFactRow): ChainedAuditFact {
   return redactAuditFactForExport({
     ...row,
+    tenant_id: null,
     sequence: Number(row.sequence),
     prev_hash: row.prev_hash as string,
     event_hash: row.event_hash as string,
   });
+}
+
+export interface PlatformAuditAppendInput {
+  principalType: string;
+  userId: string | null;
+  action: string;
+  resourceType: string;
+  resourceId?: string | null;
+  schoolId?: string | null;
+  status: string;
+  changes?: unknown;
+  catalogueOperationId?: string | null;
+  intentId?: string | null;
+  outcomeVersion?: number | null;
+  correctionOf?: string | null;
+  ipAddress?: string | null;
+  userAgent?: string | null;
+}
+
+/** Append one sealed platform-operator fact. Tenant principals never write. */
+export async function appendPlatformOperatorAuditFact(
+  prisma: PrismaService,
+  input: PlatformAuditAppendInput,
+): Promise<{ id: string; sequence: number; event_hash: string }> {
+  if (input.principalType !== PLATFORM_OPERATOR_PRINCIPAL) {
+    throw new PlatformAuditPrincipalError();
+  }
+  return prisma.$transaction(async (tx) => {
+    const head = await lockPlatformChainHead(tx);
+    const sequence = Number(head.last_sequence) + 1;
+    const created = await tx.platform_audit_log.create({
+      data: {
+        user_id: input.userId,
+        principal_type: PLATFORM_OPERATOR_PRINCIPAL,
+        action: input.action,
+        resource_type: input.resourceType,
+        resource_id: input.resourceId ?? null,
+        school_id: input.schoolId ?? null,
+        status: input.status,
+        changes: (input.changes ?? {}) as Prisma.InputJsonValue,
+        fact_class: 'AUTHORITATIVE',
+        catalogue_operation_id: input.catalogueOperationId ?? null,
+        intent_id: input.intentId ?? null,
+        outcome_version: input.outcomeVersion ?? null,
+        correction_of: input.correctionOf ?? null,
+        ip_address: input.ipAddress ?? null,
+        user_agent: input.userAgent ?? null,
+      },
+      select: {
+        id: true,
+        school_id: true,
+        user_id: true,
+        action: true,
+        resource_type: true,
+        resource_id: true,
+        status: true,
+        fact_class: true,
+        catalogue_operation_id: true,
+        intent_id: true,
+        outcome_version: true,
+        correction_of: true,
+        changes: true,
+        ip_address: true,
+        user_agent: true,
+        ip_pseudonym: true,
+        ua_class: true,
+        created_at: true,
+      },
+    });
+    const fields = chainFields(
+      { ...created, tenant_id: null } as RawAuditFactRow,
+      sequence,
+      head.last_hash,
+    );
+    await tx.$executeRaw`
+      UPDATE public.platform_audit_log
+         SET chain_scope = ${PLATFORM}, sequence = ${sequence}, prev_hash = ${fields.prev_hash},
+             event_hash = ${fields.event_hash}, ip_pseudonym = ${fields.ip_pseudonym},
+             ua_class = ${fields.ua_class}, sealed_at = ${fields.sealed_at}, chain_origin = 'APPEND'
+       WHERE id = ${created.id}::uuid AND sequence IS NULL`;
+    await tx.audit_chain_heads.updateMany({
+      where: { chain_scope: PLATFORM, tenant_id: null },
+      data: { last_sequence: BigInt(sequence), last_hash: fields.event_hash, updated_at: new Date() },
+    });
+    return { id: created.id, sequence, event_hash: fields.event_hash };
+  });
+}
+
+/** Service-layer refusal. The migration trigger is the database line. */
+export function updatePlatformAuditFact(): never {
+  throw new PlatformAuditAppendOnlyError();
+}
+
+/** Service-layer refusal. The migration trigger is the database line. */
+export function deletePlatformAuditFact(): never {
+  throw new PlatformAuditAppendOnlyError();
 }
 
 const BROKEN = (

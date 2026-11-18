@@ -93,7 +93,7 @@ const FORBIDDEN_KEYS = [
   'contact_name', 'contact_value', 'reason', 'file_path', 'storage_path', 'content',
   'reviewer_id', 'requested_by', 'corrected_by', 'respondent_principal_id',
   'date_of_birth', 'nationality', 'religion', 'gender', 'disability', 'score',
-  'verified', 'verification_state', 'accepted',
+  'verified', 'verified_by', 'accepted', 'custody_path', 'custody_file_ref',
 ];
 
 function world(extra: Partial<Record<string, Row[]>> = {}): Record<string, Row[]> {
@@ -113,6 +113,17 @@ function world(extra: Partial<Record<string, Row[]>> = {}): Record<string, Row[]
       id: 'req-1', ...scope, application_id: APP, policy_version_id: 'p', purpose: 'BIRTH_CERTIFICATE',
       deadline_policy_ref: 'DL-1', delivery_state: 'PENDING', intent_id: 'i-req', requested_by: REVIEWER,
       created_at: at(3), file_path: 'private/evidence/abc.pdf', content: 'base64...',
+    }],
+    admission_evidence_items: [{
+      id: 'item-1', ...scope, application_id: APP, evidence_request_id: 'req-1',
+      purpose: 'BIRTH_CERTIFICATE', item_version: 1, receipt_state: 'RECEIVED',
+      custody_path: 'private/evidence/abc.pdf', custody_file_ref: 'file-secret',
+      received_by: REVIEWER, created_at: at(4),
+    }],
+    admission_evidence_verifications: [{
+      id: 'ver-1', ...scope, application_id: APP, evidence_item_id: 'item-1',
+      verification_version: 1, verification_state: 'NOT_VERIFIED', verified_by: REVIEWER,
+      created_at: at(6),
     }],
     admission_offers: [],
     admission_capacity_reservations: [],
@@ -179,6 +190,15 @@ describe('FR-003 reviewer packet: minimum permitted fields', () => {
       created_at: at(10),
     });
     expect(packet.evidence_requests[0]).toMatchObject({ purpose: 'BIRTH_CERTIFICATE', delivery_state: 'PENDING' });
+    expect(Object.keys(packet.evidence_items[0]).sort()).toEqual([...ADMISSIONS_REVIEWER_PACKET_FIELDS.evidence_item].sort());
+    expect(packet.evidence_items[0]).toEqual({
+      id: 'item-1',
+      evidence_request_id: 'req-1',
+      purpose: 'BIRTH_CERTIFICATE',
+      item_version: 1,
+      receipt_state: 'RECEIVED',
+      verification_state: 'NOT_VERIFIED',
+    });
     expect(packet.evidence_changed_since_review).toBe(false);
     for (const key of FORBIDDEN_KEYS) expect(deepKeys(packet).has(key)).toBe(false);
     expect(JSON.stringify(packet)).not.toMatch(/\+254700000000|amina|private\/evidence/i);
@@ -188,6 +208,15 @@ describe('FR-003 reviewer packet: minimum permitted fields', () => {
     const packet = await service(world(), true).reviewPacket(TENANT, REVIEWER, APP, SCHOOL);
     expect(Object.keys(packet).sort()).toEqual([...ADMISSIONS_REVIEWER_PACKET_FIELDS.packet].sort());
     for (const key of FORBIDDEN_KEYS) expect(deepKeys(packet).has(key)).toBe(false);
+  });
+
+  it('lists receipt without treating it as verification', async () => {
+    const receivedOnly = world({ admission_evidence_verifications: [] });
+    const packet = await service(receivedOnly).reviewPacket(TENANT, REVIEWER, APP, SCHOOL);
+    expect(packet.evidence_items[0]).toMatchObject({
+      receipt_state: 'RECEIVED',
+      verification_state: null,
+    });
   });
 
   it('flags evidence changed since review for a newer correction version or a later evidence request', async () => {

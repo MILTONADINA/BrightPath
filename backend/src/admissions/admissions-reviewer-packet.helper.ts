@@ -26,11 +26,22 @@ export const ADMISSIONS_REVIEWER_PACKET_FIELDS = {
     'application_state',
     'application_version',
     'evidence_requests',
+    'evidence_items',
     'corrections',
     'latest_review',
     'evidence_changed_since_review',
   ],
   evidence_request: ['id', 'purpose', 'delivery_state', 'created_at'],
+  // Receipt and verification stay separate facts (FR-002 / FR-003). No custody
+  // path, file ref, content or verifier identity.
+  evidence_item: [
+    'id',
+    'evidence_request_id',
+    'purpose',
+    'item_version',
+    'receipt_state',
+    'verification_state',
+  ],
   correction: [
     'correction_version',
     'base_version',
@@ -68,12 +79,34 @@ export async function buildReviewerPacket(
     organization_id: organizationId,
     application_id: application.id,
   };
-  const [requests, corrections, signals] = await Promise.all([
+  const [requests, items, verifications, corrections, signals] = await Promise.all([
     prisma.admission_evidence_requests.findMany({
       where: scope,
       orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
       take: ADMISSIONS_PACKET_LIST_LIMIT,
       select: { id: true, purpose: true, delivery_state: true, created_at: true },
+    }),
+    prisma.admission_evidence_items.findMany({
+      where: scope,
+      orderBy: [{ item_version: 'desc' }, { id: 'desc' }],
+      take: ADMISSIONS_PACKET_LIST_LIMIT,
+      select: {
+        id: true,
+        evidence_request_id: true,
+        purpose: true,
+        item_version: true,
+        receipt_state: true,
+      },
+    }),
+    prisma.admission_evidence_verifications.findMany({
+      where: scope,
+      orderBy: [{ verification_version: 'desc' }, { id: 'desc' }],
+      take: ADMISSIONS_PACKET_LIST_LIMIT,
+      select: {
+        evidence_item_id: true,
+        verification_state: true,
+        verification_version: true,
+      },
     }),
     prisma.admission_corrections.findMany({
       where: scope,
@@ -90,6 +123,12 @@ export async function buildReviewerPacket(
   ]);
   const s = signals.get(application.id);
   const fields = ADMISSIONS_REVIEWER_PACKET_FIELDS;
+  const latestVerification = new Map<string, string>();
+  for (const fact of verifications) {
+    if (!latestVerification.has(fact.evidence_item_id)) {
+      latestVerification.set(fact.evidence_item_id, fact.verification_state);
+    }
+  }
   const packet = {
     application_id: application.id,
     organization_id: organizationId,
@@ -97,6 +136,16 @@ export async function buildReviewerPacket(
     application_version: application.version,
     evidence_requests: requests.map((r) =>
       pickAllowlisted(r as Row, fields.evidence_request),
+    ),
+    evidence_items: items.map((item) =>
+      pickAllowlisted(
+        {
+          ...item,
+          // No verification fact means not verified. Receipt never implies it.
+          verification_state: latestVerification.get(item.id) ?? null,
+        } as Row,
+        fields.evidence_item,
+      ),
     ),
     corrections: corrections.map((c) =>
       pickAllowlisted(c as Row, fields.correction),

@@ -18,6 +18,8 @@ export type AdmissionsReadClient = Pick<
   | 'admission_reviews'
   | 'admission_corrections'
   | 'admission_evidence_requests'
+  | 'admission_evidence_items'
+  | 'admission_evidence_verifications'
   | 'admission_offers'
   | 'admission_capacity_reservations'
   | 'admission_offer_responses'

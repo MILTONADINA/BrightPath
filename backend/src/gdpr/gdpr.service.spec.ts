@@ -7,6 +7,8 @@ import { GdprErasureService } from './gdpr-erasure.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { MedicalRecordsEncryptionService } from '../medical-records/medical-records-encryption.service';
 
+const APPROVED_CASE_ID = '00000000-0000-4000-8000-0000000000ca';
+
 describe('GdprService', () => {
   let service: GdprService;
   let prisma: any;
@@ -46,6 +48,14 @@ describe('GdprService', () => {
               findFirst: jest.fn(),
               update: jest.fn(),
               updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+            },
+            // DEC-ERASURE: erasure executes only from an approved case.
+            rights_cases: {
+              findFirst: jest.fn().mockResolvedValue({
+                organization_id: null,
+                dedupe_key: 'not-the-subject-key',
+                subject_ref: 'u1',
+              }),
             },
             user_roles: {
               deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
@@ -373,6 +383,8 @@ describe('GdprService', () => {
         'u1',
         'GDPR request',
         mockTenantId,
+        undefined,
+        APPROVED_CASE_ID,
       );
 
       expect(result.success).toBe(true);
@@ -401,9 +413,10 @@ describe('GdprService', () => {
       prisma.tenant_settings.findMany.mockResolvedValue([]);
       prisma.security_audit_events.create.mockResolvedValue({});
 
-      const result = await service.requestDataErasure('u1', null, mockTenantId);
+      const result = await service.requestDataErasure('u1', null, mockTenantId, undefined, APPROVED_CASE_ID);
 
-      // Medical / grades / attendance must be keyed on students.id, never 'u1'.
+      // Medical must be keyed on students.id, never 'u1'. Grades and attendance
+      // are retained by design (DEC-ERASURE) and must not be written at all.
       // Medical erasure deletes the encrypted student_medical_records rows.
       expect(prisma.student_medical_records.deleteMany).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -412,22 +425,9 @@ describe('GdprService', () => {
           }),
         }),
       );
-      expect(prisma.grades.updateMany).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: expect.objectContaining({
-            student_id: { in: ['student-99'] },
-          }),
-        }),
-      );
-      expect(prisma.attendance_entries.deleteMany).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: expect.objectContaining({
-            student_id: { in: ['student-99'] },
-          }),
-        }),
-      );
-      expect(result.counts.gradesSoftDeleted).toBe(3);
-      expect(result.counts.attendanceSoftDeleted).toBe(4);
+      expect(prisma.grades.updateMany).not.toHaveBeenCalled();
+      expect(prisma.attendance_entries.deleteMany).not.toHaveBeenCalled();
+      expect(result.retained).toEqual(['attendance', 'grades', 'financial']);
       expect(result.counts.medicalRecordsErased).toBe(1);
     });
 
@@ -444,7 +444,7 @@ describe('GdprService', () => {
       prisma.tenant_settings.findMany.mockResolvedValue([]);
       prisma.security_audit_events.create.mockResolvedValue({});
 
-      const result = await service.requestDataErasure('u1', null, mockTenantId);
+      const result = await service.requestDataErasure('u1', null, mockTenantId, undefined, APPROVED_CASE_ID);
 
       expect(prisma.clinic_visits.deleteMany).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -486,6 +486,8 @@ describe('GdprService', () => {
         'u1',
         'right-to-be-forgotten',
         mockTenantId,
+        undefined,
+        APPROVED_CASE_ID,
       );
 
       expect((prisma as any).$transaction).toHaveBeenCalledTimes(1);
@@ -503,7 +505,7 @@ describe('GdprService', () => {
       prisma.tenant_settings.findMany.mockResolvedValue([]);
       prisma.security_audit_events.create.mockResolvedValue({});
 
-      const result = await service.requestDataErasure('u1', null, mockTenantId);
+      const result = await service.requestDataErasure('u1', null, mockTenantId, undefined, APPROVED_CASE_ID);
 
       expect((prisma as any).$transaction).toHaveBeenCalledTimes(1);
       expect(result.counts.consentsRevoked).toBe(0);
@@ -524,7 +526,7 @@ describe('GdprService', () => {
       prisma.security_audit_events.create.mockResolvedValue({});
 
       await expect(
-        service.requestDataErasure('u1', 'gdpr', mockTenantId),
+        service.requestDataErasure('u1', 'gdpr', mockTenantId, undefined, APPROVED_CASE_ID),
       ).rejects.toThrow('db connection reset');
 
       // Critical regression guard: a partial erasure must never be recorded as
@@ -675,7 +677,7 @@ describe('GdprService', () => {
       prisma.grades = { deleteMany: jest.fn().mockResolvedValue({ count: 0 }) };
       prisma.$executeRaw = jest.fn().mockResolvedValue(0);
       try {
-        await service.requestDataErasure('u1', null as any, 'tn1');
+        await service.requestDataErasure('u1', null as any, 'tn1', undefined, APPROVED_CASE_ID);
       } catch (_) {}
     });
   });
@@ -810,7 +812,7 @@ describe('GdprService', () => {
       prisma.notifications.deleteMany.mockResolvedValue({ count: 0 });
       prisma.tenant_settings.findMany.mockResolvedValue([]); // no consents
       prisma.security_audit_events.create.mockResolvedValue({});
-      const result = await service.requestDataErasure('u1', null, 't1');
+      const result = await service.requestDataErasure('u1', null, 't1', undefined, APPROVED_CASE_ID);
       expect(result.success).toBe(true);
       expect(prisma.security_audit_events.create).toHaveBeenCalledWith(
         expect.objectContaining({

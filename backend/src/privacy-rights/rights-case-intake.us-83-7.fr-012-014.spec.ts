@@ -26,6 +26,9 @@ function prismaMock() {
     audit_logs: { create: jest.fn().mockResolvedValue({}) },
   };
   const prisma = {
+    // DEC-ERASURE subject-key resolution: these claims name nobody here.
+    students: { findFirst: jest.fn().mockResolvedValue(null) },
+    profiles: { findMany: jest.fn().mockResolvedValue([]) },
     rights_cases: {
       findFirst: jest.fn().mockResolvedValue(null),
       findMany: jest.fn(),

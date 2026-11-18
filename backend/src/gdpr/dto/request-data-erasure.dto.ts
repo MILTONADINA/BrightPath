@@ -6,6 +6,15 @@ export class RequestDataErasureDto {
   @IsUUID()
   userId!: string;
 
+  @ApiProperty({
+    description:
+      'ERASURE rights case for this person that the school has decided GRANTED or PARTIAL and is fulfilling. ' +
+      'Attendance, grades and financial records are always retained.',
+    format: 'uuid',
+  })
+  @IsUUID()
+  caseId!: string;
+
   @ApiPropertyOptional({ description: 'Reason for data erasure request', maxLength: 2000 })
   @IsOptional()
   @IsString()

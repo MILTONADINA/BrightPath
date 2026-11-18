@@ -133,7 +133,7 @@ describe('SEC-F14 a learner cannot self-execute erasure of statutory records', (
     expect(destructive).toEqual([]);
   });
 
-  it('SEC-F14 the subject-initiated cascade refuses a learner even if routing is bypassed', async () => {
+  it('SEC-F14 the erasure cascade refuses to run without an approved case', async () => {
     const { prisma, destructive } = recordingPrisma([
       { organization_id: 'school-a' },
     ]);
@@ -145,28 +145,9 @@ describe('SEC-F14 a learner cannot self-execute erasure of statutory records', (
         null,
         'tenant-1',
         undefined,
-        true,
+        '',
       ),
     ).rejects.toBeInstanceOf(ForbiddenException);
-    expect(destructive).not.toContain('attendance_entries.deleteMany');
-    expect(destructive).not.toContain('grades.updateMany');
-  });
-
-  it('SEC-F14 a non-learner subject keeps the transactional self-erasure', async () => {
-    const { prisma } = recordingPrisma([]);
-    const { service, erasure } = gdprService(prisma);
-    const cascade = jest
-      .spyOn(erasure, 'requestDataErasure')
-      .mockResolvedValue({ success: true } as never);
-
-    await service.requestSelfDataErasure('staff-user', null, 'tenant-1');
-
-    expect(cascade).toHaveBeenCalledWith(
-      'staff-user',
-      null,
-      'tenant-1',
-      undefined,
-      true,
-    );
+    expect(destructive).toEqual([]);
   });
 });

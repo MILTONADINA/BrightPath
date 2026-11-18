@@ -68,7 +68,10 @@ export class GdprMeController {
 
   @Post('data-erasure')
   @SkipRoles()
-  @ApiOperation({ summary: "Request erasure of the caller's own data" })
+  @ApiOperation({
+    summary:
+      "Request erasure of the caller's own data (opens a review case; nothing is deleted immediately)",
+  })
   async requestMyDataErasure(
     @Body() dto: SelfDataErasureDto,
     @Request() req: AuthenticatedRequest,

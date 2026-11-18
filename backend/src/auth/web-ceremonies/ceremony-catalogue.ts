@@ -77,9 +77,6 @@ export const ENABLED_PROVIDER_CEREMONIES: ReadonlySet<ProviderCeremony> =
     ),
   ) as ReadonlySet<ProviderCeremony>;
 
-export function isProviderCeremony(value: unknown): value is ProviderCeremony {
-  return (PROVIDER_CEREMONIES as readonly unknown[]).includes(value);
-}
 
 /** AUTH-CEREMONY-LIFETIMES and OPS-KEYS-001 values (milliseconds). */
 export const CEREMONY_LIMITS = Object.freeze({

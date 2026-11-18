@@ -92,9 +92,6 @@ export const SCHOOL_ROLES = [
 ] as const satisfies readonly FirstSchoolRole[];
 export type SchoolRole = (typeof SCHOOL_ROLES)[number];
 
-export function isFirstSchoolRole(value: unknown): value is FirstSchoolRole {
-  return (FIRST_SCHOOL_ROLES as readonly unknown[]).includes(value);
-}
 
 export function isSchoolRole(value: unknown): value is SchoolRole {
   return (SCHOOL_ROLES as readonly unknown[]).includes(value);

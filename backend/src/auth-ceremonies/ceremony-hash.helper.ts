@@ -1,4 +1,4 @@
-import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+import { createHmac, randomBytes } from 'node:crypto';
 
 /**
  * Keyed hashes for ceremony artifacts and budget keys. Tokens, mailboxes and
@@ -27,8 +27,3 @@ export function normalizeMailbox(email: string): string {
   return email.normalize('NFKC').trim().toLowerCase();
 }
 
-export function constantTimeEqual(a: string, b: string): boolean {
-  const left = Buffer.from(a);
-  const right = Buffer.from(b);
-  return left.length === right.length && timingSafeEqual(left, right);
-}

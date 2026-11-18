@@ -48,9 +48,14 @@ describe('tertiary examination schema review (FR-002)', () => {
       'policy_version',
     ]);
     expect(slots.references).toEqual([
-      { columns: ['tenant_id', 'organization_id', 'period_id'], target: 'period' },
+      {
+        columns: ['tenant_id', 'organization_id', 'period_id'],
+        target: 'period',
+      },
     ]);
-    expect(slots.uniques).toEqual([['tenant_id', 'organization_id', 'period_id']]);
+    expect(slots.uniques).toEqual([
+      ['tenant_id', 'organization_id', 'period_id'],
+    ]);
     expect(slots.versionColumn).toBe('policy_version');
 
     const attempts = rels[0];
@@ -75,7 +80,9 @@ describe('tertiary examination schema review (FR-002)', () => {
   });
 
   it('denies a schema that declares no feature relation', () => {
-    expect(describeTertiaryExamRelations('model x {\n  id String\n}\n')).toEqual([]);
+    expect(
+      describeTertiaryExamRelations('model x {\n  id String\n}\n'),
+    ).toEqual([]);
     expect(reviewTertiaryExamSchemaScope('')).toMatchObject({
       safe: false,
       violations: [expect.objectContaining({ kind: 'NO_RELATIONS_DECLARED' })],

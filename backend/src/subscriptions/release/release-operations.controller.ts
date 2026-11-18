@@ -1,5 +1,5 @@
 import { Controller, Get, Query, UseGuards } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import { RolesGuard } from '../../auth/roles.guard';
 import { Roles, UserRole } from '../../auth/roles.decorator';
@@ -7,6 +7,7 @@ import { SaasLifecyclePageQueryDto } from '../lifecycle/dto/saas-lifecycle.dto';
 import { CatalogueOperation } from './release-operation.decorator';
 import { ReleaseOperationGuard } from './release-operation.guard';
 import { listReleaseOperations } from './release-operations-view.helper';
+import { ReleaseOperationsPageDto } from './dto/release-operations-response.dto';
 
 /**
  * Feature 93 read-only release operations viewer (FR-002, US-93.1): each
@@ -25,7 +26,8 @@ export class ReleaseOperationsController {
   @ApiOperation({
     summary: 'List catalogued operations and their admission state',
   })
-  list(@Query() query: SaasLifecyclePageQueryDto) {
+  @ApiOkResponse({ type: ReleaseOperationsPageDto })
+  list(@Query() query: SaasLifecyclePageQueryDto): ReleaseOperationsPageDto {
     return listReleaseOperations(query.limit ?? 25, query.after ?? 0);
   }
 }

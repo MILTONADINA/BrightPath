@@ -1,6 +1,6 @@
 import { Body, Controller, Post, Req, UseGuards } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiCreatedResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import { RolesGuard } from '../../auth/roles.guard';
@@ -11,6 +11,7 @@ import { ErrorCode } from '../../common/errors/error-codes';
 import { CatalogueOperation } from '../release/release-operation.decorator';
 import { ReleaseOperationGuard } from '../release/release-operation.guard';
 import { SaasLifecycleCancellationDto } from './dto/saas-lifecycle.dto';
+import { SaasLifecycleCancellationViewDto } from './dto/saas-lifecycle-response.dto';
 import { lifecycleActor } from './saas-lifecycle-actor.helper';
 import { SaasCancellationService } from './saas-cancellation.service';
 
@@ -34,7 +35,11 @@ export class SaasCancellationController {
   @ApiOperation({
     summary: 'Cancel future service at an explicit effective time',
   })
-  cancel(@Body() dto: SaasLifecycleCancellationDto, @Req() req: Request) {
+  @ApiCreatedResponse({ type: SaasLifecycleCancellationViewDto })
+  cancel(
+    @Body() dto: SaasLifecycleCancellationDto,
+    @Req() req: Request,
+  ): ReturnType<SaasCancellationService['cancel']> {
     const tenantId = req.user?.tenant_id;
     if (!tenantId) {
       throw new DomainException(

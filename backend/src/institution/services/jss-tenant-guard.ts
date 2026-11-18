@@ -1,3 +1,8 @@
+import { APP_ROLES } from '../../auth/app-roles';
+import {
+  requiredOrganizationRecordScopeWhere,
+  resolveActorCapabilityOrganizationScope,
+} from '../../common/organization-scope.helper';
 import {
   BadRequestException,
   ForbiddenException,
@@ -69,6 +74,9 @@ export function assertCanMutateJssScore(
  * branch. This resolves the caller's tenant, then confirms both ids are
  * in-tenant (404 on miss) before the write, and returns the resolved tenant.
  */
+/** POST jss/practical-scores admits ADMIN/TEACHER. */
+const JSS_SCORE_WRITE_ROLES = [APP_ROLES.ADMIN, APP_ROLES.TEACHER] as const;
+
 export async function resolveJssScoreTenant(
   prisma: PrismaService,
   userId: string,
@@ -82,6 +90,14 @@ export async function resolveJssScoreTenant(
   });
   if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
   const tenantId = profile.tenant_id;
+  // SEC-F8-SIB (ADR-006): the learner must be in a school of the caller's
+  // route-authorizing staff row, not merely in the tenant.
+  const scope = await resolveActorCapabilityOrganizationScope(
+    prisma,
+    tenantId,
+    userId,
+    JSS_SCORE_WRITE_ROLES,
+  );
 
   const [assessment, student, existingScore] = await Promise.all([
     prisma.jss_practical_assessments.findFirst({
@@ -89,7 +105,12 @@ export async function resolveJssScoreTenant(
       select: { id: true, max_score: true },
     }),
     prisma.students.findFirst({
-      where: { id: studentId, tenant_id: tenantId, deleted_at: null },
+      where: {
+        id: studentId,
+        tenant_id: tenantId,
+        deleted_at: null,
+        ...requiredOrganizationRecordScopeWhere(scope),
+      },
       select: { id: true },
     }),
     prisma.jss_practical_scores.findFirst({

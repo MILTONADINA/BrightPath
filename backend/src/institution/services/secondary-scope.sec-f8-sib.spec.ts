@@ -1,4 +1,7 @@
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import { InstitutionStatsService } from './institution-stats.service';
+import { JssAssessmentsService } from './jss-assessments.service';
+import { PrimaryService } from './primary.service';
 import { PrePrimaryAssessmentsService } from './pre-primary-assessments.service';
 import { PrePrimaryLogsService } from './pre-primary-logs.service';
 import { PrePrimaryMilestonesService } from './pre-primary-milestones.service';
@@ -378,5 +381,149 @@ describe('SEC-F8-SIB-4 pre-primary care logs, milestones and assessments are sch
     expect(prisma.students.findMany.mock.calls[0][0].where).toEqual(
       expect.objectContaining({ organization_id: { in: ['school-a'] } }),
     );
+  });
+});
+
+describe('SEC-F8-SIB-5 primary KCPE/reading, JSS scores and phase counters are school-scoped', () => {
+  function sibPrisma(rows: Row[]) {
+    const prisma = prismaFor(rows);
+    const table = () => ({
+      findMany: jest.fn().mockResolvedValue([]),
+      findFirst: jest.fn().mockResolvedValue(null),
+      count: jest.fn().mockResolvedValue(0),
+      aggregate: jest.fn().mockResolvedValue({ _avg: { score: null } }),
+      create: jest.fn().mockResolvedValue({ id: 'new' }),
+      upsert: jest.fn().mockResolvedValue({ id: 'up' }),
+    });
+    for (const t of [
+      'kcpe_student_progress',
+      'kcpe_prep_modules',
+      'reading_levels',
+      'jss_practical_scores',
+      'jss_practical_assessments',
+      'child_milestone_progress',
+      'daily_activity_reports',
+      'lms_assignments',
+      'subject_combinations',
+      'student_clubs',
+      'student_pathway_selections',
+    ]) {
+      prisma[t] = table();
+    }
+    prisma.kcpe_prep_modules.findFirst.mockResolvedValue({ id: 'm1' });
+    prisma.jss_practical_assessments.findFirst.mockResolvedValue({
+      id: 'as1',
+      max_score: 100,
+    });
+    prisma.prefect_board.count = jest.fn().mockResolvedValue(0);
+    prisma.university_applications.count = jest.fn().mockResolvedValue(0);
+    prisma.$queryRaw = jest.fn().mockResolvedValue([]);
+    return prisma;
+  }
+  const SCHOOL_A = { organization_id: { in: ['school-a'] } };
+
+  it('SEC-F8-SIB-5 a TEACHER@A cannot read a school-B learner KCPE progress or practical scores', async () => {
+    const prisma = sibPrisma(teacherA);
+    await expect(
+      new PrimaryService(prisma).getProgress('u1', STUDENT_B.id),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(
+      new JssAssessmentsService(prisma).getScores(
+        'u1',
+        undefined,
+        STUDENT_B.id,
+      ),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(prisma.kcpe_student_progress.findMany).not.toHaveBeenCalled();
+    expect(prisma.jss_practical_scores.findMany).not.toHaveBeenCalled();
+  });
+
+  it('SEC-F8-SIB-5 unfiltered progress, scores and reading levels are bounded to the caller school', async () => {
+    const prisma = sibPrisma(teacherA);
+    await new PrimaryService(prisma).getProgress('u1');
+    await new PrimaryService(prisma).getReadingLevels('u1');
+    await new JssAssessmentsService(prisma).getScores('u1');
+    expect(
+      prisma.kcpe_student_progress.findMany.mock.calls[0][0].where.students,
+    ).toEqual(SCHOOL_A);
+    expect(
+      prisma.reading_levels.findMany.mock.calls[0][0].where.students,
+    ).toEqual(SCHOOL_A);
+    expect(
+      prisma.jss_practical_scores.findMany.mock.calls[0][0].where.students,
+    ).toEqual(SCHOOL_A);
+  });
+
+  it('SEC-F8-SIB-5 KCPE stats refuse a school-B learner and scope the aggregates', async () => {
+    const prisma = sibPrisma(teacherA);
+    const svc = new PrimaryService(prisma);
+    await expect(svc.getStats('u1', STUDENT_B.id)).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+    await svc.getStats('u1');
+    expect(
+      prisma.kcpe_student_progress.aggregate.mock.calls[0][0].where.students,
+    ).toEqual(SCHOOL_A);
+    expect(
+      prisma.kcpe_student_progress.count.mock.calls[0][0].where.students,
+    ).toEqual(SCHOOL_A);
+    // Tagged-template call: [strings, tenantId, scopeSql]; the school id must be
+    // a bound value of the interpolated predicate.
+    const sqlArgs: any[] = prisma.$queryRaw.mock.calls[0].slice(1);
+    expect(sqlArgs.some((a) => a?.values?.includes('school-a'))).toBe(true);
+  });
+
+  it('SEC-F8-SIB-5 a TEACHER@A cannot write KCPE progress, a reading assessment or a JSS score for a school-B learner', async () => {
+    const prisma = sibPrisma(teacherA);
+    await expect(
+      new PrimaryService(prisma).updateProgress('u1', {
+        student_id: STUDENT_B.id,
+        module_id: 'm1',
+        score: 50,
+      }),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(
+      new PrimaryService(prisma).recordReadingAssessment('u1', {
+        id: 'r1',
+        student_id: STUDENT_B.id,
+      }),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    await expect(
+      new JssAssessmentsService(prisma).recordScore(
+        'u1',
+        { assessment_id: 'as1', student_id: STUDENT_B.id, score: 50 } as any,
+        ['teacher'],
+      ),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(prisma.kcpe_student_progress.upsert).not.toHaveBeenCalled();
+    expect(prisma.reading_levels.create).not.toHaveBeenCalled();
+  });
+
+  it('SEC-F8-SIB-5 learner-linked phase counters carry the school predicate', async () => {
+    const prisma = sibPrisma(teacherA);
+    const svc = new InstitutionStatsService(prisma, {
+      admittedLevels: [
+        'PRE_PRIMARY',
+        'PRIMARY',
+        'JUNIOR_SECONDARY',
+        'SECONDARY',
+      ],
+    } as any);
+    (svc as any).admit = () => undefined;
+    await svc.prePrimaryStats('u1');
+    await svc.primaryStats('u1');
+    await svc.secondaryStats('u1');
+    expect(
+      prisma.child_milestone_progress.count.mock.calls[0][0].where.students,
+    ).toEqual(SCHOOL_A);
+    expect(
+      prisma.daily_activity_reports.count.mock.calls[0][0].where.students,
+    ).toEqual(SCHOOL_A);
+    expect(prisma.prefect_board.count.mock.calls[0][0].where.students).toEqual(
+      SCHOOL_A,
+    );
+    expect(
+      prisma.university_applications.count.mock.calls[0][0].where.students,
+    ).toEqual(SCHOOL_A);
   });
 });

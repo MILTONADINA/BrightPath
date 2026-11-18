@@ -1,6 +1,14 @@
 import { Injectable, ForbiddenException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
-import { assertStudentInTenant } from '../../counseling/counseling.helpers';
+import { resolveActorCapabilityOrganizationScope as scopeFor } from '../../common/organization-scope.helper';
+import { assertStudentInSchoolScope } from '../../counseling/counseling.helpers';
+import {
+  INSTITUTION_STAFF_ROLES as STAFF,
+  assertLearnerWritable,
+  learnerListScopeWhere,
+  learnerReadScopeWhere,
+} from './institution-learner-scope.helper';
 import { STUDENT_IDENTITY_SELECT } from './student-identity-select';
 import { assertModuleInTenant } from './secondary-university-idor-guard';
 import { createOrReturnByClientId } from './client-idempotency.helper';
@@ -47,9 +55,9 @@ export class PrimaryService {
     });
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
 
-    const where: { tenant_id: string; student_id?: string } = {
-      tenant_id: profile.tenant_id,
-    };
+    // SEC-F8-SIB: one reachable learner, or only the caller's schools.
+    const where: Prisma.kcpe_student_progressWhereInput =
+      await learnerReadScopeWhere(this.prisma, profile.tenant_id, userId, studentId); // prettier-ignore
     if (studentId) where.student_id = studentId;
 
     return this.prisma.kcpe_student_progress.findMany({
@@ -109,10 +117,12 @@ export class PrimaryService {
     });
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
 
+    // SEC-F8-SIB: a named learner and every aggregate stay in the caller's schools.
+    const scope = await scopeFor(this.prisma, profile.tenant_id, userId, STAFF);
     if (studentId) {
-      await assertStudentInTenant(this.prisma, profile.tenant_id, studentId);
+      await assertStudentInSchoolScope(this.prisma, profile.tenant_id, studentId, scope); // prettier-ignore
     }
-    return queryKcpeStats(this.prisma, profile.tenant_id, studentId);
+    return queryKcpeStats(this.prisma, profile.tenant_id, scope, studentId);
   }
 
   async getReadingLevels(userId: string, _classId?: string) {
@@ -121,8 +131,9 @@ export class PrimaryService {
     });
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
 
-    const where: { tenant_id: string } = { tenant_id: profile.tenant_id };
     // classId filtering skipped for now as it requires complex enrollment join.
+    // SEC-F8-SIB: only learners of the caller's schools (ADR-006).
+    const where = await learnerListScopeWhere(this.prisma, profile.tenant_id, userId); // prettier-ignore
 
     return this.prisma.reading_levels.findMany({
       where,
@@ -144,7 +155,8 @@ export class PrimaryService {
     // Cross-tenant FK guard: body student_id is client-supplied and Prisma
     // bypasses RLS, so confirm it is the caller's before the write — otherwise
     // getReadingLevels's include:{students:{profiles}} leaks that tenant's PII.
-    await assertStudentInTenant(this.prisma, tenantId, studentId);
+    // SEC-F8-SIB: and it must be a learner of one of the caller's schools.
+    await assertLearnerWritable(this.prisma, tenantId, userId, studentId);
 
     // Map DTO field names onto columns (guards Invalid Date).
     const f = mapReadingAssessmentFields(data);

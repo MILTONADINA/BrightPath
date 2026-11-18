@@ -5,6 +5,7 @@ import type { ActorRoleRow } from '../../common/organization-scope.helper';
 import { resolveTenantLocalDate } from '../../common/tenant-timezone.util';
 import { resolveJssScoreTenant, assertJssScoreWithinBounds } from './jss-tenant-guard'; // prettier-ignore
 import { createAssessmentSerialized } from './jss-assessment-create.helper';
+import { learnerReadScopeWhere } from './institution-learner-scope.helper';
 import {
   fetchCareerInterests,
   saveCareerInterest,
@@ -65,9 +66,9 @@ export class JssAssessmentsService {
     });
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
 
-    const where: Prisma.jss_practical_scoresWhereInput = {
-      tenant_id: profile.tenant_id,
-    };
+    // SEC-F8-SIB: one reachable learner, or only the caller's schools.
+    const where: Prisma.jss_practical_scoresWhereInput =
+      await learnerReadScopeWhere(this.prisma, profile.tenant_id, userId, studentId); // prettier-ignore
     if (assessmentId) where.assessment_id = assessmentId;
     if (studentId) where.student_id = studentId;
 

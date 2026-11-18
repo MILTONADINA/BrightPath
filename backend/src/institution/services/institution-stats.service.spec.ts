@@ -39,6 +39,7 @@ describe('InstitutionStatsService', () => {
     prefect_board: { count: jest.Mock };
     university_applications: { count: jest.Mock };
     subject_combinations: { count: jest.Mock };
+    user_roles: { findMany: jest.Mock };
   };
 
   beforeEach(async () => {
@@ -55,6 +56,12 @@ describe('InstitutionStatsService', () => {
       prefect_board: { count: jest.fn().mockResolvedValue(4) },
       university_applications: { count: jest.fn().mockResolvedValue(6) },
       subject_combinations: { count: jest.fn().mockResolvedValue(7) },
+      // SEC-F8-SIB: default caller is tenant-wide staff (no school on the row).
+      user_roles: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ role: 'admin', organization_id: null }]),
+      },
     };
     const module: TestingModule = await Test.createTestingModule({
       providers: [

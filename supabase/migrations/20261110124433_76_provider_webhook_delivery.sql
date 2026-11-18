@@ -22,9 +22,14 @@ BEGIN;
 ALTER TABLE public.webhook_deliveries RENAME TO webhook_deliveries_legacy;
 ALTER INDEX public.webhook_deliveries_pkey RENAME TO webhook_deliveries_legacy_pkey;
 ALTER INDEX IF EXISTS public.idx_webhook_deliveries_tenant_id RENAME TO idx_webhook_deliveries_legacy_tenant_id;
+ALTER INDEX IF EXISTS public.idx_webhook_deliveries_endpoint RENAME TO idx_webhook_deliveries_legacy_endpoint;
+-- Cascading FKs would make tenant/endpoint deletes hit the freeze trigger.
+ALTER TABLE public.webhook_deliveries_legacy
+  DROP CONSTRAINT IF EXISTS webhook_deliveries_tenant_id_fkey,
+  DROP CONSTRAINT IF EXISTS webhook_deliveries_endpoint_id_fkey;
 ALTER TABLE public.webhook_deliveries_legacy ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS webhook_deliveries_tenant_iso ON public.webhook_deliveries_legacy;
-REVOKE ALL ON public.webhook_deliveries_legacy FROM anon, authenticated;
+REVOKE ALL ON public.webhook_deliveries_legacy FROM PUBLIC, anon, authenticated;
 DROP POLICY IF EXISTS webhook_deliveries_legacy_deny_direct ON public.webhook_deliveries_legacy;
 CREATE POLICY webhook_deliveries_legacy_deny_direct ON public.webhook_deliveries_legacy
   FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
@@ -39,6 +44,10 @@ DROP TRIGGER IF EXISTS webhook_deliveries_legacy_frozen ON public.webhook_delive
 CREATE TRIGGER webhook_deliveries_legacy_frozen
   BEFORE UPDATE OR DELETE ON public.webhook_deliveries_legacy
   FOR EACH ROW EXECUTE FUNCTION public.webhook_deliveries_legacy_frozen();
+DROP TRIGGER IF EXISTS webhook_deliveries_legacy_frozen_truncate ON public.webhook_deliveries_legacy;
+CREATE TRIGGER webhook_deliveries_legacy_frozen_truncate
+  BEFORE TRUNCATE ON public.webhook_deliveries_legacy
+  FOR EACH STATEMENT EXECUTE FUNCTION public.webhook_deliveries_legacy_frozen();
 
 CREATE TABLE public.webhook_event_types (
   event_type VARCHAR(100) PRIMARY KEY,

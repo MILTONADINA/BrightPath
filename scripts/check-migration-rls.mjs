@@ -1897,6 +1897,44 @@ export function allPieces(sql) {
 
 /** Roles a migration may grant to: signed-in callers, the backend and the owner. `anon`, PUBLIC and every other role are refused. */
 const GRANTEES_OK = new Set(['authenticated', 'service_role', 'postgres']);
+/**
+ * INV-TENANCY-010 pinned writer roles: a closed list of NOLOGIN, non-BYPASSRLS
+ * roles, each with exactly the grants declared here (whitespace-normalised,
+ * lower-case). Anything else naming the role (another table, another privilege,
+ * LOGIN, BYPASSRLS, membership) and any unlisted role stay refused.
+ */
+export const PINNED_ROLES = Object.freeze({
+  bp_release_evidence_writer: Object.freeze([
+    'grant usage on schema public to bp_release_evidence_writer',
+    'grant insert (journey_id, kind, artifact_digest, device, locale, result) on table public.ux_evidence_records to bp_release_evidence_writer',
+  ]),
+});
+export const PINNED_ROLES_SIZE = 1;
+const PINNED_ROLE_ATTRS = new Set(['nologin', 'noinherit', 'nosuperuser', 'nocreatedb', 'nocreaterole', 'noreplication', 'nobypassrls']);
+const normalisePrivilege = (text) => text.replace(/\s+/g, ' ').replace(/\(\s+/g, '(').replace(/\s+\)/g, ')').replace(/\s*;?\s*$/, '').trim().toLowerCase();
+
+/** null when `text` (starting at CREATE ROLE) creates a pinned role with only narrowing attributes, NOLOGIN and NOBYPASSRLS. */
+function pinnedRoleCreateProblem(text) {
+  const m = new RegExp(`^create\\s+role\\s+(${IDENT})((?:\\s+(?:with\\s+)?[a-z]+)*)\\s*;?\\s*$`, 'i').exec(text.trim());
+  if (!m) return 'CREATE ROLE (role, ownership or session authority)';
+  const name = unquote(m[1]);
+  if (!Object.hasOwn(PINNED_ROLES, name)) return 'CREATE ROLE of a role not in PINNED_ROLES';
+  const attrs = m[2].trim().toLowerCase().split(/\s+/).filter((a) => a && a !== 'with');
+  if (!attrs.includes('nologin') || !attrs.includes('nobypassrls') || attrs.some((a) => !PINNED_ROLE_ATTRS.has(a))) {
+    return 'CREATE ROLE of a pinned role without NOLOGIN and NOBYPASSRLS, or with an authority attribute';
+  }
+  return null;
+}
+
+/** null when a GRANT naming a pinned role is exactly one of that role's declared grants. */
+function pinnedGrantProblem(grant, grantees) {
+  const pinned = grantees.filter((g) => g !== null && Object.hasOwn(PINNED_ROLES, g));
+  if (pinned.length === 0) return undefined;
+  if (grantees.length !== 1 || !PINNED_ROLES[pinned[0]].includes(normalisePrivilege(grant))) {
+    return `GRANT to pinned role ${pinned[0]} that is not exactly one of its declared grants`;
+  }
+  return null;
+}
 const PRIVILEGE_START = new RegExp(
   String.raw`(?<![\w$."])(grant|revoke|reassign\s+owned|(?:alter|create|drop)\s+(?:role|user|group)|alter\s+default\s+privileges|set\s+(?:local\s+|session\s+)?(?:role|session\s+authorization)|reset\s+(?:role|session\s+authorization)|alter\s+system|alter\s+database|security\s+label|alter\s+schema\b[^;]*?\brename)\b`, 'i');
 
@@ -1929,9 +1967,12 @@ function privilegeShapeProblem(piece) {
     if (!inner || inner[1].toLowerCase() === 'revoke') return inner ? null : 'ALTER DEFAULT PRIVILEGES without GRANT or REVOKE';
     grant = grant.slice(inner.index);
   } else if (/^alter\s+(?:role|user)$/.test(head) && ROLE_NARROWING.test(grant)) return null;
+  else if (/^create\s+role$/.test(head)) return pinnedRoleCreateProblem(grant);
   else if (head !== 'grant') return `${head.toUpperCase().replace(/\s+/g, ' ')} (role, ownership or session authority)`;
   if (!/\bon\b/i.test(grant)) return 'GRANT of role membership';
   const grantees = granteesOf(grant);
+  const pinned = grantees === null ? undefined : pinnedGrantProblem(grant, grantees);
+  if (pinned !== undefined) return pinned;
   if (grantees === null || grantees.some((g) => g === null || !GRANTEES_OK.has(g))) {
     return 'GRANT to a role other than authenticated, service_role or postgres (anon, PUBLIC, a placeholder, ...)';
   }

@@ -91,19 +91,24 @@ test('op-rls: closed-class tables keep RLS and grant nothing to PUBLIC, anon or 
   }
 });
 
-test('op-rls: ux_evidence_records migration creates no custom role and grants service_role only', async () => {
+test('op-rls: ux_evidence_records keeps its pinned NOLOGIN writer with exactly INSERT; service_role reads only', async () => {
   const db = new PGlite();
   open.push(db);
   await db.exec('CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role BYPASSRLS;');
   await db.exec(await readFile(uxMigration, 'utf8'));
-  const roles = await db.query(`SELECT rolname FROM pg_roles WHERE rolname = 'bp_release_evidence_writer'`);
-  assert.equal(roles.rows.length, 0);
-  const g = await db.query(`SELECT grantee, privilege_type FROM information_schema.role_table_grants
-    WHERE table_name = 'ux_evidence_records' AND grantee <> 'postgres' ORDER BY 1, 2`);
-  assert.deepEqual(g.rows, [
-    { grantee: 'service_role', privilege_type: 'INSERT' },
-    { grantee: 'service_role', privilege_type: 'SELECT' },
-  ]);
+  await db.exec(await readFile(join(here, '..', '20261118160003_ux_evidence_service_role_read_only.sql'), 'utf8'));
+  const role = await db.query(`SELECT rolcanlogin, rolbypassrls, rolsuper, rolcreaterole, rolcreatedb
+    FROM pg_roles WHERE rolname = 'bp_release_evidence_writer'`);
+  assert.deepEqual(role.rows, [{ rolcanlogin: false, rolbypassrls: false, rolsuper: false, rolcreaterole: false, rolcreatedb: false }]);
+  const tableGrants = await db.query(`SELECT privilege_type FROM information_schema.role_table_grants
+    WHERE grantee = 'bp_release_evidence_writer'`);
+  assert.deepEqual(tableGrants.rows, []); // no table-wide privilege at all
+  const colGrants = await db.query(`SELECT DISTINCT table_name, privilege_type FROM information_schema.column_privileges
+    WHERE grantee = 'bp_release_evidence_writer'`);
+  assert.deepEqual(colGrants.rows, [{ table_name: 'ux_evidence_records', privilege_type: 'INSERT' }]);
+  const svc = await db.query(`SELECT privilege_type FROM information_schema.role_table_grants
+    WHERE grantee = 'service_role' AND table_name = 'ux_evidence_records'`);
+  assert.deepEqual(svc.rows, [{ privilege_type: 'SELECT' }]);
 });
 
 test('op-rls: commercial_offers.eligible_tenant_id becomes tenant_id with its FK, NOT NULL and leading index', async () => {

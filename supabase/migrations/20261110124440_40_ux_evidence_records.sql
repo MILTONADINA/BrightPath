@@ -8,12 +8,10 @@
 -- the server from the release tooling that writes them.
 --
 -- Authorization contract (spec Data Model; Dependencies open question 5):
---   * written only through the backend service_role (SELECT, INSERT only).
---     The earlier dedicated NOLOGIN role bp_release_evidence_writer is NOT
---     created (2026-11-18 op-rls): role DDL and grants to a custom role are
---     outside the RLS lint's closed role set, so the role was removed
---     (deny-by-default). scripts/release-evidence/record-ux-evidence.mjs fails
---     closed until the owner re-points it (NEEDS OWNER, rls-classification.md);
+--   * written only by the release-evidence tooling
+--     (scripts/release-evidence/record-ux-evidence.mjs) under the dedicated
+--     least-privilege NOLOGIN role bp_release_evidence_writer, which holds
+--     INSERT only;
 --   * never written by a tenant-facing NestJS route, browser or native code;
 --   * anon and authenticated are denied every direct access;
 --   * append-only: UPDATE, DELETE and TRUNCATE are rejected by trigger.
@@ -58,7 +56,7 @@ CREATE TABLE IF NOT EXISTS public.ux_evidence_records (
 );
 
 COMMENT ON TABLE public.ux_evidence_records IS
-  'Feature 40 CONTROL_PLANE (STRUCT-CLOSED-CLASS); owner: release owner; no tenant_id by declared class; append-only; service_role write only; no tenant route; no personal data.';
+  'Feature 40 CONTROL_PLANE (STRUCT-CLOSED-CLASS); owner: release owner; no tenant_id by declared class; append-only; release-tooling write role only; no tenant route; no personal data.';
 
 CREATE INDEX IF NOT EXISTS ux_evidence_records_journey_recorded_idx
   ON public.ux_evidence_records (journey_id, recorded_at DESC, id DESC);
@@ -112,10 +110,26 @@ CREATE POLICY ux_evidence_records_deny_authenticated
   USING (false)
   WITH CHECK (false);
 
--- Writes go through the NestJS backend (service_role) only, per CLAUDE.md
--- rule 3; no out-of-band database role is created (custom roles and grants to
--- them are outside the RLS lint's closed role set). INSERT only: append-only.
-REVOKE ALL ON TABLE public.ux_evidence_records FROM service_role;
-GRANT SELECT, INSERT ON TABLE public.ux_evidence_records TO service_role;
+-- Dedicated least-privilege writer: NOLOGIN, INSERT only. A release operator
+-- is granted membership out of band; the role itself can never log in.
+DO $role$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'bp_release_evidence_writer') THEN
+    CREATE ROLE bp_release_evidence_writer NOLOGIN NOINHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
+  END IF;
+END
+$role$;
+
+GRANT USAGE ON SCHEMA public TO bp_release_evidence_writer;
+GRANT INSERT (journey_id, kind, artifact_digest, device, locale, result)
+  ON TABLE public.ux_evidence_records TO bp_release_evidence_writer;
+
+DROP POLICY IF EXISTS ux_evidence_records_writer_insert ON public.ux_evidence_records;
+CREATE POLICY ux_evidence_records_writer_insert
+  ON public.ux_evidence_records
+  AS PERMISSIVE
+  FOR INSERT
+  TO bp_release_evidence_writer
+  WITH CHECK (true);
 
 COMMIT;

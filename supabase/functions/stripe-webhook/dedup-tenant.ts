@@ -112,3 +112,27 @@ export function assertStripeWebhookTargetProvenance(
     throw new Error("Verified Stripe account does not own the payment domain");
   }
 }
+
+/**
+ * SEC-F1/F20: signing-secret selection and tenant provenance resolve the
+ * event's reference from `payment_intent` first, then `id`. A payment_intent.*
+ * branch writes `id`, so the two must name the same payment or the signer of
+ * one payment would gain authority over another. Stripe PaymentIntent objects
+ * never carry a `payment_intent` field; refuse any that do.
+ */
+export function assertPaymentIntentEventBound(
+  eventType: string,
+  eventObject: Record<string, unknown>,
+  verifiedReference: string | undefined,
+): void {
+  if (!eventType.startsWith("payment_intent.")) return;
+  if (
+    Object.prototype.hasOwnProperty.call(eventObject, "payment_intent") ||
+    typeof eventObject.id !== "string" ||
+    eventObject.id !== verifiedReference
+  ) {
+    throw new Error(
+      "Stripe PaymentIntent event is not bound to its verified reference",
+    );
+  }
+}

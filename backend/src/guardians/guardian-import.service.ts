@@ -7,6 +7,7 @@ import {
 import { SupabaseClient } from '@supabase/supabase-js';
 import { PrismaService } from '../prisma/prisma.service';
 import { assertInviterCanGrant } from '../onboarding/invitation-role-ceiling';
+import { SCHOOL_IMPORT_AUTHORIZING_ROLES } from '../onboarding/inviter-authorizing-roles';
 import { rollbackProvisionedAuthUser } from '../common/auth-user-rollback.helper';
 import { normalizeAdmissionNumber } from '../students/student-admission-number.helper';
 import { ImportGuardianLinkDto } from './dto/import-guardian-link.dto';
@@ -46,12 +47,15 @@ export class GuardianImportService {
       select: { id: true, organization_id: true },
     });
     if (!student) throw new NotFoundException('Active student not found');
+    // SEC-F5: only the ADMIN/PRINCIPAL rows that admitted the route may
+    // authorize the learner's school (ADR-006); a PARENT/staff row there may not.
     await assertInviterCanGrant(
       this.prisma,
       tenantId,
       actorUserId,
       'parent',
       student.organization_id,
+      SCHOOL_IMPORT_AUTHORIZING_ROLES,
     );
 
     const begun = await beginBackendProvisioningSaga(this.prisma, {

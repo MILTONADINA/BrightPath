@@ -202,6 +202,10 @@ describe('SecondaryService', () => {
   });
 
   it('getUniversityApplications scopes to tenant', async () => {
+    // SEC-F8 sibling: staff list needs a route-authorizing staff row.
+    mockPrisma.user_roles.findMany.mockResolvedValue([
+      { role: 'admin', organization_id: null },
+    ]);
     mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
     mockPrisma.university_applications.findMany.mockResolvedValue([]);
     await service.getUniversityApplications(userId);
@@ -238,6 +242,10 @@ describe('SecondaryService', () => {
   });
 
   it('getCareerAssessments scopes to tenant', async () => {
+    // SEC-F8: career reads/writes need a route-authorizing staff row.
+    mockPrisma.user_roles.findMany.mockResolvedValue([
+      { role: 'admin', organization_id: null },
+    ]);
     mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
     mockPrisma.career_assessments.findMany.mockResolvedValue([]);
     await service.getCareerAssessments(userId, 'student-1');
@@ -261,6 +269,10 @@ describe('SecondaryService', () => {
   });
 
   it('retains career access for a staff role that authorized the route', async () => {
+    // SEC-F8: career reads/writes need a route-authorizing staff row.
+    mockPrisma.user_roles.findMany.mockResolvedValue([
+      { role: 'teacher', organization_id: null },
+    ]);
     mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
     mockPrisma.career_assessments.findMany.mockResolvedValue([]);
 
@@ -270,6 +282,10 @@ describe('SecondaryService', () => {
   });
 
   it('listCareerAssessments delegates and scopes to tenant', async () => {
+    // SEC-F8: career reads/writes need a route-authorizing staff row.
+    mockPrisma.user_roles.findMany.mockResolvedValue([
+      { role: 'admin', organization_id: null },
+    ]);
     mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
     mockPrisma.career_assessments.findMany.mockResolvedValue([{ id: 'ca-1' }]);
 
@@ -285,6 +301,10 @@ describe('SecondaryService', () => {
   });
 
   it('getCareerStats delegates and returns tenant-scoped counselor stats', async () => {
+    // SEC-F8: career reads/writes need a route-authorizing staff row.
+    mockPrisma.user_roles.findMany.mockResolvedValue([
+      { role: 'admin', organization_id: null },
+    ]);
     mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
     // Full-set DB aggregates: total-sessions count (no follow_up_date filter),
     // pending-reviews count (with one), and a COUNT(DISTINCT student_id) raw.
@@ -627,6 +647,10 @@ describe('SecondaryService', () => {
 
   describe('getUniversityApplications', () => {
     it('filters by studentId when provided', async () => {
+      // SEC-F8 sibling: staff list needs a route-authorizing staff row.
+      mockPrisma.user_roles.findMany.mockResolvedValue([
+        { role: 'admin', organization_id: null },
+      ]);
       mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
       mockPrisma.university_applications.findMany.mockResolvedValue([]);
 
@@ -643,6 +667,10 @@ describe('SecondaryService', () => {
     });
 
     it('filters by status when not "All"', async () => {
+      // SEC-F8 sibling: staff list needs a route-authorizing staff row.
+      mockPrisma.user_roles.findMany.mockResolvedValue([
+        { role: 'admin', organization_id: null },
+      ]);
       mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
       mockPrisma.university_applications.findMany.mockResolvedValue([]);
 
@@ -656,6 +684,10 @@ describe('SecondaryService', () => {
     });
 
     it('does not add status filter when status is "All"', async () => {
+      // SEC-F8 sibling: staff list needs a route-authorizing staff row.
+      mockPrisma.user_roles.findMany.mockResolvedValue([
+        { role: 'admin', organization_id: null },
+      ]);
       mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
       mockPrisma.university_applications.findMany.mockResolvedValue([]);
 
@@ -756,6 +788,10 @@ describe('SecondaryService', () => {
 
   describe('createCareerAssessment', () => {
     it('creates assessment with parsed results and recommendations', async () => {
+      // SEC-F8: career reads/writes need a route-authorizing staff row.
+      mockPrisma.user_roles.findMany.mockResolvedValue([
+        { role: 'admin', organization_id: null },
+      ]);
       mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
       mockPrisma.career_assessments.create.mockResolvedValue({ id: 'ca-1' });
 
@@ -779,6 +815,10 @@ describe('SecondaryService', () => {
     });
 
     it('defaults results to {} and recommendations to [] when not provided', async () => {
+      // SEC-F8: career reads/writes need a route-authorizing staff row.
+      mockPrisma.user_roles.findMany.mockResolvedValue([
+        { role: 'admin', organization_id: null },
+      ]);
       mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
       mockPrisma.career_assessments.create.mockResolvedValue({ id: 'ca-2' });
 

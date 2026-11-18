@@ -13,6 +13,7 @@ import { readCompleteGdprRows } from './gdpr-complete-read.helper';
 import type { GdprActorContext } from './gdpr-subject-organization.guard';
 import { assertGdprErasureAuthority } from './gdpr-erasure-authority.helper';
 import { gdprErasureToken } from './gdpr-erasure-token.helper';
+import { assertSelfErasureExcludesLearner } from './gdpr-self-erasure-case.helper';
 
 // for Q-10. The export side stays in GdprDataService since data
 // portability is a different right with different requirements.
@@ -32,6 +33,7 @@ export class GdprErasureService {
     reason: string | null,
     tenantId: string,
     actor?: GdprActorContext,
+    subjectInitiated = false,
   ) {
     const anonymizedHash = gdprErasureToken(userId);
     const now = new Date();
@@ -42,12 +44,23 @@ export class GdprErasureService {
 
     const counts = emptyErasureCounts();
 
-    // R4-10: the ~8 PII writes below MUST be all-or-nothing — independent
-    // statements left residual PII (medical rows gone, profile still
-    // un-anonymized) while we logged 'completed'. One interactive transaction;
-    // the completion audit event is logged only after it commits.
+    // R4-10: the PII writes below are all-or-nothing in one interactive
+    // transaction; the completion audit event is logged only after it commits.
     await this.prisma.$transaction(async (tx) => {
       await assertGdprErasureAuthority(tx, userId, tenantId, actor);
+      // Student-scoped tables (enrollments, grades, attendance, medical) key on
+      // students.id, NOT the profile/auth id. The previous code filtered those by
+      // userId (a profile id) and so erased NOTHING from them — child medical PII
+      // and grades survived the erasure. Resolve this profile's student rows first.
+      const studentRecords = await tx.students.findMany({
+        where: { profile_id: userId, tenant_id: tenantId },
+        select: { id: true },
+        // INV-TRUTH-004; prisma-scan-allow-unbounded: an identity's own student rows
+        // are inherently bounded (~1); a cap could leave downstream PII unerased.
+      });
+      const studentIds = studentRecords.map((s) => s.id);
+      assertSelfErasureExcludesLearner(subjectInitiated, studentIds);
+
       const identity = await eraseIdentityAccess(
         tx,
         userId,
@@ -60,18 +73,6 @@ export class GdprErasureService {
       counts.rolesRevoked = identity.rolesRevoked;
       counts.sessionsRevoked = identity.sessionsRevoked;
       counts.preferencesCleared = identity.preferencesCleared;
-
-      // Student-scoped tables (enrollments, grades, attendance, medical) key on
-      // students.id, NOT the profile/auth id. The previous code filtered those by
-      // userId (a profile id) and so erased NOTHING from them — child medical PII
-      // and grades survived the erasure. Resolve this profile's student rows first.
-      const studentRecords = await tx.students.findMany({
-        where: { profile_id: userId, tenant_id: tenantId },
-        select: { id: true },
-        // INV-TRUTH-004; prisma-scan-allow-unbounded: an identity's own student rows
-        // are inherently bounded (~1); a cap could leave downstream PII unerased.
-      });
-      const studentIds = studentRecords.map((s) => s.id);
 
       // The students ROW itself must be anonymized too. Erasing only the child
       // tables left the child's name/DOB/national_id/photo/notes and the

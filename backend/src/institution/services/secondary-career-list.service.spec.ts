@@ -18,6 +18,12 @@ describe('SecondaryCareerListService (R5-14)', () => {
   const studentsCount = jest.fn();
   const mockPrisma = {
     profiles: { findUnique },
+    // SEC-F8: the route-authorizing staff row; tenant-wide keeps tenant reach.
+    user_roles: {
+      findMany: jest
+        .fn()
+        .mockResolvedValue([{ role: 'teacher', organization_id: null }]),
+    },
     career_assessments: { findMany, count: careerCount },
     students: { count: studentsCount },
     tenants: {

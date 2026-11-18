@@ -9,6 +9,7 @@ import {
   type UserRoleScopeReader,
 } from '../common/organization-scope.helper';
 import { resolveInviterRoles } from './invitation-role-ceiling';
+import { INVITATION_REVOKE_AUTHORIZING_ROLES } from './inviter-authorizing-roles';
 import { assertMayRevokeInvitation, notRevocable } from './invitation-revoke.policy';
 
 /** Invitation version = updated_at in epoch milliseconds (CAS token, FR-008). */
@@ -89,6 +90,7 @@ export async function assertActorMayRevoke(
       actor.tenantId,
       actor.actorId,
       invitation.organization_id,
+      INVITATION_REVOKE_AUTHORIZING_ROLES,
     );
   } catch (error) {
     if (error instanceof ForbiddenException) throw notRevocable();

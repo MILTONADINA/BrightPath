@@ -5,6 +5,7 @@ import {
   resolveInviterRolesForOrganization,
 } from '../onboarding/invitation-role-ceiling';
 import { APP_ROLES, normalizeRole } from './app-roles';
+import { ROLE_CONTEXT_MUTATION_AUTHORIZING_ROLES } from '../onboarding/inviter-authorizing-roles';
 
 const PLATFORM_ONLY_ROLES = new Set<string>([
   APP_ROLES.PLATFORM_ADMIN,
@@ -56,6 +57,7 @@ export async function resolveRoleForMutationInOrganization(
     tenantId,
     actorUserId,
     organizationId,
+    ROLE_CONTEXT_MUTATION_AUTHORIZING_ROLES,
   );
   return assertActorCanMutateRole(actorRoles, targetRole);
 }
@@ -96,6 +98,7 @@ export async function resolveRoleReplacement(
     tenantId,
     actorUserId,
     current.organization_id ?? null,
+    ROLE_CONTEXT_MUTATION_AUTHORIZING_ROLES,
   );
   assertActorCanMutateRole(actorRoles, current.role);
   return {

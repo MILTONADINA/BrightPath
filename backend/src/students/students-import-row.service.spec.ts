@@ -64,6 +64,7 @@ describe('StudentsImportRowService [PENDING MIGRATION — NOT DEPLOYED: bulk_imp
       'admin-1',
       'student',
       'org-1',
+      ['admin', 'principal'],
     );
     expect(students.createInOrganization).toHaveBeenCalledWith(
       expect.not.objectContaining({ organization_id: expect.anything() }),

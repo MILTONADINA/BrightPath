@@ -12,6 +12,7 @@ import { resolveStaffImportTenant } from './misc-staff-import-tenant.helper';
 import { APP_ROLES } from '../auth/app-roles';
 import { generateStaffNumber } from '../staff/staff-number.util';
 import { assertInviterCanGrant } from '../onboarding/invitation-role-ceiling';
+import { MISC_STAFF_IMPORT_AUTHORIZING_ROLES } from '../onboarding/inviter-authorizing-roles';
 
 export async function provisionImportedStaffProfile(
   prisma: PrismaService,
@@ -42,7 +43,14 @@ export async function provisionImportedStaffProfile(
   if (!organization) {
     throw new BadRequestException('Tenant has no organization defined');
   }
-  await assertInviterCanGrant(prisma, tenantId, userId, role, organization.id);
+  await assertInviterCanGrant(
+    prisma,
+    tenantId,
+    userId,
+    role,
+    organization.id,
+    MISC_STAFF_IMPORT_AUTHORIZING_ROLES,
+  );
 
   const authResult = await supabase.auth.admin.inviteUserByEmail(dto.email, {
     data: { full_name: dto.full_name, tenant_id: tenantId, role },

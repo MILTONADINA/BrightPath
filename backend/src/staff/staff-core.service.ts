@@ -14,7 +14,6 @@ import { CreateStaffDto } from './dto/create-staff.dto';
 import { StaffCoreCrudService } from './staff-core-crud.service';
 import { generateStaffNumber } from './staff-number.util';
 import { rollbackProvisionedAuthUser } from '../common/auth-user-rollback.helper';
-import { assertInviterCanGrant } from '../onboarding/invitation-role-ceiling';
 import {
   assertStaffHireDatePresent,
   createStaffDatabaseRows,
@@ -25,7 +24,7 @@ import {
   updateStaffRecord,
 } from './staff-update.helper';
 import { StaffSeatReservation } from './staff-seat-reservation.helper';
-import { resolveStaffProvisioningContext } from './staff-provisioning-context.helper';
+import * as provisioning from './staff-provisioning-context.helper';
 import {
   BackendProvisioningPending,
   beginBackendProvisioningSaga,
@@ -51,7 +50,7 @@ export class StaffCoreService {
     operationId = '',
   ) {
     assertStaffHireDatePresent(createStaffDto);
-    const context = await resolveStaffProvisioningContext(
+    const context = await provisioning.resolveStaffProvisioningContext(
       this.prisma,
       creatorId,
       tenantId,
@@ -60,7 +59,7 @@ export class StaffCoreService {
     tenantId = context.tenantId;
 
     // Reject an excessive role before any invitation needs compensation.
-    await assertInviterCanGrant(
+    await provisioning.assertStaffCreatorCanGrant(
       this.prisma,
       tenantId,
       creatorId,

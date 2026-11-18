@@ -6,6 +6,7 @@ import { OnboardingOtpService } from './onboarding-otp.service';
 import type { OnboardingOtpActor } from './onboarding-otp-ownership.helper';
 import type { OnboardingListQueryDto } from './dto/list-query.dto';
 import { assertInviterCanGrant } from './invitation-role-ceiling';
+import { ONBOARDING_INVITATION_AUTHORIZING_ROLES } from './inviter-authorizing-roles';
 import { deriveInvitationUsername } from './invitation-username';
 import { buildInvitationEmailHtml } from './invitation-email.template';
 import { CreateInvitationDto } from './dto/create-invitation.dto';
@@ -75,6 +76,7 @@ export class OnboardingService {
       invitedByUserId,
       normalizedRole,
       organizationId,
+      ONBOARDING_INVITATION_AUTHORIZING_ROLES,
     );
     // The hierarchy check runs before the product-surface check so an actor
     // cannot probe unsupported high-authority roles without first satisfying

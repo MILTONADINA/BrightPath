@@ -69,6 +69,9 @@ export class NotificationTemplatesService {
       type: 'info',
       channels: [channel],
       data: { test: true, channel: dto.channel },
+      // SEC-F2: route-originated (the caller's own test) — attributed to the
+      // caller and never carrying system_notification SMS governance.
+      sender: { actorId: userId },
     });
     return { success: outcome === 'sent' };
   }

@@ -2,6 +2,17 @@ import { PrismaService } from '../prisma/prisma.service';
 import { NotificationDeliveryService } from './notification-delivery.service';
 import { fanOutGradeRelease } from './notification-grade-release.helper';
 
+// SEC-F13: the release-authority object check (school scope, teaching
+// assignment, HOD department) is exercised in its own spec; here it admits.
+jest.mock('../assessments/assessment-read.helper', () => ({
+  assertAssessmentReadable: jest.fn().mockResolvedValue(undefined),
+}));
+jest.mock('../grades/hod-department-guard', () => ({
+  assertHodDepartmentAuthority: jest.fn().mockResolvedValue(undefined),
+}));
+const GRADE_CALLER = { userId: 'teacher-1', roles: ['teacher'] };
+
+
 function sqlText(query: unknown): string {
   return (query as { strings?: readonly string[] }).strings?.join(' ') ?? '';
 }
@@ -57,9 +68,7 @@ describe('grade-release applied-schema durable claims', () => {
       delivery as unknown as NotificationDeliveryService,
       'tenant-1',
       'assessment-1',
-      'Midterm',
-      'Math',
-      'A',
+      GRADE_CALLER,
     );
 
     expect(count).toBe(1);
@@ -92,9 +101,7 @@ describe('grade-release applied-schema durable claims', () => {
         delivery as unknown as NotificationDeliveryService,
         'tenant-1',
         'assessment-1',
-        'Midterm',
-        'Math',
-        'A',
+        GRADE_CALLER,
       ),
     ).resolves.toBe(0);
     expect(delivery.sendNotification).not.toHaveBeenCalled();
@@ -111,9 +118,7 @@ describe('grade-release applied-schema durable claims', () => {
         delivery as unknown as NotificationDeliveryService,
         'tenant-1',
         'assessment-1',
-        'Midterm',
-        'Math',
-        'A',
+        GRADE_CALLER,
       ),
     ).rejects.toThrow('idempotency store unavailable');
     expect(delivery.sendNotification).not.toHaveBeenCalled();
@@ -129,9 +134,7 @@ describe('grade-release applied-schema durable claims', () => {
       delivery as unknown as NotificationDeliveryService,
       'tenant-1',
       'assessment-1',
-      'Midterm',
-      'Math',
-      'A',
+      GRADE_CALLER,
     );
 
     expect(prisma.$executeRaw).toHaveBeenCalledTimes(1);

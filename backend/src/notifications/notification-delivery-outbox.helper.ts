@@ -31,13 +31,30 @@ export async function resolveChannelContacts(
   };
 }
 
-function smsGovernance(notificationId: string): SmsDispatchContext {
+function smsGovernance(n: Notification): SmsDispatchContext {
+  // SEC-F2: a route-originated send (a human sender) is never a pre-authorized
+  // system alias. It carries actorKind 'route', the human actor and NO
+  // permissionVerified claim, so reserveSmsDispatch refuses it
+  // (SMS_POLICY_NOT_VERIFIED) and SmsService refuses a route-direct send
+  // (FR-023): paid SMS from a person goes only through the communication
+  // outbox, which resolves the capability and the relationship audience.
+  if (n.sender) {
+    return {
+      reservationKey: `notification:${n.id}`,
+      channel: 'sms',
+      audience: 'send',
+      actorId: n.sender.actorId,
+      actorKind: 'route',
+      permissionVerified: false,
+      throttleClaimed: false,
+    } satisfies SmsDispatchContext;
+  }
   // Attendance/fee notification fan-out is a system alias of the paid SMS
   // channel. Carry an explicit, stable governance identity through the
   // durable job so the worker reaches the same pre-provider entitlement and
   // reservation boundary as the dedicated SMS routes.
   return {
-    reservationKey: `notification:${notificationId}`,
+    reservationKey: `notification:${n.id}`,
     channel: 'sms',
     audience: 'send',
     actorId: 'system:notifications',
@@ -88,7 +105,7 @@ export async function enqueueChannelJobs(
           to: contacts.phone,
           message: `${n.title}: ${n.message}`,
           tenantId: n.tenantId,
-          governance: smsGovernance(n.id),
+          governance: smsGovernance(n),
         },
         tx,
       );

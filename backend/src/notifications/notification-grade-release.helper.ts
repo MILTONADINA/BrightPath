@@ -2,7 +2,10 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationDeliveryService } from './notification-delivery.service';
 import { loadFanOutPolicy } from './notification-fanout-policy.helper';
-import { assertAssessmentReleasable } from './notification-grade-release-guard';
+import {
+  assertAssessmentReleasable,
+  type GradeReleaseCaller,
+} from './notification-grade-release-guard';
 import {
   claimGradeReleaseRecipients,
   releaseGradeReleaseClaims,
@@ -20,13 +23,13 @@ export async function fanOutGradeRelease(
   delivery: NotificationDeliveryService,
   tenantId: string,
   assessmentId: string,
-  assessmentName: string,
-  courseName: string,
-  className: string,
+  caller: GradeReleaseCaller,
 ): Promise<number> {
   // R67 (AUTHZ): block a false/premature fan-out for an unpublished or foreign
-  // assessment (would otherwise poison the legitimate release).
-  await assertAssessmentReleasable(prisma, tenantId, assessmentId);
+  // assessment (would otherwise poison the legitimate release). SEC-F13: the
+  // caller must be authorized over this assessment; labels come from the record.
+  const { assessmentName, courseName, className } =
+    await assertAssessmentReleasable(prisma, tenantId, assessmentId, caller);
   // R31-01/R32 (DELIVERY DROP): recipients = students.profile_id (the
   // public_users.id notifications.recipient_id FKs, never students.id). Resolve
   // the FULL DISTINCT recipient set DB-side with NO cap (INV-TRUTH-004: the old
@@ -115,6 +118,7 @@ export async function fanOutGradeRelease(
             class_name: className,
             type: 'grade_release',
           },
+          sender: { actorId: caller.userId },
         },
         prefsByUser.get(userId) ?? null,
         optOutsByUser.get(userId) ?? new Set(),

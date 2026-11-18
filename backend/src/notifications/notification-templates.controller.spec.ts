@@ -1,3 +1,4 @@
+import { CommSendPermissionGuard } from '../communication/comm-send-permission.guard';
 import { ForbiddenException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { NotificationTemplatesController } from './notification-templates.controller';
@@ -33,6 +34,8 @@ describe('NotificationTemplatesController', () => {
       .useValue({ canActivate: () => true })
       .overrideGuard(RolesGuard)
       .useValue({ canActivate: () => true })
+      .overrideGuard(CommSendPermissionGuard)
+      .useValue({ canActivate: () => true })
       .overrideGuard(NotificationTestEntitlementGuard)
       .useValue({ canActivate: () => true })
       .compile();
@@ -58,6 +61,7 @@ describe('NotificationTemplatesController', () => {
     controller.createNotification(user, dto);
     expect(notifications.createSingle).toHaveBeenCalledWith({
       tenantId: 't-1',
+      senderId: 'u-1',
       userId: 'r-1',
       title: 'Hi',
       message: 'Body',

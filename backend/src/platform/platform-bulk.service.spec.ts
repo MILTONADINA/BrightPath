@@ -96,6 +96,21 @@ describe('PlatformBulkService', () => {
       expect(prisma.job_queue.create).not.toHaveBeenCalled();
     });
 
+    it('skips a role with no tenant and a user with no profile, and omits a null name', async () => {
+      prisma.user_roles.findMany.mockResolvedValue([
+        { id: 'r0', tenant_id: null, user_id: 'u0' },
+        { id: 'r1', tenant_id: 't1', user_id: 'u-missing' },
+        { id: 'r2', tenant_id: 't1', user_id: 'u1' },
+      ]);
+      prisma.profiles.findMany.mockResolvedValue([
+        { id: 'u1', email: 'named@x.test', full_name: null },
+      ]);
+      const res = await service.sendBulkEmail(['t1'], 'S', 'B', 'actor-1');
+      expect(res).toEqual({ tenantsTargeted: 1, recipients: 1, queued: 1 });
+      const payload = prisma.job_queue.create.mock.calls[0][0].data.payload;
+      expect(payload.recipients).toEqual([{ email: 'named@x.test', name: undefined }]);
+    });
+
     // Locking test: the audience must come from the FULL cursor-paged role set —
     // NOT a single capped page. A tenant whose admins only appear on a later page
     // must still be emailed, and `recipients` must count the whole roster.

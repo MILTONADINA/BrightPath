@@ -541,5 +541,50 @@ describe('event subresource parent authorization', () => {
         ),
       ).rejects.toThrow(ForbiddenException);
     });
+
+    it('allows a parent whose child is in the targeted grade and denies a class with no id', async () => {
+      prisma.user_roles.findMany.mockResolvedValue([
+        { role: 'parent', organization_id: 'school-b' },
+      ]);
+      prisma.student_guardians.findMany.mockResolvedValue([{ student_id: 'child' }]);
+      prisma.student_enrollments.findMany.mockResolvedValue([
+        { grade_level_id: 'grade-7', class_sections: { class_id: 'class-7' } },
+      ]);
+      prisma.$queryRaw.mockImplementation((statement: any) => {
+        const text = sqlText(statement);
+        if (text.includes('INSERT INTO event_attendees')) return [savedRsvp];
+        return [{ ...eventB, target_audience: 'specific_grade', target_grade_id: 'grade-7' }];
+      });
+      await expect(
+        upsertAuthorizedEventRsvp(prisma, 'tenant', 'actor', 'event-b', 'going'),
+      ).resolves.toEqual(savedRsvp);
+
+      prisma.$queryRaw.mockResolvedValue([
+        { ...eventB, target_audience: 'specific_class', target_class_id: null },
+      ]);
+      await expect(
+        upsertAuthorizedEventRsvp(prisma, 'tenant', 'actor', 'event-b', 'going'),
+      ).rejects.toThrow(ForbiddenException);
+    });
+
+    it('denies an RSVP when the actor has no role in the school and when the insert returns nothing', async () => {
+      prisma.user_roles.findMany.mockResolvedValue([]);
+      prisma.$queryRaw.mockResolvedValue([eventB]);
+      await expect(
+        upsertAuthorizedEventRsvp(prisma, 'tenant', 'actor', 'event-b', 'going'),
+      ).rejects.toThrow(ForbiddenException);
+
+      prisma.user_roles.findMany.mockResolvedValue([
+        { role: 'student', organization_id: 'school-b' },
+      ]);
+      prisma.$queryRaw.mockImplementation((statement: any) => {
+        const text = sqlText(statement);
+        if (text.includes('INSERT INTO event_attendees')) return [];
+        return [{ ...eventB, target_audience: 'all' }];
+      });
+      await expect(
+        upsertAuthorizedEventRsvp(prisma, 'tenant', 'actor', 'event-b', 'going'),
+      ).rejects.toThrow(NotFoundException);
+    });
   });
 });

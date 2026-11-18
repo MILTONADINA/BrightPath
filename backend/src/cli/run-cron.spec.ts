@@ -149,6 +149,18 @@ describe('runCronCli — context close failures', () => {
     ]);
     expect(close).toHaveBeenCalledTimes(1);
   });
+
+  it('stringifies a non-Error close failure', async () => {
+    const close = jest.fn().mockRejectedValue('close-down');
+    const get = jest.fn().mockImplementation(() => ({
+      run: jest.fn().mockResolvedValue({ ok: true }),
+    }));
+    const harness = makeDeps(contextWith(get, close));
+    expect(await runCronCli(['audit-integrity'], harness.deps)).toBe(0);
+    expect(harness.err).toEqual([
+      'warning: cron job audit-integrity context close failed: close-down',
+    ]);
+  });
 });
 
 describe('runCronCli — release admission (RELEASE-AUTH-AC-006)', () => {

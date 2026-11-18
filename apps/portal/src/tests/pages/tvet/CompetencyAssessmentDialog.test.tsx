@@ -9,6 +9,10 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
+vi.mock('@/contexts/AuthContext', () => ({
+  useAuth: () => ({ getCurrentOrganizationId: () => 't1', hasRole: () => true, profile: { id: 'u1', tenant_id: 't1' } }),
+}));
+
 vi.mock('@/components/ui/button', () => ({
   Button: ({ children, ...props }: any) => <button data-testid="button" {...props}>{children}</button>
 }));
@@ -62,10 +66,10 @@ describe('CompetencyAssessmentDialog', () => {
   });
 
   it('renders dialog content when open', () => {
-    const { getByTestId } = wrap(
+    const { getAllByRole } = wrap(
       <CompetencyAssessmentDialog open={true} onOpenChange={vi.fn()} />
     );
-    expect(getByTestId('dialog')).toBeTruthy();
+    expect(getAllByRole('dialog').length).toBeGreaterThan(0);
   });
 
   it('no longer renders the legacy theory/practical Save Assessment form (FR-006)', () => {

@@ -4,6 +4,10 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 
+vi.mock('@/contexts/AuthContext', () => ({
+  useAuth: () => ({ hasRole: () => false, getCurrentOrganizationId: () => null }),
+}));
+
 const mockNavigate = vi.fn();
 const truthState = { error: null as Error | null };
 vi.mock('react-router-dom', () => ({

@@ -219,4 +219,48 @@ describe('FR-008 / US-86.7 academic exceptions are bounded, reasoned, expiring a
       }),
     );
   });
+
+  describe('replay, missing policy and decided-state guards', () => {
+    const req = {
+      intent_id: INTENT, learner_id: LEARNER, exam_ref: EXAM, exam_version: 2, rule_id: RULE,
+      exception_policy_id: POLICY, reason: 'documented hardship', evidence_refs: ['ev-1'],
+      expires_at: '2026-12-01T00:00:00Z',
+    };
+
+    it('replays a request whose intent already committed, creating nothing', async () => {
+      grant(prisma, 'tertiary.attendance.exception.request');
+      prisma.academic_exceptions.findFirst.mockResolvedValue({
+        ...stored(), request_digest: tertiaryRequestDigest(req),
+      });
+      const view = await service.request(actor(REQUESTER), req, now);
+      expect(view.state).toBe('REQUESTED');
+      expect(prisma.academic_exceptions.create).not.toHaveBeenCalled();
+    });
+
+    it('refuses a request when no approved exception policy exists', async () => {
+      grant(prisma, 'tertiary.attendance.exception.request');
+      approvedRule(prisma, { ELIGIBILITY: RULES.ELIGIBILITY });
+      await expect(service.request(actor(REQUESTER), req, now)).rejects.toMatchObject({
+        code: 'TERTIARY_ATTENDANCE.POLICY.MISSING',
+      });
+      expect(prisma.academic_exceptions.create).not.toHaveBeenCalled();
+    });
+
+    it('answers not found when deciding an exception outside the leaf', async () => {
+      prisma.academic_exceptions.findFirst.mockResolvedValue(null);
+      await expect(
+        service.decide(actor(APPROVER), 'missing', { intent_id: INTENT, outcome: 'APPROVED', reason: 'ok' }, now),
+      ).rejects.toMatchObject({ code: 'TERTIARY_ATTENDANCE.RESOURCE.NOT_FOUND' });
+      expect(prisma.academic_exceptions.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('refuses to decide an exception that was already decided under another intent', async () => {
+      grant(prisma, 'tertiary.attendance.exception.approve');
+      prisma.academic_exceptions.findFirst.mockResolvedValue(stored({ state: 'APPROVED', decision_intent_id: 'other-intent' }));
+      await expect(
+        service.decide(actor(APPROVER), 'exception-1', { intent_id: INTENT, outcome: 'REJECTED', reason: 'no' }, now),
+      ).rejects.toMatchObject({ code: 'TERTIARY_ATTENDANCE.STATE.CONFLICT' });
+      expect(prisma.academic_exceptions.updateMany).not.toHaveBeenCalled();
+    });
+  });
 });

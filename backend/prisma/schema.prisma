@@ -26667,6 +26667,8 @@ model rights_cases {
   authority_evidence_ref      String?   @db.VarChar(200)
   subject_digest              String    @db.Char(64)
   subject_ref                 String?   @db.Uuid
+  // SEC-F8-REV-5 (migration 20261118090000): the subject's own stated reason at intake.
+  intake_reason               String?
   dedupe_key                  String    @db.Char(64)
   jurisdiction_policy_version String?   @db.VarChar(100)
   intake_at                   DateTime  @default(now()) @db.Timestamptz(6)

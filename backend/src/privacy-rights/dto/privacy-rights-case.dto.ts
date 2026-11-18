@@ -26,6 +26,20 @@ export const PRIVACY_INTAKE_CHANNELS = [
 ] as const;
 export type PrivacyIntakeChannel = (typeof PRIVACY_INTAKE_CHANNELS)[number];
 
+/**
+ * SEC-F8-REV-5: every channel a stored rights case may carry. SELF_SERVICE is
+ * written only by the backend (POST /gdpr/me/data-erasure, SEC-F14) for the
+ * authenticated subject; it is deliberately NOT in PRIVACY_INTAKE_CHANNELS, so
+ * a case handler cannot record an intake as if the subject had filed it.
+ */
+export const SELF_SERVICE_INTAKE_CHANNEL = 'SELF_SERVICE' as const;
+export const RIGHTS_CASE_INTAKE_CHANNELS = [
+  ...PRIVACY_INTAKE_CHANNELS,
+  SELF_SERVICE_INTAKE_CHANNEL,
+] as const;
+export type RightsCaseIntakeChannel =
+  (typeof RIGHTS_CASE_INTAKE_CHANNELS)[number];
+
 /** Feature 83 US-83.7: identity-opaque intake recorded by a case handler. */
 export class PrivacyOpenRightsCaseDto {
   @ApiProperty({

@@ -13,6 +13,7 @@ export const RIGHTS_CASE_VIEW_SELECT = {
   intake_channel: true,
   requester_authority: true,
   subject_ref: true,
+  intake_reason: true,
   jurisdiction_policy_version: true,
   intake_at: true,
   identity_verified_at: true,

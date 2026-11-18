@@ -20,6 +20,7 @@ import {
   RequesterAuthority,
   RightsStore,
 } from '../rights-case-policy.helper';
+import { RIGHTS_CASE_INTAKE_CHANNELS } from './privacy-rights-case.dto';
 
 export const PRIVACY_DECISIONS = ['GRANTED', 'PARTIAL', 'DENIED'] as const;
 export type PrivacyDecision = (typeof PRIVACY_DECISIONS)[number];
@@ -138,13 +139,16 @@ export class PrivacyRightsCaseViewDto {
     enum: ['RECEIVED', 'IDENTITY_VERIFIED', 'DECIDED', 'FULFILLING', 'CLOSED', 'APPEALED'],
   })
   status!: string;
-  @ApiProperty() intake_channel!: string;
+  @ApiProperty({ enum: [...RIGHTS_CASE_INTAKE_CHANNELS] })
+  intake_channel!: string;
   @ApiProperty({
     enum: ['SUBJECT', 'REPRESENTATIVE', 'CONTROLLER_INSTRUCTION', 'UNRELATED', 'UNVERIFIED'],
   })
   requester_authority!: string;
   @ApiProperty({ type: String, format: 'uuid', nullable: true })
   subject_ref!: string | null;
+  @ApiProperty({ type: String, nullable: true, description: 'Reason the subject gave at intake (self-service)' }) // prettier-ignore
+  intake_reason!: string | null;
   @ApiProperty({ type: String, nullable: true })
   jurisdiction_policy_version!: string | null;
   @ApiProperty({ type: String, format: 'date-time' }) intake_at!: string;

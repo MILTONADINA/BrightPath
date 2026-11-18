@@ -6,6 +6,7 @@ import {
   subjectDigest,
 } from '../privacy-rights/rights-case-policy.helper';
 import { isUniqueViolation } from '../privacy-rights/privacy-rights-scope.helper';
+import { SELF_SERVICE_INTAKE_CHANNEL } from '../privacy-rights/dto/privacy-rights-case.dto';
 
 /**
  * SEC-F14 — a learner's self-service erasure is a REQUEST, never an execution.
@@ -25,7 +26,7 @@ import { isUniqueViolation } from '../privacy-rights/privacy-rights-scope.helper
  * destroy records). Nothing is deleted, withdrawn or anonymized here; the
  * school decides through the privacy-rights decision/fulfilment flow.
  */
-export const SELF_SERVICE_INTAKE_CHANNEL = 'SELF_SERVICE';
+export { SELF_SERVICE_INTAKE_CHANNEL };
 
 export interface SelfErasurePendingReview {
   success: true;
@@ -62,6 +63,7 @@ export async function openSelfErasureCaseIfLearner(
   prisma: SelfErasureCasePrisma,
   userId: string,
   tenantId: string,
+  reason: string | null = null,
 ): Promise<SelfErasurePendingReview | null> {
   const schools = await subjectStudentSchools(prisma, userId, tenantId);
   if (schools.length === 0) return null;
@@ -99,6 +101,11 @@ export async function openSelfErasureCaseIfLearner(
           intake_channel: SELF_SERVICE_INTAKE_CHANNEL,
           requester_authority: 'UNVERIFIED',
           requester_ref: userId,
+          // SEC-F8-REV-5: the subject is the authenticated user themself, so
+          // the handler queue can resolve the learner without re-asking; the
+          // requester authority stays UNVERIFIED until the school verifies.
+          subject_ref: userId,
+          intake_reason: reason?.trim() ? reason.trim().slice(0, 2000) : null,
           subject_digest: subjectDigest(tenantId, userId),
           dedupe_key: dedupeKey,
           intent_id: randomUUID(),

@@ -75,6 +75,7 @@ export class GdprService {
       this.prisma,
       userId,
       tenantId,
+      reason,
     );
     if (pending) return pending;
     return this.erasureService.requestDataErasure(

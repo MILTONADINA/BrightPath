@@ -3,6 +3,7 @@ import { Throttle } from '@nestjs/throttler';
 import {
   ApiBearerAuth,
   ApiForbiddenResponse,
+  ApiResponse,
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
@@ -25,7 +26,9 @@ import { ApiImportResults } from './provider-data-exchange-import.swagger';
 @ApiBearerAuth('supabase-jwt')
 @Throttle({ medium: { limit: 10, ttl: 60_000 } })
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
-@ApiForbiddenResponse({ description: 'Missing capability (CAPABILITY_REQUIRED)' })
+@ApiForbiddenResponse({
+  description: 'Missing capability (CAPABILITY_REQUIRED)',
+})
 @Controller('exchange')
 @UseGuards(SupabaseGuard, RolesGuard)
 @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
@@ -34,6 +37,12 @@ export class ProviderDataExchangeImportController {
 
   @Post('imports')
   @ApiImportResults()
+  // Refusal-only in release 1: the reserved success status is declared here.
+  @ApiResponse({
+    status: 201,
+    description:
+      'Reserved. No import connection is admitted in release 1 (O-74-3), so this route never answers 2xx; nothing is persisted as authoritative.',
+  })
   importResults(
     @Req() req: AuthenticatedRequest,
     @Body() dto: ProviderDataExchangeImportDto,

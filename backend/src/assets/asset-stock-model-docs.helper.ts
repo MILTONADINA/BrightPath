@@ -27,7 +27,7 @@ const DENIALS = [
   }),
 ];
 
-export function ModelRead(
+export function ApiModelReadOk(
   summary: string,
   type: Type<unknown>,
   notFound: string,
@@ -45,7 +45,10 @@ export function ModelRead(
 }
 
 /** Valuation answers either the derived value or POLICY_MISSING (oneOf). */
-export function ModelValuation(derived: Type<unknown>, missing: Type<unknown>) {
+export function ApiModelValuationOk(
+  derived: Type<unknown>,
+  missing: Type<unknown>,
+) {
   return applyDecorators(
     ApiExtraModels(derived, missing),
     ApiOperation({
@@ -66,7 +69,7 @@ export function ModelValuation(derived: Type<unknown>, missing: Type<unknown>) {
   );
 }
 
-export function ModelOutcome(type: Type<unknown>) {
+export function ApiModelOutcomeCreated(type: Type<unknown>) {
   return applyDecorators(
     ApiOperation({
       summary:

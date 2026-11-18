@@ -26,8 +26,8 @@ import {
   InstitutionModelVersionPublishDto,
 } from './dto/university-structure-versions.dto';
 import {
-  TertiaryMutationDocs,
-  TertiaryReadDocs,
+  ApiTertiaryMutationSuccess,
+  ApiTertiaryReadOk,
   requireTertiaryIdempotencyKey,
 } from './university-tertiary-http.helper';
 import { TERTIARY_STRUCTURE_ROLES } from './university-tertiary-roles';
@@ -51,7 +51,7 @@ export class UniversityFacultyVersionsController {
     summary:
       'Create an immutable faculty draft or a linked superseding draft (idempotent by intent_id)',
   })
-  @TertiaryMutationDocs(
+  @ApiTertiaryMutationSuccess(
     InstitutionModelFacultyVersionDto,
     'The draft (a retry returns the same draft)',
     409,
@@ -61,9 +61,13 @@ export class UniversityFacultyVersionsController {
     @Headers('idempotency-key') key: string | undefined,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: InstitutionModelFacultyVersionCreateDto,
-  ) {
+  ): Promise<InstitutionModelFacultyVersionDto> {
     requireTertiaryIdempotencyKey(key);
-    return this.versions.createDraft(universityAuthorizationContext(req), id, dto);
+    return this.versions.createDraft(
+      universityAuthorizationContext(req),
+      id,
+      dto,
+    );
   }
 
   @Post(':id/versions/:versionId/publish')
@@ -75,7 +79,7 @@ export class UniversityFacultyVersionsController {
     summary:
       'Publish the latest faculty draft (a separate transition; grants nothing)',
   })
-  @TertiaryMutationDocs(
+  @ApiTertiaryMutationSuccess(
     InstitutionModelFacultyVersionDto,
     'The published version',
     409,
@@ -86,7 +90,7 @@ export class UniversityFacultyVersionsController {
     @Param('id', ParseUUIDPipe) id: string,
     @Param('versionId', ParseUUIDPipe) versionId: string,
     @Body() dto: InstitutionModelVersionPublishDto,
-  ) {
+  ): Promise<InstitutionModelFacultyVersionDto> {
     requireTertiaryIdempotencyKey(key);
     return this.versions.publish(
       universityAuthorizationContext(req),
@@ -102,12 +106,19 @@ export class UniversityFacultyVersionsController {
   @ApiOperation({
     summary: 'Faculty version history, newest first (keyset, limit <= 100)',
   })
-  @TertiaryReadDocs(InstitutionModelFacultyVersionPageDto, 'Version history page')
+  @ApiTertiaryReadOk(
+    InstitutionModelFacultyVersionPageDto,
+    'Version history page',
+  )
   history(
     @Req() req: RoleScopedRequest,
     @Param('id', ParseUUIDPipe) id: string,
     @Query() query: InstitutionModelVersionPageQueryDto,
-  ) {
-    return this.versions.history(universityAuthorizationContext(req), id, query);
+  ): Promise<InstitutionModelFacultyVersionPageDto> {
+    return this.versions.history(
+      universityAuthorizationContext(req),
+      id,
+      query,
+    );
   }
 }

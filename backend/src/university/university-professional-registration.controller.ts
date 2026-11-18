@@ -25,8 +25,8 @@ import {
   InstitutionModelRegistrationEvidenceDto,
 } from './dto/university-professional-registration.dto';
 import {
-  TertiaryMutationDocs,
-  TertiaryReadDocs,
+  ApiTertiaryMutationSuccess,
+  ApiTertiaryReadOk,
   requireTertiaryIdempotencyKey,
 } from './university-tertiary-http.helper';
 import { TERTIARY_REGISTRATION_PREPARATION_ROLES } from './university-tertiary-roles';
@@ -52,7 +52,7 @@ export class UniversityProfessionalRegistrationController {
     summary:
       'Create (or supersede) a preparation case under the exact regulator checklist (disabled: O-62-5)',
   })
-  @TertiaryMutationDocs(
+  @ApiTertiaryMutationSuccess(
     InstitutionModelRegistrationCaseDto,
     'The preparation case (a retry returns the same case)',
     409,
@@ -62,9 +62,12 @@ export class UniversityProfessionalRegistrationController {
     @Req() req: RoleScopedRequest,
     @Headers('idempotency-key') key: string | undefined,
     @Body() dto: InstitutionModelRegistrationCaseCreateDto,
-  ) {
+  ): Promise<InstitutionModelRegistrationCaseDto> {
     requireTertiaryIdempotencyKey(key);
-    return this.registration.createCase(universityAuthorizationContext(req), dto);
+    return this.registration.createCase(
+      universityAuthorizationContext(req),
+      dto,
+    );
   }
 
   @Post(':id/evidence')
@@ -75,7 +78,7 @@ export class UniversityProfessionalRegistrationController {
     summary:
       'Bind (or correct) evidence for one checklist item; verification is derived on the server',
   })
-  @TertiaryMutationDocs(
+  @ApiTertiaryMutationSuccess(
     InstitutionModelRegistrationBindingDto,
     'The evidence binding',
     409,
@@ -85,7 +88,7 @@ export class UniversityProfessionalRegistrationController {
     @Headers('idempotency-key') key: string | undefined,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: InstitutionModelRegistrationEvidenceDto,
-  ) {
+  ): Promise<InstitutionModelRegistrationBindingDto> {
     requireTertiaryIdempotencyKey(key);
     return this.registration.bindEvidence(
       universityAuthorizationContext(req),
@@ -101,11 +104,11 @@ export class UniversityProfessionalRegistrationController {
     summary:
       'Labelled preparation-readiness projection: "Preparation only - this is not a registration or a licence"',
   })
-  @TertiaryReadDocs(InstitutionModelReadinessDto, 'Preparation readiness')
+  @ApiTertiaryReadOk(InstitutionModelReadinessDto, 'Preparation readiness')
   readiness(
     @Req() req: RoleScopedRequest,
     @Param('id', ParseUUIDPipe) id: string,
-  ) {
+  ): Promise<InstitutionModelReadinessDto> {
     return this.registration.readiness(universityAuthorizationContext(req), id);
   }
 }

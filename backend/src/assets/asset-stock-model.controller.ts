@@ -15,9 +15,9 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { AssetStockModelService } from './asset-stock-model.service';
 import {
-  ModelOutcome,
-  ModelRead,
-  ModelValuation,
+  ApiModelOutcomeCreated,
+  ApiModelReadOk,
+  ApiModelValuationOk,
 } from './asset-stock-model-docs.helper';
 import {
   AssetStockModelCustodyHistoryDto,
@@ -53,38 +53,44 @@ export class AssetStockModelController {
   constructor(private readonly service: AssetStockModelService) {}
 
   @Get('register')
-  @ModelRead(
+  @ApiModelReadOk(
     'Asset register: state chips, completeness and per-row money; no cross-currency totals',
     AssetStockModelRegisterPageDto,
     'ASSET.REGISTER.NOT_FOUND',
     false,
   )
-  register(@Request() req: Req, @Query() q: AssetStockModelRegisterQueryDto) {
+  register(
+    @Request() req: Req,
+    @Query() q: AssetStockModelRegisterQueryDto,
+  ): Promise<AssetStockModelRegisterPageDto> {
     return this.service.register(req.user.sub, q);
   }
 
   @Get('custody-handovers/:id')
-  @ModelRead(
+  @ApiModelReadOk(
     'One custody handover with its release/receipt legs and explicit outcome',
     AssetStockModelHandoverDto,
     'ASSET.CUSTODY.HANDOVER_NOT_FOUND',
   )
-  handover(@Request() req: Req, @Param('id', UUID) id: string) {
+  handover(
+    @Request() req: Req,
+    @Param('id', UUID) id: string,
+  ): Promise<AssetStockModelHandoverDto> {
     return this.service.handover(req.user.sub, id);
   }
 
   @Post('custody-handovers/:id/outcomes')
-  @ModelOutcome(AssetStockModelOutcomeRecordDto)
+  @ApiModelOutcomeCreated(AssetStockModelOutcomeRecordDto)
   recordOutcome(
     @Request() req: Req,
     @Param('id', UUID) id: string,
     @Body() dto: AssetStockModelOutcomeDto,
-  ) {
+  ): Promise<AssetStockModelOutcomeRecordDto> {
     return this.service.recordOutcome(req.user.sub, id, dto);
   }
 
   @Get(':id/valuation')
-  @ModelValuation(
+  @ApiModelValuationOk(
     AssetStockModelValuationDto,
     AssetStockModelValuationMissingDto,
   )
@@ -92,12 +98,12 @@ export class AssetStockModelController {
     @Request() req: Req,
     @Param('id', UUID) id: string,
     @Query() q: AssetStockModelValuationQueryDto,
-  ) {
+  ): Promise<AssetStockModelValuationDto | AssetStockModelValuationMissingDto> {
     return this.service.valuation(req.user.sub, id, q.asOf);
   }
 
   @Get(':id/custody-history')
-  @ModelRead(
+  @ApiModelReadOk(
     'Append-only custody events (page <= 100); legal owner from ownership transactions',
     AssetStockModelCustodyHistoryDto,
     'ASSET.REGISTER.NOT_FOUND',
@@ -106,7 +112,7 @@ export class AssetStockModelController {
     @Request() req: Req,
     @Param('id', UUID) id: string,
     @Query() q: AssetStockModelPageQueryDto,
-  ) {
+  ): Promise<AssetStockModelCustodyHistoryDto> {
     return this.service.custodyHistory(req.user.sub, id, q);
   }
 }

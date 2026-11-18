@@ -48,7 +48,8 @@ export class ProviderDataExchangeSubmissionSummaryDto {
   @ApiProperty() connection!: string;
   @ApiProperty() schema_version!: string;
   @ApiProperty() purpose!: string;
-  @ApiProperty({ enum: ['refused', 'pending', 'sent', 'indeterminate'] }) status!: string;
+  @ApiProperty({ enum: ['refused', 'pending', 'sent', 'indeterminate'] })
+  status!: string;
   @ApiProperty({ nullable: true, type: String }) refusal_code!: string | null;
   @ApiProperty() record_count!: number;
   @ApiProperty() accepted_count!: number;
@@ -60,6 +61,8 @@ export class ProviderDataExchangeSubmissionSummaryDto {
 
 export class ProviderDataExchangeExportSnapshotViewDto {
   @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty({ format: 'uuid', description: 'Client intent of the snapshot' })
+  intent_id!: string;
   @ApiProperty({ enum: ['students', 'staff'] }) dataset!: string;
   @ApiProperty() purpose!: string;
   @ApiProperty({ format: 'uuid' }) recipient_id!: string;
@@ -67,7 +70,11 @@ export class ProviderDataExchangeExportSnapshotViewDto {
   @ApiProperty() row_count!: number;
   @ApiProperty() is_partial!: boolean;
   @ApiProperty({ nullable: true, type: String }) partial_reason!: string | null;
-  @ApiProperty({ nullable: true, type: String, example: 'EXPORT.RESULT.PARTIAL' })
+  @ApiProperty({
+    nullable: true,
+    type: String,
+    example: 'EXPORT.RESULT.PARTIAL',
+  })
   completeness_code!: string | null;
   @ApiProperty({ format: 'date-time' }) expires_at!: string;
   @ApiProperty({ format: 'date-time' }) acknowledged_at!: string;

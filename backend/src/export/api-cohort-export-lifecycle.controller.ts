@@ -116,6 +116,16 @@ export class ApiCohortExportLifecycleController {
   @ApiOperation({
     summary: 'Proxy read of one chunk; re-authorized at every chunk boundary',
   })
+  @ApiOkResponse({
+    description:
+      'One chunk of the export bytes; X-Export-Last-Chunk says whether it is the last',
+    schema: { type: 'string', format: 'binary' },
+    headers: {
+      'X-Export-Last-Chunk': {
+        schema: { type: 'string', enum: ['true', 'false'] },
+      },
+    },
+  })
   async content(
     @Request() req: CohortExportHttpRequest,
     @Param('id', ParseUUIDPipe) id: string,

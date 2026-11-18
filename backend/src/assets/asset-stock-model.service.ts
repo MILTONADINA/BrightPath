@@ -16,8 +16,12 @@ import {
   type StockRecordKind,
 } from './asset-stock-ledger-read.helper';
 import {
+  AssetStockModelCountPageDto,
+  AssetStockModelMovementPageDto,
   AssetStockModelOutcomeDto,
   AssetStockModelPageQueryDto,
+  AssetStockModelReservationPageDto,
+  AssetStockModelVariancePageDto,
   AssetStockModelRegisterQueryDto,
 } from './dto/asset-stock-model.dto';
 
@@ -84,12 +88,41 @@ export class AssetStockModelService {
     return recordHandoverOutcome(this.prisma, ctx, userId, handoverId, dto);
   }
 
+  stockRecords(
+    userId: string,
+    itemId: string,
+    kind: 'movements',
+    query: AssetStockModelPageQueryDto,
+  ): Promise<AssetStockModelMovementPageDto>;
+  stockRecords(
+    userId: string,
+    itemId: string,
+    kind: 'reservations',
+    query: AssetStockModelPageQueryDto,
+  ): Promise<AssetStockModelReservationPageDto>;
+  stockRecords(
+    userId: string,
+    itemId: string,
+    kind: 'counts',
+    query: AssetStockModelPageQueryDto,
+  ): Promise<AssetStockModelCountPageDto>;
+  stockRecords(
+    userId: string,
+    itemId: string,
+    kind: 'variances',
+    query: AssetStockModelPageQueryDto,
+  ): Promise<AssetStockModelVariancePageDto>;
   async stockRecords(
     userId: string,
     itemId: string,
     kind: StockRecordKind,
     query: AssetStockModelPageQueryDto,
-  ) {
+  ): Promise<
+    | AssetStockModelMovementPageDto
+    | AssetStockModelReservationPageDto
+    | AssetStockModelCountPageDto
+    | AssetStockModelVariancePageDto
+  > {
     const ctx = await resolveAssetLeafContext(
       this.prisma,
       userId,

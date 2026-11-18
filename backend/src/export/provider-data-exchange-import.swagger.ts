@@ -41,16 +41,13 @@ export const ApiImportResults = () =>
     ApiHeader({
       name: 'Idempotency-Key',
       required: false,
-      description: 'Shared IdempotencyInterceptor key; the body intent_id is the durable replay key',
-    }),
-    ApiResponse({
-      status: 201,
       description:
-        'Reserved. No import connection is admitted in release 1 (O-74-3), so this route never answers 2xx; nothing is persisted as authoritative.',
+        'Shared IdempotencyInterceptor key; the body intent_id is the durable replay key',
     }),
     ApiResponse({
       status: 403,
-      description: 'CAPABILITY_REQUIRED (exchange.import.create, deny-by-default)',
+      description:
+        'CAPABILITY_REQUIRED (exchange.import.create, deny-by-default)',
     }),
     ApiResponse({
       status: 409,
@@ -65,28 +62,43 @@ export const ApiImportResults = () =>
     }),
   );
 
-export const ApiListRecipients = () =>
+export const ApiListRecipientsOk = () =>
   applyDecorators(
     ApiOperation({
       summary:
         'Recipients of this school with verification state and purposes (address never echoed)',
     }),
     ApiResponse({ status: 200, type: ProviderDataExchangeRecipientPageDto }),
-    ApiResponse({ status: 403, description: 'CAPABILITY_REQUIRED (exchange.recipient.manage)' }),
+    ApiResponse({
+      status: 403,
+      description: 'CAPABILITY_REQUIRED (exchange.recipient.manage)',
+    }),
   );
 
-export const ApiListSubmissions = () =>
-  applyDecorators(
-    ApiOperation({ summary: 'Submissions of this school, newest first, at most 100 per page' }),
-    ApiResponse({ status: 200, type: ProviderDataExchangeSubmissionPageDto }),
-    ApiResponse({ status: 403, description: 'CAPABILITY_REQUIRED (exchange.submission.read)' }),
-  );
-
-export const ApiListExportSnapshots = () =>
+export const ApiListSubmissionsOk = () =>
   applyDecorators(
     ApiOperation({
-      summary: 'Export snapshots of this school with snapshot time and completeness',
+      summary: 'Submissions of this school, newest first, at most 100 per page',
     }),
-    ApiResponse({ status: 200, type: ProviderDataExchangeExportSnapshotPageDto }),
-    ApiResponse({ status: 403, description: 'CAPABILITY_REQUIRED (export.generate)' }),
+    ApiResponse({ status: 200, type: ProviderDataExchangeSubmissionPageDto }),
+    ApiResponse({
+      status: 403,
+      description: 'CAPABILITY_REQUIRED (exchange.submission.read)',
+    }),
+  );
+
+export const ApiListExportSnapshotsOk = () =>
+  applyDecorators(
+    ApiOperation({
+      summary:
+        'Export snapshots of this school with snapshot time and completeness',
+    }),
+    ApiResponse({
+      status: 200,
+      type: ProviderDataExchangeExportSnapshotPageDto,
+    }),
+    ApiResponse({
+      status: 403,
+      description: 'CAPABILITY_REQUIRED (export.generate)',
+    }),
   );

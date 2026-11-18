@@ -27,6 +27,7 @@ import {
   AssetStockMovementDto,
   AssetStockReservationDto,
 } from './dto/asset-stock-ledger.dto';
+import { AssetStockItemClassResultDto } from './dto/asset-stock-ledger-response.dto';
 
 type Req = { user: { sub: string } };
 
@@ -80,11 +81,12 @@ export class AssetStockLedgerController {
     summary: 'Classify a stock item; disabled classes are refused',
   })
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
+  @ApiOkResponse({ type: AssetStockItemClassResultDto })
   classifyItem(
     @Request() req: Req,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: AssetStockItemClassDto,
-  ) {
+  ): Promise<AssetStockItemClassResultDto> {
     return this.service.classifyItem(req.user.sub, id, dto.classCode);
   }
 }

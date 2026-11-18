@@ -22,6 +22,14 @@ const DisciplinaryManager = lazyWithRetry(() => import("@/pages/student/Discipli
 const StudentServicesPage = lazyWithRetry(() => import("@/pages/student/StudentServicesPage"), "StudentServicesPage");
 const StudentAssignments = lazyWithRetry(() => import("@/pages/student/StudentAssignments"), "StudentAssignments");
 const StudentAssignmentDetail = lazyWithRetry(() => import("@/pages/student/StudentAssignmentDetail"), "StudentAssignmentDetail");
+const QuizNeedsConnectionPage = lazyWithRetry(
+  () => import("@/pages/lms/offline/QuizNeedsConnectionPage"),
+  "QuizNeedsConnectionPage",
+);
+const TranscriptViewerPage = lazyWithRetry(
+  () => import("@/pages/lms/offline/TranscriptViewerPage"),
+  "TranscriptViewerPage",
+);
 
 export const studentRoutes: RouteObject[] = [
   rbacRoute("/student/home", StudentHome),
@@ -40,4 +48,8 @@ export const studentRoutes: RouteObject[] = [
   // navigates to :assignmentId and the detail's back button returns to the list.
   rbacRoute("/student/assignments", StudentAssignments),
   rbacRoute("/student/assignments/:assignmentId", StudentAssignmentDetail),
+  // Feature 69: online-only quiz recovery and the material transcript viewer.
+  // Both deny when the id is missing. Offline quizzes and print stay unauthorized.
+  rbacRoute("/student/lms/quizzes/:quizId", QuizNeedsConnectionPage),
+  rbacRoute("/student/lms/materials/:materialId/transcript", TranscriptViewerPage),
 ];

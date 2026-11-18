@@ -37,7 +37,8 @@ describe('resolveApiReplayPolicy', () => {
   it('fills the fail-closed default client policy for the semantic', () => {
     expect(resolveApiReplayPolicy(create).clientPolicy).toBe('AFTER_REFRESH');
     expect(
-      resolveApiReplayPolicy({ ...create, semantic: 'PROVIDER_EFFECT' }).clientPolicy,
+      resolveApiReplayPolicy({ ...create, semantic: 'PROVIDER_EFFECT' })
+        .clientPolicy,
     ).toBe('RECONCILE_BEFORE_RETRY');
   });
   it('keeps an explicit client policy', () => {
@@ -55,7 +56,9 @@ describe('apiReplayOpenApiExtension', () => {
       school_scoped: true,
     });
     expect(
-      apiReplayOpenApiExtension(resolveApiReplayPolicy({ ...create, baseVersionFields: [] })),
+      apiReplayOpenApiExtension(
+        resolveApiReplayPolicy({ ...create, baseVersionFields: [] }),
+      ),
     ).not.toHaveProperty('base_version_fields');
   });
   it('copies base version fields', () => {
@@ -76,25 +79,38 @@ describe('ApiReplayPolicy decorators', () => {
       clientPolicy: 'AFTER_REFRESH',
     });
     expect(Reflect.getMetadata('swagger/apiExtension', fn)).toBeDefined();
-    expect(JSON.stringify(Reflect.getMetadata('swagger/apiExtension', fn))).toContain(
-      API_REPLAY_OPENAPI_EXTENSION,
-    );
-    expect(JSON.stringify(Reflect.getMetadata('swagger/apiParameters', fn))).toContain(
-      'Idempotency-Key',
-    );
+    expect(
+      JSON.stringify(Reflect.getMetadata('swagger/apiExtension', fn)),
+    ).toContain(API_REPLAY_OPENAPI_EXTENSION);
+    expect(
+      JSON.stringify(Reflect.getMetadata('swagger/apiParameters', fn)),
+    ).toContain('Idempotency-Key');
   });
   it('ApiReplayPolicyByParam stores the declaration keyed per parameter value', () => {
     class C {
-      @ApiReplayPolicyByParam({ param: 'table', operations: { students: create } }) m() {}
+      @ApiReplayPolicyByParam({
+        param: 'table',
+        operations: { students: create },
+      })
+      m() {}
     }
-    const decl = Reflect.getMetadata(API_REPLAY_PARAM_POLICY_KEY, C.prototype.m);
+    const decl = Reflect.getMetadata(
+      API_REPLAY_PARAM_POLICY_KEY,
+      C.prototype.m,
+    );
     expect(decl.param).toBe('table');
     expect(decl.operations.students.clientPolicy).toBe('AFTER_REFRESH');
-    expect(Reflect.getMetadata(API_REPLAY_POLICY_KEY, C.prototype.m)).toBeUndefined();
+    expect(
+      Reflect.getMetadata(API_REPLAY_POLICY_KEY, C.prototype.m),
+    ).toBeUndefined();
   });
   it('ApiReplayPolicyByBody stores the declaration keyed per body value', () => {
     class C {
-      @ApiReplayPolicyByBody({ field: 'operation_id', operations: { 'a.b': provider } }) m() {}
+      @ApiReplayPolicyByBody({
+        field: 'operation_id',
+        operations: { 'a.b': provider },
+      })
+      m() {}
     }
     const decl = Reflect.getMetadata(API_REPLAY_BODY_POLICY_KEY, C.prototype.m);
     expect(decl.field).toBe('operation_id');
@@ -108,14 +124,15 @@ describe('param declarations', () => {
     operations: { students: create, payments: provider },
   });
   it('rejects a blank parameter name', () => {
-    expect(() => resolveApiReplayParamPolicy({ param: '  ', operations: {} })).toThrow(
-      /path parameter name/,
-    );
+    expect(() =>
+      resolveApiReplayParamPolicy({ param: '  ', operations: {} }),
+    ).toThrow(/path parameter name/);
   });
   it('selects by parameter value and refuses everything else', () => {
-    expect(apiReplayPolicyForParams(decl, { table: 'payments' })?.catalogueOperationId).toBe(
-      'comms.send',
-    );
+    expect(
+      apiReplayPolicyForParams(decl, { table: 'payments' })
+        ?.catalogueOperationId,
+    ).toBe('comms.send');
     expect(apiReplayPolicyForParams(decl, { table: 'unknown' })).toBeNull();
     expect(apiReplayPolicyForParams(decl, { table: 5 })).toBeNull();
     expect(apiReplayPolicyForParams(decl, {})).toBeNull();
@@ -131,7 +148,9 @@ describe('param declarations', () => {
     expect(ext.dispatch_param).toBe('table');
     expect(ext.undeclared_value).toBe('REFUSED');
     expect(Object.keys(ext.operations)).toEqual(['students', 'payments']);
-    expect(ext.operations.payments.base_version_fields).toEqual(['_base_updated_at']);
+    expect(ext.operations.payments.base_version_fields).toEqual([
+      '_base_updated_at',
+    ]);
   });
 });
 
@@ -141,13 +160,14 @@ describe('body declarations', () => {
     operations: { 'fees.invoice.create': create },
   });
   it('rejects a blank field name', () => {
-    expect(() => resolveApiReplayBodyPolicy({ field: '', operations: {} })).toThrow(
-      /body field name/,
-    );
+    expect(() =>
+      resolveApiReplayBodyPolicy({ field: '', operations: {} }),
+    ).toThrow(/body field name/);
   });
   it('selects by body field value', () => {
     expect(
-      apiReplayPolicyForBody(decl, { operation_id: 'fees.invoice.create' })?.semantic,
+      apiReplayPolicyForBody(decl, { operation_id: 'fees.invoice.create' })
+        ?.semantic,
     ).toBe('CREATE');
   });
   it.each([
@@ -163,7 +183,12 @@ describe('body declarations', () => {
   });
   it('publishes the body dispatch extension', () => {
     const ext = apiReplayBodyOpenApiExtension(decl);
-    expect(ext).toMatchObject({ dispatch_body_field: 'operation_id', undeclared_value: 'REFUSED' });
-    expect(ext.operations['fees.invoice.create'].replay_semantic).toBe('CREATE');
+    expect(ext).toMatchObject({
+      dispatch_body_field: 'operation_id',
+      undeclared_value: 'REFUSED',
+    });
+    expect(ext.operations['fees.invoice.create'].replay_semantic).toBe(
+      'CREATE',
+    );
   });
 });

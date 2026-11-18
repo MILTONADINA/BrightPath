@@ -14,7 +14,8 @@ const grant = (
 
 describe('isCountryProfileCapability', () => {
   it('accepts only the exact known ids', () => {
-    for (const c of Object.values(C)) expect(isCountryProfileCapability(c)).toBe(true);
+    for (const c of Object.values(C))
+      expect(isCountryProfileCapability(c)).toBe(true);
     for (const v of ['settings.*', '*', 'SELECT', 7, null, undefined]) {
       expect(isCountryProfileCapability(v)).toBe(false);
     }
@@ -38,19 +39,40 @@ describe('holdsCountryProfileCapability', () => {
         capability: 'settings.anything',
         roleRows: [{ role: 'school_admin' }],
         organizationId: 's1',
-        grants: [{ capability: 'settings.anything' as never, role: 'school_admin', receipt: 'r' }],
+        grants: [
+          {
+            capability: 'settings.anything' as never,
+            role: 'school_admin',
+            receipt: 'r',
+          },
+        ],
       }),
     ).toBe(false);
   });
   it('allows a role row at the same school, or a tenant-wide NULL row', () => {
-    const base = { capability: C.SELECT, organizationId: 's1', grants: [grant(C.SELECT)] };
+    const base = {
+      capability: C.SELECT,
+      organizationId: 's1',
+      grants: [grant(C.SELECT)],
+    };
     expect(
-      holdsCountryProfileCapability({ ...base, roleRows: [{ role: 'school_admin', organization_id: 's1' }] }),
+      holdsCountryProfileCapability({
+        ...base,
+        roleRows: [{ role: 'school_admin', organization_id: 's1' }],
+      }),
     ).toBe(true);
     expect(
-      holdsCountryProfileCapability({ ...base, roleRows: [{ role: 'school_admin', organization_id: null }] }),
+      holdsCountryProfileCapability({
+        ...base,
+        roleRows: [{ role: 'school_admin', organization_id: null }],
+      }),
     ).toBe(true);
-    expect(holdsCountryProfileCapability({ ...base, roleRows: [{ role: 'school_admin' }] })).toBe(true);
+    expect(
+      holdsCountryProfileCapability({
+        ...base,
+        roleRows: [{ role: 'school_admin' }],
+      }),
+    ).toBe(true);
   });
   it('denies a role row for a different school', () => {
     expect(
@@ -73,10 +95,26 @@ describe('holdsCountryProfileCapability', () => {
     ).toBe(false);
   });
   it('matches roles case-insensitively after trimming but never a different role', () => {
-    const base = { capability: C.SELECT, organizationId: 's1', grants: [grant(C.SELECT, ' School_Admin ')] };
-    expect(holdsCountryProfileCapability({ ...base, roleRows: [{ role: 'SCHOOL_ADMIN ' }] })).toBe(true);
-    expect(holdsCountryProfileCapability({ ...base, roleRows: [{ role: 'teacher' }] })).toBe(false);
-    expect(holdsCountryProfileCapability({ ...base, roleRows: [] })).toBe(false);
+    const base = {
+      capability: C.SELECT,
+      organizationId: 's1',
+      grants: [grant(C.SELECT, ' School_Admin ')],
+    };
+    expect(
+      holdsCountryProfileCapability({
+        ...base,
+        roleRows: [{ role: 'SCHOOL_ADMIN ' }],
+      }),
+    ).toBe(true);
+    expect(
+      holdsCountryProfileCapability({
+        ...base,
+        roleRows: [{ role: 'teacher' }],
+      }),
+    ).toBe(false);
+    expect(holdsCountryProfileCapability({ ...base, roleRows: [] })).toBe(
+      false,
+    );
   });
   it('ignores grants for other capabilities and grants without an owner receipt', () => {
     const roleRows = [{ role: 'school_admin' }];

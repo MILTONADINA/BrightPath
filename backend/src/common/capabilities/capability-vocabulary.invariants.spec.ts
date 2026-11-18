@@ -11,7 +11,12 @@ const files = readdirSync(__dirname)
   .filter((f) => f.endsWith('.capabilities.ts') && !f.endsWith('.spec.ts'))
   .sort();
 
-function stringLeaves(value: unknown, path: string, out: Array<[string, string]>, depth = 0): void {
+function stringLeaves(
+  value: unknown,
+  path: string,
+  out: Array<[string, string]>,
+  depth = 0,
+): void {
   if (depth > 4 || value === null) return;
   if (typeof value === 'string') {
     out.push([path, value]);
@@ -39,7 +44,10 @@ describe('capability vocabularies', () => {
     it('lists no duplicate id within any exported id array', () => {
       for (const [name, value] of Object.entries(mod)) {
         if (Array.isArray(value) && value.every((v) => typeof v === 'string')) {
-          expect({ name, dupes: value.filter((v, i) => value.indexOf(v) !== i) }).toEqual({
+          expect({
+            name,
+            dupes: value.filter((v, i) => value.indexOf(v) !== i),
+          }).toEqual({
             name,
             dupes: [],
           });
@@ -56,8 +64,14 @@ describe('capability vocabularies', () => {
         for (const [path, id] of leaves) {
           // free-text descriptions and receipts are out of scope; ids contain no spaces.
           if (/\s/.test(id) && id.length > 60) continue;
-          expect({ path, ok: id.length > 0 && id === id.trim() }).toEqual({ path, ok: true });
-          expect({ path, wildcard: id === '*' || /\.\*$/.test(id) }).toEqual({ path, wildcard: false });
+          expect({ path, ok: id.length > 0 && id === id.trim() }).toEqual({
+            path,
+            ok: true,
+          });
+          expect({ path, wildcard: id === '*' || /\.\*$/.test(id) }).toEqual({
+            path,
+            wildcard: false,
+          });
         }
       }
     });

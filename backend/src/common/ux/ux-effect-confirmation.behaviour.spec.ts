@@ -37,7 +37,9 @@ describe('effect confirmation binding (FR-008)', () => {
     expect(canonicalEffectJson(subject())).toBe(
       '{"amount_minor":"150000","currency":"KES","effect_kind":"PAYMENT.RECORD","resource_version":"2026-06-01T00:00:00.000Z","subject_id":"inv-1"}',
     );
-    expect(canonicalEffectJson(subject({ amount_minor: null, currency: null }))).toContain('"amount_minor":null,"currency":null');
+    expect(
+      canonicalEffectJson(subject({ amount_minor: null, currency: null })),
+    ).toContain('"amount_minor":null,"currency":null');
   });
   it.each<[string, Partial<UxEffectSubject>]>([
     ['no subject id', { subject_id: '' }],
@@ -54,9 +56,13 @@ describe('effect confirmation binding (FR-008)', () => {
   });
   it('accepts zero, negative and 31-digit minor amounts', () => {
     for (const amount_minor of ['0', '-500', '9'.repeat(31)]) {
-      expect(() => assertWellFormedSubject(subject({ amount_minor }))).not.toThrow();
+      expect(() =>
+        assertWellFormedSubject(subject({ amount_minor })),
+      ).not.toThrow();
     }
-    expect(() => assertWellFormedSubject(subject({ amount_minor: '9'.repeat(32) }))).toThrow(TypeError);
+    expect(() =>
+      assertWellFormedSubject(subject({ amount_minor: '9'.repeat(32) })),
+    ).toThrow(TypeError);
   });
   it('the digest changes with any element the user was shown', () => {
     const base = computeEffectDigest(subject());
@@ -75,13 +81,19 @@ describe('effect confirmation binding (FR-008)', () => {
 
   describe('assertConfirmationFresh', () => {
     const fresh = (digest: string | null | undefined, current = subject()) =>
-      assertConfirmationFresh({ confirmed_effect_digest: digest, current, authority_rechecked_in_transaction: true });
+      assertConfirmationFresh({
+        confirmed_effect_digest: digest,
+        current,
+        authority_rechecked_in_transaction: true,
+      });
     const stale = (fn: () => unknown) => {
       try {
         fn();
       } catch (e) {
         expect(e).toBeInstanceOf(DomainException);
-        expect((e as DomainException).getResponse()).toMatchObject({ code: ErrorCode.UX_CONFIRMATION_STALE });
+        expect((e as DomainException).getResponse()).toMatchObject({
+          code: ErrorCode.UX_CONFIRMATION_STALE,
+        });
         return;
       }
       throw new Error('expected a stale refusal');
@@ -91,14 +103,22 @@ describe('effect confirmation binding (FR-008)', () => {
       expect(fresh(digest)).toBe(digest);
     });
     it('refuses when server state moved after the preview', () => {
-      stale(() => fresh(computeEffectDigest(subject()), subject({ amount_minor: '1' })));
+      stale(() =>
+        fresh(computeEffectDigest(subject()), subject({ amount_minor: '1' })),
+      );
     });
-    it.each([undefined, null, '', 'abc', 'A'.repeat(64), 'a'.repeat(63), 'a'.repeat(65), 'a'.repeat(64)])(
-      'refuses a missing, malformed or wrong digest %p',
-      (digest) => {
-        stale(() => fresh(digest as never));
-      },
-    );
+    it.each([
+      undefined,
+      null,
+      '',
+      'abc',
+      'A'.repeat(64),
+      'a'.repeat(63),
+      'a'.repeat(65),
+      'a'.repeat(64),
+    ])('refuses a missing, malformed or wrong digest %p', (digest) => {
+      stale(() => fresh(digest as never));
+    });
     it('refuses a skipped in-transaction authority recheck even with the right digest', () => {
       stale(() =>
         assertConfirmationFresh({
@@ -111,13 +131,22 @@ describe('effect confirmation binding (FR-008)', () => {
   });
 
   it('no client-side confirmation source ever grants authority', () => {
-    for (const source of [...UX_NON_AUTHORITATIVE_CONFIRMATION_SOURCES, 'SERVER', '']) {
+    for (const source of [
+      ...UX_NON_AUTHORITATIVE_CONFIRMATION_SOURCES,
+      'SERVER',
+      '',
+    ]) {
       expect(confirmationSourceGrantsAuthority(source)).toBe(false);
     }
   });
   it('the confirmed digest is part of the idempotency semantic input', () => {
-    expect(confirmationSemanticInput('op.x', 'd1')).toEqual({ operation_id: 'op.x', confirmed_effect_digest: 'd1' });
-    expect(confirmationSemanticInput('op.x', 'd1')).not.toEqual(confirmationSemanticInput('op.x', 'd2'));
+    expect(confirmationSemanticInput('op.x', 'd1')).toEqual({
+      operation_id: 'op.x',
+      confirmed_effect_digest: 'd1',
+    });
+    expect(confirmationSemanticInput('op.x', 'd1')).not.toEqual(
+      confirmationSemanticInput('op.x', 'd2'),
+    );
   });
   describe('exactLiteralConfirmed', () => {
     it('matches only the exact literal, unicode-normalised, with no trim or case folding', () => {
@@ -137,10 +166,21 @@ describe('effect confirmation binding (FR-008)', () => {
 });
 
 describe('UxConfirmedEffectDto', () => {
-  const check = (v: unknown) => validateSync(Object.assign(new UxConfirmedEffectDto(), { confirmed_effect_digest: v }));
+  const check = (v: unknown) =>
+    validateSync(
+      Object.assign(new UxConfirmedEffectDto(), { confirmed_effect_digest: v }),
+    );
   it('accepts only a 64-char lowercase hex digest', () => {
     expect(check('a'.repeat(64))).toEqual([]);
-    for (const bad of ['A'.repeat(64), 'a'.repeat(63), 'g'.repeat(64), '', 5, undefined, null]) {
+    for (const bad of [
+      'A'.repeat(64),
+      'a'.repeat(63),
+      'g'.repeat(64),
+      '',
+      5,
+      undefined,
+      null,
+    ]) {
       expect(check(bad).length).toBeGreaterThan(0);
     }
   });
@@ -156,7 +196,8 @@ describe('draft/file lifecycle (FR-006 / FR-007)', () => {
       ['UPLOADING', 'REJECTED'],
       ['AUTHORIZED', 'REJECTED'],
     ];
-    for (const [a, b] of allowed) expect(canTransition(a as never, b as never)).toBe(true);
+    for (const [a, b] of allowed)
+      expect(canTransition(a as never, b as never)).toBe(true);
     for (const [a, b] of [
       ['UPLOADING', 'ATTACHED'],
       ['QUARANTINED', 'ATTACHED'],
@@ -169,7 +210,9 @@ describe('draft/file lifecycle (FR-006 / FR-007)', () => {
     }
   });
   it('only ATTACHED is ever labelled attached; middle states read as checking', () => {
-    const labels = Object.fromEntries(UX_STORAGE_STATES.map((s) => [s, storageStateLabelKey(s)]));
+    const labels = Object.fromEntries(
+      UX_STORAGE_STATES.map((s) => [s, storageStateLabelKey(s)]),
+    );
     expect(labels).toEqual({
       UPLOADING: 'files.state.uploading',
       QUARANTINED: 'files.state.checking',
@@ -188,7 +231,12 @@ describe('draft/file lifecycle (FR-006 / FR-007)', () => {
   it('no draft is restorable until a journey is promised for the profile', () => {
     const partition = { principal_id: 'p', tenant_id: 't', school_id: 's' };
     const draft = { journey_id: 'admission', partition, encrypted: true };
-    expect(draftRestoreVerdict('FIRST_SCHOOL_PORTAL_V1', draft, partition)).toEqual({ restore: false, reason: 'not_promised' });
-    expect(draftRestoreVerdict('UNKNOWN_PROFILE', draft, partition)).toEqual({ restore: false, reason: 'not_promised' });
+    expect(
+      draftRestoreVerdict('FIRST_SCHOOL_PORTAL_V1', draft, partition),
+    ).toEqual({ restore: false, reason: 'not_promised' });
+    expect(draftRestoreVerdict('UNKNOWN_PROFILE', draft, partition)).toEqual({
+      restore: false,
+      reason: 'not_promised',
+    });
   });
 });

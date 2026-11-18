@@ -1,4 +1,8 @@
-import { parseManifest, sha256Hex, REQUIRED_PROFILE_BINDINGS } from './release-manifest-verifier';
+import {
+  parseManifest,
+  sha256Hex,
+  REQUIRED_PROFILE_BINDINGS,
+} from './release-manifest-verifier';
 
 const D = (c: string) => c.repeat(64);
 
@@ -15,7 +19,9 @@ function valid(): Record<string, unknown> {
     profile: {
       profile_key: 'FIRST_SCHOOL_PORTAL_V1',
       version: 1,
-      bindings: Object.fromEntries(REQUIRED_PROFILE_BINDINGS.map((b) => [b, `${b}-v1`])),
+      bindings: Object.fromEntries(
+        REQUIRED_PROFILE_BINDINGS.map((b) => [b, `${b}-v1`]),
+      ),
     },
     artifact_set_digest: D('1'),
     operation_catalogue_digest: D('2'),
@@ -68,12 +74,18 @@ describe('parseManifest', () => {
     ['zero sequence', (m) => (m.sequence = 0)],
     ['string sequence', (m) => (m.sequence = '2')],
     ['malformed predecessor digest', (m) => (m.predecessor_digest = 'abc')],
-    ['uppercase predecessor digest', (m) => (m.predecessor_digest = 'A'.repeat(64))],
+    [
+      'uppercase predecessor digest',
+      (m) => (m.predecessor_digest = 'A'.repeat(64)),
+    ],
     ['undefined predecessor', (m) => delete m.predecessor_digest],
     ['unparseable not_before', (m) => (m.not_before = 'yesterday')],
     ['missing not_after', (m) => delete m.not_after],
     ['window ending at its start', (m) => (m.not_after = m.not_before)],
-    ['window ending before its start', (m) => (m.not_after = '2026-10-01T00:00:00Z')],
+    [
+      'window ending before its start',
+      (m) => (m.not_after = '2026-10-01T00:00:00Z'),
+    ],
     ['missing environment', (m) => delete m.target_environment],
     ['missing cohort key', (m) => (m.cohort_key = '')],
     ['short artifact digest', (m) => (m.artifact_set_digest = 'abc')],
@@ -101,21 +113,34 @@ describe('parseManifest', () => {
     ['enabled_operations not an array', (m) => (m.enabled_operations = 'a')],
     ['blank enabled operation', (m) => (m.enabled_operations = [''])],
     ['non-string enabled operation', (m) => (m.enabled_operations = [1])],
-    ['oversize enabled operation', (m) => (m.enabled_operations = ['x'.repeat(129)])],
-    ['duplicate enabled operation', (m) => (m.enabled_operations = ['a.b', 'a.b'])],
+    [
+      'oversize enabled operation',
+      (m) => (m.enabled_operations = ['x'.repeat(129)]),
+    ],
+    [
+      'duplicate enabled operation',
+      (m) => (m.enabled_operations = ['a.b', 'a.b']),
+    ],
   ])('rejects %s', (_n, fn) => {
     expect(parseManifest(mutate(fn))).toBeNull();
   });
 
   it('accepts an empty enabled operation list (nothing is enabled, nothing defaulted)', () => {
-    expect(parseManifest(mutate((m) => (m.enabled_operations = [])))?.enabled_operations).toEqual([]);
+    expect(
+      parseManifest(mutate((m) => (m.enabled_operations = [])))
+        ?.enabled_operations,
+    ).toEqual([]);
   });
 });
 
 describe('sha256Hex', () => {
   it('hashes the exact utf-8 bytes', () => {
-    expect(sha256Hex('')).toBe('e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855');
-    expect(sha256Hex('abc')).toBe('ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
+    expect(sha256Hex('')).toBe(
+      'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
+    );
+    expect(sha256Hex('abc')).toBe(
+      'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad',
+    );
     expect(sha256Hex('é')).not.toBe(sha256Hex('é'));
   });
 });

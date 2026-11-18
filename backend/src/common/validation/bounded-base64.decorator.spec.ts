@@ -52,6 +52,8 @@ describe('IsBoundedBase64', () => {
     expect(run({ data: 'not base64!' })).toHaveLength(1);
   });
   it('honours custom validation options', () => {
-    expect(run({ other: 'x' })[0].constraints).toEqual({ isBoundedBase64: 'custom' });
+    expect(run({ other: 'x' })[0].constraints).toEqual({
+      isBoundedBase64: 'custom',
+    });
   });
 });

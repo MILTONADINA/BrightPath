@@ -18,7 +18,9 @@ const rule: TertiaryEligibilityRule = {
   attendedStatuses: ['PRESENT'],
 };
 const exam = { examRef: 'E1', examVersion: 2 };
-const decision = (o: Partial<TertiaryEligibilityDecisionFacts> = {}): TertiaryEligibilityDecisionFacts => ({
+const decision = (
+  o: Partial<TertiaryEligibilityDecisionFacts> = {},
+): TertiaryEligibilityDecisionFacts => ({
   state: 'ELIGIBLE',
   ruleVersionId: 'r1',
   examRef: 'E1',
@@ -32,10 +34,20 @@ describe('examEligibilityState', () => {
       state: 'PENDING',
       source: 'policy_missing',
     });
-    expect(examEligibilityState(null, rule, exam, false)).toEqual({ state: 'PENDING', source: 'no_decision' });
+    expect(examEligibilityState(null, rule, exam, false)).toEqual({
+      state: 'PENDING',
+      source: 'no_decision',
+    });
   });
   it('is ELIGIBLE when the programme does not require attendance', () => {
-    expect(examEligibilityState(null, { ...rule, requiresAttendance: false }, exam, true)).toEqual({
+    expect(
+      examEligibilityState(
+        null,
+        { ...rule, requiresAttendance: false },
+        exam,
+        true,
+      ),
+    ).toEqual({
       state: 'ELIGIBLE',
       source: 'not_required',
     });
@@ -51,11 +63,20 @@ describe('examEligibilityState', () => {
     });
   });
   it('an open appeal keeps APPEALED; otherwise the decision state is used', () => {
-    expect(examEligibilityState(decision({ state: 'INELIGIBLE' }), rule, exam, true)).toEqual({
+    expect(
+      examEligibilityState(decision({ state: 'INELIGIBLE' }), rule, exam, true),
+    ).toEqual({
       state: 'APPEALED',
       source: 'decision',
     });
-    expect(examEligibilityState(decision({ state: 'INELIGIBLE' }), rule, exam, false)).toEqual({
+    expect(
+      examEligibilityState(
+        decision({ state: 'INELIGIBLE' }),
+        rule,
+        exam,
+        false,
+      ),
+    ).toEqual({
       state: 'INELIGIBLE',
       source: 'decision',
     });
@@ -63,7 +84,9 @@ describe('examEligibilityState', () => {
 });
 
 describe('eligibilityDecisionAdmissible', () => {
-  const projection = (o: Partial<TertiaryAttendanceProjection> = {}): TertiaryAttendanceProjection => ({
+  const projection = (
+    o: Partial<TertiaryAttendanceProjection> = {},
+  ): TertiaryAttendanceProjection => ({
     learnerId: 'l1',
     statusCounts: { PRESENT: 8 },
     denominator: 10,
@@ -85,16 +108,27 @@ describe('eligibilityDecisionAdmissible', () => {
     expect(eligibilityDecisionAdmissible(input())).toEqual({ ok: true });
   });
   it('refuses in a fixed precedence: policy, reason, staleness, evidence', () => {
-    expect(eligibilityDecisionAdmissible(input({ rule: null, reason: '' }))).toEqual({
+    expect(
+      eligibilityDecisionAdmissible(input({ rule: null, reason: '' })),
+    ).toEqual({
       ok: false,
       refusal: 'policy_missing',
     });
-    expect(eligibilityDecisionAdmissible(input({ reason: '   ', expectedProjectionVersion: 'x' }))).toEqual({
+    expect(
+      eligibilityDecisionAdmissible(
+        input({ reason: '   ', expectedProjectionVersion: 'x' }),
+      ),
+    ).toEqual({
       ok: false,
       refusal: 'reason_required',
     });
     expect(
-      eligibilityDecisionAdmissible(input({ expectedProjectionVersion: 'x', projection: projection({ isComplete: false }) })),
+      eligibilityDecisionAdmissible(
+        input({
+          expectedProjectionVersion: 'x',
+          projection: projection({ isComplete: false }),
+        }),
+      ),
     ).toEqual({ ok: false, refusal: 'stale' });
   });
   it.each([
@@ -102,7 +136,11 @@ describe('eligibilityDecisionAdmissible', () => {
     ['zero denominator', { denominator: 0 }],
   ])('refuses a verdict on %s evidence', (_n, patch) => {
     for (const state of ['ELIGIBLE', 'INELIGIBLE'] as const) {
-      expect(eligibilityDecisionAdmissible(input({ state, projection: projection(patch) }))).toEqual({
+      expect(
+        eligibilityDecisionAdmissible(
+          input({ state, projection: projection(patch) }),
+        ),
+      ).toEqual({
         ok: false,
         refusal: 'pending_evidence',
       });
@@ -110,7 +148,12 @@ describe('eligibilityDecisionAdmissible', () => {
   });
   it('still admits a non-verdict state on incomplete evidence', () => {
     expect(
-      eligibilityDecisionAdmissible(input({ state: 'PENDING', projection: projection({ isComplete: false }) })),
+      eligibilityDecisionAdmissible(
+        input({
+          state: 'PENDING',
+          projection: projection({ isComplete: false }),
+        }),
+      ),
     ).toEqual({ ok: true });
   });
 });
@@ -131,8 +174,15 @@ describe('noticeAdmitted', () => {
     locale: 'en',
     carriesSensitivePercentage: true,
   };
-  const current = { guardianRelationshipCurrent: true, preferenceCurrent: true };
-  const denial = (n = notice, a = current, p: TertiaryNoticePolicy | null = policy) => {
+  const current = {
+    guardianRelationshipCurrent: true,
+    preferenceCurrent: true,
+  };
+  const denial = (
+    n = notice,
+    a = current,
+    p: TertiaryNoticePolicy | null = policy,
+  ) => {
     const r = noticeAdmitted(n, a, p);
     return r.ok ? 'OK' : r.denial;
   };
@@ -142,23 +192,40 @@ describe('noticeAdmitted', () => {
   });
   it('denies each policy dimension that is not approved', () => {
     expect(denial(notice, current, null)).toBe('policy_missing');
-    expect(denial(notice, current, { ...policy, audiences: ['LEARNER'] })).toBe('audience_not_in_policy');
-    expect(denial({ ...notice, channel: 'EMAIL' }, current)).toBe('channel_not_in_policy');
-    expect(denial({ ...notice, wordingKey: 'other' }, current)).toBe('wording_not_in_policy');
-    expect(denial({ ...notice, locale: 'fr' }, current)).toBe('locale_not_in_policy');
+    expect(denial(notice, current, { ...policy, audiences: ['LEARNER'] })).toBe(
+      'audience_not_in_policy',
+    );
+    expect(denial({ ...notice, channel: 'EMAIL' }, current)).toBe(
+      'channel_not_in_policy',
+    );
+    expect(denial({ ...notice, wordingKey: 'other' }, current)).toBe(
+      'wording_not_in_policy',
+    );
+    expect(denial({ ...notice, locale: 'fr' }, current)).toBe(
+      'locale_not_in_policy',
+    );
   });
   it('requires a current guardian relationship only for guardians, and a current preference for all', () => {
-    expect(denial(notice, { ...current, guardianRelationshipCurrent: false })).toBe(
-      'guardian_relationship_absent',
-    );
     expect(
-      denial({ ...notice, audience: 'LEARNER' }, { guardianRelationshipCurrent: false, preferenceCurrent: true }),
+      denial(notice, { ...current, guardianRelationshipCurrent: false }),
+    ).toBe('guardian_relationship_absent');
+    expect(
+      denial(
+        { ...notice, audience: 'LEARNER' },
+        { guardianRelationshipCurrent: false, preferenceCurrent: true },
+      ),
     ).toBe('OK');
-    expect(denial(notice, { ...current, preferenceCurrent: false })).toBe('preference_withdrawn');
+    expect(denial(notice, { ...current, preferenceCurrent: false })).toBe(
+      'preference_withdrawn',
+    );
   });
   it('never sends a sensitive percentage on an unauthenticated channel', () => {
-    expect(denial({ ...notice, channel: 'SMS' })).toBe('sensitive_on_unauthenticated_channel');
-    expect(denial({ ...notice, channel: 'SMS', carriesSensitivePercentage: false })).toBe('OK');
+    expect(denial({ ...notice, channel: 'SMS' })).toBe(
+      'sensitive_on_unauthenticated_channel',
+    );
+    expect(
+      denial({ ...notice, channel: 'SMS', carriesSensitivePercentage: false }),
+    ).toBe('OK');
   });
 });
 
@@ -177,27 +244,47 @@ describe('engagementPublishable', () => {
     expect(engagementPublishable(model, cohort)).toEqual({ publish: true });
   });
   it('suppresses an unapproved or missing model without human review', () => {
-    const expected = { publish: false, suppression: 'model_not_approved', humanReview: false };
+    const expected = {
+      publish: false,
+      suppression: 'model_not_approved',
+      humanReview: false,
+    };
     expect(engagementPublishable(null, cohort)).toEqual(expected);
-    expect(engagementPublishable({ ...model, approved: false }, cohort)).toEqual(expected);
+    expect(
+      engagementPublishable({ ...model, approved: false }, cohort),
+    ).toEqual(expected);
   });
   it('routes every other suppression to human review, in precedence order', () => {
-    expect(engagementPublishable({ ...model, purposeWithdrawn: true, biasEvidenceValid: false }, cohort)).toEqual({
+    expect(
+      engagementPublishable(
+        { ...model, purposeWithdrawn: true, biasEvidenceValid: false },
+        cohort,
+      ),
+    ).toEqual({
       publish: false,
       suppression: 'purpose_withdrawn',
       humanReview: true,
     });
-    expect(engagementPublishable({ ...model, biasEvidenceValid: false }, { size: 1, sourceComplete: false })).toEqual({
+    expect(
+      engagementPublishable(
+        { ...model, biasEvidenceValid: false },
+        { size: 1, sourceComplete: false },
+      ),
+    ).toEqual({
       publish: false,
       suppression: 'bias_evidence_invalid',
       humanReview: true,
     });
-    expect(engagementPublishable(model, { size: 1, sourceComplete: false })).toEqual({
+    expect(
+      engagementPublishable(model, { size: 1, sourceComplete: false }),
+    ).toEqual({
       publish: false,
       suppression: 'source_incomplete',
       humanReview: true,
     });
-    expect(engagementPublishable(model, { size: 9, sourceComplete: true })).toEqual({
+    expect(
+      engagementPublishable(model, { size: 9, sourceComplete: true }),
+    ).toEqual({
       publish: false,
       suppression: 'below_minimum_cohort',
       humanReview: true,
@@ -218,8 +305,17 @@ describe('exceptionAdmissible', () => {
     expiresAt: new Date('2026-07-01T00:00:00Z'),
   };
   const approver = { userId: 'appr', holdsExceptionCapability: true };
-  const scope = { learnerId: 'l1', examRef: 'E1', examVersion: 2, ruleVersionId: 'r1' };
-  const refusal = (e = exception, a = approver, s: typeof scope | undefined = undefined) => {
+  const scope = {
+    learnerId: 'l1',
+    examRef: 'E1',
+    examVersion: 2,
+    ruleVersionId: 'r1',
+  };
+  const refusal = (
+    e = exception,
+    a = approver,
+    s: typeof scope | undefined = undefined,
+  ) => {
     const r = exceptionAdmissible(e, a, NOW, s);
     return r.ok ? 'OK' : r.refusal;
   };
@@ -229,14 +325,22 @@ describe('exceptionAdmissible', () => {
     expect(refusal(exception, approver, scope)).toBe('OK');
   });
   it('refuses without capability, for self-approval, and for missing reason or evidence', () => {
-    expect(refusal(exception, { ...approver, holdsExceptionCapability: false })).toBe('capability_missing');
-    expect(refusal(exception, { userId: 'req', holdsExceptionCapability: true })).toBe('separation_of_duties');
+    expect(
+      refusal(exception, { ...approver, holdsExceptionCapability: false }),
+    ).toBe('capability_missing');
+    expect(
+      refusal(exception, { userId: 'req', holdsExceptionCapability: true }),
+    ).toBe('separation_of_duties');
     expect(refusal({ ...exception, reason: '  ' })).toBe('reason_required');
-    expect(refusal({ ...exception, evidenceRefs: [] })).toBe('evidence_required');
+    expect(refusal({ ...exception, evidenceRefs: [] })).toBe(
+      'evidence_required',
+    );
   });
   it('refuses an exception expiring at or before now', () => {
     expect(refusal({ ...exception, expiresAt: NOW })).toBe('expired');
-    expect(refusal({ ...exception, expiresAt: new Date('2026-05-01T00:00:00Z') })).toBe('expired');
+    expect(
+      refusal({ ...exception, expiresAt: new Date('2026-05-01T00:00:00Z') }),
+    ).toBe('expired');
   });
   it.each([
     ['learner', { learnerId: 'l2' }],
@@ -244,6 +348,8 @@ describe('exceptionAdmissible', () => {
     ['exam version', { examVersion: 3 }],
     ['rule version', { ruleVersionId: 'r2' }],
   ])('refuses a different %s as wrong scope', (_n, patch) => {
-    expect(refusal(exception, approver, { ...scope, ...patch })).toBe('wrong_scope');
+    expect(refusal(exception, approver, { ...scope, ...patch })).toBe(
+      'wrong_scope',
+    );
   });
 });

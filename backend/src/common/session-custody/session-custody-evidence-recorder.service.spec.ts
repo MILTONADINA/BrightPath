@@ -23,7 +23,11 @@ function build() {
   const prisma = {};
   const receipts = { record: jest.fn().mockResolvedValue({ id: 'receipt-1' }) };
   const readiness = { getCustodyBlock: jest.fn() };
-  const svc = new SessionCustodyEvidenceRecorderService(prisma as never, receipts as never, readiness as never);
+  const svc = new SessionCustodyEvidenceRecorderService(
+    prisma as never,
+    receipts as never,
+    readiness as never,
+  );
   return { svc, prisma, receipts, readiness };
 }
 async function failure(p: Promise<unknown>): Promise<DomainException> {
@@ -49,7 +53,12 @@ describe('SessionCustodyEvidenceRecorderService.recordCustodyVerdicts', () => {
         operatorId: OPERATOR,
         runId: RUN,
         verdicts: [
-          { kind: 'rejected', source: 'cli', evidenceIds: ['EV-1', 'bad id', 'EV-1', 'AB-2'], missing: ['threat-model', 7 as never] },
+          {
+            kind: 'rejected',
+            source: 'cli',
+            evidenceIds: ['EV-1', 'bad id', 'EV-1', 'AB-2'],
+            missing: ['threat-model', 7 as never],
+          },
           { kind: 'proposal' },
         ],
       });
@@ -64,13 +73,25 @@ describe('SessionCustodyEvidenceRecorderService.recordCustodyVerdicts', () => {
         ],
       });
       expect(out.digest).toBe(receiptDigest(out.receipt));
-      expect(sink.mock.calls.map((c) => JSON.parse(c[0]).labels.verdict)).toEqual(['rejected', 'proposal']);
+      expect(
+        sink.mock.calls.map((c) => JSON.parse(c[0]).labels.verdict),
+      ).toEqual(['rejected', 'proposal']);
       expect(receipts.record).toHaveBeenCalledWith(
-        { runId: RUN, claim: CUSTODY_VERDICT_CLAIM, status: 'REJECTED', evidenceIds: ['AB-2', 'EV-1'], evidenceDigest: out.digest },
+        {
+          runId: RUN,
+          claim: CUSTODY_VERDICT_CLAIM,
+          status: 'REJECTED',
+          evidenceIds: ['AB-2', 'EV-1'],
+          evidenceDigest: out.digest,
+        },
         {
           eventType: 'CUSTODY_VERDICT_COMPUTED',
           actorId: OPERATOR,
-          facts: { verdict: 'REJECTED', claims: 2, evidence_ids: ['AB-2', 'EV-1'] },
+          facts: {
+            verdict: 'REJECTED',
+            claims: 2,
+            evidence_ids: ['AB-2', 'EV-1'],
+          },
         },
       );
       // live authority recheck at BOTH step boundaries, before and right before the write
@@ -85,19 +106,35 @@ describe('SessionCustodyEvidenceRecorderService.recordCustodyVerdicts', () => {
   it('status precedence: rejected over proposal over no_claim; a fresh run id is minted when absent', async () => {
     const { svc } = build();
     const status = async (kinds: string[]) =>
-      (await svc.recordCustodyVerdicts({ operatorId: OPERATOR, verdicts: kinds.map((kind) => ({ kind })) })).status;
+      (
+        await svc.recordCustodyVerdicts({
+          operatorId: OPERATOR,
+          verdicts: kinds.map((kind) => ({ kind })),
+        })
+      ).status;
     expect(await status(['no_claim', 'proposal'])).toBe('PROPOSAL');
     expect(await status(['no_claim'])).toBe('NO_CLAIM');
     expect(await status([])).toBe('NO_CLAIM');
     expect(await status(['proposal', 'rejected'])).toBe('REJECTED');
-    const a = await svc.recordCustodyVerdicts({ operatorId: OPERATOR, verdicts: [] });
-    const b = await svc.recordCustodyVerdicts({ operatorId: OPERATOR, verdicts: [] });
+    const a = await svc.recordCustodyVerdicts({
+      operatorId: OPERATOR,
+      verdicts: [],
+    });
+    const b = await svc.recordCustodyVerdicts({
+      operatorId: OPERATOR,
+      verdicts: [],
+    });
     expect(a.receipt.run_id).not.toBe(b.receipt.run_id);
     expect(a.receipt.run_id).toMatch(/^[0-9a-f-]{36}$/);
   });
   it('refuses an accepted verdict (acceptance cannot be proven from a report) and records nothing', async () => {
     const { svc, receipts } = build();
-    const e = await failure(svc.recordCustodyVerdicts({ operatorId: OPERATOR, verdicts: [{ kind: 'proposal' }, { kind: 'accepted' }] }));
+    const e = await failure(
+      svc.recordCustodyVerdicts({
+        operatorId: OPERATOR,
+        verdicts: [{ kind: 'proposal' }, { kind: 'accepted' }],
+      }),
+    );
     expect(code(e)).toBe(ErrorCode.CUSTODY_ACCEPTANCE_UNPROVEN);
     expect(receipts.record).not.toHaveBeenCalled();
   });
@@ -105,11 +142,19 @@ describe('SessionCustodyEvidenceRecorderService.recordCustodyVerdicts', () => {
     ['unknown kind', [{ kind: 'maybe' }]],
     ['missing kind', [{}]],
     ['null entry', [null]],
-    ['over the bound', Array.from({ length: 101 }, () => ({ kind: 'no_claim' }))],
+    [
+      'over the bound',
+      Array.from({ length: 101 }, () => ({ kind: 'no_claim' })),
+    ],
     ['not a list', 'verdicts'],
   ])('refuses %s as invalid input', async (_n, verdicts) => {
     const { svc, receipts } = build();
-    const e = await failure(svc.recordCustodyVerdicts({ operatorId: OPERATOR, verdicts: verdicts as never }));
+    const e = await failure(
+      svc.recordCustodyVerdicts({
+        operatorId: OPERATOR,
+        verdicts: verdicts as never,
+      }),
+    );
     expect(code(e)).toBe(ErrorCode.CUSTODY_INPUT_INVALID);
     expect(receipts.record).not.toHaveBeenCalled();
   });
@@ -118,23 +163,48 @@ describe('SessionCustodyEvidenceRecorderService.recordCustodyVerdicts', () => {
     await expect(
       svc.recordCustodyVerdicts({
         operatorId: OPERATOR,
-        verdicts: [{ kind: 'rejected', source: 'Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.c2lnbmF0dXJl' }],
+        verdicts: [
+          {
+            kind: 'rejected',
+            source: 'Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.c2lnbmF0dXJl',
+          },
+        ],
       }),
     ).rejects.toThrow();
     expect(receipts.record).not.toHaveBeenCalled();
   });
   it('a revoked operator stops the run at the next boundary with no receipt', async () => {
     const { svc, receipts } = build();
-    assertOp.mockResolvedValueOnce(undefined).mockRejectedValueOnce(new DomainException(ErrorCode.CUSTODY_INPUT_INVALID, 'revoked'));
-    await expect(svc.recordCustodyVerdicts({ operatorId: OPERATOR, verdicts: [{ kind: 'no_claim' }] })).rejects.toThrow('revoked');
+    assertOp
+      .mockResolvedValueOnce(undefined)
+      .mockRejectedValueOnce(
+        new DomainException(ErrorCode.CUSTODY_INPUT_INVALID, 'revoked'),
+      );
+    await expect(
+      svc.recordCustodyVerdicts({
+        operatorId: OPERATOR,
+        verdicts: [{ kind: 'no_claim' }],
+      }),
+    ).rejects.toThrow('revoked');
     expect(receipts.record).not.toHaveBeenCalled();
-    assertOp.mockReset().mockRejectedValueOnce(new DomainException(ErrorCode.CUSTODY_INPUT_INVALID, 'not an operator'));
-    await expect(svc.recordCustodyVerdicts({ operatorId: OPERATOR, verdicts: [] })).rejects.toThrow('not an operator');
+    assertOp
+      .mockReset()
+      .mockRejectedValueOnce(
+        new DomainException(ErrorCode.CUSTODY_INPUT_INVALID, 'not an operator'),
+      );
+    await expect(
+      svc.recordCustodyVerdicts({ operatorId: OPERATOR, verdicts: [] }),
+    ).rejects.toThrow('not an operator');
   });
   it('a failed receipt write is not reported as recorded', async () => {
     const { svc, receipts } = build();
     receipts.record.mockRejectedValue(new Error('db down'));
-    await expect(svc.recordCustodyVerdicts({ operatorId: OPERATOR, verdicts: [{ kind: 'no_claim' }] })).rejects.toThrow('db down');
+    await expect(
+      svc.recordCustodyVerdicts({
+        operatorId: OPERATOR,
+        verdicts: [{ kind: 'no_claim' }],
+      }),
+    ).rejects.toThrow('db down');
   });
 });
 
@@ -154,12 +224,24 @@ describe('SessionCustodyEvidenceRecorderService.recordParameterComparison', () =
     const { svc, receipts, readiness, prisma } = build();
     readiness.getCustodyBlock.mockResolvedValue(block);
     const env = { X: '1' };
-    const out = await svc.recordParameterComparison({ operatorId: OPERATOR, runId: RUN, env });
+    const out = await svc.recordParameterComparison({
+      operatorId: OPERATOR,
+      runId: RUN,
+      env,
+    });
     expect(readiness.getCustodyBlock).toHaveBeenCalledWith(env);
     expect(out).toMatchObject({ block, receiptId: 'receipt-1' });
-    expect(out.digest).toBe(receiptDigest({ kind: PARAMETER_COMPARISON_CLAIM, run_id: RUN, block }));
+    expect(out.digest).toBe(
+      receiptDigest({ kind: PARAMETER_COMPARISON_CLAIM, run_id: RUN, block }),
+    );
     expect(receipts.record).toHaveBeenCalledWith(
-      { runId: RUN, claim: PARAMETER_COMPARISON_CLAIM, status: 'RECORDED', evidenceIds: [], evidenceDigest: out.digest },
+      {
+        runId: RUN,
+        claim: PARAMETER_COMPARISON_CLAIM,
+        status: 'RECORDED',
+        evidenceIds: [],
+        evidenceDigest: out.digest,
+      },
       {
         eventType: 'PARAMETER_COMPARISON',
         actorId: OPERATOR,
@@ -188,7 +270,9 @@ describe('SessionCustodyEvidenceRecorderService.recordParameterComparison', () =
   it('fails closed when the custody evidence was not evaluated: no receipt, no second authority check', async () => {
     const { svc, receipts, readiness } = build();
     readiness.getCustodyBlock.mockResolvedValue({ ...block, evaluated: false });
-    const e = await failure(svc.recordParameterComparison({ operatorId: OPERATOR }));
+    const e = await failure(
+      svc.recordParameterComparison({ operatorId: OPERATOR }),
+    );
     expect(code(e)).toBe(ErrorCode.CUSTODY_EVIDENCE_UNAVAILABLE);
     expect(receipts.record).not.toHaveBeenCalled();
     expect(assertOp).toHaveBeenCalledTimes(1);
@@ -196,8 +280,12 @@ describe('SessionCustodyEvidenceRecorderService.recordParameterComparison', () =
   it('an operator revoked before the write records nothing', async () => {
     const { svc, receipts, readiness } = build();
     readiness.getCustodyBlock.mockResolvedValue(block);
-    assertOp.mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error('revoked'));
-    await expect(svc.recordParameterComparison({ operatorId: OPERATOR })).rejects.toThrow('revoked');
+    assertOp
+      .mockResolvedValueOnce(undefined)
+      .mockRejectedValueOnce(new Error('revoked'));
+    await expect(
+      svc.recordParameterComparison({ operatorId: OPERATOR }),
+    ).rejects.toThrow('revoked');
     expect(receipts.record).not.toHaveBeenCalled();
   });
 });

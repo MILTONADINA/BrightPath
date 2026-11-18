@@ -26,12 +26,20 @@ describe('isCronOperationAdmitted', () => {
     expect(isCronOperationAdmitted('payment-cleanup', RESTRICTED)).toBe(false);
   });
   it('treats VERCEL and an absent NODE_ENV as restricted', () => {
-    expect(isCronOperationAdmitted('file-purge', { NODE_ENV: 'test', VERCEL: '1' })).toBe(false);
-    expect(isCronOperationAdmitted('file-purge', { NODE_ENV: 'test', VERCEL_ENV: 'preview' })).toBe(false);
+    expect(
+      isCronOperationAdmitted('file-purge', { NODE_ENV: 'test', VERCEL: '1' }),
+    ).toBe(false);
+    expect(
+      isCronOperationAdmitted('file-purge', {
+        NODE_ENV: 'test',
+        VERCEL_ENV: 'preview',
+      }),
+    ).toBe(false);
     expect(isCronOperationAdmitted('file-purge', {})).toBe(false);
   });
   it('admits every catalogued operation in an explicit development runtime', () => {
-    for (const op of CRON_OPERATIONS) expect(isCronOperationAdmitted(op, DEV)).toBe(true);
+    for (const op of CRON_OPERATIONS)
+      expect(isCronOperationAdmitted(op, DEV)).toBe(true);
   });
   it('refuses undeclared and unknown operations everywhere', () => {
     for (const env of [DEV, RESTRICTED]) {
@@ -60,7 +68,10 @@ describe('CronOperationAdmissionGuard', () => {
     undeclared() {}
   }
   const ctx = (handler: () => void): ExecutionContext =>
-    ({ getHandler: () => handler, getClass: () => Controller }) as unknown as ExecutionContext;
+    ({
+      getHandler: () => handler,
+      getClass: () => Controller,
+    }) as unknown as ExecutionContext;
 
   let saved: NodeJS.ProcessEnv;
   beforeEach(() => {
@@ -72,7 +83,9 @@ describe('CronOperationAdmissionGuard', () => {
   });
 
   it('stores the declared operation as metadata', () => {
-    expect(Reflect.getMetadata(CRON_OPERATION_KEY, Controller.prototype.drain)).toBe('job-drain');
+    expect(
+      Reflect.getMetadata(CRON_OPERATION_KEY, Controller.prototype.drain),
+    ).toBe('job-drain');
   });
   it('admits the profile-admitted operation', () => {
     const guard = new CronOperationAdmissionGuard(new Reflector());
@@ -81,7 +94,10 @@ describe('CronOperationAdmissionGuard', () => {
   it('denies an operation outside the profile with the registered disabled error', () => {
     const guard = new CronOperationAdmissionGuard(new Reflector());
     const warn = jest
-      .spyOn((guard as unknown as { logger: { warn: () => void } }).logger, 'warn')
+      .spyOn(
+        (guard as unknown as { logger: { warn: () => void } }).logger,
+        'warn',
+      )
       .mockImplementation();
     let thrown: unknown;
     try {
@@ -93,14 +109,23 @@ describe('CronOperationAdmissionGuard', () => {
     expect((thrown as DomainException).getResponse()).toMatchObject({
       code: ErrorCode.RELEASE_OPERATION_DISABLED,
     });
-    expect(warn).toHaveBeenCalledWith('Cron operation denied by profile: file-purge');
+    expect(warn).toHaveBeenCalledWith(
+      'Cron operation denied by profile: file-purge',
+    );
   });
   it('refuses a route that never declared its operation', () => {
     const guard = new CronOperationAdmissionGuard(new Reflector());
     const warn = jest
-      .spyOn((guard as unknown as { logger: { warn: () => void } }).logger, 'warn')
+      .spyOn(
+        (guard as unknown as { logger: { warn: () => void } }).logger,
+        'warn',
+      )
       .mockImplementation();
-    expect(() => guard.canActivate(ctx(Controller.prototype.undeclared))).toThrow(DomainException);
-    expect(warn).toHaveBeenCalledWith('Cron operation denied by profile: undeclared');
+    expect(() =>
+      guard.canActivate(ctx(Controller.prototype.undeclared)),
+    ).toThrow(DomainException);
+    expect(warn).toHaveBeenCalledWith(
+      'Cron operation denied by profile: undeclared',
+    );
   });
 });

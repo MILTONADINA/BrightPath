@@ -85,7 +85,10 @@ describe('auditFactHashInput', () => {
     expect(json).not.toContain('secret value');
   });
   it('prefers stored pseudonym and ua class over recomputing from raw values', () => {
-    const out = auditFactHashInput(row({ ip_pseudonym: 'stored', ua_class: 'KEPT' }), 1);
+    const out = auditFactHashInput(
+      row({ ip_pseudonym: 'stored', ua_class: 'KEPT' }),
+      1,
+    );
     expect(out.ip_pseudonym).toBe('stored');
     expect(out.ua_class).toBe('KEPT');
   });
@@ -97,19 +100,29 @@ describe('auditFactHashInput', () => {
     expect(changesDigest('f1', null)).not.toBe(changesDigest('f2', null));
   });
   it('treats any non-authoritative class as client telemetry', () => {
-    expect(auditFactHashInput(row({ fact_class: null }), 1).fact_class).toBe('CLIENT_TELEMETRY');
-    expect(auditFactHashInput(row({ fact_class: 'WEIRD' }), 1).fact_class).toBe('CLIENT_TELEMETRY');
+    expect(auditFactHashInput(row({ fact_class: null }), 1).fact_class).toBe(
+      'CLIENT_TELEMETRY',
+    );
+    expect(auditFactHashInput(row({ fact_class: 'WEIRD' }), 1).fact_class).toBe(
+      'CLIENT_TELEMETRY',
+    );
   });
   it('accepts an ISO string created_at', () => {
-    expect(auditFactHashInput(row({ created_at: '2026-06-01T10:00:00Z' }), 1).created_at).toBe(
-      '2026-06-01T10:00:00.000Z',
-    );
+    expect(
+      auditFactHashInput(row({ created_at: '2026-06-01T10:00:00Z' }), 1)
+        .created_at,
+    ).toBe('2026-06-01T10:00:00.000Z');
   });
 });
 
 describe('redactAuditFactForExport', () => {
   it('is the hash input plus its chain links and no raw fields', () => {
-    const out = redactAuditFactForExport({ ...row(), sequence: 9, prev_hash: 'p', event_hash: 'e' });
+    const out = redactAuditFactForExport({
+      ...row(),
+      sequence: 9,
+      prev_hash: 'p',
+      event_hash: 'e',
+    });
     expect(out).toMatchObject({ sequence: 9, prev_hash: 'p', event_hash: 'e' });
     expect(out).not.toHaveProperty('ip_address');
     expect(out).not.toHaveProperty('user_agent');

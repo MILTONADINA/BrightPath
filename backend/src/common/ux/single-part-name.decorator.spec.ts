@@ -26,35 +26,75 @@ describe('singlePartNameVerdict', () => {
 
   it('full: single token is valid; blank, non-text and bad parts are not', () => {
     expect(singlePartNameVerdict({ name: 'Cher' }, full)).toEqual({ ok: true });
-    expect(singlePartNameVerdict({ name: '   ' }, full)).toEqual({ ok: false, reason: 'empty' });
-    expect(singlePartNameVerdict({ name: 5 }, full)).toEqual({ ok: false, reason: 'not_text' });
-    expect(singlePartNameVerdict({ name: `A ${long}` }, full)).toEqual({ ok: false, reason: 'too_long' });
+    expect(singlePartNameVerdict({ name: '   ' }, full)).toEqual({
+      ok: false,
+      reason: 'empty',
+    });
+    expect(singlePartNameVerdict({ name: 5 }, full)).toEqual({
+      ok: false,
+      reason: 'not_text',
+    });
+    expect(singlePartNameVerdict({ name: `A ${long}` }, full)).toEqual({
+      ok: false,
+      reason: 'too_long',
+    });
   });
   it('create: one part suffices, none does not, bad part is reported', () => {
     expect(singlePartNameVerdict({ g: 'Amina' }, create).ok).toBe(true);
     expect(singlePartNameVerdict({ f: 'Bello' }, create).ok).toBe(true);
-    expect(singlePartNameVerdict({ g: ' ', f: '' }, create)).toEqual({ ok: false, reason: 'empty' });
-    expect(singlePartNameVerdict({ g: 7, f: null }, create)).toEqual({ ok: false, reason: 'empty' });
-    expect(singlePartNameVerdict({ g: 'A\u0007B' }, create)).toEqual({ ok: false, reason: 'control_character' });
+    expect(singlePartNameVerdict({ g: ' ', f: '' }, create)).toEqual({
+      ok: false,
+      reason: 'empty',
+    });
+    expect(singlePartNameVerdict({ g: 7, f: null }, create)).toEqual({
+      ok: false,
+      reason: 'empty',
+    });
+    expect(singlePartNameVerdict({ g: 'A\u0007B' }, create)).toEqual({
+      ok: false,
+      reason: 'control_character',
+    });
   });
   it('update: only sent parts are checked', () => {
     expect(singlePartNameVerdict({}, update)).toEqual({ ok: true });
     expect(singlePartNameVerdict({ g: 'A' }, update).ok).toBe(true);
     expect(singlePartNameVerdict({ f: 'B' }, update).ok).toBe(true);
-    expect(singlePartNameVerdict({ g: long }, update)).toEqual({ ok: false, reason: 'too_long' });
-    expect(singlePartNameVerdict({ f: long }, update)).toEqual({ ok: false, reason: 'too_long' });
+    expect(singlePartNameVerdict({ g: long }, update)).toEqual({
+      ok: false,
+      reason: 'too_long',
+    });
+    expect(singlePartNameVerdict({ f: long }, update)).toEqual({
+      ok: false,
+      reason: 'too_long',
+    });
   });
   it('update: clearing family is allowed, clearing given needs a non-blank family', () => {
     expect(singlePartNameVerdict({ f: '' }, update)).toEqual({ ok: true });
-    expect(singlePartNameVerdict({ g: '', f: 'Bello' }, update)).toEqual({ ok: true });
-    expect(singlePartNameVerdict({ g: '' }, update)).toEqual({ ok: false, reason: 'empty' });
-    expect(singlePartNameVerdict({ g: ' ', f: '  ' }, update)).toEqual({ ok: false, reason: 'empty' });
+    expect(singlePartNameVerdict({ g: '', f: 'Bello' }, update)).toEqual({
+      ok: true,
+    });
+    expect(singlePartNameVerdict({ g: '' }, update)).toEqual({
+      ok: false,
+      reason: 'empty',
+    });
+    expect(singlePartNameVerdict({ g: ' ', f: '  ' }, update)).toEqual({
+      ok: false,
+      reason: 'empty',
+    });
   });
   it('update: a non-text family is refused', () => {
-    expect(singlePartNameVerdict({ f: 5 }, update)).toEqual({ ok: false, reason: 'not_text' });
+    expect(singlePartNameVerdict({ f: 5 }, update)).toEqual({
+      ok: false,
+      reason: 'not_text',
+    });
   });
   it('update: a family-less options object ignores the family key', () => {
-    expect(singlePartNameVerdict({ g: 'A', f: long }, { mode: 'update', given: 'g' })).toEqual({ ok: true });
+    expect(
+      singlePartNameVerdict(
+        { g: 'A', f: long },
+        { mode: 'update', given: 'g' },
+      ),
+    ).toEqual({ ok: true });
   });
 });
 
@@ -69,7 +109,9 @@ describe('HasSinglePartName', () => {
     full?: unknown;
   }
   it('passes with one name part', () => {
-    expect(validateSync(Object.assign(new CreateDto(), { family: 'Bello' }))).toEqual([]);
+    expect(
+      validateSync(Object.assign(new CreateDto(), { family: 'Bello' })),
+    ).toEqual([]);
   });
   it('fails with the generic message and never echoes the value', () => {
     const errs = validateSync(Object.assign(new CreateDto(), { given: '   ' }));

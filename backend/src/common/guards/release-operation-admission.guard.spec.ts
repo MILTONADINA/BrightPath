@@ -1,5 +1,8 @@
 import 'reflect-metadata';
-import { type ExecutionContext, ServiceUnavailableException } from '@nestjs/common';
+import {
+  type ExecutionContext,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { ReleaseOperationAdmissionGuard } from './release-operation-admission.guard';
 import { RELEASE_AUTHORITY_PROBE_KEY } from '../decorators/release-authority-probe.decorator';
 import { RELEASE_OPERATION_KEY } from '../decorators/release-operation.decorator';
@@ -13,7 +16,10 @@ const resolveTenant = resolveAuthenticatedTenantId as jest.Mock;
 const handler = () => undefined;
 class Cls {}
 
-function ctx(type = 'http', request: object = { headers: { 'x-tenant-id': 'attacker' } }) {
+function ctx(
+  type = 'http',
+  request: object = { headers: { 'x-tenant-id': 'attacker' } },
+) {
   return {
     getType: () => type,
     getHandler: () => handler,
@@ -33,7 +39,9 @@ function build(meta: Record<string, unknown>, decide = jest.fn()) {
     admission as never,
     prisma as never,
   );
-  const warn = jest.spyOn((guard as never as { logger: { warn: () => void } }).logger, 'warn').mockImplementation();
+  const warn = jest
+    .spyOn((guard as never as { logger: { warn: () => void } }).logger, 'warn')
+    .mockImplementation();
   return { guard, decide, warn, prisma };
 }
 
@@ -66,7 +74,10 @@ describe('ReleaseOperationAdmissionGuard', () => {
   it('admits a marked operation for the verified principal tenant, never a header tenant', async () => {
     resolveTenant.mockResolvedValue('tenant-verified');
     const decide = jest.fn().mockResolvedValue({ admitted: true });
-    const { guard, prisma } = build({ [RELEASE_OPERATION_KEY]: 'fees.invoice.read' }, decide);
+    const { guard, prisma } = build(
+      { [RELEASE_OPERATION_KEY]: 'fees.invoice.read' },
+      decide,
+    );
     const request = { headers: { 'x-tenant-id': 'attacker' } };
     await expect(guard.canActivate(ctx('http', request))).resolves.toBe(true);
     expect(resolveTenant).toHaveBeenCalledWith(prisma, request);
@@ -78,7 +89,9 @@ describe('ReleaseOperationAdmissionGuard', () => {
     opts: { type?: string; decide?: jest.Mock } = {},
   ) {
     const { guard, decide, warn } = build(meta, opts.decide);
-    const err = await guard.canActivate(ctx(opts.type)).catch((e: unknown) => e);
+    const err = await guard
+      .canActivate(ctx(opts.type))
+      .catch((e: unknown) => e);
     expect(err).toBeInstanceOf(ServiceUnavailableException);
     expect((err as ServiceUnavailableException).getResponse()).toMatchObject({
       statusCode: 503,
@@ -88,7 +101,10 @@ describe('ReleaseOperationAdmissionGuard', () => {
   }
 
   it('refuses a non-http context before any lookup', async () => {
-    const { warnMsg } = await refused({ [RELEASE_OPERATION_KEY]: 'a.b' }, { type: 'rpc' });
+    const { warnMsg } = await refused(
+      { [RELEASE_OPERATION_KEY]: 'a.b' },
+      { type: 'rpc' },
+    );
     expect(warnMsg).toBe('Release admission refused (NON_HTTP_CONTEXT).');
     expect(resolveTenant).not.toHaveBeenCalled();
   });
@@ -96,32 +112,50 @@ describe('ReleaseOperationAdmissionGuard', () => {
   it.each([undefined, '', 'Bad Id', 42, 'X'.repeat(3)])(
     'refuses an unmarked or malformed operation id %p',
     async (id) => {
-      const { warnMsg, decide } = await refused({ [RELEASE_OPERATION_KEY]: id });
+      const { warnMsg, decide } = await refused({
+        [RELEASE_OPERATION_KEY]: id,
+      });
       expect(warnMsg).toBe('Release admission refused (OPERATION_UNMARKED).');
       expect(resolveTenant).not.toHaveBeenCalled();
       expect(decide).not.toHaveBeenCalled();
     },
   );
 
-  it.each([undefined, '', null, 7])('refuses an unverified tenant %p', async (tenant) => {
-    resolveTenant.mockResolvedValue(tenant);
-    const { warnMsg, decide } = await refused({ [RELEASE_OPERATION_KEY]: 'a.b' });
-    expect(warnMsg).toBe('Release admission refused (TENANT_UNVERIFIED).');
-    expect(decide).not.toHaveBeenCalled();
-  });
+  it.each([undefined, '', null, 7])(
+    'refuses an unverified tenant %p',
+    async (tenant) => {
+      resolveTenant.mockResolvedValue(tenant);
+      const { warnMsg, decide } = await refused({
+        [RELEASE_OPERATION_KEY]: 'a.b',
+      });
+      expect(warnMsg).toBe('Release admission refused (TENANT_UNVERIFIED).');
+      expect(decide).not.toHaveBeenCalled();
+    },
+  );
 
   it('distinguishes unavailable authority from a non-admitted operation', async () => {
     resolveTenant.mockResolvedValue('t1');
     const unavailable = await refused(
       { [RELEASE_OPERATION_KEY]: 'a.b' },
-      { decide: jest.fn().mockResolvedValue({ admitted: false, code: 'RELEASE.AUTHORITY.UNAVAILABLE' }) },
+      {
+        decide: jest.fn().mockResolvedValue({
+          admitted: false,
+          code: 'RELEASE.AUTHORITY.UNAVAILABLE',
+        }),
+      },
     );
-    expect(unavailable.warnMsg).toBe('Release admission refused (AUTHORITY_UNAVAILABLE).');
+    expect(unavailable.warnMsg).toBe(
+      'Release admission refused (AUTHORITY_UNAVAILABLE).',
+    );
     const notAdmitted = await refused(
       { [RELEASE_OPERATION_KEY]: 'a.b' },
-      { decide: jest.fn().mockResolvedValue({ admitted: false, code: 'OTHER' }) },
+      {
+        decide: jest.fn().mockResolvedValue({ admitted: false, code: 'OTHER' }),
+      },
     );
-    expect(notAdmitted.warnMsg).toBe('Release admission refused (OPERATION_NOT_ADMITTED).');
+    expect(notAdmitted.warnMsg).toBe(
+      'Release admission refused (OPERATION_NOT_ADMITTED).',
+    );
   });
 
   it('only literal admitted === true admits', async () => {

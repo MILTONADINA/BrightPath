@@ -48,13 +48,22 @@ describe('ICT capability vocabulary', () => {
     expect(ICT_OPERATION.INTEGRATION_APPLY.idempotency).toBe('ZERO_OR_ONE');
   });
   it('rejects capability-looking wildcards, role labels and non-strings', () => {
-    for (const v of ['ict.*', '*', 'TECHNICIAN', 'secret.inspect', 5, null, undefined]) {
+    for (const v of [
+      'ict.*',
+      '*',
+      'TECHNICIAN',
+      'secret.inspect',
+      5,
+      null,
+      undefined,
+    ]) {
       expect(isIctCapability(v)).toBe(false);
     }
     expect(isIctCapability(READ)).toBe(true);
   });
   it('recognises excluded authorities only by exact string', () => {
-    for (const a of Object.values(ICT_EXCLUDED_AUTHORITY)) expect(isExcludedAuthority(a)).toBe(true);
+    for (const a of Object.values(ICT_EXCLUDED_AUTHORITY))
+      expect(isExcludedAuthority(a)).toBe(true);
     expect(isExcludedAuthority('secret.*')).toBe(false);
     expect(isExcludedAuthority(42)).toBe(false);
   });
@@ -66,7 +75,9 @@ describe('assertIctCapabilityClosure', () => {
   });
   it('throws when a capability implies an excluded authority', () => {
     expect(() =>
-      assertIctCapabilityClosure({ [READ]: [READ, ICT_EXCLUDED_AUTHORITY.IMPERSONATION] }),
+      assertIctCapabilityClosure({
+        [READ]: [READ, ICT_EXCLUDED_AUTHORITY.IMPERSONATION],
+      }),
     ).toThrow(/must not imply excluded authority identity.impersonate/);
   });
   it('throws when a capability implies another capability', () => {
@@ -77,7 +88,11 @@ describe('assertIctCapabilityClosure', () => {
 });
 
 describe('resolveIctCapabilityScope', () => {
-  const row = (capability: string, organization_id: string | null, tenant_wide?: boolean): IctGrantRow => ({
+  const row = (
+    capability: string,
+    organization_id: string | null,
+    tenant_wide?: boolean,
+  ): IctGrantRow => ({
     capability,
     organization_id,
     tenant_wide,
@@ -88,7 +103,11 @@ describe('resolveIctCapabilityScope', () => {
       [row(READ, 'b'), row(READ, 'a'), row(READ, 'b')],
       READ,
     );
-    expect(scope).toEqual({ capability: READ, tenantWide: false, organizationIds: ['a', 'b'] });
+    expect(scope).toEqual({
+      capability: READ,
+      tenantWide: false,
+      organizationIds: ['a', 'b'],
+    });
   });
   it('ignores wildcards, role labels, other capabilities and excluded authorities', () => {
     const scope = resolveIctCapabilityScope(
@@ -105,15 +124,20 @@ describe('resolveIctCapabilityScope', () => {
     expect(scopeIsEmpty(scope)).toBe(true);
   });
   it('treats a bare NULL organization as nothing, never a wildcard', () => {
-    expect(scopeIsEmpty(resolveIctCapabilityScope([row(READ, null)], READ))).toBe(true);
-    expect(scopeIsEmpty(resolveIctCapabilityScope([row(READ, null, false)], READ))).toBe(true);
+    expect(
+      scopeIsEmpty(resolveIctCapabilityScope([row(READ, null)], READ)),
+    ).toBe(true);
+    expect(
+      scopeIsEmpty(resolveIctCapabilityScope([row(READ, null, false)], READ)),
+    ).toBe(true);
   });
   it('requires literal tenant_wide true with null organization', () => {
     const scope = resolveIctCapabilityScope([row(READ, null, true)], READ);
     expect(scope.tenantWide).toBe(true);
     expect(scopeIsEmpty(scope)).toBe(false);
     expect(
-      resolveIctCapabilityScope([row(READ, null, 'true' as never)], READ).tenantWide,
+      resolveIctCapabilityScope([row(READ, null, 'true' as never)], READ)
+        .tenantWide,
     ).toBe(false);
   });
   it('drops empty or non-string organization ids', () => {
@@ -128,13 +152,25 @@ describe('resolveIctCapabilityScope', () => {
       [row('x.y', 's1', false)],
       'x.y' as IctCapability,
     );
-    expect(scope).toEqual({ capability: 'x.y', tenantWide: false, organizationIds: [] });
+    expect(scope).toEqual({
+      capability: 'x.y',
+      tenantWide: false,
+      organizationIds: [],
+    });
   });
 });
 
 describe('scopeCoversLeaf', () => {
-  const school = { capability: READ, tenantWide: false, organizationIds: ['s1'] } as const;
-  const tenant = { capability: READ, tenantWide: true, organizationIds: [] } as const;
+  const school = {
+    capability: READ,
+    tenantWide: false,
+    organizationIds: ['s1'],
+  } as const;
+  const tenant = {
+    capability: READ,
+    tenantWide: true,
+    organizationIds: [],
+  } as const;
   it('covers only listed leaves for a school scope', () => {
     expect(scopeCoversLeaf(school, 's1')).toBe(true);
     expect(scopeCoversLeaf(school, 's2')).toBe(false);

@@ -12,7 +12,9 @@ import { type GrantRecord } from '../auth/principal-grant.store';
 const NOW = new Date('2026-06-01T00:00:00Z');
 const OP = 'fees.invoice.read';
 
-const meta = (o: Partial<PrincipalOperationMetadata> = {}): PrincipalOperationMetadata => ({
+const meta = (
+  o: Partial<PrincipalOperationMetadata> = {},
+): PrincipalOperationMetadata => ({
   operationId: OP,
   scope: 'SCHOOL',
   relationship: 'NONE',
@@ -95,19 +97,30 @@ describe('grantCoversOperation', () => {
     ['future grant', { effective_from: new Date('2026-07-01T00:00:00Z') }],
     ['expired exactly at now', { effective_to: NOW }],
     ['other school', { organization_id: 's2' }],
-    ['tenant-kind grant for school op', { scope_kind: 'TENANT' as const, organization_id: null }],
+    [
+      'tenant-kind grant for school op',
+      { scope_kind: 'TENANT' as const, organization_id: null },
+    ],
   ])('does not cover %s', (_n, patch) => {
     expect(grantCoversOperation(grant(patch), meta(), q)).toBe(false);
   });
   it('requires a concrete school for a school op', () => {
-    expect(grantCoversOperation(grant(), meta(), { ...q, organizationId: null })).toBe(false);
+    expect(
+      grantCoversOperation(grant(), meta(), { ...q, organizationId: null }),
+    ).toBe(false);
   });
   it('tenant ops need a tenant-wide grant with no school', () => {
     const m = meta({ scope: 'TENANT' });
     expect(
-      grantCoversOperation(grant({ scope_kind: 'TENANT', organization_id: null }), m, q),
+      grantCoversOperation(
+        grant({ scope_kind: 'TENANT', organization_id: null }),
+        m,
+        q,
+      ),
     ).toBe(true);
-    expect(grantCoversOperation(grant({ scope_kind: 'TENANT' }), m, q)).toBe(false);
+    expect(grantCoversOperation(grant({ scope_kind: 'TENANT' }), m, q)).toBe(
+      false,
+    );
     expect(grantCoversOperation(grant(), m, q)).toBe(false);
   });
   it('honours a future effective_to', () => {
@@ -117,7 +130,8 @@ describe('grantCoversOperation', () => {
 });
 
 describe('decideAuthority', () => {
-  const reason = (d: ReturnType<typeof decide>) => (d.allowed ? 'ALLOWED' : d.reason);
+  const reason = (d: ReturnType<typeof decide>) =>
+    d.allowed ? 'ALLOWED' : d.reason;
 
   it('allows and reports the covering grant', () => {
     expect(decide([grant()])).toEqual({
@@ -130,87 +144,145 @@ describe('decideAuthority', () => {
     });
   });
   it('denies without identity', () => {
-    expect(reason(decide([grant()], query({ tenantId: null })))).toBe('NO_IDENTITY');
-    expect(reason(decide([grant()], query({ principalId: undefined })))).toBe('NO_IDENTITY');
+    expect(reason(decide([grant()], query({ tenantId: null })))).toBe(
+      'NO_IDENTITY',
+    );
+    expect(reason(decide([grant()], query({ principalId: undefined })))).toBe(
+      'NO_IDENTITY',
+    );
   });
   it('denies missing and incomplete metadata', () => {
     expect(reason(decide([grant()], query(), null))).toBe('METADATA_MISSING');
-    expect(reason(decide([grant()], query(), { ...meta(), mfa: 'x' } as never))).toBe(
-      'METADATA_INCOMPLETE',
-    );
-    expect(reason(decide([grant()], query(), meta({ operationId: 'other' })))).toBe(
-      'METADATA_INCOMPLETE',
-    );
+    expect(
+      reason(decide([grant()], query(), { ...meta(), mfa: 'x' } as never)),
+    ).toBe('METADATA_INCOMPLETE');
+    expect(
+      reason(decide([grant()], query(), meta({ operationId: 'other' }))),
+    ).toBe('METADATA_INCOMPLETE');
   });
   it('denies a school op without a school', () => {
-    expect(reason(decide([grant()], query({ organizationId: null })))).toBe('SCOPE_MISSING');
+    expect(reason(decide([grant()], query({ organizationId: null })))).toBe(
+      'SCOPE_MISSING',
+    );
   });
   it('denies an undeclared path', () => {
     const q = query({ context: { path: 'export', mfaVerified: true } });
     expect(reason(decide([grant()], q))).toBe('PATH_NOT_DECLARED');
   });
   it('denies when required purpose, mfa, relationship or distinct duty is absent', () => {
-    expect(reason(decide([grant()], query(), meta({ purpose: 'REQUIRED' })))).toBe(
-      'PURPOSE_REQUIRED',
+    expect(
+      reason(decide([grant()], query(), meta({ purpose: 'REQUIRED' }))),
+    ).toBe('PURPOSE_REQUIRED');
+    expect(reason(decide([grant()], query(), meta({ mfa: 'REQUIRED' })))).toBe(
+      'MFA_REQUIRED',
     );
-    expect(reason(decide([grant()], query(), meta({ mfa: 'REQUIRED' })))).toBe('MFA_REQUIRED');
-    expect(reason(decide([grant()], query(), meta({ relationship: 'REQUIRED' })))).toBe(
-      'RELATIONSHIP_REQUIRED',
-    );
+    expect(
+      reason(decide([grant()], query(), meta({ relationship: 'REQUIRED' }))),
+    ).toBe('RELATIONSHIP_REQUIRED');
     const duty = meta({ duty: 'DISTINCT_PRINCIPAL' });
     expect(reason(decide([grant()], query(), duty))).toBe('DUTY_CONFLICT');
-    const same = query({ context: { path: 'request', mfaVerified: false, counterpartPrincipalId: 'p1' } });
+    const same = query({
+      context: {
+        path: 'request',
+        mfaVerified: false,
+        counterpartPrincipalId: 'p1',
+      },
+    });
     expect(reason(decide([grant()], same, duty))).toBe('DUTY_CONFLICT');
-    const other = query({ context: { path: 'request', mfaVerified: false, counterpartPrincipalId: 'p9' } });
+    const other = query({
+      context: {
+        path: 'request',
+        mfaVerified: false,
+        counterpartPrincipalId: 'p9',
+      },
+    });
     expect(reason(decide([grant()], other, duty))).toBe('ALLOWED');
   });
   it('allows once relationship is verified', () => {
-    const q = query({ context: { path: 'request', mfaVerified: false, relationshipVerified: true } });
-    expect(reason(decide([grant()], q, meta({ relationship: 'REQUIRED' })))).toBe('ALLOWED');
+    const q = query({
+      context: {
+        path: 'request',
+        mfaVerified: false,
+        relationshipVerified: true,
+      },
+    });
+    expect(
+      reason(decide([grant()], q, meta({ relationship: 'REQUIRED' }))),
+    ).toBe('ALLOWED');
   });
   it('denies with no covering grant', () => {
     expect(reason(decide([]))).toBe('NO_GRANT');
     expect(reason(decide([grant({ organization_id: 's2' })]))).toBe('NO_GRANT');
   });
   it('a forbidden purpose on any covering grant beats an allowing grant', () => {
-    const q = query({ context: { path: 'request', mfaVerified: false, purpose: 'marketing' } });
-    const grants = [grant({ id: 'a' }), grant({ id: 'b', forbidden_purposes: ['marketing'] })];
+    const q = query({
+      context: { path: 'request', mfaVerified: false, purpose: 'marketing' },
+    });
+    const grants = [
+      grant({ id: 'a' }),
+      grant({ id: 'b', forbidden_purposes: ['marketing'] }),
+    ];
     expect(reason(decide(grants, q))).toBe('PURPOSE_FORBIDDEN');
   });
   it('requires the purpose to be in a purpose-limited grant', () => {
     const limited = grant({ purposes: ['billing'] });
     expect(reason(decide([limited]))).toBe('PURPOSE_FORBIDDEN');
-    const wrong = query({ context: { path: 'request', mfaVerified: false, purpose: 'x' } });
+    const wrong = query({
+      context: { path: 'request', mfaVerified: false, purpose: 'x' },
+    });
     expect(reason(decide([limited], wrong))).toBe('PURPOSE_FORBIDDEN');
-    const ok = query({ context: { path: 'request', mfaVerified: false, purpose: 'billing' } });
+    const ok = query({
+      context: { path: 'request', mfaVerified: false, purpose: 'billing' },
+    });
     expect(reason(decide([limited], ok))).toBe('ALLOWED');
   });
   it('denies MFA_REQUIRED when only an mfa-conditioned grant covers and mfa is unverified', () => {
-    expect(reason(decide([grant({ mfa_condition: 'REQUIRED' })]))).toBe('MFA_REQUIRED');
+    expect(reason(decide([grant({ mfa_condition: 'REQUIRED' })]))).toBe(
+      'MFA_REQUIRED',
+    );
     const verified = query({ context: { path: 'request', mfaVerified: true } });
-    expect(reason(decide([grant({ mfa_condition: 'REQUIRED' })], verified))).toBe('ALLOWED');
+    expect(
+      reason(decide([grant({ mfa_condition: 'REQUIRED' })], verified)),
+    ).toBe('ALLOWED');
   });
   it('falls through to a later allowing grant', () => {
-    const grants = [grant({ id: 'a', mfa_condition: 'REQUIRED' }), grant({ id: 'b' })];
+    const grants = [
+      grant({ id: 'a', mfa_condition: 'REQUIRED' }),
+      grant({ id: 'b' }),
+    ];
     const d = decide(grants);
     expect(d.allowed && d.grantId).toBe('b');
   });
   it('uses the default registry (unknown operation denies)', () => {
     const d = decideAuthority([grant()], query({ operationId: 'no.such.op' }));
-    expect(d).toEqual({ allowed: false, operationId: 'no.such.op', reason: 'METADATA_MISSING' });
+    expect(d).toEqual({
+      allowed: false,
+      operationId: 'no.such.op',
+      reason: 'METADATA_MISSING',
+    });
   });
 });
 
 describe('evaluatePrincipalAuthority', () => {
   it('does not touch the store without identity', async () => {
     const store = { findLiveGrants: jest.fn() };
-    const d = await evaluatePrincipalAuthority(store, query({ tenantId: undefined }));
-    expect(d).toEqual({ allowed: false, operationId: OP, reason: 'NO_IDENTITY' });
+    const d = await evaluatePrincipalAuthority(
+      store,
+      query({ tenantId: undefined }),
+    );
+    expect(d).toEqual({
+      allowed: false,
+      operationId: OP,
+      reason: 'NO_IDENTITY',
+    });
     expect(store.findLiveGrants).not.toHaveBeenCalled();
   });
   it('scopes the grant lookup to tenant, principal, school and instant', async () => {
     const store = { findLiveGrants: jest.fn().mockResolvedValue([]) };
-    const d = await evaluatePrincipalAuthority(store, query({ operationId: 'no.such.op' }));
+    const d = await evaluatePrincipalAuthority(
+      store,
+      query({ operationId: 'no.such.op' }),
+    );
     expect(store.findLiveGrants).toHaveBeenCalledWith({
       tenantId: 't1',
       principalId: 'p1',
@@ -220,8 +292,12 @@ describe('evaluatePrincipalAuthority', () => {
     expect(d.allowed).toBe(false);
   });
   it('propagates store failure (fail closed)', async () => {
-    const store = { findLiveGrants: jest.fn().mockRejectedValue(new Error('db down')) };
-    await expect(evaluatePrincipalAuthority(store, query())).rejects.toThrow('db down');
+    const store = {
+      findLiveGrants: jest.fn().mockRejectedValue(new Error('db down')),
+    };
+    await expect(evaluatePrincipalAuthority(store, query())).rejects.toThrow(
+      'db down',
+    );
   });
 });
 
@@ -251,15 +327,25 @@ describe('recheckDelayedWork', () => {
     expect(out.outcome).toBe('RECONCILE');
   });
   it('denies an un-sent provider effect', async () => {
-    const out = await recheckDelayedWork(empty, { ...work, path: 'provider_effect' }, NOW);
+    const out = await recheckDelayedWork(
+      empty,
+      { ...work, path: 'provider_effect' },
+      NOW,
+    );
     expect(out.outcome).toBe('DENY');
   });
   it('proceeds when the registry operation is granted now, with step-up carried', async () => {
     const store = {
-      findLiveGrants: jest.fn().mockResolvedValue([grant({ operations: ['access.exit.fence'] })]),
+      findLiveGrants: jest
+        .fn()
+        .mockResolvedValue([grant({ operations: ['access.exit.fence'] })]),
     };
     const base = { ...work, operationId: 'access.exit.fence' };
-    const out = await recheckDelayedWork(store, { ...base, mfaVerified: true }, NOW);
+    const out = await recheckDelayedWork(
+      store,
+      { ...base, mfaVerified: true },
+      NOW,
+    );
     expect(out.outcome).toBe('PROCEED');
     expect(store.findLiveGrants).toHaveBeenCalledWith({
       tenantId: 't1',

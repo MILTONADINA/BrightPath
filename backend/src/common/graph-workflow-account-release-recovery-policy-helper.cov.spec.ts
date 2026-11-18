@@ -1,6 +1,8 @@
 import { Prisma } from '@prisma/client';
 import {
+  canReconcileIntent,
   evaluatePastDueEntry,
+  evaluatePastDueExit,
   evaluateRenewalRequest,
   semanticDigest,
   tenantHash,
@@ -71,5 +73,55 @@ describe('account release recovery uncovered branches', () => {
     expect(tenantHash(undefined)).toBe('none');
     expect(tenantHash('')).toBe('none');
     expect(tenantHash('school-1')).toHaveLength(16);
+  });
+});
+
+describe('account release recovery state and exit edges', () => {
+  it('refuses past-due entry for a non-active subscription with no period end', () => {
+    const verdict = evaluatePastDueEntry({
+      status: 'cancelled',
+      policy: null,
+      dbNow: new Date('2026-03-01T00:00:00Z'),
+      periodEnd: null,
+      intents: [],
+      providerHealth: 'healthy' as never,
+      nonCollectionEvidenceRef: null,
+    });
+    expect(verdict.allowed).toBe(false);
+    expect(verdict.refusals).toEqual(
+      expect.arrayContaining(['STATE_NOT_ACTIVE', 'POLICY_ABSENT', 'NO_PERIOD_END']),
+    );
+  });
+
+  it('refuses past-due exit and names every missing condition', () => {
+    expect(
+      evaluatePastDueExit({
+        status: 'active',
+        intents: [{ status: 'indeterminate', amount: 1, currency: 'GHS' }],
+        settlementEvidenceRef: null,
+      }),
+    ).toEqual({
+      allowed: false,
+      refusals: [
+        'STATE_NOT_PAST_DUE',
+        'PAYMENT_INDETERMINATE',
+        'SETTLEMENT_NOT_RECORDED',
+        'EVIDENCE_REQUIRED',
+      ],
+    });
+    expect(
+      evaluatePastDueExit({
+        status: 'past_due',
+        intents: [{ status: 'settled', amount: 1, currency: 'GHS' }],
+        settlementEvidenceRef: 'evidence-1',
+      }),
+    ).toEqual({ allowed: true, refusals: [] });
+  });
+
+  it('never reconciles an intent to its own status or out of a terminal one', () => {
+    expect(canReconcileIntent('pending', 'pending')).toBe(false);
+    expect(canReconcileIntent('indeterminate', 'indeterminate')).toBe(false);
+    expect(canReconcileIntent('settled', 'failed')).toBe(false);
+    expect(canReconcileIntent('indeterminate', 'settled')).toBe(true);
   });
 });

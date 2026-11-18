@@ -4,7 +4,6 @@ import {
   ACADEMIC_PUBLICATION_PROFILE_DENIED,
   isAcademicPublicationGranted,
 } from '../common/capabilities/academic-publication.capabilities';
-import * as capabilities from '../common/capabilities/academic-publication.capabilities';
 import { admitAcademicOperation } from './academic-publication-actor.helper';
 import {
   FakeAcademicDb,
@@ -82,9 +81,20 @@ describe('FR-013 operation admission', () => {
         school_id: null,
       },
     ];
-    const spy = jest
-      .spyOn(capabilities, 'isAcademicPublicationGranted')
-      .mockReturnValue(true);
+    // OWNER-GRANT-001: the grant is a CURRENT teacher role grant in the store.
+    db.tables.access_grants = [
+      {
+        id: '88888888-8888-4888-8888-888888888881',
+        tenant_id: TENANT,
+        scope_kind: 'SCHOOL',
+        organization_id: SCHOOL,
+        principal_id: TEACHER,
+        role: 'teacher',
+        status: 'ACTIVE',
+        effective_from: new Date(Date.now() - 86_400_000),
+        effective_to: null,
+      },
+    ];
     const actor = await admitAcademicOperation(
       db.asPrisma(),
       req(),
@@ -97,6 +107,6 @@ describe('FR-013 operation admission', () => {
     });
     expect(Object.isFrozen(actor)).toBe(true);
     expect(Object.isFrozen(actor.roles)).toBe(true);
-    spy.mockRestore();
+    expect(actor.roles).toEqual(['teacher']);
   });
 });

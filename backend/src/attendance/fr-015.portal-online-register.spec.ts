@@ -9,7 +9,7 @@
 import { plainToInstance } from 'class-transformer';
 import { ErrorCode } from '../common/errors/error-codes';
 import { PrismaService } from '../prisma/prisma.service';
-import { resolveAuthorizedAttendanceClassOrganization } from './attendance-class-ownership.helper';
+import { resolveGrantedAttendanceCohort } from './attendance-grant-cohort.helper';
 import { assertCompleteMarks } from './attendance-configured-commit-roster.helper';
 import { AttendanceCorrectionService } from './attendance-correction.service';
 import { CorrectAttendanceMarkDto } from './dto/attendance-correction.dto';
@@ -28,9 +28,13 @@ import {
   sessionRow,
 } from './attendance-capture.spec-helper';
 
+jest.mock('./attendance-grant-cohort.helper', () => ({
+  ...jest.requireActual('./attendance-grant-cohort.helper'),
+  resolveGrantedAttendanceCohort: jest.fn(),
+}));
+// The legacy register path keeps its own class seam.
 jest.mock('./attendance-class-ownership.helper', () => ({
   ...jest.requireActual('./attendance-class-ownership.helper'),
-  resolveAuthorizedAttendanceClassOrganization: jest.fn(),
   resolveAttendanceClassOrganizationFromSnapshot: jest
     .fn()
     .mockResolvedValue('22222222-2222-4222-8222-222222222222'),
@@ -48,7 +52,7 @@ describe('FR-015 portal online register', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     (
-      resolveAuthorizedAttendanceClassOrganization as jest.Mock
+      resolveGrantedAttendanceCohort as jest.Mock
     ).mockResolvedValue(ORG);
   });
 

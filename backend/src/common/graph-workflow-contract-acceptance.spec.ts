@@ -9,7 +9,7 @@ import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { AttendancePolicyController } from '../attendance/attendance-policy.controller';
 import { AttendancePolicyService } from '../attendance/attendance-policy.service';
-import { RolesGuard } from '../auth/roles.guard';
+import { SchoolCapabilityGuard } from '../auth/role-grants/school-capability.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { WORKFLOW_TRANSITION_KEY } from './decorators/workflow-transition.decorator';
 import { ErrorCode } from './errors/error-codes';
@@ -73,7 +73,9 @@ async function appWith(
         return true;
       },
     })
-    .overrideGuard(RolesGuard)
+    // The controller's authority guard is the role-grant guard (OWNER-GRANT-001);
+    // this suite proves the workflow-transition guard, so authority is stubbed.
+    .overrideGuard(SchoolCapabilityGuard)
     .useValue({ canActivate: () => true })
     .compile();
   const app = moduleRef.createNestApplication();

@@ -16,11 +16,13 @@ import {
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
-import { RolesGuard } from '../auth/roles.guard';
-import { Roles } from '../auth/roles.decorator';
+import {
+  SchoolCapability,
+  SchoolCapabilityGuard,
+  type SchoolCapabilityRequest,
+} from '../auth/role-grants/school-capability.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { requestActorId, requestTenantId } from '../common/request-identity';
-import { ATTENDANCE_WRITE_ROLES } from './attendance-access';
 import { AttendanceCorrectionService } from './attendance-correction.service';
 import { CorrectAttendanceMarkDto } from './dto/attendance-correction.dto';
 import { ReleaseJourney } from '../common/guards/release-evidence-admission.helper';
@@ -33,12 +35,12 @@ import { JOURNEY_ATTENDANCE_001 } from '../common/guards/release-journey.registr
 @ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('attendance/commits')
 @ReleaseJourney(JOURNEY_ATTENDANCE_001)
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard, SchoolCapabilityGuard)
 export class AttendanceCorrectionController {
   constructor(private readonly corrections: AttendanceCorrectionService) {}
 
   @Post(':id/corrections')
-  @Roles(...ATTENDANCE_WRITE_ROLES)
+  @SchoolCapability('BP-ATTENDANCE-CORRECT-001')
   @ApiOperation({
     summary:
       'Append a reasoned correction of one committed mark (idempotent by intent_id; never overwrites)',
@@ -53,14 +55,14 @@ export class AttendanceCorrectionController {
       'ATTENDANCE_POLICY_NOT_CONFIGURED, ATTENDANCE_CORRECTION_WINDOW_CLOSED, ATTENDANCE_CORRECTION_CONFLICT, ATTENDANCE_STATUS_NOT_ENABLED or ATTENDANCE_INTENT_CONFLICT',
   })
   correct(
-    @Req() req: AuthenticatedRequest,
+    @Req() req: AuthenticatedRequest & SchoolCapabilityRequest,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: CorrectAttendanceMarkDto,
   ) {
     return this.corrections.correct(
       requestActorId(req),
       requestTenantId(req),
-      req.authorizedRoles ?? req.userRoles ?? [],
+      req.schoolCapabilityGrants ?? [],
       id,
       dto,
     );

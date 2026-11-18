@@ -1,0 +1,90 @@
+import { randomUUID } from 'node:crypto';
+import { ROLE_CAPABILITIES } from './first-school-role.catalogue';
+import { writeControlAudit } from '../../cohort-profiles/control-plane-audit.helper';
+import { liveOperatorGrants } from './role-grant.resolver';
+import { lockPlatformGrants, type PlatformGrantRoot, type PlatformGrantTx } from './platform-grant-revoke.helper';
+import { roleGrantDigest, sha256 } from './role-grant-rules.helper';
+import type { Prisma } from '@prisma/client';
+
+/**
+ * First platform operator bootstrap (OWNER-GRANT-001: "the platform operator
+ * role itself is never issued through the API ... it is a bootstrap fact").
+ * Neither OWNER-GRANT-001 nor OWNER-IDENTITY-001 names the ceremony, so this is
+ * the conservative interim (NEEDS OWNER): a local/ops CLI only, never an HTTP
+ * route. It writes ONE PLATFORM grant and its control-plane audit fact in one
+ * transaction under the platform-grant advisory lock, and refuses once any
+ * live platform operator exists. Granting a second operator, or replacing a
+ * revoked one while another is live, is not a bootstrap.
+ *
+ * `granted_by` is the reserved nil principal: no human grantor exists for the
+ * first operator, and access_grants refuses principal_id = granted_by.
+ */
+export const BOOTSTRAP_GRANTOR = '00000000-0000-0000-0000-000000000000';
+
+export type BootstrapTx = PlatformGrantTx & Pick<Prisma.TransactionClient, 'access_grants' | 'profiles'>;
+
+export type BootstrapOutcome =
+  | { ok: true; grantId: string; principalId: string }
+  | { ok: false; reason: 'LIVE_OPERATOR_EXISTS' | 'PRINCIPAL_NOT_FOUND' | 'INVALID_PRINCIPAL' };
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export async function bootstrapFirstPlatformOperator(
+  prisma: PlatformGrantRoot,
+  input: { principalId: string; reason: string; now?: Date; intentId?: string },
+): Promise<BootstrapOutcome> {
+  const now = input.now ?? new Date();
+  if (!UUID.test(input.principalId) || input.principalId === BOOTSTRAP_GRANTOR) {
+    return { ok: false, reason: 'INVALID_PRINCIPAL' };
+  }
+  const intentId = input.intentId ?? randomUUID();
+  return prisma.$transaction(async (raw) => {
+    const tx = raw as unknown as BootstrapTx;
+    await lockPlatformGrants(tx);
+    if ((await liveOperatorGrants(tx, now)).length > 0) {
+      return { ok: false, reason: 'LIVE_OPERATOR_EXISTS' } as const;
+    }
+    const principal = await tx.profiles.findUnique({
+      where: { id: input.principalId },
+      select: { id: true },
+    });
+    if (!principal) return { ok: false, reason: 'PRINCIPAL_NOT_FOUND' } as const;
+    const digest = roleGrantDigest('platform_grant.bootstrap', {
+      principal_id: input.principalId,
+      reason: input.reason,
+    });
+    const grant = await tx.access_grants.create({
+      data: {
+        tenant_id: null,
+        scope_kind: 'PLATFORM',
+        organization_id: null,
+        principal_id: input.principalId,
+        role: 'platform_operator',
+        operations: [...ROLE_CAPABILITIES.platform_operator],
+        purposes: [],
+        forbidden_purposes: [],
+        delegable: false,
+        mfa_condition: 'REQUIRED',
+        effective_from: now,
+        effective_to: null,
+        status: 'ACTIVE',
+        version: 1,
+        parent_grant_id: null,
+        granted_by: BOOTSTRAP_GRANTOR,
+        intent_id: intentId,
+        request_digest: digest,
+        grant_key: sha256(JSON.stringify(['platform', input.principalId, intentId])),
+      },
+      select: { id: true },
+    });
+    await writeControlAudit(tx, {
+      action: 'access.platform_grant.bootstrapped',
+      resource_type: 'access_grant',
+      resource_id: grant.id,
+      outcome_code: 'BOOTSTRAPPED',
+      actor_id: null,
+      details: { channel: 'local_cli', reason_digest: sha256(input.reason) },
+    });
+    return { ok: true, grantId: grant.id, principalId: input.principalId } as const;
+  });
+}

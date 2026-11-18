@@ -6,7 +6,7 @@
 // denominator as marked entries only.
 import { ErrorCode } from '../common/errors/error-codes';
 import { PrismaService } from '../prisma/prisma.service';
-import { resolveAuthorizedAttendanceClassOrganization } from './attendance-class-ownership.helper';
+import { resolveGrantedAttendanceCohort } from './attendance-grant-cohort.helper';
 import { computeWeeklySummary } from './attendance-weekly-summary.helper';
 import {
   ACTOR,
@@ -24,9 +24,9 @@ import {
   sessionRow,
 } from './attendance-capture.spec-helper';
 
-jest.mock('./attendance-class-ownership.helper', () => ({
-  ...jest.requireActual('./attendance-class-ownership.helper'),
-  resolveAuthorizedAttendanceClassOrganization: jest.fn(),
+jest.mock('./attendance-grant-cohort.helper', () => ({
+  ...jest.requireActual('./attendance-grant-cohort.helper'),
+  resolveGrantedAttendanceCohort: jest.fn(),
 }));
 jest.mock('../common/tenant-timezone.util', () => ({
   ...jest.requireActual('../common/tenant-timezone.util'),
@@ -39,7 +39,7 @@ describe('US-01.2 deliberate attendance capture', () => {
     jest.clearAllMocks();
     prisma = configuredPrismaMock();
     (
-      resolveAuthorizedAttendanceClassOrganization as jest.Mock
+      resolveGrantedAttendanceCohort as jest.Mock
     ).mockResolvedValue(ORG);
   });
 

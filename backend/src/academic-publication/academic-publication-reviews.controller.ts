@@ -16,13 +16,14 @@ import {
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
-import { Roles } from '../auth/roles.decorator';
-import { RolesGuard } from '../auth/roles.guard';
+import {
+  SchoolCapability,
+  SchoolCapabilityGuard,
+} from '../auth/role-grants/school-capability.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { ACADEMIC_PUBLICATION_OPERATIONS as OPS } from '../common/capabilities/academic-publication.capabilities';
 import { PrismaService } from '../prisma/prisma.service';
 import {
-  ACADEMIC_PUBLICATION_STAFF_ROLES,
   ACADEMIC_PUBLICATION_THROTTLES,
 } from './academic-publication-access';
 import {
@@ -43,8 +44,7 @@ import {
   description: 'ACADEMIC.CAPABILITY.NOT_GRANTED or not assigned',
 })
 @Controller('academic-publication/grades')
-@UseGuards(SupabaseGuard, RolesGuard)
-@Roles(...ACADEMIC_PUBLICATION_STAFF_ROLES)
+@UseGuards(SupabaseGuard, SchoolCapabilityGuard)
 export class AcademicPublicationReviewsController {
   constructor(
     private readonly prisma: PrismaService,
@@ -79,6 +79,7 @@ export class AcademicPublicationReviewsController {
   }
 
   @Post(':versionId/decision')
+  @SchoolCapability('BP-GRADE-APPROVE-001')
   @Throttle(ACADEMIC_PUBLICATION_THROTTLES.lifecycle)
   @ApiOperation({
     summary: 'Approve or reject one version (BP-GRADE-APPROVE-001)',

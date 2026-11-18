@@ -11,12 +11,12 @@ import { validate } from 'class-validator';
 import { AttendanceConfiguredSessionService } from './attendance-configured-session.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { ErrorCode } from '../common/errors/error-codes';
-import { resolveAuthorizedAttendanceClassOrganization } from './attendance-class-ownership.helper';
+import { resolveGrantedAttendanceCohort } from './attendance-grant-cohort.helper';
 import { OpenConfiguredSessionDto } from './dto/attendance-configured-session.dto';
 
-jest.mock('./attendance-class-ownership.helper', () => ({
-  ...jest.requireActual('./attendance-class-ownership.helper'),
-  resolveAuthorizedAttendanceClassOrganization: jest.fn(),
+jest.mock('./attendance-grant-cohort.helper', () => ({
+  ...jest.requireActual('./attendance-grant-cohort.helper'),
+  resolveGrantedAttendanceCohort: jest.fn(),
 }));
 
 const TENANT = '11111111-1111-4111-8111-111111111111';
@@ -92,7 +92,7 @@ describe('FR-017 opening a configured session selects exactly one aggregate', ()
       async (fn: (tx: typeof prisma) => unknown) => fn(prisma),
     );
     (
-      resolveAuthorizedAttendanceClassOrganization as jest.Mock
+      resolveGrantedAttendanceCohort as jest.Mock
     ).mockResolvedValue(ORG);
     prisma.attendance_policy_versions.findFirst.mockResolvedValue({
       id: POLICY,
@@ -241,7 +241,7 @@ describe('FR-017 opening a configured session selects exactly one aggregate', ()
     await expect(
       service.open(ACTOR, TENANT, [], openDto({ session_date: '2026-02-30' })),
     ).rejects.toMatchObject({ code: ErrorCode.ATTENDANCE_DATE_INVALID });
-    expect(resolveAuthorizedAttendanceClassOrganization).not.toHaveBeenCalled();
+    expect(resolveGrantedAttendanceCohort).not.toHaveBeenCalled();
   });
 
   it('accepts only a local calendar date, never a timestamp with a zone, and never shifts the day', async () => {
@@ -277,7 +277,7 @@ describe('FR-017 opening a configured session selects exactly one aggregate', ()
 
   it('refuses a teacher whose assignment was removed before any read or write', async () => {
     (
-      resolveAuthorizedAttendanceClassOrganization as jest.Mock
+      resolveGrantedAttendanceCohort as jest.Mock
     ).mockRejectedValueOnce(
       new ForbiddenException('Attendance class is outside your scope'),
     );

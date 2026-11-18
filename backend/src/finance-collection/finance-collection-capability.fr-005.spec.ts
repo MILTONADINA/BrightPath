@@ -25,6 +25,11 @@ function context(capability: string | undefined, roles: string[]) {
   return { reflector, ctx: ctx as never, req };
 }
 
+function emptyGrantStore() {
+  const none = { findMany: jest.fn(async () => []) };
+  return { access_grants: none, access_grant_revocations: none };
+}
+
 describe('FR-005 finance-collection capability denial', () => {
   it.each(FINANCE_COLLECTION_CAPABILITIES.map((c) => [c]))(
     'denies %s with no grant source, even for an admin role label',
@@ -32,7 +37,9 @@ describe('FR-005 finance-collection capability denial', () => {
       const { reflector, ctx } = context(capability, ['admin', 'finance']);
       const guard = new FinanceCollectionCapabilityGuard(
         reflector,
-        new FinanceCollectionCapabilityService(),
+        // A real grant store with no role grant (OWNER-GRANT-001): an admin
+        // label is not a grant, so nothing is held.
+        new FinanceCollectionCapabilityService(emptyGrantStore() as never),
       );
       await expect(guard.canActivate(ctx)).rejects.toBeInstanceOf(
         ForbiddenException,

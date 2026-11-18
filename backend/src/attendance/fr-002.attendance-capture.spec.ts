@@ -9,7 +9,7 @@ import { ErrorCode } from '../common/errors/error-codes';
 import { AuditService } from '../audit/audit.service';
 import { NotificationService } from '../notifications/notification.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { resolveAuthorizedAttendanceClassOrganization } from './attendance-class-ownership.helper';
+import { resolveGrantedAttendanceCohort } from './attendance-grant-cohort.helper';
 import { commitBulkAttendance } from './attendance-mark-transaction.helper';
 import { AttendanceMarkService } from './attendance-mark.service';
 import { createAttendanceMarkAuthorization } from './attendance-mark-authorization.helper';
@@ -36,9 +36,13 @@ import {
   sessionRow,
 } from './attendance-capture.spec-helper';
 
+jest.mock('./attendance-grant-cohort.helper', () => ({
+  ...jest.requireActual('./attendance-grant-cohort.helper'),
+  resolveGrantedAttendanceCohort: jest.fn(),
+}));
+// The legacy bulk mark path (AttendanceMarkService) keeps its own class seam.
 jest.mock('./attendance-class-ownership.helper', () => ({
   ...jest.requireActual('./attendance-class-ownership.helper'),
-  resolveAuthorizedAttendanceClassOrganization: jest.fn(),
   resolveAttendanceClassOrganizationFromSnapshot: jest
     .fn()
     .mockResolvedValue('22222222-2222-4222-8222-222222222222'),
@@ -57,7 +61,7 @@ describe('FR-002 attendance capture', () => {
     jest.clearAllMocks();
     prisma = configuredPrismaMock();
     (
-      resolveAuthorizedAttendanceClassOrganization as jest.Mock
+      resolveGrantedAttendanceCohort as jest.Mock
     ).mockResolvedValue(ORG);
   });
 

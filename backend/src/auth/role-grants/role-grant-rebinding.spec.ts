@@ -66,6 +66,81 @@ const REBOUND: Record<string, { adapter: string; modules: string[]; listA: strin
   },
 };
 
+/**
+ * BP-GRANT-REBIND-RATCHET: controllers that name a list A operation id and are
+ * STILL admitted by the user_roles label guard (RolesGuard). This allowlist may
+ * only shrink: rebinding a controller to the role-grant store removes it here,
+ * and a new label-gated list A controller fails the spec. Removed 2026-11-18
+ * (finance/attendance/grades rebind): attendance-configured-commit,
+ * attendance-configured-session, attendance-correction, attendance-policy,
+ * academic-publication-grades, academic-publication-publication,
+ * academic-publication-reviews (32 -> 25). Finance routes never used
+ * RolesGuard; their label/empty sources are pinned in GRANT_STORE_SOURCES.
+ */
+const LIST_A_LABEL_GATED_ALLOWLIST = [
+  'academic-publication/academic-publication-bulk.controller.ts',
+  'academic-versions/academic-assignment-version.controller.ts',
+  'academic-versions/academic-calendar-version.controller.ts',
+  'academic-versions/academic-cohort-version.controller.ts',
+  'academic/academic-assessment-assignments.controller.ts',
+  'academic/academic-assessment-policy.controller.ts',
+  'academic/academic-assessment-read.controller.ts',
+  'academic/academic-structure.controller.ts',
+  'audit/audit-search-snapshot.controller.ts',
+  'communication/sms/sms-budget.controller.ts',
+  'enrollments/enrollments-batch-withdraw.controller.ts',
+  'enrollments/enrolment-exit-correction.controller.ts',
+  'enrollments/enrolment-exit.controller.ts',
+  'enrolment-create/enrolment-create.controller.ts',
+  'enrolment-create/enrolment-policy.controller.ts',
+  'enrolment-create/enrolment-prerequisite.controller.ts',
+  'entitlements/entitlements-subscription.controller.ts',
+  'grades/grades-revision.controller.ts',
+  'identity/identity-account.controller.ts',
+  'identity/identity-invitations.controller.ts',
+  'onboarding/invitation-reissue.controller.ts',
+  'onboarding/invitation-revoke.controller.ts',
+  'reports/report-projection.controller.ts',
+  'tenancy-lifecycle/tenant-restriction.controller.ts',
+  'tenancy-lifecycle/tenant-subscription-terms.controller.ts',
+];
+
+/**
+ * BP-GRANT-REBIND-SOURCES: non-DenyAll grant sources of list A modules that
+ * now answer from the role-grant store. Each must import the grant-store
+ * helper and must not read a user_roles label or the deny-by-default lists.
+ */
+const GRANT_STORE_SOURCES: Record<string, { uses: RegExp; never: RegExp }> = {
+  'finance-collection/finance-collection-capability.service.ts': {
+    uses: /schoolCapabilityGrants\(/,
+    never: /return Promise\.resolve\(\[\]\)|\.user_roles\b/,
+  },
+  'finance-adjustments/finance-adjustments-admission.guard.ts': {
+    uses: /schoolCapabilityGrants\(/,
+    never: /\.user_roles\b|financeAdjustmentsCapabilitiesForRole/,
+  },
+  'academic-publication/academic-publication-actor.helper.ts': {
+    uses: /schoolCapabilityGrants\(/,
+    never: /isAcademicPublicationGranted|authorizedRoles|\.user_roles\b/,
+  },
+  'attendance/attendance-configured-session-read.helper.ts': {
+    uses: /resolveGrantedAttendanceCohort\(/,
+    never: /assertAttendanceClassReadable|authorizedRoles|userRoles/,
+  },
+  'attendance/attendance-configured-session.service.ts': {
+    uses: /resolveGrantedAttendanceCohort\(/,
+    never: /resolveAuthorizedAttendanceClassOrganization/,
+  },
+  'attendance/attendance-configured-commit.service.ts': {
+    uses: /resolveGrantedAttendanceCohort\(/,
+    never: /resolveAuthorizedAttendanceClassOrganization/,
+  },
+  'attendance/attendance-correction.service.ts': {
+    uses: /resolveGrantedAttendanceCohort\(/,
+    never: /resolveAuthorizedAttendanceClassOrganization/,
+  },
+};
+
 function sources(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
     const p = join(dir, e.name);
@@ -122,4 +197,25 @@ describe('OWNER-GRANT-001 DenyAll grant-source rebinding', () => {
       expect(uses.length).toBeGreaterThan(0);
     }
   });
+
+  it('BP-GRANT-REBIND-RATCHET: label-gated list A controllers only shrink', () => {
+    const catalogue = files.find((f) => f.rel === 'auth/role-grants/first-school-role.catalogue.ts')!.text;
+    const ids = [...catalogue.split('as const;')[0].matchAll(/'(BP-[A-Z-]+-001)'/g)].map((m) => m[1]);
+    expect(ids).toHaveLength(46);
+    const gated = files
+      .filter((f) => f.rel.endsWith('.controller.ts'))
+      .filter((f) => ids.some((id) => f.text.includes(id)) && /\bRolesGuard\b/.test(f.text))
+      .map((f) => f.rel)
+      .sort();
+    expect(gated).toEqual([...LIST_A_LABEL_GATED_ALLOWLIST].sort());
+  });
+
+  it.each(Object.entries(GRANT_STORE_SOURCES))(
+    'BP-GRANT-REBIND-SOURCES: %s answers from the role-grant store only',
+    (rel, rule) => {
+      const text = files.find((f) => f.rel === rel)?.text ?? '';
+      expect(text).toMatch(rule.uses);
+      expect(text).not.toMatch(rule.never);
+    },
+  );
 });

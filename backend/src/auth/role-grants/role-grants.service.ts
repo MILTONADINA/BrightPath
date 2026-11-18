@@ -4,6 +4,7 @@ import { ErrorCode } from '../../common/errors/error-codes';
 import type { AuthenticatedRequest } from '../authenticated-request.interface';
 import { issueRoleGrant, type RoleGrantRoot } from './role-grant-issue.helper';
 import { revokeRoleGrant } from './role-grant-revoke.helper';
+import { revokePlatformGrant, type PlatformGrantRoot } from './platform-grant-revoke.helper';
 import type { RoleGrantActor } from './role-grant-rules.helper';
 import type {
   RoleGrantIssueDto,
@@ -34,6 +35,14 @@ export class RoleGrantsService {
     dto: RoleGrantRevokeDto,
   ): Promise<RoleGrantViewDto> {
     return revokeRoleGrant(this.root(), actor, grantId, dto);
+  }
+
+  revokePlatform(
+    actor: RoleGrantActor,
+    grantId: string,
+    dto: RoleGrantRevokeDto,
+  ): Promise<RoleGrantViewDto> {
+    return revokePlatformGrant(this.prisma as unknown as PlatformGrantRoot, actor, grantId, dto);
   }
 }
 

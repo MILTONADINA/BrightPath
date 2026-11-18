@@ -17,13 +17,14 @@ import {
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
-import { Roles } from '../auth/roles.decorator';
-import { RolesGuard } from '../auth/roles.guard';
+import {
+  SchoolCapability,
+  SchoolCapabilityGuard,
+} from '../auth/role-grants/school-capability.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { ACADEMIC_PUBLICATION_OPERATIONS as OPS } from '../common/capabilities/academic-publication.capabilities';
 import { PrismaService } from '../prisma/prisma.service';
 import {
-  ACADEMIC_PUBLICATION_STAFF_ROLES,
   ACADEMIC_PUBLICATION_THROTTLES,
 } from './academic-publication-access';
 import {
@@ -43,8 +44,7 @@ import { AcademicPublicationSubmitGradesDto } from './dto/academic-publication-g
   description: 'ACADEMIC.CAPABILITY.NOT_GRANTED or not assigned',
 })
 @Controller('academic-publication/grades')
-@UseGuards(SupabaseGuard, RolesGuard)
-@Roles(...ACADEMIC_PUBLICATION_STAFF_ROLES)
+@UseGuards(SupabaseGuard, SchoolCapabilityGuard)
 export class AcademicPublicationGradesController {
   constructor(
     private readonly prisma: PrismaService,
@@ -53,6 +53,7 @@ export class AcademicPublicationGradesController {
   ) {}
 
   @Put('drafts/:assessmentId/:learnerId')
+  @SchoolCapability('BP-GRADE-DRAFT-001')
   @Throttle(ACADEMIC_PUBLICATION_THROTTLES.draft)
   @ApiOperation({
     summary: 'Save one grade draft as a new version (BP-GRADE-DRAFT-001)',
@@ -82,6 +83,7 @@ export class AcademicPublicationGradesController {
   }
 
   @Post('submissions')
+  @SchoolCapability('BP-GRADE-SUBMIT-001')
   @Throttle(ACADEMIC_PUBLICATION_THROTTLES.lifecycle)
   @ApiOperation({
     summary: 'Submit a complete cohort of drafts (BP-GRADE-SUBMIT-001)',

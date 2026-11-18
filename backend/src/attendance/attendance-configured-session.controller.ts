@@ -18,14 +18,13 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
-import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
-import { Roles } from '../auth/roles.decorator';
+import {
+  SchoolCapability,
+  SchoolCapabilityGuard,
+  type SchoolCapabilityRequest,
+} from '../auth/role-grants/school-capability.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { requestActorId, requestTenantId } from '../common/request-identity';
-import {
-  ATTENDANCE_STAFF_READ_ROLES,
-  ATTENDANCE_WRITE_ROLES,
-} from './attendance-access';
 import { attendanceReadAuthority } from './attendance-configured-session-read.helper';
 import { AttendanceConfiguredSessionService } from './attendance-configured-session.service';
 import {
@@ -50,12 +49,12 @@ import { JOURNEY_ATTENDANCE_001 } from '../common/guards/release-journey.registr
 @ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('attendance/configured-sessions')
 @ReleaseJourney(JOURNEY_ATTENDANCE_001)
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard, SchoolCapabilityGuard)
 export class AttendanceConfiguredSessionController {
   constructor(private readonly sessions: AttendanceConfiguredSessionService) {}
 
   @Post()
-  @Roles(...ATTENDANCE_WRITE_ROLES)
+  @SchoolCapability('BP-ATTENDANCE-SESSION-001')
   @ApiOperation({
     summary:
       'Open a configured session for a cohort and day (idempotent by intent_id)',
@@ -70,17 +69,17 @@ export class AttendanceConfiguredSessionController {
     description:
       'ATTENDANCE_POLICY_NOT_CONFIGURED, ATTENDANCE_SESSION_NOT_CONFIGURED or ATTENDANCE_INTENT_CONFLICT',
   })
-  open(@Req() req: RoleScopedRequest, @Body() dto: OpenConfiguredSessionDto) {
+  open(@Req() req: SchoolCapabilityRequest, @Body() dto: OpenConfiguredSessionDto) {
     return this.sessions.open(
       requestActorId(req),
       requestTenantId(req),
-      req.authorizedRoles ?? req.userRoles ?? [],
+      req.schoolCapabilityGrants ?? [],
       dto,
     );
   }
 
   @Get()
-  @Roles(...ATTENDANCE_STAFF_READ_ROLES)
+  @SchoolCapability('BP-ATTENDANCE-PROJECTION-001')
   @ApiOperation({
     summary: 'List configured sessions of one cohort (max 100 per page)',
   })
@@ -89,7 +88,7 @@ export class AttendanceConfiguredSessionController {
     type: ConfiguredSessionPageDto,
   })
   list(
-    @Req() req: RoleScopedRequest,
+    @Req() req: SchoolCapabilityRequest,
     @Query() query: ConfiguredSessionsQueryDto,
   ) {
     return this.sessions.list(
@@ -101,14 +100,14 @@ export class AttendanceConfiguredSessionController {
   }
 
   @Get(':id')
-  @Roles(...ATTENDANCE_STAFF_READ_ROLES)
+  @SchoolCapability('BP-ATTENDANCE-PROJECTION-001')
   @ApiOperation({ summary: 'Get one configured session aggregate' })
   @ApiOkResponse({
     description: 'Configured session',
     type: ConfiguredSessionViewDto,
   })
   @ApiResponse({ status: 404, description: 'ATTENDANCE_SESSION_NOT_FOUND' })
-  get(@Req() req: RoleScopedRequest, @Param('id', ParseUUIDPipe) id: string) {
+  get(@Req() req: SchoolCapabilityRequest, @Param('id', ParseUUIDPipe) id: string) {
     return this.sessions.get(
       requestActorId(req),
       requestTenantId(req),
@@ -118,7 +117,7 @@ export class AttendanceConfiguredSessionController {
   }
 
   @Get(':id/roster')
-  @Roles(...ATTENDANCE_STAFF_READ_ROLES)
+  @SchoolCapability('BP-ATTENDANCE-PROJECTION-001')
   @ApiOperation({
     summary:
       'List the session roster with each learner mark (max 100 per page)',
@@ -129,7 +128,7 @@ export class AttendanceConfiguredSessionController {
   })
   @ApiResponse({ status: 404, description: 'ATTENDANCE_SESSION_NOT_FOUND' })
   roster(
-    @Req() req: RoleScopedRequest,
+    @Req() req: SchoolCapabilityRequest,
     @Param('id', ParseUUIDPipe) id: string,
     @Query() query: ConfiguredRosterQueryDto,
   ) {

@@ -9,13 +9,13 @@ import { AttendanceConfiguredSessionService } from './attendance-configured-sess
 import { AttendanceConfiguredCommitService } from './attendance-configured-commit.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { ErrorCode } from '../common/errors/error-codes';
-import { resolveAuthorizedAttendanceClassOrganization } from './attendance-class-ownership.helper';
+import { resolveGrantedAttendanceCohort } from './attendance-grant-cohort.helper';
 import { CommitConfiguredSessionDto } from './dto/attendance-configured-commit.dto';
 import { OpenConfiguredSessionDto } from './dto/attendance-configured-session.dto';
 
-jest.mock('./attendance-class-ownership.helper', () => ({
-  ...jest.requireActual('./attendance-class-ownership.helper'),
-  resolveAuthorizedAttendanceClassOrganization: jest.fn(),
+jest.mock('./attendance-grant-cohort.helper', () => ({
+  ...jest.requireActual('./attendance-grant-cohort.helper'),
+  resolveGrantedAttendanceCohort: jest.fn(),
 }));
 
 const TENANT = '11111111-1111-4111-8111-111111111111';
@@ -163,7 +163,7 @@ describe('US-31.2 configured, distinct and complete before commit', () => {
       async (fn: (tx: typeof prisma) => unknown) => fn(prisma),
     );
     (
-      resolveAuthorizedAttendanceClassOrganization as jest.Mock
+      resolveGrantedAttendanceCohort as jest.Mock
     ).mockResolvedValue(ORG);
     const module: TestingModule = await Test.createTestingModule({
       providers: [

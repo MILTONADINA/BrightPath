@@ -1,11 +1,14 @@
 import { ForbiddenException } from '@nestjs/common';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
-import { requestRoleScope } from '../common/request-identity';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { resolveAttendanceScope } from './attendance-organization-scope.helper';
-import { assertAttendanceClassReadable } from './attendance-read-scope.helper';
+import {
+  grantSchools,
+  type SchoolCapabilityGrant,
+} from '../auth/role-grants/school-capability-grants.helper';
+import { resolveGrantedAttendanceCohort } from './attendance-grant-cohort.helper';
 import { pageOf, type CursorPage } from './attendance-page.helper';
 import { overlayCorrectedStatuses } from './attendance-roster-overlay.helper';
 import {
@@ -67,42 +70,33 @@ export async function attendanceSchoolScope(
   throw new ForbiddenException(SCHOOL_CONTEXT_MESSAGE);
 }
 
-/** The caller's roles and the school scope their route-authorizing rows cover. */
+/**
+ * OWNER-GRANT-001: the caller's current role grants for the route capability
+ * (SchoolCapabilityGuard, read from the grant store). No role label is read.
+ */
 export interface AttendanceReadAuthority {
-  roles: string[];
-  roleScope: ActorOrganizationScope;
+  grants: readonly SchoolCapabilityGrant[];
 }
 
 export function attendanceReadAuthority(req: {
-  authorizedRoles?: string[];
-  userRoles?: string[];
-  organizationScope?: ActorOrganizationScope;
+  schoolCapabilityGrants?: readonly SchoolCapabilityGrant[];
 }): AttendanceReadAuthority {
-  return {
-    roles: req.authorizedRoles ?? req.userRoles ?? [],
-    roleScope: requestRoleScope(req),
-  };
+  return { grants: req.schoolCapabilityGrants ?? [] };
 }
 
-/** A session in the caller's tenant AND school, readable for its cohort, or 404. */
+/** A session in the caller's tenant AND a granted school, readable for its cohort, or 404. */
 export async function readScopedSession(
   prisma: PrismaService,
   actorId: string,
   tenantId: string,
-  { roles, roleScope }: AttendanceReadAuthority,
+  { grants }: AttendanceReadAuthority,
   sessionId: string,
 ): Promise<ConfiguredSessionRow> {
-  const organizationId = await attendanceSchoolScope(
-    prisma,
-    actorId,
-    tenantId,
-    roleScope,
-  );
   const row = await prisma.attendance_sessions.findFirst({
     where: {
       id: sessionId,
       tenant_id: tenantId,
-      organization_id: organizationId,
+      organization_id: { in: grantSchools(grants) },
     },
     select: CONFIGURED_SESSION_SELECT,
   });
@@ -112,13 +106,16 @@ export async function readScopedSession(
       'Attendance session not found',
     );
   }
-  await assertAttendanceClassReadable(
+  const cohortSchool = await resolveGrantedAttendanceCohort(
     prisma,
-    tenantId,
     actorId,
+    tenantId,
     row.cohort_id,
-    roles,
+    grants,
   );
+  if (cohortSchool !== row.organization_id) {
+    throw new ForbiddenException('Attendance class is outside your scope');
+  }
   return row;
 }
 
@@ -126,21 +123,15 @@ export async function listConfiguredSessions(
   prisma: PrismaService,
   actorId: string,
   tenantId: string,
-  { roles, roleScope }: AttendanceReadAuthority,
+  { grants }: AttendanceReadAuthority,
   query: ConfiguredSessionsQueryDto,
 ): Promise<CursorPage<ConfiguredSessionView>> {
-  const organizationId = await attendanceSchoolScope(
+  const organizationId = await resolveGrantedAttendanceCohort(
     prisma,
     actorId,
     tenantId,
-    roleScope,
-  );
-  await assertAttendanceClassReadable(
-    prisma,
-    tenantId,
-    actorId,
     query.cohort_id,
-    roles,
+    grants,
   );
   const limit = query.limit ?? 20;
   const rows = await prisma.attendance_sessions.findMany({
@@ -162,7 +153,7 @@ export async function listSessionRoster(
   prisma: PrismaService,
   actorId: string,
   tenantId: string,
-  { roles, roleScope }: AttendanceReadAuthority,
+  authority: AttendanceReadAuthority,
   sessionId: string,
   query: ConfiguredRosterQueryDto,
 ): Promise<CursorPage<{ learner_id: string; status: string }>> {
@@ -170,7 +161,7 @@ export async function listSessionRoster(
     prisma,
     actorId,
     tenantId,
-    { roles, roleScope },
+    authority,
     sessionId,
   );
   const limit = query.limit ?? 50;

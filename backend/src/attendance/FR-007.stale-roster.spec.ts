@@ -15,14 +15,14 @@ import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { NotificationService } from '../notifications/notification.service';
 import { ErrorCode } from '../common/errors/error-codes';
-import { resolveAuthorizedAttendanceClassOrganization } from './attendance-class-ownership.helper';
+import { resolveGrantedAttendanceCohort } from './attendance-grant-cohort.helper';
 import { createAttendanceMarkAuthorization } from './attendance-mark-authorization.helper';
 import { isAttendanceBulkMarkingApproved } from './attendance-bulk-policy.helper';
 import { CommitConfiguredSessionDto } from './dto/attendance-configured-commit.dto';
 
-jest.mock('./attendance-class-ownership.helper', () => ({
-  ...jest.requireActual('./attendance-class-ownership.helper'),
-  resolveAuthorizedAttendanceClassOrganization: jest.fn(),
+jest.mock('./attendance-grant-cohort.helper', () => ({
+  ...jest.requireActual('./attendance-grant-cohort.helper'),
+  resolveGrantedAttendanceCohort: jest.fn(),
 }));
 
 const TENANT = '11111111-1111-4111-8111-111111111111';
@@ -111,7 +111,7 @@ describe('FR-007 stale roster submissions never overwrite a commit', () => {
       async (fn: (client: typeof tx) => unknown) => fn(tx),
     );
     (
-      resolveAuthorizedAttendanceClassOrganization as jest.Mock
+      resolveGrantedAttendanceCohort as jest.Mock
     ).mockResolvedValue(ORG);
     prisma.attendance_sessions.findFirst.mockResolvedValue(sessionRow());
     prisma.attendance_commits.findFirst.mockResolvedValue(null);

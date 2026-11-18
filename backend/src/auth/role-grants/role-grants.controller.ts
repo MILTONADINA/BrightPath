@@ -45,4 +45,18 @@ export class RoleGrantsController {
   ): Promise<RoleGrantViewDto> {
     return this.grants.revoke(roleGrantActorOf(req), id, dto);
   }
+
+  @Post('platform/:id/revocations')
+  @Throttle(GRANT_WRITE_LIMIT)
+  @ApiOperation({ summary: 'BP-GRANT-REVOKE-001: revoke one PLATFORM (platform operator) grant (a new fact; history kept)' })
+  @ApiResponse({ status: 201, type: RoleGrantViewDto, description: 'The revoked grant (or the first outcome of a retried intent)' })
+  @ApiResponse({ status: 404, description: 'Not found, or the caller is not a live platform operator' })
+  @ApiResponse({ status: 409, description: 'Already revoked, last live platform operator, or intent reuse' })
+  revokePlatform(
+    @Req() req: AuthenticatedRequest,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body() dto: RoleGrantRevokeDto,
+  ): Promise<RoleGrantViewDto> {
+    return this.grants.revokePlatform(roleGrantActorOf(req), id, dto);
+  }
 }

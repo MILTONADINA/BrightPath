@@ -16,12 +16,13 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
-import { Roles } from '../auth/roles.decorator';
-import { RolesGuard } from '../auth/roles.guard';
+import {
+  SchoolCapability,
+  SchoolCapabilityGuard,
+} from '../auth/role-grants/school-capability.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { ACADEMIC_PUBLICATION_OPERATIONS as OPS } from '../common/capabilities/academic-publication.capabilities';
 import { PrismaService } from '../prisma/prisma.service';
-import { ACADEMIC_PUBLICATION_STAFF_ROLES } from './academic-publication-access';
 import {
   admitAcademicOperation,
   type AcademicPublicationRequest,
@@ -43,8 +44,7 @@ import {
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'ACADEMIC.CAPABILITY.NOT_GRANTED' })
 @Controller('academic-publication/grades')
-@UseGuards(SupabaseGuard, RolesGuard)
-@Roles(...ACADEMIC_PUBLICATION_STAFF_ROLES)
+@UseGuards(SupabaseGuard, SchoolCapabilityGuard)
 export class AcademicPublicationReadsController {
   constructor(
     private readonly prisma: PrismaService,
@@ -53,6 +53,7 @@ export class AcademicPublicationReadsController {
   ) {}
 
   @Get('review-queue')
+  @SchoolCapability('BP-GRADE-APPROVE-001')
   @ApiOperation({
     summary:
       'Grade versions routed to reviewers for one assessment (staff only; no drafts, no rank fields)',

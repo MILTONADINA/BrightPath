@@ -69,6 +69,10 @@ function table(rows: Row[], uniques: string[][]) {
       const hit = rows.find((r) => matches(r, a.where));
       return hit ? project(hit, a.select) : null;
     }),
+    findUnique: jest.fn(async (a: { where?: Where; select?: Record<string, boolean> }) => {
+      const hit = rows.find((r) => matches(r, a.where));
+      return hit ? project(hit, a.select) : null;
+    }),
     count: jest.fn(async (a: { where?: Where }) => rows.filter((r) => matches(r, a.where)).length),
     create: jest.fn(async (a: { data: Row; select?: Record<string, boolean> }) => {
       const row: Row = { id: randomUUID(), created_at: new Date(), ...a.data };
@@ -92,6 +96,8 @@ export function grantStoreFake() {
     access_grants: table([], [['tenant_id', 'intent_id']]),
     access_grant_revocations: table([], [['grant_id'], ['tenant_id', 'intent_id']]),
     access_grant_events: table([], [['tenant_id', 'intent_id']]),
+    platform_grant_revocations: table([], [['grant_id'], ['intent_id']]),
+    control_plane_audit_facts: table([], []),
     audit_logs: table([], []),
     organizations: table(organizations, []),
     profiles: table(

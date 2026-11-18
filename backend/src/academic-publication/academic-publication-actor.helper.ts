@@ -3,16 +3,17 @@ import type { AuthenticatedRequest } from '../auth/authenticated-request.interfa
 import { resolveAttendanceScope } from '../attendance/attendance-organization-scope.helper';
 import { DomainException, ErrorCode } from '../common/errors';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
-import {
-  requestActorId,
-  requestRoleScope,
-  requestTenantId,
-} from '../common/request-identity';
+import { requestActorId, requestTenantId } from '../common/request-identity';
 import {
   ACADEMIC_PUBLICATION_PROFILE_DENIED,
-  isAcademicPublicationGranted,
   type AcademicPublicationOperation,
 } from '../common/capabilities/academic-publication.capabilities';
+import { ACADEMIC_PUBLICATION_LIST_A } from '../auth/role-grants/role-grant-module-adapters';
+import {
+  grantSchools,
+  grantsAt,
+  schoolCapabilityGrants,
+} from '../auth/role-grants/school-capability-grants.helper';
 import { PrismaService } from '../prisma/prisma.service';
 
 /**
@@ -36,8 +37,10 @@ export type AcademicPublicationRequest = AuthenticatedRequest & {
 /**
  * Admit one operation for one request, before any domain read:
  *  1. profile-denied operations answer RELEASE.OPERATION.DISABLED (O-53-4);
- *  2. the caller's school is resolved from the profile and role rows;
- *  3. the operation must be granted to a role the caller holds (deny-by-default).
+ *  2. OWNER-GRANT-001: the operation's list A capability must be held through
+ *     a CURRENT role grant (grant store only; no user_roles label is read);
+ *  3. the caller's school is resolved from the profile among the granted
+ *     schools only, and `roles` are the grant roles held at that school.
  */
 export async function admitAcademicOperation(
   prisma: PrismaService,
@@ -52,22 +55,28 @@ export async function admitAcademicOperation(
   }
   const actorId = requestActorId(req);
   const tenantId = requestTenantId(req);
+  const capability = ACADEMIC_PUBLICATION_LIST_A[operation];
+  const grants = capability
+    ? await schoolCapabilityGrants(prisma, {
+        tenantId,
+        principalId: actorId,
+        capabilities: [capability],
+      })
+    : [];
+  if (grants.length === 0) throw notGranted();
   const scope = await resolveAttendanceScope(
     prisma,
     actorId,
     'A tenant is required for academic publication',
-    requestRoleScope(req),
+    { tenantWide: false, organizationIds: grantSchools(grants) },
   );
   if (scope.tenantId !== tenantId) {
     throw new ForbiddenException('Tenant context mismatch');
   }
-  const roles = Object.freeze([...(req.authorizedRoles ?? [])]);
-  if (!isAcademicPublicationGranted(operation, roles)) {
-    throw new DomainException(
-      ErrorCode.ACADEMIC_CAPABILITY_NOT_GRANTED,
-      'You are not authorized for this operation',
-    );
-  }
+  const roles = Object.freeze([
+    ...new Set(grantsAt(grants, scope.organizationId).map((g) => g.role)),
+  ]);
+  if (roles.length === 0) throw notGranted();
   return Object.freeze({
     actorId,
     tenantId,
@@ -75,4 +84,11 @@ export async function admitAcademicOperation(
     roles,
     operation,
   });
+}
+
+function notGranted(): DomainException {
+  return new DomainException(
+    ErrorCode.ACADEMIC_CAPABILITY_NOT_GRANTED,
+    'You are not authorized for this operation',
+  );
 }

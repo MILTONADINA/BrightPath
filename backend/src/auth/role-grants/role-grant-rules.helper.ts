@@ -167,8 +167,8 @@ export function toRoleGrantView(
 ): RoleGrantViewDto {
   return {
     id: row.id,
-    tenant_id: row.tenant_id as string,
-    organization_id: row.organization_id as string,
+    tenant_id: row.tenant_id,
+    organization_id: row.organization_id,
     principal_id: row.principal_id,
     role: row.role as FirstSchoolRole,
     granted_by: row.granted_by,

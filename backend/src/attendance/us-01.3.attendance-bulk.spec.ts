@@ -7,7 +7,7 @@ import { ErrorCode } from '../common/errors/error-codes';
 import type { AuditService } from '../audit/audit.service';
 import type { NotificationService } from '../notifications/notification.service';
 import type { PrismaService } from '../prisma/prisma.service';
-import { resolveAuthorizedAttendanceClassOrganization } from './attendance-class-ownership.helper';
+import { resolveGrantedAttendanceCohort } from './attendance-grant-cohort.helper';
 import { createAttendanceMarkAuthorization } from './attendance-mark-authorization.helper';
 import { AttendanceMarkService } from './attendance-mark.service';
 import {
@@ -23,9 +23,9 @@ import {
   sessionRow,
 } from './attendance-capture.spec-helper';
 
-jest.mock('./attendance-class-ownership.helper', () => ({
-  ...jest.requireActual('./attendance-class-ownership.helper'),
-  resolveAuthorizedAttendanceClassOrganization: jest.fn(),
+jest.mock('./attendance-grant-cohort.helper', () => ({
+  ...jest.requireActual('./attendance-grant-cohort.helper'),
+  resolveGrantedAttendanceCohort: jest.fn(),
 }));
 
 describe('US-01.3 approved-only bulk attendance', () => {
@@ -34,7 +34,7 @@ describe('US-01.3 approved-only bulk attendance', () => {
     jest.clearAllMocks();
     prisma = configuredPrismaMock();
     (
-      resolveAuthorizedAttendanceClassOrganization as jest.Mock
+      resolveGrantedAttendanceCohort as jest.Mock
     ).mockResolvedValue(ORG);
   });
 

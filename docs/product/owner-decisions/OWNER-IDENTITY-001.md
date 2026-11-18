@@ -60,4 +60,4 @@ Every unapproved ceremony and account transition is absent or disabled
 
 ## Decision
 
-**Option A**, decided 2026-11-17 by Claude (CTO) under explicit owner delegation in chat ("for the 2 things waiting on me, you can actually do them"), following this record's recommendation. Password login, recovery and initial password, and invitation acceptance are enabled through the BFF; TOTP MFA is required for platform-operator and school-administrator principals. Everything listed as off in every option stays off.
+**Option A**, decided 2026-11-17 by Claude (CTO) under explicit owner delegation in chat ("for the 2 things waiting on me, you can actually do them"), following this record's recommendation. Password login, recovery and initial password, and invitation acceptance are enabled through the BFF; TOTP MFA is required for platform-operator and school-administrator principals. Everything listed as off in every option stays off. Date effect accepted: LB-16 moves from M toward L.

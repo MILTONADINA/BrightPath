@@ -112,8 +112,12 @@ describe('FR-014 atomic school leaf/profile create', () => {
     const db = makeCreateDb();
     const created = await new SchoolCreateService(db.prisma).create(TENANT, ACTOR, ownerScope, dto());
     const [leaf] = leaves(db.orgs);
-    expect(leaf).toMatchObject({ tenant_id: TENANT, parent_organization_id: ROOT, type: 'primary' });
-    expect(db.schools).toEqual([expect.objectContaining({ organization_id: leaf.id, tenant_id: TENANT })]);
+    // ADR-006 / feature 62 SC-003: the leaf's authorization type is school; the
+    // school level lives on the profile.
+    expect(leaf).toMatchObject({ tenant_id: TENANT, parent_organization_id: ROOT, type: 'school' });
+    expect(db.schools).toEqual([
+      expect.objectContaining({ organization_id: leaf.id, tenant_id: TENANT, type: 'primary' }),
+    ]);
     expect(created).toMatchObject({ organization_id: leaf.id, school_id: db.schools[0].id, group_root_id: ROOT });
     expect(db.audits[0]).toMatchObject({ action: 'SCHOOL_CREATE', tenant_id: TENANT, resource_id: leaf.id });
   });

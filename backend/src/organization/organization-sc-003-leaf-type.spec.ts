@@ -3,7 +3,8 @@ import { join } from 'path';
 
 /**
  * SC-003: a second authorization leaf type cannot be stored. The check is
- * NOT VALID so rows already in organizations are not rewritten.
+ * Existing non-group rows are normalized to school (their level is copied to
+ * the schools profile first), then the check is validated for every row.
  */
 describe('SC-003 organization leaf type constraint', () => {
   const sql = readFileSync(
@@ -18,6 +19,8 @@ describe('SC-003 organization leaf type constraint', () => {
     expect(sql).toMatch(
       /ADD CONSTRAINT organizations_authorization_type_chk\s+CHECK \(type IN \('school', 'group'\)\) NOT VALID/,
     );
-    expect(sql).not.toMatch(/VALIDATE CONSTRAINT/);
+    expect(sql).toMatch(/UPDATE organizations SET type = 'school' WHERE type NOT IN \('school', 'group'\)/);
+    expect(sql).toMatch(/UPDATE schools s\s+SET type = o\.type/);
+    expect(sql).toMatch(/VALIDATE CONSTRAINT organizations_authorization_type_chk/);
   });
 });

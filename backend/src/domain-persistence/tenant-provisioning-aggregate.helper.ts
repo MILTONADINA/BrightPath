@@ -2,6 +2,7 @@ import type { Prisma } from '@prisma/client';
 import { APP_ROLES } from '../auth/app-roles';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
+import { INSTITUTION_LEAF_TYPE } from '../organization/organization-institutions-taxonomy.constants';
 import type { DomainPersistenceProvisionTenantDto } from './dto/domain-persistence-provision.dto';
 
 export interface ProvisioningAggregateInput {
@@ -81,14 +82,21 @@ export async function writeProvisioningAggregate(
     data: {
       tenant_id: tenant.id,
       name,
-      type: input.dto.institution_type,
+      // ADR-006 / feature 62 SC-003: authorization type is the leaf marker;
+      // the institution level is kept on the schools profile.
+      type: INSTITUTION_LEAF_TYPE,
       parent_organization_id: null,
       is_active: true,
     },
     select: { id: true },
   });
   await tx.schools.create({
-    data: { tenant_id: tenant.id, organization_id: organization.id, name },
+    data: {
+      tenant_id: tenant.id,
+      organization_id: organization.id,
+      name,
+      type: input.dto.institution_type,
+    },
   });
   const principal = {
     tenant_id: tenant.id,

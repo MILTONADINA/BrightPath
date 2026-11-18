@@ -5,6 +5,7 @@ import {
   type ActorOrganizationScope,
   assertScopeCoversOrganization,
 } from '../common/organization-scope.helper';
+import { INSTITUTION_LEAF_TYPE } from '../organization/organization-institutions-taxonomy.constants';
 import type { TenancyLifecycleSchoolCreateResponseDto } from './dto/school-create.dto';
 import { GROUP_ROOT_TYPE, loadTenantNode, type TopologyNode } from './school-move.helper';
 
@@ -66,7 +67,7 @@ export async function insertLeafProfilePair(
       tenant_id: input.tenantId,
       parent_organization_id: input.groupRootId,
       name: input.displayName,
-      type: input.schoolType,
+      type: INSTITUTION_LEAF_TYPE,
       is_active: true,
       created_at: now,
       updated_at: now,

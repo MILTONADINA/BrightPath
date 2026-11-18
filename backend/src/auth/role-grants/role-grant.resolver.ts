@@ -1,0 +1,171 @@
+import { Injectable } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
+import { PrismaService } from '../../prisma/prisma.service';
+import {
+  type FirstSchoolRole,
+  rolesHolding,
+} from './first-school-role.catalogue';
+
+/**
+ * The ONE answer to "does principal P hold capability C in tenant T, school S,
+ * now" (OWNER-GRANT-001). It reads only the grant store: a current role grant
+ * (effective_from <= now < effective_to, no revocation fact) whose role's
+ * closed catalogue entry contains C. Revoked, expired, not-yet-effective,
+ * other-tenant and sibling-school grants answer no. Every query carries the
+ * explicit tenant and leaf-school predicates: backend Prisma is service_role
+ * and bypasses RLS. Nothing is cached, so a revocation is seen at the next
+ * protected boundary (BP-REVOCATION-001).
+ */
+export type RoleGrantClient = Pick<
+  Prisma.TransactionClient,
+  'access_grants' | 'access_grant_revocations'
+>;
+
+export interface RoleGrantRow {
+  id: string;
+  tenant_id: string | null;
+  organization_id: string | null;
+  principal_id: string;
+  role: string | null;
+  granted_by: string;
+  effective_from: Date;
+  effective_to: Date | null;
+}
+
+const LIVE_ROLE_GRANT_MAX = 200;
+
+const ROW_SELECT = {
+  id: true,
+  tenant_id: true,
+  organization_id: true,
+  principal_id: true,
+  role: true,
+  granted_by: true,
+  effective_from: true,
+  effective_to: true,
+} as const;
+
+function currentWindow(now: Date, includeScheduled = false) {
+  return {
+    ...(includeScheduled ? {} : { effective_from: { lte: now } }),
+    OR: [{ effective_to: null }, { effective_to: { gt: now } }],
+  };
+}
+
+async function withoutRevoked(
+  client: RoleGrantClient,
+  rows: RoleGrantRow[],
+  tenantId: string | null,
+): Promise<RoleGrantRow[]> {
+  if (rows.length === 0) return rows;
+  const revoked = await client.access_grant_revocations.findMany({
+    where: {
+      ...(tenantId ? { tenant_id: tenantId } : {}),
+      grant_id: { in: rows.map((r) => r.id) },
+    },
+    select: { grant_id: true },
+    take: LIVE_ROLE_GRANT_MAX,
+  });
+  const gone = new Set(revoked.map((r) => r.grant_id));
+  return rows.filter((r) => !gone.has(r.id));
+}
+
+/**
+ * Current SCHOOL role grants at exactly one tenant + leaf school.
+ * `includeScheduled` also returns not-yet-effective grants (used only by the
+ * duplicate and duty-conflict refusals, never to authorize).
+ */
+export async function liveSchoolRoleGrants(
+  client: RoleGrantClient,
+  input: {
+    tenantId: string;
+    organizationId: string;
+    roles: readonly FirstSchoolRole[];
+    principalId?: string;
+    now: Date;
+    includeScheduled?: boolean;
+  },
+): Promise<RoleGrantRow[]> {
+  if (!input.tenantId || !input.organizationId || input.roles.length === 0) {
+    return [];
+  }
+  const rows = (await client.access_grants.findMany({
+    where: {
+      tenant_id: input.tenantId,
+      organization_id: input.organizationId,
+      scope_kind: 'SCHOOL',
+      role: { in: [...input.roles] },
+      ...(input.principalId ? { principal_id: input.principalId } : {}),
+      ...currentWindow(input.now, input.includeScheduled),
+    },
+    select: ROW_SELECT,
+    orderBy: { id: 'asc' },
+    take: LIVE_ROLE_GRANT_MAX,
+  })) as RoleGrantRow[];
+  return withoutRevoked(client, rows, input.tenantId);
+}
+
+/** Current PLATFORM (control-plane) grants of one principal. */
+export async function livePlatformRoleGrants(
+  client: RoleGrantClient,
+  input: { principalId: string; now: Date },
+): Promise<RoleGrantRow[]> {
+  if (!input.principalId) return [];
+  const rows = (await client.access_grants.findMany({
+    where: {
+      tenant_id: null,
+      organization_id: null,
+      scope_kind: 'PLATFORM',
+      role: 'platform_operator',
+      principal_id: input.principalId,
+      ...currentWindow(input.now),
+    },
+    select: ROW_SELECT,
+    orderBy: { id: 'asc' },
+    take: LIVE_ROLE_GRANT_MAX,
+  })) as RoleGrantRow[];
+  return withoutRevoked(client, rows, null);
+}
+
+export interface SchoolScope {
+  tenantId: string;
+  organizationId: string;
+}
+
+@Injectable()
+export class RoleGrantResolver {
+  constructor(private readonly prisma: PrismaService) {}
+
+  /** P holds C at tenant T, leaf school S, at `now`. */
+  async holdsInSchool(
+    principalId: string,
+    capability: string,
+    scope: SchoolScope,
+    now: Date = new Date(),
+    client: RoleGrantClient = this.prisma,
+  ): Promise<boolean> {
+    const roles = rolesHolding(capability).filter(
+      (r) => r !== 'platform_operator',
+    );
+    if (!principalId || roles.length === 0) return false;
+    const rows = await liveSchoolRoleGrants(client, {
+      ...scope,
+      roles,
+      principalId,
+      now,
+    });
+    return rows.length > 0;
+  }
+
+  /** P holds platform-operator capability C at `now` (no tenant content). */
+  async holdsOnPlatform(
+    principalId: string,
+    capability: string,
+    now: Date = new Date(),
+    client: RoleGrantClient = this.prisma,
+  ): Promise<boolean> {
+    if (!rolesHolding(capability).includes('platform_operator')) return false;
+    const rows = await livePlatformRoleGrants(client, { principalId, now });
+    return rows.length > 0;
+  }
+}

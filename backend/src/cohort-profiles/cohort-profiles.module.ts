@@ -6,10 +6,9 @@ import {
   RELEASE_TRUST_REGISTRY,
 } from '../common/release-trust-registry';
 import { CohortProfilesAccessService } from './cohort-profiles-access.service';
-import {
-  COHORT_PROFILE_CAPABILITY_GRANTS,
-  DenyAllCohortProfilesCapabilityGrants,
-} from './cohort-profiles-capability.port';
+import { COHORT_PROFILE_CAPABILITY_GRANTS } from './cohort-profiles-capability.port';
+import { RoleGrantsModule } from '../auth/role-grants/role-grants.module';
+import { RoleGrantCohortProfilesGrants } from '../auth/role-grants/role-grant-module-adapters';
 import { OpsSignalEmitterService } from './ops-signal-emitter.service';
 import { OpsSignalsController } from './ops-signals.controller';
 import { OpsSignalsService } from './ops-signals.service';
@@ -31,11 +30,13 @@ import { RELEASE_PROVENANCE_VERIFIER } from './release-provenance.port';
 
 /**
  * Feature 08: cohort-profile evidence, operational signals and release trust.
- * Capability grants are deny-all (OWNER-GRANT-001), the key registry is the
+ * Capability grants come from the OWNER-GRANT-001 role-grant store (only
+ * ops.signal.read is in list A; every other capability denies), the key registry is the
  * pinned empty one (TRUST-R1/R2 unsigned) and provenance is unverified, so
  * every effect stays refused until owner acts replace those providers.
  */
 @Module({
+  imports: [RoleGrantsModule],
   controllers: [
     ProfileClaimsController,
     ProfileEvidenceController,
@@ -62,8 +63,10 @@ import { RELEASE_PROVENANCE_VERIFIER } from './release-provenance.port';
       useExisting: ReleaseOperationAdmissionGuard,
     },
     {
+      // OWNER-GRANT-001: list A row 46 (ops.signal.read) resolves from the
+      // role-grant store; every other capability here stays denied.
       provide: COHORT_PROFILE_CAPABILITY_GRANTS,
-      useClass: DenyAllCohortProfilesCapabilityGrants,
+      useExisting: RoleGrantCohortProfilesGrants,
     },
     {
       provide: RELEASE_TRUST_REGISTRY,

@@ -21,6 +21,9 @@ import {
 } from './identity-invitation-gates.guard';
 import { LearnerRelationshipsController } from './learner-relationships.controller';
 import { LearnerRelationshipsService } from './learner-relationships.service';
+import { PrismaService } from '../prisma/prisma.service';
+import { INVITATION_POLICY_PORTS } from './identity-invitation.ports';
+import { roleGrantInvitationPorts } from '../auth/role-grants/role-grant-invitation.ports';
 
 /**
  * Feature 21: identity, principal binding, invitations and learner
@@ -47,6 +50,13 @@ import { LearnerRelationshipsService } from './learner-relationships.service';
     ContactChangeOperatorGate,
     // Production binds the unconfigured ports: no live provider or keys.
     { provide: CONTACT_CHANGE_PORTS, useValue: UNCONFIGURED_CONTACT_CHANGE_PORTS },
+    // OWNER-GRANT-001: ceiling and acceptance grant from the role-grant store;
+    // delivery stays unconfigured (no provider adapter).
+    {
+      provide: INVITATION_POLICY_PORTS,
+      useFactory: (prisma: PrismaService) => roleGrantInvitationPorts(prisma),
+      inject: [PrismaService],
+    },
   ],
 })
 export class IdentityModule {}

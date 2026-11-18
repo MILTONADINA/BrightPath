@@ -171,31 +171,6 @@
       "reason": "Feature 37 FR-011: versioned rule/source catalogue of report projection definitions (projection, version, rule_version, effective_from); definitions only, never tenant data; written only through service_role migrations/backend."
     },
     {
-      "table": "release_admission_receipts",
-      "class": "PLATFORM_CONTROL_PLANE",
-      "reason": "Feature 39 release-control receipts (admission/activation/rollback/disable audit); platform-operator only, no tenant data, minimised ids and typed reasons."
-    },
-    {
-      "table": "release_control_state",
-      "class": "PLATFORM_CONTROL_PLANE",
-      "reason": "Feature 39 singleton monotonic release state (active generation, emergency disable); platform-operator only."
-    },
-    {
-      "table": "release_operation_catalogue",
-      "class": "PLATFORM_CONTROL_PLANE",
-      "reason": "Feature 39 closed operation catalogue; one row per catalogue_operation_id of the release artifact, platform-wide."
-    },
-    {
-      "table": "release_profile_manifests",
-      "class": "PLATFORM_CONTROL_PLANE",
-      "reason": "Feature 39 admitted release/profile manifests (minimised metadata, no body); platform-operator only."
-    },
-    {
-      "table": "release_tcb_components",
-      "class": "PLATFORM_CONTROL_PLANE",
-      "reason": "Feature 39 content-addressed trusted-computing-base components admitted by the boot policy; platform-wide."
-    },
-    {
       "table": "redirect_allowlist",
       "class": "PLATFORM_CONTROL_PLANE",
       "reason": "Feature 79 CONTROL_PLANE (STRUCT-CLOSED-CLASS): exact redirect/return-target origins and paths per surface; operator-managed with two-person review, no tenant route."
@@ -217,6 +192,7 @@
     },
     {
       "table": "sanitizer_policies",
+      "class": "PLATFORM_CONTROL_PLANE",
       "reason": "Feature 79 CONTROL_PLANE (STRUCT-CLOSED-CLASS): versioned rich-text sanitiser allowlists; operator-managed with two-person review, no tenant route."
     },
     {
@@ -310,29 +286,229 @@
       "reason": "Passkey ceremony challenges keyed by user_id with short expiry."
     },
     {
-      "table": "encryption_key_versions",
+      "table": "audit_integrity_leases",
       "class": "PLATFORM_CONTROL_PLANE",
-      "reason": "Feature 80 key version metadata by purpose (key id, state, 12-hex fingerprint); no material; platform-operator capability only."
+      "reason": "Feature 78 single platform job lease (lease_key CHECK = audit-integrity, holder, expiry); no tenant data; backend service_role only, deny-direct, anon/authenticated revoked (20261110124539 header)."
     },
     {
-      "table": "key_rotation_requests",
-      "class": "PLATFORM_CONTROL_PLANE",
-      "reason": "Feature 80 two-person key rotation requests; platform-operator capability only."
+      "table": "auth_abuse_budgets",
+      "class": "IDENTITY_CONTROL_PLANE",
+      "reason": "Feature 05 pre-principal abuse budget counters keyed by an opaque budget digest and window; no tenant is resolved before authentication; NestJS service_role only, deny-direct, anon/authenticated revoked (20261110124434 header)."
     },
     {
-      "table": "release_evidence",
-      "class": "PLATFORM_CONTROL_PLANE",
-      "reason": "Feature 80 append-only release evidence (scan, provenance, SBOM, deployment) owned by the release authority; tenants cannot read it."
+      "table": "auth_ceremonies",
+      "class": "IDENTITY_CONTROL_PLANE",
+      "reason": "Feature 05 recovery/setup ceremonies keyed by subject auth user and token digest before any tenant is chosen; identity control plane, NestJS service_role only, restrictive deny-direct (20261110124434 header)."
     },
     {
-      "table": "secret_inventory",
-      "class": "PLATFORM_CONTROL_PLANE",
-      "reason": "Feature 80 secret inventory (purpose, owner, consumers, procedures, fingerprint prefix); never values; platform-operator only."
+      "table": "auth_ceremony_effects",
+      "class": "IDENTITY_CONTROL_PLANE",
+      "reason": "Feature 05 once-only effect ledger (operation, actor, scope, intent digest) for identity ceremonies; pre-tenant identity control plane, service_role only, restrictive deny-direct."
     },
     {
-      "table": "security_exceptions",
+      "table": "auth_ceremony_events",
+      "class": "IDENTITY_CONTROL_PLANE",
+      "reason": "Feature 05 append-only ceremony events (ceremony id, subject user, kind); identity control plane with no tenant data, service_role only, restrictive deny-direct."
+    },
+    {
+      "table": "auth_mfa_elevations",
+      "class": "IDENTITY_CONTROL_PLANE",
+      "reason": "Feature 05 MFA elevation of one provider session keyed by bff_session_principals.user_id; no factor secret; principal+session scoped like the bff_session_* entries; service_role only (20261110124604 header)."
+    },
+    {
+      "table": "bff_ceremony_attempts",
+      "class": "IDENTITY_CONTROL_PLANE",
+      "reason": "Feature 42 BFF web ceremony attempts (OAuth/passkey/magic link) keyed by state digest before a principal or tenant exists; digests only; service_role only, deny-direct (20261110124522 header)."
+    },
+    {
+      "table": "bff_ceremony_failures",
+      "class": "IDENTITY_CONTROL_PLANE",
+      "reason": "Feature 42 per-auth-user MFA/elevation failure budget rows; identity scope (auth.users), no tenant data; service_role only, deny-direct."
+    },
+    {
+      "table": "bff_ceremony_links",
+      "class": "IDENTITY_CONTROL_PLANE",
+      "reason": "Feature 42 one-time recovery/setup link digests per auth user with bounded expiry; identity scope, service_role only, deny-direct."
+    },
+    {
+      "table": "commercial_offers",
       "class": "PLATFORM_CONTROL_PLANE",
-      "reason": "Feature 80 time-bound supply-chain exceptions with owner and expiry; release-authority control plane."
+      "reason": "Feature 36 PLATFORM_CATALOGUE commercial offers authored and two-person approved by platform operators; eligible_tenant_id names the addressee and the tenant read path predicates it from the server-derived tenant (commercial-offer.service.ts offersForTenant); no client grant."
+    },
+    {
+      "table": "control_plane_audit_facts",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "Feature 08 append-only audit facts for platform control-plane actions (action, resource, outcome, actor); tenant audit stays in audit_logs; service_role only, deny-direct."
+    },
+    {
+      "table": "country_profile_catalogue_events",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "Feature 11 append-only lifecycle events of country_profile_versions (proposed/published/retired) by operators; catalogue scope, no tenant data; service_role only."
+    },
+    {
+      "table": "country_profile_versions",
+      "class": "GLOBAL_REFERENCE",
+      "reason": "Feature 11 country profile catalogue (country code, versions, locales, institution types) shared by every tenant; operator-published; tenant selection lives in tenant_country_profile_selections (tenant_id); service_role only."
+    },
+    {
+      "table": "diagnostics_profiles",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "Feature 74 per-environment diagnostics provider profile (enabled, kill switch, field allowlist, sampling); deployment scope, no tenant data; service_role only (20261110124404 header)."
+    },
+    {
+      "table": "entitlement_operation_maps",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "Feature 36 PLATFORM_CATALOGUE versioned entitlement-to-operation map with operator approval; no tenant data; service_role only, restrictive deny-direct."
+    },
+    {
+      "table": "exchange_connections",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "Feature 74 provider data-exchange connection catalogue (government exam/registry connections, legal owner, evidence); platform scope; tenant exchange runs carry tenant_id; service_role only."
+    },
+    {
+      "table": "exchange_schema_versions",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "Feature 74 schema/version/effective-date catalogue per exchange connection; platform scope, no tenant data; service_role only."
+    },
+    {
+      "table": "institution_schema_variants",
+      "class": "GLOBAL_REFERENCE",
+      "reason": "Feature 24 curriculum/calendar/grading schema variant catalogue shared by all tenants; admitted by decision; tenants select via tenant-scoped tables; service_role only, deny-direct (20261110124451 header)."
+    },
+    {
+      "table": "job_retention_policies",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "Feature 95 versioned per-queue retention policy for platform jobs; no tenant data; service_role only, deny-direct (20261110124412 header)."
+    },
+    {
+      "table": "job_schedule_policies",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "Feature 95 versioned platform schedule policies (timezone, calendar, misfire rules); no tenant data; service_role only, deny-direct."
+    },
+    {
+      "table": "job_schedule_runs",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "Feature 95 scheduler fire ledger; scope_tenant_id names the scheduled scope (NULL = global) and is server-derived by the scheduler, never a client input; job rows themselves carry tenant_id; service_role only."
+    },
+    {
+      "table": "lms_measurement_evidence",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "Feature 69 release measurement evidence (profile, journey, device, network, latency) written by release tooling; no tenant or personal data; service_role SELECT/INSERT only (20261110124430 header)."
+    },
+    {
+      "table": "locale_admissions",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "Feature 08 locale admission records (locale, surface, review refs, WCAG level) for the release profile; platform scope; append-only; service_role only."
+    },
+    {
+      "table": "manifest_transitions",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "Feature 08 append-only state transitions of release_manifests with receipt digests; release control plane; service_role only."
+    },
+    {
+      "table": "mfa_factor_bindings",
+      "class": "IDENTITY_CONTROL_PLANE",
+      "reason": "Feature 42 provider MFA factor binding per auth user; enrolment_tenant_id only records the enrolling session context; identity scope, service_role only, deny-direct (20261110124522 header)."
+    },
+    {
+      "table": "operation_evidence_links",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "Feature 55 operation-to-requirement/evidence trace links for the operation catalogue; release control plane, no tenant data; service_role only."
+    },
+    {
+      "table": "operational_signal_drops",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "Feature 08 counters of operational signals dropped by the allowlist (journey, signal, reason); no tenant identifiers; service_role only."
+    },
+    {
+      "table": "operational_signal_events",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "Feature 08 allowlisted operational signal events validated against signal_inventories field lists; tenant identifiers are not admitted fields; service_role only, append-only."
+    },
+    {
+      "table": "performance_budgets",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "Feature 08 performance budgets per profile, device and network class; release control plane; service_role only."
+    },
+    {
+      "table": "platform_audit_log",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "Feature 78 platform-operator audit chain (chain_scope fixed to platform, principal PLATFORM_OPERATOR); tenant audit stays in audit_logs with NOT NULL tenant_id; append-only by trigger; restrictive deny for anon and authenticated (20261117190000 header)."
+    },
+    {
+      "table": "platform_grant_revocations",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "OWNER-GRANT-001 revocation facts for the closed PLATFORM grant class only (trigger requires a PLATFORM platform_operator grant); school grants are revoked in access_grant_revocations with tenant_id; service_role only."
+    },
+    {
+      "table": "privacy_incident_access_grants",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "Feature 81 time-bound access grants on a cross-tenant privacy incident; content_tenant_id narrows content scope server-side; incident register is control plane; service_role only, deny-direct."
+    },
+    {
+      "table": "privacy_incident_events",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "Feature 81 append-only privacy incident transitions/decisions; incident register is control plane (one incident may span tenants, scope rows in privacy_incident_scopes); service_role only."
+    },
+    {
+      "table": "privacy_incidents",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "Feature 81 privacy/security incident register; one incident may touch several tenants so tenant scope lives in privacy_incident_scopes (tenant_id); all operations disabled in release 1; service_role only (20261110124443 header)."
+    },
+    {
+      "table": "profile_cells",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "Feature 08 release profile matrix cells (country, institution type, locale) with evidence refs; platform catalogue; service_role only."
+    },
+    {
+      "table": "provider_operation_contracts",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "Feature 55 provider callback contracts (operation, version, HMAC algorithm, replay window, payload cap); platform catalogue; tenant callback accounts carry tenant_id; service_role only."
+    },
+    {
+      "table": "release_activations",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "Feature 15 release profile activation state per manifest digest bound to a release receipt; release control plane (ADR-007 lane), service_role only."
+    },
+    {
+      "table": "release_labels",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "Feature 14 CONTROL_PLANE release labels (artifact, claim, receipts) written by release tooling; no tenant data; service_role only (20261110124419 header)."
+    },
+    {
+      "table": "release_manifests",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "Feature 08 signed release manifests per environment and cohort (sequence, digests, enabled operations); release control plane; service_role only."
+    },
+    {
+      "table": "release_profile_operation_admission",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "Feature 28 release profile operation admission catalogue provisioned only by the release-authority lane (ADR-007); no tenant_id by design; service_role only (20261110124459 header)."
+    },
+    {
+      "table": "release_receipts",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "Feature 15 release receipts referenced by release_activations; release control plane; service_role only."
+    },
+    {
+      "table": "signal_inventories",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "Feature 08 allowlist inventory of operational signals and admitted fields per journey; platform catalogue; service_role only."
+    },
+    {
+      "table": "ux_evidence_records",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "Feature 40 CONTROL_PLANE release UX evidence (journey, kind, artifact digest, device model, locale); no personal or tenant data; append-only by trigger; service_role SELECT/INSERT only; restrictive deny for anon and authenticated."
+    },
+    {
+      "table": "webhook_event_types",
+      "class": "GLOBAL_REFERENCE",
+      "reason": "Feature 76 platform-reviewed webhook event type catalogue (code, data classes); tenant subscriptions live in webhook_subscriptions (tenant_id); service_role read only (20261110124433 header)."
+    },
+    {
+      "table": "webhook_retention_policies",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "Feature 76 platform-reviewed webhook delivery retention policies; no tenant data; service_role read only (20261110124433 header)."
     }
   ]
 }

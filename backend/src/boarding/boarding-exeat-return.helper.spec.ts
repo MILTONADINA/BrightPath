@@ -1,4 +1,4 @@
-import { ConflictException } from '@nestjs/common';
+import { ConflictException, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { recordExeatReturnTransition } from './boarding-exeat-return.helper';
 
@@ -200,5 +200,94 @@ describe('FR-008 return observation and occupancy restore (BP-BOARDING-RETURN-00
     expect(db.occupancy).toHaveLength(0);
     expect(db.discrepancies).toHaveLength(1);
     expect(db.exeats[0].status).toBe('approved');
+  });
+
+  it('answers not found when the leave is missing on the first or second read', async () => {
+    const db = makeDb('departed');
+    const missing = await recordExeatReturnTransition(
+      db.prisma,
+      'missing',
+      TENANT,
+      'house-1',
+      arrival,
+      SCOPE,
+    ).catch((e: unknown) => e);
+    expect(missing).toBeInstanceOf(NotFoundException);
+
+    db.tx.exeat_requests.findFirst
+      .mockResolvedValueOnce({ student_id: STUDENT })
+      .mockResolvedValueOnce(null);
+    const gone = await recordExeatReturnTransition(
+      db.prisma,
+      LEAVE,
+      TENANT,
+      'house-1',
+      arrival,
+      SCOPE,
+    ).catch((e: unknown) => e);
+    expect(gone).toBeInstanceOf(NotFoundException);
+  });
+
+  it('collapses a retried refusal and refuses an arrival before departure', async () => {
+    const db = makeDb('returned');
+    const again = {
+      intent_id: '33333333-4444-4555-8666-777777777777',
+      arrived_at: ARRIVED,
+    };
+    await recordExeatReturnTransition(
+      db.prisma,
+      LEAVE,
+      TENANT,
+      'house-1',
+      again,
+      SCOPE,
+    ).catch(() => undefined);
+    expect(db.discrepancies).toHaveLength(1);
+    const retry = await recordExeatReturnTransition(
+      db.prisma,
+      LEAVE,
+      TENANT,
+      'house-1',
+      again,
+      SCOPE,
+    ).catch((e: unknown) => e);
+    expect((retry as ConflictException).getResponse()).toMatchObject({
+      code: 'ALREADY_RETURNED',
+    });
+    expect(db.discrepancies).toHaveLength(1);
+
+    const early = makeDb('departed');
+    const before = await recordExeatReturnTransition(
+      early.prisma,
+      LEAVE,
+      TENANT,
+      'house-1',
+      { intent_id: '44444444-5555-4666-8777-888888888888', arrived_at: '2026-03-24T08:00:00Z' },
+      SCOPE,
+    ).catch((e: unknown) => e);
+    expect((before as ConflictException).getResponse()).toMatchObject({
+      code: 'TRANSITION_OUT_OF_ORDER',
+    });
+    expect(early.discrepancies[0]).toMatchObject({
+      kind: 'RETURN_BEFORE_DEPARTURE',
+    });
+  });
+
+  it('refuses when the departed row is no longer departed at write time', async () => {
+    const db = makeDb('departed');
+    db.tx.exeat_requests.updateMany.mockResolvedValueOnce({ count: 0 });
+    const lost = await recordExeatReturnTransition(
+      db.prisma,
+      LEAVE,
+      TENANT,
+      'house-1',
+      arrival,
+      SCOPE,
+    ).catch((e: unknown) => e);
+    expect((lost as ConflictException).getResponse()).toMatchObject({
+      code: 'TRANSITION_OUT_OF_ORDER',
+      message: 'Leave is no longer departed',
+    });
+    expect(db.occupancy).toHaveLength(0);
   });
 });

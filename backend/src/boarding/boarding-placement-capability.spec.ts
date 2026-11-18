@@ -1,4 +1,10 @@
-import { ForbiddenException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { allocateBedAtomic } from './boarding-bed-allocation-write.helper';
 
 /**
@@ -126,5 +132,96 @@ describe('US-06.2 / FR-002 BOARDING_PLACE capability (BP-BOARDING-PLACE-001)', (
       fake.boarding_placement_assignments.findFirst,
     ).not.toHaveBeenCalled();
     expect(fake.bed_allocations.create).not.toHaveBeenCalled();
+  });
+
+  it('refuses a missing room, an inactive room, a missing student and an occupied learner', async () => {
+    const missing = makeDouble({ id: 'g1' });
+    missing.tx.$queryRaw.mockResolvedValueOnce([]);
+    await expect(
+      allocateBedAtomic(missing.prisma as never, input(), { id: 'y1' }),
+    ).rejects.toBeInstanceOf(NotFoundException);
+
+    const inactive = makeDouble({ id: 'g1' });
+    inactive.tx.dormitory_rooms.findFirst.mockResolvedValue({
+      ...ROOM,
+      is_active: false,
+    });
+    await expect(
+      allocateBedAtomic(inactive.prisma as never, input(), { id: 'y1' }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+
+    const noStudent = makeDouble({ id: 'g1' });
+    noStudent.tx.students.findFirst.mockResolvedValue(null);
+    await expect(
+      allocateBedAtomic(noStudent.prisma as never, input(), { id: 'y1' }),
+    ).rejects.toBeInstanceOf(NotFoundException);
+
+    const occupied = makeDouble({ id: 'g1' });
+    occupied.bed_allocations.findFirst
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ id: 'already' });
+    const err = await allocateBedAtomic(
+      occupied.prisma as never,
+      input(),
+      { id: 'y1' },
+    ).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(BadRequestException);
+    expect((err as BadRequestException).getResponse()).toMatchObject({
+      code: 'NOT_ELIGIBLE',
+    });
+  });
+
+  it('replays a matching intent and conflicts when a racing intent payload differs', async () => {
+    const fake = makeDouble({ id: 'g1' });
+    let stored: { effect_digest?: string } | null = null;
+    fake.bed_allocations.create.mockImplementation(async ({ data }) => {
+      stored = { id: 'a1', ...data };
+      return stored;
+    });
+    const first = await allocateBedAtomic(fake.prisma as never, input(), {
+      id: 'y1',
+    });
+    fake.bed_allocations.findFirst.mockImplementation(async () => stored);
+    const replay = await allocateBedAtomic(fake.prisma as never, input(), {
+      id: 'y1',
+    });
+    expect(replay).toEqual(first);
+    expect(fake.bed_allocations.create).toHaveBeenCalledTimes(1);
+
+    const raced = makeDouble({ id: 'g1' });
+    (raced.prisma as { bed_allocations: unknown }).bed_allocations =
+      raced.bed_allocations;
+    raced.prisma.$transaction.mockRejectedValue(
+      new Prisma.PrismaClientKnownRequestError('dup', {
+        code: 'P2002',
+        clientVersion: 'test',
+        meta: { target: ['intent_id'] },
+      }),
+    );
+    raced.bed_allocations.findFirst.mockResolvedValue({
+      intent_id: input().intentId,
+      effect_digest: 'other-digest',
+    });
+    const conflict = await allocateBedAtomic(
+      raced.prisma as never,
+      input(),
+      { id: 'y1' },
+    ).catch((e: unknown) => e);
+    expect(conflict).toBeInstanceOf(ConflictException);
+
+    raced.prisma.$transaction.mockRejectedValue(
+      new Prisma.PrismaClientKnownRequestError('dup', {
+        code: 'P2002',
+        clientVersion: 'test',
+        meta: { target: ['live_student'] },
+      }),
+    );
+    const taken = await allocateBedAtomic(raced.prisma as never, input(), {
+      id: 'y1',
+    }).catch((e: unknown) => e);
+    expect(taken).toBeInstanceOf(BadRequestException);
+    expect((taken as BadRequestException).getResponse()).toMatchObject({
+      code: 'NOT_ELIGIBLE',
+    });
   });
 });

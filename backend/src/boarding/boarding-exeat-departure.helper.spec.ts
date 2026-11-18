@@ -410,4 +410,61 @@ describe('BPA-BOARDING US-06.6 departure (BP-BOARDING-DEPART-001)', () => {
     expect(db.discrepancies[1]).toMatchObject({ kind: 'DUPLICATE_RETURN' });
     expect(db.exeats[0].sign_in_time).toEqual(new Date('2026-03-27T17:40:00Z'));
   });
+
+  it('refuses when the learner row, the approved row, or the returned row disappears mid-write', async () => {
+    const custody = await digestOf(guardian);
+    const missingStudent = makeDb({
+      status: 'approved',
+      custody,
+      links: guardian,
+    });
+    missingStudent.exeats[0].approved_at = APPROVED_AT;
+    (missingStudent.prisma as unknown as { students: { findFirst: jest.Mock } })
+      .students.findFirst.mockResolvedValue(null);
+    await expect(
+      recordDeparture(
+        missingStudent.prisma,
+        LEAVE,
+        TENANT,
+        actor,
+        input(),
+        SCOPE,
+      ),
+    ).rejects.toBeInstanceOf(NotFoundException);
+
+    const lost = makeDb({ status: 'approved', custody, links: guardian });
+    lost.exeats[0].approved_at = APPROVED_AT;
+    lost.exeat_requests.updateMany.mockResolvedValueOnce({ count: 0 });
+    const raced = await recordDeparture(
+      lost.prisma,
+      LEAVE,
+      TENANT,
+      actor,
+      input(),
+      SCOPE,
+    ).catch((e: unknown) => e);
+    expect((raced as ConflictException).getResponse()).toMatchObject({
+      code: 'TRANSITION_OUT_OF_ORDER',
+      message: 'Leave is no longer approved',
+    });
+
+    const returned = makeDb({ status: 'returned', custody, links: guardian });
+    const original = returned.exeat_requests.findFirst.getMockImplementation();
+    let reads = 0;
+    returned.exeat_requests.findFirst.mockImplementation(async (args: never) => {
+      reads += 1;
+      if (reads === 2) return null;
+      return original?.(args);
+    });
+    await expect(
+      recordDeparture(
+        returned.prisma,
+        LEAVE,
+        TENANT,
+        actor,
+        input(),
+        SCOPE,
+      ),
+    ).rejects.toBeInstanceOf(NotFoundException);
+  });
 });

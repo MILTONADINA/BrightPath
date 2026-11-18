@@ -434,4 +434,29 @@ describe('BPA-BOARDING US-06.7 / FR-007 handover (BP-BOARDING-HANDOVER-001)', ()
     });
     expect(errors.map((e) => e.property)).toContain('recipient_phone');
   });
+
+  it('refuses a recipient who is neither active nor disputed, and a missing learner row', async () => {
+    const inactive = makeDb();
+    inactive.auths[0].status = 'revoked';
+    await expect(
+      recordHandover(
+        inactive.prisma,
+        LEAVE,
+        TENANT,
+        HOUSE,
+        handoverInput(),
+        SCOPE,
+      ),
+    ).rejects.toMatchObject({
+      response: { code: 'RECIPIENT_NOT_AUTHORIZED' },
+    });
+
+    const gone = makeDb();
+    (
+      gone.prisma as unknown as { students: { findFirst: jest.Mock } }
+    ).students.findFirst.mockResolvedValue(null);
+    await expect(
+      recordHandover(gone.prisma, LEAVE, TENANT, HOUSE, handoverInput(), SCOPE),
+    ).rejects.toBeInstanceOf(NotFoundException);
+  });
 });

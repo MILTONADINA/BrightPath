@@ -94,6 +94,51 @@ const placeGrant = {
   capability: 'BOARDING_PLACE',
 };
 
+describe('actorDormitoryGrants scope and unknown capability', () => {
+  it('returns no grants when the actor has no school in scope', async () => {
+    const findMany = jest.fn();
+    const db = {
+      boarding_placement_assignments: { findMany },
+      boarding_welfare_assignments: { findMany },
+      dormitories: { findMany },
+    };
+    const grants = await actorDormitoryGrants(db as never, TENANT, 'actor-1', {
+      tenantWide: false,
+      organizationIds: [],
+    });
+    expect(grants).toEqual({
+      place: new Map(),
+      occupancy: new Map(),
+      welfareRead: new Map(),
+    });
+    expect(findMany).not.toHaveBeenCalled();
+  });
+
+  it('ignores a grant whose capability or dormitory school does not match', async () => {
+    const db = {
+      boarding_placement_assignments: {
+        findMany: async () => [
+          {
+            dormitory_id: DORM,
+            organization_id: SCHOOL,
+            capability: 'OTHER',
+          },
+        ],
+      },
+      boarding_welfare_assignments: { findMany: async () => [] },
+      dormitories: {
+        findMany: async () => [{ id: DORM, organization_id: OTHER_SCHOOL }],
+      },
+    };
+    const grants = await actorDormitoryGrants(db as never, TENANT, 'actor-1', {
+      tenantWide: true,
+      organizationIds: [],
+    });
+    expect(grants.place.size).toBe(0);
+    expect(grants.occupancy.size).toBe(0);
+  });
+});
+
 describe('BPA-BOARDING US-06.2 FR-002 placement list', () => {
   it('BP-BOARDING-PLACE-AC-001: lists placement history including ended rows, minimized, presence NOT_RECORDED', async () => {
     const { prisma, bedFindMany } = makePrisma([placeGrant]);

@@ -483,6 +483,51 @@ describe('BPA-BOARDING US-06.5 leave approval (BP-BOARDING-LEAVE-APPROVE-001)', 
       outcome: 'REJECTED',
       decided_by: 'reviewer-1',
     });
+
+    const replayed = await rejectExeatWithHistory(
+      fake.prisma,
+      'e1',
+      TENANT,
+      'reviewer-1',
+      'Insufficient notice',
+      SCOPE,
+      { intentId: 'intent-decide-leave-02', custodySnapshotRef: null },
+    );
+    expect(replayed).toMatchObject({ id: 'e1', status: 'rejected' });
+    expect(fake.history).toHaveLength(1);
+  });
+
+  it('refuses approval and custody review once the leave is no longer pending', async () => {
+    const approved = makeFake({ status: 'approved', links: guardianA });
+    const approveErr = await approveExeatWithCustodyCheck(
+      approved.prisma,
+      'e1',
+      TENANT,
+      'reviewer-2',
+      SCOPE,
+      { intentId: 'intent-not-pending', custodySnapshotRef: null },
+    ).catch((e: unknown) => e);
+    expect(approveErr).toBeInstanceOf(ConflictException);
+
+    const reviewErr = await recordCustodyReview(
+      approved.prisma,
+      'e1',
+      TENANT,
+      'Reviewed again',
+      SCOPE,
+    ).catch((e: unknown) => e);
+    expect(reviewErr).toBeInstanceOf(ConflictException);
+
+    const pending = makeFake({ links: guardianA });
+    pending.exeat_requests.updateMany.mockResolvedValueOnce({ count: 0 });
+    const lost = await recordCustodyReview(
+      pending.prisma,
+      'e1',
+      TENANT,
+      'Reviewed',
+      SCOPE,
+    ).catch((e: unknown) => e);
+    expect(lost).toBeInstanceOf(ConflictException);
   });
 
   it('FR-005 / BP-BOARDING-LEAVE-APPROVE-AC-001: a request outside the actor scope is answered as not found without confirming it exists', async () => {

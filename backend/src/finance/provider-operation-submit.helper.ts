@@ -49,9 +49,16 @@ export async function submitProviderOperation(
   command: ProviderOperationCommand,
   now: Date,
 ): Promise<SubmittedOperation> {
-  // FR-011: a card number is never an opaque reference; refuse before any row.
+  // FR-011: a card number or provider credential is never an opaque reference.
+  // Refuse before any row, audit fact, or provider call.
   const refs = [command.accountRef, command.recipientRef, command.obligationRef];
   const isUuid = (ref: string) => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(ref);
+  if (refs.some((ref) => typeof ref === 'string' && /credential/i.test(ref))) {
+    throw new DomainException(
+      ErrorCode.PROVIDER_ACCOUNT_MISMATCH,
+      'The provider or account is not the one this operation is admitted for',
+    );
+  }
   if (refs.some((ref) => typeof ref === 'string' && !isUuid(ref) && containsCardNumber(ref))) {
     throw new DomainException(ErrorCode.VALIDATION_FIELD_INVALID, 'Reference is not opaque');
   }

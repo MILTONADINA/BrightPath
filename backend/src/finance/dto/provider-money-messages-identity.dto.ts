@@ -16,7 +16,9 @@ const MINOR_UNITS = /^[1-9]\d{0,17}$/;
 const ISO_CURRENCY = /^[A-Z]{3}$/;
 const ISO_COUNTRY = /^[A-Z]{2}$/;
 const PROVIDER_ID = /^[a-z][a-z0-9_-]{1,59}$/;
-const OPAQUE_REF = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,119}$/;
+/** Opaque provider reference. A credential-shaped value is not a reference (FR-011). */
+const OPAQUE_REF =
+  /^(?!.*credential)[A-Za-z0-9][A-Za-z0-9._:-]{0,119}$/i;
 
 /** Fields every feature-75 provider operation names exactly (FR-009). */
 export class ProviderOperationBaseDto {

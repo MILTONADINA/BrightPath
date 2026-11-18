@@ -115,6 +115,16 @@ describe('OwnerService', () => {
     expect(service).toBeDefined();
   });
 
+  it('forwards a school provisioning lookup to the schools service', async () => {
+    const schools = (service as unknown as { schoolsSvc: { findSchoolProvisioning: jest.Mock } }).schoolsSvc;
+    schools.findSchoolProvisioning = jest.fn().mockResolvedValue({ id: 'school-1' });
+    const data = { name: 'North' };
+    await expect(
+      service.findSchoolProvisioning('org-1', 'tenant-1', 'actor-1', 'op-1', data as never),
+    ).resolves.toEqual({ id: 'school-1' });
+    expect(schools.findSchoolProvisioning).toHaveBeenCalledWith('org-1', 'tenant-1', 'actor-1', 'op-1', data);
+  });
+
   // ========== EXISTING TESTS (preserved) ==========
 
   it('findOrganizations scopes to tenant', async () => {

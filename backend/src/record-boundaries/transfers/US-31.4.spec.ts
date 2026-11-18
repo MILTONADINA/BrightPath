@@ -1,8 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import { ROLES_KEY } from '../../auth/roles.decorator';
 import { ErrorCode } from '../../common/errors/error-codes';
 import { ENROLMENT_FORBIDDEN_EFFECTS, ENROLMENT_WRITE_SURFACE } from '../../enrolment-create/enrolment-side-effect.guard';
-import { TransfersController } from './transfers.controller';
 import { TransfersService } from './transfers.service';
 import { TRANSFER_WRITE_SURFACE } from './transfer-record.helper';
 import { T, codeOf, requestBody } from './transfers.spec-helper';
@@ -77,16 +75,8 @@ describe('US-31.4 enrolment and internal transfer without side effects', () => {
     expect(calls.some((c) => c.startsWith('internal_transfers'))).toBe(false);
   });
 
-  it.each(['request', 'sourceDecision', 'destinationDecision', 'read'] as const)(
-    'declares an empty role list on %s so RolesGuard denies it (OWNER-GRANT-001)',
-    (method) => {
-      const roles = Reflect.getMetadata(
-        ROLES_KEY,
-        TransfersController.prototype[method],
-      );
-      expect(roles).toEqual([]);
-    },
-  );
+  // The route-level role-list test moved to
+  // learner-membership/US-31.4.transfer-route-merge.spec.ts with the surviving handler.
 
   it('enrolment then transfer: neither write surface carries a guardian grant, invoice or placement', () => {
     const forbidden = new Set(Object.values(ENROLMENT_FORBIDDEN_EFFECTS).flat());

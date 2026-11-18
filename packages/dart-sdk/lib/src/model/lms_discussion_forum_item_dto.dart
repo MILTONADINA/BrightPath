@@ -4,7 +4,6 @@
 
 // ignore_for_file: unused_element
 import 'package:built_collection/built_collection.dart';
-import 'package:built_value/json_object.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -46,7 +45,7 @@ abstract class LmsDiscussionForumItemDto
   bool get forumLocked;
 
   @BuiltValueField(wireName: r'course_id')
-  JsonObject? get courseId;
+  String? get courseId;
 
   @BuiltValueField(wireName: r'course_title')
   String? get courseTitle;
@@ -123,7 +122,7 @@ class _$LmsDiscussionForumItemDtoSerializer
         ? null
         : serializers.serialize(
             object.courseId,
-            specifiedType: const FullType.nullable(JsonObject),
+            specifiedType: const FullType.nullable(String),
           );
     yield r'course_title';
     yield object.courseTitle == null
@@ -212,8 +211,8 @@ class _$LmsDiscussionForumItemDtoSerializer
         case r'course_id':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.courseId = valueDes;
           break;

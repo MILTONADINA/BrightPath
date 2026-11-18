@@ -140785,9 +140785,6 @@
         "operationId": "TertiaryRegistrationAccommodationController_record",
         "parameters": [],
         "responses": {
-          "200": {
-            "description": ""
-          },
           "401": {
             "description": "Unauthorized"
           },
@@ -140795,7 +140792,7 @@
             "description": "Forbidden"
           },
           "404": {
-            "description": "RELEASE.OPERATION.DISABLED"
+            "description": "RELEASE.OPERATION.DISABLED: accommodation records are not admitted (feature 88 FR-004)"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -140815,9 +140812,6 @@
         "operationId": "TertiaryRegistrationAccommodationController_list",
         "parameters": [],
         "responses": {
-          "200": {
-            "description": ""
-          },
           "401": {
             "description": "Unauthorized"
           },
@@ -140825,7 +140819,7 @@
             "description": "Forbidden"
           },
           "404": {
-            "description": "RELEASE.OPERATION.DISABLED"
+            "description": "RELEASE.OPERATION.DISABLED: accommodation records are not admitted (feature 88 FR-004)"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -299561,7 +299555,7 @@
             "description": "Legacy forum-level lock flag (read-only). Thread locks are transitions; see the thread view."
           },
           "course_id": {
-            "type": "object",
+            "type": "string",
             "format": "uuid",
             "nullable": true
           },

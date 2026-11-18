@@ -76,6 +76,14 @@ describe('EntitlementsService', () => {
     expect(service).toBeDefined();
   });
 
+  it('forwards creation-quota enforcement to the quota service', async () => {
+    await expect(
+      service.enforceQuotaForCreate('tenant-1', 'sms_messages', 1, null),
+    ).resolves.toEqual(
+      expect.objectContaining({ allowed: true, unlimited: true }),
+    );
+  });
+
   // =========================================================================
   // getTenantEntitlements
   // =========================================================================

@@ -22,4 +22,14 @@ describe('planOfferResponse', () => {
     );
     expect(plan).toMatchObject({ kind: 'refuse', code: ErrorCode.TERTIARY_WAITLIST_OFFER_EXPIRED });
   });
+
+  it('replays an intent that already expired the offer', () => {
+    const plan = planOfferResponse(
+      { ...offer, status: 'expired' } as never,
+      'idem-test-1',
+      'decline',
+      new Date('2026-11-01T00:00:00Z'),
+    );
+    expect(plan).toEqual({ kind: 'replay_expired' });
+  });
 });

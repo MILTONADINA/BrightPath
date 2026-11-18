@@ -124,4 +124,16 @@ describe('DataHealthService', () => {
       { school_id: { in: ['school-1'] } },
     ]);
   });
+
+  it('lists the check ids the report is built from', () => {
+    expect(
+      (service as unknown as { checkIds(): string[] }).checkIds(),
+    ).toEqual([
+      'students-no-guardian',
+      'staff-no-department',
+      'duplicate-emails',
+      'students-no-class',
+      'incomplete-profiles',
+    ]);
+  });
 });

@@ -21,7 +21,6 @@ import type { RoleScopedRequest } from '../auth/roles.guard';
 import { LMS_DISCUSSION_CAPABILITY as CAP } from '../common/capabilities/lms-discussion.capabilities';
 import {
   LmsDiscussionEndorseDto,
-  LmsDiscussionLockDto,
   LmsDiscussionPinDto,
   LmsDiscussionRetentionExecuteDto,
 } from './dto/lms-discussion-unlocking.dto';
@@ -30,8 +29,10 @@ import {
   RequiresLmsDiscussionCapability,
 } from './lms-discussion-capability.guard';
 import { LmsDiscussionCurationService } from './lms-discussion-curation.service';
-import { LmsDiscussionLockService } from './lms-discussion-lock.service';
 import { RequiresRemovedForumAuthorRole } from './lms-forum-route-merge.helper';
+import { LmsForumTopicService } from './lms-forum-topic.service';
+import { forumActorOf } from './lms-forum-actor.helper';
+import { LmsForumContributionTransitionDto, LmsForumTopicStateDto } from './dto/lms-forum-topic.dto';
 import { LmsDiscussionRetentionService } from './lms-discussion-retention.service';
 import { lmsDiscussionActor } from './lms-discussion-unlocking.helper';
 import {
@@ -49,7 +50,7 @@ export class LmsDiscussionCurationController {
   constructor(
     private readonly curation: LmsDiscussionCurationService,
     private readonly retention: LmsDiscussionRetentionService,
-    private readonly locks: LmsDiscussionLockService,
+    private readonly topics: LmsForumTopicService,
   ) {}
 
   @Post('contributions/:id/pin')
@@ -67,32 +68,34 @@ export class LmsDiscussionCurationController {
   }
 
   @Post('topics/:id/lock')
-  @HttpCode(HttpStatus.CREATED)
-  @RequiresRemovedForumAuthorRole()
+  @HttpCode(HttpStatus.OK)
   @RequiresLmsDiscussionCapability(CAP.LOCK)
-  @ApiOperation({ summary: 'Lock one thread' })
+  @RequiresRemovedForumAuthorRole()
+  @ApiOperation({ summary: 'Lock one topic (feature 68 topic record) to new replies' })
   @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiResponse({ status: 201, description: 'Lock transition recorded' })
+  @ApiResponse({ status: 200, type: LmsForumTopicStateDto })
   lock(
     @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: LmsDiscussionLockDto,
+    @Body() dto: LmsForumContributionTransitionDto,
     @Req() req: RoleScopedRequest,
   ) {
-    return this.locks.lock(lmsDiscussionActor(req), id, dto);
+    // OP-DEDUP-FU-FORUM-LOCK: acts on the feature 68 records topics are created in.
+    return this.topics.topicTransition(forumActorOf(req), 'lock', id, dto);
   }
 
   @Post('topics/:id/reopen')
-  @HttpCode(HttpStatus.CREATED)
+  @HttpCode(HttpStatus.OK)
   @RequiresLmsDiscussionCapability(CAP.REOPEN)
   @ApiOperation({ summary: 'Reopen one locked thread (separate authority)' })
   @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiResponse({ status: 201, description: 'Unlock transition recorded' })
+  @ApiResponse({ status: 200, type: LmsForumTopicStateDto })
   reopen(
     @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: LmsDiscussionLockDto,
+    @Body() dto: LmsForumContributionTransitionDto,
     @Req() req: RoleScopedRequest,
   ) {
-    return this.locks.reopen(lmsDiscussionActor(req), id, dto);
+    // OP-DEDUP-FU-FORUM-LOCK: reopen acts on the same feature 68 topic record as lock.
+    return this.topics.topicTransition(forumActorOf(req), 'unlock', id, dto);
   }
 
   @Post('answers/:id/endorse')

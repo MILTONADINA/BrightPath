@@ -1,3 +1,6 @@
+import { LmsForumTopicService } from './lms-forum-topic.service';
+import { LMS_FORUM_GRANTS } from '../common/capabilities/lms-forum.capabilities';
+import { lmsDiscussionActor } from './lms-discussion-unlocking.helper';
 import { Test, TestingModule } from '@nestjs/testing';
 import { GUARDS_METADATA } from '@nestjs/common/constants';
 import { LmsForumsController } from './lms-forums.controller';
@@ -114,6 +117,7 @@ describe('BPB-LMS-DISCUSSION-UNLOCKING D4 joined journey', () => {
   let moderation: LmsDiscussionUnlockingController;
   let curation: LmsDiscussionCurationController;
   let reads: LmsDiscussionReadService;
+  let locks: LmsDiscussionLockService;
   let topic: string;
 
   beforeEach(async () => {
@@ -143,6 +147,8 @@ describe('BPB-LMS-DISCUSSION-UNLOCKING D4 joined journey', () => {
         LmsDiscussionCurationService,
         LmsDiscussionRetentionService,
         LmsDiscussionLockService,
+        LmsForumTopicService,
+        { provide: LMS_FORUM_GRANTS, useValue: {} },
       ],
     })
       .overrideGuard(SupabaseGuard)
@@ -158,6 +164,7 @@ describe('BPB-LMS-DISCUSSION-UNLOCKING D4 joined journey', () => {
     moderation = module.get(LmsDiscussionUnlockingController);
     curation = module.get(LmsDiscussionCurationController);
     reads = module.get(LmsDiscussionReadService);
+    locks = module.get(LmsDiscussionLockService);
   });
 
   /** A request after the capability guard granted the route in `orgs`. */
@@ -247,16 +254,18 @@ describe('BPB-LMS-DISCUSSION-UNLOCKING D4 joined journey', () => {
 
   it('BP-BLUEPRINT-0661-LOCK-AC-001: Lock a thread and race a reply', async () => {
     const before = await post(learner, topic);
-    await curation.lock(topic, transition() as never, reqOf(moderator));
+    // OP-DEDUP-FU-FORUM-LOCK: the HTTP lock now acts on feature 68 topic records;
+    // the 0661 contribution lock engine is exercised through its service.
+    await locks.lock(lmsDiscussionActor(reqOf(moderator)), topic, transition() as never);
     expect(await codeOf(post(learner, topic))).toBe(
       'LMS.DISCUSSION.THREAD_LOCKED',
     );
     expect(port.posts.has(before.object_id)).toBe(true);
     expect(port.threadLocks.filter((t) => t === topic).length).toBe(3);
-    await curation.reopen(
+    await locks.reopen(
+      lmsDiscussionActor(reqOf(moderator)),
       topic,
       transition({ base_version: 2 }) as never,
-      reqOf(moderator),
     );
     await expect(post(learner, topic)).resolves.toMatchObject({
       operation: 'reply',

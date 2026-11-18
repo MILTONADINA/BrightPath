@@ -3051,6 +3051,10 @@ import 'package:brightpath_api/src/model/revoke_issuer_key_dto.dart';
 import 'package:brightpath_api/src/model/rights_case_export_controller_issue201_response.dart';
 import 'package:brightpath_api/src/model/rights_case_export_controller_prepare200_response.dart';
 import 'package:brightpath_api/src/model/rights_cases_controller_open202_response.dart';
+import 'package:brightpath_api/src/model/role_grant_issue_dto.dart';
+import 'package:brightpath_api/src/model/role_grant_revoke_dto.dart';
+import 'package:brightpath_api/src/model/role_grant_view_dto.dart';
+import 'package:brightpath_api/src/model/role_grants_controller_issue201_response.dart';
 import 'package:brightpath_api/src/model/roles_contexts_controller_create_role_context201_response.dart';
 import 'package:brightpath_api/src/model/roles_contexts_controller_get_all_contexts200_response.dart';
 import 'package:brightpath_api/src/model/roles_controller_get_effective_roles200_response.dart';
@@ -4022,7 +4026,6 @@ import 'package:brightpath_api/src/model/upsert_admission_number_settings_dto.da
 import 'package:brightpath_api/src/model/upsert_attendance_entry_dto.dart';
 import 'package:brightpath_api/src/model/upsert_currency_rate_dto.dart';
 import 'package:brightpath_api/src/model/upsert_email_settings_dto.dart';
-import 'package:brightpath_api/src/model/upsert_mpesa_settings_dto.dart';
 import 'package:brightpath_api/src/model/upsert_notification_template_dto.dart';
 import 'package:brightpath_api/src/model/upsert_role_permission_dto.dart';
 import 'package:brightpath_api/src/model/upsert_sms_settings_dto.dart';
@@ -7208,6 +7211,10 @@ part 'serializers.g.dart';
   RightsCaseExportControllerIssue201Response,
   RightsCaseExportControllerPrepare200Response,
   RightsCasesControllerOpen202Response,
+  RoleGrantIssueDto,
+  RoleGrantRevokeDto,
+  RoleGrantViewDto,
+  RoleGrantsControllerIssue201Response,
   RolesContextsControllerCreateRoleContext201Response,
   RolesContextsControllerGetAllContexts200Response,
   RolesControllerGetEffectiveRoles200Response,
@@ -8179,7 +8186,6 @@ part 'serializers.g.dart';
   UpsertAttendanceEntryDto,
   UpsertCurrencyRateDto,
   UpsertEmailSettingsDto,
-  UpsertMpesaSettingsDto,
   UpsertNotificationTemplateDto,
   UpsertRolePermissionDto,
   UpsertSmsSettingsDto,

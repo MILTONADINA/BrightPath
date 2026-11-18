@@ -12,6 +12,7 @@ part 'request_data_erasure_dto.g.dart';
 ///
 /// Properties:
 /// * [userId] - User identifier
+/// * [caseId] - ERASURE rights case for this person that the school has decided GRANTED or PARTIAL and is fulfilling. Attendance, grades and financial records are always retained.
 /// * [reason] - Reason for data erasure request
 @BuiltValue()
 abstract class RequestDataErasureDto
@@ -19,6 +20,10 @@ abstract class RequestDataErasureDto
   /// User identifier
   @BuiltValueField(wireName: r'userId')
   String get userId;
+
+  /// ERASURE rights case for this person that the school has decided GRANTED or PARTIAL and is fulfilling. Attendance, grades and financial records are always retained.
+  @BuiltValueField(wireName: r'caseId')
+  String get caseId;
 
   /// Reason for data erasure request
   @BuiltValueField(wireName: r'reason')
@@ -57,6 +62,11 @@ class _$RequestDataErasureDtoSerializer
     yield r'userId';
     yield serializers.serialize(
       object.userId,
+      specifiedType: const FullType(String),
+    );
+    yield r'caseId';
+    yield serializers.serialize(
+      object.caseId,
       specifiedType: const FullType(String),
     );
     if (object.reason != null) {
@@ -99,6 +109,13 @@ class _$RequestDataErasureDtoSerializer
             specifiedType: const FullType(String),
           ) as String;
           result.userId = valueDes;
+          break;
+        case r'caseId':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.caseId = valueDes;
           break;
         case r'reason':
           final valueDes = serializers.deserialize(

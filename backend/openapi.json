@@ -148670,75 +148670,6 @@
         ]
       }
     },
-    "/api/v1/settings/integrations/mpesa": {
-      "get": {
-        "operationId": "SettingsIntegrationsController_findMpesaSettings",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "M-Pesa settings returned"
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Get M-Pesa integration settings",
-        "tags": [
-          "Settings"
-        ]
-      },
-      "post": {
-        "operationId": "SettingsIntegrationsController_upsertMpesaSettings",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpsertMpesaSettingsDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "M-Pesa settings saved"
-          },
-          "400": {
-            "description": "Validation failed"
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Create or update M-Pesa integration settings",
-        "tags": [
-          "Settings"
-        ]
-      }
-    },
     "/api/v1/settings/integrations/whatsapp": {
       "get": {
         "operationId": "SettingsIntegrationsController_findWhatsappSettings",
@@ -163928,7 +163859,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Request data erasure for a user",
+        "summary": "Execute an approved erasure case for a user (attendance, grades and financial records are retained)",
         "tags": [
           "GDPR"
         ]
@@ -164006,7 +163937,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Request erasure of the caller's own data",
+        "summary": "Request erasure of the caller's own data (opens a review case; nothing is deleted immediately)",
         "tags": [
           "GDPR"
         ]
@@ -285719,44 +285650,6 @@
           "provider"
         ]
       },
-      "UpsertMpesaSettingsDto": {
-        "type": "object",
-        "properties": {
-          "consumer_key": {
-            "type": "string",
-            "description": "M-Pesa consumer key",
-            "maxLength": 255
-          },
-          "consumer_secret": {
-            "type": "string",
-            "description": "M-Pesa consumer secret",
-            "maxLength": 255
-          },
-          "passkey": {
-            "type": "string",
-            "description": "M-Pesa passkey",
-            "maxLength": 255
-          },
-          "environment": {
-            "type": "string",
-            "description": "M-Pesa environment (sandbox or production)",
-            "maxLength": 50,
-            "example": "sandbox"
-          },
-          "shortcode": {
-            "type": "string",
-            "description": "M-Pesa shortcode",
-            "maxLength": 20
-          },
-          "is_enabled": {
-            "type": "boolean",
-            "description": "Enable M-Pesa charge initiation"
-          }
-        },
-        "required": [
-          "consumer_key"
-        ]
-      },
       "UpsertWhatsappSettingsDto": {
         "type": "object",
         "properties": {
@@ -294197,6 +294090,11 @@
             "description": "User identifier",
             "format": "uuid"
           },
+          "caseId": {
+            "type": "string",
+            "description": "ERASURE rights case for this person that the school has decided GRANTED or PARTIAL and is fulfilling. Attendance, grades and financial records are always retained.",
+            "format": "uuid"
+          },
           "reason": {
             "type": "string",
             "description": "Reason for data erasure request",
@@ -294204,7 +294102,8 @@
           }
         },
         "required": [
-          "userId"
+          "userId",
+          "caseId"
         ]
       },
       "SelfDataExportDto": {

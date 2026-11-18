@@ -20,7 +20,7 @@ import { suggestMessage } from "@/lib/api/ai";
 import { Box } from "@mui/material";
 import { prodConsole } from "@/lib/production-logger";
 import { AiSuggestionButton, AiSuggestionCard } from "./AiSuggestionPanel";
-import { useMessageSend } from "./useMessageSend";
+import { useMessageSend, type MessageChannel } from "./useMessageSend";
 
 interface MessageComposerProps {
   onSent?: () => void;
@@ -30,7 +30,7 @@ export function MessageComposer({ onSent }: MessageComposerProps) {
   const { sendMessage, smsAccess, whatsappAccess } = useMessageSend();
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");
-  const [channel, setChannel] = useState<"email" | "sms" | "whatsapp">("email");
+  const [channel, setChannel] = useState<MessageChannel>("sms");
   const [recipientType, setRecipientType] = useState<
     "all" | "class" | "individual"
   >("all");
@@ -134,13 +134,12 @@ export function MessageComposer({ onSent }: MessageComposerProps) {
             <Label htmlFor="channel">Channel</Label>
             <Select
               value={channel}
-              onValueChange={(v) => setChannel(v as "email" | "sms" | "whatsapp")}
+              onValueChange={(v) => setChannel(v as MessageChannel)}
             >
               <SelectTrigger id="channel">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="email">Email</SelectItem>
                 <SelectItem value="sms" disabled={!smsAccess.allowed}>
                   SMS {!smsAccess.allowed && "(Upgrade Required)"}
                 </SelectItem>

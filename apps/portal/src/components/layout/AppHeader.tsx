@@ -38,14 +38,8 @@ import { OfflineIndicator } from "@/components/pwa/OfflineIndicator";
 import { NotificationsPanel } from "@/components/NotificationsPanel";
 import { useQuery } from "@tanstack/react-query";
 import { fetchUnreadCount } from "@/lib/api/notifications";
-import { useState, useEffect, useCallback } from "react";
-import { isImpersonating, getImpersonationSessionId, purgeImpersonationState } from "@/lib/auth/impersonation";
-import {
-  SupportElevationBanner,
-  endSupportElevation,
-  readSupportElevationExpiry,
-  SUPPORT_ELEVATION_BANNER_HEIGHT,
-} from "@/components/platform/SupportElevationBanner";
+import { useState, useEffect } from "react";
+import { purgeImpersonationState } from "@/lib/auth/impersonation";
 
 import { toast } from "sonner";
 
@@ -53,57 +47,11 @@ export function AppHeader() {
   const { profile, signOut } = useAuth();
   const navigate = useNavigate();
   const [notificationsOpen, setNotificationsOpen] = useState(false);
-  const [impersonationActive, setImpersonationActive] = useState(false);
-  const [impersonationTarget, setImpersonationTarget] = useState<string | null>(
-    null
-  );
-  const [exitingImpersonation, setExitingImpersonation] = useState(false);
-  const [impersonationExpiresAt, setImpersonationExpiresAt] = useState<string | null>(null);
 
-  // O-05-2: impersonation is absent; drop any state an earlier build left.
+  // O-05-2 / FR-016: impersonation is absent. Drop leftover tokens; no banner.
   useEffect(() => {
-    // Feature 05 FR-016: impersonation is absent in release 1; purge stale
-    // state. The feature-82 banner below stays wired but never activates.
     purgeImpersonationState();
-    const checkImpersonation = () => {
-      const isActive = isImpersonating();
-      setImpersonationActive(isActive);
-      if (isActive) {
-        // Get target user info from session storage
-        const targetName = sessionStorage.getItem("impersonation_target_name");
-        setImpersonationTarget(targetName || "Unknown User");
-        setImpersonationExpiresAt(readSupportElevationExpiry());
-      }
-    };
-
-    checkImpersonation();
-    // Check every second in case impersonation state changes
-    const interval = setInterval(checkImpersonation, 1000);
-    return () => clearInterval(interval);
   }, []);
-
-  // Handle exiting impersonation
-  const handleExitImpersonation = useCallback(async () => {
-    const sessionId = getImpersonationSessionId();
-    if (!sessionId) return;
-
-    setExitingImpersonation(true);
-    try {
-      await endSupportElevation(sessionId);
-      setImpersonationActive(false);
-      setImpersonationTarget(null);
-      toast.success("Exited impersonation mode");
-      // Redirect to platform admin dashboard
-      void navigate("/platform-admin/dashboard"); // void: navigate does not reject
-      // Force page reload to restore admin context
-      window.location.reload();
-    } catch (error) {
-      toast.error("Failed to exit impersonation");
-      prodConsole.error("Exit impersonation error:", error);
-    } finally {
-      setExitingImpersonation(false);
-    }
-  }, [navigate]);
 
   const handleSignOut = async () => {
     try {
@@ -138,17 +86,7 @@ export function AppHeader() {
 
   return (
     <>
-      {/* Support elevation banner (feature 82 FR-011): time-bound, blocks actions when expired */}
-      {impersonationActive && (
-        <SupportElevationBanner
-          targetName={impersonationTarget || profile?.full_name || "Unknown User"}
-          expiresAt={impersonationExpiresAt}
-          onExit={() => { void handleExitImpersonation(); }}
-          exiting={exitingImpersonation}
-        />
-      )}
-
-      <Box component="header" sx={{ position: 'sticky', top: impersonationActive ? SUPPORT_ELEVATION_BANNER_HEIGHT : 0, zIndex: 40, width: '100%', borderBottom: 1, borderColor: 'divider', bgcolor: 'background.default', backdropFilter: 'blur(8px)' }}>
+      <Box component="header" sx={{ position: 'sticky', top: 0, zIndex: 40, width: '100%', borderBottom: 1, borderColor: 'divider', bgcolor: 'background.default', backdropFilter: 'blur(8px)' }}>
         <Box sx={{ display: 'flex', height: { xs: 80, sm: 64 }, alignItems: 'center', justifyContent: 'space-between', px: { xs: 2.5, sm: 2, lg: 3 } }}>
           {/* Left side - spacing for mobile menu */}
           <Box sx={{ display: { xs: 'flex', lg: 'none' }, alignItems: 'center', gap: { xs: 2.5, sm: 2 } }}>

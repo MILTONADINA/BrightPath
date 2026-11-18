@@ -13,8 +13,9 @@ import { prodConsole } from '@/lib/production-logger';
 // Feature 82 FR-007/FR-011: step-up and support-elevation-expiry signals.
 import { emitStepUpRequired, emitSupportElevationExpired } from '@/lib/api/step-up-signal';
 import { stepUpFromError, supportElevationExpiryFromError } from '@/lib/bff/bff-transport';
-import { currentCsrfToken, webSessionRefresh } from './auth/web-session';
-import { CSRF_HEADER, WEB_SESSION_BASE } from './auth/web-session-helpers';
+import { currentCsrfToken, webSessionRefresh, webSessionStatus } from './auth/web-session';
+import { WEB_SESSION_BASE } from './auth/web-session-helpers';
+import { applyBffSessionCredentials, BffCrossOriginRequestError } from '@/lib/bff/bff-transport';
 import { isBffSessionMode } from '@/lib/web-session/session-mode';
 import { MFA_CEREMONY_PATH } from '@/lib/web-session/mfa-requirement';
 
@@ -23,17 +24,6 @@ const config = getConfig();
 // Same-origin only: the BFF cookie is host-bound to the portal origin, so a
 // cross-origin VITE_API_URL would silently drop it (ADR-005 same-origin routing).
 const finalBaseURL = WEB_SESSION_BASE;
-
-/** No provider token ever reaches JS: the transport attaches no Bearer. */
-async function noProviderToken(): Promise<null> {
-    return null;
-}
-
-/** 401 retry path: rotate the BFF handle; still no token for JS. */
-async function refreshWebSession(): Promise<null> {
-    await webSessionRefresh();
-    return null;
-}
 
 function redirectToMfa(): void {
     // MfaPolicyGuard allows the enrolment page itself, avoiding a loop.
@@ -87,8 +77,22 @@ function isSubscriptionInactive(error: unknown): boolean {
 export const backendApi = createAuthenticatedApiClient({
     baseURL: finalBaseURL,
     timeout: config.api.timeout,
-    getAccessToken: noProviderToken,
-    refreshAccessToken: refreshWebSession,
+    // ADR-005: cookie session only. A successful refresh is a boolean, never a
+    // bearer, so a 401 on a safe read can replay without an Authorization header.
+    cookieSession: {
+        getCsrfToken: async () => {
+            if (!currentCsrfToken()) {
+                // Outage throws (fail closed: the business request is not sent).
+                // A denied status returns null and leaves the CSRF header unset.
+                await webSessionStatus();
+            }
+            return currentCsrfToken();
+        },
+        refreshSession: async () => {
+            const principal = await webSessionRefresh();
+            return principal !== null;
+        },
+    },
     // Feature 25 FR-005: a captive-portal/proxy 200 HTML body is a typed
     // unavailable outcome, never data. Downloads use responseType 'blob'.
     expectJsonResponses: true,
@@ -129,34 +133,25 @@ const NETWORK_RETRYABLE_READ_METHODS = new Set(['get', 'head', 'options']);
 // caller instead of replaying a payment, message, or other side effect.
 backendApi.defaults.withCredentials = true;
 
-backendApi.interceptors.request.use((requestConfig) => {
+backendApi.interceptors.request.use(async (requestConfig) => {
     const method = (requestConfig.method ?? 'get').toLowerCase();
     if (!NETWORK_RETRYABLE_READ_METHODS.has(method)) {
         requestConfig.__coldStartRetry = true;
-        const csrf = currentCsrfToken();
-        if (csrf) {
-            if (typeof requestConfig.headers.set === 'function') {
-                requestConfig.headers.set(CSRF_HEADER, csrf);
-            } else {
-                requestConfig.headers[CSRF_HEADER] = csrf;
+        if (!currentCsrfToken()) {
+            // Outage must fail the business request. A denied status returns null.
+            try {
+                await webSessionStatus();
+            } catch (error) {
+                prodConsole.warn('[BackendAPI] Failed to get session:', error);
+                throw error;
             }
         }
     }
-    // FR-011: never combine the session cookie with a Bearer header.
-    if (typeof requestConfig.headers.delete === 'function') {
-        requestConfig.headers.delete('Authorization');
-    } else {
-        delete requestConfig.headers.Authorization;
-    }
-    const impersonationToken = typeof sessionStorage === 'undefined'
-        ? null
-        : sessionStorage.getItem('impersonation_token');
-    if (impersonationToken) {
-        if (typeof requestConfig.headers.set === 'function') {
-            requestConfig.headers.set('X-Impersonation-Token', impersonationToken);
-        } else {
-            requestConfig.headers['X-Impersonation-Token'] = impersonationToken;
-        }
+    try {
+        applyBffSessionCredentials(requestConfig, currentCsrfToken());
+    } catch (error) {
+        if (error instanceof BffCrossOriginRequestError) return Promise.reject(error);
+        throw error;
     }
     return requestConfig;
 });
@@ -184,34 +179,21 @@ backendApi.interceptors.response.use(
 );
 
 /**
- * Checks the health of the Supabase backend.
- * Used by EnvironmentSetupBanner.
+ * FR-005: same-origin NestJS health. No provider host, key or session cookie.
  */
 export async function checkBackendHealth(timeoutMs = 3000): Promise<boolean> {
-    const url = import.meta.env.VITE_SUPABASE_URL ??
-          (import.meta.env.VITE_SUPABASE_PROJECT_ID
-            ? `https://${import.meta.env.VITE_SUPABASE_PROJECT_ID}.supabase.co`
-            : undefined);
-
-    const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
-
-    if (!url || !key) return false;
-
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), timeoutMs);
-
     try {
-        const response = await fetch(`${url}/auth/v1/health`, {
-            method: 'HEAD',
+        const response = await fetch(`${WEB_SESSION_BASE}/health`, {
+            method: 'GET',
             signal: controller.signal,
-            headers: {
-                'apikey': key,
-            },
+            credentials: 'omit',
         });
-        clearTimeout(timeout);
         return response.ok;
     } catch {
-        clearTimeout(timeout);
         return false;
+    } finally {
+        clearTimeout(timeout);
     }
 }

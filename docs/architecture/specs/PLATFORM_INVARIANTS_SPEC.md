@@ -13701,6 +13701,30 @@ returns nothing, which reads as a pass unless the gate asserts a floor.
 and fails when fewer than two test files are found.
 
 
+
+### INV-VERIFY-094 — The local staging seed MUST give every V1 staff role a usable tenant
+
+**Applies to:** `deploy/selfhost/seed/synthetic-seed.sql` and `deploy/selfhost/seed.sh`, the synthetic data
+that every local staging journey starts from.
+
+**Normative:** After the seed runs, every V1 staff account it creates MUST be able to sign in and reach its
+own role's landing page on local staging. In particular the synthetic tenant MUST satisfy every backend
+admission gate a real tenant must pass, including `SubscriptionGuard`, which reads `tenant_subscription`.
+The seed MUST reach that state through the same rules real provisioning follows (a zero-cost plan starts
+`active` with a one-month period), using a plan marked as synthetic, never a real plan or price.
+
+**Falsified by:** a seeded staging stack on which a seeded staff account signs in and is sent to
+`/subscription-required`, or to any other admission refusal, instead of its role's landing page.
+
+**Why:** 2026-11-19 local staging: after sign-in, the teacher, finance preparer and bursar approver all
+landed on "Subscription not active". The seed set `tenants.subscription_status = 'active'`, but the guard
+reads `tenant_subscription`, which had no row, so every tenant request answered 402. With the seeded
+zero-cost subscription, the same three roles reach `/teacher/home`, `/finance/dashboard` and
+`/bursar/dashboard`.
+
+**Enforced by:** `deploy/selfhost/tests/synthetic-seed.test.mjs` (the seed must create the zero-cost plan
+and active subscription), run by INV-VERIFY-086's local gate; and the seed's own closing check, which aborts
+the seed transaction unless exactly one active zero-cost subscription exists.
 ### INV-DATA-013 — A database backup MUST restore into a fresh database without errors, including the cluster roles its grants name
 
 **Applies to:** the self-host backup and restore scripts

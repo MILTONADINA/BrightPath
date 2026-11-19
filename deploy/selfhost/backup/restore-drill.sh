@@ -97,7 +97,7 @@ cleanup() {
     log "drill container $cid was not removed; remove it with: docker rm -f $cid"
     if [ "$rc" -eq 0 ]; then rc=1; fi
   fi
-  rm -f "$envf" "$work"/dump.custom "$work"/manifest.tsv "$work"/storage.tar
+  rm -f "$envf" "$work"/dump.custom "$work"/manifest.tsv "$work"/roles.sql "$work"/storage.tar
   if [ -d "$work" ] && [ -z "$(ls -A "$work")" ]; then rmdir "$work"; fi
   exit "$rc"
 }
@@ -129,6 +129,12 @@ done
 
 log "unpacking $(basename "$archive")"
 unpack_archive "$archive" "$work"
+
+log "creating roles the dump needs"
+if ! restore_missing_roles "$work/roles.sql"; then
+  log "drill FAIL: could not create the roles the dump needs"
+  exit 1
+fi
 
 log "restoring"
 if ! restore_dump "$work/dump.custom"; then

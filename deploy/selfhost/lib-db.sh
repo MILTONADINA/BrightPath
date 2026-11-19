@@ -122,6 +122,32 @@ verify_archive_mac() {
 # Verifies the mandatory MAC sidecar (and the transport checksum when present), then decrypts and extracts the
 # payload: dump.custom, manifest.tsv and, when the archive carries local Storage objects, storage.tar.
 # $1 = archive path, $2 = output directory, BP_BACKUP_KEY_FILE must be set.
+# Creates the cluster roles a dump depends on but a fresh target lacks. pg_dump saves one database and
+# never the roles, while migrations create their own (bp_release_evidence_writer and others); without
+# them pg_restore fails on every GRANT/POLICY that names one. $1 is the archive's roles.sql, written by
+# pg_dumpall --roles-only --no-role-passwords. Only CREATE ROLE and its ALTER ROLE ... WITH attributes
+# are used, and only for roles missing from the target: an existing role is never altered, and no
+# password is restored (a LOGIN role needs its password set by the operator). A role name that is not a
+# plain identifier stops the restore.
+restore_missing_roles() {
+  local roles_sql="$1" sql
+  [ -s "$roles_sql" ] || { log "archive has no roles.sql: roles created by migrations must already exist"; return 0; }
+  sql="$(awk '
+    /^CREATE ROLE / { n = substr($0, 13); sub(/;[[:space:]]*$/, "", n); order[++count] = n; next }
+    /^ALTER ROLE [^ ]+ WITH [^;]*;$/ { attrs[$3] = substr($0, index($0, " WITH ") + 6); sub(/;$/, "", attrs[$3]); next }
+    END {
+      for (i = 1; i <= count; i++) {
+        n = order[i]
+        if (n !~ /^[a-z_][a-z0-9_]*$/) { print "BAD " n; exit 1 }
+        if (n ~ /^pg_/) continue
+        printf "DO $bp$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '\''%s'\'') THEN CREATE ROLE %s; ALTER ROLE %s WITH %s; END IF; END $bp$;\n", n, n, n, (n in attrs ? attrs[n] : "NOLOGIN")
+      }
+    }' "$roles_sql")" || { log "roles.sql names a role that is not a plain identifier; refusing to restore"; return 1; }
+  [ -n "$sql" ] || return 0
+  printf '%s\n' "$sql" | db_exec psql -X -q -U "$BP_DB_ADMIN" -d postgres -v ON_ERROR_STOP=1 >/dev/null \
+    || { log "could not create the roles the dump needs"; return 1; }
+}
+
 unpack_archive() {
   local archive="$1" outdir="$2"
   verify_archive_mac "$archive" || return 1

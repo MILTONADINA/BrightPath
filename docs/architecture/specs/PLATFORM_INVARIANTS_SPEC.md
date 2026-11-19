@@ -13642,6 +13642,35 @@ returns nothing, which reads as a pass unless the gate asserts a floor.
 `deploy/selfhost/tests/crontab-example.test.mjs` and `deploy/selfhost/tests/regression.sh`
 and fails when fewer than two test files are found.
 
+
+### INV-DATA-013 — A database backup MUST restore into a fresh database without errors, including the cluster roles its grants name
+
+**Applies to:** the self-host backup and restore scripts
+(`deploy/selfhost/backup/pg-dump-hourly.sh`, `restore.sh`, `restore-drill.sh`,
+`deploy/selfhost/lib-db.sh`) and any later backup path for the application database.
+
+**Normative:** A backup archive MUST carry everything a restore into a freshly
+initialised database needs, including the cluster roles that its grants, default
+privileges and policies name. `pg_dump` saves one database and never roles, so the
+archive MUST also carry the role definitions, without passwords. A restore MUST create
+only the roles the target lacks, MUST NOT alter an existing role, and MUST refuse a
+role name that is not a plain identifier. A restore that reports any error MUST fail;
+it MUST NOT be counted as a drill pass.
+
+**Falsified by:** a restore drill against a database built by the current migrations
+that fails because the target lacks a role a migration created; or a restore that
+changes the attributes of a role that already exists.
+
+**Why:** 2026-11-19 restore drill on local staging rebuilt to dev's full schema (1,443
+tables): `pg_restore` failed with `role "bp_release_evidence_writer" does not exist`
+on 8 grant and policy entries, because migration 20261110124440 creates that role and
+the archive held only `pg_dump` output. The earlier drill passed only because the
+older schema created no custom role. With roles carried in the archive, the same drill
+restored 1,443 tables with every row count matching the manifest, in 48 s.
+
+**Enforced by:** `deploy/selfhost/tests/regression.sh` (the backup script must write
+`roles.sql` into the archive), run by INV-VERIFY-086's local gate; and the restore
+drill itself, an executed and recorded act, not a gate.
 ### INV-VERIFY-088 — The ci-local-gates PASS receipt MUST be bound to HEAD, the tree and the gate script, and MUST fail closed
 
 **Applies to:** `scripts/ci-local-gates-receipt.mjs`, the Tier A decision in

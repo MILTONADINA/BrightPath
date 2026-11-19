@@ -129,7 +129,7 @@ snapshot_close() {
 
 counts_sql="SELECT table_name, (xpath('/row/c/text()', query_to_xml(format('SELECT count(*) AS c FROM public.%I', table_name), false, true, '')))[1]::text::bigint FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE' ORDER BY table_name;"
 
-trap 'snapshot_close; rm -f "$work"/dump.custom "$work"/manifest.tsv "$work"/payload.tar "$work"/listing.txt "$work"/storage.tar "$work"/snapshot.fifo "$work"/snapshot.out "$work"/snapshot.err; if [ -d "$work" ] && [ -z "$(ls -A "$work")" ]; then rmdir "$work"; fi; [ -z "$partial" ] || rm -f "$partial" "$partial.sha256" "$partial.hmac"' EXIT
+trap 'snapshot_close; rm -f "$work"/dump.custom "$work"/manifest.tsv "$work"/roles.sql "$work"/payload.tar "$work"/listing.txt "$work"/storage.tar "$work"/snapshot.fifo "$work"/snapshot.out "$work"/snapshot.err; if [ -d "$work" ] && [ -z "$(ls -A "$work")" ]; then rmdir "$work"; fi; [ -z "$partial" ] || rm -f "$partial" "$partial.sha256" "$partial.hmac"' EXIT
 
 ts="$(date -u +%Y%m%dT%H%M%SZ)"
 name="brightpath-$ts.tar.enc"
@@ -139,6 +139,11 @@ log "dumping database"
 snapshot_open
 db_exec pg_dump -U "$BP_DB_ADMIN" -d postgres --format=custom --no-owner --snapshot="$snap_id" > "$work/dump.custom"
 [ -s "$work/dump.custom" ] || die "pg_dump produced an empty file"
+# Cluster roles (no passwords): pg_dump never saves them, and restore into a fresh target needs the roles
+# that migrations created. See restore_missing_roles in lib-db.sh.
+db_exec pg_dumpall -U "$BP_DB_ADMIN" --roles-only --no-role-passwords < /dev/null > "$work/roles.sql" \
+  || die "pg_dumpall --roles-only failed"
+[ -s "$work/roles.sql" ] || die "pg_dumpall --roles-only produced an empty file"
 
 # Row counts per public base table, for the restore drill's sanity check. Same snapshot as the dump.
 log "counting rows"
@@ -150,10 +155,10 @@ finish_snapshot
 if [ "$BP_STORAGE_BACKEND" = file ]; then
   log "archiving Storage objects from $BP_STORAGE_DIR"
   tar -C "$BP_STORAGE_DIR" -cf "$work/storage.tar" . || die "could not archive $BP_STORAGE_DIR"
-  tar -C "$work" -cf "$work/payload.tar" dump.custom manifest.tsv storage.tar
+  tar -C "$work" -cf "$work/payload.tar" dump.custom manifest.tsv roles.sql storage.tar
 else
   log "Storage backend is s3: object bytes are not in this archive"
-  tar -C "$work" -cf "$work/payload.tar" dump.custom manifest.tsv
+  tar -C "$work" -cf "$work/payload.tar" dump.custom manifest.tsv roles.sql
 fi
 # Encrypt to a temp name in the same directory: restore-drill and restore only match brightpath-*.tar.enc,
 # so a partial file is never picked up. PBKDF2 with 600k iterations; the passphrase stays in a file.
@@ -165,6 +170,7 @@ openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -pass "file:$BP_BACKUP_KEY_FILE
   | tar -tf - > "$work/listing.txt" || die "archive does not decrypt"
 grep -qx dump.custom "$work/listing.txt" || die "archive is missing dump.custom"
 grep -qx manifest.tsv "$work/listing.txt" || die "archive is missing manifest.tsv"
+grep -qx roles.sql "$work/listing.txt" || die "archive is missing roles.sql"
 if [ "$BP_STORAGE_BACKEND" = file ]; then
   grep -qx storage.tar "$work/listing.txt" || die "archive is missing storage.tar"
 fi

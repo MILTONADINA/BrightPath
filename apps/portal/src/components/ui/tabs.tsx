@@ -5,7 +5,7 @@
  */
 
 import MuiTabs from "@mui/material/Tabs";
-import MuiTab from "@mui/material/Tab";
+import MuiTab, { type TabProps } from "@mui/material/Tab";
 import Box from "@mui/material/Box";
 import type { SxProps, Theme } from "@mui/material/styles";
 import * as React from "react";
@@ -125,6 +125,10 @@ export function TabsTrigger({
   // MUI Tabs only wires onChange into a direct Tab child. This wrapper is not
   // that child, so the click must select the tab through our own context.
   const { value: current, setValue } = React.useContext(TabsContext);
+  // MUI consumes selected internally; its public props omit this Tabs-injected prop.
+  const selectionProps: Pick<TabProps<"button", { selected: boolean }>, "selected"> = {
+    selected: current === value,
+  };
   return (
     <MuiTab
       value={value}
@@ -133,7 +137,7 @@ export function TabsTrigger({
       disabled={disabled}
       style={style}
       sx={sx}
-      selected={current === value}
+      {...selectionProps}
       onClick={() => {
         if (!disabled) setValue(value);
       }}

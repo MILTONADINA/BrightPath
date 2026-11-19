@@ -83,6 +83,7 @@ fi
 shift 2
 is_e2e=0
 is_stripe=0
+is_supabase_client=0
 is_app_list=0
 previous=""
 for arg in "$@"; do
@@ -92,7 +93,14 @@ for arg in "$@"; do
   if [ "$previous" = "-p" ] && [ "$arg" = "tsconfig.stripe-webhook.json" ]; then
     is_stripe=1
   fi
+  if [ "$previous" = "-p" ] && [ "$arg" = "tsconfig.supabase-client.json" ]; then
+    is_supabase_client=1
+  fi
   if [ "$arg" = "--listFilesOnly" ]; then
+    if [ "$is_supabase_client" -eq 1 ]; then
+      [ "\${STUB_SUPABASE_CLIENT_FILES:-1}" -gt 0 ] && echo "/repo/apps/portal/src/integrations/supabase/client.ts"
+      exit 0
+    fi
     if [ "$is_stripe" -eq 1 ]; then
       i=0
       while [ "$i" -lt "\${STUB_STRIPE_FILES:-5}" ]; do
@@ -122,6 +130,13 @@ for arg in "$@"; do
   fi
   previous="$arg"
 done
+if [ "$is_supabase_client" -eq 1 ]; then
+  if [ "\${STUB_SUPABASE_CLIENT_ERRORS:-0}" -gt 0 ]; then
+    echo "src/integrations/supabase/client.ts(1,1): error TS2339: Property does not exist."
+    exit 2
+  fi
+  exit 0
+fi
 if [ "$is_stripe" -eq 0 ] && [ "$is_e2e" -eq 0 ]; then
   repo=$(cd ../.. && pwd -P)
   case "$tsbuild" in
@@ -305,6 +320,8 @@ function runRatchet(
     e2eErrors = 0,
     stripeFiles = 5,
     stripeErrors = 0,
+    supabaseClientFiles = 1,
+    supabaseClientErrors = 0,
     novelErrors = 0,
     unparseableErrors = 0,
     addSourceSymlink = false,
@@ -344,6 +361,8 @@ function runRatchet(
         STUB_E2E_ERRORS: String(e2eErrors),
         STUB_STRIPE_FILES: String(stripeFiles),
         STUB_STRIPE_ERRORS: String(stripeErrors),
+        STUB_SUPABASE_CLIENT_FILES: String(supabaseClientFiles),
+        STUB_SUPABASE_CLIENT_ERRORS: String(supabaseClientErrors),
         STUB_NOVEL_ERRORS: String(novelErrors),
         STUB_UNPARSEABLE_ERRORS: String(unparseableErrors),
         STUB_FATAL_AFTER_DIAGNOSTIC: String(fatalAfterDiagnostic),
@@ -611,6 +630,18 @@ test('a Stripe cross-surface semantic type error fails the ratchet', () => {
   const result = runRatchet('2499\n', 100, [], { stripeErrors: 1 });
   assert.notEqual(result.status, 0, result.out);
   assert.match(result.out, /portal\/Stripe cross-surface typecheck failed/);
+});
+
+test('a type error in the dedicated generated Supabase client program fails the ratchet', () => {
+  const result = runRatchet('2499\n', 100, [], { supabaseClientErrors: 1 });
+  assert.notEqual(result.status, 0, result.out);
+  assert.match(result.out, /generated Supabase client typecheck failed/);
+});
+
+test('a dedicated Supabase client program that no longer compiles the client fails', () => {
+  const result = runRatchet('2499\n', 100, [], { supabaseClientFiles: 0 });
+  assert.notEqual(result.status, 0, result.out);
+  assert.match(result.out, /did not compile apps\/portal\/src\/integrations\/supabase\/client\.ts/);
 });
 
 test('a garbled baseline fails rather than falling through to PASS', () => {

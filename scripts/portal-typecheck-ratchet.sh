@@ -172,6 +172,25 @@ if [ "$stripe_compiled" -lt "$STRIPE_CONTRACT_MIN_COMPILED" ]; then
 fi
 echo "portal/Stripe typecheck surface: $stripe_compiled files compiled, 0 errors"
 
+# The generated Supabase client is a reviewed membership exception: the
+# composite app project cannot serialize its inferred declaration type
+# (TS7056) and the file may not be hand-edited, so it is type-checked in its
+# own zero-error noEmit program instead (INV-STRUCT-004 reviewed-exception route).
+supabase_client_out=$(run_tsc -p tsconfig.supabase-client.json --noEmit)
+supabase_client_rc=$?
+if [ "$supabase_client_rc" -ne 0 ]; then
+  echo "FAIL: generated Supabase client typecheck failed (exit $supabase_client_rc):"
+  printf '%s\n' "$supabase_client_out" | head -20
+  exit 1
+fi
+supabase_client_compiled=$(run_tsc -p tsconfig.supabase-client.json --noEmit --listFilesOnly \
+  | grep -Ec '/apps/portal/src/integrations/supabase/client\.ts$' || true)
+if [ "$supabase_client_compiled" -ne 1 ]; then
+  echo "FAIL: dedicated program did not compile apps/portal/src/integrations/supabase/client.ts."
+  exit 1
+fi
+echo "generated Supabase client typecheck: compiled, 0 errors"
+
 echo "portal typecheck: $count errors (baseline $baseline, syntax-class $syntax)"
 
 # Syntax errors (TS1xxx) are NEVER acceptable — they break the vite build

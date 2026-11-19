@@ -17,6 +17,10 @@ export const REVIEWED_SOURCE_EXCEPTIONS = new Map([
     'apps/portal/src/tests/webhooks/stripe-webhook.test.ts',
     'compiled with zero errors by tsconfig.stripe-webhook.json',
   ],
+  [
+    'apps/portal/src/integrations/supabase/client.ts',
+    'generated (never hand-edited); compiled with zero errors by tsconfig.supabase-client.json, a noEmit program, because the composite app project cannot serialize its inferred declaration type (TS7056)',
+  ],
 ]);
 
 function portablePath(value) {

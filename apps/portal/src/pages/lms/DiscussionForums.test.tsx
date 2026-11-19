@@ -58,12 +58,6 @@ function draftView() {
   };
 }
 
-function denial(code: string, status: number) {
-  return Object.assign(new Error(code), {
-    response: { status, data: { success: false, data: null, error: { code, message: 'denied' } } },
-  });
-}
-
 function renderPage(ui: ReactElement) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   return render(

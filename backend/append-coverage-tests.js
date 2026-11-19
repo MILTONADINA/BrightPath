@@ -262,7 +262,7 @@ function walk(dir) {
   for (const f of fs.readdirSync(dir)) {
     const full = path.join(dir, f);
     if (fs.statSync(full).isDirectory() && !f.includes('node_modules')) walk(full);
-    else if (f.endsWith('.ts') && !f.endsWith('.spec.ts') && !f.endsWith('.d.ts') && !f.endsWith('.module.ts')) {
+    else if (f.endsWith('.ts') && !f.endsWith('.spec.ts') && !f.endsWith('.repo-contract.test.ts') && !f.endsWith('.d.ts') && !f.endsWith('.module.ts')) {
       let n = 0;
       if (f.endsWith('.controller.ts')) {
         n = processController(full);

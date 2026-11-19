@@ -131,7 +131,8 @@ function sourceFilesUnder(directory) {
     else if (
       target.endsWith('.ts') &&
       !target.endsWith('.d.ts') &&
-      !target.endsWith('.spec.ts')
+      !target.endsWith('.spec.ts') &&
+      !target.endsWith('.repo-contract.test.ts')
     ) {
       files.push(target);
     }

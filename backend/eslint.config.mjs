@@ -46,15 +46,15 @@ export default tseslint.config(
     },
   },
   {
-    // Disable type-checked rules for spec files (they're excluded from tsconfig)
-    files: ['**/*.spec.ts'],
+    // Disable type-checked rules for tests excluded from tsconfig.
+    files: ['**/*.spec.ts', '**/*.repo-contract.test.ts'],
     ...tseslint.configs.disableTypeChecked,
   },
   {
     // Specs frequently use `try { ... } catch (_) {}` smoke patterns and
     // mock parameters that match `_`, plus `require()` for jest.doMock
     // helpers. Production code keeps the strict variants of these rules.
-    files: ['**/*.spec.ts'],
+    files: ['**/*.spec.ts', '**/*.repo-contract.test.ts'],
     rules: {
       '@typescript-eslint/no-require-imports': 'off',
       '@typescript-eslint/no-unused-expressions': 'off',

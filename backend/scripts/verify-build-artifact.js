@@ -32,6 +32,8 @@ function isProductionTypeScript(file) {
     /\.(?:c|m)?tsx?$/.test(file) &&
     !file.endsWith('.d.ts') &&
     !file.endsWith('.spec.ts') &&
+    // Mirrors tsconfig.build.json: repository contract tests are not emitted.
+    !file.endsWith('.repo-contract.test.ts') &&
     !file.endsWith('.spec-helper.ts') &&
     // Mirrors tsconfig.build.json: test-only fixtures, harnesses and fakes.
     !/(?:fixtures?|\.spec-harness|\.fake)\.ts$/.test(file)

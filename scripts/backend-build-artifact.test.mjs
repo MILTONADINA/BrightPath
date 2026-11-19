@@ -51,6 +51,20 @@ test('rejects a successful-looking build that omitted a source module', () => {
   );
 });
 
+test('does not require emitted repository contract tests', () => {
+  const backendRoot = fixture();
+  mkdirSync(join(backendRoot, 'src', 'staff'), { recursive: true });
+  writeFileSync(
+    join(backendRoot, 'src', 'staff', 'staff.repo-contract.test.ts'),
+    "test('repository contract', () => {});\n",
+  );
+
+  const result = verifyBuildArtifact({ backendRoot, minimumSourceModules: 2 });
+  assert.equal(result.ok, true, result.errors.join('\n'));
+  assert.equal(result.sourceModules, 2);
+  assert.equal(result.emittedModules, 2);
+});
+
 test('rejects a broken relative edge even when every source output exists', () => {
   const result = verifyBuildArtifact({
     backendRoot: fixture({ brokenEdge: true }),

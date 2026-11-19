@@ -47,7 +47,7 @@ def counters():
     """Backend: prisma increment/decrement (check for LEAST/GREATEST/CAS guard).
     R74 library available_copies class."""
     for fn in sorted(glob.glob("backend/src/**/*.ts", recursive=True)):
-        if fn.endswith(".spec.ts"):
+        if fn.endswith((".spec.ts", ".repo-contract.test.ts")):
             continue
         for i, l in enumerate(_read(fn).splitlines()):
             if re.search(r"\b(increment|decrement):", l):
@@ -60,7 +60,7 @@ def jsonb_set():
     adjudicate against other writers of the same column."""
     cols = r"(metadata|settings|features|preferences|channels|usage_limits|permission_scope)"
     for fn in sorted(glob.glob("backend/src/**/*.ts", recursive=True)):
-        if fn.endswith(".spec.ts"):
+        if fn.endswith((".spec.ts", ".repo-contract.test.ts")):
             continue
         src = _read(fn)
         if ".update(" not in src and ".upsert(" not in src:
@@ -76,7 +76,7 @@ def raw_sql_tenant():
     for adjudication, not alarm. service_role bypasses RLS, so a real miss here
     is CRITICAL."""
     for fn in sorted(glob.glob("backend/src/**/*.ts", recursive=True)):
-        if fn.endswith(".spec.ts"):
+        if fn.endswith((".spec.ts", ".repo-contract.test.ts")):
             continue
         src = _read(fn)
         if "$queryRaw" not in src and "$executeRaw" not in src:

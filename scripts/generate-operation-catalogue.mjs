@@ -76,6 +76,7 @@ function walkTsFiles(dir, out = []) {
       entry.isFile() &&
       entry.name.endsWith('.ts') &&
       !entry.name.endsWith('.spec.ts') &&
+      !entry.name.endsWith('.repo-contract.test.ts') &&
       !entry.name.endsWith('.d.ts')
     ) {
       out.push(full);

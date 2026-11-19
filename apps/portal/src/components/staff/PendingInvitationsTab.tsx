@@ -1,12 +1,12 @@
 /**
- * Pending staff invitations (read-only view of legacy rows).
- *
- * O-21-2 / DC-3: the legacy plaintext-token resend and cancel endpoints are
- * server-denied and this tab no longer calls them. There is no resend; a new
- * invitation is issued, and an issued one revoked, through the identity
- * invitations page (POST /identity/invitations, .../:id/revoke; FR-019,
- * FR-020). Legacy rows are cancelled at the identity cutover (DC-3).
+ * Staff invitations: read-only rows for actors without the capability, and
+ * Revoke / Re-issue row actions for school-administrators and the operator
+ * (deny by default). O-21-2 / DC-3: revocation and re-issue live on
+ * feature 21's identity_invitations; the legacy plaintext-token resend and
+ * cancel endpoints are server-denied and never called here. Re-issue =
+ * revoke + a new invitation, targeting the reason_class contract.
  */
+import { useRef } from 'react';
 import AccessTimeIcon from '@mui/icons-material/AccessTime';
 import MailIcon from '@mui/icons-material/Mail';
 import Alert from '@mui/material/Alert';
@@ -25,14 +25,27 @@ import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 import Typography from '@mui/material/Typography';
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { Link as RouterLink } from 'react-router-dom';
+import { Link as RouterLink, useInRouterContext } from 'react-router-dom';
 import { fetchPendingInvitations } from '@/lib/api/staff';
+import { useAuth } from '@/contexts/AuthContext';
 import { formatDistanceToNow } from 'date-fns';
+import { InvitationActionDialog } from './invitation-actions/InvitationActionDialog';
+import { InvitationRowActions } from './invitation-actions/InvitationRowActions';
+import { InvitationStatusChip } from './invitation-actions/InvitationStatusChip';
+import {
+  canUseInvitationActions,
+  invitationDisplayStatus,
+} from './invitation-actions/invitation-actions-model';
+import { useInvitationActions } from './invitation-actions/useInvitationActions';
 
 /** The identity invitations page: the only issue/revoke surface. */
 export const IDENTITY_INVITATIONS_PATH = '/identity/invitations';
 
 export function PendingInvitationsTab() {
+  const { hasRole } = useAuth();
+  const inRouter = useInRouterContext();
+  const canAct = canUseInvitationActions(hasRole);
+  const { openAction, dialogProps, registerRow } = useInvitationActions();
   const invitationsQuery = useInfiniteQuery({
     queryKey: ['staff-invitations'],
     initialPageParam: undefined as string | undefined,
@@ -41,6 +54,7 @@ export function PendingInvitationsTab() {
   });
   const { isLoading, error, refetch } = invitationsQuery;
   const invitations = invitationsQuery.data?.pages.flatMap((page) => page.data);
+  const openInvitationsRef = useRef<HTMLAnchorElement | HTMLButtonElement | null>(null);
 
   const getRoleChipProps = (role: string): { color: 'error' | 'primary' | 'secondary' | 'default'; variant: 'filled' | 'outlined' } => {
     switch (role) {
@@ -55,7 +69,29 @@ export function PendingInvitationsTab() {
     }
   };
 
+  const openInvitations = inRouter ? (
+    <Button
+      color="inherit"
+      component={RouterLink}
+      to={IDENTITY_INVITATIONS_PATH}
+      sx={{ minHeight: 48 }}
+      ref={openInvitationsRef as never}
+    >
+      Open invitations
+    </Button>
+  ) : (
+    <Button
+      color="inherit"
+      href={IDENTITY_INVITATIONS_PATH}
+      sx={{ minHeight: 48 }}
+      ref={openInvitationsRef as never}
+    >
+      Open invitations
+    </Button>
+  );
+
   return (
+    <>
       <Card component="section" aria-labelledby="pending-invitations-title">
         <CardHeader
           disableTypography
@@ -67,21 +103,7 @@ export function PendingInvitationsTab() {
           }
         />
         <CardContent>
-          <Alert
-            severity="info"
-            role="status"
-            sx={{ mb: 2 }}
-            action={
-              <Button
-                color="inherit"
-                component={RouterLink}
-                to={IDENTITY_INVITATIONS_PATH}
-                sx={{ minHeight: 48 }}
-              >
-                Open invitations
-              </Button>
-            }
-          >
+          <Alert severity="info" role="status" sx={{ mb: 2 }} action={openInvitations}>
             Invitations are issued and revoked from the identity invitations page. Links
             listed here cannot be resent; issue a new invitation instead.
           </Alert>
@@ -108,8 +130,8 @@ export function PendingInvitationsTab() {
                 textAlign: 'center',
                 py: 6,
                 borderRadius: 2,
-                border: 2,
                 borderStyle: 'dashed',
+                border: 2,
                 borderColor: 'divider',
               }}
             >
@@ -130,17 +152,22 @@ export function PendingInvitationsTab() {
                   <TableCell>Username</TableCell>
                   <TableCell>Role</TableCell>
                   <TableCell>Contact</TableCell>
+                  <TableCell>Status</TableCell>
                   <TableCell>Expires</TableCell>
                   <TableCell>Created</TableCell>
+                  {canAct ? <TableCell align="right">Actions</TableCell> : null}
                 </TableRow>
               </TableHead>
               <TableBody>
                 {invitations.map((invite) => {
                   const expiresAt = new Date(invite.expires_at);
                   const isExpired = expiresAt < new Date();
-
                   return (
-                    <TableRow key={invite.id}>
+                    <TableRow
+                      key={invite.id}
+                      tabIndex={-1}
+                      ref={registerRow(invite.id)}
+                    >
                       <TableCell dir="auto" sx={{ fontWeight: 500, overflowWrap: 'anywhere' }}>{invite.display_name}</TableCell>
                       <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.875rem' }}>
                         {invite.username}
@@ -149,14 +176,7 @@ export function PendingInvitationsTab() {
                         <Chip size="small" {...getRoleChipProps(invite.role)} label={invite.role.replace('_', ' ')} />
                       </TableCell>
                       <TableCell>
-                        <Box
-                          sx={{
-                            fontSize: '0.875rem',
-                            display: 'flex',
-                            flexDirection: 'column',
-                            gap: 0.5,
-                          }}
-                        >
+                        <Box sx={{ fontSize: '0.875rem', display: 'flex', flexDirection: 'column', gap: 0.5 }}>
                           {invite.email && <div>{invite.email}</div>}
                           {invite.phone && (
                             <Box sx={{ color: 'text.secondary' }}>{invite.phone}</Box>
@@ -164,12 +184,14 @@ export function PendingInvitationsTab() {
                         </Box>
                       </TableCell>
                       <TableCell>
+                        <InvitationStatusChip
+                          status={invitationDisplayStatus(invite.status, invite.expires_at)}
+                        />
+                      </TableCell>
+                      <TableCell>
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                           <AccessTimeIcon aria-hidden="true" sx={{ height: 16, width: 16, color: 'text.secondary' }} />
-                          <Box
-                            component="span"
-                            sx={{ color: isExpired ? 'error.main' : 'text.secondary' }}
-                          >
+                          <Box component="span" sx={{ color: isExpired ? 'error.main' : 'text.secondary' }}>
                             {isExpired
                               ? 'Expired'
                               : formatDistanceToNow(expiresAt, { addSuffix: true })}
@@ -179,6 +201,16 @@ export function PendingInvitationsTab() {
                       <TableCell sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                         {formatDistanceToNow(new Date(invite.created_at), { addSuffix: true })}
                       </TableCell>
+                      {canAct ? (
+                        <TableCell align="right">
+                          <InvitationRowActions
+                            displayName={invite.display_name}
+                            onAction={(mode) =>
+                              openAction(mode, { id: invite.id, version: invite.version })
+                            }
+                          />
+                        </TableCell>
+                      ) : null}
                     </TableRow>
                   );
                 })}
@@ -200,5 +232,7 @@ export function PendingInvitationsTab() {
           ) : null}
         </CardContent>
       </Card>
+      {canAct ? <InvitationActionDialog {...dialogProps} /> : null}
+    </>
   );
 }

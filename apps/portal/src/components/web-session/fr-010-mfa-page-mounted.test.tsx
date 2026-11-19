@@ -53,11 +53,15 @@ describe("FR-010 MFA ceremony page and settings are mounted in BFF mode only", (
   describe("BFF mode", () => {
     beforeEach(() => vi.stubEnv("VITE_PORTAL_SESSION_MODE", "bff"));
 
-    it("/auth/mfa renders the enrolment panel with no SMS or email fallback", () => {
+    it("/auth/mfa renders the enrolment panel with no SMS or email fallback", async () => {
+      // INV-SEC-075: the page first lists the session's own factors; with none it enrols.
+      vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ success: true, data: [] }), {
+        status: 200, headers: { "Content-Type": "application/json" },
+      })));
       at("/auth/mfa-page", <MfaCeremonyPage />);
       expect(screen.getByRole("heading", { name: /two-step sign-in/i })).toBeInTheDocument();
-      expect(screen.getByRole("button", { name: /add authenticator/i })).toBeInTheDocument();
-      expect(screen.getByText(/no text-message or email code/i)).toBeInTheDocument();
+      expect(await screen.findByRole("button", { name: /add authenticator/i })).toBeInTheDocument();
+      expect(screen.getByText(/there is no text-message or email code/i)).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: /text message|sms|email code/i })).toBeNull();
     });
 

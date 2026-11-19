@@ -1,3 +1,4 @@
+import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
 import { ForbiddenException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import {
@@ -45,22 +46,24 @@ export class UniversityAcademicPeriodReadService {
   async effectiveOn(
     context: UniversityAuthorizationContext,
     periodKey: string,
-    query: AcademicPeriodQueryDto & { on: string },
+    query: AcademicPeriodQueryDto,
   ): Promise<AcademicPeriodVersion> {
     assertSchool(context, query.organization_id);
+    // With no date given, use the tenant's calendar day, not the UTC one.
+    const on = query.on ?? (await resolveTenantLocalDate(this.prisma, context.tenantId));
     const rows = await this.prisma.tertiary_academic_period_versions.findMany({
       where: {
         tenant_id: context.tenantId,
         organization_id: query.organization_id,
         period_key: periodKey,
-        effective_from: { lte: dayOf(query.on) },
+        effective_from: { lte: dayOf(on) },
       },
       orderBy: { effective_from: 'desc' },
       take: 1,
     });
     const governing = periodVersionEffectiveOn(
       rows.map((row) => toPeriodVersion(row)),
-      query.on,
+      on,
     );
     if (!governing) throw periodNotEffective();
     return governing;

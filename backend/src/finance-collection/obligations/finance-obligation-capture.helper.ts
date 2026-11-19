@@ -127,7 +127,7 @@ export function computeDueDate(
   if (rule === 'day_of_month' && offset && offset >= 1 && offset <= 31) {
     for (let step = 0; step <= 400; step += 1) {
       const candidate = addDays(issueDate, step);
-      if (Number(candidate.slice(8, 10)) === offset) return candidate;
+      if (Number(candidate.slice(8, 10)) === offset) return candidate; // justified: two-digit day-of-month compared with the due-rule day
     }
   }
   throw unpublished('The fee-policy version has no usable due rule');

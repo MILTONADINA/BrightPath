@@ -76,6 +76,9 @@ export function tertiaryPrisma(operationalLeaves: string[] = [SCHOOL_A, SCHOOL_B
     registration_evidence_bindings: delegate(),
     audit_logs: delegate(),
     $queryRaw: jest.fn().mockResolvedValue([{ locked: 1 }]),
+    $executeRaw: jest.fn().mockResolvedValue(1),
+    // No tenant row: the timezone resolver falls back to UTC.
+    tenants: { findUnique: jest.fn().mockResolvedValue(null) },
     $transaction: jest.fn(),
   };
   prisma.$transaction.mockImplementation((fn: (tx: typeof prisma) => unknown) =>

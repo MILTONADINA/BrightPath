@@ -18,7 +18,7 @@ function build() {
     create: jest.fn().mockResolvedValue({ id: 'new-link' }),
     findUnique: jest.fn(),
   };
-  const tx = { $queryRaw: jest.fn().mockResolvedValue([]), bff_ceremony_links: links };
+  const tx = { $executeRaw: jest.fn().mockResolvedValue(0), bff_ceremony_links: links };
   const db = {
     bff_ceremony_links: links,
     $transaction: jest.fn(async (fn: (t: unknown) => unknown) => fn(tx)),
@@ -32,7 +32,11 @@ describe('CeremonyLinkStore', () => {
       const t = build();
       const r = await t.store.issue('u1', 'PASSWORD_RECOVERY', 'https://app.example', NOW);
       expect(r).toEqual({ token: expect.any(String), linkId: 'new-link' });
-      expect(t.tx.$queryRaw).toHaveBeenCalledTimes(1);
+      expect(t.tx.$executeRaw).toHaveBeenCalledTimes(1);
+      expect(t.tx.$executeRaw.mock.calls[0][0]).toMatchObject({
+        values: ['ceremony-link:u1:RECOVERY'],
+      });
+      expect(t.tx.$executeRaw.mock.invocationCallOrder[0]).toBeLessThan(t.links.count.mock.invocationCallOrder[0]);
       expect(t.links.count).toHaveBeenCalledWith({
         where: { user_id: 'u1', purpose: 'RECOVERY', created_at: { gte: new Date(NOW - CEREMONY_LIMITS.issueWindowMs) } },
       });

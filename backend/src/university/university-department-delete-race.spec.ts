@@ -113,6 +113,7 @@ describe('department delete / programme creation serialization', () => {
           return where.department_id === DEPARTMENT ? courses.length : 0;
         }),
       },
+      $executeRaw: jest.fn(async () => 1),
       $queryRaw: jest.fn(async (query: Prisma.Sql | TemplateStringsArray) => {
         const text = queryText(query);
         lockSql.push(text);

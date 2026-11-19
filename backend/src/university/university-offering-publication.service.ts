@@ -1,3 +1,4 @@
+import { startOfTenantLocalDay } from '../common/tenant-timezone.util';
 import {
   ConflictException,
   ForbiddenException,
@@ -133,7 +134,7 @@ export class UniversityOfferingPublicationService {
       });
     }
 
-    const today = new Date(new Date().toISOString().slice(0, 10));
+    const today = await startOfTenantLocalDay(tx, tenantId);
     const currency = await versionCurrency(tx, leaf, dto);
     const verdict = publishOffering({
       hasOfferingCreateAuthority: true,

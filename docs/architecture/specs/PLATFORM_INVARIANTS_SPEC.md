@@ -13040,7 +13040,11 @@ and only the configured proxy hops are trusted.
 **Falsified by:** a non-spec file under `backend/src` that names any of those
 headers in quotes in any letter case (an index, `get()`/`header()` call, aliased or
 destructured header object, or `rawHeaders` lookup), while the Semgrep invariant
-ratchet passes; or a recorded
+ratchet passes. The one exclusion is an array literal made only of two or more
+hyphen-free quoted words (a log-redaction key list such as
+`['x', 'forwarded', 'for']`), which names a header without reading it; a
+single-element array or any element carrying a full header name still counts.
+Or a recorded
 login address equal to a client-typed leftmost hop while
 `backend/src/auth/auth-session.controller.spec.ts` passes.
 

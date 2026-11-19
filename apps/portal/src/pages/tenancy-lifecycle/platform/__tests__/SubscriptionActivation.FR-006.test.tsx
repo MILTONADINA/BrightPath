@@ -89,6 +89,26 @@ describe('FR-006 subscription activation dialog', () => {
     expect(mockPost.mock.calls[0][1].intent_id).toBe(mockPost.mock.calls[1][1].intent_id);
   });
 
+  it.each([
+    ['0.01', true],
+    ['0.00', false],
+    ['999999999999.99', true],
+  ] as const)('requires collection evidence for exact price %s: %s', async (price_amount, charged) => {
+    mockGet.mockResolvedValue({ data: { items: [approvedOffer({ price_amount })], next_cursor: null } });
+    renderDialog();
+    await chooseOffer(/first-school v2/);
+    fireEvent.change(screen.getByLabelText('Confirmation'), { target: { value: 'first-school v2' } });
+    const evidence = screen.getByLabelText(/Collection evidence reference/);
+    expect(evidence).toHaveAttribute('aria-invalid', 'false');
+    if (charged) {
+      expect(evidence).toBeRequired();
+      expect(screen.getByRole('button', { name: 'Activate terms' })).toBeDisabled();
+    } else {
+      expect(evidence).not.toBeRequired();
+      expect(screen.getByRole('button', { name: 'Activate terms' })).toBeEnabled();
+    }
+  });
+
   it('does not send anything while offline', async () => {
     mockGet.mockResolvedValue({ data: { items: [approvedOffer({ price_amount: '0' })], next_cursor: null } });
     renderDialog();

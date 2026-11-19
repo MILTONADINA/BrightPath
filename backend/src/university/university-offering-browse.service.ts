@@ -1,3 +1,4 @@
+import { startOfTenantLocalDay } from '../common/tenant-timezone.util';
 import {
   ConflictException,
   ForbiddenException,
@@ -83,7 +84,7 @@ export class UniversityOfferingBrowseService {
       tenant_id: context.tenantId,
       organization_id: query.organization_id,
     };
-    const today = new Date(new Date().toISOString().slice(0, 10));
+    const today = await startOfTenantLocalDay(tx, context.tenantId);
     const [period, policy, active] = await Promise.all([
       tx.tertiary_academic_period_versions.findFirst({
         where: { ...leaf, period_key: query.period_key },

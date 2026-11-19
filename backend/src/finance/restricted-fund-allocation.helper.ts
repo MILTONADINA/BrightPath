@@ -152,7 +152,7 @@ export async function allocateToRestrictedFund(
       settlement: settlement.facts,
       fund: fund ? ({ status: fund.status, currency: fund.currency, purposeRef: fund.purpose_ref, version: fund.version } as FundFacts) : null,
       netAllocatedMinor: settlement.netAllocatedMinor,
-      request: { currency: body.currency, purposeRef: body.purpose_ref, amountMinor, fundVersion: Number(body.fund_version) },
+      request: { currency: body.currency, purposeRef: body.purpose_ref, amountMinor, fundVersion: Number(body.fund_version) }, // justified: integer fund_version (restricted_funds.version Int); money is amountMinor bigint
     });
     if (!verdict.ok) return { refused: verdict.code } as const;
     const row = await tx.alumni_fund_allocations.create({

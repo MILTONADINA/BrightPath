@@ -68,12 +68,12 @@ export function makeOfferDb(offers: CommercialOfferRow[] = []) {
     commercial_offers: {
       findUnique: jest.fn(({ where }) =>
         Promise.resolve(
-          offers.find((o) => (where.id ? o.id === where.id : o.intent_id === where.intent_id)) ?? null,
+          offers.find((o) => (!where.eligible_tenant_id || o.eligible_tenant_id === where.eligible_tenant_id) && (where.id ? o.id === where.id : o.intent_id === where.intent_id)) ?? null,
         ),
       ),
       findFirst: jest.fn(({ where }) => {
         const rows = offers
-          .filter((o) => o.offer_key === where.offer_key && (!where.state || o.state === where.state))
+          .filter((o) => o.offer_key === where.offer_key && (!where.eligible_tenant_id || o.eligible_tenant_id === where.eligible_tenant_id) && (!where.state || o.state === where.state))
           .sort((a, b) => b.version - a.version);
         return Promise.resolve(rows[0] ?? null);
       }),

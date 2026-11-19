@@ -35,15 +35,6 @@ vi.mock('react-router-dom', async () => {
 let mockPlatformData: Record<string, unknown> = {
   searchQuery: '',
   setSearchQuery: vi.fn(),
-  platformMetrics: {
-    totalTenants: 41,
-    totalActiveUsers: 52,
-    totalStudentsManaged: 630,
-    activeSubscriptions: 17,
-    revenueThisMonth: '74000.00',
-    revenueCurrency: 'KES',
-    revenueUnconvertedCurrencies: [],
-  },
   tenantsList: [],
   paymentIssues: { count: 0, tenants: [] },
   paymentIssuesLoading: false,
@@ -184,15 +175,6 @@ describe('PlatformDashboard', () => {
     mockPlatformData = {
       searchQuery: '',
       setSearchQuery: vi.fn(),
-      platformMetrics: {
-        totalTenants: 41,
-        totalActiveUsers: 52,
-        totalStudentsManaged: 630,
-        activeSubscriptions: 17,
-        revenueThisMonth: '74000.00',
-        revenueCurrency: 'KES',
-        revenueUnconvertedCurrencies: [],
-      },
       tenantsList: [],
       paymentIssues: { count: 0, tenants: [] },
       paymentIssuesLoading: false,
@@ -406,61 +388,17 @@ describe('PlatformDashboard', () => {
     expect(mockNavigate).toHaveBeenCalledWith('/platform-admin/tenants/tenant-3?action=suspend');
   });
 
-  it('formats the exact revenue tile in the currency the backend reports', () => {
+  it('shows the operator no school fee revenue, user or student totals (feature 37 FR-002)', () => {
     mockPlatformData = {
       ...mockPlatformData,
-      platformMetrics: {
-        totalTenants: 2,
-        totalActiveUsers: 0,
-        totalStudentsManaged: 0,
-        activeSubscriptions: 1,
-        revenueThisMonth: '541800.00',
-        revenueCurrency: 'KES',
-        revenueMixedCurrency: true,
-        revenueUnconvertedCurrencies: [],
-      },
+      tenantsList: [{ id: 'tenant-1', name: 'Synthetic School', type: 'school', subscription_plan: null, student_count: 0, status: 'active', created_date: '2026-11-19' }],
     };
     wrap(<PlatformDashboard />);
-    expect(screen.getAllByText('KSh 541,800').length).toBeGreaterThan(0);
-  });
-
-  it('warns which currencies were excluded for want of an exchange rate', () => {
-    mockPlatformData = {
-      ...mockPlatformData,
-      platformMetrics: {
-        totalTenants: 2,
-        totalActiveUsers: 0,
-        totalStudentsManaged: 0,
-        activeSubscriptions: 1,
-        revenueThisMonth: '500000.00',
-        revenueCurrency: 'KES',
-        revenueMixedCurrency: true,
-        revenueUnconvertedCurrencies: ['GHS', 'NGN'],
-      },
-    };
-    wrap(<PlatformDashboard />);
-    // Silently dropping the money would understate revenue; folding it in at
-    // parity would overstate it. The page says so instead.
-    expect(
-      screen.getAllByText(/Excludes GHS, NGN — no exchange rate on file/).length
-    ).toBeGreaterThan(0);
-  });
-
-  it('renders revenue beyond IEEE safe integer range without rounding it', () => {
-    mockPlatformData = {
-      ...mockPlatformData,
-      platformMetrics: {
-        totalTenants: 1,
-        totalActiveUsers: 1,
-        totalStudentsManaged: 1,
-        activeSubscriptions: 1,
-        revenueThisMonth: '90071992547409.91',
-        revenueCurrency: 'KES',
-        revenueUnconvertedCurrencies: [],
-      },
-    };
-    wrap(<PlatformDashboard />);
-    expect(screen.getAllByText('KSh 90,071,992,547,409.91').length)
-      .toBeGreaterThan(0);
+    expect(screen.queryByText(/Failed to load dashboard/)).toBeNull();
+    expect(screen.getByText('Tenant Management')).toBeInTheDocument();
+    expect(screen.queryByText(/Revenue \(This Month\)/)).toBeNull();
+    expect(screen.queryByText(/Monthly Recurring Revenue/)).toBeNull();
+    expect(screen.queryByText(/Total Students/)).toBeNull();
+    expect(screen.queryByText(/Total Active Users/)).toBeNull();
   });
 });

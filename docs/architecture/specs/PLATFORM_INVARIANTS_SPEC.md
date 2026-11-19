@@ -7203,6 +7203,35 @@ bearer route, which the release profile does not admit for the portal (503). No 
 MFA-exempt in the guard's handler-then-class order; mutation-proved on status) and
 `apps/portal/src/tests/lib/auth/inv-sec-075-bff-mfa-signin.test.ts` (the sign-in transport uses only the
 cookie-session routes; mutation-proved against dev's client).
+
+### INV-SEC-076 — The platform operator's dashboard MUST be built only from control-plane reads
+
+**Applies to:** the portal's platform-operator dashboard (`apps/portal/src/hooks/usePlatformDashboardData.ts`,
+`apps/portal/src/pages/platform/PlatformDashboard.tsx`) and any other operator landing page.
+
+**Normative:** The platform operator is denied every school-content operation (feature 37 FR-002,
+O-37-1 decided "No"), and routes classified as school content are closed to every role. An operator
+page MUST NOT request such a route, and MUST NOT make its own rendering depend on one. It is built
+from control-plane reads only: the tenant registry, payment issues, quota breaches and system
+health. Figures derived from school content (fee revenue, student or user totals) are not shown to
+the operator.
+
+**Falsified by:** the operator's dashboard requesting `GET /platform/dashboard/metrics` (or another
+route in `backend/src/common/platform-operator-content-routes.ts`), or showing "Failed to load
+dashboard" because such a route answered 403, while the tests below pass.
+
+**Why:** 2026-11-19, local staging: the synthetic operator completed two-step sign-in and landed on
+`/platform-admin/dashboard`, which showed "Failed to load dashboard" and "Backend Offline". The page
+treated the metrics route as critical. That route is closed by design (`@Roles()`, classified school
+content because its revenue sums schools' fee payments) and answered 403 in about 10 ms. The page
+could never load for the only role that reaches it.
+
+**Enforced by:** `apps/portal/src/tests/hooks/inv-sec-076-operator-dashboard.test.tsx` (the metrics
+route is never requested; the dashboard loads from the tenant registry) and
+`apps/portal/src/tests/pages/platform/PlatformDashboard.test.tsx` ("shows the operator no school fee
+revenue, user or student totals"), both mutation-proved against dev's page and hook, run by the
+portal unit suite.
+
 ### INV-SEC-016 — Production dependency license policy MUST fail closed
 
 **Applies to:** every JavaScript production workspace and its installed

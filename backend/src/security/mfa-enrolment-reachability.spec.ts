@@ -160,6 +160,11 @@ describe('MFA enrolment reachability under require_mfa', () => {
     const handler = proto(controller as never)[method];
     expect(handler).toBeDefined();
     // Handler first, then the class: the same order MfaPolicyGuard reads.
-    expect(reflector.getAllAndOverride<boolean>(ALLOW_WITHOUT_MFA_KEY, [handler, controller])).toBe(true);
+    expect(
+      reflector.getAllAndOverride<boolean>(ALLOW_WITHOUT_MFA_KEY, [
+        handler,
+        controller,
+      ]),
+    ).toBe(true);
   });
 });

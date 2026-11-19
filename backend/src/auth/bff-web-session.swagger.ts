@@ -1,11 +1,16 @@
 import { applyDecorators } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
+  ApiCookieAuth,
   ApiForbiddenResponse,
+  ApiNoContentResponse,
+  ApiOkResponse,
+  ApiOperation,
   ApiServiceUnavailableResponse,
   ApiTooManyRequestsResponse,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
+import { BffSessionStatusDto } from './dto/bff-web-session.dto';
 
 /** Client-error statuses a web-session route can answer (ADR-005). */
 export type BffSessionErrorStatus = 400 | 401 | 403 | 429 | 503;
@@ -29,8 +34,7 @@ const DECORATORS = {
   401: (description: string) => ApiUnauthorizedResponse({ description }),
   403: (description: string) => ApiForbiddenResponse({ description }),
   429: (description: string) => ApiTooManyRequestsResponse({ description }),
-  503: (description: string) =>
-    ApiServiceUnavailableResponse({ description }),
+  503: (description: string) => ApiServiceUnavailableResponse({ description }),
 } satisfies Record<
   BffSessionErrorStatus,
   (description: string) => MethodDecorator
@@ -45,5 +49,19 @@ const DECORATORS = {
 export function BffSessionApiErrors(...statuses: BffSessionErrorStatus[]) {
   return applyDecorators(
     ...statuses.map((status) => DECORATORS[status](DESCRIPTIONS[status])),
+  );
+}
+
+/**
+ * A cookie-authenticated web-session route: security scheme, summary, and
+ * either the session-status body or (for logout) 204 with `noContent`.
+ */
+export function BffSessionRouteDoc(summary: string, noContent?: string) {
+  return applyDecorators(
+    ApiCookieAuth(BFF_SESSION_SECURITY),
+    ApiOperation({ summary }),
+    noContent
+      ? ApiNoContentResponse({ description: noContent })
+      : ApiOkResponse({ type: BffSessionStatusDto }),
   );
 }

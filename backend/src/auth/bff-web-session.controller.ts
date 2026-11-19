@@ -11,7 +11,7 @@ import {
   UnauthorizedException,
   UseGuards,
 } from '@nestjs/common';
-import { ApiCookieAuth, ApiNoContentResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
 import { SkipSubscription } from '../common/decorators/skip-subscription.decorator';
@@ -25,7 +25,7 @@ import { SupabaseGuard } from './supabase.guard';
 import { hasValidatedBffPrincipal } from './bff-request-intake.guard';
 import {
   BffSessionApiErrors,
-  BFF_SESSION_SECURITY,
+  BffSessionRouteDoc,
 } from './bff-web-session.swagger';
 import { CredentialChannels } from '../common/guards/credential-channel.decorator';
 import {
@@ -97,9 +97,7 @@ export class BffWebSessionController {
   @AllowWithoutMfa()
   @UseGuards(SupabaseGuard)
   @BffRoute('principal')
-  @ApiCookieAuth(BFF_SESSION_SECURITY)
-  @ApiOperation({ summary: 'Current portal principal and session CSRF value' })
-  @ApiOkResponse({ type: BffSessionStatusDto })
+  @BffSessionRouteDoc('Current portal principal and session CSRF value')
   @BffSessionApiErrors(401, 403, 429)
   status(@Req() req: Request): BffSessionStatusDto {
     const runtime = this.live();
@@ -115,9 +113,7 @@ export class BffWebSessionController {
   @Public()
   @BffRoute('handle')
   @HttpCode(200)
-  @ApiCookieAuth(BFF_SESSION_SECURITY)
-  @ApiOperation({ summary: 'Rotate the session handle (old handle is dead)' })
-  @ApiOkResponse({ type: BffSessionStatusDto })
+  @BffSessionRouteDoc('Rotate the session handle (old handle is dead)')
   @BffSessionApiErrors(401, 403, 429)
   async refresh(
     @Req() req: Request,
@@ -134,9 +130,10 @@ export class BffWebSessionController {
   @Public()
   @BffRoute('handle')
   @HttpCode(204)
-  @ApiCookieAuth(BFF_SESSION_SECURITY)
-  @ApiOperation({ summary: 'Revoke this portal session and clear the cookie' })
-  @ApiNoContentResponse({ description: 'Session revoked; cookie cleared' })
+  @BffSessionRouteDoc(
+    'Revoke this portal session and clear the cookie',
+    'Session revoked; cookie cleared',
+  )
   @BffSessionApiErrors(401, 403, 429)
   async logout(
     @Req() req: Request,

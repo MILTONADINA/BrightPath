@@ -40,9 +40,23 @@ describe('lib/env.ts', () => {
       expect(result.success).toBe(true);
     });
 
-    it('rejects missing VITE_SUPABASE_URL', () => {
-      const { VITE_SUPABASE_URL: _url, ...rest } = baseEnv();
+    // INV-SEC-074 / feature 42 FR-001: the portal is BFF-only in every build, so
+    // a production build with no Supabase configuration at all MUST validate.
+    // Measured 2026-11-19: such a build answered "Environment validation failed"
+    // on local staging and never rendered the sign-in page.
+    it('accepts a production BFF env with no Supabase configuration', () => {
+      const {
+        VITE_SUPABASE_URL: _url,
+        VITE_SUPABASE_PUBLISHABLE_KEY: _key,
+        VITE_SUPABASE_PROJECT_ID: _id,
+        ...rest
+      } = baseEnv({ MODE: 'production', PROD: true, VITE_STORAGE_ENCRYPTION_KEY: 'k'.repeat(44) });
       const result = envSchema.safeParse(rest);
+      expect(result.success).toBe(true);
+    });
+
+    it('still rejects a present but malformed publishable key', () => {
+      const result = envSchema.safeParse(baseEnv({ VITE_SUPABASE_PUBLISHABLE_KEY: 'plain-text' }));
       expect(result.success).toBe(false);
     });
 

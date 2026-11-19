@@ -21,7 +21,21 @@ export interface ConsentListAlumnus {
 
 export function AlumniConsentRecordList({ alumni }: { alumni: ConsentListAlumnus[] }) {
   const [consentFor, setConsentFor] = useState<ConsentListAlumnus | null>(null);
-  if (alumni.length === 0) return null;
+  if (alumni.length === 0) {
+    // Feature 50 Screen Requirements: the empty state is "No alumni yet" —
+    // distinct from the grant-bound search result above it, which is the only
+    // read this tab performs.
+    return (
+      <Card>
+        <CardContent sx={{ py: 5, textAlign: 'center', color: 'text.secondary' }} data-testid="alumni-consent-empty">
+          <Box component="p" sx={{ fontWeight: 500, mb: 0.5 }}>No alumni yet</Box>
+          <Box component="p" sx={{ fontSize: '0.875rem' }}>
+            Consent records appear here for every alumnus on file.
+          </Box>
+        </CardContent>
+      </Card>
+    );
+  }
   return (
     <Card>
       <CardHeader><CardTitle sx={{ fontSize: '1.125rem' }}>Consent records</CardTitle></CardHeader>

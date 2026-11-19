@@ -69,7 +69,7 @@ export function RevenueTrendChart({ monthlyRevenue }: { monthlyRevenue?: Monthly
               <XAxis dataKey="month" />
               <YAxis tickFormatter={(v) => `${(v / 1000).toFixed(0)}K`} />
               <Tooltip
-                formatter={(value) => [formatCurrency(Number(value), currency), "Revenue"]}
+                formatter={(_value, _name, item) => [formatCurrency(item.payload?.revenue, currency), "Revenue"]}
               />
               <Line
                 type="monotone"
@@ -114,7 +114,7 @@ export function RevenueByPlanChart({ revenueByPlan }: { revenueByPlan?: RevenueP
                   <Cell key={entry.name} fill={COLORS[index % COLORS.length]} />
                 ))}
               </Pie>
-              <Tooltip formatter={(value) => [formatCurrency(Number(value), PLAN_CATALOG_CURRENCY), "MRR"]} />
+              <Tooltip formatter={(_value, _name, item) => [formatCurrency(item.payload?.revenue, PLAN_CATALOG_CURRENCY), "MRR"]} />
             </PieChart>
           </ResponsiveContainer>
         </Box>
@@ -164,7 +164,7 @@ export function RevenueByCountryChart({ revenueByCountry }: { revenueByCountry?:
               <CartesianGrid strokeDasharray="3 3" />
               <XAxis type="number" tickFormatter={(v) => `${(v / 1000).toFixed(0)}K`} />
               <YAxis type="category" dataKey="country" width={60} />
-              <Tooltip formatter={(value) => [formatCurrency(Number(value), currency), "MRR"]} />
+              <Tooltip formatter={(_value, _name, item) => [formatCurrency(item.payload?.revenue, currency), "MRR"]} />
               <Bar dataKey="chartRevenue" fill="hsl(var(--primary))" radius={[0, 4, 4, 0]} />
             </BarChart>
           </ResponsiveContainer>

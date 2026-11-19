@@ -19,11 +19,12 @@ function boundedString(value: unknown, max: number): value is string {
   );
 }
 
-async function boundedJson(
+export async function boundedJson(
   response: Response,
+  maxBytes: number = MAX_BODY,
 ): Promise<Record<string, unknown>> {
   const length = response.headers.get('content-length');
-  if (length !== null && (!/^\d+$/.test(length) || Number(length) > MAX_BODY))
+  if (length !== null && (!/^\d+$/.test(length) || Number(length) > maxBytes))
     throw unavailable();
   if (!response.body) throw unavailable();
   const reader = response.body.getReader();
@@ -34,7 +35,7 @@ async function boundedJson(
       const chunk = await reader.read();
       if (chunk.done) break;
       bytes += chunk.value.byteLength;
-      if (bytes > MAX_BODY) throw unavailable();
+      if (bytes > maxBytes) throw unavailable();
       chunks.push(chunk.value);
     }
     const parsed: unknown = JSON.parse(

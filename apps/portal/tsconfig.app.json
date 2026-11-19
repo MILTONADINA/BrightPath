@@ -34,5 +34,5 @@
     "e2e/authenticated-view.ts",
     "e2e/tenant-isolation-verdict.ts"
   ],
-  "exclude": ["src/tests/webhooks/stripe-webhook.test.ts"]
+  "exclude": ["src/tests/webhooks/stripe-webhook.test.ts", "src/integrations/supabase/client.ts"]
 }

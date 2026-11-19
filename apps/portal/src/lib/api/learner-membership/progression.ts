@@ -100,7 +100,7 @@ export interface ProgressionBatchItem {
 }
 export interface ProgressionBatch {
   id: string; status: string; items: ProgressionBatchItem[];
-  counts: { succeeded: number; failed: number; not_applied: number }; invoices_created: number;
+  counts: { succeeded: number; failed: number; not_applied: number }; invoices_created: number; // justified: invoices_created counts invoice records, not an amount
 }
 export interface ProgressionPageQuery { limit?: number; cursor?: string }
 export interface ProgressionDecisionListQuery extends ProgressionPageQuery { kind?: ProgressionDecisionKind; status?: ProgressionDecisionStatus }

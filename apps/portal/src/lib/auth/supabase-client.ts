@@ -5,7 +5,7 @@ import { createDisabledProviderClient } from './provider-sdk-disabled';
 import { purgeLegacyBrowserSession } from '@/lib/bff/legacy-session-purge';
 
 purgeLegacyBrowserSession();
-export const supabase = createDisabledProviderClient<SupabaseClient<Database>>();
+export const supabase: SupabaseClient<Database> = createDisabledProviderClient<SupabaseClient<Database>>();
 
 /** Compatibility test seam; these options are never passed to a provider SDK. */
 export function browserAuthOptions() {

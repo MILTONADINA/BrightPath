@@ -9,7 +9,7 @@ import { isMissingSchemaError } from '../common/pending-schema.helper';
  *
  * 1. Provider-owned elevation (FR-004 / FR-014, SECURITY_SPEC 1.6,
  *    BP-BLUEPRINT-0148): `loadSessionElevation` reads the row written by
- *    `auth-ceremonies/mfa-elevation.helper.ts` after the identity provider
+ *    `auth-ceremonies/mfa-elevation.helper.ts` or the BFF custody transaction after the identity provider
  *    verified a TOTP code. This is the ONLY input the request snapshot uses
  *    to derive aal2.
  * 2. LEGACY `user_sessions.device_info` proof (`recordMfaSessionProof`,
@@ -160,7 +160,8 @@ type ElevationDb = Pick<PrismaService, '$queryRaw'>;
  * Reads the live elevation of exactly (subject, provider session). Never reads
  * `user_mfa`, a factor secret or the legacy device_info proof. A row from an
  * older principal epoch (any bff_revoke_all since) or a revoked row is not
- * assurance. No session id means no elevation and no query.
+ * assurance. Proof also expires after 15 minutes; BFF proof additionally needs
+ * its original live custody generation. No session id means no elevation and no query.
  *
  * Fail direction: a not-yet-applied migration answers "no elevation" (aal1,
  * the lower assurance); any other read failure throws so the snapshot fails
@@ -183,6 +184,15 @@ export async function loadSessionElevation(
        WHERE e.subject_user_id = ${subjectId}::uuid
          AND e.provider_session_id = ${sessionId}::text
          AND e.revoked_at IS NULL
+         AND e.elevated_at > clock_timestamp() - interval '15 minutes'
+         AND e.elevated_at <= clock_timestamp()
+         AND (e.bff_session_id IS NULL OR EXISTS (
+           SELECT 1 FROM public.bff_sessions s
+            WHERE s.id = e.bff_session_id AND s.user_id = e.subject_user_id
+              AND s.generation = e.bff_generation AND s.principal_epoch = e.principal_epoch
+              AND s.state = 'ACTIVE' AND s.terminal_at IS NULL
+              AND s.idle_expires_at > clock_timestamp()
+              AND s.absolute_expires_at > clock_timestamp()))
        ORDER BY e.elevated_at DESC
        LIMIT 1`);
   } catch (error) {

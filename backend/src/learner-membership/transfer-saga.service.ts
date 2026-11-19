@@ -119,7 +119,7 @@ export class TransferSagaService {
       effect: async (tx, current) => {
         if (current.direction !== 'out' || dto.step !== 'source_closed' || !current.learner_id) return;
         const active = await loadActiveMembership(tx, scope, current.learner_id);
-        await closeMembership(tx, scope, active.id, 'transferred_out', todayAsDate(), current.id, current.learner_id);
+        await closeMembership(tx, scope, active.id, 'transferred_out', await todayAsDate(this.prisma, tenantId), current.id, current.learner_id);
       },
     });
     return sagaView(saga);

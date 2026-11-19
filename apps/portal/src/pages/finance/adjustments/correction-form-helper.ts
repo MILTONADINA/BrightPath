@@ -64,7 +64,7 @@ export function validateCorrection(
     errors.amount = `${currency} allows ${LEDGER_MINOR_EXPONENT[currency]} decimal places. The amount was not rounded.`;
   } else if (problem === 'zero') errors.amount = 'The amount must be more than zero.';
   else if (problem === 'currency') errors.amount = `${currency} is not a ledger currency.`;
-  if (!/^(0|[1-9]\d{0,5})$/.test(values.base_version) || Number(values.base_version) > 100000) {
+  if (!/^(0|[1-9]\d{0,5})$/.test(values.base_version) || Number(values.base_version) > 100000) { // justified: bounded integer base_version, not an amount
     errors.base_version = 'Enter a whole number from 0 to 100000.';
   }
   if (reason.length < 3 || reason.length > 500) errors.reason = 'Enter a reason of 3 to 500 characters.';
@@ -81,7 +81,7 @@ export function validateCorrection(
       kind: values.kind,
       amount: values.amount,
       currency,
-      base_version: Number(values.base_version),
+      base_version: Number(values.base_version), // justified: validated integer base_version; amount stays a string
       reason,
       evidence_ref: evidence,
       ...(destination ? { destination_ref: destination } : {}),

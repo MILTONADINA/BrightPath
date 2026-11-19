@@ -19,7 +19,7 @@ vi.mock('@/lib/api/backendApi', () => ({
   },
 }));
 
-const getAuthenticatedUserId = vi.hoisted(() => vi.fn(async () => 'auth-user-1'));
+const getAuthenticatedUserId = vi.hoisted(() => vi.fn<() => Promise<string | null>>(async () => 'auth-user-1'));
 vi.mock('@/lib/api/authenticated-user', () => ({
   getAuthenticatedUserId: () => getAuthenticatedUserId(),
 }));
@@ -37,7 +37,6 @@ import {
   logStaffRoleChange,
   logPlanChange,
 } from '@/lib/audit/auditLogger';
-import { prodConsole } from '@/lib/production-logger';
 
 describe('auditLogger', () => {
   beforeEach(() => {

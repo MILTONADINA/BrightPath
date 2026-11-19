@@ -1,6 +1,6 @@
 import type { Mock } from 'vitest';
 import { expect } from 'vitest';
-import { render, screen, fireEvent, within } from '@testing-library/react';
+import { render, screen, fireEvent, within, type RenderResult } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { AlumniDirectory, type AlumnusRecord } from '@/pages/alumni/AlumniTabContent';
@@ -31,7 +31,10 @@ const CONTACT_PHONE = '+254700123456';
  * record GET answering `record`. The server body carries verified contact
  * values on purpose: nothing the server sends may surface them.
  */
-export async function openConsentFromDirectory(consentMocks: { get: Mock }, record: Record<string, unknown>) {
+export async function openConsentFromDirectory(
+  consentMocks: { get: Mock },
+  record: Record<string, unknown>,
+): Promise<{ dialog: HTMLElement; view: RenderResult }> {
   consentMocks.get.mockReset();
   consentMocks.get.mockImplementation(routeGets({ record: { data: staffRecord(record) } }));
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });

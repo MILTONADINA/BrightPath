@@ -55,7 +55,7 @@ export class SandboxProviderAdapter implements ProviderAdapter {
     if (!signature || !timestamp || !/^\d{1,12}$/.test(timestamp)) {
       return { verified: false, reason_class: 'malformed' };
     }
-    const skew = Math.abs(this.now() / 1000 - Number(timestamp));
+    const skew = Math.abs(this.now() / 1000 - Number(timestamp)); // justified: epoch-seconds timestamp for the replay window
     if (skew > WINDOW_SECONDS) {
       return { verified: false, reason_class: 'timestamp_out_of_window' };
     }

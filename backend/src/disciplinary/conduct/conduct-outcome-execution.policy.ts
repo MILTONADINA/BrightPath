@@ -140,7 +140,7 @@ export function buildFineObligation(input: FineObligation): FineObligation {
   if (!CURRENCY.test(input.currency)) {
     throw new ConductGateError('MONEY_NOT_DECIMAL', 'A fine needs a currency');
   }
-  if (Number(input.amount) <= 0) {
+  if (!/[1-9]/.test(input.amount)) {
     throw new ConductGateError('MONEY_NOT_DECIMAL', 'A fine must be positive');
   }
   return { ...input };

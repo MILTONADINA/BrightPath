@@ -62,7 +62,7 @@ export class FullPlatformCoverageFamilyResponseDto {
   @ApiProperty() familyId!: string;
   @ApiProperty({ enum: COVERAGE_FAMILY_STATES }) state!: string;
   @ApiProperty({ description: 'Count of outstanding (unmapped) required outcomes' })
-  outstandingOutcome!: number;
+  outstandingOutcome!: number; // justified: count of unmapped outcomes, not a balance
   @ApiProperty({ type: [String], description: 'Retained evidence references (at most 100)' })
   evidenceRefs!: string[];
 }

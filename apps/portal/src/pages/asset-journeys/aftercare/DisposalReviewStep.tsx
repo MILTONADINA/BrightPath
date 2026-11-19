@@ -43,7 +43,7 @@ export function DisposalReviewStep({
         method,
         reason: reason.trim(),
         review,
-        baseCustodyVersion: Number(baseCustodyVersion),
+        baseCustodyVersion: Number(baseCustodyVersion), // justified: integer custody version for optimistic concurrency
       }),
     onSuccess: (record) => {
       renew();

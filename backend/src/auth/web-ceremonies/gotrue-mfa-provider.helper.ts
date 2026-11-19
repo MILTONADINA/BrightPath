@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import type { Prisma } from '@prisma/client';
 import {
   BffProviderExchange,
@@ -19,6 +20,12 @@ export type MfaTokenValidator = Pick<
 const text = (v: unknown, max = 16384): v is string =>
   typeof v === 'string' && v.length > 0 && Buffer.byteLength(v, 'utf8') <= max;
 const factor = (v: string) => /^[A-Za-z0-9-]{1,64}$/.test(v);
+/**
+ * GoTrue's enrolment reply embeds the QR code as an SVG data URI (about 520 KB
+ * measured on supabase/gotrue v2.197). Only that call may read up to 1 MiB;
+ * every other provider reply keeps the 256 KB default.
+ */
+const ENROL_MAX_BODY = 1024 * 1024;
 
 /** GoTrue Auth API only. No SDK persistence, factor secrets, retries or provider error disclosure. */
 export class GoTrueMfaProvider extends DisabledWebCeremonyProvider {
@@ -40,6 +47,7 @@ export class GoTrueMfaProvider extends DisabledWebCeremonyProvider {
     token: string,
     body?: Record<string, string>,
     method = 'POST',
+    maxBytes?: number,
   ) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 10000);
@@ -63,7 +71,7 @@ export class GoTrueMfaProvider extends DisabledWebCeremonyProvider {
         throw ceremonyUnavailable();
       }
       if (response.status === 204) return {};
-      const data = await boundedJson(response);
+      const data = await boundedJson(response, maxBytes);
       if (controller.signal.aborted) throw ceremonyUnavailable();
       return data;
     } catch {
@@ -92,23 +100,33 @@ export class GoTrueMfaProvider extends DisabledWebCeremonyProvider {
   override async enrollTotp(userId?: string, ctx?: CeremonyContext) {
     if (!userId) throw mfaVerificationFailed();
     const { before } = await this.current(userId, ctx);
+    // A unique name per attempt: GoTrue refuses a second factor with the same
+    // friendly name, so an abandoned unverified factor must never block a retry.
     const data = await this.request(
       '/factors',
       before.credentials.accessToken,
-      { factor_type: 'totp' },
+      { factor_type: 'totp', friendly_name: `brightpath-${randomUUID()}` },
+      'POST',
+      ENROL_MAX_BODY,
     );
     const totp = data.totp;
+    const id = text(data.id, 64) && factor(data.id) ? data.id : null;
     if (
-      !text(data.id, 64) ||
-      !factor(data.id) ||
+      !id ||
       !totp ||
       typeof totp !== 'object' ||
       !('uri' in totp) ||
       !text(totp.uri, 4096) ||
       !totp.uri.startsWith('otpauth://totp/')
-    )
+    ) {
+      // Best effort: do not leave an unusable unverified factor behind.
+      if (id)
+        await this.request(`/factors/${id}`, before.credentials.accessToken, undefined, 'DELETE').catch(
+          () => undefined,
+        );
       throw ceremonyUnavailable();
-    return { factorId: data.id, otpauthUri: totp.uri };
+    }
+    return { factorId: id, otpauthUri: totp.uri };
   }
 
   private async passwordMatches(

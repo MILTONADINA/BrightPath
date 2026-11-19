@@ -7118,6 +7118,39 @@ are exercised by `backend/src/auth/passkey-ceremony-commit.spec.ts`. Its
 database/provider fixtures are not applied PostgreSQL locking/rollback or
 managed-provider redemption evidence.
 
+
+### INV-SEC-073 — A provider factor enrolment MUST accept the provider's real reply and MUST stay retryable
+
+**Applies to:** the BFF TOTP enrolment adapter
+(`backend/src/auth/web-ceremonies/gotrue-mfa-provider.helper.ts`) and any later
+provider adapter that creates a second factor on the user's behalf.
+
+**Normative:** The adapter MUST read the provider's documented enrolment reply in
+full, under a stated byte bound sized from a measured reply (GoTrue embeds the QR
+code as an SVG data URI); only that call may exceed the default provider-reply
+bound. Every enrolment attempt MUST carry a provider factor name unique to that
+attempt, so that a failed, abandoned or lost enrolment never makes a later attempt
+fail. When the adapter refuses a reply whose factor it can identify, it MUST try to
+remove that unverified provider factor before failing closed.
+
+**Falsified by:** an enrolment that the provider accepted but the BFF answers 503
+because the reply exceeded the bound; a second enrolment refused by the provider
+because an earlier attempt left a same-named factor; or an identifiable unusable
+factor left behind, while `gotrue-mfa-provider.enrol.spec.ts` passes.
+
+**Why:** 2026-11-19 local staging (supabase/gotrue v2.197): every BFF enrolment of
+the admin and operator accounts returned `503 AUTH.CEREMONY.UNAVAILABLE` because the
+518 KB reply (406 KB QR SVG) exceeded the 256 KB provider-reply bound, after GoTrue
+had already created the factor. Each retry then hit `422 mfa_factor_name_conflict`
+for the empty-named orphan, so no staff account under the MFA policy could ever
+enrol. Unit fakes returned small replies, so the defect reached dev in #574.
+
+**Enforced by:** `backend/src/auth/web-ceremonies/gotrue-mfa-provider.enrol.spec.ts`
+(real-size reply accepted, over-bound reply refused, unique name per attempt,
+unusable factor removed; each mutation-proved), run by the canonical backend
+receipt. The local staging login proof (the self-host BFF login test) additionally
+enrols, activates and verifies TOTP for every staff account the MFA policy covers;
+it is an executed, recorded act, not a gate.
 ### INV-SEC-016 — Production dependency license policy MUST fail closed
 
 **Applies to:** every JavaScript production workspace and its installed

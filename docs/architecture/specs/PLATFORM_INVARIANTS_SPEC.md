@@ -7152,6 +7152,31 @@ receipt. The local staging login proof (the self-host BFF login test) additional
 enrols, activates and verifies TOTP for every staff account the MFA policy covers;
 it is an executed, recorded act, not a gate.
 
+### INV-SEC-074 — A BFF portal build MUST start without any identity-provider configuration
+
+**Applies to:** the portal's startup environment validation (`apps/portal/src/lib/env/schema.ts`,
+`validate.ts`, `validate-authenticated.ts`) and any later startup check of the web surfaces.
+
+**Normative:** The portal is BFF-only in every build (ADR-005 rollout step 6; feature 42 FR-001):
+the browser holds an opaque HttpOnly session and never a provider session or provider client.
+Startup validation therefore MUST NOT require any identity-provider setting (Supabase URL,
+publishable or anon key, project id). A provider setting that is present may still be checked for
+format, but its absence MUST NOT stop the application from rendering.
+
+**Falsified by:** a production portal build made without any `VITE_SUPABASE_*` value that fails to
+render its sign-in page, or that answers "Environment validation failed", while
+`apps/portal/src/tests/lib/env.test.ts` passes.
+
+**Why:** 2026-11-19, local staging: the portal built from dev (123afca9ea) in BFF mode with only
+the same-origin API base rendered "BrightPath could not load" (`Environment validation failed`),
+because the env schema still required the three Supabase values of the removed direct-provider
+mode. No browser journey could start. With the values optional, the same build renders the
+sign-in form on staging.
+
+**Enforced by:** `apps/portal/src/tests/lib/env.test.ts` ("accepts a production BFF env with no
+Supabase configuration"; mutation-proved against the previous schema), run by the portal unit
+suite.
+
 ### INV-SEC-075 — Every step of the portal's two-step sign-in MUST be reachable before the second factor
 
 **Applies to:** `MfaPolicyGuard` exemptions on the cookie-session routes (`GET /auth/web-session/status`,
@@ -13703,6 +13728,30 @@ returns nothing, which reads as a pass unless the gate asserts a floor.
 and fails when fewer than two test files are found.
 
 
+
+### INV-VERIFY-094 — The local staging seed MUST give every V1 staff role a usable tenant
+
+**Applies to:** `deploy/selfhost/seed/synthetic-seed.sql` and `deploy/selfhost/seed.sh`, the synthetic data
+that every local staging journey starts from.
+
+**Normative:** After the seed runs, every V1 staff account it creates MUST be able to sign in and reach its
+own role's landing page on local staging. In particular the synthetic tenant MUST satisfy every backend
+admission gate a real tenant must pass, including `SubscriptionGuard`, which reads `tenant_subscription`.
+The seed MUST reach that state through the same rules real provisioning follows (a zero-cost plan starts
+`active` with a one-month period), using a plan marked as synthetic, never a real plan or price.
+
+**Falsified by:** a seeded staging stack on which a seeded staff account signs in and is sent to
+`/subscription-required`, or to any other admission refusal, instead of its role's landing page.
+
+**Why:** 2026-11-19 local staging: after sign-in, the teacher, finance preparer and bursar approver all
+landed on "Subscription not active". The seed set `tenants.subscription_status = 'active'`, but the guard
+reads `tenant_subscription`, which had no row, so every tenant request answered 402. With the seeded
+zero-cost subscription, the same three roles reach `/teacher/home`, `/finance/dashboard` and
+`/bursar/dashboard`.
+
+**Enforced by:** `deploy/selfhost/tests/synthetic-seed.test.mjs` (the seed must create the zero-cost plan
+and active subscription), run by INV-VERIFY-086's local gate; and the seed's own closing check, which aborts
+the seed transaction unless exactly one active zero-cost subscription exists.
 ### INV-DATA-013 — A database backup MUST restore into a fresh database without errors, including the cluster roles its grants name
 
 **Applies to:** the self-host backup and restore scripts

@@ -1,4 +1,8 @@
-import { BadRequestException, ForbiddenException, UnauthorizedException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  UnauthorizedException,
+} from '@nestjs/common';
 
 import type { RoleScopedRequest } from '../../auth/roles.guard';
 import type { PrismaService } from '../../prisma/prisma.service';

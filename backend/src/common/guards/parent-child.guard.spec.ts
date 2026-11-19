@@ -237,9 +237,15 @@ describe('ParentChildGuard', () => {
     // tenant predicate — a tenantless query would match any tenant.
     prisma.guardians.findFirst.mockResolvedValue({ id: 'guardian-1' });
     // Live-path (flag ON) needs matching relationship rows.
-    (prisma as Record<string, unknown>).guardians.findMany.mockResolvedValue([{ id: 'guardian-1' }]);
-    (prisma as Record<string, unknown>).organizations.findMany.mockResolvedValue([{ id: 'org-1' }]);
-    (prisma as Record<string, unknown>).learner_relationships.findMany.mockResolvedValue([
+    (prisma as Record<string, unknown>).guardians.findMany.mockResolvedValue([
+      { id: 'guardian-1' },
+    ]);
+    (
+      prisma as Record<string, unknown>
+    ).organizations.findMany.mockResolvedValue([{ id: 'org-1' }]);
+    (
+      prisma as Record<string, unknown>
+    ).learner_relationships.findMany.mockResolvedValue([
       {
         tenant_id: 'tenant-1',
         organization_id: 'org-1',
@@ -263,7 +269,8 @@ describe('ParentChildGuard', () => {
     try {
       result = await guard.canActivate(context);
     } finally {
-      if (originalEnv === undefined) delete process.env.BP_FLAG_IDENTITY_RELATIONSHIPS;
+      if (originalEnv === undefined)
+        delete process.env.BP_FLAG_IDENTITY_RELATIONSHIPS;
       else process.env.BP_FLAG_IDENTITY_RELATIONSHIPS = originalEnv;
     }
     expect(result).toBe(true);
@@ -271,7 +278,9 @@ describe('ParentChildGuard', () => {
       where: {
         user_id: 'parent-user-1',
         tenant_id: 'tenant-1',
-        student_guardians: { some: { student_id: 'student-1', tenant_id: 'tenant-1' } },
+        student_guardians: {
+          some: { student_id: 'student-1', tenant_id: 'tenant-1' },
+        },
       },
       select: { id: true },
     });

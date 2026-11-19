@@ -168,7 +168,7 @@ export async function assertSanctionExecutable(
       outcome: {
         id: sanction.id ?? sanction.approval_reference ?? '',
         findingId: sanction.hearing_id,
-        approverId: approverId as string,
+        approverId: approverId,
         executorId: executorId ?? null,
         outcomeType: sanction.sanction_type,
         reason: sanction.approval_reference ?? '',

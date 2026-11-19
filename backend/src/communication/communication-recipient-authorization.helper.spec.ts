@@ -1,6 +1,4 @@
-import {
-  authorizedCommunicationRecipientKeys,
-} from './communication-recipient-authorization.helper';
+import { authorizedCommunicationRecipientKeys } from './communication-recipient-authorization.helper';
 
 /**
  * INV-TENANCY-012 coverage: a guardian link whose account link is missing
@@ -37,7 +35,8 @@ describe('guardian recipient links without a linked account', () => {
     process.env.BP_FLAG_IDENTITY_RELATIONSHIPS = 'on';
   });
   afterAll(() => {
-    if (originalEnv === undefined) delete process.env.BP_FLAG_IDENTITY_RELATIONSHIPS;
+    if (originalEnv === undefined)
+      delete process.env.BP_FLAG_IDENTITY_RELATIONSHIPS;
     else process.env.BP_FLAG_IDENTITY_RELATIONSHIPS = originalEnv;
   });
   it('drop a null user_id link before narrowing; a real link survives', async () => {
@@ -69,6 +68,10 @@ describe('guardian recipient links without a linked account', () => {
     // PARENT key for it, and the recipient without a linked account (g-none)
     // is not admitted either.
     expect(authorized.has('PARENT:g-none')).toBe(false);
-    expect([...authorized].filter((k) => k.startsWith('PARENT:')).filter((k) => k !== 'PARENT:g-1')).toHaveLength(0);
+    expect(
+      [...authorized]
+        .filter((k) => k.startsWith('PARENT:'))
+        .filter((k) => k !== 'PARENT:g-1'),
+    ).toHaveLength(0);
   });
 });

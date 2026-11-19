@@ -2225,6 +2225,9 @@ node_test_floor 'cross-repo academic-versions--FR-021.cohort-capacity-guard' \
 node_test_floor 'cross-repo assets--asset-register-cells' \
   scripts/cross-repo-contracts/assets--asset-register-cells.test.mjs 8
 [ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo auth--bff-mfa.pglite' \
+  scripts/cross-repo-contracts/auth--bff-mfa.pglite.test.mjs 1
+[ $? -ne 0 ] && fail=1
 node_test_floor 'cross-repo domain-persistence--FR-016.decimal-string-contract' \
   scripts/cross-repo-contracts/domain-persistence--FR-016.decimal-string-contract.test.mjs 8
 [ $? -ne 0 ] && fail=1

@@ -14,6 +14,7 @@ import { Throttle } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
 import { SkipSubscription } from '../../common/decorators/skip-subscription.decorator';
 import { SkipIdempotency } from '../../common/skip-idempotency.decorator';
+import { AllowWithoutMfa } from '../allow-without-mfa.decorator';
 import { BFF_PRIVATE_HEADERS } from '../bff-http-policy.helper';
 import { BffRoute } from '../bff-route-mode.decorator';
 import { BFF_SESSION_SECURITY } from '../bff-web-session.swagger';
@@ -43,6 +44,7 @@ export class ElevationCeremonyController {
     private readonly runtime: WebCeremoniesRuntime | null,
   ) {}
 
+  @AllowWithoutMfa()
   @Post('elevate')
   @BffRoute('principal')
   @HttpCode(200)

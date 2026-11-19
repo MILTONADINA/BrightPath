@@ -61,17 +61,22 @@ export class ElevationProofCeremony {
     let verified = false;
     try {
       // Both halves are always evaluated so timing does not reveal which failed.
+      if (this.deps.provider.assure) {
+        verified = await this.deps.provider.assure(ctx, factor.providerFactorId, proof.code, proof.password,
+          (tx) => this.deps.bindings.recordStep(factor, totpStep(this.now(), CEREMONY_LIMITS.totpStepMs), tx));
+      } else {
       const [password, totp] = await Promise.all([
         this.deps.provider.verifyPassword(ctx.userId, proof.password).catch(() => false),
         this.deps.provider.verifyTotp(ctx.userId, factor.providerFactorId, proof.code).catch(() => false),
       ]);
       verified = password === true && totp === true;
+      }
     } catch {
       verified = false;
     }
     const step = totpStep(this.now(), CEREMONY_LIMITS.totpStepMs);
     // Single-use per time step: a replayed code in the same step loses here.
-    if (!verified || !(await this.deps.bindings.recordStep(factor, step))) {
+    if (!verified || (!this.deps.provider.assure && !(await this.deps.bindings.recordStep(factor, step)))) {
       await this.deps.budget.fail(reservation);
       throw mfaVerificationFailed();
     }

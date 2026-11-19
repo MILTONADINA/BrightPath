@@ -38,6 +38,7 @@ import {
   createWebCeremoniesRuntime,
 } from './web-ceremonies/web-ceremonies.runtime';
 import { RecoveryCeremonyController } from './web-ceremonies/recovery-ceremony.controller';
+import { BffMfaChallengeController } from './web-ceremonies/bff-mfa-challenge.controller';
 import { WebSessionMfaCeremonyController } from './web-ceremonies/mfa-ceremony.controller';
 import { ElevationCeremonyController } from './web-ceremonies/elevation-ceremony.controller';
 import { ProviderCeremonyController } from './web-ceremonies/provider-ceremony.controller';
@@ -67,6 +68,7 @@ const webCeremonyRoutes =
     ? [
         RecoveryCeremonyController,
         WebSessionMfaCeremonyController,
+        BffMfaChallengeController,
         ElevationCeremonyController,
         ProviderCeremonyController,
       ]
@@ -132,9 +134,9 @@ const webNativeCredentialRoutes =
     {
       // Feature 42 ceremonies. Null unless both switches are true.
       provide: WEB_CEREMONIES_RUNTIME,
-      inject: [BFF_WEB_SESSION_RUNTIME, PrismaService],
-      useFactory: (bff: BffWebSessionRuntime | null, prisma: PrismaService) =>
-        createWebCeremoniesRuntime(process.env, bff, prisma),
+      inject: [BFF_WEB_SESSION_RUNTIME, PrismaService, SupabaseStrategy],
+      useFactory: (bff: BffWebSessionRuntime | null, prisma: PrismaService, strategy: SupabaseStrategy) =>
+        createWebCeremoniesRuntime(process.env, bff, prisma, undefined, strategy),
     },
     {
       // Feature 42 session list/revoke API. Null unless BFF_WEB_SESSION_ENABLED=true.

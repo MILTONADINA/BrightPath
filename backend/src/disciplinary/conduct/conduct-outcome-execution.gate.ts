@@ -1,5 +1,6 @@
 import { PrismaService } from '../../prisma/prisma.service';
 import { runConductGate } from './conduct-intake.helper';
+import { ConductGateError } from './conduct-errors';
 import { assertApproverSeparate } from './conduct-sanction-gate';
 import {
   assertExecutionAllowed,
@@ -144,13 +145,30 @@ export async function assertSanctionExecutable(
       assertApproverSeparate(executorId, sanction.approved_by),
     );
   }
+  // INV-TENANCY-012: the execution policy compares approver and executor, so a
+  // missing approver is refused explicitly (never executed) instead of being
+  // coerced to '' and passed on. The legacy row has no hearing-approved
+  // fallback, so the sanction row is the only source.
+  let approverId: string;
+  {
+    const raw = sanction.approved_by;
+    if (typeof raw !== 'string' || raw === '') {
+      runConductGate(() => {
+        throw new ConductGateError(
+          'APPROVER_MISSING',
+          'A sanction without a named approver cannot be executed',
+        );
+      });
+    }
+    approverId = raw as string; // safe: raw !== null|undefined|'' here or we threw
+  }
   runConductGate(() =>
     assertExecutionAllowed({
       finding: findingStateOf(sanction.hearing_id, hearing),
       outcome: {
         id: sanction.id ?? sanction.approval_reference ?? '',
         findingId: sanction.hearing_id,
-        approverId: sanction.approved_by ?? '',
+        approverId: approverId,
         executorId: executorId ?? null,
         outcomeType: sanction.sanction_type,
         reason: sanction.approval_reference ?? '',

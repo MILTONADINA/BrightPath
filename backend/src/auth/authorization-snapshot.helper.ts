@@ -316,7 +316,10 @@ export function snapshotVerdict(
       {
         operationId: ROUTE_ADMISSION_OPERATION,
         capability: roleCapability(role),
-        tenantId: tenantId ?? '',
+        // INV-TENANCY-012: the operation names the snapshot's own tenant, so a
+        // tenantless request is denied by the policy's NO_TENANT check (and a
+        // tenanted one is compared against its real tenant, never '').
+        tenantId,
         organizationId,
         resourceId: null,
       },

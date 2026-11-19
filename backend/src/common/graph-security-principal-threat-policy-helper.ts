@@ -395,7 +395,12 @@ export interface AuthorizationSnapshot {
 export interface OperationRequest {
   operationId: string;
   capability: string;
-  tenantId: string;
+  /**
+   * The tenant the caller CLAIMS for this operation. Pass the snapshot's own
+   * tenant here (never an empty placeholder) so a tenantless request fails
+   * closed with NO_TENANT; null means the operation is tenant-agnostic.
+   */
+  tenantId: string | null;
   organizationId: string;
   resourceId?: string | null;
   entitlement?: string | null;

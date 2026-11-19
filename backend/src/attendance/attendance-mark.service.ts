@@ -154,11 +154,14 @@ export class AttendanceMarkService {
       this.prisma,
       tenantId,
       [organizationId],
-      allLinks.map((l) => ({
-        ...l,
-        userId: l.guardians?.user_id ?? '',
-        learnerId: l.student_id,
-      })),
+      // INV-TENANCY-012: a guardian link with no linked account cannot be
+      // delivered (the caller de-dupes on a real user id); drop it instead of
+      // coercing '' through the narrowing helper.
+      allLinks.flatMap((l) =>
+        l.guardians?.user_id
+          ? [{ ...l, userId: l.guardians.user_id, learnerId: l.student_id }]
+          : [],
+      ),
       GUARDIAN_PATH_PROJECTION,
     );
 

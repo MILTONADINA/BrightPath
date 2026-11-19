@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
+import { requireActorId } from '../common/require-actor-id';
 import {
   decideAuditDisclosure,
   isSupportPrincipal,
@@ -44,9 +45,14 @@ export interface AuditRequestLike {
   headers?: Record<string, string | string[] | undefined>;
 }
 
+/**
+ * INV-TENANCY-012: a missing actor is refused (401), never coerced to ''.
+ * Tenants stay honest: null marks a platform-only principal, and the
+ * disclosure policy denies anything that needs a tenant match.
+ */
 export function auditPrincipalFromRequest(req: AuditRequestLike): AuditDisclosurePrincipal {
   return {
-    userId: req.user?.sub ?? '',
+    userId: requireActorId(req.user?.sub),
     tenantId: req.user?.tenant_id ?? null,
     roles: [...(req.userRoles ?? req.authorizedRoles ?? [])],
     impersonating: Boolean(req.user?.impersonationSessionId),

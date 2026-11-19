@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { ForbiddenException, Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
@@ -39,13 +39,17 @@ export class IdentityRepairService {
     sourcePrincipalId: string,
     input: SplitInput,
   ): Promise<{ id: string; status: 'split_recorded' }> {
+    // INV-TENANCY-012: a missing tenant is refused, never coerced to ''.
+    const tenantId = s.tenantId;
+    if (!tenantId) {
+      throw new ForbiddenException('Tenant context required');
+    }
     this.authz.require(s, {
       capability: 'identity.repair.split',
-      tenantId: s.tenantId ?? '',
+      tenantId,
       leafSchoolId: s.leafSchoolId,
       minimumAssurance: 'aal2',
     });
-    const tenantId = s.tenantId as string;
     const moves: RecordMove[] = input.moves.map((m) => ({
       recordType: m.record_type,
       recordId: m.record_id,

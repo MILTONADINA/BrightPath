@@ -66,7 +66,8 @@ export function resolveElevationPath(input: {
  */
 export interface FactorEnrolmentBinding {
   readonly userId: string;
-  readonly tenantId: string;
+  /** null for a tenantless (platform) principal; compared exactly, never coerced. */
+  readonly tenantId: string | null;
   readonly sessionId: string;
   readonly sessionGeneration: number;
   /** HMAC digest of the browser session handle (never the plaintext). */

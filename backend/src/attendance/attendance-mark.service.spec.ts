@@ -592,6 +592,53 @@ describe('AttendanceMarkService', () => {
       );
     });
 
+    it('skips a guardian link whose account link is missing (user_id null) without coercing an empty recipient', async () => {
+      approveGuardianNotice();
+      // INV-TENANCY-012: a student_guardians link whose guardian has no linked
+      // account (user_id null) cannot be delivered; it is dropped before the
+      // recipient set is built, never coerced to ''.
+      setupHappyPath();
+      prisma.student_guardians.findMany.mockResolvedValue([
+        {
+          student_id: 's1',
+          guardians: { user_id: null },
+          students: { first_name: 'Ada', last_name: 'Lovelace' },
+        },
+        {
+          student_id: 's2',
+          guardians: { user_id: 'guardian-user-2' },
+          students: { first_name: 'Grace', last_name: 'Hopper' },
+        },
+      ]);
+
+      await service.markBulkAttendance(
+        authorization(),
+        'class-1',
+        new Date('2026-04-01'),
+        ['s1', 's2'],
+        'absent',
+      );
+      await new Promise((r) => setImmediate(r));
+
+      expect(notify.notifyAbsence).toHaveBeenCalledTimes(1);
+      expect(notify.notifyAbsence).toHaveBeenCalledWith(
+        'guardian-user-2',
+        'tenant-1',
+        expect.objectContaining({ studentName: 'Grace Hopper' }),
+      );
+      // The unlinked guardian receives nothing — no empty-string recipient.
+      expect(notify.notifyAbsence).not.toHaveBeenCalledWith(
+        '',
+        expect.anything(),
+        expect.anything(),
+      );
+      expect(notify.notifyAbsence).not.toHaveBeenCalledWith(
+        undefined,
+        expect.anything(),
+        expect.anything(),
+      );
+    });
+
     it('dedupes a guardian linked to several absent children into one notification', async () => {
       approveGuardianNotice();
       // One guardian for both absentees → a single notification listing both

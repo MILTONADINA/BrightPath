@@ -84,6 +84,9 @@ describe('FR-011 session list exposes only privacy-safe metadata and opaque refe
     expect(securityActorListDecision({ ...base, actorTenantId: null })).toBe(
       'DENY_SCOPE',
     );
+    expect(securityActorListDecision({ ...base, targetTenantId: null })).toBe(
+      'DENY_SCOPE',
+    );
     expect(securityActorListDecision({ ...base, reason: '   ' })).toBe(
       'DENY_REASON',
     );

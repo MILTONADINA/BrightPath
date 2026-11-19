@@ -44,8 +44,10 @@ export class FakeDomainProof implements DomainProofPort {
     const base: DomainProofObservation = {
       status: record ? 'proven' : 'absent',
       challenge_ref: subject.challengeRef,
-      bound_tenant_id: record?.tenantId ?? '',
-      bound_claim_id: record?.claimId ?? '',
+      // INV-TENANCY-012: the bound identity of a missing record is reported
+      // as absent (the provider's unknown binding), never coerced to ''.
+      bound_tenant_id: record?.tenantId ?? 'UNBOUND',
+      bound_claim_id: record?.claimId ?? 'UNBOUND',
       proof_ref: `proof-${subject.challengeRef}`,
       observed_at: this.clock(),
     };

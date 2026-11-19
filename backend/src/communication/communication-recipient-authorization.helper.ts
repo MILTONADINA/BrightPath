@@ -57,10 +57,14 @@ async function liveGuardianRecipientUserIds(
     prisma,
     tenantId,
     scope.tenantWide ? undefined : scope.organizationIds,
-    links.map((l) => ({
-      userId: l.guardians?.user_id ?? '',
-      learnerId: l.student_id,
-    })),
+    // INV-TENANCY-012: links without a linked account cannot receive
+    // anything; drop them instead of coercing '' through the narrowing
+    // helper.
+    links.flatMap((l) =>
+      l.guardians?.user_id
+        ? [{ userId: l.guardians.user_id, learnerId: l.student_id }]
+        : [],
+    ),
     GUARDIAN_PATH_PROJECTION,
   );
   return new Set(kept.map((p) => p.userId));

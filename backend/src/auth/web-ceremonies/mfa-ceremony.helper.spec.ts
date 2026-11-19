@@ -119,6 +119,7 @@ describe('MfaCeremony', () => {
     it.each([
       ['SUBJECT_SWAPPED', { enrolmentSessionId: 's1' }, ctx({ userId: 'u2' })],
       ['TENANT_SWAPPED', {}, ctx({ tenantId: 't9' })],
+      ['TENANT_SWAPPED', {}, ctx({ tenantId: null })],
       ['BROWSER_SWAPPED', {}, ctx({ handleDigest: 'hX' })],
       ['STALE_SESSION', {}, ctx({ generation: 3 })],
     ])('abandons the enrolment and signals on %s', async (reason, over, c) => {
@@ -131,10 +132,13 @@ describe('MfaCeremony', () => {
       expect(t.provider.verifyTotp).not.toHaveBeenCalled();
     });
 
-    it('treats a null enrolment tenant as an empty tenant when comparing', async () => {
+    it('refuses a tenantless context (null tenant) instead of coercing to an empty tenant', async () => {
       const t = build();
       t.bindings.find.mockResolvedValue(row({ enrolmentTenantId: null }));
-      await expect(t.svc.verify(ctx({ tenantId: null }), 'b1', '1')).resolves.toMatchObject({ status: 'ACTIVATED' });
+      await expect(t.svc.verify(ctx({ tenantId: null }), 'b1', '1')).rejects.toBeDefined();
+      expect(t.bindings.abandon).toHaveBeenCalledWith('u1', 'b1');
+      expect(t.signals.emit).toHaveBeenCalledWith(expect.objectContaining({ reason: 'TENANT_SWAPPED', ref: 'b1', ceremony: 'MFA_VERIFY' }));
+      expect(t.budget.reserve).not.toHaveBeenCalled();
     });
 
     it('activates a first factor, releases the budget and signals', async () => {
@@ -182,12 +186,12 @@ describe('MfaCeremony', () => {
       expect(t.sessions.revokeAll).toHaveBeenCalledWith('u1');
     });
 
-    it('replacement still revokes sessions when the old factor is gone or removal fails; identity scope skips elevation end', async () => {
+    it('replacement still revokes sessions when the old factor is gone or removal fails', async () => {
       const t = build();
-      t.bindings.find.mockResolvedValueOnce(row({ replacesBindingId: 'old', enrolmentTenantId: null })).mockResolvedValueOnce(row({ id: 'old' }));
+      t.bindings.find.mockResolvedValueOnce(row({ replacesBindingId: 'old' })).mockResolvedValueOnce(row({ id: 'old' }));
       t.provider.removeFactor.mockRejectedValue(new Error('x'));
-      await expect(t.svc.verify(ctx({ tenantId: null }), 'b1', '1')).resolves.toMatchObject({ sessionsRevoked: true });
-      expect(t.elevations.endAssuranceOnFactorChange).not.toHaveBeenCalled();
+      await expect(t.svc.verify(ctx(), 'b1', '1')).resolves.toMatchObject({ sessionsRevoked: true });
+      expect(t.elevations.endAssuranceOnFactorChange).toHaveBeenCalledWith({ tenantId: 't1', userId: 'u1' }, NOW);
       const u = build();
       u.bindings.find.mockResolvedValueOnce(row({ replacesBindingId: 'old' })).mockResolvedValueOnce(null);
       await u.svc.verify(ctx(), 'b1', '1');

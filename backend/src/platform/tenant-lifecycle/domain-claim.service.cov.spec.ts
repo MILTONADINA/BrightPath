@@ -82,6 +82,14 @@ describe('DomainClaimService request/verify/rotate/remove edges', () => {
     expect(denied.code).toBe(ErrorCode.DOMAIN_PROOF_INVALID);
   });
 
+  it('reports a missing provider record as unbound (never coerced to an empty tenant/claim)', async () => {
+    const proof = new FakeDomainProof();
+    const observation = await proof.observe({ tenantId: TENANT_A, claimId: 'claim-1', domain: DOMAIN, challengeRef: 'missing-challenge' });
+    expect(observation.status).toBe('absent');
+    expect(observation.bound_tenant_id).toBe('UNBOUND');
+    expect(observation.bound_claim_id).toBe('UNBOUND');
+  });
+
   it('rotate issues a new challenge, replays by intent, and refuses a verified claim', async () => {
     const { db, service, proof } = setup();
     const claim = await service.request(TENANT_A, ACTOR, { domain: DOMAIN, intent_id: 'i1' });

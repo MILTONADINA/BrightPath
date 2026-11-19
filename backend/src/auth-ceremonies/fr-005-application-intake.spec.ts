@@ -1,4 +1,4 @@
-import type { ExecutionContext } from '@nestjs/common';
+import { ExecutionContext, ForbiddenException } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
 import { validateSync } from 'class-validator';
 import type { PrismaService } from '../prisma/prisma.service';
@@ -110,6 +110,15 @@ describe('FR-005 minimum-data application intake', () => {
     await expect(harness().svc.submit(snapshot([]), DTO)).rejects.toMatchObject({
       response: { code: ErrorCode.AUTH_CAPABILITY_DENIED },
     });
+  });
+
+  it('refuses a snapshot without a tenant (403) instead of coercing it to a denial input', async () => {
+    const h = harness();
+    const tenantless = Object.freeze({
+      ...snapshot(['application.submit']),
+      tenantId: null,
+    } as AuthorizationSnapshot);
+    await expect(h.svc.submit(tenantless, DTO)).rejects.toBeInstanceOf(ForbiddenException);
   });
 
   it.each(PROTECTED_APPLICATION_FIELDS.map((f) => [f]))('refuses protected field %s before validation', (field) => {

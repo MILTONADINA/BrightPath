@@ -175,9 +175,12 @@ export class WebNativeSessionService {
       where: { id: targetUserId, tenant_id: tenantId },
       select: { id: true, tenant_id: true },
     });
+    // INV-TENANCY-012: the target's tenant must be carried honestly; a
+    // missing (null) tenant is refused by the decision, never coerced to ''.
+    const targetTenantId = target?.tenant_id ?? null;
     const decision = securityActorListDecision({
       actorTenantId: tenantId,
-      targetTenantId: target?.tenant_id ?? '',
+      targetTenantId,
       hasScopeCapability:
         target !== null &&
         hasWebNativeCredentialGrant(

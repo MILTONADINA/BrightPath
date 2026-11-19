@@ -110,17 +110,33 @@ export class MfaCeremony {
   ): Promise<{ status: 'ACTIVATED' | 'REPLACED'; sessionsRevoked: boolean }> {
     const binding = await this.deps.bindings.find(ctx.userId, factorRef);
     if (!binding || binding.status !== 'PENDING') throw mfaFactorNotPending();
+    // INV-TENANCY-012: a tenantless context coerced to '' could match a
+    // tenantless binding and let a tenant-scoped enrollment complete on an
+    // identity-scope session. Both sides must carry the SAME (possibly null)
+    // tenant scope; anything else is a swapped session.
+    if (ctx.tenantId !== binding.enrolmentTenantId) {
+      await this.deps.bindings.abandon(ctx.userId, binding.id);
+      this.deps.signals.emit({ signal: CEREMONY_SIGNALS.CEREMONY_DENIED, ceremony: 'MFA_VERIFY', reason: 'TENANT_SWAPPED', ref: binding.id });
+      throw mfaBindingMismatch();
+    }
+    // INV-TENANCY-012: MFA enrollment must carry a real tenant scope; a
+    // tenantless (null) context is refused explicitly rather than coerced to ''.
+    if (ctx.tenantId === null) {
+      await this.deps.bindings.abandon(ctx.userId, binding.id);
+      this.deps.signals.emit({ signal: CEREMONY_SIGNALS.CEREMONY_DENIED, ceremony: 'MFA_VERIFY', reason: 'TENANT_SWAPPED', ref: binding.id });
+      throw mfaBindingMismatch();
+    }
     const bound = checkFactorEnrolmentBinding(
       {
         userId: binding.userId,
-        tenantId: binding.enrolmentTenantId ?? '',
+        tenantId: ctx.tenantId, // non-null: guarded above; equals binding.enrolmentTenantId (line above)
         sessionId: binding.enrolmentSessionId,
         sessionGeneration: binding.enrolmentGeneration,
         handleDigest: binding.enrolmentHandleDigest,
       },
       {
         userId: ctx.userId,
-        tenantId: ctx.tenantId ?? '',
+        tenantId: ctx.tenantId,
         sessionId: ctx.sessionId,
         sessionGeneration: ctx.generation,
         handleDigest: ctx.handleDigest,

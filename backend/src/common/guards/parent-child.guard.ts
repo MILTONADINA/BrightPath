@@ -24,13 +24,13 @@ function liveGuardianPath(
     PrismaService,
     'guardians' | 'learner_relationships' | 'organizations'
   >,
-  tenantId: string | undefined,
   userId: string,
   studentId: string,
+  tenantId: string,
 ): Promise<boolean> {
   return learnerPathAllowed(
     prisma,
-    tenantId ?? '',
+    tenantId,
     undefined,
     userId,
     studentId,
@@ -200,7 +200,7 @@ export class ParentChildGuard implements CanActivate {
       where: {
         id: studentId,
         profile_id: userId,
-        ...(tenantId ? { tenant_id: tenantId } : {}),
+        tenant_id: tenantId,
       },
       select: { id: true },
     });
@@ -213,30 +213,29 @@ export class ParentChildGuard implements CanActivate {
    *
    * The chain is:
    *   users.id -> guardians.user_id -> student_guardians.guardian_id -> student_guardians.student_id
+   *
+   * A tenant is REQUIRED: without it the lookups would match any tenant, so a
+   * missing tenant is refused (INV-TENANCY-012) instead of widened to ''.
    */
   async isParentLinkedToStudent(
     userId: string,
     studentId: string,
-    tenantId?: string,
+    tenantId: string,
   ): Promise<boolean> {
     const whereClause: {
       user_id: string;
-      student_guardians: { some: { student_id: string; tenant_id?: string } };
-      tenant_id?: string;
+      student_guardians: { some: { student_id: string; tenant_id: string } };
+      tenant_id: string;
     } = {
       user_id: userId,
       student_guardians: {
         some: {
           student_id: studentId,
+          tenant_id: tenantId,
         },
       },
+      tenant_id: tenantId,
     };
-
-    // Add tenant scoping if available
-    if (tenantId) {
-      whereClause.tenant_id = tenantId;
-      whereClause.student_guardians.some.tenant_id = tenantId;
-    }
 
     const guardian = await this.prisma.guardians.findFirst({
       where: whereClause,
@@ -244,7 +243,8 @@ export class ParentChildGuard implements CanActivate {
     });
 
     if (guardian === null) return false;
-    return liveGuardianPath(this.prisma, tenantId, userId, studentId);
+    // INV-TENANCY-012: the live-path check always carries a real tenant.
+    return liveGuardianPath(this.prisma, userId, studentId, tenantId);
   }
 }
 
@@ -313,7 +313,7 @@ export async function validateParentChildAccess(
 
   if (
     !guardian ||
-    !(await liveGuardianPath(prisma, tenantId, userId, studentId))
+    !(await liveGuardianPath(prisma, userId, studentId, tenantId))
   ) {
     throw new ForbiddenException(
       "You can only access your own children's data",

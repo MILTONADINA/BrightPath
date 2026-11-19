@@ -9,6 +9,11 @@ const mocks = vi.hoisted(() => ({ get: vi.fn(), online: { value: true } }));
 vi.mock('@/lib/api/backendApi', () => ({ backendApi: { get: mocks.get } }));
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { tenant_id: 'tenant-1' } }) }));
 vi.mock('@/hooks/useOnlineStatus', () => ({ useOnlineStatus: () => mocks.online.value }));
+// The grant-bound directory search is a separate screen (feature 45) with its
+// own read path and tests; this suite focuses the record list and record view.
+vi.mock('@/pages/alumni/directory/AlumniDirectorySearch', () => ({
+  AlumniDirectorySearch: () => <div data-testid="grant-bound-directory" />,
+}));
 
 import { AlumniConsentRecordView } from '@/pages/alumni/consent/AlumniConsentRecordView';
 import { AlumniDirectory } from '@/pages/alumni/AlumniTabContent';

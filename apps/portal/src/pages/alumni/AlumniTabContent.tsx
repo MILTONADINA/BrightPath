@@ -58,13 +58,17 @@ function alumnusName(alumnus: AlumnusRecord): string {
  * full GET /alumni list is replaced by the grant-bound directory, which reads
  * only fields each alumnus published to staff for the directory purpose.
  * Legacy rows carry unpublished fields and are not rendered here; only their
- * identity feeds the feature-50 consent record list (US-50.2).
+ * identity feeds the feature-50 consent record list (US-50.2). The empty
+ * state says "No alumni yet" (feature 50 Screen Requirements) and the grant-bound
+ * search remains above it, so the tab never implies a full-list read.
  */
 export function AlumniDirectory({ alumni = [] }: { alumni?: AlumnusRecord[] }) {
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
       <AlumniDirectorySearch embedded />
-      <AlumniConsentRecordList alumni={alumni.map((a) => ({ id: a.id, name: alumnusName(a), graduation_year: a.graduation_year }))} />
+      <AlumniConsentRecordList
+        alumni={alumni.map((a) => ({ id: a.id, name: alumnusName(a), graduation_year: a.graduation_year }))}
+      />
     </Box>
   );
 }

@@ -126,6 +126,14 @@ jobs:
         with:
           node-version: '24.21.0'
 
+      # The session-custody proofs (scripts/session-custody-*.test.mjs) parse backend source with the
+      # backend's own pinned `typescript`, loaded from backend/node_modules. Without
+      # this install every PR that path-triggers this job failed with
+      # "Cannot find module 'typescript'".
+      - name: Install backend dependencies (lockfile, no scripts)
+        working-directory: backend
+        run: npm ci --workspaces=false --include-workspace-root=false --ignore-scripts --no-audit --no-fund
+
       - name: Deploy and smoke workflow contracts
         run: python3 scripts/test-deploy-smoke-workflows.py
 

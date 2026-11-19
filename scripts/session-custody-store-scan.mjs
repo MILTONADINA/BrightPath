@@ -44,8 +44,6 @@ const ADR005_REASON =
 /** Exact (location, kind, rule) triples reported as known, never as a pass. */
 export const KNOWN_NON_CONFORMANCES = [
   { location: 'apps/portal/src/integrations/supabase/client.ts', kind: 'browser_storage', rule: 'supabase_browser_session', reason: ADR005_REASON },
-  { location: 'apps/portal/src/lib/auth/supabase-client.ts', kind: 'browser_storage', rule: 'supabase_browser_session', reason: ADR005_REASON },
-  { location: 'apps/portal/src/lib/tenancy/dbFactory.ts', kind: 'browser_storage', rule: 'supabase_browser_session', reason: ADR005_REASON },
 ];
 
 /** Provider credential material: tokens and the persisted provider session. */

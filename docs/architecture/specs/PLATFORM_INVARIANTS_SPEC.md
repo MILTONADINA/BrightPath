@@ -7176,6 +7176,35 @@ sign-in form on staging.
 **Enforced by:** `apps/portal/src/tests/lib/env.test.ts` ("accepts a production BFF env with no
 Supabase configuration"; mutation-proved against the previous schema), run by the portal unit
 suite.
+### INV-SEC-077 — Provider credentials MUST have one custodian, and every V1 portal operation MUST use only the BFF session channel
+
+**Applies to:** every client surface's credential stores (`scripts/session-custody-store-scan.mjs`)
+and the operation catalogue's credential-channel field (`scripts/session-custody-channel-policy.mjs`),
+as specified by feature 34 FR-002 and FR-003.
+
+**Normative:** Exactly one session authority owns provider credentials on a surface. No second store
+(browser storage, SharedPreferences, SQLite, logs, URLs, queued mutation bodies) may hold them. A
+store that is still non-conformant is named individually in `KNOWN_NON_CONFORMANCES` with its reason
+and reported as known, never as a pass. When a known store is fixed, its entry MUST leave the list,
+so the store becomes a new violation if the persistence returns. In FIRST_SCHOOL_PORTAL_V1 every user
+operation names the BFF_SESSION channel only. A Bearer-class or second channel, or a missing
+channel, fails, and Bearer-class operations stay disabled until the custody decision is accepted.
+
+**Falsified by:** a provider session persisted in a client store that is neither reported as a
+violation nor named as a known non-conformance; a fixed store still listed as known; or a V1
+operation naming a channel other than BFF_SESSION, while the tests below pass.
+
+**Why:** 2026-11-19: the proofs that enforce feature 34 FR-002/FR-003 were cited by no clause, and
+the workflow that runs them (`workflow-guard-tests.yml`) installed no backend dependencies, so every
+PR that path-triggered it failed with `Cannot find module 'typescript'` (first seen on #579; the last
+dev run was 2026-09-24). With the dependency installed, the store scan also failed: it still expected
+`lib/auth/supabase-client.ts` as a known violation, which the ADR-005 BFF cutover had fixed, together
+with `lib/tenancy/dbFactory.ts`.
+
+**Enforced by:** `scripts/session-custody-store-scan.test.mjs` (including "a persisted session fixed
+by the BFF cutover is a new violation if it returns", mutation-proved against dev's known list) and
+`scripts/session-custody-channel-policy.test.mjs`, run by `.github/workflows/workflow-guard-tests.yml`.
+
 ### INV-SEC-016 — Production dependency license policy MUST fail closed
 
 **Applies to:** every JavaScript production workspace and its installed

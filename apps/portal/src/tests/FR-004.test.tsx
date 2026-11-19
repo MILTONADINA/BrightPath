@@ -104,7 +104,7 @@ describe('FR-004 portal attendance register: 50 learners, one commit', () => {
       const name = l.students.profiles.full_name;
       const group = screen.getByRole('group', { name: `Attendance for ${name}` });
       expect(within(group).getAllByRole('button').map((button) => button.getAttribute('aria-label'))).toEqual([
-        `Present: ${name}`, `Absent: ${name}`, `Excused: ${name}`,
+        `Not marked: ${name}`, `Present: ${name}`, `Absent: ${name}`, `Excused: ${name}`,
       ]);
     }
     expect(document.querySelectorAll('[role="listbox"], [aria-haspopup="listbox"]')).toHaveLength(0);

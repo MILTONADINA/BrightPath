@@ -106,7 +106,7 @@ describe('US-07.4 medication administration', () => {
   });
 
   it('records one administration against the order version read, with the nurse-entered learner', async () => {
-    api.get.mockResolvedValueOnce({ data: order(2) });
+    api.get.mockResolvedValue({ data: order(2) });
     api.post.mockResolvedValueOnce({ data: { id: 'a1', order_id: ORDER_ID, order_version: 2 } });
     renderPage();
     await completeForm();

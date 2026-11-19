@@ -2,7 +2,7 @@
 // POST /alumni/donations/:id/thank-you is no longer called by the portal and
 // the donations table no longer shows a thank-you action or "Pending" status.
 // Thank-yous move to event operations (separate author and dispatcher).
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -11,17 +11,24 @@ import { axe, toHaveNoViolations } from 'jest-axe';
 
 expect.extend(toHaveNoViolations);
 
-const post = vi.fn();
-vi.mock('@/lib/api/backendApi', () => ({ backendApi: { post: (...a: unknown[]) => post(...a), get: vi.fn(), patch: vi.fn() } }));
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
+const api = vi.hoisted(() => ({ post: vi.fn(), get: vi.fn(), patch: vi.fn() }));
+vi.mock('@/lib/api/backendApi', () => ({ backendApi: api }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ hasAnyRole: () => true }) }));
+vi.mock('@/hooks/useOnlineStatus', () => ({ useOnlineStatus: () => true }));
 vi.mock('@/hooks/queries/useDocumentsAlumni', () => ({
-  useAlumniDonations: () => ({
-    data: [{ id: 'd1', donor_name: 'A. Mensah', amount: '500.00', currency: 'KES', donation_type: 'monetary', donation_date: '2026-10-01', thank_you_sent: false }],
-    isLoading: false, error: null, refetch: vi.fn(),
-  }),
-  useAlumniDonationStats: () => ({ data: { totalDonations: 1, totalAmount: '500.00', currency: 'KES' }, isLoading: false, error: null, refetch: vi.fn() }),
+  useAlumni: () => ({ data: [{ id: ALUMNUS_ID, full_name: 'A. Mensah' }] }),
 }));
-vi.mock('@/hooks/useAlumni', () => ({ useAlumniStats: () => ({ data: { activeAlumni: 1 }, isLoading: false, error: null, refetch: vi.fn() }) }));
+import { ALUMNUS_ID, SETTLEMENT_ID, makeItem } from './contributions/contribution-test-utils';
+
+beforeEach(() => {
+  api.post.mockReset();
+  api.get.mockImplementation(async (path: string, config?: { params?: { family?: string } }) => {
+    if (path !== '/alumni/contributions') throw new Error(`Unexpected read: ${path}`);
+    return { data: { items: config?.params?.family === 'finance' ? [makeItem({
+      family: 'finance', state: 'RECEIVED_SETTLED', finance_settlement_id: SETTLEMENT_ID,
+    })] : [], next_cursor: null } };
+  });
+});
 
 import * as alumniApi from '@/lib/api/alumni';
 import AlumniDonations from '@/pages/alumni/AlumniDonations';
@@ -38,17 +45,19 @@ describe('FR-014 legacy donation thank-you removed', () => {
     expect((alumniApi as unknown as Record<string, unknown>).markThankYouSent).toBeUndefined();
   });
 
-  it('the donations table has no thank-you column, action or pending status', () => {
-    const { container, queryByRole } = wrap(<AlumniDonations />);
-    expect(container.textContent).toContain('A. Mensah');
+  it('the donations table has no thank-you column, action or pending status', async () => {
+    const { container, queryByRole, findByText } = wrap(<AlumniDonations />);
+    expect(await findByText('A. Mensah')).toBeInTheDocument();
+    expect(await findByText(`From settlement ${SETTLEMENT_ID}`)).toBeInTheDocument();
     expect(container.textContent).not.toMatch(/thank you/i);
     expect(container.textContent).not.toMatch(/\bPending\b/);
     expect(queryByRole('button', { name: /thank/i })).toBeNull();
-    expect(post).not.toHaveBeenCalled();
+    expect(api.post).not.toHaveBeenCalled();
   });
 
   it('has no axe violations', async () => {
-    const { container } = wrap(<AlumniDonations />);
+    const { container, findByText } = wrap(<AlumniDonations />);
+    await findByText('A. Mensah');
     expect(await axe(container)).toHaveNoViolations();
   });
 });

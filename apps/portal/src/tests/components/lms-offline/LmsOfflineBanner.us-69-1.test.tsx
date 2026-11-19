@@ -9,7 +9,15 @@ import { render, screen, within } from '@testing-library/react';
 import { LmsOfflineBanner } from '@/components/lms-offline/LmsOfflineBanner';
 import { OfflineDownloadsPlaceholder } from '@/components/lms-offline/OfflineDownloadsPlaceholder';
 import { LMS_OFFLINE_RELEASE1 } from '@/hooks/useLmsOffline';
-import { setOnline } from './lms-offline-test-utils';
+import { renderWithQuery, setOnline } from './lms-offline-test-utils';
+
+vi.mock('@/contexts/AuthContext', () => ({
+  useAuth: () => ({ getCurrentOrganizationId: () => 'school-1', getCurrentTenantId: () => 'tenant-1', hasRole: () => false }),
+}));
+vi.mock('@/hooks/useTenantConfig', () => ({
+  useTenantConfig: () => ({ locale: { timezone: 'Africa/Nairobi' } }),
+}));
+vi.mock('@/hooks/useCapabilities', () => ({ useCapabilities: () => ({ canAccessRoute: () => false }) }));
 
 vi.mock('@/hooks/useAssignments', () => ({
   useTeacherAssignments: () => ({ data: [], isLoading: false, error: null }),
@@ -102,7 +110,7 @@ describe('US-69.1 portal release-1 offline state', () => {
   it('is mounted on the declared AssignmentsDashboard page', async () => {
     const { default: AssignmentsDashboard } = await import('@/pages/lms/AssignmentsDashboard');
     setOnline(false, false);
-    render(<AssignmentsDashboard />);
+    renderWithQuery(<AssignmentsDashboard />);
     expect(screen.getByTestId('lms-offline-banner')).toBeInTheDocument();
   });
 

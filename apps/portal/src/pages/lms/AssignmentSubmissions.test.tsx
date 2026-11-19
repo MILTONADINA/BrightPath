@@ -15,6 +15,8 @@ vi.mock('@/components/shared/PageHeader', () => ({
 }));
 
 import AssignmentSubmissions from './AssignmentSubmissions';
+import { ExtensionRequestForm } from '@/components/lms/assignment-model/ExtensionRequestForm';
+import type { LmsModelAssignment } from '@/lib/api/lmsAssignmentModel';
 
 const ASSIGNMENT = '00000000-0000-4000-8000-00000000000a';
 const ATTEMPT = '00000000-0000-4000-8000-00000000000c';
@@ -113,7 +115,7 @@ describe('AssignmentSubmissions', () => {
     expect(api.post).not.toHaveBeenCalled();
   });
 
-  it('US-64.4 mounts the lateness facts and extension actions from the grader table', async () => {
+  it('US-64.4 mounts lateness facts; feature 65 extensions supersede the assignment policy', async () => {
     api.get.mockImplementation((url: string) => {
       if (url === `/assignments/${ASSIGNMENT}/attempts`) return Promise.resolve({ data: { data: [attemptRow], nextCursor: null } });
       if (url === `/assignments/lateness/${ATTEMPT}/facts`) return Promise.resolve({ data: { data: [], nextCursor: null } });
@@ -125,8 +127,16 @@ describe('AssignmentSubmissions', () => {
     expect(await screen.findByText('No lateness facts recorded yet')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Close lateness facts' }));
     await waitFor(() => expect(document.body.querySelector('[role="dialog"]')).toBeNull());
-    fireEvent.click(screen.getByRole('button', { name: 'Grant extension for Amina Okoro' }));
-    expect(await screen.findByRole('dialog', { name: /Grant extension — Amina Okoro/ })).toBeInTheDocument();
+    // Feature 65 FR-002: an extension supersedes the assignment policy;
+    // it is not a per-learner grant from a grader row.
+    expect(screen.queryByRole('button', { name: 'Grant extension for Amina Okoro' })).toBeNull();
+    renderPage(<ExtensionRequestForm
+      assignment={{ id: ASSIGNMENT, assignment_version: 2 } as LmsModelAssignment}
+      current={null}
+      onRecorded={vi.fn()}
+    />);
+    expect(screen.getByRole('heading', { name: 'Request extension/correction' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Record/ })).toBeDisabled();
   });
 
   it('US-64.3 offline shows the online-only state and requests nothing', () => {

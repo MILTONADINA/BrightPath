@@ -102,7 +102,7 @@ describe('FR-010 fair-process readiness rule', () => {
 });
 
 describe('FR-010 backend refusal is shown, never bypassed', () => {
-  beforeEach(() => mockPost.mockReset());
+  beforeEach(() => { mockPost.mockReset(); });
 
   it('maps backend gate codes to plain sentences and discriminates by code', () => {
     const notice = classifyConductError({ response: { status: 422, data: { code: 'NOTICE_MISSING' } } });
@@ -143,6 +143,7 @@ describe('FR-010 backend refusal is shown, never bypassed', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(FINALIZE_BLOCKED.notice);
     fireEvent.click(submit);
     await waitFor(() => expect(mockPost).toHaveBeenCalledTimes(2));
+    expect(await screen.findByRole('alert')).toHaveTextContent(FINALIZE_BLOCKED.notice);
     const [path, body, config] = mockPost.mock.calls[0];
     expect(path).toBe(`/disciplinary/hearings/${HEARING_ID}/outcome`);
     expect(body).toEqual({ decision: 'not substantiated', notes: 'Evidence did not meet the standard.' });

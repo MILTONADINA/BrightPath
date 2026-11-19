@@ -60,7 +60,7 @@ describe('FR-012 CommunicationPreferencesPage', () => {
     vi.mocked(fetchCommCapabilities).mockResolvedValue(new Set());
     renderPage();
     expect(await screen.findByText('You do not have access to this area.')).toBeInTheDocument();
-    expect(screen.queryByRole('checkbox')).toBeNull();
+    expect(screen.queryByRole('switch')).toBeNull();
     expect(fetchPreferences).not.toHaveBeenCalled();
   });
 
@@ -70,14 +70,14 @@ describe('FR-012 CommunicationPreferencesPage', () => {
     expect(
       await screen.findByText('You can only view or change your own contact preferences.'),
     ).toBeInTheDocument();
-    expect(screen.queryByRole('checkbox')).toBeNull();
+    expect(screen.queryByRole('switch')).toBeNull();
   });
 
   it('shows the offline state, saves nothing and offers no switch', async () => {
     setOnline(false);
     renderPage();
     expect(await screen.findByText('Online required; nothing is saved here')).toBeInTheDocument();
-    expect(screen.queryByRole('checkbox')).toBeNull();
+    expect(screen.queryByRole('switch')).toBeNull();
     expect(fetchPreferences).not.toHaveBeenCalled();
     expect(setPreference).not.toHaveBeenCalled();
   });
@@ -86,11 +86,11 @@ describe('FR-012 CommunicationPreferencesPage', () => {
     vi.mocked(fetchPreferences).mockResolvedValue({ items: [] });
     renderPage();
     expect(await screen.findByText('Emergency alerts')).toBeInTheDocument();
-    expect(screen.queryByRole('checkbox', { name: /Emergency alerts/ })).toBeNull();
-    expect(screen.queryByRole('checkbox', { name: /Fee and payment notices/ })).toBeNull();
+    expect(screen.queryByRole('switch', { name: /Emergency alerts/ })).toBeNull();
+    expect(screen.queryByRole('switch', { name: /Fee and payment notices/ })).toBeNull();
     expect(screen.getAllByText('Required notice. It cannot be switched off here.')).toHaveLength(2);
-    expect(screen.getByText(/cannot be switched off/)).toBeInTheDocument();
-    expect(screen.getByRole('checkbox', { name: /Messages from the school/ })).toBeInTheDocument();
+    expect(screen.getByText(/Some notices are required/)).toBeInTheDocument();
+    expect(screen.getByRole('switch', { name: /Messages from the school/ })).toBeInTheDocument();
   });
 
   it('shows the empty state when no choice was made yet', async () => {
@@ -103,7 +103,7 @@ describe('FR-012 CommunicationPreferencesPage', () => {
     vi.mocked(fetchPreferences).mockResolvedValue({ items: [pref({})] });
     vi.mocked(setPreference).mockResolvedValue(pref({ state: 'opted_out', version: 2 }));
     renderPage();
-    const toggle = await screen.findByRole('checkbox', { name: /Messages from the school/ });
+    const toggle = await screen.findByRole('switch', { name: /Messages from the school/ });
     fireEvent.click(toggle);
     await waitFor(() => expect(setPreference).toHaveBeenCalledTimes(1));
     const input = vi.mocked(setPreference).mock.calls[0][0];
@@ -124,11 +124,11 @@ describe('FR-012 CommunicationPreferencesPage', () => {
     vi.mocked(fetchPreferences).mockResolvedValue({ items: [pref({})] });
     vi.mocked(setPreference).mockRejectedValueOnce(new Error('net'));
     renderPage();
-    const toggle = await screen.findByRole('checkbox', { name: /Messages from the school/ });
+    const toggle = await screen.findByRole('switch', { name: /Messages from the school/ });
     fireEvent.click(toggle);
     expect(await screen.findByText('You are offline. Nothing was saved.')).toBeInTheDocument();
     vi.mocked(setPreference).mockResolvedValueOnce(pref({ state: 'opted_out', version: 2 }));
-    fireEvent.click(await screen.findByRole('checkbox', { name: /Messages from the school/ }));
+    fireEvent.click(await screen.findByRole('switch', { name: /Messages from the school/ }));
     await waitFor(() => expect(setPreference).toHaveBeenCalledTimes(2));
     const [first, second] = vi.mocked(setPreference).mock.calls.map((c) => c[0].intent_id);
     expect(second).toBe(first);
@@ -143,7 +143,7 @@ describe('FR-012 CommunicationPreferencesPage', () => {
     const when = new Date(EFFECTIVE).toLocaleString();
     expect(await screen.findByText(`In effect from ${when}`)).toBeInTheDocument();
     expect(screen.getByText('Switched off')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('checkbox', { name: /Pickup arrangements/ }));
+    fireEvent.click(screen.getByRole('switch', { name: /Pickup arrangements/ }));
     expect(
       await screen.findByText('Someone changed this preference at the same time. Refresh and try again.'),
     ).toBeInTheDocument();

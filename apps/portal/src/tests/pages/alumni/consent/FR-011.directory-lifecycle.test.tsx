@@ -16,7 +16,7 @@ import { normaliseGrantStates, normaliseHistory } from '@/lib/api/alumni-consent
 import { directoryHistoryLine, directoryStatusLabel } from '@/pages/alumni/consent/alumni-consent-view-model';
 import { ALUMNI_ID, emptyHistory, privateGrantStates, renderWithQuery, routeGets } from './alumni-consent-test-utils';
 
-beforeEach(() => mocks.get.mockReset());
+beforeEach(() => { mocks.get.mockReset(); });
 
 function withDirectory(directory: Record<string, unknown>) {
   return { ...privateGrantStates(), directory };

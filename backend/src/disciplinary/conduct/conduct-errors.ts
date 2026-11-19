@@ -44,7 +44,8 @@ export type ConductGateCode =
   | 'PURPOSE_NOT_GRANTED'
   | 'CUSTODY_BROKEN'
   | 'RETENTION_HELD'
-  | 'RECEIPT_INVALID';
+  | 'RECEIPT_INVALID'
+  | 'APPROVER_MISSING';
 
 export class ConductGateError extends Error {
   constructor(

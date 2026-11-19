@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, ForbiddenException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import type { AuthorizationSnapshot } from './authorization-snapshot.helper';
@@ -28,12 +28,16 @@ export class ApplicationIntakeService {
     s: AuthorizationSnapshot,
     dto: AuthCeremoniesSubmitApplicationDto,
   ): Promise<{ received: true; reference: string }> {
+    // INV-TENANCY-012: a missing tenant is refused, never coerced to ''.
+    const tenantId = s.tenantId;
+    if (!tenantId) {
+      throw new ForbiddenException('Tenant context required');
+    }
     this.authz.require(s, {
       capability: 'application.submit',
-      tenantId: s.tenantId ?? '',
+      tenantId,
       leafSchoolId: dto.organization_id,
     });
-    const tenantId = s.tenantId as string;
     const schoolId = dto.organization_id;
     const contact = contactDigest(schoolId, dto.contact_email);
     const key = {

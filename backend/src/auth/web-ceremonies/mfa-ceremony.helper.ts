@@ -114,17 +114,20 @@ export class MfaCeremony {
     const binding = await this.deps.bindings.find(ctx.userId, factorRef);
     if (!binding || binding.status !== 'PENDING') throw mfaFactorNotPending();
     if (binding.replacesBindingId && this.deps.provider.assure) throw ceremonyUnavailable();
+    // INV-TENANCY-012: tenants are compared exactly, null included. A
+    // tenantless platform principal completes its own tenantless enrolment;
+    // any mismatch (tenant to null, null to tenant, A to B) is TENANT_SWAPPED.
     const bound = checkFactorEnrolmentBinding(
       {
         userId: binding.userId,
-        tenantId: binding.enrolmentTenantId ?? '',
+        tenantId: binding.enrolmentTenantId,
         sessionId: binding.enrolmentSessionId,
         sessionGeneration: binding.enrolmentGeneration,
         handleDigest: binding.enrolmentHandleDigest,
       },
       {
         userId: ctx.userId,
-        tenantId: ctx.tenantId ?? '',
+        tenantId: ctx.tenantId,
         sessionId: ctx.sessionId,
         sessionGeneration: ctx.generation,
         handleDigest: ctx.handleDigest,

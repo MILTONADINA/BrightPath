@@ -4,6 +4,7 @@ jest.mock('./ceremony-effect.helper', () => ({
   effectDigest: jest.fn().mockReturnValue('digest-1'),
 }));
 
+import { ForbiddenException } from '@nestjs/common';
 import { claimEffect, settleEffect } from './ceremony-effect.helper';
 import { IdentityRepairService } from './identity-repair.service';
 
@@ -74,5 +75,14 @@ describe('IdentityRepairService.split', () => {
     await expect(service.split(snapshot, SRC, input)).rejects.toMatchObject({ response: { code: 'AUTH.CEREMONY.REFUSED' } });
     expect(tx.$queryRaw).not.toHaveBeenCalled();
     expect(settleEffect).not.toHaveBeenCalled();
+  });
+
+  it('refuses a snapshot without a tenant (403) before the capability check, never coerced', async () => {
+    const { service, authz, prisma } = build();
+    await expect(
+      service.split({ ...snapshot, tenantId: null }, SRC, input),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(authz.require).not.toHaveBeenCalled();
+    expect(prisma.$transaction).not.toHaveBeenCalled();
   });
 });

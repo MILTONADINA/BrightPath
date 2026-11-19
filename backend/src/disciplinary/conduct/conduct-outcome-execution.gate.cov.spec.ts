@@ -46,4 +46,21 @@ describe('assertSanctionExecutable derives the interval and finding the policy s
     await run({ start_date: '2026-03-01' }, null);
     expect(allowed.mock.calls[2][0].finding).toEqual({ id: 'h1', status: 'not_substantiated' });
   });
+
+  it('refuses a sanction without a named approver before the policy runs, never coercing it to an empty id', async () => {
+    for (const approvedBy of [null, undefined]) {
+      const result = assertSanctionExecutable(
+        prismaWith({ is_final: true, decision: 'substantiated' }),
+        'tn',
+        { ...base, start_date: '2026-03-01', approved_by: approvedBy } as any,
+        null,
+        { protectedRightsConflict: false },
+      );
+      await expect(result).rejects.toMatchObject({
+        status: 422,
+        response: { code: 'APPROVER_MISSING' },
+      });
+    }
+    expect(allowed).not.toHaveBeenCalled();
+  });
 });

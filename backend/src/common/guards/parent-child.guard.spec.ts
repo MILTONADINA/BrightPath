@@ -50,11 +50,18 @@ describe('ParentChildGuard', () => {
     prisma = {
       guardians: {
         findFirst: jest.fn(),
+        findMany: jest.fn().mockResolvedValue([]),
+      },
+      learner_relationships: {
+        findMany: jest.fn().mockResolvedValue([]),
       },
       students: {
         // Default: requester is NOT the student (not self) -> falls through
         // to the guardian link check, preserving existing parent-flow tests.
         findFirst: jest.fn().mockResolvedValue(null),
+      },
+      organizations: {
+        findMany: jest.fn().mockResolvedValue([]),
       },
     };
 
@@ -223,6 +230,60 @@ describe('ParentChildGuard', () => {
     const result = await guard.canActivate(context);
     expect(result).toBe(true);
     expect(prisma.guardians.findFirst).toHaveBeenCalled();
+  });
+
+  it('scopes the parent link query to the tenant even when the identity-relationships flag is on', async () => {
+    // INV-TENANCY-012: with a link on file, the guard must query with the
+    // tenant predicate — a tenantless query would match any tenant.
+    prisma.guardians.findFirst.mockResolvedValue({ id: 'guardian-1' });
+    // Live-path (flag ON) needs matching relationship rows.
+    (prisma as Record<string, unknown>).guardians.findMany.mockResolvedValue([
+      { id: 'guardian-1' },
+    ]);
+    (
+      prisma as Record<string, unknown>
+    ).organizations.findMany.mockResolvedValue([{ id: 'org-1' }]);
+    (
+      prisma as Record<string, unknown>
+    ).learner_relationships.findMany.mockResolvedValue([
+      {
+        tenant_id: 'tenant-1',
+        organization_id: 'org-1',
+        learner_id: 'student-1',
+        party_type: 'principal',
+        party_id: 'parent-user-1',
+        purpose: 'guardian',
+        state: 'active',
+        effective_from: new Date('2020-01-01'),
+        effective_to: null,
+      },
+    ]);
+    const context = createMockContext({
+      user: { sub: 'parent-user-1', tenant_id: 'tenant-1' },
+      userRoles: ['parent'],
+      params: { studentId: 'student-1' },
+    });
+    const originalEnv = process.env.BP_FLAG_IDENTITY_RELATIONSHIPS;
+    process.env.BP_FLAG_IDENTITY_RELATIONSHIPS = 'on';
+    let result: unknown;
+    try {
+      result = await guard.canActivate(context);
+    } finally {
+      if (originalEnv === undefined)
+        delete process.env.BP_FLAG_IDENTITY_RELATIONSHIPS;
+      else process.env.BP_FLAG_IDENTITY_RELATIONSHIPS = originalEnv;
+    }
+    expect(result).toBe(true);
+    expect(prisma.guardians.findFirst).toHaveBeenCalledWith({
+      where: {
+        user_id: 'parent-user-1',
+        tenant_id: 'tenant-1',
+        student_guardians: {
+          some: { student_id: 'student-1', tenant_id: 'tenant-1' },
+        },
+      },
+      select: { id: true },
+    });
   });
 
   it('should allow parent access when studentId is in query params', async () => {

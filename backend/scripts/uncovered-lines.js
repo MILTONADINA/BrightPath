@@ -4,7 +4,10 @@ const targets = process.argv.slice(2);
 for (const t of targets) {
   const norm = t.replace(/\//g, path.sep);
   const k = Object.keys(cf).find(
-    (key) => key.endsWith(norm + '.ts') && !key.endsWith('.spec.ts'),
+    (key) =>
+      key.endsWith(norm + '.ts') &&
+      !key.endsWith('.spec.ts') &&
+      !key.endsWith('.repo-contract.test.ts'),
   );
   if (!k) {
     console.log('NOT FOUND:', t);

@@ -585,7 +585,11 @@ function controllerSources(program) {
     .filter((file) => {
       const resolved = path.resolve(file.fileName);
       if (!resolved.startsWith(root) || !resolved.endsWith('.ts')) return false;
-      if (resolved.endsWith('.spec.ts') || resolved.endsWith('.d.ts')) return false;
+      if (
+        resolved.endsWith('.spec.ts') ||
+        resolved.endsWith('.repo-contract.test.ts') ||
+        resolved.endsWith('.d.ts')
+      ) return false;
       return file.statements.some(isControllerClass);
     })
     .sort((a, b) => a.fileName.localeCompare(b.fileName));
@@ -669,7 +673,11 @@ function scanGlobalPipe(program) {
   for (const sourceFile of program.getSourceFiles()) {
     const resolved = path.resolve(sourceFile.fileName);
     if (!resolved.startsWith(root) || !resolved.endsWith('.ts')) continue;
-    if (resolved.endsWith('.spec.ts') || resolved.endsWith('.d.ts')) continue;
+    if (
+      resolved.endsWith('.spec.ts') ||
+      resolved.endsWith('.repo-contract.test.ts') ||
+      resolved.endsWith('.d.ts')
+    ) continue;
     const result = globalPipeFindingsIn(sourceFile);
     registrations += result.registrations;
     findings.push(...result.findings.map((f) => ({ ...f, file: relative(sourceFile) })));

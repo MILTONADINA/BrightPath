@@ -1,6 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import type { Prisma } from '@prisma/client';
-import { EmploymentRelationshipsStaffHireAccessDto } from '../staff-mutation-contract.helper';
+import { EmploymentRelationshipsStaffHireAccessDto } from './staff-hire-access.dto';
 
 /**
  * PATCH /staff/:id: the updated row projected through
@@ -90,7 +90,6 @@ export class StaffHireRecordResponseDto {
   deleted_at!: Date | null;
   @ApiProperty({ type: String, format: 'uuid', nullable: true })
   profile_id!: string | null;
-  // Lazy: the contract helper imports this file for its decorators.
   @ApiProperty({ type: () => EmploymentRelationshipsStaffHireAccessDto })
   access!: EmploymentRelationshipsStaffHireAccessDto;
 }

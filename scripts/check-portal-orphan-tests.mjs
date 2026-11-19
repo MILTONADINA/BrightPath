@@ -402,7 +402,7 @@ function main() {
   const additionalCorpora = [
     { label: 'portal Playwright', dir: 'apps/portal/e2e', suffix: /\.spec\.tsx?$/, floor: 18 },
     { label: 'marketing', dir: 'apps/marketing', suffix: /\.(?:test|spec)\.tsx?$/, floor: 2 },
-    { label: 'backend', dir: 'backend', suffix: /\.spec\.ts$/, floor: 1500 },
+    { label: 'backend', dir: 'backend', suffix: /(?:\.spec|\.repo-contract\.test)\.ts$/, floor: 1500 },
   ];
   for (const corpus of additionalCorpora) {
     const corpusFiles = testFilesIn(corpus.dir, corpus.suffix);

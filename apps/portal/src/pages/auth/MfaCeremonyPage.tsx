@@ -32,8 +32,8 @@ export default function MfaCeremonyPage() {
         <SignInMfaStep
           onElevated={() => {
             clearMfaRequired();
-            // A full reload re-reads the live principal through the BFF.
-            window.location.assign("/");
+            // A full reload re-reads the live principal; /auth forwards to the role home.
+            window.location.assign("/auth");
           }}
           onCancel={() => {
             clearMfaRequired();

@@ -17,6 +17,7 @@ vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: 
 const ok = (data: unknown) => ({ data, isLoading: false, error: null, refetch: vi.fn() });
 const donation = { id: 'd-1', donor_name: 'Amina O.', amount: '2500.00', currency: 'KES', donation_type: 'cash', donation_date: '2026-11-01' };
 vi.mock('@/hooks/queries/useDocumentsAlumni', () => ({
+  useAlumni: () => ok([]),
   useAlumniDonations: () => ok([donation]),
   useAlumniDonationStats: () => ok({ totalDonations: 1, totalAmount: '2500.00', currency: 'KES' }),
 }));
@@ -69,7 +70,9 @@ describe('FR-005 / FR-006 / US-48.3 fund allocation dialog is mounted on /alumni
 
   it('is absent by default (no capability resolved)', () => {
     renderRoutedPage();
-    expect(screen.getByText('Recent Donations')).toBeInTheDocument();
+    // The page header proves the routed page is the host (feature 44 replaced
+    // the legacy donation table; US-44.1/FR-002: no summed donor rows).
+    expect(screen.getByRole('heading', { name: /alumni contributions/i })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /allocate to restricted fund/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });

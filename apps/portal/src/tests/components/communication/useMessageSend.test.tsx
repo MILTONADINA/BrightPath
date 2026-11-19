@@ -86,7 +86,7 @@ describe('DEC-MSG email is not offered because POST /notifications refuses it', 
       expect.stringMatching(/^message-send:/),
     );
     expect(
-      vi.mocked(recordUsage).mock.invocationCallOrder.at(-1)!,
+      vi.mocked(recordUsage).mock.invocationCallOrder[vi.mocked(recordUsage).mock.invocationCallOrder.length - 1]!,
     ).toBeLessThan(smsMock.mock.invocationCallOrder[0]);
     expect(postMock).not.toHaveBeenCalled();
   });

@@ -18,7 +18,7 @@
 import { backendApi } from './backendApi';
 
 export type { AlumniEventOpsPublication, AlumniEventOpsInvitationDispatch, AlumniEventOpsDerivedPermissions, AlumniEventOpsCheckIn, AlumniEventOpsAttendanceOutcome, AlumniEventOpsAttendanceDecision, AlumniEventOpsMediaVersion, AlumniEventOpsFeedbackReceipt, AlumniEventOpsThanksComposed, AlumniEventOpsThanksDispatch } from './alumni-event-ops.types';
-import type { AlumniEventOpsPublication, AlumniEventOpsInvitationDispatch, AlumniEventOpsDerivedPermissions, AlumniEventOpsCheckIn, AlumniEventOpsAttendanceOutcome, AlumniEventOpsAttendanceDecision, AlumniEventOpsMediaVersion, AlumniEventOpsFeedbackReceipt, AlumniEventOpsThanksComposed, AlumniEventOpsThanksDispatch } from './alumni-event-ops.types';
+import type { AlumniEventOpsPublication, AlumniEventOpsInvitationDispatch, AlumniEventOpsCheckIn, AlumniEventOpsAttendanceOutcome, AlumniEventOpsAttendanceDecision, AlumniEventOpsMediaVersion, AlumniEventOpsFeedbackReceipt, AlumniEventOpsThanksComposed, AlumniEventOpsThanksDispatch } from './alumni-event-ops.types';
 
 export type AlumniEventOpsErrorKind =
   | 'disabled' | 'denied' | 'not_found' | 'conflict' | 'intent_reused' | 'consent_missing'

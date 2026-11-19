@@ -3,13 +3,15 @@
  * (`/api/v1/auth/web-session/*`, BffWebSessionController).
  *
  * Every request is same-origin, carries only the HttpOnly cookie
- * (`credentials: 'same-origin'`) and, for unsafe methods, the in-memory
+ * (`credentials: 'include'`) and, for unsafe methods, the in-memory
  * session-bound `x-bp-csrf` proof. It never sets `Authorization`, never reads
  * `document.cookie`, disables HTTP caching and refuses redirects. Response
  * bodies are reduced to an allowlisted projection, so a provider token that a
  * faulty server might echo is dropped before it can reach state or storage.
  */
-import { csrfHeadersFor, isCsrfProofShape } from "./csrf-proof";
+import { parseSessionStatus as parseCoreStatus } from "@/lib/bff/web-session/contract";
+import { webSessionResponse, unwrap, WebSessionError } from "@/lib/api/auth/web-session-helpers";
+import { getCsrfProof } from "./csrf-proof";
 import type { BffPrincipal } from "./bff-session-types";
 
 export const BFF_SESSION_BASE = "/api/v1/auth/web-session";
@@ -32,32 +34,20 @@ export interface BffRequest {
 }
 
 export async function bffRequest(fetcher: FetchLike, request: BffRequest): Promise<BffHttpResult> {
-  const headers: Record<string, string> = { Accept: "application/json" };
-  if (request.body !== undefined) headers["Content-Type"] = "application/json";
-  if (request.csrf) Object.assign(headers, csrfHeadersFor(request.method));
-  if (request.idempotencyKey) headers["Idempotency-Key"] = request.idempotencyKey;
-  let response: Response;
   try {
-    response = await fetcher(`${BFF_SESSION_BASE}${request.path}`, {
+    const response = await webSessionResponse({
       method: request.method,
-      credentials: "same-origin",
-      cache: "no-store",
-      redirect: "error",
-      headers,
-      body: request.body === undefined ? undefined : JSON.stringify(request.body),
+      path: `/auth/web-session${request.path}`,
+      body: request.body,
+      csrf: request.csrf ? getCsrfProof() : null,
+      idempotencyKey: request.idempotencyKey,
+      idempotencyHeader: "Idempotency-Key",
+      fetchImpl: fetcher as typeof fetch,
     });
-  } catch {
-    return { status: 0, body: null };
+    return { status: response.status, body: unwrap<unknown>(response.body) };
+  } catch (error) {
+    return { status: error instanceof WebSessionError ? error.status : 0, body: null };
   }
-  let body: unknown = null;
-  if (response.status !== 204) {
-    try {
-      body = await response.json();
-    } catch {
-      body = null;
-    }
-  }
-  return { status: response.status, body };
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -73,20 +63,15 @@ export interface ParsedSessionStatus {
  * is discarded; a malformed body is treated as no session.
  */
 export function parseSessionStatus(body: unknown): ParsedSessionStatus | null {
-  if (typeof body !== "object" || body === null) return null;
-  const record = body as Record<string, unknown>;
-  const principal = record.principal as Record<string, unknown> | undefined;
-  if (typeof principal !== "object" || principal === null) return null;
-  const { userId, tenantId, role, mustChangePassword } = principal;
-  if (typeof userId !== "string" || !UUID.test(userId)) return null;
-  if (tenantId !== null && (typeof tenantId !== "string" || !UUID.test(tenantId))) return null;
-  if (typeof role !== "string" || role.length === 0 || role.length > 64) return null;
-  if (typeof mustChangePassword !== "boolean") return null;
-  if (!isCsrfProofShape(record.csrfToken)) return null;
-  return {
-    principal: { userId, tenantId: tenantId as string | null, role, mustChangePassword },
-    csrfToken: record.csrfToken,
-  };
+  try {
+    const parsed = parseCoreStatus(body, 200);
+    if (!UUID.test(parsed.principal.userId)) return null;
+    if (parsed.principal.tenantId !== null && !UUID.test(parsed.principal.tenantId)) return null;
+    if (!parsed.principal.role || parsed.principal.role.length > 64) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
 }
 
 /** Disabled (route absent / unadmitted) or degraded (authority/storage down). */

@@ -6,27 +6,18 @@ import { cspEmotionCache } from '@/lib/csp-emotion-cache';
 import { LauncherErrorBoundary } from '@/components/LauncherErrorBoundary';
 import { StepUpProvider } from '@/components/auth/StepUpProvider';
 import Index from '@/pages/Index';
+import { purgeLegacyBrowserSession } from '@/lib/bff/legacy-session-purge';
 import { SkipToContent } from '@/components/accessibility/SkipToContent';
 
 const AuthenticatedApplication = lazy(() => import('@/AuthenticatedApplication'));
 
-function hasPersistedAuthSession(): boolean {
-  try {
-    return Array.from({ length: localStorage.length }, (_, index) => localStorage.key(index)).some(
-      (key) =>
-        key !== null &&
-        (key.startsWith('sb-') || key.includes('supabase') || key.includes('auth-token')) &&
-        Boolean(localStorage.getItem(key))
-    );
-  } catch {
-    return false;
-  }
-}
+// Cutover hygiene uses keys only; never read a persisted provider credential.
+purgeLegacyBrowserSession();
 
 function RoutedApplication() {
   const location = useLocation();
 
-  if (location.pathname === '/' && !hasPersistedAuthSession()) {
+  if (location.pathname === '/') {
     // Feature 40 Screen Requirements: skip link, one main landmark, one h1 (in Index).
     return (
       <>

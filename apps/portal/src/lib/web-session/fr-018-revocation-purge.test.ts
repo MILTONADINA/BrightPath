@@ -130,7 +130,7 @@ describe("FR-018 local private state purge on revocation", () => {
     expect(client.getState()).toEqual({ kind: "anonymous" });
     expect(flag.value).toBe(false);
     const logoutCall = fetch.mock.calls.find(([url]) => url.endsWith("/logout"))!;
-    expect((logoutCall[1] as RequestInit).headers).toMatchObject({ "x-bp-csrf": CSRF });
+    expect(new Headers((logoutCall[1] as RequestInit).headers).get("x-bp-csrf")).toBe(CSRF);
   });
 
   it("a lost logout response is retried with the same cookie and reconciles to the same revocation", async () => {

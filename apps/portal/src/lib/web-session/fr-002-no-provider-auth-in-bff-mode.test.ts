@@ -57,7 +57,6 @@ function fakeFetch() {
     data: {
       principal: { ...PRINCIPAL, assurance: "aal1", mfaRequired: false },
       csrfToken: CSRF,
-      access_token: "provider-access",
     },
   };
   return vi.fn(async (url: string) => {
@@ -70,7 +69,9 @@ function fakeFetch() {
 }
 
 describe("FR-002 no provider Auth in BFF-mode portal code", () => {
-  beforeEach(() => {
+  beforeEach(async () => {
+    const { __resetWebSessionForTests } = await import("@/lib/api/auth/web-session");
+    __resetWebSessionForTests();
     authAccess.length = 0;
     vi.stubEnv("VITE_PORTAL_SESSION_MODE", "bff");
     vi.stubGlobal("fetch", fakeFetch());
@@ -149,10 +150,10 @@ describe("FR-002 no provider Auth in BFF-mode portal code", () => {
     expect(authAccess).toEqual([]);
   });
 
-  it("production without BFF is auth-unavailable, never the persisted browser session", async () => {
+  it("production defaults to BFF and never restores a persisted browser session", async () => {
     const { resolvePortalSessionMode } = await import("./session-mode");
-    expect(resolvePortalSessionMode({ production: true })).toBe("unavailable");
-    expect(resolvePortalSessionMode({ production: true, mode: "legacy" })).toBe("unavailable");
+    expect(resolvePortalSessionMode({ production: true })).toBe("bff");
+    expect(resolvePortalSessionMode({ production: true, mode: "legacy" })).toBe("bff");
     expect(resolvePortalSessionMode({ production: true, mode: "bff" })).toBe("bff");
   });
 });

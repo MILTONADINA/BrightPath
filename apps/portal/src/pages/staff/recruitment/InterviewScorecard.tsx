@@ -66,7 +66,7 @@ export default function InterviewScorecard() {
     <Box sx={{ p: 3, display: 'flex', flexDirection: 'column', gap: 2 }}>
       <RecruitmentPageHeader
         title="Interview scorecard"
-        description="Score each essential criterion of the approved version. No totals or rankings are shown."
+        description="Score each essential criterion of the approved version. Only per-criterion scores are shown."
       />
       {!online && <RecruitmentOfflineAlert />}
       <ApplicationPicker

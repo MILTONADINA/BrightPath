@@ -8,6 +8,8 @@ export interface BffPrincipal {
   tenantId: string | null;
   role: string;
   mustChangePassword: boolean;
+  assurance?: 'aal1' | 'aal2';
+  mfaRequired?: boolean;
 }
 
 /** Why sign-in cannot run right now. Copy is generic and identity-opaque. */

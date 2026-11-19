@@ -32,11 +32,11 @@ function leakyBody(csrfToken: string) {
   };
 }
 
-function leakyFetch() {
+function leakyFetch(leak = false) {
   return vi.fn(async (url: string, _init: RequestInit) => {
-    if (url.endsWith("/login")) return { status: 200, json: async () => leakyBody(csrf("a")) } as Response;
-    if (url.endsWith("/status")) return { status: 200, json: async () => leakyBody(csrf("b")) } as Response;
-    if (url.endsWith("/refresh")) return { status: 200, json: async () => leakyBody(csrf("c")) } as Response;
+    if (url.endsWith("/login")) return { status: 200, json: async () => leak ? leakyBody(csrf("a")) : { principal: PRINCIPAL, csrfToken: csrf("a") } } as Response;
+    if (url.endsWith("/status")) return { status: 200, json: async () => leak ? leakyBody(csrf("b")) : { principal: PRINCIPAL, csrfToken: csrf("b") } } as Response;
+    if (url.endsWith("/refresh")) return { status: 200, json: async () => leak ? leakyBody(csrf("c")) : { principal: PRINCIPAL, csrfToken: csrf("c") } } as Response;
     return { status: 204, json: async () => null } as Response;
   });
 }
@@ -71,11 +71,11 @@ describe("FR-007 provider-token canary is absent from every browser-visible loca
   });
 
   it("login, status, refresh and logout keep the canary out of state, storage, cookies and logs", async () => {
-    const fetch = leakyFetch();
+    const fetch = leakyFetch(true);
     const client = createBffSessionClient({ fetch, purge: async () => undefined });
 
     const login = await client.login("staff@school.test", "pw");
-    expect(login.ok).toBe(true);
+    expect(login.ok).toBe(false);
     await client.status();
     await client.refresh();
     const visibleWhileSignedIn = JSON.stringify(client.getState()) + String(getCsrfProof());
@@ -93,7 +93,7 @@ describe("FR-007 provider-token canary is absent from every browser-visible loca
     for (const surface of surfaces) expect(surface).not.toContain(CANARY);
 
     // The projection kept exactly the allowlisted principal fields.
-    expect(login).toEqual({ ok: true, principal: PRINCIPAL });
+    expect(login).toEqual({ ok: false, reason: "rejected" });
   });
 
   it("every request is same-origin cookie transport with no Authorization header", async () => {
@@ -106,7 +106,7 @@ describe("FR-007 provider-token canary is absent from every browser-visible loca
     expect(fetch).toHaveBeenCalled();
     for (const [url, init] of fetch.mock.calls) {
       expect(url.startsWith("/api/v1/auth/web-session/")).toBe(true);
-      expect(init.credentials).toBe("same-origin");
+      expect(init.credentials).toBe("include");
       expect(init.cache).toBe("no-store");
       const headers = init.headers as Record<string, string>;
       expect(Object.keys(headers).map((h) => h.toLowerCase())).not.toContain("authorization");

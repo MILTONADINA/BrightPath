@@ -7,14 +7,16 @@
 import AccessTimeIcon from '@mui/icons-material/AccessTime';
 import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutline';
 import HowToRegIcon from '@mui/icons-material/HowToReg';
+import RemoveCircleOutlineIcon from '@mui/icons-material/RemoveCircleOutline';
 import PersonOffIcon from '@mui/icons-material/PersonOff';
 import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import type { ReactElement } from 'react';
-import type { AttendanceDraftStatus, MarkedAttendanceStatus } from '../attendance-marking-guard';
+import type { AttendanceDraftStatus } from '../attendance-marking-guard';
 import { ATTENDANCE_STATUS_UX } from './attendance-status-ux';
 
-const OPTIONS: ReadonlyArray<{ value: MarkedAttendanceStatus; icon: ReactElement }> = [
+const OPTIONS: ReadonlyArray<{ value: AttendanceDraftStatus; icon: ReactElement }> = [
+  { value: 'unmarked', icon: <RemoveCircleOutlineIcon aria-hidden="true" /> },
   { value: 'present', icon: <HowToRegIcon aria-hidden="true" /> },
   { value: 'absent', icon: <PersonOffIcon aria-hidden="true" /> },
   { value: 'late', icon: <AccessTimeIcon aria-hidden="true" /> },
@@ -27,19 +29,19 @@ export interface AttendanceStatusToggleProps {
   disabled?: boolean;
   /** FR-002 (feature 01): only the policy's enabled statuses are offered. */
   enabledStatuses?: readonly AttendanceDraftStatus[];
-  onChange: (status: MarkedAttendanceStatus) => void;
+  onChange: (status: AttendanceDraftStatus) => void;
 }
 
 export function AttendanceStatusToggle({ learnerName, value, disabled, enabledStatuses, onChange }: AttendanceStatusToggleProps) {
-  const options = OPTIONS.filter((o) => !enabledStatuses || enabledStatuses.includes(o.value));
+  const options = OPTIONS.filter((o) => o.value === 'unmarked' || !enabledStatuses || enabledStatuses.includes(o.value));
   return (
     <ToggleButtonGroup
       exclusive
-      value={value === 'unmarked' ? null : value}
+      value={value}
       disabled={disabled}
       aria-label={`Attendance for ${learnerName}`}
-      onChange={(_event, next: MarkedAttendanceStatus | null) => {
-        // Re-pressing the chosen mark keeps it: a register mark is never cleared by a second press.
+      onChange={(_event, next: AttendanceDraftStatus | null) => {
+        // Re-pressing keeps the mark; clearing requires the explicit Not marked control.
         if (next) onChange(next);
       }}
       sx={{ flexWrap: 'wrap', gap: 0.5 }}

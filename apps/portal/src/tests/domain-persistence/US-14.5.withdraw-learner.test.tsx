@@ -94,7 +94,7 @@ describe('US-14.5 withdraw learner', () => {
     expect(await screen.findByText(/Not confirmed/)).toBeInTheDocument();
     expect(screen.queryByText('Learner withdrawn')).toBeNull();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Withdraw learner' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Withdraw learner' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Confirm withdrawal' }));
     expect(await screen.findByText('Learner withdrawn')).toBeInTheDocument();
     expect(api.post.mock.calls[1][1].intent_id).toBe(api.post.mock.calls[0][1].intent_id);

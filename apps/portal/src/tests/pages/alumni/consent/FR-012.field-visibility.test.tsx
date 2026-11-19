@@ -3,7 +3,7 @@
  * audience, purpose and window; granting industry alone leaves employer,
  * precise location, contact and biography denied.
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { screen, within } from '@testing-library/react';
 
 const mocks = vi.hoisted(() => ({ get: vi.fn() }));
@@ -16,7 +16,16 @@ import { normaliseHistory, normaliseStaffRecord } from '@/lib/api/alumni-consent
 import { buildFieldRows } from '@/pages/alumni/consent/alumni-consent-view-model';
 import { ALUMNI_ID, denied, emptyHistory, renderWithQuery, routeGets, staffRecord } from './alumni-consent-test-utils';
 
-beforeEach(() => mocks.get.mockReset());
+// The fixture's expected date is UTC; do not inherit the runner's time zone.
+const originalTimezone = process.env.TZ;
+beforeEach(() => {
+  process.env.TZ = 'UTC';
+  mocks.get.mockReset();
+});
+afterEach(() => {
+  if (originalTimezone === undefined) delete process.env.TZ;
+  else process.env.TZ = originalTimezone;
+});
 
 const industryGrant = {
   field: 'INDUSTRY',

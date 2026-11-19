@@ -24,7 +24,7 @@ COPY . .
 RUN npx prisma generate
 # nest build type-checks ~2,900 modules; the default Node heap OOMs inside the
 # container. Same heap the CI deploy workflow uses (backend-deploy.yml).
-RUN NODE_OPTIONS=--max-old-space-size=4096 npm run build
+RUN NODE_OPTIONS=--max-old-space-size=8192 npm run build
 
 # Production-only tree; its postinstall regenerates the Prisma client for it.
 FROM node:24.22.1-alpine AS prod-deps
@@ -36,8 +36,11 @@ RUN npm ci --omit=dev
 
 FROM node:24.22.1-alpine AS runtime
 WORKDIR /app
+# Runtime heap below the compose mem_limit (3g): the default ~1.5 GB heap OOMs at boot
+# on the full schema's Prisma client. docker-compose.yml relies on this value.
 ENV NODE_ENV=production \
-    PORT=3000
+    PORT=3000 \
+    NODE_OPTIONS=--max-old-space-size=2560
 COPY --from=prod-deps --chown=node:node /app/node_modules ./node_modules
 COPY --from=build --chown=node:node /app/dist ./dist
 COPY --chown=node:node prisma ./prisma

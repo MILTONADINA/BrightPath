@@ -20,7 +20,7 @@ import {
   renderWithQuery,
 } from './contribution-test-utils';
 
-expect.extend({ toHaveNoViolations });
+expect.extend(toHaveNoViolations);
 
 const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
 const env = vi.hoisted(() => ({ staff: true, online: true }));

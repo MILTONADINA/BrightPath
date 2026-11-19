@@ -47,7 +47,9 @@ function wrap(children: ReactNode) {
 }
 
 describe('US-86.6 exam eligibility', () => {
-  beforeEach(() => api.get.mockReset());
+  beforeEach(() => {
+    api.get.mockReset();
+  });
 
   it.each(TERTIARY_ELIGIBILITY_STATES)('renders the backend state %s as text plus icon', (state) => {
     const { container } = render(<ExamEligibilityView result={result({ state })} />);

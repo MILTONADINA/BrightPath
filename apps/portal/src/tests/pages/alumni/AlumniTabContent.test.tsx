@@ -10,8 +10,10 @@ vi.mock('react-router-dom', async (importOriginal) => {
 
 // BPB-ALUMNI-PROFILE-CONSENT journey anchors: the consent dialog reads only
 // through backendApi, scoped by the signed-in tenant, and only while online.
-const consentMocks = vi.hoisted(() => ({ get: vi.fn() }));
-vi.mock('@/lib/api/backendApi', () => ({ backendApi: { get: consentMocks.get } }));
+const alumniTransport = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
+const consentMocks = alumniTransport;
+vi.mock('@/lib/api/backendApi', () => ({ backendApi: alumniTransport }));
+beforeEach(() => { alumniTransport.get.mockReset(); alumniTransport.post.mockReset(); });
 vi.mock('@/hooks/useOnlineStatus', () => ({ useOnlineStatus: () => true }));
 
 vi.mock('@/contexts/AuthContext', () => ({
@@ -22,41 +24,14 @@ vi.mock('@/contexts/AuthContext', () => ({
 vi.mock('@/lib/production-logger', () => ({ default: { log: vi.fn(), error: vi.fn(), warn: vi.fn() } }));
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
-vi.mock('date-fns', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('date-fns')>();
-  return { ...actual, format: () => 'Jan 01, 2026' };
-});
-
-vi.mock('@/components/ui/card', () => ({
-  Card: ({ children }: any) => <div data-testid="card">{children}</div>,
-  CardContent: ({ children }: any) => <div>{children}</div>,
-  CardHeader: ({ children }: any) => <div>{children}</div>,
-  CardTitle: ({ children }: any) => <div>{children}</div>,
-  CardDescription: ({ children }: any) => <div>{children}</div>,
-}));
-
-vi.mock('@/components/ui/badge', () => ({
-  Badge: ({ children }: any) => <span data-testid="badge">{children}</span>,
-}));
-
-vi.mock('@mui/material/Box', () => ({
-  default: ({ children, component: C = 'div', ...props }: any) => <C {...props}>{children}</C>,
-}));
-
-vi.mock('@mui/icons-material/CalendarToday', () => ({ default: () => <span /> }));
-
-// Feature 46 entry point: only the transport is mocked.
-const alumniTransport = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
-vi.mock('@/lib/api/backendApi', () => ({ backendApi: alumniTransport }));
-
 import {
   AlumniDirectory,
   DonationsTable,
   AlumniEvents,
   CareerNetworkList,
 } from '@/pages/alumni/AlumniTabContent';
-import type { AlumnusRecord, EventRecord } from '@/pages/alumni/AlumniTabContent';
-import { ALUMNI_ID, routeGets, staffRecord } from './consent/alumni-consent-test-utils';
+import type { EventRecord } from '@/pages/alumni/AlumniTabContent';
+import { openConsentFromDirectory, expectNoContactValues, contactValues, sampleAlumnus } from './alumni-tab-test-utils';
 import { ContributionInstants } from '@/pages/alumni/contributions/ContributionInstants';
 import type { ContributionInstants as ContributionInstantMap } from '@/lib/api/alumni-contributions';
 
@@ -69,23 +44,6 @@ function Wrapper({ children }: { children: React.ReactNode }) {
     </QueryClientProvider>
   );
 }
-
-// Shaped like a row that has been through lib/api/alumni-mapper: occupation /
-// company / location / degree are DERIVED (they are not columns), and the only
-// real consent flag is is_contactable. No is_willing_to_mentor / bio — those
-// columns do not exist.
-const sampleAlumnus: AlumnusRecord = {
-  id: 'a1',
-  full_name: 'John Doe',
-  graduation_year: 2020,
-  degree_earned: 'BSc Engineering',
-  current_occupation: 'Engineer',
-  current_company: 'Acme',
-  current_location: 'Nairobi, KE',
-  is_contactable: true,
-  linkedin_url: 'https://linkedin.com/in/test',
-  students: { first_name: 'John', last_name: 'Doe' },
-};
 
 const sampleEvent: EventRecord = {
   id: 'e1',
@@ -103,16 +61,12 @@ describe('AlumniDirectory', () => {
     expect(document.body).toBeTruthy();
   });
 
-  it('renders the derived occupation, company, location and degree in the card body', () => {
-    // Regression: these four came from columns that do not exist, so every
-    // guard short-circuited and each card was a name plus "Class of YYYY" with
-    // a completely empty body.
+  it('FR-007 keeps unpublished employment, location and award copies out of the directory', () => {
     render(<AlumniDirectory alumni={[sampleAlumnus]} />, { wrapper: Wrapper });
-    expect(screen.getByText(/John Doe/)).toBeTruthy();
-    expect(screen.getByText(/Engineer$/)).toBeTruthy();
-    expect(screen.getByText(/Acme/)).toBeTruthy();
-    expect(screen.getByText(/Nairobi, KE/)).toBeTruthy();
-    expect(screen.getByText(/BSc Engineering/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Consent and visibility for John Doe' })).toBeInTheDocument();
+    for (const value of ['Engineer', 'Acme', 'Nairobi, KE', 'BSc Engineering']) {
+      expect(screen.queryByText(new RegExp(value))).toBeNull();
+    }
   });
 
   it('renders class year', () => {
@@ -129,12 +83,14 @@ describe('AlumniDirectory', () => {
     expect(screen.queryByText('Available for Mentorship')).toBeNull();
   });
 
-  it('warns when an alumnus opted out of contact', () => {
+  it('FR-002 never treats the legacy contact flag as purpose-grant evidence', () => {
     render(
       <AlumniDirectory alumni={[{ ...sampleAlumnus, is_contactable: false }]} />,
       { wrapper: Wrapper },
     );
-    expect(screen.getByText('Opted out of contact')).toBeTruthy();
+    expect(screen.queryByText('Opted out of contact')).toBeNull();
+    expect(screen.queryByText('Available for Mentorship')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Consent and visibility for John Doe' })).toBeInTheDocument();
   });
 });
 
@@ -220,64 +176,12 @@ describe('CareerNetworkList', () => {
 
 // ---- BPB-ALUMNI-PROFILE-CONSENT D4 journey anchors (FR-013, US-50.2) ----
 
-const CONTACT_EMAIL = 'amina.private@example.com';
-const CONTACT_PHONE = '+254700123456';
-
-/**
- * Opens the read-only consent record from the directory card, with the staff
- * record GET answering `record`. The server body carries verified contact
- * values on purpose: nothing the server sends may surface them.
- */
-async function openConsentFromDirectory(record: Record<string, unknown>) {
-  consentMocks.get.mockReset();
-  consentMocks.get.mockImplementation(routeGets({ record: { data: staffRecord(record) } }));
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  const alumnus = {
-    ...sampleAlumnus,
-    id: ALUMNI_ID,
-    full_name: 'Amina Okafor',
-    linkedin_url: null,
-    email: CONTACT_EMAIL,
-    phone: CONTACT_PHONE,
-  } as AlumnusRecord;
-  const view = render(
-    <QueryClientProvider client={client}>
-      <MemoryRouter>
-        <AlumniDirectory alumni={[alumnus]} />
-      </MemoryRouter>
-    </QueryClientProvider>,
-  );
-  // The card itself never prints a contact value.
-  expect(view.container.textContent).not.toContain(CONTACT_EMAIL);
-  expect(view.container.textContent).not.toContain(CONTACT_PHONE);
-  fireEvent.click(screen.getByRole('button', { name: 'Consent and visibility for Amina Okafor' }));
-  const dialog = await screen.findByRole('dialog');
-  await within(dialog).findByTestId('field-CONTACT');
-  return { dialog, view };
-}
-
-const contactValues = {
-  email: CONTACT_EMAIL,
-  phone: CONTACT_PHONE,
-  contacts: [
-    { kind: 'EMAIL', value: CONTACT_EMAIL, verified: true },
-    { kind: 'PHONE', value: CONTACT_PHONE, verified: true },
-  ],
-};
-
-function expectNoContactValues(root: HTMLElement) {
-  expect(root.textContent).not.toContain(CONTACT_EMAIL);
-  expect(root.textContent).not.toContain(CONTACT_PHONE);
-  expect(root.querySelector('a[href^="mailto:"]')).toBeNull();
-  expect(root.querySelector('a[href^="tel:"]')).toBeNull();
-}
-
 describe('BPB-ALUMNI-PROFILE-CONSENT', () => {
-  beforeEach(() => consentMocks.get.mockReset());
+  beforeEach(() => { consentMocks.get.mockReset(); });
 
   it('journey BP-BLUEPRINT-0689-AC-001 the directory shows no verified contact values and renders an external profile link only when it is validated and granted to the audience', async () => {
     // 1. Validated LinkedIn link released to this staff read: clickable.
-    const approved = await openConsentFromDirectory({
+    const approved = await openConsentFromDirectory(consentMocks, {
       ...contactValues,
       disclosure: { audience: 'STAFF', purpose: 'DIRECTORY', granted_fields: ['CONTACT', 'EXTERNAL_LINK'] },
       external_profile: { destination_class: 'LINKEDIN', url: 'https://www.linkedin.com/in/amina' },
@@ -296,7 +200,7 @@ describe('BPB-ALUMNI-PROFILE-CONSENT', () => {
       { destination_class: 'LINKEDIN', url: 'javascript:alert(1)' },
       { destination_class: 'LINKEDIN', url: 'https://linkedin.com.evil.example/in/amina' },
     ]) {
-      const denied = await openConsentFromDirectory({ ...contactValues, external_profile });
+      const denied = await openConsentFromDirectory(consentMocks, { ...contactValues, external_profile });
       expectNoContactValues(denied.dialog);
       expect(await within(denied.dialog).findByText('Link not approved; not shown')).toBeTruthy();
       expect(within(denied.dialog).queryAllByRole('link')).toHaveLength(0);
@@ -306,7 +210,7 @@ describe('BPB-ALUMNI-PROFILE-CONSENT', () => {
     }
 
     // 3. Link not granted to this audience: the server omits it; nothing renders.
-    const ungranted = await openConsentFromDirectory({ ...contactValues, external_profile: null });
+    const ungranted = await openConsentFromDirectory(consentMocks, { ...contactValues, external_profile: null });
     expectNoContactValues(ungranted.dialog);
     expect(within(ungranted.dialog).queryAllByRole('link')).toHaveLength(0);
     expect(within(ungranted.dialog).queryByText('Link not approved; not shown')).toBeNull();
@@ -316,7 +220,7 @@ describe('BPB-ALUMNI-PROFILE-CONSENT', () => {
   it('journey BP-BLUEPRINT-0693-AC-001 hostile biography text renders inert and unverified achievements are labelled with separate provenance', async () => {
     const hostile =
       '&lt;script&gt;window.__alumniPwned=1&lt;/script&gt;&lt;img src=x onerror=&quot;window.__alumniPwned=2&quot;&gt; see javascript:alert(1)';
-    const { dialog } = await openConsentFromDirectory({
+    const { dialog } = await openConsentFromDirectory(consentMocks, {
       biography: { text: hostile, verification_label: 'UNVERIFIED' },
       achievements: [
         { text: 'Founded a robotics club', verification_label: 'UNVERIFIED' },

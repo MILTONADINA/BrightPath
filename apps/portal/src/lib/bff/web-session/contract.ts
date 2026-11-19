@@ -35,6 +35,8 @@ export interface BffWebPrincipal {
   /** Display hint only. Role labels never create authority (CLAUDE.md rule 10). */
   readonly role: string;
   readonly mustChangePassword: boolean;
+  readonly assurance?: 'aal1' | 'aal2';
+  readonly mfaRequired?: boolean;
 }
 
 export interface BffWebSessionStatus {
@@ -149,6 +151,9 @@ export function parseSessionStatus(body: unknown, status: number): BffWebSession
       tenantId: principal.tenantId,
       role: principal.role,
       mustChangePassword: principal.mustChangePassword,
+      ...(principal.assurance === 'aal1' || principal.assurance === 'aal2'
+        ? { assurance: principal.assurance } : {}),
+      ...(typeof principal.mfaRequired === 'boolean' ? { mfaRequired: principal.mfaRequired } : {}),
     }),
     csrfToken,
   });

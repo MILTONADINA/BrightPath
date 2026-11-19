@@ -99,7 +99,7 @@ describe("US-42.6 refresh produces one current chain or explicit reauthenticatio
     await client.refresh();
     await client.logout();
     const logout = fetch.mock.calls.find(([url]) => url.endsWith("/logout"))!;
-    expect((logout[1] as RequestInit).headers).toMatchObject({ "x-bp-csrf": "c".repeat(43) });
+    expect(new Headers((logout[1] as RequestInit).headers).get("x-bp-csrf")).toBe("c".repeat(43));
   });
 
   it("logout waits for an in-flight refresh, then revokes the live handle once", async () => {

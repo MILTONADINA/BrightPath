@@ -5,6 +5,7 @@
  * changes politely and move focus to a state shown after an action.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { onlineManager } from '@tanstack/react-query';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MaterialRepresentations } from '@/components/lms-offline/MaterialRepresentations';
@@ -53,6 +54,7 @@ describe('FR-006 accessible LMS offline, media and print controls', () => {
     get.mockReset();
     post.mockReset();
     setOnline(true, false);
+    onlineManager.setOnline(true);
   });
   afterEach(() => vi.restoreAllMocks());
 
@@ -124,7 +126,7 @@ describe('FR-006 accessible LMS offline, media and print controls', () => {
   });
 
   it('exposes the loading state to assistive technology', () => {
-    get.mockReturnValueOnce(new Promise(() => undefined));
+    get.mockReturnValue(new Promise(() => undefined));
     renderWithQuery(<MaterialRepresentations materialId={MATERIAL_ID} canPlay={canPlayH264} />);
     expect(screen.getByRole('status', { name: 'Loading the available formats' })).toHaveAttribute('aria-busy', 'true');
   });

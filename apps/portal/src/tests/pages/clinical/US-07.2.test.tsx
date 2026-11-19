@@ -139,7 +139,7 @@ describe('US-07.2 encounter correction', () => {
     await userEvent.type(complaint, 'Migraine');
     await userEvent.click(screen.getByRole('button', { name: /save correction/i }));
 
-    expect(await screen.findByText(/this visit changed/i)).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /this visit changed/i })).toBeInTheDocument();
     expect(screen.getByText(/your change was not saved/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/your unsaved change/i)).toHaveTextContent('Migraine');
     await waitFor(() =>
@@ -174,7 +174,7 @@ describe('US-07.2 encounter correction', () => {
     api.get.mockResolvedValue({ data: encounter(1) });
     renderDetail();
     expect(await screen.findByText(/nothing was saved/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /correct this visit/i })).toBeDisabled();
+    expect(await screen.findByRole('button', { name: /correct this visit/i })).toBeDisabled();
     expect(api.post).not.toHaveBeenCalled();
   });
 });

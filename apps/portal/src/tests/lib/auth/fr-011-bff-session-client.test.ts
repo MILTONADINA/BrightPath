@@ -37,7 +37,7 @@ function jsonResponse(status: number, body: unknown): Response {
   });
 }
 
-/** BFF twin: answers like the NestJS envelope, and leaks a token to prove JS drops it. */
+/** BFF twin returns the canonical browser-safe NestJS envelope. Canary rejection is tested separately. */
 function installBff() {
   calls = [];
   vi.stubGlobal(
@@ -50,9 +50,8 @@ function installBff() {
         return jsonResponse(200, {
           success: true,
           data: {
-            principal: { ...PRINCIPAL, access_token: 'provider-access', refresh_token: 'provider-refresh' },
+            principal: PRINCIPAL,
             csrfToken: CSRF,
-            accessToken: 'provider-access',
           },
         });
       }

@@ -58,7 +58,7 @@ describe('FR-015 principal cache boundary on the authenticated shell', () => {
       seen.push(`${auth.state.userId}:${client.getQueryData(['greeting']) ?? ''}`);
       return <CachedGreeting />;
     }
-    const tree = (
+    const tree = () => (
       <QueryClientProvider client={client}>
         <PortalPrincipalBoundary>
           <Probe />
@@ -66,14 +66,14 @@ describe('FR-015 principal cache boundary on the authenticated shell', () => {
       </QueryClientProvider>
     );
     auth.state = { userId: 'principal-a', tenantId: 'tenant-1', schoolId: 'school-1' };
-    const view = renderUx(tree);
+    const view = renderUx(tree());
     expect(clearSpy).toHaveBeenCalledTimes(1);
 
     client.setQueryData(['greeting'], 'cached-for-principal-a');
     auth.state = { userId: 'principal-b', tenantId: 'tenant-1', schoolId: 'school-1' };
     seen.length = 0;
     await act(async () => {
-      view.rerender(tree);
+      view.rerender(tree());
     });
     expect(clearSpy).toHaveBeenCalledTimes(2);
     expect(seen.some((s) => s?.startsWith('principal-b:cached-for-principal-a'))).toBe(false);
@@ -84,17 +84,17 @@ describe('FR-015 principal cache boundary on the authenticated shell', () => {
     const client = new QueryClient();
     const clearSpy = vi.spyOn(client, 'clear');
     auth.state = { userId: 'principal-a', tenantId: 'tenant-1', schoolId: 'school-1' };
-    const tree = (
+    const tree = () => (
       <QueryClientProvider client={client}>
         <PortalPrincipalBoundary>
           <p>shell</p>
         </PortalPrincipalBoundary>
       </QueryClientProvider>
     );
-    const view = renderUx(tree);
+    const view = renderUx(tree());
     auth.state = { userId: 'principal-a', tenantId: 'tenant-1', schoolId: 'school-2' };
     await act(async () => {
-      view.rerender(tree);
+      view.rerender(tree());
     });
     expect(clearSpy).toHaveBeenCalledTimes(2);
   });

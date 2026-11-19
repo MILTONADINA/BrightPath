@@ -12,6 +12,7 @@
  * - the CSRF value lives only in this closure's memory. Nothing is written to
  *   Web Storage, IndexedDB, script-visible cookies or the Cache API.
  */
+import { unwrap } from '@/lib/api/auth/web-session-helpers';
 import {
   BFF_CSRF_HEADER,
   BFF_WEB_SESSION_PATHS,
@@ -42,10 +43,9 @@ const BASE_INIT: RequestInit = Object.freeze({
 });
 
 async function readJson(response: Response): Promise<unknown> {
-  const text = await response.text();
-  if (text.length === 0) return undefined;
+  if (response.status === 204) return undefined;
   try {
-    return JSON.parse(text) as unknown;
+    return unwrap<unknown>(await response.json());
   } catch {
     throw new BffWebSessionError('contract', response.status);
   }
@@ -53,6 +53,7 @@ async function readJson(response: Response): Promise<unknown> {
 
 export function createBffWebSessionClient(
   fetchImpl: BffFetch = (input, init) => globalThis.fetch(input, init),
+  currentProof?: () => string | null,
 ): BffWebSessionClient {
   let csrf: string | null = null;
 
@@ -65,7 +66,7 @@ export function createBffWebSessionClient(
   }
 
   async function expectStatus(response: Response): Promise<BffWebSessionStatus> {
-    if (!response.ok) {
+    if (response.status < 200 || response.status >= 300) {
       if (response.status === 401) csrf = null;
       throw new BffWebSessionError(errorKindForStatus(response.status), response.status);
     }
@@ -83,7 +84,8 @@ export function createBffWebSessionClient(
   }
 
   async function csrfForMutation(): Promise<string> {
-    if (csrf !== null) return csrf;
+    const proof = currentProof ? currentProof() : csrf;
+    if (proof !== null) return proof;
     // After a reload the value exists only server-side; status re-derives it.
     const current = await status();
     return current.csrfToken;
@@ -135,7 +137,7 @@ export function createBffWebSessionClient(
         csrf = null;
         return;
       }
-      if (!response.ok) {
+      if (response.status < 200 || response.status >= 300) {
         throw new BffWebSessionError(errorKindForStatus(response.status), response.status);
       }
       csrf = null;

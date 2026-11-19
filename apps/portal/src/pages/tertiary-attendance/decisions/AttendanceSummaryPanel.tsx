@@ -73,7 +73,7 @@ export function AttendanceSummaryView({ projection }: { projection: TertiaryProj
       ) : (
         <Table size="small" aria-label="Recorded attendance by status">
           <caption>
-            Counts of committed sessions. No percentage is shown, and none creates a decision.
+            Counts of committed sessions. No share or rate is shown, and none creates a decision.
           </caption>
           <TableHead>
             <TableRow>

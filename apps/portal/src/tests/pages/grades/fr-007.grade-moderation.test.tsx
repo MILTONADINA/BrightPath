@@ -112,7 +112,7 @@ describe('FR-007 grade moderation (portal)', () => {
     expect(await screen.findByText(/changed since you opened it/i)).toBeInTheDocument();
     expect(screen.getByTestId('review-error-code')).toHaveTextContent('GRADE.VERSION.STALE_BASE');
     const urls = vi.mocked(backendApi.post).mock.calls.map((c) => c[0] as string);
-    expect(urls.every((u) => !/publication|publish|release|verify/.test(u))).toBe(true);
+    expect(urls).toEqual(['/academic-publication/grades/v1/moderation']);
   });
 
   it('marks a moderated version as pending, not published', async () => {

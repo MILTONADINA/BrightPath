@@ -10,6 +10,8 @@
  * test does not grade the shipped tokens with the module's own helper.
  */
 import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   SEMANTIC_COLOR_ROLES,
@@ -24,9 +26,16 @@ import {
 } from '@brightpath/shared/tokens';
 import { createAppTheme, muiModeFor, semanticPalette } from '@/theme/muiTheme';
 
-const REPO_ROOT = new URL('../../../../', import.meta.url);
-const TOKENS_DIR = new URL('packages/shared/src/tokens/', REPO_ROOT);
-const THEME_DIR = new URL('apps/portal/src/theme/muiTheme/', REPO_ROOT);
+// Vitest serves this module through a dev-server URL (or a file: URL),
+// never a plain file: path, so anchor the source scan on a real path.
+const MODULE_PATH = (() => {
+  const url = new URL(import.meta.url);
+  if (url.protocol === 'file:') return fileURLToPath(url);
+  return decodeURIComponent(url.pathname.replace(/^\/@fs/, ''));
+})();
+const REPO_ROOT = join(MODULE_PATH, '../../../../../');
+const TOKENS_DIR = join(REPO_ROOT, 'packages', 'shared', 'src', 'tokens');
+const THEME_DIR = join(REPO_ROOT, 'apps', 'portal', 'src', 'theme', 'muiTheme');
 
 function linear(channel: number): number {
   const c = channel / 255;
@@ -211,10 +220,10 @@ describe('US-41.6 tokens and theme never share credentials or storage', () => {
     }
   });
 
-  function sources(dir: URL): [string, string][] {
+  function sources(dir: string): [string, string][] {
     return readdirSync(dir)
       .filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts'))
-      .map((f) => [f, readFileSync(new URL(f, dir), 'utf8')]);
+      .map((f) => [f, readFileSync(join(dir, f), 'utf8')]);
   }
 
   function importSpecifiers(source: string): string[] {

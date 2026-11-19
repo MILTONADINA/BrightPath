@@ -6498,6 +6498,13 @@ gamed.
 pinned by `scripts/portal-production-build.test.mjs`. The Stripe cross-surface
 program is `apps/portal/tsconfig.stripe-webhook.json`; its real export-drift
 mutation proof is `scripts/portal-stripe-typecheck.test.mjs`.
+The generated Supabase browser client
+(`apps/portal/src/integrations/supabase/client.ts`) is the second reviewed
+exception: it may not be hand-edited and the composite application project
+cannot serialize its inferred declaration type (TS7056), so gate `[9]` compiles
+it with zero errors in the dedicated noEmit program
+`apps/portal/tsconfig.supabase-client.json` and fails if that program errors or
+no longer compiles the file.
 Exact application membership and fail-closed symlink rejection are implemented
 by `scripts/portal-typecheck-source-membership.mjs` and mutation-proved in
 `scripts/portal-typecheck-baseline.test.mjs`.

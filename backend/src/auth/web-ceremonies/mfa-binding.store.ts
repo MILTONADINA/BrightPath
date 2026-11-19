@@ -144,10 +144,9 @@ export class MfaBindingStore {
    * ACTIVE at time step `step`, in one transaction. False when either CAS loses
    * (the transaction rolls back, nothing changes).
    */
-  activate(binding: FactorBindingRow, step: number, nowMs: number): Promise<boolean> {
+  activate(binding: FactorBindingRow, step: number, nowMs: number, transaction?: Tx): Promise<boolean> {
     const now = new Date(nowMs);
-    return this.run(() =>
-      this.db.$transaction(async (tx: Tx) => {
+    const activate = async (tx: Tx) => {
         // Retire the replaced factor first so the two-active ceiling holds.
         if (binding.replacesBindingId !== null) {
           const replaced = await tx.mfa_factor_bindings.updateMany({
@@ -168,14 +167,14 @@ export class MfaBindingStore {
         // Losing the CAS rolls the replacement back with the transaction.
         if (won.count !== 1) throw new Error('pending factor changed');
         return true;
-      }),
-    ).catch(() => false);
+      };
+    return this.run(() => transaction ? activate(transaction) : this.db.$transaction(activate)).catch(() => false);
   }
 
   /** Single-use TOTP per time step: a step at or below the last one loses. */
-  recordStep(binding: FactorBindingRow, step: number): Promise<boolean> {
+  recordStep(binding: FactorBindingRow, step: number, transaction?: Tx): Promise<boolean> {
     return this.run(async () => {
-      const result = await this.db.mfa_factor_bindings.updateMany({
+      const result = await (transaction ?? this.db).mfa_factor_bindings.updateMany({
         where: {
           id: binding.id,
           user_id: binding.userId,

@@ -98,7 +98,7 @@ export async function lockVersionChain(
   stableId: string,
 ): Promise<void> {
   const key = `${table}:${organizationId}:${stableId}`;
-  await tx.$queryRaw`SELECT 1 AS locked FROM (SELECT pg_advisory_xact_lock(hashtextextended(${key}, 0))) AS l`;
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${key}, 0))`;
 }
 
 /** Audit row written in the SAME transaction as the effect it records. */

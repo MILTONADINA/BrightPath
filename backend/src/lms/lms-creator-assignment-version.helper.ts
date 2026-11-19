@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { PrismaService } from '../prisma/prisma.service';
+import { startOfTenantLocalDay } from '../common/tenant-timezone.util';
 import { resolveActorRoleRows } from '../common/organization-scope.helper';
 import { LMS_ASSIGNMENT_AUTHOR_ROLES } from './lms-access-roles';
 import {
@@ -24,7 +25,7 @@ export async function resolveCreatorAssignmentVersion(
 ): Promise<string> {
   const parts: string[] = [];
   if (anchor.kind === 'class_subject') {
-    const today = new Date(new Date().toISOString().slice(0, 10));
+    const today = await startOfTenantLocalDay(prisma, tenantId);
     const rows = await prisma.class_subjects.findMany({
       where: {
         tenant_id: tenantId,

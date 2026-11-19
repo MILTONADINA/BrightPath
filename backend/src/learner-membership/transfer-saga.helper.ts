@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { startOfTenantLocalDay } from '../common/tenant-timezone.util';
 import { writeLearnerMembershipAudit } from './learner-membership-audit.helper';
 import {
   intentReusedWithDifferentRequest,
@@ -276,5 +277,6 @@ export const HANDOVER_STAGE: Readonly<Record<string, { stage: 'handover'; outcom
   destination_failed: { stage: 'handover', outcome: 'destination_failed' },
 };
 
-/** Today as a calendar date at UTC midnight (the leaf's own timezone source is OPEN). */
-export const todayAsDate = () => new Date(`${new Date().toISOString().slice(0, 10)}T00:00:00.000Z`);
+/** Tenant calendar day; UTC midnight is only the Prisma @db.Date boundary. */
+export const todayAsDate = (prisma: PrismaService, tenantId: string): Promise<Date> =>
+  startOfTenantLocalDay(prisma, tenantId);

@@ -48,7 +48,7 @@ export class CeremonyLinkStore {
     try {
       return await this.db.$transaction(async (tx: Tx) => {
         // Serialise issues per (account, purpose) so the budget cannot race.
-        await tx.$queryRaw(Prisma.sql`
+        await tx.$executeRaw(Prisma.sql`
           SELECT pg_advisory_xact_lock(hashtextextended(${`ceremony-link:${userId}:${purpose}`}::text, 0))`);
         const recent = await tx.bff_ceremony_links.count({
           where: {

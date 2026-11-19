@@ -310,6 +310,9 @@ export function probe(req: any) {
   const ok2 = req.headers['x-forwarded-proto'];
   return [a, b, c, d, e, f, ok1, ok2];
 }
+export const REDACT_KEYS = [['x', 'forwarded', 'for'], ['x', 'real', 'ip']];
+export const single = ['forwarded'];
+export const mixed = ['x', 'x-forwarded-for'];
 """
 
 
@@ -475,7 +478,7 @@ def behavior_failures(config: str) -> list[str]:
             ("backend/src/probe-lock.service.ts", line)
             for line in tuple(range(2, 17)) + (20,) + tuple(range(22, 32))
         },        "brightpath-no-raw-forwarded-client-ip": {
-            ("backend/src/probe-client-ip.helper.ts", line) for line in range(2, 8)
+            ("backend/src/probe-client-ip.helper.ts", line) for line in (*range(2, 8), 13, 14)
         },
     }
     for rule, required in expected.items():
@@ -485,7 +488,7 @@ def behavior_failures(config: str) -> list[str]:
 
     forbidden = {
         "brightpath-no-raw-forwarded-client-ip": {
-            ("backend/src/probe-client-ip.helper.ts", line) for line in (8, 9, 10)
+            ("backend/src/probe-client-ip.helper.ts", line) for line in (8, 9, 10, 12)
         }
         | {("backend/src/probe-client-ip.helper.spec.ts", line) for line in range(1, 12)},
         "brightpath-no-obsolete-zod-errors": {

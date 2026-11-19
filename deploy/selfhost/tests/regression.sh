@@ -25,7 +25,7 @@ cleanup() { find "$WORK" -depth -delete; }
 trap cleanup EXIT
 
 BINDING_TESTS="test_b1_access_log_drops_query test_b1_runtime_log_has_no_token test_b1_runtime_headers_have_no_token test_b2_filled_templates_ignored test_b3_postgrest_not_public test_b4_offsite_targets_enforced test_b5_images_pinned"
-HARDENING_TESTS="test_l1_failed_encryption_publishes_nothing test_l1_success_publishes_verified_archive test_l2_signup_disabled_by_default test_l3_db_isolated_from_edge test_l4_secrets_not_on_argv test_drill_removal_failure_surfaces test_restore_skips_image_extensions_schema test_cleanup_rmdir_guarded test_caddy_postgrest_comment_matches_gap test_static_shell test_gotrue_issuer_matches_backend test_storage_bytes_round_trip test_snapshot_failure_publishes_nothing test_manifest_matches_dump_snapshot test_crontab_example_contract test_synthetic_seed_contract test_envoy_query_apikey_linear test_nightly_keeps_newest_seven test_nightly_failure_is_loud_and_prunes_nothing test_nightly_rejects_bad_keep test_nightly_retention_outlives_age_prune test_nightly_crontab_example test_backup_drill_round_trip test_backup_drill_detects_row_mismatch test_sec_f22_mac_matches_reference test_sec_f22_tampered_archive_refused test_sec_f22_missing_or_renamed_mac_refused test_sec_f22_restore_refuses_before_database test_dec_settings_staging_gotrue_limiter test_backend_required_env_provisioned"
+HARDENING_TESTS="test_l1_failed_encryption_publishes_nothing test_l1_success_publishes_verified_archive test_l2_signup_disabled_by_default test_l3_db_isolated_from_edge test_l4_secrets_not_on_argv test_drill_removal_failure_surfaces test_restore_skips_image_extensions_schema test_cleanup_rmdir_guarded test_caddy_postgrest_comment_matches_gap test_static_shell test_gotrue_issuer_matches_backend test_storage_bytes_round_trip test_snapshot_failure_publishes_nothing test_manifest_matches_dump_snapshot test_crontab_example_contract test_synthetic_seed_contract test_envoy_query_apikey_linear test_nightly_keeps_newest_seven test_nightly_failure_is_loud_and_prunes_nothing test_nightly_rejects_bad_keep test_nightly_retention_outlives_age_prune test_nightly_crontab_example test_backup_drill_round_trip test_backup_drill_detects_row_mismatch test_sec_f22_mac_matches_reference test_sec_f22_tampered_archive_refused test_sec_f22_missing_or_renamed_mac_refused test_sec_f22_restore_refuses_before_database test_dec_settings_staging_gotrue_limiter test_backend_required_env_provisioned test_data013_restore_creates_only_missing_roles test_data013_restore_refuses_odd_role_name test_data013_restore_refuses_odd_attributes"
 PORTAL_TESTS="test_portal_dist_mount_read_only test_portal_index_no_cache test_portal_spa_fallback test_portal_api_routes_to_backend test_portal_headers_present test_portal_hashed_assets_immutable test_portal_csp_same_origin_only test_sec_f12_gotrue_rate_limit_keyed test_sec_f12_auth_requires_client_ip"
 
 # ---- helpers -------------------------------------------------------------
@@ -61,6 +61,7 @@ shift
 shift
 case "${1:-}" in
   pg_dump) cat >/dev/null; [ "${STUB_PGDUMP_FAIL:-0}" = 1 ] && exit 1; echo "FAKE-PG-DUMP" ;;
+  pg_dumpall) cat >/dev/null; printf 'CREATE ROLE stub_role;\nALTER ROLE stub_role WITH NOLOGIN;\n' ;;
   psql)
     # Snapshot session: answers the export line at once, then the count line; ends at EOF.
     [ "${STUB_PSQL_FAIL:-0}" = 1 ] && { cat >/dev/null; exit 1; }
@@ -278,6 +279,70 @@ test_l1_failed_encryption_publishes_nothing() {
   fi
 }
 
+# INV-DATA-013: restore creates each missing role guarded by IF NOT EXISTS, never alters an existing one,
+# skips pg_* roles, takes attributes only from ALTER ROLE ... WITH, restores no password, and refuses a role
+# name that is not a plain identifier. Fake docker only: it records the SQL psql receives.
+roles_stub() { # $1 = bin dir
+  mkdir -p "$1"
+  cat > "$1/docker" <<'SH'
+#!/usr/bin/env bash
+# Test stub for restore_missing_roles (lib-db.sh). STUB_SQL_OUT receives the SQL sent to psql.
+[ "${1:-}" = exec ] || { echo "roles stub: unexpected $*" >&2; exit 3; }
+shift
+[ "${1:-}" = -i ] && shift
+shift
+case "${1:-}" in
+  psql) cat > "$STUB_SQL_OUT"; exit 0 ;;
+  *) echo "roles stub: unexpected ${1:-}" >&2; exit 3 ;;
+esac
+SH
+  chmod +x "$1/docker"
+}
+
+roles_restore() { # $1 = roles.sql, $2 = SQL capture file
+  env -i PATH="$WORK/roles-bin:/usr/bin:/bin" HOME="$WORK" TMPDIR="$WORK" BP_DB_CONTAINER=test-db \
+    STUB_SQL_OUT="$2" \
+    bash -c ". '$SELFHOST_DIR/lib-db.sh' && restore_missing_roles '$1'" > "$WORK/roles.out" 2>&1
+}
+
+test_data013_restore_creates_only_missing_roles() {
+  local sql="$WORK/roles-applied.sql"
+  roles_stub "$WORK/roles-bin"
+  printf '%s\n' 'CREATE ROLE bp_writer;' 'ALTER ROLE bp_writer WITH NOLOGIN NOINHERIT NOBYPASSRLS;' \
+    'CREATE ROLE pg_custom;' 'CREATE ROLE bare_role;' \
+    'ALTER ROLE bp_writer SET search_path TO public;' \
+    'GRANT bp_writer TO authenticated WITH INHERIT TRUE GRANTED BY supabase_admin;' \
+    'GRANT pg_monitor TO postgres WITH ADMIN OPTION, INHERIT TRUE GRANTED BY supabase_admin;' > "$WORK/roles.sql"
+  roles_restore "$WORK/roles.sql" "$sql" || { cat "$WORK/roles.out" >&2; return 1; }
+  grep -q "WHERE rolname = 'bp_writer') THEN CREATE ROLE bp_writer; ALTER ROLE bp_writer WITH NOLOGIN NOINHERIT NOBYPASSRLS; INSERT INTO bp_created_roles VALUES ('bp_writer'); END IF" "$sql" \
+    || { echo "bp_writer not created with its attributes: $(cat "$sql")" >&2; return 1; }
+  grep -q "WHERE rolname = 'bare_role') THEN CREATE ROLE bare_role; ALTER ROLE bare_role WITH NOLOGIN; INSERT INTO bp_created_roles VALUES ('bare_role'); END IF" "$sql" \
+    || { echo "bare_role not created NOLOGIN" >&2; return 1; }
+  if grep -q pg_custom "$sql"; then echo "pg_* role was recreated" >&2; return 1; fi
+  if grep -qi 'search_path\|PASSWORD' "$sql"; then echo "role settings or a password leaked into restore" >&2; return 1; fi
+  [ "$(grep -c 'IF NOT EXISTS' "$sql")" = 2 ] || { echo "every CREATE ROLE must be guarded" >&2; return 1; }
+  # A membership is replayed only into a role this restore created, keeps its options, drops GRANTED BY.
+  grep -q "IF EXISTS (SELECT 1 FROM bp_created_roles WHERE r = 'bp_writer') AND EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN GRANT bp_writer TO authenticated WITH INHERIT TRUE; END IF" "$sql" \
+    || { echo "membership into a created role was not replayed: $(cat "$sql")" >&2; return 1; }
+  if grep -q 'pg_monitor\|GRANTED BY' "$sql"; then echo "pg_* membership or GRANTED BY reached restore" >&2; return 1; fi
+}
+
+test_data013_restore_refuses_odd_attributes() {
+  local sql="$WORK/roles-attr-applied.sql"
+  roles_stub "$WORK/roles-bin"
+  printf '%s\n' 'CREATE ROLE bp_writer;' "ALTER ROLE bp_writer WITH NOLOGIN \$bp\$ END \$bp\$;" > "$WORK/roles-attr.sql"
+  if roles_restore "$WORK/roles-attr.sql" "$sql"; then echo "odd attributes were accepted" >&2; return 1; fi
+  [ ! -e "$sql" ] || { echo "SQL reached psql for odd attributes" >&2; return 1; }
+}
+
+test_data013_restore_refuses_odd_role_name() {
+  local sql="$WORK/roles-odd-applied.sql"
+  roles_stub "$WORK/roles-bin"
+  printf '%s\n' 'CREATE ROLE "Evil; DROP";' > "$WORK/roles-odd.sql"
+  if roles_restore "$WORK/roles-odd.sql" "$sql"; then echo "odd role name was accepted" >&2; return 1; fi
+  [ ! -e "$sql" ] || { echo "SQL reached psql for an odd role name" >&2; return 1; }
+}
+
 test_l1_success_publishes_verified_archive() {
   write_stubs
   # Stale leftovers (older than a day) must be pruned; a fresh work dir must be kept.
@@ -297,6 +362,7 @@ test_l1_success_publishes_verified_archive() {
     | tar -tf - > "$WORK/list.txt"
   grep -qx dump.custom "$WORK/list.txt"
   grep -qx manifest.tsv "$WORK/list.txt"
+  grep -qx roles.sql "$WORK/list.txt" # INV-DATA-013: restore into a fresh database needs the roles
   [ ! -e "$WORK/backups/.partial.STALE" ]
   [ ! -e "$WORK/backups/.work.STALE" ]
   [ -d "$WORK/backups/.work.FRESH" ]

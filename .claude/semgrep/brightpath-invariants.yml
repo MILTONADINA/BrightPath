@@ -844,7 +844,14 @@ rules:
     # value: Express header lookups are case-insensitive, and an aliased,
     # destructured or rawHeaders lookup still needs the quoted name. A regex
     # (not an AST pattern) is used so destructured object keys are covered too.
-    pattern-regex: (?i)['"`](forwarded|x-forwarded-for|x-original-forwarded-for|x-real-ip|x-client-ip|true-client-ip|cf-connecting-ip|cf-connecting-ipv6|x-vercel-forwarded-for|x-cluster-client-ip|fastly-client-ip)['"`]
+    # A header name split into two or more bare word parts (a log-redaction
+    # key list such as ['x', 'forwarded', 'for']) is never a lookup key, so
+    # an array literal made only of hyphen-free quoted words is excluded. A
+    # single-element array, or any element carrying a full header name, still
+    # matches.
+    patterns:
+      - pattern-regex: (?i)['"`](forwarded|x-forwarded-for|x-original-forwarded-for|x-real-ip|x-client-ip|true-client-ip|cf-connecting-ip|cf-connecting-ipv6|x-vercel-forwarded-for|x-cluster-client-ip|fastly-client-ip)['"`]
+      - pattern-not-regex: \[\s*['"`][A-Za-z]+['"`](?:\s*,\s*['"`][A-Za-z]+['"`])+\s*,?\s*\]
 
   # INV-SEC-070 (reserved for feature 41 FR-011 / US-41.6,
   # BP-UX-NATIVE-TOKENS-001): the native app stays native and the two client
@@ -928,3 +935,15 @@ rules:
       include: ["apps/portal/src", "apps/marketing/src"]
       exclude: ["**/*.test.*", "**/*.spec.*", "**/tests/**"]
     pattern-regex: (classroom\.googleapis\.com|graph\.microsoft\.com|api\.zoom\.us)
+
+  - id: brightpath-bff-mfa-no-local-totp-verifier
+    languages: [typescript]
+    severity: ERROR
+    message: >
+      SECURITY_SPEC 1.6 / SEC-AUTH-AC-001: BFF ceremonies must use provider-owned
+      TOTP verification; importing a local TOTP library creates a parallel verifier.
+    paths:
+      include: ["backend/src/auth/web-ceremonies/**"]
+      exclude: ["**/*.spec.ts", "**/*.pglite-runner.cjs"]
+    pattern-regex: >-
+      (?:from\s+|require\s*\(\s*)['"](?:otplib|speakeasy)['"]

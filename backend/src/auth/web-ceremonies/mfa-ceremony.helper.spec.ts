@@ -179,7 +179,7 @@ describe('MfaCeremony', () => {
       t.bindings.find.mockResolvedValueOnce(row({ replacesBindingId: 'old' })).mockResolvedValueOnce(row({ id: 'old', providerFactorId: 'pf-old', status: 'ACTIVE' }));
       await expect(t.svc.verify(ctx(), 'b1', '1')).resolves.toEqual({ status: 'REPLACED', sessionsRevoked: true });
       expect(t.budget.reserve).toHaveBeenCalledWith('u1', 'MFA_REPLACE', NOW);
-      expect(t.provider.removeFactor).toHaveBeenCalledWith('u1', 'pf-old');
+      expect(t.provider.removeFactor).toHaveBeenCalledWith('u1', 'pf-old', ctx());
       expect(t.elevations.endAssuranceOnFactorChange).toHaveBeenCalledWith({ tenantId: 't1', userId: 'u1' }, NOW);
       expect(t.sessions.revokeAll).toHaveBeenCalledWith('u1');
     });

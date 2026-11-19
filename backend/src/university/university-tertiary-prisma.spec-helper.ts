@@ -145,6 +145,9 @@ export function buildTertiaryPrisma(tables: Tables, counter = { n: 0 }) {
     {
       get: (_t, name: string) => {
         if (name === '$queryRaw') return () => Promise.resolve([]);
+        if (name === '$executeRaw') return () => Promise.resolve(1);
+        // No tenant row: the timezone resolver falls back to UTC.
+        if (name === 'tenants') return { findUnique: () => Promise.resolve(null) };
         if (!cache.has(name)) cache.set(name, model(name));
         return cache.get(name);
       },

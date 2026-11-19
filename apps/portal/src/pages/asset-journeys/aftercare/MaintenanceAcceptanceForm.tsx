@@ -49,7 +49,7 @@ export function MaintenanceAcceptanceForm({
         safetyInspectionRef: safetyInspectionRef.trim(),
         inspectionOutcome,
         condition: condition.trim(),
-        baseCustodyVersion: Number(baseCustodyVersion),
+        baseCustodyVersion: Number(baseCustodyVersion), // justified: integer custody version for optimistic concurrency
       }),
     onSuccess: (acceptance) => {
       renew();

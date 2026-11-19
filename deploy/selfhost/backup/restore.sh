@@ -25,10 +25,13 @@ archive="$1"
 [ -n "${BP_BACKUP_KEY_FILE:-}" ] && [ -f "$BP_BACKUP_KEY_FILE" ] || { log "BP_BACKUP_KEY_FILE is not set or not a file"; exit 1; }
 
 work="$(mktemp -d "${TMPDIR:-/tmp}/bp-restore.XXXXXX")"
-trap 'rm -f "$work"/dump.custom "$work"/manifest.tsv "$work"/storage.tar; if [ -d "$work" ] && [ -z "$(ls -A "$work")" ]; then rmdir "$work"; fi' EXIT
+trap 'rm -f "$work"/dump.custom "$work"/manifest.tsv "$work"/roles.sql "$work"/storage.tar; if [ -d "$work" ] && [ -z "$(ls -A "$work")" ]; then rmdir "$work"; fi' EXIT
 
 log "unpacking $(basename "$archive")"
 unpack_archive "$archive" "$work"
+
+log "creating roles the dump needs that the database lacks"
+restore_missing_roles "$work/roles.sql" || exit 1
 
 log "restoring into database (clean restore)"
 if ! restore_dump "$work/dump.custom"; then

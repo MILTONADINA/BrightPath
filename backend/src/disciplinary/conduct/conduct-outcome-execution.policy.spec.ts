@@ -144,7 +144,7 @@ describe('US-60.5 counseling and money stay separate from the sanction', () => {
     ).toMatchObject({ amount: '1250.50', currency: 'KES' });
   });
 
-  it.each(['12.345', '-5', '0', 'abc', '1e3'])(
+  it.each(['12.345', '-5', '0', '0.0', '0.00', 'abc', '1e3'])(
     'refuses %s as a fine amount',
     (amount) => {
       expect(
@@ -159,6 +159,10 @@ describe('US-60.5 counseling and money stay separate from the sanction', () => {
       ).toBe('MONEY_NOT_DECIMAL');
     },
   );
+
+  it.each(['0.01', '99999999.99'])('preserves positive exact fine %s', (amount) => {
+    expect(buildFineObligation({ amount, currency: 'KES', findingId: 'f-1', approvalId: 'o-1' }).amount).toBe(amount);
+  });
 
   it('refuses a fine with no ISO currency', () => {
     expect(

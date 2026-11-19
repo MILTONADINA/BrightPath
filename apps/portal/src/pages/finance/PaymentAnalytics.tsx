@@ -41,7 +41,7 @@ export default function PaymentAnalytics() {
     key: `${m.method}-${index}`,
     method: m.method,
     amount: formatCurrency(m.amount),
-    count: Number(m.count) || 0,
+    count: Number(m.count) || 0, // justified: transaction count; amount is formatted exactly above
   }));
   const methodSummary = methodRows
     .map((r) => `${r.method}: ${r.count} transactions, ${r.amount}`)

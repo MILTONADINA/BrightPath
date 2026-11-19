@@ -122,6 +122,55 @@ verify_archive_mac() {
 # Verifies the mandatory MAC sidecar (and the transport checksum when present), then decrypts and extracts the
 # payload: dump.custom, manifest.tsv and, when the archive carries local Storage objects, storage.tar.
 # $1 = archive path, $2 = output directory, BP_BACKUP_KEY_FILE must be set.
+# Creates the cluster roles a dump depends on but a fresh target lacks. pg_dump saves one database and
+# never the roles, while migrations create their own (bp_release_evidence_writer and others); without
+# them pg_restore fails on every GRANT/POLICY that names one. $1 is the archive's roles.sql, written by
+# pg_dumpall --roles-only --no-role-passwords. From it this uses only CREATE ROLE, its ALTER ROLE ... WITH
+# attributes, and GRANT <role> TO <member> memberships:
+#   - a role is created only when the target lacks it; an existing role is never altered;
+#   - a membership is replayed only into a role this restore created, so existing roles keep theirs;
+#   - pg_* roles are skipped, and no password is restored (a LOGIN role needs its password set by the
+#     operator);
+#   - a role or member name that is not a plain identifier, or attributes outside plain attribute syntax,
+#     stop the restore before any SQL is sent.
+# One psql session: the temp table records which roles this restore created.
+restore_missing_roles() {
+  local roles_sql="$1" sql
+  [ -s "$roles_sql" ] || { log "archive has no roles.sql: roles created by migrations must already exist"; return 0; }
+  sql="$(awk '
+    function plain(x) { return x ~ /^[a-z_][a-z0-9_]*$/ }
+    /^CREATE ROLE / { n = substr($0, 13); sub(/;[[:space:]]*$/, "", n); order[++count] = n; next }
+    /^ALTER ROLE [^ ]+ WITH [^;]*;$/ { attrs[$3] = substr($0, index($0, " WITH ") + 6); sub(/;$/, "", attrs[$3]); next }
+    /^GRANT [^ ]+ TO [^ ;]+/ {
+      line = $0; sub(/ GRANTED BY [^ ;]+/, "", line); sub(/;[[:space:]]*$/, "", line)
+      g = $2; m = $4; sub(/;$/, "", m)
+      opts = ""
+      if (index(line, " WITH ") > 0) opts = substr(line, index(line, " WITH "))
+      if (opts !~ /^( WITH [A-Z ,]+)?$/) { print "BAD membership options " g " " m; exit 1 }
+      grant[++grants] = g; member[grants] = m; options[grants] = opts
+      next
+    }
+    END {
+      print "CREATE TEMP TABLE bp_created_roles (r name PRIMARY KEY);"
+      for (i = 1; i <= count; i++) {
+        n = order[i]
+        if (!plain(n)) { print "BAD " n; exit 1 }
+        if (n ~ /^pg_/) continue
+        a = (n in attrs ? attrs[n] : "NOLOGIN")
+        if (a !~ /^[A-Za-z0-9 .:+-]+$/) { print "BAD attributes " n; exit 1 }
+        printf "DO $bp$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '\''%s'\'') THEN CREATE ROLE %s; ALTER ROLE %s WITH %s; INSERT INTO bp_created_roles VALUES ('\''%s'\''); END IF; END $bp$;\n", n, n, n, a, n
+      }
+      for (i = 1; i <= grants; i++) {
+        g = grant[i]; m = member[i]
+        if (g ~ /^pg_/) continue
+        if (!plain(g) || !plain(m)) { print "BAD membership " g " " m; exit 1 }
+        printf "DO $bp$ BEGIN IF EXISTS (SELECT 1 FROM bp_created_roles WHERE r = '\''%s'\'') AND EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '\''%s'\'') THEN GRANT %s TO %s%s; END IF; END $bp$;\n", g, m, g, m, options[i]
+      }
+    }' "$roles_sql")" || { log "roles.sql names a role, member or attribute outside plain syntax; refusing to restore"; return 1; }
+  printf '%s\n' "$sql" | db_exec psql -X -q -U "$BP_DB_ADMIN" -d postgres -v ON_ERROR_STOP=1 >/dev/null \
+    || { log "could not create the roles the dump needs"; return 1; }
+}
+
 unpack_archive() {
   local archive="$1" outdir="$2"
   verify_archive_mac "$archive" || return 1

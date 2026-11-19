@@ -7118,6 +7118,64 @@ are exercised by `backend/src/auth/passkey-ceremony-commit.spec.ts`. Its
 database/provider fixtures are not applied PostgreSQL locking/rollback or
 managed-provider redemption evidence.
 
+
+### INV-SEC-073 — A provider factor enrolment MUST accept the provider's real reply and MUST stay retryable
+
+**Applies to:** the BFF TOTP enrolment adapter
+(`backend/src/auth/web-ceremonies/gotrue-mfa-provider.helper.ts`) and any later
+provider adapter that creates a second factor on the user's behalf.
+
+**Normative:** The adapter MUST read the provider's documented enrolment reply in
+full, under a stated byte bound sized from a measured reply (GoTrue embeds the QR
+code as an SVG data URI); only that call may exceed the default provider-reply
+bound. Every enrolment attempt MUST carry a provider factor name unique to that
+attempt, so that a failed, abandoned or lost enrolment never makes a later attempt
+fail. When the adapter refuses a reply whose factor it can identify, it MUST try to
+remove that unverified provider factor before failing closed.
+
+**Falsified by:** an enrolment that the provider accepted but the BFF answers 503
+because the reply exceeded the bound; a second enrolment refused by the provider
+because an earlier attempt left a same-named factor; or an identifiable unusable
+factor left behind, while `gotrue-mfa-provider.enrol.spec.ts` passes.
+
+**Why:** 2026-11-19 local staging (supabase/gotrue v2.197): every BFF enrolment of
+the admin and operator accounts returned `503 AUTH.CEREMONY.UNAVAILABLE` because the
+518 KB reply (406 KB QR SVG) exceeded the 256 KB provider-reply bound, after GoTrue
+had already created the factor. Each retry then hit `422 mfa_factor_name_conflict`
+for the empty-named orphan, so no staff account under the MFA policy could ever
+enrol. Unit fakes returned small replies, so the defect reached dev in #574.
+
+**Enforced by:** `backend/src/auth/web-ceremonies/gotrue-mfa-provider.enrol.spec.ts`
+(real-size reply accepted, over-bound reply refused, unique name per attempt,
+unusable factor removed; each mutation-proved), run by the canonical backend
+receipt. The local staging login proof (the self-host BFF login test) additionally
+enrols, activates and verifies TOTP for every staff account the MFA policy covers;
+it is an executed, recorded act, not a gate.
+
+### INV-SEC-074 — A BFF portal build MUST start without any identity-provider configuration
+
+**Applies to:** the portal's startup environment validation (`apps/portal/src/lib/env/schema.ts`,
+`validate.ts`, `validate-authenticated.ts`) and any later startup check of the web surfaces.
+
+**Normative:** The portal is BFF-only in every build (ADR-005 rollout step 6; feature 42 FR-001):
+the browser holds an opaque HttpOnly session and never a provider session or provider client.
+Startup validation therefore MUST NOT require any identity-provider setting (Supabase URL,
+publishable or anon key, project id). A provider setting that is present may still be checked for
+format, but its absence MUST NOT stop the application from rendering.
+
+**Falsified by:** a production portal build made without any `VITE_SUPABASE_*` value that fails to
+render its sign-in page, or that answers "Environment validation failed", while
+`apps/portal/src/tests/lib/env.test.ts` passes.
+
+**Why:** 2026-11-19, local staging: the portal built from dev (123afca9ea) in BFF mode with only
+the same-origin API base rendered "BrightPath could not load" (`Environment validation failed`),
+because the env schema still required the three Supabase values of the removed direct-provider
+mode. No browser journey could start. With the values optional, the same build renders the
+sign-in form on staging.
+
+**Enforced by:** `apps/portal/src/tests/lib/env.test.ts` ("accepts a production BFF env with no
+Supabase configuration"; mutation-proved against the previous schema), run by the portal unit
+suite.
 ### INV-SEC-016 — Production dependency license policy MUST fail closed
 
 **Applies to:** every JavaScript production workspace and its installed
@@ -13040,7 +13098,11 @@ and only the configured proxy hops are trusted.
 **Falsified by:** a non-spec file under `backend/src` that names any of those
 headers in quotes in any letter case (an index, `get()`/`header()` call, aliased or
 destructured header object, or `rawHeaders` lookup), while the Semgrep invariant
-ratchet passes; or a recorded
+ratchet passes. The one exclusion is an array literal made only of two or more
+hyphen-free quoted words (a log-redaction key list such as
+`['x', 'forwarded', 'for']`), which names a header without reading it; a
+single-element array or any element carrying a full header name still counts.
+Or a recorded
 login address equal to a client-typed leftmost hop while
 `backend/src/auth/auth-session.controller.spec.ts` passes.
 
@@ -13638,6 +13700,37 @@ returns nothing, which reads as a pass unless the gate asserts a floor.
 `deploy/selfhost/tests/crontab-example.test.mjs` and `deploy/selfhost/tests/regression.sh`
 and fails when fewer than two test files are found.
 
+
+### INV-DATA-013 — A database backup MUST restore into a fresh database without errors, including the cluster roles its grants name
+
+**Applies to:** the self-host backup and restore scripts
+(`deploy/selfhost/backup/pg-dump-hourly.sh`, `restore.sh`, `restore-drill.sh`,
+`deploy/selfhost/lib-db.sh`) and any later backup path for the application database.
+
+**Normative:** A backup archive MUST carry everything a restore into a freshly
+initialised database needs, including the cluster roles that its grants, default
+privileges and policies name. `pg_dump` saves one database and never roles, so the
+archive MUST also carry the role definitions and memberships, without passwords. A
+restore MUST create only the roles the target lacks, MUST replay memberships only into
+roles it created, MUST NOT alter an existing role, and MUST refuse a role or member name
+that is not a plain identifier, or attributes outside plain attribute syntax. A restore that reports any error MUST fail;
+it MUST NOT be counted as a drill pass.
+
+**Falsified by:** a restore drill against a database built by the current migrations
+that fails because the target lacks a role a migration created; a restored custom role
+that lacks a membership it held at backup; or a restore that changes the attributes or
+memberships of a role that already exists.
+
+**Why:** 2026-11-19 restore drill on local staging rebuilt to dev's full schema (1,443
+tables): `pg_restore` failed with `role "bp_release_evidence_writer" does not exist`
+on 8 grant and policy entries, because migration 20261110124440 creates that role and
+the archive held only `pg_dump` output. The earlier drill passed only because the
+older schema created no custom role. With roles carried in the archive, the same drill
+restored 1,443 tables with every row count matching the manifest, in 48 s.
+
+**Enforced by:** `deploy/selfhost/tests/regression.sh` (the backup script must write
+`roles.sql` into the archive), run by INV-VERIFY-086's local gate; and the restore
+drill itself, an executed and recorded act, not a gate.
 ### INV-VERIFY-088 — The ci-local-gates PASS receipt MUST be bound to HEAD, the tree and the gate script, and MUST fail closed
 
 **Applies to:** `scripts/ci-local-gates-receipt.mjs`, the Tier A decision in

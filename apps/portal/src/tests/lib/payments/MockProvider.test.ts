@@ -61,6 +61,16 @@ describe('MockProvider', () => {
       ).rejects.toThrow('Amount cannot be negative');
     });
 
+    it.each(['NaN', 'Infinity', '1e3', '0.001'])('rejects inexact amount %s', async (amount) => {
+      await expect(provider.initiate({ amount, currency: 'KES', reference: 'x', description: 'x' }))
+        .rejects.toThrow(InitiationError);
+    });
+
+    it('accepts a large exact decimal without rounding it', async () => {
+      const result = await provider.initiate({ amount: '90071992547409.91', currency: 'KES', reference: 'x', description: 'x' });
+      expect(result.success).toBe(true);
+    });
+
     it('returns failure response for "fail" scenario metadata', async () => {
       const result = await provider.initiate({
         amount: '100',

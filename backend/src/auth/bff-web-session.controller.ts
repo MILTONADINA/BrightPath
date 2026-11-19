@@ -11,7 +11,12 @@ import {
   UnauthorizedException,
   UseGuards,
 } from '@nestjs/common';
-import { ApiCookieAuth, ApiNoContentResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiNoContentResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+} from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
 import { SkipSubscription } from '../common/decorators/skip-subscription.decorator';
@@ -20,11 +25,13 @@ import { AbuseBudget } from '../common/abuse-budget/abuse-budget.decorator';
 import { AUTH_LOGIN_BUDGET } from '../common/abuse-budget/abuse-budget-routes.helper';
 import { BffRoute } from './bff-route-mode.decorator';
 import { Public } from './public.decorator';
+import { AllowWithoutMfa } from './allow-without-mfa.decorator';
 import { SupabaseGuard } from './supabase.guard';
 import { hasValidatedBffPrincipal } from './bff-request-intake.guard';
+import { sessionHandleOf } from './bff-session-handle.helper';
 import {
   BffSessionApiErrors,
-  BFF_SESSION_SECURITY,
+  BffSessionRouteDoc,
 } from './bff-web-session.swagger';
 import { CredentialChannels } from '../common/guards/credential-channel.decorator';
 import {
@@ -62,12 +69,6 @@ export class BffWebSessionController {
     return this.runtime;
   }
 
-  private handleOf(runtime: BffWebSessionRuntime, req: Request): string {
-    const handle = runtime.policy.sessionHandle(req);
-    if (handle === null) throw new UnauthorizedException();
-    return handle;
-  }
-
   @Post('login')
   @Public()
   @BffRoute('login')
@@ -93,15 +94,15 @@ export class BffWebSessionController {
   }
 
   @Get('status')
+  @AllowWithoutMfa()
   @UseGuards(SupabaseGuard)
   @BffRoute('principal')
-  @ApiCookieAuth(BFF_SESSION_SECURITY)
-  @ApiOperation({ summary: 'Current portal principal and session CSRF value' })
+  @BffSessionRouteDoc('Current portal principal and session CSRF value')
   @ApiOkResponse({ type: BffSessionStatusDto })
   @BffSessionApiErrors(401, 403, 429)
   status(@Req() req: Request): BffSessionStatusDto {
     const runtime = this.live();
-    const handle = this.handleOf(runtime, req);
+    const handle = sessionHandleOf(runtime, req);
     if (!hasValidatedBffPrincipal(req)) throw new UnauthorizedException();
     return {
       principal: principalSummary(req.user as BffPrincipal),
@@ -113,8 +114,7 @@ export class BffWebSessionController {
   @Public()
   @BffRoute('handle')
   @HttpCode(200)
-  @ApiCookieAuth(BFF_SESSION_SECURITY)
-  @ApiOperation({ summary: 'Rotate the session handle (old handle is dead)' })
+  @BffSessionRouteDoc('Rotate the session handle (old handle is dead)')
   @ApiOkResponse({ type: BffSessionStatusDto })
   @BffSessionApiErrors(401, 403, 429)
   async refresh(
@@ -123,7 +123,7 @@ export class BffWebSessionController {
   ): Promise<BffSessionStatusDto> {
     const runtime = this.live();
     const session = await runtime.lifecycle.refresh(
-      this.handleOf(runtime, req),
+      sessionHandleOf(runtime, req),
     );
     return issueSession(runtime, session, res);
   }
@@ -132,8 +132,7 @@ export class BffWebSessionController {
   @Public()
   @BffRoute('handle')
   @HttpCode(204)
-  @ApiCookieAuth(BFF_SESSION_SECURITY)
-  @ApiOperation({ summary: 'Revoke this portal session and clear the cookie' })
+  @BffSessionRouteDoc('Revoke this portal session and clear the cookie')
   @ApiNoContentResponse({ description: 'Session revoked; cookie cleared' })
   @BffSessionApiErrors(401, 403, 429)
   async logout(
@@ -141,7 +140,7 @@ export class BffWebSessionController {
     @Res({ passthrough: true }) res: Response,
   ): Promise<void> {
     const runtime = this.live();
-    await runtime.lifecycle.logout(this.handleOf(runtime, req));
+    await runtime.lifecycle.logout(sessionHandleOf(runtime, req));
     res.setHeader('Set-Cookie', runtime.policy.clearCookie());
   }
 }

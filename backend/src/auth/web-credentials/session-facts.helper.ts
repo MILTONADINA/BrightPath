@@ -123,13 +123,15 @@ export type SecurityActorListDecision = 'ALLOW' | 'DENY_SCOPE' | 'DENY_REASON';
 
 export function securityActorListDecision(input: {
   readonly actorTenantId: string | null;
-  readonly targetTenantId: string;
+  /** The target's actual tenant; null means no tenant is carried. */
+  readonly targetTenantId: string | null;
   readonly hasScopeCapability: boolean;
   readonly reason?: string | null;
 }): SecurityActorListDecision {
   if (
     !input.hasScopeCapability ||
     input.actorTenantId === null ||
+    input.targetTenantId === null ||
     input.actorTenantId !== input.targetTenantId
   )
     return 'DENY_SCOPE';

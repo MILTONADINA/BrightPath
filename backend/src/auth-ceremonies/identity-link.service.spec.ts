@@ -1,3 +1,4 @@
+import { ForbiddenException } from '@nestjs/common';
 import { IdentityLinkService } from './identity-link.service';
 import { claimEffect, settleEffect } from './ceremony-effect.helper';
 
@@ -42,11 +43,14 @@ describe('IdentityLinkService.link', () => {
     expect(t.prisma.$transaction).not.toHaveBeenCalled();
   });
 
-  it('an empty tenant on the snapshot is passed through as the denial input, not widened', async () => {
+  it('a snapshot without a tenant is refused (403) before the snapshot check, never coerced', async () => {
     const t = build();
-    t.authz.require.mockImplementation(() => { throw new Error('denied'); });
-    await expect(t.svc.link({ subjectId: 'p1', tenantId: null, leafSchoolId: null } as never, linkInput)).rejects.toThrow();
-    expect(t.authz.require.mock.calls[0][1]).toMatchObject({ tenantId: '' });
+    await expect(
+      t.svc.link({ subjectId: 'p1', tenantId: null, leafSchoolId: null } as never, linkInput),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(t.authz.require).not.toHaveBeenCalled();
+    expect(t.provider.verifyIdentityProof).not.toHaveBeenCalled();
+    expect(t.prisma.$transaction).not.toHaveBeenCalled();
   });
 
   it('links after fresh proof, inserting under the actor tenant and principal, and settles the effect', async () => {

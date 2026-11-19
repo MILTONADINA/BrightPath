@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
-  fetchPlatformDashboardMetrics,
   fetchPlatformDashboardTenants,
   fetchPlatformPaymentIssues,
   fetchQuotaBreaches,
@@ -22,15 +21,10 @@ export interface TenantRow {
 export function usePlatformDashboardData() {
   const [searchQuery, setSearchQuery] = useState("");
 
-  const {
-    data: platformMetrics,
-    isLoading: metricsLoading,
-    error: metricsError,
-  } = useQuery({
-    queryKey: ["platform-metrics"],
-    queryFn: () => fetchPlatformDashboardMetrics(),
-  });
-
+  // Feature 37 FR-002: the operator never receives school content, and
+  // GET /platform/dashboard/metrics is closed to every role because its
+  // revenue sums schools' fee payments. The dashboard is built only from
+  // control-plane reads (tenant registry, payment issues, quotas, health).
   const {
     data: tenantsList,
     isLoading: tenantsLoading,
@@ -82,13 +76,12 @@ export function usePlatformDashboardData() {
     refetchInterval: 60_000,
   });
 
-  const isLoading = metricsLoading || tenantsLoading;
-  const criticalError = metricsError || tenantsError;
+  const isLoading = tenantsLoading;
+  const criticalError = tenantsError;
 
   return {
     searchQuery,
     setSearchQuery,
-    platformMetrics,
     tenantsList,
     paymentIssues,
     paymentIssuesLoading,

@@ -1,7 +1,9 @@
 import { applyDecorators } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
+  ApiCookieAuth,
   ApiForbiddenResponse,
+  ApiOperation,
   ApiServiceUnavailableResponse,
   ApiTooManyRequestsResponse,
   ApiUnauthorizedResponse,
@@ -29,8 +31,7 @@ const DECORATORS = {
   401: (description: string) => ApiUnauthorizedResponse({ description }),
   403: (description: string) => ApiForbiddenResponse({ description }),
   429: (description: string) => ApiTooManyRequestsResponse({ description }),
-  503: (description: string) =>
-    ApiServiceUnavailableResponse({ description }),
+  503: (description: string) => ApiServiceUnavailableResponse({ description }),
 } satisfies Record<
   BffSessionErrorStatus,
   (description: string) => MethodDecorator
@@ -45,5 +46,17 @@ const DECORATORS = {
 export function BffSessionApiErrors(...statuses: BffSessionErrorStatus[]) {
   return applyDecorators(
     ...statuses.map((status) => DECORATORS[status](DESCRIPTIONS[status])),
+  );
+}
+
+/**
+ * Security scheme and summary of a cookie-authenticated web-session route. The
+ * response decorator stays on the handler, where the FR-001 response-schema
+ * invariant reads it.
+ */
+export function BffSessionRouteDoc(summary: string) {
+  return applyDecorators(
+    ApiCookieAuth(BFF_SESSION_SECURITY),
+    ApiOperation({ summary }),
   );
 }

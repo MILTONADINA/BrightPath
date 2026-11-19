@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { ForbiddenException, Inject, Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
@@ -31,13 +31,18 @@ export class IdentityLinkService {
   ) {}
 
   private scoped(s: AuthorizationSnapshot, capability: string): string {
+    // INV-TENANCY-012: a missing tenant is refused, never coerced to ''.
+    const tenantId = s.tenantId;
+    if (!tenantId) {
+      throw new ForbiddenException('Tenant context required');
+    }
     this.authz.require(s, {
       capability,
-      tenantId: s.tenantId ?? '',
+      tenantId,
       leafSchoolId: s.leafSchoolId,
       minimumAssurance: 'aal2',
     });
-    return s.tenantId as string;
+    return tenantId;
   }
 
   async link(s: AuthorizationSnapshot, input: { provider: string; proof: string; intent_id: string }): Promise<Result> {

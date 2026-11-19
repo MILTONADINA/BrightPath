@@ -1,4 +1,8 @@
-import { BadRequestException, UnauthorizedException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  UnauthorizedException,
+} from '@nestjs/common';
 
 import type { RoleScopedRequest } from '../../auth/roles.guard';
 import type { PrismaService } from '../../prisma/prisma.service';
@@ -326,12 +330,21 @@ describe('ApiReplayReconciliationController', () => {
       }),
       INTENT,
     );
-    await controller.intentStatus(INTENT, {
-      user: { sub: 'actor-3' },
-    } as unknown as RoleScopedRequest);
-    expect(service.intentStatus).toHaveBeenLastCalledWith(
+    let tenantlessError: unknown;
+    try {
+      const r = controller.intentStatus(INTENT, {
+        user: { sub: 'actor-3' },
+      } as unknown as RoleScopedRequest);
+      if (r instanceof Promise) await r;
+    } catch (e: unknown) {
+      tenantlessError = e;
+    }
+    // INV-TENANCY-012: a request without any tenant is refused (403) instead
+    // of being coerced to an empty tenant and forwarded to the service.
+    expect(tenantlessError).toBeInstanceOf(ForbiddenException);
+    expect(service.intentStatus).not.toHaveBeenCalledWith(
       expect.objectContaining({ tenantId: '' }),
-      INTENT,
+      expect.anything(),
     );
   });
 

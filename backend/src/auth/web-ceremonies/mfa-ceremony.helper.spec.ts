@@ -119,6 +119,8 @@ describe('MfaCeremony', () => {
     it.each([
       ['SUBJECT_SWAPPED', { enrolmentSessionId: 's1' }, ctx({ userId: 'u2' })],
       ['TENANT_SWAPPED', {}, ctx({ tenantId: 't9' })],
+      ['TENANT_SWAPPED', {}, ctx({ tenantId: null })],
+      ['TENANT_SWAPPED', { enrolmentTenantId: null }, ctx()],
       ['BROWSER_SWAPPED', {}, ctx({ handleDigest: 'hX' })],
       ['STALE_SESSION', {}, ctx({ generation: 3 })],
     ])('abandons the enrolment and signals on %s', async (reason, over, c) => {

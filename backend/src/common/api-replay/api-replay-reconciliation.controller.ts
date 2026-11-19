@@ -32,6 +32,7 @@ import { SupabaseGuard } from '../../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../../auth/roles.guard';
 import { Roles, UserRole } from '../../auth/roles.decorator';
 import { requireActorId } from '../require-actor-id';
+import { requireTenantId } from '../require-tenant-id';
 import { requestSchoolScope } from '../guards/school-scoped-resource.guards';
 import {
   ApiReplayReconciliationService,
@@ -46,7 +47,8 @@ import {
 
 function caller(req: RoleScopedRequest): ApiReplayCaller {
   return {
-    tenantId: req.tenantId ?? req.user?.tenant_id ?? '',
+    // INV-TENANCY-012: a missing tenant is refused (403), never coerced to ''.
+    tenantId: requireTenantId(req.tenantId ?? req.user?.tenant_id),
     actorId: requireActorId(req.user?.sub),
     roles: req.authorizedRoles ?? [],
     scope: requestSchoolScope(req),

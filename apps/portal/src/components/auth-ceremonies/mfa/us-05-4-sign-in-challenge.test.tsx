@@ -172,8 +172,9 @@ describe('BPA-AUTH-CEREMONIES US-05.4 sign-in challenge step', () => {
 });
 
 describe('BPA-AUTH-CEREMONIES US-05.4 web-session assurance projection', () => {
-  const json = (body: unknown, status = 200) =>
-    new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+  // The BFF answers in the canonical NestJS envelope; a bare body is refused.
+  const json = (data: unknown, status = 200) =>
+    new Response(JSON.stringify({ success: true, data }), { status, headers: { 'Content-Type': 'application/json' } });
 
   beforeEach(() => __resetWebSessionForTests());
   afterEach(() => vi.unstubAllGlobals());
@@ -197,15 +198,17 @@ describe('BPA-AUTH-CEREMONIES US-05.4 web-session assurance projection', () => {
     expect(p.mfaRequired).toBe(false);
   });
 
-  it('factors() is a cookie GET without Authorization and keeps only id, name and verified', async () => {
-    const fetchMock = vi.fn(async () => json({
-      factors: [{ factor_id: 'f1', friendly_name: 'Work', verified: true, secret: 'S3CRET', otpauth_uri: 'otpauth://x' }],
-    }));
+  it('factors() is a cookie GET without Authorization and keeps only the active factor reference', async () => {
+    const ref = '0b8f6a52-3c1e-4c5a-9d55-8f0f2b1c7a10';
+    const fetchMock = vi.fn(async () => json([
+      { factor_ref: ref, friendly_name: 'Work', secret: 'S3CRET', otpauth_uri: 'otpauth://x' },
+    ]));
     vi.stubGlobal('fetch', fetchMock);
     const list = await webSessionMfa.factors();
-    expect(list).toEqual([{ factor_id: 'f1', friendly_name: 'Work', verified: true }]);
+    expect(list).toEqual([{ factor_id: ref, friendly_name: null, verified: true }]);
     const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
-    expect(url).toBe('/api/v1/auth/mfa/factors');
+    // INV-SEC-075: the cookie-session route, never the native bearer ceremony.
+    expect(url).toBe('/api/v1/auth/web-session/mfa/factors');
     expect(init.method).toBe('GET');
     expect(init.credentials).toBe('include');
     expect(new Headers(init.headers).has('Authorization')).toBe(false);

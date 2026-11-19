@@ -110,7 +110,7 @@ export class TertiaryAcademicPeriodController {
     return this.reads.effectiveOn(
       universityAuthorizationContext(req),
       periodKey,
-      { ...query, on: query.on ?? new Date().toISOString().slice(0, 10) },
+      query,
     );
   }
 }

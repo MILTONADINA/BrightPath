@@ -34,7 +34,7 @@ export function payrollProfileFromEnv(
     providerEnvironment:
       env.PAYROLL_PROVIDER_ENVIRONMENT === 'SANDBOX' ? 'SANDBOX' : undefined,
     disclosureMinCohort:
-      cohort && /^[1-9]\d*$/.test(cohort) ? Number(cohort) : undefined,
+      cohort && /^[1-9]\d*$/.test(cohort) ? Number(cohort) : undefined, // justified: privacy cohort-size threshold, not pay
     exportAdmissionRef: env.PAYROLL_EXPORT_ADMISSION_REF || null,
   };
 }

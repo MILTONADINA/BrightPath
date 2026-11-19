@@ -103,7 +103,7 @@ export class AbuseBudgetService {
   private async reserveOne(
     tx: Prisma.TransactionClient,
     check: BudgetCheck,
-    cost: number,
+    cost: number, // justified: integer rate-limit budget units (abuse_budget_counters.count Int)
   ): Promise<boolean> {
     if (cost > check.limit) return false;
     const start = new Date(check.windowStartMs);

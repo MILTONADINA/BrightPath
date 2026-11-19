@@ -1,4 +1,5 @@
 import { Prisma } from '@prisma/client';
+import { resolveTenantLocalDate } from '../../common/tenant-timezone.util';
 import { WORK_LEAVE_CAPABILITIES as CAP } from '../../common/capabilities/work-and-leave.capabilities';
 import { ErrorCode } from '../../common/errors/error-codes';
 import { checkEffectiveAfter } from '../../common/graph-work-and-leave-policy-helper';
@@ -112,7 +113,7 @@ export async function recordAccrual(deps: WorkLeaveDeps, actor: WorkLeaveActor, 
   const staff = await findStaffInScope(deps.prisma, actor.tenantId, body.staff_id, scope);
   const prior = await deps.prisma.leave_balance_ledger.findFirst({ where: { tenant_id: actor.tenantId, staff_id: staff.id, intent_id: body.intent_id } });
   if (prior) return prior;
-  const today = new Date().toISOString().slice(0, 10);
+  const today = await resolveTenantLocalDate(deps.prisma, actor.tenantId);
   const policy = await effectivePolicy(deps.prisma, actor.tenantId, staff.organization_id, today);
   const type = policyType(policy, body.leave_type_code);
   if (!policy || !type) return refuse(deps, actor, 'leave.accrual', ErrorCode.WORK_LEAVE_POLICY_NOT_CONFIGURED);

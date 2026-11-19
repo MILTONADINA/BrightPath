@@ -86,7 +86,7 @@ export interface ObligationBatch {
   id: string;
   intent_id: string;
   fee_version_id: string;
-  fee_version_number: number;
+  fee_version_number: number; // justified: fee policy revision number, not a fee
   status: ObligationBatchStatus;
   resumed: boolean;
   cohort_size: number;

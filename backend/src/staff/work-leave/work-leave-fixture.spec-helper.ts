@@ -48,6 +48,7 @@ type ModelMock = Record<
 >;
 
 export type FakePrisma = Record<(typeof MODELS)[number], ModelMock> & {
+  tenants: { findUnique: jest.Mock };
   $transaction: jest.Mock;
   $executeRaw: jest.Mock;
 };
@@ -66,6 +67,7 @@ export function fakePrisma(): FakePrisma {
       count: jest.fn().mockResolvedValue(0),
     };
   }
+  prisma.tenants = { findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }) };
   prisma.$transaction = jest.fn().mockImplementation(async (fn: (tx: FakePrisma) => unknown) => fn(prisma));
   prisma.$executeRaw = jest.fn().mockResolvedValue(1);
   // The subject staff row in the caller's leaf school.

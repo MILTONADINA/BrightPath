@@ -100,6 +100,7 @@ export class UniqueViolation extends Error {
 }
 
 export class FakeLearnerMembershipPrisma {
+  readonly tenants = { findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }) };
   tables: Record<string, FakeRow[]> = Object.fromEntries(FEATURE_22_TABLES.map((t) => [t, []]));
   /** Every model name the code under test touched. */
   readonly touched = new Set<string>();

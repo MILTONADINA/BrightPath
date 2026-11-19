@@ -196,7 +196,7 @@ export function buildTvetUnitVersionBody(
     const d = form.durations[key];
     if (!d?.declared) continue;
     const amount = d.amount.trim();
-    const value = amount === "" ? Number.NaN : Number(amount);
+    const value = amount === "" ? Number.NaN : Number(amount); // justified: duration in hours, not money
     if (!Number.isFinite(value) || value < 0) {
       return { ok: false, message: `Enter the required duration for ${key}, or remove it.` };
     }

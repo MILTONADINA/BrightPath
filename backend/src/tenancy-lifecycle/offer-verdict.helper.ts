@@ -25,11 +25,11 @@ export async function requireOfferAsTerms(
     throw new DomainException(ErrorCode.TENANT_NOT_FOUND, 'Tenant not found');
   }
   const offer = await tx.commercial_offers.findUnique({
-    where: { id: presented.offer_id },
+    where: { id: presented.offer_id, eligible_tenant_id: tenantId },
   });
   const latest = offer
     ? await tx.commercial_offers.findFirst({
-        where: { offer_key: offer.offer_key, state: 'approved' },
+        where: { offer_key: offer.offer_key, eligible_tenant_id: tenantId, state: 'approved' },
         orderBy: { version: 'desc' },
         select: { version: true },
       })

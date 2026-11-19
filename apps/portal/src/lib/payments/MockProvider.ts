@@ -1,12 +1,17 @@
 
 import type { PaymentProvider, PaymentInitiateRequest, PaymentInitiateResponse, PaymentStatusResponse, WebhookPayload } from './types';
+import { signedMoneyMinorUnits } from '../exact-money';
 import { InitiationError } from './errors';
 
 export class MockProvider implements PaymentProvider {
   name = 'mock';
 
   async initiate(request: PaymentInitiateRequest): Promise<PaymentInitiateResponse> {
-    if (Number(request.amount) < 0) {
+    const minor = signedMoneyMinorUnits(request.amount);
+    if (minor === null) {
+      throw new InitiationError('Amount must be an exact decimal', this.name);
+    }
+    if (minor < 0n) {
       throw new InitiationError('Amount cannot be negative', this.name);
     }
 

@@ -16,6 +16,7 @@ import DialogContentText from '@mui/material/DialogContentText';
 import DialogTitle from '@mui/material/DialogTitle';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
+import { compareExactMoney } from '@/lib/exact-money';
 import ExactLiteralConfirm from '../ExactLiteralConfirm';
 import { OFFLINE_COPY, isOnline, literalMatches, newIntentId } from '../lifecycle-screen-shared';
 import OfferChoiceField from './OfferChoiceField';
@@ -41,7 +42,7 @@ interface SubscriptionActivationDialogProps {
 }
 
 function isCharged(offer: CommercialOffer | null): boolean {
-  return offer !== null && offer.price_amount !== null && Number(offer.price_amount) > 0;
+  return offer !== null && offer.price_amount !== null && compareExactMoney(offer.price_amount, '0') === 1;
 }
 
 export default function SubscriptionActivationDialog({

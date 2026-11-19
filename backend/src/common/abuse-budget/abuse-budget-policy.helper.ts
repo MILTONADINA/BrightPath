@@ -32,7 +32,7 @@ export interface BudgetRequest {
   tenantId?: string | null;
   /** The identifier the request names (email, phone, account). Hashed. */
   targetIdentifier?: string | null;
-  cost?: number;
+  cost?: number; // justified: rate-limit budget units, not currency
 }
 
 export interface BudgetCheck {

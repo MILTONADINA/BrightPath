@@ -148,6 +148,8 @@ export class BffSessionClient {
   async login(email: string, password: string): Promise<BffLoginResult> {
     // Never login over an in-flight end of session.
     if (this.#ending) await this.#ending.catch(() => undefined);
+    // An unconfirmed earlier logout must be reconciled first, or it would revoke the new session.
+    if (this.deps.pendingLogout.get() && await this.logout() !== "revoked") return { ok: false, reason: "offline" };
     await this.#purge.wait();
     const epoch = ++this.#epoch;
     const result = await this.#core("login", email, password);

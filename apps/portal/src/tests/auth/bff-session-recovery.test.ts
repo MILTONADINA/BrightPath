@@ -142,4 +142,27 @@ describe('cookie session recovery and terminal fences', () => {
     expect(getCsrfProof()).toBe('b'.repeat(43));
   });
 
+  it('reconciles an unconfirmed logout before a fresh login so it cannot revoke the new session', async () => {
+    const pendingLogout = flag(true);
+    let online = false;
+    let live = true;
+    const fetch = vi.fn(async (url: string) => {
+      if (!online) throw new TypeError('offline');
+      if (url.endsWith('/logout')) { live = false; return json(null, 204); }
+      if (url.endsWith('/login')) { live = true; return json(body('b')); }
+      return live ? json(body('b')) : json(null, 401);
+    });
+    const client = createBffSessionClient({ fetch, purge, pendingLogout });
+    await expect(client.login('staff@school.test', 'password')).resolves.toEqual({ ok: false, reason: 'offline' });
+    expect(fetch.mock.calls.some(([url]) => url.endsWith('/login'))).toBe(false);
+    expect(pendingLogout.value).toBe(true);
+    online = true;
+    await expect(client.login('staff@school.test', 'password')).resolves.toMatchObject({ ok: true });
+    const order = fetch.mock.calls.map(([url]) => url.split('/').pop());
+    expect(order.indexOf('logout')).toBeLessThan(order.lastIndexOf('login'));
+    expect(pendingLogout.value).toBe(false);
+    await client.status();
+    expect(client.getState().kind).toBe('authenticated');
+    expect(fetch.mock.calls.filter(([url]) => url.endsWith('/logout'))).toHaveLength(1);
+  });
 });

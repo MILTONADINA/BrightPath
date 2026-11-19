@@ -7,11 +7,9 @@
 import type { ReactNode } from "react";
 import Box from "@mui/material/Box";
 import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
-import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
 import BusinessIcon from "@mui/icons-material/Business";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import ErrorIcon from "@mui/icons-material/Error";
-import PeopleIcon from "@mui/icons-material/People";
 import SearchIcon from "@mui/icons-material/Search";
 import VisibilityIcon from "@mui/icons-material/Visibility";
 import { useNavigate } from "react-router-dom";
@@ -23,7 +21,6 @@ import { PageHeader } from "@/components/shared/PageHeader";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { ErrorState } from "@/components/shared/ErrorState";
 import { Input } from "@/components/ui/input";
-import { formatMoneyWithCurrencySymbol } from "@/lib/currency-code-display";
 import { format } from "date-fns";
 import { usePlatformDashboardData, type TenantRow } from "@/hooks/usePlatformDashboardData";
 import { PlatformSystemCards } from "./PlatformSystemCards";
@@ -37,7 +34,7 @@ export default function PlatformDashboard() {
   const navigate = useNavigate();
   const {
     searchQuery, setSearchQuery,
-    platformMetrics, tenantsList,
+    tenantsList,
     paymentIssues, paymentIssuesLoading, paymentIssuesError, refetchPaymentIssues,
     quotaBreaches, quotaBreachesLoading, quotaBreachesError, refetchQuotaBreaches,
     systemHealth, systemHealthLoading, systemHealthError, refetchSystemHealth,
@@ -52,7 +49,7 @@ export default function PlatformDashboard() {
     );
   }
 
-  if (criticalError || !platformMetrics || !tenantsList) {
+  if (criticalError || !tenantsList) {
     return (
       <ErrorState error={criticalError || new Error("Platform dashboard data unavailable")} title="Failed to load dashboard"
         message="We couldn't load the platform dashboard data. Please try again."
@@ -116,54 +113,16 @@ export default function PlatformDashboard() {
     },
   ];
 
-  // Money the backend could NOT convert into the reporting currency (no rate row
-  // for that pair). Surfacing it beats a silently under-stated headline figure —
-  // and both beat the old behaviour of adding NGN to KES as if 1 NGN = 1 KES.
-  const unconverted = platformMetrics.revenueUnconvertedCurrencies ?? [];
-  const unconvertedNote = unconverted.length > 0
-    ? `Excludes ${unconverted.join(', ')} — no exchange rate on file`
-    : "";
-  const revenueThisMonth = platformMetrics.revenueCurrency
-    ? formatMoneyWithCurrencySymbol(
-        platformMetrics.revenueThisMonth,
-        platformMetrics.revenueCurrency,
-      )
-    : 'Amount unavailable';
-
-  const metricCards = [
-    { title: "Total Tenants", value: platformMetrics.totalTenants, sub: "Active schools/networks", icon: BusinessIcon, color: "primary.main" },
-    { title: "Total Active Users", value: platformMetrics.totalActiveUsers, sub: "Across all tenants", icon: PeopleIcon, color: "secondary.main" },
-    { title: "Total Students", value: platformMetrics.totalStudentsManaged, sub: "Managed across platform", icon: PeopleIcon, color: "primary.main" },
-    // The backend says which currency this converted cross-tenant total is in,
-    // and names any currency it had to leave out instead of adding it at parity.
-    { title: "Revenue (This Month)", value: revenueThisMonth, sub: unconvertedNote || "Monthly recurring revenue", icon: AttachMoneyIcon, color: "success.main" },
-  ];
-
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-      <PageHeader title="Platform Admin Dashboard" description="Monitor tenants, subscriptions, and platform health" />
+      <PageHeader title="Platform Admin Dashboard" description="Monitor tenants, billing issues and platform health" />
 
-      {/* Top Metrics */}
-      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(2, 1fr)', lg: 'repeat(5, 1fr)' } }}>
-        {metricCards.map((m) => (
-          <Card key={m.title}>
-            <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
-              <CardTitle sx={{ fontWeight: 500, fontSize: '0.875rem', color: 'text.secondary' }}>{m.title}</CardTitle>
-              <m.icon sx={{ height: 20, width: 20, color: m.color }} />
-            </CardHeader>
-            <CardContent>
-              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{m.value}</Box>
-              <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>{m.sub}</Box>
-            </CardContent>
-          </Card>
-        ))}
-        <PlatformSystemHealthCard
-          health={systemHealth}
-          isLoading={systemHealthLoading}
-          error={systemHealthError}
-          onRetry={() => void refetchSystemHealth()}
-        />
-      </Box>
+      <PlatformSystemHealthCard
+        health={systemHealth}
+        isLoading={systemHealthLoading}
+        error={systemHealthError}
+        onRetry={() => void refetchSystemHealth()}
+      />
 
       {/* Tenant Management */}
       <Card>
@@ -195,35 +154,9 @@ export default function PlatformDashboard() {
         </CardContent>
       </Card>
 
-      {/* Subscription and Billing */}
-      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(2, 1fr)' } }}>
-        <Card>
-          <CardHeader>
-            <CardTitle>Revenue Dashboard</CardTitle>
-            <CardDescription>Subscription metrics and trends</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-              <Box>
-                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Monthly Recurring Revenue</Box>
-                <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{revenueThisMonth}</Box>
-                {unconvertedNote && (
-                  <Box component="p" sx={{ fontSize: '0.75rem', color: 'warning.main' }}>{unconvertedNote}</Box>
-                )}
-              </Box>
-              <Box>
-                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Active Subscriptions</Box>
-                <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
-                  {platformMetrics.activeSubscriptions}
-                </Box>
-              </Box>
-              <Button variant="outline" sx={{ width: '100%' }} onClick={() => { void navigate("/platform-admin/revenue"); /* navigate result is handled by the router */ }}>
-                View Billing Overview <ArrowForwardIcon sx={{ ml: 1, height: 16, width: 16 }} />
-              </Button>
-            </Box>
-          </CardContent>
-        </Card>
-
+      {/* Billing control plane: payment issues only. Fee revenue is school
+          content and is not shown to the operator (feature 37 FR-002). */}
+      <Box>
         <PlatformPaymentIssuesCard
           paymentIssues={paymentIssues}
           isLoading={paymentIssuesLoading}

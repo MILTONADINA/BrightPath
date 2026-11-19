@@ -7,6 +7,9 @@ import { SecurityMfaController } from './security-mfa.controller';
 import { Security2faController } from './security-2fa.controller';
 import { SecurityMfaMethodsController } from './security-mfa-methods.controller';
 import { AuthController } from '../auth/auth.controller';
+import { BffWebSessionController } from '../auth/bff-web-session.controller';
+import { BffMfaChallengeController } from '../auth/web-ceremonies/bff-mfa-challenge.controller';
+import { WebSessionMfaCeremonyController as BffMfaCeremonyController } from '../auth/web-ceremonies/mfa-ceremony.controller';
 
 /**
  * MfaPolicyGuard is a global APP_GUARD that 403s MFA_REQUIRED on every route
@@ -137,5 +140,26 @@ describe('MFA enrolment reachability under require_mfa', () => {
   it('the self-service 2fa status route IS MFA-exempt', () => {
     const p = proto(Security2faController);
     expect(meta<boolean>(ALLOW_WITHOUT_MFA_KEY, p, 'status')).toBe(true);
+  });
+
+  /**
+   * INV-SEC-075. The portal keeps the BFF CSRF proof only in memory, so after
+   * the MFA_REQUIRED redirect reloads the page it must read the proof again
+   * from GET /auth/web-session/status. That route was MFA-gated: the reload
+   * got 403, the proof stayed empty, and the enrol and challenge ceremonies
+   * (themselves MFA-exempt, but CSRF-bound) failed locally with "Your session
+   * has ended". Every route of the browser's two-step sign-in must be exempt.
+   */
+  it.each([
+    [BffWebSessionController, 'status'],
+    [BffMfaCeremonyController, 'enroll'],
+    [BffMfaCeremonyController, 'verify'],
+    [BffMfaChallengeController, 'factors'],
+    [BffMfaChallengeController, 'challenge'],
+  ])('BFF two-step sign-in route %p.%s is MFA-exempt', (controller, method) => {
+    const handler = proto(controller as never)[method];
+    expect(handler).toBeDefined();
+    // Handler first, then the class: the same order MfaPolicyGuard reads.
+    expect(reflector.getAllAndOverride<boolean>(ALLOW_WITHOUT_MFA_KEY, [handler, controller])).toBe(true);
   });
 });

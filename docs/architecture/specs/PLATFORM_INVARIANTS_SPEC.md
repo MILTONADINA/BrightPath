@@ -7151,6 +7151,33 @@ unusable factor removed; each mutation-proved), run by the canonical backend
 receipt. The local staging login proof (the self-host BFF login test) additionally
 enrols, activates and verifies TOTP for every staff account the MFA policy covers;
 it is an executed, recorded act, not a gate.
+
+### INV-SEC-075 — Every step of the portal's two-step sign-in MUST be reachable before the second factor
+
+**Applies to:** `MfaPolicyGuard` exemptions on the cookie-session routes (`GET /auth/web-session/status`,
+`/auth/web-session/mfa/enroll|verify|factors|challenge`) and the portal's MFA transport
+(`apps/portal/src/lib/api/auth/web-session.ts`).
+
+**Normative:** A portal session that still owes its second factor MUST be able to (a) read its own status
+and session-bound CSRF proof, (b) list its own active factor references, (c) enrol and verify a TOTP factor,
+and (d) answer a TOTP challenge, all through the cookie-session routes and nothing else. The portal MUST NOT
+call the native bearer ceremony (`/auth/mfa/*`) for any of these steps. Every other route stays gated by
+`MfaPolicyGuard` until the session holds current second-factor proof.
+
+**Falsified by:** a local staging admin whose school requires two-step sign-in who, after entering the right
+password, cannot enrol a factor or answer a challenge from the browser. Examples: "Your session has ended" on
+"Add authenticator", a 403 from status, or a 503 from `/auth/mfa/*`.
+
+**Why:** 2026-11-19, local staging, synthetic admin. After sign-in, the MFA_REQUIRED redirect reloaded the
+page, which dropped the in-memory CSRF proof. The only way to read it back, `GET /auth/web-session/status`,
+was MFA-gated and answered 403. The enrol ceremony (MFA-exempt, but CSRF-bound) then failed locally with
+"Your session has ended". Separately, the sign-in step listed factors from `/auth/mfa/factors`, the native
+bearer route, which the release profile does not admit for the portal (503). No admin could sign in.
+
+**Enforced by:** `backend/src/security/mfa-enrolment-reachability.spec.ts` (each route of (a)–(d) reads as
+MFA-exempt in the guard's handler-then-class order; mutation-proved on status) and
+`apps/portal/src/tests/lib/auth/inv-sec-075-bff-mfa-signin.test.ts` (the sign-in transport uses only the
+cookie-session routes; mutation-proved against dev's client).
 ### INV-SEC-016 — Production dependency license policy MUST fail closed
 
 **Applies to:** every JavaScript production workspace and its installed

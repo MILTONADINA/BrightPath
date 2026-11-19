@@ -91,7 +91,7 @@ export const bffMfaTransport: MfaTransport = {
  */
 export const sharedWebSessionMfaTransport: MfaTransport = {
   enroll: (n, i) => wrap(webSessionMfa.enroll(n, i)),
-  challenge: (f, c, i) => wrap(webSessionMfa.challenge(f, c, i)),
+  challenge: (f, c) => wrap(webSessionMfa.challenge(f, c)),
   replace: (f, r, i) => wrap(webSessionMfa.replace(f, r, i)),
   remove: (f, i) => wrap(webSessionMfa.remove(f, i)),
 };

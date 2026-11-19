@@ -1,0 +1,71 @@
+/**
+ * INV-SEC-075: the portal's two-step sign-in uses only the cookie-session MFA
+ * routes, which the backend admits before the second factor. The native
+ * bearer ceremony (/auth/mfa/*) is not admitted for the portal; on staging the
+ * sign-in step called it and got 503, so no admin could finish signing in.
+ */
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { __resetWebSessionForTests, webSessionLogin, webSessionMfa } from '@/lib/api/auth/web-session';
+import { WEB_SESSION_BASE } from '@/lib/api/auth/web-session-helpers';
+
+const CSRF = 'c'.repeat(43);
+const REF_A = '0b8f6a52-3c1e-4c5a-9d55-8f0f2b1c7a10';
+const REF_B = '1c9f7b63-4d2f-4d6b-8e66-9a1f3c2d8b21';
+const PRINCIPAL = {
+  userId: '20000000-0000-4000-8000-000000000001',
+  tenantId: '30000000-0000-4000-8000-000000000001',
+  role: 'admin',
+  mustChangePassword: false,
+};
+
+type Call = { path: string; init: RequestInit };
+let calls: Call[];
+const ok = (data: unknown) =>
+  new Response(JSON.stringify({ success: true, data }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+
+beforeEach(() => {
+  __resetWebSessionForTests();
+  calls = [];
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: string, init: RequestInit) => {
+      const path = url.slice(WEB_SESSION_BASE.length);
+      calls.push({ path, init });
+      if (path === '/auth/web-session/mfa/factors') {
+        return ok([{ factor_ref: REF_A }, { factor_ref: 'not-a-uuid' }, { factor_ref: REF_B, secret: 'x' }]);
+      }
+      if (path === '/auth/web-session/mfa/challenge') return ok({ status: 'VERIFIED' });
+      return ok({ principal: PRINCIPAL, csrfToken: CSRF });
+    }),
+  );
+});
+
+describe('INV-SEC-075 portal two-step sign-in transport', () => {
+  it('lists factors from the cookie-session route and keeps only UUID references', async () => {
+    await webSessionLogin('admin@school.example', 'pw');
+    const factors = await webSessionMfa.factors();
+    expect(calls.at(-1)?.path).toBe('/auth/web-session/mfa/factors');
+    expect(calls.at(-1)?.init.method).toBe('GET');
+    expect(factors).toEqual([
+      { factor_id: REF_A, friendly_name: null, verified: true },
+      { factor_id: REF_B, friendly_name: null, verified: true },
+    ]);
+  });
+
+  it('challenges through the cookie-session route with factor_ref and the CSRF proof', async () => {
+    await webSessionLogin('admin@school.example', 'pw');
+    await webSessionMfa.challenge(REF_A, '123456');
+    const call = calls.at(-1) as Call;
+    expect(call.path).toBe('/auth/web-session/mfa/challenge');
+    expect(call.init.method).toBe('POST');
+    expect(JSON.parse(String(call.init.body))).toEqual({ factor_ref: REF_A, code: '123456' });
+    expect((call.init.headers as Record<string, string>)['X-BP-CSRF']).toBe(CSRF);
+  });
+
+  it('never calls the native bearer ceremony from the sign-in step', async () => {
+    await webSessionLogin('admin@school.example', 'pw');
+    await webSessionMfa.factors();
+    await webSessionMfa.challenge(REF_A, '123456');
+    expect(calls.some((c) => c.path.startsWith('/auth/mfa/'))).toBe(false);
+  });
+});

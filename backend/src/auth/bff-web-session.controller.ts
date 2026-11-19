@@ -20,6 +20,7 @@ import { AbuseBudget } from '../common/abuse-budget/abuse-budget.decorator';
 import { AUTH_LOGIN_BUDGET } from '../common/abuse-budget/abuse-budget-routes.helper';
 import { BffRoute } from './bff-route-mode.decorator';
 import { Public } from './public.decorator';
+import { AllowWithoutMfa } from './allow-without-mfa.decorator';
 import { SupabaseGuard } from './supabase.guard';
 import { hasValidatedBffPrincipal } from './bff-request-intake.guard';
 import {
@@ -93,6 +94,7 @@ export class BffWebSessionController {
   }
 
   @Get('status')
+  @AllowWithoutMfa()
   @UseGuards(SupabaseGuard)
   @BffRoute('principal')
   @ApiCookieAuth(BFF_SESSION_SECURITY)

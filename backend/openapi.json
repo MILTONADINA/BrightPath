@@ -18944,6 +18944,144 @@
         ]
       }
     },
+    "/api/v1/auth/web-session/mfa/factors": {
+      "get": {
+        "operationId": "BffMfaChallengeController_factors",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/WebCeremonyMfaFactorDto"
+                      }
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No live portal session, attempt invalid, or the code could not be verified."
+          },
+          "403": {
+            "description": "Browser proof denied, session creation refused, binding mismatch or elevation required."
+          },
+          "429": {
+            "description": "Rate limit or verification budget exceeded (generic, no account hint)."
+          },
+          "503": {
+            "description": "Ceremony storage or provider adapter unavailable (AUTH.CEREMONY.UNAVAILABLE)."
+          }
+        },
+        "security": [
+          {
+            "bff-session": []
+          }
+        ],
+        "summary": "List own active factor references for TOTP challenge",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/v1/auth/web-session/mfa/challenge": {
+      "post": {
+        "operationId": "BffMfaChallengeController_challenge",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WebCeremonyMfaChallengeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/WebCeremonyMfaChallengeResultDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed body, unknown field, or an invalid/expired/used link (AUTH.CEREMONY.LINK_INVALID)."
+          },
+          "401": {
+            "description": "No live portal session, attempt invalid, or the code could not be verified."
+          },
+          "403": {
+            "description": "Browser proof denied, session creation refused, binding mismatch or elevation required."
+          },
+          "429": {
+            "description": "Rate limit or verification budget exceeded (generic, no account hint)."
+          },
+          "503": {
+            "description": "Ceremony storage or provider adapter unavailable (AUTH.CEREMONY.UNAVAILABLE)."
+          }
+        },
+        "security": [
+          {
+            "bff-session": []
+          }
+        ],
+        "summary": "Verify provider TOTP for current-session MFA assurance (15 minutes)",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
     "/api/v1/auth/web-session/elevate": {
       "post": {
         "operationId": "ElevationCeremonyController_elevate",
@@ -204214,6 +204352,51 @@
         "required": [
           "status",
           "sessions_revoked"
+        ]
+      },
+      "WebCeremonyMfaFactorDto": {
+        "type": "object",
+        "properties": {
+          "factor_ref": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "factor_ref"
+        ]
+      },
+      "WebCeremonyMfaChallengeDto": {
+        "type": "object",
+        "properties": {
+          "factor_ref": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Opaque reference of the pending factor."
+          },
+          "code": {
+            "type": "string",
+            "pattern": "^[0-9]{6}$",
+            "description": "Current TOTP code."
+          }
+        },
+        "required": [
+          "factor_ref",
+          "code"
+        ]
+      },
+      "WebCeremonyMfaChallengeResultDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "VERIFIED"
+            ]
+          }
+        },
+        "required": [
+          "status"
         ]
       },
       "WebCeremonyElevateDto": {

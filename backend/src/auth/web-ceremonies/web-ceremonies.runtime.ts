@@ -1,3 +1,5 @@
+import { BffMfaCustody } from './bff-mfa-custody.helper';
+import { GoTrueMfaProvider, type MfaTokenValidator } from './gotrue-mfa-provider.helper';
 import type { PrismaService } from '../../prisma/prisma.service';
 import { loadBffConfig, resolveBffKeyVersions, BffConfigError } from '../bff-config.helper';
 import type { BffHttpPolicy } from '../bff-http-policy.helper';
@@ -44,16 +46,17 @@ type Env = Record<string, string | undefined>;
 /**
  * Composes the ceremony building blocks on top of the existing BFF runtime.
  * Returns null (no route, no cookie, nothing read) when either switch is off.
- * The provider port defaults to the disabled adapter: no live key is used and
- * every provider-dependent step answers the generic 503 until an approved
- * adapter is bound. Provider start/callback ceremonies get no adapter at all,
+ * The production factory supplies the token validator and binds session-bound
+ * GoTrue TOTP. Without a validator the default remains disabled; unsupported
+ * recovery/setup operations still answer the generic 503. Provider start/callback ceremonies get no adapter at all,
  * so they always answer the disabled-operation response (OWNER-IDENTITY-001).
  */
 export function createWebCeremoniesRuntime(
   env: Env,
   bff: BffWebSessionRuntime | null,
   prisma: PrismaService,
-  provider: WebCeremonyProviderPort = new DisabledWebCeremonyProvider(),
+  provider?: WebCeremonyProviderPort,
+  validator?: MfaTokenValidator,
 ): WebCeremoniesRuntime | null {
   if (!bff || !webCeremoniesRegistered(env)) return null;
   const config = loadBffConfig(env);
@@ -62,6 +65,8 @@ export function createWebCeremoniesRuntime(
     config.keys.activeKeyId,
     resolveBffKeyVersions(config, env),
   );
+  provider ??= validator ? new GoTrueMfaProvider(env.SUPABASE_URL ?? '', env.SUPABASE_ANON_KEY ?? '',
+    new BffMfaCustody(prisma, crypto, resolveBffKeyVersions(config, env)), validator) : new DisabledWebCeremonyProvider();
   const origin = env.BFF_PORTAL_ORIGIN ?? '';
   const sessions = new BffSessionStore(prisma, crypto);
   const signals = new LoggerCeremonySignalSink();

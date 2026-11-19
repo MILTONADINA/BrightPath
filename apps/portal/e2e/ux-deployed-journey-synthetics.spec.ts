@@ -101,6 +101,7 @@ test.describe('BPA-UX-ACCESSIBILITY D3', () => {
     const target = process.env.UX_SYNTHETIC_TARGET_URL;
     const environment = process.env.UX_SYNTHETIC_ENVIRONMENT;
     test.skip(!target || !environment, 'NOT VERIFIED: UX_SYNTHETIC_TARGET_URL and UX_SYNTHETIC_ENVIRONMENT are unset (no deployed target).');
+    if (!target || !environment) return; // test.skip throws; this only narrows the types
     const context = await browser.newContext({ baseURL: target });
     const page = await context.newPage();
     const index = await page.request.get('/');

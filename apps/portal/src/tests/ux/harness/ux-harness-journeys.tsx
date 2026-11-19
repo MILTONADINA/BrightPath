@@ -18,14 +18,14 @@ import {
   type UxEvidenceRecord,
   type UxRegisterCommitMeasurement,
 } from '@/lib/ux/ux-evidence-gates';
-import { ChartWithTable } from '../ChartWithTable';
-import { EffectConfirmationDialog } from '../EffectConfirmationDialog';
-import { OutcomeUnknownStatus } from '../OutcomeUnknownStatus';
-import { PrincipalCacheBoundary } from '../PrincipalCacheBoundary';
-import { ResponsiveDataTable } from '../ResponsiveDataTable';
-import { StatusChip } from '../StatusChip';
-import { UxAttendanceResearchStatus, UxOutcomeClaimStatus, UxReleaseGateStatus } from '../UxEvidenceGateStatus';
-import { createBackendEffectCommitter, createBackendStatusChecker, fetchEffectPreview } from '../ux-backend-adapters';
+import { ChartWithTable } from '@/components/ux/ChartWithTable';
+import { EffectConfirmationDialog } from '@/components/ux/EffectConfirmationDialog';
+import { OutcomeUnknownStatus } from '@/components/ux/OutcomeUnknownStatus';
+import { PrincipalCacheBoundary } from '@/components/ux/PrincipalCacheBoundary';
+import { ResponsiveDataTable } from '@/components/ux/ResponsiveDataTable';
+import { StatusChip } from '@/components/ux/StatusChip';
+import { UxAttendanceResearchStatus, UxOutcomeClaimStatus, UxReleaseGateStatus } from '@/components/ux/UxEvidenceGateStatus';
+import { createBackendEffectCommitter, createBackendStatusChecker, fetchEffectPreview } from '@/components/ux/ux-backend-adapters';
 
 const HARNESS = { skipAuthentication: true };
 

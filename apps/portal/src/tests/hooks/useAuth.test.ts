@@ -53,6 +53,10 @@ describe('useAuth Context', () => {
       vi.mocked(supabase.rpc).mockResolvedValue({
         data: null,
         error: null,
+        success: true,
+        count: null,
+        status: 200,
+        statusText: 'OK',
       });
 
       // Test would require rendering AuthProvider

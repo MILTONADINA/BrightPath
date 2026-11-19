@@ -44,7 +44,6 @@ vi.mock('@/lib/api/backend-api-client', () => ({ backendApi: { get: vi.fn(), pos
 import {
   assertBrowserAuthCeremonyAllowed,
   BFF_CEREMONY_NEUTRAL_MESSAGE,
-  BFF_CEREMONY_UNAVAILABLE,
   BffCeremonyUnavailableError,
   isBffCeremonyUnavailable,
   isBrowserAuthCeremonyAllowed,

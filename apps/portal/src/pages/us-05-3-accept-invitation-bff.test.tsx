@@ -7,6 +7,7 @@
  * get one identity-opaque refusal.
  */
 import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
@@ -123,9 +124,12 @@ describe("US-05.3 invitation acceptance through the BFF", () => {
     await waitFor(() => expect(setup.acceptInvitation).toHaveBeenCalled());
     for (const fn of Object.values(providerAuth)) expect(fn).not.toHaveBeenCalled();
 
-    const dir = fileURLToPath(new URL(".", import.meta.url));
+    const url = new URL(import.meta.url);
+    const dir = dirname(url.protocol === "file:"
+      ? fileURLToPath(url)
+      : decodeURIComponent(url.pathname).replace(/^\/@fs/, ""));
     for (const file of ["AcceptInvitation.tsx", "acceptInvitationHelpers.ts", "acceptInvitationViews.tsx", "NewSignupFlow.tsx"]) {
-      const source = readFileSync(`${dir}${file}`, "utf8");
+      const source = readFileSync(join(dir, file), "utf8");
       expect(source).not.toMatch(/supabase\.auth\./);
       expect(source).not.toMatch(/supabase-client/);
     }

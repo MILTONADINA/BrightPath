@@ -3,6 +3,8 @@ import react from '@vitejs/plugin-react-swc';
 import path from 'path';
 
 export default defineConfig({
+  // Tests use fixtures only; never load developer environment files/secrets.
+  envDir: false,
   plugins: [react()],
   test: {
     globals: false,

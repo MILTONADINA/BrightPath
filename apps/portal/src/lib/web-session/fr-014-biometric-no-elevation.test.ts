@@ -114,7 +114,7 @@ describe("FR-014 local biometric success never creates elevation", () => {
     fillAndSubmit();
     await waitFor(() => expect(onElevated).toHaveBeenCalledTimes(1));
     expect(fetchMock.mock.calls[0][0]).toBe("/api/v1/auth/web-session/elevate");
-    expect((fetchMock.mock.calls[0][1].headers as Record<string, string>)["x-bp-csrf"]).toBe(CSRF);
+    expect(new Headers(fetchMock.mock.calls[0][1].headers).get("x-bp-csrf")).toBe(CSRF);
   });
 });
 

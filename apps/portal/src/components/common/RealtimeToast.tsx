@@ -54,7 +54,7 @@ function eventToToast(event: SsePayload): { severity: AlertColor; text: string }
  * a Snackbar for each incoming event. Toasts auto-dismiss after 5 seconds.
  */
 export function RealtimeToast() {
-  const { session } = useAuth();
+  const { user } = useAuth();
   const [toast, setToast] = useState<ToastMessage | null>(null);
 
   const handleEvent = useCallback((event: SsePayload) => {
@@ -75,7 +75,7 @@ export function RealtimeToast() {
   // Only connect when the user is authenticated
   useRealtimeEvents({
     handlers,
-    enabled: !!session?.access_token,
+    enabled: !!user?.id,
   });
 
   const handleClose = useCallback(

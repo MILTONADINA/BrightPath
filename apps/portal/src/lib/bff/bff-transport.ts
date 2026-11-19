@@ -51,7 +51,7 @@ function deleteHeader(headers: MutableHeaders, name: string): void {
 
 /** True when the request URL is absolute (would leave the portal origin). */
 export function isAbsoluteUrl(url: string | undefined): boolean {
-  return typeof url === 'string' && /^[a-z][a-z0-9+.-]*:\/\//i.test(url.trim());
+  return typeof url === 'string' && /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(url.trim());
 }
 
 export class BffCrossOriginRequestError extends Error {

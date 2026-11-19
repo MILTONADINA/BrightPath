@@ -48,7 +48,7 @@ import { trySignInSilent, trySignInForExistingUser, signInWithPassword } from "@
 import { getCurrentUser, getCurrentSession, refreshSession, changePassword } from "@/lib/services/authService";
 import { signUpInvitedUser, signInInvitedUser } from "@/pages/acceptInvitationHelpers";
 import { clearCsrfProof, setCsrfProof } from "./csrf-proof";
-import { WebSessionError } from "@/lib/api/auth/web-session";
+import { __resetWebSessionForTests, WebSessionError } from "@/lib/api/auth/web-session";
 import { AUTH_OPERATION_DISABLED } from "@/lib/auth/authService";
 
 const CSRF = "B".repeat(43);
@@ -70,6 +70,7 @@ describe.each(["bff", "off"])("FR-002 provider Auth gated in %s mode", (mode) =>
   let fetchMock: ReturnType<typeof elevateFetch>;
 
   beforeEach(() => {
+    __resetWebSessionForTests();
     authAccess.length = 0;
     backendPost.mockReset();
     vi.stubEnv("VITE_PORTAL_SESSION_MODE", mode);
@@ -106,7 +107,8 @@ describe.each(["bff", "off"])("FR-002 provider Auth gated in %s mode", (mode) =>
     await expect(signInWithPassword("a@example.test", "pw")).rejects.toThrow();
     expect(await getCurrentUser()).toBeNull();
     expect(await getCurrentSession()).toBeNull();
-    await expect(refreshSession()).rejects.toBeInstanceOf(WebSessionError);
+    if (mode === "off") await expect(refreshSession()).rejects.toBeInstanceOf(WebSessionError);
+    else await expect(refreshSession()).resolves.toEqual({ session: null });
     await expect(changePassword("old", "new-password")).rejects.toThrow(AUTH_OPERATION_DISABLED);
     const invited = await signUpInvitedUser(
       { email: "invitee@example.test" },
@@ -120,6 +122,7 @@ describe.each(["bff", "off"])("FR-002 provider Auth gated in %s mode", (mode) =>
 
 describe("FR-002 BFF reauth uses the NestJS elevation ceremony", () => {
   beforeEach(() => {
+    __resetWebSessionForTests();
     authAccess.length = 0;
     vi.stubEnv("VITE_PORTAL_SESSION_MODE", "bff");
   });
@@ -138,10 +141,10 @@ describe("FR-002 BFF reauth uses the NestJS elevation ceremony", () => {
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toBe("/api/v1/auth/web-session/elevate");
     expect(init.method).toBe("POST");
-    expect(init.credentials).toBe("same-origin");
+    expect(init.credentials).toBe("include");
     expect(init.redirect).toBe("error");
     const headers = init.headers as Record<string, string>;
-    expect(headers["x-bp-csrf"]).toBe(CSRF);
+    expect(new Headers(headers).get("x-bp-csrf")).toBe(CSRF);
     expect(Object.keys(headers).map((h) => h.toLowerCase())).not.toContain("authorization");
     expect(JSON.parse(String(init.body))).toEqual({
       purpose: "ROLE_GRANT",

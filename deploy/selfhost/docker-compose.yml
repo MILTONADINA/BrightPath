@@ -280,6 +280,18 @@ services:
       MAIL_FROM: ${MAIL_FROM:-}
       RESEND_API_KEY: ${RESEND_API_KEY:-}
       SENTRY_DSN: ${SENTRY_DSN:-}
+      # INV-VERIFY-095: every *_ENV constant the backend declares reaches the container.
+      # An empty value is read as unset by each of these readers (verified 2026-11-19).
+      BP_API_REPLAY_WINDOW_MS: ${BP_API_REPLAY_WINDOW_MS:-}
+      BP_API_REPLAY_RETENTION_MS: ${BP_API_REPLAY_RETENTION_MS:-}
+      TRANSCRIPT_RETENTION_MS: ${TRANSCRIPT_RETENTION_MS:-}
+      TRANSCRIPT_RETRIEVAL_TTL_MS: ${TRANSCRIPT_RETRIEVAL_TTL_MS:-}
+      SUPPORT_ELEVATION_MAX_MINUTES: ${SUPPORT_ELEVATION_MAX_MINUTES:-}
+      BP_FLAG_IDENTITY_RELATIONSHIPS: ${BP_FLAG_IDENTITY_RELATIONSHIPS:-}
+      AUTH_HOOK_SECRET: ${AUTH_HOOK_SECRET:-}
+      PURPOSE_KEY_LEGACY_DIGEST_UNTIL: ${PURPOSE_KEY_LEGACY_DIGEST_UNTIL:-}
+      RELEASE_ARTIFACT_MANIFEST_PATH: ${RELEASE_ARTIFACT_MANIFEST_PATH:-}
+      RELEASE_ARTIFACT_MANIFEST_DIGEST: ${RELEASE_ARTIFACT_MANIFEST_DIGEST:-}
 
   caddy:
     # Reverse proxy, portal static host and security headers. The header set mirrors backend/src/app-setup.ts (Helmet).

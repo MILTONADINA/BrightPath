@@ -13899,6 +13899,18 @@ ci-local-gates receipt blocks Tier A.
 
 **Enforced by:** gate `[82]` of `scripts/ci-local-gates.sh`, which runs the country-profiles evidence-records CLI against `docs/product/country-evidence/` and fails when the runner exits non-zero; the runner's behaviour is proved by `backend/src/common/country-profiles/FR-001.evidence-records.cli.spec.ts`, `backend/src/common/country-profiles/FR-002.evidence-records.cli.spec.ts`, `backend/src/common/country-profiles/FR-003.evidence-records.cli.spec.ts`, `backend/src/common/country-profiles/US-11.1.evidence-records.cli.spec.ts`, `backend/src/common/country-profiles/US-11.1.evidence-records.cli.repo-contract.test.ts`.
 
+### INV-VERIFY-095 — Every setting the backend declares MUST reach the self-hosted backend container
+
+**Applies to:** every `export const <NAME>_ENV = '<VAR>'` declaration under `backend/src` (excluding specs), the `backend` service's `environment:` mapping in `deploy/selfhost/docker-compose.yml`, and `deploy/selfhost/.env.example`.
+
+**Normative:** Each declared setting MUST be passed to the self-hosted backend container by the compose `environment:` mapping and MUST be documented in `.env.example`, unless it is listed, with a reason, as not a deployment setting. Each listed exception MUST still be declared by the backend. A pass-through may set an empty value, so every reader of such a setting MUST treat an empty value exactly as unset.
+
+**Falsified by:** a declared setting that the compose file does not pass, or a passed setting missing from `.env.example`; an exception that names a setting the backend no longer declares; the scan reporting fewer than ten declared settings or thirty compose keys.
+
+**Why:** Measured on local staging 2026-11-19 (dev 81d94b430e): the compose file passed neither `BP_API_REPLAY_WINDOW_MS` nor `BP_API_REPLAY_RETENTION_MS`, so every idempotent write failed closed with 503 `IDEMPOTENCY.WINDOW.NOT_CONFIGURED`, and the roster batch journey could not validate one row. The same sweep found eight more declared settings with no pass-through, including the transcript TTLs, which refuse every transcript with 422 when unset. A fail-closed setting that a deployment cannot set is an outage, not a safeguard.
+
+**Enforced by:** `deploy/selfhost/tests/backend-env-passthrough.test.mjs`, run by gate `[71]` of `scripts/ci-local-gates.sh` under INV-VERIFY-086 (mutation-proved: with dev's compose file the pass-through test fails and names all ten settings).
+
 ## INV-SCALE — capacity of the shared request path under load
 
 ### INV-SCALE-001 — A signed-in request MUST NOT exceed its measured authorization query ceiling, and duplicates MUST be removed only by request-scoped memoisation

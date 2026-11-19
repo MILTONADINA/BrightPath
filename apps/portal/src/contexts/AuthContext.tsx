@@ -52,13 +52,12 @@ export type { Profile, UserRole, TenantSetupData, AuthContextType };
 export function AuthProvider({ children }: { children: ReactNode }) {
   // The mode is fixed for a build, so this branch never changes between renders.
   const mode = getPortalSessionMode();
-  if (mode === "bff") return <BffAuthProvider><StepUpProvider>{children}</StepUpProvider></BffAuthProvider>;
   if (mode === "unavailable") return <BffAuthProvider disabled>{children}</BffAuthProvider>;
-  return <LegacyAuthProvider>{children}</LegacyAuthProvider>;
+  return <CookieAuthProvider><StepUpProvider>{children}</StepUpProvider></CookieAuthProvider>;
 }
 
-// Feature 05 (FR-011) web-session provider; feature 42 mode switch above.
-function LegacyAuthProvider({ children }: { children: ReactNode }) {
+// Preserve the existing FR-011 profile, authority and cache lifecycle with BFF cookies.
+function CookieAuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);

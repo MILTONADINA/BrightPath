@@ -85,6 +85,7 @@ export interface WebSessionRequest {
   body?: Record<string, unknown>;
   csrf: string | null;
   idempotencyKey?: string;
+  idempotencyHeader?: 'Idempotency-Key';
   fetchImpl?: typeof fetch;
 }
 
@@ -93,11 +94,11 @@ export function webSessionHeaders(req: Omit<WebSessionRequest, 'path' | 'fetchIm
   const headers: Record<string, string> = { Accept: 'application/json' };
   if (req.body !== undefined) headers['Content-Type'] = 'application/json';
   if (UNSAFE_METHODS.has(req.method) && req.csrf) headers[CSRF_HEADER] = req.csrf;
-  if (req.idempotencyKey) headers[IDEMPOTENCY_HEADER] = req.idempotencyKey;
+  if (req.idempotencyKey) headers[req.idempotencyHeader ?? IDEMPOTENCY_HEADER] = req.idempotencyKey;
   return headers;
 }
 
-export async function webSessionRequest<T>(req: WebSessionRequest): Promise<T> {
+export async function webSessionResponse(req: WebSessionRequest): Promise<{ status: number; body: unknown }> {
   const doFetch = req.fetchImpl ?? fetch;
   let response: Response;
   try {
@@ -106,19 +107,25 @@ export async function webSessionRequest<T>(req: WebSessionRequest): Promise<T> {
       credentials: 'include',
       cache: 'no-store',
       redirect: 'error',
+      mode: 'same-origin',
       headers: webSessionHeaders(req),
       body: req.body === undefined ? undefined : JSON.stringify(req.body),
     });
   } catch {
     throw new WebSessionError('unavailable', 0);
   }
-  if (response.status === 204) return undefined as T;
+  if (response.status === 204) return { status: 204, body: undefined };
   let parsed: unknown = null;
   try {
     parsed = await response.json();
   } catch {
     parsed = null;
   }
-  if (!response.ok) throw new WebSessionError(classifyFailure(response.status, parsed), response.status);
-  return unwrap<T>(parsed);
+  return { status: response.status, body: parsed };
+}
+
+export async function webSessionRequest<T>(req: WebSessionRequest): Promise<T> {
+  const { status, body } = await webSessionResponse(req);
+  if (status < 200 || status >= 300) throw new WebSessionError(classifyFailure(status, body), status);
+  return unwrap<T>(body);
 }

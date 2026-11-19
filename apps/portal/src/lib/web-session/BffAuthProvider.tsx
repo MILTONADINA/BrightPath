@@ -53,7 +53,7 @@ export function BffAuthProvider({ children, disabled = false, client: injected }
   const [loadedFor, setLoadedFor] = useState<string | null>(null);
   const loadRevision = useRef(0);
 
-  const principal = state.kind === "authenticated" ? state.principal : null;
+  const principal = !disabled && state.kind === "authenticated" ? state.principal : null;
   const principalId = principal?.userId ?? null;
   const user = useMemo(() => (principal ? bffUserOf(principal) : null), [principal]);
 
@@ -92,8 +92,8 @@ export function BffAuthProvider({ children, disabled = false, client: injected }
     setLoadedFor(null);
     clearMfaRequired();
     queryClient.clear();
-    if (principalId) void loadData(principalId);
-  }, [principalId, loadData, queryClient]);
+    if (!disabled && principalId) void loadData(principalId);
+  }, [disabled, principalId, loadData, queryClient]);
 
   const signIn = useCallback<AuthContextType["signIn"]>(
     async (email, password) => {

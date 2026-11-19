@@ -66,7 +66,7 @@ describe("FR-001 recovery and setup run through the NestJS ceremonies", () => {
     expect(calls).toHaveLength(1);
     expect(calls[0].url).toBe("/api/v1/auth/web-session/recovery/start");
     expect(calls[0].init.method).toBe("POST");
-    expect(calls[0].init.credentials).toBe("same-origin");
+    expect(calls[0].init.credentials).toBe("include");
     expect(calls[0].init.redirect).toBe("error");
     expect(headersOf(calls[0]).Authorization).toBeUndefined();
     expect(bodyOf(calls[0])).toEqual({ email: "someone@example.test" });

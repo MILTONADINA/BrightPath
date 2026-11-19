@@ -52,8 +52,8 @@ describe("US-42.1 MFA ceremonies stay inside NestJS", () => {
     expect(result.ok && result.value.factorRef).toBe(FACTOR);
     expect(result.ok && result.value.secret).toBe("JBSWY3DPEHPK3PXP");
     expect(calls[0].url).toBe("/api/v1/auth/web-session/mfa/enroll");
-    expect(calls[0].init.credentials).toBe("same-origin");
-    expect(headers(calls[0])["x-bp-csrf"]).toBe(CSRF);
+    expect(calls[0].init.credentials).toBe("include");
+    expect(new Headers(calls[0].init.headers).get("x-bp-csrf")).toBe(CSRF);
     expect(headers(calls[0]).Authorization).toBeUndefined();
     expect(body(calls[0])).toEqual({ intent_id: INTENT });
   });

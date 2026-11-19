@@ -33,7 +33,7 @@ describe("US-42.3 create one surface-appropriate session only after an enabled c
     const [url, init] = fetch.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe("/api/v1/auth/web-session/login");
     expect(init.method).toBe("POST");
-    expect(init.credentials).toBe("same-origin");
+    expect(init.credentials).toBe("include");
     expect(init.redirect).toBe("error");
     const headers = init.headers as Record<string, string>;
     expect(headers).not.toHaveProperty("x-bp-csrf");
@@ -53,7 +53,7 @@ describe("US-42.3 create one surface-appropriate session only after an enabled c
       fetch.mock.calls.map(([url, init]) => [url.split("/").pop(), (init as RequestInit).headers as Record<string, string>]),
     );
     expect(byPath.status).not.toHaveProperty("x-bp-csrf");
-    expect(byPath.refresh).toMatchObject({ "x-bp-csrf": CSRF });
+    expect(new Headers(byPath.refresh).get("x-bp-csrf")).toBe(CSRF);
   });
 
   it.each([
@@ -104,10 +104,10 @@ describe("US-42.3 create one surface-appropriate session only after an enabled c
   it("a disabled BFF is reported as auth-unavailable, not anonymous", async () => {
     const client = createBffSessionClient({ fetch: async () => respond(404), purge: async () => undefined });
     await expect(client.status()).resolves.toEqual({ kind: "unavailable", reason: "disabled" });
-    expect(resolvePortalSessionMode({ production: true })).toBe("unavailable");
+    expect(resolvePortalSessionMode({ production: true })).toBe("bff");
     expect(resolvePortalSessionMode({ production: false, mode: "off" })).toBe("unavailable");
-    expect(resolvePortalSessionMode({ production: false, mode: "nonsense" })).toBe("unavailable");
-    expect(resolvePortalSessionMode({ production: false })).toBe("legacy");
+    expect(resolvePortalSessionMode({ production: false, mode: "nonsense" })).toBe("bff");
+    expect(resolvePortalSessionMode({ production: false })).toBe("bff");
   });
 
   it("authority is re-read live: no role cache, and a narrowed or foreign principal is denied", async () => {

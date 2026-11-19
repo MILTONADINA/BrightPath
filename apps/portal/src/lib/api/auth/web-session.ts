@@ -34,132 +34,15 @@ export interface WebSessionPrincipal {
   mfaRequired: boolean;
 }
 
-interface WebSessionStatus {
-  principal: WebSessionPrincipal;
-  csrfToken: string;
-}
-
-export type WebSessionEvent = 'SIGNED_IN' | 'SIGNED_OUT' | 'REFRESHED';
-type Listener = (event: WebSessionEvent, principal: WebSessionPrincipal | null) => void;
-
-let principal: WebSessionPrincipal | null = null;
-let csrf: string | null = null;
-const listeners = new Set<Listener>();
-
-function emit(event: WebSessionEvent): void {
-  for (const l of listeners) {
-    try {
-      l(event, principal);
-    } catch {
-      /* a listener failure never alters the session state */
-    }
-  }
-}
-
-/** Projects ONLY the known browser-safe fields; anything else is dropped. */
-function project(p: WebSessionPrincipal): WebSessionPrincipal {
-  return Object.freeze({
-    userId: String(p.userId),
-    tenantId: p.tenantId === null ? null : String(p.tenantId),
-    role: String(p.role),
-    mustChangePassword: p.mustChangePassword === true,
-    // Only an exact 'aal2' from the server counts; anything else is aal1.
-    assurance: p.assurance === 'aal2' ? 'aal2' : 'aal1',
-    mfaRequired: p.mfaRequired === true,
-  });
-}
-
-function accept(status: WebSessionStatus, event: WebSessionEvent): WebSessionPrincipal {
-  if (!status?.principal || typeof status.csrfToken !== 'string') {
-    throw new WebSessionError('unavailable', 0);
-  }
-  principal = project(status.principal);
-  csrf = status.csrfToken;
-  emit(event);
-  return principal;
-}
-
-function forget(): void {
-  const had = principal !== null;
-  principal = null;
-  csrf = null;
-  if (had) emit('SIGNED_OUT');
-}
-
-/** Subscribe to session transitions; returns the unsubscribe function. */
-export function onWebSessionChange(listener: Listener): () => void {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
-}
-
-export function currentWebSessionPrincipal(): WebSessionPrincipal | null {
-  return principal;
-}
-
-/** Session-bound CSRF value for unsafe requests made by other portal clients. */
-export function currentCsrfToken(): string | null {
-  return csrf;
-}
-
-export async function webSessionLogin(email: string, password: string): Promise<WebSessionPrincipal> {
-  // Credentials go to NestJS exactly as typed: no trim, no normalisation.
-  const status = await webSessionRequest<WebSessionStatus>({
-    method: 'POST',
-    path: '/auth/web-session/login',
-    body: { email, password },
-    csrf: null,
-  });
-  return accept(status, 'SIGNED_IN');
-}
-
-/** Restores the session on load; null when there is no live portal session. */
-export async function webSessionStatus(): Promise<WebSessionPrincipal | null> {
-  try {
-    const status = await webSessionRequest<WebSessionStatus>({
-      method: 'GET',
-      path: '/auth/web-session/status',
-      csrf: null,
-    });
-    const first = principal === null;
-    return accept(status, first ? 'SIGNED_IN' : 'REFRESHED');
-  } catch (error) {
-    if (error instanceof WebSessionError && error.failure === 'denied') {
-      forget();
-      return null;
-    }
-    throw error;
-  }
-}
-
-export async function webSessionRefresh(): Promise<WebSessionPrincipal | null> {
-  try {
-    const status = await webSessionRequest<WebSessionStatus>({
-      method: 'POST',
-      path: '/auth/web-session/refresh',
-      csrf,
-    });
-    return accept(status, 'REFRESHED');
-  } catch (error) {
-    if (error instanceof WebSessionError && error.failure === 'denied') {
-      forget();
-      return null;
-    }
-    throw error;
-  }
-}
-
-export async function webSessionLogout(): Promise<void> {
-  try {
-    await webSessionRequest<void>({ method: 'POST', path: '/auth/web-session/logout', csrf });
-  } finally {
-    // The server revokes and clears the cookie; JS forgets its CSRF value either way.
-    forget();
-  }
-}
-
+export {
+  onWebSessionChange, currentWebSessionPrincipal, currentCsrfToken,
+  webSessionLogin, webSessionStatus, webSessionRefresh, webSessionLogout,
+  __resetWebSessionForTests,
+} from './web-session-core';
+import { currentCsrfToken } from './web-session-core';
 /** Identity-opaque: the same 202 whether or not the mailbox has an account. */
 export async function requestRecovery(email: string): Promise<void> {
-  await webSessionRequest<unknown>({ method: 'POST', path: '/auth/recovery/request', body: { email }, csrf });
+  await webSessionRequest<unknown>({ method: 'POST', path: '/auth/recovery/request', body: { email }, csrf: currentCsrfToken() });
 }
 
 export async function completeLink(
@@ -173,7 +56,7 @@ export async function completeLink(
     method: 'POST',
     path,
     body: { token, new_password: newPassword, intent_id: intentId },
-    csrf,
+    csrf: currentCsrfToken(),
     idempotencyKey: intentId,
   });
   return { reauthenticationRequired: result?.reauthentication_required !== false };
@@ -207,7 +90,7 @@ function mfa<T>(action: 'enroll' | 'challenge' | 'replace' | 'remove', body: Rec
     method: 'POST',
     path: `/auth/mfa/${action}`,
     body: { ...body, intent_id: intentId },
-    csrf,
+    csrf: currentCsrfToken(),
     idempotencyKey: intentId,
   });
 }
@@ -227,10 +110,3 @@ export const webSessionMfa = {
   remove: (factorId: string, intentId = newIntentId()) =>
     mfa<{ status: string }>('remove', { factor_id: factorId }, intentId),
 };
-
-/** Test seam only: resets the in-memory session state. */
-export function __resetWebSessionForTests(): void {
-  principal = null;
-  csrf = null;
-  listeners.clear();
-}

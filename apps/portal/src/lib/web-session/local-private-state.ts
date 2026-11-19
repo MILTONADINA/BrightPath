@@ -17,6 +17,7 @@
  * are locked under a new fence first. Device preferences that are not private
  * (colour mode, accessibility) are kept. Never throws.
  */
+import { isLegacyCredentialKey } from "@/lib/bff/legacy-session-purge";
 import { prodConsole } from "@/lib/production-logger";
 import { deleteLegacyOfflineDatabases, LEGACY_OFFLINE_STORAGE_PREFIXES } from "@/lib/offline/offline-purge";
 import { clearCsrfProof } from "./csrf-proof";
@@ -62,7 +63,7 @@ const PRIVATE_PREFIXES = [
 ];
 
 /** Legacy persisted Supabase browser session (provider tokens). */
-const LEGACY_PROVIDER_SESSION = /^sb-[A-Za-z0-9_-]+-auth-token(-code-verifier)?$/;
+const LEGACY_PROVIDER_SESSION = { test: isLegacyCredentialKey };
 
 export function isPrivateStorageKey(key: string): boolean {
   return (

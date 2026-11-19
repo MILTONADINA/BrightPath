@@ -88,3 +88,15 @@ export class WebCeremonyElevationDto {
   @ApiProperty({ format: 'date-time', description: 'End of the 15-minute window.' })
   expires_at!: string;
 }
+
+export class WebCeremonyMfaChallengeDto extends WebCeremonyMfaVerifyDto {}
+
+export class WebCeremonyMfaChallengeResultDto {
+  @ApiProperty({ enum: ['VERIFIED'] })
+  status!: 'VERIFIED';
+}
+
+export class WebCeremonyMfaFactorDto {
+  @ApiProperty({ format: 'uuid' })
+  factor_ref!: string;
+}

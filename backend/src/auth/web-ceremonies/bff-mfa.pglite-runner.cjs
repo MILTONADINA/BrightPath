@@ -1,0 +1,201 @@
+// Synthetic PostgreSQL/GoTrue integration fixture. No application environment or network.
+require('ts-node/register/transpile-only');
+const { PGlite } = require('@electric-sql/pglite');
+const assert = require('node:assert/strict');
+const { readFileSync } = require('node:fs');
+const { resolve } = require('node:path');
+const { BffSessionCrypto } = require('../bff-session-crypto.helper');
+const { BffMfaCustody } = require('./bff-mfa-custody.helper');
+const { GoTrueMfaProvider } = require('./gotrue-mfa-provider.helper');
+const { ElevationProofCeremony } = require('./elevation-proof.helper');
+const { MfaBindingStore } = require('./mfa-binding.store');
+const { MfaCeremony } = require('./mfa-ceremony.helper');
+const { loadSessionElevation } = require('../mfa-session-proof.helper');
+const { decideMfaPolicy } = require('../mfa-policy.guard');
+const root = resolve(__dirname, '../../../..');
+const user = '10000000-0000-4000-8000-000000000001';
+const session = '20000000-0000-4000-8000-000000000001';
+const factorId = '30000000-0000-4000-8000-000000000001';
+const keys = [{ id: 'v1', handleKey: Buffer.alloc(32, 1), encryptionKey: Buffer.alloc(32, 2) }];
+const crypto = new BffSessionCrypto('v1', keys);
+const binding = { sessionId: session, userId: user, tenantId: null, scope: 'identity', generation: 0 };
+const credentials = { accessToken: 'fixture-aal1', refreshToken: 'fixture-refresh' };
+const envelope = crypto.encrypt(credentials, binding);
+const ctx = { userId: user, tenantId: null, role: 'platform_admin', sessionId: session,
+  generation: 0, handleDigest: 'v1.' + 'a'.repeat(64) };
+const jwt = aal => 'fixture.' + Buffer.from(JSON.stringify({ aal })).toString('base64url') + '.fixture';
+
+async function main() {
+  const pg = new PGlite();
+  await pg.exec(`CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role;
+    CREATE TABLE bff_session_principals(user_id uuid PRIMARY KEY, epoch integer NOT NULL);
+    CREATE TABLE bff_sessions(id uuid PRIMARY KEY, user_id uuid, principal_epoch integer,
+      tenant_id uuid, handle_hash text, generation integer, state text, terminal_at timestamptz,
+      idle_expires_at timestamptz, absolute_expires_at timestamptz, credential_envelope text);
+    CREATE TABLE mfa_factor_bindings(id text PRIMARY KEY, user_id uuid, status text, last_verified_step bigint);
+    CREATE TABLE auth_ceremony_events(ceremony_id uuid, subject_user_id uuid, kind text);`);
+  await pg.exec(readFileSync(resolve(root, 'supabase/migrations/20261110124604_05_mfa_session_elevation.sql'), 'utf8'));
+  await pg.exec(readFileSync(resolve(root, 'supabase/migrations/20261119210000_bff_mfa_session_binding.sql'), 'utf8'));
+  const wrap = conn => ({ $queryRaw: async sql => (await conn.query(sql.text, sql.values)).rows,
+    mfa_factor_bindings: { updateMany: async ({ where, data }) => {
+      const rows = await conn.query(`UPDATE mfa_factor_bindings SET last_verified_step=$1
+        WHERE id=$2 AND user_id=$3 AND status=$4 AND
+          (last_verified_step IS NULL OR last_verified_step < $5) RETURNING id`,
+        [data.last_verified_step.toString(), where.id, where.user_id, where.status, where.OR[1].last_verified_step.lt.toString()]);
+      return { count: rows.rows.length };
+    } } });
+  const db = { ...wrap(pg), $transaction: fn => pg.transaction(tx => fn(wrap(tx))) };
+  let failure = null;
+  let activeTenant = null;
+  let afterVerify = async () => {};
+  let calls = [];
+  const validator = { validateProviderAccessToken: async token => ({ userId: user,
+    tenant_id: activeTenant, sessionId: failure === 'wrong-session' && token !== credentials.accessToken ? 'other' : 'provider-session' }) };
+  const transport = async (url, init) => {
+    calls.push({ url, init });
+    assert.equal(init.redirect, 'error'); assert.equal(init.credentials, 'omit'); assert.equal(init.cache, 'no-store');
+    if (url.includes('/token?')) return failure === 'password'
+      ? Response.json({}, { status: 400 })
+      : Response.json({ access_token: 'fixture-password', refresh_token: 'fixture-password-refresh', token_type: 'bearer' });
+    if (url.endsWith('/logout?scope=local')) {
+      assert.equal(init.headers.Authorization, 'Bearer fixture-password');
+      return new Response(null, { status: 204 });
+    }
+    assert.equal(init.headers.Authorization, 'Bearer fixture-aal1');
+    if (url.endsWith('/user')) return Response.json({ id: user, email: 'fixture@example.test' });
+    if (failure === 'outage') throw new Error('provider-detail-must-not-escape');
+    if (url.endsWith('/factors')) return Response.json({ id: factorId, totp: { uri: 'otpauth://totp/fixture?secret=FIXTURE' } });
+    if (url.endsWith('/challenge')) return Response.json({ id: 'challenge' });
+    if (url.endsWith('/verify')) {
+      const body = JSON.parse(init.body);
+      assert.equal(body.challenge_id, 'challenge');
+      if (!['123456','654321'].includes(body.code)) return Response.json({ error: 'fixture' }, { status: 422 });
+      await afterVerify();
+      return Response.json({ access_token: jwt(failure === 'aal1' ? 'aal1' : 'aal2'),
+        refresh_token: 'new-fixture-refresh', token_type: 'bearer' });
+    }
+    throw new Error('unexpected provider request');
+  };
+  const custody = new BffMfaCustody(db, crypto, keys);
+  const provider = new GoTrueMfaProvider('https://identity.example.test', 'fixture-key', custody, validator, transport);
+  async function reset() {
+    activeTenant = null; failure = null; afterVerify = async () => {}; calls = [];
+    await pg.exec('TRUNCATE mfa_factor_bindings; TRUNCATE auth_mfa_elevations, bff_sessions, bff_session_principals CASCADE; TRUNCATE auth_ceremony_events');
+    await pg.query('INSERT INTO bff_session_principals VALUES ($1, 0)', [user]);
+    await pg.query("INSERT INTO mfa_factor_bindings VALUES ('ref',$1,'ACTIVE',NULL)", [user]);
+    await pg.query(`INSERT INTO bff_sessions VALUES ($1,$2,0,NULL,$3,0,'ACTIVE',NULL,
+      clock_timestamp()+interval '1 hour',clock_timestamp()+interval '2 hours',$4)`, [session,user,ctx.handleDigest,envelope]);
+  }
+  const verdict = async (sid = 'provider-session') => {
+    const proof = await loadSessionElevation(db, user, sid);
+    return decideMfaPolicy({ subjectId: user, principalTenantId: null,
+      roleRows: [{ role: 'platform_admin', organization_id: null }],
+      mfa: { requireMfa: false, grantRequiresMfa: true, sessionProven: !!proof,
+        factor: proof ? { verifiedAtMs: proof.elevatedAtMs } : null } });
+  };
+  const results = [];
+  async function test(name, fn) { await reset(); await fn(); results.push(name); }
+  await test('password-only admin denied; enrol + verify grants current-session assurance', async () => {
+    assert.equal(await verdict(), 'deny');
+    let pending;
+    const bindings = { active: async () => [], createPending: async input => { pending = input; return 'ref'; },
+      find: async () => ({ id: 'ref', userId: user, providerFactorId: factorId, status: 'PENDING',
+        enrolmentSessionId: session, enrolmentGeneration: 0, enrolmentHandleDigest: ctx.handleDigest,
+        enrolmentTenantId: null, replacesBindingId: null }), activate: async () => true };
+    const budget = { reserve: async () => 'r', release: async () => {}, fail: async () => {} };
+    const mfa = new MfaCeremony({ bindings, budget, provider, elevations: {}, sessions: {}, signals: { emit() {} } });
+    assert.equal((await mfa.enroll(ctx, 'intent')).factorRef, 'ref');
+    assert.equal(pending.providerFactorId, factorId);
+    assert.equal((await mfa.verify(ctx, 'ref', '123456')).status, 'ACTIVATED');
+    assert.equal(await verdict(), 'allow');
+    assert.equal(await verdict('another-provider-session'), 'deny');
+    const stored = (await pg.query('SELECT credential_envelope FROM bff_sessions')).rows[0];
+    assert.equal(crypto.decrypt(stored.credential_envelope, binding).refreshToken, 'new-fixture-refresh');
+    assert.equal((await pg.query('SELECT count(*)::int n FROM auth_ceremony_events')).rows[0].n, 1);
+  });
+  await test('later TOTP challenge grants assurance without a purpose or tenant', async () => {
+    const mfa = new MfaCeremony({ bindings: { active: async () => [{ id: 'ref', userId: user, providerFactorId: factorId }],
+        recordStep: (factor, step, tx) => new MfaBindingStore(db).recordStep(factor, step, tx) },
+      budget: { reserve: async () => 'r', release: async () => {}, fail: async () => {} }, provider });
+    await mfa.challenge(ctx, 'ref', '123456');
+    assert.equal(await verdict(), 'allow');
+  });
+  for (const [name, sql] of [
+    ['logout', "UPDATE bff_sessions SET state='REVOKED', terminal_at=clock_timestamp()"],
+    ['rotation', 'UPDATE bff_sessions SET generation=1'],
+    ['epoch change', 'UPDATE bff_session_principals SET epoch=1'],
+    ['expiry', "UPDATE auth_mfa_elevations SET elevated_at=clock_timestamp()-interval '15 minutes'"],
+    ['future proof', "UPDATE auth_mfa_elevations SET elevated_at=clock_timestamp()+interval '1 minute'"],
+  ]) await test(name + ' removes guard-accepted assurance', async () => {
+    assert.equal(await provider.assure(ctx, factorId, '123456'), true);
+    await pg.exec(sql); assert.equal(await verdict(), 'deny');
+  });
+  for (const [name, sql] of [
+    ['epoch change', 'UPDATE bff_session_principals SET epoch=1'],
+    ['logout', "UPDATE bff_sessions SET state='REVOKED',terminal_at=clock_timestamp()"],
+    ['rotation', 'UPDATE bff_sessions SET generation=1'],
+  ]) await test(name + ' DURING provider verification cannot be adopted', async () => {
+    afterVerify = () => pg.exec(sql);
+    assert.equal(await provider.assure(ctx, factorId, '123456'), false);
+    assert.equal((await pg.query('SELECT count(*)::int n FROM auth_mfa_elevations')).rows[0].n, 0);
+    assert.equal(await verdict(), 'deny');
+  });
+  for (const kind of ['outage', 'aal1', 'wrong-session']) await test(kind + ' fails closed', async () => {
+    failure = kind;
+    assert.equal(await provider.assure(ctx, factorId, '123456'), false);
+    assert.equal(await verdict(), 'deny');
+  });
+  await test('fresh provider challenge IDs cannot replay the same TOTP step', async () => {
+    const mfa = new MfaCeremony({ bindings: { active: async () => [{ id: 'ref', userId: user, providerFactorId: factorId }],
+      recordStep: (factor, step, tx) => new MfaBindingStore(db).recordStep(factor, step, tx) },
+      budget: { reserve: async () => 'r', release: async () => {}, fail: async () => {} }, provider });
+    await mfa.challenge(ctx, 'ref', '123456');
+    await pg.query('UPDATE bff_sessions SET credential_envelope=$1', [envelope]);
+    await assert.rejects(mfa.challenge(ctx, 'ref', '123456'));
+    await assert.rejects(mfa.challenge(ctx, 'ref', '654321'));
+    await pg.exec('UPDATE mfa_factor_bindings SET last_verified_step=last_verified_step-1');
+    await assert.rejects(mfa.challenge(ctx, 'ref', '123456'));
+    assert.equal((await pg.query('SELECT count(*)::int n FROM auth_mfa_elevations')).rows[0].n, 1);
+  });
+  await test('purpose step-up requires current password and TOTP and preserves the purpose check', async () => {
+    activeTenant = '40000000-0000-4000-8000-000000000001';
+    const tctx = { ...ctx, tenantId: activeTenant };
+    await pg.query('UPDATE bff_sessions SET tenant_id=$1, credential_envelope=$2',
+      [activeTenant, crypto.encrypt(credentials, { ...binding, tenantId: activeTenant, scope: 'tenant' })]);
+    let purposeGranted = false;
+    const elevation = new ElevationProofCeremony({
+      bindings: { active: async () => [{ id: 'ref', providerFactorId: factorId, factorVersion: 1 }], recordStep: async () => true },
+      budget: { reserve: async () => 'r', release: async () => {}, fail: async () => {} }, provider,
+      elevations: { grant: async (scope, purpose) => {
+        assert.equal(scope.sessionId, session); assert.equal(purpose, 'ROLE_GRANT');
+        purposeGranted = true; return { expiresAt: new Date(Date.now() + 900000) };
+      } }, signals: { emit() {} },
+    });
+    failure = 'password';
+    await assert.rejects(elevation.elevate(tctx, 'ROLE_GRANT', { password: 'fixture-password', factorRef: 'ref', code: '123456' }));
+    assert.equal(purposeGranted, false); assert.equal(await verdict(), 'deny');
+    assert.equal(calls.some(c => c.url.endsWith('/verify')), true);
+    failure = null;
+    await elevation.elevate(tctx, 'ROLE_GRANT', { password: 'fixture-password', factorRef: 'ref', code: '123456' });
+    assert.equal(purposeGranted, true); assert.equal(await verdict(), 'allow');
+  });
+  await test('expired or consumed enrolment proof cannot grant assurance', async () => {
+    assert.equal(await provider.assure(ctx, factorId, '123456', undefined, async () => false), false);
+    assert.equal(await verdict(), 'deny');
+  });
+  await test('audit failure rolls back assurance and credential custody together', async () => {
+    await pg.exec(`CREATE FUNCTION reject_mfa_audit() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN
+      RAISE EXCEPTION 'fixture audit failure'; END $$;
+      CREATE TRIGGER reject_mfa_audit BEFORE INSERT ON auth_ceremony_events FOR EACH ROW EXECUTE FUNCTION reject_mfa_audit()`);
+    assert.equal(await provider.assure(ctx, factorId, '123456', undefined, async tx => {
+      await tx.$queryRaw(require('@prisma/client').Prisma.sql`UPDATE mfa_factor_bindings SET last_verified_step=100`); return true;
+    }), false);
+    assert.equal(await verdict(), 'deny');
+    assert.equal((await pg.query('SELECT last_verified_step FROM mfa_factor_bindings')).rows[0].last_verified_step, null);
+    assert.equal((await pg.query('SELECT credential_envelope FROM bff_sessions')).rows[0].credential_envelope, envelope);
+    await pg.exec('DROP TRIGGER reject_mfa_audit ON auth_ceremony_events; DROP FUNCTION reject_mfa_audit()');
+  });
+  await pg.close();
+  process.stdout.write(JSON.stringify(results));
+}
+main().catch(error => { console.error(error); process.exitCode = 1; });

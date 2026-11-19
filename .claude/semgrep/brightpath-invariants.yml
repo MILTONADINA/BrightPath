@@ -928,3 +928,15 @@ rules:
       include: ["apps/portal/src", "apps/marketing/src"]
       exclude: ["**/*.test.*", "**/*.spec.*", "**/tests/**"]
     pattern-regex: (classroom\.googleapis\.com|graph\.microsoft\.com|api\.zoom\.us)
+
+  - id: brightpath-bff-mfa-no-local-totp-verifier
+    languages: [typescript]
+    severity: ERROR
+    message: >
+      SECURITY_SPEC 1.6 / SEC-AUTH-AC-001: BFF ceremonies must use provider-owned
+      TOTP verification; importing a local TOTP library creates a parallel verifier.
+    paths:
+      include: ["backend/src/auth/web-ceremonies/**"]
+      exclude: ["**/*.spec.ts", "**/*.pglite-runner.cjs"]
+    pattern-regex: >-
+      (?:from\s+|require\s*\(\s*)['"](?:otplib|speakeasy)['"]

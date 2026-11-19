@@ -19,7 +19,7 @@ function boundedString(value: unknown, max: number): value is string {
   );
 }
 
-async function boundedJson(
+export async function boundedJson(
   response: Response,
 ): Promise<Record<string, unknown>> {
   const length = response.headers.get('content-length');

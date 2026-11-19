@@ -26,5 +26,19 @@ export async function fetchProfileForUser(
   _accessToken?: string,
 ): Promise<Profile | null> {
   const result = await backendApi.get<Profile>("/users/me/profile");
-  return assertMatchingProfile(result.data, userId);
+  return withSchoolScope(assertMatchingProfile(result.data, userId));
+}
+
+/**
+ * INV-TENANCY-031: the profile response carries the canonical
+ * `organization_id` and not the legacy `school_id`, yet many portal reads
+ * (including `enabled:` gates on school-scoped queries) still use
+ * `school_id`. Derive it here, once, from the canonical column. Measured on
+ * local staging 2026-11-19: without this, a signed-in admin's
+ * /students/roster-batch stayed on its loading skeleton because the academic
+ * years query was never enabled.
+ */
+function withSchoolScope(profile: Profile | null): Profile | null {
+  if (!profile?.organization_id) return profile;
+  return { ...profile, school_id: profile.organization_id };
 }

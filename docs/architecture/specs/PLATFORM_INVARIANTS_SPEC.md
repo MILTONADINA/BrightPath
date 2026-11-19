@@ -7176,6 +7176,33 @@ sign-in form on staging.
 **Enforced by:** `apps/portal/src/tests/lib/env.test.ts` ("accepts a production BFF env with no
 Supabase configuration"; mutation-proved against the previous schema), run by the portal unit
 suite.
+
+### INV-SEC-075 — Every step of the portal's two-step sign-in MUST be reachable before the second factor
+
+**Applies to:** `MfaPolicyGuard` exemptions on the cookie-session routes (`GET /auth/web-session/status`,
+`/auth/web-session/mfa/enroll|verify|factors|challenge`) and the portal's MFA transport
+(`apps/portal/src/lib/api/auth/web-session.ts`).
+
+**Normative:** A portal session that still owes its second factor MUST be able to (a) read its own status
+and session-bound CSRF proof, (b) list its own active factor references, (c) enrol and verify a TOTP factor,
+and (d) answer a TOTP challenge, all through the cookie-session routes and nothing else. The portal MUST NOT
+call the native bearer ceremony (`/auth/mfa/*`) for any of these steps. Every other route stays gated by
+`MfaPolicyGuard` until the session holds current second-factor proof.
+
+**Falsified by:** a local staging admin whose school requires two-step sign-in who, after entering the right
+password, cannot enrol a factor or answer a challenge from the browser. Examples: "Your session has ended" on
+"Add authenticator", a 403 from status, or a 503 from `/auth/mfa/*`.
+
+**Why:** 2026-11-19, local staging, synthetic admin. After sign-in, the MFA_REQUIRED redirect reloaded the
+page, which dropped the in-memory CSRF proof. The only way to read it back, `GET /auth/web-session/status`,
+was MFA-gated and answered 403. The enrol ceremony (MFA-exempt, but CSRF-bound) then failed locally with
+"Your session has ended". Separately, the sign-in step listed factors from `/auth/mfa/factors`, the native
+bearer route, which the release profile does not admit for the portal (503). No admin could sign in.
+
+**Enforced by:** `backend/src/security/mfa-enrolment-reachability.spec.ts` (each route of (a)–(d) reads as
+MFA-exempt in the guard's handler-then-class order; mutation-proved on status) and
+`apps/portal/src/tests/lib/auth/inv-sec-075-bff-mfa-signin.test.ts` (the sign-in transport uses only the
+cookie-session routes; mutation-proved against dev's client).
 ### INV-SEC-016 — Production dependency license policy MUST fail closed
 
 **Applies to:** every JavaScript production workspace and its installed
@@ -13701,6 +13728,30 @@ returns nothing, which reads as a pass unless the gate asserts a floor.
 and fails when fewer than two test files are found.
 
 
+
+### INV-VERIFY-094 — The local staging seed MUST give every V1 staff role a usable tenant
+
+**Applies to:** `deploy/selfhost/seed/synthetic-seed.sql` and `deploy/selfhost/seed.sh`, the synthetic data
+that every local staging journey starts from.
+
+**Normative:** After the seed runs, every V1 staff account it creates MUST be able to sign in and reach its
+own role's landing page on local staging. In particular the synthetic tenant MUST satisfy every backend
+admission gate a real tenant must pass, including `SubscriptionGuard`, which reads `tenant_subscription`.
+The seed MUST reach that state through the same rules real provisioning follows (a zero-cost plan starts
+`active` with a one-month period), using a plan marked as synthetic, never a real plan or price.
+
+**Falsified by:** a seeded staging stack on which a seeded staff account signs in and is sent to
+`/subscription-required`, or to any other admission refusal, instead of its role's landing page.
+
+**Why:** 2026-11-19 local staging: after sign-in, the teacher, finance preparer and bursar approver all
+landed on "Subscription not active". The seed set `tenants.subscription_status = 'active'`, but the guard
+reads `tenant_subscription`, which had no row, so every tenant request answered 402. With the seeded
+zero-cost subscription, the same three roles reach `/teacher/home`, `/finance/dashboard` and
+`/bursar/dashboard`.
+
+**Enforced by:** `deploy/selfhost/tests/synthetic-seed.test.mjs` (the seed must create the zero-cost plan
+and active subscription), run by INV-VERIFY-086's local gate; and the seed's own closing check, which aborts
+the seed transaction unless exactly one active zero-cost subscription exists.
 ### INV-DATA-013 — A database backup MUST restore into a fresh database without errors, including the cluster roles its grants name
 
 **Applies to:** the self-host backup and restore scripts

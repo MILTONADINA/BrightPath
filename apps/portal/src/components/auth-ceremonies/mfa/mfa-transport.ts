@@ -55,14 +55,18 @@ function capturingFetch(sink: { code: string | null; responded: boolean }): type
 }
 
 async function call<T>(action: MfaAction, body: Record<string, unknown>, intentId: string): Promise<T> {
+  return send<T>(`/auth/mfa/${action}`, { ...body, intent_id: intentId }, intentId);
+}
+
+async function send<T>(path: string, body: Record<string, unknown>, idempotencyKey?: string): Promise<T> {
   const sink = { code: null as string | null, responded: false };
   try {
     return await webSessionRequest<T>({
       method: 'POST',
-      path: `/auth/mfa/${action}`,
-      body: { ...body, intent_id: intentId },
+      path,
+      body,
       csrf: currentCsrfToken(),
-      idempotencyKey: intentId,
+      idempotencyKey,
       fetchImpl: capturingFetch(sink),
     });
   } catch (error) {
@@ -78,8 +82,10 @@ async function call<T>(action: MfaAction, body: Record<string, unknown>, intentI
 export const bffMfaTransport: MfaTransport = {
   enroll: (friendlyName, intentId) =>
     call<MfaEnrolment>('enroll', { factor_type: 'totp', friendly_name: friendlyName }, intentId),
-  challenge: (factorId, code, intentId) =>
-    call<MfaResult>('challenge', { factor_id: factorId, code }, intentId),
+  // INV-SEC-075: the sign-in challenge uses the cookie-session route, admitted
+  // before the second factor; the native /auth/mfa/challenge is not.
+  challenge: (factorId, code) =>
+    send<MfaResult>('/auth/web-session/mfa/challenge', { factor_ref: factorId, code }),
   replace: (factorId, replacementFactorId, intentId) =>
     call<MfaResult>('replace', { factor_id: factorId, replacement_factor_id: replacementFactorId }, intentId),
   remove: (factorId, intentId) => call<MfaResult>('remove', { factor_id: factorId }, intentId),
@@ -91,7 +97,7 @@ export const bffMfaTransport: MfaTransport = {
  */
 export const sharedWebSessionMfaTransport: MfaTransport = {
   enroll: (n, i) => wrap(webSessionMfa.enroll(n, i)),
-  challenge: (f, c, i) => wrap(webSessionMfa.challenge(f, c, i)),
+  challenge: (f, c) => wrap(webSessionMfa.challenge(f, c)),
   replace: (f, r, i) => wrap(webSessionMfa.replace(f, r, i)),
   remove: (f, i) => wrap(webSessionMfa.remove(f, i)),
 };

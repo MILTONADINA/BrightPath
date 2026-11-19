@@ -38,6 +38,14 @@ test('seed SQL builds the V1 shape: one school, three classes, 60 learners, guar
   assert.match(sql, /user_id IS NULL/);
 });
 
+test('the synthetic tenant has an active zero-cost subscription, so SubscriptionGuard admits its staff', () => {
+  const sql = seedSql();
+  // SubscriptionGuard reads tenant_subscription; tenants.subscription_status alone answers 402 to every request.
+  assert.match(sql, /INSERT INTO public\.plan_catalog [^;]*'synthetic-staging-zero-cost'[^;]*, 0, true\)/);
+  assert.match(sql, /INSERT INTO public\.tenant_subscription [^;]*'active', now\(\), now\(\) \+ interval '1 month'/);
+  assert.match(sql, /active zero-cost subscription=% want 1/);
+});
+
 test('one account per V1 role, using the labels the backend role gates read', () => {
   const sql = seedSql();
   for (const label of ['platform_admin', 'admin', 'teacher', 'finance', 'bursar']) {

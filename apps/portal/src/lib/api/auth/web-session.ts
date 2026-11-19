@@ -74,15 +74,21 @@ export interface MfaFactorSummary {
   verified: boolean;
 }
 
-/** Keeps only the three browser-safe fields of each listed factor. */
-function projectFactors(body: { factors?: unknown } | null | undefined): MfaFactorSummary[] {
-  const raw = body?.factors;
-  const list = Array.isArray(raw) ? (raw as Array<Record<string, unknown>>) : [];
-  return list.slice(0, 10).map((f) => ({
-    factor_id: String(f.factor_id),
-    friendly_name: typeof f.friendly_name === 'string' ? f.friendly_name : null,
-    verified: f.verified === true,
-  }));
+const FACTOR_REF = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * Projects the cookie-session factor list (GET /auth/web-session/mfa/factors:
+ * the caller's own ACTIVE factor references only, no name, secret or URI)
+ * into the sign-in step's shape. Anything that is not a UUID reference is
+ * dropped (INV-SEC-075).
+ */
+function projectFactors(body: unknown): MfaFactorSummary[] {
+  const list = Array.isArray(body) ? (body as Array<Record<string, unknown>>) : [];
+  return list
+    .map((f) => (f && typeof f.factor_ref === 'string' ? f.factor_ref : ''))
+    .filter((ref) => FACTOR_REF.test(ref))
+    .slice(0, 10)
+    .map((ref) => ({ factor_id: ref, friendly_name: null, verified: true }));
 }
 
 function mfa<T>(action: 'enroll' | 'challenge' | 'replace' | 'remove', body: Record<string, unknown>, intentId: string) {
@@ -97,14 +103,22 @@ function mfa<T>(action: 'enroll' | 'challenge' | 'replace' | 'remove', body: Rec
 
 export const webSessionMfa = {
   /** Read-only list of the caller's provider factors (GET, no CSRF needed). */
+  // Sign-in (INV-SEC-075): the cookie-session MFA routes, reachable before the
+  // second factor. /auth/mfa/* is the native bearer ceremony and is not
+  // admitted for the portal.
   factors: async (): Promise<MfaFactorSummary[]> =>
     projectFactors(
-      await webSessionRequest<{ factors?: unknown }>({ method: 'GET', path: '/auth/mfa/factors', csrf: null }),
+      await webSessionRequest<unknown>({ method: 'GET', path: '/auth/web-session/mfa/factors', csrf: null }),
     ),
   enroll: (friendlyName: string, intentId = newIntentId()) =>
     mfa<MfaEnrolment>('enroll', { factor_type: 'totp', friendly_name: friendlyName }, intentId),
-  challenge: (factorId: string, code: string, intentId = newIntentId()) =>
-    mfa<{ status: string }>('challenge', { factor_id: factorId, code }, intentId),
+  challenge: (factorId: string, code: string) =>
+    webSessionRequest<{ status: string }>({
+      method: 'POST',
+      path: '/auth/web-session/mfa/challenge',
+      body: { factor_ref: factorId, code },
+      csrf: currentCsrfToken(),
+    }),
   replace: (factorId: string, replacementFactorId: string, intentId = newIntentId()) =>
     mfa<{ status: string }>('replace', { factor_id: factorId, replacement_factor_id: replacementFactorId }, intentId),
   remove: (factorId: string, intentId = newIntentId()) =>

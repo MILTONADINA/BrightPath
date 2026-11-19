@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor, fireEvent, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ThemeProvider } from '@mui/material/styles';
@@ -48,10 +49,10 @@ function renderPage() {
 }
 
 async function pick() {
-  fireEvent.mouseDown(await screen.findByLabelText('Requisition'));
+  await userEvent.click(await screen.findByLabelText('Requisition'));
   fireEvent.click(await screen.findByRole('option', { name: /Mathematics teacher/ }));
   await waitFor(() => expect(screen.getByLabelText('Application')).not.toHaveAttribute('aria-disabled', 'true'));
-  fireEvent.mouseDown(screen.getByLabelText('Application'));
+  await userEvent.click(screen.getByLabelText('Application'));
   fireEvent.click(await screen.findByRole('option', { name: /Amina Otieno/ }));
 }
 
@@ -87,7 +88,7 @@ describe('US-32.4 ApplicantDecision', () => {
     renderPage();
     const dialog = await openDialog();
     fireEvent.click(within(dialog).getByRole('radio', { name: 'Decline' }));
-    fireEvent.mouseDown(within(dialog).getByLabelText('Criterion for reason 1'));
+    await userEvent.click(within(dialog).getByLabelText('Criterion for reason 1'));
     fireEvent.click(await screen.findByRole('option', { name: 'Subject knowledge' }));
     fireEvent.change(within(dialog).getByLabelText('Reason 1'), { target: { value: 'No subject degree' } });
     fireEvent.click(within(dialog).getByRole('checkbox'));
@@ -112,7 +113,7 @@ describe('US-32.4 ApplicantDecision', () => {
     renderPage();
     const dialog = await openDialog();
     fireEvent.click(within(dialog).getByRole('radio', { name: 'Proceed' }));
-    fireEvent.mouseDown(within(dialog).getByLabelText('Criterion for reason 1'));
+    await userEvent.click(within(dialog).getByLabelText('Criterion for reason 1'));
     fireEvent.click(await screen.findByRole('option', { name: 'Subject knowledge' }));
     fireEvent.change(within(dialog).getByLabelText('Reason 1'), { target: { value: 'Strong practice' } });
     fireEvent.click(within(dialog).getByRole('checkbox'));
@@ -184,7 +185,7 @@ describe('D4 journey anchors: ApplicantDecision', () => {
     expect(submit).toBeDisabled();
     // Link the reason to the published criterion; the conflict declaration is still required.
     fireEvent.click(within(dialog).getByRole('checkbox'));
-    fireEvent.mouseDown(within(dialog).getByLabelText('Criterion for reason 1'));
+    await userEvent.click(within(dialog).getByLabelText('Criterion for reason 1'));
     fireEvent.click(await screen.findByRole('option', { name: 'Subject knowledge' }));
     expect(submit).toBeDisabled();
     fireEvent.click(within(dialog).getByRole('checkbox'));

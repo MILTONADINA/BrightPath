@@ -15,7 +15,7 @@ import { AlumniConsentRecordView } from '@/pages/alumni/consent/AlumniConsentRec
 import { approvedExternalLink, plainTextFromServer } from '@/pages/alumni/consent/alumni-consent-view-model';
 import { ALUMNI_ID, renderWithQuery, routeGets, staffRecord } from './alumni-consent-test-utils';
 
-beforeEach(() => mocks.get.mockReset());
+beforeEach(() => { mocks.get.mockReset(); });
 
 // What escapeFreeText on the server emits for hostile input.
 const HOSTILE_ESCAPED =

@@ -120,8 +120,12 @@ export function CancelSubscriptionFlow({ standing, isOnline, onDenied, onConflic
         aria-describedby="saas-cancel-description"
         fullWidth
         maxWidth="sm"
+        // While the dialog is mounted, its modal traps the page and marks it
+        // aria-hidden; a conflict must hand control to the reload state at
+        // once, so it never stays mounted through an exit fade.
         slotProps={{
           transition: {
+            timeout: { enter: 195, exit: 0 },
             onExited: () => {
               const summary = document.getElementById('saas-cancellation-summary');
               (triggerRef.current ?? summary)?.focus();

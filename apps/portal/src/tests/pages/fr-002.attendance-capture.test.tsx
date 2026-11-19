@@ -2,22 +2,15 @@
 // or focus marks nothing; every enabled status plus "Not marked" is offered; the
 // commit carries intent, roster and policy versions; an unconfigured policy is
 // shown honestly with no fallback to the legacy save path.
+import { useState } from "react";
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, within } from "@testing-library/react";
 import { AttendanceTable } from "@/pages/MarkAttendanceTable";
 import {
   buildConfiguredCommit,
   draftFromRoster,
   submitConfiguredAttendance,
 } from "@/pages/attendance-configured-submit";
-
-vi.mock("@/components/ui/select", () => ({
-  Select: ({ children }: any) => <div>{children}</div>,
-  SelectContent: ({ children }: any) => <div>{children}</div>,
-  SelectItem: ({ children, value }: any) => <div data-option={value}>{children}</div>,
-  SelectTrigger: ({ children, ...props }: any) => <button {...props}>{children}</button>,
-  SelectValue: () => <span />,
-}));
 
 const roster = [
   { learner_id: "l1", status: "UNMARKED" as const },
@@ -27,7 +20,12 @@ const enrollments = [
   { student_id: "l1", students: { admission_number: "A1", profiles: { full_name: "Ama Mensah" } } },
   { student_id: "l2", students: { admission_number: "A2", profiles: { full_name: "Kofi Boateng" } } },
 ];
-const session = { id: "s1", roster_version: 3, policy_version_id: "p1" };
+const configured = {
+  session: { id: "s1", roster_version: 3, policy_version_id: "p1" },
+  roster,
+  enabledStatuses: ["unmarked", "present", "absent"] as const,
+};
+const { session } = configured;
 
 describe("FR-002 attendance capture (portal)", () => {
   it("starts every learner unmarked from the server roster", () => {
@@ -43,6 +41,7 @@ describe("FR-002 attendance capture (portal)", () => {
         attendance={draftFromRoster(roster)}
         onStatusChange={onStatusChange}
         onRemarksChange={vi.fn()}
+        enabledStatuses={configured.enabledStatuses}
       />,
     );
     fireEvent.scroll(container);
@@ -54,18 +53,43 @@ describe("FR-002 attendance capture (portal)", () => {
   });
 
   it("offers only enabled statuses plus the revert to Not marked, with accessible labels", () => {
-    const { container } = render(
+    render(
       <AttendanceTable
         enrollments={enrollments}
-        attendance={draftFromRoster(roster)}
+        attendance={draftFromRoster(configured.roster)}
         onStatusChange={vi.fn()}
         onRemarksChange={vi.fn()}
-        enabledStatuses={["present", "absent"]}
+        enabledStatuses={configured.enabledStatuses}
       />,
     );
-    const options = [...container.querySelectorAll("[data-option]")].map((n) => n.getAttribute("data-option"));
-    expect(new Set(options)).toEqual(new Set(["unmarked", "present", "absent"]));
-    expect(screen.getAllByLabelText("Attendance status for Ama Mensah").length).toBeGreaterThan(0);
+    const groups = screen.getAllByRole("group", { name: /Attendance for/ });
+    expect(groups).toHaveLength(2);
+    for (const group of groups) {
+      const options = within(group).getAllByRole("button");
+      expect(options.map((button) => button.getAttribute("data-attendance-status")))
+        .toEqual(["unmarked", "present", "absent"]);
+      expect(options[0]).toHaveAttribute("aria-pressed", "true");
+    }
+    expect(within(screen.getByRole("group", { name: "Attendance for Ama Mensah" }))
+      .getByRole("button", { name: "Not marked: Ama Mensah" })).toBeInTheDocument();
+  });
+
+  it("lets the teacher deliberately mark and revert a learner before commit", () => {
+    function Register() {
+      const [draft, setDraft] = useState(draftFromRoster(configured.roster));
+      return <AttendanceTable enrollments={enrollments} attendance={draft}
+        enabledStatuses={configured.enabledStatuses} onRemarksChange={vi.fn()}
+        onStatusChange={(id, status) => setDraft({ ...draft, [id]: { ...draft[id], status } })} />;
+    }
+    render(<Register />);
+    const present = screen.getByRole("button", { name: "Present: Ama Mensah" });
+    const unmarked = screen.getByRole("button", { name: "Not marked: Ama Mensah" });
+    fireEvent.click(present);
+    expect(present).toHaveAttribute("aria-pressed", "true");
+    expect(unmarked).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(unmarked);
+    expect(unmarked).toHaveAttribute("aria-pressed", "true");
+    expect(present).toHaveAttribute("aria-pressed", "false");
   });
 
   it("refuses an incomplete commit and carries intent, roster and policy versions when complete", () => {

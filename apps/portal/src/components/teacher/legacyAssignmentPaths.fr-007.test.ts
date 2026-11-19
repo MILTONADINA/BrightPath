@@ -24,6 +24,12 @@ import { journeyErrorCode } from '@/hooks/queries/useLmsAssignmentJourney';
 const A = '00000000-0000-4000-8000-00000000000a';
 const T = '00000000-0000-4000-8000-00000000000c';
 
+// Feature 65 FR-004: draft creation and authoritative submit are separate writes.
+const submittedView = {
+  attempt: { id: T, attempt_no: 1, state: 'submitted' },
+  version: { state: 'submitted' }, receipt: { received_at: '2026-11-02T10:00:00Z' }, lateness: null,
+};
+
 function lastPost() {
   const [url, body, config] = api.post.mock.calls[api.post.mock.calls.length - 1];
   return { url: String(url), body: body as Record<string, unknown>, headers: (config?.headers ?? {}) as Record<string, string> };
@@ -47,32 +53,43 @@ describe('FR-007 legacy assignment write paths are removed or denied in the port
   });
 
   it('FR-007 submits an attempt with opaque file ids only and no learner id or file_urls', async () => {
-    api.post.mockResolvedValue({ status: 201, data: { attemptId: T, attemptNo: 1, state: 'COMMITTED', submitted: true, lateness: 'ON_TIME' } });
+    api.post.mockResolvedValue({ status: 201, data: submittedView });
     const fileId = '00000000-0000-4000-8000-0000000000f1';
     const receipt = await submitAssignment(A, { text_content: 'My answer', fileIds: [fileId] });
     const { url, body, headers } = lastPost();
-    expect(url).toBe(`/assignments/${A}/attempts`);
-    expect(body).toEqual({ intent_id: expect.any(String), text: 'My answer', linkUrl: undefined, fileIds: [fileId] });
+    expect(url).toBe(`/lms/assignments/${A}/submit`);
+    expect(body).toEqual({ intent_id: expect.any(String), attempt_id: T, text: 'My answer', file_id: fileId });
+    const [draftUrl, draftBody, draftConfig] = api.post.mock.calls[0];
+    expect(draftUrl).toBe(`/lms/assignments/${A}/attempts`);
+    expect(draftBody).toEqual({ intent_id: expect.any(String), text: 'My answer', file_id: fileId });
+    expect(draftConfig.headers['Idempotency-Key']).toBe(draftBody.intent_id);
+    expect(draftBody.intent_id).not.toBe(body.intent_id);
     expect(headers['Idempotency-Key']).toBe(body.intent_id);
     expect(receipt).toMatchObject({ id: T, attemptNo: 1, submitted: true, replayed: false });
 
     const legacyInput = { submission_text: 'Again', file_urls: ['https://storage.example/x.pdf'] };
     await lmsSubmit(A, 'some-other-person', legacyInput);
     const second = lastPost();
-    expect(second.url).toBe(`/assignments/${A}/attempts`);
+    expect(second.url).toBe(`/lms/assignments/${A}/submit`);
     expect(JSON.stringify(second.body)).not.toContain('file_urls');
     expect(JSON.stringify(second.body)).not.toContain('some-other-person');
     expect(JSON.stringify(second.body)).not.toContain('student');
   });
 
   it('FR-007 a retry of the same submission reuses the same intent id', async () => {
+    api.post.mockResolvedValueOnce({ status: 201, data: submittedView });
     api.post.mockRejectedValueOnce({ code: 'ERR_NETWORK' });
-    api.post.mockResolvedValueOnce({ status: 200, data: { attemptId: T, attemptNo: 1, state: 'COMMITTED', submitted: true, lateness: null } });
+    api.post.mockResolvedValue({ status: 200, data: submittedView });
     await expect(submitAssignment(A, { text_content: 'Same' })).rejects.toBeTruthy();
     const firstIntent = lastPost().body.intent_id;
     const replay = await submitAssignment(A, { text_content: 'Same' });
     expect(lastPost().body.intent_id).toBe(firstIntent);
     expect(replay.replayed).toBe(true);
+    expect(replay.id).toBe(T);
+    expect(api.post.mock.calls.map(([url]) => url)).toEqual([
+      `/lms/assignments/${A}/attempts`, `/lms/assignments/${A}/submit`,
+      `/lms/assignments/${A}/attempts`, `/lms/assignments/${A}/submit`,
+    ]);
   });
 
   it('FR-007 refuses notes rather than dropping them silently', async () => {

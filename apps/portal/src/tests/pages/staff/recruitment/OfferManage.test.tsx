@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor, fireEvent, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ThemeProvider } from '@mui/material/styles';
@@ -41,10 +42,10 @@ function renderPage() {
 }
 
 async function pick() {
-  fireEvent.mouseDown(await screen.findByLabelText('Requisition'));
+  await userEvent.click(await screen.findByLabelText('Requisition'));
   fireEvent.click(await screen.findByRole('option', { name: /Mathematics teacher/ }));
   await waitFor(() => expect(screen.getByLabelText('Application')).not.toHaveAttribute('aria-disabled', 'true'));
-  fireEvent.mouseDown(screen.getByLabelText('Application'));
+  await userEvent.click(screen.getByLabelText('Application'));
   fireEvent.click(await screen.findByRole('option', { name: /Amina Otieno/ }));
 }
 

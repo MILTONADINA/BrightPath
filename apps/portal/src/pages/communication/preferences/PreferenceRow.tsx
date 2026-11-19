@@ -86,7 +86,7 @@ export function PreferenceRow({ purpose, channel, current, switchable, enabled, 
               checked={!optedOut}
               disabled={!enabled}
               onChange={(_, checked) => onChange(checked ? 'opted_in' : 'opted_out')}
-              inputProps={{ 'aria-label': `${purposeLabel} by ${channelLabel}` }}
+              slotProps={{ input: { 'aria-label': `${purposeLabel} by ${channelLabel}` } }}
               sx={{ ...TOUCH_TARGET }}
             />
           }

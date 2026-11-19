@@ -110,7 +110,7 @@ export function AllocateFundPanel({ organizationId, settlement, funds, onAllocat
         disabled={locked}
         required
         helperText={fund ? `Purpose: ${fund.purposeLabel}` : 'Only approved restricted funds are listed.'}
-        SelectProps={{ MenuProps: { disablePortal: true } }}
+        slotProps={{ select: { MenuProps: { disablePortal: false } } }}
       >
         {funds.map((option) => (
           <MenuItem key={option.id} value={option.id} disabled={option.currency !== settlement.currency} sx={TOUCH_TARGET_SX}>

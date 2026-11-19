@@ -27,40 +27,6 @@ vi.mock('@/hooks/useTenantConfig', () => ({
   useTenantConfig: () => ({ locale: { timezone: tz.value }, isLoading: false }),
 }));
 
-vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, ...props }: any) => <div data-testid="button" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/input', () => ({
-  Input: ({ children, ...props }: any) => <div data-testid="input" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/label', () => ({
-  Label: ({ children, ...props }: any) => <div data-testid="label" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/textarea', () => ({
-  Textarea: ({ children, ...props }: any) => <div data-testid="textarea" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/select', () => ({
-  Select: ({ children }: any) => <div data-testid="select">{children}</div>,
-  SelectContent: ({ children }: any) => <div>{children}</div>,
-  SelectItem: ({ children, value }: any) => <div data-testid="select-item" data-value={value}>{children}</div>,
-  SelectTrigger: ({ children }: any) => <div>{children}</div>,
-  SelectValue: ({ placeholder }: any) => <div>{placeholder}</div>,
-}));
-
-const useAlumniMock = vi.fn((..._args: unknown[]) => ({
-  data: [
-    { id: 'al-1', graduation_year: 2018, students: { first_name: 'Ada', last_name: 'Lovelace' } },
-    { id: 'al-2', graduation_year: undefined, students: null },
-  ],
-}));
-vi.mock('@/hooks/queries/useDocumentsAlumni', () => ({
-  useAlumni: (...args: any[]) => useAlumniMock(...args),
-}));
-
 import { CreateAlumniEventDialog } from '@/pages/alumni/AlumniDialogs';
 import * as AlumniDialogsModule from '@/pages/alumni/AlumniDialogs';
 import { AlumniConsentRecordDialog } from '@/pages/alumni/consent/AlumniConsentRecordDialog';
@@ -285,7 +251,7 @@ function expectProfileNotExposed(dialog: HTMLElement) {
 }
 
 describe('BPB-ALUMNI-PROFILE-CONSENT', () => {
-  beforeEach(() => consentMocks.get.mockReset());
+  beforeEach(() => { consentMocks.get.mockReset(); });
 
   it('journey BP-BLUEPRINT-0691-AC-001 a publish dialog starts private and shows withdrawn and stale states without exposing the profile', async () => {
     // New record: private, not discoverable, every purpose not granted.

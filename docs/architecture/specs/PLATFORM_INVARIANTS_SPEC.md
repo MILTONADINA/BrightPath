@@ -7151,6 +7151,31 @@ unusable factor removed; each mutation-proved), run by the canonical backend
 receipt. The local staging login proof (the self-host BFF login test) additionally
 enrols, activates and verifies TOTP for every staff account the MFA policy covers;
 it is an executed, recorded act, not a gate.
+
+### INV-SEC-074 — A BFF portal build MUST start without any identity-provider configuration
+
+**Applies to:** the portal's startup environment validation (`apps/portal/src/lib/env/schema.ts`,
+`validate.ts`, `validate-authenticated.ts`) and any later startup check of the web surfaces.
+
+**Normative:** The portal is BFF-only in every build (ADR-005 rollout step 6; feature 42 FR-001):
+the browser holds an opaque HttpOnly session and never a provider session or provider client.
+Startup validation therefore MUST NOT require any identity-provider setting (Supabase URL,
+publishable or anon key, project id). A provider setting that is present may still be checked for
+format, but its absence MUST NOT stop the application from rendering.
+
+**Falsified by:** a production portal build made without any `VITE_SUPABASE_*` value that fails to
+render its sign-in page, or that answers "Environment validation failed", while
+`apps/portal/src/tests/lib/env.test.ts` passes.
+
+**Why:** 2026-11-19, local staging: the portal built from dev (123afca9ea) in BFF mode with only
+the same-origin API base rendered "BrightPath could not load" (`Environment validation failed`),
+because the env schema still required the three Supabase values of the removed direct-provider
+mode. No browser journey could start. With the values optional, the same build renders the
+sign-in form on staging.
+
+**Enforced by:** `apps/portal/src/tests/lib/env.test.ts` ("accepts a production BFF env with no
+Supabase configuration"; mutation-proved against the previous schema), run by the portal unit
+suite.
 ### INV-SEC-016 — Production dependency license policy MUST fail closed
 
 **Applies to:** every JavaScript production workspace and its installed

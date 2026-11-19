@@ -78,6 +78,21 @@ VALUES (pg_temp.bp_uuid(1, 1), 'synthetic-demo-school', 'Synthetic Demo School',
         'active', 'KE', 'KES', 'Africa/Nairobi', true)
 ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, status = 'active', is_active = true, updated_at = now();
 
+-- Access: SubscriptionGuard reads tenant_subscription, not tenants.subscription_status. Without a row every
+-- tenant request answers 402 SUBSCRIPTION.INACTIVE. The plan is synthetic and zero-cost (real plans and prices
+-- are an owner decision); the subscription follows the provisioning rule in owner-network.service.ts: a
+-- zero-cost plan starts 'active' with a one-month period. A rerun renews the period.
+INSERT INTO public.plan_catalog (id, name, display_name, monthly_price_cents, is_active)
+VALUES (pg_temp.bp_uuid(17, 1), 'synthetic-staging-zero-cost', 'Synthetic staging plan (zero cost)', 0, true)
+ON CONFLICT (name) DO UPDATE SET monthly_price_cents = 0, is_active = true, updated_at = now();
+
+INSERT INTO public.tenant_subscription (id, tenant_id, plan_id, status, current_period_start, current_period_end)
+SELECT pg_temp.bp_uuid(17, 2), pg_temp.bp_uuid(1, 1), p.id, 'active', now(), now() + interval '1 month'
+FROM public.plan_catalog p WHERE p.name = 'synthetic-staging-zero-cost'
+ON CONFLICT (tenant_id) DO UPDATE SET plan_id = EXCLUDED.plan_id, status = 'active',
+  current_period_start = EXCLUDED.current_period_start, current_period_end = EXCLUDED.current_period_end,
+  updated_at = now();
+
 INSERT INTO public.organizations (id, tenant_id, name, type, code, is_active)
 VALUES (pg_temp.bp_uuid(2, 1), pg_temp.bp_uuid(1, 1), 'Synthetic Day School', 'school', 'SYN-DS-001', true)
 ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, is_active = true, updated_at = now();
@@ -254,6 +269,9 @@ BEGIN
   IF got <> 1 THEN RAISE EXCEPTION 'seed check: tenant % not active (%)', t, got; END IF;
   SELECT count(*) INTO got FROM public.schools WHERE tenant_id = t;
   IF got <> 1 THEN RAISE EXCEPTION 'seed check: schools=% want 1', got; END IF;
+  SELECT count(*) INTO got FROM public.tenant_subscription ts JOIN public.plan_catalog p ON p.id = ts.plan_id
+   WHERE ts.tenant_id = t AND ts.status = 'active' AND p.monthly_price_cents = 0 AND ts.current_period_end > now();
+  IF got <> 1 THEN RAISE EXCEPTION 'seed check: active zero-cost subscription=% want 1', got; END IF;
   SELECT count(*) INTO got FROM public.academic_years WHERE tenant_id = t;
   IF got <> 1 THEN RAISE EXCEPTION 'seed check: academic_years=% want 1', got; END IF;
   SELECT count(*) INTO got FROM public.classes WHERE tenant_id = t;

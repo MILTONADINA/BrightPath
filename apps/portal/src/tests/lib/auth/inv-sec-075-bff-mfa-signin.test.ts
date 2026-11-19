@@ -69,3 +69,15 @@ describe('INV-SEC-075 portal two-step sign-in transport', () => {
     expect(calls.some((c) => c.path.startsWith('/auth/mfa/'))).toBe(false);
   });
 });
+
+describe('INV-SEC-075 sign-in step transport (bffMfaTransport)', () => {
+  it('sends the challenge to the cookie-session route with factor_ref and no intent_id', async () => {
+    const { bffMfaTransport } = await import('@/components/auth-ceremonies/mfa/mfa-transport');
+    await webSessionLogin('admin@school.example', 'pw');
+    await bffMfaTransport.challenge(REF_A, '123456', 'intent:abcdefgh');
+    const call = calls.at(-1) as Call;
+    expect(call.path).toBe('/auth/web-session/mfa/challenge');
+    expect(JSON.parse(String(call.init.body))).toEqual({ factor_ref: REF_A, code: '123456' });
+    expect((call.init.headers as Record<string, string>)['X-BP-CSRF']).toBe(CSRF);
+  });
+});

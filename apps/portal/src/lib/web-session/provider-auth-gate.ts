@@ -1,20 +1,15 @@
 /**
- * Feature 42 FR-002 (BP-BLUEPRINT-0112-001): one deny-by-default gate for the
- * remaining transitional browser provider-Auth call sites (reauth, passkey
- * exchange, signup/invitation helpers, the legacy auth services and the
- * legacy Bearer token getter of `backendApi`).
- *
- * Provider Auth may run only in the non-production `legacy` mode. In `bff`
- * mode the ceremony belongs to NestJS (lib/web-session); in `unavailable`
- * mode the portal shows the explicit auth-unavailable state. This module
- * imports no Supabase client.
+ * Deny browser provider Auth at retained compatibility entry points.
+ * ADR-005 rollout step 6 removed legacy browser provider sessions. In `bff`
+ * mode NestJS owns ceremonies; `unavailable` renders auth-unavailable.
+ * This module imports no Supabase client.
  */
 import { getPortalSessionMode, type PortalSessionMode } from "./session-mode";
 
 export const PROVIDER_AUTH_DISABLED_MESSAGE =
   "This sign-in step is not available for this portal right now.";
 
-/** Thrown by a gated call site outside the legacy mode. */
+/** Thrown whenever a retained provider-Auth entry point is called. */
 export class ProviderAuthDisabledError extends Error {
   readonly mode: PortalSessionMode;
 
@@ -25,13 +20,12 @@ export class ProviderAuthDisabledError extends Error {
   }
 }
 
-/** True only in the non-production legacy mode. */
+/** Legacy browser provider Auth is disabled in every mode. */
 export function isLegacyProviderAuthAllowed(): boolean {
-  return getPortalSessionMode() === "legacy";
+  return false;
 }
 
-/** Throws before any provider call unless the legacy mode is active. */
+/** Always throws before any provider call. */
 export function assertLegacyProviderAuth(): void {
-  const mode = getPortalSessionMode();
-  if (mode !== "legacy") throw new ProviderAuthDisabledError(mode);
+  throw new ProviderAuthDisabledError(getPortalSessionMode());
 }

@@ -25,7 +25,7 @@ cleanup() { find "$WORK" -depth -delete; }
 trap cleanup EXIT
 
 BINDING_TESTS="test_b1_access_log_drops_query test_b1_runtime_log_has_no_token test_b1_runtime_headers_have_no_token test_b2_filled_templates_ignored test_b3_postgrest_not_public test_b4_offsite_targets_enforced test_b5_images_pinned"
-HARDENING_TESTS="test_l1_failed_encryption_publishes_nothing test_l1_success_publishes_verified_archive test_l2_signup_disabled_by_default test_l3_db_isolated_from_edge test_l4_secrets_not_on_argv test_drill_removal_failure_surfaces test_restore_skips_image_extensions_schema test_cleanup_rmdir_guarded test_caddy_postgrest_comment_matches_gap test_static_shell test_gotrue_issuer_matches_backend test_storage_bytes_round_trip test_snapshot_failure_publishes_nothing test_manifest_matches_dump_snapshot test_crontab_example_contract test_synthetic_seed_contract test_envoy_query_apikey_linear test_nightly_keeps_newest_seven test_nightly_failure_is_loud_and_prunes_nothing test_nightly_rejects_bad_keep test_nightly_retention_outlives_age_prune test_nightly_crontab_example test_backup_drill_round_trip test_backup_drill_detects_row_mismatch test_sec_f22_mac_matches_reference test_sec_f22_tampered_archive_refused test_sec_f22_missing_or_renamed_mac_refused test_sec_f22_restore_refuses_before_database test_dec_settings_staging_gotrue_limiter"
+HARDENING_TESTS="test_l1_failed_encryption_publishes_nothing test_l1_success_publishes_verified_archive test_l2_signup_disabled_by_default test_l3_db_isolated_from_edge test_l4_secrets_not_on_argv test_drill_removal_failure_surfaces test_restore_skips_image_extensions_schema test_cleanup_rmdir_guarded test_caddy_postgrest_comment_matches_gap test_static_shell test_gotrue_issuer_matches_backend test_storage_bytes_round_trip test_snapshot_failure_publishes_nothing test_manifest_matches_dump_snapshot test_crontab_example_contract test_synthetic_seed_contract test_envoy_query_apikey_linear test_nightly_keeps_newest_seven test_nightly_failure_is_loud_and_prunes_nothing test_nightly_rejects_bad_keep test_nightly_retention_outlives_age_prune test_nightly_crontab_example test_backup_drill_round_trip test_backup_drill_detects_row_mismatch test_sec_f22_mac_matches_reference test_sec_f22_tampered_archive_refused test_sec_f22_missing_or_renamed_mac_refused test_sec_f22_restore_refuses_before_database test_dec_settings_staging_gotrue_limiter test_backend_required_env_provisioned"
 PORTAL_TESTS="test_portal_dist_mount_read_only test_portal_index_no_cache test_portal_spa_fallback test_portal_api_routes_to_backend test_portal_headers_present test_portal_hashed_assets_immutable test_portal_csp_same_origin_only test_sec_f12_gotrue_rate_limit_keyed test_sec_f12_auth_requires_client_ip"
 
 # ---- helpers -------------------------------------------------------------
@@ -362,6 +362,36 @@ for key, role in (("ANON_KEY", "anon"), ("SERVICE_ROLE_KEY", "service_role")):
     want = base64.urlsafe_b64encode(hmac.new(secret, f"{h}.{p}".encode(), hashlib.sha256).digest()).rstrip(b"=").decode()
     assert want == s, f"{key}: signature does not verify"
     assert json.loads(base64.urlsafe_b64decode(pad(p)))["role"] == role, f"{key}: wrong role"
+PY
+}
+
+test_backend_required_env_provisioned() {
+  # Every env var the backend's startup schema marks required() must reach the backend container,
+  # and every one of them that is a secret must be filled by generate-secrets.sh (no CHANGE_ME left).
+  mkdir -p "$WORK/reqenv"
+  cp "$SELFHOST_DIR/generate-secrets.sh" "$SELFHOST_DIR/.env.example" "$WORK/reqenv/"
+  bash "$WORK/reqenv/generate-secrets.sh" "$WORK/reqenv/.env" > "$WORK/reqenv.out" 2>&1
+  docker compose -f "$SELFHOST_DIR/docker-compose.yml" --env-file "$WORK/reqenv/.env" config --format json \
+    > "$WORK/compose-reqenv.json" 2>/dev/null
+  python3 - "$REPO_ROOT/backend/src/app-env-validation.ts" "$WORK/compose-reqenv.json" "$WORK/reqenv/.env" <<'PY'
+import json, re, sys
+required = re.findall(r"^\s+([A-Z][A-Z0-9_]*): Joi[^\n]*\.required\(\)", open(sys.argv[1]).read(), re.M)
+assert required, "no required() keys parsed from app-env-validation.ts"
+env = json.load(open(sys.argv[2]))["services"]["backend"]["environment"]
+missing = [k for k in required if not env.get(k)]
+assert not missing, ("backend env missing or empty for required keys", missing)
+gen = dict(l.rstrip("\n").split("=", 1) for l in open(sys.argv[3]) if "=" in l and not l.startswith("#"))
+for k in required:
+    if k in gen:
+        assert gen[k] and gen[k] != "CHANGE_ME", (k, "not generated")
+# Fail-closed operator keys without a Joi required(): the auth budget hash key must be generated
+# (>= 32 bytes, base64url) and reach the backend, or every sign-in is throttled.
+import base64
+hk = gen.get("AUTH_CEREMONY_HASH_KEY", "")
+assert re.fullmatch(r"[A-Za-z0-9_-]+", hk), "AUTH_CEREMONY_HASH_KEY not generated as base64url"
+assert len(base64.urlsafe_b64decode(hk + "=" * (-len(hk) % 4))) >= 32, "AUTH_CEREMONY_HASH_KEY too short"
+for k in ("AUTH_CEREMONY_HASH_KEY", "AUTH_PASSWORD_LOGIN_IDENTIFIER_LIMIT", "AUTH_LOGIN_IDENTIFIER_LIMIT"):
+    assert env.get(k), (k, "not passed to the backend")
 PY
 }
 

@@ -1,50 +1,48 @@
 /**
  * Feature 42 FR-001 / FR-010 / Screen Requirements "MFA": the public
- * /auth/mfa page. In BFF mode it mounts MfaCeremonyPanel, which runs TOTP
- * enrolment (two factors on two devices or apps at first sign-in for the MFA
- * population) and verification through the NestJS ceremony bound to the
- * exact current session and principal. No SMS or email fallback; the
- * operator-assisted reset path is text only.
+ * /auth/mfa page, reached when any request answers MFA_REQUIRED (a full
+ * reload). It mounts the sign-in two-step step, which lists the session's own
+ * active factor references through the cookie-session route:
+ * - with an active factor, it asks for a code from that authenticator;
+ * - with none, it runs TOTP enrolment through MfaCeremonyPanel.
+ * Both run only through the NestJS cookie-session ceremonies (INV-SEC-075).
+ * No SMS or email fallback; the operator-assisted reset path is text only.
  *
- * Legacy and unavailable modes render nothing: provider MFA is never called
- * from this page.
+ * Until 2026-11-19 this page always started enrolment with no known factor,
+ * so a returning admin whose session was redirected here could never answer
+ * a challenge (enrolment of a second factor rightly requires elevation).
  *
- * OPEN QUESTION (FR-001, s42): the API table lists no operation that returns
- * the principal's active factor references or a challenge for an already
- * enrolled factor outside elevation, so the page starts with no known factor
- * (enrolment). A principal whose factors already exist gets the generic
- * elevation/operator-reset path, never a weaker challenge.
+ * Legacy and unavailable modes render nothing.
  */
 import { useNavigate } from "react-router-dom";
-import { CeremonyShell } from "@/components/web-session/CeremonyShell";
-import { MfaCeremonyPanel } from "@/components/web-session/MfaCeremonyPanel";
-import type { StepUpFactor } from "@/components/web-session/StepUpDialog";
+import Box from "@mui/material/Box";
+import Paper from "@mui/material/Paper";
+import { SignInMfaStep } from "@/components/auth-ceremonies/mfa/SignInMfaStep";
+import { webSessionLogout } from "@/lib/api/auth/web-session";
 import { clearMfaRequired } from "@/lib/web-session/mfa-requirement";
 import { isBffSessionMode } from "@/lib/web-session/session-mode";
-
-const NO_FACTORS: readonly StepUpFactor[] = [];
 
 export default function MfaCeremonyPage() {
   const navigate = useNavigate();
   if (!isBffSessionMode()) return null;
   return (
-    <CeremonyShell
-      title="Set up two-step sign-in"
-      subtitle="Your account needs an authenticator app code at sign-in."
-    >
-      <MfaCeremonyPanel
-        mode="enroll"
-        activeFactors={NO_FACTORS}
-        onDone={() => {
-          clearMfaRequired();
-          // A full reload re-reads the live principal through the BFF.
-          window.location.assign("/auth");
-        }}
-        onSignIn={() => {
-          clearMfaRequired();
-          void navigate("/auth", { replace: true });
-        }}
-      />
-    </CeremonyShell>
+    // The same card as the sign-in page's two-step step: the step carries the one heading.
+    <Box sx={{ display: "flex", minHeight: "100vh", alignItems: "center", justifyContent: "center", p: { xs: 2, sm: 3 } }}>
+      <Paper elevation={3} sx={{ width: "100%", maxWidth: 480, p: { xs: 3, sm: 4 }, borderRadius: 3 }}>
+        <SignInMfaStep
+          onElevated={() => {
+            clearMfaRequired();
+            // A full reload re-reads the live principal; /auth forwards to the role home.
+            window.location.assign("/auth");
+          }}
+          onCancel={() => {
+            clearMfaRequired();
+            void webSessionLogout()
+              .catch(() => undefined)
+              .finally(() => { void navigate("/auth", { replace: true }); });
+          }}
+        />
+      </Paper>
+    </Box>
   );
 }

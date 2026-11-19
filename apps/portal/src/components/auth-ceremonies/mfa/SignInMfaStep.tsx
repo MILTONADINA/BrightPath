@@ -40,7 +40,8 @@ import { MfaLostDevicePanel, MfaOnlineNotice } from './MfaNotices';
 import { MFA_MESSAGES } from './mfa-messages';
 import { mapMfaError, offlineError } from './mfa-error-map';
 import { bffMfaTransport, MfaTransportError, type MfaTransport } from './mfa-transport';
-import { ProviderMfaCeremony } from './ProviderMfaCeremony';
+import { MfaCeremonyPanel } from '@/components/web-session/MfaCeremonyPanel';
+import type { StepUpFactor } from '@/components/web-session/StepUpDialog';
 import { useMfaOnline } from './useMfaOnline';
 
 /** Sign-in-step copy not yet in mfa-messages.ts (integrator: move it there for locales). */
@@ -66,6 +67,8 @@ export interface SignInMfaStepProps {
 }
 
 type Phase = 'loading' | 'ready' | 'enrol' | 'load-error';
+
+const NO_FACTORS: readonly StepUpFactor[] = [];
 
 const SESSION_GONE = new Set(['AUTH.SESSION.EXPIRED', 'UNAUTHORIZED']);
 
@@ -187,7 +190,8 @@ export function SignInMfaStep({
       {phase === 'enrol' && (
         <>
           <Typography>{SIGN_IN_MFA_COPY.noFactor}</Typography>
-          <ProviderMfaCeremony embedded onComplete={() => void confirmElevation()} onSignInAgain={onCancel} />
+          {/* INV-SEC-075: the cookie-session enrolment, never the native /auth/mfa/* ceremony. */}
+          <MfaCeremonyPanel mode="enroll" activeFactors={NO_FACTORS} onDone={() => void confirmElevation()} onSignIn={onCancel} />
           {error && (
             <Alert severity="warning" role="alert">
               {error}

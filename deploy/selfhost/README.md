@@ -201,7 +201,7 @@ release guard lets serve product routes; P2 / ADR-007 lifts it), adds Meilisearc
   F="-f docker-compose.yml -f docker-compose.staging.yml"
   docker compose $F up -d db auth rest storage api-gw && ./migrate.sh && ./seed.sh
   docker compose $F up -d --build backend meilisearch caddy
-  node --test --test-concurrency=1 tests/bff-login.test.mjs
+  node --test --test-concurrency=1 staging-proofs/bff-login.test.mjs
   docker compose $F down                # tear down; keeps volumes/db/data (git-ignored)
 
 The test signs in each seeded account through the BFF, reads /api/v1/auth/roles with the session cookie only, checks the

@@ -13685,14 +13685,16 @@ and fails when fewer than two test files are found.
 **Normative:** A backup archive MUST carry everything a restore into a freshly
 initialised database needs, including the cluster roles that its grants, default
 privileges and policies name. `pg_dump` saves one database and never roles, so the
-archive MUST also carry the role definitions, without passwords. A restore MUST create
-only the roles the target lacks, MUST NOT alter an existing role, and MUST refuse a
-role name that is not a plain identifier. A restore that reports any error MUST fail;
+archive MUST also carry the role definitions and memberships, without passwords. A
+restore MUST create only the roles the target lacks, MUST replay memberships only into
+roles it created, MUST NOT alter an existing role, and MUST refuse a role or member name
+that is not a plain identifier, or attributes outside plain attribute syntax. A restore that reports any error MUST fail;
 it MUST NOT be counted as a drill pass.
 
 **Falsified by:** a restore drill against a database built by the current migrations
-that fails because the target lacks a role a migration created; or a restore that
-changes the attributes of a role that already exists.
+that fails because the target lacks a role a migration created; a restored custom role
+that lacks a membership it held at backup; or a restore that changes the attributes or
+memberships of a role that already exists.
 
 **Why:** 2026-11-19 restore drill on local staging rebuilt to dev's full schema (1,443
 tables): `pg_restore` failed with `role "bp_release_evidence_writer" does not exist`

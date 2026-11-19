@@ -25,7 +25,7 @@ cleanup() { find "$WORK" -depth -delete; }
 trap cleanup EXIT
 
 BINDING_TESTS="test_b1_access_log_drops_query test_b1_runtime_log_has_no_token test_b1_runtime_headers_have_no_token test_b2_filled_templates_ignored test_b3_postgrest_not_public test_b4_offsite_targets_enforced test_b5_images_pinned"
-HARDENING_TESTS="test_l1_failed_encryption_publishes_nothing test_l1_success_publishes_verified_archive test_l2_signup_disabled_by_default test_l3_db_isolated_from_edge test_l4_secrets_not_on_argv test_drill_removal_failure_surfaces test_restore_skips_image_extensions_schema test_cleanup_rmdir_guarded test_caddy_postgrest_comment_matches_gap test_static_shell test_gotrue_issuer_matches_backend test_storage_bytes_round_trip test_snapshot_failure_publishes_nothing test_manifest_matches_dump_snapshot test_crontab_example_contract test_synthetic_seed_contract test_envoy_query_apikey_linear test_nightly_keeps_newest_seven test_nightly_failure_is_loud_and_prunes_nothing test_nightly_rejects_bad_keep test_nightly_retention_outlives_age_prune test_nightly_crontab_example test_backup_drill_round_trip test_backup_drill_detects_row_mismatch test_sec_f22_mac_matches_reference test_sec_f22_tampered_archive_refused test_sec_f22_missing_or_renamed_mac_refused test_sec_f22_restore_refuses_before_database test_dec_settings_staging_gotrue_limiter test_backend_required_env_provisioned test_data013_restore_creates_only_missing_roles test_data013_restore_refuses_odd_role_name"
+HARDENING_TESTS="test_l1_failed_encryption_publishes_nothing test_l1_success_publishes_verified_archive test_l2_signup_disabled_by_default test_l3_db_isolated_from_edge test_l4_secrets_not_on_argv test_drill_removal_failure_surfaces test_restore_skips_image_extensions_schema test_cleanup_rmdir_guarded test_caddy_postgrest_comment_matches_gap test_static_shell test_gotrue_issuer_matches_backend test_storage_bytes_round_trip test_snapshot_failure_publishes_nothing test_manifest_matches_dump_snapshot test_crontab_example_contract test_synthetic_seed_contract test_envoy_query_apikey_linear test_nightly_keeps_newest_seven test_nightly_failure_is_loud_and_prunes_nothing test_nightly_rejects_bad_keep test_nightly_retention_outlives_age_prune test_nightly_crontab_example test_backup_drill_round_trip test_backup_drill_detects_row_mismatch test_sec_f22_mac_matches_reference test_sec_f22_tampered_archive_refused test_sec_f22_missing_or_renamed_mac_refused test_sec_f22_restore_refuses_before_database test_dec_settings_staging_gotrue_limiter test_backend_required_env_provisioned test_data013_restore_creates_only_missing_roles test_data013_restore_refuses_odd_role_name test_data013_restore_refuses_odd_attributes"
 PORTAL_TESTS="test_portal_dist_mount_read_only test_portal_index_no_cache test_portal_spa_fallback test_portal_api_routes_to_backend test_portal_headers_present test_portal_hashed_assets_immutable test_portal_csp_same_origin_only test_sec_f12_gotrue_rate_limit_keyed test_sec_f12_auth_requires_client_ip"
 
 # ---- helpers -------------------------------------------------------------
@@ -310,15 +310,29 @@ test_data013_restore_creates_only_missing_roles() {
   roles_stub "$WORK/roles-bin"
   printf '%s\n' 'CREATE ROLE bp_writer;' 'ALTER ROLE bp_writer WITH NOLOGIN NOINHERIT NOBYPASSRLS;' \
     'CREATE ROLE pg_custom;' 'CREATE ROLE bare_role;' \
-    'ALTER ROLE bp_writer SET search_path TO public;' > "$WORK/roles.sql"
+    'ALTER ROLE bp_writer SET search_path TO public;' \
+    'GRANT bp_writer TO authenticated WITH INHERIT TRUE GRANTED BY supabase_admin;' \
+    'GRANT pg_monitor TO postgres WITH ADMIN OPTION, INHERIT TRUE GRANTED BY supabase_admin;' > "$WORK/roles.sql"
   roles_restore "$WORK/roles.sql" "$sql" || { cat "$WORK/roles.out" >&2; return 1; }
-  grep -q "WHERE rolname = 'bp_writer') THEN CREATE ROLE bp_writer; ALTER ROLE bp_writer WITH NOLOGIN NOINHERIT NOBYPASSRLS; END IF" "$sql" \
+  grep -q "WHERE rolname = 'bp_writer') THEN CREATE ROLE bp_writer; ALTER ROLE bp_writer WITH NOLOGIN NOINHERIT NOBYPASSRLS; INSERT INTO bp_created_roles VALUES ('bp_writer'); END IF" "$sql" \
     || { echo "bp_writer not created with its attributes: $(cat "$sql")" >&2; return 1; }
-  grep -q "WHERE rolname = 'bare_role') THEN CREATE ROLE bare_role; ALTER ROLE bare_role WITH NOLOGIN; END IF" "$sql" \
+  grep -q "WHERE rolname = 'bare_role') THEN CREATE ROLE bare_role; ALTER ROLE bare_role WITH NOLOGIN; INSERT INTO bp_created_roles VALUES ('bare_role'); END IF" "$sql" \
     || { echo "bare_role not created NOLOGIN" >&2; return 1; }
   if grep -q pg_custom "$sql"; then echo "pg_* role was recreated" >&2; return 1; fi
   if grep -qi 'search_path\|PASSWORD' "$sql"; then echo "role settings or a password leaked into restore" >&2; return 1; fi
   [ "$(grep -c 'IF NOT EXISTS' "$sql")" = 2 ] || { echo "every CREATE ROLE must be guarded" >&2; return 1; }
+  # A membership is replayed only into a role this restore created, keeps its options, drops GRANTED BY.
+  grep -q "IF EXISTS (SELECT 1 FROM bp_created_roles WHERE r = 'bp_writer') AND EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN GRANT bp_writer TO authenticated WITH INHERIT TRUE; END IF" "$sql" \
+    || { echo "membership into a created role was not replayed: $(cat "$sql")" >&2; return 1; }
+  if grep -q 'pg_monitor\|GRANTED BY' "$sql"; then echo "pg_* membership or GRANTED BY reached restore" >&2; return 1; fi
+}
+
+test_data013_restore_refuses_odd_attributes() {
+  local sql="$WORK/roles-attr-applied.sql"
+  roles_stub "$WORK/roles-bin"
+  printf '%s\n' 'CREATE ROLE bp_writer;' "ALTER ROLE bp_writer WITH NOLOGIN \$bp\$ END \$bp\$;" > "$WORK/roles-attr.sql"
+  if roles_restore "$WORK/roles-attr.sql" "$sql"; then echo "odd attributes were accepted" >&2; return 1; fi
+  [ ! -e "$sql" ] || { echo "SQL reached psql for odd attributes" >&2; return 1; }
 }
 
 test_data013_restore_refuses_odd_role_name() {

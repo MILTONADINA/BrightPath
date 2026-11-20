@@ -11,9 +11,12 @@ describe('canonical grant mutation step-up wiring', () => {
     const handler = prototype[name];
     return (
       typeof handler === 'function' &&
-      [RequestMethod.POST, RequestMethod.PUT, RequestMethod.PATCH, RequestMethod.DELETE].includes(
-        Reflect.getMetadata(METHOD_METADATA, handler),
-      )
+      [
+        RequestMethod.POST,
+        RequestMethod.PUT,
+        RequestMethod.PATCH,
+        RequestMethod.DELETE,
+      ].includes(Reflect.getMetadata(METHOD_METADATA, handler))
     );
   });
   it('covers all four mutation routes', () =>

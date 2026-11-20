@@ -4,11 +4,17 @@ import { OffsetPaginationQueryDto } from '../../../common/dto/pagination.dto';
 import { GrantPrincipalDto, RoleGrantListMetaDto } from './role-grant-list.dto';
 
 export class RoleGrantCandidatesQueryDto extends OffsetPaginationQueryDto {
-  @ApiProperty({ format: 'uuid', description: 'Exact school whose grant authority is checked' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Exact school whose grant authority is checked',
+  })
   @IsUUID()
   schoolId!: string;
 
-  @ApiPropertyOptional({ maxLength: 100, description: 'Literal display-name search' })
+  @ApiPropertyOptional({
+    maxLength: 100,
+    description: 'Literal display-name search',
+  })
   @IsOptional()
   @IsString()
   @MaxLength(100)

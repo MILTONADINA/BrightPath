@@ -35,7 +35,10 @@ export async function listRoleGrants(
           })
         ).length > 0;
       const schoolAuthority = schoolGrantAuthority(
-        actor, Prisma.sql`g.tenant_id`, Prisma.sql`g.organization_id`, now,
+        actor,
+        Prisma.sql`g.tenant_id`,
+        Prisma.sql`g.organization_id`,
+        now,
       );
       const active = Prisma.sql`r.id IS NULL AND g.status = 'ACTIVE' AND g.effective_from <= ${now}
     AND (g.effective_to IS NULL OR g.effective_to > ${now})`;

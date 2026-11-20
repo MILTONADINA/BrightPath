@@ -132,12 +132,23 @@ describe('role grant list scoped relational query', () => {
     );
   });
   it('includes the exact tenantless platform grantor provenance, without exposing unrelated profiles', async () => {
-    db.prepare('INSERT INTO public.profiles VALUES (?,NULL,?)').run(uuid('platform'), 'Platform Grantor');
-    db.prepare('INSERT INTO public.profiles VALUES (?,NULL,?)').run(uuid('unrelated'), 'Unrelated Operator');
-    db.prepare('UPDATE public.access_grants SET granted_by = ? WHERE id = ?').run(uuid('platform'), uuid('visible'));
+    db.prepare('INSERT INTO public.profiles VALUES (?,NULL,?)').run(
+      uuid('platform'),
+      'Platform Grantor',
+    );
+    db.prepare('INSERT INTO public.profiles VALUES (?,NULL,?)').run(
+      uuid('unrelated'),
+      'Unrelated Operator',
+    );
+    db.prepare(
+      'UPDATE public.access_grants SET granted_by = ? WHERE id = ?',
+    ).run(uuid('platform'), uuid('visible'));
     const result = await list({ principalId: uuid('person') });
     expect(result.data).toHaveLength(1);
-    expect(result.data[0].granted_by).toEqual({ id: uuid('platform'), display_name: 'Platform Grantor' });
+    expect(result.data[0].granted_by).toEqual({
+      id: uuid('platform'),
+      display_name: 'Platform Grantor',
+    });
     expect(JSON.stringify(result)).not.toContain('Unrelated Operator');
   });
   it('recognizes additional granted schools but not a role label or principal profile alone', async () => {

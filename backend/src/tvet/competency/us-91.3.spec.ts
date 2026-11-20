@@ -27,7 +27,7 @@ describe('US-91.3 composition under the accreditor rule and accommodations', () 
       { key: 'sim', componentKey: 'practical', evidenceForm: 'simulation' },
     ],
   });
-  it('Scenario: a practical-only rule is assessable and a both-competent assumption is refused', () => {
+  it('BP-BLUEPRINT-0612-001 US-91.3: Scenario: a practical-only rule is assessable and a both-competent assumption is refused', () => {
     expect(
       deriveTvetCompetency(practicalOnly, [
         o('practical', 'C', { ruleVersionId: 'rule-p' }),
@@ -44,7 +44,7 @@ describe('US-91.3 composition under the accreditor rule and accommodations', () 
       ),
     ).toBe('COMPETENCY.COMPONENT_NOT_IN_RULE');
   });
-  it('Scenario: accessible alternatives preserve evidence and assessor authority', () => {
+  it('BP-BLUEPRINT-0612-001 US-91.3: Scenario: accessible alternatives preserve evidence and assessor authority', () => {
     const approval = {
       id: 'acc',
       accommodationKey: 'sim',

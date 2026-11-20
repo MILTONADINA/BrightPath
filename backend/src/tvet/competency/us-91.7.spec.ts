@@ -40,7 +40,7 @@ describe('US-91.7 awards from exact programme rules, never automatically', () =>
     scope: { tenantWide: true, organizationIds: [] },
   };
 
-  it('Scenario: completing an example competency list without an award rule issues nothing', async () => {
+  it('BP-BLUEPRINT-0616-001 US-91.7: Scenario: completing an example competency list without an award rule issues nothing', async () => {
     const progress = new TvetCompetencyProgressService(prisma as never);
     await expect(
       progress.eligibility(
@@ -55,7 +55,7 @@ describe('US-91.7 awards from exact programme rules, never automatically', () =>
     expect(create).not.toHaveBeenCalled();
     expect(prisma.$transaction).not.toHaveBeenCalled();
   });
-  it('Scenario: with no rule in force even a human decision is refused as no_rule', async () => {
+  it('BP-BLUEPRINT-0616-001 US-91.7: Scenario: with no rule in force even a human decision is refused as no_rule', async () => {
     const awards = new TvetCompetencyAwardsService(prisma as never);
     await expect(
       awards.decide(

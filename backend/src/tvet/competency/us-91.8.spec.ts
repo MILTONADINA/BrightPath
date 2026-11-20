@@ -6,7 +6,7 @@ import {
 } from './tvet-competency-fixtures.spec-helper';
 
 describe('US-91.8 immutable unit versions authored before programme assembly', () => {
-  it('Scenario: units under two accreditor fixtures, one practical-only, insert no universal vocabulary', () => {
+  it('BP-TERTIARY-COMPETENCY-UNIT-VERSION-001 US-91.8: Scenario: units under two accreditor fixtures, one practical-only, insert no universal vocabulary', () => {
     const accreditorA = tvetRuleFixture({
       id: 'A',
       vocabulary: {

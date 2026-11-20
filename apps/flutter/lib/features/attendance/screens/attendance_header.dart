@@ -105,10 +105,18 @@ class AttendanceHeader extends StatelessWidget {
 ///
 /// At least 48 dp tall (FR-002); the field is not dense, so it grows with
 /// text scale instead of clipping the query.
+///
+/// The [controller] is owned by the parent so the query survives this widget
+/// being disposed when the register scrolls it out of the list.
 class AttendanceSearchBar extends StatelessWidget {
+  final TextEditingController controller;
   final ValueChanged<String> onChanged;
 
-  const AttendanceSearchBar({super.key, required this.onChanged});
+  const AttendanceSearchBar({
+    super.key,
+    required this.controller,
+    required this.onChanged,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -117,10 +125,24 @@ class AttendanceSearchBar extends StatelessWidget {
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: kMinTapTarget),
         child: TextField(
+          controller: controller,
           onChanged: onChanged,
           decoration: InputDecoration(
             hintText: context.l10n.searchStudents,
             prefixIcon: const Icon(Icons.search),
+            suffixIcon: ListenableBuilder(
+              listenable: controller,
+              builder: (_, __) => controller.text.isEmpty
+                  ? const SizedBox.shrink()
+                  : IconButton(
+                      tooltip: 'Clear search',
+                      icon: const Icon(Icons.clear),
+                      onPressed: () {
+                        controller.clear();
+                        onChanged('');
+                      },
+                    ),
+            ),
             constraints: const BoxConstraints(minHeight: kMinTapTarget),
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
           ),

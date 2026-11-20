@@ -317,6 +317,61 @@ void main() {
       expect(find.text('Amara Okafor'), findsNothing);
     });
 
+    testWidgets(
+        'search text survives the header being disposed by scrolling and '
+        'clearing restores the full list', (tester) async {
+      tester.view.physicalSize = const Size(800, 1400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final many = <dynamic>[
+        for (var i = 0; i < 60; i++)
+          <String, dynamic>{
+            'id': '${i.toString().padLeft(8, '0')}-1111-4111-8111-111111111111',
+            'first_name': 'Pupil',
+            'last_name': 'N${i.toString().padLeft(2, '0')}',
+            'admission_number': 'ADM-${i.toString().padLeft(3, '0')}',
+          },
+        <String, dynamic>{
+          'id': 'ffffffff-1111-4111-8111-111111111111',
+          'first_name': 'Zed',
+          'last_name': 'Other',
+          'admission_number': 'ZZZ-1',
+        },
+      ];
+      final api = _FakeApiClient(enrollments: many);
+      final queue = await _makeQueue();
+
+      await tester.pumpWidget(_buildBody(api: api, queue: queue));
+      await _pumpUntilLoaded(tester);
+
+      await tester.enterText(find.byType(TextField), 'pupil');
+      await tester.pump();
+      expect(find.text('Zed Other'), findsNothing);
+
+      // Scroll far enough down that the header (list index 0) is disposed.
+      await tester.drag(find.byType(ListView), const Offset(0, -6000));
+      await tester.pumpAndSettle();
+      expect(find.byType(TextField), findsNothing);
+
+      // Scroll back: the recreated field must still show the active filter.
+      await tester.drag(find.byType(ListView), const Offset(0, 8000));
+      await tester.pumpAndSettle();
+      final field = tester.widget<TextField>(find.byType(TextField));
+      expect(field.controller?.text, 'pupil');
+      expect(find.text('Zed Other'), findsNothing);
+
+      // Clearing clears the field and the filter together.
+      await tester.tap(find.byTooltip('Clear search'));
+      await tester.pump();
+      expect(tester.widget<TextField>(find.byType(TextField)).controller?.text,
+          '');
+      await tester.drag(find.byType(ListView), const Offset(0, -20000));
+      await tester.pumpAndSettle();
+      expect(find.text('Zed Other'), findsOneWidget);
+    });
+
     testWidgets('selecting the Absent chip marks a learner absent', (
       tester,
     ) async {

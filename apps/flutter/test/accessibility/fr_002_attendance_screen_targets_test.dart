@@ -58,7 +58,8 @@ class _MarkScreenState extends State<_MarkScreen> {
                   absentCount: absent,
                   date: DateTime(2026, 11, 12),
                 ),
-                AttendanceSearchBar(onChanged: (_) {}),
+                AttendanceSearchBar(
+                    controller: TextEditingController(), onChanged: (_) {}),
                 for (final s in _learners)
                   AttendanceStudentRow(
                     key: Key('row-${s.id}'),

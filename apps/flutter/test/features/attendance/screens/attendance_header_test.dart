@@ -111,7 +111,8 @@ void main() {
       expect(find.text('Absent 4'), findsOneWidget);
     });
 
-    testWidgets('never shows an All Present label, even with no absences (FR-012)',
+    testWidgets(
+        'never shows an All Present label, even with no absences (FR-012)',
         (tester) async {
       await tester.pumpWidget(
         buildHeader(presentCount: 32, absentCount: 0),
@@ -178,7 +179,8 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
-            body: AttendanceSearchBar(onChanged: (_) {}),
+            body: AttendanceSearchBar(
+                controller: TextEditingController(), onChanged: (_) {}),
           ),
         ),
       );
@@ -189,7 +191,8 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
-            body: AttendanceSearchBar(onChanged: (_) {}),
+            body: AttendanceSearchBar(
+                controller: TextEditingController(), onChanged: (_) {}),
           ),
         ),
       );
@@ -200,7 +203,8 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
-            body: AttendanceSearchBar(onChanged: (_) {}),
+            body: AttendanceSearchBar(
+                controller: TextEditingController(), onChanged: (_) {}),
           ),
         ),
       );
@@ -211,7 +215,8 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
-            body: AttendanceSearchBar(onChanged: (_) {}),
+            body: AttendanceSearchBar(
+                controller: TextEditingController(), onChanged: (_) {}),
           ),
         ),
       );
@@ -223,7 +228,9 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
-            body: AttendanceSearchBar(onChanged: (v) => captured = v),
+            body: AttendanceSearchBar(
+                controller: TextEditingController(),
+                onChanged: (v) => captured = v),
           ),
         ),
       );

@@ -59,6 +59,7 @@ class _AttendanceMarkingBodyState extends ConsumerState<AttendanceMarkingBody> {
   bool _isLoadingStudents = true;
   String? _loadError;
   String _searchQuery = '';
+  final _searchController = TextEditingController();
   List<AttendanceStudent> _students = [];
   String? _loadedCalendarDay;
   late final SyncConflictRefreshRegistry _conflictRefreshRegistry;
@@ -87,6 +88,7 @@ class _AttendanceMarkingBodyState extends ConsumerState<AttendanceMarkingBody> {
   @override
   void dispose() {
     _conflictRefreshRegistry.unregister(this);
+    _searchController.dispose();
     super.dispose();
   }
 
@@ -159,6 +161,7 @@ class _AttendanceMarkingBodyState extends ConsumerState<AttendanceMarkingBody> {
         if (_conflict != null)
           AttendanceRosterConflictBanner(onReload: _reloadAfterConflict),
         AttendanceSearchBar(
+          controller: _searchController,
           onChanged: (v) => setState(() => _searchQuery = v),
         ),
       ],

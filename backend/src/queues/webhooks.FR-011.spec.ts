@@ -47,15 +47,15 @@ describe('FR-011 pre-activation matrix covers every listed boundary case', () =>
     },
   );
 
-  it('FR-011 BP-BLUEPRINT-0462-001: only the SQL migration remains DB-only', () => {
+  it('FR-011 NOT_PROVEN (migration half is DB-only) BP-BLUEPRINT-0462-001: only the SQL migration remains DB-only', () => {
     expect([...PROVIDER_SANDBOX_DB_CASES]).toEqual(['migration']);
   });
 
-  it('FR-011 BP-BLUEPRINT-0462-001: NOT_PROVEN migration (SQL backfill needs a real database, outside the backend mount)', () => {
+  it('FR-011 NOT_PROVEN (migration half is DB-only) BP-BLUEPRINT-0462-001: NOT_PROVEN migration (SQL backfill needs a real database, outside the backend mount)', () => {
     expect(PROVIDER_SANDBOX_DB_CASES).toContain('migration');
   });
 
-  it('FR-011 BP-BLUEPRINT-0462-001: privacy deletion purges payloads, history and key secrets scoped by tenant', async () => {
+  it('FR-011 NOT_PROVEN (migration half is DB-only) BP-BLUEPRINT-0462-001: privacy deletion purges payloads, history and key secrets scoped by tenant', async () => {
     const prisma = makeWebhookPrisma();
     await new WebhookRetentionService(prisma as never).purgeTenant(TENANT);
     const scope = { where: { tenant_id: TENANT } };
@@ -81,7 +81,7 @@ describe('FR-011 pre-activation matrix covers every listed boundary case', () =>
     );
   });
 
-  it('FR-011 BP-BLUEPRINT-0462-001: classifyAttempt policy is pinned (timeout INDETERMINATE, 503 RETRY, 2xx DELIVERED)', () => {
+  it('FR-011 NOT_PROVEN (migration half is DB-only) BP-BLUEPRINT-0462-001: classifyAttempt policy is pinned (timeout INDETERMINATE, 503 RETRY, 2xx DELIVERED)', () => {
     expect(classifyAttempt({ kind: 'timeout' })).toBe('INDETERMINATE');
     expect(classifyAttempt({ kind: 'response', status: 503 })).toBe('RETRY');
     expect(classifyAttempt({ kind: 'response', status: 200 })).toBe(
@@ -89,7 +89,7 @@ describe('FR-011 pre-activation matrix covers every listed boundary case', () =>
     );
   });
 
-  it('FR-011 BP-BLUEPRINT-0462-001: partial batch retries exactly 1 of 2', () => {
+  it('FR-011 NOT_PROVEN (migration half is DB-only) BP-BLUEPRINT-0462-001: partial batch retries exactly 1 of 2', () => {
     const c = PROVIDER_SANDBOX_CASES.find((x) => x.id === 'partial_batch')!;
     expect(c.run().reason).toBe('retry_1_of_2');
   });

@@ -98,7 +98,7 @@ describe('FR-011 grade withdrawal', () => {
     ).rejects.toMatchObject({ code: 'GRADE.VERSION.INVALID_TRANSITION' });
   });
 
-  it('BP-GRADE-WITHDRAW-001 FR-011: the withdrawal records reason and notice on the publication and removes the grade from the published read for every audience', async () => {
+  it('BP-GRADE-WITHDRAW-001 FR-011: the withdrawal records reason and notice on the publication and removes the grade from the published read for the publisher and teacher audiences only (learner, parent, cache and reissue NOT_PROVEN)', async () => {
     const ids = await driveLifecycle(db, 'PUBLISHED');
     await withdraw(ids[LEARNER_A]);
     const pub = db

@@ -118,7 +118,7 @@ describe('FR-008 grade approval', () => {
     expect(db.rows('grade_publications')).toHaveLength(0);
   });
 
-  it('BP-GRADE-APPROVE-001 FR-008: a decision on a superseded (stale) version is refused and a replayed approval creates one outcome', async () => {
+  it('BP-GRADE-APPROVE-001 FR-008: a replayed approval creates one outcome and a conflicting second decision is refused as a duplicate (stale-moderation and revoked-authority clauses NOT_PROVEN here)', async () => {
     const ids = await driveLifecycle(db, 'SUBMITTED');
     const intent = uuid();
     const first = await decide(REVIEWER, ids[LEARNER_A], {
@@ -131,7 +131,7 @@ describe('FR-008 grade approval', () => {
     expect(db.rows('grade_reviews')).toHaveLength(1);
     await expect(
       decide(PUBLISHER, ids[LEARNER_A], { decision: 'REJECT' }),
-    ).rejects.toBeDefined();
+    ).rejects.toMatchObject({ code: 'GRADE.REVIEW.DUPLICATE' });
     expect(db.rows('grade_reviews')).toHaveLength(1);
   });
 });

@@ -7261,6 +7261,18 @@ with `lib/tenancy/dbFactory.ts`.
 by the BFF cutover is a new violation if it returns", mutation-proved against dev's known list) and
 `scripts/session-custody-channel-policy.test.mjs`, run by `.github/workflows/workflow-guard-tests.yml`.
 
+### INV-SEC-078 — A portal request MUST target the same-origin BFF, never a backend named by VITE_API_URL
+
+**Applies to:** every non-test source file under `apps/portal/src`.
+
+**Normative:** Portal code MUST send backend requests, including health and version probes, to the same-origin `/api/v1` BFF (ADR-005). No source file may read `VITE_API_URL` (as `import.meta.env.VITE_API_URL`, `import.meta.env['VITE_API_URL']` or `getEnv('VITE_API_URL')`) to choose a backend.
+
+**Falsified by:** a non-test portal source that reads `VITE_API_URL`; a portal request whose origin differs from the page's.
+
+**Why:** Measured on local staging 2026-11-19: `apps/portal/.env.production` sets `VITE_API_URL` to the hosted backend, a local staging build inherited it, and `useBackendHealth` probed the hosted backend. The probe failed, so every signed-in page showed "Backend Offline" while the same-origin health endpoint answered 200. The version probe had the same shape. A local or staging build must never call a hosted backend, and a cross-origin call bypasses the BFF session and CSRF contract.
+
+**Enforced by:** `apps/portal/src/tests/lib/inv-sec-078-no-cross-origin-api-url.test.ts` and `apps/portal/src/tests/components/pwa/OfflineIndicator.health.test.tsx` (mutation-proved: with the previous hook both fail).
+
 ### INV-SEC-016 — Production dependency license policy MUST fail closed
 
 **Applies to:** every JavaScript production workspace and its installed

@@ -1,29 +1,36 @@
 /**
  * SetupChecklist completion derivation.
  *
- * Every item's done-state is computed from the same endpoints the admin
- * dashboard and its linked pages already read. `null` means "cannot be
- * determined from any existing endpoint" (loading, error, or no backend
- * route): the item must render unchecked, stay disabled, and never count
- * toward the "N of M completed" progress — a flag no one sets must not be
- * able to claim a task is done.
+ * Every item's done-state is computed from the same data the admin dashboard
+ * and its linked pages already load through React Query:
  *
- * Fetching uses `useEffect` + state (not React Query) so each item's state is
- * observable from the point the promise settles; the dashboard's own
- * `useSchoolStats` query supplies the counts it already loads.
+ * - add_class / add_students: /analytics/dashboard/stats (the exact data the
+ *   dashboard tiles render, via `useSchoolStats`).
+ * - invite_teacher: GET /staff?isTeachingStaff=true — done only once at least
+ *   one TEACHING staff member exists (the analytics totalStaff count also
+ *   covers non-teaching admins, so it cannot prove a teacher was invited).
+ * - setup_fees: GET /finance/fee-structures (via `useFeeStructures`).
+ * - academic_year: GET /academic/years (via `useAcademicYearsDirect`).
+ * - integrations: done once M-Pesa, SMS, or WhatsApp is configured.
+ *
+ * `null` means "cannot be determined from any existing endpoint" (pending,
+ * error, or no route): the item must render unchecked, stay disabled, and
+ * never count toward the "N of M completed" progress — a flag no one sets
+ * must not be able to claim a task is done.
  */
-import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useAuth } from "@/contexts/AuthContext";
 import { useSchoolStats } from "@/hooks/useSchoolStats";
-import { fetchFeeStructures, fetchAcademicYears } from "@/lib/api/financial";
+import { useFeeStructures, useAcademicYearsDirect } from "@/hooks/useFees";
+import { useStaffPage } from "@/hooks/queries/useStaff";
 import {
   fetchMpesaSettings,
   fetchSmsSettings,
   fetchWhatsappSettings,
 } from "@/lib/api/settings";
 
-function toDeterminable(value: unknown): number | null {
-  return typeof value === "number" && Number.isFinite(value) ? value : null;
-}
+/** Done states the checklist can express: `null` = undetermined. */
+export type SetupCompletion = number | boolean | null;
 
 /** True once at least `atLeast` entities exist; `null` = not yet known. */
 export function isSetupDone(
@@ -34,103 +41,87 @@ export function isSetupDone(
   return typeof value === "boolean" ? value : value >= atLeast;
 }
 
-type CountState = { status: "loading" } | { status: "ok"; count: number } | { status: "error" };
-
-function useEntityCount(
-  key: string,
-  fetcher: () => Promise<unknown[]>,
-): CountState {
-  const [state, setState] = useState<CountState>({ status: "loading" });
-  useEffect(() => {
-    let cancelled = false;
-    setState({ status: "loading" });
-    void fetcher()
-      .then((rows) => {
-        if (!cancelled) setState({ status: "ok", count: Array.isArray(rows) ? rows.length : 0 });
-      })
-      .catch(() => {
-        if (!cancelled) setState({ status: "error" });
-      });
-    return () => {
-      cancelled = true;
-    };
-    // `key` pins the fetch identity; the fetcher is stable per module import.
-  }, [key, fetcher]);
-  return state;
-}
-
-type BoolState = { status: "loading" } | { status: "ok"; configured: boolean } | { status: "error" };
+/** 5 minutes: the dashboard must not refetch on every render. */
+const CHECKLIST_STALE_TIME = 5 * 60 * 1000;
 
 function useIntegrationConfigured(
   key: string,
   fetcher: () => Promise<{ is_configured?: boolean | null } | null>,
-): BoolState {
-  const [state, setState] = useState<BoolState>({ status: "loading" });
-  useEffect(() => {
-    let cancelled = false;
-    setState({ status: "loading" });
-    void fetcher()
-      .then((settings) => {
-        if (!cancelled) setState({ status: "ok", configured: !!settings?.is_configured });
-      })
-      .catch(() => {
-        if (!cancelled) setState({ status: "error" });
-      });
-    return () => {
-      cancelled = true;
-    };
-    // `key` pins the fetch identity; the fetcher is stable per module import.
-  }, [key, fetcher]);
-  return state;
+) {
+  const { profile } = useAuth();
+  return useQuery({
+    queryKey: ["setup-checklist", key, profile?.tenant_id],
+    queryFn: fetcher,
+    enabled: !!profile?.tenant_id,
+    staleTime: CHECKLIST_STALE_TIME,
+  });
 }
 
 /**
  * Live per-item completion for the dashboard checklist.
  *
- * - add_class / add_students / invite_teacher: /analytics/dashboard/stats
- *   (the exact data the dashboard tiles render, via `useSchoolStats`).
- * - setup_fees: GET /finance/fee-structures — done once at least one
- *   structure exists.
- * - academic_year: GET /academic/years — done once at least one year exists.
- * - integrations: done once M-Pesa, SMS, or WhatsApp is configured.
- *
- * `null` per item = undeterminable from existing endpoints (loading/error/
- * no route). The caller renders such items unchecked with a disabled box and
- * excludes them from the completed/total count.
+ * `determine` returns `null` while a query is pending or errored, so the
+ * caller renders the item unchecked, disabled, and out of the count.
  */
 export function useSetupChecklistCompletion() {
-  const { data: stats } = useSchoolStats();
-  const totalStudents = toDeterminable(stats?.totalStudents);
-  const totalClasses = toDeterminable(stats?.totalClasses);
-  const totalStaff = toDeterminable(stats?.totalStaff);
+  const { profile } = useAuth();
+  const { data: stats, isPending: statsPending, isError: statsError } =
+    useSchoolStats();
 
-  const feeStructures = useEntityCount("setup-checklist/fee-structures", fetchFeeStructures);
-  const academicYears = useEntityCount("setup-checklist/academic-years", fetchAcademicYears);
-  const mpesa = useIntegrationConfigured("setup-checklist/mpesa", fetchMpesaSettings);
-  const sms = useIntegrationConfigured("setup-checklist/sms", fetchSmsSettings);
-  const whatsapp = useIntegrationConfigured("setup-checklist/whatsapp", fetchWhatsappSettings);
+  // Total staff counts every staff row — admins included — so it is the right
+  // signal for "some staff exist", never for "a teacher exists".
+  const totalStudents: SetupCompletion =
+    !statsPending && !statsError && typeof stats?.totalStudents === "number"
+      ? stats.totalStudents
+      : null;
+  const totalClasses: SetupCompletion =
+    !statsPending && !statsError && typeof stats?.totalClasses === "number"
+      ? stats.totalClasses
+      : null;
+
+  const feeStructures = useFeeStructures();
+  const academicYears = useAcademicYearsDirect();
+  // GET /staff?isTeachingStaff=true: at least one teaching staff member proves
+  // a teacher exists (staff.controller.ts parses the filter; the service
+  // scopes the query to staff with subject assignments).
+  const teachers = useStaffPage({ isTeachingStaff: true, limit: 1 });
+
+  const mpesa = useIntegrationConfigured("mpesa", fetchMpesaSettings);
+  const sms = useIntegrationConfigured("sms", fetchSmsSettings);
+  const whatsapp = useIntegrationConfigured("whatsapp", fetchWhatsappSettings);
 
   // Done once ANY tenant-scoped integration the platform ships is configured;
   // `null` while any of the three is still settling or errored.
-  const integrationStates = [mpesa, sms, whatsapp];
-  const anyIntegrationConfigured: boolean | null = integrationStates.some(
-    (s) => s.status === "loading" || s.status === "error",
+  const integrationQueries = [mpesa, sms, whatsapp];
+  const anyIntegrationConfigured: SetupCompletion = integrationQueries.some(
+    (q) => q.isPending || q.isError,
   )
     ? null
-    : integrationStates.some((s) => s.status === "ok" && s.configured);
+    : integrationQueries.some((q) => {
+        const row = q.data as { is_configured?: boolean | null } | null;
+        return row != null && !!row.is_configured;
+      });
 
-  const determine = (id: string): number | boolean | null => {
+  const determine = (id: string): SetupCompletion => {
     switch (id) {
       case "add_class":
         return totalClasses;
       case "invite_teacher":
-        return totalStaff;
+        // 1 staff row with the isTeachingStaff filter proves at least one
+        // TEACHER exists; the count comes from authoritative pagination meta.
+        return teachers.isPending || teachers.isError
+          ? null
+          : teachers.data?.meta?.total ?? 0;
       case "add_students":
         return totalStudents;
       case "setup_fees":
-        return feeStructures.status === "ok" ? feeStructures.count : null;
+        return feeStructures.isPending || feeStructures.isError
+          ? null
+          : feeStructures.data?.length ?? 0;
       case "academic_year":
-        return academicYears.status === "ok" ? academicYears.count : null;
+        return academicYears.isPending || academicYears.isError
+          ? null
+          : academicYears.data?.length ?? 0;
       case "integrations":
         return anyIntegrationConfigured;
       default:

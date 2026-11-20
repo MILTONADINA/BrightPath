@@ -1,3 +1,5 @@
+import { listRoleGrants } from './role-grant-list-helper';
+import { RoleGrantListQueryDto, RoleGrantListResponseDto } from './dto/role-grant-list.dto';
 import { ForbiddenException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ErrorCode } from '../../common/errors/error-codes';
@@ -23,6 +25,10 @@ import type {
 @Injectable()
 export class RoleGrantsService {
   constructor(private readonly prisma: PrismaService) {}
+
+  list(actor: RoleGrantActor, query: RoleGrantListQueryDto): Promise<RoleGrantListResponseDto> {
+    return listRoleGrants(this.prisma, actor, query);
+  }
 
   private root(): RoleGrantRoot {
     return this.prisma as unknown as RoleGrantRoot;

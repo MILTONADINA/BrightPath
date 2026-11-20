@@ -7014,7 +7014,11 @@ independently classified as sensitive.
 
 **Falsified by:** one role-grant
 controller requiring `RecentReauthGuard` while a second registered controller
-can create, update, or delete the same `user_roles` rows without it.
+can create, update, or delete the same `user_roles` rows without it; or any
+mutation handler of `RoleGrantsController` (`/access/role-grants` issue and
+revoke, school and platform) that admits a request without the same gate,
+which in BFF web-session mode requires a live session-bound `ROLE_GRANT`
+elevation (feature 42 US-42.4).
 
 **Why:**
 R123 found the primary role-management routes correctly guarded while the
@@ -7026,6 +7030,10 @@ stolen but otherwise valid session.
 `backend/src/auth/recent-reauth.guard.spec.ts` and
 `backend/src/users/users-admin-remove-reauth.spec.ts` (DELETE /users/:id, which
 deprovisions the same user_roles rows, carries the same step-up).
+`backend/src/auth/role-grants/role-grants-reauth-wiring.spec.ts` and
+`role-grants-elevation.spec.ts` (the canonical access_grants routes; found
+2026-11-19 issuing grants with no step-up, which the earlier sweep missed;
+mutation-proved: removing the guard from one handler fails the wiring spec).
 
 ### INV-SEC-012 — A direct authentication boundary MUST enforce principal lifecycle state
 

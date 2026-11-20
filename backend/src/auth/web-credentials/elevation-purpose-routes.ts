@@ -21,6 +21,12 @@ import type { ElevationPurpose } from './session-elevation.policy';
 export const ELEVATION_PURPOSE_ROUTES: Readonly<
   Record<string, Readonly<Record<string, ElevationPurpose>>>
 > = Object.freeze({
+  RoleGrantsController: Object.freeze({
+    issue: 'ROLE_GRANT',
+    revoke: 'ROLE_GRANT',
+    issuePlatform: 'ROLE_GRANT',
+    revokePlatform: 'ROLE_GRANT',
+  }),
   UserRolesController: Object.freeze({
     assignRole: 'ROLE_GRANT',
     updateAccount: 'ROLE_GRANT',

@@ -1,6 +1,8 @@
-import { Body, Controller, Param, ParseUUIDPipe, Post, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Query, Param, ParseUUIDPipe, Post, Req, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
+import { RecentReauthGuard } from '../recent-reauth.guard';
+import { RoleGrantListQueryDto, RoleGrantListResponseDto } from './dto/role-grant-list.dto';
 import { SupabaseGuard } from '../supabase.guard';
 import type { AuthenticatedRequest } from '../authenticated-request.interface';
 import { RequireMfaProof } from '../mfa-proof.decorator';
@@ -25,7 +27,15 @@ const GRANT_WRITE_LIMIT = { long: { limit: 20, ttl: 60_000 } };
 export class RoleGrantsController {
   constructor(private readonly grants: RoleGrantsService) {}
 
+  @Get()
+  @ApiOperation({ summary: 'List role grants in the caller’s authorized school scope' })
+  @ApiResponse({ status: 200, type: RoleGrantListResponseDto })
+  list(@Req() req: AuthenticatedRequest, @Query() query: RoleGrantListQueryDto): Promise<RoleGrantListResponseDto> {
+    return this.grants.list(roleGrantActorOf(req), query);
+  }
+
   @Post()
+  @UseGuards(RecentReauthGuard)
   @Throttle(GRANT_WRITE_LIMIT)
   @ApiOperation({ summary: 'BP-GRANT-ISSUE-001: issue one effective-dated role grant at one school' })
   @ApiResponse({ status: 201, type: RoleGrantViewDto, description: 'The grant (or the first outcome of a retried intent)' })
@@ -38,6 +48,7 @@ export class RoleGrantsController {
   }
 
   @Post(':id/revocations')
+  @UseGuards(RecentReauthGuard)
   @Throttle(GRANT_WRITE_LIMIT)
   @ApiOperation({ summary: 'BP-GRANT-REVOKE-001: revoke one role grant (a new fact; history kept)' })
   @ApiResponse({ status: 201, type: RoleGrantViewDto, description: 'The revoked grant (or the first outcome of a retried intent)' })
@@ -53,6 +64,7 @@ export class RoleGrantsController {
   }
 
   @Post('platform')
+  @UseGuards(RecentReauthGuard)
   @Throttle(GRANT_WRITE_LIMIT)
   @RequireMfaProof()
   @ApiOperation({ summary: 'BP-GRANT-ISSUE-001 (PLATFORM): a live platform operator grants platform_operator to another existing profile' })
@@ -65,6 +77,7 @@ export class RoleGrantsController {
   }
 
   @Post('platform/:id/revocations')
+  @UseGuards(RecentReauthGuard)
   @Throttle(GRANT_WRITE_LIMIT)
   @RequireMfaProof()
   @ApiOperation({ summary: 'BP-GRANT-REVOKE-001: revoke one PLATFORM (platform operator) grant (a new fact; history kept)' })

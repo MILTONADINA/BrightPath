@@ -113,7 +113,7 @@ describe('feature96 US-96.1 roster batch screen', () => {
     await waitFor(() => expect(api.commitLearnerBatch).toHaveBeenCalledTimes(1));
     expect(api.commitLearnerBatch.mock.calls[0][1]).toBe(sent.intent_id);
 
-    expect(await screen.findByText('4 saved, 1 need attention')).toBeInTheDocument();
+    expect(await screen.findByText('4 saved, 1 needs attention')).toBeInTheDocument();
     expect(screen.queryByText(/learners were saved\.$/)).toBeNull();
     expect(await screen.findByText('Rejected')).toBeInTheDocument();
     expect(screen.getAllByText('Committed')).toHaveLength(4);

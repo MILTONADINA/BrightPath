@@ -1,3 +1,9 @@
+import { classifyAttempt } from '../common/graph-provider-webhook-delivery-policy-helper';
+import { WebhookRetentionService } from './webhook-retention.service';
+import {
+  makeWebhookPrisma,
+  TENANT,
+} from '../integrations/testing/webhook-prisma.fixture';
 import {
   PROVIDER_SANDBOX_CASES,
   PROVIDER_SANDBOX_DB_CASES,
@@ -25,8 +31,6 @@ const FR_011: Record<string, string[]> = {
   'provider outage': ['provider_outage'],
   'disable/re-enable': ['disable_reenable'],
   'subscription/profile revocation': ['subscription_revocation'],
-  'privacy deletion': ['privacy_deletion'],
-  migration: ['migration'],
   'manual recovery': ['manual_recovery_lease_reclaim'],
 };
 
@@ -42,6 +46,53 @@ describe('FR-011 pre-activation matrix covers every listed boundary case', () =>
       for (const id of caseIds) expect(ids.has(id)).toBe(true);
     },
   );
+
+  it('FR-011 BP-BLUEPRINT-0462-001: only the SQL migration remains DB-only', () => {
+    expect([...PROVIDER_SANDBOX_DB_CASES]).toEqual(['migration']);
+  });
+
+  it('FR-011 BP-BLUEPRINT-0462-001: NOT_PROVEN migration (SQL backfill needs a real database, outside the backend mount)', () => {
+    expect(PROVIDER_SANDBOX_DB_CASES).toContain('migration');
+  });
+
+  it('FR-011 BP-BLUEPRINT-0462-001: privacy deletion purges payloads, history and key secrets scoped by tenant', async () => {
+    const prisma = makeWebhookPrisma();
+    await new WebhookRetentionService(prisma as never).purgeTenant(TENANT);
+    const scope = { where: { tenant_id: TENANT } };
+    expect(prisma.webhook_deliveries.deleteMany).toHaveBeenCalledWith(scope);
+    expect(prisma.webhook_outbox.deleteMany).toHaveBeenCalledWith(scope);
+    expect(
+      prisma.webhook_verification_challenges.deleteMany,
+    ).toHaveBeenCalledWith(scope);
+    expect(prisma.webhook_signing_keys.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { tenant_id: TENANT },
+        data: expect.objectContaining({
+          secret_encrypted: '',
+          state: 'REVOKED',
+        }),
+      }),
+    );
+    expect(prisma.webhook_subscriptions.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { tenant_id: TENANT },
+        data: expect.objectContaining({ status: 'REVOKED' }),
+      }),
+    );
+  });
+
+  it('FR-011 BP-BLUEPRINT-0462-001: classifyAttempt policy is pinned (timeout INDETERMINATE, 503 RETRY, 2xx DELIVERED)', () => {
+    expect(classifyAttempt({ kind: 'timeout' })).toBe('INDETERMINATE');
+    expect(classifyAttempt({ kind: 'response', status: 503 })).toBe('RETRY');
+    expect(classifyAttempt({ kind: 'response', status: 200 })).toBe(
+      'DELIVERED',
+    );
+  });
+
+  it('FR-011 BP-BLUEPRINT-0462-001: partial batch retries exactly 1 of 2', () => {
+    const c = PROVIDER_SANDBOX_CASES.find((x) => x.id === 'partial_batch')!;
+    expect(c.run().reason).toBe('retry_1_of_2');
+  });
 
   it.each(PROVIDER_SANDBOX_CASES.map((c) => [c.id, c]))(
     'FR-011 BP-BLUEPRINT-0462-001: %s yields its expected outcome',

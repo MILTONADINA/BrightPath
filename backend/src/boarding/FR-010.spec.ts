@@ -254,6 +254,35 @@ describe('FR-010 boarding release inventory and denial proof', () => {
     expect(legacyDenials).toBeGreaterThan(0);
   });
 
+  it('FR-010 BP-RELEASE-AC-001: on a Vercel production runtime every boarding route answers the typed 503 denial, even for a tenant-wide actor, and none is on the probe allowlist', () => {
+    process.env = {
+      ...originalEnvironment,
+      VERCEL: '1',
+      VERCEL_ENV: 'production',
+    };
+    const guard = new ReleaseAdmissionGuard(new Reflector());
+    expect(routes.length).toBeGreaterThan(0);
+    for (const route of routes) {
+      const ctx = contextFor(route);
+      const request = ctx.switchToHttp().getRequest() as Record<
+        string,
+        unknown
+      >;
+      request.organizationScope = { tenantWide: true, organizationIds: [] };
+      let thrown: unknown;
+      try {
+        expect(guard.canActivate(ctx)).toBe(true);
+      } catch (error) {
+        thrown = error;
+      }
+      expect(thrown).toBeInstanceOf(ServiceUnavailableException);
+      expect((thrown as ServiceUnavailableException).getStatus()).toBe(503);
+      expect(
+        (thrown as ServiceUnavailableException).getResponse(),
+      ).toMatchObject({ code: 'RELEASE_AUTHORITY_UNAVAILABLE' });
+    }
+  });
+
   it('exposes no field or function that could admit an operation', () => {
     for (const operation of BOARDING_RELEASE_INVENTORY) {
       expect(Object.keys(operation).sort()).toEqual(

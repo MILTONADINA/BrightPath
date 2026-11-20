@@ -52,6 +52,12 @@ export const IDENTITY_REQUIREMENT_IDS = [
   'BP-INVITATION-ISSUE-001',
 ] as const;
 export type IdentityRequirementId = (typeof IDENTITY_REQUIREMENT_IDS)[number];
+export type CellOverrides = Partial<
+  Record<
+    IdentityRequirementId,
+    Readonly<Partial<Record<GlobalCriterion, Applicability>>>
+  >
+>;
 
 /** FIRST_SCHOOL_PORTAL_V1 position (spec "Release Status"); never an enablement. */
 export type ProfilePosition =
@@ -142,19 +148,20 @@ export const IDENTITY_REQUIREMENT_APPLICABILITY: Readonly<
  * or client flag can never enable an operation (FR-005).
  */
 export const SIGNED_PROFILE_ADMITTED_REQUIREMENTS: ReadonlySet<IdentityRequirementId> =
-  Object.freeze(
-    new Set<IdentityRequirementId>(),
-  ) as ReadonlySet<IdentityRequirementId>;
+  Object.freeze(new Set<IdentityRequirementId>());
 
 /** True only when the profile names the row AND no global cell is PENDING. */
 export function isRequirementAdmitted(
   requirement: IdentityRequirementId,
   admitted: ReadonlySet<IdentityRequirementId> = SIGNED_PROFILE_ADMITTED_REQUIREMENTS,
+  cellOverrides: CellOverrides = {},
 ): boolean {
   const entry = IDENTITY_REQUIREMENT_APPLICABILITY[requirement];
   if (!entry) return false;
   if (!admitted.has(requirement)) return false;
-  return GLOBAL_CRITERIA.every((c) => entry.cells[c] === 'APPLIES');
+  return GLOBAL_CRITERIA.every(
+    (c) => (cellOverrides[requirement]?.[c] ?? entry.cells[c]) === 'APPLIES',
+  );
 }
 
 /** The single, byte-identical disabled-operation refusal (O-53-4, DC-5). */
@@ -172,8 +179,9 @@ export function operationDisabled(): DomainException {
 export function assertRequirementAdmitted(
   requirement: IdentityRequirementId,
   admitted: ReadonlySet<IdentityRequirementId> = SIGNED_PROFILE_ADMITTED_REQUIREMENTS,
+  cellOverrides: CellOverrides = {},
 ): void {
-  if (!isRequirementAdmitted(requirement, admitted)) {
+  if (!isRequirementAdmitted(requirement, admitted, cellOverrides)) {
     throw operationDisabled();
   }
 }

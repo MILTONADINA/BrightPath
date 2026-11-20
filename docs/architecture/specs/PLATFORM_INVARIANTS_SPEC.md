@@ -3432,6 +3432,31 @@ assigned-role mutation coverage in
 `backend/src/communication/communication-paid-dispatch-governance.helper.spec.ts`,
 and `backend/src/messages/conversation-send-policy.service.spec.ts`.
 
+### INV-AUTHZ-045 — A staging boot policy MUST be environment-bound and refused by every release-restricted runtime
+
+**Applies to:** local development/test staging identity admission, boot policies,
+signed profile manifests and backend startup/readiness.
+
+**Normative:** A local staging boot policy MUST be pinned by the SHA-256 of its
+exact bytes and MUST bind Ed25519 verification keys and one explicit environment
+identity. A manifest MUST verify over canonical sorted-key JSON and bind the
+same environment as both policy and RELEASE_ENVIRONMENT_ID. Only known identity
+requirements explicitly admitted by that manifest may receive signed cell
+overrides. Pending cells MUST still refuse admission without an override.
+Resolution MUST occur once at startup through RELEASE_ADMISSION_SET, not inside
+the identity gate. Missing configuration MUST retain the frozen empty default;
+partial, malformed, untrusted, tampered or wrong-environment configuration MUST
+abort startup without exposing file contents or key material. Any staging
+file/hash variable in a runtime restricted by isReleaseRestrictedRuntime MUST
+abort startup. No staging authority constitutes production trust or approval.
+Generated signing material MUST remain outside the git tree with restrictive
+permissions, including when paths traverse symlinks.
+
+**Enforced by:**
+`backend/src/release-authority/staging-boot-policy.loader.spec.ts`,
+`backend/src/release-authority/release-admission-set.provider.spec.ts`, and
+`deploy/selfhost/tests/staging-release-root.test.mjs`.
+
 ### INV-AUTHZ-028 — Release admission MUST fail closed until total operation authority is proven
 
 **Applies to:** product/release claims, every executable operation type, release

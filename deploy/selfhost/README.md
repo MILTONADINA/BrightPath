@@ -59,6 +59,38 @@ Copy again after each portal release. Caddy reads the files on each request, so 
 If portal-dist is missing or empty, Compose creates an empty directory and the portal returns 404.
 Run that rsync before "docker compose up -d caddy". [U]
 
+## Local staging signed release admission
+
+This is local development/test authority only (ADR-007 section 2a,
+INV-AUTHZ-045), not production approval. Choose an explicit output directory
+outside the git tree; no default directory or checked-in key is provided:
+
+    bash deploy/selfhost/staging/gen-staging-release-root.sh OUTSIDE_GIT_DIRECTORY ENVIRONMENT_ID BP-INVITATION-ISSUE-001
+
+The generator creates an Ed25519 keypair, boot policy and signed profile manifest
+with directory mode 0700 and file mode 0600. It refuses repository paths,
+symlinks into the repository and overwrites. It prints paths and the exact-byte
+policy SHA-256 only. Keep the private signing key on the local staging host;
+do not mount it into the backend or commit it.
+
+Set these four variables explicitly on the local backend before startup:
+
+- RELEASE_BOOT_POLICY_FILE: absolute runtime path to boot-policy.json.
+- RELEASE_BOOT_POLICY_SHA256: printed SHA-256 of the exact boot policy bytes.
+- RELEASE_PROFILE_MANIFEST_FILE: absolute runtime path to profile-manifest.json.
+- RELEASE_ENVIRONMENT_ID: exact environment identity given to the generator.
+
+Mount only the policy and manifest read-only if using a container, and use
+absolute paths inside that container. NODE_ENV must be development or test,
+with neither VERCEL=1 nor any VERCEL_ENV. Never change the production compose
+runtime to admit this policy. Restricted runtimes reject any of the three
+file/hash variables at startup, even when empty. With none configured, the
+existing empty admission default remains. Partial or invalid configuration
+aborts bootstrap; there is no unsigned fallback. The generator marks every
+global criterion APPLIES for the explicitly requested local exercise rows;
+these signed local overrides are not product approval or production evidence.
+Restart to load a new manifest: admission resolves once per Nest startup.
+
 ## Bring-up [U]
 
 1. cd deploy/selfhost && ./generate-secrets.sh

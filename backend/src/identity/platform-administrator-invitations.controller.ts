@@ -1,5 +1,7 @@
 import {
   Body,
+  Inject,
+  Optional,
   CanActivate,
   Controller,
   HttpCode,
@@ -24,6 +26,11 @@ import { RequireMfaProof } from '../auth/mfa-proof.decorator';
 import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { platformGrantActorOf } from '../auth/role-grants/role-grants.service';
 import { assertRequirementAdmitted } from './identity-requirement-gate';
+import { RELEASE_ADMISSION_SET } from '../release-authority/release-admission-set.provider';
+import {
+  EMPTY_RELEASE_ADMISSION,
+  type ReleaseAdmissionSet,
+} from '../release-authority/staging-boot-policy.loader';
 import { IdentityInvitationsService } from './identity-invitations.service';
 import { ProjectResponseOnto } from '../common/validation/response-projection';
 import { PlatformAdministratorInvitationIssueDto } from './dto/platform-administrator-invitation.dto';
@@ -32,8 +39,17 @@ import { IdentityInvitationIssuedDto } from './dto/identity-invitation.dto';
 /** Release gate (FR-005), listed before the step-up guard. */
 @Injectable()
 export class PlatformInvitationGate implements CanActivate {
+  constructor(
+    @Optional()
+    @Inject(RELEASE_ADMISSION_SET)
+    private readonly release: ReleaseAdmissionSet = EMPTY_RELEASE_ADMISSION,
+  ) {}
   canActivate(): boolean {
-    assertRequirementAdmitted('BP-INVITATION-ISSUE-001');
+    assertRequirementAdmitted(
+      'BP-INVITATION-ISSUE-001',
+      this.release.admitted,
+      this.release.cellOverrides,
+    );
     return true;
   }
 }

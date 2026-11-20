@@ -1,5 +1,7 @@
 import {
   Body,
+  Inject,
+  Optional,
   Controller,
   ForbiddenException,
   HttpCode,
@@ -27,6 +29,11 @@ import { SkipRoles } from '../auth/skip-roles.decorator';
 import { RecentReauthGuard } from '../auth/recent-reauth.guard';
 import { requireTenantId } from '../common/require-tenant-id';
 import { assertRequirementAdmitted } from './identity-requirement-gate';
+import { RELEASE_ADMISSION_SET } from '../release-authority/release-admission-set.provider';
+import {
+  EMPTY_RELEASE_ADMISSION,
+  type ReleaseAdmissionSet,
+} from '../release-authority/staging-boot-policy.loader';
 import {
   InvitationIssueGate,
   InvitationRevokeGate,
@@ -57,7 +64,12 @@ import {
 @Controller('identity/invitations')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class IdentityInvitationsController {
-  constructor(private readonly invitations: IdentityInvitationsService) {}
+  constructor(
+    private readonly invitations: IdentityInvitationsService,
+    @Optional()
+    @Inject(RELEASE_ADMISSION_SET)
+    private readonly release: ReleaseAdmissionSet = EMPTY_RELEASE_ADMISSION,
+  ) {}
 
   @Post()
   @HttpCode(HttpStatus.CREATED)
@@ -83,7 +95,11 @@ export class IdentityInvitationsController {
     @Body() body: IdentityInvitationAcceptDto,
     @Req() req: RoleScopedRequest,
   ): Promise<IdentityInvitationAcceptedDto> {
-    assertRequirementAdmitted('BP-INVITATION-ACCEPT-001');
+    assertRequirementAdmitted(
+      'BP-INVITATION-ACCEPT-001',
+      this.release.admitted,
+      this.release.cellOverrides,
+    );
     const subjectId = req.user?.sub;
     if (!subjectId)
       throw new ForbiddenException('This action is not permitted.');

@@ -7,6 +7,7 @@ import {
   operationDisabled,
   SIGNED_PROFILE_ADMITTED_REQUIREMENTS,
   type IdentityRequirementId,
+  type CellOverrides,
 } from './identity-requirement-gate';
 import {
   PURPOSE_REQUIREMENT,
@@ -34,13 +35,14 @@ export function relationshipActorContext(
 export function assertRelationshipPurposeAdmitted(
   purpose: string,
   admitted: ReadonlySet<IdentityRequirementId> = SIGNED_PROFILE_ADMITTED_REQUIREMENTS,
+  cellOverrides: CellOverrides = {},
 ): void {
   if (!(RELATIONSHIP_PURPOSES as readonly string[]).includes(purpose)) {
     throw operationDisabled();
   }
   const requirement = PURPOSE_REQUIREMENT[purpose as RelationshipPurpose];
   if (!requirement) throw operationDisabled();
-  assertRequirementAdmitted(requirement, admitted);
+  assertRequirementAdmitted(requirement, admitted, cellOverrides);
 }
 
 /**
@@ -50,10 +52,14 @@ export function assertRelationshipPurposeAdmitted(
  */
 export function assertAnyRelationshipPurposeAdmitted(
   admitted: ReadonlySet<IdentityRequirementId> = SIGNED_PROFILE_ADMITTED_REQUIREMENTS,
+  cellOverrides: CellOverrides = {},
 ): void {
   const any = RELATIONSHIP_PURPOSES.some((purpose) => {
     const requirement = PURPOSE_REQUIREMENT[purpose];
-    return requirement !== null && isRequirementAdmitted(requirement, admitted);
+    return (
+      requirement !== null &&
+      isRequirementAdmitted(requirement, admitted, cellOverrides)
+    );
   });
   if (!any) throw operationDisabled();
 }

@@ -1,0 +1,351 @@
+import { createHash, generateKeyPairSync, sign } from 'node:crypto';
+import { mkdtempSync, writeFileSync, unlinkSync, rmdirSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { execFileSync } from 'node:child_process';
+import {
+  canonicalJson,
+  resolveStagingReleaseAdmission,
+  EMPTY_RELEASE_ADMISSION,
+} from './staging-boot-policy.loader';
+import {
+  assertRequirementAdmitted,
+  IDENTITY_REQUIREMENT_IDS,
+  isRequirementAdmitted,
+  SIGNED_PROFILE_ADMITTED_REQUIREMENTS,
+} from '../identity/identity-requirement-gate';
+
+const requirement = 'BP-INVITATION-ISSUE-001';
+function fixture() {
+  const dir = mkdtempSync(join(tmpdir(), 'bp-boot-policy-'));
+  const keys = generateKeyPairSync('ed25519');
+  const policy = {
+    schema: 'bp.boot-policy.staging.v1',
+    environment_id: 'local-test',
+    keys: [
+      {
+        kid: 'root',
+        alg: 'Ed25519',
+        public_key_spki_b64: keys.publicKey
+          .export({ type: 'spki', format: 'der' })
+          .toString('base64'),
+      },
+    ],
+  };
+  const payload = {
+    schema: 'bp.profile-manifest.v1',
+    profile_id: 'local-profile',
+    environment_id: 'local-test',
+    admitted_requirements: [requirement, 'unknown-requirement'],
+    cells: { [requirement]: { '005': 'APPLIES' } },
+  };
+  const manifest = { payload, kid: 'root', signature_b64: '' };
+  const policyFile = join(dir, 'policy.json');
+  const manifestFile = join(dir, 'manifest.json');
+  const env = {
+    NODE_ENV: 'development',
+    RELEASE_BOOT_POLICY_FILE: policyFile,
+    RELEASE_BOOT_POLICY_SHA256: '',
+    RELEASE_PROFILE_MANIFEST_FILE: manifestFile,
+    RELEASE_ENVIRONMENT_ID: 'local-test',
+  };
+  function write(resign = true) {
+    const bytes = JSON.stringify(policy);
+    writeFileSync(policyFile, bytes);
+    env.RELEASE_BOOT_POLICY_SHA256 = createHash('sha256')
+      .update(bytes)
+      .digest('hex');
+    if (resign)
+      manifest.signature_b64 = sign(
+        null,
+        Buffer.from(canonicalJson(payload)),
+        keys.privateKey,
+      ).toString('base64');
+    writeFileSync(manifestFile, JSON.stringify(manifest));
+  }
+  write();
+  return {
+    dir,
+    env,
+    policy,
+    payload,
+    manifest,
+    write,
+    cleanup() {
+      unlinkSync(policyFile);
+      unlinkSync(manifestFile);
+      rmdirSync(dir);
+    },
+  };
+}
+
+describe('INV-AUTHZ-045 staging boot verifier', () => {
+  test('INV-AUTHZ-045 canonicalisation sorts recursively, preserves arrays and escapes strings', () => {
+    expect(canonicalJson({ z: [3, { b: true, a: null }], a: 'line\n"' })).toBe(
+      '{"a":"line\\n\\"","z":[3,{"a":null,"b":true}]}',
+    );
+    expect(canonicalJson({ b: 2, a: 1 })).toBe(canonicalJson({ a: 1, b: 2 }));
+  });
+  test.each([
+    { NODE_ENV: 'production' },
+    {},
+    { NODE_ENV: 'staging' },
+    { NODE_ENV: 'test', VERCEL: '1' },
+    { NODE_ENV: 'development', VERCEL_ENV: 'preview' },
+  ])(
+    'INV-AUTHZ-045 restricted runtime refuses every configured file/hash variable: %j',
+    (runtime) => {
+      expect(resolveStagingReleaseAdmission(runtime)).toBe(
+        EMPTY_RELEASE_ADMISSION,
+      );
+      for (const name of [
+        'RELEASE_BOOT_POLICY_FILE',
+        'RELEASE_BOOT_POLICY_SHA256',
+        'RELEASE_PROFILE_MANIFEST_FILE',
+      ]) {
+        for (const value of ['', 'configured'])
+          expect(() =>
+            resolveStagingReleaseAdmission({ ...runtime, [name]: value }),
+          ).toThrow('Staging release authority refused in restricted runtime');
+      }
+    },
+  );
+  test.each(['development', 'test'])(
+    'INV-AUTHZ-045 %s defaults empty and valid signature admits exactly known listed rows',
+    (NODE_ENV) => {
+      expect(resolveStagingReleaseAdmission({ NODE_ENV })).toBe(
+        EMPTY_RELEASE_ADMISSION,
+      );
+      const f = fixture();
+      try {
+        const result = resolveStagingReleaseAdmission({ ...f.env, NODE_ENV });
+        expect([...result.admitted]).toEqual([requirement]);
+        expect(result.cellOverrides).toEqual({
+          [requirement]: { '005': 'APPLIES' },
+        });
+        expect(() =>
+          assertRequirementAdmitted(
+            requirement,
+            result.admitted,
+            result.cellOverrides,
+          ),
+        ).not.toThrow();
+        expect(() =>
+          assertRequirementAdmitted(requirement, result.admitted),
+        ).toThrow();
+        expect(
+          isRequirementAdmitted('BP-INVITATION-ACCEPT-001', result.admitted, {
+            'BP-INVITATION-ACCEPT-001': { '005': 'APPLIES' },
+          }),
+        ).toBe(false);
+        for (const id of IDENTITY_REQUIREMENT_IDS)
+          expect(() => assertRequirementAdmitted(id)).toThrow();
+        expect(SIGNED_PROFILE_ADMITTED_REQUIREMENTS.size).toBe(0);
+      } finally {
+        f.cleanup();
+      }
+    },
+  );
+  const invalid: [string, (f: ReturnType<typeof fixture>) => void][] = [
+    [
+      'wrong hash',
+      (f) => {
+        f.env.RELEASE_BOOT_POLICY_SHA256 = createHash('sha256')
+          .update('wrong')
+          .digest('hex');
+      },
+    ],
+    [
+      'unknown kid',
+      (f) => {
+        f.manifest.kid = 'untrusted';
+        f.write(false);
+      },
+    ],
+    [
+      'tampered payload byte',
+      (f) => {
+        f.payload.profile_id += 'x';
+        f.write(false);
+      },
+    ],
+    [
+      'signature from another key',
+      (f) => {
+        f.manifest.signature_b64 = sign(
+          null,
+          Buffer.from(canonicalJson(f.payload)),
+          generateKeyPairSync('ed25519').privateKey,
+        ).toString('base64');
+        f.write(false);
+      },
+    ],
+    [
+      'manifest environment mismatch',
+      (f) => {
+        f.payload.environment_id = 'other';
+        f.write();
+      },
+    ],
+    [
+      'runtime environment mismatch',
+      (f) => {
+        f.env.RELEASE_ENVIRONMENT_ID = 'other';
+      },
+    ],
+    [
+      'missing runtime identity',
+      (f) => {
+        f.env.RELEASE_ENVIRONMENT_ID = '';
+      },
+    ],
+    [
+      'relative policy path',
+      (f) => {
+        f.env.RELEASE_BOOT_POLICY_FILE = 'policy.json';
+      },
+    ],
+    [
+      'relative manifest path',
+      (f) => {
+        f.env.RELEASE_PROFILE_MANIFEST_FILE = 'manifest.json';
+      },
+    ],
+    [
+      'partial configuration',
+      (f) => {
+        f.env.RELEASE_PROFILE_MANIFEST_FILE = '';
+      },
+    ],
+    [
+      'malformed policy JSON',
+      (f) => {
+        writeFileSync(f.env.RELEASE_BOOT_POLICY_FILE, '{');
+        f.env.RELEASE_BOOT_POLICY_SHA256 = createHash('sha256')
+          .update('{')
+          .digest('hex');
+      },
+    ],
+    [
+      'malformed manifest JSON',
+      (f) => {
+        writeFileSync(f.env.RELEASE_PROFILE_MANIFEST_FILE, '{');
+      },
+    ],
+    [
+      'wrong algorithm',
+      (f) => {
+        f.policy.keys[0].alg = 'RSA';
+        f.write();
+      },
+    ],
+    [
+      'duplicate kid',
+      (f) => {
+        f.policy.keys.push(f.policy.keys[0]);
+        f.write();
+      },
+    ],
+    [
+      'unknown criterion',
+      (f) => {
+        Object.assign(f.payload.cells[requirement], { '999': 'APPLIES' });
+        f.write();
+      },
+    ],
+    [
+      'invalid applicability',
+      (f) => {
+        f.payload.cells[requirement]['005'] = 'UNKNOWN';
+        f.write();
+      },
+    ],
+    [
+      'unknown schema',
+      (f) => {
+        f.payload.schema = 'other';
+        f.write();
+      },
+    ],
+  ];
+  test.each(invalid)(
+    'INV-AUTHZ-045 rejects %s without disclosing configuration',
+    (_name, change) => {
+      const f = fixture();
+      try {
+        change(f);
+        expect(() => resolveStagingReleaseAdmission(f.env)).toThrow(
+          'Invalid staging release authority configuration',
+        );
+      } finally {
+        f.cleanup();
+      }
+    },
+  );
+  test('INV-AUTHZ-045 ignores overrides for non-admitted rows and retains signed PENDING', () => {
+    const f = fixture();
+    try {
+      Object.assign(f.payload.cells, {
+        'BP-INVITATION-ACCEPT-001': { '005': 'APPLIES' },
+      });
+      f.payload.cells[requirement]['005'] = 'PENDING';
+      f.write();
+      const result = resolveStagingReleaseAdmission(f.env);
+      expect(Object.keys(result.cellOverrides)).toEqual([requirement]);
+      expect(() =>
+        assertRequirementAdmitted(
+          requirement,
+          result.admitted,
+          result.cellOverrides,
+        ),
+      ).toThrow();
+    } finally {
+      f.cleanup();
+    }
+  });
+  test('INV-AUTHZ-045 generator manifest verifies with the real loader', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'bp-generator-verifier-'));
+    try {
+      execFileSync(
+        'bash',
+        [
+          join(
+            __dirname,
+            '../../../deploy/selfhost/staging/gen-staging-release-root.sh',
+          ),
+          dir,
+          'local-test',
+          requirement,
+        ],
+        { stdio: 'pipe' },
+      );
+      const { readFileSync } =
+        jest.requireActual<typeof import('node:fs')>('node:fs');
+      const result = resolveStagingReleaseAdmission({
+        NODE_ENV: 'test',
+        RELEASE_BOOT_POLICY_FILE: join(dir, 'boot-policy.json'),
+        RELEASE_BOOT_POLICY_SHA256: createHash('sha256')
+          .update(readFileSync(join(dir, 'boot-policy.json')))
+          .digest('hex'),
+        RELEASE_PROFILE_MANIFEST_FILE: join(dir, 'profile-manifest.json'),
+        RELEASE_ENVIRONMENT_ID: 'local-test',
+      });
+      expect(() =>
+        assertRequirementAdmitted(
+          requirement,
+          result.admitted,
+          result.cellOverrides,
+        ),
+      ).not.toThrow();
+    } finally {
+      for (const name of [
+        'signing-key.pem',
+        'verification-key.pem',
+        'boot-policy.json',
+        'profile-manifest.json',
+      ])
+        unlinkSync(join(dir, name));
+      rmdirSync(dir);
+    }
+  });
+});

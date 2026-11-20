@@ -44,16 +44,22 @@ Business data goes through NestJS.
 
 The portal is built on the Mac, like the images. The VM never builds it. Caddy serves the copy in
 deploy/selfhost/portal-dist, read-only, and the directory is git-ignored. Build with the public origin baked in,
-so the SPA calls /api/v1 and /auth/v1 on the same origin:
+so the SPA calls /api/v1 on the same origin:
 
-  VITE_API_URL=/api/v1 VITE_SUPABASE_URL=https://API_EXTERNAL_URL VITE_SUPABASE_PUBLISHABLE_KEY=<public anon key> \
+  VITE_API_URL=/api/v1 VITE_STORAGE_ENCRYPTION_KEY=<at least 32 characters> \
     pnpm --filter @brightpath/portal build
   rsync -a --delete apps/portal/dist/ deploy/selfhost/portal-dist/
 
-Transitional, staging only: baking VITE_SUPABASE_URL and the publishable key means the browser runs the
-Supabase client with a persisted session and calls /auth/v1 itself. ADR-005 records this as a migration-only
-non-conformance and a release blocker; the production portal must use the same-origin BFF cookie session
-instead. Do not treat this build as release-conformant.
+VITE_STORAGE_ENCRYPTION_KEY is required, not optional: a production build that omits it, or passes fewer than 32
+characters, fails environment validation at runtime (apps/portal/src/lib/env/schema.ts) and the page shows only
+"could not load". `openssl rand -base64 32` gives a local value. It protects what the portal keeps in browser
+storage, so treat it as a per-surface secret, not a placeholder.
+
+No Supabase client variables are needed, and none should be baked in. The portal is BFF-only (ADR-005): the
+browser carries the backend's opaque HttpOnly session cookie, so it calls /api on the same origin and never holds
+a provider session or calls /auth/v1 itself. VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY are optional in
+the schema only so that a build without them still starts; passing them is what puts a provider session back in
+the browser, which ADR-005 forbids and marks a release blocker.
 
 Copy again after each portal release. Caddy reads the files on each request, so no restart is needed.
 If portal-dist is missing or empty, Compose creates an empty directory and the portal returns 404.
@@ -66,6 +72,12 @@ Run that rsync before "docker compose up -d caddy". [U]
    API_PUBLIC_URL to your domain. Fill CLOUDFLARE_TUNNEL_TOKEN, SMTP_PASS and, if R2 is used,
    S3_ACCESS_KEY_ID and S3_SECRET_ACCESS_KEY. Public sign-up is off (DISABLE_SIGNUP=true); see
    .env.example before enabling it.
+   generate-secrets.sh also reports three settings it does not fill because backend/src gives them no
+   default: BP_API_REPLAY_RETENTION_MS, TRANSCRIPT_RETENTION_MS and TRANSCRIPT_RETRIEVAL_TTL_MS. They are
+   owner values (positive integers of milliseconds; the replay retention strictly longer than the replay
+   window, which defaults to 24 h), and they stay UNSET rather than guessed. Unset, idempotent writes refuse
+   503 IDEMPOTENCY.WINDOW.NOT_CONFIGURED and transcript issue/retrieval refuses 422
+   TRANSCRIPT.TTL.NOT_CONFIGURED, so set them before those journeys are used.
 3. Start the core and wait until it is healthy:
    docker compose up -d db auth rest storage api-gw
    docker compose ps
@@ -171,6 +183,21 @@ Each password is generated at seed time (32 hex characters). They go only to see
 stdin. A failed run rolls back and writes no file. A rerun updates the same rows and rotates the passwords.
 Names are invented. Addresses use example.org and phone numbers use 555.
 
+After the SQL commit, seed.sh bootstraps the seeded platform operator's live PLATFORM grant. The SQL seed writes
+public.user_roles, which is a label; the backend authorizes from access_grants, so without the grant every
+platform elevation refuses AUTH.ELEVATION.REQUIRED. Grants come only from product paths, so this runs the product
+CLI inside the backend container:
+
+  node dist/cli/bootstrap-platform-operator.js --principal <the seeded operator's id> --reason "selfhost synthetic seed" \
+    --i-understand-local-only          # BRIGHTPATH_ALLOW_BOOTSTRAP_HOST=db, for the compose database host
+
+seed.sh reads the operator id back from the seeded account row (it hard-codes no identifier), and skips the step
+when a live PLATFORM grant already exists, so a rerun neither fails nor duplicates. Two prerequisites: the
+backend container must be up, and it must run NODE_ENV=development or test (the CLI refuses a release runtime,
+backend/src/cli/bootstrap-platform-operator.ts). The local staging overlay satisfies both. A production-mode
+backend such as the base stack is release-restricted, so seed.sh reports the skip and continues. Nothing here
+writes access_grants, academic policy or auth rows by SQL.
+
 Accounts, with the role label the backend reads today:
 - synthetic.operator@example.org: platform_admin (global grant, no school)
 - synthetic.admin@example.org: admin
@@ -194,21 +221,37 @@ docker-compose.staging.yml overlays the base file. It adds a private-CA TLS term
 127.0.0.1:18443, origin https://bp-staging.localhost:18443), runs the backend in NODE_ENV=development (the only mode the
 release guard lets serve product routes; P2 / ADR-007 lifts it), adds Meilisearch, and enables the BFF from a generated config.
 
+Three things the bring-up needs that the base .env does not supply by itself (all documented above in this file):
+
+- staging/gen-staging-bff-env.sh writes BFF_WEB_SESSION_ENABLED=true and BFF_CEREMONIES_ENABLED=true. Both are
+  required: with the ceremony switch off, /auth/web-session/mfa/* is not registered (404), so a seeded admin or
+  operator can never enrol MFA and never reaches a dashboard, and elevation refuses (ceremony-config.helper.ts).
+- .env: BP_API_REPLAY_RETENTION_MS, TRANSCRIPT_RETENTION_MS and TRANSCRIPT_RETRIEVAL_TTL_MS have no default in
+  backend/src and this directory ships no numbers for them; generate-secrets.sh names them and leaves the value to
+  you. Each is a positive integer of milliseconds (the replay retention strictly longer than the replay window,
+  which defaults to its 24 h floor). Unset, an idempotent write refuses 503 IDEMPOTENCY.WINDOW.NOT_CONFIGURED and
+  transcript issue/retrieval refuses 422 TRANSCRIPT.TTL.NOT_CONFIGURED.
+- The portal build needs VITE_STORAGE_ENCRYPTION_KEY of at least 32 characters ("Portal build" above). No Supabase
+  client variables are needed: the SPA is BFF-only.
+
   cd deploy/selfhost
   bash staging/gen-staging-certs.sh     # private CA + leaf (refuses to overwrite)
-  bash staging/gen-staging-bff-env.sh   # BFF keys, mode 600 (refuses to overwrite)
+  bash staging/gen-staging-bff-env.sh   # BFF keys and both flags, mode 600 (refuses to overwrite)
   export COMPOSE_PROJECT_NAME=bp-par-v1synth
   F="-f docker-compose.yml -f docker-compose.staging.yml"
-  docker compose $F up -d db auth rest storage api-gw && ./migrate.sh && ./seed.sh
-  docker compose $F up -d --build backend meilisearch caddy
+  docker compose $F up -d db auth rest storage api-gw && ./migrate.sh
+  docker compose $F up -d --build backend meilisearch caddy   # backend first: seed.sh runs its product CLI
+  ./seed.sh                                                   # SQL seed, then the operator grant bootstrap
   node --test --test-concurrency=1 staging-proofs/bff-login.test.mjs
   docker compose $F down                # tear down; keeps volumes/db/data (git-ignored)
 
 The test signs in each seeded account through the BFF, reads /api/v1/auth/roles with the session cookie only, checks the
 cookie principal, logs out, and confirms the revoked cookie gets 401. Credentials stay in memory and are never printed.
+No step here needs a hand edit of the database or of staging/bff.env: seed.sh finishes by bootstrapping the seeded
+platform operator's live PLATFORM grant through the product CLI in the backend container (see "Synthetic seed").
 
-Not in this proof: the portal SPA is not built or served (portal-dist needs the publishable key from .env, and the
-portal has no BFF client wiring yet). The BFF principal.role is the JWT claim, not the business role.
+Not in this proof: the portal SPA is not built or served (portal-dist needs VITE_STORAGE_ENCRYPTION_KEY from the
+build, and the portal has no BFF client wiring yet). The BFF principal.role is the JWT claim, not the business role.
 
 ## Verified locally [V]
 

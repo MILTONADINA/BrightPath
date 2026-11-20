@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import {
   chmodSync,
+  copyFileSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -179,20 +180,30 @@ test('seed.sh never echoes or logs a password variable, and never enables tracin
 // ---- behaviour (stub docker) ----------------------------------------------
 
 const STUB_DOCKER = `#!/usr/bin/env bash
-# Test stub for docker. Records argv, answers the readiness probe, and captures psql's stdin. Starts nothing.
+# Test stub for docker. Records argv, answers the readiness probe, the operator bootstrap lookups and the
+# backend runtime probe, and captures psql stdin. Starts nothing.
 printf '%s\\n' "$*" >> "$STUB_LOG"
-case " $* " in *" -c "*) echo t; exit 0 ;; esac
-cat > "$STUB_STDIN"
+n="$STUB_NODE_ENV"; [ -n "$n" ] || n=development
+case " $* " in
+  *" printenv NODE_ENV "*) echo "$n"; exit 0 ;;
+  *" -c "*scope_kind*) g="$STUB_PLATFORM_GRANTS"; [ -n "$g" ] || g=0; echo "$g"; exit 0 ;;
+  *" -c "*synthetic.operator@example.org*) o="$STUB_OPERATOR_ID"; [ -n "$o" ] || o=5e1f000d-0000-4000-8000-000000000001; echo "$o"; exit 0 ;;
+  *" -c "*) echo t; exit 0 ;;
+  *psql*) cat > "$STUB_STDIN" ;;
+esac
 if [ "\${STUB_PSQL_FAIL:-0}" = 1 ]; then
   pw="$(grep seed_pw_approver "$STUB_STDIN" | cut -d"'" -f2)"
   echo "psql:<stdin>:3: ERROR:  simulated failure" >&2
   echo "LINE 1: SELECT extensions.crypt('$pw', extensions.gen_salt('bf'))" >&2
   exit 1
 fi
+if [ "$STUB_BOOTSTRAP_FAIL" = 1 ]; then
+  case " $* " in *bootstrap-platform-operator.js*) echo "refused: a live platform operator already exists" >&2; exit 1 ;; esac
+fi
 exit 0
 `;
 
-function runSeed({ psqlFail = false, dir }) {
+function runSeed({ psqlFail = false, dir, env: extra = {} }) {
   const bin = join(dir, 'bin');
   mkdirSync(bin, { recursive: true });
   const stub = join(bin, 'docker');
@@ -206,6 +217,7 @@ function runSeed({ psqlFail = false, dir }) {
     STUB_LOG: join(dir, 'argv.log'),
     STUB_STDIN: join(dir, 'stdin.log'),
     STUB_PSQL_FAIL: psqlFail ? '1' : '0',
+    ...extra,
   };
   const result = spawnSync('bash', [SEED_SH], { env, input: '', encoding: 'utf8' });
   return {
@@ -280,4 +292,86 @@ test('a failed seed prints no password, writes no credentials, and leaves no tem
     [],
     'temp files left behind after failure',
   );
+});
+
+
+// ---- operator grant bootstrap (seed.sh step 3) ----------------------------
+
+test('seed.sh bootstraps the platform grant through the product CLI inside the backend, never by SQL', () => {
+  const script = seedSh();
+  assert.match(script, /node dist\/cli\/bootstrap-platform-operator\.js --principal "\$operator_id"/);
+  assert.match(script, /BRIGHTPATH_ALLOW_BOOTSTRAP_HOST=db/);
+  assert.match(script, /--i-understand-local-only/);
+  // The id comes from the seeded account row, so the script never hard-codes an identifier.
+  assert.match(script, /synthetic\.operator@example\.org/);
+  // Grants come only from product paths: no seed file inserts into access_grants.
+  assert.doesNotMatch(`${script}\n${seedSql()}`, /INSERT INTO public\.access_grants/i);
+});
+
+test('a seed run runs the product CLI inside the backend container with the seeded operator id', () => {
+  const run = runSeed({ dir: workDir() });
+  assert.equal(run.status, 0, run.output);
+  const line = run.argv.split('\n').find((l) => l.includes('bootstrap-platform-operator.js'));
+  assert.ok(line, 'the product CLI was not run');
+  assert.match(line, /^compose exec -T backend env BRIGHTPATH_ALLOW_BOOTSTRAP_HOST=db node /);
+  assert.match(line, /--principal 5e1f000d-0000-4000-8000-000000000001/);
+  assert.match(line, /--i-understand-local-only/);
+  assert.match(run.output, /platform operator grant bootstrapped for 5e1f000d-/);
+});
+
+test('a rerun with the live platform grant already present neither fails nor calls the CLI again', () => {
+  const run = runSeed({ dir: workDir(), env: { STUB_PLATFORM_GRANTS: '1' } });
+  assert.equal(run.status, 0, run.output);
+  assert.ok(
+    !run.argv.includes('bootstrap-platform-operator.js'),
+    'the CLI ran although a live platform grant exists',
+  );
+  assert.match(run.output, /the seeded operator already holds a live PLATFORM grant \(1\)/);
+});
+
+test('a release-restricted (production-mode) backend skips the grant with a warning instead of failing', () => {
+  const run = runSeed({ dir: workDir(), env: { STUB_NODE_ENV: 'production' } });
+  assert.equal(run.status, 0, run.output);
+  assert.ok(!run.argv.includes('bootstrap-platform-operator.js'), 'the CLI ran in a production runtime');
+  assert.match(run.output, /operator grant not bootstrapped: the backend runs NODE_ENV='production'/);
+});
+
+test('a refused bootstrap fails the run before any credentials file is written', () => {
+  const run = runSeed({ dir: workDir(), env: { STUB_BOOTSTRAP_FAIL: '1' } });
+  assert.notEqual(run.status, 0);
+  assert.match(run.output, /refused: a live platform operator already exists/);
+  assert.match(run.output, /the operator bootstrap was refused or failed/);
+  assert.equal(existsSync(run.creds), false, 'credentials written although the grant was not bootstrapped');
+});
+
+// ---- staging env generators ----------------------------------------------
+
+const runScript = (script, args, cwd) =>
+  spawnSync('bash', [script, ...args], { cwd, encoding: 'utf8', env: { PATH: process.env.PATH } });
+
+test('gen-staging-bff-env.sh turns the BFF ceremony routes on with the session switch', () => {
+  const dir = workDir();
+  copyFileSync(join(SELFHOST, 'staging', 'gen-staging-bff-env.sh'), join(dir, 'gen-staging-bff-env.sh'));
+  const result = runScript(join(dir, 'gen-staging-bff-env.sh'), [], dir);
+  assert.equal(result.status, 0, `${result.stdout}${result.stderr}`);
+  const env = readFileSync(join(dir, 'bff.env'), 'utf8');
+  assert.match(env, /^BFF_WEB_SESSION_ENABLED=true$/m);
+  // Without the ceremony flag every /auth/web-session/mfa/* route is unregistered (404), so a seeded admin can
+  // never enrol MFA and never reach a role-grant step.
+  assert.match(env, /^BFF_CEREMONIES_ENABLED=true$/m);
+  assert.equal(statSync(join(dir, 'bff.env')).mode & 0o777, 0o600);
+});
+
+test('generate-secrets.sh names the owner retention values and invents none of them', () => {
+  const dir = workDir();
+  copyFileSync(join(SELFHOST, 'generate-secrets.sh'), join(dir, 'generate-secrets.sh'));
+  copyFileSync(join(SELFHOST, '.env.example'), join(dir, '.env.example'));
+  const target = join(dir, '.env');
+  const result = runScript(join(dir, 'generate-secrets.sh'), [target], dir);
+  assert.equal(result.status, 0, `${result.stdout}${result.stderr}`);
+  for (const key of ['BP_API_REPLAY_RETENTION_MS', 'TRANSCRIPT_RETENTION_MS', 'TRANSCRIPT_RETRIEVAL_TTL_MS']) {
+    assert.ok(result.stdout.includes(key), `${key} is not reported as an owner value`);
+  }
+  // They have no default in backend/src, so no value is written: the .env leaves them unset rather than guessing.
+  assert.doesNotMatch(readFileSync(target, 'utf8'), /^(BP_API_REPLAY_RETENTION_MS|TRANSCRIPT_\w+)=/m);
 });

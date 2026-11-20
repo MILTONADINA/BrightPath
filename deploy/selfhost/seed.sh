@@ -5,6 +5,10 @@
 #
 # Usage: ./seed.sh
 # Needs the core stack up (db and auth) and migrate.sh applied. Idempotent: a rerun updates the same rows.
+# It then bootstraps the seeded platform operator's live PLATFORM grant through the product CLI in the backend
+# container (the SQL seed writes user_roles, which is a label, not authority). That step needs the backend
+# container up in a development or test runtime (the local staging overlay); a production-mode backend is
+# release-restricted, so the CLI refuses there and the step is skipped with a warning.
 # Passwords are generated at seed time. They go only to seed-credentials.local.env (mode 600, git-ignored).
 # They are never printed, and never on a command line: psql reads them from stdin.
 # Environment: BP_DB_CONTAINER (see lib-db.sh); BP_SEED_CREDENTIALS (credentials path, default
@@ -20,6 +24,33 @@ SEED_SQL="$SELFHOST_DIR/seed/synthetic-seed.sql"
 CREDS="${BP_SEED_CREDENTIALS:-$SELFHOST_DIR/seed-credentials.local.env}"
 CREDS_DIR="$(dirname "$CREDS")"
 mkdir -p "$CREDS_DIR"
+
+# Runs a command inside the backend container, mirroring lib-db.sh db_exec: the compose service "backend" of this
+# directory's project, or BP_BACKEND_CONTAINER when set (the tests use it).
+backend_exec() {
+  if [ -n "${BP_BACKEND_CONTAINER:-}" ]; then
+    docker exec -i "$BP_BACKEND_CONTAINER" "$@"
+  else
+    (cd "$SELFHOST_DIR" && docker compose exec -T backend "$@")
+  fi
+}
+
+# The injected operator id is the seeded account's own row: read it back from the database so nothing here
+# hard-codes an identifier the seed owns. It must be a live profile, because the CLI refuses any other principal.
+seeded_operator_id() {
+  local id
+  id="$(db_scalar "SELECT p.id FROM public.profiles p JOIN auth.users u ON u.id = p.id WHERE u.email = 'synthetic.operator@example.org' AND p.status = 'active'")"
+  printf '%s' "$id" | tr -d '[:space:]'
+}
+
+# Live PLATFORM grants held by one principal ($1, already validated as a uuid). The CLI bootstraps the first
+# operator only and refuses once one exists, so this is also the idempotency test: a rerun finds the seeded
+# operator's grant and leaves it alone instead of failing or duplicating it.
+operator_platform_grants() {
+  local n
+  n="$(db_scalar "SELECT count(*) FROM public.access_grants WHERE scope_kind = 'PLATFORM' AND status = 'ACTIVE' AND effective_to IS NULL AND principal_id = '$1'")"
+  printf '%s' "$n" | tr -d '[:space:]'
+}
 
 [ -f "$SEED_SQL" ] || { log "missing $SEED_SQL"; exit 1; }
 
@@ -57,6 +88,47 @@ if ! {
   exit 1
 fi
 
+# The live platform authority. seed/synthetic-seed.sql writes user_roles, which is a label; the backend authorizes
+# from access_grants (backend/src/auth/role-grants/school-capability-grants.helper.ts) and refuses every platform
+# elevation without a live PLATFORM grant (elevation-proof.helper.ts). A grant is written only by a product path,
+# so this calls the product CLI inside the backend container instead of inserting rows here.
+bootstrap_platform_operator() {
+  local operator_id grants backend_node
+  operator_id="$(seeded_operator_id)"
+  if ! printf '%s' "$operator_id" | grep -Eq '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'; then
+    log "refusing: the seeded operator (synthetic.operator@example.org) has no active profile, so there is no principal to bootstrap"
+    return 1
+  fi
+  grants="$(operator_platform_grants "$operator_id")"
+  if [ -n "$grants" ] && [ "$grants" != "0" ]; then
+    log "the seeded operator already holds a live PLATFORM grant ($grants); the bootstrap CLI grants the first operator only, so nothing to do"
+    return 0
+  fi
+  if ! backend_node="$(backend_exec printenv NODE_ENV 2>/dev/null)"; then
+    log "refusing: the backend container is not running, so the product CLI that writes the operator grant cannot run. Start it and rerun seed.sh; the SQL seed is idempotent."
+    return 1
+  fi
+  backend_node="$(printf '%s' "$backend_node" | tr -d '[:space:]')"
+  case "$backend_node" in
+    development | test) ;;
+    *)
+      log "operator grant not bootstrapped: the backend runs NODE_ENV='${backend_node:-unset}' and the CLI refuses every runtime that is not development or test (backend/src/cli/bootstrap-platform-operator.ts). Local staging sets development; a production-mode stack refuses product routes anyway."
+      return 0
+      ;;
+  esac
+  # BRIGHTPATH_ALLOW_BOOTSTRAP_HOST names the compose database host the CLI would otherwise refuse; DATABASE_URL
+  # already points at it inside the container, and no secret is passed here.
+  if ! backend_exec env BRIGHTPATH_ALLOW_BOOTSTRAP_HOST=db \
+      node dist/cli/bootstrap-platform-operator.js --principal "$operator_id" \
+      --reason "selfhost synthetic seed" --i-understand-local-only; then
+    log "the operator bootstrap was refused or failed (the CLI line above says which); rerun seed.sh once it is fixed"
+    return 1
+  fi
+  log "platform operator grant bootstrapped for $operator_id through the product CLI"
+}
+
+bootstrap_platform_operator || exit 1
+
 {
   printf '%s\n' "# Synthetic test accounts for the local self-hosted stack. Written by seed.sh; never commit or share."
   printf '%s\n' "# Rerunning seed.sh replaces these passwords. Sign in through the backend with them."
@@ -68,4 +140,4 @@ fi
 } > "$tmp"
 mv -f "$tmp" "$CREDS"
 
-log "seeded synthetic school (credentials written to $CREDS, mode 600; values not printed)"
+log "seeded synthetic school; staff baseline ready (credentials written to $CREDS, mode 600; values not printed)"

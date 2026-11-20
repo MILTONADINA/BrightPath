@@ -6,6 +6,7 @@
 // unadmitted deep link and an unknown one render the same unavailable screen.
 import 'package:brightpath/core/api/api_client.dart';
 import 'package:brightpath/core/auth/auth_service.dart';
+import 'package:brightpath/core/capabilities/capability_unavailable_screen.dart';
 import 'package:brightpath/core/offline/profile_unavailable_outcome.dart';
 import 'package:brightpath/core/offline/profile_unavailable_view.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
@@ -22,7 +23,7 @@ const _title = 'This is not available for your school profile';
 
 class _CodedErrorApiClient extends ApiClient {
   _CodedErrorApiClient(this.status, this.code)
-    : super(storage: FakeSecureStorage());
+      : super(storage: FakeSecureStorage());
 
   final int status;
   final String code;
@@ -68,7 +69,11 @@ void main() {
         final api = _CodedErrorApiClient(404, releaseOperationDisabledCode);
         final queue = await makeQueue([makeOp(id: 'intent-1')]);
 
-        await SyncService(api: api, queue: queue).processQueue();
+        await SyncService(
+                enabledLegacyOperations: kTestEnabledLegacyReplays,
+                api: api,
+                queue: queue)
+            .processQueue();
 
         expect(api.calls, 1);
         expect(queue.pendingCount, 0);
@@ -84,7 +89,10 @@ void main() {
     test('the unavailable outcome is not retried by later drains', () async {
       final api = _CodedErrorApiClient(404, releaseOperationDisabledCode);
       final queue = await makeQueue([makeOp(id: 'intent-1')]);
-      final service = SyncService(api: api, queue: queue);
+      final service = SyncService(
+          enabledLegacyOperations: kTestEnabledLegacyReplays,
+          api: api,
+          queue: queue);
 
       await service.processQueue();
       await service.processQueue();
@@ -96,12 +104,20 @@ void main() {
     test('discriminates by body code, not by HTTP status', () async {
       final coded = _CodedErrorApiClient(503, releaseOperationDisabledCode);
       final codedQueue = await makeQueue([makeOp(id: 'intent-1')]);
-      await SyncService(api: coded, queue: codedQueue).processQueue();
+      await SyncService(
+              enabledLegacyOperations: kTestEnabledLegacyReplays,
+              api: coded,
+              queue: codedQueue)
+          .processQueue();
       expect(isProfileUnavailableOperation(codedQueue.all.single), isTrue);
 
       final plain404 = _CodedErrorApiClient(404, 'GRADE.RECORD.NOT_FOUND');
       final plainQueue = await makeQueue([makeOp(id: 'intent-2')]);
-      await SyncService(api: plain404, queue: plainQueue).processQueue();
+      await SyncService(
+              enabledLegacyOperations: kTestEnabledLegacyReplays,
+              api: plain404,
+              queue: plainQueue)
+          .processQueue();
       final op = plainQueue.all.single;
       expect(op.lastError, isNot(profileUnavailableQueueMarker));
       expect(isProfileUnavailableOperation(op), isFalse);
@@ -205,13 +221,22 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.byType(ProfileUnavailableView), findsOneWidget);
-      expect(find.text(_title), findsOneWidget);
+      // Feature 41 FR-009: the capability projection fails every route it does
+      // not admit closed, before the router's unknown-route fallback runs. An
+      // unadmitted deep link and an unknown one therefore render the SAME
+      // typed unavailable screen (US-28.2), without naming the operation.
+      List<String> shownTexts() => [
+            for (final t in tester.widgetList<Text>(find.byType(Text)))
+              if (t.data != null) t.data!,
+          ];
+      expect(find.byType(CapabilityUnavailableScreen), findsOneWidget);
+      final deepLink = shownTexts();
+      expect(deepLink.any((t) => t.contains('op-x')), isFalse);
 
       router.go('/does-not-exist');
       await tester.pumpAndSettle();
-      expect(find.byType(ProfileUnavailableView), findsOneWidget);
-      expect(find.text(_title), findsOneWidget);
+      expect(find.byType(CapabilityUnavailableScreen), findsOneWidget);
+      expect(shownTexts(), deepLink);
     });
   });
 }

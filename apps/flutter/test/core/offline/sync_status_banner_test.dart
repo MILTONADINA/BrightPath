@@ -203,7 +203,10 @@ void main() {
     expect(queue.failedCount, 1);
 
     final api = RecordingApiClient(); // now reachable → succeeds
-    final service = SyncService(api: api, queue: queue);
+    final service = SyncService(
+        enabledLegacyOperations: kTestEnabledLegacyReplays,
+        api: api,
+        queue: queue);
 
     await tester.pumpWidget(
       ProviderScope(

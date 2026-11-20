@@ -15,6 +15,8 @@ import 'package:brightpath/core/offline/sync_enqueue.dart';
 import 'package:brightpath/core/offline/sync_payloads.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
+import 'package:brightpath/offline/typed_outbox_author.dart'
+    show TypedEnqueueRefused;
 
 import '../../helpers/fake_secure_storage.dart';
 import '../../helpers/offline_admission_fixtures.dart';
@@ -139,11 +141,25 @@ void main() {
     expect(refusal.message, isNot(contains('Saved offline')));
   });
 
+  // Feature 39 FR-003 / FR-010: a generic table write is refused BEFORE the
+  // offline gate and before anything is written to the device; no boundary
+  // (V1 or fully admitted) can make enqueueSyncProvider accept one.
   test('FR-003 enqueueSyncProvider persists nothing under the V1 boundary',
       () async {
     final context = await _context(null);
     await expectLater(
       context.container.read(enqueueSyncProvider)(_attendance()),
+      throwsA(isA<TypedEnqueueRefused>()),
+    );
+    expect(context.queue.all, isEmpty);
+  });
+
+  test('FR-003 a typed-path record is refused by the V1 offline gate',
+      () async {
+    final context = await _context(null);
+    final message = _arbitrary().copyWith(table: 'messages');
+    await expectLater(
+      context.container.read(enqueueSyncProvider)(message),
       throwsA(isA<OfflineQueueRefused>()),
     );
     expect(context.queue.all, isEmpty);
@@ -158,21 +174,28 @@ void main() {
         _attendance(),
         _arbitrary(),
       ]),
-      throwsA(isA<OfflineQueueRefused>()),
+      throwsA(isA<TypedEnqueueRefused>()),
     );
     expect(context.queue.all, isEmpty);
   });
 
-  test('FR-003 an admitted operation queues once, bound to its school',
+  test(
+      'FR-003 a generic write stays refused even when its operation is '
+      'admitted; the gate itself binds the admitted op to its school',
       () async {
     final context = await _context(
       admitOnly(NativeCatalogueOperation.attendanceCommit),
     );
-    await context.container.read(enqueueSyncProvider)(_attendance());
-    final queued = context.queue.all.single;
-    expect(queued.organizationId, 'org-a');
+    await expectLater(
+      context.container.read(enqueueSyncProvider)(_attendance()),
+      throwsA(isA<TypedEnqueueRefused>()),
+    );
+    expect(context.queue.all, isEmpty);
+    final admitted =
+        context.container.read(offlineQueueGateProvider).admit(_attendance());
+    expect(admitted.organizationId, 'org-a');
     expect(
-      catalogueOperationIdOf(queued),
+      catalogueOperationIdOf(admitted),
       NativeCatalogueOperation.attendanceCommit,
     );
   });

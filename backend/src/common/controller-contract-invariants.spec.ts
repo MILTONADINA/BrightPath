@@ -726,7 +726,7 @@ describe('controller query and route-registration invariants', () => {
     expect(scan.mixedQueryBindings).toEqual([]);
   });
 
-  it('registers no operation for the unapproved pilot outcome measurement', () => {
+  it('BP-PILOT-OUTCOME-001 FR-013: registers no operation for the unapproved pilot outcome measurement', () => {
     // Feature 97 FR-013 / US-97.3 / SC-004: the closed rule over resolved
     // registrations finds nothing, after inspecting a non-vacuous graph.
     expect(scan.registeredRoutes.length).toBeGreaterThanOrEqual(1500);
@@ -737,7 +737,7 @@ describe('controller query and route-registration invariants', () => {
     expect(outcomeMeasurementRoutes(scan.registeredRoutes)).toEqual([]);
   });
 
-  it('detects a synthetic outcome-measurement route', () => {
+  it('BP-PILOT-OUTCOME-001 FR-016: the outcome-route scan detects a synthetic positive control (can fail, non-vacuous)', () => {
     expect(fixture.unsupportedShapes).toEqual([]);
     expect(fixture.registeredRoutes).toHaveLength(2);
     const detected = outcomeMeasurementRoutes(fixture.registeredRoutes);

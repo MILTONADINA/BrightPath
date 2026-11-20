@@ -371,7 +371,7 @@ describe('canonical controls acceptance (BP-PILOT-OUTCOME-AC-001)', () => {
 
 // Row-id index for the P5 tracker.
 describe('feature 97 row coverage (FR-001, FR-011, FR-014, FR-015, FR-016, US-97.3, US-97.5)', () => {
-  it('FR-001 keeps the hypothesis ROADMAP_CANDIDATE with no approval in any output', () => {
+  it('BP-PILOT-OUTCOME-001 FR-001: keeps the hypothesis ROADMAP_CANDIDATE with no approval in any output', () => {
     const result = evaluate({ ...engineeringInput(), fields: [] });
     expect(result.disposition).toBe('ROADMAP_CANDIDATE');
     expect(result.claimsPermitted).toBe(false);
@@ -400,7 +400,7 @@ describe('feature 97 row coverage (FR-001, FR-011, FR-014, FR-015, FR-016, US-97
     ).toEqual(['BP_GLOBAL_AC_002: bare N/A']);
   });
 
-  it('FR-015 accepts no learner, guardian or staff record in the helper input', () => {
+  it('BP-PILOT-OUTCOME-001 FR-015: accepts no learner, guardian or staff record in the helper input', () => {
     for (const key of [
       'learnerId',
       'guardianId',

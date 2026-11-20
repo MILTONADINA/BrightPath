@@ -528,7 +528,7 @@ describe('canonical controls policy helper input boundary (FR-012)', () => {
 
 // Row-id index for the P5 tracker: each row names the case(s) proving it.
 describe('feature 97 row coverage (FR-002..FR-012, US-97.1, US-97.2, US-97.4, US-97.6)', () => {
-  it('FR-002 retains exactly the nine section 1.1 fields and treats an omitted one as TBD', () => {
+  it('BP-PILOT-OUTCOME-001 FR-002: retains exactly the nine section 1.1 fields and treats an omitted one as TBD', () => {
     expect(PROTOCOL_FIELDS).toHaveLength(9);
     const input = complete();
     input.fields = PROTOCOL_FIELDS.slice(1).map(definedField);
@@ -537,7 +537,7 @@ describe('feature 97 row coverage (FR-002..FR-012, US-97.1, US-97.2, US-97.4, US
     expect(result.blockers).toContain(`FIELD_TBD:${PROTOCOL_FIELDS[0]}`);
   });
 
-  it('FR-003 blocks on missing discovery evidence for the journey and the burden', () => {
+  it('BP-PILOT-OUTCOME-001 FR-003: blocks on missing discovery evidence for the journey and the burden', () => {
     const input = complete();
     input.discoveryEvidence = [];
     const result = evaluated(input);
@@ -550,7 +550,7 @@ describe('feature 97 row coverage (FR-002..FR-012, US-97.1, US-97.2, US-97.4, US
     );
   });
 
-  it('FR-004 refuses implementer self-certification of independent review', () => {
+  it('BP-PILOT-OUTCOME-001 FR-004: refuses implementer self-certification of independent review', () => {
     const input = complete();
     input.receipts = receipts().map((r) =>
       r.role === 'INDEPENDENT_REVIEWER'
@@ -562,26 +562,37 @@ describe('feature 97 row coverage (FR-002..FR-012, US-97.1, US-97.2, US-97.4, US
     );
   });
 
-  it('FR-005 requires every competent owner and the product owner', () => {
+  it('BP-PILOT-OUTCOME-001 FR-005: requires every competent owner and the product owner', () => {
     const result = evaluated({ ...complete(), receipts: [] });
     for (const role of COMPETENT_OWNER_ROLES) {
       expect(result.blockers).toContain(`RECEIPT_MISSING:${role}`);
     }
   });
 
-  it('FR-006 / FR-007 / US-97.2 stop beats falsification beats completeness', () => {
+  it('BP-PILOT-OUTCOME-001 FR-006: a falsification trigger returns the hypothesis to discovery', () => {
     const input = complete();
     const study = passingStudy();
+    expect(evaluated(input).disposition).not.toBe(
+      'FALSIFIED_RETURNED_TO_DISCOVERY',
+    );
     study.triggers.SEGMENT_MATERIALLY_HARMED = 'YES';
     input.study = study;
     expect(evaluated(input).disposition).toBe(
       'FALSIFIED_RETURNED_TO_DISCOVERY',
     );
+  });
+
+  it('BP-PILOT-OUTCOME-001 FR-007: a confirmed severe breach stops the pilot and beats falsification', () => {
+    const input = complete();
+    const study = passingStudy();
+    study.triggers.SEGMENT_MATERIALLY_HARMED = 'YES';
+    input.study = study;
+    expect(evaluated(input).disposition).not.toBe('STOPPED');
     study.stopConditions.COERCIVE_MONITORING = 'YES';
     expect(evaluated(input).disposition).toBe('STOPPED');
   });
 
-  it('FR-008 rejects a decision rule absent from the protocol as post-hoc', () => {
+  it('BP-PILOT-OUTCOME-001 FR-008: rejects a decision rule absent from the protocol as post-hoc', () => {
     const input = complete();
     input.fields = PROTOCOL_FIELDS.filter((id) => id !== 'decision_rule').map(
       definedField,
@@ -590,7 +601,7 @@ describe('feature 97 row coverage (FR-002..FR-012, US-97.1, US-97.2, US-97.4, US
     expect(evaluated(input).blockers).toContain('POST_HOC_DECISION_RULE');
   });
 
-  it('FR-009 lists the exact missing prerequisites with claimsPermitted false', () => {
+  it('BP-PILOT-OUTCOME-001 FR-009: lists the exact missing prerequisites with claimsPermitted false', () => {
     const result = evaluated({ ...complete(), fields: [], receipts: [] });
     expect(result.claimsPermitted).toBe(false);
     expect(result.blockers.length).toBe(
@@ -598,7 +609,7 @@ describe('feature 97 row coverage (FR-002..FR-012, US-97.1, US-97.2, US-97.4, US
     );
   });
 
-  it('FR-010 / US-97.6 rejects every forbidden selector key by name', () => {
+  it('BP-PILOT-OUTCOME-001 FR-010: rejects every forbidden selector key by name', () => {
     for (const key of FORBIDDEN_SELECTOR_KEYS) {
       expect(
         evaluateCanonicalControlsPolicy({ ...complete(), [key]: true }),
@@ -609,7 +620,7 @@ describe('feature 97 row coverage (FR-002..FR-012, US-97.1, US-97.2, US-97.4, US
     }
   });
 
-  it('FR-012 / US-97.1 / US-97.4 output carries only literal-false grant flags', () => {
+  it('BP-PILOT-OUTCOME-001 FR-012: output carries only literal-false grant flags', () => {
     const result = evaluated(complete());
     const flags: [false, false, false] = [
       result.claimsPermitted,

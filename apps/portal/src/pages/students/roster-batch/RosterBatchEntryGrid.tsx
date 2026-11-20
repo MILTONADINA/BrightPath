@@ -206,7 +206,8 @@ export function RosterBatchEntryGrid({ rows, onRowsChange, cohorts, disabled, t 
       )}
       {rows.length > LEARNER_BATCH_MAX_ITEMS && (
         <Alert severity="error" role="alert">
-          {t('tooManyRows', { max: LEARNER_BATCH_MAX_ITEMS, extra: rows.length - LEARNER_BATCH_MAX_ITEMS })}
+          {t('tooManyRows', { max: LEARNER_BATCH_MAX_ITEMS })}{' '}
+          {t('removeExtraRows', { extra: rows.length - LEARNER_BATCH_MAX_ITEMS })}
         </Alert>
       )}
     </Stack>

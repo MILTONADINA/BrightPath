@@ -8,9 +8,9 @@ import { render, screen } from '@testing-library/react';
 import { learnerBatchOutcomeOf, type LearnerBatchSummary } from '@/lib/api/learner-batches';
 import { RosterBatchStatus } from './RosterBatchStatus';
 import type { RosterBatchFlow } from './useRosterBatchFlow';
-import { fillRosterBatchTemplate, ROSTER_BATCH_STRINGS, type RosterBatchT } from './roster-batch.strings';
+import { formatRosterBatchString, type RosterBatchT } from './roster-batch.strings';
 
-const t: RosterBatchT = (key, vars) => fillRosterBatchTemplate(ROSTER_BATCH_STRINGS[key], vars);
+const t: RosterBatchT = (key, vars) => formatRosterBatchString(key, vars);
 
 function summary(state: LearnerBatchSummary['state'], counts: Partial<LearnerBatchSummary['counts']>, total = 1500): LearnerBatchSummary {
   return {
@@ -43,6 +43,16 @@ describe('feature96 FR-002 batch verdict', () => {
     expect(screen.getByText('1,496 saved, 4 need attention')).toBeInTheDocument();
     expect(screen.getByText('4 learners were not saved. Fix them and add them again; the other 1,496 are safe.')).toBeInTheDocument();
     expect(screen.queryByText(/learners were saved\.$/)).toBeNull();
+  });
+
+  it.each([
+    [1, 3, '1 saved, 3 need attention', '3 learners were not saved. Fix them and add them again; the other 1 is safe.'],
+    [3, 1, '3 saved, 1 needs attention', '1 learner was not saved. Fix them and add them again; the other 3 are safe.'],
+    [0, 1, '0 saved, 1 needs attention', '1 learner was not saved. Fix them and add them again; the other 0 are safe.'],
+  ])('agrees independently for %i saved and %i rejected', (saved, rejected, title, body) => {
+    render(<RosterBatchStatus flow={flowWith(summary('completed_with_failures', { committed: saved, rejected }, saved + rejected))} online t={t} onCancelRequest={vi.fn()} />);
+    expect(screen.getByText(title)).toBeInTheDocument();
+    expect(screen.getByText(body)).toBeInTheDocument();
   });
 
   it('shows success only when every learner committed', () => {

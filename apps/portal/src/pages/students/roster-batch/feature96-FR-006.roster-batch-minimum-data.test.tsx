@@ -14,9 +14,9 @@ import {
   toLearnerBatchInput,
 } from './roster-batch-model';
 import { RosterBatchEntryGrid } from './RosterBatchEntryGrid';
-import { fillRosterBatchTemplate, ROSTER_BATCH_STRINGS, type RosterBatchT } from './roster-batch.strings';
+import { formatRosterBatchString, type RosterBatchT } from './roster-batch.strings';
 
-const t: RosterBatchT = (key, vars) => fillRosterBatchTemplate(ROSTER_BATCH_STRINGS[key], vars);
+const t: RosterBatchT = (key, vars) => formatRosterBatchString(key, vars);
 const COHORTS: RosterCohortOption[] = [
   { id: 'sec-7a', name: '7A', grade_level_id: 'g7', academic_year_id: 'y1', class_name: 'Grade 7' },
   { id: 'sec-x', name: 'X', grade_level_id: null, academic_year_id: null, class_name: null },

@@ -36,7 +36,8 @@ export const ROSTER_BATCH_STRINGS = {
   colActions: 'Actions',
   statusEnrolled: 'Enrolled',
   rowCount: '{count} of {max} rows',
-  tooManyRows: 'A batch holds at most {max} learners. Remove {extra} rows or split the roster.',
+  tooManyRows: 'A batch holds at most {max} learners.',
+  removeExtraRows: 'Remove {extra} rows or split the roster.',
   validate: 'Validate',
   validating: 'Checking rows…',
   commit: 'Commit',
@@ -71,7 +72,8 @@ export const ROSTER_BATCH_STRINGS = {
   resumeOfferBody: '{done} of {total} learners were processed before the page was reloaded.',
   successTitle: 'All {total} learners were saved.',
   failuresTitle: '{saved} saved, {attention} need attention',
-  failuresBody: '{attention} learners were not saved. Fix them and add them again; the other {saved} are safe.',
+  failuresBody: '{attention} learners were not saved. Fix them and add them again;',
+  savedSafeBody: 'the other {saved} are safe.',
   cancelledTitle: 'Batch stopped',
   cancelledBody: '{saved} learners were saved before you stopped. They stay saved.',
   offline: 'You are offline - nothing was saved',
@@ -123,6 +125,47 @@ export const ROSTER_BATCH_STRINGS = {
 export type RosterBatchStringKey = keyof typeof ROSTER_BATCH_STRINGS;
 export type RosterBatchVars = Record<string, string | number>;
 
+/** i18next count selects each phrase independently, including zero as plural in English. */
+const COUNT_VARIABLES = {
+  rowCount: 'max', tooManyRows: 'max', removeExtraRows: 'extra', findingTooLong: 'max',
+  validatedBody: 'attention', processing: 'total', resumeOfferBody: 'total',
+  successTitle: 'total', failuresTitle: 'attention', failuresBody: 'attention',
+  savedSafeBody: 'saved', cancelledBody: 'saved',
+} as const;
+
+const SINGULAR_STRINGS: Partial<Record<RosterBatchStringKey, string>> = {
+  rowCount: '{count} of {max} row',
+  tooManyRows: 'A batch holds at most {max} learner.',
+  removeExtraRows: 'Remove {extra} row or split the roster.',
+  findingTooLong: 'Row {row}: {field} is longer than {max} character.',
+  validatedBody: '{ready} ready to save, {attention} needs attention.',
+  processing: 'Processed {done} of {total} learner',
+  resumeOfferBody: '{done} of {total} learner was processed before the page was reloaded.',
+  successTitle: '{total} learner was saved.',
+  failuresTitle: '{saved} saved, {attention} needs attention',
+  failuresBody: '{attention} learner was not saved. Fix them and add them again;',
+  savedSafeBody: 'the other {saved} is safe.',
+  cancelledBody: '{saved} learner was saved before you stopped. They stay saved.',
+};
+
+function pluralOptions(key: RosterBatchStringKey, vars?: RosterBatchVars) {
+  const variable = COUNT_VARIABLES[key as keyof typeof COUNT_VARIABLES];
+  const count = variable ? vars?.[variable] : undefined;
+  const singular = SINGULAR_STRINGS[key];
+  const plural = ROSTER_BATCH_STRINGS[key];
+  return {
+    ...(typeof count === 'number' ? { count } : {}),
+    defaultValue: count === 1 && singular ? singular : plural,
+    defaultValue_one: singular,
+    defaultValue_other: plural,
+  };
+}
+
+/** English formatter for non-hook callers; shares the hook's plural defaults. */
+export function formatRosterBatchString(key: RosterBatchStringKey, vars?: RosterBatchVars, locale = 'en') {
+  return fillRosterBatchTemplate(pluralOptions(key, vars).defaultValue, vars, locale);
+}
+
 /** Fill `{name}` placeholders; numbers are formatted for the locale. */
 export function fillRosterBatchTemplate(template: string, vars?: RosterBatchVars, locale = 'en'): string {
   if (!vars) return template;
@@ -140,8 +183,8 @@ export function useRosterBatchStrings() {
   const locale = i18n?.language || 'en';
   return useCallback(
     (key: RosterBatchStringKey, vars?: RosterBatchVars): string => {
-      const translated = t(`rosterBatch.${key}`, { defaultValue: ROSTER_BATCH_STRINGS[key] });
-      const template = typeof translated === 'string' && translated.length > 0 ? translated : ROSTER_BATCH_STRINGS[key];
+      const translated = t(`rosterBatch.${key}`, pluralOptions(key, vars));
+      const template = typeof translated === 'string' && translated.length > 0 ? translated : pluralOptions(key, vars).defaultValue;
       return fillRosterBatchTemplate(template, vars, locale);
     },
     [locale, t],

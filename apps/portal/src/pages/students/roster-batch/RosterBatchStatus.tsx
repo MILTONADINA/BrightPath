@@ -105,7 +105,8 @@ export function RosterBatchStatus({ flow, online, t, onCancelRequest }: Props) {
       {outcome.verdict === 'completed_with_failures' && (
         <Alert severity="warning" role="status" data-testid="roster-batch-failures-banner">
           <AlertTitle>{t('failuresTitle', { saved: outcome.saved, attention: outcome.attention })}</AlertTitle>
-          {t('failuresBody', { saved: outcome.saved, attention: outcome.attention })}
+          {t('failuresBody', { attention: outcome.attention })}{' '}
+          {t('savedSafeBody', { saved: outcome.saved })}
         </Alert>
       )}
       {outcome.verdict === 'cancelled' && (

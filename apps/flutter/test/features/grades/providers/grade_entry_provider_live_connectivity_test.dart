@@ -15,6 +15,8 @@
 
 import 'dart:async';
 
+import 'package:brightpath/offline/offline_copy.dart';
+
 import 'package:dio/dio.dart';
 import 'package:brightpath_mobile_api/brightpath_mobile_api.dart';
 import 'package:drift/native.dart';
@@ -27,6 +29,7 @@ import 'package:brightpath/core/database/app_database.dart';
 import 'package:brightpath/core/database/database_provider.dart';
 import 'package:brightpath/core/offline/connectivity_monitor.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
+import 'package:brightpath/offline/offline_copy.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
 import 'package:brightpath/features/grades/models/grade_scale.dart';
 import 'package:brightpath/features/grades/providers/grade_entry_provider.dart';
@@ -315,11 +318,14 @@ void main() {
 
     final ok = await notifier.saveGrades();
 
-    expect(ok, isTrue);
+    // Live read sees the device is offline now: the save is refused (feature
+    // 39 FR-003: no generic grade write is queued) and no network POST is
+    // attempted, so the stale "online" value was not used.
+    expect(ok, isFalse);
     final state = container.read(gradeEntryProvider);
-    // Live read sees the device is offline now → queues, no network POST.
-    expect(state.savedOffline, isTrue);
+    expect(state.savedOffline, isFalse);
+    expect(state.error, kExplicitOfflineMessage);
     expect(api.posts, isEmpty);
-    expect(queue.pendingCount, 1);
+    expect(queue.pendingCount, 0);
   });
 }

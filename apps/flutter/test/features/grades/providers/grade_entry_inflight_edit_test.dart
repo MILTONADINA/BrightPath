@@ -26,7 +26,11 @@ import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
 import 'package:brightpath/features/grades/models/grade_scale.dart';
 import 'package:brightpath/features/grades/providers/grade_entry_provider.dart';
-import 'package:brightpath_mobile_api/brightpath_mobile_api.dart';
+import 'package:brightpath/core/offline/intent/intent_partition.dart';
+import 'package:brightpath/core/offline/intent/intent_providers.dart';
+import 'package:brightpath/core/offline/intent/intent_record.dart';
+import 'package:brightpath/core/offline/intent/intent_transport.dart';
+import 'package:brightpath/core/offline/intent/intent_wire_results.dart';
 import 'package:dio/dio.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -34,6 +38,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../../core/offline/sync_service_test_helpers.dart';
 import '../../../helpers/fake_auth_notifier.dart';
+import '../../../core/offline/intent/intent_test_support.dart'
+    show FakeSealer, gateAll;
 import '../../../helpers/fake_secure_storage.dart';
 
 const _kStu1 = '11111111-1111-4111-8111-111111111111';
@@ -45,9 +51,25 @@ const _kSec2 = '66666666-6666-4666-8666-666666666666';
 const _kAssess = '77777777-7777-4777-8777-777777777777';
 const _kClass = '88888888-8888-4888-8888-888888888888';
 
-/// Fake ApiClient holding an in-memory server grade table, with every
-/// `/sync/record/grades` write gated so the test controls exactly when the
-/// response comes back.
+/// Fake ApiClient holding an in-memory server grade table, with every typed
+/// grade intent batch gated so the test controls exactly when the response
+/// comes back.
+class _GatedTransport implements IntentTransport {
+  _GatedTransport(this._api);
+  final _GatedGradeApi _api;
+
+  @override
+  Future<IntentBatchReply> submitBatch(
+    IntentPartition partition,
+    List<OperationIntent> intents,
+  ) =>
+      _api.receiveIntents(intents);
+
+  @override
+  Future<IntentStatusAnswer> status(IntentPartition partition, String id) async =>
+      const IntentStatusUnreadable();
+}
+
 class _GatedGradeApi extends ApiClient {
   _GatedGradeApi() : super(storage: FakeSecureStorage());
 
@@ -71,32 +93,31 @@ class _GatedGradeApi extends ApiClient {
         data: getResponses[path] as T?,
       );
 
-  @override
-  Future<Response<void>> bulkUpsertGrades(List<CreateGradeDto> grades) async {
-    posts.add({
-      'path': '/grades/bulk-upsert',
-      'grades': [
-        for (final g in grades)
-          {
-            'student_id': g.studentId,
-            'marks_obtained': g.marksObtained,
-            'remarks': g.remarks,
-          },
-      ],
-    });
+  /// The server side of a batch of typed `grades.upsert` intents (feature
+  /// 57): the old value is on the wire as soon as this is called, and the
+  /// answer is held until [gate] opens.
+  Future<IntentBatchReply> receiveIntents(List<OperationIntent> intents) async {
+    for (final intent in intents) {
+      posts.add({
+        'path': 'grades.upsert',
+        'student_id': intent.payload['student_id'],
+        'marks_obtained': intent.payload['marks_obtained'],
+        'base_version': intent.baseVersion,
+      });
+    }
     if (!received.isCompleted) received.complete();
     await gate?.future;
-    for (final g in grades) {
+    for (final intent in intents) {
       commit(
-        studentId: g.studentId,
-        marks: g.marksObtained,
-        remarks: g.remarks,
+        studentId: intent.payload['student_id']! as String,
+        marks: intent.payload['marks_obtained']! as num,
+        remarks: intent.payload['remarks'] as String?,
       );
     }
-    return Response(
-      requestOptions: RequestOptions(path: '/grades/bulk-upsert'),
-      statusCode: 200,
-    );
+    return IntentBatchDelivered([
+      for (final intent in intents)
+        IntentItemOutcome(intent.intentId, IntentState.committed),
+    ]);
   }
 
   void commit({
@@ -233,8 +254,12 @@ Future<({ProviderContainer container, _GatedGradeApi api})> _seed() async {
           fakeTenantId: 'tenant-1',
           fakeRoles: const ['teacher'],
           fakeUserId: 'teacher-1',
+          fakeOrganizationId: 'school-1',
         ),
       ),
+      intentReleaseGateProvider.overrideWithValue(gateAll),
+      intentPayloadSealerProvider.overrideWithValue(FakeSealer()),
+      intentTransportProvider.overrideWithValue(_GatedTransport(api)),
     ],
   );
   addTearDown(container.dispose);
@@ -271,11 +296,7 @@ void main() {
     // The request now holds the pre-edit value 75.
     await ctx.api.received.future;
     expect(ctx.api.posts, hasLength(1));
-    final firstPost = ctx.api.posts.single;
-    final postedMarks = firstPost['path'] == '/grades/bulk-upsert'
-        ? (firstPost['grades'] as List).single['marks_obtained']
-        : firstPost['marks_obtained'];
-    expect(postedMarks, 75);
+    expect(ctx.api.posts.single['marks_obtained'], 75);
 
     // The teacher corrects the mark while the response is still outstanding.
     notifier.updateMarks(_kStu1, 88);

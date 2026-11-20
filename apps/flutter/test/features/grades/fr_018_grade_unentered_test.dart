@@ -41,13 +41,15 @@ void main() {
 
   testWidgets('a blank mark shows the explicit Not entered state in text',
       (tester) async {
+    final semantics = tester.ensureSemantics();
     await tester.pumpWidget(host(entry()));
     await tester.pumpAndSettle();
 
     expect(find.byType(GradeNotEnteredLabel), findsOneWidget);
     expect(find.text('Not entered'), findsOneWidget);
     // Accessible to screen readers, not conveyed by colour alone.
-    expect(find.bySemanticsLabel('Not entered'), findsOneWidget);
+    expect(find.semantics.byLabel(RegExp('Not entered')), findsOneWidget);
+    semantics.dispose();
   });
 
   testWidgets('a blank mark is never shown as zero, a grade or published',

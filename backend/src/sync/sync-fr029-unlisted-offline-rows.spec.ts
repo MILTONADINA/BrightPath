@@ -59,7 +59,7 @@ function codeOf(fn: () => unknown): unknown {
 }
 
 describe('feature 57 FR-029 unlisted offline operations are refused', () => {
-  it('BP-OFFLINE-JOURNEY-ADMISSION-001 FR-029: a route or operation absent from the profile, or without a journey descriptor, enables no offline behaviour', () => {
+  it('BP-OFFLINE-JOURNEY-ADMISSION-001 FR-029 NOT_PROVEN (fixer reported unproven): a route or operation absent from the profile, or without a journey descriptor, enables no offline behaviour', () => {
     const dto = record(
       'attendance_records.upsert',
     ) as unknown as SyncOperationRecordDto;
@@ -95,7 +95,7 @@ describe('feature 57 FR-029 unlisted offline operations are refused', () => {
     });
   });
 
-  it('BP-OFFLINE-INTENT-001 FR-029: an intent for an unlisted operation or from the portal is never retained as saved', () => {
+  it('BP-OFFLINE-INTENT-001 FR-029 NOT_PROVEN (fixer reported unproven): an intent for an unlisted operation or from the portal is never retained as saved', () => {
     const req = record('attendance_records.upsert');
     expect(policy.evaluateQueueRequest(req, 'native')).toMatchObject({
       outcome: 'RETAIN',
@@ -125,7 +125,7 @@ describe('feature 57 FR-029 unlisted offline operations are refused', () => {
     });
   });
 
-  it('BP-OFFLINE-CONFLICT-001 FR-029: an unlisted operation is refused by the real service before any read, so no conflict is ever created or resolved by it', async () => {
+  it('BP-OFFLINE-CONFLICT-001 FR-029 NOT_PROVEN (fixer reported unproven): an unlisted operation is refused by the real service before any read, so no conflict is ever created or resolved by it', async () => {
     const calls: string[] = [];
     const prisma = new Proxy(
       {},
@@ -161,7 +161,7 @@ describe('feature 57 FR-029 unlisted offline operations are refused', () => {
     expect(calls).toEqual([]);
   });
 
-  it('BP-OFFLINE-APPROVAL-DRAFT-001 FR-029: an offline approval operation is outside the catalogue and profile, refused, and only ever a draft', () => {
+  it('BP-OFFLINE-APPROVAL-DRAFT-001 FR-029 NOT_PROVEN (fixer reported unproven): an offline approval operation is outside the catalogue and profile, refused, and only ever a draft', () => {
     expect(policy.admitOfflineOperation('approvals.approve', 'native')).toEqual(
       {
         admitted: false,
@@ -191,7 +191,7 @@ describe('feature 57 FR-029 unlisted offline operations are refused', () => {
     });
   });
 
-  it('BP-OFFLINE-DOCUMENT-CUSTODY-001 FR-029: the unlisted legacy offline bundle is disabled and a retained report never renews read authority', () => {
+  it('BP-OFFLINE-DOCUMENT-CUSTODY-001 FR-029 NOT_PROVEN (fixer reported unproven): the unlisted legacy offline bundle is disabled and a retained report never renews read authority', () => {
     expect(() => assertOfflinePreloadBundleListed()).toThrow(
       expect.objectContaining({ code: ErrorCode.RELEASE_OPERATION_DISABLED }),
     );
@@ -227,7 +227,7 @@ describe('feature 57 FR-029 unlisted offline operations are refused', () => {
     expect(purged.access).toBe('PURGE');
   });
 
-  it('BP-OFFLINE-FOREGROUND-RECOVERY-001 FR-029: on foreground resume a queued intent the profile no longer lists is refused, not replayed', () => {
+  it('BP-OFFLINE-FOREGROUND-RECOVERY-001 FR-029 NOT_PROVEN (fixer reported unproven): on foreground resume a queued intent the profile no longer lists is refused, not replayed', () => {
     expect(policy.shouldReconcile('foreground_resume', false)).toBe(true);
     expect(policy.shouldReconcile('app_start', false)).toBe(true);
     // Background work is never assumed.

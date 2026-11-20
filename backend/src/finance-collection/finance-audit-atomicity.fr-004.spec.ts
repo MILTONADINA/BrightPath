@@ -358,3 +358,34 @@ describe('FR-004 an audit failure rolls the effect back', () => {
     );
   });
 });
+
+describe('BP-AUDIT-WRITE-001 FR-004 the audit fact is written with the effect and stays opaque', () => {
+  it('BP-AUDIT-WRITE-001 FR-004 a committed credit, waiver and allocation each write one opaque audit naming the created row, and a replay writes none', async () => {
+    const { store, writes } = transactional();
+    store.seedSettlement({ amount: '1000.00' });
+    store.seedInvoice({ id: INVOICE_A, total: '1000.00' });
+    const credits = new FinanceLedgerCreditService(store.prisma as never);
+    const body = {
+      intent_id: intent(21), obligation_id: INVOICE_A, amount: '50.00', currency: 'KES', reason: 'Correction',
+    } as never;
+    const credit = await credits.request(TENANT, scope, PREPARER, body);
+    const afterFirst = store.audit.create.mock.calls.length;
+    expect(afterFirst).toBe(1);
+    const row = store.audit.create.mock.calls[0][0].data;
+    expect(row).toMatchObject({ tenant_id: TENANT, user_id: PREPARER, resource_id: credit.id });
+    assertOpaque(row);
+    await credits.request(TENANT, scope, PREPARER, body);
+    expect(store.audit.create.mock.calls.length).toBe(afterFirst);
+    await new FinanceWaiverService(store.prisma as never).request(TENANT, scope, PREPARER, {
+      intent_id: intent(22), invoice_id: INVOICE_A, amount: '40.00', currency: 'KES',
+      reason: 'Bursary', policy_reference: 'policy-v1',
+    } as never);
+    await new FinanceLedgerAllocationService(store.prisma as never).allocate(
+      SETTLEMENT, TENANT, scope, PREPARER,
+      { intent_id: intent(23), currency: 'KES', lines: [{ obligation_id: INVOICE_A, amount: '100.00' }] } as never,
+    );
+    expect(store.audit.create.mock.calls.length).toBe(afterFirst + 2);
+    for (const call of store.audit.create.mock.calls) assertOpaque(call[0].data);
+    expect(writes.every(Boolean)).toBe(true);
+  });
+});

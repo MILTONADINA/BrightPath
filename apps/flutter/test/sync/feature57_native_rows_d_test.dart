@@ -264,7 +264,9 @@ void main() {
       expect(queue.all, hasLength(4));
       expect(_byId(queue, 'op-401').status, SyncStatus.pending);
       expect(
-          typedNextAction(_byId(queue, 'op-401')), SyncNextAction.signInAgain);
+        typedNextAction(_byId(queue, 'op-401')),
+        SyncNextAction.signInAgain,
+      );
       expect(_byId(queue, 'op-409').status, SyncStatus.conflicted);
       expect(
         typedNextAction(_byId(queue, 'op-409')),
@@ -272,7 +274,9 @@ void main() {
       );
       expect(_byId(queue, 'op-timeout').status, SyncStatus.pending);
       expect(
-          _byId(queue, 'op-timeout').connectivityRetryNotBeforeAt, isNotNull);
+        _byId(queue, 'op-timeout').connectivityRetryNotBeforeAt,
+        isNotNull,
+      );
       expect(
         typedNextAction(_byId(queue, 'op-timeout')),
         SyncNextAction.retryWhenOnline,
@@ -288,7 +292,9 @@ void main() {
       };
       expect(byOperation['op-401']!.reason, AttentionReason.authentication);
       expect(
-          byOperation['op-401']!.nextAction, AttentionNextAction.signInAgain);
+        byOperation['op-401']!.nextAction,
+        AttentionNextAction.signInAgain,
+      );
       expect(byOperation['op-409']!.reason, AttentionReason.conflict);
       expect(
         byOperation['op-409']!.nextAction,
@@ -298,8 +304,10 @@ void main() {
         byOperation['op-exhausted']!.reason,
         AttentionReason.retryBudgetExhausted,
       );
-      expect(byOperation['op-exhausted']!.nextAction,
-          AttentionNextAction.retryNow);
+      expect(
+        byOperation['op-exhausted']!.nextAction,
+        AttentionNextAction.retryNow,
+      );
       expect(
         byOperation['op-exhausted']!.preservedWork,
         _byId(queue, 'op-exhausted').data,

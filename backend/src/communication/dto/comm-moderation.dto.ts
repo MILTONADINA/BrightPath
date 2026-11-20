@@ -3,9 +3,11 @@ import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
   ArrayMinSize,
+  ArrayUnique,
   IsArray,
   IsIn,
   IsInt,
+  IsOptional,
   IsString,
   IsUUID,
   Max,
@@ -57,6 +59,19 @@ export class CommModerationAppealOutcomeDto extends CommModerationReasonedStepDt
   @ApiProperty({ enum: COMM_MODERATION_APPEAL_OUTCOMES })
   @IsIn(COMM_MODERATION_APPEAL_OUTCOMES)
   outcome!: (typeof COMM_MODERATION_APPEAL_OUTCOMES)[number];
+
+  @ApiPropertyOptional({
+    type: [String],
+    maxItems: 20,
+    description:
+      'Message versions this outcome names. On an upheld appeal, a restoration restores only the most recent of them (BP-BLUEPRINT-0296-R02-AC-001).',
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(20)
+  @ArrayUnique()
+  @IsUUID('all', { each: true })
+  named_version_ids?: string[];
 }
 
 export class CommModerationStepResponseDto {
@@ -135,6 +150,7 @@ export const COMM_MODERATION_REMEDY_KINDS = [
   'message_visibility',
   'file_access',
   'recipient_relationship',
+  'message_version',
 ] as const;
 export type CommModerationRemedyKind =
   (typeof COMM_MODERATION_REMEDY_KINDS)[number];
@@ -144,6 +160,7 @@ export const COMM_MODERATION_REMEDY_RESULTS = [
   'restored',
   'not_restored_access_revoked',
   'not_restored_not_in_case',
+  'not_restored_version_not_named',
 ] as const;
 export type CommModerationRemedyResult =
   (typeof COMM_MODERATION_REMEDY_RESULTS)[number];
@@ -155,7 +172,7 @@ export class CommModerationRemedyDto {
 
   @ApiProperty({
     description:
-      'participant_access: the restricted party; message_visibility: a recipient user; file_access: a file record; recipient_relationship: a relationship id',
+      'participant_access: the restricted party; message_visibility: a recipient user; file_access: a file record; recipient_relationship: a relationship id; message_version: a version of the reported message',
     format: 'uuid',
   })
   @IsUUID()

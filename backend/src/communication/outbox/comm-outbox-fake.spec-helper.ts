@@ -327,6 +327,10 @@ export function buildFake(options: FakeOptions = {}): Fake {
       }),
     },
     audit_logs: {
+      findFirst: jest.fn(async (args: { where: Row }) => {
+        await tick();
+        return audit.find((row) => matches(row, args.where)) ?? null;
+      }),
       create: jest.fn(async (args: { data: Row }) => {
         await tick();
         if (failNext.audit) throw new Error('audit write refused');

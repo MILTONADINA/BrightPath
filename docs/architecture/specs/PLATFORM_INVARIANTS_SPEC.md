@@ -2711,6 +2711,18 @@ invitation.
 
 **Enforced by:** gate `[73]` of `scripts/ci-local-gates.sh`, which runs `scripts/check-migration-review.mjs --selftest`, the gate itself, `scripts/fixtures/migration-review/FR-007.migration-review.test.mjs` and `scripts/fixtures/migration-review/FR-015.history-append-only.test.mjs` under test-count floors.
 
+### INV-TENANCY-031 — A school-scoped portal read MUST receive the school from the canonical profile scope
+
+**Applies to:** portal (`apps/portal/src/contexts/profile-request.ts` and every consumer of the signed-in profile).
+
+**Normative:** The portal's signed-in profile MUST carry the school scope derived from the canonical `organization_id` that GET `/users/me/profile` returns. Where the response omits the legacy `school_id`, or carries a value that differs from `organization_id`, the profile's `school_id` MUST equal `organization_id`. A profile with no organisation MUST be passed through unchanged, never given an invented scope. The derivation happens once, at the profile read, not at individual call sites.
+
+**Falsified by:** a signed-in staff member whose profile response has `organization_id` set but whose portal profile has `school_id` absent, null or different, so that a school-scoped query gated on it is never enabled.
+
+**Why:** Measured on local staging 2026-11-19 (dev 81d94b430e): the profile response selects `PROFILE_APPLIED_SELECT`, which has `organization_id` and no `school_id`. 174 portal reads use `profile.school_id`, 35 of them as an `enabled:` gate. The admin's /students/roster-batch stayed on its loading skeleton because the academic-years query never ran. Backend writers (`guardian-import.helper.ts`, `users-create-school.helper.ts`) set only `organization_id`, and no trigger keeps the two columns in step, so the canonical column is the only safe source.
+
+**Enforced by:** `apps/portal/src/tests/contexts/inv-tenancy-031-profile-school-scope.test.ts` (mutation-proved: with the derivation removed, the two scope cases fail).
+
 ## INV-AUTHZ — who may do what
 
 ### INV-AUTHZ-001 — A role LEVEL is a ranking, never a capability

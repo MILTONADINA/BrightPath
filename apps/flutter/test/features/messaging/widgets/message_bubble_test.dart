@@ -60,13 +60,13 @@ void main() {
   testWidgets('aligns right when isMe is true', (tester) async {
     await tester.pumpWidget(buildWidget(makeMessage(), isMe: true));
     final align = tester.widget<Align>(find.byType(Align).first);
-    expect(align.alignment, Alignment.centerRight);
+    expect(align.alignment, AlignmentDirectional.centerEnd);
   });
 
   testWidgets('aligns left when isMe is false', (tester) async {
     await tester.pumpWidget(buildWidget(makeMessage(), isMe: false));
     final align = tester.widget<Align>(find.byType(Align).first);
-    expect(align.alignment, Alignment.centerLeft);
+    expect(align.alignment, AlignmentDirectional.centerStart);
   });
 
   testWidgets('shows pending spinner when isPending is true', (tester) async {

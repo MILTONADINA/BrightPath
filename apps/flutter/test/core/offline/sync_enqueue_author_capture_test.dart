@@ -26,7 +26,10 @@ import 'package:brightpath/core/offline/native_offline_boundary.dart';
 import 'package:brightpath/core/offline/sync_enqueue.dart';
 import 'package:brightpath/core/offline/sync_payloads.dart';
 import 'package:brightpath/core/offline/sync_payloads_field_ops.dart';
+import 'package:brightpath/core/offline/sync_operation_owner.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
+import 'package:brightpath/offline/typed_outbox_author.dart'
+    show TypedEnqueueRefused;
 import 'package:brightpath/core/offline/sync_service.dart';
 
 import '../../helpers/fake_secure_storage.dart';
@@ -79,7 +82,36 @@ Future<({ProviderContainer container, SyncQueueManager queue})> _context({
   return (container: container, queue: queue);
 }
 
+/// Feature 39 FR-003: the central enqueue refuses generic table writes before
+/// anything is persisted, so the ownership contract is proved on the stamping
+/// function the enqueue applies first.
+SyncOperation _stamp(ProviderContainer container, SyncOperation op) {
+  final auth = container.read(authProvider);
+  return stampOperationOwner(
+    op,
+    activeUserId: auth.user?.id,
+    activeTenantId: auth.tenantId,
+  );
+}
+
 void main() {
+  test('central enqueue refuses a generic attendance write, persisting nothing',
+      () async {
+    final context = await _context(userId: 'teacher-a', tenantId: 'tenant-a');
+    final op = SyncPayloads.attendanceOp(
+      classId: 'class-1',
+      date: '2026-08-07',
+      studentStatuses: const {'stu-1': 'present'},
+      tenantId: 'tenant-a',
+      userId: 'teacher-a',
+    );
+    await expectLater(
+      context.container.read(enqueueSyncProvider)(op),
+      throwsA(isA<TypedEnqueueRefused>()),
+    );
+    expect(context.queue.all, isEmpty);
+  });
+
   // All FOUR daily workflows queue through this path — attendance, grades,
   // clinic visits and security rounds. Pre-fix every builder produced
   // `userId: ''`, which is exactly why the enqueue fence, guarded on
@@ -143,13 +175,12 @@ void main() {
       userId: 'teacher-a',
     );
 
-    await context.container.read(enqueueSyncProvider)(op);
+    final stamped = _stamp(context.container, op);
 
-    // Neither misattributed to B nor discarded: A keeps authorship and the work
-    // is still queued, so it replays when A signs back in.
-    expect(context.queue.all, hasLength(1));
-    expect(context.queue.all.single.userId, 'teacher-a');
-    expect(context.queue.all.single.tenantId, 'tenant-a');
+    // Neither misattributed to B nor discarded: A keeps authorship, so a
+    // typed replay fences on A when A signs back in.
+    expect(stamped.userId, 'teacher-a');
+    expect(stamped.tenantId, 'tenant-a');
   });
 
   test('a fully captured owner survives enqueue after sign-out', () async {
@@ -162,11 +193,10 @@ void main() {
       userId: 'teacher-a',
     );
 
-    await context.container.read(enqueueSyncProvider)(op);
+    final stamped = _stamp(context.container, op);
 
-    expect(context.queue.all, hasLength(1));
-    expect(context.queue.all.single.userId, 'teacher-a');
-    expect(context.queue.all.single.tenantId, 'tenant-a');
+    expect(stamped.userId, 'teacher-a');
+    expect(stamped.tenantId, 'tenant-a');
   });
 
   test('an unstamped op still takes the active session (legacy path)',
@@ -179,9 +209,9 @@ void main() {
       tenantId: 'tenant-a',
     );
 
-    await context.container.read(enqueueSyncProvider)(op);
+    final stamped = _stamp(context.container, op);
 
-    expect(context.queue.all.single.userId, 'teacher-b');
+    expect(stamped.userId, 'teacher-b');
   });
 
   test('a fully captured owner survives a later school change', () async {
@@ -194,11 +224,10 @@ void main() {
       userId: 'teacher-a',
     );
 
-    await context.container.read(enqueueSyncProvider)(op);
+    final stamped = _stamp(context.container, op);
 
-    expect(context.queue.all, hasLength(1));
-    expect(context.queue.all.single.userId, 'teacher-a');
-    expect(context.queue.all.single.tenantId, 'tenant-b');
+    expect(stamped.userId, 'teacher-a');
+    expect(stamped.tenantId, 'tenant-b');
   });
 
   test('a partial owner from a different school is still rejected', () async {

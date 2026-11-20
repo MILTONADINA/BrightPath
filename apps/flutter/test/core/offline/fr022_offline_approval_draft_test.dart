@@ -26,7 +26,10 @@ void main() {
     test('a draft is retained and never replayed by the drain', () async {
       final api = RecordingApiClient();
       final queue = await makeQueue([draft()]);
-      final service = SyncService(api: api, queue: queue);
+      final service = SyncService(
+          enabledLegacyOperations: kTestEnabledLegacyReplays,
+          api: api,
+          queue: queue);
 
       final processed = await service.processQueue();
 
@@ -40,7 +43,10 @@ void main() {
     test('reconnect does not auto-commit a draft', () async {
       final api = RecordingApiClient();
       final queue = await makeQueue([draft()]);
-      final service = SyncService(api: api, queue: queue);
+      final service = SyncService(
+          enabledLegacyOperations: kTestEnabledLegacyReplays,
+          api: api,
+          queue: queue);
 
       await service.processQueue(connectivityRestored: true);
       await service.processQueue(force: true);
@@ -56,7 +62,10 @@ void main() {
         draft(),
         makeOp(id: 'grade-1', type: SyncOperationType.create),
       ]);
-      final service = SyncService(api: api, queue: queue);
+      final service = SyncService(
+          enabledLegacyOperations: kTestEnabledLegacyReplays,
+          api: api,
+          queue: queue);
 
       final processed = await service.processQueue();
 

@@ -1062,6 +1062,7 @@ Future<void> proveD6(int seed) => runPropertyTrace(seed, (trace) async {
       );
       final api = _PartialAttendanceReplayApi();
       final processed = await SyncService(
+        enabledLegacyOperations: kTestEnabledLegacyReplays,
         api: api,
         queue: queue,
         currentTenantId: () => stateMachineTenant,
@@ -1148,6 +1149,7 @@ Future<void> proveD7(int seed) => runPropertyTrace(seed, (trace) async {
       }
 
       final service = SyncService(
+        enabledLegacyOperations: kTestEnabledLegacyReplays,
         api: RecordingApiClient(),
         queue: queue,
         currentTenantId: () => stateMachineTenant,
@@ -1227,6 +1229,7 @@ Future<void> proveD8(int seed) => runPropertyTrace(seed, (trace) async {
       }
       final api = _StateMachineConnectivityApi();
       final service = SyncService(
+        enabledLegacyOperations: kTestEnabledLegacyReplays,
         api: api,
         queue: queue,
         currentTenantId: () => stateMachineTenant,

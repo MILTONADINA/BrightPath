@@ -1,4 +1,5 @@
 import '../../../core/offline/sync_payloads.dart';
+import '../../../offline/typed_outbox_author.dart' show TypedEnqueueRefused;
 import '../../../core/offline/sync_queue.dart';
 
 typedef GradeOperationEnqueue = Future<void> Function(
@@ -33,4 +34,13 @@ Future<void> enqueueOfflineGradePayload({
         baseUpdatedAt: (grade['base_updated_at'] as String?) ?? baseDefault,
       ),
   ]);
+}
+
+/// The user-facing reason a refused offline grade save shows. A refusal such as
+/// [TypedEnqueueRefused] carries the plain "not available offline, nothing was
+/// saved" text; a queue-full [StateError] carries its actionable guidance.
+String offlineGradeSaveFailure(Object error, Object? originalError) {
+  if (error is StateError) return error.message;
+  if (error is TypedEnqueueRefused) return error.reason;
+  return originalError?.toString() ?? 'Failed to save grades';
 }

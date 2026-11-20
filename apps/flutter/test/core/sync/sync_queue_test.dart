@@ -174,12 +174,12 @@ void main() {
       expect(restored.tenantId, 't-99');
       expect(restored.type, SyncOperationType.create);
       expect(restored.status, SyncStatus.pending);
-      expect(restored.conflictStrategy, ConflictStrategy.lastWriteWins);
+      expect(restored.conflictStrategy, ConflictStrategy.manual);
     });
 
-    test('default conflict strategy is lastWriteWins', () {
+    test('default conflict strategy is manual', () {
       final op = _makeOp();
-      expect(op.conflictStrategy, ConflictStrategy.lastWriteWins);
+      expect(op.conflictStrategy, ConflictStrategy.manual);
     });
   });
 }

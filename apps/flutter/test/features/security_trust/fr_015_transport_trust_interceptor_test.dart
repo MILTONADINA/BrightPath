@@ -176,7 +176,12 @@ void main() {
   test('ApiClient installs the interceptor first and shares its monitor', () {
     final monitor = TransportTrustMonitor();
     final client = ApiClient(trustMonitor: monitor);
-    final first = client.dio.interceptors.first;
+    // Dio itself pre-installs ImplyContentTypeInterceptor; the transport trust
+    // classifier must be the first interceptor BrightPath adds, ahead of auth.
+    final installed = client.dio.interceptors
+        .where((i) => i.runtimeType.toString() != 'ImplyContentTypeInterceptor')
+        .toList();
+    final first = installed.first;
     expect(first, isA<TransportTrustInterceptor>());
     expect((first as TransportTrustInterceptor).monitor, same(monitor));
     expect(client.trustMonitor, same(monitor));

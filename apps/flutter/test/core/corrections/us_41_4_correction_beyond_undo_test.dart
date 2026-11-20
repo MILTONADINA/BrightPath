@@ -67,7 +67,6 @@ void main() {
   testWidgets('authorized actor sees Correct with reason beyond the timer',
       (tester) async {
     final semantics = tester.ensureSemantics();
-    addTearDown(semantics.dispose);
     await _pump(tester, {'ATTENDANCE_CORRECT'});
     expect(find.text('Correct with reason'), findsOneWidget);
     expect(find.textContaining('Undo'), findsNothing);
@@ -84,6 +83,7 @@ void main() {
     await tester.tap(find.text('Correct with reason'));
     await tester.pumpAndSettle();
     expect(find.text('Saved version 1: Absent'), findsOneWidget);
+    semantics.dispose();
   });
 
   testWidgets('without the admitted correction operation it is absent',

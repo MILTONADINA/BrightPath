@@ -3,8 +3,14 @@ import 'package:brightpath/core/auth/auth_service.dart';
 import 'package:brightpath/core/database/app_database.dart';
 import 'package:brightpath/core/database/database_provider.dart';
 import 'package:brightpath/core/offline/connectivity_monitor.dart';
+import 'package:brightpath/core/offline/intent/intent_partition.dart';
+import 'package:brightpath/core/offline/intent/intent_providers.dart';
+import 'package:brightpath/core/offline/intent/intent_record.dart';
+import 'package:brightpath/core/offline/intent/intent_transport.dart';
+import 'package:brightpath/core/offline/intent/intent_wire_results.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
+import 'package:brightpath/offline/offline_copy.dart';
 import 'package:brightpath/features/grades/providers/grade_entry_provider.dart';
 import 'package:dio/dio.dart';
 import 'package:drift/native.dart';
@@ -12,6 +18,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show User;
 
+import '../../../core/offline/intent/intent_test_support.dart'
+    show FakeSealer, FakeTransport, gateAll;
 import '../../../core/offline/sync_service_test_helpers.dart';
 import '../../../helpers/fake_secure_storage.dart';
 
@@ -35,6 +43,7 @@ class _SnapshotAuth extends AuthNotifier {
         ),
         roles: ['teacher'],
         tenantId: 'tenant-1',
+        organizationId: 'school-1',
         // tenantClockProvider fails closed for a signed-in tenant with no zone
         tenantTimezone: 'Africa/Nairobi',
       );
@@ -48,6 +57,17 @@ class _SnapshotApi extends ApiClient {
   String marks = '37.00';
   String updatedAt = '2026-07-30T10:00:00.000Z';
   final List<Map<String, dynamic>> posts = [];
+
+  /// Typed `grades.upsert` intents the server received (feature 57).
+  final List<Map<String, Object?>> intents = [];
+
+  /// Server side of one typed intent: commit the row and advance its version.
+  IntentItemOutcome applyGradeIntent(OperationIntent intent) {
+    intents.add(intent.toWire());
+    marks = intent.payload['marks_obtained'].toString();
+    updatedAt = '2026-07-30T10:05:00.000Z';
+    return IntentItemOutcome(intent.intentId, IntentState.committed);
+  }
 
   @override
   Future<Response<T>> get<T>(
@@ -170,10 +190,36 @@ ProviderContainer _container({
       isOnlineProvider.overrideWithValue(online),
       syncQueueProvider.overrideWithValue(queue),
       authProvider.overrideWith(_SnapshotAuth.new),
+      // Corrections of existing grades are typed intents (feature 57).
+      appDatabaseProvider.overrideWithValue(database),
+      intentReleaseGateProvider.overrideWithValue(gateAll),
+      intentPayloadSealerProvider.overrideWithValue(FakeSealer()),
+      intentTransportProvider.overrideWithValue(
+        FakeTransport(
+          onBatch: (intents) => IntentBatchDelivered([
+            for (final intent in intents) api.applyGradeIntent(intent),
+          ]),
+        ),
+      ),
     ],
   );
   container.listen(gradeEntryProvider, (_, __) {}, fireImmediately: true);
   return container;
+}
+
+/// Intents retained on this device for the signed-in teacher.
+Future<List<OperationIntent>> _retained(ProviderContainer c) async {
+  final snapshot = await c.read(intentStoreProvider).load(
+        IntentPartition.require(
+          principalId: '77777777-7777-4777-8777-777777777777',
+          tenantId: 'tenant-1',
+          schoolId: 'school-1',
+        ),
+      );
+  return [
+    for (final intent in snapshot.intents)
+      if (intent.state != IntentState.committed) intent,
+  ];
 }
 
 void main() {
@@ -222,13 +268,13 @@ void main() {
     expect(restored.entries.single.marksObtained, 37);
 
     notifier.updateMarks(_studentId, 42);
-    expect(await notifier.saveGrades(), isTrue);
-    final pending = queue.pending.single;
-    expect(pending.data['class_section_id'], _sectionId);
-    expect(
-      pending.data['_base_updated_at'],
-      '2026-07-30T10:00:00.000Z',
-    );
+    // Offline saves are refused (feature 39 FR-003): nothing is queued,
+    // retained or sent, and the edit stays unsaved.
+    expect(await notifier.saveGrades(), isFalse);
+    expect(offline.read(gradeEntryProvider).error, kExplicitOfflineMessage);
+    expect(queue.pending, isEmpty);
+    expect(api.intents, isEmpty);
+    expect(await _retained(offline), isEmpty);
 
     final reopened = _container(
       api: api,
@@ -243,7 +289,8 @@ void main() {
 
     final reopenedEntries = reopened.read(gradeEntryProvider).entries;
     expect(reopenedEntries, isNotEmpty);
-    expect(reopenedEntries.single.marksObtained, 42);
+    // The device still shows the last server snapshot, never the refused edit.
+    expect(reopenedEntries.single.marksObtained, 37);
   });
 
   test('an explicit grade authorization denial never falls back to cache',
@@ -303,12 +350,10 @@ void main() {
     notifier.updateMarks(_studentId, 41);
 
     expect(await notifier.saveGrades(), isTrue);
-    expect(api.posts, hasLength(1));
-    expect(api.posts.single['student_id'], _studentId);
-    expect(
-      api.posts.single['_base_updated_at'],
-      '2026-07-30T10:00:00.000Z',
-    );
+    expect(api.posts, isEmpty);
+    final sent = api.intents.single;
+    expect((sent['payload'] as Map)['student_id'], _studentId);
+    expect(sent['base_version'], '2026-07-30T10:00:00.000Z');
     online.dispose();
 
     api.offline = true;
@@ -328,12 +373,12 @@ void main() {
     expect(restored.single.marksObtained, 41);
 
     reopened.updateMarks(_studentId, 43);
-    expect(await reopened.saveGrades(), isTrue);
-    expect(queue.pending, hasLength(1));
-    expect(
-      queue.pending.single.data['_base_updated_at'],
-      '2026-07-30T10:05:00.000Z',
-    );
-    expect(queue.pending.single.data['marks_obtained'], 43);
+    // The accepted mark (41) survived the restart; an offline edit on top of
+    // it is refused (feature 39 FR-003) and nothing is queued or retained.
+    expect(await reopened.saveGrades(), isFalse);
+    expect(offline.read(gradeEntryProvider).error, kExplicitOfflineMessage);
+    expect(queue.pending, isEmpty);
+    expect(api.intents, hasLength(1), reason: 'only the online save was sent');
+    expect(await _retained(offline), isEmpty);
   });
 }

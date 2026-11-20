@@ -136,6 +136,9 @@ void main() {
           api: api,
           queue: queue,
           reconnectGate: gate,
+          enabledLegacyOperations: const {
+            'legacy.sync.record.create.grades',
+          },
         );
 
         final decision = await gate.onConnectivityRestored(_intentsFor([op]));

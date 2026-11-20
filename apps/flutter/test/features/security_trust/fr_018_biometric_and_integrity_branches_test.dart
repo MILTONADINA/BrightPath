@@ -60,6 +60,7 @@ void main() {
   group('every failure branch offers password sign-in', () {
     for (final branch in _failureBranches) {
       testWidgets('$branch', (tester) async {
+        final semantics = tester.ensureSemantics();
         var passwordTaps = 0;
         await tester.pumpWidget(
           _host(
@@ -81,9 +82,10 @@ void main() {
         await tester.tap(button);
         expect(passwordTaps, 1);
         expect(
-          find.bySemanticsLabel(SecurityTrustCopy.biometricIconLabel),
+          find.bySemanticsLabel(RegExp(RegExp.escape(SecurityTrustCopy.biometricIconLabel))),
           findsOneWidget,
         );
+        semantics.dispose();
       });
     }
 

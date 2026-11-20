@@ -32,8 +32,11 @@ void main() {
         expect(resumed.pendingCount, 2, reason: 'queue survives process death');
 
         final api = RecordingApiClient();
-        final processed =
-            await SyncService(api: api, queue: resumed).processQueue();
+        final processed = await SyncService(
+                enabledLegacyOperations: kTestEnabledLegacyReplays,
+                api: api,
+                queue: resumed)
+            .processQueue();
 
         expect(processed, 2);
         expect(resumed.pendingCount, 0);
@@ -50,7 +53,7 @@ void main() {
         final storage = FakeSecureStorage();
         final seed = SyncQueueManager(storage: storage);
         await seed.init();
-        await seed.enqueue(makeOp(id: 'fg-3'));
+        await seed.enqueue(makeOp(id: 'fg-3', table: 'clinic_visits'));
 
         // Background flush (the shared runQueueFlush wiring) on this queue.
         final bgApi = RecordingApiClient();
@@ -59,6 +62,8 @@ void main() {
           api: bgApi,
           queue: bgQueue,
         );
+        // A typed-path op: the background wiring never enables a legacy
+        // generic replay (FR-003), so convergence is proved on a typed replay.
         expect(bgProcessed, 1);
         expect(bgQueue.pendingCount, 0);
 
@@ -66,7 +71,7 @@ void main() {
         final fgStorage = FakeSecureStorage();
         final fgSeed = SyncQueueManager(storage: fgStorage);
         await fgSeed.init();
-        await fgSeed.enqueue(makeOp(id: 'fg-3'));
+        await fgSeed.enqueue(makeOp(id: 'fg-3', table: 'clinic_visits'));
         final fgApi = RecordingApiClient();
         final fgQueue = SyncQueueManager(storage: fgStorage);
         await fgQueue.init();

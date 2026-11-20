@@ -95,7 +95,10 @@ void main() {
       final queue = await makeQueue([
         makeOp(id: 'op-reconnect', table: 'attendance'),
       ]);
-      final service = SyncService(api: api, queue: queue);
+      final service = SyncService(
+          enabledLegacyOperations: kTestEnabledLegacyReplays,
+          api: api,
+          queue: queue);
       addTearDown(service.dispose);
 
       service.startPeriodicSync();
@@ -128,7 +131,10 @@ void main() {
     test('online event while already online does NOT trigger a sync', () async {
       final api = RecordingApiClient();
       final queue = await makeQueue([makeOp(id: 'op-stay-online')]);
-      final service = SyncService(api: api, queue: queue);
+      final service = SyncService(
+          enabledLegacyOperations: kTestEnabledLegacyReplays,
+          api: api,
+          queue: queue);
       addTearDown(service.dispose);
 
       service.startPeriodicSync();
@@ -147,7 +153,10 @@ void main() {
     test('a lone offline event sets _wasOffline without syncing', () async {
       final api = RecordingApiClient();
       final queue = await makeQueue([makeOp(id: 'op-offline-only')]);
-      final service = SyncService(api: api, queue: queue);
+      final service = SyncService(
+          enabledLegacyOperations: kTestEnabledLegacyReplays,
+          api: api,
+          queue: queue);
       addTearDown(service.dispose);
 
       service.startPeriodicSync();
@@ -165,7 +174,10 @@ void main() {
     test('mixed results containing none are treated as offline', () async {
       final api = RecordingApiClient();
       final queue = await makeQueue([makeOp(id: 'op-mixed')]);
-      final service = SyncService(api: api, queue: queue);
+      final service = SyncService(
+          enabledLegacyOperations: kTestEnabledLegacyReplays,
+          api: api,
+          queue: queue);
       addTearDown(service.dispose);
 
       service.startPeriodicSync();
@@ -190,7 +202,10 @@ void main() {
         () async {
       final api = RecordingApiClient();
       final queue = await makeQueue([makeOp(id: 'op-restart')]);
-      final service = SyncService(api: api, queue: queue);
+      final service = SyncService(
+          enabledLegacyOperations: kTestEnabledLegacyReplays,
+          api: api,
+          queue: queue);
       addTearDown(service.dispose);
 
       // First call: _periodicSync and _connectivitySub are null → null-aware
@@ -221,7 +236,10 @@ void main() {
         () async {
       final api = RecordingApiClient();
       final queue = await makeQueue([makeOp(id: 'op-stop')]);
-      final service = SyncService(api: api, queue: queue);
+      final service = SyncService(
+          enabledLegacyOperations: kTestEnabledLegacyReplays,
+          api: api,
+          queue: queue);
       addTearDown(service.dispose);
 
       service.startPeriodicSync();
@@ -244,7 +262,10 @@ void main() {
     test('dispose() after start tears down the subscription cleanly', () async {
       final api = RecordingApiClient();
       final queue = await makeQueue([makeOp(id: 'op-dispose')]);
-      final service = SyncService(api: api, queue: queue);
+      final service = SyncService(
+          enabledLegacyOperations: kTestEnabledLegacyReplays,
+          api: api,
+          queue: queue);
 
       service.startPeriodicSync();
       await Future<void>.delayed(Duration.zero);

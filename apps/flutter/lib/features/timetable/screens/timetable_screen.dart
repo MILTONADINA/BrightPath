@@ -152,7 +152,11 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen>
 
                 return Column(
                   children: [
-                    buildTimetableOfflineStatus(feed),
+                    // The view-state strip above already shows the offline notice.
+                    buildTimetableOfflineStatus(
+                      feed,
+                      offlineNoticeShown: true,
+                    ),
                     Expanded(
                       child: TabBarView(
                         controller: _tabController,

@@ -95,7 +95,9 @@ class TimetableSlotCard extends StatelessWidget {
                             PersonNameText(teacher, style: meta),
                           if (room.isNotEmpty)
                             Text(
-                              isolatedInline(room),
+                              // Only a real room code is an identifier to
+                              // isolate; the neutral fallback is plain text.
+                              roomName == null ? room : isolatedInline(room),
                               semanticsLabel: room,
                               style: meta,
                             ),

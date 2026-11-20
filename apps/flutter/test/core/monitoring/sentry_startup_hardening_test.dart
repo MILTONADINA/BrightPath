@@ -1,3 +1,4 @@
+import 'package:brightpath/core/monitoring/crash_inventory_gate.dart';
 import 'package:brightpath/core/monitoring/sentry_bootstrap.dart';
 import 'package:brightpath/core/monitoring/sentry_privacy.dart';
 import 'package:brightpath/core/monitoring/sentry_service.dart';
@@ -108,6 +109,7 @@ void main() {
       final logs = <String>[];
       var runs = 0;
       final state = await startSentry(
+        crash: CrashInventoryAdmission.admittedForTest,
         dsn: 'https://k@o/1',
         environment: 'production',
         appRunner: () => runs++,
@@ -126,6 +128,7 @@ void main() {
       var runs = 0;
       await expectLater(
         startSentry(
+          crash: CrashInventoryAdmission.admittedForTest,
           dsn: 'https://k@o/1',
           environment: 'production',
           appRunner: () => runs++,
@@ -145,6 +148,7 @@ void main() {
       var runs = 0;
       var active = 0;
       await startSentry(
+        crash: CrashInventoryAdmission.admittedForTest,
         dsn: 'https://k@o/1',
         environment: 'production',
         appRunner: () => runs++,
@@ -193,6 +197,7 @@ void main() {
       final logs = <String>[];
       var runs = 0;
       final state = await startSentry(
+        crash: CrashInventoryAdmission.admittedForTest,
         dsn: ' not a dsn',
         environment: 'production',
         appRunner: () => runs++,
@@ -211,6 +216,7 @@ void main() {
       var runs = 0;
       await expectLater(
         startSentry(
+          crash: CrashInventoryAdmission.admittedForTest,
           dsn: 'https://k@o/1',
           environment: 'production',
           appRunner: () {
@@ -228,6 +234,7 @@ void main() {
     test('onActive fires before the app runner', () async {
       final order = <String>[];
       await startSentry(
+        crash: CrashInventoryAdmission.admittedForTest,
         dsn: 'https://k@o/1',
         environment: 'production',
         appRunner: () => order.add('app'),
@@ -238,7 +245,7 @@ void main() {
       expect(order, ['active', 'app']);
     });
 
-    test('SentryService is initialised while the app runner executes',
+    test('SentryService stays disabled in the app runner without an inventory',
         () async {
       addTearDown(() => SentryService.initialisedForTest = false);
       bool? during;
@@ -248,19 +255,31 @@ void main() {
         initializer: (cfg, {appRunner}) async => appRunner?.call(),
         log: (_) {},
       );
-      expect(during, isTrue);
+      expect(during, isFalse);
+      expect(
+        SentryService.lastInitState,
+        SentryInitState.disabledCrashInventory,
+      );
     });
 
-    test('SentryService stays uninitialised after a failed init', () async {
+    test('SentryService refuses SDK init without a crash inventory', () async {
       var ran = false;
+      var initializations = 0;
       await SentryService.init(
         appRunner: () => ran = true,
         dsn: 'bad dsn',
-        initializer: (cfg, {appRunner}) async => throw ArgumentError('x'),
+        initializer: (cfg, {appRunner}) async {
+          initializations++;
+          throw ArgumentError('x');
+        },
         log: (_) {},
       );
       expect(ran, isTrue);
-      expect(SentryService.lastInitState, SentryInitState.disabledInitFailed);
+      expect(initializations, 0);
+      expect(
+        SentryService.lastInitState,
+        SentryInitState.disabledCrashInventory,
+      );
       expect(SentryService.isInitialised, isFalse);
     });
   });

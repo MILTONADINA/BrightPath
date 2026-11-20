@@ -44,7 +44,9 @@ void showAttendanceSaveSnackBar(
   } else {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(result.errorMessage ?? context.l10n.failedSaveAttendance),
+        // Feature 40 FR-018: never surface raw server/transport details to the
+        // teacher; show a consistent recovery message instead.
+        content: Text(context.l10n.failedSaveAttendance),
       ),
     );
   }

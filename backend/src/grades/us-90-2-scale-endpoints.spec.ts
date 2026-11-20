@@ -233,3 +233,57 @@ describe('BP-BLUEPRINT-0580-001 FR-004 endpoints are tested below, on and above 
     ).toThrow(/unit|UNKNOWN/i);
   });
 });
+
+describe('BP-BLUEPRINT-0580-001 US-90.2 every band endpoint is verified below, on and above', () => {
+  const THREE_BANDS = activation({
+    resolution_places: 2,
+    bands: [
+      band('F', '0', '50', true, false, '0'),
+      band('C', '50', '70', true, false, '2'),
+      band('A', '70', '100', true, true, '4'),
+    ],
+  });
+
+  it('BP-BLUEPRINT-0580-001 US-90.2 inputs just below, on and just above each of two interior endpoints map to exactly one band, and the scale activates', async () => {
+    const expectations: Array<[string, string | null]> = [
+      ['49.99', 'F'],
+      ['50', 'C'],
+      ['50.01', 'C'],
+      ['69.99', 'C'],
+      ['70', 'A'],
+      ['70.01', 'A'],
+      ['0', 'F'],
+      ['100', 'A'],
+      ['-0.01', null],
+      ['100.01', null],
+    ];
+    for (const [input, label] of expectations) {
+      expect(labelOf(THREE_BANDS, input)).toBe(label);
+    }
+    const { service, tx } = setup();
+    await service.activateVersion(TENANT, USER, THREE_BANDS);
+    expect(tx.grading_scale_versions.create).toHaveBeenCalledTimes(1);
+    expect(
+      tx.grading_scale_versions.create.mock.calls[0][0].data.tenant_id,
+    ).toBe(TENANT);
+  });
+
+  it('BP-BLUEPRINT-0580-001 US-90.2 a scale that leaves the domain start uncovered is refused as a gap and writes nothing', async () => {
+    const { service, tx } = setup();
+    const startGap = activation({
+      resolution_places: 2,
+      bands: [
+        band('F', '1', '70', true, false, '0'),
+        band('C', '70', '100', true, true, '2'),
+      ],
+    });
+    const error = await service
+      .activateVersion(TENANT, USER, startGap)
+      .catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(UnprocessableEntityException);
+    expect((error as UnprocessableEntityException).getResponse()).toMatchObject(
+      { code: 'GRADING.SCALE.GAP' },
+    );
+    expect(tx.grading_scale_versions.create).not.toHaveBeenCalled();
+  });
+});

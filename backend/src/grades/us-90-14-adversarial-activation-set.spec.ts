@@ -111,6 +111,67 @@ describe('US-90.14 (BP-BLUEPRINT-0594-AC-001) boundary, rounding, credit and sca
     ]);
   });
 
+  it('BP-BLUEPRINT-0594-001 FR-026 the evidence set covers boundary, rounding, credit, scale, snapshot, signing and appeal families and no family is credited for another', async () => {
+    const report = await controller.report();
+    const codes = report.cases.map((c) => c.code);
+    expect(new Set(codes).size).toBe(codes.length);
+    const families = [
+      'FR026.boundary',
+      'FR026.rounding',
+      'FR026.credits',
+      'FR026.scale',
+      'FR026.snapshot',
+      'FR026.signing',
+      'FR026.appeal',
+    ];
+    for (const family of families) {
+      expect(codes.some((code) => code.startsWith(`${family}.`))).toBe(true);
+    }
+    const detail = (code: string) =>
+      report.cases.find((c) => c.code === code)?.detail ?? '';
+    expect(detail('FR026.boundary.integer_and_decimal')).toMatch(
+      /11 endpoint inputs map as stated/,
+    );
+    expect(detail('FR026.rounding.declared_stage_only')).toMatch(
+      /undeclared stays D/,
+    );
+    expect(detail('FR026.credits.zero_or_missing')).toMatch(/credits 3, GPA 4/);
+    // Both race families are blocking, not credited by any passing in-process case.
+    expect(report.blocking.map((c) => c.code).sort()).toEqual([
+      'FR026.appeal.identity_conflict_and_publication_race',
+      'FR026.snapshot.repeat_correction_race',
+    ]);
+  });
+
+  it('BP-BLUEPRINT-0594-001 FR-027 every case states its expected result, signal, containment and operator and user recovery', async () => {
+    const report = await controller.report();
+    expect(report.cases.length).toBeGreaterThanOrEqual(10);
+    for (const c of report.cases) {
+      expect(c.expected.length).toBeGreaterThan(20);
+      expect(c.signal).toMatch(/transcript-activation-evidence/);
+      expect(c.containment).toMatch(/TRANSCRIPT\.ACTIVATION\.NOT_EVIDENCED/);
+      expect(c.recovery.operator.length).toBeGreaterThan(10);
+      expect(c.recovery.user.length).toBeGreaterThan(10);
+    }
+  });
+
+  it('BP-BLUEPRINT-0594-001 US-90.14 the boundary, rounding, credit and scale cases pass one by one while issuance stays disabled until every case has passed', async () => {
+    const report = await controller.report();
+    const status = (code: string) =>
+      report.cases.find((c) => c.code === code)?.status;
+    for (const code of [
+      'FR026.boundary.integer_and_decimal',
+      'FR026.rounding.declared_stage_only',
+      'FR026.credits.zero_or_missing',
+      'FR026.scale.missing_or_withdrawn',
+    ]) {
+      expect(status(code)).toBe('passed');
+    }
+    expect(report.status).toBe('blocked');
+    expect(report.issuance_enabled).toBe(false);
+    expect(report.cases.every((c) => c.status === 'passed')).toBe(false);
+  });
+
   it('US-90.14 a case that throws is its own failure and never masks or aborts another case', async () => {
     const results = await runIndependently([
       {
@@ -242,6 +303,40 @@ describe('US-90.14 snapshot races give one complete artifact or an explicit conf
     });
     expect(projections[0].content_address).toBe(originalAddress);
     expect(projections).toHaveLength(2);
+  });
+
+  it('BP-BLUEPRINT-0594-001 FR-027 a source that changes during generation is refused as a mismatch and the last valid projection is kept without mixing cohorts', async () => {
+    const { service, projections } = gpaSetup();
+    const original = [course('c-1', 'A'), course('c-2', 'B')];
+    const corrected = [course('c-1', 'A'), course('c-2', 'A')];
+    (loadCompleteGpaRows as jest.Mock).mockReset();
+    (loadCompleteGpaRows as jest.Mock).mockResolvedValue(original);
+    const valid = await service.publish(TENANT, PREPARER, STUDENT, {
+      intent_id: randomUUID(),
+    });
+    const kept = { ...projections[0] };
+
+    // The two reads of one generation disagree: refused, nothing written.
+    (loadCompleteGpaRows as jest.Mock).mockReset();
+    (loadCompleteGpaRows as jest.Mock)
+      .mockResolvedValueOnce(original)
+      .mockResolvedValueOnce(corrected);
+    await expect(
+      service.publish(TENANT, PREPARER, STUDENT, { intent_id: randomUUID() }),
+    ).rejects.toMatchObject({
+      response: { code: 'GPA.PROJECTION.SOURCE_MISMATCH' },
+    });
+    expect(projections).toHaveLength(1);
+    expect(projections[0]).toEqual(kept);
+    expect(projections[0].id).toBe(valid.id);
+
+    // Reconciled on a stable corrected source: a new version superseding the kept one.
+    (loadCompleteGpaRows as jest.Mock).mockReset();
+    (loadCompleteGpaRows as jest.Mock).mockResolvedValue(corrected);
+    const next = await service.publish(TENANT, PREPARER, STUDENT, {
+      intent_id: randomUUID(),
+    });
+    expect(next).toMatchObject({ version_no: 2, supersedes: valid.id });
   });
 
   it('US-90.14 a repeated publication of the same intent returns the one stored projection and writes nothing more', async () => {
@@ -609,6 +704,73 @@ describe('US-90.14 appeal identity, conflict, exception and concurrent publicati
     expect(
       env.appeals.filter((row) => row.decision_id !== original.id),
     ).toEqual([]);
+  });
+
+  it('BP-BLUEPRINT-0594-001 FR-028 substituted issuer authority cannot validate a current issue, history keeps its actual key, and an appeal admits only the permitted identity and an independent reviewer', async () => {
+    // Issuer authority: a substituted signing key is refused; a revoked key blocks issuance
+    // while the historical bytes keep their actual key version.
+    const bad = await issuanceFixture({
+      signWith: async (_ref, bytes) => sign(null, bytes, second.privateKey),
+    });
+    await expect(
+      bad.issueController.issue(REQUEST, issueDto(), bad.as(HOLDER)),
+    ).rejects.toMatchObject({
+      response: { code: 'TRANSCRIPT.SIGNATURE.INVALID' },
+    });
+    const good = await issuanceFixture();
+    const issued = await good.issueController.issue(
+      REQUEST,
+      issueDto(),
+      good.as(HOLDER),
+    );
+    await good.keys.revoke(TENANT, HOLDER, ISSUER, 1, {
+      intent_id: randomUUID(),
+      reason: 'verification mismatch',
+    });
+    await expect(
+      good.issueController.issue(REQUEST, issueDto(), good.as(HOLDER)),
+    ).rejects.toMatchObject({ response: { code: 'TRANSCRIPT.KEY.REVOKED' } });
+    const history = await good.records.record(issued.id, good.as(HOLDER));
+    expect(history.verification).toMatchObject({
+      key_version: 1,
+      key_state: 'revoked',
+    });
+
+    // Appeal: only the current permitted identity files and an independent reviewer decides.
+    const env = appealSetup();
+    const decision = await env.standing.decide(
+      decisionDto(FUTURE),
+      as(DECIDER, ['principal']),
+    );
+    await expect(
+      env.appeal.file(
+        decision.id,
+        { intent_id: randomUUID() } as never,
+        as(STRANGER, ['registrar']),
+      ),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    const filed = await env.appeal.file(
+      decision.id,
+      { intent_id: randomUUID() } as never,
+      as(FILER, ['registrar']),
+    );
+    await expect(
+      env.appeal.decide(filed.id, outcomeDto(), as(FILER, ['registrar'])),
+    ).rejects.toMatchObject({ response: { code: 'APPEAL.REVIEWER.CONFLICT' } });
+    const outcome = await env.appeal.decide(
+      filed.id,
+      outcomeDto(),
+      as(REVIEWER, ['director_of_studies']),
+    );
+    expect(outcome).toMatchObject({ kind: 'outcome', appeal_id: filed.id });
+    expect(outcome.reason).toBeTruthy();
+    await expect(
+      env.appeal.decide(
+        filed.id,
+        outcomeDto(),
+        as(REVIEWER, ['director_of_studies']),
+      ),
+    ).rejects.toBeInstanceOf(ConflictException);
   });
 
   it('US-90.14 a client-supplied identity or outcome field outside the filing contract is refused', async () => {

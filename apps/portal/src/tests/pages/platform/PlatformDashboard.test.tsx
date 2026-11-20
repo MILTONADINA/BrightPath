@@ -108,18 +108,9 @@ vi.mock('@/components/ui/badge', () => ({
   ),
 }));
 
-vi.mock('@/components/shared/DataTable', () => ({
-  DataTable: ({ columns, data }: any) => {
-    const actions = columns.find((column: { id?: string }) => column.id === 'actions');
-    return (
-      <div data-testid="datatable">
-        {data.map((row: { id: string }) => (
-          <React.Fragment key={row.id}>{actions?.cell({ row: { original: row } })}</React.Fragment>
-        ))}
-      </div>
-    );
-  },
-}));
+// NOTE: DataTable is intentionally NOT mocked. The single-search-box test
+// needs the real component so both the page-level and the built-in
+// table-level search inputs are rendered and countable.
 
 vi.mock('@/components/shared/PageHeader', () => ({
   PageHeader: ({ children, ...props }: any) => (
@@ -160,6 +151,7 @@ vi.mock('@/pages/platform/PlatformSystemCards', () => ({
 }));
 
 import PlatformDashboard from '@/pages/platform/PlatformDashboard';
+import { DataTable } from '@/components/shared/DataTable';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) =>
@@ -316,6 +308,38 @@ describe('PlatformDashboard', () => {
   // R6-28: "View All Payment Issues" must not carry the unread ?filter=issues
   // param (it was a no-op); it now points at the subscriptions page where
   // payment-issue tenants actually surface.
+  it('shows exactly one search box above the tenant table (the server-driven one)', () => {
+    mockPlatformData = {
+      ...mockPlatformData,
+      tenantsList: [
+        {
+          id: 'tenant-1',
+          name: 'Acme School',
+          type: 'School',
+          subscription_plan: 'Gold',
+          student_count: 120,
+          status: 'active',
+          created_date: '2026-01-01',
+        },
+      ],
+    };
+    wrap(<PlatformDashboard />);
+
+    // The page-level input ("Search tenants...") is present — it drives the
+    // useQuery in usePlatformDashboardData that actually filters the API call.
+    expect(screen.getByPlaceholderText('Search tenants...')).toBeTruthy();
+
+    // The DataTable's built-in input ("Search...", aria-label "Search table")
+    // must NOT be present — it was a redundant second box that only filtered
+    // the client-side slice and never reached the data source.
+    expect(screen.queryByPlaceholderText('Search...')).toBeNull();
+    expect(screen.queryByLabelText('Search table')).toBeNull();
+
+    // Sanity: the real DataTable is rendered (not a mock) and shows the row.
+    expect(screen.getByRole('table')).toBeTruthy();
+    expect(screen.getByText('Acme School')).toBeTruthy();
+  });
+
   it('View All Payment Issues navigates without a dead filter param', () => {
     mockPlatformData = {
       ...mockPlatformData,

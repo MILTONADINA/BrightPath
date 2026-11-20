@@ -313,3 +313,199 @@ describe('US-90.11 (BP-BLUEPRINT-0589-AC-001) recognition needs a versioned awar
     await expect(env.awards.list(LEARNER, env.req)).rejects.toBeDefined();
   });
 });
+
+describe('BP-BLUEPRINT-0589-001 FR-021 / FR-022 / US-90.11 recognition is a versioned award projection', () => {
+  it('BP-BLUEPRINT-0589-001 FR-021 re-activating the rule is a new version, and a decision without granted consent is withheld while a granted one reaches only the rule audience', async () => {
+    const env = setup();
+    const v1 = await env.awards.activateRule(ruleDto(), env.req);
+    const v2 = await env.awards.activateRule(ruleDto(), env.req);
+    expect(v2.rule_version_no).toBe(v1.rule_version_no + 1);
+    await env.recognition.approveDisclosurePolicy(policyDto(ISSUER), env.req);
+
+    await env.recognition.recordAwardDecision(
+      decisionDto({ consent: 'not_given' }),
+      env.req,
+    );
+    const noConsent = await env.awards.publish(publishDto(), env.req);
+    expect(noConsent).toMatchObject({
+      outcome: 'withheld',
+      withheld_reason: 'consent_not_granted',
+      published: false,
+      rule_version_no: v2.rule_version_no,
+    });
+
+    await env.recognition.recordAwardDecision(decisionDto(), env.req);
+    const granted = await env.awards.publish(publishDto(), env.req);
+    expect(granted).toMatchObject({
+      outcome: 'recognised',
+      published: true,
+      audience: 'issuer_transcript',
+      projection_no: 2,
+    });
+    // The earlier withheld projection is kept, not rewritten.
+    expect(env.projections[0]).toMatchObject({
+      projection_no: 1,
+      outcome: 'withheld',
+    });
+    const other = await env.recognition.recognitionFields(
+      REQUEST,
+      fieldsQuery(OTHER_ISSUER),
+      env.req,
+    );
+    expect(other.published).toEqual([]);
+  });
+
+  it('BP-BLUEPRINT-0589-001 FR-022 withdrawing permission keeps the original award and its linked correction and refuses any later disclosure', async () => {
+    const env = setup();
+    await env.awards.activateRule(ruleDto(), env.req);
+    await env.recognition.approveDisclosurePolicy(policyDto(ISSUER), env.req);
+    const original = await env.recognition.recordAwardDecision(
+      decisionDto(),
+      env.req,
+    );
+    await env.awards.publish(publishDto(), env.req);
+    const withdrawal = await env.recognition.recordAwardDecision(
+      decisionDto({
+        status: 'approved',
+        consent: 'withdrawn',
+        corrects_decision_id: original.id,
+      }),
+      env.req,
+    );
+    expect(withdrawal.corrects_decision_id).toBe(original.id);
+    expect(env.decisions).toHaveLength(2);
+    expect(env.decisions[0]).toMatchObject({
+      id: original.id,
+      consent: 'granted',
+    });
+    const after = await env.awards.publish(publishDto(), env.req);
+    expect(after).toMatchObject({ published: false, outcome: 'withheld' });
+    expect(
+      (
+        await env.recognition.recognitionFields(
+          REQUEST,
+          fieldsQuery(ISSUER),
+          env.req,
+        )
+      ).published,
+    ).toEqual([]);
+  });
+
+  it('BP-BLUEPRINT-0589-001 US-90.11 recording an approved decision under an active rule publishes nothing until a publication is requested', async () => {
+    const env = setup();
+    await env.awards.activateRule(ruleDto(), env.req);
+    await env.recognition.approveDisclosurePolicy(policyDto(ISSUER), env.req);
+    await env.recognition.recordAwardDecision(decisionDto(), env.req);
+    // The learner's cached 3.5 GPA and an approved decision alone create no projection.
+    expect(env.projections).toHaveLength(0);
+    expect(env.decisions).toHaveLength(1);
+    const listed = await env.awards.list(LEARNER, env.req).catch((e) => e);
+    expect(listed).toBeInstanceOf(NotFoundException);
+  });
+});
+
+describe('BP-BLUEPRINT-0591-001 FR-025 / US-90.13 transcript recognition fields need award and issuer policy', () => {
+  it('BP-BLUEPRINT-0591-001 FR-025 a field appears only when an approved award and the issuer policy both name it', async () => {
+    // Policy without any award decision: absent.
+    const policyOnly = setup();
+    await policyOnly.recognition.approveDisclosurePolicy(
+      policyDto(ISSUER),
+      policyOnly.req,
+    );
+    expect(
+      (
+        await policyOnly.recognition.recognitionFields(
+          REQUEST,
+          fieldsQuery(ISSUER),
+          policyOnly.req,
+        )
+      ).published,
+    ).toEqual([]);
+
+    // Approved award without that issuer's policy: absent.
+    const awardOnly = setup();
+    await awardOnly.awards.activateRule(ruleDto(), awardOnly.req);
+    await awardOnly.recognition.recordAwardDecision(
+      decisionDto(),
+      awardOnly.req,
+    );
+    await awardOnly.awards.publish(publishDto(), awardOnly.req);
+    expect(
+      (
+        await awardOnly.recognition.recognitionFields(
+          REQUEST,
+          fieldsQuery(ISSUER),
+          awardOnly.req,
+        )
+      ).published,
+    ).toEqual([]);
+
+    // Both: present, and only for the issuer whose policy names it.
+    const both = setup();
+    await both.awards.activateRule(ruleDto(), both.req);
+    await both.recognition.approveDisclosurePolicy(policyDto(ISSUER), both.req);
+    await both.recognition.recordAwardDecision(decisionDto(), both.req);
+    await both.awards.publish(publishDto(), both.req);
+    const present = await both.recognition.recognitionFields(
+      REQUEST,
+      fieldsQuery(ISSUER),
+      both.req,
+    );
+    expect(present.published).toEqual([CODE]);
+    const otherIssuer = await both.recognition.recognitionFields(
+      REQUEST,
+      fieldsQuery(OTHER_ISSUER),
+      both.req,
+    );
+    expect(otherIssuer.published).toEqual([]);
+  });
+
+  it('BP-BLUEPRINT-0591-001 US-90.13 a held award stays a private projection when the issuer policy omits it, and no consent is implied', async () => {
+    const env = setup();
+    await env.awards.activateRule(ruleDto(), env.req);
+    // The issuer policy names a different recognition field, not this award.
+    await env.recognition.approveDisclosurePolicy(
+      {
+        intent_id: randomUUID(),
+        issuer_id: ISSUER,
+        disclosed_recognition_fields: ['DEANS_LIST'],
+      } as never,
+      env.req,
+    );
+    await env.recognition.recordAwardDecision(decisionDto(), env.req);
+    const projection = await env.awards.publish(publishDto(), env.req);
+    expect(projection.outcome).toBe('recognised');
+
+    const fields = await env.recognition.recognitionFields(
+      REQUEST,
+      fieldsQuery(ISSUER),
+      env.req,
+    );
+    expect(fields.published).not.toContain(CODE);
+    // The private projection persists for the registrar.
+    const listed = await env.awards.list(LEARNER, env.req);
+    expect(listed).toHaveLength(1);
+
+    // Without a consent grant the same award never reaches the transcript.
+    const noConsent = setup();
+    await noConsent.awards.activateRule(ruleDto(), noConsent.req);
+    await noConsent.recognition.approveDisclosurePolicy(
+      policyDto(ISSUER),
+      noConsent.req,
+    );
+    await noConsent.recognition.recordAwardDecision(
+      decisionDto({ consent: 'not_given' }),
+      noConsent.req,
+    );
+    await noConsent.awards.publish(publishDto(), noConsent.req);
+    expect(
+      (
+        await noConsent.recognition.recognitionFields(
+          REQUEST,
+          fieldsQuery(ISSUER),
+          noConsent.req,
+        )
+      ).published,
+    ).toEqual([]);
+  });
+});

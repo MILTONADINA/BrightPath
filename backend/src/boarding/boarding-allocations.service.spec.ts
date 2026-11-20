@@ -1061,6 +1061,15 @@ describe('BoardingAllocationsService', () => {
       });
       const write = mockPrismaService.bed_allocations.create.mock.calls[0][0];
       expect(write.data.tenant_id).toBe('tenant-1');
+      // The write's dormitory leaf comes from the room read pinned to SCHOOL.
+      expect(write.data.dormitory_id).toBe(ownedRoom().dormitory_id);
+      expect(ownedRoom().dormitories.organization_id).toBe(SCHOOL);
+      expect(roomRead.dormitories.organization_id).toBe(SCHOOL);
+      const roomLock = rawSql().find((q) => /FOR UPDATE OF r, d/.test(q.sql));
+      expect(roomLock).toBeDefined();
+      expect(roomLock?.values).toContain('tenant-1');
+      expect(roomLock?.values).toContain(SCHOOL);
+      expect(roomLock?.sql).toMatch(/AND d\.organization_id IN \(/);
       for (const { sql, values } of rawSql()) {
         expect(values).toContain('tenant-1');
         expect(sql).toMatch(/tenant_id/);
@@ -1068,7 +1077,18 @@ describe('BoardingAllocationsService', () => {
     });
 
     it('INV-TENANCY-001 FR-011: a caller scoped to another school cannot see or place into the room and nothing is written', async () => {
-      mockPrismaService.$queryRaw.mockReset().mockResolvedValue([]);
+      // Emulate the database: the room lock matches only when the scope SQL
+      // value equals the room's school; every other lock row is found.
+      mockPrismaService.$queryRaw
+        .mockReset()
+        .mockImplementation((q: { strings: string[]; values: unknown[] }) =>
+          Promise.resolve(
+            /FOR UPDATE OF r, d/.test(q.strings.join('?')) &&
+              !q.values.includes(SCHOOL)
+              ? []
+              : [{ id: 's1' }],
+          ),
+        );
 
       await expect(
         service.allocateBed({
@@ -1080,9 +1100,11 @@ describe('BoardingAllocationsService', () => {
         }),
       ).rejects.toBeInstanceOf(NotFoundException);
 
-      const first = rawSql()[0];
-      expect(first.values).toContain('organization-2');
-      expect(first.values).not.toContain(SCHOOL);
+      const lock = rawSql().find((q) => /FOR UPDATE OF r, d/.test(q.sql));
+      expect(lock).toBeDefined();
+      expect(lock?.values).toContain('organization-2');
+      expect(lock?.values).not.toContain(SCHOOL);
+      expect(lock?.sql).toMatch(/AND d\.organization_id IN \(/);
       expect(mockPrismaService.bed_allocations.create).not.toHaveBeenCalled();
     });
 

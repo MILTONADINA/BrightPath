@@ -61,7 +61,7 @@ const _restored = ReplayFacts(
 
 void main() {
   test(
-    '$_req FR-015: revocation observed at the offline replay boundary locks '
+    '$_req FR-015 NOT_PROVEN (revocation at event poll, push registration and protected boundary, idle/absolute/skew limits, outage, rotation and stolen-handle paths untested): revocation observed at the offline replay boundary locks '
     'the durable intent, sends nothing and survives a later valid entitlement',
     () async {
       final db = AppDatabase(NativeDatabase.memory());
@@ -96,7 +96,8 @@ void main() {
         principalId: _partition.principalId,
         tenantId: _partition.tenantId,
         schoolId: _partition.schoolId,
-      )).single;
+      ))
+          .single;
       expect(locked.state, OutboxState.locked);
       expect(locked.intentId, _intent);
       expect(locked.idempotencyKey, boundIdempotencyKey(_op, _intent));
@@ -122,7 +123,8 @@ void main() {
         tenantId: _partition.tenantId,
         schoolId: _partition.schoolId,
       );
-      final stillLocked = afterControl.singleWhere((r) => r.intentId == _intent);
+      final stillLocked =
+          afterControl.singleWhere((r) => r.intentId == _intent);
       expect(stillLocked.state, OutboxState.locked);
       expect(canTransition(OutboxState.locked, OutboxState.sending), isFalse);
 

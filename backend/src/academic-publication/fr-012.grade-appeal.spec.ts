@@ -174,19 +174,19 @@ describe('FR-012 grade appeal', () => {
     await expect(file(ids[LEARNER_A])).rejects.toMatchObject({
       code: 'GRADE.VERSION.INVALID_TRANSITION',
     });
-    const other = ids[LEARNER_B];
-    await service.file(actorFor(APPELLANT, OPS.GRADE_APPEAL_FILE), other, {
-      intent_id: uuid(),
-      grounds: 'g',
-      evidence_refs: ['d'],
-    });
     const pub = db
       .rows('grade_publications')
       .find((p) => p.grade_version_id === ids[LEARNER_B])!;
     pub.withdrawn_at = new Date();
+    expect(db.rows('grade_appeals')).toHaveLength(1);
     await expect(file(ids[LEARNER_B])).rejects.toMatchObject({
       code: 'GRADE.VERSION.INVALID_TRANSITION',
     });
+    expect(
+      db
+        .rows('grade_appeals')
+        .filter((a) => a.published_version_id === ids[LEARNER_B]),
+    ).toHaveLength(0);
   });
 
   it('BP-GRADE-APPEAL-001 FR-012: an appeal from another school is not found and cannot be decided', async () => {

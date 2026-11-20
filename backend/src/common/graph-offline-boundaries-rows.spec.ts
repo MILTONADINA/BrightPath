@@ -244,6 +244,21 @@ describe('feature 27 row proofs', () => {
     expect(pwaCacheViolations(entries, V1)).toHaveLength(3);
   });
 
+  it('BP-PWA-OFFLINE-BOUNDARY-001 FR-010: a signed private URL is evicted and flagged even when a journey declares it', () => {
+    const signed = '/storage/v1/object/sign/docs/a.pdf?token=abc';
+    const declared: OfflineBoundaryProfile = {
+      ...V1,
+      pwaMode: 'on',
+      pwaJourneys: [journey('tt', 'tt:proj', signed)],
+    };
+    expect(
+      pwaCacheViolations([{ url: signed }], declared).map((e) => e.url),
+    ).toEqual([signed]);
+    expect(pwaPartitionViolations(declared.pwaJourneys)).toEqual([
+      'signed_url_declared:tt',
+    ]);
+  });
+
   it('BP-PWA-OFFLINE-BOUNDARY-001 FR-011: PWA mode off registers no worker and the offline pack is disabled', () => {
     expect(pwaRegistrationAllowed(V1)).toBe(false);
     expect(pwaRegistrationAllowed({ ...pwa, pwaMode: 'off' })).toBe(false);

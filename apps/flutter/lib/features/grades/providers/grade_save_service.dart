@@ -186,13 +186,11 @@ class GradeSaveService {
         committedOnlineStudentIds: committedOnlineStudentIds,
       );
     } catch (qe) {
-      // Queue-full StateError carries the actionable guidance — surface it.
+      // A refusal or queue-full guidance is user-facing — surface it.
       return GradeSaveResult(
         success: false,
         committedOnlineStudentIds: committedOnlineStudentIds,
-        errorMessage: qe is StateError
-            ? qe.message
-            : originalError?.toString() ?? 'Failed to save grades',
+        errorMessage: offlineGradeSaveFailure(qe, originalError),
       );
     }
   }

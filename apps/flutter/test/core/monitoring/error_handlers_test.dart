@@ -1,3 +1,4 @@
+import 'package:brightpath/core/monitoring/crash_inventory_gate.dart';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -100,7 +101,8 @@ void main() {
       expect(
         main,
         contains('installGlobalErrorHandlers('),
-        reason: 'main.dart delegates global error wiring to installGlobalErrorHandlers',
+        reason:
+            'main.dart delegates global error wiring to installGlobalErrorHandlers',
       );
       expect(main, isNot(contains('FlutterError.onError')));
       expect(main, isNot(contains('PlatformDispatcher')));
@@ -136,6 +138,7 @@ void main() {
       // Missing DSN: state and log line.
       final logs = <String>[];
       final state = await startSentry(
+        crash: CrashInventoryAdmission.admittedForTest,
         dsn: '',
         environment: 'production',
         appRunner: () {},
@@ -156,6 +159,7 @@ void main() {
       // DSN present: dropAll default is on in debug/profile, off in release.
       final options = SentryFlutterOptions();
       await startSentry(
+        crash: CrashInventoryAdmission.admittedForTest,
         dsn: 'https://k@o.ingest/1',
         environment: 'production',
         appRunner: () {},

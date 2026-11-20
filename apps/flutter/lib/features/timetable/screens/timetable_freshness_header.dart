@@ -31,7 +31,15 @@ String localizedTimetableAge(BuildContext context, DateTime at, DateTime now) {
 /// warning, a scheduled-withdrawal notice and "This timetable was replaced".
 /// Shown only for a feed whose schedule may be rendered.
 class TimetableFreshnessHeader extends StatelessWidget {
-  const TimetableFreshnessHeader({required this.feed, this.now, super.key});
+  const TimetableFreshnessHeader({
+    required this.feed,
+    this.now,
+    this.showOfflineLine = true,
+    super.key,
+  });
+
+  /// False when the hosting view already shows the offline notice.
+  final bool showOfflineLine;
 
   final TimetableFeed feed;
 
@@ -51,7 +59,7 @@ class TimetableFreshnessHeader extends StatelessWidget {
     );
     final lines = <Widget>[
       if (freshness != null) _line(context, _versionLabel(context, freshness)),
-      if (observedAt != null)
+      if (observedAt != null && (showOfflineLine || !feed.isFromCache))
         _line(
           context,
           feed.isFromCache

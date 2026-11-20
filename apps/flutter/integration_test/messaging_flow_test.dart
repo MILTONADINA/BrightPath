@@ -16,11 +16,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:brightpath/core/auth/auth_service.dart';
+import 'package:brightpath/core/offline/sync_queue.dart';
+import 'package:brightpath/core/offline/sync_service.dart'
+    show syncQueueProvider;
 import 'package:brightpath/features/messaging/models/message_models.dart';
 import 'package:brightpath/features/messaging/providers/messages_providers.dart';
 import 'package:brightpath/features/messaging/repositories/messages_repository.dart';
 import 'package:brightpath/features/messaging/screens/conversation_detail_screen.dart';
 import 'package:brightpath/features/messaging/screens/messages_screen.dart';
+
+import 'helpers/fake_secure_storage.dart';
 
 // ---------------------------------------------------------------------------
 // Stubs
@@ -121,6 +126,12 @@ Widget _buildDetailHarness({
 
   return ProviderScope(
     overrides: [
+      // The custody notice reads the retained-intent queue.
+      syncQueueProvider.overrideWith((ref) {
+        final queue = SyncQueueManager(storage: FakeSecureStorage());
+        ref.onDispose(queue.dispose);
+        return queue;
+      }),
       authProvider.overrideWith(_StubAuthNotifier.new),
       conversationMessagesStateProvider(conversationId)
           .overrideWith((ref) => Stream.value(state)),

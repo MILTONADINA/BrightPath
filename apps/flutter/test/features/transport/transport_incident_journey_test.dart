@@ -52,6 +52,8 @@ void main() {
         // emergency process shown; nothing else is contacted.
         final down = FakeTransportApi();
         final outbox = FakeOutbox();
+        // Unmount the first screen so its recorded state cannot leak in.
+        await tester.pumpWidget(const SizedBox.shrink());
         await tester.pumpWidget(
           transportHarness(
             const TransportIncidentScreen(tripId: tripA),

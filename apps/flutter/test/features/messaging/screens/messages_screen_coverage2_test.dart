@@ -1,3 +1,8 @@
+import 'package:brightpath/core/offline/sync_queue.dart';
+import 'package:brightpath/core/offline/sync_service.dart'
+    show syncQueueProvider;
+import '../../../core/offline/sync_service_test_helpers.dart'
+    show InMemorySyncQueueLock;
 // test/features/messaging/screens/messages_screen_coverage2_test.dart
 //
 // Round-2 coverage for lib/features/messaging/screens/messages_screen.dart.
@@ -101,6 +106,14 @@ Widget _routedMobileScreen({
 
   return ProviderScope(
     overrides: [
+      syncQueueProvider.overrideWith((ref) {
+        final queue = SyncQueueManager(
+          storage: FakeSecureStorage(),
+          lock: InMemorySyncQueueLock(),
+        );
+        ref.onDispose(queue.dispose);
+        return queue;
+      }),
       authProvider.overrideWith(() => StubAuthNotifier()),
       conversationsProvider.overrideWith(
         () => StubConversationsNotifier(AsyncValue.data(conversations)),
@@ -115,6 +128,14 @@ Widget _masterDetailScreen({
 }) {
   return ProviderScope(
     overrides: [
+      syncQueueProvider.overrideWith((ref) {
+        final queue = SyncQueueManager(
+          storage: FakeSecureStorage(),
+          lock: InMemorySyncQueueLock(),
+        );
+        ref.onDispose(queue.dispose);
+        return queue;
+      }),
       authProvider.overrideWith(() => StubAuthNotifier()),
       conversationsProvider.overrideWith(
         () => StubConversationsNotifier(AsyncValue.data(conversations)),

@@ -17,6 +17,8 @@
 // sent (opaque 400) or enqueued (a sync op that 400s on every replay until it
 // dead-letters and the marks are lost with no visible cause).
 
+import 'package:brightpath/core/offline/intent/intent_partition.dart';
+import 'package:brightpath/core/offline/intent/intent_providers.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:brightpath/features/grades/models/grade_entry.dart';
 import 'package:brightpath/features/grades/models/grade_scale.dart';
@@ -26,6 +28,8 @@ import 'package:brightpath/core/api/api_client.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../../core/offline/intent/intent_test_support.dart'
+    show Harness;
 import '../../../helpers/fake_secure_storage.dart';
 
 const _kStudent = '11111111-1111-4111-8111-111111111111';
@@ -245,23 +249,35 @@ void main() {
 
     test('PRESERVATION: the version-aware path still writes a legal label',
         () async {
-      final api = _VersionedApi();
+      final h = Harness(
+        active: IntentPartition.require(
+          principalId: 'teacher-1',
+          tenantId: _kTenant,
+          schoolId: 'school-1',
+        ),
+      );
       final scale = _scale([
         {'grade': 'Distn', 'min_score': 90, 'is_active': true},
         {'grade': 'Fail', 'min_score': 0, 'is_active': true},
       ]);
 
       final result = await saveVersionedGradesOnline(
-        api: api,
+        api: _VersionedApi(),
         enqueueSync: (operations) async {},
+        intents: IntentSaveContext(
+          partition: () => h.active,
+          author: h.author,
+          sendNow: h.dispatcher.sendNow,
+          isOnline: () => true,
+        ),
         payload: _versionedPayload(scale),
         tenantId: _kTenant,
         userId: 'teacher-1',
       );
 
       expect(result.success, isTrue);
-      expect(api.posts, hasLength(1));
-      expect(api.posts.single['letter_grade'], 'Distn');
+      final sent = h.transport.sentBatches.single.single;
+      expect((sent['payload'] as Map)['letter_grade'], 'Distn');
       expect(result.acceptedStudentIds, {_kStudent});
     });
   });

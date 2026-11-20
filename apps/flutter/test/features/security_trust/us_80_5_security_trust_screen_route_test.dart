@@ -163,6 +163,7 @@ void main() {
     testWidgets('a TLS failure shows the exact spec copy with an icon', (
       tester,
     ) async {
+      final semantics = tester.ensureSemantics();
       final monitor = TransportTrustMonitor()
         ..value = const TransportTrustResult(
           TransportOutcome.unavailable,
@@ -174,9 +175,10 @@ void main() {
         findsOneWidget,
       );
       expect(
-        find.bySemanticsLabel(SecurityTrustCopy.secureConnectionIconLabel),
+        find.bySemanticsLabel(RegExp(RegExp.escape(SecurityTrustCopy.secureConnectionIconLabel))),
         findsOneWidget,
       );
+      semantics.dispose();
     });
 
     testWidgets('no result yet is shown as not checked', (tester) async {

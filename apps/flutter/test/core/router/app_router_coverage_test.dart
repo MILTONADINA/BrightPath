@@ -180,9 +180,10 @@ void main() {
       expect(_currentLocation(router), '/home');
     });
 
-    testWidgets('with required role for /attendance is allowed through',
+    testWidgets('with required role for /attendance is redirected to capability-unavailable',
         (tester) async {
-      // 'teacher' IS in the /attendance guard list -> guard passes, no bounce.
+      // The role guard allows 'teacher', but the capability projection gates
+      // every production route because no catalogue operation id is published.
       final container = _container(() => _AuthNotifier(const ['teacher']));
       addTearDown(container.dispose);
 
@@ -191,8 +192,7 @@ void main() {
       router.go('/attendance');
       await tester.pump();
 
-      // Guard passed: we are NOT redirected back to /home.
-      expect(_currentLocation(router), '/attendance');
+      expect(_currentLocation(router), startsWith('/capability-unavailable'));
     });
   });
 

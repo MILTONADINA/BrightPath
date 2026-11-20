@@ -2,7 +2,7 @@
 //   - greeting + static chrome render
 //   - empty providers → calm recent-activity empty state
 //   - populated providers → recent-activity rows
-//   - action taps navigate: Patrol Round → /security/round/new,
+//   - action taps navigate: Today's Rounds → /security/rounds,
 //     Log Incident → /security/incident/new, View all → /security/log,
 //     notifications icon → /messages
 //
@@ -85,8 +85,8 @@ Future<void> _pumpHome(
         builder: (_, __) => const SecurityHomeScreen(),
       ),
       GoRoute(
-        path: '/security/round/new',
-        builder: (_, __) => const Scaffold(body: Text('round-form-stub')),
+        path: '/security/rounds',
+        builder: (_, __) => const Scaffold(body: Text('todays-rounds-stub')),
       ),
       GoRoute(
         path: '/security/incident/new',
@@ -139,7 +139,7 @@ void main() {
         'Good evening',
       );
       expect(find.text('Campus security'), findsOneWidget);
-      expect(find.text('Patrol Round'), findsOneWidget);
+      expect(find.text("Today's Rounds"), findsOneWidget);
       expect(find.text('Log Incident'), findsOneWidget);
       expect(find.text('Recent Activity'), findsOneWidget);
       expect(find.text('View all'), findsOneWidget);
@@ -168,14 +168,14 @@ void main() {
       );
     });
 
-    testWidgets('tapping Patrol Round navigates to /security/round/new',
+    testWidgets("tapping Today's Rounds navigates to /security/rounds",
         (tester) async {
       await _pumpHome(tester);
 
-      await tester.tap(find.text('Patrol Round'));
+      await tester.tap(find.text("Today's Rounds"));
       await tester.pumpAndSettle();
 
-      expect(find.text('round-form-stub'), findsOneWidget);
+      expect(find.text('todays-rounds-stub'), findsOneWidget);
     });
 
     testWidgets('tapping Log Incident navigates to /security/incident/new',
@@ -191,6 +191,9 @@ void main() {
     testWidgets('tapping View all navigates to /security/log', (tester) async {
       await _pumpHome(tester);
 
+      // The home now lists more actions, so the link is below the fold.
+      await tester.ensureVisible(find.text('View all'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('View all'));
       await tester.pumpAndSettle();
 

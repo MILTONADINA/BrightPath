@@ -74,13 +74,13 @@ void main() {
       expect(find.text('Attendance already marked'), findsOneWidget);
     });
 
-    testWidgets('shows a green check_circle icon', (tester) async {
+    testWidgets('shows a green check_circle_outline icon', (tester) async {
       await tester.pumpWidget(
         _wrap(const AttendanceAlreadyMarkedPanel(className: 'Chemistry Lab')),
       );
       await tester.pump();
 
-      expect(find.byIcon(Icons.check_circle), findsOneWidget);
+      expect(find.byIcon(Icons.check_circle_outline), findsOneWidget);
     });
 
     testWidgets('renders a different class name without throwing',

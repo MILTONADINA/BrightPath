@@ -41,6 +41,7 @@ import 'package:brightpath/core/offline/connectivity_monitor.dart';
 import 'package:brightpath/core/offline/sync_conflict_refresh.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
+import 'package:brightpath/core/ux/semantic_status_badge.dart';
 import 'package:brightpath/core/time/tenant_clock.dart';
 import 'package:brightpath/core/time/tenant_clock_provider.dart';
 import 'package:brightpath/features/attendance/screens/attendance_marking_body.dart';
@@ -67,6 +68,36 @@ class _FakeApiClient extends ApiClient {
   /// construction (see the conflict-refresh case), never at construction.
   dynamic attendanceRecords = const <dynamic>[];
 
+  /// Returned for GET /attendance/policies/current.
+  Map<String, dynamic> attendancePolicy = const {
+    'configuration': {
+      'sessions': [
+        {'id': 'session-1'},
+      ],
+      'statuses': ['PRESENT', 'ABSENT'],
+    },
+  };
+
+  /// Returned for POST /attendance/configured-sessions.
+  Map<String, dynamic> configuredSession = const {
+    'id': 'session-1',
+    'roster_version': 1,
+    'policy_version_id': 'policy-1',
+    'status': 'open',
+  };
+
+  /// Returned for GET /attendance/configured-sessions/{id}/roster.
+  List<dynamic> configuredRoster = const <dynamic>[
+    <String, dynamic>{
+      'learner_id': 'aaaaaaaa-1111-4111-8111-111111111111',
+      'status': 'UNMARKED',
+    },
+    <String, dynamic>{
+      'learner_id': 'bbbbbbbb-2222-4222-8222-222222222222',
+      'status': 'UNMARKED',
+    },
+  ];
+
   /// When non-null, the attendance-records GET throws this instead of
   /// answering — the offline/transport failure a conflict refresh can hit.
   Object? attendanceRecordsError;
@@ -84,14 +115,26 @@ class _FakeApiClient extends ApiClient {
     if (path == '/attendance/records' && attendanceRecordsError != null) {
       throw attendanceRecordsError!;
     }
+    Object? data;
+    if (path == '/students') {
+      data = enrollments;
+    } else if (path == '/attendance/records') {
+      data = attendanceRecords;
+    } else if (path == '/attendance/policies/current') {
+      data = attendancePolicy;
+    } else if (RegExp(r'^/attendance/configured-sessions/[^/]+/roster$')
+        .hasMatch(path)) {
+      data = <String, dynamic>{
+        'data': configuredRoster,
+        'meta': {'hasMore': false},
+      };
+    } else {
+      data = const <dynamic>[];
+    }
     return Response<T>(
       requestOptions: RequestOptions(path: path),
       statusCode: 200,
-      data: (path == '/students'
-          ? enrollments
-          : path == '/attendance/records'
-              ? attendanceRecords
-              : const <dynamic>[]) as T,
+      data: data as T,
     );
   }
 
@@ -102,9 +145,16 @@ class _FakeApiClient extends ApiClient {
     Map<String, String>? headers,
   }) async {
     posts.add((path: path, data: data));
+    Object? responseData;
+    if (path == '/attendance/configured-sessions') {
+      responseData = configuredSession;
+    } else {
+      responseData = const <dynamic>[];
+    }
     return Response<T>(
       requestOptions: RequestOptions(path: path),
       statusCode: 200,
+      data: responseData as T,
     );
   }
 }
@@ -238,8 +288,8 @@ void main() {
       expect(find.text('Amara Okafor'), findsOneWidget);
       expect(find.text('Biko Mensah'), findsOneWidget);
       expect(find.text('Save Attendance'), findsOneWidget); // save bar
-      // All students seeded as present → "2 Present · 0 Absent".
-      expect(find.textContaining('2 Present'), findsOneWidget);
+      // All students start unmarked → "Not marked 2".
+      expect(find.textContaining('Not marked 2'), findsOneWidget);
     });
 
     testWidgets('search filters the visible student rows', (tester) async {
@@ -267,7 +317,9 @@ void main() {
       expect(find.text('Amara Okafor'), findsNothing);
     });
 
-    testWidgets('tapping a student row toggles them to absent', (tester) async {
+    testWidgets('selecting the Absent chip marks a learner absent', (
+      tester,
+    ) async {
       tester.view.physicalSize = const Size(800, 1400);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
@@ -279,15 +331,18 @@ void main() {
       await tester.pumpWidget(_buildBody(api: api, queue: queue));
       await _pumpUntilLoaded(tester);
 
-      // Initially everyone present, no ABSENT badge.
-      expect(find.text('ABSENT'), findsNothing);
+      // Initially everyone unmarked, no Absent status badge.
+      expect(
+        find.widgetWithText(SemanticStatusBadge, 'Absent'),
+        findsNothing,
+      );
 
-      await tester.tap(find.text('Amara Okafor'));
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Absent').first);
       await tester.pump();
 
-      // One student now absent → badge appears, counts recompute to 1/1.
-      expect(find.text('ABSENT'), findsOneWidget);
-      expect(find.textContaining('1 Present'), findsOneWidget);
+      // One student now absent → badge appears, counts recompute to 0/1/1.
+      expect(find.widgetWithText(SemanticStatusBadge, 'Absent'), findsOneWidget);
+      expect(find.textContaining('Absent 1'), findsOneWidget);
     });
 
     testWidgets('server conflict refresh replaces stale attendance editor data',
@@ -311,9 +366,9 @@ void main() {
       expect(find.text('Amara Okafor'), findsOneWidget);
       expect(find.text('Biko Mensah'), findsOneWidget);
 
-      await tester.tap(find.text('Amara Okafor'));
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Absent').first);
       await tester.pump();
-      expect(find.text('ABSENT'), findsOneWidget);
+      expect(find.widgetWithText(SemanticStatusBadge, 'Absent'), findsOneWidget);
 
       api.attendanceRecords = <dynamic>[
         <String, dynamic>{
@@ -349,7 +404,7 @@ void main() {
       );
       await tester.pump();
 
-      expect(find.text('ABSENT'), findsNothing);
+      expect(find.widgetWithText(SemanticStatusBadge, 'Absent'), findsNothing);
       expect(find.textContaining('2 Present'), findsOneWidget);
       expect(
         api.gets
@@ -468,21 +523,26 @@ void main() {
       );
       await _pumpUntilLoaded(tester);
 
-      // Mark one student absent so we exercise both present and absent posts.
-      await tester.tap(find.text('Biko Mensah'));
+      // Mark one student present and one absent so we exercise both statuses.
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Present').first);
+      await tester.pump();
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Absent').last);
       await tester.pump();
 
       await tester.tap(find.text('Save Attendance'));
       await _pumpUntilSaveFinished(tester);
 
-      // Online save → two bulk posts (present + absent), no offline queue.
-      expect(api.posts, isNotEmpty);
-      expect(
-        api.posts.every(
-          (p) => p.path == '/sync/record/attendance_records',
-        ),
-        isTrue,
-      );
+      // Online save → one commit POST to the configured session.
+      final commitPosts = api.posts
+          .where((p) => p.path.contains('/attendance/configured-sessions/'))
+          .where((p) => p.path.endsWith('/commits'))
+          .toList();
+      expect(commitPosts, isNotEmpty);
+      final commitBody = commitPosts.single.data as Map<String, dynamic>;
+      final marks = (commitBody['marks'] as List).cast<Map<String, dynamic>>();
+      expect(marks.length, 2);
+      expect(marks.where((m) => m['status'] == 'PRESENT').length, 1);
+      expect(marks.where((m) => m['status'] == 'ABSENT').length, 1);
       // onSaved fired with 1 present, 1 absent.
       expect(savedPresent, 1);
       expect(savedAbsent, 1);
@@ -523,13 +583,24 @@ void main() {
       // The teacher finishes after Nairobi midnight. Saving must use the
       // calendar day bound to the loaded snapshot, never read the clock again.
       instant = DateTime.utc(2026, 8, 21, 21, 1);
+      // Mark every learner so save is allowed.
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Present').first);
+      await tester.pump();
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Present').last);
+      await tester.pump();
       await tester.tap(find.text('Save Attendance'));
       await _pumpUntilSaveFinished(tester);
 
       expect(api.posts, isNotEmpty);
+      final configuredSessionPosts = api.posts
+          .where((p) => p.path == '/attendance/configured-sessions')
+          .toList();
+      expect(configuredSessionPosts, isNotEmpty);
       expect(
-        api.posts.every(
-          (call) => (call.data as Map<String, dynamic>)['date'] == '2026-08-21',
+        configuredSessionPosts.every(
+          (call) =>
+              (call.data as Map<String, dynamic>)['session_date'] ==
+                  '2026-08-21',
         ),
         isTrue,
       );

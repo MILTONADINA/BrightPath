@@ -92,18 +92,25 @@ function discoverRoutes(): DiscoveredRoute[] {
   return routes;
 }
 
-function contextFor(route: DiscoveredRoute): ExecutionContext {
+function contextFor(
+  route: DiscoveredRoute,
+  scope: { tenantWide: boolean; organizationIds: string[] } = {
+    tenantWide: false,
+    organizationIds: ['org-a'],
+  },
+): ExecutionContext {
+  const request = {
+    method: route.method,
+    url: `/${route.path}`,
+    user: { tenant_id: TENANT, sub: 'actor-1' },
+    organizationScope: scope,
+  };
   return {
     getHandler: () => route.fn,
     getClass: () => route.controllerClass,
     getType: () => 'http',
     switchToHttp: () => ({
-      getRequest: () => ({
-        method: route.method,
-        url: `/${route.path}`,
-        user: { tenant_id: TENANT, sub: 'actor-1' },
-        organizationScope: { tenantWide: false, organizationIds: ['org-a'] },
-      }),
+      getRequest: () => request,
       getResponse: () => ({}),
       getNext: () => undefined,
     }),
@@ -263,12 +270,17 @@ describe('FR-010 boarding release inventory and denial proof', () => {
     const guard = new ReleaseAdmissionGuard(new Reflector());
     expect(routes.length).toBeGreaterThan(0);
     for (const route of routes) {
-      const ctx = contextFor(route);
-      const request = ctx.switchToHttp().getRequest() as Record<
-        string,
-        unknown
-      >;
-      request.organizationScope = { tenantWide: true, organizationIds: [] };
+      expect(
+        Reflect.getMetadata(RELEASE_AUTHORITY_PROBE_KEY, route.fn),
+      ).toBeUndefined();
+      expect(
+        Reflect.getMetadata(RELEASE_AUTHORITY_PROBE_KEY, route.controllerClass),
+      ).toBeUndefined();
+      const ctx = contextFor(route, { tenantWide: true, organizationIds: [] });
+      expect(
+        (ctx.switchToHttp().getRequest() as { organizationScope: unknown })
+          .organizationScope,
+      ).toEqual({ tenantWide: true, organizationIds: [] });
       let thrown: unknown;
       try {
         expect(guard.canActivate(ctx)).toBe(true);

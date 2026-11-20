@@ -72,7 +72,8 @@ function world() {
   operatorProfile.email = OPERATOR_EMAIL;
   db.profiles.rows.push({
     id: NEW_ADMIN,
-    tenant_id: TENANT_A,
+    // Fresh install: the invited first administrator belongs to no tenant yet.
+    tenant_id: null,
     email: ADMIN_EMAIL,
     status: 'active',
   });
@@ -81,6 +82,23 @@ function world() {
     tenant_id: TENANT_GONE,
     type: 'school',
     is_active: true,
+  });
+  Object.assign(db.profiles, {
+    updateMany: jest.fn(
+      async (a: {
+        where: Record<string, unknown>;
+        data: Record<string, unknown>;
+      }) => {
+        const { OR, ...rest } = a.where as {
+          OR?: Record<string, unknown>[];
+        };
+        const hits = db.profiles.rows.filter(
+          (r) => matches(r, rest) && (!OR || OR.some((alt) => matches(r, alt))),
+        );
+        hits.forEach((r) => Object.assign(r, a.data));
+        return { count: hits.length };
+      },
+    ),
   });
   const invitations = table(
     [],
@@ -113,9 +131,20 @@ function world() {
       ),
     }),
   };
-  store.$transaction = jest.fn(async (fn: (tx: unknown) => unknown) =>
-    fn(store),
-  ) as never;
+  // Like Prisma, a throw inside the callback rolls every table back.
+  store.$transaction = jest.fn(async (fn: (tx: unknown) => unknown) => {
+    const tables = Object.values(store).filter(
+      (t): t is { rows: Record<string, unknown>[] } =>
+        Array.isArray((t as { rows?: unknown })?.rows),
+    );
+    const snapshot = tables.map((t) => t.rows.map((r) => ({ ...r })));
+    try {
+      return await fn(store);
+    } catch (error) {
+      tables.forEach((t, i) => t.rows.splice(0, t.rows.length, ...snapshot[i]));
+      throw error;
+    }
+  }) as never;
   const tokens: string[] = [];
   const ports = {
     ...roleGrantInvitationPorts(asRoot(store as never) as never, () => NOW),
@@ -166,7 +195,7 @@ async function refused(
 }
 
 describe('BP-INVITATION-ISSUE-001 FR-020 operator issues the first school administrator invitation (INV-AUTHZ-044)', () => {
-  it('BP-INVITATION-ISSUE-001 FR-020 / BP-GRANT-ISSUE-001 FR-009: the operator invites into a valid tenant and leaf, the invitee accepts, and the new administrator issues a teacher grant through the tenant route', async () => {
+  it('BP-INVITATION-ISSUE-001 FR-020 / BP-GRANT-ISSUE-001 FR-009: the operator invites into a valid tenant and leaf, the tenant-less invitee accepts, becomes a member of the tenant, and the new administrator issues a teacher grant through the tenant route', async () => {
     const w = world();
     const issued = await w.issue();
     expect(issued.state).toBe('pending');
@@ -200,9 +229,12 @@ describe('BP-INVITATION-ISSUE-001 FR-020 operator issues the first school admini
       granted_by: OPERATOR,
     });
 
+    // The membership the request path derives the tenant from is now live.
+    const profile = w.db.profiles.rows.find((p) => p.id === NEW_ADMIN)!;
+    expect(profile.tenant_id).toBe(TENANT_A);
     const teacher = await issueRoleGrant(
       asRoot(w.db as never),
-      actor(NEW_ADMIN),
+      actor(NEW_ADMIN, profile.tenant_id as string),
       {
         intent_id: '77777777-7777-4777-8777-777777777777',
         principal_id: STAFF,
@@ -409,5 +441,19 @@ describe('BP-INVITATION-ISSUE-001 FR-020 operator issues the first school admini
     );
     await w.issue();
     expect(w.db.control_plane_audit_facts.rows).toHaveLength(2);
+  });
+  it('BP-INVITATION-ACCEPT-001 FR-019: an invitee whose profile was bound to another tenant before the transaction gets the generic refusal and nothing is written', async () => {
+    const w = world();
+    await w.issue();
+    const invitee = w.db.profiles.rows.find((p) => p.id === NEW_ADMIN)!;
+    // Bound elsewhere after the pre-check read the session as tenant-less.
+    invitee.tenant_id = TENANT_B;
+    const grantsBefore = w.db.access_grants.rows.length;
+    await expect(w.accept(w.tokens[0])).rejects.toBeDefined();
+    expect(w.db.profiles.rows.find((p) => p.id === NEW_ADMIN)!.tenant_id).toBe(
+      TENANT_B,
+    );
+    expect(w.db.access_grants.rows.length).toBe(grantsBefore);
+    expect(w.invitations.rows[0].state).toBe('pending');
   });
 });

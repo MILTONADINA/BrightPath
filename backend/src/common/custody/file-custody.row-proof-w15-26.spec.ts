@@ -130,7 +130,7 @@ it('BP-FILE-REVOCATION-BOUNDARY-001 FR-010: rechecks every authority dimension a
   });
 });
 
-it('BP-FILE-REVOCATION-BOUNDARY-001 FR-011: requires explicit exposure budgets and states irreversible disclosure honestly', async () => {
+it('BP-FILE-REVOCATION-BOUNDARY-001 FR-011 NOT_PROVEN (audit and incident obligations only checked as exported constants): requires explicit exposure budgets and states irreversible disclosure honestly', async () => {
   expect(validateBoundaryDeclaration(undefined)).toEqual({
     ok: false,
     reason: 'MISSING',
@@ -267,7 +267,7 @@ it('BP-FILE-TRANSFER-001 FR-013: swaps, anomalies and restart never authorize co
   ).toEqual({ reacquire: false, reason: 'AUTHORITY_UNAVAILABLE' });
 });
 
-it('BP-FILE-TRANSFER-001 US-26.6: restart reauthorizes and revocation cuts a proxy without recalling delivered bytes', async () => {
+it('BP-FILE-TRANSFER-001 US-26.6 NOT_PROVEN (renewal denial and LIST with an issued byte URL survive mutation): restart reauthorizes and revocation cuts a proxy without recalling delivered bytes', async () => {
   let current: FileAuthorityBinding | null = authority;
   const gate = new FileProxyRevalidationGate(
     authority,

@@ -13,6 +13,7 @@ import { join, resolve } from 'node:path';
 import {
   CANONICAL_CONTROLS_POLICY_VERSION,
   COMPETENT_OWNER_ROLES,
+  DISPOSITIONS,
   FALSIFICATION_TRIGGERS,
   PROTOCOL_FIELDS,
   PROTOCOL_FIELD_LABELS,
@@ -371,10 +372,20 @@ describe('canonical controls acceptance (BP-PILOT-OUTCOME-AC-001)', () => {
 
 // Row-id index for the P5 tracker.
 describe('feature 97 row coverage (FR-001, FR-011, FR-014, FR-015, FR-016, US-97.3, US-97.5)', () => {
-  it('FR-001 keeps the hypothesis ROADMAP_CANDIDATE with no approval in any output', () => {
+  it('BP-PILOT-OUTCOME-001 FR-001: keeps the hypothesis ROADMAP_CANDIDATE with no approval in any output', () => {
     const result = evaluate({ ...engineeringInput(), fields: [] });
     expect(result.disposition).toBe('ROADMAP_CANDIDATE');
     expect(result.claimsPermitted).toBe(false);
+
+    const complete = evaluate(engineeringInput());
+    expect(complete.disposition).toBe('EVIDENCE_COMPLETE_AWAITING_APPROVAL');
+    expect(complete.blockers).toContain('APPROVAL_IS_A_GOVERNED_REGISTER_ACT');
+    expect([
+      complete.claimsPermitted,
+      complete.implementationJustified,
+      complete.activationAuthorized,
+    ]).toEqual([false, false, false]);
+    expect(DISPOSITIONS.some((d) => /APPROV(ED|E)$/.test(d))).toBe(false);
   });
 
   it('FR-011 / US-97.3 the profile names the hypothesis only to record its absence', () => {
@@ -400,7 +411,7 @@ describe('feature 97 row coverage (FR-001, FR-011, FR-014, FR-015, FR-016, US-97
     ).toEqual(['BP_GLOBAL_AC_002: bare N/A']);
   });
 
-  it('FR-015 accepts no learner, guardian or staff record in the helper input', () => {
+  it('BP-PILOT-OUTCOME-001 FR-015: accepts no learner, guardian or staff record in the helper input', () => {
     for (const key of [
       'learnerId',
       'guardianId',
@@ -416,7 +427,7 @@ describe('feature 97 row coverage (FR-001, FR-011, FR-014, FR-015, FR-016, US-97
     }
   });
 
-  it('FR-016 / US-97.5 every controlling check here has a positive control', () => {
+  it('BP-PILOT-OUTCOME-001 FR-016: US-97.5 every controlling check here has a positive control', () => {
     const cells = registerCells(snapshot.registerHeader, snapshot.registerRow);
     let detected = 0;
     for (const column of CELL_COLUMNS) {

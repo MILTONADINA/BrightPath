@@ -78,6 +78,24 @@ describe('BP-BLUEPRINT-0153-001 custody proposals', () => {
         hasAuthorizationHeader: true,
       }),
     ).toBe('ambiguous');
+    expect(
+      classifyCredentialPresentation({
+        hasSessionCookie: true,
+        hasAuthorizationHeader: false,
+      }),
+    ).toBe('bff_session');
+    expect(
+      classifyCredentialPresentation({
+        hasSessionCookie: false,
+        hasAuthorizationHeader: true,
+      }),
+    ).toBe('bearer');
+    expect(
+      classifyCredentialPresentation({
+        hasSessionCookie: false,
+        hasAuthorizationHeader: false,
+      }),
+    ).toBe('none');
     const stores = [
       'sqlite',
       'shared_preferences',
@@ -249,6 +267,28 @@ describe('BP-BLUEPRINT-0156-001 versioned security parameters', () => {
       evaluateBudget('login', c, { identifier: 6, address: 1, global: 1 }),
     ).toMatchObject({ allowed: false, ceiling: 'identifier' });
     expect(
+      evaluateBudget('login', c, { identifier: 5, address: 1, global: 1 })
+        .allowed,
+    ).toBe(true);
+    const enforced = readBudgetConfig({
+      ...env,
+      AUTH_BUDGET_ADDRESS_MEASUREMENT_ID: 'lb-34',
+    });
+    const at = (address: number, global: number) =>
+      evaluateBudget('login', enforced, { identifier: 1, address, global });
+    expect(at(60, 1).allowed).toBe(true);
+    expect(at(61, 1)).toMatchObject({ allowed: false, ceiling: 'address' });
+    expect(at(1, 300).allowed).toBe(true);
+    expect(at(1, 301)).toMatchObject({ allowed: false, ceiling: 'global' });
+    for (const n of [1, 5, 6, 61, 301, 100000])
+      expect(
+        evaluateBudget('transition', enforced, {
+          identifier: n,
+          address: n,
+          global: n,
+        }).allowed,
+      ).toBe(true);
+    expect(
       evaluateBudget('transition', c, {
         identifier: 999,
         address: 999,
@@ -315,7 +355,7 @@ describe('BP-LEGACY-CREDENTIAL-RETIREMENT-001 legacy credential retirement', () 
     ).toThrow();
   });
 
-  it('BP-LEGACY-CREDENTIAL-RETIREMENT-001 FR-008: removal needs a rehearsal with restore, re-applied quarantine and regenerated contracts', () => {
+  it('BP-LEGACY-CREDENTIAL-RETIREMENT-001 FR-008 (PARTIAL: rehearsal and readiness helpers only; the supabase quarantine migration lies outside the backend mount and is not asserted here): removal needs a rehearsal with restore, re-applied quarantine and regenerated contracts', () => {
     const steps = (order: readonly string[]) =>
       order.map((step, i) => ({
         step,
@@ -348,7 +388,7 @@ describe('BP-LEGACY-CREDENTIAL-RETIREMENT-001 legacy credential retirement', () 
     ).toEqual(['rehearsal_not_green', 'quarantine_not_applied']);
   });
 
-  it('BP-LEGACY-CREDENTIAL-RETIREMENT-001 FR-009: no non-test backend source, Prisma model or OpenAPI contract names the retired fields', () => {
+  it('BP-LEGACY-CREDENTIAL-RETIREMENT-001 FR-009 (backend src, schema.prisma and openapi.json always; packages/ generated TS and Dart only when the directory is reachable): no non-test backend source, Prisma model or OpenAPI contract names the retired fields', () => {
     const { readdirSync, statSync } =
       jest.requireActual<typeof import('node:fs')>('node:fs');
     const files: { path: string; content: string }[] = [];
@@ -376,6 +416,9 @@ describe('BP-LEGACY-CREDENTIAL-RETIREMENT-001 legacy credential retirement', () 
       exposedRetiredFields(readFileSync(join(BACKEND, 'openapi.json'), 'utf8')),
     ).toEqual([]);
     expect(
+      exposedRetiredFields('export interface U { password_hash: string }'),
+    ).toEqual(['password_hash']);
+    expect(
       scanSourcesForRetiredFields([
         {
           path: 'backend/src/a/a.service.ts',
@@ -384,4 +427,36 @@ describe('BP-LEGACY-CREDENTIAL-RETIREMENT-001 legacy credential retirement', () 
       ]),
     ).toHaveLength(1);
   });
+
+  const PACKAGES = join(BACKEND, '..', 'packages');
+  const itIfPackages = jest
+    .requireActual<typeof import('node:fs')>('node:fs')
+    .existsSync(PACKAGES)
+    ? it
+    : it.skip;
+  itIfPackages(
+    'BP-LEGACY-CREDENTIAL-RETIREMENT-001 FR-009 (runs only when packages/ is reachable, skipped in the backend-only mount): generated TS and Dart packages do not expose the retired fields',
+    () => {
+      const { readdirSync, statSync } =
+        jest.requireActual<typeof import('node:fs')>('node:fs');
+      const hits: string[] = [];
+      let scanned = 0;
+      const walk = (dir: string) => {
+        for (const name of readdirSync(dir)) {
+          if (name === 'node_modules' || name === '.dart_tool') continue;
+          const p = join(dir, name);
+          if (statSync(p).isDirectory()) walk(p);
+          else if (/\.(ts|dart|json|ya?ml)$/.test(p)) {
+            scanned += 1;
+            const found = exposedRetiredFields(readFileSync(p, 'utf8'));
+            if (found.length) hits.push(`${p}: ${found.join(',')}`);
+          }
+        }
+      };
+      walk(join(PACKAGES, 'shared'));
+      walk(join(PACKAGES, 'dart-sdk'));
+      expect(scanned).toBeGreaterThan(10);
+      expect(hits).toEqual([]);
+    },
+  );
 });

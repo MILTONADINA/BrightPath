@@ -16,8 +16,8 @@ import PaymentIcon from "@mui/icons-material/Payment";
 import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
 import ExtensionIcon from "@mui/icons-material/Extension";
 import AutoFixHighIcon from "@mui/icons-material/AutoFixHigh";
+import { isSetupDone, useSetupChecklistCompletion } from "./SetupChecklist-completion";
 
-const STORAGE_KEY = "brightpath_setup_checklist";
 const DISMISSED_KEY = "brightpath_setup_checklist_dismissed";
 
 interface ChecklistItem {
@@ -77,16 +77,12 @@ const CHECKLIST_ITEMS: ChecklistItem[] = [
 
 export function SetupChecklist() {
   const navigate = useNavigate();
-  const [completedItems, setCompletedItems] = useState<string[]>([]);
   const [isDismissed, setIsDismissed] = useState(false);
+  const { determine } = useSetupChecklistCompletion();
 
   // Load state from localStorage
   useEffect(() => {
     try {
-      const stored = localStorage.getItem(STORAGE_KEY);
-      if (stored) {
-        setCompletedItems(JSON.parse(stored));
-      }
       const dismissed = localStorage.getItem(DISMISSED_KEY);
       if (dismissed === "true") {
         setIsDismissed(true);
@@ -96,19 +92,14 @@ export function SetupChecklist() {
     }
   }, []);
 
-  const toggleItem = (id: string) => {
-    setCompletedItems((prev) => {
-      const next = prev.includes(id)
-        ? prev.filter((i) => i !== id)
-        : [...prev, id];
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-      } catch {
-        // Ignore localStorage errors
-      }
-      return next;
-    });
-  };
+  if (isDismissed) {
+    return null;
+  }
+
+  const determinable = CHECKLIST_ITEMS.filter((item) => determine(item.id) !== null);
+  const completedCount = determinable.filter((item) => isSetupDone(determine(item.id))).length;
+  const totalCount = determinable.length;
+  const progress = totalCount > 0 ? (completedCount / totalCount) * 100 : 0;
 
   const handleDismiss = () => {
     setIsDismissed(true);
@@ -118,14 +109,6 @@ export function SetupChecklist() {
       // Ignore localStorage errors
     }
   };
-
-  if (isDismissed) {
-    return null;
-  }
-
-  const completedCount = completedItems.length;
-  const totalCount = CHECKLIST_ITEMS.length;
-  const progress = (completedCount / totalCount) * 100;
 
   return (
     <Paper
@@ -166,7 +149,7 @@ export function SetupChecklist() {
 
       {/* Progress Bar */}
       <LinearProgress
-        variant="determinate"
+        variant={totalCount > 0 ? "determinate" : "indeterminate"}
         value={progress}
         aria-label="Setup progress"
         sx={{
@@ -181,7 +164,9 @@ export function SetupChecklist() {
       {/* Checklist Items */}
       <Box sx={{ display: "flex", flexDirection: "column", gap: 0.5 }}>
         {CHECKLIST_ITEMS.map((item) => {
-          const isCompleted = completedItems.includes(item.id);
+          const value = determine(item.id);
+          const isCompleted = isSetupDone(value);
+          const isIndeterminate = value === null;
           const Icon = item.icon;
           return (
             <Box
@@ -197,17 +182,15 @@ export function SetupChecklist() {
                 "&:hover": { bgcolor: "action.hover" },
                 opacity: isCompleted ? 0.6 : 1,
               }}
-              onClick={() => { void navigate(item.href); /* void: router navigation does not reject unhandled */ }} role="button" tabIndex={0} onKeyDown={onActivate(() => { void navigate(item.href); /* void: router navigation does not reject unhandled */ })}>
+              onClick={() => { void navigate(item.href); /* void: router navigation does not reject unhandled */ }} role="button" tabIndex={0} onKeyDown={onActivate(() => { void navigate(item.href); /* void: router navigation does not reject unhandled */ })} aria-label={isIndeterminate ? `${item.label} — status not yet verified` : item.label}>
               <Checkbox
                 checked={isCompleted}
-                onChange={(e) => {
-                  e.stopPropagation();
-                  toggleItem(item.id);
-                }}
+                disabled={isIndeterminate}
+                onChange={() => undefined}
                 onClick={(e) => e.stopPropagation()}
                 size="small"
                 sx={{ p: 0.5 }}
-                inputProps={{ "aria-label": `Mark "${item.label}" as ${isCompleted ? "incomplete" : "complete"}` }}
+                inputProps={{ "aria-label": `Completion status of "${item.label}" (read-only, derived from live data)` }}
               />
               <Icon
                 sx={{
@@ -233,6 +216,15 @@ export function SetupChecklist() {
                       sx={{ ml: 0.5, color: "text.secondary", fontWeight: 400 }}
                     >
                       (optional)
+                    </Typography>
+                  )}
+                  {isIndeterminate && (
+                    <Typography
+                      component="span"
+                      variant="caption"
+                      sx={{ ml: 0.5, color: "text.secondary", fontWeight: 400 }}
+                    >
+                      (verifying…)
                     </Typography>
                   )}
                 </Typography>

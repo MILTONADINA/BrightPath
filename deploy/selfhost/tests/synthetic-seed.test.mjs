@@ -29,13 +29,35 @@ const ACCOUNTS = ['OPERATOR', 'ADMIN', 'TEACHER', 'PREPARER', 'APPROVER'];
 
 // ---- static contract ------------------------------------------------------
 
-test('seed SQL builds the V1 shape: one school, three classes, 60 learners, guardian records, a published fee version', () => {
+test('seed SQL builds the V1 shape: one school, three classes, 63 learners, guardian records, a published fee version', () => {
   const sql = seedSql();
   assert.match(sql, /generate_series\(1, 60\) AS s\(n\)/);
   assert.match(sql, /VALUES \(1, 'A'\), \(2, 'B'\), \(3, 'C'\)/);
   assert.match(sql, /'published', 1, 1,/);
   assert.match(sql, /guardian records=% want 60/);
   assert.match(sql, /user_id IS NULL/);
+});
+
+test('three extra learners SYN-0061/62/63 are on school records but have no enrolment rows', () => {
+  const sql = seedSql();
+  for (const n of ['0061', '0062', '0063']) {
+    assert.ok(sql.includes(`'SYN-${n}'`), `missing admission number SYN-${n}`);
+  }
+  // The unenrolled students share the kind-7 learner uuid space with the 60 enrolled learners.
+  for (const kind of ['bp_uuid(7, 61)', 'bp_uuid(7, 62)', 'bp_uuid(7, 63)']) {
+    assert.ok(sql.includes(kind), `missing learner id ${kind}`);
+  }
+  // Enrolments still cover exactly the generate_series(1, 60) learners: the three new ids never reach
+  // the enrolment insert, so the roster batch screen (which enrols learners already on school records)
+  // has exactly three saveable learners.
+  const enrolmentInsert = sql.split('INSERT INTO public.student_enrollments')[1].split(';')[0];
+  assert.ok(enrolmentInsert.includes('generate_series(1, 60)'));
+  for (const n of ['61', '62', '63']) {
+    assert.ok(!enrolmentInsert.includes(`bp_uuid(7, ${n})`), `SYN-00${n} must not be enrolled`);
+  }
+  // The closing check counts 63 students on records but still 60 enrolled.
+  assert.ok(sql.includes('students=% want 63'));
+  assert.ok(sql.includes('enrolments=% want 60'));
 });
 
 test('the synthetic tenant has an active zero-cost subscription, so SubscriptionGuard admits its staff', () => {

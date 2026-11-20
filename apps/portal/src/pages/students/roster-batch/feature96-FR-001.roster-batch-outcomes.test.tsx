@@ -8,9 +8,9 @@ import { render, screen } from '@testing-library/react';
 import type { LearnerBatchItem } from '@/lib/api/learner-batches';
 import { outcomePresentation, RosterBatchOutcomeChip } from './RosterBatchOutcomeChip';
 import { isRetryableItem, isSupersedableItem } from './RosterBatchOutcomeTable';
-import { fillRosterBatchTemplate, ROSTER_BATCH_STRINGS, type RosterBatchT } from './roster-batch.strings';
+import { formatRosterBatchString, type RosterBatchT } from './roster-batch.strings';
 
-const t: RosterBatchT = (key, vars) => fillRosterBatchTemplate(ROSTER_BATCH_STRINGS[key], vars);
+const t: RosterBatchT = (key, vars) => formatRosterBatchString(key, vars);
 
 function item(outcome: LearnerBatchItem['outcome'], code: string | null = null): LearnerBatchItem {
   return {

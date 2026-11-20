@@ -17,7 +17,10 @@ import { PATH_METADATA } from '@nestjs/common/constants';
 import type { PrismaService } from '../prisma/prisma.service';
 import type { EncryptionService } from '../common/encryption.service';
 import type { RoleScopedRequest } from '../auth/roles.guard';
-import { FixtureProvider, approvingFixtureEntitlements } from '../common/fixtures/provider-operation-fixture-provider';
+import {
+  FixtureProvider,
+  approvingFixtureEntitlements,
+} from '../common/fixtures/provider-operation-fixture-provider';
 import {
   type ProviderOperationFakePrisma,
   createProviderOperationFakePrisma,
@@ -49,7 +52,9 @@ const INVOICE = '07070707-0707-4707-8707-070707070707';
 const NOW = new Date();
 const HOUR = 3_600_000;
 
-const GRANTS: ProviderOperationGrantTable = { 'finance.tokenize.start': ['finance'] };
+const GRANTS: ProviderOperationGrantTable = {
+  'finance.tokenize.start': ['finance'],
+};
 
 let seq = 0;
 const uuid = (): string => {
@@ -57,7 +62,10 @@ const uuid = (): string => {
   return `07070707-0707-4707-8707-${seq.toString(16).padStart(12, 'a')}`;
 };
 
-const decisionRow = (operation: MoneyOperation, over: Record<string, unknown> = {}) => ({
+const decisionRow = (
+  operation: MoneyOperation,
+  over: Record<string, unknown> = {},
+) => ({
   id: `dec-${operation}-${uuid()}`,
   tenant_id: T,
   organization_id: S,
@@ -80,7 +88,9 @@ function setup(rows: Record<string, unknown>[]) {
   const db = createProviderOperationFakePrisma();
   db.provider_operation_decisions.rows.push(...rows);
   const fixture = new FixtureProvider({ TOKENIZE: 'SUCCEEDED' });
-  const encryption = { encrypt: (v: string) => `ciphertext:${v.length}` } as unknown as EncryptionService;
+  const encryption = {
+    encrypt: (v: string) => `ciphertext:${v.length}`,
+  } as unknown as EncryptionService;
   const service = new ProviderMoneyMessagesIdentityService(
     db as unknown as PrismaService,
     encryption,
@@ -88,7 +98,11 @@ function setup(rows: Record<string, unknown>[]) {
     GRANTS,
     approvingFixtureEntitlements(),
   );
-  return { db, fixture, controller: new ProviderMoneyMessagesIdentityController(service) };
+  return {
+    db,
+    fixture,
+    controller: new ProviderMoneyMessagesIdentityController(service),
+  };
 }
 
 const req = (tenantId = T): RoleScopedRequest =>
@@ -113,18 +127,25 @@ const tokenDto = (
   ...over,
 });
 
-function expectDeniedBeforeEffect(db: ProviderOperationFakePrisma, fixture: FixtureProvider): void {
+function expectDeniedBeforeEffect(
+  db: ProviderOperationFakePrisma,
+  fixture: FixtureProvider,
+): void {
   expect(fixture.calls).toHaveLength(0);
   expect(db.operation_intents.rows).toHaveLength(0);
   expect(db.operation_effects.rows).toHaveLength(0);
   expect(db.payment_methods_tokens.rows).toHaveLength(0);
-  expect(db.audit_logs.rows.map((r) => r.action)).toEqual(['operation.admission.denied']);
+  expect(db.audit_logs.rows.map((r) => r.action)).toEqual([
+    'operation.admission.denied',
+  ]);
   expect(db.audit_logs.rows[0]).toMatchObject({
     changes: { operation: 'TOKENIZE', decision_id: null },
   });
 }
 
-const pureRequest = (over: Partial<ProviderOperationRequest> = {}): ProviderOperationRequest => ({
+const pureRequest = (
+  over: Partial<ProviderOperationRequest> = {},
+): ProviderOperationRequest => ({
   key: { family: 'MONEY', operation: 'TOKENIZE' },
   tenantId: T,
   organizationId: S,
@@ -156,12 +177,20 @@ const facts = (
   ...over,
 });
 
-describe('FR-007 card tokenization is admitted only by its own exact, currency-free decision', () => {
+describe('FR-007 (BP-BLUEPRINT-0450-TOKENIZE-001) card tokenization is admitted only by its own exact, currency-free decision', () => {
   it('its own exact TOKENIZE decision admits it, bound to that decision, dispatched once', async () => {
     const own = decisionRow('TOKENIZE');
-    const { db, fixture, controller } = setup([decisionRow('COLLECTION'), decisionRow('REFUND'), own]);
+    const { db, fixture, controller } = setup([
+      decisionRow('COLLECTION'),
+      decisionRow('REFUND'),
+      own,
+    ]);
     const view = await controller.startTokenization(req(), tokenDto());
-    expect(view).toMatchObject({ operation: 'TOKENIZE', amount_minor: null, currency: null });
+    expect(view).toMatchObject({
+      operation: 'TOKENIZE',
+      amount_minor: null,
+      currency: null,
+    });
     expect(db.operation_intents.rows).toHaveLength(1);
     expect(db.operation_intents.rows[0]).toMatchObject({
       tenant_id: T,
@@ -178,48 +207,85 @@ describe('FR-007 card tokenization is admitted only by its own exact, currency-f
     ['a COLLECTION decision', ['COLLECTION']],
     ['a REFUND decision', ['REFUND']],
     ['COLLECTION and REFUND decisions', ['COLLECTION', 'REFUND']],
-    ['every sibling decision', ['COLLECTION', 'REFUND', 'MANDATE', 'PAYOUT', 'PROMPT']],
+    [
+      'every sibling decision',
+      ['COLLECTION', 'REFUND', 'MANDATE', 'PAYOUT', 'PROMPT'],
+    ],
   ])(
     '%s for the same provider and account does not admit it; nothing is written or sent',
     async (_label, siblings) => {
-      const { db, fixture, controller } = setup(siblings.map((op) => decisionRow(op)));
-      await expect(controller.startTokenization(req(), tokenDto())).rejects.toMatchObject({
+      const { db, fixture, controller } = setup(
+        siblings.map((op) => decisionRow(op)),
+      );
+      await expect(
+        controller.startTokenization(req(), tokenDto()),
+      ).rejects.toMatchObject({
         code: 'PROVIDER.OPERATION.NOT_ADMITTED',
         status: 403,
       });
       expectDeniedBeforeEffect(db, fixture);
-      expect(db.audit_logs.rows[0]).toMatchObject({ status: 'operation_not_admitted' });
+      expect(db.audit_logs.rows[0]).toMatchObject({
+        status: 'operation_not_admitted',
+      });
     },
   );
 
   it.each<[string, Partial<ProviderTokenizationSessionDto>, string, number]>([
     ['provider', { provider: 'other-psp' }, 'PROVIDER.ACCOUNT.MISMATCH', 403],
-    ['account', { account_ref: 'acct_stripe_9' }, 'PROVIDER.ACCOUNT.MISMATCH', 403],
-    ['environment', { environment: 'LIVE' }, 'PROVIDER.OPERATION.NOT_ADMITTED', 403],
+    [
+      'account',
+      { account_ref: 'acct_stripe_9' },
+      'PROVIDER.ACCOUNT.MISMATCH',
+      403,
+    ],
+    [
+      'environment',
+      { environment: 'LIVE' },
+      'PROVIDER.OPERATION.NOT_ADMITTED',
+      403,
+    ],
     ['country', { country: 'NG' }, 'PROVIDER.OPERATION.NOT_ADMITTED', 403],
-    ['school', { organization_id: OTHER_S }, 'PROVIDER.OPERATION.NOT_ADMITTED', 403],
-  ])('a different %s than the decision denies before effect', async (_label, change, code, status) => {
-    const { db, fixture, controller } = setup([decisionRow('TOKENIZE')]);
-    await expect(controller.startTokenization(req(), tokenDto(change))).rejects.toMatchObject({
-      code,
-      status,
-    });
-    expectDeniedBeforeEffect(db, fixture);
-  });
+    [
+      'school',
+      { organization_id: OTHER_S },
+      'PROVIDER.OPERATION.NOT_ADMITTED',
+      403,
+    ],
+  ])(
+    'a different %s than the decision denies before effect',
+    async (_label, change, code, status) => {
+      const { db, fixture, controller } = setup([decisionRow('TOKENIZE')]);
+      await expect(
+        controller.startTokenization(req(), tokenDto(change)),
+      ).rejects.toMatchObject({
+        code,
+        status,
+      });
+      expectDeniedBeforeEffect(db, fixture);
+    },
+  );
 
   it('a TOKENIZE decision that names a currency is not the currency-free decision and does not admit', async () => {
-    const { db, fixture, controller } = setup([decisionRow('TOKENIZE', { currency: 'KES' })]);
-    await expect(controller.startTokenization(req(), tokenDto())).rejects.toMatchObject({
+    const { db, fixture, controller } = setup([
+      decisionRow('TOKENIZE', { currency: 'KES' }),
+    ]);
+    await expect(
+      controller.startTokenization(req(), tokenDto()),
+    ).rejects.toMatchObject({
       code: 'PROVIDER.OPERATION.NOT_ADMITTED',
       status: 403,
     });
     expectDeniedBeforeEffect(db, fixture);
-    expect(db.audit_logs.rows[0]).toMatchObject({ status: 'currency_mismatch' });
+    expect(db.audit_logs.rows[0]).toMatchObject({
+      status: 'currency_mismatch',
+    });
   });
 
   it('another tenant cannot use this tenant decision', async () => {
     const { db, fixture, controller } = setup([decisionRow('TOKENIZE')]);
-    await expect(controller.startTokenization(req(OTHER_T), tokenDto())).rejects.toMatchObject({
+    await expect(
+      controller.startTokenization(req(OTHER_T), tokenDto()),
+    ).rejects.toMatchObject({
       code: 'PROVIDER.OPERATION.NOT_ADMITTED',
       status: 403,
     });
@@ -228,21 +294,33 @@ describe('FR-007 card tokenization is admitted only by its own exact, currency-f
 
   it.each<[string, Record<string, unknown>]>([
     ['after its validity window', { valid_to: new Date(NOW.getTime() - HOUR) }],
-    ['before its validity window', { valid_from: new Date(NOW.getTime() + HOUR) }],
+    [
+      'before its validity window',
+      { valid_from: new Date(NOW.getTime() + HOUR) },
+    ],
     ['once revoked', { revoked_at: new Date(NOW.getTime() - HOUR) }],
-  ])('its own decision %s denies with AUTHORITY_STALE before effect', async (_label, over) => {
-    const { db, fixture, controller } = setup([decisionRow('TOKENIZE', over)]);
-    await expect(controller.startTokenization(req(), tokenDto())).rejects.toMatchObject({
-      code: 'PROVIDER.AUTHORITY.STALE',
-      status: 409,
-    });
-    expectDeniedBeforeEffect(db, fixture);
-  });
+  ])(
+    'its own decision %s denies with AUTHORITY_STALE before effect',
+    async (_label, over) => {
+      const { db, fixture, controller } = setup([
+        decisionRow('TOKENIZE', over),
+      ]);
+      await expect(
+        controller.startTokenization(req(), tokenDto()),
+      ).rejects.toMatchObject({
+        code: 'PROVIDER.AUTHORITY.STALE',
+        status: 409,
+      });
+      expectDeniedBeforeEffect(db, fixture);
+    },
+  );
 
   describe('POST /finance/stripe/create-intent (card collection) admits no TOKENIZE', () => {
     function gatewayController() {
       const stripeSvc = {
-        createStripeIntent: jest.fn().mockResolvedValue({ clientSecret: 'cs_x', paymentIntentId: 'pi_x' }),
+        createStripeIntent: jest
+          .fn()
+          .mockResolvedValue({ clientSecret: 'cs_x', paymentIntentId: 'pi_x' }),
       };
       const controller = new FinanceGatewayPaymentsController(
         {} as unknown as FinanceGatewayPaymentsService,
@@ -255,8 +333,12 @@ describe('FR-007 card tokenization is admitted only by its own exact, currency-f
 
     it('the collection route carries no tokenization admission and is not the tokenization route', () => {
       const handler = FinanceGatewayPaymentsController.prototype.stripe;
-      expect(Reflect.getMetadata(PATH_METADATA, handler)).toBe('stripe/create-intent');
-      expect(Reflect.getMetadata(LEGACY_PROMPT_ADMISSION_KEY, handler)).toBeUndefined();
+      expect(Reflect.getMetadata(PATH_METADATA, handler)).toBe(
+        'stripe/create-intent',
+      );
+      expect(
+        Reflect.getMetadata(LEGACY_PROMPT_ADMISSION_KEY, handler),
+      ).toBeUndefined();
       expect(
         Reflect.getMetadata(
           PATH_METADATA,
@@ -277,22 +359,33 @@ describe('FR-007 card tokenization is admitted only by its own exact, currency-f
     });
 
     it('the stripe COLLECTION decision that card collection runs on never admits tokenization', async () => {
-      const { db, fixture, controller } = setup([decisionRow('COLLECTION'), decisionRow('REFUND')]);
+      const { db, fixture, controller } = setup([
+        decisionRow('COLLECTION'),
+        decisionRow('REFUND'),
+      ]);
       const { controller: gateway } = gatewayController();
       await gateway.stripe(req(), { invoiceId: INVOICE, amount: '5000.00' });
-      await expect(controller.startTokenization(req(), tokenDto())).rejects.toMatchObject({
+      await expect(
+        controller.startTokenization(req(), tokenDto()),
+      ).rejects.toMatchObject({
         code: 'PROVIDER.OPERATION.NOT_ADMITTED',
       });
       expectDeniedBeforeEffect(db, fixture);
       expect(
-        admitProviderOperation(pureRequest(), [facts('COLLECTION'), facts('REFUND')], NOW),
+        admitProviderOperation(
+          pureRequest(),
+          [facts('COLLECTION'), facts('REFUND')],
+          NOW,
+        ),
       ).toEqual({ outcome: 'deny', reason: 'operation_not_admitted' });
     });
   });
 
   describe('pure verdict', () => {
     it('a currency-free TOKENIZE request is admitted by a currency-free TOKENIZE decision', () => {
-      expect(admitProviderOperation(pureRequest(), [facts('TOKENIZE')], NOW)).toEqual({
+      expect(
+        admitProviderOperation(pureRequest(), [facts('TOKENIZE')], NOW),
+      ).toEqual({
         outcome: 'allow',
         decisionId: 'dec-TOKENIZE',
       });
@@ -300,10 +393,18 @@ describe('FR-007 card tokenization is admitted only by its own exact, currency-f
 
     it('a currency on either side breaks the exact currency-free match', () => {
       expect(
-        admitProviderOperation(pureRequest(), [facts('TOKENIZE', { currency: 'KES' })], NOW),
+        admitProviderOperation(
+          pureRequest(),
+          [facts('TOKENIZE', { currency: 'KES' })],
+          NOW,
+        ),
       ).toEqual({ outcome: 'deny', reason: 'currency_mismatch' });
       expect(
-        admitProviderOperation(pureRequest({ currency: 'KES' }), [facts('TOKENIZE')], NOW),
+        admitProviderOperation(
+          pureRequest({ currency: 'KES' }),
+          [facts('TOKENIZE')],
+          NOW,
+        ),
       ).toEqual({ outcome: 'deny', reason: 'currency_mismatch' });
     });
   });

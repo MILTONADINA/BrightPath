@@ -71,7 +71,7 @@ async function codeOf(p: Promise<unknown>): Promise<string> {
   return 'resolved';
 }
 
-describe('FR-005 safeguarding evidence with explicit expiry or legal-hold treatment', () => {
+describe('FR-005 BP-COUNSEL-SAFEGUARDING-EVIDENCE-001 safeguarding evidence with explicit expiry or legal-hold treatment', () => {
   describe('retention values are never invented', () => {
     it('no published policy version supplies retention, so the approved retention is absent', () => {
       expect(resolveHoldRetention()).toBeNull();

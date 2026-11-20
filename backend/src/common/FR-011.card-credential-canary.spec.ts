@@ -99,15 +99,21 @@ const uuid = (): string => {
 /** A FixtureProvider whose every answer is rewritten by `patch`. */
 class PatchedFixtureProvider extends FixtureProvider {
   constructor(
-    private readonly patch: (r: ProviderDispatchResult) => ProviderDispatchResult,
+    private readonly patch: (
+      r: ProviderDispatchResult,
+    ) => ProviderDispatchResult,
     script: FixtureScript = {},
   ) {
     super(script);
   }
-  override async dispatch(request: ProviderDispatchRequest): Promise<ProviderDispatchResult> {
+  override async dispatch(
+    request: ProviderDispatchRequest,
+  ): Promise<ProviderDispatchResult> {
     return this.patch(await super.dispatch(request));
   }
-  override async query(request: ProviderDispatchRequest): Promise<ProviderDispatchResult> {
+  override async query(
+    request: ProviderDispatchRequest,
+  ): Promise<ProviderDispatchResult> {
     return this.patch(await super.query(request));
   }
 }
@@ -160,7 +166,13 @@ function setup(fixture: FixtureProvider = new FixtureProvider()) {
   return {
     db,
     fixture,
-    service: new ProviderMoneyMessagesIdentityService(prisma, encryption, fixture, GRANTS, approvingFixtureEntitlements()),
+    service: new ProviderMoneyMessagesIdentityService(
+      prisma,
+      encryption,
+      fixture,
+      GRANTS,
+      approvingFixtureEntitlements(),
+    ),
   };
 }
 
@@ -175,14 +187,37 @@ const base = () => ({
 
 type Overrides = Record<string, unknown>;
 
-function dtoFor(operation: SeparatedOperation, overrides: Overrides = {}): Overrides {
+function dtoFor(
+  operation: SeparatedOperation,
+  overrides: Overrides = {},
+): Overrides {
   switch (operation) {
     case 'MANDATE':
-      return { ...base(), amount_minor: '120000', currency: 'KES', payer_id: PAYER, obligation_ref: 'plan-1', ...overrides };
+      return {
+        ...base(),
+        amount_minor: '120000',
+        currency: 'KES',
+        payer_id: PAYER,
+        obligation_ref: 'plan-1',
+        ...overrides,
+      };
     case 'PAYOUT':
-      return { ...base(), amount_minor: '50000', currency: 'KES', recipient_ref: 'rcpt-1', ...overrides };
+      return {
+        ...base(),
+        amount_minor: '50000',
+        currency: 'KES',
+        recipient_ref: 'rcpt-1',
+        ...overrides,
+      };
     case 'PROMPT':
-      return { ...base(), amount_minor: '2500', currency: 'KES', payer_id: PAYER, obligation_ref: INVOICE, ...overrides };
+      return {
+        ...base(),
+        amount_minor: '2500',
+        currency: 'KES',
+        payer_id: PAYER,
+        obligation_ref: INVOICE,
+        ...overrides,
+      };
     default:
       return { ...base(), payer_id: PAYER, ...overrides };
   }
@@ -208,7 +243,12 @@ async function run(
     case 'PAYOUT': {
       const requested = await service.createPayout(who, dto as never);
       const approver = actor(APPROVER_ID, who.tenantId);
-      return [requested, await service.approvePayout(approver, requested.id, { intent_id: uuid() })];
+      return [
+        requested,
+        await service.approvePayout(approver, requested.id, {
+          intent_id: uuid(),
+        }),
+      ];
     }
     case 'PROMPT':
       return [await service.createPrompt(who, dto as never)];
@@ -218,24 +258,34 @@ async function run(
 }
 
 const serialize = (value: unknown): string =>
-  JSON.stringify(value, (_k, v: unknown) => (typeof v === 'bigint' ? v.toString() : v)) ?? '';
+  JSON.stringify(value, (_k, v: unknown) =>
+    typeof v === 'bigint' ? v.toString() : v,
+  ) ?? '';
 
 /** Canaries present in `text`, also after stripping separators. */
 const leaks = (text: string): string[] => {
   const compact = text.replace(/[ -]/g, '');
-  return CANARIES.filter((c) => text.includes(c) || compact.includes(c.replace(/ /g, '')));
+  return CANARIES.filter(
+    (c) => text.includes(c) || compact.includes(c.replace(/ /g, '')),
+  );
 };
 
 /** Captures every Nest Logger and console line written during a test. */
 function captureLogs() {
   const lines: string[] = [];
   const record = (...args: unknown[]): void => {
-    lines.push(args.map((a) => (typeof a === 'string' ? a : serialize(a))).join(' '));
+    lines.push(
+      args.map((a) => (typeof a === 'string' ? a : serialize(a))).join(' '),
+    );
   };
   const levels = ['log', 'error', 'warn', 'debug', 'verbose', 'fatal'] as const;
   const spies: jest.SpyInstance[] = [
-    ...levels.map((l) => jest.spyOn(Logger.prototype, l).mockImplementation(record as never)),
-    ...levels.map((l) => jest.spyOn(Logger, l).mockImplementation(record as never)),
+    ...levels.map((l) =>
+      jest.spyOn(Logger.prototype, l).mockImplementation(record as never),
+    ),
+    ...levels.map((l) =>
+      jest.spyOn(Logger, l).mockImplementation(record as never),
+    ),
     ...(['log', 'error', 'warn', 'info', 'debug'] as const).map((l) =>
       jest.spyOn(console, l).mockImplementation(record),
     ),
@@ -260,7 +310,7 @@ function expectNoCanaryAnywhere(
   }
 }
 
-describe('FR-011 card and credential canary', () => {
+describe('FR-011 (BP-BLUEPRINT-0450-TOKENIZE-001) card and credential canary', () => {
   let logs: ReturnType<typeof captureLogs>;
   beforeEach(() => {
     logs = captureLogs();
@@ -289,7 +339,9 @@ describe('FR-011 card and credential canary', () => {
       expect(final.provider_reference).toBeNull();
       expect(final.hosted_entry_ref ?? null).toBeNull();
       expect(fixture.dispatchCount(operation)).toBe(1);
-      expect(db.audit_logs.rows.map((r) => r.action)).toContain('operation.quarantined');
+      expect(db.audit_logs.rows.map((r) => r.action)).toContain(
+        'operation.quarantined',
+      );
       expect(db.payment_methods_tokens.rows).toHaveLength(0);
       expectNoCanaryAnywhere(db, views, logs);
     },
@@ -306,10 +358,13 @@ describe('FR-011 card and credential canary', () => {
       const dto = dtoFor(operation, overrides);
       // Either the request DTO (first line, global ValidationPipe) or the
       // service must refuse it; a card number is never an opaque reference.
-      const dtoErrors = await validate(plainToInstance(DTO_CLASS[operation], dto), {
-        whitelist: true,
-        forbidNonWhitelisted: true,
-      });
+      const dtoErrors = await validate(
+        plainToInstance(DTO_CLASS[operation], dto),
+        {
+          whitelist: true,
+          forbidNonWhitelisted: true,
+        },
+      );
       let refused = dtoErrors.length > 0;
       const views: unknown[] = [];
       if (!refused) {
@@ -317,7 +372,10 @@ describe('FR-011 card and credential canary', () => {
           views.push(...(await run(service, operation, dto)));
         } catch (error) {
           refused = true;
-          views.push((error as { getResponse?: () => unknown }).getResponse?.() ?? String(error));
+          views.push(
+            (error as { getResponse?: () => unknown }).getResponse?.() ??
+              String(error),
+          );
         }
       }
       expect(refused).toBe(true);
@@ -336,12 +394,21 @@ describe('FR-011 card and credential canary', () => {
       exp_month: '12',
       exp_year: '2030',
     });
-    const errors = await validate(plainToInstance(ProviderTokenizationSessionDto, dto), {
-      whitelist: true,
-      forbidNonWhitelisted: true,
-    });
+    const errors = await validate(
+      plainToInstance(ProviderTokenizationSessionDto, dto),
+      {
+        whitelist: true,
+        forbidNonWhitelisted: true,
+      },
+    );
     const rejected = errors.map((e) => e.property).sort();
-    expect(rejected).toEqual(['card_number', 'cvv', 'exp_month', 'exp_year', 'pan']);
+    expect(rejected).toEqual([
+      'card_number',
+      'cvv',
+      'exp_month',
+      'exp_year',
+      'pan',
+    ]);
     expect(FORBIDDEN_CARD_FIELDS).toEqual(expect.arrayContaining(rejected));
 
     // Defence in depth: even if the pipe were bypassed the service ignores them.
@@ -370,7 +437,12 @@ describe('FR-011 card and credential canary', () => {
     const fixture = new PatchedFixtureProvider(
       (r) =>
         r.providerToken
-          ? { ...r, providerToken: CREDENTIAL_CANARY, cardBrand: 'Visa', cardLast4: '4242' }
+          ? {
+              ...r,
+              providerToken: CREDENTIAL_CANARY,
+              cardBrand: 'Visa',
+              cardLast4: '4242',
+            }
           : r,
       { TOKENIZE: 'SUCCEEDED' },
     );
@@ -387,7 +459,9 @@ describe('FR-011 card and credential canary', () => {
       payer_id: PAYER,
       intent_ref: views[0].id,
       provider: 'fixture',
-      provider_token_digest: createHash('sha256').update(CREDENTIAL_CANARY).digest('hex'),
+      provider_token_digest: createHash('sha256')
+        .update(CREDENTIAL_CANARY)
+        .digest('hex'),
       brand_last4_masked: 'Visa ****4242',
     });
     expect(String(token.provider_token_ciphertext)).toMatch(/^ciphertext:/);
@@ -415,7 +489,10 @@ describe('FR-011 card and credential canary', () => {
 
   it('FR-011 a masked hint that smuggles a longer number is dropped, never stored', async () => {
     const fixture = new PatchedFixtureProvider(
-      (r) => (r.providerToken ? { ...r, cardBrand: 'Visa', cardLast4: '42424242' } : r),
+      (r) =>
+        r.providerToken
+          ? { ...r, cardBrand: 'Visa', cardLast4: '42424242' }
+          : r,
       { TOKENIZE: 'SUCCEEDED' },
     );
     const { db, service } = setup(fixture);
@@ -434,7 +511,10 @@ describe('FR-011 card and credential canary', () => {
 
     it('FR-011 rejects a token already bound to another payer in the same tenant', async () => {
       const { db, service } = setup(sharedTokenProvider());
-      const first = await service.startTokenization(PREPARER, dtoFor('TOKENIZE') as never);
+      const first = await service.startTokenization(
+        PREPARER,
+        dtoFor('TOKENIZE') as never,
+      );
       expect(first.state).toBe('SUCCEEDED');
       const second = await service.startTokenization(
         PREPARER,
@@ -443,16 +523,24 @@ describe('FR-011 card and credential canary', () => {
       expect(second.state).toBe('FAILED');
       expect(second.hosted_entry_ref ?? null).toBeNull();
       expect(db.payment_methods_tokens.rows).toHaveLength(1);
-      expect(db.payment_methods_tokens.rows[0]).toMatchObject({ payer_id: PAYER, intent_ref: first.id });
+      expect(db.payment_methods_tokens.rows[0]).toMatchObject({
+        payer_id: PAYER,
+        intent_ref: first.id,
+      });
       expect(
-        db.audit_logs.rows.filter((r) => r.resource_id === second.id).map((r) => r.action),
+        db.audit_logs.rows
+          .filter((r) => r.resource_id === second.id)
+          .map((r) => r.action),
       ).toContain('operation.quarantined');
     });
 
     it('FR-011 rejects a token already bound to a payer in another tenant', async () => {
       const { db, service } = setup(sharedTokenProvider());
       seedDecisions(db, T2);
-      const first = await service.startTokenization(PREPARER, dtoFor('TOKENIZE') as never);
+      const first = await service.startTokenization(
+        PREPARER,
+        dtoFor('TOKENIZE') as never,
+      );
       expect(first.state).toBe('SUCCEEDED');
       const otherTenant = actor('efefefef-efef-4fef-8fef-efefefefefef', T2);
       const second = await service.startTokenization(
@@ -461,7 +549,10 @@ describe('FR-011 card and credential canary', () => {
       );
       expect(second.state).toBe('FAILED');
       expect(db.payment_methods_tokens.rows).toHaveLength(1);
-      expect(db.payment_methods_tokens.rows[0]).toMatchObject({ tenant_id: T, payer_id: PAYER });
+      expect(db.payment_methods_tokens.rows[0]).toMatchObject({
+        tenant_id: T,
+        payer_id: PAYER,
+      });
       expect(
         db.audit_logs.rows
           .filter((r) => r.tenant_id === T2 && r.resource_id === second.id)

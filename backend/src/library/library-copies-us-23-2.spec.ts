@@ -1,5 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { ConflictException, ForbiddenException } from '@nestjs/common';
+import {
+  ConflictException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { plainToInstance } from 'class-transformer';
 import { validateSync } from 'class-validator';
@@ -32,6 +36,8 @@ describe('US-23.2 physical copies are scoped, unique and retired without closing
   let titleExists: boolean;
   let loanUpdates: jest.Mock;
   let duplicateReadMisses: boolean;
+  let copyWheres: Array<Record<string, unknown>>;
+  let copyUpdateMany: jest.Mock;
 
   const untouchable = (name: string) =>
     new Proxy(
@@ -66,6 +72,7 @@ describe('US-23.2 physical copies are scoped, unique and retired without closing
     titleExists = true;
     loanUpdates = jest.fn();
     duplicateReadMisses = false;
+    copyWheres = [];
 
     const tx = {
       library_intents: intentTable(),
@@ -83,6 +90,16 @@ describe('US-23.2 physical copies are scoped, unique and retired without closing
                 copyRow.copy_identifier === where.copy_identifier
                 ? { id: copyRow.id }
                 : null;
+            }
+            copyWheres.push(where);
+            const scoped = where.organization_id as
+              { in?: string[] } | undefined;
+            if (
+              copyRow &&
+              scoped?.in &&
+              !scoped.in.includes(copyRow.organization_id as string)
+            ) {
+              return null;
             }
             return copyRow ? { ...copyRow } : null;
           },
@@ -141,6 +158,7 @@ describe('US-23.2 physical copies are scoped, unique and retired without closing
         }),
       },
     };
+    copyUpdateMany = tx.library_copies.updateMany;
     mockPrisma.$transaction.mockImplementation(
       async (cb: (t: typeof tx) => unknown) => cb(tx),
     );
@@ -316,6 +334,151 @@ describe('US-23.2 physical copies are scoped, unique and retired without closing
       }),
     ]);
     expect(loanUpdates).not.toHaveBeenCalled();
+    expect(touched).toEqual([]);
+  });
+
+  it('BP-LIBRARY-COPY-REGISTER-001 US-23.2 a refused duplicate and a refused wrong-school acquisition leave exactly one available copy and no inflated availability', async () => {
+    const first = await register();
+    await expect(register()).rejects.toThrow(ConflictException);
+    await expect(
+      register({ copy_identifier: 'C-002', organization_id: 'org-s2' }),
+    ).rejects.toThrow(ForbiddenException);
+
+    expect(copyIds).toEqual(['copy-us232']);
+    expect(first).toEqual(
+      expect.objectContaining({
+        tenant_id: 'tenant-us232',
+        organization_id: 'org-s1',
+        status: 'available',
+        custody_version: 1,
+      }),
+    );
+    expect(custodyWrites).toHaveLength(1);
+    expect(auditWrites).toHaveLength(1);
+    expect(touched).toEqual([]);
+  });
+
+  it('BP-LIBRARY-COPY-REGISTER-001 FR-012 retirement is a compare-and-set on status and version and appends a version+1 custody event', async () => {
+    copyRow = {
+      id: 'copy-us232',
+      tenant_id: 'tenant-us232',
+      organization_id: 'org-s1',
+      copy_identifier: 'C-001',
+      status: 'available',
+      custody_version: 4,
+      condition: 'good',
+    };
+
+    const retired = await service.retireCopy(
+      'copy-us232',
+      4,
+      'tenant-us232',
+      'librarian-us232',
+      'intent-fr012-retire-01',
+    );
+
+    expect(retired).toEqual(
+      expect.objectContaining({ status: 'retired', custody_version: 5 }),
+    );
+    expect(custodyWrites).toEqual([
+      expect.objectContaining({ version: 5, event: 'retired' }),
+    ]);
+    expect(loanUpdates).not.toHaveBeenCalled();
+    expect(touched).toEqual([]);
+  });
+
+  it('BP-GLOBAL-AC-003 FR-001 retiring derives scope from the actor: the lookup predicates tenant and school, and a sibling-school copy is a uniform not-found with no write', async () => {
+    copyRow = {
+      id: 'copy-s2',
+      tenant_id: 'tenant-us232',
+      organization_id: 'org-s2',
+      copy_identifier: 'C-900',
+      status: 'available',
+      custody_version: 1,
+      condition: 'good',
+    };
+
+    const err: unknown = await service
+      .retireCopy(
+        'copy-s2',
+        1,
+        'tenant-us232',
+        'librarian-us232',
+        'intent-fr001-retire-01',
+      )
+      .then(
+        () => undefined,
+        (e: unknown) => e,
+      );
+
+    expect(err).toBeInstanceOf(NotFoundException);
+    expect((err as Error).message).not.toContain('org-s2');
+    expect((err as Error).message).not.toContain('tenant-us232');
+    expect(copyWheres).toHaveLength(1);
+    expect(copyWheres[0]).toEqual(
+      expect.objectContaining({
+        id: 'copy-s2',
+        tenant_id: 'tenant-us232',
+        organization_id: { in: ['org-s1'] },
+      }),
+    );
+    expect(copyRow).toEqual(
+      expect.objectContaining({ status: 'available', custody_version: 1 }),
+    );
+    expect(custodyWrites).toHaveLength(0);
+    expect(auditWrites).toHaveLength(0);
+  });
+
+  it('BP-LIBRARY-CUSTODY-001 FR-008 availability moves only by a compare-and-set custody transition: a lost race writes no event and the winning retire appends version+1 with no counter field', async () => {
+    copyRow = {
+      id: 'copy-us232',
+      tenant_id: 'tenant-us232',
+      organization_id: 'org-s1',
+      copy_identifier: 'C-001',
+      status: 'available',
+      custody_version: 1,
+      condition: 'good',
+    };
+
+    await service.retireCopy(
+      'copy-us232',
+      1,
+      'tenant-us232',
+      'librarian-us232',
+      'intent-fr008-retire-01',
+    );
+    await expect(
+      service.retireCopy(
+        'copy-us232',
+        1,
+        'tenant-us232',
+        'librarian-us232',
+        'intent-fr008-retire-02',
+      ),
+    ).rejects.toThrow(ConflictException);
+
+    expect(copyUpdateMany).toHaveBeenCalledTimes(1);
+    const { where, data } = copyUpdateMany.mock.calls[0][0] as {
+      where: Record<string, unknown>;
+      data: Record<string, unknown>;
+    };
+    expect(where).toEqual(
+      expect.objectContaining({
+        id: 'copy-us232',
+        tenant_id: 'tenant-us232',
+        status: 'available',
+        custody_version: 1,
+      }),
+    );
+    expect(data).toEqual(
+      expect.objectContaining({ status: 'retired', custody_version: 2 }),
+    );
+    expect(Object.keys(data)).not.toEqual(
+      expect.arrayContaining(['available_copies']),
+    );
+    expect(custodyWrites).toEqual([
+      expect.objectContaining({ version: 2, event: 'retired' }),
+    ]);
     expect(touched).toEqual([]);
   });
 

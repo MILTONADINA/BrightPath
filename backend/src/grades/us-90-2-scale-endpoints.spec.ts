@@ -192,3 +192,44 @@ describe('US-90.2 grading intervals are complete, non-overlapping and explicit',
     expect(tx.grading_scale_versions.create).not.toHaveBeenCalled();
   });
 });
+
+describe('BP-BLUEPRINT-0580-001 FR-004 endpoints are tested below, on and above with explicit rounding semantics', () => {
+  const ROUNDED_SCALE = activation({
+    rounding: { stage: 'before_banding', places: 0, mode: 'half_up' },
+    bands: [
+      band('F', '0', '69', true, true, '0'),
+      band('C', '70', '100', true, true, '2'),
+    ],
+  });
+
+  it('BP-BLUEPRINT-0580-001 FR-004 under a declared half-up stage, fractional inputs below, on and above the 69.5 rounding edge band exactly once', () => {
+    expect(labelOf(ROUNDED_SCALE, '69.49')).toBe('F');
+    expect(labelOf(ROUNDED_SCALE, '69.5')).toBe('C');
+    expect(labelOf(ROUNDED_SCALE, '69.51')).toBe('C');
+    // Integer endpoints are unaffected by the declared stage.
+    expect(labelOf(ROUNDED_SCALE, '69')).toBe('F');
+    expect(labelOf(ROUNDED_SCALE, '70')).toBe('C');
+  });
+
+  it('BP-BLUEPRINT-0580-001 FR-004 the same bands without a declared rounding stage are not reused for 69.5 (no implicit pre-rounding)', () => {
+    expect(labelOf(INTEGER_SCALE, '69.5')).toBeNull();
+    expect(labelOf(INTEGER_SCALE, '69.49')).toBeNull();
+    expect(labelOf(ROUNDED_SCALE, '69.5')).not.toBeNull();
+  });
+
+  it('BP-BLUEPRINT-0580-001 FR-004 an input in another unit is refused rather than banded as a percentage', () => {
+    expect(() =>
+      bandForInput(
+        {
+          input_unit: INTEGER_SCALE.input_unit,
+          resolution_places: INTEGER_SCALE.resolution_places,
+          domain_min: INTEGER_SCALE.domain_min,
+          domain_max: INTEGER_SCALE.domain_max,
+          rounding: null,
+          bands: INTEGER_SCALE.bands,
+        },
+        { value: '70', unit: 'points' },
+      ),
+    ).toThrow(/unit|UNKNOWN/i);
+  });
+});

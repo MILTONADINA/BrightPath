@@ -47,4 +47,42 @@ describe('FR-002 no built-in 4.0 grading defaults in non-test backend source', (
       .map((file) => relative(SRC_ROOT, file));
     expect(offenders).toEqual([]);
   });
+
+  it('BP-BLUEPRINT-0579-001 FR-002 has no KES 500 fee, 2.0 threshold or GPA 3.5 default in non-test code or the seed', () => {
+    // "KES 500" but not "KES 500,000" style amounts in comments.
+    const FEE_DEFAULT = /KES\s?500(?![,\d])/;
+    const THRESHOLD_DEFAULT = /(threshold|probation\w*)\W{0,6}[:=]\s*2\.0\b/i;
+    const GPA_35_DEFAULT = /(honou?r\w*|dean\w*)\W{0,12}[:=]\s*3\.5\b/i;
+    const seed = join(SRC_ROOT, '..', 'prisma', 'seed.ts');
+    const scanned = [...files, seed];
+    const offenders = scanned
+      .filter((file) => {
+        const text = readFileSync(file, 'utf8');
+        return (
+          FEE_DEFAULT.test(text) ||
+          THRESHOLD_DEFAULT.test(text) ||
+          GPA_35_DEFAULT.test(text)
+        );
+      })
+      .map((file) => relative(SRC_ROOT, file));
+    expect(offenders).toEqual([]);
+  });
+
+  it('BP-BLUEPRINT-0579-001 FR-002 the default-pattern detectors do fire on a planted default', () => {
+    expect('const fee = "KES 500";').toMatch(/KES\s?500(?![,\d])/);
+    expect('printed as "KES 500,000"').not.toMatch(/KES\s?500(?![,\d])/);
+    expect('probationThreshold: 2.0').toMatch(
+      /(threshold|probation\w*)\W{0,6}[:=]\s*2\.0\b/i,
+    );
+  });
+
+  it('BP-BLUEPRINT-0579-001 FR-002 the seed creates no grading scale, GPA rule or transcript authority row', () => {
+    const seed = readFileSync(
+      join(SRC_ROOT, '..', 'prisma', 'seed.ts'),
+      'utf8',
+    );
+    expect(seed).not.toMatch(
+      /grading_scale_versions|gpa_rule_versions|transcript_issuer_schemas|transcript_disclosure_policies/,
+    );
+  });
 });

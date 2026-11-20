@@ -39,7 +39,10 @@ describe('payroll inputs are validated under sign, currency and conversion polic
           }
         : m,
     );
-    const run = await f.controller.createRun(f.req(PREPARER), { ...dto, members });
+    const run = await f.controller.createRun(f.req(PREPARER), {
+      ...dto,
+      members,
+    });
 
     const { result } = await f.controller.calculate(f.req(PREPARER), run.runId);
     const correction = result.lines.find(
@@ -64,7 +67,10 @@ describe('payroll inputs are validated under sign, currency and conversion polic
         ? { ...m, base: { amount: '-1000.00', currency: 'ZAR' } }
         : m,
     );
-    const run = await f.controller.createRun(f.req(PREPARER), { ...dto, members });
+    const run = await f.controller.createRun(f.req(PREPARER), {
+      ...dto,
+      members,
+    });
 
     expect(
       await refusalOf(() => f.controller.calculate(f.req(PREPARER), run.runId)),
@@ -95,7 +101,10 @@ describe('payroll inputs are validated under sign, currency and conversion polic
           }
         : m,
     );
-    const run = await f.controller.createRun(f.req(PREPARER), { ...dto, members });
+    const run = await f.controller.createRun(f.req(PREPARER), {
+      ...dto,
+      members,
+    });
 
     expect(
       await refusalOf(() => f.controller.calculate(f.req(PREPARER), run.runId)),
@@ -109,5 +118,72 @@ describe('payroll inputs are validated under sign, currency and conversion polic
         },
       ],
     });
+  });
+
+  it('BP-PAYROLL-INPUT-VALIDATION-001 keeps a permitted signed correction exact and refuses a prohibited negative line', async () => {
+    // A permitted clawback keeps its sign and value on the line.
+    const dto = createRunDto();
+    const withClawback = dto.members.map((m) =>
+      m.employeeId === 'emp-1'
+        ? {
+            ...m,
+            adjustments: [
+              { id: 'clawback-1', amount: '-50.00', currency: 'ZAR' },
+            ],
+          }
+        : m,
+    );
+    const clean = await f.controller.createRun(f.req(PREPARER), {
+      ...dto,
+      members: withClawback,
+    });
+    const cleanCalc = await f.controller.calculate(
+      f.req(PREPARER),
+      clean.runId,
+    );
+    expect(
+      cleanCalc.result.lines.find(
+        (l) => l.sourceRef === 'member:emp-1:adj:clawback-1',
+      ),
+    ).toMatchObject({ kind: 'EARNING', amount: '-50.00', currency: 'ZAR' });
+    // gross 950.00 - tax 95.00 - deduction 5.00 = net 850.00, exactly as signed.
+    expect(
+      cleanCalc.result.lines.find(
+        (l) => l.employeeId === 'emp-1' && l.kind === 'NET',
+      ),
+    ).toMatchObject({ amount: '850.00' });
+
+    // A prohibited negative base on another member refuses with one per-line error.
+    const other = createRunDto({ start: '2026-12-01', end: '2026-12-31' });
+    const withNegative = other.members.map((m) =>
+      m.employeeId === 'emp-2'
+        ? { ...m, base: { amount: '-2000.00', currency: 'ZAR' } }
+        : m,
+    );
+    const refused = await f.controller.createRun(f.req(PREPARER), {
+      ...other,
+      members: withNegative,
+    });
+    expect(
+      await refusalOf(() =>
+        f.controller.calculate(f.req(PREPARER), refused.runId),
+      ),
+    ).toEqual({
+      code: 'payroll.input_invalid',
+      issues: [
+        {
+          code: 'payroll.input_invalid',
+          path: 'emp-2.base',
+          reason: 'NEGATIVE_PROHIBITED',
+        },
+      ],
+    });
+    // Nothing was coerced to zero: only the clean run has a stored calculation.
+    expect(f.db.__tables.payroll_calculations).toHaveLength(1);
+    expect(
+      await refusalOf(() =>
+        f.controller.approve(f.req(APPROVER), refused.runId),
+      ),
+    ).toMatchObject({ code: 'payroll.run_state_invalid' });
   });
 });

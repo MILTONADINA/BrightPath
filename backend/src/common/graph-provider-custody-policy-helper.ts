@@ -56,8 +56,37 @@ export const PROVIDER_EVIDENCE_KINDS = [
   'purpose_approval',
   'health_signal',
   'audit_receipt_retention',
+  'limits',
+  'cost_ownership',
 ] as const;
 export type ProviderEvidenceKind = (typeof PROVIDER_EVIDENCE_KINDS)[number];
+
+/**
+ * FR-013: the matrix columns an ENABLED provider operation must name. The
+ * merchant/account owner and supported operation are the decision's exact
+ * scope (account_ref, catalogue_operation_id); sandbox/live status is its
+ * environment; the disable control is the DISABLED/INVALIDATED status. The
+ * rest are evidence kinds the decision must require and carry.
+ */
+export const ENABLED_MATRIX_EVIDENCE: readonly ProviderEvidenceKind[] = [
+  'account_contract',
+  'credential_custody',
+  'callback_contract',
+  'money_semantics',
+  'limits',
+  'cost_ownership',
+  'health_signal',
+  'reconciliation_runbook',
+];
+
+/** FR-013: matrix columns a decision does not require evidence for. */
+export function matrixGaps(
+  d: Pick<ProviderOperationDecision, 'required_evidence'>,
+): ProviderEvidenceKind[] {
+  return ENABLED_MATRIX_EVIDENCE.filter(
+    (k) => !d.required_evidence.includes(k),
+  );
+}
 
 export interface ProviderEvidence {
   kind: ProviderEvidenceKind;
@@ -253,6 +282,20 @@ export function decideProviderOperation(
         decision_id: d.id,
       };
     }
+    if (
+      verdict.kind === 'allow' &&
+      req.environment === 'live' &&
+      !verdict.reconciliation_only &&
+      matrixGaps(d).length > 0
+    ) {
+      // FR-013: an enabled live operation must name every matrix column.
+      firstDenial ??= {
+        kind: 'deny',
+        reason: 'evidence_missing',
+        decision_id: d.id,
+      };
+      continue;
+    }
     if (verdict.kind === 'allow') return verdict;
     firstDenial ??= verdict;
   }
@@ -366,6 +409,8 @@ export function deriveOperationStatus(
   if (!f.release_authority_enforced || !f.profile_admits_operation) {
     return 'LIVE_PENDING_RELEASE';
   }
+  // FR-013: ENABLED requires every matrix column to be named.
+  if (matrixGaps(d).length > 0) return 'NEEDS_REVALIDATION';
   return 'ENABLED';
 }
 

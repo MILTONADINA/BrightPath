@@ -39,28 +39,31 @@ describe('FR-001 every effectful operation declares its whole identity or is not
     ['idempotency key', { idempotencyKey: ' ' }],
     ['tenant', { tenantId: '' }],
     ['school for a school-scoped operation', { organizationId: null }],
-  ])('refuses a missing %s before any write', async (_label, over) => {
-    const db = new FakeReplayDb();
-    const policy = resolveApiReplayPolicy({
-      catalogueOperationId: 'TEST.CREATE',
-      semantic: 'CREATE',
-      schoolScoped: true,
-      digestVersion: 1,
-    });
-    const err = await runApiReplayIntent(
-      db as never,
-      cfg,
-      policy,
-      { ...full, ...over },
-      businessEffect('t', 'i'),
-    ).catch((e: unknown) => e);
-    expect((err as DomainException).code).toBe(
-      ErrorCode.IDEMPOTENCY_KEY_UNSUPPORTED,
-    );
-    expect(db.rows.size).toBe(0);
-  });
+  ])(
+    'BP-BLUEPRINT-0391-001 FR-001 refuses a missing %s before any write',
+    async (_label, over) => {
+      const db = new FakeReplayDb();
+      const policy = resolveApiReplayPolicy({
+        catalogueOperationId: 'TEST.CREATE',
+        semantic: 'CREATE',
+        schoolScoped: true,
+        digestVersion: 1,
+      });
+      const err = await runApiReplayIntent(
+        db as never,
+        cfg,
+        policy,
+        { ...full, ...over },
+        businessEffect('t', 'i'),
+      ).catch((e: unknown) => e);
+      expect((err as DomainException).code).toBe(
+        ErrorCode.IDEMPOTENCY_KEY_UNSUPPORTED,
+      );
+      expect(db.rows.size).toBe(0);
+    },
+  );
 
-  it('refuses a replace operation that binds no base versions', async () => {
+  it('BP-BLUEPRINT-0391-001 FR-001 refuses a replace operation that binds no base versions', async () => {
     const policy = resolveApiReplayPolicy({
       catalogueOperationId: 'TEST.REPLACE',
       semantic: 'AGGREGATE_REPLACE',
@@ -79,7 +82,7 @@ describe('FR-001 every effectful operation declares its whole identity or is not
     );
   });
 
-  it('the decorator records the declaration, bypasses the method-keyed interceptor and publishes the OpenAPI extension', () => {
+  it('BP-BLUEPRINT-0391-001 FR-001 the decorator records the declaration, bypasses the method-keyed interceptor and publishes the OpenAPI extension', () => {
     const reflector = new Reflector();
     const handler = Probe.prototype.handler;
     expect(reflector.get(API_REPLAY_POLICY_KEY, handler)).toEqual({

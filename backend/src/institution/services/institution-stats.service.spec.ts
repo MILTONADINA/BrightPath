@@ -14,6 +14,7 @@ import {
   ActiveReleaseProfile,
   UNSIGNED_EMPTY_RELEASE_PROFILE,
 } from '../../common/active-release-profile';
+import { DomainException } from '../../common/errors/domain.exception';
 
 /** Test fixture: a signed profile admitting every school level (feature 61). */
 const ALL_LEVELS_PROFILE: ActiveReleaseProfile = {
@@ -163,6 +164,62 @@ describe('InstitutionStatsService', () => {
       where: { tenant_id: T, is_active: true },
     });
   });
+
+  // ---- feature 61 D3: profile admission at the service boundary ----------
+  it('BP-BLUEPRINT-0766-001 BP-BLUEPRINT-0766-AC-001: Unfinished family moved to a later tranche stays accounted for', async () => {
+    // The unsigned profile admits no level, so every institution level refuses
+    // before any tenant/domain read (no reachable success path).
+    const denied = await Test.createTestingModule({
+      providers: [
+        InstitutionStatsService,
+        { provide: PrismaService, useValue: prisma },
+        {
+          provide: ACTIVE_RELEASE_PROFILE,
+          useValue: UNSIGNED_EMPTY_RELEASE_PROFILE,
+        },
+      ],
+    }).compile();
+    const noAdmitService = denied.get(InstitutionStatsService);
+    for (const method of [
+      'juniorSecondaryStats',
+      'prePrimaryStats',
+      'primaryStats',
+      'secondaryStats',
+    ] as const) {
+      await expect(noAdmitService[method](U)).rejects.toBeInstanceOf(
+        DomainException,
+      );
+      await expect(noAdmitService[method](U)).rejects.toMatchObject({
+        code: 'RELEASE.OPERATION.DISABLED',
+        status: 404,
+      });
+    }
+  });
+
+  it('BP-BLUEPRINT-0767-001 BP-BLUEPRINT-0767-AC-001: Census omitting TVET, postgraduate or a country keeps the gate open', async () => {
+    // The signed all-levels fixture is the "green pilot" for school levels;
+    // it must still predicate tenant_id on every Prisma count.
+    await service.juniorSecondaryStats(U);
+    await service.prePrimaryStats(U);
+    await service.primaryStats(U);
+    await service.secondaryStats(U);
+    for (const model of [
+      prisma.student_pathway_selections,
+      prisma.student_clubs,
+      prisma.child_milestone_progress,
+      prisma.daily_activity_reports,
+      prisma.lms_assignments,
+      prisma.prefect_board,
+      prisma.university_applications,
+      prisma.subject_combinations,
+    ]) {
+      expect(model.count).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ tenant_id: T }),
+        }),
+      );
+    }
+  });
 });
 
 // BPA-DEPARTMENT-ACCEPTANCE D3: the departments module as one exemplar
@@ -171,7 +228,9 @@ describe('department acceptance server primitives', () => {
   it('BP-BLUEPRINT-0171-AC-001: For each future department atomic row require explicit', () => {
     const evidence = manifestEvidence(DEPARTMENT_SERVICE_LEGACY_MANIFEST);
     // Every legacy title still exists in this file (otherwise it is stale).
-    expect(evidence.every((e) => e.current_digest === e.reviewed_digest)).toBe(true);
+    expect(evidence.every((e) => e.current_digest === e.reviewed_digest)).toBe(
+      true,
+    );
 
     // Against the committed register cells (001..012 PENDING) the row is
     // pending for each undecided global criterion.

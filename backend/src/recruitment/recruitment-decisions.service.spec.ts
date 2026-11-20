@@ -4,7 +4,10 @@ import { PrismaService } from '../prisma/prisma.service';
 import { RecruitmentDecisionsService } from './recruitment-decisions.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
-import { applicationEvidenceDigest, decisionIntentDigest } from './recruitment-decision-model.helper';
+import {
+  applicationEvidenceDigest,
+  decisionIntentDigest,
+} from './recruitment-decision-model.helper';
 import type { RequisitionActor } from './recruitment-requisition-model.helper';
 import type { RecordRecruitmentDecisionDto } from './recruitment-decision.dto';
 
@@ -431,10 +434,14 @@ describe('RecruitmentDecisionsService race and missing requisition', () => {
 
   it('rethrows a non-unique failure and a unique violation with no winner', async () => {
     const down = new RecruitmentDecisionsService(
-      { $transaction: jest.fn().mockRejectedValue(new Error('db down')) } as never,
+      {
+        $transaction: jest.fn().mockRejectedValue(new Error('db down')),
+      } as never,
       { logAwait: jest.fn() } as never,
     );
-    await expect(down.record(actor, APPLICATION, dto)).rejects.toThrow('db down');
+    await expect(down.record(actor, APPLICATION, dto)).rejects.toThrow(
+      'db down',
+    );
     const lost = new RecruitmentDecisionsService(
       {
         $transaction: jest.fn().mockRejectedValue(p2002),
@@ -442,8 +449,12 @@ describe('RecruitmentDecisionsService race and missing requisition', () => {
       } as never,
       { logAwait: jest.fn() } as never,
     );
-    const error = await lost.record(actor, APPLICATION, dto).catch((e: unknown) => e);
-    expect((error as DomainException).code).toBe(ErrorCode.RECRUITMENT_DECISION_CONCURRENT);
+    const error = await lost
+      .record(actor, APPLICATION, dto)
+      .catch((e: unknown) => e);
+    expect((error as DomainException).code).toBe(
+      ErrorCode.RECRUITMENT_DECISION_CONCURRENT,
+    );
   });
 
   it('returns the winning decision and refuses a missing requisition', async () => {
@@ -488,13 +499,40 @@ describe('RecruitmentDecisionsService race and missing requisition', () => {
           requisition_id: 'req-1',
         }),
       },
-      recruitment_requisitions: { findFirst: jest.fn().mockResolvedValue(null) },
+      recruitment_requisitions: {
+        findFirst: jest.fn().mockResolvedValue(null),
+      },
     };
     const missing = new RecruitmentDecisionsService(
-      { $transaction: jest.fn((fn: (t: unknown) => unknown) => fn(tx)) } as never,
+      {
+        $transaction: jest.fn((fn: (t: unknown) => unknown) => fn(tx)),
+      } as never,
       { logAwait: jest.fn() } as never,
     );
-    const error = await missing.record(actor, APPLICATION, dto).catch((e: unknown) => e);
+    const error = await missing
+      .record(actor, APPLICATION, dto)
+      .catch((e: unknown) => e);
     expect((error as DomainException).code).toBe(ErrorCode.RESOURCE_NOT_FOUND);
+  });
+});
+
+describe('BP-RECRUITMENT-HUMAN-DECISION-001 decision proof row (features/feature-32-recruitment.md)', () => {
+  it('BP-RECRUITMENT-HUMAN-DECISION-001 FR-015: no decision exists until a human supplies an outcome with reasons, and the stored decision carries no calculated rank, score or recommendation', async () => {
+    const { service, store, actor } = setup();
+
+    expect(
+      await codeOf(
+        service.record(actor, APPLICATION, decision({ reasons: [] })),
+      ),
+    ).toBe('RECRUITMENT.DECISION.REASONS_REQUIRED');
+    expect(store.decisions()).toHaveLength(0);
+
+    const recorded = await service.record(actor, APPLICATION, decision());
+    expect(recorded.outcome).toBe('proceed');
+    expect(store.decisions()).toHaveLength(1);
+    expect(Object.keys(store.decisions()[0]).join(' ')).not.toMatch(
+      /rank|score|recommend|fit|auto/i,
+    );
+    expect(store.decisions()[0].reviewer_user_id).toBe(REVIEWER);
   });
 });

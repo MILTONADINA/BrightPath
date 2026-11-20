@@ -3,7 +3,9 @@
  * screens are mounted. /auth/mfa is a public route whose page renders
  * MfaCeremonyPanel (enrolment) in BFF mode; Security > MFA renders the panel
  * in replace mode in BFF mode; the sign-in page moves to /auth/mfa when the
- * live read says MFA is required. Legacy mode renders none of it.
+ * live read says MFA is required. The removed `legacy` browser-provider mode is
+ * tested as `unavailable` (ADR-005 step 6): the screens stay mounted and the
+ * redirect is BFF-only.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
@@ -77,15 +79,22 @@ describe("FR-010 MFA ceremony page and settings are mounted in BFF mode only", (
     });
   });
 
-  describe("legacy mode", () => {
-    beforeEach(() => vi.stubEnv("VITE_PORTAL_SESSION_MODE", "legacy"));
+  describe("unavailable mode (the removed legacy mode)", () => {
+    // The transitional `legacy` browser-provider mode is gone (ADR-005 step 6,
+    // FR-002): every build is BFF-only, and `off` resolves to `unavailable`.
+    // The screens stay mounted and reachable; auth is shown as unavailable, and
+    // the MFA ceremony redirect is BFF-only (FR-001/FR-010).
+    beforeEach(() => vi.stubEnv("VITE_PORTAL_SESSION_MODE", "off"));
 
-    it("/auth/mfa renders nothing", () => {
+    it("the MFA ceremony page renders nothing when auth is unavailable", () => {
+      // Auth is unavailable in this mode, so the two-step ceremony is never shown.
       const { container } = at("/auth/mfa-page", <MfaCeremonyPage />);
       expect(container.innerHTML).toBe("");
     });
 
-    it("Security > MFA does not render the ceremony panel", () => {
+    it("Security > MFA keeps the BFF ceremony panel unmounted", () => {
+      // The retired provider ceremony is the only non-BFF screen; the BFF
+      // MFA settings panel (and its replacement ceremony) is BFF-only.
       at("/security/mfa", <MFASettingsPage />);
       expect(screen.queryByRole("button", { name: /start replacement/i })).toBeNull();
     });

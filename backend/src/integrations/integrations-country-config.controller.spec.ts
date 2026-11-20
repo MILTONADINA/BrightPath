@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { IntegrationsCountryConfigController } from './integrations-country-config.controller';
 import { IntegrationsCountryConfigService } from './integrations-country-config.service';
+import { ENABLED_MATRIX_EVIDENCE } from '../common/graph-provider-custody-policy-helper';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { GUARDS_METADATA } from '@nestjs/common/constants';
@@ -115,7 +116,9 @@ describe('IntegrationsCountryConfigController', () => {
   beforeEach(async () => {
     decisionRows = [];
     prisma = {
-      profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: 't1' }) },
+      profiles: {
+        findUnique: jest.fn().mockResolvedValue({ tenant_id: 't1' }),
+      },
       tenants: {
         findUnique: jest.fn().mockResolvedValue({ country_code: 'KE' }),
       },
@@ -224,13 +227,15 @@ describe('IntegrationsCountryConfigController', () => {
       'refund_authority',
       'reconciliation_runbook',
     ];
+    const FULL_LIVE = [...new Set([...LIVE, ...ENABLED_MATRIX_EVIDENCE])];
     decisionRows = [
       row({
         id: 'd-approved',
         environment: 'live',
         status: 'LIVE_APPROVED',
-        evidence: LIVE.map((k) => ev(k, 'live')),
-        required_evidence: LIVE,
+        // FR-013: every matrix column is named for an ENABLED operation.
+        evidence: FULL_LIVE.map((k) => ev(k, 'live')),
+        required_evidence: FULL_LIVE,
       }),
       // Same provider, other currency: sandbox only, never advertised.
       row({ id: 'd-ugx', currency: 'UGX', country: 'UG' }),

@@ -15,6 +15,7 @@ import {
   type RelationshipActorContext,
 } from './learner-relationship-write.helper';
 import { applyRelationshipTransition } from './learner-relationship-transition.helper';
+import { withDenialFact } from './learner-relationship-denial.helper';
 import {
   listLearnerRelationships,
   readRelationship,
@@ -36,7 +37,16 @@ import type {
 export class LearnerRelationshipsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async establish(
+  establish(
+    ctx: RelationshipActorContext,
+    body: IdentityLearnerRelationshipEstablishDto,
+  ) {
+    return withDenialFact(this.prisma, ctx.tenantId, () =>
+      this.establishScoped(ctx, body),
+    );
+  }
+
+  private async establishScoped(
     ctx: RelationshipActorContext,
     body: IdentityLearnerRelationshipEstablishDto,
   ) {
@@ -102,14 +112,24 @@ export class LearnerRelationshipsService {
         });
         return created.id;
       });
-      return this.read(ctx, id);
+      return this.readScoped(ctx, id);
     } catch (error) {
       if (isUniqueViolation(error)) throw duplicateOpenRelationship();
       throw error;
     }
   }
 
-  async transition(
+  transition(
+    ctx: RelationshipActorContext,
+    relationshipId: string,
+    body: IdentityLearnerRelationshipTransitionDto,
+  ) {
+    return withDenialFact(this.prisma, ctx.tenantId, () =>
+      this.transitionScoped(ctx, relationshipId, body),
+    );
+  }
+
+  private async transitionScoped(
     ctx: RelationshipActorContext,
     relationshipId: string,
     body: IdentityLearnerRelationshipTransitionDto,
@@ -141,10 +161,19 @@ export class LearnerRelationshipsService {
       if (isUniqueViolation(error)) throw relationshipVersionConflict();
       throw error;
     }
-    return this.read(ctx, relationshipId);
+    return this.readScoped(ctx, relationshipId);
   }
 
-  async read(ctx: RelationshipActorContext, relationshipId: string) {
+  read(ctx: RelationshipActorContext, relationshipId: string) {
+    return withDenialFact(this.prisma, ctx.tenantId, () =>
+      this.readScoped(ctx, relationshipId),
+    );
+  }
+
+  private async readScoped(
+    ctx: RelationshipActorContext,
+    relationshipId: string,
+  ) {
     const row = await readRelationship(this.prisma, ctx, relationshipId);
     if (!row) throw relationshipNotFound();
     return toRelationshipView(row);
@@ -155,6 +184,8 @@ export class LearnerRelationshipsService {
     learnerId: string,
     query: IdentityLearnerRelationshipListQueryDto,
   ) {
-    return listLearnerRelationships(this.prisma, ctx, learnerId, query);
+    return withDenialFact(this.prisma, ctx.tenantId, () =>
+      listLearnerRelationships(this.prisma, ctx, learnerId, query),
+    );
   }
 }

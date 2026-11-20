@@ -22,7 +22,9 @@ import type {
   FullPlatformCoverageFamilyResponseDto,
 } from './dto/full-platform-coverage.dto';
 
-export const FULL_PLATFORM_COVERAGE_REGISTER = Symbol('FULL_PLATFORM_COVERAGE_REGISTER');
+export const FULL_PLATFORM_COVERAGE_REGISTER = Symbol(
+  'FULL_PLATFORM_COVERAGE_REGISTER',
+);
 const DEFAULT_PAGE = 25;
 const MAX_PAGE = 100;
 
@@ -40,11 +42,15 @@ export class FullPlatformCoverageService {
   private readonly families: ReadonlyMap<string, CoverageFamilyRow>;
 
   constructor(
-    @Inject(ACTIVE_RELEASE_PROFILE) private readonly profile: ActiveReleaseProfile,
-    @Inject(FULL_PLATFORM_COVERAGE_REGISTER) register: readonly CoverageFamilyRow[],
+    @Inject(ACTIVE_RELEASE_PROFILE)
+    private readonly profile: ActiveReleaseProfile,
+    @Inject(FULL_PLATFORM_COVERAGE_REGISTER)
+    register: readonly CoverageFamilyRow[],
   ) {
     this.families = new Map(register.map((r) => [r.familyId, r] as const));
-    this.registerDigest = createHash('sha256').update(JSON.stringify(register)).digest('hex');
+    this.registerDigest = createHash('sha256')
+      .update(JSON.stringify(register))
+      .digest('hex');
     this.verdict = evaluateFullPlatformCoverage({
       register,
       profileRows: enabledProfileRowsOf(profile),
@@ -65,7 +71,9 @@ export class FullPlatformCoverageService {
     );
   }
 
-  census(query: FullPlatformCoverageCensusQueryDto): FullPlatformCoverageCensusResponseDto {
+  census(
+    query: FullPlatformCoverageCensusQueryDto,
+  ): FullPlatformCoverageCensusResponseDto {
     const limit = Math.min(Math.max(query.limit ?? DEFAULT_PAGE, 1), MAX_PAGE);
     const offset = query.cursor === undefined ? 0 : Number(query.cursor);
     const reasons = this.verdict.openReasons;
@@ -92,7 +100,10 @@ export class FullPlatformCoverageService {
   family(familyId: string): FullPlatformCoverageFamilyResponseDto {
     const row = this.families.get(familyId);
     if (!row) {
-      throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Unknown capability family.');
+      throw new DomainException(
+        ErrorCode.RESOURCE_NOT_FOUND,
+        'Unknown capability family.',
+      );
     }
     return this.claimFree('platform.coverage.family.read', {
       familyId: row.familyId,
@@ -111,9 +122,16 @@ export class FullPlatformCoverageService {
     const findings = scanCoverageResponseClaims(this.profile, response);
     if (findings.length === 0) return response;
     this.logger.error(
-      JSON.stringify({ event: 'coverage.claim.withheld', operationId, findings: findings.length }),
+      JSON.stringify({
+        event: 'coverage.claim.withheld',
+        operationId,
+        findings: findings.length,
+      }),
     );
-    throw new DomainException(ErrorCode.INTERNAL_ERROR, 'Coverage response withheld.');
+    throw new DomainException(
+      ErrorCode.INTERNAL_ERROR,
+      'Coverage response withheld.',
+    );
   }
 }
 

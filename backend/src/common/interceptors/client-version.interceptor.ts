@@ -52,8 +52,11 @@ export class ClientVersionInterceptor implements NestInterceptor {
   ) {
     this.load = load ?? loadClientSupportPolicy(process.env);
     if (this.load.state !== 'verified') {
-      const reason = this.load.state === 'unverified' ? this.load.reason : 'absent';
-      this.logger.warn(`client support policy ${reason}: report-only, no refusal`);
+      const reason =
+        this.load.state === 'unverified' ? this.load.reason : 'absent';
+      this.logger.warn(
+        `client support policy ${reason}: report-only, no refusal`,
+      );
     }
   }
 
@@ -63,14 +66,22 @@ export class ClientVersionInterceptor implements NestInterceptor {
     const request = http.getRequest<Request>();
     const targets = [context.getHandler(), context.getClass()];
     const exempt =
-      this.reflector.getAllAndOverride<boolean>(IS_PUBLIC_KEY, targets) === true ||
-      this.reflector.getAllAndOverride<boolean>(RELEASE_AUTHORITY_PROBE_KEY, targets) ===
-        true;
+      this.reflector.getAllAndOverride<boolean>(IS_PUBLIC_KEY, targets) ===
+        true ||
+      this.reflector.getAllAndOverride<boolean>(
+        RELEASE_AUTHORITY_PROBE_KEY,
+        targets,
+      ) === true;
     const identity = readClientIdentity(
       request.headers,
       hasValidatedBffPrincipal(request as { user?: unknown }),
     );
-    const decision = decideClientVersion(this.load, identity, new Date(), !exempt);
+    const decision = decideClientVersion(
+      this.load,
+      identity,
+      new Date(),
+      !exempt,
+    );
 
     if (decision.action === 'refuse') {
       // Client tuple only: no principal, tenant, token or payload is logged.

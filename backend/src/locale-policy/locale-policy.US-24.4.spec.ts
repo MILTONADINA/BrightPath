@@ -18,7 +18,7 @@ import { LocalePolicyRefusalException } from './locale-policy-request';
  * receipt; history is preserved; no generic delete-all exists.
  */
 describe('US-24.4 approved erasure plan across the complete inventory', () => {
-  it('returns a copy-by-copy receipt with settled payment history lawfully restricted', async () => {
+  it('[BP-RIGHTS-ERASE-001 US-24.4] returns a copy-by-copy receipt with settled payment history lawfully restricted', async () => {
     const db = mockPrisma();
     openErasureCase(db);
     const items: Array<Record<string, unknown>> = [];
@@ -68,7 +68,7 @@ describe('US-24.4 approved erasure plan across the complete inventory', () => {
     expect(receipt.deadline_policy_ref).toBe('matrix:M-1#rights');
   });
 
-  it('a case that is not a verified erasure case cannot be planned', async () => {
+  it('[BP-RIGHTS-ERASE-001 US-24.4] a case that is not a verified erasure case cannot be planned', async () => {
     const db = mockPrisma();
     openErasureCase(db);
     db.privacy_rights_cases.findFirst.mockResolvedValue({
@@ -91,7 +91,7 @@ describe('US-24.4 approved erasure plan across the complete inventory', () => {
     expect(db.privacy_erasure_plans.create).not.toHaveBeenCalled();
   });
 
-  it('a plan without an approved jurisdiction is refused (no default retention)', async () => {
+  it('[BP-RIGHTS-ERASE-001 US-24.4] a plan without an approved jurisdiction is refused (no default retention)', async () => {
     const db = mockPrisma();
     openErasureCase(db);
     db.jurisdiction_profiles.findFirst.mockResolvedValue(null);

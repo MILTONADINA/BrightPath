@@ -125,6 +125,15 @@ describe('feature 93 policy helper', () => {
         expect.arrayContaining(['PAYMENT_PENDING', 'DISPUTE_OPEN']),
       );
     });
+    it('FR-009 exit without settlement evidence is refused', () => {
+      expect(
+        evaluatePastDueExit({
+          status: 'past_due',
+          intents: [{ status: 'settled', amount: '1', currency: 'KES' }],
+          settlementEvidenceRef: null,
+        }).refusals,
+      ).toEqual(['EVIDENCE_REQUIRED']);
+    });
     it('FR-009 exit never fabricates settlement', () => {
       expect(
         evaluatePastDueExit({

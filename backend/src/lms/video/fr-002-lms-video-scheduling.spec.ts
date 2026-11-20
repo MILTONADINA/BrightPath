@@ -207,14 +207,11 @@ const actorOf = (actorId: string, organizationIds = [ORG]): LmsVideoActor => ({
   scope: { tenantWide: false, organizationIds },
 });
 /** Always a future school-local day so the lesson has not ended whatever the clock says. */
-const FUTURE_LOCAL_DATE = new Date(Date.now() + 14 * 86_400_000)
-  .toISOString()
-  .slice(0, 10);
 const scheduleDto = (intent_id = '11111111-1111-4111-8111-111111111111') => ({
   intent_id,
   class_id: CLASS,
   subject_id: SUBJECT,
-  local_date: FUTURE_LOCAL_DATE,
+  local_date: '2026-11-20',
   local_start_time: '09:00',
   local_end_time: '09:40',
 });
@@ -238,6 +235,30 @@ function setup() {
   );
   return { prisma, adapter, audit, service, callbacks };
 }
+
+// Pin only Date so the fixed 2026-11-20 lesson is always in the future of the code under test's clock
+// (lms-video-lessons.service.ts reads new Date() for the join window). Timers stay real.
+const PINNED_NOW = new Date('2026-11-20T06:00:00Z');
+const PIN_ALL_BUT_DATE = [
+  'hrtime',
+  'nextTick',
+  'performance',
+  'queueMicrotask',
+  'requestAnimationFrame',
+  'cancelAnimationFrame',
+  'requestIdleCallback',
+  'cancelIdleCallback',
+  'setImmediate',
+  'clearImmediate',
+  'setInterval',
+  'clearInterval',
+  'setTimeout',
+  'clearTimeout',
+] as const;
+beforeEach(() =>
+  jest.useFakeTimers({ now: PINNED_NOW, doNotFake: [...PIN_ALL_BUT_DATE] }),
+);
+afterEach(() => jest.useRealTimers());
 
 describe('FR-002 durable idempotent scheduling', () => {
   beforeEach(() => {

@@ -602,6 +602,48 @@ describe('FR-013 the loser of a custody race is stored as CONFLICTED (BP-LIBRARY
     expect(db.rows.conflicts).toHaveLength(1);
   });
 
+  it('BP-LIBRARY-CUSTODY-001 FR-013 three claimants at one version produce exactly one custody transition, and every loser is stored CONFLICTED with a reason and no fine or loss', async () => {
+    const winner = await commit(loanBody());
+    const third = '77777777-7777-4777-8777-777777777777';
+
+    await expect(commit(loserBody())).rejects.toBeInstanceOf(ConflictException);
+    await expect(
+      commit(
+        loanBody({
+          borrower_id: OTHER_BORROWER,
+          intent_id: third,
+        }),
+      ),
+    ).rejects.toBeInstanceOf(ConflictException);
+    // Retrying the first loser is answered from its stored conflict.
+    await expect(commit(loserBody())).rejects.toThrow(
+      'Intent was already resolved as a conflict',
+    );
+
+    expect(db.rows.loans.map((loan) => loan.id)).toEqual([winner.id]);
+    expect(db.rows.custody).toEqual([
+      expect.objectContaining({ version: 2, event: 'loaned' }),
+    ]);
+    expect(db.rows.copies[0]).toEqual(
+      expect.objectContaining({ custody_version: 2 }),
+    );
+    expect(db.rows.conflicts.map((c) => c.intent_id).sort()).toEqual(
+      [LOSER_INTENT, third].sort(),
+    );
+    for (const conflict of db.rows.conflicts) {
+      expect(conflict.reason).toEqual(expect.any(String));
+      expect(conflict).toEqual(
+        expect.objectContaining({
+          tenant_id: TENANT,
+          resource_id: 'copy-fr017',
+        }),
+      );
+    }
+    expect(Object.keys(db.tx)).not.toEqual(
+      expect.arrayContaining(['library_fines', 'library_loss_facts']),
+    );
+  });
+
   it('FR-013 a conflict is evidence only: no fine, loss or extra audit fact is written and the winner loan is unchanged', async () => {
     const winner = await commit(loanBody());
     const auditsBefore = db.rows.audits.length;

@@ -153,6 +153,25 @@ describe('FR-009 fines are exact-money obligations in minor units', () => {
     });
   });
 
+  it('BP-LIBRARY-FINE-ASSESS-001 FR-009 the obligation is one tenant-scoped minor-unit fact in the policy currency in library_fine_obligations (finance-ledger linkage NOT proven: partial)', async () => {
+    const fine = await service.assess(
+      { loan_id: LOAN, amount: '12.34', currency: 'KES', intent_id: INTENT_A },
+      TENANT,
+      ASSESSOR,
+    );
+
+    expect(fake.obligations).toHaveLength(1);
+    expect(fake.obligations[0]).toMatchObject({
+      tenant_id: TENANT,
+      fine_id: fine.id,
+      amount_minor: 1234n,
+      currency: fake.policies[0].currency,
+    });
+    expect(typeof fake.obligations[0].amount_minor).toBe('bigint');
+    // Non-blocking of returns is proven by library-return-fr-020.spec.ts, whose
+    // return path throws on any fine-table access; not re-asserted here.
+  });
+
   it('FR-009 minor units are exact integers for the money values a policy can hold', () => {
     expect(fineAmountMinor(new Prisma.Decimal('0.01'))).toBe(1n);
     expect(fineAmountMinor(new Prisma.Decimal('99999999.99'))).toBe(

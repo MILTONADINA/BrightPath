@@ -9,7 +9,10 @@ import type { ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { DomainException } from '../errors/domain.exception';
 import { ErrorCode } from '../errors/error-codes';
-import { CredentialChannelGuard, presentedCredentials } from './credential-channel.guard';
+import {
+  CredentialChannelGuard,
+  presentedCredentials,
+} from './credential-channel.guard';
 import { CredentialChannels } from './credential-channel.decorator';
 
 jest.mock('../../auth/bff-request-intake.guard', () => ({
@@ -56,7 +59,10 @@ function ctx(
 describe('FR-010 / US-35.3 CredentialChannelGuard', () => {
   const guard = new CredentialChannelGuard(new Reflector());
   const warn = jest
-    .spyOn((guard as unknown as { logger: { warn: () => void } }).logger, 'warn')
+    .spyOn(
+      (guard as unknown as { logger: { warn: () => void } }).logger,
+      'warn',
+    )
     .mockImplementation(() => undefined);
 
   beforeEach(() => {
@@ -85,22 +91,31 @@ describe('FR-010 / US-35.3 CredentialChannelGuard', () => {
     let thrown: unknown;
     try {
       guard.canActivate(
-        ctx(BothChannels, 'read', { cookie: COOKIE, authorization: 'Bearer x' }),
+        ctx(BothChannels, 'read', {
+          cookie: COOKIE,
+          authorization: 'Bearer x',
+        }),
       );
     } catch (e) {
       thrown = e;
     }
-    expect((thrown as DomainException).code).toBe(ErrorCode.AUTH_CREDENTIAL_MIXED);
+    expect((thrown as DomainException).code).toBe(
+      ErrorCode.AUTH_CREDENTIAL_MIXED,
+    );
   });
 
   it('US-35.3: admits the portal cookie on a BFF_SESSION-only operation', () => {
     (hasValidatedBffPrincipal as jest.Mock).mockReturnValue(true);
-    expect(guard.canActivate(ctx(PortalOnly, 'status', { cookie: COOKIE }))).toBe(true);
+    expect(
+      guard.canActivate(ctx(PortalOnly, 'status', { cookie: COOKIE })),
+    ).toBe(true);
   });
 
   it('US-35.3: admits Bearer where the entry names BEARER (test catalogue)', () => {
     expect(
-      guard.canActivate(ctx(BothChannels, 'read', { authorization: 'Bearer x' })),
+      guard.canActivate(
+        ctx(BothChannels, 'read', { authorization: 'Bearer x' }),
+      ),
     ).toBe(true);
   });
 
@@ -121,7 +136,9 @@ describe('FR-010 / US-35.3 CredentialChannelGuard', () => {
 
   it('ADR-007-A7: a cookie-like name that is not the session cookie is not a session', () => {
     expect(
-      presentedCredentials({ headers: { cookie: 'x__Host-bp_session=1; other=2' } }),
+      presentedCredentials({
+        headers: { cookie: 'x__Host-bp_session=1; other=2' },
+      }),
     ).toEqual({ sessionCookiePresent: false, bearerPresent: false });
   });
 
@@ -129,16 +146,20 @@ describe('FR-010 / US-35.3 CredentialChannelGuard', () => {
     expect(guard.canActivate(ctx(PortalOnly, 'status', {}))).toBe(true);
   });
 
-  it('OPEN ADR-007: an uncatalogued operation keeps today\'s behaviour', () => {
+  it("OPEN ADR-007: an uncatalogued operation keeps today's behaviour", () => {
     expect(
-      guard.canActivate(ctx(Uncatalogued, 'legacy', { authorization: 'Bearer x' })),
+      guard.canActivate(
+        ctx(Uncatalogued, 'legacy', { authorization: 'Bearer x' }),
+      ),
     ).toBe(true);
   });
 
   it('logs the denial without token, cookie or payload', () => {
     expect(() =>
       guard.canActivate(
-        ctx(PortalOnly, 'status', { authorization: 'Bearer secret-token-value' }),
+        ctx(PortalOnly, 'status', {
+          authorization: 'Bearer secret-token-value',
+        }),
       ),
     ).toThrow(DomainException);
     const line = String((warn.mock.calls[0] as unknown[])[0]);
@@ -147,11 +168,14 @@ describe('FR-010 / US-35.3 CredentialChannelGuard', () => {
   });
 
   it('marks every BFF web-session route BFF_SESSION-only', () => {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const { BffWebSessionController } = require('../../auth/bff-web-session.controller');
-    const { CREDENTIAL_CHANNELS_KEY } = jest.requireActual('./credential-channel.decorator');
-    expect(Reflect.getMetadata(CREDENTIAL_CHANNELS_KEY, BffWebSessionController)).toEqual([
-      'BFF_SESSION',
-    ]);
+    const {
+      BffWebSessionController,
+    } = require('../../auth/bff-web-session.controller');
+    const { CREDENTIAL_CHANNELS_KEY } = jest.requireActual(
+      './credential-channel.decorator',
+    );
+    expect(
+      Reflect.getMetadata(CREDENTIAL_CHANNELS_KEY, BffWebSessionController),
+    ).toEqual(['BFF_SESSION']);
   });
 });

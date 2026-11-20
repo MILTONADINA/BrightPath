@@ -1,6 +1,7 @@
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { recordExeatReturnTransition } from './boarding-exeat-return.helper';
+import { listOpenReturnDiscrepancies } from './boarding-return-discrepancy.helper';
 
 /**
  * FR-008 (BP-BOARDING-RETURN-001): an observed return records the arrival the
@@ -36,12 +37,16 @@ describe('FR-008 return observation and occupancy restore (BP-BOARDING-RETURN-00
     });
   }
 
-  function table(rows: Row[], students: Row[]) {
+  function table(rows: Row[], students: Row[], defaults: Row = {}) {
     return {
+      rows,
       findFirst: jest.fn(async ({ where }: { where?: Row } = {}) => {
         const hit = rows.find((r) => matches(r, where, students));
         return hit ? { ...hit } : null;
       }),
+      findMany: jest.fn(async ({ where }: { where?: Row } = {}) =>
+        rows.filter((r) => matches(r, where, students)).map((r) => ({ ...r })),
+      ),
       updateMany: jest.fn(
         async ({ where, data }: { where: Row; data: Row }) => {
           const hits = rows.filter((r) => matches(r, where, students));
@@ -50,7 +55,9 @@ describe('FR-008 return observation and occupancy restore (BP-BOARDING-RETURN-00
         },
       ),
       create: jest.fn(async ({ data }: { data: Row }) => {
-        const created = { id: `row-${rows.length + 1}`, ...data };
+        // Column defaults the migration declares are applied by the database,
+        // so the fake applies them too (e.g. status 'open' on a discrepancy).
+        const created = { id: `row-${rows.length + 1}`, ...defaults, ...data };
         rows.push(created);
         return { ...created };
       }),
@@ -82,18 +89,38 @@ describe('FR-008 return observation and occupancy restore (BP-BOARDING-RETURN-00
     ];
     const discrepancies: Row[] = [];
     const occupancy: Row[] = [];
+    const incidents = {
+      updateMany: jest.fn(async () => ({ count: 0 })),
+      create: jest.fn(async () => ({})),
+    };
+    const clinic_visits = {
+      updateMany: jest.fn(async () => ({ count: 0 })),
+      create: jest.fn(async () => ({})),
+    };
     const tx = {
       exeat_requests: table(exeats, students),
       students: table(students, []),
-      boarding_return_discrepancies: table(discrepancies, students),
+      boarding_return_discrepancies: table(discrepancies, students, {
+        status: 'open',
+      }),
       boarding_occupancy_observations: table(occupancy, students),
+      incidents,
+      clinic_visits,
       $queryRaw: jest.fn(async () => [{ id: STUDENT }]),
     };
     const prisma = {
       ...tx,
       $transaction: jest.fn(async (fn: (t: typeof tx) => unknown) => fn(tx)),
     } as unknown as PrismaService;
-    return { prisma, exeats, discrepancies, occupancy, tx };
+    return {
+      prisma,
+      exeats,
+      discrepancies,
+      occupancy,
+      tx,
+      incidents,
+      clinic_visits,
+    };
   }
 
   const arrival = {
@@ -182,6 +209,73 @@ describe('FR-008 return observation and occupancy restore (BP-BOARDING-RETURN-00
     expect(db.discrepancies[0]).toMatchObject({ kind: 'DUPLICATE_RETURN' });
   });
 
+  it('BP-BOARDING-RETURN-001 records the observed arrival not the expected time, restores occupancy once on a duplicate capture, keeps the unresolved discrepancy visible to welfare actors and closes no incident or health workflow', async () => {
+    const db = makeDb('departed');
+
+    await recordExeatReturnTransition(
+      db.prisma,
+      LEAVE,
+      TENANT,
+      'house-1',
+      arrival,
+      SCOPE,
+    );
+    // The observed arrival the house parent supplies, never leave_end.
+    expect(db.exeats[0].sign_in_time).toEqual(new Date(ARRIVED));
+    expect(db.exeats[0].sign_in_time).not.toEqual(LEAVE_END);
+    expect(db.occupancy).toHaveLength(1);
+
+    // A duplicate capture restores occupancy exactly once.
+    await recordExeatReturnTransition(
+      db.prisma,
+      LEAVE,
+      TENANT,
+      'house-1',
+      arrival,
+      SCOPE,
+    );
+    expect(db.occupancy).toHaveLength(1);
+    expect(db.discrepancies).toHaveLength(0);
+
+    // A second capture under another intent is refused, kept open, and stays
+    // visible to the authorized welfare audience without restoring occupancy
+    // a second time.
+    await expect(
+      recordExeatReturnTransition(
+        db.prisma,
+        LEAVE,
+        TENANT,
+        'house-1',
+        {
+          intent_id: '33333333-4444-4555-8666-777777777777',
+          arrived_at: '2026-03-27T17:45:00Z',
+        },
+        SCOPE,
+      ),
+    ).rejects.toMatchObject({ response: { code: 'ALREADY_RETURNED' } });
+    expect(db.occupancy).toHaveLength(1);
+    expect(db.discrepancies).toHaveLength(1);
+    expect(db.discrepancies[0]).toMatchObject({
+      kind: 'DUPLICATE_RETURN',
+      status: 'open',
+    });
+    const open = await listOpenReturnDiscrepancies(
+      db.prisma,
+      TENANT,
+      100,
+      SCOPE,
+    );
+    expect(open.map((row: { id: string }) => row.id)).toEqual([
+      db.discrepancies[0].id,
+    ]);
+
+    // Nothing closes an incident or a clinical workflow.
+    expect(db.incidents.updateMany).not.toHaveBeenCalled();
+    expect(db.incidents.create).not.toHaveBeenCalled();
+    expect(db.clinic_visits.updateMany).not.toHaveBeenCalled();
+    expect(db.clinic_visits.create).not.toHaveBeenCalled();
+  });
+
   it('FR-008 a return without a recorded departure restores no occupancy and is kept for reconciliation', async () => {
     const db = makeDb('approved');
 
@@ -262,7 +356,10 @@ describe('FR-008 return observation and occupancy restore (BP-BOARDING-RETURN-00
       LEAVE,
       TENANT,
       'house-1',
-      { intent_id: '44444444-5555-4666-8777-888888888888', arrived_at: '2026-03-24T08:00:00Z' },
+      {
+        intent_id: '44444444-5555-4666-8777-888888888888',
+        arrived_at: '2026-03-24T08:00:00Z',
+      },
       SCOPE,
     ).catch((e: unknown) => e);
     expect((before as ConflictException).getResponse()).toMatchObject({

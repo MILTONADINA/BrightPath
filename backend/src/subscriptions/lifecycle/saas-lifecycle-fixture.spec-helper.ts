@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/require-await -- in-memory async stand-ins for Prisma calls */
 import { Prisma } from '@prisma/client';
 
 /**
@@ -30,8 +31,11 @@ export function makeTx(sub = makeSubscription()) {
     $queryRaw: jest.fn().mockResolvedValue([{ now: NOW }]),
     tenant_subscription: {
       findUnique: jest.fn(async () => ({ ...state.sub })),
-      findFirst: jest.fn(async ({ where }: { where: { tenant_id: string } }) =>
-        where.tenant_id === state.sub.tenant_id ? { ...state.sub } : null,
+      findFirst: jest.fn(async ({ where }: { where: { tenant_id?: string } }) =>
+        // Like Prisma: an absent tenant predicate matches every row.
+        where.tenant_id === undefined || where.tenant_id === state.sub.tenant_id
+          ? { ...state.sub }
+          : null,
       ),
       updateMany: jest.fn(
         async ({
@@ -47,7 +51,7 @@ export function makeTx(sub = makeSubscription()) {
             ...state.sub,
             ...rest,
             version: state.sub.version + 1,
-          } as typeof state.sub;
+          };
           return { count: 1 };
         },
       ),

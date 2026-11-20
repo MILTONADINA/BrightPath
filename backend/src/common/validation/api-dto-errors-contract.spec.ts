@@ -117,7 +117,7 @@ describe('FR-001 contract report applies the D2 policy verdict to live routes', 
   const fixtureRows = (items: Array<{ operation_id: string }>) =>
     items.filter((row) => row.operation_id.includes('ContractFixture'));
 
-  it('FR-001 reports the verdict of each registered route, including every violation kind', async () => {
+  it('BP-BLUEPRINT-0387-001 FR-001 reports the verdict of each registered route, including every violation kind', async () => {
     const res = await get('?limit=100').expect(200);
     const rows = fixtureRows(res.body.data.items);
     expect(
@@ -137,7 +137,7 @@ describe('FR-001 contract report applies the D2 policy verdict to live routes', 
     );
   });
 
-  it('FR-001 filters by violation and pages by keyset without skipping or repeating a route', async () => {
+  it('BP-BLUEPRINT-0387-001 FR-001 filters by violation and pages by keyset without skipping or repeating a route', async () => {
     const filtered = await get('?violation=RESPONSE_SCHEMA_MISSING').expect(
       200,
     );
@@ -166,7 +166,7 @@ describe('FR-001 contract report applies the D2 policy verdict to live routes', 
     expect(seen).toEqual(service.inspect().map((row) => row.operation_id));
   });
 
-  it('FR-001 a successful body carries exactly the response DTO keys', async () => {
+  it('BP-BLUEPRINT-0387-001 FR-001 a successful body carries exactly the response DTO keys', async () => {
     const res = await get().expect(200);
     expect(Object.keys(res.body.data).sort()).toEqual([
       'denylist_version',
@@ -185,7 +185,7 @@ describe('FR-001 contract report applies the D2 policy verdict to live routes', 
     ]);
   });
 
-  it('FR-001 rejects hostile queries with a typed failure before the service runs', async () => {
+  it('BP-BLUEPRINT-0387-001 FR-001 rejects hostile queries with a typed failure before the service runs', async () => {
     const report = jest.spyOn(service, 'report');
     const hostile = [
       `?limit=${API_DTO_ERRORS_COLLECTION_MAX + 1}`,
@@ -208,7 +208,7 @@ describe('FR-001 contract report applies the D2 policy verdict to live routes', 
     expect(report).toHaveBeenCalledTimes(1);
   });
 
-  it('FR-001 the route is admin-only behind the session and roles guards', () => {
+  it('BP-BLUEPRINT-0387-001 FR-001 the route is admin-only behind the session and roles guards', () => {
     const handler = ApiDtoErrorsContractController.prototype.report;
     expect(Reflect.getMetadata(GUARDS_METADATA, handler)).toEqual([
       SupabaseGuard,
@@ -217,7 +217,7 @@ describe('FR-001 contract report applies the D2 policy verdict to live routes', 
     expect(Reflect.getMetadata(ROLES_KEY, handler)).toEqual([UserRole.ADMIN]);
   });
 
-  it('FR-001 the report route itself satisfies the policy it reports', () => {
+  it('BP-BLUEPRINT-0387-001 FR-001 the report route itself satisfies the policy it reports', () => {
     const [route] = inspectControllerRoutes(ApiDtoErrorsContractController);
     expect(route).toMatchObject({
       verb: 'GET',

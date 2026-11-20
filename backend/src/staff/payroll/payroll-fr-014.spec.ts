@@ -127,13 +127,17 @@ describe('payroll never combines or converts currencies and names each bad input
   it('FR-014: BP-PAYROLL-INPUT-VALIDATION-AC-001 refuses calculation on a stale superseded version', async () => {
     const dto = createRunDto();
     const run = await f.controller.createRun(f.req(PREPARER), dto);
-    const changed = await f.controller.sourceChange(f.req(PREPARER), run.runId, {
-      members: dto.members.map((m) =>
-        m.employeeId === 'emp-1'
-          ? { ...m, base: { amount: '1200.00', currency: 'ZAR' } }
-          : m,
-      ),
-    });
+    const changed = await f.controller.sourceChange(
+      f.req(PREPARER),
+      run.runId,
+      {
+        members: dto.members.map((m) =>
+          m.employeeId === 'emp-1'
+            ? { ...m, base: { amount: '1200.00', currency: 'ZAR' } }
+            : m,
+        ),
+      },
+    );
     if (!changed.changed) throw new Error('expected a source change');
 
     expect(
@@ -148,5 +152,45 @@ describe('payroll never combines or converts currencies and names each bad input
     expect(
       result.lines.filter((l) => l.kind === 'NET').map((l) => l.employeeId),
     ).toEqual(['emp-1', 'emp-2']);
+  });
+
+  it('BP-PAYROLL-INPUT-VALIDATION-001 names every cross-currency line and converts nothing', async () => {
+    const dto = createRunDto();
+    const members = dto.members.map((m) =>
+      m.employeeId === 'emp-1'
+        ? { ...m, base: { amount: '1000.00', currency: 'USD' } }
+        : {
+            ...m,
+            adjustments: [
+              { id: 'usd-bonus', amount: '200.00', currency: 'USD' },
+            ],
+          },
+    );
+    const run = await f.controller.createRun(f.req(PREPARER), {
+      ...dto,
+      members,
+    });
+
+    // Each offending input is named on its own line; neither is combined or converted.
+    expect(
+      await refusalOf(() => f.controller.calculate(f.req(PREPARER), run.runId)),
+    ).toEqual({
+      code: 'payroll.input_invalid',
+      issues: [
+        {
+          code: 'payroll.input_invalid',
+          path: 'emp-1.base',
+          reason: 'CURRENCY_MISMATCH',
+        },
+        {
+          code: 'payroll.input_invalid',
+          path: 'emp-2.adjustments.usd-bonus',
+          reason: 'CURRENCY_MISMATCH',
+        },
+      ],
+    });
+    // Nothing was coerced or partly stored: no calculation and no line exists.
+    expect(f.db.__tables.payroll_calculations).toEqual([]);
+    expect(f.db.__tables.payroll_lines).toEqual([]);
   });
 });

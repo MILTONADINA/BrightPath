@@ -22,7 +22,7 @@ const binding = {
 };
 
 describe('FR-004 completion persisted with the effect in one transaction', () => {
-  it('kill before commit leaves no business, audit or idempotency state', async () => {
+  it('BP-BLUEPRINT-0391-001 FR-004 kill before commit leaves no business, audit or idempotency state', async () => {
     const db = new FakeReplayDb();
     await expect(
       runApiReplayIntent(db as never, cfg, policy, binding, async (tx) => {
@@ -44,7 +44,7 @@ describe('FR-004 completion persisted with the effect in one transaction', () =>
     expect(db.businessIntents.size).toBe(1);
   });
 
-  it('kill after commit is recovered on a second instance from the durable completion', async () => {
+  it('BP-BLUEPRINT-0391-001 FR-004 kill after commit is recovered on a second instance from the durable completion', async () => {
     const db = new FakeReplayDb();
     db.killAfterCommit = true;
     await expect(
@@ -70,7 +70,7 @@ describe('FR-004 completion persisted with the effect in one transaction', () =>
     expect(db.auditFacts).toBe(1);
   });
 
-  it('the completion row is written before the response is released', async () => {
+  it('BP-BLUEPRINT-0391-001 FR-004 the completion row is written before the response is released', async () => {
     const db = new FakeReplayDb();
     const result = await runApiReplayIntent(
       db as never,

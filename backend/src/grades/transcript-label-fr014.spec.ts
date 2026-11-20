@@ -6,6 +6,7 @@ import {
 import { TranscriptLabelController } from './transcript-label.controller';
 import { TranscriptLabelService } from './transcript-label.service';
 import { RecordTranscriptLabelDto } from './dto/transcript-label.dto';
+import { labelTranscript } from './transcript-labels.helper';
 
 /**
  * FR-014 / US-90.8 (BP-BLUEPRINT-0586-001). The label rules are exercised through the
@@ -205,5 +206,103 @@ describe('FR-014 transcript scope and authenticity labels are applied in the wri
     const req = { user: { sub: USER, tenant_id: TENANT } };
     await controller.recordLabels(REQUEST, body(), req as never);
     expect(recordLabels).toHaveBeenCalledWith(REQUEST, TENANT, USER, body());
+  });
+});
+
+describe('BP-BLUEPRINT-0586-001 FR-014 scope and authenticity are independent labels', () => {
+  const ISSUANCE = { issuance_id: 'iss-1', key_id: 'key-1' };
+  const label = (
+    over: Partial<Parameters<typeof labelTranscript>[0]>,
+  ): ReturnType<typeof labelTranscript> =>
+    labelTranscript({
+      scope: 'interim',
+      authenticity: 'unofficial',
+      as_of: '2026-11-10T00:00:00.000Z',
+      completeness_rule_satisfied: false,
+      results: RESULTS,
+      ...over,
+    });
+
+  it('BP-BLUEPRINT-0586-001 FR-014 all four scope/authenticity combinations are labelled, and only official carries an issuance reference', () => {
+    const interimUnofficial = label({});
+    const finalUnofficial = label({
+      scope: 'final',
+      as_of: null,
+      completeness_rule_satisfied: true,
+    });
+    const interimOfficial = label({
+      authenticity: 'official',
+      issuance: ISSUANCE,
+    });
+    const finalOfficial = label({
+      scope: 'final',
+      as_of: null,
+      completeness_rule_satisfied: true,
+      authenticity: 'official',
+      issuance: ISSUANCE,
+    });
+    expect(
+      [interimUnofficial, finalUnofficial, interimOfficial, finalOfficial].map(
+        (l) => [l.scope, l.authenticity, l.issuance_reference],
+      ),
+    ).toEqual([
+      ['interim', 'unofficial', null],
+      ['final', 'unofficial', null],
+      ['interim', 'official', ISSUANCE],
+      ['final', 'official', ISSUANCE],
+    ]);
+  });
+
+  it('BP-BLUEPRINT-0586-001 FR-014 an official interim transcript states its as-of boundary and lists pending, appealed and omitted results', () => {
+    const labels = label({ authenticity: 'official', issuance: ISSUANCE });
+    expect(labels.as_of).toBe('2026-11-10T00:00:00.000Z');
+    expect(labels.pending_results).toEqual(['PHY102']);
+    expect(labels.appealed_results).toEqual(['CHM103']);
+    expect(labels.omitted_results).toEqual(['BIO104']);
+  });
+
+  it('BP-BLUEPRINT-0586-001 FR-014 an unofficial projection that presents an issuer seal is refused, and completeness never supplies authenticity', () => {
+    expect(() => label({ issuance: ISSUANCE })).toThrow(
+      expect.objectContaining({
+        code: 'TRANSCRIPT.AUTHENTICITY.SEAL_ON_UNOFFICIAL',
+      }),
+    );
+    expect(() =>
+      label({
+        scope: 'final',
+        as_of: null,
+        completeness_rule_satisfied: true,
+        authenticity: 'official',
+      }),
+    ).toThrow(
+      expect.objectContaining({
+        code: 'TRANSCRIPT.AUTHENTICITY.ISSUANCE_REQUIRED',
+      }),
+    );
+  });
+
+  it('BP-BLUEPRINT-0586-001 FR-014 the write path stores a final unofficial label with no as-of and no pending lists once completeness holds', async () => {
+    const { service, tx } = setup();
+    await service.recordLabels(
+      REQUEST,
+      TENANT,
+      USER,
+      body({
+        scope: 'final',
+        as_of: null,
+        completeness_rule_satisfied: true,
+        results: [{ course_code: 'MAT101', state: 'released' }],
+      }),
+    );
+    expect(
+      tx.transcript_label_records.create.mock.calls[0][0].data,
+    ).toMatchObject({
+      scope: 'final',
+      authenticity: 'unofficial',
+      as_of: null,
+      pending_results: [],
+      appealed_results: [],
+      omitted_results: [],
+    });
   });
 });

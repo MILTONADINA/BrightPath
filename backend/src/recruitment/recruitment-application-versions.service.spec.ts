@@ -413,3 +413,99 @@ describe('BPA-RECRUITMENT application versions and review (features/feature-32-r
     });
   });
 });
+
+describe('BP-RECRUITMENT-DATA-MINIMIZATION-001 and BP-RECRUITMENT-HUMAN-DECISION-001 proof rows (features/feature-32-recruitment.md)', () => {
+  it('BP-RECRUITMENT-DATA-MINIMIZATION-001 FR-013: a file reference needs a usable authorization, a correction appends a version retaining the original, and withdrawal keeps the data', async () => {
+    const denied = setup();
+    const withFile = {
+      ...CORRECTION,
+      fields: { ...FIELDS, cv_file_ref: 'file-9' },
+    };
+    expect(
+      await codeOf(
+        denied.versions.correct(denied.actor, APPLICATION, withFile),
+      ),
+    ).toBe(ErrorCode.RECRUITMENT_APPLICATION_FILE_NOT_USABLE);
+    expect(denied.store.versions()).toHaveLength(0);
+    expect(denied.store.applications()[0].version).toBe(1);
+
+    const ok = setup({}, USABLE_FILES);
+    const corrected = await ok.versions.correct(
+      ok.actor,
+      APPLICATION,
+      withFile,
+    );
+    expect(corrected.version).toBe(2);
+    expect(ok.store.versions()).toHaveLength(1);
+    expect(ok.store.versions()[0]).toMatchObject({
+      version: 1,
+      fields: FIELDS,
+    });
+    expect(ok.store.applications()[0].fields).toEqual(withFile.fields);
+
+    const withdrawn = await ok.versions.withdraw(ok.actor, APPLICATION, {
+      intent_id: WITHDRAW_INTENT,
+    });
+    expect(withdrawn.status).toBe('withdrawn');
+    expect(ok.store.applications()[0].fields).toEqual(withFile.fields);
+    expect(ok.store.versions()).toHaveLength(1);
+  });
+
+  it('BP-RECRUITMENT-DATA-MINIMIZATION-001 FR-011: the reviewer packet drops protected and unknown stored keys and the evidence digest covers only the permitted fields', async () => {
+    const stray = { ...FIELDS, ethnicity: 'redacted', hobby: 'x' };
+    const { review, actor } = setup({
+      applications: [application({ fields: stray })],
+    });
+    const packet = await review.packet(actor, APPLICATION);
+    expect(Object.keys(packet.fields).sort()).toEqual(
+      Object.keys(FIELDS).sort(),
+    );
+    expect(packet.evidence_digest).toBe(
+      applicationEvidenceDigest({ version: 1, fields: FIELDS }),
+    );
+    expect(JSON.stringify(packet)).not.toMatch(/redacted|hobby/);
+  });
+
+  it('BP-RECRUITMENT-HUMAN-DECISION-001 FR-015: screening reports only factual missing fields and commits no decision, rank or recommendation', async () => {
+    const policy = {
+      tenant_id: TENANT,
+      organization_id: SCHOOL_A,
+      version_no: 4,
+      status: 'published',
+      required_application_fields: [
+        'full_name',
+        'contact_phone',
+        'availability',
+      ],
+    };
+    const { review, store, audit, actor } = setup({ policies: [policy] });
+
+    const result = await review.completeness(actor, APPLICATION);
+
+    expect(result.missing).toEqual(['contact_phone', 'availability']);
+    expect(result.complete).toBe(false);
+    expect(Object.keys(result).sort()).toEqual([
+      'application_id',
+      'complete',
+      'missing',
+      'policy_version_no',
+      'required_fields',
+      'version',
+    ]);
+    expect(store.applications()[0].status).toBe('submitted');
+    expect(audit.logAwait).not.toHaveBeenCalled();
+
+    const full = setup({
+      applications: [
+        application({
+          fields: { ...FIELDS, contact_phone: '+254', availability: 'now' },
+        }),
+      ],
+      policies: [policy],
+    });
+    const done = await full.review.completeness(full.actor, APPLICATION);
+    expect(done.complete).toBe(true);
+    expect(done.missing).toEqual([]);
+    expect(full.store.applications()[0].status).toBe('submitted');
+  });
+});

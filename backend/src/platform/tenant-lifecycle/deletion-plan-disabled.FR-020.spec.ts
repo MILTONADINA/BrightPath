@@ -46,7 +46,7 @@ class RecordingExecutor {
 }
 
 describe('FR-020 deletion is disabled in FIRST_SCHOOL_PORTAL_V1 (retain-and-restrict)', () => {
-  it('execute answers RELEASE.OPERATION.DISABLED before touching any table or store', async () => {
+  it('BP-TENANT-DELETE-001 FR-020: execute answers RELEASE.OPERATION.DISABLED before touching any table or store', async () => {
     // No model is registered: any read or write would throw "unexpected model access".
     const prisma = serialPrisma({});
     const executor = new RecordingExecutor();
@@ -57,13 +57,15 @@ describe('FR-020 deletion is disabled in FIRST_SCHOOL_PORTAL_V1 (retain-and-rest
       new DeletionExecutionNotAdmitted(),
       executor,
     );
-    const denied = await rejection(service.execute(TENANT, PLAN, ACTOR, { intent_id: 'x-1' }, T0));
+    const denied = await rejection(
+      service.execute(TENANT, PLAN, ACTOR, { intent_id: 'x-1' }, T0),
+    );
     expect(denied.code).toBe(ErrorCode.RELEASE_OPERATION_DISABLED);
     expect(denied.getStatus()).toBe(HttpStatus.NOT_FOUND);
     expect(executor.calls).toHaveLength(0);
   });
 
-  it('a request flag cannot admit execution', async () => {
+  it('BP-TENANT-DELETE-001 FR-020: a request flag cannot admit execution', async () => {
     const service = new DeletionPlanService(
       serialPrisma({}),
       new NoCounselRetentionPolicy(),
@@ -72,12 +74,18 @@ describe('FR-020 deletion is disabled in FIRST_SCHOOL_PORTAL_V1 (retain-and-rest
       new UnconfiguredDeletionStoreExecutor(),
     );
     const flagged = { intent_id: 'x-2', force: true, admitted: true } as never;
-    const denied = await rejection(service.execute(TENANT, PLAN, ACTOR, flagged, T0));
+    const denied = await rejection(
+      service.execute(TENANT, PLAN, ACTOR, flagged, T0),
+    );
     expect(denied.code).toBe(ErrorCode.RELEASE_OPERATION_DISABLED);
   });
 
-  it('the legacy DELETE /platform/tenants/:id no longer decommissions; it names restriction and deletion plans', () => {
-    const tenants = { update: jest.fn(), delete: jest.fn(), findUnique: jest.fn() };
+  it('BP-TENANT-DELETE-001 FR-020: the legacy DELETE /platform/tenants/:id no longer decommissions; it names restriction and deletion plans', () => {
+    const tenants = {
+      update: jest.fn(),
+      delete: jest.fn(),
+      findUnique: jest.fn(),
+    };
     const tenantsService = { deleteTenant: jest.fn(), createTenant: jest.fn() };
     const controller = new PlatformTenantsController(
       {} as never,

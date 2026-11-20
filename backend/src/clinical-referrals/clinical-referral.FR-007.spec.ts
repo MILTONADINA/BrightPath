@@ -303,4 +303,17 @@ describe('FR-007 minimum-data clinical referral', () => {
       ),
     ).rejects.toBeInstanceOf(ConflictException);
   });
+
+  it('BP-HEALTH-REFERRAL-001 dispatches only the minimum projection without the whole health record', async () => {
+    const result = await service.issue(TENANT, ACTOR, SCOPE, issueDto());
+    expect(dispatch.send).toHaveBeenCalledTimes(1);
+    const projection = dispatch.send.mock.calls[0][0];
+    expect(Object.keys(projection)).not.toContain('diagnosis');
+    expect(Object.keys(projection)).not.toContain('health_record');
+    expect(result).toMatchObject({
+      dispatch_state: 'sent',
+      follow_up_state: 'open',
+    });
+    expect(JSON.stringify(result)).not.toMatch(/received/i);
+  });
 });

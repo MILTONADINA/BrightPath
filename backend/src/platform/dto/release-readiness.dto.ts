@@ -50,7 +50,10 @@ export class SurfaceContractsReleaseCompatibilityDto {
 }
 
 export class SurfaceContractsReleaseMemberDto {
-  @ApiProperty({ example: 'backend_build', description: 'Artifact member kind' })
+  @ApiProperty({
+    example: 'backend_build',
+    description: 'Artifact member kind',
+  })
   @IsString()
   @MaxLength(64)
   kind!: string;
@@ -79,7 +82,10 @@ export class SurfaceContractsReleaseMemberDto {
   @Type(() => SurfaceContractsReleaseProvenanceDto)
   provenance!: SurfaceContractsReleaseProvenanceDto | null;
 
-  @ApiProperty({ type: SurfaceContractsReleaseCompatibilityDto, nullable: true })
+  @ApiProperty({
+    type: SurfaceContractsReleaseCompatibilityDto,
+    nullable: true,
+  })
   @IsOptional()
   @ValidateNested()
   @Type(() => SurfaceContractsReleaseCompatibilityDto)

@@ -523,8 +523,45 @@ describe('BP-BLUEPRINT-0666-001 FR-004 trace', () => {
           intent_id: INTENT,
         }),
       ),
-    ).toBeDefined();
+    ).toBe(ErrorCode.RESOURCE_NOT_FOUND);
     expect(on.lms_recordings.create).not.toHaveBeenCalled();
+
+    const hostRun = makePrisma();
+    const hostAuthority = authorityWith(
+      { [RECORDING_CAPABILITY.host]: schoolScope },
+      ENABLED_RECORD,
+    );
+    await new VideoRecordingService(hostRun, hostAuthority).start(
+      host,
+      LESSON,
+      {
+        intent_id: INTENT,
+      },
+    );
+    expect(hostRun.lms_recordings.create).toHaveBeenCalledTimes(1);
+
+    const noGrant = makePrisma();
+    noGrant.lms_recording_authorizations.findFirst.mockResolvedValue(null);
+    expect(
+      await codeOf(
+        new VideoRecordingService(noGrant, hostAuthority).start(host, LESSON, {
+          intent_id: INTENT,
+        }),
+      ),
+    ).toBe(ErrorCode.LMS_VIDEO_RECORDING_NOT_AUTHORIZED);
+    expect(noGrant.lms_recordings.create).not.toHaveBeenCalled();
+
+    const notHost = makePrisma();
+    expect(
+      await codeOf(
+        new VideoRecordingService(notHost, hostAuthority).start(
+          { tenantId: TENANT, actorId: OTHER },
+          LESSON,
+          { intent_id: INTENT },
+        ),
+      ),
+    ).toBe(ErrorCode.LMS_VIDEO_RECORDING_NOT_AUTHORIZED);
+    expect(notHost.lms_recordings.create).not.toHaveBeenCalled();
 
     const pub = makePrisma();
     const pubAuthority = authorityWith(

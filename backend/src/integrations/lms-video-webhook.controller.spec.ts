@@ -542,10 +542,22 @@ describe('BP-BLUEPRINT-0665-001 FR-003 trace', () => {
     );
     expect(wrongLesson.status).toBe(401);
     expect(t.evidence).toHaveLength(0);
+    const stale = await rejection(
+      t.controller.receive(
+        ACCOUNT_REF,
+        signed(event(), { ts: nowSeconds() - 301 }).req,
+      ),
+    );
+    expect(stale.status).toBe(401);
+    expect(t.evidence).toHaveLength(0);
     const first = await t.controller.receive(ACCOUNT_REF, signed(event()).req);
     const replay = await t.controller.receive(ACCOUNT_REF, signed(event()).req);
     expect(first.outcome).toBe('accepted');
+    expect(first.attendance_effect).toBe('none');
     expect(replay.outcome).toBe('replay');
     expect(t.evidence).toHaveLength(1);
+    expect(t.evidence[0].correlation_state).toBe('accepted');
+    for (const fn of Object.values(t.attendance))
+      expect(fn).not.toHaveBeenCalled();
   });
 });

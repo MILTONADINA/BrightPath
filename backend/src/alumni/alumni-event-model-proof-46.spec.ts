@@ -35,7 +35,6 @@ import {
   LOCATION,
   ORG,
   OTHER_ORG,
-  POLICY,
   RESERVATION,
   TENANT,
   arrangeReservable,

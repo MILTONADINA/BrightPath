@@ -134,4 +134,56 @@ describe('FR-005 emergency action recording', () => {
     ).rejects.toBeInstanceOf(ForbiddenException);
     expect(prisma.clinical_emergency_actions.create).not.toHaveBeenCalled();
   });
+
+  it('BP-HEALTH-EMERGENCY-ACTION-001 FR-005: records actor, window, reason and minimum disclosure as an unverified action; no window refuses and an outage writes nothing', async () => {
+    // DTO carries no alert/verification/diagnosis/treatment field
+    const fields = getMetadataStorage()
+      .getTargetValidationMetadatas(RecordEmergencyActionDto, '', true, false)
+      .map((m) => m.propertyName);
+    expect(fields).not.toEqual(
+      expect.arrayContaining(['alert', 'verified', 'diagnosis', 'treatment']),
+    );
+    expect([...new Set(fields)].sort()).toEqual(
+      ['disclosure_scope', 'intent_id', 'learner_id', 'reason'].sort(),
+    );
+
+    // no current actor window -> refused, nothing written
+    const none = new ClinicalEmergencyActionService(
+      prisma as PrismaService,
+      new UnconfiguredEmergencyWindow(),
+    );
+    await expect(
+      none.record(TENANT, ACTOR, SCOPE, dto()),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(prisma.clinical_emergency_actions.create).not.toHaveBeenCalled();
+
+    // window authority outage -> no row, error surfaces (manual care is outside the app)
+    const down = new ClinicalEmergencyActionService(prisma as PrismaService, {
+      currentWindow: jest.fn().mockRejectedValue(new Error('authority down')),
+    });
+    await expect(down.record(TENANT, ACTOR, SCOPE, dto())).rejects.toThrow(
+      'authority down',
+    );
+    expect(prisma.clinical_emergency_actions.create).not.toHaveBeenCalled();
+
+    // current window -> actor, reason and minimum disclosure recorded, never verified
+    const service = new ClinicalEmergencyActionService(
+      prisma as PrismaService,
+      { currentWindow: jest.fn().mockResolvedValue({ windowId: WINDOW }) },
+    );
+    const result = await service.record(TENANT, ACTOR, SCOPE, dto());
+    expect(prisma.clinical_emergency_actions.create).toHaveBeenCalledTimes(1);
+    const data = prisma.clinical_emergency_actions.create.mock.calls[0][0].data;
+    expect(data).toMatchObject({
+      tenant_id: TENANT,
+      actor_id: ACTOR,
+      window_id: WINDOW,
+      reason: 'Fall in playground; manual first aid given',
+      disclosure_scope: 'minimum',
+    });
+    expect(result).not.toHaveProperty('verified');
+    expect(result).not.toHaveProperty('diagnosis');
+    expect(result).not.toHaveProperty('treatment');
+    expect(result.review_state).toBe('review_required');
+  });
 });

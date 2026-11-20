@@ -418,4 +418,52 @@ describe('FR-004 medication administration is a distinct, checked, scoped event'
     expect(policies.administrationPolicy).not.toHaveBeenCalled();
     expect(store.administrations).toHaveLength(0);
   });
+
+  it('BP-HEALTH-MEDICATION-ADMINISTER-001 FR-004: an administration is recorded once against the current order version; wrong learner, stale version, missing check and replay refuse', async () => {
+    // wrong learner -> typed refusal, nothing written
+    const wrong = await refusalOf(
+      controller.record(ORDER_V2, dto({ learner_id: OTHER_LEARNER }), req()),
+    );
+    expect(wrong.body.code).toBe(ErrorCode.CLINICAL_WRONG_LEARNER);
+    // superseded order version -> typed refusal
+    const stale = await refusalOf(
+      controller.record(ORDER_V1, dto({ order_version: 1 }), req()),
+    );
+    expect(stale.body.code).toBe(ErrorCode.CLINICAL_ORDER_VERSION_STALE);
+    // missing required check -> typed refusal
+    const missing = await refusalOf(
+      controller.record(
+        ORDER_V2,
+        dto({ checks: [{ check_code: 'right-learner', passed: true }] }),
+        req(),
+      ),
+    );
+    expect(missing.body.code).toBe(ErrorCode.CLINICAL_CHECK_MISSING);
+    // none of the refusals left a negative or positive administration fact
+    expect(store.administrations).toHaveLength(0);
+
+    // the one valid request records exactly one distinct event
+    const first = await controller.record(ORDER_V2, dto(), req());
+    expect(first).toEqual({
+      id: 'admin-1',
+      outcome: 'administered',
+      replayed: false,
+    });
+    // duplicate replay collapses; a changed payload on the same key conflicts
+    const replay = await controller.record(ORDER_V2, dto(), req());
+    expect(replay).toMatchObject({ id: 'admin-1', replayed: true });
+    await expect(
+      controller.record(ORDER_V2, dto({ learner_id: OTHER_LEARNER }), req()),
+    ).rejects.toBeInstanceOf(ConflictException);
+    expect(store.administrations).toHaveLength(1);
+    expect(store.administrations[0]).toMatchObject({
+      tenant_id: TENANT,
+      organization_id: SCHOOL,
+      learner_id: LEARNER,
+      order_id: ORDER_V2,
+      order_version_no: 2,
+    });
+    // the order itself is not an administration: it holds no administered state
+    expect(store.orderWheres.every((w) => w.tenant_id === TENANT)).toBe(true);
+  });
 });

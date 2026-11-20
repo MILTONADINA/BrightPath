@@ -390,4 +390,64 @@ describe('FR-009 clinical release gate', () => {
       }
     }
   });
+
+  it('BP-RELEASE-AC-001 FR-009: no clinical operation has a reachable success path: every clinical route is denied at the server and clinic_visits is out of the sync envelope', async () => {
+    process.env.NODE_ENV = 'production';
+    const guard = new ReleaseAdmissionGuard(new Reflector());
+    let handlerCount = 0;
+    for (const [, cls] of CLINICAL_CONTROLLERS) {
+      for (const [name, handler] of handlersOf(cls)) {
+        handlerCount += 1;
+        const touched: string[] = [];
+        let caught: unknown;
+        try {
+          dispatch(guard, cls, name, handler, touched);
+        } catch (error) {
+          caught = error;
+        }
+        expect(caught).toBeInstanceOf(NotFoundException);
+        expect((caught as NotFoundException).getResponse()).toMatchObject({
+          code: 'RELEASE.OPERATION.DISABLED',
+        });
+        expect(touched).toEqual([]);
+      }
+    }
+    expect(handlerCount).toBeGreaterThan(10);
+
+    // the second write path: generic sync envelope
+    expect(ALLOWED_SYNC_TABLES as readonly string[]).not.toContain(
+      'clinic_visits',
+    );
+    expect(Object.keys(UPSERT_ROLE_MAP)).not.toContain('clinic_visits');
+    const touchedSync: string[] = [];
+    await expect(
+      new SyncUpsertService(
+        recordingDependency(touchedSync, 'prisma') as never,
+        recordingDependency(touchedSync, 'audit') as never,
+      ).upsert(
+        'clinic_visits' as SyncableTable,
+        { id: 'v-1', diagnosis: 'x', treatment: 'y', prescription: 'z' },
+        'user-nurse',
+        'tenant-1',
+        ['nurse'],
+      ),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(touchedSync.some((t) => /clinic_visits/.test(t))).toBe(false);
+    const envelope = new SyncController();
+    expect(() => envelope.refuseTableEnvelope()).toThrow(DomainException);
+    const records = new SyncRecordController(
+      { softDeleteSafe: jest.fn() } as never,
+      { upsert: jest.fn() } as never,
+      { assertCanDelete: jest.fn() } as never,
+    );
+    await expect(
+      records.syncRecordCreate(
+        { user: { sub: 'u', tenant_id: 't' }, userRoles: ['nurse'] } as never,
+        'clinic_visits',
+        { id: 'v-1', treatment: 'x' } as never,
+      ),
+    ).rejects.toEqual(
+      expect.objectContaining({ code: ErrorCode.RELEASE_OPERATION_DISABLED }),
+    );
+  });
 });

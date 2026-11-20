@@ -157,3 +157,36 @@ describe('FR-023 authenticated provider callback intake', () => {
     expect(new Prisma.Decimal(h.db.provider_settlements.rows[0].amount as Prisma.Decimal).toFixed(2)).toBe('1500.00');
   });
 });
+
+describe('BP-PAYMENT-CALLBACK-001 FR-023 one authenticated callback is provider evidence only', () => {
+  it('BP-PAYMENT-CALLBACK-001 FR-023 an authentic callback with the wrong amount or currency is kept as visible mismatch evidence and settles nothing, while the exact one still settles the original intent', async () => {
+    const h = harness();
+    const res = await initiated(h);
+    for (const over of [{ amount: '1.00' }, { currency: 'UGX' }]) {
+      const cb = signedCallback(successEvent(res.effect_id, over));
+      await h.callbacks.receive(OPERATION, cb.raw, cb.headers);
+    }
+    expect(h.db.provider_evidence.rows.map((r) => r.verification)).toEqual(['amount_mismatch', 'amount_mismatch']);
+    expect(h.db.provider_settlements.rows).toHaveLength(0);
+    expect(h.db.provider_intents.rows[0].state).not.toBe('settled');
+    expect(h.db.provider_intents.rows[0].evidence_conflict).toBe('amount_or_currency_mismatch');
+    const rejected = h.db.audit_logs.rows.filter((r) => r.action === 'payment.evidence.rejected');
+    expect(rejected).toHaveLength(2);
+    for (const row of rejected) expect(JSON.stringify(row)).not.toMatch(/1\.00|UGX/);
+  });
+
+  it('BP-PAYMENT-CALLBACK-001 FR-023 a reused provider event id for another effect cannot attach value to it and the first effect keeps its one settlement', async () => {
+    const h = harness({ invoice: { total_amount: new Prisma.Decimal('3000.00') } });
+    const first = await h.intents.initiate(TENANT, h.scope, ACTOR, 'key-00000070', intentDto());
+    const ok = signedCallback(successEvent(first.effect_id, { event_id: 'evt-shared', amount: '3000.00' }));
+    await h.callbacks.receive(OPERATION, ok.raw, ok.headers);
+    expect(h.db.provider_settlements.rows).toHaveLength(1);
+    const reused = signedCallback(
+      successEvent('00000000-0000-4000-8000-000000000001', { event_id: 'evt-shared', amount: '3000.00' }),
+    );
+    await h.callbacks.receive(OPERATION, reused.raw, reused.headers);
+    expect(h.db.provider_settlements.rows).toHaveLength(1);
+    expect(h.db.provider_settlements.rows[0].provider_intent_id).toBe(first.id);
+    expect(h.db.provider_intents.rows[0].state).toBe('settled');
+  });
+});

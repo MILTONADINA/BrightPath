@@ -13,6 +13,7 @@ import {
   decideAttendance,
   recordCheckIn,
 } from './alumni-checkin.helper';
+import { updateAlumniEvent } from './alumni-event-version.helper';
 import { intentDigest } from './alumni-event-model.helper';
 import { createRegistrationPolicy } from './alumni-event-setup.helper';
 import {
@@ -123,12 +124,31 @@ describe('BP-BLUEPRINT-0700-001 FR-001 versioned event with school-local interva
   });
 
   it('BP-BLUEPRINT-0700-001 FR-001 a new version never overwrites the published one in place', async () => {
-    const block = modelBlock('alumni_event_versions');
-    expect(block).toMatch(/\bversion\s+Int\b/);
-    expect(block).toMatch(/\blocal_start\b/);
-    expect(block).toMatch(/\bstart_utc\b/);
-    expect(block).toMatch(/\btenant_id\b/);
-    expect(block).toMatch(/\borganization_id\b/);
+    const deps = fakeDeps();
+    deps.db.alumni_events.findFirst.mockResolvedValue(publishedEvent());
+    deps.db.alumni_event_versions.findFirstOrThrow.mockResolvedValue(
+      publishedVersion({
+        title: 'Old',
+        event_type: 'REUNION',
+        location_ref_id: null,
+        policy_version_id: null,
+        fee_obligation_ref: null,
+      }),
+    );
+    deps.db.tenants.findUnique.mockResolvedValue({
+      timezone: 'Africa/Nairobi',
+    });
+    await updateAlumniEvent(deps, CTX, EVENT, {
+      intent_id: INTENT_2,
+      expected_version: 1,
+      title: 'Renamed',
+    } as never);
+    expect(deps.db.alumni_event_versions.create).toHaveBeenCalledTimes(1);
+    expect(
+      deps.db.alumni_event_versions.create.mock.calls[0][0].data,
+    ).toMatchObject({ tenant_id: TENANT, version: 2, state: 'DRAFT' });
+    expect(deps.db.alumni_event_versions.update).not.toHaveBeenCalled();
+    expect(deps.db.alumni_event_versions.updateMany).not.toHaveBeenCalled();
   });
 });
 
@@ -790,9 +810,13 @@ describe('BP-BLUEPRINT-0705-001 FR-010 guests are individual reservations', () =
       reservation_id: RESERVATION,
     });
     expect(deps.db.alumni_event_guests.updateMany).toHaveBeenCalledTimes(1);
-    expect(
-      deps.db.alumni_event_guests.updateMany.mock.calls[0][0].data,
-    ).toMatchObject({ state: 'cancelled' });
+    const cancel = deps.db.alumni_event_guests.updateMany.mock.calls[0][0];
+    expect(cancel.data).toMatchObject({ state: 'cancelled' });
+    expect(cancel.where).toMatchObject({ id: GUEST, tenant_id: TENANT });
+    expect(cancel.where).not.toEqual({
+      reservation_id: RESERVATION,
+      tenant_id: TENANT,
+    });
   });
 });
 

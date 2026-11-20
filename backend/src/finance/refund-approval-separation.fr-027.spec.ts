@@ -299,3 +299,33 @@ describe('FR-027 provider refund admission and outcome', () => {
     expect(['succeeded', 'paid']).not.toContain(lost.state);
   });
 });
+
+describe('BP-PAYMENT-REFUND-001 FR-027 request, approve and reconcile one exact refund', () => {
+  it('BP-PAYMENT-REFUND-001 FR-027 an approval that exactly fits the headroom claims the refund once for a different approver under the tenant, while one cent over, an already decided refund and the requester each claim nothing', async () => {
+    const { claimPendingRefund } = jest.requireMock('./refund-claim') as {
+      claimPendingRefund: jest.Mock;
+    };
+    claimPendingRefund.mockClear();
+    const fit = prismaWith(pending, { otherRefunds: '300.00' });
+    await expect(approve(fit.prisma)).resolves.toMatchObject({ status: 'approved' });
+    expect(claimPendingRefund).toHaveBeenCalledTimes(1);
+    expect(claimPendingRefund.mock.calls[0][2]).toBe(TENANT);
+    expect(claimPendingRefund.mock.calls[0][3]).toMatchObject({ status: 'approved', approved_by: APPROVER });
+    expect(fit.tx.refunds.findFirst.mock.calls[0][0].where).toMatchObject({ id: 'r1', tenant_id: TENANT });
+    expect(fit.tx.audit_logs.create).toHaveBeenCalledTimes(1);
+
+    claimPendingRefund.mockClear();
+    const over = prismaWith(pending, { otherRefunds: '300.01' });
+    await expect(approve(over.prisma)).rejects.toMatchObject(STALE);
+    const decided = prismaWith({ ...pending, status: 'approved' });
+    await expect(approve(decided.prisma)).rejects.toThrow(/Only pending refunds/);
+    const self = prismaWith(pending);
+    await expect(
+      decidePendingRefund(self.prisma as never, {
+        id: 'r1', tenantId: TENANT, approverId: REQUESTER, status: 'approved',
+      }),
+    ).rejects.toMatchObject({ response: { code: 'FINANCE.SEPARATION_OF_DUTIES' } });
+    expect(claimPendingRefund).not.toHaveBeenCalled();
+    for (const p of [over, decided, self]) expect(p.tx.audit_logs.create).not.toHaveBeenCalled();
+  });
+});

@@ -60,14 +60,20 @@ describe('feature 08 public claims proof', () => {
         ],
       }),
     ).rejects.toMatchObject({ code: ErrorCode.PROFILE_CLAIM_UNSUPPORTED });
-    expect(
-      JSON.stringify(prisma.control_plane_audit_facts.create.mock.calls),
-    ).not.toContain('Now in Ghana');
+    const audit = prisma.control_plane_audit_facts.create;
+    expect(audit).toHaveBeenCalledTimes(1);
+    expect(audit.mock.calls[0][0].data).toMatchObject({
+      action: 'profile.claims.check_failed',
+      outcome_code: ErrorCode.PROFILE_CLAIM_UNSUPPORTED,
+      actor_id: 'actor',
+    });
+    expect(JSON.stringify(audit.mock.calls)).not.toContain('Now in Ghana');
     await expect(
       service.checkClaims('actor', {
         profile_key: 'p1',
         blocks: [{ surface: 'terms', text: 'Kenya plan' }],
       }),
     ).resolves.toEqual({ checked_blocks: 1, unsupported: [] });
+    expect(audit).toHaveBeenCalledTimes(1);
   });
 });

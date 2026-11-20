@@ -221,13 +221,17 @@ function reserveDto(overrides: Partial<Record<string, unknown>> = {}) {
 }
 
 /** Status transitions that actually changed a row (a guarded no-op is not a release). */
-async function releases(fake: ReturnType<typeof buildDb>, status: string): Promise<number> {
+async function releases(
+  fake: ReturnType<typeof buildDb>,
+  status: string,
+): Promise<number> {
   const mock = fake.reservations.updateMany.mock;
   const outcomes = (await Promise.all(
     mock.results.map((r) => r.value as Promise<{ count: number }>),
   )) as Array<{ count: number }>;
   return mock.calls.filter(
-    ([arg], i) => (arg as { data: Row }).data.status === status && outcomes[i]?.count > 0,
+    ([arg], i) =>
+      (arg as { data: Row }).data.status === status && outcomes[i]?.count > 0,
   ).length;
 }
 
@@ -248,7 +252,11 @@ describe('FR-019 reservations claim one allocation, release it once and never ha
 
   it('FR-019 one copy takes one active reservation; a second claim is refused and writes nothing', async () => {
     const held = await service.reserve(reserveDto(), TENANT, ACTOR);
-    expect(held).toMatchObject({ copy_id: COPY, licence_id: null, status: 'active' });
+    expect(held).toMatchObject({
+      copy_id: COPY,
+      licence_id: null,
+      status: 'active',
+    });
 
     await expect(
       service.reserve(
@@ -257,22 +265,44 @@ describe('FR-019 reservations claim one allocation, release it once and never ha
         ACTOR,
       ),
     ).rejects.toBeInstanceOf(ConflictException);
-    expect(fake.reservations.rows.filter((r) => r.status === 'active')).toHaveLength(1);
+    expect(
+      fake.reservations.rows.filter((r) => r.status === 'active'),
+    ).toHaveLength(1);
   });
 
   it('FR-019 one licence seat is claimed under its concurrency limit, counting held seats', async () => {
-    const licenceDto = reserveDto({ resource_kind: 'licence', resource_id: LICENCE });
+    const licenceDto = reserveDto({
+      resource_kind: 'licence',
+      resource_id: LICENCE,
+    });
     const held = await service.reserve(licenceDto, TENANT, ACTOR);
-    expect(held).toMatchObject({ licence_id: LICENCE, copy_id: null, status: 'active' });
+    expect(held).toMatchObject({
+      licence_id: LICENCE,
+      copy_id: null,
+      status: 'active',
+    });
 
     await expect(
-      service.reserve({ ...licenceDto, borrower_id: STUDENT_B, intent_id: RESERVE_B_INTENT }, TENANT, ACTOR),
+      service.reserve(
+        { ...licenceDto, borrower_id: STUDENT_B, intent_id: RESERVE_B_INTENT },
+        TENANT,
+        ACTOR,
+      ),
     ).rejects.toBeInstanceOf(ConflictException);
 
     fake.reservations.rows.length = 0;
-    fake.seats.push({ id: 'seat-fr019', tenant_id: TENANT, licence_id: LICENCE, released_at: null });
+    fake.seats.push({
+      id: 'seat-fr019',
+      tenant_id: TENANT,
+      licence_id: LICENCE,
+      released_at: null,
+    });
     await expect(
-      service.reserve({ ...licenceDto, intent_id: RESERVE_C_INTENT }, TENANT, ACTOR),
+      service.reserve(
+        { ...licenceDto, intent_id: RESERVE_C_INTENT },
+        TENANT,
+        ACTOR,
+      ),
     ).rejects.toBeInstanceOf(ConflictException);
     expect(fake.reservations.rows).toHaveLength(0);
   });
@@ -297,10 +327,17 @@ describe('FR-019 reservations claim one allocation, release it once and never ha
       service.cancel(held.id, cancel, TENANT, ACTOR),
     ).resolves.toMatchObject({ id: held.id, status: 'cancelled' });
     await expect(
-      service.cancel(held.id, { intent_id: CANCEL_B_INTENT } as CancelAllocationDto, TENANT, ACTOR),
+      service.cancel(
+        held.id,
+        { intent_id: CANCEL_B_INTENT } as CancelAllocationDto,
+        TENANT,
+        ACTOR,
+      ),
     ).rejects.toBeInstanceOf(ConflictException);
     expect(await releases(fake, 'cancelled')).toBe(1);
-    expect(fake.reservations.rows.find((r) => r.id === next.id)).toMatchObject({ status: 'active' });
+    expect(fake.reservations.rows.find((r) => r.id === next.id)).toMatchObject({
+      status: 'active',
+    });
   });
 
   it('FR-019 an expired reservation releases its capacity once, and the next holder keeps it', async () => {
@@ -318,23 +355,44 @@ describe('FR-019 reservations claim one allocation, release it once and never ha
     expect(row.status).toBe('expired');
 
     await expect(
-      service.reserve(reserveDto({ intent_id: RESERVE_C_INTENT }), TENANT, ACTOR),
+      service.reserve(
+        reserveDto({ intent_id: RESERVE_C_INTENT }),
+        TENANT,
+        ACTOR,
+      ),
     ).rejects.toBeInstanceOf(ConflictException);
     // A later sweep may run, but it matches no active row: nothing is released twice.
-    expect(fake.reservations.rows.map((r) => r.status).sort()).toEqual(['active', 'expired']);
-    expect(fake.reservations.rows.find((r) => r.id === next.id)).toMatchObject({ status: 'active' });
+    expect(fake.reservations.rows.map((r) => r.status).sort()).toEqual([
+      'active',
+      'expired',
+    ]);
+    expect(fake.reservations.rows.find((r) => r.id === next.id)).toMatchObject({
+      status: 'active',
+    });
   });
 
   it('FR-019 reserving and cancelling never create a loan, a custody change or a seat', async () => {
     const held = await service.reserve(reserveDto(), TENANT, ACTOR);
-    await service.cancel(held.id, { intent_id: CANCEL_A_INTENT } as CancelAllocationDto, TENANT, ACTOR);
+    await service.cancel(
+      held.id,
+      { intent_id: CANCEL_A_INTENT } as CancelAllocationDto,
+      TENANT,
+      ACTOR,
+    );
     await service.reserve(
-      reserveDto({ resource_kind: 'licence', resource_id: LICENCE, intent_id: RESERVE_B_INTENT }),
+      reserveDto({
+        resource_kind: 'licence',
+        resource_id: LICENCE,
+        intent_id: RESERVE_B_INTENT,
+      }),
       TENANT,
       ACTOR,
     );
 
-    expect(fake.copies[0]).toMatchObject({ status: 'available', custody_version: 3 });
+    expect(fake.copies[0]).toMatchObject({
+      status: 'available',
+      custody_version: 3,
+    });
     expect(fake.db.library_borrowings.create).not.toHaveBeenCalled();
     expect(fake.db.library_copy_custody.create).not.toHaveBeenCalled();
     expect(fake.db.library_licence_seats.create).not.toHaveBeenCalled();
@@ -343,7 +401,51 @@ describe('FR-019 reservations claim one allocation, release it once and never ha
   });
 
   it('FR-019 the reservation service exposes no loan or handover operation', () => {
-    const methods = Object.getOwnPropertyNames(LibraryAllocationReservationsService.prototype);
-    expect(methods.filter((name) => /loan|borrow|handover|checkout|issue/i.test(name))).toEqual([]);
+    const methods = Object.getOwnPropertyNames(
+      LibraryAllocationReservationsService.prototype,
+    );
+    expect(
+      methods.filter((name) =>
+        /loan|borrow|handover|checkout|issue/i.test(name),
+      ),
+    ).toEqual([]);
+  });
+
+  it('BP-LIBRARY-RESERVE-001 FR-019 two devices reserving the last copy together get one reservation, a replayed cancel releases it once, and no loan or handover is recorded', async () => {
+    const settled = await Promise.allSettled([
+      service.reserve(reserveDto(), TENANT, ACTOR),
+      service.reserve(
+        reserveDto({ borrower_id: STUDENT_B, intent_id: RESERVE_B_INTENT }),
+        TENANT,
+        ACTOR,
+      ),
+    ]);
+    const won = settled.filter((r) => r.status === 'fulfilled');
+    const lost = settled.filter((r) => r.status === 'rejected');
+    expect(won).toHaveLength(1);
+    expect(lost).toHaveLength(1);
+    expect((lost[0] as PromiseRejectedResult).reason).toBeInstanceOf(
+      ConflictException,
+    );
+    expect(
+      fake.reservations.rows.filter((r) => r.status === 'active'),
+    ).toHaveLength(1);
+
+    const held = (won[0] as PromiseFulfilledResult<{ id: string }>).value;
+    const cancel = { intent_id: CANCEL_A_INTENT } as CancelAllocationDto;
+    await service.cancel(held.id, cancel, TENANT, ACTOR);
+    await service.cancel(held.id, cancel, TENANT, ACTOR);
+    expect(await releases(fake, 'cancelled')).toBe(1);
+    expect(
+      fake.reservations.rows.filter((r) => r.status === 'active'),
+    ).toHaveLength(0);
+
+    expect(fake.borrowings).toHaveLength(0);
+    expect(fake.db.library_borrowings.create).not.toHaveBeenCalled();
+    expect(fake.db.library_copy_custody.create).not.toHaveBeenCalled();
+    expect(fake.copies[0]).toMatchObject({
+      status: 'available',
+      custody_version: 3,
+    });
   });
 });

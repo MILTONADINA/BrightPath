@@ -218,6 +218,7 @@ describe('FR-014 fine appeals are timed by the bound policy and reviewed by a di
     );
     expect(decision).toMatchObject({ status: 'upheld', decided_by: REVIEWER });
     expect(fake.fines[0]).toMatchObject({ status: 'pending' });
+    expect(fake.corrections).toHaveLength(0);
     const code = await refusalCode(
       service.decideAppeal(
         appeal.id,
@@ -233,7 +234,7 @@ describe('FR-014 fine appeals are timed by the bound policy and reviewed by a di
     expect(code).toBe(ErrorCode.LIBRARY_APPEAL_NOT_OPEN);
   });
 
-  it('BP-LIBRARY-FINE-APPEAL-001 US-23.8 a timely appeal preserves the disputed value as non-collectable and a reversal by a distinct reviewer records the reasoned decision (appended compensating ledger fact is NOT implemented: AC BLOCKED)', async () => {
+  it('BP-LIBRARY-FINE-APPEAL-001 US-23.8 a timely appeal preserves the disputed value as non-collectable and a reversal by a distinct reviewer records the reasoned decision and appends one compensating negative obligation correction', async () => {
     const fine = await assessFine('40.00', 13);
     const appeal = await service.fileAppeal(
       fine.id,
@@ -271,10 +272,21 @@ describe('FR-014 fine appeals are timed by the bound policy and reviewed by a di
       status: 'reversed',
       amount: new Prisma.Decimal('40.00'),
     });
-    // The original obligation fact is retained. FR-014 also requires reversal to
-    // APPEND a compensating financial fact; decideAppeal does not, so that part
-    // of BP-LIBRARY-FINE-APPEAL-AC-001 is BLOCKED and deliberately not asserted.
+    // The original obligation fact is retained untouched; the reversal appends
+    // its negative as one correction bound to the appeal and the same currency.
+    expect(fake.obligations).toHaveLength(1);
     expect(fake.obligations[0]).toMatchObject({ amount_minor: 4000n });
+    expect(fake.corrections).toHaveLength(1);
+    expect(fake.corrections[0]).toMatchObject({
+      tenant_id: TENANT,
+      obligation_id: fake.obligations[0].id,
+      appeal_id: appeal.id,
+      kind: 'reversal',
+      amount_minor: -4000n,
+      currency: 'KES',
+      reason: 'Not chargeable',
+      created_by: REVIEWER,
+    });
   });
 
   it('BP-LIBRARY-FINE-APPEAL-001 FR-014 the window end comes from the bound policy version, not a code default: 14 days is timely on day 14 and late on day 15, and a 3 day policy flips day 5', async () => {

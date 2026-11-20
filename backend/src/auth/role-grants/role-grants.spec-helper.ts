@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/require-await -- in-memory async stand-ins for Prisma calls */
 import { randomUUID } from 'node:crypto';
 import { Prisma } from '@prisma/client';
 import type { RoleGrantActor } from './role-grant-rules.helper';

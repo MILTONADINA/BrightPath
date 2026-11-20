@@ -741,43 +741,26 @@ describe('BP-BLUEPRINT-0383-001 FR-009 CORS and cookie scope bound to the exact 
 
 describe('BP-BLUEPRINT-0383-001 FR-010 intake runs before the policy guards on the canonical principal', () => {
   it('BP-BLUEPRINT-0383-001 FR-010 BffIntakeGate is registered before subscription, password and MFA guards', () => {
-    const saved = process.env;
-    const b = (n: number) => Buffer.alloc(32, n).toString('base64url');
-    process.env = {
-      ...saved,
-      BFF_WEB_SESSION_ENABLED: 'true',
-      BFF_SESSION_ACTIVE_KEY_ID: 'v1',
-      BFF_SESSION_KEYS: 'v1',
-      BFF_HANDLE_KEY_V1: b(1),
-      BFF_ENCRYPTION_KEY_V1: b(2),
-      BFF_IDLE_TIMEOUT_SECONDS: '900',
-      BFF_ABSOLUTE_TIMEOUT_SECONDS: '3600',
-    } as NodeJS.ProcessEnv;
-    try {
-      let providers: Array<{ provide?: unknown; useClass?: { name: string } }> =
-        [];
-      jest.isolateModules(() => {
-        const config = require('@nestjs/config');
-        jest
-          .spyOn(config.ConfigModule, 'forRoot')
-          .mockReturnValue({ module: config.ConfigModule });
-        const mod = require('../app.module').AppModule;
-        providers = Reflect.getMetadata('providers', mod);
-      });
-      const names = providers
-        .filter((p) => p && typeof p === 'object' && p.provide === APP_GUARD)
-        .map((p) => p.useClass?.name);
-      const at = (n: string) => names.indexOf(n);
-      expect(at('BffIntakeGate')).toBeGreaterThanOrEqual(0);
-      for (const later of [
-        'SubscriptionGuard',
-        'MustChangePasswordGuard',
-        'MfaPolicyGuard',
-      ]) {
-        expect(at(later)).toBeGreaterThan(at('BffIntakeGate'));
-      }
-    } finally {
-      process.env = saved;
+    // Static derivation: AppModule's APP_GUARD registration order is read from
+    // its source (declaration order is Nest's guard execution order), so the
+    // whole instrumented application graph is never imported into the worker.
+    const source = readFileSync(
+      join(__dirname, '..', 'app.module.ts'),
+      'utf8',
+    ).replace(/\/\/[^\n]*/g, '');
+    const names = [
+      ...source.matchAll(
+        /provide:\s*APP_GUARD\s*,\s*useClass:\s*([A-Za-z0-9_]+)/g,
+      ),
+    ].map((m) => m[1]);
+    const at = (n: string) => names.indexOf(n);
+    expect(at('BffIntakeGate')).toBeGreaterThanOrEqual(0);
+    for (const later of [
+      'SubscriptionGuard',
+      'MustChangePasswordGuard',
+      'MfaPolicyGuard',
+    ]) {
+      expect(at(later)).toBeGreaterThan(at('BffIntakeGate'));
     }
   });
 

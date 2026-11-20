@@ -29,21 +29,21 @@ import 'package:brightpath/features/security/screens/conduct_report_screen.dart'
 import 'conduct_draft_store_fr018_test.dart' show FakeGateway, MemoryKeys;
 
 User _user(String id) => User(
-      id: id,
-      appMetadata: const {},
-      userMetadata: const {},
-      aud: 'authenticated',
-      createdAt: '2026-11-01T00:00:00Z',
-    );
+  id: id,
+  appMetadata: const {},
+  userMetadata: const {},
+  aud: 'authenticated',
+  createdAt: '2026-11-01T00:00:00Z',
+);
 
 AuthState _signedIn(String principal) => AuthState(
-      status: AuthStatus.authenticated,
-      user: _user(principal),
-      tenantId: 'tenant-a',
-      tenantTimezone: 'Africa/Nairobi',
-      organizationId: 'school-1',
-      roles: const ['teacher'],
-    );
+  status: AuthStatus.authenticated,
+  user: _user(principal),
+  tenantId: 'tenant-a',
+  tenantTimezone: 'Africa/Nairobi',
+  organizationId: 'school-1',
+  roles: const ['teacher'],
+);
 
 DraftPartition _p(String principal, [String school = 'school-1']) =>
     DraftPartition(
@@ -65,13 +65,16 @@ class _FakeAuth extends AuthNotifier {
 typedef _Purge = Future<void> Function(String? keep);
 
 final _purgeProvider = Provider<_Purge>(
-  (ref) => (keep) => purgeConductDraftCustody(ref, keepPrincipalId: keep),
+  (ref) =>
+      (keep) => purgeConductDraftCustody(ref, keepPrincipalId: keep),
 );
 final _wipeProvider = Provider<Future<void> Function()>(
-  (ref) => () => wipeOfflineDataAndConductDrafts(ref),
+  (ref) =>
+      () => wipeOfflineDataAndConductDrafts(ref),
 );
 final _plainWipeProvider = Provider<Future<void> Function()>(
-  (ref) => () => wipeOfflineData(ref),
+  (ref) =>
+      () => wipeOfflineData(ref),
 );
 
 const _contact = 'School safety lead 0700 000 000';
@@ -93,7 +96,9 @@ void main() {
   Future<void> seed(DraftPartition p, String id) async {
     // Different partitions are seeded through the DAO directly so the
     // store's one-active-partition reconciliation does not run between them.
-    await db.into(db.conductDrafts).insert(
+    await db
+        .into(db.conductDrafts)
+        .insert(
           ConductDraftsCompanion.insert(
             partitionKey: p.key,
             draftId: id,
@@ -121,7 +126,7 @@ void main() {
   }
 
   group('US-60.8 conduct draft custody purge', () {
-    test('US-60.8: logout or revocation purges every draft and key', () async {
+    test('BP-BLUEPRINT-0747-001 FR-018 US-60.8: logout or revocation purges every draft and key', () async {
       await seed(_p('teacher-1'), 'a');
       await seed(_p('teacher-2', 'school-2'), 'b');
       await container().read(_wipeProvider)();
@@ -129,15 +134,14 @@ void main() {
       expect(keys.keys, isEmpty);
     });
 
-    test('US-60.8: device custody change purges without a keep principal',
-        () async {
+    test('BP-BLUEPRINT-0747-001 FR-018 BP-BLUEPRINT-0748-001 FR-019 device loss US-60.8: device custody change purges without a keep principal', () async {
       await seed(_p('teacher-1'), 'a');
       await container().read(_purgeProvider)(null);
       expect(await db.select(db.conductDrafts).get(), isEmpty);
       expect(keys.keys, isEmpty);
     });
 
-    test('US-60.8: user switch keeps only the incoming principal', () async {
+    test('BP-BLUEPRINT-0747-001 FR-018 US-60.8: user switch keeps only the incoming principal', () async {
       await seed(_p('teacher-1'), 'a');
       await seed(_p('teacher-2'), 'b');
       await container().read(_purgeProvider)('teacher-2');
@@ -146,8 +150,7 @@ void main() {
       expect(keys.keys.keys, [_p('teacher-2').key]);
     });
 
-    test('US-60.8: an involuntary wipe of rows also retires the orphan key',
-        () async {
+    test('BP-BLUEPRINT-0747-001 FR-018 US-60.8: an involuntary wipe of rows also retires the orphan key', () async {
       await store().saveDraft(
         partition: _p('teacher-1'),
         draftId: 'd1',
@@ -161,7 +164,7 @@ void main() {
       expect(keys.keys, isEmpty);
     });
 
-    test('US-60.8: purge failure on one side still purges the other', () async {
+    test('BP-BLUEPRINT-0747-001 FR-018 US-60.8: purge failure on one side still purges the other', () async {
       await seed(_p('teacher-1'), 'a');
       final c = ProviderContainer(
         overrides: [
@@ -210,88 +213,108 @@ void main() {
 
     Future<void> saveInDanger(WidgetTester tester) async {
       await tester.enterText(
-          find.byKey(const Key('conduct-narrative')), _story);
+        find.byKey(const Key('conduct-narrative')),
+        _story,
+      );
       await tap(tester, 'conduct-immediate-danger');
       await tap(tester, 'conduct-save-draft');
     }
 
     String status(ConductReportStatus s) => ConductDraftStatusLine.textFor(s);
 
-    testWidgets('US-60.8: danger save routes manual help, no sync promise',
-        (tester) async {
-      await pump(tester);
-      final banner = tester.getTopLeft(
-        find.byKey(const Key('conduct-emergency-banner')),
-      );
-      final field =
-          tester.getTopLeft(find.byKey(const Key('conduct-narrative')));
-      expect(banner.dy, lessThan(field.dy));
+    testWidgets(
+      'BP-BLUEPRINT-0747-001 FR-018 US-60.8: danger save routes manual help, no sync promise',
+      (tester) async {
+        await pump(tester);
+        final banner = tester.getTopLeft(
+          find.byKey(const Key('conduct-emergency-banner')),
+        );
+        final field = tester.getTopLeft(
+          find.byKey(const Key('conduct-narrative')),
+        );
+        expect(banner.dy, lessThan(field.dy));
 
-      await saveInDanger(tester);
-      expect(find.byKey(const Key('conduct-manual-response')), findsOneWidget);
-      expect(
-          find.text(status(ConductReportStatus.savedOnDevice)), findsOneWidget);
-      expect(find.textContaining('not sent'), findsWidgets);
-      expect(find.textContaining('sync'), findsNothing);
-      expect(find.text(status(ConductReportStatus.received)), findsNothing);
-      expect(await db.select(db.conductDrafts).get(), hasLength(1));
-    });
+        await saveInDanger(tester);
+        expect(
+          find.byKey(const Key('conduct-manual-response')),
+          findsOneWidget,
+        );
+        expect(
+          find.text(status(ConductReportStatus.savedOnDevice)),
+          findsOneWidget,
+        );
+        expect(find.textContaining('not sent'), findsWidgets);
+        expect(find.textContaining('sync'), findsNothing);
+        expect(find.text(status(ConductReportStatus.received)), findsNothing);
+        expect(await db.select(db.conductDrafts).get(), hasLength(1));
+      },
+    );
 
-    testWidgets('US-60.8: Send stays disabled without the intake operation',
-        (tester) async {
-      await pump(tester);
-      await saveInDanger(tester);
-      final send = tester.widget<OutlinedButton>(
-        find.byKey(const Key('conduct-send')),
-      );
-      expect(send.onPressed, isNull);
-      expect(find.textContaining('not switched on yet'), findsOneWidget);
-      expect(find.text(status(ConductReportStatus.received)), findsNothing);
-    });
+    testWidgets(
+      'BP-BLUEPRINT-0747-001 FR-018 US-60.8: Send stays disabled without the intake operation',
+      (tester) async {
+        await pump(tester);
+        await saveInDanger(tester);
+        final send = tester.widget<OutlinedButton>(
+          find.byKey(const Key('conduct-send')),
+        );
+        expect(send.onPressed, isNull);
+        expect(find.textContaining('not switched on yet'), findsOneWidget);
+        expect(find.text(status(ConductReportStatus.received)), findsNothing);
+      },
+    );
 
-    testWidgets('US-60.8: Received appears only after an acknowledgement',
-        (tester) async {
-      final failing = FakeGateway(fail: true);
-      await pump(tester, gateway: failing);
-      await saveInDanger(tester);
-      await tap(tester, 'conduct-send');
-      expect(find.text(status(ConductReportStatus.notSent)), findsOneWidget);
-      expect(find.text(status(ConductReportStatus.received)), findsNothing);
-      expect(await db.select(db.conductDrafts).get(), hasLength(1));
-    });
+    testWidgets(
+      'BP-BLUEPRINT-0747-001 FR-018 US-60.8: Received appears only after an acknowledgement',
+      (tester) async {
+        final failing = FakeGateway(fail: true);
+        await pump(tester, gateway: failing);
+        await saveInDanger(tester);
+        await tap(tester, 'conduct-send');
+        expect(find.text(status(ConductReportStatus.notSent)), findsOneWidget);
+        expect(find.text(status(ConductReportStatus.received)), findsNothing);
+        expect(await db.select(db.conductDrafts).get(), hasLength(1));
+      },
+    );
 
-    testWidgets('US-60.8: an acknowledged send shows Received and clears it',
-        (tester) async {
-      final gw = FakeGateway();
-      await pump(tester, gateway: gw);
-      await saveInDanger(tester);
-      await tap(tester, 'conduct-send');
-      expect(find.text(status(ConductReportStatus.received)), findsOneWidget);
-      expect(gw.sentIntents, hasLength(1));
-      expect(await db.select(db.conductDrafts).get(), isEmpty);
-    });
+    testWidgets(
+      'BP-BLUEPRINT-0747-001 FR-018 US-60.8: an acknowledged send shows Received and clears it',
+      (tester) async {
+        final gw = FakeGateway();
+        await pump(tester, gateway: gw);
+        await saveInDanger(tester);
+        await tap(tester, 'conduct-send');
+        expect(find.text(status(ConductReportStatus.received)), findsOneWidget);
+        expect(gw.sentIntents, hasLength(1));
+        expect(await db.select(db.conductDrafts).get(), isEmpty);
+      },
+    );
 
-    testWidgets('US-60.8: user switch and logout leave nothing behind',
-        (tester) async {
-      final fake = await pump(tester);
-      await saveInDanger(tester);
-      expect(await db.select(db.conductDrafts).get(), hasLength(1));
+    testWidgets(
+      'BP-BLUEPRINT-0747-001 FR-018 US-60.8: user switch and logout leave nothing behind',
+      (tester) async {
+        final fake = await pump(tester);
+        await saveInDanger(tester);
+        expect(await db.select(db.conductDrafts).get(), hasLength(1));
 
-      fake.emit(_signedIn('teacher-2'));
-      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
-      await tester.pumpAndSettle();
-      expect(find.text(_story), findsNothing);
-      expect(
-          find.text(status(ConductReportStatus.savedOnDevice)), findsNothing);
-      expect(await db.select(db.conductDrafts).get(), isEmpty);
-      expect(keys.keys.keys.where((k) => k.endsWith('/teacher-1')), isEmpty);
+        fake.emit(_signedIn('teacher-2'));
+        await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+        await tester.pumpAndSettle();
+        expect(find.text(_story), findsNothing);
+        expect(
+          find.text(status(ConductReportStatus.savedOnDevice)),
+          findsNothing,
+        );
+        expect(await db.select(db.conductDrafts).get(), isEmpty);
+        expect(keys.keys.keys.where((k) => k.endsWith('/teacher-1')), isEmpty);
 
-      fake.emit(const AuthState().signedOut());
-      await tester.pumpAndSettle();
-      expect(
-        find.textContaining('Saving needs a signed-in school account.'),
-        findsOneWidget,
-      );
-    });
+        fake.emit(const AuthState().signedOut());
+        await tester.pumpAndSettle();
+        expect(
+          find.textContaining('Saving needs a signed-in school account.'),
+          findsOneWidget,
+        );
+      },
+    );
   });
 }

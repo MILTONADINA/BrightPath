@@ -370,3 +370,70 @@ describe('BP-BLUEPRINT-0587-001 FR-016 purpose, recipient and type are selected 
     expect(f.tx.transcript_delivery_records.create).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('BP-BLUEPRINT-0587-001 US-90.9 purpose and recipient are re-authorized, never assumed from the use case', () => {
+  it('BP-BLUEPRINT-0587-001 US-90.9 choosing scholarship alone grants nothing, a substituted recipient is refused, and the delivery that follows is stored as delivery only', async () => {
+    const f = fixtures();
+    // Only school-B holds a current grant, and only for the scholarship purpose.
+    f.tx.transcript_disclosure_grants.findFirst.mockImplementation(
+      ({ where }: { where: { purpose_code: string; recipient_id: string } }) =>
+        Promise.resolve(
+          where.purpose_code === 'scholarship' &&
+            where.recipient_id === 'school-B'
+            ? { status: 'granted' }
+            : null,
+        ),
+    );
+    // Purpose alone, for a recipient with no grant: refused, nothing selected.
+    await expect(
+      f.disclosure.selectForRequest(
+        REQUEST,
+        TENANT,
+        USER,
+        selectBody({ purpose_code: 'scholarship', recipient_id: 'school-X' }),
+      ),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(f.tx.transcript_request_selections.create).not.toHaveBeenCalled();
+
+    await f.disclosure.selectForRequest(
+      REQUEST,
+      TENANT,
+      USER,
+      selectBody({ purpose_code: 'scholarship' }),
+    );
+    expect(f.tx.transcript_request_selections.create).toHaveBeenCalledTimes(1);
+    // Substituting the recipient re-runs authorization for the new recipient.
+    await expect(
+      f.disclosure.selectForRequest(
+        REQUEST,
+        TENANT,
+        USER,
+        selectBody({
+          intent_id: '2c3d4e5f-6071-4a82-9c93-a4b5c6d7e8f9',
+          purpose_code: 'scholarship',
+          recipient_id: 'school-C',
+        }),
+      ),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(f.tx.transcript_request_selections.create).toHaveBeenCalledTimes(1);
+
+    f.tx.transcript_request_selections.findFirst.mockResolvedValue({
+      purpose_code: 'scholarship',
+      recipient_id: 'school-B',
+    });
+    await f.delivery.recordDelivery(
+      REQUEST,
+      TENANT,
+      USER,
+      deliveryBody({ purpose_code: 'scholarship' }),
+    );
+    const data = f.tx.transcript_delivery_records.create.mock.calls[0][0].data;
+    expect(data).toMatchObject({
+      claim: 'delivery_only',
+      purpose_code: 'scholarship',
+      recipient_id: 'school-B',
+      tenant_id: TENANT,
+    });
+    expect(JSON.stringify(data)).not.toMatch(/accepted|recogni[sz]ed|relied/i);
+  });
+});

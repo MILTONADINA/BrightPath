@@ -4,6 +4,7 @@
  * row. Only DB and IO boundaries are mocked; policy helpers and services are
  * the real units.
  */
+import { Logger } from '@nestjs/common';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import {
@@ -136,6 +137,9 @@ const state = (
 
 describe('feature 83 user-story rows', () => {
   it('BP-BLUEPRINT-0433-R01-AC-001 BP-OPS-SIGNAL-AC-001 BP-OPS-TELEMETRY-001 US-83.1: PII, secret and cardinality mutations are redacted or refused, removal alerts with owner and runbook, operational approval alone leaves crash and replay off', () => {
+    const warn = jest
+      .spyOn(Logger.prototype, 'warn')
+      .mockImplementation(() => undefined);
     const svc = new TelemetrySignalHealthService([signal]);
     svc.onModuleInit();
     const em = (over: object) => ({
@@ -179,6 +183,7 @@ describe('feature 83 user-story rows', () => {
     // reporting while fresh, MISSING with owner + runbook once removed/stale.
     const fresh = svc.snapshot(NOW)[0];
     expect(fresh.health.state).toBe('REPORTING');
+    expect(warn).not.toHaveBeenCalled();
     const later = new Date(NOW.getTime() + 601_000);
     const missing = svc.snapshot(later)[0];
     expect(missing.health).toMatchObject({
@@ -187,15 +192,36 @@ describe('feature 83 user-story rows', () => {
       runbook: signal.runbook,
     });
     expect(missing.slo.state).not.toBe('MET');
+    // the removal raises one signal_missing alert carrying owner and runbook.
+    const alerts = warn.mock.calls
+      .map((c) => JSON.parse(String(c[0])))
+      .filter((a) => a.metric === 'signal_missing');
+    expect(alerts).toEqual([
+      {
+        metric: 'signal_missing',
+        signal: signal.name,
+        owner: 'on-call',
+        runbook: signal.runbook,
+      },
+    ]);
+    warn.mockRestore();
     // a telemetry outage never reads healthy.
     expect(
       svc.snapshot(NOW, { telemetryAvailable: false })[0].health.state,
     ).toBe('MISSING');
-    // retention comes from the inventory entry; removing it is a defect.
-    expect(signal.retentionPolicyRef).toBe('policy:telemetry-retention:v1');
+    // retention comes from the inventory entry: removing it is a structural
+    // defect that the service refuses at module start and marks INCOMPLETE.
+    expect(validateSignalDefinition(signal)).toEqual([]);
     expect(
-      validateSignalDefinition({ ...signal, retentionPolicyRef: '' }).length,
-    ).toBeGreaterThan(0);
+      validateSignalDefinition({ ...signal, retentionPolicyRef: '' }),
+    ).toContainEqual({ kind: 'FIELD_MISSING', field: 'retentionPolicyRef' });
+    const noRetention = new TelemetrySignalHealthService([
+      { ...signal, retentionPolicyRef: null },
+    ]);
+    expect(noRetention.snapshot(NOW)[0]).toMatchObject({
+      inventory: 'INCOMPLETE',
+      missingFields: ['retentionPolicyRef'],
+    });
     // operational approval alone: crash and replay stay off, citing themselves.
     const opsOnly = [inv('OPERATIONAL')];
     expect(telemetryAdmitted('OPERATIONAL', opsOnly, allKeys).admitted).toBe(
@@ -622,7 +648,12 @@ describe('feature 83 user-story rows', () => {
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
       rights_receipts: { create: jest.fn().mockResolvedValue({}) },
-      correction_links: { create: jest.fn().mockResolvedValue({ id: 'l1' }) },
+      correction_links: {
+        create: jest.fn(async (a: { data: Record<string, unknown> }) => ({
+          id: 'l1',
+          propagation: a.data.propagation,
+        })),
+      },
       students: { findFirst: jest.fn().mockResolvedValue(null) },
       public_users: { findFirst: jest.fn().mockResolvedValue(null) },
       user_roles: { findFirst: jest.fn().mockResolvedValue(null) },
@@ -681,6 +712,8 @@ describe('feature 83 user-story rows', () => {
       tenant_id: TENANT,
       case_id: CASE,
       copies: r.copies,
+      notice: 'n',
+      appeal_path: 'a',
     });
   }
 
@@ -707,6 +740,7 @@ describe('feature 83 user-story rows', () => {
       identity_verified_at: new Date('2026-11-01T00:00:00Z'),
     };
     const created: Record<string, unknown>[] = [];
+    let stored: Record<string, unknown> | null = null;
     const db = {
       rights_cases: { findFirst: jest.fn().mockResolvedValue(grantedCase) },
       rights_work_items: {
@@ -717,13 +751,20 @@ describe('feature 83 user-story rows', () => {
         ]),
       },
       rights_access_exports: {
-        findFirst: jest.fn().mockResolvedValue(null),
+        findFirst: jest.fn(async () => stored),
         create: jest.fn(async (a: { data: Record<string, unknown> }) => {
           created.push(a.data);
-          return { id: 'e1', created_at: NOW, ...a.data };
+          stored = { id: 'e1', created_at: NOW, ...a.data };
+          return stored;
         }),
       },
-      rights_export_capabilities: { updateMany: jest.fn(), create: jest.fn() },
+      rights_export_capabilities: {
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+        create: jest.fn(async (a: { data: Record<string, unknown> }) => ({
+          id: 'cap-1',
+          expires_at: a.data.expires_at,
+        })),
+      },
       audit_logs: { create: jest.fn().mockResolvedValue({}) },
     };
     const prisma = {
@@ -762,6 +803,56 @@ describe('feature 83 user-story rows', () => {
       tenant_id: TENANT,
       organization_id: { in: [SCHOOL] },
     });
+    // stable: a second prepare returns the same export and digest, writes nothing.
+    const again = await svc.prepare(school, CASE, {
+      intent_id: INTENT,
+    } as never);
+    expect(again.digest).toBe(m.digest);
+    expect(again.export_id).toBe(m.export_id);
+    expect(artifacts.put).toHaveBeenCalledTimes(1);
+    expect(db.rights_access_exports.create).toHaveBeenCalledTimes(1);
+    // securely delivered: a single-use, short-lived capability bound to case and requester.
+    const cap = await svc.issue(school, CASE, {
+      intent_id: INTENT,
+      requester_ref: SUBJECT,
+    });
+    const capData = db.rights_export_capabilities.create.mock.calls[0][0].data;
+    expect(capData).toMatchObject({
+      tenant_id: TENANT,
+      organization_id: SCHOOL,
+      case_id: CASE,
+      export_id: 'e1',
+      requester_ref: SUBJECT,
+    });
+    expect(capData.expires_at.getTime() - capData.issued_at.getTime()).toBe(
+      60_000,
+    );
+    expect(capData.token_digest).not.toBe(cap.token);
+    expect(cap.case_id).toBe(CASE);
+    expect(cap.delivery).toBe('MANUAL_THROUGH_SCHOOL');
+    expect(cap).not.toHaveProperty('records');
+    expect(cap).not.toHaveProperty('digest');
+    expect(
+      db.rights_export_capabilities.updateMany.mock.calls[0][0],
+    ).toMatchObject({
+      where: {
+        tenant_id: TENANT,
+        case_id: CASE,
+        consumed_at: null,
+        revoked_at: null,
+      },
+      data: { revoked_at: expect.any(Date) },
+    });
+    expect(
+      db.audit_logs.create.mock.calls.map((c) => c[0].data.action),
+    ).toContain('privacy.rights_export.capability_issued');
+    // a capability for any other requester is refused and nothing is created.
+    await expect(
+      svc.issue(school, CASE, { intent_id: INTENT, requester_ref: OTHER }),
+    ).rejects.toMatchObject({
+      response: { code: 'RIGHTS.EXPORT.CAPABILITY_INVALID' },
+    });
+    expect(db.rights_export_capabilities.create).toHaveBeenCalledTimes(1);
   });
 
   it('BP-BLUEPRINT-0434-R03-AC-001 BP-BLUEPRINT-0489-R01-AC-001 BP-PRIVACY-RIGHTS-001 BP-RIGHTS-CORRECT-001 BP-RIGHTS-CORRECT-AC-001 US-83.9: a payment and a published-grade correction each append a linked fact with visible propagation failure while generic deletion is refused as a transition', async () => {
@@ -784,7 +875,7 @@ describe('feature 83 user-story rows', () => {
         reason: 'disputed evidence',
         propagation: [{ target: 'provider-x', state: 'FAILED' }],
       }) as never;
-    await new RightsCaseFulfilmentService(
+    const paid = await new RightsCaseFulfilmentService(
       payment.prisma as never,
     ).appendCorrection(
       wide,
@@ -798,6 +889,10 @@ describe('feature 83 user-story rows', () => {
       CASE,
       dtoFor('ACADEMIC', 'grade:1', 'grade-correction:2'),
     );
+    // the propagation failure is visible in the returned link, not only stored.
+    expect(paid.propagation).toEqual([
+      { target: 'provider-x', state: 'FAILED' },
+    ]);
     expect(
       payment.tx.correction_links.create.mock.calls[0][0].data,
     ).toMatchObject({

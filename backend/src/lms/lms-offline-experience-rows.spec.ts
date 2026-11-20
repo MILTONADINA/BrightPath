@@ -314,6 +314,7 @@ function quizService(
 function rateContext(
   bucket: string | undefined,
   body: Record<string, unknown>,
+  sub: string = ACTOR,
 ) {
   const header = jest.fn();
   const handler = () => undefined;
@@ -323,7 +324,7 @@ function rateContext(
     getHandler: () => handler,
     getClass: () => class {},
     switchToHttp: () => ({
-      getRequest: () => ({ user: { sub: ACTOR, tenant_id: TENANT }, body }),
+      getRequest: () => ({ user: { sub, tenant_id: TENANT }, body }),
       getResponse: () => ({ header }),
     }),
   } as unknown as ExecutionContext;
@@ -375,7 +376,9 @@ describe('BPB-LMS-OFFLINE-EXPERIENCE feature 69 row proofs', () => {
         updated_at: VERSION,
       },
     });
-    await failure(tooBig.service.authorize(actor, preloadDto()));
+    expect(
+      (await failure(tooBig.service.authorize(actor, preloadDto()))).details,
+    ).toEqual({ reason: 'projection_exceeds_bound' });
     expect(tooBig.tx.lms_offline_authorizations.create).not.toHaveBeenCalled();
     const stale = preloadHarness({
       material: {
@@ -384,7 +387,9 @@ describe('BPB-LMS-OFFLINE-EXPERIENCE feature 69 row proofs', () => {
         updated_at: new Date('2027-02-02T00:00:00.000Z'),
       },
     });
-    await failure(stale.service.authorize(actor, preloadDto()));
+    expect(
+      (await failure(stale.service.authorize(actor, preloadDto()))).details,
+    ).toEqual({ reason: 'resource_version_stale' });
     expect(stale.tx.lms_offline_authorizations.create).not.toHaveBeenCalled();
     const ok = preloadHarness();
     await ok.service.authorize(actor, preloadDto());
@@ -538,7 +543,7 @@ describe('BPB-LMS-OFFLINE-EXPERIENCE feature 69 row proofs', () => {
 
   it('BP-BLUEPRINT-0678-001 FR-005: the limit is exact, parity with the storage policy is required and resumability is never promised', async () => {
     const limit = { limit_bytes: BigInt(1000), resumable_approved: false };
-    const { service, prisma } = transferService(limit, 1000);
+    const { service, prisma } = transferService(limit, 1000, 5000);
     const atLimit = await service.evaluate(actor, transferInput(1000, false));
     expect(atLimit).toMatchObject({
       status: 'warning_required',
@@ -551,6 +556,7 @@ describe('BPB-LMS-OFFLINE-EXPERIENCE feature 69 row proofs', () => {
     });
     const over = await failure(service.evaluate(actor, transferInput(1001)));
     expect(over.code).toBe(ErrorCode.LMS_OFFLINE_TRANSFER_LIMIT_EXCEEDED);
+    expect(over.details).toEqual({ reason: 'limit_exceeded' });
     expect(prisma.lms_transfer_limits.findFirst).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({
@@ -569,7 +575,13 @@ describe('BPB-LMS-OFFLINE-EXPERIENCE feature 69 row proofs', () => {
       5000,
       1000,
     );
-    await failure(beyondEnvelope.service.evaluate(actor, transferInput(2000)));
+    expect(
+      (
+        await failure(
+          beyondEnvelope.service.evaluate(actor, transferInput(2000)),
+        )
+      ).details,
+    ).toEqual({ reason: 'beyond_single_request_envelope' });
   });
 
   it('BP-BLUEPRINT-0679-001 FR-006: any unreachable timing, validation or recovery control, or a small touch target, fails the journey', () => {
@@ -703,7 +715,9 @@ describe('BPB-LMS-OFFLINE-EXPERIENCE feature 69 row proofs', () => {
       [repRow({ id: 'h264', alternative_ref: null })],
       policy,
     );
-    await failure(noAlt.service.print(actor, MATERIAL, input));
+    expect(
+      (await failure(noAlt.service.print(actor, MATERIAL, input))).details,
+    ).toEqual({ reason: 'accessible_output_unavailable' });
   });
 
   it('BP-BLUEPRINT-0682-001 FR-009: no render, upload or provider receipt makes any LMS operation verified, enabled or production-ready', async () => {
@@ -830,10 +844,30 @@ describe('BPB-LMS-OFFLINE-EXPERIENCE feature 69 row proofs', () => {
       0,
       'lms-offline',
     );
+    expect(t.increment).toHaveBeenCalledWith(
+      `lms-offline:preload:device:${TENANT}:device-1`,
+      3_600_000,
+      10,
+      0,
+      'lms-offline',
+    );
     // Another device of the same principal shares the principal counter.
     const second = rateContext('preload', { device_id: 'device-2' });
     await expect(t.guard.canActivate(second.ctx)).rejects.toBeInstanceOf(
       HttpException,
+    );
+    // A different principal on a saturated device is blocked by the device counter.
+    const other = rateContext(
+      'preload',
+      { device_id: 'device-1' },
+      'other-sub',
+    );
+    await expect(t.guard.canActivate(other.ctx)).rejects.toBeInstanceOf(
+      HttpException,
+    );
+    expect(other.header).toHaveBeenCalledWith(
+      'Retry-After',
+      expect.any(String),
     );
     // Renewals use their own 30-per-hour bucket.
     const renew = rateContext('renew', { device_id: 'device-1' });

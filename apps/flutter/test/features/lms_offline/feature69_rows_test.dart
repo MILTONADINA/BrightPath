@@ -122,7 +122,9 @@ void main() {
     await tester.pumpWidget(_gate('lms.offline.quiz.package'));
     expect(find.byKey(const Key('op-body')), findsNothing);
     expect(
-        find.byKey(const Key('native-operation-gate-absent')), findsOneWidget);
+      find.byKey(const Key('native-operation-gate-absent')),
+      findsOneWidget,
+    );
 
     final outcome =
         lmsOfflineOutcomeFrom(code: 'LMS_OFFLINE.QUIZ.UNAVAILABLE')!;
@@ -141,8 +143,11 @@ void main() {
       (tester) async {
     final boundary = _admitting(['lms.media.representations.read']);
     await tester.pumpWidget(
-      _gate('lms.media.representations.read',
-          boundary: boundary, online: false),
+      _gate(
+        'lms.media.representations.read',
+        boundary: boundary,
+        online: false,
+      ),
     );
     expect(find.byKey(const Key('op-body')), findsNothing);
     expect(
@@ -202,11 +207,15 @@ void main() {
         ),
       ),
     );
-    expect(find.text('This will use about 3.0 MB of mobile data.'),
-        findsOneWidget);
+    expect(
+      find.text('This will use about 3.0 MB of mobile data.'),
+      findsOneWidget,
+    );
     expect(started, 0);
-    expect(find.textContaining(RegExp('resum', caseSensitive: false)),
-        findsNothing);
+    expect(
+      find.textContaining(RegExp('resum', caseSensitive: false)),
+      findsNothing,
+    );
     expect(find.byKey(const Key('data-cost-restart-note')), findsOneWidget);
     await tester.tap(find.byKey(const Key('data-cost-cancel')));
     expect([started, cancelled], [0, 1]);
@@ -259,8 +268,10 @@ void main() {
     await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
     await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
     await expectLater(tester, meetsGuideline(textContrastGuideline));
-    expect(tester.getSize(find.byKey(const Key('lms-offline-action'))).height,
-        greaterThanOrEqualTo(48));
+    expect(
+      tester.getSize(find.byKey(const Key('lms-offline-action'))).height,
+      greaterThanOrEqualTo(48),
+    );
     handle.dispose();
   });
 

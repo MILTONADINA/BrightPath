@@ -209,22 +209,24 @@ PROFILE-R1 "latest Fri 2026-11-06, on a day other than the day of TRUST-R1" (E:2
 PROFILE-R2 by 2026-11-20 (E:28). The 2026-11-07 re-plan states the R1/R2 receipts are issued for owner approval at M4, target 2026-11-28
 (`docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1_PLAN_2026-11-07.md`, M4). See conflict C-2.
 
-## 7. Owner decision block: PROFILE-R1 (all fields blank)
+## 7. Owner decision block: PROFILE-R1 (delegated entries recorded 2026-11-20; signature blank)
 
 | Field | Entry |
 | --- | --- |
 | Profile ID | `FIRST_SCHOOL_PORTAL_V1` |
 | Amended profile file path and SHA-256 | |
 | Final enabled row count (54 / 55 / other) and list of rows | |
-| Grade rows (8): KEPT / REMOVED | |
+| Grade rows (8): KEPT / REMOVED | KEPT. Delegated decision D1 (see note below). Replaces the lapsed "leave if no policy by 2026-11-06" condition: `loadSignedAcademicPolicy` refuses every grade operation per tenant and school until that school signs its own policy (LB-07). |
 | Privacy-rights cells: separate addendum / single signature | |
 | N/A receipt groups approved (RG-A1, A2, C1-C6, C7, B1) | |
 | Preconditions confirmed (K14 reconciled; school-agnostic ruling C-1 accepted or school named; rebind drafted and reviewed) | |
 | Changes requested (if APPROVE WITH CHANGES) | |
 | Owner name | |
 | Date | |
-| Decision (APPROVE / APPROVE WITH CHANGES / REJECT) | |
-| Signature (owner-authored signed commit or PR approval) | |
+| Decision (APPROVE / APPROVE WITH CHANGES / REJECT) | APPROVE, recorded by the CTO under owner delegation (note below). Not an owner signature; the fields left blank remain owner entries. |
+| Signature (owner-authored signed commit or PR approval) | Pending: owner. |
+
+> **Delegation note (2026-11-20).** The owner wrote in the working session: "for my decisions waiting, use advisor and jev to make them". The CTO decided the grade-row question and the approval direction after an advisor review and Jev typed judgments. These entries are delegated decisions, not an owner signature. ADR-007 production trust decisions stay with the owner, and this receipt still admits nothing until the ADR-007 verifier exists.
 
 ## 8. Digests of the inputs at the base commit (shasum -a 256; re-compute at signing)
 

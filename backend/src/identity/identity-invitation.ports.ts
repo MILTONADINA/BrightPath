@@ -32,7 +32,7 @@ export interface InvitationPolicyPorts {
     contactEmail: string;
     token: string;
     expiresAt: Date;
-  }): Promise<'sent' | 'failed'>;
+  }): Promise<'sent' | 'delivered' | 'failed'>;
   /**
    * Write the scoped grant inside the acceptance transaction; null = no grant
    * (unknown role or a refused rule), and the acceptance rolls back.
@@ -53,10 +53,10 @@ export interface InvitationPolicyPorts {
 }
 
 export const UNCONFIGURED_INVITATION_PORTS: InvitationPolicyPorts = {
-  withinInviterCeiling: async () => false,
-  separationOfDutyClear: async () => false,
-  deliver: async () => 'failed',
-  grantOnAcceptance: async () => null,
+  withinInviterCeiling: () => Promise.resolve(false),
+  separationOfDutyClear: () => Promise.resolve(false),
+  deliver: () => Promise.resolve('failed'),
+  grantOnAcceptance: () => Promise.resolve(null),
 };
 
 export const INVITATION_POLICY_PORTS = Symbol('INVITATION_POLICY_PORTS');

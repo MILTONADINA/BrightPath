@@ -166,7 +166,7 @@ export async function issueIdentityInvitation(
     token,
     expiresAt,
   });
-  if (delivered !== 'sent') {
+  if (delivered !== 'sent' && delivered !== 'delivered') {
     await withdrawUndelivered(deps.prisma, ctx, created.id);
     throw invitationNotIssued();
   }

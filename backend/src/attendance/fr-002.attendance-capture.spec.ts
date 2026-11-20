@@ -9,7 +9,10 @@ import { ErrorCode } from '../common/errors/error-codes';
 import { AuditService } from '../audit/audit.service';
 import { NotificationService } from '../notifications/notification.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { ForbiddenException } from '@nestjs/common';
+import * as teacherHelper from '../teacher/teacher-effective-assignment.helper';
 import { resolveGrantedAttendanceCohort } from './attendance-grant-cohort.helper';
+import { assertMarksEnabled } from './attendance-status-enablement.helper';
 import { commitBulkAttendance } from './attendance-mark-transaction.helper';
 import { AttendanceMarkService } from './attendance-mark.service';
 import { createAttendanceMarkAuthorization } from './attendance-mark-authorization.helper';
@@ -60,12 +63,10 @@ describe('FR-002 attendance capture', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     prisma = configuredPrismaMock();
-    (
-      resolveGrantedAttendanceCohort as jest.Mock
-    ).mockResolvedValue(ORG);
+    (resolveGrantedAttendanceCohort as jest.Mock).mockResolvedValue(ORG);
   });
 
-  it('initializes every roster learner UNMARKED, never present', async () => {
+  it('BP-ATTENDANCE-CAPTURE-001 FR-002: initializes every roster learner UNMARKED, never present', async () => {
     const { sessions } = configuredServices(prisma);
     await sessions.open(ACTOR, TENANT, [], openDto());
     const rows = prisma.attendance_session_marks.createMany.mock.calls[0][0]
@@ -76,7 +77,7 @@ describe('FR-002 attendance capture', () => {
     expect(rows.every((r) => r.status === 'UNMARKED')).toBe(true);
   });
 
-  it('rejects UNMARKED as a committable mark at the DTO boundary', async () => {
+  it('BP-ATTENDANCE-CAPTURE-001 FR-002: rejects UNMARKED as a committable mark at the DTO boundary', async () => {
     const dto = plainToInstance(CommitConfiguredSessionDto, {
       intent_id: INTENT,
       base_roster_version: 3,
@@ -87,7 +88,7 @@ describe('FR-002 attendance capture', () => {
     expect(errors.length).toBeGreaterThan(0);
   });
 
-  it('refuses an incomplete commit with ATTENDANCE_COMMIT_INCOMPLETE and writes nothing', async () => {
+  it('BP-ATTENDANCE-CAPTURE-001 FR-002: refuses an incomplete commit with ATTENDANCE_COMMIT_INCOMPLETE and writes nothing', async () => {
     prisma.attendance_sessions.findFirst.mockResolvedValue(sessionRow());
     const { commits } = configuredServices(prisma);
     await expect(
@@ -102,7 +103,7 @@ describe('FR-002 attendance capture', () => {
     expectNoConfiguredWrite(prisma);
   });
 
-  it('refuses a stale roster with ATTENDANCE_ROSTER_CONFLICT before reading the roster or writing', async () => {
+  it('BP-ATTENDANCE-CAPTURE-001 FR-002: refuses a stale roster with ATTENDANCE_ROSTER_CONFLICT before reading the roster or writing', async () => {
     prisma.attendance_sessions.findFirst.mockResolvedValue(
       sessionRow({ roster_version: 4 }),
     );
@@ -114,7 +115,7 @@ describe('FR-002 attendance capture', () => {
     expectNoConfiguredWrite(prisma);
   });
 
-  it('excludes UNMARKED entries from the projection denominator and never counts them absent', () => {
+  it('BP-ATTENDANCE-CAPTURE-001 FR-002: excludes UNMARKED entries from the projection denominator and never counts them absent', () => {
     const projection = projectAttendanceRate(
       countAttendanceEntries([
         { status: 'present', _count: { status: 3 } },
@@ -125,6 +126,116 @@ describe('FR-002 attendance capture', () => {
     expect(projection.denominator).toBe(3);
     expect(projection.exclusions).toBe(5);
     expect(projection.exclusionBasis).toBe('UNMARKED');
+  });
+
+  it('BP-ATTENDANCE-CAPTURE-001 FR-002: refuses a status the policy does not enable and accepts every enabled one, writing nothing on refusal', async () => {
+    const config = { statuses: ['PRESENT', 'ABSENT', 'EXCUSED'] };
+    for (const status of config.statuses) {
+      expect(() => assertMarksEnabled(config, [{ status }])).not.toThrow();
+    }
+    expect(() => assertMarksEnabled(config, [{ status: 'LATE' }])).toThrow(
+      expect.objectContaining({
+        code: ErrorCode.ATTENDANCE_STATUS_NOT_ENABLED,
+      }),
+    );
+    expect(() => assertMarksEnabled({}, [{ status: 'PRESENT' }])).toThrow(
+      expect.objectContaining({
+        code: ErrorCode.ATTENDANCE_STATUS_NOT_ENABLED,
+      }),
+    );
+    prisma.attendance_sessions.findFirst.mockResolvedValue(sessionRow());
+    const { commits } = configuredServices(prisma);
+    await expect(
+      commits.commit(
+        ACTOR,
+        TENANT,
+        [],
+        SESSION,
+        commitDto({
+          marks: [
+            { learner_id: LEARNER_A, status: 'PRESENT' },
+            { learner_id: LEARNER_B, status: 'LATE' },
+          ],
+        }),
+      ),
+    ).rejects.toMatchObject({ code: ErrorCode.ATTENDANCE_STATUS_NOT_ENABLED });
+    expectNoConfiguredWrite(prisma);
+  });
+
+  it('BP-ATTENDANCE-CAPTURE-001 FR-002: opening writes only UNMARKED rows and no commit, so every mark stays reversible until commit', async () => {
+    const { sessions } = configuredServices(prisma);
+    await sessions.open(ACTOR, TENANT, [], openDto());
+    expect(prisma.attendance_commits.create).not.toHaveBeenCalled();
+    expect(prisma.attendance_commit_marks.createMany).not.toHaveBeenCalled();
+    expect(prisma.attendance_session_marks.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('BP-ATTENDANCE-CAPTURE-001 FR-002: a course session not named by the published policy is not opened (reuse is not variant approval)', async () => {
+    const { sessions } = configuredServices(prisma);
+    const dto = openDto();
+    dto.configured_session_id = 'evening-variant';
+    await expect(sessions.open(ACTOR, TENANT, [], dto)).rejects.toMatchObject({
+      code: ErrorCode.ATTENDANCE_SESSION_NOT_CONFIGURED,
+    });
+    expect(prisma.attendance_sessions.create).not.toHaveBeenCalled();
+    expect(prisma.attendance_session_marks.createMany).not.toHaveBeenCalled();
+  });
+
+  describe('assigned-teacher authority (real resolveGrantedAttendanceCohort)', () => {
+    const actual = jest.requireActual(
+      './attendance-grant-cohort.helper',
+    ) as typeof import('./attendance-grant-cohort.helper');
+    const grant = (role: string, organizationId = ORG) =>
+      ({ organizationId, role, capability: 'x' }) as never;
+    const db = (homeroom: string | null, staffId: string | null) => ({
+      classes: {
+        findFirst: jest.fn().mockResolvedValue({
+          organization_id: ORG,
+          class_teacher_id: homeroom,
+        }),
+      },
+      staff: {
+        findFirst: jest
+          .fn()
+          .mockResolvedValue(staffId ? { id: staffId } : null),
+      },
+      class_sections: { findFirst: jest.fn().mockResolvedValue(null) },
+    });
+    const run = (client: unknown, grants: unknown[]) =>
+      actual.resolveGrantedAttendanceCohort(
+        client as PrismaService,
+        ACTOR,
+        TENANT,
+        'cohort-1',
+        grants as never,
+      );
+    beforeEach(() => {
+      jest
+        .spyOn(teacherHelper, 'loadEffectiveTeachingAssignments')
+        .mockResolvedValue([]);
+    });
+    afterEach(() => jest.restoreAllMocks());
+
+    it('BP-ATTENDANCE-CAPTURE-001 FR-002: a teacher who is not assigned to the class is refused', async () => {
+      await expect(
+        run(db('other-staff', 'me'), [grant('teacher')]),
+      ).rejects.toThrow(
+        new ForbiddenException(
+          'You can only take attendance for a class you are assigned to',
+        ),
+      );
+    });
+
+    it('BP-ATTENDANCE-CAPTURE-001 FR-002: the homeroom teacher and a live teaching assignment are accepted; a grant at another school is denied', async () => {
+      await expect(run(db('me', 'me'), [grant('teacher')])).resolves.toBe(ORG);
+      jest
+        .spyOn(teacherHelper, 'loadEffectiveTeachingAssignments')
+        .mockResolvedValue([{ parentClassId: 'cohort-1' } as never]);
+      await expect(run(db(null, null), [grant('teacher')])).resolves.toBe(ORG);
+      await expect(
+        run(db('me', 'me'), [grant('teacher', 'other-school')]),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+    });
   });
 
   describe('guardian absence notice', () => {
@@ -144,11 +255,11 @@ describe('FR-002 attendance capture', () => {
     });
     afterEach(() => bulkSpy.mockRestore());
 
-    it('has no approved source, so it is denied by default', () => {
+    it('BP-ATTENDANCE-CAPTURE-001 FR-002: has no approved source, so it is denied by default', () => {
       expect(isAttendanceGuardianAbsenceNoticeApproved()).toBe(false);
     });
 
-    it('sends no guardian message when a learner is marked absent', async () => {
+    it('BP-ATTENDANCE-CAPTURE-001 FR-002: sends no guardian message when a learner is marked absent', async () => {
       const service = new AttendanceMarkService(
         markPrisma as unknown as PrismaService,
         notifications as unknown as NotificationService,

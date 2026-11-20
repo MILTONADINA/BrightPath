@@ -1,4 +1,5 @@
 import {
+  ENABLED_MATRIX_EVIDENCE,
   ProviderOperationDecision,
   ProviderOperationRequest,
   ProviderEvidence,
@@ -350,10 +351,11 @@ describe('FR-021 a sandbox PASS, SDK or placeholder never yields ENABLED (BP-BLU
     const live = mpesaDecision({
       environment: 'live',
       status: 'LIVE_APPROVED',
-      evidence: [
-        ev('account_contract', { environment: 'live' }),
-        ev('callback_contract', { environment: 'live' }),
-      ],
+      // FR-013: an ENABLED operation names every matrix column.
+      required_evidence: [...ENABLED_MATRIX_EVIDENCE],
+      evidence: ENABLED_MATRIX_EVIDENCE.map((k) =>
+        ev(k, { environment: 'live' }),
+      ),
     });
     expect(deriveOperationStatus(facts(live))).toBe('LIVE_PENDING_RELEASE');
     expect(
@@ -422,7 +424,8 @@ describe('providerCustodyPolicy', () => {
       principal_id: 'admin-a',
       provider: 'google_classroom',
       purpose: 'lms.roster.read',
-      redirect_uri: 'https://api.example.test/api/v1/integrations/oauth/callback',
+      redirect_uri:
+        'https://api.example.test/api/v1/integrations/oauth/callback',
       browser_binding: 'browser-a',
     };
     const record = buildStartRecord(binding, generateCeremonySecrets(), NOW);

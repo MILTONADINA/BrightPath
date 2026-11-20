@@ -47,12 +47,15 @@ function matches(row: FakeRow, where: FakeRow | undefined): boolean {
     const actual = row[key];
     if (expected === undefined) return true;
     if (expected === null) return actual === null || actual === undefined;
-    if (expected instanceof Date) return comparable(actual) === expected.getTime();
+    if (expected instanceof Date)
+      return comparable(actual) === expected.getTime();
     if (typeof expected === 'object' && !Array.isArray(expected)) {
       const operators = expected as FakeRow;
-      if ('in' in operators) return (operators.in as unknown[]).includes(actual);
+      if ('in' in operators)
+        return (operators.in as unknown[]).includes(actual);
       if ('gt' in operators) return String(actual) > String(operators.gt);
-      if (actual && typeof actual === 'object') return matches(actual as FakeRow, operators);
+      if (actual && typeof actual === 'object')
+        return matches(actual as FakeRow, operators);
       return false;
     }
     return actual === expected;
@@ -76,7 +79,10 @@ const UNIQUE_KEYS: Record<string, string[][]> = {
   progression_decision_corrections: [['tenant_id', 'intent_id']],
   progression_reentries: [['tenant_id', 'intent_id']],
   progression_batches: [['tenant_id', 'intent_id']],
-  progression_batch_items: [['tenant_id', 'item_intent_id'], ['batch_id', 'decision_id']],
+  progression_batch_items: [
+    ['tenant_id', 'item_intent_id'],
+    ['batch_id', 'decision_id'],
+  ],
   transfer_sagas: [['tenant_id', 'intent_id']],
   transfer_stages: [['tenant_id', 'intent_id']],
 };
@@ -89,7 +95,9 @@ const UNIQUE_KEYS: Record<string, string[][]> = {
 function selectedColumns(row: FakeRow, select: unknown): FakeRow {
   if (!select || typeof select !== 'object') return row;
   const filled: FakeRow = { ...row };
-  for (const [key, wanted] of Object.entries(select as Record<string, unknown>)) {
+  for (const [key, wanted] of Object.entries(
+    select as Record<string, unknown>,
+  )) {
     if (wanted === true && filled[key] === undefined) filled[key] = null;
   }
   return filled;
@@ -100,14 +108,23 @@ export class UniqueViolation extends Error {
 }
 
 export class FakeLearnerMembershipPrisma {
-  readonly tenants = { findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }) };
-  tables: Record<string, FakeRow[]> = Object.fromEntries(FEATURE_22_TABLES.map((t) => [t, []]));
+  readonly tenants = {
+    findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }),
+  };
+  tables: Record<string, FakeRow[]> = Object.fromEntries(
+    FEATURE_22_TABLES.map((t) => [t, []]),
+  );
   /** Every model name the code under test touched. */
   readonly touched = new Set<string>();
   /** Every model call with its arguments, so specs can assert scope predicates (FR-001). */
   readonly queries: { table: string; op: string; args: Args }[] = [];
   /** Optional fault hook: called before each insert; throw to simulate a crash. */
   beforeCreate?: (table: string, data: FakeRow) => void;
+  /**
+   * The unique indexes below mirror the migration constraints (intent keys, one active
+   * membership per period). Setting this false lets a spec prove the application guards.
+   */
+  enforceUniqueIndexes = true;
 
   constructor() {
     return new Proxy(this, {
@@ -151,13 +168,17 @@ export class FakeLearnerMembershipPrisma {
 
   private cloneTables(): Record<string, FakeRow[]> {
     return Object.fromEntries(
-      Object.entries(this.tables).map(([table, rows]) => [table, rows.map((row) => ({ ...row }))]),
+      Object.entries(this.tables).map(([table, rows]) => [
+        table,
+        rows.map((row) => ({ ...row })),
+      ]),
     );
   }
 
   private model(table: string) {
     const rows = () => this.tables[table];
-    const log = (op: string, args: Args = {}) => this.queries.push({ table, op, args });
+    const log = (op: string, args: Args = {}) =>
+      this.queries.push({ table, op, args });
     const api = this.modelApi(table, rows);
     return Object.fromEntries(
       Object.entries(api).map(([op, fn]) => [
@@ -173,16 +194,28 @@ export class FakeLearnerMembershipPrisma {
   private modelApi(table: string, rows: () => FakeRow[]) {
     return {
       findFirst: (args: Args = {}) => {
-        const found = sortRows(rows().filter((r) => matches(r, args.where)), args.orderBy)[0];
-        return Promise.resolve(found ? selectedColumns(found, args.select) : null);
+        const found = sortRows(
+          rows().filter((r) => matches(r, args.where)),
+          args.orderBy,
+        )[0];
+        return Promise.resolve(
+          found ? selectedColumns(found, args.select) : null,
+        );
       },
       findMany: (args: Args = {}) => {
-        const found = sortRows(rows().filter((r) => matches(r, args.where)), args.orderBy);
+        const found = sortRows(
+          rows().filter((r) => matches(r, args.where)),
+          args.orderBy,
+        );
         const page = args.take ? found.slice(0, args.take) : found;
-        return Promise.resolve(page.map((row) => selectedColumns(row, args.select)));
+        return Promise.resolve(
+          page.map((row) => selectedColumns(row, args.select)),
+        );
       },
-      count: (args: Args = {}) => Promise.resolve(rows().filter((r) => matches(r, args.where)).length),
-      create: (args: Args) => Promise.resolve().then(() => this.insert(table, args.data as FakeRow)),
+      count: (args: Args = {}) =>
+        Promise.resolve(rows().filter((r) => matches(r, args.where)).length),
+      create: (args: Args) =>
+        Promise.resolve().then(() => this.insert(table, args.data as FakeRow)),
       createMany: (args: Args) =>
         Promise.resolve().then(() => {
           const data = args.data as FakeRow[];
@@ -207,12 +240,18 @@ export class FakeLearnerMembershipPrisma {
 
   private insert(table: string, data: FakeRow): FakeRow {
     this.beforeCreate?.(table, data);
-    for (const key of UNIQUE_KEYS[table] ?? []) {
+    for (const key of this.enforceUniqueIndexes
+      ? (UNIQUE_KEYS[table] ?? [])
+      : []) {
       if (this.tables[table].some((r) => key.every((k) => r[k] === data[k]))) {
         throw new UniqueViolation('Unique constraint failed');
       }
     }
-    if (table === 'learner_memberships' && data.status === 'active') {
+    if (
+      this.enforceUniqueIndexes &&
+      table === 'learner_memberships' &&
+      data.status === 'active'
+    ) {
       const clash = this.tables[table].some(
         (r) =>
           r.status === 'active' &&
@@ -235,7 +274,11 @@ export class FakeLearnerMembershipGrants implements LearnerMembershipCapabilityG
   /** A grant exists in exactly one tenant, like a real capability grant row. */
   constructor(private readonly tenantId: string) {}
 
-  grant(actorId: string, capability: LearnerMembershipCapability, organizationId: string): this {
+  grant(
+    actorId: string,
+    capability: LearnerMembershipCapability,
+    organizationId: string,
+  ): this {
     this.grants.set(`${actorId}:${capability}`, organizationId);
     return this;
   }
@@ -245,7 +288,11 @@ export class FakeLearnerMembershipGrants implements LearnerMembershipCapabilityG
     return this;
   }
 
-  grantedOrganizationId(tenantId: string, actorId: string, capability: LearnerMembershipCapability) {
+  grantedOrganizationId(
+    tenantId: string,
+    actorId: string,
+    capability: LearnerMembershipCapability,
+  ) {
     if (tenantId !== this.tenantId) return Promise.resolve(null);
     return Promise.resolve(this.grants.get(`${actorId}:${capability}`) ?? null);
   }

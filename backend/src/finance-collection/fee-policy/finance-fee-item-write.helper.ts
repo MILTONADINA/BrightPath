@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
+import { requireExplicitCurrency } from '../../finance/currency-default';
 import { withNaturalKeyLock } from '../../common/natural-key-lock.helper';
 import type { ActorOrganizationScope } from '../../common/organization-scope.helper';
 import type { PrismaService } from '../../prisma/prisma.service';
@@ -118,6 +119,9 @@ export async function createFeeItemInTx(
   dto: FinanceFeeItemCreateDto,
   digest: string,
 ) {
+  // FR-009: the shape check admits any three capitals; only a supported ISO
+  // 4217 code may become a stored fee unit.
+  requireExplicitCurrency(dto.currency, 'fee item');
   const itemScope = {
     tenantId: actor.tenantId,
     organizationId: dto.organization_id,

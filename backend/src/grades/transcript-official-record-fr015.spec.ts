@@ -78,10 +78,13 @@ function setup(
     issuance?: Row | null;
     requestSchool?: string;
     keyPem?: string | null;
+    extraIssuances?: Row[];
   } = {},
 ) {
-  const issuances: Row[] =
-    opts.issuance === null ? [] : [opts.issuance ?? signedRow()];
+  const issuances: Row[] = [
+    ...(opts.issuance === null ? [] : [opts.issuance ?? signedRow()]),
+    ...(opts.extraIssuances ?? []),
+  ];
   const requests: Row[] = [
     {
       id: REQUEST,
@@ -193,5 +196,49 @@ describe('FR-015 official issuance record binds and re-verifies issuer, bytes, t
       key_found: false,
       signature_valid: false,
     });
+  });
+});
+
+describe('BP-BLUEPRINT-0586-001 FR-015 an official issuance binds issuer, exact bytes, time and mechanism; a seal image supplies no authority', () => {
+  it('BP-BLUEPRINT-0586-001 FR-015 a scanned-seal image stored in place of the signature is reported as an invalid signature although issuer, time and digest are present', async () => {
+    const scanned = signedRow({
+      signature: Buffer.from('\x89PNG scanned seal image').toString('base64'),
+    });
+    const { service } = setup({ issuance: scanned });
+    const record = await service.record(TENANT, caller, ISSUANCE);
+    expect(record).toMatchObject({ issuer_id: ISSUER, issued_at: ISSUED_AT });
+    expect(record.verification).toMatchObject({
+      digest_matches: true,
+      key_found: true,
+      signature_valid: false,
+    });
+  });
+
+  it('BP-BLUEPRINT-0586-001 FR-015 a valid signature over different bytes does not authenticate the stored bytes', async () => {
+    const forged = signedRow({
+      signature: sign(
+        null,
+        Buffer.from('some other document', 'utf8'),
+        privateKey,
+      ).toString('base64'),
+    });
+    const { service } = setup({ issuance: forged });
+    const record = await service.record(TENANT, caller, ISSUANCE);
+    expect(record.verification.signature_valid).toBe(false);
+  });
+
+  it('BP-BLUEPRINT-0586-001 FR-015 the record exposes the binding but never the signed bytes or the raw signature, and names the superseding issuance', async () => {
+    const successor = signedRow({
+      id: '60000000-0000-4000-8000-000000000099',
+      issuance_no: 2,
+      supersedes: ISSUANCE,
+    });
+    const { service } = setup({ extraIssuances: [successor] });
+    const record = await service.record(TENANT, caller, ISSUANCE);
+    expect(record.superseded_by).toBe(successor.id);
+    expect(record).not.toHaveProperty('artifact_bytes');
+    expect(record).not.toHaveProperty('signature');
+    expect(record.verification.algorithm).toBe('ed25519');
+    expect(record.verification.key_version).toBe(1);
   });
 });

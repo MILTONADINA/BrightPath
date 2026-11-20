@@ -770,6 +770,129 @@ describe('BPA-TRANSPORT D3', () => {
     ).rejects.toBeInstanceOf(NotFoundException);
   });
 
+  it('BP-TRANSPORT-VEHICLE-001 FR-013: a vehicle carries capacity and required safety evidence; stale capacity or missing evidence blocks new assignments', async () => {
+    const db = makeDb();
+    const fleet = fleetFor(db);
+    const assignments = new TransportAssignmentsService(db as PrismaService);
+    const assign = (n: number) =>
+      assignments.assignLearnerToTrip(
+        {
+          tenantId: TENANT,
+          tripId: TRIP,
+          studentId: STUDENT,
+          consentRef: 'consent-1',
+          intentId: `00000000-0000-4000-8000-00000000${9100 + n}`,
+        },
+        'u-admin',
+      );
+    db.settings.value = policyOf('insurance', 'inspection');
+
+    // Missing required evidence: blocked with the typed code, nothing stored.
+    sync(db, [evidence('capacity'), evidence('insurance')]);
+    const missing: any = await assign(1).catch((e) => e);
+    expect(missing).toBeInstanceOf(ConflictException);
+    expect(missing.getResponse()).toMatchObject({
+      code: 'TRANSPORT.VEHICLE.RECORDS_INCOMPLETE',
+    });
+    // Stale capacity evidence blocks even when everything else is current.
+    sync(db, [
+      evidence('capacity', past(1)),
+      evidence('insurance'),
+      evidence('inspection'),
+    ]);
+    const stale: any = await assign(2).catch((e) => e);
+    expect(stale).toBeInstanceOf(ConflictException);
+    expect(stale.getResponse()).toMatchObject({
+      code: 'TRANSPORT.VEHICLE.RECORDS_INCOMPLETE',
+    });
+    expect(
+      (await fleet.getVehicleRecords('veh-1', TENANT, 'u-admin')).blockers,
+    ).toContainEqual({
+      code: 'capacity_stale',
+      kind: 'capacity',
+    });
+    expect(db.transport_trip_assignments.create).not.toHaveBeenCalled();
+
+    // Complete, current evidence admits the assignment.
+    sync(db, [
+      evidence('capacity'),
+      evidence('insurance'),
+      evidence('inspection'),
+    ]);
+    await expect(assign(3)).resolves.toMatchObject({ replayed: false });
+
+    // The record carries capacity and evidence under the vehicle's own school.
+    sync(db, []);
+    await fleet.createVehicle(
+      {
+        tenant_id: TENANT,
+        organization_id: ORG,
+        vehicle_registration: 'KDA 003C',
+        vehicle_type: 'bus',
+        capacity: 30,
+        intent_id: INTENT_A,
+        evidence: [
+          {
+            kind: 'capacity',
+            expires_at: future(90).toISOString(),
+            reference: 'plate-30',
+          },
+          {
+            kind: 'insurance',
+            expires_at: future(60).toISOString(),
+            reference: 'policy-1',
+          },
+        ],
+      },
+      'u-admin',
+    );
+    expect(db.transport_vehicles.create.mock.calls[0][0].data).toMatchObject({
+      tenant_id: TENANT,
+      organization_id: ORG,
+      capacity: 30,
+    });
+    expect(db.transport_vehicle_evidence.upsert).toHaveBeenCalledTimes(2);
+    expect(
+      db.transport_vehicle_evidence.upsert.mock.calls[1][0].create,
+    ).toMatchObject({
+      tenant_id: TENANT,
+      organization_id: ORG,
+      kind: 'insurance',
+      reference: 'policy-1',
+    });
+  });
+
+  it('BP-TRANSPORT-VEHICLE-001 FR-014: records status never certifies fitness; it says "records complete" or "records incomplete", never "safe"', async () => {
+    const db = makeDb();
+    const fleet = fleetFor(db);
+    const records = () => fleet.getVehicleRecords('veh-1', TENANT, 'u-admin');
+    db.settings.value = policyOf('insurance');
+    const verdicts = [];
+    sync(db, [evidence('capacity'), evidence('insurance')]);
+    verdicts.push(await records());
+    sync(db, [evidence('capacity')]);
+    verdicts.push(await records());
+    sync(db, [evidence('capacity', past(1)), evidence('insurance', past(2))]);
+    verdicts.push(await records());
+    db.settings.value = { required_evidence_kinds: [] };
+    verdicts.push(await records());
+    expect(verdicts.map((v) => v.label)).toEqual([
+      'records complete',
+      'records incomplete',
+      'records incomplete',
+      expect.stringMatching(/^records (in)?complete$/),
+    ]);
+    expect(verdicts[0].status).toBe('records_complete');
+    expect(verdicts[1].status).toBe('records_incomplete');
+    for (const verdict of verdicts) {
+      expect(Object.values(VEHICLE_RECORDS_LABEL)).toContain(verdict.label);
+      expect(containsAssuranceClaim(verdict.label)).toBe(false);
+      expect(JSON.stringify(verdict)).not.toMatch(
+        /\bsafe\b|\bfit\b|roadworthy/i,
+      );
+    }
+  });
+
   describe('evidence writes carry a durable intent', () => {
     const insurance = (reference: string): UpdateVehicleDto['evidence'] => [
       { kind: 'insurance', expires_at: future(60).toISOString(), reference },

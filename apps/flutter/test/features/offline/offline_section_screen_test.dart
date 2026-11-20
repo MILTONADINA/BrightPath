@@ -15,9 +15,11 @@ import 'package:brightpath/core/offline/native_operation_catalogue.dart';
 import 'package:brightpath/features/offline/presentation/screens/offline_section_entries.dart';
 import 'package:brightpath/features/offline/presentation/screens/offline_section_screen.dart';
 
+import '../../helpers/offline_admission_fixtures.dart';
+
 const _attendance = NativeCatalogueOperation.attendanceCommit;
 
-const _attendanceAndSettlement = NativeOfflineBoundary(
+final _attendanceAndSettlement = NativeOfflineBoundary(
   profileId: 'TEST_NATIVE_ATTENDANCE_SETTLEMENT',
   operations: [
     NativeAdmittedOperation(
@@ -31,6 +33,8 @@ const _attendanceAndSettlement = NativeOfflineBoundary(
       effectfulProvider: true,
     ),
   ],
+  // An offline operation only queues inside an admitted offline envelope.
+  envelopes: [admitAllOfflineEnvelope()],
 );
 
 Widget _screen(

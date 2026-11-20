@@ -3,7 +3,8 @@ import 'package:brightpath/core/offline/native_offline_boundary.dart';
 import 'package:brightpath/core/offline/native_operation_catalogue.dart';
 import 'package:brightpath/offline/offline_envelope_contract.dart';
 
-OfflineEnvelope _admitAllEnvelope() => const OfflineEnvelope(
+/// Test-only offline envelope covering the queue-capable catalogue operations.
+OfflineEnvelope admitAllOfflineEnvelope() => const OfflineEnvelope(
       journeyId: 'TEST_ADMIT_ALL',
       preloadAuthorityOperationId: 'attendance.capture.commit',
       partition: OfflinePartition(
@@ -43,7 +44,7 @@ final admitAllCatalogueBoundary = NativeOfflineBoundary(
         effectfulProvider: false,
       ),
   ],
-  envelopes: [_admitAllEnvelope()],
+  envelopes: [admitAllOfflineEnvelope()],
 );
 
 /// Test-only boundary that admits only [catalogueOperationId] offline.

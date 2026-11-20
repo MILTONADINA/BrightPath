@@ -35,7 +35,7 @@ describe('US-91.6 progress with complete denominators and truthful states', () =
   const query = { organization_id: 'org-1', program_id: 'p1' };
   const rule = tvetRuleFixture();
 
-  it('Scenario: the dashboard stays truthful with unassessed or invalidated evidence', async () => {
+  it('BP-BLUEPRINT-0615-001 US-91.6: Scenario: the dashboard stays truthful with unassessed or invalidated evidence', async () => {
     (loadTvetProgrammeProjection as jest.Mock).mockResolvedValue({
       rows: [
         {
@@ -84,7 +84,7 @@ describe('US-91.6 progress with complete denominators and truthful states', () =
       }),
     );
   });
-  it('an empty programme reports no competencies defined, not 0% or 100%', async () => {
+  it('BP-BLUEPRINT-0615-001 US-91.6: an empty programme reports no competencies defined, not 0% or 100%', async () => {
     (loadTvetProgrammeProjection as jest.Mock).mockResolvedValue({
       rows: [],
       assessorIds: [],
@@ -96,7 +96,7 @@ describe('US-91.6 progress with complete denominators and truthful states', () =
       emptyReason: 'no_competencies_defined',
     });
   });
-  it('per-unit rows are paged at most 100', async () => {
+  it('BP-BLUEPRINT-0615-001 US-91.6: per-unit rows are paged at most 100', async () => {
     const rows = Array.from({ length: 150 }, (_, i) => ({
       unitKey: `u${i}`,
       unitVersionId: `v${i}`,

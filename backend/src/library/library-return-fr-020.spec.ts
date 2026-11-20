@@ -161,4 +161,38 @@ describe('FR-020 library return does not read fine or debt state (BP-LIBRARY-RET
       expect.objectContaining({ id: 'bor-fr020', tenant_id: 'tenant-fr020' }),
     );
   });
+
+  it('BP-LIBRARY-RETURN-001 FR-020 a return never reads fine or debt state, replays the first result for every later submission and keeps the first recorded dispute', async () => {
+    const first = await service.returnBook(
+      'bor-fr020',
+      'tenant-fr020',
+      'librarian-fr020',
+      true,
+    );
+    const again = await service.returnBook(
+      'bor-fr020',
+      'tenant-fr020',
+      'librarian-fr020-b',
+      false,
+    );
+    const third = await service.returnBook(
+      'bor-fr020',
+      'tenant-fr020',
+      'librarian-fr020',
+    );
+
+    expect(again).toEqual(first);
+    expect(third).toEqual(first);
+    expect(first.conditionDisputed).toBe(true);
+    expect(facts).toHaveLength(1);
+    expect(facts[0]).toEqual(
+      expect.objectContaining({
+        condition_disputed: true,
+        recorded_by: 'librarian-fr020',
+      }),
+    );
+    expect(stockReleases).toBe(0);
+    expect(borrowing.due_date).toEqual(new Date('2026-01-01'));
+    expect(fineTouches).toEqual([]);
+  });
 });

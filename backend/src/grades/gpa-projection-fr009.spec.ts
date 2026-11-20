@@ -505,3 +505,37 @@ describe('BP-BLUEPRINT-0583-001 FR-010 no cache is authority and a race is never
     expect(audit.logAwait).not.toHaveBeenCalled();
   });
 });
+
+describe('BP-BLUEPRINT-0583-001 US-90.5 replaying a frozen set and rule gives one content address', () => {
+  const addressOf = async (opts: Opts) => {
+    const { service, tx } = setup(opts);
+    await service.publish(TENANT, USER, STUDENT, dto());
+    return tx.gpa_projections.create.mock.calls[0][0].data
+      .content_address as string;
+  };
+
+  it('BP-BLUEPRINT-0583-001 US-90.5 two fresh computations in any row order share a sha256 address, and a later correction supersedes with lineage while the old address is retained', async () => {
+    const first = await addressOf({});
+    const reordered = await addressOf({ rows: [...ROWS].reverse() });
+    expect(first).toMatch(/^sha256:[0-9a-f]{64}$/);
+    expect(reordered).toBe(first);
+
+    // A correction to c-2 after the snapshot: the recompute supersedes the retained row.
+    const retained = projection({ id: RETAINED, content_address: first });
+    const { service, tx } = setup({
+      latest: retained,
+      rows: [course('c-1', 'A', 3), course('c-2', 'A', 3)],
+    });
+    const next = await service.publish(TENANT, USER, STUDENT, dto());
+    expect(next).toMatchObject({ version_no: 2, supersedes: RETAINED });
+    expect(
+      tx.gpa_projections.create.mock.calls[0][0].data.content_address,
+    ).not.toBe(first);
+    // The retained projection is only read, never updated or deleted.
+    expect(Object.keys(tx.gpa_projections).sort()).toEqual([
+      'create',
+      'findFirst',
+    ]);
+    expect(retained.content_address).toBe(first);
+  });
+});

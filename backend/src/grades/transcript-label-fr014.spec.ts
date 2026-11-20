@@ -306,3 +306,35 @@ describe('BP-BLUEPRINT-0586-001 FR-014 scope and authenticity are independent la
     });
   });
 });
+
+describe('BP-BLUEPRINT-0586-001 US-90.8 every interim/final and official/unofficial combination is labelled independently', () => {
+  it('BP-BLUEPRINT-0586-001 US-90.8 the label of each of the four combinations follows only its own scope and authenticity, with as-of and result lists shown only while interim', () => {
+    const issuance = { issuance_id: 'iss-9', key_id: 'key-9' };
+    const combos: Array<['interim' | 'final', 'official' | 'unofficial']> = [
+      ['interim', 'unofficial'],
+      ['interim', 'official'],
+      ['final', 'unofficial'],
+      ['final', 'official'],
+    ];
+    const labels = combos.map(([scope, authenticity]) =>
+      labelTranscript({
+        scope,
+        authenticity,
+        as_of: scope === 'interim' ? '2026-11-10T00:00:00.000Z' : null,
+        completeness_rule_satisfied: scope === 'final',
+        results: scope === 'final' ? [] : RESULTS,
+        ...(authenticity === 'official' ? { issuance } : {}),
+      }),
+    );
+    expect(labels.map((l) => [l.scope, l.authenticity])).toEqual(combos);
+    // No completeness state implies authenticity: final+unofficial has no issuance.
+    expect(labels[2].issuance_reference).toBeNull();
+    // No seal implies all results are final: interim+official still lists open results.
+    expect(labels[1].issuance_reference).toEqual(issuance);
+    expect(labels[1].pending_results).toEqual(['PHY102']);
+    expect(labels[1].appealed_results).toEqual(['CHM103']);
+    expect(labels[1].omitted_results).toEqual(['BIO104']);
+    expect(labels[1].as_of).toBe('2026-11-10T00:00:00.000Z');
+    expect(labels[3]).toMatchObject({ pending_results: [], as_of: null });
+  });
+});

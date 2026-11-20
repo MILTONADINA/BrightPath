@@ -198,8 +198,12 @@ describe('FR-018 loss and damage are explicit, reviewed, append-only facts', () 
         'library_fine_obligations',
         'library_fines',
       ],
-      [join('library', 'library-loss-correction.helper.ts')]: ['library_loss_facts'],
-      [join('library', 'library-loss-review.helper.ts')]: ['library_loss_facts'],
+      [join('library', 'library-loss-correction.helper.ts')]: [
+        'library_loss_facts',
+      ],
+      [join('library', 'library-loss-review.helper.ts')]: [
+        'library_loss_facts',
+      ],
       [join('library', 'library-loss.helper.ts')]: ['library_loss_facts'],
     });
   });
@@ -213,12 +217,19 @@ describe('FR-018 loss and damage are explicit, reviewed, append-only facts', () 
         rel.startsWith(join('queues', '')) ||
         rel.startsWith(join('cli', '')) ||
         /cron/i.test(rel);
-      return isJob && /library_(loss_facts|fines|fine_obligations|copies)|LibraryLosses|LibraryFine/.test(text);
+      return (
+        isJob &&
+        /library_(loss_facts|fines|fine_obligations|copies)|LibraryLosses|LibraryFine/.test(
+          text,
+        )
+      );
     });
     expect(scheduled).toEqual([]);
     const library = sourceFiles(join(SRC, 'library'));
     expect(
-      library.filter((file) => /@(Cron|Interval|Timeout)\(/.test(readFileSync(file, 'utf8'))),
+      library.filter((file) =>
+        /@(Cron|Interval|Timeout)\(/.test(readFileSync(file, 'utf8')),
+      ),
     ).toEqual([]);
   });
 
@@ -244,7 +255,10 @@ describe('FR-018 loss and damage are explicit, reviewed, append-only facts', () 
   it('FR-018 an overdue, unreturned loan leaves the copy in circulation with no fact or custody row', () => {
     expect(fake.loans[0]).toMatchObject({ returned_date: null });
     expect((fake.loans[0].due_date as Date).getTime()).toBeLessThan(Date.now());
-    expect(fake.copies[0]).toMatchObject({ status: 'available', custody_version: 3 });
+    expect(fake.copies[0]).toMatchObject({
+      status: 'available',
+      custody_version: 3,
+    });
     expect(fake.facts.rows).toHaveLength(0);
     expect(fake.custody).toHaveLength(0);
   });
@@ -274,7 +288,12 @@ describe('FR-018 loss and damage are explicit, reviewed, append-only facts', () 
       TENANT,
       REVIEWER,
     );
-    expect(review).toMatchObject({ version: 2, event: 'reviewed', decision: 'confirmed', recorded_by: REVIEWER });
+    expect(review).toMatchObject({
+      version: 2,
+      event: 'reviewed',
+      decision: 'confirmed',
+      recorded_by: REVIEWER,
+    });
   });
 
   it('FR-018 a correction appends a superseding version and keeps every earlier fact and custody row', async () => {
@@ -294,11 +313,70 @@ describe('FR-018 loss and damage are explicit, reviewed, append-only facts', () 
       REVIEWER,
     );
 
-    expect(correction).toMatchObject({ version: 2, event: 'corrected', supersedes_version: 1, kind: 'damaged' });
+    expect(correction).toMatchObject({
+      version: 2,
+      event: 'corrected',
+      supersedes_version: 1,
+      kind: 'damaged',
+    });
     expect(fake.facts.rows.map((r) => r.version)).toEqual([1, 2]);
     expect(fake.facts.rows[0]).toEqual(recorded);
     expect(fake.custody.slice(0, custodyBefore.length)).toEqual(custodyBefore);
     expect(fake.custody.length).toBe(custodyBefore.length + 1);
     expect(fake.db.library_loss_facts.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('BP-LIBRARY-LOSS-001 FR-018 an overdue loan creates no loss, an explicit record is reviewed only by a distinct reviewer, and a later correction appends a version while the earlier facts and custody stay', async () => {
+    expect(fake.facts.rows).toHaveLength(0);
+    expect(fake.loans[0]).toMatchObject({ returned_date: null });
+
+    const fact = await service.record(recordDto(), TENANT, LIBRARIAN);
+    expect(fake.facts.rows).toHaveLength(1);
+    expect(fake.facts.rows[0]).toMatchObject({
+      version: 1,
+      recorded_by: LIBRARIAN,
+    });
+    // The overdue loan is untouched by the loss record: no culpability is attached to it.
+    expect(fake.loans[0]).toMatchObject({ returned_date: null });
+
+    await expect(
+      service.review(
+        fact.loss_id as string,
+        { decision: 'confirmed', intent_id: REVIEW_A_INTENT } as ReviewLossDto,
+        TENANT,
+        LIBRARIAN,
+      ),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(fake.facts.rows).toHaveLength(1);
+
+    await service.review(
+      fact.loss_id as string,
+      { decision: 'confirmed', intent_id: REVIEW_B_INTENT } as ReviewLossDto,
+      TENANT,
+      REVIEWER,
+    );
+    const beforeCorrection = fake.facts.rows.map((row) => ({ ...row }));
+    const custodyBefore = fake.custody.map((row) => ({ ...row }));
+
+    const correction = await service.correct(
+      fact.loss_id as string,
+      {
+        base_version: 2,
+        kind: 'damaged',
+        reason: 'Recovered with water damage',
+        intent_id: CORRECT_A_INTENT,
+      } as CorrectLossDto,
+      TENANT,
+      REVIEWER,
+    );
+
+    expect(correction).toMatchObject({ event: 'corrected', kind: 'damaged' });
+    expect(fake.facts.rows.slice(0, beforeCorrection.length)).toEqual(
+      beforeCorrection,
+    );
+    expect(fake.facts.rows.length).toBe(beforeCorrection.length + 1);
+    expect(fake.custody.slice(0, custodyBefore.length)).toEqual(custodyBefore);
+    expect(fake.db.library_loss_facts.updateMany).not.toHaveBeenCalled();
+    expect('library_fines' in fake.db).toBe(false);
   });
 });

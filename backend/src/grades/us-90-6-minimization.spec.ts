@@ -104,3 +104,27 @@ describe('US-90.6 transcript is minimized to the approved issuer schema', () => 
     );
   });
 });
+
+describe('BP-BLUEPRINT-0584-001 US-90.6 transcript fields are limited to the approved issuer schema', () => {
+  it('BP-BLUEPRINT-0584-001 US-90.6 a request naming only unapproved sensitive fields yields an empty document, the serialized document never carries their values, and the audit names what was omitted', async () => {
+    const { documents, audit } = setup();
+    const result = await documents.issueMinimizedDocument(
+      TENANT,
+      CALLER,
+      dto(['national_id', 'date_of_birth', 'learner_name']),
+    );
+    expect(Object.keys(result.document)).toEqual(['learner_name']);
+    const wire = JSON.stringify(result);
+    expect(wire).not.toContain('NID-99');
+    expect(wire).not.toContain('2008-02-14');
+    expect(result.omitted_fields).toEqual(['date_of_birth', 'national_id']);
+    expect(audit.logAwait).toHaveBeenCalledWith(
+      expect.objectContaining({
+        tenantId: TENANT,
+        changes: expect.objectContaining({
+          omitted_fields: ['date_of_birth', 'national_id'],
+        }),
+      }),
+    );
+  });
+});

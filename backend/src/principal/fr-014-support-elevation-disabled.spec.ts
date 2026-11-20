@@ -37,24 +37,24 @@ function tsSources(dir: string, found: string[] = []): string[] {
 }
 
 describe('FR-014 exceptional support access is disabled and has no product operation (LB-06-F09)', () => {
-  it('FR-014: the row is compiled disabled', () => {
+  it('BP-SUPPORT-EXCEPTIONAL-ACCESS-001 FR-014: the row is compiled disabled', () => {
     expect(SUPPORT_ELEVATION_ENABLED).toBe(false);
   });
 
-  it('FR-014: even a complete, approved, unexpired elevation is denied while the row is disabled', () => {
+  it('BP-SUPPORT-EXCEPTIONAL-ACCESS-001 FR-014: even a complete, approved, unexpired elevation is denied while the row is disabled', () => {
     expect(evaluateSupportElevation(ATTEMPT, COMPLETE_ELEVATION, NOW)).toEqual({
       allowed: false,
       reason: 'ROW_DISABLED',
     });
   });
 
-  it('FR-014: support.access.elevate is catalogued DISABLED and granted to nobody', () => {
+  it('BP-SUPPORT-EXCEPTIONAL-ACCESS-001 FR-014: support.access.elevate is catalogued DISABLED and granted to nobody', () => {
     const cap = TENANT_ISOLATION_CAPABILITIES.SUPPORT_ACCESS_ELEVATE;
     expect(TENANT_ISOLATION_CAPABILITY_STATE[cap]).toBe('DISABLED');
     expect(grantedTenantIsolationCapabilities()).not.toContain(cap);
   });
 
-  it('FR-014: the operation catalogue has no support elevation or exceptional-access route', () => {
+  it('BP-SUPPORT-EXCEPTIONAL-ACCESS-001 FR-014: the operation catalogue has no support elevation or exceptional-access route', () => {
     const catalogue = JSON.parse(
       readFileSync(
         resolve(__dirname, '..', '..', 'operation-catalogue.json'),
@@ -111,7 +111,7 @@ describe('FR-014 exceptional support access is disabled and has no product opera
     ).toEqual([]);
   });
 
-  it('FR-014: the only elevation route is the closed self step-up (feature 05 SC-006), not support access', () => {
+  it('BP-SUPPORT-EXCEPTIONAL-ACCESS-001 FR-014: the only elevation route is the closed self step-up (feature 05 SC-006), not support access', () => {
     // Password+TOTP step-up elevates the caller's own current session for one
     // purpose; it grants no cross-principal or exceptional support access
     // (O-05-2). Any other elevation-shaped route must be reviewed here.

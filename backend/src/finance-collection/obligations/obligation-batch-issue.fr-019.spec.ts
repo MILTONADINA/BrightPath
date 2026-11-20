@@ -6,7 +6,10 @@ import {
   loadPublishedVersion,
   type PublishedVersion,
 } from './finance-obligation-capture.helper';
-import { decideBatchItem, type IssueContext } from './finance-obligation-issue.helper';
+import {
+  decideBatchItem,
+  type IssueContext,
+} from './finance-obligation-issue.helper';
 import { decidePayer } from './finance-obligation-payer.helper';
 
 /**
@@ -34,8 +37,18 @@ const version: PublishedVersion = {
   dueRule: 'days_after_issue',
   dueOffset: 30,
   lines: [
-    { fee_structure_id: 'fee-a', fee_item_id: null, name: 'Tuition', amount: '1500.00' },
-    { fee_structure_id: 'fee-b', fee_item_id: null, name: 'Meals', amount: '300.50' },
+    {
+      fee_structure_id: 'fee-a',
+      fee_item_id: null,
+      name: 'Tuition',
+      amount: '1500.00',
+    },
+    {
+      fee_structure_id: 'fee-b',
+      fee_item_id: null,
+      name: 'Meals',
+      amount: '300.50',
+    },
   ],
 };
 
@@ -59,7 +72,9 @@ function ctx(overrides: Partial<IssueContext['batch']> = {}): IssueContext {
 
 const intent = itemIntentId(BATCH, STUDENT);
 
-function harness(opts: { outcome?: string; enrolled?: boolean; existing?: boolean } = {}) {
+function harness(
+  opts: { outcome?: string; enrolled?: boolean; existing?: boolean } = {},
+) {
   return {
     $queryRaw: jest.fn().mockResolvedValue([{ locked: true }]),
     finance_obligation_batch_items: {
@@ -79,7 +94,9 @@ function harness(opts: { outcome?: string; enrolled?: boolean; existing?: boolea
         .mockResolvedValue(opts.enrolled === false ? null : { id: 'enr-1' }),
     },
     invoices: {
-      findFirst: jest.fn().mockResolvedValue(opts.existing ? { id: 'inv-old' } : null),
+      findFirst: jest
+        .fn()
+        .mockResolvedValue(opts.existing ? { id: 'inv-old' } : null),
       create: jest.fn().mockResolvedValue({ id: intent }),
     },
     audit_logs: { create: jest.fn().mockResolvedValue({}) },
@@ -103,15 +120,21 @@ describe('FR-019 obligation issue per item', () => {
     };
     await expect(
       loadPublishedVersion(tx as never, TENANT, scope, VERSION),
-    ).rejects.toMatchObject({ code: ErrorCode.FINANCE_FEE_VERSION_UNPUBLISHED });
+    ).rejects.toMatchObject({
+      code: ErrorCode.FINANCE_FEE_VERSION_UNPUBLISHED,
+    });
   });
 
   it('answers a version of another school with the uniform not-found', async () => {
-    const tx = { fee_policy_versions: { findFirst: jest.fn().mockResolvedValue(null) } };
+    const tx = {
+      fee_policy_versions: { findFirst: jest.fn().mockResolvedValue(null) },
+    };
     await expect(
       loadPublishedVersion(tx as never, TENANT, scope, VERSION),
     ).rejects.toBeInstanceOf(NotFoundException);
-    expect(tx.fee_policy_versions.findFirst.mock.calls[0][0].where).toMatchObject({
+    expect(
+      tx.fee_policy_versions.findFirst.mock.calls[0][0].where,
+    ).toMatchObject({
       tenant_id: TENANT,
       organization_id: { in: [SCHOOL] },
     });
@@ -119,7 +142,9 @@ describe('FR-019 obligation issue per item', () => {
 
   it('issues exactly one pending invoice keyed by the item intent, bound to the version', async () => {
     const tx = harness();
-    await expect(decideBatchItem(tx as never, ctx(), 'item-1')).resolves.toBe('issued');
+    await expect(decideBatchItem(tx as never, ctx(), 'item-1')).resolves.toBe(
+      'issued',
+    );
     const data = tx.invoices.create.mock.calls[0][0].data;
     expect(data).toMatchObject({
       id: intent,
@@ -134,11 +159,16 @@ describe('FR-019 obligation issue per item', () => {
     expect(tx.finance_obligation_batch_items.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({ outcome: 'pending' }),
-        data: expect.objectContaining({ outcome: 'issued', invoice_id: intent }),
+        data: expect.objectContaining({
+          outcome: 'issued',
+          invoice_id: intent,
+        }),
       }),
     );
     expect(tx.audit_logs.create).toHaveBeenCalledWith({
-      data: expect.objectContaining({ action: 'finance.obligation.item.issued' }),
+      data: expect.objectContaining({
+        action: 'finance.obligation.item.issued',
+      }),
     });
   });
 
@@ -154,16 +184,24 @@ describe('FR-019 obligation issue per item', () => {
     ['missing_currency', ctx({ currency: null }), {}],
     ['stale_enrollment', ctx(), { enrolled: false }],
     ['existing_obligation', ctx(), { existing: true }],
-  ])('refuses %s visibly and creates no invoice', async (reason, context, opts) => {
-    const tx = harness(opts);
-    await expect(decideBatchItem(tx as never, context, 'item-1')).resolves.toBe('refused');
-    expect(tx.invoices.create).not.toHaveBeenCalled();
-    expect(tx.finance_obligation_batch_items.updateMany).toHaveBeenCalledWith(
-      expect.objectContaining({
-        data: expect.objectContaining({ outcome: 'refused', refusal_reason: reason }),
-      }),
-    );
-  });
+  ])(
+    'refuses %s visibly and creates no invoice',
+    async (reason, context, opts) => {
+      const tx = harness(opts);
+      await expect(
+        decideBatchItem(tx as never, context, 'item-1'),
+      ).resolves.toBe('refused');
+      expect(tx.invoices.create).not.toHaveBeenCalled();
+      expect(tx.finance_obligation_batch_items.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            outcome: 'refused',
+            refusal_reason: reason,
+          }),
+        }),
+      );
+    },
+  );
 
   it('decides payer linkage without choosing a first relationship', () => {
     const linkages = new Map([
@@ -173,12 +211,17 @@ describe('FR-019 obligation issue per item', () => {
     ]);
     expect(decidePayer(linkages, 'a').refusal).toBe('duplicate_payer_linkage');
     expect(decidePayer(linkages, 'b').refusal).toBe('no_payer_linkage');
-    expect(decidePayer(linkages, 'c')).toEqual({ payerRef: 'p3', refusal: null });
+    expect(decidePayer(linkages, 'c')).toEqual({
+      payerRef: 'p3',
+      refusal: null,
+    });
     expect(decidePayer(null, 'a')).toEqual({ payerRef: null, refusal: null });
   });
 
   it('computes the due date from the frozen rule without clamping a month', () => {
-    expect(computeDueDate('2026-11-12', 'days_after_issue', 30)).toBe('2026-12-12');
+    expect(computeDueDate('2026-11-12', 'days_after_issue', 30)).toBe(
+      '2026-12-12',
+    );
     expect(computeDueDate('2026-11-12', 'day_of_month', 5)).toBe('2026-12-05');
     expect(computeDueDate('2027-02-01', 'day_of_month', 30)).toBe('2027-03-30');
     expect(() => computeDueDate('2026-11-12', null, null)).toThrow();
@@ -187,6 +230,53 @@ describe('FR-019 obligation issue per item', () => {
   it('derives one stable item intent id per batch and learner', () => {
     expect(itemIntentId(BATCH, STUDENT)).toBe(intent);
     expect(itemIntentId(BATCH, 'other')).not.toBe(intent);
-    expect(intent).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+    expect(intent).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
+    );
+  });
+});
+
+describe('BP-INVOICE-ISSUE-001 US-19.3 issue a learner and payer obligation cohort exactly once', () => {
+  it('BP-INVOICE-ISSUE-001 US-19.3 a worker killed after one commit and re-run decides the item once: one pending zero-paid obligation keyed by the item intent, and a changed enrolment afterwards refuses instead of issuing again', async () => {
+    const tx = harness();
+    let outcome = 'pending';
+    tx.finance_obligation_batch_items.findFirst.mockImplementation(() =>
+      Promise.resolve({
+        id: 'item-1',
+        item_intent_id: intent,
+        student_id: STUDENT,
+        enrollment_id: 'enr-1',
+        outcome,
+      }),
+    );
+    tx.finance_obligation_batch_items.updateMany.mockImplementation(
+      ({ data }: { data: { outcome: string } }) => {
+        outcome = data.outcome;
+        return Promise.resolve({ count: 1 });
+      },
+    );
+    await expect(decideBatchItem(tx as never, ctx(), 'item-1')).resolves.toBe(
+      'issued',
+    );
+    // The acknowledgement was lost; the batch is resumed and the same item re-decided.
+    await expect(decideBatchItem(tx as never, ctx(), 'item-1')).resolves.toBe(
+      'already_decided',
+    );
+    // Even if the learner's enrolment changed meanwhile, the decided item is not re-decided.
+    tx.student_enrollments.findFirst.mockResolvedValue(null);
+    await expect(decideBatchItem(tx as never, ctx(), 'item-1')).resolves.toBe(
+      'already_decided',
+    );
+    expect(tx.invoices.create).toHaveBeenCalledTimes(1);
+    const data = tx.invoices.create.mock.calls[0][0].data;
+    expect(data).toMatchObject({
+      id: intent,
+      status: 'pending',
+      tenant_id: TENANT,
+      organization_id: SCHOOL,
+    });
+    expect(data.amount_paid.toFixed(2)).toBe('0.00');
+    expect(data.total_amount.toFixed(2)).toBe('1800.50');
+    expect(tx.audit_logs.create).toHaveBeenCalledTimes(1);
   });
 });

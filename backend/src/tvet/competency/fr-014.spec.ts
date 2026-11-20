@@ -24,7 +24,7 @@ describe('FR-014 immutable same-leaf draft unit versions under a selected rule',
     ruleOrganizationId: 'org-1',
     latest: null,
   };
-  it('creates version 1 and supersedes it with version 2', () => {
+  it('BP-TERTIARY-COMPETENCY-UNIT-VERSION-001 FR-014: creates version 1 and supersedes it with version 2', () => {
     expect(planTvetUnitVersion(draft, ctx)).toEqual({
       versionNo: 1,
       supersedes: null,
@@ -36,11 +36,11 @@ describe('FR-014 immutable same-leaf draft unit versions under a selected rule',
       ),
     ).toEqual({ versionNo: 2, supersedes: 'v1' });
   });
-  it('earlier versions read as superseded; nothing is edited in place', () => {
+  it('BP-TERTIARY-COMPETENCY-UNIT-VERSION-001 FR-014: earlier versions read as superseded; nothing is edited in place', () => {
     expect(tvetUnitVersionState(1, 2)).toBe('superseded');
     expect(tvetUnitVersionState(2, 2)).toBe('draft');
   });
-  it('a unit definition carries no learner assessment or award fields', () => {
+  it('BP-TERTIARY-COMPETENCY-UNIT-VERSION-001 FR-014: a unit definition carries no learner assessment or award fields', () => {
     expect(Object.keys(draft)).not.toEqual(
       expect.arrayContaining(['overall_result', 'award']),
     );

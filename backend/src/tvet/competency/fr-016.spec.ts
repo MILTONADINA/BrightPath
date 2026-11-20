@@ -36,19 +36,19 @@ describe('FR-016 provenance, school, compatibility, stale base, concurrency, rep
     ruleOrganizationId: 'org-1',
     latest: null as { id: string; versionNo: number } | null,
   };
-  it('missing provenance is refused', () => {
+  it('BP-TERTIARY-COMPETENCY-UNIT-VERSION-001 FR-016: missing provenance is refused', () => {
     expect(
       code(() => planTvetUnitVersion({ ...draft, provenance: null }, ctx)),
     ).toBe('COMPETENCY.UNIT_PROVENANCE_MISSING');
   });
-  it('a rule from another leaf school is a wrong-school reference', () => {
+  it('BP-TERTIARY-COMPETENCY-UNIT-VERSION-001 FR-016: a rule from another leaf school is a wrong-school reference', () => {
     expect(
       code(() =>
         planTvetUnitVersion(draft, { ...ctx, ruleOrganizationId: 'org-2' }),
       ),
     ).toBe('COMPETENCY.UNIT_WRONG_SCHOOL_REFERENCE');
   });
-  it('components or evidence the rule does not allow are incompatible', () => {
+  it('BP-TERTIARY-COMPETENCY-UNIT-VERSION-001 FR-016: components or evidence the rule does not allow are incompatible', () => {
     expect(
       code(() =>
         planTvetUnitVersion({ ...draft, components: ['practical'] }, ctx),
@@ -68,7 +68,7 @@ describe('FR-016 provenance, school, compatibility, stale base, concurrency, rep
       ),
     ).toBe('COMPETENCY.UNIT_INCOMPATIBLE');
   });
-  it('a stale base or a concurrent supersession is a stale-base conflict', () => {
+  it('BP-TERTIARY-COMPETENCY-UNIT-VERSION-001 FR-016: a stale base or a concurrent supersession is a stale-base conflict', () => {
     const latest = { id: 'v2', versionNo: 2 };
     expect(
       code(() =>
@@ -84,7 +84,7 @@ describe('FR-016 provenance, school, compatibility, stale base, concurrency, rep
       ),
     ).toBe('COMPETENCY.UNIT_VERSION_STALE_BASE');
   });
-  it('replay with the same intent preserves exactly one version', () => {
+  it('BP-TERTIARY-COMPETENCY-UNIT-VERSION-001 FR-016: replay with the same intent preserves exactly one version', () => {
     const digest = tvetCompetencyRequestDigest(
       'unit_version.create',
       { unit_key: 'U1' },
@@ -101,7 +101,7 @@ describe('FR-016 provenance, school, compatibility, stale base, concurrency, rep
       'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST',
     );
   });
-  it('no hours or vocabulary is inserted when the draft declares none', () => {
+  it('BP-TERTIARY-COMPETENCY-UNIT-VERSION-001 FR-016: no hours or vocabulary is inserted when the draft declares none', () => {
     const plan = planTvetUnitVersion(draft, ctx);
     expect(plan).toEqual({ versionNo: 1, supersedes: null });
   });

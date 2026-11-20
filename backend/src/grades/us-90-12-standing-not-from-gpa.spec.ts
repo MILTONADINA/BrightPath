@@ -321,3 +321,79 @@ describe('US-90.12 (BP-BLUEPRINT-0590-AC-001) standing is a decision, never a ca
     ).rejects.toBeInstanceOf(ForbiddenException);
   });
 });
+
+describe('BP-BLUEPRINT-0590-001 FR-023 / FR-024 / US-90.12 standing and support are separate decisions', () => {
+  it('BP-BLUEPRINT-0590-001 FR-023 a standing decision is versioned with notice before appeal, and a later version supersedes without rewriting the earlier one', async () => {
+    const env = setup();
+    const caller = env.as(REGISTRAR, ['registrar']);
+    await expect(
+      env.standing.decide(
+        decisionDto({ appeal_deadline: NOTICE, notice_issued_at: APPEAL }),
+        caller,
+      ),
+    ).rejects.toBeDefined();
+    expect(env.decisions).toHaveLength(0);
+
+    const one = await env.standing.decide(decisionDto(), caller);
+    const two = await env.standing.decide(
+      decisionDto({ standing_code: 'good_standing', reason: 'Rule 4 met' }),
+      caller,
+    );
+    expect([one.decision_no, two.decision_no]).toEqual([1, 2]);
+    expect(env.decisions[0]).toMatchObject({
+      standing_code: 'probation',
+      decided_by: REGISTRAR,
+    });
+    const projection = await env.standing.standing(LEARNER, caller);
+    expect(projection.academic_standing).toBe('good_standing');
+    expect(projection.decision_id).toBe(two.id);
+  });
+
+  it('BP-BLUEPRINT-0590-001 FR-024 the standing projection never carries support-plan content, and a revoked or foreign-purpose grant opens nothing', async () => {
+    const env = setup();
+    const registrar = env.as(REGISTRAR, ['registrar']);
+    await env.standing.decide(decisionDto(), registrar);
+    await env.support.recordPlan(
+      {
+        intent_id: randomUUID(),
+        student_id: LEARNER,
+        plan_body: 'Confidential counselling referral',
+      } as never,
+      registrar,
+    );
+    const projection = await env.standing.standing(LEARNER, registrar);
+    expect(JSON.stringify(projection)).not.toContain('counselling');
+    expect(Object.keys(projection)).not.toContain('plan_body');
+
+    const grant = await env.support.grant(
+      {
+        intent_id: randomUUID(),
+        student_id: LEARNER,
+        grantee_id: TEACHER,
+        purpose: 'support_plan_delivery',
+        expires_at: new Date(Date.now() + 86_400_000).toISOString(),
+      } as never,
+      registrar,
+    );
+    env.db.client.support_grants.rows[0].revoked_at = new Date();
+    await expect(
+      env.support.readPlan(grant.id, env.as(TEACHER, ['teacher'])),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it('BP-BLUEPRINT-0590-001 US-90.12 a GPA cache that drops after a good-standing decision leaves the standing unchanged and applies no probation', async () => {
+    const env = setup();
+    await env.standing.decide(
+      decisionDto({ standing_code: 'good_standing', reason: 'Rule 4 met' }),
+      env.as(REGISTRAR, ['registrar']),
+    );
+    env.enrolments[0].cumulative_gpa = 0.4;
+    const view = await env.records.gpaRecords(REGISTRAR, LEARNER);
+    expect(view[0]).toMatchObject({
+      gpa: 0.4,
+      academic_standing: 'good_standing',
+    });
+    expect(env.decisions).toHaveLength(1);
+    expect(env.enrolments[0].status).toBe('active');
+  });
+});

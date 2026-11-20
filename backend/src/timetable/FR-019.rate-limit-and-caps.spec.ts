@@ -1,3 +1,5 @@
+import { readFileSync } from 'fs';
+import { join } from 'path';
 import { HttpException } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
 import { validateSync } from 'class-validator';
@@ -89,9 +91,9 @@ describe('FR-019 publish, withdraw and exception recording are throttled on the 
           'THROTTLER:TTLmedium',
         ]),
       );
-      expect(
-        Reflect.getMetadata('THROTTLER:LIMITmedium', handler),
-      ).toBeGreaterThan(0);
+      expect(Reflect.getMetadata('THROTTLER:LIMITmedium', handler)).toBe(
+        TIMETABLE_MUTATION_THROTTLE.medium.limit,
+      );
     },
   );
 
@@ -100,6 +102,21 @@ describe('FR-019 publish, withdraw and exception recording are throttled on the 
     expect(Number.isFinite(TIMETABLE_MUTATION_THROTTLE.medium.ttl)).toBe(true);
     expect(TIMETABLE_MUTATION_THROTTLE.medium.ttl).toBeGreaterThan(0);
   });
+});
+
+describe('FR-019 the medium tier is metered per authenticated principal through the shared Postgres storage', () => {
+  const read = (f: string) => readFileSync(join(__dirname, '..', f), 'utf8');
+
+  it('FR-019 app.module wires PostgresThrottlerStorage with a medium tier whose window equals the handler override, under the principal-keyed AppThrottlerGuard', () => {
+    const app = read('app.module.ts');
+    expect(app).toContain('storage: new PostgresThrottlerStorage(prisma)');
+    expect(app).toContain("name: 'medium'");
+    expect(app).toContain(`ttl: ${TIMETABLE_MUTATION_THROTTLE.medium.ttl}`);
+    expect(app).toContain('provide: APP_GUARD, useClass: AppThrottlerGuard');
+    const guard = read('common/guards/app-throttler.guard.ts');
+    expect(guard).toContain('resolveAuthenticatedUserId(req)');
+  });
+  // Gap: the tracker keys on the verified principal only; a tenant component is not asserted.
 });
 
 describe('FR-019 slot caps: 500 per entries request, 2,000 per version', () => {
@@ -148,5 +165,37 @@ describe('FR-019 slot caps: 500 per entries request, 2,000 per version', () => {
 
   it('FR-019 a replace counts only the new slots, not the slots it replaces', () => {
     expect(assertSlotLimits(POLICY, 1999, entries(500, 'replace'))).toBe(500);
+  });
+});
+
+describe('BP-TIMETABLE-PUBLISH-001 FR-019 throttling and slot bounds', () => {
+  it('BP-TIMETABLE-PUBLISH-001 FR-019: publish, withdraw and exception handlers carry the medium tier and a draft is bounded at 500 slots per request and 2,000 per version', () => {
+    for (const handler of [
+      TimetableVersionPublishController.prototype.publish,
+      TimetableVersionWithdrawController.prototype.withdraw,
+      TimetableVersionExceptionController.prototype.record,
+    ]) {
+      expect(Reflect.getMetadata('THROTTLER:LIMITmedium', handler)).toBe(
+        TIMETABLE_MUTATION_THROTTLE.medium.limit,
+      );
+      expect(Reflect.getMetadata('THROTTLER:TTLmedium', handler)).toBe(
+        TIMETABLE_MUTATION_THROTTLE.medium.ttl,
+      );
+    }
+    expect(TIMETABLE_MAX_SLOTS_PER_REQUEST).toBe(500);
+    expect(TIMETABLE_MAX_SLOTS_PER_VERSION).toBe(2000);
+    expect(failedProps(entries(500))).toEqual([]);
+    expect(failedProps(entries(501))).toContain('slots');
+    expect(failedProps(policyDto(2001, 500))).toContain(
+      'max_slots_per_version',
+    );
+    expect(failedProps(policyDto(2000, 501))).toContain(
+      'max_slots_per_request',
+    );
+    expect(
+      slotLimitCode(() =>
+        assertSlotLimits(POLICY, 1501, entries(500, 'append')),
+      )?.code,
+    ).toBe(ErrorCode.TIMETABLE_SLOT_LIMIT);
   });
 });

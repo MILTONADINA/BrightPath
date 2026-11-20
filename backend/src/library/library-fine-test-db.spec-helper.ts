@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/require-await -- test-only async fake of Prisma delegates */
 import { Prisma } from '@prisma/client';
 import { randomUUID } from 'crypto';
 
@@ -173,6 +174,7 @@ export function buildFineDb() {
     decision_reason: null,
   });
   const obligations = makeTable([], [['fine_id']]);
+  const corrections = makeTable([], [['appeal_id']]);
   const policyTable = makeTable(policies, [
     ['tenant_id', 'organization_id', 'version'],
   ]);
@@ -189,6 +191,7 @@ export function buildFineDb() {
     library_fines: fines,
     library_fine_appeals: appeals,
     library_fine_obligations: obligations,
+    library_fine_obligation_corrections: corrections,
     library_intents: makeTable([], [['tenant_id', 'intent_id']]),
     audit_logs: makeTable([]),
     $queryRaw: spy(async () => [{ id: 'locked' }]),
@@ -203,6 +206,7 @@ export function buildFineDb() {
     fines: fines.rows,
     appeals: appeals.rows,
     obligations: obligations.rows,
+    corrections: corrections.rows,
     lossFacts,
   };
 }

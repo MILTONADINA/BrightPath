@@ -448,4 +448,68 @@ describe('US-23.3 digital licences grant seats only on active capacity (BP-LIBRA
       ).map((e) => e.property),
     ).toEqual(['title_id']);
   });
+
+  it('BP-LIBRARY-LICENCE-REGISTER-001 FR-016 a licence records its exact entitlement, limit and expiry instant, a change moves the version, and a licence changed to expired denies a new seat while a held seat is still returned', async () => {
+    const created = (await licences.registerLicence(
+      {
+        intent_id: 'intent-fr016-register-1',
+        entitlement_ref: 'ENT-FR016-2027',
+        concurrency_limit: 3,
+        expires_at: '2027-06-30T23:59:59Z',
+        organization_id: 'org-s1',
+      } as RegisterLibraryLicenceDto & { organization_id: string },
+      'tenant-us233',
+      'librarian-us233',
+    )) as unknown as Record<string, unknown>;
+    expect(created.entitlement_ref).toBe('ENT-FR016-2027');
+    expect(created.concurrency_limit).toBe(3);
+    expect(new Date(created.expires_at as Date).toISOString()).toBe(
+      '2027-06-30T23:59:59.000Z',
+    );
+    expect(created.tenant_id).toBe('tenant-us233');
+    expect(created.organization_id).toBe('org-s1');
+
+    await seatsService.grantSeat(
+      'lic-us233',
+      'user-a',
+      'tenant-us233',
+      'librarian-us233',
+      'intent-fr016-seat-1',
+    );
+    await licences.changeLicence(
+      'lic-us233',
+      'tenant-us233',
+      'librarian-us233',
+      {
+        intent_id: 'intent-fr016-change-1',
+        expected_version: 1,
+        expires_at: '2020-01-01T00:00:00Z',
+      } as ChangeLibraryLicenceDto,
+    );
+    expect(licenceRow.version).toBe(2);
+    expect(new Date(licenceRow.expires_at as Date).toISOString()).toBe(
+      '2020-01-01T00:00:00.000Z',
+    );
+    expect(licenceRow.entitlement_ref).toBe('ENT-READ-2027');
+
+    await expect(
+      seatsService.grantSeat(
+        'lic-us233',
+        'user-b',
+        'tenant-us233',
+        'librarian-us233',
+        'intent-fr016-seat-2',
+      ),
+    ).rejects.toThrow('Licence is not active');
+    expect(seatRows.map((s) => s.holder_id)).toEqual(['user-a']);
+
+    await seatsService.releaseSeat(
+      'seat-1',
+      'tenant-us233',
+      'librarian-us233',
+      'intent-fr016-release-1',
+    );
+    expect(seatRows[0].released_at).toEqual(expect.any(Date));
+    expect(touched).toEqual([]);
+  });
 });

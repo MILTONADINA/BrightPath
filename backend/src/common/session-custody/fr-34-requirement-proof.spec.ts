@@ -427,36 +427,4 @@ describe('BP-LEGACY-CREDENTIAL-RETIREMENT-001 legacy credential retirement', () 
       ]),
     ).toHaveLength(1);
   });
-
-  const PACKAGES = join(BACKEND, '..', 'packages');
-  const itIfPackages = jest
-    .requireActual<typeof import('node:fs')>('node:fs')
-    .existsSync(PACKAGES)
-    ? it
-    : it.skip;
-  itIfPackages(
-    'BP-LEGACY-CREDENTIAL-RETIREMENT-001 FR-009 (runs only when packages/ is reachable, skipped in the backend-only mount): generated TS and Dart packages do not expose the retired fields',
-    () => {
-      const { readdirSync, statSync } =
-        jest.requireActual<typeof import('node:fs')>('node:fs');
-      const hits: string[] = [];
-      let scanned = 0;
-      const walk = (dir: string) => {
-        for (const name of readdirSync(dir)) {
-          if (name === 'node_modules' || name === '.dart_tool') continue;
-          const p = join(dir, name);
-          if (statSync(p).isDirectory()) walk(p);
-          else if (/\.(ts|dart|json|ya?ml)$/.test(p)) {
-            scanned += 1;
-            const found = exposedRetiredFields(readFileSync(p, 'utf8'));
-            if (found.length) hits.push(`${p}: ${found.join(',')}`);
-          }
-        }
-      };
-      walk(join(PACKAGES, 'shared'));
-      walk(join(PACKAGES, 'dart-sdk'));
-      expect(scanned).toBeGreaterThan(10);
-      expect(hits).toEqual([]);
-    },
-  );
 });

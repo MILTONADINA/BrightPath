@@ -17,8 +17,14 @@
 // provider that would touch the network, secure storage, or Supabase is
 // overridden with in-memory fakes.
 
-import 'package:brightpath/core/offline/native_offline_admission.dart';
-import '../../helpers/offline_admission_fixtures.dart';
+import 'package:brightpath/core/database/app_database.dart';
+import 'package:brightpath/core/database/database_provider.dart';
+import 'package:brightpath/core/offline/intent/intent_catalogue.dart';
+import 'package:brightpath/core/offline/intent/intent_partition.dart';
+import 'package:brightpath/core/offline/intent/intent_providers.dart';
+import 'package:brightpath/core/offline/intent/intent_record.dart';
+import 'package:brightpath/core/offline/intent/intent_transport.dart';
+import 'package:drift/native.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -32,6 +38,8 @@ import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
 import 'package:brightpath/features/security/screens/round_save_service.dart';
 
+import '../../core/offline/intent/intent_test_support.dart'
+    show FakeSealer, FakeTransport, gateAll;
 import '../../core/offline/sync_service_test_helpers.dart';
 import '../../helpers/fake_secure_storage.dart';
 
@@ -81,6 +89,7 @@ class _FakeAuthNotifier extends AuthNotifier {
         status: AuthStatus.authenticated,
         roles: const ['security_guard'],
         tenantId: _tenantId,
+        organizationId: 'school-1',
         // tenantClockProvider fails closed for a signed-in tenant with no zone
         tenantTimezone: 'Africa/Nairobi',
         user: const User(
@@ -99,6 +108,8 @@ Future<
       ProviderContainer container,
       _RecordingApiClient api,
       SyncQueueManager queue,
+      FakeTransport transport,
+      AppDatabase db,
     })> _container({
   required bool isOnline,
   required bool apiThrows,
@@ -110,17 +121,29 @@ Future<
     lock: InMemorySyncQueueLock(),
   );
   await queue.init();
+  final db = AppDatabase(NativeDatabase.memory());
+  addTearDown(db.close);
+  // A patrol round is ONE typed `security_rounds.upsert` intent (feature 57);
+  // a dropped connection is a provably-undelivered batch.
+  final transport = FakeTransport(
+    onBatch: (intents) => apiThrows
+        ? const IntentBatchNotDelivered()
+        : FakeTransport.committedReply(intents),
+  );
 
   final container = ProviderContainer(
     overrides: [
       apiClientProvider.overrideWithValue(api),
       isOnlineProvider.overrideWithValue(isOnline),
       syncQueueProvider.overrideWithValue(queue),
-      offlineQueueGateProvider.overrideWithValue(admitAllOfflineGate()),
       authProvider.overrideWith(() => _FakeAuthNotifier(tenantId)),
+      appDatabaseProvider.overrideWithValue(db),
+      intentReleaseGateProvider.overrideWithValue(gateAll),
+      intentPayloadSealerProvider.overrideWithValue(FakeSealer()),
+      intentTransportProvider.overrideWithValue(transport),
     ],
   );
-  return (container: container, api: api, queue: queue);
+  return (container: container, api: api, queue: queue, transport: transport, db: db);
 }
 
 /// Pumps a [Consumer] to hand back a live [WidgetRef] bound to [container],
@@ -146,6 +169,18 @@ Future<void> _withDefaultService(
   await body(service!);
 }
 
+/// Intents retained on this device for the signed-in guard.
+Future<List<OperationIntent>> _retainedIntents(ProviderContainer c) async {
+  final snapshot = await c.read(intentStoreProvider).load(
+        IntentPartition.require(
+          principalId: 'test-user',
+          tenantId: 'tenant-1',
+          schoolId: 'school-1',
+        ),
+      );
+  return snapshot.intents;
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -153,7 +188,8 @@ void main() {
   // Default (WidgetRef) constructor — production Riverpod wiring
   // -------------------------------------------------------------------------
   group('RoundSaveService default (WidgetRef) constructor', () {
-    testWidgets('online success POSTs to /security-ops/rounds', (tester) async {
+    testWidgets('online success sends one typed security_rounds.upsert intent',
+        (tester) async {
       final ctx = await _container(isOnline: true, apiThrows: false);
       addTearDown(ctx.container.dispose);
 
@@ -168,20 +204,21 @@ void main() {
         expect(result.savedOffline, isFalse);
         expect(result.errorMessage, isNull);
 
-        expect(ctx.api.posts, hasLength(1));
-        expect(ctx.api.posts.single.path, '/security-ops/rounds');
-        final body = ctx.api.posts.single.data as Map<String, dynamic>;
+        // No generic POST: one allowlisted intent, sent by intent_id.
+        expect(ctx.api.posts, isEmpty);
+        final wire = ctx.transport.sentBatches.single.single;
+        expect(wire['operation_id'], 'security_rounds.upsert');
+        final body = wire['payload'] as Map;
         expect(body['checkpoint'], 'Main Gate');
         expect(body['status'], 'clear');
         expect(body['notes'], 'All quiet');
-        // Nothing queued offline on the happy path.
         expect(ctx.queue.pendingCount, 0);
       });
     });
 
     testWidgets(
-        'offline path enqueues onto the real SyncQueueManager with an '
-        'ISO8601 round_time', (tester) async {
+        'offline path retains one intent with an ISO8601 round_time and '
+        'sends nothing', (tester) async {
       final ctx = await _container(isOnline: false, apiThrows: false);
       addTearDown(ctx.container.dispose);
 
@@ -198,21 +235,21 @@ void main() {
         expect(result.savedOffline, isTrue);
         // Never hit the network.
         expect(ctx.api.posts, isEmpty);
+        expect(ctx.transport.sentBatches, isEmpty);
+        expect(ctx.queue.pendingCount, 0);
 
-        expect(ctx.queue.pendingCount, 1);
-        final op = ctx.queue.pending.first;
-        expect(op.table, 'security_rounds');
-        expect(op.type, SyncOperationType.create);
-        // tenantIdProvider closure read ref.read(authProvider).tenantId.
-        expect(op.tenantId, 'tenant-1');
-        expect(op.data['checkpoint'], 'Perimeter Fence');
-        expect(op.data['status'], 'issue');
-        expect(op.data['notes'], 'Broken latch');
+        final retained = await _retainedIntents(ctx.container);
+        expect(retained, hasLength(1));
+        final intent = retained.single;
+        expect(intent.operation, IntentOperationId.securityRoundUpsert);
+        expect(intent.state, IntentState.queued);
+        expect(intent.payload['checkpoint'], 'Perimeter Fence');
+        expect(intent.payload['status'], 'issue');
+        expect(intent.payload['notes'], 'Broken latch');
 
-        // The op MUST carry the on-device patrol time as an ISO8601 string —
-        // replay after reconnect has to keep the time the round was actually
-        // walked, not the sync time.
-        final roundTime = op.data['round_time'];
+        // The intent MUST carry the on-device patrol time as an ISO8601
+        // string: the time the round was actually walked, not the sync time.
+        final roundTime = intent.payload['round_time'];
         expect(roundTime, isA<String>());
         final parsed = DateTime.parse(roundTime as String);
         expect(parsed.isUtc, isTrue);
@@ -227,7 +264,7 @@ void main() {
       });
     });
 
-    testWidgets('online failure falls back to the offline queue',
+    testWidgets('an undelivered send keeps the retained intent queued',
         (tester) async {
       final ctx = await _container(isOnline: true, apiThrows: true);
       addTearDown(ctx.container.dispose);
@@ -240,12 +277,12 @@ void main() {
 
         expect(result.success, isTrue);
         expect(result.savedOffline, isTrue);
-        // POST attempted (and threw) before falling back to the queue.
-        expect(ctx.api.posts, hasLength(1));
-        expect(ctx.queue.pendingCount, 1);
-        final op = ctx.queue.pending.first;
-        expect(op.data['checkpoint'], 'Main Gate');
-        expect(op.data['round_time'], isA<String>());
+        // The send was attempted once and provably not delivered.
+        expect(ctx.transport.sentBatches, hasLength(1));
+        final retained = await _retainedIntents(ctx.container);
+        expect(retained.single.state, IntentState.queued);
+        expect(retained.single.payload['checkpoint'], 'Main Gate');
+        expect(retained.single.payload['round_time'], isA<String>());
       });
     });
 

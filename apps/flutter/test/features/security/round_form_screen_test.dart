@@ -1,5 +1,10 @@
-import 'package:brightpath/core/offline/native_offline_admission.dart';
-import '../../helpers/offline_admission_fixtures.dart';
+import 'package:brightpath/core/database/app_database.dart';
+import 'package:brightpath/core/database/database_provider.dart';
+import 'package:brightpath/core/offline/intent/intent_catalogue.dart';
+import 'package:brightpath/core/offline/intent/intent_partition.dart';
+import 'package:brightpath/core/offline/intent/intent_providers.dart';
+import 'package:brightpath/core/offline/intent/intent_record.dart';
+import 'package:drift/native.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -12,6 +17,8 @@ import 'package:brightpath/core/offline/connectivity_monitor.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
 
+import '../../core/offline/intent/intent_test_support.dart'
+    show FakeSealer, FakeTransport, gateAll;
 import '../../core/offline/sync_service_test_helpers.dart';
 import '../../helpers/fake_auth_notifier.dart';
 import '../../helpers/fake_secure_storage.dart';
@@ -51,6 +58,7 @@ class _FakeAuthNotifier extends FakeAuthNotifier {
       : super(
           fakeRoles: const ['security_guard'],
           fakeUserId: 'security-round-test-user',
+          fakeOrganizationId: 'school-1',
         );
 }
 
@@ -60,6 +68,8 @@ Widget _buildForm({
   ApiClient? api,
   SyncQueueManager? queue,
   bool isOnline = false,
+  FakeTransport? transport,
+  AppDatabase? db,
 }) {
   final fakeStorage = FakeSecureStorage();
   final router = GoRouter(
@@ -84,9 +94,12 @@ Widget _buildForm({
         const SyncState(pendingCount: 0, failedCount: 0),
       ),
       if (queue != null) syncQueueProvider.overrideWithValue(queue),
-      if (queue != null)
-        offlineQueueGateProvider.overrideWithValue(admitAllOfflineGate()),
       authProvider.overrideWith(_FakeAuthNotifier.new),
+      // A patrol round is ONE typed intent (feature 57).
+      if (db != null) appDatabaseProvider.overrideWithValue(db),
+      intentReleaseGateProvider.overrideWithValue(gateAll),
+      intentPayloadSealerProvider.overrideWithValue(FakeSealer()),
+      if (transport != null) intentTransportProvider.overrideWithValue(transport),
     ],
     child: MaterialApp.router(routerConfig: router),
   );
@@ -100,6 +113,8 @@ Future<void> _pumpTallForm(
   ApiClient? api,
   SyncQueueManager? queue,
   bool isOnline = false,
+  FakeTransport? transport,
+  AppDatabase? db,
 }) async {
   final activeQueue = queue ??
       SyncQueueManager(
@@ -110,7 +125,13 @@ Future<void> _pumpTallForm(
   await tester.binding.setSurfaceSize(const Size(800, 1600));
   addTearDown(() => tester.binding.setSurfaceSize(null));
   await tester.pumpWidget(
-    _buildForm(api: api, queue: activeQueue, isOnline: isOnline),
+    _buildForm(
+      api: api,
+      queue: activeQueue,
+      isOnline: isOnline,
+      transport: transport,
+      db: db,
+    ),
   );
   await tester.pumpAndSettle();
 }
@@ -163,10 +184,19 @@ void main() {
       expect(find.text('Main Gate'), findsOneWidget);
     });
 
-    testWidgets('online happy path POSTs the round and navigates to the log',
+    testWidgets('online happy path sends the round intent and opens the log',
         (tester) async {
       final api = _RecordingApiClient();
-      await _pumpTallForm(tester, api: api, isOnline: true);
+      final transport = FakeTransport();
+      final db = AppDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+      await _pumpTallForm(
+        tester,
+        api: api,
+        isOnline: true,
+        transport: transport,
+        db: db,
+      );
 
       // Free text that matches no suggestion keeps the options overlay closed.
       await tester.enterText(
@@ -185,9 +215,10 @@ void main() {
       await tester.tap(find.widgetWithText(FilledButton, 'Save Round'));
       await tester.pumpAndSettle();
 
-      expect(api.posts, hasLength(1));
-      expect(api.posts.single.path, '/security-ops/rounds');
-      final body = api.posts.single.data as Map<String, dynamic>;
+      expect(api.posts, isEmpty, reason: 'no generic POST: a typed intent');
+      final wire = transport.sentBatches.single.single;
+      expect(wire['operation_id'], 'security_rounds.upsert');
+      final body = wire['payload'] as Map;
       expect(body['checkpoint'], 'Back Gate Annex');
       expect(body['status'], 'issue');
       expect(body['notes'], 'Broken latch');
@@ -198,15 +229,25 @@ void main() {
     });
 
     testWidgets(
-        'offline happy path queues the round (with round_time) and shows '
-        'the offline SnackBar', (tester) async {
+        'offline happy path retains the round intent (with round_time) and '
+        'shows the offline SnackBar', (tester) async {
       final api = _RecordingApiClient();
       final queue = SyncQueueManager(
         storage: FakeSecureStorage(),
         lock: InMemorySyncQueueLock(),
       );
       await queue.init();
-      await _pumpTallForm(tester, api: api, queue: queue, isOnline: false);
+      final transport = FakeTransport();
+      final db = AppDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+      await _pumpTallForm(
+        tester,
+        api: api,
+        queue: queue,
+        isOnline: false,
+        transport: transport,
+        db: db,
+      );
 
       await tester.enterText(
         find.byType(TextFormField).first,
@@ -217,17 +258,30 @@ void main() {
       await tester.tap(find.widgetWithText(FilledButton, 'Save Round'));
       await tester.pumpAndSettle();
 
-      // Never hit the network; ONE op on the queue.
+      // Never hit the network; ONE retained intent, no generic queue write.
       expect(api.posts, isEmpty);
-      expect(queue.pendingCount, 1);
-      final op = queue.pending.first;
-      expect(op.table, 'security_rounds');
-      expect(op.tenantId, 'tenant-1');
-      expect(op.data['checkpoint'], 'Back Gate Annex');
-      expect(op.data['status'], 'clear'); // default status
+      expect(transport.sentBatches, isEmpty);
+      expect(queue.pendingCount, 0);
+      final snapshot = await ProviderContainer(
+        overrides: [
+          appDatabaseProvider.overrideWithValue(db),
+          intentPayloadSealerProvider.overrideWithValue(FakeSealer()),
+        ],
+      ).read(intentStoreProvider).load(
+            IntentPartition.require(
+              principalId: 'security-round-test-user',
+              tenantId: 'tenant-1',
+              schoolId: 'school-1',
+            ),
+          );
+      final intent = snapshot.intents.single;
+      expect(intent.operation, IntentOperationId.securityRoundUpsert);
+      expect(intent.state, IntentState.queued);
+      expect(intent.payload['checkpoint'], 'Back Gate Annex');
+      expect(intent.payload['status'], 'clear'); // default status
       // The on-device patrol time rides along as an ISO8601 string.
       expect(
-        DateTime.parse(op.data['round_time'] as String).isUtc,
+        DateTime.parse(intent.payload['round_time'] as String).isUtc,
         isTrue,
       );
 

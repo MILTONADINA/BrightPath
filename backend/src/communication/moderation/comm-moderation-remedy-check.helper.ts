@@ -235,7 +235,17 @@ async function recheckVersion(
   const latest = Math.max(
     ...namedVersions.map((version) => version.version_no),
   );
-  return target.version_no === latest
+  if (target.version_no !== latest) return 'not_restored_version_not_named';
+  // Readers project the live message row, which carries the message's newest
+  // version. Restoring an older named version would therefore lift the
+  // restriction over content the outcome never named, so it is refused until a
+  // version-projecting read path exists (deny by default).
+  const newest = await tx.conversation_message_versions.findFirst({
+    where: { tenant_id: tenantId, message_id: found.target.messageId },
+    orderBy: { version_no: 'desc' },
+    select: { id: true },
+  });
+  return newest?.id === target.id
     ? 'restored'
     : 'not_restored_version_not_named';
 }

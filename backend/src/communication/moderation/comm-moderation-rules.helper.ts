@@ -36,6 +36,9 @@ export const MODERATION_DECISION_UNAVAILABLE =
 export const MODERATION_APPEAL_NOT_SUCCESSFUL =
   'MODERATION_APPEAL_NOT_SUCCESSFUL';
 export const MODERATION_REMEDY_DUPLICATE = 'MODERATION_REMEDY_DUPLICATE';
+/** A message_version remedy that cannot be restored blocks the whole restoration. */
+export const MODERATION_VERSION_NOT_RESTORABLE =
+  'MODERATION_VERSION_NOT_RESTORABLE';
 
 /** The appeal outcome that makes an appeal successful, so a restoration may follow. */
 export const SUCCESSFUL_APPEAL_OUTCOME = 'upheld';

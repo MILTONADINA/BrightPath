@@ -8,6 +8,7 @@ import type {
 } from '../dto/comm-moderation.dto';
 import {
   MODERATION_APPEAL_NOT_SUCCESSFUL,
+  MODERATION_VERSION_NOT_RESTORABLE,
   MODERATION_REMEDY_DUPLICATE,
   hasSuccessfulAppeal,
 } from './comm-moderation-rules.helper';
@@ -64,9 +65,32 @@ export async function applyModerationRestoration(
     purpose: r.purpose ?? null,
   }));
   const hooks: ModerationStepEffect<CommModerationRestorationResponseDto> = {
-    atEffect: async (_tx, found) => {
+    atEffect: async (tx, found) => {
       if (!hasSuccessfulAppeal(found.steps)) {
         throw new ConflictException(MODERATION_APPEAL_NOT_SUCCESSFUL);
+      }
+      // A RESTORATION step lifts the case's restrictions and readers then see
+      // the live row (the newest version). When version remedies are asked for
+      // and none of them is that version, the step would expose content the
+      // outcome never named, so it is refused before any step is written
+      // (BP-BLUEPRINT-0296-R02-AC-001).
+      const versions = remedies.filter((r) => r.kind === 'message_version');
+      if (versions.length > 0) {
+        const checkedAt = new Date();
+        let restorable = false;
+        for (const remedy of versions) {
+          const result = await recheckRemedy(
+            tx,
+            tenantId,
+            found,
+            remedy,
+            checkedAt,
+          );
+          if (result === 'restored') restorable = true;
+        }
+        if (!restorable) {
+          throw new ConflictException(MODERATION_VERSION_NOT_RESTORABLE);
+        }
       }
       await requireModerationAuthority(
         grants,

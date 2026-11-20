@@ -171,6 +171,13 @@ function build(grantTo: (req: CommCapabilityRequest) => boolean) {
       findMany: jest.fn(async (a: { where: Row }) =>
         versionRows.filter((r) => matches(r, a.where)),
       ),
+      findFirst: jest.fn(
+        async (a: { where: Row }) =>
+          versionRows
+            .filter((r) => matches(r, a.where))
+            .sort((x, y) => Number(y.version_no) - Number(x.version_no))[0] ??
+          null,
+      ),
     },
     conversation_messages: {
       ...messages,
@@ -646,7 +653,7 @@ describe('feature-09 report row proofs', () => {
     expect(view).not.toContain(REPORTER);
     expect(view).not.toContain(SENDER);
 
-    // Decision, appeal, and an upheld outcome that names versions 1 and 2.
+    // Decision, appeal, and an upheld outcome that names versions 2 and 3.
     await h.moderation.triage(
       TENANT,
       TRIAGER,
@@ -663,10 +670,10 @@ describe('feature-09 report row proofs', () => {
     await h.moderation.appeal(TENANT, SENDER, filed.id, reasoned() as never);
     await h.moderation.resolveAppeal(TENANT, REVIEWER, filed.id, {
       ...reasoned('upheld'),
-      named_version_ids: [VERSION_1, VERSION_2],
+      named_version_ids: [VERSION_2, VERSION_3],
     } as never);
     expect(h.steps.find((s) => s.kind === 'OUTCOME')).toMatchObject({
-      named_version_ids: [VERSION_1, VERSION_2],
+      named_version_ids: [VERSION_2, VERSION_3],
     });
 
     const restored = await h.moderation.restore(
@@ -686,11 +693,12 @@ describe('feature-09 report row proofs', () => {
       } as never,
     );
     expect(restored.remedies.map((r) => [r.target_ref, r.result])).toEqual([
-      [VERSION_2, 'restored'],
       // Named, but superseded by the more recent named version: not restored.
-      [VERSION_1, 'not_restored_version_not_named'],
+      [VERSION_2, 'not_restored_version_not_named'],
       // Not named by the outcome: not restored.
-      [VERSION_3, 'not_restored_version_not_named'],
+      [VERSION_1, 'not_restored_version_not_named'],
+      // The most recent named version, which is also the live content: restored.
+      [VERSION_3, 'restored'],
       // A version of another message is not in this case.
       [FOREIGN_VERSION, 'not_restored_not_in_case'],
       // The current audience rules still apply per recipient.
@@ -753,15 +761,65 @@ describe('feature-09 report row proofs', () => {
       second.id,
       reasoned('upheld') as never,
     );
-    const none = await bare.moderation.restore(
-      TENANT,
-      'restorer-1',
-      bareDecision,
-      {
+    // Restoring it would lift the restriction over unnamed live content, so the
+    // restoration is refused and no RESTORATION step is written.
+    const stepsBefore = bare.steps.length;
+    await expect(
+      bare.moderation.restore(TENANT, 'restorer-1', bareDecision, {
         ...reasoned(),
         remedies: [{ kind: 'message_version', target_ref: VERSION_3 }],
-      } as never,
+      } as never),
+    ).rejects.toMatchObject({
+      response: expect.objectContaining({
+        message: 'MODERATION_VERSION_NOT_RESTORABLE',
+      }),
+    });
+    expect(bare.steps).toHaveLength(stepsBefore);
+  });
+
+  it('BP-BLUEPRINT-0296-R02-AC-001 FR-016: restoring a named version that is not the live content is refused and writes no restoration step', async () => {
+    const h = build(ALL);
+    const filed = await h.report.create(
+      TENANT,
+      REPORTER,
+      reportBody() as never,
     );
-    expect(none.remedies[0].result).toBe('not_restored_version_not_named');
+    await h.moderation.triage(
+      TENANT,
+      TRIAGER,
+      filed.id,
+      reasoned('accept') as never,
+    );
+    await h.moderation.decide(
+      TENANT,
+      DECIDER,
+      filed.id,
+      reasoned('violation') as never,
+    );
+    const decisionId = h.steps.find((s) => s.kind === 'DECISION')!.id as string;
+    await h.moderation.appeal(TENANT, SENDER, filed.id, reasoned() as never);
+    // The outcome names versions 1 and 2, but version 3 is the live content.
+    await h.moderation.resolveAppeal(TENANT, REVIEWER, filed.id, {
+      ...reasoned('upheld'),
+      named_version_ids: [VERSION_1, VERSION_2],
+    } as never);
+    const before = h.steps.length;
+    await expect(
+      h.moderation.restore(TENANT, 'restorer-1', decisionId, {
+        ...reasoned(),
+        remedies: [
+          { kind: 'message_version', target_ref: VERSION_2 },
+          { kind: 'message_visibility', target_ref: BYSTANDER },
+        ],
+      } as never),
+    ).rejects.toMatchObject({
+      response: expect.objectContaining({
+        message: 'MODERATION_VERSION_NOT_RESTORABLE',
+      }),
+    });
+    // No RESTORATION step, so no restriction of the case is lifted.
+    expect(h.steps).toHaveLength(before);
+    expect(h.steps.some((s) => s.kind === 'RESTORATION')).toBe(false);
+    expect(h.remedies).toHaveLength(0);
   });
 });

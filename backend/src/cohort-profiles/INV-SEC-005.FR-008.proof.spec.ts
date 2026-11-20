@@ -23,7 +23,9 @@ const inventory: ApprovedSignalInventory = {
 const b64url = (text: string): string =>
   Buffer.from(text, 'utf8').toString('base64url');
 // A synthetic JWT-shaped canary, assembled at runtime so no token-shaped literal is committed.
-const CANARY_TOKEN = ['{\'alg\':\'HS256\'}', '{"sub":"canary"}', 'sig'].map(b64url).join('.');
+const CANARY_TOKEN = ['{"alg":"HS256"}', '{"sub":"canary"}', 'sig']
+  .map(b64url)
+  .join('.');
 const CANARIES: Record<string, string> = {
   email: 'canary.person@example.org',
   phone: '+254700000001',

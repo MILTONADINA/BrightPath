@@ -14,6 +14,10 @@ import {
   UNCONFIGURED_CONTACT_CHANGE_PORTS,
 } from './identity-contact-change.ports';
 import { IdentityInvitationsController } from './identity-invitations.controller';
+import {
+  PlatformAdministratorInvitationsController,
+  PlatformInvitationGate,
+} from './platform-administrator-invitations.controller';
 import { IdentityInvitationsService } from './identity-invitations.service';
 import {
   InvitationIssueGate,
@@ -37,6 +41,7 @@ import { roleGrantInvitationPorts } from '../auth/role-grants/role-grant-invitat
     IdentityContactChangeController,
     IdentityContactChangeOperatorController,
     IdentityInvitationsController,
+    PlatformAdministratorInvitationsController,
     LearnerRelationshipsController,
   ],
   providers: [
@@ -45,11 +50,15 @@ import { roleGrantInvitationPorts } from '../auth/role-grants/role-grant-invitat
     LearnerRelationshipsService,
     InvitationIssueGate,
     InvitationRevokeGate,
+    PlatformInvitationGate,
     IdentityContactChangeService,
     ContactChangeGate,
     ContactChangeOperatorGate,
     // Production binds the unconfigured ports: no live provider or keys.
-    { provide: CONTACT_CHANGE_PORTS, useValue: UNCONFIGURED_CONTACT_CHANGE_PORTS },
+    {
+      provide: CONTACT_CHANGE_PORTS,
+      useValue: UNCONFIGURED_CONTACT_CHANGE_PORTS,
+    },
     // OWNER-GRANT-001: ceiling and acceptance grant from the role-grant store;
     // delivery stays unconfigured (no provider adapter).
     {

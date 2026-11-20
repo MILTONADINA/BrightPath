@@ -8,6 +8,7 @@ import {
   digestInvitationContact,
   hashInvitationToken,
 } from './identity-invitation-token.helper';
+import { tenantAcceptsInvitations } from './identity-invitation-tenant-open.helper';
 import type { InvitationPolicyPorts } from './identity-invitation.ports';
 import type { IdentityInvitationAcceptDto } from './dto/identity-invitation.dto';
 
@@ -120,6 +121,9 @@ export function acceptanceRefusalReason(
   return null;
 }
 
+/** Rolls the acceptance transaction back when the tenant bind loses a race. */
+class TenantMembershipLost extends Error {}
+
 export async function acceptIdentityInvitation(
   deps: InvitationAcceptDeps,
   session: InvitationAcceptSession,
@@ -140,21 +144,22 @@ export async function acceptIdentityInvitation(
       await padToFloor(startedAt, floorMs, now);
     }
   };
-  const row = (await deps.prisma.identity_invitations.findUnique({
-    where: { token_hash: hashInvitationToken(body.token) },
-    select: {
-      id: true,
-      tenant_id: true,
-      organization_id: true,
-      state: true,
-      expires_at: true,
-      issued_by: true,
-      intended_contact_digest: true,
-      capability_ceiling_ref: true,
-      consumed_by_subject: true,
-      version: true,
-    },
-  })) as PendingRow | null;
+  const row: PendingRow | null =
+    await deps.prisma.identity_invitations.findUnique({
+      where: { token_hash: hashInvitationToken(body.token) },
+      select: {
+        id: true,
+        tenant_id: true,
+        organization_id: true,
+        state: true,
+        expires_at: true,
+        issued_by: true,
+        intended_contact_digest: true,
+        capability_ceiling_ref: true,
+        consumed_by_subject: true,
+        version: true,
+      },
+    });
   if (!row) {
     return refuseWith({
       tenantId: null,
@@ -181,49 +186,77 @@ export async function acceptIdentityInvitation(
   if (reason) return refuse(reason);
   if (!inviterStillAuthorized) return refuse('inviter_narrowed');
 
-  const outcome = await deps.prisma.$transaction(async (tx) => {
-    const consumed = await tx.identity_invitations.updateMany({
-      where: {
-        id: row.id,
-        tenant_id: row.tenant_id,
-        state: 'pending',
-        version: row.version,
-      },
-      data: {
-        state: 'consumed',
-        consumed_at: session.now,
-        consumed_by_subject: session.subjectId,
-        accept_intent_id: body.intent_id,
-        version: row.version + 1,
-        updated_at: session.now,
-      },
+  const outcome = await deps.prisma
+    .$transaction(async (tx) => {
+      if (!(await tenantAcceptsInvitations(tx, row.tenant_id, session.now))) {
+        return { unavailable: true as const };
+      }
+      const consumed = await tx.identity_invitations.updateMany({
+        where: {
+          id: row.id,
+          tenant_id: row.tenant_id,
+          state: 'pending',
+          version: row.version,
+        },
+        data: {
+          state: 'consumed',
+          consumed_at: session.now,
+          consumed_by_subject: session.subjectId,
+          accept_intent_id: body.intent_id,
+          version: row.version + 1,
+          updated_at: session.now,
+        },
+      });
+      if (consumed.count !== 1) return { lost: true as const };
+      // FR-009/FR-019: a tenant-less invitee becomes a member of the
+      // invitation's tenant in the same transaction as the consumption and the
+      // grant, or not at all. A profile bound to another tenant meanwhile rolls
+      // everything back into the generic refusal.
+      if (session.tenantId === null) {
+        const bound = await tx.profiles.updateMany({
+          where: {
+            id: session.subjectId,
+            OR: [{ tenant_id: null }, { tenant_id: row.tenant_id }],
+          },
+          data: { tenant_id: row.tenant_id, updated_at: session.now },
+        });
+        if (bound.count !== 1) throw new TenantMembershipLost();
+      }
+      const grantId = await deps.ports.grantOnAcceptance(tx, {
+        tenantId: row.tenant_id,
+        organizationId: row.organization_id,
+        subjectId: session.subjectId,
+        capabilityCeilingRef: row.capability_ceiling_ref,
+        inviterId: row.issued_by,
+        invitationId: row.id,
+      });
+      // No grant for this ceiling (unknown role or a refused grant rule): roll
+      // the consumption back, never a bare accept.
+      if (!grantId) throw operationDisabled();
+      await tx.audit_logs.create({
+        data: {
+          tenant_id: row.tenant_id,
+          user_id: session.subjectId,
+          action: 'identity.invitation.accepted',
+          resource_type: 'identity_invitation',
+          resource_id: row.id,
+          school_id: row.organization_id,
+          status: 'success',
+          changes: {
+            version: row.version + 1,
+            tenant_membership_bound: session.tenantId === null,
+          },
+        },
+      });
+      return { lost: false as const, grantId };
+    })
+    .catch((error: unknown) => {
+      if (error instanceof TenantMembershipLost)
+        return { wrongTenant: true as const };
+      throw error;
     });
-    if (consumed.count !== 1) return { lost: true as const };
-    const grantId = await deps.ports.grantOnAcceptance(tx, {
-      tenantId: row.tenant_id,
-      organizationId: row.organization_id,
-      subjectId: session.subjectId,
-      capabilityCeilingRef: row.capability_ceiling_ref,
-      inviterId: row.issued_by,
-      invitationId: row.id,
-    });
-    // No grant for this ceiling (unknown role or a refused grant rule): roll
-    // the consumption back, never a bare accept.
-    if (!grantId) throw operationDisabled();
-    await tx.audit_logs.create({
-      data: {
-        tenant_id: row.tenant_id,
-        user_id: session.subjectId,
-        action: 'identity.invitation.accepted',
-        resource_type: 'identity_invitation',
-        resource_id: row.id,
-        school_id: row.organization_id,
-        status: 'success',
-        changes: { version: row.version + 1 },
-      },
-    });
-    return { lost: false as const, grantId };
-  });
+  if ('wrongTenant' in outcome) return refuse('wrong_tenant');
+  if ('unavailable' in outcome) return refuse('inviter_narrowed');
   if (outcome.lost) return refuse('consumed');
   return { invitation_id: row.id, grant_id: outcome.grantId };
 }

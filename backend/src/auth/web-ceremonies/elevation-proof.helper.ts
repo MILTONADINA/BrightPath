@@ -1,6 +1,9 @@
+import type { ControlAuditFact } from '../../cohort-profiles/control-plane-audit.helper';
 import type { SessionElevationStore } from '../web-credentials/session-elevation.store';
 import {
   ELEVATION_METHOD,
+  PLATFORM_ELEVATION_PURPOSES,
+  purposeScopeMatches,
   type ElevationPurpose,
 } from '../web-credentials/session-elevation.policy';
 import { CEREMONY_LIMITS, type BudgetPurpose } from './ceremony-catalogue';
@@ -12,7 +15,10 @@ import {
   mfaVerificationFailed,
 } from './ceremony-errors.helper';
 import type { WebCeremonyProviderPort } from './ceremony-provider.port';
-import { CEREMONY_SIGNALS, type CeremonySignalSink } from './ceremony-signals.helper';
+import {
+  CEREMONY_SIGNALS,
+  type CeremonySignalSink,
+} from './ceremony-signals.helper';
 import type { MfaBindingStore } from './mfa-binding.store';
 
 export interface ElevationProofDeps {
@@ -21,6 +27,17 @@ export interface ElevationProofDeps {
   readonly provider: WebCeremonyProviderPort;
   readonly elevations: Pick<SessionElevationStore, 'grant'>;
   readonly signals: CeremonySignalSink;
+  /**
+   * True when the principal holds a LIVE platform-operator grant in the grant
+   * store (never a role label). Absent = no one may elevate for a platform
+   * purpose (fail closed).
+   */
+  readonly platformOperator?: (
+    userId: string,
+    nowMs: number,
+  ) => Promise<boolean>;
+  /** Platform-scope audit sink (control_plane_audit_facts: no tenant column). */
+  readonly platformAudit?: (fact: ControlAuditFact) => Promise<void>;
   readonly now?: () => number;
 }
 
@@ -28,6 +45,9 @@ const BUDGET: Record<ElevationPurpose, BudgetPurpose> = {
   ROLE_GRANT: 'ELEVATE_ROLE_GRANT',
   FACTOR_CHANGE: 'ELEVATE_FACTOR_CHANGE',
   TENANT_LIFECYCLE: 'ELEVATE_TENANT_LIFECYCLE',
+  // Shares the role-grant verification budget; the principal is tenant-less.
+  PLATFORM_ROLE_GRANT: 'ELEVATE_ROLE_GRANT',
+  PLATFORM_TENANT_LIFECYCLE: 'ELEVATE_TENANT_LIFECYCLE',
 };
 
 /**
@@ -38,7 +58,8 @@ const BUDGET: Record<ElevationPurpose, BudgetPurpose> = {
  * through which a client can declare a method, so a local biometric success,
  * a notification acceptance, SMS or email can never create elevation (the DTO
  * additionally rejects any such field under forbidNonWhitelisted).
- * Identity-scope sessions (no tenant) cannot hold elevation.
+ * INV-AUTHZ-044: a tenant-less session may elevate ONLY for a platform purpose
+ * and only for a live platform operator grant; a tenant session only for tenant purposes.
  */
 export class ElevationProofCeremony {
   private readonly now: () => number;
@@ -47,36 +68,77 @@ export class ElevationProofCeremony {
     this.now = deps.now ?? Date.now;
   }
 
+  /** Typed denial signal: ceremony + closed reason code, no identifiers. */
+  private deny(reason: string): void {
+    this.deps.signals.emit({
+      signal: CEREMONY_SIGNALS.CEREMONY_DENIED,
+      ceremony: 'ELEVATE',
+      reason,
+    });
+  }
+
   async elevate(
     ctx: CeremonyContext,
     purpose: ElevationPurpose,
     proof: { password: string; factorRef: string; code: string },
   ): Promise<{ expiresAt: Date }> {
-    if (ctx.tenantId === null) throw elevationRequired();
+    if (!purposeScopeMatches(purpose, ctx.tenantId)) {
+      this.deny('ELEVATION_SCOPE_MISMATCH');
+      throw elevationRequired();
+    }
+    if (
+      PLATFORM_ELEVATION_PURPOSES.includes(purpose) &&
+      !(await this.deps.platformOperator?.(ctx.userId, this.now()))
+    ) {
+      this.deny('ELEVATION_NOT_OPERATOR');
+      throw elevationRequired();
+    }
     const factor = (await this.deps.bindings.active(ctx.userId)).find(
       (f) => f.id === proof.factorRef,
     );
     if (!factor) throw mfaVerificationFailed();
-    const reservation = await this.deps.budget.reserve(ctx.userId, BUDGET[purpose], this.now());
+    const reservation = await this.deps.budget.reserve(
+      ctx.userId,
+      BUDGET[purpose],
+      this.now(),
+    );
     let verified = false;
     try {
       // Both halves are always evaluated so timing does not reveal which failed.
       if (this.deps.provider.assure) {
-        verified = await this.deps.provider.assure(ctx, factor.providerFactorId, proof.code, proof.password,
-          (tx) => this.deps.bindings.recordStep(factor, totpStep(this.now(), CEREMONY_LIMITS.totpStepMs), tx));
+        verified = await this.deps.provider.assure(
+          ctx,
+          factor.providerFactorId,
+          proof.code,
+          proof.password,
+          (tx) =>
+            this.deps.bindings.recordStep(
+              factor,
+              totpStep(this.now(), CEREMONY_LIMITS.totpStepMs),
+              tx,
+            ),
+        );
       } else {
-      const [password, totp] = await Promise.all([
-        this.deps.provider.verifyPassword(ctx.userId, proof.password).catch(() => false),
-        this.deps.provider.verifyTotp(ctx.userId, factor.providerFactorId, proof.code).catch(() => false),
-      ]);
-      verified = password === true && totp === true;
+        const [password, totp] = await Promise.all([
+          this.deps.provider
+            .verifyPassword(ctx.userId, proof.password)
+            .catch(() => false),
+          this.deps.provider
+            .verifyTotp(ctx.userId, factor.providerFactorId, proof.code)
+            .catch(() => false),
+        ]);
+        verified = password === true && totp === true;
       }
     } catch {
       verified = false;
     }
     const step = totpStep(this.now(), CEREMONY_LIMITS.totpStepMs);
     // Single-use per time step: a replayed code in the same step loses here.
-    if (!verified || (!this.deps.provider.assure && !(await this.deps.bindings.recordStep(factor, step)))) {
+    if (
+      !verified ||
+      (!this.deps.provider.assure &&
+        !(await this.deps.bindings.recordStep(factor, step)))
+    ) {
       await this.deps.budget.fail(reservation);
       throw mfaVerificationFailed();
     }
@@ -93,6 +155,17 @@ export class ElevationProofCeremony {
       ELEVATION_METHOD,
       this.now(),
     );
+    if (PLATFORM_ELEVATION_PURPOSES.includes(purpose)) {
+      // Platform scope has no tenant: control-plane audit (actor id + purpose only).
+      await this.deps.platformAudit?.({
+        action: 'access.platform_elevation.granted',
+        resource_type: 'session_elevation',
+        resource_id: null,
+        outcome_code: 'GRANTED',
+        actor_id: ctx.userId,
+        details: { purpose },
+      });
+    }
     this.deps.signals.emit({
       signal: CEREMONY_SIGNALS.ELEVATION_GRANTED,
       ceremony: 'ELEVATE',

@@ -190004,6 +190004,83 @@
         ]
       }
     },
+    "/api/v1/platform/tenants/{tenantId}/administrator-invitations": {
+      "post": {
+        "operationId": "PlatformAdministratorInvitationsController_issue",
+        "parameters": [
+          {
+            "name": "tenantId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlatformAdministratorInvitationIssueDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/IdentityInvitationIssuedDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "BP-INVITATION-ISSUE-001 (PLATFORM): a live platform operator invites a school administrator into one validated tenant and leaf school",
+        "tags": [
+          "Identity"
+        ]
+      }
+    },
     "/api/v1/relationships": {
       "post": {
         "operationId": "LearnerRelationshipsController_establish",
@@ -204398,7 +204475,9 @@
             "enum": [
               "ROLE_GRANT",
               "FACTOR_CHANGE",
-              "TENANT_LIFECYCLE"
+              "TENANT_LIFECYCLE",
+              "PLATFORM_ROLE_GRANT",
+              "PLATFORM_TENANT_LIFECYCLE"
             ]
           },
           "password": {
@@ -204431,7 +204510,9 @@
             "enum": [
               "ROLE_GRANT",
               "FACTOR_CHANGE",
-              "TENANT_LIFECYCLE"
+              "TENANT_LIFECYCLE",
+              "PLATFORM_ROLE_GRANT",
+              "PLATFORM_TENANT_LIFECYCLE"
             ]
           },
           "expires_at": {
@@ -310399,6 +310480,30 @@
         "required": [
           "intent_id",
           "expected_version"
+        ]
+      },
+      "PlatformAdministratorInvitationIssueDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "leaf_school_id": {
+            "type": "string",
+            "description": "Leaf school of the path tenant",
+            "format": "uuid"
+          },
+          "contact_email": {
+            "type": "string",
+            "description": "Contact the invitation is delivered to",
+            "maxLength": 254
+          }
+        },
+        "required": [
+          "intent_id",
+          "leaf_school_id",
+          "contact_email"
         ]
       },
       "IdentityLearnerRelationshipEstablishDto": {

@@ -3862,6 +3862,76 @@ or the safe-method restriction each fail them; `RA-REV-F3-*`, `RA-REV-F7-*`,
 AppModule registration each fail it), with `scripts/check-release-authority-readiness.mjs` keeping the
 guard's fail-closed contract.
 
+### INV-AUTHZ-044 — Every role in an enabled release catalogue MUST have a reachable, authorized issuance path from a fresh install, and an elevation's scope MUST equal its route's scope
+
+**Applies to:** `backend/src/auth/web-credentials/session-elevation.policy.ts`
+(`PLATFORM_ELEVATION_PURPOSES`, `purposeScopeMatches`, `evaluateElevation`),
+`elevation-purpose-routes.ts`, `purpose-elevation.helper.ts`,
+`session-elevation.store.ts`, `backend/src/auth/web-ceremonies/elevation-proof.helper.ts`,
+`web-ceremonies.runtime.ts`, `backend/src/identity/platform-administrator-invitation.helper.ts`,
+`platform-administrator-invitations.controller.ts` and
+`supabase/migrations/20261120150000_42_session_elevations_platform_scope.sql` —
+feature 42 FR-009 (BP-SESSION-ELEVATE-001), feature 30 FR-009 (BP-GRANT-ISSUE-001) and
+its V1 role catalogue, feature 21 FR-020 / FR-019 (BP-INVITATION-ISSUE-001 /
+BP-INVITATION-ACCEPT-001), feature 36 FR-014 / FR-022 and "Lifecycle authority".
+
+**Normative:** For every role the enabled release catalogue names, the issuance route
+that `ROLE_GRANTORS` relies on MUST be reachable by an authorized grantor in the
+credential channel the profile enables, from a fresh install with no pre-existing
+tenant-scoped principal; a step-up the grantor's session can never satisfy is a
+violation. An elevation is bound to (session, principal, tenant-or-platform scope,
+purpose). A purpose is tenant scope or platform scope (`PLATFORM_ELEVATION_PURPOSES`:
+`PLATFORM_ROLE_GRANT`, `PLATFORM_TENANT_LIFECYCLE`). A tenant purpose MUST be elevated and
+honoured only for a session with a tenant; a platform purpose MUST be elevated and
+honoured only for a tenant-less session whose principal holds a LIVE platform-operator
+grant in the grant store (never a role label; with no lookup wired nobody may elevate),
+stored with `tenant_id` NULL (database CHECK). The operator grant MUST be re-read at USE time (a platform elevation stops working when the grant or profile is gone) and revoking the grant MUST end that principal's platform elevation rows in the same transaction. The platform lifecycle routes (`/platform/tenants` create/update/delete) MUST require the live operator grant, not the `platform_admin` label. Acceptance MUST re-check the tenant lifecycle inside its transaction. A granted platform elevation and every operator-invitation refusal MUST leave a control-plane audit fact (actor id and purpose/outcome code only) and scope-mismatch / not-operator refusals the typed `ceremony.denied` signal (closed reason, no identifiers). A platform elevation MUST NOT satisfy a
+tenant route and a tenant elevation MUST NOT satisfy a platform route; platform
+elevation uses the same password + TOTP proof, budget, single-use step, 15-minute expiry,
+session and factor binding, and ends on factor change. The V1 path for the first school
+administrator is an operator INVITATION (feature 30: "only the operator invites
+administrators"; feature 21 FR-020) issued on
+`POST /platform/tenants/:tenantId/administrator-invitations`: platform scope, PLATFORM
+purpose elevation + aal2, live operator grant, a tenant that exists and is not
+restricted/suspended/cancelled (feature 36), a leaf school of exactly that tenant
+(ADR-006), never impersonated, never the operator's own contact, the role fixed by the
+server to `school_administrator` (no role or ceiling input), idempotent per `intent_id`,
+audited; acceptance re-checks the operator's grant and writes the grant through the
+shared grant write path. `/platform/tenants` create, update and delete use
+`PLATFORM_TENANT_LIFECYCLE`.
+
+**Known limits (recorded, not claimed):** invitation delivery has no provider adapter
+(OWNER-PROVIDER-001), so in a runtime without one the issue is withdrawn by design
+(`INVITATION_NOT_ISSUED`) and the first administrator is reachable only once a delivery
+adapter exists; the release gate `BP-INVITATION-ISSUE-001` ships dark. Roles other than
+platform_operator (bootstrap CLI, `platform-operator-bootstrap.helper.ts`) and
+school_administrator (above) are issued by a school administrator through
+`POST /access/role-grants`.
+
+**Falsified by:** a catalogue role whose only issuing route demands an elevation its
+grantor cannot obtain; a tenant-less session granted a tenant purpose, or a tenant session
+or a non-operator granted a platform purpose; a platform elevation admitting a tenant
+route or the reverse; a platform elevation skipping proof, budget, replay or expiry or
+surviving factor removal; an operator invitation into an unknown, restricted or foreign
+tenant or a leaf of another tenant, for a role other than school_administrator, for
+the operator themselves, or without aal2 / the platform elevation; a platform elevation honoured after the operator grant was revoked or expired; a label-only `platform_admin` reaching tenant lifecycle; an invitation accepted into a tenant restricted after issue.
+
+**Why:** the operator is tenant-less, so "identity-scope sessions cannot hold elevation"
+made the platform routes unreachable on the portal (staging: `403
+AUTH.ELEVATION.REQUIRED` before any password or TOTP check) and no school could receive its
+first administrator.
+
+**Enforced by:**
+`backend/src/auth/role-grants/bp-session-elevate-001-platform-scope.spec.ts` and
+`backend/src/identity/platform-administrator-invitation.BP-INVITATION-ISSUE-001.spec.ts` and
+`backend/src/auth/role-grants/platform-operator-authority.INV-AUTHZ-044.spec.ts`
+(mutation proofs: the use-time verifier re-check, ending elevation rows on revoke (and its tenant-null predicate), the live-grant guard and its controller wiring, the acceptance lifecycle check, the denial signals, the platform elevation audit and the invitation refusal audit each fail one of them; earlier: reverting any of the route purposes, the ceremony's scope or
+operator-grant check, the verifier or policy scope check, the budget mapping, the
+impersonation, aal2, operator-grant, tenant-live, lifecycle, leaf-school or self-contact
+check, or the fixed ceiling each fail one of them), plus
+`role-grants-tenantless.spec.ts`, `role-grants-elevation.spec.ts`,
+`role-grants-reauth-wiring.spec.ts` and `fr-009-elevation-enforced-on-routes.spec.ts`.
+
 ## INV-CONTRACT — agreement between two surfaces
 
 ### INV-CONTRACT-001 — The OpenAPI document MUST match the controllers

@@ -24,8 +24,10 @@ export const ELEVATION_PURPOSE_ROUTES: Readonly<
   RoleGrantsController: Object.freeze({
     issue: 'ROLE_GRANT',
     revoke: 'ROLE_GRANT',
-    issuePlatform: 'ROLE_GRANT',
-    revokePlatform: 'ROLE_GRANT',
+    // Platform-control-plane grants are issued by a tenant-less operator, so
+    // they need the platform-scope purpose (INV-AUTHZ-044), never ROLE_GRANT.
+    issuePlatform: 'PLATFORM_ROLE_GRANT',
+    revokePlatform: 'PLATFORM_ROLE_GRANT',
   }),
   // Feature 21 FR-025: issuing or revoking an invitation widens or revokes
   // authority, so it needs the same fresh purpose-bound step-up as a grant.
@@ -48,9 +50,16 @@ export const ELEVATION_PURPOSE_ROUTES: Readonly<
     remove: 'ROLE_GRANT',
   }),
   PlatformTenantsController: Object.freeze({
-    createTenant: 'TENANT_LIFECYCLE',
-    updateTenant: 'TENANT_LIFECYCLE',
-    deleteTenant: 'TENANT_LIFECYCLE',
+    // Feature 36 "Lifecycle authority": /platform/tenants/* are platform-operator
+    // control-plane operations (tenant-less principal) -> platform-scope purpose.
+    createTenant: 'PLATFORM_TENANT_LIFECYCLE',
+    updateTenant: 'PLATFORM_TENANT_LIFECYCLE',
+    deleteTenant: 'PLATFORM_TENANT_LIFECYCLE',
+  }),
+  // Operator issues the first school administrator INVITATION into a named,
+  // server-validated tenant/leaf (feature 30 V1 catalogue; INV-AUTHZ-044).
+  PlatformAdministratorInvitationsController: Object.freeze({
+    issue: 'PLATFORM_ROLE_GRANT',
   }),
 });
 

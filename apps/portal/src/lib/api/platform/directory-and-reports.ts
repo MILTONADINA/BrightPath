@@ -41,7 +41,7 @@ export async function fetchTenantRegistry(): Promise<TenantRegistryEntry[]> {
 }
 
 export async function suspendTenant(tenantId: string): Promise<{ success: boolean }> {
-  const { data } = await withStepUp('TENANT_LIFECYCLE', () => backendApi.patch<{ success: boolean }>(
+  const { data } = await withStepUp('PLATFORM_TENANT_LIFECYCLE', () => backendApi.patch<{ success: boolean }>(
     `/platform/tenants/${tenantId}`,
     { status: 'suspended' }
   ));
@@ -49,7 +49,7 @@ export async function suspendTenant(tenantId: string): Promise<{ success: boolea
 }
 
 export async function activateTenant(tenantId: string): Promise<{ success: boolean }> {
-  const { data } = await withStepUp('TENANT_LIFECYCLE', () => backendApi.patch<{ success: boolean }>(
+  const { data } = await withStepUp('PLATFORM_TENANT_LIFECYCLE', () => backendApi.patch<{ success: boolean }>(
     `/platform/tenants/${tenantId}`,
     { status: 'active' }
   ));

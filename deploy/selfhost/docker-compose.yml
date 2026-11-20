@@ -280,6 +280,19 @@ services:
       MAIL_FROM: ${MAIL_FROM:-}
       RESEND_API_KEY: ${RESEND_API_KEY:-}
       SENTRY_DSN: ${SENTRY_DSN:-}
+      # INV-VERIFY-095: every *_ENV constant the backend declares reaches the container.
+      # Value-less: taken from .env when set, otherwise left UNSET (never ''). The boot
+      # schema refuses an empty PURPOSE_KEY_LEGACY_DIGEST_UNTIL (measured 2026-11-19).
+      BP_API_REPLAY_WINDOW_MS:
+      BP_API_REPLAY_RETENTION_MS:
+      TRANSCRIPT_RETENTION_MS:
+      TRANSCRIPT_RETRIEVAL_TTL_MS:
+      SUPPORT_ELEVATION_MAX_MINUTES:
+      BP_FLAG_IDENTITY_RELATIONSHIPS:
+      AUTH_HOOK_SECRET:
+      PURPOSE_KEY_LEGACY_DIGEST_UNTIL:
+      RELEASE_ARTIFACT_MANIFEST_PATH:
+      RELEASE_ARTIFACT_MANIFEST_DIGEST:
 
   caddy:
     # Reverse proxy, portal static host and security headers. The header set mirrors backend/src/app-setup.ts (Helmet).

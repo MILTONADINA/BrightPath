@@ -454,4 +454,63 @@ describe('feature-09 provider channel row proofs', () => {
     });
     expect(JSON.stringify(read)).not.toMatch(/"read_acknowledged":true/);
   });
+  it('BP-BLUEPRINT-0478-R04-AC-001 FR-013: a crash after message acceptance and before provider dispatch keeps the durable audience and recipient records, and provider and read states stay distinct', async () => {
+    const fake = await queued();
+    // Acceptance committed: one audit row and one outbox row per recipient, nothing sent.
+    expect(fake.outbox).toHaveLength(2);
+    expect(fake.audit).toContainEqual(
+      expect.objectContaining({
+        resource_type: 'comm_outbox_batch',
+        resource_id: ENQUEUE_INTENT,
+        changes: expect.objectContaining({ recipients: 2 }),
+      }),
+    );
+    const before = fake.outbox.map((r) => ({
+      id: r.id,
+      link: r.recipient_relationship_id,
+      body: r.body,
+    }));
+    // The worker dies after claiming (leased) and before the effect marker.
+    const [claimed, untouched] = fake.outbox;
+    claimed.state = 'leased';
+    claimed.generation = 1;
+    claimed.lease_expires_at = new Date(Date.now() - 1000);
+
+    // Before any dispatch resumes, the durable state is readable: no provider
+    // acceptance, delivery, push or read is claimed for any recipient.
+    const pending = await state(fake);
+    expect(pending.items).toHaveLength(2);
+    for (const item of pending.items) {
+      expect(item).toMatchObject({
+        provider_accepted: false,
+        delivered: null,
+        pushed: null,
+        read_acknowledged: null,
+      });
+    }
+    expect(untouched.state).toBe('queued');
+
+    // A fresh worker resumes the same rows: the audience and recipients are unchanged,
+    // each is dispatched once, and acceptance is still not a read.
+    const adapter = accepting();
+    const result = await worker(fake, adapter).drain();
+    expect(result).toMatchObject({ accepted: 2 });
+    expect(adapter.send).toHaveBeenCalledTimes(2);
+    expect(
+      fake.outbox.map((r) => ({
+        id: r.id,
+        link: r.recipient_relationship_id,
+        body: r.body,
+      })),
+    ).toEqual(before);
+    const done = await state(fake);
+    for (const item of done.items) {
+      expect(item).toMatchObject({
+        outcome: 'accepted',
+        provider_accepted: true,
+        read_acknowledged: null,
+      });
+    }
+    expect(JSON.stringify(done)).not.toMatch(/"read_acknowledged":true/);
+  });
 });

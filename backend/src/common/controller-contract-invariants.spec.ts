@@ -18,7 +18,9 @@ import { detectApiAuthorityHandlerContractViolations } from './api-inventory/api
 import { RequestMethod } from '@nestjs/common';
 import { METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
 import { WORKFLOW_TRANSITION_KEY } from './decorators/workflow-transition.decorator';
-import { projectWorkflowClientModel } from './graph-workflow-contract-policy-helper';
+import {
+  projectWorkflowClientModel,
+} from './graph-workflow-contract-policy-helper';
 import { buildWorkflowTransitionContract } from './workflow-contract/workflow-contract.builder';
 import {
   checkWorkflowAcceptanceCoverage,
@@ -807,23 +809,13 @@ describe('BPB-API-AUTHORITY primitive', () => {
 
     // The handler drops a required property and returns a wrong type.
     const violations = detectApiAuthorityHandlerContractViolations(document, [
-      {
-        method: 'GET',
-        path: '/v1/primitive/widget',
-        status: 200,
-        body: { count: 'three' },
-      },
+      { method: 'GET', path: '/v1/primitive/widget', status: 200, body: { count: 'three' } },
     ]);
     expect(violations).toEqual([key]);
     // A conforming body for the same route produces no finding.
     expect(
       detectApiAuthorityHandlerContractViolations(document, [
-        {
-          method: 'GET',
-          path: '/v1/primitive/widget',
-          status: 200,
-          body: { id: 'w1', count: 3 },
-        },
+        { method: 'GET', path: '/v1/primitive/widget', status: 200, body: { id: 'w1', count: 3 } },
       ]),
     ).toEqual([]);
 
@@ -831,12 +823,8 @@ describe('BPB-API-AUTHORITY primitive', () => {
     // recorded, the violation keeps both evidence facts non-current.
     const [entry] = buildApiAuthorityInventory(document, {
       artifact_digest: artifact,
-      behavior: [
-        { operation_key: key, passed: true, artifact_digest: artifact },
-      ],
-      release: [
-        { operation_key: key, chain_complete: true, artifact_digest: artifact },
-      ],
+      behavior: [{ operation_key: key, passed: true, artifact_digest: artifact }],
+      release: [{ operation_key: key, chain_complete: true, artifact_digest: artifact }],
       handler_contract_violations: violations,
     });
     expect(entry.operation_key).toBe(key);
@@ -860,6 +848,7 @@ describe('BPB-API-AUTHORITY primitive', () => {
 });
 
 describe('controller contract invariants', () => {
+
   async function boundHandlers(): Promise<WorkflowHandlerBinding[]> {
     const bindings: WorkflowHandlerBinding[] = [];
     const files = sourceFilesUnder(SRC_ROOT).filter((file) =>

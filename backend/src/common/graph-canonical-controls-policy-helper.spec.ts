@@ -563,50 +563,109 @@ describe('feature 97 row coverage (FR-002..FR-012, US-97.1, US-97.2, US-97.4, US
   });
 
   it('BP-PILOT-OUTCOME-001 FR-005: requires every competent owner and the product owner', () => {
+    const PO = 'RECEIPT_MISSING:PRODUCT_OWNER_PROTOCOL_AND_ADVERSE_STOP';
     const result = evaluated({ ...complete(), receipts: [] });
+    expect(result.blockers).toContain(PO);
     for (const role of COMPETENT_OWNER_ROLES) {
       expect(result.blockers).toContain(`RECEIPT_MISSING:${role}`);
     }
+    // A product-owner receipt that does not cover the adverse stop rules.
+    const partial = complete();
+    partial.receipts = receipts().map((r) =>
+      r.role === 'PRODUCT_OWNER' ? { ...r, coversAdverseStopRules: false } : r,
+    );
+    expect(evaluated(partial).blockers).toContain(PO);
+    // Positive: a complete receipt set carries no RECEIPT_MISSING blocker.
+    expect(
+      evaluated(complete()).blockers.filter((b) =>
+        b.startsWith('RECEIPT_MISSING:'),
+      ),
+    ).toEqual([]);
   });
 
-  it('BP-PILOT-OUTCOME-001 FR-006: a falsification trigger returns the hypothesis to discovery', () => {
-    const input = complete();
-    const study = passingStudy();
-    expect(evaluated(input).disposition).not.toBe(
+  it('BP-PILOT-OUTCOME-001 FR-006: every falsification trigger returns the hypothesis to discovery', () => {
+    expect(evaluated(complete()).disposition).not.toBe(
       'FALSIFIED_RETURNED_TO_DISCOVERY',
     );
-    study.triggers.SEGMENT_MATERIALLY_HARMED = 'YES';
-    input.study = study;
-    expect(evaluated(input).disposition).toBe(
-      'FALSIFIED_RETURNED_TO_DISCOVERY',
-    );
+    expect(FALSIFICATION_TRIGGERS).toHaveLength(5);
+    for (const trigger of FALSIFICATION_TRIGGERS) {
+      const input = complete();
+      const study = passingStudy();
+      study.triggers[trigger] = 'YES';
+      input.study = study;
+      const result = evaluated(input);
+      expect(result.disposition).toBe('FALSIFIED_RETURNED_TO_DISCOVERY');
+      expect(result.falsifiedBy).toEqual([trigger]);
+      expect(result.blockers).toContain(`FALSIFIED:${trigger}`);
+      // A stop condition beats this trigger.
+      study.stopConditions.COERCIVE_MONITORING = 'YES';
+      expect(evaluated(input).disposition).toBe('STOPPED');
+    }
   });
 
-  it('BP-PILOT-OUTCOME-001 FR-007: a confirmed severe breach stops the pilot and beats falsification', () => {
-    const input = complete();
-    const study = passingStudy();
-    study.triggers.SEGMENT_MATERIALLY_HARMED = 'YES';
-    input.study = study;
-    expect(evaluated(input).disposition).not.toBe('STOPPED');
-    study.stopConditions.COERCIVE_MONITORING = 'YES';
-    expect(evaluated(input).disposition).toBe('STOPPED');
+  it('BP-PILOT-OUTCOME-001 FR-007: every confirmed severe breach or zero-tolerance state stops the pilot and beats falsification', () => {
+    expect(STOP_CONDITIONS).toHaveLength(7);
+    for (const condition of STOP_CONDITIONS) {
+      const input = complete();
+      const study = passingStudy();
+      study.stopConditions[condition] = 'YES';
+      input.study = study;
+      const result = evaluated(input);
+      expect(result.disposition).toBe('STOPPED');
+      expect(result.stoppedBy).toEqual([condition]);
+      expect(result.blockers).toContain(`STOPPED:${condition}`);
+      for (const trigger of FALSIFICATION_TRIGGERS)
+        study.triggers[trigger] = 'YES';
+      const both = evaluated(input);
+      expect(both.disposition).toBe('STOPPED');
+      expect(both.falsifiedBy).toEqual([...FALSIFICATION_TRIGGERS]);
+    }
   });
 
-  it('BP-PILOT-OUTCOME-001 FR-008: rejects a decision rule absent from the protocol as post-hoc', () => {
-    const input = complete();
-    input.fields = PROTOCOL_FIELDS.filter((id) => id !== 'decision_rule').map(
+  it('BP-PILOT-OUTCOME-001 FR-008: rejects a decision rule absent from the protocol or differing from its digest as post-hoc', () => {
+    const absent = complete();
+    absent.fields = PROTOCOL_FIELDS.filter((id) => id !== 'decision_rule').map(
       definedField,
     );
-    input.study = passingStudy();
-    expect(evaluated(input).blockers).toContain('POST_HOC_DECISION_RULE');
+    absent.study = passingStudy();
+    expect(evaluated(absent).blockers).toContain('POST_HOC_DECISION_RULE');
+
+    const changed = complete();
+    changed.study = { ...passingStudy(), decisionRuleSha256: digest('9') };
+    const result = evaluated(changed);
+    expect(result.blockers).toContain('POST_HOC_DECISION_RULE');
+    expect(result.disposition).not.toBe('EVIDENCE_COMPLETE_AWAITING_APPROVAL');
+
+    const fixed = complete();
+    fixed.study = passingStudy();
+    expect(evaluated(fixed).blockers).not.toContain('POST_HOC_DECISION_RULE');
   });
 
-  it('BP-PILOT-OUTCOME-001 FR-009: lists the exact missing prerequisites with claimsPermitted false', () => {
+  it('BP-PILOT-OUTCOME-001 FR-009: lists the exact missing prerequisites with ROADMAP_CANDIDATE and no claims', () => {
+    const tail = [
+      'RECEIPT_MISSING:PRODUCT_OWNER_PROTOCOL_AND_ADVERSE_STOP',
+      'RECEIPT_MISSING:INDEPENDENT_RECOMPUTATION',
+      ...COMPETENT_OWNER_ROLES.map((role) => `RECEIPT_MISSING:${role}`),
+      'APPROVAL_IS_A_GOVERNED_REGISTER_ACT',
+    ];
+    const tbd = PROTOCOL_FIELDS.map((id) => `FIELD_TBD:${id}`);
     const result = evaluated({ ...complete(), fields: [], receipts: [] });
-    expect(result.claimsPermitted).toBe(false);
-    expect(result.blockers.length).toBe(
-      PROTOCOL_FIELDS.length + 2 + COMPETENT_OWNER_ROLES.length + 1,
-    );
+    expect(result.disposition).toBe('ROADMAP_CANDIDATE');
+    expect(result.blockers).toEqual([...tbd, ...tail]);
+    expectNothingGranted(result);
+
+    const noDiscovery = evaluated({
+      ...complete(),
+      fields: [],
+      receipts: [],
+      discoveryEvidence: [],
+    });
+    expect(noDiscovery.blockers).toEqual([
+      ...tbd,
+      'DISCOVERY_EVIDENCE_MISSING:JOURNEY_IS_REAL',
+      'DISCOVERY_EVIDENCE_MISSING:BURDEN_IS_REAL',
+      ...tail,
+    ]);
   });
 
   it('BP-PILOT-OUTCOME-001 FR-010: rejects every forbidden selector key by name', () => {
@@ -620,7 +679,7 @@ describe('feature 97 row coverage (FR-002..FR-012, US-97.1, US-97.2, US-97.4, US
     }
   });
 
-  it('BP-PILOT-OUTCOME-001 FR-012: output carries only literal-false grant flags', () => {
+  it('BP-PILOT-OUTCOME-001 FR-012: output carries only literal-false grant flags and fails closed on unknown version or malformed input', () => {
     const result = evaluated(complete());
     const flags: [false, false, false] = [
       result.claimsPermitted,
@@ -628,5 +687,28 @@ describe('feature 97 row coverage (FR-002..FR-012, US-97.1, US-97.2, US-97.4, US
       result.activationAuthorized,
     ];
     expect(flags).toEqual([false, false, false]);
+
+    const badVersion = evaluateCanonicalControlsPolicy({
+      ...complete(),
+      policyVersion: 'bp-pilot-outcome-policy/2',
+    });
+    expect(badVersion).toMatchObject({
+      kind: 'REJECTED',
+      code: 'UNSUPPORTED_POLICY_VERSION',
+    });
+    expectNothingGranted(badVersion);
+    for (const malformed of [
+      null,
+      { ...complete(), fields: 'not-a-list' },
+      { ...complete(), reviewedProtocol: null },
+    ]) {
+      const rejected = evaluateCanonicalControlsPolicy(malformed);
+      expect(rejected).toMatchObject({ kind: 'REJECTED' });
+      expectNothingGranted(rejected);
+    }
+    expect(evaluateCanonicalControlsPolicy(null)).toMatchObject({
+      code: 'MALFORMED_INPUT',
+    });
+    expect(DISPOSITIONS.some((d) => /APPROV(ED|E)$/.test(d))).toBe(false);
   });
 });

@@ -338,6 +338,21 @@ describe('Feature 37 per-row proofs through the real helpers', () => {
     if (net.shape !== 'NETWORK') throw new Error('expected NETWORK');
     expect(net.rows.map((r) => r.source_organization_id)).toEqual(['A', 'B']);
     expect(net.totals.map((t) => t.currency)).toEqual(['KES', 'UGX']);
+    const noB = projectNetwork(
+      rows,
+      {
+        tenantId: 't',
+        authorizedOrganizationIds: ['A'],
+        resourceAuthorities: ['FINANCE'],
+      },
+      'FINANCE',
+    );
+    if (noB.shape !== 'NETWORK') throw new Error('expected NETWORK');
+    expect(noB.rows.some((r) => r.source_organization_id === 'B')).toBe(false);
+    expect(noB.totals.some((t) => t.currency === 'UGX')).toBe(false);
+    expect(noB.rows.length).toBeLessThan(net.rows.length);
+    expect(noB.totals.length).toBeLessThan(net.totals.length);
+    expect(JSON.stringify(noB)).not.toContain('Yan');
   });
 
   it('BP-SUPPORT-EXCEPTIONAL-ACCESS-001 FR-013: purpose, approved scope, approval and expiry are each required and an expired elevation is denied', () => {

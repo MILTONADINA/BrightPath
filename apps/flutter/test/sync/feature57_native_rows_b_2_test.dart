@@ -12,15 +12,23 @@
 // semantically new intent or discard one as success.
 //
 // FR-012 (BP-OFFLINE-SEND-001): a batch returns a typed result per item; no
-// provider credential enters a durable payload; connection loss, a malformed
-// proxy response and process death after a possible effect retain the same
-// indeterminate operation, resolvable only by authenticated status.
+// provider credential enters a durable payload; connection loss after the
+// request was sent, a malformed proxy response and process death after a
+// possible effect each retain the same indeterminate operation, resolvable
+// only by authenticated status.
 //
 // Real code under test: core/offline/intent/* (store, dispatcher, transport,
 // wire results) and core/database (the Drift schema). Only the HTTP boundary
-// (the IntentTransport seam) and the clock are faked.
+// (the production `DioIntentTransport` over a scripted `HttpClientAdapter`,
+// and the `IntentTransport` seam) and the clock are faked.
 
+import 'dart:typed_data';
+
+import 'package:brightpath/core/database/app_database.dart' hide SyncOperation;
+import 'package:brightpath/core/offline/intent/intent_author.dart';
 import 'package:brightpath/core/offline/intent/intent_catalogue.dart';
+import 'package:brightpath/core/offline/intent/intent_dispatcher.dart';
+import 'package:brightpath/core/offline/intent/intent_partition.dart';
 import 'package:brightpath/core/offline/intent/intent_record.dart';
 import 'package:brightpath/core/offline/intent/intent_refusal.dart';
 import 'package:brightpath/core/offline/intent/intent_retry_policy.dart';
@@ -28,6 +36,7 @@ import 'package:brightpath/core/offline/intent/intent_store.dart';
 import 'package:brightpath/core/offline/intent/intent_transport.dart';
 import 'package:brightpath/core/offline/intent/intent_wire_results.dart';
 import 'package:brightpath/core/realtime/event_feed_gateway.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -35,6 +44,99 @@ import '../core/offline/intent/intent_test_support.dart';
 
 const _reqStorage = 'BP-OFFLINE-STORAGE-ARCHITECTURE-001';
 const _reqSend = 'BP-OFFLINE-SEND-001';
+
+/// Where the one HTTP boundary is faked: the transport, not the client.
+enum _Fault {
+  /// The request left the device and the response was lost (`receiveTimeout`
+  /// belongs to the Dio class that "may have been applied").
+  receiveTimeout,
+
+  /// No socket was ever opened: provably no effect.
+  connectionError,
+
+  /// A captive portal answers 200 with HTML.
+  htmlWithOk,
+}
+
+/// Scripted backend for the production `DioIntentTransport`.
+final class _ScriptedBackend implements HttpClientAdapter {
+  _ScriptedBackend(this.fault);
+
+  _Fault fault;
+  final List<String> paths = [];
+  final List<String> methods = [];
+
+  @override
+  void close({bool force = false}) {}
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
+    paths.add(options.path);
+    methods.add(options.method);
+    switch (fault) {
+      case _Fault.receiveTimeout:
+        throw DioException(
+          requestOptions: options,
+          type: DioExceptionType.receiveTimeout,
+          error: 'response lost after the request was sent',
+        );
+      case _Fault.connectionError:
+        throw DioException(
+          requestOptions: options,
+          type: DioExceptionType.connectionError,
+          error: 'no route to host',
+        );
+      case _Fault.htmlWithOk:
+        return ResponseBody.fromString(
+          '<html>captive portal</html>',
+          200,
+          headers: const {
+            Headers.contentTypeHeader: ['text/html; charset=utf-8'],
+          },
+        );
+    }
+  }
+}
+
+/// The production transport over the scripted boundary, with the real store
+/// and dispatcher so a state is only ever what the Drift row says.
+final class _WireHarness {
+  _WireHarness(this.backend, {AppDatabase? db}) : db = db ?? memoryDb() {
+    store = IntentStore(this.db, FakeSealer(), clock: () => now);
+    dispatcher = IntentDispatcher(
+      store: store,
+      transport: DioIntentTransport(
+        Dio(BaseOptions(baseUrl: 'https://api.brightpath.test'))
+          ..httpClientAdapter = backend,
+        clock: () => DateTime.fromMillisecondsSinceEpoch(now),
+      ),
+      gate: gateAll,
+      partition: () => active,
+      clock: () => now,
+    );
+  }
+
+  final _ScriptedBackend backend;
+  final AppDatabase db;
+  late final IntentStore store;
+  late final IntentDispatcher dispatcher;
+  int now = 1000000;
+  IntentPartition active = partitionA;
+
+  Future<OperationIntent> attendance({String recordId = recordA}) =>
+      IntentAuthor(store: store, gate: gateAll).author(
+        partition: partitionA,
+        operationId: 'attendance_records.upsert',
+        recordId: recordId,
+        payload: attendancePayload(),
+      );
+
+  Future<List<OfflineIntent>> rows() => db.select(db.offlineIntents).get();
+}
 
 Future<IntentState> stateOf(Harness h, String id) async =>
     (await h.store.states(partitionA, [id]))[id]!;
@@ -235,9 +337,11 @@ void main() {
   );
 
   test(
-    '$_reqSend FR-012 NOT_PROVEN (connection loss after a possible send and process death inside the batch unproven): a batch returns one typed result per item, a credential '
-    'never enters a durable payload and an unknown outcome stays '
-    'indeterminate until authenticated status resolves it',
+    '$_reqSend FR-012: a batch returns one typed result per item, a credential '
+    'never enters a durable payload, and a receive timeout after the request '
+    'was sent, an HTML captive-portal 200 and a process death inside the batch '
+    'each keep the same indeterminate operation until authenticated status '
+    'resolves it',
     () async {
       // One typed outcome per sent item, each mapped to its own state.
       final ids = ['a', 'b', 'c', 'd', 'e', 'f', 'g'];
@@ -325,6 +429,117 @@ void main() {
       expect(stored.state, IntentState.queued);
       expect(stored.attempts, 0);
       expect(stored.intentId, offlineIntent.intentId);
+
+      // A connection loss AFTER the request was sent (a receive timeout) may
+      // have produced an effect: through the production Dio transport the
+      // batch settles INDETERMINATE for the same intent, is never resent
+      // blind and is never read as success.
+      final timedOut = _ScriptedBackend(_Fault.receiveTimeout);
+      final wh = _WireHarness(timedOut);
+      addTearDown(wh.db.close);
+      final inFlight = await wh.attendance();
+      await wh.dispatcher.drain();
+      expect(timedOut.paths, ['/sync/intents/batch']);
+      expect(timedOut.methods, ['POST']);
+      var durable = (await wh.rows()).single;
+      expect(durable.intentId, inFlight.intentId);
+      expect(durable.state, IntentState.indeterminate.name);
+      expect(durable.idempotencyKey, inFlight.idempotencyKey);
+      expect(durable.semanticDigest, inFlight.semanticDigest);
+      expect(durable.attempts, 1);
+
+      // Only the authenticated status read settles it: the next drain asks
+      // for it and sends no second batch.
+      timedOut.fault = _Fault.connectionError;
+      await wh.dispatcher.drain();
+      expect(timedOut.paths.last, '/sync/intents/${inFlight.intentId}/status');
+      expect(timedOut.methods.last, 'GET');
+      expect((await wh.rows()).single.state, IntentState.indeterminate.name);
+      expect((await wh.rows()), hasLength(1));
+
+      // The same class of loss, but one where the request never reached the
+      // server (an immediately refused connection), is provably no effect:
+      // the intent stays queued and costs no attempt.
+      final neverSent = _ScriptedBackend(_Fault.connectionError);
+      final nh = _WireHarness(neverSent);
+      addTearDown(nh.db.close);
+      final unsent = await nh.attendance();
+      await nh.dispatcher.drain();
+      expect(neverSent.paths, ['/sync/intents/batch']);
+      durable = (await nh.rows()).single;
+      expect(durable.intentId, unsent.intentId);
+      expect(durable.state, IntentState.queued.name);
+      expect(durable.attempts, 0);
+
+      // A captive portal that answers 200 with HTML is a malformed proxy
+      // response: typed INDETERMINATE per item, never a success.
+      final portal = _ScriptedBackend(_Fault.htmlWithOk);
+      final ph = _WireHarness(portal);
+      addTearDown(ph.db.close);
+      final swallowed = await ph.attendance();
+      await ph.dispatcher.drain();
+      expect(portal.paths, ['/sync/intents/batch']);
+      durable = (await ph.rows()).single;
+      expect(durable.intentId, swallowed.intentId);
+      expect(durable.state, IntentState.indeterminate.name);
+      expect(durable.lastCode, 'SYNC.RESULT.MALFORMED');
+
+      // Process death INSIDE the batch: the rows are already claimed on disk
+      // when the process goes away. A fresh process over the same bytes
+      // recovers them as the same indeterminate operations, sends no second
+      // batch and resolves each only through the authenticated status read.
+      final file = tempDbFile();
+      final before = Harness(db: fileDb(file));
+      final firstIntent = await before.attendance(recordId: recordA);
+      final secondIntent = await before.attendance(recordId: recordB);
+      await before.store.claimForSend(
+        partitionA,
+        [firstIntent.intentId, secondIntent.intentId],
+      );
+      expect(await stateOf(before, firstIntent.intentId), IntentState.sending);
+      expect(await stateOf(before, secondIntent.intentId), IntentState.sending);
+      await before.db.close();
+
+      final after = Harness(db: fileDb(file));
+      await after.dispatcher.drain();
+      expect(
+        after.transport.sentBatches,
+        isEmpty,
+        reason: 'an interrupted send is never resent blind',
+      );
+      expect(after.transport.statusAsked, [
+        firstIntent.intentId,
+        secondIntent.intentId,
+      ]);
+      final interrupted = (await after.store.load(partitionA)).intents;
+      expect(interrupted, hasLength(2));
+      for (final intent in interrupted) {
+        expect(intent.state, IntentState.indeterminate);
+        expect(intent.lastCode, intentInterruptedCode);
+      }
+      expect(await after.rowCount(), 2);
+
+      after.transport.onStatus =
+          (_) => const IntentStatusResolved(IntentState.committed);
+      after.now += 3600000;
+      await after.dispatcher.drain();
+      final settled = (await after.store.load(partitionA)).intents;
+      expect(settled.map((i) => i.state), everyElement(IntentState.committed));
+      expect(settled.map((i) => i.intentId), [
+        firstIntent.intentId,
+        secondIntent.intentId,
+      ]);
+      expect(settled.first.idempotencyKey, firstIntent.idempotencyKey);
+      expect(settled.first.semanticDigest, firstIntent.semanticDigest);
+      expect(settled.last.idempotencyKey, secondIntent.idempotencyKey);
+      expect(settled.last.semanticDigest, secondIntent.semanticDigest);
+      expect(
+        after.transport.sentBatches,
+        isEmpty,
+        reason: 'a resolved indeterminate intent is never sent again',
+      );
+      expect(await after.rowCount(), 2);
+      await after.db.close();
     },
   );
 }

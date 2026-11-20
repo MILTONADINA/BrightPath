@@ -19,15 +19,14 @@ import 'package:flutter_test/flutter_test.dart';
 
 const _transportRow = 'BP-OFFLINE-UNSUPPORTED-TRANSPORT-001';
 const _verificationRow = 'BP-OFFLINE-VERIFICATION-001';
-const _scopeRow =
-    'BP-OFFLINE-APPROVAL-DRAFT-001, BP-OFFLINE-CONFLICT-001, '
+const _scopeRow = 'BP-OFFLINE-APPROVAL-DRAFT-001, BP-OFFLINE-CONFLICT-001, '
     'BP-OFFLINE-DOCUMENT-CUSTODY-001, BP-OFFLINE-FOREGROUND-RECOVERY-001, '
     'BP-OFFLINE-INTENT-001';
 const _portalRow = _scopeRow;
 
 void main() {
   test(
-    '$_transportRow FR-026: peer sync, predictive caching, guaranteed '
+    '$_transportRow FR-026 NOT_PROVEN (refusal of such claims in product text and l10n is not checked; predictive caching and lost-byte recovery are substring checks only): peer sync, predictive caching, guaranteed '
     'background delivery and lost-byte recovery are not exposed',
     () async {
       // The native catalogue is closed: a peer-to-peer or predictive-caching
@@ -148,7 +147,8 @@ void main() {
       expect(kNativeOfflineProfileEnabled, isFalse);
       const boundary = NativeOfflineBoundary.firstSchoolPortalV1;
       expect(boundary.offlineOperationIds(), isEmpty);
-      expect(boundary.mayQueue(NativeCatalogueOperation.attendanceCommit), isFalse);
+      expect(boundary.mayQueue(NativeCatalogueOperation.attendanceCommit),
+          isFalse);
       expect(
         boundary.stateOf(
           NativeCatalogueOperation.attendanceCommit,

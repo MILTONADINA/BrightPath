@@ -136,7 +136,7 @@ void main() {
   );
 
   test(
-    '$_repairRow FR-023: a reset discloses what it discards, keeps foreign '
+    '$_repairRow FR-023 NOT_PROVEN (real discardFailed against foreign work, corruption/migration/lost-key/logout/custody paths and export or quarantine offer are not driven): a reset discloses what it discards, keeps foreign '
     'work and deletes nothing without an acknowledged advisory',
     () async {
       final db = _memoryDb();
@@ -217,7 +217,7 @@ void main() {
   );
 
   test(
-    '$_repairRow FR-024: a 401, a 409, a timeout and an exhausted budget keep '
+    '$_repairRow FR-024 NOT_PROVEN (measured RPO not recorded; device loss, corruption, quarantine/repair and 403/429/5xx paths unproven): a 401, a 409, a timeout and an exhausted budget keep '
     'the intent with a typed next action and the RPO statement',
     () async {
       final db = _memoryDb();
@@ -263,14 +263,16 @@ void main() {
 
       expect(queue.all, hasLength(4));
       expect(_byId(queue, 'op-401').status, SyncStatus.pending);
-      expect(typedNextAction(_byId(queue, 'op-401')), SyncNextAction.signInAgain);
+      expect(
+          typedNextAction(_byId(queue, 'op-401')), SyncNextAction.signInAgain);
       expect(_byId(queue, 'op-409').status, SyncStatus.conflicted);
       expect(
         typedNextAction(_byId(queue, 'op-409')),
         SyncNextAction.reviewConflict,
       );
       expect(_byId(queue, 'op-timeout').status, SyncStatus.pending);
-      expect(_byId(queue, 'op-timeout').connectivityRetryNotBeforeAt, isNotNull);
+      expect(
+          _byId(queue, 'op-timeout').connectivityRetryNotBeforeAt, isNotNull);
       expect(
         typedNextAction(_byId(queue, 'op-timeout')),
         SyncNextAction.retryWhenOnline,
@@ -285,7 +287,8 @@ void main() {
         for (final item in attention) item.operationId: item,
       };
       expect(byOperation['op-401']!.reason, AttentionReason.authentication);
-      expect(byOperation['op-401']!.nextAction, AttentionNextAction.signInAgain);
+      expect(
+          byOperation['op-401']!.nextAction, AttentionNextAction.signInAgain);
       expect(byOperation['op-409']!.reason, AttentionReason.conflict);
       expect(
         byOperation['op-409']!.nextAction,
@@ -295,7 +298,8 @@ void main() {
         byOperation['op-exhausted']!.reason,
         AttentionReason.retryBudgetExhausted,
       );
-      expect(byOperation['op-exhausted']!.nextAction, AttentionNextAction.retryNow);
+      expect(byOperation['op-exhausted']!.nextAction,
+          AttentionNextAction.retryNow);
       expect(
         byOperation['op-exhausted']!.preservedWork,
         _byId(queue, 'op-exhausted').data,
@@ -317,7 +321,7 @@ void main() {
   );
 
   test(
-    '$_statusRow FR-025: Wi-Fi up with NestJS unreachable is not synchronized, '
+    '$_statusRow FR-025 NOT_PROVEN (provider wiring end to end, accessible warning semantics and pending/syncing states unproven): Wi-Fi up with NestJS unreachable is not synchronized, '
     'one conflict keeps it false and the reset warning is accessible text',
     () async {
       // Interface presence is not reachability: only a bounded authenticated

@@ -377,6 +377,55 @@ describe('FinanceAnalyticsService', () => {
   });
 
   describe('REGRESSION: every aggregate is narrowed to ONE currency', () => {
+    it('INV-MONEY-003 excludes foreign and unknown units from a labelled collection total', async () => {
+      // This delegate obeys the actual query predicate instead of returning an
+      // already scoped sum regardless of what production asks.
+      const rows = [
+        { currency: 'KES', total_amount: 300000, amount_paid: 150000 },
+        { currency: 'USD', total_amount: 10000, amount_paid: 10000 },
+        { currency: null, total_amount: 90000, amount_paid: 90000 },
+      ];
+      prisma.invoices.aggregate.mockImplementation(
+        async ({
+          where,
+        }: {
+          where: { currency?: { equals: string; mode: string } };
+        }) => {
+          const selected = rows.filter(
+            (row) =>
+              !where.currency ||
+              row.currency?.toLowerCase() ===
+                where.currency.equals.toLowerCase(),
+          );
+          return {
+            _sum: {
+              total_amount: selected.reduce(
+                (sum, row) => sum + row.total_amount,
+                0,
+              ),
+              amount_paid: selected.reduce(
+                (sum, row) => sum + row.amount_paid,
+                0,
+              ),
+            },
+          };
+        },
+      );
+      await expect(service.collectionRate(U)).resolves.toEqual({
+        currency: 'KES',
+        total_invoiced: '300000.00',
+        total_collected: '150000.00',
+        collection_rate: 50,
+      });
+      prisma.tenants.findUnique.mockResolvedValue({ currency: 'USD' });
+      await expect(service.collectionRate(U)).resolves.toEqual({
+        currency: 'USD',
+        total_invoiced: '10000.00',
+        total_collected: '10000.00',
+        collection_rate: 100,
+      });
+    });
+
     // invoices.currency / payments.currency are `String? @default("KES")` and
     // tenants.currency is `String @default("KES")`, so a tenant that switched
     // units holds legacy KES/NULL rows alongside new ones. Summing both

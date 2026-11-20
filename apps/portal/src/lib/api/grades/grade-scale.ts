@@ -21,6 +21,35 @@ export interface GradeScaleItem {
   is_active?: boolean;
 }
 
+/** Decode the unwrapped server array; malformed success is not an unset scale. */
+function decodeGradeScale(payload: unknown): GradeScaleItem[] {
+  if (!Array.isArray(payload)) throw new Error('Invalid grade scale response');
+  return payload.map((value: unknown) => {
+    if (value === null || typeof value !== 'object') {
+      throw new Error('Invalid grade scale response');
+    }
+    const band = value as Record<string, unknown>;
+    if (
+      typeof band.grade !== 'string' ||
+      typeof band.min_score !== 'number' || !Number.isFinite(band.min_score) ||
+      typeof band.max_score !== 'number' || !Number.isFinite(band.max_score) ||
+      typeof band.points !== 'number' || !Number.isFinite(band.points) ||
+      (band.description != null && typeof band.description !== 'string') ||
+      (band.is_active !== undefined && typeof band.is_active !== 'boolean')
+    ) {
+      throw new Error('Invalid grade scale response');
+    }
+    return {
+      grade: band.grade,
+      min_score: band.min_score,
+      max_score: band.max_score,
+      points: band.points,
+      description: band.description ?? '',
+      ...(band.is_active !== undefined ? { is_active: band.is_active } : {}),
+    };
+  });
+}
+
 export async function saveGradeScaleSettings(
   settings: GradeScaleItem[]
 ): Promise<void> {
@@ -62,23 +91,16 @@ export async function createGradeScaleSnapshot(
  * "the request failed" will happily print a fabricated band.
  */
 export async function fetchEffectiveGradeScale(): Promise<GradeScaleItem[]> {
-  const { data } = await backendApi.get<GradeScaleItem[]>(
+  const { data } = await backendApi.get<unknown>(
     '/grading/scale/effective',
   );
-  return Array.isArray(data) ? data : [];
+  return decodeGradeScale(data);
 }
 
 // Read the tenant grade scale via GET /grading/scale. Returns [] if unset.
 export async function fetchGradeScaleSnapshot(): Promise<GradeScaleItem[]> {
   // The editor's "no scale configured" state is valid only after a successful
   // empty response; rejected reads must remain errors (INV-TRUTH-001).
-  const { data } = await backendApi.get<GradeScaleItem[]>('/grading/scale');
-  return (Array.isArray(data) ? data : []).map((b) => ({
-    grade: b.grade,
-    min_score: b.min_score,
-    max_score: b.max_score,
-    points: b.points,
-    description: b.description ?? '',
-    is_active: b.is_active,
-  }));
+  const { data } = await backendApi.get<unknown>('/grading/scale');
+  return decodeGradeScale(data);
 }

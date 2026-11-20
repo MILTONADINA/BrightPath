@@ -1167,12 +1167,15 @@ currency.
 
 **Why:** KES 300,000 + USD 10,000 was shown as "KSh 310,000".
 
-**Enforced by:** `PARTIALLY ENFORCED` — INV-MONEY-001's gate catches the
-rendering half, while behavioral mixed-cohort rejection is covered by
+**Enforced by:** `backend/src/finance/finance-analytics.service.spec.ts`
+exercises a mixed KES/USD/unknown-unit cohort through the real collection-rate
+query and requires separately denominated totals as the tenant unit changes.
+Removing the currency predicate fails the check. INV-MONEY-001's gate catches
+the rendering half, while behavioral mixed-cohort rejection is covered by
 `apps/portal/src/tests/lib/api/financial-analytics-boundaries.test.ts`,
 `apps/portal/src/tests/components/owner/billing/RevenueForecastCard.test.tsx`,
-and `apps/portal/src/tests/components/parents/FeeStatus.test.tsx`. General
-cross-currency aggregation remains detection-only.
+and `apps/portal/src/tests/components/parents/FeeStatus.test.tsx`.
+These checks protect the named boundaries, not an exhaustive aggregation sweep.
 
 ### INV-MONEY-004 — Provider unit rules apply to the provider amount only
 
@@ -2793,8 +2796,9 @@ MUST be read before policies.
 covered three tables and only for `anon`; the identical grant stayed open for
 `authenticated` across ~178 tables.
 
-**Enforced by:** `UNENFORCED` — detection
-only.
+**Enforced by:** `UNENFORCED` — a backend-only check cannot establish final
+PostgREST GRANT/RLS state; migration-boundary verification and repair require
+the separately authorized Supabase workstream.
 
 ### INV-AUTHZ-004 — Offline choices MUST preserve the replay authorization tuple
 
@@ -4017,7 +4021,11 @@ read from a response that no server code writes.
 a cursor envelope as an array and showed 0% for every class with NaN in the
 total; the parent grade page read a `grade` field that exists on no table.
 
-**Enforced by:** `PARTIALLY ENFORCED` — the server's documented paged finance
+**Enforced by:** `apps/portal/src/tests/lib/api/grade-scale-contract.test.ts`
+exercises both grade-scale readers with valid arrays, null descriptions, empty
+scales, malformed envelopes/rows, and rejected reads. The production decoder
+rejects malformed successes rather than fabricating an empty scale.
+The server's documented paged finance
 DTOs and exact-string money fields are proved by
 `backend/src/finance/finance-paged-response-contract.spec.ts`; concrete legacy
 finance statistics, student-statement, and payment-plan response metadata are
@@ -4034,8 +4042,8 @@ delivery channel semantics are covered across the parent communication and
 recipient rows by
 `backend/src/communication/communication-delivery-extended.service.spec.ts` and
 `apps/portal/src/tests/lib/api/communication.test.ts`. The
-portal typecheck ratchet at gate `[9]` narrows the remaining surface, but
-repository-wide runtime response decoding remains detection-only.
+portal typecheck ratchet at gate `[9]` narrows the remaining surface.
+The named suites are boundary checks, not an exhaustive runtime-decoder inventory.
 
 ### INV-CONTRACT-005 — The shared package MUST be the portal's API surface
 
@@ -4072,10 +4080,13 @@ carried a private 12-band ladder no school configured, contradicting the letter
 stored on the very marks they displayed; the Flutter app read the grading-scale
 _editor_ row while the server stamped letters from a different row.
 
-**Enforced by:** `PARTIALLY ENFORCED` — canonical finance-role alias parity
+**Enforced by:** `apps/portal/src/tests/lib/api/grade-scale-contract.test.ts`
+requires the effective server endpoint, shared parent/student letter helpers,
+and changed server thresholds to change local letters without a private ladder.
+Canonical finance-role alias parity
 between the Nest and Edge reminder paths is exercised by
-`supabase/functions/send-payment-reminder/role-gate_test.ts`; repository-wide
-single-source rule derivation remains detection-only. The standalone onboarding
+`supabase/functions/send-payment-reminder/role-gate_test.ts`. These are named
+single-source boundaries, not a repository-wide semantic sweep. The standalone onboarding
 surface consumes the backend country-preset catalog and canonical initialization
 mutation, including the catalog-owned currency and timezone, as proved by
 `apps/portal/src/tests/pages/onboarding/StandaloneSchool.test.tsx`. The group
@@ -5145,7 +5156,15 @@ branch on its result, and a write, with no DB-level arbiter between them.
 winners under concurrency, duplicating durable records or losing one user's
 decision even though every sequential unit test passed.
 
-**Enforced by:** `PARTIALLY ENFORCED` — database-arbitrated fee-catalog writes
+**Enforced by:** `backend/src/users/user-role-membership-transaction.helper.spec.ts`
+requires the database advisory lock to resolve before entering the membership
+decision, rejects a failed lock without entering it, pins Serializable isolation,
+and interleaves grant/deprovision through the same lock key.
+
+**Supporting regression evidence:** The following existing suites and helpers
+describe additional boundary coverage; they are not all recognized as wired
+checks by the traceability collector.
+Database-arbitrated fee-catalog writes
 and manual invoice-payment claims are covered by behavioral and mutation cases
 in `backend/src/financial/financial-fee-structure-ops.helper.spec.ts` and
 `backend/src/finance/manual-payment-idempotency.spec.ts`. The cross-writer
@@ -5169,7 +5188,7 @@ in `backend/src/finance/subscription-collection-reservation.helper.spec.ts`.
 Direct attendance-entry and bulk-entry writes check class assignment inside the
 Serializable unit that performs the write, with a revoke-before-commit proof in
 `backend/src/attendance/attendance-direct-entry-race.spec.ts`.
-Repository-wide check-then-act coverage remains detection-only.
+These are boundary-specific checks, not a repository-wide check-then-act sweep.
 Transport custody and authority-lock serialization (release versus report,
 boarding versus ending a seat, mixed captures, the FOR SHARE authority lock) is
 proven on real PostgreSQL by
@@ -5206,7 +5225,10 @@ the provider stopped retrying and the record was gone. R122 also found the
 portal's generic payment helper explicitly failing open on both halves of the
 contract.
 
-**Enforced by:** `PARTIALLY ENFORCED` — behavioral
+**Enforced by:** the pending/failed-reservation case in
+`backend/src/finance/subscription-stripe-payment.service.spec.ts` requires zero
+provider calls until durable reservation succeeds, including rejection without
+handoff. Moving provider contact before reservation fails the check. Behavioral
 reservation/finalization cases in
 `backend/src/finance/finance-idempotency.service.spec.ts`, generic durable
 reservation/completion/indeterminate cases in
@@ -5220,9 +5242,9 @@ compare-and-set handoff, callback-alias recovery, and rejection-only release are
 exercised by
 `backend/src/finance/subscription-collection-lifecycle.helper.spec.ts`,
 `backend/src/finance/subscription-stripe-payment.service.spec.ts`, and
-`backend/src/finance/subscription-mpesa-payment.service.spec.ts`. Cross-surface
-marker/effect ordering otherwise remains `UNENFORCED` and is swept by the audit
-loop. The onboarding invitation acceptance audit is written inside the grant
+`backend/src/finance/subscription-mpesa-payment.service.spec.ts`. These protect
+the named marker/effect boundaries; a cross-surface audit remains necessary.
+The onboarding invitation acceptance audit is written inside the grant
 transaction and its failure is refused, as exercised by
 `backend/src/onboarding/onboarding-invitation-acceptance-integrity.spec.ts`.
 

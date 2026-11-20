@@ -143,9 +143,13 @@ separate boot policy, never a weaker path through the production one:
 - its trusted keys, manifests and admitted requirements have no effect in any
   other environment, and no evidence produced under it is a production claim or
   satisfies RELEASE-AUTH-AC-012;
-- it uses the same verifier, schema and manifest format as production, so the
-  staging run exercises the production verification code; there is no
-  environment flag, default admitted set or unsigned shortcut.
+- it is verified by a separate, minimal staging verifier
+  (`staging-boot-policy.loader.ts`: SHA-256 pin, Ed25519 over canonical JSON,
+  key id, environment binding, expiry). It does NOT use the production
+  `verifyBootPolicy` / `admitProfileManifest` schema or envelope, so a passing
+  staging run is no evidence that production verification works; those helpers
+  are proven only by their own tests and by the RELEASE-AUTH-AC-012 production
+  path. There is no environment flag, default admitted set or unsigned shortcut.
 - a staging manifest carries `not_after` and is refused once expired; the
   resulting admission set is immutable after startup, and a restricted runtime
   offered any staging release variable (policy, digest, manifest or

@@ -33,6 +33,8 @@ try {
     if (!info.isDirectory() || readdirSync(output).length || (process.getuid && info.uid !== process.getuid())) {
       throw new Error('Refusing an existing non-empty or foreign output directory');
     }
+    // Group/other access would let another local user replace the signing material (INV-AUTHZ-045).
+    if ((info.mode & 0o077) !== 0) throw new Error('Refusing an output directory that is not private (mode 0700)');
   } else {
     mkdirSync(output, { recursive: true, mode: 0o700 });
   }

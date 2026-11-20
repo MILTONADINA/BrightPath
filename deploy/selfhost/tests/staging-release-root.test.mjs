@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdtempSync, statSync, existsSync, symlinkSync, rmdirSync, unlinkSync } from 'node:fs';
+import { chmodSync, mkdtempSync, statSync, existsSync, symlinkSync, rmdirSync, unlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { resolve, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -43,6 +43,19 @@ test('INV-AUTHZ-045 generator writes restrictive files and refuses overwrite', (
     assert.match(again.stderr, /Refusing to overwrite/);
   } finally {
     for (const name of names) if (existsSync(join(directory, name))) unlinkSync(join(directory, name));
+    rmdirSync(directory);
+  }
+});
+
+test('INV-AUTHZ-045 generator refuses an existing output directory other users can write', () => {
+  const directory = mkdtempSync(join(tmpdir(), 'bp-staging-generator-'));
+  try {
+    chmodSync(directory, 0o777);
+    const result = spawnSync('bash', [script, directory, 'local-test'], { encoding: 'utf8' });
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /not private/);
+    assert.equal(existsSync(join(directory, 'signing-key.pem')), false);
+  } finally {
     rmdirSync(directory);
   }
 });

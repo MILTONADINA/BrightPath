@@ -42,7 +42,10 @@ Future<bool> probeAuthenticatedReachability(
   final watch = clock();
   int? status;
   try {
-    status = await probe(timeout).timeout(timeout, onTimeout: () => null);
+    // Re-wrap as Future<int?>: a probe closure may return a Future<int> at
+    // runtime, whose onTimeout cannot yield null (runtime covariance error).
+    status = await Future<int?>.sync(() => probe(timeout))
+        .timeout(timeout, onTimeout: () => null);
   } catch (_) {
     status = null;
   }

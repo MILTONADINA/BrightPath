@@ -46,7 +46,11 @@ const sqlOf = (call: unknown[]) => (call[0] as string[]).join('?');
 const input = { intent_id: INTENT, base_version: 4 };
 
 describe('BP-BLUEPRINT-0516-001 FR-005 publication reserves rooms, staff and cohorts in one atomic commit', () => {
-  it('BP-BLUEPRINT-0516-001 FR-005 two racing publishers each issue the single atomic call and the loser gets a staff conflict with nothing committed by the app', async () => {
+  // NOT_PROVEN for US-89.3 'never double-book': the exclusion constraint lives in
+  // supabase/migrations (outside the backend-only mount); $queryRaw is scripted, so this
+  // proves only the single atomic call and the mapping of a database resource-conflict
+  // refusal to 409.
+  it('BP-BLUEPRINT-0516-001 FR-005 maps a database resource-conflict refusal on the second of two concurrent publish calls to 409 and issues one atomic call each', async () => {
     const { prisma, publish } = await build();
     prisma.$queryRaw
       .mockResolvedValueOnce([{ id: VERSION }])

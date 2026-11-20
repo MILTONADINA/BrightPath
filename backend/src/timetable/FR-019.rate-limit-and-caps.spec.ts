@@ -1,3 +1,5 @@
+import { readFileSync } from 'fs';
+import { join } from 'path';
 import { HttpException } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
 import { validateSync } from 'class-validator';
@@ -89,9 +91,9 @@ describe('FR-019 publish, withdraw and exception recording are throttled on the 
           'THROTTLER:TTLmedium',
         ]),
       );
-      expect(
-        Reflect.getMetadata('THROTTLER:LIMITmedium', handler),
-      ).toBeGreaterThan(0);
+      expect(Reflect.getMetadata('THROTTLER:LIMITmedium', handler)).toBe(
+        TIMETABLE_MUTATION_THROTTLE.medium.limit,
+      );
     },
   );
 
@@ -100,6 +102,21 @@ describe('FR-019 publish, withdraw and exception recording are throttled on the 
     expect(Number.isFinite(TIMETABLE_MUTATION_THROTTLE.medium.ttl)).toBe(true);
     expect(TIMETABLE_MUTATION_THROTTLE.medium.ttl).toBeGreaterThan(0);
   });
+});
+
+describe('FR-019 the medium tier is metered per authenticated principal through the shared Postgres storage', () => {
+  const read = (f: string) => readFileSync(join(__dirname, '..', f), 'utf8');
+
+  it('FR-019 app.module wires PostgresThrottlerStorage with a medium tier whose window equals the handler override, under the principal-keyed AppThrottlerGuard', () => {
+    const app = read('app.module.ts');
+    expect(app).toContain('storage: new PostgresThrottlerStorage(prisma)');
+    expect(app).toContain("name: 'medium'");
+    expect(app).toContain(`ttl: ${TIMETABLE_MUTATION_THROTTLE.medium.ttl}`);
+    expect(app).toContain('provide: APP_GUARD, useClass: AppThrottlerGuard');
+    const guard = read('common/guards/app-throttler.guard.ts');
+    expect(guard).toContain('resolveAuthenticatedUserId(req)');
+  });
+  // Gap: the tracker keys on the verified principal only; a tenant component is not asserted.
 });
 
 describe('FR-019 slot caps: 500 per entries request, 2,000 per version', () => {

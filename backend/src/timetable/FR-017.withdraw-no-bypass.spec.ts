@@ -32,7 +32,9 @@ import {
  * insert or promote a version and only null the pointer; supersession happens only in
  * timetable_version_publish after re-validation) lives in
  * supabase/migrations/20261110124354_timetable_versions_functions.sql, outside the
- * backend-only verification mount, and is proved by the migration-replay suite.
+ * backend-only verification mount. NOT_PROVEN here: no test in this mount runs those SQL
+ * functions, so the specs below prove call-path and error mapping only, not the no-bypass
+ * guarantee itself.
  */
 
 const dbRefusal = (token: string) =>
@@ -75,7 +77,7 @@ async function refusal(promise: Promise<unknown>) {
 }
 
 describe('FR-017 withdraw/supersede has no path around validated publication', () => {
-  it('FR-017 a superseding draft with overlap, impossible time and cross-school room is refused with every error exposed', async () => {
+  it('FR-017 call-path mapping: a mocked validation_failed refusal is exposed as 422 with every reported error (the SQL no-bypass guarantee is not exercised here)', async () => {
     const { publish, prisma } = await build();
     const report = [
       { type: 'cohort_overlap', slot_no: 1 },
@@ -99,7 +101,7 @@ describe('FR-017 withdraw/supersede has no path around validated publication', (
     expect(prisma.timetable_versions.findFirstOrThrow).not.toHaveBeenCalled();
   });
 
-  it('FR-017 a draft that was never deliberately validated cannot supersede', async () => {
+  it('FR-017 call-path mapping: a mocked validation_required refusal is exposed as 422 (never-validated enforcement in SQL is not exercised here)', async () => {
     const { publish, prisma } = await build();
     prisma.$queryRaw.mockRejectedValueOnce(
       dbRefusal('timetable.validation_required'),
@@ -117,7 +119,7 @@ describe('FR-017 withdraw/supersede has no path around validated publication', (
     });
   });
 
-  it('FR-017 withdrawing a version that is not current is refused and publishes nothing', async () => {
+  it('FR-017 call-path: a mocked not_published refusal maps to 409 and the withdraw call never invokes the publish function', async () => {
     const { withdraw, prisma } = await build();
     prisma.$queryRaw.mockRejectedValueOnce(
       dbRefusal('timetable.not_published'),
@@ -255,7 +257,7 @@ describe('BP-TIMETABLE-WITHDRAW-001 rows FR-016 FR-017 and US-89.7', () => {
     expect(prisma.timetable_withdrawals.findFirst).not.toHaveBeenCalled();
   });
 
-  it('BP-TIMETABLE-WITHDRAW-001 FR-017: a draft with collisions, impossible time and a cross-school room cannot supersede, a never-validated draft cannot either, and the four operation ids stay distinct', async () => {
+  it('BP-TIMETABLE-WITHDRAW-001 FR-017 call-path mapping: mocked validation refusals are exposed with their errors, nothing is read back, and the four operation ids stay distinct', async () => {
     const { publish, prisma } = await build();
     prisma.$queryRaw
       .mockRejectedValueOnce(dbRefusal('timetable.validation_failed'))

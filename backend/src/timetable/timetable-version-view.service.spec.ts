@@ -396,7 +396,7 @@ describe('BP-TIMETABLE-VIEW-001 view rows FR-013 FR-014 FR-015 and US-89.6', () 
     });
   });
 
-  it('BP-TIMETABLE-VIEW-001 FR-014: a cache past the custody boundary is expired, a cursor gap forces a scoped full resync and an unknown boundary makes no expiry claim', async () => {
+  it('BP-TIMETABLE-VIEW-001 FR-014 server side only: a cache past the custody boundary is labelled expired (client lock/purge is not covered), a cursor gap forces a scoped full resync and an unknown boundary makes no expiry claim', async () => {
     const { prisma, service } = await build();
     const justInside = new Date(Date.now() - 1439 * 60_000).toISOString();
     const justOutside = new Date(Date.now() - 1441 * 60_000).toISOString();
@@ -508,7 +508,7 @@ describe('BP-TIMETABLE-WITHDRAW-001 view side of FR-016 and US-89.7', () => {
     });
   });
 
-  it('BP-TIMETABLE-WITHDRAW-001 US-89.7: after the effective time a cached view past custody is expired and the withdrawn version is unavailable, never replaced by a draft', async () => {
+  it('BP-TIMETABLE-WITHDRAW-001 US-89.7: a stale cache is labelled expired before the effective time and the view is unavailable after it regardless of cache_observed_at, never replaced by a draft', async () => {
     const { prisma, service } = await build();
     prisma.timetable_withdrawals.findFirst.mockResolvedValue({
       effective_at: new Date(Date.now() + 60_000),
@@ -525,9 +525,15 @@ describe('BP-TIMETABLE-WITHDRAW-001 view side of FR-016 and US-89.7', () => {
       effective_at: new Date(Date.now() - 60_000),
       notice_message: null,
     });
-    expect(await refusal(service.current(ACTOR, TENANT, SCOPE, {}))).toEqual(
-      NONE,
-    );
+    expect(
+      await refusal(
+        service.current(ACTOR, TENANT, SCOPE, {
+          cache_observed_at: new Date(
+            Date.now() - 2 * 86_400_000,
+          ).toISOString(),
+        }),
+      ),
+    ).toEqual(NONE);
     for (const [args] of prisma.timetable_versions.findFirst.mock.calls) {
       expect(args.where.state).toBe('published');
     }

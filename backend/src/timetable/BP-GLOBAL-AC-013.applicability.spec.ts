@@ -15,7 +15,9 @@ const ac = (...n: number[]) =>
   n.map((i) => `BP_GLOBAL_AC_${String(i).padStart(3, '0')}`);
 
 describe('BP-GLOBAL-AC-013 FR-018 per-row global acceptance applicability', () => {
-  it('BP-GLOBAL-AC-013 FR-018: the four timetable rows are PENDING only on AC-005, the three blueprint rows on AC-001..012, every other cell APPLIES and a PENDING row is never activatable', () => {
+  // NOT_PROVEN for FR-018: the register is a transcription and nothing consumes it, so no
+  // activation refusal is enforced; the spec table is outside the backend-only mount.
+  it('BP-GLOBAL-AC-013 FR-018 register transcription: the four timetable rows are PENDING only on AC-005, the three blueprint rows on AC-001..012, every other cell APPLIES and a PENDING row is never activatable', () => {
     for (const id of [
       'BP-TIMETABLE-DRAFT-001',
       'BP-TIMETABLE-PUBLISH-001',

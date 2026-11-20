@@ -362,3 +362,174 @@ describe('FR-013 DST transitions are computed per concrete date, never a fixed o
     ).toEqual([]);
   });
 });
+
+describe('BP-TIMETABLE-VIEW-001 view rows FR-013 FR-014 FR-015 and US-89.6', () => {
+  it('BP-TIMETABLE-VIEW-001 FR-013: the projection names version, timezone, observation time and freshness, and an unauthorized caller gets the same answer as an empty timetable', async () => {
+    const { prisma, service } = await build();
+    const view = await service.current(ACTOR, TENANT, SCOPE, {});
+    expect(view.version).toMatchObject({
+      id: VERSION,
+      school_timezone: 'Africa/Nairobi',
+    });
+    expect(Number.isNaN(Date.parse(view.freshness.observed_at))).toBe(false);
+    expect(view.freshness.state).toBe('live');
+    // empty
+    prisma.timetable_publication_pointer.findFirst.mockResolvedValue(null);
+    const empty = await refusal(service.current(ACTOR, TENANT, SCOPE, {}));
+    // revoked assignment
+    prisma.timetable_publication_pointer.findFirst.mockResolvedValue({
+      version_id: VERSION,
+      pointer_version: 4,
+    });
+    prisma.staff.findFirst.mockResolvedValue(null);
+    const revoked = await refusal(service.current(ACTOR, TENANT, SCOPE, {}));
+    expect(revoked).toEqual(empty);
+    expect(empty).toEqual(NONE);
+    // cross-school: the pointer is looked up inside the caller school only
+    prisma.staff.findFirst.mockResolvedValue({ id: STAFF });
+    await service.current(ACTOR, TENANT, SCOPE, {});
+    const pointerWhere =
+      prisma.timetable_publication_pointer.findFirst.mock.calls.at(-1)[0].where;
+    expect(pointerWhere).toMatchObject({
+      tenant_id: TENANT,
+      organization_id: ORG,
+    });
+  });
+
+  it('BP-TIMETABLE-VIEW-001 FR-014: a cache past the custody boundary is expired, a cursor gap forces a scoped full resync and an unknown boundary makes no expiry claim', async () => {
+    const { prisma, service } = await build();
+    const justInside = new Date(Date.now() - 1439 * 60_000).toISOString();
+    const justOutside = new Date(Date.now() - 1441 * 60_000).toISOString();
+    expect(
+      (
+        await service.current(ACTOR, TENANT, SCOPE, {
+          cache_observed_at: justInside,
+        })
+      ).freshness.cache_expired,
+    ).toBe(false);
+    expect(
+      (
+        await service.current(ACTOR, TENANT, SCOPE, {
+          cache_observed_at: justOutside,
+        })
+      ).freshness.cache_expired,
+    ).toBe(true);
+    const gap = await service.current(ACTOR, TENANT, SCOPE, {
+      since_pointer_version: 2,
+    });
+    expect(gap.resync).toEqual({
+      required: true,
+      reason: 'cursor_gap',
+      pointer_version: 4,
+    });
+    prisma.timetable_versions.findFirst.mockResolvedValue({
+      ...PUBLISHED_ROW,
+      policy_versions: {},
+    });
+    const unknown = await service.current(ACTOR, TENANT, SCOPE, {
+      cache_observed_at: '2020-01-01T00:00:00Z',
+    });
+    expect(unknown.freshness.cache_expired).toBe(false);
+    expect(unknown.freshness.custody_expires_at).toBeNull();
+  });
+
+  it('BP-TIMETABLE-VIEW-001 FR-015: only a published row reached through the pointer is returned, never a draft, and the version is never written', async () => {
+    const { prisma, service } = await build();
+    await service.current(ACTOR, TENANT, SCOPE, {});
+    for (const [args] of prisma.timetable_versions.findFirst.mock.calls) {
+      expect(args.where.state).toBe('published');
+    }
+    prisma.timetable_versions.findFirst.mockResolvedValue(null);
+    expect(await refusal(service.current(ACTOR, TENANT, SCOPE, {}))).toEqual(
+      NONE,
+    );
+    expect(prisma.timetable_versions.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('BP-TIMETABLE-VIEW-001 US-89.6: empty, DST, stale, revoked and cross-school views are labelled or generically denied and the schedule is never read when denied', async () => {
+    const { prisma, service } = await build();
+    prisma.timetable_versions.findFirst.mockResolvedValue({
+      ...PUBLISHED_ROW,
+      school_timezone: 'Europe/London',
+    });
+    prisma.terms.findFirst.mockResolvedValue({
+      start_date: new Date('2027-03-01T00:00:00Z'),
+      end_date: new Date('2027-04-30T00:00:00Z'),
+    });
+    const dst = await service.current(ACTOR, TENANT, SCOPE, {
+      period_id: PERIOD,
+      cache_observed_at: '2020-01-01T00:00:00Z',
+    });
+    expect(dst.labels.dst_transition_dates).toEqual(['2027-03-28']);
+    expect(dst.freshness.cache_expired).toBe(true);
+    prisma.timetable_version_slots.findMany.mockClear();
+    prisma.staff.findFirst.mockResolvedValue(null);
+    expect(await refusal(service.current(ACTOR, TENANT, SCOPE, {}))).toEqual(
+      NONE,
+    );
+    prisma.staff.findFirst.mockResolvedValue({ id: STAFF });
+    prisma.profiles.findUnique.mockResolvedValue({
+      tenant_id: TENANT,
+      organization_id: 'other-school',
+      school_id: null,
+    });
+    expect(
+      await refusal(service.current(ACTOR, TENANT, SCOPE, { scope: 'school' })),
+    ).toEqual(NONE);
+    expect(prisma.timetable_version_slots.findMany).not.toHaveBeenCalled();
+  });
+});
+
+describe('BP-TIMETABLE-WITHDRAW-001 view side of FR-016 and US-89.7', () => {
+  it('BP-TIMETABLE-WITHDRAW-001 FR-016: a scheduled withdrawal shows its notice, then at the effective time the view is unavailable and no slot is read', async () => {
+    const { prisma, service } = await build();
+    prisma.timetable_withdrawals.findFirst.mockResolvedValue({
+      effective_at: new Date(Date.now() + 3_600_000),
+      notice_message: 'Moving rooms',
+    });
+    const before = await service.current(ACTOR, TENANT, SCOPE, {});
+    expect(before.freshness.withdrawal?.notice_message).toBe('Moving rooms');
+    expect(before.freshness.state).toBe('withdrawal_scheduled');
+    prisma.timetable_version_slots.findMany.mockClear();
+    prisma.timetable_withdrawals.findFirst.mockResolvedValue({
+      effective_at: new Date(Date.now() - 1),
+      notice_message: 'Moving rooms',
+    });
+    expect(await refusal(service.current(ACTOR, TENANT, SCOPE, {}))).toEqual(
+      NONE,
+    );
+    expect(prisma.timetable_version_slots.findMany).not.toHaveBeenCalled();
+    expect(
+      prisma.timetable_withdrawals.findFirst.mock.calls.at(-1)[0].where,
+    ).toMatchObject({
+      tenant_id: TENANT,
+      organization_id: ORG,
+      kind: 'withdraw',
+    });
+  });
+
+  it('BP-TIMETABLE-WITHDRAW-001 US-89.7: after the effective time a cached view past custody is expired and the withdrawn version is unavailable, never replaced by a draft', async () => {
+    const { prisma, service } = await build();
+    prisma.timetable_withdrawals.findFirst.mockResolvedValue({
+      effective_at: new Date(Date.now() + 60_000),
+      notice_message: null,
+    });
+    const stale = await service.current(ACTOR, TENANT, SCOPE, {
+      cache_observed_at: new Date(Date.now() - 2 * 86_400_000).toISOString(),
+    });
+    expect(stale.freshness).toMatchObject({
+      state: 'withdrawal_scheduled',
+      cache_expired: true,
+    });
+    prisma.timetable_withdrawals.findFirst.mockResolvedValue({
+      effective_at: new Date(Date.now() - 60_000),
+      notice_message: null,
+    });
+    expect(await refusal(service.current(ACTOR, TENANT, SCOPE, {}))).toEqual(
+      NONE,
+    );
+    for (const [args] of prisma.timetable_versions.findFirst.mock.calls) {
+      expect(args.where.state).toBe('published');
+    }
+  });
+});

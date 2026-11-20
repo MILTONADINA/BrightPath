@@ -231,7 +231,7 @@ describe('feature 03 rows FR-008..FR-010', () => {
     expect(snapshotAll(store)).toEqual(before);
   });
 
-  it('INV-CONC-002 INV-CONC-008 FR-009: every mutating activity controller declares ZERO_OR_ONE and a replay is bound to actor, scope and effect digest', async () => {
+  it('INV-CONC-002 INV-CONC-008 FR-009 NOT_PROVEN (fixer reported unproven): every mutating activity controller declares ZERO_OR_ONE and a replay is bound to actor, scope and effect digest', async () => {
     for (const controller of [
       ActivitiesRecordsController,
       ActivitiesEventScheduleController,
@@ -387,7 +387,7 @@ describe('feature 03 rows FR-008..FR-010', () => {
     expect(snapshotAll(store)).toEqual(committed);
   });
 
-  it('INV-CONC-002 INV-CONC-008 FR-009: two concurrent enrolments with one intent reserve the marker with the effect and leave exactly one participation and one audit fact', async () => {
+  it('INV-CONC-002 INV-CONC-008 FR-009 NOT_PROVEN (fixer reported unproven): two concurrent enrolments with one intent reserve the marker with the effect and leave exactly one participation and one audit fact', async () => {
     const store = inMemoryActivityStore({
       extra_curricular_activities: [
         {
@@ -657,7 +657,7 @@ describe('feature 03 rows FR-008..FR-010', () => {
     expect(audits).toContain('activity.participation.refused');
   });
 
-  it('INV-CONC-002 INV-CONC-008 FR-009: when the transaction fails after the intent marker and effect are written, no marker, effect or audit row remains and the same intent can be retried once', async () => {
+  it('INV-CONC-002 INV-CONC-008 FR-009 NOT_PROVEN (fixer reported unproven): when the transaction fails after the intent marker and effect are written, no marker, effect or audit row remains and the same intent can be retried once', async () => {
     const store = inMemoryActivityStore({
       extra_curricular_activities: [
         {

@@ -6700,6 +6700,7 @@ model students {
   student_guardians            student_guardians[]
   student_house_assignments    student_house_assignments[]
   student_medical_records      student_medical_records?
+  immunization_records         immunization_records[]
   student_program_enrollments  student_program_enrollments[]
   student_subject_combinations student_subject_combinations[]
   organizations                organizations                  @relation(fields: [organization_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
@@ -9240,6 +9241,7 @@ model immunization_records {
   verified            Boolean?  @default(false)
   created_at          DateTime  @default(now()) @db.Timestamptz(6)
   updated_at          DateTime  @default(now()) @db.Timestamptz(6)
+  students            students  @relation(fields: [student_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@index([administration_date], map: "idx_immunization_date")
   @@index([created_at(sort: Desc)], map: "idx_immunization_records_created_at")

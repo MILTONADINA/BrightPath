@@ -9,6 +9,10 @@ import {
   ZERO_OR_ONE,
   effectDigest,
 } from '../clinical-effects/clinical-effect.contract';
+import { ClinicalEmergencyController } from '../clinical-emergency/clinical-emergency.controller';
+import { ClinicalReferralController } from '../clinical-referrals/clinical-referral.controller';
+import { ClinicalReferralService } from '../clinical-referrals/clinical-referral.service';
+import { UpdateClinicalReferralDto } from '../clinical-referrals/dto/clinical-referral.dto';
 import type { BillingDispatchPort } from '../clinical-billing/clinical-billing.ports';
 import { CreateClinicalObligationDto } from '../clinical-billing/dto/clinical-billing.dto';
 import type { CreateClinicVisitDto } from './dto/create-clinic-visit.dto';
@@ -80,6 +84,8 @@ describe('INV-CONC-002 INV-CONC-008 INV-CONC-014 FR-011 clinical effect cardinal
     for (const [controller, handlers] of [
       [ClinicVisitsController, ['create', 'update', 'remove']],
       [ClinicalBillingController, ['create']],
+      [ClinicalEmergencyController, ['record']],
+      [ClinicalReferralController, ['issue', 'update']],
     ] as const) {
       for (const h of handlers) {
         const method = (controller.prototype as Record<string, object>)[h];
@@ -206,5 +212,75 @@ describe('INV-CONC-002 INV-CONC-008 INV-CONC-014 FR-011 clinical effect cardinal
     ).rejects.toBeInstanceOf(ConflictException);
     expect(dispatch.dispatch).toHaveBeenCalledTimes(1);
     expect(obligations.create).toHaveBeenCalledTimes(1);
+    // The blocking query itself filters on the unreconciled dispatch states,
+    // tenant, leaf school, learner, encounter and item.
+    const blocking = obligations.findFirst.mock.calls
+      .map((c) => c[0].where)
+      .filter((w: Record<string, unknown>) => 'dispatch_state' in w);
+    expect(blocking.length).toBeGreaterThan(0);
+    for (const where of blocking) {
+      expect(where).toEqual({
+        tenant_id: TENANT,
+        organization_id: SCHOOL,
+        learner_id: STUDENT,
+        encounter_id: 'visit-1',
+        service_item_ref: 'svc-1',
+        dispatch_state: { in: ['pending', 'indeterminate'] },
+      });
+    }
+  });
+
+  it('INV-CONC-002 INV-CONC-008 INV-CONC-014 FR-011: an indeterminate referral dispatch is not repeated: the update is refused and nothing is written or sent until it is reconciled', async () => {
+    const REFERRAL = '77777777-7777-4777-8777-777777777777';
+    const current = {
+      id: REFERRAL,
+      tenant_id: TENANT,
+      organization_id: SCHOOL,
+      learner_id: STUDENT,
+      version_no: 1,
+      dispatch_state: 'outcome_unknown',
+      follow_up_state: 'open',
+      recipient_ref: 'ext-1',
+      purpose_code: 'review',
+      minimum_summary: 's',
+      effect_digest: 'd',
+    };
+    const referrals = {
+      findFirst: jest.fn(
+        async ({ where }: { where: Record<string, unknown> }) =>
+          where.id === REFERRAL ? current : null,
+      ),
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+    };
+    const dispatch = {
+      isConfigured: jest.fn().mockReturnValue(true),
+      send: jest.fn().mockResolvedValue('sent'),
+    };
+    const authority = {
+      hasIssuingAuthority: jest.fn().mockResolvedValue(true),
+      recipientHasAuthority: jest.fn().mockResolvedValue(true),
+    };
+    const service = new ClinicalReferralService(
+      { clinical_referrals: referrals } as unknown as PrismaService,
+      authority,
+      dispatch,
+    );
+    const update = Object.assign(new UpdateClinicalReferralDto(), {
+      intent_id: INTENT_2,
+      base_version_no: 1,
+      recipient_ref: 'ext-1',
+      purpose_code: 'review',
+      minimum_summary: 'changed',
+    });
+    await expect(
+      service.update(TENANT, ACTOR, SCOPE, REFERRAL, update),
+    ).rejects.toBeInstanceOf(ConflictException);
+    expect(referrals.updateMany).not.toHaveBeenCalled();
+    expect(dispatch.send).not.toHaveBeenCalled();
+
+    // Once reconciled the same update proceeds, so the state alone blocked it.
+    current.dispatch_state = 'sent';
+    await service.update(TENANT, ACTOR, SCOPE, REFERRAL, update);
+    expect(referrals.updateMany).toHaveBeenCalled();
   });
 });

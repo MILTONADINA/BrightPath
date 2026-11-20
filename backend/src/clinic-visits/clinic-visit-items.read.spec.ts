@@ -3,11 +3,13 @@ import { readClinicVisitItems } from './clinic-visit-items.helper';
 describe('readClinicVisitItems', () => {
   it('returns an empty map without querying when there are no visits', async () => {
     const prisma = { clinic_visit_items: { findMany: jest.fn() } };
-    expect((await readClinicVisitItems(prisma as never, 't1', [])).size).toBe(0);
+    expect(
+      (await readClinicVisitItems(prisma as never, 't1', 'school-a', [])).size,
+    ).toBe(0);
     expect(prisma.clinic_visit_items.findMany).not.toHaveBeenCalled();
   });
 
-  it('is tenant-predicated, bounded by visits x kinds, and groups items per visit', async () => {
+  it('is tenant- and leaf-school-predicated, bounded by visits x kinds, and groups items per visit', async () => {
     const prisma = {
       clinic_visit_items: {
         findMany: jest.fn().mockResolvedValue([
@@ -18,9 +20,17 @@ describe('readClinicVisitItems', () => {
         ]),
       },
     };
-    const out = await readClinicVisitItems(prisma as never, 't1', ['v1', 'v2']);
+    const out = await readClinicVisitItems(prisma as never, 't1', 'school-a', [
+      'v1',
+      'v2',
+    ]);
     const call = prisma.clinic_visit_items.findMany.mock.calls[0][0];
-    expect(call.where).toEqual({ tenant_id: 't1', visit_id: { in: ['v1', 'v2'] }, kind: { in: ['diagnosis', 'treatment', 'prescription'] } });
+    expect(call.where).toEqual({
+      tenant_id: 't1',
+      organization_id: 'school-a',
+      visit_id: { in: ['v1', 'v2'] },
+      kind: { in: ['diagnosis', 'treatment', 'prescription'] },
+    });
     expect(call.take).toBe(6);
     expect(out.get('v1')).toEqual({ diagnosis: 'flu', treatment: 'rest' });
     expect(out.get('v2')).toEqual({ prescription: null });

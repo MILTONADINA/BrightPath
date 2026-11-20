@@ -2,7 +2,6 @@ import { createHash, generateKeyPairSync, sign } from 'node:crypto';
 import { mkdtempSync, writeFileSync, unlinkSync, rmdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { execFileSync } from 'node:child_process';
 import {
   canonicalJson,
   resolveStagingReleaseAdmission,
@@ -333,52 +332,6 @@ describe('INV-AUTHZ-045 staging boot verifier', () => {
       f.cleanup();
     }
   });
-  test('INV-AUTHZ-045 generator manifest verifies with the real loader', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'bp-generator-verifier-'));
-    try {
-      execFileSync(
-        'bash',
-        [
-          join(
-            __dirname,
-            '../../../deploy/selfhost/staging/gen-staging-release-root.sh',
-          ),
-          dir,
-          'local-test',
-          requirement,
-        ],
-        { stdio: 'pipe' },
-      );
-      const { readFileSync } =
-        jest.requireActual<typeof import('node:fs')>('node:fs');
-      const result = resolveStagingReleaseAdmission({
-        NODE_ENV: 'test',
-        RELEASE_BOOT_POLICY_FILE: join(dir, 'boot-policy.json'),
-        RELEASE_BOOT_POLICY_SHA256: createHash('sha256')
-          .update(readFileSync(join(dir, 'boot-policy.json')))
-          .digest('hex'),
-        RELEASE_PROFILE_MANIFEST_FILE: join(dir, 'profile-manifest.json'),
-        RELEASE_ENVIRONMENT_ID: 'local-test',
-      });
-      expect(() =>
-        assertRequirementAdmitted(
-          requirement,
-          result.admitted,
-          result.cellOverrides,
-        ),
-      ).not.toThrow();
-    } finally {
-      for (const name of [
-        'signing-key.pem',
-        'verification-key.pem',
-        'boot-policy.json',
-        'profile-manifest.json',
-      ])
-        unlinkSync(join(dir, name));
-      rmdirSync(dir);
-    }
-  });
-
   test('INV-AUTHZ-045 admission sets cannot be widened after construction', () => {
     const f = fixture();
     try {

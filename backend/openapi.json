@@ -133135,378 +133135,6 @@
         ]
       }
     },
-    "/api/v1/departments": {
-      "post": {
-        "operationId": "DepartmentsController_create",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/DepartmentsCreateDepartmentDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Department created"
-          },
-          "400": {
-            "description": "Validation failed"
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "DEPARTMENT_CAPABILITY_REQUIRED: no grant at the caller leaf"
-          },
-          "404": {
-            "description": "Not in the caller scope, or RELEASE.OPERATION.DISABLED"
-          },
-          "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Create a department",
-        "tags": [
-          "Departments"
-        ]
-      },
-      "get": {
-        "operationId": "DepartmentsController_findAll",
-        "parameters": [
-          {
-            "name": "limit",
-            "required": false,
-            "in": "query",
-            "description": "Number of items per page",
-            "schema": {
-              "minimum": 1,
-              "maximum": 100,
-              "default": 25,
-              "type": "integer"
-            }
-          },
-          {
-            "name": "after",
-            "required": false,
-            "in": "query",
-            "description": "Cursor for forward pagination (opaque string from previous response)",
-            "schema": {
-              "maxLength": 2048,
-              "type": "string"
-            }
-          },
-          {
-            "name": "before",
-            "required": false,
-            "in": "query",
-            "description": "Cursor for backward pagination",
-            "schema": {
-              "maxLength": 2048,
-              "type": "string"
-            }
-          },
-          {
-            "name": "page",
-            "required": false,
-            "in": "query",
-            "description": "Page number (1-based) — use for offset pagination on admin screens",
-            "schema": {
-              "minimum": 1,
-              "maximum": 100000,
-              "type": "integer"
-            }
-          },
-          {
-            "name": "sort",
-            "required": false,
-            "in": "query",
-            "description": "Sort field and direction (e.g., created_at:desc)",
-            "schema": {
-              "example": "created_at:desc",
-              "type": "string"
-            }
-          },
-          {
-            "name": "schoolId",
-            "required": false,
-            "in": "query",
-            "description": "Organization (school) ID to scope the department lookup",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          },
-          {
-            "name": "name",
-            "required": false,
-            "in": "query",
-            "description": "Case-insensitive exact department name",
-            "schema": {
-              "minLength": 1,
-              "maxLength": 255,
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "DEPARTMENT_CAPABILITY_REQUIRED: no grant at the caller leaf"
-          },
-          "404": {
-            "description": "Not in the caller scope, or RELEASE.OPERATION.DISABLED"
-          },
-          "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "List departments in the caller school scope",
-        "tags": [
-          "Departments"
-        ]
-      }
-    },
-    "/api/v1/departments/bulk": {
-      "post": {
-        "operationId": "DepartmentsController_createBulk",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/BulkCreateDepartmentsDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Departments created"
-          },
-          "400": {
-            "description": "Validation failed"
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "DEPARTMENT_CAPABILITY_REQUIRED: no grant at the caller leaf"
-          },
-          "404": {
-            "description": "Not in the caller scope, or RELEASE.OPERATION.DISABLED"
-          },
-          "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Bulk-create departments (presets wizard)",
-        "tags": [
-          "Departments"
-        ]
-      }
-    },
-    "/api/v1/departments/{id}": {
-      "get": {
-        "operationId": "DepartmentsController_findOne",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "DEPARTMENT_CAPABILITY_REQUIRED: no grant at the caller leaf"
-          },
-          "404": {
-            "description": "Not in the caller scope, or RELEASE.OPERATION.DISABLED"
-          },
-          "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Get a department by ID",
-        "tags": [
-          "Departments"
-        ]
-      },
-      "patch": {
-        "operationId": "DepartmentsController_update",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/DepartmentsUpdateDepartmentDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": ""
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "DEPARTMENT_CAPABILITY_REQUIRED: no grant at the caller leaf"
-          },
-          "404": {
-            "description": "Not in the caller scope, or RELEASE.OPERATION.DISABLED"
-          },
-          "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Update a department",
-        "tags": [
-          "Departments"
-        ]
-      },
-      "delete": {
-        "operationId": "DepartmentsController_remove",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK"
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "DEPARTMENT_CAPABILITY_REQUIRED: no grant at the caller leaf"
-          },
-          "404": {
-            "description": "Not in the caller scope, or RELEASE.OPERATION.DISABLED"
-          },
-          "409": {
-            "description": "Department has dependents"
-          },
-          "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Delete a department",
-        "tags": [
-          "Departments"
-        ]
-      }
-    },
-    "/api/v1/departments/{id}/stats": {
-      "get": {
-        "operationId": "DepartmentsController_getStats",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful response"
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "DEPARTMENT_CAPABILITY_REQUIRED: no grant at the caller leaf"
-          },
-          "404": {
-            "description": "Not in the caller scope, or RELEASE.OPERATION.DISABLED"
-          },
-          "503": {
-            "description": "Service unavailable - assessment soft-delete migration pending"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Get department statistics",
-        "tags": [
-          "Departments"
-        ]
-      }
-    },
     "/api/v1/assignments": {
       "get": {
         "operationId": "AssignmentsController_findAll",
@@ -219608,6 +219236,38 @@
           "learner_refs"
         ]
       },
+      "CommOutboxAudienceDto": {
+        "type": "object",
+        "properties": {
+          "estimated": {
+            "type": "number",
+            "nullable": true,
+            "description": "Server estimate: the distinct learners asked for. Null when no estimate was recorded."
+          },
+          "committed": {
+            "type": "number",
+            "description": "Recipients committed to the outbox"
+          },
+          "excluded": {
+            "type": "number",
+            "description": "Learners excluded because no current relationship exists for the purpose"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "NOT_MATERIALIZED",
+              "PARTIAL",
+              "COMPLETE"
+            ]
+          }
+        },
+        "required": [
+          "estimated",
+          "committed",
+          "excluded",
+          "status"
+        ]
+      },
       "CommOutboxItemDto": {
         "type": "object",
         "properties": {
@@ -219654,6 +219314,9 @@
           "replayed": {
             "type": "boolean"
           },
+          "audience": {
+            "$ref": "#/components/schemas/CommOutboxAudienceDto"
+          },
           "queued": {
             "type": "number"
           },
@@ -219670,6 +219333,7 @@
         "required": [
           "intent_id",
           "replayed",
+          "audience",
           "queued",
           "reserved_segments",
           "items"
@@ -220047,6 +219711,14 @@
               "upheld",
               "overturned"
             ]
+          },
+          "named_version_ids": {
+            "maxItems": 20,
+            "description": "Message versions this outcome names. On an upheld appeal, a restoration restores only the most recent of them (BP-BLUEPRINT-0296-R02-AC-001).",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         },
         "required": [
@@ -220168,12 +219840,13 @@
               "participant_access",
               "message_visibility",
               "file_access",
-              "recipient_relationship"
+              "recipient_relationship",
+              "message_version"
             ]
           },
           "target_ref": {
             "type": "string",
-            "description": "participant_access: the restricted party; message_visibility: a recipient user; file_access: a file record; recipient_relationship: a relationship id",
+            "description": "participant_access: the restricted party; message_visibility: a recipient user; file_access: a file record; recipient_relationship: a relationship id; message_version: a version of the reported message",
             "format": "uuid"
           },
           "purpose": {
@@ -220230,7 +219903,8 @@
               "participant_access",
               "message_visibility",
               "file_access",
-              "recipient_relationship"
+              "recipient_relationship",
+              "message_version"
             ]
           },
           "target_ref": {
@@ -220252,7 +219926,8 @@
             "enum": [
               "restored",
               "not_restored_access_revoked",
-              "not_restored_not_in_case"
+              "not_restored_not_in_case",
+              "not_restored_version_not_named"
             ]
           },
           "checked_at": {
@@ -276349,136 +276024,6 @@
           "organization_id",
           "intent_id"
         ]
-      },
-      "DepartmentsCreateDepartmentDto": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "description": "Department name"
-          },
-          "code": {
-            "type": "string",
-            "description": "Department code"
-          },
-          "description": {
-            "type": "string",
-            "description": "Department description"
-          },
-          "head_of_department_id": {
-            "type": "string",
-            "description": "Head of department staff ID"
-          },
-          "school_id": {
-            "type": "string",
-            "description": "School ID for multi-school tenants"
-          },
-          "budget_allocated": {
-            "type": "number",
-            "description": "Budget allocated to the department"
-          },
-          "is_active": {
-            "type": "boolean",
-            "description": "Whether the department is active",
-            "default": true
-          }
-        },
-        "required": [
-          "name"
-        ]
-      },
-      "BulkDepartmentItemDto": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "description": "Department name",
-            "maxLength": 255
-          },
-          "code": {
-            "type": "string",
-            "description": "Department code",
-            "maxLength": 255
-          },
-          "description": {
-            "type": "string",
-            "description": "Department description",
-            "maxLength": 2000
-          },
-          "head_of_department_id": {
-            "type": "string",
-            "description": "Head of department staff ID"
-          },
-          "school_id": {
-            "type": "string",
-            "description": "School ID for multi-school tenants"
-          },
-          "budget_allocated": {
-            "type": "number",
-            "description": "Budget allocated to the department"
-          },
-          "is_active": {
-            "type": "boolean",
-            "description": "Whether the department is active"
-          },
-          "tenant_id": {
-            "type": "string",
-            "description": "Tenant id (accepted for compatibility, ignored)",
-            "format": "uuid"
-          }
-        },
-        "required": [
-          "name"
-        ]
-      },
-      "BulkCreateDepartmentsDto": {
-        "type": "object",
-        "properties": {
-          "departments": {
-            "description": "Departments (1–100)",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/BulkDepartmentItemDto"
-            }
-          }
-        },
-        "required": [
-          "departments"
-        ]
-      },
-      "DepartmentsUpdateDepartmentDto": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "description": "Department name"
-          },
-          "code": {
-            "type": "string",
-            "description": "Department code"
-          },
-          "description": {
-            "type": "string",
-            "description": "Department description"
-          },
-          "head_of_department_id": {
-            "type": "string",
-            "description": "Head of department staff ID"
-          },
-          "school_id": {
-            "type": "string",
-            "description": "School ID for multi-school tenants"
-          },
-          "budget_allocated": {
-            "type": "number",
-            "description": "Budget allocated to the department"
-          },
-          "is_active": {
-            "type": "boolean",
-            "description": "Whether the department is active",
-            "default": true
-          }
-        }
       },
       "CreateAssignmentDto": {
         "type": "object",

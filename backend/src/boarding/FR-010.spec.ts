@@ -92,18 +92,25 @@ function discoverRoutes(): DiscoveredRoute[] {
   return routes;
 }
 
-function contextFor(route: DiscoveredRoute): ExecutionContext {
+function contextFor(
+  route: DiscoveredRoute,
+  scope: { tenantWide: boolean; organizationIds: string[] } = {
+    tenantWide: false,
+    organizationIds: ['org-a'],
+  },
+): ExecutionContext {
+  const request = {
+    method: route.method,
+    url: `/${route.path}`,
+    user: { tenant_id: TENANT, sub: 'actor-1' },
+    organizationScope: scope,
+  };
   return {
     getHandler: () => route.fn,
     getClass: () => route.controllerClass,
     getType: () => 'http',
     switchToHttp: () => ({
-      getRequest: () => ({
-        method: route.method,
-        url: `/${route.path}`,
-        user: { tenant_id: TENANT, sub: 'actor-1' },
-        organizationScope: { tenantWide: false, organizationIds: ['org-a'] },
-      }),
+      getRequest: () => request,
       getResponse: () => ({}),
       getNext: () => undefined,
     }),
@@ -252,6 +259,40 @@ describe('FR-010 boarding release inventory and denial proof', () => {
 
     // The legacy /boarding/** surface is part of the denied set, not exempt.
     expect(legacyDenials).toBeGreaterThan(0);
+  });
+
+  it('FR-010 BP-RELEASE-AC-001: on a Vercel production runtime every boarding route answers the typed 503 denial, even for a tenant-wide actor, and none is on the probe allowlist', () => {
+    process.env = {
+      ...originalEnvironment,
+      VERCEL: '1',
+      VERCEL_ENV: 'production',
+    };
+    const guard = new ReleaseAdmissionGuard(new Reflector());
+    expect(routes.length).toBeGreaterThan(0);
+    for (const route of routes) {
+      expect(
+        Reflect.getMetadata(RELEASE_AUTHORITY_PROBE_KEY, route.fn),
+      ).toBeUndefined();
+      expect(
+        Reflect.getMetadata(RELEASE_AUTHORITY_PROBE_KEY, route.controllerClass),
+      ).toBeUndefined();
+      const ctx = contextFor(route, { tenantWide: true, organizationIds: [] });
+      expect(
+        (ctx.switchToHttp().getRequest() as { organizationScope: unknown })
+          .organizationScope,
+      ).toEqual({ tenantWide: true, organizationIds: [] });
+      let thrown: unknown;
+      try {
+        expect(guard.canActivate(ctx)).toBe(true);
+      } catch (error) {
+        thrown = error;
+      }
+      expect(thrown).toBeInstanceOf(ServiceUnavailableException);
+      expect((thrown as ServiceUnavailableException).getStatus()).toBe(503);
+      expect(
+        (thrown as ServiceUnavailableException).getResponse(),
+      ).toMatchObject({ code: 'RELEASE_AUTHORITY_UNAVAILABLE' });
+    }
   });
 
   it('exposes no field or function that could admit an operation', () => {

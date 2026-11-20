@@ -60,6 +60,7 @@ export async function loadModerationCase(
       actor_id: true,
       reasons: true,
       created_at: true,
+      named_version_ids: true,
     },
   });
   return {

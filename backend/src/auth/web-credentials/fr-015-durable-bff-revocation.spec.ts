@@ -117,7 +117,7 @@ describe('FR-015 revocation is a durable backend transition, never a cache flag'
   });
 });
 
-describe('BP-SESSION-REVOKE-001 FR-015 durable revocation', () => {
+describe('BP-SESSION-REVOKE-001 FR-015 NOT_PROVEN durable revocation', () => {
   /** Shared in-memory durable store: the two instances differ only in objects. */
   function sharedDb(
     binding: BffCredentialBinding,

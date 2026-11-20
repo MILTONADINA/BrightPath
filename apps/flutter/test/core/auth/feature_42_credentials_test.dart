@@ -423,7 +423,7 @@ void main() {
   );
 
   test(
-    'BP-SESSION-REVOKE-001 FR-015: revocation is observed at the next protected boundary and clears credential, user and tenant fence',
+    'BP-SESSION-REVOKE-001 FR-015 NOT_PROVEN: revocation is observed at the next protected boundary and clears credential, user and tenant fence',
     () async {
       final cleared = await _revoke(
           'Account is locked due to too many failed login attempts.');

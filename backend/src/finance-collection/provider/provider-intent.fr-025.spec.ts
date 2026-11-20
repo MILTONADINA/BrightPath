@@ -6,6 +6,7 @@ import {
   harness,
   intentDto,
   SCHOOL,
+  SIBLING,
   TENANT,
 } from './provider.spec-harness';
 
@@ -123,5 +124,41 @@ describe('FR-025 provider payment initiation', () => {
       expect(row.changes).toBeUndefined();
       expect(Object.keys(row).some((k) => /amount|payer|student/.test(k))).toBe(false);
     }
+  });
+});
+
+describe('BP-PAYMENT-INITIATE-001 FR-025 one named operation and account with ZERO_OR_ONE charge', () => {
+  it('BP-PAYMENT-INITIATE-001 FR-025 the provider sees only the server-derived effect for the admitted account, and a sibling-school, unadmitted-operation or fully paid obligation never reaches it', async () => {
+    const h = harness();
+    const res = await h.intents.initiate(TENANT, h.scope, ACTOR, 'key-00000040', intentDto());
+    expect(h.initiateSpy).toHaveBeenCalledTimes(1);
+    const req = h.initiateSpy.mock.calls[0][0];
+    expect(req).toMatchObject({ amount: '1500.00', currency: 'KES', effect_id: res.effect_id });
+    expect(JSON.stringify(req)).toContain('acct-sandbox-001');
+    expect(h.db.provider_intents.rows[0]).toMatchObject({
+      tenant_id: TENANT, organization_id: SCHOOL, catalogue_operation_id: 'sandbox.ke.collect.v1',
+    });
+
+    const sibling = harness({ invoice: { students: { organization_id: SIBLING } } });
+    await expect(
+      sibling.intents.initiate(TENANT, sibling.scope, ACTOR, 'key-00000041', intentDto()),
+    ).rejects.toBeDefined();
+    expect(sibling.initiateSpy).not.toHaveBeenCalled();
+    expect(sibling.db.provider_intents.rows).toHaveLength(0);
+
+    const unadmitted = harness();
+    await expect(
+      unadmitted.intents.initiate(TENANT, unadmitted.scope, ACTOR, 'key-00000042', {
+        ...intentDto(), catalogue_operation_id: 'other.op.v1',
+      }),
+    ).rejects.toBeDefined();
+    expect(unadmitted.initiateSpy).not.toHaveBeenCalled();
+
+    const paid = harness({ invoice: { amount_paid: new Prisma.Decimal('1500.00'), status: 'paid' } });
+    await expect(
+      paid.intents.initiate(TENANT, paid.scope, ACTOR, 'key-00000043', intentDto()),
+    ).rejects.toBeDefined();
+    expect(paid.initiateSpy).not.toHaveBeenCalled();
+    expect(paid.db.provider_intents.rows).toHaveLength(0);
   });
 });

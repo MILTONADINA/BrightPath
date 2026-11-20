@@ -128,8 +128,10 @@ const actorOf = (actorId: string, organizationIds = [ORG]): LmsVideoActor => ({
   roleRows: organizationIds.map((organization_id) => ({ role: 'teacher', organization_id })),
   scope: { tenantWide: false, organizationIds },
 });
+/** Always a future school-local day so the lesson has not ended whatever the clock says. */
+const FUTURE_LOCAL_DATE = new Date(Date.now() + 14 * 86_400_000).toISOString().slice(0, 10);
 const scheduleDto = (intent_id = '11111111-1111-4111-8111-111111111111') => ({
-  intent_id, class_id: CLASS, subject_id: SUBJECT, local_date: '2026-11-20', local_start_time: '09:00', local_end_time: '09:40',
+  intent_id, class_id: CLASS, subject_id: SUBJECT, local_date: FUTURE_LOCAL_DATE, local_start_time: '09:00', local_end_time: '09:40',
 });
 const joinDto = (n: number) => ({ intent_id: `22222222-2222-4222-8222-22222222222${n}` });
 

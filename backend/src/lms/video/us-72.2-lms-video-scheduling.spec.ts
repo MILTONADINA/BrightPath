@@ -124,7 +124,7 @@ const actorOf = (actorId: string, organizationIds = [ORG]): LmsVideoActor => ({
   scope: { tenantWide: false, organizationIds },
 });
 const scheduleDto = (intent_id = '11111111-1111-4111-8111-111111111111') => ({
-  intent_id, class_id: CLASS, subject_id: SUBJECT, local_date: '2026-11-20', local_start_time: '09:00', local_end_time: '09:40',
+  intent_id, class_id: CLASS, subject_id: SUBJECT, local_date: new Date(Date.now() + 14 * 86_400_000).toISOString().slice(0, 10), local_start_time: '09:00', local_end_time: '09:40',
 });
 const joinDto = (n: number) => ({ intent_id: `22222222-2222-4222-8222-22222222222${n}` });
 

@@ -13,7 +13,6 @@ import {
   PayrollActor,
   PayrollSandboxStore,
   refuse,
-  requireEnabled,
   requireFreshStepUp,
 } from './payroll-run-context';
 import { PAYROLL_CAPABILITY_MISSING } from './payroll-approval';
@@ -42,7 +41,8 @@ export class PayrollReconciliationService {
     dto: PayrollReconciliationDto,
   ) {
     const profile = this.profiles.current();
-    requireEnabled(profile);
+    // FR-018: deliberately no profile-enabled gate. A payment already initiated stays
+    // reconcilable after the profile is disabled; the run grant and instruction decide.
     if (profile.providerEnvironment !== 'SANDBOX') {
       throw refuse(403, 'payroll.provider_environment_not_admitted');
     }

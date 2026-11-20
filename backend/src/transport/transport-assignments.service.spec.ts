@@ -2727,9 +2727,9 @@ describe('BPA-TRANSPORT D3', () => {
       seatsTaken: 0,
       studentStatus: 'withdrawn',
     });
-    await expect(
-      assign(assigner(withdrawn), uid(2010)),
-    ).rejects.toBeInstanceOf(NotFoundException);
+    await expect(assign(assigner(withdrawn), uid(2010))).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
     expect(withdrawn.assignments).toHaveLength(0);
 
     // Consent: no consent reference, no seat.

@@ -1303,6 +1303,54 @@ describe('BPA-TRANSPORT D3', () => {
     expect(guarded.transport_assignments.count).toHaveBeenNthCalledWith(1, {
       where: { stop_id: 'st1', tenant_id: TENANT },
     });
+
+    // Reordering stops rewrites only stop_order by stop id: assignments keep
+    // pointing at the same stop ids and are never read, written or deleted.
+    const assignmentsTouched = {
+      create: jest.fn(),
+      update: jest.fn(),
+      updateMany: jest.fn(),
+      delete: jest.fn(),
+      deleteMany: jest.fn(),
+    };
+    const reorderDb: any = {
+      ...db,
+      $transaction: jest.fn(async (work: (tx: unknown) => unknown) =>
+        work(reorderDb),
+      ),
+      user_roles: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ role: 'admin', organization_id: null }]),
+      },
+      transport_routes: {
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({ id: 'route-1', organization_id: ORG }),
+      },
+      route_stops: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
+      transport_assignments: assignmentsTouched,
+    };
+    const reordered = await routesFor(reorderDb).reorderRouteStops(
+      'route-1',
+      [
+        { stopId: 'stop-1', order: 2 },
+        { stopId: 'stop-2', order: 1 },
+      ],
+      TENANT,
+      'u-admin',
+    );
+    expect(reordered).toEqual({ count: 2 });
+    const finalOrders = reorderDb.route_stops.updateMany.mock.calls
+      .map(([arg]: [Row]) => [arg.where.id, arg.data.stop_order])
+      .filter(([, order]: [string, number]) => order < 1_000_000);
+    expect(finalOrders).toEqual([
+      ['stop-1', 2],
+      ['stop-2', 1],
+    ]);
+    for (const fn of Object.values(assignmentsTouched)) {
+      expect(fn).not.toHaveBeenCalled();
+    }
   });
 
   // ---- recovery and paging (support the anchor above) ----

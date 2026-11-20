@@ -8,7 +8,7 @@ import { tvetRuleFixture } from './tvet-competency-fixtures.spec-helper';
 describe('US-91.5 every reassessment attempt retained under policy', () => {
   const policy = tvetRuleFixture().attemptPolicy!;
   const now = new Date('2026-02-01T00:00:00Z');
-  it('Scenario: exhausted policy and a replayed old attempt retain every attempt', () => {
+  it('BP-BLUEPRINT-0614-001 US-91.5: Scenario: exhausted policy and a replayed old attempt retain every attempt', () => {
     const attempts = [1, 2, 3].map((n) => ({ attemptNo: n, openedAt: now }));
     let code = 'none';
     try {
@@ -34,7 +34,7 @@ describe('US-91.5 every reassessment attempt retained under policy', () => {
     };
     expect(resolveTvetCompetencyReplay(old, digest)).toEqual(old);
   });
-  it('Scenario: time, cost and safety conditions are enforced from policy', () => {
+  it('BP-BLUEPRINT-0614-001 US-91.5: Scenario: time, cost and safety conditions are enforced from policy', () => {
     const strict = {
       ...policy,
       costRequired: true,
@@ -82,7 +82,7 @@ describe('US-91.5 every reassessment attempt retained under policy', () => {
       appealRoute: 'appeals-office',
       remedialSupport: 'tutor',
     };
-    it('before the interval: refused naming min_interval with the earliest time', () => {
+    it('BP-BLUEPRINT-0614-001 US-91.5: before the interval: refused naming min_interval with the earliest time', () => {
       const r = refusal(() =>
         evaluateTvetAttemptOpening(
           strict,
@@ -98,7 +98,7 @@ describe('US-91.5 every reassessment attempt retained under policy', () => {
         ...offer,
       });
     });
-    it('without the fee: refused naming cost_settlement with support and appeal', () => {
+    it('BP-BLUEPRINT-0614-001 US-91.5: without the fee: refused naming cost_settlement with support and appeal', () => {
       const r = refusal(() =>
         evaluateTvetAttemptOpening(
           strict,
@@ -109,7 +109,7 @@ describe('US-91.5 every reassessment attempt retained under policy', () => {
       );
       expect(r.details).toMatchObject({ missing: 'cost_settlement', ...offer });
     });
-    it('without the safety record: refused naming the precondition with support and appeal', () => {
+    it('BP-BLUEPRINT-0614-001 US-91.5: without the safety record: refused naming the precondition with support and appeal', () => {
       const r = refusal(() =>
         evaluateTvetAttemptOpening(
           strict,
@@ -124,7 +124,7 @@ describe('US-91.5 every reassessment attempt retained under policy', () => {
         ...offer,
       });
     });
-    it('once every condition is met a new attempt number is created and earlier attempts are unchanged', () => {
+    it('BP-BLUEPRINT-0614-001 US-91.5: once every condition is met a new attempt number is created and earlier attempts are unchanged', () => {
       const before = prior.map((a) => ({
         ...a,
         openedAt: new Date(a.openedAt),

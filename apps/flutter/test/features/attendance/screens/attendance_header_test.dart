@@ -4,7 +4,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart' as date_symbol;
 import 'package:intl/intl.dart' as intl;
 import 'package:brightpath/l10n/app_localizations.dart';
-import 'package:brightpath/core/ux/semantic_status_tokens.dart';
 import 'package:brightpath/features/attendance/screens/attendance_header.dart';
 import 'package:brightpath/features/attendance/screens/attendance_summary_chip.dart';
 

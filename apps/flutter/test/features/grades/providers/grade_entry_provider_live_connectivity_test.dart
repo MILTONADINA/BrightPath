@@ -15,7 +15,6 @@
 
 import 'dart:async';
 
-import 'package:brightpath/offline/offline_copy.dart';
 
 import 'package:dio/dio.dart';
 import 'package:brightpath_mobile_api/brightpath_mobile_api.dart';

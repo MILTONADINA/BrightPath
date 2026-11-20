@@ -10,6 +10,9 @@ import {
   FIRST_SCHOOL_PORTAL_V1_LMS_OFFLINE,
   LMS_OFFLINE_OPERATIONS,
 } from '../common/graph-lms-offline-experience-policy-helper';
+import { ParticipationContestPrismaStore } from './participation-contest-prisma.store';
+import { RecognitionDefinitionPrismaStore } from './recognition-definition-prisma.store';
+import { RecognitionPrismaStore } from './recognition-prisma.store';
 import { ParticipationIndicatorsQueryDto } from './dto/participation.dto';
 import { PublishRecognitionAwardDto } from './dto/recognition.dto';
 import { ReviewSupportCueDto } from './dto/support-cue.dto';
@@ -190,6 +193,237 @@ describe('feature 63 shared requirements', () => {
     for (const [method, path] of routes) {
       expect(spec.paths[path]?.[method]).toBeDefined();
     }
+  });
+
+  it('BP-BLUEPRINT-0669-001 BP-BLUEPRINT-0670-001 BP-BLUEPRINT-0671-001 FR-011: every write path in the cue, indicator-value, contest and recognition stores carries tenant_id and the school leaf, and the staff assignment lookup is tenant-scoped', async () => {
+    const scope = { tenantId: TENANT, organizationId: SCHOOL };
+    const leaf = { tenant_id: TENANT, organization_id: SCHOOL };
+    const audit = () => jest.fn().mockResolvedValue({});
+    const runTx =
+      (tx: unknown) =>
+      (fn: (t: unknown) => unknown): unknown =>
+        fn(tx);
+
+    // --- positive staff assignment: staff and section lookups are tenant-scoped.
+    const staffPrisma = {
+      class_sections: {
+        findFirst: jest.fn().mockResolvedValue({ id: UUID }),
+      },
+      staff: { findFirst: jest.fn().mockResolvedValue({ id: 'staff-1' }) },
+      timetable_entries: { findFirst: jest.fn().mockResolvedValue(null) },
+      class_subjects: { findFirst: jest.fn().mockResolvedValue(null) },
+    };
+    const staffStore = new ParticipationIndicatorPrismaStore(
+      staffPrisma as never,
+      {} as never,
+    );
+    await expect(
+      staffStore.isStaffAssignedToClass(scope, 'teacher-1', UUID),
+    ).resolves.toBe(true);
+    expect(staffPrisma.staff.findFirst.mock.calls[0][0].where).toMatchObject({
+      tenant_id: TENANT,
+      deleted_at: null,
+    });
+    expect(staffPrisma.class_sections.findFirst).toHaveBeenCalledTimes(2);
+    expect(
+      staffPrisma.class_sections.findFirst.mock.calls[1][0].where,
+    ).toMatchObject({ id: UUID, tenant_id: TENANT });
+    expect(
+      staffPrisma.timetable_entries.findFirst.mock.calls[0][0].where,
+    ).toMatchObject({ tenant_id: TENANT, class_section_id: UUID });
+    expect(
+      staffPrisma.class_subjects.findFirst.mock.calls[0][0].where,
+    ).toMatchObject({ tenant_id: TENANT, class_section_id: UUID });
+
+    // --- indicator value write.
+    const valuePrisma = {
+      participation_indicator_values: {
+        findFirst: jest.fn().mockResolvedValue(null),
+        create: jest.fn().mockResolvedValue({ id: 'v-1' }),
+      },
+    };
+    await new ParticipationIndicatorPrismaStore(
+      valuePrisma as never,
+      {} as never,
+    ).saveIndicatorValue(scope, {
+      definitionId: UUID,
+      studentId: LEARNER,
+      windowStart: new Date('2026-10-01'),
+      windowEnd: new Date('2026-11-01'),
+      value: 1,
+      completeness: {} as never,
+    });
+    expect(
+      valuePrisma.participation_indicator_values.findFirst.mock.calls[0][0]
+        .where,
+    ).toMatchObject(leaf);
+    expect(
+      valuePrisma.participation_indicator_values.create.mock.calls[0][0].data,
+    ).toMatchObject(leaf);
+
+    // --- indicator source reads carry the tenant and the leaf.
+    const srcPrisma = {
+      students: { findFirst: jest.fn().mockResolvedValue({ id: LEARNER }) },
+      material_progress: { count: jest.fn().mockResolvedValue(2) },
+    };
+    await new ParticipationIndicatorPrismaStore(
+      srcPrisma as never,
+      {} as never,
+    ).readSource(scope, LEARNER, 'materials_opened' as never, {
+      start: new Date('2026-10-01'),
+      end: new Date('2026-11-01'),
+    });
+    expect(srcPrisma.students.findFirst.mock.calls[0][0].where).toMatchObject(
+      leaf,
+    );
+    expect(
+      srcPrisma.material_progress.count.mock.calls[0][0].where,
+    ).toMatchObject({ tenant_id: TENANT, student_id: LEARNER });
+
+    // --- support cue insert and compare-and-set transition.
+    const cueTx = {
+      support_cues: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
+      support_cue_reviews: { create: audit() },
+      audit_logs: { create: audit() },
+    };
+    const cuePrisma = {
+      support_cues: { create: jest.fn().mockResolvedValue({}) },
+      $transaction: jest.fn(runTx(cueTx)),
+    };
+    const cueStore = new SupportCuesPrismaStore(cuePrisma as never);
+    await cueStore.insertCue(scope, {
+      id: UUID,
+      studentId: LEARNER,
+      reasonCodes: [],
+      sources: [],
+      missingSources: [],
+      limits: 'l',
+      state: 'SUGGESTED',
+    } as never);
+    expect(cuePrisma.support_cues.create.mock.calls[0][0].data).toMatchObject(
+      leaf,
+    );
+    await cueStore.applyTransition(
+      scope,
+      UUID,
+      'SUGGESTED',
+      'UNDER_REVIEW',
+      'reviewer-1',
+      {
+        intentId: UUID,
+        outcome: 'REVIEWED',
+        note: 'n',
+        requestDigest: 'd',
+        reviewedAt: new Date(),
+      } as never,
+    );
+    expect(cueTx.support_cues.updateMany.mock.calls[0][0].where).toMatchObject({
+      id: UUID,
+      ...leaf,
+    });
+    expect(
+      cueTx.support_cue_reviews.create.mock.calls[0][0].data,
+    ).toMatchObject(leaf);
+    expect(cueTx.audit_logs.create.mock.calls[0][0].data).toMatchObject({
+      tenant_id: TENANT,
+      school_id: SCHOOL,
+    });
+
+    // --- contest insert and review.
+    const contestTx = {
+      participation_contests: {
+        create: audit(),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
+      audit_logs: { create: audit() },
+    };
+    const contestStore = new ParticipationContestPrismaStore({
+      $transaction: jest.fn(runTx(contestTx)),
+    } as never);
+    await contestStore.insertContest(scope, {
+      id: UUID,
+      valueId: UUID,
+      raisedBy: 'u-1',
+      reason: 'r',
+      intentId: UUID,
+    } as never);
+    expect(
+      contestTx.participation_contests.create.mock.calls[0][0].data,
+    ).toMatchObject(leaf);
+    await contestStore.applyReview(scope, UUID, 'u-2', {
+      state: 'REVIEWED',
+      outcome: 'UPHELD',
+    } as never);
+    expect(
+      contestTx.participation_contests.updateMany.mock.calls[0][0].where,
+    ).toMatchObject({ id: UUID, ...leaf });
+    expect(contestTx.audit_logs.create.mock.calls[1][0].data).toMatchObject({
+      tenant_id: TENANT,
+      school_id: SCHOOL,
+    });
+
+    // --- recognition award and audience history inserts.
+    const awardTx = {
+      recognition_awards: { create: audit() },
+      recognition_audience_history: { create: audit() },
+      audit_logs: { create: audit() },
+    };
+    await new RecognitionPrismaStore({
+      $transaction: jest.fn(runTx(awardTx)),
+    } as never).insertAwardVersion(
+      scope,
+      {
+        id: UUID,
+        ...{ tenantId: TENANT, organizationId: SCHOOL },
+        definitionId: UUID,
+        studentId: LEARNER,
+        versionNo: 1,
+        supersedesId: null,
+        intentId: UUID,
+        state: 'PUBLISHED',
+        createdBy: 'u-1',
+      },
+      new Date(),
+      'reason',
+    );
+    expect(
+      awardTx.recognition_awards.create.mock.calls[0][0].data,
+    ).toMatchObject(leaf);
+    expect(
+      awardTx.recognition_audience_history.create.mock.calls[0][0].data,
+    ).toMatchObject(leaf);
+
+    // --- recognition definition insert and approve.
+    const defTx = {
+      recognition_definitions: {
+        create: audit(),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
+      audit_logs: { create: audit() },
+    };
+    const defStore = new RecognitionDefinitionPrismaStore({
+      $transaction: jest.fn(runTx(defTx)),
+    } as never);
+    await defStore.insertDefinition(scope, UUID, {
+      code: 'c',
+      versionNo: 1,
+      criteria: {},
+      criteriaKind: 'k',
+      audience: 'a',
+      altText: 't',
+      correctionRule: 'r',
+      consentRef: 'c',
+      createdBy: 'u-1',
+      effectiveFrom: new Date(),
+      effectiveTo: null,
+    } as never);
+    expect(
+      defTx.recognition_definitions.create.mock.calls[0][0].data,
+    ).toMatchObject(leaf);
+    await defStore.approveDefinition(scope, UUID, 'u-2', new Date());
+    expect(
+      defTx.recognition_definitions.updateMany.mock.calls[0][0].where,
+    ).toMatchObject({ id: UUID, ...leaf });
   });
 
   it('BP-BLUEPRINT-0669-001 BP-BLUEPRINT-0670-001 FR-012: indicators and cues are online-only (no offline operation admitted) and product analytics providers and session replay stay off', async () => {

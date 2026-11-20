@@ -47,6 +47,7 @@ export const ADMIN_ROLES: Record<string, RoleCapabilities> = {
       '/dashboard',
       '/admin/dashboard',
       '/admin/users-roles',
+      '/admin/role-grants',
       '/admin/school-settings',
       '/admin/academic-structure',
       '/academic/assessment-policies',
@@ -164,6 +165,7 @@ export const ADMIN_ROLES: Record<string, RoleCapabilities> = {
       '/dashboard',
       '/admin/dashboard',
       '/admin/users-roles',
+      '/admin/role-grants',
       '/admin/school-settings',
       '/admin/academic-structure',
       '/admin/enrollment',
@@ -269,3 +271,6 @@ export const ADMIN_ROLES: Record<string, RoleCapabilities> = {
     actions: ['create_student', 'create_staff', 'edit_structure', 'configure_settings', 'invite_users', 'assign_roles', 'configure_integrations', 'bulk_import', 'bulk_export', 'create_invoice', 'record_payment'],
   },
 };
+
+// Admit only the requested screen for the canonical first-school role.
+ADMIN_ROLES.school_administrator = { routes: ['/admin/role-grants'], features: [], actions: [] };

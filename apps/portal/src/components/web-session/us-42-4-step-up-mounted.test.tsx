@@ -128,8 +128,8 @@ describe("US-42.4 step-up is mounted for role-grant and tenant-lifecycle calls",
     });
   });
 
-  describe("legacy mode", () => {
-    beforeEach(() => vi.stubEnv("VITE_PORTAL_SESSION_MODE", "legacy"));
+  describe("unavailable mode", () => {
+    beforeEach(() => vi.stubEnv("VITE_PORTAL_SESSION_MODE", "off"));
 
     it("renders nothing beyond the children and never steps up", async () => {
       const { container } = render(<StepUpProvider factors={[FACTOR]}><p>app</p></StepUpProvider>);

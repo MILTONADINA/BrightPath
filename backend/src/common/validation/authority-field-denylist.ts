@@ -88,6 +88,12 @@ export interface AuthorityFieldDeclaration {
 export const AUTHORITY_FIELD_DECLARATION_EXCEPTIONS: Readonly<
   Record<string, AuthorityFieldDeclaration>
 > = {
+  'auth/role-grants/dto/role-grant-candidates.dto.ts::RoleGrantCandidatesQueryDto.schoolId':
+    {
+      declarationClass: 'SCHOOL_LEAF_SELECTOR',
+      check:
+        'role-grant-candidates-helper.ts listRoleGrantCandidates (tenant-predicated school row + schoolGrantAuthority: live school_administrator grant at exactly this leaf, or a live platform operator)',
+    },
   'auth/role-grants/dto/role-grants.dto.ts::RoleGrantIssueDto.role': {
     declarationClass: 'ADMIN_GRANT_TARGET',
     check:

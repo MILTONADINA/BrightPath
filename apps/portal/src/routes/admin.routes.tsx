@@ -26,6 +26,8 @@ function RedirectPreservingQuery({ to }: { to: string }) {
   return <Navigate to={{ pathname: to, search, hash }} replace />;
 }
 
+const RoleGrantsPage = lazyWithRetry(() => import("@/pages/admin/role-grants/RoleGrantsPage"), "RoleGrantsPage");
+
 // Admin lazy imports
 const AdminDashboard = lazyWithRetry(() => import("@/pages/admin/AdminDashboard"), "AdminDashboard");
 const AdvancedAnalytics = lazyWithRetry(() => import("@/pages/AdvancedAnalytics"), "AdvancedAnalytics");
@@ -145,6 +147,7 @@ export const adminRoutes: RouteObject[] = [
   rbacRoute("/admin/dashboard", AdminDashboard),
   rbacRoute("/analytics/advanced", AdvancedAnalytics),
   rbacRoute("/admin/users-roles", UsersRoles),
+  rbacRoute("/admin/role-grants", RoleGrantsPage),
   rbacRoute("/admin/school-settings", SchoolSettings),
   rbacRoute("/admin/academic-structure", AcademicStructure),
   rbacRoute("/admin/enrollment", Enrollment),

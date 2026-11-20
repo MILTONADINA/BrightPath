@@ -34,6 +34,9 @@ import type { AddItemFn, CanAccessRouteFn } from "./types";
 const Box = Inventory2Icon;
 
 export function addAdminNavItems(addItem: AddItemFn, canAccessRoute: CanAccessRouteFn): void {
+  if (canAccessRoute("/admin/role-grants")) {
+    addItem({ label: "School access", href: "/admin/role-grants", icon: PeopleIcon });
+  }
   // Admin
   if (canAccessRoute("/admin/dashboard")) {
     addItem({

@@ -6,19 +6,15 @@
  * AUTH.ELEVATION.REQUIRED it opens StepUpDialog for the requested purpose; the
  * original request is retried only after the server granted elevation for
  * that same purpose. Cancelling resolves false and the original error stands.
- * In legacy mode the provider renders its children only and registers nothing.
+ * In unavailable mode the provider renders its children only and registers nothing.
  *
- * OPEN QUESTION (FR-010, s42): the spec's API table has no operation that
- * lists the principal's active factor references for the current session,
- * and BffSessionStatusDto carries none. Until one is specified the factor
- * list comes from the `factors` prop (default empty), and with no factor the
- * dialog shows the no-fallback and operator-assisted reset text and cannot
- * submit (deny by default; never an SMS or email fallback).
+ * Active factor references are fetched from the cookie-session MFA API.
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { BffElevationPurpose } from "@/lib/web-session/bff-elevation";
 import { isBffSessionMode } from "@/lib/web-session/session-mode";
 import { registerStepUpHandler, withStepUp } from "@/lib/web-session/step-up-broker";
+import { webSessionMfa } from "@/lib/api/auth/web-session";
 import { StepUpDialog, type StepUpFactor } from "./StepUpDialog";
 
 interface Pending {
@@ -47,15 +43,29 @@ interface ProviderProps {
 
 const NO_FACTORS: readonly StepUpFactor[] = [];
 
-export function StepUpProvider({ children, factors = NO_FACTORS }: ProviderProps) {
+export function StepUpProvider({ children, factors }: ProviderProps) {
   const bff = isBffSessionMode();
   const [pending, setPending] = useState<Pending | null>(null);
+  const [loadedFactors, setLoadedFactors] = useState<readonly StepUpFactor[]>(NO_FACTORS);
   const pendingRef = useRef<Pending | null>(null);
+
+  useEffect(() => {
+    if (!bff || !pending || factors) return;
+    let current = true;
+    setLoadedFactors(NO_FACTORS);
+    void webSessionMfa.factors().then((items) => {
+      if (current) setLoadedFactors(items.filter((item) => item.verified).map((item, index) => ({
+        ref: item.factor_id, label: `Authenticator ${index + 1}`,
+      })));
+    }).catch(() => { if (current) setLoadedFactors(NO_FACTORS); });
+    return () => { current = false; };
+  }, [bff, pending, factors]);
 
   const finish = useCallback((granted: boolean) => {
     const current = pendingRef.current;
     pendingRef.current = null;
     setPending(null);
+    setLoadedFactors(NO_FACTORS);
     current?.resolve(granted);
   }, []);
 
@@ -94,7 +104,7 @@ export function StepUpProvider({ children, factors = NO_FACTORS }: ProviderProps
         <StepUpDialog
           open
           purpose={pending.purpose}
-          factors={factors}
+          factors={factors ?? loadedFactors}
           onClose={() => finish(false)}
           onElevated={() => finish(true)}
         />

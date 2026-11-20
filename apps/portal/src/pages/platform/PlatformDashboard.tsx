@@ -144,7 +144,7 @@ export default function PlatformDashboard() {
               onChange={(e) => setSearchQuery(e.target.value)} sx={{ pl: '40px' }} />
           </Box>
           {tenantsList && tenantsList.length > 0 ? (
-            <DataTable columns={tenantColumns} data={tenantsList.slice(0, 10)} searchable searchFields={["name"]} />
+            <DataTable columns={tenantColumns} data={tenantsList.slice(0, 10)} />
           ) : (
             <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
               <BusinessIcon sx={{ height: 48, width: 48, mx: "auto", mb: 2, opacity: 0.5 }} />

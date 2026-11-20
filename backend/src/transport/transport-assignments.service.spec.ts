@@ -18,6 +18,7 @@ import { TransportTripsService } from './transport-trips.service';
 import { isSerializationConflict } from './transport-assignment-idempotency.helper';
 import {
   TRANSPORT_COPY,
+  containsAssuranceClaim,
   findForbiddenFields,
 } from '../common/graph-transport-policy-helper';
 import { PrismaService } from '../prisma/prisma.service';
@@ -2683,5 +2684,244 @@ describe('BPA-TRANSPORT D3', () => {
     expect(db.$transaction.mock.calls[0][1]).toMatchObject({
       isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
     });
+  });
+
+  it('BP-TRANSPORT-ASSIGN-001 FR-003: assignment is decided serializably against eligibility, school scope and capacity; racers never exceed capacity', async () => {
+    const db = makeDb({ capacity: 2, seatsTaken: 1 });
+    const service = assigner(db);
+    const racers = [uid(2001), uid(2002)];
+    const settled = await Promise.allSettled(
+      racers.map((id) => assign(service, id)),
+    );
+    const won = settled.filter((r) => r.status === 'fulfilled');
+    const lost = settled.filter(
+      (r) => r.status === 'rejected',
+    ) as PromiseRejectedResult[];
+    expect(won).toHaveLength(1);
+    expect(lost).toHaveLength(1);
+    for (const l of lost) {
+      expect(l.reason).toBeInstanceOf(ConflictException);
+      expect(l.reason.getResponse()).toMatchObject({
+        code: 'TRANSPORT.CAPACITY.EXCEEDED',
+      });
+    }
+    expect(
+      db.assignments.filter(
+        (a: Row) => a.trip_id === TRIP && a.status === 'assigned',
+      ),
+    ).toHaveLength(2);
+    // The full trip stays full for every later learner too.
+    await expect(assign(service, uid(2005))).rejects.toBeInstanceOf(
+      ConflictException,
+    );
+    expect(db.assignments).toHaveLength(2);
+    for (const call of db.$transaction.mock.calls) {
+      expect(call[1]).toMatchObject({
+        isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
+      });
+    }
+
+    // Eligibility: a withdrawn learner is refused and nothing is stored.
+    const withdrawn = makeDb({
+      capacity: 3,
+      seatsTaken: 0,
+      studentStatus: 'withdrawn',
+    });
+    await expect(
+      assign(assigner(withdrawn), uid(2010)),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(withdrawn.assignments).toHaveLength(0);
+
+    // Consent: no consent reference, no seat.
+    const roomy = makeDb({ capacity: 3, seatsTaken: 0 });
+    await expect(
+      assign(assigner(roomy), uid(2011), { consentRef: '' }),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(roomy.assignments).toHaveLength(0);
+
+    // School scope: a trip of another tenant is a 404 and writes nothing.
+    await expect(
+      assigner(roomy).assignLearnerToTrip(
+        {
+          tenantId: 'tenant-2',
+          tripId: TRIP,
+          studentId: uid(2012),
+          consentRef: 'c',
+          intentId: uid(7100),
+        },
+        'u-officer',
+      ),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(roomy.assignments).toHaveLength(0);
+  });
+
+  it('BP-TRANSPORT-ASSIGN-001 FR-004: a guardian without custody and consent creates no assignment and learns nothing about other learners', async () => {
+    const db = makeDb({ capacity: 5, seatsTaken: 0 });
+    db.settings.guardian_assignment_enabled = true;
+    const service = assigner(db);
+    const asGuardian = (studentId: string, extra: Row = {}) =>
+      assign(service, studentId, extra, 'u-parent').catch((e) => e);
+
+    // No custody link: refused with the neutral consent code, no row written.
+    const noCustody = await asGuardian(uid(2101));
+    expect(noCustody).toBeInstanceOf(ForbiddenException);
+    expect(noCustody.getResponse()).toMatchObject({
+      code: 'TRANSPORT.CONSENT.REQUIRED',
+    });
+    expect(db.assignments).toHaveLength(0);
+
+    // Another learner already holds a seat: the guardian still sees nothing.
+    await assign(service, uid(2102), {}, 'u-officer');
+    const probe = await asGuardian(uid(2102));
+    expect(probe).toBeInstanceOf(ForbiddenException);
+    expect(JSON.stringify(probe.getResponse())).not.toContain(uid(2102));
+    expect(db.assignments).toHaveLength(1);
+
+    // Custody + current authority + consent: allowed, with a minimal projection.
+    db.guardianLinks.push({
+      tenant_id: TENANT,
+      student_id: uid(2101),
+      guardian_id: 'guardian-row-1',
+    });
+    db.authorities.push({
+      tenant_id: TENANT,
+      organization_id: ORG,
+      student_id: uid(2101),
+      recipient_ref: 'guardian-row-1',
+      valid_from: PAST,
+      valid_to: FUTURE,
+      revoked_at: null,
+    });
+    const noConsent = await asGuardian(uid(2101), { consentRef: ' ' });
+    expect(noConsent).toBeInstanceOf(ForbiddenException);
+    const allowed: any = await asGuardian(uid(2101));
+    expect(Object.keys(allowed.assignment).sort()).toEqual([
+      'id',
+      'status',
+      'studentId',
+      'tripId',
+    ]);
+    expect(findForbiddenFields(allowed)).toEqual([]);
+    expect(JSON.stringify(allowed)).not.toContain(uid(2102));
+    expect(db.assignments).toHaveLength(2);
+  });
+
+  it('BP-TRANSPORT-CHILD-CUSTODY-001 FR-007: boarding and alighting need a current assignment and current authority; stale permission or duplicate scan makes no second change', async () => {
+    const db = makeDb({ capacity: 5, seatsTaken: 0 });
+    const trips = new TransportTripsService(db as PrismaService);
+    const learner = uid(2201);
+    const at = '2026-10-12T06:40:00.000Z';
+    const actor = { tenantId: TENANT, userId: 'u-officer' };
+    const board = (eventId: string) =>
+      trips.recordBoarding(actor, TRIP, {
+        event_id: eventId,
+        student_id: learner,
+        captured_at: at,
+        location_present: false,
+      });
+    const alight = (eventId: string) =>
+      trips.recordAlighting(actor, TRIP, {
+        event_id: eventId,
+        student_id: learner,
+        captured_at: at,
+        location_present: false,
+        outcome: 'confirmed',
+        recipient_ref: 'guardian-1',
+        verification_ref: 'id-check-1',
+      });
+    const authority = (override: Row = {}) => ({
+      tenant_id: TENANT,
+      organization_id: ORG,
+      student_id: learner,
+      recipient_ref: 'guardian-1',
+      valid_from: PAST,
+      valid_to: FUTURE,
+      revoked_at: null,
+      ...override,
+    });
+    const refusal = async (p: Promise<unknown>): Promise<any> =>
+      p.then(
+        () => undefined,
+        (e: unknown) => e,
+      );
+
+    // No current assignment: boarding refused as a wrong trip, nothing stored.
+    const none = await refusal(board(uid(1)));
+    expect(none).toBeInstanceOf(ConflictException);
+    expect(none.getResponse()).toMatchObject({ code: 'TRANSPORT.TRIP.WRONG' });
+    await assign(assigner(db), learner);
+
+    // Stale pickup permission: refused, nothing stored.
+    db.authorities.push(authority({ valid_to: PAST }));
+    const stale = await refusal(board(uid(2)));
+    expect(stale).toBeInstanceOf(ConflictException);
+    expect(stale.getResponse()).toMatchObject({
+      code: 'TRANSPORT.AUTHORITY.STALE',
+    });
+    expect(db.events).toHaveLength(0);
+
+    // Current authority: one boarding; a duplicate scan (new id) and a replay
+    // never create a second custody change.
+    db.authorities.splice(0, db.authorities.length, authority());
+    await board(uid(3));
+    expect((await board(uid(4))).duplicate).toBe(true);
+    expect((await board(uid(3))).duplicate).toBe(true);
+    expect(db.events.map((e: Row) => e.kind)).toEqual(['boarded']);
+
+    // Authority revoked mid-run: release refused; restored: released once.
+    db.authorities.splice(
+      0,
+      db.authorities.length,
+      authority({ revoked_at: new Date() }),
+    );
+    const revoked = await refusal(alight(uid(5)));
+    expect(revoked).toBeInstanceOf(ConflictException);
+    expect(revoked.getResponse()).toMatchObject({
+      code: 'TRANSPORT.AUTHORITY.STALE',
+    });
+    db.authorities.splice(0, db.authorities.length, authority());
+    await alight(uid(6));
+    expect((await alight(uid(7))).duplicate).toBe(true);
+    expect(db.events.map((e: Row) => e.kind)).toEqual(['boarded', 'alighted']);
+  });
+
+  it('BP-TRANSPORT-CHILD-CUSTODY-001 FR-008: during an outage the manual procedure is returned and no custody state is claimed or stored', async () => {
+    const db = makeDb({ capacity: 5, seatsTaken: 0 });
+    const trips = new TransportTripsService(db as PrismaService);
+    const learner = uid(2301);
+    await assign(assigner(db), learner);
+    db.authorities.push({
+      tenant_id: TENANT,
+      organization_id: ORG,
+      student_id: learner,
+      recipient_ref: 'guardian-1',
+      valid_from: PAST,
+      valid_to: FUTURE,
+      revoked_at: null,
+    });
+    db.transport_custody_events.create.mockRejectedValueOnce(
+      new Prisma.PrismaClientKnownRequestError("Can't reach database server", {
+        code: 'P1001',
+        clientVersion: 'test',
+      }),
+    );
+    const outage: any = await trips
+      .recordBoarding({ tenantId: TENANT, userId: 'u-officer' }, TRIP, {
+        event_id: uid(20),
+        student_id: learner,
+        captured_at: '2026-10-12T06:40:00.000Z',
+        location_present: false,
+      })
+      .catch((e) => e);
+    expect(outage).toBeInstanceOf(ServiceUnavailableException);
+    expect(outage.getResponse()).toEqual({
+      code: 'TRANSPORT.OUTAGE.MANUAL_PROCEDURE',
+      message: TRANSPORT_COPY.notConfirmedManual,
+    });
+    expect(containsAssuranceClaim(TRANSPORT_COPY.notConfirmedManual)).toBe(
+      false,
+    );
+    expect(outage.getResponse()).not.toHaveProperty('state');
+    expect(db.events).toHaveLength(0);
   });
 });

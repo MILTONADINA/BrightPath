@@ -6,6 +6,7 @@
 // unadmitted deep link and an unknown one render the same unavailable screen.
 import 'package:brightpath/core/api/api_client.dart';
 import 'package:brightpath/core/auth/auth_service.dart';
+import 'package:brightpath/core/capabilities/capability_unavailable_screen.dart';
 import 'package:brightpath/core/offline/profile_unavailable_outcome.dart';
 import 'package:brightpath/core/offline/profile_unavailable_view.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
@@ -220,13 +221,22 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.byType(ProfileUnavailableView), findsOneWidget);
-      expect(find.text(_title), findsOneWidget);
+      // Feature 41 FR-009: the capability projection fails every route it does
+      // not admit closed, before the router's unknown-route fallback runs. An
+      // unadmitted deep link and an unknown one therefore render the SAME
+      // typed unavailable screen (US-28.2), without naming the operation.
+      List<String> shownTexts() => [
+            for (final t in tester.widgetList<Text>(find.byType(Text)))
+              if (t.data != null) t.data!,
+          ];
+      expect(find.byType(CapabilityUnavailableScreen), findsOneWidget);
+      final deepLink = shownTexts();
+      expect(deepLink.any((t) => t.contains('op-x')), isFalse);
 
       router.go('/does-not-exist');
       await tester.pumpAndSettle();
-      expect(find.byType(ProfileUnavailableView), findsOneWidget);
-      expect(find.text(_title), findsOneWidget);
+      expect(find.byType(CapabilityUnavailableScreen), findsOneWidget);
+      expect(shownTexts(), deepLink);
     });
   });
 }

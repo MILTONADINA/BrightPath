@@ -31,6 +31,8 @@ class _AllLegacyReplaysEnabled extends SetBase<String> {
   @override
   bool add(String value) => throw UnsupportedError('read-only');
   @override
+  bool remove(Object? value) => throw UnsupportedError('read-only');
+  @override
   Set<String> toSet() => this;
 }
 

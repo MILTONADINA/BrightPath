@@ -25,8 +25,6 @@
 //   - authProvider      → a fake AuthNotifier returning a fixed AuthState
 //                         (so build() never calls Supabase.instance)
 
-import 'package:brightpath/core/offline/native_offline_admission.dart';
-import '../../../helpers/offline_admission_fixtures.dart';
 import 'dart:async';
 
 import 'package:dio/dio.dart';
@@ -41,6 +39,12 @@ import 'package:brightpath/core/auth/auth_service.dart';
 import 'package:brightpath/core/database/app_database.dart';
 import 'package:brightpath/core/database/database_provider.dart';
 import 'package:brightpath/core/offline/connectivity_monitor.dart';
+import 'package:brightpath/core/offline/intent/intent_partition.dart';
+import 'package:brightpath/core/offline/intent/intent_providers.dart';
+import 'package:brightpath/core/offline/intent/intent_record.dart';
+import 'package:brightpath/core/offline/intent/intent_transport.dart';
+import 'package:brightpath/core/offline/intent/intent_wire_results.dart';
+import 'package:brightpath/offline/offline_copy.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
 import 'package:brightpath/features/grades/models/grade_entry.dart';
@@ -48,6 +52,8 @@ import 'package:brightpath/features/grades/models/grade_scale.dart';
 import 'package:brightpath/features/grades/data/grade_scale_cache.dart';
 import 'package:brightpath/features/grades/providers/grade_entry_provider.dart';
 
+import '../../../core/offline/intent/intent_test_support.dart'
+    show FakeSealer, FakeTransport, gateAll;
 import '../../../core/offline/sync_service_test_helpers.dart';
 import '../../../helpers/fake_auth_notifier.dart';
 import '../../../helpers/fake_secure_storage.dart';
@@ -109,6 +115,10 @@ class _FakeApiClient extends ApiClient {
 
   /// Recorded POSTs.
   final List<({String path, dynamic data})> posts = [];
+
+  /// Typed `grades.upsert` intents the server received (feature 57): a
+  /// correction of an existing grade row travels as an intent, not a POST.
+  final List<Map<String, Object?>> intents = [];
   bool postThrows = false;
   String? rejectStaleGradeBase;
   Completer<void>? bulkGate;
@@ -255,6 +265,26 @@ class _FakeApiClient extends ApiClient {
     );
   }
 
+  /// Server side of one typed grade intent: a stale base version is a
+  /// conflict that is never overwritten; otherwise the row is committed.
+  IntentItemOutcome applyGradeIntent(OperationIntent intent) {
+    intents.add(intent.toWire());
+    if (intent.baseVersion == rejectStaleGradeBase) {
+      return IntentItemOutcome(
+        intent.intentId,
+        IntentState.conflicted,
+        'SYNC.BASE_VERSION.STALE',
+      );
+    }
+    final payload = intent.payload;
+    _commitGrade(
+      studentId: payload['student_id']! as String,
+      marks: payload['marks_obtained']! as num,
+      remarks: payload['remarks'] as String?,
+    );
+    return IntentItemOutcome(intent.intentId, IntentState.committed);
+  }
+
   String? serverVersionFor(String studentId) {
     for (final row in _gradeRows()) {
       if (row['student_id'] == studentId) return row['updated_at'] as String?;
@@ -315,6 +345,9 @@ class _FakeAuthNotifier extends FakeAuthNotifier {
           fakeUserId: 'grade-entry-test-user',
         );
 
+  @override
+  AuthState build() => super.build().copyWith(organizationId: 'school-1');
+
   void switchUser(String userId) {
     state = state.copyWith(
       user: User(
@@ -358,6 +391,7 @@ Future<
       db.gradesDao,
       tenantId: tenantId,
       userId: 'grade-entry-test-user',
+      organizationId: 'school-1',
     ).write(defaultGradeScaleBands);
   }
 
@@ -368,14 +402,35 @@ Future<
       classesDaoProvider.overrideWithValue(db.classesDao),
       isOnlineProvider.overrideWithValue(isOnline),
       syncQueueProvider.overrideWithValue(queue),
-      offlineQueueGateProvider.overrideWithValue(admitAllOfflineGate()),
       authProvider.overrideWith(() => _FakeAuthNotifier(tenantId)),
+      // Versioned grade corrections are typed intents (feature 57).
+      intentReleaseGateProvider.overrideWithValue(gateAll),
+      intentPayloadSealerProvider.overrideWithValue(FakeSealer()),
+      intentTransportProvider.overrideWithValue(
+        FakeTransport(
+          onBatch: (intents) => IntentBatchDelivered([
+            for (final intent in intents) api.applyGradeIntent(intent),
+          ]),
+        ),
+      ),
     ],
   );
   // The real screen watches this auto-dispose provider while async saves run.
   // Keep the test subject live for state assertions across queue I/O as well.
   container.listen(gradeEntryProvider, (_, __) {}, fireImmediately: true);
   return (container: container, api: api, queue: queue);
+}
+
+/// Intents retained on this device for the signed-in teacher.
+Future<List<OperationIntent>> _retainedIntents(ProviderContainer c) async {
+  final snapshot = await c.read(intentStoreProvider).load(
+        IntentPartition.require(
+          principalId: 'grade-entry-test-user',
+          tenantId: 'tenant-1',
+          schoolId: 'school-1',
+        ),
+      );
+  return snapshot.intents;
 }
 
 GradeEntryNotifier _notifier(ProviderContainer c) =>
@@ -982,12 +1037,13 @@ void main() {
       notifier.updateMarks(kStu2, 85);
       expect(await notifier.saveGrades(), isTrue);
 
-      expect(ctx.api.posts, hasLength(1));
-      expect(ctx.api.posts.single.path, '/sync/record/grades');
-      final sent = ctx.api.posts.single.data;
-      expect(sent, isA<Map<String, dynamic>>());
-      expect((sent as Map<String, dynamic>)['student_id'], kStu2);
-      expect(sent['_base_updated_at'], '2026-08-01T10:00:00.000Z');
+      // A correction of an existing row is ONE typed intent carrying the
+      // version it was loaded at; the generic /sync/record path is gone.
+      expect(ctx.api.posts, isEmpty);
+      final sent = ctx.api.intents.single;
+      expect(sent['operation_id'], 'grades.upsert');
+      expect((sent['payload'] as Map)['student_id'], kStu2);
+      expect(sent['base_version'], '2026-08-01T10:00:00.000Z');
       expect(_state(ctx.container).dirtyStudentIds, isEmpty);
     });
 
@@ -1032,11 +1088,13 @@ void main() {
       notifier.updateMarks(kStu1, 80);
       expect(await notifier.saveGrades(), isTrue);
 
-      expect(ctx.api.posts, hasLength(2));
-      final second = ctx.api.posts[1].data as Map<String, dynamic>;
-      expect(second['student_id'], kStu1);
-      expect(second['marks_obtained'], 80);
-      expect(second['_base_updated_at'], t1);
+      expect(ctx.api.posts, isEmpty);
+      expect(ctx.api.intents, hasLength(2));
+      final second = ctx.api.intents[1];
+      final secondPayload = second['payload'] as Map;
+      expect(secondPayload['student_id'], kStu1);
+      expect(secondPayload['marks_obtained'], 80);
+      expect(second['base_version'], t1);
       expect(ctx.api.serverMarksFor(kStu1), 80);
       expect(_state(ctx.container).dirtyStudentIds, isEmpty);
     });
@@ -1060,13 +1118,18 @@ void main() {
       notifier.updateMarks(kStu1, 82);
       expect(await notifier.saveGrades(), isFalse);
 
-      expect(ctx.api.posts, hasLength(2));
-      expect(ctx.api.posts[1].path, '/sync/record/grades');
-      final attempted = ctx.api.posts[1].data as Map<String, dynamic>;
-      expect(attempted['_base_updated_at'], t1);
-      expect(attempted['marks_obtained'], 82);
+      // Only the first (creating) save used bulk-upsert; the correction was a
+      // typed intent that the server answered as a conflict.
+      expect(ctx.api.posts, hasLength(1));
+      final attempted = ctx.api.intents.single;
+      expect(attempted['base_version'], t1);
+      expect((attempted['payload'] as Map)['marks_obtained'], 82);
       expect(ctx.api.serverMarksFor(kStu1), 91);
-      expect(_state(ctx.container).dirtyStudentIds, {kStu1});
+      // The rejected correction is retained as a CONFLICTED intent for the
+      // conflict screen (feature 57 FR-020); it never overwrote the server.
+      expect((await _retainedIntents(ctx.container)).single.state,
+          IntentState.conflicted);
+      expect(_state(ctx.container).error, isNotEmpty);
       expect(ctx.queue.pending, isEmpty);
     });
 
@@ -1090,8 +1153,9 @@ void main() {
       expect(ctx.queue.all, isEmpty);
     });
 
-    test('stale expected version preserves the dirty edit and never queues',
-        () async {
+    test(
+        'stale expected version becomes a conflicted intent, is never '
+        'overwritten and never queues', () async {
       final ctx = await _makeContainer(isOnline: true);
       addTearDown(ctx.container.dispose);
       const base = '2026-08-01T10:00:00.000Z';
@@ -1124,8 +1188,10 @@ void main() {
       expect(await notifier.saveGrades(), isFalse);
 
       final state = _state(ctx.container);
-      expect(state.dirtyStudentIds, contains(kStu1));
       expect(state.error, isNotEmpty);
+      expect(ctx.api.serverMarksFor(kStu1), 70);
+      expect((await _retainedIntents(ctx.container)).single.state,
+          IntentState.conflicted);
       expect(ctx.queue.pending, isEmpty);
     });
 
@@ -1196,8 +1262,9 @@ void main() {
       );
     });
 
-    test('online failure falls back to the offline queue (savedOffline=true)',
-        () async {
+    test(
+        'a connectivity drop mid-save is refused: edits stay dirty and nothing '
+        'is queued (feature 39 FR-003)', () async {
       final ctx = await _makeContainer(isOnline: true);
       addTearDown(ctx.container.dispose);
       await seedSelectionWithMarks(ctx.container, ctx.api);
@@ -1205,22 +1272,20 @@ void main() {
 
       final ok = await _notifier(ctx.container).saveGrades();
 
-      expect(ok, isTrue);
+      expect(ok, isFalse);
       final s = _state(ctx.container);
-      expect(s.savedOffline, isTrue);
+      expect(s.savedOffline, isFalse);
       expect(s.isSaving, isFalse);
-      // POST attempted once before fallback; one op now queued.
+      expect(s.error, kExplicitOfflineMessage);
+      expect(s.dirtyStudentIds, contains(kStu1));
+      // POST attempted once before the refusal; no generic write was queued.
       expect(ctx.api.posts, hasLength(1));
-      expect(ctx.queue.pendingCount, 1);
-      final op = ctx.queue.pending.single;
-      expect(op.table, 'grades');
-      expect(op.tenantId, 'tenant-1');
-      expect(op.userId, 'grade-entry-test-user');
+      expect(ctx.queue.pendingCount, 0);
     });
 
     test(
-        '[R101 author regression] production notifier keeps the pre-await '
-        'teacher when the session changes before fallback', () async {
+        '[R101 author regression] a session change during a failing save '
+        'queues nothing under either teacher', () async {
       final ctx = await _makeContainer(isOnline: true);
       addTearDown(ctx.container.dispose);
       await seedSelectionWithMarks(ctx.container, ctx.api);
@@ -1234,43 +1299,38 @@ void main() {
           .switchUser('replacement-teacher');
       ctx.api.bulkGate!.complete();
 
-      expect(await save, isTrue);
-      expect(ctx.queue.pending, hasLength(1));
-      final operation = ctx.queue.pending.single;
-      expect(operation.userId, 'grade-entry-test-user');
-      expect(operation.userId, isNot('replacement-teacher'));
-      expect(operation.tenantId, 'tenant-1');
-      expect(operation.data['student_id'], kStu1);
-      expect(operation.data['marks_obtained'], 75);
+      expect(await save, isFalse);
+      expect(ctx.queue.all, isEmpty);
     });
 
-    test('offline path enqueues without hitting the network', () async {
+    test('offline save is refused without touching the network or the queue',
+        () async {
       final ctx = await _makeContainer(isOnline: false);
       addTearDown(ctx.container.dispose);
       await seedSelectionWithMarks(ctx.container, ctx.api);
 
       final ok = await _notifier(ctx.container).saveGrades();
 
-      expect(ok, isTrue);
+      expect(ok, isFalse);
       final s = _state(ctx.container);
-      expect(s.savedOffline, isTrue);
+      expect(s.savedOffline, isFalse);
       expect(s.isSaving, isFalse);
+      expect(s.error, kExplicitOfflineMessage);
+      expect(s.dirtyStudentIds, contains(kStu1));
       expect(ctx.api.posts, isEmpty);
-      expect(ctx.queue.pendingCount, 1);
+      expect(ctx.queue.pendingCount, 0);
     });
 
-    test('offline replay uses each student enrollment section', () async {
+    test('an offline save with a real roster is refused for every learner',
+        () async {
       final ctx = await _makeContainer(isOnline: false);
       addTearDown(ctx.container.dispose);
       final n = await seedRealRoster(ctx.container, ctx.api);
 
-      expect(await n.saveGrades(), isTrue);
+      expect(await n.saveGrades(), isFalse);
 
-      expect(
-        ctx.queue.pending.map((op) => op.data['class_section_id']),
-        [kSec, kSec2],
-        reason: 'sync replay must carry genuine per-student section FKs',
-      );
+      expect(_state(ctx.container).error, kExplicitOfflineMessage);
+      expect(ctx.queue.pending, isEmpty);
     });
 
     test('a null tenant fails closed without queuing unowned work', () async {
@@ -1285,15 +1345,15 @@ void main() {
       expect(_state(ctx.container).error, contains('school'));
     });
 
-    test('finishes safely when disposed during an offline save', () async {
+    test('finishes safely when disposed during a refused offline save', () async {
       final ctx = await _makeContainer(isOnline: false);
       await seedSelectionWithMarks(ctx.container, ctx.api);
 
       final save = _notifier(ctx.container).saveGrades();
       ctx.container.dispose();
 
-      expect(await save, isTrue);
-      expect(ctx.queue.pendingCount, 1);
+      expect(await save, isFalse);
+      expect(ctx.queue.pendingCount, 0);
     });
   });
 

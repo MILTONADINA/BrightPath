@@ -15,8 +15,6 @@
 // Every response here is gated on a Completer so "the request has sent the old
 // value" is a deterministic point in the test, not a hoped-for interleaving.
 
-import 'package:brightpath/core/offline/native_offline_admission.dart';
-import '../../../helpers/offline_admission_fixtures.dart';
 import 'dart:async';
 
 import 'package:brightpath/core/api/api_client.dart';
@@ -230,7 +228,6 @@ Future<({ProviderContainer container, _GatedGradeApi api})> _seed() async {
       classesDaoProvider.overrideWithValue(db.classesDao),
       isOnlineProvider.overrideWithValue(true),
       syncQueueProvider.overrideWithValue(queue),
-      offlineQueueGateProvider.overrideWithValue(admitAllOfflineGate()),
       authProvider.overrideWith(
         () => FakeAuthNotifier(
           fakeTenantId: 'tenant-1',

@@ -8,7 +8,7 @@ import {
 
 /** Backend policy proofs only: these do not execute Flutter or target artifacts. */
 describe('feature 80 backend transport policy (native artifact evidence remains required)', () => {
-  it('BP-NATIVE-TRANSPORT-TRUST-001 FR-015: invalid platform observations are unavailable, never trusted', () => {
+  it('BP-NATIVE-TRANSPORT-TRUST-001 FR-015 NOT_PROVEN (native-only row; backend model has no production consumer): invalid platform observations are unavailable, never trusted', () => {
     for (const chain_valid of [false, true]) {
       for (const hostname_valid of [false, true]) {
         for (const callback_accepts_invalid_chain of [false, true]) {
@@ -29,7 +29,7 @@ describe('feature 80 backend transport policy (native artifact evidence remains 
     });
   });
 
-  it('BP-NATIVE-TRANSPORT-TRUST-001 FR-016: the backend policy keeps additional pinning disabled pending O-80-4', () => {
+  it('BP-NATIVE-TRANSPORT-TRUST-001 FR-016 NOT_PROVEN (native-only row; accepted mobile-security ADR absent): the backend policy keeps additional pinning disabled pending O-80-4', () => {
     expect(DEFAULT_PIN_POLICY).toBe('DISABLED');
     for (const chain_valid of [false, true]) {
       expect(
@@ -42,7 +42,7 @@ describe('feature 80 backend transport policy (native artifact evidence remains 
     }
   });
 
-  it('BP-NATIVE-TRANSPORT-TRUST-001 FR-017: callback acceptance cannot rescue an invalid chain or hostname', () => {
+  it('BP-NATIVE-TRANSPORT-TRUST-001 FR-017 NOT_PROVEN (native-only row; no Flutter callback or ship gate exercised): callback acceptance cannot rescue an invalid chain or hostname', () => {
     for (const observation of [
       { chain_valid: false, hostname_valid: true },
       { chain_valid: true, hostname_valid: false },
@@ -56,7 +56,7 @@ describe('feature 80 backend transport policy (native artifact evidence remains 
     }
   });
 
-  it('BP-NATIVE-TRANSPORT-TRUST-001 FR-018: backend claim decisions grant nothing for native matrix branch reports', () => {
+  it('BP-NATIVE-TRANSPORT-TRUST-001 FR-018 NOT_PROVEN (needs Android and iOS target-artifact tests): backend claim decisions grant nothing for native matrix branch reports', () => {
     // Reports are untrusted values, not evidence that a device branch ran.
     const branches = [
       'valid',

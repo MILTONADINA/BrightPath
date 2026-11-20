@@ -52,6 +52,20 @@ describe('FR-013 tenant- and school-scoped, paged (<= 100), redacted lists and h
     expect(json).not.toMatch(/token=|secret|\/in/);
   });
 
+  it('FR-013 BP-BLUEPRINT-0459-001: the service itself caps the list page at 100 without the DTO', async () => {
+    const prisma = makeWebhookPrisma();
+    prisma.webhook_subscriptions.findMany.mockResolvedValue([]);
+    const out = await new IntegrationsWebhooksService(
+      prisma as never,
+      fakeEncryption as never,
+      PUBLIC_RESOLVER,
+    ).list(TENANT, { organization_id: ORG, limit: 500 });
+    const args = prisma.webhook_subscriptions.findMany.mock.calls[0][0];
+    expect(args.take).toBe(101);
+    expect(args.where).toEqual({ tenant_id: TENANT, organization_id: ORG });
+    expect(JSON.stringify(out)).not.toMatch(/payload|secret|token=/);
+  });
+
   it('FR-013 BP-BLUEPRINT-0459-001: history is scoped, bounded and carries no payload, secret or URL', async () => {
     const prisma = makeWebhookPrisma();
     prisma.webhook_subscriptions.findFirst.mockResolvedValue(

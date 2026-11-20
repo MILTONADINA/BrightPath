@@ -1,7 +1,19 @@
-import { ForbiddenException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { FINANCE_COLLECTION_CAPABILITIES } from '../common/capabilities/finance-collection.capabilities';
-import { FinanceCollectionCapabilityGuard } from './finance-collection-capability.guard';
+import {
+  FINANCE_COLLECTION_CAPABILITY_KEY,
+  FinanceCollectionCapabilityGuard,
+} from './finance-collection-capability.guard';
+import {
+  FINANCE_COLLECTION_REQUIREMENT_KEY,
+  FinanceCollectionApplicabilityGuard,
+  FinanceCollectionRequirement,
+} from './applicability/finance-collection-applicability.guard';
+import { financeRoutes } from './contracts/finance-collection-routes.spec-helper';
 import { FinanceCollectionCapabilityService } from './finance-collection-capability.service';
 
 /**
@@ -67,5 +79,88 @@ describe('FR-005 finance-collection capability denial', () => {
       tenantWide: false,
       organizationIds: ['s1'],
     });
+  });
+});
+
+describe('BP-RELEASE-AC-001 FR-005 a row not named by an approved profile has no reachable success path', () => {
+  it('BP-RELEASE-AC-001 FR-005 every feature-19 route sits behind the applicability and capability guards, declares one requirement row and answers 503 for a still-PENDING row whatever the role label', () => {
+    // The signed provider callback is public by design (authenticated by
+    // signature, refused per admitted operation) and the ledger read model
+    // is a read; every other mutation route must carry the guards.
+    const routes = financeRoutes().filter(
+      (r) =>
+        r.method.toUpperCase() !== 'GET' &&
+        r.controllerName !== 'PaymentProviderCallbackController',
+    );
+    expect(routes.length).toBeGreaterThan(10);
+    const reflector = new Reflector();
+    for (const r of routes) {
+      const guards: Function[] = [
+        ...(Reflect.getMetadata('__guards__', r.controller) ?? []),
+        ...(Reflect.getMetadata('__guards__', r.handler) ?? []),
+      ];
+      expect(guards).toContain(FinanceCollectionApplicabilityGuard);
+      expect(guards).toContain(FinanceCollectionCapabilityGuard);
+      const row = reflector.getAllAndOverride<string | undefined>(
+        FINANCE_COLLECTION_REQUIREMENT_KEY,
+        [r.handler, r.controller],
+      );
+      expect(row).toMatch(/^BP-[A-Z-]+-\d{3}$/);
+      expect(
+        reflector.getAllAndOverride(FINANCE_COLLECTION_CAPABILITY_KEY, [
+          r.handler,
+          r.controller,
+        ]),
+      ).toBeTruthy();
+      // The server, not the installed route or a role label, refuses it.
+      const ctx = {
+        getHandler: () => r.handler,
+        getClass: () => r.controller,
+        switchToHttp: () => ({
+          getRequest: () => ({
+            user: { tenant_id: 't1', sub: 'u1', roles: ['admin', 'owner'] },
+          }),
+        }),
+      };
+      expect(() =>
+        new FinanceCollectionApplicabilityGuard(reflector).canActivate(
+          ctx as never,
+        ),
+      ).toThrow(ServiceUnavailableException);
+    }
+  });
+
+  it('BP-RELEASE-AC-001 FR-005 an undeclared or unknown requirement row is refused with the same generic 503 and never a 200', () => {
+    const reflector = new Reflector();
+    const guard = new FinanceCollectionApplicabilityGuard(reflector);
+    class Undeclared {
+      handler() {
+        return undefined;
+      }
+    }
+    class Unknown {
+      @FinanceCollectionRequirement('BP-NOT-A-ROW-001')
+      handler() {
+        return undefined;
+      }
+    }
+    for (const cls of [Undeclared, Unknown]) {
+      const ctx = {
+        getHandler: () => cls.prototype.handler,
+        getClass: () => cls,
+      };
+      let thrown: unknown;
+      try {
+        guard.canActivate(ctx as never);
+      } catch (e) {
+        thrown = e;
+      }
+      expect(thrown).toBeInstanceOf(ServiceUnavailableException);
+      expect(
+        (thrown as ServiceUnavailableException).getResponse(),
+      ).toMatchObject({
+        code: 'RELEASE_AUTHORITY_UNAVAILABLE',
+      });
+    }
   });
 });

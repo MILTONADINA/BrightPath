@@ -82,3 +82,36 @@ describe('US-19.6 initiate a provider payment exactly zero-or-once', () => {
     expect(h.initiateSpy).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('BP-PAYMENT-INITIATE-001 US-19.6 initiate a provider payment exactly zero-or-once', () => {
+  it('BP-PAYMENT-INITIATE-001 US-19.6 a proven no-effect failure releases the reservation for one new intent while its own retry never charges, and a held reservation blocks a second charge', async () => {
+    let call = 0;
+    const h = harness({
+      script: () => {
+        call += 1;
+        return Promise.resolve<ProviderInitiationOutcome>(
+          call === 1 ? { kind: 'rejected_no_effect' } : { kind: 'accepted', provider_reference: 'prov-ref-2' },
+        );
+      },
+    });
+    const dtoA = intentDto();
+    const failed = await h.intents.initiate(TENANT, h.scope, ACTOR, 'key-00000050', dtoA);
+    expect(failed.state).toBe('failed');
+    // The same intent retried is the one stored fact: no second provider call.
+    const retry = await h.intents.initiate(TENANT, h.scope, ACTOR, 'key-00000050', dtoA);
+    expect(retry.effect_id).toBe(failed.effect_id);
+    expect(retry.state).toBe('failed');
+    expect(h.initiateSpy).toHaveBeenCalledTimes(1);
+    // A different intent now holds the full headroom once.
+    const next = await h.intents.initiate(TENANT, h.scope, ACTOR, 'key-00000051', intentDto());
+    expect(next.effect_id).not.toBe(failed.effect_id);
+    expect(next.reserved_amount).toBe('1500.00');
+    expect(h.initiateSpy).toHaveBeenCalledTimes(2);
+    // While it holds the reservation a third intent cannot charge.
+    await expect(
+      h.intents.initiate(TENANT, h.scope, ACTOR, 'key-00000052', intentDto()),
+    ).rejects.toThrow();
+    expect(h.initiateSpy).toHaveBeenCalledTimes(2);
+    expect(h.db.provider_settlements.rows).toHaveLength(0);
+  });
+});

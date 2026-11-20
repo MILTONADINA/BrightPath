@@ -213,6 +213,17 @@ pnpm --filter backend swagger:export # Generate OpenAPI spec (backend/openapi.js
 
 > **Note:** The pnpm workspace (`pnpm-workspace.yaml`: `apps/*`, `packages/*`, `backend`) is live — `pnpm --filter <name> <script>` works from the repo root. Filters match **package names**, not directories: portal is `@brightpath/portal`, marketing is `marketing`, backend is `backend`. The Flutter project is a standalone Dart/pub project (run from `apps/flutter`).
 
+> **Local quirks:** backend and marketing both default to port 3000; set `PORT` for the
+> backend when running both. Root `pnpm test/build/typecheck` cover the portal only.
+> If backend jest cannot resolve `tslib`, run it with
+> `NODE_PATH=$(ls -d ../node_modules/.pnpm/tslib@2.8.1/node_modules)`.
+> Flutter: always set `FLUTTER_SUPPRESS_ANALYTICS=true`, and run
+> `dart run build_runner build --delete-conflicting-outputs` before `flutter test` on a fresh
+> checkout (Drift/freezed outputs are gitignored).
+> Run prettier only on the files you edited; backend `format` and `lint --fix` rewrite every file.
+> pnpm overrides live in two places that must stay byte-identical (`pnpm-workspace.yaml`
+> explains; gates 7/7c enforce it).
+
 ---
 
 ## Key Architecture Files
@@ -250,7 +261,11 @@ pnpm --filter backend swagger:export # Generate OpenAPI spec (backend/openapi.js
 
 - PreToolUse hooks in `.claude/hooks/` enforce edits mechanically: `god-files-guard.mjs`
   (denies growing over-limit files), `guard-invariants.mjs` (architecture invariants),
-  `guard-dangerous-bash.mjs`. Don't fight a deny — fix the underlying violation.
+  `guard-dangerous-bash.mjs`. PostToolUse: `lint-on-edit`, `openapi-staleness`,
+  `module-spec-runner`; Stop: `coverage-floor`. Don't fight a deny — fix the underlying violation.
+- Route decorators moved into a composite are visible to
+  `common/testing/controller-route-scan.ts` only when the composite is named
+  `Api*(Ok|Created|Paginated|Success|Json)*`; run `src/common/validation` after such a split.
 - God-file caps (plan edits UNDER them): backend `*.service.ts` ≤200 lines,
   `*.controller.ts` ≤150, portal src ≤300, flutter lib ≤200. Specs are exempt.
   Over the cap → extract to a new `-helper.ts`/`-guard.ts` file (uncapped).

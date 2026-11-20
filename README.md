@@ -148,4 +148,4 @@ presence, prose, badges and historical certifications are not proof.
 
 ## License
 
-Licensed under the [MIT License](LICENSE).
+Proprietary and confidential. All rights reserved; see [LICENSE](LICENSE).

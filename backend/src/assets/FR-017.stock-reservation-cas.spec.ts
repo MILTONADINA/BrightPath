@@ -107,7 +107,7 @@ const call = (
 
 const STALE = { response: { code: 'STOCK.RESERVATION.STALE' } };
 
-describe('FR-017 (BP-BLUEPRINT-0754-001|0755-001) reservation compare-and-set', () => {
+describe('FR-017 NOT_PROVEN (append-only trigger half is SQL outside the mount) (BP-BLUEPRINT-0754-001|0755-001) reservation compare-and-set', () => {
   beforeEach(() => {
     (stockBalance as jest.Mock).mockResolvedValue({
       on_hand: new Prisma.Decimal('10'),

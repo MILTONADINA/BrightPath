@@ -63,7 +63,7 @@ function fake() {
  * the implementation must still meet the AC rows. The cases below exercise the
  * real reservation helper against AC-004 and AC-006.
  */
-describe('FR-016 (BP-BLUEPRINT-0749-001..0756-001) AC cross-reference', () => {
+describe('FR-016 NOT_PROVEN (register cells await the LB-06 decision) (BP-BLUEPRINT-0749-001..0756-001) AC cross-reference', () => {
   beforeEach(() => {
     (stockBalance as jest.Mock).mockResolvedValue({
       on_hand: new Prisma.Decimal('10'),

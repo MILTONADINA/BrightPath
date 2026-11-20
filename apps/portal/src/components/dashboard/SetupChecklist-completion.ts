@@ -44,13 +44,19 @@ export function isSetupDone(
 /** 5 minutes: the dashboard must not refetch on every render. */
 const CHECKLIST_STALE_TIME = 5 * 60 * 1000;
 
+/**
+ * Uses the SAME query key as the settings screens (`mpesa-settings`,
+ * `sms-settings`, `whatsapp-settings`), so every existing save that
+ * invalidates that key also refreshes the checklist. The production query
+ * client does not refetch on mount or focus, so a private key would stay stale.
+ */
 function useIntegrationConfigured(
-  key: string,
+  key: "mpesa-settings" | "sms-settings" | "whatsapp-settings",
   fetcher: () => Promise<{ is_configured?: boolean | null } | null>,
 ) {
   const { profile } = useAuth();
   return useQuery({
-    queryKey: ["setup-checklist", key, profile?.tenant_id],
+    queryKey: [key],
     queryFn: fetcher,
     enabled: !!profile?.tenant_id,
     staleTime: CHECKLIST_STALE_TIME,
@@ -83,9 +89,9 @@ export function useSetupChecklistCompletion() {
   // scopes the query to staff with subject assignments).
   const teachers = useStaffPage({ isTeachingStaff: true, limit: 1 });
 
-  const mpesa = useIntegrationConfigured("mpesa", fetchMpesaSettings);
-  const sms = useIntegrationConfigured("sms", fetchSmsSettings);
-  const whatsapp = useIntegrationConfigured("whatsapp", fetchWhatsappSettings);
+  const mpesa = useIntegrationConfigured("mpesa-settings", fetchMpesaSettings);
+  const sms = useIntegrationConfigured("sms-settings", fetchSmsSettings);
+  const whatsapp = useIntegrationConfigured("whatsapp-settings", fetchWhatsappSettings);
 
   // Done once ANY tenant-scoped integration the platform ships is configured;
   // `null` while any of the three is still settling or errored.

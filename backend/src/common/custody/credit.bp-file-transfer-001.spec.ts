@@ -88,7 +88,7 @@ function intentDb(rows: { id: string; requested_by: string }[]) {
 }
 
 describe('BP-FILE-TRANSFER-001 file transfer credited rows', () => {
-  it('BP-FILE-TRANSFER-001 FR-012 (server-side evidence only): the server reservation selects the path, a client path is refused and no signed URL is retained', async () => {
+  it('BP-FILE-TRANSFER-001 FR-012 NOT_PROVEN (server-side evidence only): the server reservation selects the path, a client path is refused and no signed URL is retained', async () => {
     const { prisma, findFirst } = intentDb([
       { id: INTENT, requested_by: USER },
     ]);
@@ -126,7 +126,7 @@ describe('BP-FILE-TRANSFER-001 file transfer credited rows', () => {
     ).toThrow();
   });
 
-  it('BP-FILE-TRANSFER-001 FR-013 (server-side evidence only): swaps and range mismatch are refused without widening access and reacquisition re-checks current authority', async () => {
+  it('BP-FILE-TRANSFER-001 FR-013 NOT_PROVEN (server-side evidence only): swaps and range mismatch are refused without widening access and reacquisition re-checks current authority', async () => {
     expect(checkTransferRequest(binding, ckpt(200), req())).toEqual([]);
     expect(
       checkTransferRequest(binding, ckpt(200), req({ objectKey: 'obj-2' })),
@@ -267,7 +267,7 @@ describe('BP-FILE-TRANSFER-001 file transfer credited rows', () => {
     });
   });
 
-  it('BP-FILE-TRANSFER-001 US-26.6 (server-side evidence only): an upload walks reserve, confirm, quarantine, scan, attach in order and a listing call is never bound', () => {
+  it('BP-FILE-TRANSFER-001 US-26.6 NOT_PROVEN (server-side evidence only): an upload walks reserve, confirm, quarantine, scan, attach in order and a listing call is never bound', () => {
     let s: S = S.RESERVED;
     for (const e of [
       'BYTES_CONFIRMED',

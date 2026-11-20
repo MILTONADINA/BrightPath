@@ -28,7 +28,7 @@ const bound: FileAuthorityBinding = Object.freeze({
 const decl = { profileId: 'prof-1', maxBytes: 50, maxMillis: 500 };
 
 describe('BP-FILE-REVOCATION-BOUNDARY-001 file revocation boundary credited rows', () => {
-  it('BP-FILE-REVOCATION-BOUNDARY-001 FR-010: the proxy stops at the next boundary after revocation while a direct capability stays fetchable until expiry', async () => {
+  it('BP-FILE-REVOCATION-BOUNDARY-001 FR-010 NOT_PROVEN: the proxy stops at the next boundary after revocation while a direct capability stays fetchable until expiry', async () => {
     let current: FileAuthorityBinding | null = bound;
     const gate = new FileProxyRevalidationGate(
       bound,
@@ -75,7 +75,7 @@ describe('BP-FILE-REVOCATION-BOUNDARY-001 file revocation boundary credited rows
     ).toBe(false);
   });
 
-  it('BP-FILE-REVOCATION-BOUNDARY-001 FR-011: a profile must declare the exposure bound and no copy claims recall of delivered bytes', () => {
+  it('BP-FILE-REVOCATION-BOUNDARY-001 FR-011 NOT_PROVEN: a profile must declare the exposure bound and no copy claims recall of delivered bytes', () => {
     expect(validateBoundaryDeclaration(null).ok).toBe(false);
     expect(validateBoundaryDeclaration({ ...decl, maxMillis: 0 }).ok).toBe(
       false,

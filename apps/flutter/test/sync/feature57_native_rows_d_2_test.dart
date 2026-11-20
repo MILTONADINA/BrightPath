@@ -147,8 +147,10 @@ void main() {
       expect(kNativeOfflineProfileEnabled, isFalse);
       const boundary = NativeOfflineBoundary.firstSchoolPortalV1;
       expect(boundary.offlineOperationIds(), isEmpty);
-      expect(boundary.mayQueue(NativeCatalogueOperation.attendanceCommit),
-          isFalse);
+      expect(
+        boundary.mayQueue(NativeCatalogueOperation.attendanceCommit),
+        isFalse,
+      );
       expect(
         boundary.stateOf(
           NativeCatalogueOperation.attendanceCommit,

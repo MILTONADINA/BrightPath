@@ -17,6 +17,8 @@ import {
 } from './lms-quiz-question-schema.helper';
 import { validateKeyPayload } from './lms-quiz-key-answer-schema.helper';
 import {
+  abandonAttemptTx,
+  invalidateAttemptTx,
   markAttemptConflictedTx,
   transitionAttemptTx,
 } from './lms-quiz-attempt-lifecycle.helper';
@@ -153,6 +155,7 @@ beforeEach(() => {
 });
 
 describe('BPB-LMS-QUIZ-MODEL row proofs (feature 71)', () => {
+  // ROW RECORD 0642 FR-001: open item O-71-offering-anchor. A tertiary offering anchor is refused (OFFERING_SCOPE_UNRESOLVED), so the offering-only happy path is NOT proven here; only class+subject drafts are. A missing/unversioned assessment_category_version refusal is not exercised in this spec.
   it('BP-BLUEPRINT-0642-001 FR-001: no anchor, cross-school and double anchors are refused before any row; a single anchor drafts with the school derived from it', async () => {
     const prisma: any = {
       profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: T }) },
@@ -495,6 +498,7 @@ describe('BPB-LMS-QUIZ-MODEL row proofs (feature 71)', () => {
     ).toEqual(['KEY_REFERENCES']);
   });
 
+  // ROW RECORD 0645 FR-004: partial scope. This spec proves zero canaries in learner API payloads and the key write ack only; the offline-package/source-map/cache scan is proven by the offline-quiz service test, not here.
   it('BP-BLUEPRINT-0645-001 FR-004: keys and rubrics never reach a learner payload; only a current examiner with an allowed purpose reads them, audited', async () => {
     const keyRow = {
       id: 'key-1',
@@ -853,6 +857,7 @@ describe('BPB-LMS-QUIZ-MODEL row proofs (feature 71)', () => {
     ]);
   });
 
+  // ROW RECORD 0648 FR-007: BLOCKED/NOT PROVEN. deadlineFinalStatus() returns null until the owner decides which attempt-policy field selects auto-submit vs expire (O-71-attempt-finalization); reconnect therefore keeps IN_PROGRESS with deadline_passed. Lifecycle states are driven only through the real helper.
   it('BP-BLUEPRINT-0648-001 FR-007: concurrent out-of-order saves persist as versioned entries, deadline reconnect refuses a late save without loss, receipts carry provenance and grading cannot move state', async () => {
     const entries: any[] = [];
     const learner = {
@@ -1057,10 +1062,59 @@ describe('BPB-LMS-QUIZ-MODEL row proofs (feature 71)', () => {
         reason: 'SOURCE_NOT_A_LIFECYCLE_ACTOR',
       }),
     });
+    // The remaining lifecycle states are driven through the same real helper (FR-007 states are versioned, independent of grading).
+    const receiptsBefore = prisma.lms_attempt_receipts.create.mock.calls.length;
+    const started = await transitionAttemptTx(
+      prisma,
+      learner,
+      { ...row, status: 'AUTHORIZED', row_version: 0 },
+      { to: 'IN_PROGRESS', source: 'server.submission', actorId: 'user', now },
+    );
+    expect(started).toMatchObject({ status: 'IN_PROGRESS', row_version: 1 });
+    const abandoned = await abandonAttemptTx(
+      prisma,
+      learner,
+      started,
+      'staff-1',
+      now,
+    );
+    expect(abandoned).toMatchObject({ status: 'ABANDONED', row_version: 2 });
+    const invalidated = await invalidateAttemptTx(
+      prisma,
+      learner,
+      abandoned,
+      'staff-1',
+      now,
+    );
+    expect(invalidated).toMatchObject({
+      status: 'INVALIDATED',
+      row_version: 3,
+    });
+    expect(
+      prisma.lms_attempt_transitions.create.mock.calls
+        .slice(2)
+        .map((c: any[]) => [
+          c[0].data.to_status,
+          c[0].data.version_no,
+          c[0].data.source,
+        ]),
+    ).toEqual([
+      ['IN_PROGRESS', 1, 'server.submission'],
+      ['ABANDONED', 2, 'server.abandon'],
+      ['INVALIDATED', 3, 'server.invalidation'],
+    ]);
+    // A receipt exists only for the first terminal arrival (ABANDONED), never again for INVALIDATED.
+    const newReceipts =
+      prisma.lms_attempt_receipts.create.mock.calls.slice(receiptsBefore);
+    expect(newReceipts.map((c: any[]) => c[0].data.final_status)).toEqual([
+      'ABANDONED',
+    ]);
+    // The explicit deadline outcome (auto-submit vs expire) is BLOCKED on an owner decision (O-71-attempt-finalization): the reconnect above keeps IN_PROGRESS, so this row is not claimed as proven.
     expect(entries).toHaveLength(3);
     expect(prisma.lms_answer_entries.create).toHaveBeenCalledTimes(4); // 3 accepted + the rejected duplicate; the late save never reached storage
   });
 
+  // ROW RECORD 0649 FR-008: limitation. Concurrency is simulated by chaining the $transaction mock serially, so allocation logic, the Serializable option and the allowance are proven, not real race behavior; the used>=allowance guard is an equivalent mutant of allocateAttemptNumber's next>allowance check.
   it('BP-BLUEPRINT-0649-001 FR-008: concurrent allocations ignore a caller-chosen number, never exceed the allowance and replay by intent', async () => {
     const store: any[] = [
       {

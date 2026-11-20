@@ -25,8 +25,28 @@ String timetableOfflineText(BuildContext context, DateTime cachedAt) =>
 ///
 /// Without this source label, a days-old cached schedule looks live and a
 /// teacher can walk to a room whose timetable has already changed.
-Widget buildTimetableOfflineStatus(TimetableFeed feed) =>
-    TimetableFreshnessHeader(feed: feed);
+///
+/// A feed with version metadata gets the full [TimetableFreshnessHeader]; a
+/// cached feed with only an observation time gets the compact
+/// [TimetableOfflineBanner]; a live feed with neither shows nothing. When the
+/// hosting view already shows the offline notice ([offlineNoticeShown]), the
+/// offline line is not repeated.
+Widget buildTimetableOfflineStatus(
+  TimetableFeed feed, {
+  bool offlineNoticeShown = false,
+}) {
+  if (feed.freshness != null) {
+    return TimetableFreshnessHeader(
+      feed: feed,
+      showOfflineLine: !offlineNoticeShown,
+    );
+  }
+  final cachedAt = feed.cachedAt;
+  if (feed.isFromCache && cachedAt != null && !offlineNoticeShown) {
+    return TimetableOfflineBanner(cachedAt: cachedAt);
+  }
+  return const SizedBox.shrink();
+}
 
 /// Compact offline strip for a bare observation time (no version metadata).
 class TimetableOfflineBanner extends StatelessWidget {

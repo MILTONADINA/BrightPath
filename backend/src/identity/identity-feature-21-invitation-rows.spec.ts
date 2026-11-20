@@ -82,6 +82,18 @@ function harness() {
     access_grant_revocations: store.access_grant_revocations,
     access_grant_events: store.access_grant_events,
     organizations: store.organizations,
+    // INV-AUTHZ-044: acceptance re-reads the tenant lifecycle inside the
+    // transaction; this harness's tenant is live and unrestricted.
+    tenants: {
+      findUnique: jest.fn(async () => ({
+        id: TENANT_A,
+        status: 'active',
+        is_active: true,
+      })),
+    },
+    tenant_restrictions: { findMany: jest.fn(async () => []) },
+    entitlement_suspensions: { findMany: jest.fn(async () => []) },
+    tenant_cancellations: { findFirst: jest.fn(async () => null) },
     $executeRaw: store.$executeRaw,
   };
   const prisma = {

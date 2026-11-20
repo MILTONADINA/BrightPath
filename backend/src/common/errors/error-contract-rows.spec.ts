@@ -6,7 +6,11 @@
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { BadRequestException, ConflictException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+} from '@nestjs/common';
 import { DomainException } from './domain.exception';
 import { ErrorCode, ERROR_STATUS_MAP } from './error-codes';
 import {
@@ -46,6 +50,8 @@ const OTHER_SCHOOL = 'a2a2a2a2-a2a2-4a2a-8a2a-a2a2a2a2a2a2';
 const USER = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
 const INTENT = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
 const EFFECT = 'f0f0f0f0-f0f0-4f0f-8f0f-f0f0f0f0f0f0';
+const OTHER_USER = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
+const ROLE_USERS = [USER, OTHER_USER];
 const RECON = '99999999-9999-4999-8999-999999999999';
 
 const openapi = JSON.parse(
@@ -88,8 +94,10 @@ function receiptHelper() {
           };
         }) =>
           Promise.resolve(
-            where.user_id === USER &&
-              where.OR.some((o) => o.organization_id === SCHOOL)
+            ROLE_USERS.includes(where.user_id) &&
+              where.OR.some((o) =>
+                [SCHOOL, OTHER_SCHOOL].includes(o.organization_id as string),
+              )
               ? { id: 'role' }
               : null,
           ),
@@ -166,7 +174,7 @@ describe(`${REQ} error contract rows`, () => {
     );
   });
 
-  it(`${REQ} FR-003: failure and success are distinct schemas and a failure leaks no stack, token, private id or distinction`, () => {
+  it(`${REQ} FR-003: failure and success are distinct schemas and a failure leaks no stack, token, private id or distinction`, async () => {
     expect(schemas.NativeOfflineJourneysErrorEnvelopeDto).toBeDefined();
     expect(schemas.NativeOfflineJourneysErrorEnvelopeDto).not.toBe(
       schemas.NativeOfflineJourneysIntentStatusDto,
@@ -184,14 +192,28 @@ describe(`${REQ} error contract rows`, () => {
     expect(r.raw).not.toContain(token);
     expect(r.raw).not.toContain(INTENT);
     expect(r.raw).not.toMatch(/\bat\s.+\.ts:\d+|stack/);
+    expect(r.body.error).not.toHaveProperty('stack');
+    expect(r.raw).not.toContain('boom');
     expect(r.body.error.correlation_id).toEqual(expect.any(String));
-    const forbidden = filterException(
-      new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'x'),
-    );
-    const missing = filterException(
-      new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'x'),
-    );
-    expect(forbidden.body.error.code).toBe(missing.body.error.code);
+    const { helper } = receiptHelper();
+    const denied = await helper
+      .readStatus({ ...scope, userId: OTHER_USER }, INTENT)
+      .catch((e: unknown) => filterException(e));
+    const absent = await helper
+      .readStatus(scope, '12121212-1212-4121-8121-121212121212')
+      .catch((e: unknown) => filterException(e));
+    const shape = (x: unknown) => {
+      const r = x as ReturnType<typeof filterException>;
+      const e = { ...r.body.error };
+      delete e.correlation_id;
+      delete e.request_id;
+      return { status: r.status, error: e };
+    };
+    expect(shape(denied).status).toBe(404);
+    expect(shape(denied)).toEqual(shape(absent));
+    expect(
+      filterException(new ForbiddenException('nope')).body.error,
+    ).not.toHaveProperty('stack');
   });
 
   it(`${REQ} FR-004: each product state keeps a distinct documented status and stable code`, () => {
@@ -444,10 +466,23 @@ describe(`${REQ} error contract rows`, () => {
     const { helper } = receiptHelper();
     const probe = (s: typeof scope, id: string) =>
       helper.readStatus(s, id).catch((e: unknown) => filterException(e));
-    const outOfScope = await probe(
-      { ...scope, userId: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd' },
+    // Each caller passes assertSchoolScope (holds a role) so the refusal comes
+    // from the receipt-level tenant/school/owner predicate, not the role gate.
+    const notOwner = await probe({ ...scope, userId: OTHER_USER }, INTENT);
+    const otherSchoolOwner = await probe(
+      { ...scope, organizationId: OTHER_SCHOOL },
       INTENT,
     );
+    const otherSchoolStranger = await probe(
+      { ...scope, organizationId: OTHER_SCHOOL, userId: OTHER_USER },
+      INTENT,
+    );
+    const otherTenant = await probe(
+      { ...scope, tenantId: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb' },
+      INTENT,
+    );
+    const owned = await helper.readStatus(scope, INTENT);
+    expect(owned.intent_id).toBe(INTENT);
     const missing = await probe(scope, '12121212-1212-4121-8121-121212121212');
     const strip = (r: unknown) => {
       const e = { ...(r as ReturnType<typeof filterException>).body.error };
@@ -455,8 +490,16 @@ describe(`${REQ} error contract rows`, () => {
       delete e.request_id;
       return e;
     };
-    expect((outOfScope as { status: number }).status).toBe(404);
-    expect(strip(outOfScope)).toEqual(strip(missing));
+    expect((missing as { status: number }).status).toBe(404);
+    for (const denied of [
+      notOwner,
+      otherSchoolOwner,
+      otherSchoolStranger,
+      otherTenant,
+    ]) {
+      expect((denied as { status: number }).status).toBe(404);
+      expect(strip(denied)).toEqual(strip(missing));
+    }
   });
 
   it(`${REQ} US-25.2: an error never deletes unresolved work and an exhausted budget moves it to attention, not success`, () => {

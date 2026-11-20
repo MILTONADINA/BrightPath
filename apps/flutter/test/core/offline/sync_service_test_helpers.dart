@@ -3,6 +3,7 @@
 // Shared fakes and helpers for SyncService split tests.
 
 import 'dart:async';
+import 'dart:collection';
 
 import 'package:dio/dio.dart';
 import 'package:brightpath/core/api/api_client.dart';
@@ -10,6 +11,30 @@ import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:brightpath/core/offline/sync_queue_lock.dart';
 
 import '../../helpers/fake_secure_storage.dart';
+
+/// Test-only stand-in for a release profile that enables every legacy generic
+/// table replay (`legacy.sync.record.*`). Replay-mechanics tests (retry budget,
+/// backoff, conflicts) need a sendable generic op; the default (empty) set
+/// keeps the Feature 39 FR-003 / FR-010 lock, proven in
+/// test/offline/fr_003_legacy_generic_replay_lock_test.dart.
+class _AllLegacyReplaysEnabled extends SetBase<String> {
+  @override
+  bool contains(Object? element) =>
+      element is String && element.startsWith('legacy.sync.record.');
+  @override
+  Iterator<String> get iterator => const <String>[].iterator;
+  @override
+  int get length => 0;
+  @override
+  String? lookup(Object? element) =>
+      contains(element) ? element as String : null;
+  @override
+  bool add(String value) => throw UnsupportedError('read-only');
+  @override
+  Set<String> toSet() => this;
+}
+
+final Set<String> kTestEnabledLegacyReplays = _AllLegacyReplaysEnabled();
 
 /// File-free queue lock for widget tests running in Flutter's FakeAsync zone.
 ///

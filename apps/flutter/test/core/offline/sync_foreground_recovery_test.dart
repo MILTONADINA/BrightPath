@@ -32,8 +32,11 @@ void main() {
         expect(resumed.pendingCount, 2, reason: 'queue survives process death');
 
         final api = RecordingApiClient();
-        final processed =
-            await SyncService(api: api, queue: resumed).processQueue();
+        final processed = await SyncService(
+                enabledLegacyOperations: kTestEnabledLegacyReplays,
+                api: api,
+                queue: resumed)
+            .processQueue();
 
         expect(processed, 2);
         expect(resumed.pendingCount, 0);
@@ -70,8 +73,11 @@ void main() {
         final fgApi = RecordingApiClient();
         final fgQueue = SyncQueueManager(storage: fgStorage);
         await fgQueue.init();
-        final fgProcessed =
-            await SyncService(api: fgApi, queue: fgQueue).processQueue();
+        final fgProcessed = await SyncService(
+                enabledLegacyOperations: kTestEnabledLegacyReplays,
+                api: fgApi,
+                queue: fgQueue)
+            .processQueue();
 
         expect(fgProcessed, bgProcessed);
         expect(fgQueue.pendingCount, bgQueue.pendingCount);

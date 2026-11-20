@@ -39,6 +39,7 @@ void main() {
 
       final replayed = <SyncOperation>[];
       final service = SyncService(
+        enabledLegacyOperations: kTestEnabledLegacyReplays,
         api: api,
         queue: queue,
         messageReplay: (op) async => replayed.add(op),
@@ -68,6 +69,7 @@ void main() {
       final queue = await makeQueue([_messageOp()]);
 
       final service = SyncService(
+        enabledLegacyOperations: kTestEnabledLegacyReplays,
         api: api,
         queue: queue,
         messageReplay: (op) async => throw Exception('messages 500'),
@@ -88,6 +90,7 @@ void main() {
       final queue = await makeQueue([_messageOp()]);
 
       final service = SyncService(
+        enabledLegacyOperations: kTestEnabledLegacyReplays,
         api: api,
         queue: queue,
         messageReplay: (op) async => throw DioException(
@@ -110,6 +113,7 @@ void main() {
 
       var replayCalled = false;
       final service = SyncService(
+        enabledLegacyOperations: kTestEnabledLegacyReplays,
         api: api,
         queue: queue,
         messageReplay: (op) async => replayCalled = true,

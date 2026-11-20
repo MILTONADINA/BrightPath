@@ -22,7 +22,7 @@ const _title = 'This is not available for your school profile';
 
 class _CodedErrorApiClient extends ApiClient {
   _CodedErrorApiClient(this.status, this.code)
-    : super(storage: FakeSecureStorage());
+      : super(storage: FakeSecureStorage());
 
   final int status;
   final String code;
@@ -68,7 +68,11 @@ void main() {
         final api = _CodedErrorApiClient(404, releaseOperationDisabledCode);
         final queue = await makeQueue([makeOp(id: 'intent-1')]);
 
-        await SyncService(api: api, queue: queue).processQueue();
+        await SyncService(
+                enabledLegacyOperations: kTestEnabledLegacyReplays,
+                api: api,
+                queue: queue)
+            .processQueue();
 
         expect(api.calls, 1);
         expect(queue.pendingCount, 0);
@@ -84,7 +88,10 @@ void main() {
     test('the unavailable outcome is not retried by later drains', () async {
       final api = _CodedErrorApiClient(404, releaseOperationDisabledCode);
       final queue = await makeQueue([makeOp(id: 'intent-1')]);
-      final service = SyncService(api: api, queue: queue);
+      final service = SyncService(
+          enabledLegacyOperations: kTestEnabledLegacyReplays,
+          api: api,
+          queue: queue);
 
       await service.processQueue();
       await service.processQueue();
@@ -96,12 +103,20 @@ void main() {
     test('discriminates by body code, not by HTTP status', () async {
       final coded = _CodedErrorApiClient(503, releaseOperationDisabledCode);
       final codedQueue = await makeQueue([makeOp(id: 'intent-1')]);
-      await SyncService(api: coded, queue: codedQueue).processQueue();
+      await SyncService(
+              enabledLegacyOperations: kTestEnabledLegacyReplays,
+              api: coded,
+              queue: codedQueue)
+          .processQueue();
       expect(isProfileUnavailableOperation(codedQueue.all.single), isTrue);
 
       final plain404 = _CodedErrorApiClient(404, 'GRADE.RECORD.NOT_FOUND');
       final plainQueue = await makeQueue([makeOp(id: 'intent-2')]);
-      await SyncService(api: plain404, queue: plainQueue).processQueue();
+      await SyncService(
+              enabledLegacyOperations: kTestEnabledLegacyReplays,
+              api: plain404,
+              queue: plainQueue)
+          .processQueue();
       final op = plainQueue.all.single;
       expect(op.lastError, isNot(profileUnavailableQueueMarker));
       expect(isProfileUnavailableOperation(op), isFalse);

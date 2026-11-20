@@ -14,23 +14,21 @@ import {
   Query,
 } from '@nestjs/common';
 import { Request } from 'express';
-import {
-  ApiTags,
-  ApiOperation,
-  ApiBearerAuth,
-  ApiUnauthorizedResponse,
-  ApiForbiddenResponse,
-  ApiGoneResponse,
-  ApiConflictResponse,
-  ApiResponse,
-} from '@nestjs/swagger';
+import { ApiOperation } from '@nestjs/swagger';
 import { PlatformService } from './platform.service';
 import { PlatformTenantsService } from './platform-tenants.service';
 import { PlatformTenantPrincipalService } from './platform-tenant-principal.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { platformSubscriptionSummary } from './platform-subscription-summary.helper';
 import { PlatformTenantAnalyticsService } from './platform-tenant-analytics.service';
-import { PlatformOperatorGrantGuard } from './platform-operator-grant.guard';
+import {
+  ApiCreateTenantDocs,
+  PlanReaders,
+  PlatformAdminApi,
+  ApiDeleteTenantDocs,
+  ApiUpdateTenantDocs,
+  PlatformTenantLifecycle,
+} from './platform-tenant-lifecycle.decorator';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -43,10 +41,7 @@ import {
   LEGACY_REPLACEMENTS,
   legacyOperationRetired,
 } from './platform-legacy-bypass.helper';
-@ApiTags('Platform Admin')
-@ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse({ description: 'Unauthorized' })
-@ApiForbiddenResponse({ description: 'Forbidden' })
+@PlatformAdminApi()
 @Controller('platform')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class PlatformTenantsController {
@@ -67,7 +62,6 @@ export class PlatformTenantsController {
       query.after,
     );
   }
-
   @Get('tenants/analytics-comparison')
   @ApiOperation({ summary: 'Cross-tenant analytics comparison' })
   @Roles()
@@ -82,37 +76,14 @@ export class PlatformTenantsController {
   }
   @Post('tenants')
   @HttpCode(HttpStatus.CREATED)
-  @ApiOperation({
-    summary:
-      'Create a tenant; its slug is reserved and confirmed as a slug claim (FR-024)',
-  })
-  @ApiResponse({
-    status: 201,
-    description: 'Tenant created with a confirmed slug claim',
-  })
-  @ApiConflictResponse({
-    description: 'TENANT.SLUG.CONFLICT (uniform; no suffixing)',
-  })
-  @ApiGoneResponse({
-    description:
-      'PLATFORM.OPERATION.RETIRED: custom_domain binds only via domain claims',
-  })
-  @UseGuards(PlatformOperatorGrantGuard)
-  @Roles(UserRole.PLATFORM_ADMIN)
+  @ApiCreateTenantDocs()
+  @PlatformTenantLifecycle()
   async createTenant(@Req() req: Request, @Body() dto: CreateTenantDto) {
     return this.tenantsService.createTenant(dto, requireActorId(req.user?.sub));
   }
   @Delete('tenants/:id')
-  @ApiOperation({
-    summary:
-      'Retired: decommission is a restriction (FR-022) or a deletion plan (FR-019/FR-020)',
-  })
-  @ApiGoneResponse({
-    description:
-      'PLATFORM.OPERATION.RETIRED; details.replacements names the operations',
-  })
-  @UseGuards(PlatformOperatorGrantGuard)
-  @Roles(UserRole.PLATFORM_ADMIN)
+  @ApiDeleteTenantDocs()
+  @PlatformTenantLifecycle()
   deleteTenant(@Param('id', ParseUUIDPipe) _id: string): never {
     throw legacyOperationRetired('DELETE tenant (status decommission)', [
       LEGACY_REPLACEMENTS.restrict,
@@ -126,13 +97,8 @@ export class PlatformTenantsController {
     return this.platformService.getTenantById(id);
   }
   @Patch('tenants/:id')
-  @ApiOperation({
-    summary:
-      'Update tenant name, tier or country (domain/status/slug are separate operations)',
-  })
-  @ApiResponse({ status: 200, description: 'Updated tenant row' })
-  @UseGuards(PlatformOperatorGrantGuard)
-  @Roles(UserRole.PLATFORM_ADMIN)
+  @ApiUpdateTenantDocs()
+  @PlatformTenantLifecycle()
   async updateTenant(
     @Req() req: Request,
     @Param('id', ParseUUIDPipe) id: string,
@@ -159,12 +125,7 @@ export class PlatformTenantsController {
   @Get('plans')
   @ApiOperation({ summary: 'Get all subscription plans' })
   @PlatformDocs.ApiPlatformPlansResponse()
-  @Roles(
-    UserRole.SCHOOL_ADMIN,
-    UserRole.ADMIN,
-    UserRole.PRINCIPAL,
-    UserRole.PLATFORM_ADMIN,
-  )
+  @PlanReaders()
   async getAllPlans() {
     return this.platformService.getAllPlans();
   }
@@ -175,7 +136,6 @@ export class PlatformTenantsController {
   getSubscriptionPlans() {
     return this.tenantAnalyticsService.getSubscriptionPlanCatalog();
   }
-
   @Get('subscriptions/summary')
   @ApiOperation({
     summary: 'Plan mix by tier and renewals due this month (platform-wide)',

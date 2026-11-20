@@ -225,3 +225,36 @@ describe('FR-016 fee-policy publish (BP-FEE-POLICY-PUBLISH-001)', () => {
     expect(tx.fee_policy_versions.create).not.toHaveBeenCalled();
   });
 });
+
+describe('BP-FEE-POLICY-PUBLISH-001 US-19.2 publish one immutable fee-policy version independently of invoicing', () => {
+  it('BP-FEE-POLICY-PUBLISH-001 US-19.2 a stale revision or a draft of a sibling school is refused with nothing frozen, and the one publish reads the draft under tenant and capability schools only', async () => {
+    const stale = prismaMock();
+    await expect(
+      new FeePolicyPublishService(stale.prisma as never).publish('approver', 'd1', { expected_revision: 3 }, SCOPE, 't1'),
+    ).rejects.toBeDefined();
+    expect(stale.tx.fee_policy_versions.create).not.toHaveBeenCalled();
+    expect(stale.tx.audit_logs.create).not.toHaveBeenCalled();
+
+    // Where the draft is not found for the caller's tenant and schools, nothing publishes.
+    const sibling = prismaMock();
+    sibling.tx.fee_policy_versions.findFirst.mockResolvedValue(null);
+    const otherScope = { tenantWide: false, organizationIds: ['s2'] };
+    await expect(
+      new FeePolicyPublishService(sibling.prisma as never).publish('approver', 'd1', { expected_revision: 4 }, otherScope, 't1'),
+    ).rejects.toMatchObject({ status: 404 });
+    const where = sibling.tx.fee_policy_versions.findFirst.mock.calls[0][0].where;
+    expect(where).toMatchObject({ id: 'd1', tenant_id: 't1', status: 'draft' });
+    expect(JSON.stringify(where)).toContain('s2');
+    expect(JSON.stringify(where)).not.toContain('"s1"');
+    expect(sibling.tx.fee_policy_versions.create).not.toHaveBeenCalled();
+
+    // The accepted publish bumps the version once and issues no invoice.
+    const ok = prismaMock();
+    const version = await new FeePolicyPublishService(ok.prisma as never).publish(
+      'approver', 'd1', { expected_revision: 4 }, SCOPE, 't1',
+    );
+    expect(version).toMatchObject({ version_no: 2, status: 'published' });
+    expect(ok.tx.fee_policy_versions.create).toHaveBeenCalledTimes(1);
+    expect(ok.tx.invoices.create).not.toHaveBeenCalled();
+  });
+});

@@ -27,6 +27,12 @@ export const ELEVATION_PURPOSE_ROUTES: Readonly<
     issuePlatform: 'ROLE_GRANT',
     revokePlatform: 'ROLE_GRANT',
   }),
+  // Feature 21 FR-025: issuing or revoking an invitation widens or revokes
+  // authority, so it needs the same fresh purpose-bound step-up as a grant.
+  IdentityInvitationsController: Object.freeze({
+    issue: 'ROLE_GRANT',
+    revoke: 'ROLE_GRANT',
+  }),
   UserRolesController: Object.freeze({
     assignRole: 'ROLE_GRANT',
     updateAccount: 'ROLE_GRANT',

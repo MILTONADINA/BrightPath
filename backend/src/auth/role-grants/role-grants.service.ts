@@ -1,4 +1,6 @@
 import { listRoleGrants } from './role-grant-list-helper';
+import { listRoleGrantCandidates } from './role-grant-candidates-helper';
+import { RoleGrantCandidatesQueryDto, RoleGrantCandidatesResponseDto } from './dto/role-grant-candidates.dto';
 import { RoleGrantListQueryDto, RoleGrantListResponseDto } from './dto/role-grant-list.dto';
 import { ForbiddenException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -28,6 +30,10 @@ export class RoleGrantsService {
 
   list(actor: RoleGrantActor, query: RoleGrantListQueryDto): Promise<RoleGrantListResponseDto> {
     return listRoleGrants(this.prisma, actor, query);
+  }
+
+  candidates(actor: RoleGrantActor, query: RoleGrantCandidatesQueryDto): Promise<RoleGrantCandidatesResponseDto> {
+    return listRoleGrantCandidates(this.prisma, actor, query);
   }
 
   private root(): RoleGrantRoot {

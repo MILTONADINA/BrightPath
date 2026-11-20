@@ -8656,6 +8656,111 @@
         ]
       }
     },
+    "/api/v1/access/role-grants/candidates": {
+      "get": {
+        "operationId": "RoleGrantsController_candidates",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Number of items per page",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "Page number (1-based) — use for offset pagination on admin screens",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100000,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "schoolId",
+            "required": true,
+            "in": "query",
+            "description": "Exact school whose grant authority is checked",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "Literal display-name search",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/RoleGrantCandidatesResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid school, search or pagination"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Impersonated actor or missing tenant scope"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List active tenant principals for a grant at an authorized school",
+        "tags": [
+          "Access - Role grants"
+        ]
+      }
+    },
     "/api/v1/access/role-grants/{id}/revocations": {
       "post": {
         "operationId": "RoleGrantsController_revoke",
@@ -197703,6 +197808,24 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/RoleGrantListItemDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/RoleGrantListMetaDto"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
+      "RoleGrantCandidatesResponseDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GrantPrincipalDto"
             }
           },
           "meta": {

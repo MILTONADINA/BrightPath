@@ -28,8 +28,8 @@ export function GrantIssueDialog({ open, staff, schoolId, onClose, onConfirm }: 
         <TextField select label="Staff member" value={principal} onChange={(e) => setPrincipal(e.target.value)}
           SelectProps={{ native: true }} slotProps={{ inputLabel: { shrink: true } }} required autoFocus>
           <option value="">Choose staff</option>
-          {staff.map((person) => <option key={person.id} value={person.profile_id ?? ''}>
-            {person.profiles?.full_name || [person.users?.first_name, person.users?.last_name].filter(Boolean).join(' ') || person.staff_number}
+          {staff.map((person) => <option key={person.id} value={person.id}>
+            {person.display_name || person.id}
           </option>)}
         </TextField>
         <TextField select label="Role" value={role} onChange={(e) => setRole(e.target.value as DelegableRole)} SelectProps={{ native: true }}>

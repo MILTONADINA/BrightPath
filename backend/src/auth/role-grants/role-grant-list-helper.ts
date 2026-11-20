@@ -6,6 +6,7 @@ import { pageWindow } from '../../common/dto/page-window.dto';
 import type { RoleGrantActor } from './role-grant-rules.helper';
 import { livePlatformRoleGrants } from './role-grant.resolver';
 import { SCHOOL_ROLES } from './first-school-role.catalogue';
+import { schoolGrantAuthority } from './role-grant-school-authority.helper';
 import type {
   RoleGrantListItemDto,
   RoleGrantListQueryDto,
@@ -33,16 +34,9 @@ export async function listRoleGrants(
             now,
           })
         ).length > 0;
-      const schoolAuthority = Prisma.sql`EXISTS (
-    SELECT 1 FROM public.access_grants a
-    WHERE a.tenant_id = ${actor.tenantId}::uuid AND a.tenant_id = g.tenant_id
-      AND a.organization_id = g.organization_id AND a.scope_kind = 'SCHOOL'
-      AND a.principal_id = ${actor.principalId}::uuid AND a.role = 'school_administrator'
-      AND a.status = 'ACTIVE' AND a.effective_from <= ${now}
-      AND (a.effective_to IS NULL OR a.effective_to > ${now})
-      AND NOT EXISTS (SELECT 1 FROM public.access_grant_revocations ar
-        WHERE ar.tenant_id = a.tenant_id AND ar.organization_id = a.organization_id AND ar.grant_id = a.id)
-  )`;
+      const schoolAuthority = schoolGrantAuthority(
+        actor, Prisma.sql`g.tenant_id`, Prisma.sql`g.organization_id`, now,
+      );
       const active = Prisma.sql`r.id IS NULL AND g.status = 'ACTIVE' AND g.effective_from <= ${now}
     AND (g.effective_to IS NULL OR g.effective_to > ${now})`;
       const status = query.status ?? 'active';

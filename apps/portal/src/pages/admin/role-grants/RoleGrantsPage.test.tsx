@@ -46,9 +46,8 @@ beforeEach(() => {
   mocks.fetch.mockImplementation(async (url: string) => new Response(JSON.stringify(
     url.endsWith('/mfa/factors') ? [{ factor_ref: factor }] :
       { purpose: 'ROLE_GRANT', expires_at: '2026-11-19T12:15:00Z' }), { status: 200 }));
-  mocks.get.mockImplementation(async (url: string, config?: { params?: { page?: number } }) => ({ data: url === '/staff'
-    ? { data: [{ id: 'staff', profile_id: grant.principal_id, organization_id: grant.school_id,
-      profiles: { full_name: 'Maria Teacher' } }], meta: { total: 1, page: 1, limit: 25 } }
+  mocks.get.mockImplementation(async (url: string, config?: { params?: { page?: number } }) => ({ data: url === '/access/role-grants/candidates'
+    ? { data: [{ id: grant.principal_id, display_name: 'Maria Teacher' }], meta: { total: 1, page: 1, limit: 25, hasMore: false } }
     : { data: [{ ...grant, principal_display_name: config?.params?.page === 2 ? 'Second Person' : 'Maria Teacher' }],
       meta: { total: 26, page: config?.params?.page ?? 1, limit: 25, hasMore: config?.params?.page !== 2 } } }));
   mocks.post.mockResolvedValue({ data: grant });
@@ -145,7 +144,10 @@ it('does not retry a grant when the ceremony is cancelled', async () => {
     const roles = screen.getByLabelText('Role') as HTMLSelectElement;
     expect(Array.from(roles.options).map((option) => option.value)).toEqual(['teacher', 'finance_preparer', 'finance_approver']);
     expect((screen.getByLabelText('School') as HTMLSelectElement).value).toBe(grant.school_id);
-    expect(mocks.get.mock.calls.some(([url]) => url === '/staff')).toBe(true);
+    expect(mocks.get).toHaveBeenCalledWith('/access/role-grants/candidates', { params: {
+      schoolId: grant.school_id, q: '', page: 1, limit: 25,
+    } });
+    expect(mocks.get.mock.calls.every(([url]) => url !== '/staff')).toBe(true);
   });
 
   it('keeps an ambiguous issue frozen when a later retry is refused before replay', async () => {

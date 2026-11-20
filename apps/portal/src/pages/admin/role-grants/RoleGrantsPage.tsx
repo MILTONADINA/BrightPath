@@ -5,11 +5,10 @@ import { Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, 
 import { useAuth } from '@/contexts/AuthContext';
 import { useCapabilityProjection } from '@/components/navigation/capability-projection/useCapabilityProjection';
 import { useStepUp } from '@/components/web-session/useStepUp';
-import { fetchStaffPage } from '@/lib/api/staff';
+
 import { newIntentId } from '@/lib/domain-persistence/intent-id';
 import { grantAdmission } from './grant-access';
-import { grantError, isDefiniteGrantRefusal, sendGrantRequest, type GrantRequest, type IssueBody } from './grants-api';
-import type { GrantStaff } from './grant-staff';
+import { fetchGrantCandidates, grantError, isDefiniteGrantRefusal, sendGrantRequest, type GrantRequest, type IssueBody } from './grants-api';
 import { GrantListPanel } from './GrantListPanel';
 import { GrantIssueDialog } from './GrantIssueDialog';
 
@@ -47,10 +46,7 @@ function GrantWorkspace({ school, access }: { school: string; access: { issue: b
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   const staff = useQuery({
     queryKey: ['grant-staff', profile?.tenant_id, school, search, page],
-    queryFn: async () => {
-      const result = await fetchStaffPage({ search, page, limit: 25 });
-      return { ...result, data: result.data as GrantStaff[] };
-    },
+    queryFn: () => fetchGrantCandidates({ schoolId: school, q: search, page, limit: 25 }),
     enabled: access.issue && online,
     retry: false,
   });
@@ -84,7 +80,7 @@ function GrantWorkspace({ school, access }: { school: string; access: { issue: b
     setNotice(''); setAmbiguous(false); setLastRequest(request); setIssueOpen(false); setRevokeOpen(false); mutation.mutate(request);
   };
   const issue = (body: Omit<IssueBody, 'intent_id'>) => submit({ kind: 'issue', body: { ...body, intent_id: newIntentId() } });
-  const candidates = (staff.data?.data ?? []).filter((person) => person.organization_id === school && person.profile_id && person.profile_id !== profile?.id);
+  const candidates = (staff.data?.data ?? []).filter((person) => person.id !== profile?.id);
   const errorMessage = mutation.error instanceof Error && mutation.error.message === 'VERIFICATION_CANCELLED'
     ? 'Verification was not completed. No access change was sent.' : grantError(mutation.error);
   return <Box component="main" sx={{ p: { xs: 2, md: 3 }, maxWidth: 1000, mx: 'auto' }}>
@@ -103,7 +99,7 @@ function GrantWorkspace({ school, access }: { school: string; access: { issue: b
         {!ambiguous && isDefiniteGrantRefusal(mutation.error) && <Button onClick={() => { mutation.reset(); setLastRequest(null); }}>Start a corrected request</Button>}
       </Stack>}
       {access.issue && <>
-        <TextField label="Search staff" value={search} disabled={pending} onChange={(e) => { setSearch(e.target.value); setPage(1); }} />
+        <TextField label="Search staff" value={search} disabled={pending} slotProps={{ htmlInput: { maxLength: 100 } }} onChange={(e) => { setSearch(e.target.value); setPage(1); }} />
         {staff.isLoading && <Skeleton aria-label="Loading staff" />}
         {staff.isError && <Alert severity="error">Staff lookup failed. {grantError(staff.error)} <Button onClick={() => void staff.refetch()}>Retry staff lookup</Button></Alert>}
         {!staff.isLoading && !staff.isError && candidates.length === 0 && <Typography>No eligible staff found on this page. Try a search or another page.</Typography>}

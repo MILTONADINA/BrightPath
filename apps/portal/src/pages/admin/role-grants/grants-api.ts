@@ -1,4 +1,5 @@
 import { backendApi } from '@/lib/api/backend-api-client';
+import type { GrantStaff } from './grant-staff';
 
 // Local projection of role-grants.dto.ts; generated clients are not modified.
 export type DelegableRole = 'teacher' | 'finance_preparer' | 'finance_approver';
@@ -87,4 +88,10 @@ export interface GrantList {
 }
 export async function fetchGrants(params: { page: number; limit: number; principalId?: string; status: string }) {
   return (await backendApi.get<GrantList>('/access/role-grants', { params })).data;
+}
+
+export async function fetchGrantCandidates(params: { schoolId: string; q?: string; page: number; limit: number }) {
+  return (await backendApi.get<{ data: GrantStaff[]; meta: GrantList['meta'] }>(
+    '/access/role-grants/candidates', { params },
+  )).data;
 }

@@ -3,6 +3,7 @@ import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagg
 import { Throttle } from '@nestjs/throttler';
 import { RecentReauthGuard } from '../recent-reauth.guard';
 import { RoleGrantListQueryDto, RoleGrantListResponseDto } from './dto/role-grant-list.dto';
+import { RoleGrantCandidatesQueryDto, RoleGrantCandidatesResponseDto } from './dto/role-grant-candidates.dto';
 import { SupabaseGuard } from '../supabase.guard';
 import type { AuthenticatedRequest } from '../authenticated-request.interface';
 import { RequireMfaProof } from '../mfa-proof.decorator';
@@ -32,6 +33,15 @@ export class RoleGrantsController {
   @ApiResponse({ status: 200, type: RoleGrantListResponseDto })
   list(@Req() req: AuthenticatedRequest, @Query() query: RoleGrantListQueryDto): Promise<RoleGrantListResponseDto> {
     return this.grants.list(roleGrantActorOf(req), query);
+  }
+
+  @Get('candidates')
+  @ApiOperation({ summary: 'List active tenant principals for a grant at an authorized school' })
+  @ApiResponse({ status: 200, type: RoleGrantCandidatesResponseDto })
+  @ApiResponse({ status: 400, description: 'Invalid school, search or pagination' })
+  @ApiResponse({ status: 403, description: 'Impersonated actor or missing tenant scope' })
+  candidates(@Req() req: AuthenticatedRequest, @Query() query: RoleGrantCandidatesQueryDto): Promise<RoleGrantCandidatesResponseDto> {
+    return this.grants.candidates(roleGrantActorOf(req), query);
   }
 
   @Post()

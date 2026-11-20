@@ -22,11 +22,11 @@ import { PrismaService } from '../prisma/prisma.service';
 import { platformSubscriptionSummary } from './platform-subscription-summary.helper';
 import { PlatformTenantAnalyticsService } from './platform-tenant-analytics.service';
 import {
-  ApiCreateTenantDocs,
+  ApiTenantCreatedDocs,
   PlanReaders,
   PlatformAdminApi,
   ApiDeleteTenantDocs,
-  ApiUpdateTenantDocs,
+  ApiTenantUpdatedOkDocs,
   PlatformTenantLifecycle,
 } from './platform-tenant-lifecycle.decorator';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -76,7 +76,7 @@ export class PlatformTenantsController {
   }
   @Post('tenants')
   @HttpCode(HttpStatus.CREATED)
-  @ApiCreateTenantDocs()
+  @ApiTenantCreatedDocs()
   @PlatformTenantLifecycle()
   async createTenant(@Req() req: Request, @Body() dto: CreateTenantDto) {
     return this.tenantsService.createTenant(dto, requireActorId(req.user?.sub));
@@ -97,7 +97,7 @@ export class PlatformTenantsController {
     return this.platformService.getTenantById(id);
   }
   @Patch('tenants/:id')
-  @ApiUpdateTenantDocs()
+  @ApiTenantUpdatedOkDocs()
   @PlatformTenantLifecycle()
   async updateTenant(
     @Req() req: Request,

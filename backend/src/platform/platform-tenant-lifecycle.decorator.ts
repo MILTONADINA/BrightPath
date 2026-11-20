@@ -23,7 +23,7 @@ export const PlatformTenantLifecycle = () =>
     Roles(UserRole.PLATFORM_ADMIN),
   );
 
-export const ApiCreateTenantDocs = () =>
+export const ApiTenantCreatedDocs = () =>
   applyDecorators(
     ApiOperation({
       summary:
@@ -54,7 +54,7 @@ export const ApiDeleteTenantDocs = () =>
     }),
   );
 
-export const ApiUpdateTenantDocs = () =>
+export const ApiTenantUpdatedOkDocs = () =>
   applyDecorators(
     ApiOperation({
       summary:

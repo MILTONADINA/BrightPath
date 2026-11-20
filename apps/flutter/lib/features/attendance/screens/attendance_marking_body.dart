@@ -108,27 +108,17 @@ class _AttendanceMarkingBodyState extends ConsumerState<AttendanceMarkingBody> {
     if (_loadError != null) return _buildErrorState();
     final filtered = _filteredStudents;
 
+    // Feature 40 FR-002: the summary, notices and search scroll with the
+    // register so a 200 percent text scale never overflows; only the save bar
+    // stays pinned within thumb reach.
     return Column(
       children: [
-        AttendanceHeader(
-          className: widget.className,
-          presentCount: _presentCount,
-          absentCount: _absentCount,
-          unmarkedCount: _unmarkedCount,
-          date: DateTime.parse(_loadedCalendarDay!),
-        ),
-        if (_configuredError != null)
-          AttendanceConfiguredNotice(message: _configuredError!),
-        if (_conflict != null)
-          AttendanceRosterConflictBanner(onReload: _reloadAfterConflict),
-        AttendanceSearchBar(
-          onChanged: (v) => setState(() => _searchQuery = v),
-        ),
         Expanded(
           child: ListView.builder(
-            itemCount: filtered.length,
+            itemCount: filtered.length + 1,
             itemBuilder: (_, i) {
-              final s = filtered[i];
+              if (i == 0) return _buildTop();
+              final s = filtered[i - 1];
               return AttendanceStudentRow(
                 student: s,
                 status: _attendance[s.id] ?? attendanceUnmarked,
@@ -149,6 +139,27 @@ class _AttendanceMarkingBodyState extends ConsumerState<AttendanceMarkingBody> {
               ? null
               : _save,
           useSafeArea: widget.useSafeArea,
+        ),
+      ],
+    );
+  }
+
+  Widget _buildTop() {
+    return Column(
+      children: [
+        AttendanceHeader(
+          className: widget.className,
+          presentCount: _presentCount,
+          absentCount: _absentCount,
+          unmarkedCount: _unmarkedCount,
+          date: DateTime.parse(_loadedCalendarDay!),
+        ),
+        if (_configuredError != null)
+          AttendanceConfiguredNotice(message: _configuredError!),
+        if (_conflict != null)
+          AttendanceRosterConflictBanner(onReload: _reloadAfterConflict),
+        AttendanceSearchBar(
+          onChanged: (v) => setState(() => _searchQuery = v),
         ),
       ],
     );

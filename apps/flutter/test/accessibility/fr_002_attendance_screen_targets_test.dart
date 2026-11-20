@@ -25,7 +25,8 @@ const _learners = [
   AttendanceStudent(id: 's3', name: 'فاطمة', admissionNumber: 'ADM-0044'),
 ];
 
-/// The mark-screen layout exactly as AttendanceMarkingBody composes it,
+/// The mark-screen layout exactly as AttendanceMarkingBody composes it (summary
+/// and search scroll with the register; only the save bar is pinned),
 /// without the network-backed state.
 class _MarkScreen extends StatefulWidget {
   const _MarkScreen();
@@ -48,16 +49,16 @@ class _MarkScreenState extends State<_MarkScreen> {
       appBar: AppBar(title: const Text('Attendance')),
       body: Column(
         children: [
-          AttendanceHeader(
-            className: 'Grade 4 Blue',
-            presentCount: _learners.length - absent,
-            absentCount: absent,
-            date: DateTime(2026, 11, 12),
-          ),
-          AttendanceSearchBar(onChanged: (_) {}),
           Expanded(
             child: ListView(
               children: [
+                AttendanceHeader(
+                  className: 'Grade 4 Blue',
+                  presentCount: _learners.length - absent,
+                  absentCount: absent,
+                  date: DateTime(2026, 11, 12),
+                ),
+                AttendanceSearchBar(onChanged: (_) {}),
                 for (final s in _learners)
                   AttendanceStudentRow(
                     key: Key('row-${s.id}'),

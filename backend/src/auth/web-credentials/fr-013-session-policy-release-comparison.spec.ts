@@ -97,3 +97,34 @@ describe('FR-013 altered session limits fail the release comparison at the exact
     ).toThrow(BffConfigError);
   });
 });
+
+describe('BP-SESSION-REFRESH-001 FR-013 server session policy', () => {
+  it('BP-SESSION-REFRESH-001 FR-013: OPS-KEYS-001 limits hold, an altered limit fails the comparison and expiry is exact at the boundary and skew', () => {
+    expect(OPS_KEYS_001_SESSION_POLICY).toEqual({
+      idleMs: 3_600_000,
+      absoluteMs: 43_200_000,
+      loginAttemptMs: 300_000,
+      refreshAttemptMs: 30_000,
+      providerTimeoutMs: 10_000,
+    });
+    expect(compareBffSessionPolicy({ ...OPS_KEYS_001_SESSION_POLICY })).toEqual(
+      [],
+    );
+    for (const field of FIELDS) {
+      const altered = {
+        ...OPS_KEYS_001_SESSION_POLICY,
+        [field]: OPS_KEYS_001_SESSION_POLICY[field] + 1,
+      };
+      expect(compareBffSessionPolicy(altered)).toEqual([
+        expect.objectContaining({ field, reason: 'LONGER_THAN_APPROVED' }),
+      ]);
+      expect(() => assertBffSessionPolicy(altered)).toThrow(
+        BffSessionPolicyDriftError,
+      );
+    }
+    expect(isPastSessionBoundary(1000, 999, 0)).toBe(false);
+    expect(isPastSessionBoundary(1000, 1000, 0)).toBe(true);
+    expect(isPastSessionBoundary(1000, 5999, 5000)).toBe(false);
+    expect(isPastSessionBoundary(1000, 6000, 5000)).toBe(true);
+  });
+});

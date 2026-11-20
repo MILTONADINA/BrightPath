@@ -123,7 +123,7 @@ beforeEach(() =>
 );
 afterEach(() => jest.useRealTimers());
 
-describe('FR-015 messaging channel admission', () => {
+describe('FR-015 (BP-INT-PROVIDER-001) messaging channel admission', () => {
   it('FR-015 an SMS decision admits SMS and leaves WhatsApp, email and push for the same provider denied', async () => {
     const { prisma, audit } = fakePrisma([decisionRow('SMS')]);
     const service = new CommunicationProviderAdmissionService(prisma);
@@ -247,7 +247,7 @@ describe('FR-015 messaging channel admission', () => {
   });
 });
 
-describe('FR-015 SMS provider dispatch is admitted per channel before the provider call', () => {
+describe('FR-015 (BP-INT-PROVIDER-001) SMS provider dispatch is admitted per channel before the provider call', () => {
   const ORIGINAL_USERNAME = process.env.AFRICASTALKING_USERNAME;
   beforeEach(() => {
     process.env.AFRICASTALKING_USERNAME = 'brightpath-app';

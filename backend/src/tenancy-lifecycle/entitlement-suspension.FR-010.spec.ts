@@ -19,10 +19,22 @@ const SUB = '33333333-3333-4333-8333-333333333333';
 const ACTOR = '22222222-2222-4222-8222-222222222222';
 const NOW = new Date('2026-11-12T12:00:00Z');
 
-function makeDb(mapRows = [
-  { map_version: 1, entitlement_key: 'messaging', operation_id: 'MESSAGE_SEND', state: 'approved' },
-  { map_version: 1, entitlement_key: 'messaging', operation_id: 'MESSAGE_BROADCAST', state: 'approved' },
-]) {
+function makeDb(
+  mapRows = [
+    {
+      map_version: 1,
+      entitlement_key: 'messaging',
+      operation_id: 'MESSAGE_SEND',
+      state: 'approved',
+    },
+    {
+      map_version: 1,
+      entitlement_key: 'messaging',
+      operation_id: 'MESSAGE_BROADCAST',
+      state: 'approved',
+    },
+  ],
+) {
   const suspensions: any[] = [];
   const events: any[] = [];
   const audits: any[] = [];
@@ -32,19 +44,27 @@ function makeDb(mapRows = [
     // authority generation in-tx; every other raw read is the tenant lock.
     $queryRaw: jest.fn((q: { sql: string }) =>
       Promise.resolve(
-        q.sql.includes('authority_generations') ? [{ generation: 1n }] : [{ id: TENANT }],
+        q.sql.includes('authority_generations')
+          ? [{ generation: 1n }]
+          : [{ id: TENANT }],
       ),
     ),
     tenant_subscription: {
       findFirst: jest.fn(({ where }) =>
-        Promise.resolve(where.id === SUB && where.tenant_id === TENANT ? { id: SUB, status: 'active' } : null),
+        Promise.resolve(
+          where.id === SUB && where.tenant_id === TENANT
+            ? { id: SUB, status: 'active' }
+            : null,
+        ),
       ),
     },
     entitlement_operation_maps: {
       findMany: jest.fn(({ where }) =>
         Promise.resolve(
           mapRows.filter(
-            (r) => r.map_version === where.map_version && r.state === where.state &&
+            (r) =>
+              r.map_version === where.map_version &&
+              r.state === where.state &&
               where.entitlement_key.in.includes(r.entitlement_key),
           ),
         ),
@@ -52,26 +72,46 @@ function makeDb(mapRows = [
     },
     entitlement_suspension_events: {
       findUnique: jest.fn(({ where }) =>
-        Promise.resolve(events.find((e) => e.intent_id === where.tenant_id_intent_id.intent_id) ?? null),
+        Promise.resolve(
+          events.find(
+            (e) => e.intent_id === where.tenant_id_intent_id.intent_id,
+          ) ?? null,
+        ),
       ),
-      create: jest.fn(({ data }) => { events.push(data); return Promise.resolve(data); }),
+      create: jest.fn(({ data }) => {
+        events.push(data);
+        return Promise.resolve(data);
+      }),
     },
     entitlement_suspensions: {
       findFirst: jest.fn(({ where }) =>
         Promise.resolve(
           suspensions.find(
-            (s) => s.tenant_id === where.tenant_id && s.subscription_id === where.subscription_id &&
-              (where.id ? s.id === where.id : true) && (where.state ? s.state === where.state : true),
+            (s) =>
+              s.tenant_id === where.tenant_id &&
+              s.subscription_id === where.subscription_id &&
+              (where.id ? s.id === where.id : true) &&
+              (where.state ? s.state === where.state : true),
           ) ?? null,
         ),
       ),
       create: jest.fn(({ data }) => {
-        const row = { id: `s${suspensions.length + 1}`, lift_effective_at: null, lifted_by: null, ...data };
+        const row = {
+          id: `s${suspensions.length + 1}`,
+          lift_effective_at: null,
+          lifted_by: null,
+          ...data,
+        };
         suspensions.push(row);
         return Promise.resolve(row);
       }),
       updateMany: jest.fn(({ where, data }) => {
-        const row = suspensions.find((s) => s.id === where.id && s.state === where.state && s.version === where.version);
+        const row = suspensions.find(
+          (s) =>
+            s.id === where.id &&
+            s.state === where.state &&
+            s.version === where.version,
+        );
         if (!row) return Promise.resolve({ count: 0 });
         Object.assign(row, { ...data, version: row.version + 1 });
         return Promise.resolve({ count: 1 });
@@ -79,7 +119,12 @@ function makeDb(mapRows = [
       delete: deletes,
       deleteMany: deletes,
     },
-    audit_logs: { create: jest.fn(({ data }) => { audits.push(data); return Promise.resolve(data); }) },
+    audit_logs: {
+      create: jest.fn(({ data }) => {
+        audits.push(data);
+        return Promise.resolve(data);
+      }),
+    },
   };
   const prisma: any = { $transaction: (fn: (t: any) => unknown) => fn(tx) };
   return { prisma, tx, suspensions, events, audits, deletes };
@@ -95,47 +140,102 @@ const suspendDto = (over: Record<string, unknown> = {}) => ({
 });
 
 describe('FR-010 entitlement suspension', () => {
-  it('stops only the mapped operations; unmapped and retained paths continue', async () => {
+  it('BP-SAAS-SUSPEND-001 FR-010: stops only the mapped operations; unmapped and retained paths continue', async () => {
     const db = makeDb();
-    const row = await new EntitlementSuspensionService(db.prisma).suspend(TENANT, SUB, ACTOR, suspendDto(), NOW);
-    expect(row.mapped_operations).toEqual(['MESSAGE_BROADCAST', 'MESSAGE_SEND']);
+    const row = await new EntitlementSuspensionService(db.prisma).suspend(
+      TENANT,
+      SUB,
+      ACTOR,
+      suspendDto(),
+      NOW,
+    );
+    expect(row.mapped_operations).toEqual([
+      'MESSAGE_BROADCAST',
+      'MESSAGE_SEND',
+    ]);
     const state = { restrictions: [], cancellation: null, suspensions: [row] };
     const later = new Date('2026-11-12T13:00:00Z');
-    expect(evaluateLifecycleBoundary(state, { operationId: 'MESSAGE_SEND' }, later).verdict).toBe('deny');
-    expect(evaluateLifecycleBoundary(state, { operationId: 'ATTENDANCE_MARK' }, later).verdict).toBe('allow');
-    for (const retained of ['billing_dispute', 'export', 'safety', 'reconciliation', 'recovery'] as const) {
-      expect(evaluateLifecycleBoundary(state, { operationId: 'MESSAGE_SEND', retained }, later).verdict)
-        .toBe('allow_retained');
+    expect(
+      evaluateLifecycleBoundary(state, { operationId: 'MESSAGE_SEND' }, later)
+        .verdict,
+    ).toBe('deny');
+    expect(
+      evaluateLifecycleBoundary(
+        state,
+        { operationId: 'ATTENDANCE_MARK' },
+        later,
+      ).verdict,
+    ).toBe('allow');
+    for (const retained of [
+      'billing_dispute',
+      'export',
+      'safety',
+      'reconciliation',
+      'recovery',
+    ] as const) {
+      expect(
+        evaluateLifecycleBoundary(
+          state,
+          { operationId: 'MESSAGE_SEND', retained },
+          later,
+        ).verdict,
+      ).toBe('allow_retained');
     }
   });
 
-  it('refuses when no approved map version covers a key (deny by default)', async () => {
+  it('BP-SAAS-SUSPEND-001 FR-010: refuses when no approved map version covers a key (deny by default)', async () => {
     const db = makeDb();
     await expect(
-      new EntitlementSuspensionService(db.prisma).suspend(TENANT, SUB, ACTOR, suspendDto({ entitlement_keys: ['library'] }), NOW),
-    ).rejects.toMatchObject({ code: ErrorCode.ENTITLEMENT_OPERATION_MAP_UNAVAILABLE });
+      new EntitlementSuspensionService(db.prisma).suspend(
+        TENANT,
+        SUB,
+        ACTOR,
+        suspendDto({ entitlement_keys: ['library'] }),
+        NOW,
+      ),
+    ).rejects.toMatchObject({
+      code: ErrorCode.ENTITLEMENT_OPERATION_MAP_UNAVAILABLE,
+    });
     expect(db.suspensions).toHaveLength(0);
   });
 
-  it('replay returns the same suspension; a reused intent with another request is refused', async () => {
+  it('BP-SAAS-SUSPEND-001 FR-010: replay returns the same suspension; a reused intent with another request is refused', async () => {
     const db = makeDb();
     const svc = new EntitlementSuspensionService(db.prisma);
     const first = await svc.suspend(TENANT, SUB, ACTOR, suspendDto(), NOW);
     const again = await svc.suspend(TENANT, SUB, ACTOR, suspendDto(), NOW);
     expect(again.id).toBe(first.id);
-    await expect(svc.suspend(TENANT, SUB, ACTOR, suspendDto({ reason: 'A different reason' }), NOW))
-      .rejects.toMatchObject({ code: ErrorCode.LIFECYCLE_INTENT_CONFLICT });
+    await expect(
+      svc.suspend(
+        TENANT,
+        SUB,
+        ACTOR,
+        suspendDto({ reason: 'A different reason' }),
+        NOW,
+      ),
+    ).rejects.toMatchObject({ code: ErrorCode.LIFECYCLE_INTENT_CONFLICT });
     expect(db.suspensions).toHaveLength(1);
   });
 
-  it('lift is a separate audited transition; a concurrent loser sees the recorded state; nothing deleted', async () => {
+  it('BP-SAAS-SUSPEND-001 FR-010: lift is a separate audited transition; a concurrent loser sees the recorded state; nothing deleted', async () => {
     const db = makeDb();
     const svc = new EntitlementSuspensionService(db.prisma);
     const row = await svc.suspend(TENANT, SUB, ACTOR, suspendDto(), NOW);
-    const liftDto = { effective_at: '2026-11-13T12:00:00Z', reason: 'Dispute resolved', intent_id: 'lift-1' };
+    const liftDto = {
+      effective_at: '2026-11-13T12:00:00Z',
+      reason: 'Dispute resolved',
+      intent_id: 'lift-1',
+    };
     const lifted = await svc.lift(TENANT, SUB, row.id, ACTOR, liftDto, NOW);
     expect(lifted.state).toBe('lifted');
-    const loser = await svc.lift(TENANT, SUB, row.id, ACTOR, { ...liftDto, intent_id: 'lift-2' }, NOW);
+    const loser = await svc.lift(
+      TENANT,
+      SUB,
+      row.id,
+      ACTOR,
+      { ...liftDto, intent_id: 'lift-2' },
+      NOW,
+    );
     expect(loser.state).toBe('lifted');
     expect(db.events.map((e) => e.transition)).toEqual(['suspend', 'lift']);
     expect(db.audits.map((a) => a.action)).toEqual([
@@ -147,18 +247,26 @@ describe('FR-010 entitlement suspension', () => {
     expect(db.deletes).not.toHaveBeenCalled();
   });
 
-  it('a foreign subscription id is a 404', async () => {
+  it('BP-SAAS-SUSPEND-001 FR-010: a foreign subscription id is a 404', async () => {
     const db = makeDb();
     await expect(
-      new EntitlementSuspensionService(db.prisma).suspend(TENANT, '44444444-4444-4444-8444-444444444444', ACTOR, suspendDto(), NOW),
+      new EntitlementSuspensionService(db.prisma).suspend(
+        TENANT,
+        '44444444-4444-4444-8444-444444444444',
+        ACTOR,
+        suspendDto(),
+        NOW,
+      ),
     ).rejects.toMatchObject({ code: ErrorCode.RESOURCE_NOT_FOUND });
   });
 
-  it('SUSPEND is disabled: the default grant source refuses before any effect', async () => {
+  it('BP-SAAS-SUSPEND-001 FR-010: SUSPEND is disabled: the default grant source refuses before any effect', async () => {
     const authority = new TenancyLifecycleAuthority(
       new DenyAllTenancyLifecycleGrants(),
       new UnverifiedTenancyLifecycleStepUp(),
     );
-    await expect(authority.assert(ACTOR, 'saas.suspend')).rejects.toBeInstanceOf(DomainException);
+    await expect(
+      authority.assert(ACTOR, 'saas.suspend'),
+    ).rejects.toBeInstanceOf(DomainException);
   });
 });

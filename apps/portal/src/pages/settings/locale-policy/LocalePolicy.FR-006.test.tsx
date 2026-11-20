@@ -76,4 +76,30 @@ describe('FR-006 online-only: nothing queued, cached or replayed', () => {
     expect(screen.getByText(OFFLINE_NOTICE)).toBeInTheDocument();
     expect(mockGet).not.toHaveBeenCalled();
   });
+
+  it('registers no service worker, IndexedDB or Cache Storage while the screens render offline', () => {
+    const w = window as unknown as Record<string, unknown>;
+    const idb = vi.fn();
+    const cachesOpen = vi.fn();
+    const register = vi.fn();
+    const prevIdb = w.indexedDB;
+    const prevCaches = w.caches;
+    w.indexedDB = { open: idb };
+    w.caches = { open: cachesOpen };
+    const sw = Object.getOwnPropertyDescriptor(window.navigator, 'serviceWorker');
+    Object.defineProperty(window.navigator, 'serviceWorker', { configurable: true, value: { register } });
+    try {
+      renderScreen(<LevelStructuresPage />);
+      renderScreen(<SubjectVersionsPage />);
+      expect(idb).not.toHaveBeenCalled();
+      expect(cachesOpen).not.toHaveBeenCalled();
+      expect(register).not.toHaveBeenCalled();
+      expect(mockPost).not.toHaveBeenCalled();
+    } finally {
+      w.indexedDB = prevIdb;
+      w.caches = prevCaches;
+      if (sw) Object.defineProperty(window.navigator, 'serviceWorker', sw);
+      else delete (window.navigator as unknown as Record<string, unknown>).serviceWorker;
+    }
+  });
 });

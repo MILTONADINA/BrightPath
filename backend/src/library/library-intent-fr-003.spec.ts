@@ -158,6 +158,46 @@ describe('FR-003 library mutations are idempotent under intent_id (BP-LIBRARY-IN
     expect(db.intents).toHaveLength(1);
   });
 
+  it('BP-GLOBAL-AC-004 FR-003 a failed effect records no intent so a retry performs it once, and the retry after success reproduces the same server-issued id', async () => {
+    db.tx.library_titles.create.mockRejectedValueOnce(
+      new Error('connection lost mid-effect'),
+    );
+
+    await expect(
+      titles.createTitle(
+        titleBody() as CreateLibraryTitleDto & { organization_id: string },
+        TENANT,
+        ACTOR,
+      ),
+    ).rejects.toThrow('connection lost mid-effect');
+    expect(db.intents).toHaveLength(0);
+    expect(db.titles).toHaveLength(0);
+    expect(db.audits).toHaveLength(0);
+
+    const retried = await titles.createTitle(
+      titleBody() as CreateLibraryTitleDto & { organization_id: string },
+      TENANT,
+      ACTOR,
+    );
+    const again = await titles.createTitle(
+      titleBody() as CreateLibraryTitleDto & { organization_id: string },
+      TENANT,
+      ACTOR,
+    );
+
+    expect(again.id).toBe(retried.id);
+    expect(db.titles).toHaveLength(1);
+    expect(db.intents).toEqual([
+      expect.objectContaining({
+        tenant_id: TENANT,
+        organization_id: SCHOOL,
+        operation: 'title.create',
+        intent_id: 'intent-fr003-title-create',
+        resource_id: retried.id,
+      }),
+    ]);
+  });
+
   it('FR-003 the same intent with a different body is refused with 409 and writes nothing', async () => {
     await titles.createTitle(
       titleBody() as CreateLibraryTitleDto & { organization_id: string },

@@ -35,7 +35,7 @@ function service(db: ReturnType<typeof mockPrisma>) {
 }
 
 describe('FR-015 identity-opaque rights intake', () => {
-  it('returns byte-identical receipts for existing, absent and cross-tenant subjects', async () => {
+  it('[BP-RIGHTS-INTAKE-001 FR-015] returns byte-identical receipts for existing, absent and cross-tenant subjects', async () => {
     const existing = mockPrisma();
     existing.organizations.findFirst.mockResolvedValue({ id: SCHOOL });
     existing.students.findFirst.mockResolvedValue({ id: 'student-1' });
@@ -55,7 +55,7 @@ describe('FR-015 identity-opaque rights intake', () => {
     expect(crossTenant.privacy_rights_cases.create).not.toHaveBeenCalled();
   });
 
-  it('one logical identity regardless of requester, intent or identifier spacing/case', () => {
+  it('[BP-RIGHTS-INTAKE-001 FR-015] one logical identity regardless of requester, intent or identifier spacing/case', () => {
     const a = logicalRequestDigest({
       tenantId: TENANT,
       organizationId: SCHOOL,
@@ -78,7 +78,7 @@ describe('FR-015 identity-opaque rights intake', () => {
     expect(a).not.toBe(c);
   });
 
-  it('reconciles a second requester into the existing case and appends the attempt', async () => {
+  it('[BP-RIGHTS-INTAKE-001 FR-015] reconciles a second requester into the existing case and appends the attempt', async () => {
     const db = mockPrisma();
     db.organizations.findFirst.mockResolvedValue({ id: SCHOOL });
     db.privacy_rights_cases.findUnique.mockResolvedValue({
@@ -103,7 +103,7 @@ describe('FR-015 identity-opaque rights intake', () => {
     );
   });
 
-  it('records the clock origin and holds the case without a jurisdiction (no default deadline)', async () => {
+  it('[BP-RIGHTS-INTAKE-001 FR-015] records the clock origin and holds the case without a jurisdiction (no default deadline)', async () => {
     const db = mockPrisma();
     db.organizations.findFirst.mockResolvedValue({ id: SCHOOL });
     db.students.findFirst.mockResolvedValue({ id: 'student-1' });
@@ -121,7 +121,7 @@ describe('FR-015 identity-opaque rights intake', () => {
     ).toBe('school_assisted');
   });
 
-  it('stores no subject identifier, only the opaque subject reference and digest', async () => {
+  it('[BP-RIGHTS-INTAKE-001 FR-015] stores no subject identifier, only the opaque subject reference and digest', async () => {
     const db = mockPrisma();
     db.organizations.findFirst.mockResolvedValue({ id: SCHOOL });
     db.privacy_rights_cases.create.mockResolvedValue({ id: 'case-1' });

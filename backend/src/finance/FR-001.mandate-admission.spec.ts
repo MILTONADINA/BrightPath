@@ -14,7 +14,10 @@
 import type { PrismaService } from '../prisma/prisma.service';
 import type { EncryptionService } from '../common/encryption.service';
 import type { RoleScopedRequest } from '../auth/roles.guard';
-import { FixtureProvider, approvingFixtureEntitlements } from '../common/fixtures/provider-operation-fixture-provider';
+import {
+  FixtureProvider,
+  approvingFixtureEntitlements,
+} from '../common/fixtures/provider-operation-fixture-provider';
 import {
   type ProviderOperationFakePrisma,
   createProviderOperationFakePrisma,
@@ -39,7 +42,9 @@ const ACTOR = 'f1f1f1f1-f1f1-4f1f-8f1f-f1f1f1f1f1f1';
 const NOW = new Date();
 const HOUR = 3_600_000;
 
-const GRANTS: ProviderOperationGrantTable = { 'finance.mandate.create': ['finance'] };
+const GRANTS: ProviderOperationGrantTable = {
+  'finance.mandate.create': ['finance'],
+};
 
 let seq = 0;
 const uuid = (): string => {
@@ -47,7 +52,10 @@ const uuid = (): string => {
   return `01010101-0101-4101-8101-${seq.toString(16).padStart(12, '0')}`;
 };
 
-const decisionRow = (operation: MoneyOperation, over: Record<string, unknown> = {}) => ({
+const decisionRow = (
+  operation: MoneyOperation,
+  over: Record<string, unknown> = {},
+) => ({
   id: `dec-${operation}-${uuid()}`,
   tenant_id: T,
   organization_id: S,
@@ -70,7 +78,9 @@ function setup(rows: Record<string, unknown>[]) {
   const db = createProviderOperationFakePrisma();
   db.provider_operation_decisions.rows.push(...rows);
   const fixture = new FixtureProvider({ MANDATE: 'SUCCEEDED' });
-  const encryption = { encrypt: (v: string) => `ciphertext:${v.length}` } as unknown as EncryptionService;
+  const encryption = {
+    encrypt: (v: string) => `ciphertext:${v.length}`,
+  } as unknown as EncryptionService;
   const service = new ProviderMoneyMessagesIdentityService(
     db as unknown as PrismaService,
     encryption,
@@ -78,7 +88,11 @@ function setup(rows: Record<string, unknown>[]) {
     GRANTS,
     approvingFixtureEntitlements(),
   );
-  return { db, fixture, controller: new ProviderMoneyMessagesIdentityController(service) };
+  return {
+    db,
+    fixture,
+    controller: new ProviderMoneyMessagesIdentityController(service),
+  };
 }
 
 const req = (tenantId = T): RoleScopedRequest =>
@@ -89,7 +103,9 @@ const req = (tenantId = T): RoleScopedRequest =>
     organizationScope: { tenantWide: true, organizationIds: [] },
   }) as unknown as RoleScopedRequest;
 
-const mandateDto = (over: Partial<ProviderMandateCreateDto> = {}): ProviderMandateCreateDto => ({
+const mandateDto = (
+  over: Partial<ProviderMandateCreateDto> = {},
+): ProviderMandateCreateDto => ({
   intent_id: uuid(),
   organization_id: S,
   provider: 'fixture',
@@ -102,18 +118,25 @@ const mandateDto = (over: Partial<ProviderMandateCreateDto> = {}): ProviderManda
   ...over,
 });
 
-function expectDeniedBeforeEffect(db: ProviderOperationFakePrisma, fixture: FixtureProvider): void {
+function expectDeniedBeforeEffect(
+  db: ProviderOperationFakePrisma,
+  fixture: FixtureProvider,
+): void {
   expect(fixture.calls).toHaveLength(0);
   expect(db.operation_intents.rows).toHaveLength(0);
   expect(db.operation_effects.rows).toHaveLength(0);
   expect(db.mandates.rows).toHaveLength(0);
-  expect(db.audit_logs.rows.map((r) => r.action)).toEqual(['operation.admission.denied']);
+  expect(db.audit_logs.rows.map((r) => r.action)).toEqual([
+    'operation.admission.denied',
+  ]);
   expect(db.audit_logs.rows[0]).toMatchObject({
     changes: { operation: 'MANDATE', decision_id: null },
   });
 }
 
-const pureRequest = (over: Partial<ProviderOperationRequest> = {}): ProviderOperationRequest => ({
+const pureRequest = (
+  over: Partial<ProviderOperationRequest> = {},
+): ProviderOperationRequest => ({
   key: { family: 'MONEY', operation: 'MANDATE' },
   tenantId: T,
   organizationId: S,
@@ -125,7 +148,10 @@ const pureRequest = (over: Partial<ProviderOperationRequest> = {}): ProviderOper
   ...over,
 });
 
-const facts = (operation: MoneyOperation, over: Partial<ProviderOperationDecisionFacts> = {}) => ({
+const facts = (
+  operation: MoneyOperation,
+  over: Partial<ProviderOperationDecisionFacts> = {},
+) => ({
   id: `dec-${operation}`,
   tenantId: T,
   organizationId: S,
@@ -142,12 +168,20 @@ const facts = (operation: MoneyOperation, over: Partial<ProviderOperationDecisio
   ...over,
 });
 
-describe('FR-001 a recurring mandate is admitted only by its own exact decision', () => {
+describe('FR-001 (BP-BLUEPRINT-0450-MANDATE-001) a recurring mandate is admitted only by its own exact decision', () => {
   it('its own exact MANDATE decision admits it, and the intent is bound to that decision', async () => {
     const own = decisionRow('MANDATE');
-    const { db, fixture, controller } = setup([decisionRow('COLLECTION'), decisionRow('REFUND'), own]);
+    const { db, fixture, controller } = setup([
+      decisionRow('COLLECTION'),
+      decisionRow('REFUND'),
+      own,
+    ]);
     const view = await controller.createMandate(req(), mandateDto());
-    expect(view).toMatchObject({ operation: 'MANDATE', state: 'SUCCEEDED', currency: 'KES' });
+    expect(view).toMatchObject({
+      operation: 'MANDATE',
+      state: 'SUCCEEDED',
+      currency: 'KES',
+    });
     expect(db.operation_intents.rows).toHaveLength(1);
     expect(db.operation_intents.rows[0]).toMatchObject({
       tenant_id: T,
@@ -163,39 +197,65 @@ describe('FR-001 a recurring mandate is admitted only by its own exact decision'
     ['a COLLECTION decision', ['COLLECTION']],
     ['a REFUND decision', ['REFUND']],
     ['COLLECTION and REFUND decisions', ['COLLECTION', 'REFUND']],
-    ['every sibling decision', ['COLLECTION', 'REFUND', 'PAYOUT', 'PROMPT', 'TOKENIZE']],
+    [
+      'every sibling decision',
+      ['COLLECTION', 'REFUND', 'PAYOUT', 'PROMPT', 'TOKENIZE'],
+    ],
   ])(
     '%s for the same provider and account does not admit it; nothing is written or sent',
     async (_label, siblings) => {
-      const { db, fixture, controller } = setup(siblings.map((op) => decisionRow(op)));
-      await expect(controller.createMandate(req(), mandateDto())).rejects.toMatchObject({
+      const { db, fixture, controller } = setup(
+        siblings.map((op) => decisionRow(op)),
+      );
+      await expect(
+        controller.createMandate(req(), mandateDto()),
+      ).rejects.toMatchObject({
         code: 'PROVIDER.OPERATION.NOT_ADMITTED',
         status: 403,
       });
       expectDeniedBeforeEffect(db, fixture);
-      expect(db.audit_logs.rows[0]).toMatchObject({ status: 'operation_not_admitted' });
+      expect(db.audit_logs.rows[0]).toMatchObject({
+        status: 'operation_not_admitted',
+      });
     },
   );
 
   it.each<[string, Partial<ProviderMandateCreateDto>, string, number]>([
     ['provider', { provider: 'other-psp' }, 'PROVIDER.ACCOUNT.MISMATCH', 403],
     ['account', { account_ref: 'acct-9' }, 'PROVIDER.ACCOUNT.MISMATCH', 403],
-    ['environment', { environment: 'LIVE' }, 'PROVIDER.OPERATION.NOT_ADMITTED', 403],
+    [
+      'environment',
+      { environment: 'LIVE' },
+      'PROVIDER.OPERATION.NOT_ADMITTED',
+      403,
+    ],
     ['country', { country: 'TZ' }, 'PROVIDER.OPERATION.NOT_ADMITTED', 403],
     ['currency', { currency: 'TZS' }, 'PROVIDER.OPERATION.NOT_ADMITTED', 403],
-    ['school', { organization_id: OTHER_S }, 'PROVIDER.OPERATION.NOT_ADMITTED', 403],
-  ])('a different %s than the decision denies before effect', async (_label, change, code, status) => {
-    const { db, fixture, controller } = setup([decisionRow('MANDATE')]);
-    await expect(controller.createMandate(req(), mandateDto(change))).rejects.toMatchObject({
-      code,
-      status,
-    });
-    expectDeniedBeforeEffect(db, fixture);
-  });
+    [
+      'school',
+      { organization_id: OTHER_S },
+      'PROVIDER.OPERATION.NOT_ADMITTED',
+      403,
+    ],
+  ])(
+    'a different %s than the decision denies before effect',
+    async (_label, change, code, status) => {
+      const { db, fixture, controller } = setup([decisionRow('MANDATE')]);
+      await expect(
+        controller.createMandate(req(), mandateDto(change)),
+      ).rejects.toMatchObject({
+        code,
+        status,
+      });
+      expectDeniedBeforeEffect(db, fixture);
+    },
+  );
 
   it('another tenant cannot use this tenant decision', async () => {
     const { db, fixture, controller } = setup([decisionRow('MANDATE')]);
-    await expect(controller.createMandate(req(OTHER_T), mandateDto())).rejects.toMatchObject({
+    await expect(
+      controller.createMandate(req(OTHER_T), mandateDto()),
+    ).rejects.toMatchObject({
       code: 'PROVIDER.OPERATION.NOT_ADMITTED',
       status: 403,
     });
@@ -205,16 +265,24 @@ describe('FR-001 a recurring mandate is admitted only by its own exact decision'
 
   it.each<[string, Record<string, unknown>]>([
     ['after its validity window', { valid_to: new Date(NOW.getTime() - HOUR) }],
-    ['before its validity window', { valid_from: new Date(NOW.getTime() + HOUR) }],
+    [
+      'before its validity window',
+      { valid_from: new Date(NOW.getTime() + HOUR) },
+    ],
     ['once revoked', { revoked_at: new Date(NOW.getTime() - HOUR) }],
-  ])('its own decision %s denies with AUTHORITY_STALE before effect', async (_label, over) => {
-    const { db, fixture, controller } = setup([decisionRow('MANDATE', over)]);
-    await expect(controller.createMandate(req(), mandateDto())).rejects.toMatchObject({
-      code: 'PROVIDER.AUTHORITY.STALE',
-      status: 409,
-    });
-    expectDeniedBeforeEffect(db, fixture);
-  });
+  ])(
+    'its own decision %s denies with AUTHORITY_STALE before effect',
+    async (_label, over) => {
+      const { db, fixture, controller } = setup([decisionRow('MANDATE', over)]);
+      await expect(
+        controller.createMandate(req(), mandateDto()),
+      ).rejects.toMatchObject({
+        code: 'PROVIDER.AUTHORITY.STALE',
+        status: 409,
+      });
+      expectDeniedBeforeEffect(db, fixture);
+    },
+  );
 
   it('a stale mandate decision is not rescued by a current collection decision', async () => {
     const { db, fixture, controller } = setup([
@@ -222,7 +290,9 @@ describe('FR-001 a recurring mandate is admitted only by its own exact decision'
       decisionRow('COLLECTION'),
       decisionRow('REFUND'),
     ]);
-    await expect(controller.createMandate(req(), mandateDto())).rejects.toMatchObject({
+    await expect(
+      controller.createMandate(req(), mandateDto()),
+    ).rejects.toMatchObject({
       code: 'PROVIDER.AUTHORITY.STALE',
     });
     expectDeniedBeforeEffect(db, fixture);
@@ -231,17 +301,27 @@ describe('FR-001 a recurring mandate is admitted only by its own exact decision'
   describe('pure verdict (admitProviderOperation)', () => {
     it('collection and refund facts with identical fields never admit MANDATE', () => {
       expect(
-        admitProviderOperation(pureRequest(), [facts('COLLECTION'), facts('REFUND')], NOW),
+        admitProviderOperation(
+          pureRequest(),
+          [facts('COLLECTION'), facts('REFUND')],
+          NOW,
+        ),
       ).toEqual({ outcome: 'deny', reason: 'operation_not_admitted' });
     });
 
     it('the validity window is start-inclusive and end-exclusive', () => {
-      const d = facts('MANDATE', { validFrom: NOW, validTo: new Date(NOW.getTime() + HOUR) });
+      const d = facts('MANDATE', {
+        validFrom: NOW,
+        validTo: new Date(NOW.getTime() + HOUR),
+      });
       expect(admitProviderOperation(pureRequest(), [d], NOW)).toEqual({
         outcome: 'allow',
         decisionId: 'dec-MANDATE',
       });
-      const ended = facts('MANDATE', { validFrom: new Date(NOW.getTime() - HOUR), validTo: NOW });
+      const ended = facts('MANDATE', {
+        validFrom: new Date(NOW.getTime() - HOUR),
+        validTo: NOW,
+      });
       expect(admitProviderOperation(pureRequest(), [ended], NOW)).toEqual({
         outcome: 'deny',
         reason: 'authority_stale',
@@ -250,11 +330,19 @@ describe('FR-001 a recurring mandate is admitted only by its own exact decision'
 
     it('a revocation scheduled in the future does not yet deny', () => {
       const d = facts('MANDATE', { revokedAt: new Date(NOW.getTime() + HOUR) });
-      expect(admitProviderOperation(pureRequest(), [d], NOW)).toMatchObject({ outcome: 'allow' });
+      expect(admitProviderOperation(pureRequest(), [d], NOW)).toMatchObject({
+        outcome: 'allow',
+      });
     });
 
     it('a mandate request without a currency is never admitted', () => {
-      expect(admitProviderOperation(pureRequest({ currency: null }), [facts('MANDATE')], NOW)).toEqual({
+      expect(
+        admitProviderOperation(
+          pureRequest({ currency: null }),
+          [facts('MANDATE')],
+          NOW,
+        ),
+      ).toEqual({
         outcome: 'deny',
         reason: 'currency_mismatch',
       });

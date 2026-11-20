@@ -16,7 +16,7 @@ import { LocalePolicyRightsIntakeService } from './locale-policy-rights-intake.s
  * identity, no existence signal; an old consent box grants no authority.
  */
 describe('US-24.3 identity-opaque rights case', () => {
-  it('impostor and unrelated guardian get identical receipts and reconcile into one case', async () => {
+  it('[BP-RIGHTS-INTAKE-001 US-24.3] impostor and unrelated guardian get identical receipts and reconcile into one case', async () => {
     const db = mockPrisma();
     db.organizations.findFirst.mockResolvedValue({ id: SCHOOL });
     db.students.findFirst.mockResolvedValue({ id: 'student-1' });
@@ -50,7 +50,7 @@ describe('US-24.3 identity-opaque rights case', () => {
     }
   });
 
-  it('no requester is verified while feature 21 authority is absent (consent boxes are never read)', async () => {
+  it('[BP-RIGHTS-INTAKE-001 US-24.3] no requester is verified while feature 21 authority is absent (consent boxes are never read)', async () => {
     const authority = new LocalePolicyRightsAuthorityService();
     await expect(
       authority.verify({

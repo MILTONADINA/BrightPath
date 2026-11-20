@@ -23,7 +23,10 @@ import { PrismaService } from '../prisma/prisma.service';
 import { AuthorityGenerationGuard } from './authority-generation.guard';
 import { AuthorityGenerationService } from './authority-generation.service';
 import { bumpTenantAuthority } from './authority-generation-bump.helper';
-import { LifecycleBoundary, LifecycleBoundaryGuard } from './lifecycle-boundary.guard';
+import {
+  LifecycleBoundary,
+  LifecycleBoundaryGuard,
+} from './lifecycle-boundary.guard';
 import {
   initiatedEffectMayContinue,
   markInitiatedEffectIndeterminate,
@@ -35,7 +38,12 @@ import {
   RETAINED_PATH_POLICY,
   type RetainedPath,
 } from './revocation-effect.helper';
-import { ADMIN_A, makeTwoTenantDb, PRINCIPAL_A1, TENANT_A } from './testing/two-tenant.fixture';
+import {
+  ADMIN_A,
+  makeTwoTenantDb,
+  PRINCIPAL_A1,
+  TENANT_A,
+} from './testing/two-tenant.fixture';
 
 @Controller('s')
 class SuspendProbeController {
@@ -84,11 +92,22 @@ function suspendedDb(mapped: string[] = ['MESSAGE_SEND']) {
   Object.assign(db.prisma, {
     profiles: { findUnique: jest.fn(async () => null) },
     tenant_restrictions: { findMany: jest.fn(async () => []) },
-    entitlement_suspensions: { findMany: jest.fn(async () => [suspensionRow(mapped)]) },
+    entitlement_suspensions: {
+      findMany: jest.fn(async () => [suspensionRow(mapped)]),
+    },
     tenant_cancellations: { findFirst: jest.fn(async () => null) },
     lifecycle_indeterminate_effects: {
-      findFirst: jest.fn(async ({ where }) => effects.find((e) => e.tenant_id === where.tenant_id && e.effect_ref === where.effect_ref) ?? null),
-      findFirstOrThrow: jest.fn(async ({ where }) => effects.find((e) => e.effect_ref === where.effect_ref)),
+      findFirst: jest.fn(
+        async ({ where }) =>
+          effects.find(
+            (e) =>
+              e.tenant_id === where.tenant_id &&
+              e.effect_ref === where.effect_ref,
+          ) ?? null,
+      ),
+      findFirstOrThrow: jest.fn(async ({ where }) =>
+        effects.find((e) => e.effect_ref === where.effect_ref),
+      ),
       create: jest.fn(async ({ data }) => {
         const row = { id: `eff-${effects.length + 1}`, ...data };
         effects.push(row);
@@ -110,17 +129,33 @@ async function app(
     controllers: [SuspendProbeController],
     providers: [
       { provide: PrismaService, useValue: prisma },
-      { provide: CacheService, useValue: { isAvailable: () => false, del: jest.fn() } },
-      { provide: AuthorityGenerationService, useFactory: () => new AuthorityGenerationService(prisma as never) },
-      { provide: RETAINED_PATH_POLICY, useValue: ports.policy ?? new NoRetainedPathPolicy() },
-      { provide: RETAINED_PATH_GRANTS, useValue: ports.grants ?? new DenyAllRetainedPathGrants() },
+      {
+        provide: CacheService,
+        useValue: { isAvailable: () => false, del: jest.fn() },
+      },
+      {
+        provide: AuthorityGenerationService,
+        useFactory: () => new AuthorityGenerationService(prisma as never),
+      },
+      {
+        provide: RETAINED_PATH_POLICY,
+        useValue: ports.policy ?? new NoRetainedPathPolicy(),
+      },
+      {
+        provide: RETAINED_PATH_GRANTS,
+        useValue: ports.grants ?? new DenyAllRetainedPathGrants(),
+      },
       { provide: APP_GUARD, useClass: AuthorityGenerationGuard },
       { provide: APP_GUARD, useClass: LifecycleBoundaryGuard },
     ],
   }).compile();
   const nest: INestApplication = moduleRef.createNestApplication();
   nest.use((req: any, _res: unknown, next: () => void) => {
-    req.user = { sub: PRINCIPAL_A1, tenant_id: TENANT_A, tenant_lifecycle: lifecycle };
+    req.user = {
+      sub: PRINCIPAL_A1,
+      tenant_id: TENANT_A,
+      tenant_lifecycle: lifecycle,
+    };
     next();
   });
   await nest.init();
@@ -129,7 +164,13 @@ async function app(
 
 const policyFor = (paths: RetainedPath[]) => ({
   activePolicy: jest.fn(async (_t: string, path: RetainedPath) =>
-    paths.includes(path) ? { policy_ref: `pol-${path}`, purpose: path, retain_until: new Date(Date.now() + 86_400_000) } : null,
+    paths.includes(path)
+      ? {
+          policy_ref: `pol-${path}`,
+          purpose: path,
+          retain_until: new Date(Date.now() + 86_400_000),
+        }
+      : null,
   ),
 });
 const grantAll = () => ({ isGranted: jest.fn(async () => true) });
@@ -140,20 +181,24 @@ describe('FR-010 suspension during an initiated provider effect, on the wired bo
     while (apps.length) await apps.pop()!.close();
   });
 
-  it('stops only the mapped operation; unmapped and unmarked routes continue', async () => {
+  it('BP-SAAS-SUSPEND-001 FR-010: stops only the mapped operation; unmapped and unmarked routes continue', async () => {
     const db = suspendedDb(['MESSAGE_SEND']);
     const nest = await app(db.prisma, 'active');
     apps.push(nest);
     const server = nest.getHttpServer();
     const denied = await request(server).post('/s/send');
     expect(denied.status).toBe(403);
-    expect(JSON.stringify(denied.body)).toContain('ENTITLEMENT.OPERATION.SUSPENDED');
+    expect(JSON.stringify(denied.body)).toContain(
+      'ENTITLEMENT.OPERATION.SUSPENDED',
+    );
     await request(server).post('/s/attendance').expect(201);
     await request(server).get('/s/unmarked').expect(200);
-    expect(db.audits.filter((a) => a.action === 'LIFECYCLE_BOUNDARY_DENIED')).toHaveLength(1);
+    expect(
+      db.audits.filter((a) => a.action === 'LIFECYCLE_BOUNDARY_DENIED'),
+    ).toHaveLength(1);
   });
 
-  it('in flight: new effect denied, initiated effect held indeterminate, only least-privilege continuations run', async () => {
+  it('BP-SAAS-SUSPEND-001 FR-010: in flight: new effect denied, initiated effect held indeterminate, only least-privilege continuations run', async () => {
     const db = suspendedDb(['MESSAGE_SEND']);
     // The provider effect was initiated before the suspension took effect.
     const marker = await markInitiatedEffectIndeterminate(db.prisma, {
@@ -171,7 +216,12 @@ describe('FR-010 suspension during an initiated provider effect, on the wired bo
       effectClass: 'message_send',
     });
     expect(again.markerId).toBe(marker.markerId);
-    expect(db.effects).toEqual([expect.objectContaining({ state: 'indeterminate', effect_ref: 'provider-msg-42' })]);
+    expect(db.effects).toEqual([
+      expect.objectContaining({
+        state: 'indeterminate',
+        effect_ref: 'provider-msg-42',
+      }),
+    ]);
     expect(initiatedEffectMayContinue('reconciliation')).toBe(true);
     expect(initiatedEffectMayContinue('billing_dispute')).toBe(true);
     expect(initiatedEffectMayContinue('recovery')).toBe(false);
@@ -185,11 +235,13 @@ describe('FR-010 suspension during an initiated provider effect, on the wired bo
     await request(server).post('/s/send').expect(403);
     await request(server).post('/s/reconcile').expect(201);
     await request(server).post('/s/dispute').expect(201);
-    expect(db.audits.filter((a) => a.action === 'LIFECYCLE_RETAINED_PATH_USED')).toHaveLength(2);
+    expect(
+      db.audits.filter((a) => a.action === 'LIFECYCLE_RETAINED_PATH_USED'),
+    ).toHaveLength(2);
     expect(db.deletes).not.toHaveBeenCalled();
   });
 
-  it('continuations stay closed under the shipped deny-by-default policy', async () => {
+  it('BP-SAAS-SUSPEND-001 FR-010: continuations stay closed under the shipped deny-by-default policy', async () => {
     const db = suspendedDb(['MESSAGE_SEND']);
     const nest = await app(db.prisma, 'active');
     apps.push(nest);
@@ -197,7 +249,7 @@ describe('FR-010 suspension during an initiated provider effect, on the wired bo
     await request(nest.getHttpServer()).post('/s/dispute').expect(403);
   });
 
-  it('a whole-tenant suspension authenticates but stops every non-retained route', async () => {
+  it('BP-SAAS-SUSPEND-001 FR-010: a whole-tenant suspension authenticates but stops every non-retained route', async () => {
     const db = suspendedDb([]);
     const nest = await app(db.prisma, 'suspended');
     apps.push(nest);
@@ -207,14 +259,18 @@ describe('FR-010 suspension during an initiated provider effect, on the wired bo
     await request(nest.getHttpServer()).post('/s/attendance').expect(403);
   });
 
-  it('the suspension bump (tenant-wide) denies a warm instance at its next request', async () => {
+  it('BP-SAAS-SUSPEND-001 FR-010: the suspension bump (tenant-wide) denies a warm instance at its next request', async () => {
     const db = suspendedDb([]);
     const nest = await app(db.prisma, 'active');
     apps.push(nest);
     const server = nest.getHttpServer();
     await request(server).post('/s/attendance').expect(201);
     await db.prisma.$transaction((tx: any) =>
-      bumpTenantAuthority(tx, { tenantId: TENANT_A, reason: 'SUBSCRIPTION', actorUserId: ADMIN_A }),
+      bumpTenantAuthority(tx, {
+        tenantId: TENANT_A,
+        reason: 'SUBSCRIPTION',
+        actorUserId: ADMIN_A,
+      }),
     );
     const res = await request(server).post('/s/attendance');
     expect(res.status).toBe(403);

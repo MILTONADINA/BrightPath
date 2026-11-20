@@ -22,7 +22,10 @@ import type { PrismaService } from '../prisma/prisma.service';
 import type { EncryptionService } from '../common/encryption.service';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { ERROR_STATUS_MAP, ErrorCode } from '../common/errors/error-codes';
-import { FixtureProvider, approvingFixtureEntitlements } from '../common/fixtures/provider-operation-fixture-provider';
+import {
+  FixtureProvider,
+  approvingFixtureEntitlements,
+} from '../common/fixtures/provider-operation-fixture-provider';
 import {
   type ProviderOperationFakePrisma,
   createProviderOperationFakePrisma,
@@ -121,8 +124,16 @@ interface MatrixCase {
 const PAST = new Date(NOW.getTime() - 3_600_000);
 
 const MATRIX: readonly MatrixCase[] = [
-  { label: 'wrong provider', reason: 'provider_account_mismatch', request: { provider: 'other-psp' } },
-  { label: 'wrong account', reason: 'provider_account_mismatch', request: { accountRef: 'acct-9' } },
+  {
+    label: 'wrong provider',
+    reason: 'provider_account_mismatch',
+    request: { provider: 'other-psp' },
+  },
+  {
+    label: 'wrong account',
+    reason: 'provider_account_mismatch',
+    request: { accountRef: 'acct-9' },
+  },
   {
     label: 'other tenant',
     reason: 'scope_mismatch',
@@ -135,21 +146,37 @@ const MATRIX: readonly MatrixCase[] = [
     routeReason: 'operation_not_admitted',
     request: { organizationId: OTHER_S },
   },
-  { label: 'wrong environment', reason: 'environment_mismatch', request: { environment: 'LIVE' } },
-  { label: 'wrong country', reason: 'country_mismatch', request: { country: 'UG' } },
+  {
+    label: 'wrong environment',
+    reason: 'environment_mismatch',
+    request: { environment: 'LIVE' },
+  },
+  {
+    label: 'wrong country',
+    reason: 'country_mismatch',
+    request: { country: 'UG' },
+  },
   {
     label: 'wrong currency',
     reason: 'currency_mismatch',
     notFor: ['TOKENIZE'],
     request: { currency: 'UGX' },
   },
-  { label: 'expired authority', reason: 'authority_stale', decision: { valid_to: PAST } },
+  {
+    label: 'expired authority',
+    reason: 'authority_stale',
+    decision: { valid_to: PAST },
+  },
   {
     label: 'not-yet-valid authority',
     reason: 'authority_stale',
     decision: { valid_from: new Date(NOW.getTime() + 3_600_000) },
   },
-  { label: 'revoked authority', reason: 'authority_revoked', decision: { revoked_at: PAST } },
+  {
+    label: 'revoked authority',
+    reason: 'authority_revoked',
+    decision: { revoked_at: PAST },
+  },
   {
     label: 'unreadable validity bound (Invalid Date fails closed)',
     reason: 'authority_stale',
@@ -169,7 +196,10 @@ const MATRIX: readonly MatrixCase[] = [
 
 // ------------------------------------------------------------------ layer 1
 
-function factsOf(id: string, row: Record<string, unknown>): ProviderOperationDecisionFacts {
+function factsOf(
+  id: string,
+  row: Record<string, unknown>,
+): ProviderOperationDecisionFacts {
   return {
     id,
     tenantId: row.tenant_id as string,
@@ -187,7 +217,10 @@ function factsOf(id: string, row: Record<string, unknown>): ProviderOperationDec
   };
 }
 
-function pureRequest(op: SeparatedOperation, change: RequestChange = {}): ProviderOperationRequest {
+function pureRequest(
+  op: SeparatedOperation,
+  change: RequestChange = {},
+): ProviderOperationRequest {
   return {
     key: { family: 'MONEY', operation: op },
     tenantId: change.tenantId ?? T,
@@ -200,9 +233,15 @@ function pureRequest(op: SeparatedOperation, change: RequestChange = {}): Provid
   };
 }
 
-function pureDecisions(op: SeparatedOperation, c: MatrixCase): ProviderOperationDecisionFacts[] {
+function pureDecisions(
+  op: SeparatedOperation,
+  c: MatrixCase,
+): ProviderOperationDecisionFacts[] {
   return (c.enabled ?? [op]).map((enabled, i) =>
-    factsOf(`dec-${enabled}-${i}`, { ...BASE_DECISION(enabled), ...(c.decision ?? {}) }),
+    factsOf(`dec-${enabled}-${i}`, {
+      ...BASE_DECISION(enabled),
+      ...(c.decision ?? {}),
+    }),
   );
 }
 
@@ -233,8 +272,14 @@ function setup(op: SeparatedOperation, c: MatrixCase) {
       ...(c.decision ?? {}),
     });
   }
-  const fixture = new FixtureProvider({ MANDATE: 'SUCCEEDED', PROMPT: 'ACCEPTED', TOKENIZE: 'SUCCEEDED' });
-  const encryption = { encrypt: (v: string) => `ciphertext:${v.length}` } as unknown as EncryptionService;
+  const fixture = new FixtureProvider({
+    MANDATE: 'SUCCEEDED',
+    PROMPT: 'ACCEPTED',
+    TOKENIZE: 'SUCCEEDED',
+  });
+  const encryption = {
+    encrypt: (v: string) => `ciphertext:${v.length}`,
+  } as unknown as EncryptionService;
   const service = new ProviderMoneyMessagesIdentityService(
     db as unknown as PrismaService,
     encryption,
@@ -242,7 +287,11 @@ function setup(op: SeparatedOperation, c: MatrixCase) {
     GRANTS,
     approvingFixtureEntitlements(),
   );
-  return { db, fixture, controller: new ProviderMoneyMessagesIdentityController(service) };
+  return {
+    db,
+    fixture,
+    controller: new ProviderMoneyMessagesIdentityController(service),
+  };
 }
 
 const requestOf = (tenantId: string): RoleScopedRequest =>
@@ -270,9 +319,17 @@ function callRoute(
   const money = { amount_minor: '125000', currency: change.currency ?? 'KES' };
   switch (op) {
     case 'MANDATE':
-      return controller.createMandate(req, { ...base, ...money, payer_id: PAYER });
+      return controller.createMandate(req, {
+        ...base,
+        ...money,
+        payer_id: PAYER,
+      });
     case 'PAYOUT':
-      return controller.createPayout(req, { ...base, ...money, recipient_ref: 'rcpt-1' });
+      return controller.createPayout(req, {
+        ...base,
+        ...money,
+        recipient_ref: 'rcpt-1',
+      });
     case 'PROMPT':
       return controller.createPrompt(req, {
         ...base,
@@ -285,7 +342,10 @@ function callRoute(
   }
 }
 
-function expectNothingWritten(db: ProviderOperationFakePrisma, fixture: FixtureProvider): void {
+function expectNothingWritten(
+  db: ProviderOperationFakePrisma,
+  fixture: FixtureProvider,
+): void {
   expect(fixture.calls).toHaveLength(0);
   expect(db.operation_intents.rows).toHaveLength(0);
   expect(db.operation_effects.rows).toHaveLength(0);
@@ -295,15 +355,21 @@ function expectNothingWritten(db: ProviderOperationFakePrisma, fixture: FixtureP
   expect(db.payment_methods_tokens.rows).toHaveLength(0);
 }
 
-const rows: Array<[SeparatedOperation, string, MatrixCase]> = SEPARATED_OPERATIONS.flatMap((op) =>
-  MATRIX.filter((c) => !(c.notFor ?? []).includes(op)).map(
-    (c) => [op, c.label, c] as [SeparatedOperation, string, MatrixCase],
-  ),
-);
+const rows: Array<[SeparatedOperation, string, MatrixCase]> =
+  SEPARATED_OPERATIONS.flatMap((op) =>
+    MATRIX.filter((c) => !(c.notFor ?? []).includes(op)).map(
+      (c) => [op, c.label, c] as [SeparatedOperation, string, MatrixCase],
+    ),
+  );
 
-describe('FR-009 negative matrix: every separated operation denies before effect', () => {
+describe('FR-009 (BP-BLUEPRINT-0450-MANDATE-001, BP-BLUEPRINT-0450-PAYOUT-001) negative matrix: every separated operation denies before effect', () => {
   it('covers all four operations and every required dimension', () => {
-    expect([...SEPARATED_OPERATIONS].sort()).toEqual(['MANDATE', 'PAYOUT', 'PROMPT', 'TOKENIZE']);
+    expect([...SEPARATED_OPERATIONS].sort()).toEqual([
+      'MANDATE',
+      'PAYOUT',
+      'PROMPT',
+      'TOKENIZE',
+    ]);
     const labels = MATRIX.map((c) => c.label);
     for (const required of [
       'wrong provider',
@@ -320,15 +386,15 @@ describe('FR-009 negative matrix: every separated operation denies before effect
       expect(labels).toContain(required);
     }
     // wrong currency applies to the three amount-bearing operations only.
-    expect(rows.filter(([, label]) => label === 'wrong currency').map(([op]) => op)).toEqual([
-      'MANDATE',
-      'PAYOUT',
-      'PROMPT',
-    ]);
+    expect(
+      rows.filter(([, label]) => label === 'wrong currency').map(([op]) => op),
+    ).toEqual(['MANDATE', 'PAYOUT', 'PROMPT']);
   });
 
   it('every denial reason maps to a registered code whose registered status matches', () => {
-    for (const [reason, { status, label }] of Object.entries(OPERATION_DENIALS)) {
+    for (const [reason, { status, label }] of Object.entries(
+      OPERATION_DENIALS,
+    )) {
       const code = REGISTERED_CODE[label];
       expect([reason, typeof code]).toEqual([reason, 'string']);
       expect([reason, ERROR_STATUS_MAP[code]]).toEqual([reason, status]);
@@ -337,8 +403,13 @@ describe('FR-009 negative matrix: every separated operation denies before effect
 
   describe.each([...SEPARATED_OPERATIONS])('%s positive control', (op) => {
     it('the unchanged baseline request is admitted (the matrix is not vacuous)', async () => {
-      const c: MatrixCase = { label: 'baseline', reason: 'operation_not_admitted' };
-      expect(admitProviderOperation(pureRequest(op), pureDecisions(op, c), NOW)).toMatchObject({
+      const c: MatrixCase = {
+        label: 'baseline',
+        reason: 'operation_not_admitted',
+      };
+      expect(
+        admitProviderOperation(pureRequest(op), pureDecisions(op, c), NOW),
+      ).toMatchObject({
         outcome: 'allow',
       });
       const { db, fixture, controller } = setup(op, c);
@@ -350,10 +421,17 @@ describe('FR-009 negative matrix: every separated operation denies before effect
     });
   });
 
-  it.each(rows)('%s / %s: the pure verdict denies with the exact reason', (op, _label, c) => {
-    const verdict = admitProviderOperation(pureRequest(op, c.request), pureDecisions(op, c), NOW);
-    expect(verdict).toEqual({ outcome: 'deny', reason: c.reason });
-  });
+  it.each(rows)(
+    '%s / %s: the pure verdict denies with the exact reason',
+    (op, _label, c) => {
+      const verdict = admitProviderOperation(
+        pureRequest(op, c.request),
+        pureDecisions(op, c),
+        NOW,
+      );
+      expect(verdict).toEqual({ outcome: 'deny', reason: c.reason });
+    },
+  );
 
   it.each(rows)(
     '%s / %s: the route denies before effect with the registered code and status, zero provider calls',
@@ -373,7 +451,9 @@ describe('FR-009 negative matrix: every separated operation denies before effect
       expect((thrown as HttpException).getStatus()).toBe(status);
 
       expectNothingWritten(db, fixture);
-      const denials = db.audit_logs.rows.filter((r) => r.action === 'operation.admission.denied');
+      const denials = db.audit_logs.rows.filter(
+        (r) => r.action === 'operation.admission.denied',
+      );
       expect(denials).toHaveLength(1);
       expect(denials[0]).toMatchObject({
         tenant_id: c.request?.tenantId ?? T,
@@ -386,9 +466,16 @@ describe('FR-009 negative matrix: every separated operation denies before effect
 
   it('an Invalid Date clock never admits (fail closed, not open)', () => {
     for (const op of SEPARATED_OPERATIONS) {
-      const c: MatrixCase = { label: 'invalid clock', reason: 'authority_stale' };
+      const c: MatrixCase = {
+        label: 'invalid clock',
+        reason: 'authority_stale',
+      };
       expect(
-        admitProviderOperation(pureRequest(op), pureDecisions(op, c), new Date(Number.NaN)),
+        admitProviderOperation(
+          pureRequest(op),
+          pureDecisions(op, c),
+          new Date(Number.NaN),
+        ),
       ).toEqual({ outcome: 'deny', reason: 'authority_stale' });
     }
   });
@@ -400,7 +487,9 @@ describe('FR-009 negative matrix: every separated operation denies before effect
         reason: 'authority_revoked',
         decision: { revoked_at: new Date('not-a-date') },
       };
-      expect(admitProviderOperation(pureRequest(op), pureDecisions(op, c), NOW)).toEqual({
+      expect(
+        admitProviderOperation(pureRequest(op), pureDecisions(op, c), NOW),
+      ).toEqual({
         outcome: 'deny',
         reason: 'authority_revoked',
       });

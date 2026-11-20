@@ -40,7 +40,7 @@ async function refusal(
 }
 
 describe('FR-012 versioned school level structure', () => {
-  it('creates version 1 under the server-derived institution type', async () => {
+  it('[BP-ACADEMIC-LEVEL-001 FR-012] creates version 1 under the server-derived institution type', async () => {
     const db = mockPrisma();
     withSchoolAndVariant(db);
     db.academic_level_structures.create.mockResolvedValue(structureRow());
@@ -62,7 +62,7 @@ describe('FR-012 versioned school level structure', () => {
     expect(data.academic_levels.create).toHaveLength(2);
   });
 
-  it('refuses a second structure: changes go through supersede', async () => {
+  it('[BP-ACADEMIC-LEVEL-001 FR-012] refuses a second structure: changes go through supersede', async () => {
     const db = mockPrisma();
     withSchoolAndVariant(db);
     db.academic_level_structures.count.mockResolvedValue(1);
@@ -74,7 +74,7 @@ describe('FR-012 versioned school level structure', () => {
     ).toBe('STRUCTURE_EXISTS');
   });
 
-  it('refuses an institution-type mismatch with 422', async () => {
+  it('[BP-ACADEMIC-LEVEL-001 FR-012] refuses an institution-type mismatch with 422', async () => {
     const db = mockPrisma();
     withSchoolAndVariant(db, 'tvet', ['secondary_school']);
     const service = new LocalePolicyLevelStructureService(
@@ -85,7 +85,7 @@ describe('FR-012 versioned school level structure', () => {
     expect(error.getStatus()).toBe(HttpStatus.UNPROCESSABLE_ENTITY);
   });
 
-  it('supersedes by closing the current version and inserting N+1 that points back', async () => {
+  it('[BP-ACADEMIC-LEVEL-001 FR-012] supersedes by closing the current version and inserting N+1 that points back', async () => {
     const db = mockPrisma();
     withSchoolAndVariant(db);
     db.academic_level_structures.findFirst.mockResolvedValue(structureRow());
@@ -125,7 +125,7 @@ describe('FR-012 versioned school level structure', () => {
     expect(db.academic_levels.update).not.toHaveBeenCalled();
   });
 
-  it('refuses a stale base version and an effective date not after the current one', async () => {
+  it('[BP-ACADEMIC-LEVEL-001 FR-012] refuses a stale base version and an effective date not after the current one', async () => {
     const db = mockPrisma();
     withSchoolAndVariant(db);
     db.academic_level_structures.findFirst.mockResolvedValue(
@@ -163,7 +163,7 @@ describe('FR-012 versioned school level structure', () => {
     });
   });
 
-  it('refuses reuse of another school structure as not-found', async () => {
+  it('[BP-ACADEMIC-LEVEL-001 FR-012] refuses reuse of another school structure as not-found', async () => {
     const db = mockPrisma();
     withSchoolAndVariant(db);
     const service = new LocalePolicyLevelStructureService(
@@ -174,7 +174,7 @@ describe('FR-012 versioned school level structure', () => {
     ).rejects.toBeInstanceOf(NotFoundException);
   });
 
-  it('validates the level list and resolves the version in force on a date', () => {
+  it('[BP-ACADEMIC-LEVEL-001 FR-012] validates the level list and resolves the version in force on a date', () => {
     expect(
       validateLevels([
         { code: 'A', name: 'a', ordinal: 1 },

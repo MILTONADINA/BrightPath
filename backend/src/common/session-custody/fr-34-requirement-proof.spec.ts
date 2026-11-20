@@ -388,7 +388,7 @@ describe('BP-LEGACY-CREDENTIAL-RETIREMENT-001 legacy credential retirement', () 
     ).toEqual(['rehearsal_not_green', 'quarantine_not_applied']);
   });
 
-  it('BP-LEGACY-CREDENTIAL-RETIREMENT-001 FR-009 (backend src, schema.prisma and openapi.json always; packages/ generated TS and Dart only when the directory is reachable): no non-test backend source, Prisma model or OpenAPI contract names the retired fields', () => {
+  it('BP-LEGACY-CREDENTIAL-RETIREMENT-001 FR-009 (backend src, schema.prisma and openapi.json; generated packages/ clients are not in the backend mount and are not covered here): no non-test backend source, Prisma model or OpenAPI contract names the retired fields', () => {
     const { readdirSync, statSync } =
       jest.requireActual<typeof import('node:fs')>('node:fs');
     const files: { path: string; content: string }[] = [];

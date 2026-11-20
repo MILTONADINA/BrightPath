@@ -189,7 +189,7 @@ describe('FR-017 the four operation mappings stay independent after a withdrawal
   });
 });
 
-describe('BP-TIMETABLE-WITHDRAW-001 rows FR-016 FR-017 and US-89.7', () => {
+describe('BP-TIMETABLE-WITHDRAW-001 group (credit only per test title; FR-017 NOT_PROVEN here)', () => {
   const withdrawInput = {
     intent_id: INTENT,
     base_version: 1,

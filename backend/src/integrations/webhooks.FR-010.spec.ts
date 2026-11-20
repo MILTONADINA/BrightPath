@@ -15,13 +15,23 @@ describe('FR-010 tenant and provider secret spaces and code paths are disjoint',
   // The edge-function sources live in supabase/functions, outside this mount;
   // scripts/cross-repo-contracts/inbound-provider-callback-edge.test.mjs reads
   // each of them (INV-VERIFY-010) and pins this same name list.
-  it('the edge-function callback inventory is the one the repository-level proof reads', () => {
-    const edge = INBOUND_PROVIDER_CALLBACK_ENDPOINTS.filter((e) => e.kind === 'edge-function').map((e) => e.name);
-    expect(edge).toEqual(['mpesa-webhook', 'mtn-webhook', 'airtel-webhook', 'stripe-webhook', 'whatsapp-webhook']);
+  it('FR-010 BP-BLUEPRINT-0461-001: the edge-function callback inventory is the one the repository-level proof reads', () => {
+    const edge = INBOUND_PROVIDER_CALLBACK_ENDPOINTS.filter(
+      (e) => e.kind === 'edge-function',
+    ).map((e) => e.name);
+    expect(edge).toEqual([
+      'mpesa-webhook',
+      'mtn-webhook',
+      'airtel-webhook',
+      'stripe-webhook',
+      'whatsapp-webhook',
+    ]);
   });
 
-  it('the outbound signer never reads a provider secret variable', () => {
-    const providerVars = INBOUND_PROVIDER_CALLBACK_ENDPOINTS.flatMap((e) => [...e.providerSecrets]);
+  it('FR-010 BP-BLUEPRINT-0461-001: the outbound signer never reads a provider secret variable', () => {
+    const providerVars = INBOUND_PROVIDER_CALLBACK_ENDPOINTS.flatMap((e) => [
+      ...e.providerSecrets,
+    ]);
     for (const rel of OUTBOUND_FILES) {
       const src = readFileSync(join(BACKEND, rel), 'utf8');
       expect(src).not.toMatch(/process\.env/);

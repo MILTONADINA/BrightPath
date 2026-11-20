@@ -113,7 +113,7 @@ void main() {
     expect(isProfileUnavailableError(coded('ENTITY.NOT_FOUND', 404)), isFalse);
   });
 
-  test('BP-COUNTRY-PROFILE-EVIDENCE-001 FR-004: a refused intent stays visible '
+  test('BP-COUNTRY-PROFILE-EVIDENCE-001 FR-003 attention visibility: a refused intent stays visible '
       'in attention, never discarded or hidden', () async {
     final api = _DisabledApi();
     final queue = await makeQueue([makeOp(id: 'intent-9')]);

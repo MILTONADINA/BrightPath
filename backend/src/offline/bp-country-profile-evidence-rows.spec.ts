@@ -1,7 +1,6 @@
-// Feature 28 rows FR-001..FR-006 (BP-COUNTRY-PROFILE-EVIDENCE-001). Synthetic
+// Feature 28 rows FR-001..FR-006 (FR-004 is proven by the live-register comparison in
+// ../common/graph-offline-recovery-acceptance.spec.ts, not here) (BP-COUNTRY-PROFILE-EVIDENCE-001). Synthetic
 // Kenyan cohort fixture; only Prisma reads are faked, the policy is real.
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import {
   OFFLINE_RECOVERY_OPERATIONS,
   OFFLINE_RECOVERY_UNAVAILABLE,
@@ -186,38 +185,6 @@ describe('BP-COUNTRY-PROFILE-EVIDENCE-001 rows', () => {
         ctx,
       ).operations,
     ).toEqual([]);
-  });
-
-  it('BP-COUNTRY-PROFILE-EVIDENCE-001 FR-004: the unsupported-country requirement stays in the register with unmet evidence', () => {
-    const lines = readFileSync(
-      join(
-        __dirname,
-        '../common/fixtures/bp-country-profile-evidence-001.register.csv',
-      ),
-      'utf8',
-    )
-      .split(/\r?\n/)
-      .filter(Boolean);
-    const header = lines[0].split(',');
-    const row = lines
-      .slice(1)
-      .map((l) => l.split(','))
-      .find(
-        (c) =>
-          c[header.indexOf('requirement_id')] ===
-          'BP-COUNTRY-PROFILE-EVIDENCE-001',
-      );
-    expect(row).toBeDefined();
-    expect(row?.[header.indexOf('profile_id')]).toBe(
-      'FULL_SCOPE_PROPOSAL_UNAPPROVED',
-    );
-    const pending = header
-      .filter((h) => /^BP_GLOBAL_AC_0(0[1-9]|1[0-2])$/.test(h))
-      .map((h) => row?.[header.indexOf(h)]);
-    expect(pending).toHaveLength(12);
-    expect(pending.every((v) => v === 'PENDING')).toBe(true);
-    // Admission of one profile never removes the requirement: V1 admits nothing yet row stays.
-    expect(OFFLINE_RECOVERY_POLICY_INPUT.tuples).toHaveLength(0);
   });
 
   it('BP-COUNTRY-PROFILE-EVIDENCE-001 FR-005: the profile is derived from the tenant record, never from the client', async () => {

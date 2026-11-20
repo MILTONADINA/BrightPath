@@ -150,3 +150,35 @@ describe('FR-019 slot caps: 500 per entries request, 2,000 per version', () => {
     expect(assertSlotLimits(POLICY, 1999, entries(500, 'replace'))).toBe(500);
   });
 });
+
+describe('BP-TIMETABLE-PUBLISH-001 FR-019 throttling and slot bounds', () => {
+  it('BP-TIMETABLE-PUBLISH-001 FR-019: publish, withdraw and exception handlers carry the medium tier and a draft is bounded at 500 slots per request and 2,000 per version', () => {
+    for (const handler of [
+      TimetableVersionPublishController.prototype.publish,
+      TimetableVersionWithdrawController.prototype.withdraw,
+      TimetableVersionExceptionController.prototype.record,
+    ]) {
+      expect(Reflect.getMetadata('THROTTLER:LIMITmedium', handler)).toBe(
+        TIMETABLE_MUTATION_THROTTLE.medium.limit,
+      );
+      expect(Reflect.getMetadata('THROTTLER:TTLmedium', handler)).toBe(
+        TIMETABLE_MUTATION_THROTTLE.medium.ttl,
+      );
+    }
+    expect(TIMETABLE_MAX_SLOTS_PER_REQUEST).toBe(500);
+    expect(TIMETABLE_MAX_SLOTS_PER_VERSION).toBe(2000);
+    expect(failedProps(entries(500))).toEqual([]);
+    expect(failedProps(entries(501))).toContain('slots');
+    expect(failedProps(policyDto(2001, 500))).toContain(
+      'max_slots_per_version',
+    );
+    expect(failedProps(policyDto(2000, 501))).toContain(
+      'max_slots_per_request',
+    );
+    expect(
+      slotLimitCode(() =>
+        assertSlotLimits(POLICY, 1501, entries(500, 'append')),
+      )?.code,
+    ).toBe(ErrorCode.TIMETABLE_SLOT_LIMIT);
+  });
+});

@@ -1,3 +1,5 @@
+import 'package:brightpath/core/offline/native_offline_admission.dart';
+import '../../helpers/offline_admission_fixtures.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -82,6 +84,8 @@ Widget _buildForm({
         const SyncState(pendingCount: 0, failedCount: 0),
       ),
       if (queue != null) syncQueueProvider.overrideWithValue(queue),
+      if (queue != null)
+        offlineQueueGateProvider.overrideWithValue(admitAllOfflineGate()),
       authProvider.overrideWith(_FakeAuthNotifier.new),
     ],
     child: MaterialApp.router(routerConfig: router),

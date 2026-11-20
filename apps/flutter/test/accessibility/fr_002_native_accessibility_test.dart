@@ -54,7 +54,13 @@ void main() {
         find.bySemanticsLabel('Admission number: ADM-2026-0042'),
         findsOneWidget,
       );
-      expect(find.bySemanticsLabel('Refresh'), findsOneWidget);
+      // The icon-only control is named by its tooltip, which the platform
+      // announces as the control's accessible name.
+      expect(find.byTooltip('Refresh'), findsOneWidget);
+      expect(
+        tester.getSemantics(find.byTooltip('Refresh')),
+        containsSemantics(tooltip: 'Refresh', isButton: true),
+      );
       handle.dispose();
     });
 

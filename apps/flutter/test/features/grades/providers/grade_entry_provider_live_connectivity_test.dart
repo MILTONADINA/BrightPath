@@ -13,6 +13,8 @@
 // frozen capture it would have routed to the offline queue instead — so this
 // test FAILS without the fix.
 
+import 'package:brightpath/core/offline/native_offline_admission.dart';
+import '../../../helpers/offline_admission_fixtures.dart';
 import 'dart:async';
 
 import 'package:dio/dio.dart';
@@ -209,6 +211,7 @@ void main() {
         appDatabaseProvider.overrideWithValue(db),
         connectivityProvider.overrideWith((ref) => connectivity.stream),
         syncQueueProvider.overrideWithValue(queue),
+        offlineQueueGateProvider.overrideWithValue(admitAllOfflineGate()),
         authProvider.overrideWith(_FakeAuthNotifier.new),
       ],
     );
@@ -288,6 +291,7 @@ void main() {
         appDatabaseProvider.overrideWithValue(db),
         connectivityProvider.overrideWith((ref) => connectivity.stream),
         syncQueueProvider.overrideWithValue(queue),
+        offlineQueueGateProvider.overrideWithValue(admitAllOfflineGate()),
         authProvider.overrideWith(_FakeAuthNotifier.new),
       ],
     );

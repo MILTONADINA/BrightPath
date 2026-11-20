@@ -15,6 +15,8 @@
 //   - authProvider       → a fake AuthNotifier that returns a fixed AuthState
 //                          (so build() never calls Supabase.instance)
 
+import 'package:brightpath/core/offline/native_offline_admission.dart';
+import '../../../helpers/offline_admission_fixtures.dart';
 import 'package:dio/dio.dart';
 import 'package:brightpath_mobile_api/brightpath_mobile_api.dart';
 import 'package:flutter/widgets.dart';
@@ -142,6 +144,7 @@ Future<
       apiClientProvider.overrideWithValue(api),
       isOnlineProvider.overrideWithValue(isOnline),
       syncQueueProvider.overrideWithValue(queue),
+      offlineQueueGateProvider.overrideWithValue(admitAllOfflineGate()),
       authProvider.overrideWith(() => _FakeAuthNotifier(tenantId)),
     ],
   );

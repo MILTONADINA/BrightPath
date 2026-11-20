@@ -25,6 +25,8 @@
 //   - authProvider      → a fake AuthNotifier returning a fixed AuthState
 //                         (so build() never calls Supabase.instance)
 
+import 'package:brightpath/core/offline/native_offline_admission.dart';
+import '../../../helpers/offline_admission_fixtures.dart';
 import 'dart:async';
 
 import 'package:dio/dio.dart';
@@ -366,6 +368,7 @@ Future<
       classesDaoProvider.overrideWithValue(db.classesDao),
       isOnlineProvider.overrideWithValue(isOnline),
       syncQueueProvider.overrideWithValue(queue),
+      offlineQueueGateProvider.overrideWithValue(admitAllOfflineGate()),
       authProvider.overrideWith(() => _FakeAuthNotifier(tenantId)),
     ],
   );

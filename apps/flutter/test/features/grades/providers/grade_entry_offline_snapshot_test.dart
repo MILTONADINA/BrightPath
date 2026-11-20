@@ -1,3 +1,5 @@
+import 'package:brightpath/core/offline/native_offline_admission.dart';
+import '../../../helpers/offline_admission_fixtures.dart';
 import 'package:brightpath/core/api/api_client.dart';
 import 'package:brightpath/core/auth/auth_service.dart';
 import 'package:brightpath/core/database/app_database.dart';
@@ -169,6 +171,7 @@ ProviderContainer _container({
       gradesDaoProvider.overrideWithValue(database.gradesDao),
       isOnlineProvider.overrideWithValue(online),
       syncQueueProvider.overrideWithValue(queue),
+      offlineQueueGateProvider.overrideWithValue(admitAllOfflineGate()),
       authProvider.overrideWith(_SnapshotAuth.new),
     ],
   );

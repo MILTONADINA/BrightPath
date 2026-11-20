@@ -17,6 +17,8 @@
 // provider that would touch the network, secure storage, or Supabase is
 // overridden with in-memory fakes.
 
+import 'package:brightpath/core/offline/native_offline_admission.dart';
+import '../../helpers/offline_admission_fixtures.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -114,6 +116,7 @@ Future<
       apiClientProvider.overrideWithValue(api),
       isOnlineProvider.overrideWithValue(isOnline),
       syncQueueProvider.overrideWithValue(queue),
+      offlineQueueGateProvider.overrideWithValue(admitAllOfflineGate()),
       authProvider.overrideWith(() => _FakeAuthNotifier(tenantId)),
     ],
   );

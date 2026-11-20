@@ -1,3 +1,4 @@
+import 'package:brightpath/core/offline/native_offline_admission.dart';
 import 'package:brightpath/core/offline/native_offline_boundary.dart';
 import 'package:brightpath/core/offline/native_operation_catalogue.dart';
 import 'package:brightpath/offline/offline_envelope_contract.dart';
@@ -57,3 +58,9 @@ NativeOfflineBoundary admitOnly(String catalogueOperationId) =>
         ),
       ],
     );
+
+/// Test-only gate that admits every catalogue operation and binds records to
+/// one leaf school, for queue-mechanics tests. Production admits nothing.
+OfflineQueueGate admitAllOfflineGate([String organizationId = 'org-1']) =>
+    OfflineQueueGate(admitAllCatalogueBoundary,
+        organizationId: () => organizationId);

@@ -40,6 +40,7 @@ void main() {
   testWidgets('an invalid certificate shows the exact TLS state', (
     tester,
   ) async {
+    final semantics = tester.ensureSemantics();
     final result = classifyTransportError(
       DioException.badCertificate(requestOptions: RequestOptions(path: '/')),
     );
@@ -55,7 +56,7 @@ void main() {
     expect(find.text(_exactCopy), findsOneWidget);
     // Not colour-only: an icon with a spoken label accompanies the text.
     expect(
-      find.bySemanticsLabel(SecurityTrustCopy.secureConnectionIconLabel),
+      find.bySemanticsLabel(RegExp(RegExp.escape(SecurityTrustCopy.secureConnectionIconLabel))),
       findsOneWidget,
     );
     final retry = find.byKey(const Key('secure-connection-retry'));
@@ -68,6 +69,7 @@ void main() {
     await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
     await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
     await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+    semantics.dispose();
   });
 
   testWidgets('no network uses the same plain-language state', (tester) async {

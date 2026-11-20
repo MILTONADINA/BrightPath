@@ -299,6 +299,55 @@ describe('BPA-BOARDING US-06.6 departure (BP-BOARDING-DEPART-001)', () => {
     expect(db.departures).toHaveLength(1);
   });
 
+  it('FR-006 BP-BOARDING-DEPART-001: a departure is recorded only as its own transition with time and recipient evidence; a pending leave and a changed departure time on the same intent are refused', async () => {
+    const custody = await digestOf(guardian);
+    const pending = makeDb({ status: 'pending', custody, links: guardian });
+    const refused = await recordDeparture(
+      pending.prisma,
+      LEAVE,
+      TENANT,
+      actor,
+      input(),
+      SCOPE,
+    ).catch((e: unknown) => e);
+    expect((refused as ConflictException).getResponse()).toMatchObject({
+      code: 'TRANSITION_OUT_OF_ORDER',
+    });
+    expect(pending.departures).toHaveLength(0);
+    expect(pending.exeats[0].sign_out_time).toBeNull();
+
+    const db = makeDb({ status: 'approved', custody, links: guardian });
+    db.exeats[0].approved_at = APPROVED_AT;
+    const recorded = await recordDeparture(
+      db.prisma,
+      LEAVE,
+      TENANT,
+      actor,
+      input(),
+      SCOPE,
+    );
+    expect(recorded).toMatchObject({
+      departed_at: new Date(DEPARTED),
+      recipient_name: 'Mary Adina',
+      recipient_relationship: 'mother',
+      recorded_by: actor,
+    });
+
+    const conflicting = await recordDeparture(
+      db.prisma,
+      LEAVE,
+      TENANT,
+      actor,
+      input({ departed_at: '2026-03-25T09:30:00.000Z' }),
+      SCOPE,
+    ).catch((e: unknown) => e);
+    expect((conflicting as ConflictException).getResponse()).toMatchObject({
+      code: 'INTENT_CONFLICT',
+    });
+    expect(db.departures).toHaveLength(1);
+    expect(db.exeats[0].sign_out_time).toEqual(new Date(DEPARTED));
+  });
+
   it('FR-006 / BP-BOARDING-DEPART-AC-001: the same intent with a different recipient is an INTENT_CONFLICT', async () => {
     const custody = await digestOf(guardian);
     const db = makeDb({ status: 'approved', custody, links: guardian });

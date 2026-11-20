@@ -310,3 +310,26 @@ describe('US-19.9 provider refund ambiguity and receipt attribution', () => {
     });
   });
 });
+
+describe('BP-PAYMENT-REFUND-001 BP-PAYMENT-REVERSAL-001 BP-PAYMENT-DISPUTE-001 US-19.9 refund, reverse and dispute without rewriting settlement truth', () => {
+  it('BP-PAYMENT-REFUND-001 BP-PAYMENT-REVERSAL-001 BP-PAYMENT-DISPUTE-001 US-19.9 an approved refund and an open dispute together fill the one source exactly, so a further reversal, dispute or refund of one cent is refused and the payment and settlement stay unedited', async () => {
+    const { store, reversals, disputes, settlementBefore, paymentBefore } = await settledSource();
+    seedPendingRefund(store, '300.00');
+    await expect(approveRefund(store)).resolves.toMatchObject({ status: 'approved' });
+    await disputes.open(TENANT, scope, PREPARER, dispute(71, '100.00'));
+    expect(committed(store).toFixed(2)).toBe('500.00');
+    // Source: 500 captured = 100 allocated + 300 refund + 100 disputed.
+    await expect(reversals.request(TENANT, scope, PREPARER, reversal(72, '0.01'))).rejects.toBeDefined();
+    await expect(disputes.open(TENANT, scope, PREPARER, dispute(73, '0.01'))).rejects.toBeDefined();
+    const extra = '92929292-9292-4292-8292-929292929292';
+    seedPendingRefund(store, '0.01', extra);
+    await expect(approveRefund(store, extra)).rejects.toMatchObject({
+      response: { code: 'FINANCE.REFUND.APPROVAL_STALE' },
+    });
+    // The refused pending refund of 0.01 is the only thing beyond the source.
+    expect(committed(store).minus(dec('0.01')).toFixed(2)).toBe('500.00');
+    expect(store.tx.ledger_adjustments.rows.filter((r) => r.kind === 'reversal')).toHaveLength(0);
+    expect(store.tx.collection_settlements.rows[0]).toEqual(settlementBefore);
+    expect(store.payments[0]).toEqual(paymentBefore);
+  });
+});

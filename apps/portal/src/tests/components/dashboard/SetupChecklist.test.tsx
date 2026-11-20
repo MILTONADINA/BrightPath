@@ -235,6 +235,20 @@ describe('SetupChecklist completion state (from real data)', () => {
     expect(checkbox('Set up integrations')).not.toBeChecked();
   });
 
+  it('refreshes the integrations item when a settings screen invalidates its key', async () => {
+    // The M-Pesa save (useSaveMpesaSettings / MpesaIntegrationCard) invalidates
+    // ['mpesa-settings']; the checklist must share that key, because the
+    // production client never refetches on mount or focus.
+    setAll();
+    mpesaSettingsData = { is_configured: false };
+    const result = wrap(<SetupChecklist />);
+    await waitFor(() => expect(result.container.textContent).toContain('5 of 6 completed'));
+    mpesaSettingsData = { is_configured: true };
+    await act(async () => { await qc.invalidateQueries({ queryKey: ['mpesa-settings'] }); });
+    await waitFor(() => expect(result.container.textContent).toContain('6 of 6 completed'));
+    expect(checkbox('Set up integrations')).toBeChecked();
+  });
+
   it('does not offer manual completion — boxes are read-only, never user-toggled', async () => {
     setAll();
     const result = wrap(<SetupChecklist />);

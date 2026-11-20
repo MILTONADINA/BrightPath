@@ -97,7 +97,7 @@ describe('BP-BLUEPRINT-0127-001 FR-005 current-state reporting', () => {
     );
   });
 
-  it('BP-BLUEPRINT-0112-001 FR-002: persisted browser session and direct provider auth stay open release blockers until resolved', () => {
+  it('NOT_PROVEN BP-BLUEPRINT-0112-001 FR-002: persisted browser session and direct provider auth stay open release blockers until resolved (browser direct-auth removal undelivered; apps/portal is outside the backend mount)', () => {
     const blockers = WEB_CREDENTIALS_INVENTORY.filter(
       (i) => i.kind === 'NON_CONFORMANCE',
     ).map((i) => i.id);

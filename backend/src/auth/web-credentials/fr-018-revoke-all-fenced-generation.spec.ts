@@ -7,7 +7,6 @@ import {
   WebNativeSessionService,
   type WebNativeCaller,
 } from '../web-native-credentials.helper';
-import { sessionRevokeRef } from './session-facts.helper';
 
 const TENANT = '11111111-1111-4111-8111-111111111111';
 const OTHER_TENANT = '22222222-2222-4222-8222-222222222222';
@@ -31,8 +30,6 @@ function caller(over: Partial<WebNativeCaller> = {}): WebNativeCaller {
     ...over,
   };
 }
-const refOf = (principal: string, surface: 'PORTAL' | 'DEVICE', id: string) =>
-  sessionRevokeRef(KEY, principal, surface, id);
 
 // ---- in-memory Prisma double (service_role semantics: no RLS) ----
 type BffRow = {

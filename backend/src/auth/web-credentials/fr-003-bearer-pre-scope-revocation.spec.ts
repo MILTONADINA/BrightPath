@@ -1,6 +1,13 @@
+import { generateKeyPairSync } from 'node:crypto';
+import { sign, type SignOptions } from 'jsonwebtoken';
 import { UnauthorizedException } from '@nestjs/common';
 import type { PrismaService } from '../../prisma/prisma.service';
 import { ALL_SESSIONS_REVOKED_TOKEN } from '../session-tracking.helper';
+import {
+  supabaseTokenSettings,
+  verifySupabaseToken,
+} from '../supabase-token-verification.helper';
+import { SupabaseJwksCache } from '../supabase-jwks.helper';
 import {
   assertBearerSessionLiveBeforeScope,
   DISABLED_PROVIDER_SESSION_LIVENESS,
@@ -141,5 +148,83 @@ describe('BP-BLUEPRINT-0122-001 FR-003 native Bearer validation precedes busines
         role: 'authenticated',
       }),
     ).rejects.toBeInstanceOf(UnauthorizedException);
+  });
+});
+
+describe('BP-BLUEPRINT-0122-001 FR-003 invalid token claims are denied before business scope', () => {
+  const pair = generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
+  const url = 'https://unit.supabase.co';
+  const issuer = `${url}/auth/v1`;
+  const jwk = {
+    ...pair.publicKey.export({ format: 'jwk' }),
+    kid: 'key-1',
+    alg: 'ES256',
+    use: 'sig',
+  };
+  const claims = { sub: USER, role: 'authenticated', session_id: SESSION };
+  const mint = (over: SignOptions = {}, key = pair.privateKey) =>
+    sign(claims, key, {
+      audience: 'authenticated',
+      issuer,
+      expiresIn: 300,
+      algorithm: 'ES256',
+      keyid: 'key-1',
+      ...over,
+    });
+  const previous = { ...process.env };
+  let settings: ReturnType<typeof supabaseTokenSettings>;
+  beforeEach(() => {
+    process.env.SUPABASE_URL = url;
+    process.env.SUPABASE_JWT_SECRET = 'unit-secret';
+    jest
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(() =>
+        Promise.resolve(new Response(JSON.stringify({ keys: [jwk] }))),
+      );
+    settings = {
+      ...supabaseTokenSettings(),
+      jwks: new SupabaseJwksCache(issuer),
+    };
+  });
+  afterEach(() => {
+    process.env = { ...previous };
+    jest.restoreAllMocks();
+  });
+
+  async function resolveScopeAfterVerify(token: string) {
+    const { prisma, profiles } = prismaWith([]);
+    const tenants = { findUnique: jest.fn() };
+    (prisma as unknown as { tenants: unknown }).tenants = tenants;
+    const outcome = await verifySupabaseToken(token, settings).then(
+      async (verified) => {
+        await assertBearerSessionLiveBeforeScope(prisma, verified);
+        return 'passed';
+      },
+      (e: unknown) => e,
+    );
+    return { outcome, profiles, tenants };
+  }
+
+  const other = generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
+  const cases: Array<[string, () => string]> = [
+    ['wrong issuer', () => mint({ issuer: 'https://evil.example/auth/v1' })],
+    ['wrong audience', () => mint({ audience: 'someone-else' })],
+    ['bad signature', () => mint({}, other.privateKey)],
+    ['expired token', () => mint({ expiresIn: -60 })],
+  ];
+  it.each(cases)(
+    'BP-BLUEPRINT-0122-001 FR-003: %s is denied with no profile or tenant read',
+    async (_name, make) => {
+      const { outcome, profiles, tenants } =
+        await resolveScopeAfterVerify(make());
+      expect(outcome).toBeInstanceOf(UnauthorizedException);
+      expect(profiles.findUnique).not.toHaveBeenCalled();
+      expect(tenants.findUnique).not.toHaveBeenCalled();
+    },
+  );
+
+  it('BP-BLUEPRINT-0122-001 FR-003: a correctly signed token passes verification (control)', async () => {
+    const { outcome } = await resolveScopeAfterVerify(mint());
+    expect(outcome).toBe('passed');
   });
 });

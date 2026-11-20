@@ -1,5 +1,10 @@
 import { Prisma } from '@prisma/client';
 import {
+  BffSessionCrypto,
+  type BffCredentialBinding,
+} from '../bff-session-crypto.helper';
+import { BffSessionStore } from '../bff-session.store';
+import {
   BffRevocationError,
   revokeAllBffSessionsInTransaction,
   revokeBffSessionsForScope,
@@ -113,62 +118,100 @@ describe('FR-015 revocation is a durable backend transition, never a cache flag'
 });
 
 describe('BP-SESSION-REVOKE-001 FR-015 durable revocation', () => {
-  it('BP-SESSION-REVOKE-001 FR-015: revoke-all is a durable epoch transition observed by another instance despite an earlier positive result, and an unacknowledged epoch rolls back', async () => {
+  /** Shared in-memory durable store: the two instances differ only in objects. */
+  function sharedDb(
+    binding: BffCredentialBinding,
+    digest: string,
+    env: string,
+  ) {
+    const st = {
+      epoch: 1,
+      row: { state: 'ACTIVE', principal_epoch: 1 },
+    };
+    const $queryRaw = jest.fn(async (q: Prisma.Sql) => {
+      const text = q.sql;
+      if (text.includes('to_regprocedure')) return [{ installed: true }];
+      if (text.includes('bff_read_session')) {
+        // epoch + state fence emulated here (the SQL routine is not executable in jest)
+        if (
+          q.values[0] !== digest ||
+          st.row.state !== 'ACTIVE' ||
+          st.row.principal_epoch !== st.epoch
+        )
+          return [];
+        return [
+          {
+            id: binding.sessionId,
+            user_id: binding.userId,
+            scope: binding.scope,
+            tenant_id: binding.tenantId,
+            generation: binding.generation,
+            handle_hash: digest,
+            state: 'ACTIVE',
+            credential_envelope: env,
+            idle_expires_at: new Date(Date.now() + 60_000),
+            absolute_expires_at: new Date(Date.now() + 120_000),
+          },
+        ];
+      }
+      if (text.includes('bff_revoke_all')) {
+        st.epoch += 1;
+        st.row.state = 'REVOKED';
+        return [{ epoch: st.epoch }];
+      }
+      throw new Error(`unexpected sql ${text}`);
+    });
+    return { st, $queryRaw };
+  }
+
+  it('NOT_PROVEN BP-SESSION-REVOKE-001 FR-015: boundary only - a real BffSessionStore on instance B denies after instance A durable revoke-all; event poll, push registration and offline replay denial are not proven', async () => {
     const { UnauthorizedException } = await import('@nestjs/common');
     const { BffSessionAuthenticator } =
       await import('../bff-session-authenticator');
     const { revokeAllUserSessions } =
       await import('../session-tracking.helper');
-    const state = { revoked: false };
-    const binding = {
-      sessionId: 's1',
+    const { randomBytes } = await import('node:crypto');
+    const keys = [
+      { id: 'k1', handleKey: randomBytes(32), encryptionKey: randomBytes(32) },
+    ];
+    const binding: BffCredentialBinding = {
+      sessionId: '10000000-0000-4000-8000-000000000001',
       userId: USER,
-      tenantId: 't1',
       scope: 'tenant',
+      tenantId: TENANT,
       generation: 0,
     };
-    const store = {
-      load: jest.fn(async () => {
-        if (state.revoked)
-          throw new UnauthorizedException('BFF session is unavailable');
-        return {
-          binding,
-          credentials: { accessToken: 'a', refreshToken: 'r' },
-          idleExpiresAt: new Date(Date.now() + 60_000),
-          absoluteExpiresAt: new Date(Date.now() + 120_000),
-        };
-      }),
-    };
-    const strategy = {
-      validateProviderAccessToken: jest.fn(async () => ({
-        userId: USER,
-        tenant_id: 't1',
-      })),
-    };
-    const instanceB = new BffSessionAuthenticator(
-      store as never,
-      strategy as never,
+    const cryptoB = new BffSessionCrypto('k1', keys);
+    const { handle, digest } = cryptoB.createHandle();
+    const env = cryptoB.encrypt(
+      { accessToken: 'a', refreshToken: 'r' },
+      binding,
     );
-    await expect(instanceB.authenticate('handle')).resolves.toMatchObject({
+    const { st, $queryRaw } = sharedDb(binding, digest, env);
+    const instanceB = new BffSessionAuthenticator(
+      new BffSessionStore({ $queryRaw } as never, cryptoB),
+      {
+        validateProviderAccessToken: jest.fn(async () => ({
+          userId: USER,
+          tenant_id: TENANT,
+        })),
+      } as never,
+    );
+    await expect(instanceB.authenticate(handle)).resolves.toMatchObject({
       userId: USER,
     });
+    // Instance A revokes through the real durable path against the same db.
     const tx = {
       user_sessions: {
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
         create: jest.fn(),
       },
       $executeRaw: jest.fn().mockResolvedValue(1),
-      $queryRaw: jest
-        .fn()
-        .mockResolvedValueOnce([{ installed: true }])
-        .mockImplementationOnce(async () => {
-          state.revoked = true;
-          return [{ epoch: 2 }];
-        }),
+      $queryRaw,
     };
     await revokeAllUserSessions(tx as never, USER, { transactionClient: true });
-    expect(tx.user_sessions.updateMany).toHaveBeenCalled();
-    await expect(instanceB.authenticate('handle')).rejects.toBeInstanceOf(
+    expect(st.epoch).toBe(2);
+    await expect(instanceB.authenticate(handle)).rejects.toBeInstanceOf(
       UnauthorizedException,
     );
 

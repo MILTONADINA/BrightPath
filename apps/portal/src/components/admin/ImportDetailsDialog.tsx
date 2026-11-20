@@ -1,5 +1,6 @@
 import { useState } from "react";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import { downloadDayLabel } from "@/lib/utils/download";
 import CancelIcon from "@mui/icons-material/Cancel";
 import DescriptionIcon from "@mui/icons-material/Description";
 import ErrorIcon from "@mui/icons-material/Error";
@@ -73,7 +74,7 @@ export function ImportDetailsDialog({ importId, open, onOpenChange }: ImportDeta
         Row: error.row, Field: error.field || "N/A", Value: error.value || "N/A",
         Error: error.error, Reason: error.reason || "N/A",
       }));
-      const timestamp = new Date().toISOString().split("T")[0];
+      const timestamp = downloadDayLabel();
       await exportTemplateToExcel(csvData, `failed_rows_${importDetails.entity_type}_${timestamp}`, "Failed Rows");
       toast.success("Failed rows downloaded. Fix the errors and re-upload the file.");
     } catch (error) {

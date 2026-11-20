@@ -38,7 +38,7 @@ import {
 import { PrivacyConsentsSection } from "@/components/cohort-profiles/PrivacyConsentsSection";
 import { TelemetryStanceSection } from "@/components/cohort-profiles/TelemetryStanceSection";
 import { backendApi } from "@/lib/api/backend-api-client";
-import { downloadBlob } from "@/lib/utils/download";
+import { downloadBlob, downloadDayLabel } from "@/lib/utils/download";
 
 const DELETE_CONFIRM_PHRASE = "REQUEST ACCOUNT ERASURE";
 
@@ -59,7 +59,7 @@ export default function PrivacySettingsPage() {
       });
       downloadBlob(
         blob,
-        `brightpath-my-data-${new Date().toISOString().split("T")[0]}.json`
+        `brightpath-my-data-${downloadDayLabel()}.json`
       );
       toast.success("Your data export has downloaded");
     },

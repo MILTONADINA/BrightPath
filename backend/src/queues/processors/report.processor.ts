@@ -103,10 +103,10 @@ export class ReportProcessor {
         });
 
       if (error) {
-        this.logger.error('Failed to upload report card to storage:', error);
-        throw new InternalServerErrorException(
-          `Storage upload failed: ${error.message}`,
-        );
+        // INV-SEC-005: the provider error can name the stored object path, and
+        // its text is internal. Log a fixed signal and answer a fixed message.
+        this.logger.error('Report card storage upload failed');
+        throw new InternalServerErrorException('Storage upload failed');
       }
 
       // R80 SEC: report cards contain a named student's full marks (PII). Mint a

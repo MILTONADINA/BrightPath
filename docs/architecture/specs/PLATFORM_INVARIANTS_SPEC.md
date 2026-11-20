@@ -1225,7 +1225,12 @@ on a platform serving 54 countries. A default rate does not merely compute the
 wrong total; it stamps an invoice line asserting a tax the payer never
 configured and may not owe.
 
-**Enforced by:** `UNENFORCED` — detection only.
+**Enforced by:** `backend/src/common/invariants/money-statutory-rate-config.spec.ts`
+— an absent or unreadable configuration resolves to disabled/rate 0 and an
+unconfigured payer is invoiced the listed price with no tax line (behavioural,
+through `normalizeTaxConfig` and `buildPlanInvoiceData`), a stored rate is still
+applied, and a repository-wide scan refuses a positive statutory rate default in
+any `backend/src` module.
 
 ### INV-MONEY-006 — Currency identifiers MUST be canonical at ingress
 
@@ -1660,15 +1665,20 @@ device's zone.
 working day in Nairobi; attendance marks were rejected as "future" and dropped
 rather than queued; a travelling teacher would overwrite the adjacent day.
 
-**Enforced by:** `backend/src/students/child-consent-time.spec.ts` (minor age is
-the same in two zones, and the age uses UTC calendar days) and
+**Enforced by:** `backend/src/common/invariants/time-tenant-calendar-day.spec.ts`
+— a repository-wide scan of `backend/src`, `apps/portal/src`, `apps/flutter/lib`
+and `supabase/functions` refuses a calendar day derived from the CURRENT clock
+(ISO slice/split of `new Date()`, a device-zone `format(new Date(), 'yyyy-MM-dd')`,
+Dart `DateTime.now().toIso8601String().substring(0, 10)`); the one reviewed
+exemption is `downloadDayLabel()` (a download filename label, never compared,
+bucketed or sent), and a behavioural check proves the tenant-zone day differs
+from the UTC day at the R121 boundary. Also
+`backend/src/students/child-consent-time.spec.ts` (minor age is the same in two
+zones, and the age uses UTC calendar days),
 `backend/src/students/student-record-writes.spec.ts` (PATCH date_of_birth refuses
-a future day on the tenant calendar). The rest of the clause is `UNENFORCED` —
-detection only. The tenant-day helpers
-(`apps/portal/src/lib/date/tenant-day.ts`,
-`apps/flutter/lib/core/time/tenant_clock.dart`,
-`backend/src/common/tenant-timezone.util.ts`) exist to be used, but nothing
-forces their use across surfaces.
+a future day on the tenant calendar), and gate `[8]`
+`.claude/semgrep/brightpath-invariants.yml` (day-vs-instant comparison and
+device-clock weekday rules, zero-baseline ratchet).
 
 ### INV-TIME-002 — A date claim MUST be checked against the correct model
 
@@ -6903,7 +6913,16 @@ client id over the caller's JWT.
 flag. Treating it as authority lets the client choose ownership, ordering, or
 entitlement facts that only the authenticated server boundary can establish.
 
-**Enforced by:** `UNENFORCED` — detection only.
+**Enforced by:** `backend/src/common/validation/dto-invariants.spec.ts` — a
+repository-wide AST scan refuses any DTO that accepts a caller-supplied
+authority field (`tenant_id`, `school_id`, `organization_id`, `role(s)`,
+`permissions`, `is_admin`, `created_by`, `effect_id`) without a reviewed
+declaration, with a shrink-only baseline;
+`backend/src/common/validation/authority-field-declaration-truth.spec.ts` — each
+declaration names the real code that binds the value to the principal;
+`backend/src/auth/roles.guard.spec.ts` — a supplied header/query/body tenant
+claim that differs from the JWT or the frozen snapshot is refused, so the
+effective tenant is never derived from a client value.
 
 ### INV-SEC-005 — Logs and responses MUST NOT carry secrets or PII
 
@@ -6920,9 +6939,13 @@ error text MUST NOT be echoed in a response body.
 systems, and long-lived retention. A secret or personal message disclosed there
 escapes the access controls and deletion lifecycle of its authoritative store.
 
-**Enforced by:** `UNENFORCED` — detection only for logs. The response-body half
-(the create-invitation response never carries the raw single-use acceptance
-token) is gated by `backend/src/onboarding/onboarding-create-invitation-token.spec.ts`.
+**Enforced by:** `backend/src/common/invariants/sec-log-response-redaction.spec.ts`
+— a repository-wide scan of `backend/src` and `supabase/functions`: no log call
+may receive a request/webhook body (`req.body`, `rawBody`) or carry a phone
+number, OTP or message-content value, and no HTTP response or exception may echo
+an error message that is not narrowed by `instanceof` or typed as a declared
+domain-error class. The create-invitation response token half is gated by
+`backend/src/onboarding/onboarding-create-invitation-token.spec.ts`.
 
 ### INV-SEC-006 — A staged credential MUST be rejected before commit
 

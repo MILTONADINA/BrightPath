@@ -1,5 +1,6 @@
 import { toast } from "sonner";
 import { backendApi } from "@/lib/backend-api";
+import { downloadDayLabel } from "@/lib/utils/download";
 import { useAuth } from "@/contexts/AuthContext";
 import { neutralizeSpreadsheetValue } from "@/lib/spreadsheet-safe";
 import { routeStudentExportToServerJob } from "@/lib/cohort-exports/student-export-route";
@@ -143,7 +144,7 @@ export function useExport() {
     link.setAttribute("href", url);
     link.setAttribute(
       "download",
-      `${filename}_${new Date().toISOString().split("T")[0]}.csv`
+      `${filename}_${downloadDayLabel()}.csv`
     );
     link.style.visibility = "hidden";
 
@@ -183,7 +184,7 @@ export function useExport() {
     link.setAttribute("href", url);
     link.setAttribute(
       "download",
-      `${filename}_${new Date().toISOString().split("T")[0]}.json`
+      `${filename}_${downloadDayLabel()}.json`
     );
     link.style.visibility = "hidden";
 

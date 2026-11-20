@@ -57,7 +57,10 @@ vi.mock('@/contexts/AuthContext', () => ({
 
 vi.mock('@/lib/api/data-ops', () => ({ requestDataDeletion, exportTenantBackup }));
 
-vi.mock('@/lib/utils/download', () => ({ downloadBlob }));
+vi.mock('@/lib/utils/download', () => ({
+  downloadBlob,
+  downloadDayLabel: () => '2026-11-20',
+}));
 
 vi.mock('sonner', () => ({
   toast: { success: toastSuccess, error: toastError },

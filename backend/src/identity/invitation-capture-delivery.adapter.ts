@@ -16,7 +16,7 @@ export class InvitationCaptureDeliveryAdapter implements DeliveryPort {
 
   async deliver(
     args: Parameters<InvitationPolicyPorts['deliver']>[0],
-  ): Promise<'delivered' | 'failed'> {
+  ): Promise<'sent' | 'failed'> {
     try {
       const line = JSON.stringify({
         invitation_id: args.invitationId,
@@ -42,7 +42,7 @@ export class InvitationCaptureDeliveryAdapter implements DeliveryPort {
       } finally {
         await handle.close();
       }
-      return 'delivered';
+      return 'sent';
     } catch {
       return 'failed';
     }

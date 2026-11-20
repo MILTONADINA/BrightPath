@@ -32,7 +32,7 @@ export interface InvitationPolicyPorts {
     contactEmail: string;
     token: string;
     expiresAt: Date;
-  }): Promise<'sent' | 'delivered' | 'failed'>;
+  }): Promise<'sent' | 'failed'>;
   /**
    * Write the scoped grant inside the acceptance transaction; null = no grant
    * (unknown role or a refused rule), and the acceptance rolls back.

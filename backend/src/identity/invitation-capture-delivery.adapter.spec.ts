@@ -60,8 +60,8 @@ describe('INV-AUTHZ-044 invitation capture', () => {
       };
       const binding = invitationDeliveryBinding(env);
       env.INVITATION_CAPTURE_FILE = join(dir, 'other.jsonl');
-      expect(await binding.deliver(args)).toBe('delivered');
-      expect(await binding.deliver(args)).toBe('delivered');
+      expect(await binding.deliver(args)).toBe('sent');
+      expect(await binding.deliver(args)).toBe('sent');
       const lines = (await readFile(file, 'utf8')).trim().split('\n');
       expect(lines).toHaveLength(2);
       expect(JSON.parse(lines[0])).toEqual({
@@ -112,7 +112,7 @@ describe('INV-AUTHZ-044 invitation capture', () => {
         INVITATION_CAPTURE_ENABLED: 'true',
         INVITATION_CAPTURE_FILE: file,
       }).deliver(args),
-    ).toBe('delivered');
+    ).toBe('sent');
     expect((await readFile(file, 'utf8')).startsWith('existing\n')).toBe(true);
     expect((await stat(file)).mode & 0o777).toBe(0o600);
   });
@@ -135,7 +135,7 @@ describe('INV-AUTHZ-044 invitation capture', () => {
         INVITATION_CAPTURE_FILE: file,
       }).deliver(args);
       expect(result).toBe(
-        file === join(dir, 'capture.jsonl') ? 'delivered' : 'failed',
+        file === join(dir, 'capture.jsonl') ? 'sent' : 'failed',
       );
     }
     for (const spy of spies) {

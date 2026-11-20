@@ -100,13 +100,65 @@ describe('FR-003 attendance bulk marking', () => {
   });
 
   it('is profile-denied and granted to no role (deny by default)', () => {
-    expect(ACADEMIC_PUBLICATION_PROFILE_DENIED.has(OPS.ATTENDANCE_BULK_MARK)).toBe(
-      true,
-    );
+    expect(
+      ACADEMIC_PUBLICATION_PROFILE_DENIED.has(OPS.ATTENDANCE_BULK_MARK),
+    ).toBe(true);
     for (const role of ['teacher', 'school_admin', 'principal', 'owner']) {
-      expect(isAcademicPublicationGranted(OPS.ATTENDANCE_BULK_MARK, [role])).toBe(
-        false,
-      );
+      expect(
+        isAcademicPublicationGranted(OPS.ATTENDANCE_BULK_MARK, [role]),
+      ).toBe(false);
     }
+  });
+
+  it.each(['present', 'absent', 'late', 'excused'])(
+    'BP-ATTENDANCE-BULK-001 FR-003: bulk-applying the status %s is refused 403 with a typed reason and nothing is read, written or notified',
+    async (status) => {
+      const { touched, client } = untouchablePrisma();
+      const notify = { notifyAbsence: jest.fn() };
+      const audit = { log: jest.fn() };
+      const service = new AttendanceMarkService(
+        client,
+        notify as unknown as NotificationService,
+        audit as unknown as AuditService,
+      );
+      const thrown = await service
+        .markBulkAttendance(
+          createAttendanceMarkAuthorization({
+            userId: ACTOR,
+            tenantId: TENANT,
+            authorizedRoleRows: [{ role: 'teacher', organization_id: null }],
+            organizationScope: { tenantWide: true, organizationIds: [] },
+          }),
+          'class-1',
+          new Date('2026-11-10'),
+          ['s1', 's2'],
+          status,
+        )
+        .catch((e: unknown) => e);
+      expect(thrown).toMatchObject({
+        code: ErrorCode.ATTENDANCE_BULK_MARKING_NOT_APPROVED,
+      });
+      expect((thrown as { getStatus(): number }).getStatus()).toBe(403);
+      expect(touched).toEqual([]);
+      expect(notify.notifyAbsence).not.toHaveBeenCalled();
+      expect(audit.log).not.toHaveBeenCalled();
+    },
+  );
+
+  it('BP-ATTENDANCE-BULK-001 FR-003: the academic-publication bulk-mark control is denied to every role and is not reachable by an administrator title', () => {
+    for (const role of [
+      'teacher',
+      'school_admin',
+      'admin',
+      'principal',
+      'owner',
+    ]) {
+      expect(
+        isAcademicPublicationGranted(OPS.ATTENDANCE_BULK_MARK, [role]),
+      ).toBe(false);
+    }
+    expect(isAcademicPublicationGranted(OPS.ATTENDANCE_BULK_MARK, [])).toBe(
+      false,
+    );
   });
 });

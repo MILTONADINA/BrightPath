@@ -27,7 +27,9 @@ const PLACEMENT = '11111111-1111-4111-8111-111111111111';
 const LEARNER = 'learner-profile-1';
 const CLIENT_ID = '22222222-2222-4222-8222-222222222222';
 
-const ctx = (over: Partial<AttachmentOwnershipContext> = {}): AttachmentOwnershipContext => ({
+const ctx = (
+  over: Partial<AttachmentOwnershipContext> = {},
+): AttachmentOwnershipContext => ({
   userId: LEARNER,
   userRoles: ['student'],
   tenantId: TENANT,
@@ -35,7 +37,9 @@ const ctx = (over: Partial<AttachmentOwnershipContext> = {}): AttachmentOwnershi
   ...over,
 });
 
-const input = (over: Partial<TvetPlacementLogSyncEntryDto> = {}): TvetPlacementLogSyncEntryDto => ({
+const input = (
+  over: Partial<TvetPlacementLogSyncEntryDto> = {},
+): TvetPlacementLogSyncEntryDto => ({
   client_entry_id: CLIENT_ID,
   device_id: 'device-7f3a',
   device_seq: 5,
@@ -192,7 +196,11 @@ describe('FR-014 learner log-entry sync', () => {
   it('refuses a staff caller: only the learner authors their entries', async () => {
     const { prisma } = buildPrisma();
     await expect(
-      service(prisma).svc.sync(PLACEMENT, ctx({ userRoles: ['teacher'] }), input()),
+      service(prisma).svc.sync(
+        PLACEMENT,
+        ctx({ userRoles: ['teacher'] }),
+        input(),
+      ),
     ).rejects.toBeInstanceOf(ForbiddenException);
   });
 
@@ -256,5 +264,72 @@ describe('FR-014 learner log-entry sync', () => {
       .catch((e: unknown) => e);
     expect(codeOf(err)).toBe('PLACEMENT.OFFLINE.BOUND_EXCEEDED');
     expect(tx.attachment_logbooks.create).not.toHaveBeenCalled();
+  });
+
+  describe('BP-BLUEPRINT-0623-001 FR-014 row proof', () => {
+    it('BP-BLUEPRINT-0623-001 FR-014 learner entries are bounded, carry device/sequence provenance, quarantine attachments and treat server time plus digest as evidence, not verification', async () => {
+      // Stable identity + provenance + server evidence, still an unverified claim.
+      const { prisma, tx } = buildPrisma();
+      const { svc } = service(prisma);
+      const res = await svc.sync(PLACEMENT, ctx(), input());
+      expect(res).toMatchObject({
+        outcome: 'created',
+        claim_status: 'claimed',
+        verification: 'unverified_claim',
+      });
+      expect(res.sync).toMatchObject({
+        content_digest: expectedDigest(input()),
+        server_received_at: '2026-11-10T09:00:00.000Z',
+      });
+      expect(
+        tx.placement_log_sync_records.create.mock.calls[0][0].data,
+      ).toMatchObject({
+        tenant_id: TENANT,
+        organization_id: ORG,
+        client_entry_id: CLIENT_ID,
+        device_id: 'device-7f3a',
+        device_seq: BigInt(5),
+        author_id: LEARNER,
+      });
+
+      // Only the learner authors; staff are refused and nothing is written.
+      const staff = buildPrisma();
+      await expect(
+        service(staff.prisma).svc.sync(
+          PLACEMENT,
+          ctx({ userRoles: ['teacher'] }),
+          input(),
+        ),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(staff.tx.attachment_logbooks.create).not.toHaveBeenCalled();
+
+      // Attachments are quarantined: intake is refused, never silently accepted.
+      const att = buildPrisma();
+      const attErr = await service(att.prisma)
+        .svc.sync(PLACEMENT, ctx(), input({ attachment_refs: ['photo-1'] }))
+        .catch((e: unknown) => e);
+      expect(codeOf(attErr)).toBe('PLACEMENT.ATTACHMENT.INTAKE_DISABLED');
+      expect(att.tx.attachment_logbooks.create).not.toHaveBeenCalled();
+
+      // Bounded: an offline entry beyond supplied bounds is refused unsaved.
+      const bd = buildPrisma();
+      bd.prisma.placement_log_sync_records.count.mockResolvedValueOnce(1);
+      const grantAll = {
+        granted: () => Promise.resolve(['placement.log.offline_accept']),
+      } as unknown as PlacementGrantSource;
+      const bounds = {
+        bounds: () =>
+          Promise.resolve({
+            maxEntriesPerDevice: 1,
+            maxEntryAgeSeconds: Number.MAX_SAFE_INTEGER,
+            maxContentBytes: Number.MAX_SAFE_INTEGER,
+          }),
+      } as unknown as PlacementOfflineBoundsSource;
+      const bErr = await service(bd.prisma, grantAll, bounds)
+        .svc.sync(PLACEMENT, ctx(), input({ origin: 'offline' }))
+        .catch((e: unknown) => e);
+      expect(codeOf(bErr)).toBe('PLACEMENT.OFFLINE.BOUND_EXCEEDED');
+      expect(bd.tx.attachment_logbooks.create).not.toHaveBeenCalled();
+    });
   });
 });

@@ -355,18 +355,67 @@ describe('BPA-SESSION-CUSTODY D3 BFF HTTP policy parameters', () => {
     const absolute = Number(env.BFF_ABSOLUTE_TIMEOUT_SECONDS);
     const bound = new BffHttpPolicy(origin, absolute, crypto);
     expect(
-      bound.sessionCookie(handle, new Date(now.getTime() + absolute * 1000), now),
+      bound.sessionCookie(
+        handle,
+        new Date(now.getTime() + absolute * 1000),
+        now,
+      ),
     ).toContain(`Max-Age=${absolute}`);
     expect(() =>
-      bound.sessionCookie(handle, new Date(now.getTime() + (absolute + 1) * 1000), now),
+      bound.sessionCookie(
+        handle,
+        new Date(now.getTime() + (absolute + 1) * 1000),
+        now,
+      ),
     ).toThrow();
     // A lengthened value is out of the approved set.
     const drift = compare34({
-      effective: readParams34({ ...env, BFF_ABSOLUTE_TIMEOUT_SECONDS: '86400' }),
+      effective: readParams34({
+        ...env,
+        BFF_ABSOLUTE_TIMEOUT_SECONDS: '86400',
+      }),
       profile,
       providerEvidence: [],
       now,
     });
     expect(drift.outOfSet).toEqual(['bff.session.absolute_seconds']);
+  });
+});
+
+describe('BP-SESSION-CREATE-001 FR-007 FR-008 cookie and unsafe request policy', () => {
+  it('BP-SESSION-CREATE-001 FR-007: browser holds only the __Host- Secure HttpOnly Path=/ cookie with no Domain and a session-bound CSRF proof', () => {
+    expect(BFF_COOKIE).toBe('__Host-bp_session');
+    const now = new Date('2026-09-06T12:00:00Z');
+    const cookie = policy.sessionCookie(
+      handle,
+      new Date('2026-09-06T12:30:00Z'),
+      now,
+    );
+    expect(cookie.startsWith('__Host-bp_session=')).toBe(true);
+    for (const attr of ['Secure', 'HttpOnly', 'Path=/'])
+      expect(cookie).toContain(attr);
+    expect(cookie).not.toMatch(/Domain=/i);
+    expect(policy.csrfToken(handle)).not.toBe(policy.csrfToken(otherHandle));
+    expect(() =>
+      policy.assertRequest(
+        request('POST', { 'x-bp-csrf': policy.csrfToken(otherHandle) }),
+        handle,
+      ),
+    ).toThrow('Web session request refused');
+  });
+
+  it('BP-SESSION-CREATE-001 FR-008: an unsafe request needs exact Origin, Fetch Metadata and the session CSRF header', () => {
+    expect(() => policy.assertRequest(request('POST'), handle)).not.toThrow();
+    for (const bad of [
+      { origin: 'https://evil.example' },
+      { origin: undefined },
+      { 'sec-fetch-site': 'cross-site' },
+      { 'x-bp-csrf': undefined },
+      { 'x-bp-csrf': 'forged' },
+    ]) {
+      expect(() => policy.assertRequest(request('POST', bad), handle)).toThrow(
+        'Web session request refused',
+      );
+    }
   });
 });

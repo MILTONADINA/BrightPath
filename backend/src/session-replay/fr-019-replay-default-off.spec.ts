@@ -124,3 +124,60 @@ describe('FR-019 session replay is default off with exclusions, consent, outage 
     });
   });
 });
+
+describe('BP-SESSION-REPLAY-001 FR-019 replay default off', () => {
+  it('BP-SESSION-REPLAY-001 FR-019: default policy captures nothing; allowlist, exclusions, consent withdrawal, outage and kill switch each hold', () => {
+    for (const variant of ['WEB', 'NATIVE'] as const) {
+      expect(
+        decideReplayCapture(DEFAULT_REPLAY_POLICY, ok, variant, '/status', {
+          a: 1,
+        }),
+      ).toEqual({ capture: false, reason: 'KILL_SWITCH' });
+    }
+    expect(
+      decideReplayCapture(approved, ok, 'WEB', '/status', { latency: 3 }),
+    ).toEqual({ capture: true });
+    expect(
+      decideReplayCapture(approved, ok, 'WEB', '/grades', {}),
+    ).toMatchObject({ capture: false, reason: 'SURFACE_NOT_ALLOWLISTED' });
+    expect(
+      decideReplayCapture(approved, ok, 'NATIVE', '/status', {}),
+    ).toMatchObject({ capture: false, reason: 'SURFACE_NOT_ALLOWLISTED' });
+    expect(
+      redactReplayFields(
+        {
+          ...approved,
+          excludedFields: new Set(['aria_input', 'dynamic_text']),
+        },
+        { aria_input: 'x', dynamic_text: 'n', latency: 3 },
+      ),
+    ).toEqual({ latency: 3 });
+    expect(
+      decideReplayCapture(
+        approved,
+        { consent: 'WITHDRAWN', providerAvailable: true },
+        'WEB',
+        '/status',
+        {},
+      ),
+    ).toMatchObject({ capture: false });
+    expect(
+      decideReplayCapture(
+        approved,
+        { consent: 'GRANTED', providerAvailable: false },
+        'WEB',
+        '/status',
+        {},
+      ),
+    ).toMatchObject({ capture: false });
+    expect(
+      decideReplayCapture(
+        { ...approved, killSwitch: true },
+        ok,
+        'WEB',
+        '/status',
+        {},
+      ),
+    ).toMatchObject({ capture: false, reason: 'KILL_SWITCH' });
+  });
+});

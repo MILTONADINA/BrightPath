@@ -2020,6 +2020,9 @@ model comm_moderation_steps {
   reasons             String   @db.Text
   intent_id           String   @db.Uuid
   request_digest      String   @db.Text
+  /// FR-009 / BP-BLUEPRINT-0296-R02-AC-001: the message versions an OUTCOME step names.
+  /// Migration 20261120140000_09_moderation_outcome_named_versions.sql
+  named_version_ids   String[] @default([]) @db.Uuid
   created_at          DateTime @default(now()) @db.Timestamptz(6)
 
   @@unique([tenant_id, report_id, seq], map: "comm_moderation_steps_seq_key")

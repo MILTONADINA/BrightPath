@@ -60,7 +60,9 @@ const codesOf = (v: AcceptanceVerdict): DepartmentAcceptanceReasonCode[] =>
   v.reasons.map((r) => r.code);
 
 /** The register cells committed for BP-BLUEPRINT-0171-001: 013 APPLIES, 001..012 PENDING. */
-const PENDING_GLOBAL_CRITERIA = FIXTURE_CRITERIA.filter((c) => c !== 'BP_GLOBAL_AC_013');
+const PENDING_GLOBAL_CRITERIA = FIXTURE_CRITERIA.filter(
+  (c) => c !== 'BP_GLOBAL_AC_013',
+);
 
 const runOne = (
   row: DepartmentAtomicRow,
@@ -85,16 +87,24 @@ const adverseCell = (
 
 describe('US-12.1', () => {
   it('a row whose only success-side evidence is "production denies the route", with partial PENDING cells, is not EVIDENCED', () => {
-    const verdict = runOne(fixtureRow(), denialOnlyEvidence(), DEPARTMENT_EXEMPLAR_REGISTER);
+    const verdict = runOne(
+      fixtureRow(),
+      denialOnlyEvidence(),
+      DEPARTMENT_EXEMPLAR_REGISTER,
+    );
 
     expect(verdict.verdict).not.toBe('EVIDENCED');
     expect(codesOf(verdict)).toEqual(
       expect.arrayContaining(['DENIAL_ONLY_EVIDENCE', 'MISSING_SUCCESS_PATH']),
     );
     // Every missing adverse category is named, one reason per category.
-    expect(subjectsOf(verdict, 'MISSING_ADVERSE_CATEGORY')).toEqual([...ALL_LABELS].sort());
+    expect(subjectsOf(verdict, 'MISSING_ADVERSE_CATEGORY')).toEqual(
+      [...ALL_LABELS].sort(),
+    );
     // The partial applicability cells are named, never read as satisfied.
-    expect(subjectsOf(verdict, 'MISSING_APPLICABILITY')).toEqual(PENDING_GLOBAL_CRITERIA);
+    expect(subjectsOf(verdict, 'MISSING_APPLICABILITY')).toEqual(
+      PENDING_GLOBAL_CRITERIA,
+    );
     // A targeted row that is not EVIDENCED is not admitted.
     expect(verdict.target_profile).toBe(FIXTURE_PROFILE);
     expect(departmentAcceptanceExitCode([verdict])).not.toBe(0);
@@ -132,7 +142,9 @@ describe('US-12.1', () => {
     expect(subjectsOf(verdict, 'MISSING_ADVERSE_CATEGORY')).toEqual(
       labelsExcept('wrong_tenant', 'role_title_confusion'),
     );
-    expect(subjectsOf(verdict, 'MISSING_APPLICABILITY')).toEqual(PENDING_GLOBAL_CRITERIA);
+    expect(subjectsOf(verdict, 'MISSING_APPLICABILITY')).toEqual(
+      PENDING_GLOBAL_CRITERIA,
+    );
     expect(departmentAcceptanceExitCode([verdict])).toBe(1);
   });
 });
@@ -144,10 +156,15 @@ describe('FR-001', () => {
   });
 
   it('a missing global criterion cell yields MISSING_APPLICABILITY for that criterion', () => {
-    const register = fixtureRegister().filter((c) => c.criterion !== 'BP_GLOBAL_AC_007');
+    const register = fixtureRegister().filter(
+      (c) => c.criterion !== 'BP_GLOBAL_AC_007',
+    );
     // Another requirement still carries the column, so it is a global criterion.
     const other = fixtureRegister('BP-FIXTURE-OTHER-001');
-    const verdict = runOne(fixtureRow(), completeEvidence(), [...register, ...other]);
+    const verdict = runOne(fixtureRow(), completeEvidence(), [
+      ...register,
+      ...other,
+    ]);
 
     expect(verdict.verdict).toBe('APPLICABILITY_PENDING');
     expect(verdict.reasons).toEqual([
@@ -175,7 +192,10 @@ describe('FR-001', () => {
       decision: 'APPLIES',
       receipt_ref: null,
     };
-    const verdict = runOne(fixtureRow(), completeEvidence(), [...fixtureRegister(), newColumn]);
+    const verdict = runOne(fixtureRow(), completeEvidence(), [
+      ...fixtureRegister(),
+      newColumn,
+    ]);
 
     expect(verdict.reasons).toEqual([
       { code: 'MISSING_APPLICABILITY', subject: 'BP_GLOBAL_AC_014' },
@@ -202,11 +222,16 @@ describe('FR-001', () => {
         ? { decision: 'NOT_APPLICABLE', receipt_ref: 'receipt-owner-9' }
         : { decision: 'APPLIES', receipt_ref: null },
     );
-    expect(runOne(fixtureRow(), completeEvidence(), register).verdict).toBe('EVIDENCED');
+    expect(runOne(fixtureRow(), completeEvidence(), register).verdict).toBe(
+      'EVIDENCED',
+    );
   });
 
   it('a PENDING adverse category cell yields MISSING_APPLICABILITY naming the category', () => {
-    const register = [...fixtureRegister(), adverseCell('correction_or_appeal', 'PENDING')];
+    const register = [
+      ...fixtureRegister(),
+      adverseCell('correction_or_appeal', 'PENDING'),
+    ];
     const verdict = runOne(fixtureRow(), completeEvidence(), register);
 
     expect(verdict.verdict).toBe('APPLICABILITY_PENDING');
@@ -224,23 +249,33 @@ describe('FR-001', () => {
 
     expect(verdict.verdict).toBe('REJECTED');
     expect(verdict.reasons).toEqual([
-      { code: 'NOT_APPLICABLE_WITHOUT_RECEIPT', subject: 'retention or deletion' },
+      {
+        code: 'NOT_APPLICABLE_WITHOUT_RECEIPT',
+        subject: 'retention or deletion',
+      },
     ]);
   });
 
   it('an adverse category with neither a decision nor evidence is never skipped', () => {
-    const evidence = completeEvidence().filter((e) => e.category !== 'manual_recovery');
+    const evidence = completeEvidence().filter(
+      (e) => e.category !== 'manual_recovery',
+    );
     const verdict = runOne(fixtureRow(), evidence, fixtureRegister());
 
     expect(verdict.verdict).not.toBe('EVIDENCED');
     expect(verdict.reasons).toEqual([
-      { code: 'MISSING_ADVERSE_CATEGORY', subject: 'rehearsed manual recovery' },
+      {
+        code: 'MISSING_ADVERSE_CATEGORY',
+        subject: 'rehearsed manual recovery',
+      },
     ]);
   });
 
   it('a blanket denial never satisfies the success path, even with every adverse case proven', () => {
     const evidence = completeEvidence().map((e) =>
-      e.success_or_adverse === 'SUCCESS_PATH' ? { ...e, asserted_outcome: 'DENIED' as const } : e,
+      e.success_or_adverse === 'SUCCESS_PATH'
+        ? { ...e, asserted_outcome: 'DENIED' as const }
+        : e,
     );
     const verdict = runOne(fixtureRow(), evidence, fixtureRegister());
 
@@ -253,16 +288,74 @@ describe('FR-001', () => {
 
   it('an adverse test that asserts ALLOWED cannot stand in for the success-path proof', () => {
     const evidence = [
-      ...completeEvidence().filter((e) => e.success_or_adverse !== 'SUCCESS_PATH'),
+      ...completeEvidence().filter(
+        (e) => e.success_or_adverse !== 'SUCCESS_PATH',
+      ),
       fixtureEvidence('wrong_tenant', {
         asserted_outcome: 'ALLOWED',
-        test_anchor: 'JEST-CASE backend/src/departments/fixture.spec.ts::own tenant allowed',
+        test_anchor:
+          'JEST-CASE backend/src/departments/fixture.spec.ts::own tenant allowed',
       }),
     ];
     const verdict = runOne(fixtureRow(), evidence, fixtureRegister());
 
     expect(verdict.verdict).not.toBe('EVIDENCED');
     expect(codesOf(verdict)).toContain('MISSING_SUCCESS_PATH');
+  });
+});
+
+describe('BP-BLUEPRINT-0171-001 requirement rows', () => {
+  it('BP-BLUEPRINT-0171-001 FR-001: every global criterion and adverse category needs an explicit decision and blanket denial never proves the success path', () => {
+    // Complete decisions + evidence: the only EVIDENCED outcome.
+    expect(
+      runOne(fixtureRow(), completeEvidence(), fixtureRegister()),
+    ).toMatchObject({
+      verdict: 'EVIDENCED',
+      reasons: [],
+    });
+
+    // A PENDING global criterion is never read as satisfied.
+    const pendingGlobal = fixtureRegister(FIXTURE_REQUIREMENT, (c) => ({
+      decision: c === 'BP_GLOBAL_AC_004' ? 'PENDING' : 'APPLIES',
+      receipt_ref: null,
+    }));
+    const g = runOne(fixtureRow(), completeEvidence(), pendingGlobal);
+    expect(g.verdict).toBe('APPLICABILITY_PENDING');
+    expect(g.reasons).toEqual([
+      { code: 'MISSING_APPLICABILITY', subject: 'BP_GLOBAL_AC_004' },
+    ]);
+
+    // A PENDING adverse category is named, not skipped.
+    const a = runOne(fixtureRow(), completeEvidence(), [
+      ...fixtureRegister(),
+      adverseCell('correction_or_appeal', 'PENDING'),
+    ]);
+    expect(a.reasons).toEqual([
+      { code: 'MISSING_APPLICABILITY', subject: 'correction or appeal' },
+    ]);
+
+    // Every adverse category lacking evidence is reported (denial-only row).
+    const denial = runOne(
+      fixtureRow(),
+      denialOnlyEvidence(),
+      fixtureRegister(),
+    );
+    expect(denial.verdict).not.toBe('EVIDENCED');
+    expect(
+      subjectsOf(denial, 'MISSING_ADVERSE_CATEGORY').length,
+    ).toBeGreaterThan(0);
+
+    // Blanket production denial does not prove the success path even with all adverse cases.
+    const blanket = completeEvidence().map((e) =>
+      e.success_or_adverse === 'SUCCESS_PATH'
+        ? { ...e, asserted_outcome: 'DENIED' as const }
+        : e,
+    );
+    const b = runOne(fixtureRow(), blanket, fixtureRegister());
+    expect(b.verdict).not.toBe('EVIDENCED');
+    expect(codesOf(b)).toEqual(
+      expect.arrayContaining(['DENIAL_ONLY_EVIDENCE', 'MISSING_SUCCESS_PATH']),
+    );
   });
 });
 
@@ -275,9 +368,19 @@ describe('FR-002', () => {
   } as const;
   const opFor = (req: string): string =>
     `backend:GET /api/v1/departments/${req.toLowerCase()}`;
-  const rowFor = (req: string, target: string | null = FIXTURE_PROFILE): DepartmentAtomicRow =>
-    fixtureRow({ requirement_id: req, catalogue_operation_id: opFor(req), target_profile: target });
-  const evidenceFor = (req: string, drop: DepartmentAdverseCategory[] = []): EvidenceItem[] =>
+  const rowFor = (
+    req: string,
+    target: string | null = FIXTURE_PROFILE,
+  ): DepartmentAtomicRow =>
+    fixtureRow({
+      requirement_id: req,
+      catalogue_operation_id: opFor(req),
+      target_profile: target,
+    });
+  const evidenceFor = (
+    req: string,
+    drop: DepartmentAdverseCategory[] = [],
+  ): EvidenceItem[] =>
     completeEvidence({ catalogue_operation_ids: [opFor(req)] })
       .filter((e) => !drop.includes(e.category as DepartmentAdverseCategory))
       .map((e) => ({ ...e, test_anchor: `${e.test_anchor}#${req}` }));
@@ -299,7 +402,9 @@ describe('FR-002', () => {
     ),
     ...fixtureRegister(REQ.category),
   ];
-  const run = (target: string | null = FIXTURE_PROFILE): Map<string, AcceptanceVerdict> => {
+  const run = (
+    target: string | null = FIXTURE_PROFILE,
+  ): Map<string, AcceptanceVerdict> => {
     const rows = Object.values(REQ).map((r) => rowFor(r, target));
     const evidence = [
       ...evidenceFor(REQ.complete),
@@ -317,9 +422,13 @@ describe('FR-002', () => {
     expect([...byReq.keys()].sort()).toEqual(Object.values(REQ).sort());
     for (const v of byReq.values()) {
       expect(DEPARTMENT_ACCEPTANCE_VERDICTS).toContain(v.verdict);
-      for (const r of v.reasons) expect(DEPARTMENT_ACCEPTANCE_REASON_CODES).toContain(r.code);
+      for (const r of v.reasons)
+        expect(DEPARTMENT_ACCEPTANCE_REASON_CODES).toContain(r.code);
     }
-    expect(byReq.get(REQ.complete)).toMatchObject({ verdict: 'EVIDENCED', reasons: [] });
+    expect(byReq.get(REQ.complete)).toMatchObject({
+      verdict: 'EVIDENCED',
+      reasons: [],
+    });
     expect(byReq.get(REQ.pending)!.verdict).toBe('APPLICABILITY_PENDING');
     expect(byReq.get(REQ.rejected)!.verdict).toBe('REJECTED');
     expect(byReq.get(REQ.category)!.verdict).toBe('APPLICABILITY_PENDING');
@@ -327,17 +436,26 @@ describe('FR-002', () => {
 
   it('names every missing evidence category, with no generic message', () => {
     const category = run().get(REQ.category)!;
-    const expected = DROPPED.map((c) => DEPARTMENT_ADVERSE_CATEGORY_LABELS[c]).sort();
+    const expected = DROPPED.map(
+      (c) => DEPARTMENT_ADVERSE_CATEGORY_LABELS[c],
+    ).sort();
 
     expect(category.reasons).toEqual(
-      expected.map((subject) => ({ code: 'MISSING_ADVERSE_CATEGORY', subject })),
+      expected.map((subject) => ({
+        code: 'MISSING_ADVERSE_CATEGORY',
+        subject,
+      })),
     );
     const report = renderDepartmentAcceptanceReport([category]);
     for (const label of expected) expect(report).toContain(`\`${label}\``);
   });
 
   it('every reason of every row names a specific subject', () => {
-    const named = new Set<string>([...ALL_LABELS, ...FIXTURE_CRITERIA, 'success path']);
+    const named = new Set<string>([
+      ...ALL_LABELS,
+      ...FIXTURE_CRITERIA,
+      'success path',
+    ]);
     for (const v of run().values()) {
       for (const r of v.reasons) expect(named.has(r.subject)).toBe(true);
     }
@@ -359,7 +477,8 @@ describe('FR-002', () => {
       ...DEPARTMENT_SERVICE_LEGACY_MANIFEST,
       {
         file: 'departments.service.spec.ts',
-        title: 'rehearsed manual recovery restores a department (title no longer exists)',
+        title:
+          'rehearsed manual recovery restores a department (title no longer exists)',
         category: 'manual_recovery',
         asserted_outcome: 'ALLOWED',
       },
@@ -368,7 +487,9 @@ describe('FR-002', () => {
     const verdict = runOne(row, renamed, DEPARTMENT_DECIDED_REGISTER);
 
     expect(verdict.verdict).toBe('APPLICABILITY_PENDING');
-    expect(subjectsOf(verdict, 'MISSING_ADVERSE_CATEGORY')).toContain('rehearsed manual recovery');
+    expect(subjectsOf(verdict, 'MISSING_ADVERSE_CATEGORY')).toContain(
+      'rehearsed manual recovery',
+    );
     expect(subjectsOf(verdict, 'MISSING_ADVERSE_CATEGORY')).toEqual(
       labelsExcept(
         'wrong_tenant',

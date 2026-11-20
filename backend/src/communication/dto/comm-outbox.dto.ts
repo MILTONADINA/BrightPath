@@ -98,9 +98,38 @@ export class CommOutboxItemDto {
   @ApiProperty({ type: String, format: 'date-time' }) created_at!: Date;
 }
 
+/**
+ * features/feature-09 FR-013 (BP-BLUEPRINT-0285-R03-AC-001): the server-materialised
+ * audience of one accepted batch. The estimate, the exclusions and the committed
+ * recipients are three different figures; none is ever a caller-supplied count.
+ */
+export class CommOutboxAudienceDto {
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    description:
+      'Server estimate: the distinct learners asked for. Null when no estimate was recorded.',
+  })
+  estimated!: number | null;
+
+  @ApiProperty({ description: 'Recipients committed to the outbox' })
+  committed!: number;
+
+  @ApiProperty({
+    description:
+      'Learners excluded because no current relationship exists for the purpose',
+  })
+  excluded!: number;
+
+  @ApiProperty({ enum: ['NOT_MATERIALIZED', 'PARTIAL', 'COMPLETE'] })
+  status!: string;
+}
+
 export class CommOutboxEnqueueResponseDto {
   @ApiProperty() intent_id!: string;
   @ApiProperty() replayed!: boolean;
+  @ApiProperty({ type: CommOutboxAudienceDto })
+  audience!: CommOutboxAudienceDto;
   @ApiProperty() queued!: number;
   @ApiProperty() reserved_segments!: number;
   @ApiProperty({ type: [CommOutboxItemDto] }) items!: CommOutboxItemDto[];
@@ -135,7 +164,10 @@ export class CommDispatchStateParamsDto {
 }
 
 export class CommDispatchStateQueryDto {
-  @ApiProperty({ format: 'uuid', description: 'School the dispatch was sent for' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'School the dispatch was sent for',
+  })
   @IsUUID()
   organization_id!: string;
 
@@ -157,7 +189,9 @@ export class CommDispatchStateQueryDto {
 }
 
 export class CommDispatchRecipientStateDto {
-  @ApiProperty({ description: 'The one provider operation for this recipient and channel' })
+  @ApiProperty({
+    description: 'The one provider operation for this recipient and channel',
+  })
   operation_ref!: string;
 
   @ApiProperty() recipient_relationship_id!: string;
@@ -197,7 +231,11 @@ export class CommDispatchRecipientStateDto {
   })
   read_acknowledged!: boolean | null;
 
-  @ApiProperty({ type: String, nullable: true, description: 'Registered reason code' })
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'Registered reason code',
+  })
   reason!: string | null;
 
   @ApiProperty({ type: String, format: 'date-time', nullable: true })

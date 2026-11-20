@@ -2,6 +2,7 @@ import { randomUUID } from 'crypto';
 import { AuditService } from '../audit/audit.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { RecruitmentDecisionsService } from './recruitment-decisions.service';
+import { RecruitmentAppealsService } from './recruitment-appeals.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import {
@@ -86,6 +87,7 @@ function createStore(
     requisitions,
     checks,
     decisions: [] as Row[],
+    appeals: [] as Row[],
   };
   const matches = (row: Row, where: Row = {}) =>
     Object.entries(where).every(([key, value]) => {
@@ -133,6 +135,19 @@ function createStore(
         return row;
       },
     },
+    recruitment_appeals: {
+      findFirst: async ({ where }: { where: Row }) =>
+        state.appeals.find((row) => matches(row, where)) ?? null,
+      create: async ({ data }: { data: Row }) => {
+        const row: Row = {
+          id: randomUUID(),
+          recorded_at: new Date('2026-11-10T17:00:00Z'),
+          ...data,
+        };
+        state.appeals.push(row);
+        return row;
+      },
+    },
     $transaction: async (cb: (tx: unknown) => Promise<unknown>) => {
       const snapshot = structuredClone(state);
       try {
@@ -146,6 +161,8 @@ function createStore(
   return {
     tables,
     decisions: () => state.decisions,
+    appeals: () => state.appeals,
+    tableNames: () => Object.keys(tables),
     applications: () => state.applications,
   };
 }
@@ -180,7 +197,8 @@ function setup(
     scope: { tenantWide: false, organizationIds: [SCHOOL_A] },
     ...options.actorOverrides,
   };
-  return { service, store, audit, actor };
+  const appeals = new RecruitmentAppealsService(prisma, auditService);
+  return { service, appeals, store, audit, actor };
 }
 
 function decision(
@@ -534,5 +552,149 @@ describe('BP-RECRUITMENT-HUMAN-DECISION-001 decision proof row (features/feature
       /rank|score|recommend|fit|auto/i,
     );
     expect(store.decisions()[0].reviewer_user_id).toBe(REVIEWER);
+  });
+});
+
+describe('BP-RECRUITMENT-HUMAN-DECISION-001 FR-016..FR-018 proof rows (features/feature-32-recruitment.md)', () => {
+  it('BP-RECRUITMENT-HUMAN-DECISION-001 FR-016: an authorized, conflict-checked reviewer records one decision bound to the exact application version, criteria revision and evidence digest with source-linked reasons', async () => {
+    const { service, store, actor } = setup();
+
+    const recorded = await service.record(actor, APPLICATION, decision());
+
+    expect(store.decisions()).toHaveLength(1);
+    expect(store.decisions()[0]).toMatchObject({
+      tenant_id: TENANT,
+      organization_id: SCHOOL_A,
+      application_id: APPLICATION,
+      requisition_id: REQUISITION,
+      application_version: 1,
+      criteria_revision: 3,
+      evidence_digest: CURRENT_EVIDENCE_DIGEST,
+      reviewer_user_id: REVIEWER,
+      outcome: 'proceed',
+      reasons: ['Qualifications match essential criterion 2'],
+    });
+    expect(recorded.evidence_digest).toBe(CURRENT_EVIDENCE_DIGEST);
+    // Not named on the requisition, or conflicted: no decision is possible.
+    const outsider = setup({ actorOverrides: { userId: OTHER_REVIEWER } });
+    expect(
+      await codeOf(
+        outsider.service.record(outsider.actor, APPLICATION, decision()),
+      ),
+    ).toBe('RECRUITMENT.DECISION.NOT_AUTHORIZED');
+    const conflicted = setup({
+      requisitions: [
+        requisition({
+          reviewer_ids: [CONFLICTED],
+          conflict_declarations: [CONFLICTED],
+        }),
+      ],
+      actorOverrides: { userId: CONFLICTED },
+    });
+    expect(
+      await codeOf(
+        conflicted.service.record(conflicted.actor, APPLICATION, decision()),
+      ),
+    ).toBe('RECRUITMENT.DECISION.REVIEWER_CONFLICTED');
+    expect(outsider.store.decisions()).toHaveLength(0);
+    expect(conflicted.store.decisions()).toHaveLength(0);
+  });
+
+  it('BP-RECRUITMENT-HUMAN-DECISION-001 FR-017: stale evidence or criteria, an unauthorized or conflicted reviewer and a conflicting concurrent decision refuse without overwriting the prior record, and replay returns the same result', async () => {
+    const { service, store, actor } = setup();
+    const first = await service.record(actor, APPLICATION, decision());
+    const before = structuredClone(store.decisions());
+
+    expect(
+      await codeOf(
+        service.record(
+          actor,
+          APPLICATION,
+          decision({
+            intent_id: SECOND_INTENT,
+            evidence_digest: 'a'.repeat(64),
+          }),
+        ),
+      ),
+    ).toBe('RECRUITMENT.DECISION.STALE_EVIDENCE');
+    expect(
+      await codeOf(
+        service.record(
+          actor,
+          APPLICATION,
+          decision({ intent_id: SECOND_INTENT, criteria_revision: 2 }),
+        ),
+      ),
+    ).toBe('RECRUITMENT.DECISION.STALE_EVIDENCE');
+    expect(
+      await codeOf(
+        service.record(
+          actor,
+          APPLICATION,
+          decision({
+            intent_id: SECOND_INTENT,
+            outcome: 'decline',
+            reasons: ['Different reading of the same evidence'],
+          }),
+        ),
+      ),
+    ).toBe('RECRUITMENT.DECISION.CONCURRENT');
+    expect(
+      await codeOf(
+        service.record(
+          { ...actor, userId: OTHER_REVIEWER },
+          APPLICATION,
+          decision({ intent_id: THIRD_INTENT }),
+        ),
+      ),
+    ).toBe('RECRUITMENT.DECISION.NOT_AUTHORIZED');
+    expect(store.decisions()).toEqual(before);
+
+    const replay = await service.record(actor, APPLICATION, decision());
+    expect(replay).toEqual(first);
+    expect(store.decisions()).toHaveLength(1);
+  });
+
+  it('BP-RECRUITMENT-HUMAN-DECISION-001 FR-018: an appeal or correction retains the original decision and evidence, and recording a decision or appeal touches no offer, employment, grant or notification', async () => {
+    const { service, appeals, store, audit, actor } = setup();
+    const recorded = await service.record(actor, APPLICATION, decision());
+    const originalRow = structuredClone(store.decisions()[0]);
+
+    const appeal = await appeals.record(actor, recorded.id, {
+      intent_id: SECOND_INTENT,
+      kind: 'appeal',
+      statement: 'The evidence omitted my certificate.',
+    } as never);
+    const correction = await appeals.record(actor, recorded.id, {
+      intent_id: THIRD_INTENT,
+      kind: 'correction',
+      statement: 'My surname is misspelled.',
+    } as never);
+
+    expect(appeal).toMatchObject({
+      decision_id: recorded.id,
+      original_retained: true,
+      original_evidence_digest: CURRENT_EVIDENCE_DIGEST,
+      original_outcome: 'proceed',
+    });
+    expect(correction.kind).toBe('correction');
+    expect(store.decisions()).toEqual([originalRow]);
+    expect(store.appeals()).toHaveLength(2);
+    // The only writes are decision/appeal audit rows: no offer, conversion, grant or notice.
+    expect(
+      audit.logAwait.mock.calls.map(
+        (call) =>
+          (call as unknown as [{ resourceType: string }])[0].resourceType,
+      ),
+    ).toEqual([
+      'recruitment_decision',
+      'recruitment_appeal',
+      'recruitment_appeal',
+    ]);
+    expect(
+      store
+        .tableNames()
+        .filter((name) => /offer|employ|grant|notif/i.test(name)),
+    ).toEqual([]);
   });
 });

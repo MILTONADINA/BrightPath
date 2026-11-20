@@ -194,4 +194,60 @@ describe('FR-008 clinical billing: no silent charge, minimum financial fields', 
     ).rejects.toBeInstanceOf(ConflictException);
     expect(prisma.clinical_service_obligations.create).not.toHaveBeenCalled();
   });
+
+  it('BP-HEALTH-BILLING-001 FR-008: an obligation needs a finance role, an approved item for the exact currency and payer authority, and exposes no clinical reason or outcome', async () => {
+    // only finance/admin create obligations; a nurse never charges a payer
+    const roles = Reflect.getMetadata(
+      ROLES_KEY,
+      ClinicalBillingController.prototype.create,
+    ) as string[];
+    expect([...roles].sort()).toEqual(
+      [UserRole.ADMIN, UserRole.FINANCE].sort(),
+    );
+
+    // unapproved item/currency -> refused, nothing stored
+    catalog.isApprovedItem.mockResolvedValueOnce(false);
+    await expect(
+      service.createObligation(TENANT, ACTOR, SCOPE, dto()),
+    ).rejects.toBeInstanceOf(ConflictException);
+    // unconfigured payer authority -> refused even with an approved item
+    await expect(
+      new ClinicalBillingService(
+        asPrisma(prisma),
+        catalog as BillingCatalogPort,
+        new UnconfiguredBillingPayers(),
+      ).createObligation(TENANT, ACTOR, SCOPE, dto()),
+    ).rejects.toBeInstanceOf(ConflictException);
+    // out-of-scope encounter -> not found, payer never consulted
+    prisma.clinic_visits.findFirst.mockResolvedValueOnce({
+      id: ENCOUNTER,
+      organization_id: 'school-b',
+    });
+    await expect(
+      service.createObligation(TENANT, ACTOR, SCOPE, dto()),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(prisma.clinical_service_obligations.create).not.toHaveBeenCalled();
+
+    // authorized request -> only minimum financial fields, tenant-scoped, no clinical data
+    const result = await service.createObligation(TENANT, ACTOR, SCOPE, dto());
+    expect(prisma.clinical_service_obligations.create).toHaveBeenCalledTimes(1);
+    const data =
+      prisma.clinical_service_obligations.create.mock.calls[0][0].data;
+    expect(data).toMatchObject({
+      tenant_id: TENANT,
+      currency_code: 'XOF',
+      payer_ref: 'payer-district-3',
+      service_item_ref: 'svc-screening-basic',
+    });
+    for (const k of Object.keys(data)) {
+      expect(k).not.toMatch(
+        /diagnos|treatment|complaint|reason|outcome|notes/i,
+      );
+    }
+    expect(Object.keys(result)).not.toEqual(
+      expect.arrayContaining(['diagnosis']),
+    );
+    expect(Object.keys(result).join()).not.toMatch(/outcome|diagnos|treatment/);
+    expect(result.obligation_state).toBe('open');
+  });
 });

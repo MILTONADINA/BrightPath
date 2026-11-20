@@ -46,18 +46,31 @@ export interface SandboxContext {
  * parked (callback-before-request) and a seen event id is deduplicated, both
  * RECONCILED without a second effect.
  */
-export function correlateCallback(cb: SandboxCallback, ctx: SandboxContext): { outcome: SandboxOutcome; reason: string } {
-  if (cb.environment !== ctx.environment) return { outcome: 'DENIED', reason: 'wrong_environment' };
-  if (cb.accountId !== ctx.accountId) return { outcome: 'DENIED', reason: 'wrong_account' };
-  if (cb.tenantId !== ctx.tenantId) return { outcome: 'DENIED', reason: 'wrong_tenant' };
-  if (ctx.seenEventIds.has(cb.eventId)) return { outcome: 'RECONCILED', reason: 'duplicate_deduplicated' };
-  if (!ctx.knownIntents.has(cb.correlationKey)) return { outcome: 'RECONCILED', reason: 'parked_until_request' };
+export function correlateCallback(
+  cb: SandboxCallback,
+  ctx: SandboxContext,
+): { outcome: SandboxOutcome; reason: string } {
+  if (cb.environment !== ctx.environment)
+    return { outcome: 'DENIED', reason: 'wrong_environment' };
+  if (cb.accountId !== ctx.accountId)
+    return { outcome: 'DENIED', reason: 'wrong_account' };
+  if (cb.tenantId !== ctx.tenantId)
+    return { outcome: 'DENIED', reason: 'wrong_tenant' };
+  if (ctx.seenEventIds.has(cb.eventId))
+    return { outcome: 'RECONCILED', reason: 'duplicate_deduplicated' };
+  if (!ctx.knownIntents.has(cb.correlationKey))
+    return { outcome: 'RECONCILED', reason: 'parked_until_request' };
   return { outcome: 'RECONCILED', reason: 'matched' };
 }
 
 /** Quota exhaustion applies backpressure: delayed, never dropped. */
-export function admitUnderQuota(remaining: number): { outcome: SandboxOutcome; reason: string } {
-  return remaining > 0 ? { outcome: 'RECONCILED', reason: 'admitted' } : { outcome: 'DENIED', reason: 'quota_backpressure' };
+export function admitUnderQuota(remaining: number): {
+  outcome: SandboxOutcome;
+  reason: string;
+} {
+  return remaining > 0
+    ? { outcome: 'RECONCILED', reason: 'admitted' }
+    : { outcome: 'DENIED', reason: 'quota_backpressure' };
 }
 
 export interface SandboxCase {
@@ -85,21 +98,39 @@ const CB: SandboxCallback = {
   eventId: 'evt-new',
 };
 
-function verified(ok: boolean, reason: string): { outcome: SandboxOutcome; reason: string } {
+function verified(
+  ok: boolean,
+  reason: string,
+): { outcome: SandboxOutcome; reason: string } {
   return ok ? { outcome: 'RECONCILED', reason } : { outcome: 'DENIED', reason };
 }
 
 /** The FR-011 matrix; each case names the expected recorded outcome. */
 export const PROVIDER_SANDBOX_CASES: readonly SandboxCase[] = [
-  { id: 'wrong_environment', expected: 'DENIED', run: () => correlateCallback({ ...CB, environment: 'live' }, BASE) },
-  { id: 'wrong_account', expected: 'DENIED', run: () => correlateCallback({ ...CB, accountId: 'acct_other' }, BASE) },
-  { id: 'wrong_tenant', expected: 'DENIED', run: () => correlateCallback({ ...CB, tenantId: 'tenant_other' }, BASE) },
+  {
+    id: 'wrong_environment',
+    expected: 'DENIED',
+    run: () => correlateCallback({ ...CB, environment: 'live' }, BASE),
+  },
+  {
+    id: 'wrong_account',
+    expected: 'DENIED',
+    run: () => correlateCallback({ ...CB, accountId: 'acct_other' }, BASE),
+  },
+  {
+    id: 'wrong_tenant',
+    expected: 'DENIED',
+    run: () => correlateCallback({ ...CB, tenantId: 'tenant_other' }, BASE),
+  },
   {
     id: 'key_rotation_overlap',
     expected: 'RECONCILED',
     run: () => {
       const h = buildSignedHeaders('evt-1', T0, '{}', [KEY_B, KEY_A]);
-      return verified(verifyWebhookSignature(KEY_A, h, '{}', T0), 'previous_key_verifies_in_overlap');
+      return verified(
+        verifyWebhookSignature(KEY_A, h, '{}', T0),
+        'previous_key_verifies_in_overlap',
+      );
     },
   },
   {
@@ -107,7 +138,10 @@ export const PROVIDER_SANDBOX_CASES: readonly SandboxCase[] = [
     expected: 'DENIED',
     run: () => {
       const h = buildSignedHeaders('evt-1', T0, '{"a":1}', [KEY_A]);
-      return verified(verifyWebhookSignature(KEY_A, h, '{ "a": 1 }', T0), 'altered_bytes');
+      return verified(
+        verifyWebhookSignature(KEY_A, h, '{ "a": 1 }', T0),
+        'altered_bytes',
+      );
     },
   },
   {
@@ -115,62 +149,125 @@ export const PROVIDER_SANDBOX_CASES: readonly SandboxCase[] = [
     expected: 'DENIED',
     run: () => {
       const h = buildSignedHeaders('evt-1', T0, '{}', [KEY_A]);
-      return verified(verifyWebhookSignature(KEY_A, h, '{}', T0 + 3600), 'stale_timestamp');
+      return verified(
+        verifyWebhookSignature(KEY_A, h, '{}', T0 + 3600),
+        'stale_timestamp',
+      );
     },
   },
   {
     id: 'ssrf_metadata',
     expected: 'DENIED',
     run: () => {
-      const d = vetResolvedAddresses('https://hooks.example.org/x', [{ address: '169.254.169.254' }], true);
-      return d.allow ? { outcome: 'RECONCILED', reason: 'allowed' } : { outcome: 'DENIED', reason: d.reason };
+      const d = vetResolvedAddresses(
+        'https://hooks.example.org/x',
+        [{ address: '169.254.169.254' }],
+        true,
+      );
+      return d.allow
+        ? { outcome: 'RECONCILED', reason: 'allowed' }
+        : { outcome: 'DENIED', reason: d.reason };
     },
   },
-  { id: 'duplicate_callback', expected: 'RECONCILED', run: () => correlateCallback({ ...CB, eventId: 'evt-seen' }, BASE) },
-  { id: 'reordered_or_late_callback', expected: 'RECONCILED', run: () => correlateCallback({ ...CB, correlationKey: 'intent-later' }, BASE) },
-  { id: 'callback_before_request', expected: 'RECONCILED', run: () => correlateCallback({ ...CB, correlationKey: 'intent-unknown' }, BASE) },
+  {
+    id: 'duplicate_callback',
+    expected: 'RECONCILED',
+    run: () => correlateCallback({ ...CB, eventId: 'evt-seen' }, BASE),
+  },
+  {
+    id: 'reordered_or_late_callback',
+    expected: 'RECONCILED',
+    run: () =>
+      correlateCallback({ ...CB, correlationKey: 'intent-later' }, BASE),
+  },
+  {
+    id: 'callback_before_request',
+    expected: 'RECONCILED',
+    run: () =>
+      correlateCallback({ ...CB, correlationKey: 'intent-unknown' }, BASE),
+  },
   {
     id: 'timeout_after_effect',
     expected: 'RECONCILED',
-    run: () => ({ outcome: 'RECONCILED', reason: classifyAttempt({ kind: 'timeout' }).toLowerCase() }),
+    run: () => {
+      // A timeout may have taken effect at the receiver: it must be
+      // INDETERMINATE (retried under the same identity), never a verdict.
+      const c = classifyAttempt({ kind: 'timeout' });
+      return {
+        outcome: c === 'INDETERMINATE' ? 'RECONCILED' : 'DENIED',
+        reason: c.toLowerCase(),
+      };
+    },
   },
   {
     id: 'partial_batch',
     expected: 'RECONCILED',
     run: () => {
-      const classes = [{ kind: 'response', status: 200 }, { kind: 'response', status: 503 }] as const;
-      const retry = classes.map((r) => classifyAttempt(r)).filter((c) => c === 'RETRY').length;
-      return { outcome: 'RECONCILED', reason: `retry_${retry}_of_${classes.length}` };
+      const classes = [
+        { kind: 'response', status: 200 },
+        { kind: 'response', status: 503 },
+      ] as const;
+      const retry = classes
+        .map((r) => classifyAttempt(r))
+        .filter((c) => c === 'RETRY').length;
+      return {
+        outcome: retry === 1 ? 'RECONCILED' : 'DENIED',
+        reason: `retry_${retry}_of_${classes.length}`,
+      };
     },
   },
-  { id: 'quota_exhaustion', expected: 'DENIED', run: () => admitUnderQuota(BASE.quotaRemaining) },
+  {
+    id: 'quota_exhaustion',
+    expected: 'DENIED',
+    run: () => admitUnderQuota(BASE.quotaRemaining),
+  },
   {
     id: 'provider_outage',
     expected: 'RECONCILED',
-    run: () => ({ outcome: 'RECONCILED', reason: classifyAttempt({ kind: 'response', status: 503 }).toLowerCase() }),
+    run: () => {
+      const c = classifyAttempt({ kind: 'response', status: 503 });
+      return {
+        outcome: c === 'RETRY' ? 'RECONCILED' : 'DENIED',
+        reason: c.toLowerCase(),
+      };
+    },
   },
   {
     id: 'disable_reenable',
     expected: 'DENIED',
     run: () => {
-      const p = attemptPrecondition({ subscriptionStatus: 'DISABLED', featureAdmitted: true });
-      return p.proceed ? { outcome: 'RECONCILED', reason: 'proceeded' } : { outcome: 'DENIED', reason: p.reason };
+      const p = attemptPrecondition({
+        subscriptionStatus: 'DISABLED',
+        featureAdmitted: true,
+      });
+      return p.proceed
+        ? { outcome: 'RECONCILED', reason: 'proceeded' }
+        : { outcome: 'DENIED', reason: p.reason };
     },
   },
   {
     id: 'subscription_revocation',
     expected: 'DENIED',
     run: () => {
-      const p = attemptPrecondition({ subscriptionStatus: 'REVOKED', featureAdmitted: true });
-      return p.proceed ? { outcome: 'RECONCILED', reason: 'proceeded' } : { outcome: 'DENIED', reason: p.reason };
+      const p = attemptPrecondition({
+        subscriptionStatus: 'REVOKED',
+        featureAdmitted: true,
+      });
+      return p.proceed
+        ? { outcome: 'RECONCILED', reason: 'proceeded' }
+        : { outcome: 'DENIED', reason: p.reason };
     },
   },
   {
     id: 'tenant_signature_on_inbound',
     expected: 'DENIED',
     run: () => {
-      const s = inboundCallbackSeparation(buildSignedHeaders('evt-1', T0, '{}', [KEY_A]));
-      return s.accept ? { outcome: 'RECONCILED', reason: 'accepted' } : { outcome: 'DENIED', reason: s.reason };
+      const s = inboundCallbackSeparation(
+        buildSignedHeaders('evt-1', T0, '{}', [KEY_A]),
+      );
+      return s.accept
+        ? { outcome: 'RECONCILED', reason: 'accepted' }
+        : { outcome: 'DENIED', reason: s.reason };
     },
   },
   {
@@ -178,17 +275,25 @@ export const PROVIDER_SANDBOX_CASES: readonly SandboxCase[] = [
     expected: 'RECONCILED',
     run: () => {
       const now = new Date(T0 * 1000);
-      const state = { deliveryId: 'd-1', eventId: 'e-1', leaseOwner: 'w-1', leaseExpiresAt: new Date(now.getTime() - 1) };
-      const next = isLeaseExpired(state, now) ? reclaimLease(state, 'w-2', now, 60_000) : null;
-      const same = next !== null && next.deliveryId === 'd-1' && next.eventId === 'e-1';
+      const state = {
+        deliveryId: 'd-1',
+        eventId: 'e-1',
+        leaseOwner: 'w-1',
+        leaseExpiresAt: new Date(now.getTime() - 1),
+      };
+      const next = isLeaseExpired(state, now)
+        ? reclaimLease(state, 'w-2', now, 60_000)
+        : null;
+      const same =
+        next !== null && next.deliveryId === 'd-1' && next.eventId === 'e-1';
       return verified(same, 'same_identity_reclaimed');
     },
   },
 ];
 
 /**
- * FR-011 cases that need state outside this pure matrix (privacy deletion and
- * migration run against real PostgreSQL in the Docker battery; they are
- * listed so their absence from the pure run is explicit, never silent).
+ * FR-011 cases that need state outside this pure matrix. Privacy deletion is
+ * exercised by the real WebhookRetentionService in the spec; only the SQL
+ * migration remains DB-only and is NOT_PROVEN in the in-mount suite.
  */
-export const PROVIDER_SANDBOX_DB_CASES = ['privacy_deletion', 'migration'] as const;
+export const PROVIDER_SANDBOX_DB_CASES = ['migration'] as const;

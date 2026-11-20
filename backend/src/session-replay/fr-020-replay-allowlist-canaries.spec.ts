@@ -49,7 +49,15 @@ describe('FR-020 replay captures only an allowlisted surface under its own inven
     ['source map', '//# sourceMappingURL=main.js.map'],
     [
       'provider jwt',
-      ['ey', 'JhbGciOiJIUzI1NiJ9', '.', 'ey', 'JzdWIiOiIxMjM0NTY3ODkwIn0', '.', 'c2lnbmF0dXJlLXZhbHVl'].join(''),
+      [
+        'ey',
+        'JhbGciOiJIUzI1NiJ9',
+        '.',
+        'ey',
+        'JzdWIiOiIxMjM0NTY3ODkwIn0',
+        '.',
+        'c2lnbmF0dXJlLXZhbHVl',
+      ].join(''),
     ],
     ['session cookie', 'Cookie: __Host-bp_session=abc'],
   ])('%s canary in a replay payload is denied', (_label, payload) => {
@@ -121,5 +129,47 @@ describe('FR-020 replay captures only an allowlisted surface under its own inven
     expect(queue.drain()).toEqual([
       { variant: 'WEB', surface: '/status', record: { latency: 1 } },
     ]);
+  });
+});
+
+describe('BP-SESSION-REPLAY-CAPTURE-001 FR-020 replay allowlist and canaries', () => {
+  it('BP-SESSION-REPLAY-CAPTURE-001 FR-020: counters never enable replay, canaries are denied and withdrawal stops queued replay', () => {
+    const counters: ReplayPolicy = {
+      ...DEFAULT_REPLAY_POLICY,
+      killSwitch: false,
+      approvedInventories: new Set(['OPERATIONAL_COUNTERS']),
+    };
+    expect(inventoryEnabled(counters, 'OPERATIONAL_COUNTERS')).toBe(true);
+    expect(inventoryEnabled(counters, 'CRASH_DIAGNOSTICS', true)).toBe(false);
+    expect(inventoryEnabled(counters, 'SESSION_REPLAY')).toBe(false);
+    for (const payload of [
+      { grade: 'A-' },
+      { note: 'diagnosis: asthma' },
+      { device_fingerprint: 'abc' },
+      '//# sourceMappingURL=main.js.map',
+    ]) {
+      expect(
+        decideReplayCapture(approved, ok, 'WEB', '/status', payload),
+      ).toMatchObject({ capture: false, reason: 'SENSITIVE_CANARY' });
+    }
+    const queue = new SessionReplayQueue(approved, ok);
+    expect(
+      queue.enqueue({
+        variant: 'WEB',
+        surface: '/status',
+        record: { latency: 1 },
+      }),
+    ).toBe(true);
+    expect(queue.size).toBe(1);
+    queue.withdraw();
+    expect(queue.size).toBe(0);
+    expect(
+      queue.enqueue({
+        variant: 'WEB',
+        surface: '/status',
+        record: { latency: 2 },
+      }),
+    ).toBe(false);
+    expect(queue.drain()).toEqual([]);
   });
 });

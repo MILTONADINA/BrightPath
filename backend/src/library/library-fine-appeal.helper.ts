@@ -16,6 +16,7 @@ import {
 } from './library-organization-scope.helper';
 import { libraryIntentDigest, runLibraryIntent } from './library-intent.helper';
 import { FINE_ROLES } from './library-fine-policy.helper';
+import { appendFineReversalCorrection } from './library-fine-correction.helper';
 
 const DAY_MS = 86_400_000;
 
@@ -159,7 +160,8 @@ export async function fileLibraryFineAppeal(
  * BP-LIBRARY-FINE-APPEAL-001. A reasoned decision by a holder of the appeal
  * capability who is neither the assessor nor the appellant. `upheld` returns
  * the fine to `pending` (collectable again); `reversed` marks it `reversed`
- * (released from headroom and not collectable). The decision is written once.
+ * (released from headroom and not collectable) and appends a compensating
+ * obligation correction. The decision is written once.
  */
 export async function decideLibraryFineAppeal(
   prisma: PrismaService,
@@ -236,6 +238,16 @@ export async function decideLibraryFineAppeal(
         });
         if (moved.count !== 1) {
           throw new ConflictException('Fine changed; reload and retry');
+        }
+        if (outcome === 'reversed') {
+          await appendFineReversalCorrection(tx, {
+            tenantId,
+            organizationId: appeal.organization_id,
+            fineId: fine.id,
+            appealId,
+            reason: args.reason,
+            actorUserId,
+          });
         }
         await auditLibraryMutation(tx, {
           tenantId,

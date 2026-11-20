@@ -148,7 +148,7 @@ describe('Feature 37 per-row proofs through the real helpers', () => {
     ).toBe(true);
   });
 
-  it('BP-BLUEPRINT-0080-001 FR-005: a definer without pinned search_path or scope fails review while a pinned scoped definer, a WITH CHECK write policy and an RLS table pass', () => {
+  it('BP-BLUEPRINT-0080-001 FR-005 (row NOT_PROVEN per review): a definer without pinned search_path or scope fails review while a pinned scoped definer, a WITH CHECK write policy and an RLS table pass', () => {
     expect(
       reviewMigrationSql(
         `CREATE FUNCTION h(p_id uuid) RETURNS int LANGUAGE sql SECURITY DEFINER AS $$ SELECT 1 $$;`,

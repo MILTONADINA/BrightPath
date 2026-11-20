@@ -68,7 +68,7 @@ function expectPilotCells(requirementId: string): void {
 }
 
 describe('feature-09 FR-026 register row proofs', () => {
-  it('BP-GLOBAL-AC-013 FR-026: every one of the 21 rows carries all 13 explicit cells with the spec applicability, communicationRowActivatable() is false for a PENDING row and an unknown row (no runtime activation path consults it yet: the blocks-activation clause is NOT wired and stays a gap)', () => {
+  it('BP-GLOBAL-AC-013 FR-026 NOT_PROVEN (row awaits the AC-013 blocks-activation proof): every one of the 21 rows carries all 13 explicit cells with the spec applicability, communicationRowActivatable() is false for a PENDING row and an unknown row (no runtime activation path consults it yet: the blocks-activation clause is NOT wired and stays a gap)', () => {
     const rows = Object.keys(COMMUNICATION_PENDING_CELLS);
     expect(rows).toHaveLength(21);
     expect(new Set(rows).size).toBe(21);
@@ -95,7 +95,7 @@ describe('feature-09 FR-026 register row proofs', () => {
     expect(Object.isFrozen(COMMUNICATION_PENDING_CELLS)).toBe(true);
   });
 
-  it('BP-COMMS-BLOCK-001 FR-026: the row carries AC-005 and AC-006 PENDING only, and one block intent never creates a second block', async () => {
+  it('BP-COMMS-BLOCK-001 FR-026 NOT_PROVEN (row partial until AC-013): the row carries AC-005 and AC-006 PENDING only, and one block intent never creates a second block', async () => {
     expectPilotCells('BP-COMMS-BLOCK-001');
     const blocks: Row[] = [];
     const tx = {
@@ -134,7 +134,7 @@ describe('feature-09 FR-026 register row proofs', () => {
     expect(blocks).toHaveLength(1);
   });
 
-  it('BP-COMMS-EMERGENCY-001 FR-026: the row carries AC-005 and AC-006 PENDING only, and one initiate intent never opens a second incident', async () => {
+  it('BP-COMMS-EMERGENCY-001 FR-026 NOT_PROVEN (row partial until AC-013): the row carries AC-005 and AC-006 PENDING only, and one initiate intent never opens a second incident', async () => {
     expectPilotCells('BP-COMMS-EMERGENCY-001');
     const incidents: Row[] = [];
     const steps: Row[] = [];
@@ -207,7 +207,7 @@ describe('feature-09 FR-026 register row proofs', () => {
     expect(incidents).toHaveLength(1);
   });
 
-  it('BP-COMMS-PREFERENCE-001 FR-026: the row carries AC-005 and AC-006 PENDING only, and one preference intent writes one version', async () => {
+  it('BP-COMMS-PREFERENCE-001 FR-026 NOT_PROVEN (row partial until AC-013): the row carries AC-005 and AC-006 PENDING only, and one preference intent writes one version', async () => {
     expectPilotCells('BP-COMMS-PREFERENCE-001');
     const preferences: Row[] = [];
     const tx = {
@@ -251,7 +251,7 @@ describe('feature-09 FR-026 register row proofs', () => {
     expect(preferences).toHaveLength(1);
   });
 
-  it('BP-COMMS-PROVIDER-CHANNEL-001 FR-026: the row carries AC-005 and AC-006 PENDING only, quiet hours run in the school time zone, cost is exact minor units with currency, and one dispatch intent is one batch', async () => {
+  it('BP-COMMS-PROVIDER-CHANNEL-001 FR-026 NOT_PROVEN (row partial until AC-013): the row carries AC-005 and AC-006 PENDING only, quiet hours run in the school time zone, cost is exact minor units with currency, and one dispatch intent is one batch', async () => {
     expectPilotCells('BP-COMMS-PROVIDER-CHANNEL-001');
     // AC-006 quiet hours: 22:00-06:00 in the school's own zone (Dar es Salaam, UTC+3).
     const school: QuietHoursPolicy = {
@@ -307,7 +307,7 @@ describe('feature-09 FR-026 register row proofs', () => {
     ).rejects.toBeInstanceOf(ConflictException);
   });
 
-  it('BP-COMMS-READ-ACK-001 FR-026: the row carries AC-005 and AC-006 PENDING only, and a repeated or out-of-order acknowledgement never moves the watermark back', async () => {
+  it('BP-COMMS-READ-ACK-001 FR-026 NOT_PROVEN (row partial until AC-013): the row carries AC-005 and AC-006 PENDING only, and a repeated or out-of-order acknowledgement never moves the watermark back', async () => {
     expectPilotCells('BP-COMMS-READ-ACK-001');
     const early = new Date('2026-11-10T09:00:00Z');
     const late = new Date('2026-11-10T11:00:00Z');
@@ -371,7 +371,7 @@ describe('feature-09 FR-026 register row proofs', () => {
     );
   });
 
-  it('BP-COMMS-REPORT-001 FR-026: the row carries AC-005 and AC-006 PENDING only, and one report intent files one report that another caller cannot reuse', async () => {
+  it('BP-COMMS-REPORT-001 FR-026 NOT_PROVEN (row partial until AC-013): the row carries AC-005 and AC-006 PENDING only, and one report intent files one report that another caller cannot reuse', async () => {
     expectPilotCells('BP-COMMS-REPORT-001');
     const reports: Row[] = [];
     const tx = {

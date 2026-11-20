@@ -19,6 +19,10 @@ import {
   SecretNotConfiguredError,
   validatedSecret,
 } from '../config/validated-secrets';
+import {
+  evaluateSbom,
+  summariseCycloneDx,
+} from './deployment-artifact-identity.helper';
 import { scrubLogText } from './log-redaction.util';
 import {
   CLIENT_CLAIM_KINDS,
@@ -49,8 +53,8 @@ const observations = (): TlsObservation[] =>
   );
 const hex = (c: string, n: number) => c.repeat(n);
 
-describe('feature 80 native trust rows (backend policy and claim projection)', () => {
-  it('BP-NATIVE-TRANSPORT-TRUST-001 FR-015 an invalid chain or hostname is a typed UNAVAILABLE outcome, never trusted, offline or cached success', () => {
+describe('feature 80 native trust rows (backend policy-model checks; Flutter client behaviour NOT proven here)', () => {
+  it('BP-NATIVE-TRANSPORT-TRUST-001 FR-015 (backend policy model only, client TLS NOT_PROVEN) transportOutcome model maps an invalid chain or hostname to UNAVAILABLE', () => {
     for (const o of observations()) {
       const outcome = transportOutcome(o);
       expect(['TRUSTED', 'UNAVAILABLE', 'INDETERMINATE']).toContain(outcome);
@@ -65,13 +69,13 @@ describe('feature 80 native trust rows (backend policy and claim projection)', (
     ).toBe(false);
   });
 
-  it('BP-NATIVE-TRANSPORT-TRUST-001 FR-016 pinning stays DISABLED and no TLS observation is acceptable pin evidence', () => {
+  it('BP-NATIVE-TRANSPORT-TRUST-001 FR-016 (backend policy model only, client pinning NOT_PROVEN) the policy constant is DISABLED and no observation is acceptable pin evidence', () => {
     expect(DEFAULT_PIN_POLICY).toBe('DISABLED');
     for (const o of observations())
       expect(isAcceptablePinEvidence(o)).toBe(false);
   });
 
-  it('BP-NATIVE-TRANSPORT-TRUST-001 FR-017 a callback accepting an invalid chain never changes the outcome and is not pinning', () => {
+  it('BP-NATIVE-TRANSPORT-TRUST-001 FR-017 (backend policy model only, Flutter badCertificateCallback absence NOT_PROVEN) the policy model ignores callback acceptance', () => {
     for (const o of observations()) {
       const withCallback = transportOutcome({
         ...o,
@@ -310,7 +314,7 @@ describe('feature 80 supply chain rows', () => {
     expect(() => satisfies('1.0.0', '~1.0.0')).toThrow('unsupported');
   });
 
-  it('BP-BLUEPRINT-0430-001 FR-022 a provenance record must record an SBOM digest for every artifact surface, and the SBOM gate rejects a missing one', () => {
+  it('BP-BLUEPRINT-0430-001 FR-022 (PARTIAL) provenance record requires an SBOM digest per artifact surface', () => {
     const rec = (): BuildProvenanceRecord => ({
       source_commit: hex('a', 40),
       tree_hash: hex('b', 40),
@@ -345,5 +349,28 @@ describe('feature 80 supply chain rows', () => {
         reason: 'RECORD_INCOMPLETE',
       });
     }
+    // CI generator (pinned CycloneDX) and release_evidence kind=SBOM are
+    // NOT proven here; only the in-backend gate verdicts are.
+    const lock = hex('d', 64);
+    const doc = {
+      bomFormat: 'CycloneDX',
+      specVersion: '1.5',
+      components: [{ name: 'a' }],
+      metadata: {
+        properties: [{ name: 'brightpath:lockfile_sha256', value: lock }],
+      },
+    };
+    expect(evaluateSbom(summariseCycloneDx(doc), lock)).toEqual({ pass: true });
+    expect(evaluateSbom(null, lock)).toEqual({
+      pass: false,
+      rule: 'SBOM_MISSING',
+    });
+    expect(
+      evaluateSbom(summariseCycloneDx({ ...doc, components: [] }), lock),
+    ).toEqual({ pass: false, rule: 'SBOM_EMPTY' });
+    expect(evaluateSbom(summariseCycloneDx(doc), hex('e', 64))).toEqual({
+      pass: false,
+      rule: 'SBOM_LOCKFILE_MISMATCH',
+    });
   });
 });

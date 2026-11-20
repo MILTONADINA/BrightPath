@@ -9,7 +9,9 @@ import { FeePolicyPublishService } from '../../finance/fee-policy-publish.servic
 import { feePolicyAmbiguities } from '../../finance/fee-policy-validation.helper';
 
 jest.mock('../../finance/fee-structure-organization-scope.helper', () => ({
-  resolveFeeStructureCreateOrganization: jest.fn().mockResolvedValue('22222222-2222-4222-8222-222222222222'),
+  resolveFeeStructureCreateOrganization: jest
+    .fn()
+    .mockResolvedValue('22222222-2222-4222-8222-222222222222'),
 }));
 
 /**
@@ -43,15 +45,21 @@ function harness(gradeInSchool = true) {
     academic_years: { findFirst: jest.fn().mockResolvedValue({ id: YEAR }) },
     terms: { findFirst: jest.fn() },
     grade_levels: {
-      findFirst: jest.fn().mockResolvedValue(gradeInSchool ? { id: GRADE } : null),
+      findFirst: jest
+        .fn()
+        .mockResolvedValue(gradeInSchool ? { id: GRADE } : null),
     },
     finance_fee_items: {
       findFirst: jest.fn().mockResolvedValue(null),
-      create: jest.fn(({ data }) => Promise.resolve({ supersedes_id: null, ...data })),
+      create: jest.fn(({ data }) =>
+        Promise.resolve({ supersedes_id: null, ...data }),
+      ),
     },
     audit_logs: { create: jest.fn().mockResolvedValue({}) },
   };
-  const prisma = { $transaction: jest.fn((fn: (t: typeof tx) => unknown) => fn(tx)) };
+  const prisma = {
+    $transaction: jest.fn((fn: (t: typeof tx) => unknown) => fn(tx)),
+  };
   return { service: new FinanceFeeItemService(prisma as never), tx };
 }
 
@@ -67,32 +75,52 @@ describe('US-19.1 fee items under an exact scope', () => {
     expect((await errorsOf(noCohort)).map((e) => e.property)).toContain(
       'cohort_grade_level_id',
     );
-    expect((await errorsOf(noCurrency)).map((e) => e.property)).toContain('currency');
+    expect((await errorsOf(noCurrency)).map((e) => e.property)).toContain(
+      'currency',
+    );
   });
 
   it('has no discount field, so a staff-child discount cannot be applied silently', async () => {
-    const errors = await errorsOf({ ...base, discount: 'staff_child', discount_amount: '10.00' });
+    const errors = await errorsOf({
+      ...base,
+      discount: 'staff_child',
+      discount_amount: '10.00',
+    });
     expect(errors.map((e) => e.property)).toEqual(
       expect.arrayContaining(['discount', 'discount_amount']),
     );
   });
 
   it('refuses a float or rounded amount string', async () => {
-    expect((await errorsOf({ ...base, amount: '1500.5' })).length).toBeGreaterThan(0);
-    expect((await errorsOf({ ...base, amount: 1500 })).length).toBeGreaterThan(0);
+    expect(
+      (await errorsOf({ ...base, amount: '1500.5' })).length,
+    ).toBeGreaterThan(0);
+    expect((await errorsOf({ ...base, amount: 1500 })).length).toBeGreaterThan(
+      0,
+    );
   });
 
   it('keeps each sibling school to its own currency and scope', async () => {
     const s1 = harness();
     const s2 = harness();
-    await s1.service.create(TENANT, { tenantWide: false, organizationIds: [S1] }, ACTOR, {
-      ...base,
-    });
-    await s2.service.create(TENANT, { tenantWide: false, organizationIds: [S2] }, ACTOR, {
-      ...base,
-      organization_id: S2,
-      currency: 'UGX',
-    });
+    await s1.service.create(
+      TENANT,
+      { tenantWide: false, organizationIds: [S1] },
+      ACTOR,
+      {
+        ...base,
+      },
+    );
+    await s2.service.create(
+      TENANT,
+      { tenantWide: false, organizationIds: [S2] },
+      ACTOR,
+      {
+        ...base,
+        organization_id: S2,
+        currency: 'UGX',
+      },
+    );
     expect(s1.tx.finance_fee_items.create.mock.calls[0][0].data).toMatchObject({
       organization_id: S1,
       currency: 'KES',
@@ -106,10 +134,15 @@ describe('US-19.1 fee items under an exact scope', () => {
   it('refuses a preparer of S1 writing an item for sibling S2', async () => {
     const { service, tx } = harness();
     await expect(
-      service.create(TENANT, { tenantWide: false, organizationIds: [S1] }, ACTOR, {
-        ...base,
-        organization_id: S2,
-      }),
+      service.create(
+        TENANT,
+        { tenantWide: false, organizationIds: [S1] },
+        ACTOR,
+        {
+          ...base,
+          organization_id: S2,
+        },
+      ),
     ).rejects.toBeInstanceOf(NotFoundException);
     expect(tx.finance_fee_items.create).not.toHaveBeenCalled();
   });
@@ -117,9 +150,14 @@ describe('US-19.1 fee items under an exact scope', () => {
   it('refuses a cohort grade that belongs to another school', async () => {
     const { service, tx } = harness(false);
     await expect(
-      service.create(TENANT, { tenantWide: false, organizationIds: [S1] }, ACTOR, {
-        ...base,
-      }),
+      service.create(
+        TENANT,
+        { tenantWide: false, organizationIds: [S1] },
+        ACTOR,
+        {
+          ...base,
+        },
+      ),
     ).rejects.toMatchObject({ code: ErrorCode.FINANCE_SCOPE_INVALID });
     expect(tx.finance_fee_items.create).not.toHaveBeenCalled();
   });
@@ -127,10 +165,15 @@ describe('US-19.1 fee items under an exact scope', () => {
   it('refuses a due offset outside its rule', async () => {
     const { service } = harness();
     await expect(
-      service.create(TENANT, { tenantWide: false, organizationIds: [S1] }, ACTOR, {
-        ...base,
-        due_offset: 40,
-      }),
+      service.create(
+        TENANT,
+        { tenantWide: false, organizationIds: [S1] },
+        ACTOR,
+        {
+          ...base,
+          due_offset: 40,
+        },
+      ),
     ).rejects.toMatchObject({ code: ErrorCode.VALIDATION_FIELD_INVALID });
   });
 });
@@ -139,46 +182,102 @@ describe('BP-FEE-ITEM-001 BP-FEE-POLICY-DRAFT-001 US-19.1 fee items and drafts u
   it('BP-FEE-ITEM-001 BP-FEE-POLICY-DRAFT-001 US-19.1 a fee item and an ambiguous draft are stored without touching any invoice, and the ambiguous draft is flagged and refused at publish', async () => {
     // Fee item: only the fee-item table is written (the harness has no invoice table at all).
     const item = harness();
-    await item.service.create(TENANT, { tenantWide: false, organizationIds: [S1] }, ACTOR, { ...base });
+    await item.service.create(
+      TENANT,
+      { tenantWide: false, organizationIds: [S1] },
+      ACTOR,
+      { ...base },
+    );
     expect(item.tx.finance_fee_items.create).toHaveBeenCalledTimes(1);
-    expect(item.tx.finance_fee_items.create.mock.calls[0][0].data).toMatchObject({
-      tenant_id: TENANT, organization_id: S1, cohort_grade_level_id: GRADE, currency: 'KES',
+    expect(
+      item.tx.finance_fee_items.create.mock.calls[0][0].data,
+    ).toMatchObject({
+      tenant_id: TENANT,
+      organization_id: S1,
+      cohort_grade_level_id: GRADE,
+      currency: 'KES',
     });
     expect(item.tx.audit_logs.create).toHaveBeenCalledTimes(1);
 
     // Draft: ambiguous discount precedence is storable as a draft but never publishable.
     const shape = {
-      cohort_grade_level_id: 'g1', cohort_all_grades: false, currency: 'KES',
-      due_rule: 'days_after_issue', due_offset: 30,
-      discount_precedence: ['sibling', 'SIBLING'], fee_structure_ids: ['f1'],
+      cohort_grade_level_id: 'g1',
+      cohort_all_grades: false,
+      currency: 'KES',
+      due_rule: 'days_after_issue',
+      due_offset: 30,
+      discount_precedence: ['sibling', 'SIBLING'],
+      fee_structure_ids: ['f1'],
     };
-    const draft = { id: 'd1', tenant_id: TENANT, policy_id: 'd1', status: 'draft', revision: 1,
-      version_no: null, organization_id: S1, academic_year_id: 'y1', name: 'Term 1', ...shape, lines: [] };
+    const draft = {
+      id: 'd1',
+      tenant_id: TENANT,
+      policy_id: 'd1',
+      status: 'draft',
+      revision: 1,
+      version_no: null,
+      organization_id: S1,
+      academic_year_id: 'y1',
+      name: 'Term 1',
+      ...shape,
+      lines: [],
+    };
     const tx = {
       $queryRaw: jest.fn().mockResolvedValue([{ id: 'd1' }]),
       fee_policy_versions: {
-        findFirst: jest.fn().mockImplementation(({ where }) => Promise.resolve(where.status === 'published' ? null : draft)),
-        create: jest.fn().mockImplementation(({ data }) => Promise.resolve({ id: 'new', ...data })),
+        findFirst: jest
+          .fn()
+          .mockImplementation(({ where }) =>
+            Promise.resolve(where.status === 'published' ? null : draft),
+          ),
+        create: jest
+          .fn()
+          .mockImplementation(({ data }) =>
+            Promise.resolve({ id: 'new', ...data }),
+          ),
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
         aggregate: jest.fn().mockResolvedValue({ _max: { version_no: 1 } }),
       },
-      fee_structures: { findMany: jest.fn().mockResolvedValue([{ id: 'f1', name: 'Tuition', category: 'tuition', amount: '1500.00' }]) },
+      fee_structures: {
+        findMany: jest.fn().mockResolvedValue([
+          {
+            id: 'f1',
+            name: 'Tuition',
+            category: 'tuition',
+            amount: '1500.00',
+          },
+        ]),
+      },
       academic_years: { findFirst: jest.fn().mockResolvedValue({ id: 'y1' }) },
       grade_levels: { findFirst: jest.fn().mockResolvedValue({ id: 'g1' }) },
       audit_logs: { create: jest.fn().mockResolvedValue({}) },
       invoices: { create: jest.fn(), update: jest.fn(), updateMany: jest.fn() },
     };
-    const prisma = { ...tx, $transaction: jest.fn((fn: (t: typeof tx) => unknown) => fn(tx)) };
+    const prisma = {
+      ...tx,
+      $transaction: jest.fn((fn: (t: typeof tx) => unknown) => fn(tx)),
+    };
     const scope = { tenantWide: false, organizationIds: [S1] };
     await new FeePolicyService(prisma as never).create(
-      ACTOR, { name: 'Term 1', academic_year_id: 'y1', ...shape } as never, scope, TENANT,
+      ACTOR,
+      { name: 'Term 1', academic_year_id: 'y1', ...shape } as never,
+      scope,
+      TENANT,
     );
     expect(tx.fee_policy_versions.create.mock.calls[0][0].data).toMatchObject({
-      status: 'draft', tenant_id: TENANT, organization_id: S1,
+      status: 'draft',
+      tenant_id: TENANT,
+      organization_id: S1,
     });
     expect(feePolicyAmbiguities(shape)).toEqual(['discount_precedence']);
     await expect(
-      new FeePolicyPublishService(prisma as never).publish(ACTOR, 'd1', { expected_revision: 1 }, scope, TENANT),
+      new FeePolicyPublishService(prisma as never).publish(
+        ACTOR,
+        'd1',
+        { expected_revision: 1 },
+        scope,
+        TENANT,
+      ),
     ).rejects.toMatchObject({ code: ErrorCode.FINANCE_FEE_POLICY_AMBIGUOUS });
     expect(tx.invoices.create).not.toHaveBeenCalled();
     expect(tx.invoices.updateMany).not.toHaveBeenCalled();

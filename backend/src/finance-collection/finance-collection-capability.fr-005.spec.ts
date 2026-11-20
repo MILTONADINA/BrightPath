@@ -1,4 +1,7 @@
-import { ForbiddenException, ServiceUnavailableException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { FINANCE_COLLECTION_CAPABILITIES } from '../common/capabilities/finance-collection.capabilities';
 import {
@@ -104,18 +107,25 @@ describe('BP-RELEASE-AC-001 FR-005 a row not named by an approved profile has no
       );
       expect(row).toMatch(/^BP-[A-Z-]+-\d{3}$/);
       expect(
-        reflector.getAllAndOverride(FINANCE_COLLECTION_CAPABILITY_KEY, [r.handler, r.controller]),
+        reflector.getAllAndOverride(FINANCE_COLLECTION_CAPABILITY_KEY, [
+          r.handler,
+          r.controller,
+        ]),
       ).toBeTruthy();
       // The server, not the installed route or a role label, refuses it.
       const ctx = {
         getHandler: () => r.handler,
         getClass: () => r.controller,
         switchToHttp: () => ({
-          getRequest: () => ({ user: { tenant_id: 't1', sub: 'u1', roles: ['admin', 'owner'] } }),
+          getRequest: () => ({
+            user: { tenant_id: 't1', sub: 'u1', roles: ['admin', 'owner'] },
+          }),
         }),
       };
       expect(() =>
-        new FinanceCollectionApplicabilityGuard(reflector).canActivate(ctx as never),
+        new FinanceCollectionApplicabilityGuard(reflector).canActivate(
+          ctx as never,
+        ),
       ).toThrow(ServiceUnavailableException);
     }
   });
@@ -146,7 +156,9 @@ describe('BP-RELEASE-AC-001 FR-005 a row not named by an approved profile has no
         thrown = e;
       }
       expect(thrown).toBeInstanceOf(ServiceUnavailableException);
-      expect((thrown as ServiceUnavailableException).getResponse()).toMatchObject({
+      expect(
+        (thrown as ServiceUnavailableException).getResponse(),
+      ).toMatchObject({
         code: 'RELEASE_AUTHORITY_UNAVAILABLE',
       });
     }

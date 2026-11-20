@@ -46,8 +46,20 @@ describe('US-19.4 allocate settled value exactly and visibly', () => {
   it('two concurrent sessions: one wins, the loser is refused, value is conserved', async () => {
     const { store, service } = setup('1000.00');
     const results = await Promise.allSettled([
-      service.allocate(SETTLEMENT, TENANT, scope, PREPARER, body(INTENT_1, INVOICE_A, '700.00')),
-      service.allocate(SETTLEMENT, TENANT, scope, PREPARER, body(INTENT_2, INVOICE_B, '700.00')),
+      service.allocate(
+        SETTLEMENT,
+        TENANT,
+        scope,
+        PREPARER,
+        body(INTENT_1, INVOICE_A, '700.00'),
+      ),
+      service.allocate(
+        SETTLEMENT,
+        TENANT,
+        scope,
+        PREPARER,
+        body(INTENT_2, INVOICE_B, '700.00'),
+      ),
     ]);
     const won = results.filter((r) => r.status === 'fulfilled');
     const lost = results.filter((r) => r.status === 'rejected');
@@ -56,7 +68,11 @@ describe('US-19.4 allocate settled value exactly and visibly', () => {
     expect((lost[0] as PromiseRejectedResult).reason).toMatchObject({
       code: 'FINANCE.HEADROOM.EXCEEDED',
     });
-    expect(netAllocated(store.tx.ledger_allocations.rows).equals(new Prisma.Decimal('700.00'))).toBe(true);
+    expect(
+      netAllocated(store.tx.ledger_allocations.rows).equals(
+        new Prisma.Decimal('700.00'),
+      ),
+    ).toBe(true);
   });
 
   it('concurrent allocations racing on one obligation conserve the obligation headroom', async () => {
@@ -65,8 +81,20 @@ describe('US-19.4 allocate settled value exactly and visibly', () => {
     store.seedInvoice({ id: INVOICE_A, total: '1000.00' });
     const service = new FinanceLedgerAllocationService(store.prisma as never);
     const results = await Promise.allSettled([
-      service.allocate(SETTLEMENT, TENANT, scope, PREPARER, body(INTENT_1, INVOICE_A, '800.00')),
-      service.allocate(SETTLEMENT, TENANT, scope, PREPARER, body(INTENT_2, INVOICE_A, '800.00')),
+      service.allocate(
+        SETTLEMENT,
+        TENANT,
+        scope,
+        PREPARER,
+        body(INTENT_1, INVOICE_A, '800.00'),
+      ),
+      service.allocate(
+        SETTLEMENT,
+        TENANT,
+        scope,
+        PREPARER,
+        body(INTENT_2, INVOICE_A, '800.00'),
+      ),
     ]);
     expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
     expect(store.tx.ledger_allocations.rows).toHaveLength(1);
@@ -74,19 +102,47 @@ describe('US-19.4 allocate settled value exactly and visibly', () => {
 
   it('a duplicate replay returns the prior allocation and writes nothing new', async () => {
     const { store, service } = setup();
-    const first = await service.allocate(SETTLEMENT, TENANT, scope, PREPARER, body(INTENT_1, INVOICE_A, '300.00'));
-    const again = await service.allocate(SETTLEMENT, TENANT, scope, PREPARER, body(INTENT_1, INVOICE_A, '300.00'));
+    const first = await service.allocate(
+      SETTLEMENT,
+      TENANT,
+      scope,
+      PREPARER,
+      body(INTENT_1, INVOICE_A, '300.00'),
+    );
+    const again = await service.allocate(
+      SETTLEMENT,
+      TENANT,
+      scope,
+      PREPARER,
+      body(INTENT_1, INVOICE_A, '300.00'),
+    );
     expect(again.replayed).toBe(true);
-    expect(again.allocations.map((a) => a.id)).toEqual(first.allocations.map((a) => a.id));
+    expect(again.allocations.map((a) => a.id)).toEqual(
+      first.allocations.map((a) => a.id),
+    );
     expect(store.tx.ledger_allocations.rows).toHaveLength(1);
   });
 
   it('the same intent with different lines is a conflict, never a second effect', async () => {
     const { store, service } = setup();
-    await service.allocate(SETTLEMENT, TENANT, scope, PREPARER, body(INTENT_1, INVOICE_A, '300.00'));
+    await service.allocate(
+      SETTLEMENT,
+      TENANT,
+      scope,
+      PREPARER,
+      body(INTENT_1, INVOICE_A, '300.00'),
+    );
     await expect(
-      service.allocate(SETTLEMENT, TENANT, scope, PREPARER, body(INTENT_1, INVOICE_A, '301.00')),
-    ).rejects.toMatchObject({ response: { code: 'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST' } });
+      service.allocate(
+        SETTLEMENT,
+        TENANT,
+        scope,
+        PREPARER,
+        body(INTENT_1, INVOICE_A, '301.00'),
+      ),
+    ).rejects.toMatchObject({
+      response: { code: 'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST' },
+    });
     expect(store.tx.ledger_allocations.rows).toHaveLength(1);
   });
 
@@ -122,7 +178,13 @@ describe('US-19.4 allocate settled value exactly and visibly', () => {
       unwind_plan: null,
     });
     await expect(
-      service.allocate(SETTLEMENT, TENANT, scope, PREPARER, body(INTENT_1, INVOICE_A, '500.00')),
+      service.allocate(
+        SETTLEMENT,
+        TENANT,
+        scope,
+        PREPARER,
+        body(INTENT_1, INVOICE_A, '500.00'),
+      ),
     ).rejects.toMatchObject({ code: 'FINANCE.HEADROOM.EXCEEDED' });
   });
 });
@@ -131,25 +193,65 @@ describe('BP-PAYMENT-ALLOCATE-001 US-19.4 allocate settled value exactly and vis
   it('BP-PAYMENT-ALLOCATE-001 US-19.4 an accepted provider payment allocates nothing until it is captured, then only its exact value and never a second currency or cent', async () => {
     const { store, service } = setup('1000.00');
     const row = store.tx.collection_settlements.rows[0];
-    Object.assign(row, { state: 'accepted', origin: 'provider', provider_account_ref: 'acct-1' });
+    Object.assign(row, {
+      state: 'accepted',
+      origin: 'provider',
+      provider_account_ref: 'acct-1',
+    });
     await expect(
-      service.allocate(SETTLEMENT, TENANT, scope, PREPARER, body(INTENT_1, INVOICE_A, '400.00')),
+      service.allocate(
+        SETTLEMENT,
+        TENANT,
+        scope,
+        PREPARER,
+        body(INTENT_1, INVOICE_A, '400.00'),
+      ),
     ).rejects.toMatchObject({ code: 'FINANCE.SETTLEMENT.NOT_CONCLUSIVE' });
     expect(store.tx.ledger_allocations.rows).toHaveLength(0);
     // The authenticated late callback concludes the settlement.
     row.state = 'captured';
-    const first = await service.allocate(SETTLEMENT, TENANT, scope, PREPARER, body(INTENT_1, INVOICE_A, '400.00'));
-    expect(first.settlement).toMatchObject({ allocated: '400.00', unallocated: '600.00' });
+    const first = await service.allocate(
+      SETTLEMENT,
+      TENANT,
+      scope,
+      PREPARER,
+      body(INTENT_1, INVOICE_A, '400.00'),
+    );
+    expect(first.settlement).toMatchObject({
+      allocated: '400.00',
+      unallocated: '600.00',
+    });
     await expect(
       service.allocate(SETTLEMENT, TENANT, scope, PREPARER, {
-        intent_id: INTENT_2, currency: 'UGX', lines: [{ obligation_id: INVOICE_B, amount: '100.00' }],
+        intent_id: INTENT_2,
+        currency: 'UGX',
+        lines: [{ obligation_id: INVOICE_B, amount: '100.00' }],
       }),
     ).rejects.toMatchObject({ code: 'FINANCE.CURRENCY.MISMATCH' });
-    const rest = await service.allocate(SETTLEMENT, TENANT, scope, PREPARER, body(INTENT_2, INVOICE_B, '600.00'));
-    expect(rest.settlement).toMatchObject({ allocated: '1000.00', unallocated: '0.00' });
+    const rest = await service.allocate(
+      SETTLEMENT,
+      TENANT,
+      scope,
+      PREPARER,
+      body(INTENT_2, INVOICE_B, '600.00'),
+    );
+    expect(rest.settlement).toMatchObject({
+      allocated: '1000.00',
+      unallocated: '0.00',
+    });
     await expect(
-      service.allocate(SETTLEMENT, TENANT, scope, PREPARER, body('cccccccc-cccc-4ccc-8ccc-000000000003', INVOICE_A, '0.01')),
+      service.allocate(
+        SETTLEMENT,
+        TENANT,
+        scope,
+        PREPARER,
+        body('cccccccc-cccc-4ccc-8ccc-000000000003', INVOICE_A, '0.01'),
+      ),
     ).rejects.toMatchObject({ code: 'FINANCE.HEADROOM.EXCEEDED' });
-    expect(netAllocated(store.tx.ledger_allocations.rows).equals(new Prisma.Decimal('1000.00'))).toBe(true);
+    expect(
+      netAllocated(store.tx.ledger_allocations.rows).equals(
+        new Prisma.Decimal('1000.00'),
+      ),
+    ).toBe(true);
   });
 });

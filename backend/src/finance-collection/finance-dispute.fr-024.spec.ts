@@ -183,7 +183,10 @@ describe('FR-024 payment disputes', () => {
 });
 
 describe('BP-PAYMENT-DISPUTE-001 FR-024 open and resolve one payment dispute without altering settlement truth', () => {
-  const resolveBody = (intent: string, outcome: 'upheld' | 'rejected' | 'withdrawn') => ({
+  const resolveBody = (
+    intent: string,
+    outcome: 'upheld' | 'rejected' | 'withdrawn',
+  ) => ({
     intent_id: intent,
     outcome,
     reason: 'Reviewed with the bank statement',
@@ -194,42 +197,92 @@ describe('BP-PAYMENT-DISPUTE-001 FR-024 open and resolve one payment dispute wit
     const h = harness();
     h.tx.finance_payment_disputes.findFirst.mockResolvedValueOnce(openRow);
     const withdrawn = await h.service.resolve(
-      'd1', TENANT, scope, OPENER, resolveBody('88888888-8888-4888-8888-888888888801', 'withdrawn'),
+      'd1',
+      TENANT,
+      scope,
+      OPENER,
+      resolveBody('88888888-8888-4888-8888-888888888801', 'withdrawn'),
     );
-    expect(withdrawn).toMatchObject({ status: 'withdrawn', version: 2, settlement_unchanged: true });
+    expect(withdrawn).toMatchObject({
+      status: 'withdrawn',
+      version: 2,
+      settlement_unchanged: true,
+    });
     expect(h.tx.finance_payment_dispute_events.create).toHaveBeenCalledWith({
-      data: expect.objectContaining({ version: 2, kind: 'withdrawn', actor_id: OPENER }),
+      data: expect.objectContaining({
+        version: 2,
+        kind: 'withdrawn',
+        actor_id: OPENER,
+      }),
     });
-    expect(h.tx.finance_payment_disputes.findFirst.mock.calls[0][0].where).toEqual({
-      id: 'd1', tenant_id: TENANT, organization_id: { in: [SCHOOL] },
+    expect(
+      h.tx.finance_payment_disputes.findFirst.mock.calls[0][0].where,
+    ).toEqual({
+      id: 'd1',
+      tenant_id: TENANT,
+      organization_id: { in: [SCHOOL] },
     });
-    expect(h.tx.finance_payment_disputes.updateMany.mock.calls[0][0].where).toMatchObject({
-      tenant_id: TENANT, organization_id: SCHOOL, status: 'open', version: 1,
+    expect(
+      h.tx.finance_payment_disputes.updateMany.mock.calls[0][0].where,
+    ).toMatchObject({
+      tenant_id: TENANT,
+      organization_id: SCHOOL,
+      status: 'open',
+      version: 1,
     });
 
     // The same resolution intent replays the stored answer and appends no event.
     const replay = harness();
     const intentId = '88888888-8888-4888-8888-888888888801';
     replay.tx.finance_payment_disputes.findFirst.mockResolvedValueOnce(openRow);
-    await replay.service.resolve('d1', TENANT, scope, RESOLVER, resolveBody(intentId, 'rejected'));
-    const resolvedRow = replay.tx.finance_payment_disputes.updateMany.mock.calls[0][0].data;
+    await replay.service.resolve(
+      'd1',
+      TENANT,
+      scope,
+      RESOLVER,
+      resolveBody(intentId, 'rejected'),
+    );
+    const resolvedRow =
+      replay.tx.finance_payment_disputes.updateMany.mock.calls[0][0].data;
     replay.tx.finance_payment_dispute_events.create.mockClear();
     replay.tx.finance_payment_disputes.findFirst.mockResolvedValueOnce({
-      ...openRow, status: 'rejected', version: 2,
-      resolution_intent_id: intentId, resolution_digest: resolvedRow.resolution_digest,
+      ...openRow,
+      status: 'rejected',
+      version: 2,
+      resolution_intent_id: intentId,
+      resolution_digest: resolvedRow.resolution_digest,
     });
-    const again = await replay.service.resolve('d1', TENANT, scope, RESOLVER, resolveBody(intentId, 'rejected'));
+    const again = await replay.service.resolve(
+      'd1',
+      TENANT,
+      scope,
+      RESOLVER,
+      resolveBody(intentId, 'rejected'),
+    );
     expect(again).toMatchObject({ status: 'rejected', version: 2 });
-    expect(replay.tx.finance_payment_dispute_events.create).not.toHaveBeenCalled();
+    expect(
+      replay.tx.finance_payment_dispute_events.create,
+    ).not.toHaveBeenCalled();
 
     // A different intent against an already resolved dispute is a conflict.
     const done = harness();
     done.tx.finance_payment_disputes.findFirst.mockResolvedValueOnce({
-      ...openRow, status: 'upheld', version: 2, resolution_intent_id: 'other-intent',
+      ...openRow,
+      status: 'upheld',
+      version: 2,
+      resolution_intent_id: 'other-intent',
     });
     await expect(
-      done.service.resolve('d1', TENANT, scope, RESOLVER, resolveBody('88888888-8888-4888-8888-888888888802', 'rejected')),
+      done.service.resolve(
+        'd1',
+        TENANT,
+        scope,
+        RESOLVER,
+        resolveBody('88888888-8888-4888-8888-888888888802', 'rejected'),
+      ),
     ).rejects.toBeInstanceOf(ConflictException);
-    expect(done.tx.finance_payment_dispute_events.create).not.toHaveBeenCalled();
+    expect(
+      done.tx.finance_payment_dispute_events.create,
+    ).not.toHaveBeenCalled();
   });
 });

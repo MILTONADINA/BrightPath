@@ -25,11 +25,23 @@ describe('US-19.6 initiate a provider payment exactly zero-or-once', () => {
       },
     });
     const dto = intentDto();
-    const first = await h.intents.initiate(TENANT, h.scope, ACTOR, 'key-00000040', dto);
+    const first = await h.intents.initiate(
+      TENANT,
+      h.scope,
+      ACTOR,
+      'key-00000040',
+      dto,
+    );
     expect(first.state).toBe('indeterminate');
     expect(first.reserved_amount).toBe('1500.00');
     for (let i = 0; i < 3; i += 1) {
-      const retry = await h.intents.initiate(TENANT, h.scope, ACTOR, 'key-00000040', dto);
+      const retry = await h.intents.initiate(
+        TENANT,
+        h.scope,
+        ACTOR,
+        'key-00000040',
+        dto,
+      );
       expect(retry.effect_id).toBe(first.effect_id);
       expect(retry.state).toBe('indeterminate');
     }
@@ -39,7 +51,13 @@ describe('US-19.6 initiate a provider payment exactly zero-or-once', () => {
 
   it('a new intent for the same obligation cannot charge while the first is indeterminate', async () => {
     const h = harness({ script: () => Promise.reject(new Error('timeout')) });
-    await h.intents.initiate(TENANT, h.scope, ACTOR, 'key-00000041', intentDto());
+    await h.intents.initiate(
+      TENANT,
+      h.scope,
+      ACTOR,
+      'key-00000041',
+      intentDto(),
+    );
     await expect(
       h.intents.initiate(TENANT, h.scope, ACTOR, 'key-00000042', intentDto()),
     ).rejects.toThrow();
@@ -57,17 +75,35 @@ describe('US-19.6 initiate a provider payment exactly zero-or-once', () => {
       },
     }));
     const dto = intentDto();
-    const res = await h.intents.initiate(TENANT, h.scope, ACTOR, 'key-00000043', dto);
+    const res = await h.intents.initiate(
+      TENANT,
+      h.scope,
+      ACTOR,
+      'key-00000043',
+      dto,
+    );
     expect(res.state).toBe('settled');
     expect(h.db.provider_settlements.rows).toHaveLength(1);
-    const again = await h.intents.initiate(TENANT, h.scope, ACTOR, 'key-00000043', dto);
+    const again = await h.intents.initiate(
+      TENANT,
+      h.scope,
+      ACTOR,
+      'key-00000043',
+      dto,
+    );
     expect(again.effect_id).toBe(res.effect_id);
     expect(h.initiateSpy).toHaveBeenCalledTimes(1);
   });
 
   it('initiation alone never yields a settled state or a settlement fact', async () => {
     const h = harness();
-    const res = await h.intents.initiate(TENANT, h.scope, ACTOR, 'key-00000044', intentDto());
+    const res = await h.intents.initiate(
+      TENANT,
+      h.scope,
+      ACTOR,
+      'key-00000044',
+      intentDto(),
+    );
     expect(['reserved', 'indeterminate']).toContain(res.state);
     expect(h.db.provider_settlements.rows).toHaveLength(0);
   });
@@ -77,7 +113,13 @@ describe('US-19.6 initiate a provider payment exactly zero-or-once', () => {
     const dto = intentDto();
     await h.intents.initiate(TENANT, h.scope, ACTOR, 'key-00000045', dto);
     (h.capability.organizationsWith as jest.Mock).mockResolvedValue([]);
-    const retry = await h.intents.initiate(TENANT, h.scope, ACTOR, 'key-00000045', dto);
+    const retry = await h.intents.initiate(
+      TENANT,
+      h.scope,
+      ACTOR,
+      'key-00000045',
+      dto,
+    );
     expect(retry.state).toBe('indeterminate');
     expect(h.initiateSpy).toHaveBeenCalledTimes(1);
   });
@@ -90,20 +132,40 @@ describe('BP-PAYMENT-INITIATE-001 US-19.6 initiate a provider payment exactly ze
       script: () => {
         call += 1;
         return Promise.resolve<ProviderInitiationOutcome>(
-          call === 1 ? { kind: 'rejected_no_effect' } : { kind: 'accepted', provider_reference: 'prov-ref-2' },
+          call === 1
+            ? { kind: 'rejected_no_effect' }
+            : { kind: 'accepted', provider_reference: 'prov-ref-2' },
         );
       },
     });
     const dtoA = intentDto();
-    const failed = await h.intents.initiate(TENANT, h.scope, ACTOR, 'key-00000050', dtoA);
+    const failed = await h.intents.initiate(
+      TENANT,
+      h.scope,
+      ACTOR,
+      'key-00000050',
+      dtoA,
+    );
     expect(failed.state).toBe('failed');
     // The same intent retried is the one stored fact: no second provider call.
-    const retry = await h.intents.initiate(TENANT, h.scope, ACTOR, 'key-00000050', dtoA);
+    const retry = await h.intents.initiate(
+      TENANT,
+      h.scope,
+      ACTOR,
+      'key-00000050',
+      dtoA,
+    );
     expect(retry.effect_id).toBe(failed.effect_id);
     expect(retry.state).toBe('failed');
     expect(h.initiateSpy).toHaveBeenCalledTimes(1);
     // A different intent now holds the full headroom once.
-    const next = await h.intents.initiate(TENANT, h.scope, ACTOR, 'key-00000051', intentDto());
+    const next = await h.intents.initiate(
+      TENANT,
+      h.scope,
+      ACTOR,
+      'key-00000051',
+      intentDto(),
+    );
     expect(next.effect_id).not.toBe(failed.effect_id);
     expect(next.reserved_amount).toBe('1500.00');
     expect(h.initiateSpy).toHaveBeenCalledTimes(2);

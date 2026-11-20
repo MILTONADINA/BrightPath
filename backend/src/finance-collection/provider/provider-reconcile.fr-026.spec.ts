@@ -30,7 +30,12 @@ function matches(row: Row, where: Row = {}): boolean {
   return Object.entries(where).every(([key, cond]) => {
     const value = row[key];
     if (cond === null) return value === null || value === undefined;
-    if (cond && typeof cond === 'object' && !(cond instanceof Date) && !(cond instanceof Prisma.Decimal)) {
+    if (
+      cond &&
+      typeof cond === 'object' &&
+      !(cond instanceof Date) &&
+      !(cond instanceof Prisma.Decimal)
+    ) {
       const c = cond as { in?: unknown[]; gt?: string; not?: unknown };
       if (c.in) return c.in.includes(value);
       if (c.gt !== undefined) return String(value) > c.gt;
@@ -44,7 +49,11 @@ function matches(row: Row, where: Row = {}): boolean {
 /** Extend the shared harness with the read surface FR-026 uses. */
 function reconcileHarness(opts: Parameters<typeof harness>[0] = {}) {
   const h = harness(opts);
-  for (const name of ['provider_intents', 'provider_evidence', 'provider_settlements'] as const) {
+  for (const name of [
+    'provider_intents',
+    'provider_evidence',
+    'provider_settlements',
+  ] as const) {
     const t = h.db[name] as unknown as { rows: Row[]; findMany?: jest.Mock };
     t.findMany = jest.fn(({ where, take }: { where: Row; take?: number }) => {
       const hit = t.rows
@@ -53,27 +62,45 @@ function reconcileHarness(opts: Parameters<typeof harness>[0] = {}) {
       return Promise.resolve(take ? hit.slice(0, take) : hit);
     });
   }
-  const audit = h.db.audit_logs as unknown as { rows: Row[]; groupBy?: jest.Mock };
+  const audit = h.db.audit_logs as unknown as {
+    rows: Row[];
+    groupBy?: jest.Mock;
+  };
   audit.groupBy = jest.fn(({ where }: { where: Row }) => {
     const latest = new Map<string, Date>();
     for (const r of audit.rows.filter((x) => matches(x, where))) {
       latest.set(String(r.resource_id), (r.created_at as Date) ?? new Date());
     }
     return Promise.resolve(
-      [...latest].map(([resource_id, created_at]) => ({ resource_id, _max: { created_at } })),
+      [...latest].map(([resource_id, created_at]) => ({
+        resource_id,
+        _max: { created_at },
+      })),
     );
   });
-  const reconciler = new ProviderReconcileService(h.db as unknown as PrismaService, h.admissions);
+  const reconciler = new ProviderReconcileService(
+    h.db as unknown as PrismaService,
+    h.admissions,
+  );
   return { ...h, reconciler };
 }
 
 async function indeterminate(h: H) {
-  const res = await h.intents.initiate(TENANT, h.scope, ACTOR, `key-${randomUUID()}`, intentDto());
+  const res = await h.intents.initiate(
+    TENANT,
+    h.scope,
+    ACTOR,
+    `key-${randomUUID()}`,
+    intentDto(),
+  );
   for (const r of h.db.provider_intents.rows) r.created_at ??= new Date();
   return res;
 }
 
-function statusEvent(effectId: string, over: Partial<VerifiedProviderEvent> = {}): VerifiedProviderEvent {
+function statusEvent(
+  effectId: string,
+  over: Partial<VerifiedProviderEvent> = {},
+): VerifiedProviderEvent {
   return {
     provider_event_id: `status-${randomUUID()}`,
     account_ref: ACCOUNT,
@@ -96,11 +123,15 @@ function withStatus(
   return spy;
 }
 
-const reconcileKey = () => `rec-${randomUUID()}`;
-
-function run(h: ReturnType<typeof reconcileHarness>, id: string, scope = h.scope) {
+function run(
+  h: ReturnType<typeof reconcileHarness>,
+  id: string,
+  scope = h.scope,
+) {
   const intent = randomUUID();
-  return h.reconciler.reconcile(TENANT, scope, ACTOR, id, intent, { intent_id: intent });
+  return h.reconciler.reconcile(TENANT, scope, ACTOR, id, intent, {
+    intent_id: intent,
+  });
 }
 
 /**
@@ -119,21 +150,33 @@ describe('FR-026 provider intent reconciliation', () => {
     expect(out.intent.ledger_settlement_id).toBeNull();
     expect(out.intent.last_checked_at).not.toBeNull();
     expect(h.initiateSpy).toHaveBeenCalledTimes(1);
-    const check = h.db.audit_logs.rows.find((r) => r.action === 'payment.intent.reconcile_checked');
-    expect(check).toMatchObject({ resource_id: res.id, school_id: SCHOOL, error_message: 'still_indeterminate' });
+    const check = h.db.audit_logs.rows.find(
+      (r) => r.action === 'payment.intent.reconcile_checked',
+    );
+    expect(check).toMatchObject({
+      resource_id: res.id,
+      school_id: SCHOOL,
+      error_message: 'still_indeterminate',
+    });
   });
 
   it('settles the original reserved intent once from an authenticated status answer, with no second charge', async () => {
     const h = reconcileHarness();
     const res = await indeterminate(h);
     const event = statusEvent(res.effect_id);
-    const spy = withStatus(h, () => Promise.resolve({ authenticated: true, event }));
+    const spy = withStatus(h, () =>
+      Promise.resolve({ authenticated: true, event }),
+    );
     const first = await run(h, res.id);
     expect(first.conclusive).toBe(true);
     expect(first.intent.state).toBe('settled');
-    expect(first.intent.ledger_settlement_id).toBe(h.db.provider_settlements.rows[0].id);
+    expect(first.intent.ledger_settlement_id).toBe(
+      h.db.provider_settlements.rows[0].id,
+    );
     const second = await run(h, res.id);
-    expect(second.intent.ledger_settlement_id).toBe(first.intent.ledger_settlement_id);
+    expect(second.intent.ledger_settlement_id).toBe(
+      first.intent.ledger_settlement_id,
+    );
     expect(h.db.provider_settlements.rows).toHaveLength(1);
     expect(h.db.provider_evidence.rows).toHaveLength(1);
     expect(spy).toHaveBeenCalledTimes(1); // a settled intent is not queried again
@@ -144,7 +187,10 @@ describe('FR-026 provider intent reconciliation', () => {
     const h = reconcileHarness();
     const res = await indeterminate(h);
     withStatus(h, () =>
-      Promise.resolve({ authenticated: true, event: statusEvent(res.effect_id, { status: 'failed', amount: null }) }),
+      Promise.resolve({
+        authenticated: true,
+        event: statusEvent(res.effect_id, { status: 'failed', amount: null }),
+      }),
     );
     const out = await run(h, res.id);
     expect(out.intent.state).toBe('failed');
@@ -153,28 +199,53 @@ describe('FR-026 provider intent reconciliation', () => {
   });
 
   it.each([
-    ['unauthenticated answer', (_req: ProviderStatusQueryRequest) => Promise.resolve<ProviderStatusAnswer>({ authenticated: false })],
-    ['connection loss', (_req: ProviderStatusQueryRequest) => Promise.reject(new Error('socket hang up'))],
-    ['pending status', (req: ProviderStatusQueryRequest) =>
-      Promise.resolve<ProviderStatusAnswer>({ authenticated: true, event: statusEvent(req.effect_id, { status: 'pending' }) })],
-  ])('%s keeps the same indeterminate operation and reservation', async (_label, answer) => {
-    const h = reconcileHarness();
-    const res = await indeterminate(h);
-    withStatus(h, answer);
-    const out = await run(h, res.id);
-    expect(out.intent.state).toBe('indeterminate');
-    expect(out.intent.id).toBe(res.id);
-    expect(out.conclusive).toBe(false);
-    expect(h.db.provider_settlements.rows).toHaveLength(0);
-  });
+    [
+      'unauthenticated answer',
+      (_req: ProviderStatusQueryRequest) =>
+        Promise.resolve<ProviderStatusAnswer>({ authenticated: false }),
+    ],
+    [
+      'connection loss',
+      (_req: ProviderStatusQueryRequest) =>
+        Promise.reject(new Error('socket hang up')),
+    ],
+    [
+      'pending status',
+      (req: ProviderStatusQueryRequest) =>
+        Promise.resolve<ProviderStatusAnswer>({
+          authenticated: true,
+          event: statusEvent(req.effect_id, { status: 'pending' }),
+        }),
+    ],
+  ])(
+    '%s keeps the same indeterminate operation and reservation',
+    async (_label, answer) => {
+      const h = reconcileHarness();
+      const res = await indeterminate(h);
+      withStatus(h, answer);
+      const out = await run(h, res.id);
+      expect(out.intent.state).toBe('indeterminate');
+      expect(out.intent.id).toBe(res.id);
+      expect(out.conclusive).toBe(false);
+      expect(h.db.provider_settlements.rows).toHaveLength(0);
+    },
+  );
 
   it('a status answer about another effect or account never alters money', async () => {
     const h = reconcileHarness();
     const res = await indeterminate(h);
-    withStatus(h, () => Promise.resolve({ authenticated: true, event: statusEvent(randomUUID()) }));
+    withStatus(h, () =>
+      Promise.resolve({
+        authenticated: true,
+        event: statusEvent(randomUUID()),
+      }),
+    );
     expect((await run(h, res.id)).intent.state).toBe('indeterminate');
     withStatus(h, () =>
-      Promise.resolve({ authenticated: true, event: statusEvent(res.effect_id, { account_ref: 'acct-other' }) }),
+      Promise.resolve({
+        authenticated: true,
+        event: statusEvent(res.effect_id, { account_ref: 'acct-other' }),
+      }),
     );
     const out = await run(h, res.id);
     expect(out.intent.state).toBe('indeterminate');
@@ -188,27 +259,48 @@ describe('FR-026 provider intent reconciliation', () => {
     const res = await indeterminate(h);
     const eventId = 'status-fixed-1';
     withStatus(h, () =>
-      Promise.resolve({ authenticated: true, event: statusEvent(res.effect_id, { provider_event_id: eventId, status: 'pending' }) }),
+      Promise.resolve({
+        authenticated: true,
+        event: statusEvent(res.effect_id, {
+          provider_event_id: eventId,
+          status: 'pending',
+        }),
+      }),
     );
     await run(h, res.id);
     withStatus(h, () =>
-      Promise.resolve({ authenticated: true, event: statusEvent(res.effect_id, { provider_event_id: eventId }) }),
+      Promise.resolve({
+        authenticated: true,
+        event: statusEvent(res.effect_id, { provider_event_id: eventId }),
+      }),
     );
     const out = await run(h, res.id);
     expect(out.intent.state).toBe('indeterminate');
     expect(out.intent.evidence_conflict).toBe('contradictory_evidence');
     expect(out.conclusive).toBe(false);
     expect(h.db.provider_settlements.rows).toHaveLength(0);
-    const check = h.db.audit_logs.rows.filter((r) => r.action === 'payment.intent.reconcile_checked');
+    const check = h.db.audit_logs.rows.filter(
+      (r) => r.action === 'payment.intent.reconcile_checked',
+    );
     expect(check[check.length - 1].error_message).toBe('quarantined');
   });
 
   it('recorded success and failure evidence together stay quarantined, never settled or released', async () => {
     const h = reconcileHarness();
     const res = await indeterminate(h);
-    const base = { tenant_id: TENANT, organization_id: SCHOOL, provider_intent_id: res.id, verification: 'verified',
-      provider_account_ref: ACCOUNT, reported_currency: 'KES', reported_amount: new Prisma.Decimal('1500.00') };
-    h.db.provider_evidence.rows.push({ id: randomUUID(), kind: 'succeeded', ...base }, { id: randomUUID(), kind: 'failed', ...base });
+    const base = {
+      tenant_id: TENANT,
+      organization_id: SCHOOL,
+      provider_intent_id: res.id,
+      verification: 'verified',
+      provider_account_ref: ACCOUNT,
+      reported_currency: 'KES',
+      reported_amount: new Prisma.Decimal('1500.00'),
+    };
+    h.db.provider_evidence.rows.push(
+      { id: randomUUID(), kind: 'succeeded', ...base },
+      { id: randomUUID(), kind: 'failed', ...base },
+    );
     const out = await run(h, res.id);
     expect(out.intent.evidence_conflict).toBe('contradictory_evidence');
     expect(out.intent.state).toBe('indeterminate');
@@ -232,7 +324,12 @@ describe('FR-026 provider intent reconciliation', () => {
     const h = reconcileHarness();
     const res = await indeterminate(h);
     (h.capability.organizationsWith as jest.Mock).mockResolvedValue([]);
-    withStatus(h, () => Promise.resolve({ authenticated: true, event: statusEvent(res.effect_id) }));
+    withStatus(h, () =>
+      Promise.resolve({
+        authenticated: true,
+        event: statusEvent(res.effect_id),
+      }),
+    );
     const out = await run(h, res.id);
     expect(out.intent.state).toBe('settled');
     expect(h.initiateSpy).toHaveBeenCalledTimes(1);
@@ -241,7 +338,12 @@ describe('FR-026 provider intent reconciliation', () => {
   it('a removed admission (revoked profile) leaves the intent indeterminate and reserved', async () => {
     const h = reconcileHarness();
     const res = await indeterminate(h);
-    const spy = withStatus(h, () => Promise.resolve({ authenticated: true, event: statusEvent(res.effect_id) }));
+    const spy = withStatus(h, () =>
+      Promise.resolve({
+        authenticated: true,
+        event: statusEvent(res.effect_id),
+      }),
+    );
     jest.spyOn(h.admissions, 'find').mockReturnValue(undefined);
     const out = await run(h, res.id);
     expect(spy).not.toHaveBeenCalled();
@@ -251,7 +353,10 @@ describe('FR-026 provider intent reconciliation', () => {
   it('a never-dispatched reservation is reported as not conclusive and is not released', async () => {
     const h = reconcileHarness();
     const res = await indeterminate(h);
-    Object.assign(h.db.provider_intents.rows[0], { state: 'reserved', dispatched_at: null });
+    Object.assign(h.db.provider_intents.rows[0], {
+      state: 'reserved',
+      dispatched_at: null,
+    });
     const out = await run(h, res.id);
     expect(out.intent.state).toBe('reserved');
     expect(out.conclusive).toBe(false);
@@ -260,9 +365,13 @@ describe('FR-026 provider intent reconciliation', () => {
   it('refuses another school, a missing Idempotency-Key and an inactive row', async () => {
     const h = reconcileHarness();
     const res = await indeterminate(h);
-    await expect(run(h, res.id, { tenantWide: false, organizationIds: [SIBLING] })).rejects.toBeInstanceOf(NotFoundException);
     await expect(
-      h.reconciler.reconcile(TENANT, h.scope, ACTOR, res.id, undefined, { intent_id: randomUUID() }),
+      run(h, res.id, { tenantWide: false, organizationIds: [SIBLING] }),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    await expect(
+      h.reconciler.reconcile(TENANT, h.scope, ACTOR, res.id, undefined, {
+        intent_id: randomUUID(),
+      }),
     ).rejects.toBeInstanceOf(DomainException);
     const off = reconcileHarness({ rowsActive: false });
     await expect(run(off, res.id)).rejects.toBeInstanceOf(DomainException);
@@ -271,16 +380,26 @@ describe('FR-026 provider intent reconciliation', () => {
   it('lists still-indeterminate intents in scope as a bounded page with declared completeness', async () => {
     const h = reconcileHarness();
     const res = await indeterminate(h);
-    const other = { ...h.db.provider_intents.rows[0], id: randomUUID(), organization_id: SIBLING };
+    const other = {
+      ...h.db.provider_intents.rows[0],
+      id: randomUUID(),
+      organization_id: SIBLING,
+    };
     h.db.provider_intents.rows.push(other);
     const page = await h.reconciler.list(TENANT, h.scope, { limit: 100 });
     expect(page.items.map((i) => i.id)).toEqual([res.id]);
     expect(page.complete).toBe(true);
     expect(page.next_cursor).toBeNull();
-    const findMany = (h.db.provider_intents as unknown as { findMany: jest.Mock }).findMany;
+    const findMany = (
+      h.db.provider_intents as unknown as { findMany: jest.Mock }
+    ).findMany;
     const args = findMany.mock.calls[0][0];
     expect(args.take).toBe(101);
-    expect(args.where).toMatchObject({ tenant_id: TENANT, organization_id: { in: [SCHOOL] }, state: 'indeterminate' });
+    expect(args.where).toMatchObject({
+      tenant_id: TENANT,
+      organization_id: { in: [SCHOOL] },
+      state: 'indeterminate',
+    });
   });
 });
 
@@ -289,11 +408,19 @@ describe('BP-PAYMENT-RECONCILE-001 FR-026 reconcile one indeterminate provider o
     const h = reconcileHarness();
     const res = await indeterminate(h);
     for (const over of [{ amount: '1000.00' }, { currency: 'UGX' }]) {
-      withStatus(h, () => Promise.resolve({ authenticated: true, event: statusEvent(res.effect_id, over) }));
+      withStatus(h, () =>
+        Promise.resolve({
+          authenticated: true,
+          event: statusEvent(res.effect_id, over),
+        }),
+      );
       const out = await run(h, res.id);
       expect(out.conclusive).toBe(false);
       expect(out.intent.state).toBe('indeterminate');
-      expect(out.intent.reserved).toEqual({ amount: '1500.00', currency: 'KES' });
+      expect(out.intent.reserved).toEqual({
+        amount: '1500.00',
+        currency: 'KES',
+      });
       expect(out.intent.evidence_conflict).toBe('amount_or_currency_mismatch');
     }
     expect(h.db.provider_settlements.rows).toHaveLength(0);
@@ -304,10 +431,18 @@ describe('BP-PAYMENT-RECONCILE-001 FR-026 reconcile one indeterminate provider o
     const h = reconcileHarness();
     const res = await indeterminate(h);
     withStatus(h, () =>
-      Promise.resolve({ authenticated: true, event: statusEvent(res.effect_id, { status: 'failed', amount: null }) }),
+      Promise.resolve({
+        authenticated: true,
+        event: statusEvent(res.effect_id, { status: 'failed', amount: null }),
+      }),
     );
     expect((await run(h, res.id)).intent.state).toBe('failed');
-    const spy = withStatus(h, () => Promise.resolve({ authenticated: true, event: statusEvent(res.effect_id) }));
+    const spy = withStatus(h, () =>
+      Promise.resolve({
+        authenticated: true,
+        event: statusEvent(res.effect_id),
+      }),
+    );
     const again = await run(h, res.id);
     expect(again.intent.state).toBe('failed');
     expect(again.conclusive).toBe(true);
@@ -323,14 +458,22 @@ describe('BP-PAYMENT-RECONCILE-001 US-19.8 reconcile indeterminate provider oper
     const res = await indeterminate(h);
     const answers: ProviderStatusAnswer[] = [
       { authenticated: false },
-      { authenticated: true, event: statusEvent(res.effect_id, { status: 'pending' }) },
+      {
+        authenticated: true,
+        event: statusEvent(res.effect_id, { status: 'pending' }),
+      },
       { authenticated: true, event: statusEvent(res.effect_id) },
     ];
-    const spy = withStatus(h, () => Promise.resolve(answers.shift() as ProviderStatusAnswer));
+    const spy = withStatus(h, () =>
+      Promise.resolve(answers.shift() as ProviderStatusAnswer),
+    );
     for (let i = 0; i < 2; i += 1) {
       const out = await run(h, res.id);
       expect(out.conclusive).toBe(false);
-      expect(out.intent.reserved).toEqual({ amount: '1500.00', currency: 'KES' });
+      expect(out.intent.reserved).toEqual({
+        amount: '1500.00',
+        currency: 'KES',
+      });
       expect(out.intent.effect_id).toBe(res.effect_id);
     }
     expect(h.db.provider_settlements.rows).toHaveLength(0);

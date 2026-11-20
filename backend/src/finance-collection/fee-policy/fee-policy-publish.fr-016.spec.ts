@@ -51,12 +51,16 @@ function prismaMock(frozen: unknown = null) {
   const tx = {
     $queryRaw: jest.fn().mockResolvedValue([{ id: 'd1' }]),
     fee_policy_versions: {
-      findFirst: jest.fn().mockImplementation(({ where }) =>
-        Promise.resolve(where.status === 'published' ? frozen : draft),
-      ),
-      create: jest.fn().mockImplementation(({ data }) =>
-        Promise.resolve({ id: 'v2', ...data }),
-      ),
+      findFirst: jest
+        .fn()
+        .mockImplementation(({ where }) =>
+          Promise.resolve(where.status === 'published' ? frozen : draft),
+        ),
+      create: jest
+        .fn()
+        .mockImplementation(({ data }) =>
+          Promise.resolve({ id: 'v2', ...data }),
+        ),
       update: jest.fn(),
       updateMany: jest.fn(),
       aggregate: jest.fn().mockResolvedValue({ _max: { version_no: 1 } }),
@@ -82,8 +86,13 @@ function prismaMock(frozen: unknown = null) {
 }
 
 function guardContext(capability: string) {
-  const req = { user: { tenant_id: 't1', sub: 'preparer' }, organizationScope: undefined };
-  const reflector = { getAllAndOverride: () => capability } as unknown as Reflector;
+  const req = {
+    user: { tenant_id: 't1', sub: 'preparer' },
+    organizationScope: undefined,
+  };
+  const reflector = {
+    getAllAndOverride: () => capability,
+  } as unknown as Reflector;
   const ctx = {
     getHandler: () => undefined,
     getClass: () => undefined,
@@ -95,12 +104,12 @@ function guardContext(capability: string) {
 describe('FR-016 fee-policy publish (BP-FEE-POLICY-PUBLISH-001)', () => {
   it('the publish route requires the distinct publish capability and its own requirement row', () => {
     const handler = FinanceFeePolicyController.prototype.publishFeePolicy;
-    expect(Reflect.getMetadata(FINANCE_COLLECTION_CAPABILITY_KEY, handler)).toBe(
-      'finance.fee.publish',
-    );
-    expect(Reflect.getMetadata(FINANCE_COLLECTION_REQUIREMENT_KEY, handler)).toBe(
-      'BP-FEE-POLICY-PUBLISH-001',
-    );
+    expect(
+      Reflect.getMetadata(FINANCE_COLLECTION_CAPABILITY_KEY, handler),
+    ).toBe('finance.fee.publish');
+    expect(
+      Reflect.getMetadata(FINANCE_COLLECTION_REQUIREMENT_KEY, handler),
+    ).toBe('BP-FEE-POLICY-PUBLISH-001');
   });
 
   it('a caller holding only draft-edit authority is refused at publish', async () => {
@@ -110,9 +119,18 @@ describe('FR-016 fee-policy publish (BP-FEE-POLICY-PUBLISH-001)', () => {
         Promise.resolve(cap === 'finance.fee.draft' ? ['s1'] : []),
       ),
     };
-    const guard = new FinanceCollectionCapabilityGuard(reflector, grants as never);
-    await expect(guard.canActivate(ctx)).rejects.toBeInstanceOf(ForbiddenException);
-    expect(grants.organizationsWith).toHaveBeenCalledWith('t1', 'preparer', 'finance.fee.publish');
+    const guard = new FinanceCollectionCapabilityGuard(
+      reflector,
+      grants as never,
+    );
+    await expect(guard.canActivate(ctx)).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
+    expect(grants.organizationsWith).toHaveBeenCalledWith(
+      't1',
+      'preparer',
+      'finance.fee.publish',
+    );
   });
 
   it('with no grant source (OWNER-GRANT-001 open) publish is denied by default', async () => {
@@ -121,7 +139,9 @@ describe('FR-016 fee-policy publish (BP-FEE-POLICY-PUBLISH-001)', () => {
       reflector,
       new FinanceCollectionCapabilityService(),
     );
-    await expect(guard.canActivate(ctx)).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(guard.canActivate(ctx)).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
   });
 
   it('the drafter cannot approve their own draft', async () => {
@@ -156,7 +176,12 @@ describe('FR-016 fee-policy publish (BP-FEE-POLICY-PUBLISH-001)', () => {
       published_by: 'approver',
       created_by: 'preparer',
       lines: [
-        { fee_structure_id: 'f1', name: 'Tuition', category: 'tuition', amount: '1500.50' },
+        {
+          fee_structure_id: 'f1',
+          name: 'Tuition',
+          category: 'tuition',
+          amount: '1500.50',
+        },
       ],
     });
     expect(tx.audit_logs.create).toHaveBeenCalledTimes(1);
@@ -177,7 +202,13 @@ describe('FR-016 fee-policy publish (BP-FEE-POLICY-PUBLISH-001)', () => {
   });
 
   it('the second concurrent publisher of the same revision receives the frozen version, with no second version or audit', async () => {
-    const frozen = { id: 'v1', status: 'published', policy_id: 'd1', revision: 4, version_no: 2 };
+    const frozen = {
+      id: 'v1',
+      status: 'published',
+      policy_id: 'd1',
+      revision: 4,
+      version_no: 2,
+    };
     const { prisma, tx } = prismaMock(frozen);
     const service = new FeePolicyPublishService(prisma as never);
     await expect(
@@ -213,7 +244,9 @@ describe('FR-016 fee-policy publish (BP-FEE-POLICY-PUBLISH-001)', () => {
     const service = new FeePolicyPublishService(prisma as never);
     await expect(
       service.publish('approver', 'd1', { expected_revision: 4 }, SCOPE, 't1'),
-    ).rejects.toMatchObject({ code: ErrorCode.FINANCE_FEE_POLICY_VERSION_CONFLICT });
+    ).rejects.toMatchObject({
+      code: ErrorCode.FINANCE_FEE_POLICY_VERSION_CONFLICT,
+    });
   });
 
   it('a stale expected revision is refused', async () => {
@@ -221,7 +254,9 @@ describe('FR-016 fee-policy publish (BP-FEE-POLICY-PUBLISH-001)', () => {
     const service = new FeePolicyPublishService(prisma as never);
     await expect(
       service.publish('approver', 'd1', { expected_revision: 3 }, SCOPE, 't1'),
-    ).rejects.toMatchObject({ code: ErrorCode.FINANCE_FEE_POLICY_VERSION_CONFLICT });
+    ).rejects.toMatchObject({
+      code: ErrorCode.FINANCE_FEE_POLICY_VERSION_CONFLICT,
+    });
     expect(tx.fee_policy_versions.create).not.toHaveBeenCalled();
   });
 });
@@ -230,7 +265,13 @@ describe('BP-FEE-POLICY-PUBLISH-001 US-19.2 publish one immutable fee-policy ver
   it('BP-FEE-POLICY-PUBLISH-001 US-19.2 a stale revision or a draft of a sibling school is refused with nothing frozen, and the one publish reads the draft under tenant and capability schools only', async () => {
     const stale = prismaMock();
     await expect(
-      new FeePolicyPublishService(stale.prisma as never).publish('approver', 'd1', { expected_revision: 3 }, SCOPE, 't1'),
+      new FeePolicyPublishService(stale.prisma as never).publish(
+        'approver',
+        'd1',
+        { expected_revision: 3 },
+        SCOPE,
+        't1',
+      ),
     ).rejects.toBeDefined();
     expect(stale.tx.fee_policy_versions.create).not.toHaveBeenCalled();
     expect(stale.tx.audit_logs.create).not.toHaveBeenCalled();
@@ -240,9 +281,16 @@ describe('BP-FEE-POLICY-PUBLISH-001 US-19.2 publish one immutable fee-policy ver
     sibling.tx.fee_policy_versions.findFirst.mockResolvedValue(null);
     const otherScope = { tenantWide: false, organizationIds: ['s2'] };
     await expect(
-      new FeePolicyPublishService(sibling.prisma as never).publish('approver', 'd1', { expected_revision: 4 }, otherScope, 't1'),
+      new FeePolicyPublishService(sibling.prisma as never).publish(
+        'approver',
+        'd1',
+        { expected_revision: 4 },
+        otherScope,
+        't1',
+      ),
     ).rejects.toMatchObject({ status: 404 });
-    const where = sibling.tx.fee_policy_versions.findFirst.mock.calls[0][0].where;
+    const where =
+      sibling.tx.fee_policy_versions.findFirst.mock.calls[0][0].where;
     expect(where).toMatchObject({ id: 'd1', tenant_id: 't1', status: 'draft' });
     expect(JSON.stringify(where)).toContain('s2');
     expect(JSON.stringify(where)).not.toContain('"s1"');
@@ -250,9 +298,9 @@ describe('BP-FEE-POLICY-PUBLISH-001 US-19.2 publish one immutable fee-policy ver
 
     // The accepted publish bumps the version once and issues no invoice.
     const ok = prismaMock();
-    const version = await new FeePolicyPublishService(ok.prisma as never).publish(
-      'approver', 'd1', { expected_revision: 4 }, SCOPE, 't1',
-    );
+    const version = await new FeePolicyPublishService(
+      ok.prisma as never,
+    ).publish('approver', 'd1', { expected_revision: 4 }, SCOPE, 't1');
     expect(version).toMatchObject({ version_no: 2, status: 'published' });
     expect(ok.tx.fee_policy_versions.create).toHaveBeenCalledTimes(1);
     expect(ok.tx.invoices.create).not.toHaveBeenCalled();

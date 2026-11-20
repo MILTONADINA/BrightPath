@@ -176,6 +176,7 @@ export async function dispatchReferralRow(
     where: {
       id: row.id,
       tenant_id: row.tenant_id,
+      organization_id: row.organization_id,
       version_no: row.version_no,
     },
     data: { dispatch_state: state, updated_at: new Date() },

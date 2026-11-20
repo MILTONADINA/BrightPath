@@ -54,15 +54,21 @@ export async function dispatchObligationOnce(
   }
 }
 
-/** Records the outcome once, guarded on tenant, id and the pending state. */
+/** Records the outcome once, guarded on tenant, school, id and the pending state. */
 export async function recordObligationDispatch(
   prisma: PrismaService,
   tenantId: string,
+  organizationId: string,
   id: string,
   state: BillingDispatchState,
 ): Promise<void> {
   const recorded = await prisma.clinical_service_obligations.updateMany({
-    where: { id, tenant_id: tenantId, dispatch_state: 'pending' },
+    where: {
+      id,
+      tenant_id: tenantId,
+      organization_id: organizationId,
+      dispatch_state: 'pending',
+    },
     data: { dispatch_state: state },
   });
   if (recorded.count !== 1) {

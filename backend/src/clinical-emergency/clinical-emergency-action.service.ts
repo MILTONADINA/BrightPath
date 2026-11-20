@@ -113,7 +113,12 @@ export class ClinicalEmergencyActionService {
       organizationId: learner.organization_id,
       intentId: dto.intent_id,
     });
-    await this.recordDispatch(tenantId, row.id, dispatchState);
+    await this.recordDispatch(
+      tenantId,
+      learner.organization_id,
+      row.id,
+      dispatchState,
+    );
     return {
       id: row.id,
       review_state: row.review_state,
@@ -137,11 +142,17 @@ export class ClinicalEmergencyActionService {
 
   private async recordDispatch(
     tenantId: string,
+    organizationId: string,
     id: string,
     state: EmergencyDispatchState,
   ): Promise<void> {
     const recorded = await this.prisma.clinical_emergency_actions.updateMany({
-      where: { id, tenant_id: tenantId, dispatch_state: 'pending' },
+      where: {
+        id,
+        tenant_id: tenantId,
+        organization_id: organizationId,
+        dispatch_state: 'pending',
+      },
       data: { dispatch_state: state },
     });
     if (recorded.count !== 1) {

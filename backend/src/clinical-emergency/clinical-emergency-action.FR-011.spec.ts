@@ -86,6 +86,7 @@ describe('FR-011 emergency action dispatch outcome', () => {
       where: {
         id: 'action-fr011',
         tenant_id: TENANT,
+        organization_id: SCHOOL,
         dispatch_state: 'pending',
       },
       data: { dispatch_state: 'indeterminate' },

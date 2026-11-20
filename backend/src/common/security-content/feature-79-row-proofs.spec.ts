@@ -1002,7 +1002,7 @@ describe('feature 79 row proofs', () => {
 
   /* -------------------------------------------------------------- FR-017 */
 
-  it('BP-BLUEPRINT-0422-001 BP-BLUEPRINT-0423-001 BP-BLUEPRINT-0424-001 BP-GLOBAL-AC-013 FR-017: malicious input is rejected with no partial effect and no hostile value reaches the logs', async () => {
+  it('BP-BLUEPRINT-0422-001 BP-BLUEPRINT-0423-001 BP-BLUEPRINT-0424-001 BP-GLOBAL-AC-013 FR-017 NOT_PROVEN (as-if clause only; PENDING cells blocking activation not yet shown): malicious input is rejected with no partial effect and no hostile value reaches the logs', async () => {
     captureLogs();
     const HOSTILE = 'H0STILE-7f3c<script>';
     findMany.mockResolvedValue([

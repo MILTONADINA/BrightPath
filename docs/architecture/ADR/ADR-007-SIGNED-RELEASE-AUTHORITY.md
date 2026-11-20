@@ -146,6 +146,10 @@ separate boot policy, never a weaker path through the production one:
 - it uses the same verifier, schema and manifest format as production, so the
   staging run exercises the production verification code; there is no
   environment flag, default admitted set or unsigned shortcut.
+- a staging manifest carries `not_after` and is refused once expired; the
+  resulting admission set is immutable after startup, and a restricted runtime
+  offered any staging release variable (policy, digest, manifest or
+  environment identity) refuses to become ready.
 
 ### 3. Build-time operation catalogue and artifact manifest
 

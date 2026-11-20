@@ -147,8 +147,35 @@ export const IDENTITY_REQUIREMENT_APPLICABILITY: Readonly<
  * constant with no environment switch, so a deployment variable, role label
  * or client flag can never enable an operation (FR-005).
  */
+/**
+ * A set whose contents cannot change after construction. Object.freeze does
+ * not stop Set.prototype.add, so every admission set is built with this.
+ */
+class SealedSet<T> extends Set<T> {
+  private sealed?: true;
+  constructor(values: Iterable<T> = []) {
+    super(values);
+    this.sealed = true;
+    Object.freeze(this);
+  }
+  override add(value: T): this {
+    if (this.sealed) throw new TypeError('Admission set is immutable');
+    return super.add(value);
+  }
+  override delete(): boolean {
+    throw new TypeError('Admission set is immutable');
+  }
+  override clear(): void {
+    throw new TypeError('Admission set is immutable');
+  }
+}
+
+export function immutableSet<T>(values: Iterable<T> = []): ReadonlySet<T> {
+  return new SealedSet(values);
+}
+
 export const SIGNED_PROFILE_ADMITTED_REQUIREMENTS: ReadonlySet<IdentityRequirementId> =
-  Object.freeze(new Set<IdentityRequirementId>());
+  immutableSet<IdentityRequirementId>();
 
 /** True only when the profile names the row AND no global cell is PENDING. */
 export function isRequirementAdmitted(

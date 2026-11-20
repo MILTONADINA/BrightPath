@@ -6,6 +6,7 @@ import {
   GLOBAL_CRITERIA,
   IDENTITY_REQUIREMENT_IDS,
   SIGNED_PROFILE_ADMITTED_REQUIREMENTS,
+  immutableSet,
   type CellOverrides,
   type IdentityRequirementId,
 } from '../identity/identity-requirement-gate';
@@ -42,7 +43,11 @@ function record(value: unknown): Record<string, unknown> {
   return value as Record<string, unknown>;
 }
 function fields(value: Record<string, unknown>, expected: string[]): void {
-  if (Object.keys(value).sort().join() !== expected.sort().join())
+  const keys = Object.keys(value);
+  if (
+    keys.length !== expected.length ||
+    !expected.every((key) => keys.includes(key))
+  )
     throw new Error();
 }
 function text(value: unknown): string {
@@ -63,11 +68,13 @@ function readAbsolute(value: string | undefined): Buffer {
 /** Nest's singleton factory calls this once during startup, never per request. */
 export function resolveStagingReleaseAdmission(
   env: Readonly<Record<string, string | undefined>> = process.env,
+  now: number = Date.now(),
 ): ReleaseAdmissionSet {
   const variables = [
     env.RELEASE_BOOT_POLICY_FILE,
     env.RELEASE_BOOT_POLICY_SHA256,
     env.RELEASE_PROFILE_MANIFEST_FILE,
+    env.RELEASE_ENVIRONMENT_ID,
   ];
   const configured = variables.some((value) => value !== undefined);
   if (isReleaseRestrictedRuntime(env)) {
@@ -131,7 +138,10 @@ export function resolveStagingReleaseAdmission(
       'environment_id',
       'admitted_requirements',
       'cells',
+      'not_after',
     ]);
+    const notAfter = Date.parse(text(payload.not_after));
+    if (!Number.isFinite(notAfter) || notAfter <= now) throw new Error();
     if (
       payload.schema !== 'bp.profile-manifest.v1' ||
       text(payload.environment_id) !== environment
@@ -143,7 +153,7 @@ export function resolveStagingReleaseAdmission(
       !payload.admitted_requirements.every((id) => typeof id === 'string')
     )
       throw new Error();
-    const admitted = new Set(
+    const admitted = immutableSet(
       IDENTITY_REQUIREMENT_IDS.filter(
         (id) =>
           payload.admitted_requirements instanceof Array &&

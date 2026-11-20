@@ -13,6 +13,7 @@ import {
   IDENTITY_REQUIREMENT_IDS,
   isRequirementAdmitted,
   SIGNED_PROFILE_ADMITTED_REQUIREMENTS,
+  type IdentityRequirementId,
 } from '../identity/identity-requirement-gate';
 
 const requirement = 'BP-INVITATION-ISSUE-001';
@@ -38,6 +39,7 @@ function fixture() {
     environment_id: 'local-test',
     admitted_requirements: [requirement, 'unknown-requirement'],
     cells: { [requirement]: { '005': 'APPLIES' } },
+    not_after: new Date(Date.now() + 86_400_000).toISOString(),
   };
   const manifest = { payload, kid: 'root', signature_b64: '' };
   const policyFile = join(dir, 'policy.json');
@@ -185,6 +187,34 @@ describe('INV-AUTHZ-045 staging boot verifier', () => {
       (f) => {
         f.payload.environment_id = 'other';
         f.write();
+      },
+    ],
+    [
+      'expired manifest',
+      (f) => {
+        f.payload.not_after = new Date(Date.now() - 1000).toISOString();
+        f.write();
+      },
+    ],
+    [
+      'unparseable expiry',
+      (f) => {
+        f.payload.not_after = 'never';
+        f.write();
+      },
+    ],
+    [
+      'comma-joined key masquerading as the required fields',
+      (f) => {
+        const forged = {
+          'admitted_requirements,cells,environment_id,not_after,profile_id,schema':
+            'x',
+        };
+        Object.assign(f.manifest, { payload: forged });
+        writeFileSync(
+          f.env.RELEASE_PROFILE_MANIFEST_FILE,
+          JSON.stringify(f.manifest),
+        );
       },
     ],
     [
@@ -347,5 +377,39 @@ describe('INV-AUTHZ-045 staging boot verifier', () => {
         unlinkSync(join(dir, name));
       rmdirSync(dir);
     }
+  });
+
+  test('INV-AUTHZ-045 admission sets cannot be widened after construction', () => {
+    const f = fixture();
+    try {
+      const resolved = resolveStagingReleaseAdmission(f.env);
+      const before = [...resolved.admitted];
+      expect(() =>
+        (resolved.admitted as Set<IdentityRequirementId>).add(
+          'BP-GUARDIAN-LINK-001',
+        ),
+      ).toThrow(TypeError);
+      expect(() =>
+        (resolved.admitted as Set<IdentityRequirementId>).clear(),
+      ).toThrow(TypeError);
+      expect([...resolved.admitted]).toEqual(before);
+      expect(() =>
+        (
+          SIGNED_PROFILE_ADMITTED_REQUIREMENTS as Set<IdentityRequirementId>
+        ).add('BP-INVITATION-ISSUE-001'),
+      ).toThrow(TypeError);
+      expect(SIGNED_PROFILE_ADMITTED_REQUIREMENTS.size).toBe(0);
+    } finally {
+      f.cleanup();
+    }
+  });
+
+  test('INV-AUTHZ-045 a restricted runtime offered only a release environment id refuses', () => {
+    expect(() =>
+      resolveStagingReleaseAdmission({
+        NODE_ENV: 'production',
+        RELEASE_ENVIRONMENT_ID: 'local-test',
+      }),
+    ).toThrow('Staging release authority refused in restricted runtime');
   });
 });

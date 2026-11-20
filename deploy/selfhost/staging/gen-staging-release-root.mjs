@@ -1,5 +1,5 @@
 import { generateKeyPairSync, createHash, sign } from 'node:crypto';
-import { existsSync, realpathSync, mkdirSync, chmodSync, writeFileSync } from 'node:fs';
+import { existsSync, realpathSync, mkdirSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { resolve, relative, dirname, basename, join, isAbsolute } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -12,13 +12,13 @@ function canonical(value) {
   return JSON.stringify(value);
 }
 function physicalPath(path) {
-  if (existsSync(path)) return realpathSync(path);
+  if (existsSync(path)) return realpathSync.native(path);
   return join(physicalPath(dirname(path)), basename(path));
 }
 try {
   const [directory, environment, ...requirements] = process.argv.slice(2);
   if (!directory || !environment) throw new Error('Output directory and environment identity are required');
-  const root = realpathSync(execFileSync('git', ['rev-parse', '--show-toplevel'], {
+  const root = realpathSync.native(execFileSync('git', ['rev-parse', '--show-toplevel'], {
     cwd: dirname(fileURLToPath(import.meta.url)), encoding: 'utf8',
   }).trim());
   const output = physicalPath(resolve(directory));
@@ -28,8 +28,14 @@ try {
   }
   const names = ['signing-key.pem', 'verification-key.pem', 'boot-policy.json', 'profile-manifest.json'];
   if (names.some(name => existsSync(join(output, name)))) throw new Error('Refusing to overwrite staging release root');
-  mkdirSync(output, { recursive: true, mode: 0o700 });
-  chmodSync(output, 0o700);
+  if (existsSync(output)) {
+    const info = statSync(output);
+    if (!info.isDirectory() || readdirSync(output).length || (process.getuid && info.uid !== process.getuid())) {
+      throw new Error('Refusing an existing non-empty or foreign output directory');
+    }
+  } else {
+    mkdirSync(output, { recursive: true, mode: 0o700 });
+  }
   const { privateKey, publicKey } = generateKeyPairSync('ed25519');
   const policy = {
     schema: 'bp.boot-policy.staging.v1', environment_id: environment,
@@ -38,7 +44,7 @@ try {
   const cells = Object.fromEntries(requirements.map(id => [id, Object.fromEntries(
     Array.from({ length: 13 }, (_, i) => [String(i + 1).padStart(3, '0'), 'APPLIES']),
   )]));
-  const payload = { schema: 'bp.profile-manifest.v1', profile_id: 'local-staging', environment_id: environment, admitted_requirements: requirements, cells };
+  const payload = { schema: 'bp.profile-manifest.v1', profile_id: 'local-staging', environment_id: environment, admitted_requirements: requirements, cells, not_after: new Date(Date.now() + 30 * 86_400_000).toISOString() };
   const manifest = { payload, kid: 'staging-root', signature_b64: sign(null, Buffer.from(canonical(payload)), privateKey).toString('base64') };
   const policyBytes = Buffer.from(JSON.stringify(policy));
   const contents = [privateKey.export({ format: 'pem', type: 'pkcs8' }), publicKey.export({ format: 'pem', type: 'spki' }), policyBytes, JSON.stringify(manifest)];

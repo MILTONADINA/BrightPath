@@ -16,7 +16,7 @@ jest.mock('../bff-request-intake.guard', () => {
     __markBff: (req: object) => validated.add(req),
   };
 });
-// eslint-disable-next-line @typescript-eslint/no-require-imports
+
 const { __markBff } = require('../bff-request-intake.guard') as {
   __markBff: (req: object) => void;
 };
@@ -31,7 +31,10 @@ function ctx(request: object): ExecutionContext {
 
 /** Ordered APP_GUARD class names as registered in AppModule.providers. */
 function appGuardOrder(): string[] {
-  const source = readFileSync(join(__dirname, '..', '..', 'app.module.ts'), 'utf8');
+  const source = readFileSync(
+    join(__dirname, '..', '..', 'app.module.ts'),
+    'utf8',
+  );
   const pattern = /provide:\s*APP_GUARD,\s*useClass:\s*(\w+)/g;
   return Array.from(source.matchAll(pattern), (m) => m[1]);
 }
@@ -84,9 +87,9 @@ describe('FR-004 credential-channel guard is registered after the authentication
       credential_channel: 'BFF_SESSION',
     };
     expect(stampCredentialChannel(spoofed)).toBe('BEARER');
-    expect((spoofed as { credential_channel: unknown }).credential_channel).toBe(
-      'BEARER',
-    );
+    expect(
+      (spoofed as { credential_channel: unknown }).credential_channel,
+    ).toBe('BEARER');
     expect(Object.keys(spoofed)).not.toContain('credential_channel');
     const bff = { user: { userId: 'u1' } };
     __markBff(bff);

@@ -101,3 +101,45 @@ describe('FR-003 revoked provider session is denied before any business scope', 
     ).rejects.toBeInstanceOf(UnauthorizedException);
   });
 });
+
+describe('BP-BLUEPRINT-0122-001 FR-003 native Bearer validation precedes business scope', () => {
+  it('BP-BLUEPRINT-0122-001 FR-003: a revoked provider session is denied before any profile or tenant read while a live one still needs later authority', async () => {
+    const revoked = prismaWith([
+      { session_token: SESSION, is_active: false, ended_at: new Date() },
+    ]);
+    await expect(
+      assertBearerSessionLiveBeforeScope(revoked.prisma, payload),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(revoked.profiles.findUnique).not.toHaveBeenCalled();
+
+    const providerRevoked = prismaWith([]);
+    const liveness: ProviderSessionLiveness = {
+      check: jest.fn(async () => 'REVOKED' as const),
+    };
+    await expect(
+      assertBearerSessionLiveBeforeScope(
+        providerRevoked.prisma,
+        payload,
+        liveness,
+      ),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(providerRevoked.profiles.findUnique).not.toHaveBeenCalled();
+
+    const unavailable = prismaWith(new Error('db down'));
+    await expect(
+      assertBearerSessionLiveBeforeScope(unavailable.prisma, payload),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+
+    const live = prismaWith([]);
+    await expect(
+      assertBearerSessionLiveBeforeScope(live.prisma, payload),
+    ).resolves.toBeUndefined();
+    // passing this stage grants nothing: no profile/tenant was resolved here.
+    expect(live.profiles.findUnique).not.toHaveBeenCalled();
+    await expect(
+      assertBearerSessionLiveBeforeScope(live.prisma, {
+        role: 'authenticated',
+      }),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+  });
+});

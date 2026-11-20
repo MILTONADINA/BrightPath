@@ -216,7 +216,7 @@ describe('FR-016 INV-AUTHZ-022 INV-TENANCY-001 corrections and the authorization
     ).toThrow(TypeError);
   });
 
-  it('FR-016 INV-AUTHZ-022 INV-TENANCY-001: the current-assessment grade predicate is tenant scoped', () => {
+  it('FR-016 INV-AUTHZ-022 INV-TENANCY-001: NOT_PROVEN grade half: grade queries/writes carry no school leaf (schema lacks organization_id on grades/assessments); only tenant_id and assessment_id predicate shown', () => {
     expect(currentAssessmentGradeWhere(SESSION, TENANT)).toMatchObject({
       tenant_id: TENANT,
       assessment_id: SESSION,

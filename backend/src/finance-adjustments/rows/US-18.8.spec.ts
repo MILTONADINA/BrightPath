@@ -16,7 +16,7 @@ describe('US-18.8 prove finance with competing effects and real red/green mutati
     expect(matrixComplete()).toBe(false);
   });
 
-  it('BP-FINANCE-VERIFICATION-001 US-18.8: the matrix covers each competing-effect and boundary family, is incomplete today, and one unproven boundary blocks completion', () => {
+  it('BP-FINANCE-VERIFICATION-001 US-18.8 NOT_PROVEN (fixer reported unproven): the matrix covers each competing-effect and boundary family, is incomplete today, and one unproven boundary blocks completion', () => {
     const byId = (id: string) =>
       FINANCE_ACCEPTANCE_MATRIX.find((b) => b.id === id)!;
     expect(byId('FAM-01').boundary).toContain('duplicate');

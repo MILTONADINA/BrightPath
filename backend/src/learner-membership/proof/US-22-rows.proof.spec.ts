@@ -360,14 +360,18 @@ describe('feature 22 story rows through the real services', () => {
     );
     const sagaId = await acceptedTransferOut(world, learnerId);
     // Requesting an unapproved field is refused and nothing is issued.
-    await expect(
-      world.handovers.issue(
-        world.ids.tenant,
-        world.ids.decider,
-        sagaId,
-        exportBody(['full_name', 'medical_notes']),
-      ),
-    ).rejects.toBeDefined();
+    // 'last_level_code' has a resolver but is not in the approved packet;
+    // 'medical_notes' has neither.
+    for (const unapproved of ['last_level_code', 'medical_notes']) {
+      await expect(
+        world.handovers.issue(
+          world.ids.tenant,
+          world.ids.decider,
+          sagaId,
+          exportBody(['full_name', unapproved]),
+        ),
+      ).rejects.toBeDefined();
+    }
     expect(world.prisma.rows('handover_packets')).toHaveLength(0);
     const issued = await world.handovers.issue(
       world.ids.tenant,

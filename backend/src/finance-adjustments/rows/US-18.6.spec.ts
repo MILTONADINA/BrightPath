@@ -71,7 +71,7 @@ function planDb() {
 }
 
 describe('US-18.6 service-level proofs', () => {
-  it('BP-FINANCE-PAYMENT-PLAN-001 US-18.6: a proposal or silence never creates agreement, a missed installment opens review not termination, and renegotiation preserves prior terms', async () => {
+  it('BP-FINANCE-PAYMENT-PLAN-001 US-18.6 NOT_PROVEN (fixer reported unproven): a proposal or silence never creates agreement, a missed installment opens review not termination, and renegotiation preserves prior terms', async () => {
     const { svc, agreements, events } = planDb();
     const staff = principal({ actorId: 'staff-1' });
     const proposed = await svc.propose(staff, {
@@ -134,7 +134,7 @@ describe('US-18.6 service-level proofs', () => {
     );
   });
 
-  it('BP-FINANCE-DEBT-ACTION-001 US-18.6: a prepared collection policy is a scoped draft that authorises no action, and no payment state affects education access', async () => {
+  it('BP-FINANCE-DEBT-ACTION-001 US-18.6 NOT_PROVEN (fixer reported unproven): a prepared collection policy is a scoped draft that authorises no action, and no payment state affects education access', async () => {
     const prisma = prismaMock();
     prisma.finance_collection_policies.findFirst.mockResolvedValue(null);
     prisma.finance_collection_policies.create.mockResolvedValue({

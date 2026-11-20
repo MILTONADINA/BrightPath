@@ -47,7 +47,7 @@ describe('FR-027 named acceptance matrix with RED/GREEN mutation evidence', () =
     expect(matrixComplete(recorded)).toBe(true);
   });
 
-  it('BP-FINANCE-VERIFICATION-001 FR-027: a missing result for any single named boundary prevents completion, and every in-feature boundary spec really contains tests', () => {
+  it('BP-FINANCE-VERIFICATION-001 FR-027 NOT_PROVEN (fixer reported unproven): a missing result for any single named boundary prevents completion, and every in-feature boundary spec really contains tests', () => {
     const recorded = FINANCE_ACCEPTANCE_MATRIX.map((b) => ({
       ...b,
       mutation: 'RECORDED' as const,

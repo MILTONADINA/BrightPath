@@ -208,7 +208,7 @@ describe('feature-09 provider channel row proofs', () => {
     expect(adapterCalls(dead)).toBe(2);
   });
 
-  it('BP-COMMS-PROVIDER-CHANNEL-AC-001 FR-013: consent, preference, quiet hours with no override, budget, locale and account provenance are evaluated per recipient, and a provider timeout then retry keeps one outcome', async () => {
+  it('BP-COMMS-PROVIDER-CHANNEL-AC-001 FR-013: consent, quiet hours with no override, budget, script-dependent segment cost, a blocked recipient and account provenance are evaluated per recipient, and a provider timeout then retry keeps one outcome (no dispatch-time locale carrier exists: the locale clause is a gap)', async () => {
     // Consent: A's guardian record is not opted in; B is. One outcome each.
     const consent = await queued({
       guardians: [
@@ -254,7 +254,24 @@ describe('feature-09 provider channel row proofs', () => {
     expect(row(budget, LINK_A).suppression_reason).toBe('BUDGET_NOT_CURRENT');
     expect(budgetAdapter.send).not.toHaveBeenCalled();
 
-    // Locale: a right-to-left body is UCS-2 and costs more segments than the same
+    // Blocked recipient: an active block between sender and A's user suppresses A only.
+    const blockedFake = await queued();
+    blockedFake.blocks.push({
+      tenant_id: TENANT,
+      state: 'active',
+      blocker_id: USER_A,
+      blockee_id: ACTOR,
+    });
+    const blockedAdapter = accepting();
+    await worker(blockedFake, blockedAdapter).drain();
+    expect(row(blockedFake, LINK_A)).toMatchObject({
+      state: 'suppressed',
+      suppression_reason: 'RECIPIENT_BLOCKED',
+    });
+    expect(row(blockedFake, LINK_B).state).toBe('accepted');
+    expect(blockedAdapter.send).toHaveBeenCalledTimes(1);
+
+    // Script-dependent cost (not locale selection): a right-to-left body is UCS-2 and costs more segments than the same
     // length of Latin text, so a one-segment budget admits one and refuses the other.
     const latin = 'a'.repeat(80);
     const arabic = 'م'.repeat(80);

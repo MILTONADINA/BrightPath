@@ -68,7 +68,7 @@ function expectPilotCells(requirementId: string): void {
 }
 
 describe('feature-09 FR-026 register row proofs', () => {
-  it('BP-GLOBAL-AC-013 FR-026: every one of the 21 rows carries all 13 explicit cells with the spec applicability, a PENDING cell blocks activation, and an unknown row never activates', () => {
+  it('BP-GLOBAL-AC-013 FR-026: every one of the 21 rows carries all 13 explicit cells with the spec applicability, communicationRowActivatable() is false for a PENDING row and an unknown row (no runtime activation path consults it yet: the blocks-activation clause is NOT wired and stays a gap)', () => {
     const rows = Object.keys(COMMUNICATION_PENDING_CELLS);
     expect(rows).toHaveLength(21);
     expect(new Set(rows).size).toBe(21);
@@ -323,9 +323,19 @@ describe('feature-09 FR-026 register row proofs', () => {
           created_at: messages[where.id],
         })),
       },
+      // Evaluates the operator the real SQL text uses; the monotonic guard lives in the
+      // SQL (GREATEST), not in this fake. LEAST or a bare overwrite gives other results.
       $executeRaw: jest.fn(async (sql: Prisma.Sql) => {
+        const text = sql.strings.join('?');
         const readAt = sql.values[0] as Date;
-        lastRead = lastRead && lastRead > readAt ? lastRead : readAt;
+        const op = /(GREATEST|LEAST)\(\s*COALESCE\(last_read_at/.exec(text);
+        if (op?.[1] === 'GREATEST') {
+          lastRead = lastRead && lastRead > readAt ? lastRead : readAt;
+        } else if (op?.[1] === 'LEAST') {
+          lastRead = lastRead && lastRead < readAt ? lastRead : readAt;
+        } else {
+          lastRead = readAt;
+        }
         return 1;
       }),
     };
@@ -339,6 +349,17 @@ describe('feature-09 FR-026 register row proofs', () => {
     await marker.markAsRead(CONV, 'early_msg', ALICE, TENANT);
     await marker.markAsRead(CONV, 'early_msg', ALICE, TENANT);
     expect(lastRead).toEqual(late);
+    // The real SQL: one statement, GREATEST over the stored cursor, fully scoped.
+    const sqls = prisma.$executeRaw.mock.calls.map((c) => c[0] as Prisma.Sql);
+    expect(sqls).toHaveLength(3);
+    for (const sql of sqls) {
+      const text = sql.strings.join('?').replace(/\s+/g, ' ');
+      expect(text).toContain('GREATEST( COALESCE(last_read_at, ?), ? )');
+      expect(text).toContain('conversation_id = ?');
+      expect(text).toContain('user_id = ?');
+      expect(text).toContain('tenant_id = ?');
+      expect(sql.values).toEqual(expect.arrayContaining([CONV, ALICE, TENANT]));
+    }
     // The time comes from the stored message, never from the caller.
     expect(prisma.conversation_messages.findFirst).toHaveBeenCalledWith(
       expect.objectContaining({

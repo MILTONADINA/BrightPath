@@ -34,7 +34,7 @@ function codeOf(fn: () => unknown): string | undefined {
 }
 
 describe('feature 60 FR-016..FR-021 row proofs', () => {
-  it('BP-BLUEPRINT-0745-001 FR-016: no category, history or model recommendation applies an effect; only a human with an approval reference may, and a proposal decides nothing', () => {
+  it('BP-BLUEPRINT-0745-001 FR-016 no-automation half only (contestability and bias evaluation are not implemented, see feature60-review-fixes for sources and entitlement): no category, history or model recommendation applies an effect; only a human with an approval reference may, and a proposal decides nothing', () => {
     for (const effect of CONDUCT_EFFECTS) {
       for (const initiatedBy of [
         'severity_category',
@@ -134,7 +134,7 @@ describe('feature 60 FR-016..FR-021 row proofs', () => {
     ).not.toThrow();
   });
 
-  it('BP-BLUEPRINT-0734-001 BP-BLUEPRINT-0735-001 BP-BLUEPRINT-0736-001 BP-BLUEPRINT-0737-001 BP-BLUEPRINT-0738-001 BP-BLUEPRINT-0739-001 BP-BLUEPRINT-0740-001 BP-BLUEPRINT-0741-001 BP-BLUEPRINT-0742-001 BP-BLUEPRINT-0743-001 BP-BLUEPRINT-0744-001 BP-BLUEPRINT-0745-001 BP-BLUEPRINT-0746-001 BP-BLUEPRINT-0747-001 BP-BLUEPRINT-0748-001 BP-BLUEPRINT-0743-APPEAL-001 BP-BLUEPRINT-0743-FINDING-001 BP-BLUEPRINT-0743-OUTCOME-EXECUTE-001 BP-BLUEPRINT-0743-RETENTION-001 FR-020: validated DTO rejects tenant, status and finding fields; list predicates tenant and school leaf and caps pages at 100', async () => {
+  it('FR-020 NOT_PROVEN (partial: idempotency, atomic audit and denial logging are not asserted here): validated DTO rejects tenant, status and finding fields; list predicates tenant and school leaf and caps pages at 100', async () => {
     const pipe = new ValidationPipe({
       whitelist: true,
       forbidNonWhitelisted: true,
@@ -158,9 +158,15 @@ describe('feature 60 FR-016..FR-021 row proofs', () => {
       pipe.transform(b, { type: 'body', metatype: CreateConductAllegationDto });
     await expect(run(body)).resolves.toBeDefined();
     for (const field of ['tenant_id', 'status', 'finding']) {
-      await expect(run({ ...body, [field]: 'x' })).rejects.toBeInstanceOf(
-        BadRequestException,
-      );
+      const rejected = run({ ...body, [field]: 'x' });
+      await expect(rejected).rejects.toBeInstanceOf(BadRequestException);
+      await expect(rejected).rejects.toMatchObject({
+        response: {
+          message: expect.arrayContaining([
+            `property ${field} should not exist`,
+          ]),
+        },
+      });
     }
     const prisma = {
       user_roles: {
@@ -200,7 +206,7 @@ describe('feature 60 FR-016..FR-021 row proofs', () => {
     expect(args.take).toBe(101);
   });
 
-  it('BP-BLUEPRINT-0734-001 BP-BLUEPRINT-0735-001 BP-BLUEPRINT-0736-001 BP-BLUEPRINT-0737-001 BP-BLUEPRINT-0738-001 BP-BLUEPRINT-0739-001 BP-BLUEPRINT-0740-001 BP-BLUEPRINT-0741-001 BP-BLUEPRINT-0742-001 BP-BLUEPRINT-0743-001 BP-BLUEPRINT-0744-001 BP-BLUEPRINT-0745-001 BP-BLUEPRINT-0746-001 BP-BLUEPRINT-0747-001 BP-BLUEPRINT-0748-001 BP-BLUEPRINT-0743-APPEAL-001 BP-BLUEPRINT-0743-FINDING-001 BP-BLUEPRINT-0743-OUTCOME-EXECUTE-001 BP-BLUEPRINT-0743-RETENTION-001 FR-021: minimum disclosure on read, no default export, and no dangerousness label from conduct data', () => {
+  it('FR-021 policy level only (service read and export path are asserted in feature60-review-fixes): minimum disclosure on read, no default export, and no dangerousness label from conduct data', () => {
     const record: ConductRecordFacts = {
       allegationId: 'a1',
       studentId: 's1',

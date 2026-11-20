@@ -60,10 +60,12 @@ const intent = () =>
 
 type Row = Record<string, any>;
 
-function harness(opts: {
-  admitted?: boolean;
-  grantTo?: (req: CommCapabilityRequest) => boolean;
-} = {}) {
+function harness(
+  opts: {
+    admitted?: boolean;
+    grantTo?: (req: CommCapabilityRequest) => boolean;
+  } = {},
+) {
   const incidents: Row[] = [];
   const steps: Row[] = [];
   const audit: Row[] = [];
@@ -103,9 +105,10 @@ function harness(opts: {
         const row = incidents.find((r) => match(r, track(args.where)));
         if (!row) return { count: 0 };
         for (const [k, v] of Object.entries(args.data)) {
-          row[k] = v && typeof v === 'object' && 'increment' in v
-            ? row[k] + v.increment
-            : v;
+          row[k] =
+            v && typeof v === 'object' && 'increment' in v
+              ? row[k] + v.increment
+              : v;
         }
         return { count: 1 };
       }),
@@ -130,7 +133,9 @@ function harness(opts: {
         return row;
       }),
     },
-    audit_logs: { create: jest.fn(async (args: { data: Row }) => audit.push(args.data)) },
+    audit_logs: {
+      create: jest.fn(async (args: { data: Row }) => audit.push(args.data)),
+    },
   };
   prisma.$transaction = jest.fn(async (fn: (tx: Row) => unknown) => fn(prisma));
   const requested: string[] = [];
@@ -160,7 +165,10 @@ const scoped = (over: Row = {}) => ({
   ...over,
 });
 const escalateDto = (recipients = [RECIPIENT_A, RECIPIENT_B]) =>
-  scoped({ recipient_ids: recipients, manual_fallback_ref: 'fallback:phone-tree-v1' });
+  scoped({
+    recipient_ids: recipients,
+    manual_fallback_ref: 'fallback:phone-tree-v1',
+  });
 
 async function confirmedIncident(h: ReturnType<typeof harness>) {
   const inc = await h.service.initiate(TENANT, INITIATOR, initiateDto());
@@ -182,11 +190,22 @@ describe('FR-003', () => {
     const calls = [
       () => controller.initiate(initiateDto() as never, req),
       () => controller.confirm(id, scoped() as never, req),
-      () => controller.exception(id, scoped({ reason: 'confirmer absent today' }) as never, req),
+      () =>
+        controller.exception(
+          id,
+          scoped({ reason: 'confirmer absent today' }) as never,
+          req,
+        ),
       () => controller.escalate(id, escalateDto() as never, req),
       () => controller.acknowledge(id, scoped() as never, req),
-      () => controller.cancel(id, scoped({ reason: 'false alert' }) as never, req),
-      () => controller.close(id, scoped({ after_action_ref: 'aar:1' }) as never, req),
+      () =>
+        controller.cancel(id, scoped({ reason: 'false alert' }) as never, req),
+      () =>
+        controller.close(
+          id,
+          scoped({ after_action_ref: 'aar:1' }) as never,
+          req,
+        ),
     ];
     for (const call of calls) {
       const err = await call().catch((e: unknown) => e);
@@ -206,13 +225,30 @@ describe('FR-003', () => {
     const attempts = [
       h.service.initiate(TENANT, INITIATOR, initiateDto() as never),
       h.service.confirm(TENANT, CONFIRMER, id, scoped() as never),
-      h.service.recordException(TENANT, INITIATOR, id, scoped({ reason: 'confirmer absent today' }) as never),
+      h.service.recordException(
+        TENANT,
+        INITIATOR,
+        id,
+        scoped({ reason: 'confirmer absent today' }) as never,
+      ),
       h.service.escalate(TENANT, INITIATOR, id, escalateDto() as never),
-      h.service.cancel(TENANT, INITIATOR, id, scoped({ reason: 'false alert' }) as never),
-      h.service.close(TENANT, INITIATOR, id, scoped({ after_action_ref: 'aar:1' }) as never),
+      h.service.cancel(
+        TENANT,
+        INITIATOR,
+        id,
+        scoped({ reason: 'false alert' }) as never,
+      ),
+      h.service.close(
+        TENANT,
+        INITIATOR,
+        id,
+        scoped({ after_action_ref: 'aar:1' }) as never,
+      ),
     ];
     for (const attempt of attempts) {
-      await expect(attempt).rejects.toThrow(new ForbiddenException(COMM_CAPABILITY_NOT_GRANTED));
+      await expect(attempt).rejects.toThrow(
+        new ForbiddenException(COMM_CAPABILITY_NOT_GRANTED),
+      );
     }
     expect(h.prisma.$transaction).not.toHaveBeenCalled();
   });
@@ -220,11 +256,28 @@ describe('FR-003', () => {
   it('each step asks for its own distinct capability; acknowledgement asks for none', async () => {
     const h = harness();
     const inc = await confirmedIncident(h);
-    await h.service.recordException(TENANT, INITIATOR, inc.id, scoped({ reason: 'not used here' }) as never).catch(() => undefined);
+    await h.service
+      .recordException(
+        TENANT,
+        INITIATOR,
+        inc.id,
+        scoped({ reason: 'not used here' }) as never,
+      )
+      .catch(() => undefined);
     await h.service.escalate(TENANT, INITIATOR, inc.id, escalateDto() as never);
     await h.service.acknowledge(TENANT, RECIPIENT_A, inc.id, scoped() as never);
-    await h.service.cancel(TENANT, INITIATOR, inc.id, scoped({ reason: 'false alert' }) as never);
-    await h.service.close(TENANT, INITIATOR, inc.id, scoped({ after_action_ref: 'aar:1' }) as never);
+    await h.service.cancel(
+      TENANT,
+      INITIATOR,
+      inc.id,
+      scoped({ reason: 'false alert' }) as never,
+    );
+    await h.service.close(
+      TENANT,
+      INITIATOR,
+      inc.id,
+      scoped({ after_action_ref: 'aar:1' }) as never,
+    );
     expect(h.requested).toEqual([
       'communication.emergency.initiate',
       'communication.emergency.confirm',
@@ -236,49 +289,109 @@ describe('FR-003', () => {
   });
 
   it('templates cannot claim safety, police presence, closure or a next update without evidence', () => {
-    for (const claim of ['everyone_safe', 'police_present', 'site_closed', 'next_update_at']) {
-      expect(templateClaimViolation(null, [claim], NO_INCIDENT_EVIDENCE)?.code).toBe(
-        EMERGENCY_TEMPLATE_CLAIM_UNBACKED,
-      );
+    for (const claim of [
+      'everyone_safe',
+      'police_present',
+      'site_closed',
+      'next_update_at',
+    ]) {
+      expect(
+        templateClaimViolation(null, [claim], NO_INCIDENT_EVIDENCE)?.code,
+      ).toBe(EMERGENCY_TEMPLATE_CLAIM_UNBACKED);
     }
-    expect(templateClaimViolation('all_safe_notice', [], NO_INCIDENT_EVIDENCE)?.code).toBe(
-      EMERGENCY_TEMPLATE_CLAIM_UNBACKED,
-    );
-    expect(templateClaimViolation('lockdown_v1', [], NO_INCIDENT_EVIDENCE)?.code).toBe(
-      EMERGENCY_TEMPLATE_NOT_APPROVED,
-    );
+    expect(
+      templateClaimViolation('all_safe_notice', [], NO_INCIDENT_EVIDENCE)?.code,
+    ).toBe(EMERGENCY_TEMPLATE_CLAIM_UNBACKED);
+    expect(
+      templateClaimViolation('lockdown_v1', [], NO_INCIDENT_EVIDENCE)?.code,
+    ).toBe(EMERGENCY_TEMPLATE_NOT_APPROVED);
     expect(templateClaimViolation(null, [], NO_INCIDENT_EVIDENCE)).toBeNull();
   });
 
   it('refuses an initiate whose template claims safety', async () => {
     const h = harness();
     await expect(
-      h.service.initiate(TENANT, INITIATOR, initiateDto({ claims: ['everyone_safe'] }) as never),
-    ).rejects.toThrow(new UnprocessableEntityException(EMERGENCY_TEMPLATE_CLAIM_UNBACKED));
+      h.service.initiate(
+        TENANT,
+        INITIATOR,
+        initiateDto({ claims: ['everyone_safe'] }) as never,
+      ),
+    ).rejects.toThrow(
+      new UnprocessableEntityException(EMERGENCY_TEMPLATE_CLAIM_UNBACKED),
+    );
     expect(h.incidents).toHaveLength(0);
   });
 
   it('push delivery or provider acceptance never becomes an acknowledgement', () => {
-    expect(acknowledgementFromDeliveryEvent({ channel: 'push', status: 'delivered' })).toBeNull();
-    expect(acknowledgementFromDeliveryEvent({ channel: 'sms', status: 'accepted' })).toBeNull();
+    expect(
+      acknowledgementFromDeliveryEvent({
+        channel: 'push',
+        status: 'delivered',
+      }),
+    ).toBeNull();
+    expect(
+      acknowledgementFromDeliveryEvent({ channel: 'sms', status: 'accepted' }),
+    ).toBeNull();
     const steps = [
-      { id: 's1', incident_id: 'i', seq: 1, kind: 'INITIATE', actor_id: INITIATOR, recipient_ids: [], ack_source: null, created_at: new Date() },
-      { id: 's2', incident_id: 'i', seq: 2, kind: 'CONFIRM', actor_id: CONFIRMER, recipient_ids: [], ack_source: null, created_at: new Date() },
-      { id: 's3', incident_id: 'i', seq: 3, kind: 'ESCALATE', actor_id: INITIATOR, recipient_ids: [RECIPIENT_A], ack_source: null, created_at: new Date() },
+      {
+        id: 's1',
+        incident_id: 'i',
+        seq: 1,
+        kind: 'INITIATE',
+        actor_id: INITIATOR,
+        recipient_ids: [],
+        ack_source: null,
+        created_at: new Date(),
+      },
+      {
+        id: 's2',
+        incident_id: 'i',
+        seq: 2,
+        kind: 'CONFIRM',
+        actor_id: CONFIRMER,
+        recipient_ids: [],
+        ack_source: null,
+        created_at: new Date(),
+      },
+      {
+        id: 's3',
+        incident_id: 'i',
+        seq: 3,
+        kind: 'ESCALATE',
+        actor_id: INITIATOR,
+        recipient_ids: [RECIPIENT_A],
+        ack_source: null,
+        created_at: new Date(),
+      },
     ];
     expect(
       emergencyTransitionViolation(
-        { kind: 'ACKNOWLEDGE', actorId: RECIPIENT_A, initiatedBy: INITIATOR, ackSource: 'push_delivered' },
+        {
+          kind: 'ACKNOWLEDGE',
+          actorId: RECIPIENT_A,
+          initiatedBy: INITIATOR,
+          ackSource: 'push_delivered',
+        },
         steps,
       )?.code,
     ).toBe(EMERGENCY_ACK_NOT_HUMAN);
   });
 
   it('the SMS emergency intent flag no longer relaxes consent: it is refused before any read', async () => {
-    const prisma = { $queryRaw: jest.fn(), message_opt_ins: { findMany: jest.fn() } };
+    const prisma = {
+      $queryRaw: jest.fn(),
+      message_opt_ins: { findMany: jest.fn() },
+    };
     await expect(
-      dropExplicitSmsOptOuts(prisma as never, TENANT, [{ phone: '+254700000000', name: 'G', userId: OUTSIDER }], 'emergency'),
-    ).rejects.toThrow(new ForbiddenException(SMS_EMERGENCY_INTENT_NOT_ADMITTED));
+      dropExplicitSmsOptOuts(
+        prisma as never,
+        TENANT,
+        [{ phone: '+254700000000', name: 'G', userId: OUTSIDER }],
+        'emergency',
+      ),
+    ).rejects.toThrow(
+      new ForbiddenException(SMS_EMERGENCY_INTENT_NOT_ADMITTED),
+    );
     expect(prisma.$queryRaw).not.toHaveBeenCalled();
     expect(prisma.message_opt_ins.findMany).not.toHaveBeenCalled();
   });
@@ -286,10 +399,15 @@ describe('FR-003', () => {
   it('a routine SMS with a failed consent lookup withholds linked recipients', async () => {
     const prisma = {
       $queryRaw: jest.fn().mockRejectedValue(new Error('down')),
-      message_opt_ins: { findMany: jest.fn().mockRejectedValue(new Error('down')) },
+      message_opt_ins: {
+        findMany: jest.fn().mockRejectedValue(new Error('down')),
+      },
     };
     const out = await dropExplicitSmsOptOuts(
-      prisma as never, TENANT, [{ phone: '+254700000000', name: 'G', userId: OUTSIDER }], 'routine',
+      prisma as never,
+      TENANT,
+      [{ phone: '+254700000000', name: 'G', userId: OUTSIDER }],
+      'routine',
     );
     expect(out).toEqual([]);
   });
@@ -302,7 +420,9 @@ describe('FR-003', () => {
     for (const where of h.wheres) {
       expect(where.tenant_id).toBe(TENANT);
       // organizations is keyed by its own id; every other table by organization_id.
-      expect(where.organization_id === SCHOOL || where.id === SCHOOL).toBe(true);
+      expect(where.organization_id === SCHOOL || where.id === SCHOOL).toBe(
+        true,
+      );
     }
   });
 
@@ -310,16 +430,26 @@ describe('FR-003', () => {
     const h = harness();
     const inc = await h.service.initiate(TENANT, INITIATOR, initiateDto());
     await expect(
-      h.service.confirm(TENANT, CONFIRMER, inc.id, scoped({ organization_id: OTHER_SCHOOL }) as never),
+      h.service.confirm(
+        TENANT,
+        CONFIRMER,
+        inc.id,
+        scoped({ organization_id: OTHER_SCHOOL }) as never,
+      ),
     ).rejects.toBeInstanceOf(NotFoundException);
   });
 });
 
 describe('US-09.3', () => {
   it('an ordinary sender with a high-priority message holds no emergency authority', async () => {
-    const h = harness({ grantTo: (req) => req.capability === 'communication.outbox.enqueue' });
+    const h = harness({
+      grantTo: (req) => req.capability === 'communication.outbox.enqueue',
+    });
     await expect(
-      h.service.initiate(TENANT, INITIATOR, { ...initiateDto(), priority: 'high' } as never),
+      h.service.initiate(TENANT, INITIATOR, {
+        ...initiateDto(),
+        priority: 'high',
+      } as never),
     ).rejects.toThrow(new ForbiddenException(COMM_CAPABILITY_NOT_GRANTED));
     expect(h.incidents).toHaveLength(0);
   });
@@ -339,37 +469,55 @@ describe('US-09.3', () => {
   it('the initiator cannot confirm their own alert, and escalation waits for confirmation', async () => {
     const h = harness();
     const inc = await h.service.initiate(TENANT, INITIATOR, initiateDto());
-    await expect(h.service.confirm(TENANT, INITIATOR, inc.id, scoped() as never)).rejects.toThrow(
-      new ForbiddenException(EMERGENCY_CONFIRMER_NOT_DISTINCT),
-    );
-    await expect(h.service.escalate(TENANT, INITIATOR, inc.id, escalateDto() as never)).rejects.toThrow(
-      new ConflictException(EMERGENCY_STEP_NOT_ALLOWED),
-    );
+    await expect(
+      h.service.confirm(TENANT, INITIATOR, inc.id, scoped() as never),
+    ).rejects.toThrow(new ForbiddenException(EMERGENCY_CONFIRMER_NOT_DISTINCT));
+    await expect(
+      h.service.escalate(TENANT, INITIATOR, inc.id, escalateDto() as never),
+    ).rejects.toThrow(new ConflictException(EMERGENCY_STEP_NOT_ALLOWED));
   });
 
   it('false alert with an absent confirmer: exception, escalate, cancel stops escalation, close', async () => {
     const h = harness();
     const inc = await h.service.initiate(TENANT, INITIATOR, initiateDto());
     const ex = await h.service.recordException(
-      TENANT, INITIATOR, inc.id, scoped({ reason: 'second authority absent off site' }) as never,
+      TENANT,
+      INITIATOR,
+      inc.id,
+      scoped({ reason: 'second authority absent off site' }) as never,
     );
     expect(ex.state).toBe('confirmed');
     await h.service.escalate(TENANT, INITIATOR, inc.id, escalateDto() as never);
-    const cancelled = await h.service.cancel(TENANT, INITIATOR, inc.id, scoped({ reason: 'false alert' }) as never);
+    const cancelled = await h.service.cancel(
+      TENANT,
+      INITIATOR,
+      inc.id,
+      scoped({ reason: 'false alert' }) as never,
+    );
     expect(cancelled.state).toBe('cancelled');
-    await expect(h.service.escalate(TENANT, INITIATOR, inc.id, escalateDto() as never)).rejects.toThrow(
-      new ConflictException(EMERGENCY_CANCELLED),
+    await expect(
+      h.service.escalate(TENANT, INITIATOR, inc.id, escalateDto() as never),
+    ).rejects.toThrow(new ConflictException(EMERGENCY_CANCELLED));
+    await expect(
+      h.service.acknowledge(TENANT, RECIPIENT_A, inc.id, scoped() as never),
+    ).rejects.toThrow(new ConflictException(EMERGENCY_STEP_NOT_ALLOWED));
+    const closed = await h.service.close(
+      TENANT,
+      INITIATOR,
+      inc.id,
+      scoped({ after_action_ref: 'aar:false-alert-1' }) as never,
     );
-    await expect(h.service.acknowledge(TENANT, RECIPIENT_A, inc.id, scoped() as never)).rejects.toThrow(
-      new ConflictException(EMERGENCY_STEP_NOT_ALLOWED),
-    );
-    const closed = await h.service.close(TENANT, INITIATOR, inc.id, scoped({ after_action_ref: 'aar:false-alert-1' }) as never);
     expect(closed.state).toBe('closed');
     expect(h.incidents[0].after_action_ref).toBe('aar:false-alert-1');
-    expect(h.incidents[0].exception_reason).toBe('second authority absent off site');
+    expect(h.incidents[0].exception_reason).toBe(
+      'second authority absent off site',
+    );
     expect(h.audit.map((a) => a.changes.event)).toEqual([
-      'emergency.initiated', 'emergency.exception.recorded', 'emergency.escalated',
-      'emergency.cancelled', 'emergency.closed',
+      'emergency.initiated',
+      'emergency.exception.recorded',
+      'emergency.escalated',
+      'emergency.cancelled',
+      'emergency.closed',
     ]);
   });
 
@@ -377,30 +525,197 @@ describe('US-09.3', () => {
     const h = harness();
     const inc = await confirmedIncident(h);
     await h.service.escalate(TENANT, INITIATOR, inc.id, escalateDto() as never);
-    await expect(h.service.close(TENANT, INITIATOR, inc.id, scoped({ after_action_ref: 'aar:1' }) as never)).rejects.toThrow(
-      new ConflictException(EMERGENCY_STEP_NOT_ALLOWED),
+    await expect(
+      h.service.close(
+        TENANT,
+        INITIATOR,
+        inc.id,
+        scoped({ after_action_ref: 'aar:1' }) as never,
+      ),
+    ).rejects.toThrow(new ConflictException(EMERGENCY_STEP_NOT_ALLOWED));
+    await expect(
+      h.service.acknowledge(TENANT, OUTSIDER, inc.id, scoped() as never),
+    ).rejects.toThrow(new ForbiddenException(EMERGENCY_ACK_NOT_RECIPIENT));
+    const ack = await h.service.acknowledge(
+      TENANT,
+      RECIPIENT_A,
+      inc.id,
+      scoped() as never,
     );
-    await expect(h.service.acknowledge(TENANT, OUTSIDER, inc.id, scoped() as never)).rejects.toThrow(
-      new ForbiddenException(EMERGENCY_ACK_NOT_RECIPIENT),
-    );
-    const ack = await h.service.acknowledge(TENANT, RECIPIENT_A, inc.id, scoped() as never);
     expect(ack.state).toBe('acknowledged');
-    expect(h.steps.at(-1)).toMatchObject({ ack_source: 'recipient_authenticated', capability: null });
-    await expect(h.service.acknowledge(TENANT, RECIPIENT_A, inc.id, scoped() as never)).rejects.toThrow(
-      new ConflictException(EMERGENCY_ACK_DUPLICATE),
-    );
+    expect(h.steps.at(-1)).toMatchObject({
+      ack_source: 'recipient_authenticated',
+      capability: null,
+    });
+    await expect(
+      h.service.acknowledge(TENANT, RECIPIENT_A, inc.id, scoped() as never),
+    ).rejects.toThrow(new ConflictException(EMERGENCY_ACK_DUPLICATE));
     // RECIPIENT_B never acknowledges: no step is ever derived for them.
-    expect(h.steps.filter((s) => s.kind === 'ACKNOWLEDGE' && s.actor_id === RECIPIENT_B)).toHaveLength(0);
-    const closed = await h.service.close(TENANT, INITIATOR, inc.id, scoped({ after_action_ref: 'aar:2' }) as never);
+    expect(
+      h.steps.filter(
+        (s) => s.kind === 'ACKNOWLEDGE' && s.actor_id === RECIPIENT_B,
+      ),
+    ).toHaveLength(0);
+    const closed = await h.service.close(
+      TENANT,
+      INITIATOR,
+      inc.id,
+      scoped({ after_action_ref: 'aar:2' }) as never,
+    );
     expect(closed.state).toBe('closed');
   });
 
   it('derives state only from steps', () => {
-    expect(deriveEmergencyState([{ seq: 1, kind: 'INITIATE' }])).toBe('initiated');
+    expect(deriveEmergencyState([{ seq: 1, kind: 'INITIATE' }])).toBe(
+      'initiated',
+    );
     expect(
       deriveEmergencyState([
-        { seq: 3, kind: 'ESCALATE' }, { seq: 1, kind: 'INITIATE' }, { seq: 2, kind: 'CONFIRM' },
+        { seq: 3, kind: 'ESCALATE' },
+        { seq: 1, kind: 'INITIATE' },
+        { seq: 2, kind: 'CONFIRM' },
       ]),
     ).toBe('escalated');
+  });
+});
+
+describe('feature-09 emergency acceptance scenarios', () => {
+  it('BP-BLUEPRINT-0281-R02-AC-001 FR-003: installed SMS or push, with ordinary channel admission, neither enables emergency nor grants override', async () => {
+    // Ordinary admission: every ordinary communication capability granted, every
+    // emergency capability withheld; the workflow itself is not admitted.
+    const ordinary = (req: CommCapabilityRequest) =>
+      !req.capability.startsWith('communication.emergency.');
+    const notAdmitted = new CommEmergencyService(
+      { $transaction: jest.fn() } as never,
+      { isGranted: async (req) => ordinary(req) },
+      new EmergencyWorkflowNotAdmitted(),
+    );
+    await expect(
+      notAdmitted.initiate(TENANT, INITIATOR, {
+        ...initiateDto(),
+        channel: 'sms',
+        override: true,
+      } as never),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    // Even when the workflow is admitted, ordinary admission cannot escalate or
+    // initiate an override or voice recording.
+    const h = harness({ grantTo: ordinary });
+    for (const attempt of [
+      h.service.initiate(TENANT, INITIATOR, {
+        ...initiateDto(),
+        override: true,
+        voice_recording: true,
+      } as never),
+      h.service.escalate(
+        TENANT,
+        INITIATOR,
+        'dddddddd-dddd-4ddd-8ddd-dddddddddddd',
+        escalateDto() as never,
+      ),
+    ]) {
+      await expect(attempt).rejects.toThrow(
+        new ForbiddenException(COMM_CAPABILITY_NOT_GRANTED),
+      );
+    }
+    expect(h.incidents).toHaveLength(0);
+    expect(h.steps).toHaveLength(0);
+    // An SMS broadcast marked emergency is refused: SMS is no emergency fallback.
+    const prisma = {
+      $queryRaw: jest.fn(),
+      message_opt_ins: { findMany: jest.fn() },
+    };
+    await expect(
+      dropExplicitSmsOptOuts(
+        prisma as never,
+        TENANT,
+        [{ phone: '+254700000000', name: 'G', userId: OUTSIDER }],
+        'emergency',
+      ),
+    ).rejects.toThrow(
+      new ForbiddenException(SMS_EMERGENCY_INTENT_NOT_ADMITTED),
+    );
+  });
+
+  it('BP-BLUEPRINT-0298-R01-AC-001 FR-003: a false alert, absent confirmer and unreachable recipient follow cancel/exception/fallback paths and an ordinary sender cannot override', async () => {
+    const ordinaryOnly = harness({
+      grantTo: (req) => req.capability === 'communication.outbox.enqueue',
+    });
+    await expect(
+      ordinaryOnly.service.initiate(TENANT, INITIATOR, initiateDto() as never),
+    ).rejects.toThrow(new ForbiddenException(COMM_CAPABILITY_NOT_GRANTED));
+
+    const h = harness();
+    const inc = await h.service.initiate(TENANT, INITIATOR, initiateDto());
+    // Absent confirmer: only a recorded exception admits escalation.
+    await expect(
+      h.service.escalate(TENANT, INITIATOR, inc.id, escalateDto() as never),
+    ).rejects.toThrow(new ConflictException(EMERGENCY_STEP_NOT_ALLOWED));
+    await h.service.recordException(
+      TENANT,
+      INITIATOR,
+      inc.id,
+      scoped({ reason: 'confirmer unreachable on site' }) as never,
+    );
+    // The escalation names the documented manual fallback for unreachable recipients.
+    await h.service.escalate(TENANT, INITIATOR, inc.id, escalateDto() as never);
+    expect(h.steps.at(-1)).toMatchObject({
+      kind: 'ESCALATE',
+      recipient_ids: [RECIPIENT_A, RECIPIENT_B],
+    });
+    // The unreachable recipient never acknowledges: the incident stays escalated, not acknowledged.
+    expect(
+      (
+        await h.service.cancel(
+          TENANT,
+          INITIATOR,
+          inc.id,
+          scoped({ reason: 'false alert' }) as never,
+        )
+      ).state,
+    ).toBe('cancelled');
+    await expect(
+      h.service.escalate(TENANT, INITIATOR, inc.id, escalateDto() as never),
+    ).rejects.toThrow(new ConflictException(EMERGENCY_CANCELLED));
+    expect(h.steps.filter((s) => s.kind === 'ACKNOWLEDGE')).toHaveLength(0);
+  });
+
+  it('BP-BLUEPRINT-0299-R01-AC-001 FR-003: a template cannot claim safe, police, closure or a next update without incident evidence, and push delivery is no acknowledgement', async () => {
+    const h = harness();
+    for (const claim of [
+      'everyone_safe',
+      'police_present',
+      'site_closed',
+      'next_update_at',
+    ]) {
+      await expect(
+        h.service.initiate(
+          TENANT,
+          INITIATOR,
+          initiateDto({ claims: [claim] }) as never,
+        ),
+      ).rejects.toThrow(
+        new UnprocessableEntityException(EMERGENCY_TEMPLATE_CLAIM_UNBACKED),
+      );
+    }
+    expect(h.incidents).toHaveLength(0);
+    // A push is delivered to the named recipient but no person acknowledges.
+    const inc = await confirmedIncident(h);
+    await h.service.escalate(TENANT, INITIATOR, inc.id, escalateDto() as never);
+    expect(
+      acknowledgementFromDeliveryEvent({
+        channel: 'push',
+        status: 'delivered',
+      }),
+    ).toBeNull();
+    expect(h.steps.filter((s) => s.kind === 'ACKNOWLEDGE')).toHaveLength(0);
+    expect(deriveEmergencyState(h.steps as never)).toBe('escalated');
+    await expect(
+      h.service.close(
+        TENANT,
+        INITIATOR,
+        inc.id,
+        scoped({ after_action_ref: 'aar:1' }) as never,
+      ),
+    ).rejects.toThrow(new ConflictException(EMERGENCY_STEP_NOT_ALLOWED));
   });
 });

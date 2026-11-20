@@ -36,8 +36,13 @@ function rejectionOf(fn: () => void): DomainException {
 }
 
 function modelFields(name: string): string[] {
-  const schema = fs.readFileSync(path.resolve(__dirname, '../../prisma/schema.prisma'), 'utf8');
-  const block = new RegExp(`^model ${name} \\{([\\s\\S]*?)^\\}`, 'm').exec(schema);
+  const schema = fs.readFileSync(
+    path.resolve(__dirname, '../../prisma/schema.prisma'),
+    'utf8',
+  );
+  const block = new RegExp(`^model ${name} \\{([\\s\\S]*?)^\\}`, 'm').exec(
+    schema,
+  );
   expect(block).not.toBeNull();
   return (block as RegExpExecArray)[1]
     .split('\n')
@@ -72,13 +77,21 @@ function storedMaterial(over: Record<string, unknown> = {}) {
 }
 
 describe('FR-005 provider identities in a separate partition; opaque identities only in course and timetable rows', () => {
-  it.each([...FORBIDDEN_PROVIDER_KEYS])('FR-005: a course or timetable row carrying %s is rejected', (key) => {
-    for (const subject of ['course_material', 'timetable_entry']) {
-      const error = rejectionOf(() => assertLmsVideoContract({ id: 'row-1', [key]: 'any-value' }, subject));
-      expect(error.code).toBe(ErrorCode.LMS_VIDEO_CONTRACT_SECRET_REJECTED);
-      expect(error.details).toMatchObject({ subject, violations: [{ path: `$.${key}`, reason: 'forbidden_key' }] });
-    }
-  });
+  it.each([...FORBIDDEN_PROVIDER_KEYS])(
+    'FR-005: a course or timetable row carrying %s is rejected',
+    (key) => {
+      for (const subject of ['course_material', 'timetable_entry']) {
+        const error = rejectionOf(() =>
+          assertLmsVideoContract({ id: 'row-1', [key]: 'any-value' }, subject),
+        );
+        expect(error.code).toBe(ErrorCode.LMS_VIDEO_CONTRACT_SECRET_REJECTED);
+        expect(error.details).toMatchObject({
+          subject,
+          violations: [{ path: `$.${key}`, reason: 'forbidden_key' }],
+        });
+      }
+    },
+  );
 
   it.each([
     'https://meet.example.test/j/1?pwd=abc',
@@ -88,10 +101,16 @@ describe('FR-005 provider identities in a separate partition; opaque identities 
     'https://storage.googleapis.test/o?X-Goog-Signature=abc',
     'https://blob.example.test/o?sv=2024&se=2026&sig=abc',
     'https://user:pass@video.example.test/room',
-  ])('FR-005: a free-text field holding the secret-bearing URL %s is rejected', (url) => {
-    const violations = findLmsVideoContractViolations({ id: 'row-1', notes: url });
-    expect(violations).toEqual([{ path: '$.notes', reason: 'secret_url' }]);
-  });
+  ])(
+    'FR-005: a free-text field holding the secret-bearing URL %s is rejected',
+    (url) => {
+      const violations = findLmsVideoContractViolations({
+        id: 'row-1',
+        notes: url,
+      });
+      expect(violations).toEqual([{ path: '$.notes', reason: 'secret_url' }]);
+    },
+  );
 
   it('FR-005: ordinary links, empty forbidden keys and opaque identities pass', () => {
     expect(
@@ -107,31 +126,56 @@ describe('FR-005 provider identities in a separate partition; opaque identities 
     ).toEqual([]);
   });
 
-  it.each([...LMS_VIDEO_OPAQUE_REF_KEYS])('FR-005: reference key %s must hold an opaque identity, never a locator', (key) => {
-    expect(findLmsVideoContractViolations({ [key]: 'https://meet.example.test/j/1' })).toEqual([
-      { path: `$.${key}`, reason: 'not_opaque' },
-    ]);
-    expect(findLmsVideoContractViolations({ [key]: 'ref_0000000001' })).toEqual([]);
-  });
+  it.each([...LMS_VIDEO_OPAQUE_REF_KEYS])(
+    'FR-005: reference key %s must hold an opaque identity, never a locator',
+    (key) => {
+      expect(
+        findLmsVideoContractViolations({
+          [key]: 'https://meet.example.test/j/1',
+        }),
+      ).toEqual([{ path: `$.${key}`, reason: 'not_opaque' }]);
+      expect(
+        findLmsVideoContractViolations({ [key]: 'ref_0000000001' }),
+      ).toEqual([]);
+    },
+  );
 
   it('FR-005: nested rows are checked and the reported paths are bounded', () => {
-    const rows = Array.from({ length: 25 }, (_, i) => ({ id: `r${i}`, join_password: 'x' }));
-    const error = rejectionOf(() => assertLmsVideoContract({ data: rows }, 'course_material'));
-    const details = error.details as { violations: unknown[]; truncated: boolean };
+    const rows = Array.from({ length: 25 }, (_, i) => ({
+      id: `r${i}`,
+      join_password: 'x',
+    }));
+    const error = rejectionOf(() =>
+      assertLmsVideoContract({ data: rows }, 'course_material'),
+    );
+    const details = error.details as {
+      violations: unknown[];
+      truncated: boolean;
+    };
     expect(details.violations).toHaveLength(20);
     expect(details.truncated).toBe(true);
   });
 
   it('FR-005: the course-material serializer refuses to emit a stored secret-bearing URL', () => {
     expect(() =>
-      mapCreatedCourseMaterial(storedMaterial({ file_url: 'https://cdn.example.test/r.mp4?token=abc' }) as never),
+      mapCreatedCourseMaterial(
+        storedMaterial({
+          file_url: 'https://cdn.example.test/r.mp4?token=abc',
+        }) as never,
+      ),
     ).toThrow(DomainException);
-    expect(mapCreatedCourseMaterial(storedMaterial() as never).id).toBe('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');
+    expect(mapCreatedCourseMaterial(storedMaterial() as never).id).toBe(
+      'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+    );
   });
 
   it('FR-005: the course-material write path rejects a secret before any read of references or write', async () => {
     const prisma = {
-      profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: '11111111-1111-4111-8111-111111111111' }) },
+      profiles: {
+        findUnique: jest.fn().mockResolvedValue({
+          tenant_id: '11111111-1111-4111-8111-111111111111',
+        }),
+      },
       course_materials: { create: jest.fn() },
       courses: { findFirst: jest.fn() },
       classes: { findFirst: jest.fn() },
@@ -146,7 +190,9 @@ describe('FR-005 provider identities in a separate partition; opaque identities 
         class_id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
         external_url: 'https://meet.example.test/j/1?pwd=abc',
       } as never),
-    ).rejects.toMatchObject({ code: ErrorCode.LMS_VIDEO_CONTRACT_SECRET_REJECTED });
+    ).rejects.toMatchObject({
+      code: ErrorCode.LMS_VIDEO_CONTRACT_SECRET_REJECTED,
+    });
     expect(prisma.classes.findFirst).not.toHaveBeenCalled();
     expect(prisma.course_materials.create).not.toHaveBeenCalled();
   });
@@ -160,8 +206,15 @@ describe('FR-005 provider identities in a separate partition; opaque identities 
       'capability_hash',
       'storage_object_ref',
     ]);
-    for (const model of ['course_materials', 'timetable_entries', 'timetables', 'lms_lessons']) {
-      expect(modelFields(model).filter((field) => providerColumns.has(field))).toEqual([]);
+    for (const model of [
+      'course_materials',
+      'timetable_entries',
+      'timetables',
+      'lms_lessons',
+    ]) {
+      expect(
+        modelFields(model).filter((field) => providerColumns.has(field)),
+      ).toEqual([]);
     }
     expect(modelFields('lms_provider_sessions')).toEqual(
       expect.arrayContaining([
@@ -174,10 +227,20 @@ describe('FR-005 provider identities in a separate partition; opaque identities 
         'reconciliation_state',
       ]),
     );
-    expect(modelFields('lms_join_grants')).toEqual(expect.arrayContaining(['capability_hash', 'expires_at']));
+    expect(modelFields('lms_join_grants')).toEqual(
+      expect.arrayContaining(['capability_hash', 'expires_at']),
+    );
     // No partition table stores a raw join URL, password or recording URL either.
-    for (const model of ['lms_provider_sessions', 'lms_join_grants', 'lms_recordings']) {
-      expect(modelFields(model).filter((field) => FORBIDDEN_PROVIDER_KEYS.includes(field))).toEqual([]);
+    for (const model of [
+      'lms_provider_sessions',
+      'lms_join_grants',
+      'lms_recordings',
+    ]) {
+      expect(
+        modelFields(model).filter((field) =>
+          FORBIDDEN_PROVIDER_KEYS.includes(field),
+        ),
+      ).toEqual([]);
     }
   });
 
@@ -199,6 +262,38 @@ describe('FR-005 provider identities in a separate partition; opaque identities 
       expiresAt: new Date('2026-11-20T06:05:00Z'),
     });
     expect(handoff.kind).toBe('issued');
-    expect((handoff as { handoffToken: string }).handoffToken).not.toMatch(/^https?:\/\//);
+    expect((handoff as { handoffToken: string }).handoffToken).not.toMatch(
+      /^https?:\/\//,
+    );
+  });
+});
+
+describe('BP-BLUEPRINT-0667-001 FR-005 trace', () => {
+  it('BP-BLUEPRINT-0667-001 FR-005: course and timetable rows carrying meeting secrets or raw recording URLs are rejected, opaque identities pass', () => {
+    for (const subject of ['course_material', 'timetable_entry']) {
+      const error = rejectionOf(() =>
+        assertLmsVideoContract({ id: 'row-1', join_password: 'x' }, subject),
+      );
+      expect(error.code).toBe(ErrorCode.LMS_VIDEO_CONTRACT_SECRET_REJECTED);
+    }
+    expect(
+      findLmsVideoContractViolations({
+        id: 'r',
+        notes: 'https://cdn.example.test/r.mp4?token=abc',
+      }),
+    ).toEqual([{ path: '$.notes', reason: 'secret_url' }]);
+    expect(
+      findLmsVideoContractViolations({
+        id: 'r',
+        provider_session_ref: 'opaque-ref-1',
+      }),
+    ).toEqual([]);
+    expect(() =>
+      mapCreatedCourseMaterial(
+        storedMaterial({
+          file_url: 'https://cdn.example.test/r.mp4?token=abc',
+        }) as never,
+      ),
+    ).toThrow(DomainException);
   });
 });

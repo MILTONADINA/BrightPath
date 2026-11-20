@@ -661,3 +661,185 @@ describe('US-09.2', () => {
     );
   });
 });
+
+describe('feature-09 moderation acceptance scenarios', () => {
+  it('BP-COMMS-MODERATE-AC-001 FR-007: a report, category or inference cannot restrict; the decider sees minimum evidence and the decision is versioned', async () => {
+    const h = harness();
+    // A report (with its category) exists but no step: nothing can be restricted.
+    const missing = 'ffffffff-ffff-4fff-8fff-ffffffffffff';
+    await expect(
+      h.service.restrict(TENANT, RESTRICTOR, missing, restrictDto(1) as never),
+    ).rejects.toThrow();
+    // A triage step (the nearest thing to a model/category inference) is not a decision.
+    await h.service.triage(
+      TENANT,
+      TRIAGER,
+      REPORT,
+      reasoned(2, 'accept') as never,
+    );
+    const triageId = h.steps[0].id as string;
+    await expect(
+      h.service.restrict(TENANT, RESTRICTOR, triageId, restrictDto(3) as never),
+    ).rejects.toThrow();
+    expect(h.restrictions).toHaveLength(0);
+    expect(h.steps.map((s) => s.kind)).toEqual(['TRIAGE']);
+
+    // The authorized reviewer sees minimum evidence and records a versioned decision.
+    const view = await h.service.view(TENANT, DECIDER, REPORT);
+    expect(view).toMatchObject({
+      reason_code: 'harassment',
+      evidence_digest: 'd'.repeat(64),
+    });
+    expect(JSON.stringify(view)).not.toContain(REPORTER);
+    expect(JSON.stringify(view)).not.toContain(SENDER);
+    const decision = await h.service.decide(
+      TENANT,
+      DECIDER,
+      REPORT,
+      reasoned(4, 'violation') as never,
+    );
+    expect(decision).toMatchObject({ seq: 2, kind: 'DECISION' });
+    // Notice, appeal and restoration then follow under policy.
+    await h.service.restrict(
+      TENANT,
+      RESTRICTOR,
+      h.decisionId(),
+      restrictDto(5) as never,
+    );
+    await expect(
+      h.service.appeal(TENANT, SENDER, REPORT, reasoned(6) as never),
+    ).resolves.toMatchObject({ kind: 'APPEAL', seq: 4 });
+  });
+
+  it('BP-COMMS-MODERATION-TRIAGE-AC-001 FR-011: triage makes no finding, cannot restrict or resolve an appeal, and a conflicted actor cannot view', async () => {
+    const triageOnly = harness(
+      (r) => r.capability === 'communication.moderation.triage',
+    );
+    const before = { ...triageOnly.report };
+    await triageOnly.service.triage(
+      TENANT,
+      TRIAGER,
+      REPORT,
+      reasoned(1, 'accept') as never,
+    );
+    expect(triageOnly.report).toEqual(before);
+    await expect(
+      triageOnly.service.restrict(
+        TENANT,
+        TRIAGER,
+        triageOnly.steps[0].id as string,
+        restrictDto(2) as never,
+      ),
+    ).rejects.toThrow();
+    await expect(
+      triageOnly.service.resolveAppeal(
+        TENANT,
+        TRIAGER,
+        REPORT,
+        reasoned(3, 'upheld') as never,
+      ),
+    ).rejects.toThrow();
+    expect(triageOnly.steps.map((s) => s.kind)).toEqual(['TRIAGE']);
+    expect(triageOnly.restrictions).toHaveLength(0);
+    const full = harness();
+    await expect(full.service.view(TENANT, REPORTER, REPORT)).rejects.toThrow(
+      'MODERATION_ACTOR_CONFLICTED',
+    );
+  });
+
+  it('BP-COMMS-MODERATION-RESTRICT-AC-001 FR-010: reporter and triage actor cannot restrict; terms are retained; changed authority refuses the effect', async () => {
+    let restrictRevoked = false;
+    const h = harness(
+      (r) =>
+        r.capability !== 'communication.moderation.restrict' ||
+        !restrictRevoked,
+    );
+    const decision = await decided(h);
+    await expect(
+      h.service.restrict(TENANT, REPORTER, decision, restrictDto(3) as never),
+    ).rejects.toThrow('MODERATION_ACTOR_CONFLICTED');
+    await expect(
+      h.service.restrict(TENANT, TRIAGER, decision, restrictDto(3) as never),
+    ).rejects.toThrow('MODERATION_TRIAGE_ACTOR_CANNOT_RESTRICT');
+    expect(h.restrictions).toHaveLength(0);
+    const ok = await h.service.restrict(
+      TENANT,
+      RESTRICTOR,
+      decision,
+      restrictDto(3) as never,
+    );
+    expect(ok.restriction).toMatchObject({
+      scope: 'conversation_send',
+      conditions: 'No messages to this group for the duration',
+      appeal_available: true,
+    });
+    expect(h.restrictions[0]).toMatchObject({ tenant_id: TENANT });
+    restrictRevoked = true; // authority changes before the next effect
+    await expect(
+      h.service.restrict(
+        TENANT,
+        RESTRICTOR,
+        decision,
+        restrictDto(4, { scope: 'message' }) as never,
+      ),
+    ).rejects.toThrow('COMM_CAPABILITY_NOT_GRANTED');
+  });
+
+  it('BP-COMMS-MODERATION-APPEAL-AC-001 FR-008: the challenged decider cannot review its own appeal; an independent reviewer records a new step and evidence survives', async () => {
+    const h = harness();
+    const decision = await decided(h);
+    await h.service.appeal(TENANT, SENDER, REPORT, reasoned(3) as never);
+    const decisionRow = { ...h.steps.find((s) => s.id === decision) };
+    await expect(
+      h.service.resolveAppeal(
+        TENANT,
+        DECIDER,
+        REPORT,
+        reasoned(4, 'upheld') as never,
+      ),
+    ).rejects.toThrow('MODERATION_REVIEWER_NOT_INDEPENDENT');
+    const outcome = await h.service.resolveAppeal(
+      TENANT,
+      REVIEWER,
+      REPORT,
+      reasoned(5, 'upheld') as never,
+    );
+    expect(outcome).toMatchObject({
+      kind: 'OUTCOME',
+      outcome: 'upheld',
+      reasons: 'Reviewed the case',
+    });
+    expect(h.steps.find((s) => s.id === decision)).toEqual(decisionRow);
+    expect(h.report.evidence_digest).toBe('d'.repeat(64));
+    expect(h.steps.map((s) => s.kind)).toEqual([
+      'TRIAGE',
+      'DECISION',
+      'APPEAL',
+      'OUTCOME',
+    ]);
+  });
+
+  it('BP-COMMS-MODERATION-RESTORE-AC-001 FR-009: a successful appeal does not recreate revoked participant or file access and keeps the original decisions', async () => {
+    const h = harness();
+    const decision = await appealUpheld(h);
+    const stepsBefore = h.steps.map((s) => ({ ...s }));
+    const out = await h.service.restore(TENANT, RESTORER, decision, {
+      ...reasoned(6),
+      remedies: [
+        { kind: 'message_visibility', target_ref: MEMBER_LEFT },
+        { kind: 'file_access', target_ref: FILE_DELETED },
+        { kind: 'file_access', target_ref: FILE_LIVE },
+      ],
+    } as never);
+    expect(out.remedies.map((r) => r.result)).toEqual([
+      'not_restored_access_revoked',
+      'not_restored_access_revoked',
+      'restored',
+    ]);
+    expect(
+      h.participants.find((p) => p.user_id === MEMBER_LEFT)?.left_at,
+    ).not.toBeNull();
+    expect(h.steps.slice(0, stepsBefore.length)).toEqual(stepsBefore);
+    expect(h.remedies).toHaveLength(3);
+  });
+});

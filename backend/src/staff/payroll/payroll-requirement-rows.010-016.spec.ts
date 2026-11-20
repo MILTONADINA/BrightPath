@@ -182,10 +182,16 @@ describe('feature 29 requirement rows FR-010..FR-016', () => {
         g.req(PREPARER),
         withEmp1({ base: { amount: '-1000.00', currency: 'ZAR' } }),
       );
-      const refusal = await refusalOf(() =>
-        g.controller.calculate(g.req(PREPARER), run.runId),
-      );
-      expect(refusal).toEqual({ status: 422, code: 'payroll.input_invalid' });
+      let body: unknown;
+      try {
+        await g.controller.calculate(g.req(PREPARER), run.runId);
+      } catch (e) {
+        body = (e as { getResponse: () => unknown }).getResponse();
+      }
+      expect(body).toMatchObject({
+        code: 'payroll.input_invalid',
+        issues: [{ path: 'emp-1.base', reason: 'NEGATIVE_PROHIBITED' }],
+      });
       expect(g.db.__tables.payroll_calculations).toEqual([]);
     } finally {
       g.restoreEnv();

@@ -206,3 +206,33 @@ describe('FR-028 ledger reversals', () => {
     );
   });
 });
+
+describe('BP-PAYMENT-REVERSAL-001 FR-028 record one reversal as a new ledger transition', () => {
+  it('BP-PAYMENT-REVERSAL-001 FR-028 a replayed request and a replayed approval each return the one stored fact, a sibling school cannot reach the settlement, and a rejected reversal releases its headroom', async () => {
+    const { store, reversals } = await allocated('1000.00');
+    const req = await reversals.request(TENANT, scope, PREPARER, reversal(61, '100.00'));
+    const again = await reversals.request(TENANT, scope, PREPARER, reversal(61, '100.00'));
+    expect(again.id).toBe(req.id);
+    expect(store.tx.ledger_adjustments.rows).toHaveLength(1);
+    // The one remaining cent beyond the request is not reversible: 100 unallocated is held.
+    await expect(
+      reversals.request(TENANT, scope, PREPARER, reversal(62, '0.01')),
+    ).rejects.toMatchObject({ code: expect.stringMatching(/^FINANCE\./) });
+    await expect(
+      reversals.request(TENANT, { tenantWide: false, organizationIds: [OTHER_SCHOOL] }, PREPARER, reversal(63, '1.00')),
+    ).rejects.toBeDefined();
+    expect(store.tx.ledger_adjustments.rows).toHaveLength(1);
+
+    const decision = { intent_id: intent(64), decision: 'reject', reason: 'Bank retracted' } as never;
+    const rejected = await reversals.decide(req.id, TENANT, scope, APPROVER, decision);
+    expect(rejected.status).toBe('rejected');
+    const replay = await reversals.decide(req.id, TENANT, scope, APPROVER, decision);
+    expect(replay.id).toBe(req.id);
+    expect(store.tx.ledger_adjustments.rows).toHaveLength(1);
+    // The headroom is free again, and the settlement and allocations are untouched.
+    const next = await reversals.request(TENANT, scope, PREPARER, reversal(65, '100.00'));
+    expect(next.status).toBe('requested');
+    expect(netAllocated(store.tx.ledger_allocations.rows).toFixed(2)).toBe('900.00');
+    expect(store.tx.collection_settlements.rows).toHaveLength(1);
+  });
+});

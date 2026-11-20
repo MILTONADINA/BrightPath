@@ -206,6 +206,7 @@ const actorOf = (actorId: string, organizationIds = [ORG]): LmsVideoActor => ({
   })),
   scope: { tenantWide: false, organizationIds },
 });
+/** Always a future school-local day so the lesson has not ended whatever the clock says. */
 const scheduleDto = (intent_id = '11111111-1111-4111-8111-111111111111') => ({
   intent_id,
   class_id: CLASS,
@@ -453,5 +454,49 @@ describe('FR-002 reconcile releases callbacks held for the session', () => {
     expect(callbacks.releaseHeld).toHaveBeenCalledTimes(2);
     expect(adapter.createEffects).toBe(1);
     expect(adapter.roomCount()).toBe(1);
+  });
+});
+
+describe('BP-BLUEPRINT-0664-001 FR-002 trace', () => {
+  beforeEach(() => {
+    mockGate.listed = new Set(['schedule', 'join']);
+    mockGate.granted = true;
+  });
+
+  it('BP-BLUEPRINT-0664-001 FR-002: a lost create response is reconciled to one room and joins are hashed, participant-specific tokens', async () => {
+    const { service, adapter, prisma } = setup();
+    adapter.scriptFault('create', 'timeout_after_create');
+    const first = await service.schedule(
+      actorOf(TEACHER),
+      'key-1',
+      scheduleDto(),
+    );
+    const repeat = await service.schedule(
+      actorOf(TEACHER),
+      'key-1',
+      scheduleDto(),
+    );
+    expect(repeat.id).toBe(first.id);
+    expect(adapter.createEffects).toBe(1);
+    expect(prisma.db.sessions).toHaveLength(1);
+    expect(repeat.meeting_state).toBe('ready');
+    const a = await service.join(actorOf(LEARNER_A), repeat.id, joinDto(1));
+    const b = await service.join(actorOf(LEARNER_B), repeat.id, joinDto(2));
+    expect(a.handoff_token).not.toBe(b.handoff_token);
+    expect(a.handoff_token).not.toMatch(/^https?:\/\//);
+    expect(prisma.db.grants.map((g: Row) => g.capability_hash)).toEqual([
+      hashCapability(a.handoff_token),
+      hashCapability(b.handoff_token),
+    ]);
+    await expect(
+      service.schedule(
+        actorOf(OUTSIDER),
+        'key-2',
+        scheduleDto('33333333-3333-4333-8333-333333333333'),
+      ),
+    ).rejects.toMatchObject({
+      code: ErrorCode.AUTH_ROLE_INSUFFICIENT,
+    });
+    expect(adapter.createEffects).toBe(1);
   });
 });

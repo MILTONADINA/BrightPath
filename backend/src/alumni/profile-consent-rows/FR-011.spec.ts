@@ -17,8 +17,8 @@ const publish = (intent: string, expected = 0, grant = 0) => ({
   grant: { audience: 'SAME_SCHOOL_ALUMNI' as const, ...ROW_WINDOW },
 });
 
-describe('FR-011 private by default; every directory transition is versioned', () => {
-  it('FR-011 a new profile is private and not discoverable', async () => {
+describe('BP-BLUEPRINT-0691-001 FR-011 private by default; every directory transition is versioned', () => {
+  it('BP-BLUEPRINT-0691-001 FR-011 a new profile is private and not discoverable', async () => {
     const { deps, subject } = await buildConsentWorld();
     expect(await readDirectoryStatus(deps, subject)).toEqual({
       state: 'PRIVATE',
@@ -27,7 +27,7 @@ describe('FR-011 private by default; every directory transition is versioned', (
     });
   });
 
-  it('FR-011 staff cannot publish; only the subject can, under an explicit grant', async () => {
+  it('BP-BLUEPRINT-0691-001 FR-011 staff cannot publish; only the subject can, under an explicit grant', async () => {
     const { deps, staff, subject } = await buildConsentWorld();
     await expect(
       transitionDirectory(deps, staff, 'PUBLISHED', publish('s')),
@@ -57,7 +57,7 @@ describe('FR-011 private by default; every directory transition is versioned', (
     expect((await readDirectoryStatus(deps, subject)).discoverable).toBe(true);
   });
 
-  it('FR-011 a removed grant leaves a stale publication undiscoverable', async () => {
+  it('BP-BLUEPRINT-0691-001 FR-011 a removed grant leaves a stale publication undiscoverable', async () => {
     const { deps, subject } = await buildConsentWorld();
     await transitionDirectory(deps, subject, 'PUBLISHED', publish('p'));
     await revokePurposeGrant(deps, subject, 'DIRECTORY' as never, {
@@ -70,7 +70,7 @@ describe('FR-011 private by default; every directory transition is versioned', (
     });
   });
 
-  it('FR-011 published, suspended, corrected and withdrawn are attributable versions', async () => {
+  it('BP-BLUEPRINT-0691-001 FR-011 published, suspended, corrected and withdrawn are attributable versions', async () => {
     const { db, deps, subject, staff } = await buildConsentWorld();
     await transitionDirectory(deps, subject, 'PUBLISHED', publish('p'));
     await transitionDirectory(deps, staff, 'SUSPENDED', {
@@ -100,7 +100,7 @@ describe('FR-011 private by default; every directory transition is versioned', (
     expect((await readDirectoryStatus(deps, subject)).discoverable).toBe(false);
   });
 
-  it('FR-011 staff may mark a private profile eligible without exposing it', async () => {
+  it('BP-BLUEPRINT-0691-001 FR-011 staff may mark a private profile eligible without exposing it', async () => {
     const { deps, staff, subject } = await buildConsentWorld();
     await transitionDirectory(deps, staff, 'ELIGIBLE', {
       intent_id: 'e',

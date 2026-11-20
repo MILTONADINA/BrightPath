@@ -8,7 +8,11 @@ describe('default ux journey ports', () => {
       published: [],
     });
     await expect(
-      new DenyAllUxJourneysCapabilityGrants().grantedOrganizationId('t', 'u', 'support.handoff.create' as never),
+      new DenyAllUxJourneysCapabilityGrants().grantedOrganizationId(
+        't',
+        'u',
+        'support.handoff.create' as never,
+      ),
     ).resolves.toBeNull();
   });
 });

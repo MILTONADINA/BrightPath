@@ -42,7 +42,7 @@ describe('feature 61 FR-007 coverage operations', () => {
     controller = module.get(FullPlatformCoverageController);
   });
 
-  it('FR-007: both operations are platform-operator only (no tenant, school or group-root role)', () => {
+  it('BP-BLUEPRINT-0766-001 BP-BLUEPRINT-0767-001 FR-007: both operations are platform-operator only (no tenant, school or group-root role)', () => {
     expect(
       Reflect.getMetadata(ROLES_KEY, FullPlatformCoverageController),
     ).toEqual(['platform_admin']);
@@ -57,7 +57,7 @@ describe('feature 61 FR-007 coverage operations', () => {
     }
   });
 
-  it('FR-007: a caller cannot choose the profile, tenant or country', async () => {
+  it('BP-BLUEPRINT-0766-001 BP-BLUEPRINT-0767-001 FR-007: a caller cannot choose the profile, tenant or country', async () => {
     for (const forged of [
       { profileId: 'PILOT' },
       { tenantId: 't-1' },
@@ -84,7 +84,7 @@ describe('feature 61 FR-007 coverage operations', () => {
     ).rejects.toBeInstanceOf(BadRequestException);
   });
 
-  it('FR-007: census page is bounded, OPEN and stamped; unknown family is a 404, never a created row', () => {
+  it('BP-BLUEPRINT-0766-001 BP-BLUEPRINT-0767-001 FR-007: census page is bounded, OPEN and stamped; unknown family is a 404, never a created row', () => {
     const page = controller.census({ limit: 100 });
     expect(page.gate).toBe('OPEN');
     expect(page.openReasons.length).toBe(100);

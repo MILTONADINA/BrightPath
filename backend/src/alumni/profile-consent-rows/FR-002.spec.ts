@@ -12,8 +12,8 @@ import {
 } from '../alumni-conversion.helper';
 import { isConsentSource } from '../../common/graph-alumni-profile-consent-policy-helper';
 
-describe('FR-002 no Boolean default stands for consent', () => {
-  it('FR-002 a conversion pins the legacy is_contactable flag to false', async () => {
+describe('BP-BLUEPRINT-0684-001 FR-002 no Boolean default stands for consent', () => {
+  it('BP-BLUEPRINT-0684-001 FR-002 a conversion pins the legacy is_contactable flag to false', async () => {
     const db = makeFakePrisma();
     db.students.rows.push({
       id: STUDENT,
@@ -28,7 +28,7 @@ describe('FR-002 no Boolean default stands for consent', () => {
     expect(db.alumni.rows[0].is_contactable).toBe(false);
   });
 
-  it('FR-002 a legacy is_contactable=true row discloses no contact and no flag', async () => {
+  it('BP-BLUEPRINT-0684-001 FR-002 a legacy is_contactable=true row discloses no contact and no flag', async () => {
     const { db, read } = await buildConsentWorld();
     expect(db.alumni.rows[0].is_contactable).toBe(true);
     const out = await read();
@@ -37,13 +37,13 @@ describe('FR-002 no Boolean default stands for consent', () => {
     expect(out).not.toHaveProperty('current_phone');
   });
 
-  it('FR-002 a staff write of the Boolean is refused with ALUMNI.CONSENT.REQUIRED', () => {
+  it('BP-BLUEPRINT-0684-001 FR-002 a staff write of the Boolean is refused with ALUMNI.CONSENT.REQUIRED', () => {
     expect(() =>
       refuseNonConformingAlumniWrite({ is_contactable: true }),
     ).toThrow(expect.objectContaining({ code: 'ALUMNI.CONSENT.REQUIRED' }));
   });
 
-  it('FR-002 a Boolean flag is never a consent source', () => {
+  it('BP-BLUEPRINT-0684-001 FR-002 a Boolean flag is never a consent source', () => {
     expect(
       isConsentSource({ kind: 'BOOLEAN_FLAG', flag: 'is_contactable' }),
     ).toBe(false);

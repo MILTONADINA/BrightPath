@@ -24,8 +24,8 @@ const FULL = {
   transitions: [{ version: 1, actor_id: 'u' }],
 };
 
-describe('FR-004 an aggregate without scope, version, partition or history is refused', () => {
-  it('FR-004 admits only a complete aggregate', () => {
+describe('BP-BLUEPRINT-0686-001 FR-004 an aggregate without scope, version, partition or history is refused', () => {
+  it('BP-BLUEPRINT-0686-001 FR-004 admits only a complete aggregate', () => {
     expect(admitAlumniAggregate(FULL)).toEqual({ ok: true });
     expect(admitAlumniAggregate({ ...FULL, tenant_id: null })).toMatchObject({
       reason: 'tenant_missing',
@@ -49,7 +49,7 @@ describe('FR-004 an aggregate without scope, version, partition or history is re
     });
   });
 
-  it('FR-004 an identity without its own leaf school is refused on every path', async () => {
+  it('BP-BLUEPRINT-0686-001 FR-004 an identity without its own leaf school is refused on every path', async () => {
     const { db, deps } = await buildConsentWorld();
     db.alumni.rows[0].organization_id = null;
     await expect(resolveSubjectCtx(deps, TENANT, USER)).rejects.toMatchObject({
@@ -57,7 +57,7 @@ describe('FR-004 an aggregate without scope, version, partition or history is re
     });
   });
 
-  it('FR-004 a staff actor scoped to another leaf school cannot reach the alumnus', async () => {
+  it('BP-BLUEPRINT-0686-001 FR-004 a staff actor scoped to another leaf school cannot reach the alumnus', async () => {
     const { deps } = await buildConsentWorld();
     await expect(
       resolveStaffCtx(deps, TENANT, ALUMNUS, USER, {
@@ -67,7 +67,7 @@ describe('FR-004 an aggregate without scope, version, partition or history is re
     ).rejects.toBeInstanceOf(NotFoundException);
   });
 
-  it('FR-004 a student without a leaf school is never converted', async () => {
+  it('BP-BLUEPRINT-0686-001 FR-004 a student without a leaf school is never converted', async () => {
     const db = makeFakePrisma();
     db.students.rows.push({
       id: STUDENT,

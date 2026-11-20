@@ -5,31 +5,34 @@ import { validate } from 'class-validator';
 import { plainToInstance } from 'class-transformer';
 import { AlumniProfileConsentBiographyDto } from '../dto/alumni-profile-consent.dto';
 
-describe('FR-013 biography and achievements are bounded, inert and labelled', () => {
+describe('BP-BLUEPRINT-0693-001 FR-013 biography and achievements are bounded, inert and labelled', () => {
   it.each([
     ['<script>alert(1)</script>'],
     ['see javascript:alert(1)'],
     ['bidi ‮ override'],
     ['x'.repeat(1001)],
-  ])('FR-013 refuses hostile or oversized biography %#', async (text) => {
-    const { db, deps, subject } = await buildConsentWorld();
-    await expect(
-      putFreeText(deps, subject, 'BIO', {
-        body: text,
+  ])(
+    'BP-BLUEPRINT-0693-001 FR-013 refuses hostile or oversized biography %#',
+    async (text) => {
+      const { db, deps, subject } = await buildConsentWorld();
+      await expect(
+        putFreeText(deps, subject, 'BIO', {
+          body: text,
+          intent_id: 'b',
+          expected_version: 0,
+        }),
+      ).rejects.toMatchObject({ code: 'ALUMNI.FREE_TEXT.INVALID' });
+      expect(db.alumni_free_text.rows).toHaveLength(0);
+      const dto = plainToInstance(AlumniProfileConsentBiographyDto, {
+        text,
         intent_id: 'b',
         expected_version: 0,
-      }),
-    ).rejects.toMatchObject({ code: 'ALUMNI.FREE_TEXT.INVALID' });
-    expect(db.alumni_free_text.rows).toHaveLength(0);
-    const dto = plainToInstance(AlumniProfileConsentBiographyDto, {
-      text,
-      intent_id: 'b',
-      expected_version: 0,
-    });
-    expect((await validate(dto)).length).toBeGreaterThan(0);
-  });
+      });
+      expect((await validate(dto)).length).toBeGreaterThan(0);
+    },
+  );
 
-  it('FR-013 stored text is escaped on output and achievements are labelled UNVERIFIED', async () => {
+  it('BP-BLUEPRINT-0693-001 FR-013 stored text is escaped on output and achievements are labelled UNVERIFIED', async () => {
     const { db, deps, subject, read, grantField } = await buildConsentWorld();
     await putFreeText(deps, subject, 'BIO', {
       body: 'Tom & "Jerry"',
@@ -59,7 +62,7 @@ describe('FR-013 biography and achievements are bounded, inert and labelled', ()
     ).toBe(true);
   });
 
-  it('FR-013 a staff correction is its own version with separate provenance', async () => {
+  it('BP-BLUEPRINT-0693-001 FR-013 a staff correction is its own version with separate provenance', async () => {
     const { db, deps, subject, staff } = await buildConsentWorld();
     await putFreeText(deps, subject, 'BIO', {
       body: 'First',

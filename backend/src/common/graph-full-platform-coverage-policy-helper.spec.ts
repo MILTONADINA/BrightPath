@@ -130,7 +130,7 @@ describe('graph full-platform-coverage policy', () => {
 });
 
 describe('feature 61 rows', () => {
-  it('FR-001: exactly four family states, and the census fixture keeps every register family addressable', () => {
+  it('BP-BLUEPRINT-0766-001 FR-001: exactly four family states, and the census fixture keeps every register family addressable', () => {
     expect([...COVERAGE_FAMILY_STATES]).toEqual([
       'EVIDENCED',
       'ENABLED_IN_PROFILE',
@@ -152,7 +152,7 @@ describe('feature 61 rows', () => {
     expect(bad.openReasons).toContain('invalid_family_state:BP-X');
   });
 
-  it('FR-002: pure and deterministic, with the two named counts', () => {
+  it('BP-BLUEPRINT-0766-001 FR-002: pure and deterministic, with the two named counts', () => {
     const input = {
       register: REGISTER,
       profileRows: PILOT,
@@ -172,7 +172,7 @@ describe('feature 61 rows', () => {
     expect(a.counts.missing_country_institution_evidence).toBe(9 * 54 * 3);
   });
 
-  it('FR-002: removing any required cell never lowers unmapped outcomes or closes the gate', () => {
+  it('BP-BLUEPRINT-0766-001 FR-002: removing any required cell never lowers unmapped outcomes or closes the gate', () => {
     const register = REGISTER.map((r) => ({
       ...r,
       state: 'EVIDENCED',
@@ -201,7 +201,7 @@ describe('feature 61 rows', () => {
     }
   });
 
-  it('FR-005: omitting any type, family or country names the missing cell; unknown and duplicate codes fail', () => {
+  it('BP-BLUEPRINT-0767-001 FR-005: omitting any type, family or country names the missing cell; unknown and duplicate codes fail', () => {
     const ids = REGISTER.map((r) => r.familyId);
     expect(checkCensusCompleteness(fullCensus(), ids)).toEqual([]);
     expect(
@@ -236,7 +236,7 @@ describe('feature 61 rows', () => {
     expect(TYPES).toHaveLength(9);
   });
 
-  it('FR-005: a duplicate evidence cell is reported once and never counted twice toward closure', () => {
+  it('BP-BLUEPRINT-0767-001 FR-005: a duplicate evidence cell is reported once and never counted twice toward closure', () => {
     const e = {
       familyId: 'BP-ACADEMIC',
       country: 'GH',
@@ -255,7 +255,7 @@ describe('feature 61 rows', () => {
     ).toEqual(['duplicate_census_cell:BP-ACADEMIC:GH:PRIMARY']);
   });
 
-  it('FR-006: profile gate and full-platform gate are separate; a green pilot never reduces the full gate', () => {
+  it('BP-BLUEPRINT-0767-001 FR-006: profile gate and full-platform gate are separate; a green pilot never reduces the full gate', () => {
     const pilotCountryEvidence = TYPES.map((institutionType) => ({
       familyId: 'BP-ACADEMIC',
       country: 'GH',
@@ -297,7 +297,7 @@ describe('feature 61 rows', () => {
     expect(evaluateProfileGate(REGISTER, []).profileGreen).toBe(false);
   });
 
-  it('FR-008: discovery candidates are census cells, never activation defaults', () => {
+  it('BP-BLUEPRINT-0766-001 BP-BLUEPRINT-0767-001 FR-008: discovery candidates are census cells, never activation defaults', () => {
     const census = countCandidateCensusCells([
       { kind: 'COUNTRY', code: 'KE' },
       { kind: 'COUNTRY', code: 'KE' },

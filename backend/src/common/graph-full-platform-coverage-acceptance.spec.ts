@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'fs';
+import { readFileSync } from 'fs';
 import { join } from 'path';
 import {
   AFRICAN_UN_MEMBER_COUNTRY_CODES,
@@ -141,7 +141,7 @@ describe('graph full-platform-coverage acceptance', () => {
 });
 
 describe('feature 61 acceptance rows', () => {
-  it('FR-003: every school level and alias resolves, and an unrecognised segment refuses', () => {
+  it('BP-BLUEPRINT-0766-001 FR-003: every school level and alias resolves, and an unrecognised segment refuses', () => {
     expect(LEVEL_PATHS.map(resolveInstitutionLevel)).toEqual([
       'PRE_PRIMARY',
       'PRE_PRIMARY',
@@ -163,9 +163,8 @@ describe('feature 61 acceptance rows', () => {
     expect(admittedLevelsOf(forged).size).toBe(0);
   });
 
-  it('FR-004: the generated coverage OpenAPI descriptions carry no unsupported availability claim', () => {
+  it('BP-BLUEPRINT-0766-001 FR-004: the generated coverage OpenAPI descriptions carry no unsupported availability claim', () => {
     const file = join(__dirname, '..', '..', 'openapi.json');
-    if (!existsSync(file)) return;
     const doc = JSON.parse(readFileSync(file, 'utf8')) as {
       paths?: Record<string, unknown>;
     };
@@ -187,7 +186,7 @@ describe('feature 61 acceptance rows', () => {
     expect(reach).toEqual([]);
   });
 
-  it('FR-007: the census read is server-derived; the response carries no tenant, school or learner field', () => {
+  it('BP-BLUEPRINT-0766-001 BP-BLUEPRINT-0767-001 FR-007: the census read is server-derived; the response carries no tenant, school or learner field', () => {
     const service = new FullPlatformCoverageService(
       UNSIGNED_EMPTY_RELEASE_PROFILE,
       REGISTER,

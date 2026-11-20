@@ -9,8 +9,8 @@ import {
 } from '../alumni-contact-points.helper';
 import { putFieldVisibility } from '../alumni-field-visibility.helper';
 
-describe('FR-008 verified contact values live only in the contact partition', () => {
-  it('FR-008 a contact update stores ciphertext and a lookup hash, never the plain value', async () => {
+describe('BP-BLUEPRINT-0689-001 FR-008 verified contact values live only in the contact partition', () => {
+  it('BP-BLUEPRINT-0689-001 FR-008 a contact update stores ciphertext and a lookup hash, never the plain value', async () => {
     const { db, deps, subject } = await buildConsentWorld();
     const out = await putContactPoint(deps, subject, 'EMAIL', {
       value: 'ama@example.com',
@@ -32,7 +32,7 @@ describe('FR-008 verified contact values live only in the contact partition', ()
     ).not.toContain('ama@');
   });
 
-  it('FR-008 the directory read never emits a contact value or the legacy copies', async () => {
+  it('BP-BLUEPRINT-0689-001 FR-008 the directory read never emits a contact value or the legacy copies', async () => {
     const { deps, subject, read } = await buildConsentWorld();
     await putContactPoint(deps, subject, 'PHONE', {
       value: '+233201234567',
@@ -46,7 +46,7 @@ describe('FR-008 verified contact values live only in the contact partition', ()
     expect(text).not.toContain('+233200000000');
   });
 
-  it('FR-008 a CONTACT field can never be granted to the directory purpose', async () => {
+  it('BP-BLUEPRINT-0689-001 FR-008 a CONTACT field can never be granted to the directory purpose', async () => {
     const { deps, subject } = await buildConsentWorld();
     await expect(
       putFieldVisibility(deps, subject, 'CONTACT', {
@@ -59,7 +59,7 @@ describe('FR-008 verified contact values live only in the contact partition', ()
     ).rejects.toMatchObject({ code: 'ALUMNI.FIELD.NOT_GRANTED' });
   });
 
-  it('FR-008 staff cannot write a contact point on the alumnus behalf', async () => {
+  it('BP-BLUEPRINT-0689-001 FR-008 staff cannot write a contact point on the alumnus behalf', async () => {
     const { deps, staff } = await buildConsentWorld();
     await expect(
       putContactPoint(deps, staff, 'EMAIL', {

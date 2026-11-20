@@ -57,7 +57,7 @@ const PRIMARY_ONLY: ActiveReleaseProfile = {
 };
 
 describe('feature 61 FR-003 institution-level admission', () => {
-  it('FR-003: exhaustive route probe - every InstitutionModule route maps to a school level', () => {
+  it('BP-BLUEPRINT-0766-001 FR-003: exhaustive route probe - every InstitutionModule route maps to a school level', () => {
     const routes = institutionRoutes();
     expect(routes.length).toBeGreaterThan(50);
     const unmapped = routes.filter(
@@ -66,7 +66,7 @@ describe('feature 61 FR-003 institution-level admission', () => {
     expect(unmapped).toEqual([]);
   });
 
-  it('FR-003: under the unsigned profile no institution route has a reachable success path', () => {
+  it('BP-BLUEPRINT-0766-001 FR-003: under the unsigned profile no institution route has a reachable success path', () => {
     const admitted = admittedLevelsOf(UNSIGNED_EMPTY_RELEASE_PROFILE);
     for (const r of institutionRoutes()) {
       expect(isLevelAdmitted(resolveInstitutionLevel(r.path), admitted)).toBe(
@@ -75,7 +75,7 @@ describe('feature 61 FR-003 institution-level admission', () => {
     }
   });
 
-  it('FR-003: a non-admitted level is refused for every method with the byte-identical registered denial', () => {
+  it('BP-BLUEPRINT-0766-001 FR-003: a non-admitted level is refused for every method with the byte-identical registered denial', () => {
     const middleware = new InstitutionLevelAdmissionMiddleware(PRIMARY_ONLY);
     const bodies: string[] = [];
     for (const method of ['GET', 'POST', 'PATCH', 'DELETE']) {
@@ -108,7 +108,7 @@ describe('feature 61 FR-003 institution-level admission', () => {
     });
   });
 
-  it('FR-003: an admitted level passes through unchanged', () => {
+  it('BP-BLUEPRINT-0766-001 FR-003: an admitted level passes through unchanged', () => {
     const next = jest.fn();
     new InstitutionLevelAdmissionMiddleware(PRIMARY_ONLY).use(
       {

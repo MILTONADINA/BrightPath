@@ -130,3 +130,29 @@ describe('FR-029 provider settlement fact', () => {
     expect(await h.settlements.recordFromEvidence(TENANT, SIBLING, id)).toBeNull();
   });
 });
+
+describe('BP-PAYMENT-SETTLE-001 FR-029 one source-linked settlement from conclusive evidence', () => {
+  it('BP-PAYMENT-SETTLE-001 FR-029 the one settlement links to the verified evidence and its account, and later wrong-account or contradictory evidence leaves it unedited with a visible dispute', async () => {
+    const h = harness();
+    const res = await h.intents.initiate(TENANT, h.scope, ACTOR, 'key-00000080', intentDto());
+    const ok = signedCallback(successEvent(res.effect_id, { event_id: 'evt-ok' }));
+    await h.callbacks.receive(OPERATION, ok.raw, ok.headers);
+    const [settlement] = h.db.provider_settlements.rows;
+    const evidence = h.db.provider_evidence.rows.find((r) => r.provider_event_id === 'evt-ok');
+    expect(settlement).toMatchObject({
+      tenant_id: TENANT, organization_id: SCHOOL, provider_intent_id: res.id,
+      provider_account_ref: ACCOUNT, currency: 'KES', evidence_id: evidence?.id,
+    });
+    expect(String(settlement.amount)).toBe('1500');
+    const snapshot = JSON.stringify(settlement);
+    for (const over of [{ event_id: 'evt-w', account_ref: 'acct-other' }, { event_id: 'evt-f', status: 'failed' }]) {
+      const cb = signedCallback(successEvent(res.effect_id, over));
+      await h.callbacks.receive(OPERATION, cb.raw, cb.headers);
+    }
+    expect(h.db.provider_settlements.rows).toHaveLength(1);
+    expect(JSON.stringify(h.db.provider_settlements.rows[0])).toBe(snapshot);
+    const read = await h.intents.read(TENANT, h.scope, res.id);
+    expect(read.state).toBe('settled');
+    expect(read.evidence_conflict).not.toBeNull();
+  });
+});

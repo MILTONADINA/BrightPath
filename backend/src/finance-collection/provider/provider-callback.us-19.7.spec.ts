@@ -73,3 +73,24 @@ describe('US-19.7 authenticated callbacks as evidence; settlement recognized onc
     expect(h.db.provider_settlements.rows).toHaveLength(0);
   });
 });
+
+describe('BP-PAYMENT-CALLBACK-001 BP-PAYMENT-SETTLE-001 US-19.7 callbacks are evidence and settlement is recognized once', () => {
+  it('BP-PAYMENT-CALLBACK-001 BP-PAYMENT-SETTLE-001 US-19.7 a pending callback, the authentic success, a provider replay and a late pending leave exactly one settlement of the reserved amount', async () => {
+    const h = harness({ script: () => Promise.reject(new Error('timeout')) });
+    const res = await h.intents.initiate(TENANT, h.scope, ACTOR, 'key-00000090', intentDto());
+    const pending = signedCallback(successEvent(res.effect_id, { event_id: 'evt-p1', status: 'pending' }));
+    await h.callbacks.receive(OPERATION, pending.raw, pending.headers);
+    expect(h.db.provider_settlements.rows).toHaveLength(0);
+    expect((await h.intents.read(TENANT, h.scope, res.id)).state).toBe('indeterminate');
+    const ok = signedCallback(successEvent(res.effect_id, { event_id: 'evt-s1' }));
+    await h.callbacks.receive(OPERATION, ok.raw, ok.headers);
+    await h.callbacks.receive(OPERATION, ok.raw, ok.headers);
+    const late = signedCallback(successEvent(res.effect_id, { event_id: 'evt-p2', status: 'pending' }));
+    await h.callbacks.receive(OPERATION, late.raw, late.headers);
+    expect(h.db.provider_settlements.rows).toHaveLength(1);
+    expect(String(h.db.provider_settlements.rows[0].amount)).toBe('1500');
+    const read = await h.intents.read(TENANT, h.scope, res.id);
+    expect(read.state).toBe('settled');
+    expect(h.initiateSpy).toHaveBeenCalledTimes(1);
+  });
+});

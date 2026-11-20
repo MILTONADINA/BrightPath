@@ -14,7 +14,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../features/timetable/current_view_fakes.dart';
 
-const _pull = 'BP-OFFLINE-PULL-001';
 const _partition = PullPartition(
   principalId: 'teacher',
   tenantId: 'tenant',
@@ -42,7 +41,7 @@ void main() {
   );
 
   test(
-    '$_pull FR-016 NOT_PROVEN (no approved native pull projection sink)',
+    'BP-OFFLINE-PULL-001 FR-016 NOT_PROVEN (no approved native pull projection sink: the production DenyingPullPageSink admits no table, so no page applies and no checkpoint advances)',
     () async {
       final checkpoints = DriftPullCheckpointStore(db);
       await checkpoints.advance(_partition, 'old.signed.cursor');
@@ -72,7 +71,7 @@ void main() {
   );
 
   test(
-    '$_pull FR-017 NOT_PROVEN (no approved native tombstone sink for crash and replay)',
+    'BP-OFFLINE-PULL-001 FR-017 NOT_PROVEN (no approved native tombstone sink: a crash mid-tombstone page and its replay cannot be driven)',
     () async {
       final checkpoints = DriftPullCheckpointStore(db);
       await checkpoints.advance(_partition, 'before-tombstones');
@@ -99,7 +98,7 @@ void main() {
   );
 
   test(
-      '$_pull FR-018: timetable observation survives offline reads; revocation and expiry purge',
+      'BP-OFFLINE-PULL-001 FR-018: timetable observation survives offline reads; revocation and expiry purge',
       () async {
     final now = DateTime.now().toUtc();
     const scope = 'teacher:school:teacher';
@@ -162,7 +161,7 @@ void main() {
   });
 
   test(
-    '$_pull FR-019 NOT_PROVEN (physical device-loss RPO and server cursor denial require external evidence)',
+    'BP-OFFLINE-PULL-001 FR-019 NOT_PROVEN (physical device-loss RPO is unmeasured and server cursor denial is backend authority)',
     () async {
       expect(IntentOperationId.fromWireId('POST /sync/grades'), isNull);
       expect(IntentOperationId.fromWireId('arbitrary_table.upsert'), isNull);

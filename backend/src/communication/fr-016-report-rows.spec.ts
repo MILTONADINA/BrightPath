@@ -58,6 +58,12 @@ const REVIEWER = '99999999-9999-4999-8999-999999999999';
 const OUTSIDER = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1';
 const EVIDENCE_READER = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2';
 const HOLDER = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb3';
+const LEFT_MEMBER = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb4';
+const OTHER_MSG = '33333333-3333-4333-8333-33333333333f';
+const VERSION_1 = 'cccccccc-cccc-4ccc-8ccc-ccccccccccc1';
+const VERSION_2 = 'cccccccc-cccc-4ccc-8ccc-ccccccccccc2';
+const VERSION_3 = 'cccccccc-cccc-4ccc-8ccc-ccccccccccc3';
+const FOREIGN_VERSION = 'cccccccc-cccc-4ccc-8ccc-ccccccccccc9';
 const ABUSIVE_BODY = 'you will regret this, I know where you live';
 
 let counter = 0;
@@ -136,11 +142,36 @@ function build(grantTo: (req: CommCapabilityRequest) => boolean) {
     left_at: null,
   });
   const messages = table([message], 'msg');
+  const version = (id: string, no: number, messageId = MSG): Row => ({
+    id,
+    tenant_id: TENANT,
+    message_id: messageId,
+    version_no: no,
+    kind: 'EDIT',
+    content_sanitized: `version ${no}`,
+  });
+  const versionRows: Row[] = [
+    version(VERSION_1, 1),
+    version(VERSION_2, 2),
+    version(VERSION_3, 3),
+    version(FOREIGN_VERSION, 1, OTHER_MSG),
+  ];
   const prisma: Record<string, unknown> = {
     conversation_participants: table(
-      [member(SENDER), member(REPORTER), member(BYSTANDER)],
+      [
+        member(SENDER),
+        member(REPORTER),
+        member(BYSTANDER),
+        { ...member(LEFT_MEMBER), left_at: new Date('2026-11-01T00:00:00Z') },
+      ],
       'part',
     ),
+    // Read-only: a restoration may never create, change or delete a version.
+    conversation_message_versions: {
+      findMany: jest.fn(async (a: { where: Row }) =>
+        versionRows.filter((r) => matches(r, a.where)),
+      ),
+    },
     conversation_messages: {
       ...messages,
       update: jest.fn(async (a: { data: Row }) =>
@@ -179,6 +210,8 @@ function build(grantTo: (req: CommCapabilityRequest) => boolean) {
     message,
     reports: t('comm_message_reports'),
     steps: t('comm_moderation_steps'),
+    versionRows,
+    remedies: t('comm_moderation_remedies'),
     snapshots: t('comm_evidence_snapshots'),
     versions: t('message_versions'),
     report: new MessageReportService(prisma as never, grants),
@@ -564,5 +597,171 @@ describe('feature-09 report row proofs', () => {
     ).rejects.toThrow('COMM_CAPABILITY_NOT_GRANTED');
     expect(triageOnly.steps.map((s) => s.kind)).toEqual(['TRIAGE']);
     expect(filed.id).toBeDefined();
+  });
+  it('BP-BLUEPRINT-0296-R02-AC-001 FR-016: an abusive report is not a finding, a conflicted moderator cannot open the case, and a successful appeal restores only the most recent version the outcome names without deleting held evidence', async () => {
+    const h = build(ALL);
+    const filed = await h.report.create(
+      TENANT,
+      REPORTER,
+      reportBody() as never,
+    );
+    const hold = await h.evidence.place(TENANT, HOLDER, {
+      intent_id: intent(),
+      conversation_id: CONV,
+      message_id: MSG,
+      purpose: 'safeguarding',
+      hold_kind: 'legal_hold',
+    } as never);
+
+    // An abusive report alone is not a finding: the case stays reported, nothing is
+    // restricted, and a second malicious report is declined at triage.
+    const malicious = await h.report.create(
+      TENANT,
+      BYSTANDER,
+      reportBody() as never,
+    );
+    await h.moderation.triage(
+      TENANT,
+      TRIAGER,
+      malicious.id,
+      reasoned('decline') as never,
+    );
+    expect(
+      h.steps.filter((s) => s.report_id === malicious.id).map((s) => s.outcome),
+    ).toEqual(['decline']);
+    await expect(
+      h.moderation.view(TENANT, REVIEWER, filed.id),
+    ).resolves.toMatchObject({ state: 'reported' });
+
+    // Conflicted moderators (the reporter and the author) cannot open the case, and
+    // the reviewer's view keeps subject and reporter data minimised.
+    for (const conflicted of [REPORTER, SENDER]) {
+      await expect(
+        h.moderation.view(TENANT, conflicted, filed.id),
+      ).rejects.toThrow(ForbiddenException);
+    }
+    const view = JSON.stringify(
+      await h.moderation.view(TENANT, REVIEWER, filed.id),
+    );
+    expect(view).not.toContain(REPORTER);
+    expect(view).not.toContain(SENDER);
+
+    // Decision, appeal, and an upheld outcome that names versions 1 and 2.
+    await h.moderation.triage(
+      TENANT,
+      TRIAGER,
+      filed.id,
+      reasoned('accept') as never,
+    );
+    await h.moderation.decide(
+      TENANT,
+      DECIDER,
+      filed.id,
+      reasoned('violation') as never,
+    );
+    const decisionId = h.steps.find((s) => s.kind === 'DECISION')!.id as string;
+    await h.moderation.appeal(TENANT, SENDER, filed.id, reasoned() as never);
+    await h.moderation.resolveAppeal(TENANT, REVIEWER, filed.id, {
+      ...reasoned('upheld'),
+      named_version_ids: [VERSION_1, VERSION_2],
+    } as never);
+    expect(h.steps.find((s) => s.kind === 'OUTCOME')).toMatchObject({
+      named_version_ids: [VERSION_1, VERSION_2],
+    });
+
+    const restored = await h.moderation.restore(
+      TENANT,
+      'restorer-1',
+      decisionId,
+      {
+        ...reasoned(),
+        remedies: [
+          { kind: 'message_version', target_ref: VERSION_2 },
+          { kind: 'message_version', target_ref: VERSION_1 },
+          { kind: 'message_version', target_ref: VERSION_3 },
+          { kind: 'message_version', target_ref: FOREIGN_VERSION },
+          { kind: 'message_visibility', target_ref: BYSTANDER },
+          { kind: 'message_visibility', target_ref: LEFT_MEMBER },
+        ],
+      } as never,
+    );
+    expect(restored.remedies.map((r) => [r.target_ref, r.result])).toEqual([
+      [VERSION_2, 'restored'],
+      // Named, but superseded by the more recent named version: not restored.
+      [VERSION_1, 'not_restored_version_not_named'],
+      // Not named by the outcome: not restored.
+      [VERSION_3, 'not_restored_version_not_named'],
+      // A version of another message is not in this case.
+      [FOREIGN_VERSION, 'not_restored_not_in_case'],
+      // The current audience rules still apply per recipient.
+      [BYSTANDER, 'restored'],
+      [LEFT_MEMBER, 'not_restored_access_revoked'],
+    ]);
+
+    // Held evidence and every version survive: no version was written, the held copy
+    // still reads in full and the live message is untouched.
+    expect(h.versionRows).toHaveLength(4);
+    expect(h.versionRows.map((v) => v.id)).toEqual([
+      VERSION_1,
+      VERSION_2,
+      VERSION_3,
+      FOREIGN_VERSION,
+    ]);
+    const held = await h.evidence.readSnapshot(
+      TENANT,
+      EVIDENCE_READER,
+      hold.id,
+    );
+    expect(held.content).toBe(ABUSIVE_BODY);
+    expect(h.message).toMatchObject({
+      content: ABUSIVE_BODY,
+      is_deleted: false,
+    });
+    expect(h.remedies).toHaveLength(6);
+
+    // Without an upheld outcome that names it, nothing is restored: an outcome that
+    // names no version restores no version.
+    const bare = build(ALL);
+    const second = await bare.report.create(
+      TENANT,
+      REPORTER,
+      reportBody() as never,
+    );
+    await bare.moderation.triage(
+      TENANT,
+      TRIAGER,
+      second.id,
+      reasoned('accept') as never,
+    );
+    await bare.moderation.decide(
+      TENANT,
+      DECIDER,
+      second.id,
+      reasoned('violation') as never,
+    );
+    const bareDecision = bare.steps.find((s) => s.kind === 'DECISION')!
+      .id as string;
+    await bare.moderation.appeal(
+      TENANT,
+      SENDER,
+      second.id,
+      reasoned() as never,
+    );
+    await bare.moderation.resolveAppeal(
+      TENANT,
+      REVIEWER,
+      second.id,
+      reasoned('upheld') as never,
+    );
+    const none = await bare.moderation.restore(
+      TENANT,
+      'restorer-1',
+      bareDecision,
+      {
+        ...reasoned(),
+        remedies: [{ kind: 'message_version', target_ref: VERSION_3 }],
+      } as never,
+    );
+    expect(none.remedies[0].result).toBe('not_restored_version_not_named');
   });
 });

@@ -190,3 +190,33 @@ describe('FR-019 obligation issue per item', () => {
     expect(intent).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
   });
 });
+
+describe('BP-INVOICE-ISSUE-001 US-19.3 issue a learner and payer obligation cohort exactly once', () => {
+  it('BP-INVOICE-ISSUE-001 US-19.3 a worker killed after one commit and re-run decides the item once: one pending zero-paid obligation keyed by the item intent, and a changed enrolment afterwards refuses instead of issuing again', async () => {
+    const tx = harness();
+    let outcome = 'pending';
+    tx.finance_obligation_batch_items.findFirst.mockImplementation(() =>
+      Promise.resolve({
+        id: 'item-1', item_intent_id: intent, student_id: STUDENT, enrollment_id: 'enr-1', outcome,
+      }),
+    );
+    tx.finance_obligation_batch_items.updateMany.mockImplementation(
+      ({ data }: { data: { outcome: string } }) => {
+        outcome = data.outcome;
+        return Promise.resolve({ count: 1 });
+      },
+    );
+    await expect(decideBatchItem(tx as never, ctx(), 'item-1')).resolves.toBe('issued');
+    // The acknowledgement was lost; the batch is resumed and the same item re-decided.
+    await expect(decideBatchItem(tx as never, ctx(), 'item-1')).resolves.toBe('already_decided');
+    // Even if the learner's enrolment changed meanwhile, the decided item is not re-decided.
+    tx.student_enrollments.findFirst.mockResolvedValue(null);
+    await expect(decideBatchItem(tx as never, ctx(), 'item-1')).resolves.toBe('already_decided');
+    expect(tx.invoices.create).toHaveBeenCalledTimes(1);
+    const data = tx.invoices.create.mock.calls[0][0].data;
+    expect(data).toMatchObject({ id: intent, status: 'pending', tenant_id: TENANT, organization_id: SCHOOL });
+    expect(data.amount_paid.toFixed(2)).toBe('0.00');
+    expect(data.total_amount.toFixed(2)).toBe('1800.50');
+    expect(tx.audit_logs.create).toHaveBeenCalledTimes(1);
+  });
+});

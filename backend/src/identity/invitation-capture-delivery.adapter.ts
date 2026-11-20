@@ -49,6 +49,16 @@ export class InvitationCaptureDeliveryAdapter implements DeliveryPort {
   }
 }
 
+/**
+ * An own-property `deliver`, so the module's object spread over the role-grant
+ * ports keeps it (a class method lives on the prototype and would be dropped).
+ */
+function captureDelivery(
+  adapter: InvitationCaptureDeliveryAdapter,
+): DeliveryPort {
+  return { deliver: (args) => adapter.deliver(args) };
+}
+
 /** Evaluated once by the IdentityModule provider factory at startup. */
 export function invitationDeliveryBinding(
   env: Readonly<Record<string, string | undefined>> = process.env,
@@ -64,6 +74,6 @@ export function invitationDeliveryBinding(
   }
   const file = env.INVITATION_CAPTURE_FILE;
   return enabled && file && isAbsolute(file)
-    ? new InvitationCaptureDeliveryAdapter(file)
+    ? captureDelivery(new InvitationCaptureDeliveryAdapter(file))
     : { deliver: (args) => UNCONFIGURED_INVITATION_PORTS.deliver(args) };
 }

@@ -224,3 +224,26 @@ describe('US-19.5 a waiver cannot reuse refund or credit authority', () => {
     ).rejects.toBeInstanceOf(ForbiddenException);
   });
 });
+
+describe('BP-INVOICE-CREDIT-001 BP-INVOICE-WAIVER-001 US-19.5 credits and waivers conserve one headroom without impersonating payment', () => {
+  it('BP-INVOICE-CREDIT-001 BP-INVOICE-WAIVER-001 US-19.5 a rejected credit returns its headroom to a later waiver, the applied waiver holds it exactly, and no settlement, allocation or obligation edit ever appears', async () => {
+    const { store, credits, waivers } = setup('1000.00');
+    const c = await credits.request(TENANT, scope, PREPARER, credit(41, '1000.00'));
+    expect(held(store).toFixed(2)).toBe('1000.00');
+    await expect(waivers.request(TENANT, scope, PREPARER, waiver(42, '0.01'))).rejects.toMatchObject({
+      code: 'FINANCE.HEADROOM.EXCEEDED',
+    });
+    await credits.decide(c.id, TENANT, scope, APPROVER, { intent_id: intent(43), decision: 'reject', reason: 'No' } as never);
+    expect(held(store).toFixed(2)).toBe('0.00');
+    const w = await waivers.request(TENANT, scope, PREPARER, waiver(44, '1000.00'));
+    await waivers.decide(w.id, TENANT, scope, APPROVER, { intent_id: intent(45), decision: 'apply' } as never);
+    expect(held(store).toFixed(2)).toBe('1000.00');
+    await expect(credits.request(TENANT, scope, PREPARER, credit(46, '0.01'))).rejects.toMatchObject({
+      code: 'FINANCE.HEADROOM.EXCEEDED',
+    });
+    // Neither is cash: no settlement, allocation or payment was created.
+    expect(store.tx.collection_settlements.rows).toHaveLength(0);
+    expect(store.tx.ledger_allocations.rows).toHaveLength(0);
+    assertObligationUnedited(store);
+  });
+});

@@ -1010,4 +1010,210 @@ describe('BoardingAllocationsService', () => {
       expect(page.data[0].physical_state).not.toBe('ABSENT');
     });
   });
+
+  describe('INV-TENANCY-001 FR-011 / INV-CONC-001 INV-CONC-002 INV-CONC-008 FR-012 placement proofs', () => {
+    const SCHOOL = 'organization-1';
+    const schoolScope = { tenantWide: false, organizationIds: [SCHOOL] };
+    const scopedInput = { ...allocInput, organizationScope: schoolScope };
+    const rawSql = () =>
+      mockPrismaService.$queryRaw.mock.calls.map(
+        (c: [{ strings: string[]; values: unknown[] }]) => ({
+          sql: c[0].strings.join('?'),
+          values: c[0].values,
+        }),
+      );
+
+    beforeEach(() => {
+      mockPrismaService.dormitory_rooms.findFirst.mockResolvedValue(
+        ownedRoom(),
+      );
+      mockPrismaService.academic_years.findFirst.mockResolvedValue({
+        id: 'y1',
+      });
+      mockPrismaService.bed_allocations.findFirst.mockResolvedValue(null);
+      mockPrismaService.bed_allocations.count.mockResolvedValue(0);
+      mockPrismaService.bed_allocations.create.mockResolvedValue({ id: 'a1' });
+    });
+
+    it('INV-TENANCY-001 FR-011: every placement query and write is pinned to the caller tenant and the leaf school', async () => {
+      await service.allocateBed(scopedInput);
+
+      const reads = [
+        ...mockPrismaService.bed_allocations.findFirst.mock.calls,
+        ...mockPrismaService.bed_allocations.count.mock.calls,
+      ].map((c: [{ where: Record<string, unknown> }]) => c[0].where);
+      expect(reads.length).toBeGreaterThanOrEqual(3);
+      for (const where of reads) {
+        expect(where.tenant_id).toBe('tenant-1');
+        expect(JSON.stringify(where)).toContain(SCHOOL);
+      }
+      const roomRead =
+        mockPrismaService.dormitory_rooms.findFirst.mock.calls[0][0].where;
+      expect(roomRead.dormitories).toEqual({
+        tenant_id: 'tenant-1',
+        organization_id: SCHOOL,
+      });
+      const studentRead =
+        mockPrismaService.students.findFirst.mock.calls[0][0].where;
+      expect(studentRead).toMatchObject({
+        tenant_id: 'tenant-1',
+        organization_id: { in: [SCHOOL] },
+      });
+      const write = mockPrismaService.bed_allocations.create.mock.calls[0][0];
+      expect(write.data.tenant_id).toBe('tenant-1');
+      // The write's dormitory leaf comes from the room read pinned to SCHOOL.
+      expect(write.data.dormitory_id).toBe(ownedRoom().dormitory_id);
+      expect(ownedRoom().dormitories.organization_id).toBe(SCHOOL);
+      expect(roomRead.dormitories.organization_id).toBe(SCHOOL);
+      const roomLock = rawSql().find((q) => /FOR UPDATE OF r, d/.test(q.sql));
+      expect(roomLock).toBeDefined();
+      expect(roomLock?.values).toContain('tenant-1');
+      expect(roomLock?.values).toContain(SCHOOL);
+      expect(roomLock?.sql).toMatch(/AND d\.organization_id IN \(/);
+      for (const { sql, values } of rawSql()) {
+        expect(values).toContain('tenant-1');
+        expect(sql).toMatch(/tenant_id/);
+      }
+    });
+
+    it('INV-TENANCY-001 FR-011: a caller scoped to another school cannot see or place into the room and nothing is written', async () => {
+      // Emulate the database: the room lock matches only when the scope SQL
+      // value equals the room's school; every other lock row is found.
+      mockPrismaService.$queryRaw
+        .mockReset()
+        .mockImplementation((q: { strings: string[]; values: unknown[] }) =>
+          Promise.resolve(
+            /FOR UPDATE OF r, d/.test(q.strings.join('?')) &&
+              !q.values.includes(SCHOOL)
+              ? []
+              : [{ id: 's1' }],
+          ),
+        );
+
+      await expect(
+        service.allocateBed({
+          ...scopedInput,
+          organizationScope: {
+            tenantWide: false,
+            organizationIds: ['organization-2'],
+          },
+        }),
+      ).rejects.toBeInstanceOf(NotFoundException);
+
+      const lock = rawSql().find((q) => /FOR UPDATE OF r, d/.test(q.sql));
+      expect(lock).toBeDefined();
+      expect(lock?.values).toContain('organization-2');
+      expect(lock?.values).not.toContain(SCHOOL);
+      expect(lock?.sql).toMatch(/AND d\.organization_id IN \(/);
+      expect(mockPrismaService.bed_allocations.create).not.toHaveBeenCalled();
+    });
+
+    it('INV-CONC-001 FR-012: placement is serialized by the database (Serializable tx, room row lock, unique bed key mapped to BED_TAKEN)', async () => {
+      await service.allocateBed(scopedInput);
+      const txOptions = mockPrismaService.$transaction.mock.calls[0][1];
+      expect(txOptions).toEqual({ isolationLevel: 'Serializable' });
+      expect(rawSql().some((q) => /FOR UPDATE OF r, d/.test(q.sql))).toBe(true);
+
+      mockPrismaService.bed_allocations.create.mockRejectedValueOnce(
+        new Prisma.PrismaClientKnownRequestError('Unique constraint', {
+          code: 'P2002',
+          clientVersion: 'test',
+          meta: { target: 'uq_bed_allocations_live_bed' },
+        }),
+      );
+      const err = await service
+        .allocateBed({
+          ...scopedInput,
+          intentId: '60000000-0000-4000-8000-0000000000b2',
+        })
+        .catch((e: unknown) => e);
+      expect(err).toBeInstanceOf(ConflictException);
+      expect((err as ConflictException).getResponse()).toMatchObject({
+        code: 'BED_TAKEN',
+      });
+    });
+
+    it('INV-CONC-001 FR-012: a lost serialization race (P2034) is retried to the winner state and bounded to a 409', async () => {
+      const serialization = () =>
+        new Prisma.PrismaClientKnownRequestError('conflict', {
+          code: 'P2034',
+          clientVersion: 'test',
+        });
+      mockPrismaService.bed_allocations.create
+        .mockRejectedValueOnce(serialization())
+        .mockResolvedValueOnce({ id: 'a2' });
+      await expect(service.allocateBed(scopedInput)).resolves.toEqual({
+        id: 'a2',
+      });
+      expect(mockPrismaService.$transaction).toHaveBeenCalledTimes(2);
+
+      mockPrismaService.$transaction.mockClear();
+      mockPrismaService.bed_allocations.create.mockRejectedValue(
+        serialization(),
+      );
+      await expect(service.allocateBed(scopedInput)).rejects.toBeInstanceOf(
+        ConflictException,
+      );
+      expect(mockPrismaService.$transaction).toHaveBeenCalledTimes(3);
+      mockPrismaService.bed_allocations.create.mockReset();
+    });
+
+    it('INV-CONC-001 FR-012: the guarded capacity counter refuses a full room and writes nothing', async () => {
+      mockPrismaService.bed_allocations.count.mockResolvedValue(4);
+      await expect(service.allocateBed(scopedInput)).rejects.toThrow(
+        'Room is at full capacity',
+      );
+      expect(mockPrismaService.bed_allocations.create).not.toHaveBeenCalled();
+    });
+
+    it('INV-CONC-002 FR-012: the idempotency intent is recorded on the same write as the effect and replay precedes the capacity read', async () => {
+      await service.allocateBed(scopedInput);
+      const data =
+        mockPrismaService.bed_allocations.create.mock.calls[0][0].data;
+      expect(data).toMatchObject({
+        intent_id: allocInput.intentId,
+        effect_cardinality: 'ZERO_OR_ONE',
+        effect_digest: placementEffectDigest(allocInput),
+      });
+      const replayOrder =
+        mockPrismaService.bed_allocations.findFirst.mock.invocationCallOrder[0];
+      const countOrder =
+        mockPrismaService.bed_allocations.count.mock.invocationCallOrder[0];
+      expect(replayOrder).toBeLessThan(countOrder);
+      expect(
+        mockPrismaService.bed_allocations.findFirst.mock.calls[0][0].where
+          .intent_id,
+      ).toBe(allocInput.intentId);
+    });
+
+    it('INV-CONC-008 FR-012: the effect digest binds actor, student, room, bed, date and reason so any change under the same intent is INTENT_CONFLICT', async () => {
+      const base = placementEffectDigest(allocInput);
+      const variants = [
+        { actorId: '40000000-0000-4000-8000-0000000000ff' },
+        { studentId: 's2' },
+        { roomId: 'r2' },
+        { bedNumber: '2' },
+        { startDate: new Date('2024-02-01') },
+        { placementReason: 'Different reason' },
+        { safeguardingReviewNote: 'note' },
+      ];
+      for (const v of variants) {
+        expect(placementEffectDigest({ ...allocInput, ...v })).not.toBe(base);
+      }
+      mockPrismaService.bed_allocations.findFirst.mockImplementation(
+        async (args: { where: { intent_id?: string } }) =>
+          args.where.intent_id
+            ? { id: 'a1', intent_id: allocInput.intentId, effect_digest: base }
+            : null,
+      );
+      const err = await service
+        .allocateBed({ ...scopedInput, bedNumber: '2' })
+        .catch((e: unknown) => e);
+      expect(err).toBeInstanceOf(ConflictException);
+      expect((err as ConflictException).getResponse()).toMatchObject({
+        code: 'INTENT_CONFLICT',
+      });
+      expect(mockPrismaService.bed_allocations.create).not.toHaveBeenCalled();
+    });
+  });
 });

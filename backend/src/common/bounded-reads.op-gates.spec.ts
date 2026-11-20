@@ -15,6 +15,7 @@ describe('bounded internal reads pass a provable take', () => {
     await readClinicVisitItems(
       { clinic_visit_items: { findMany } } as never,
       't1',
+      'school-a',
       ['v1', 'v2'],
     );
     expect(findMany).toHaveBeenCalledWith(

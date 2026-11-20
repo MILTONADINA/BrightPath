@@ -206,7 +206,7 @@ export async function runIntentWrite<T>(write: () => Promise<T>): Promise<T> {
 
 /**
  * Soft-deletes a visit and writes its delete ledger row in one transaction. The
- * predicates are tenant, live row and the visit id.
+ * predicates are tenant, the visit's leaf school, live row and the visit id.
  */
 export async function softDeleteClinicVisitWithIntent(
   prisma: PrismaService,
@@ -216,7 +216,12 @@ export async function softDeleteClinicVisitWithIntent(
 ): Promise<void> {
   await prisma.$transaction(async (tx) => {
     await tx.clinic_visits.updateMany({
-      where: { id: visitId, tenant_id: tenantId, deleted_at: null },
+      where: {
+        id: visitId,
+        tenant_id: tenantId,
+        organization_id: intent.organizationId,
+        deleted_at: null,
+      },
       data: { deleted_at: new Date() },
     });
     await tx.clinic_visit_intents.create({

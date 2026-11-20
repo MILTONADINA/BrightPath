@@ -1,3 +1,4 @@
+import { ForbiddenException } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
 import { validateSync } from 'class-validator';
 import type { PrismaService } from '../prisma/prisma.service';
@@ -486,6 +487,98 @@ describe('FR-009 / BP-BLUEPRINT-0508-AC-001 Late swap with stale capacity and an
     expect(state.permissions[0].consumed_transition_id).toBeNull();
     expect(state.transitions).toHaveLength(0);
     expect(enrolledIn(state, 'off-a')).toBe(1);
+  });
+
+  it('BP-BLUEPRINT-0508-001 BP-BLUEPRINT-0508-AC-001 BP-BLUEPRINT-0508-ADD-001 BP-BLUEPRINT-0508-ADD-AC-001 BP-BLUEPRINT-0508-CORRECT-001 BP-BLUEPRINT-0508-CORRECT-AC-001 US-88.6: late swap applies the exact policy atomically and add and correct succeed or refuse without partial effects', async () => {
+    // AC-001: a stale capacity base on a late swap changes nothing; the re-read swap applies atomically.
+    const untouched = structuredClone(state);
+    expect(
+      await refusalCode(
+        service.transition(
+          'swap',
+          context(),
+          swapBody({ capacity_version: 0 }),
+        ),
+      ),
+    ).toBe('REGISTRATION_CAPACITY_CHANGED');
+    expect(state).toEqual(untouched);
+    const swapped = await service.transition('swap', context(), swapBody());
+    expect(swapped.late_override).toMatchObject({
+      policy_version: 3,
+      notice_decision: 'pending',
+      refund_decision: 'pending',
+    });
+    expect(enrolledIn(state, 'off-a')).toBe(0);
+    expect(enrolledIn(state, 'off-b')).toBe(1);
+    expect(state.transitions).toHaveLength(1);
+
+    // ADD / CORRECT: valid fixture, adverse cases, retry identity.
+    const wrongAuthority = universityAuthorizationContext(
+      universityTestRequest(TENANT, 'actor-1', 'registrar', OTHER_SCHOOL),
+    );
+    for (const kind of ['add', 'correct'] as const) {
+      state = lateState();
+      state.semesters[0].add_drop_deadline = new Date(Date.now() + 5 * DAY);
+      state.offerings.push(offering('off-c', { course_code: 'off-c-code' }));
+      state.courseVersions.push({
+        ...state.courseVersions[0],
+        course_key: 'off-c-code',
+      });
+      service = new UniversityRegistrationTransitionService(
+        buildPrisma(state) as unknown as PrismaService,
+      );
+      const req = (over: Row = {}) =>
+        swapBody({
+          intent_id: `${kind}-1`,
+          late_permission_id: undefined,
+          offering_id: kind === 'add' ? 'off-c' : 'off-a',
+          target_offering_id: kind === 'add' ? undefined : 'off-c',
+          capacity_version: 0,
+          ...over,
+        });
+      const adverse: [string, Row, unknown][] = [
+        ['stale base', { base_version: 0 }, 'STALE_REGISTRATION_BASE'],
+        [
+          'capacity change',
+          { capacity_version: 4 },
+          'REGISTRATION_CAPACITY_CHANGED',
+        ],
+      ];
+      for (const [, over, code] of adverse) {
+        const before = structuredClone(state);
+        expect(
+          await refusalCode(service.transition(kind, context(), req(over))),
+        ).toBe(code);
+        expect(state).toEqual(before);
+      }
+      const beforeAuthority = structuredClone(state);
+      await expect(
+        service.transition(kind, wrongAuthority, req()),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(state).toEqual(beforeAuthority);
+      state.semesters[0].add_drop_deadline = new Date(Date.now() - 3 * DAY);
+      const beforeClosed = structuredClone(state);
+      expect(
+        await refusalCode(service.transition(kind, context(), req())),
+      ).toBe('REGISTRATION_WINDOW_CLOSED');
+      expect(state).toEqual(beforeClosed);
+
+      state.semesters[0].add_drop_deadline = new Date(Date.now() + 5 * DAY);
+      const first = await service.transition(kind, context(), req());
+      expect(first).toMatchObject({ status: 'applied', kind });
+      expect(enrolledIn(state, 'off-c')).toBe(1);
+      // add keeps the prior membership; correct moves it but keeps the row as history.
+      expect(state.reservations.find((r) => r.id === 'res-held')?.outcome).toBe(
+        kind === 'add' ? 'reserved' : 'dropped',
+      );
+      const snapshot = structuredClone(state);
+      const retry = await service.transition(kind, context(), req());
+      expect(retry).toMatchObject({
+        status: 'replayed',
+        transition_id: first.transition_id,
+      });
+      expect(state).toEqual(snapshot);
+    }
   });
 
   describe('deny by default', () => {

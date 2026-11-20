@@ -41,7 +41,7 @@ export class ActivitiesEventsService {
         organization_id: scope.organizationId,
       },
     });
-    if (replay) return replayEventVersion(replay, window);
+    if (replay) return replayEventVersion(replay, window, actorUserId);
 
     try {
       return await this.prisma.$transaction(async (tx) => {
@@ -87,9 +87,13 @@ export class ActivitiesEventsService {
     } catch (error) {
       if (!isUniqueViolation(error)) throw error;
       const raced = await this.prisma.activity_event_versions.findFirst({
-        where: { tenant_id: scope.tenantId, intent_id: input.intent_id },
+        where: {
+          tenant_id: scope.tenantId,
+          organization_id: scope.organizationId,
+          intent_id: input.intent_id,
+        },
       });
-      if (raced) return replayEventVersion(raced, window);
+      if (raced) return replayEventVersion(raced, window, actorUserId);
       throw error;
     }
   }
@@ -116,7 +120,7 @@ export class ActivitiesEventsService {
         organization_id: scope.organizationId,
       },
     });
-    if (replay) return replayEventVersion(replay, window);
+    if (replay) return replayEventVersion(replay, window, actorUserId, eventId);
 
     const decision = decideEventChange({
       baseVersion: input.base_version,

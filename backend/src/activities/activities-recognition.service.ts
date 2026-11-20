@@ -17,7 +17,6 @@ export interface PublishRecognitionInput {
   audience: string;
   intent_id: string;
 }
-
 export interface WithdrawPublicationInput {
   reason: string;
   intent_id: string;
@@ -57,7 +56,8 @@ export class ActivitiesRecognitionService {
         intent_id: input.intent_id,
       },
     });
-    if (replay) return replayRecognitionRecord(replay, resultId);
+    if (replay)
+      return replayRecognitionRecord(replay, resultId, input, actorUserId);
 
     const participation =
       await this.prisma.activity_participation_records.findFirst({

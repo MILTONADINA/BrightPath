@@ -15,8 +15,32 @@ export function findResultVersionByIntent(
       organization_id: scope.organizationId,
       intent_id: intentId,
     },
-    select: { result_id: true, version: true },
+    select: {
+      result_id: true,
+      version: true,
+      value: true,
+      source_ref: true,
+      recorded_by: true,
+    },
   });
+}
+
+/** What a replayed intent must match (FR-009: key bound to actor and digest). */
+export interface ResultReplayBinding {
+  actorUserId: string;
+  value: string;
+  source_ref: string;
+  /** Record replay: the participation; correction replay: null. */
+  participationId: string | null;
+  /** Correction replay: the result being corrected; record replay: null. */
+  resultId: string | null;
+}
+
+function intentConflict() {
+  return new DomainException(
+    ErrorCode.ACTIVITY_INTENT_CONFLICT,
+    'This intent was already used for a different request',
+  );
 }
 
 /**
@@ -27,9 +51,24 @@ export function findResultVersionByIntent(
 export async function replayResultRecord(
   prisma: PrismaService,
   scope: LeafScope,
-  row: { result_id: string; version: number },
-  participationId: string | null,
+  row: {
+    result_id: string;
+    version: number;
+    value: string;
+    source_ref: string;
+    recorded_by: string;
+  },
+  bound: ResultReplayBinding,
 ) {
+  if (
+    row.recorded_by !== bound.actorUserId ||
+    row.value !== bound.value ||
+    row.source_ref !== bound.source_ref ||
+    (bound.resultId !== null && row.result_id !== bound.resultId)
+  ) {
+    throw intentConflict();
+  }
+  const participationId = bound.participationId;
   if (participationId !== null) {
     const result = await prisma.activity_results.findFirst({
       where: {
@@ -40,10 +79,7 @@ export async function replayResultRecord(
       select: { participation_id: true },
     });
     if (!result || result.participation_id !== participationId) {
-      throw new DomainException(
-        ErrorCode.ACTIVITY_INTENT_CONFLICT,
-        'This intent was already used for a different request',
-      );
+      throw intentConflict();
     }
   }
   return {
@@ -55,14 +91,23 @@ export async function replayResultRecord(
 
 /** Recognition intent replay: the same intent for another result is a conflict. */
 export function replayRecognitionRecord(
-  row: { id: string; result_id: string; state: string },
+  row: {
+    id: string;
+    result_id: string;
+    state: string;
+    audience: string;
+    published_by: string;
+  },
   resultId: string,
+  input: { audience: string },
+  actorUserId: string,
 ) {
-  if (row.result_id !== resultId) {
-    throw new DomainException(
-      ErrorCode.ACTIVITY_INTENT_CONFLICT,
-      'This intent was already used for a different request',
-    );
+  if (
+    row.result_id !== resultId ||
+    row.audience !== input.audience ||
+    row.published_by !== actorUserId
+  ) {
+    throw intentConflict();
   }
   return {
     recognition_id: row.id,

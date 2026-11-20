@@ -111,9 +111,14 @@ export class ClinicalEncounterCorrectionService {
     const next = existing.version_no + 1;
     // US-07.1: the snapshot carries the current clinical items, read here.
     const current =
-      (await readClinicVisitItems(this.prisma, tenantId, [encounterId])).get(
-        encounterId,
-      ) ?? {};
+      (
+        await readClinicVisitItems(
+          this.prisma,
+          tenantId,
+          existing.organization_id,
+          [encounterId],
+        )
+      ).get(encounterId) ?? {};
     const merged = {
       ...clinicVisitResponse(existing),
       ...current,

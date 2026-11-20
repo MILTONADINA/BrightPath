@@ -1413,6 +1413,49 @@ describe('FR-009 FR-010 FR-011 FR-012 FR-013 FR-014 US-88.6 transitions revalida
     expect(result.load_consequence).toEqual([]);
   });
 
+  it('BP-BLUEPRINT-0508-001 FR-009: add, drop, swap, withdraw and correct are distinct idempotent versioned transitions that each revalidate before any write', async () => {
+    const kinds = ['add', 'drop', 'swap', 'withdraw', 'correct'] as const;
+    const identities = new Set<unknown>();
+    for (const kind of kinds) {
+      state = freshState();
+      service = new UniversityRegistrationTransitionService(
+        buildPrisma(state) as unknown as PrismaService,
+      );
+      const applied = await run(kind);
+      expect(applied).toMatchObject({
+        status: 'applied',
+        kind,
+        membership_version: 2,
+        transition_id: `rtx:${STUDENT}:${kind}:${kind}-rv-1`,
+      });
+      identities.add(applied.transition_id);
+      expect(state.transitions).toEqual([
+        expect.objectContaining({ kind, from_version: 1, to_version: 2 }),
+      ]);
+      expect(state.audit).toEqual([
+        expect.objectContaining({ action: `tertiary.registration.${kind}` }),
+      ]);
+      const snapshot = JSON.stringify(state);
+      const retry = await run(kind);
+      expect(retry).toMatchObject({
+        status: 'replayed',
+        transition_id: applied.transition_id,
+      });
+      expect(JSON.stringify(state)).toBe(snapshot);
+    }
+    expect(identities.size).toBe(kinds.length);
+
+    // Revalidation: a changed prerequisite consequence refuses add with no write.
+    state = freshState();
+    service = new UniversityRegistrationTransitionService(
+      buildPrisma(state) as unknown as PrismaService,
+    );
+    version('CS102').prerequisites = ['MA100'];
+    const before = JSON.stringify(state);
+    expect((await refusal(run('add'))).predicates).toContain('prerequisite');
+    expect(JSON.stringify(state)).toBe(before);
+  });
+
   it('US-88.6 FR-010 retry returns the same transition identity after a revalidated add and writes nothing', async () => {
     version('CS102').prerequisites = ['MA100'];
     state.evidence.push(passed('MA100'));

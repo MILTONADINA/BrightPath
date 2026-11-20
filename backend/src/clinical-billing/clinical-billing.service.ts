@@ -157,7 +157,13 @@ export class ClinicalBillingService {
       obligationId: row.id,
       intentId: dto.intent_id,
     });
-    await recordObligationDispatch(this.prisma, tenantId, row.id, state);
+    await recordObligationDispatch(
+      this.prisma,
+      tenantId,
+      organizationId,
+      row.id,
+      state,
+    );
     return toObligationResult({ ...row, dispatch_state: state }, false);
   }
 

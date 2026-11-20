@@ -283,7 +283,13 @@ describe('graph offline-recovery acceptance', () => {
       NOW,
     );
     expect(link).toEqual(
-      resolveOperationLink('OP-X', input.tuples, input.cohorts, unsupportedKey, NOW),
+      resolveOperationLink(
+        'OP-X',
+        input.tuples,
+        input.cohorts,
+        unsupportedKey,
+        NOW,
+      ),
     );
     expect(JSON.stringify(link)).not.toContain(PROFILE);
     // Manifest and preload requests answer the typed unavailable outcome.
@@ -310,7 +316,7 @@ describe('graph offline-recovery acceptance', () => {
 });
 
 describe('FR-004 the unsupported-country requirement stays open with visibly unmet evidence', () => {
-  it('keeps the register row in the full-scope proposal profile with both acceptance ids', () => {
+  it('BP-COUNTRY-PROFILE-EVIDENCE-001 FR-004: keeps the register row in the full-scope proposal profile with both acceptance ids, PENDING cells and bound D1..D5 tasks', () => {
     const row = registerRow();
     expect(row.record_kind).toBe('CONTROL_PREREQUISITE');
     expect(row.profile_id).toBe('FULL_SCOPE_PROPOSAL_UNAPPROVED');
@@ -318,6 +324,10 @@ describe('FR-004 the unsupported-country requirement stays open with visibly unm
       'BP-COUNTRY-PROFILE-EVIDENCE-AC-001',
       'BP-COUNTRY-PROFILE-EVIDENCE-AC-002',
     ]);
+    for (let n = 1; n <= 12; n += 1) {
+      expect(row[`BP_GLOBAL_AC_${String(n).padStart(3, '0')}`]).toBe('PENDING');
+    }
+    expect([...boundTaskIds()].sort()).toHaveLength(5);
   });
 
   it('keeps its global acceptance cells visibly unmet (PENDING), never marked satisfied', () => {

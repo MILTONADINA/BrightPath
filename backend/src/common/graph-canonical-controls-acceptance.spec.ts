@@ -388,14 +388,14 @@ describe('feature 97 row coverage (FR-001, FR-011, FR-014, FR-015, FR-016, US-97
     expect(DISPOSITIONS.some((d) => /APPROV(ED|E)$/.test(d))).toBe(false);
   });
 
-  it('FR-011 / US-97.3 the profile names the hypothesis only to record its absence', () => {
+  it('BP-PILOT-OUTCOME-001 FR-011 NOT_PROVEN: snapshot only, release profile lives outside the backend mount, the profile names the hypothesis only to record its absence', () => {
     expect(snapshot.profileMentions.join(' ')).not.toMatch(
       /efficacy|time-saving|adoption|saves/i,
     );
     expect(snapshot.profileMentions[0]).toContain('is not referenced');
   });
 
-  it('FR-014 a bare N/A is refused and N/A:<receipt> is the only valid N/A form', () => {
+  it('BP-PILOT-OUTCOME-001 FR-014 NOT_PROVEN: snapshot only, register CSV lives outside the backend mount, a bare N/A is refused and N/A:<receipt> is the only valid N/A form', () => {
     const cells = registerCells(snapshot.registerHeader, snapshot.registerRow);
     expect(
       registerMismatches(

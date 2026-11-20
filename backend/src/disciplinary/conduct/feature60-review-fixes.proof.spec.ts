@@ -121,7 +121,7 @@ describe('feature 60 review fixes: FR-016 decision support (service level)', () 
 });
 
 describe('feature 60 review fixes: FR-019 matrix gaps (stale role, direct object, cross-school)', () => {
-  it('FR-019 stale role: authority is re-read from user_roles on every call, so a revoked role is refused on the next request', async () => {
+  it('BP-BLUEPRINT-0748-001 FR-019 stale role: authority is re-read from user_roles on every call, so a revoked role is refused on the next request', async () => {
     const prisma = incidentPrisma(
       [{ role: 'admin', organization_id: SCHOOL_A }],
       SCHOOL_A,
@@ -152,7 +152,7 @@ describe('feature 60 review fixes: FR-019 matrix gaps (stale role, direct object
     });
   });
 
-  it('FR-019 direct-object and cross-school: a foreign-tenant incident id and a foreign-school incident are the identical 404', async () => {
+  it('BP-BLUEPRINT-0748-001 FR-019 direct-object and cross-school: a foreign-tenant incident id and a foreign-school incident are the identical 404', async () => {
     const foreignTenant = incidentPrisma(
       [{ role: 'admin', organization_id: SCHOOL_A }],
       SCHOOL_A,

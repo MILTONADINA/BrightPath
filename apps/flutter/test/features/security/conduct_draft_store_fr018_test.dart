@@ -97,14 +97,13 @@ void main() {
     String id = 'd1',
     String intent = 'i1',
     bool danger = false,
-  }) =>
-      s.saveDraft(
-        partition: partition,
-        draftId: id,
-        intentId: intent,
-        narrative: body(),
-        immediateDanger: danger,
-      );
+  }) => s.saveDraft(
+    partition: partition,
+    draftId: id,
+    intentId: intent,
+    narrative: body(),
+    immediateDanger: danger,
+  );
 
   setUp(() {
     db = AppDatabase(NativeDatabase.memory());
@@ -114,7 +113,7 @@ void main() {
   tearDown(() => db.close());
 
   group('FR-018 durable conduct draft store', () {
-    test('FR-018: a saved draft survives an app restart', () async {
+    test('BP-BLUEPRINT-0747-001 FR-018 BP-BLUEPRINT-0748-001 FR-019 offline drafting: a saved draft survives an app restart', () async {
       final dir = Directory.systemTemp.createTempSync('conduct-fr018-');
       addTearDown(() => dir.deleteSync(recursive: true));
       final file = File('${dir.path}/brightpath.sqlite');
@@ -132,13 +131,14 @@ void main() {
       expect(decodeConductDraft(views.single.narrative)?['narrative'], secret);
     });
 
-    test('FR-018: SQLite holds ciphertext only; the key is held elsewhere',
-        () async {
+    test('BP-BLUEPRINT-0747-001 FR-018: SQLite holds ciphertext only; the key is held elsewhere', () async {
       await save(store());
       final rows = await db.select(db.conductDrafts).get();
       expect(rows, hasLength(1));
-      expect(utf8.decode(rows.single.ciphertext, allowMalformed: true),
-          isNot(contains('library')));
+      expect(
+        utf8.decode(rows.single.ciphertext, allowMalformed: true),
+        isNot(contains('library')),
+      );
       expect(rows.single.ciphertextBytes, rows.single.ciphertext.length);
       final key = keys.keys[mine.key]!;
       expect(key, hasLength(ConductDraftCipher.keyBytes));
@@ -146,7 +146,7 @@ void main() {
       expect(rows.single.intentId, 'i1');
     });
 
-    test('FR-018: the same intent replays instead of storing twice', () async {
+    test('BP-BLUEPRINT-0747-001 FR-018: the same intent replays instead of storing twice', () async {
       final s = store();
       await save(s);
       final again = await save(s, id: 'd-other');
@@ -155,8 +155,7 @@ void main() {
       expect(await db.select(db.conductDrafts).get(), hasLength(1));
     });
 
-    test('FR-018: item and byte quota are bounded and refuse truthfully',
-        () async {
+    test('BP-BLUEPRINT-0747-001 FR-018: item and byte quota are bounded and refuse truthfully', () async {
       final s = store(max: 2);
       await save(s, id: 'a', intent: 'ia');
       await save(s, id: 'b', intent: 'ib');
@@ -170,8 +169,7 @@ void main() {
       expect(big.outcome, DraftSaveOutcome.quotaExceeded);
     });
 
-    test('FR-018: another partition never sees, and purges, earlier drafts',
-        () async {
+    test('BP-BLUEPRINT-0747-001 FR-018: another partition never sees, and purges, earlier drafts', () async {
       final s = store();
       await save(s);
       expect(await s.readDrafts(otherSchool), isEmpty);
@@ -180,8 +178,7 @@ void main() {
       expect(await s.readDrafts(mine), isEmpty);
     });
 
-    test('FR-018: a lost key or schema change is unreadable, never invented',
-        () async {
+    test('BP-BLUEPRINT-0747-001 FR-018: a lost key or schema change is unreadable, never invented', () async {
       await save(store());
       keys.keys.remove(mine.key);
       final lost = await store().readDrafts(mine);
@@ -195,14 +192,13 @@ void main() {
       expect(changed.single.narrative, isNull);
     });
 
-    test('FR-018: immediate danger routes manual response, no sync promise',
-        () async {
+    test('BP-BLUEPRINT-0747-001 FR-018: immediate danger routes manual response, no sync promise', () async {
       final result = await save(store(), danger: true);
       expect(result.emergencyRoute, EmergencyRoute.manualResponse);
       expect(result.promisesBackgroundSync, isFalse);
     });
 
-    test('FR-018: a discarded last draft takes its key with it', () async {
+    test('BP-BLUEPRINT-0747-001 FR-018: a discarded last draft takes its key with it', () async {
       final s = store();
       await save(s);
       await s.discardDraft(mine, 'd1');
@@ -212,8 +208,7 @@ void main() {
   });
 
   group('FR-018 truthful submission', () {
-    test('FR-018: with no intake operation, Send is unavailable and silent',
-        () async {
+    test('BP-BLUEPRINT-0747-001 FR-018: with no intake operation, Send is unavailable and silent', () async {
       final s = store();
       await save(s);
       final submitter = ConductDraftSubmitter(store: s);
@@ -225,13 +220,14 @@ void main() {
       expect(await s.readDrafts(mine), hasLength(1));
     });
 
-    test('FR-018: a failed send stays "not sent" and keeps the draft',
-        () async {
+    test('BP-BLUEPRINT-0747-001 FR-018: a failed send stays "not sent" and keeps the draft', () async {
       final s = store();
       await save(s);
       final gw = FakeGateway(fail: true);
-      final r =
-          await ConductDraftSubmitter(store: s, gateway: gw).submit(mine, 'd1');
+      final r = await ConductDraftSubmitter(
+        store: s,
+        gateway: gw,
+      ).submit(mine, 'd1');
       expect(r.status, ConductReportStatus.notSent);
       expect(await s.readDrafts(mine), hasLength(1));
 
@@ -242,13 +238,14 @@ void main() {
       expect(mismatch.status, ConductReportStatus.notSent);
     });
 
-    test('FR-018: only an acknowledged intake is Received; intent persists',
-        () async {
+    test('BP-BLUEPRINT-0747-001 FR-018: only an acknowledged intake is Received; intent persists', () async {
       final s = store();
       await save(s, danger: true);
       final gw = FakeGateway();
-      final r =
-          await ConductDraftSubmitter(store: s, gateway: gw).submit(mine, 'd1');
+      final r = await ConductDraftSubmitter(
+        store: s,
+        gateway: gw,
+      ).submit(mine, 'd1');
       expect(r.status, ConductReportStatus.received);
       expect(r.intakeId, 'intake-for-i1');
       expect(gw.sentIntents, ['i1']);
@@ -256,16 +253,21 @@ void main() {
       expect(await s.readDrafts(mine), isEmpty);
     });
 
-    test('FR-018: an unreadable draft is never sent', () async {
-      final s = store();
-      await save(s);
-      keys.keys.remove(mine.key);
-      final gw = FakeGateway();
-      final r =
-          await ConductDraftSubmitter(store: s, gateway: gw).submit(mine, 'd1');
-      expect(r.outcome, ConductSubmitOutcome.unreadable);
-      expect(gw.sentIntents, isEmpty);
-    });
+    test(
+      'BP-BLUEPRINT-0747-001 FR-018: an unreadable draft is never sent',
+      () async {
+        final s = store();
+        await save(s);
+        keys.keys.remove(mine.key);
+        final gw = FakeGateway();
+        final r = await ConductDraftSubmitter(
+          store: s,
+          gateway: gw,
+        ).submit(mine, 'd1');
+        expect(r.outcome, ConductSubmitOutcome.unreadable);
+        expect(gw.sentIntents, isEmpty);
+      },
+    );
   });
 }
 

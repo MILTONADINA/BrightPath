@@ -102,6 +102,7 @@ describe('FR-011 clinical obligation dispatch outcome', () => {
         where: {
           id: 'obl-fr011',
           tenant_id: TENANT,
+          organization_id: SCHOOL,
           dispatch_state: 'pending',
         },
         data: { dispatch_state: 'indeterminate' },

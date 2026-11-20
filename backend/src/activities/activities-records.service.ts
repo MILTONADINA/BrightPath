@@ -41,7 +41,8 @@ export class ActivitiesRecordsService {
   ) {
     await findActivityInScope(this.prisma, scope, activityId);
     const replay = await this.findReplay(scope, input.intent_id);
-    if (replay) return this.replayOutcome(replay, activityId, input);
+    if (replay)
+      return this.replayOutcome(replay, activityId, input, actorUserId);
 
     if (!(await this.facts.learnerExistsInLeaf(scope, input.learner_id))) {
       throw new NotFoundException('Learner not found');
@@ -69,7 +70,7 @@ export class ActivitiesRecordsService {
         resourceType: 'activity',
         resourceId: activityId,
         status: 'refused',
-        changes: { code: decision.code, period_id: input.period_id },
+        changes: { code: decision.code },
       });
       throw new DomainException(
         decision.code,
@@ -103,14 +104,15 @@ export class ActivitiesRecordsService {
           resourceType: 'activity_participation',
           resourceId: row.id,
           status: 'success',
-          changes: { period_id: input.period_id, status: 'enrolled' },
+          changes: { status: 'enrolled' },
         });
         return row;
       });
     } catch (error) {
       if (!isUniqueViolation(error)) throw error;
       const raced = await this.findReplay(scope, input.intent_id);
-      if (raced) return this.replayOutcome(raced, activityId, input);
+      if (raced)
+        return this.replayOutcome(raced, activityId, input, actorUserId);
       throw new DomainException(
         ErrorCode.RESOURCE_ALREADY_EXISTS,
         'Learner is already enrolled for this period',
@@ -150,11 +152,14 @@ export class ActivitiesRecordsService {
       activity_id: string;
       learner_id: string;
       period_id: string;
+      created_by: string;
     },
     activityId: string,
     input: EnrolInput,
+    actorUserId: string,
   ) {
     const same =
+      row.created_by === actorUserId &&
       row.activity_id === activityId &&
       row.learner_id === input.learner_id &&
       row.period_id === input.period_id;

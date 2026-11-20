@@ -6,11 +6,13 @@ import {
   GLOBAL_CRITERIA,
   MATRIX_SCENARIO_CLASSES,
   OUTCOME_SAFE_ACTION,
+  PROTOTYPE_MODULES,
   UI_OUTCOME_CLASSES,
   UX_OUTCOME_CODES,
   VIEW_STATES,
   appendCorrection,
   contrastRatio,
+  decideAtBoundary,
   evaluateJourneyPackage,
   evaluateProfileMatrix,
   evaluateTokenChange,
@@ -18,6 +20,7 @@ import {
   outcomeForCode,
   planRestore,
   projectNavigation,
+  evaluateParticipation,
   resolveAudience,
   restoreStatus,
   viewStateForList,
@@ -103,6 +106,17 @@ describe('feature 41 rows', () => {
       ]),
     );
     expect(viewStateForList({ ok: false })).not.toBe('empty');
+    expect(
+      restoreStatus(
+        {
+          intentId: 'i',
+          catalogueOperationId: 'GRADE_ENTER',
+          status: 'pending',
+          createdAtMs: NOW - 1_000,
+        },
+        NOW,
+      ).presentsAsSaved,
+    ).toBe(false);
   });
 
   it('BP-UX-STATE-MODEL-001 FR-006 registers distinct stable codes and maps each side state by code', () => {
@@ -186,6 +200,18 @@ describe('feature 41 rows', () => {
       }),
     ).toEqual({ ok: false, refusal: 'not_committed' });
     expect(history).toEqual([committed]);
+    const corrected = appendCorrection(history, {
+      newVersionId: 'p2',
+      actorId: 'bursar-2',
+      reason: 'wrong amount',
+      authority: 'finance-lead',
+      actorAuthorized: true,
+      snapshot: { amount_minor: '60000', currency: 'KES' },
+    });
+    expect(corrected.ok).toBe(true);
+    const next = (corrected as { history: unknown[] }).history;
+    expect(next).toHaveLength(2);
+    expect(next[0]).toEqual(committed);
   });
 
   it('BP-UX-SURFACE-AUTHORITY-001 FR-009 a role label or route row without publication admits nothing', () => {
@@ -197,6 +223,34 @@ describe('feature 41 rows', () => {
         surface: 'portal',
       }),
     ).toEqual([]);
+  });
+
+  it('BP-UX-SURFACE-AUTHORITY-001 FR-009 direct URL, deep link and replayed job fail closed unless published and granted', () => {
+    const input = {
+      releaseState: 'ADMITTED' as const,
+      published: [
+        { operationId: 'PUBLISHED_UNGRANTED', surfaces: ['portal' as const] },
+        { operationId: 'BOTH', surfaces: ['portal' as const] },
+      ],
+      grantedOperations: new Set(['GRANTED_UNPUBLISHED', 'BOTH']),
+      surface: 'portal' as const,
+    };
+    const boundaries = ['api', 'deep_link', 'job'] as const;
+    for (const b of boundaries) {
+      const unpublished = decideAtBoundary('GRANTED_UNPUBLISHED', input, b);
+      expect(unpublished.admitted).toBe(false);
+      expect(unpublished.reason).toBe('not_published');
+      const ungranted = decideAtBoundary('PUBLISHED_UNGRANTED', input, b);
+      expect(ungranted.admitted).toBe(false);
+      expect(ungranted.reason).toBe('capability_not_granted');
+      expect(decideAtBoundary('BOTH', input, b).admitted).toBe(true);
+    }
+    const strip = (d: { boundary: string }) => ({ ...d, boundary: undefined });
+    for (const op of ['GRANTED_UNPUBLISHED', 'PUBLISHED_UNGRANTED', 'BOTH']) {
+      const base = strip(decideAtBoundary(op, input, 'api'));
+      expect(strip(decideAtBoundary(op, input, 'deep_link'))).toEqual(base);
+      expect(strip(decideAtBoundary(op, input, 'job'))).toEqual(base);
+    }
   });
 
   it('BP-UX-WORKFLOW-SURFACE-001 FR-010 prototype modules stay denied even when published and granted', () => {
@@ -231,6 +285,26 @@ describe('feature 41 rows', () => {
     });
     expect(JSON.stringify(admitted)).toContain('SETUP');
     expect(JSON.stringify(admitted)).not.toContain('PAY');
+    for (const module of PROTOTYPE_MODULES) {
+      const input = {
+        releaseState: 'ADMITTED' as const,
+        published: [
+          { operationId: 'PROTO', surfaces: ['portal' as const], module },
+        ],
+        grantedOperations: new Set(['PROTO']),
+        surface: 'portal' as const,
+      };
+      for (const boundary of [
+        'navigation',
+        'api',
+        'job',
+        'deep_link',
+      ] as const) {
+        const d = decideAtBoundary('PROTO', input, boundary);
+        expect(d.admitted).toBe(false);
+        expect(d.reason).toBe('prototype_module');
+      }
+    }
   });
 
   it('BP-UX-NATIVE-TOKENS-001 FR-011 tokens are semantic only and contrast is computed per WCAG', () => {
@@ -265,6 +339,30 @@ describe('feature 41 rows', () => {
         resolveAudience('all_parents', purpose, [], true, NOW).refusal,
       ).toBe('implicit_audience');
     }
+    const person = { personId: 'p1' };
+    const consents = [
+      {
+        personId: 'p1',
+        purpose: 'directory' as const,
+        lawfulBasis: 'consent',
+        grantedAtMs: NOW - 1000,
+      },
+    ];
+    expect(
+      evaluateParticipation(person, 'directory', consents, true, NOW).allowed,
+    ).toBe(true);
+    expect(
+      evaluateParticipation(person, 'fundraising', consents, true, NOW),
+    ).toEqual({ allowed: false, refusal: 'no_current_consent' });
+    expect(
+      evaluateParticipation(
+        person,
+        'directory',
+        [{ ...consents[0], withdrawnAtMs: NOW - 1 }],
+        true,
+        NOW,
+      ),
+    ).toEqual({ allowed: false, refusal: 'no_current_consent' });
   });
 
   it('US-41.1 a complete package unblocks only once every missing element is supplied', () => {

@@ -51,7 +51,7 @@ describe('UxJourneysCapabilitiesService', () => {
     expect(native.items.map((i) => i.operation_id)).toEqual(['C_ATTEND']);
   });
 
-  it('BP-UX-SURFACE-AUTHORITY-001 FR-009 pages the projection by keyset with at most the requested limit', async () => {
+  it('US-41.5 pages the projection by keyset with at most the requested limit', async () => {
     const ops = ['OP_1', 'OP_2', 'OP_3'];
     const svc = service(
       {

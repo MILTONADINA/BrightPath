@@ -57,7 +57,7 @@ describe('health target-student organization boundary', () => {
         deleted_at: null,
         organization_id: { in: [SCHOOL_A] },
       },
-      select: { id: true },
+      select: { id: true, organization_id: true },
     });
     expect(prisma.clinic_visits.findMany).not.toHaveBeenCalled();
     expect(prisma.immunization_records.findMany).not.toHaveBeenCalled();
@@ -72,11 +72,14 @@ describe('health target-student organization boundary', () => {
       } as any,
       { hasClinicalReadAuthority: jest.fn().mockResolvedValue(true) },
     );
-    prisma.students.findFirst.mockResolvedValue({ id: 'student-a' });
+    prisma.students.findFirst.mockResolvedValue({
+      id: 'student-a',
+      organization_id: SCHOOL_A,
+    });
     await service.getProfile(TENANT, 'student-a', TENANT_WIDE, 'user-1');
     expect(prisma.students.findFirst).toHaveBeenCalledWith({
       where: { id: 'student-a', tenant_id: TENANT, deleted_at: null },
-      select: { id: true },
+      select: { id: true, organization_id: true },
     });
     expect(prisma.student_medical_records.findFirst).toHaveBeenCalled();
   });

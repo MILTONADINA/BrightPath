@@ -37,7 +37,10 @@ describe('HealthProfileService', () => {
     }).compile();
     service = module.get(HealthProfileService);
     jest.clearAllMocks();
-    prisma.students.findFirst.mockResolvedValue({ id: 'stu-1' });
+    prisma.students.findFirst.mockResolvedValue({
+      id: 'stu-1',
+      organization_id: 'school-a',
+    });
     prisma.clinic_visits.findMany.mockResolvedValue([]);
     prisma.immunization_records.findMany.mockResolvedValue([]);
     prisma.student_medical_records.findFirst.mockResolvedValue(null);
@@ -59,22 +62,58 @@ describe('HealthProfileService', () => {
     await service.getProfile('ten-1', 'stu-1', TENANT_WIDE, 'user-1');
     expect(prisma.students.findFirst).toHaveBeenCalledWith({
       where: { id: 'stu-1', tenant_id: 'ten-1', deleted_at: null },
-      select: { id: true },
+      select: { id: true, organization_id: true },
     });
     expect(prisma.clinic_visits.findMany).toHaveBeenCalledWith({
-      where: { tenant_id: 'ten-1', student_id: 'stu-1', deleted_at: null },
+      where: {
+        tenant_id: 'ten-1',
+        organization_id: 'school-a',
+        student_id: 'stu-1',
+        deleted_at: null,
+      },
       orderBy: { visit_date: 'desc' },
       take: 1000,
     });
     expect(prisma.immunization_records.findMany).toHaveBeenCalledWith({
-      where: { tenant_id: 'ten-1', student_id: 'stu-1' },
+      where: {
+        tenant_id: 'ten-1',
+        student_id: 'stu-1',
+        students: { tenant_id: 'ten-1', organization_id: 'school-a' },
+      },
       orderBy: { administration_date: 'desc' },
       take: 1000,
     });
     expect(prisma.student_medical_records.findFirst).toHaveBeenCalledWith({
-      where: { tenant_id: 'ten-1', student_id: 'stu-1' },
+      where: {
+        tenant_id: 'ten-1',
+        student_id: 'stu-1',
+        students: { tenant_id: 'ten-1', organization_id: 'school-a' },
+      },
       select: STUDENT_MEDICAL_RECORD_APPLIED_SELECT,
     });
+  });
+
+  it('FR-010 INV-TENANCY-001 every clinical read carries the learner leaf school, including the clinic items read', async () => {
+    prisma.clinic_visits.findMany.mockResolvedValue([{ id: 'v1' }]);
+    await service.getProfile('ten-1', 'stu-1', TENANT_WIDE, 'user-1');
+    const school = 'school-a';
+    expect(prisma.clinic_visits.findMany.mock.calls[0][0].where).toMatchObject({
+      tenant_id: 'ten-1',
+      organization_id: school,
+    });
+    expect(
+      prisma.clinic_visit_items.findMany.mock.calls[0][0].where,
+    ).toMatchObject({
+      tenant_id: 'ten-1',
+      organization_id: school,
+      visit_id: { in: ['v1'] },
+    });
+    expect(
+      prisma.immunization_records.findMany.mock.calls[0][0].where.students,
+    ).toEqual({ tenant_id: 'ten-1', organization_id: school });
+    expect(
+      prisma.student_medical_records.findFirst.mock.calls[0][0].where.students,
+    ).toEqual({ tenant_id: 'ten-1', organization_id: school });
   });
 
   it('maps clinic visits, converting Decimals and defaulting return_to_class', async () => {

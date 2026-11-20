@@ -5,7 +5,10 @@ import { decryptMedicalRecord } from '../medical-records/medical-records-crypto.
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { decideClinicalProjection } from '../common/graph-clinical-policy-helper';
 import { assertHealthStudentAccess } from './health-organization-scope.helper';
-import { STUDENT_MEDICAL_RECORD_APPLIED_SELECT } from '../medical-records/student-medical-record-applied.select';
+import {
+  readImmunizations,
+  readMedicalRecordRow,
+} from './health-profile-reads.helper';
 import {
   HEALTH_CLINICAL_READ_PORT,
   type HealthClinicalReadPort,
@@ -76,11 +79,17 @@ export class HealthProfileService {
 
   private async clinicVisits(
     tenantId: string,
+    organizationId: string,
     studentId: string,
     withClinical: boolean,
   ): Promise<ClinicVisitDto[]> {
     const rows = await this.prisma.clinic_visits.findMany({
-      where: { tenant_id: tenantId, student_id: studentId, deleted_at: null },
+      where: {
+        tenant_id: tenantId,
+        organization_id: organizationId,
+        student_id: studentId,
+        deleted_at: null,
+      },
       orderBy: { visit_date: 'desc' },
       take: TAKE_CAP,
     });
@@ -89,6 +98,7 @@ export class HealthProfileService {
       ? await readClinicVisitItems(
           this.prisma,
           tenantId,
+          organizationId,
           rows.map((r) => r.id),
         )
       : new Map<string, ClinicVisitClinicalFields>();
@@ -122,25 +132,17 @@ export class HealthProfileService {
     });
   }
 
-  private immunizations(
-    tenantId: string,
-    studentId: string,
-  ): Promise<unknown[]> {
-    return this.prisma.immunization_records.findMany({
-      where: { tenant_id: tenantId, student_id: studentId },
-      orderBy: { administration_date: 'desc' },
-      take: TAKE_CAP,
-    });
-  }
-
   private async medicalRecord(
     tenantId: string,
+    organizationId: string,
     studentId: string,
   ): Promise<Record<string, unknown> | null> {
-    const record = await this.prisma.student_medical_records.findFirst({
-      where: { tenant_id: tenantId, student_id: studentId },
-      select: STUDENT_MEDICAL_RECORD_APPLIED_SELECT,
-    });
+    const record = await readMedicalRecordRow(
+      this.prisma,
+      tenantId,
+      organizationId,
+      studentId,
+    );
     return record ? this.decryptRecord(record) : null;
   }
 
@@ -168,15 +170,22 @@ export class HealthProfileService {
     scope?: ActorOrganizationScope,
     actorId?: string,
   ): Promise<StudentHealthProfile> {
-    await assertHealthStudentAccess(this.prisma, tenantId, studentId, scope);
+    const { organizationId } = await assertHealthStudentAccess(
+      this.prisma,
+      tenantId,
+      studentId,
+      scope,
+    );
     const withClinical =
       decideClinicalProjection(
         await this.hasClinicalRead(tenantId, studentId, actorId),
       ) === 'clinical';
     const [clinicVisits, immunizations, medicalRecord] = await Promise.all([
-      this.clinicVisits(tenantId, studentId, withClinical),
-      this.immunizations(tenantId, studentId),
-      withClinical ? this.medicalRecord(tenantId, studentId) : null,
+      this.clinicVisits(tenantId, organizationId, studentId, withClinical),
+      readImmunizations(this.prisma, tenantId, organizationId, studentId),
+      withClinical
+        ? this.medicalRecord(tenantId, organizationId, studentId)
+        : null,
     ]);
     return {
       clinicVisits,

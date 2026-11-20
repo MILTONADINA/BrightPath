@@ -127,6 +127,26 @@ Public marketing, leads, login/recovery, version policy, provider callbacks,
 reconciliation and bootstrap are **not** implicitly part of the TCB. Each has a
 normal catalogue entry and a least-privilege publication/authentication class.
 
+### 2a. Local staging boot policy (amendment 2026-11-20, INV-AUTHZ-045)
+
+Decided under the owner's delegation of 2026-11-20 (decision D2). A local
+staging stack may boot under a **staging boot policy** so the release-gated
+journeys can be exercised before production trust decisions exist. It is a
+separate boot policy, never a weaker path through the production one:
+
+- its bytes, digest and signing key live outside the repository on the staging
+  host only; the repository holds neither the private key nor a default policy;
+- it binds exactly one explicit development/test environment identity, and the
+  runtime classifier that decides release restriction
+  (`isReleaseRestrictedRuntime`) is the only gate; a release-restricted runtime
+  that is offered a staging boot policy refuses to become ready;
+- its trusted keys, manifests and admitted requirements have no effect in any
+  other environment, and no evidence produced under it is a production claim or
+  satisfies RELEASE-AUTH-AC-012;
+- it uses the same verifier, schema and manifest format as production, so the
+  staging run exercises the production verification code; there is no
+  environment flag, default admitted set or unsigned shortcut.
+
 ### 3. Build-time operation catalogue and artifact manifest
 
 Every executable entry point and independently authorizable effect has one
@@ -451,6 +471,13 @@ policy, preserving evidence while preventing affected new admissions.
 - **RELEASE-AUTH-AC-012 — Owner gate:** no manifest reaches `ENABLED`, no key is
   treated as trusted and no production claim is made until all owner decisions
   at the top of this ADR have immutable decision receipts.
+- **RELEASE-AUTH-AC-013 — Staging boot policy is environment-bound:** a
+  release-restricted runtime offered a staging boot policy refuses readiness; a
+  development/test runtime admits only the requirements of a manifest verified
+  against that staging policy; a manifest signed by an untrusted key or bound to
+  another environment admits nothing. Each clause is mutation-proven
+  (INV-AUTHZ-045). AC-012 trust ("no key is treated as trusted") refers to
+  production boot policies only.
 
 ## Consequences
 

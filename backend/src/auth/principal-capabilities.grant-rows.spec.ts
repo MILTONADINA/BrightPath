@@ -22,6 +22,7 @@ import {
   HOUR,
   MemoryGrantStore,
   NOW,
+  OTHER,
   SCHOOL_A,
   SCHOOL_B,
   T1,
@@ -129,6 +130,26 @@ describe('feature 30 grant issue and revoke rows', () => {
     ).rejects.toMatchObject({ code: 'ACCESS.GRANT.CEILING_EXCEEDED' });
     expect(store.grants).toHaveLength(before + 1);
     expect(store.events).toHaveLength(eventsBefore);
+    store.conflicts.push({
+      tenant_id: T1,
+      organization_id: SCHOOL_A,
+      operation_a: 'access.grant.read',
+      operation_b: 'access.exit.fence',
+    });
+    await expect(
+      issue({ operations: ['access.grant.read', 'access.exit.fence'] }),
+    ).rejects.toMatchObject({ code: 'ACCESS.GRANT.DUTY_CONFLICT' });
+    await expect(
+      issue({ organization_id: SCHOOL_B, operations: ['access.grant.read'] }),
+    ).rejects.toMatchObject({ code: 'ACCESS.GRANT.CEILING_EXCEEDED' });
+    await expect(
+      issue({
+        organization_id: '20000000-0000-4000-8000-0000000000ff',
+        operations: ['access.grant.read'],
+      }),
+    ).rejects.toMatchObject({ code: 'ACCESS.GRANT.NOT_FOUND' });
+    expect(store.grants).toHaveLength(before + 1);
+    expect(store.events).toHaveLength(eventsBefore);
   });
 
   it('BP-GRANT-ISSUE-001 FR-010: every adverse issue case leaves the live-grant set unchanged while a scoped low-rank capability succeeds', async () => {
@@ -156,6 +177,66 @@ describe('feature 30 grant issue and revoke rows', () => {
       issue({ operations: ['access.grant.read'] }),
     ).rejects.toMatchObject({ code: 'ACCESS.GRANT.DUPLICATE' });
     expect(live()).toBe(baseline + 1);
+    await expect(
+      issue({
+        operations: ['access.exit.fence'],
+        grantor_authority_stamp: 'f'.repeat(64),
+      }),
+    ).rejects.toMatchObject({ code: 'ACCESS.GRANT.STALE_GRANTOR' });
+    store.conflicts.push({
+      tenant_id: T1,
+      organization_id: SCHOOL_A,
+      operation_a: 'access.grant.read',
+      operation_b: 'access.exit.fence',
+    });
+    await expect(
+      issue({ operations: ['access.exit.fence'] }),
+    ).rejects.toMatchObject({ code: 'ACCESS.GRANT.DUTY_CONFLICT' });
+    expect(live()).toBe(baseline + 1);
+    store.conflicts.length = 0;
+    const racing = await Promise.allSettled([
+      issue({ operations: ['access.exit.fence'] }),
+      issue({ operations: ['access.exit.fence'] }),
+    ]);
+    expect(racing.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+    expect(live()).toBe(baseline + 2);
+  });
+
+  it('BP-GRANT-ISSUE-001 FR-010: an expired or wrong-school grant never lets a high-rank principal through', async () => {
+    const expired = adminGrant({
+      principal_id: TEACHER,
+      operations: [OP],
+      effective_to: new Date(NOW.getTime() - 1),
+    });
+    const elsewhere = adminGrant({
+      principal_id: OTHER,
+      operations: [OP],
+      organization_id: SCHOOL_B,
+    });
+    const store = new MemoryGrantStore([expired, elsewhere]);
+    const work = (principalId: string) => ({
+      path: 'job' as const,
+      tenantId: T1,
+      organizationId: SCHOOL_A,
+      principalId,
+      operationId: OP,
+      initiatedAt: NOW,
+    });
+    expect((await recheckDelayedWork(store, work(TEACHER), NOW)).outcome).toBe(
+      'DENY',
+    );
+    expect((await recheckDelayedWork(store, work(OTHER), NOW)).outcome).toBe(
+      'DENY',
+    );
+    const stale = await issueHarness(
+      new MemoryGrantStore([expired]),
+    ).service.delegableSet(
+      actor({ principalId: TEACHER }),
+      'SCHOOL',
+      SCHOOL_A,
+      new MemoryGrantStore([expired]),
+    );
+    expect(stale.operations).toEqual([]);
   });
 
   it('BP-GRANT-ISSUE-001 FR-011: a lost acknowledgement and a lost unique-index race each leave exactly one grant carrying provenance', async () => {
@@ -321,6 +402,34 @@ describe('feature 30 grant issue and revoke rows', () => {
         expected_version: 1,
       }),
     ).rejects.toMatchObject({ code: 'ACCESS.GRANT.VERSION_CONFLICT' });
+    for (const path of ['replay', 'event', 'file'] as const) {
+      expect(
+        (await recheckDelayedWork(store, { ...job, path }, NOW)).outcome,
+      ).toBe('DENY');
+    }
+    const staleToken = guardFor(store, TEACHER);
+    await expect(staleToken()).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(
+      svc.reinstate(actor(), target.id, {
+        intent_id: randomUUID(),
+        expected_version: 2,
+        grantor_authority_stamp: '0'.repeat(64),
+      }),
+    ).rejects.toMatchObject({ code: 'ACCESS.GRANT.STALE_GRANTOR' });
+    const { authorityStamp } = await issueHarness(store).service.delegableSet(
+      actor(),
+      'SCHOOL',
+      SCHOOL_A,
+      store,
+    );
+    await expect(
+      svc.reinstate(actor(), target.id, {
+        intent_id: randomUUID(),
+        expected_version: 1,
+        grantor_authority_stamp: authorityStamp,
+      }),
+    ).rejects.toMatchObject({ code: 'ACCESS.GRANT.VERSION_CONFLICT' });
+    expect(liveFor(store, TEACHER).map((g) => g.id)).toEqual([unrelated.id]);
   });
 
   it('BP-GRANT-REVOKE-001 FR-017: at exit the access goes while payslip access stays and each work item reports its own state', async () => {
@@ -375,5 +484,20 @@ describe('feature 30 grant issue and revoke rows', () => {
       NOW,
     );
     expect(replay.outcome).toBe('DENY');
+    for (const path of ['event', 'file', 'job'] as const) {
+      const r = await recheckDelayedWork(
+        store,
+        {
+          path,
+          tenantId: T1,
+          organizationId: SCHOOL_A,
+          principalId: TEACHER,
+          operationId: 'access.grant.read',
+          initiatedAt: NOW,
+        },
+        NOW,
+      );
+      expect(r.outcome).toBe('DENY');
+    }
   });
 });

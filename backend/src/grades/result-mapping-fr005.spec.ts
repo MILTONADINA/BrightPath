@@ -546,3 +546,59 @@ describe('BP-BLUEPRINT-0581-001 FR-006 stale and client values never overwrite; 
     expect(tx.result_mappings.create).not.toHaveBeenCalled();
   });
 });
+
+describe('BP-BLUEPRINT-0581-001 US-90.3 mapping keeps scale provenance after the scale changes', () => {
+  it('BP-BLUEPRINT-0581-001 US-90.3 a fractional result mapped under scale v1 is re-mapped under the changed scale as an appended version naming v1, and an unknown unit maps nothing', async () => {
+    const v2Scale = {
+      ...SCALE_SPEC,
+      bands: [
+        { ...SCALE_SPEC.bands[0], upper: '75' },
+        { ...SCALE_SPEC.bands[1], lower: '75' },
+      ],
+    };
+    // Stored v1 mapping: 70.50 mapped to C (2.00 points) under the earlier scale.
+    const v1 = mapping({
+      scale_version_id: '44444444-4444-4444-8444-444444444444',
+      source_marks: new Prisma.Decimal('70.50'),
+      source_percent: new Prisma.Decimal('70.5'),
+      label: 'C',
+      points: new Prisma.Decimal('2'),
+    });
+    const { service, tx } = setup({
+      grade: grade('70.50'),
+      scale: { spec: v2Scale },
+      latest: v1,
+    });
+    const row = await service.mapResult(
+      TENANT,
+      USER,
+      GRADE,
+      dto({ intent_id: INTENT_B }),
+    );
+    expect(row).toMatchObject({ version_no: 2, label: 'F' });
+    const data = tx.result_mappings.create.mock.calls[0][0].data;
+    expect(data).toMatchObject({
+      version_no: 2,
+      supersedes: 'map-1',
+      scale_version_id: SCALE_ID,
+      tenant_id: TENANT,
+      created_by: USER,
+    });
+    expect(data.points).toEqual(new Prisma.Decimal('0'));
+    // The stored v1 mapping object is untouched: still C under its own scale version.
+    expect(v1).toMatchObject({
+      label: 'C',
+      scale_version_id: '44444444-4444-4444-8444-444444444444',
+    });
+    expect(tx.result_mappings.create).toHaveBeenCalledTimes(1);
+
+    const unknown = setup({
+      scale: { spec: { ...SCALE_SPEC, input_unit: 'letter' } },
+    });
+    const error = await unknown.service
+      .mapResult(TENANT, USER, GRADE, dto())
+      .catch((e: unknown) => e);
+    expect(coded(error)).toMatchObject({ code: 'GRADING.UNIT.UNKNOWN' });
+    expect(unknown.tx.result_mappings.create).not.toHaveBeenCalled();
+  });
+});

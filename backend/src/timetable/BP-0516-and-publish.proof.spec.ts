@@ -263,3 +263,56 @@ describe('BP-TIMETABLE-PUBLISH-001 FR-012 invalid schedules preserve the publish
     expect(prisma.timetable_withdrawals.findFirst).not.toHaveBeenCalled();
   });
 });
+
+describe('BP-BLUEPRINT-0516-001 US-89.3 simultaneous reservations never double-book', () => {
+  it('BP-BLUEPRINT-0516-001 US-89.3: of two simultaneous publishers exactly one commits and the other gets a resource conflict with no second version read back', async () => {
+    const { prisma, publish } = await build();
+    prisma.$queryRaw
+      .mockResolvedValueOnce([{ id: VERSION }])
+      .mockRejectedValueOnce(
+        dbRefusal('timetable.resource_conflict kind=staff id=s-1'),
+      );
+    prisma.timetable_versions.findFirstOrThrow.mockResolvedValue(PUBLISHED_ROW);
+    const results = await Promise.allSettled([
+      publish.publish(ACTOR, TENANT, SCOPE, DRAFT, input),
+      publish.publish(ACTOR, TENANT, SCOPE, DRAFT, {
+        intent_id: '00000000-0000-4000-8000-0000000000f9',
+        base_version: 4,
+      }),
+    ]);
+    expect(results.map((r) => r.status)).toEqual(['fulfilled', 'rejected']);
+    const loser = results[1] as PromiseRejectedResult;
+    expect((loser.reason as HttpException).getStatus()).toBe(409);
+    expect(
+      ((loser.reason as HttpException).getResponse() as { code: string }).code,
+    ).toBe(ErrorCode.TIMETABLE_RESOURCE_CONFLICT);
+    expect(prisma.timetable_versions.findFirstOrThrow).toHaveBeenCalledTimes(1);
+    expect(prisma.timetable_versions.create).not.toHaveBeenCalled();
+  });
+});
+
+describe('BP-TIMETABLE-PUBLISH-001 US-89.5 and FR-011 scenarios exposed as one story', () => {
+  it('BP-TIMETABLE-PUBLISH-001 US-89.5: a lost response replays to the one published version, an invalid draft is refused with its errors and publish touches only its own function', async () => {
+    const { prisma, publish } = await build();
+    prisma.$queryRaw.mockResolvedValue([{ id: VERSION }]);
+    prisma.timetable_versions.findFirstOrThrow.mockResolvedValue(PUBLISHED_ROW);
+    const first = await publish.publish(ACTOR, TENANT, SCOPE, DRAFT, input);
+    const replay = await publish.publish(ACTOR, TENANT, SCOPE, DRAFT, input);
+    expect(replay).toEqual(first);
+    for (const call of prisma.$queryRaw.mock.calls) {
+      expect(sqlOf(call)).toContain('timetable_version_publish(');
+      expect(sqlOf(call)).not.toContain('timetable_version_withdraw');
+    }
+    const bad = await build();
+    bad.prisma.$queryRaw
+      .mockRejectedValueOnce(dbRefusal('timetable.validation_failed'))
+      .mockResolvedValueOnce([{ report: [{ type: 'impossible_local_time' }] }]);
+    expect(
+      await refusal(bad.publish.publish(ACTOR, TENANT, SCOPE, DRAFT, input)),
+    ).toMatchObject({
+      status: 422,
+      details: { errors: [{ type: 'impossible_local_time' }] },
+    });
+    expect(bad.prisma.timetable_versions.updateMany).not.toHaveBeenCalled();
+  });
+});

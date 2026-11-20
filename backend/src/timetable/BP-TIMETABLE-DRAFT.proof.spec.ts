@@ -302,3 +302,46 @@ describe('BP-TIMETABLE-DRAFT-001 FR-010 draft, publish, view and withdraw are in
     expect(sql).not.toMatch(/timetable_version_(publish|withdraw)/);
   });
 });
+
+describe('BP-TIMETABLE-DRAFT-001 US-89.4 draft collisions and stale bases stay visible', () => {
+  it('BP-TIMETABLE-DRAFT-001 US-89.4: collisions are reported without marking the draft valid, a stale edit is a visible conflict and the published projection is never written', async () => {
+    const { prisma, draft } = await build();
+    prisma.timetable_versions.findFirst.mockResolvedValue(DRAFT_ROW);
+    prisma.timetable_versions.updateMany.mockResolvedValue({ count: 1 });
+    prisma.$queryRaw.mockResolvedValue([
+      {
+        report: [
+          { type: 'teacher_collision', slot_no: 1 },
+          { type: 'stale_base', slot_no: 2 },
+        ],
+      },
+    ]);
+    const view = await draft.validate(ACTOR, TENANT, SCOPE, DRAFT);
+    expect(view.errors.map((e) => e.type)).toEqual([
+      'teacher_collision',
+      'stale_base',
+    ]);
+    expect(view.valid).toBe(false);
+    prisma.timetable_versions.updateMany.mockResolvedValue({ count: 0 });
+    expect(
+      await refusal(
+        draft.saveEntries(ACTOR, TENANT, SCOPE, DRAFT, {
+          intent_id: INTENT,
+          base_revision: 0,
+          mode: 'replace',
+          slots: [slot],
+        }),
+      ),
+    ).toMatchObject({
+      status: 409,
+      code: ErrorCode.TIMETABLE_VERSION_CONFLICT,
+    });
+    expect(prisma.timetable_version_slots.createMany).not.toHaveBeenCalled();
+    expect(prisma.timetable_publication_pointer.updateMany).toBeUndefined();
+    for (const [sql] of prisma.$queryRaw.mock.calls) {
+      expect((sql as string[]).join('?')).not.toMatch(
+        /timetable_version_(publish|withdraw)/,
+      );
+    }
+  });
+});

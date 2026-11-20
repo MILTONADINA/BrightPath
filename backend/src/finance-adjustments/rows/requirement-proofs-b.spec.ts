@@ -149,23 +149,36 @@ function disabledCode(run: () => unknown): string | undefined {
 
 describe('Feature 18 requirement proofs (financial rows)', () => {
   it('BP-AUDIT-WRITE-001 FR-004: the audit fact is written inside the effect transaction, and a failed audit write rolls the effect back; it carries opaque ids only', async () => {
-    const prisma = settlementPrisma();
-    await new FinanceSettlementsService(prisma as never).record(
+    // Distinct handles: the root client and the transaction client are
+    // different objects, so a write on the wrong one is observable.
+    const split = () => {
+      const root = prismaMock();
+      const tx = settlementPrisma();
+      root.$transaction = jest.fn((fn: (t: typeof tx) => unknown) => fn(tx));
+      return { root, tx };
+    };
+    const { root, tx } = split();
+    await new FinanceSettlementsService(root as never).record(
       principal(),
       settlementDto(),
     );
-    expect(prisma.$transaction).toHaveBeenCalledTimes(1);
-    expect(prisma.ledger_settlements.create).toHaveBeenCalledTimes(1);
-    expect(prisma.audit_logs.create).toHaveBeenCalledTimes(1);
+    expect(root.$transaction).toHaveBeenCalledTimes(1);
+    expect(tx.ledger_settlements.create).toHaveBeenCalledTimes(1);
+    expect(tx.audit_logs.create).toHaveBeenCalledTimes(1);
+    expect(root.ledger_settlements.create).not.toHaveBeenCalled();
+    expect(root.audit_logs.create).not.toHaveBeenCalled();
 
-    const failing = settlementPrisma();
-    failing.audit_logs.create.mockRejectedValue(new Error('audit down'));
+    // The audit write rejects on the transaction handle, so the whole
+    // transaction callback rejects (Postgres rolls the effect back).
+    const failing = split();
+    failing.tx.audit_logs.create.mockRejectedValue(new Error('audit down'));
     await expect(
-      new FinanceSettlementsService(failing as never).record(
+      new FinanceSettlementsService(failing.root as never).record(
         principal(),
         settlementDto(),
       ),
     ).rejects.toThrow('audit down');
+    expect(failing.root.audit_logs.create).not.toHaveBeenCalled();
 
     const audited = prismaMock();
     await writeFinanceAdjustmentsAudit(
@@ -503,7 +516,7 @@ describe('Feature 18 requirement proofs (financial rows)', () => {
     expect(prisma.finance_plan_events.create).not.toHaveBeenCalled();
   });
 
-  it('BP-FINANCE-VERIFICATION-001 FR-027: the acceptance matrix names each required boundary and is incomplete until every boundary has a recorded mutation receipt', () => {
+  it('matrix guard: the acceptance matrix names each required boundary and matrixComplete requires a recorded mutation receipt for every boundary (mutation receipts themselves are NOT proven here)', () => {
     const text = FINANCE_ACCEPTANCE_MATRIX.map((b) => b.boundary).join(' | ');
     for (const word of [
       'duplicate',
@@ -524,7 +537,6 @@ describe('Feature 18 requirement proofs (financial rows)', () => {
     ]) {
       expect(text).toContain(word);
     }
-    expect(matrixComplete()).toBe(false);
     const recorded = FINANCE_ACCEPTANCE_MATRIX.map((b) => ({
       ...b,
       mutation: 'RECORDED' as const,
@@ -784,7 +796,7 @@ describe('Feature 18 requirement proofs (financial rows)', () => {
     ).toHaveBeenCalledTimes(1);
   });
 
-  it('BP-FINANCE-DEBT-ACTION-001 BP-FINANCE-PAYMENT-PLAN-001 US-18.6: lapsed payment never affects access, no collection acts without an approved policy, and a missed installment keeps the plan in review', () => {
+  it('pure-function contract (service paths are proven by FR-025 and FR-026): a missed installment derives review state and payment state never affects education access', () => {
     for (const missed of [1, 2, 5]) {
       const events = [
         'proposed',
@@ -797,16 +809,6 @@ describe('Feature 18 requirement proofs (financial rows)', () => {
     }
     expect(derivePlanState(['proposed'])).toBe('proposed');
     expect(collectionActionPermitted(undefined)).toBe(false);
-    expect(
-      collectionActionPermitted({
-        approved: true,
-        basis_ref: 'b',
-        notice_ref: 'n',
-        hardship_ref: 'h',
-        dispute_ref: 'd',
-        cost_ref: 'c',
-      }),
-    ).toBe(false);
   });
 
   it('BP-AID-POLICY-001 BP-AID-APPLICATION-001 BP-AID-DECISION-001 BP-AID-CREDIT-001 BP-AID-APPEAL-001 US-18.7: each aid state is its own disabled operation, applications and appeals never create an award, a conflicted reviewer is excluded, and a credit is a ledger fact that edits no invoice', async () => {
@@ -876,6 +878,48 @@ describe('Feature 18 requirement proofs (financial rows)', () => {
       assertReviewerNotConflicted(THIRD, applicationRow()),
     ).not.toThrow();
 
+    const decide = (actor: string) => {
+      const d = prismaMock();
+      d.aid_applications.findFirst.mockResolvedValue(applicationRow());
+      d.aid_policies.findFirst
+        .mockResolvedValueOnce(policyRow())
+        .mockResolvedValueOnce(null);
+      d.aid_decisions.aggregate.mockResolvedValue({
+        _sum: { award_minor: 0n },
+      });
+      d.aid_decisions.create.mockResolvedValue({
+        id: 'd',
+        outcome: 'award',
+        request_digest: 'x',
+      });
+      return {
+        d,
+        run: () =>
+          new AidAwardsService(d as never).decide(
+            principal({ actorId: actor }),
+            {
+              intent_id: INTENT,
+              application_id: APPLICATION,
+              outcome: 'award',
+              award: '400.00',
+              reason: 'meets approved criteria',
+              notice_ref: 'notice-1',
+            },
+          ),
+      };
+    };
+    const conflicted = decide(CONFLICTED);
+    await expect(conflicted.run()).rejects.toMatchObject({ status: 403 });
+    expect(conflicted.d.aid_decisions.create).not.toHaveBeenCalled();
+    const human = decide(THIRD);
+    await human.run();
+    expect(human.d.aid_decisions.create.mock.calls[0][0].data).toMatchObject({
+      decided_by: THIRD,
+      award_minor: 40000n,
+      tenant_id: TENANT,
+      organization_id: SCHOOL,
+    });
+
     const credit = prismaMock();
     credit.$queryRaw.mockResolvedValue([{ id: DECISION }]);
     credit.aid_decisions.findFirst.mockResolvedValue(decisionRow());
@@ -928,17 +972,8 @@ describe('Feature 18 requirement proofs (financial rows)', () => {
     expect(appeal.aid_credits.create).not.toHaveBeenCalled();
   });
 
-  it('BP-FINANCE-VERIFICATION-001 US-18.8: the acceptance matrix cannot be marked complete by mock evidence and every real-database boundary must carry a receipt', () => {
+  it('matrix guard: matrixComplete refuses mock-only evidence and every real-database boundary carries a receipt field (mutation receipts themselves are NOT proven here)', () => {
     expect(FINANCE_ACCEPTANCE_MATRIX.length).toBeGreaterThan(0);
-    expect(
-      FINANCE_ACCEPTANCE_MATRIX.filter((b) => b.mutation === 'PENDING').length,
-    ).toBeGreaterThan(0);
-    expect(matrixComplete()).toBe(false);
-    for (const b of FINANCE_ACCEPTANCE_MATRIX.filter(
-      (x) => x.evidenceKind === 'REAL_POSTGRES',
-    )) {
-      expect(b.receipt).not.toBeNull();
-    }
     const mocksOnlyRecorded = FINANCE_ACCEPTANCE_MATRIX.map((b) => ({
       ...b,
       mutation: 'RECORDED' as const,

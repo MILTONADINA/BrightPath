@@ -4,6 +4,13 @@ import { validate } from 'class-validator';
 import { ErrorCode } from '../../common/errors/error-codes';
 import { FinanceFeeItemCreateDto } from './finance-fee-item.dto';
 import { FinanceFeeItemService } from './finance-fee-item.service';
+import { FeePolicyService } from '../../finance/fee-policy.service';
+import { FeePolicyPublishService } from '../../finance/fee-policy-publish.service';
+import { feePolicyAmbiguities } from '../../finance/fee-policy-validation.helper';
+
+jest.mock('../../finance/fee-structure-organization-scope.helper', () => ({
+  resolveFeeStructureCreateOrganization: jest.fn().mockResolvedValue('22222222-2222-4222-8222-222222222222'),
+}));
 
 /**
  * US-19.1 / BP-BLUEPRINT-0250-R01-AC-001: two sibling-school items with
@@ -125,5 +132,55 @@ describe('US-19.1 fee items under an exact scope', () => {
         due_offset: 40,
       }),
     ).rejects.toMatchObject({ code: ErrorCode.VALIDATION_FIELD_INVALID });
+  });
+});
+
+describe('BP-FEE-ITEM-001 BP-FEE-POLICY-DRAFT-001 US-19.1 fee items and drafts under an exact scope', () => {
+  it('BP-FEE-ITEM-001 BP-FEE-POLICY-DRAFT-001 US-19.1 a fee item and an ambiguous draft are stored without touching any invoice, and the ambiguous draft is flagged and refused at publish', async () => {
+    // Fee item: only the fee-item table is written (the harness has no invoice table at all).
+    const item = harness();
+    await item.service.create(TENANT, { tenantWide: false, organizationIds: [S1] }, ACTOR, { ...base });
+    expect(item.tx.finance_fee_items.create).toHaveBeenCalledTimes(1);
+    expect(item.tx.finance_fee_items.create.mock.calls[0][0].data).toMatchObject({
+      tenant_id: TENANT, organization_id: S1, cohort_grade_level_id: GRADE, currency: 'KES',
+    });
+    expect(item.tx.audit_logs.create).toHaveBeenCalledTimes(1);
+
+    // Draft: ambiguous discount precedence is storable as a draft but never publishable.
+    const shape = {
+      cohort_grade_level_id: 'g1', cohort_all_grades: false, currency: 'KES',
+      due_rule: 'days_after_issue', due_offset: 30,
+      discount_precedence: ['sibling', 'SIBLING'], fee_structure_ids: ['f1'],
+    };
+    const draft = { id: 'd1', tenant_id: TENANT, policy_id: 'd1', status: 'draft', revision: 1,
+      version_no: null, organization_id: S1, academic_year_id: 'y1', name: 'Term 1', ...shape, lines: [] };
+    const tx = {
+      $queryRaw: jest.fn().mockResolvedValue([{ id: 'd1' }]),
+      fee_policy_versions: {
+        findFirst: jest.fn().mockImplementation(({ where }) => Promise.resolve(where.status === 'published' ? null : draft)),
+        create: jest.fn().mockImplementation(({ data }) => Promise.resolve({ id: 'new', ...data })),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+        aggregate: jest.fn().mockResolvedValue({ _max: { version_no: 1 } }),
+      },
+      fee_structures: { findMany: jest.fn().mockResolvedValue([{ id: 'f1', name: 'Tuition', category: 'tuition', amount: '1500.00' }]) },
+      academic_years: { findFirst: jest.fn().mockResolvedValue({ id: 'y1' }) },
+      grade_levels: { findFirst: jest.fn().mockResolvedValue({ id: 'g1' }) },
+      audit_logs: { create: jest.fn().mockResolvedValue({}) },
+      invoices: { create: jest.fn(), update: jest.fn(), updateMany: jest.fn() },
+    };
+    const prisma = { ...tx, $transaction: jest.fn((fn: (t: typeof tx) => unknown) => fn(tx)) };
+    const scope = { tenantWide: false, organizationIds: [S1] };
+    await new FeePolicyService(prisma as never).create(
+      ACTOR, { name: 'Term 1', academic_year_id: 'y1', ...shape } as never, scope, TENANT,
+    );
+    expect(tx.fee_policy_versions.create.mock.calls[0][0].data).toMatchObject({
+      status: 'draft', tenant_id: TENANT, organization_id: S1,
+    });
+    expect(feePolicyAmbiguities(shape)).toEqual(['discount_precedence']);
+    await expect(
+      new FeePolicyPublishService(prisma as never).publish(ACTOR, 'd1', { expected_revision: 1 }, scope, TENANT),
+    ).rejects.toMatchObject({ code: ErrorCode.FINANCE_FEE_POLICY_AMBIGUOUS });
+    expect(tx.invoices.create).not.toHaveBeenCalled();
+    expect(tx.invoices.updateMany).not.toHaveBeenCalled();
   });
 });

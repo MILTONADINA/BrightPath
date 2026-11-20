@@ -283,3 +283,63 @@ describe('FR-026 provider intent reconciliation', () => {
     expect(args.where).toMatchObject({ tenant_id: TENANT, organization_id: { in: [SCHOOL] }, state: 'indeterminate' });
   });
 });
+
+describe('BP-PAYMENT-RECONCILE-001 FR-026 reconcile one indeterminate provider operation', () => {
+  it('BP-PAYMENT-RECONCILE-001 FR-026 an authenticated status with the wrong amount or currency keeps the operation indeterminate and reserved with a visible conflict and settles nothing', async () => {
+    const h = reconcileHarness();
+    const res = await indeterminate(h);
+    for (const over of [{ amount: '1000.00' }, { currency: 'UGX' }]) {
+      withStatus(h, () => Promise.resolve({ authenticated: true, event: statusEvent(res.effect_id, over) }));
+      const out = await run(h, res.id);
+      expect(out.conclusive).toBe(false);
+      expect(out.intent.state).toBe('indeterminate');
+      expect(out.intent.reserved).toEqual({ amount: '1500.00', currency: 'KES' });
+      expect(out.intent.evidence_conflict).toBe('amount_or_currency_mismatch');
+    }
+    expect(h.db.provider_settlements.rows).toHaveLength(0);
+    expect(h.initiateSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('BP-PAYMENT-RECONCILE-001 FR-026 an already failed operation is returned as concluded without a status query or a new charge', async () => {
+    const h = reconcileHarness();
+    const res = await indeterminate(h);
+    withStatus(h, () =>
+      Promise.resolve({ authenticated: true, event: statusEvent(res.effect_id, { status: 'failed', amount: null }) }),
+    );
+    expect((await run(h, res.id)).intent.state).toBe('failed');
+    const spy = withStatus(h, () => Promise.resolve({ authenticated: true, event: statusEvent(res.effect_id) }));
+    const again = await run(h, res.id);
+    expect(again.intent.state).toBe('failed');
+    expect(again.conclusive).toBe(true);
+    expect(spy).not.toHaveBeenCalled();
+    expect(h.db.provider_settlements.rows).toHaveLength(0);
+    expect(h.initiateSpy).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('BP-PAYMENT-RECONCILE-001 US-19.8 reconcile indeterminate provider operations without a new charge', () => {
+  it('BP-PAYMENT-RECONCILE-001 US-19.8 an unauthenticated answer, a pending answer and then authenticated success conclude the same effect once, with one initiation and the reservation held until proof', async () => {
+    const h = reconcileHarness();
+    const res = await indeterminate(h);
+    const answers: ProviderStatusAnswer[] = [
+      { authenticated: false },
+      { authenticated: true, event: statusEvent(res.effect_id, { status: 'pending' }) },
+      { authenticated: true, event: statusEvent(res.effect_id) },
+    ];
+    const spy = withStatus(h, () => Promise.resolve(answers.shift() as ProviderStatusAnswer));
+    for (let i = 0; i < 2; i += 1) {
+      const out = await run(h, res.id);
+      expect(out.conclusive).toBe(false);
+      expect(out.intent.reserved).toEqual({ amount: '1500.00', currency: 'KES' });
+      expect(out.intent.effect_id).toBe(res.effect_id);
+    }
+    expect(h.db.provider_settlements.rows).toHaveLength(0);
+    const done = await run(h, res.id);
+    expect(done).toMatchObject({ conclusive: true });
+    expect(done.intent.state).toBe('settled');
+    expect(done.intent.effect_id).toBe(res.effect_id);
+    expect(h.db.provider_settlements.rows).toHaveLength(1);
+    expect(spy).toHaveBeenCalledTimes(3);
+    expect(h.initiateSpy).toHaveBeenCalledTimes(1);
+  });
+});

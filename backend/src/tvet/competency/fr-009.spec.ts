@@ -18,7 +18,7 @@ describe('FR-009 reassessment governed by policy, attempts never unlimited', () 
   const policy = tvetRuleFixture().attemptPolicy!;
   const now = new Date('2026-03-01T00:00:00Z');
   const ok = { costSettlementRef: null, safetyConfirmed: [] };
-  it('each opening gets the next stable attempt number and remedial support on a retry', () => {
+  it('BP-BLUEPRINT-0614-001 FR-009 each opening gets the next stable attempt number and remedial support on a retry', () => {
     const first = evaluateTvetAttemptOpening(policy, [], now, ok);
     expect(first.attemptNo).toBe(1);
     expect(first.supportOffered).toBeNull();
@@ -32,7 +32,7 @@ describe('FR-009 reassessment governed by policy, attempts never unlimited', () 
     expect(second.supportOffered).toBe('tutor');
     expect(second.snapshot.appealRoute).toBe('appeals-office');
   });
-  it('an exhausted limit refuses with the appeal route and creates nothing', () => {
+  it('BP-BLUEPRINT-0614-001 FR-009 an exhausted limit refuses with the appeal route and creates nothing', () => {
     const prior = [1, 2, 3].map((n) => ({ attemptNo: n, openedAt: now }));
     const r = err(() => evaluateTvetAttemptOpening(policy, prior, now, ok));
     expect(r.code).toBe('COMPETENCY.ATTEMPTS_EXHAUSTED');
@@ -41,7 +41,7 @@ describe('FR-009 reassessment governed by policy, attempts never unlimited', () 
       remedialSupport: 'tutor',
     });
   });
-  it('the window closes on the last allowed day boundary', () => {
+  it('BP-BLUEPRINT-0614-001 FR-009 the window closes on the last allowed day boundary', () => {
     const first = new Date('2026-01-01T00:00:00Z');
     const after = new Date(first.getTime() + 90 * 24 * 3600 * 1000);
     expect(
@@ -55,7 +55,7 @@ describe('FR-009 reassessment governed by policy, attempts never unlimited', () 
       ).code,
     ).toBe('COMPETENCY.ATTEMPTS_EXHAUSTED');
   });
-  it('a reassessment without any approved policy is refused', () => {
+  it('BP-BLUEPRINT-0614-001 FR-009 a reassessment without any approved policy is refused', () => {
     expect(
       err(() =>
         evaluateTvetAttemptOpening(
@@ -67,7 +67,7 @@ describe('FR-009 reassessment governed by policy, attempts never unlimited', () 
       ).code,
     ).toBe('COMPETENCY.POLICY_PRECONDITION_FAILED');
   });
-  it('the minimum interval is measured from the latest attempt on the server clock', () => {
+  it('BP-BLUEPRINT-0614-001 FR-009 the minimum interval is measured from the latest attempt on the server clock', () => {
     const DAY = 24 * 3600 * 1000;
     const spaced = { ...policy, minIntervalDays: 3 };
     const prior = [
@@ -97,14 +97,14 @@ describe('FR-009 reassessment governed by policy, attempts never unlimited', () 
     );
     expect(third.attemptNo).toBe(3);
   });
-  it('exhaustion is decided before the interval', () => {
+  it('BP-BLUEPRINT-0614-001 FR-009 exhaustion is decided before the interval', () => {
     const spaced = { ...policy, minIntervalDays: 30 };
     const prior = [1, 2, 3].map((n) => ({ attemptNo: n, openedAt: now }));
     expect(
       err(() => evaluateTvetAttemptOpening(spaced, prior, now, ok)).code,
     ).toBe('COMPETENCY.ATTEMPTS_EXHAUSTED');
   });
-  it('the no-policy refusal carries only the missing policy', () => {
+  it('BP-BLUEPRINT-0614-001 FR-009 the no-policy refusal carries only the missing policy', () => {
     const r = err(() =>
       evaluateTvetAttemptOpening(
         null,
@@ -115,7 +115,7 @@ describe('FR-009 reassessment governed by policy, attempts never unlimited', () 
     );
     expect(r.details).toEqual({ missing: 'reassessment_policy' });
   });
-  it('an invalid minIntervalDays rule is refused and a missing key means no interval', () => {
+  it('BP-BLUEPRINT-0614-001 FR-009 an invalid minIntervalDays rule is refused and a missing key means no interval', () => {
     const definition = (minIntervalDays?: unknown) => {
       const r = tvetRuleFixture();
       const ap: Record<string, unknown> = { ...r.attemptPolicy! };

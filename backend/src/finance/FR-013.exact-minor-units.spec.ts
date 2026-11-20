@@ -22,7 +22,10 @@ import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import type { PrismaService } from '../prisma/prisma.service';
 import type { EncryptionService } from '../common/encryption.service';
-import { FixtureProvider, approvingFixtureEntitlements } from '../common/fixtures/provider-operation-fixture-provider';
+import {
+  FixtureProvider,
+  approvingFixtureEntitlements,
+} from '../common/fixtures/provider-operation-fixture-provider';
 import {
   type ProviderOperationFakePrisma,
   createProviderOperationFakePrisma,
@@ -77,7 +80,10 @@ const uuid = (): string => {
   return `f1f1f1f1-f1f1-4f1f-8f1f-${seq.toString(16).padStart(12, 'f')}`;
 };
 
-function seedDecision(db: ProviderOperationFakePrisma, operation: MoneyOperation): void {
+function seedDecision(
+  db: ProviderOperationFakePrisma,
+  operation: MoneyOperation,
+): void {
   db.provider_operation_decisions.rows.push({
     id: `dec-${operation}-${uuid()}`,
     tenant_id: T,
@@ -113,7 +119,13 @@ function setup() {
   return {
     db,
     fixture,
-    service: new ProviderMoneyMessagesIdentityService(prisma, encryption, fixture, GRANTS, approvingFixtureEntitlements()),
+    service: new ProviderMoneyMessagesIdentityService(
+      prisma,
+      encryption,
+      fixture,
+      GRANTS,
+      approvingFixtureEntitlements(),
+    ),
   };
 }
 
@@ -129,9 +141,37 @@ const common = () => ({
 });
 
 const MONEY_DTOS = [
-  ['MANDATE', ProviderMandateCreateDto, (): Dto => ({ ...common(), amount_minor: '150000', currency: 'KES', payer_id: PAYER })],
-  ['PAYOUT', ProviderPayoutCreateDto, (): Dto => ({ ...common(), amount_minor: '150000', currency: 'KES', recipient_ref: 'rcpt-1' })],
-  ['PROMPT', ProviderPromptCreateDto, (): Dto => ({ ...common(), amount_minor: '150000', currency: 'KES', payer_id: PAYER, obligation_ref: 'inv-1' })],
+  [
+    'MANDATE',
+    ProviderMandateCreateDto,
+    (): Dto => ({
+      ...common(),
+      amount_minor: '150000',
+      currency: 'KES',
+      payer_id: PAYER,
+    }),
+  ],
+  [
+    'PAYOUT',
+    ProviderPayoutCreateDto,
+    (): Dto => ({
+      ...common(),
+      amount_minor: '150000',
+      currency: 'KES',
+      recipient_ref: 'rcpt-1',
+    }),
+  ],
+  [
+    'PROMPT',
+    ProviderPromptCreateDto,
+    (): Dto => ({
+      ...common(),
+      amount_minor: '150000',
+      currency: 'KES',
+      payer_id: PAYER,
+      obligation_ref: 'inv-1',
+    }),
+  ],
 ] as const;
 
 async function errorsOf(cls: new () => object, dto: Dto): Promise<string[]> {
@@ -170,16 +210,23 @@ const BAD_CURRENCIES: ReadonlyArray<[string, unknown]> = [
   ['null', null],
 ];
 
-describe('FR-013 request DTOs accept only exact minor units with an explicit ISO currency', () => {
+describe('FR-013 (BP-BLUEPRINT-0450-PAYOUT-001) request DTOs accept only exact minor units with an explicit ISO currency', () => {
   describe.each(MONEY_DTOS)('%s', (_op, cls, valid) => {
     it('FR-013 accepts a positive integer minor-unit string with an uppercase ISO currency', async () => {
       expect(await errorsOf(cls, valid())).toEqual([]);
-      expect(await errorsOf(cls, { ...valid(), amount_minor: '999999999999999999' })).toEqual([]);
+      expect(
+        await errorsOf(cls, { ...valid(), amount_minor: '999999999999999999' }),
+      ).toEqual([]);
     });
 
-    it.each(BAD_AMOUNTS)('FR-013 rejects %s as the amount', async (_label, amount) => {
-      expect(await errorsOf(cls, { ...valid(), amount_minor: amount })).toEqual(['amount_minor']);
-    });
+    it.each(BAD_AMOUNTS)(
+      'FR-013 rejects %s as the amount',
+      async (_label, amount) => {
+        expect(
+          await errorsOf(cls, { ...valid(), amount_minor: amount }),
+        ).toEqual(['amount_minor']);
+      },
+    );
 
     it('FR-013 rejects a missing amount', async () => {
       const dto = valid();
@@ -187,9 +234,14 @@ describe('FR-013 request DTOs accept only exact minor units with an explicit ISO
       expect(await errorsOf(cls, dto)).toEqual(['amount_minor']);
     });
 
-    it.each(BAD_CURRENCIES)('FR-013 rejects a %s currency', async (_label, currency) => {
-      expect(await errorsOf(cls, { ...valid(), currency })).toEqual(['currency']);
-    });
+    it.each(BAD_CURRENCIES)(
+      'FR-013 rejects a %s currency',
+      async (_label, currency) => {
+        expect(await errorsOf(cls, { ...valid(), currency })).toEqual([
+          'currency',
+        ]);
+      },
+    );
 
     it('FR-013 rejects a missing currency', async () => {
       const dto = valid();
@@ -198,7 +250,10 @@ describe('FR-013 request DTOs accept only exact minor units with an explicit ISO
     });
 
     it('FR-013 keeps the amount a string after transformation (never coerced to a number)', () => {
-      const instance = plainToInstance(cls as new () => object, valid()) as unknown as Dto;
+      const instance = plainToInstance(
+        cls as new () => object,
+        valid(),
+      ) as unknown as Dto;
       expect(typeof instance.amount_minor).toBe('string');
     });
   });
@@ -207,12 +262,16 @@ describe('FR-013 request DTOs accept only exact minor units with an explicit ISO
     const dto = { ...common(), payer_id: PAYER };
     expect(await errorsOf(ProviderTokenizationSessionDto, dto)).toEqual([]);
     expect(
-      await errorsOf(ProviderTokenizationSessionDto, { ...dto, amount_minor: '100', currency: 'KES' }),
+      await errorsOf(ProviderTokenizationSessionDto, {
+        ...dto,
+        amount_minor: '100',
+        currency: 'KES',
+      }),
     ).toEqual(['amount_minor', 'currency']);
   });
 });
 
-describe('FR-013 the service refuses an inexact amount even if the pipe were bypassed', () => {
+describe('FR-013 (BP-BLUEPRINT-0450-PAYOUT-001) the service refuses an inexact amount even if the pipe were bypassed', () => {
   it.each([
     ['a JSON number', { amount_minor: 150000 }],
     ['a float', { amount_minor: 1500.5 }],
@@ -221,24 +280,29 @@ describe('FR-013 the service refuses an inexact amount even if the pipe were byp
     ['zero', { amount_minor: '0' }],
     ['a missing currency', { currency: undefined }],
     ['an unsupported ISO-shaped currency', { currency: 'ZZZ' }],
-  ] as const)('FR-013 %s is PAYMENT.INVALID_AMOUNT with no row and no provider call', async (_label, change) => {
-    const { db, fixture, service } = setup();
-    for (const op of ['MANDATE', 'PAYOUT', 'PROMPT'] as const) {
-      const dto = { ...MONEY_DTOS.find(([o]) => o === op)![2](), ...change };
-      const call =
-        op === 'MANDATE'
-          ? service.createMandate(PREPARER, dto as never)
-          : op === 'PAYOUT'
-            ? service.createPayout(PREPARER, dto as never)
-            : service.createPrompt(PREPARER, dto as never);
-      await expect(call).rejects.toMatchObject({ code: 'PAYMENT.INVALID_AMOUNT' });
-    }
-    expect(db.operation_intents.rows).toHaveLength(0);
-    expect(db.operation_effects.rows).toHaveLength(0);
-    expect(db.mandates.rows).toHaveLength(0);
-    expect(db.payouts.rows).toHaveLength(0);
-    expect(fixture.calls).toHaveLength(0);
-  });
+  ] as const)(
+    'FR-013 %s is PAYMENT.INVALID_AMOUNT with no row and no provider call',
+    async (_label, change) => {
+      const { db, fixture, service } = setup();
+      for (const op of ['MANDATE', 'PAYOUT', 'PROMPT'] as const) {
+        const dto = { ...MONEY_DTOS.find(([o]) => o === op)![2](), ...change };
+        const call =
+          op === 'MANDATE'
+            ? service.createMandate(PREPARER, dto as never)
+            : op === 'PAYOUT'
+              ? service.createPayout(PREPARER, dto as never)
+              : service.createPrompt(PREPARER, dto as never);
+        await expect(call).rejects.toMatchObject({
+          code: 'PAYMENT.INVALID_AMOUNT',
+        });
+      }
+      expect(db.operation_intents.rows).toHaveLength(0);
+      expect(db.operation_effects.rows).toHaveLength(0);
+      expect(db.mandates.rows).toHaveLength(0);
+      expect(db.payouts.rows).toHaveLength(0);
+      expect(fixture.calls).toHaveLength(0);
+    },
+  );
 });
 
 /** Run one operation end to end (payout: create + approve). */
@@ -249,7 +313,11 @@ async function run(
   const money = { amount_minor: HUGE, currency: 'KES' };
   switch (operation) {
     case 'MANDATE':
-      return service.createMandate(PREPARER, { ...common(), ...money, payer_id: PAYER } as never);
+      return service.createMandate(PREPARER, {
+        ...common(),
+        ...money,
+        payer_id: PAYER,
+      } as never);
     case 'PAYOUT': {
       const requested = await service.createPayout(PREPARER, {
         ...common(),
@@ -257,7 +325,9 @@ async function run(
         recipient_ref: 'rcpt-1',
       } as never);
       expect(requested.amount_minor).toBe(HUGE);
-      return service.approvePayout(APPROVER, requested.id, { intent_id: uuid() });
+      return service.approvePayout(APPROVER, requested.id, {
+        intent_id: uuid(),
+      });
     }
     case 'PROMPT':
       return service.createPrompt(PREPARER, {
@@ -267,7 +337,10 @@ async function run(
         obligation_ref: PROMPT_INVOICE,
       } as never);
     default:
-      return service.startTokenization(PREPARER, { ...common(), payer_id: PAYER } as never);
+      return service.startTokenization(PREPARER, {
+        ...common(),
+        payer_id: PAYER,
+      } as never);
   }
 }
 
@@ -293,9 +366,11 @@ function seedPromptInvoice(db: ProviderOperationFakePrisma): void {
 
 /** Every value under an amount-like key, from every stored row. */
 function amountValues(db: ProviderOperationFakePrisma): unknown[] {
-  return db
-    .allRows()
-    .flatMap((row) => Object.entries(row).filter(([k]) => /amount/i.test(k)).map(([, v]) => v));
+  return db.allRows().flatMap((row) =>
+    Object.entries(row)
+      .filter(([k]) => /amount/i.test(k))
+      .map(([, v]) => v),
+  );
 }
 
 describe('SC-005 no binary float in any of the four operation paths', () => {
@@ -336,13 +411,19 @@ describe('SC-005 no binary float in any of the four operation paths', () => {
       }
 
       const record =
-        operation === 'MANDATE' ? db.mandates.rows : operation === 'PAYOUT' ? db.payouts.rows : [];
+        operation === 'MANDATE'
+          ? db.mandates.rows
+          : operation === 'PAYOUT'
+            ? db.payouts.rows
+            : [];
       for (const row of record) {
         expect(typeof row.amount_minor).toBe('bigint');
         expect(row.amount_minor).toBe(BigInt(HUGE));
         expect(row.currency).toBe('KES');
       }
-      expect(record).toHaveLength(operation === 'MANDATE' || operation === 'PAYOUT' ? 1 : 0);
+      expect(record).toHaveLength(
+        operation === 'MANDATE' || operation === 'PAYOUT' ? 1 : 0,
+      );
 
       // No stored amount is ever a JS number (binary float). The seeded
       // invoice columns are exact @db.Decimal values, as Prisma returns them.
@@ -381,8 +462,13 @@ describe('SC-005 no binary float in any of the four operation paths', () => {
   it('SC-005 a provider reporting a different currency is quarantined, never converted (Edge Cases)', async () => {
     const db = createProviderOperationFakePrisma();
     seedDecision(db, 'PAYOUT');
-    const fixture = new FixtureProvider({ PAYOUT: 'SUCCEEDED' }, { currency: 'USD' });
-    const encryption = { encrypt: (v: string) => `ciphertext:${v.length}` } as unknown as EncryptionService;
+    const fixture = new FixtureProvider(
+      { PAYOUT: 'SUCCEEDED' },
+      { currency: 'USD' },
+    );
+    const encryption = {
+      encrypt: (v: string) => `ciphertext:${v.length}`,
+    } as unknown as EncryptionService;
     const service = new ProviderMoneyMessagesIdentityService(
       db as unknown as PrismaService,
       encryption,
@@ -396,11 +482,19 @@ describe('SC-005 no binary float in any of the four operation paths', () => {
       currency: 'KES',
       recipient_ref: 'rcpt-1',
     } as never);
-    const result = await service.approvePayout(APPROVER, requested.id, { intent_id: uuid() });
+    const result = await service.approvePayout(APPROVER, requested.id, {
+      intent_id: uuid(),
+    });
     expect(result.state).toBe('FAILED');
     expect(result).toMatchObject({ amount_minor: '50000', currency: 'KES' });
-    expect(db.payouts.rows[0]).toMatchObject({ amount_minor: 50000n, currency: 'KES', status: 'FAILED' });
-    expect(db.audit_logs.rows.map((r) => r.action)).toContain('operation.quarantined');
+    expect(db.payouts.rows[0]).toMatchObject({
+      amount_minor: 50000n,
+      currency: 'KES',
+      status: 'FAILED',
+    });
+    expect(db.audit_logs.rows.map((r) => r.action)).toContain(
+      'operation.quarantined',
+    );
   });
 
   it('SC-005 the response contract documents money as a string with a nullable currency', () => {

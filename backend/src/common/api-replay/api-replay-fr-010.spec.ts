@@ -3,6 +3,13 @@ import {
   BadGatewayException,
   BadRequestException,
 } from '@nestjs/common';
+import {
+  CLIENT_REPLAY_POLICIES,
+  clientRetryVerdict,
+  defaultClientPolicy,
+  REPLAY_SEMANTICS,
+  timeoutAfterPossibleEffect,
+} from '../graph-api-replay-policy-helper';
 import { DomainException } from '../errors/domain.exception';
 import { ErrorCode } from '../errors/error-codes';
 import {
@@ -22,7 +29,7 @@ import {
 const policy = { catalogueOperationId: 'EMAIL.TRANSACTIONAL.SEND' };
 
 describe('FR-010 timeout after a possible effect answers with a reconciliation identity', () => {
-  it('maps gateway and timeout failures to the indeterminate code, never a 502/504', () => {
+  it('BP-BLUEPRINT-0393-001 FR-010 maps gateway and timeout failures to the indeterminate code, never a 502/504', () => {
     for (const err of [
       new GatewayTimeoutException(),
       new BadGatewayException(),
@@ -47,13 +54,13 @@ describe('FR-010 timeout after a possible effect answers with a reconciliation i
     }
   });
 
-  it('leaves a validation failure untouched', () => {
+  it('BP-BLUEPRINT-0393-001 FR-010 leaves a validation failure untouched', () => {
     const err = new BadRequestException();
     expect(isPossibleEffectTimeout(err)).toBe(false);
     expect(mapPossibleEffectTimeout(err, policy, 'i')).toBe(err);
   });
 
-  it('reconciliation capabilities are deny-by-default until OWNER-GRANT-001', () => {
+  it('BP-BLUEPRINT-0393-001 FR-010 reconciliation capabilities are deny-by-default until OWNER-GRANT-001', () => {
     expect(
       Object.values(API_REPLAY_CAPABILITY_GRANTS).every((g) => g.length === 0),
     ).toBe(true);
@@ -65,7 +72,7 @@ describe('FR-010 timeout after a possible effect answers with a reconciliation i
     ).toBe(false);
   });
 
-  it('the status read refuses every caller and touches no data while ungranted', async () => {
+  it('BP-BLUEPRINT-0393-001 FR-010 the status read refuses every caller and touches no data while ungranted', async () => {
     const prisma = {
       api_replay_external_effects: { findFirst: jest.fn() },
       idempotency_keys: { findFirst: jest.fn() },
@@ -89,7 +96,7 @@ describe('FR-010 timeout after a possible effect answers with a reconciliation i
     expect(prisma.api_replay_external_effects.findFirst).not.toHaveBeenCalled();
   });
 
-  it('keyset cursors round-trip and malformed cursors are rejected', () => {
+  it('BP-BLUEPRINT-0393-001 FR-010 keyset cursors round-trip and malformed cursors are rejected', () => {
     const c = {
       createdAt: new Date('2026-11-10T00:00:00.000Z'),
       id: '11111111-1111-4111-8111-111111111111',
@@ -101,3 +108,42 @@ describe('FR-010 timeout after a possible effect answers with a reconciliation i
 
 // The sync intent routes' replay declaration (feature 57 routes, feature 56
 // semantics) is proved in backend/src/sync/sync-intent-replay-policy.spec.ts.
+
+describe('FR-010 the published per-operation client replay policy', () => {
+  it('BP-BLUEPRINT-0393-001 FR-010 publishes exactly the four client policies and a fail-closed default per semantic', () => {
+    expect([...CLIENT_REPLAY_POLICIES].sort()).toEqual([
+      'AFTER_DELAY',
+      'AFTER_REFRESH',
+      'NEVER',
+      'RECONCILE_BEFORE_RETRY',
+    ]);
+    for (const s of REPLAY_SEMANTICS) {
+      expect(CLIENT_REPLAY_POLICIES).toContain(defaultClientPolicy(s));
+    }
+    // a provider effect is never blindly replayed
+    expect(defaultClientPolicy('PROVIDER_EFFECT')).toBe(
+      'RECONCILE_BEFORE_RETRY',
+    );
+  });
+
+  it('BP-BLUEPRINT-0393-001 FR-010 a timeout after a possible effect is a 409 indeterminate answer carrying the intent, never a resend permission', () => {
+    const answer = timeoutAfterPossibleEffect('intent-9', 'EMAIL.SEND');
+    expect(answer.status).toBe(409);
+    expect(answer.reconciliationIdentity).toEqual({
+      intentId: 'intent-9',
+      operation: 'EMAIL.SEND',
+    });
+    const binding = {
+      principal: 'p',
+      scope: 's',
+      bodyDigest: 'd',
+      operation: 'EMAIL.SEND',
+      intentId: 'intent-9',
+      idempotencyKey: 'k',
+      sessionGeneration: 1,
+    };
+    expect(
+      clientRetryVerdict('RECONCILE_BEFORE_RETRY', 'TIMEOUT', binding, binding),
+    ).toEqual({ action: 'QUERY_ORIGINAL_INTENT' });
+  });
+});

@@ -15,7 +15,11 @@ import {
   SCHOOL,
   TENANT,
 } from './file-lifecycle.spec-helper';
-import { FakeKeyring, FakeReportProducer, SUBJECT } from './issued-document.spec-helper';
+import {
+  FakeKeyring,
+  FakeReportProducer,
+  SUBJECT,
+} from './issued-document.spec-helper';
 import { sha256Hex } from './file-byte-verification.helper';
 import type { PrismaService } from '../prisma/prisma.service';
 
@@ -37,70 +41,129 @@ describe('FR-011 no upload, quarantine or scan status establishes issuance or is
   afterEach(() => jest.restoreAllMocks());
 
   async function verifiedDocument(): Promise<string> {
-    const { id } = await new IssuedDocumentRequestService(p, [producer]).request(scope(), {
-      intentId: INTENT, purpose: 'report_card', subjectId: SUBJECT, locale: 'en-KE',
+    const { id } = await new IssuedDocumentRequestService(p, [
+      producer,
+    ]).request(scope(), {
+      intentId: INTENT,
+      purpose: 'report_card',
+      subjectId: SUBJECT,
+      locale: 'en-KE',
     });
-    await new IssuedDocumentGenerationService(p, store, [producer]).generate(scope(), id);
+    await new IssuedDocumentGenerationService(p, store, [producer]).generate(
+      scope(),
+      id,
+    );
     return id;
   }
 
   async function usableUploadLookingLikeAReport(): Promise<string> {
     const row = await prisma.file_records.create({
       data: {
-        tenant_id: TENANT, organization_id: SCHOOL, path: 'opaque/x', file_name: 'Official Report Card.pdf',
-        mime_type: 'application/pdf', lifecycle_state: 'USABLE', verified_digest: sha256Hex(PDF_BYTES),
-        promoted_digest: sha256Hex(PDF_BYTES), promoted_object_ref: 'promoted/x', scan_result: 'CLEAN',
+        tenant_id: TENANT,
+        organization_id: SCHOOL,
+        path: 'opaque/x',
+        file_name: 'Official Report Card.pdf',
+        mime_type: 'application/pdf',
+        lifecycle_state: 'USABLE',
+        verified_digest: sha256Hex(PDF_BYTES),
+        promoted_digest: sha256Hex(PDF_BYTES),
+        promoted_object_ref: 'promoted/x',
+        scan_result: 'CLEAN',
       },
     });
     store.put(PROMOTED_BUCKET, 'promoted/x', PDF_BYTES);
     return row.id as string;
   }
 
-  it('a USABLE upload cannot be listed, read, issued or verified as an issued document (SC-006)', async () => {
+  it('BP-BLUEPRINT-0405-001 FR-011 a USABLE upload cannot be listed, read, issued or verified as an issued document (SC-006)', async () => {
     const uploadId = await usableUploadLookingLikeAReport();
     const reader = new IssuedDocumentReadService(p, store, new FakeKeyring());
     const issuer = new IssuedDocumentIssueService(p, store, new FakeKeyring());
     expect((await reader.list(scope(), {})).items).toHaveLength(0);
-    await expect(reader.get(scope(), uploadId)).rejects.toMatchObject({ code: 'RESOURCE.NOT_FOUND' });
-    await expect(reader.readArtifact(scope(), uploadId)).rejects.toMatchObject({ code: 'RESOURCE.NOT_FOUND' });
-    await expect(issuer.issue(scope(), uploadId)).rejects.toMatchObject({ code: 'RESOURCE.NOT_FOUND' });
+    await expect(reader.get(scope(), uploadId)).rejects.toMatchObject({
+      code: 'RESOURCE.NOT_FOUND',
+    });
+    await expect(reader.readArtifact(scope(), uploadId)).rejects.toMatchObject({
+      code: 'RESOURCE.NOT_FOUND',
+    });
+    await expect(issuer.issue(scope(), uploadId)).rejects.toMatchObject({
+      code: 'RESOURCE.NOT_FOUND',
+    });
   });
 
-  it('issuance requires an issuer key that binds the exact bytes; none is configured by default', async () => {
+  it('BP-BLUEPRINT-0405-001 FR-011 issuance requires an issuer key that binds the exact bytes; none is configured by default', async () => {
     const id = await verifiedDocument();
     await expect(
-      new IssuedDocumentIssueService(p, store, new UnconfiguredIssuerKeyring()).issue(scope(), id),
+      new IssuedDocumentIssueService(
+        p,
+        store,
+        new UnconfiguredIssuerKeyring(),
+      ).issue(scope(), id),
     ).rejects.toMatchObject({ code: 'DOCUMENT.ISSUER.REQUIRED' });
     expect(prisma.issued_documents.rows[0].state).toBe('VERIFIED');
 
     const keyring = new FakeKeyring();
-    const view = await new IssuedDocumentIssueService(p, store, keyring).issue(scope(), id);
+    const view = await new IssuedDocumentIssueService(p, store, keyring).issue(
+      scope(),
+      id,
+    );
     expect(view.state).toBe('ISSUED');
-    expect(prisma.issued_documents.rows[0]).toMatchObject({ issuer_key_id: 'test-key-1' });
-    const read = await new IssuedDocumentReadService(p, store, keyring).readArtifact(scope(), id);
+    expect(prisma.issued_documents.rows[0]).toMatchObject({
+      issuer_key_id: 'test-key-1',
+    });
+    const read = await new IssuedDocumentReadService(
+      p,
+      store,
+      keyring,
+    ).readArtifact(scope(), id);
     expect(read.verified).toBe(true);
   });
 
-  it('a signature from another key, or changed artifact bytes, never verifies', async () => {
+  it('BP-BLUEPRINT-0405-001 FR-011 a signature from another key, or changed artifact bytes, never verifies', async () => {
     const id = await verifiedDocument();
-    await new IssuedDocumentIssueService(p, store, new FakeKeyring()).issue(scope(), id);
-    const otherKey = new IssuedDocumentReadService(p, store, new FakeKeyring('different-test-key'));
-    await expect(otherKey.readArtifact(scope(), id)).rejects.toMatchObject({ code: 'DOCUMENT.ISSUER.REQUIRED' });
-    store.put(ISSUED_BUCKET, prisma.issued_documents.rows[0].artifact_ref as string, PDF_BYTES);
+    await new IssuedDocumentIssueService(p, store, new FakeKeyring()).issue(
+      scope(),
+      id,
+    );
+    const otherKey = new IssuedDocumentReadService(
+      p,
+      store,
+      new FakeKeyring('different-test-key'),
+    );
+    await expect(otherKey.readArtifact(scope(), id)).rejects.toMatchObject({
+      code: 'DOCUMENT.ISSUER.REQUIRED',
+    });
+    store.put(
+      ISSUED_BUCKET,
+      prisma.issued_documents.rows[0].artifact_ref as string,
+      PDF_BYTES,
+    );
     const sameKey = new IssuedDocumentReadService(p, store, new FakeKeyring());
-    await expect(sameKey.readArtifact(scope(), id)).rejects.toMatchObject({ code: 'DOCUMENT.ISSUER.REQUIRED' });
+    await expect(sameKey.readArtifact(scope(), id)).rejects.toMatchObject({
+      code: 'DOCUMENT.ISSUER.REQUIRED',
+    });
   });
 
-  it('issue is a separate capability from upload and scan', async () => {
+  it('BP-BLUEPRINT-0405-001 FR-011 issue is a separate capability from upload and scan', async () => {
     const id = await verifiedDocument();
     jest.restoreAllMocks();
-    grantCapabilities(['file.reserve', 'file.confirm', 'file.promote', 'file.scan', 'file.attach', 'file.read']);
+    grantCapabilities([
+      'file.reserve',
+      'file.confirm',
+      'file.promote',
+      'file.scan',
+      'file.attach',
+      'file.read',
+    ]);
     await expect(
-      new IssuedDocumentIssueService(p, store, new FakeKeyring()).issue(scope(), id),
+      new IssuedDocumentIssueService(p, store, new FakeKeyring()).issue(
+        scope(),
+        id,
+      ),
     ).rejects.toMatchObject({ code: 'OPERATION.NOT_PERMITTED' });
   });
 
-  it('issuance code never reads file_records (static check)', () => {
+  it('BP-BLUEPRINT-0405-001 FR-011 issuance code never reads file_records (static check)', () => {
     for (const file of [
       'issued-document-request.service.ts',
       'issued-document-generation.service.ts',
@@ -108,7 +171,9 @@ describe('FR-011 no upload, quarantine or scan status establishes issuance or is
       'issued-document-read.service.ts',
       'issued-document-record.helper.ts',
     ]) {
-      expect(readFileSync(join(__dirname, file), 'utf8')).not.toMatch(/file_records|lifecycle_state|scan_result/);
+      expect(readFileSync(join(__dirname, file), 'utf8')).not.toMatch(
+        /file_records|lifecycle_state|scan_result/,
+      );
     }
   });
 });

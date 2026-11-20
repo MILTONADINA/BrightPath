@@ -33,17 +33,22 @@ describe('payroll calculation non-effects (FR-012)', () => {
     expect(calc.run.status).toBe('CALCULATED');
     expect(calc.run.calculationDigest).not.toBeNull();
 
-    await expect(f.payslips.payslip(f.req(EMP1_USER), run.runId, 'emp-1'),
+    await expect(
+      f.payslips.payslip(f.req(EMP1_USER), run.runId, 'emp-1'),
     ).rejects.toThrow(NotFoundException);
-    await expect(f.exports.generateBankFile(f.actor(APPROVER), run.runId),
+    await expect(
+      f.exports.generateBankFile(f.actor(APPROVER), run.runId),
     ).rejects.toThrow(ConflictException);
-    await expect(f.controller.createInstructions(
+    await expect(
+      f.controller.createInstructions(
         f.req(APPROVER),
         run.runId,
         INITIATE_BODY,
       ),
     ).rejects.toThrow(ConflictException);
-    expect(await f.controller.paymentSummary(f.req(APPROVER), run.runId)).toEqual({
+    expect(
+      await f.controller.paymentSummary(f.req(APPROVER), run.runId),
+    ).toEqual({
       currencies: [],
       // FR-022: unresolved value is reported per currency; none here.
       unresolved: [],
@@ -53,5 +58,23 @@ describe('payroll calculation non-effects (FR-012)', () => {
     // Approval is still a separate step that the calculation did not take.
     const approved = await f.controller.approve(f.req(APPROVER), run.runId);
     expect(approved.approval.status).toBe('APPROVED');
+  });
+
+  it('BP-PAYROLL-EXACT-LINE-001 calculation alone approves, issues, instructs and settles nothing in the durable store', async () => {
+    const run = await f.controller.createRun(f.req(PREPARER), createRunDto());
+    await f.controller.calculate(f.req(PREPARER), run.runId);
+
+    expect(await f.runsRead.get(f.req(APPROVER), run.runId)).toMatchObject({
+      status: 'CALCULATED',
+      approvalCurrent: false,
+      instructionCount: 0,
+    });
+    expect(f.db.__tables.payroll_approvals).toEqual([]);
+    expect(f.db.__tables.payroll_approval_invalidations).toEqual([]);
+    expect(f.db.__tables.payroll_payslips).toEqual([]);
+    expect(f.db.__tables.payroll_exports).toEqual([]);
+    expect(f.db.__tables.payroll_instructions).toEqual([]);
+    expect(f.db.__tables.payroll_settlements).toEqual([]);
+    expect(f.db.__tables.payroll_returns).toEqual([]);
   });
 });

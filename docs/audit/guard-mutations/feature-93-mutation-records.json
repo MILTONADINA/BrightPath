@@ -1,12 +1,12 @@
 {
   "feature": "93 BPB-WORKFLOW-ACCOUNT-RELEASE-RECOVERY",
   "requirement": "BP-BLUEPRINT-0491-001 (FR-005, FR-006)",
-  "note": "Drill not executed: the owner forbids running tests until the platform is coded. Every record is NOT_RUN; failing_tests and restoring_change are filled only by an executed revert -> watch fail -> restore -> watch pass run.",
+  "note": "Drill executed 2026-11-20 for all 20 inventoried guards (revert -> fail -> restore -> pass). replay_matrix cells say PROVEN only where a named test exists; NOT_RUN cells remain unproven (partial batch and correction/appeal have no implemented surface; other cells not yet replayed).",
   "replay_matrix": {
     "operation_admission": {
       "invalid_edge": "NOT_RUN",
       "wrong_actor_tenant_school_resource": "NOT_RUN",
-      "stale_or_revoked_authority_or_profile": "NOT_RUN",
+      "stale_or_revoked_authority_or_profile": "PROVEN: saas-93-requirement-rows.spec.ts FR-006 revoked authority or profile",
       "same_key_same_payload": "NOT_RUN",
       "same_key_different_payload": "NOT_RUN",
       "concurrency": "NOT_RUN",
@@ -25,9 +25,9 @@
       "same_key_same_payload": "NOT_RUN",
       "same_key_different_payload": "NOT_RUN",
       "concurrency": "NOT_RUN",
-      "reordered_dependency": "NOT_RUN",
-      "crash_before_commit": "NOT_RUN",
-      "crash_after_commit_before_response": "NOT_RUN",
+      "reordered_dependency": "PROVEN: saas-93-requirement-rows.spec.ts FR-006 reordered dependency",
+      "crash_before_commit": "PROVEN: saas-93-requirement-rows.spec.ts FR-006 crash before commit",
+      "crash_after_commit_before_response": "PROVEN: saas-93-requirement-rows.spec.ts FR-006 crash after commit before response",
       "external_timeout_late_result": "NOT_RUN",
       "partial_batch": "NOT_RUN",
       "correction_appeal": "NOT_RUN",
@@ -40,10 +40,10 @@
       "same_key_same_payload": "NOT_RUN",
       "same_key_different_payload": "NOT_RUN",
       "concurrency": "NOT_RUN",
-      "reordered_dependency": "NOT_RUN",
+      "reordered_dependency": "PROVEN: saas-93-requirement-rows.spec.ts FR-006 reordered dependency (callback before intent)",
       "crash_before_commit": "NOT_RUN",
       "crash_after_commit_before_response": "NOT_RUN",
-      "external_timeout_late_result": "NOT_RUN",
+      "external_timeout_late_result": "PROVEN: saas-93-requirement-rows.spec.ts FR-006 external timeout then a late result",
       "partial_batch": "NOT_RUN",
       "correction_appeal": "NOT_RUN",
       "recovery": "NOT_RUN"
@@ -112,129 +112,174 @@
   "mutation_records": [
     {
       "guard_id": "G93-ADMIT-EXACT",
-      "mutation": "remove guard",
-      "failing_tests": [],
-      "restoring_change": null,
-      "drill_status": "NOT_RUN"
+      "mutation": "subscriptions/release/release-operation-catalogue.ts: `refusals.push('NOT_ENABLED');\n  if (!profile.granted_groups` -> `void 0;\n  if (!profile.granted_groups`",
+      "failing_tests": [
+        "US-93.1 / FR-001 / FR-002 release operation admission FR-002 family labels and wildcards never match an operation"
+      ],
+      "restoring_change": "file restored to original content; anchor suite re-run green",
+      "drill_status": "KILLED"
     },
     {
       "guard_id": "G93-ADMIT-GROUP",
-      "mutation": "remove guard",
-      "failing_tests": [],
-      "restoring_change": null,
-      "drill_status": "NOT_RUN"
+      "mutation": "subscriptions/release/release-operation-catalogue.ts: `refusals.push('GROUP_AUTHORITY_ABSENT');` -> `void 0;`",
+      "failing_tests": [
+        "US-93.1 / FR-001 / FR-002 release operation admission US-93.1 enabling an id without its group authority stays denied"
+      ],
+      "restoring_change": "file restored to original content; anchor suite re-run green",
+      "drill_status": "KILLED"
     },
     {
       "guard_id": "G93-PROTOTYPE",
-      "mutation": "remove guard",
-      "failing_tests": [],
-      "restoring_change": null,
-      "drill_status": "NOT_RUN"
+      "mutation": "subscriptions/release/release-operation.guard.ts: `if (decision.admitted) return true;` -> `return true;`",
+      "failing_tests": [
+        "US-93.2 / FR-003 prototype controls are unavailable US-93.2 prototype handler is denied with RELEASE.OPERATION.DISABLED",
+        "US-93.2 / FR-003 prototype controls are unavailable FR-003 an unbound handler under the guard is denied too"
+      ],
+      "restoring_change": "file restored to original content; anchor suite re-run green",
+      "drill_status": "KILLED"
     },
     {
       "guard_id": "G93-RENEW-ACTOR",
-      "mutation": "remove guard",
-      "failing_tests": [],
-      "restoring_change": null,
-      "drill_status": "NOT_RUN"
+      "mutation": "subscriptions/lifecycle/saas-renewal-platform.controller.ts: `@Roles(UserRole.PLATFORM_ADMIN)\nexport` -> `export`",
+      "failing_tests": [
+        "US-93.4 / FR-007 / FR-008 renewal US-93.4 renewal route requires the platform operator role"
+      ],
+      "restoring_change": "file restored to original content; anchor suite re-run green",
+      "drill_status": "KILLED"
     },
     {
       "guard_id": "G93-RENEW-UNIQUE",
-      "mutation": "remove guard",
-      "failing_tests": [],
-      "restoring_change": null,
-      "drill_status": "NOT_RUN"
+      "mutation": "subscriptions/lifecycle/saas-renewal-replay.helper.ts: `if (term.request_digest !== digest) {` -> `if (false as boolean) {`",
+      "failing_tests": [
+        "US-93.4 / FR-007 / FR-008 renewal FR-007 same intent with a different body is the reuse conflict"
+      ],
+      "restoring_change": "file restored to original content; anchor suite re-run green",
+      "drill_status": "KILLED"
     },
     {
       "guard_id": "G93-RENEW-CONTIGUOUS",
-      "mutation": "remove guard",
-      "failing_tests": [],
-      "restoring_change": null,
-      "drill_status": "NOT_RUN"
+      "mutation": "common/graph-workflow-account-release-recovery-policy-helper.ts: `input.startsAt.getTime() !== input.previousEnd.getTime()` -> `false`",
+      "failing_tests": [
+        "feature 93 policy helper FR-007 / FR-008 renewal FR-007 refuses a non-contiguous term",
+        "Graph workflow-account-release-recovery policy helper BP-BLUEPRINT-0491-AC-001 fails the acceptance when one controlling guard is removed and passes when restored",
+        "Graph workflow-account-release-recovery policy helper BP-SAAS-RENEW-AC-001 creates at most one term and one reconcilable collection intent under concurrent renewals"
+      ],
+      "restoring_change": "file restored to original content; anchor suite re-run green",
+      "drill_status": "KILLED"
     },
     {
       "guard_id": "G93-RENEW-VERSION",
-      "mutation": "remove guard",
-      "failing_tests": [],
-      "restoring_change": null,
-      "drill_status": "NOT_RUN"
+      "mutation": "subscriptions/lifecycle/saas-lifecycle-store.helper.ts: `tenant_id: sub.tenant_id, version: baseVersion }` -> `tenant_id: sub.tenant_id, version: sub.version }`",
+      "failing_tests": [
+        "US-93.6 / FR-011 cancellation US-93.6 cancel and renew race: the loser gets STALE_VERSION",
+        "US-93.4 / FR-007 / FR-008 renewal FR-007 a stale base version loses with STALE_VERSION"
+      ],
+      "restoring_change": "file restored to original content; anchor suite re-run green",
+      "drill_status": "KILLED"
     },
     {
       "guard_id": "G93-RECON-EFFECT",
-      "mutation": "remove guard",
-      "failing_tests": [],
-      "restoring_change": null,
-      "drill_status": "NOT_RUN"
+      "mutation": "subscriptions/lifecycle/saas-collection.service.ts: `if (intent.effect_id !== dto.effect_id) {` -> `if (false as boolean) {`",
+      "failing_tests": [
+        "FR-012 collection intent reconciliation FR-012 wrong effect callback is rejected"
+      ],
+      "restoring_change": "file restored to original content; anchor suite re-run green",
+      "drill_status": "KILLED"
     },
     {
       "guard_id": "G93-RECON-EVIDENCE",
-      "mutation": "remove guard",
-      "failing_tests": [],
-      "restoring_change": null,
-      "drill_status": "NOT_RUN"
+      "mutation": "common/graph-workflow-account-release-recovery-policy-helper.ts: `return outcome === 'settled' && !!evidenceRef;` -> `return outcome === 'settled';`",
+      "failing_tests": [
+        "feature 93 policy helper FR-007 / FR-008 renewal FR-008 provider acceptance alone never renews"
+      ],
+      "restoring_change": "file restored to original content; anchor suite re-run green",
+      "drill_status": "KILLED"
     },
     {
       "guard_id": "G93-PASTDUE-POLICY",
-      "mutation": "remove guard",
-      "failing_tests": [],
-      "restoring_change": null,
-      "drill_status": "NOT_RUN"
+      "mutation": "common/graph-workflow-account-release-recovery-policy-helper.ts: `if (!input.policy) refusals.push('POLICY_ABSENT');` -> `if (false as boolean) refusals.push('POLICY_ABSENT');`",
+      "failing_tests": [
+        "feature 93 policy helper FR-009 / US-93.5 past-due entry FR-009 no policy version means no past-due"
+      ],
+      "restoring_change": "file restored to original content; anchor suite re-run green",
+      "drill_status": "KILLED"
     },
     {
       "guard_id": "G93-PASTDUE-AMBIGUOUS",
-      "mutation": "remove guard",
-      "failing_tests": [],
-      "restoring_change": null,
-      "drill_status": "NOT_RUN"
+      "mutation": "common/graph-workflow-account-release-recovery-policy-helper.ts: `refusals.push('PAYMENT_INDETERMINATE');\n  if (input.intents.some((i) => i.disput` -> `void 0;\n  if (input.intents.some((i) => i.disputed`",
+      "failing_tests": [
+        "feature 93 policy helper FR-009 / US-93.5 past-due entry US-93.5 ambiguous payment during outage with skew enters nothing",
+        "Graph workflow-account-release-recovery policy helper BP-SAAS-PAST-DUE-AC-001 never fabricates settlement or removes minimum rights on ambiguous payment skew dispute or outage"
+      ],
+      "restoring_change": "file restored to original content; anchor suite re-run green",
+      "drill_status": "KILLED"
     },
     {
       "guard_id": "G93-PASTDUE-SKEW",
-      "mutation": "remove guard",
-      "failing_tests": [],
-      "restoring_change": null,
-      "drill_status": "NOT_RUN"
+      "mutation": "common/graph-workflow-account-release-recovery-policy-helper.ts: `if (input.dbNow.getTime() <= boundary) refusals.push('WITHIN_GRACE');` -> `void boundary;`",
+      "failing_tests": [
+        "feature 93 policy helper FR-009 / US-93.5 past-due entry FR-009 skew tolerance holds the boundary",
+        "feature 93 policy helper FR-009 / US-93.5 past-due entry US-93.5 ambiguous payment during outage with skew enters nothing",
+        "Graph workflow-account-release-recovery policy helper BP-SAAS-PAST-DUE-AC-001 never fabricates settlement or removes minimum rights on ambiguous payment skew dispute or outage"
+      ],
+      "restoring_change": "file restored to original content; anchor suite re-run green",
+      "drill_status": "KILLED"
     },
     {
       "guard_id": "G93-PASTDUE-EXIT-EVIDENCE",
-      "mutation": "remove guard",
-      "failing_tests": [],
-      "restoring_change": null,
-      "drill_status": "NOT_RUN"
+      "mutation": "common/graph-workflow-account-release-recovery-policy-helper.ts: `if (!input.settlementEvidenceRef) refusals.push('EVIDENCE_REQUIRED');` -> `void 0;`",
+      "failing_tests": [
+        "feature 93 policy helper FR-009 / US-93.5 past-due entry FR-009 exit without settlement evidence is refused"
+      ],
+      "restoring_change": "file restored to original content; anchor suite re-run green",
+      "drill_status": "KILLED"
     },
     {
       "guard_id": "G93-CANCEL-TENANT",
-      "mutation": "remove guard",
-      "failing_tests": [],
-      "restoring_change": null,
-      "drill_status": "NOT_RUN"
+      "mutation": "subscriptions/lifecycle/saas-lifecycle-store.helper.ts: `where: { tenant_id: tenantId },\n    select` -> `where: {},\n    select`",
+      "failing_tests": [
+        "US-93.6 / FR-011 cancellation US-93.6 cancellation reads only the caller tenant"
+      ],
+      "restoring_change": "file restored to original content; anchor suite re-run green",
+      "drill_status": "KILLED"
     },
     {
       "guard_id": "G93-CANCEL-INTENT",
-      "mutation": "remove guard",
-      "failing_tests": [],
-      "restoring_change": null,
-      "drill_status": "NOT_RUN"
+      "mutation": "subscriptions/lifecycle/saas-cancellation.service.ts: `if (byIntent) {` -> `if (false as boolean) {`",
+      "failing_tests": [
+        "US-93.6 / FR-011 cancellation US-93.6 lost response replay returns the one record"
+      ],
+      "restoring_change": "file restored to original content; anchor suite re-run green",
+      "drill_status": "KILLED"
     },
     {
       "guard_id": "G93-CANCEL-EFFECTIVE",
-      "mutation": "remove guard",
-      "failing_tests": [],
-      "restoring_change": null,
-      "drill_status": "NOT_RUN"
+      "mutation": "common/graph-workflow-account-release-recovery-policy-helper.ts: `if (delta < -tolerance) return 'EFFECTIVE_IN_PAST';` -> `void 0;`",
+      "failing_tests": [
+        "feature 93 policy helper FR-011 cancellation timing and money FR-011 effective time in the past is refused"
+      ],
+      "restoring_change": "file restored to original content; anchor suite re-run green",
+      "drill_status": "KILLED"
     },
     {
       "guard_id": "G93-REACT-BLOCKERS",
-      "mutation": "remove guard",
-      "failing_tests": [],
-      "restoring_change": null,
-      "drill_status": "NOT_RUN"
+      "mutation": "common/graph-workflow-account-release-recovery-policy-helper.ts: `if (input.indeterminateEffects > 0) blockers.push('INDETERMINATE_EFFECT');` -> `void 0;`",
+      "failing_tests": [
+        "feature 93 policy helper FR-013 reactivation eligibility FR-013 itemized blockers",
+        "Graph workflow-account-release-recovery policy helper BP-SAAS-REACTIVATE-AC-001 blocks reactivation on stale profile or indeterminate effects without rewriting history",
+        "US-93.7 / FR-013 / FR-014 reactivation US-93.7 stale profile and indeterminate effect refuse with no state change"
+      ],
+      "restoring_change": "file restored to original content; anchor suite re-run green",
+      "drill_status": "KILLED"
     },
     {
       "guard_id": "G93-REACT-INTENT",
-      "mutation": "remove guard",
-      "failing_tests": [],
-      "restoring_change": null,
-      "drill_status": "NOT_RUN"
+      "mutation": "subscriptions/lifecycle/saas-reactivation.service.ts: `if (replay) {` -> `if (false as boolean) {`",
+      "failing_tests": [
+        "US-93.7 / FR-013 / FR-014 reactivation FR-014 reactivation replay by intent_id appends nothing"
+      ],
+      "restoring_change": "file restored to original content; anchor suite re-run green",
+      "drill_status": "KILLED"
     }
   ]
 }

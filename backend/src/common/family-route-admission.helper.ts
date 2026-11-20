@@ -24,7 +24,10 @@
  *
  * Pure: no I/O, no clock, no environment, no request-chosen profile.
  */
-import { enabledProfileRowsOf, type ActiveReleaseProfile } from './active-release-profile';
+import {
+  enabledProfileRowsOf,
+  type ActiveReleaseProfile,
+} from './active-release-profile';
 import { DomainException } from './errors/domain.exception';
 import { ErrorCode } from './errors/error-codes';
 import { FULL_PLATFORM_REGISTER_FAMILIES } from './full-platform-coverage-register.fixture';
@@ -32,11 +35,12 @@ import type { CoverageFamilyRow } from './graph-full-platform-coverage-policy-he
 import { LEVEL_NOT_ADMITTED_MESSAGE } from '../institution/institution-level-admission.helper';
 
 /** Exact first path segment (after /api/v<n>) -> register family id. */
-export const FAMILY_ROUTE_SEGMENTS: Readonly<Record<string, string>> = Object.freeze({
-  university: 'BP-TERTIARY',
-  tvet: 'BP-TERTIARY',
-  tertiary: 'BP-TERTIARY',
-});
+export const FAMILY_ROUTE_SEGMENTS: Readonly<Record<string, string>> =
+  Object.freeze({
+    university: 'BP-TERTIARY',
+    tvet: 'BP-TERTIARY',
+    tertiary: 'BP-TERTIARY',
+  });
 
 /** The only states that may carry a reachable success path (FR-001, FR-003). */
 export const ADMISSIBLE_FAMILY_STATES: ReadonlySet<string> = new Set([
@@ -99,6 +103,9 @@ export function assertFamilyRouteAdmitted(
   families: readonly CoverageFamilyRow[] = FULL_PLATFORM_REGISTER_FAMILIES,
 ): void {
   if (!isFamilyAdmitted(familyId, profile, families)) {
-    throw new DomainException(ErrorCode.RELEASE_OPERATION_DISABLED, LEVEL_NOT_ADMITTED_MESSAGE);
+    throw new DomainException(
+      ErrorCode.RELEASE_OPERATION_DISABLED,
+      LEVEL_NOT_ADMITTED_MESSAGE,
+    );
   }
 }

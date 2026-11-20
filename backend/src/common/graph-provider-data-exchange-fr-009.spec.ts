@@ -53,7 +53,7 @@ const seeded = (): DiagnosticsEventIn => ({
   tags: { tenant_id: 't1', correlation_id: 'corr-12345678' },
 });
 
-describe('FR-009 sensitive content is denied by default and masked at source', () => {
+describe('BP-CRASH-DIAGNOSTICS-001 FR-009 sensitive content is denied by default and masked at source', () => {
   it('emits none of the seeded canaries', () => {
     const wire = JSON.stringify(maskDiagnosticsEvent(seeded()));
     for (const c of CANARIES) expect(wire).not.toContain(c);

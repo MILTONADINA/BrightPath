@@ -64,7 +64,11 @@ const ROUTES: Route[] = [
   },
 ];
 
-function decisionRow(route: Route, operation: string, over: Record<string, unknown> = {}) {
+function decisionRow(
+  route: Route,
+  operation: string,
+  over: Record<string, unknown> = {},
+) {
   return {
     id: `dec-${operation.toLowerCase()}`,
     tenant_id: T,
@@ -86,14 +90,17 @@ function decisionRow(route: Route, operation: string, over: Record<string, unkno
 function harness(route: Route, decisions: Record<string, unknown>[]) {
   const prisma = {
     invoices: {
-      findFirst: jest
-        .fn()
-        .mockResolvedValue({ organization_id: SCHOOL, currency: route.currency }),
+      findFirst: jest.fn().mockResolvedValue({
+        organization_id: SCHOOL,
+        currency: route.currency,
+      }),
     },
     payment_gateway_settings: {
       findFirst: jest.fn().mockResolvedValue({ test_mode: true }),
     },
-    tenants: { findUnique: jest.fn().mockResolvedValue({ country_code: 'KE' }) },
+    tenants: {
+      findUnique: jest.fn().mockResolvedValue({ country_code: 'KE' }),
+    },
     provider_operation_decisions: {
       findMany: jest.fn(({ where }) =>
         Promise.resolve(
@@ -112,7 +119,11 @@ function harness(route: Route, decisions: Record<string, unknown>[]) {
   const config =
     route.provider === 'mpesa'
       ? { business_shortcode: route.account, is_sandbox: true }
-      : { account_ref: route.account, currency: route.currency, country: route.country };
+      : {
+          account_ref: route.account,
+          currency: route.currency,
+          country: route.country,
+        };
   const gateways = { getForTenant: jest.fn().mockResolvedValue(config) };
   const guard = new LegacyPromptAdmissionGuard(
     new Reflector(),
@@ -133,12 +144,17 @@ function harness(route: Route, decisions: Record<string, unknown>[]) {
   return { guard, prisma, gateways, request, context };
 }
 
-describe('FR-005 legacy prompt routes are their own admitted PROMPT operation', () => {
+describe('FR-005 (BP-BLUEPRINT-0450-PROMPT-001) legacy prompt routes are their own admitted PROMPT operation', () => {
   describe.each(ROUTES)('$name', (route) => {
     it('is wired to the PROMPT admission guard for its own provider', () => {
-      const guards = Reflect.getMetadata(GUARDS_METADATA, route.handler) as unknown[];
+      const guards = Reflect.getMetadata(
+        GUARDS_METADATA,
+        route.handler,
+      ) as unknown[];
       expect(guards).toContain(LegacyPromptAdmissionGuard);
-      expect(Reflect.getMetadata(LEGACY_PROMPT_ADMISSION_KEY, route.handler)).toEqual({
+      expect(
+        Reflect.getMetadata(LEGACY_PROMPT_ADMISSION_KEY, route.handler),
+      ).toEqual({
         provider: route.provider,
         source: 'invoice',
       });
@@ -171,7 +187,9 @@ describe('FR-005 legacy prompt routes are their own admitted PROMPT operation', 
         decisionRow(route, 'COLLECTION'),
         decisionRow(route, 'REFUND'),
       ]);
-      await expect(h.guard.canActivate(h.context)).rejects.toMatchObject({ status: 403 });
+      await expect(h.guard.canActivate(h.context)).rejects.toMatchObject({
+        status: 403,
+      });
     });
 
     it('no decision at all denies (deny by default)', async () => {
@@ -191,7 +209,9 @@ describe('FR-005 legacy prompt routes are their own admitted PROMPT operation', 
       expect(h.request.promptAdmissionDecisionId).toBe('dec-prompt');
       expect(h.prisma.audit_logs.create).not.toHaveBeenCalled();
       // Decisions are read with explicit tenant AND school predicates.
-      expect(h.prisma.provider_operation_decisions.findMany).toHaveBeenCalledWith(
+      expect(
+        h.prisma.provider_operation_decisions.findMany,
+      ).toHaveBeenCalledWith(
         expect.objectContaining({
           where: {
             tenant_id: T,
@@ -205,14 +225,19 @@ describe('FR-005 legacy prompt routes are their own admitted PROMPT operation', 
   });
 
   it('subscription M-Pesa initiate is gated and stays denied (no leaf school to admit)', async () => {
-    const handler = SubscriptionPaymentInitiationController.prototype.mpesaInitiate;
+    const handler =
+      SubscriptionPaymentInitiationController.prototype.mpesaInitiate;
     expect(Reflect.getMetadata(GUARDS_METADATA, handler)).toContain(
       LegacyPromptAdmissionGuard,
     );
     const route = { ...ROUTES[0], handler } as Route;
     const h = harness(route, [decisionRow(route, 'PROMPT')]);
-    await expect(h.guard.canActivate(h.context)).rejects.toMatchObject({ status: 403 });
-    expect(h.prisma.provider_operation_decisions.findMany).not.toHaveBeenCalled();
+    await expect(h.guard.canActivate(h.context)).rejects.toMatchObject({
+      status: 403,
+    });
+    expect(
+      h.prisma.provider_operation_decisions.findMany,
+    ).not.toHaveBeenCalled();
     expect(h.prisma.audit_logs.create).toHaveBeenCalledWith({
       data: expect.objectContaining({
         action: 'operation.admission.denied',
@@ -229,8 +254,11 @@ describe('FR-005 legacy prompt routes are their own admitted PROMPT operation', 
       SubscriptionPaymentInitiationController.prototype.stripeIntent,
     ];
     for (const handler of collection) {
-      expect(Reflect.getMetadata(LEGACY_PROMPT_ADMISSION_KEY, handler)).toBeUndefined();
-      const guards = (Reflect.getMetadata(GUARDS_METADATA, handler) ?? []) as unknown[];
+      expect(
+        Reflect.getMetadata(LEGACY_PROMPT_ADMISSION_KEY, handler),
+      ).toBeUndefined();
+      const guards = (Reflect.getMetadata(GUARDS_METADATA, handler) ??
+        []) as unknown[];
       expect(guards).not.toContain(LegacyPromptAdmissionGuard);
     }
   });

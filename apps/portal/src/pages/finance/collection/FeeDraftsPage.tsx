@@ -9,6 +9,7 @@ import { useState } from 'react';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import List from '@mui/material/List';
+import ListItem from '@mui/material/ListItem';
 import ListItemButton from '@mui/material/ListItemButton';
 import ListItemText from '@mui/material/ListItemText';
 import Paper from '@mui/material/Paper';
@@ -102,8 +103,8 @@ export default function FeeDraftsPage() {
             {rows.length > 0 && (
               <List dense>
                 {rows.map((d) => (
+                  <ListItem key={d.id} disablePadding>
                   <ListItemButton
-                    key={d.id}
                     selected={d.id === selectedId}
                     aria-current={d.id === selectedId ? 'true' : undefined}
                     onClick={() => {
@@ -118,6 +119,7 @@ export default function FeeDraftsPage() {
                       secondary={`Draft version ${d.version}${d.ambiguities.length ? ' · needs details' : ''}`}
                     />
                   </ListItemButton>
+                  </ListItem>
                 ))}
               </List>
             )}

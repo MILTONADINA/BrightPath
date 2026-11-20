@@ -14,14 +14,14 @@ import { businessEffect, FakeReplayDb } from './api-replay.spec-helper';
 const DAY = 86_400_000;
 
 describe('FR-008 replay window is a named configuration value with a retention floor', () => {
-  it('defaults the window to the O-56-1 floor and refuses an unconfigured retention', () => {
+  it('BP-BLUEPRINT-0391-001 FR-008 defaults the window to the O-56-1 floor and refuses an unconfigured retention', () => {
     expect(loadApiReplayConfig({})).toEqual({
       maxReplayWindowMs: API_REPLAY_WINDOW_FLOOR_MS,
       refusal: 'RETENTION_NOT_CONFIGURED',
     });
   });
 
-  it('refuses a window below the floor and a malformed window', () => {
+  it('BP-BLUEPRINT-0391-001 FR-008 refuses a window below the floor and a malformed window', () => {
     expect(
       loadApiReplayConfig({ [API_REPLAY_WINDOW_ENV]: String(DAY - 1) }).refusal,
     ).toBe('WINDOW_BELOW_FLOOR');
@@ -30,7 +30,7 @@ describe('FR-008 replay window is a named configuration value with a retention f
     );
   });
 
-  it('refuses a retention that is not strictly longer than the window', () => {
+  it('BP-BLUEPRINT-0391-001 FR-008 refuses a retention that is not strictly longer than the window', () => {
     const env = {
       [API_REPLAY_WINDOW_ENV]: String(2 * DAY),
       [API_REPLAY_RETENTION_ENV]: String(2 * DAY),
@@ -40,7 +40,7 @@ describe('FR-008 replay window is a named configuration value with a retention f
     );
   });
 
-  it('admits a retention beyond the window and derives retain_until from it', () => {
+  it('BP-BLUEPRINT-0391-001 FR-008 admits a retention beyond the window and derives retain_until from it', () => {
     const cfg = loadApiReplayConfig({
       [API_REPLAY_WINDOW_ENV]: String(DAY),
       [API_REPLAY_RETENTION_ENV]: String(3 * DAY),
@@ -49,7 +49,7 @@ describe('FR-008 replay window is a named configuration value with a retention f
     expect(retainUntilFor(cfg, new Date(0))?.getTime()).toBe(3 * DAY);
   });
 
-  it('the intent primitive refuses to reserve without an admitted retention (no invented duration)', async () => {
+  it('BP-BLUEPRINT-0391-001 FR-008 the intent primitive refuses to reserve without an admitted retention (no invented duration)', async () => {
     const policy = resolveApiReplayPolicy({
       catalogueOperationId: 'TEST.CREATE',
       semantic: 'CREATE',

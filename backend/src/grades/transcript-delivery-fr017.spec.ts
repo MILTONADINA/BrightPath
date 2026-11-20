@@ -3,6 +3,9 @@ import { Prisma } from '@prisma/client';
 import { TranscriptDeliveryController } from './transcript-delivery.controller';
 import { TranscriptDeliveryService } from './transcript-delivery.service';
 import { RecordTranscriptDeliveryDto } from './dto/transcript-delivery.dto';
+import { plainToInstance } from 'class-transformer';
+import { validate } from 'class-validator';
+import { buildTranscriptDeliveryRecord } from './transcript-delivery-record.helper';
 
 /**
  * FR-017 / US-90.9 (BP-BLUEPRINT-0587-001). Delivery is recorded through the real
@@ -202,5 +205,85 @@ describe('FR-017 transcript delivery is delivery-only and atomic', () => {
     const req = { user: { tenant_id: TENANT, sub: USER } };
     await controller.recordDelivery(REQUEST, body(), req as never);
     expect(spy).toHaveBeenCalledWith(REQUEST, TENANT, USER, expect.any(Object));
+  });
+});
+
+describe('BP-BLUEPRINT-0587-001 FR-017 a grant authorizes delivery only, never an acceptance claim', () => {
+  const INPUT = {
+    request_id: REQUEST,
+    purpose_code: 'scholarship',
+    recipient_id: 'school-B',
+    delivered_at: '2026-11-10T09:00:00.000Z',
+  };
+
+  it('BP-BLUEPRINT-0587-001 FR-017 a scholarship delivery without authentic outcome evidence states delivery only and carries no accepted, recognised or relied field', () => {
+    const record = buildTranscriptDeliveryRecord(INPUT);
+    expect(record.claim).toBe('delivery_only');
+    expect(record.outcome).toEqual({ status: 'not_evidenced' });
+    expect(Object.keys(record).sort()).toEqual([
+      'claim',
+      'delivery',
+      'outcome',
+      'purpose_code',
+      'recipient_id',
+      'request_id',
+    ]);
+    expect(JSON.stringify(record)).not.toMatch(
+      /accept|recogni[sz]|reli(ed|ance)/i,
+    );
+  });
+
+  it('BP-BLUEPRINT-0587-001 FR-017 only separate authentic evidence upgrades the outcome, and the delivery claim itself stays delivery_only', () => {
+    const record = buildTranscriptDeliveryRecord({
+      ...INPUT,
+      outcome: {
+        evidence_id: 'ev-1',
+        source: 'verified_callback',
+        observed_at: '2026-11-12T00:00:00.000Z',
+      },
+    });
+    expect(record.outcome).toEqual({
+      status: 'evidenced',
+      evidence_id: 'ev-1',
+      observed_at: '2026-11-12T00:00:00.000Z',
+    });
+    expect(record.claim).toBe('delivery_only');
+    expect(() =>
+      buildTranscriptDeliveryRecord({
+        ...INPUT,
+        outcome: {
+          evidence_id: '  ',
+          source: 'verified_callback',
+          observed_at: '2026-11-12T00:00:00.000Z',
+        },
+      }),
+    ).toThrow(/evidence_id is required/);
+  });
+
+  it('BP-BLUEPRINT-0587-001 FR-017 the delivery route DTO rejects a client-supplied outcome, acceptance or claim field', async () => {
+    const forged = plainToInstance(RecordTranscriptDeliveryDto, {
+      ...body(),
+      outcome_status: 'evidenced',
+      claim: 'accepted',
+    });
+    const errors = await validate(forged, {
+      whitelist: true,
+      forbidNonWhitelisted: true,
+    });
+    expect(errors.map((e) => e.property).sort()).toEqual([
+      'claim',
+      'outcome_status',
+    ]);
+  });
+
+  it('BP-BLUEPRINT-0587-001 FR-017 a delivery with no current grant for the recipient is refused and nothing is recorded as delivered', async () => {
+    const { service, tx, audit } = setup({ grant: null });
+    await expect(
+      service.recordDelivery(REQUEST, TENANT, USER, body()),
+    ).rejects.toMatchObject({
+      response: { code: 'DISCLOSURE.NOT_AUTHORIZED' },
+    });
+    expect(tx.transcript_delivery_records.create).not.toHaveBeenCalled();
+    expect(audit.logAwait).not.toHaveBeenCalled();
   });
 });

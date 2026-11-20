@@ -75,34 +75,34 @@ import { TvetCompetencyProgrammeReferencesService } from './competency/tvet-comp
 import { TvetCompetencyProgrammesController } from './tvet-competency-programmes.controller';
 
 const TVET_CONTROLLERS = [
-    TvetController,
-    TvetAssessmentsController,
-    TvetStatsController,
-    TvetAttachmentsController,
-    TvetAttachmentTransitionsController,
-    TvetPlacementEvidenceController,
-    TvetPlacementConflictController,
-    TvetLogbookAttestController,
-    TvetPlacementSupervisionController,
-    TvetPlacementAssessmentSchemaController,
-    TvetPlacementAssessmentController,
-    TvetPlacementOutcomeController,
-    TvetPlacementResultController,
-    TvetPlacementResultAppealController,
-    TvetPlacementCaseController,
-    TvetLogbookSyncController,
-    TvetSupervisorViewController,
-    TvetLogbookEvidenceController,
-    TvetLogbookController,
-    TvetLogbookEntriesController,
-    TvetIndustryController,
-    TvetIndustryReportingController,
-    TvetUnitInstructorController,
-    TvetEquipmentController,
-    TvetCompetencyUnitsController,
-    TvetCompetencyAttemptsController,
-    TvetCompetencyAwardsController,
-    TvetCompetencyProgrammesController,
+  TvetController,
+  TvetAssessmentsController,
+  TvetStatsController,
+  TvetAttachmentsController,
+  TvetAttachmentTransitionsController,
+  TvetPlacementEvidenceController,
+  TvetPlacementConflictController,
+  TvetLogbookAttestController,
+  TvetPlacementSupervisionController,
+  TvetPlacementAssessmentSchemaController,
+  TvetPlacementAssessmentController,
+  TvetPlacementOutcomeController,
+  TvetPlacementResultController,
+  TvetPlacementResultAppealController,
+  TvetPlacementCaseController,
+  TvetLogbookSyncController,
+  TvetSupervisorViewController,
+  TvetLogbookEvidenceController,
+  TvetLogbookController,
+  TvetLogbookEntriesController,
+  TvetIndustryController,
+  TvetIndustryReportingController,
+  TvetUnitInstructorController,
+  TvetEquipmentController,
+  TvetCompetencyUnitsController,
+  TvetCompetencyAttemptsController,
+  TvetCompetencyAwardsController,
+  TvetCompetencyProgrammesController,
 ];
 
 @Module({
@@ -157,6 +157,8 @@ const TVET_CONTROLLERS = [
 export class TvetModule implements NestModule {
   /** Feature 61 FR-003 / US-61.1: BP-TERTIARY family admission, every route and method, fail-closed. */
   configure(consumer: MiddlewareConsumer): void {
-    consumer.apply(FamilyRouteAdmissionMiddleware).forRoutes(...TVET_CONTROLLERS);
+    consumer
+      .apply(FamilyRouteAdmissionMiddleware)
+      .forRoutes(...TVET_CONTROLLERS);
   }
 }

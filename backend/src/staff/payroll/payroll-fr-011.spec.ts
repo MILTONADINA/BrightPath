@@ -100,9 +100,9 @@ describe('payroll exact lines are oracle-verified and replay-stable (FR-011)', (
     // The DTO layer forbids numbers; this simulates a bypass that must still fail closed.
     Reflect.set(emp1.base, 'amount', 1000);
     const run = await f.controller.createRun(f.req(PREPARER), dto);
-    await expect(f.controller.calculate(f.req(PREPARER), run.runId)).rejects.toThrow(
-      UnprocessableEntityException,
-    );
+    await expect(
+      f.controller.calculate(f.req(PREPARER), run.runId),
+    ).rejects.toThrow(UnprocessableEntityException);
     try {
       await f.controller.calculate(f.req(PREPARER), run.runId);
     } catch (err) {
@@ -136,6 +136,65 @@ describe('payroll exact lines are oracle-verified and replay-stable (FR-011)', (
 
     const after = await f.controller.calculate(f.req(PREPARER), successorId);
     expect(after.result.contentDigest).not.toBe(before.result.contentDigest);
-    await expect(f.controller.calculate(f.req(PREPARER), run.runId)).rejects.toThrow();
+    await expect(
+      f.controller.calculate(f.req(PREPARER), run.runId),
+    ).rejects.toThrow();
+  });
+
+  it('BP-PAYROLL-EXACT-LINE-001 rounds an exact half-even tie correctly and the oracle detects binary-float rounding', async () => {
+    const base = createRunDto();
+    // A boundary fixture: 100.05 * 0.10 is an exact tie at 3 decimals (10.005).
+    const run = await f.controller.createRun(f.req(PREPARER), {
+      ...base,
+      ruleSets: [
+        {
+          ...base.ruleSets[0],
+          id: 'rs-za-boundary',
+          rules: [
+            { id: 'tax-boundary', kind: 'TAX', rate: '0.1', flatAmount: null },
+          ],
+        },
+      ],
+      members: [
+        { ...base.members[0], base: { amount: '100.05', currency: 'ZAR' } },
+      ],
+    });
+    const { result } = await f.controller.calculate(f.req(PREPARER), run.runId);
+    const rules = [{ id: 'tax-boundary', rate: '0.1', flatAmount: null }];
+
+    // Exact decimal HALF_EVEN rounds the tie down to 10.00; binary float leaves it above the tie.
+    expect(result.lines.find((l) => l.kind === 'TAX')).toMatchObject({
+      amount: '10.00',
+      ruleId: 'tax-boundary',
+    });
+    expect(result.lines.find((l) => l.kind === 'NET')).toMatchObject({
+      amount: '90.05',
+    });
+    expect(
+      verifyLinesWithOracle({
+        lines: result.lines,
+        rules,
+        minorUnits: MINOR,
+        mode: MODE,
+      }),
+    ).toEqual([]);
+
+    // A float-derived line rounds 10.005 to 10.01; the independent oracle rejects it.
+    const floatTax = (Number('100.05') * Number('0.1')).toFixed(2);
+    expect(floatTax).toBe('10.01');
+    const floatLines = result.lines.map((line) =>
+      line.kind === 'TAX' ? { ...line, amount: floatTax } : line,
+    );
+    expect(
+      verifyLinesWithOracle({
+        lines: floatLines,
+        rules,
+        minorUnits: MINOR,
+        mode: MODE,
+      }),
+    ).toEqual([
+      { employeeId: 'emp-1', kind: 'TAX', ruleId: 'tax-boundary' },
+      { employeeId: 'emp-1', kind: 'NET', ruleId: null },
+    ]);
   });
 });

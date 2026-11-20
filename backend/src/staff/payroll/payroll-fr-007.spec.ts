@@ -31,6 +31,23 @@ describe('payroll corrections append linked versions (FR-007)', () => {
 
   afterEach(() => f.restoreEnv());
 
+  /** Durable line rows, projected so any rewrite of a column would show. */
+  const lineRows = () =>
+    f.db.__tables.payroll_lines
+      .map((l) =>
+        [
+          l.calculation_id,
+          l.ordinal,
+          l.employee_id,
+          l.kind,
+          l.amount_text,
+          l.currency,
+          l.rule_id ?? '',
+          l.source_ref,
+        ].join('|'),
+      )
+      .sort();
+
   it('appends version 2 linked to the approved original and replays by intent', async () => {
     const first = await f.corrections.correct(f.req(PREPARER), runId, {
       intentId: 'intent-correction-late-01',
@@ -80,7 +97,8 @@ describe('payroll corrections append linked versions (FR-007)', () => {
   });
 
   it('refuses a correction from anyone other than the preparer', async () => {
-    await expect(f.corrections.correct(f.req(APPROVER), runId, {
+    await expect(
+      f.corrections.correct(f.req(APPROVER), runId, {
         intentId: 'intent-correction-other-01',
         kind: 'OFF_CYCLE',
         deltaNet: '1.00',
@@ -93,7 +111,8 @@ describe('payroll corrections append linked versions (FR-007)', () => {
       f.req(PREPARER),
       createRunDto({ start: '2026-12-01', end: '2026-12-31' }),
     );
-    await expect(f.corrections.correct(f.req(PREPARER), other.runId, {
+    await expect(
+      f.corrections.correct(f.req(PREPARER), other.runId, {
         intentId: 'intent-correction-unapproved-01',
         kind: 'OFF_CYCLE',
         deltaNet: '1.00',
@@ -107,13 +126,15 @@ describe('payroll corrections append linked versions (FR-007)', () => {
       kind: 'LATE_RETURN',
       deltaNet: '-25.00',
     });
-    await expect(f.corrections.correct(f.req(PREPARER), runId, {
+    await expect(
+      f.corrections.correct(f.req(PREPARER), runId, {
         intentId: 'intent-correction-body-01',
         kind: 'LATE_RETURN',
         deltaNet: '-30.00',
       }),
     ).rejects.toThrow(ConflictException);
-    await expect(f.corrections.correct(f.req(PREPARER), runId, {
+    await expect(
+      f.corrections.correct(f.req(PREPARER), runId, {
         intentId: 'intent-correction-body-01',
         kind: 'OFF_CYCLE',
         deltaNet: '-25.00',
@@ -177,7 +198,8 @@ describe('payroll corrections append linked versions (FR-007)', () => {
       kind: 'OFF_CYCLE',
       deltaNet: '5.00',
     });
-    await expect(f.corrections.approveCorrection(
+    await expect(
+      f.corrections.approveCorrection(
         f.req(PREPARER),
         run.runId,
         'intent-correction-self-01',
@@ -196,7 +218,8 @@ describe('payroll corrections append linked versions (FR-007)', () => {
       kind: 'RETROACTIVE_RULE',
       deltaNet: '-5.00',
     });
-    await expect(f.corrections.approveCorrection(
+    await expect(
+      f.corrections.approveCorrection(
         f.req(APPROVER),
         runId,
         'intent-correction-child-01',
@@ -205,11 +228,44 @@ describe('payroll corrections append linked versions (FR-007)', () => {
   });
 
   it('refuses a delta with more decimals than the currency minor units', async () => {
-    await expect(f.corrections.correct(f.req(PREPARER), runId, {
+    await expect(
+      f.corrections.correct(f.req(PREPARER), runId, {
         intentId: 'intent-correction-scale-01',
         kind: 'OFF_CYCLE',
         deltaNet: '1.001',
       }),
     ).rejects.toThrow(UnprocessableEntityException);
+  });
+
+  it('BP-PAYROLL-CORRECTION-001 appends a linked version without editing the approved original', async () => {
+    const original = await f.runsRead.get(f.req(APPROVER), runId);
+    const linesBefore = lineRows();
+
+    const correction = await f.corrections.correct(f.req(PREPARER), runId, {
+      intentId: 'intent-correction-fr007-01',
+      kind: 'LATE_RETURN',
+      deltaNet: '-25.00',
+    });
+    expect(correction.version).toMatchObject({
+      runId: `${runId}.v2`,
+      version: 2,
+      parentRunId: runId,
+      correctionId: 'intent-correction-fr007-01',
+      status: 'PENDING',
+    });
+    // The appended version carries the original net less the correction, exactly.
+    expect(
+      new Prisma.Decimal(correction.version.approvedNet)
+        .plus('25.00')
+        .equals(correction.headroom.approvedNet),
+    ).toBe(true);
+
+    // Settled history is not edited in place: the original lines and digests are unchanged.
+    expect(lineRows()).toEqual(linesBefore);
+    expect(await f.runsRead.get(f.req(APPROVER), runId)).toMatchObject({
+      cohortDigest: original.cohortDigest,
+      calculationDigest: original.calculationDigest,
+      correctionVersionCount: 1,
+    });
   });
 });

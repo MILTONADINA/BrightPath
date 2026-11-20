@@ -24,7 +24,11 @@ describe('payroll remaining headroom stays exact (FR-008)', () => {
     runId = run.runId;
     await f.controller.calculate(f.req(PREPARER), runId);
     await f.controller.approve(f.req(APPROVER), runId);
-    await f.controller.createInstructions(f.req(APPROVER), runId, INITIATE_BODY);
+    await f.controller.createInstructions(
+      f.req(APPROVER),
+      runId,
+      INITIATE_BODY,
+    );
   });
 
   afterEach(() => f.restoreEnv());
@@ -51,7 +55,8 @@ describe('payroll remaining headroom stays exact (FR-008)', () => {
     const approved = new Prisma.Decimal(base.headroom.approvedNet);
     const committed = new Prisma.Decimal(base.headroom.committed);
 
-    await expect(f.corrections.correct(f.req(PREPARER), runId, {
+    await expect(
+      f.corrections.correct(f.req(PREPARER), runId, {
         intentId: 'intent-headroom-below-01',
         kind: 'LATE_RETURN',
         deltaNet: committed.minus(approved).minus('0.01').toString(),
@@ -65,5 +70,43 @@ describe('payroll remaining headroom stays exact (FR-008)', () => {
     });
     expect(atCommitted.headroom.remaining).toBe('0.00');
     expect(atCommitted.headroom.committed).toBe(base.headroom.committed);
+  });
+
+  it('BP-PAYROLL-CORRECTION-001 preserves exact remaining headroom and adds no second file or payment when an export is replayed', async () => {
+    const before = await f.corrections.correct(f.req(PREPARER), runId, {
+      intentId: 'intent-headroom-replay-01',
+      kind: 'OFF_CYCLE',
+      deltaNet: '0.00',
+    });
+    const summaryBefore = await f.controller.paymentSummary(
+      f.req(APPROVER),
+      runId,
+    );
+
+    const first = await f.exports.generateBankFile(
+      f.actor(APPROVER),
+      runId,
+      'intent-export-replay-01',
+    );
+    const replay = await f.exports.generateBankFile(
+      f.actor(APPROVER),
+      runId,
+      'intent-export-replay-01',
+    );
+    expect(replay.exportId).toBe(first.exportId);
+    expect(
+      f.db.__tables.payroll_exports.filter((e) => e.run_id === runId),
+    ).toHaveLength(1);
+
+    // The replay moved no value: headroom and per-currency totals are unchanged.
+    const after = await f.corrections.correct(f.req(PREPARER), runId, {
+      intentId: 'intent-headroom-replay-02',
+      kind: 'OFF_CYCLE',
+      deltaNet: '0.00',
+    });
+    expect(after.headroom).toEqual(before.headroom);
+    expect(await f.controller.paymentSummary(f.req(APPROVER), runId)).toEqual(
+      summaryBefore,
+    );
   });
 });

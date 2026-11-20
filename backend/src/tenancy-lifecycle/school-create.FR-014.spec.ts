@@ -21,9 +21,33 @@ const ownerScope = { tenantWide: false, organizationIds: [ROOT] };
 
 function makeCreateDb(opts: { failProfile?: boolean } = {}) {
   const orgs = new Map<string, any>([
-    [ROOT, { id: ROOT, tenant_id: TENANT, type: 'group', parent_organization_id: null }],
-    [SIBLING, { id: SIBLING, tenant_id: TENANT, type: 'secondary', parent_organization_id: ROOT }],
-    [FOREIGN_ROOT, { id: FOREIGN_ROOT, tenant_id: OTHER_TENANT, type: 'group', parent_organization_id: null }],
+    [
+      ROOT,
+      {
+        id: ROOT,
+        tenant_id: TENANT,
+        type: 'group',
+        parent_organization_id: null,
+      },
+    ],
+    [
+      SIBLING,
+      {
+        id: SIBLING,
+        tenant_id: TENANT,
+        type: 'secondary',
+        parent_organization_id: ROOT,
+      },
+    ],
+    [
+      FOREIGN_ROOT,
+      {
+        id: FOREIGN_ROOT,
+        tenant_id: OTHER_TENANT,
+        type: 'group',
+        parent_organization_id: null,
+      },
+    ],
   ]);
   const schools: any[] = [];
   const creations: any[] = [];
@@ -43,7 +67,9 @@ function makeCreateDb(opts: { failProfile?: boolean } = {}) {
           organizations: {
             findFirst: jest.fn(({ where }) => {
               const row = sOrgs.get(where.id);
-              return Promise.resolve(row && row.tenant_id === where.tenant_id ? { ...row } : null);
+              return Promise.resolve(
+                row && row.tenant_id === where.tenant_id ? { ...row } : null,
+              );
             }),
             create: jest.fn(({ data }) => {
               const row = { id: `org-${++seq}`, ...data };
@@ -53,7 +79,8 @@ function makeCreateDb(opts: { failProfile?: boolean } = {}) {
           },
           schools: {
             create: jest.fn(({ data }) => {
-              if (opts.failProfile) return Promise.reject(new Error('profile insert failed'));
+              if (opts.failProfile)
+                return Promise.reject(new Error('profile insert failed'));
               const row = { id: `school-${++seq}`, ...data };
               sSchools.push(row);
               return Promise.resolve({ id: row.id });
@@ -70,7 +97,11 @@ function makeCreateDb(opts: { failProfile?: boolean } = {}) {
               ),
             ),
             create: jest.fn(({ data }) => {
-              const row = { id: `creation-${++seq}`, created_at: new Date(), ...data };
+              const row = {
+                id: `creation-${++seq}`,
+                created_at: new Date(),
+                ...data,
+              };
               sCreations.push(row);
               return Promise.resolve(row);
             }),
@@ -105,27 +136,55 @@ const dto = (over: Record<string, unknown> = {}) => ({
 });
 
 const leaves = (orgs: Map<string, any>) =>
-  [...orgs.values()].filter((o) => o.parent_organization_id === ROOT && o.id !== SIBLING);
+  [...orgs.values()].filter(
+    (o) => o.parent_organization_id === ROOT && o.id !== SIBLING,
+  );
 
 describe('FR-014 atomic school leaf/profile create', () => {
-  it('creates one leaf and exactly one profile in the same tenant under the group root', async () => {
+  it('BP-SCHOOL-CREATE-001 FR-014: creates one leaf and exactly one profile in the same tenant under the group root', async () => {
     const db = makeCreateDb();
-    const created = await new SchoolCreateService(db.prisma).create(TENANT, ACTOR, ownerScope, dto());
+    const created = await new SchoolCreateService(db.prisma).create(
+      TENANT,
+      ACTOR,
+      ownerScope,
+      dto(),
+    );
     const [leaf] = leaves(db.orgs);
     // ADR-006 / feature 62 SC-003: the leaf's authorization type is school; the
     // school level lives on the profile.
-    expect(leaf).toMatchObject({ tenant_id: TENANT, parent_organization_id: ROOT, type: 'school' });
+    expect(leaf).toMatchObject({
+      tenant_id: TENANT,
+      parent_organization_id: ROOT,
+      type: 'school',
+    });
     expect(db.schools).toEqual([
-      expect.objectContaining({ organization_id: leaf.id, tenant_id: TENANT, type: 'primary' }),
+      expect.objectContaining({
+        organization_id: leaf.id,
+        tenant_id: TENANT,
+        type: 'primary',
+      }),
     ]);
-    expect(created).toMatchObject({ organization_id: leaf.id, school_id: db.schools[0].id, group_root_id: ROOT });
-    expect(db.audits[0]).toMatchObject({ action: 'SCHOOL_CREATE', tenant_id: TENANT, resource_id: leaf.id });
+    expect(created).toMatchObject({
+      organization_id: leaf.id,
+      school_id: db.schools[0].id,
+      group_root_id: ROOT,
+    });
+    expect(db.audits[0]).toMatchObject({
+      action: 'SCHOOL_CREATE',
+      tenant_id: TENANT,
+      resource_id: leaf.id,
+    });
   });
 
-  it('a failed profile insert leaves no leaf organization, fact or audit', async () => {
+  it('BP-SCHOOL-CREATE-001 FR-014: a failed profile insert leaves no leaf organization, fact or audit', async () => {
     const db = makeCreateDb({ failProfile: true });
     await expect(
-      new SchoolCreateService(db.prisma).create(TENANT, ACTOR, ownerScope, dto()),
+      new SchoolCreateService(db.prisma).create(
+        TENANT,
+        ACTOR,
+        ownerScope,
+        dto(),
+      ),
     ).rejects.toThrow('profile insert failed');
     expect(leaves(db.orgs)).toHaveLength(0);
     expect(db.schools).toHaveLength(0);
@@ -133,7 +192,7 @@ describe('FR-014 atomic school leaf/profile create', () => {
     expect(db.audits).toHaveLength(0);
   });
 
-  it('concurrent and retried requests with one intent create exactly one pair', async () => {
+  it('BP-SCHOOL-CREATE-001 FR-014: concurrent and retried requests with one intent create exactly one pair', async () => {
     const db = makeCreateDb();
     const service = new SchoolCreateService(db.prisma);
     const results = await Promise.all([
@@ -146,7 +205,7 @@ describe('FR-014 atomic school leaf/profile create', () => {
     expect(new Set([...results, retry].map((r) => r.id)).size).toBe(1);
   });
 
-  it('a cross-tenant parent is not found, even for a tenant-wide actor', async () => {
+  it('BP-SCHOOL-CREATE-001 FR-014: a cross-tenant parent is not found, even for a tenant-wide actor', async () => {
     const db = makeCreateDb();
     await expect(
       new SchoolCreateService(db.prisma).create(
@@ -159,7 +218,7 @@ describe('FR-014 atomic school leaf/profile create', () => {
     expect(db.schools).toHaveLength(0);
   });
 
-  it('a leaf school is never a parent (no nesting by implication)', async () => {
+  it('BP-SCHOOL-CREATE-001 FR-014: a leaf school is never a parent (no nesting by implication)', async () => {
     const db = makeCreateDb();
     await expect(
       new SchoolCreateService(db.prisma).create(
@@ -171,7 +230,7 @@ describe('FR-014 atomic school leaf/profile create', () => {
     ).rejects.toMatchObject({ code: ErrorCode.SCHOOL_CREATE_PARENT_INVALID });
   });
 
-  it('partial owner authorization (a sibling-school grant only) is refused', async () => {
+  it('BP-SCHOOL-CREATE-001 FR-014: partial owner authorization (a sibling-school grant only) is refused', async () => {
     const db = makeCreateDb();
     await expect(
       new SchoolCreateService(db.prisma).create(
@@ -184,30 +243,42 @@ describe('FR-014 atomic school leaf/profile create', () => {
     expect(leaves(db.orgs)).toHaveLength(0);
   });
 
-  it('the same intent with a swapped subject is refused, not recovered', async () => {
+  it('BP-SCHOOL-CREATE-001 FR-014: the same intent with a swapped subject is refused, not recovered', async () => {
     const db = makeCreateDb();
     const service = new SchoolCreateService(db.prisma);
     await service.create(TENANT, ACTOR, ownerScope, dto());
     await expect(
-      service.create(TENANT, ACTOR, ownerScope, dto({ display_name: 'Another School' })),
+      service.create(
+        TENANT,
+        ACTOR,
+        ownerScope,
+        dto({ display_name: 'Another School' }),
+      ),
     ).rejects.toMatchObject({ code: ErrorCode.LIFECYCLE_INTENT_CONFLICT });
     expect(db.schools).toHaveLength(1);
   });
 
-  it('only the original actor recovers the creation by intent', async () => {
+  it('BP-SCHOOL-CREATE-001 FR-014: only the original actor recovers the creation by intent', async () => {
     const db = makeCreateDb();
     const service = new SchoolCreateService(db.prisma);
     const first = await service.create(TENANT, ACTOR, ownerScope, dto());
-    await expect(service.create(TENANT, ACTOR, ownerScope, dto())).resolves.toMatchObject({ id: first.id });
+    await expect(
+      service.create(TENANT, ACTOR, ownerScope, dto()),
+    ).resolves.toMatchObject({ id: first.id });
     await expect(
       service.create(TENANT, OTHER_ACTOR, ownerScope, dto()),
     ).rejects.toMatchObject({ code: ErrorCode.LIFECYCLE_INTENT_CONFLICT });
   });
 
-  it('refuses without a resolved authorization scope', async () => {
+  it('BP-SCHOOL-CREATE-001 FR-014: refuses without a resolved authorization scope', async () => {
     const db = makeCreateDb();
     await expect(
-      new SchoolCreateService(db.prisma).create(TENANT, ACTOR, undefined, dto()),
+      new SchoolCreateService(db.prisma).create(
+        TENANT,
+        ACTOR,
+        undefined,
+        dto(),
+      ),
     ).rejects.toMatchObject({ code: ErrorCode.OPERATION_NOT_PERMITTED });
   });
 });

@@ -122,7 +122,7 @@ describe('feature 53 validation contract over HTTP', () => {
   };
 
   describe('FR-002 global pipe options and rejection order', () => {
-    it('FR-002 asserts the pipe options, not just that a pipe is registered', () => {
+    it('BP-BLUEPRINT-0387-001 FR-002 asserts the pipe options, not just that a pipe is registered', () => {
       const pipe = new BrightPathValidationPipe();
       expect(pipe.brightPathOptions).toMatchObject({
         whitelist: true,
@@ -131,7 +131,7 @@ describe('feature 53 validation contract over HTTP', () => {
       });
     });
 
-    it('FR-002 rejects an unknown nested field with its path instead of stripping it', async () => {
+    it('BP-BLUEPRINT-0387-001 FR-002 rejects an unknown nested field with its path instead of stripping it', async () => {
       const res = await post({
         ...VALID_BODY,
         items: [{ name: 'Maths', [MARKER]: 'x', hidden: { deeper: true } }],
@@ -144,7 +144,7 @@ describe('feature 53 validation contract over HTTP', () => {
       );
     });
 
-    it('FR-002 rejects before any service, repository, audit or provider call', async () => {
+    it('BP-BLUEPRINT-0387-001 FR-002 rejects before any service, repository, audit or provider call', async () => {
       await post({ ...VALID_BODY, surprise: 1 }).expect(400);
       await post({ ...VALID_BODY, tenant_id: 't' }).expect(400);
       await post({ title: 'x' }).expect(400);
@@ -153,7 +153,7 @@ describe('feature 53 validation contract over HTTP', () => {
       expect(spies.create).toHaveBeenCalledTimes(1);
     });
 
-    it('FR-002 rejects prototype-pollution keys before they reach the service', async () => {
+    it('BP-BLUEPRINT-0387-001 FR-002 rejects prototype-pollution keys before they reach the service', async () => {
       const proto = await postRaw(
         '{"title":"a","items":[],"__proto__":{"isAdmin":true}}',
       ).expect(400);
@@ -168,7 +168,7 @@ describe('feature 53 validation contract over HTTP', () => {
       nothingRan();
     });
 
-    it('FR-002 rejects a body that is valid JSON but not an object, and a JSON depth bomb', async () => {
+    it('BP-BLUEPRINT-0387-001 FR-002 rejects a body that is valid JSON but not an object, and a JSON depth bomb', async () => {
       const asArray = await post([{ title: 'a' }]).expect(400);
       expect(fieldsOf(asArray)[0]).toMatchObject({
         path: '(body)',
@@ -183,7 +183,7 @@ describe('feature 53 validation contract over HTTP', () => {
       nothingRan();
     });
 
-    it('FR-002 accepts a collection at exactly the maximum and rejects one above', async () => {
+    it('BP-BLUEPRINT-0387-001 FR-002 accepts a collection at exactly the maximum and rejects one above', async () => {
       const items = (count: number) =>
         Array.from({ length: count }, () => ({ name: 'x' }));
       await post({
@@ -212,7 +212,7 @@ describe('feature 53 validation contract over HTTP', () => {
       },
     );
 
-    it('FR-004 rejects an authority field even when its value equals the caller own value, and camelCase variants', async () => {
+    it('BP-BLUEPRINT-0387-001 FR-004 rejects an authority field even when its value equals the caller own value, and camelCase variants', async () => {
       const own = await post({ ...VALID_BODY, tenantId: 'tenant-1' }).expect(
         400,
       );
@@ -226,7 +226,7 @@ describe('feature 53 validation contract over HTTP', () => {
   });
 
   describe('FR-005 cross-field validators with typed codes', () => {
-    it('FR-005 rejects end before start as VALIDATION.COMBINATION.INVALID', async () => {
+    it('BP-BLUEPRINT-0387-001 FR-005 rejects end before start as VALIDATION.COMBINATION.INVALID', async () => {
       const res = await post({
         ...VALID_BODY,
         starts_on: '2026-02-01',
@@ -236,7 +236,7 @@ describe('feature 53 validation contract over HTTP', () => {
       expect(fieldsOf(res)[0]).toMatchObject({ path: 'ends_on' });
     });
 
-    it('FR-005 rejects a currency without an amount and an amount without a currency', async () => {
+    it('BP-BLUEPRINT-0387-001 FR-005 rejects a currency without an amount and an amount without a currency', async () => {
       for (const partial of [{ amount: '5.00' }, { currency: 'USD' }]) {
         const res = await post({ ...VALID_BODY, ...partial }).expect(400);
         expect(res.body.error.code).toBe('VALIDATION.COMBINATION.INVALID');
@@ -246,7 +246,7 @@ describe('feature 53 validation contract over HTTP', () => {
       );
     });
 
-    it('FR-005 rejects a page number combined with a cursor and accepts either alone', async () => {
+    it('BP-BLUEPRINT-0387-001 FR-005 rejects a page number combined with a cursor and accepts either alone', async () => {
       const mixed = await request(app.getHttpServer())
         .get('/hostile-fixture?after=abc&page=2')
         .expect(400);
@@ -262,7 +262,7 @@ describe('feature 53 validation contract over HTTP', () => {
   });
 
   describe('FR-007 typed failure envelope', () => {
-    it('FR-007 carries a namespaced code, a correlation id in body and header, and safe paths', async () => {
+    it('BP-BLUEPRINT-0387-001 FR-007 carries a namespaced code, a correlation id in body and header, and safe paths', async () => {
       const res = await post({ ...VALID_BODY, surprise: 1 })
         .set('X-Request-Id', 'client-corr-0001')
         .expect(400);
@@ -272,14 +272,14 @@ describe('feature 53 validation contract over HTTP', () => {
       expect(res.body.error.message).toBe('Validation failed');
     });
 
-    it('FR-007 replaces an unsafe inbound correlation id with a fresh one', async () => {
+    it('BP-BLUEPRINT-0387-001 FR-007 replaces an unsafe inbound correlation id with a fresh one', async () => {
       const res = await post({ ...VALID_BODY, surprise: 1 })
         .set('X-Request-Id', '<script>alert(1)</script>')
         .expect(400);
       expect(res.body.error.request_id).toMatch(/^[0-9a-f-]{36}$/);
     });
 
-    it('FR-007 never echoes a rejected value, a hostile key name or a stack trace', async () => {
+    it('BP-BLUEPRINT-0387-001 FR-007 never echoes a rejected value, a hostile key name or a stack trace', async () => {
       const bodies = [
         { title: MARKER.repeat(20), items: [] },
         { ...VALID_BODY, ['<b>' + MARKER + '</b>']: MARKER },
@@ -303,7 +303,7 @@ describe('feature 53 validation contract over HTTP', () => {
       );
     });
 
-    it('FR-007 shows value-free guidance but drops any message that would quote the rejected value', async () => {
+    it('BP-BLUEPRINT-0387-001 FR-007 shows value-free guidance but drops any message that would quote the rejected value', async () => {
       const res = await post({ title: 'x'.repeat(101), items: [] }).expect(400);
       expect(fieldsOf(res)[0]).toMatchObject({
         path: 'title',
@@ -335,7 +335,7 @@ describe('feature 53 validation contract over HTTP', () => {
       ).toBeUndefined();
     });
 
-    it('FR-007 keeps validation distinct from not-found and uses 400 for every DTO failure', async () => {
+    it('BP-BLUEPRINT-0387-001 FR-007 keeps validation distinct from not-found and uses 400 for every DTO failure', async () => {
       const validation = await post({ ...VALID_BODY, surprise: 1 }).expect(400);
       const missing = await request(app.getHttpServer())
         .get('/no-such-route')
@@ -344,7 +344,7 @@ describe('feature 53 validation contract over HTTP', () => {
       expect(missing.body.error.code).not.toMatch(/^VALIDATION\./);
     });
 
-    it('FR-007 logs one redacted line per rejection: code and path count, never values', async () => {
+    it('BP-BLUEPRINT-0387-001 FR-007 logs one redacted line per rejection: code and path count, never values', async () => {
       const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation();
       await post({ ...VALID_BODY, [MARKER]: MARKER }).expect(400);
       const lines = warn.mock.calls.map((call) => String(call[0]));
@@ -393,7 +393,7 @@ describe('feature 53 validation contract over HTTP', () => {
   });
 
   describe('FR-006 / US-53.2 responses carry only the operation DTO', () => {
-    it('FR-006 projects a persistence row onto exactly the response DTO keys, nested included', async () => {
+    it('BP-BLUEPRINT-0387-001 FR-006 projects a persistence row onto exactly the response DTO keys, nested included', async () => {
       const res = await request(app.getHttpServer())
         .get('/hostile-fixture/fixture-1')
         .expect(200);
@@ -407,7 +407,7 @@ describe('feature 53 validation contract over HTTP', () => {
       );
     });
 
-    it('FR-006 detects a field outside the DTO (the contract can fail)', () => {
+    it('BP-BLUEPRINT-0387-001 FR-006 detects a field outside the DTO (the contract can fail)', () => {
       const row = spies.read();
       expect(
         undeclaredResponseKeys(ApiDtoErrorsFixtureResponseDto, row).sort(),
@@ -424,7 +424,7 @@ describe('feature 53 validation contract over HTTP', () => {
       ]);
     });
 
-    it('FR-006 logs the names of extra fields (never values) when a service returns more than its DTO', async () => {
+    it('BP-BLUEPRINT-0387-001 FR-006 logs the names of extra fields (never values) when a service returns more than its DTO', async () => {
       const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation();
       await request(app.getHttpServer())
         .get('/hostile-fixture/fixture-1')

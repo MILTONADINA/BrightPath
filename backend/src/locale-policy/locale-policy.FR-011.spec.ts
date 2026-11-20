@@ -22,7 +22,7 @@ import {
  * in an auditable completion or lawful-exception record.
  */
 describe('FR-011 append-only correction and complete inventory', () => {
-  it('inventories every copy kind plus each immutable history class; never one delete-all item', () => {
+  it('[BP-PRIVACY-RIGHTS-001 FR-011] inventories every copy kind plus each immutable history class; never one delete-all item', () => {
     const inventory = erasureInventory();
     for (const kind of ERASURE_COPY_KINDS)
       expect(inventory.some((i) => i.copy_kind === kind)).toBe(true);
@@ -32,7 +32,7 @@ describe('FR-011 append-only correction and complete inventory', () => {
     expect(inventory.some((i) => /all/i.test(i.copy_ref))).toBe(false);
   });
 
-  it('excepts immutable history under the retention policy and appends a linked restriction fact', async () => {
+  it('[BP-PRIVACY-RIGHTS-001 FR-011] excepts immutable history under the retention policy and appends a linked restriction fact', async () => {
     const db = mockPrisma();
     openErasureCase(db);
     const service = new LocalePolicyErasureService(
@@ -65,7 +65,7 @@ describe('FR-011 append-only correction and complete inventory', () => {
     );
   });
 
-  it('never deletes or overwrites a record while planning', async () => {
+  it('[BP-PRIVACY-RIGHTS-001 FR-011] never deletes or overwrites a record while planning', async () => {
     const db = mockPrisma();
     openErasureCase(db);
     const service = new LocalePolicyErasureService(

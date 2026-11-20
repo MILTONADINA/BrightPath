@@ -14,7 +14,7 @@ import { LocalePolicySafeguardingBoundaryGuard } from './locale-policy-safeguard
  * authority.
  */
 describe('US-24.5 specialist safeguarding never becomes automated punitive inference', () => {
-  it('every safeguarding domain has its own read capability and no operation spans domains', () => {
+  it('[BP-SAFEGUARDING-DOMAIN-BOUNDARY-001 US-24.5] every safeguarding domain has its own read capability and no operation spans domains', () => {
     for (const domain of SAFEGUARDING_DOMAINS) {
       expect(LOCALE_POLICY_CAPABILITIES).toContain(
         `safeguarding.${domain}.read`,
@@ -27,7 +27,7 @@ describe('US-24.5 specialist safeguarding never becomes automated punitive infer
     ).toBe(false);
   });
 
-  it('a handler combining transport, counselling and conduct is refused', async () => {
+  it('[BP-SAFEGUARDING-DOMAIN-BOUNDARY-001 US-24.5] a handler combining transport, counselling and conduct is refused', async () => {
     const db = mockPrisma();
     const reflector = {
       getAllAndOverride: jest
@@ -53,7 +53,7 @@ describe('US-24.5 specialist safeguarding never becomes automated punitive infer
     });
   });
 
-  it('a handler declaring no domain is refused (fail closed)', async () => {
+  it('[BP-SAFEGUARDING-DOMAIN-BOUNDARY-001 US-24.5] a handler declaring no domain is refused (fail closed)', async () => {
     const db = mockPrisma();
     const reflector = {
       getAllAndOverride: jest.fn().mockReturnValue(undefined),

@@ -62,8 +62,12 @@ function signedFiles(json = policyJson()): {
     },
     files: {
       '/p/policy.json': bytes,
-      '/p/policy.sig': Buffer.from(sign(null, bytes, privateKey).toString('base64')),
-      '/p/key.pem': Buffer.from(publicKey.export({ type: 'spki', format: 'pem' })),
+      '/p/policy.sig': Buffer.from(
+        sign(null, bytes, privateKey).toString('base64'),
+      ),
+      '/p/key.pem': Buffer.from(
+        publicKey.export({ type: 'spki', format: 'pem' }),
+      ),
     },
   };
 }
@@ -87,9 +91,14 @@ describe('FR-016 / US-35.6 client support policy loader', () => {
 
   it('a changed byte fails the digest and stays unverified', () => {
     const { env, files } = signedFiles();
-    files['/p/policy.json'] = Buffer.from(policyJson({ policy_version: '2026.11.2' }));
+    files['/p/policy.json'] = Buffer.from(
+      policyJson({ policy_version: '2026.11.2' }),
+    );
     const load = loadClientSupportPolicy(env, reader(files));
-    expect(load).toMatchObject({ state: 'unverified', reason: 'digest_mismatch' });
+    expect(load).toMatchObject({
+      state: 'unverified',
+      reason: 'digest_mismatch',
+    });
   });
 
   it('a signature from another key is unverified', () => {
@@ -133,9 +142,15 @@ describe('FR-016 / US-35.6 client support policy loader', () => {
 
   it('allowlists same-origin reload for web and the platform store for native', () => {
     expect(isAllowlistedUpdateTarget('web', 'web', '/')).toBe(true);
-    expect(isAllowlistedUpdateTarget('web', 'web', '//evil.example')).toBe(false);
+    expect(isAllowlistedUpdateTarget('web', 'web', '//evil.example')).toBe(
+      false,
+    );
     expect(
-      isAllowlistedUpdateTarget('native', 'ios', 'https://apps.apple.com/app/id1'),
+      isAllowlistedUpdateTarget(
+        'native',
+        'ios',
+        'https://apps.apple.com/app/id1',
+      ),
     ).toBe(true);
     expect(
       isAllowlistedUpdateTarget('native', 'ios', 'https://play.google.com/x'),
@@ -168,7 +183,11 @@ describe('FR-016 / US-35.6 client identity and decision', () => {
     const d = decideClientVersion(verified, id('web', '100'), NOW, true);
     expect(d.action).toBe('deprecate');
     if (d.action !== 'deprecate') return;
-    expect(Object.keys(d.headers).sort()).toEqual(['Deprecation', 'Link', 'Sunset']);
+    expect(Object.keys(d.headers).sort()).toEqual([
+      'Deprecation',
+      'Link',
+      'Sunset',
+    ]);
   });
 
   it('the current web build passes', () => {
@@ -199,14 +218,18 @@ describe('FR-016 / US-35.6 client identity and decision', () => {
 
   it('an expired policy never bricks clients (report-only)', () => {
     const later = new Date('2027-03-01T00:00:00Z');
-    expect(decideClientVersion(verified, id('web', '1'), later, true)).toMatchObject({
+    expect(
+      decideClientVersion(verified, id('web', '1'), later, true),
+    ).toMatchObject({
       action: 'pass',
       report: { reason: 'policy_not_live' },
     });
   });
 
   it('public pre-auth routes stay reachable for an outdated web build', () => {
-    expect(decideClientVersion(verified, id('web', '1'), NOW, false)).toMatchObject({
+    expect(
+      decideClientVersion(verified, id('web', '1'), NOW, false),
+    ).toMatchObject({
       action: 'pass',
       report: { reason: 'exempt_route' },
     });
@@ -214,14 +237,25 @@ describe('FR-016 / US-35.6 client identity and decision', () => {
 
   it('an incomplete or malformed identity is never refused', () => {
     expect(id('web', 'abc')).toBeNull();
-    expect(decideClientVersion(verified, null, NOW, true)).toEqual({ action: 'pass' });
+    expect(decideClientVersion(verified, null, NOW, true)).toEqual({
+      action: 'pass',
+    });
   });
 
   it('a verified BFF session is the web portal whatever the platform header claims', () => {
     const identity = readClientIdentity(
-      { 'x-client-platform': 'android', 'x-client-channel': 'stable', 'x-client-build': '1' },
+      {
+        'x-client-platform': 'android',
+        'x-client-channel': 'stable',
+        'x-client-build': '1',
+      },
       true,
     );
-    expect(identity).toEqual({ kind: 'web', platform: 'web', channel: 'stable', build: 1 });
+    expect(identity).toEqual({
+      kind: 'web',
+      platform: 'web',
+      channel: 'stable',
+      build: 1,
+    });
   });
 });

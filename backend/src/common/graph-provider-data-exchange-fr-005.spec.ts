@@ -16,7 +16,7 @@ const mapping = (
   ...over,
 });
 
-describe('FR-005 no authoritative import by name match', () => {
+describe('BP-BLUEPRINT-0458-001 FR-005 no authoritative import by name match', () => {
   it('refuses a name match with identity-mapping-required', () => {
     const v = resolveAuthoritativeIdentity({
       connection: 'knec',

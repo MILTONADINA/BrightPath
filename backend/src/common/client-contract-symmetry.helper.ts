@@ -115,7 +115,7 @@ export type JsonSchema = {
 };
 
 export interface OpenApiDocument {
-  readonly paths: Record<string, Record<string, OpenApiOperation | unknown>>;
+  readonly paths: Record<string, Record<string, unknown>>;
   readonly components?: { schemas?: Record<string, JsonSchema> };
 }
 export interface OpenApiOperation {

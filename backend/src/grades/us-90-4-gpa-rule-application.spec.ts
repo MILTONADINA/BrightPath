@@ -1,6 +1,10 @@
 import { UnprocessableEntityException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { applyGpaRule, type GpaRuleSourceRow } from './gpa-rule-apply.helper';
+import {
+  assertGpaRuleComplete,
+  GpaRuleError,
+} from './gpa-rule-completeness.helper';
 import { GpaProjectionService } from './gpa-projection.service';
 import { GpaProjectionController } from './gpa-projection.controller';
 import { GpaRuleService } from './gpa-rule.service';
@@ -310,5 +314,71 @@ describe('US-90.4 a missing or unknown policy element refuses instead of guessin
     expect(Number(data.gpa)).toBe(4);
     expect(Number(data.total_credits)).toBe(3);
     expect(data.source_count).toBe(1);
+  });
+});
+
+describe('BP-BLUEPRINT-0582-001 FR-007 each numerator and denominator follows the exact rule version', () => {
+  it('BP-BLUEPRINT-0582-001 FR-007 fractional credits weight the numerator and denominator exactly; zero-credit rows are outside both', () => {
+    const rows = [
+      row('f-1', 'c-1', 'A', 1.5),
+      row('f-2', 'c-2', 'B', 3),
+      row('f-3', 'c-3', 'A', 0),
+    ];
+    const result = applyGpaRule(rows, TREATMENTS, SCALE);
+    expect(result.summary).toEqual({
+      cumulativeGpa: 3.33,
+      totalCredits: 4.5,
+      totalGradePoints: 15,
+    });
+    expect(result.selected.map((r) => r.id)).toEqual(['f-1', 'f-2']);
+  });
+
+  it('BP-BLUEPRINT-0582-001 FR-007 all_attempts keeps every repeat in numerator and denominator while latest_attempt keeps one', () => {
+    const rows = [
+      row('p-1', 'c-1', 'B', 3, { enrollment_date: '2025-01-01' }),
+      row('p-2', 'c-1', 'A', 3, { enrollment_date: '2025-06-01' }),
+    ];
+    const all = applyGpaRule(
+      rows,
+      { ...TREATMENTS, repeats: 'all_attempts' },
+      SCALE,
+    );
+    expect(all.summary).toEqual({
+      cumulativeGpa: 3.5,
+      totalCredits: 6,
+      totalGradePoints: 21,
+    });
+    const latest = applyGpaRule(rows, TREATMENTS, SCALE);
+    expect(latest.summary).toEqual({
+      cumulativeGpa: 4,
+      totalCredits: 3,
+      totalGradePoints: 12,
+    });
+  });
+
+  it('BP-BLUEPRINT-0582-001 FR-007 a letter the scale does not map stays out of the denominator and is still surfaced in selected for refusal', () => {
+    const rows = [row('u-1', 'c-1', 'A', 3), row('u-2', 'c-2', 'Z', 3)];
+    const result = applyGpaRule(rows, TREATMENTS, SCALE);
+    expect(result.summary.totalCredits).toBe(3);
+    expect(result.summary.cumulativeGpa).toBe(4);
+    expect(result.selected.map((r) => r.id)).toEqual(['u-1', 'u-2']);
+  });
+
+  it('BP-BLUEPRINT-0582-001 FR-007 a rule stating an element value the data cannot honour is refused, never approximated', () => {
+    const refuse = (patch: Record<string, string>) => {
+      try {
+        assertGpaRuleComplete({
+          version_no: 1,
+          treatments: { ...TREATMENTS, ...patch } as never,
+        });
+        return null;
+      } catch (e) {
+        return e as GpaRuleError;
+      }
+    };
+    expect(refuse({})).toBeNull();
+    expect(refuse({ failed: 'exclude' })?.code).toBe('GPA.RULE.INVALID_VALUE');
+    expect(refuse({ amnesty: 'first_year' })?.missing).toEqual(['amnesty']);
+    expect(refuse({ periods: 'last_year' })?.missing).toEqual(['periods']);
   });
 });

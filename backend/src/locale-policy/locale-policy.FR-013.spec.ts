@@ -38,13 +38,13 @@ const refusalOf = async (promise: Promise<unknown>) => {
 };
 
 describe('FR-013 school-scoped, versioned subject definitions', () => {
-  it('normalises code case and surrounding whitespace before the uniqueness check', () => {
+  it('[BP-ACADEMIC-SUBJECT-001 FR-013] normalises code case and surrounding whitespace before the uniqueness check', () => {
     expect(normaliseSubjectCode(' MATH ')).toEqual({ ok: true, value: 'math' });
     expect(normaliseSubjectCode('máth').ok).toBe(true);
     expect(normaliseSubjectCode('  ').ok).toBe(false);
   });
 
-  it('refuses a duplicate active code or name in the same school', async () => {
+  it('[BP-ACADEMIC-SUBJECT-001 FR-013] refuses a duplicate active code or name in the same school', async () => {
     const db = mockPrisma();
     withSchoolAndVariant(db);
     db.academic_subject_versions.findFirst.mockResolvedValue({
@@ -69,7 +69,7 @@ describe('FR-013 school-scoped, versioned subject definitions', () => {
     expect(db.academic_subject_versions.create).not.toHaveBeenCalled();
   });
 
-  it('maps a concurrent unique-index race to the same duplicate refusal', async () => {
+  it('[BP-ACADEMIC-SUBJECT-001 FR-013] maps a concurrent unique-index race to the same duplicate refusal', async () => {
     const db = mockPrisma();
     withSchoolAndVariant(db);
     db.academic_subject_versions.create.mockRejectedValue(
@@ -86,7 +86,7 @@ describe('FR-013 school-scoped, versioned subject definitions', () => {
     );
   });
 
-  it('supersedes into N+1 with the same subject key and code, keeping N', async () => {
+  it('[BP-ACADEMIC-SUBJECT-001 FR-013] supersedes into N+1 with the same subject key and code, keeping N', async () => {
     const db = mockPrisma();
     withSchoolAndVariant(db);
     db.academic_subject_versions.findFirst
@@ -126,7 +126,7 @@ describe('FR-013 school-scoped, versioned subject definitions', () => {
     );
   });
 
-  it('archives by status change only and refuses a second archive', async () => {
+  it('[BP-ACADEMIC-SUBJECT-001 FR-013] archives by status change only and refuses a second archive', async () => {
     const db = mockPrisma();
     withSchoolAndVariant(db);
     db.academic_subject_versions.findFirst
@@ -155,7 +155,7 @@ describe('FR-013 school-scoped, versioned subject definitions', () => {
     ).toBe('SUBJECT_ARCHIVED');
   });
 
-  it('a sibling school reads the same code independently and never sees this school', async () => {
+  it('[BP-ACADEMIC-SUBJECT-001 FR-013] a sibling school reads the same code independently and never sees this school', async () => {
     const db = mockPrisma();
     const service = new LocalePolicySubjectService(
       db as unknown as PrismaService,

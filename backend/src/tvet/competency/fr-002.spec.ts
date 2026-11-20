@@ -19,7 +19,7 @@ describe('FR-002 no default-to-failure on creation or enrolment', () => {
     practical_result: null,
   };
 
-  it('a row with no component outcome projects unassessed despite the legacy default', () => {
+  it('BP-BLUEPRINT-0610-001 FR-002 a row with no component outcome projects unassessed despite the legacy default', () => {
     const d = projectTvetAssessmentRow(rule, {
       ...row,
       overall_result: 'not_yet_competent',
@@ -28,7 +28,7 @@ describe('FR-002 no default-to-failure on creation or enrolment', () => {
     expect(d.result).toBeNull();
   });
 
-  it('a new row with nothing recorded is stored unassessed, never a failure value', () => {
+  it('BP-BLUEPRINT-0610-001 FR-002 a new row with nothing recorded is stored unassessed, never a failure value', () => {
     expect(storedTvetOverallResult(rule, row)).toBe('unassessed');
     expect(legacyTvetStoredOverallResult(undefined, undefined)).toBe(
       'unassessed',
@@ -36,7 +36,7 @@ describe('FR-002 no default-to-failure on creation or enrolment', () => {
     expect(legacyTvetStoredOverallResult(null, '')).toBe('unassessed');
   });
 
-  it('a row with only one component is pending, not not_yet_competent', () => {
+  it('BP-BLUEPRINT-0610-001 FR-002 a row with only one component is pending, not not_yet_competent', () => {
     expect(legacyTvetStoredOverallResult('competent', null)).toBe('pending');
     expect(legacyTvetStoredOverallResult(undefined, 'not_yet_competent')).toBe(
       'pending',
@@ -50,7 +50,7 @@ describe('FR-002 no default-to-failure on creation or enrolment', () => {
     ).toBe('pending');
   });
 
-  it('only a fully recorded row carries an assessed value', () => {
+  it('BP-BLUEPRINT-0610-001 FR-002 only a fully recorded row carries an assessed value', () => {
     expect(
       storedTvetOverallResult(rule, {
         ...row,

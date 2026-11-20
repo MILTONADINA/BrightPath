@@ -309,3 +309,49 @@ describe('BPA-RECRUITMENT offer race and delivery (FR-004)', () => {
     expect(store.deliveries()).toHaveLength(0);
   });
 });
+
+describe('BP-EMPLOYMENT-OFFER-001 delivery proof row (features/feature-32-recruitment.md)', () => {
+  it('BP-EMPLOYMENT-OFFER-001 FR-004: one of accept and withdraw wins, and a failed or receipt-less notification never changes the decision or claims delivery', async () => {
+    const { offers, deliveries, store, actor } = setup();
+    const accepted = await offers.accept(actor, OFFER, {
+      intent_id: ACCEPT_INTENT,
+      terms_digest: TERMS_DIGEST,
+      acceptance_evidence_ref: 'evidence-accept-001',
+    });
+    expect(
+      await codeOf(
+        offers.withdraw(actor, OFFER, { intent_id: WITHDRAW_INTENT }),
+      ),
+    ).toBe('RECRUITMENT.OFFER.STATE_CONFLICT');
+
+    const noReceipt = await deliveries.record(
+      actor,
+      OFFER,
+      delivery({ accepted: true, receipt_id: undefined }),
+    );
+    const failed = await deliveries.record(
+      actor,
+      OFFER,
+      delivery({
+        intent_id: RETRY_INTENT,
+        accepted: false,
+        receipt_id: undefined,
+      }),
+    );
+    expect(noReceipt.delivery.state).not.toBe('delivered');
+    expect(failed.delivery.state).toBe('failed');
+    expect(failed.delivery.receipt_id).toBeNull();
+    expect(failed.offer.state).toBe('accepted');
+    expect(failed.offer.decided_at).toBe(accepted.decided_at);
+    expect(failed.offer.terms_digest).toBe(accepted.terms_digest);
+    expect(store.offers()[0].state).toBe('accepted');
+
+    const delivered = await deliveries.record(
+      actor,
+      OFFER,
+      delivery({ intent_id: SECOND_DELIVERY_INTENT }),
+    );
+    expect(delivered.delivery.state).toBe('delivered');
+    expect(delivered.delivery.receipt_id).toBe(RECEIPT);
+  });
+});

@@ -52,7 +52,10 @@ const uuid = (): string => {
   return `fbfbfbfb-fbfb-4bfb-8bfb-${seq.toString(16).padStart(12, 'f')}`;
 };
 
-function seedDecision(db: ProviderOperationFakePrisma, operation: MoneyOperation): void {
+function seedDecision(
+  db: ProviderOperationFakePrisma,
+  operation: MoneyOperation,
+): void {
   db.provider_operation_decisions.rows.push({
     id: `dec-${operation}-${uuid()}`,
     tenant_id: T,
@@ -76,13 +79,26 @@ function setup(enabled: MoneyOperation[]) {
   const db = createProviderOperationFakePrisma();
   for (const op of enabled) seedDecision(db, op);
   const fixture = new FixtureProvider();
-  const encryption = { encrypt: (v: string) => `ciphertext:${v.length}` } as unknown as EncryptionService;
+  const encryption = {
+    encrypt: (v: string) => `ciphertext:${v.length}`,
+  } as unknown as EncryptionService;
   const prisma = db as unknown as PrismaService;
   return {
     db,
     fixture,
-    service: new ProviderMoneyMessagesIdentityService(prisma, encryption, fixture, GRANTS, approvingFixtureEntitlements()),
-    reads: new ProviderOperationsReadService(prisma, encryption, fixture, GRANTS),
+    service: new ProviderMoneyMessagesIdentityService(
+      prisma,
+      encryption,
+      fixture,
+      GRANTS,
+      approvingFixtureEntitlements(),
+    ),
+    reads: new ProviderOperationsReadService(
+      prisma,
+      encryption,
+      fixture,
+      GRANTS,
+    ),
   };
 }
 
@@ -98,7 +114,10 @@ const payoutDto = (intent_id = uuid()) => ({
   recipient_ref: 'rcpt-1',
 });
 
-function path(db: ProviderOperationFakePrisma, effectId: string): OperationState[] {
+function path(
+  db: ProviderOperationFakePrisma,
+  effectId: string,
+): OperationState[] {
   const rows = db.operation_effect_transitions.rows
     .filter((r) => r.effect_ref === effectId)
     .sort((a, b) => (a.sequence as number) - (b.sequence as number));
@@ -106,13 +125,14 @@ function path(db: ProviderOperationFakePrisma, effectId: string): OperationState
   for (const row of rows) {
     const to = row.to_state as OperationState;
     expect(row.from_state ?? null).toBe(previous);
-    if (previous !== null) expect(canTransition('PAYOUT', previous, to)).toBe(true);
+    if (previous !== null)
+      expect(canTransition('PAYOUT', previous, to)).toBe(true);
     previous = to;
   }
   return rows.map((r) => r.to_state as OperationState);
 }
 
-describe('FR-004 payout intent replay', () => {
+describe('FR-004 (BP-BLUEPRINT-0450-PAYOUT-001) payout intent replay', () => {
   it('the same intent_id returns the original payout with no second payout or effect', async () => {
     const { db, fixture, service } = setup(['PAYOUT']);
     fixture.setScript({ PAYOUT: 'SUCCEEDED' });
@@ -126,12 +146,18 @@ describe('FR-004 payout intent replay', () => {
       expect(again.id).toBe(requested.id);
       expect(again.effect_id).toBe(requested.effect_id);
     }
-    const approved = await service.approvePayout(APPROVER, requested.id, { intent_id: uuid() });
+    const approved = await service.approvePayout(APPROVER, requested.id, {
+      intent_id: uuid(),
+    });
     expect(approved.state).toBe('SUCCEEDED');
 
     // Response lost after approval: both the create and the approval replay.
     const replayCreate = await service.createPayout(PREPARER, dto);
-    expect(replayCreate).toMatchObject({ id: requested.id, effect_id: requested.effect_id, state: 'SUCCEEDED' });
+    expect(replayCreate).toMatchObject({
+      id: requested.id,
+      effect_id: requested.effect_id,
+      state: 'SUCCEEDED',
+    });
     await service.approvePayout(APPROVER, requested.id, { intent_id: uuid() });
 
     expect(fixture.dispatchCount('PAYOUT')).toBe(1);
@@ -157,14 +183,20 @@ describe('FR-004 payout intent replay', () => {
     const { db, fixture, service, reads } = setup(['PAYOUT']);
     fixture.setScript({ PAYOUT: 'TIMEOUT_AFTER_SEND' });
     const requested = await service.createPayout(PREPARER, payoutDto());
-    const sent = await service.approvePayout(APPROVER, requested.id, { intent_id: uuid() });
+    const sent = await service.approvePayout(APPROVER, requested.id, {
+      intent_id: uuid(),
+    });
     expect(sent.state).toBe('INDETERMINATE');
     await service.approvePayout(APPROVER, requested.id, { intent_id: uuid() });
     expect(fixture.dispatchCount('PAYOUT')).toBe(1);
 
     fixture.setQueryOutcome('SUCCEEDED');
     const reconciled = await reads.reconcile(APPROVER, requested.id);
-    expect(reconciled).toMatchObject({ id: requested.id, effect_id: requested.effect_id, state: 'SUCCEEDED' });
+    expect(reconciled).toMatchObject({
+      id: requested.id,
+      effect_id: requested.effect_id,
+      state: 'SUCCEEDED',
+    });
     expect(fixture.dispatchCount('PAYOUT')).toBe(1);
     expect(path(db, requested.effect_id as string)).toEqual([
       'REQUESTED',
@@ -179,27 +211,36 @@ describe('FR-004 payout intent replay', () => {
     ['currency', { currency: 'UGX' }],
     ['recipient', { recipient_ref: 'rcpt-2' }],
     ['account', { account_ref: 'acct-2' }],
-  ])('a changed %s under the same intent_id is INTENT_CONFLICT, not a replay', async (_label, change) => {
-    const { db, fixture, service } = setup(['PAYOUT']);
-    const dto = payoutDto();
-    await service.createPayout(PREPARER, dto);
-    await expect(service.createPayout(PREPARER, { ...dto, ...change })).rejects.toMatchObject({
-      code: 'PROVIDER.INTENT.CONFLICT',
-    });
-    expect(db.operation_intents.rows).toHaveLength(1);
-    expect(db.payouts.rows).toHaveLength(1);
-    expect(fixture.calls).toHaveLength(0);
-  });
+  ])(
+    'a changed %s under the same intent_id is INTENT_CONFLICT, not a replay',
+    async (_label, change) => {
+      const { db, fixture, service } = setup(['PAYOUT']);
+      const dto = payoutDto();
+      await service.createPayout(PREPARER, dto);
+      await expect(
+        service.createPayout(PREPARER, { ...dto, ...change }),
+      ).rejects.toMatchObject({
+        code: 'PROVIDER.INTENT.CONFLICT',
+      });
+      expect(db.operation_intents.rows).toHaveLength(1);
+      expect(db.payouts.rows).toHaveLength(1);
+      expect(fixture.calls).toHaveLength(0);
+    },
+  );
 
   it('with only collection enabled the payout is denied before any effect', async () => {
     const { db, fixture, service } = setup(['COLLECTION', 'REFUND']);
-    await expect(service.createPayout(PREPARER, payoutDto())).rejects.toMatchObject({
+    await expect(
+      service.createPayout(PREPARER, payoutDto()),
+    ).rejects.toMatchObject({
       code: 'PROVIDER.OPERATION.NOT_ADMITTED',
     });
     expect(fixture.calls).toHaveLength(0);
     expect(db.operation_intents.rows).toHaveLength(0);
     expect(db.operation_effects.rows).toHaveLength(0);
     expect(db.payouts.rows).toHaveLength(0);
-    expect(db.audit_logs.rows.map((r) => r.action)).toEqual(['operation.admission.denied']);
+    expect(db.audit_logs.rows.map((r) => r.action)).toEqual([
+      'operation.admission.denied',
+    ]);
   });
 });

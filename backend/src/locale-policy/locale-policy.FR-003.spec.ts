@@ -33,14 +33,14 @@ const scope = (digest: string, actorId = ACTOR) => ({
 });
 
 describe('FR-003 per-operation ZERO_OR_ONE intent contract', () => {
-  it('declares ZERO_OR_ONE for every mutation and NONE for every read', () => {
+  it('[BP-GLOBAL-AC-004 FR-003] declares ZERO_OR_ONE for every mutation and NONE for every read', () => {
     for (const op of LOCALE_POLICY_OPERATIONS) {
       const isRead = op.id.endsWith('_READ');
       expect(op.idempotency).toBe(isRead ? 'NONE' : 'ZERO_OR_ONE');
     }
   });
 
-  it('digest names the effect, not the attempt: intent id is excluded, body fields are not', () => {
+  it('[BP-GLOBAL-AC-004 FR-003] digest names the effect, not the attempt: intent id is excluded, body fields are not', () => {
     const a = localePolicyDigest('LOCALE_SUBJECT_CREATE', SCHOOL, {
       intent_id: 'one-intent-1',
       name: 'Math',
@@ -60,7 +60,7 @@ describe('FR-003 per-operation ZERO_OR_ONE intent contract', () => {
     ).not.toBe(a);
   });
 
-  it('runs the effect once and records its response under the intent', async () => {
+  it('[BP-GLOBAL-AC-004 FR-003] runs the effect once and records its response under the intent', async () => {
     const db = mockPrisma();
     const effect = jest.fn().mockResolvedValue({ id: 'x' });
     await runWithLocalePolicyIntent(
@@ -79,7 +79,7 @@ describe('FR-003 per-operation ZERO_OR_ONE intent contract', () => {
     });
   });
 
-  it('replays the stored response with no new effect on a retry', async () => {
+  it('[BP-GLOBAL-AC-004 FR-003] replays the stored response with no new effect on a retry', async () => {
     const db = mockPrisma();
     db.locale_policy_effect_intents.findUnique.mockResolvedValue({
       effect_digest: 'd1',
@@ -98,7 +98,7 @@ describe('FR-003 per-operation ZERO_OR_ONE intent contract', () => {
     expect(db.locale_policy_effect_intents.create).not.toHaveBeenCalled();
   });
 
-  it('refuses the same intent with a different request or a different actor', async () => {
+  it('[BP-GLOBAL-AC-004 FR-003] refuses the same intent with a different request or a different actor', async () => {
     const db = mockPrisma();
     db.locale_policy_effect_intents.findUnique.mockResolvedValue({
       effect_digest: 'd1',
@@ -123,7 +123,7 @@ describe('FR-003 per-operation ZERO_OR_ONE intent contract', () => {
     expect(effect).not.toHaveBeenCalled();
   });
 
-  it('requires the Idempotency-Key header, when sent, to equal the body intent', () => {
+  it('[BP-GLOBAL-AC-004 FR-003] requires the Idempotency-Key header, when sent, to equal the body intent', () => {
     expect(requireIntentId(undefined, 'intent-abc-123')).toBe('intent-abc-123');
     expect(() => requireIntentId('other-key-000', 'intent-abc-123')).toThrow(
       BadRequestException,

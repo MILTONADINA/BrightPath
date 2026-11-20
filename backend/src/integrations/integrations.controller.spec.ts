@@ -33,18 +33,22 @@ import {
 // default they mirror the real release-1 posture (nothing listed or granted).
 const mockV72Gate = { listed: new Set<string>(), granted: false };
 jest.mock('../common/capabilities/lms-video-provider.capabilities', () => {
-  const actual = jest.requireActual('../common/capabilities/lms-video-provider.capabilities');
+  const actual = jest.requireActual(
+    '../common/capabilities/lms-video-provider.capabilities',
+  );
   return {
     ...actual,
-    isVideoOperationListedByReleaseProfile: (op: string) => mockV72Gate.listed.has(op),
+    isVideoOperationListedByReleaseProfile: (op: string) =>
+      mockV72Gate.listed.has(op),
     isLmsVideoProviderGranted: () => mockV72Gate.granted,
   };
 });
 const mockV72Assignments: Record<string, unknown[]> = {};
 jest.mock('../teacher/teacher-effective-assignment.helper', () => ({
   ...jest.requireActual('../teacher/teacher-effective-assignment.helper'),
-  loadEffectiveTeachingAssignments: jest.fn((_p: unknown, _t: string, userId: string) =>
-    Promise.resolve(mockV72Assignments[userId] ?? []),
+  loadEffectiveTeachingAssignments: jest.fn(
+    (_p: unknown, _t: string, userId: string) =>
+      Promise.resolve(mockV72Assignments[userId] ?? []),
   ),
 }));
 jest.mock('../common/tenant-timezone.util', () => ({
@@ -528,52 +532,100 @@ type V72Row = Record<string, any>;
 const v72Matches = (row: V72Row, where: V72Row = {}): boolean =>
   Object.entries(where).every(([k, v]) => {
     if (k === 'OR') return (v as V72Row[]).some((w) => v72Matches(row, w));
-    if (v && typeof v === 'object' && 'in' in v) return (v.in as unknown[]).includes(row[k]);
+    if (v && typeof v === 'object' && 'in' in v)
+      return (v.in as unknown[]).includes(row[k]);
     if (v && typeof v === 'object' && !(v instanceof Date)) return true; // relation filters
     return row[k] === v;
   });
 const v72P2002 = () =>
-  new Prisma.PrismaClientKnownRequestError('duplicate', { code: 'P2002', clientVersion: 'test' });
+  new Prisma.PrismaClientKnownRequestError('duplicate', {
+    code: 'P2002',
+    clientVersion: 'test',
+  });
 
 function v72LessonDb() {
-  const db = { lessons: [] as V72Row[], sessions: [] as V72Row[], grants: [] as V72Row[] };
+  const db = {
+    lessons: [] as V72Row[],
+    sessions: [] as V72Row[],
+    grants: [] as V72Row[],
+  };
   const learners = new Set([V72_LEARNER_A, V72_LEARNER_B]);
   const profile = (operation: string) => ({
-    operation, provider_ref: 'prov_sbx_0001', account_ref: 'acct_sbx_0001', country_code: 'KE',
-    age_policy_ref: 'ev_age_0001', privacy_evidence_ref: 'ev_priv_0001', accessibility_evidence_ref: 'ev_a11y_0001',
-    custody_ref: 'ev_cust_0001', webhook_reconciliation_ref: 'ev_hook_0001', outage_ref: 'ev_out_0001',
-    residency_retention_ref: 'ev_res_0001', cost_owner_ref: 'ev_cost_0001', kill_switch_ref: 'ev_kill_0001',
+    operation,
+    provider_ref: 'prov_sbx_0001',
+    account_ref: 'acct_sbx_0001',
+    country_code: 'KE',
+    age_policy_ref: 'ev_age_0001',
+    privacy_evidence_ref: 'ev_priv_0001',
+    accessibility_evidence_ref: 'ev_a11y_0001',
+    custody_ref: 'ev_cust_0001',
+    webhook_reconciliation_ref: 'ev_hook_0001',
+    outage_ref: 'ev_out_0001',
+    residency_retention_ref: 'ev_res_0001',
+    cost_owner_ref: 'ev_cost_0001',
+    kill_switch_ref: 'ev_kill_0001',
     kill_switch_tripped: false,
   });
   const prisma: V72Row = {
     db,
     classes: {
       findFirst: jest.fn(async ({ where }: V72Row) =>
-        where.id === V72_CLASS && where.tenant_id === V72_TENANT ? { organization_id: V72_ORG } : null),
+        where.id === V72_CLASS && where.tenant_id === V72_TENANT
+          ? { organization_id: V72_ORG }
+          : null,
+      ),
     },
     lms_video_provider_profiles: {
       findFirst: jest.fn(async ({ where }: V72Row) =>
-        where.tenant_id === V72_TENANT && where.organization_id === V72_ORG ? profile(where.operation) : null),
+        where.tenant_id === V72_TENANT && where.organization_id === V72_ORG
+          ? profile(where.operation)
+          : null,
+      ),
     },
     lms_lessons: {
-      findFirst: jest.fn(async ({ where }: V72Row) => db.lessons.find((r) => v72Matches(r, where)) ?? null),
+      findFirst: jest.fn(
+        async ({ where }: V72Row) =>
+          db.lessons.find((r) => v72Matches(r, where)) ?? null,
+      ),
       create: jest.fn(async ({ data }: V72Row) => {
-        if (db.lessons.some((r) => r.intent_id === data.intent_id || r.lesson_version_key === data.lesson_version_key)) throw v72P2002();
+        if (
+          db.lessons.some(
+            (r) =>
+              r.intent_id === data.intent_id ||
+              r.lesson_version_key === data.lesson_version_key,
+          )
+        )
+          throw v72P2002();
         const row = { status: 'scheduled', created_at: new Date(), ...data };
         db.lessons.push(row);
         return row;
       }),
-      count: jest.fn(async ({ where }: V72Row) => db.lessons.filter((r) => v72Matches(r, where)).length),
-      findMany: jest.fn(async ({ where, take }: V72Row) => db.lessons.filter((r) => v72Matches(r, where)).slice(0, take)),
+      count: jest.fn(
+        async ({ where }: V72Row) =>
+          db.lessons.filter((r) => v72Matches(r, where)).length,
+      ),
+      findMany: jest.fn(async ({ where, take }: V72Row) =>
+        db.lessons.filter((r) => v72Matches(r, where)).slice(0, take),
+      ),
     },
     lms_provider_sessions: {
       create: jest.fn(async ({ data }: V72Row) => {
-        const row = { id: `sess-${db.sessions.length + 1}`, reconciliation_state: 'pending', provider_session_ref: null, ...data };
+        const row = {
+          id: `sess-${db.sessions.length + 1}`,
+          reconciliation_state: 'pending',
+          provider_session_ref: null,
+          ...data,
+        };
         db.sessions.push(row);
         return row;
       }),
-      findFirst: jest.fn(async ({ where }: V72Row) => db.sessions.find((r) => v72Matches(r, where)) ?? null),
-      findMany: jest.fn(async ({ where }: V72Row) => db.sessions.filter((r) => v72Matches(r, where))),
+      findFirst: jest.fn(
+        async ({ where }: V72Row) =>
+          db.sessions.find((r) => v72Matches(r, where)) ?? null,
+      ),
+      findMany: jest.fn(async ({ where }: V72Row) =>
+        db.sessions.filter((r) => v72Matches(r, where)),
+      ),
       updateMany: jest.fn(async ({ where, data }: V72Row) => {
         const hit = db.sessions.filter((r) => v72Matches(r, where));
         hit.forEach((r) => Object.assign(r, data));
@@ -582,7 +634,8 @@ function v72LessonDb() {
     },
     lms_join_grants: {
       create: jest.fn(async ({ data }: V72Row) => {
-        if (db.grants.some((g) => g.intent_id === data.intent_id)) throw v72P2002();
+        if (db.grants.some((g) => g.intent_id === data.intent_id))
+          throw v72P2002();
         const row = { id: `grant-${db.grants.length + 1}`, ...data };
         db.grants.push(row);
         return row;
@@ -590,10 +643,16 @@ function v72LessonDb() {
     },
     students: {
       count: jest.fn(async () => learners.size),
-      findFirst: jest.fn(async ({ where }: V72Row) => (learners.has(where.profile_id) ? { id: `stu-${where.profile_id}` } : null)),
+      findFirst: jest.fn(async ({ where }: V72Row) =>
+        learners.has(where.profile_id)
+          ? { id: `stu-${where.profile_id}` }
+          : null,
+      ),
     },
   };
-  prisma.$transaction = jest.fn(async (fn: (tx: V72Row) => unknown) => fn(prisma));
+  prisma.$transaction = jest.fn(async (fn: (tx: V72Row) => unknown) =>
+    fn(prisma),
+  );
   return prisma;
 }
 
@@ -622,45 +681,94 @@ function v72Thrown(fn: () => unknown): any {
   throw new Error('expected the call to throw');
 }
 
-async function v72Status(run: () => Promise<unknown>): Promise<{ status: number; body: unknown }> {
+async function v72Status(
+  run: () => Promise<unknown>,
+): Promise<{ status: number; body: unknown }> {
   try {
     await run();
   } catch (error) {
-    if (error instanceof HttpException) return { status: error.getStatus(), body: error.getResponse() };
+    if (error instanceof HttpException)
+      return { status: error.getStatus(), body: error.getResponse() };
     throw error;
   }
   throw new Error('expected a rejection');
 }
 
+// Pin only Date so the fixed 2026-11-20 lesson is always in the future of the code under test's clock
+// (lms-video-lessons.service.ts reads new Date() for the join window). Timers stay real.
+const PINNED_NOW = new Date('2026-11-20T06:00:00Z');
+const PIN_ALL_BUT_DATE = [
+  'hrtime',
+  'nextTick',
+  'performance',
+  'queueMicrotask',
+  'requestAnimationFrame',
+  'cancelAnimationFrame',
+  'requestIdleCallback',
+  'cancelIdleCallback',
+  'setImmediate',
+  'clearImmediate',
+  'setInterval',
+  'clearInterval',
+  'setTimeout',
+  'clearTimeout',
+] as const;
+beforeEach(() =>
+  jest.useFakeTimers({ now: PINNED_NOW, doNotFake: [...PIN_ALL_BUT_DATE] }),
+);
+afterEach(() => jest.useRealTimers());
+
 describe('BPB-LMS-VIDEO-PROVIDER D4 joined journey', () => {
   afterEach(() => {
     mockV72Gate.listed = new Set();
     mockV72Gate.granted = false;
-    for (const key of Object.keys(mockV72Assignments)) delete mockV72Assignments[key];
+    for (const key of Object.keys(mockV72Assignments))
+      delete mockV72Assignments[key];
   });
 
   it('BP-BLUEPRINT-0664-AC-001: Lose the provider room-creation response and repeat scheduling', async () => {
     const schedule = LmsVideoLessonsController.prototype.schedule;
     // Release 1: no signed profile lists `schedule`, so the route denies first.
     expect(
-      v72Thrown(() => new LmsVideoOperationGuard(new Reflector()).canActivate(v72Context(schedule, v72Request(V72_TEACHER)))),
+      v72Thrown(() =>
+        new LmsVideoOperationGuard(new Reflector()).canActivate(
+          v72Context(schedule, v72Request(V72_TEACHER)),
+        ),
+      ),
     ).toMatchObject({ code: ErrorCode.RELEASE_OPERATION_DISABLED });
     // The effectful route requires an Idempotency-Key.
     expect(
-      v72Thrown(() => new LmsVideoIdempotencyKeyGuard().canActivate(v72Context(schedule, { headers: {} }))),
+      v72Thrown(() =>
+        new LmsVideoIdempotencyKeyGuard().canActivate(
+          v72Context(schedule, { headers: {} }),
+        ),
+      ),
     ).toMatchObject({ code: ErrorCode.VALIDATION_FIELD_REQUIRED });
 
     // Open the gate only to reach the domain path (see the jest.mock above).
     mockV72Gate.listed = new Set(['schedule', 'join']);
     mockV72Gate.granted = true;
     mockV72Assignments[V72_TEACHER] = [
-      { classSectionId: V72_SECTION, parentClassId: V72_CLASS, subjectId: V72_SUBJECT, organizationId: V72_ORG },
+      {
+        classSectionId: V72_SECTION,
+        parentClassId: V72_CLASS,
+        subjectId: V72_SUBJECT,
+        organizationId: V72_ORG,
+      },
     ];
     const prisma = v72LessonDb();
     const adapter = new SandboxVideoProviderAdapter();
-    const audit = { log: jest.fn(), logAwait: jest.fn().mockResolvedValue(undefined) };
+    const audit = {
+      log: jest.fn(),
+      logAwait: jest.fn().mockResolvedValue(undefined),
+    };
     const callbacks = { releaseHeld: jest.fn().mockResolvedValue(0) };
-    const service = new LmsVideoLessonsService(prisma as never, audit as never, adapter, callbacks as never);
+    const service = new LmsVideoLessonsService(
+      prisma as never,
+      audit as never,
+      adapter,
+      callbacks as never,
+    );
     const controller = new LmsVideoLessonsController(service);
     const dto = {
       intent_id: '11111111-1111-4111-8111-111111111111',
@@ -673,7 +781,9 @@ describe('BPB-LMS-VIDEO-PROVIDER D4 joined journey', () => {
 
     // (continued) A stale teacher is denied and no provider call is made.
     const createRoom = jest.spyOn(adapter, 'createRoom');
-    await expect(controller.schedule(dto, v72Request(V72_STALE_TEACHER))).rejects.toMatchObject({
+    await expect(
+      controller.schedule(dto, v72Request(V72_STALE_TEACHER)),
+    ).rejects.toMatchObject({
       code: ErrorCode.AUTH_ROLE_INSUFFICIENT,
     });
     expect(createRoom).not.toHaveBeenCalled();
@@ -694,22 +804,39 @@ describe('BPB-LMS-VIDEO-PROVIDER D4 joined journey', () => {
     expect(createRoom).toHaveBeenCalledTimes(1);
     expect(prisma.db.lessons).toHaveLength(1);
     expect(prisma.db.sessions).toHaveLength(1);
-    expect(JSON.stringify(repeat)).not.toMatch(/sbx_room_|join_url|password|passcode/);
+    expect(JSON.stringify(repeat)).not.toMatch(
+      /sbx_room_|join_url|password|passcode/,
+    );
     // A different intent for the same lesson version creates nothing.
     await expect(
-      controller.schedule({ ...dto, intent_id: '33333333-3333-4333-8333-333333333333' }, v72Request(V72_TEACHER, 'key-2')),
-    ).rejects.toMatchObject({ code: ErrorCode.LMS_VIDEO_LESSON_ALREADY_SCHEDULED });
+      controller.schedule(
+        { ...dto, intent_id: '33333333-3333-4333-8333-333333333333' },
+        v72Request(V72_TEACHER, 'key-2'),
+      ),
+    ).rejects.toMatchObject({
+      code: ErrorCode.LMS_VIDEO_LESSON_ALREADY_SCHEDULED,
+    });
     expect(adapter.createEffects).toBe(1);
 
     // Each permitted participant receives a participant-specific short-lived
     // handoff, never a reusable public URL or password.
-    const joinA = await controller.join(first.id, { intent_id: '22222222-2222-4222-8222-222222222221' }, v72Request(V72_LEARNER_A));
-    const joinB = await controller.join(first.id, { intent_id: '22222222-2222-4222-8222-222222222222' }, v72Request(V72_LEARNER_B));
+    const joinA = await controller.join(
+      first.id,
+      { intent_id: '22222222-2222-4222-8222-222222222221' },
+      v72Request(V72_LEARNER_A),
+    );
+    const joinB = await controller.join(
+      first.id,
+      { intent_id: '22222222-2222-4222-8222-222222222222' },
+      v72Request(V72_LEARNER_B),
+    );
     expect(joinA.handoff_token).not.toBe(joinB.handoff_token);
     for (const handoff of [joinA, joinB]) {
       expect(handoff.single_use).toBe(true);
       expect(handoff.handoff_token).not.toMatch(/^https?:\/\//);
-      expect(new Date(handoff.expires_at).getTime() - Date.now()).toBeLessThanOrEqual(JOIN_GRANT_MAX_TTL_SECONDS * 1000);
+      expect(
+        new Date(handoff.expires_at).getTime() - Date.now(),
+      ).toBeLessThanOrEqual(JOIN_GRANT_MAX_TTL_SECONDS * 1000);
     }
     expect(prisma.db.grants.map((g: V72Row) => g.capability_hash)).toEqual([
       hashCapability(joinA.handoff_token),
@@ -721,7 +848,11 @@ describe('BPB-LMS-VIDEO-PROVIDER D4 joined journey', () => {
     // the meeting occurred.
     adapter.scriptFault('handoff', 'error');
     await expect(
-      controller.join(first.id, { intent_id: '22222222-2222-4222-8222-222222222223' }, v72Request(V72_LEARNER_A)),
+      controller.join(
+        first.id,
+        { intent_id: '22222222-2222-4222-8222-222222222223' },
+        v72Request(V72_LEARNER_A),
+      ),
     ).rejects.toMatchObject({ code: ErrorCode.NOTIFICATION_DELIVERY_FAILED });
     expect(adapter.createEffects).toBe(1);
     expect(prisma.db.sessions[0].reconciliation_state).toBe('reconciled');
@@ -734,7 +865,13 @@ describe('BPB-LMS-VIDEO-PROVIDER D4 joined journey', () => {
     const LESSON = '33333333-3333-4333-8333-333333333333';
     const evidence: V72Row[] = [];
     const holds: V72Row[] = [];
-    const attendance = { create: jest.fn(), createMany: jest.fn(), update: jest.fn(), updateMany: jest.fn(), upsert: jest.fn() };
+    const attendance = {
+      create: jest.fn(),
+      createMany: jest.fn(),
+      update: jest.fn(),
+      updateMany: jest.fn(),
+      upsert: jest.fn(),
+    };
     const unique = (rows: V72Row[], data: V72Row) => {
       if (rows.some((r) => r.provider_event_id === data.provider_event_id)) {
         throw Object.assign(new Error('unique'), { code: 'P2002' });
@@ -742,7 +879,10 @@ describe('BPB-LMS-VIDEO-PROVIDER D4 joined journey', () => {
     };
     const client = {
       lms_participation_evidence: {
-        findFirst: jest.fn(async ({ where }: V72Row) => evidence.find((r) => v72Matches(r, where)) ?? null),
+        findFirst: jest.fn(
+          async ({ where }: V72Row) =>
+            evidence.find((r) => v72Matches(r, where)) ?? null,
+        ),
         create: jest.fn(async ({ data }: V72Row) => {
           unique(evidence, data);
           const row = { id: `ev-${evidence.length + 1}`, ...data };
@@ -751,7 +891,10 @@ describe('BPB-LMS-VIDEO-PROVIDER D4 joined journey', () => {
         }),
       },
       lms_video_callback_holds: {
-        findFirst: jest.fn(async ({ where }: V72Row) => holds.find((r) => v72Matches(r, where)) ?? null),
+        findFirst: jest.fn(
+          async ({ where }: V72Row) =>
+            holds.find((r) => v72Matches(r, where)) ?? null,
+        ),
         create: jest.fn(async ({ data }: V72Row) => {
           unique(holds, data);
           holds.push({ id: `hold-${holds.length + 1}`, ...data });
@@ -761,20 +904,47 @@ describe('BPB-LMS-VIDEO-PROVIDER D4 joined journey', () => {
       lms_provider_sessions: {
         findFirst: jest.fn(async ({ where }: V72Row) =>
           v72Matches(
-            { id: SESSION, tenant_id: V72_TENANT, organization_id: V72_ORG, lesson_id: LESSON, provider_account_ref: V72_ACCOUNT, provider_session_ref: 'room-1', reconciliation_state: 'reconciled' },
+            {
+              id: SESSION,
+              tenant_id: V72_TENANT,
+              organization_id: V72_ORG,
+              lesson_id: LESSON,
+              provider_account_ref: V72_ACCOUNT,
+              provider_session_ref: 'room-1',
+              reconciliation_state: 'reconciled',
+            },
             where,
           )
-            ? { id: SESSION, tenant_id: V72_TENANT, organization_id: V72_ORG, lesson_id: LESSON }
-            : null),
+            ? {
+                id: SESSION,
+                tenant_id: V72_TENANT,
+                organization_id: V72_ORG,
+                lesson_id: LESSON,
+              }
+            : null,
+        ),
       },
       lms_join_grants: {
         findMany: jest.fn(async ({ where }: V72Row) =>
-          [{ tenant_id: V72_TENANT, organization_id: V72_ORG, session_id: SESSION, participant_user_id: V72_LEARNER_A }].filter((r) => v72Matches(r, where))),
+          [
+            {
+              tenant_id: V72_TENANT,
+              organization_id: V72_ORG,
+              session_id: SESSION,
+              participant_user_id: V72_LEARNER_A,
+            },
+          ].filter((r) => v72Matches(r, where)),
+        ),
       },
       attendance_records: attendance,
       attendance,
     };
-    const prisma = { ...client, $transaction: jest.fn(async (fn: (tx: typeof client) => Promise<unknown>) => fn(client)) };
+    const prisma = {
+      ...client,
+      $transaction: jest.fn(
+        async (fn: (tx: typeof client) => Promise<unknown>) => fn(client),
+      ),
+    };
     const account: LmsVideoCallbackAccount = {
       tenantId: V72_TENANT,
       organizationId: V72_ORG,
@@ -785,10 +955,19 @@ describe('BPB-LMS-VIDEO-PROVIDER D4 joined journey', () => {
     const audit = { logAwait: jest.fn(async () => undefined) };
     // Given the participant was removed from the class roster during the lesson.
     const roster = { isCurrentParticipant: jest.fn(async () => false) };
-    const service = new LmsVideoWebhookService(prisma as never, audit as never, { resolve: jest.fn(async () => account) }, roster);
+    const service = new LmsVideoWebhookService(
+      prisma as never,
+      audit as never,
+      { resolve: jest.fn(async () => account) },
+      roster,
+    );
     const controller = new LmsVideoWebhookController(service);
 
-    const post = (body: V72Row, secret = V72_SECRET, ts = Math.floor(Date.now() / 1000)) => {
+    const post = (
+      body: V72Row,
+      secret = V72_SECRET,
+      ts = Math.floor(Date.now() / 1000),
+    ) => {
       const raw = Buffer.from(JSON.stringify(body));
       return controller.receive(V72_ACCOUNT, {
         headers: {
@@ -809,9 +988,18 @@ describe('BPB-LMS-VIDEO-PROVIDER D4 joined journey', () => {
     });
 
     // When signed join and leave callbacks arrive: 200, evidence, no attendance.
-    await expect(post(event())).resolves.toEqual({ outcome: 'accepted', attendance_effect: 'none' });
+    await expect(post(event())).resolves.toEqual({
+      outcome: 'accepted',
+      attendance_effect: 'none',
+    });
     await expect(
-      post(event({ event_id: 'evt-leave-1', event_type: 'participant.left', occurred_at: '2026-11-20T06:30:00.000Z' })),
+      post(
+        event({
+          event_id: 'evt-leave-1',
+          event_type: 'participant.left',
+          occurred_at: '2026-11-20T06:30:00.000Z',
+        }),
+      ),
     ).resolves.toEqual({ outcome: 'accepted', attendance_effect: 'none' });
     expect(evidence.map((r) => [r.event_kind, r.correlation_state])).toEqual([
       ['join', 'participant_not_in_roster'],
@@ -819,9 +1007,19 @@ describe('BPB-LMS-VIDEO-PROVIDER D4 joined journey', () => {
     ]);
 
     // Plus a forged one, a replay and one correlated to the wrong session.
-    const forged = await v72Status(() => post(event({ event_id: 'evt-forged' }), 'attacker-secret'));
-    const stale = await v72Status(() => post(event({ event_id: 'evt-stale' }), V72_SECRET, Math.floor(Date.now() / 1000) - 3600));
-    const wrong = await v72Status(() => post(event({ event_id: 'evt-wrong', lesson_ref: V72_OTHER_LESSON })));
+    const forged = await v72Status(() =>
+      post(event({ event_id: 'evt-forged' }), 'attacker-secret'),
+    );
+    const stale = await v72Status(() =>
+      post(
+        event({ event_id: 'evt-stale' }),
+        V72_SECRET,
+        Math.floor(Date.now() / 1000) - 3600,
+      ),
+    );
+    const wrong = await v72Status(() =>
+      post(event({ event_id: 'evt-wrong', lesson_ref: V72_OTHER_LESSON })),
+    );
     expect(forged.status).toBe(401);
     expect(stale).toEqual(forged);
     expect(wrong).toEqual(forged);
@@ -830,7 +1028,8 @@ describe('BPB-LMS-VIDEO-PROVIDER D4 joined journey', () => {
 
     // Only the approved academic rule and an authorized human correction can
     // turn evidence into attendance: this journey touched none.
-    for (const fn of Object.values(attendance)) expect(fn).not.toHaveBeenCalled();
+    for (const fn of Object.values(attendance))
+      expect(fn).not.toHaveBeenCalled();
   });
 });
 
@@ -859,9 +1058,12 @@ describe('IntegrationsController inbound settlement separation', () => {
     };
     const tenantSecret = `bpwhsec_${Buffer.alloc(32, 4).toString('base64')}`;
     const headers = {
-      ...buildSignedHeaders('evt-tenant-1', 1_800_000_000, JSON.stringify(body), [
-        tenantSecret,
-      ]),
+      ...buildSignedHeaders(
+        'evt-tenant-1',
+        1_800_000_000,
+        JSON.stringify(body),
+        [tenantSecret],
+      ),
       authorization: 'Bearer provider-machine-credential',
     };
     const ctx = {

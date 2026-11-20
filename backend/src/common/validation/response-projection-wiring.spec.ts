@@ -62,7 +62,7 @@ describe('FR-006 projected routes return only their response DTO', () => {
 
   afterAll(async () => app.close());
 
-  it('FR-006 binds the DTO on each opted-in route', () => {
+  it('BP-BLUEPRINT-0387-001 FR-006 binds the DTO on each opted-in route', () => {
     expect(
       Reflect.getMetadata(
         RESPONSE_DTO_KEY,
@@ -77,7 +77,7 @@ describe('FR-006 projected routes return only their response DTO', () => {
     ).toBe(VersionCheckResponseDto);
   });
 
-  it('FR-006 GET /auth/roles drops a column the service returned beyond its DTO', async () => {
+  it('BP-BLUEPRINT-0387-001 FR-006 GET /auth/roles drops a column the service returned beyond its DTO', async () => {
     jest.spyOn(authority, 'readCurrentUserAuthority').mockResolvedValue({
       roles: ['admin'],
       authorityVersion: AUTHORITY_VERSION,
@@ -93,7 +93,7 @@ describe('FR-006 projected routes return only their response DTO', () => {
     expect(JSON.stringify(res.body)).not.toContain('LEAK-CANARY');
   });
 
-  it('FR-006 GET /app/version-check still returns every documented member', async () => {
+  it('BP-BLUEPRINT-0387-001 FR-006 GET /app/version-check still returns every documented member', async () => {
     const res = await request(app.getHttpServer())
       .get('/app/version-check')
       .query({ platform: 'android', currentVersion: '1.0.0' })

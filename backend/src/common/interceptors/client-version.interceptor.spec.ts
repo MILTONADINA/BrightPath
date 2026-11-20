@@ -62,7 +62,12 @@ class PreAuth {
   }
 }
 
-function harness(cls: new () => object, method: string, platform: string, build: string) {
+function harness(
+  cls: new () => object,
+  method: string,
+  platform: string,
+  build: string,
+) {
   const headers: Record<string, string> = {
     'x-client-platform': platform,
     'x-client-channel': 'stable',
@@ -85,7 +90,8 @@ function harness(cls: new () => object, method: string, platform: string, build:
 
 const make = (load: ClientSupportPolicyLoad) => {
   const i = new ClientVersionInterceptor(new Reflector(), load);
-  const logger = (i as unknown as { logger: Record<string, () => void> }).logger;
+  const logger = (i as unknown as { logger: Record<string, () => void> })
+    .logger;
   for (const level of ['log', 'warn', 'debug']) {
     jest.spyOn(logger, level as 'log').mockImplementation(() => undefined);
   }
@@ -122,9 +128,9 @@ describe('FR-016 / US-35.6 ClientVersionInterceptor', () => {
 
   it('API_DESIGN_SPEC section 5: a deprecated build gets Deprecation, Sunset and Link', async () => {
     const h = harness(Protected, 'read', 'web', '100');
-    await expect(lastValueFrom(make(verified).intercept(h.context, h.next))).resolves.toBe(
-      'business-effect',
-    );
+    await expect(
+      lastValueFrom(make(verified).intercept(h.context, h.next)),
+    ).resolves.toBe('business-effect');
     const names = h.setHeader.mock.calls.map((c) => c[0]).sort();
     expect(names).toEqual(['Deprecation', 'Link', 'Sunset']);
   });

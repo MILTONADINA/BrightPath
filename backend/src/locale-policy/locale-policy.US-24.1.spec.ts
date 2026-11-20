@@ -18,7 +18,7 @@ import { LocalePolicyRefusalException } from './locale-policy-request';
  * fixture does not configure a tertiary/TVET institution.
  */
 describe('US-24.1 school grade/level structure as an approved, versioned variant', () => {
-  it('SC-002 snapshot: superseding changes zero existing level rows or labels', async () => {
+  it('[BP-ACADEMIC-LEVEL-001 US-24.1] SC-002 snapshot: superseding changes zero existing level rows or labels', async () => {
     const db = mockPrisma();
     withSchoolAndVariant(db);
     const before = structureRow();
@@ -46,7 +46,7 @@ describe('US-24.1 school grade/level structure as an approved, versioned variant
     expect(Object.keys(closed).sort()).toEqual(['effective_to', 'status']);
   });
 
-  it('a curriculum fixture admitted for secondary schools does not configure a TVET institution', async () => {
+  it('[BP-ACADEMIC-LEVEL-001 US-24.1] a curriculum fixture admitted for secondary schools does not configure a TVET institution', async () => {
     const db = mockPrisma();
     withSchoolAndVariant(db, 'tvet', ['secondary_school']);
     const service = new LocalePolicyLevelStructureService(
@@ -61,7 +61,7 @@ describe('US-24.1 school grade/level structure as an approved, versioned variant
     expect(db.academic_level_structures.create).not.toHaveBeenCalled();
   });
 
-  it('cross-school reuse is refused before any read', async () => {
+  it('[BP-ACADEMIC-LEVEL-001 US-24.1] cross-school reuse is refused before any read', async () => {
     const db = mockPrisma();
     const service = new LocalePolicyLevelStructureService(
       db as unknown as PrismaService,

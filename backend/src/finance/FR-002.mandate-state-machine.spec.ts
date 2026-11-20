@@ -71,7 +71,9 @@ class RevocableFixture extends FixtureProvider {
   readonly revokes: ProviderDispatchRequest[] = [];
   revokeOutcome: ProviderDispatchResult['outcome'] = 'SUCCEEDED';
 
-  revokeMandate(request: ProviderDispatchRequest): Promise<ProviderDispatchResult> {
+  revokeMandate(
+    request: ProviderDispatchRequest,
+  ): Promise<ProviderDispatchResult> {
     this.revokes.push(request);
     return Promise.resolve({
       outcome: this.revokeOutcome,
@@ -82,7 +84,10 @@ class RevocableFixture extends FixtureProvider {
   }
 }
 
-function seedDecision(db: ProviderOperationFakePrisma, operation: MoneyOperation): void {
+function seedDecision(
+  db: ProviderOperationFakePrisma,
+  operation: MoneyOperation,
+): void {
   db.provider_operation_decisions.rows.push({
     id: `dec-${operation}-${uuid()}`,
     tenant_id: T,
@@ -113,8 +118,19 @@ function setup(enabled: MoneyOperation[], grants = ALL_GRANTS) {
   return {
     db,
     fixture,
-    service: new ProviderMoneyMessagesIdentityService(prisma, encryption, fixture, grants, approvingFixtureEntitlements()),
-    reads: new ProviderOperationsReadService(prisma, encryption, fixture, grants),
+    service: new ProviderMoneyMessagesIdentityService(
+      prisma,
+      encryption,
+      fixture,
+      grants,
+      approvingFixtureEntitlements(),
+    ),
+    reads: new ProviderOperationsReadService(
+      prisma,
+      encryption,
+      fixture,
+      grants,
+    ),
     revoker: new ProviderMandateRevoker(prisma, fixture, grants),
   };
 }
@@ -136,7 +152,10 @@ const DECLARED: readonly OperationState[] = Object.keys(
 ) as OperationState[];
 
 /** Every recorded transition is declared and chains from the previous state. */
-function expectDeclaredPath(db: ProviderOperationFakePrisma, effectId: string): OperationState[] {
+function expectDeclaredPath(
+  db: ProviderOperationFakePrisma,
+  effectId: string,
+): OperationState[] {
   const rows = db.operation_effect_transitions.rows
     .filter((r) => r.effect_ref === effectId)
     .sort((a, b) => (a.sequence as number) - (b.sequence as number));
@@ -145,14 +164,15 @@ function expectDeclaredPath(db: ProviderOperationFakePrisma, effectId: string): 
     const to = row.to_state as OperationState;
     expect(DECLARED).toContain(to);
     expect(row.from_state ?? null).toBe(previous);
-    if (previous !== null) expect(canTransition('MANDATE', previous, to)).toBe(true);
+    if (previous !== null)
+      expect(canTransition('MANDATE', previous, to)).toBe(true);
     expect(row).toMatchObject({ tenant_id: T, organization_id: S });
     previous = to;
   }
   return rows.map((r) => r.to_state as OperationState);
 }
 
-describe('FR-002 mandate state machine', () => {
+describe('FR-002 (BP-BLUEPRINT-0450-MANDATE-001) mandate state machine', () => {
   it('advances only through declared states: REQUESTED -> AWAITING_PROVIDER -> SUCCEEDED', async () => {
     const { db, fixture, service } = setup(['MANDATE']);
     fixture.setScript({ MANDATE: 'SUCCEEDED' });
@@ -214,18 +234,25 @@ describe('FR-002 mandate state machine', () => {
 
   it('with only collection (and refund) enabled the mandate is denied before any effect', async () => {
     const { db, fixture, service } = setup(['COLLECTION', 'REFUND']);
-    await expect(service.createMandate(PREPARER, mandateDto())).rejects.toMatchObject({
+    await expect(
+      service.createMandate(PREPARER, mandateDto()),
+    ).rejects.toMatchObject({
       code: 'PROVIDER.OPERATION.NOT_ADMITTED',
     });
     expect(fixture.calls).toHaveLength(0);
     expect(db.operation_intents.rows).toHaveLength(0);
     expect(db.operation_effects.rows).toHaveLength(0);
     expect(db.mandates.rows).toHaveLength(0);
-    expect(db.audit_logs.rows.map((r) => r.action)).toEqual(['operation.admission.denied']);
+    expect(db.audit_logs.rows.map((r) => r.action)).toEqual([
+      'operation.admission.denied',
+    ]);
   });
 
   describe('revocation (SUCCEEDED -> REVOKED)', () => {
-    async function succeededMandate(enabled: MoneyOperation[] = ['MANDATE'], grants = ALL_GRANTS) {
+    async function succeededMandate(
+      enabled: MoneyOperation[] = ['MANDATE'],
+      grants = ALL_GRANTS,
+    ) {
       const ctx = setup(enabled, grants);
       ctx.fixture.setScript({ MANDATE: 'SUCCEEDED' });
       const mandate = await ctx.service.createMandate(PREPARER, mandateDto());
@@ -236,12 +263,17 @@ describe('FR-002 mandate state machine', () => {
     it('revokes once at the provider, appends one transition and audits mandate.revoked', async () => {
       const { db, fixture, revoker, mandate } = await succeededMandate();
       const revokeIntent = uuid();
-      const view = await revoker.revoke(REVOKER, mandate.id, { intent_id: revokeIntent });
+      const view = await revoker.revoke(REVOKER, mandate.id, {
+        intent_id: revokeIntent,
+      });
       expect(view.state).toBe('REVOKED');
       expect(view.id).toBe(mandate.id);
       expect(view.effect_id).toBe(mandate.effect_id);
       expect(fixture.revokes).toHaveLength(1);
-      expect(fixture.revokes[0]).toMatchObject({ operation: 'MANDATE', effectId: mandate.effect_id });
+      expect(fixture.revokes[0]).toMatchObject({
+        operation: 'MANDATE',
+        effectId: mandate.effect_id,
+      });
       expect(expectDeclaredPath(db, mandate.effect_id as string)).toEqual([
         'REQUESTED',
         'AWAITING_PROVIDER',
@@ -249,7 +281,9 @@ describe('FR-002 mandate state machine', () => {
         'REVOKED',
       ]);
       expect(db.mandates.rows[0].status).toBe('REVOKED');
-      const revoked = db.audit_logs.rows.filter((r) => r.action === 'mandate.revoked');
+      const revoked = db.audit_logs.rows.filter(
+        (r) => r.action === 'mandate.revoked',
+      );
       expect(revoked).toHaveLength(1);
       expect(revoked[0]).toMatchObject({
         tenant_id: T,
@@ -258,7 +292,10 @@ describe('FR-002 mandate state machine', () => {
         resource_id: mandate.id,
         status: 'REVOKED',
       });
-      expect(revoked[0].changes).toMatchObject({ operation: 'MANDATE', revoke_intent_id: revokeIntent });
+      expect(revoked[0].changes).toMatchObject({
+        operation: 'MANDATE',
+        revoke_intent_id: revokeIntent,
+      });
 
       // Replays (same or new revoke intent) return REVOKED with no second effect.
       await revoker.revoke(REVOKER, mandate.id, { intent_id: revokeIntent });
@@ -271,7 +308,11 @@ describe('FR-002 mandate state machine', () => {
     it('another tenant, another school or a non-mandate id answers 404 before any effect', async () => {
       const { fixture, revoker, mandate } = await succeededMandate();
       await expect(
-        revoker.revoke(actor(REVOKER.userId, { tenantId: OTHER_T }), mandate.id, { intent_id: uuid() }),
+        revoker.revoke(
+          actor(REVOKER.userId, { tenantId: OTHER_T }),
+          mandate.id,
+          { intent_id: uuid() },
+        ),
       ).rejects.toMatchObject({ code: 'PROVIDER.OPERATION.NOT_FOUND' });
       await expect(
         revoker.revoke(
@@ -283,30 +324,40 @@ describe('FR-002 mandate state machine', () => {
           { intent_id: uuid() },
         ),
       ).rejects.toMatchObject({ code: 'PROVIDER.OPERATION.NOT_FOUND' });
-      await expect(revoker.revoke(REVOKER, uuid(), { intent_id: uuid() })).rejects.toMatchObject({
+      await expect(
+        revoker.revoke(REVOKER, uuid(), { intent_id: uuid() }),
+      ).rejects.toMatchObject({
         code: 'PROVIDER.OPERATION.NOT_FOUND',
       });
       expect(fixture.revokes).toHaveLength(0);
     });
 
     it('a payout id is not a mandate and answers 404', async () => {
-      const ctx = setup(['PAYOUT'], { ...ALL_GRANTS, 'finance.payout.create': ['finance'] });
+      const ctx = setup(['PAYOUT'], {
+        ...ALL_GRANTS,
+        'finance.payout.create': ['finance'],
+      });
       const payout = await ctx.service.createPayout(PREPARER, {
         ...mandateDto(),
         amount_minor: '1000',
         recipient_ref: 'rcpt-1',
       });
-      await expect(ctx.revoker.revoke(REVOKER, payout.id, { intent_id: uuid() })).rejects.toMatchObject({
+      await expect(
+        ctx.revoker.revoke(REVOKER, payout.id, { intent_id: uuid() }),
+      ).rejects.toMatchObject({
         code: 'PROVIDER.OPERATION.NOT_FOUND',
       });
       expect(ctx.fixture.revokes).toHaveLength(0);
     });
 
     it('is deny-by-default: without finance.mandate.revoke nothing is sent', async () => {
-      const { fixture, revoker, mandate, db } = await succeededMandate(['MANDATE'], {
-        ...ALL_GRANTS,
-        'finance.mandate.revoke': [],
-      });
+      const { fixture, revoker, mandate, db } = await succeededMandate(
+        ['MANDATE'],
+        {
+          ...ALL_GRANTS,
+          'finance.mandate.revoke': [],
+        },
+      );
       await expect(
         revoker.revoke(REVOKER, mandate.id, { intent_id: uuid() }),
       ).rejects.toBeInstanceOf(ForbiddenException);
@@ -319,7 +370,9 @@ describe('FR-002 mandate state machine', () => {
       ctx.fixture.setScript({ MANDATE: 'TIMEOUT_AFTER_SEND' });
       const pending = await ctx.service.createMandate(PREPARER, mandateDto());
       expect(pending.state).toBe('INDETERMINATE');
-      await expect(ctx.revoker.revoke(REVOKER, pending.id, { intent_id: uuid() })).rejects.toMatchObject({
+      await expect(
+        ctx.revoker.revoke(REVOKER, pending.id, { intent_id: uuid() }),
+      ).rejects.toMatchObject({
         code: 'PROVIDER.OPERATION.STATE_INVALID',
       });
       expect(ctx.fixture.revokes).toHaveLength(0);
@@ -327,24 +380,36 @@ describe('FR-002 mandate state machine', () => {
 
     it('revalidates authority before the delayed revoke effect: stale authority denies before effect', async () => {
       const { db, fixture, revoker, mandate } = await succeededMandate();
-      db.provider_operation_decisions.rows[0].revoked_at = new Date('2026-01-02T00:00:00Z');
-      await expect(revoker.revoke(REVOKER, mandate.id, { intent_id: uuid() })).rejects.toMatchObject({
+      db.provider_operation_decisions.rows[0].revoked_at = new Date(
+        '2026-01-02T00:00:00Z',
+      );
+      await expect(
+        revoker.revoke(REVOKER, mandate.id, { intent_id: uuid() }),
+      ).rejects.toMatchObject({
         code: 'PROVIDER.AUTHORITY.STALE',
       });
       expect(fixture.revokes).toHaveLength(0);
       expect(db.mandates.rows[0].status).toBe('SUCCEEDED');
-      expect(db.audit_logs.rows.some((r) => r.action === 'operation.admission.denied')).toBe(true);
+      expect(
+        db.audit_logs.rows.some(
+          (r) => r.action === 'operation.admission.denied',
+        ),
+      ).toBe(true);
     });
 
     it('an unconfirmed provider revoke never records REVOKED', async () => {
       const { db, fixture, revoker, mandate } = await succeededMandate();
       fixture.revokeOutcome = 'TIMEOUT_AFTER_SEND';
-      await expect(revoker.revoke(REVOKER, mandate.id, { intent_id: uuid() })).rejects.toMatchObject({
+      await expect(
+        revoker.revoke(REVOKER, mandate.id, { intent_id: uuid() }),
+      ).rejects.toMatchObject({
         code: 'PROVIDER.REVOKE.UNCONFIRMED',
       });
       expect(db.mandates.rows[0].status).toBe('SUCCEEDED');
       expect(db.operation_effect_transitions.rows).toHaveLength(3);
-      const audit = db.audit_logs.rows.filter((r) => r.action === 'mandate.revoked');
+      const audit = db.audit_logs.rows.filter(
+        (r) => r.action === 'mandate.revoked',
+      );
       expect(audit.map((r) => r.status)).toEqual(['NOT_CONFIRMED']);
     });
 
@@ -352,12 +417,22 @@ describe('FR-002 mandate state machine', () => {
       const db = createProviderOperationFakePrisma();
       seedDecision(db, 'MANDATE');
       const plain = new FixtureProvider({ MANDATE: 'SUCCEEDED' });
-      const encryption = { encrypt: (v: string) => v } as unknown as EncryptionService;
+      const encryption = {
+        encrypt: (v: string) => v,
+      } as unknown as EncryptionService;
       const prisma = db as unknown as PrismaService;
-      const service = new ProviderMoneyMessagesIdentityService(prisma, encryption, plain, ALL_GRANTS, approvingFixtureEntitlements());
+      const service = new ProviderMoneyMessagesIdentityService(
+        prisma,
+        encryption,
+        plain,
+        ALL_GRANTS,
+        approvingFixtureEntitlements(),
+      );
       const revoker = new ProviderMandateRevoker(prisma, plain, ALL_GRANTS);
       const mandate = await service.createMandate(PREPARER, mandateDto());
-      await expect(revoker.revoke(REVOKER, mandate.id, { intent_id: uuid() })).rejects.toMatchObject({
+      await expect(
+        revoker.revoke(REVOKER, mandate.id, { intent_id: uuid() }),
+      ).rejects.toMatchObject({
         code: 'PROVIDER.REVOKE.UNCONFIRMED',
       });
       expect(db.mandates.rows[0].status).toBe('SUCCEEDED');

@@ -59,7 +59,7 @@ describe('FR-003 every collection, string and integer is bounded', () => {
     unboundedKinds(property).map((kind) => `${kind}::${property.id}`),
   );
 
-  it('FR-003 flags an unbounded array, string and integer (the scanner can fail)', () => {
+  it('BP-BLUEPRINT-0387-001 FR-003 flags an unbounded array, string and integer (the scanner can fail)', () => {
     const synthetic = (validators: string[]) => ({
       id: 'x',
       file: 'x',
@@ -79,7 +79,7 @@ describe('FR-003 every collection, string and integer is bounded', () => {
     expect(unboundedKinds(synthetic(['IsInt', 'Min', 'Max']))).toEqual([]);
   });
 
-  it('FR-003 introduces no new unbounded collection, string or integer', () => {
+  it('BP-BLUEPRINT-0387-001 FR-003 introduces no new unbounded collection, string or integer', () => {
     if (WRITE) {
       writeBaseline(
         BOUNDS_BASELINE,
@@ -91,14 +91,14 @@ describe('FR-003 every collection, string and integer is bounded', () => {
     expect(added).toEqual([]);
   });
 
-  it('FR-003 drops baseline entries once the DTO is bounded (ratchet only shrinks)', () => {
+  it('BP-BLUEPRINT-0387-001 FR-003 drops baseline entries once the DTO is bounded (ratchet only shrinks)', () => {
     const { stale } = diff(current, readBaseline(BOUNDS_BASELINE));
     expect(stale).toEqual([]);
   });
 });
 
 describe('FR-004 DTOs do not declare caller-supplied authority fields', () => {
-  it('FR-004 keeps a closed, versioned denylist that matches case and separator variants', () => {
+  it('BP-BLUEPRINT-0387-001 FR-004 keeps a closed, versioned denylist that matches case and separator variants', () => {
     expect(AUTHORITY_FIELD_DENYLIST_VERSION).toBe(1);
     for (const name of AUTHORITY_FIELD_DENYLIST) {
       expect(isAuthorityFieldName(name)).toBe(true);
@@ -128,7 +128,7 @@ describe('FR-004 DTOs do not declare caller-supplied authority fields', () => {
     .filter((property) => !isDeclaredAuthorityInput(property.id))
     .map((property) => property.id);
 
-  it('FR-004 introduces no new DTO that accepts an authority field as input', () => {
+  it('BP-BLUEPRINT-0387-001 FR-004 introduces no new DTO that accepts an authority field as input', () => {
     if (WRITE) {
       writeBaseline(
         AUTHORITY_BASELINE,
@@ -140,7 +140,7 @@ describe('FR-004 DTOs do not declare caller-supplied authority fields', () => {
     expect(added).toEqual([]);
   });
 
-  it('FR-004 drops baseline entries once the field leaves the DTO (ratchet only shrinks)', () => {
+  it('BP-BLUEPRINT-0387-001 FR-004 drops baseline entries once the field leaves the DTO (ratchet only shrinks)', () => {
     const { stale } = diff(current, readBaseline(AUTHORITY_BASELINE));
     expect(stale).toEqual([]);
   });

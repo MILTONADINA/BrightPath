@@ -6,6 +6,30 @@ import {
 } from './security-apikeys.service';
 import { PrismaService } from '../prisma/prisma.service';
 
+// Pin only Date: the fixtures below carry fixed 2026/2027 dates that the code under test compares with
+// the current time, so the real clock would eventually expire them. Timers stay real.
+const PINNED_NOW = new Date('2026-11-10T12:00:00Z');
+const PIN_ALL_BUT_DATE = [
+  'hrtime',
+  'nextTick',
+  'performance',
+  'queueMicrotask',
+  'requestAnimationFrame',
+  'cancelAnimationFrame',
+  'requestIdleCallback',
+  'cancelIdleCallback',
+  'setImmediate',
+  'clearImmediate',
+  'setInterval',
+  'clearInterval',
+  'setTimeout',
+  'clearTimeout',
+] as const;
+beforeEach(() =>
+  jest.useFakeTimers({ now: PINNED_NOW, doNotFake: [...PIN_ALL_BUT_DATE] }),
+);
+afterEach(() => jest.useRealTimers());
+
 describe('SecurityApiKeysService', () => {
   let service: SecurityApiKeysService;
   let prisma: any;
@@ -201,35 +225,60 @@ describe('SecurityApiKeysService', () => {
     const CANARY = 'bp-canary-7f3e9c1d-secret-must-never-leave';
     const logged: string[] = [];
     const capture = (...args: unknown[]) => {
-      logged.push(args.map((a) => (typeof a === 'string' ? a : JSON.stringify(a))).join(' '));
+      logged.push(
+        args
+          .map((a) => (typeof a === 'string' ? a : JSON.stringify(a)))
+          .join(' '),
+      );
     };
-    const spies = (['log', 'warn', 'error', 'debug', 'verbose'] as const).map((m) =>
-      jest.spyOn(Logger.prototype as any, m).mockImplementation(capture),
+    const spies = (['log', 'warn', 'error', 'debug', 'verbose'] as const).map(
+      (m) => jest.spyOn(Logger.prototype as any, m).mockImplementation(capture),
     );
-    const consoleSpies = (['log', 'warn', 'error', 'info', 'debug'] as const).map((m) =>
-      jest.spyOn(console as any, m).mockImplementation(capture),
-    );
+    const consoleSpies = (
+      ['log', 'warn', 'error', 'info', 'debug'] as const
+    ).map((m) => jest.spyOn(console as any, m).mockImplementation(capture));
     try {
       // Rows as stored after creation, including the hash column and canaries
       // planted in every secret-bearing column a careless mapper might echo.
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't-1' });
       prisma.api_keys.findMany.mockResolvedValue([
-        { ...keyRow, key_hash: CANARY, secret: CANARY, raw_key: CANARY, key: CANARY, created_by: 'u-9' },
+        {
+          ...keyRow,
+          key_hash: CANARY,
+          secret: CANARY,
+          raw_key: CANARY,
+          key: CANARY,
+          created_by: 'u-9',
+        },
       ]);
       prisma.api_keys.count.mockResolvedValue(1);
-      prisma.api_keys.findFirst.mockResolvedValue({ id: 'k-1', key_hash: CANARY });
-      prisma.api_keys.update.mockResolvedValue({ ...keyRow, key_hash: CANARY, is_active: false });
+      prisma.api_keys.findFirst.mockResolvedValue({
+        id: 'k-1',
+        key_hash: CANARY,
+      });
+      prisma.api_keys.update.mockResolvedValue({
+        ...keyRow,
+        key_hash: CANARY,
+        is_active: false,
+      });
 
       const page = await service.listKeys('u-1');
       const revoked = await service.revokeKey('u-1', 'k-1');
 
       // Only the non-secret projection leaves the service.
-      expect(Object.keys(page.items[0]).sort()).toEqual(
-        [
-          'created_at', 'expires_at', 'id', 'is_active', 'key_prefix', 'last_used_at',
-          'name', 'permissions', 'rate_limit', 'status', 'tenant_id',
-        ],
-      );
+      expect(Object.keys(page.items[0]).sort()).toEqual([
+        'created_at',
+        'expires_at',
+        'id',
+        'is_active',
+        'key_prefix',
+        'last_used_at',
+        'name',
+        'permissions',
+        'rate_limit',
+        'status',
+        'tenant_id',
+      ]);
       expect(revoked).toEqual({ success: true });
       const responses = JSON.stringify({ page, revoked });
       expect(responses).not.toContain(CANARY);
@@ -241,8 +290,12 @@ describe('SecurityApiKeysService', () => {
 
       // Issuance stays unavailable: no creation path can mint or return key
       // material until enforcement exists, and the disclosure says so.
-      expect((service as unknown as Record<string, unknown>).createKey).toBeUndefined();
-      expect((service as unknown as Record<string, unknown>).create).toBeUndefined();
+      expect(
+        (service as unknown as Record<string, unknown>).createKey,
+      ).toBeUndefined();
+      expect(
+        (service as unknown as Record<string, unknown>).create,
+      ).toBeUndefined();
       expect(prisma.api_keys.create).not.toHaveBeenCalled();
       expect(page.enforcement).toBe(API_KEY_ENFORCEMENT);
       expect(page.enforcement.authenticates_requests).toBe(false);

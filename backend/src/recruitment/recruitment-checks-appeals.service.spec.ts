@@ -432,3 +432,45 @@ describe('BPA-RECRUITMENT checks (FR-006) and appeals (FR-018)', () => {
     });
   });
 });
+
+describe('BP-RECRUITMENT-ASSESSMENT-RIGHTS-001 check proof rows (features/feature-32-recruitment.md)', () => {
+  it('BP-RECRUITMENT-ASSESSMENT-RIGHTS-001 FR-006: a check needs a legal basis and a verified source to inform a decision, is restricted-audience, and a disputed source is excluded until the dispute process allows it', async () => {
+    const { checks, review, store, actor } = setup();
+
+    expect(
+      await codeOf(
+        checks.record(actor, APPLICATION, { ...CHECK, basis: undefined }),
+      ),
+    ).toBe(ErrorCode.RECRUITMENT_CHECK_BASIS_REQUIRED);
+    expect(store.checks()).toHaveLength(0);
+
+    const unverified = await checks.record(actor, APPLICATION, {
+      ...CHECK,
+      intent_id: SECOND_INTENT,
+      verified_source: false,
+    });
+    expect(unverified.usable_for_decision).toBe(false);
+
+    const check = await checks.record(actor, APPLICATION, CHECK);
+    expect(check).toMatchObject({
+      audience: 'restricted',
+      usable_for_decision: true,
+    });
+    const baseline = await review.packet(actor, APPLICATION);
+    expect(baseline.checks).toEqual([{ id: check.id, kind: 'reference' }]);
+
+    await checks.dispute(actor, APPLICATION, check.id, {
+      intent_id: DISPUTE_INTENT,
+    });
+    const disputed = await review.packet(actor, APPLICATION);
+    expect(disputed.checks).toEqual([]);
+    expect(disputed.evidence_digest).not.toBe(baseline.evidence_digest);
+
+    await checks.resolve(actor, APPLICATION, check.id, {
+      intent_id: RESOLVE_INTENT,
+      outcome: 'allow',
+    });
+    const allowed = await review.packet(actor, APPLICATION);
+    expect(allowed.checks).toEqual([{ id: check.id, kind: 'reference' }]);
+  });
+});

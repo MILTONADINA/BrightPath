@@ -63,7 +63,11 @@ function manifest(digest = d('c')): ReleaseArtifactManifest {
 
 const envelope = (m: ReleaseArtifactManifest, digest = manifestDigest(m)) =>
   Buffer.from(
-    JSON.stringify({ schema: RELEASE_MANIFEST_SCHEMA, manifestDigest: digest, manifest: m }),
+    JSON.stringify({
+      schema: RELEASE_MANIFEST_SCHEMA,
+      manifestDigest: digest,
+      manifest: m,
+    }),
   );
 
 class RoleCheck implements CanActivate {
@@ -86,7 +90,9 @@ describe('FR-013 / US-35.5 PlatformReleaseReadinessController', () => {
     result = emptyReadiness();
     const module = await Test.createTestingModule({
       controllers: [PlatformReleaseReadinessController],
-      providers: [{ provide: PlatformReleaseReadinessReader, useValue: reader }],
+      providers: [
+        { provide: PlatformReleaseReadinessReader, useValue: reader },
+      ],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
@@ -103,10 +109,11 @@ describe('FR-013 / US-35.5 PlatformReleaseReadinessController', () => {
   });
 
   it('publishes exactly one read-only GET route (no write path)', () => {
-    const proto = PlatformReleaseReadinessController.prototype as unknown as Record<
-      string,
-      unknown
-    >;
+    const proto =
+      PlatformReleaseReadinessController.prototype as unknown as Record<
+        string,
+        unknown
+      >;
     const routes = Object.getOwnPropertyNames(proto).flatMap((name) => {
       const h = proto[name];
       if (name === 'constructor' || typeof h !== 'function') return [];
@@ -118,14 +125,16 @@ describe('FR-013 / US-35.5 PlatformReleaseReadinessController', () => {
       ];
     });
     expect(routes).toEqual([{ method: RequestMethod.GET, path: 'readiness' }]);
-    expect(Reflect.getMetadata(PATH_METADATA, PlatformReleaseReadinessController)).toBe(
-      'platform/release',
-    );
+    expect(
+      Reflect.getMetadata(PATH_METADATA, PlatformReleaseReadinessController),
+    ).toBe('platform/release');
   });
 
   it('is PLATFORM_ADMIN only and carries a per-route throttle override', () => {
     const h = PlatformReleaseReadinessController.prototype.getReadiness;
-    expect(Reflect.getMetadata(ROLES_KEY, h)).toEqual([UserRole.PLATFORM_ADMIN]);
+    expect(Reflect.getMetadata(ROLES_KEY, h)).toEqual([
+      UserRole.PLATFORM_ADMIN,
+    ]);
     expect(Reflect.getMetadata('THROTTLER:LIMITshort', h)).toBe(2);
     expect(Reflect.getMetadata('THROTTLER:LIMITmedium', h)).toBe(10);
     expect(Reflect.getMetadata('THROTTLER:LIMITlong', h)).toBe(30);
@@ -133,7 +142,9 @@ describe('FR-013 / US-35.5 PlatformReleaseReadinessController', () => {
 
   it('denied: a non-operator gets 403 and the manifest is never read', async () => {
     RoleCheck.role = UserRole.ADMIN;
-    await request(app.getHttpServer()).get('/platform/release/readiness').expect(403);
+    await request(app.getHttpServer())
+      .get('/platform/release/readiness')
+      .expect(403);
     expect(reader.read).not.toHaveBeenCalled();
   });
 
@@ -182,7 +193,9 @@ describe('FR-013 / US-35.5 PlatformReleaseReadinessController', () => {
     });
     expect(res.body.members).toHaveLength(REQUIRED_MEMBER_KINDS.length);
     expect(
-      res.body.members.filter((m: { status: string }) => m.status === 'not_applicable'),
+      res.body.members.filter(
+        (m: { status: string }) => m.status === 'not_applicable',
+      ),
     ).toHaveLength(2);
     expect(JSON.stringify(res.body)).not.toMatch(
       /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i,

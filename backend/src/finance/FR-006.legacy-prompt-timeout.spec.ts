@@ -84,7 +84,9 @@ function buildPrisma(decisions: Record<string, unknown>[]) {
     },
     provider_operation_decisions: {
       findMany: jest.fn(({ where }) =>
-        Promise.resolve(decisions.filter((d) => d.operation === where.operation)),
+        Promise.resolve(
+          decisions.filter((d) => d.operation === where.operation),
+        ),
       ),
     },
     audit_logs: { create: jest.fn().mockResolvedValue({}) },
@@ -93,7 +95,10 @@ function buildPrisma(decisions: Record<string, unknown>[]) {
       findFirst: jest.fn().mockImplementation(({ where }) =>
         Promise.resolve(
           where.id === 'pay-1'
-            ? { invoice_id: INVOICE, metadata: { provider_outcome: 'not_sent' } }
+            ? {
+                invoice_id: INVOICE,
+                metadata: { provider_outcome: 'not_sent' },
+              }
             : null,
         ),
       ),
@@ -115,7 +120,10 @@ function buildPrisma(decisions: Record<string, unknown>[]) {
       }
       if (sql.includes('poisoned_invoice_relation')) {
         return Promise.resolve([
-          { poisoned_invoice_relation: false, poisoned_payment_relation: false },
+          {
+            poisoned_invoice_relation: false,
+            poisoned_payment_relation: false,
+          },
         ]);
       }
       return Promise.resolve([
@@ -141,7 +149,9 @@ function buildPrisma(decisions: Record<string, unknown>[]) {
       ],
     }),
   };
-  prisma.$transaction = jest.fn((work: (tx: unknown) => unknown) => work(prisma));
+  prisma.$transaction = jest.fn((work: (tx: unknown) => unknown) =>
+    work(prisma),
+  );
   return prisma;
 }
 
@@ -187,7 +197,7 @@ async function pipeline(decisions: Record<string, unknown>[]) {
   return { prisma, send };
 }
 
-describe('FR-006 legacy prompt: deny before send, indeterminate after timeout', () => {
+describe('FR-006 (BP-BLUEPRINT-0450-PROMPT-001) legacy prompt: deny before send, indeterminate after timeout', () => {
   afterEach(() => jest.clearAllMocks());
 
   it('collection-only configuration denies before the prompt is sent', async () => {
@@ -209,9 +219,13 @@ describe('FR-006 legacy prompt: deny before send, indeterminate after timeout', 
   });
 
   it('an admitted prompt whose response is lost stays unknown and is never re-sent', async () => {
-    const warnSpy = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+    const warnSpy = jest
+      .spyOn(Logger.prototype, 'warn')
+      .mockImplementation(() => undefined);
     const { prisma, send } = await pipeline([decision('PROMPT')]);
-    mockedAxios.get.mockResolvedValueOnce({ data: { access_token: 'tok' } } as never);
+    mockedAxios.get.mockResolvedValueOnce({
+      data: { access_token: 'tok' },
+    } as never);
     mockedAxios.post.mockRejectedValueOnce(
       Object.assign(new Error('timeout after send'), {
         isAxiosError: true,
@@ -258,9 +272,13 @@ describe('FR-006 legacy prompt: deny before send, indeterminate after timeout', 
     expect(mayDispatch('INDETERMINATE')).toBe(false);
     expect(mayDispatch('AWAITING_PROVIDER')).toBe(false);
     expect(mayDispatch('REQUESTED')).toBe(true);
-    expect(canTransition('PROMPT', 'AWAITING_PROVIDER', 'INDETERMINATE')).toBe(true);
+    expect(canTransition('PROMPT', 'AWAITING_PROVIDER', 'INDETERMINATE')).toBe(
+      true,
+    );
     expect(canTransition('PROMPT', 'INDETERMINATE', 'REQUESTED')).toBe(false);
-    expect(canTransition('PROMPT', 'INDETERMINATE', 'AWAITING_PROVIDER')).toBe(false);
+    expect(canTransition('PROMPT', 'INDETERMINATE', 'AWAITING_PROVIDER')).toBe(
+      false,
+    );
     expect(canTransition('PROMPT', 'INDETERMINATE', 'SUCCEEDED')).toBe(true);
     expect(canTransition('PROMPT', 'INDETERMINATE', 'FAILED')).toBe(true);
   });

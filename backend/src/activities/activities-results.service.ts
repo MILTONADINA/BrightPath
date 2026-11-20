@@ -43,18 +43,22 @@ export class ActivitiesResultsService {
       select: { id: true, activity_id: true },
     });
     if (!event) throw new NotFoundException('Event not found');
+    const bound = {
+      actorUserId,
+      value: input.value,
+      source_ref: input.source_ref,
+      resultId: null,
+    };
     const replay = await findResultVersionByIntent(
       this.prisma,
       scope,
       input.intent_id,
     );
     if (replay)
-      return replayResultRecord(
-        this.prisma,
-        scope,
-        replay,
-        input.participation_id,
-      );
+      return replayResultRecord(this.prisma, scope, replay, {
+        ...bound,
+        participationId: input.participation_id,
+      });
 
     const participation =
       await this.prisma.activity_participation_records.findFirst({
@@ -120,12 +124,10 @@ export class ActivitiesResultsService {
         input.intent_id,
       );
       if (raced)
-        return replayResultRecord(
-          this.prisma,
-          scope,
-          raced,
-          input.participation_id,
-        );
+        return replayResultRecord(this.prisma, scope, raced, {
+          ...bound,
+          participationId: input.participation_id,
+        });
       throw new DomainException(
         ErrorCode.RESOURCE_ALREADY_EXISTS,
         'A result is already recorded; correct it instead',

@@ -57,7 +57,14 @@ export class ActivitiesResultCorrectionService {
       scope,
       input.intent_id,
     );
-    if (replay) return replayResultRecord(this.prisma, scope, replay, null);
+    if (replay)
+      return replayResultRecord(this.prisma, scope, replay, {
+        actorUserId,
+        value: input.value,
+        source_ref: input.source_ref,
+        participationId: null,
+        resultId,
+      });
 
     const head = await this.prisma.activity_result_versions.findFirst({
       where: {

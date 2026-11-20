@@ -169,6 +169,7 @@ describe('FR-002 participation record', () => {
       activity_id: ACTIVITY_ID,
       learner_id: LEARNER_ID,
       period_id: PERIOD_ID,
+      created_by: ACTOR,
     });
     const service = await build(prisma, grantingFacts());
 
@@ -190,6 +191,7 @@ describe('FR-002 participation record', () => {
       activity_id: ACTIVITY_ID,
       learner_id: LEARNER_ID,
       period_id: PERIOD_ID,
+      created_by: ACTOR,
     });
     const service = await build(prisma, grantingFacts());
 
@@ -396,6 +398,7 @@ describe('FR-009 replay-safe enrolment under a concurrent duplicate', () => {
         activity_id: ACTIVITY_ID,
         learner_id: LEARNER_ID,
         period_id: PERIOD_ID,
+        created_by: ACTOR,
       });
     prisma.$transaction.mockRejectedValueOnce(
       new Prisma.PrismaClientKnownRequestError('Unique constraint failed', {

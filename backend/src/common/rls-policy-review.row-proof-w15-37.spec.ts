@@ -1,7 +1,4 @@
-import {
-  reviewMigrationSql,
-  splitStatements,
-} from './rls-policy-review.helper';
+import { reviewMigrationSql } from './rls-policy-review.helper';
 
 describe('BP-BLUEPRINT-0080-001 FR-005 the RLS review gate', () => {
   it('BP-BLUEPRINT-0080-001 FR-005 NOT_PROVEN (USING and WITH CHECK exercised under the actual client and maintenance roles needs the live Postgres migration-replay runner; this deterministic gate reviews the policy text only)', () => {

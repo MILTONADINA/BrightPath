@@ -19,15 +19,18 @@ Matcher refusedWith(IntentRefusalReason reason) => throwsA(
     );
 
 void main() {
-  test('the catalogue mirrors the ten backend operation ids exactly', () {
-    expect(IntentOperationId.values.map((o) => o.wireId).toSet(), {
+  // Feature 57 FR-008 / Data Requirements: `clinic_visits` MUST NOT appear in
+  // the generated offline allowlist (Feature 07: every clinical operation is
+  // online-only), so the catalogue carries exactly the eight non-clinical ids.
+  test('the catalogue mirrors the eight backend operation ids exactly', () {
+    final wireIds = IntentOperationId.values.map((o) => o.wireId).toSet();
+    expect(wireIds.where((id) => id.startsWith('clinic_visits')), isEmpty);
+    expect(wireIds, {
       'attendance_records.upsert',
       'grades.upsert',
-      'clinic_visits.upsert',
       'security_rounds.upsert',
       'attendance_records.delete',
       'grades.delete',
-      'clinic_visits.delete',
       'security_rounds.delete',
       'students.delete',
       'classes.delete',

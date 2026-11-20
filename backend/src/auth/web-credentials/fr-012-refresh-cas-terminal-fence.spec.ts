@@ -267,7 +267,11 @@ describe('FR-012 refresh CAS and terminal fence', () => {
     );
     const creds = { accessToken: 'n', refreshToken: 'n' };
     await expect(
-      store.finishRefresh({ ...claim, attemptId: randomUUID() }, creds, new Date(Date.now() + 60_000)),
+      store.finishRefresh(
+        { ...claim, attemptId: randomUUID() },
+        creds,
+        new Date(Date.now() + 60_000),
+      ),
     ).rejects.toBeInstanceOf(UnauthorizedException);
     await expect(
       store.finishRefresh(
@@ -299,7 +303,10 @@ describe('FR-012 refresh CAS and terminal fence', () => {
     expect(db.row.generation).toBe(1);
     // The new envelope is bound to generation 1, never to generation 0.
     expect(
-      crypto.decrypt(db.row.credential_envelope!, { ...binding, generation: 1 }),
+      crypto.decrypt(db.row.credential_envelope!, {
+        ...binding,
+        generation: 1,
+      }),
     ).toEqual({ accessToken: 'new-access', refreshToken: 'new-refresh' });
     expect(() =>
       crypto.decrypt(db.row.credential_envelope!, binding),
@@ -313,20 +320,23 @@ describe('FR-012 refresh CAS and terminal fence', () => {
     ['provider rejected', new UnauthorizedException()],
     ['ambiguous timeout / lost response', new ServiceUnavailableException()],
     ['transport reset', new Error('socket hang up')],
-  ])('%s leaves a terminal fence requiring reauthentication', async (_l, err) => {
-    provider.refresh.mockRejectedValueOnce(err);
-    await expect(lifecycle.refresh(handle)).rejects.toBeDefined();
-    expect(db.row.state).toBe('REAUTH_REQUIRED');
-    expect(db.row.credential_envelope).toBeNull();
-    await expect(lifecycle.refresh(handle)).rejects.toBeInstanceOf(
-      UnauthorizedException,
-    );
-    await expect(store.load(handle)).rejects.toBeInstanceOf(
-      UnauthorizedException,
-    );
-    // No retry or fallback replay of the possibly consumed refresh token.
-    expect(provider.refresh).toHaveBeenCalledTimes(1);
-  });
+  ])(
+    '%s leaves a terminal fence requiring reauthentication',
+    async (_l, err) => {
+      provider.refresh.mockRejectedValueOnce(err);
+      await expect(lifecycle.refresh(handle)).rejects.toBeDefined();
+      expect(db.row.state).toBe('REAUTH_REQUIRED');
+      expect(db.row.credential_envelope).toBeNull();
+      await expect(lifecycle.refresh(handle)).rejects.toBeInstanceOf(
+        UnauthorizedException,
+      );
+      await expect(store.load(handle)).rejects.toBeInstanceOf(
+        UnauthorizedException,
+      );
+      // No retry or fallback replay of the possibly consumed refresh token.
+      expect(provider.refresh).toHaveBeenCalledTimes(1);
+    },
+  );
 
   it('an expired lease never re-sends the consumed refresh token', async () => {
     await store.claimRefresh(handle, new Date(Date.now() + 30_000));
@@ -373,4 +383,34 @@ describe('FR-012 refresh CAS and terminal fence', () => {
     expect(init.redirect).toBe('error');
   });
 
+  it('BP-SESSION-REFRESH-001 FR-012: refresh claims before provider I/O, rotates handle and ciphertext together, and a failed provider exchange is a terminal fence without replay', async () => {
+    const oldHash = db.row.handle_hash;
+    const result = await lifecycle.refresh(handle);
+    expect(order.indexOf('bff_claim_refresh')).toBeLessThan(
+      order.indexOf('provider.refresh'),
+    );
+    expect(order.indexOf('provider.refresh')).toBeLessThan(
+      order.indexOf('bff_finish_refresh'),
+    );
+    expect(db.row.handle_hash).toBe(crypto.digestHandle(result.handle));
+    expect(db.row.handle_hash).not.toBe(oldHash);
+    expect(db.row.generation).toBe(1);
+    expect(() =>
+      crypto.decrypt(db.row.credential_envelope!, binding),
+    ).toThrow();
+    await expect(store.load(handle)).rejects.toBeInstanceOf(
+      UnauthorizedException,
+    );
+
+    // ambiguous provider exchange on the new handle: terminal fence, single send
+    provider.refresh.mockClear();
+    provider.refresh.mockRejectedValueOnce(new ServiceUnavailableException());
+    await expect(lifecycle.refresh(result.handle)).rejects.toBeDefined();
+    expect(db.row.state).toBe('REAUTH_REQUIRED');
+    expect(db.row.credential_envelope).toBeNull();
+    await expect(lifecycle.refresh(result.handle)).rejects.toBeInstanceOf(
+      UnauthorizedException,
+    );
+    expect(provider.refresh).toHaveBeenCalledTimes(1);
+  });
 });

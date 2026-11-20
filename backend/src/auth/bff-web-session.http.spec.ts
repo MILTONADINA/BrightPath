@@ -238,16 +238,19 @@ function prismaDouble() {
     user_roles: { findMany: jest.fn().mockResolvedValue([]) },
     organizations: { findFirst: jest.fn().mockResolvedValue(null) },
     public_users: {
-      findFirst: jest.fn().mockResolvedValue({ status: 'active', deleted_at: null }),
+      findFirst: jest
+        .fn()
+        .mockResolvedValue({ status: 'active', deleted_at: null }),
     },
     // FR-011: SupabaseGuard's archive admission (no transition = live tenant).
-    tenant_lifecycle_transitions: { findFirst: jest.fn().mockResolvedValue(null) },
+    tenant_lifecycle_transitions: {
+      findFirst: jest.fn().mockResolvedValue(null),
+    },
     $executeRaw: jest.fn(),
     $queryRaw: jest.fn(),
     $transaction: jest.fn(),
   };
 }
-
 
 const allowBudget = async () => ({
   allowed: true,

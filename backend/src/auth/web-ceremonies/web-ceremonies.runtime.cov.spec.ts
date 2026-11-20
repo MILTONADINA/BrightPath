@@ -1,11 +1,17 @@
 import { NotFoundException } from '@nestjs/common';
 import { DomainException } from '../../common/errors/domain.exception';
 import { BffConfigError } from '../bff-config.helper';
-import { attemptDigests, type ProviderAttemptRecord } from './provider-attempt.policy';
+import {
+  attemptDigests,
+  type ProviderAttemptRecord,
+} from './provider-attempt.policy';
 import { ProviderCeremonyFlow } from './provider-ceremony.helper';
 import { ProviderCeremonyController } from './provider-ceremony.controller';
 import { RecoveryCeremony } from './recovery-ceremony.helper';
-import { createCeremonySession, firstRequestAuthority } from './ceremony-session.helper';
+import {
+  createCeremonySession,
+  firstRequestAuthority,
+} from './ceremony-session.helper';
 import { SessionCreationGate } from './session-creation.gate';
 import { digestsEqual, pkceChallenge } from './ceremony-digest.helper';
 import { createWebCeremoniesRuntime } from './web-ceremonies.runtime';
@@ -51,7 +57,11 @@ describe('createWebCeremoniesRuntime', () => {
   });
 
   it('builds every ceremony collaborator when both switches are on', () => {
-    const runtime = createWebCeremoniesRuntime(bffEnv(), bff as never, {} as never);
+    const runtime = createWebCeremoniesRuntime(
+      bffEnv(),
+      bff as never,
+      {} as never,
+    );
     expect(runtime).not.toBeNull();
     expect(runtime!.policy).toBe(bff.policy);
     expect(runtime!.providerFlow).toBeInstanceOf(ProviderCeremonyFlow);
@@ -82,7 +92,9 @@ function flowHarness(begin: string | null = 'attempt-1') {
   };
   const adapter = {
     authorizeUrl: jest.fn().mockReturnValue('https://idp.test/authorize'),
-    exchangeCode: jest.fn().mockResolvedValue({ accessToken: 'at', refreshToken: 'rt' }),
+    exchangeCode: jest
+      .fn()
+      .mockResolvedValue({ accessToken: 'at', refreshToken: 'rt' }),
   };
   const store = {
     beginLogin: jest.fn().mockResolvedValue('login-attempt'),
@@ -99,7 +111,9 @@ function flowHarness(begin: string | null = 'attempt-1') {
       }),
     },
     authenticator: {
-      authenticate: jest.fn().mockResolvedValue({ userId: USER, role: 'teacher' }),
+      authenticate: jest
+        .fn()
+        .mockResolvedValue({ userId: USER, role: 'teacher' }),
     },
     gate: new SessionCreationGate({ emit: (s) => signals.push(s) }),
     lifetimes: { idleMs: 60_000, absoluteMs: 120_000, loginAttemptMs: 30_000 },
@@ -144,13 +158,19 @@ describe('ProviderCeremonyFlow enabled paths', () => {
       redirect: REDIRECT,
     });
     expect(h.attempts.begin).toHaveBeenCalledWith(
-      expect.objectContaining({ ceremony: 'OAUTH', origin: ORIGIN, flightKey: FLIGHT }),
+      expect.objectContaining({
+        ceremony: 'OAUTH',
+        origin: ORIGIN,
+        flightKey: FLIGHT,
+      }),
     );
   });
 
   it('refuses a start whose origin does not match the portal', async () => {
     const h = flowHarness();
-    const error = await h.flow.start('OAUTH', REDIRECT, FLIGHT, 'https://other.test').catch((e) => e);
+    const error = await h.flow
+      .start('OAUTH', REDIRECT, FLIGHT, 'https://other.test')
+      .catch((e) => e);
     expect(error).toBeInstanceOf(DomainException);
     expect(h.attempts.begin).not.toHaveBeenCalled();
     expect(h.signals.some((s) => s.reason === 'ORIGIN_MISMATCH')).toBe(true);
@@ -177,7 +197,11 @@ describe('ProviderCeremonyFlow enabled paths', () => {
           origin: ORIGIN,
           flightKey: FLIGHT,
         },
-        { authorizationPresent: false, presentedHandle: false, originAllowed: true },
+        {
+          authorizationPresent: false,
+          presentedHandle: false,
+          originAllowed: true,
+        },
       )
       .catch((e) => e);
     expect(error).toBeInstanceOf(DomainException);
@@ -187,7 +211,9 @@ describe('ProviderCeremonyFlow enabled paths', () => {
 
   it('invalidates the flight when a concurrent begin loses', async () => {
     const h = flowHarness(null);
-    const error = await h.flow.start('OAUTH', REDIRECT, FLIGHT, ORIGIN).catch((e) => e);
+    const error = await h.flow
+      .start('OAUTH', REDIRECT, FLIGHT, ORIGIN)
+      .catch((e) => e);
     expect(error).toBeInstanceOf(DomainException);
     expect(h.attempts.invalidateFlight).toHaveBeenCalledWith(
       'OAUTH',
@@ -211,7 +237,11 @@ describe('ProviderCeremonyFlow enabled paths', () => {
         origin: ORIGIN,
         flightKey: FLIGHT,
       },
-      { authorizationPresent: false, presentedHandle: false, originAllowed: true },
+      {
+        authorizationPresent: false,
+        presentedHandle: false,
+        originAllowed: true,
+      },
     );
     expect(session.handle).toBe('k1.handle');
     expect(h.store.create).toHaveBeenCalledWith(
@@ -238,11 +268,17 @@ describe('ProviderCeremonyFlow enabled paths', () => {
           origin: ORIGIN,
           flightKey: FLIGHT,
         },
-        { authorizationPresent: false, presentedHandle: false, originAllowed: true },
+        {
+          authorizationPresent: false,
+          presentedHandle: false,
+          originAllowed: true,
+        },
       )
       .catch((e) => e);
     expect((error as DomainException).code).toBeDefined();
-    expect(h.signals.some((s) => s.reason === 'PROVIDER_EXCHANGE_FAILED')).toBe(true);
+    expect(h.signals.some((s) => s.reason === 'PROVIDER_EXCHANGE_FAILED')).toBe(
+      true,
+    );
     expect(h.store.create).not.toHaveBeenCalled();
   });
 });
@@ -250,10 +286,16 @@ describe('ProviderCeremonyFlow enabled paths', () => {
 describe('RecoveryCeremony remaining branches', () => {
   function recovery(overrides: Record<string, unknown> = {}) {
     const deps = {
-      db: { $queryRaw: jest.fn().mockResolvedValue([{ id: USER }, { id: 'other' }]) },
+      db: {
+        $queryRaw: jest.fn().mockResolvedValue([{ id: USER }, { id: 'other' }]),
+      },
       links: {
         issue: jest.fn().mockResolvedValue({ token: 'tok', linkId: 'link-1' }),
-        claim: jest.fn().mockResolvedValue({ outcome: 'CLAIMED', userId: USER, linkId: 'link-1' }),
+        claim: jest.fn().mockResolvedValue({
+          outcome: 'CLAIMED',
+          userId: USER,
+          linkId: 'link-1',
+        }),
         failClaim: jest.fn().mockResolvedValue(undefined),
         complete: jest.fn().mockResolvedValue(true),
       },
@@ -274,7 +316,13 @@ describe('RecoveryCeremony remaining branches', () => {
     const replay = recovery();
     replay.deps.links.claim.mockResolvedValue({ outcome: 'REPLAYED' });
     await expect(
-      replay.ceremony.complete('PASSWORD_RECOVERY', STATE, PASSWORD, 'idem-test-1', ORIGIN),
+      replay.ceremony.complete(
+        'PASSWORD_RECOVERY',
+        STATE,
+        PASSWORD,
+        'idem-test-1',
+        ORIGIN,
+      ),
     ).resolves.toBeUndefined();
     expect(replay.deps.provider.setPassword).not.toHaveBeenCalled();
 
@@ -285,7 +333,13 @@ describe('RecoveryCeremony remaining branches', () => {
       linkId: 'link-1',
     });
     const error = await invalid.ceremony
-      .complete('PASSWORD_RECOVERY', 'not-a-token', PASSWORD, 'idem-test-1', ORIGIN)
+      .complete(
+        'PASSWORD_RECOVERY',
+        'not-a-token',
+        PASSWORD,
+        'idem-test-1',
+        ORIGIN,
+      )
       .catch((e) => e);
     expect(error).toBeInstanceOf(DomainException);
     const weak = await invalid.ceremony
@@ -297,7 +351,10 @@ describe('RecoveryCeremony remaining branches', () => {
       .catch((e) => e);
     expect(claimed).toBeInstanceOf(DomainException);
     expect(invalid.deps.signals.emit).toHaveBeenCalledWith(
-      expect.objectContaining({ signal: CEREMONY_SIGNALS.CLAIM_REJECTED, reason: 'EXPIRED' }),
+      expect.objectContaining({
+        signal: CEREMONY_SIGNALS.CLAIM_REJECTED,
+        reason: 'EXPIRED',
+      }),
     );
   });
 
@@ -336,7 +393,10 @@ describe('RecoveryCeremony remaining branches', () => {
       expect.stringContaining('#token=tok'),
     );
     expect(deps.signals.emit).toHaveBeenCalledWith(
-      expect.objectContaining({ signal: CEREMONY_SIGNALS.DELIVERY_FAILED, ref: 'link-1' }),
+      expect.objectContaining({
+        signal: CEREMONY_SIGNALS.DELIVERY_FAILED,
+        ref: 'link-1',
+      }),
     );
   });
 
@@ -450,7 +510,9 @@ describe('ceremony digest and identity-scope session', () => {
           }),
         },
         authenticator: {
-          authenticate: jest.fn().mockResolvedValue({ userId: USER, role: 'teacher' }),
+          authenticate: jest
+            .fn()
+            .mockResolvedValue({ userId: USER, role: 'teacher' }),
         },
         gate: { assert: jest.fn() },
         lifetimes: { idleMs: 1000, absoluteMs: 2000, loginAttemptMs: 500 },
@@ -478,11 +540,18 @@ describe('ceremony digest and identity-scope session', () => {
 
 describe('ProviderCeremonyController origin and issued session', () => {
   it('404s when only one runtime is bound', async () => {
-    const startOnly = new ProviderCeremonyController({ providerFlow: {} } as never, null);
+    const startOnly = new ProviderCeremonyController(
+      { providerFlow: {} } as never,
+      null,
+    );
     await expect(
-      startOnly.start({ ceremony: 'OAUTH', redirect: '/' }, { headers: {} } as never),
+      startOnly.start({ ceremony: 'OAUTH', redirect: '/' }, {
+        headers: {},
+      } as never),
     ).rejects.toBeInstanceOf(NotFoundException);
-    const callbackOnly = new ProviderCeremonyController(null, { policy: {} } as never);
+    const callbackOnly = new ProviderCeremonyController(null, {
+      policy: {},
+    } as never);
     await expect(
       callbackOnly.callback(
         { ceremony: 'OAUTH', state: STATE, code: 'c', redirect: '/' },
@@ -493,7 +562,11 @@ describe('ProviderCeremonyController origin and issued session', () => {
   });
 
   it('starts without an Origin header', async () => {
-    const providerFlow = { start: jest.fn().mockResolvedValue({ authorizeUrl: 'https://idp.test/a' }) };
+    const providerFlow = {
+      start: jest
+        .fn()
+        .mockResolvedValue({ authorizeUrl: 'https://idp.test/a' }),
+    };
     const controller = new ProviderCeremonyController(
       { providerFlow } as never,
       { policy: {} } as never,
@@ -503,7 +576,12 @@ describe('ProviderCeremonyController origin and issued session', () => {
       { headers: {} } as never,
     );
     expect(result).toEqual({ authorize_url: 'https://idp.test/a' });
-    expect(providerFlow.start).toHaveBeenCalledWith('OAUTH', '/', '', undefined);
+    expect(providerFlow.start).toHaveBeenCalledWith(
+      'OAUTH',
+      '/',
+      '',
+      undefined,
+    );
   });
 
   it('returns the issued session on a successful callback', async () => {

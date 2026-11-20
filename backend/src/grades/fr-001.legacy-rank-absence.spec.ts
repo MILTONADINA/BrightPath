@@ -58,7 +58,7 @@ function performancePrisma() {
 describe('FR-001 legacy grade outputs carry no rank or class position', () => {
   afterEach(() => jest.clearAllMocks());
 
-  it('per-term performance summary has no rank key even with a ranked cohort', async () => {
+  it('BP-BLUEPRINT-0183-001 FR-001: per-term performance summary has no rank key even with a ranked cohort', async () => {
     const prisma = performancePrisma();
     const res = await subjectPerformance(
       prisma as unknown as PrismaService,
@@ -76,7 +76,7 @@ describe('FR-001 legacy grade outputs carry no rank or class position', () => {
     });
   });
 
-  it('learner-only performance read is equally rank-free', async () => {
+  it('BP-BLUEPRINT-0183-001 FR-001: learner-only performance read is equally rank-free', async () => {
     const prisma = performancePrisma();
     const res = await subjectPerformance(
       prisma as unknown as PrismaService,
@@ -88,7 +88,7 @@ describe('FR-001 legacy grade outputs carry no rank or class position', () => {
     expect(findForbiddenGradeKeys(res)).toEqual([]);
   });
 
-  it('per-subject report rows carry no position and never query the peer cohort', async () => {
+  it('BP-BLUEPRINT-0183-001 FR-001: per-subject report rows carry no position and never query the peer cohort', async () => {
     const prisma = {
       profiles: {
         findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tenant-1' }),
@@ -129,7 +129,7 @@ describe('FR-001 legacy grade outputs carry no rank or class position', () => {
     expect(prisma.grades.groupBy).not.toHaveBeenCalled();
   });
 
-  it('the forbidden-key detector would catch a reintroduced rank', () => {
+  it('BP-BLUEPRINT-0183-001 FR-001: the forbidden-key detector would catch a reintroduced rank', () => {
     // Guards the guard: a regression that re-adds rank/position is visible.
     expect(
       findForbiddenGradeKeys([{ subject: 'Mathematics', position: 2 }]),

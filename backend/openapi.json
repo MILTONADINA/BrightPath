@@ -219711,6 +219711,14 @@
               "upheld",
               "overturned"
             ]
+          },
+          "named_version_ids": {
+            "maxItems": 20,
+            "description": "Message versions this outcome names. On an upheld appeal, a restoration restores only the most recent of them (BP-BLUEPRINT-0296-R02-AC-001).",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         },
         "required": [
@@ -219832,12 +219840,13 @@
               "participant_access",
               "message_visibility",
               "file_access",
-              "recipient_relationship"
+              "recipient_relationship",
+              "message_version"
             ]
           },
           "target_ref": {
             "type": "string",
-            "description": "participant_access: the restricted party; message_visibility: a recipient user; file_access: a file record; recipient_relationship: a relationship id",
+            "description": "participant_access: the restricted party; message_visibility: a recipient user; file_access: a file record; recipient_relationship: a relationship id; message_version: a version of the reported message",
             "format": "uuid"
           },
           "purpose": {
@@ -219894,7 +219903,8 @@
               "participant_access",
               "message_visibility",
               "file_access",
-              "recipient_relationship"
+              "recipient_relationship",
+              "message_version"
             ]
           },
           "target_ref": {
@@ -219916,7 +219926,8 @@
             "enum": [
               "restored",
               "not_restored_access_revoked",
-              "not_restored_not_in_case"
+              "not_restored_not_in_case",
+              "not_restored_version_not_named"
             ]
           },
           "checked_at": {

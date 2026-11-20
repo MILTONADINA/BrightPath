@@ -72,6 +72,8 @@ export interface ModerationStepRow {
   actor_id: string;
   reasons: string;
   created_at: Date;
+  /** FR-009: the message versions an OUTCOME step names (absent: none). */
+  named_version_ids?: string[];
 }
 
 export function deriveModerationState(

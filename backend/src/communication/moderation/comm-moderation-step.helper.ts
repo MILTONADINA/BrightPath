@@ -39,6 +39,8 @@ export interface ModerationStepRequest {
   capability: CommunicationCapability | null;
   /** Request detail bound into the idempotency digest (restriction terms, remedies). */
   detail?: unknown;
+  /** FR-009: the message versions an OUTCOME step names; recorded with the step. */
+  namedVersionIds?: string[];
 }
 
 /**
@@ -94,7 +96,10 @@ export async function appendModerationStep<R>(
     kind: req.kind,
     outcome: req.outcome,
     reasons: req.reasons,
-    detail: req.detail,
+    detail:
+      req.namedVersionIds && req.namedVersionIds.length > 0
+        ? { named_version_ids: [...req.namedVersionIds].sort() }
+        : req.detail,
   });
   try {
     return await prisma.$transaction(async (tx) => {
@@ -125,6 +130,7 @@ export async function appendModerationStep<R>(
           reasons: req.reasons,
           intent_id: req.intentId,
           request_digest: digest,
+          named_version_ids: req.namedVersionIds ?? [],
         },
       });
       const step = toStepResponse(row);

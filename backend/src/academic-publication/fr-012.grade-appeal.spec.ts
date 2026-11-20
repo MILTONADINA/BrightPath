@@ -1,6 +1,7 @@
 import {
   FakeAcademicDb,
   LEARNER_A,
+  LEARNER_B,
   REVIEWER,
   TEACHER,
   actorFor,
@@ -51,7 +52,7 @@ describe('FR-012 grade appeal', () => {
   });
   afterEach(() => jest.restoreAllMocks());
 
-  it('is disabled when the procedure values are not in the signed policy', async () => {
+  it('BP-GRADE-APPEAL-001 FR-012: is disabled when the procedure values are not in the signed policy', async () => {
     db.rows('academic_publication_policies')[0].appeal_window_days = null;
     const ids = await driveLifecycle(db, 'PUBLISHED');
     await expect(file(ids[LEARNER_A])).rejects.toMatchObject({
@@ -59,7 +60,7 @@ describe('FR-012 grade appeal', () => {
     });
   });
 
-  it('files an appeal with an explicit deadline and leaves the grade unchanged', async () => {
+  it('BP-GRADE-APPEAL-001 FR-012: files an appeal with an explicit deadline and leaves the grade unchanged', async () => {
     const ids = await driveLifecycle(db, 'PUBLISHED');
     const versions = db.rows('grade_versions').length;
     const appeal = await file(ids[LEARNER_A]);
@@ -68,7 +69,7 @@ describe('FR-012 grade appeal', () => {
     expect(db.rows('grade_versions')).toHaveLength(versions);
   });
 
-  it('refuses an appeal after the deadline', async () => {
+  it('BP-GRADE-APPEAL-001 FR-012: refuses an appeal after the deadline', async () => {
     const ids = await driveLifecycle(db, 'PUBLISHED');
     const pub = db
       .rows('grade_publications')
@@ -79,14 +80,14 @@ describe('FR-012 grade appeal', () => {
     });
   });
 
-  it('refuses an appeal below the evidence minimum', async () => {
+  it('BP-GRADE-APPEAL-001 FR-012: refuses an appeal below the evidence minimum', async () => {
     const ids = await driveLifecycle(db, 'PUBLISHED');
     await expect(file(ids[LEARNER_A], [])).rejects.toMatchObject({
       code: 'GRADE.APPEAL.EVIDENCE_INSUFFICIENT',
     });
   });
 
-  it('refuses a conflicted reviewer: the appellant, a preparer or an earlier reviewer', async () => {
+  it('BP-GRADE-APPEAL-001 FR-012: refuses a conflicted reviewer: the appellant, a preparer or an earlier reviewer', async () => {
     const ids = await driveLifecycle(db, 'PUBLISHED');
     const appeal = await file(ids[LEARNER_A]);
     for (const who of [APPELLANT, TEACHER, REVIEWER]) {
@@ -96,7 +97,7 @@ describe('FR-012 grade appeal', () => {
     }
   });
 
-  it('links a CORRECT outcome to a new correction version without overwriting the published grade', async () => {
+  it('BP-GRADE-APPEAL-001 FR-012: links a CORRECT outcome to a new correction version without overwriting the published grade', async () => {
     const ids = await driveLifecycle(db, 'PUBLISHED');
     const appeal = await file(ids[LEARNER_A]);
     const decided = await resolve(appeal.id, JUDGE, {
@@ -120,5 +121,92 @@ describe('FR-012 grade appeal', () => {
     await expect(resolve(appeal.id, JUDGE)).rejects.toMatchObject({
       code: 'GRADE.REVIEW.DUPLICATE',
     });
+  });
+  it('BP-GRADE-APPEAL-001 FR-012: REMAND and CONFIRM close the appeal with reason and next-review notice and never touch the grade', async () => {
+    const ids = await driveLifecycle(db, 'PUBLISHED');
+    const versions = db.rows('grade_versions').length;
+    const remanded = await resolve((await file(ids[LEARNER_A])).id, JUDGE, {
+      outcome: 'REMAND',
+      reason: 'Re-mark question 4',
+      next_review_notice: 'Second marker within 5 days',
+    });
+    expect(remanded).toMatchObject({
+      status: 'REMANDED',
+      reviewer_id: JUDGE,
+      decision_reason: 'Re-mark question 4',
+      next_review_notice: 'Second marker within 5 days',
+      correction_version_id: null,
+    });
+    expect(remanded.decided_at).not.toBeNull();
+    const confirmed = await resolve((await file(ids[LEARNER_A])).id, JUDGE);
+    expect(confirmed).toMatchObject({
+      status: 'CONFIRMED',
+      next_review_notice: 'You may request a second review',
+    });
+    expect(db.rows('grade_versions')).toHaveLength(versions);
+    expect(
+      db
+        .rows('grade_current_projections')
+        .find((p) => p.learner_id === LEARNER_A)?.current_version_id,
+    ).toBe(ids[LEARNER_A]);
+  });
+
+  it('BP-GRADE-APPEAL-001 FR-012: a decision requires reason, notice and, for CORRECT, a corrected value', async () => {
+    const ids = await driveLifecycle(db, 'PUBLISHED');
+    const appeal = await file(ids[LEARNER_A]);
+    await expect(
+      resolve(appeal.id, JUDGE, { outcome: 'CORRECT' }),
+    ).rejects.toMatchObject({ code: 'VALIDATION.FIELD_REQUIRED' });
+    await expect(
+      resolve(appeal.id, JUDGE, { next_review_notice: '   ' }),
+    ).rejects.toMatchObject({ code: 'VALIDATION.FIELD_REQUIRED' });
+    await expect(
+      resolve(appeal.id, JUDGE, { reason: '' }),
+    ).rejects.toMatchObject({ code: 'VALIDATION.FIELD_REQUIRED' });
+    expect(
+      db.rows('grade_appeals').find((a) => a.id === appeal.id)?.status,
+    ).toBe('FILED');
+  });
+
+  it('BP-GRADE-APPEAL-001 FR-012: allows one open appeal per grade and only for the current published version', async () => {
+    const ids = await driveLifecycle(db, 'PUBLISHED');
+    await file(ids[LEARNER_A]);
+    await expect(file(ids[LEARNER_A])).rejects.toMatchObject({
+      code: 'GRADE.VERSION.INVALID_TRANSITION',
+    });
+    const other = ids[LEARNER_B];
+    await service.file(actorFor(APPELLANT, OPS.GRADE_APPEAL_FILE), other, {
+      intent_id: uuid(),
+      grounds: 'g',
+      evidence_refs: ['d'],
+    });
+    const pub = db
+      .rows('grade_publications')
+      .find((p) => p.grade_version_id === ids[LEARNER_B])!;
+    pub.withdrawn_at = new Date();
+    await expect(file(ids[LEARNER_B])).rejects.toMatchObject({
+      code: 'GRADE.VERSION.INVALID_TRANSITION',
+    });
+  });
+
+  it('BP-GRADE-APPEAL-001 FR-012: an appeal from another school is not found and cannot be decided', async () => {
+    const ids = await driveLifecycle(db, 'PUBLISHED');
+    const appeal = await file(ids[LEARNER_A]);
+    const other = uuid();
+    const policies = db.rows('academic_publication_policies');
+    policies.push({ ...policies[0], id: uuid(), organization_id: other });
+    await expect(
+      service.resolve(
+        { ...actorFor(JUDGE, OPS.GRADE_APPEAL_RESOLVE), organizationId: other },
+        appeal.id,
+        {
+          intent_id: uuid(),
+          outcome: 'CONFIRM',
+          reason: 'x',
+          next_review_notice: 'y',
+          conflict_declared: false,
+        } as never,
+      ),
+    ).rejects.toMatchObject({ code: 'GRADE.APPEAL.NOT_FOUND' });
   });
 });

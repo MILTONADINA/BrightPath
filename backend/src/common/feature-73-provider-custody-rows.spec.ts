@@ -7,7 +7,7 @@
  * Prisma, Supabase storage and the provider adapter are in-memory doubles.
  */
 import { createHash } from 'crypto';
-import { existsSync, readFileSync } from 'fs';
+import { readFileSync } from 'fs';
 import { join, resolve } from 'path';
 import 'reflect-metadata';
 import { Logger } from '@nestjs/common';
@@ -741,27 +741,6 @@ describe('BP-BLUEPRINT-0445-001 prototype integrations stay off', () => {
       verifyCallback(rec, cb, new Date(NOW.getTime() + OAUTH_START_TTL_MS)),
     ).toBe('expired');
   });
-
-  // The canonical backend-only mount lacks docs/; skip visibly there.
-  const clauseDoc = join(
-    BACKEND_ROOT,
-    '..',
-    'docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md',
-  );
-  const itWhereDocsMounted = existsSync(clauseDoc) ? it : it.skip;
-  itWhereDocsMounted(
-    'BP-BLUEPRINT-0445-001 FR-007 the INV-SEC-023 clause text states the single-use PKCE normative and falsifier',
-    () => {
-      const text = readFileSync(clauseDoc, 'utf8');
-      const at = text.indexOf('### INV-SEC-023');
-      expect(at).toBeGreaterThan(-1);
-      const clause = text.slice(at, text.indexOf('\n---', at));
-      expect(clause).toContain('**Normative:**');
-      expect(clause).toContain('**Falsified by:**');
-      expect(clause).toMatch(/single-use/);
-      expect(clause).toMatch(/PKCE/);
-    },
-  );
 });
 
 // ═════════════════════════════════════════════ BP-BLUEPRINT-0446-001

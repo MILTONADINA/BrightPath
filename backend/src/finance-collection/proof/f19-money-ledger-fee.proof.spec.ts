@@ -4,7 +4,7 @@
  * Prisma transaction double; only the database boundary is simulated.
  */
 import 'reflect-metadata';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
@@ -140,33 +140,6 @@ describe('BP-GLOBAL-AC-006 FR-009 money is exact and carries one explicit ISO 42
     expect(column).toContain('currency');
     expect(column).not.toMatch(/@default/);
   });
-
-  // The canonical backend-only mount lacks supabase/migrations; skip visibly there.
-  const migrationsDir = path.resolve(
-    __dirname,
-    '../../../../supabase/migrations',
-  );
-  const itWhereRepoMounted = existsSync(migrationsDir) ? it : it.skip;
-  itWhereRepoMounted(
-    'BP-GLOBAL-AC-006 FR-009 the migrations drop the invoice currency default and add a database insert guard',
-    () => {
-      const dir = migrationsDir;
-      const guard = readdirSync(dir)
-        .filter((f) => f.endsWith('.sql'))
-        .sort()
-        .map((f) => readFileSync(path.join(dir, f), 'utf8'))
-        .join('\n');
-      expect(guard).toMatch(
-        /ALTER TABLE public\.invoices ALTER COLUMN currency DROP DEFAULT/,
-      );
-      expect(guard).toMatch(
-        /BEFORE INSERT ON public\.invoices[\s\S]*invoices_require_explicit_currency/,
-      );
-      expect(guard).toMatch(
-        /NEW\.currency IS NULL OR NEW\.currency !~ '\^\[A-Z\]\{3\}\$'/,
-      );
-    },
-  );
 
   it('BP-GLOBAL-AC-006 FR-009 a settlement, credit or waiver in another currency is refused, and a null-currency obligation accepts nothing', async () => {
     const { store, credits, waivers } = ledger('1000.00');

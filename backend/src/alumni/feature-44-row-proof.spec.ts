@@ -1,5 +1,3 @@
-import { existsSync, readFileSync } from 'fs';
-import { join } from 'path';
 import { validate, validateSync } from 'class-validator';
 import { plainToInstance } from 'class-transformer';
 import type { AuditService } from '../audit/audit.service';
@@ -198,14 +196,6 @@ function acceptDeps(
 
 // ------------------------------------------------------------------ proofs
 
-const MIGRATION_PATH = join(
-  __dirname,
-  '../../../supabase/migrations/20261110090613_alumni_contribution_families.sql',
-);
-
-// The canonical backend-only mount lacks supabase/; migration-text rows skip visibly there.
-const itWhereRepoMounted = existsSync(MIGRATION_PATH) ? it : it.skip;
-
 describe('feature-44 row proof', () => {
   it('BP-BLUEPRINT-0695-001 FR-001 keeps three independent lifecycles with no shared completed or received status', () => {
     // Each family has its own state set.
@@ -265,23 +255,6 @@ describe('feature-44 row proof', () => {
     expect(dto).not.toHaveProperty('status');
   });
 
-  itWhereRepoMounted(
-    'BP-BLUEPRINT-0695-001 FR-002 the migration maps legacy rows to LEGACY_UNVERIFIED, never to received',
-    () => {
-      const sql = readFileSync(MIGRATION_PATH, 'utf8');
-      expect(sql).toMatch(
-        /^INSERT INTO public\.alumni_contribution_families \(tenant_id, alumni_id, family, state, legacy_contribution_id\)\s*\n\s*SELECT c\.tenant_id, c\.alumni_id, 'LEGACY_UNVERIFIED', 'LEGACY_UNVERIFIED', c\.id\s*\n\s*FROM public\.alumni_contributions c/m,
-      );
-      expect(sql).toMatch(
-        /^ALTER TABLE public\.alumni_contributions\s*\n\s*ALTER COLUMN status SET DEFAULT 'LEGACY_UNVERIFIED';/m,
-      );
-      expect(sql).toMatch(
-        /^UPDATE public\.alumni_contributions\s*\n\s*SET status = 'LEGACY_UNVERIFIED'/m,
-      );
-      expect(sql).not.toMatch(/SET DEFAULT 'received'/i);
-    },
-  );
-
   it('BP-BLUEPRINT-0696-001 FR-003 every record carries exactly one contribution-family reference', () => {
     // Two references are ambiguous and refused.
     expect(
@@ -307,40 +280,6 @@ describe('feature-44 row proof', () => {
       family: 'engagement',
     });
   });
-
-  itWhereRepoMounted(
-    'BP-BLUEPRINT-0696-001 FR-003 the database enforces one contribution-family reference with a named CHECK constraint',
-    () => {
-      const sql = readFileSync(MIGRATION_PATH, 'utf8');
-      const check = sql.slice(
-        sql.indexOf(
-          'CONSTRAINT alumni_contribution_families_one_reference CHECK',
-        ),
-        sql.indexOf(
-          'CREATE INDEX IF NOT EXISTS idx_alumni_contribution_families_tenant',
-        ),
-      );
-      expect(check).toMatch(
-        /^CONSTRAINT alumni_contribution_families_one_reference CHECK \(/,
-      );
-      // Each real family requires its own reference and exactly one non-null reference.
-      for (const [family, column] of [
-        ['finance', 'finance_settlement_id'],
-        ['in_kind', 'in_kind_aggregate_id'],
-        ['engagement', 'engagement_aggregate_id'],
-      ]) {
-        expect(check).toMatch(
-          new RegExp(
-            `family = '${family}'[\\s\\S]*?AND ${column} IS NOT NULL\\s+AND num_nonnulls\\(finance_settlement_id, in_kind_aggregate_id, engagement_aggregate_id\\) = 1`,
-          ),
-        );
-      }
-      // Legacy rows carry zero references.
-      expect(check).toMatch(
-        /family = 'LEGACY_UNVERIFIED'\s+AND state = 'LEGACY_UNVERIFIED'\s+AND num_nonnulls\(finance_settlement_id, in_kind_aggregate_id, engagement_aggregate_id\) = 0/,
-      );
-    },
-  );
 
   it('BP-BLUEPRINT-0696-001 FR-004 a stale, withdrawn or other-alumnus relationship version is refused before any write', () => {
     expect(

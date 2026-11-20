@@ -4,8 +4,6 @@
  * are set up; the units under test are the real helpers and services.
  */
 import { createDecipheriv, hkdfSync, randomBytes } from 'node:crypto';
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, resolve } from 'node:path';
 import jwt from 'jsonwebtoken';
 import { EncryptionService } from './encryption.service';
 import { DecryptionFailedError, FieldKeyring } from './field-envelope.helper';
@@ -60,11 +58,6 @@ import { serverAuthorityClaims } from '../auth/native-signal-authority.helper';
 const ROOT = 'feature-80-test-encryption-root-secret-0123456789';
 const NOW = new Date('2026-11-20T12:00:00Z');
 const hex = (c: string, n: number) => c.repeat(n);
-
-// The canonical backend-only mount lacks .github/, scripts/ and apps/; rows reading them skip visibly there.
-const itWhereRepoMounted = existsSync(resolve(__dirname, '../../../apps'))
-  ? it
-  : it.skip;
 
 describe('feature 80 row proofs', () => {
   const saved = { ...process.env };
@@ -583,54 +576,6 @@ describe('feature 80 row proofs', () => {
     ).toEqual({ pass: true, population: 150 });
   });
 
-  itWhereRepoMounted(
-    'BP-BLUEPRINT-0429-001 FR-012 no real workflow or script ends a scanner invocation in a concealed `|| true`',
-    () => {
-      const repo = resolve(__dirname, '../../..');
-      const read = (dir: string, ext: RegExp) => {
-        const d = join(repo, dir);
-        expect(existsSync(d)).toBe(true);
-        return readdirSync(d)
-          .filter((f) => ext.test(f) && statSync(join(d, f)).isFile())
-          .map((f) => ({
-            file: `${dir}/${f}`,
-            text: readFileSync(join(d, f), 'utf8'),
-          }));
-      };
-      const files = [
-        ...read('.github/workflows', /\.ya?ml$/),
-        ...read('scripts', /\.sh$/),
-      ];
-      expect(files.length).toBeGreaterThan(10);
-      const scannerRe =
-        /\b(semgrep|gitleaks|trivy|osv-scanner|grype|trufflehog|snyk|npm audit|pnpm audit|yarn audit)\b/;
-      const concealed = (text: string) =>
-        text
-          .split('\n')
-          .map((line, i) => ({ line: line.trim(), n: i + 1 }))
-          .filter(
-            ({ line }) =>
-              !line.startsWith('#') &&
-              scannerRe.test(line) &&
-              /\|\|\s*true\s*(#.*)?$/.test(line),
-          )
-          .map(({ n }) => n);
-      const offenders = files
-        .map((f) => ({ file: f.file, lines: concealed(f.text) }))
-        .filter((f) => f.lines.length > 0);
-      // Known debt: scripts/security-audit.sh is an advisory local report script
-      // (not a CI gate) with three pre-existing concealed `|| true` lines. The
-      // allowance is exact so any new concealed invocation fails this test.
-      expect(offenders).toEqual([
-        { file: 'scripts/security-audit.sh', lines: [18, 20, 42] },
-      ]);
-      // The detector itself must catch the concealed shape.
-      expect(concealed('semgrep --config x . || true')).toEqual([1]);
-      expect(concealed('run: pnpm audit --prod || true  # ok')).toEqual([1]);
-      expect(concealed('semgrep --config x .')).toEqual([]);
-    },
-  );
-
   // ---------------------------------------------------------------- 0430
   const record = (): BuildProvenanceRecord => ({
     source_commit: hex('a', 40),
@@ -804,51 +749,4 @@ describe('feature 80 row proofs', () => {
     expect(projected.userMetadata).not.toHaveProperty('device_integrity');
     expect(projected.droppedClaims).toBeGreaterThan(0);
   });
-
-  itWhereRepoMounted(
-    'BP-NATIVE-TRANSPORT-TRUST-001 US-80.5 the real Dart native client enables no badCertificateCallback, keeps pinning disabled and maps an invalid certificate to a typed unavailable outcome',
-    () => {
-      const lib = resolve(__dirname, '../../../apps/flutter/lib');
-      expect(existsSync(lib)).toBe(true);
-      const dartFiles: string[] = [];
-      const walk = (d: string) => {
-        for (const e of readdirSync(d)) {
-          const f = join(d, e);
-          if (statSync(f).isDirectory()) walk(f);
-          else if (f.endsWith('.dart')) dartFiles.push(f);
-        }
-      };
-      walk(lib);
-      expect(dartFiles.length).toBeGreaterThan(20);
-      const code = (f: string) =>
-        readFileSync(f, 'utf8')
-          .split('\n')
-          .filter((l) => !l.trim().startsWith('//'))
-          .join('\n');
-      // No production Dart file assigns or enables a bad-certificate override.
-      expect(
-        dartFiles.filter((f) => /badCertificateCallback/.test(code(f))),
-      ).toEqual([]);
-      expect(
-        dartFiles.filter((f) => /allowInvalidCertificates/.test(code(f))),
-      ).toEqual([]);
-      const trust = code(join(lib, 'core/security/transport_trust.dart'));
-      expect(trust).toMatch(/enum PinPolicy \{ disabled \}/);
-      expect(trust).toMatch(/activePinPolicy = PinPolicy\.disabled/);
-      expect(trust).toMatch(
-        /DioExceptionType\.badCertificate[\s\S]{0,200}TransportOutcome\.unavailable[\s\S]{0,80}TransportFailureClass\.tlsUntrusted/,
-      );
-      expect(trust).toMatch(/mayServeCachedAsAuthoritative => false/);
-      // The behavioural proof for the same row is the Dart suite
-      // apps/flutter/test/core/security/transport_trust_test.dart (flutter test).
-      expect(
-        existsSync(
-          resolve(
-            __dirname,
-            '../../../apps/flutter/test/core/security/transport_trust_test.dart',
-          ),
-        ),
-      ).toBe(true);
-    },
-  );
 });

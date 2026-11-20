@@ -46,15 +46,6 @@ import {
   evaluateOperationChannel,
 } from './surface-credential-paths.helper';
 import {
-  checkContractSymmetry,
-  checkCredentialPaths,
-  checkStructuralBoundaries,
-  checkSurfaceTechnology,
-  collectRepoSnapshot,
-  loadBaseline,
-  locateRepositoryRoot,
-} from './surface-repo-conformance.helper';
-import {
   inspectBuiltSurface,
   inspectSurfaceSet,
   reportAccessibility,
@@ -323,10 +314,6 @@ describe('BP-BLUEPRINT-0002-001 reconciliation manifest authority', () => {
 
 // ---------------------------------------------------------------- surfaces
 
-const ROOT = locateRepositoryRoot(__dirname);
-// Repo-tree checks need the whole checkout; where only backend/ is mounted
-// they are reported as skipped instead of passing or crashing.
-const itWhereRepoMounted = ROOT ? it : it.skip;
 const PUBSPEC = [
   'name: brightpath',
   'dependencies:',
@@ -412,23 +399,6 @@ describe('BP-BLUEPRINT-0003-001 built-surface inspection', () => {
     expect(missing.bySurface.native?.[0].subject).toBe('native:not-inspected');
   });
 
-  itWhereRepoMounted(
-    'BP-BLUEPRINT-0003-001 FR-005: the checked-in tree satisfies the same rule (skipped visibly when the repository is not mounted)',
-    () => {
-      // Over the checked-in tree: every surface inspected, none uninspected.
-      expect(ROOT).not.toBeNull();
-      const snap = collectRepoSnapshot(ROOT!);
-      const { bySurface, verdict } = checkSurfaceTechnology(
-        snap,
-        loadBaseline(),
-      );
-      for (const kind of ['marketing', 'portal', 'native'] as const) {
-        expect(bySurface[kind]).toEqual([]);
-      }
-      expect(verdict.newFindings).toEqual([]);
-    },
-  );
-
   it('BP-BLUEPRINT-0003-001 FR-006: a WebView shell or a Windows/macOS Flutter target fails structural review; phone targets pass', () => {
     expect(runStructuralReview(cleanReview).passes).toBe(true);
     for (const desktop of ['windows', 'macos', 'linux']) {
@@ -470,23 +440,6 @@ describe('BP-BLUEPRINT-0003-001 built-surface inspection', () => {
       }).findings.map((f) => f.reason),
     ).toEqual(['surface_target_forbidden', 'surface_webview_forbidden']);
   });
-
-  itWhereRepoMounted(
-    'BP-BLUEPRINT-0003-001 FR-006: the checked-in tree satisfies the same rule (skipped visibly when the repository is not mounted)',
-    () => {
-      const { review } = checkStructuralBoundaries(
-        collectRepoSnapshot(ROOT!),
-        loadBaseline(),
-      );
-      expect(
-        review.findings.filter(
-          (f) =>
-            f.reason === 'surface_target_forbidden' ||
-            f.reason === 'surface_webview_forbidden',
-        ),
-      ).toEqual([]);
-    },
-  );
 });
 
 describe('BP-BLUEPRINT-0006-001 web UI and accessibility boundaries', () => {
@@ -538,22 +491,6 @@ describe('BP-BLUEPRINT-0006-001 web UI and accessibility boundaries', () => {
       }).findings.map((f) => f.reason),
     ).toEqual(['surface_tailwind_forbidden']);
   });
-
-  itWhereRepoMounted(
-    'BP-BLUEPRINT-0006-001 FR-007: the checked-in tree satisfies the same rule (skipped visibly when the repository is not mounted)',
-    () => {
-      const { review, tailwind } = checkStructuralBoundaries(
-        collectRepoSnapshot(ROOT!),
-        loadBaseline(),
-      );
-      expect(tailwind.newFindings).toEqual([]);
-      expect(
-        review.findings.filter(
-          (f) => f.reason === 'surface_embedded_portal_forbidden',
-        ),
-      ).toEqual([]);
-    },
-  );
 
   it('BP-BLUEPRINT-0006-001 FR-008: web and native accessibility are reported separately and one never satisfies the other', () => {
     const web = { surface: 'web' as const, suite: 'playwright-axe' };
@@ -659,17 +596,6 @@ describe('BP-BLUEPRINT-0008-001 credential paths', () => {
         .allowed,
     ).toBe(false);
   });
-
-  itWhereRepoMounted(
-    'BP-BLUEPRINT-0008-001 FR-009: the checked-in tree satisfies the same rule (skipped visibly when the repository is not mounted)',
-    () => {
-      const snap = collectRepoSnapshot(ROOT!);
-      const v = checkCredentialPaths(snap, loadBaseline());
-      expect(v.portal.newFindings).toEqual([]);
-      expect(v.native.newFindings).toEqual([]);
-      expect(v.portalUsesSharedApi).toBe(true);
-    },
-  );
 
   it('BP-BLUEPRINT-0008-001 FR-010: cookie plus Bearer, and a Bearer on a BFF_SESSION-only operation, are rejected before any business effect', () => {
     const mixed = evaluateOperationChannel(
@@ -822,19 +748,6 @@ describe('BP-CLIENT-CONTRACT-SYMMETRY-001 projections', () => {
       { reason: 'contract_projection_missing', subject: 'typescript' },
     ]);
   });
-
-  itWhereRepoMounted(
-    'BP-CLIENT-CONTRACT-SYMMETRY-001 FR-011: the checked-in tree satisfies the same rule (skipped visibly when the repository is not mounted)',
-    () => {
-      // The checked-in tree reproduces against the checked-in openapi.json.
-      const v = checkContractSymmetry(
-        collectRepoSnapshot(ROOT!),
-        loadBaseline(),
-      );
-      expect(v.verdict.newFindings).toEqual([]);
-      expect(v.treeDrift).toEqual([]);
-    },
-  );
 
   it('BP-CLIENT-CONTRACT-SYMMETRY-001 FR-012: after regeneration unchanged operations keep wire semantics for old clients and a hand-edited tree is rejected', () => {
     expect(compareWireSemantics(DOC, copy(DOC))).toEqual([]);

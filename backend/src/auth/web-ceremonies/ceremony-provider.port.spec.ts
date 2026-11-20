@@ -14,10 +14,7 @@ describe('DisabledWebCeremonyProvider', () => {
       p.removeFactor(),
     ];
     for (const call of calls) {
-      await expect(call).rejects.toMatchObject({
-        constructor: expected.constructor,
-        message: expected.message,
-      });
+      await expect(call).rejects.toMatchObject({ constructor: expected.constructor, message: expected.message });
     }
   });
 });

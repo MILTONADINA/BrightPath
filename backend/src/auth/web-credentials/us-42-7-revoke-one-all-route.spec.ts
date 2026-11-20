@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { ErrorCode } from '../../common/errors/error-codes';
 import { WebNativeCredentialsController } from '../web-native-credentials.controller';
 import {
@@ -33,29 +34,14 @@ const refOf = (principal: string, surface: 'PORTAL' | 'DEVICE', id: string) =>
 
 // ---- in-memory Prisma double (service_role semantics: no RLS) ----
 type BffRow = {
-  id: string;
-  user_id: string;
-  scope: 'tenant' | 'identity';
-  tenant_id: string | null;
-  principal_epoch: number;
-  state: string;
-  generation: number;
-  created_at: Date;
-  idle_expires_at: Date;
-  absolute_expires_at: Date;
+  id: string; user_id: string; scope: 'tenant' | 'identity'; tenant_id: string | null;
+  principal_epoch: number; state: string; generation: number; created_at: Date;
+  idle_expires_at: Date; absolute_expires_at: Date;
 };
 type DeviceRow = {
-  id: string;
-  user_id: string;
-  tenant_id: string | null;
-  session_token: string;
-  user_agent: string | null;
-  started_at: Date | null;
-  last_active_at: Date | null;
-  is_active: boolean | null;
-  ended_at: Date | null;
-  expires_at: Date;
-  updated_at: Date | null;
+  id: string; user_id: string; tenant_id: string | null; session_token: string;
+  user_agent: string | null; started_at: Date | null; last_active_at: Date | null;
+  is_active: boolean | null; ended_at: Date | null; expires_at: Date; updated_at: Date | null;
 };
 type SqlLike = { sql: string; values: unknown[] };
 
@@ -66,87 +52,50 @@ function makeDb(opts: { installed?: boolean } = {}) {
     devices: [] as DeviceRow[],
     profiles: [] as Array<{ id: string; tenant_id: string }>,
     audits: [] as Array<Record<string, unknown>>,
-    events: [] as Array<{
-      user_id: string;
-      session_id: string | null;
-      kind: string;
-    }>,
+    events: [] as Array<{ user_id: string; session_id: string | null; kind: string }>,
   };
   const installed = opts.installed ?? true;
   const matchDevice = (row: DeviceRow, where: Record<string, any>) =>
     Object.entries(where).every(([k, v]) => {
-      if (k === 'NOT')
-        return !String(row.session_token).startsWith(
-          v.session_token.startsWith,
-        );
-      if (k === 'session_token' && v && typeof v === 'object')
-        return row.session_token !== v.not;
+      if (k === 'NOT') return !String(row.session_token).startsWith(v.session_token.startsWith);
+      if (k === 'session_token' && v && typeof v === 'object') return row.session_token !== v.not;
       return (row as any)[k] === v;
     });
   const db: any = {
     state: s,
     bff_session_principals: {
       findUnique: async ({ where }: any) =>
-        s.epochs.has(where.user_id)
-          ? { epoch: s.epochs.get(where.user_id) }
-          : null,
+        s.epochs.has(where.user_id) ? { epoch: s.epochs.get(where.user_id) } : null,
     },
     bff_sessions: {
       findMany: async ({ where, take }: any) =>
         s.bff
           .filter((r) => r.user_id === where.user_id)
-          .filter(
-            (r) =>
-              (r.scope === 'tenant' && r.tenant_id === where.OR[0].tenant_id) ||
-              r.scope === 'identity',
-          )
+          .filter((r) => (r.scope === 'tenant' && r.tenant_id === where.OR[0].tenant_id) || r.scope === 'identity')
           .filter((r) => !where.state || where.state.in.includes(r.state))
-          .filter(
-            (r) =>
-              where.principal_epoch === undefined ||
-              r.principal_epoch === where.principal_epoch,
-          )
-          .filter(
-            (r) =>
-              !where.idle_expires_at ||
-              r.idle_expires_at > where.idle_expires_at.gt,
-          )
-          .filter(
-            (r) =>
-              !where.absolute_expires_at ||
-              r.absolute_expires_at > where.absolute_expires_at.gt,
-          )
+          .filter((r) => where.principal_epoch === undefined || r.principal_epoch === where.principal_epoch)
+          .filter((r) => !where.idle_expires_at || r.idle_expires_at > where.idle_expires_at.gt)
+          .filter((r) => !where.absolute_expires_at || r.absolute_expires_at > where.absolute_expires_at.gt)
           .sort((a, b) => b.created_at.getTime() - a.created_at.getTime())
           .slice(0, take)
           .map((r) => ({ ...r })),
     },
     user_sessions: {
       findMany: async ({ where, take }: any) =>
-        s.devices
-          .filter((r) => matchDevice(r, where))
-          .slice(0, take)
-          .map((r) => ({ ...r })),
+        s.devices.filter((r) => matchDevice(r, where)).slice(0, take).map((r) => ({ ...r })),
       updateMany: async ({ where, data }: any) => {
         const hit = s.devices.filter((r) => matchDevice(r, where));
         hit.forEach((r) => Object.assign(r, data));
         return { count: hit.length };
       },
       create: async ({ data }: any) => {
-        s.devices.push({
-          id: `cut-${s.devices.length}`,
-          user_agent: null,
-          started_at: null,
-          last_active_at: null,
-          ...data,
-        });
+        s.devices.push({ id: `cut-${s.devices.length}`, user_agent: null, started_at: null, last_active_at: null, ...data });
         return data;
       },
     },
     profiles: {
       findFirst: async ({ where }: any) =>
-        s.profiles.find(
-          (p) => p.id === where.id && p.tenant_id === where.tenant_id,
-        ) ?? null,
+        s.profiles.find((p) => p.id === where.id && p.tenant_id === where.tenant_id) ?? null,
     },
     audit_logs: {
       create: async ({ data }: any) => {
@@ -162,36 +111,26 @@ function makeDb(opts: { installed?: boolean } = {}) {
         const epoch = (s.epochs.get(user) ?? 0) + 1;
         s.epochs.set(user, epoch);
         s.bff
-          .filter(
-            (r) =>
-              r.user_id === user && ['ACTIVE', 'REFRESHING'].includes(r.state),
-          )
+          .filter((r) => r.user_id === user && ['ACTIVE', 'REFRESHING'].includes(r.state))
           .forEach((r) => (r.state = 'REVOKED'));
         s.events.push({ user_id: user, session_id: null, kind: 'ALL_REVOKED' });
         return [{ epoch }];
       }
-      if (sql.sql.includes('FOR UPDATE'))
-        return [{ epoch: s.epochs.get(sql.values[0] as string) ?? 0 }];
+      if (sql.sql.includes('FOR UPDATE')) return [{ epoch: s.epochs.get(sql.values[0] as string) ?? 0 }];
       return [];
     },
     $executeRaw: async (sql: SqlLike) => {
       if (sql.sql.includes('pg_advisory_xact_lock')) return 0;
       const byId = sql.sql.includes('WHERE id =');
       const [a, b, c] = sql.values as string[];
-      const hit = s.bff.filter(
-        (r) =>
-          (byId ? r.id === a && r.user_id === b : r.user_id === a) &&
-          ['ACTIVE', 'REFRESHING'].includes(r.state) &&
-          ((r.scope === 'tenant' && r.tenant_id === (byId ? c : b)) ||
-            r.scope === 'identity'),
+      const hit = s.bff.filter((r) =>
+        (byId ? r.id === a && r.user_id === b : r.user_id === a) &&
+        ['ACTIVE', 'REFRESHING'].includes(r.state) &&
+        ((r.scope === 'tenant' && r.tenant_id === (byId ? c : b)) || r.scope === 'identity'),
       );
       hit.forEach((r) => {
         r.state = 'REVOKED';
-        s.events.push({
-          user_id: r.user_id,
-          session_id: r.id,
-          kind: 'REVOKED',
-        });
+        s.events.push({ user_id: r.user_id, session_id: r.id, kind: 'REVOKED' });
       });
       return hit.length;
     },
@@ -201,9 +140,7 @@ function makeDb(opts: { installed?: boolean } = {}) {
         return await fn(db);
       } catch (error) {
         const back = JSON.parse(snapshot, (k, v) =>
-          typeof v === 'string' && /^\d{4}-\d\d-\d\dT/.test(v)
-            ? new Date(v)
-            : v,
+          typeof v === 'string' && /^\d{4}-\d\d-\d\dT/.test(v) ? new Date(v) : v,
         );
         s.epochs = new Map(back.epochs);
         s.bff.splice(0, s.bff.length, ...back.bff);
@@ -220,12 +157,7 @@ function makeDb(opts: { installed?: boolean } = {}) {
 /** bff_finish_refresh semantics: same lock, needs REFRESHING and the current epoch. */
 function finishRefresh(db: any, sessionId: string): boolean {
   const row = db.state.bff.find((r: BffRow) => r.id === sessionId);
-  if (
-    !row ||
-    row.state !== 'REFRESHING' ||
-    row.principal_epoch !== db.state.epochs.get(row.user_id)
-  )
-    return false;
+  if (!row || row.state !== 'REFRESHING' || row.principal_epoch !== db.state.epochs.get(row.user_id)) return false;
   row.state = 'ACTIVE';
   row.generation += 1;
   return true;
@@ -233,35 +165,19 @@ function finishRefresh(db: any, sessionId: string): boolean {
 
 const HOUR = 3_600_000;
 const NOW = Date.now();
-function bffRow(
-  over: Partial<BffRow> & Pick<BffRow, 'id' | 'user_id'>,
-): BffRow {
+function bffRow(over: Partial<BffRow> & Pick<BffRow, 'id' | 'user_id'>): BffRow {
   return {
-    scope: 'tenant',
-    tenant_id: TENANT,
-    principal_epoch: 1,
-    state: 'ACTIVE',
-    generation: 0,
-    created_at: new Date(NOW - 2 * HOUR),
-    idle_expires_at: new Date(NOW + HOUR),
-    absolute_expires_at: new Date(NOW + 8 * HOUR),
-    ...over,
+    scope: 'tenant', tenant_id: TENANT, principal_epoch: 1, state: 'ACTIVE', generation: 0,
+    created_at: new Date(NOW - 2 * HOUR), idle_expires_at: new Date(NOW + HOUR),
+    absolute_expires_at: new Date(NOW + 8 * HOUR), ...over,
   };
 }
-function deviceRow(
-  over: Partial<DeviceRow> & Pick<DeviceRow, 'id' | 'user_id'>,
-): DeviceRow {
+function deviceRow(over: Partial<DeviceRow> & Pick<DeviceRow, 'id' | 'user_id'>): DeviceRow {
   return {
-    tenant_id: TENANT,
-    session_token: `tok-${over.id}`,
-    user_agent: 'Dart/3.5 (dart:io) Android 13 SM-A045F',
-    started_at: new Date(NOW - 5 * HOUR),
-    last_active_at: new Date(NOW - HOUR),
-    is_active: true,
-    ended_at: null,
-    expires_at: new Date(NOW + HOUR),
-    updated_at: null,
-    ...over,
+    tenant_id: TENANT, session_token: `tok-${over.id}`,
+    user_agent: 'Dart/3.5 (dart:io) Android 13 SM-A045F', started_at: new Date(NOW - 5 * HOUR),
+    last_active_at: new Date(NOW - HOUR), is_active: true, ended_at: null,
+    expires_at: new Date(NOW + HOUR), updated_at: null, ...over,
   };
 }
 // ---- end double ----
@@ -288,6 +204,7 @@ jest.mock('../web-ceremonies/ceremony-context.helper', () => ({
   })),
 }));
 
+
 function seed(db: any) {
   db.state.epochs.set(P, 1);
   db.state.bff.push(
@@ -295,33 +212,22 @@ function seed(db: any) {
     bffRow({ id: 'p-portal-second', user_id: P }),
     bffRow({ id: 'p-portal-refreshing', user_id: P, state: 'REFRESHING' }),
   );
-  db.state.devices.push(
-    deviceRow({ id: 'p-phone', user_id: P }),
-    deviceRow({ id: 'p-tablet', user_id: P }),
-  );
+  db.state.devices.push(deviceRow({ id: 'p-phone', user_id: P }), deviceRow({ id: 'p-tablet', user_id: P }));
 }
 
-const state = (db: any, id: string) =>
-  db.state.bff.find((r: any) => r.id === id).state;
+const state = (db: any, id: string) => db.state.bff.find((r: any) => r.id === id).state;
 
 describe('US-42.7 revoke one or all is observed at the next boundary', () => {
   it('revoking another portal session is terminal, evented and audited; the current one stays', async () => {
     const db = makeDb();
     seed(db);
     const svc = new WebNativeSessionService(db, KEY, IDLE_MS);
-    const out = await svc.revokeOne(
-      caller(),
-      refOf(P, 'PORTAL', 'p-portal-second'),
-    );
+    const out = await svc.revokeOne(caller(), refOf(P, 'PORTAL', 'p-portal-second'));
     expect(out).toEqual({ status: 'REVOKED', current_included: false });
     expect(state(db, 'p-portal-second')).toBe('REVOKED');
     expect(state(db, 'p-portal-current')).toBe('ACTIVE');
-    expect(db.state.events).toEqual([
-      { user_id: P, session_id: 'p-portal-second', kind: 'REVOKED' },
-    ]);
-    expect(db.state.audits).toEqual([
-      expect.objectContaining({ action: 'SESSION_REVOKED', tenant_id: TENANT }),
-    ]);
+    expect(db.state.events).toEqual([{ user_id: P, session_id: 'p-portal-second', kind: 'REVOKED' }]);
+    expect(db.state.audits).toEqual([expect.objectContaining({ action: 'SESSION_REVOKED', tenant_id: TENANT })]);
   });
 
   it('a refresh racing revoke-one loses (fenced: no longer REFRESHING)', async () => {
@@ -338,16 +244,11 @@ describe('US-42.7 revoke one or all is observed at the next boundary', () => {
   it('revoking a device session ends it durably (isSessionRevoked sees is_active=false)', async () => {
     const db = makeDb();
     seed(db);
-    await new WebNativeSessionService(db, KEY, IDLE_MS).revokeOne(
-      caller(),
-      refOf(P, 'DEVICE', 'p-phone'),
-    );
+    await new WebNativeSessionService(db, KEY, IDLE_MS).revokeOne(caller(), refOf(P, 'DEVICE', 'p-phone'));
     const phone = db.state.devices.find((r: any) => r.id === 'p-phone');
     expect(phone.is_active).toBe(false);
     expect(phone.ended_at).toBeInstanceOf(Date);
-    expect(
-      db.state.devices.find((r: any) => r.id === 'p-tablet').is_active,
-    ).toBe(true);
+    expect(db.state.devices.find((r: any) => r.id === 'p-tablet').is_active).toBe(true);
   });
 
   it('a retried revoke after a lost response reconciles to the same outcome with no second effect', async () => {
@@ -378,10 +279,7 @@ describe('US-42.7 revoke one or all is observed at the next boundary', () => {
       res as any,
     );
     expect(out).toEqual({ status: 'REVOKED', current_included: true });
-    expect(res.setHeader).toHaveBeenCalledWith(
-      'Set-Cookie',
-      '__Host-bp_session=; Max-Age=0',
-    );
+    expect(res.setHeader).toHaveBeenCalledWith('Set-Cookie', '__Host-bp_session=; Max-Age=0');
     expect(state(db, 'p-portal-current')).toBe('REVOKED');
     // The other current session of the same principal is separately governed.
     expect(state(db, 'p-portal-second')).toBe('ACTIVE');
@@ -390,10 +288,7 @@ describe('US-42.7 revoke one or all is observed at the next boundary', () => {
   it('revoke-one answers the disabled-operation response by default', async () => {
     const revokeOne = jest.fn();
     const controller = new WebNativeCredentialsController({
-      listEnabled: false,
-      sessions: { revokeOne },
-      policy: {},
-      context: {},
+      listEnabled: false, sessions: { revokeOne }, policy: {}, context: {},
     } as any);
     await expect(
       controller.revokeOne(
@@ -402,10 +297,7 @@ describe('US-42.7 revoke one or all is observed at the next boundary', () => {
         { headers: { 'idempotency-key': 'revoke-one-0002' } } as any,
         { set: jest.fn(), setHeader: jest.fn() } as any,
       ),
-    ).rejects.toMatchObject({
-      status: 404,
-      response: { code: ErrorCode.RELEASE_OPERATION_DISABLED },
-    });
+    ).rejects.toMatchObject({ status: 404, response: { code: ErrorCode.RELEASE_OPERATION_DISABLED } });
     expect(revokeOne).not.toHaveBeenCalled();
   });
 
@@ -416,11 +308,7 @@ describe('US-42.7 revoke one or all is observed at the next boundary', () => {
     await svc.revokeOne(caller(), refOf(P, 'DEVICE', 'p-phone'));
     await svc.revokeAll(caller());
     expect(db.state.bff.every((r: any) => r.state === 'REVOKED')).toBe(true);
-    expect(
-      db.state.devices
-        .filter((r: any) => r.id.startsWith('p-'))
-        .every((r: any) => r.is_active === false),
-    ).toBe(true);
+    expect(db.state.devices.filter((r: any) => r.id.startsWith('p-')).every((r: any) => r.is_active === false)).toBe(true);
     expect(db.state.epochs.get(P)).toBe(2);
     const list = await svc.list(caller(), 'teacher', {});
     expect(list.items).toHaveLength(0);

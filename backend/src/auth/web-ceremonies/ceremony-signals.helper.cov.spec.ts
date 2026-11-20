@@ -1,8 +1,5 @@
 import { Logger } from '@nestjs/common';
-import {
-  CEREMONY_SIGNALS,
-  LoggerCeremonySignalSink,
-} from './ceremony-signals.helper';
+import { CEREMONY_SIGNALS, LoggerCeremonySignalSink } from './ceremony-signals.helper';
 
 describe('LoggerCeremonySignalSink', () => {
   const UUID = '123e4567-e89b-42d3-a456-426614174000';

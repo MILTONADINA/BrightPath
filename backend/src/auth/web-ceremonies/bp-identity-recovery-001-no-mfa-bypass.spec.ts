@@ -33,11 +33,7 @@ function harness() {
   };
   const links = {
     issue: jest.fn(),
-    claim: jest.fn().mockResolvedValue({
-      outcome: 'CLAIMED',
-      linkId: 'link-1',
-      userId: USER,
-    }),
+    claim: jest.fn().mockResolvedValue({ outcome: 'CLAIMED', linkId: 'link-1', userId: USER }),
     failClaim: jest.fn(),
     complete: jest.fn().mockResolvedValue(true),
   };
@@ -62,9 +58,7 @@ describe('BP-IDENTITY-RECOVERY-001 recovery never removes the factor or elevates
     'BP-IDENTITY-RECOVERY-001 %s completion sets only the password: no factor removal, enrolment or TOTP step',
     async (kind) => {
       const h = harness();
-      await expect(
-        h.ceremony.complete(kind, TOKEN, PASSWORD, INTENT, ORIGIN),
-      ).resolves.toBeUndefined();
+      await expect(h.ceremony.complete(kind, TOKEN, PASSWORD, INTENT, ORIGIN)).resolves.toBeUndefined();
       expect(h.provider.setPassword).toHaveBeenCalledWith(USER, PASSWORD);
       expect(h.provider.removeFactor).not.toHaveBeenCalled();
       expect(h.provider.enrollTotp).not.toHaveBeenCalled();
@@ -95,14 +89,8 @@ describe('BP-IDENTITY-RECOVERY-001 recovery never removes the factor or elevates
 
   it('BP-SESSION-ELEVATE-001 an elevation counts only for the live principal epoch (revoke-all drops it)', async () => {
     const raw = jest.fn().mockResolvedValue([]);
-    await loadSessionElevation(
-      { $queryRaw: raw } as never,
-      USER,
-      'old-session',
-    );
-    const sql = (
-      raw.mock.calls[0][0] as { strings: readonly string[] }
-    ).strings.join('?');
+    await loadSessionElevation({ $queryRaw: raw } as never, USER, 'old-session');
+    const sql = (raw.mock.calls[0][0] as { strings: readonly string[] }).strings.join('?');
     expect(sql).toMatch(/p\.epoch = e\.principal_epoch/);
     expect(sql).toMatch(/revoked_at IS NULL/);
   });
@@ -115,28 +103,18 @@ describe('BP-IDENTITY-RECOVERY-001 recovery never removes the factor or elevates
       roles: [{ role: 'admin', tenant_id: 'tenant-1', organization_id: null }],
       elevations: [],
     });
-    const guard = new MfaPolicyGuard(
-      new Reflector(),
-      prisma as unknown as PrismaService,
-    );
+    const guard = new MfaPolicyGuard(new Reflector(), prisma as unknown as PrismaService);
     class PrivilegedController {
       op() {
         return 'ok';
       }
     }
     const context = {
-      switchToHttp: () => ({
-        getRequest: () => ({
-          user: { sub: USER, sessionId: 'post-recovery' },
-          headers: {},
-        }),
-      }),
+      switchToHttp: () => ({ getRequest: () => ({ user: { sub: USER, sessionId: 'post-recovery' }, headers: {} }) }),
       getHandler: () => PrivilegedController.prototype.op,
       getClass: () => PrivilegedController,
     } as unknown as ExecutionContext;
-    await expect(guard.canActivate(context)).rejects.toBeInstanceOf(
-      ForbiddenException,
-    );
+    await expect(guard.canActivate(context)).rejects.toBeInstanceOf(ForbiddenException);
     jest.restoreAllMocks();
   });
 });

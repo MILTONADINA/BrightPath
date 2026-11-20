@@ -446,12 +446,7 @@ describe('BPA-SESSION-CUSTODY D4 lifecycle parameters', () => {
     };
     const effective = readParams34(env);
     expect(
-      compare34({
-        effective,
-        profile,
-        providerEvidence: [],
-        now: new Date('2026-11-10T00:00:00Z'),
-      }).ok,
+      compare34({ effective, profile, providerEvidence: [], now: new Date('2026-11-10T00:00:00Z') }).ok,
     ).toBe(true);
     // The lifecycle accepts the approved values (converted to ms), and refuses
     // a refresh window longer than the idle window.
@@ -463,17 +458,10 @@ describe('BPA-SESSION-CUSTODY D4 lifecycle parameters', () => {
       refreshAttemptMs: ms('BFF_REFRESH_ATTEMPT_SECONDS'),
     };
     const make = (p: typeof policy) =>
-      new BffSessionLifecycle(
-        {} as never,
-        {} as never,
-        {} as never,
-        {} as never,
-        {} as never,
-        p,
-      );
+      new BffSessionLifecycle({} as never, {} as never, {} as never, {} as never, {} as never, p);
     expect(() => make(policy)).not.toThrow();
-    expect(() =>
-      make({ ...policy, refreshAttemptMs: policy.idleMs + 1 }),
-    ).toThrow('Invalid BFF lifetime policy');
+    expect(() => make({ ...policy, refreshAttemptMs: policy.idleMs + 1 })).toThrow(
+      'Invalid BFF lifetime policy',
+    );
   });
 });

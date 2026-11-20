@@ -11,7 +11,7 @@ jest.mock('../bff-request-intake.guard', () => {
     __markBff: (req: object) => validated.add(req),
   };
 });
-
+// eslint-disable-next-line @typescript-eslint/no-require-imports
 const { __markBff } = require('../bff-request-intake.guard') as {
   __markBff: (req: object) => void;
 };
@@ -42,9 +42,7 @@ function ctx(req: object): ExecutionContext {
 describe('US-42.2 a Bearer request to an enabled V1 operation is denied by the channel rule with the registered 503', () => {
   let warn: jest.SpyInstance;
   beforeEach(() => {
-    warn = jest
-      .spyOn(Logger.prototype, 'warn')
-      .mockImplementation(() => undefined);
+    warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
   });
   afterEach(() => warn.mockRestore());
 

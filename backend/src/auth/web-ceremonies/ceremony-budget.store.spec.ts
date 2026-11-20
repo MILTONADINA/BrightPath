@@ -8,35 +8,19 @@ function build() {
     deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
     updateMany: jest.fn().mockResolvedValue({ count: 1 }),
   };
-  return {
-    f,
-    store: new CeremonyBudgetStore({ bff_ceremony_failures: f } as never),
-  };
+  return { f, store: new CeremonyBudgetStore({ bff_ceremony_failures: f } as never) };
 }
 
 describe('CeremonyBudgetStore', () => {
   it('reserves then counts the window including its own row', async () => {
     const t = build();
-    await expect(t.store.reserve('u1', 'MFA_ENROLL', 10_000_000)).resolves.toBe(
-      'r1',
-    );
+    await expect(t.store.reserve('u1', 'MFA_ENROLL', 10_000_000)).resolves.toBe('r1');
     expect(t.f.create).toHaveBeenCalledWith({
-      data: {
-        user_id: 'u1',
-        purpose: 'MFA_ENROLL',
-        status: 'RESERVED',
-        occurred_at: new Date(10_000_000),
-      },
+      data: { user_id: 'u1', purpose: 'MFA_ENROLL', status: 'RESERVED', occurred_at: new Date(10_000_000) },
       select: { id: true },
     });
     expect(t.f.count).toHaveBeenCalledWith({
-      where: {
-        user_id: 'u1',
-        purpose: 'MFA_ENROLL',
-        occurred_at: {
-          gt: new Date(10_000_000 - CEREMONY_LIMITS.verifyWindowMs),
-        },
-      },
+      where: { user_id: 'u1', purpose: 'MFA_ENROLL', occurred_at: { gt: new Date(10_000_000 - CEREMONY_LIMITS.verifyWindowMs) } },
     });
   });
 
@@ -46,29 +30,20 @@ describe('CeremonyBudgetStore', () => {
     await expect(t.store.reserve('u1', 'MFA_ENROLL', 1)).resolves.toBe('r1');
     t.f.count.mockResolvedValue(CEREMONY_LIMITS.verifyLimit + 1);
     await expect(t.store.reserve('u1', 'MFA_ENROLL', 1)).rejects.toBeDefined();
-    expect(t.f.deleteMany).toHaveBeenCalledWith({
-      where: { id: 'r1', status: 'RESERVED' },
-    });
+    expect(t.f.deleteMany).toHaveBeenCalledWith({ where: { id: 'r1', status: 'RESERVED' } });
   });
 
-  it.each(['create', 'count'] as const)(
-    'fails closed (never "no limit") when %s throws',
-    async (op) => {
-      const t = build();
-      t.f[op].mockRejectedValue(new Error('db'));
-      await expect(
-        t.store.reserve('u1', 'MFA_ENROLL', 1),
-      ).rejects.toBeDefined();
-      expect(t.f.deleteMany).not.toHaveBeenCalled();
-    },
-  );
+  it.each(['create', 'count'] as const)('fails closed (never "no limit") when %s throws', async (op) => {
+    const t = build();
+    t.f[op].mockRejectedValue(new Error('db'));
+    await expect(t.store.reserve('u1', 'MFA_ENROLL', 1)).rejects.toBeDefined();
+    expect(t.f.deleteMany).not.toHaveBeenCalled();
+  });
 
   it('release only deletes RESERVED rows and swallows errors', async () => {
     const t = build();
     await t.store.release('r1');
-    expect(t.f.deleteMany).toHaveBeenCalledWith({
-      where: { id: 'r1', status: 'RESERVED' },
-    });
+    expect(t.f.deleteMany).toHaveBeenCalledWith({ where: { id: 'r1', status: 'RESERVED' } });
     t.f.deleteMany.mockRejectedValue(new Error('x'));
     await expect(t.store.release('r1')).resolves.toBeUndefined();
   });
@@ -76,10 +51,7 @@ describe('CeremonyBudgetStore', () => {
   it('fail converts the reservation to a counted failure and swallows errors', async () => {
     const t = build();
     await t.store.fail('r1');
-    expect(t.f.updateMany).toHaveBeenCalledWith({
-      where: { id: 'r1' },
-      data: { status: 'FAILED' },
-    });
+    expect(t.f.updateMany).toHaveBeenCalledWith({ where: { id: 'r1' }, data: { status: 'FAILED' } });
     t.f.updateMany.mockRejectedValue(new Error('x'));
     await expect(t.store.fail('r1')).resolves.toBeUndefined();
   });

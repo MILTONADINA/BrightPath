@@ -1,3 +1,4 @@
+import 'package:brightpath/core/monitoring/crash_inventory_gate.dart';
 import 'dart:convert';
 import 'dart:io';
 
@@ -237,7 +238,24 @@ void main() {
 
     test('beforeSend scrubs PII when not dropping', () async {
       final o = configured(dropAll: false);
-      final out = await o.beforeSend!(_leakyEvent(), Hint());
+      final event = SentryEvent(
+        serverName: 'host-of-student-laptop',
+        message: const SentryMessage('generic failure'),
+        tags: {'screen': 'home'},
+        user: SentryUser(
+          id: _uid,
+          email: 'parent@school.ke',
+          username: 'jane',
+          name: 'Jane Student',
+          ipAddress: '10.0.0.1',
+        ),
+        contexts: Contexts()
+          ..['extras'] = {
+            'reason': 'not_a_list',
+            'url': 'https://api.x/students/123',
+          },
+      );
+      final out = await o.beforeSend!(event, Hint());
       expect(out, isNotNull);
       expect(out!.user!.email, isNull);
       expect(out.serverName, isNull);
@@ -657,7 +675,11 @@ void main() {
       );
       for (final release in [true, false]) {
         expect(
-          resolveSentryInitState(dsn: 'https://k@o/1', isReleaseBuild: release),
+          resolveSentryInitState(
+            dsn: 'https://k@o/1',
+            isReleaseBuild: release,
+            crash: CrashInventoryAdmission.admittedForTest,
+          ),
           SentryInitState.enabled,
         );
       }
@@ -671,6 +693,7 @@ void main() {
       var inits = 0;
       var runs = 0;
       final state = await startSentry(
+        crash: CrashInventoryAdmission.admittedForTest,
         dsn: dsn,
         environment: 'staging',
         appRunner: () => runs++,
@@ -715,6 +738,7 @@ void main() {
         () async {
       SentryFlutterOptions? captured;
       await startSentry(
+        crash: CrashInventoryAdmission.admittedForTest,
         dsn: 'https://k@o/1',
         environment: 'staging',
         appRunner: () {},
@@ -730,6 +754,7 @@ void main() {
     test('startSentry defaults resolve to debug under flutter test', () async {
       expect(kReleaseMode, isFalse);
       final state = await startSentry(
+        crash: CrashInventoryAdmission.admittedForTest,
         dsn: '',
         environment: 'x',
         appRunner: () {},
@@ -739,7 +764,7 @@ void main() {
       expect(state, SentryInitState.disabledDebug);
     });
 
-    test('SentryService.init with a DSN initialises and marks enabled',
+    test('SentryService.init with a DSN but no inventory stays disabled',
         () async {
       addTearDown(() => SentryService.initialisedForTest = false);
       SentryFlutterOptions? captured;
@@ -751,10 +776,12 @@ void main() {
           cfg(captured!);
         },
       );
-      expect(SentryService.lastInitState, SentryInitState.enabled);
-      expect(SentryService.isInitialised, isTrue);
-      expect(captured!.dsn, 'https://k@o.ingest/1');
-      expect(captured!.beforeSendTransaction, isNotNull);
+      expect(
+        SentryService.lastInitState,
+        SentryInitState.disabledCrashInventory,
+      );
+      expect(SentryService.isInitialised, isFalse);
+      expect(captured, isNull);
     });
 
     test('SentryService.init in release without DSN records the loud state',
@@ -825,7 +852,8 @@ void main() {
   });
 
   group('call-site extras (behaviour: sentry_call_sites_test)', () {
-    test('sync queue corruption capture carries only reason and error type', () async {
+    test('sync queue corruption capture carries only reason and error type',
+        () async {
       final storage = FakeSecureStorage();
       await storage.write(
         key: SyncQueuePersistence.storageKey,
@@ -846,7 +874,9 @@ void main() {
       });
     });
 
-    test('auth interceptor 5xx ships method and status, never the URL', () async {
+    test(
+        'auth interceptor 5xx keeps the exception class, omitting request metadata',
+        () async {
       final transport = _RecordingTransport();
       final flutterOptions = SentryFlutterOptions();
       configureSentryOptions(
@@ -885,8 +915,9 @@ void main() {
       await settled;
       await Future<void>.delayed(const Duration(milliseconds: 50));
       final wire = await _wireText(transport);
-      expect(wire, contains('"method":"POST"'));
-      expect(wire, contains('"status":503'));
+      expect(wire, isNot(contains('"method"')));
+      expect(wire, contains('DioException'));
+      expect(wire, isNot(contains('"status"')));
       for (final leak in ['Jane', 'api.x', 'students', 'failed for']) {
         expect(wire, isNot(contains(leak)), reason: leak);
       }

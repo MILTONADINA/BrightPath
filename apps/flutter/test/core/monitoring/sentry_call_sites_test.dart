@@ -72,7 +72,7 @@ void main() {
     );
     expect(wire.bodies, isNotEmpty);
     expect(wire.all, contains('StateError'));
-    expect(wire.all, contains('"status":502'));
+    expect(wire.all, isNot(contains('"status"')));
     for (final leak in ['Jane', 'api.x', 'jane_doe', 'Grade for']) {
       expect(wire.all, isNot(contains(leak)), reason: leak);
     }
@@ -90,7 +90,7 @@ void main() {
       },
     );
     expect(wire.bodies, isNotEmpty);
-    expect(wire.all, contains('"status":502'));
+    expect(wire.all, isNot(contains('"status"')));
     for (final leak in ['Jane', 'api.x', 'jane_doe', 'Grade for']) {
       expect(wire.all, isNot(contains(leak)), reason: leak);
     }
@@ -102,7 +102,8 @@ void main() {
     SentryService.addBreadcrumb(category: 'ui.click');
     await SentryService.captureException(StateError('boom'));
     expect(wire.bodies, isNotEmpty);
-    expect(wire.all, contains('"category":"ui.click"'));
+    expect(wire.all, isNot(contains('"breadcrumbs"')));
+    expect(wire.all, contains('StateError'));
     for (final leak in ['Jane', 'jane@x.com', 'api.x']) {
       expect(wire.all, isNot(contains(leak)), reason: leak);
     }
@@ -129,8 +130,9 @@ void main() {
     await settled;
     await Future<void>.delayed(const Duration(milliseconds: 50));
     expect(wire.bodies, isNotEmpty);
-    expect(wire.all, contains('"method":"POST"'));
-    expect(wire.all, contains('"status":503'));
+    expect(wire.all, isNot(contains('"method"')));
+    expect(wire.all, contains('DioException'));
+    expect(wire.all, isNot(contains('"status"')));
     for (final leak in ['Jane', 'api.x', 'students', 'failed for']) {
       expect(wire.all, isNot(contains(leak)), reason: leak);
     }
@@ -161,8 +163,9 @@ void main() {
       'reason': 'top_level_unparseable',
       'error_type': 'FormatException',
     });
-    expect(wire.all, contains('top_level_unparseable'));
-    expect(wire.all, contains('FormatException'));
+    expect(wire.all, isNot(contains('top_level_unparseable')));
+    expect(wire.all, contains('StateError'));
+    expect(wire.all, isNot(contains('FormatException')));
     expect(wire.all, isNot(contains('Jane')));
   });
 }

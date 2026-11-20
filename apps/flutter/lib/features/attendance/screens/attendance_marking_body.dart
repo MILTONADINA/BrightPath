@@ -38,7 +38,6 @@ class AttendanceMarkingBody extends ConsumerStatefulWidget {
   final int studentCount;
   final void Function(int present, int absent)? onSaved;
   final bool useSafeArea;
-  final bool useAllPresentLabel;
 
   const AttendanceMarkingBody({
     super.key,
@@ -47,7 +46,6 @@ class AttendanceMarkingBody extends ConsumerStatefulWidget {
     required this.studentCount,
     this.onSaved,
     this.useSafeArea = false,
-    this.useAllPresentLabel = false,
   });
 
   @override
@@ -117,7 +115,6 @@ class _AttendanceMarkingBodyState extends ConsumerState<AttendanceMarkingBody> {
           presentCount: _presentCount,
           absentCount: _absentCount,
           unmarkedCount: _unmarkedCount,
-          useAllPresentLabel: widget.useAllPresentLabel,
           date: DateTime.parse(_loadedCalendarDay!),
         ),
         if (_configuredError != null)

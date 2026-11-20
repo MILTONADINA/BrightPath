@@ -26,6 +26,7 @@ import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
 import 'package:brightpath/features/grades/models/grade_scale.dart';
 import 'package:brightpath/features/grades/providers/grade_entry_provider.dart';
+import 'package:brightpath_mobile_api/brightpath_mobile_api.dart';
 import 'package:dio/dio.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -71,23 +72,29 @@ class _GatedGradeApi extends ApiClient {
       );
 
   @override
-  Future<Response<T>> post<T>(
-    String path, {
-    dynamic data,
-    Map<String, String>? headers,
-  }) async {
-    posts.add({'path': path, ...Map<String, dynamic>.from(data as Map)});
+  Future<Response<void>> bulkUpsertGrades(List<CreateGradeDto> grades) async {
+    posts.add({
+      'path': '/grades/bulk-upsert',
+      'grades': [
+        for (final g in grades)
+          {
+            'student_id': g.studentId,
+            'marks_obtained': g.marksObtained,
+            'remarks': g.remarks,
+          },
+      ],
+    });
     if (!received.isCompleted) received.complete();
     await gate?.future;
-    if (path == '/sync/record/grades') {
+    for (final g in grades) {
       commit(
-        studentId: data['student_id'] as String,
-        marks: data['marks_obtained'] as num,
-        remarks: data['remarks'] as String?,
+        studentId: g.studentId,
+        marks: g.marksObtained,
+        remarks: g.remarks,
       );
     }
-    return Response<T>(
-      requestOptions: RequestOptions(path: path),
+    return Response(
+      requestOptions: RequestOptions(path: '/grades/bulk-upsert'),
       statusCode: 200,
     );
   }
@@ -264,7 +271,11 @@ void main() {
     // The request now holds the pre-edit value 75.
     await ctx.api.received.future;
     expect(ctx.api.posts, hasLength(1));
-    expect(ctx.api.posts.single['marks_obtained'], 75);
+    final firstPost = ctx.api.posts.single;
+    final postedMarks = firstPost['path'] == '/grades/bulk-upsert'
+        ? (firstPost['grades'] as List).single['marks_obtained']
+        : firstPost['marks_obtained'];
+    expect(postedMarks, 75);
 
     // The teacher corrects the mark while the response is still outstanding.
     notifier.updateMarks(_kStu1, 88);

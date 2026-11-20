@@ -54,6 +54,7 @@ class AttendanceSaveBar extends StatelessWidget {
           if (unmarkedCount > 0)
             Text(
               '$unmarkedCount not marked. Mark every learner before saving.',
+              key: const Key('attendance-unmarked-count'),
               style: theme.textTheme.bodySmall
                   ?.copyWith(color: theme.colorScheme.error),
             ),

@@ -1,5 +1,34 @@
 import 'package:brightpath/core/offline/native_offline_boundary.dart';
 import 'package:brightpath/core/offline/native_operation_catalogue.dart';
+import 'package:brightpath/offline/offline_envelope_contract.dart';
+
+OfflineEnvelope _admitAllEnvelope() => const OfflineEnvelope(
+      journeyId: 'TEST_ADMIT_ALL',
+      preloadAuthorityOperationId: 'attendance.capture.commit',
+      partition: OfflinePartition(
+        principalId: 'p',
+        tenantId: 't',
+        schoolId: 's',
+        schemaProfileVersion: '1',
+      ),
+      datasetVersion: '1',
+      maxItems: 10000,
+      maxBytes: 1000000000,
+      maxAgeSeconds: 86400,
+      custodyKeyRef: 'test-key',
+      logoutRecovery: 'purge',
+      deviceLossRpoStatement: 'Test-only: data is lost on device loss.',
+      offlineOperations: [
+        NativeCatalogueOperation.attendanceCommit,
+        NativeCatalogueOperation.gradeRecord,
+        NativeCatalogueOperation.clinicVisitRecord,
+        NativeCatalogueOperation.securityRoundRecord,
+        NativeCatalogueOperation.securityIncidentReport,
+        NativeCatalogueOperation.conversationStart,
+        NativeCatalogueOperation.messageSend,
+        NativeCatalogueOperation.fileUploadTransfer,
+      ],
+    );
 
 /// Test-only boundary that admits every catalogue operation offline, so queue
 /// mechanics tests can exercise an admitted path. Production admits nothing.
@@ -13,6 +42,7 @@ final admitAllCatalogueBoundary = NativeOfflineBoundary(
         effectfulProvider: false,
       ),
   ],
+  envelopes: [_admitAllEnvelope()],
 );
 
 /// Test-only boundary that admits only [catalogueOperationId] offline.

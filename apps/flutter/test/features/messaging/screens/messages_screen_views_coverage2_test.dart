@@ -1,3 +1,9 @@
+import 'package:brightpath/core/offline/sync_queue.dart';
+import 'package:brightpath/core/offline/sync_service.dart'
+    show syncQueueProvider;
+import '../../../core/offline/sync_service_test_helpers.dart'
+    show InMemorySyncQueueLock;
+import '../../../helpers/fake_secure_storage.dart';
 // test/features/messaging/screens/messages_screen_views_coverage2_test.dart
 //
 // SECOND-PASS coverage for
@@ -105,8 +111,11 @@ Conversation _conv(String id, {String title = 'Chat'}) => Conversation(
 class _StubController extends ConversationMessagesController {
   final ConversationMessagesState _stubState;
 
-  _StubController(MessagesRepository repo, String conversationId, this._stubState)
-      : super.forTesting(
+  _StubController(
+    MessagesRepository repo,
+    String conversationId,
+    this._stubState,
+  ) : super.forTesting(
           repo: repo,
           conversationId: conversationId,
           currentUserId: 'me',
@@ -148,6 +157,14 @@ Widget _scope({
 
   return ProviderScope(
     overrides: [
+      syncQueueProvider.overrideWith((ref) {
+        final queue = SyncQueueManager(
+          storage: FakeSecureStorage(),
+          lock: InMemorySyncQueueLock(),
+        );
+        ref.onDispose(queue.dispose);
+        return queue;
+      }),
       authProvider.overrideWith(() => _StubAuthNotifier()),
       conversationsProvider
           .overrideWith(() => _StubConversationsNotifier(conversations)),
@@ -174,8 +191,9 @@ GoRouter _testRouter(Widget child) => GoRouter(
         GoRoute(path: '/', builder: (_, __) => child),
         GoRoute(
           path: '/messages/new',
-          builder: (_, __) =>
-              const Scaffold(body: Center(child: Text('New conversation route'))),
+          builder: (_, __) => const Scaffold(
+            body: Center(child: Text('New conversation route')),
+          ),
         ),
       ],
     );

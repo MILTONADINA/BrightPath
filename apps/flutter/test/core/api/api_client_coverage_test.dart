@@ -28,6 +28,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:brightpath/core/api/api_client.dart';
 
 import '../../helpers/fake_secure_storage.dart';
+import '../../helpers/native_transport_session.dart';
 
 /// Records every request that flows through Dio and returns a canned JSON body.
 /// This lets the REAL ApiClient.get/post/patch/delete methods + the
@@ -179,9 +180,10 @@ void main() {
   });
 
   group('ApiClient — AuthInterceptor token attach (via real request flow)', () {
-    test('attaches Bearer token from secure storage when present', () async {
+    test('attaches the memory credential from the native session authority',
+        () async {
       final storage = FakeSecureStorage();
-      storage.seed('access_token', 'jwt-abc-123');
+      installTransportSession(storage, 'jwt-abc-123');
       final client = ApiClient(storage: storage);
       final adapter = _RecordingAdapter();
       client.dio.httpClientAdapter = adapter;

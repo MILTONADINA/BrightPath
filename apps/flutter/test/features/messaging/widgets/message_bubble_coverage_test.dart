@@ -152,7 +152,7 @@ void main() {
       await tester.pump();
 
       final align = tester.widget<Align>(find.byType(Align).first);
-      expect(align.alignment, Alignment.centerLeft);
+      expect(align.alignment, AlignmentDirectional.centerStart);
       expect(find.text('incoming message'), findsOneWidget);
     });
 

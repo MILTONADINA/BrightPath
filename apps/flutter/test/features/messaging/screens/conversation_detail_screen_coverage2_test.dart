@@ -1,3 +1,9 @@
+import 'package:brightpath/core/offline/sync_queue.dart';
+import 'package:brightpath/core/offline/sync_service.dart'
+    show syncQueueProvider;
+import '../../../core/offline/sync_service_test_helpers.dart'
+    show InMemorySyncQueueLock;
+import '../../../helpers/fake_secure_storage.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -117,6 +123,14 @@ Widget _buildScreen(
 
   return ProviderScope(
     overrides: [
+      syncQueueProvider.overrideWith((ref) {
+        final queue = SyncQueueManager(
+          storage: FakeSecureStorage(),
+          lock: InMemorySyncQueueLock(),
+        );
+        ref.onDispose(queue.dispose);
+        return queue;
+      }),
       authProvider.overrideWith(() => _StubAuthNotifier()),
       conversationMessagesStateProvider(conversationId)
           .overrideWith((ref) => stateStream ?? Stream.value(state)),

@@ -22,7 +22,6 @@ class AttendanceHeader extends StatelessWidget {
 
   /// Learners with no deliberate mark yet, shown separately (FR-002).
   final int unmarkedCount;
-  final bool useAllPresentLabel;
   final DateTime? date;
 
   const AttendanceHeader({
@@ -31,7 +30,6 @@ class AttendanceHeader extends StatelessWidget {
     required this.presentCount,
     required this.absentCount,
     this.unmarkedCount = 0,
-    this.useAllPresentLabel = false,
     this.date,
   });
 
@@ -76,12 +74,8 @@ class AttendanceHeader extends StatelessWidget {
               runSpacing: 8,
               children: [
                 AttendanceSummaryChip(
-                  // "All present" only when nobody is absent AND nobody is unmarked.
-                  label: useAllPresentLabel &&
-                          unmarkedCount == 0 &&
-                          absentCount == 0
-                      ? context.l10n.allPresent
-                      : context.l10n.present,
+                  // FR-012: no "all present" label; present is always a count.
+                  label: context.l10n.present,
                   count: presentCount,
                   status: SemanticStatus.success,
                   isActive: absentCount == 0 && unmarkedCount == 0,

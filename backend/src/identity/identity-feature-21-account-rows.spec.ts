@@ -98,7 +98,7 @@ const hostileBinds = [
 ];
 
 describe('BP-PRINCIPAL-BIND-001 US-21.1 one verified provider subject, one principal', () => {
-  it('BP-PRINCIPAL-BIND-001 US-21.1: contact equality, a caller-supplied identity, a cross-tenant swap, subject reuse and a concurrent bind reach no database and create no principal', async () => {
+  it('BP-PRINCIPAL-BIND-001 US-21.1 (release-disabled stub only, no create/hijack/race outcome proven): bind is release-disabled before any DB read for any input and twice in parallel', async () => {
     const svc = new IdentityAccountService(untouchedDb());
     const answers = await Promise.all(
       hostileBinds.map((body) => refusal(() => svc.bind(request(), body))),
@@ -147,7 +147,7 @@ describe('BP-PRINCIPAL-BIND-001 US-21.1 one verified provider subject, one princ
 });
 
 describe('BP-PRINCIPAL-BIND-001 FR-023 bind through an authorized ceremony only', () => {
-  it('BP-PRINCIPAL-BIND-001 FR-023: the bind operation is server-denied for every actor role and the caller-supplied identity never selects a principal', async () => {
+  it('BP-PRINCIPAL-BIND-001 FR-023 (release-disabled stub only, positive ceremony undecided): the bind operation is release-disabled for every actor role before any DB read', async () => {
     const svc = new IdentityAccountService(untouchedDb());
     const controller = new IdentityAccountController(svc);
     for (const roles of [['admin'], ['principal'], ['platform_operator'], []]) {
@@ -211,7 +211,7 @@ describe('BP-PRINCIPAL-BIND-001 FR-023 bind through an authorized ceremony only'
 });
 
 describe('BP-PRINCIPAL-BIND-001 FR-026 bind refusals are indistinguishable', () => {
-  it('BP-PRINCIPAL-BIND-001 FR-026: whichever hostile input a caller sends, the refusal has one status, one body and one registered code', async () => {
+  it('BP-PRINCIPAL-BIND-001 FR-026 (release-disabled stub only): every input of the disabled bind stub yields the same refusal, one status, one body, one registered code', async () => {
     const svc = new IdentityAccountService(untouchedDb());
     const answers = new Set<string>();
     for (const body of hostileBinds) {

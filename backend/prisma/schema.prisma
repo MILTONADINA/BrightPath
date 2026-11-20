@@ -2021,7 +2021,7 @@ model comm_moderation_steps {
   intent_id           String   @db.Uuid
   request_digest      String   @db.Text
   /// FR-009 / BP-BLUEPRINT-0296-R02-AC-001: the message versions an OUTCOME step names.
-  /// Migration 20261120130000_09_moderation_outcome_named_versions.sql
+  /// Migration 20261120140000_09_moderation_outcome_named_versions.sql
   named_version_ids   String[] @default([]) @db.Uuid
   created_at          DateTime @default(now()) @db.Timestamptz(6)
 

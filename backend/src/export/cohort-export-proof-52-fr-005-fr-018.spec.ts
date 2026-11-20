@@ -50,6 +50,16 @@ describe('BP-EXPORT-001 FR-005 cancellation, timeout, partial source and purpose
         artifact_digest: 'a'.repeat(64),
       }),
     ).toBe(false);
+    const ok = {
+      state: 'READY' as const,
+      completeness: 'COMPLETE' as const,
+      cohort_row_count: 3,
+      artifact_row_count: 3,
+      artifact_digest: 'a'.repeat(64),
+    };
+    expect(readyInvariantHolds({ ...ok, completeness: 'PARTIAL' })).toBe(false);
+    expect(readyInvariantHolds({ ...ok, artifact_digest: null })).toBe(false);
+    expect(readyInvariantHolds(ok)).toBe(true);
     expect(decideGenerationOutcome(base).state).toBe('READY');
     expect(cancelDecision('READY', null)).toBe('NOT_CANCELLABLE');
   });

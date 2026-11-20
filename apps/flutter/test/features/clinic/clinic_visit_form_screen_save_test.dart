@@ -7,6 +7,8 @@
 // SnackBar, and navigates. Also covers the status dropdown, the return-to-
 // class switch, the in-flight "Saving..." state and the pop-vs-go branches.
 
+import 'package:brightpath/core/offline/native_offline_admission.dart';
+import '../../helpers/offline_admission_fixtures.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -100,6 +102,7 @@ Future<
         clinicStudentDirectoryPrimeProvider.overrideWith((ref) async {}),
         studentLookupProvider.overrideWithValue(_fakeLookup()),
         syncQueueProvider.overrideWithValue(queue),
+        offlineQueueGateProvider.overrideWithValue(admitAllOfflineGate()),
         authProvider.overrideWith(
           () => FakeAuthNotifier(fakeUserId: 'clinic-visit-test-user'),
         ),

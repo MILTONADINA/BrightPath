@@ -37,6 +37,7 @@ import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:brightpath/core/api/api_client.dart';
 import 'package:brightpath/core/auth/auth_service.dart';
+import 'package:brightpath/core/ux/bidi_identifier.dart';
 import 'package:brightpath/features/timetable/data/timetable_cache.dart';
 import 'package:brightpath/features/timetable/screens/timetable_loading_skeleton.dart';
 import 'package:brightpath/features/timetable/screens/timetable_screen.dart';
@@ -262,9 +263,11 @@ void main() {
       // start_time is truncated to HH:mm (substring 0,5).
       expect(find.text('08:00'), findsOneWidget);
       expect(find.text('10:30'), findsOneWidget);
-      // Subtitle combines teacher + room with a separator.
-      expect(find.text('Mr. Bello · R12'), findsOneWidget);
-      expect(find.text('Ms. Cole · R5'), findsOneWidget);
+      // US-89.6: the teacher and the (bidi-isolated) room are separate lines.
+      expect(find.text('Mr. Bello'), findsOneWidget);
+      expect(find.text(isolatedInline('R12')), findsOneWidget);
+      expect(find.text('Ms. Cole'), findsOneWidget);
+      expect(find.text(isolatedInline('R5')), findsOneWidget);
     });
   });
 
@@ -306,8 +309,8 @@ void main() {
       expect(find.text('Subject'), findsOneWidget);
       // short start_time printed verbatim (no substring crash).
       expect(find.text('9:0'), findsOneWidget);
-      // room-only subtitle (empty teacher, room present).
-      expect(find.text(' · Room A'), findsOneWidget);
+      // room-only card (empty teacher, room present): the room line alone.
+      expect(find.text(isolatedInline('Room A')), findsOneWidget);
     });
 
     testWidgets('entry with an unrecognised day_of_week is skipped (no crash)',

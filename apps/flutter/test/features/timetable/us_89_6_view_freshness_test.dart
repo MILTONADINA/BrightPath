@@ -132,7 +132,7 @@ void main() {
       semantics.dispose();
     });
 
-    testWidgets('a slot without a room omits it from the label', (
+    testWidgets('a slot without a room announces the neutral Room label (US-89.6)', (
       tester,
     ) async {
       final semantics = tester.ensureSemantics();
@@ -149,7 +149,7 @@ void main() {
           ),
         ),
       );
-      expect(find.bySemanticsLabel('Biology, 09:00 to 09:40'), findsOneWidget);
+      expect(find.bySemanticsLabel('Biology, Room, 09:00 to 09:40'), findsOneWidget);
       semantics.dispose();
     });
   });

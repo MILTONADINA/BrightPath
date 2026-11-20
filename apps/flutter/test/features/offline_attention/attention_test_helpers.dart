@@ -6,6 +6,8 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/offline/sync_service_test_helpers.dart'
+    show InMemorySyncQueueLock;
 import '../../helpers/fake_secure_storage.dart';
 
 /// Shared fixtures for the Feature 25 offline-attention row tests.
@@ -31,7 +33,10 @@ SyncOperation attentionOp({
 );
 
 Future<SyncQueueManager> attentionQueue(List<SyncOperation> ops) async {
-  final queue = SyncQueueManager(storage: FakeSecureStorage());
+  final queue = SyncQueueManager(
+    storage: FakeSecureStorage(),
+    lock: InMemorySyncQueueLock(),
+  );
   await queue.init();
   for (final op in ops) {
     await queue.enqueue(op);

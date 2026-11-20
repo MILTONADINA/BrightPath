@@ -47,12 +47,16 @@ void main() {
   // Feature 25 FR-009 / BP-BLUEPRINT-0390: a lost or unrecorded outcome keeps
   // the same intent and request key. The client never rotates the key; the
   // intent waits in attention for an authenticated status read by intent.
-  test('FR-009: an unknown effect keeps the same request key and stays in attention',
+  test(
+      'FR-009: an unknown effect keeps the same request key and stays in attention',
       () async {
     final original = makeOp(id: 'poisoned-key');
     final queue = await makeQueue([original]);
     final api = _IndeterminateOnceApi();
-    final service = SyncService(api: api, queue: queue);
+    final service = SyncService(
+        enabledLegacyOperations: kTestEnabledLegacyReplays,
+        api: api,
+        queue: queue);
 
     await service.processQueue(force: true);
 
@@ -85,6 +89,7 @@ void main() {
     final queue = await makeQueue([original]);
     final replayed = <SyncOperation>[];
     final service = SyncService(
+      enabledLegacyOperations: kTestEnabledLegacyReplays,
       api: _IndeterminateOnceApi(),
       queue: queue,
       uploadReplay: (operation) async {
@@ -106,7 +111,10 @@ void main() {
       () async {
     final queue = await makeQueue([makeOp(id: 'first-key')]);
     final api = _IndeterminateOnceApi();
-    final service = SyncService(api: api, queue: queue);
+    final service = SyncService(
+        enabledLegacyOperations: kTestEnabledLegacyReplays,
+        api: api,
+        queue: queue);
 
     await service.processQueue(force: true);
 

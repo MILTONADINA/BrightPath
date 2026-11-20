@@ -51,7 +51,11 @@ void main() {
         makeOp(id: 'op-2'),
       ]);
 
-      await SyncService(api: api, queue: queue).processQueue();
+      await SyncService(
+              enabledLegacyOperations: kTestEnabledLegacyReplays,
+              api: api,
+              queue: queue)
+          .processQueue();
 
       expect(api.calls, 1);
       expect(queue.pendingCount, 2);
@@ -67,7 +71,11 @@ void main() {
         makeOp(id: 'op-2'),
       ]);
 
-      await SyncService(api: api, queue: queue).processQueue();
+      await SyncService(
+              enabledLegacyOperations: kTestEnabledLegacyReplays,
+              api: api,
+              queue: queue)
+          .processQueue();
 
       expect(api.calls, 1);
       expect(queue.pendingCount, 2);
@@ -80,7 +88,11 @@ void main() {
       final api = _PlainForbiddenApiClient(request);
       final queue = await makeQueue([makeOp(id: 'op-1')]);
 
-      await SyncService(api: api, queue: queue).processQueue();
+      await SyncService(
+              enabledLegacyOperations: kTestEnabledLegacyReplays,
+              api: api,
+              queue: queue)
+          .processQueue();
 
       expect(api.calls, 1);
       expect(queue.pendingCount, 1);

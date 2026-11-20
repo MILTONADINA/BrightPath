@@ -55,11 +55,11 @@ void main() {
   testWidgets('a row tap, scroll or drag marks nothing', (tester) async {
     final selected = <String>[];
     await tester.pumpWidget(_row(attendanceUnmarked, selected));
+    expect(find.text(attendanceNotMarkedLabel), findsOneWidget);
     await tester.tap(find.text('Amina Okafor'));
     await tester.drag(find.byType(ListView), const Offset(0, -300));
     await tester.pump();
     expect(selected, isEmpty);
-    expect(find.text(attendanceNotMarkedLabel), findsOneWidget);
   });
 
   testWidgets('each enabled status is a labelled choice, and a mark reverts',

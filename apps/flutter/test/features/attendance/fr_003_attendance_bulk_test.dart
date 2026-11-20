@@ -21,7 +21,6 @@ void main() {
                 presentCount: 0,
                 absentCount: 0,
                 unmarkedCount: 2,
-                useAllPresentLabel: true,
                 date: DateTime(2026, 11, 10),
               ),
               AttendanceStudentRow(

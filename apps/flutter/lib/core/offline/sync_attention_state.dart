@@ -130,6 +130,15 @@ List<SyncAttentionItem> attentionList(
   return [for (final op in items) attentionItemFor(op, maxRetries: maxRetries)];
 }
 
+/// Gateway/unavailable statuses come from an intermediary, so the API was not
+/// really reached (Feature 25 FR-005); any other 4xx/5xx is an origin answer.
+bool _isOriginFailureStatus(int? status) =>
+    status != null &&
+    status >= 400 &&
+    status != 502 &&
+    status != 503 &&
+    status != 504;
+
 /// Feature 25 FR-005/FR-007: every other answer is a typed outcome. Nothing
 /// here deletes the intent or persists the raw error text.
 Future<bool> handleTypedSyncOutcome(
@@ -140,7 +149,14 @@ Future<bool> handleTypedSyncOutcome(
   switch (outcome.kind) {
     case ErrorOutcomeKind.nonJson:
     case ErrorOutcomeKind.oversized:
-      // Proxy HTML / captive portal: the API was not really reached.
+      // Proxy HTML / captive portal: the API was not really reached. A bodyless
+      // origin answer (e.g. a plain 403 or 500) did reach it and is a real
+      // failure that consumes the retry budget (F-007); the intent is kept
+      // and surfaces as attention when exhausted, never deleted.
+      if (_isOriginFailureStatus(outcome.status)) {
+        await queue.markFailed(op.id, outcome.safeSummary);
+        return false;
+      }
       final observedAt = DateTime.now();
       await queue.deferConnectivity(
         op.id,

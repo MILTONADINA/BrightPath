@@ -71,7 +71,12 @@ void main() {
 
   test('a storage failure refuses explicitly before any saved claim', () async {
     final h = Harness();
-    await h.db.close();
+    // Drift reopens a closed in-memory executor on next use, so close() no
+    // longer simulates a failing store. Dropping the table makes the atomic
+    // write fail the same way (storage error / constraint failure).
+    await h.db.customStatement(
+      'DROP TABLE ${h.db.offlineIntents.actualTableName}',
+    );
     await expectLater(
       h.attendance(),
       throwsA(

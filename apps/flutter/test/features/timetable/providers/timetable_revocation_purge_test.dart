@@ -43,10 +43,13 @@ class _FakeAuth extends AuthNotifier {
 /// Answers the teacher schedule with an authenticated refusal or an offline
 /// connection error, as the server or the network would.
 class _ScheduleApi extends MapApiClient {
-  _ScheduleApi(this.statusCode) : super(const {});
+  _ScheduleApi(this.statusCode, {this.code}) : super(const {});
 
   /// null means the connection never got an answer.
   final int? statusCode;
+
+  /// Registered error code of the answer (backend error envelope), if any.
+  final String? code;
 
   @override
   Future<Response<T>> get<T>(
@@ -65,10 +68,19 @@ class _ScheduleApi extends MapApiClient {
           : Response<dynamic>(
               requestOptions: RequestOptions(path: path),
               statusCode: status,
+              data: code == null
+                  ? null
+                  : {
+                      'success': false,
+                      'data': null,
+                      'error': {'code': code},
+                    },
             ),
     );
   }
 }
+
+const _capabilityDenied = 'TIMETABLE.CAPABILITY_DENIED';
 
 ProviderContainer _container(MapApiClient api, AppDatabase db) {
   final container = ProviderContainer(
@@ -137,16 +149,11 @@ void main() {
       addTearDown(db.close);
       await _seed(db);
 
-      await expectLater(
-        _readFeed(_container(_ScheduleApi(403), db)),
-        throwsA(
-          isA<DioException>().having(
-            (e) => e.response?.statusCode,
-            'status',
-            403,
-          ),
-        ),
+      final answered = await _readFeed(
+        _container(_ScheduleApi(403, code: _capabilityDenied), db),
       );
+      expect(answered.status, TimetableFeedStatus.locked);
+      expect(answered.rows, isEmpty, reason: 'a locked feed shows no schedule');
 
       final revoked = await readCachedTimetable(
         db.timetableDao,
@@ -164,8 +171,9 @@ void main() {
       expect(other.rows.single['id'], 'other-slot');
     });
 
-    test('FR-018 a 401 expiry purges the scope before any offline fallback',
-        () async {
+    test(
+        'FR-014 an uncoded 401 is not an observation of revocation: it surfaces '
+        'as an error and purges nothing', () async {
       final db = AppDatabase(NativeDatabase.memory());
       addTearDown(db.close);
       await _seed(db);
@@ -180,7 +188,7 @@ void main() {
         'tenant-1',
         feedScope: _teacherScope,
       );
-      expect(after.rows, isEmpty);
+      expect(after.rows.single['id'], 'slot-1');
     });
 
     test('FR-018 a connectivity failure keeps the cache for offline reading',

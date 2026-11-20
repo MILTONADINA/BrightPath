@@ -10,6 +10,7 @@ import 'package:go_router/go_router.dart';
 import 'package:brightpath/core/api/api_client.dart';
 import 'package:brightpath/core/auth/auth_service.dart';
 import 'package:brightpath/core/offline/connectivity_monitor.dart';
+import 'package:brightpath/core/offline/native_offline_admission.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
 import 'package:brightpath/features/messaging/models/message_models.dart';
@@ -21,6 +22,7 @@ import 'package:supabase_flutter/supabase_flutter.dart' hide AuthState;
 
 import '../../../helpers/fake_secure_storage.dart';
 import '../../../core/offline/sync_service_test_helpers.dart';
+import '../../../helpers/offline_admission_fixtures.dart';
 
 /// Fake repository: deterministic recipients + a createConversation that can be
 /// told to succeed (returns an id) or throw.
@@ -71,6 +73,7 @@ class _MessagingAuth extends AuthNotifier {
         ),
         roles: ['teacher'],
         tenantId: 'tenant-1',
+        organizationId: 'org-1',
         // tenantClockProvider fails closed for a signed-in tenant with no zone
         tenantTimezone: 'Africa/Nairobi',
       );
@@ -109,6 +112,12 @@ Widget _build(
       conversationsProvider.overrideWith(() => _StubConversations()),
       authProvider.overrideWith(_MessagingAuth.new),
       if (queue != null) syncQueueProvider.overrideWithValue(queue),
+      offlineQueueGateProvider.overrideWithValue(
+        OfflineQueueGate(
+          admitAllCatalogueBoundary,
+          organizationId: () => 'org-1',
+        ),
+      ),
       isOnlineProvider.overrideWithValue(isOnline),
     ],
     child: MaterialApp.router(routerConfig: router),

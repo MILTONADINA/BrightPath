@@ -63,7 +63,13 @@ void main() {
     );
     final queue = await makeQueue([stale]);
 
-    expect(await SyncService(api: api, queue: queue).processQueue(), 1);
+    expect(
+        await SyncService(
+                enabledLegacyOperations: kTestEnabledLegacyReplays,
+                api: api,
+                queue: queue)
+            .processQueue(),
+        1);
 
     expect(api.posts, hasLength(1));
     expect(api.posts.single.path, '/clinic-visits');
@@ -91,7 +97,10 @@ void main() {
       userId: 'nurse-a',
     );
     final queue = await makeQueue([operation]);
-    final service = SyncService(api: api, queue: queue);
+    final service = SyncService(
+        enabledLegacyOperations: kTestEnabledLegacyReplays,
+        api: api,
+        queue: queue);
 
     expect(await service.processQueue(), 1);
     expect(await service.processQueue(), 0);
@@ -124,7 +133,13 @@ void main() {
     );
     final queue = await makeQueue([edit]);
 
-    expect(await SyncService(api: api, queue: queue).processQueue(), 1);
+    expect(
+        await SyncService(
+                enabledLegacyOperations: kTestEnabledLegacyReplays,
+                api: api,
+                queue: queue)
+            .processQueue(),
+        1);
 
     expect(api.posts, hasLength(1));
     expect(api.posts.single.path, '/sync/record/clinic_visits');

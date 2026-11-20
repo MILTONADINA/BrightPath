@@ -3452,6 +3452,17 @@ abort startup. No staging authority constitutes production trust or approval.
 Generated signing material MUST remain outside the git tree with restrictive
 permissions, including when paths traverse symlinks.
 
+**Falsified by:** a staging policy or manifest admitted with a changed byte,
+an unpinned digest, an unknown key id, an expired `not_after`, or an environment
+other than RELEASE_ENVIRONMENT_ID; a cell override applied to a requirement the
+manifest does not admit; an admission set that can be widened after startup; or
+a release-restricted runtime that becomes ready while any staging release
+variable is set.
+
+**Why:** local staging needs signed admission to exercise the staff journeys
+before ADR-007 is accepted. Without a fence, a staging root would become a
+silent production trust path, the shortcut ADR-005 and ADR-007 forbid.
+
 **Enforced by:**
 `backend/src/release-authority/staging-boot-policy.loader.spec.ts`,
 `backend/src/release-authority/release-admission-set.provider.spec.ts`, and

@@ -845,6 +845,59 @@ describe('feature 57 verification and cross-cutting rows FR-027..FR-029', () => 
     expect(
       spec.paths['/api/v1/sync/datasets/{datasetId}/preload'],
     ).toHaveProperty('get');
+
+    // Durable idempotency through the real SyncOperationService: a replay of a
+    // committed intent re-runs no effect, and the same intent id re-sent with a
+    // different key or digest is refused with no effect.
+    // Scope note: the packages/shared and packages/dart-sdk projections and
+    // the portal queue/service-worker removal live outside the backend-only
+    // mount and are proven by their own package suites, not here.
+    const stored = {
+      intent_id: INTENT_ID,
+      operation_id: 'attendance_records.upsert',
+      record_id: RECORD_ID,
+      semantic_digest: operation().semantic_digest,
+      idempotency_key: 'intent-fr020-0001',
+      status: 'COMMITTED',
+    };
+    const replayPrisma = withOperationDefaults({
+      sync_operation_intents: {
+        findFirst: jest.fn().mockResolvedValue(stored),
+        createMany: jest.fn().mockResolvedValue({ count: 0 }),
+        count: jest.fn().mockResolvedValue(0),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
+    });
+    upsert.upsert.mockReset();
+    await operationService(replayPrisma).submit(
+      operation(),
+      'user-1',
+      'tenant-1',
+      ['teacher'],
+    );
+    expect(upsert.upsert).not.toHaveBeenCalled();
+    for (const changed of [
+      { idempotency_key: 'intent-fr028-9999' },
+      {
+        payload: { ...PAYLOAD, status: 'absent' },
+        semantic_digest: semanticDigest(
+          'attendance_records.upsert',
+          RECORD_ID,
+          {
+            ...PAYLOAD,
+            status: 'absent',
+          },
+        ),
+      },
+    ]) {
+      const refused = await operationService(replayPrisma)
+        .submit(operation(changed), 'user-1', 'tenant-1', ['teacher'])
+        .catch((e: unknown) => e);
+      expect(refused).toMatchObject({
+        response: { code: 'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST' },
+      });
+    }
+    expect(upsert.upsert).not.toHaveBeenCalled();
   });
 
   it(`${ALL_REQUIREMENTS} FR-029: the portal is online-only and the server refuses offline operations the signed profile does not list`, () => {

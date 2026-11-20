@@ -55,25 +55,9 @@ const startConnectionCheck = () => {
 
   const pingConnection = async () => {
     try {
-      // Resolve base URL with fallback using PROJECT_ID
-      const baseUrl = import.meta.env.VITE_SUPABASE_URL ??
-        (import.meta.env.VITE_SUPABASE_PROJECT_ID
-          ? `https://${import.meta.env.VITE_SUPABASE_PROJECT_ID}.supabase.co`
-          : undefined);
-
-      const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
-
-      if (!baseUrl || !key) {
-        return; // Can't check without URL/key
-      }
-
-      // Use auth health endpoint for reliable health check
-      // NOTE: Use GET, not HEAD — Supabase returns 405 Method Not Allowed for HEAD requests
-      const response = await fetch(`${baseUrl}/auth/v1/health`, {
+      // Probe the same-origin BFF; production carries no provider configuration.
+      const response = await fetch('/api/v1/health', {
         method: 'GET',
-        headers: {
-          'apikey': key,
-        },
       });
 
       if (response.ok) {

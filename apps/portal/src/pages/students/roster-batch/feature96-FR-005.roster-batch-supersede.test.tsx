@@ -16,9 +16,9 @@ vi.mock('@/lib/api/learner-batches', async (importOriginal) => ({
 
 import { RosterBatchSupersedeDialog } from './RosterBatchSupersedeDialog';
 import { RosterBatchOutcomeTable } from './RosterBatchOutcomeTable';
-import { fillRosterBatchTemplate, ROSTER_BATCH_STRINGS, type RosterBatchT } from './roster-batch.strings';
+import { formatRosterBatchString, type RosterBatchT } from './roster-batch.strings';
 
-const t: RosterBatchT = (key, vars) => fillRosterBatchTemplate(ROSTER_BATCH_STRINGS[key], vars);
+const t: RosterBatchT = (key, vars) => formatRosterBatchString(key, vars);
 
 function item(outcome: LearnerBatchItem['outcome'], superseding: string | null = null): LearnerBatchItem {
   return {

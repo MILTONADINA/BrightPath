@@ -188,6 +188,20 @@ FROM generate_series(1, 60) AS s(n)
 ON CONFLICT (id) DO UPDATE SET first_name = EXCLUDED.first_name, last_name = EXCLUDED.last_name,
   current_status = 'active', deleted_at = NULL, updated_at = now();
 
+-- Three more learners on school records but NOT enrolled in any academic year: the roster batch screen
+-- (which enrols learners already on school records) needs them to save. No student_enrollments rows.
+INSERT INTO public.students (id, tenant_id, organization_id, admission_number, first_name, last_name,
+                             date_of_birth, gender, enrollment_date, current_status)
+VALUES
+  (pg_temp.bp_uuid(7, 61), pg_temp.bp_uuid(1, 1), pg_temp.bp_uuid(2, 1), 'SYN-0061', 'Amara', 'Unenrolled',
+   date '2014-02-01', 'female', date '2027-01-11', 'active'),
+  (pg_temp.bp_uuid(7, 62), pg_temp.bp_uuid(1, 1), pg_temp.bp_uuid(2, 1), 'SYN-0062', 'Brian', 'Unenrolled',
+   date '2014-03-01', 'male', date '2027-01-11', 'active'),
+  (pg_temp.bp_uuid(7, 63), pg_temp.bp_uuid(1, 1), pg_temp.bp_uuid(2, 1), 'SYN-0063', 'Chipo', 'Unenrolled',
+   date '2014-04-01', 'female', date '2027-01-11', 'active')
+ON CONFLICT (id) DO UPDATE SET first_name = EXCLUDED.first_name, last_name = EXCLUDED.last_name,
+  current_status = 'active', deleted_at = NULL, updated_at = now();
+
 INSERT INTO public.student_enrollments (id, tenant_id, student_id, academic_year_id, grade_level_id,
                                         class_section_id, status, enrollment_date)
 SELECT pg_temp.bp_uuid(8, s.n), pg_temp.bp_uuid(1, 1), pg_temp.bp_uuid(7, s.n), pg_temp.bp_uuid(3, 1),
@@ -277,7 +291,7 @@ BEGIN
   SELECT count(*) INTO got FROM public.classes WHERE tenant_id = t;
   IF got <> 3 THEN RAISE EXCEPTION 'seed check: classes=% want 3', got; END IF;
   SELECT count(*) INTO got FROM public.students WHERE tenant_id = t;
-  IF got <> 60 THEN RAISE EXCEPTION 'seed check: students=% want 60', got; END IF;
+  IF got <> 63 THEN RAISE EXCEPTION 'seed check: students=% want 63', got; END IF;
   SELECT count(*) INTO got FROM public.student_enrollments WHERE tenant_id = t AND status = 'enrolled';
   IF got <> 60 THEN RAISE EXCEPTION 'seed check: enrolments=% want 60', got; END IF;
   SELECT count(*) INTO got FROM public.guardians WHERE tenant_id = t AND user_id IS NULL;

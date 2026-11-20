@@ -283,7 +283,13 @@ describe('graph offline-recovery acceptance', () => {
       NOW,
     );
     expect(link).toEqual(
-      resolveOperationLink('OP-X', input.tuples, input.cohorts, unsupportedKey, NOW),
+      resolveOperationLink(
+        'OP-X',
+        input.tuples,
+        input.cohorts,
+        unsupportedKey,
+        NOW,
+      ),
     );
     expect(JSON.stringify(link)).not.toContain(PROFILE);
     // Manifest and preload requests answer the typed unavailable outcome.

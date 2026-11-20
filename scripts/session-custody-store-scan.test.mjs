@@ -135,8 +135,24 @@ test('FR-002 test files are not scanned', () => {
   assert.equal(isTestPath('apps/portal/src/lib/auth/x.ts'), false);
 });
 
-test('FR-002 the portal-persisted Supabase browser session is a named known violation with a reason, not a pass', async () => {
+test('FR-002 a persisted session fixed by the BFF cutover is a new violation if it returns', async () => {
   const rel = 'apps/portal/src/lib/auth/supabase-client.ts';
+  await withRepo(
+    {
+      [APPROVED_NATIVE_ADAPTER]: ADAPTER_SOURCE,
+      [rel]: 'export const supabase = createClient(url, key, {\n  auth: { storage: s, persistSession: true },\n});\n',
+    },
+    async (root) => {
+      const r = await evaluateRepositoryStores(root);
+      assert.equal(r.ok, false);
+      assert.deepEqual(r.knownViolations, []);
+      assert.equal(r.violations[0].location, rel);
+    },
+  );
+});
+
+test('FR-002 the portal-persisted Supabase browser session is a named known violation with a reason, not a pass', async () => {
+  const rel = 'apps/portal/src/integrations/supabase/client.ts';
   await withRepo(
     {
       [APPROVED_NATIVE_ADAPTER]: ADAPTER_SOURCE,
@@ -186,10 +202,14 @@ test('FR-002 the allowlist is exact: the same session persistence in a new file 
   );
 });
 
-test('FR-002 the real repository: the update-checker cache is clean and the portal session is reported as known', async () => {
+test('FR-002 the real repository: the update-checker cache is clean and only the generated client is a known non-conformance', async () => {
   const r = await evaluateRepositoryStores(REPO_ROOT);
+  assert.equal(r.ok, true);
   assert.ok(r.findings.every((f) => !f.location.endsWith('update_checker_cache.dart')));
-  const known = r.knownViolations.map((k) => k.location);
-  assert.ok(known.includes('apps/portal/src/lib/auth/supabase-client.ts'));
+  // The BFF cutover (ADR-005) removed the persisted browser session from
+  // lib/auth/supabase-client.ts and lib/tenancy/dbFactory.ts. The known set is
+  // exact, so a non-conformance that is fixed must also leave this list.
+  const known = [...new Set(r.knownViolations.map((k) => k.location))];
+  assert.deepEqual(known, ['apps/portal/src/integrations/supabase/client.ts']);
   assert.ok(r.knownViolations.every((k) => k.reason_text.length > 0));
 });

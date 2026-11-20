@@ -126,6 +126,14 @@ jobs:
         with:
           node-version: '24.21.0'
 
+      # The session-custody proofs (scripts/session-custody-*.test.mjs) parse backend source with the
+      # backend's own pinned `typescript`, loaded from backend/node_modules. Without
+      # this install every PR that path-triggers this job failed with
+      # "Cannot find module 'typescript'".
+      - name: Install backend dependencies (lockfile, no scripts)
+        working-directory: backend
+        run: npm ci --workspaces=false --include-workspace-root=false --ignore-scripts --no-audit --no-fund
+
       - name: Deploy and smoke workflow contracts
         run: python3 scripts/test-deploy-smoke-workflows.py
 
@@ -191,5 +199,16 @@ jobs:
           run_proof scripts/verify-session-custody-claims.test.mjs 9
           exit "$status"
 
+      - name: Install semgrep for the ratchet regression tests
+        # INV-SEC-077 follow-up: once backend deps installed, this job reached the
+        # semgrep regression for the first time and failed with "semgrep not installed
+        # under CI". Same version as the security.yml sast-semgrep image; a venv because
+        # the self-hosted runner image ships no pipx.
+        run: |
+          python3 -m venv "$RUNNER_TEMP/semgrep-venv"
+          "$RUNNER_TEMP/semgrep-venv/bin/pip" install --quiet semgrep==1.172.0
+          echo "$RUNNER_TEMP/semgrep-venv/bin" >> "$GITHUB_PATH"
       - name: Semgrep ratchet regression tests
-        run: sh scripts/tests/semgrep-gates-regression.sh
+        run: |
+          semgrep --version
+          sh scripts/tests/semgrep-gates-regression.sh

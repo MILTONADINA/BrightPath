@@ -54,11 +54,17 @@ function handlersFor(operation: string) {
 
 function denied(controller: Ctl, fn: object) {
   const guard = new AssetJourneyAdmissionGuard(new Reflector());
-  const ctx = { getHandler: () => fn, getClass: () => controller } as unknown as ExecutionContext;
+  const ctx = {
+    getHandler: () => fn,
+    getClass: () => controller,
+  } as unknown as ExecutionContext;
   try {
     guard.canActivate(ctx);
   } catch (error) {
-    const e = error as { getStatus(): number; getResponse(): { code: string; retryable: boolean } };
+    const e = error as {
+      getStatus(): number;
+      getResponse(): { code: string; retryable: boolean };
+    };
     return [e.getStatus(), e.getResponse().code, e.getResponse().retryable];
   }
   return 'ADMITTED';
@@ -69,14 +75,17 @@ function expectOperationsDenied(operations: string[]) {
   expect(ASSET_JOURNEY_ADMITTED_OPERATIONS.size).toBe(0);
   for (const operation of operations) {
     const handlers = handlersFor(operation);
-    expect([operation, handlers.length]).toEqual([operation, expect.any(Number)]);
     expect(handlers.length).toBeGreaterThan(0);
     for (const { controller, fn } of handlers) {
       const guards = [
-        ...((Reflect.getMetadata(GUARDS_METADATA, controller) as unknown[]) ?? []),
+        ...((Reflect.getMetadata(GUARDS_METADATA, controller) as unknown[]) ??
+          []),
         ...((Reflect.getMetadata(GUARDS_METADATA, fn) as unknown[]) ?? []),
       ];
-      expect([operation, guards.includes(AssetJourneyAdmissionGuard)]).toEqual([operation, true]);
+      expect([operation, guards.includes(AssetJourneyAdmissionGuard)]).toEqual([
+        operation,
+        true,
+      ]);
       expect([operation, denied(controller, fn)]).toEqual([
         operation,
         [404, RELEASE_OPERATION_DISABLED, false],
@@ -87,7 +96,10 @@ function expectOperationsDenied(operations: string[]) {
 
 describe('FR-016 FIRST_SCHOOL_PORTAL_V1 enables no asset or stock row: server denial per requirement', () => {
   it('BP-BLUEPRINT-0757-001 FR-016: acquisition commitment and receipt are denied until a signed profile lists them', () => {
-    expectOperationsDenied(['procurement.commitment.record', 'asset.receipt.record']);
+    expectOperationsDenied([
+      'procurement.commitment.record',
+      'asset.receipt.record',
+    ]);
   });
 
   it('BP-BLUEPRINT-0758-001 FR-016: reservation, handover, acknowledgement, assignment and legacy custody writers are denied', () => {

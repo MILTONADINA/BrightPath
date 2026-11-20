@@ -900,7 +900,7 @@ describe('feature 57 verification and cross-cutting rows FR-027..FR-029', () => 
     expect(upsert.upsert).not.toHaveBeenCalled();
   });
 
-  it(`${ALL_REQUIREMENTS} FR-029: the portal is online-only and the server refuses offline operations the signed profile does not list`, () => {
+  it(`${ALL_REQUIREMENTS} FR-029 (row NOT_PROVEN: portal queue/service-worker purge not backend-provable): the portal is online-only and the server refuses offline operations the signed profile does not list`, () => {
     // The portal and a PWA are not admitted offline surfaces; the native app is.
     for (const surface of ['portal', 'pwa'] as const) {
       expect(

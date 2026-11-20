@@ -11,8 +11,8 @@ import {
 } from '../alumni-purpose-grants.helper';
 import { isGrantEffective } from '../../common/graph-alumni-profile-consent-policy-helper';
 
-describe('FR-005 award evidence is authoritative and timestamps decide nothing', () => {
-  it('FR-005 an edit of graduation_year or degree_obtained is refused with ALUMNI.AWARD.AUTHORITY_ONLY', () => {
+describe('BP-BLUEPRINT-0686-001 FR-005 award evidence is authoritative and timestamps decide nothing', () => {
+  it('BP-BLUEPRINT-0686-001 FR-005 an edit of graduation_year or degree_obtained is refused with ALUMNI.AWARD.AUTHORITY_ONLY', () => {
     for (const data of [
       { graduation_year: 2030 },
       { degree_obtained: 'PhD' },
@@ -32,14 +32,14 @@ describe('FR-005 award evidence is authoritative and timestamps decide nothing',
     ).not.toThrow();
   });
 
-  it('FR-005 staff reads never emit the mutable award copies', async () => {
+  it('BP-BLUEPRINT-0686-001 FR-005 staff reads never emit the mutable award copies', async () => {
     const { read } = await buildConsentWorld();
     const out = await read();
     expect(out).not.toHaveProperty('degree_obtained');
     expect(out).not.toHaveProperty('graduation_year');
   });
 
-  it('FR-005 rewriting created_at or updated_at never moves a consent window', async () => {
+  it('BP-BLUEPRINT-0686-001 FR-005 rewriting created_at or updated_at never moves a consent window', async () => {
     const { db, deps, subject } = await buildConsentWorld();
     await putPurposeGrant(deps, subject, 'RESEARCH', {
       ...ROW_WINDOW,

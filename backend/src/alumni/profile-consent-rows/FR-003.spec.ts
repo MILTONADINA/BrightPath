@@ -7,8 +7,8 @@ import { putPurposeGrant } from '../alumni-purpose-grants.helper';
 import { putFieldVisibility } from '../alumni-field-visibility.helper';
 import { isConsentSource } from '../../common/graph-alumni-profile-consent-policy-helper';
 
-describe('FR-003 an institution objective is not consent', () => {
-  it('FR-003 an institutional objective and a staff action are not consent sources', () => {
+describe('BP-BLUEPRINT-0685-001 FR-003 an institution objective is not consent', () => {
+  it('BP-BLUEPRINT-0685-001 FR-003 an institutional objective and a staff action are not consent sources', () => {
     for (const objective of ['events', 'giving', 'mentoring', 'networking']) {
       expect(
         isConsentSource({ kind: 'INSTITUTION_OBJECTIVE', objective }),
@@ -19,7 +19,7 @@ describe('FR-003 an institution objective is not consent', () => {
     );
   });
 
-  it('FR-003 staff acting on an objective cannot grant a purpose or a field', async () => {
+  it('BP-BLUEPRINT-0685-001 FR-003 staff acting on an objective cannot grant a purpose or a field', async () => {
     const { db, deps, staff } = await buildConsentWorld();
     await expect(
       putPurposeGrant(deps, staff, 'FUNDRAISING', {
@@ -42,7 +42,7 @@ describe('FR-003 an institution objective is not consent', () => {
     expect(db.alumni_field_visibility_grants.rows).toHaveLength(0);
   });
 
-  it('FR-003 without an independent grant contact and location stay unpublished', async () => {
+  it('BP-BLUEPRINT-0685-001 FR-003 without an independent grant contact and location stay unpublished', async () => {
     const { read } = await buildConsentWorld();
     const out = await read();
     for (const key of [

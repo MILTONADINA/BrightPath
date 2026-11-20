@@ -19,8 +19,8 @@ function authority(studentId = STUDENT) {
   });
 }
 
-describe('FR-006 programme associations reference exact immutable awards', () => {
-  it('FR-006 no authority answer means no link and no label', async () => {
+describe('BP-BLUEPRINT-0687-001 FR-006 programme associations reference exact immutable awards', () => {
+  it('BP-BLUEPRINT-0687-001 FR-006 no authority answer means no link and no label', async () => {
     const { db, deps, staff } = await buildConsentWorld();
     await expect(
       linkAward(deps, staff, {
@@ -32,7 +32,7 @@ describe('FR-006 programme associations reference exact immutable awards', () =>
     expect(db.alumni_award_links.rows).toHaveLength(0);
   });
 
-  it('FR-006 an award issued to another student is refused', async () => {
+  it('BP-BLUEPRINT-0687-001 FR-006 an award issued to another student is refused', async () => {
     const { deps, staff } = await buildConsentWorld();
     deps.ports.awardFacts.mockImplementation(authority('someone-else'));
     await expect(
@@ -44,7 +44,7 @@ describe('FR-006 programme associations reference exact immutable awards', () =>
     ).rejects.toMatchObject({ code: 'ALUMNI.AWARD.AUTHORITY_ONLY' });
   });
 
-  it('FR-006 two awards are two associations and labels are projections from the authority', async () => {
+  it('BP-BLUEPRINT-0687-001 FR-006 two awards are two associations and labels are projections from the authority', async () => {
     const { db, deps, staff } = await buildConsentWorld();
     deps.ports.awardFacts.mockImplementation(authority());
     await linkAward(deps, staff, {

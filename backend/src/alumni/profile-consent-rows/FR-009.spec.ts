@@ -4,14 +4,14 @@ import { putExternalLink } from '../alumni-profile-fields.helper';
 
 const LINK = 'https://www.linkedin.com/in/ama';
 
-describe('FR-009 external profile links are validated and audience bound', () => {
+describe('BP-BLUEPRINT-0689-001 FR-009 external profile links are validated and audience bound', () => {
   it.each([
     ['javascript:alert(1)'],
     ['http://www.linkedin.com/in/ama'],
     ['https://evil.example/in/ama'],
     ['https://user:pw@www.linkedin.com/in/ama'],
   ])(
-    'FR-009 refuses %s with ALUMNI.LINK.NOT_ALLOWED and stores nothing',
+    'BP-BLUEPRINT-0689-001 FR-009 refuses %s with ALUMNI.LINK.NOT_ALLOWED and stores nothing',
     async (url) => {
       const { db, deps, subject } = await buildConsentWorld();
       await expect(
@@ -26,7 +26,7 @@ describe('FR-009 external profile links are validated and audience bound', () =>
     },
   );
 
-  it('FR-009 an unapproved destination class is refused', async () => {
+  it('BP-BLUEPRINT-0689-001 FR-009 an unapproved destination class is refused', async () => {
     const { deps, subject } = await buildConsentWorld();
     await expect(
       putExternalLink(deps, subject, {
@@ -38,7 +38,7 @@ describe('FR-009 external profile links are validated and audience bound', () =>
     ).rejects.toMatchObject({ code: 'ALUMNI.LINK.NOT_ALLOWED' });
   });
 
-  it('FR-009 a valid link is shown only to the audience it was granted to', async () => {
+  it('BP-BLUEPRINT-0689-001 FR-009 a valid link is shown only to the audience it was granted to', async () => {
     const { deps, subject, read, grantField } = await buildConsentWorld();
     await putExternalLink(deps, subject, {
       destination_class: 'LINKEDIN',

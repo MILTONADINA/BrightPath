@@ -204770,7 +204770,8 @@
             "enum": [
               "ROLE_GRANT",
               "FACTOR_CHANGE",
-              "TENANT_LIFECYCLE"
+              "TENANT_LIFECYCLE",
+              "PLATFORM_ROLE_GRANT"
             ]
           },
           "password": {
@@ -204803,7 +204804,8 @@
             "enum": [
               "ROLE_GRANT",
               "FACTOR_CHANGE",
-              "TENANT_LIFECYCLE"
+              "TENANT_LIFECYCLE",
+              "PLATFORM_ROLE_GRANT"
             ]
           },
           "expires_at": {

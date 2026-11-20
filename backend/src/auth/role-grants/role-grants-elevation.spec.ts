@@ -9,14 +9,9 @@ jest.mock('../bff-request-intake.guard', () => ({
   hasValidatedBffPrincipal: () => true,
 }));
 const now = Date.UTC(2026, 10, 19, 12);
-const handlers = [
-  'issue',
-  'revoke',
-  'issuePlatform',
-  'revokePlatform',
-] as const;
+const handlers = ['issue', 'revoke'] as const;
 
-describe('canonical grants use the existing session ROLE_GRANT elevation', () => {
+describe('canonical tenant grants use the existing session ROLE_GRANT elevation', () => {
   function fixture(row: Record<string, unknown> | null) {
     const store = new SessionElevationStore({
       session_elevations: {

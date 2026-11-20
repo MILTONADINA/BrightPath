@@ -1,6 +1,9 @@
 import type { SessionElevationStore } from '../web-credentials/session-elevation.store';
 import {
   ELEVATION_METHOD,
+  PLATFORM_ELEVATION_PURPOSES,
+  PLATFORM_ELEVATION_ROLE,
+  purposeScopeMatches,
   type ElevationPurpose,
 } from '../web-credentials/session-elevation.policy';
 import { CEREMONY_LIMITS, type BudgetPurpose } from './ceremony-catalogue';
@@ -12,7 +15,10 @@ import {
   mfaVerificationFailed,
 } from './ceremony-errors.helper';
 import type { WebCeremonyProviderPort } from './ceremony-provider.port';
-import { CEREMONY_SIGNALS, type CeremonySignalSink } from './ceremony-signals.helper';
+import {
+  CEREMONY_SIGNALS,
+  type CeremonySignalSink,
+} from './ceremony-signals.helper';
 import type { MfaBindingStore } from './mfa-binding.store';
 
 export interface ElevationProofDeps {
@@ -28,6 +34,8 @@ const BUDGET: Record<ElevationPurpose, BudgetPurpose> = {
   ROLE_GRANT: 'ELEVATE_ROLE_GRANT',
   FACTOR_CHANGE: 'ELEVATE_FACTOR_CHANGE',
   TENANT_LIFECYCLE: 'ELEVATE_TENANT_LIFECYCLE',
+  // Shares the role-grant verification budget; the principal is tenant-less.
+  PLATFORM_ROLE_GRANT: 'ELEVATE_ROLE_GRANT',
 };
 
 /**
@@ -38,7 +46,8 @@ const BUDGET: Record<ElevationPurpose, BudgetPurpose> = {
  * through which a client can declare a method, so a local biometric success,
  * a notification acceptance, SMS or email can never create elevation (the DTO
  * additionally rejects any such field under forbidNonWhitelisted).
- * Identity-scope sessions (no tenant) cannot hold elevation.
+ * INV-AUTHZ-044: a tenant-less session may elevate ONLY for a platform purpose
+ * and only as the platform operator; a tenant session only for tenant purposes.
  */
 export class ElevationProofCeremony {
   private readonly now: () => number;
@@ -52,31 +61,58 @@ export class ElevationProofCeremony {
     purpose: ElevationPurpose,
     proof: { password: string; factorRef: string; code: string },
   ): Promise<{ expiresAt: Date }> {
-    if (ctx.tenantId === null) throw elevationRequired();
+    if (!purposeScopeMatches(purpose, ctx.tenantId)) throw elevationRequired();
+    if (
+      PLATFORM_ELEVATION_PURPOSES.includes(purpose) &&
+      ctx.role !== PLATFORM_ELEVATION_ROLE
+    )
+      throw elevationRequired();
     const factor = (await this.deps.bindings.active(ctx.userId)).find(
       (f) => f.id === proof.factorRef,
     );
     if (!factor) throw mfaVerificationFailed();
-    const reservation = await this.deps.budget.reserve(ctx.userId, BUDGET[purpose], this.now());
+    const reservation = await this.deps.budget.reserve(
+      ctx.userId,
+      BUDGET[purpose],
+      this.now(),
+    );
     let verified = false;
     try {
       // Both halves are always evaluated so timing does not reveal which failed.
       if (this.deps.provider.assure) {
-        verified = await this.deps.provider.assure(ctx, factor.providerFactorId, proof.code, proof.password,
-          (tx) => this.deps.bindings.recordStep(factor, totpStep(this.now(), CEREMONY_LIMITS.totpStepMs), tx));
+        verified = await this.deps.provider.assure(
+          ctx,
+          factor.providerFactorId,
+          proof.code,
+          proof.password,
+          (tx) =>
+            this.deps.bindings.recordStep(
+              factor,
+              totpStep(this.now(), CEREMONY_LIMITS.totpStepMs),
+              tx,
+            ),
+        );
       } else {
-      const [password, totp] = await Promise.all([
-        this.deps.provider.verifyPassword(ctx.userId, proof.password).catch(() => false),
-        this.deps.provider.verifyTotp(ctx.userId, factor.providerFactorId, proof.code).catch(() => false),
-      ]);
-      verified = password === true && totp === true;
+        const [password, totp] = await Promise.all([
+          this.deps.provider
+            .verifyPassword(ctx.userId, proof.password)
+            .catch(() => false),
+          this.deps.provider
+            .verifyTotp(ctx.userId, factor.providerFactorId, proof.code)
+            .catch(() => false),
+        ]);
+        verified = password === true && totp === true;
       }
     } catch {
       verified = false;
     }
     const step = totpStep(this.now(), CEREMONY_LIMITS.totpStepMs);
     // Single-use per time step: a replayed code in the same step loses here.
-    if (!verified || (!this.deps.provider.assure && !(await this.deps.bindings.recordStep(factor, step)))) {
+    if (
+      !verified ||
+      (!this.deps.provider.assure &&
+        !(await this.deps.bindings.recordStep(factor, step)))
+    ) {
       await this.deps.budget.fail(reservation);
       throw mfaVerificationFailed();
     }

@@ -25,7 +25,7 @@ const routes = [
   `/access/role-grants/platform/${id}/revocations`,
 ];
 
-describe('tenantless platform operator HTTP step-up refusal', () => {
+describe('tenantless platform operator HTTP step-up without a platform elevation', () => {
   let app: INestApplication;
   const issuePlatform = jest.fn();
   const revokePlatform = jest.fn();
@@ -98,7 +98,10 @@ describe('tenantless platform operator HTTP step-up refusal', () => {
   afterAll(async () => {
     await app.close();
   });
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => {
+    jest.clearAllMocks();
+    factors.mockResolvedValue([]);
+  });
 
   it.each(routes)(
     'Bearer POST %s returns exactly the existing 401 before data/effects',
@@ -119,7 +122,7 @@ describe('tenantless platform operator HTTP step-up refusal', () => {
     },
   );
   it.each(routes)(
-    'BFF POST %s returns typed 403, never data/effects',
+    'BFF POST %s without a live platform elevation returns typed 403, never data/effects',
     async (route) => {
       const response = await request(app.getHttpServer())
         .post(route)
@@ -133,7 +136,6 @@ describe('tenantless platform operator HTTP step-up refusal', () => {
       });
       expect(issuePlatform).not.toHaveBeenCalled();
       expect(revokePlatform).not.toHaveBeenCalled();
-      expect(factors).not.toHaveBeenCalled();
       expect(decide).not.toHaveBeenCalled();
       expect(proof).not.toHaveBeenCalled();
     },

@@ -24,8 +24,10 @@ export const ELEVATION_PURPOSE_ROUTES: Readonly<
   RoleGrantsController: Object.freeze({
     issue: 'ROLE_GRANT',
     revoke: 'ROLE_GRANT',
-    issuePlatform: 'ROLE_GRANT',
-    revokePlatform: 'ROLE_GRANT',
+    // Platform-control-plane grants are issued by a tenant-less operator, so
+    // they need the platform-scope purpose (INV-AUTHZ-044), never ROLE_GRANT.
+    issuePlatform: 'PLATFORM_ROLE_GRANT',
+    revokePlatform: 'PLATFORM_ROLE_GRANT',
   }),
   UserRolesController: Object.freeze({
     assignRole: 'ROLE_GRANT',

@@ -48,15 +48,14 @@ export async function endIdentityAssuranceInTransaction(
   principal: AssurancePrincipal,
   now: Date = new Date(),
 ): Promise<void> {
-  if (principal.tenantId) {
-    await new SessionElevationStore(
-      joinedTransaction(tx),
-    ).endAssuranceOnFactorChange(
-      { tenantId: principal.tenantId, userId: principal.userId },
-      now.getTime(),
-    );
-  }
-  await revokeAllUserSessions(tx as never, principal.userId, {
+  // A tenant-less platform operator holds tenant = null elevations: end them.
+  await new SessionElevationStore(
+    joinedTransaction(tx),
+  ).endAssuranceOnFactorChange(
+    { tenantId: principal.tenantId, userId: principal.userId },
+    now.getTime(),
+  );
+  await revokeAllUserSessions(tx, principal.userId, {
     now,
     transactionClient: true,
   });
@@ -101,7 +100,10 @@ export async function disableFactorsAndEndAssurance(
   return prisma.$transaction(async (tx: Tx) => {
     const result = await disableMfaEnrollments(tx as never, userId);
     if (result.count > 0) {
-      await endIdentityAssuranceInTransaction(tx, await principalOf(tx, userId));
+      await endIdentityAssuranceInTransaction(
+        tx,
+        await principalOf(tx, userId),
+      );
     }
     return result;
   });

@@ -3862,6 +3862,51 @@ or the safe-method restriction each fail them; `RA-REV-F3-*`, `RA-REV-F7-*`,
 AppModule registration each fail it), with `scripts/check-release-authority-readiness.mjs` keeping the
 guard's fail-closed contract.
 
+### INV-AUTHZ-044 — Every role in an enabled release catalogue MUST have a reachable, authorized issuance path from a fresh install, and an elevation's scope MUST equal its route's scope
+
+**Applies to:** `backend/src/auth/web-credentials/session-elevation.policy.ts`
+(`PLATFORM_ELEVATION_PURPOSES`, `purposeScopeMatches`, `evaluateElevation`),
+`elevation-purpose-routes.ts`, `purpose-elevation.helper.ts`,
+`session-elevation.store.ts`, `backend/src/auth/web-ceremonies/elevation-proof.helper.ts`
+and `supabase/migrations/20261120040000_42_session_elevations_platform_scope.sql` —
+feature 42 FR-009 (BP-SESSION-ELEVATE-001), feature 30 FR-009 (BP-GRANT-ISSUE-001),
+FIRST_SCHOOL_PORTAL_V1 (operator and school-administrator elevation).
+
+**Normative:** For every role the enabled release catalogue names, the grant
+issuance route the catalogue's `ROLE_GRANTORS` relies on MUST be reachable by an
+authorized grantor in the credential channel the profile enables, starting from a
+fresh install with no pre-existing tenant-scoped principal; a step-up requirement
+that the grantor's session can never satisfy is a violation, not a safeguard. An
+elevation is bound to (session, principal, tenant-or-platform scope, purpose). A
+purpose is either tenant scope or platform scope (`PLATFORM_ELEVATION_PURPOSES`):
+a tenant-scope purpose MUST be elevated and honoured only for a session with a
+tenant, a platform-scope purpose MUST be elevated and honoured only for a
+tenant-less session whose principal is the platform operator, stored with
+`tenant_id` NULL (the database CHECK ties `PLATFORM_ROLE_GRANT` to a null tenant).
+A platform elevation MUST NOT satisfy a tenant route and a tenant elevation MUST
+NOT satisfy a platform route. Platform elevation uses the same password + TOTP
+proof, verification budget, single-use TOTP step, 15-minute expiry, session and
+factor binding, and ends on factor change exactly as tenant elevation does.
+
+**Falsified by:** a catalogue role whose only issuing route demands an elevation the
+grantor cannot obtain; a tenant-less session granted elevation for a tenant purpose;
+a tenant session or a non-operator granted the platform purpose; a platform elevation
+admitting a tenant route or a tenant elevation admitting a platform route; a
+platform elevation that skips the proof, budget, replay or expiry checks or survives
+factor removal.
+
+**Why:** the platform operator is tenant-less, so the earlier "identity-scope sessions
+cannot hold elevation" rule made `POST /access/role-grants/platform` unreachable on the
+portal channel (staging: `403 AUTH.ELEVATION.REQUIRED` before any password or TOTP
+check) and no school could receive its first administrator.
+
+**Enforced by:** `backend/src/auth/role-grants/bp-session-elevate-001-platform-scope.spec.ts`
+(mutation proofs: reverting the `issuePlatform` route purpose, the ceremony's scope check,
+its operator-role check, the verifier's scope check, the policy's scope check or the budget
+failure charge each fail it) and
+`backend/src/auth/role-grants/role-grants-tenantless.spec.ts`,
+`role-grants-elevation.spec.ts`, `role-grants-reauth-wiring.spec.ts`.
+
 ## INV-CONTRACT — agreement between two surfaces
 
 ### INV-CONTRACT-001 — The OpenAPI document MUST match the controllers

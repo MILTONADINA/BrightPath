@@ -27,8 +27,9 @@ describe('canonical grant mutation step-up wiring', () => {
       expect(Reflect.getMetadata(GUARDS_METADATA, prototype[name])).toContain(
         RecentReauthGuard,
       );
+      // INV-AUTHZ-044: platform grants use the platform-scope purpose.
       expect(elevationPurposeFor(RoleGrantsController.name, name)).toBe(
-        'ROLE_GRANT',
+        name.endsWith('Platform') ? 'PLATFORM_ROLE_GRANT' : 'ROLE_GRANT',
       );
     },
   );

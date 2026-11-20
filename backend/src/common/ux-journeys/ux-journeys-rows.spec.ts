@@ -26,7 +26,7 @@ import {
 const NOW = Date.UTC(2026, 10, 10, 9, 0, 0);
 
 describe('feature 41 rows', () => {
-  it('FR-001 refuses a package that lacks actor context, wireframes, required states and measurable criteria', () => {
+  it('BP-UX-JOURNEY-PACKAGE-001 FR-001 refuses a package that lacks actor context, wireframes, required states and measurable criteria', () => {
     const verdict = evaluateJourneyPackage({ journeyId: 'j', authorId: 'a' });
     expect(verdict.authorizesUi).toBe(false);
     expect(verdict.missing).toEqual(
@@ -44,7 +44,7 @@ describe('feature 41 rows', () => {
     );
   });
 
-  it('FR-002 a prototype is not a package and engineering cannot self-approve', () => {
+  it('BP-UX-JOURNEY-PACKAGE-001 FR-002 a prototype is not a package and engineering cannot self-approve', () => {
     const verdict = evaluateJourneyPackage({
       journeyId: 'j',
       authorId: 'eng-1',
@@ -62,7 +62,7 @@ describe('feature 41 rows', () => {
     );
   });
 
-  it('FR-003 requires a cell for every global criterion 001..013', () => {
+  it('BP-PROFILE-AC-MATRIX-001 FR-003 requires a cell for every global criterion 001..013', () => {
     expect(GLOBAL_CRITERIA).toHaveLength(13);
     const verdict = evaluateProfileMatrix({
       profileId: 'P',
@@ -71,11 +71,13 @@ describe('feature 41 rows', () => {
       scenarios: [],
     });
     expect(
-      verdict.failures.filter((f) => f.kind === 'missing_cell').map((f) => f.ref),
+      verdict.failures
+        .filter((f) => f.kind === 'missing_cell')
+        .map((f) => f.ref),
     ).toEqual(GLOBAL_CRITERIA);
   });
 
-  it('FR-004 requires retained evidence for every named scenario class and keeps unsupported profiles undiscoverable', () => {
+  it('BP-PROFILE-AC-MATRIX-001 FR-004 requires retained evidence for every named scenario class and keeps unsupported profiles undiscoverable', () => {
     const verdict = evaluateProfileMatrix({
       profileId: 'P',
       journeyCriteria: [],
@@ -90,7 +92,7 @@ describe('feature 41 rows', () => {
     expect(isProfileDiscoverable('P', [])).toBe(false);
   });
 
-  it('FR-005 declares one explicit view-state model and a failed load is never empty', () => {
+  it('BP-UX-STATE-MODEL-001 FR-005 declares one explicit view-state model and a failed load is never empty', () => {
     expect(VIEW_STATES).toEqual(
       expect.arrayContaining([
         'not_requested',
@@ -103,7 +105,7 @@ describe('feature 41 rows', () => {
     expect(viewStateForList({ ok: false })).not.toBe('empty');
   });
 
-  it('FR-006 registers distinct stable codes and maps each side state by code', () => {
+  it('BP-UX-STATE-MODEL-001 FR-006 registers distinct stable codes and maps each side state by code', () => {
     expect(ERROR_STATUS_MAP[ErrorCode.RELEASE_OPERATION_DISABLED]).toBe(404);
     expect(ERROR_STATUS_MAP[ErrorCode.RELEASE_AUTHORITY_UNAVAILABLE]).toBe(503);
     expect(ERROR_STATUS_MAP[ErrorCode.CLIENT_VERSION_UNSUPPORTED]).toBe(426);
@@ -121,7 +123,7 @@ describe('feature 41 rows', () => {
     );
   });
 
-  it('FR-007 restores a revoked principal intent as quarantined text status, not a retry', () => {
+  it('BP-UX-STATUS-CORRECTION-001 FR-007 restores a revoked principal intent as quarantined text status, not a retry', () => {
     const restored = restoreStatus(
       {
         intentId: 'i',
@@ -150,7 +152,7 @@ describe('feature 41 rows', () => {
     expect(many.announcements).toHaveLength(1);
   });
 
-  it('FR-008 refuses an unauthorized correction and never rewrites the committed version', () => {
+  it('BP-UX-STATUS-CORRECTION-001 FR-008 refuses an unauthorized correction and never rewrites the committed version', () => {
     const committed = {
       versionId: 'p1',
       aggregate: 'payment' as const,
@@ -173,18 +175,20 @@ describe('feature 41 rows', () => {
         snapshot: {},
       }),
     ).toEqual({ ok: false, refusal: 'actor_not_authorized' });
-    expect(appendCorrection([], {
-      newVersionId: 'p2',
-      actorId: 'x',
-      reason: 'r',
-      authority: 'a',
-      actorAuthorized: true,
-      snapshot: {},
-    })).toEqual({ ok: false, refusal: 'not_committed' });
+    expect(
+      appendCorrection([], {
+        newVersionId: 'p2',
+        actorId: 'x',
+        reason: 'r',
+        authority: 'a',
+        actorAuthorized: true,
+        snapshot: {},
+      }),
+    ).toEqual({ ok: false, refusal: 'not_committed' });
     expect(history).toEqual([committed]);
   });
 
-  it('FR-009 a role label or route row without publication admits nothing', () => {
+  it('BP-UX-SURFACE-AUTHORITY-001 FR-009 a role label or route row without publication admits nothing', () => {
     expect(
       projectNavigation({
         releaseState: 'ADMITTED',
@@ -195,22 +199,41 @@ describe('feature 41 rows', () => {
     ).toEqual([]);
   });
 
-  it('FR-010 prototype modules stay denied even when published and granted', () => {
+  it('BP-UX-WORKFLOW-SURFACE-001 FR-010 prototype modules stay denied even when published and granted', () => {
     expect(
       projectNavigation({
         releaseState: 'ADMITTED',
         published: [
-          { operationId: 'PAY', surfaces: ['portal'], module: 'finance_payment' },
+          {
+            operationId: 'PAY',
+            surfaces: ['portal'],
+            module: 'finance_payment',
+          },
           { operationId: 'BOARD', surfaces: ['portal'], module: 'boarding' },
-          { operationId: 'TVET', surfaces: ['portal'], module: 'tertiary_tvet' },
+          {
+            operationId: 'TVET',
+            surfaces: ['portal'],
+            module: 'tertiary_tvet',
+          },
         ],
         grantedOperations: new Set(['PAY', 'BOARD', 'TVET']),
         surface: 'portal',
       }),
     ).toEqual([]);
+    const admitted = projectNavigation({
+      releaseState: 'ADMITTED',
+      published: [
+        { operationId: 'SETUP', surfaces: ['portal'] },
+        { operationId: 'PAY', surfaces: ['portal'], module: 'finance_payment' },
+      ],
+      grantedOperations: new Set(['SETUP', 'PAY']),
+      surface: 'portal',
+    });
+    expect(JSON.stringify(admitted)).toContain('SETUP');
+    expect(JSON.stringify(admitted)).not.toContain('PAY');
   });
 
-  it('FR-011 tokens are semantic only and contrast is computed per WCAG', () => {
+  it('BP-UX-NATIVE-TOKENS-001 FR-011 tokens are semantic only and contrast is computed per WCAG', () => {
     expect(contrastRatio('#000000', '#ffffff')).toBeCloseTo(21, 0);
     const verdict = evaluateTokenChange(
       {
@@ -230,7 +253,7 @@ describe('feature 41 rows', () => {
     ]);
   });
 
-  it('FR-012 refuses implicit audiences for every community purpose', () => {
+  it('BP-COMMUNITY-CAPABILITY-001 FR-012 refuses implicit audiences for every community purpose', () => {
     for (const purpose of [
       'directory',
       'fundraising',
@@ -238,14 +261,16 @@ describe('feature 41 rows', () => {
       'recognition',
       'publication',
     ] as const) {
-      expect(resolveAudience('all_parents', purpose, [], true, NOW).refusal).toBe(
-        'implicit_audience',
-      );
+      expect(
+        resolveAudience('all_parents', purpose, [], true, NOW).refusal,
+      ).toBe('implicit_audience');
     }
   });
 
   it('US-41.1 a complete package unblocks only once every missing element is supplied', () => {
-    expect(evaluateJourneyPackage({ journeyId: 'j', authorId: 'a' }).dependentUiTask).toBe('blocked');
+    expect(
+      evaluateJourneyPackage({ journeyId: 'j', authorId: 'a' }).dependentUiTask,
+    ).toBe('blocked');
   });
 
   it('US-41.2 an N/A without approver is a blanket exclusion', () => {
@@ -260,7 +285,9 @@ describe('feature 41 rows', () => {
       })),
       scenarios: [],
     });
-    expect(verdict.failures.filter((f) => f.kind === 'blanket_na')).toHaveLength(13);
+    expect(
+      verdict.failures.filter((f) => f.kind === 'blanket_na'),
+    ).toHaveLength(13);
   });
 
   it('US-41.3 every outcome class has exactly one safe action', () => {
@@ -272,8 +299,18 @@ describe('feature 41 rows', () => {
   it('US-41.4 a committed intent is the only restored status shown as saved', () => {
     const plan = planRestore(
       [
-        { intentId: 'a', catalogueOperationId: 'X', status: 'committed', createdAtMs: NOW },
-        { intentId: 'b', catalogueOperationId: 'X', status: 'indeterminate', createdAtMs: NOW },
+        {
+          intentId: 'a',
+          catalogueOperationId: 'X',
+          status: 'committed',
+          createdAtMs: NOW,
+        },
+        {
+          intentId: 'b',
+          catalogueOperationId: 'X',
+          status: 'indeterminate',
+          createdAtMs: NOW,
+        },
       ],
       NOW,
     );

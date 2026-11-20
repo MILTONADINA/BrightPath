@@ -16,12 +16,14 @@ function service(catalogue: UxReleaseCatalogue, granted: string[]) {
 }
 
 describe('UxJourneysCapabilitiesService', () => {
-  it('FR-009 projects nothing while no signed release profile exists', async () => {
+  it('BP-UX-SURFACE-AUTHORITY-001 FR-009 projects nothing while no signed release profile exists', async () => {
     const svc = new UxJourneysCapabilitiesService(
       new UnsignedUxReleaseCatalogue(),
       new DenyAllUxOperationGrants(),
     );
-    await expect(svc.project(TENANT, USER, { surface: 'portal' })).resolves.toEqual({
+    await expect(
+      svc.project(TENANT, USER, { surface: 'portal' }),
+    ).resolves.toEqual({
       release_state: 'AUTHORITY_UNAVAILABLE',
       reason_code: 'release_authority_unavailable',
       surface: 'portal',
@@ -49,16 +51,33 @@ describe('UxJourneysCapabilitiesService', () => {
     expect(native.items.map((i) => i.operation_id)).toEqual(['C_ATTEND']);
   });
 
-  it('FR-009 pages the projection by keyset with at most the requested limit', async () => {
+  it('BP-UX-SURFACE-AUTHORITY-001 FR-009 pages the projection by keyset with at most the requested limit', async () => {
     const ops = ['OP_1', 'OP_2', 'OP_3'];
     const svc = service(
-      { releaseState: 'ADMITTED', published: ops.map((operationId) => ({ operationId, surfaces: ['portal' as const] })) },
+      {
+        releaseState: 'ADMITTED',
+        published: ops.map((operationId) => ({
+          operationId,
+          surfaces: ['portal' as const],
+        })),
+      },
       ops,
     );
-    const first = await svc.project(TENANT, USER, { surface: 'portal', limit: 2 });
+    const first = await svc.project(TENANT, USER, {
+      surface: 'portal',
+      limit: 2,
+    });
     expect(first.items.map((i) => i.operation_id)).toEqual(['OP_1', 'OP_2']);
-    expect(first.meta).toMatchObject({ has_more: true, next_cursor: 'OP_2', complete: false });
-    const second = await svc.project(TENANT, USER, { surface: 'portal', limit: 2, after: 'OP_2' });
+    expect(first.meta).toMatchObject({
+      has_more: true,
+      next_cursor: 'OP_2',
+      complete: false,
+    });
+    const second = await svc.project(TENANT, USER, {
+      surface: 'portal',
+      limit: 2,
+      after: 'OP_2',
+    });
     expect(second.items.map((i) => i.operation_id)).toEqual(['OP_3']);
   });
 });

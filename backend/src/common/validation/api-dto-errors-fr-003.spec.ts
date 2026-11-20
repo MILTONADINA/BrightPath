@@ -27,7 +27,12 @@ async function failures<T extends object>(
 }
 
 describe('FR-003 auth and common DTO strings are bounded', () => {
-  it('FR-003 accepts a pagination cursor at exactly its maximum, unchanged', async () => {
+  it('BP-BLUEPRINT-0387-001 FR-003 pins the cursor bound to the literal 2048', () => {
+    // A literal, not the constant: editing the constant alone must fail here.
+    expect(PAGINATION_CURSOR_MAX_LENGTH).toBe(2048);
+  });
+
+  it('BP-BLUEPRINT-0387-001 FR-003 accepts a pagination cursor at exactly its maximum, unchanged', async () => {
     const cursor = 'a'.repeat(PAGINATION_CURSOR_MAX_LENGTH);
     const { instance, errors } = await failures(PaginationQueryDto, {
       after: cursor,
@@ -45,13 +50,13 @@ describe('FR-003 auth and common DTO strings are bounded', () => {
       expect(errors.map((error) => error.property)).toEqual([field]);
       expect(Object.keys(errors[0].constraints ?? {})).toContain('maxLength');
       // Rejected, never truncated in place.
-      expect((instance as unknown as Record<string, string>)[field]).toHaveLength(
-        PAGINATION_CURSOR_MAX_LENGTH + 1,
-      );
+      expect(
+        (instance as unknown as Record<string, string>)[field],
+      ).toHaveLength(PAGINATION_CURSOR_MAX_LENGTH + 1);
     },
   );
 
-  it('FR-003 bounds the impersonation end note and preserves multi-byte text', async () => {
+  it('BP-BLUEPRINT-0387-001 FR-003 bounds the impersonation end note and preserves multi-byte text', async () => {
     const note = 'Kwa heri — مرحبا — 你好'.padEnd(2000, 'é');
     // feature 82 FR-011: the end request also carries its client intent id.
     const intent_id = '9b2f4c1e-7a3d-4e8b-9c6f-1d2e3f4a5b6c';
@@ -68,7 +73,7 @@ describe('FR-003 auth and common DTO strings are bounded', () => {
     );
   });
 
-  it('FR-003 no auth/ or common/ DTO property is left unbounded by the AST scan', () => {
+  it('BP-BLUEPRINT-0387-001 FR-003 no auth/ or common/ DTO property is left unbounded by the AST scan', () => {
     const srcRoot = resolve(__dirname, '..', '..');
     const offenders = scanDtoProperties(srcRoot)
       .filter(

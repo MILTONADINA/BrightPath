@@ -79,8 +79,8 @@ function fakePrisma(decisions: Row[], opts: { failDecisions?: boolean } = {}) {
     broadcast_logs: { create: jest.fn(async () => ({})) },
     // Feature 09 FR-017 / FR-023: an approved SMS budget, locked FOR UPDATE inside a
     // transaction for every tenant send; it never decides the cases below.
-    $transaction: jest.fn(
-      (run: (tx: unknown) => unknown): unknown => run(prisma),
+    $transaction: jest.fn((run: (tx: unknown) => unknown): unknown =>
+      run(prisma),
     ),
     $queryRaw: jest.fn(async () => [SMS_BUDGET]),
     communication_sms_budget_policies: {
@@ -99,33 +99,77 @@ function fakePrisma(decisions: Row[], opts: { failDecisions?: boolean } = {}) {
 
 const smsIdentity = africasTalkingIdentity('brightpath-app');
 
+// Pin only Date: the fixtures below carry fixed 2026/2027 dates that the code under test compares with
+// the current time, so the real clock would eventually expire them. Timers stay real.
+const PINNED_NOW = new Date('2026-11-10T12:00:00Z');
+const PIN_ALL_BUT_DATE = [
+  'hrtime',
+  'nextTick',
+  'performance',
+  'queueMicrotask',
+  'requestAnimationFrame',
+  'cancelAnimationFrame',
+  'requestIdleCallback',
+  'cancelIdleCallback',
+  'setImmediate',
+  'clearImmediate',
+  'setInterval',
+  'clearInterval',
+  'setTimeout',
+  'clearTimeout',
+] as const;
+beforeEach(() =>
+  jest.useFakeTimers({ now: PINNED_NOW, doNotFake: [...PIN_ALL_BUT_DATE] }),
+);
+afterEach(() => jest.useRealTimers());
+
 describe('FR-015 messaging channel admission', () => {
   it('FR-015 an SMS decision admits SMS and leaves WhatsApp, email and push for the same provider denied', async () => {
     const { prisma, audit } = fakePrisma([decisionRow('SMS')]);
     const service = new CommunicationProviderAdmissionService(prisma);
     for (const channel of MESSAGING_CHANNELS) {
       const outcome = await service.admit(
-        { tenantId: TENANT, organizationId: SCHOOL, channel, actorId: ACTOR, ...smsIdentity },
+        {
+          tenantId: TENANT,
+          organizationId: SCHOOL,
+          channel,
+          actorId: ACTOR,
+          ...smsIdentity,
+        },
         NOW,
       );
       expect(outcome.admitted).toBe(channel === 'SMS');
-      if (!outcome.admitted) expect(outcome.status).toBe('OPERATION_NOT_ADMITTED');
+      if (!outcome.admitted)
+        expect(outcome.status).toBe('OPERATION_NOT_ADMITTED');
     }
     expect(audit).toHaveLength(MESSAGING_CHANNELS.length - 1);
-    expect(audit.map((a) => (a.changes as Row).operation).sort()).toEqual(
-      ['MESSAGING:EMAIL', 'MESSAGING:PUSH', 'MESSAGING:WHATSAPP'],
-    );
+    expect(audit.map((a) => (a.changes as Row).operation).sort()).toEqual([
+      'MESSAGING:EMAIL',
+      'MESSAGING:PUSH',
+      'MESSAGING:WHATSAPP',
+    ]);
   });
 
   it('FR-015 the decision read carries tenant and school predicates and the exact channel', async () => {
     const { prisma, raw } = fakePrisma([decisionRow('SMS')]);
     await new CommunicationProviderAdmissionService(prisma).admit(
-      { tenantId: TENANT, organizationId: SCHOOL, channel: 'WHATSAPP', actorId: ACTOR, ...smsIdentity },
+      {
+        tenantId: TENANT,
+        organizationId: SCHOOL,
+        channel: 'WHATSAPP',
+        actorId: ACTOR,
+        ...smsIdentity,
+      },
       NOW,
     );
     expect(raw.provider_operation_decisions.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { tenant_id: TENANT, organization_id: SCHOOL, family: 'MESSAGING', operation: 'WHATSAPP' },
+        where: {
+          tenant_id: TENANT,
+          organization_id: SCHOOL,
+          family: 'MESSAGING',
+          operation: 'WHATSAPP',
+        },
       }),
     );
     expect(raw.organizations.findFirst).toHaveBeenCalledWith(
@@ -140,30 +184,65 @@ describe('FR-015 messaging channel admission', () => {
     ]);
     const service = new CommunicationProviderAdmissionService(prisma);
     const foreign = await service.admit(
-      { tenantId: TENANT, organizationId: OTHER_SCHOOL, channel: 'SMS', actorId: ACTOR, ...smsIdentity },
+      {
+        tenantId: TENANT,
+        organizationId: OTHER_SCHOOL,
+        channel: 'SMS',
+        actorId: ACTOR,
+        ...smsIdentity,
+      },
       NOW,
     );
-    expect(foreign).toMatchObject({ admitted: false, reason: 'scope_mismatch' });
+    expect(foreign).toMatchObject({
+      admitted: false,
+      reason: 'scope_mismatch',
+    });
     expect(audit[0].school_id).toBeNull();
     const missing = await service.admit(
-      { tenantId: TENANT, organizationId: null, channel: 'SMS', actorId: ACTOR, ...smsIdentity },
+      {
+        tenantId: TENANT,
+        organizationId: null,
+        channel: 'SMS',
+        actorId: ACTOR,
+        ...smsIdentity,
+      },
       NOW,
     );
     expect(missing.admitted).toBe(false);
     const sandbox = await service.admit(
-      { tenantId: TENANT, organizationId: SCHOOL, channel: 'EMAIL', actorId: ACTOR, ...smsIdentity },
+      {
+        tenantId: TENANT,
+        organizationId: SCHOOL,
+        channel: 'EMAIL',
+        actorId: ACTOR,
+        ...smsIdentity,
+      },
       NOW,
     );
-    expect(sandbox).toMatchObject({ admitted: false, reason: 'environment_mismatch' });
+    expect(sandbox).toMatchObject({
+      admitted: false,
+      reason: 'environment_mismatch',
+    });
   });
 
   it('FR-015 an unavailable decision store denies without throwing', async () => {
     const { prisma, audit } = fakePrisma([], { failDecisions: true });
-    const outcome = await new CommunicationProviderAdmissionService(prisma).admit(
-      { tenantId: TENANT, organizationId: SCHOOL, channel: 'SMS', actorId: 'system', ...smsIdentity },
+    const outcome = await new CommunicationProviderAdmissionService(
+      prisma,
+    ).admit(
+      {
+        tenantId: TENANT,
+        organizationId: SCHOOL,
+        channel: 'SMS',
+        actorId: 'system',
+        ...smsIdentity,
+      },
       NOW,
     );
-    expect(outcome).toMatchObject({ admitted: false, reason: 'operation_not_admitted' });
+    expect(outcome).toMatchObject({
+      admitted: false,
+      reason: 'operation_not_admitted',
+    });
     expect(audit[0].user_id).toBeNull();
   });
 });
@@ -174,7 +253,8 @@ describe('FR-015 SMS provider dispatch is admitted per channel before the provid
     process.env.AFRICASTALKING_USERNAME = 'brightpath-app';
   });
   afterAll(() => {
-    if (ORIGINAL_USERNAME === undefined) delete process.env.AFRICASTALKING_USERNAME;
+    if (ORIGINAL_USERNAME === undefined)
+      delete process.env.AFRICASTALKING_USERNAME;
     else process.env.AFRICASTALKING_USERNAME = ORIGINAL_USERNAME;
   });
 
@@ -209,10 +289,17 @@ describe('FR-015 SMS provider dispatch is admitted per channel before the provid
   it('FR-015 a WhatsApp decision for the same provider never admits an SMS send', async () => {
     const { service, send, audit } = sender([decisionRow('WHATSAPP')]);
     const results = await service.sendSms(
-      [{ phone: PHONE } as never], BODY, undefined, TENANT, undefined, SCHOOL,
+      [{ phone: PHONE } as never],
+      BODY,
+      undefined,
+      TENANT,
+      undefined,
+      SCHOOL,
     );
     expect(send).not.toHaveBeenCalled();
-    expect(results).toEqual([{ success: false, error: 'OPERATION_NOT_ADMITTED' }]);
+    expect(results).toEqual([
+      { success: false, error: 'OPERATION_NOT_ADMITTED' },
+    ]);
     const serialized = JSON.stringify(audit);
     expect(serialized).not.toContain(PHONE);
     expect(serialized).not.toContain(BODY);
@@ -220,15 +307,28 @@ describe('FR-015 SMS provider dispatch is admitted per channel before the provid
 
   it('FR-015 a send with no school scope stays undelivered with a denial status', async () => {
     const { service, send } = sender([decisionRow('SMS')]);
-    const results = await service.sendSms([{ phone: PHONE } as never], BODY, undefined, TENANT);
+    const results = await service.sendSms(
+      [{ phone: PHONE } as never],
+      BODY,
+      undefined,
+      TENANT,
+    );
     expect(send).not.toHaveBeenCalled();
-    expect(results[0]).toEqual({ success: false, error: 'OPERATION_NOT_ADMITTED' });
+    expect(results[0]).toEqual({
+      success: false,
+      error: 'OPERATION_NOT_ADMITTED',
+    });
   });
 
   it('FR-015 the exact SMS decision admits the SMS send', async () => {
     const { service, send } = sender([decisionRow('SMS')]);
     const results = await service.sendSms(
-      [{ phone: PHONE } as never], BODY, undefined, TENANT, undefined, SCHOOL,
+      [{ phone: PHONE } as never],
+      BODY,
+      undefined,
+      TENANT,
+      undefined,
+      SCHOOL,
     );
     expect(send).toHaveBeenCalledTimes(1);
     expect(results[0].success).toBe(true);

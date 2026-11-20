@@ -47,16 +47,22 @@ export class FullPlatformCoverageController {
       'Example: gate OPEN while required cells have no evidence. A pilot profile result never closes this gate.',
   })
   @ApiOkResponse({ type: FullPlatformCoverageCensusResponseDto })
-  census(@Query() query: FullPlatformCoverageCensusQueryDto): FullPlatformCoverageCensusResponseDto {
+  census(
+    @Query() query: FullPlatformCoverageCensusQueryDto,
+  ): FullPlatformCoverageCensusResponseDto {
     return this.coverage.census(query);
   }
 
   @Get('families/:familyId')
   @Throttle({ medium: { limit: 30, ttl: 10_000 } })
-  @ApiOperation({ summary: 'One capability family coverage state (operator only)' })
+  @ApiOperation({
+    summary: 'One capability family coverage state (operator only)',
+  })
   @ApiOkResponse({ type: FullPlatformCoverageFamilyResponseDto })
   @ApiNotFoundResponse({ description: 'Family id not in the register' })
-  family(@Param() params: FullPlatformCoverageFamilyParamDto): FullPlatformCoverageFamilyResponseDto {
+  family(
+    @Param() params: FullPlatformCoverageFamilyParamDto,
+  ): FullPlatformCoverageFamilyResponseDto {
     return this.coverage.family(params.familyId);
   }
 }

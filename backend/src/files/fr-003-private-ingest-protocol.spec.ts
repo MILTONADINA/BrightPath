@@ -33,30 +33,35 @@ const SAMPLE = '11111111-1111-4111-8111-111111111111';
 describe('FR-003 the only private-ingest protocol is reserve, transfer, confirm, scan, attach', () => {
   afterEach(() => jest.restoreAllMocks());
 
-  it('runs the full protocol, each step separately authorized, with a server-chosen opaque address', async () => {
+  it('BP-BLUEPRINT-0402-IMMUTABLE-001 FR-003 runs the full protocol, each step separately authorized, with a server-chosen opaque address', async () => {
     grantCapabilities('all');
     const prisma = fakePrisma();
     const p = prisma as unknown as PrismaService;
     const store = new InMemoryObjectStore();
-    const reservation = await new FileReservationService(p, store).reserve(scope(), {
-      category: FileCategory.DOCUMENT,
-      fileName: 'report.pdf',
-      mimeType: 'application/pdf',
-      sizeBytes: PDF_BYTES.length,
-    });
+    const reservation = await new FileReservationService(p, store).reserve(
+      scope(),
+      {
+        category: FileCategory.DOCUMENT,
+        fileName: 'report.pdf',
+        mimeType: 'application/pdf',
+        sizeBytes: PDF_BYTES.length,
+      },
+    );
     expect(JSON.stringify(reservation)).not.toContain(TENANT);
     const path = prisma.file_upload_intents.rows[0].path as string;
     expect(path).not.toContain(TENANT);
     expect(reservation).not.toHaveProperty('path');
 
     store.put(STAGING_BUCKET, path, PDF_BYTES);
-    const confirmed = await new FileQuarantineConfirmService(p, store).confirmIntoQuarantine(
-      scope(),
-      reservation.reservationId,
-    );
+    const confirmed = await new FileQuarantineConfirmService(
+      p,
+      store,
+    ).confirmIntoQuarantine(scope(), reservation.reservationId);
     expect(confirmed.state).toBe('QUARANTINED');
     const reader = new FilePromotedReadService(p, store);
-    await expect(reader.readContent(scope(), confirmed.id)).rejects.toMatchObject({
+    await expect(
+      reader.readContent(scope(), confirmed.id),
+    ).rejects.toMatchObject({
       code: 'FILE.QUARANTINED',
     });
 
@@ -71,17 +76,22 @@ describe('FR-003 the only private-ingest protocol is reserve, transfer, confirm,
       entityId: SAMPLE,
     });
     expect(attached).toMatchObject({ state: 'USABLE', attached: true });
-    expect((await reader.readContent(scope(), confirmed.id)).bytes.equals(PDF_BYTES)).toBe(true);
+    expect(
+      (await reader.readContent(scope(), confirmed.id)).bytes.equals(PDF_BYTES),
+    ).toBe(true);
   });
 
-  it('refuses a reservation over the open-reservation quota before issuing any capability', async () => {
+  it('BP-BLUEPRINT-0402-IMMUTABLE-001 FR-003 refuses a reservation over the open-reservation quota before issuing any capability', async () => {
     grantCapabilities('all');
     const prisma = fakePrisma();
     const store = new InMemoryObjectStore();
     const capability = jest.spyOn(store, 'createUploadCapability');
     jest.spyOn(prisma.file_upload_intents, 'count').mockResolvedValue(50);
     await expect(
-      new FileReservationService(prisma as unknown as PrismaService, store).reserve(scope(), {
+      new FileReservationService(
+        prisma as unknown as PrismaService,
+        store,
+      ).reserve(scope(), {
         category: FileCategory.DOCUMENT,
         fileName: 'a.pdf',
         mimeType: 'application/pdf',
@@ -91,14 +101,16 @@ describe('FR-003 the only private-ingest protocol is reserve, transfer, confirm,
     expect(capability).not.toHaveBeenCalled();
   });
 
-  it('closes the superseded upload-url and confirm routes as legacy paths', () => {
+  it('BP-BLUEPRINT-0402-IMMUTABLE-001 FR-003 closes the superseded upload-url and confirm routes as legacy paths', () => {
     for (const handler of ['requestUploadUrl', 'confirmUpload']) {
-      const fn = (FilesController.prototype as unknown as Record<string, object>)[handler];
+      const fn = (
+        FilesController.prototype as unknown as Record<string, object>
+      )[handler];
       expect(Reflect.getMetadata(LEGACY_FILE_PATH_KEY, fn)).toBe(true);
     }
   });
 
-  it('admits no lifecycle operation in release 1', () => {
+  it('BP-BLUEPRINT-0402-IMMUTABLE-001 FR-003 admits no lifecycle operation in release 1', () => {
     expect(FILE_ISSUANCE_ADMITTED_OPERATIONS.size).toBe(0);
     const guard = new FileIssuanceAdmissionGuard(new Reflector());
     const ctx = {

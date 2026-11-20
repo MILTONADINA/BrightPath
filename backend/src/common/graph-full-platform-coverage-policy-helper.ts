@@ -31,7 +31,7 @@ export type CoverageGate = 'OPEN' | 'CLOSED';
 
 export interface CoverageFamilyRow {
   readonly familyId: string;
-  readonly state: CoverageFamilyState | string;
+  readonly state: string;
   /** Requirement ids (source spans) whose outcome is still owed. */
   readonly outstandingOutcomes: readonly string[];
   /** Retained evidence references (anchor run, owner receipt, review). */
@@ -111,12 +111,19 @@ export function checkCensusCompleteness(
   catalogue: CoverageCatalogue = DEFAULT_COVERAGE_CATALOGUE,
 ): string[] {
   const reasons: string[] = [];
-  if (catalogue.countries.length === 0) reasons.push('census_catalogue_missing:countries');
+  if (catalogue.countries.length === 0)
+    reasons.push('census_catalogue_missing:countries');
   if (catalogue.institutionTypes.length === 0) {
     reasons.push('census_catalogue_missing:institution_types');
   }
-  if (registerFamilyIds.length === 0) reasons.push('census_catalogue_missing:families');
-  axisReasons(reasons, 'institution_type', census.institutionTypes, catalogue.institutionTypes);
+  if (registerFamilyIds.length === 0)
+    reasons.push('census_catalogue_missing:families');
+  axisReasons(
+    reasons,
+    'institution_type',
+    census.institutionTypes,
+    catalogue.institutionTypes,
+  );
   axisReasons(reasons, 'country', census.countries, catalogue.countries);
   axisReasons(reasons, 'family', census.familyIds, registerFamilyIds);
   return reasons;
@@ -163,14 +170,21 @@ export function familyUnmappedOutcomes(row: CoverageFamilyRow): number {
  * gate. CLOSED only when every required cell has retained evidence and no
  * reason is open.
  */
-export function evaluateFullPlatformCoverage(input: CoverageEvaluationInput): CoverageVerdict {
+export function evaluateFullPlatformCoverage(
+  input: CoverageEvaluationInput,
+): CoverageVerdict {
   const catalogue = input.catalogue ?? DEFAULT_COVERAGE_CATALOGUE;
   const reasons: string[] = [];
   const families = registerFamilies(input.register, reasons);
   const familyIds = [...families.keys()];
   reasons.push(...checkCensusCompleteness(input.census, familyIds, catalogue));
 
-  const evidenced = evidencedCellsByFamilyCountry(input.evidence ?? [], families, catalogue, reasons);
+  const evidenced = evidencedCellsByFamilyCountry(
+    input.evidence ?? [],
+    families,
+    catalogue,
+    reasons,
+  );
   const types = catalogue.institutionTypes.length;
   const requiredCells = types * catalogue.countries.length * familyIds.length;
   let evidencedCells = 0;
@@ -178,12 +192,15 @@ export function evaluateFullPlatformCoverage(input: CoverageEvaluationInput): Co
   for (const [familyId, row] of families) {
     const owed = familyUnmappedOutcomes(row);
     unmapped += owed;
-    if (owed > 0) reasons.push(`unmapped_outcomes:${familyId}:${row.state}:${owed}`);
+    if (owed > 0)
+      reasons.push(`unmapped_outcomes:${familyId}:${row.state}:${owed}`);
     for (const country of catalogue.countries) {
       const have = evidenced.get(`${familyId}|${country}`)?.size ?? 0;
       evidencedCells += have;
       if (have < types) {
-        reasons.push(`missing_evidence:${familyId}:${country}:${types - have}_of_${types}`);
+        reasons.push(
+          `missing_evidence:${familyId}:${country}:${types - have}_of_${types}`,
+        );
       }
     }
   }
@@ -191,7 +208,11 @@ export function evaluateFullPlatformCoverage(input: CoverageEvaluationInput): Co
   const rejectedProfileRows = input.profileRows
     .filter((p) => !families.has(p.familyId))
     .map((p) => `unknown_family:${p.familyId}`);
-  const closed = reasons.length === 0 && missing === 0 && unmapped === 0 && requiredCells > 0;
+  const closed =
+    reasons.length === 0 &&
+    missing === 0 &&
+    unmapped === 0 &&
+    requiredCells > 0;
   return {
     gate: closed ? 'CLOSED' : 'OPEN',
     openReasons: reasons,
@@ -234,7 +255,11 @@ function evidencedCellsByFamilyCountry(
   const byKey = new Map<string, Set<string>>();
   for (const e of evidence) {
     const cell = `${e.familyId}:${e.country}:${e.institutionType}`;
-    if (!families.has(e.familyId) || !countries.has(e.country) || !types.has(e.institutionType)) {
+    if (
+      !families.has(e.familyId) ||
+      !countries.has(e.country) ||
+      !types.has(e.institutionType)
+    ) {
       reasons.push(`evidence_unknown_cell:${cell}`);
       continue;
     }
@@ -244,7 +269,8 @@ function evidencedCellsByFamilyCountry(
     }
     const key = `${e.familyId}|${e.country}`;
     const set = byKey.get(key) ?? new Set<string>();
-    if (set.has(e.institutionType)) reasons.push(`duplicate_census_cell:${cell}`);
+    if (set.has(e.institutionType))
+      reasons.push(`duplicate_census_cell:${cell}`);
     set.add(e.institutionType);
     byKey.set(key, set);
   }

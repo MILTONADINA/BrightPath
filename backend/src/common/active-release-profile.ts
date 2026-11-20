@@ -24,12 +24,13 @@ export interface ActiveReleaseProfile {
   readonly admittedLevels: readonly InstitutionSchoolLevel[];
 }
 
-export const UNSIGNED_EMPTY_RELEASE_PROFILE: ActiveReleaseProfile = Object.freeze({
-  profileId: null,
-  signed: false,
-  rows: Object.freeze([]) as readonly CoverageProfileRow[],
-  admittedLevels: Object.freeze([]) as readonly InstitutionSchoolLevel[],
-});
+export const UNSIGNED_EMPTY_RELEASE_PROFILE: ActiveReleaseProfile =
+  Object.freeze({
+    profileId: null,
+    signed: false,
+    rows: Object.freeze([]),
+    admittedLevels: Object.freeze([]),
+  });
 
 /** Only a signed profile can admit anything (INV-AUTHZ-028). */
 export function admittedLevelsOf(
@@ -38,7 +39,9 @@ export function admittedLevelsOf(
   return new Set(profile.signed ? profile.admittedLevels : []);
 }
 
-export function enabledProfileRowsOf(profile: ActiveReleaseProfile): readonly CoverageProfileRow[] {
+export function enabledProfileRowsOf(
+  profile: ActiveReleaseProfile,
+): readonly CoverageProfileRow[] {
   return profile.signed ? profile.rows : [];
 }
 

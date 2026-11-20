@@ -1,9 +1,16 @@
 /**
+ * SCOPE LIMIT (FR-011 status: PARTIAL): the session-generation and 401/timeout
+ * verdict (describe block "replay only under the generated policy") are proved
+ * only at the policy-helper level via the test-only clientRetryVerdict, which no
+ * production code calls. The server digest does not bind session generation, and
+ * the client replacement is out of scope, so this is NOT a wired-path proof.
+ *
  * FR-011 (server side) — a declared route is served only through the intent
  * primitive, under the exact binding a client replay must keep unchanged
  * (principal, scope, body digest, operation, intent and idempotency key).
  * Anything that cannot be bound is refused before any write.
  */
+import { clientRetryVerdict } from '../graph-api-replay-policy-helper';
 import { DomainException } from '../errors/domain.exception';
 import { ErrorCode } from '../errors/error-codes';
 import { Reflector } from '@nestjs/core';
@@ -26,7 +33,7 @@ const codeOf = (e: unknown) =>
   e instanceof DomainException ? e.code : undefined;
 
 describe('FR-011 declared-route dispatch binds every replay field server-side', () => {
-  it('a declared route is routed to the intent primitive and its effect runs inside the intent transaction', async () => {
+  it('BP-BLUEPRINT-0393-001 FR-011 a declared route is routed to the intent primitive and its effect runs inside the intent transaction', async () => {
     const db = new FakeReplayDb();
     const req = request();
     const { context } = httpContext(req);
@@ -50,7 +57,7 @@ describe('FR-011 declared-route dispatch binds every replay field server-side', 
     expect(req.apiReplayTx).toBeUndefined();
   });
 
-  it('the declaration is read through Reflector and the global interceptor stays skipped', () => {
+  it('BP-BLUEPRINT-0393-001 FR-011 the declaration is read through Reflector and the global interceptor stays skipped', () => {
     const reflector = new Reflector();
     const handler = DeclaredController.prototype.create;
     expect(reflector.get(API_REPLAY_POLICY_KEY, handler)).toMatchObject({
@@ -60,7 +67,7 @@ describe('FR-011 declared-route dispatch binds every replay field server-side', 
     expect(reflector.get(SKIP_IDEMPOTENCY_KEY, handler)).toBe(true);
   });
 
-  it('an undeclared route is untouched: no reservation, no binding checks', async () => {
+  it('BP-BLUEPRINT-0393-001 FR-011 an undeclared route is untouched: no reservation, no binding checks', async () => {
     const db = new FakeReplayDb();
     const req = request({ headers: {} });
     const { context } = httpContext(req, UndeclaredController);
@@ -92,18 +99,21 @@ describe('FR-011 declared-route dispatch binds every replay field server-side', 
         },
       },
     ],
-  ])('%s is refused before any write', async (_label, over) => {
-    const db = new FakeReplayDb();
-    const req = request(over as never);
-    const { context } = httpContext(req);
-    const { next, calls } = effectHandler(req);
-    const err = await run(interceptor(db), context, next).catch((e) => e);
-    expect(codeOf(err)).toBe(ErrorCode.IDEMPOTENCY_KEY_UNSUPPORTED);
-    expect(calls.count).toBe(0);
-    expect(db.rows.size).toBe(0);
-  });
+  ])(
+    'BP-BLUEPRINT-0393-001 FR-011 %s is refused before any write',
+    async (_label, over) => {
+      const db = new FakeReplayDb();
+      const req = request(over as never);
+      const { context } = httpContext(req);
+      const { next, calls } = effectHandler(req);
+      const err = await run(interceptor(db), context, next).catch((e) => e);
+      expect(codeOf(err)).toBe(ErrorCode.IDEMPOTENCY_KEY_UNSUPPORTED);
+      expect(calls.count).toBe(0);
+      expect(db.rows.size).toBe(0);
+    },
+  );
 
-  it('the same key with a different body digest is a conflict and runs no second effect', async () => {
+  it('BP-BLUEPRINT-0393-001 FR-011 the same key with a different body digest is a conflict and runs no second effect', async () => {
     const db = new FakeReplayDb();
     const first = request();
     const ctx1 = httpContext(first);
@@ -117,7 +127,7 @@ describe('FR-011 declared-route dispatch binds every replay field server-side', 
     expect(db.businessIntents.size).toBe(1);
   });
 
-  it('a different principal reusing the key is a conflict (principal is in the digest)', async () => {
+  it('BP-BLUEPRINT-0393-001 FR-011 a different principal reusing the key is a conflict (principal is in the digest)', async () => {
     const db = new FakeReplayDb();
     const first = request();
     await run(
@@ -136,7 +146,7 @@ describe('FR-011 declared-route dispatch binds every replay field server-side', 
     expect(codeOf(err)).toBe(ErrorCode.IDEMPOTENCY_KEY_CONFLICT);
   });
 
-  it('an unadmitted replay window or retention keeps the declared route disabled', async () => {
+  it('BP-BLUEPRINT-0393-001 FR-011 an unadmitted replay window or retention keeps the declared route disabled', async () => {
     const db = new FakeReplayDb();
     const req = request();
     const { next, calls } = effectHandler(req);
@@ -148,4 +158,55 @@ describe('FR-011 declared-route dispatch binds every replay field server-side', 
     expect(codeOf(err)).toBe(ErrorCode.IDEMPOTENCY_WINDOW_NOT_CONFIGURED);
     expect(calls.count).toBe(0);
   });
+});
+
+describe('FR-011 replay only under the generated policy and an unchanged binding', () => {
+  const base = {
+    principal: 'p1',
+    scope: 'school-1',
+    bodyDigest: 'digest-1',
+    operation: 'FEES.INVOICE.CREATE',
+    intentId: 'intent-1',
+    idempotencyKey: 'key-1',
+    sessionGeneration: 4,
+  };
+
+  it('BP-BLUEPRINT-0393-001 FR-011 replays after 401 only for AFTER_REFRESH and after a timeout only for AFTER_DELAY', () => {
+    expect(clientRetryVerdict('AFTER_REFRESH', 'HTTP_401', base, base)).toEqual(
+      { action: 'REPLAY' },
+    );
+    expect(clientRetryVerdict('AFTER_DELAY', 'TIMEOUT', base, base)).toEqual({
+      action: 'REPLAY',
+    });
+    for (const p of [
+      'NEVER',
+      'RECONCILE_BEFORE_RETRY',
+      'AFTER_DELAY',
+    ] as const) {
+      expect(clientRetryVerdict(p, 'HTTP_401', base, base).action).toBe(
+        'QUERY_ORIGINAL_INTENT',
+      );
+    }
+    expect(
+      clientRetryVerdict('AFTER_REFRESH', 'TIMEOUT', base, base).action,
+    ).toBe('QUERY_ORIGINAL_INTENT');
+  });
+
+  it.each([
+    ['principal', 'p2'],
+    ['scope', 'school-2'],
+    ['bodyDigest', 'digest-2'],
+    ['operation', 'FEES.INVOICE.VOID'],
+    ['intentId', 'intent-2'],
+    ['idempotencyKey', 'key-2'],
+    ['sessionGeneration', 5],
+  ])(
+    'BP-BLUEPRINT-0393-001 FR-011 a changed %s queries the original intent instead of replaying',
+    (field, value) => {
+      const current = { ...base, [field]: value };
+      expect(
+        clientRetryVerdict('AFTER_REFRESH', 'HTTP_401', base, current),
+      ).toEqual({ action: 'QUERY_ORIGINAL_INTENT' });
+    },
+  );
 });

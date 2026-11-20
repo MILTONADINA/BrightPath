@@ -182,4 +182,16 @@ describe('FR-008 clinical billing: no silent charge, minimum financial fields', 
     });
     expect(offenders).toEqual([]);
   });
+
+  it('BP-HEALTH-BILLING-001 refuses to create an obligation when payer authority is unconfigured', async () => {
+    const closed = new ClinicalBillingService(
+      asPrisma(prisma),
+      catalog as BillingCatalogPort,
+      new UnconfiguredBillingPayers(),
+    );
+    await expect(
+      closed.createObligation(TENANT, ACTOR, SCOPE, dto()),
+    ).rejects.toBeInstanceOf(ConflictException);
+    expect(prisma.clinical_service_obligations.create).not.toHaveBeenCalled();
+  });
 });

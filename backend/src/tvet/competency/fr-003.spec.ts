@@ -5,7 +5,7 @@ import {
 
 describe('FR-003 explicit hours with units and source rule, no fallback', () => {
   const keys = ['theory', 'practical'];
-  it('declared requirements carry units and the source rule version', () => {
+  it('BP-BLUEPRINT-0611-001 FR-003 declared requirements carry units and the source rule version', () => {
     const reqs = [
       {
         componentKey: 'theory',
@@ -43,7 +43,7 @@ describe('FR-003 explicit hours with units and source rule, no fallback', () => 
       },
     ]);
   });
-  it('a missing duration rule yields no value, never 40/80 or 0', () => {
+  it('BP-BLUEPRINT-0611-001 FR-003 a missing duration rule yields no value, never 40/80 or 0', () => {
     const p = tvetDurationProgress(keys, null, [
       { componentKey: 'theory', observed: 12, unit: 'hours' },
     ]);
@@ -53,7 +53,7 @@ describe('FR-003 explicit hours with units and source rule, no fallback', () => 
       expect(row.unit).toBeNull();
     }
   });
-  it('a requirement without a unit, from another rule, or for an unknown component is refused', () => {
+  it('BP-BLUEPRINT-0611-001 FR-003 a requirement without a unit, from another rule, or for an unknown component is refused', () => {
     const bad = (over: object) => () =>
       assertTvetDurationRequirements(
         [
@@ -72,7 +72,7 @@ describe('FR-003 explicit hours with units and source rule, no fallback', () => 
     expect(bad({ sourceRuleVersionId: 'rule-2' })).toThrow();
     expect(bad({ componentKey: 'oral' })).toThrow();
   });
-  it('observed time in a different unit is not converted', () => {
+  it('BP-BLUEPRINT-0611-001 FR-003 observed time in a different unit is not converted', () => {
     const p = tvetDurationProgress(
       ['theory'],
       [

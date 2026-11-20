@@ -1,4 +1,7 @@
-import { FilePromotionService, promotedAddress } from './file-promotion.service';
+import {
+  FilePromotionService,
+  promotedAddress,
+} from './file-promotion.service';
 import { PROMOTED_BUCKET, STAGING_BUCKET } from './file-object-store.port';
 import { sha256Hex } from './file-byte-verification.helper';
 import {
@@ -21,24 +24,35 @@ describe('FR-005 promotion to an immutable destination the staging capability ca
     grantCapabilities('all');
     prisma = fakePrisma();
     store = new InMemoryObjectStore();
-    service = new FilePromotionService(prisma as unknown as PrismaService, store);
+    service = new FilePromotionService(
+      prisma as unknown as PrismaService,
+      store,
+    );
   });
   afterEach(() => jest.restoreAllMocks());
 
-  it('copies the verified bytes to a distinct promoted bucket and moves to SCAN_PENDING', async () => {
+  it('BP-BLUEPRINT-0402-IMMUTABLE-001 FR-005 copies the verified bytes to a distinct promoted bucket and moves to SCAN_PENDING', async () => {
     const row = await seedQuarantined(prisma, store);
     const view = await service.promote(scope(), row.id as string);
     expect(view.state).toBe('SCAN_PENDING');
     const address = promotedAddress(row as never);
     expect(PROMOTED_BUCKET).not.toBe(STAGING_BUCKET);
-    expect((await store.readObject(PROMOTED_BUCKET, address))?.bytes.equals(PDF_BYTES)).toBe(true);
-    expect(prisma.file_records.rows[0].promoted_digest).toBe(sha256Hex(PDF_BYTES));
+    expect(
+      (await store.readObject(PROMOTED_BUCKET, address))?.bytes.equals(
+        PDF_BYTES,
+      ),
+    ).toBe(true);
+    expect(prisma.file_records.rows[0].promoted_digest).toBe(
+      sha256Hex(PDF_BYTES),
+    );
   });
 
-  it('a staging overwrite before promotion leaves the object quarantined in CONFLICT', async () => {
+  it('BP-BLUEPRINT-0402-IMMUTABLE-001 FR-005 a staging overwrite before promotion leaves the object quarantined in CONFLICT', async () => {
     const row = await seedQuarantined(prisma, store);
     store.put(STAGING_BUCKET, row.path as string, OVERWRITE_BYTES);
-    await expect(service.promote(scope(), row.id as string)).rejects.toMatchObject({
+    await expect(
+      service.promote(scope(), row.id as string),
+    ).rejects.toMatchObject({
       code: 'FILE.DIGEST.CONFLICT',
     });
     expect(prisma.file_records.rows[0].lifecycle_state).toBe('CONFLICT');
@@ -46,7 +60,7 @@ describe('FR-005 promotion to an immutable destination the staging capability ca
     expect(prisma.file_records.rows[0].promoted_object_ref).toBeNull();
   });
 
-  it('a lost-response retry observes the same promoted version and makes no second copy', async () => {
+  it('BP-BLUEPRINT-0402-IMMUTABLE-001 FR-005 a lost-response retry observes the same promoted version and makes no second copy', async () => {
     const row = await seedQuarantined(prisma, store);
     await service.promote(scope(), row.id as string);
     const before = store.objects.size;
@@ -55,17 +69,21 @@ describe('FR-005 promotion to an immutable destination the staging capability ca
     expect(store.objects.size).toBe(before);
   });
 
-  it('never promotes an unverified (legacy) row', async () => {
+  it('BP-BLUEPRINT-0402-IMMUTABLE-001 FR-005 never promotes an unverified (legacy) row', async () => {
     const row = await seedQuarantined(prisma, store, { verified_digest: null });
-    await expect(service.promote(scope(), row.id as string)).rejects.toMatchObject({
+    await expect(
+      service.promote(scope(), row.id as string),
+    ).rejects.toMatchObject({
       code: 'FILE.LIFECYCLE.REQUIRED',
     });
   });
 
-  it('a pre-existing different object at the promoted address is a conflict, not a success', async () => {
+  it('BP-BLUEPRINT-0402-IMMUTABLE-001 FR-005 a pre-existing different object at the promoted address is a conflict, not a success', async () => {
     const row = await seedQuarantined(prisma, store);
     store.put(PROMOTED_BUCKET, promotedAddress(row as never), OVERWRITE_BYTES);
-    await expect(service.promote(scope(), row.id as string)).rejects.toMatchObject({
+    await expect(
+      service.promote(scope(), row.id as string),
+    ).rejects.toMatchObject({
       code: 'FILE.DIGEST.CONFLICT',
     });
     expect(prisma.file_records.rows[0].lifecycle_state).toBe('CONFLICT');

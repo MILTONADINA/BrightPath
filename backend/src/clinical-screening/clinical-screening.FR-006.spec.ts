@@ -30,7 +30,6 @@ const ACTOR = 'user-nurse-1';
 const LEARNER = 'stu-a';
 const INTENT = '99999999-9999-4999-8999-999999999999';
 const INTENT_2 = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
-const GROUP = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 const SCOPE = { tenantWide: false, organizationIds: [SCHOOL] };
 const PROTOCOL = 'vision-snellen';
 
@@ -283,5 +282,23 @@ describe('FR-006 US-07.6 screening observation', () => {
     await expect(
       service.correct(TENANT, ACTOR, SCOPE, groupId, correctDto()),
     ).rejects.toBeInstanceOf(ConflictException);
+  });
+
+  it('BP-HEALTH-SCREENING-001 holds a screening observation for review when consent is missing', async () => {
+    const withoutConsent = new ClinicalScreeningService(
+      asPrisma(prisma),
+      new UnconfiguredScreeningConsent(),
+      protocols as ScreeningProtocolPort,
+    );
+    const result = await withoutConsent.record(
+      TENANT,
+      ACTOR,
+      SCOPE,
+      recordDto(),
+    );
+    expect(result.review_state).toBe('review_required');
+    expect(result.review_reason_codes).toEqual(['consent_missing']);
+    expect(rows[0].consent_reference).toBeNull();
+    expect(result).not.toHaveProperty('diagnosis');
   });
 });

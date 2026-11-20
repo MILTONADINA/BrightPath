@@ -24,7 +24,7 @@ function pager(total: number) {
   }));
 }
 
-describe('FR-006 legacy export content and completeness', () => {
+describe('BP-BLUEPRINT-0458-001 FR-006 legacy export content and completeness', () => {
   it('declares a ceiling-stopped result partial instead of erroring', async () => {
     const run = pager(25);
     const out = await fetchPagesWithCompleteness(run, 10, 20);
@@ -52,8 +52,15 @@ describe('FR-006 legacy export content and completeness', () => {
   it('puts EXPORT_PARTIAL in the response metadata', () => {
     const headers: Record<string, string> = {};
     applyCompletenessHeaders(
-      { setHeader: (k: string, v: string) => ((headers[k] = v), undefined) } as any,
-      { rowCount: 20, isPartial: true, partialReason: 'row_ceiling', code: ErrorCode.EXPORT_PARTIAL },
+      {
+        setHeader: (k: string, v: string) => ((headers[k] = v), undefined),
+      } as any,
+      {
+        rowCount: 20,
+        isPartial: true,
+        partialReason: 'row_ceiling',
+        code: ErrorCode.EXPORT_PARTIAL,
+      },
     );
     expect(headers).toMatchObject({
       'X-Export-Completeness': 'PARTIAL',
@@ -64,9 +71,9 @@ describe('FR-006 legacy export content and completeness', () => {
   });
 
   it('keeps only allowlisted columns', () => {
-    expect(
-      projectExportColumns([{ a: 1, secret: 'x' }], ['a']),
-    ).toEqual([{ a: 1 }]);
+    expect(projectExportColumns([{ a: 1, secret: 'x' }], ['a'])).toEqual([
+      { a: 1 },
+    ]);
   });
 
   it('neutralizes formula-leading cells and embedded newlines in CSV', () => {

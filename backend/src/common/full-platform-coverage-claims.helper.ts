@@ -36,8 +36,10 @@ const INSTITUTION_TERMS: readonly string[] = [
 
 const AVAILABILITY =
   /\b(available|supported|supports|now live|live in|launched|launching|operat(?:es|ing) in|serv(?:es|ing) (?:schools|institutions|learners) in)\b/i;
-const NEGATION = /\b(not|no|never|unavailable|disabled|withheld|outside|out of|roadmap|candidate|later tranche)\b/i;
-const REACH = /\b(all|every|across)\s+(54|fifty-four)\s+(african\s+)?countries\b/i;
+const NEGATION =
+  /\b(not|no|never|unavailable|disabled|withheld|outside|out of|roadmap|candidate|later tranche)\b/i;
+const REACH =
+  /\b(all|every|across)\s+(54|fifty-four)\s+(african\s+)?countries\b/i;
 
 /** English display names of the 54 census countries (Intl, no I/O). */
 export function censusCountryNames(): ReadonlyMap<string, string> {
@@ -57,7 +59,10 @@ function splitSentences(text: string): string[] {
     .filter((s) => s.length > 0);
 }
 
-function termsIn(sentence: string, countryNames: ReadonlyMap<string, string>): string[] {
+function termsIn(
+  sentence: string,
+  countryNames: ReadonlyMap<string, string>,
+): string[] {
   let rest = sentence.toLowerCase();
   const found: string[] = [];
   for (const term of INSTITUTION_TERMS) {
@@ -68,7 +73,11 @@ function termsIn(sentence: string, countryNames: ReadonlyMap<string, string>): s
     }
   }
   for (const [name, code] of countryNames) {
-    if (new RegExp(`\\b${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`).test(rest)) {
+    if (
+      new RegExp(`\\b${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`).test(
+        rest,
+      )
+    ) {
       found.push(code);
     }
   }
@@ -97,7 +106,8 @@ export function findUnsupportedAvailabilityClaims(
       }
       if (!AVAILABILITY.test(sentence)) continue;
       for (const term of termsIn(sentence, countryNames)) {
-        if (!enabled.has(term.toLowerCase())) findings.push({ source, term, sentence });
+        if (!enabled.has(term.toLowerCase()))
+          findings.push({ source, term, sentence });
       }
     }
   }
@@ -105,10 +115,15 @@ export function findUnsupportedAvailabilityClaims(
 }
 
 /** Collects every `description`/`summary` string of an OpenAPI document. */
-export function collectOpenApiDescriptions(doc: unknown, path = '$'): ClaimSource[] {
+export function collectOpenApiDescriptions(
+  doc: unknown,
+  path = '$',
+): ClaimSource[] {
   const out: ClaimSource[] = [];
   if (Array.isArray(doc)) {
-    doc.forEach((v, i) => out.push(...collectOpenApiDescriptions(v, `${path}[${i}]`)));
+    doc.forEach((v, i) =>
+      out.push(...collectOpenApiDescriptions(v, `${path}[${i}]`)),
+    );
   } else if (doc !== null && typeof doc === 'object') {
     for (const [k, v] of Object.entries(doc as Record<string, unknown>)) {
       const p = `${path}.${k}`;

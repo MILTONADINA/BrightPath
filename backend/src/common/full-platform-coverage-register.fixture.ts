@@ -68,17 +68,13 @@ export const FULL_PLATFORM_REGISTER_FAMILIES: readonly CoverageFamilyRow[] = [
   {
     familyId: 'BP-ANALYTICS',
     state: 'LATER_TRANCHE',
-    outstandingOutcomes: [
-      'BP-ANALYTICS-EVENT-001',
-    ],
+    outstandingOutcomes: ['BP-ANALYTICS-EVENT-001'],
     evidenceRefs: [],
   },
   {
     familyId: 'BP-ANNOUNCEMENT',
     state: 'LATER_TRANCHE',
-    outstandingOutcomes: [
-      'BP-ANNOUNCEMENT-001',
-    ],
+    outstandingOutcomes: ['BP-ANNOUNCEMENT-001'],
     evidenceRefs: [],
   },
   {
@@ -161,34 +157,25 @@ export const FULL_PLATFORM_REGISTER_FAMILIES: readonly CoverageFamilyRow[] = [
   {
     familyId: 'BP-CRASH',
     state: 'LATER_TRANCHE',
-    outstandingOutcomes: [
-      'BP-CRASH-EVENT-001',
-      'BP-CRASH-DIAGNOSTICS-001',
-    ],
+    outstandingOutcomes: ['BP-CRASH-EVENT-001', 'BP-CRASH-DIAGNOSTICS-001'],
     evidenceRefs: [],
   },
   {
     familyId: 'BP-DEBT',
     state: 'LATER_TRANCHE',
-    outstandingOutcomes: [
-      'BP-DEBT-WRITEOFF-001',
-    ],
+    outstandingOutcomes: ['BP-DEBT-WRITEOFF-001'],
     evidenceRefs: [],
   },
   {
     familyId: 'BP-ENROLMENT',
     state: 'LATER_TRANCHE',
-    outstandingOutcomes: [
-      'BP-ENROLMENT-CREATE-001',
-    ],
+    outstandingOutcomes: ['BP-ENROLMENT-CREATE-001'],
     evidenceRefs: [],
   },
   {
     familyId: 'BP-EVENT',
     state: 'LATER_TRANCHE',
-    outstandingOutcomes: [
-      'BP-EVENT-FEED-READ-001',
-    ],
+    outstandingOutcomes: ['BP-EVENT-FEED-READ-001'],
     evidenceRefs: [],
   },
   {
@@ -268,9 +255,7 @@ export const FULL_PLATFORM_REGISTER_FAMILIES: readonly CoverageFamilyRow[] = [
   {
     familyId: 'BP-GUARDIAN',
     state: 'LATER_TRANCHE',
-    outstandingOutcomes: [
-      'BP-GUARDIAN-LINK-001',
-    ],
+    outstandingOutcomes: ['BP-GUARDIAN-LINK-001'],
     evidenceRefs: [],
   },
   {
@@ -291,9 +276,7 @@ export const FULL_PLATFORM_REGISTER_FAMILIES: readonly CoverageFamilyRow[] = [
   {
     familyId: 'BP-INCIDENT',
     state: 'LATER_TRANCHE',
-    outstandingOutcomes: [
-      'BP-INCIDENT-MANAGE-001',
-    ],
+    outstandingOutcomes: ['BP-INCIDENT-MANAGE-001'],
     evidenceRefs: [],
   },
   {
@@ -342,9 +325,7 @@ export const FULL_PLATFORM_REGISTER_FAMILIES: readonly CoverageFamilyRow[] = [
   {
     familyId: 'BP-OFFER',
     state: 'LATER_TRANCHE',
-    outstandingOutcomes: [
-      'BP-OFFER-RESPOND-001',
-    ],
+    outstandingOutcomes: ['BP-OFFER-RESPOND-001'],
     evidenceRefs: [],
   },
   {
@@ -381,9 +362,7 @@ export const FULL_PLATFORM_REGISTER_FAMILIES: readonly CoverageFamilyRow[] = [
   {
     familyId: 'BP-PAYER',
     state: 'LATER_TRANCHE',
-    outstandingOutcomes: [
-      'BP-PAYER-LINK-001',
-    ],
+    outstandingOutcomes: ['BP-PAYER-LINK-001'],
     evidenceRefs: [],
   },
   {
@@ -405,9 +384,7 @@ export const FULL_PLATFORM_REGISTER_FAMILIES: readonly CoverageFamilyRow[] = [
   {
     familyId: 'BP-PRINCIPAL',
     state: 'LATER_TRANCHE',
-    outstandingOutcomes: [
-      'BP-PRINCIPAL-BIND-001',
-    ],
+    outstandingOutcomes: ['BP-PRINCIPAL-BIND-001'],
     evidenceRefs: [],
   },
   {
@@ -425,9 +402,7 @@ export const FULL_PLATFORM_REGISTER_FAMILIES: readonly CoverageFamilyRow[] = [
   {
     familyId: 'BP-PUSH',
     state: 'LATER_TRANCHE',
-    outstandingOutcomes: [
-      'BP-PUSH-WAKE-001',
-    ],
+    outstandingOutcomes: ['BP-PUSH-WAKE-001'],
     evidenceRefs: [],
   },
   {
@@ -484,9 +459,7 @@ export const FULL_PLATFORM_REGISTER_FAMILIES: readonly CoverageFamilyRow[] = [
   {
     familyId: 'BP-STATEMENT',
     state: 'LATER_TRANCHE',
-    outstandingOutcomes: [
-      'BP-STATEMENT-VIEW-001',
-    ],
+    outstandingOutcomes: ['BP-STATEMENT-VIEW-001'],
     evidenceRefs: [],
   },
   {
@@ -528,33 +501,25 @@ export const FULL_PLATFORM_REGISTER_FAMILIES: readonly CoverageFamilyRow[] = [
   {
     familyId: 'BP-PILOT',
     state: 'LATER_TRANCHE',
-    outstandingOutcomes: [
-      'BP-PILOT-OUTCOME-001',
-    ],
+    outstandingOutcomes: ['BP-PILOT-OUTCOME-001'],
     evidenceRefs: [],
   },
   {
     familyId: 'BP-IDENTIFIER',
     state: 'LATER_TRANCHE',
-    outstandingOutcomes: [
-      'BP-IDENTIFIER-CONTRACT-001',
-    ],
+    outstandingOutcomes: ['BP-IDENTIFIER-CONTRACT-001'],
     evidenceRefs: [],
   },
   {
     familyId: 'BP-ERROR',
     state: 'LATER_TRANCHE',
-    outstandingOutcomes: [
-      'BP-ERROR-CONTRACT-001',
-    ],
+    outstandingOutcomes: ['BP-ERROR-CONTRACT-001'],
     evidenceRefs: [],
   },
   {
     familyId: 'BP-REVOCATION',
     state: 'LATER_TRANCHE',
-    outstandingOutcomes: [
-      'BP-REVOCATION-001',
-    ],
+    outstandingOutcomes: ['BP-REVOCATION-001'],
     evidenceRefs: [],
   },
   {
@@ -575,42 +540,31 @@ export const FULL_PLATFORM_REGISTER_FAMILIES: readonly CoverageFamilyRow[] = [
   {
     familyId: 'BP-PAGE',
     state: 'LATER_TRANCHE',
-    outstandingOutcomes: [
-      'BP-PAGE-COMPLETENESS-001',
-    ],
+    outstandingOutcomes: ['BP-PAGE-COMPLETENESS-001'],
     evidenceRefs: [],
   },
   {
     familyId: 'BP-PRIVACY',
     state: 'LATER_TRANCHE',
-    outstandingOutcomes: [
-      'BP-PRIVACY-RIGHTS-001',
-      'BP-PRIVACY-INCIDENT-001',
-    ],
+    outstandingOutcomes: ['BP-PRIVACY-RIGHTS-001', 'BP-PRIVACY-INCIDENT-001'],
     evidenceRefs: [],
   },
   {
     familyId: 'BP-PRODUCT',
     state: 'LATER_TRANCHE',
-    outstandingOutcomes: [
-      'BP-PRODUCT-ANALYTICS-001',
-    ],
+    outstandingOutcomes: ['BP-PRODUCT-ANALYTICS-001'],
     evidenceRefs: [],
   },
   {
     familyId: 'BP-INT',
     state: 'LATER_TRANCHE',
-    outstandingOutcomes: [
-      'BP-INT-PROVIDER-001',
-    ],
+    outstandingOutcomes: ['BP-INT-PROVIDER-001'],
     evidenceRefs: [],
   },
   {
     familyId: 'BP-LEGAL',
     state: 'LATER_TRANCHE',
-    outstandingOutcomes: [
-      'BP-LEGAL-001',
-    ],
+    outstandingOutcomes: ['BP-LEGAL-001'],
     evidenceRefs: [],
   },
   {
@@ -1024,65 +978,49 @@ export const FULL_PLATFORM_REGISTER_FAMILIES: readonly CoverageFamilyRow[] = [
   {
     familyId: 'BP-CLIENT',
     state: 'LATER_TRANCHE',
-    outstandingOutcomes: [
-      'BP-CLIENT-CONTRACT-SYMMETRY-001',
-    ],
+    outstandingOutcomes: ['BP-CLIENT-CONTRACT-SYMMETRY-001'],
     evidenceRefs: [],
   },
   {
     familyId: 'BP-JSON',
     state: 'LATER_TRANCHE',
-    outstandingOutcomes: [
-      'BP-JSON-EXTENSION-BOUNDARY-001',
-    ],
+    outstandingOutcomes: ['BP-JSON-EXTENSION-BOUNDARY-001'],
     evidenceRefs: [],
   },
   {
     familyId: 'BP-INSTITUTION',
     state: 'LATER_TRANCHE',
-    outstandingOutcomes: [
-      'BP-INSTITUTION-MODEL-SEMANTICS-001',
-    ],
+    outstandingOutcomes: ['BP-INSTITUTION-MODEL-SEMANTICS-001'],
     evidenceRefs: [],
   },
   {
     familyId: 'BP-DURABLE',
     state: 'LATER_TRANCHE',
-    outstandingOutcomes: [
-      'BP-DURABLE-JOB-EFFECT-001',
-    ],
+    outstandingOutcomes: ['BP-DURABLE-JOB-EFFECT-001'],
     evidenceRefs: [],
   },
   {
     familyId: 'BP-SUPPORT',
     state: 'LATER_TRANCHE',
-    outstandingOutcomes: [
-      'BP-SUPPORT-EXCEPTIONAL-ACCESS-001',
-    ],
+    outstandingOutcomes: ['BP-SUPPORT-EXCEPTIONAL-ACCESS-001'],
     evidenceRefs: [],
   },
   {
     familyId: 'BP-QUOTA',
     state: 'LATER_TRANCHE',
-    outstandingOutcomes: [
-      'BP-QUOTA-RESERVATION-001',
-    ],
+    outstandingOutcomes: ['BP-QUOTA-RESERVATION-001'],
     evidenceRefs: [],
   },
   {
     familyId: 'BP-CUSTOM',
     state: 'LATER_TRANCHE',
-    outstandingOutcomes: [
-      'BP-CUSTOM-ROLE-COMPOSITION-001',
-    ],
+    outstandingOutcomes: ['BP-CUSTOM-ROLE-COMPOSITION-001'],
     evidenceRefs: [],
   },
   {
     familyId: 'BP-LEGACY',
     state: 'LATER_TRANCHE',
-    outstandingOutcomes: [
-      'BP-LEGACY-CREDENTIAL-RETIREMENT-001',
-    ],
+    outstandingOutcomes: ['BP-LEGACY-CREDENTIAL-RETIREMENT-001'],
     evidenceRefs: [],
   },
   {
@@ -1114,9 +1052,7 @@ export const FULL_PLATFORM_REGISTER_FAMILIES: readonly CoverageFamilyRow[] = [
   {
     familyId: 'BP-CLINICAL',
     state: 'LATER_TRANCHE',
-    outstandingOutcomes: [
-      'BP-CLINICAL-CARE-BOUNDARY-001',
-    ],
+    outstandingOutcomes: ['BP-CLINICAL-CARE-BOUNDARY-001'],
     evidenceRefs: [],
   },
   {
@@ -1281,25 +1217,19 @@ export const FULL_PLATFORM_REGISTER_FAMILIES: readonly CoverageFamilyRow[] = [
   {
     familyId: 'BP-MARKETING',
     state: 'LATER_TRANCHE',
-    outstandingOutcomes: [
-      'BP-MARKETING-OFFLINE-BOUNDARY-001',
-    ],
+    outstandingOutcomes: ['BP-MARKETING-OFFLINE-BOUNDARY-001'],
     evidenceRefs: [],
   },
   {
     familyId: 'BP-PORTAL',
     state: 'LATER_TRANCHE',
-    outstandingOutcomes: [
-      'BP-PORTAL-OFFLINE-BOUNDARY-001',
-    ],
+    outstandingOutcomes: ['BP-PORTAL-OFFLINE-BOUNDARY-001'],
     evidenceRefs: [],
   },
   {
     familyId: 'BP-PWA',
     state: 'LATER_TRANCHE',
-    outstandingOutcomes: [
-      'BP-PWA-OFFLINE-BOUNDARY-001',
-    ],
+    outstandingOutcomes: ['BP-PWA-OFFLINE-BOUNDARY-001'],
     evidenceRefs: [],
   },
   {
@@ -1314,17 +1244,13 @@ export const FULL_PLATFORM_REGISTER_FAMILIES: readonly CoverageFamilyRow[] = [
   {
     familyId: 'BP-TARGET',
     state: 'LATER_TRANCHE',
-    outstandingOutcomes: [
-      'BP-TARGET-PROFILE-PROPOSAL-001',
-    ],
+    outstandingOutcomes: ['BP-TARGET-PROFILE-PROPOSAL-001'],
     evidenceRefs: [],
   },
   {
     familyId: 'BP-JOURNEY',
     state: 'LATER_TRANCHE',
-    outstandingOutcomes: [
-      'BP-JOURNEY-RESEARCH-001',
-    ],
+    outstandingOutcomes: ['BP-JOURNEY-RESEARCH-001'],
     evidenceRefs: [],
   },
   {
@@ -1340,41 +1266,31 @@ export const FULL_PLATFORM_REGISTER_FAMILIES: readonly CoverageFamilyRow[] = [
   {
     familyId: 'BP-DEVICE',
     state: 'LATER_TRANCHE',
-    outstandingOutcomes: [
-      'BP-DEVICE-PERFORMANCE-EVIDENCE-001',
-    ],
+    outstandingOutcomes: ['BP-DEVICE-PERFORMANCE-EVIDENCE-001'],
     evidenceRefs: [],
   },
   {
     familyId: 'BP-SAFEGUARDING',
     state: 'LATER_TRANCHE',
-    outstandingOutcomes: [
-      'BP-SAFEGUARDING-DOMAIN-BOUNDARY-001',
-    ],
+    outstandingOutcomes: ['BP-SAFEGUARDING-DOMAIN-BOUNDARY-001'],
     evidenceRefs: [],
   },
   {
     familyId: 'BP-COMMUNITY',
     state: 'LATER_TRANCHE',
-    outstandingOutcomes: [
-      'BP-COMMUNITY-CAPABILITY-001',
-    ],
+    outstandingOutcomes: ['BP-COMMUNITY-CAPABILITY-001'],
     evidenceRefs: [],
   },
   {
     familyId: 'BP-MANUAL',
     state: 'LATER_TRANCHE',
-    outstandingOutcomes: [
-      'BP-MANUAL-SUPPORT-HANDOFF-001',
-    ],
+    outstandingOutcomes: ['BP-MANUAL-SUPPORT-HANDOFF-001'],
     evidenceRefs: [],
   },
   {
     familyId: 'BP-PROFILE',
     state: 'LATER_TRANCHE',
-    outstandingOutcomes: [
-      'BP-PROFILE-AC-MATRIX-001',
-    ],
+    outstandingOutcomes: ['BP-PROFILE-AC-MATRIX-001'],
     evidenceRefs: [],
   },
   {
@@ -1406,25 +1322,19 @@ export const FULL_PLATFORM_REGISTER_FAMILIES: readonly CoverageFamilyRow[] = [
   {
     familyId: 'BP-SPONSOR',
     state: 'LATER_TRANCHE',
-    outstandingOutcomes: [
-      'BP-SPONSOR-LINK-001',
-    ],
+    outstandingOutcomes: ['BP-SPONSOR-LINK-001'],
     evidenceRefs: [],
   },
   {
     familyId: 'BP-PICKUP',
     state: 'LATER_TRANCHE',
-    outstandingOutcomes: [
-      'BP-PICKUP-LINK-001',
-    ],
+    outstandingOutcomes: ['BP-PICKUP-LINK-001'],
     evidenceRefs: [],
   },
   {
     familyId: 'BP-EMERGENCY',
     state: 'LATER_TRANCHE',
-    outstandingOutcomes: [
-      'BP-EMERGENCY-CONTACT-LINK-001',
-    ],
+    outstandingOutcomes: ['BP-EMERGENCY-CONTACT-LINK-001'],
     evidenceRefs: [],
   },
   {
@@ -1441,9 +1351,7 @@ export const FULL_PLATFORM_REGISTER_FAMILIES: readonly CoverageFamilyRow[] = [
   {
     familyId: 'BP-STAFF',
     state: 'LATER_TRANCHE',
-    outstandingOutcomes: [
-      'BP-STAFF-SCHOOL-TRANSFER-001',
-    ],
+    outstandingOutcomes: ['BP-STAFF-SCHOOL-TRANSFER-001'],
     evidenceRefs: [],
   },
   {
@@ -1463,9 +1371,7 @@ export const FULL_PLATFORM_REGISTER_FAMILIES: readonly CoverageFamilyRow[] = [
   {
     familyId: 'BP-FACILITY',
     state: 'LATER_TRANCHE',
-    outstandingOutcomes: [
-      'BP-FACILITY-WORK-ORDER-001',
-    ],
+    outstandingOutcomes: ['BP-FACILITY-WORK-ORDER-001'],
     evidenceRefs: [],
   },
   {
@@ -1487,17 +1393,13 @@ export const FULL_PLATFORM_REGISTER_FAMILIES: readonly CoverageFamilyRow[] = [
   {
     familyId: 'BP-PROFESSIONAL',
     state: 'LATER_TRANCHE',
-    outstandingOutcomes: [
-      'BP-PROFESSIONAL-REGISTRATION-PREPARE-001',
-    ],
+    outstandingOutcomes: ['BP-PROFESSIONAL-REGISTRATION-PREPARE-001'],
     evidenceRefs: [],
   },
   {
     familyId: 'PORTAL-SENTRY',
     state: 'LATER_TRANCHE',
-    outstandingOutcomes: [
-      'PORTAL-SENTRY-SDK-COMPAT-001',
-    ],
+    outstandingOutcomes: ['PORTAL-SENTRY-SDK-COMPAT-001'],
     evidenceRefs: [],
   },
 ];

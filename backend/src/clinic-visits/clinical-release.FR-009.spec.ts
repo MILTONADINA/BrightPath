@@ -190,13 +190,14 @@ describe('FR-009 clinical release gate', () => {
   ] as Array<[string, Type<unknown>]>)(
     'FR-009 the %s handlers carry their own operation marks',
     (_label, cls) => {
-    for (const [name, handler] of handlersOf(cls)) {
-      expect({
-        name,
-        mark: Reflect.getMetadata(RELEASE_OPERATION_DISABLED_KEY, handler),
-      }).toEqual({ name, mark: expect.any(String) });
-    }
-  });
+      for (const [name, handler] of handlersOf(cls)) {
+        expect({
+          name,
+          mark: Reflect.getMetadata(RELEASE_OPERATION_DISABLED_KEY, handler),
+        }).toEqual({ name, mark: expect.any(String) });
+      }
+    },
+  );
 
   describe.each([
     ['development', 'development'],
@@ -349,7 +350,12 @@ describe('FR-009 clinical release gate', () => {
       controller.syncRecordCreate(req as never, 'clinic_visits', payload),
     ).rejects.toEqual(disabled);
     await expect(
-      controller.syncRecordUpdate(req as never, 'clinic_visits', 'v-1', payload),
+      controller.syncRecordUpdate(
+        req as never,
+        'clinic_visits',
+        'v-1',
+        payload,
+      ),
     ).rejects.toEqual(disabled);
     await expect(
       controller.syncRecordDelete(req as never, 'clinic_visits', 'v-1'),
@@ -357,5 +363,31 @@ describe('FR-009 clinical release gate', () => {
     expect(upsert.upsert).not.toHaveBeenCalled();
     expect(deleteAuthz.assertCanDelete).not.toHaveBeenCalled();
     expect(helper.softDeleteSafe).not.toHaveBeenCalled();
+  });
+
+  it('BP-RELEASE-AC-001 answers 404 RELEASE.OPERATION.DISABLED before any domain read for every clinical controller', () => {
+    process.env.NODE_ENV = 'production';
+    const guard = new ReleaseAdmissionGuard(new Reflector());
+    for (const [, cls] of CLINICAL_CONTROLLERS) {
+      for (const [name, handler] of handlersOf(cls)) {
+        const touched: string[] = [];
+        let caught: unknown;
+        try {
+          dispatch(guard, cls, name, handler, touched);
+        } catch (error) {
+          caught = error;
+        }
+        expect(caught).toBeInstanceOf(NotFoundException);
+        const ex = caught as NotFoundException;
+        expect(ex.getStatus()).toBe(404);
+        expect(ex.getResponse()).toEqual({
+          statusCode: 404,
+          error: 'Not Found',
+          code: 'RELEASE.OPERATION.DISABLED',
+          message: 'This operation is not available in this release.',
+        });
+        expect(touched).toEqual([]);
+      }
+    }
   });
 });

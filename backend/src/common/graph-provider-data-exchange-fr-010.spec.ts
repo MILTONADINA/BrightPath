@@ -16,7 +16,7 @@ const approved = (): DiagnosticsProfile => ({
   ),
 });
 
-describe('FR-010 disabled profile sends nothing; kill switch stops without redeploy', () => {
+describe('BP-CRASH-DIAGNOSTICS-001 FR-010 disabled profile sends nothing; kill switch stops without redeploy', () => {
   it('drops every event when the profile disables diagnostics', () => {
     const gate = new DiagnosticsGate('production', () =>
       DISABLED_DIAGNOSTICS_PROFILE('production'),

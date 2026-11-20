@@ -3,7 +3,7 @@ import {
   ForbiddenException,
   NotFoundException,
 } from '@nestjs/common';
-import { getMetadataStorage } from 'class-validator';
+import { getMetadataStorage, validate } from 'class-validator';
 import { ClinicalMedicationOrderService } from './medication-order.service';
 import { ClinicalMedicationOrderController } from './clinical-medication-orders.controller';
 import {
@@ -132,6 +132,36 @@ describe('US-07.3 / FR-003 medication order', () => {
     expect(Object.keys(data)).not.toEqual(
       expect.arrayContaining(['dose', 'dose_value', 'quantity', 'frequency']),
     );
+  });
+
+  it('BP-HEALTH-MEDICATION-ORDER-001 records an order only with prescriber authority and the reviewed safety input, and never invents a dose', async () => {
+    // No prescriber authority: refused, no order row.
+    prescribers.prescriberHasAuthority = jest.fn().mockResolvedValue(false);
+    await expect(
+      service.record(TENANT, 'user-nurse-1', SCOPE, orderDto()),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(prisma.clinical_medication_orders.create).not.toHaveBeenCalled();
+    // Missing safety review / dosing reference: the request never validates.
+    const noSafety = await validate(orderDto({ safety_review_ref: undefined }));
+    expect(noSafety.map((e) => e.property)).toContain('safety_review_ref');
+    const noDose = await validate(
+      orderDto({ dose_instruction_ref: undefined }),
+    );
+    expect(noDose.map((e) => e.property)).toContain('dose_instruction_ref');
+    // Authorised prescriber: the stored row carries references only, no dose value.
+    prescribers.prescriberHasAuthority = jest.fn().mockResolvedValue(true);
+    await service.record(TENANT, PRESCRIBER, SCOPE, orderDto());
+    const data = prisma.clinical_medication_orders.create.mock.calls[0][0]
+      .data as Record<string, unknown>;
+    expect(data.prescriber_actor_id).toBe(PRESCRIBER);
+    expect(Object.keys(data)).not.toEqual(
+      expect.arrayContaining(['dose', 'dose_value', 'quantity', 'frequency']),
+    );
+    // Only the order table is written: a visit or administration is not a source.
+    expect(Object.keys(prisma)).toEqual([
+      'students',
+      'clinical_medication_orders',
+    ]);
   });
 
   it('US-07.3 the request DTO has no dose field and requires the safety reference', () => {

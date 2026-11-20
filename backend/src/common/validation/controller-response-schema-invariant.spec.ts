@@ -43,21 +43,21 @@ function readBaseline(): string[] {
 }
 
 describe('FR-001 every route binds a request DTO and a response schema', () => {
-  it('FR-001 scans every controller route (a parser regression cannot read as clean)', () => {
+  it('BP-BLUEPRINT-0387-001 FR-001 scans every controller route (a parser regression cannot read as clean)', () => {
     expect(routes.length).toBeGreaterThanOrEqual(MIN_ROUTES);
     expect(
       new Set(routes.map((route) => route.file)).size,
     ).toBeGreaterThanOrEqual(MIN_CONTROLLER_FILES);
   });
 
-  it('FR-001 binds every request body to a named validation class (never baselined)', () => {
+  it('BP-BLUEPRINT-0387-001 FR-001 binds every request body to a named validation class (never baselined)', () => {
     const offenders = current.filter((entry) =>
       entry.startsWith('REQUEST_DTO_MISSING::'),
     );
     expect(offenders).toEqual([]);
   });
 
-  it('FR-001 SC-004 introduces no new route without a request DTO or explicit response schema', () => {
+  it('BP-BLUEPRINT-0387-001 FR-001 SC-004 introduces no new route without a request DTO or explicit response schema', () => {
     if (WRITE) {
       writeFileSync(
         BASELINE,
@@ -75,12 +75,12 @@ describe('FR-001 every route binds a request DTO and a response schema', () => {
     expect(current.filter((entry) => !known.has(entry))).toEqual([]);
   });
 
-  it('FR-001 drops baseline entries once the route is compliant (ratchet only shrinks)', () => {
+  it('BP-BLUEPRINT-0387-001 FR-001 drops baseline entries once the route is compliant (ratchet only shrinks)', () => {
     const live = new Set(current);
     expect(readBaseline().filter((entry) => !live.has(entry))).toEqual([]);
   });
 
-  it('FR-006 recognises routes that project onto their response DTO (enforcement for every route is an open owner question)', () => {
+  it('BP-BLUEPRINT-0387-001 FR-006 recognises routes that project onto their response DTO (enforcement for every route is an open owner question)', () => {
     const projected = routes.filter((route) => route.projectsResponse);
     expect(projected.map((route) => route.id)).toEqual(
       expect.arrayContaining([
@@ -91,7 +91,7 @@ describe('FR-001 every route binds a request DTO and a response schema', () => {
     );
   });
 
-  it('FR-001 the verdict can fail: a synthetic route without a schema is inadmissible', () => {
+  it('BP-BLUEPRINT-0387-001 FR-001 the verdict can fail: a synthetic route without a schema is inadmissible', () => {
     const synthetic = evaluateApiDtoErrorsOperationPolicy({
       operationId: 'synthetic',
       takesBody: true,

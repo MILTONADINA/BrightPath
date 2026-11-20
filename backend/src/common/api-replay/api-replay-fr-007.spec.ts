@@ -7,7 +7,7 @@ import { EmailSandboxTransport } from '../../communication/email/email-sandbox-t
 import { deliverEmailThroughEffectBoundary } from '../../communication/email/email-effect-delivery.helper';
 
 describe('FR-007 revocation denies a new effect but keeps reconciliation possible', () => {
-  it('a revoked actor cannot start the effect; the reserved intent is retained', async () => {
+  it('BP-BLUEPRINT-0391-001 FR-007 a revoked actor cannot start the effect; the reserved intent is retained', async () => {
     const h = effectHarness();
     const id = await h.service.reserve(h.prisma as never, h.scope, h.intent);
     h.revokeActor();
@@ -20,7 +20,7 @@ describe('FR-007 revocation denies a new effect but keeps reconciliation possibl
     expect(h.provider.initiate).not.toHaveBeenCalled();
   });
 
-  it('after revocation an authorized reconciliation reads status and never initiates', async () => {
+  it('BP-BLUEPRINT-0391-001 FR-007 after revocation an authorized reconciliation reads status and never initiates', async () => {
     const h = effectHarness();
     const id = await h.service.reserve(h.prisma as never, h.scope, h.intent);
     await h.service.initiate(h.scope, id);
@@ -33,7 +33,7 @@ describe('FR-007 revocation denies a new effect but keeps reconciliation possibl
     expect(h.events).toContain('idempotency.reconciled');
   });
 
-  it('reconciliation without the narrow capability is refused', async () => {
+  it('BP-BLUEPRINT-0391-001 FR-007 reconciliation without the narrow capability is refused', async () => {
     const h = effectHarness();
     const id = await h.service.reserve(h.prisma as never, h.scope, h.intent);
     const err = await h.service
@@ -82,7 +82,7 @@ describe('FR-007 email: revocation denies a new send; reconciliation reads statu
 
   const message = { to: 'parent@x.test', subject: 'Reminder', text: 'Owed' };
 
-  it('an actor revoked after reservation cannot start the email; the intent is retained', async () => {
+  it('BP-BLUEPRINT-0391-001 FR-007 an actor revoked after reservation cannot start the email; the intent is retained', async () => {
     const { h, service, send, effect } = emailBoundary();
     const effectId = await service.reserve(h.prisma as never, h.scope, {
       intentId: effect.intentId,
@@ -106,7 +106,7 @@ describe('FR-007 email: revocation denies a new send; reconciliation reads statu
     expect(send).not.toHaveBeenCalled();
   });
 
-  it('after a send and revocation, authorized reconciliation confirms via status and never re-sends', async () => {
+  it('BP-BLUEPRINT-0391-001 FR-007 after a send and revocation, authorized reconciliation confirms via status and never re-sends', async () => {
     const { h, service, send, status, effect } = emailBoundary();
     const sent = await deliverEmailThroughEffectBoundary(
       service,
@@ -123,7 +123,7 @@ describe('FR-007 email: revocation denies a new send; reconciliation reads statu
     expect(h.events).toContain('idempotency.reconciled');
   });
 
-  it('a retry of the same intent after revocation is never a replacement send', async () => {
+  it('BP-BLUEPRINT-0391-001 FR-007 a retry of the same intent after revocation is never a replacement send', async () => {
     const { h, service, send, effect } = emailBoundary();
     await deliverEmailThroughEffectBoundary(
       service,
@@ -146,14 +146,12 @@ describe('FR-007 email: revocation denies a new send; reconciliation reads statu
     expect(h.effects).toHaveLength(1);
   });
 
-  it('the sandbox adapter status() never initiates, and an unknown reference stays UNKNOWN', async () => {
+  it('BP-BLUEPRINT-0391-001 FR-007 the sandbox adapter status() never initiates, and an unknown reference stays UNKNOWN', async () => {
     const transport = new EmailSandboxTransport();
     const send = jest.spyOn(transport, 'send');
     const adapter = new ApiReplaySandboxEmailProvider(transport);
     await expect(adapter.status('effect-x', null)).resolves.toBe('UNKNOWN');
-    await expect(adapter.status('effect-x', 'forged')).resolves.toBe(
-      'UNKNOWN',
-    );
+    await expect(adapter.status('effect-x', 'forged')).resolves.toBe('UNKNOWN');
     expect(send).not.toHaveBeenCalled();
   });
 });

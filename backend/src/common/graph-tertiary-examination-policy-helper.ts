@@ -200,7 +200,10 @@ export function examSchemaScopeSafe(
         add(r.relation, 'UNSCOPED_UNIQUE', `unique (${unique.join(', ')})`);
       }
     }
-    if (!present(r.versionColumn)) {
+    if (
+      !present(r.versionColumn) ||
+      !r.columns.includes(r.versionColumn ?? '')
+    ) {
       add(r.relation, 'MISSING_VERSION_PROVENANCE', 'no version column');
     }
     if (
@@ -253,7 +256,9 @@ export function registrationWindowState(
   if (!window.window_opens_at || !window.window_closes_at) {
     return { state: 'no_window', allowed: false };
   }
-  const verdict = verdictOf(() => assertRegistrationWindowOpen(window, instant));
+  const verdict = verdictOf(() =>
+    assertRegistrationWindowOpen(window, instant),
+  );
   if (verdict.allowed) return { state: 'open', allowed: true };
   const t = instant.getTime();
   const opens = window.window_opens_at.getTime();
@@ -504,7 +509,11 @@ export function seatReservationAllowed(
       ? { ...allow('REPLAY'), replay: true }
       : { ...deny('IDEMPOTENCY_CONFLICT'), replay: false };
   }
-  if (!seat.capacity || seat.seat_number < 1 || seat.seat_number > seat.capacity) {
+  if (
+    !seat.capacity ||
+    seat.seat_number < 1 ||
+    seat.seat_number > seat.capacity
+  ) {
     return { ...deny('SEAT_OUTSIDE_CAPACITY'), replay: false };
   }
   const slot = existing.filter((r) => r.timetable_id === seat.timetable_id);
@@ -570,11 +579,7 @@ export interface PublicationCommit {
 }
 
 export type ProviderStatus =
-  | 'not_attempted'
-  | 'delivered'
-  | 'failed'
-  | 'outage'
-  | 'response_lost';
+  'not_attempted' | 'delivered' | 'failed' | 'outage' | 'response_lost';
 
 /**
  * FR-012: before commit nothing is visible or dispatchable; after commit the
@@ -626,7 +631,10 @@ export function slipIssuable(
   registration: SlipRegistration,
   recipient: { student_id: string | null; registration_id: string },
 ): PolicyVerdict & { settlement_effect: 'none'; proves_payment: false } {
-  const base = { settlement_effect: 'none' as const, proves_payment: false as const };
+  const base = {
+    settlement_effect: 'none' as const,
+    proves_payment: false as const,
+  };
   if (registration.status !== 'approved') {
     return { ...deny('REGISTRATION_NOT_APPROVED'), ...base };
   }
@@ -766,7 +774,8 @@ export function resultPublishable(
   if (!configured.allowed || !policy) {
     return { ...deny('POLICY_MISSING'), ...base };
   }
-  if (result.reviewerConflicted) return { ...deny('REVIEWER_CONFLICT'), ...base };
+  if (result.reviewerConflicted)
+    return { ...deny('REVIEWER_CONFLICT'), ...base };
   if (!result.isLatestMark) return { ...deny('STATE_CONFLICT'), ...base };
   const verdict = verdictOf(
     () =>
@@ -783,9 +792,7 @@ export function resultPublishable(
 // -------------------------------------------------------- FR-018 integrity
 
 export type IntegrityViewerKind =
-  | 'ordinary_result_viewer'
-  | 'learner'
-  | 'integrity_officer';
+  'ordinary_result_viewer' | 'learner' | 'integrity_officer';
 
 /** Fields of the ordinary incident projection (no evidence, custodian or recorder). */
 const INCIDENT_PROJECTION_FIELDS = [
@@ -859,7 +866,11 @@ export function distributionSuppressed(
   cohort: { count: number },
   rule: { min_cohort_size: number } | null,
 ): { refused: boolean; suppressed: boolean; value: number | null } {
-  if (!rule || !Number.isInteger(rule.min_cohort_size) || rule.min_cohort_size < 1) {
+  if (
+    !rule ||
+    !Number.isInteger(rule.min_cohort_size) ||
+    rule.min_cohort_size < 1
+  ) {
     return { refused: true, suppressed: true, value: null };
   }
   const cell = suppressCell(cohort.count, rule.min_cohort_size);
@@ -885,10 +896,7 @@ export interface ViewSession {
 }
 
 export type CachedViewOutcome =
-  | 'serve_cached'
-  | 'connected_path'
-  | 'connected_only'
-  | 'denied_purge';
+  'serve_cached' | 'connected_path' | 'connected_only' | 'denied_purge';
 
 /**
  * FR-021: only the cacheable views, only while bound to the same principal and
@@ -949,7 +957,11 @@ export const REQUIRED_ADVERSE_CASES = [
 export type AdverseCaseId = (typeof REQUIRED_ADVERSE_CASES)[number];
 
 /** Artefacts that never establish an adverse-case outcome (FR-022). */
-const NON_PROOF_EVIDENCE = ['admission_number', 'exam_card', 'rendered_transcript'];
+const NON_PROOF_EVIDENCE = [
+  'admission_number',
+  'exam_card',
+  'rendered_transcript',
+];
 
 export interface AdverseSuiteEntry {
   case_id: string;

@@ -88,6 +88,30 @@ const COVERING_VERSION = {
   period_end: new Date(PERIOD_END),
 };
 
+// Pin only Date: the fixtures below carry fixed 2026/2027 dates that the code under test compares with
+// the current time, so the real clock would eventually expire them. Timers stay real.
+const PINNED_NOW = new Date('2026-11-10T12:00:00Z');
+const PIN_ALL_BUT_DATE = [
+  'hrtime',
+  'nextTick',
+  'performance',
+  'queueMicrotask',
+  'requestAnimationFrame',
+  'cancelAnimationFrame',
+  'requestIdleCallback',
+  'cancelIdleCallback',
+  'setImmediate',
+  'clearImmediate',
+  'setInterval',
+  'clearInterval',
+  'setTimeout',
+  'clearTimeout',
+] as const;
+beforeEach(() =>
+  jest.useFakeTimers({ now: PINNED_NOW, doNotFake: [...PIN_ALL_BUT_DATE] }),
+);
+afterEach(() => jest.useRealTimers());
+
 describe('sms-budget.helper:findActiveSmsBudget', () => {
   it('reads the latest version covering now, scoped to the tenant', async () => {
     const { prisma, service } = harness({ latest: COVERING_VERSION });

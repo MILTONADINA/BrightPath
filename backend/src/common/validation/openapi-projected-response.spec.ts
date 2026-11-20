@@ -42,25 +42,35 @@ interface OpenApiDocument {
 describe('FR-008 openapi.json publishes every projected response schema', () => {
   const document = JSON.parse(readFileSync(OPENAPI, 'utf8')) as OpenApiDocument;
   const bound = sources(SRC_ROOT)
-    .filter((file) => !ABSENT_FROM_BUILD.has(relative(SRC_ROOT, file).split(sep).join('/')))
+    .filter(
+      (file) =>
+        !ABSENT_FROM_BUILD.has(relative(SRC_ROOT, file).split(sep).join('/')),
+    )
     .flatMap((file) => {
       const text = readFileSync(file, 'utf8');
-      return [...text.matchAll(/@ProjectedResponse\(\s*(?:\w+\.)?(\w+)/g)].map((match) =>
-        importedName(text, match[1]),
+      return [...text.matchAll(/@ProjectedResponse\(\s*(?:\w+\.)?(\w+)/g)].map(
+        (match) => importedName(text, match[1]),
       );
     });
 
-  it('FR-008 exempts only a controller that is really absent from the build', () => {
-    expect(Object.keys(document.paths).filter((path) => path.includes('/auth/impersonation'))).toEqual([]);
-    const authModule = readFileSync(join(SRC_ROOT, 'auth', 'auth.module.ts'), 'utf8');
+  it('BP-BLUEPRINT-0387-001 FR-008 exempts only a controller that is really absent from the build', () => {
+    expect(
+      Object.keys(document.paths).filter((path) =>
+        path.includes('/auth/impersonation'),
+      ),
+    ).toEqual([]);
+    const authModule = readFileSync(
+      join(SRC_ROOT, 'auth', 'auth.module.ts'),
+      'utf8',
+    );
     expect(authModule).not.toMatch(/^\s*AuthImpersonationController,/m);
   });
 
-  it('FR-008 finds at least one projected route (the scan cannot read as clean)', () => {
+  it('BP-BLUEPRINT-0387-001 FR-008 finds at least one projected route (the scan cannot read as clean)', () => {
     expect(bound).toContain('ApiDtoErrorsSessionSettingsResponseDto');
   });
 
-  it('FR-008 publishes the schema of every @ProjectedResponse DTO', () => {
+  it('BP-BLUEPRINT-0387-001 FR-008 publishes the schema of every @ProjectedResponse DTO', () => {
     for (const dto of bound) {
       expect(document.components.schemas[dto]).toBeDefined();
     }

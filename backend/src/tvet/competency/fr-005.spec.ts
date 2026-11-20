@@ -24,7 +24,7 @@ describe('FR-005 the effective rule version defines components, forms, accommoda
     composition: { kind: 'all', components: ['practical'] },
     accommodations: [],
   });
-  it('a practical-only rule is assessable', () => {
+  it('BP-BLUEPRINT-0612-001 FR-005 a practical-only rule is assessable', () => {
     const d = deriveTvetCompetency(practicalOnly, [
       o('practical', 'C', { ruleVersionId: 'rule-p' }),
     ]);
@@ -34,7 +34,7 @@ describe('FR-005 the effective rule version defines components, forms, accommoda
       ruleVersionId: 'rule-p',
     });
   });
-  it('a theory result on a practical-only rule is rejected, not stored', () => {
+  it('BP-BLUEPRINT-0612-001 FR-005 a theory result on a practical-only rule is rejected, not stored', () => {
     expect(
       code(() =>
         deriveTvetCompetency(practicalOnly, [
@@ -43,7 +43,7 @@ describe('FR-005 the effective rule version defines components, forms, accommoda
       ),
     ).toBe('COMPETENCY.COMPONENT_NOT_IN_RULE');
   });
-  it('an at-least-n composition differs from the example AND', () => {
+  it('BP-BLUEPRINT-0612-001 FR-005 an at-least-n composition differs from the example AND', () => {
     const r = tvetRuleFixture({
       components: [
         { key: 'theory', evidenceForms: ['written'] },
@@ -64,7 +64,7 @@ describe('FR-005 the effective rule version defines components, forms, accommoda
     ]);
     expect(d.resultClass).toBe('competent');
   });
-  it('a stored definition must state every element; nothing is defaulted', () => {
+  it('BP-BLUEPRINT-0612-001 FR-005 a stored definition must state every element; nothing is defaulted', () => {
     const { id: _id, version: _v, ...definition } = tvetRuleFixture();
     void _id;
     void _v;
@@ -85,7 +85,7 @@ describe('FR-005 the effective rule version defines components, forms, accommoda
       ),
     ).toBe('COMPETENCY.RULE_INVALID');
   });
-  it('an empty vocabulary or a composition over unknown components is refused', () => {
+  it('BP-BLUEPRINT-0612-001 FR-005 an empty vocabulary or a composition over unknown components is refused', () => {
     expect(
       code(() =>
         assertTvetCompetencyRuleValid(

@@ -93,6 +93,8 @@ export class InstitutionModule implements NestModule {
    * input, no environment switch); unsigned it admits no level.
    */
   configure(consumer: MiddlewareConsumer): void {
-    consumer.apply(InstitutionLevelAdmissionMiddleware).forRoutes(...INSTITUTION_CONTROLLERS);
+    consumer
+      .apply(InstitutionLevelAdmissionMiddleware)
+      .forRoutes(...INSTITUTION_CONTROLLERS);
   }
 }

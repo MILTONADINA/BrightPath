@@ -9,10 +9,13 @@ import {
   createRunDto,
   PayrollFixture,
   PREPARER,
+  TENANT,
 } from './payroll-test-fixture';
 
 /** Returns the stable refusal status and code carried in an HTTP exception. */
-async function refusalOf(fn: () => unknown): Promise<{ status: number; code?: string }> {
+async function refusalOf(
+  fn: () => unknown,
+): Promise<{ status: number; code?: string }> {
   try {
     await fn();
   } catch (err) {
@@ -63,13 +66,17 @@ describe('US-29.2: a run freezes one cohort and its source snapshot (FR-005)', (
     const run = await f.controller.createRun(f.req(PREPARER), dto);
     const frozen = await f.controller.calculate(f.req(PREPARER), run.runId);
 
-    const changed = await f.controller.sourceChange(f.req(PREPARER), run.runId, {
-      members: dto.members.map((m) =>
-        m.employeeId === 'emp-1'
-          ? { ...m, base: { amount: '1200.00', currency: 'ZAR' } }
-          : m,
-      ),
-    });
+    const changed = await f.controller.sourceChange(
+      f.req(PREPARER),
+      run.runId,
+      {
+        members: dto.members.map((m) =>
+          m.employeeId === 'emp-1'
+            ? { ...m, base: { amount: '1200.00', currency: 'ZAR' } }
+            : m,
+        ),
+      },
+    );
     if (!changed.changed || changed.run === null) {
       throw new Error('expected a linked version');
     }
@@ -85,7 +92,10 @@ describe('US-29.2: a run freezes one cohort and its source snapshot (FR-005)', (
     ).toEqual({ status: 409, code: 'payroll.run_state_invalid' });
 
     // The linked version carries a new cohort digest over the changed source.
-    const next = await f.controller.calculate(f.req(PREPARER), changed.run.runId);
+    const next = await f.controller.calculate(
+      f.req(PREPARER),
+      changed.run.runId,
+    );
     expect(next.result.cohortDigest).not.toBe(frozen.result.cohortDigest);
     expect(netEmployees(next.result.lines)).toEqual(['emp-1', 'emp-2']);
   });
@@ -121,9 +131,13 @@ describe('US-29.2: a run freezes one cohort and its source snapshot (FR-005)', (
       base: { amount: '900.00', currency: 'ZAR' },
       adjustments: [],
     };
-    const changed = await f.controller.sourceChange(f.req(PREPARER), run.runId, {
-      members: [...dto.members, lateHire],
-    });
+    const changed = await f.controller.sourceChange(
+      f.req(PREPARER),
+      run.runId,
+      {
+        members: [...dto.members, lateHire],
+      },
+    );
     if (!changed.changed || changed.run === null) {
       throw new Error('expected a linked version');
     }
@@ -131,11 +145,76 @@ describe('US-29.2: a run freezes one cohort and its source snapshot (FR-005)', (
     expect(
       await refusalOf(() => f.controller.calculate(f.req(PREPARER), run.runId)),
     ).toEqual({ status: 409, code: 'payroll.run_state_invalid' });
-    const next = await f.controller.calculate(f.req(PREPARER), changed.run.runId);
+    const next = await f.controller.calculate(
+      f.req(PREPARER),
+      changed.run.runId,
+    );
     expect(netEmployees(next.result.lines)).toEqual([
       'emp-1',
       'emp-2',
       'emp-3',
     ]);
+  });
+
+  it('BP-PAYROLL-COHORT-001 freezes one cohort with its employment, compensation, input and rule-set versions as a durable snapshot', async () => {
+    const run = await f.controller.createRun(f.req(PREPARER), createRunDto());
+
+    const row = f.db.__tables.payroll_runs.find((r) => r.id === run.runId);
+    if (!row) throw new Error('expected the frozen run row');
+    expect(row).toMatchObject({
+      tenant_id: TENANT,
+      version: 1,
+      parent_run_id: null,
+      status: 'FROZEN',
+      country_code: 'ZA',
+      currency: 'ZAR',
+      member_count: 2,
+      cohort_digest: run.cohortDigest,
+    });
+    expect(new Date(row.period_start).toISOString().slice(0, 10)).toBe(
+      '2026-11-01',
+    );
+    expect(new Date(row.period_end).toISOString().slice(0, 10)).toBe(
+      '2026-11-30',
+    );
+
+    // The rule set, its provenance, effective window and rounding policy are frozen with the run.
+    const ruleSet = f.db.__tables.payroll_rule_sets.find(
+      (r) => r.id === row.rule_set_id,
+    );
+    expect(ruleSet).toMatchObject({
+      country_code: 'ZA',
+      version: 'rs-za-2026',
+      status: 'APPROVED',
+      rounding_policy: 'HALF_EVEN:2',
+      provenance_ref: 'authority:sandbox-fixture@v1',
+    });
+    expect(new Date(ruleSet?.effective_from).toISOString().slice(0, 10)).toBe(
+      '2026-01-01',
+    );
+    expect(new Date(ruleSet?.effective_to).toISOString().slice(0, 10)).toBe(
+      '2026-12-31',
+    );
+
+    // Every frozen member carries the exact employment, compensation, payee and input versions.
+    const members = f.db.__tables.payroll_cohort_members
+      .filter((m) => m.run_id === run.runId)
+      .sort((a, b) =>
+        String(a.employee_id).localeCompare(String(b.employee_id)),
+      )
+      .map((m) => ({
+        employeeId: m.employee_id,
+        employmentVersionId: m.employment_version_id,
+        compensationVersionId: m.compensation_version_id,
+        inputsDigest: m.inputs_digest,
+      }));
+    expect(members).toEqual(
+      createRunDto().members.map((m) => ({
+        employeeId: m.employeeId,
+        employmentVersionId: m.employmentVersionId,
+        compensationVersionId: m.compensationVersionId,
+        inputsDigest: m.inputsDigest,
+      })),
+    );
   });
 });

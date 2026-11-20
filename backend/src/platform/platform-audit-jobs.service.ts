@@ -177,7 +177,8 @@ export class PlatformAuditJobsService {
     // FR-012/FR-013 (feature 78): authoritative facts only, at most 100 rows.
     const safeLimit = Math.min(Math.max(1, Number(limit) || 50), 100);
     try {
-      return await this.prisma.$queryRaw`SELECT * FROM audit_logs WHERE ${authoritativeAuditLogSql()} ORDER BY created_at DESC LIMIT ${safeLimit}`;
+      return await this.prisma
+        .$queryRaw`SELECT * FROM audit_logs WHERE ${authoritativeAuditLogSql()} ORDER BY created_at DESC LIMIT ${safeLimit}`;
     } catch (error) {
       this.logger.error(
         'getLiveActivityFeed failed',

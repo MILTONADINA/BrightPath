@@ -18,7 +18,7 @@ describe('FR-002 legacy paths fail closed with a typed outcome', () => {
     process.env = { ...saved };
   });
 
-  it('denies with a typed 404 RELEASE.OPERATION.DISABLED', () => {
+  it('BP-BLUEPRINT-0399-001 FR-002 denies with a typed 404 RELEASE.OPERATION.DISABLED', () => {
     let thrown: unknown;
     try {
       new LegacyFilePathGuard().canActivate();
@@ -45,7 +45,7 @@ describe('FR-002 legacy paths fail closed with a typed outcome', () => {
     void ctx;
   });
 
-  it('marks every storage handler as a closed legacy path', () => {
+  it('BP-BLUEPRINT-0399-001 FR-002 marks every storage handler as a closed legacy path', () => {
     const proto = StorageController.prototype as unknown as Record<
       string,
       object
@@ -58,7 +58,7 @@ describe('FR-002 legacy paths fail closed with a typed outcome', () => {
     }
   });
 
-  it('declares every file bucket private; only staging is client-writable', () => {
+  it('BP-BLUEPRINT-0399-001 FR-002 declares every file bucket private; only staging is client-writable', () => {
     expect(FILE_BUCKET_POLICIES.every((b) => b.isPublic === false)).toBe(true);
     expect(bucketPolicy('shared-resources')?.isPublic).toBe(false);
     expect(bucketPolicy('student-photos')?.isPublic).toBe(false);
@@ -67,7 +67,7 @@ describe('FR-002 legacy paths fail closed with a typed outcome', () => {
     expect(bucketPolicy('file-promoted')?.clientWritable).toBe(false);
   });
 
-  it('refuses to operate when a known bucket is observed public or unspecified', () => {
+  it('BP-BLUEPRINT-0399-001 FR-002 refuses to operate when a known bucket is observed public or unspecified', () => {
     expect(findNonPrivateBuckets([{ name: 'uploads', public: false }])).toEqual(
       [],
     );

@@ -1,4 +1,7 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { Reflector } from '@nestjs/core';
+import { CONTROL_PLANE_AUDIT_RESOURCE_TYPES } from '../audit/audit-search.constants';
 import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
 import {
   OPERATOR_DENIED_ROUTES,
@@ -138,7 +141,10 @@ const CONTROLLERS: ControllerClass[] = [
 const reflector = new Reflector();
 const byName = new Map(CONTROLLERS.map((c) => [c.name, c]));
 
-function handlerOf(controller: string, handler: string): {
+function handlerOf(
+  controller: string,
+  handler: string,
+): {
   cls: ControllerClass;
   fn: (...args: unknown[]) => unknown;
 } {
@@ -172,21 +178,22 @@ describe('FR-002 operator is denied every school-content operation', () => {
   });
 
   it.each(
-    OPERATOR_DENIED_ROUTES.map(
-      (d): [string, OperatorRouteDecision] => [`${d.route} (${d.class})`, d],
-    ),
-  )(
-    'FR-002: %s does not admit platform_admin',
-    (_label, d) => {
-      const roles = routeRoles(d.controller, d.handler);
-      // An empty list is a valid deny: RolesGuard fails closed on it.
-      expect(Array.isArray(roles)).toBe(true);
-      expect(roles).not.toContain(UserRole.PLATFORM_ADMIN);
-    },
-  );
+    OPERATOR_DENIED_ROUTES.map((d): [string, OperatorRouteDecision] => [
+      `${d.route} (${d.class})`,
+      d,
+    ]),
+  )('FR-002: %s does not admit platform_admin', (_label, d) => {
+    const roles = routeRoles(d.controller, d.handler);
+    // An empty list is a valid deny: RolesGuard fails closed on it.
+    expect(Array.isArray(roles)).toBe(true);
+    expect(roles).not.toContain(UserRole.PLATFORM_ADMIN);
+  });
 
   it.each(
-    OPERATOR_KEPT_ROUTES.map((d): [string, OperatorRouteDecision] => [d.route, d]),
+    OPERATOR_KEPT_ROUTES.map((d): [string, OperatorRouteDecision] => [
+      d.route,
+      d,
+    ]),
   )(
     'FR-002: control-plane route %s still admits platform_admin',
     (_label, d) => {
@@ -228,5 +235,45 @@ describe('FR-002 operator is denied every school-content operation', () => {
       }
     }
     expect(leaks).toEqual([]);
+  });
+
+  it('BP-AUDIT-SEARCH-001 the operator audit search covers every control-plane audit writer and admits no other resource type', () => {
+    // The operator's whole search scope is this closed allowlist. Each entry
+    // must be a resource_type an audit writer in backend/src actually emits for
+    // a control-plane operation, and each such writer must be searchable, or
+    // the operator cannot see the fact it is responsible for.
+    const writers: [string, string][] = [
+      ['platform/platform-audit.helper.ts', 'Tenant'],
+      ['finance/finance-platform-audit.helper.ts', 'SubscriptionPlan'],
+      ['entitlements/entitlements-quota-limit.helper.ts', 'entitlement'],
+    ];
+    const covered = new Set<string>();
+    for (const [file, resourceType] of writers) {
+      const source = readFileSync(resolve(__dirname, '..', file), 'utf8');
+      expect(source).toMatch(
+        new RegExp(`resource_?[Tt]ype: '${resourceType}'`),
+      );
+      expect(CONTROL_PLANE_AUDIT_RESOURCE_TYPES).toContain(resourceType);
+      covered.add(resourceType);
+    }
+    expect([...covered].sort()).toEqual(
+      [...CONTROL_PLANE_AUDIT_RESOURCE_TYPES].sort(),
+    );
+
+    // Tenant-content, school-content and support facts are outside the operator
+    // scope (LB-06-F09, O-37-1): none of them may be added to the allowlist
+    // without a new decision.
+    for (const outOfScope of [
+      'students',
+      'Grade',
+      'attendance',
+      'medical_records',
+      'fee_invoices',
+      'SupportTicket',
+      'tenant',
+      'impersonation.start',
+    ]) {
+      expect(CONTROL_PLANE_AUDIT_RESOURCE_TYPES).not.toContain(outOfScope);
+    }
   });
 });

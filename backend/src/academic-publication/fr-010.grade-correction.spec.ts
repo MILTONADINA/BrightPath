@@ -103,4 +103,51 @@ describe('FR-010 grade correction', () => {
         ?.superseded_by_publication_id,
     ).toBeDefined();
   });
+
+  it('BP-GRADE-CORRECT-001 FR-010: a blank reason or an out-of-range value appends no version and leaves the published row current', async () => {
+    const ids = await driveLifecycle(db, 'PUBLISHED');
+    const count = db.rows('grade_versions').length;
+    await expect(
+      service.correct(actorFor(TEACHER, OPS.GRADE_CORRECT), ids[LEARNER_A], {
+        intent_id: uuid(),
+        value: '45',
+        reason: '   ',
+      }),
+    ).rejects.toMatchObject({ code: 'VALIDATION.FIELD_REQUIRED' });
+    await expect(correct(ids[LEARNER_A], '101')).rejects.toMatchObject({
+      code: 'GRADE.VALUE.OUT_OF_RANGE',
+    });
+    expect(db.rows('grade_versions')).toHaveLength(count);
+    expect(
+      db
+        .rows('grade_current_projections')
+        .find((p) => p.learner_id === LEARNER_A)?.current_version_id,
+    ).toBe(ids[LEARNER_A]);
+  });
+
+  it('BP-GRADE-CORRECT-001 FR-010: only a published grade can be corrected, never an unapproved submission', async () => {
+    const ids = await driveLifecycle(db, 'SUBMITTED');
+    const count = db.rows('grade_versions').length;
+    await expect(correct(ids[LEARNER_A])).rejects.toMatchObject({
+      code: 'GRADE.VERSION.INVALID_TRANSITION',
+    });
+    expect(db.rows('grade_versions')).toHaveLength(count);
+  });
+
+  it('BP-GRADE-CORRECT-001 FR-010: a correction stays unpublished until approved, so the prior value stays the current projection', async () => {
+    const ids = await driveLifecycle(db, 'PUBLISHED');
+    const correction = await correct(ids[LEARNER_A]);
+    await expect(
+      new GradePublicationService(db.asPrisma()).publish(
+        actorFor(PUBLISHER, OPS.GRADE_PUBLISH),
+        correction.id,
+        { intent_id: uuid(), audience: 'AUTHORIZED_STAFF' },
+      ),
+    ).rejects.toMatchObject({ code: 'GRADE.PUBLICATION.NOT_APPROVED' });
+    expect(
+      db
+        .rows('grade_current_projections')
+        .find((p) => p.learner_id === LEARNER_A)?.current_version_id,
+    ).toBe(ids[LEARNER_A]);
+  });
 });

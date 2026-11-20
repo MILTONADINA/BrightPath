@@ -3870,7 +3870,7 @@ guard's fail-closed contract.
 `session-elevation.store.ts`, `backend/src/auth/web-ceremonies/elevation-proof.helper.ts`,
 `web-ceremonies.runtime.ts`, `backend/src/identity/platform-administrator-invitation.helper.ts`,
 `platform-administrator-invitations.controller.ts` and
-`supabase/migrations/20261120040000_42_session_elevations_platform_scope.sql` —
+`supabase/migrations/20261120130000_42_session_elevations_platform_scope.sql` —
 feature 42 FR-009 (BP-SESSION-ELEVATE-001), feature 30 FR-009 (BP-GRANT-ISSUE-001) and
 its V1 role catalogue, feature 21 FR-020 / FR-019 (BP-INVITATION-ISSUE-001 /
 BP-INVITATION-ACCEPT-001), feature 36 FR-014 / FR-022 and "Lifecycle authority".

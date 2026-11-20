@@ -64,12 +64,9 @@ function useIntegrationConfigured(
  * caller renders the item unchecked, disabled, and out of the count.
  */
 export function useSetupChecklistCompletion() {
-  const { profile } = useAuth();
   const { data: stats, isPending: statsPending, isError: statsError } =
     useSchoolStats();
 
-  // Total staff counts every staff row — admins included — so it is the right
-  // signal for "some staff exist", never for "a teacher exists".
   const totalStudents: SetupCompletion =
     !statsPending && !statsError && typeof stats?.totalStudents === "number"
       ? stats.totalStudents

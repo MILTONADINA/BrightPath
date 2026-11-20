@@ -117,7 +117,7 @@ void main() {
   });
 
   testWidgets(
-      'BP-BLUEPRINT-0675-001 FR-002: an offline quiz is absent in release 1 and a refused package states how to continue when connected',
+      'BP-BLUEPRINT-0675-001 FR-002 NOT_PROVEN (widget not yet shown by any screen): an offline quiz is absent in release 1 and a refused package states how to continue when connected',
       (tester) async {
     await tester.pumpWidget(_gate('lms.offline.quiz.package'));
     expect(find.byKey(const Key('op-body')), findsNothing);
@@ -139,7 +139,7 @@ void main() {
   });
 
   testWidgets(
-      'BP-BLUEPRINT-0676-001 FR-003: an admitted journey without an offline envelope degrades to the explicit connect-to-continue state offline',
+      'BP-BLUEPRINT-0676-001 FR-003 NOT_PROVEN (needs the on-device measurement): an admitted journey without an offline envelope degrades to the explicit connect-to-continue state offline',
       (tester) async {
     final boundary = _admitting(['lms.media.representations.read']);
     await tester.pumpWidget(
@@ -169,7 +169,7 @@ void main() {
   });
 
   testWidgets(
-      'BP-BLUEPRINT-0677-001 FR-004: with no compatible representation the text alternative shows and the player never appears blank',
+      'BP-BLUEPRINT-0677-001 FR-004 NOT_PROVEN (widget not yet shown by any screen): with no compatible representation the text alternative shows and the player never appears blank',
       (tester) async {
     Widget view(String? chosen, String? alt) => MaterialApp(
           home: Scaffold(
@@ -192,7 +192,7 @@ void main() {
   });
 
   testWidgets(
-      'BP-BLUEPRINT-0678-001 FR-005: the data-cost warning precedes a transfer, nothing starts unconfirmed and no resume is promised',
+      'BP-BLUEPRINT-0678-001 FR-005 NOT_PROVEN (widget not yet shown by any screen): the data-cost warning precedes a transfer, nothing starts unconfirmed and no resume is promised',
       (tester) async {
     var started = 0;
     var cancelled = 0;
@@ -236,7 +236,7 @@ void main() {
   });
 
   testWidgets(
-      'BP-BLUEPRINT-0679-001 FR-006: refusal notices and the transfer warning keep 48 dp targets, labels and contrast at 200 percent text',
+      'BP-BLUEPRINT-0679-001 FR-006 NOT_PROVEN (widget not yet shown by any screen): refusal notices and the transfer warning keep 48 dp targets, labels and contrast at 200 percent text',
       (tester) async {
     final handle = tester.ensureSemantics();
     usePhoneSurface(tester);
@@ -305,7 +305,7 @@ void main() {
   });
 
   testWidgets(
-      'BP-BLUEPRINT-0681-001 FR-008: essential content reads without video and a refused print shows the on-screen text recovery',
+      'BP-BLUEPRINT-0681-001 FR-008 NOT_PROVEN (widget not yet shown by any screen): essential content reads without video and a refused print shows the on-screen text recovery',
       (tester) async {
     await tester.pumpWidget(_gate('lms.material.print'));
     expect(find.byKey(const Key('op-body')), findsNothing);
@@ -402,7 +402,7 @@ void main() {
   });
 
   testWidgets(
-      'BP-BLUEPRINT-0672-001 BP-BLUEPRINT-0678-001 FR-012: a rate-limited preload or reservation states the server wait with a one-second floor',
+      'BP-BLUEPRINT-0672-001 BP-BLUEPRINT-0678-001 FR-012 NOT_PROVEN (widget not yet shown by any screen): a rate-limited preload or reservation states the server wait with a one-second floor',
       (tester) async {
     final out = lmsOfflineOutcomeFrom(
       code: 'LMS_OFFLINE.RATE.LIMITED',

@@ -44,13 +44,13 @@ function composeBackendEnv() {
   assert.ok(start >= 0, 'docker-compose.yml has no backend service');
   const env = lines.indexOf('    environment:', start);
   assert.ok(env > start, 'the backend service has no environment mapping');
-  const keys = new Set();
+  const keys = new Map();
   for (let i = env + 1; i < lines.length; i += 1) {
     const line = lines[i];
     if (line.trim() === '' || line.trimStart().startsWith('#')) continue;
     if (!line.startsWith('      ')) break;
-    const m = /^ {6}([A-Z][A-Z0-9_]*):/.exec(line);
-    if (m) keys.add(m[1]);
+    const m = /^ {6}([A-Z][A-Z0-9_]*):(.*)$/.exec(line);
+    if (m) keys.set(m[1], m[2].trim());
   }
   return keys;
 }
@@ -60,7 +60,7 @@ const passed = composeBackendEnv();
 const documented = new Set(
   readFileSync(join(SELFHOST, '.env.example'), 'utf8')
     .split('\n')
-    .map((l) => /^([A-Z][A-Z0-9_]*)=/.exec(l)?.[1])
+    .map((l) => /^(?:# )?([A-Z][A-Z0-9_]*)=/.exec(l)?.[1])
     .filter(Boolean),
 );
 
@@ -72,6 +72,14 @@ test('the scan finds the backend settings (a vacuous scan cannot pass)', () => {
 test('every declared backend setting reaches the self-hosted backend container', () => {
   const missing = [...declared].filter((n) => !passed.has(n) && !(n in NOT_DEPLOYMENT_SETTINGS));
   assert.deepEqual(missing, [], `not passed by docker-compose.yml: ${missing.join(', ')}`);
+});
+
+test('a declared setting is passed value-less, so an absent setting stays unset, never empty', () => {
+  // `NAME: ${NAME:-}` hands the container '' when .env lacks NAME, and the boot schema refuses
+  // an empty PURPOSE_KEY_LEGACY_DIGEST_UNTIL (staging restart loop, 2026-11-19). The value-less
+  // form `NAME:` takes the .env value when set and otherwise leaves the variable unset.
+  const valued = [...declared].filter((n) => passed.has(n) && passed.get(n) !== '');
+  assert.deepEqual(valued, [], `pass these value-less (NAME:): ${valued.join(', ')}`);
 });
 
 test('every passed-through declared setting is documented in .env.example', () => {

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import test, { after } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -51,13 +52,29 @@ const DENY_DIRECT = (name) => [{
   policyname: name, permissive: 'PERMISSIVE', roles: '{anon,authenticated}', cmd: 'ALL', qual: 'false', with_check: 'false',
 }];
 
-test('before the fix the chain leaves exactly the two re-opened browser grants', async () => {
-  const grants = await browserGrants(await replay(BEFORE_FIX));
+test('the close-out migration removes the browser grants a legacy chain left open', async () => {
+  const db = await replay(BEFORE_FIX);
+  // 78e9e6462 stopped the base migrations granting these two privileges, so a
+  // plain replay before the close-out no longer shows them. The historical
+  // pre-fix state is recreated here so each assertion still depends on the
+  // forward migration instead of on a grant the chain no longer makes.
+  await db.exec(`
+    GRANT SELECT ON TABLE public.transition_records TO authenticated;
+    GRANT SELECT (email) ON TABLE public.users TO authenticated;
+  `);
+  const grants = await browserGrants(db);
   assert.ok(grants.includes('transition_records:authenticated:SELECT'));
   assert.ok(grants.includes('users.email:authenticated:SELECT'));
+  await db.exec(
+    await readFile(
+      join(migrations, '20261118190000_close_browser_grants_transition_records_users.sql'),
+      'utf8',
+    ),
+  );
+  const closed = await browserGrants(db);
   assert.deepEqual(
-    [...new Set(grants.map((g) => g.split(/[.:]/)[0]))].sort(),
-    ['transition_records', 'users'],
+    closed.filter((g) => g.startsWith('transition_records') || g.startsWith('users')),
+    [],
   );
 });
 

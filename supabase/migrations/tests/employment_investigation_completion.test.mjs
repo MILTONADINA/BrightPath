@@ -56,10 +56,21 @@ async function migrated() {
     '20261110124050_employment_investigations.sql',
     '20261110124054_employment_redundancy_proposals.sql',
     '20261110124500_16_employment_decisions.sql',
-    completion[0],
   ]) {
     await db.exec(await readFile(join(migrationsDir, name), 'utf8'));
   }
+  // The earlier chain (decisions) legitimately needs employment_findings, so the
+  // completion migration's own contribution to that table is measured across the
+  // one step that is under test.
+  const findingTablesBefore = await db.query(
+    `SELECT count(*)::int AS n FROM pg_class WHERE relname = 'employment_findings'`,
+  );
+  await db.exec(await readFile(join(migrationsDir, completion[0]), 'utf8'));
+  const findingTablesAfter = await db.query(
+    `SELECT count(*)::int AS n FROM pg_class WHERE relname = 'employment_findings'`,
+  );
+  db.completionFindingsTablesAdded =
+    findingTablesAfter.rows[0].n - findingTablesBefore.rows[0].n;
   await db.query(
     `INSERT INTO public.employment_complaints
        (id, tenant_id, organization_id, complainant_staff_id, intent_id, category, allegation_ref)
@@ -163,10 +174,7 @@ test('US-16.2 completion is append-only, holds no finding, and the table enables
   for (const forbidden of ['finding', 'finding_id', 'outcome', 'score', 'sanction']) {
     assert.ok(!names.includes(forbidden), `completion must not carry ${forbidden}`);
   }
-  const findingsTable = await db.query(
-    `SELECT 1 FROM pg_class WHERE relname = 'employment_findings'`,
-  );
-  assert.equal(findingsTable.rows.length, 0, 'completion migration creates no finding table or row');
+  assert.equal(db.completionFindingsTablesAdded, 0, 'completion migration creates no finding table or row');
   const rls = await db.query(
     `SELECT relrowsecurity FROM pg_class WHERE relname = 'employment_investigation_completions'`,
   );

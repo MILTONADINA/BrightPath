@@ -142,7 +142,9 @@ test('accounting-policy versions are append-only', async () => {
     /ASSET\.POLICY\.APPEND_ONLY/,
   );
   await assert.rejects(
-    db.query(`TRUNCATE public.accounting_policy_versions`),
+    db.query(
+      `TRUNCATE public.asset_class_policy_versions, public.accounting_policy_versions`,
+    ),
     /ASSET\.POLICY\.APPEND_ONLY/,
   );
 });

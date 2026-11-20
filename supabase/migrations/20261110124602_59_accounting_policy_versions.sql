@@ -98,6 +98,12 @@ BEGIN
     RAISE EXCEPTION 'ASSET.POLICY.SCOPE: the school is not in this tenant'
       USING ERRCODE = 'check_violation';
   END IF;
+  -- An unordered window is the window_check violation, not an overlap. Building
+  -- a daterange from it here would raise a raw "range lower bound" error before
+  -- the CHECK constraint can name the defect.
+  IF NEW.effective_to IS NOT NULL AND NEW.effective_from >= NEW.effective_to THEN
+    RETURN NEW;
+  END IF;
   PERFORM pg_advisory_xact_lock(
     hashtext('accounting_policy:' || NEW.organization_id::text || ':' || NEW.policy_ref)
   );

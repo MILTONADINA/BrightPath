@@ -437,9 +437,16 @@ test('FR-016 withdrawal keeps the draft, records an immutable fact, releases cla
     db.query(`SELECT public.timetable_version_withdraw($1, $2, $3, $4, $5, $6, $7, $8, $9) AS id`, [
       ids.tenant, ids.orgA, published, ids.actor2, intent, effective, 'Term cancelled', 'Wrong venue list', base,
     ]);
+  // Effective exactly now() is due immediately. A client-side timestamp is always a
+  // few milliseconds behind the database clock, which reads as a too-short notice even
+  // under a zero-notice policy (the fixture race, not a policy decision).
+  const withdrawNow = (intent, base = 1) =>
+    db.query(`SELECT public.timetable_version_withdraw($1, $2, $3, $4, $5, now(), $6, $7, $8) AS id`, [
+      ids.tenant, ids.orgA, published, ids.actor2, intent, 'Term cancelled', 'Wrong venue list', base,
+    ]);
   await expectReject(withdraw(uuid(16, 2), new Date(Date.now() + 3600_000).toISOString(), 0), /timetable\.stale_base/);
-  const fact = (await withdraw(uuid(16, 3), new Date().toISOString())).rows[0].id;
-  assert.equal((await withdraw(uuid(16, 3), new Date().toISOString())).rows[0].id, fact, 'same intent replays');
+  const fact = (await withdrawNow(uuid(16, 3))).rows[0].id;
+  assert.equal((await withdrawNow(uuid(16, 3))).rows[0].id, fact, 'same intent replays');
   const draftRow = await db.query(`SELECT state FROM public.timetable_versions WHERE id = $1`, [draft]);
   assert.deepEqual(draftRow.rows, [{ state: 'validated' }]);
   const v = await db.query(`SELECT state FROM public.timetable_versions WHERE id = $1`, [published]);

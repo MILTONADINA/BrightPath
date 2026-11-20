@@ -127,8 +127,6 @@ bootstrap_platform_operator() {
   log "platform operator grant bootstrapped for $operator_id through the product CLI"
 }
 
-bootstrap_platform_operator || exit 1
-
 {
   printf '%s\n' "# Synthetic test accounts for the local self-hosted stack. Written by seed.sh; never commit or share."
   printf '%s\n' "# Rerunning seed.sh replaces these passwords. Sign in through the backend with them."
@@ -139,5 +137,9 @@ bootstrap_platform_operator || exit 1
   printf 'SYNTH_APPROVER_EMAIL=%s\nSYNTH_APPROVER_PASSWORD=%s\n' "synthetic.approver@example.org" "$pw_approver"
 } > "$tmp"
 mv -f "$tmp" "$CREDS"
+
+# The SQL seed has committed and rotated the passwords, so the credentials are saved first: a failed or refused
+# operator bootstrap below must never lose them. A rerun regenerates both.
+bootstrap_platform_operator || { log "credentials were saved to $CREDS; the operator grant is missing until the bootstrap succeeds"; exit 1; }
 
 log "seeded synthetic school; staff baseline ready (credentials written to $CREDS, mode 600; values not printed)"

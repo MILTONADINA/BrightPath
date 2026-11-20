@@ -336,12 +336,14 @@ test('a release-restricted (production-mode) backend skips the grant with a warn
   assert.match(run.output, /operator grant not bootstrapped: the backend runs NODE_ENV='production'/);
 });
 
-test('a refused bootstrap fails the run before any credentials file is written', () => {
+test('a refused bootstrap fails the run but keeps the rotated credentials', () => {
   const run = runSeed({ dir: workDir(), env: { STUB_BOOTSTRAP_FAIL: '1' } });
   assert.notEqual(run.status, 0);
   assert.match(run.output, /refused: a live platform operator already exists/);
   assert.match(run.output, /the operator bootstrap was refused or failed/);
-  assert.equal(existsSync(run.creds), false, 'credentials written although the grant was not bootstrapped');
+  assert.equal(existsSync(run.creds), true, 'rotated passwords were lost when the bootstrap failed');
+  assert.equal(statSync(run.creds).mode & 0o777, 0o600);
+  assert.match(run.output, /credentials were saved to/);
 });
 
 // ---- staging env generators ----------------------------------------------

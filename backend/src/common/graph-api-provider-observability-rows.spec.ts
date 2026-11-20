@@ -143,6 +143,26 @@ describe('BP-BLUEPRINT-0411-PROVIDER-CALLBACK-001 FR-001 FR-005 callback rows', 
     expect(accepted.status).toBe(200);
   });
 
+  it('BP-BLUEPRINT-0411-PROVIDER-CALLBACK-001 FR-002 a reused delivery nonce is denied with the one non-revealing code before any durable acceptance', async () => {
+    const { db, key, service } = callbackHarness(PAYMENT_OP);
+    const req = signPayment(key.secret, PAY_BODY, { ts: TS });
+    const first = await service.receive(
+      PAYMENT_OP,
+      req.rawBody,
+      req.headers,
+      NOW,
+    );
+    expect(first.status).toBe(200);
+    expect(db.receipts).toHaveLength(1);
+    const again = await callbackOutcome(
+      service.receive(PAYMENT_OP, req.rawBody, req.headers, NOW),
+    );
+    expect(again).toBe(REJECT);
+    expect(db.receipts).toHaveLength(1);
+    expect(db.receipts[0].duplicate_count).toBe(0);
+    expect(db.receipts[0].delivery_nonces).toHaveLength(1);
+  });
+
   it('BP-BLUEPRINT-0411-PROVIDER-CALLBACK-001 FR-003 an unauthenticated callback still needs provider authentication and public metadata grants nothing', async () => {
     const meta = Reflect.getMetadata(
       IS_PUBLIC_KEY,

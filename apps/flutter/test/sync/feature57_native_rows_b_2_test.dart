@@ -41,7 +41,7 @@ Future<IntentState> stateOf(Harness h, String id) async =>
 
 void main() {
   test(
-    '$_reqStorage FR-010: offline storage is one structured, partitioned '
+    '$_reqStorage FR-010 NOT_PROVEN (shell-cache isolation only checked on a cursor store): offline storage is one structured, partitioned '
     'Drift database whose committed intent survives a restart',
     () async {
       final h = Harness(active: partitionB);
@@ -62,8 +62,7 @@ void main() {
       );
       // Every intent row carries the full (principal, tenant, school)
       // partition and no table/method/path envelope column.
-      final intentColumns =
-          h.db.offlineIntents.columnsByName.keys.toSet();
+      final intentColumns = h.db.offlineIntents.columnsByName.keys.toSet();
       expect(
         intentColumns,
         containsAll([
@@ -147,7 +146,7 @@ void main() {
   );
 
   test(
-    '$_reqSend FR-011: dispatch is keyed by the stable intent_id under its '
+    '$_reqSend FR-011 NOT_PROVEN (crash before send, authorization change and effect-graph paths unproven; two dependency-hold mutations survive): dispatch is keyed by the stable intent_id under its '
     'bound idempotency key in dependency order and never creates a second '
     'intent',
     () async {
@@ -236,7 +235,7 @@ void main() {
   );
 
   test(
-    '$_reqSend FR-012: a batch returns one typed result per item, a credential '
+    '$_reqSend FR-012 NOT_PROVEN (connection loss after a possible send and process death inside the batch unproven): a batch returns one typed result per item, a credential '
     'never enters a durable payload and an unknown outcome stays '
     'indeterminate until authenticated status resolves it',
     () async {

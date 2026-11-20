@@ -74,7 +74,7 @@ class _RecordingApiClient extends ApiClient {
 
 void main() {
   test(
-    '$_req FR-008: only a generated, allowlisted operation record is queued '
+    '$_req FR-008 NOT_PROVEN (refusal before any saved UI and retirement of the generic SyncOperation envelope unproven): only a generated, allowlisted operation record is queued '
     'and it keeps its identity across restart',
     () async {
       final h = Harness();
@@ -181,7 +181,10 @@ void main() {
 
       await after.dispatcher.drain();
       final wire = after.transport.sentBatches.single;
-      expect(wire.map((w) => w['intent_id']), [first.intentId, second.intentId]);
+      expect(
+        wire.map((w) => w['intent_id']),
+        [first.intentId, second.intentId],
+      );
       for (final item in wire) {
         expect(item['operation_id'], 'attendance_records.upsert');
         expect(item.containsKey('table'), isFalse);
@@ -195,7 +198,7 @@ void main() {
   );
 
   test(
-    '$_req FR-009: a local save claims no server commitment and a custody '
+    '$_req FR-009 NOT_PROVEN (purge recovery, one accepted append under server dedup and visible rejection unproven): a local save claims no server commitment and a custody '
     'change after restart shows an explicit lock recovery',
     () async {
       // (1) A local save is "saved on this device", never a server commit.

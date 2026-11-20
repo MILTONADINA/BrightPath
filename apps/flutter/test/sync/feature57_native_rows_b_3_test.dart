@@ -35,7 +35,7 @@ Future<IntentState> stateOf(Harness h, String id) async =>
 
 void main() {
   test(
-    '$_req FR-013: an intent captured before an authority change receives a '
+    '$_req FR-013 NOT_PROVEN (before-any-effect is server-side; unavailable status not tied to an online-but-unreachable scenario): an intent captured before an authority change receives a '
     'typed changed-authority outcome before any effect, and an unreachable '
     'backend leaves it pending with an unavailable status',
     () async {
@@ -110,7 +110,7 @@ void main() {
   );
 
   test(
-    '$_req FR-014: one authored log leaves exactly one visible allowed '
+    '$_req FR-014 NOT_PROVEN (queue/key/schema limits, kill after acknowledgement, duplicate-sync conflict and measured RPO unproven): one authored log leaves exactly one visible allowed '
     'intent, a duplicate sync returns the same version or an explicit '
     'conflict, and a lost device is answered by the unsynced-data RPO',
     () async {

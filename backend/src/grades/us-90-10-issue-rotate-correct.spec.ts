@@ -221,3 +221,86 @@ describe('US-90.10 (BP-BLUEPRINT-0588-AC-001) rotation, correction, retrieval an
     ).toBe(true);
   });
 });
+
+describe('BP-BLUEPRINT-0588-001 FR-020 / US-90.10 fee, rotation and historical verification', () => {
+  it('BP-BLUEPRINT-0588-001 FR-020 a fee is an exact-money obligation that holds only an unprotected retrieval, and the old bytes stay verifiable after rotation', async () => {
+    const env = await setup();
+    const original = await env.issueController.issue(
+      REQUEST,
+      issueDto(),
+      env.as(HOLDER),
+    );
+    env.db.client.transcript_fee_obligations.rows.push({
+      id: randomUUID(),
+      tenant_id: TENANT,
+      request_id: REQUEST,
+      amount: '1250.50',
+      currency: 'KES',
+      schedule_version: 1,
+    });
+    // Exact decimal total, never a Boolean paid flag.
+    await expect(
+      env.fees.totalCurrentObligations(STUDENT, TENANT),
+    ).resolves.toEqual({
+      currency: 'KES',
+      amount: '1250.50',
+      request_count: 1,
+    });
+    // The fee never silently denies a protected right but does hold an unprotected one.
+    await expect(
+      env.fees.decideRetrievalAccess(REQUEST, TENANT, true),
+    ).resolves.toMatchObject({ access: 'granted', fee_status: 'outstanding' });
+    const held = await env.fees.decideRetrievalAccess(REQUEST, TENANT, false);
+    expect(held.access).not.toBe('granted');
+    expect(held.fee_status).toBe('outstanding');
+
+    // Key rotation: the old bytes keep verifying under the historical key version.
+    await env.keys.register(TENANT, PREPARER, {
+      intent_id: randomUUID(),
+      issuer_id: ISSUER,
+      public_key_pem: pem(second.publicKey),
+      custody_ref: 'transcript.issuer.v2',
+    });
+    const record = await env.records.record(original.id, env.as(HOLDER));
+    expect(record.verification).toMatchObject({
+      key_version: 1,
+      key_state: 'superseded',
+      signature_valid: true,
+      digest_matches: true,
+    });
+  });
+
+  it('BP-BLUEPRINT-0588-001 US-90.10 bytes altered after issuance fail verification under the historical key while the original bytes still pass', async () => {
+    const env = await setup();
+    const original = await env.issueController.issue(
+      REQUEST,
+      issueDto(),
+      env.as(HOLDER),
+    );
+    await env.keys.register(TENANT, PREPARER, {
+      intent_id: randomUUID(),
+      issuer_id: ISSUER,
+      public_key_pem: pem(second.publicKey),
+      custody_ref: 'transcript.issuer.v2',
+    });
+    const good = Buffer.from(original.artifact_bytes);
+    const input = (bytes: Buffer) => ({
+      issuer_id: ISSUER,
+      key_version: 1,
+      algorithm: 'ed25519',
+      document_base64: bytes.toString('base64'),
+      signature_base64: original.signature,
+    });
+    await expect(
+      env.verifier.verify(TENANT, input(good)),
+    ).resolves.toMatchObject({
+      verified: true,
+      key_version: 1,
+      key_state: 'superseded',
+    });
+    const altered = Buffer.concat([good, Buffer.from(' ')]);
+    await expect(
+      env.verifier.verify(TENANT, input(altered)),
+    ).rejects.toBeDefined();
+  });
+});

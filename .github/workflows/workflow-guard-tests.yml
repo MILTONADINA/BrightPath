@@ -199,5 +199,16 @@ jobs:
           run_proof scripts/verify-session-custody-claims.test.mjs 9
           exit "$status"
 
+      - name: Install semgrep for the ratchet regression tests
+        # INV-SEC-077 follow-up: once backend deps installed, this job reached the
+        # semgrep regression for the first time and failed with "semgrep not installed
+        # under CI". Same version as the security.yml sast-semgrep image; a venv because
+        # the self-hosted runner image ships no pipx.
+        run: |
+          python3 -m venv "$RUNNER_TEMP/semgrep-venv"
+          "$RUNNER_TEMP/semgrep-venv/bin/pip" install --quiet semgrep==1.172.0
+          echo "$RUNNER_TEMP/semgrep-venv/bin" >> "$GITHUB_PATH"
       - name: Semgrep ratchet regression tests
-        run: sh scripts/tests/semgrep-gates-regression.sh
+        run: |
+          semgrep --version
+          sh scripts/tests/semgrep-gates-regression.sh

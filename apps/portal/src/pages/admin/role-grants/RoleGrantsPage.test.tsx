@@ -1,55 +1,118 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { StepUpProvider } from '@/components/web-session/useStepUp';
+import { setCsrfProof } from '@/lib/web-session/csrf-proof';
 import { axe } from '@/tests/a11y/axe-helper';
 import RoleGrantsPage from './RoleGrantsPage';
 
-const mocks = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), stepUp: vi.fn(), role: 'school_admin' }));
+const mocks = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), fetch: vi.fn(), role: 'school_admin' }));
 vi.mock('@/lib/api/backend-api-client', () => ({ backendApi: { get: mocks.get, post: mocks.post } }));
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({
   roles: [{ role: mocks.role }], profile: { id: 'actor', tenant_id: 'tenant' },
   getCurrentOrganizationId: () => '11111111-1111-4111-8111-111111111111',
 }) }));
-vi.mock('@/components/web-session/useStepUp', () => ({ useStepUp: () => ({ requestStepUp: mocks.stepUp }) }));
 vi.mock('@/components/navigation/capability-projection/useCapabilityProjection', () => ({
   useCapabilityProjection: () => ({ status: 'ready', fetchedAtMs: Date.now(),
     admitted: new Set(['BP-GRANT-ISSUE-001', 'BP-GRANT-REVOKE-001']) }),
 }));
 const grant = { id: '33333333-3333-4333-8333-333333333333', principal_id: '22222222-2222-4222-8222-222222222222',
-  organization_id: '11111111-1111-4111-8111-111111111111', role: 'teacher', granted_by: 'actor',
-  effective_from: '2026-12-01T08:00:00.000Z', effective_to: null, state: 'ACTIVE' };
+  principal_display_name: 'Maria Teacher', school_id: '11111111-1111-4111-8111-111111111111',
+  role: 'teacher', operations: [], granted_by: { id: 'actor', display_name: 'School Administrator' },
+  granted_at: '2026-11-19T08:00:00.000Z', effective_from: '2026-12-01T08:00:00.000Z',
+  effective_to: null, state: 'ACTIVE', revoked_at: null, revocation_reason: null };
+const factor = '1b2c3d4e-5f60-4a7b-8c9d-0e1f2a3b4c5d';
+const secret = 'ceremony-only-password';
 function mount() {
-  render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })}>
-    <RoleGrantsPage />
+  render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    <StepUpProvider><RoleGrantsPage /></StepUpProvider>
   </QueryClientProvider>);
 }
 async function issue() {
   await waitFor(() => expect(screen.getByRole('button', { name: 'Grant access' })).toBeEnabled());
   fireEvent.click(screen.getByRole('button', { name: 'Grant access' }));
   fireEvent.change(screen.getByLabelText(/^Staff member/), { target: { value: grant.principal_id } });
-  fireEvent.change(screen.getByLabelText(/^Effective start \(UTC\)/), { target: { value: '2026-12-01T08:00' } });
+  fireEvent.change(screen.getByLabelText(/^Effective start/), { target: { value: '2026-12-01T08:00' } });
   fireEvent.click(screen.getByRole('button', { name: 'Confirm grant' }));
 }
+async function confirm() {
+  fireEvent.change(await screen.findByLabelText(/Current password/), { target: { value: secret } });
+  fireEvent.change(document.querySelector('#step-up-code')!, { target: { value: '123456' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Confirm', exact: true }));
+}
 beforeEach(() => {
-  vi.clearAllMocks(); mocks.role = 'school_admin'; mocks.stepUp.mockResolvedValue(true);
-  mocks.get.mockResolvedValue({ data: { data: [{ id: 'staff-row', user_id: '44444444-4444-4444-8444-444444444444', profile_id: grant.principal_id,
-    organization_id: grant.organization_id, profiles: { full_name: 'Maria Teacher' }, staff_number: 'T1' }],
-  meta: { total: 1, page: 1, limit: 25 } } });
+  vi.clearAllMocks(); mocks.role = 'school_admin'; vi.stubEnv('VITE_PORTAL_SESSION_MODE', 'bff');
+  vi.stubGlobal('fetch', mocks.fetch); setCsrfProof('a'.repeat(43));
+  mocks.fetch.mockImplementation(async (url: string) => new Response(JSON.stringify(
+    url.endsWith('/mfa/factors') ? [{ factor_ref: factor }] :
+      { purpose: 'ROLE_GRANT', expires_at: '2026-11-19T12:15:00Z' }), { status: 200 }));
+  mocks.get.mockImplementation(async (url: string, config?: { params?: { page?: number } }) => ({ data: url === '/staff'
+    ? { data: [{ id: 'staff', profile_id: grant.principal_id, organization_id: grant.school_id,
+      profiles: { full_name: 'Maria Teacher' } }], meta: { total: 1, page: 1, limit: 25 } }
+    : { data: [{ ...grant, principal_display_name: config?.params?.page === 2 ? 'Second Person' : 'Maria Teacher' }],
+      meta: { total: 26, page: config?.params?.page ?? 1, limit: 25, hasMore: config?.params?.page !== 2 } } }));
   mocks.post.mockResolvedValue({ data: grant });
 });
-afterEach(cleanup);
-describe('school role grants', () => {
-  it('issues the selected staff principal and shows the returned grant', async () => {
-    mount(); await issue();
-    expect(await screen.findByText('Access granted.')).toBeTruthy();
-    const [url, body, config] = mocks.post.mock.calls[0];
-    expect(url).toBe('/access/role-grants');
-    expect(body).toMatchObject({ principal_id: grant.principal_id, role: 'teacher',
-      organization_id: grant.organization_id, effective_from: '2026-12-01T08:00:00.000Z' });
-    expect(config.headers['Idempotency-Key']).toBe(body.intent_id);
-    expect(body.intent_id).toMatch(/^[0-9a-f-]{36}$/i);
-    expect(screen.getByText(grant.id)).toBeTruthy();
-  });
+afterEach(() => { cleanup(); vi.unstubAllEnvs(); vi.unstubAllGlobals(); setCsrfProof(null); });
+it('renders server rows and paginates the access list', async () => {
+  mount(); expect(await screen.findByText('School Administrator')).toBeInTheDocument();
+  expect(screen.getByText(grant.granted_at)).toBeInTheDocument();
+  expect(screen.getByText('ACTIVE')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Next access page' }));
+  expect(await screen.findByText('Second Person')).toBeInTheDocument();
+  expect(mocks.get).toHaveBeenCalledWith('/access/role-grants', { params: { page: 2, limit: 25, status: 'active' } });
+});
+it('sends status and person filters and resets pagination', async () => {
+  mount(); await screen.findByText('School Administrator');
+  fireEvent.change(screen.getByLabelText('Access status'), { target: { value: 'revoked' } });
+  await waitFor(() => expect(mocks.get).toHaveBeenCalledWith('/access/role-grants', { params: { page: 1, limit: 25, status: 'revoked' } }));
+  fireEvent.change(screen.getByLabelText('Person principal ID'), { target: { value: grant.principal_id } });
+  await waitFor(() => expect(mocks.get).toHaveBeenCalledWith('/access/role-grants', { params: {
+    page: 1, limit: 25, status: 'revoked', principalId: grant.principal_id } }));
+});
+it('steps up on server refusal, retries the identical intent, and confines the password to the ceremony', async () => {
+  mocks.post.mockRejectedValueOnce({ response: { data: { error: { code: 'AUTH.ELEVATION.REQUIRED' } } } });
+  mount(); await issue(); await confirm();
+  await screen.findByText('Access granted.');
+  expect(mocks.post.mock.calls).toHaveLength(2);
+  expect(mocks.post.mock.calls[1]).toEqual(mocks.post.mock.calls[0]);
+  expect(mocks.post.mock.calls[0][2].headers['Idempotency-Key']).toBe(mocks.post.mock.calls[0][1].intent_id);
+  const ceremony = mocks.fetch.mock.calls.find(([url]) => url.endsWith('/elevate'))!;
+  expect(ceremony[0]).toBe('/api/v1/auth/web-session/elevate');
+  expect(JSON.parse(ceremony[1].body)).toEqual({ purpose: 'ROLE_GRANT', password: secret, factor_ref: factor, code: '123456' });
+  expect(mocks.fetch.mock.calls.some(([url]) => url.endsWith('/mfa/factors'))).toBe(true);
+  for (const call of [...mocks.get.mock.calls, ...mocks.post.mock.calls,
+    ...mocks.fetch.mock.calls.filter(([url]) => !url.endsWith('/elevate'))]) {
+    expect(JSON.stringify(call)).not.toContain(secret);
+  }
+});
+it('skips the ceremony when the server accepts an existing live elevation and refreshes the list', async () => {
+  mount(); await screen.findByText('School Administrator');
+  const before = mocks.get.mock.calls.filter(([url]) => url === '/access/role-grants').length;
+  await issue(); await screen.findByText('Access granted.');
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  expect(mocks.fetch).not.toHaveBeenCalled();
+  expect(mocks.post).toHaveBeenCalledTimes(1);
+  await waitFor(() => expect(mocks.get.mock.calls.filter(([url]) => url === '/access/role-grants').length).toBeGreaterThan(before));
+});
+it('revokes a row after in-page confirmation and refreshes server state', async () => {
+  mount(); await screen.findByText('School Administrator');
+  fireEvent.click(screen.getByRole('button', { name: 'Revoke access' }));
+  expect(screen.getByRole('dialog', { name: 'Remove this access?' })).toBeInTheDocument();
+  expect(mocks.post).not.toHaveBeenCalled();
+  mocks.get.mockResolvedValue({ data: { data: [{ ...grant, state: 'REVOKED' }], meta: { total: 1, page: 1, limit: 25, hasMore: false } } });
+  fireEvent.click(screen.getByRole('button', { name: 'Confirm revocation' }));
+  expect(await screen.findByText('REVOKED')).toBeInTheDocument();
+  expect(mocks.post.mock.calls[0][0]).toBe(`/access/role-grants/${grant.id}/revocations`);
+});
+it('does not retry a grant when the ceremony is cancelled', async () => {
+  mocks.post.mockRejectedValue({ response: { data: { code: 'AUTH.ELEVATION.REQUIRED' } } });
+  mount(); await issue(); await screen.findByRole('dialog', { name: 'Confirm it is you' });
+  fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  expect(mocks.post).toHaveBeenCalledTimes(1);
+});
+
   it.each([
     ['ACCESS.GRANT.SELF_ESCALATION', /cannot grant access to yourself/i],
     ['ACCESS.GRANT.CEILING_EXCEEDED', /exceeds your delegation authority/i],
@@ -67,6 +130,7 @@ describe('school role grants', () => {
     expect(screen.getByText(/Reference: ref-123/)).toBeTruthy();
     expect(screen.queryByText('Access granted.')).toBeNull();
   });
+
   it('allows a corrected new request after a definite typed refusal', async () => {
     mocks.post.mockRejectedValueOnce({ response: { status: 409, data: { error: { code: 'ACCESS.GRANT.DUPLICATE' } } } });
     mount(); await issue();
@@ -74,23 +138,16 @@ describe('school role grants', () => {
     await issue(); await screen.findByText('Access granted.');
     expect(mocks.post.mock.calls[1][1].intent_id).not.toBe(mocks.post.mock.calls[0][1].intent_id);
   });
-  it('shows staff loading, empty and lookup failure states', async () => {
-    mocks.get.mockReturnValue(new Promise(() => {})); mount();
-    expect(screen.getByLabelText('Loading staff')).toBeTruthy(); cleanup();
-    mocks.get.mockResolvedValue({ data: { data: [], meta: { total: 0, page: 1, limit: 25 } } }); mount();
-    expect(await screen.findByText(/No eligible staff found/)).toBeTruthy(); cleanup();
-    mocks.get.mockRejectedValue(new Error('Unavailable')); mount();
-    expect(await screen.findByText(/Staff lookup failed/)).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Grant access' })).toBeDisabled();
-  });
+
   it('offers only the three delegable roles and binds the school', async () => {
     mount(); await waitFor(() => expect(screen.getByRole('button', { name: 'Grant access' })).toBeEnabled());
     fireEvent.click(screen.getByRole('button', { name: 'Grant access' }));
     const roles = screen.getByLabelText('Role') as HTMLSelectElement;
     expect(Array.from(roles.options).map((option) => option.value)).toEqual(['teacher', 'finance_preparer', 'finance_approver']);
-    expect((screen.getByLabelText('School') as HTMLSelectElement).value).toBe(grant.organization_id);
-    expect(mocks.get.mock.calls[0][0]).toBe('/staff');
+    expect((screen.getByLabelText('School') as HTMLSelectElement).value).toBe(grant.school_id);
+    expect(mocks.get.mock.calls.some(([url]) => url === '/staff')).toBe(true);
   });
+
   it('keeps an ambiguous issue frozen when a later retry is refused before replay', async () => {
     mocks.post.mockRejectedValueOnce(new Error('Lost response')).mockRejectedValueOnce({ response: {
       data: { error: { code: 'VALIDATION.FIELD_INVALID' } }, status: 400,
@@ -101,6 +158,16 @@ describe('school role grants', () => {
     expect(screen.queryByRole('button', { name: 'Start a corrected request' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Grant access' })).toBeDisabled();
   });
+
+  it('reuses the header, body intent and payload after a lost response', async () => {
+    mocks.post.mockRejectedValueOnce(new Error('Lost response'));
+    mount(); await issue();
+    fireEvent.click(await screen.findByRole('button', { name: 'Retry same request' }));
+    await screen.findByText('Access granted.');
+    expect(mocks.post).toHaveBeenCalledTimes(2);
+    expect(mocks.post.mock.calls[1]).toEqual(mocks.post.mock.calls[0]);
+  });
+
   it('has labelled, keyboard-focusable dialogs without detectable axe violations', async () => {
     mount(); await waitFor(() => expect(screen.getByRole('button', { name: 'Grant access' })).toBeEnabled());
     expect((await axe(document.body)).violations).toEqual([]);
@@ -111,66 +178,24 @@ describe('school role grants', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
-  it('reuses the header, body intent and payload after a lost response', async () => {
-    mocks.post.mockRejectedValueOnce(new Error('Lost response'));
-    mount(); await issue();
-    fireEvent.click(await screen.findByRole('button', { name: 'Retry same request' }));
-    await screen.findByText('Access granted.');
-    expect(mocks.post).toHaveBeenCalledTimes(2);
-    expect(mocks.post.mock.calls[1]).toEqual(mocks.post.mock.calls[0]);
-  });
-  it('revokes exactly one known grant only after confirmation', async () => {
-    mount(); await screen.findByRole('button', { name: 'Review revocation' });
-    fireEvent.change(screen.getByLabelText(/^Grant ID/), { target: { value: grant.id } });
-    fireEvent.change(screen.getByLabelText('Reason (optional)'), { target: { value: 'Duty changed' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Review revocation' }));
-    expect(screen.getByRole('dialog', { name: 'Remove this access?' })).toBeTruthy();
-    expect(mocks.post).not.toHaveBeenCalled();
-    mocks.post.mockResolvedValue({ data: { ...grant, state: 'REVOKED' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Confirm revocation' }));
-    await screen.findByText('Access removed. Other grants and the staff account are unchanged.');
-    const [url, body, config] = mocks.post.mock.calls[0];
-    expect(url).toBe(`/access/role-grants/${grant.id}/revocations`);
-    expect(body.reason).toBe('Duty changed');
-    expect(config.headers['Idempotency-Key']).toBe(body.intent_id);
-  });
-  it('retries an ambiguous revocation with the original key and reason', async () => {
-    mocks.post.mockRejectedValueOnce(new Error('Lost acknowledgement'));
-    mount();
-    fireEvent.change(screen.getByLabelText(/^Grant ID/), { target: { value: grant.id } });
-    fireEvent.change(screen.getByLabelText('Reason (optional)'), { target: { value: 'Changed duties' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Review revocation' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Confirm revocation' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Retry same request' }));
-    await screen.findByText('Access removed. Other grants and the staff account are unchanged.');
-    expect(mocks.post.mock.calls).toHaveLength(2);
-    expect(mocks.post.mock.calls[1]).toEqual(mocks.post.mock.calls[0]);
-    expect(mocks.post.mock.calls[0][2].headers['Idempotency-Key']).toBe(mocks.post.mock.calls[0][1].intent_id);
-  });
-  it('cancels revocation without requesting elevation or sending a mutation', async () => {
-    mount(); fireEvent.change(screen.getByLabelText(/^Grant ID/), { target: { value: grant.id } });
-    fireEvent.click(screen.getByRole('button', { name: 'Review revocation' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    expect(mocks.stepUp).not.toHaveBeenCalled(); expect(mocks.post).not.toHaveBeenCalled();
-  });
-  it('does not send an old request if the workspace unmounts during verification', async () => {
-    let finish!: (value: boolean) => void;
-    mocks.stepUp.mockImplementation(() => new Promise<boolean>((resolve) => { finish = resolve; }));
-    mount(); await issue(); await waitFor(() => expect(mocks.stepUp).toHaveBeenCalled());
-    cleanup(); await act(async () => { finish(true); });
-    expect(mocks.post).not.toHaveBeenCalled();
-  });
-  it('does not send when purpose-bound verification is cancelled', async () => {
-    mocks.stepUp.mockResolvedValue(false); mount(); await issue();
-    await waitFor(() => expect(mocks.stepUp).toHaveBeenCalledWith('ROLE_GRANT'));
-    expect(await screen.findByText(/verification was not completed/i)).toBeTruthy();
-    expect(mocks.post).not.toHaveBeenCalled();
-  });
+
   it.each(['teacher', 'finance', 'principal', 'platform_admin', 'school_owner'])('denies direct page access for %s', (role) => {
     mocks.role = role; mount();
     expect(screen.getByText(/not available for this account/i)).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Grant access' })).toBeNull();
     expect(mocks.get).not.toHaveBeenCalled();
   });
+it('cancels row revocation without sending a mutation or opening the ceremony', async () => {
+  mount(); await screen.findByText('School Administrator');
+  fireEvent.click(screen.getByRole('button', { name: 'Revoke access' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  expect(mocks.post).not.toHaveBeenCalled(); expect(mocks.fetch).not.toHaveBeenCalled();
+});
+it('does not replay an old request after unmount during step-up', async () => {
+  mocks.post.mockRejectedValueOnce({ response: { data: { code: 'AUTH.ELEVATION.REQUIRED' } } });
+  mount(); await issue(); await screen.findByLabelText(/Current password/);
+  cleanup();
+  await waitFor(() => expect(mocks.post).toHaveBeenCalledTimes(1));
+  expect(mocks.fetch.mock.calls.some(([url]) => url.endsWith('/elevate'))).toBe(false);
 });

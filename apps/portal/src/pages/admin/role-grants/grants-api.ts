@@ -37,6 +37,7 @@ export async function sendGrantRequest(request: GrantRequest): Promise<GrantView
 }
 
 const DENIALS: Record<string, string> = {
+  'AUTH.ELEVATION.REQUIRED': 'Verification was not completed. No access change was applied.',
   'ACCESS.GRANT.SELF_ESCALATION': 'You cannot grant access to yourself or change access while impersonating.',
   'ACCESS.GRANT.CEILING_EXCEEDED': 'This role exceeds your delegation authority. You can grant only what you can delegate.',
   'ACCESS.GRANT.DUPLICATE': 'This staff member already has this role at this school.',
@@ -63,4 +64,27 @@ export function isDefiniteGrantRefusal(error: unknown): boolean {
   const data = (error as { response?: { data?: { error?: { code?: string }; code?: string } } })?.response?.data;
   const code = data?.error?.code ?? data?.code;
   return !!code && Object.prototype.hasOwnProperty.call(DENIALS, code);
+}
+
+export interface GrantListItem {
+  id: string;
+  principal_id: string;
+  principal_display_name: string | null;
+  role: string;
+  school_id: string;
+  operations: string[];
+  effective_from: string;
+  effective_to: string | null;
+  granted_by: { id: string; display_name: string | null };
+  granted_at: string;
+  state: 'ACTIVE' | 'REVOKED' | 'INACTIVE';
+  revoked_at: string | null;
+  revocation_reason: string | null;
+}
+export interface GrantList {
+  data: GrantListItem[];
+  meta: { total: number; page: number; limit: number; hasMore: boolean };
+}
+export async function fetchGrants(params: { page: number; limit: number; principalId?: string; status: string }) {
+  return (await backendApi.get<GrantList>('/access/role-grants', { params })).data;
 }

@@ -139,3 +139,37 @@ describe('FR-022 ledger allocation (BP-PAYMENT-ALLOCATE-AC-001)', () => {
     expect(netAllocated(store.tx.ledger_allocations.rows).equals(new Prisma.Decimal('2000.00'))).toBe(true);
   });
 });
+
+describe('BP-PAYMENT-ALLOCATE-001 FR-022 allocate one settlement across eligible obligations', () => {
+  it('BP-PAYMENT-ALLOCATE-001 FR-022 two explicit lines append one fact each under the settlement school and tenant, and a replay and a foreign tenant add nothing', async () => {
+    const { store, service } = setup({ amount: '5000.00' });
+    const res = await allocate(service, 31, [[INVOICE_B, '700.00'], [INVOICE_A, '1300.00']]);
+    expect(res.replayed).toBe(false);
+    expect(res.settlement).toMatchObject({ allocated: '2000.00', unallocated: '3000.00' });
+    const rows = store.tx.ledger_allocations.rows;
+    expect(rows).toHaveLength(2);
+    expect(rows.map((r) => [r.obligation_id, String(r.amount)]).sort()).toEqual(
+      [[INVOICE_A, '1300'], [INVOICE_B, '700']].sort(),
+    );
+    for (const r of rows) {
+      expect(r).toMatchObject({
+        tenant_id: TENANT, organization_id: scope.organizationIds[0], settlement_id: SETTLEMENT,
+        currency: 'KES', kind: 'allocate',
+      });
+    }
+    // The obligations and the settlement are read under tenant + school.
+    const lookups = store.tx.invoices.findFirst.mock.calls as unknown as Array<[{ where: Record<string, unknown> }]>;
+    expect(lookups.length).toBeGreaterThanOrEqual(2);
+    for (const [{ where }] of lookups) expect(where.tenant_id).toBe(TENANT);
+    expect(store.tx.invoices.update).not.toHaveBeenCalled();
+    const replay = await allocate(service, 31, [[INVOICE_A, '1300.00'], [INVOICE_B, '700.00']]);
+    expect(replay.replayed).toBe(true);
+    expect(rows).toHaveLength(2);
+    await expect(
+      service.allocate(SETTLEMENT, '99999999-9999-4999-8999-999999999999', scope, PREPARER, {
+        intent_id: intent(32), currency: 'KES', lines: [{ obligation_id: INVOICE_A, amount: '1.00' }],
+      }),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(rows).toHaveLength(2);
+  });
+});

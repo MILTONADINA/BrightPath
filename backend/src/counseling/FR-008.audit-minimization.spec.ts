@@ -259,3 +259,67 @@ describe('FR-008 every counseling audit fact carries category, scope and purpose
     });
   });
 });
+
+describe('BP-AUDIT-WRITE-001 FR-008: read, write and denial audit facts carry category, scope and purpose but no free text', () => {
+  it('BP-AUDIT-WRITE-001 FR-008: a denial, a read and a write each emit a minimized fact even when handed note text and a risk label', async () => {
+    const log = jest.fn();
+    const db = {
+      counseling_cases: {
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({ id: CASE_ID, organization_id: SCHOOL }),
+      },
+      counseling_case_assignments: { findFirst: jest.fn() },
+    };
+    const capability = {
+      has: jest.fn().mockResolvedValue(false),
+    } as unknown as CounselingCapabilityService;
+    await expect(
+      requireCaseAccess(
+        db as never,
+        { capability, audit: { log } as unknown as AuditService },
+        {
+          tenantId: TENANT,
+          actorId: ACTOR,
+          caseId: CASE_ID,
+          capability: 'counseling.note.read',
+          operation: 'counseling.note.list',
+        },
+      ),
+    ).rejects.toBeDefined();
+    const denial = log.mock.calls[0][0].changes as Record<string, unknown>;
+
+    const read = counselingAuditFact({
+      category: 'note',
+      scope: 'note.list',
+      purpose: 'counseling.note.read',
+      extra: { body: NOTE_TEXT, risk_label: RISK_LABEL, learner_id: LEARNER },
+    });
+    const write = counselingAuditFact({
+      category: 'case',
+      scope: 'case.reassigned',
+      purpose: 'counseling.case.reassign',
+      extra: { state: RISK_LABEL, reason_code: NOTE_TEXT, version: 3 },
+    });
+
+    expect(denial).toMatchObject({
+      category: 'note',
+      scope: 'case_denied',
+      purpose: 'counseling.note.read',
+    });
+    expect(read).toEqual({
+      category: 'note',
+      scope: 'note.list',
+      purpose: 'counseling.note.read',
+    });
+    expect(write).toEqual({
+      category: 'case',
+      scope: 'case.reassigned',
+      purpose: 'counseling.case.reassign',
+      state: AUDIT_FACT_REDACTED,
+      reason_code: AUDIT_FACT_REDACTED,
+      version: 3,
+    });
+    for (const fact of [denial, read, write]) expectMinimized(fact);
+  });
+});

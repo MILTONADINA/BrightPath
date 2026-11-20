@@ -4,6 +4,7 @@ import {
   LEARNER_A,
   LEARNER_B,
   PUBLISHER,
+  TEACHER,
   actorFor,
   allowAssignment,
   driveLifecycle,
@@ -65,5 +66,57 @@ describe('FR-011 grade withdrawal', () => {
     await expect(withdraw(ids[LEARNER_A])).rejects.toMatchObject({
       code: 'GRADE.VERSION.STALE_BASE',
     });
+  });
+
+  it('BP-GRADE-WITHDRAW-001 FR-011: a withdrawal needs a reason and a notice and an unpublished grade cannot be withdrawn', async () => {
+    const ids = await driveLifecycle(db, 'PUBLISHED');
+    await expect(
+      service.withdraw(
+        actorFor(PUBLISHER, OPS.GRADE_WITHDRAW),
+        ids[LEARNER_A],
+        {
+          intent_id: uuid(),
+          reason: 'invalid paper',
+          notice: ' ',
+        },
+      ),
+    ).rejects.toMatchObject({ code: 'VALIDATION.FIELD_REQUIRED' });
+    expect(
+      db
+        .rows('grade_current_projections')
+        .find((p) => p.learner_id === LEARNER_A)?.state,
+    ).toBe('PUBLISHED');
+    const fresh = new FakeAcademicDb();
+    seedSchool(fresh);
+    const submitted = await driveLifecycle(fresh, 'APPROVED');
+    await expect(
+      new GradePublicationService(fresh.asPrisma()).withdraw(
+        actorFor(PUBLISHER, OPS.GRADE_WITHDRAW),
+        submitted[LEARNER_A],
+        { intent_id: uuid(), reason: 'r', notice: 'n' },
+      ),
+    ).rejects.toMatchObject({ code: 'GRADE.VERSION.INVALID_TRANSITION' });
+  });
+
+  it('BP-GRADE-WITHDRAW-001 FR-011: the withdrawal records reason and notice on the publication and removes the grade from the published read for every audience', async () => {
+    const ids = await driveLifecycle(db, 'PUBLISHED');
+    await withdraw(ids[LEARNER_A]);
+    const pub = db
+      .rows('grade_publications')
+      .find((p) => p.learner_id === LEARNER_A);
+    expect(pub).toMatchObject({
+      withdrawn_by: PUBLISHER,
+      withdrawn_reason: 'invalid paper',
+      withdrawal_notice: 'Grade withdrawn pending re-sit',
+    });
+    expect(pub?.withdrawn_at).toBeInstanceOf(Date);
+    const read = new GradePublishedReadService(db.asPrisma());
+    for (const who of [PUBLISHER, TEACHER]) {
+      const page = await read.listPublished(
+        actorFor(who, OPS.GRADE_PUBLISHED_READ),
+        { assessment_id: ASSESSMENT },
+      );
+      expect(page.items.map((i) => i.learner_id)).not.toContain(LEARNER_A);
+    }
   });
 });

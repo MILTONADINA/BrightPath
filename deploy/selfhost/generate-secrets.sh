@@ -74,6 +74,15 @@ generate_value() {
 
 GENERATED_KEYS="POSTGRES_PASSWORD JWT_SECRET ANON_KEY SERVICE_ROLE_KEY DASHBOARD_PASSWORD ENCRYPTION_KEY EVENT_FEED_CURSOR_SECRET AUTH_CEREMONY_HASH_KEY CRON_SECRET S3_PROTOCOL_ACCESS_KEY_ID S3_PROTOCOL_ACCESS_KEY_SECRET"
 
+# Backend settings that have no default in backend/src, so their value is an owner decision and this script must
+# not invent one: BP_API_REPLAY_RETENTION_MS (backend/src/common/api-replay/api-replay-window.config.ts: a positive
+# integer, strictly longer than the replay window, which defaults to its 24 h floor) and TRANSCRIPT_RETENTION_MS /
+# TRANSCRIPT_RETRIEVAL_TTL_MS (backend/src/grades/transcript-ttl-config.helper.ts: positive integers of
+# milliseconds). Unset, they refuse the dependent operation with a typed code (503
+# IDEMPOTENCY.WINDOW.NOT_CONFIGURED, 422 TRANSCRIPT.TTL.NOT_CONFIGURED) instead of guessing. They are named here
+# so a fresh .env is never silently incomplete; .env.example carries them commented out, to stay genuinely unset.
+OWNER_VALUES="BP_API_REPLAY_RETENTION_MS TRANSCRIPT_RETENTION_MS TRANSCRIPT_RETRIEVAL_TTL_MS"
+
 is_generated() {
   local k
   for k in $GENERATED_KEYS; do
@@ -117,3 +126,4 @@ chmod 600 "$DST"
 echo "wrote $DST (mode 600)"
 echo "generated:$filled"
 echo "still CHANGE_ME (owner-supplied, edit the file):$pending"
+echo "no default in backend/src, set it yourself (owner value, unset refuses the operation):$OWNER_VALUES"

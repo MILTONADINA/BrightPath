@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Generates the local BFF activation config for the staging backend: deploy/selfhost/staging/bff.env (mode 600,
-# git-ignored). It holds one key version (handle and encryption keys, 32 random bytes each, base64url) and the
-# idle and absolute lifetimes, as backend/src/auth/bff-config.helper.ts requires. Values go only to the file;
-# nothing is printed except the path. Refuses to overwrite unless BP_STAGING_FORCE=1 (a rotated key ends every
-# existing session).
+# git-ignored). It holds one key version (handle and encryption keys, 32 random bytes each, base64url), the
+# idle and absolute lifetimes, as backend/src/auth/bff-config.helper.ts requires, and the ceremony switch.
+# Values go only to the file; nothing is printed except the path. Refuses to overwrite unless
+# BP_STAGING_FORCE=1 (a rotated key ends every existing session).
 set -euo pipefail
 
 DIR="$(cd "$(dirname "$0")" && pwd)"
@@ -21,6 +21,10 @@ umask 077
 tmp="$OUT.tmp"
 {
   echo "BFF_WEB_SESSION_ENABLED=true"
+  # Ceremony routes (MFA enrol/verify/challenge, elevation) are registered only when this is also true
+  # (backend/src/auth/web-ceremonies/ceremony-config.helper.ts). Without it they 404, so a seeded admin or
+  # operator can never enrol MFA and never reaches a dashboard.
+  echo "BFF_CEREMONIES_ENABLED=true"
   echo "BFF_SESSION_ACTIVE_KEY_ID=s1"
   echo "BFF_SESSION_KEYS=s1"
   echo "BFF_HANDLE_KEY_S1=$(key)"

@@ -73,12 +73,12 @@ const _partition = OfflinePartition(
 
 /// The backend's explicit revocation decision, as the device sees it on a
 /// protected boundary after a successful refresh.
-const _signedOutMessage = 'This session has been signed out. Please sign in again.';
+const _signedOutMessage =
+    'This session has been signed out. Please sign in again.';
 
 /// A profile/session verification outage. A 401 carrying this message proves
 /// nothing about revocation and must not destroy local identity.
-const _verificationOutage =
-    'Unable to verify account. Please try again later.';
+const _verificationOutage = 'Unable to verify account. Please try again later.';
 
 /// A record the device authored while the session was still current.
 OutboxOperationRecord _authored([
@@ -155,15 +155,15 @@ class _RecordingAdapter implements HttpClientAdapter {
 }
 
 ResponseBody _errorBody(int status, String message) => ResponseBody.fromString(
-  jsonEncode({
-    'success': false,
-    'error': {'code': 'UNAUTHORIZED', 'message': message},
-  }),
-  status,
-  headers: {
-    Headers.contentTypeHeader: [Headers.jsonContentType],
-  },
-);
+      jsonEncode({
+        'success': false,
+        'error': {'code': 'UNAUTHORIZED', 'message': message},
+      }),
+      status,
+      headers: {
+        Headers.contentTypeHeader: [Headers.jsonContentType],
+      },
+    );
 
 class _Session {
   _Session(this.storage, this.sdk);
@@ -193,18 +193,19 @@ Future<_Session> _signedInSession() async {
 NativeSessionAuthority _background(
   FlutterSecureStorage storage,
   HttpClientAdapter adapter,
-) => NativeSessionAuthority(
-  storage,
-  persistSessionKey: custodyKey,
-  activation: NativeCustodyActivation.enabledForTesting,
-  authClient: () => null,
-  refresher: NativeSessionRefresh(
-    storage,
-    persistSessionKey: custodyKey,
-    authClient: () => null,
-    transport: Dio()..httpClientAdapter = adapter,
-  ),
-);
+) =>
+    NativeSessionAuthority(
+      storage,
+      persistSessionKey: custodyKey,
+      activation: NativeCustodyActivation.enabledForTesting,
+      authClient: () => null,
+      refresher: NativeSessionRefresh(
+        storage,
+        persistSessionKey: custodyKey,
+        authClient: () => null,
+        transport: Dio()..httpClientAdapter = adapter,
+      ),
+    );
 
 class _MemoryCursor implements EventCursorStore {
   String? _cursor;
@@ -258,7 +259,8 @@ class _FailingWrites extends FakeSecureStorage {
     WebOptions? webOptions,
     AppleOptions? mOptions,
     WindowsOptions? wOptions,
-  }) async => throw StateError('secure storage write failed');
+  }) async =>
+      throw StateError('secure storage write failed');
 }
 
 /// Another engine rotates the shared adapter entry while this request is out.
@@ -463,12 +465,13 @@ void main() {
   );
 
   test(
-    '$_req FR-015: a terminal revocation at the protected request boundary '
+    '$_req FR-015 NOT_PROVEN (row incomplete: durable backend transition across other sessions unproven): a terminal revocation at the protected request boundary '
     'destroys the native credential and the sync fence, keeps the durable '
     'intent, and a verification outage or a bare 401 does not',
     () async {
       final session = await _signedInSession();
-      final adapter = _RecordingAdapter((_) => _errorBody(401, _signedOutMessage));
+      final adapter =
+          _RecordingAdapter((_) => _errorBody(401, _signedOutMessage));
       final dio = Dio(BaseOptions(baseUrl: 'https://api.example.test/api/v1'))
         ..httpClientAdapter = adapter;
       dio.interceptors.add(
@@ -561,7 +564,7 @@ void main() {
   );
 
   test(
-    '$_req FR-015: revocation is observed at the durable event poll, and the '
+    '$_req FR-015 NOT_PROVEN (row incomplete: durable backend transition across other sessions unproven): revocation is observed at the durable event poll, and the '
     'feed cannot keep polling on local state once the credential is gone',
     () async {
       final session = await _signedInSession();
@@ -569,7 +572,8 @@ void main() {
         session.storage,
         foregroundAuthority(session.storage, session.sdk),
       );
-      final adapter = _RecordingAdapter((_) => _errorBody(401, _signedOutMessage));
+      final adapter =
+          _RecordingAdapter((_) => _errorBody(401, _signedOutMessage));
       final api = ApiClient(storage: session.storage)
         ..dio.httpClientAdapter = adapter;
       final cursor = _MemoryCursor();
@@ -613,16 +617,16 @@ void main() {
   );
 
   test(
-    '$_req FR-015: idle/absolute and clock-skew limits deny a positive local '
+    '$_req FR-015 NOT_PROVEN (row incomplete: durable backend transition across other sessions unproven): idle/absolute and clock-skew limits deny a positive local '
     'identity cache and a moved or frozen device clock',
     () {
       final t0 = DateTime.utc(2026, 11, 20, 9);
       Map<String, dynamic> lease(DateTime at) => newOfflineIdentityLease(
-        roles: const ['TEACHER'],
-        tenantId: 'tenant-1',
-        tenantTimezone: 'Africa/Nairobi',
-        now: at,
-      );
+            roles: const ['TEACHER'],
+            tenantId: 'tenant-1',
+            tenantTimezone: 'Africa/Nairobi',
+            now: at,
+          );
 
       // Inside the absolute window the cache authorizes and charges itself.
       final inside = evaluateOfflineIdentityLease(
@@ -693,7 +697,7 @@ void main() {
   );
 
   test(
-    '$_req FR-015: the server-issued pull lease applies its own budget, '
+    '$_req FR-015 NOT_PROVEN (row incomplete: durable backend transition across other sessions unproven): the server-issued pull lease applies its own budget, '
     'revocation and rollback, and malformed custody fails closed',
     () {
       final t0 = DateTime.utc(2026, 11, 20, 9);
@@ -793,7 +797,7 @@ void main() {
   );
 
   test(
-    '$_req FR-015: a provider outage, a partial storage failure and a lost '
+    '$_req FR-015 NOT_PROVEN (row incomplete: durable backend transition across other sessions unproven): a provider outage, a partial storage failure and a lost '
     'response each leave an explicit unavailable state, one current chain and '
     'no local sign-out',
     () async {
@@ -864,7 +868,7 @@ void main() {
   );
 
   test(
-    '$_req FR-015: concurrent rotation of the one adapter entry leaves exactly '
+    '$_req FR-015 NOT_PROVEN (row incomplete: durable backend transition across other sessions unproven): concurrent rotation of the one adapter entry leaves exactly '
     'one current chain, and the stale engine is refused',
     () async {
       final storage = FakeSecureStorage()
@@ -895,7 +899,7 @@ void main() {
   );
 
   test(
-    '$_req FR-015: a stale instance or old profile replays nothing, locks what '
+    '$_req FR-015 NOT_PROVEN (row incomplete: durable backend transition across other sessions unproven): a stale instance or old profile replays nothing, locks what '
     'it can no longer send and keeps the recovery identity',
     () async {
       final fx = await _openOutbox();
@@ -906,14 +910,14 @@ void main() {
 
       final sent = <String>[];
       TypedOutboxDrain drainFor(OfflinePartition partition) => TypedOutboxDrain(
-        store: store,
-        post: (key, body) async {
-          sent.add(key);
-          return const TypedPostResult(status: 200);
-        },
-        partition: () => partition,
-        facts: () => _restored,
-      );
+            store: store,
+            post: (key, body) async {
+              sent.add(key);
+              return const TypedPostResult(status: 200);
+            },
+            partition: () => partition,
+            facts: () => _restored,
+          );
 
       // A stale instance signed into another school sees and sends nothing of
       // this partition's queued work.
@@ -937,8 +941,7 @@ void main() {
         tenantId: _partition.tenantId,
         schoolId: _partition.schoolId,
       );
-      final oldProfile =
-          rows.singleWhere((r) => r.intentId == _otherIntent);
+      final oldProfile = rows.singleWhere((r) => r.intentId == _otherIntent);
       expect(oldProfile.state, OutboxState.locked);
       expect(oldProfile.recovery, OutboxRecoveryAction.export);
       expect(oldProfile.payload, const {'status': 'present'});

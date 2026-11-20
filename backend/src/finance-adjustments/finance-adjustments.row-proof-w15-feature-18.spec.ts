@@ -238,7 +238,7 @@ describe('BP-FINANCE-VERIFICATION-001 FR-027 the finance matrix cannot claim an 
 });
 
 describe('BP-FINANCE-DEBT-ACTION-001 / BP-FINANCE-PAYMENT-PLAN-001 US-18.6 governed debt actions and explicit plan agreement', () => {
-  it('BP-FINANCE-DEBT-ACTION-001 BP-FINANCE-PAYMENT-PLAN-001 US-18.6: no debt action can act, no payment state can deny access, silence never agrees, and a missed instalment opens review while renegotiation preserves the prior terms', async () => {
+  it('BP-FINANCE-DEBT-ACTION-001 BP-FINANCE-PAYMENT-PLAN-001 US-18.6 NOT_PROVEN (debt-action half rests on compiled constants; referral minimisation and revocation history unproven): no debt action can act, no payment state can deny access, silence never agrees, and a missed instalment opens review while renegotiation preserves the prior terms', async () => {
     // --- debt actions are separate governed operations (BLUEPRINT 9.8) ---
     expect([...FINANCE_DEFAULT_DISABLED_ACTIONS]).toEqual([
       'penalty',

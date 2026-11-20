@@ -70,7 +70,9 @@ function prismaWith(refund: Record<string, unknown>, opts: Opts = {}) {
     },
     ledger_allocations: {
       aggregate: jest.fn(({ where }: { where: { kind: string } }) =>
-        Promise.resolve(where.kind === 'allocate' ? sum(opts.allocated) : sum()),
+        Promise.resolve(
+          where.kind === 'allocate' ? sum(opts.allocated) : sum(),
+        ),
       ),
     },
     ledger_adjustments: {
@@ -165,14 +167,18 @@ describe('FR-027 refund approval separation of duties', () => {
 describe('FR-027 stale approval is refused under the row lock', () => {
   it('approves when the requested amount still fits the refundable headroom', async () => {
     const { prisma } = prismaWith(pending, { otherRefunds: '300.00' });
-    await expect(approve(prisma)).resolves.toMatchObject({ status: 'approved' });
+    await expect(approve(prisma)).resolves.toMatchObject({
+      status: 'approved',
+    });
   });
 
   it('refuses when a concurrent refund consumed the headroom since the request', async () => {
     const { prisma, tx } = prismaWith(pending, { otherRefunds: '300.01' });
     await expect(approve(prisma)).rejects.toMatchObject(STALE);
     // The refund under decision never reserves against itself.
-    expect(tx.refunds.aggregate.mock.calls[0][0].where.id).toEqual({ not: 'r1' });
+    expect(tx.refunds.aggregate.mock.calls[0][0].where.id).toEqual({
+      not: 'r1',
+    });
     expect(tx.audit_logs.create).not.toHaveBeenCalled();
   });
 
@@ -218,7 +224,9 @@ describe('FR-027 stale approval is refused under the row lock', () => {
       provider_account_ref: null,
     };
     const fits = prismaWith(pending, { linked, allocated: '300.00' });
-    await expect(approve(fits.prisma)).resolves.toMatchObject({ status: 'approved' });
+    await expect(approve(fits.prisma)).resolves.toMatchObject({
+      status: 'approved',
+    });
     const over = prismaWith(pending, { linked, allocated: '300.01' });
     await expect(approve(over.prisma)).rejects.toMatchObject(STALE);
     const notConclusive = prismaWith(pending, {
@@ -229,7 +237,9 @@ describe('FR-027 stale approval is refused under the row lock', () => {
 });
 
 describe('FR-027 provider refund admission and outcome', () => {
-  const entry = (kind: ProviderOperationAdmission['kind']): ProviderOperationAdmission => ({
+  const entry = (
+    kind: ProviderOperationAdmission['kind'],
+  ): ProviderOperationAdmission => ({
     catalogue_operation_id: 'op-1',
     kind,
     country: 'KE',
@@ -248,7 +258,11 @@ describe('FR-027 provider refund admission and outcome', () => {
     disabled: false,
   });
   const adapters = (initiate: jest.Mock) => ({
-    resolve: jest.fn(() => ({ adapter_id: 'sandbox', mode: 'sandbox', initiate })),
+    resolve: jest.fn(() => ({
+      adapter_id: 'sandbox',
+      mode: 'sandbox',
+      initiate,
+    })),
   });
 
   it('an inbound-collection admission alone denies a refund', () => {
@@ -277,7 +291,9 @@ describe('FR-027 provider refund admission and outcome', () => {
   });
 
   it('a provider acceptance or timeout stays indeterminate, never succeeded', async () => {
-    const accepted = jest.fn().mockResolvedValue({ kind: 'accepted', provider_reference: 'pr-1' });
+    const accepted = jest
+      .fn()
+      .mockResolvedValue({ kind: 'accepted', provider_reference: 'pr-1' });
     const service = new ProviderAdmissionService(
       adapters(accepted) as never,
       [entry('refund')],
@@ -297,5 +313,51 @@ describe('FR-027 provider refund admission and outcome', () => {
     );
     expect(lost).toEqual({ state: 'indeterminate', provider_reference: null });
     expect(['succeeded', 'paid']).not.toContain(lost.state);
+  });
+});
+
+describe('BP-PAYMENT-REFUND-001 FR-027 request, approve and reconcile one exact refund', () => {
+  it('BP-PAYMENT-REFUND-001 FR-027 an approval that exactly fits the headroom claims the refund once for a different approver under the tenant, while one cent over, an already decided refund and the requester each claim nothing', async () => {
+    const { claimPendingRefund } = jest.requireMock('./refund-claim') as {
+      claimPendingRefund: jest.Mock;
+    };
+    claimPendingRefund.mockClear();
+    const fit = prismaWith(pending, { otherRefunds: '300.00' });
+    await expect(approve(fit.prisma)).resolves.toMatchObject({
+      status: 'approved',
+    });
+    expect(claimPendingRefund).toHaveBeenCalledTimes(1);
+    expect(claimPendingRefund.mock.calls[0][2]).toBe(TENANT);
+    expect(claimPendingRefund.mock.calls[0][3]).toMatchObject({
+      status: 'approved',
+      approved_by: APPROVER,
+    });
+    expect(fit.tx.refunds.findFirst.mock.calls[0][0].where).toMatchObject({
+      id: 'r1',
+      tenant_id: TENANT,
+    });
+    expect(fit.tx.audit_logs.create).toHaveBeenCalledTimes(1);
+
+    claimPendingRefund.mockClear();
+    const over = prismaWith(pending, { otherRefunds: '300.01' });
+    await expect(approve(over.prisma)).rejects.toMatchObject(STALE);
+    const decided = prismaWith({ ...pending, status: 'approved' });
+    await expect(approve(decided.prisma)).rejects.toThrow(
+      /Only pending refunds/,
+    );
+    const self = prismaWith(pending);
+    await expect(
+      decidePendingRefund(self.prisma as never, {
+        id: 'r1',
+        tenantId: TENANT,
+        approverId: REQUESTER,
+        status: 'approved',
+      }),
+    ).rejects.toMatchObject({
+      response: { code: 'FINANCE.SEPARATION_OF_DUTIES' },
+    });
+    expect(claimPendingRefund).not.toHaveBeenCalled();
+    for (const p of [over, decided, self])
+      expect(p.tx.audit_logs.create).not.toHaveBeenCalled();
   });
 });

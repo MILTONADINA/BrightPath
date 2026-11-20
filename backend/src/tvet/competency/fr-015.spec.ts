@@ -15,7 +15,7 @@ const code = (fn: () => unknown) => {
 };
 
 describe('FR-015 units before programme assembly; programmes own exact references', () => {
-  it('a unit version is planned with no programme at all', () => {
+  it('BP-TERTIARY-COMPETENCY-UNIT-VERSION-001 FR-015: a unit version is planned with no programme at all', () => {
     const plan = planTvetUnitVersion(
       {
         unitKey: 'U1',
@@ -36,7 +36,7 @@ describe('FR-015 units before programme assembly; programmes own exact reference
     );
     expect(plan.versionNo).toBe(1);
   });
-  it('a programme may only reference a unit version of its own leaf school', () => {
+  it('BP-TERTIARY-COMPETENCY-UNIT-VERSION-001 FR-015: a programme may only reference a unit version of its own leaf school', () => {
     expect(
       code(() =>
         assertTvetProgrammeReference(
@@ -62,7 +62,7 @@ describe('FR-015 units before programme assembly; programmes own exact reference
       ),
     ).toBe('COMPETENCY.UNIT_WRONG_SCHOOL_REFERENCE');
   });
-  it('earlier evidence is never reclassified under a newer version', () => {
+  it('BP-TERTIARY-COMPETENCY-UNIT-VERSION-001 FR-015: earlier evidence is never reclassified under a newer version', () => {
     expect(code(() => assertTvetEvidenceBinding('uv-1', 'uv-2'))).toBe(
       'COMPETENCY.UNIT_VERSION_CONFLICT',
     );

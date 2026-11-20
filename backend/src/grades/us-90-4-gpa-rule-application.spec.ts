@@ -382,3 +382,61 @@ describe('BP-BLUEPRINT-0582-001 FR-007 each numerator and denominator follows th
     expect(refuse({ periods: 'last_year' })?.missing).toEqual(['periods']);
   });
 });
+
+describe('BP-BLUEPRINT-0582-001 US-90.4 repeated, transferred, withdrawn and incomplete courses follow the named rule', () => {
+  const rows = [
+    row('r-1', 'c-1', 'B', 3, { enrollment_date: '2025-01-01' }),
+    row('r-2', 'c-1', 'A', 3, { enrollment_date: '2025-06-01' }),
+    row('t-1', 'c-2', 'B', 3, { status: 'transferred' }),
+    row('w-1', 'c-3', 'B', 3, { status: 'withdrawn' }),
+    row('i-1', 'c-4', null as never, 3),
+  ];
+
+  it('BP-BLUEPRINT-0582-001 US-90.4 rule v1 and rule v2 give their own numerator and denominator for the same learner, and an incomplete course counts under neither', () => {
+    const v1 = applyGpaRule(rows, TREATMENTS, SCALE);
+    expect(v1.summary).toEqual({
+      cumulativeGpa: 3.5,
+      totalCredits: 6,
+      totalGradePoints: 21,
+    });
+    expect(v1.selected.map((r) => r.id).sort()).toEqual(['r-2', 't-1']);
+
+    const v2 = applyGpaRule(
+      rows,
+      {
+        ...TREATMENTS,
+        repeats: 'all_attempts',
+        withdrawn: 'include',
+        attempted_vs_earned: 'attempted_credits',
+      },
+      SCALE,
+    );
+    expect(v2.summary).toEqual({
+      cumulativeGpa: 3.25,
+      totalCredits: 12,
+      totalGradePoints: 39,
+    });
+    expect(v2.selected.map((r) => r.id).sort()).toEqual([
+      'r-1',
+      'r-2',
+      't-1',
+      'w-1',
+    ]);
+    expect(v2.selected.map((r) => r.id)).not.toContain('i-1');
+  });
+
+  it('BP-BLUEPRINT-0582-001 US-90.4 a rule with no repeat treatment is refused naming repeats, so a repeated course is neither included nor excluded by guess', () => {
+    const { repeats: _omitted, ...withoutRepeats } = TREATMENTS;
+    let caught: unknown;
+    try {
+      assertGpaRuleComplete({
+        version_no: 1,
+        treatments: withoutRepeats as never,
+      });
+    } catch (e) {
+      caught = e;
+    }
+    expect(caught).toBeInstanceOf(GpaRuleError);
+    expect((caught as GpaRuleError).missing).toEqual(['repeats']);
+  });
+});

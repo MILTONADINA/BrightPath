@@ -198,3 +198,27 @@ describe('US-89.1 project timetables from the approved registration or cohort mo
     }
   });
 });
+
+describe('BP-BLUEPRINT-0514-001 US-89.1 independent test', () => {
+  it('BP-BLUEPRINT-0514-001 US-89.1: two registered offerings project exactly, the cohort policy projects the cohort schedule, and a changed section or policy retains the prior timetable with a reviewable conflict', async () => {
+    const personal = await (await build({ model: 'personal_registration' }))();
+    expect(personal.slots.map((s) => s.slot_no)).toEqual([1, 2]);
+    expect(personal.retained).toBe(false);
+    const cohort = await (
+      await build({ model: 'fixed_cohort', policyId: POLICY_V2 })
+    )();
+    expect(cohort.allocation_model).toBe('fixed_cohort');
+    expect(cohort.slots.map((s) => s.slot_no)).toEqual([4, 5]);
+    expect(cohort.version.id).toBe(VERSION);
+    expect(cohort.retained).toBe(true);
+    expect(cohort.version_conflicts).toContainEqual(
+      expect.objectContaining({ kind: 'allocation_policy' }),
+    );
+    const changed = new Date(PUBLISHED_ROW.published_at.getTime() + 60_000);
+    const section = await (
+      await build({ model: 'personal_registration', sectionChangedAt: changed })
+    )();
+    expect(section.slots.map((s) => s.slot_no)).toEqual([1, 2]);
+    expect(section.version_conflicts).toEqual([{ kind: 'section_version' }]);
+  });
+});

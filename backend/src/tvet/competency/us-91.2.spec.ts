@@ -3,7 +3,7 @@ import { planTvetUnitVersion } from './tvet-competency-unit-version';
 import { tvetRuleFixture } from './tvet-competency-fixtures.spec-helper';
 
 describe('US-91.2 versioned components, evidence and hours without example defaults', () => {
-  it('Scenario: a plan with different theory and practical hours uses no 40/80 fallback', () => {
+  it('BP-BLUEPRINT-0611-001 US-91.2: Scenario: a plan with different theory and practical hours uses no 40/80 fallback', () => {
     const rule = tvetRuleFixture();
     const hours = [
       {
@@ -42,7 +42,7 @@ describe('US-91.2 versioned components, evidence and hours without example defau
     expect(p.map((r) => r.required)).not.toContain(40);
     expect(p.map((r) => r.required)).not.toContain(80);
   });
-  it('no duration rule leaves every requirement empty', () => {
+  it('BP-BLUEPRINT-0611-001 US-91.2: no duration rule leaves every requirement empty', () => {
     expect(
       tvetDurationProgress(['theory'], null, []).every(
         (r) => r.required === null,

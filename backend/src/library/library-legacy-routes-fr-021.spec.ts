@@ -24,7 +24,12 @@ import type { LibraryCirculationService } from './library-circulation.service';
  * nothing, a return writes no fine and no counter, and no library source writes
  * the retired `available_copies` counter.
  */
-type Route = { controller: string; handler: string; method: string; path: string };
+type Route = {
+  controller: string;
+  handler: string;
+  method: string;
+  path: string;
+};
 
 function joinPath(base: string, sub: string): string {
   return `/${[base, sub].filter((p) => p && p !== '/').join('/')}`.replace(
@@ -238,5 +243,85 @@ describe('FR-021 route inventory: legacy library routes are absent or re-pointed
       )
       .map(({ file }) => file);
     expect(offenders).toEqual([]);
+  });
+
+  it('BP-LIBRARY-FINE-APPEAL-001 BP-LIBRARY-FINE-ASSESS-001 BP-LIBRARY-RETURN-001 BP-RELEASE-AC-001 FR-021 the pay and waive routes are gone, the decision route is the capability-guarded waiver, a return of an overdue loan creates no fine, and no legacy source keeps the auto-fine or counter write', async () => {
+    const fineRoutes = routes
+      .filter((r) => r.path.startsWith('/library/fine'))
+      .map((r) => `${r.method} ${r.path}`)
+      .sort();
+    expect(fineRoutes).toEqual([
+      'GET /library/fine-appeals',
+      'GET /library/fines',
+      'GET /library/fines/obligations',
+      'POST /library/fine-appeals/:id/decision',
+      'POST /library/fine-policies',
+      'POST /library/fines',
+      'POST /library/fines/:id/appeals',
+    ]);
+
+    const controllers = Reflect.getMetadata(
+      MODULE_METADATA.CONTROLLERS,
+      LibraryModule,
+    ) as Array<new (...args: never[]) => object>;
+    const capabilityRoutes = controllers.flatMap((ctor) =>
+      Object.getOwnPropertyNames(ctor.prototype)
+        .filter((name) => name !== 'constructor')
+        .map((name) => ({
+          name,
+          capability: Reflect.getMetadata(
+            'library:capability',
+            (ctor.prototype as Record<string, object>)[name],
+          ) as string | undefined,
+        }))
+        .filter((r) => r.capability === 'library.fine.decide-appeal'),
+    );
+    expect(capabilityRoutes).toHaveLength(1);
+
+    const loan: Record<string, unknown> = {
+      id: 'loan-fr021-final',
+      tenant_id: 'tenant-fr021',
+      book_id: 'book-fr021',
+      copy_id: null,
+      returned_date: null,
+      due_date: new Date('2020-01-01'),
+    };
+    const tx = {
+      library_borrowings: {
+        findFirst: jest.fn(async () => ({
+          ...loan,
+          library_books: { organization_id: 'org-fr021' },
+          library_copies: null,
+        })),
+        updateMany: jest.fn(async () => ({ count: 1 })),
+      },
+      library_return_facts: { create: jest.fn(async () => ({})) },
+      audit_logs: { create: jest.fn(async () => ({})) },
+    };
+    const prisma = {
+      tenants: { findUnique: jest.fn(async () => ({ timezone: 'UTC' })) },
+      $transaction: jest.fn(async (cb: (t: typeof tx) => unknown) => cb(tx)),
+    };
+    const result = await returnLibraryBook(
+      prisma as unknown as PrismaService,
+      'loan-fr021-final',
+      'tenant-fr021',
+      { tenantWide: false, organizationIds: ['org-fr021'] },
+      'librarian-fr021',
+    );
+    // An overdue return closes the loan and touches no fine, ledger or counter.
+    expect(result.returned_date).toBeDefined();
+    expect(Object.keys(tx).sort()).toEqual([
+      'audit_logs',
+      'library_borrowings',
+      'library_return_facts',
+    ]);
+    expect(
+      librarySources().filter(({ code }) =>
+        /DAILY_OVERDUE_FINE|SET\s+available_copies|markLibraryFine(Paid|Waived)/.test(
+          code,
+        ),
+      ),
+    ).toEqual([]);
   });
 });

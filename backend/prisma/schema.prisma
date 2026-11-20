@@ -20666,6 +20666,26 @@ model library_fine_obligations {
   @@schema("public")
 }
 
+/// BP-LIBRARY-FINE-APPEAL-001 (FR-014): append-only compensating exact-money fact written when a fine appeal is reversed (negative integer minor units, one currency, one per appeal).
+model library_fine_obligation_corrections {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  fine_id         String   @db.Uuid
+  obligation_id   String   @db.Uuid
+  appeal_id       String   @db.Uuid
+  kind            String   @db.VarChar(10)
+  amount_minor    BigInt
+  currency        String   @db.Char(3)
+  reason          String   @db.VarChar(500)
+  created_by      String   @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([appeal_id], map: "library_fine_obligation_corrections_appeal_key")
+  @@index([tenant_id, obligation_id], map: "idx_library_fine_obligation_corrections_obligation")
+  @@schema("public")
+}
+
 /// Feature 25 (BPA-NATIVE-OFFLINE-JOURNEYS, FR-009): durable offline intent
 /// receipt. One intent_id binds catalogue operation, owner principal, tenant,
 /// ADR-006 leaf school and request digest to a server-issued reconciliation

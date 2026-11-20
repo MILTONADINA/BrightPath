@@ -171,3 +171,47 @@ describe('BP-BLUEPRINT-0515-001 FR-004 an exception made before a policy change 
     ).toMatchObject({ tenant_id: TENANT, organization_id: ORG });
   });
 });
+
+describe('BP-BLUEPRINT-0515-001 US-89.2 overlap with and without a valid exception', () => {
+  it('BP-BLUEPRINT-0515-001 US-89.2: a reasoned exception for the real collision is recorded by the verified reviewer, a rejecting policy or a stale policy refuses it and nothing is recorded', async () => {
+    const ok = await build();
+    await ok.service.record(ACTOR, TENANT, SCOPE, DRAFT, body);
+    expect(ok.prisma.timetable_clash_exceptions.create).toHaveBeenCalledTimes(
+      1,
+    );
+    expect(
+      ok.prisma.timetable_clash_exceptions.create.mock.calls[0][0].data,
+    ).toMatchObject({
+      reviewer_id: ACTOR,
+      reason: body.reason,
+      tenant_id: TENANT,
+      organization_id: ORG,
+    });
+    const rejecting = await build();
+    rejecting.prisma.timetable_policy_versions.findFirst.mockResolvedValue({
+      ...POLICY,
+      collision_rule: 'reject',
+    });
+    expect(
+      await refusal(
+        rejecting.service.record(ACTOR, TENANT, SCOPE, DRAFT, body),
+      ),
+    ).toMatchObject({
+      status: 422,
+      code: ErrorCode.TIMETABLE_VALIDATION_FAILED,
+    });
+    expect(
+      rejecting.prisma.timetable_clash_exceptions.create,
+    ).not.toHaveBeenCalled();
+    const stale = await build();
+    stale.prisma.timetable_versions.findFirst.mockResolvedValue({
+      policy_version_id: 'older-policy',
+    });
+    expect(
+      await refusal(stale.service.record(ACTOR, TENANT, SCOPE, DRAFT, body)),
+    ).toMatchObject({ status: 409, code: ErrorCode.TIMETABLE_POLICY_STALE });
+    expect(
+      stale.prisma.timetable_clash_exceptions.create,
+    ).not.toHaveBeenCalled();
+  });
+});

@@ -185,6 +185,57 @@ describe('FR-005 library routes absent without a released profile row', () => {
       await app?.close();
     });
 
+    it('BP-RELEASE-AC-001 FR-005 an installed route, an ADMIN role label and a client enable flag never reach the service on any gated controller', async () => {
+      const res = await request(app.getHttpServer())
+        .post('/library/return/11111111-1111-4111-8111-111111111111')
+        .set('Authorization', 'Bearer not-a-real-token')
+        .set('X-Library-Enabled', 'true')
+        .set('X-Role', 'ADMIN')
+        .send({ role: 'ADMIN', library_enabled: true, released: true });
+      expect(res.status).toBe(404);
+      expect(res.body).toEqual({
+        statusCode: 404,
+        code: 'LIBRARY_NOT_RELEASED',
+        message: 'Not found',
+      });
+      expect(libraryService.returnBook).not.toHaveBeenCalled();
+
+      const controllers = Reflect.getMetadata(
+        'controllers',
+        LibraryModule,
+      ) as Array<new (...args: never[]) => object>;
+      for (const ctor of controllers) {
+        const gate = (
+          Reflect.getMetadata(GUARDS_METADATA, ctor) as Array<
+            new () => { canActivate: (ctx: unknown) => boolean }
+          >
+        )[0];
+        const context = {
+          switchToHttp: () => ({
+            getRequest: () => ({
+              headers: { 'x-library-enabled': 'true', 'x-role': 'ADMIN' },
+              user: { role: 'ADMIN' },
+              body: { library_enabled: true },
+            }),
+          }),
+        };
+        expect({
+          controller: ctor.name,
+          denied: (() => {
+            try {
+              return new gate().canActivate(context);
+            } catch (err) {
+              return (err as { getResponse(): { code: string } }).getResponse()
+                .code;
+            }
+          })(),
+        }).toEqual({
+          controller: ctor.name,
+          denied: 'LIBRARY_NOT_RELEASED',
+        });
+      }
+    });
+
     it('POST /library/return/:id is absent for an authenticated librarian and never reaches the service', async () => {
       const res = await request(app.getHttpServer())
         .post('/library/return/11111111-1111-4111-8111-111111111111')

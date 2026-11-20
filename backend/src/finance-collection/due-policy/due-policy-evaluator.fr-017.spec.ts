@@ -4,6 +4,12 @@ import {
   type FinanceDueEvaluationInput,
   type FinanceDuePolicyDecisions,
 } from './finance-due-policy-evaluator';
+import {
+  ACTOR as PROVIDER_ACTOR,
+  harness as providerHarness,
+  intentDto,
+  TENANT as PROVIDER_TENANT,
+} from '../provider/provider.spec-harness';
 
 /**
  * FR-017 / BP-FINANCE-DUE-POLICY-AC-001: with the due policy absent or
@@ -22,7 +28,9 @@ const complete: FinanceDuePolicyDecisions = {
   allowed_consequences: ['overdue_label', 'reminder'],
 };
 
-function input(overrides: Partial<FinanceDueEvaluationInput> = {}): FinanceDueEvaluationInput {
+function input(
+  overrides: Partial<FinanceDueEvaluationInput> = {},
+): FinanceDueEvaluationInput {
   return {
     policy: complete,
     dueDate: '2026-11-01',
@@ -101,7 +109,9 @@ describe('FR-017 due policy never silently denies education', () => {
 
   it('permits only the consequences the policy allows, never a penalty or restriction', () => {
     const labelOnly = evaluateDuePolicy(
-      input({ policy: { ...complete, allowed_consequences: ['overdue_label'] } }),
+      input({
+        policy: { ...complete, allowed_consequences: ['overdue_label'] },
+      }),
     );
     expect(labelOnly.overdue_label).toBe(true);
     expect(labelOnly.reminder).toBe(false);
@@ -122,5 +132,43 @@ describe('FR-017 due policy never silently denies education', () => {
 
   it('creates nothing for a settled obligation', () => {
     expectNoConsequence(evaluateDuePolicy(input({ settlement: 'settled' })));
+  });
+});
+
+describe('BP-FINANCE-DUE-POLICY-001 BP-PAYMENT-ACCESSIBLE-UX-001 US-19.10 overdue policy and payment UX never deny education or score hardship', () => {
+  it('BP-FINANCE-DUE-POLICY-001 BP-PAYMENT-ACCESSIBLE-UX-001 US-19.10 across the school timezone boundary disputed or indeterminate value earns no label or reminder, a timed-out payment shows the exact fee as indeterminate, and the same case then ages out only when plainly unsettled', async () => {
+    const afterMidnightLocal = new Date('2026-11-04T21:30:00.000Z'); // 2026-11-05 in Nairobi
+    for (const settlement of ['disputed', 'indeterminate'] as const) {
+      const out = evaluateDuePolicy(
+        input({ settlement, now: afterMidnightLocal }),
+      );
+      expectNoConsequence(out);
+      expect(out.needs_review).toBe(true);
+      expect(out.school_local_date).toBe('2026-11-05');
+    }
+    // The shared-device payer whose payment timed out sees the exact fee and currency, never failed or settled.
+    const h = providerHarness({
+      script: () => Promise.reject(new Error('gateway timeout')),
+    });
+    const res = await h.intents.initiate(
+      PROVIDER_TENANT,
+      h.scope,
+      PROVIDER_ACTOR,
+      'key-us-19-10',
+      intentDto(),
+    );
+    expect(res).toMatchObject({
+      state: 'indeterminate',
+      reserved_amount: '1500.00',
+      currency: 'KES',
+    });
+    expect(h.db.provider_settlements.rows).toHaveLength(0);
+    // Prior payment timing never restricts the learner or adds a penalty.
+    const unsettled = evaluateDuePolicy(
+      input({ settlement: 'unsettled', now: afterMidnightLocal }),
+    );
+    expect(unsettled.overdue_label).toBe(true);
+    expect(unsettled.penalty).toBe(false);
+    expect(unsettled.restrictions).toEqual([]);
   });
 });

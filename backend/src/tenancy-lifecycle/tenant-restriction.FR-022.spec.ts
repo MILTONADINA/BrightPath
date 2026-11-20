@@ -27,13 +27,17 @@ function makeDb() {
     // authority generation in-tx; every other raw read is the tenant lock.
     $queryRaw: jest.fn((q: { sql: string }) =>
       Promise.resolve(
-        q.sql.includes('authority_generations') ? [{ generation: 1n }] : [{ id: TENANT }],
+        q.sql.includes('authority_generations')
+          ? [{ generation: 1n }]
+          : [{ id: TENANT }],
       ),
     ),
     tenant_restriction_events: {
       findUnique: jest.fn(({ where }) =>
         Promise.resolve(
-          events.find((e) => e.intent_id === where.tenant_id_intent_id.intent_id) ?? null,
+          events.find(
+            (e) => e.intent_id === where.tenant_id_intent_id.intent_id,
+          ) ?? null,
         ),
       ),
       create: jest.fn(({ data }) => {
@@ -53,13 +57,20 @@ function makeDb() {
         ),
       ),
       create: jest.fn(({ data }) => {
-        const row = { id: `r${restrictions.length + 1}`, lift_effective_at: null, ...data };
+        const row = {
+          id: `r${restrictions.length + 1}`,
+          lift_effective_at: null,
+          ...data,
+        };
         restrictions.push(row);
         return Promise.resolve(row);
       }),
       updateMany: jest.fn(({ where, data }) => {
         const row = restrictions.find(
-          (r) => r.id === where.id && r.state === where.state && r.version === where.version,
+          (r) =>
+            r.id === where.id &&
+            r.state === where.state &&
+            r.version === where.version,
         );
         if (!row) return Promise.resolve({ count: 0 });
         Object.assign(row, { ...data, version: row.version + 1 });
@@ -93,15 +104,25 @@ describe('FR-022 tenant restrict and lift', () => {
     const svc = new TenantRestrictionService(db.prisma);
     const row = await svc.restrict(TENANT, ACTOR, restrictDto(), NOW);
     expect(row.effective_at.toISOString()).toBe('2026-11-11T00:00:00.000Z');
-    expect(db.events).toEqual([expect.objectContaining({ transition: 'restrict', reason: 'containment' })]);
-    expect(db.audits[0]).toEqual(expect.objectContaining({ action: 'TENANT_RESTRICT', tenant_id: TENANT }));
+    expect(db.events).toEqual([
+      expect.objectContaining({
+        transition: 'restrict',
+        reason: 'containment',
+      }),
+    ]);
+    expect(db.audits[0]).toEqual(
+      expect.objectContaining({ action: 'TENANT_RESTRICT', tenant_id: TENANT }),
+    );
     expect(db.tx.$queryRaw).toHaveBeenCalled();
   });
 
   it('never backdates a past effective time', async () => {
     const db = makeDb();
     const row = await new TenantRestrictionService(db.prisma).restrict(
-      TENANT, ACTOR, restrictDto({ effective_at: '2020-01-01T00:00:00Z' }), NOW,
+      TENANT,
+      ACTOR,
+      restrictDto({ effective_at: '2020-01-01T00:00:00Z' }),
+      NOW,
     );
     expect(row.effective_at).toEqual(NOW);
   });
@@ -131,9 +152,17 @@ describe('FR-022 tenant restrict and lift', () => {
     const db = makeDb();
     const svc = new TenantRestrictionService(db.prisma);
     const r = await svc.restrict(TENANT, ACTOR, restrictDto(), NOW);
-    const lifted = await svc.lift(TENANT, r.id, ACTOR, {
-      effective_at: '2026-11-20T00:00:00Z', reason: 'resolved', intent_id: 'i-lift-1',
-    }, NOW);
+    const lifted = await svc.lift(
+      TENANT,
+      r.id,
+      ACTOR,
+      {
+        effective_at: '2026-11-20T00:00:00Z',
+        reason: 'resolved',
+        intent_id: 'i-lift-1',
+      },
+      NOW,
+    );
     expect(lifted.state).toBe('lifted');
     expect(db.events.map((e) => e.transition)).toEqual(['restrict', 'lift']);
     expect(db.audits.map((a) => a.action)).toEqual([
@@ -143,20 +172,39 @@ describe('FR-022 tenant restrict and lift', () => {
       'TENANT_RESTRICT_LIFT',
     ]);
     expect(db.deletes).not.toHaveBeenCalled();
-    expect(restrictionCovers(lifted, new Date('2026-11-15T00:00:00Z'))).toBe(true);
-    expect(restrictionCovers(lifted, new Date('2026-11-21T00:00:00Z'))).toBe(false);
+    expect(restrictionCovers(lifted, new Date('2026-11-15T00:00:00Z'))).toBe(
+      true,
+    );
+    expect(restrictionCovers(lifted, new Date('2026-11-21T00:00:00Z'))).toBe(
+      false,
+    );
   });
 
   it('a lift scheduled before the effective time cancels the restriction', async () => {
     const db = makeDb();
     const svc = new TenantRestrictionService(db.prisma);
-    const r = await svc.restrict(TENANT, ACTOR, restrictDto({ effective_at: '2026-12-01T00:00:00Z' }), NOW);
+    const r = await svc.restrict(
+      TENANT,
+      ACTOR,
+      restrictDto({ effective_at: '2026-12-01T00:00:00Z' }),
+      NOW,
+    );
     expect(restrictionCovers(r, NOW)).toBe(false);
-    const lifted = await svc.lift(TENANT, r.id, ACTOR, {
-      effective_at: '2026-11-15T00:00:00Z', reason: 'not needed', intent_id: 'i-lift-2',
-    }, NOW);
+    const lifted = await svc.lift(
+      TENANT,
+      r.id,
+      ACTOR,
+      {
+        effective_at: '2026-11-15T00:00:00Z',
+        reason: 'not needed',
+        intent_id: 'i-lift-2',
+      },
+      NOW,
+    );
     expect(lifted.state).toBe('cancelled');
-    expect(restrictionCovers(lifted, new Date('2026-12-02T00:00:00Z'))).toBe(false);
+    expect(restrictionCovers(lifted, new Date('2026-12-02T00:00:00Z'))).toBe(
+      false,
+    );
   });
 
   it('a concurrent lift loser receives the recorded state and writes no second fact', async () => {
@@ -164,9 +212,17 @@ describe('FR-022 tenant restrict and lift', () => {
     const svc = new TenantRestrictionService(db.prisma);
     const r = await svc.restrict(TENANT, ACTOR, restrictDto(), NOW);
     db.tx.tenant_restrictions.updateMany.mockResolvedValueOnce({ count: 0 });
-    const out = await svc.lift(TENANT, r.id, ACTOR, {
-      effective_at: '2026-11-20T00:00:00Z', reason: 'race', intent_id: 'i-lift-3',
-    }, NOW);
+    const out = await svc.lift(
+      TENANT,
+      r.id,
+      ACTOR,
+      {
+        effective_at: '2026-11-20T00:00:00Z',
+        reason: 'race',
+        intent_id: 'i-lift-3',
+      },
+      NOW,
+    );
     expect(out.state).toBe('in_force');
     expect(db.events.filter((e) => e.transition === 'lift')).toHaveLength(0);
   });
@@ -176,13 +232,69 @@ describe('FR-022 tenant restrict and lift', () => {
       new DenyAllTenancyLifecycleGrants(),
       new UnverifiedTenancyLifecycleStepUp(),
     );
-    await expect(authority.assert(ACTOR, 'tenant.restrict')).rejects.toBeInstanceOf(DomainException);
+    await expect(
+      authority.assert(ACTOR, 'tenant.restrict'),
+    ).rejects.toBeInstanceOf(DomainException);
     const granted = new TenancyLifecycleAuthority(
       { isGranted: () => Promise.resolve(true) },
       new UnverifiedTenancyLifecycleStepUp(),
     );
-    await expect(granted.assert(ACTOR, 'tenant.restrict.lift')).rejects.toMatchObject({
+    await expect(
+      granted.assert(ACTOR, 'tenant.restrict.lift'),
+    ).rejects.toMatchObject({
       code: ErrorCode.LIFECYCLE_STEP_UP_REQUIRED,
     });
+  });
+});
+
+describe('BP-TENANT-RESTRICT-001 FR-022 restrict and lift are two operator transitions', () => {
+  it('BP-TENANT-RESTRICT-001 FR-022: restrict then lift at explicit times, each with its own operation event, reason and audit fact, deleting nothing, operator-only by default', async () => {
+    const db = makeDb();
+    const svc = new TenantRestrictionService(db.prisma);
+    const r = await svc.restrict(
+      TENANT,
+      ACTOR,
+      restrictDto({ reason: 'containment' }),
+      NOW,
+    );
+    expect(r.effective_at.toISOString()).toBe('2026-11-11T00:00:00.000Z');
+    const lifted = await svc.lift(
+      TENANT,
+      r.id,
+      ACTOR,
+      {
+        effective_at: '2026-11-20T00:00:00Z',
+        reason: 'resolved',
+        intent_id: 'i-lift-22',
+      },
+      NOW,
+    );
+    expect(lifted.state).toBe('lifted');
+    expect(db.events.map((e) => [e.transition, e.reason])).toEqual([
+      ['restrict', 'containment'],
+      ['lift', 'resolved'],
+    ]);
+    expect(
+      db.audits
+        .map((a) => a.action)
+        .filter((a) => a.startsWith('TENANT_RESTRICT')),
+    ).toEqual(['TENANT_RESTRICT', 'TENANT_RESTRICT_LIFT']);
+    expect(db.deletes).not.toHaveBeenCalled();
+    expect(restrictionCovers(lifted, new Date('2026-11-15T00:00:00Z'))).toBe(
+      true,
+    );
+    expect(restrictionCovers(lifted, new Date('2026-11-21T00:00:00Z'))).toBe(
+      false,
+    );
+    const denied = new TenancyLifecycleAuthority(
+      new DenyAllTenancyLifecycleGrants(),
+      new UnverifiedTenancyLifecycleStepUp(),
+    );
+    await expect(
+      denied.assert(ACTOR, 'tenant.restrict'),
+    ).rejects.toBeInstanceOf(DomainException);
+    await expect(
+      denied.assert(ACTOR, 'tenant.restrict.lift'),
+    ).rejects.toBeInstanceOf(DomainException);
   });
 });

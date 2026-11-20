@@ -1,0 +1,315 @@
+import { Prisma } from '@prisma/client';
+import { sandboxEvidenceSignature } from './payroll-evidence';
+import {
+  APPROVER,
+  createPayrollFixture,
+  createRunDto,
+  INITIATE_BODY,
+  PayrollFixture,
+  PREPARER,
+} from './payroll-test-fixture';
+import { refusalOf } from './payroll-rows-helper';
+
+/** Preparer also holds payroll.approve, so only separation of duties can stop self-approval. */
+function preparerCanApproveDto() {
+  const dto = createRunDto();
+  return {
+    ...dto,
+    grants: [
+      ...dto.grants,
+      { principalId: PREPARER, capabilities: ['payroll.approve'] },
+    ],
+  };
+}
+
+const changedMembers = () =>
+  createRunDto().members.map((m) =>
+    m.employeeId === 'emp-1'
+      ? { ...m, base: { amount: '1200.00', currency: 'ZAR' } }
+      : m,
+  );
+
+describe('feature 29 requirement rows FR-001..FR-009', () => {
+  let f: PayrollFixture;
+  beforeEach(async () => {
+    f = await createPayrollFixture();
+  });
+  afterEach(() => f.restoreEnv());
+
+  async function calculatedRun(dto = createRunDto()) {
+    const run = await f.controller.createRun(f.req(PREPARER), dto);
+    const calc = await f.controller.calculate(f.req(PREPARER), run.runId);
+    return { runId: run.runId, calc };
+  }
+
+  it('BP-PAYROLL-APPROVAL-001 FR-001: self-approval is denied with no approval row, and a second approver binds the exact cohort and calculation hash', async () => {
+    const { runId, calc } = await calculatedRun(preparerCanApproveDto());
+    expect(
+      await refusalOf(() => f.controller.approve(f.req(PREPARER), runId)),
+    ).toEqual({ status: 403, code: 'payroll.self_approval_denied' });
+    expect(f.db.__tables.payroll_approvals).toHaveLength(0);
+
+    const { approval } = await f.controller.approve(f.req(APPROVER), runId);
+    expect(approval).toMatchObject({
+      approverId: APPROVER,
+      cohortDigest: calc.result.cohortDigest,
+      calculationDigest: calc.result.contentDigest,
+      status: 'APPROVED',
+    });
+    expect(f.db.__tables.payroll_approvals).toHaveLength(1);
+  });
+
+  it('BP-PAYROLL-APPROVAL-001 FR-002: a source change invalidates the approval before any export and the record names who approved which version and when', async () => {
+    const { runId } = await calculatedRun();
+    const { approval } = await f.controller.approve(f.req(APPROVER), runId);
+    const changed = await f.controller.sourceChange(f.req(PREPARER), runId, {
+      members: changedMembers(),
+    });
+    expect(changed).toMatchObject({ changed: true, invalidatedApprovals: 1 });
+
+    expect(
+      await refusalOf(() =>
+        f.exports.generateBankFile(f.actor(APPROVER), runId),
+      ),
+    ).toEqual({ status: 409, code: 'payroll.approval_stale' });
+    expect(f.db.__tables.payroll_exports).toHaveLength(0);
+    const detail = await f.runsRead.get(f.req(APPROVER), runId);
+    expect(detail.approvals[0]).toMatchObject({
+      approverId: APPROVER,
+      runVersion: 1,
+      approvedAt: approval.approvedAt,
+      status: 'INVALIDATED',
+    });
+  });
+
+  it('BP-PAYROLL-BANK-EXPORT-001 FR-003: export bytes bind the approved cohort, account and currency, and producing or downloading them pays nothing', async () => {
+    const { runId, calc } = await calculatedRun();
+    await f.controller.approve(f.req(APPROVER), runId);
+    const meta = await f.exports.generateBankFile(f.actor(APPROVER), runId);
+    const file = await f.exports.retrieveBankFile(
+      f.actor(APPROVER),
+      runId,
+      meta.exportId,
+      'payroll.bank_file',
+    );
+    expect(file.bytes).toContain(`cohort=${calc.result.cohortDigest}`);
+    expect(file.bytes).toContain(`calculation=${calc.result.contentDigest}`);
+    const rows = file.bytes.split('\n').filter((l) => l.startsWith('emp-'));
+    expect(rows).toHaveLength(2);
+    for (const row of rows) {
+      const [, accountId, mask, currency] = row.split(',');
+      expect(currency).toBe('ZAR');
+      expect(mask).toBe(`****${accountId.slice(-4)}`);
+    }
+    for (const row of rows) {
+      const [employeeId, , , , net] = row.split(',');
+      expect(net).toBe(
+        calc.result.lines.find(
+          (l) => l.employeeId === employeeId && l.kind === 'NET',
+        )?.amount,
+      );
+    }
+    expect(f.db.__tables.payroll_instructions).toHaveLength(0);
+    expect(f.db.__tables.payroll_settlements).toHaveLength(0);
+  });
+
+  it('BP-PAYROLL-BANK-EXPORT-001 FR-004: generation and retrieval are separate operations that each re-authorize caller, purpose and object', async () => {
+    const { runId } = await calculatedRun();
+    await f.controller.approve(f.req(APPROVER), runId);
+    const meta = await f.exports.generateBankFile(f.actor(APPROVER), runId);
+    expect('bytes' in meta).toBe(false);
+    expect(
+      await refusalOf(() =>
+        f.exports.retrieveBankFile(
+          f.actor(PREPARER),
+          runId,
+          meta.exportId,
+          'payroll.bank_file',
+        ),
+      ),
+    ).toEqual({ status: 404, code: 'NOT_FOUND' });
+    expect(
+      await refusalOf(() =>
+        f.exports.retrieveBankFile(
+          f.actor(APPROVER),
+          runId,
+          meta.exportId,
+          'payroll.payslip',
+        ),
+      ),
+    ).toEqual({ status: 403, code: 'payroll.purpose_mismatch' });
+    const ok = await f.exports.retrieveBankFile(
+      f.actor(APPROVER),
+      runId,
+      meta.exportId,
+      'payroll.bank_file',
+    );
+    expect(ok.bytes).toContain(`run=${runId}`);
+  });
+
+  it('BP-PAYROLL-COHORT-001 FR-005: the freeze snapshots exactly the authorized cohort with employment and compensation versions and the rule set', async () => {
+    const dto = createRunDto();
+    const run = await f.controller.createRun(f.req(PREPARER), dto);
+    const members = f.db.__tables.payroll_cohort_members.filter(
+      (m) => m.run_id === run.runId,
+    );
+    expect(members.map((m) => m.employee_id).sort()).toEqual([
+      'emp-1',
+      'emp-2',
+    ]);
+    for (const m of members) {
+      expect(m.employment_version_id).toBe(`emp-ver-${m.employee_id}`);
+      expect(m.compensation_version_id).toBe(`comp-ver-${m.employee_id}`);
+    }
+    const row = f.db.__tables.payroll_runs.find((r) => r.id === run.runId);
+    expect(row).toMatchObject({ status: 'FROZEN', member_count: 2 });
+    expect(
+      f.db.__tables.payroll_rule_sets.find((r) => r.id === row?.rule_set_id),
+    ).toMatchObject({ country_code: 'ZA', version: 'rs-za-2026' });
+  });
+
+  it('BP-PAYROLL-COHORT-001 FR-006: a post-freeze change leaves the snapshot untouched, needs a linked version and admits no unlisted employee', async () => {
+    const dto = createRunDto();
+    const { runId } = await calculatedRun(dto);
+    const before = f.db.__tables.payroll_cohort_members
+      .filter((m) => m.run_id === runId)
+      .map((m) => [m.employee_id, m.compensation_version_id]);
+    const changed = await f.controller.sourceChange(f.req(PREPARER), runId, {
+      members: changedMembers(),
+    });
+    if (!changed.changed) throw new Error('expected a source change');
+    expect(changed.run).toMatchObject({ version: 2, status: 'FROZEN' });
+    expect(
+      f.db.__tables.payroll_cohort_members
+        .filter((m) => m.run_id === runId)
+        .map((m) => [m.employee_id, m.compensation_version_id]),
+    ).toEqual(before);
+    const successorMembers = f.db.__tables.payroll_cohort_members.filter(
+      (m) => m.run_id === changed.run?.runId,
+    );
+    expect(successorMembers.map((m) => m.employee_id).sort()).toEqual([
+      'emp-1',
+      'emp-2',
+    ]);
+  });
+
+  it('BP-PAYROLL-CORRECTION-001 FR-007: corrections, reversals and off-cycle runs append linked versions and the settled original is never edited', async () => {
+    const { runId } = await calculatedRun();
+    await f.controller.approve(f.req(APPROVER), runId);
+    const content = () => {
+      const r = f.db.__tables.payroll_runs.find((x) => x.id === runId);
+      const lines = f.db.__tables.payroll_lines.map((l) =>
+        [l.employee_id, l.kind, l.amount_text, l.currency].join('|'),
+      );
+      return {
+        digests: [r?.cohort_digest, r?.snapshot_digest],
+        state: [r?.status, r?.version, r?.parent_run_id],
+        lines,
+      };
+    };
+    const before = content();
+
+    const late = await f.corrections.correct(f.req(PREPARER), runId, {
+      intentId: 'intent-row007-late',
+      kind: 'LATE_RETURN',
+      deltaNet: '-10.00',
+    });
+    const off = await f.corrections.correct(f.req(PREPARER), runId, {
+      intentId: 'intent-row007-off',
+      kind: 'OFF_CYCLE',
+      deltaNet: '0.00',
+    });
+    expect(late.version).toMatchObject({ version: 2, parentRunId: runId });
+    expect(off.version.version).toBe(3);
+    expect(off.version.parentRunId).toBe(late.version.runId);
+    expect(content()).toEqual(before);
+  });
+
+  it('BP-PAYROLL-CORRECTION-001 FR-008: a replayed export and a late correction keep exact headroom and a paid item is never re-instructed', async () => {
+    const { runId } = await calculatedRun();
+    await f.controller.approve(f.req(APPROVER), runId);
+    await f.controller.createInstructions(
+      f.req(APPROVER),
+      runId,
+      INITIATE_BODY,
+    );
+    const a = await f.exports.generateBankFile(
+      f.actor(APPROVER),
+      runId,
+      'intent-row008-x',
+    );
+    const b = await f.exports.generateBankFile(
+      f.actor(APPROVER),
+      runId,
+      'intent-row008-x',
+    );
+    expect(b.exportId).toBe(a.exportId);
+    expect(
+      f.db.__tables.payroll_exports.filter((e) => e.run_id === runId),
+    ).toHaveLength(1);
+
+    // A replay of the same initiation intent never creates a second instruction per payee.
+    await f.controller.createInstructions(
+      f.req(APPROVER),
+      runId,
+      INITIATE_BODY,
+    );
+    expect(f.db.__tables.payroll_instructions).toHaveLength(2);
+
+    const base = await f.corrections.correct(f.req(PREPARER), runId, {
+      intentId: 'intent-row008-base',
+      kind: 'OFF_CYCLE',
+      deltaNet: '0.00',
+    });
+    const { approvedNet, committed, remaining } = base.headroom;
+    expect(
+      new Prisma.Decimal(committed).plus(remaining).equals(approvedNet),
+    ).toBe(true);
+    // A late return that would cut the net below the committed value is refused.
+    expect(
+      await refusalOf(() =>
+        f.corrections.correct(f.req(PREPARER), runId, {
+          intentId: 'intent-row008-low',
+          kind: 'LATE_RETURN',
+          deltaNet: new Prisma.Decimal(committed)
+            .minus(approvedNet)
+            .minus('0.01')
+            .toString(),
+        }),
+      ),
+    ).toMatchObject({ status: 422 });
+  });
+
+  it('BP-PAYROLL-DOCUMENT-001 FR-009: only an approved snapshot issues documents and a partial bank acknowledgement leaves the omitted payee indeterminate', async () => {
+    const { runId } = await calculatedRun();
+    expect(
+      await refusalOf(() =>
+        f.documents.issue(f.req(APPROVER), runId, {
+          intentId: 'intent-row009-a',
+        }),
+      ),
+    ).toEqual({ status: 409, code: 'PAYROLL.PAYSLIP.NOT_ISSUABLE' });
+    await f.controller.approve(f.req(APPROVER), runId);
+    await f.controller.createInstructions(
+      f.req(APPROVER),
+      runId,
+      INITIATE_BODY,
+    );
+    const listed = [`${runId}:emp-1`];
+    const body = {
+      batchId: 'batch-row009',
+      evidenceRef: 'bank-ack-row009',
+      environment: 'SANDBOX' as const,
+      acceptedInstructionIds: listed,
+    };
+    const summary = await f.controller.acceptBatch(f.req(APPROVER), runId, {
+      ...body,
+      signature: sandboxEvidenceSignature('sandbox-test-key', body),
+    });
+    const state = (e: string) =>
+      summary.instructions.find((i) => i.employeeId === e)?.state;
+    expect(state('emp-1')).toBe('ACCEPTED');
+    expect(state('emp-2')).toBe('INDETERMINATE');
+    expect(f.db.__tables.payroll_settlements).toHaveLength(0);
+  });
+});

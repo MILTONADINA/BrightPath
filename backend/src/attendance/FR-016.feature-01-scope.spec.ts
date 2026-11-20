@@ -46,14 +46,14 @@ function recordedArgs(...clients: Record<string, any>[]) {
   return out;
 }
 
-describe('FR-016 INV-AUTHZ-022 INV-TENANCY-001 configured attendance commit carries tenant and school leaf on every query and write', () => {
+describe('FR-016 NOT_PROVEN (fixer reported unproven) INV-AUTHZ-022 INV-TENANCY-001 configured attendance commit carries tenant and school leaf on every query and write', () => {
   const h = commitHarness();
   beforeEach(() => {
     h.reset();
     (resolveGrantedAttendanceCohort as jest.Mock).mockResolvedValue(ORG);
   });
 
-  it('FR-016 INV-AUTHZ-022 INV-TENANCY-001: every read and write after the session lookup predicates tenant_id and the school leaf organization_id', async () => {
+  it('FR-016 NOT_PROVEN (fixer reported unproven) INV-AUTHZ-022 INV-TENANCY-001: every read and write after the session lookup predicates tenant_id and the school leaf organization_id', async () => {
     const service = await h.build();
     await service.commit(ACTOR, TENANT, [], SESSION, commitDto());
     const calls = recordedArgs(h.prisma, h.tx).filter(
@@ -83,7 +83,7 @@ describe('FR-016 INV-AUTHZ-022 INV-TENANCY-001 configured attendance commit carr
     }
   });
 
-  it('FR-016 INV-AUTHZ-022 INV-TENANCY-001: a session whose school leaf differs from the actor grant is refused with no read or write inside that school', async () => {
+  it('FR-016 NOT_PROVEN (fixer reported unproven) INV-AUTHZ-022 INV-TENANCY-001: a session whose school leaf differs from the actor grant is refused with no read or write inside that school', async () => {
     (resolveGrantedAttendanceCohort as jest.Mock).mockResolvedValue(OTHER_ORG);
     const service = await h.build();
     await expect(
@@ -94,7 +94,7 @@ describe('FR-016 INV-AUTHZ-022 INV-TENANCY-001 configured attendance commit carr
     expect(h.tx.attendance_commits.create).not.toHaveBeenCalled();
   });
 
-  it('FR-016 INV-AUTHZ-022 INV-TENANCY-001: a client-supplied tenant or school in the commit body is rejected and never replaces the server-derived scope', async () => {
+  it('FR-016 NOT_PROVEN (fixer reported unproven) INV-AUTHZ-022 INV-TENANCY-001: a client-supplied tenant or school in the commit body is rejected and never replaces the server-derived scope', async () => {
     const { validate } = await import('class-validator');
     const errors = await validate(
       commitDto({ tenant_id: OTHER_ORG, organization_id: OTHER_ORG }),
@@ -107,8 +107,8 @@ describe('FR-016 INV-AUTHZ-022 INV-TENANCY-001 configured attendance commit carr
   });
 });
 
-describe('FR-016 INV-AUTHZ-022 INV-TENANCY-001 corrections and the authorization snapshot are scoped', () => {
-  it('FR-016 INV-AUTHZ-022 INV-TENANCY-001: a correction resolves commit, session, mark and policy inside the commit school and appends with tenant and leaf', async () => {
+describe('FR-016 NOT_PROVEN (fixer reported unproven) INV-AUTHZ-022 INV-TENANCY-001 corrections and the authorization snapshot are scoped', () => {
+  it('FR-016 NOT_PROVEN (fixer reported unproven) INV-AUTHZ-022 INV-TENANCY-001: a correction resolves commit, session, mark and policy inside the commit school and appends with tenant and leaf', async () => {
     const prisma = {
       attendance_commits: {
         findFirst: jest
@@ -192,7 +192,7 @@ describe('FR-016 INV-AUTHZ-022 INV-TENANCY-001 corrections and the authorization
     });
   });
 
-  it('FR-016 INV-AUTHZ-022 INV-TENANCY-001: one immutable authorization snapshot per request; a forged or mutated snapshot is refused', () => {
+  it('FR-016 NOT_PROVEN (fixer reported unproven) INV-AUTHZ-022 INV-TENANCY-001: one immutable authorization snapshot per request; a forged or mutated snapshot is refused', () => {
     const snapshot = createAttendanceMarkAuthorization({
       userId: ACTOR,
       tenantId: TENANT,

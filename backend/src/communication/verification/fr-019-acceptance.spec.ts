@@ -11,7 +11,10 @@ import {
   activeLink,
   buildFake,
 } from '../outbox/comm-outbox-fake.spec-helper';
-import { sanitizeMessageForHistory } from '../../messages/conversation-message-sanitizer.helper';
+import {
+  sanitizeRichContent,
+  type RichContentSurface,
+} from '../../common/rich-content-allowlist.helper';
 import {
   isConflictedActor,
   isDecisionActor,
@@ -20,8 +23,14 @@ import {
 /**
  * features/feature-09 FR-019 (BP-COMMS-VERIFICATION-001 / -AC-001): the acceptance
  * suite must catch a forged audience, a partial cohort, a rich-content attack and a
- * moderation conflict under each admitted locale and channel. The custody, callback
- * replay, file and false-alert mutations live beside this file in fr-019-*.spec.ts.
+ * moderation conflict under each admitted locale and channel. Covered here: forged
+ * audience and partial cohort (SMS outbox, per locale), the rich-content attack across
+ * every channel surface (in_app, sms, email) x locale, and the moderation conflict
+ * (pure helpers plus the real CommModerationService refusal in
+ * comm-moderation-restrict-restore.spec.ts FR-010/FR-011, MODERATION_ACTOR_CONFLICTED).
+ * Covered ONLY by the older fr-019-*.spec.ts files beside this one: custody, callback
+ * replay, file and false-alert mutations, and the forged-audience attack on the email
+ * and in_app channels.
  */
 
 const grants = { isGranted: async () => true };
@@ -58,7 +67,7 @@ describe('feature-09 FR-019 acceptance mutations', () => {
       // relationship (partial cohort) is skipped, never invented.
       expect(queued.queued).toBe(1);
       expect(JSON.stringify(fake.outbox)).not.toContain('+255700009999');
-      // A replay with a widened audience under the same intent is refused.
+      // A replay under the same intent with a changed (narrower) audience is refused.
       await expect(
         outbox.enqueue(
           TENANT,
@@ -81,15 +90,21 @@ describe('feature-09 FR-019 acceptance mutations', () => {
     },
   );
 
-  it.each(LOCALES)(
-    'BP-COMMS-VERIFICATION-AC-001 FR-019: a rich-content attack hidden in locale %s text is neutralised without damaging the text',
-    (_locale, body) => {
-      const out = sanitizeMessageForHistory(
+  const SURFACES: RichContentSurface[] = ['in_app', 'sms', 'email'];
+  const MATRIX = SURFACES.flatMap((surface) =>
+    LOCALES.map(([locale, body]) => [surface, locale, body] as const),
+  );
+  it.each(MATRIX)(
+    'BP-COMMS-VERIFICATION-AC-001 FR-019: a rich-content attack on the %s channel hidden in locale %s text is neutralised without damaging the text',
+    (surface, _locale, body) => {
+      const out = sanitizeRichContent(
         `<img src=x onerror=alert(1)>${body}<script>steal()</script>`,
+        surface,
       );
       expect(out).toContain(body);
       expect(out).not.toMatch(/<\s*(script|img)\b/i);
       expect(out).not.toMatch(/onerror/i);
+      expect(out).not.toContain('steal()');
     },
   );
 

@@ -669,7 +669,7 @@ describe('feature-09 moderation acceptance scenarios', () => {
     const missing = 'ffffffff-ffff-4fff-8fff-ffffffffffff';
     await expect(
       h.service.restrict(TENANT, RESTRICTOR, missing, restrictDto(1) as never),
-    ).rejects.toThrow();
+    ).rejects.toThrow('MODERATION_DECISION_UNAVAILABLE');
     // A triage step (the nearest thing to a model/category inference) is not a decision.
     await h.service.triage(
       TENANT,
@@ -680,7 +680,7 @@ describe('feature-09 moderation acceptance scenarios', () => {
     const triageId = h.steps[0].id as string;
     await expect(
       h.service.restrict(TENANT, RESTRICTOR, triageId, restrictDto(3) as never),
-    ).rejects.toThrow();
+    ).rejects.toThrow('MODERATION_DECISION_UNAVAILABLE');
     expect(h.restrictions).toHaveLength(0);
     expect(h.steps.map((s) => s.kind)).toEqual(['TRIAGE']);
 
@@ -692,13 +692,20 @@ describe('feature-09 moderation acceptance scenarios', () => {
     });
     expect(JSON.stringify(view)).not.toContain(REPORTER);
     expect(JSON.stringify(view)).not.toContain(SENDER);
+    const viewJson = JSON.stringify(view);
+    expect(viewJson).not.toContain('actor_id');
+    expect(viewJson).not.toContain('reporter_id');
     const decision = await h.service.decide(
       TENANT,
       DECIDER,
       REPORT,
       reasoned(4, 'violation') as never,
     );
-    expect(decision).toMatchObject({ seq: 2, kind: 'DECISION' });
+    expect(decision).toMatchObject({
+      seq: 2,
+      kind: 'DECISION',
+      outcome: 'violation',
+    });
     // Notice, appeal and restoration then follow under policy.
     await h.service.restrict(
       TENANT,
@@ -706,6 +713,15 @@ describe('feature-09 moderation acceptance scenarios', () => {
       h.decisionId(),
       restrictDto(5) as never,
     );
+    // State gate: a second restriction on the already restricted case is refused.
+    await expect(
+      h.service.restrict(
+        TENANT,
+        RESTRICTOR,
+        h.decisionId(),
+        restrictDto(7) as never,
+      ),
+    ).rejects.toThrow('MODERATION_STEP_NOT_ALLOWED');
     await expect(
       h.service.appeal(TENANT, SENDER, REPORT, reasoned(6) as never),
     ).resolves.toMatchObject({ kind: 'APPEAL', seq: 4 });
@@ -730,7 +746,7 @@ describe('feature-09 moderation acceptance scenarios', () => {
         triageOnly.steps[0].id as string,
         restrictDto(2) as never,
       ),
-    ).rejects.toThrow();
+    ).rejects.toThrow('COMM_CAPABILITY_NOT_GRANTED');
     await expect(
       triageOnly.service.resolveAppeal(
         TENANT,
@@ -738,7 +754,16 @@ describe('feature-09 moderation acceptance scenarios', () => {
         REPORT,
         reasoned(3, 'upheld') as never,
       ),
-    ).rejects.toThrow();
+    ).rejects.toThrow('COMM_CAPABILITY_NOT_GRANTED');
+    // State gate: a second triage on the already triaged case is refused.
+    await expect(
+      triageOnly.service.triage(
+        TENANT,
+        TRIAGER,
+        REPORT,
+        reasoned(4, 'accept') as never,
+      ),
+    ).rejects.toThrow('MODERATION_STEP_NOT_ALLOWED');
     expect(triageOnly.steps.map((s) => s.kind)).toEqual(['TRIAGE']);
     expect(triageOnly.restrictions).toHaveLength(0);
     const full = harness();

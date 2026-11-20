@@ -114,7 +114,9 @@ describe('ADR-005 BFF credential custody', () => {
       })),
     );
     expect(restored.decrypt(backupEnvelope, binding)).toEqual(tokens);
-    expect(restored.digestHandle(backupHandle.handle)).toBe(backupHandle.digest);
+    expect(restored.digestHandle(backupHandle.handle)).toBe(
+      backupHandle.digest,
+    );
     const fresh = restored.encrypt(tokens, binding);
     expect(fresh).toMatch(/^v1\.k2\./);
     expect(rotated.decrypt(fresh, binding)).toEqual(tokens);
@@ -344,5 +346,33 @@ describe('ADR-005 BFF credential custody', () => {
     ])
       expect(() => new BffSessionCrypto('k1', versions)).toThrow(refused);
     expect(() => new BffSessionCrypto('missing', [first])).toThrow(refused);
+  });
+});
+
+describe('BP-SESSION-CREATE-001 FR-007 opaque cookie handle and encrypted provider pair', () => {
+  it('BP-SESSION-CREATE-001 FR-007: plaintext handle is never derivable server-side, tokens are AES-GCM bound to session/user/scope/generation and a canary never appears', () => {
+    const k = key();
+    const c = new BffSessionCrypto(k.id, [k]);
+    const { handle, digest } = c.createHandle();
+    expect(handle).toMatch(/^k1\.[A-Za-z0-9_-]{43}$/);
+    expect(digest).not.toContain(handle.split('.')[1]);
+    const canary = { accessToken: 'CANARYacc', refreshToken: 'CANARYref' };
+    const envelope = c.encrypt(canary, binding);
+    for (const surface of [envelope, digest, handle]) {
+      expect(surface).not.toContain('CANARY');
+    }
+    expect(c.decrypt(envelope, binding)).toEqual(canary);
+    for (const changed of [
+      { sessionId: '10000000-0000-4000-8000-000000000009' },
+      { userId: '20000000-0000-4000-8000-000000000009' },
+      { tenantId: '30000000-0000-4000-8000-000000000009' },
+      { generation: binding.generation + 1 },
+      { scope: 'identity' as const, tenantId: null },
+    ]) {
+      expect(() => c.decrypt(envelope, { ...binding, ...changed })).toThrow(
+        refused,
+      );
+    }
+    expect(() => c.digestHandle(digest)).toThrow(refused);
   });
 });

@@ -59,12 +59,12 @@ it("journey: BP-PORTAL-OFFLINE-BOUNDARY-AC-001: A portal workflow without a cust
 });
 
 describe("feature 27 portal rows", () => {
-  it("FR-006: release 1 approves no custody and no workflow may persist", () => {
+  it("BP-PORTAL-OFFLINE-BOUNDARY-001 FR-006: release 1 approves no custody and no workflow may persist", () => {
     expect(PORTAL_CUSTODY_APPROVALS).toEqual([]);
     expect(mayPersistLocally("notes-draft", "staff-note")).toBe(false);
   });
 
-  it("FR-006: an unbound scope never persists even with an approval", () => {
+  it("BP-PORTAL-OFFLINE-BOUNDARY-001 FR-006: an unbound scope never persists even with an approval", () => {
     expect(saveApprovedDraft({ ...scopeA, organizationId: "" }, "staff-note", {}, NOW, approved)).toEqual({
       saved: false,
       reason: "unbound_scope",

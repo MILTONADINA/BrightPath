@@ -316,4 +316,71 @@ describe('FR-007 minimum-data clinical referral', () => {
     });
     expect(JSON.stringify(result)).not.toMatch(/received/i);
   });
+
+  it('BP-HEALTH-REFERRAL-001 FR-007: issues and updates a minimum-data referral under issuing and recipient authority; sent is never received and follow-up stays separate', async () => {
+    // issuing authority and recipient authority are both required before any write
+    const denied = build(
+      new UnconfiguredReferralAuthority(),
+      dispatch as ReferralDispatchPort,
+    );
+    await expect(
+      denied.issue(TENANT, ACTOR, SCOPE, issueDto()),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    authority.recipientHasAuthority.mockResolvedValueOnce(false);
+    await expect(
+      service.issue(TENANT, ACTOR, SCOPE, issueDto()),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(prisma.clinical_referrals.create).not.toHaveBeenCalled();
+    expect(dispatch.send).not.toHaveBeenCalled();
+
+    // issue: only the minimum projection leaves; sent is not received
+    const issued = await service.issue(TENANT, ACTOR, SCOPE, issueDto());
+    const projection = dispatch.send.mock.calls[0][0];
+    expect(Object.keys(projection).sort()).toEqual(
+      [
+        'learner_ref',
+        'minimum_summary',
+        'purpose_code',
+        'recipient_ref',
+        'referral_id',
+        'version_no',
+      ].sort(),
+    );
+    expect(issued).toMatchObject({
+      dispatch_state: 'sent',
+      follow_up_state: 'open',
+    });
+    expect(JSON.stringify(issued)).not.toMatch(/received/i);
+    expect(rows[0]).toMatchObject({ tenant_id: TENANT });
+
+    // update appends version 2, re-dispatches the minimum projection
+    const updated = await service.update(
+      TENANT,
+      ACTOR,
+      SCOPE,
+      issued.id,
+      updateDto(),
+    );
+    expect(updated).toMatchObject({
+      version_no: 2,
+      dispatch_state: 'sent',
+      follow_up_state: 'open',
+    });
+    expect(Object.keys(dispatch.send.mock.calls[1][0]).sort()).toEqual(
+      Object.keys(projection).sort(),
+    );
+
+    // a lost dispatch response is its own state; follow-up is not changed by it
+    dispatch.send.mockRejectedValueOnce(new Error('connection reset'));
+    const lost = await service.issue(
+      TENANT,
+      ACTOR,
+      SCOPE,
+      issueDto({ intent_id: 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee' }),
+    );
+    expect(lost).toMatchObject({
+      dispatch_state: 'outcome_unknown',
+      follow_up_state: 'open',
+    });
+  });
 });

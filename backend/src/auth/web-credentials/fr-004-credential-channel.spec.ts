@@ -21,7 +21,7 @@ jest.mock('../bff-request-intake.guard', () => {
     __markBff: (req: object) => validated.add(req),
   };
 });
-// eslint-disable-next-line @typescript-eslint/no-require-imports
+
 const { __markBff } = require('../bff-request-intake.guard') as {
   __markBff: (req: object) => void;
 };
@@ -114,5 +114,37 @@ describe('FR-004 credential_channel derivation and stage-two Bearer denial', () 
       admitted: false,
       reason: 'UNAUTHENTICATED',
     });
+  });
+});
+
+describe('BP-BLUEPRINT-0122-001 FR-004 credential_channel is derived after authentication', () => {
+  it('BP-BLUEPRINT-0122-001 FR-004: spoofed header/query/claim cannot yield BFF_SESSION and a Bearer request to an enabled operation gets the registered 503', () => {
+    const bff = { user: { userId: 'u1' } };
+    __markBff(bff);
+    expect(deriveCredentialChannel(bff)).toBe('BFF_SESSION');
+    const spoofed = {
+      user: { userId: 'u2', credential_channel: 'BFF_SESSION' },
+      headers: { 'x-credential-channel': 'BFF_SESSION' },
+      query: { credential_channel: 'BFF_SESSION' },
+      body: { credential_channel: 'BFF_SESSION' },
+    };
+    expect(deriveCredentialChannel(spoofed)).toBe('BEARER');
+    const guard = new CredentialChannelGuard(new Reflector(), V1);
+    let thrown: unknown;
+    try {
+      guard.canActivate(ctx(spoofed, 'attendance.mark'));
+    } catch (error) {
+      thrown = error;
+    }
+    expect((thrown as DomainException).getStatus()).toBe(503);
+    expect((thrown as DomainException).code).toBe(
+      ErrorCode.RELEASE_AUTHORITY_UNAVAILABLE,
+    );
+    expect(
+      decideCredentialChannel(V1, 'attendance.mark', 'BEARER'),
+    ).toMatchObject({ admitted: false });
+    expect(
+      decideCredentialChannel(V1, 'attendance.mark', 'BFF_SESSION'),
+    ).toMatchObject({ admitted: true });
   });
 });

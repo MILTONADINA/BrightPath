@@ -13,6 +13,7 @@ type CheckClient = Pick<
   | 'comm_recipient_relationships'
   | 'guardians'
   | 'conversation_messages'
+  | 'conversation_message_versions'
   | 'file_records'
 >;
 
@@ -42,6 +43,8 @@ export async function recheckRemedy(
       return recheckFile(tx, tenantId, found, remedy.target_ref);
     case 'recipient_relationship':
       return recheckRelationship(tx, tenantId, found, remedy, now);
+    case 'message_version':
+      return recheckVersion(tx, tenantId, found, remedy.target_ref);
     default:
       return 'not_restored_not_in_case';
   }
@@ -191,4 +194,52 @@ export function attachedFileIds(attachments: unknown): Set<string> {
     }
   }
   return ids;
+}
+
+/**
+ * BP-BLUEPRINT-0296-R02-AC-001: "the appropriate version" is the most recent message
+ * version that the upheld appeal outcome names. A version of another message is not in
+ * the case; a version the outcome does not name, or an older one superseded by a more
+ * recent named version, is not restored. Audience rules are applied per recipient by the
+ * message_visibility remedy, so an excluded audience is never restored with it. Nothing
+ * here writes a version row.
+ */
+async function recheckVersion(
+  tx: CheckClient,
+  tenantId: string,
+  found: ModerationCase,
+  versionId: string,
+): Promise<CommModerationRemedyResult> {
+  const upheld = [...found.steps]
+    .filter((step) => step.kind === 'OUTCOME' && step.outcome === 'upheld')
+    .sort((a, b) => a.seq - b.seq)
+    .pop();
+  const named = upheld?.named_version_ids ?? [];
+  const versions = await tx.conversation_message_versions.findMany({
+    where: {
+      tenant_id: tenantId,
+      message_id: found.target.messageId,
+      id: { in: [...named, versionId] },
+    },
+    select: { id: true, version_no: true },
+    take: 21,
+  });
+  const target = versions.find((version) => version.id === versionId);
+  if (!target) return 'not_restored_not_in_case';
+  const namedVersions = versions.filter((version) =>
+    named.includes(version.id),
+  );
+  if (!named.includes(versionId) || namedVersions.length === 0) {
+    return 'not_restored_version_not_named';
+  }
+  const latest = Math.max(
+    ...namedVersions.map((version) => version.version_no),
+  );
+  if (target.version_no !== latest) return 'not_restored_version_not_named';
+  // A retained version is a sanitized snapshot of content an edit replaced
+  // (conversation-message-history.helper.ts), so it is never the live row that
+  // readers project, and no read path projects a restored version yet. Lifting
+  // the restriction would expose unnamed live content, so a version is never
+  // reported restored (deny by default) until the spec defines that projection.
+  return 'not_restored_version_not_named';
 }

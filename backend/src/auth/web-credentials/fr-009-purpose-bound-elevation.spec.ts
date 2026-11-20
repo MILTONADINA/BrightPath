@@ -107,3 +107,26 @@ describe('FR-009 elevation is bounded and purpose-specific', () => {
     expect(proofMethodCreatesElevation('PASSWORD_TOTP')).toBe(true);
   });
 });
+
+describe('BP-SESSION-ELEVATE-001 FR-009 bounded purpose-specific elevation', () => {
+  it('BP-SESSION-ELEVATE-001 FR-009: wrong purpose, expiry, rotation, factor removal and notification acceptance never reuse an elevation', () => {
+    expect(evaluateElevation(base, req, T0 + ELEVATION_WINDOW_MS - 1)).toEqual({
+      elevated: true,
+    });
+    expect(evaluateElevation(base, req, T0 + ELEVATION_WINDOW_MS)).toEqual({
+      elevated: false,
+      reason: 'EXPIRED',
+    });
+    expect(
+      evaluateElevation(base, { ...req, purpose: 'TENANT_LIFECYCLE' }, T0 + 1),
+    ).toEqual({ elevated: false, reason: 'WRONG_PURPOSE' });
+    expect(
+      evaluateElevation(base, { ...req, sessionGeneration: 4 }, T0 + 1),
+    ).toEqual({ elevated: false, reason: 'SESSION_ROTATED' });
+    expect(
+      evaluateElevation(base, { ...req, currentFactor: null }, T0 + 1),
+    ).toMatchObject({ elevated: false, reason: 'FACTOR_CHANGED' });
+    expect(proofMethodCreatesElevation('NOTIFICATION_ACCEPT')).toBe(false);
+    expect(proofMethodCreatesElevation('PASSWORD_TOTP')).toBe(true);
+  });
+});

@@ -268,8 +268,8 @@ describe('BP-TIMETABLE-PUBLISH-001 FR-012 invalid schedules preserve the publish
   });
 });
 
-describe('BP-BLUEPRINT-0516-001 US-89.3 simultaneous reservations never double-book', () => {
-  it('BP-BLUEPRINT-0516-001 US-89.3: of two simultaneous publishers exactly one commits and the other gets a resource conflict with no second version read back', async () => {
+describe('BP-BLUEPRINT-0516-001 US-89.3 (row NOT_PROVEN: winner fixed by mock order; SQL exclusion constraint outside the backend mount) simultaneous reservations never double-book', () => {
+  it('BP-BLUEPRINT-0516-001 US-89.3 (row NOT_PROVEN, call path only): of two simultaneous publishers exactly one commits and the other gets a resource conflict with no second version read back', async () => {
     const { prisma, publish } = await build();
     prisma.$queryRaw
       .mockResolvedValueOnce([{ id: VERSION }])

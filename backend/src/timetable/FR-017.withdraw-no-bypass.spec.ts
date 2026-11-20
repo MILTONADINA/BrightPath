@@ -257,7 +257,7 @@ describe('BP-TIMETABLE-WITHDRAW-001 rows FR-016 FR-017 and US-89.7', () => {
     expect(prisma.timetable_withdrawals.findFirst).not.toHaveBeenCalled();
   });
 
-  it('BP-TIMETABLE-WITHDRAW-001 FR-017 call-path mapping: mocked validation refusals are exposed with their errors, nothing is read back, and the four operation ids stay distinct', async () => {
+  it('BP-TIMETABLE-WITHDRAW-001 FR-017 (row NOT_PROVEN: SQL no-bypass outside the backend mount) call-path mapping: mocked validation refusals are exposed with their errors, nothing is read back, and the four operation ids stay distinct', async () => {
     const { publish, prisma } = await build();
     prisma.$queryRaw
       .mockRejectedValueOnce(dbRefusal('timetable.validation_failed'))

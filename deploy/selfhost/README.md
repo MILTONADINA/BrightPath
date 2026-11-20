@@ -189,6 +189,8 @@ Bring-up notes found while running this seed on a clean first boot (all in the r
 
 ## Local staging BFF proof [V]
 
+Development/local staging only: set INVITATION_CAPTURE_ENABLED=true and INVITATION_CAPTURE_FILE to an absolute, backend-writable file path to capture invitation credentials as append-only JSON lines (mode 0600), without an email provider. Only explicit development/test runtimes admitted by the release guard can enable capture; restricted runtimes refuse to boot when enabled. Missing/relative paths or write failures leave delivery failed. Treat the file as credentials, keep it private and outside source control, and never enable this in production.
+
 Local only, on this Mac. Own compose project (COMPOSE_PROJECT_NAME=bp-par-v1synth); never the bp-m3-staging stack.
 docker-compose.staging.yml overlays the base file. It adds a private-CA TLS terminator (staging/Caddyfile.staging on
 127.0.0.1:18443, origin https://bp-staging.localhost:18443), runs the backend in NODE_ENV=development (the only mode the

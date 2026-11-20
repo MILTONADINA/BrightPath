@@ -8,7 +8,7 @@ import {
   PREPARER,
   RECOVERY,
 } from './payroll-test-fixture';
-import { refusalOf } from './payroll-rows-helper';
+import { refusalOf } from './payroll-rows.spec-helper';
 
 const RECONCILER = 'recon-rows';
 const SIGNER = 'sandbox-test-key';

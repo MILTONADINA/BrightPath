@@ -24,7 +24,7 @@ import {
   RECOVERY,
   TENANT,
 } from './payroll-test-fixture';
-import { refusalOf } from './payroll-rows-helper';
+import { refusalOf } from './payroll-rows.spec-helper';
 
 const SIGNER = 'sandbox-test-key';
 const batch = (

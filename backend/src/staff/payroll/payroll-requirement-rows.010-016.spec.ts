@@ -13,7 +13,7 @@ import {
   PayrollFixture,
   PREPARER,
 } from './payroll-test-fixture';
-import { refusalOf } from './payroll-rows-helper';
+import { refusalOf } from './payroll-rows.spec-helper';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 

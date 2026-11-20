@@ -29,7 +29,7 @@ import {
   PayrollFixture,
   PREPARER,
 } from './payroll-test-fixture';
-import { refusalOf } from './payroll-rows-helper';
+import { refusalOf } from './payroll-rows.spec-helper';
 
 const OWNED_ROWS = [
   'BP-PAYROLL-APPROVAL-001',

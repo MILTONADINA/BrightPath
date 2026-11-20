@@ -8,7 +8,7 @@ import {
   PayrollFixture,
   PREPARER,
 } from './payroll-test-fixture';
-import { refusalOf } from './payroll-rows-helper';
+import { refusalOf } from './payroll-rows.spec-helper';
 
 /** Preparer also holds payroll.approve, so only separation of duties can stop self-approval. */
 function preparerCanApproveDto() {

@@ -69,7 +69,7 @@ void main() {
   );
 
   test(
-    'BP-FILE-TRANSFER-001 US-26.6: interrupted bytes retain only a '
+    'BP-FILE-TRANSFER-001 US-26.6 NOT_PROVEN (revocation or narrowing before issue, before reacquire and between chunks untested; reacquire-denial checkpoint delete survives mutation): interrupted bytes retain only a '
     'principal-bound Drift checkpoint and reacquire an exact fresh capability',
     () async {
       final db = AppDatabase(NativeDatabase.memory());

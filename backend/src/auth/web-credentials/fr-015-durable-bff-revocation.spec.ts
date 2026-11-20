@@ -111,3 +111,83 @@ describe('FR-015 revocation is a durable backend transition, never a cache flag'
     expect(tx.$executeRaw).not.toHaveBeenCalled();
   });
 });
+
+describe('BP-SESSION-REVOKE-001 FR-015 durable revocation', () => {
+  it('BP-SESSION-REVOKE-001 FR-015: revoke-all is a durable epoch transition observed by another instance despite an earlier positive result, and an unacknowledged epoch rolls back', async () => {
+    const { UnauthorizedException } = await import('@nestjs/common');
+    const { BffSessionAuthenticator } =
+      await import('../bff-session-authenticator');
+    const { revokeAllUserSessions } =
+      await import('../session-tracking.helper');
+    const state = { revoked: false };
+    const binding = {
+      sessionId: 's1',
+      userId: USER,
+      tenantId: 't1',
+      scope: 'tenant',
+      generation: 0,
+    };
+    const store = {
+      load: jest.fn(async () => {
+        if (state.revoked)
+          throw new UnauthorizedException('BFF session is unavailable');
+        return {
+          binding,
+          credentials: { accessToken: 'a', refreshToken: 'r' },
+          idleExpiresAt: new Date(Date.now() + 60_000),
+          absoluteExpiresAt: new Date(Date.now() + 120_000),
+        };
+      }),
+    };
+    const strategy = {
+      validateProviderAccessToken: jest.fn(async () => ({
+        userId: USER,
+        tenant_id: 't1',
+      })),
+    };
+    const instanceB = new BffSessionAuthenticator(
+      store as never,
+      strategy as never,
+    );
+    await expect(instanceB.authenticate('handle')).resolves.toMatchObject({
+      userId: USER,
+    });
+    const tx = {
+      user_sessions: {
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+        create: jest.fn(),
+      },
+      $executeRaw: jest.fn().mockResolvedValue(1),
+      $queryRaw: jest
+        .fn()
+        .mockResolvedValueOnce([{ installed: true }])
+        .mockImplementationOnce(async () => {
+          state.revoked = true;
+          return [{ epoch: 2 }];
+        }),
+    };
+    await revokeAllUserSessions(tx as never, USER, { transactionClient: true });
+    expect(tx.user_sessions.updateMany).toHaveBeenCalled();
+    await expect(instanceB.authenticate('handle')).rejects.toBeInstanceOf(
+      UnauthorizedException,
+    );
+
+    const lost = {
+      $queryRaw: jest
+        .fn()
+        .mockResolvedValueOnce([{ installed: true }])
+        .mockResolvedValueOnce([{ epoch: 0 }]),
+    };
+    await expect(
+      revokeAllBffSessionsInTransaction(lost as never, USER),
+    ).rejects.toBeInstanceOf(BffRevocationError);
+    const tenantTx = {
+      $queryRaw: jest.fn().mockResolvedValueOnce([{ installed: true }]),
+      $executeRaw: jest.fn().mockResolvedValue(2),
+    };
+    await revokeTenantBffSessionsInTransaction(tenantTx as never, USER, TENANT);
+    const sql = (tenantTx.$executeRaw.mock.calls[0][0] as Prisma.Sql).sql;
+    expect(sql).toContain("state = 'REVOKED'");
+    expect(sql).toContain('credential_envelope = NULL');
+  });
+});

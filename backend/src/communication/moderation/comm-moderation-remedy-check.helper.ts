@@ -236,16 +236,10 @@ async function recheckVersion(
     ...namedVersions.map((version) => version.version_no),
   );
   if (target.version_no !== latest) return 'not_restored_version_not_named';
-  // Readers project the live message row, which carries the message's newest
-  // version. Restoring an older named version would therefore lift the
-  // restriction over content the outcome never named, so it is refused until a
-  // version-projecting read path exists (deny by default).
-  const newest = await tx.conversation_message_versions.findFirst({
-    where: { tenant_id: tenantId, message_id: found.target.messageId },
-    orderBy: { version_no: 'desc' },
-    select: { id: true },
-  });
-  return newest?.id === target.id
-    ? 'restored'
-    : 'not_restored_version_not_named';
+  // A retained version is a sanitized snapshot of content an edit replaced
+  // (conversation-message-history.helper.ts), so it is never the live row that
+  // readers project, and no read path projects a restored version yet. Lifting
+  // the restriction would expose unnamed live content, so a version is never
+  // reported restored (deny by default) until the spec defines that projection.
+  return 'not_restored_version_not_named';
 }

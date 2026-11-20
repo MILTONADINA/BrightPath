@@ -254,7 +254,7 @@ const reasoned = (outcome?: string) => ({
 });
 
 describe('feature-09 report row proofs', () => {
-  it('BP-COMMS-REPORT-001 FR-016: a report keeps an evidence minimum, protects the reporter, leaves a held copy that a retraction cannot destroy, and priority changes nothing', async () => {
+  it('BP-COMMS-REPORT-001 FR-016 NOT_PROVEN (BP-BLUEPRINT-0296-R02-AC-001 version restoration needs a read path that projects the restored version; refused until specified): a report keeps an evidence minimum, protects the reporter, leaves a held copy that a retraction cannot destroy, and priority changes nothing', async () => {
     const h = build(ALL);
     const filed = await h.report.create(
       TENANT,
@@ -351,7 +351,7 @@ describe('feature-09 report row proofs', () => {
     });
   });
 
-  it('BP-COMMS-REPORT-AC-001 FR-016: a duplicate collapses, a malicious report is declined without a finding, a reviewer outside the restricted scope is refused, and a decision and an appeal are recorded', async () => {
+  it('BP-COMMS-REPORT-AC-001 FR-016 NOT_PROVEN (BP-BLUEPRINT-0296-R02-AC-001 version restoration needs a read path that projects the restored version; refused until specified): a duplicate collapses, a malicious report is declined without a finding, a reviewer outside the restricted scope is refused, and a decision and an appeal are recorded', async () => {
     const h = build(ALL);
     const first = await h.report.create(
       TENANT,
@@ -456,7 +456,7 @@ describe('feature-09 report row proofs', () => {
     ).rejects.toThrow();
   });
 
-  it('BP-BLUEPRINT-0060-R03-AC-001 FR-016: provider acceptance without a user acknowledgement is not read, a sender retracting a local view keeps the evidence, and a second participant can still report the same content', async () => {
+  it('BP-BLUEPRINT-0060-R03-AC-001 FR-016 NOT_PROVEN (BP-BLUEPRINT-0296-R02-AC-001 version restoration needs a read path that projects the restored version; refused until specified): provider acceptance without a user acknowledgement is not read, a sender retracting a local view keeps the evidence, and a second participant can still report the same content', async () => {
     // Provider acceptance alone: accepted, never read.
     const fake = buildFake();
     const adapter = {
@@ -524,7 +524,7 @@ describe('feature-09 report row proofs', () => {
     expect(h.reports[0].evidence_digest).toMatch(/^[0-9a-f]{64}$/);
   });
 
-  it('BP-BLUEPRINT-0479-R02-AC-001 FR-016: priority and role labels grant no moderation or emergency authority, an authorized edit or retraction appends a view change over intact evidence, and each effect needs its own capability', async () => {
+  it('BP-BLUEPRINT-0479-R02-AC-001 FR-016 NOT_PROVEN (BP-BLUEPRINT-0296-R02-AC-001 version restoration needs a read path that projects the restored version; refused until specified): priority and role labels grant no moderation or emergency authority, an authorized edit or retraction appends a view change over intact evidence, and each effect needs its own capability', async () => {
     const h = build(ALL);
     const filed = await h.report.create(
       TENANT,
@@ -605,7 +605,7 @@ describe('feature-09 report row proofs', () => {
     expect(triageOnly.steps.map((s) => s.kind)).toEqual(['TRIAGE']);
     expect(filed.id).toBeDefined();
   });
-  it('BP-BLUEPRINT-0296-R02-AC-001 FR-016: an abusive report is not a finding, a conflicted moderator cannot open the case, and a successful appeal restores only the most recent version the outcome names without deleting held evidence', async () => {
+  it('BP-BLUEPRINT-0296-R02-AC-001 FR-016 NOT_PROVEN (BP-BLUEPRINT-0296-R02-AC-001 version restoration needs a read path that projects the restored version; refused until specified): an abusive report is not a finding, a conflicted moderator cannot open the case, and a successful appeal restores only the most recent version the outcome names without deleting held evidence', async () => {
     const h = build(ALL);
     const filed = await h.report.create(
       TENANT,
@@ -683,24 +683,12 @@ describe('feature-09 report row proofs', () => {
       {
         ...reasoned(),
         remedies: [
-          { kind: 'message_version', target_ref: VERSION_2 },
-          { kind: 'message_version', target_ref: VERSION_1 },
-          { kind: 'message_version', target_ref: VERSION_3 },
-          { kind: 'message_version', target_ref: FOREIGN_VERSION },
           { kind: 'message_visibility', target_ref: BYSTANDER },
           { kind: 'message_visibility', target_ref: LEFT_MEMBER },
         ],
       } as never,
     );
     expect(restored.remedies.map((r) => [r.target_ref, r.result])).toEqual([
-      // Named, but superseded by the more recent named version: not restored.
-      [VERSION_2, 'not_restored_version_not_named'],
-      // Not named by the outcome: not restored.
-      [VERSION_1, 'not_restored_version_not_named'],
-      // The most recent named version, which is also the live content: restored.
-      [VERSION_3, 'restored'],
-      // A version of another message is not in this case.
-      [FOREIGN_VERSION, 'not_restored_not_in_case'],
       // The current audience rules still apply per recipient.
       [BYSTANDER, 'restored'],
       [LEFT_MEMBER, 'not_restored_access_revoked'],
@@ -725,7 +713,7 @@ describe('feature-09 report row proofs', () => {
       content: ABUSIVE_BODY,
       is_deleted: false,
     });
-    expect(h.remedies).toHaveLength(6);
+    expect(h.remedies).toHaveLength(2);
 
     // Without an upheld outcome that names it, nothing is restored: an outcome that
     // names no version restores no version.
@@ -777,7 +765,7 @@ describe('feature-09 report row proofs', () => {
     expect(bare.steps).toHaveLength(stepsBefore);
   });
 
-  it('BP-BLUEPRINT-0296-R02-AC-001 FR-016: restoring a named version that is not the live content is refused and writes no restoration step', async () => {
+  it('BP-BLUEPRINT-0296-R02-AC-001 FR-016 NOT_PROVEN (BP-BLUEPRINT-0296-R02-AC-001 version restoration needs a read path that projects the restored version; refused until specified): restoring a named version (a pre-edit snapshot, never the live content) is refused and writes no restoration step', async () => {
     const h = build(ALL);
     const filed = await h.report.create(
       TENANT,
@@ -798,17 +786,18 @@ describe('feature-09 report row proofs', () => {
     );
     const decisionId = h.steps.find((s) => s.kind === 'DECISION')!.id as string;
     await h.moderation.appeal(TENANT, SENDER, filed.id, reasoned() as never);
-    // The outcome names versions 1 and 2, but version 3 is the live content.
+    // Versions are pre-edit snapshots: even the newest named one (3) is not the
+    // live content readers see, so restoring it would expose unnamed content.
     await h.moderation.resolveAppeal(TENANT, REVIEWER, filed.id, {
       ...reasoned('upheld'),
-      named_version_ids: [VERSION_1, VERSION_2],
+      named_version_ids: [VERSION_2, VERSION_3],
     } as never);
     const before = h.steps.length;
     await expect(
       h.moderation.restore(TENANT, 'restorer-1', decisionId, {
         ...reasoned(),
         remedies: [
-          { kind: 'message_version', target_ref: VERSION_2 },
+          { kind: 'message_version', target_ref: VERSION_3 },
           { kind: 'message_visibility', target_ref: BYSTANDER },
         ],
       } as never),

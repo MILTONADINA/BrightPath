@@ -29,8 +29,8 @@ function seedStudent() {
   return db;
 }
 
-describe('FR-001 graduation creates identity only and every purpose reads opt-out', () => {
-  it('FR-001 converting a student writes one alumni identity and no purpose, field, directory or contact row', async () => {
+describe('BP-BLUEPRINT-0684-001 FR-001 graduation creates identity only and every purpose reads opt-out', () => {
+  it('BP-BLUEPRINT-0684-001 FR-001 converting a student writes one alumni identity and no purpose, field, directory or contact row', async () => {
     const db = seedStudent();
     const out = await convertStudentToAlumni(
       db as never,
@@ -47,7 +47,7 @@ describe('FR-001 graduation creates identity only and every purpose reads opt-ou
     expect(out.grant_states).toEqual(conversionGrantStates());
   });
 
-  it('FR-001 every purpose of the new identity reads NONE and the directory is private', async () => {
+  it('BP-BLUEPRINT-0684-001 FR-001 every purpose of the new identity reads NONE and the directory is private', async () => {
     const db = seedStudent();
     const out = await convertStudentToAlumni(
       db as never,
@@ -75,7 +75,7 @@ describe('FR-001 graduation creates identity only and every purpose reads opt-ou
     });
   });
 
-  it('FR-001 a replayed conversion returns the first identity and still creates no grant', async () => {
+  it('BP-BLUEPRINT-0684-001 FR-001 a replayed conversion returns the first identity and still creates no grant', async () => {
     const db = seedStudent();
     const first = await convertStudentToAlumni(
       db as never,

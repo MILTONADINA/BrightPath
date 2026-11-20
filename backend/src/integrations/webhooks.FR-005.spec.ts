@@ -17,7 +17,7 @@ describe('FR-005 stable event id, schema version, minimised payload and signed t
     data: { class_id: 'c-1' },
   });
 
-  it('the envelope carries the event id and schema version in canonical bytes', () => {
+  it('FR-005 BP-BLUEPRINT-0460-001: the envelope carries the event id and schema version in canonical bytes', () => {
     expect(JSON.parse(body)).toEqual({
       id: 'evt-stable',
       type: 'attendance.marked',
@@ -30,15 +30,23 @@ describe('FR-005 stable event id, schema version, minimised payload and signed t
     );
   });
 
-  it('the timestamp is inside the signed material, so changing it breaks the signature', () => {
-    const headers = buildSignedHeaders('evt-stable', 1_800_000_000, body, [SECRET]);
+  it('FR-005 BP-BLUEPRINT-0460-001: the timestamp is inside the signed material, so changing it breaks the signature', () => {
+    const headers = buildSignedHeaders('evt-stable', 1_800_000_000, body, [
+      SECRET,
+    ]);
     const forged = { ...headers, 'webhook-timestamp': '1800000100' };
-    expect(verifyWebhookSignature(SECRET, headers, body, 1_800_000_000)).toBe(true);
-    expect(verifyWebhookSignature(SECRET, forged, body, 1_800_000_100)).toBe(false);
+    expect(verifyWebhookSignature(SECRET, headers, body, 1_800_000_000)).toBe(
+      true,
+    );
+    expect(verifyWebhookSignature(SECRET, forged, body, 1_800_000_100)).toBe(
+      false,
+    );
   });
 
-  it('publishes the v1 contract with a stable test vector', () => {
-    expect(WEBHOOK_SIGNATURE_CONTRACT.signedContent).toBe('{webhook-id}.{webhook-timestamp}.{raw-body}');
+  it('FR-005 BP-BLUEPRINT-0460-001: publishes the v1 contract with a stable test vector', () => {
+    expect(WEBHOOK_SIGNATURE_CONTRACT.signedContent).toBe(
+      '{webhook-id}.{webhook-timestamp}.{raw-body}',
+    );
     const sig = signWebhook(SECRET, 'evt-stable', 1_800_000_000, '{}');
     expect(sig.startsWith('v1,')).toBe(true);
     expect(signWebhook(SECRET, 'evt-stable', 1_800_000_000, '{}')).toBe(sig);

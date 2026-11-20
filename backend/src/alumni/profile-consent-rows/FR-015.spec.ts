@@ -22,8 +22,8 @@ const grant = (intent: string) => ({
   intent_id: intent,
 });
 
-describe('FR-015 a withdrawal emits one durable event and denies dependent access', () => {
-  it('FR-015 revoking a purpose grant writes one withdrawal event without values', async () => {
+describe('BP-BLUEPRINT-0690-001 FR-015 a withdrawal emits one durable event and denies dependent access', () => {
+  it('BP-BLUEPRINT-0690-001 FR-015 revoking a purpose grant writes one withdrawal event without values', async () => {
     const { db, deps, subject } = await buildConsentWorld();
     await putPurposeGrant(deps, subject, 'FUNDRAISING', grant('g'));
     expect(db.alumni_grant_withdrawal_events.rows).toHaveLength(0);
@@ -57,7 +57,7 @@ describe('FR-015 a withdrawal emits one durable event and denies dependent acces
     ).toEqual([]);
   });
 
-  it('FR-015 revoking nothing emits nothing', async () => {
+  it('BP-BLUEPRINT-0690-001 FR-015 revoking nothing emits nothing', async () => {
     const { db, deps, subject } = await buildConsentWorld();
     await revokePurposeGrant(deps, subject, 'RESEARCH', {
       expected_version: 0,
@@ -66,7 +66,7 @@ describe('FR-015 a withdrawal emits one durable event and denies dependent acces
     expect(db.alumni_grant_withdrawal_events.rows).toHaveLength(0);
   });
 
-  it('FR-015 revoking a field grant emits a FIELD_VISIBILITY event', async () => {
+  it('BP-BLUEPRINT-0690-001 FR-015 revoking a field grant emits a FIELD_VISIBILITY event', async () => {
     const { db, deps, subject, grantField } = await buildConsentWorld();
     await grantField('CITY');
     await revokeFieldVisibility(deps, subject, 'CITY', {
@@ -82,7 +82,7 @@ describe('FR-015 a withdrawal emits one durable event and denies dependent acces
     });
   });
 
-  it('FR-015 withdrawing the directory profile emits a DIRECTORY_WITHDRAWN event', async () => {
+  it('BP-BLUEPRINT-0690-001 FR-015 withdrawing the directory profile emits a DIRECTORY_WITHDRAWN event', async () => {
     const { db, deps, subject } = await buildConsentWorld();
     await transitionDirectory(deps, subject, 'PUBLISHED', {
       intent_id: 'p',
@@ -102,7 +102,7 @@ describe('FR-015 a withdrawal emits one durable event and denies dependent acces
     ]);
   });
 
-  it('FR-015 an expired window denies new dispatch at evaluation time', async () => {
+  it('BP-BLUEPRINT-0690-001 FR-015 an expired window denies new dispatch at evaluation time', async () => {
     const { deps, subject } = await buildConsentWorld();
     await putPurposeGrant(deps, subject, 'MENTORSHIP', grant('g'));
     const scope = { tenantId: TENANT, organizationId: SCHOOL };

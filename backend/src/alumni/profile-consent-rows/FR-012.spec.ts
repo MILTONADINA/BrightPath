@@ -8,8 +8,8 @@ import {
   revokeFieldVisibility,
 } from '../alumni-field-visibility.helper';
 
-describe('FR-012 each discoverable field has its own audience, purpose and window', () => {
-  it('FR-012 an INDUSTRY grant alone leaves employer, location, contact and biography denied', async () => {
+describe('BP-BLUEPRINT-0692-001 FR-012 each discoverable field has its own audience, purpose and window', () => {
+  it('BP-BLUEPRINT-0692-001 FR-012 an INDUSTRY grant alone leaves employer, location, contact and biography denied', async () => {
     const { read, grantField } = await buildConsentWorld();
     await grantField('INDUSTRY');
     const out = await read();
@@ -30,14 +30,14 @@ describe('FR-012 each discoverable field has its own audience, purpose and windo
     ).toEqual(['INDUSTRY']);
   });
 
-  it('FR-012 a grant for one audience does not disclose to another', async () => {
+  it('BP-BLUEPRINT-0692-001 FR-012 a grant for one audience does not disclose to another', async () => {
     const { read, grantField } = await buildConsentWorld();
     await grantField('CITY', 'SAME_SCHOOL_ALUMNI');
     expect(await read('STAFF')).not.toHaveProperty('current_city');
     expect((await read('SAME_SCHOOL_ALUMNI')).current_city).toBe('Kumasi');
   });
 
-  it('FR-012 a grant for another purpose does not disclose to the directory', async () => {
+  it('BP-BLUEPRINT-0692-001 FR-012 a grant for another purpose does not disclose to the directory', async () => {
     const { deps, subject, read } = await buildConsentWorld();
     await putFieldVisibility(deps, subject, 'CITY', {
       ...ROW_WINDOW,
@@ -49,7 +49,7 @@ describe('FR-012 each discoverable field has its own audience, purpose and windo
     expect(await read()).not.toHaveProperty('current_city');
   });
 
-  it('FR-012 an expired or revoked field grant discloses nothing', async () => {
+  it('BP-BLUEPRINT-0692-001 FR-012 an expired or revoked field grant discloses nothing', async () => {
     const { deps, subject, read, grantField } = await buildConsentWorld();
     await grantField('COUNTRY');
     expect(

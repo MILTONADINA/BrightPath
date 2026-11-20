@@ -1104,6 +1104,255 @@ describe('BPA-TRANSPORT D3', () => {
     ).rejects.toBeInstanceOf(BadRequestException);
   });
 
+  it('BP-TRANSPORT-ROUTE-001 FR-011: a draft reveals no learner locations and enrols no rider; publishing creates an immutable minimum-projection version', async () => {
+    const db = makeDb();
+    const service = routesFor(db);
+    const draft: any = await service.findRouteById(
+      'route-1',
+      TENANT,
+      true,
+      'u-officer',
+    );
+    expect(draft.publication).toEqual({ state: 'draft', version: null });
+    expect(draft.transport_assignments).toBeUndefined();
+    expect(JSON.stringify(draft)).not.toContain('Amina');
+    const history = await service.listRouteVersions(
+      'route-1',
+      TENANT,
+      {},
+      'u-officer',
+    );
+    expect(history.data).toEqual([]);
+    expect(history.draft).toMatchObject({ ridersEnrolled: 0, learners: [] });
+    expect(JSON.stringify(history)).not.toContain('Acacia');
+
+    // A draft cannot enrol a rider on the legacy route-assignment path.
+    const enrolDb: any = {
+      ...db,
+      $transaction: jest.fn(async (work: (tx: unknown) => unknown) =>
+        work(enrolDb),
+      ),
+      user_roles: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ role: 'admin', organization_id: null }]),
+      },
+      students: {
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({ id: 'stu-1', organization_id: ORG }),
+      },
+      tenants: { findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }) },
+      academic_years: {
+        findFirst: jest.fn().mockResolvedValue({ id: 'ay-1' }),
+      },
+      transport_assignments: {
+        findFirst: jest.fn().mockResolvedValue(null),
+        count: jest.fn().mockResolvedValue(0),
+        create: jest.fn(async ({ data }: Row) => ({ id: 'ta-1', ...data })),
+      },
+    };
+    const refused: any = await new TransportAssignmentsService(enrolDb)
+      .assignStudentToRoute(
+        { studentId: 'stu-1', routeId: 'route-1', tenantId: TENANT },
+        'u-admin',
+      )
+      .catch((e) => e);
+    expect(refused).toBeInstanceOf(ConflictException);
+    expect(refused.getResponse()).toMatchObject({
+      code: 'TRANSPORT.ROUTE.NOT_PUBLISHED',
+    });
+    expect(enrolDb.transport_assignments.create).not.toHaveBeenCalled();
+
+    // Publishing snapshots stops and times only: no address, no learner.
+    const v1: any = await service.publishRoute(
+      'route-1',
+      TENANT,
+      intent(1),
+      'u-officer',
+    );
+    expect(v1).toMatchObject({
+      replayed: false,
+      state: 'published',
+      version: 1,
+    });
+    expect(v1.stops).toEqual([
+      {
+        order: 1,
+        label: 'Main gate',
+        pickupTime: '06:40',
+        dropoffTime: '14:55',
+      },
+      { order: 2, label: 'Market', pickupTime: '06:55', dropoffTime: '14:40' },
+    ]);
+    const stored = db.transport_route_versions.create.mock.calls[0][0].data;
+    expect(stored).toMatchObject({
+      tenant_id: TENANT,
+      organization_id: ORG,
+      route_id: 'route-1',
+      version: 1,
+      published_by: 'u-officer',
+    });
+    expect(JSON.stringify(stored.stops)).not.toContain('Acacia');
+    expect(findForbiddenFields(v1)).toEqual([]);
+    for (const m of ['update', 'updateMany', 'delete', 'deleteMany'] as const) {
+      expect(db.transport_route_versions[m]).not.toHaveBeenCalled();
+    }
+    // A replay returns the first publication and adds no version.
+    expect(
+      await service.publishRoute('route-1', TENANT, intent(1), 'u-officer'),
+    ).toMatchObject({
+      replayed: true,
+      version: 1,
+    });
+    expect(db.versions).toHaveLength(1);
+    // A route with no stops cannot be published.
+    db.stops.splice(0, db.stops.length);
+    await expect(
+      service.publishRoute('route-1', TENANT, intent(2), 'u-officer'),
+    ).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it('BP-TRANSPORT-ROUTE-001 FR-012: changing a route keeps earlier versions and their trips intact; a stop with assignments is never deleted', async () => {
+    const db = makeDb();
+    const service = routesFor(db);
+    await service.publishRoute('route-1', TENANT, intent(1), 'u-officer');
+    const v1Snapshot = JSON.stringify(db.versions[0]);
+
+    const created: Row[] = [];
+    const tripDb: any = {
+      $transaction: jest.fn(async (work: (tx: unknown) => unknown) =>
+        work(tripDb),
+      ),
+      $queryRaw: jest
+        .fn()
+        .mockResolvedValue([
+          { id: 'veh-1', status: 'active', organization_id: ORG },
+        ]),
+      transport_route_versions: db.transport_route_versions,
+      transport_trips: {
+        findFirst: jest.fn().mockResolvedValue(null),
+        create: jest.fn(async ({ data }: Row) => (created.push(data), data)),
+      },
+    };
+    const scheduleTrip = (n: number, day: string) =>
+      createTripWithLockedVehicle(
+        tripDb,
+        TENANT,
+        ORG,
+        'veh-1',
+        {
+          tenant_id: TENANT,
+          vehicle_id: 'veh-1',
+          route_id: 'route-1',
+          trip_date: new Date(day),
+        },
+        { id: intent(10 + n), digest: `digest-${n}` },
+      );
+    await scheduleTrip(1, '2026-10-12');
+
+    // Revising the route publishes version 2; version 1 and its trip are untouched.
+    db.stops.push(stopRow(3, 'Library', '07:10', '14:25', null));
+    const v2: any = await service.publishRoute(
+      'route-1',
+      TENANT,
+      intent(2),
+      'u-officer',
+    );
+    expect(v2).toMatchObject({ version: 2 });
+    expect(v2.stops).toHaveLength(3);
+    expect(JSON.stringify(db.versions[0])).toBe(v1Snapshot);
+    expect(db.transport_trips.update).not.toHaveBeenCalled();
+    expect(db.transport_trips.updateMany).not.toHaveBeenCalled();
+    await scheduleTrip(2, '2026-10-13');
+    expect(created.map((t) => t.route_version_id)).toEqual(['rv-1', 'rv-2']);
+    const history = await service.listRouteVersions(
+      'route-1',
+      TENANT,
+      {},
+      'u-officer',
+    );
+    expect(history.data.map((v: any) => v.version)).toEqual([2, 1]);
+
+    // The existing delete guard refuses a stop that assignments still reference.
+    const guarded: any = {
+      ...db,
+      $transaction: jest.fn(async (work: (tx: unknown) => unknown) =>
+        work(guarded),
+      ),
+      user_roles: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ role: 'admin', organization_id: null }]),
+      },
+      route_stops: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'st1',
+          transport_routes: { organization_id: ORG },
+        }),
+        deleteMany: jest.fn(),
+      },
+      transport_assignments: {
+        count: jest.fn().mockResolvedValueOnce(2).mockResolvedValueOnce(1),
+      },
+    };
+    await expect(
+      routesFor(guarded).deleteRouteStop('st1', TENANT, 'u-admin'),
+    ).rejects.toBeInstanceOf(ConflictException);
+    expect(guarded.route_stops.deleteMany).not.toHaveBeenCalled();
+    expect(guarded.transport_assignments.count).toHaveBeenNthCalledWith(1, {
+      where: { stop_id: 'st1', tenant_id: TENANT },
+    });
+
+    // Reordering stops rewrites only stop_order by stop id: assignments keep
+    // pointing at the same stop ids and are never read, written or deleted.
+    const assignmentsTouched = {
+      create: jest.fn(),
+      update: jest.fn(),
+      updateMany: jest.fn(),
+      delete: jest.fn(),
+      deleteMany: jest.fn(),
+    };
+    const reorderDb: any = {
+      ...db,
+      $transaction: jest.fn(async (work: (tx: unknown) => unknown) =>
+        work(reorderDb),
+      ),
+      user_roles: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ role: 'admin', organization_id: null }]),
+      },
+      transport_routes: {
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({ id: 'route-1', organization_id: ORG }),
+      },
+      route_stops: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
+      transport_assignments: assignmentsTouched,
+    };
+    const reordered = await routesFor(reorderDb).reorderRouteStops(
+      'route-1',
+      [
+        { stopId: 'stop-1', order: 2 },
+        { stopId: 'stop-2', order: 1 },
+      ],
+      TENANT,
+      'u-admin',
+    );
+    expect(reordered).toEqual({ count: 2 });
+    const finalOrders = reorderDb.route_stops.updateMany.mock.calls
+      .map(([arg]: [Row]) => [arg.where.id, arg.data.stop_order])
+      .filter(([, order]: [string, number]) => order < 1_000_000);
+    expect(finalOrders).toEqual([
+      ['stop-1', 2],
+      ['stop-2', 1],
+    ]);
+    for (const fn of Object.values(assignmentsTouched)) {
+      expect(fn).not.toHaveBeenCalled();
+    }
+  });
+
   // ---- recovery and paging (support the anchor above) ----
   const uniqueViolation = () =>
     new Prisma.PrismaClientKnownRequestError('unique', {

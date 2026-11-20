@@ -615,4 +615,64 @@ describe('feature-09 provider channel cross-surface row proofs', () => {
       suppression_reason: 'PROVIDER_OUTCOME_UNKNOWN',
     });
   });
+  it('BP-BLUEPRINT-0285-R03-AC-001 FR-013: a partially materialized audience keeps the estimate, the exclusions and the committed recipients apart, and a replayed dispatch resumes the same operations without trusting a CSV count', async () => {
+    const LEARNER_C = 'c1c1c1c1-c1c1-41c1-81c1-c1c1c1c1c1c1';
+    const student = (id: string): Row => ({
+      id,
+      tenant_id: TENANT,
+      organization_id: SCHOOL,
+      deleted_at: null,
+    });
+    const fake = buildFake({
+      students: [student(LEARNER_A), student(LEARNER_B), student(LEARNER_C)],
+    });
+    const service = new CommOutboxService(fake.prisma as never, grants);
+    const request = {
+      intent_id: ENQUEUE_INTENT,
+      organization_id: SCHOOL,
+      purpose: 'guardian_messaging' as const,
+      body: 'Meeting at 9 tomorrow',
+      learner_refs: [LEARNER_A, LEARNER_B, LEARNER_C],
+    };
+    // A CSV total of 99 is not an input: the figures come from the store.
+    const first = await service.enqueue(TENANT, ACTOR, {
+      ...request,
+      csv_count: 99,
+    } as never);
+    expect(first.audience).toEqual({
+      estimated: 3,
+      committed: 2,
+      excluded: 1,
+      status: 'PARTIAL',
+    });
+    expect(first.queued).toBe(2);
+    expect(JSON.stringify(first)).not.toContain('99');
+
+    // A complete batch is reported complete only when nothing was excluded.
+    const whole = await service.enqueue(TENANT, ACTOR, {
+      ...request,
+      intent_id: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd',
+      learner_refs: [LEARNER_A, LEARNER_B],
+    });
+    expect(whole.audience).toMatchObject({ excluded: 0, status: 'COMPLETE' });
+
+    // Dispatch is replayed: the same intent returns the same operations and the same
+    // figures, and the worker sends each recipient and channel once.
+    const replay = await service.enqueue(TENANT, ACTOR, request);
+    expect(replay.replayed).toBe(true);
+    expect(replay.audience).toEqual(first.audience);
+    expect(replay.items.map((i) => i.id)).toEqual(first.items.map((i) => i.id));
+    expect(
+      fake.outbox.filter((r) => r.batch_intent_id === ENQUEUE_INTENT),
+    ).toHaveLength(2);
+    const sandbox = okAdapter();
+    const w = worker(fake, sandbox);
+    await w.drain();
+    await w.drain();
+    expect(sandbox.send).toHaveBeenCalledTimes(4);
+    const ids = fake.outbox
+      .filter((r) => r.batch_intent_id === ENQUEUE_INTENT)
+      .map((r) => r.id);
+    expect(ids).toEqual(first.items.map((i) => i.id));
+  });
 });

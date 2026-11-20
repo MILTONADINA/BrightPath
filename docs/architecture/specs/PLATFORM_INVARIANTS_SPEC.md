@@ -2711,6 +2711,18 @@ invitation.
 
 **Enforced by:** gate `[73]` of `scripts/ci-local-gates.sh`, which runs `scripts/check-migration-review.mjs --selftest`, the gate itself, `scripts/fixtures/migration-review/FR-007.migration-review.test.mjs` and `scripts/fixtures/migration-review/FR-015.history-append-only.test.mjs` under test-count floors.
 
+### INV-TENANCY-031 — A school-scoped portal read MUST receive the school from the canonical profile scope
+
+**Applies to:** portal (`apps/portal/src/contexts/profile-request.ts` and every consumer of the signed-in profile).
+
+**Normative:** The portal's signed-in profile MUST carry the school scope derived from the canonical `organization_id` that GET `/users/me/profile` returns. Where the response omits the legacy `school_id`, or carries a value that differs from `organization_id`, the profile's `school_id` MUST equal `organization_id`. A profile with no organisation MUST be passed through unchanged, never given an invented scope. The derivation happens once, at the profile read, not at individual call sites.
+
+**Falsified by:** a signed-in staff member whose profile response has `organization_id` set but whose portal profile has `school_id` absent, null or different, so that a school-scoped query gated on it is never enabled.
+
+**Why:** Measured on local staging 2026-11-19 (dev 81d94b430e): the profile response selects `PROFILE_APPLIED_SELECT`, which has `organization_id` and no `school_id`. 174 portal reads use `profile.school_id`, 35 of them as an `enabled:` gate. The admin's /students/roster-batch stayed on its loading skeleton because the academic-years query never ran. Backend writers (`guardian-import.helper.ts`, `users-create-school.helper.ts`) set only `organization_id`, and no trigger keeps the two columns in step, so the canonical column is the only safe source.
+
+**Enforced by:** `apps/portal/src/tests/contexts/inv-tenancy-031-profile-school-scope.test.ts` (mutation-proved: with the derivation removed, the two scope cases fail).
+
 ## INV-AUTHZ — who may do what
 
 ### INV-AUTHZ-001 — A role LEVEL is a ranking, never a capability
@@ -7260,6 +7272,18 @@ with `lib/tenancy/dbFactory.ts`.
 **Enforced by:** `scripts/session-custody-store-scan.test.mjs` (including "a persisted session fixed
 by the BFF cutover is a new violation if it returns", mutation-proved against dev's known list) and
 `scripts/session-custody-channel-policy.test.mjs`, run by `.github/workflows/workflow-guard-tests.yml`.
+
+### INV-SEC-078 — A portal request MUST target the same-origin BFF, never a backend named by VITE_API_URL
+
+**Applies to:** every non-test source file under `apps/portal/src`.
+
+**Normative:** Portal code MUST send backend requests, including health and version probes, to the same-origin `/api/v1` BFF (ADR-005). No source file may read `VITE_API_URL` (as `import.meta.env.VITE_API_URL`, `import.meta.env['VITE_API_URL']` or `getEnv('VITE_API_URL')`) to choose a backend.
+
+**Falsified by:** a non-test portal source that reads `VITE_API_URL`; a portal request whose origin differs from the page's.
+
+**Why:** Measured on local staging 2026-11-19: `apps/portal/.env.production` sets `VITE_API_URL` to the hosted backend, a local staging build inherited it, and `useBackendHealth` probed the hosted backend. The probe failed, so every signed-in page showed "Backend Offline" while the same-origin health endpoint answered 200. The version probe had the same shape. A local or staging build must never call a hosted backend, and a cross-origin call bypasses the BFF session and CSRF contract.
+
+**Enforced by:** `apps/portal/src/tests/lib/inv-sec-078-no-cross-origin-api-url.test.ts` and `apps/portal/src/tests/components/pwa/OfflineIndicator.health.test.tsx` (mutation-proved: with the previous hook both fail).
 
 ### INV-SEC-016 — Production dependency license policy MUST fail closed
 
@@ -13927,6 +13951,18 @@ ci-local-gates receipt blocks Tier A.
 **Why:** Feature 11 keeps country, journey and device assumptions falsifiable until a representative cohort supports them. There is no write endpoint for these records. Without a gate, a broken or identifying record, or a proposal labelled enabled, could sit in the tree and be cited as if it had been checked.
 
 **Enforced by:** gate `[82]` of `scripts/ci-local-gates.sh`, which runs the country-profiles evidence-records CLI against `docs/product/country-evidence/` and fails when the runner exits non-zero; the runner's behaviour is proved by `backend/src/common/country-profiles/FR-001.evidence-records.cli.spec.ts`, `backend/src/common/country-profiles/FR-002.evidence-records.cli.spec.ts`, `backend/src/common/country-profiles/FR-003.evidence-records.cli.spec.ts`, `backend/src/common/country-profiles/US-11.1.evidence-records.cli.spec.ts`, `backend/src/common/country-profiles/US-11.1.evidence-records.cli.repo-contract.test.ts`.
+
+### INV-VERIFY-095 — Every setting the backend declares MUST reach the self-hosted backend container
+
+**Applies to:** every `export const <NAME>_ENV = '<VAR>'` declaration under `backend/src` (excluding specs), the `backend` service's `environment:` mapping in `deploy/selfhost/docker-compose.yml`, and `deploy/selfhost/.env.example`.
+
+**Normative:** Each declared setting MUST be passed to the self-hosted backend container by the compose `environment:` mapping and MUST be documented in `.env.example`, unless it is listed, with a reason, as not a deployment setting. Each listed exception MUST still be declared by the backend. Each pass-through MUST use the value-less form (`NAME:`), so a setting absent from the deployment's environment stays unset in the container and is never handed an empty string.
+
+**Falsified by:** a declared setting that the compose file does not pass, or a passed setting missing from `.env.example`; an exception that names a setting the backend no longer declares; a declared setting passed with a value expression such as `${NAME:-}`; the scan reporting fewer than ten declared settings or thirty compose keys.
+
+**Why:** Measured on local staging 2026-11-19 (dev 81d94b430e): the compose file passed neither `BP_API_REPLAY_WINDOW_MS` nor `BP_API_REPLAY_RETENTION_MS`, so every idempotent write failed closed with 503 `IDEMPOTENCY.WINDOW.NOT_CONFIGURED`, and the roster batch journey could not validate one row. The same sweep found eight more declared settings with no pass-through, including the transcript TTLs, which refuse every transcript with 422 when unset. A fail-closed setting that a deployment cannot set is an outage, not a safeguard. The first fix passed them as `${NAME:-}`; staging then restart-looped because the boot schema refuses an empty `PURPOSE_KEY_LEGACY_DIGEST_UNTIL`, so an absent setting must stay absent.
+
+**Enforced by:** `deploy/selfhost/tests/backend-env-passthrough.test.mjs`, run by gate `[71]` of `scripts/ci-local-gates.sh` under INV-VERIFY-086 (mutation-proved: with dev's compose file the pass-through test fails and names all ten settings; with `${NAME:-}` values the value-less test fails).
 
 ## INV-SCALE — capacity of the shared request path under load
 

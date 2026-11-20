@@ -5281,8 +5281,11 @@ course deleted every `program_courses` link for it and recreated ONE, hardcoded
 to year_level 1 / semester 1, destroying authored curriculum placement across
 every programme that used the course.
 
-**Enforced by:** `UNENFORCED` — detection
-only.
+**Enforced by:** `backend/src/academic/course-program-link-preservation.spec.ts`
+exercises the production course-update helper against existing authored links
+and a newly addressed programme. It rejects deletion of unrelated links and
+resetting an existing link's year, semester or core status. Reintroducing the
+parent-only `deleteMany` makes both preservation cases fail.
 
 ### INV-CONC-005 — A client SDK resolved failure MUST be observed
 

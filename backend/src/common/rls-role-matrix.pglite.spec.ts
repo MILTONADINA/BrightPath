@@ -123,76 +123,78 @@ function run(steps: Step[]): Result[] {
 }
 
 describe('FR-005 RLS under the real roles', () => {
-  it('BP-BLUEPRINT-0080-001 denies insert, select, update and delete of every isolation table to the client role while the maintenance role keeps access', () => {
-    // The canonical backend run mounts only backend/; the migration is absent
-    // there, so this runs only where it exists.
-    if (!existsSync(MIGRATION)) return;
-    const results = run([
-      { sql: BOOTSTRAP },
-      { sql: readFileSync(MIGRATION, 'utf8') },
-      { sql: GRANT },
-      { sql: SEED },
-      { sql: 'SET ROLE authenticated' },
-      { sql: CLIENT_INSERT_SNAPSHOT },
-      { sql: 'SELECT count(*)::int AS n FROM public.audit_search_snapshots' },
-      {
-        sql: 'UPDATE public.audit_search_snapshots SET cohort_count = 9 RETURNING id',
-      },
-      { sql: 'DELETE FROM public.audit_search_snapshots RETURNING id' },
-      { sql: CLIENT_INSERT_ELEVATION },
-      { sql: 'SELECT count(*)::int AS n FROM public.support_elevations' },
-      { sql: CLIENT_INSERT_PROJECTION },
-      {
-        sql: 'SELECT count(*)::int AS n FROM public.report_projection_versions',
-      },
-      { sql: 'RESET ROLE; SET ROLE service_role' },
-      { sql: 'SELECT count(*)::int AS n FROM public.audit_search_snapshots' },
-      { sql: MAINTENANCE_INSERT_PROJECTION },
-    ]);
-    const [
-      bootstrap,
-      migration,
-      grant,
-      seed,
-      clientRole,
-      clientSnapshotInsert,
-      clientSnapshotSelect,
-      clientSnapshotUpdate,
-      clientSnapshotDelete,
-      clientElevationInsert,
-      clientElevationSelect,
-      clientProjectionInsert,
-      clientProjectionSelect,
-      maintenanceRole,
-      maintenanceSnapshotSelect,
-      maintenanceProjectionInsert,
-    ] = results;
+  // The canonical backend-only mount lacks supabase/migrations; skip visibly there.
+  const itWhereRepoMounted = existsSync(MIGRATION) ? it : it.skip;
+  itWhereRepoMounted(
+    'BP-BLUEPRINT-0080-001 denies insert, select, update and delete of every isolation table to the client role while the maintenance role keeps access',
+    () => {
+      const results = run([
+        { sql: BOOTSTRAP },
+        { sql: readFileSync(MIGRATION, 'utf8') },
+        { sql: GRANT },
+        { sql: SEED },
+        { sql: 'SET ROLE authenticated' },
+        { sql: CLIENT_INSERT_SNAPSHOT },
+        { sql: 'SELECT count(*)::int AS n FROM public.audit_search_snapshots' },
+        {
+          sql: 'UPDATE public.audit_search_snapshots SET cohort_count = 9 RETURNING id',
+        },
+        { sql: 'DELETE FROM public.audit_search_snapshots RETURNING id' },
+        { sql: CLIENT_INSERT_ELEVATION },
+        { sql: 'SELECT count(*)::int AS n FROM public.support_elevations' },
+        { sql: CLIENT_INSERT_PROJECTION },
+        {
+          sql: 'SELECT count(*)::int AS n FROM public.report_projection_versions',
+        },
+        { sql: 'RESET ROLE; SET ROLE service_role' },
+        { sql: 'SELECT count(*)::int AS n FROM public.audit_search_snapshots' },
+        { sql: MAINTENANCE_INSERT_PROJECTION },
+      ]);
+      const [
+        bootstrap,
+        migration,
+        grant,
+        seed,
+        clientRole,
+        clientSnapshotInsert,
+        clientSnapshotSelect,
+        clientSnapshotUpdate,
+        clientSnapshotDelete,
+        clientElevationInsert,
+        clientElevationSelect,
+        clientProjectionInsert,
+        clientProjectionSelect,
+        maintenanceRole,
+        maintenanceSnapshotSelect,
+        maintenanceProjectionInsert,
+      ] = results;
 
-    // The shipped migration applies cleanly over the real catalogue tables.
-    expect(bootstrap.error).toBeUndefined();
-    expect(migration.error).toBeUndefined();
-    expect(grant.error).toBeUndefined();
-    expect(seed.error).toBeUndefined();
-    expect(clientRole.error).toBeUndefined();
-    expect(maintenanceRole.error).toBeUndefined();
+      // The shipped migration applies cleanly over the real catalogue tables.
+      expect(bootstrap.error).toBeUndefined();
+      expect(migration.error).toBeUndefined();
+      expect(grant.error).toBeUndefined();
+      expect(seed.error).toBeUndefined();
+      expect(clientRole.error).toBeUndefined();
+      expect(maintenanceRole.error).toBeUndefined();
 
-    // INSERT is checked by WITH CHECK: the false policy refuses the new row
-    // even though the role holds INSERT.
-    expect(clientSnapshotInsert.error).toMatch(/row-level security policy/);
-    expect(clientElevationInsert.error).toMatch(/row-level security policy/);
-    expect(clientProjectionInsert.error).toMatch(/row-level security policy/);
+      // INSERT is checked by WITH CHECK: the false policy refuses the new row
+      // even though the role holds INSERT.
+      expect(clientSnapshotInsert.error).toMatch(/row-level security policy/);
+      expect(clientElevationInsert.error).toMatch(/row-level security policy/);
+      expect(clientProjectionInsert.error).toMatch(/row-level security policy/);
 
-    // USING denies every row for SELECT, UPDATE and DELETE: the seeded
-    // service-role rows exist but are invisible and immutable to the client,
-    // so neither their content nor their existence is disclosed.
-    expect(clientSnapshotSelect.rows).toEqual([{ n: 0 }]);
-    expect(clientSnapshotUpdate.rows).toEqual([]);
-    expect(clientSnapshotDelete.rows).toEqual([]);
-    expect(clientElevationSelect.rows).toEqual([{ n: 0 }]);
-    expect(clientProjectionSelect.rows).toEqual([{ n: 0 }]);
+      // USING denies every row for SELECT, UPDATE and DELETE: the seeded
+      // service-role rows exist but are invisible and immutable to the client,
+      // so neither their content nor their existence is disclosed.
+      expect(clientSnapshotSelect.rows).toEqual([{ n: 0 }]);
+      expect(clientSnapshotUpdate.rows).toEqual([]);
+      expect(clientSnapshotDelete.rows).toEqual([]);
+      expect(clientElevationSelect.rows).toEqual([{ n: 0 }]);
+      expect(clientProjectionSelect.rows).toEqual([{ n: 0 }]);
 
-    // The maintenance role the backend connects as still reads and writes.
-    expect(maintenanceSnapshotSelect.rows).toEqual([{ n: 1 }]);
-    expect(maintenanceProjectionInsert.rows).toHaveLength(1);
-  });
+      // The maintenance role the backend connects as still reads and writes.
+      expect(maintenanceSnapshotSelect.rows).toEqual([{ n: 1 }]);
+      expect(maintenanceProjectionInsert.rows).toHaveLength(1);
+    },
+  );
 });

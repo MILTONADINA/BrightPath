@@ -177,33 +177,45 @@ describe('feature 61 FR-004 availability-claim scan of real artifacts', () => {
     expect((thrown as DomainException).code).toBe(ErrorCode.INTERNAL_ERROR);
   });
 
-  it('FR-004: the docs and portal-string loaders read only their bounded explicit path lists', () => {
-    const paths = portalStringPaths();
-    expect(paths).toHaveLength(35);
-    // The canonical backend run mounts only backend/; there the loaders must
-    // fail closed instead of returning an empty (vacuously clean) source list.
-    if (
-      !existsSync(join(CLAIM_SCAN_DEFAULT_REPO_ROOT, CLAIM_SCAN_DOC_PATHS[0]))
-    ) {
+  // Whether every explicit doc path is readable decides which proof applies:
+  // the full checkout reads them all; the canonical backend-only mount lacks
+  // docs/ and must fail closed instead of returning a vacuously clean list.
+  const docsMounted = CLAIM_SCAN_DOC_PATHS.every((p) =>
+    existsSync(join(CLAIM_SCAN_DEFAULT_REPO_ROOT, p)),
+  );
+  const itWhereDocsMounted = docsMounted ? it : it.skip;
+  const itWhereDocsAbsent = docsMounted ? it.skip : it;
+
+  itWhereDocsAbsent(
+    'FR-004: with the docs absent the loaders fail closed instead of returning an empty source list',
+    () => {
+      expect(portalStringPaths()).toHaveLength(35);
       expect(() => loadDocClaimSources()).toThrow();
       expect(() => loadPortalStringClaimSources()).toThrow();
-      return;
-    }
-    const docs = loadDocClaimSources();
-    expect(docs.map((d) => d.source)).toEqual([...CLAIM_SCAN_DOC_PATHS]);
-    expect(docs.every((d) => d.text.length > 0)).toBe(true);
-    const wordingGuide = docs.filter((d) => d.source.startsWith('docs/'));
-    expect(
-      scanAvailabilityClaims(UNSIGNED_EMPTY_RELEASE_PROFILE, wordingGuide),
-    ).toEqual([]);
+    },
+  );
 
-    const strings = loadPortalStringClaimSources();
-    expect(strings.length).toBeGreaterThan(0);
-    expect(
-      strings.every((s) => paths.some((p) => s.source.startsWith(`${p}#`))),
-    ).toBe(true);
-    expect(
-      scanAvailabilityClaims(UNSIGNED_EMPTY_RELEASE_PROFILE, strings),
-    ).toEqual([]);
-  });
+  itWhereDocsMounted(
+    'FR-004: the docs and portal-string loaders read only their bounded explicit path lists',
+    () => {
+      const paths = portalStringPaths();
+      expect(paths).toHaveLength(35);
+      const docs = loadDocClaimSources();
+      expect(docs.map((d) => d.source)).toEqual([...CLAIM_SCAN_DOC_PATHS]);
+      expect(docs.every((d) => d.text.length > 0)).toBe(true);
+      const wordingGuide = docs.filter((d) => d.source.startsWith('docs/'));
+      expect(
+        scanAvailabilityClaims(UNSIGNED_EMPTY_RELEASE_PROFILE, wordingGuide),
+      ).toEqual([]);
+
+      const strings = loadPortalStringClaimSources();
+      expect(strings.length).toBeGreaterThan(0);
+      expect(
+        strings.every((s) => paths.some((p) => s.source.startsWith(`${p}#`))),
+      ).toBe(true);
+      expect(
+        scanAvailabilityClaims(UNSIGNED_EMPTY_RELEASE_PROFILE, strings),
+      ).toEqual([]);
+    },
+  );
 });

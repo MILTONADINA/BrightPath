@@ -740,15 +740,19 @@ describe('BP-BLUEPRINT-0445-001 prototype integrations stay off', () => {
     expect(
       verifyCallback(rec, cb, new Date(NOW.getTime() + OAUTH_START_TTL_MS)),
     ).toBe('expired');
-    // Clause text: asserted when the repository docs are mounted with the
-    // backend (full checkout); the backend-only mount cannot see docs/.
-    const doc = join(
-      BACKEND_ROOT,
-      '..',
-      'docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md',
-    );
-    if (existsSync(doc)) {
-      const text = readFileSync(doc, 'utf8');
+  });
+
+  // The canonical backend-only mount lacks docs/; skip visibly there.
+  const clauseDoc = join(
+    BACKEND_ROOT,
+    '..',
+    'docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md',
+  );
+  const itWhereDocsMounted = existsSync(clauseDoc) ? it : it.skip;
+  itWhereDocsMounted(
+    'BP-BLUEPRINT-0445-001 FR-007 the INV-SEC-023 clause text states the single-use PKCE normative and falsifier',
+    () => {
+      const text = readFileSync(clauseDoc, 'utf8');
       const at = text.indexOf('### INV-SEC-023');
       expect(at).toBeGreaterThan(-1);
       const clause = text.slice(at, text.indexOf('\n---', at));
@@ -756,8 +760,8 @@ describe('BP-BLUEPRINT-0445-001 prototype integrations stay off', () => {
       expect(clause).toContain('**Falsified by:**');
       expect(clause).toMatch(/single-use/);
       expect(clause).toMatch(/PKCE/);
-    }
-  });
+    },
+  );
 });
 
 // ═════════════════════════════════════════════ BP-BLUEPRINT-0446-001

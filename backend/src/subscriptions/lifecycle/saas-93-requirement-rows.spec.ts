@@ -46,6 +46,14 @@ import {
 } from './saas-lifecycle-fixture.spec-helper';
 
 const BACKEND_ROOT = join(__dirname, '../../..');
+const itWhereRepoMounted = existsSync(
+  join(
+    BACKEND_ROOT,
+    '../docs/audit/guard-mutations/feature-93-mutation-records.json',
+  ),
+)
+  ? it
+  : it.skip;
 const actor = { userId: 'op-1', kind: 'operator' as const };
 const actor2 = { userId: 'a', kind: 'school_admin' as const };
 const INTENT = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
@@ -271,56 +279,47 @@ describe('feature 93 requirement rows', () => {
     }
   });
 
-  it('BP-BLUEPRINT-0491-001 FR-005 the mutation drill ran for every inventoried guard: none is NOT_RUN, none survived, and each kill names an anchor test that failed', () => {
-    // The canonical backend run mounts only backend/; the repo-level source is
-    // absent there, so this runs only where it exists (same precedent as
-    // live-cascade-children.helper.spec.ts).
-    if (
-      !existsSync(
-        join(
-          BACKEND_ROOT,
-          '../docs/audit/guard-mutations/feature-93-mutation-records.json',
+  // The canonical backend-only mount lacks docs/; skip visibly there.
+  itWhereRepoMounted(
+    'BP-BLUEPRINT-0491-001 FR-005 the mutation drill ran for every inventoried guard: none is NOT_RUN, none survived, and each kill names an anchor test that failed',
+    () => {
+      const doc = JSON.parse(
+        readFileSync(
+          join(
+            BACKEND_ROOT,
+            '../docs/audit/guard-mutations/feature-93-mutation-records.json',
+          ),
+          'utf8',
         ),
-      )
-    ) {
-      return;
-    }
-    const doc = JSON.parse(
-      readFileSync(
-        join(
-          BACKEND_ROOT,
-          '../docs/audit/guard-mutations/feature-93-mutation-records.json',
-        ),
-        'utf8',
-      ),
-    ) as {
-      mutation_records: Array<{
-        guard_id: string;
-        drill_status: string;
-        failing_tests: string[];
-        restoring_change: string | null;
-      }>;
-    };
-    expect(doc.mutation_records.map((r) => r.guard_id).sort()).toEqual(
-      SAAS_LIFECYCLE_GUARD_INVENTORY.map((g) => g.guard_id).sort(),
-    );
-    expect(
-      doc.mutation_records.filter((r) => r.drill_status === 'NOT_RUN'),
-    ).toEqual([]);
-    for (const r of doc.mutation_records) {
-      expect(r.drill_status).toBe('KILLED');
-      expect(r.restoring_change).toBeTruthy();
-      const g = SAAS_LIFECYCLE_GUARD_INVENTORY.find(
-        (x) => x.guard_id === r.guard_id,
-      )!;
-      // Removing the guard must fail at least one of ITS named anchors.
+      ) as {
+        mutation_records: Array<{
+          guard_id: string;
+          drill_status: string;
+          failing_tests: string[];
+          restoring_change: string | null;
+        }>;
+      };
+      expect(doc.mutation_records.map((r) => r.guard_id).sort()).toEqual(
+        SAAS_LIFECYCLE_GUARD_INVENTORY.map((g) => g.guard_id).sort(),
+      );
       expect(
-        g.anchors.some((a) =>
-          r.failing_tests.some((t) => t.includes(a.split(' :: ')[1])),
-        ),
-      ).toBe(true);
-    }
-  });
+        doc.mutation_records.filter((r) => r.drill_status === 'NOT_RUN'),
+      ).toEqual([]);
+      for (const r of doc.mutation_records) {
+        expect(r.drill_status).toBe('KILLED');
+        expect(r.restoring_change).toBeTruthy();
+        const g = SAAS_LIFECYCLE_GUARD_INVENTORY.find(
+          (x) => x.guard_id === r.guard_id,
+        )!;
+        // Removing the guard must fail at least one of ITS named anchors.
+        expect(
+          g.anchors.some((a) =>
+            r.failing_tests.some((t) => t.includes(a.split(' :: ')[1])),
+          ),
+        ).toBe(true);
+      }
+    },
+  );
 
   it('BP-BLUEPRINT-0491-001 FR-006 invalid edge, wrong tenant, stale version, key reuse and a lost response are each refused or converge without a second write', async () => {
     // wrong tenant + stale version + invalid edge on cancel

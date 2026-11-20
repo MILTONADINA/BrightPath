@@ -88,6 +88,7 @@ class _OutboxBody extends ConsumerWidget {
           OutboxTile(
             key: ValueKey(r.intentId),
             record: r,
+            locked: lockText != null,
             // Locked list: export is the only action (nothing is sent).
             onAction: () => lockText != null
                 ? copyRecordDetails(context, r)

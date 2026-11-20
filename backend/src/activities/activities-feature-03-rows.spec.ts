@@ -67,6 +67,8 @@ async function world() {
 describe('feature 03 rows', () => {
   it('BP-ACTIVITY-PARTICIPATION-001 FR-001: withdrawing a recognition, a media publication or a participation each leaves the other records untouched', async () => {
     const { store, services, participation, result } = await world();
+    expect(store.rows('activity_recognitions')).toEqual([]);
+    expect(store.rows('activity_media_publications')).toEqual([]);
     const recognition = await services.recognition.publish(
       SCOPE,
       ACTOR,
@@ -93,6 +95,15 @@ describe('feature 03 rows', () => {
         intent_id: 'intent-rec-withdraw',
       },
     );
+    expect(store.rows('activity_recognitions')[0]).toMatchObject({
+      state: 'WITHDRAWN',
+      withdrawn_by: ACTOR,
+      withdraw_reason: 'Guardian request',
+    });
+    expect([
+      store.snapshot('activity_results'),
+      store.snapshot('activity_result_versions'),
+    ]).toEqual(privateBefore);
     expect(store.rows('activity_media_publications')[0]).toMatchObject({
       id: media.media_publication_id,
       state: 'PUBLISHED',
@@ -182,6 +193,50 @@ describe('feature 03 rows', () => {
     expect(store.rows('activity_participation_records')).toEqual([]);
   });
 
+  it('BP-ACTIVITY-PARTICIPATION-RECORD-001 FR-002: unresolved custody or an ineligible learner each refuse enrolment with no participation row, and a replayed enrol intent leaves exactly one', async () => {
+    const store = seededStore();
+    const facts = programmableFacts();
+    const services = await buildActivityServices(store, facts);
+    const input = {
+      learner_id: LEARNER_ID,
+      period_id: PERIOD_ID,
+      intent_id: ENROL_INTENT,
+    };
+
+    facts.setCustody(LEARNER_ID, 'UNRESOLVED');
+    expect(
+      await domainCodeOf(
+        services.records.enrolLearner(SCOPE, ACTOR, ACTIVITY_ID, input),
+      ),
+    ).toBe(ErrorCode.ACTIVITY_CUSTODY_UNRESOLVED);
+    expect(store.rows('activity_participation_records')).toEqual([]);
+
+    facts.setCustody(LEARNER_ID, 'RESOLVED');
+    facts.setEligible(LEARNER_ID, false);
+    expect(
+      await domainCodeOf(
+        services.records.enrolLearner(SCOPE, ACTOR, ACTIVITY_ID, input),
+      ),
+    ).toBe(ErrorCode.ACTIVITY_NOT_ELIGIBLE);
+    expect(store.rows('activity_participation_records')).toEqual([]);
+
+    facts.setEligible(LEARNER_ID, true);
+    const first = (await services.records.enrolLearner(
+      SCOPE,
+      ACTOR,
+      ACTIVITY_ID,
+      input,
+    )) as { id: string };
+    const replay = (await services.records.enrolLearner(
+      SCOPE,
+      ACTOR,
+      ACTIVITY_ID,
+      input,
+    )) as { id: string };
+    expect(replay.id).toBe(first.id);
+    expect(store.rows('activity_participation_records')).toHaveLength(1);
+  });
+
   it('BP-ACTIVITY-PARTICIPATION-RECORD-001 FR-002: withdrawing ends the participation with effective_to, never creates a judgment, and a second withdrawal intent is refused', async () => {
     const { store, services, participation } = await world();
 
@@ -207,6 +262,53 @@ describe('feature 03 rows', () => {
       ),
     ).toBe(ErrorCode.RESOURCE_ALREADY_EXISTS);
     expect(store.rows('activity_participation_records')).toHaveLength(1);
+  });
+
+  it('BP-ACTIVITY-EVENT-SCHEDULE-001 FR-003: scheduling creates no enrolment, consent, transport or publication row and a stale base version preserves the prior version', async () => {
+    const store = seededStore();
+    const facts = programmableFacts();
+    const services = await buildActivityServices(store, facts);
+    const guarded = [
+      'activity_participation_records',
+      'activity_recognitions',
+      'activity_media_publications',
+    ];
+    const before = guarded.map((m) => store.snapshot(m));
+    const event = await services.events.scheduleEvent(
+      SCOPE,
+      ACTOR,
+      ACTIVITY_ID,
+      {
+        intent_id: SCHEDULE_INTENT,
+        starts_at: '2026-11-20T14:00:00Z',
+        ends_at: '2026-11-20T15:00:00Z',
+      },
+    );
+    expect(guarded.map((m) => store.snapshot(m))).toEqual(before);
+    expect(facts.port.readConsent).not.toHaveBeenCalled();
+
+    await services.events.changeEvent(SCOPE, ACTOR, event.event_id, {
+      intent_id: CHANGE_INTENT,
+      base_version: 1,
+      starts_at: '2026-11-22T14:00:00Z',
+      ends_at: '2026-11-22T15:00:00Z',
+    });
+    const versions = store.snapshot('activity_event_versions');
+    expect(store.rows('activity_event_versions')).toHaveLength(2);
+
+    expect(
+      await domainCodeOf(
+        services.events.changeEvent(SCOPE, ACTOR, event.event_id, {
+          intent_id: 'intent-change-stale',
+          base_version: 1,
+          starts_at: '2026-11-24T14:00:00Z',
+          ends_at: '2026-11-24T15:00:00Z',
+        }),
+      ),
+    ).toBe(ErrorCode.ACTIVITY_STALE_BASE_VERSION);
+    expect(store.rows('activity_event_versions')).toHaveLength(2);
+    expect(store.snapshot('activity_event_versions')).toEqual(versions);
+    expect(guarded.map((m) => store.snapshot(m))).toEqual(before);
   });
 
   it('BP-ACTIVITY-EVENT-SCHEDULE-001 FR-003: changing an event leaves enrolments untouched, reads no consent or custody and cannot be changed from a sibling leaf', async () => {
@@ -252,6 +354,14 @@ describe('feature 03 rows', () => {
     const { store, facts, services, participation, event, result } =
       await world();
     facts.setCorrector(ACTOR);
+    expect(store.rows('activity_recognitions')).toEqual([]);
+    for (const model of ['activity_results', 'activity_result_versions']) {
+      for (const row of store.rows(model)) {
+        expect(Object.keys(row).filter((k) => JUDGMENT_KEY.test(k))).toEqual(
+          [],
+        );
+      }
+    }
 
     const replay = await services.results.recordResult(
       SCOPE,
@@ -283,6 +393,49 @@ describe('feature 03 rows', () => {
       }),
     ).rejects.toBeInstanceOf(NotFoundException);
     expect(store.rows('activity_result_versions')).toHaveLength(1);
+
+    const versions = store.snapshot('activity_result_versions');
+    const correction = {
+      value: 'Corrected',
+      source_ref: 'coach-sheet-9',
+      reason: 'Typo',
+    };
+    expect(
+      await domainCodeOf(
+        services.corrections.correctResult(SCOPE, ACTOR, result.result_id, {
+          ...correction,
+          base_version: 0,
+          intent_id: 'intent-correct-stale',
+        }),
+      ),
+    ).toBe(ErrorCode.ACTIVITY_STALE_SOURCE);
+    expect(store.snapshot('activity_result_versions')).toEqual(versions);
+
+    expect(
+      await domainCodeOf(
+        services.corrections.correctResult(
+          SCOPE,
+          'actor-not-corrector',
+          result.result_id,
+          {
+            ...correction,
+            base_version: 1,
+            intent_id: 'intent-correct-other',
+          },
+        ),
+      ),
+    ).toBe(ErrorCode.ACTIVITY_CORRECTOR_REQUIRED);
+    expect(store.snapshot('activity_result_versions')).toEqual(versions);
+
+    await services.corrections.correctResult(SCOPE, ACTOR, result.result_id, {
+      ...correction,
+      base_version: 1,
+      intent_id: CORRECT_INTENT,
+    });
+    const rows = store.rows('activity_result_versions');
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toMatchObject({ version: 1, source_ref: 'coach-sheet-7' });
+    expect(store.rows('activity_recognitions')).toEqual([]);
   });
 
   it('BP-ACTIVITY-RECOGNITION-PUBLISH-001 FR-005: a published projection carries no identity, a missing consent denies it and replay returns the same projection', async () => {
@@ -343,6 +496,27 @@ describe('feature 03 rows', () => {
     expect(store.rows('activity_media_publications')).toEqual([]);
 
     facts.setScan(MEDIA_OBJECT_ID, 'USABLE');
+    facts.setConsent(LEARNER_ID, 'activity_media', 'REVOKED');
+    expect(
+      await domainCodeOf(services.media.publish(SCOPE, ACTOR, input)),
+    ).toBe(ErrorCode.ACTIVITY_CONSENT_REVOKED);
+    expect(store.rows('activity_media_publications')).toEqual([]);
+    facts.setConsent(LEARNER_ID, 'activity_media', 'GRANTED');
+    expect(
+      await domainCodeOf(
+        services.media.publish(SCOPE, ACTOR, {
+          ...input,
+          audience: 'whole-internet',
+        }),
+      ),
+    ).toBe(ErrorCode.ACTIVITY_AUDIENCE_WIDENED);
+    expect(store.rows('activity_media_publications')).toEqual([]);
+    expect([
+      store.snapshot('activity_participation_records'),
+      store.snapshot('activity_results'),
+      store.snapshot('activity_result_versions'),
+    ]).toEqual(evidence);
+
     const first = await services.media.publish(SCOPE, ACTOR, input);
     const replay = await services.media.publish(SCOPE, ACTOR, input);
 

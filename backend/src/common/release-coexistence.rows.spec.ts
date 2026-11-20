@@ -8,6 +8,9 @@ import {
   evaluateClientCompatibility,
   evaluateCompatibilityMatrix,
   evaluateMigrationPlan,
+  evaluateVersionBounds,
+  type VersionBounds,
+  type VersionSet,
   runBackfillBatch,
   selectRecovery,
   startBackfill,
@@ -115,6 +118,53 @@ describe('BP-RELEASE-COEXISTENCE-001 FR-016: min/max compatible window, offline 
     expect(
       evaluateCompatibilityMatrix(combos, supported, evidence.slice(1))
         .activatable,
+    ).toBe(false);
+  });
+  it('BP-RELEASE-COEXISTENCE-001 FR-016: min/max bounds for server, web, native, API, SDK, database and manifest reject any out-of-range component', () => {
+    const rng = (min: string, max: string) => ({ min, max });
+    const bounds: VersionBounds = {
+      server: rng('2.0.0', '2.9.9'),
+      web: rng('5.1', '5.4'),
+      native: rng('100', '120'),
+      api: rng('1', '2'),
+      sdk: rng('3.0.0', '3.2.0'),
+      database: rng('20260101', '20261110'),
+      manifest: rng('7', '9'),
+    };
+    const ok: VersionSet = {
+      server: '2.5.1',
+      web: '5.4',
+      native: '100',
+      api: '2',
+      sdk: '3.1.0',
+      database: '20261110',
+      manifest: '8',
+    };
+    expect(evaluateVersionBounds(bounds, ok)).toEqual({
+      compatible: true,
+      findings: [],
+    });
+    const cases: [keyof VersionSet, string, string][] = [
+      ['server', '1.9.9', 'below-min'],
+      ['web', '5.5', 'above-max'],
+      ['native', '99', 'below-min'],
+      ['api', '3', 'above-max'],
+      ['sdk', '2.9.9', 'below-min'],
+      ['database', '20261111', 'above-max'],
+      ['manifest', '10', 'above-max'],
+    ];
+    for (const [component, version, why] of cases) {
+      const r = evaluateVersionBounds(bounds, { ...ok, [component]: version });
+      expect(r.compatible).toBe(false);
+      expect(r.findings).toHaveLength(1);
+      expect(r.findings[0].subject).toBe(`${component}:${why}`);
+    }
+    // malformed version and inverted bound fail closed
+    expect(
+      evaluateVersionBounds(bounds, { ...ok, sdk: 'latest' }).compatible,
+    ).toBe(false);
+    expect(
+      evaluateVersionBounds({ ...bounds, api: rng('3', '1') }, ok).compatible,
     ).toBe(false);
   });
 });

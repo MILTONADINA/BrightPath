@@ -419,6 +419,56 @@ describe('FR-003 validated registration submit (BP-BLUEPRINT-0505-001)', () => {
     expect(h.tables.tertiary_registration_aggregates).toHaveLength(1);
   });
 
+  it('BP-BLUEPRINT-0505-001 FR-005: a stale catalogue, achievement, timetable or membership version conflicts and only one of two actors takes the last seat', async () => {
+    const stale = [
+      { catalogue: 1, achievement: 1, timetable: 2 },
+      { catalogue: 2, achievement: 0, timetable: 2 },
+      { catalogue: 2, achievement: 1, timetable: 1 },
+    ];
+    for (const [i, validated_versions] of stale.entries()) {
+      const h = await setup();
+      const refused = await refusal(
+        h.controller.submit(
+          h.body(i + 1, { validated_versions }),
+          h.asRegistrar(),
+        ),
+      );
+      expect(refused?.code).toBe('REGISTRATION_VERSION_CHANGED');
+      expect(writes(h)).toBe(0);
+    }
+
+    const h = await setup();
+    h.tables.course_offerings[0].max_enrollment = 1;
+    await h.controller.submit(
+      h.body(1, { offering_ids: [OFF_A] }),
+      h.asRegistrar(),
+    );
+    const membership = await refusal(
+      h.controller.submit(
+        h.body(2, { offering_ids: [OFF_B], base_version: 0 }),
+        h.asRegistrar(),
+      ),
+    );
+    expect(membership?.code).toBe('REGISTRATION_VERSION_CHANGED');
+    h.tables.tertiary_achievement_evidence.push({
+      ...evidence('MTH101'),
+      student_id: LEARNER_TWO,
+    });
+    const loser = await refusal(
+      h.controller.submit(
+        h.body(3, {
+          student_id: LEARNER_TWO,
+          offering_ids: [OFF_A],
+          validated_versions: { catalogue: 2, achievement: 1, timetable: 2 },
+        }),
+        h.asRegistrar(),
+      ),
+    );
+    expect(loser?.code).toBe('TERTIARY.REGISTRATION.CAPACITY_CONFLICT');
+    expect(h.tables.tertiary_course_reservations).toHaveLength(1);
+    expect(h.tables.tertiary_registration_aggregates).toHaveLength(1);
+  });
+
   it('FR-005 replay of a committed intent returns the same aggregate without re-validating or a second reservation', async () => {
     const h = await setup();
     const first = await h.controller.submit(h.body(1), h.asRegistrar());
@@ -488,7 +538,9 @@ describe('FR-003 validated registration submit (BP-BLUEPRINT-0505-001)', () => {
 });
 
 describe('FR-004 / US-88.3 accommodation predicate on submit (authority: disability_services_office)', () => {
-  const claim = { accommodations: [{ offering_id: OFF_A, accommodation_id: ACC }] };
+  const claim = {
+    accommodations: [{ offering_id: OFF_A, accommodation_id: ACC }],
+  };
 
   it('FR-004 a current accommodation commits and is consumed once with an audit row', async () => {
     const h = await setup();
@@ -526,8 +578,14 @@ describe('FR-004 / US-88.3 accommodation predicate on submit (authority: disabil
   it.each([
     ['consumed (stale)', { consumed_aggregate_id: 'aggregate-9' }],
     ['revoked (stale)', { status: 'revoked' }],
-    ['approved under a superseded policy version (stale)', { policy_version: 0 }],
-    ['approved by another authority (unauthorised)', { authority: 'head_of_department' }],
+    [
+      'approved under a superseded policy version (stale)',
+      { policy_version: 0 },
+    ],
+    [
+      'approved by another authority (unauthorised)',
+      { authority: 'head_of_department' },
+    ],
     ['bound to another learner', { student_id: LEARNER_TWO }],
   ] as const)(
     'FR-004 an accommodation %s refuses before reservation and restoring it commits',
@@ -567,9 +625,9 @@ describe('FR-003 effective period window on submit', () => {
   it('FR-003 published offerings use the period version window even when the legacy semester is closed', async () => {
     const h = await setup();
     h.tables.semesters[0].add_drop_deadline = new Date('2020-02-01');
-    expect(
-      await h.controller.submit(h.body(1), h.asRegistrar()),
-    ).toMatchObject({ status: 'committed' });
+    expect(await h.controller.submit(h.body(1), h.asRegistrar())).toMatchObject(
+      { status: 'committed' },
+    );
   });
 
   it('FR-003 offerings bound to different period versions refuse the window predicate', async () => {

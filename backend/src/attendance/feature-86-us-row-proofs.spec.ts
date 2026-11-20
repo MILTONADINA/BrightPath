@@ -61,6 +61,15 @@ describe('feature 86 US proofs: US-86.5 engagement inference', () => {
     ).rejects.toBeDefined();
     expect(prisma.engagement_indicators.findMany).not.toHaveBeenCalled();
 
+    // No approved model: nothing is published and no row is even read.
+    grant(prisma, 'tertiary.analytics.engagement.read');
+    approvedRule(prisma, {});
+    const none = await service.list(actor(), { model_rule_id: RULE });
+    expect(none.data).toEqual([]);
+    expect(none.model).toBeNull();
+    expect(prisma.engagement_indicators.findMany).not.toHaveBeenCalled();
+    approvedRule(prisma, { ENGAGEMENT_MODEL: MODEL });
+
     grant(prisma, 'tertiary.analytics.engagement.read');
     prisma.engagement_indicators.findMany.mockResolvedValue([
       row('at', 10),
@@ -84,6 +93,33 @@ describe('feature 86 US proofs: US-86.5 engagement inference', () => {
       ),
     ).toBe(true);
     expect(withdrawn.decides_academic_consequence).toBe(false);
+
+    // Bias-invalid evidence suppresses even a large complete cohort.
+    approvedRule(prisma, {
+      ENGAGEMENT_MODEL: { ...MODEL, bias_evidence_valid: false },
+    });
+    prisma.engagement_indicators.findMany.mockResolvedValue([row('big', 50)]);
+    const biased = await service.list(actor(), { model_rule_id: RULE });
+    expect(biased.data[0]).toMatchObject({
+      published: false,
+      suppression: 'bias_evidence_invalid',
+      human_review: true,
+      indicator: null,
+    });
+
+    // Incomplete sources suppress a valid model's large cohort.
+    approvedRule(prisma, { ENGAGEMENT_MODEL: MODEL });
+    prisma.engagement_indicators.findMany.mockResolvedValue([
+      { ...row('inc', 50), source_complete: false },
+    ]);
+    const incomplete = await service.list(actor(), { model_rule_id: RULE });
+    expect(incomplete.data[0]).toMatchObject({
+      published: false,
+      suppression: 'source_incomplete',
+      human_review: true,
+      indicator: null,
+    });
+    expect(incomplete.decides_academic_consequence).toBe(false);
   });
 });
 
@@ -131,6 +167,35 @@ describe('feature 86 US proofs: US-86.6 exam registration eligibility', () => {
     await expect(service.check(actor(), EXAM, q, now)).rejects.toMatchObject({
       code: 'TERTIARY_ATTENDANCE.BASE.STALE',
     });
+    // An open appeal keeps the decision APPEALED, not its stored state.
+    prisma.attendance_eligibility_decisions.findFirst.mockResolvedValue(
+      dec('INELIGIBLE'),
+    );
+    prisma.attendance_decision_appeals.findFirst.mockResolvedValue({
+      id: 'ap-1',
+    });
+    await expect(service.check(actor(), EXAM, q, now)).resolves.toMatchObject({
+      state: 'APPEALED',
+      source: 'decision',
+    });
+    prisma.attendance_decision_appeals.findFirst.mockResolvedValue(null);
+    // A programme that requires no attendance stays eligible.
+    approvedRule(prisma, {
+      ELIGIBILITY: { requires_attendance: false, attended_statuses: [] },
+    });
+    prisma.attendance_eligibility_decisions.findFirst.mockResolvedValue(null);
+    await expect(service.check(actor(), EXAM, q, now)).resolves.toMatchObject({
+      state: 'ELIGIBLE',
+      source: 'not_required',
+    });
+    // A missing rule is PENDING, never INELIGIBLE.
+    approvedRule(prisma, {});
+    const missing = await service.check(actor(), EXAM, q, now);
+    expect(missing).toMatchObject({
+      state: 'PENDING',
+      source: 'policy_missing',
+    });
+    expect(missing.state).not.toBe('INELIGIBLE');
     expect(prisma.$queryRaw).not.toHaveBeenCalled();
     expect(prisma.attendance_sessions.count).not.toHaveBeenCalled();
   });
@@ -163,7 +228,9 @@ describe('feature 86 US proofs: US-86.7 academic exceptions', () => {
       code: 'TERTIARY_ATTENDANCE.CAPABILITY.REQUIRED',
     });
     grant(prisma, 'tertiary.attendance.exception.request');
-    await expect(service.request(actor(), dto(), now)).rejects.toBeDefined(); // wrong scope: learner not in leaf
+    await expect(service.request(actor(), dto(), now)).rejects.toMatchObject({
+      code: 'TERTIARY_ATTENDANCE.RESOURCE.NOT_FOUND',
+    }); // wrong scope: learner not in leaf
     learnerExists(prisma);
     await expect(
       service.request(actor(), dto({ evidence_refs: [] }), now),
@@ -209,6 +276,47 @@ describe('feature 86 US proofs: US-86.7 academic exceptions', () => {
       state: 'REQUESTED',
     });
     expect(prisma.audit_logs.create).toHaveBeenCalledTimes(1);
+
+    // Decide side: separation of duties, then a stale rule base.
+    const REQUESTER = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+    const APPROVER = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+    const stored = {
+      id: 'ex-1',
+      learner_id: LEARNER,
+      exam_ref: EXAM,
+      exam_version: 2,
+      rule_id: RULE,
+      exception_policy_id: POLICY,
+      reason: 'documented hardship',
+      evidence_refs: ['ev-1'],
+      state: 'REQUESTED',
+      requested_by: REQUESTER,
+      approved_by: null,
+      expires_at: new Date('2026-12-01T00:00:00Z'),
+      decided_at: null,
+      supersedes_id: null,
+      decision_intent_id: null,
+      decision_digest: null,
+    };
+    const decision = {
+      intent_id: INTENT,
+      outcome: 'APPROVED' as const,
+      reason: 'ok',
+    };
+    grant(prisma, 'tertiary.attendance.exception.approve');
+    prisma.academic_exceptions.findFirst.mockResolvedValue(stored);
+    await expect(
+      service.decide(actor(REQUESTER), 'ex-1', decision, now),
+    ).rejects.toMatchObject({
+      code: 'TERTIARY_ATTENDANCE.SEPARATION_OF_DUTIES.VIOLATED',
+    });
+    approvedRule(prisma, {
+      EXCEPTION: { minimum_evidence_items: 1, max_validity_days: 60 },
+    });
+    await expect(
+      service.decide(actor(APPROVER), 'ex-1', decision, now),
+    ).rejects.toMatchObject({ code: 'TERTIARY_ATTENDANCE.BASE.STALE' });
+    expect(prisma.academic_exceptions.updateMany).not.toHaveBeenCalled();
   });
 });
 
@@ -270,6 +378,30 @@ describe('feature 86 US proofs: US-86.8 feature-phone check-in', () => {
       admitted: false,
       creates_presence: false,
     });
+    for (const [over, code] of [
+      [{ identityBindingRef: null }, 'identity_unbound'],
+      [{ accountBound: false }, 'provider_account_unbound'],
+      [{ costAuthorityCurrent: false }, 'cost_authority_missing'],
+    ] as const) {
+      prisma.feature_phone_checkins.create.mockClear();
+      prisma.feature_phone_checkins.create.mockResolvedValue({ id: 'c-2' });
+      await expect(
+        make(verdict(over)).receive('sandbox', {}, msg),
+      ).resolves.toEqual({ admitted: false, creates_presence: false });
+      expect(
+        prisma.feature_phone_checkins.create.mock.calls[0][0].data,
+      ).toMatchObject({ outcome: 'DENIED', denial_code: code });
+    }
+    // A pre-seen replay key is a replay: nothing is recorded at all.
+    prisma.feature_phone_checkins.create.mockClear();
+    prisma.feature_phone_checkins.findFirst.mockResolvedValue({ id: 'c-0' });
+    await expect(make(verdict()).receive('sandbox', {}, msg)).resolves.toEqual({
+      admitted: false,
+      creates_presence: false,
+    });
+    expect(prisma.feature_phone_checkins.create).not.toHaveBeenCalled();
+    // Native roster revalidation (current roster and school) is proven in
+    // BP-ATTENDANCE-COMMIT-001.spec.ts (stale roster, school mismatch).
     expect(prisma.attendance_sessions.create).not.toHaveBeenCalled();
     expect(prisma.attendance_sessions.updateMany).not.toHaveBeenCalled();
     expect(prisma.students.create).not.toHaveBeenCalled();

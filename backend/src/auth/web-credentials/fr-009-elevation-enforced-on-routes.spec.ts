@@ -104,6 +104,7 @@ function runtime(now: number, tenantId: string | null = 't1') {
         active: async () => [{ providerFactorId: 'f1', factorVersion: 1 }],
       } as never,
       elevations: store,
+      platformOperator: async () => true,
       now: () => now,
     }),
   };

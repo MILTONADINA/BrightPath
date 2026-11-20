@@ -3885,7 +3885,7 @@ purpose). A purpose is tenant scope or platform scope (`PLATFORM_ELEVATION_PURPO
 honoured only for a session with a tenant; a platform purpose MUST be elevated and
 honoured only for a tenant-less session whose principal holds a LIVE platform-operator
 grant in the grant store (never a role label; with no lookup wired nobody may elevate),
-stored with `tenant_id` NULL (database CHECK). A platform elevation MUST NOT satisfy a
+stored with `tenant_id` NULL (database CHECK). The operator grant MUST be re-read at USE time (a platform elevation stops working when the grant or profile is gone) and revoking the grant MUST end that principal's platform elevation rows in the same transaction. The platform lifecycle routes (`/platform/tenants` create/update/delete) MUST require the live operator grant, not the `platform_admin` label. Acceptance MUST re-check the tenant lifecycle inside its transaction. A granted platform elevation and every operator-invitation refusal MUST leave a control-plane audit fact (actor id and purpose/outcome code only) and scope-mismatch / not-operator refusals the typed `ceremony.denied` signal (closed reason, no identifiers). A platform elevation MUST NOT satisfy a
 tenant route and a tenant elevation MUST NOT satisfy a platform route; platform
 elevation uses the same password + TOTP proof, budget, single-use step, 15-minute expiry,
 session and factor binding, and ends on factor change. The V1 path for the first school
@@ -3914,7 +3914,7 @@ or a non-operator granted a platform purpose; a platform elevation admitting a t
 route or the reverse; a platform elevation skipping proof, budget, replay or expiry or
 surviving factor removal; an operator invitation into an unknown, restricted or foreign
 tenant or a leaf of another tenant, for a role other than school_administrator, for
-the operator themselves, or without aal2 / the platform elevation.
+the operator themselves, or without aal2 / the platform elevation; a platform elevation honoured after the operator grant was revoked or expired; a label-only `platform_admin` reaching tenant lifecycle; an invitation accepted into a tenant restricted after issue.
 
 **Why:** the operator is tenant-less, so "identity-scope sessions cannot hold elevation"
 made the platform routes unreachable on the portal (staging: `403
@@ -3923,8 +3923,9 @@ first administrator.
 
 **Enforced by:**
 `backend/src/auth/role-grants/bp-session-elevate-001-platform-scope.spec.ts` and
-`backend/src/identity/platform-administrator-invitation.BP-INVITATION-ISSUE-001.spec.ts`
-(mutation proofs: reverting any of the route purposes, the ceremony's scope or
+`backend/src/identity/platform-administrator-invitation.BP-INVITATION-ISSUE-001.spec.ts` and
+`backend/src/auth/role-grants/platform-operator-authority.INV-AUTHZ-044.spec.ts`
+(mutation proofs: the use-time verifier re-check, ending elevation rows on revoke (and its tenant-null predicate), the live-grant guard and its controller wiring, the acceptance lifecycle check, the denial signals, the platform elevation audit and the invitation refusal audit each fail one of them; earlier: reverting any of the route purposes, the ceremony's scope or
 operator-grant check, the verifier or policy scope check, the budget mapping, the
 impersonation, aal2, operator-grant, tenant-live, lifecycle, leaf-school or self-contact
 check, or the fixed ceiling each fail one of them), plus

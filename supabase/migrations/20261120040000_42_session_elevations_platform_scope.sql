@@ -28,3 +28,19 @@ CREATE UNIQUE INDEX session_elevations_one_active
   WHERE revoked_at IS NULL;
 
 COMMIT;
+
+-- ROLLBACK (manual, forward-only otherwise; run in one transaction):
+--   BEGIN;
+--   DELETE FROM public.session_elevations
+--     WHERE purpose IN ('PLATFORM_ROLE_GRANT', 'PLATFORM_TENANT_LIFECYCLE') OR tenant_id IS NULL;
+--   ALTER TABLE public.session_elevations DROP CONSTRAINT session_elevations_scope_matches_purpose;
+--   ALTER TABLE public.session_elevations DROP CONSTRAINT session_elevations_purpose_check;
+--   ALTER TABLE public.session_elevations
+--     ADD CONSTRAINT session_elevations_purpose_check
+--     CHECK (purpose IN ('ROLE_GRANT', 'FACTOR_CHANGE', 'TENANT_LIFECYCLE'));
+--   ALTER TABLE public.session_elevations ALTER COLUMN tenant_id SET NOT NULL;
+--   DROP INDEX IF EXISTS public.session_elevations_one_active;
+--   CREATE UNIQUE INDEX session_elevations_one_active
+--     ON public.session_elevations (tenant_id, user_id, session_id, purpose)
+--     WHERE revoked_at IS NULL;
+--   COMMIT;

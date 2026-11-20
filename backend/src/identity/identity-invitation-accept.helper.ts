@@ -8,6 +8,7 @@ import {
   digestInvitationContact,
   hashInvitationToken,
 } from './identity-invitation-token.helper';
+import { tenantAcceptsInvitations } from './identity-invitation-tenant-open.helper';
 import type { InvitationPolicyPorts } from './identity-invitation.ports';
 import type { IdentityInvitationAcceptDto } from './dto/identity-invitation.dto';
 
@@ -140,21 +141,22 @@ export async function acceptIdentityInvitation(
       await padToFloor(startedAt, floorMs, now);
     }
   };
-  const row = (await deps.prisma.identity_invitations.findUnique({
-    where: { token_hash: hashInvitationToken(body.token) },
-    select: {
-      id: true,
-      tenant_id: true,
-      organization_id: true,
-      state: true,
-      expires_at: true,
-      issued_by: true,
-      intended_contact_digest: true,
-      capability_ceiling_ref: true,
-      consumed_by_subject: true,
-      version: true,
-    },
-  })) as PendingRow | null;
+  const row: PendingRow | null =
+    await deps.prisma.identity_invitations.findUnique({
+      where: { token_hash: hashInvitationToken(body.token) },
+      select: {
+        id: true,
+        tenant_id: true,
+        organization_id: true,
+        state: true,
+        expires_at: true,
+        issued_by: true,
+        intended_contact_digest: true,
+        capability_ceiling_ref: true,
+        consumed_by_subject: true,
+        version: true,
+      },
+    });
   if (!row) {
     return refuseWith({
       tenantId: null,
@@ -182,6 +184,9 @@ export async function acceptIdentityInvitation(
   if (!inviterStillAuthorized) return refuse('inviter_narrowed');
 
   const outcome = await deps.prisma.$transaction(async (tx) => {
+    if (!(await tenantAcceptsInvitations(tx, row.tenant_id, session.now))) {
+      return { unavailable: true as const };
+    }
     const consumed = await tx.identity_invitations.updateMany({
       where: {
         id: row.id,
@@ -224,6 +229,7 @@ export async function acceptIdentityInvitation(
     });
     return { lost: false as const, grantId };
   });
+  if ('unavailable' in outcome) return refuse('inviter_narrowed');
   if (outcome.lost) return refuse('consumed');
   return { invitation_id: row.id, grant_id: outcome.grantId };
 }

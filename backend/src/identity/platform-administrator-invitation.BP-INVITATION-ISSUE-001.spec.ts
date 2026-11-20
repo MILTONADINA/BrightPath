@@ -362,4 +362,52 @@ describe('BP-INVITATION-ISSUE-001 FR-020 operator issues the first school admini
       w.db.access_grants.rows.filter((g) => g.principal_id === NEW_ADMIN),
     ).toHaveLength(0);
   });
+
+  it('BP-TENANT-RESTRICT-001 FR-022 / BP-INVITATION-ACCEPT-001 FR-019: a tenant restricted after issue refuses acceptance inside the transaction and creates no grant', async () => {
+    const w = world();
+    await w.issue();
+    w.db.tenants.rows.find((t) => t.id === TENANT_A)!.status = 'restricted';
+    await expect(w.accept(w.tokens[0])).rejects.toBeDefined();
+    expect(
+      w.db.access_grants.rows.filter((g) => g.principal_id === NEW_ADMIN),
+    ).toHaveLength(0);
+    expect(w.invitations.rows[0].state).toBe('pending');
+    // a lifted restriction lets the same invitation through
+    w.db.tenants.rows.find((t) => t.id === TENANT_A)!.status = 'active';
+    await expect(w.accept(w.tokens[0])).resolves.toMatchObject({
+      invitation_id: expect.any(String),
+    });
+  });
+
+  it('BP-INVITATION-ISSUE-001 FR-025: every refusal writes one control-plane audit fact with the outcome code and the operator id only; a success writes none', async () => {
+    const w = world();
+    await expect(w.issue({}, { ...OP, aal2: false })).rejects.toBeDefined();
+    await expect(
+      w.issue({ contact_email: 'someone@school.example' }, OP, TENANT_UNKNOWN),
+    ).rejects.toBeDefined();
+    expect(w.db.control_plane_audit_facts.rows).toHaveLength(2);
+    expect(
+      w.db.control_plane_audit_facts.rows.map((r) => [
+        r.action,
+        r.outcome_code,
+        r.actor_id,
+      ]),
+    ).toEqual([
+      [
+        'identity.platform_invitation.refused',
+        ErrorCode.AUTH_MFA_REQUIRED,
+        OPERATOR,
+      ],
+      [
+        'identity.platform_invitation.refused',
+        ErrorCode.ACCESS_GRANT_NOT_FOUND,
+        OPERATOR,
+      ],
+    ]);
+    expect(JSON.stringify(w.db.control_plane_audit_facts.rows)).not.toMatch(
+      /school\.example|TENANT_UNKNOWN|0e000000/,
+    );
+    await w.issue();
+    expect(w.db.control_plane_audit_facts.rows).toHaveLength(2);
+  });
 });

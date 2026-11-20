@@ -60,6 +60,9 @@ function build(
   opts: { noOperatorLookup?: boolean } = {},
 ) {
   let now = T0;
+  const grantLive = { value: true };
+  const signals = { emit: jest.fn() };
+  const audit = jest.fn().mockResolvedValue(undefined);
   const prisma = rows();
   const store = new SessionElevationStore(prisma as never);
   const budget = {
@@ -73,6 +76,8 @@ function build(
     ],
     recordStep: jest.fn().mockResolvedValue(true),
   };
+  const operatorLookup = async () =>
+    grantLive.value && session.role === 'platform_operator';
   const ceremony = new ElevationProofCeremony({
     bindings: bindings as never,
     budget: budget as never,
@@ -81,11 +86,10 @@ function build(
       verifyTotp: async () => true,
     } as never,
     elevations: store,
-    signals: { emit: jest.fn() } as never,
+    signals: signals as never,
+    platformAudit: audit,
     // Stands for the live platform-operator GRANT lookup (never a role label).
-    platformOperator: opts.noOperatorLookup
-      ? undefined
-      : async () => session.role === 'platform_operator',
+    platformOperator: opts.noOperatorLookup ? undefined : operatorLookup,
     now: () => now,
   });
   const ctx = (): CeremonyContext =>
@@ -114,6 +118,7 @@ function build(
     purposeElevation: new PurposeElevationVerifier({
       bindings: bindings as never,
       elevations: store,
+      platformOperator: opts.noOperatorLookup ? undefined : operatorLookup,
       now: () => now,
     }),
   };
@@ -147,6 +152,9 @@ function build(
     bindings,
     prisma,
     advance: (ms: number) => (now += ms),
+    grantLive,
+    signals,
+    audit,
   };
 }
 
@@ -256,6 +264,7 @@ describe('BP-SESSION-ELEVATE-001 FR-009 platform-scope elevation (INV-AUTHZ-044)
         active: async () => [{ providerFactorId: 'pf1', factorVersion: 1 }],
       } as never,
       elevations: { decide },
+      platformOperator: async () => true,
     });
     const base = {
       userId: 'op',
@@ -359,5 +368,68 @@ describe('BP-SESSION-ELEVATE-001 FR-009 platform-scope elevation (INV-AUTHZ-044)
       t.ceremony.elevate(t.ctx(), 'PLATFORM_TENANT_LIFECYCLE', proof),
     ).rejects.toMatchObject(REQUIRED);
     expect(t.prisma.data).toHaveLength(0);
+  });
+
+  it('BP-SESSION-ELEVATE-001 FR-009 / BP-GRANT-REVOKE-001: a platform elevation stops working the moment the operator grant is gone, even inside its 15 minutes', async () => {
+    const t = build({ tenantId: null, role: 'platform_operator' });
+    await t.ceremony.elevate(t.ctx(), 'PLATFORM_ROLE_GRANT', proof);
+    await expect(t.route('issuePlatform')).resolves.toBe(true);
+    t.grantLive.value = false;
+    await expect(t.route('issuePlatform')).rejects.toMatchObject(REQUIRED);
+    await expect(t.route('revokePlatform')).rejects.toMatchObject(REQUIRED);
+    // and no new elevation can be obtained without the grant
+    await expect(
+      t.ceremony.elevate(t.ctx(), 'PLATFORM_ROLE_GRANT', proof),
+    ).rejects.toMatchObject(REQUIRED);
+  });
+
+  it('BP-SESSION-ELEVATE-001 FR-009: with no lookup wired the verifier honours no stored platform elevation', async () => {
+    const t = build({ tenantId: null, role: 'platform_operator' });
+    await t.ceremony.elevate(t.ctx(), 'PLATFORM_ROLE_GRANT', proof);
+    const bare = build(
+      { tenantId: null, role: 'platform_operator' },
+      { noOperatorLookup: true },
+    );
+    bare.prisma.data.push(...t.prisma.data);
+    await expect(bare.route('issuePlatform')).rejects.toMatchObject(REQUIRED);
+  });
+
+  it('BP-SESSION-ELEVATE-001 FR-009: scope-mismatch and not-operator refusals emit the typed denial signal with a closed reason and no identifiers', async () => {
+    const t = build({ tenantId: null, role: 'teacher' });
+    await expect(
+      t.ceremony.elevate(t.ctx(), 'ROLE_GRANT', proof),
+    ).rejects.toMatchObject(REQUIRED);
+    await expect(
+      t.ceremony.elevate(t.ctx(), 'PLATFORM_ROLE_GRANT', proof),
+    ).rejects.toMatchObject(REQUIRED);
+    expect(t.signals.emit.mock.calls.map((c) => c[0])).toEqual([
+      {
+        signal: 'ceremony.denied',
+        ceremony: 'ELEVATE',
+        reason: 'ELEVATION_SCOPE_MISMATCH',
+      },
+      {
+        signal: 'ceremony.denied',
+        ceremony: 'ELEVATE',
+        reason: 'ELEVATION_NOT_OPERATOR',
+      },
+    ]);
+  });
+
+  it('BP-SESSION-ELEVATE-001 FR-009: a granted platform elevation writes one control-plane audit fact (actor and purpose only); a tenant elevation writes none', async () => {
+    const t = build({ tenantId: null, role: 'platform_operator' });
+    await t.ceremony.elevate(t.ctx(), 'PLATFORM_ROLE_GRANT', proof);
+    expect(t.audit).toHaveBeenCalledTimes(1);
+    expect(t.audit).toHaveBeenCalledWith({
+      action: 'access.platform_elevation.granted',
+      resource_type: 'session_elevation',
+      resource_id: null,
+      outcome_code: 'GRANTED',
+      actor_id: 'op',
+      details: { purpose: 'PLATFORM_ROLE_GRANT' },
+    });
+    const tenant = build({ tenantId: 't1', role: 'school_administrator' });
+    await tenant.ceremony.elevate(tenant.ctx(), 'ROLE_GRANT', proof);
+    expect(tenant.audit).not.toHaveBeenCalled();
   });
 });

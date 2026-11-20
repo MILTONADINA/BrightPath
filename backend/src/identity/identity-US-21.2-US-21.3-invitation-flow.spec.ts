@@ -59,12 +59,21 @@ function allowAll(
   };
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Args = { where?: any; data?: any };
 
 function prismaHarness() {
   const created: Array<Record<string, unknown>> = [];
   const tx = {
+    tenants: {
+      findUnique: jest.fn(async () => ({
+        id: 't',
+        status: 'active',
+        is_active: true,
+      })),
+    },
+    tenant_restrictions: { findMany: jest.fn(async () => []) },
+    entitlement_suspensions: { findMany: jest.fn(async () => []) },
+    tenant_cancellations: { findFirst: jest.fn(async () => null) },
     identity_invitations: {
       create: jest.fn(async (args: { data: Record<string, unknown> }) => {
         created.push(args.data);
@@ -335,14 +344,20 @@ describe('US-21.3 / FR-019 / FR-026 acceptance', () => {
     'with the decided grant template, accepting a %s invitation issues exactly that grant',
     async (role) => {
       const { h, store, ports } = grantStoreSetup();
-      h.prisma.identity_invitations.findUnique.mockResolvedValue(grantRow(`ceiling:${role}`));
+      h.prisma.identity_invitations.findUnique.mockResolvedValue(
+        grantRow(`ceiling:${role}`),
+      );
       const out = await acceptIdentityInvitation(
         { prisma: h.prisma as never, ports },
         grantSession,
         { intent_id: INTENT, token: TOKEN },
       );
-      const issued = store.access_grants.rows.filter((r) => r.principal_id === 's-1');
-      expect(issued).toEqual([expect.objectContaining({ id: out.grant_id, role, granted_by: ADMIN })]);
+      const issued = store.access_grants.rows.filter(
+        (r) => r.principal_id === 's-1',
+      );
+      expect(issued).toEqual([
+        expect.objectContaining({ id: out.grant_id, role, granted_by: ADMIN }),
+      ]);
     },
   );
 

@@ -7,6 +7,7 @@ import {
 import { elevationRequired } from '../web-ceremonies/ceremony-errors.helper';
 import type { MfaBindingStore } from '../web-ceremonies/mfa-binding.store';
 import {
+  PLATFORM_ELEVATION_PURPOSES,
   purposeScopeMatches,
   type ElevationPurpose,
 } from './session-elevation.policy';
@@ -15,6 +16,15 @@ import type { SessionElevationStore } from './session-elevation.store';
 export interface PurposeElevationDeps {
   readonly bindings: Pick<MfaBindingStore, 'active'>;
   readonly elevations: Pick<SessionElevationStore, 'decide'>;
+  /**
+   * INV-AUTHZ-044: re-read at USE time for a platform purpose. True only while
+   * the principal still holds a live platform-operator grant (and live
+   * profile). Absent = a platform elevation is never honoured.
+   */
+  readonly platformOperator?: (
+    userId: string,
+    nowMs: number,
+  ) => Promise<boolean>;
   readonly now?: () => number;
 }
 
@@ -41,6 +51,11 @@ export class PurposeElevationVerifier {
     purpose: ElevationPurpose,
   ): Promise<boolean> {
     if (!purposeScopeMatches(purpose, ctx.tenantId)) return false;
+    if (
+      PLATFORM_ELEVATION_PURPOSES.includes(purpose) &&
+      !(await this.deps.platformOperator?.(ctx.userId, this.now()))
+    )
+      return false;
     const actives = await this.deps.bindings.active(ctx.userId);
     for (const factor of actives) {
       const decision = await this.deps.elevations.decide(

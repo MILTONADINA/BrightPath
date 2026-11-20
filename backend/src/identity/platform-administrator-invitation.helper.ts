@@ -14,6 +14,7 @@ import {
   evaluateLifecycleBoundary,
   loadLifecycleBoundaryState,
 } from '../tenancy-lifecycle/lifecycle-boundary.helper';
+import { writeControlAudit } from '../cohort-profiles/control-plane-audit.helper';
 import { digestInvitationContact } from './identity-invitation-token.helper';
 import { issueIdentityInvitation } from './identity-invitation-issue.helper';
 import type { InvitationPolicyPorts } from './identity-invitation.ports';
@@ -40,7 +41,7 @@ export interface PlatformInvitationActor {
  * self-target; all before any row or notification. The row, hashing, quota,
  * intent idempotency, audit and delivery are the existing invitation issue.
  */
-export async function issuePlatformAdministratorInvitation(
+async function validateAndIssue(
   deps: { prisma: PrismaService; ports: InvitationPolicyPorts },
   actor: PlatformInvitationActor,
   tenantId: string,
@@ -112,4 +113,37 @@ export async function issuePlatformAdministratorInvitation(
       capability_ceiling_ref: PLATFORM_INVITED_CEILING_REF,
     },
   );
+}
+
+/**
+ * Control-plane audit of every refusal (INV-AUTHZ-044): outcome code and the
+ * operator principal id only; never the tenant, school, contact, token or intent.
+ */
+export async function issuePlatformAdministratorInvitation(
+  deps: { prisma: PrismaService; ports: InvitationPolicyPorts },
+  actor: PlatformInvitationActor,
+  tenantId: string,
+  dto: PlatformAdministratorInvitationIssueDto,
+  now: Date = new Date(),
+): Promise<IdentityInvitationIssuedDto> {
+  try {
+    return await validateAndIssue(deps, actor, tenantId, dto, now);
+  } catch (error) {
+    const code = (error as { code?: unknown }).code;
+    try {
+      await writeControlAudit(deps.prisma, {
+        action: 'identity.platform_invitation.refused',
+        resource_type: 'identity_invitation',
+        resource_id: null,
+        outcome_code:
+          typeof code === 'string' && /^[A-Z0-9_.]{1,64}$/.test(code)
+            ? code
+            : 'REFUSED',
+        actor_id: actor.principalId,
+      });
+    } catch {
+      // An audit failure never replaces the refusal the caller must see.
+    }
+    throw error;
+  }
 }

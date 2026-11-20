@@ -51,6 +51,16 @@ function harness() {
   const store = grantStoreFake();
   const created: Array<Record<string, unknown>> = [];
   const tx = {
+    tenants: {
+      findUnique: jest.fn(async () => ({
+        id: 't',
+        status: 'active',
+        is_active: true,
+      })),
+    },
+    tenant_restrictions: { findMany: jest.fn(async () => []) },
+    entitlement_suspensions: { findMany: jest.fn(async () => []) },
+    tenant_cancellations: { findFirst: jest.fn(async () => null) },
     identity_invitations: {
       create: jest.fn(async (args: { data: Record<string, unknown> }) => {
         created.push(args.data);

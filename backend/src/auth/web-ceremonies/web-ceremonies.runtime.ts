@@ -28,6 +28,7 @@ import {
   type CeremonySignalSink,
 } from './ceremony-signals.helper';
 import { ElevationProofCeremony } from './elevation-proof.helper';
+import { writeControlAudit } from '../../cohort-profiles/control-plane-audit.helper';
 import { livePlatformRoleGrants } from '../role-grants/role-grant.resolver';
 import { MfaBindingStore } from './mfa-binding.store';
 import { MfaCeremony } from './mfa-ceremony.helper';
@@ -87,6 +88,13 @@ export function createWebCeremoniesRuntime(
   const origin = env.BFF_PORTAL_ORIGIN ?? '';
   const sessions = new BffSessionStore(prisma, crypto);
   const signals = new LoggerCeremonySignalSink();
+  const platformOperator = async (userId: string, nowMs: number) =>
+    (
+      await livePlatformRoleGrants(prisma, {
+        principalId: userId,
+        now: new Date(nowMs),
+      })
+    ).length > 0;
   const bindings = new MfaBindingStore(prisma);
   const budget = new CeremonyBudgetStore(prisma);
   const elevations = new SessionElevationStore(prisma);
@@ -115,15 +123,14 @@ export function createWebCeremoniesRuntime(
       provider,
       elevations,
       signals,
-      platformOperator: async (userId, nowMs) =>
-        (
-          await livePlatformRoleGrants(prisma, {
-            principalId: userId,
-            now: new Date(nowMs),
-          })
-        ).length > 0,
+      platformOperator,
+      platformAudit: (fact) => writeControlAudit(prisma, fact),
     }),
-    purposeElevation: new PurposeElevationVerifier({ bindings, elevations }),
+    purposeElevation: new PurposeElevationVerifier({
+      bindings,
+      elevations,
+      platformOperator,
+    }),
     providerFlow: new ProviderCeremonyFlow({
       attempts: new ProviderAttemptStore(prisma),
       signals,

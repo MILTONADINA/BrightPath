@@ -1,3 +1,4 @@
+import type { ControlAuditFact } from '../../cohort-profiles/control-plane-audit.helper';
 import type { SessionElevationStore } from '../web-credentials/session-elevation.store';
 import {
   ELEVATION_METHOD,
@@ -35,6 +36,8 @@ export interface ElevationProofDeps {
     userId: string,
     nowMs: number,
   ) => Promise<boolean>;
+  /** Platform-scope audit sink (control_plane_audit_facts: no tenant column). */
+  readonly platformAudit?: (fact: ControlAuditFact) => Promise<void>;
   readonly now?: () => number;
 }
 
@@ -65,17 +68,31 @@ export class ElevationProofCeremony {
     this.now = deps.now ?? Date.now;
   }
 
+  /** Typed denial signal: ceremony + closed reason code, no identifiers. */
+  private deny(reason: string): void {
+    this.deps.signals.emit({
+      signal: CEREMONY_SIGNALS.CEREMONY_DENIED,
+      ceremony: 'ELEVATE',
+      reason,
+    });
+  }
+
   async elevate(
     ctx: CeremonyContext,
     purpose: ElevationPurpose,
     proof: { password: string; factorRef: string; code: string },
   ): Promise<{ expiresAt: Date }> {
-    if (!purposeScopeMatches(purpose, ctx.tenantId)) throw elevationRequired();
+    if (!purposeScopeMatches(purpose, ctx.tenantId)) {
+      this.deny('ELEVATION_SCOPE_MISMATCH');
+      throw elevationRequired();
+    }
     if (
       PLATFORM_ELEVATION_PURPOSES.includes(purpose) &&
       !(await this.deps.platformOperator?.(ctx.userId, this.now()))
-    )
+    ) {
+      this.deny('ELEVATION_NOT_OPERATOR');
       throw elevationRequired();
+    }
     const factor = (await this.deps.bindings.active(ctx.userId)).find(
       (f) => f.id === proof.factorRef,
     );
@@ -138,6 +155,17 @@ export class ElevationProofCeremony {
       ELEVATION_METHOD,
       this.now(),
     );
+    if (PLATFORM_ELEVATION_PURPOSES.includes(purpose)) {
+      // Platform scope has no tenant: control-plane audit (actor id + purpose only).
+      await this.deps.platformAudit?.({
+        action: 'access.platform_elevation.granted',
+        resource_type: 'session_elevation',
+        resource_id: null,
+        outcome_code: 'GRANTED',
+        actor_id: ctx.userId,
+        details: { purpose },
+      });
+    }
     this.deps.signals.emit({
       signal: CEREMONY_SIGNALS.ELEVATION_GRANTED,
       ceremony: 'ELEVATE',

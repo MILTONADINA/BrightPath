@@ -230,8 +230,8 @@ describe('BP-PRINCIPAL-BIND-001 FR-026 bind refusals are indistinguishable', () 
   });
 });
 
-describe('BP-ACCOUNT-STATUS-001 US-21.5 explicit account status transitions', () => {
-  it('BP-ACCOUNT-STATUS-001 US-21.5: no edge between the six states is allowed until the edge table is decided, so every forbidden edge is refused and no history is touched', async () => {
+describe('BP-ACCOUNT-STATUS-001 US-21.5 (row NOT_PROVEN: fail-closed until the owner decides the transition table) explicit account status transitions', () => {
+  it('BP-ACCOUNT-STATUS-001 US-21.5 (row NOT_PROVEN: fail-closed until the owner decides the transition table): no edge between the six states is allowed until the edge table is decided, so every forbidden edge is refused and no history is touched', async () => {
     expect([...ACCOUNT_STATUSES]).toEqual([
       'pending',
       'active',
@@ -257,7 +257,7 @@ describe('BP-ACCOUNT-STATUS-001 US-21.5 explicit account status transitions', ()
     );
   });
 
-  it('BP-ACCOUNT-STATUS-001 US-21.5: a restricted or compromised account never reactivates itself, while another actor is not barred by that rule', () => {
+  it('BP-ACCOUNT-STATUS-001 US-21.5 (row NOT_PROVEN: fail-closed until the owner decides the transition table): a restricted or compromised account never reactivates itself, while another actor is not barred by that rule', () => {
     for (const from of ['restricted', 'compromised'] as const) {
       expect(isSelfReactivationForbidden(true, from, 'active')).toBe(true);
       expect(isSelfReactivationForbidden(false, from, 'active')).toBe(false);
@@ -265,8 +265,8 @@ describe('BP-ACCOUNT-STATUS-001 US-21.5 explicit account status transitions', ()
   });
 });
 
-describe('BP-ACCOUNT-STATUS-001 FR-016 one explicit account transition', () => {
-  it('BP-ACCOUNT-STATUS-001 FR-016: the transition is denied before any read for every role and an admitted edge would still be undecided', async () => {
+describe('BP-ACCOUNT-STATUS-001 FR-016 (row NOT_PROVEN: fail-closed until the owner decides the transition table) one explicit account transition', () => {
+  it('BP-ACCOUNT-STATUS-001 FR-016 (row NOT_PROVEN: fail-closed until the owner decides the transition table): the transition is denied before any read for every role and an admitted edge would still be undecided', async () => {
     const svc = new IdentityAccountService(untouchedDb());
     const controller = new IdentityAccountController(svc);
     for (const to of ACCOUNT_STATUSES) {
@@ -287,8 +287,8 @@ describe('BP-ACCOUNT-STATUS-001 FR-016 one explicit account transition', () => {
   });
 });
 
-describe('BP-ACCOUNT-AGE-TRANSITION-001 US-21.7 minor to adult authority', () => {
-  it('BP-ACCOUNT-AGE-TRANSITION-001 US-21.7: the transition is refused and never silently removes or retains guardian authority or its history', async () => {
+describe('BP-ACCOUNT-AGE-TRANSITION-001 US-21.7 (row NOT_PROVEN: fail-closed until the owner decides the transition table) minor to adult authority', () => {
+  it('BP-ACCOUNT-AGE-TRANSITION-001 US-21.7 (row NOT_PROVEN: fail-closed until the owner decides the transition table): the transition is refused and never silently removes or retains guardian authority or its history', async () => {
     const s = store();
     await establish(s, L_A, 'guardian', asGuardian);
     const before = structuredClone(s.data);
@@ -305,8 +305,8 @@ describe('BP-ACCOUNT-AGE-TRANSITION-001 US-21.7 minor to adult authority', () =>
   });
 });
 
-describe('BP-ACCOUNT-AGE-TRANSITION-001 FR-013 move a learner to the adult authority model', () => {
-  it('BP-ACCOUNT-AGE-TRANSITION-001 FR-013: the operation needs its own capability and is denied before any read for an allowed role', async () => {
+describe('BP-ACCOUNT-AGE-TRANSITION-001 FR-013 (row NOT_PROVEN: fail-closed until the owner decides the transition table) move a learner to the adult authority model', () => {
+  it('BP-ACCOUNT-AGE-TRANSITION-001 FR-013 (row NOT_PROVEN: fail-closed until the owner decides the transition table): the operation needs its own capability and is denied before any read for an allowed role', async () => {
     const svc = new IdentityAccountService(untouchedDb());
     const controller = new IdentityAccountController(svc);
     await refusal(() =>

@@ -532,6 +532,53 @@ describe('FR-017 a loan binds one copy at its custody version (BP-LIBRARY-LOAN-A
       expect.objectContaining({ status: 'fulfilled' }),
     );
   });
+
+  it('BP-LIBRARY-LOAN-001 FR-017 two simultaneous checkouts of one copy commit one loan, the delayed replay returns that loan id, and a sibling-school borrower is refused with no further claim', async () => {
+    const settled = await Promise.allSettled([
+      commit(loanBody()),
+      commit(
+        loanBody({
+          borrower_id: OTHER_BORROWER,
+          intent_id: '66666666-6666-4666-8666-666666666666',
+        }),
+      ),
+    ]);
+
+    expect(settled.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+    const loser = settled.find((r) => r.status === 'rejected');
+    expect((loser as PromiseRejectedResult).reason).toBeInstanceOf(
+      ConflictException,
+    );
+    expect(db.rows.loans).toHaveLength(1);
+    expect(db.rows.custody.map((c) => c.event)).toEqual(['loaned']);
+
+    // The delayed acknowledgement of the winner resolves the same identity.
+    const winner = (
+      settled.find((r) => r.status === 'fulfilled') as PromiseFulfilledResult<{
+        id: string;
+      }>
+    ).value;
+    const replay = await commit(
+      loanBody({
+        borrower_id: db.rows.loans[0].borrower_id as string,
+        intent_id: db.rows.intents[0]?.intent_id as string,
+      }),
+    );
+    expect(replay.id).toBe(winner.id);
+    expect(db.rows.loans).toHaveLength(1);
+
+    await expect(
+      commit(
+        loanBody({
+          borrower_id: '99999999-9999-4999-8999-999999999999',
+          expected_version: 2,
+          intent_id: '77777777-7777-4777-8777-777777777777',
+        }),
+      ),
+    ).rejects.toThrow(NotFoundException);
+    expect(db.rows.loans).toHaveLength(1);
+    expect(db.rows.custody).toHaveLength(1);
+  });
 });
 
 const LOSER_INTENT = '44444444-4444-4444-8444-444444444444';

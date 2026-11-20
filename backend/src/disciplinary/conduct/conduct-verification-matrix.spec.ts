@@ -84,10 +84,10 @@ const fairHearing: HearingFinalizeInput = {
  * FR-019 — the due-process verification matrix. Each case runs the real gate and
  * must deny the unfair action, leave lawful evidence intact and signal the failure.
  * A closed case alone is not acceptance: every row below names a probe.
- * Offline drafting and device loss are NOT covered here (see open_questions).
+ * Offline drafting and device loss are proved in the Flutter draft and purge tests, which carry the same id.
  */
 describe('FR-019 due-process verification matrix', () => {
-  it('access and conflict: out-of-purpose and cross-school reads are denied', () => {
+  it('BP-BLUEPRINT-0748-001 FR-019 access and conflict: out-of-purpose and cross-school reads are denied', () => {
     const decision = resolvePartitionAccess({
       principalId: 'admin-1',
       tenantId: 'tenant-A',
@@ -107,7 +107,7 @@ describe('FR-019 due-process verification matrix', () => {
     expect(decision.granted).toEqual([]);
   });
 
-  it('access and conflict: a conflicted panel denies the finding', () => {
+  it('BP-BLUEPRINT-0748-001 FR-019 access and conflict: a conflicted panel denies the finding', () => {
     expect(
       codeOf(() =>
         decideAllegations({
@@ -118,7 +118,7 @@ describe('FR-019 due-process verification matrix', () => {
     ).toBe('PANEL_CONFLICT');
   });
 
-  it('access and conflict: evidence tamper is detected and disclosure refused', () => {
+  it('BP-BLUEPRINT-0748-001 FR-019 access and conflict: evidence tamper and out-of-purpose misuse are detected and disclosure refused', () => {
     const chain = appendCustodyEvent([], {
       kind: 'ingested',
       objectDigest: 'd1',
@@ -133,9 +133,18 @@ describe('FR-019 due-process verification matrix', () => {
         }),
       ),
     ).toBe('CUSTODY_BROKEN');
+    expect(
+      codeOf(() =>
+        assertEvidenceDisclosable({
+          purposeGranted: false,
+          chain,
+          presentedDigest: 'd1',
+        }),
+      ),
+    ).toBe('PURPOSE_NOT_GRANTED');
   });
 
-  it('intake and protection: a withdrawn allegation yields no guilt', () => {
+  it('BP-BLUEPRINT-0748-001 FR-019 intake and protection: a withdrawn allegation yields no guilt', () => {
     const [dismissed] = decideAllegations({
       ...fairHearing,
       allegations: [
@@ -150,7 +159,7 @@ describe('FR-019 due-process verification matrix', () => {
     expect(dismissed.guiltFound).toBe(false);
   });
 
-  it('intake and protection: emergency authority misuse is caught by expiry and review', () => {
+  it('BP-BLUEPRINT-0748-001 FR-019 intake and protection: emergency authority misuse is caught by expiry and review', () => {
     const measure = assertProtectiveMeasure({
       id: 'pm-1',
       action: 'monitoring',
@@ -164,7 +173,7 @@ describe('FR-019 due-process verification matrix', () => {
     );
   });
 
-  it('intake and protection: an unsupported criminal label is refused at intake', () => {
+  it('BP-BLUEPRINT-0748-001 FR-019 intake and protection: an unsupported criminal label is refused at intake', () => {
     expect(
       codeOf(() =>
         buildIntakeProvenance({
@@ -182,7 +191,7 @@ describe('FR-019 due-process verification matrix', () => {
     ).toBe('LABEL_DENIED');
   });
 
-  it('fair process: withheld notice refuses the finding', () => {
+  it('BP-BLUEPRINT-0748-001 FR-019 fair process: withheld notice refuses the finding', () => {
     expect(
       codeOf(() =>
         decideAllegations({ ...fairHearing, noticeDelivered: false }),
@@ -190,7 +199,7 @@ describe('FR-019 due-process verification matrix', () => {
     ).toBe('NOTICE_MISSING');
   });
 
-  it('fair process: an unavailable advocate refuses the finding', () => {
+  it('BP-BLUEPRINT-0748-001 FR-019 fair process: an unavailable advocate refuses the finding', () => {
     expect(
       codeOf(() =>
         decideAllegations({ ...fairHearing, advocatePresent: false }),
@@ -198,7 +207,7 @@ describe('FR-019 due-process verification matrix', () => {
     ).toBe('ADVOCATE_UNAVAILABLE');
   });
 
-  it('fair process: a changed (expired) policy refuses a stale decision', () => {
+  it('BP-BLUEPRINT-0748-001 FR-019 fair process: a changed (expired) policy refuses a stale decision', () => {
     expect(
       codeOf(() =>
         assertPolicyCoversDecision(
@@ -209,7 +218,7 @@ describe('FR-019 due-process verification matrix', () => {
     ).toBe('POLICY_EXPIRED');
   });
 
-  it('fair process: a late appeal is refused and a stale reviewer is denied', () => {
+  it('BP-BLUEPRINT-0748-001 FR-019 fair process: a late appeal is refused and a stale reviewer is denied', () => {
     expect(
       codeOf(() =>
         assertAppealTimely({
@@ -233,7 +242,7 @@ describe('FR-019 due-process verification matrix', () => {
     ).toBe('REVIEWER_CONFLICT');
   });
 
-  it('FR-019 replayed report: the same body digests equally and a changed body does not, so a reused intent is refused', () => {
+  it('BP-BLUEPRINT-0748-001 FR-019 replayed report: the same body digests equally and a changed body does not, so a reused intent is refused', () => {
     const body = {
       intent_id: '44444444-4444-4444-8444-444444444444',
       incident_id: '33333333-3333-4333-8333-333333333333',
@@ -245,7 +254,7 @@ describe('FR-019 due-process verification matrix', () => {
     ).not.toBe(intakeRequestDigest(body));
   });
 
-  it('FR-019 lawful hold: a held evidence purge is retained and reported as held; a direct purge is refused', () => {
+  it('BP-BLUEPRINT-0748-001 FR-019 lawful hold: a held evidence purge is retained and reported as held; a direct purge is refused', () => {
     const plan = {
       id: 'plan-hold',
       approvedBy: 'controller-1',
@@ -281,7 +290,7 @@ describe('FR-019 due-process verification matrix', () => {
     expect(codeOf(() => assertNotHeld('ev-held', held))).toBe('RETENTION_HELD');
   });
 
-  it('FR-019 sealing: a sealed item is never reported as purged and denies ordinary access', () => {
+  it('BP-BLUEPRINT-0748-001 FR-019 sealing: a sealed item is never reported as purged and denies ordinary access', () => {
     const outcome = executeRetentionPlan(
       {
         id: 'plan-seal',
@@ -301,7 +310,7 @@ describe('FR-019 due-process verification matrix', () => {
     ]);
   });
 
-  it('FR-019 copy-by-copy recovery: a purged backup is an explicit exception, never a silent completion', () => {
+  it('BP-BLUEPRINT-0748-001 FR-019 copy-by-copy recovery: a purged backup is an explicit exception, never a silent completion', () => {
     const [backup] = executeRetentionPlan(
       {
         id: 'plan-backup',
@@ -314,7 +323,7 @@ describe('FR-019 due-process verification matrix', () => {
     expect(backup.state).toBe('exception_backup_pending');
   });
 
-  it('FR-019 unreviewed retention plan: no approver, no legal basis or no steps is refused before any copy is touched', () => {
+  it('BP-BLUEPRINT-0748-001 FR-019 unreviewed retention plan: no approver, no legal basis or no steps is refused before any copy is touched', () => {
     const steps = [
       { copy: 'evidence' as const, action: 'purge' as const, itemId: 'ev-1' },
     ];
@@ -344,7 +353,7 @@ describe('FR-019 due-process verification matrix', () => {
     ).toBe('POLICY_MISSING');
   });
 
-  it('FR-019 aggregate re-identification: a small cell and its complement are withheld; no threshold refuses', () => {
+  it('BP-BLUEPRINT-0748-001 FR-019 aggregate re-identification: a small cell and its complement are withheld; no threshold refuses', () => {
     const cells = [
       { label: 'A', count: 2 },
       { label: 'B', count: 9 },
@@ -360,7 +369,7 @@ describe('FR-019 due-process verification matrix', () => {
     );
   });
 
-  it('FR-019 appeal and correction: an overturn keeps the finding in history; an upheld appeal leaves it substantiated', () => {
+  it('BP-BLUEPRINT-0748-001 FR-019 appeal and correction: an overturn keeps the finding in history; an upheld appeal leaves it substantiated', () => {
     const decision = {
       id: 'appeal-1',
       findingId: 'finding-1',

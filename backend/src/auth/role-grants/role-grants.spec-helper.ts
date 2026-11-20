@@ -27,7 +27,7 @@ export const STAFF_2 = '2e000000-0000-4000-8000-00000000002e';
 /** A principal that belongs to tenant B only. */
 export const OUTSIDER = '2f000000-0000-4000-8000-00000000002f';
 
-function matches(row: Row, where: Where | undefined): boolean {
+export function matches(row: Row, where: Where | undefined): boolean {
   if (!where) return true;
   return Object.entries(where).every(([key, cond]) => {
     if (key === 'OR') return (cond as Where[]).some((w) => matches(row, w));
@@ -41,15 +41,19 @@ function matches(row: Row, where: Where | undefined): boolean {
     const c = cond as Record<string, unknown>;
     if ('in' in c && !(c.in as unknown[]).includes(value)) return false;
     if ('not' in c && value === c.not) return false;
-    if ('lte' in c && !(value instanceof Date && value <= (c.lte as Date))) return false;
-    if ('gt' in c && !(value instanceof Date && value > (c.gt as Date))) return false;
+    if ('lte' in c && !(value instanceof Date && value <= (c.lte as Date)))
+      return false;
+    if ('gt' in c && !(value instanceof Date && value > (c.gt as Date)))
+      return false;
     return true;
   });
 }
 
 function project(row: Row, select?: Record<string, boolean>): Row {
   if (!select) return { ...row };
-  return Object.fromEntries(Object.keys(select).map((k) => [k, row[k] ?? null]));
+  return Object.fromEntries(
+    Object.keys(select).map((k) => [k, row[k] ?? null]),
+  );
 }
 
 function duplicate(): Error {
@@ -59,29 +63,51 @@ function duplicate(): Error {
   });
 }
 
-function table(rows: Row[], uniques: string[][]) {
+export function table(rows: Row[], uniques: string[][]) {
   return {
     rows,
-    findMany: jest.fn(async (a: { where?: Where; select?: Record<string, boolean>; take?: number }) =>
-      rows.filter((r) => matches(r, a.where)).slice(0, a.take ?? 1000).map((r) => project(r, a.select)),
+    findMany: jest.fn(
+      async (a: {
+        where?: Where;
+        select?: Record<string, boolean>;
+        take?: number;
+      }) =>
+        rows
+          .filter((r) => matches(r, a.where))
+          .slice(0, a.take ?? 1000)
+          .map((r) => project(r, a.select)),
     ),
-    findFirst: jest.fn(async (a: { where?: Where; select?: Record<string, boolean> }) => {
-      const hit = rows.find((r) => matches(r, a.where));
-      return hit ? project(hit, a.select) : null;
-    }),
-    findUnique: jest.fn(async (a: { where?: Where; select?: Record<string, boolean> }) => {
-      const hit = rows.find((r) => matches(r, a.where));
-      return hit ? project(hit, a.select) : null;
-    }),
-    count: jest.fn(async (a: { where?: Where }) => rows.filter((r) => matches(r, a.where)).length),
-    create: jest.fn(async (a: { data: Row; select?: Record<string, boolean> }) => {
-      const row: Row = { id: randomUUID(), created_at: new Date(), ...a.data };
-      for (const keys of uniques) {
-        if (rows.some((r) => keys.every((k) => r[k] === row[k]))) throw duplicate();
-      }
-      rows.push(row);
-      return project(row, a.select);
-    }),
+    findFirst: jest.fn(
+      async (a: { where?: Where; select?: Record<string, boolean> }) => {
+        const hit = rows.find((r) => matches(r, a.where));
+        return hit ? project(hit, a.select) : null;
+      },
+    ),
+    findUnique: jest.fn(
+      async (a: { where?: Where; select?: Record<string, boolean> }) => {
+        const hit = rows.find((r) => matches(r, a.where));
+        return hit ? project(hit, a.select) : null;
+      },
+    ),
+    count: jest.fn(
+      async (a: { where?: Where }) =>
+        rows.filter((r) => matches(r, a.where)).length,
+    ),
+    create: jest.fn(
+      async (a: { data: Row; select?: Record<string, boolean> }) => {
+        const row: Row = {
+          id: randomUUID(),
+          created_at: new Date(),
+          ...a.data,
+        };
+        for (const keys of uniques) {
+          if (rows.some((r) => keys.every((k) => r[k] === row[k])))
+            throw duplicate();
+        }
+        rows.push(row);
+        return project(row, a.select);
+      },
+    ),
   };
 }
 
@@ -94,7 +120,10 @@ export function grantStoreFake() {
   ];
   const db = {
     access_grants: table([], [['tenant_id', 'intent_id']]),
-    access_grant_revocations: table([], [['grant_id'], ['tenant_id', 'intent_id']]),
+    access_grant_revocations: table(
+      [],
+      [['grant_id'], ['tenant_id', 'intent_id']],
+    ),
     access_grant_events: table([], [['tenant_id', 'intent_id']]),
     platform_grant_revocations: table([], [['grant_id'], ['intent_id']]),
     control_plane_audit_facts: table([], []),
@@ -165,7 +194,10 @@ export function seedOperator(db: GrantStoreFake, over: Row = {}): Row {
   });
 }
 
-export function actor(principalId: string, tenantId = TENANT_A): RoleGrantActor {
+export function actor(
+  principalId: string,
+  tenantId = TENANT_A,
+): RoleGrantActor {
   return { principalId, tenantId, impersonated: false };
 }
 

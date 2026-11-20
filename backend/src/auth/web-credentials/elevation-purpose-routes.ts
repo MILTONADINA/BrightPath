@@ -44,9 +44,16 @@ export const ELEVATION_PURPOSE_ROUTES: Readonly<
     remove: 'ROLE_GRANT',
   }),
   PlatformTenantsController: Object.freeze({
-    createTenant: 'TENANT_LIFECYCLE',
-    updateTenant: 'TENANT_LIFECYCLE',
-    deleteTenant: 'TENANT_LIFECYCLE',
+    // Feature 36 "Lifecycle authority": /platform/tenants/* are platform-operator
+    // control-plane operations (tenant-less principal) -> platform-scope purpose.
+    createTenant: 'PLATFORM_TENANT_LIFECYCLE',
+    updateTenant: 'PLATFORM_TENANT_LIFECYCLE',
+    deleteTenant: 'PLATFORM_TENANT_LIFECYCLE',
+  }),
+  // Operator issues the first school administrator INVITATION into a named,
+  // server-validated tenant/leaf (feature 30 V1 catalogue; INV-AUTHZ-044).
+  PlatformAdministratorInvitationsController: Object.freeze({
+    issue: 'PLATFORM_ROLE_GRANT',
   }),
 });
 

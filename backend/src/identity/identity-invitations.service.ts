@@ -13,6 +13,11 @@ import {
   type InvitationIssueContext,
 } from './identity-invitation-issue.helper';
 import {
+  issuePlatformAdministratorInvitation,
+  type PlatformInvitationActor,
+} from './platform-administrator-invitation.helper';
+import type { PlatformAdministratorInvitationIssueDto } from './dto/platform-administrator-invitation.dto';
+import {
   acceptIdentityInvitation,
   type InvitationAcceptSession,
 } from './identity-invitation-accept.helper';
@@ -43,6 +48,20 @@ export class IdentityInvitationsService {
     return issueIdentityInvitation(
       { prisma: this.prisma, ports: this.ports },
       ctx,
+      body,
+    );
+  }
+
+  /** Platform-scope: an operator invites the first school administrator. */
+  issuePlatformAdministrator(
+    actor: PlatformInvitationActor,
+    tenantId: string,
+    body: PlatformAdministratorInvitationIssueDto,
+  ) {
+    return issuePlatformAdministratorInvitation(
+      { prisma: this.prisma, ports: this.ports },
+      actor,
+      tenantId,
       body,
     );
   }

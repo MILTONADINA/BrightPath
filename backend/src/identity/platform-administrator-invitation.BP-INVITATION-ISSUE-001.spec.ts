@@ -1,0 +1,365 @@
+import { plainToInstance } from 'class-transformer';
+import { validate } from 'class-validator';
+import { ErrorCode } from '../common/errors/error-codes';
+import { issueRoleGrant } from '../auth/role-grants/role-grant-issue.helper';
+import { roleGrantInvitationPorts } from '../auth/role-grants/role-grant-invitation.ports';
+import {
+  actor,
+  asRoot,
+  grantStoreFake,
+  matches,
+  OPERATOR,
+  SCHOOL_A,
+  SCHOOL_B,
+  seedGrant,
+  seedOperator,
+  STAFF,
+  table,
+  TENANT_A,
+  TENANT_B,
+} from '../auth/role-grants/role-grants.spec-helper';
+import { acceptIdentityInvitation } from './identity-invitation-accept.helper';
+import {
+  issuePlatformAdministratorInvitation,
+  PLATFORM_INVITED_CEILING_REF,
+  type PlatformInvitationActor,
+} from './platform-administrator-invitation.helper';
+import { PlatformAdministratorInvitationIssueDto } from './dto/platform-administrator-invitation.dto';
+import { hashInvitationToken } from './identity-invitation-token.helper';
+
+/**
+ * INV-AUTHZ-044: the platform operator issues the first school administrator
+ * INVITATION into a server-validated tenant and leaf (feature 30 V1 catalogue,
+ * feature 21 FR-020, feature 36 FR-022 / FR-014), the invitee accepts it
+ * through the real acceptance helper and the resulting administrator issues a
+ * teacher grant through the real tenant grant helper. Prisma is the only fake.
+ */
+const ENV = {
+  ENCRYPTION_KEY: 'test-only-key',
+  BFF_INVITATION_EXPIRY_SECONDS: String(72 * 3600),
+  BFF_SETUP_LINK_SECONDS: String(72 * 3600),
+  BFF_CEREMONY_ISSUE_LIMIT: '3',
+  BFF_CEREMONY_ISSUE_WINDOW_SECONDS: String(3600),
+  BFF_CEREMONY_CLAIM_ATTEMPTS: '3',
+  BFF_VERIFICATION_LIMIT: '3',
+  BFF_VERIFICATION_WINDOW_SECONDS: String(15 * 60),
+};
+const saved = { ...process.env };
+beforeEach(() => Object.assign(process.env, ENV));
+afterEach(() => {
+  process.env = { ...saved };
+});
+
+const NOW = new Date('2026-11-17T12:00:00.000Z');
+const TENANT_RESTRICTED = '0c000000-0000-4000-8000-00000000000c';
+const TENANT_UNKNOWN = '0e000000-0000-4000-8000-00000000000e';
+const TENANT_GONE = '0d000000-0000-4000-8000-00000000000d';
+const SCHOOL_GONE = '1e000000-0000-4000-8000-00000000001e';
+const NEW_ADMIN = '3a000000-0000-4000-8000-00000000003a';
+const INTENT = '55555555-5555-4555-8555-555555555555';
+const OPERATOR_EMAIL = 'operator@brightpath.example';
+const ADMIN_EMAIL = 'first.admin@school.example';
+const OP: PlatformInvitationActor = {
+  principalId: OPERATOR,
+  impersonated: false,
+  aal2: true,
+};
+
+function world() {
+  const db = grantStoreFake();
+  seedOperator(db);
+  const operatorProfile = db.profiles.rows.find((p) => p.id === OPERATOR)!;
+  operatorProfile.email = OPERATOR_EMAIL;
+  db.profiles.rows.push({
+    id: NEW_ADMIN,
+    tenant_id: TENANT_A,
+    email: ADMIN_EMAIL,
+    status: 'active',
+  });
+  db.organizations.rows.push({
+    id: SCHOOL_GONE,
+    tenant_id: TENANT_GONE,
+    type: 'school',
+    is_active: true,
+  });
+  const invitations = table(
+    [],
+    [['tenant_id', 'issued_by', 'issue_intent_id']],
+  );
+  const store = {
+    ...db,
+    tenants: table(
+      [
+        { id: TENANT_A, status: 'active', is_active: true },
+        { id: TENANT_B, status: 'active', is_active: true },
+        { id: TENANT_RESTRICTED, status: 'restricted', is_active: false },
+        { id: TENANT_GONE, status: 'decommissioned', is_active: false },
+      ],
+      [],
+    ),
+    tenant_restrictions: table([], []),
+    entitlement_suspensions: table([], []),
+    tenant_cancellations: table([], []),
+    identity_invitations: Object.assign(invitations, {
+      updateMany: jest.fn(
+        async (a: {
+          where: Record<string, unknown>;
+          data: Record<string, unknown>;
+        }) => {
+          const hits = invitations.rows.filter((r) => matches(r, a.where));
+          hits.forEach((r) => Object.assign(r, a.data));
+          return { count: hits.length };
+        },
+      ),
+    }),
+  };
+  store.$transaction = jest.fn(async (fn: (tx: unknown) => unknown) =>
+    fn(store),
+  ) as never;
+  const tokens: string[] = [];
+  const ports = {
+    ...roleGrantInvitationPorts(asRoot(store as never) as never, () => NOW),
+    deliver: async (a: { token: string }) => {
+      tokens.push(a.token);
+      return 'sent' as const;
+    },
+  };
+  const issue = (
+    over: Record<string, unknown> = {},
+    who: PlatformInvitationActor = OP,
+    tenant = TENANT_A,
+  ) =>
+    issuePlatformAdministratorInvitation(
+      { prisma: store as never, ports },
+      who,
+      tenant,
+      {
+        intent_id: INTENT,
+        leaf_school_id: SCHOOL_A,
+        contact_email: ADMIN_EMAIL,
+        ...over,
+      } as never,
+      NOW,
+    );
+  const accept = (token: string, subjectId = NEW_ADMIN, email = ADMIN_EMAIL) =>
+    acceptIdentityInvitation(
+      { prisma: store as never, ports, refusalFloorMs: 0 },
+      { subjectId, tenantId: null, verifiedEmail: email, now: NOW },
+      { intent_id: '66666666-6666-4666-8666-666666666666', token } as never,
+    );
+  return { db: store, issue, accept, tokens, invitations };
+}
+
+const written = (w: ReturnType<typeof world>) => ({
+  rows: w.invitations.rows.length,
+  tokens: w.tokens.length,
+  audits: w.db.audit_logs.rows.length,
+});
+async function refused(
+  w: ReturnType<typeof world>,
+  run: () => Promise<unknown>,
+  code?: ErrorCode,
+) {
+  const before = written(w);
+  await expect(run()).rejects.toMatchObject(code ? { code } : {});
+  expect(written(w)).toEqual(before);
+}
+
+describe('BP-INVITATION-ISSUE-001 FR-020 operator issues the first school administrator invitation (INV-AUTHZ-044)', () => {
+  it('BP-INVITATION-ISSUE-001 FR-020 / BP-GRANT-ISSUE-001 FR-009: the operator invites into a valid tenant and leaf, the invitee accepts, and the new administrator issues a teacher grant through the tenant route', async () => {
+    const w = world();
+    const issued = await w.issue();
+    expect(issued.state).toBe('pending');
+    expect(w.invitations.rows[0]).toMatchObject({
+      tenant_id: TENANT_A,
+      organization_id: SCHOOL_A,
+      issued_by: OPERATOR,
+      capability_ceiling_ref: PLATFORM_INVITED_CEILING_REF,
+      state: 'pending',
+    });
+    expect(w.invitations.rows[0].token_hash).toBe(
+      hashInvitationToken(w.tokens[0]),
+    );
+    expect(w.db.audit_logs.rows.map((r) => r.action)).toContain(
+      'identity.invitation.issued',
+    );
+    // No role exists until acceptance.
+    expect(
+      w.db.access_grants.rows.filter((g) => g.principal_id === NEW_ADMIN),
+    ).toHaveLength(0);
+
+    const accepted = await w.accept(w.tokens[0]);
+    expect(
+      w.db.access_grants.rows.find((g) => g.id === accepted.grant_id),
+    ).toMatchObject({
+      principal_id: NEW_ADMIN,
+      role: 'school_administrator',
+      tenant_id: TENANT_A,
+      organization_id: SCHOOL_A,
+      scope_kind: 'SCHOOL',
+      granted_by: OPERATOR,
+    });
+
+    const teacher = await issueRoleGrant(
+      asRoot(w.db as never),
+      actor(NEW_ADMIN),
+      {
+        intent_id: '77777777-7777-4777-8777-777777777777',
+        principal_id: STAFF,
+        role: 'teacher',
+        organization_id: SCHOOL_A,
+      } as never,
+      NOW,
+    );
+    expect(teacher).toMatchObject({ role: 'teacher', principal_id: STAFF });
+  });
+
+  it('BP-INVITATION-ISSUE-001 FR-020: a retried intent returns the first outcome and a changed body under the same intent conflicts', async () => {
+    const w = world();
+    const first = await w.issue();
+    const again = await w.issue();
+    expect(again.id).toBe(first.id);
+    expect(w.invitations.rows).toHaveLength(1);
+    await expect(
+      w.issue({ contact_email: 'other@school.example' }),
+    ).rejects.toMatchObject({
+      response: { code: 'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST' },
+    });
+  });
+
+  it('BP-INVITATION-ISSUE-001 FR-025: missing aal2, an impersonated session and a non-operator are refused before any row', async () => {
+    const w = world();
+    await refused(
+      w,
+      () => w.issue({}, { ...OP, aal2: false }),
+      ErrorCode.AUTH_MFA_REQUIRED,
+    );
+    await refused(
+      w,
+      () => w.issue({}, { ...OP, impersonated: true }),
+      ErrorCode.ACCESS_GRANT_SELF_ESCALATION,
+    );
+    seedGrant(w.db as never, {}); // a school administrator (not an operator)
+    await refused(
+      w,
+      () =>
+        w.issue(
+          {},
+          {
+            principalId: '2b000000-0000-4000-8000-00000000002b',
+            impersonated: false,
+            aal2: true,
+          },
+        ),
+      ErrorCode.ACCESS_AUTHORITY_DENIED,
+    );
+  });
+
+  it('BP-TENANT-RESTRICT-001 FR-022: an unknown tenant, a restricted tenant and a tenant under an in-force restriction is refused before any row', async () => {
+    const w = world();
+    await refused(
+      w,
+      () => w.issue({}, OP, TENANT_UNKNOWN),
+      ErrorCode.ACCESS_GRANT_NOT_FOUND,
+    );
+    await refused(
+      w,
+      () => w.issue({}, OP, TENANT_RESTRICTED),
+      ErrorCode.TENANT_RESTRICTED,
+    );
+    // A decommissioned tenant with a valid-looking leaf is not found.
+    await refused(
+      w,
+      () => w.issue({ leaf_school_id: SCHOOL_GONE }, OP, TENANT_GONE),
+      ErrorCode.ACCESS_GRANT_NOT_FOUND,
+    );
+    // restricted by an in-force restriction record while the tenant row still says active
+    w.db.tenant_restrictions.rows.push({
+      id: 'r1',
+      tenant_id: TENANT_A,
+      state: 'in_force',
+      effective_at: new Date(NOW.getTime() - 1000),
+      lift_effective_at: null,
+    });
+    await refused(w, () => w.issue(), ErrorCode.TENANT_RESTRICTED);
+  });
+
+  it('BP-SCHOOL-CREATE-001 FR-014 (ADR-006): a leaf school of another tenant, a group root and an unknown school are refused before any row', async () => {
+    const w = world();
+    await refused(
+      w,
+      () => w.issue({ leaf_school_id: SCHOOL_B }),
+      ErrorCode.ACCESS_GRANT_NOT_FOUND,
+    );
+    await refused(
+      w,
+      () => w.issue({ leaf_school_id: '1d000000-0000-4000-8000-00000000001d' }),
+      ErrorCode.ACCESS_GRANT_NOT_FOUND,
+    );
+    await refused(
+      w,
+      () => w.issue({ leaf_school_id: '1f000000-0000-4000-8000-00000000001f' }),
+      ErrorCode.ACCESS_GRANT_NOT_FOUND,
+    );
+  });
+
+  it('BP-INVITATION-ISSUE-001 FR-020: the operator cannot invite themselves, at issue or at acceptance', async () => {
+    const w = world();
+    await refused(
+      w,
+      () => w.issue({ contact_email: ` ${OPERATOR_EMAIL.toUpperCase()} ` }),
+      ErrorCode.ACCESS_GRANT_SELF_ESCALATION,
+    );
+    // Even if a row existed for the operator's own subject, acceptance writes no grant.
+    await w.issue();
+    await expect(
+      w.accept(w.tokens[0], OPERATOR, ADMIN_EMAIL),
+    ).rejects.toBeDefined();
+    expect(
+      w.db.access_grants.rows.filter((g) => g.role === 'school_administrator'),
+    ).toHaveLength(0);
+  });
+
+  it('BP-GRANT-ISSUE-001 FR-009: only school_administrator can be invited this way: the DTO has no role or ceiling input and a non-administrator ceiling is refused at acceptance', async () => {
+    const dto = plainToInstance(PlatformAdministratorInvitationIssueDto, {
+      intent_id: INTENT,
+      leaf_school_id: SCHOOL_A,
+      contact_email: ADMIN_EMAIL,
+      capability_ceiling_ref: 'ceiling:teacher',
+      role: 'teacher',
+    });
+    const errors = await validate(dto, {
+      whitelist: true,
+      forbidNonWhitelisted: true,
+    });
+    expect(errors.map((e) => e.property).sort()).toEqual([
+      'capability_ceiling_ref',
+      'role',
+    ]);
+
+    const w = world();
+    await w.issue();
+    expect(w.invitations.rows[0].capability_ceiling_ref).toBe(
+      'ceiling:school_administrator',
+    );
+    // A teacher ceiling on an operator-issued invitation is outside the operator's delegation.
+    w.invitations.rows[0].capability_ceiling_ref = 'ceiling:teacher';
+    await expect(w.accept(w.tokens[0])).rejects.toBeDefined();
+    expect(
+      w.db.access_grants.rows.filter((g) => g.principal_id === NEW_ADMIN),
+    ).toHaveLength(0);
+  });
+
+  it('BP-INVITATION-ACCEPT-001 FR-019: an operator who lost the platform grant before acceptance cannot complete the invitation', async () => {
+    const w = world();
+    await w.issue();
+    const grant = w.db.access_grants.rows.find(
+      (g) => g.role === 'platform_operator',
+    )!;
+    grant.effective_to = new Date(NOW.getTime() - 1000);
+    await expect(w.accept(w.tokens[0])).rejects.toBeDefined();
+    expect(
+      w.db.access_grants.rows.filter((g) => g.principal_id === NEW_ADMIN),
+    ).toHaveLength(0);
+  });
+});

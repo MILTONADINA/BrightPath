@@ -7,6 +7,8 @@
 import type { ExecutionContext } from '@nestjs/common';
 import { RecentReauthGuard } from '../recent-reauth.guard';
 import { RoleGrantsController } from './role-grants.controller';
+import { PlatformAdministratorInvitationsController } from '../../identity/platform-administrator-invitations.controller';
+import { PlatformTenantsController } from '../../platform/platform-tenants.controller';
 import { ElevationProofCeremony } from '../web-ceremonies/elevation-proof.helper';
 import type { CeremonyContext } from '../web-ceremonies/ceremony-context.helper';
 import { PurposeElevationVerifier } from '../web-credentials/purpose-elevation.helper';
@@ -53,7 +55,10 @@ function rows() {
   };
 }
 
-function build(session: { tenantId: string | null; role: string }) {
+function build(
+  session: { tenantId: string | null; role: string },
+  opts: { noOperatorLookup?: boolean } = {},
+) {
   let now = T0;
   const prisma = rows();
   const store = new SessionElevationStore(prisma as never);
@@ -77,6 +82,10 @@ function build(session: { tenantId: string | null; role: string }) {
     } as never,
     elevations: store,
     signals: { emit: jest.fn() } as never,
+    // Stands for the live platform-operator GRANT lookup (never a role label).
+    platformOperator: opts.noOperatorLookup
+      ? undefined
+      : async () => session.role === 'platform_operator',
     now: () => now,
   });
   const ctx = (): CeremonyContext =>
@@ -109,7 +118,13 @@ function build(session: { tenantId: string | null; role: string }) {
     }),
   };
   const guard = new RecentReauthGuard({} as never, runtime as never);
-  const route = (handler: keyof typeof RoleGrantsController.prototype) => {
+  const route = (
+    handler: string,
+    controller: {
+      name: string;
+      prototype: Record<string, unknown>;
+    } = RoleGrantsController as never,
+  ) => {
     const request = {
       user: {
         userId: 'op',
@@ -119,8 +134,8 @@ function build(session: { tenantId: string | null; role: string }) {
       },
     };
     return guard.canActivate({
-      getClass: () => RoleGrantsController,
-      getHandler: () => RoleGrantsController.prototype[handler],
+      getClass: () => controller,
+      getHandler: () => controller.prototype[handler],
       switchToHttp: () => ({ getRequest: () => request }),
     } as unknown as ExecutionContext);
   };
@@ -302,5 +317,47 @@ describe('BP-SESSION-ELEVATE-001 FR-009 platform-scope elevation (INV-AUTHZ-044)
         T0,
       ),
     ).toEqual({ elevated: true });
+  });
+
+  it('BP-INVITATION-ISSUE-001 FR-025 / BP-TENANT-RESTRICT-001 FR-022: the operator invitation and tenant lifecycle routes need a live platform elevation; tenant elevation and no elevation are refused', async () => {
+    const invite = PlatformAdministratorInvitationsController as never;
+    const tenants = PlatformTenantsController as never;
+    const op = build({ tenantId: null, role: 'platform_operator' });
+    await expect(op.route('issue', invite)).rejects.toMatchObject(REQUIRED);
+    await expect(op.route('updateTenant', tenants)).rejects.toMatchObject(
+      REQUIRED,
+    );
+    await op.ceremony.elevate(op.ctx(), 'PLATFORM_ROLE_GRANT', proof);
+    await expect(op.route('issue', invite)).resolves.toBe(true);
+    // The role-grant purpose does not unlock tenant lifecycle.
+    await expect(op.route('updateTenant', tenants)).rejects.toMatchObject(
+      REQUIRED,
+    );
+    await op.ceremony.elevate(op.ctx(), 'PLATFORM_TENANT_LIFECYCLE', proof);
+    expect(op.budget.reserve).toHaveBeenLastCalledWith(
+      'op',
+      'ELEVATE_TENANT_LIFECYCLE',
+      expect.any(Number),
+    );
+    await expect(op.route('updateTenant', tenants)).resolves.toBe(true);
+    await expect(op.route('createTenant', tenants)).resolves.toBe(true);
+    // A tenant elevation (even ROLE_GRANT) never admits the platform routes.
+    const tenant = build({ tenantId: 't1', role: 'school_administrator' });
+    await tenant.ceremony.elevate(tenant.ctx(), 'ROLE_GRANT', proof);
+    await expect(tenant.route('issue', invite)).rejects.toMatchObject(REQUIRED);
+    await expect(tenant.route('updateTenant', tenants)).rejects.toMatchObject(
+      REQUIRED,
+    );
+  });
+
+  it('BP-SESSION-ELEVATE-001 FR-009: with no platform-operator grant lookup wired, no session can elevate for a platform purpose', async () => {
+    const t = build(
+      { tenantId: null, role: 'platform_operator' },
+      { noOperatorLookup: true },
+    );
+    await expect(
+      t.ceremony.elevate(t.ctx(), 'PLATFORM_TENANT_LIFECYCLE', proof),
+    ).rejects.toMatchObject(REQUIRED);
+    expect(t.prisma.data).toHaveLength(0);
   });
 });

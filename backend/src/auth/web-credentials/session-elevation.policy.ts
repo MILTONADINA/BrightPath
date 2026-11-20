@@ -15,20 +15,19 @@ export const ELEVATION_PURPOSES = [
   'FACTOR_CHANGE',
   'TENANT_LIFECYCLE',
   'PLATFORM_ROLE_GRANT',
+  'PLATFORM_TENANT_LIFECYCLE',
 ] as const;
 export type ElevationPurpose = (typeof ELEVATION_PURPOSES)[number];
 
 /**
  * INV-AUTHZ-044: purposes of the platform control plane. Their elevation is
- * bound to tenant = null and only a tenant-less platform operator may hold
- * one; every other purpose is tenant-bound and needs a tenant.
+ * bound to tenant = null and only a tenant-less principal holding a live platform
+ * operator grant (grant store, never a role label) may hold one; every other purpose is tenant-bound and needs a tenant.
  */
 export const PLATFORM_ELEVATION_PURPOSES: readonly ElevationPurpose[] = [
   'PLATFORM_ROLE_GRANT',
+  'PLATFORM_TENANT_LIFECYCLE',
 ];
-
-/** The only role that may step up for a platform-control-plane purpose. */
-export const PLATFORM_ELEVATION_ROLE = 'platform_operator';
 
 /** True when the purpose is platform scope and the tenant is null, or both are tenant scope. */
 export function purposeScopeMatches(

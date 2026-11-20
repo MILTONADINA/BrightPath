@@ -2,7 +2,6 @@ import type { SessionElevationStore } from '../web-credentials/session-elevation
 import {
   ELEVATION_METHOD,
   PLATFORM_ELEVATION_PURPOSES,
-  PLATFORM_ELEVATION_ROLE,
   purposeScopeMatches,
   type ElevationPurpose,
 } from '../web-credentials/session-elevation.policy';
@@ -27,6 +26,15 @@ export interface ElevationProofDeps {
   readonly provider: WebCeremonyProviderPort;
   readonly elevations: Pick<SessionElevationStore, 'grant'>;
   readonly signals: CeremonySignalSink;
+  /**
+   * True when the principal holds a LIVE platform-operator grant in the grant
+   * store (never a role label). Absent = no one may elevate for a platform
+   * purpose (fail closed).
+   */
+  readonly platformOperator?: (
+    userId: string,
+    nowMs: number,
+  ) => Promise<boolean>;
   readonly now?: () => number;
 }
 
@@ -36,6 +44,7 @@ const BUDGET: Record<ElevationPurpose, BudgetPurpose> = {
   TENANT_LIFECYCLE: 'ELEVATE_TENANT_LIFECYCLE',
   // Shares the role-grant verification budget; the principal is tenant-less.
   PLATFORM_ROLE_GRANT: 'ELEVATE_ROLE_GRANT',
+  PLATFORM_TENANT_LIFECYCLE: 'ELEVATE_TENANT_LIFECYCLE',
 };
 
 /**
@@ -47,7 +56,7 @@ const BUDGET: Record<ElevationPurpose, BudgetPurpose> = {
  * a notification acceptance, SMS or email can never create elevation (the DTO
  * additionally rejects any such field under forbidNonWhitelisted).
  * INV-AUTHZ-044: a tenant-less session may elevate ONLY for a platform purpose
- * and only as the platform operator; a tenant session only for tenant purposes.
+ * and only for a live platform operator grant; a tenant session only for tenant purposes.
  */
 export class ElevationProofCeremony {
   private readonly now: () => number;
@@ -64,7 +73,7 @@ export class ElevationProofCeremony {
     if (!purposeScopeMatches(purpose, ctx.tenantId)) throw elevationRequired();
     if (
       PLATFORM_ELEVATION_PURPOSES.includes(purpose) &&
-      ctx.role !== PLATFORM_ELEVATION_ROLE
+      !(await this.deps.platformOperator?.(ctx.userId, this.now()))
     )
       throw elevationRequired();
     const factor = (await this.deps.bindings.active(ctx.userId)).find(

@@ -54,8 +54,7 @@ export interface CandidateArtifact {
 }
 
 export type ProvenanceVerdict =
-  | { accepted: true }
-  | { accepted: false; reason: ProvenanceRejection };
+  { accepted: true } | { accepted: false; reason: ProvenanceRejection };
 
 export type ProvenanceRejection =
   | 'RECORD_INCOMPLETE'
@@ -70,9 +69,19 @@ const digestMapOk = (m: Record<string, string>) =>
   Object.keys(m).length > 0 &&
   Object.values(m).every((d) => SHA256_HEX.test(d));
 
+/**
+ * FR-022: every surface with a recorded artifact digest must also record the
+ * digest of its SBOM; an artifact with no SBOM identity is not provenance.
+ */
+const sbomRecordedForEveryArtifact = (r: BuildProvenanceRecord): boolean =>
+  (Object.keys(r.artifact_digests) as Surface[]).every((surface) =>
+    SHA256_HEX.test(r.sbom_digests[surface] ?? ''),
+  );
+
 /** A record with a missing or malformed identity field proves nothing. */
 export function provenanceRecordComplete(r: BuildProvenanceRecord): boolean {
   return (
+    sbomRecordedForEveryArtifact(r) &&
     GIT_OBJECT.test(r.source_commit) &&
     GIT_OBJECT.test(r.tree_hash) &&
     SHA256_HEX.test(r.catalogue_digest) &&
@@ -80,7 +89,7 @@ export function provenanceRecordComplete(r: BuildProvenanceRecord): boolean {
     digestMapOk(r.lockfile_digests) &&
     digestMapOk(r.generated_client_digests) &&
     Object.keys(r.toolchain).length > 0 &&
-    digestMapOk(r.artifact_digests as Record<string, string>)
+    digestMapOk(r.artifact_digests)
   );
 }
 

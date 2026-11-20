@@ -60,7 +60,7 @@ describe('FR-003 a tampered retained event is detected and read and export deny 
     };
   }
 
-  it('FR-003: the live read of a range containing the mutated event denies with AUDIT.INTEGRITY.TAMPERED', async () => {
+  it('BP-AUDIT-SEARCH-001 FR-003: the live read of a range containing the mutated event denies with AUDIT.INTEGRITY.TAMPERED', async () => {
     const { service: s, written } = service();
     const err = await s.page(caller, { limit: 100 }).catch((e: unknown) => e);
     expect(err).toBeInstanceOf(DomainException);
@@ -74,7 +74,7 @@ describe('FR-003 a tampered retained event is detected and read and export deny 
     expect(written).toHaveLength(0);
   });
 
-  it('FR-003: the snapshot (export) path denies the same range', async () => {
+  it('BP-AUDIT-SEARCH-001 FR-003: the snapshot (export) path denies the same range', async () => {
     const { service: s } = service();
     const snap = await s.createSnapshot(caller, {
       intent_id: '66666666-6666-4666-8666-666666666666',
@@ -87,7 +87,7 @@ describe('FR-003 a tampered retained event is detected and read and export deny 
     );
   });
 
-  it('FR-003: a range without the mutated event is served and reports VERIFIED', async () => {
+  it('BP-AUDIT-SEARCH-001 FR-003: a range without the mutated event is served and reports VERIFIED', async () => {
     const { service: s } = service();
     const page = await s.page(caller, { limit: 1 });
     expect(page.data[0].id).not.toBe(tampered);

@@ -43,7 +43,8 @@ describe('approval binds the exact version and is invalidated before export (FR-
     });
     expect(Date.parse(approval.approvedAt)).not.toBeNaN();
     expect(
-      (await f.exports.generateBankFile(f.actor(APPROVER), run.runId)).employeeCount,
+      (await f.exports.generateBankFile(f.actor(APPROVER), run.runId))
+        .employeeCount,
     ).toBe(2);
 
     // No change: the approval stands.
@@ -52,7 +53,8 @@ describe('approval binds the exact version and is invalidated before export (FR-
     });
     expect(same).toMatchObject({ changed: false, invalidatedApprovals: 0 });
     expect(
-      (await f.exports.generateBankFile(f.actor(APPROVER), run.runId)).employeeCount,
+      (await f.exports.generateBankFile(f.actor(APPROVER), run.runId))
+        .employeeCount,
     ).toBe(2);
 
     // A changed compensation invalidates the approval before export.
@@ -61,9 +63,13 @@ describe('approval binds the exact version and is invalidated before export (FR-
         ? { ...m, base: { amount: '1200.00', currency: 'ZAR' } }
         : m,
     );
-    const changed = await f.controller.sourceChange(f.req(PREPARER), run.runId, {
-      members: changedMembers,
-    });
+    const changed = await f.controller.sourceChange(
+      f.req(PREPARER),
+      run.runId,
+      {
+        members: changedMembers,
+      },
+    );
     if (!changed.changed) throw new Error('expected a source change');
     expect(changed).toMatchObject({
       changed: true,
@@ -71,12 +77,14 @@ describe('approval binds the exact version and is invalidated before export (FR-
       supersededRunId: run.runId,
     });
     expect(
-      await codeOf(() => f.exports.generateBankFile(f.actor(APPROVER), run.runId)),
+      await codeOf(() =>
+        f.exports.generateBankFile(f.actor(APPROVER), run.runId),
+      ),
     ).toBe('payroll.approval_stale');
     // The superseded version cannot be re-approved or forked again.
-    expect(await codeOf(() => f.controller.approve(f.req(APPROVER), run.runId))).toBe(
-      'payroll.run_state_invalid',
-    );
+    expect(
+      await codeOf(() => f.controller.approve(f.req(APPROVER), run.runId)),
+    ).toBe('payroll.run_state_invalid');
     expect(
       await codeOf(() =>
         f.controller.sourceChange(f.req(PREPARER), run.runId, {
@@ -97,7 +105,48 @@ describe('approval binds the exact version and is invalidated before export (FR-
       approverId: APPROVER,
     });
     expect(
-      (await f.exports.generateBankFile(f.actor(APPROVER), successorId)).employeeCount,
+      (await f.exports.generateBankFile(f.actor(APPROVER), successorId))
+        .employeeCount,
     ).toBe(2);
+  });
+
+  it('BP-PAYROLL-APPROVAL-001 invalidates an approval on a source change while keeping who approved what version and when', async () => {
+    const dto = createRunDto();
+    const run = await f.controller.createRun(f.req(PREPARER), dto);
+    await f.controller.calculate(f.req(PREPARER), run.runId);
+    const { approval } = await f.controller.approve(f.req(APPROVER), run.runId);
+
+    const changed = await f.controller.sourceChange(
+      f.req(PREPARER),
+      run.runId,
+      {
+        members: dto.members.map((m) =>
+          m.employeeId === 'emp-1'
+            ? { ...m, base: { amount: '1200.00', currency: 'ZAR' } }
+            : m,
+        ),
+      },
+    );
+    expect(changed).toMatchObject({ changed: true, invalidatedApprovals: 1 });
+
+    const detail = await f.runsRead.get(f.req(APPROVER), run.runId);
+    expect(detail.approvalCurrent).toBe(false);
+    expect(detail.approvals).toHaveLength(1);
+    // The approval record still names its approver, version and time; only its status moved.
+    expect(detail.approvals[0]).toMatchObject({
+      approverId: APPROVER,
+      runVersion: 1,
+      cohortDigest: approval.cohortDigest,
+      calculationDigest: approval.calculationDigest,
+      approvedAt: approval.approvedAt,
+      status: 'INVALIDATED',
+    });
+
+    // No export can be produced from the invalidated version.
+    expect(
+      await codeOf(() =>
+        f.exports.generateBankFile(f.actor(APPROVER), run.runId),
+      ),
+    ).toBe('payroll.approval_stale');
   });
 });

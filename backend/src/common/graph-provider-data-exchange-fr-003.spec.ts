@@ -21,15 +21,13 @@ function makePrisma(status = 'sent') {
     },
     exchange_receipts: {
       findFirst: jest.fn().mockResolvedValue(null),
-      create: jest
-        .fn()
-        .mockImplementation(({ data }) =>
-          Promise.resolve({
-            id: `r-${data.intent_id}`,
-            recorded_at: new Date('2026-11-10T01:00:00Z'),
-            ...data,
-          }),
-        ),
+      create: jest.fn().mockImplementation(({ data }) =>
+        Promise.resolve({
+          id: `r-${data.intent_id}`,
+          recorded_at: new Date('2026-11-10T01:00:00Z'),
+          ...data,
+        }),
+      ),
       update: jest.fn(),
       delete: jest.fn(),
     },
@@ -49,7 +47,7 @@ const receipt = (
   ...o,
 });
 
-describe('FR-003 typed, append-only regulator receipts', () => {
+describe('BP-BLUEPRINT-0457-001 FR-003 typed, append-only regulator receipts', () => {
   beforeEach(() => {
     jest
       .spyOn(capabilities, 'assertProviderDataExchangeCapability')
@@ -135,5 +133,4 @@ describe('FR-003 typed, append-only regulator receipts', () => {
     ).rejects.toBeInstanceOf(ConflictException);
     expect(prisma.exchange_receipts.create).not.toHaveBeenCalled();
   });
-
 });

@@ -19,20 +19,78 @@ const ACTOR = '22222222-2222-4222-8222-222222222222';
 const leafScope = { tenantWide: false, organizationIds: [LEAF] };
 const wide = { tenantWide: true, organizationIds: [] };
 
-function makeArchiveDb(opts: { failAudit?: boolean; profiles?: number; foreignLeaf?: boolean } = {}) {
+function makeArchiveDb(
+  opts: { failAudit?: boolean; profiles?: number; foreignLeaf?: boolean } = {},
+) {
   const orgs = new Map<string, any>([
-    [ROOT, { id: ROOT, tenant_id: TENANT, type: 'group', parent_organization_id: null, archived_at: null, is_active: true }],
-    [LEAF, { id: LEAF, tenant_id: opts.foreignLeaf ? OTHER_TENANT : TENANT, type: 'secondary', parent_organization_id: ROOT, archived_at: null, is_active: true }],
-    [SIBLING, { id: SIBLING, tenant_id: TENANT, type: 'primary', parent_organization_id: ROOT, archived_at: null, is_active: true }],
-    [STANDALONE, { id: STANDALONE, tenant_id: TENANT, type: 'secondary', parent_organization_id: null, archived_at: null, is_active: true }],
+    [
+      ROOT,
+      {
+        id: ROOT,
+        tenant_id: TENANT,
+        type: 'group',
+        parent_organization_id: null,
+        archived_at: null,
+        is_active: true,
+      },
+    ],
+    [
+      LEAF,
+      {
+        id: LEAF,
+        tenant_id: opts.foreignLeaf ? OTHER_TENANT : TENANT,
+        type: 'secondary',
+        parent_organization_id: ROOT,
+        archived_at: null,
+        is_active: true,
+      },
+    ],
+    [
+      SIBLING,
+      {
+        id: SIBLING,
+        tenant_id: TENANT,
+        type: 'primary',
+        parent_organization_id: ROOT,
+        archived_at: null,
+        is_active: true,
+      },
+    ],
+    [
+      STANDALONE,
+      {
+        id: STANDALONE,
+        tenant_id: TENANT,
+        type: 'secondary',
+        parent_organization_id: null,
+        archived_at: null,
+        is_active: true,
+      },
+    ],
   ]);
   const profileCount = opts.profiles ?? 1;
   const schools = [
-    ...Array.from({ length: profileCount }, (_, i) => ({ id: `school-leaf-${i}`, tenant_id: TENANT, organization_id: LEAF, archived_at: null as Date | null, is_active: true })),
-    { id: 'school-sibling', tenant_id: TENANT, organization_id: SIBLING, archived_at: null as Date | null, is_active: true },
+    ...Array.from({ length: profileCount }, (_, i) => ({
+      id: `school-leaf-${i}`,
+      tenant_id: TENANT,
+      organization_id: LEAF,
+      archived_at: null as Date | null,
+      is_active: true,
+    })),
+    {
+      id: 'school-sibling',
+      tenant_id: TENANT,
+      organization_id: SIBLING,
+      archived_at: null as Date | null,
+      is_active: true,
+    },
   ];
   // Historical records and active assignments that must survive the archive.
-  const history = { invoices: 3, grades: 12, assignments: [{ staff: 's1', organization_id: LEAF, effective_to: null }] };
+  const history = {
+    invoices: 3,
+    grades: 12,
+    assignments: [{ staff: 's1', organization_id: LEAF, effective_to: null }],
+  };
   const archives: any[] = [];
   const audits: any[] = [];
   const deletes = jest.fn();
@@ -51,13 +109,21 @@ function makeArchiveDb(opts: { failAudit?: boolean; profiles?: number; foreignLe
               const row = sOrgs.get(where.id);
               return Promise.resolve(
                 row && row.tenant_id === where.tenant_id
-                  ? { id: row.id, type: row.type, parent_organization_id: row.parent_organization_id }
+                  ? {
+                      id: row.id,
+                      type: row.type,
+                      parent_organization_id: row.parent_organization_id,
+                    }
                   : null,
               );
             }),
             updateMany: jest.fn(({ where, data }) => {
               const row = sOrgs.get(where.id);
-              if (!row || row.tenant_id !== where.tenant_id || row.archived_at !== null) {
+              if (
+                !row ||
+                row.tenant_id !== where.tenant_id ||
+                row.archived_at !== null
+              ) {
                 return Promise.resolve({ count: 0 });
               }
               sOrgs.set(row.id, { ...row, ...data });
@@ -70,7 +136,11 @@ function makeArchiveDb(opts: { failAudit?: boolean; profiles?: number; foreignLe
             findMany: jest.fn(({ where, take }) =>
               Promise.resolve(
                 sSchools
-                  .filter((s) => s.organization_id === where.organization_id && s.tenant_id === where.tenant_id)
+                  .filter(
+                    (s) =>
+                      s.organization_id === where.organization_id &&
+                      s.tenant_id === where.tenant_id,
+                  )
                   .slice(0, take)
                   .map((s) => ({ id: s.id, archived_at: s.archived_at })),
               ),
@@ -100,14 +170,19 @@ function makeArchiveDb(opts: { failAudit?: boolean; profiles?: number; foreignLe
               ),
             ),
             create: jest.fn(({ data }) => {
-              const row = { id: `archive-${sArchives.length + 1}`, created_at: new Date(), ...data };
+              const row = {
+                id: `archive-${sArchives.length + 1}`,
+                created_at: new Date(),
+                ...data,
+              };
               sArchives.push(row);
               return Promise.resolve(row);
             }),
           },
           audit_logs: {
             create: jest.fn(({ data }) => {
-              if (opts.failAudit) return Promise.reject(new Error('audit write failed'));
+              if (opts.failAudit)
+                return Promise.reject(new Error('audit write failed'));
               sAudits.push(data);
               return Promise.resolve(data);
             }),
@@ -133,59 +208,108 @@ const dto = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
-const leafProfile = (schools: any[]) => schools.find((s) => s.organization_id === LEAF);
+const leafProfile = (schools: any[]) =>
+  schools.find((s) => s.organization_id === LEAF);
 
 describe('FR-013 school archive', () => {
-  it('marks the profile and the leaf scope archived together and appends one fact', async () => {
+  it('BP-SCHOOL-ARCHIVE-001 FR-013: marks the profile and the leaf scope archived together and appends one fact', async () => {
     const db = makeArchiveDb();
-    const fact = await new SchoolArchiveService(db.prisma).archive(TENANT, LEAF, ACTOR, leafScope, dto());
+    const fact = await new SchoolArchiveService(db.prisma).archive(
+      TENANT,
+      LEAF,
+      ACTOR,
+      leafScope,
+      dto(),
+    );
     expect(db.orgs.get(LEAF).archived_at).toBeInstanceOf(Date);
-    expect(leafProfile(db.schools).archived_at).toEqual(db.orgs.get(LEAF).archived_at);
-    expect(fact).toMatchObject({ organization_id: LEAF, school_id: 'school-leaf-0', actor_id: ACTOR });
-    expect(db.audits[0]).toMatchObject({ action: 'SCHOOL_ARCHIVE', tenant_id: TENANT, resource_id: LEAF });
+    expect(leafProfile(db.schools).archived_at).toEqual(
+      db.orgs.get(LEAF).archived_at,
+    );
+    expect(fact).toMatchObject({
+      organization_id: LEAF,
+      school_id: 'school-leaf-0',
+      actor_id: ACTOR,
+    });
+    expect(db.audits[0]).toMatchObject({
+      action: 'SCHOOL_ARCHIVE',
+      tenant_id: TENANT,
+      resource_id: LEAF,
+    });
   });
 
-  it('blocks only the catalogued new operations and keeps the school active for history and recovery', async () => {
+  it('BP-SCHOOL-ARCHIVE-001 FR-013: blocks only the catalogued new operations and keeps the school active for history and recovery', async () => {
     const db = makeArchiveDb();
-    const fact = await new SchoolArchiveService(db.prisma).archive(TENANT, LEAF, ACTOR, leafScope, dto());
-    expect(fact.blocked_operations).toEqual([...SCHOOL_ARCHIVE_BLOCKED_OPERATIONS]);
+    const fact = await new SchoolArchiveService(db.prisma).archive(
+      TENANT,
+      LEAF,
+      ACTOR,
+      leafScope,
+      dto(),
+    );
+    expect(fact.blocked_operations).toEqual([
+      ...SCHOOL_ARCHIVE_BLOCKED_OPERATIONS,
+    ]);
     expect(fact.blocked_operations).toEqual(['STAFF_SCHOOL_TRANSFER']);
     // No is_active flip: reads, exports and reconciliation are not switched off.
     expect(db.orgs.get(LEAF).is_active).toBe(true);
     expect(leafProfile(db.schools).is_active).toBe(true);
   });
 
-  it('deletes nothing and leaves history and assignments intact', async () => {
+  it('BP-SCHOOL-ARCHIVE-001 FR-013: deletes nothing and leaves history and assignments intact', async () => {
     const db = makeArchiveDb();
-    await new SchoolArchiveService(db.prisma).archive(TENANT, LEAF, ACTOR, leafScope, dto());
+    await new SchoolArchiveService(db.prisma).archive(
+      TENANT,
+      LEAF,
+      ACTOR,
+      leafScope,
+      dto(),
+    );
     expect(db.deletes).not.toHaveBeenCalled();
-    expect(db.history).toEqual({ invoices: 3, grades: 12, assignments: [{ staff: 's1', organization_id: LEAF, effective_to: null }] });
+    expect(db.history).toEqual({
+      invoices: 3,
+      grades: 12,
+      assignments: [{ staff: 's1', organization_id: LEAF, effective_to: null }],
+    });
     expect(db.orgs.get(LEAF).parent_organization_id).toBe(ROOT);
     expect(db.orgs.get(SIBLING).archived_at).toBeNull();
   });
 
-  it('a failure after the marks rolls both back (never half-archived)', async () => {
+  it('BP-SCHOOL-ARCHIVE-001 FR-013: a failure after the marks rolls both back (never half-archived)', async () => {
     const db = makeArchiveDb({ failAudit: true });
     await expect(
-      new SchoolArchiveService(db.prisma).archive(TENANT, LEAF, ACTOR, leafScope, dto()),
+      new SchoolArchiveService(db.prisma).archive(
+        TENANT,
+        LEAF,
+        ACTOR,
+        leafScope,
+        dto(),
+      ),
     ).rejects.toThrow('audit write failed');
     expect(db.orgs.get(LEAF).archived_at).toBeNull();
     expect(leafProfile(db.schools).archived_at).toBeNull();
     expect(db.archives).toHaveLength(0);
   });
 
-  it('a replay returns the same archive; a reused intent with other content is refused', async () => {
+  it('BP-SCHOOL-ARCHIVE-001 FR-013: a replay returns the same archive; a reused intent with other content is refused', async () => {
     const db = makeArchiveDb();
     const service = new SchoolArchiveService(db.prisma);
     const first = await service.archive(TENANT, LEAF, ACTOR, leafScope, dto());
-    await expect(service.archive(TENANT, LEAF, ACTOR, leafScope, dto())).resolves.toMatchObject({ id: first.id });
     await expect(
-      service.archive(TENANT, LEAF, ACTOR, leafScope, dto({ reason: 'Different reason' })),
+      service.archive(TENANT, LEAF, ACTOR, leafScope, dto()),
+    ).resolves.toMatchObject({ id: first.id });
+    await expect(
+      service.archive(
+        TENANT,
+        LEAF,
+        ACTOR,
+        leafScope,
+        dto({ reason: 'Different reason' }),
+      ),
     ).rejects.toMatchObject({ code: ErrorCode.LIFECYCLE_INTENT_CONFLICT });
     expect(db.archives).toHaveLength(1);
   });
 
-  it('concurrent archives with different intents yield one archive and a typed conflict', async () => {
+  it('BP-SCHOOL-ARCHIVE-001 FR-013: concurrent archives with different intents yield one archive and a typed conflict', async () => {
     const db = makeArchiveDb();
     const service = new SchoolArchiveService(db.prisma);
     const outcomes = await Promise.allSettled([
@@ -194,22 +318,36 @@ describe('FR-013 school archive', () => {
     ]);
     expect(outcomes.filter((o) => o.status === 'fulfilled')).toHaveLength(1);
     expect(outcomes.find((o) => o.status === 'rejected')).toMatchObject({
-      reason: expect.objectContaining({ code: ErrorCode.SCHOOL_ARCHIVE_CONFLICT }),
+      reason: expect.objectContaining({
+        code: ErrorCode.SCHOOL_ARCHIVE_CONFLICT,
+      }),
     });
     expect(db.archives).toHaveLength(1);
   });
 
-  it('a school in another tenant is not found', async () => {
+  it('BP-SCHOOL-ARCHIVE-001 FR-013: a school in another tenant is not found', async () => {
     const db = makeArchiveDb({ foreignLeaf: true });
     await expect(
-      new SchoolArchiveService(db.prisma).archive(TENANT, LEAF, ACTOR, wide, dto()),
+      new SchoolArchiveService(db.prisma).archive(
+        TENANT,
+        LEAF,
+        ACTOR,
+        wide,
+        dto(),
+      ),
     ).rejects.toMatchObject({ code: ErrorCode.RESOURCE_NOT_FOUND });
   });
 
-  it('a grant for a sibling school does not authorize archiving this one', async () => {
+  it('BP-SCHOOL-ARCHIVE-001 FR-013: a grant for a sibling school does not authorize archiving this one', async () => {
     const db = makeArchiveDb();
     await expect(
-      new SchoolArchiveService(db.prisma).archive(TENANT, LEAF, ACTOR, { tenantWide: false, organizationIds: [SIBLING] }, dto()),
+      new SchoolArchiveService(db.prisma).archive(
+        TENANT,
+        LEAF,
+        ACTOR,
+        { tenantWide: false, organizationIds: [SIBLING] },
+        dto(),
+      ),
     ).rejects.toBeInstanceOf(ForbiddenException);
     expect(db.orgs.get(LEAF).archived_at).toBeNull();
   });
@@ -217,18 +355,39 @@ describe('FR-013 school archive', () => {
   it.each([
     ['a group root', ROOT, 'SUBJECT_IS_GROUP_ROOT'],
     ['a standalone root', STANDALONE, 'SUBJECT_IS_STANDALONE_ROOT'],
-  ])('%s is refused with a typed topology reason', async (_label, id, reason) => {
-    const db = makeArchiveDb();
-    await expect(
-      new SchoolArchiveService(db.prisma).archive(TENANT, id, ACTOR, wide, dto()),
-    ).rejects.toMatchObject({ code: ErrorCode.SCHOOL_ARCHIVE_TOPOLOGY_INVALID, details: { reason } });
-  });
+  ])(
+    'BP-SCHOOL-ARCHIVE-001 FR-013: %s is refused with a typed topology reason',
+    async (_label, id, reason) => {
+      const db = makeArchiveDb();
+      await expect(
+        new SchoolArchiveService(db.prisma).archive(
+          TENANT,
+          id,
+          ACTOR,
+          wide,
+          dto(),
+        ),
+      ).rejects.toMatchObject({
+        code: ErrorCode.SCHOOL_ARCHIVE_TOPOLOGY_INVALID,
+        details: { reason },
+      });
+    },
+  );
 
-  it.each([0, 2])('an incoherent pairing (%i profiles) archives nothing', async (profiles) => {
-    const db = makeArchiveDb({ profiles });
-    await expect(
-      new SchoolArchiveService(db.prisma).archive(TENANT, LEAF, ACTOR, leafScope, dto()),
-    ).rejects.toMatchObject({ code: ErrorCode.SCHOOL_PAIR_CONFLICT });
-    expect(db.orgs.get(LEAF).archived_at).toBeNull();
-  });
+  it.each([0, 2])(
+    'BP-SCHOOL-ARCHIVE-001 FR-013: an incoherent pairing (%i profiles) archives nothing',
+    async (profiles) => {
+      const db = makeArchiveDb({ profiles });
+      await expect(
+        new SchoolArchiveService(db.prisma).archive(
+          TENANT,
+          LEAF,
+          ACTOR,
+          leafScope,
+          dto(),
+        ),
+      ).rejects.toMatchObject({ code: ErrorCode.SCHOOL_PAIR_CONFLICT });
+      expect(db.orgs.get(LEAF).archived_at).toBeNull();
+    },
+  );
 });

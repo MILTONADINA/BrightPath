@@ -11,7 +11,10 @@
 import { Prisma } from '@prisma/client';
 import type { PrismaService } from '../prisma/prisma.service';
 import type { EncryptionService } from '../common/encryption.service';
-import { FixtureProvider, approvingFixtureEntitlements } from '../common/fixtures/provider-operation-fixture-provider';
+import {
+  FixtureProvider,
+  approvingFixtureEntitlements,
+} from '../common/fixtures/provider-operation-fixture-provider';
 import {
   type ProviderOperationFakePrisma,
   createProviderOperationFakePrisma,
@@ -96,7 +99,10 @@ function seedDecision(
  */
 const INV_1 = '1a1a1a1a-1a1a-4a1a-8a1a-1a1a1a1a1a1a';
 const INV_2 = '2b2b2b2b-2b2b-4b2b-8b2b-2b2b2b2b2b2b';
-function seedPromptInvoice(db: ProviderOperationFakePrisma, id: string): string {
+function seedPromptInvoice(
+  db: ProviderOperationFakePrisma,
+  id: string,
+): string {
   db.invoices.rows.push({
     id,
     tenant_id: T,
@@ -128,8 +134,19 @@ function setup() {
   return {
     db,
     fixture,
-    service: new ProviderMoneyMessagesIdentityService(prisma, encryption, fixture, GRANTS, approvingFixtureEntitlements()),
-    reads: new ProviderOperationsReadService(prisma, encryption, fixture, GRANTS),
+    service: new ProviderMoneyMessagesIdentityService(
+      prisma,
+      encryption,
+      fixture,
+      GRANTS,
+      approvingFixtureEntitlements(),
+    ),
+    reads: new ProviderOperationsReadService(
+      prisma,
+      encryption,
+      fixture,
+      GRANTS,
+    ),
   };
 }
 
@@ -146,11 +163,28 @@ function dtoFor(operation: SeparatedOperation, intent_id = uuid()): Dto {
   };
   switch (operation) {
     case 'MANDATE':
-      return { ...common, amount_minor: '120000', currency: 'KES', payer_id: PAYER, obligation_ref: 'plan-1' };
+      return {
+        ...common,
+        amount_minor: '120000',
+        currency: 'KES',
+        payer_id: PAYER,
+        obligation_ref: 'plan-1',
+      };
     case 'PAYOUT':
-      return { ...common, amount_minor: '50000', currency: 'KES', recipient_ref: 'rcpt-1' };
+      return {
+        ...common,
+        amount_minor: '50000',
+        currency: 'KES',
+        recipient_ref: 'rcpt-1',
+      };
     case 'PROMPT':
-      return { ...common, amount_minor: '2500', currency: 'KES', payer_id: PAYER, obligation_ref: INV_1 };
+      return {
+        ...common,
+        amount_minor: '2500',
+        currency: 'KES',
+        payer_id: PAYER,
+        obligation_ref: INV_1,
+      };
     default:
       return { ...common, payer_id: PAYER };
   }
@@ -167,7 +201,9 @@ async function submit(
       return service.createMandate(PREPARER, dto as never);
     case 'PAYOUT': {
       const requested = await service.createPayout(PREPARER, dto as never);
-      return service.approvePayout(APPROVER, requested.id, { intent_id: uuid() });
+      return service.approvePayout(APPROVER, requested.id, {
+        intent_id: uuid(),
+      });
     }
     case 'PROMPT':
       return service.createPrompt(PREPARER, dto as never);
@@ -176,7 +212,11 @@ async function submit(
   }
 }
 
-function effectPath(db: ProviderOperationFakePrisma, operation: SeparatedOperation, effectId: string): OperationState[] {
+function effectPath(
+  db: ProviderOperationFakePrisma,
+  operation: SeparatedOperation,
+  effectId: string,
+): OperationState[] {
   const rows = db.operation_effect_transitions.rows
     .filter((r) => r.effect_ref === effectId)
     .sort((a, b) => (a.sequence as number) - (b.sequence as number));
@@ -184,14 +224,18 @@ function effectPath(db: ProviderOperationFakePrisma, operation: SeparatedOperati
   for (const row of rows) {
     const to = row.to_state as OperationState;
     expect(row.from_state ?? null).toBe(previous);
-    if (previous !== null) expect(canTransition(operation, previous, to)).toBe(true);
+    if (previous !== null)
+      expect(canTransition(operation, previous, to)).toBe(true);
     previous = to;
   }
   return rows.map((r) => r.to_state as OperationState);
 }
 
 /** The operation record that carries the effect (mandate/payout/token). */
-function recordCount(db: ProviderOperationFakePrisma, operation: SeparatedOperation): number | null {
+function recordCount(
+  db: ProviderOperationFakePrisma,
+  operation: SeparatedOperation,
+): number | null {
   if (operation === 'MANDATE') return db.mandates.rows.length;
   if (operation === 'PAYOUT') return db.payouts.rows.length;
   if (operation === 'TOKENIZE') return db.payment_methods_tokens.rows.length;
@@ -218,12 +262,14 @@ const CHANGES: ReadonlyArray<[SeparatedOperation, string, Dto]> = [
   ['TOKENIZE', 'account', { account_ref: 'acct-2' }],
 ];
 
-describe('FR-012 intent, effect and provider-reference namespaces', () => {
+describe('FR-012 (BP-BLUEPRINT-0450-PROMPT-001) intent, effect and provider-reference namespaces', () => {
   it('FR-012 the three identity namespaces are declared distinct and never collide for the same raw id', () => {
     const prefixes = Object.values(IDENTITY_NAMESPACES);
     expect(new Set(prefixes).size).toBe(prefixes.length);
     const raw = uuid();
-    const ids = (['intent', 'effect', 'providerReference'] as const).map((ns) => namespacedId(ns, raw));
+    const ids = (['intent', 'effect', 'providerReference'] as const).map((ns) =>
+      namespacedId(ns, raw),
+    );
     expect(new Set(ids).size).toBe(3);
   });
 
@@ -235,14 +281,26 @@ describe('FR-012 intent, effect and provider-reference namespaces', () => {
       const dto = dtoFor(operation);
       const view = await submit(service, operation, dto);
       expect(view.state).toBe('SUCCEEDED');
-      const ids = [view.intent_id, view.id, view.effect_id, view.provider_reference];
-      expect(ids.every((id) => typeof id === 'string' && id.length > 0)).toBe(true);
+      const ids = [
+        view.intent_id,
+        view.id,
+        view.effect_id,
+        view.provider_reference,
+      ];
+      expect(ids.every((id) => typeof id === 'string' && id.length > 0)).toBe(
+        true,
+      );
       expect(new Set(ids).size).toBe(4);
       expect(view.intent_id).toBe(dto.intent_id);
       // The provider was keyed by our effect id, never by the client's intent id.
       expect(fixture.calls[0].request.effectId).toBe(view.effect_id);
-      expect(fixture.calls.some((c) => c.request.effectId === dto.intent_id)).toBe(false);
-      expect(db.operation_effects.rows[0]).toMatchObject({ id: view.effect_id, intent_ref: view.id });
+      expect(
+        fixture.calls.some((c) => c.request.effectId === dto.intent_id),
+      ).toBe(false);
+      expect(db.operation_effects.rows[0]).toMatchObject({
+        id: view.effect_id,
+        intent_ref: view.id,
+      });
     },
   );
 
@@ -252,11 +310,18 @@ describe('FR-012 intent, effect and provider-reference namespaces', () => {
       const { db, fixture, service } = setup();
       fixture.setScript({ [operation]: 'SUCCEEDED' });
       const first = await submit(service, operation, dtoFor(operation));
-      for (const foreign of [first.effect_id, first.id, first.provider_reference] as string[]) {
+      for (const foreign of [
+        first.effect_id,
+        first.id,
+        first.provider_reference,
+      ] as string[]) {
         const dto: Dto = {
           ...dtoFor(operation, foreign),
           payer_id: OTHER_PAYER,
-          obligation_ref: operation === 'PROMPT' ? seedPromptInvoice(db, uuid()) : `obl-${uuid()}`,
+          obligation_ref:
+            operation === 'PROMPT'
+              ? seedPromptInvoice(db, uuid())
+              : `obl-${uuid()}`,
         };
         if (operation === 'PAYOUT') {
           delete dto.payer_id;
@@ -274,7 +339,7 @@ describe('FR-012 intent, effect and provider-reference namespaces', () => {
   );
 });
 
-describe('FR-012 replay identity binds every effect-defining input', () => {
+describe('FR-012 (BP-BLUEPRINT-0450-PROMPT-001) replay identity binds every effect-defining input', () => {
   it.each(SEPARATED_OPERATIONS.map((op) => [op]))(
     'FR-012 %s: the same intent_id with identical inputs replays the original intent and effect',
     async (operation) => {
@@ -313,7 +378,10 @@ describe('FR-012 replay identity binds every effect-defining input', () => {
             ? service.createPayout(PREPARER, { ...dto, ...change } as never)
             : operation === 'PROMPT'
               ? service.createPrompt(PREPARER, { ...dto, ...change } as never)
-              : service.startTokenization(PREPARER, { ...dto, ...change } as never);
+              : service.startTokenization(PREPARER, {
+                  ...dto,
+                  ...change,
+                } as never);
       const error = await create.then(
         () => null,
         (e: unknown) => e as { code?: string; getStatus?: () => number },
@@ -339,7 +407,10 @@ describe('FR-012 replay identity binds every effect-defining input', () => {
   it('FR-012 the same payer and invoice with a different amount under a new intent_id is a new intent (Edge Cases)', async () => {
     const { db, fixture, service } = setup();
     fixture.setScript({ MANDATE: 'SUCCEEDED' });
-    const first = await service.createMandate(PREPARER, dtoFor('MANDATE') as never);
+    const first = await service.createMandate(
+      PREPARER,
+      dtoFor('MANDATE') as never,
+    );
     const second = await service.createMandate(PREPARER, {
       ...dtoFor('MANDATE'),
       amount_minor: '130000',
@@ -370,10 +441,18 @@ describe('SC-003 exactly one effect and one identity across 100 retries after re
 
       fixture.setQueryOutcome('SUCCEEDED');
       const reconciled = await reads.reconcile(APPROVER, first.id);
-      expect(reconciled).toMatchObject({ id: first.id, effect_id: first.effect_id, state: 'SUCCEEDED' });
+      expect(reconciled).toMatchObject({
+        id: first.id,
+        effect_id: first.effect_id,
+        state: 'SUCCEEDED',
+      });
       for (let i = 0; i < RETRIES; i += 1) {
         const after = await submit(service, operation, dto);
-        expect(after).toMatchObject({ id: first.id, effect_id: first.effect_id, state: 'SUCCEEDED' });
+        expect(after).toMatchObject({
+          id: first.id,
+          effect_id: first.effect_id,
+          state: 'SUCCEEDED',
+        });
       }
 
       expect(fixture.dispatchCount(operation)).toBe(1);

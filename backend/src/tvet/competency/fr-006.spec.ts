@@ -33,7 +33,7 @@ describe('FR-006 accommodations need approval and preserve evidence and authorit
     return 'none';
   };
 
-  it('an accessible alternative without an approval record is refused, naming the approval', () => {
+  it('BP-BLUEPRINT-0612-001 FR-006 an accessible alternative without an approval record is refused, naming the approval', () => {
     expect(
       code(() =>
         assertTvetEvidenceUse(
@@ -49,7 +49,7 @@ describe('FR-006 accommodations need approval and preserve evidence and authorit
       ),
     ).toBe('COMPETENCY.ACCOMMODATION_UNAPPROVED');
   });
-  it('an approved alternative is accepted for the same component only', () => {
+  it('BP-BLUEPRINT-0612-001 FR-006 an approved alternative is accepted for the same component only', () => {
     expect(
       assertTvetEvidenceUse(
         rule,
@@ -77,7 +77,7 @@ describe('FR-006 accommodations need approval and preserve evidence and authorit
       ),
     ).toBe('COMPETENCY.ACCOMMODATION_UNAPPROVED');
   });
-  it('an approval for another learner or a withdrawn approval is refused', () => {
+  it('BP-BLUEPRINT-0612-001 FR-006 an approval for another learner or a withdrawn approval is refused', () => {
     for (const rec of [
       { ...approved, studentId: 's2' },
       { ...approved, withdrawn: true },
@@ -98,12 +98,12 @@ describe('FR-006 accommodations need approval and preserve evidence and authorit
       ).toBe('COMPETENCY.ACCOMMODATION_UNAPPROVED');
     }
   });
-  it('an accommodation the rule does not define cannot be approved', () => {
+  it('BP-BLUEPRINT-0612-001 FR-006 an accommodation the rule does not define cannot be approved', () => {
     expect(
       code(() => assertTvetAccommodationDefined(rule, 'skip-practical')),
     ).toBe('COMPETENCY.ACCOMMODATION_UNAPPROVED');
   });
-  it('no rule in force refuses rather than assuming both-competent', () => {
+  it('BP-BLUEPRINT-0612-001 FR-006 no rule in force refuses rather than assuming both-competent', () => {
     expect(code(() => requireTvetEffectiveRule(null))).toBe(
       'COMPETENCY.RULE_INVALID',
     );

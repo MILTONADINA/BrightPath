@@ -14,24 +14,28 @@ import { ErrorCode } from '../common/errors/error-codes';
 import type { InstitutionSchoolLevel } from '../common/full-platform-coverage-census.catalogue';
 
 /** Path segment aliases used by the institution and portal-compat routes. */
-export const INSTITUTION_LEVEL_SEGMENTS: Readonly<Record<string, InstitutionSchoolLevel>> =
-  Object.freeze({
-    'pre-primary': 'PRE_PRIMARY',
-    preprimary: 'PRE_PRIMARY',
-    primary: 'PRIMARY',
-    'junior-secondary': 'JUNIOR_SECONDARY',
-    jss: 'JUNIOR_SECONDARY',
-    secondary: 'SECONDARY',
-  });
+export const INSTITUTION_LEVEL_SEGMENTS: Readonly<
+  Record<string, InstitutionSchoolLevel>
+> = Object.freeze({
+  'pre-primary': 'PRE_PRIMARY',
+  preprimary: 'PRE_PRIMARY',
+  primary: 'PRIMARY',
+  'junior-secondary': 'JUNIOR_SECONDARY',
+  jss: 'JUNIOR_SECONDARY',
+  secondary: 'SECONDARY',
+});
 
-export const LEVEL_NOT_ADMITTED_MESSAGE = 'This operation is not available in this release.';
+export const LEVEL_NOT_ADMITTED_MESSAGE =
+  'This operation is not available in this release.';
 
 /**
  * Resolves the level of a request path. Strips the query string, the global
  * `/api/v<n>` prefix and an optional `institution` segment. Returns null when
  * the first remaining segment is not a known level (which the caller refuses).
  */
-export function resolveInstitutionLevel(rawPath: string): InstitutionSchoolLevel | null {
+export function resolveInstitutionLevel(
+  rawPath: string,
+): InstitutionSchoolLevel | null {
   const segments = rawPath
     .split('?')[0]
     .split('/')
@@ -69,6 +73,9 @@ export function assertInstitutionLevelAdmitted(
   admitted: ReadonlySet<InstitutionSchoolLevel>,
 ): void {
   if (!isLevelAdmitted(level, admitted)) {
-    throw new DomainException(ErrorCode.RELEASE_OPERATION_DISABLED, LEVEL_NOT_ADMITTED_MESSAGE);
+    throw new DomainException(
+      ErrorCode.RELEASE_OPERATION_DISABLED,
+      LEVEL_NOT_ADMITTED_MESSAGE,
+    );
   }
 }

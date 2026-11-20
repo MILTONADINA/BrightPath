@@ -8,7 +8,10 @@ import {
   resolveRouteFamily,
 } from './family-route-admission.helper';
 import { FamilyRouteAdmissionMiddleware } from './family-route-admission.middleware';
-import { ActiveReleaseProfile, UNSIGNED_EMPTY_RELEASE_PROFILE } from './active-release-profile';
+import {
+  ActiveReleaseProfile,
+  UNSIGNED_EMPTY_RELEASE_PROFILE,
+} from './active-release-profile';
 import { DomainException } from './errors/domain.exception';
 import type { CoverageFamilyRow } from './graph-full-platform-coverage-policy-helper';
 import { UniversityModule } from '../university/university.module';
@@ -19,18 +22,27 @@ import { MiscTvetEquipmentController } from '../misc/misc-tvet-equipment.control
 
 type Ctor = new (...args: never[]) => unknown;
 
-function routesOf(controllers: readonly Ctor[]): Array<{ method: string; path: string }> {
+function routesOf(
+  controllers: readonly Ctor[],
+): Array<{ method: string; path: string }> {
   const routes: Array<{ method: string; path: string }> = [];
   for (const ctrl of controllers) {
     const base = String(Reflect.getMetadata(PATH_METADATA, ctrl) ?? '');
     for (const name of Object.getOwnPropertyNames(ctrl.prototype)) {
       const handler = (ctrl.prototype as Record<string, unknown>)[name];
       if (name === 'constructor' || typeof handler !== 'function') continue;
-      const sub = Reflect.getMetadata(PATH_METADATA, handler) as string | string[] | undefined;
+      const sub = Reflect.getMetadata(PATH_METADATA, handler) as
+        string | string[] | undefined;
       if (sub === undefined) continue;
-      const verb = Reflect.getMetadata(METHOD_METADATA, handler) as RequestMethod;
+      const verb = Reflect.getMetadata(
+        METHOD_METADATA,
+        handler,
+      ) as RequestMethod;
       for (const p of Array.isArray(sub) ? sub : [sub]) {
-        routes.push({ method: RequestMethod[verb], path: `/api/v1/${base}/${p}`.replace(/\/+/g, '/') });
+        routes.push({
+          method: RequestMethod[verb],
+          path: `/api/v1/${base}/${p}`.replace(/\/+/g, '/'),
+        });
       }
     }
   }
@@ -58,16 +70,29 @@ const SIGNED_TERTIARY: ActiveReleaseProfile = {
 };
 
 const EVIDENCED_TERTIARY: readonly CoverageFamilyRow[] = [
-  { familyId: 'BP-TERTIARY', state: 'EVIDENCED', outstandingOutcomes: [], evidenceRefs: ['TEST_FIXTURE'] },
+  {
+    familyId: 'BP-TERTIARY',
+    state: 'EVIDENCED',
+    outstandingOutcomes: [],
+    evidenceRefs: ['TEST_FIXTURE'],
+  },
 ];
 
 const METHODS = ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'];
 
-function expectRefused(middleware: FamilyRouteAdmissionMiddleware, method: string, url: string): string {
+function expectRefused(
+  middleware: FamilyRouteAdmissionMiddleware,
+  method: string,
+  url: string,
+): string {
   const next = jest.fn();
   let body = '';
   try {
-    middleware.use({ method, originalUrl: url, url } as never, {} as never, next);
+    middleware.use(
+      { method, originalUrl: url, url } as never,
+      {} as never,
+      next,
+    );
     throw new Error(`admitted ${method} ${url}`);
   } catch (e) {
     expect(e).toBeInstanceOf(DomainException);
@@ -83,16 +108,26 @@ describe('feature 61 FR-003 / US-61.1 family route admission', () => {
   it('US-61.1: university and tvet routes map to BP-TERTIARY, which the register holds as LATER_TRANCHE', () => {
     const routes = tertiaryRoutes();
     expect(routes.length).toBeGreaterThan(20);
-    expect(routes.filter((r) => resolveRouteFamily(r.path) !== 'BP-TERTIARY')).toEqual([]);
+    expect(
+      routes.filter((r) => resolveRouteFamily(r.path) !== 'BP-TERTIARY'),
+    ).toEqual([]);
     expect(familyStateOf('BP-TERTIARY')).toBe('LATER_TRANCHE');
   });
 
   it('FR-003: a LATER_TRANCHE family is refused for every HTTP method under the unsigned profile', () => {
-    const middleware = new FamilyRouteAdmissionMiddleware(UNSIGNED_EMPTY_RELEASE_PROFILE);
+    const middleware = new FamilyRouteAdmissionMiddleware(
+      UNSIGNED_EMPTY_RELEASE_PROFILE,
+    );
     const bodies = new Set<string>();
     for (const r of tertiaryRoutes()) {
-      expect(isFamilyAdmitted(resolveRouteFamily(r.path), UNSIGNED_EMPTY_RELEASE_PROFILE)).toBe(false);
-      for (const method of METHODS) bodies.add(expectRefused(middleware, method, r.path));
+      expect(
+        isFamilyAdmitted(
+          resolveRouteFamily(r.path),
+          UNSIGNED_EMPTY_RELEASE_PROFILE,
+        ),
+      ).toBe(false);
+      for (const method of METHODS)
+        bodies.add(expectRefused(middleware, method, r.path));
     }
     expect(bodies.size).toBe(1);
     expect(JSON.parse([...bodies][0])).toEqual({
@@ -103,9 +138,15 @@ describe('feature 61 FR-003 / US-61.1 family route admission', () => {
   });
 
   it('US-61.1: university registration by a known URL answers the server denial, not success', () => {
-    const middleware = new FamilyRouteAdmissionMiddleware(UNSIGNED_EMPTY_RELEASE_PROFILE);
+    const middleware = new FamilyRouteAdmissionMiddleware(
+      UNSIGNED_EMPTY_RELEASE_PROFILE,
+    );
     expectRefused(middleware, 'POST', '/api/v1/university/exams/registrations');
-    expectRefused(middleware, 'GET', '/api/v1/university/courses?profileId=PILOT&tenantId=t1');
+    expectRefused(
+      middleware,
+      'GET',
+      '/api/v1/university/courses?profileId=PILOT&tenantId=t1',
+    );
   });
 
   it('FR-003: an encoded or alias path is refused', () => {
@@ -124,8 +165,12 @@ describe('feature 61 FR-003 / US-61.1 family route admission', () => {
       expect(resolveRouteFamily(url)).toBeNull();
       expectRefused(evidenced, 'GET', url);
     }
-    expect(isFamilyAdmitted(null, SIGNED_TERTIARY, EVIDENCED_TERTIARY)).toBe(false);
-    expect(() => assertFamilyRouteAdmitted(null, SIGNED_TERTIARY, EVIDENCED_TERTIARY)).toThrow(DomainException);
+    expect(isFamilyAdmitted(null, SIGNED_TERTIARY, EVIDENCED_TERTIARY)).toBe(
+      false,
+    );
+    expect(() =>
+      assertFamilyRouteAdmitted(null, SIGNED_TERTIARY, EVIDENCED_TERTIARY),
+    ).toThrow(DomainException);
   });
 
   it('FR-003: a signed profile that enables BP-TERTIARY while its state is LATER_TRANCHE is still refused', () => {
@@ -138,16 +183,31 @@ describe('feature 61 FR-003 / US-61.1 family route admission', () => {
   });
 
   it('FR-003: an unsigned profile listing BP-TERTIARY enables nothing, even for an EVIDENCED family', () => {
-    const unsigned: ActiveReleaseProfile = { ...SIGNED_TERTIARY, signed: false };
-    expect(isFamilyAdmitted('BP-TERTIARY', unsigned, EVIDENCED_TERTIARY)).toBe(false);
+    const unsigned: ActiveReleaseProfile = {
+      ...SIGNED_TERTIARY,
+      signed: false,
+    };
+    expect(isFamilyAdmitted('BP-TERTIARY', unsigned, EVIDENCED_TERTIARY)).toBe(
+      false,
+    );
   });
 
   it('FR-003: an EVIDENCED family plus an enabling signed profile is admitted', () => {
-    expect(isFamilyAdmitted('BP-TERTIARY', SIGNED_TERTIARY, EVIDENCED_TERTIARY)).toBe(true);
-    const enabledInProfile: CoverageFamilyRow[] = [{ ...EVIDENCED_TERTIARY[0], state: 'ENABLED_IN_PROFILE' }];
-    expect(isFamilyAdmitted('BP-TERTIARY', SIGNED_TERTIARY, enabledInProfile)).toBe(true);
+    expect(
+      isFamilyAdmitted('BP-TERTIARY', SIGNED_TERTIARY, EVIDENCED_TERTIARY),
+    ).toBe(true);
+    const enabledInProfile: CoverageFamilyRow[] = [
+      { ...EVIDENCED_TERTIARY[0], state: 'ENABLED_IN_PROFILE' },
+    ];
+    expect(
+      isFamilyAdmitted('BP-TERTIARY', SIGNED_TERTIARY, enabledInProfile),
+    ).toBe(true);
     expect(() =>
-      assertFamilyRouteAdmitted(resolveRouteFamily('/api/v1/tvet/stats'), SIGNED_TERTIARY, EVIDENCED_TERTIARY),
+      assertFamilyRouteAdmitted(
+        resolveRouteFamily('/api/v1/tvet/stats'),
+        SIGNED_TERTIARY,
+        EVIDENCED_TERTIARY,
+      ),
     ).not.toThrow();
   });
 

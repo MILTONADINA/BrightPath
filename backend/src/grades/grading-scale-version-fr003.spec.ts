@@ -261,3 +261,75 @@ describe('FR-003 grading scale activation refuses gaps and overlaps', () => {
     expect(current).toHaveBeenCalledWith(TENANT);
   });
 });
+
+describe('BP-BLUEPRINT-0580-001 FR-003 complete non-overlapping intervals over the declared unit', () => {
+  const decimal = (bands: ReturnType<typeof band>[]) =>
+    dto({ resolution_places: 2, bands });
+
+  it('BP-BLUEPRINT-0580-001 FR-003 refuses a scale that leaves the top of the declared domain uncovered', async () => {
+    const { service, tx } = setup();
+    const error = await service
+      .activateVersion(
+        TENANT,
+        USER,
+        dto({
+          bands: [
+            band('F', '0', '69', true, true, '0'),
+            band('C', '70', '99', true, true, '2'),
+          ],
+        }),
+      )
+      .catch((e: unknown) => e);
+    expect(coded(error)).toMatchObject({
+      code: 'GRADING.SCALE.GAP',
+      first_failing_input: '100',
+    });
+    expect(tx.grading_scale_versions.create).not.toHaveBeenCalled();
+  });
+
+  it('BP-BLUEPRINT-0580-001 FR-003 refuses a shared inclusive endpoint on a decimal scale and accepts the same cut made exclusive', async () => {
+    const { service, tx } = setup();
+    const shared = await service
+      .activateVersion(
+        TENANT,
+        USER,
+        decimal([
+          band('F', '0', '69.99', true, true, '0'),
+          band('C', '69.99', '100', true, true, '2'),
+        ]),
+      )
+      .catch((e: unknown) => e);
+    expect(coded(shared)).toMatchObject({ code: 'GRADING.SCALE.OVERLAP' });
+    expect(tx.grading_scale_versions.create).not.toHaveBeenCalled();
+
+    const exclusive = await service.activateVersion(
+      TENANT,
+      USER,
+      decimal([
+        band('F', '0', '69.99', true, false, '0'),
+        band('C', '69.99', '100', true, true, '2'),
+      ]),
+    );
+    expect(exclusive.version_no).toBe(1);
+    expect(tx.grading_scale_versions.create).toHaveBeenCalledTimes(1);
+  });
+
+  it('BP-BLUEPRINT-0580-001 FR-003 refuses both-exclusive endpoints, which leave the cut value itself uncovered', async () => {
+    const { service, tx } = setup();
+    const error = await service
+      .activateVersion(
+        TENANT,
+        USER,
+        decimal([
+          band('F', '0', '70', true, false, '0'),
+          band('C', '70', '100', false, true, '2'),
+        ]),
+      )
+      .catch((e: unknown) => e);
+    expect(coded(error)).toMatchObject({
+      code: 'GRADING.SCALE.GAP',
+      first_failing_input: '70',
+    });
+    expect(tx.grading_scale_versions.create).not.toHaveBeenCalled();
+  });
+});

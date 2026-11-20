@@ -165,8 +165,12 @@ describe('FR-009 browsers use same-origin /api; no provider business APIs', () =
   it('flags value imports, re-exports and dynamic imports of supabase-js but not a type-only import', () => {
     const flagged = (src: string) =>
       scanPortalSourceForProviderClients('t.ts', src).map((f) => f.subject);
-    expect(flagged(`import type { Session, User } from '@supabase/supabase-js';`)).toEqual([]);
-    expect(flagged(`import type {\n  User,\n} from "@supabase/supabase-js";`)).toEqual([]);
+    expect(
+      flagged(`import type { Session, User } from '@supabase/supabase-js';`),
+    ).toEqual([]);
+    expect(
+      flagged(`import type {\n  User,\n} from "@supabase/supabase-js";`),
+    ).toEqual([]);
     for (const src of [
       `import { SupabaseClient } from '@supabase/supabase-js';`,
       `import {\n  type User,\n  SupabaseClient,\n} from '@supabase/supabase-js';`,

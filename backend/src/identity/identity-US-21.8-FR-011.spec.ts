@@ -33,7 +33,6 @@ function row(over: Record<string, unknown> = {}) {
   };
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Args = { where?: any; data?: any; select?: any };
 
 function harness(
@@ -132,7 +131,17 @@ describe('US-21.8 / FR-011 learner relationship writes', () => {
         code: ErrorCode.RELATIONSHIP_NOT_FOUND,
       },
     );
-    expect(h.calls).toEqual([]);
+    // Nothing of the relationship is written; only the redacted denial fact.
+    expect(h.calls).toEqual(['audit']);
+    expect(h.tx.audit_logs.create.mock.calls[0][0].data).toMatchObject({
+      tenant_id: T,
+      action: 'identity.access.denied',
+      status: 'denied',
+      user_id: null,
+      school_id: null,
+      resource_id: null,
+    });
+    expect(h.tx.learner_relationships.create).not.toHaveBeenCalled();
   });
 
   it('FR-003: a replayed intent with the same digest returns the first effect', async () => {

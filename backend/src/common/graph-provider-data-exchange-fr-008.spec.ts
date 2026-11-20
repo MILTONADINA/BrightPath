@@ -21,7 +21,7 @@ const ready = (o: Partial<DiagnosticsProfile> = {}): DiagnosticsProfile => ({
   ...o,
 });
 
-describe('FR-008 diagnostics admission checklist', () => {
+describe('BP-CRASH-DIAGNOSTICS-001 FR-008 diagnostics admission checklist', () => {
   it('admits a fully evidenced profile', () => {
     expect(evaluateDiagnosticsAdmission(ready())).toMatchObject({
       allowed: true,

@@ -3,7 +3,7 @@ import { deriveTvetCompetency } from './tvet-competency-derivation';
 import { tvetRuleFixture } from './tvet-competency-fixtures.spec-helper';
 
 describe('FR-004 hours or attendance never prove competence', () => {
-  it('full hours and perfect attendance without assessed components is not competence', () => {
+  it('BP-BLUEPRINT-0611-001 FR-004 full hours and perfect attendance without assessed components is not competence', () => {
     const d = deriveTvetCompetency(tvetRuleFixture(), []);
     expect(
       tvetCompetenceEstablished({
@@ -29,7 +29,7 @@ describe('FR-004 hours or attendance never prove competence', () => {
       }),
     ).toBe(false);
   });
-  it('only an assessed competent derivation establishes competence', () => {
+  it('BP-BLUEPRINT-0611-001 FR-004 only an assessed competent derivation establishes competence', () => {
     expect(
       tvetCompetenceEstablished({
         derivationState: 'assessed',

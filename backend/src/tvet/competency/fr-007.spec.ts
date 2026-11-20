@@ -42,12 +42,12 @@ describe('FR-007 qualified, independent assessors and immutable outcomes', () =>
   });
   const target = { unitKey: 'u1', now };
 
-  it('a currently qualified independent assessor is accepted', () => {
+  it('BP-BLUEPRINT-0613-001 FR-007 a currently qualified independent assessor is accepted', () => {
     expect(code(() => assertTvetAssessorAuthorized(rule, ctx(), target))).toBe(
       'none',
     );
   });
-  it('an expired or absent qualification is refused as not qualified', () => {
+  it('BP-BLUEPRINT-0613-001 FR-007 an expired or absent qualification is refused as not qualified', () => {
     const expired = ctx({
       qualifications: [
         {
@@ -68,7 +68,7 @@ describe('FR-007 qualified, independent assessors and immutable outcomes', () =>
       ),
     ).toBe('COMPETENCY.ASSESSOR_NOT_QUALIFIED');
   });
-  it('the trainer of the learner, or a declared conflict, is refused as not independent', () => {
+  it('BP-BLUEPRINT-0613-001 FR-007 the trainer of the learner, or a declared conflict, is refused as not independent', () => {
     expect(
       code(() =>
         assertTvetAssessorAuthorized(
@@ -88,7 +88,7 @@ describe('FR-007 qualified, independent assessors and immutable outcomes', () =>
       ),
     ).toBe('COMPETENCY.ASSESSOR_NOT_INDEPENDENT');
   });
-  it('an outcome is never overwritten by its assessor', () => {
+  it('BP-BLUEPRINT-0613-001 FR-007 an outcome is never overwritten by its assessor', () => {
     expect(
       code(() =>
         assertTvetOutcomeNotRecorded(
@@ -99,13 +99,13 @@ describe('FR-007 qualified, independent assessors and immutable outcomes', () =>
       ),
     ).toBe('COMPETENCY.OUTCOME_IMMUTABLE');
   });
-  it('only the exact accreditor vocabulary is accepted', () => {
+  it('BP-BLUEPRINT-0613-001 FR-007 only the exact accreditor vocabulary is accepted', () => {
     expect(code(() => assertTvetVocabularyValue(rule, 'competent'))).toBe(
       'COMPETENCY.RULE_INVALID',
     );
     expect(code(() => assertTvetVocabularyValue(rule, 'C'))).toBe('none');
   });
-  it('a required second assessor keeps a single opinion pending', () => {
+  it('BP-BLUEPRINT-0613-001 FR-007 a required second assessor keeps a single opinion pending', () => {
     const r = tvetRuleFixture({
       assessorAuthority: {
         requireQualification: true,

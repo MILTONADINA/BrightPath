@@ -123,4 +123,15 @@ describe('FR-005 emergency action recording', () => {
     );
     expect(prisma.clinical_emergency_actions.create).not.toHaveBeenCalled();
   });
+
+  it('BP-HEALTH-EMERGENCY-ACTION-001 refuses an emergency action without a current break-glass window', async () => {
+    const service = new ClinicalEmergencyActionService(
+      prisma as PrismaService,
+      new UnconfiguredEmergencyWindow(),
+    );
+    await expect(
+      service.record(TENANT, ACTOR, SCOPE, dto()),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(prisma.clinical_emergency_actions.create).not.toHaveBeenCalled();
+  });
 });

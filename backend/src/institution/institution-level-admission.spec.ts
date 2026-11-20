@@ -22,20 +22,27 @@ interface ProbedRoute {
 }
 
 function institutionRoutes(): ProbedRoute[] {
-  const controllers = (Reflect.getMetadata('controllers', InstitutionModule) ?? []) as Array<
-    new (...args: never[]) => unknown
-  >;
+  const controllers = (Reflect.getMetadata('controllers', InstitutionModule) ??
+    []) as Array<new (...args: never[]) => unknown>;
   const routes: ProbedRoute[] = [];
   for (const ctrl of controllers) {
     const base = String(Reflect.getMetadata(PATH_METADATA, ctrl) ?? '');
     for (const name of Object.getOwnPropertyNames(ctrl.prototype)) {
       const handler = (ctrl.prototype as Record<string, unknown>)[name];
       if (name === 'constructor' || typeof handler !== 'function') continue;
-      const sub = Reflect.getMetadata(PATH_METADATA, handler) as string | string[] | undefined;
+      const sub = Reflect.getMetadata(PATH_METADATA, handler) as
+        string | string[] | undefined;
       if (sub === undefined) continue;
-      const verb = Reflect.getMetadata(METHOD_METADATA, handler) as RequestMethod;
+      const verb = Reflect.getMetadata(
+        METHOD_METADATA,
+        handler,
+      ) as RequestMethod;
       for (const p of Array.isArray(sub) ? sub : [sub]) {
-        routes.push({ controller: ctrl.name, method: RequestMethod[verb], path: `/api/v1/${base}/${p}`.replace(/\/+/g, '/') });
+        routes.push({
+          controller: ctrl.name,
+          method: RequestMethod[verb],
+          path: `/api/v1/${base}/${p}`.replace(/\/+/g, '/'),
+        });
       }
     }
   }
@@ -53,14 +60,18 @@ describe('feature 61 FR-003 institution-level admission', () => {
   it('FR-003: exhaustive route probe - every InstitutionModule route maps to a school level', () => {
     const routes = institutionRoutes();
     expect(routes.length).toBeGreaterThan(50);
-    const unmapped = routes.filter((r) => resolveInstitutionLevel(r.path) === null);
+    const unmapped = routes.filter(
+      (r) => resolveInstitutionLevel(r.path) === null,
+    );
     expect(unmapped).toEqual([]);
   });
 
   it('FR-003: under the unsigned profile no institution route has a reachable success path', () => {
     const admitted = admittedLevelsOf(UNSIGNED_EMPTY_RELEASE_PROFILE);
     for (const r of institutionRoutes()) {
-      expect(isLevelAdmitted(resolveInstitutionLevel(r.path), admitted)).toBe(false);
+      expect(isLevelAdmitted(resolveInstitutionLevel(r.path), admitted)).toBe(
+        false,
+      );
     }
   });
 
@@ -68,10 +79,17 @@ describe('feature 61 FR-003 institution-level admission', () => {
     const middleware = new InstitutionLevelAdmissionMiddleware(PRIMARY_ONLY);
     const bodies: string[] = [];
     for (const method of ['GET', 'POST', 'PATCH', 'DELETE']) {
-      for (const url of ['/api/v1/institution/pre-primary/stats', '/api/v1/institution/secondary/x?profileId=PILOT']) {
+      for (const url of [
+        '/api/v1/institution/pre-primary/stats',
+        '/api/v1/institution/secondary/x?profileId=PILOT',
+      ]) {
         const next = jest.fn();
         try {
-          middleware.use({ method, originalUrl: url, url } as never, {} as never, next);
+          middleware.use(
+            { method, originalUrl: url, url } as never,
+            {} as never,
+            next,
+          );
           throw new Error('admitted');
         } catch (e) {
           expect(e).toBeInstanceOf(DomainException);
@@ -93,11 +111,17 @@ describe('feature 61 FR-003 institution-level admission', () => {
   it('FR-003: an admitted level passes through unchanged', () => {
     const next = jest.fn();
     new InstitutionLevelAdmissionMiddleware(PRIMARY_ONLY).use(
-      { method: 'GET', originalUrl: '/api/v1/primary/students/s/reading-assessment', url: '' } as never,
+      {
+        method: 'GET',
+        originalUrl: '/api/v1/primary/students/s/reading-assessment',
+        url: '',
+      } as never,
       {} as never,
       next,
     );
     expect(next).toHaveBeenCalledTimes(1);
-    expect(() => assertInstitutionLevelAdmitted(null, new Set(['PRIMARY']))).toThrow(DomainException);
+    expect(() =>
+      assertInstitutionLevelAdmitted(null, new Set(['PRIMARY'])),
+    ).toThrow(DomainException);
   });
 });

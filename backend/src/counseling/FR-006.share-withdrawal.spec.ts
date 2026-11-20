@@ -85,7 +85,7 @@ function world(shares: Row[], classTeachers: string[]) {
   return { tx, audit, service };
 }
 
-describe('FR-006 a shared action is withdrawn when case assignment changes', () => {
+describe('FR-006 BP-COUNSEL-SUPPORT-PLAN-001 a shared action is withdrawn when case assignment changes', () => {
   it('a queued share re-checks authority when the teacher’s class assignment to the learner ends and is withdrawn', async () => {
     const w = world(
       [share('share-ended', TEACHER_ENDED), share('share-kept', TEACHER_STILL)],

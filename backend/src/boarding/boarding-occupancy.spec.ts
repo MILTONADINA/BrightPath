@@ -64,6 +64,25 @@ function createFakePrisma() {
     },
   ];
   const observations: Row[] = [];
+  const exeats: Row[] = [
+    {
+      id: 'leave-1',
+      tenant_id: TENANT,
+      student_id: LEARNER,
+      status: 'approved',
+      sign_out_time: null,
+      sign_in_time: null,
+      leave_end: new Date('2099-01-01T18:00:00Z'),
+    },
+  ];
+  const exeat_requests = {
+    findFirst: jest.fn(
+      async ({ where }: { where?: Row } = {}) =>
+        exeats.find((r) => matches(r, where)) ?? null,
+    ),
+    findMany: jest.fn(async () => exeats.map((r) => ({ ...r }))),
+    count: jest.fn(async () => exeats.length),
+  };
   let seq = 0;
   const observationTable = {
     findFirst: jest.fn(
@@ -124,10 +143,11 @@ function createFakePrisma() {
       ]),
       count: jest.fn(async () => 1),
     },
+    exeat_requests,
     boarding_occupancy_observations: observationTable,
     $transaction: jest.fn(async (fn: (tx: unknown) => unknown) => fn(prisma)),
   };
-  return { prisma, observations };
+  return { prisma, observations, exeat_requests };
 }
 
 const authenticate: CanActivate = {
@@ -244,6 +264,70 @@ describe('US-06.3 / FR-003 physical occupancy (BP-BOARDING-OCCUPANCY-001)', () =
 
     const [row] = await occupancy();
     expect(row).toMatchObject({ physical_state: 'NOT_RECORDED' });
+  });
+
+  it('BP-BOARDING-OCCUPANCY-001 keeps physical occupancy separate from placement and granted leave, and a duplicate roll-forward or a simultaneous move conserves the learner count and lists the uncertainty', async () => {
+    const page = async () => {
+      const res = await request(app.getHttpServer()).get(
+        `/boarding/dormitories/${DORM}/occupancy`,
+      );
+      expect(res.status).toBe(200);
+      return res.body as {
+        data: Array<Record<string, unknown>>;
+        meta: { total: number };
+      };
+    };
+
+    // A reserved bed and a granted leave prove neither presence nor absence,
+    // and the projection never reads the leave at all.
+    fake.exeat_requests.findFirst.mockClear();
+    fake.exeat_requests.findMany.mockClear();
+    const before = await page();
+    expect(before.data).toHaveLength(1);
+    expect(before.data[0]).toMatchObject({
+      physical_state: 'NOT_RECORDED',
+      observed_at: null,
+      observed_by: null,
+    });
+    expect(before.meta.total).toBe(1);
+    expect(fake.exeat_requests.findFirst).not.toHaveBeenCalled();
+    expect(fake.exeat_requests.findMany).not.toHaveBeenCalled();
+
+    // Duplicate roll-forward: still one learner, still one occupied place.
+    expect((await observe(app, {})).status).toBe(201);
+    expect(
+      (
+        await observe(app, {
+          intent_id: INTENT_B,
+          observed_at: '2026-11-10T21:00:00.000Z',
+        })
+      ).status,
+    ).toBe(201);
+    const rolled = await page();
+    expect(rolled.data).toHaveLength(1);
+    expect(rolled.meta.total).toBe(1);
+    expect(rolled.data[0]).toMatchObject({ physical_state: 'PRESENT' });
+
+    // Two house parents move the same learner at the same instant: the count
+    // is conserved, the learner is held at an unknown state and the
+    // contradiction is listed for human reconciliation.
+    const contested = await observe(app, {
+      intent_id: INTENT_C,
+      location: 'Hall B - room 1',
+      observed_at: '2026-11-10T21:00:00.000Z',
+      physical_state: 'ABSENT',
+    });
+    expect(contested.status).toBe(409);
+    expect(contested.body.error).toMatchObject({
+      code: 'BOARDING.OCCUPANCY.UNCERTAIN_STATE',
+    });
+    const after = await page();
+    expect(after.data).toHaveLength(1);
+    expect(after.meta.total).toBe(1);
+    expect(after.data[0]).toMatchObject({ physical_state: 'NOT_RECORDED' });
+    expect(fake.observations.filter((r) => r.uncertain === true)).toHaveLength(
+      1,
+    );
   });
 
   it('US-06.3 a replay under the same intent returns the stored observation; another payload is INTENT_CONFLICT', async () => {

@@ -332,3 +332,57 @@ describe('BPA-RECRUITMENT interview scorecards and accommodations (FR-005)', () 
     expect(store.assessments()[0]).not.toHaveProperty('accommodations');
   });
 });
+
+describe('BP-RECRUITMENT-ASSESSMENT-RIGHTS-001 interview proof rows (features/feature-32-recruitment.md)', () => {
+  it('BP-RECRUITMENT-ASSESSMENT-RIGHTS-001 FR-005: every interviewer scores the same approved criterion set and version, off-version or partial cards refuse, and the accommodation note stays out of the scorecard', async () => {
+    const { assessments, accommodations, store, actorAs } = setup();
+
+    expect(
+      await codeOf(
+        assessments.record(
+          actorAs(INTERVIEWER_ONE),
+          APPLICATION,
+          scorecard({ criterion_version: 4 }),
+        ),
+      ),
+    ).toBe('RECRUITMENT.ASSESSMENT.CRITERION_MISMATCH');
+    expect(
+      await codeOf(
+        assessments.record(
+          actorAs(INTERVIEWER_TWO),
+          APPLICATION,
+          scorecard({ scores: { lesson_planning: 2 } }),
+        ),
+      ),
+    ).toBe('RECRUITMENT.ASSESSMENT.SCORES_INCOMPLETE');
+    expect(store.assessments()).toHaveLength(0);
+
+    await accommodations.record(actorAs(INTERVIEWER_ONE), APPLICATION, {
+      intent_id: ACCOMMODATION_INTENT,
+      note: ACCOMMODATION_NOTE,
+    });
+    await assessments.record(
+      actorAs(INTERVIEWER_ONE),
+      APPLICATION,
+      scorecard(),
+    );
+    await assessments.record(
+      actorAs(INTERVIEWER_TWO),
+      APPLICATION,
+      scorecard({ intent_id: SCORE_TWO_INTENT }),
+    );
+
+    const stored = store.assessments();
+    expect(stored).toHaveLength(2);
+    expect(new Set(stored.map((row) => row.criterion_version))).toEqual(
+      new Set([3]),
+    );
+    for (const row of stored) {
+      expect(Object.keys(row.scores as Row).sort()).toEqual(
+        [...CRITERIA].sort(),
+      );
+      expect(JSON.stringify(row)).not.toContain(ACCOMMODATION_NOTE);
+    }
+    expect(store.accommodations()[0].note).toBe(ACCOMMODATION_NOTE);
+  });
+});

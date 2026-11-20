@@ -8,7 +8,7 @@ import {
 
 const allowlistByPurpose = { audit: ['name', 'grade'], none: [] };
 
-describe('FR-006 export content derives from purpose and declares partial', () => {
+describe('BP-BLUEPRINT-0458-001 FR-006 export content derives from purpose and declares partial', () => {
   it('derives the default columns from the purpose allowlist', () => {
     const v = deriveExportColumns({
       purpose: 'audit',

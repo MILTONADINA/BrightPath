@@ -51,6 +51,30 @@ function request(
   return { tables: TABLES, cursor, since, school_id: schoolId };
 }
 
+// Pin only Date: the fixtures below carry fixed 2026/2027 dates that the code under test compares with
+// the current time, so the real clock would eventually expire them. Timers stay real.
+const PINNED_NOW = new Date('2026-11-10T12:00:00Z');
+const PIN_ALL_BUT_DATE = [
+  'hrtime',
+  'nextTick',
+  'performance',
+  'queueMicrotask',
+  'requestAnimationFrame',
+  'cancelAnimationFrame',
+  'requestIdleCallback',
+  'cancelIdleCallback',
+  'setImmediate',
+  'clearImmediate',
+  'setInterval',
+  'clearInterval',
+  'setTimeout',
+  'clearTimeout',
+] as const;
+beforeEach(() =>
+  jest.useFakeTimers({ now: PINNED_NOW, doNotFake: [...PIN_ALL_BUT_DATE] }),
+);
+afterEach(() => jest.useRealTimers());
+
 describe('resolvePullRequest (FR-016, FR-017, FR-019 CTO-pull-binding)', () => {
   it('FR-016: a cursor issued for this principal, tenant and dataset resumes from its checkpoint', () => {
     const svc = cursors();

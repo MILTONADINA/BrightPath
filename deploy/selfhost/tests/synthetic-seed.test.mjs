@@ -99,6 +99,42 @@ test('the published fee version carries every field the publish constraint requi
   assert.match(sql, /ON CONFLICT \(id\) DO NOTHING/, 'published rows are immutable, so the insert must not update');
 });
 
+test('the seed adds one term and two draft assessments per class and subject for the gradebook', () => {
+  const sql = seedSql();
+  assert.match(sql, /INSERT INTO public\.terms/);
+  assert.match(sql, /INSERT INTO public\.subjects/);
+  assert.match(sql, /INSERT INTO public\.class_subjects/);
+  assert.match(sql, /INSERT INTO public\.assessments/);
+  // 3 classes x 3 subjects x 2 assessments = 18 deterministic draft rows.
+  assert.match(sql, /CROSS JOIN \(VALUES \(1\), \(2\)\) AS a\(k\)/);
+  assert.match(sql, /CASE WHEN a\.k = 1 THEN 'cat' ELSE 'exam' END/);
+  assert.match(sql, /false, 'draft', 'draft'/);
+  // The seeded teacher owns every class-subject assignment, so the gradebook resolves their scope.
+  assert.match(sql, /pg_temp\.bp_uuid\(13, 3\)/);
+});
+
+test('assessments reference only classes that have enrolled sections', () => {
+  const sql = seedSql();
+  const assessmentInsert = sql.split('INSERT INTO public.assessments')[1].split('ON CONFLICT')[0];
+  // Class ids come from the same three enrolled classes (bp_uuid(5, 1..3)), never a hard-coded
+  // class id that has no enrolled students.
+  assert.match(assessmentInsert, /pg_temp\.bp_uuid\(5, c\.n\)/);
+  assert.ok(assessmentInsert.includes("(VALUES (1, 'A'), (2, 'B'), (3, 'C'))"));
+  // The enrolment insert covers sections 1..3 (generate_series 1..60 grouped by 20), so every
+  // class referenced above has enrolled students.
+  const enrolmentInsert = sql.split('INSERT INTO public.student_enrollments')[1].split(';')[0];
+  assert.match(enrolmentInsert, /generate_series\(1, 60\)/);
+  assert.match(enrolmentInsert, /bp_uuid\(6, \(\(s\.n - 1\) \/ 20\) \+ 1\)/);
+});
+
+test('every assessment row carries the tenant and school organization ids', () => {
+  const sql = seedSql();
+  const assessmentInsert = sql.split('INSERT INTO public.assessments')[1].split('ON CONFLICT')[0];
+  assert.ok(assessmentInsert.includes('tenant_id'), 'assessments insert must name tenant_id');
+  assert.match(assessmentInsert, /pg_temp\.bp_uuid\(1, 1\)/);
+  assert.match(assessmentInsert, /pg_temp\.bp_uuid\(2, 1\)/);
+});
+
 test('the closing checks run inside one transaction that aborts on any count mismatch', () => {
   const sql = seedSql();
   assert.match(sql, /^BEGIN;/m);

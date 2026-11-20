@@ -180,18 +180,39 @@ describe('BPA-AUTH-CEREMONIES US-05.4 web-session assurance projection', () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it('login projects only server assurance and mfaRequired', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => json({
-      principal: { userId: 'u-1', tenantId: 't-1', role: 'school_admin', mustChangePassword: false, assurance: 'aal1', mfaRequired: true, token: 'leak' },
-      csrfToken: 'c',
-    })));
+    // The real BFF login path (core-session-wire -> createBffWebSessionClient)
+    // unwraps the NestJS {success, data} envelope and the session client's
+    // parseSessionStatus requires a UUID principal, so the handler answers the
+    // browser-safe status body directly: { principal, csrfToken }, no provider
+    // credential (INV-SEC-074 / FR-007). The projection keeps only the server
+    // assurance and mfaRequired.
+    const fetchMock = vi.fn(async () => json({
+      principal: { userId: '20000000-0000-4000-8000-00000000000a', tenantId: '20000000-0000-4000-8000-00000000000b', role: 'school_admin', mustChangePassword: false, assurance: 'aal1', mfaRequired: true },
+      csrfToken: 'c'.repeat(43),
+    }));
+    vi.stubGlobal('fetch', fetchMock);
     const p = await webSessionLogin('a@school.test', 'pw');
-    expect(p).toEqual({ userId: 'u-1', tenantId: 't-1', role: 'school_admin', mustChangePassword: false, assurance: 'aal1', mfaRequired: true });
+    expect(p).toEqual({ userId: '20000000-0000-4000-8000-00000000000a', tenantId: '20000000-0000-4000-8000-00000000000b', role: 'school_admin', mustChangePassword: false, assurance: 'aal1', mfaRequired: true });
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe('/api/v1/auth/web-session/login');
+    expect(init.method).toBe('POST');
+    expect(init.credentials).toBe('include');
+    expect(new Headers(init.headers).has('Authorization')).toBe(false);
+  });
+
+  it('a login body carrying a provider credential is refused, never projected', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => json({
+      principal: { userId: '20000000-0000-4000-8000-00000000000a', tenantId: '20000000-0000-4000-8000-00000000000b', role: 'school_admin', mustChangePassword: false },
+      csrfToken: 'c'.repeat(43),
+      refresh_token: 'leak',
+    })));
+    await expect(webSessionLogin('a@school.test', 'pw')).rejects.toMatchObject({ failure: 'refused' });
   });
 
   it('anything but an exact aal2 is aal1', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => json({
-      principal: { userId: 'u-1', tenantId: null, role: 'r', mustChangePassword: false, assurance: 'AAL2', mfaRequired: 'yes' },
-      csrfToken: 'c',
+      principal: { userId: '20000000-0000-4000-8000-00000000000a', tenantId: null, role: 'r', mustChangePassword: false, assurance: 'AAL2', mfaRequired: 'yes' },
+      csrfToken: 'c'.repeat(43),
     })));
     const p = await webSessionLogin('a@school.test', 'pw');
     expect(p.assurance).toBe('aal1');

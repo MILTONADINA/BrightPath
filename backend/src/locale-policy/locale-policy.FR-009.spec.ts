@@ -31,7 +31,7 @@ const variant = (over: Partial<SchemaVariant> = {}): SchemaVariant => ({
 });
 
 describe('FR-009 explicitly selected, independently admitted variants', () => {
-  it('admits a variant only for its own institution type and only with a decision', () => {
+  it('[BP-CAND-0351 FR-009] admits a variant only for its own institution type and only with a decision', () => {
     expect(admitVariantForInstitution(variant(), 'primary_school').ok).toBe(
       true,
     );
@@ -60,7 +60,7 @@ describe('FR-009 explicitly selected, independently admitted variants', () => {
     });
   });
 
-  it('answers 422 "unavailable pending its own schema" for an unadmitted fixture', async () => {
+  it('[BP-CAND-0351 FR-009] answers 422 "unavailable pending its own schema" for an unadmitted fixture', async () => {
     const db = mockPrisma();
     withSchoolAndVariant(db);
     db.institution_schema_variants.findUnique.mockResolvedValue({
@@ -89,7 +89,7 @@ describe('FR-009 explicitly selected, independently admitted variants', () => {
     expect(db.academic_level_structures.create).not.toHaveBeenCalled();
   });
 
-  it('lists only variants catalogued for the institution type, marking unadmitted ones unavailable', async () => {
+  it('[BP-CAND-0351 FR-009] lists only variants catalogued for the institution type, marking unadmitted ones unavailable', async () => {
     const db = mockPrisma();
     db.institution_schema_variants.findMany.mockResolvedValue([
       {

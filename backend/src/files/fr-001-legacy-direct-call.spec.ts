@@ -40,7 +40,7 @@ describe('FR-001 legacy /storage handlers are unusable when called directly', ()
   });
   afterAll(async () => app.close());
 
-  it('POST /storage/upload with a valid file stores nothing and returns no URL', async () => {
+  it('BP-BLUEPRINT-0399-001 FR-001 POST /storage/upload with a valid file stores nothing and returns no URL', async () => {
     const res = await request(app.getHttpServer())
       .post('/storage/upload')
       .field('bucket', 'shared-resources')
@@ -54,7 +54,7 @@ describe('FR-001 legacy /storage handlers are unusable when called directly', ()
     expect(files.upload).not.toHaveBeenCalled();
   });
 
-  it('GET /storage/download returns no bytes', async () => {
+  it('BP-BLUEPRINT-0399-001 FR-001 GET /storage/download returns no bytes', async () => {
     const res = await request(app.getHttpServer())
       .get('/storage/download')
       .query({ bucket: 'shared-resources', path: 'x/y.pdf' });
@@ -63,7 +63,7 @@ describe('FR-001 legacy /storage handlers are unusable when called directly', ()
     expect(files.download).not.toHaveBeenCalled();
   });
 
-  it('POST /storage/signed-url mints no URL', async () => {
+  it('BP-BLUEPRINT-0399-001 FR-001 POST /storage/signed-url mints no URL', async () => {
     const res = await request(app.getHttpServer())
       .post('/storage/signed-url')
       .send({ bucket: 'shared-resources', path: 'x/y.pdf' });

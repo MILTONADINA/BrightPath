@@ -39,7 +39,8 @@ import {
 /** Configuration names (values are read, never returned). */
 export const RELEASE_MANIFEST_PATH_ENV = 'RELEASE_ARTIFACT_MANIFEST_PATH';
 export const RELEASE_MANIFEST_PIN_ENV = 'RELEASE_ARTIFACT_MANIFEST_DIGEST';
-export const RELEASE_MANIFEST_SCHEMA = 'brightpath.release-artifact-manifest/v1';
+export const RELEASE_MANIFEST_SCHEMA =
+  'brightpath.release-artifact-manifest/v1';
 export const MAX_MANIFEST_BYTES = 1024 * 1024;
 export const MAX_MANIFEST_MEMBERS = 200;
 const MAX_ERROR_FINDINGS = 50;
@@ -51,8 +52,7 @@ export type ReleaseReadinessLocalReason =
   | 'manifest_malformed'
   | 'manifest_unsafe_value';
 export type ReleaseReadinessReason =
-  | SurfaceContractRefusalReason
-  | ReleaseReadinessLocalReason;
+  SurfaceContractRefusalReason | ReleaseReadinessLocalReason;
 
 /** Working labels; feature 53 registers them in error-codes.ts. */
 const LOCAL_CODES: Readonly<Record<ReleaseReadinessLocalReason, string>> = {
@@ -175,7 +175,7 @@ export function errorReadiness(
 
 // ------------------------------------------------------------ value safety
 
-const SAFE_STRING = /^[A-Za-z0-9 ._:/@+=\-]{1,256}$/;
+const SAFE_STRING = /^[A-Za-z0-9 ._:/@+=-]{1,256}$/;
 const UNSAFE_PATTERNS: readonly RegExp[] = [
   /[a-z][a-z0-9+.-]*:\/\/[^/\s]*@/i, // URL with userinfo (connection string)
   /\b(postgres(ql)?|mysql|mongodb(\+srv)?|redis|amqps?):\/\//i,
@@ -192,7 +192,8 @@ export function isSafeReadinessValue(value: string): boolean {
 
 /** First unsafe string location (a structural path, never the value). */
 function findUnsafe(value: unknown, path: string): string | null {
-  if (typeof value === 'string') return isSafeReadinessValue(value) ? null : path;
+  if (typeof value === 'string')
+    return isSafeReadinessValue(value) ? null : path;
   if (Array.isArray(value)) {
     for (let i = 0; i < value.length; i++) {
       const hit = findUnsafe(value[i], `${path}[${i}]`);
@@ -288,7 +289,8 @@ export function evaluateReleaseManifestBytes(
   pinnedDigest?: string,
 ): ReleaseReadinessResult {
   if (bytes === null) return emptyReadiness();
-  if (bytes.length > MAX_MANIFEST_BYTES) return errorReadiness('manifest_too_large');
+  if (bytes.length > MAX_MANIFEST_BYTES)
+    return errorReadiness('manifest_too_large');
   let envelope: unknown;
   try {
     envelope = JSON.parse(bytes.toString('utf8'));
@@ -317,12 +319,21 @@ export function evaluateReleaseManifestBytes(
   const actual = manifestDigest(raw);
   const digestFindings: SurfaceContractFinding[] = [];
   if (!isContentDigest(declared)) {
-    digestFindings.push({ reason: 'artifact_identity_missing', subject: 'manifest_digest' });
+    digestFindings.push({
+      reason: 'artifact_identity_missing',
+      subject: 'manifest_digest',
+    });
   } else if (declared !== actual) {
-    digestFindings.push({ reason: 'artifact_member_substituted', subject: 'manifest_digest' });
+    digestFindings.push({
+      reason: 'artifact_member_substituted',
+      subject: 'manifest_digest',
+    });
   }
   if (pinnedDigest !== undefined && pinnedDigest !== actual) {
-    digestFindings.push({ reason: 'artifact_member_substituted', subject: 'pinned_digest' });
+    digestFindings.push({
+      reason: 'artifact_member_substituted',
+      subject: 'pinned_digest',
+    });
   }
   const findings = [...digestFindings, ...validateManifest(raw)];
   if (findings.length > 0) return errorReadiness(findings[0].reason, findings);
@@ -362,7 +373,8 @@ export function fileManifestSource(
       try {
         const st = await fs.stat(path);
         if (!st.isFile()) throw new Error('manifest path is not a file');
-        if (st.size > MAX_MANIFEST_BYTES) return Buffer.alloc(MAX_MANIFEST_BYTES + 1);
+        if (st.size > MAX_MANIFEST_BYTES)
+          return Buffer.alloc(MAX_MANIFEST_BYTES + 1);
         return await fs.readFile(path);
       } catch (error) {
         if ((error as NodeJS.ErrnoException)?.code === 'ENOENT') return null;
@@ -395,7 +407,9 @@ export interface ReleaseHealthIdentity {
   readonly releaseAuthority: ReleaseAuthorityState;
 }
 
-export function toHealthIdentity(r: ReleaseReadinessResult): ReleaseHealthIdentity {
+export function toHealthIdentity(
+  r: ReleaseReadinessResult,
+): ReleaseHealthIdentity {
   return {
     artifactTreeHash: r.manifest?.treeHash ?? null,
     catalogueDigest: r.manifest?.catalogueDigest ?? null,

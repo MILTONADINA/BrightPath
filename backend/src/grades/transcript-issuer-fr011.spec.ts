@@ -262,3 +262,80 @@ describe('FR-011 transcript document is minimized to the approved issuer schema'
     );
   });
 });
+
+describe('BP-BLUEPRINT-0584-001 FR-011 only approved-schema fields reach the document', () => {
+  it('BP-BLUEPRINT-0584-001 FR-011 a database-held national_id never appears anywhere in the serialized document, even when requested and when the schema is widest', async () => {
+    const { documents, transcript } = setup({
+      approved: {
+        allowed_fields: [
+          'learner_name',
+          'student_number',
+          'courses',
+          'issue_date',
+        ],
+      },
+    });
+    const result = await documents.issueMinimizedDocument(
+      TENANT,
+      CALLER,
+      minimizedDto([
+        'learner_name',
+        'student_number',
+        'courses',
+        'issue_date',
+        'national_id',
+        'date_of_birth',
+        'medical_notes',
+      ]),
+    );
+    expect(JSON.stringify(result)).not.toContain('NID-99');
+    expect(Object.keys(result.document).sort()).toEqual([
+      'courses',
+      'issue_date',
+      'learner_name',
+      'student_number',
+    ]);
+    expect(result.omitted_fields).toEqual([
+      'date_of_birth',
+      'medical_notes',
+      'national_id',
+    ]);
+    // The database record keeps the field it was asked to omit.
+    expect(transcript.student.national_id).toBe('NID-99');
+  });
+
+  it('BP-BLUEPRINT-0584-001 FR-011 a schema that allows nothing yields an empty document and names every requested field as omitted', async () => {
+    const { documents } = setup({ approved: { allowed_fields: [] } });
+    const result = await documents.issueMinimizedDocument(
+      TENANT,
+      CALLER,
+      minimizedDto(['learner_name', 'courses']),
+    );
+    expect(result.document).toEqual({});
+    expect(result.omitted_fields).toEqual(['courses', 'learner_name']);
+  });
+
+  it('BP-BLUEPRINT-0584-001 FR-011 a field the schema allows but nobody requested is not added to the document', async () => {
+    const { documents } = setup({
+      approved: { allowed_fields: ['learner_name', 'student_number'] },
+    });
+    const result = await documents.issueMinimizedDocument(
+      TENANT,
+      CALLER,
+      minimizedDto(['learner_name']),
+    );
+    expect(result.document).toEqual({ learner_name: 'Ada Obi' });
+    expect(result.omitted_fields).toEqual([]);
+  });
+
+  it('BP-BLUEPRINT-0584-001 FR-011 a stored schema that names an uncatalogued sensitive field is refused 422 at issue time and nothing is read', async () => {
+    const { documents, grades } = setup({
+      approved: { allowed_fields: ['learner_name', 'national_id'] },
+    });
+    const error = await documents
+      .issueMinimizedDocument(TENANT, CALLER, minimizedDto(['national_id']))
+      .catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(UnprocessableEntityException);
+    expect(grades.generateTranscript).not.toHaveBeenCalled();
+  });
+});

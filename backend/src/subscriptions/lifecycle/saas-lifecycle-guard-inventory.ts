@@ -60,6 +60,7 @@ export const SAAS_LIFECYCLE_GUARD_INVENTORY: readonly GuardInventoryEntry[] = [
       'subscriptions/release/release-operation-catalogue.ts#admitOperation:NOT_ENABLED',
     anchors: [
       `${ADMIT} :: US-93.1 SaaS label leaves account-link and release-activation denied`,
+      `${ADMIT} :: FR-002 family labels and wildcards never match an operation`,
     ],
   },
   {
@@ -95,9 +96,11 @@ export const SAAS_LIFECYCLE_GUARD_INVENTORY: readonly GuardInventoryEntry[] = [
     guard_id: 'G93-RENEW-UNIQUE',
     transition: 'renewal_requested',
     kind: 'key_fingerprint',
-    location: 'subscriptions/lifecycle/saas-renewal-replay.helper.ts#replayRenewal',
+    location:
+      'subscriptions/lifecycle/saas-renewal-replay.helper.ts#replayRenewal',
     anchors: [
       `${RENEW} :: US-93.4 duplicate scheduler converges on one term and one intent`,
+      `${RENEW} :: FR-007 same intent with a different body is the reuse conflict`,
     ],
   },
   {
@@ -167,7 +170,10 @@ export const SAAS_LIFECYCLE_GUARD_INVENTORY: readonly GuardInventoryEntry[] = [
     kind: 'state_edge',
     location:
       'common/graph-workflow-account-release-recovery-policy-helper.ts#evaluatePastDueExit',
-    anchors: [`${P} :: FR-009 exit never fabricates settlement`],
+    anchors: [
+      `${P} :: FR-009 exit never fabricates settlement`,
+      `${P} :: FR-009 exit without settlement evidence is refused`,
+    ],
   },
   {
     guard_id: 'G93-CANCEL-TENANT',

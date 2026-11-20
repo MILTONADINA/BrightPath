@@ -60,7 +60,7 @@ function caseWith(
 }
 
 describe('FR-014 visible, resumable erasure execution', () => {
-  it('a case completes only when every item is terminal and every exception cites a ground', () => {
+  it('[BP-RIGHTS-ERASE-001 FR-014] a case completes only when every item is terminal and every exception cites a ground', () => {
     expect(caseMayComplete([])).toBe(false);
     expect(
       caseMayComplete([{ state: 'completed', exception_ground: null }]),
@@ -84,14 +84,14 @@ describe('FR-014 visible, resumable erasure execution', () => {
     ).toBe(true);
   });
 
-  it('never repeats completed or excepted items on retry', () => {
+  it('[BP-RIGHTS-ERASE-001 FR-014] never repeats completed or excepted items on retry', () => {
     expect(itemNeedsExecution('completed')).toBe(false);
     expect(itemNeedsExecution('lawfully_excepted')).toBe(false);
     expect(itemNeedsExecution('failed')).toBe(true);
     expect(itemNeedsExecution('pending')).toBe(true);
   });
 
-  it('refuses execution by the approver', async () => {
+  it('[BP-RIGHTS-ERASE-001 FR-014] refuses execution by the approver', async () => {
     const db = mockPrisma();
     caseWith(db, [item('a', 'pending')], ACTOR);
     const service = new LocalePolicyErasureService(
@@ -106,7 +106,7 @@ describe('FR-014 visible, resumable erasure execution', () => {
     );
   });
 
-  it('keeps an unreachable provider copy visibly failed and the case open', async () => {
+  it('[BP-RIGHTS-ERASE-001 FR-014] keeps an unreachable provider copy visibly failed and the case open', async () => {
     const db = mockPrisma();
     caseWith(db, [item('a', 'pending'), item('b', 'completed')]);
     db.privacy_erasure_work_items.findMany.mockResolvedValue([
@@ -145,7 +145,7 @@ describe('FR-014 visible, resumable erasure execution', () => {
     expect(events).not.toContain('privacy.erasure.case.completed');
   });
 
-  it('a legal hold excepts the item with its ground and the executor is never called', async () => {
+  it('[BP-RIGHTS-ERASE-001 FR-014] a legal hold excepts the item with its ground and the executor is never called', async () => {
     const db = mockPrisma();
     caseWith(db, [item('a', 'pending')]);
     db.privacy_legal_holds.findFirst.mockResolvedValue({
@@ -178,7 +178,7 @@ describe('FR-014 visible, resumable erasure execution', () => {
     );
   });
 
-  it('completes the case once every item is terminal', async () => {
+  it('[BP-RIGHTS-ERASE-001 FR-014] completes the case once every item is terminal', async () => {
     const db = mockPrisma();
     caseWith(db, [item('a', 'failed', { attempts: 1 })]);
     db.privacy_erasure_work_items.findMany.mockResolvedValue([
@@ -202,7 +202,7 @@ describe('FR-014 visible, resumable erasure execution', () => {
     ]);
   });
 
-  it('reads every page of work items before deciding the case may complete', async () => {
+  it('[BP-RIGHTS-ERASE-001 FR-014] reads every page of work items before deciding the case may complete', async () => {
     const db = mockPrisma();
     caseWith(db, [item('a', 'completed')]);
     const done = (n: number) =>

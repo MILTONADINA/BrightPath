@@ -10,7 +10,9 @@ import {
 } from './payroll-test-fixture';
 
 /** Returns the HTTP status and stable body of a refused call. */
-async function refusalOf(fn: () => unknown): Promise<{ status: number; body: unknown }> {
+async function refusalOf(
+  fn: () => unknown,
+): Promise<{ status: number; body: unknown }> {
   try {
     await fn();
   } catch (err) {
@@ -73,7 +75,9 @@ describe('bank-file export generation and retrieval are separate, re-authorized 
     const meta = await f.exports.generateBankFile(f.actor(APPROVER), runId);
 
     expect(
-      await refusalOf(() => f.exports.generateBankFile(f.actor(PREPARER), runId)),
+      await refusalOf(() =>
+        f.exports.generateBankFile(f.actor(PREPARER), runId),
+      ),
     ).toMatchObject({
       status: 403,
       body: { code: 'payroll.capability_missing' },
@@ -152,13 +156,17 @@ describe('bank-file export generation and retrieval are separate, re-authorized 
     await f.controller.approve(f.req(APPROVER), run.runId);
     const meta = await f.exports.generateBankFile(f.actor(APPROVER), run.runId);
 
-    const changed = await f.controller.sourceChange(f.req(PREPARER), run.runId, {
-      members: dto.members.map((m) =>
-        m.employeeId === 'emp-1'
-          ? { ...m, base: { amount: '1500.00', currency: 'ZAR' } }
-          : m,
-      ),
-    });
+    const changed = await f.controller.sourceChange(
+      f.req(PREPARER),
+      run.runId,
+      {
+        members: dto.members.map((m) =>
+          m.employeeId === 'emp-1'
+            ? { ...m, base: { amount: '1500.00', currency: 'ZAR' } }
+            : m,
+        ),
+      },
+    );
     expect(changed.changed).toBe(true);
 
     expect(
@@ -173,6 +181,52 @@ describe('bank-file export generation and retrieval are separate, re-authorized 
     ).toMatchObject({
       status: 409,
       body: { code: 'payroll.approval_stale' },
+    });
+  });
+
+  it('BP-PAYROLL-BANK-EXPORT-001 keeps generation and retrieval separate and re-authorizes the exact export object', async () => {
+    const runId = await approvedRun();
+    const other = await f.controller.createRun(
+      f.req(PREPARER),
+      createRunDto({ start: '2026-12-01', end: '2026-12-31' }),
+    );
+    const meta = await f.exports.generateBankFile(f.actor(APPROVER), runId);
+
+    // The export id is bound to its own run: another run's path never discloses it.
+    expect(
+      await refusalOf(() =>
+        f.exports.retrieveBankFile(
+          f.actor(APPROVER),
+          other.runId,
+          meta.exportId,
+          'payroll.bank_file',
+        ),
+      ),
+    ).toMatchObject({ status: 404 });
+
+    // Retrieval re-authorizes the current caller and purpose on every call.
+    expect(
+      await refusalOf(() =>
+        f.exports.retrieveBankFile(
+          f.actor(PREPARER),
+          runId,
+          meta.exportId,
+          'payroll.bank_file',
+        ),
+      ),
+    ).toMatchObject({ status: 404, body: { code: 'NOT_FOUND' } });
+    expect(
+      await refusalOf(() =>
+        f.exports.retrieveBankFile(
+          f.actor(APPROVER),
+          runId,
+          meta.exportId,
+          'payroll.payslip',
+        ),
+      ),
+    ).toMatchObject({
+      status: 403,
+      body: { code: 'payroll.purpose_mismatch' },
     });
   });
 });

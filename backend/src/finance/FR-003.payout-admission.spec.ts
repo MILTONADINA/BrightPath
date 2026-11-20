@@ -18,7 +18,10 @@
 import type { PrismaService } from '../prisma/prisma.service';
 import type { EncryptionService } from '../common/encryption.service';
 import type { RoleScopedRequest } from '../auth/roles.guard';
-import { FixtureProvider, approvingFixtureEntitlements } from '../common/fixtures/provider-operation-fixture-provider';
+import {
+  FixtureProvider,
+  approvingFixtureEntitlements,
+} from '../common/fixtures/provider-operation-fixture-provider';
 import {
   type ProviderOperationFakePrisma,
   createProviderOperationFakePrisma,
@@ -56,7 +59,10 @@ const uuid = (): string => {
   return `03030303-0303-4303-8303-${seq.toString(16).padStart(12, '0')}`;
 };
 
-const decisionRow = (operation: MoneyOperation, over: Record<string, unknown> = {}) => ({
+const decisionRow = (
+  operation: MoneyOperation,
+  over: Record<string, unknown> = {},
+) => ({
   id: `dec-${operation}-${uuid()}`,
   tenant_id: T,
   organization_id: S,
@@ -79,7 +85,9 @@ function setup(rows: Record<string, unknown>[]) {
   const db = createProviderOperationFakePrisma();
   db.provider_operation_decisions.rows.push(...rows);
   const fixture = new FixtureProvider({ PAYOUT: 'SUCCEEDED' });
-  const encryption = { encrypt: (v: string) => `ciphertext:${v.length}` } as unknown as EncryptionService;
+  const encryption = {
+    encrypt: (v: string) => `ciphertext:${v.length}`,
+  } as unknown as EncryptionService;
   const service = new ProviderMoneyMessagesIdentityService(
     db as unknown as PrismaService,
     encryption,
@@ -87,7 +95,12 @@ function setup(rows: Record<string, unknown>[]) {
     GRANTS,
     approvingFixtureEntitlements(),
   );
-  return { db, fixture, service, controller: new ProviderMoneyMessagesIdentityController(service) };
+  return {
+    db,
+    fixture,
+    service,
+    controller: new ProviderMoneyMessagesIdentityController(service),
+  };
 }
 
 const req = (tenantId = T, sub = PREPARER): RoleScopedRequest =>
@@ -105,7 +118,9 @@ const approver: ProviderOperationActor = {
   scope: { tenantWide: true, organizationIds: [] },
 };
 
-const payoutDto = (over: Partial<ProviderPayoutCreateDto> = {}): ProviderPayoutCreateDto => ({
+const payoutDto = (
+  over: Partial<ProviderPayoutCreateDto> = {},
+): ProviderPayoutCreateDto => ({
   intent_id: uuid(),
   organization_id: S,
   provider: 'fixture',
@@ -118,18 +133,25 @@ const payoutDto = (over: Partial<ProviderPayoutCreateDto> = {}): ProviderPayoutC
   ...over,
 });
 
-function expectDeniedBeforeEffect(db: ProviderOperationFakePrisma, fixture: FixtureProvider): void {
+function expectDeniedBeforeEffect(
+  db: ProviderOperationFakePrisma,
+  fixture: FixtureProvider,
+): void {
   expect(fixture.calls).toHaveLength(0);
   expect(db.operation_intents.rows).toHaveLength(0);
   expect(db.operation_effects.rows).toHaveLength(0);
   expect(db.payouts.rows).toHaveLength(0);
-  expect(db.audit_logs.rows.map((r) => r.action)).toEqual(['operation.admission.denied']);
+  expect(db.audit_logs.rows.map((r) => r.action)).toEqual([
+    'operation.admission.denied',
+  ]);
   expect(db.audit_logs.rows[0]).toMatchObject({
     changes: { operation: 'PAYOUT', decision_id: null },
   });
 }
 
-const pureRequest = (over: Partial<ProviderOperationRequest> = {}): ProviderOperationRequest => ({
+const pureRequest = (
+  over: Partial<ProviderOperationRequest> = {},
+): ProviderOperationRequest => ({
   key: { family: 'MONEY', operation: 'PAYOUT' },
   tenantId: T,
   organizationId: S,
@@ -161,12 +183,20 @@ const facts = (
   ...over,
 });
 
-describe('FR-003 a payout is admitted only by its own exact decision', () => {
+describe('FR-003 (BP-BLUEPRINT-0450-PAYOUT-001) a payout is admitted only by its own exact decision', () => {
   it('its own exact PAYOUT decision admits it as REQUESTED, bound to that decision, unsent', async () => {
     const own = decisionRow('PAYOUT');
-    const { db, fixture, controller } = setup([decisionRow('COLLECTION'), decisionRow('REFUND'), own]);
+    const { db, fixture, controller } = setup([
+      decisionRow('COLLECTION'),
+      decisionRow('REFUND'),
+      own,
+    ]);
     const view = await controller.createPayout(req(), payoutDto());
-    expect(view).toMatchObject({ operation: 'PAYOUT', state: 'REQUESTED', amount_minor: '75000' });
+    expect(view).toMatchObject({
+      operation: 'PAYOUT',
+      state: 'REQUESTED',
+      amount_minor: '75000',
+    });
     expect(db.operation_intents.rows).toHaveLength(1);
     expect(db.operation_intents.rows[0]).toMatchObject({
       tenant_id: T,
@@ -179,42 +209,71 @@ describe('FR-003 a payout is admitted only by its own exact decision', () => {
   });
 
   it.each<[string, MoneyOperation[]]>([
-    ['a COLLECTION decision (stale client on a collection-only configuration)', ['COLLECTION']],
+    [
+      'a COLLECTION decision (stale client on a collection-only configuration)',
+      ['COLLECTION'],
+    ],
     ['a REFUND decision', ['REFUND']],
     ['COLLECTION and REFUND decisions', ['COLLECTION', 'REFUND']],
-    ['every sibling decision', ['COLLECTION', 'REFUND', 'MANDATE', 'PROMPT', 'TOKENIZE']],
+    [
+      'every sibling decision',
+      ['COLLECTION', 'REFUND', 'MANDATE', 'PROMPT', 'TOKENIZE'],
+    ],
   ])(
     '%s for the same provider and account does not admit it; nothing is written or sent',
     async (_label, siblings) => {
-      const { db, fixture, controller } = setup(siblings.map((op) => decisionRow(op)));
-      await expect(controller.createPayout(req(), payoutDto())).rejects.toMatchObject({
+      const { db, fixture, controller } = setup(
+        siblings.map((op) => decisionRow(op)),
+      );
+      await expect(
+        controller.createPayout(req(), payoutDto()),
+      ).rejects.toMatchObject({
         code: 'PROVIDER.OPERATION.NOT_ADMITTED',
         status: 403,
       });
       expectDeniedBeforeEffect(db, fixture);
-      expect(db.audit_logs.rows[0]).toMatchObject({ status: 'operation_not_admitted' });
+      expect(db.audit_logs.rows[0]).toMatchObject({
+        status: 'operation_not_admitted',
+      });
     },
   );
 
   it.each<[string, Partial<ProviderPayoutCreateDto>, string, number]>([
     ['provider', { provider: 'other-psp' }, 'PROVIDER.ACCOUNT.MISMATCH', 403],
     ['account', { account_ref: 'acct-9' }, 'PROVIDER.ACCOUNT.MISMATCH', 403],
-    ['environment', { environment: 'LIVE' }, 'PROVIDER.OPERATION.NOT_ADMITTED', 403],
+    [
+      'environment',
+      { environment: 'LIVE' },
+      'PROVIDER.OPERATION.NOT_ADMITTED',
+      403,
+    ],
     ['country', { country: 'TZ' }, 'PROVIDER.OPERATION.NOT_ADMITTED', 403],
     ['currency', { currency: 'TZS' }, 'PROVIDER.OPERATION.NOT_ADMITTED', 403],
-    ['school', { organization_id: OTHER_S }, 'PROVIDER.OPERATION.NOT_ADMITTED', 403],
-  ])('a different %s than the decision denies before effect', async (_label, change, code, status) => {
-    const { db, fixture, controller } = setup([decisionRow('PAYOUT')]);
-    await expect(controller.createPayout(req(), payoutDto(change))).rejects.toMatchObject({
-      code,
-      status,
-    });
-    expectDeniedBeforeEffect(db, fixture);
-  });
+    [
+      'school',
+      { organization_id: OTHER_S },
+      'PROVIDER.OPERATION.NOT_ADMITTED',
+      403,
+    ],
+  ])(
+    'a different %s than the decision denies before effect',
+    async (_label, change, code, status) => {
+      const { db, fixture, controller } = setup([decisionRow('PAYOUT')]);
+      await expect(
+        controller.createPayout(req(), payoutDto(change)),
+      ).rejects.toMatchObject({
+        code,
+        status,
+      });
+      expectDeniedBeforeEffect(db, fixture);
+    },
+  );
 
   it('another tenant cannot use this tenant decision', async () => {
     const { db, fixture, controller } = setup([decisionRow('PAYOUT')]);
-    await expect(controller.createPayout(req(OTHER_T), payoutDto())).rejects.toMatchObject({
+    await expect(
+      controller.createPayout(req(OTHER_T), payoutDto()),
+    ).rejects.toMatchObject({
       code: 'PROVIDER.OPERATION.NOT_ADMITTED',
       status: 403,
     });
@@ -224,23 +283,38 @@ describe('FR-003 a payout is admitted only by its own exact decision', () => {
 
   it.each<[string, Record<string, unknown>]>([
     ['after its validity window', { valid_to: new Date(NOW.getTime() - HOUR) }],
-    ['before its validity window', { valid_from: new Date(NOW.getTime() + HOUR) }],
+    [
+      'before its validity window',
+      { valid_from: new Date(NOW.getTime() + HOUR) },
+    ],
     ['once revoked', { revoked_at: new Date(NOW.getTime() - HOUR) }],
-  ])('its own decision %s denies with AUTHORITY_STALE before effect', async (_label, over) => {
-    const { db, fixture, controller } = setup([decisionRow('PAYOUT', over)]);
-    await expect(controller.createPayout(req(), payoutDto())).rejects.toMatchObject({
-      code: 'PROVIDER.AUTHORITY.STALE',
-      status: 409,
-    });
-    expectDeniedBeforeEffect(db, fixture);
-  });
+  ])(
+    'its own decision %s denies with AUTHORITY_STALE before effect',
+    async (_label, over) => {
+      const { db, fixture, controller } = setup([decisionRow('PAYOUT', over)]);
+      await expect(
+        controller.createPayout(req(), payoutDto()),
+      ).rejects.toMatchObject({
+        code: 'PROVIDER.AUTHORITY.STALE',
+        status: 409,
+      });
+      expectDeniedBeforeEffect(db, fixture);
+    },
+  );
 
   it('a payout decision revoked between request and approval is never dispatched, even with collection current', async () => {
     const { db, fixture, controller, service } = setup([decisionRow('PAYOUT')]);
     const view = await controller.createPayout(req(), payoutDto());
-    db.provider_operation_decisions.rows[0].revoked_at = new Date(Date.now() - 1000);
-    db.provider_operation_decisions.rows.push(decisionRow('COLLECTION'), decisionRow('REFUND'));
-    await service.approvePayout(approver, view.id, { intent_id: uuid() }).catch(() => undefined);
+    db.provider_operation_decisions.rows[0].revoked_at = new Date(
+      Date.now() - 1000,
+    );
+    db.provider_operation_decisions.rows.push(
+      decisionRow('COLLECTION'),
+      decisionRow('REFUND'),
+    );
+    await service
+      .approvePayout(approver, view.id, { intent_id: uuid() })
+      .catch(() => undefined);
     expect(fixture.dispatchCount('PAYOUT')).toBe(0);
     expect(db.payouts.rows.every((r) => r.status !== 'SUCCEEDED')).toBe(true);
   });
@@ -248,28 +322,57 @@ describe('FR-003 a payout is admitted only by its own exact decision', () => {
   describe('pure verdict', () => {
     it('collection and refund facts with identical fields never admit PAYOUT', () => {
       expect(
-        admitProviderOperation(pureRequest(), [facts('COLLECTION'), facts('REFUND')], NOW),
+        admitProviderOperation(
+          pureRequest(),
+          [facts('COLLECTION'), facts('REFUND')],
+          NOW,
+        ),
       ).toEqual({ outcome: 'deny', reason: 'operation_not_admitted' });
     });
 
     it('a delayed payout effect is admitted only under the SAME payout decision', () => {
       const original = facts('PAYOUT', { id: 'dec-payout-1' });
       const reissued = facts('PAYOUT', { id: 'dec-payout-2' });
-      expect(revalidateBeforeDelayedEffect(pureRequest(), 'dec-payout-1', [original], NOW)).toEqual({
+      expect(
+        revalidateBeforeDelayedEffect(
+          pureRequest(),
+          'dec-payout-1',
+          [original],
+          NOW,
+        ),
+      ).toEqual({
         outcome: 'allow',
         decisionId: 'dec-payout-1',
       });
-      expect(revalidateBeforeDelayedEffect(pureRequest(), 'dec-payout-1', [reissued], NOW)).toEqual({
+      expect(
+        revalidateBeforeDelayedEffect(
+          pureRequest(),
+          'dec-payout-1',
+          [reissued],
+          NOW,
+        ),
+      ).toEqual({
         outcome: 'deny',
         reason: 'authority_stale',
       });
       expect(
-        revalidateBeforeDelayedEffect(pureRequest(), 'dec-payout-1', [facts('COLLECTION')], NOW),
+        revalidateBeforeDelayedEffect(
+          pureRequest(),
+          'dec-payout-1',
+          [facts('COLLECTION')],
+          NOW,
+        ),
       ).toEqual({ outcome: 'deny', reason: 'operation_not_admitted' });
     });
 
     it('a payout request without a currency is never admitted', () => {
-      expect(admitProviderOperation(pureRequest({ currency: null }), [facts('PAYOUT')], NOW)).toEqual({
+      expect(
+        admitProviderOperation(
+          pureRequest({ currency: null }),
+          [facts('PAYOUT')],
+          NOW,
+        ),
+      ).toEqual({
         outcome: 'deny',
         reason: 'currency_mismatch',
       });

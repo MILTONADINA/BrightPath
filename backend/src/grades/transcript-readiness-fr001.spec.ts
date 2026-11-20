@@ -170,3 +170,31 @@ describe('FR-001 no inferred grading, transcript or fee authority', () => {
     expect(spy).toHaveBeenCalledWith(TENANT, 'official_transcript', ISSUER);
   });
 });
+
+describe('BP-BLUEPRINT-0579-001 FR-001 versioned authority inputs are never inferred', () => {
+  it('BP-BLUEPRINT-0579-001 FR-001 a scale without a GPA rule maps grades but refuses GPA, naming only the missing rule', async () => {
+    const { readiness } = setup({ grading_scale_versions: { version_no: 3 } });
+    expect(await readiness.readiness(TENANT, 'grade_mapping')).toEqual({
+      status: 'ready',
+    });
+    expect(await readiness.readiness(TENANT, 'gpa')).toEqual({
+      status: 'not_configured',
+      operation: 'gpa',
+      missing: ['gpa_rule'],
+    });
+  });
+
+  it('BP-BLUEPRINT-0579-001 FR-001 assertReady refuses 422 for an unconfigured fee even when every other authority exists', async () => {
+    const { readiness } = setup(fullyConfigured);
+    const error = await readiness
+      .assertReady(TENANT, 'fee')
+      .catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(UnprocessableEntityException);
+    expect((error as UnprocessableEntityException).getResponse()).toMatchObject(
+      {
+        code: 'TRANSCRIPT.AUTHORITY.NOT_CONFIGURED',
+        missing: ['fee_schedule'],
+      },
+    );
+  });
+});

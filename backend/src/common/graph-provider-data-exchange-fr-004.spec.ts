@@ -53,7 +53,7 @@ const req = (
   ...o,
 });
 
-describe('FR-004 manual export is an external disclosure', () => {
+describe('BP-BLUEPRINT-0458-001 FR-004 manual export is an external disclosure', () => {
   const policy = PROVIDER_DATA_EXCHANGE_EXPORT_POLICY as any;
   const original = {
     allow: policy.allowlistByDataset,

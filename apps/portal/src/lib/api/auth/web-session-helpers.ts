@@ -11,7 +11,7 @@
 
 /** Same-origin BFF base. Deliberately NOT VITE_API_URL: the BFF must be same-origin. */
 export const WEB_SESSION_BASE = '/api/v1';
-export const CSRF_HEADER = 'X-BP-CSRF';
+export const CSRF_HEADER = 'x-bp-csrf';
 export const IDEMPOTENCY_HEADER = 'X-Idempotency-Key';
 
 const UNSAFE_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);

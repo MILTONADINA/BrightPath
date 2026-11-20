@@ -31,7 +31,7 @@ const map = (
 });
 const req = { connection: 'moe', version: '2025-A' };
 
-describe('FR-002 schema currency and mapping effectivity', () => {
+describe('BP-BLUEPRINT-0457-001 FR-002 schema currency and mapping effectivity', () => {
   it('allows a schema effective on the submission day', () => {
     expect(checkSchemaCurrency(schema(), req, '2025-06-01').allowed).toBe(true);
   });

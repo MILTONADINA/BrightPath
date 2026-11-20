@@ -297,9 +297,15 @@ describe('BPA-RECRUITMENT applications (FR-014 submission side effects)', () => 
       withdrawn_at: null,
     };
     const prisma = {
-      $transaction: jest.fn().mockRejectedValue(Object.assign(new Error('unique'), { code: 'P2002' })),
+      $transaction: jest
+        .fn()
+        .mockRejectedValue(
+          Object.assign(new Error('unique'), { code: 'P2002' }),
+        ),
       recruitment_application_intents: {
-        findFirst: jest.fn().mockResolvedValue({ digest, application_id: row.id }),
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({ digest, application_id: row.id }),
       },
       recruitment_applications: { findFirst: jest.fn().mockResolvedValue(row) },
     };
@@ -315,5 +321,116 @@ describe('BPA-RECRUITMENT applications (FR-014 submission side effects)', () => 
         where: expect.objectContaining({ tenant_id: TENANT, id: 'app-race' }),
       }),
     );
+  });
+});
+
+describe('BP-RECRUITMENT-DATA-MINIMIZATION-001 intake proof rows (features/feature-32-recruitment.md)', () => {
+  it('BP-RECRUITMENT-DATA-MINIMIZATION-001 FR-011: every protected-trait key and any unexpected key is refused, and a permitted application is a version-1 record against the published requisition revision', async () => {
+    const protectedKeys = [
+      'photograph',
+      'religion',
+      'ethnicity',
+      'age',
+      'date_of_birth',
+      'health_status',
+      'disability',
+      'marital_status',
+      'criminal_history',
+      'social_media',
+      'credit_score',
+      'unexpected_extra_field',
+    ];
+    const { service, store, audit, actor } = setup();
+    for (const key of protectedKeys) {
+      const code = await codeOf(
+        service.submit(
+          actor,
+          REQUISITION,
+          submission({ fields: { ...MINIMUM_FIELDS, [key]: 'x' } }),
+        ),
+      );
+      expect(code).toBe('RECRUITMENT.APPLICATION.FIELD_NOT_PERMITTED');
+    }
+    expect(store.applications()).toHaveLength(0);
+    expect(audit.logAwait).not.toHaveBeenCalled();
+
+    const created = await service.submit(actor, REQUISITION, submission());
+    expect(created).toMatchObject({
+      version: 1,
+      requisition_id: REQUISITION,
+      requisition_revision: 3,
+    });
+    expect(store.applications()[0].fields).toEqual(MINIMUM_FIELDS);
+  });
+
+  it('BP-RECRUITMENT-DATA-MINIMIZATION-001 FR-012: the lost-response replay keeps one identity, a matching contact is flagged not merged, and a stale requisition refuses typed without exposing another applicant', async () => {
+    const { service, store, actor } = setup([
+      requisition(),
+      requisition({
+        id: DRAFT_REQUISITION,
+        status: 'superseded',
+      }),
+    ]);
+    const first = await service.submit(actor, REQUISITION, submission());
+    const replay = await service.submit(actor, REQUISITION, submission());
+    expect(replay.id).toBe(first.id);
+    expect(store.applications()).toHaveLength(1);
+
+    const twin = await service.submit(
+      actor,
+      REQUISITION,
+      submission({ intent_id: OTHER_INTENT }),
+    );
+    expect(twin.id).not.toBe(first.id);
+    expect(twin.duplicate_review_flag).toBe(true);
+    expect(store.applications().map((row) => row.id)).toEqual([
+      first.id,
+      twin.id,
+    ]);
+
+    let refusal: unknown;
+    try {
+      await service.submit(
+        actor,
+        DRAFT_REQUISITION,
+        submission({ intent_id: SECOND_INTENT }),
+      );
+    } catch (error) {
+      refusal = error;
+    }
+    expect((refusal as { code?: string }).code).toBe(
+      'RECRUITMENT.REQUISITION.NOT_PUBLISHED',
+    );
+    expect(JSON.stringify(refusal)).not.toContain(first.id);
+    expect(store.applications()).toHaveLength(2);
+  });
+
+  it('BP-RECRUITMENT-DATA-MINIMIZATION-001 FR-014: submission writes only the application, its intent and one audit row, and sends no communication', async () => {
+    const { service, store, audit, actor } = setup();
+    const writes: string[] = [];
+    const tables = store.tables as unknown as Record<string, unknown>;
+    expect(Object.keys(tables).sort()).toEqual([
+      '$transaction',
+      'recruitment_application_intents',
+      'recruitment_applications',
+      'recruitment_requisitions',
+    ]);
+
+    await service.submit(actor, REQUISITION, submission());
+
+    writes.push(
+      ...store.applications().map(() => 'application'),
+      ...store.intents().map(() => 'intent'),
+    );
+    expect(writes.sort()).toEqual(['application', 'intent']);
+    expect(audit.logAwait).toHaveBeenCalledTimes(1);
+    expect(audit.logAwait.mock.calls[0][0]).toMatchObject({
+      resourceType: 'recruitment_application',
+    });
+    expect(
+      Object.keys(store.applications()[0]).filter((key) =>
+        /offer|employee|payee|role|account|admission|notif/i.test(key),
+      ),
+    ).toEqual([]);
   });
 });

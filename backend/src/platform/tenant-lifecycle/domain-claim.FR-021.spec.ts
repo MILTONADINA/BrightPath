@@ -47,8 +47,13 @@ function setup() {
 describe('FR-021 a domain binds only through the exact provider challenge', () => {
   it('is disabled while no domain-proof provider is configured (O-36-3)', async () => {
     const db = makeClaimsDb();
-    const service = new DomainClaimService(db.prisma, new UnconfiguredDomainProof());
-    const denied = await rejection(service.request(TENANT_A, ACTOR_A, { domain: DOMAIN, intent_id: 'x' }));
+    const service = new DomainClaimService(
+      db.prisma,
+      new UnconfiguredDomainProof(),
+    );
+    const denied = await rejection(
+      service.request(TENANT_A, ACTOR_A, { domain: DOMAIN, intent_id: 'x' }),
+    );
     expect(denied.code).toBe(ErrorCode.RELEASE_OPERATION_DISABLED);
     expect(db.domainClaims.rows).toHaveLength(0);
   });
@@ -56,24 +61,53 @@ describe('FR-021 a domain binds only through the exact provider challenge', () =
   it('binds through the outstanding challenge without touching tenants, sessions or roles', async () => {
     // The claims fixture throws on any unlisted model, including `tenants`.
     const { db, service } = setup();
-    const claim = await service.request(TENANT_A, ACTOR_A, { domain: DOMAIN, intent_id: 'a-open' });
+    const claim = await service.request(TENANT_A, ACTOR_A, {
+      domain: DOMAIN,
+      intent_id: 'a-open',
+    });
     const verified = await service.verify(
-      TENANT_A, claim.id, ACTOR_A, { challenge_ref: claim.challenge_ref!, intent_id: 'a-v' }, SOON,
+      TENANT_A,
+      claim.id,
+      ACTOR_A,
+      { challenge_ref: claim.challenge_ref!, intent_id: 'a-v' },
+      SOON,
     );
     expect(verified.state).toBe('verified');
-    expect(db.events.rows.filter((e) => e.transition === 'verify')).toHaveLength(1);
+    expect(
+      db.events.rows.filter((e) => e.transition === 'verify'),
+    ).toHaveLength(1);
   });
 
   it('refuses a stale challenge and a conflicting owner', async () => {
     const { db, service } = setup();
-    const claim = await service.request(TENANT_A, ACTOR_A, { domain: DOMAIN, intent_id: 'a-open' });
+    const claim = await service.request(TENANT_A, ACTOR_A, {
+      domain: DOMAIN,
+      intent_id: 'a-open',
+    });
     const late = new Date(T0.getTime() + CHALLENGE_TTL_MS + 1);
     const stale = await rejection(
-      service.verify(TENANT_A, claim.id, ACTOR_A, { challenge_ref: claim.challenge_ref!, intent_id: 'a-s' }, late),
+      service.verify(
+        TENANT_A,
+        claim.id,
+        ACTOR_A,
+        { challenge_ref: claim.challenge_ref!, intent_id: 'a-s' },
+        late,
+      ),
     );
     expect(stale.code).toBe(ErrorCode.DOMAIN_PROOF_INVALID);
-    await service.verify(TENANT_A, claim.id, ACTOR_A, { challenge_ref: claim.challenge_ref!, intent_id: 'a-v' }, SOON);
-    const conflict = await rejection(service.request(TENANT_B, ACTOR_B, { domain: DOMAIN, intent_id: 'b-open' }));
+    await service.verify(
+      TENANT_A,
+      claim.id,
+      ACTOR_A,
+      { challenge_ref: claim.challenge_ref!, intent_id: 'a-v' },
+      SOON,
+    );
+    const conflict = await rejection(
+      service.request(TENANT_B, ACTOR_B, {
+        domain: DOMAIN,
+        intent_id: 'b-open',
+      }),
+    );
     expect(conflict.code).toBe(ErrorCode.DOMAIN_PROOF_INVALID);
     expect(db.domainClaims.rows).toHaveLength(1);
   });
@@ -81,34 +115,107 @@ describe('FR-021 a domain binds only through the exact provider challenge', () =
 
 describe('FR-021 legacy direct domain writes are retired', () => {
   function tenantsService() {
-    const tenants = { create: jest.fn(), update: jest.fn(), findUnique: jest.fn() };
+    const tenants = {
+      create: jest.fn(),
+      update: jest.fn(),
+      findUnique: jest.fn(),
+    };
     const prisma = { tenants, $transaction: jest.fn() };
     const slugClaims = { reserveInTx: jest.fn(), transitionInTx: jest.fn() };
-    return { tenants, prisma, slugClaims, service: new PlatformTenantsService(prisma as never, slugClaims as never) };
+    return {
+      tenants,
+      prisma,
+      slugClaims,
+      service: new PlatformTenantsService(prisma as never, slugClaims as never),
+    };
   }
 
   it('PATCH /platform/tenants/:id rejects `domain` at the DTO (forbidNonWhitelisted)', async () => {
-    const dto = plainToInstance(UpdateTenantDto, { name: 'Green Hill', domain: DOMAIN });
-    const errors = await validate(dto, { whitelist: true, forbidNonWhitelisted: true });
+    const dto = plainToInstance(UpdateTenantDto, {
+      name: 'Green Hill',
+      domain: DOMAIN,
+    });
+    const errors = await validate(dto, {
+      whitelist: true,
+      forbidNonWhitelisted: true,
+    });
     expect(errors.map((e) => e.property)).toContain('domain');
   });
 
   it('the service refuses a domain behind the DTO with a typed 410 naming domain claims', async () => {
     const { tenants, service } = tenantsService();
-    const denied = await rejection(service.updateTenant(TENANT_A, { domain: DOMAIN } as never));
+    const denied = await rejection(
+      service.updateTenant(TENANT_A, { domain: DOMAIN } as never),
+    );
     expect(denied.code).toBe(ErrorCode.PLATFORM_LEGACY_OPERATION_RETIRED);
     expect(denied.getStatus()).toBe(HttpStatus.GONE);
-    expect(denied.details).toEqual(expect.objectContaining({ replacements: [LEGACY_REPLACEMENTS.domain] }));
+    expect(denied.details).toEqual(
+      expect.objectContaining({ replacements: [LEGACY_REPLACEMENTS.domain] }),
+    );
     expect(tenants.update).not.toHaveBeenCalled();
   });
 
   it('tenant create refuses custom_domain before any write', async () => {
     const { tenants, prisma, service } = tenantsService();
     const denied = await rejection(
-      service.createTenant({ name: 'Green Hill', country_code: 'ke', custom_domain: DOMAIN }, ACTOR_A, T0),
+      service.createTenant(
+        { name: 'Green Hill', country_code: 'ke', custom_domain: DOMAIN },
+        ACTOR_A,
+        T0,
+      ),
     );
     expect(denied.code).toBe(ErrorCode.PLATFORM_LEGACY_OPERATION_RETIRED);
     expect(prisma.$transaction).not.toHaveBeenCalled();
     expect(tenants.create).not.toHaveBeenCalled();
+  });
+});
+
+describe('BP-TENANT-DOMAIN-VERIFY-001 FR-021 domain ownership via the exact challenge', () => {
+  it('BP-TENANT-DOMAIN-VERIFY-001 FR-021: a wrong challenge, a stale proof and a conflicting tenant never bind; the exact challenge binds once', async () => {
+    const { db, service } = setup();
+    const claim = await service.request(TENANT_A, ACTOR_A, {
+      domain: DOMAIN,
+      intent_id: 'a-open-21',
+    });
+    const wrong = await rejection(
+      service.verify(
+        TENANT_A,
+        claim.id,
+        ACTOR_A,
+        { challenge_ref: 'not-the-challenge', intent_id: 'a-w' },
+        SOON,
+      ),
+    );
+    expect(wrong.code).toBe(ErrorCode.DOMAIN_PROOF_INVALID);
+    const late = new Date(T0.getTime() + CHALLENGE_TTL_MS + 1);
+    const stale = await rejection(
+      service.verify(
+        TENANT_A,
+        claim.id,
+        ACTOR_A,
+        { challenge_ref: claim.challenge_ref!, intent_id: 'a-st' },
+        late,
+      ),
+    );
+    expect(stale.code).toBe(ErrorCode.DOMAIN_PROOF_INVALID);
+    expect(db.domainClaims.rows[0].state).not.toBe('verified');
+    const verified = await service.verify(
+      TENANT_A,
+      claim.id,
+      ACTOR_A,
+      { challenge_ref: claim.challenge_ref!, intent_id: 'a-ok' },
+      SOON,
+    );
+    expect(verified.state).toBe('verified');
+    const swapped = await rejection(
+      service.request(TENANT_B, ACTOR_B, {
+        domain: DOMAIN,
+        intent_id: 'b-open-21',
+      }),
+    );
+    expect(swapped.code).toBe(ErrorCode.DOMAIN_PROOF_INVALID);
+    expect(
+      db.events.rows.filter((e) => e.transition === 'verify'),
+    ).toHaveLength(1);
   });
 });

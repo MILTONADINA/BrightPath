@@ -28,6 +28,7 @@ import { LearnerRelationshipsService } from './learner-relationships.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { INVITATION_POLICY_PORTS } from './identity-invitation.ports';
 import { roleGrantInvitationPorts } from '../auth/role-grants/role-grant-invitation.ports';
+import { invitationDeliveryBinding } from './invitation-capture-delivery.adapter';
 
 /**
  * Feature 21: identity, principal binding, invitations and learner
@@ -60,10 +61,13 @@ import { roleGrantInvitationPorts } from '../auth/role-grants/role-grant-invitat
       useValue: UNCONFIGURED_CONTACT_CHANGE_PORTS,
     },
     // OWNER-GRANT-001: ceiling and acceptance grant from the role-grant store;
-    // delivery stays unconfigured (no provider adapter).
+    // delivery refuses unless explicitly configured for local capture at startup.
     {
       provide: INVITATION_POLICY_PORTS,
-      useFactory: (prisma: PrismaService) => roleGrantInvitationPorts(prisma),
+      useFactory: (prisma: PrismaService) => ({
+        ...roleGrantInvitationPorts(prisma),
+        ...invitationDeliveryBinding(),
+      }),
       inject: [PrismaService],
     },
   ],

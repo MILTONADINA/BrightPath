@@ -151,7 +151,6 @@ vi.mock('@/pages/platform/PlatformSystemCards', () => ({
 }));
 
 import PlatformDashboard from '@/pages/platform/PlatformDashboard';
-import { DataTable } from '@/components/shared/DataTable';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) =>

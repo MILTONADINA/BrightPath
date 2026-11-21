@@ -38,7 +38,7 @@ async function issue() {
 async function confirm() {
   fireEvent.change(await screen.findByLabelText(/Current password/), { target: { value: secret } });
   fireEvent.change(document.querySelector('#step-up-code')!, { target: { value: '123456' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Confirm', exact: true }));
+  fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
 }
 beforeEach(() => {
   vi.clearAllMocks(); mocks.role = 'school_admin'; vi.stubEnv('VITE_PORTAL_SESSION_MODE', 'bff');

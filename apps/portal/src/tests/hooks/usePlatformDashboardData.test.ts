@@ -99,12 +99,13 @@ describe('usePlatformDashboardData', () => {
     expect(typeof result.current.setSearchQuery).toBe('function');
   });
 
-  it('fetches platform metrics on mount', async () => {
+  it('never requests the closed revenue-metrics endpoint (feature 37 FR-002)', async () => {
     const { result } = renderHook(() => usePlatformDashboardData(), { wrapper });
 
     await waitFor(() => expect(result.current.isLoading).toBe(false));
 
-    expect(result.current.platformMetrics).toEqual(sampleMetrics);
+    expect(mockFetchPlatformDashboardMetrics).not.toHaveBeenCalled();
+    expect(result.current).not.toHaveProperty('platformMetrics');
   });
 
   it('fetches and maps tenants list into TenantRow shape', async () => {
@@ -163,8 +164,7 @@ describe('usePlatformDashboardData', () => {
   });
 
   it('isLoading is true while any query is in flight', () => {
-    mockFetchPlatformDashboardMetrics.mockReturnValue(new Promise(() => {}));
-    mockFetchPlatformDashboardTenants.mockResolvedValue([]);
+    mockFetchPlatformDashboardTenants.mockReturnValue(new Promise(() => {}));
 
     const { result } = renderHook(() => usePlatformDashboardData(), { wrapper });
 
@@ -177,12 +177,15 @@ describe('usePlatformDashboardData', () => {
     await waitFor(() => expect(result.current.isLoading).toBe(false));
   });
 
-  it('criticalError is set when metrics query fails', async () => {
+  it('a metrics-endpoint failure cannot raise criticalError because it is never requested', async () => {
     mockFetchPlatformDashboardMetrics.mockRejectedValue(new Error('Metrics error'));
 
     const { result } = renderHook(() => usePlatformDashboardData(), { wrapper });
 
-    await waitFor(() => expect(result.current.criticalError).toBeTruthy());
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    expect(mockFetchPlatformDashboardMetrics).not.toHaveBeenCalled();
+    expect(result.current.criticalError).toBeNull();
   });
 
   it('criticalError is set when tenants query fails', async () => {

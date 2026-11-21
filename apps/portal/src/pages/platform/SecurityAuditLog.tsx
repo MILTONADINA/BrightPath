@@ -4,6 +4,7 @@
  */
 
 import { useState, useMemo } from "react";
+import { downloadDayLabel } from "@/lib/utils/download";
 import CircularProgress from "@mui/material/CircularProgress";
 import SecurityIcon from "@mui/icons-material/Security";
 import LoginIcon from "@mui/icons-material/Login";
@@ -89,7 +90,7 @@ export default function SecurityAuditLog() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `security-audit-${format(new Date(), "yyyy-MM-dd")}.csv`;
+    a.download = `security-audit-${downloadDayLabel()}.csv`;
     a.click();
   };
 

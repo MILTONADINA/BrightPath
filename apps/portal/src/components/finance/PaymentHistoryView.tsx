@@ -1,6 +1,7 @@
 import { useState } from 'react';
 
 import CircularProgress from "@mui/material/CircularProgress";
+import { downloadDayLabel } from "@/lib/utils/download";
 
 import DownloadIcon from "@mui/icons-material/Download";
 import SearchIcon from "@mui/icons-material/Search";
@@ -88,7 +89,7 @@ export function PaymentHistoryView() {
     const url = window.URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `payment-history-${new Date().toISOString().split('T')[0]}.csv`;
+    a.download = `payment-history-${downloadDayLabel()}.csv`;
     a.click();
   };
 

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import ErrorIcon from "@mui/icons-material/Error";
+import { downloadDayLabel } from "@/lib/utils/download";
 import TableChartIcon from "@mui/icons-material/TableChart";
 import { CSVImportWizard } from "@/components/csv/CSVImportWizard";
 import { CSVExportButton } from "@/components/csv/CSVExportButton";
@@ -71,7 +72,7 @@ export default function CSVManagement() {
   };
 
   const getFilename = () => {
-    const date = new Date().toISOString().split('T')[0];
+    const date = downloadDayLabel();
     return `${exportType}_export_${date}`;
   };
 

@@ -11,6 +11,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
+import { tenantToday } from "@/lib/date/tenant-day";
+import { useTenantConfig } from "@/hooks/useTenantConfig";
 import {
   Table,
   TableBody,
@@ -30,6 +32,7 @@ interface MessageTemplate {
 }
 
 export function TemplatesTab() {
+  const { locale } = useTenantConfig();
   const [templates, setTemplates] = useState<MessageTemplate[]>([
     {
       id: "1",
@@ -71,7 +74,8 @@ export function TemplatesTab() {
       const template = {
         id: Date.now().toString(),
         ...newTemplate,
-        created: new Date().toISOString().split('T')[0],
+        // INV-TIME-001: the created day is a tenant calendar day.
+        created: tenantToday(locale.timezone),
       };
       setTemplates([...templates, template]);
       setNewTemplate({ name: "", type: "sms", content: "", category: "General" });

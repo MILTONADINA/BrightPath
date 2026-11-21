@@ -25,7 +25,6 @@ import {
 import { requireActorId } from '../common/require-actor-id';
 import { requireTenantId } from '../common/require-tenant-id';
 import { RolesGuard } from '../auth/roles.guard';
-import { Roles } from '../auth/roles.decorator';
 import { SkipRoles } from '../auth/skip-roles.decorator';
 import {
   SchoolCapability,
@@ -36,7 +35,6 @@ import { AcademicCatalogueOperation } from './academic-catalogue-operation.decor
 import { AcademicCatalogueOperationGuard } from './academic-catalogue-operation.guard';
 import { AssessmentDefinitionBindingService } from './assessment-definition-binding.service';
 import {
-  ACADEMIC_DEFINE_ROLES,
   type AcademicRequest,
   requireAcademicIdempotencyKey,
 } from './academic-structure.helper';
@@ -103,7 +101,10 @@ export class AcademicStructureController {
   @Put('assessments/:id')
   @AcademicCatalogueOperation('academic.assessment_definition.change')
   @HttpCode(201)
-  @Roles(...ACADEMIC_DEFINE_ROLES)
+  // Admission is the catalogue grant (OWNER-GRANT-001), never a role label (CLAUDE.md rule 10).
+  @SkipRoles()
+  @UseGuards(SchoolCapabilityGuard)
+  @SchoolCapability('BP-ASSESSMENT-DEFINE-001')
   @ApiHeader({ name: 'Idempotency-Key', required: true })
   @ApiOperation({
     summary: 'Change a definition: writes version N+1 and keeps version N',

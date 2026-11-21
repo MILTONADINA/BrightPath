@@ -22,6 +22,11 @@ import {
 import { requireTenantId } from '../common/require-tenant-id';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
+import { SkipRoles } from '../auth/skip-roles.decorator';
+import {
+  SchoolCapability,
+  SchoolCapabilityGuard,
+} from '../auth/role-grants/school-capability.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { AcademicCatalogueOperation } from './academic-catalogue-operation.decorator';
 import { AcademicCatalogueOperationGuard } from './academic-catalogue-operation.guard';
@@ -56,7 +61,8 @@ const READ_ROLES = [...ACADEMIC_POLICY_ROLES, ...ACADEMIC_DEFINE_ROLES];
 })
 @Controller('academic')
 @ApiServiceUnavailableResponse({
-  description: 'RELEASE_AUTHORITY_UNAVAILABLE: not admitted by the release profile',
+  description:
+    'RELEASE_AUTHORITY_UNAVAILABLE: not admitted by the release profile',
 })
 @UseGuards(AcademicCatalogueOperationGuard, SupabaseGuard, RolesGuard)
 export class AcademicAssessmentReadController {
@@ -88,7 +94,11 @@ export class AcademicAssessmentReadController {
 
   @Get('assessments/:id/versions')
   @AcademicCatalogueOperation('academic.assessment_definition.versions')
-  @Roles(...READ_ROLES)
+  // feature-02 API table line 152 gives this row to BP-ASSESSMENT-DEFINE-001: admitted by the
+  // catalogue grant (OWNER-GRANT-001), never a role label (CLAUDE.md rule 10).
+  @SkipRoles()
+  @UseGuards(SchoolCapabilityGuard)
+  @SchoolCapability('BP-ASSESSMENT-DEFINE-001')
   @ApiOperation({
     summary: 'Read-only version history of one definition (limit <= 100)',
   })

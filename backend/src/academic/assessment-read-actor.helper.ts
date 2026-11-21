@@ -14,12 +14,18 @@ import {
  * Policy-publish roles (admin, principal, deputy principal) read every definition of a school
  * they hold a row for (a row with no school is tenant-wide and covers each school). Every other
  * definer reads only the definitions of the subject/cohort pairs they are assigned to in that school.
+ * On the grant-admitted routes (@SkipRoles + SchoolCapabilityGuard) roleRows is empty by design:
+ * there the capability grant is what the school delegated for that leaf, so a school where the
+ * caller holds it is a school-wide read (spec: "Staff read policy versions and assessment
+ * definitions for their school leaf; teachers read definitions for their assigned subject/cohort").
  */
 
 /** The caller of a definition read: identity and every (role, school) row the caller holds. */
 export interface AssessmentReadActor {
   actorId: string;
   roleRows: ActorRoleRow[];
+  /** Leaf schools where the caller holds the capability grant that admitted this route. */
+  grantedSchools?: readonly string[];
 }
 
 export interface AssignedDefinitionPair {
@@ -28,17 +34,22 @@ export interface AssignedDefinitionPair {
 }
 
 export function assessmentReadActor(req: AcademicRequest): AssessmentReadActor {
+  const grants = req.schoolCapabilityGrants;
   return {
     actorId: requireActorId(req.user.sub),
     roleRows: req.roleRows ?? [],
+    ...(grants && grants.length > 0
+      ? { grantedSchools: [...new Set(grants.map((g) => g.organizationId))] }
+      : {}),
   };
 }
 
-/** School-wide read: a policy-publish role row that covers this school. */
+/** School-wide read: a policy-publish role row that covers this school, or the grant itself. */
 export function isSchoolWideReader(
   actor: AssessmentReadActor,
   organizationId: string,
 ): boolean {
+  if (actor.grantedSchools?.includes(organizationId)) return true;
   return actor.roleRows.some(
     (row) =>
       (!row.organization_id || row.organization_id === organizationId) &&

@@ -56,6 +56,18 @@ export const DEFINITION_PREVIEW_CAPABILITIES = [
 ] as const satisfies readonly RoleCapability[];
 
 /**
+ * Admitting capabilities of the policy-version read routes (feature-02 lines 149 and 153).
+ * Line 122 gives staff the policy versions of their school leaf, and a teacher grant carries
+ * BP-GRADE-DRAFT-001 and never the policy capability (first-school-role.catalogue.ts), so both
+ * routes declare it as well. A policy version has no subject/cohort, so the read scope is the
+ * leaf itself and the guard narrows it to the schools that granted the capability.
+ */
+export const POLICY_READ_CAPABILITIES = [
+  'BP-ASSESSMENT-POLICY-001',
+  'BP-GRADE-DRAFT-001',
+] as const satisfies readonly RoleCapability[];
+
+/**
  * Capabilities whose grant delegates the whole definition-read surface of one leaf: the school
  * administrator's BP-ASSESSMENT-DEFINE-001 and the policy publisher's BP-ASSESSMENT-POLICY-001.
  * Any other admitting capability (BP-GRADE-DRAFT-001) leaves the assigned-pair predicate in force.

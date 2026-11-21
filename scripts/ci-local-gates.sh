@@ -2347,11 +2347,15 @@ node_test_floor 'cross-repo common--workflow-contract--FR-004.transition-record'
   scripts/cross-repo-contracts/common--workflow-contract--FR-004.transition-record.test.mjs 3
 [ $? -ne 0 ] && fail=1
 
-hr; echo "[84] Backend jest suites that read repository files run on the host (INV-VERIFY-010)."
+hr; echo "[84] Backend jest suites that read repository files run on the host (INV-VERIFY-010, INV-VERIFY-096)."
 echo "     The canonical backend receipt mounts only backend/, so tests that read"
-echo "     supabase/, docs/ or other files outside it live in *.repo-contract.test.ts"
-echo "     (not collected there) and run here via jest.repo-contract.config.js, where"
-echo "     a missing file throws. The floor equals the exact number of moved tests."
+echo "     supabase/, docs/, apps/ or other files outside it live in"
+echo "     *.repo-contract.test.ts (not collected there) and run here via"
+echo "     jest.repo-contract.config.js, where a missing file throws."
+echo "     INV-VERIFY-096: a spec that the canonical jest config collects must read"
+echo "     nothing outside backend/; check-backend-jest-mount-scope.mjs resolves every"
+echo "     __dirname/process.cwd() path a spec can compute and fails on an escape."
+echo "     The floor equals the exact number of moved tests."
 jest_repo_contract_floor() { # jest_repo_contract_floor <floor>
   _jr_out=$(cd backend && npx jest -c jest.repo-contract.config.js --silent 2>&1)
   _jr_status=$?
@@ -2366,7 +2370,14 @@ jest_repo_contract_floor() { # jest_repo_contract_floor <floor>
   echo "PASS ($_jr_pass/$_jr_total, floor $1)"
   return 0
 }
-jest_repo_contract_floor 65
+jest_repo_contract_floor 77
+[ $? -ne 0 ] && fail=1
+
+# INV-VERIFY-096: no jest-collected backend spec may resolve a path above
+# backend/, where the canonical mount has nothing to read.
+node scripts/check-backend-jest-mount-scope.mjs --selftest
+[ $? -ne 0 ] && fail=1
+node scripts/check-backend-jest-mount-scope.mjs
 [ $? -ne 0 ] && fail=1
 
 # Feature 80 supply-chain gates [75]-[81]. Every scanner below proves a

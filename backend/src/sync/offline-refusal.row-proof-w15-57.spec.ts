@@ -1,5 +1,3 @@
-import { existsSync } from 'node:fs';
-import { join } from 'node:path';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import * as policy from '../common/graph-api-sync-policy-helper';
@@ -14,7 +12,6 @@ import {
 } from './sync-offline-profile';
 import { validateOperation } from './sync-operation-validate.helper';
 
-const repoRoot = join(__dirname, '..', '..', '..');
 const RECORD_ID = '11111111-1111-4111-8111-111111111111';
 const INTENT_ID = '33333333-3333-4333-8333-333333333333';
 const TENANT = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
@@ -344,13 +341,10 @@ describe('feature 57 FR-029 the portal is online-only', () => {
         holds: 'intents',
       }),
     ).toEqual({ admitted: false, survivesRestart: true });
-    expect(
-      [
-        'apps/portal/src/lib/offline/queue-manager.ts',
-        'apps/portal/src/lib/offline/offline-replay.ts',
-        'apps/portal/public/service-worker.js',
-      ].filter((path) => existsSync(join(repoRoot, path))),
-    ).toEqual([]);
+    // The portal half of this row (no queue, replay or stale service worker in
+    // apps/portal) is asserted by
+    // offline-refusal.row-proof-w15-57.repo-contract.test.ts at gate [84]:
+    // apps/portal is outside the canonical mount (INV-VERIFY-096).
     expect(
       policy.evaluateServiceWorkerPolicy([
         {

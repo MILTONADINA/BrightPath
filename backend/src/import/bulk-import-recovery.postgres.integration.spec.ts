@@ -121,9 +121,15 @@ describePg(
       CREATE TABLE tenants (id uuid PRIMARY KEY);
       CREATE TABLE organizations (id uuid PRIMARY KEY, tenant_id uuid NOT NULL REFERENCES tenants(id));
       CREATE TABLE proof_effects (job_id uuid, row_index integer, PRIMARY KEY (job_id, row_index));`);
-      const migrationRoot =
-        process.env.MIGRATIONS_DIR ??
-        resolve(__dirname, '../../../supabase/migrations');
+      // supabase/migrations is outside backend/ (INV-VERIFY-096): the host gate
+      // that owns this disposable database supplies its path, and an unset input
+      // fails loudly rather than falling back to a mount-relative guess.
+      const migrationRoot = process.env.MIGRATIONS_DIR;
+      if (!migrationRoot) {
+        throw new Error(
+          'MIGRATIONS_DIR is required for the bulk-import PostgreSQL proof',
+        );
+      }
       await pool.query(
         readFileSync(
           resolve(migrationRoot, '20260904180000_durable_bulk_import_jobs.sql'),

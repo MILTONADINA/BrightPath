@@ -10,6 +10,10 @@ cd "$(dirname "$0")/.."
 # INV-VERIFY-001/002/008/014: the runner selftests its TAP floor, requires a
 # live Docker daemon, pins the real-PostgreSQL suite and fails on any skipped,
 # missing, or non-passing test.
+# INV-VERIFY-096: the PostgreSQL fixture specs never resolve supabase/ from
+# their own directory (that path is outside the canonical backend mount). This
+# runner owns the checkout, so it hands the absolute path in.
+readonly MIGRATIONS_DIR_ABS="$PWD/supabase/migrations"
 readonly POSTGRES_IMAGE="postgres:17-alpine"
 readonly POSTGRES_USER="brightpath_r124"
 readonly POSTGRES_PASSWORD="brightpath-r124-proof-only"
@@ -586,6 +590,7 @@ fi
 
 IMPORT_RECOVERY_JEST_OUT=$(cd backend && \
   R124_BULK_IMPORT_POSTGRES_URL="$BULK_IMPORT_POSTGRES_URL" \
+  MIGRATIONS_DIR="$MIGRATIONS_DIR_ABS" \
   DATABASE_URL="$BULK_IMPORT_POSTGRES_URL" \
   DIRECT_URL="$BULK_IMPORT_POSTGRES_URL" \
   ./node_modules/.bin/jest \
@@ -655,6 +660,7 @@ fi
 INVITATION_REISSUE_POSTGRES_URL="postgresql://$POSTGRES_USER:$POSTGRES_PASSWORD@127.0.0.1:$HOST_PORT/$INVITATION_REISSUE_POSTGRES_DATABASE"
 INVITATION_REISSUE_JEST_OUT=$(cd backend && \
   BP_INVITATION_REISSUE_POSTGRES_URL="$INVITATION_REISSUE_POSTGRES_URL" \
+  MIGRATIONS_DIR="$MIGRATIONS_DIR_ABS" \
   ./node_modules/.bin/jest \
     --config ./test/jest-integration.json \
     --runInBand \
@@ -804,6 +810,7 @@ fi
 BFF_POSTGRES_URL="postgresql://$POSTGRES_USER:$POSTGRES_PASSWORD@127.0.0.1:$HOST_PORT/$BFF_POSTGRES_DATABASE"
 BFF_JEST_OUT=$(cd backend && env -i PATH="$PATH" LANG=C LC_ALL=C TZ=UTC \
   BFF_SESSION_TEST_DATABASE_URL="$BFF_POSTGRES_URL" \
+  MIGRATIONS_DIR="$MIGRATIONS_DIR_ABS" \
   node node_modules/jest/bin/jest.js --config ./test/jest-integration.json \
     --runInBand --runTestsByPath "$BFF_JEST_TEST_FILE" --colors=false 2>&1)
 BFF_JEST_STATUS=$?

@@ -7,8 +7,8 @@
 // PENDING-MIGRATION-COVERAGE: transport_incidents @ 20261020000100_bpa_transport.sql
 // PENDING-MIGRATION-COVERAGE: transport_incident_escalations @ 20261020000100_bpa_transport.sql
 import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-host';
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
 import http from 'node:http';
 import https from 'node:https';
 import {
@@ -2553,18 +2553,15 @@ describe('BPA-TRANSPORT D5 [PENDING MIGRATION — NOT DEPLOYED: transport_route_
         ),
       ).toEqual([]);
     }
-    const migrationPath = resolve(
-      __dirname,
-      '../../../supabase/migrations/20261020000100_bpa_transport.sql',
-    );
+    // The bundled copy carries the in-mount assertions below. That it equals
+    // supabase/migrations/20261020000100_bpa_transport.sql is asserted by
+    // graph-transport-acceptance.repo-contract.test.ts at gate [84]: the
+    // canonical mount carries only backend/ (INV-VERIFY-096).
     const bundledMigrationPath = join(
       __dirname,
       'fixtures/20261020000100_bpa_transport.sql',
     );
     const migration = readFileSync(bundledMigrationPath, 'utf8');
-    if (existsSync(migrationPath)) {
-      expect(readFileSync(migrationPath, 'utf8')).toBe(migration);
-    }
     expect(migration).toMatch(/ENABLE ROW LEVEL SECURITY/);
     for (const model of Object.keys(declared)) {
       expect(migration).toContain(

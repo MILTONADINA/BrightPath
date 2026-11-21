@@ -1,9 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { FINANCE_ADJUSTMENTS_OPERATIONS } from '../finance-adjustments/finance-adjustments.catalogue';
-import { FINANCE_COLLECTION_OPERATION_CATALOGUE } from '../finance-collection/contracts/finance-collection-operation.catalogue';
 import { validateCatalogueEntry } from '../common/release-operation-catalogue.helper';
 import { RELEASE_CATALOGUE_ENTRIES } from './release-catalogue.entries';
+import {
+  FINANCE_ADJUSTMENTS_BINDINGS,
+  FINANCE_BINDINGS,
+  FINANCE_COLLECTION_BINDINGS,
+} from './release-catalogue-finance-bindings.helper';
 import {
   buildGateIndex,
   decideCatalogueGate,
@@ -12,40 +15,22 @@ import {
 /**
  * E5 (ADR-007 finance journey): every binding the feature-18 and feature-19
  * finance catalogues declare is a typed release-catalogue entry that names its
- * real requirement row and that row's acceptance ids from
- * docs/product/PRODUCT_REQUIREMENT_REGISTER.csv.
+ * real requirement row.
  *
  * Listing is not enabling. Each entry still needs an activated manifest that
  * admits its exact catalogue_operation_id, so the global ReleaseOperationGuard
  * keeps answering 404 RELEASE.OPERATION.DISABLED and every release-restricted
  * runtime keeps refusing a staging boot policy (INV-AUTHZ-045).
+ *
+ * The entries' acceptance_ids must also equal the register row's acceptance
+ * ids. That register is docs/product/PRODUCT_REQUIREMENT_REGISTER.csv, which
+ * the canonical backend mount does not carry (INV-VERIFY-096), so the
+ * agreement is asserted by release-catalogue-finance-bindings.repo-contract
+ * .test.ts at gate [84]; this spec proves the in-mount half: the entries, their
+ * rows, the generated inventory and the acceptance-id shape.
  */
 
-const REPO_ROOT = join(__dirname, '../../..');
-const REGISTER = join(
-  REPO_ROOT,
-  'docs/product/PRODUCT_REQUIREMENT_REGISTER.csv',
-);
-const INVENTORY_PATH = join(REPO_ROOT, 'backend/operation-catalogue.json');
-
-/**
- * requirement_id -> acceptance_ids of the register. The register is a plain
- * CSV (no quoted fields, no comma inside acceptance_ids), so a split is exact.
- */
-function registerAcceptanceIds(): Map<string, string[]> {
-  const [header, ...lines] = readFileSync(REGISTER, 'utf8')
-    .trim()
-    .split(/\r?\n/);
-  const columns = header.split(',');
-  const requirement = columns.indexOf('requirement_id');
-  const acceptance = columns.indexOf('acceptance_ids');
-  const out = new Map<string, string[]>();
-  for (const line of lines) {
-    const cells = line.split(',');
-    out.set(cells[requirement], cells[acceptance].split('|'));
-  }
-  return out;
-}
+const INVENTORY_PATH = join(__dirname, '../../operation-catalogue.json');
 
 function inventoryBindings(): Set<string> {
   const doc = JSON.parse(readFileSync(INVENTORY_PATH, 'utf8')) as {
@@ -54,22 +39,11 @@ function inventoryBindings(): Set<string> {
   return new Set(doc.operations.map((op) => op.id));
 }
 
-const REGISTER_ACCEPTANCE = registerAcceptanceIds();
 const INVENTORY_BINDINGS = inventoryBindings();
 
-const feature18 = FINANCE_ADJUSTMENTS_OPERATIONS.map((operation) => ({
-  id: operation.id,
-  requirement: operation.row,
-  binding: `${operation.method} /api/v1${operation.path}`,
-}));
+const feature18 = FINANCE_ADJUSTMENTS_BINDINGS;
+const feature19 = FINANCE_COLLECTION_BINDINGS;
 
-const feature19 = FINANCE_COLLECTION_OPERATION_CATALOGUE.map((contract) => ({
-  id: contract.catalogueOperationId,
-  requirement: contract.requirementId,
-  binding: `${contract.method} /api/v1${contract.path}`,
-}));
-
-const FINANCE_BINDINGS = [...feature18, ...feature19];
 const FINANCE_IDS = new Set(FINANCE_BINDINGS.map((row) => row.id));
 const FINANCE_ENTRIES = RELEASE_CATALOGUE_ENTRIES.filter((entry) =>
   FINANCE_IDS.has(entry.catalogue_operation_id),
@@ -116,19 +90,15 @@ describe('E5 finance bindings in the typed release catalogue', () => {
     }
   });
 
-  it('BP-RELEASE-AC-005 each finance entry carries the register acceptance ids of its row', () => {
+  it('BP-RELEASE-AC-005 each finance entry carries a non-empty acceptance-id shape', () => {
     for (const row of FINANCE_BINDINGS) {
       const entry = BY_BINDING.get(row.binding)!;
-      const expected = REGISTER_ACCEPTANCE.get(entry.requirement_id);
-      expect({
-        id: entry.catalogue_operation_id,
-        registerRow: expected === undefined,
-      }).toEqual({
-        id: entry.catalogue_operation_id,
-        registerRow: false,
-      });
-      expect(entry.acceptance_ids).toEqual(expected);
+      expect(Array.isArray(entry.acceptance_ids)).toBe(true);
       expect(entry.acceptance_ids.length).toBeGreaterThan(0);
+      for (const acceptance of entry.acceptance_ids) {
+        expect(typeof acceptance).toBe('string');
+        expect(acceptance).not.toBe('');
+      }
       expect(validateCatalogueEntry(entry)).toEqual([]);
     }
   });

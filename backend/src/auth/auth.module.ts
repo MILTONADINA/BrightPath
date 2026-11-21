@@ -1,4 +1,8 @@
 import { Module, Global } from '@nestjs/common';
+import { NativeSessionController } from './native-session.controller';
+import { NativeSessionService } from './native-session.service';
+import { NativeOnlineProviderRevoker } from './native-provider-revocation-helper';
+import { NativeSessionChannelGuard } from './native-session-channel-guard';
 import { PassportModule } from '@nestjs/passport';
 import { SupabaseStrategy } from './supabase.strategy';
 import { createClient } from '@supabase/supabase-js';
@@ -86,6 +90,7 @@ const webNativeCredentialRoutes =
 @Module({
   imports: [PassportModule, EmailModule],
   controllers: [
+    NativeSessionController,
     // Attested login-attempt ingest — the only safe way to drive account
     // lockout, since the backend never observes a failed sign-in itself.
     AuthHookController,
@@ -106,6 +111,19 @@ const webNativeCredentialRoutes =
     ...webNativeCredentialRoutes,
   ],
   providers: [
+    NativeSessionChannelGuard,
+    {
+      provide: NativeSessionService,
+      inject: [PrismaService],
+      useFactory: (prisma: PrismaService) =>
+        new NativeSessionService(
+          prisma,
+          new NativeOnlineProviderRevoker(
+            process.env.SUPABASE_URL || '',
+            process.env.SUPABASE_ANON_KEY || '',
+          ),
+        ),
+    },
     SupabaseStrategy,
     PrismaService,
     AuthVerificationService,
@@ -135,8 +153,18 @@ const webNativeCredentialRoutes =
       // Feature 42 ceremonies. Null unless both switches are true.
       provide: WEB_CEREMONIES_RUNTIME,
       inject: [BFF_WEB_SESSION_RUNTIME, PrismaService, SupabaseStrategy],
-      useFactory: (bff: BffWebSessionRuntime | null, prisma: PrismaService, strategy: SupabaseStrategy) =>
-        createWebCeremoniesRuntime(process.env, bff, prisma, undefined, strategy),
+      useFactory: (
+        bff: BffWebSessionRuntime | null,
+        prisma: PrismaService,
+        strategy: SupabaseStrategy,
+      ) =>
+        createWebCeremoniesRuntime(
+          process.env,
+          bff,
+          prisma,
+          undefined,
+          strategy,
+        ),
     },
     {
       // Feature 42 session list/revoke API. Null unless BFF_WEB_SESSION_ENABLED=true.

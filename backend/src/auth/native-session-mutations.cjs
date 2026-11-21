@@ -11,7 +11,9 @@ const mutations = {
   refresh: ['session-tracking.helper.ts', 'if (exactIsTerminal) {\n    return true;', 'if (exactIsTerminal) {\n    return false;'],
   cookie: ['native-session-channel-guard.ts', 'if (headers.cookie !== undefined) throw nativeDenied();', 'void headers.cookie;'],
   bearer: ['native-session-channel-guard.ts', 'if (headers.authorization !== undefined) throw nativeDenied();', 'void headers.authorization;'],
-  confusion: ['bff-intake.gate.ts', "throw new ForbiddenException('Ambiguous credentials');", "return true;"],
+  confusion: ['bff-intake.gate.ts', "throw new ForbiddenException('Ambiguous credentials');", 'return;'],
+  conflict: ['native-session.service.ts', 'ON CONFLICT (user_id, session_token) DO NOTHING', ''],
+  origin: ['native-provider-revocation-helper.ts', 'this.origin = canonicalProviderOrigin(origin);', 'this.origin = origin;'],
   hashing: ['native-session.service.ts', "createHash('sha256').update(capability).digest('hex')", 'capability'],
 };
 if (process.env.F10_MUTATION) {

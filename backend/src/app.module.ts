@@ -152,7 +152,10 @@ import { AppThrottlerGuard } from './common/guards/app-throttler.guard';
 import { LoginBudgetGuard } from './common/session-custody/login-budget.guard';
 import { MustChangePasswordGuard } from './auth/must-change-password.guard';
 import { MfaPolicyGuard } from './auth/mfa-policy.guard';
-import { BffIntakeGate } from './auth/bff-intake.gate';
+import {
+  AmbiguousCredentialGuard,
+  BffIntakeGate,
+} from './auth/bff-intake.gate';
 import { CredentialChannelGuard } from './auth/web-credentials/credential-channel.guard';
 import { PurposeElevationGuard } from './auth/web-credentials/purpose-elevation.guard';
 import { bffWebSessionRegistered } from './auth/bff-config.helper';
@@ -429,6 +432,11 @@ import { PrivacyRightsModule } from './privacy-rights/privacy-rights.module';
     // Feature 94: handlers bound with @WorkflowTransition must resolve to a
     // published contract entry. Runs after the release containment guard.
     { provide: APP_GUARD, useClass: WorkflowTransitionGuard },
+    // ADR-005 / AUTH-WEB-AC-004 (F10): a portal cookie plus a Bearer token is
+    // refused on every request. Unconditional, because BffIntakeGate below is
+    // registered only while BFF_WEB_SESSION_ENABLED=true (INV-SEC-035) and the
+    // credential-confusion refusal must hold in production wiring either way.
+    { provide: APP_GUARD, useClass: AmbiguousCredentialGuard },
     // ADR-005 web-session intake (AUTH-WEB-AC-004). Registered only when
     // BFF_WEB_SESSION_ENABLED=true (INV-SEC-035); placed before the throttler
     // so per-user metering and every policy guard see the cookie principal.

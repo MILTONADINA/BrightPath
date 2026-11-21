@@ -16,6 +16,8 @@ import { PrismaService } from '../prisma/prisma.service';
 import { Test } from '@nestjs/testing';
 import { PassportModule } from '@nestjs/passport';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import type { Request } from 'express';
 import { sign } from 'jsonwebtoken';
 import { randomUUID } from 'node:crypto';
@@ -31,7 +33,7 @@ import { BffHttpPolicy, BFF_COOKIE } from './bff-http-policy.helper';
 import { BffSessionAuthenticator } from './bff-session-authenticator';
 import { BffSessionLifecycle } from './bff-session-lifecycle.helper';
 import type { BffRefreshClaim } from './bff-session.store';
-import { BffIntakeGate } from './bff-intake.gate';
+import { BffIntakeGate, AmbiguousCredentialGuard } from './bff-intake.gate';
 import { BffWebSessionController } from './bff-web-session.controller';
 import { AbuseBudgetService } from '../common/abuse-budget/abuse-budget.service';
 import { PasswordLoginBudgetGuard } from '../auth-ceremonies/password-login-budget.guard';
@@ -275,6 +277,7 @@ describe('ADR-005 BFF web-session endpoints over HTTP (AUTH-WEB-AC-002/003/004/0
     runtime: BffWebSessionRuntime | null,
     extra: Provider[] = [],
     imports: NonNullable<ModuleMetadata['imports']> = [],
+    intakeGate = true,
   ) {
     const module = await Test.createTestingModule({
       imports: [PassportModule, ...imports],
@@ -282,7 +285,9 @@ describe('ADR-005 BFF web-session endpoints over HTTP (AUTH-WEB-AC-002/003/004/0
       providers: [
         { provide: BFF_WEB_SESSION_RUNTIME, useValue: runtime },
         { provide: SupabaseStrategy, useValue: strategy },
-        { provide: APP_GUARD, useClass: BffIntakeGate },
+        ...(intakeGate
+          ? [{ provide: APP_GUARD, useClass: BffIntakeGate }]
+          : []),
         // Feature 55: login reserves an abuse budget; this harness admits it.
         { provide: AbuseBudgetService, useValue: { reserve: allowBudget } },
         // SupabaseGuard's archive admission store; absent it fails closed.
@@ -301,6 +306,27 @@ describe('ADR-005 BFF web-session endpoints over HTTP (AUTH-WEB-AC-002/003/004/0
       new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true }),
     );
     await app.init();
+  }
+
+  /**
+   * AppModule's real APP_GUARD registrations, read from its source: an entry is
+   * conditional when it sits in a spread or a `? [` arm (the
+   * `bffWebSessionRegistered(...)` switch, INV-SEC-035). Loading the whole
+   * module graph here would cost minutes and prove nothing extra about wiring.
+   */
+  function appModuleGuards(): { name: string; conditional: boolean }[] {
+    const source = readFileSync(join(__dirname, '..', 'app.module.ts'), 'utf8');
+    return Array.from(
+      source.matchAll(/\{ provide: APP_GUARD, useClass: (\w+) \}/g),
+      (m) => {
+        const at = m.index ?? 0;
+        const line = source.slice(source.lastIndexOf('\n', at) + 1, at);
+        return {
+          name: m[1],
+          conditional: /\.\.\.\(/.test(line) || /^\s*\?/.test(line),
+        };
+      },
+    );
   }
 
   /** One shared Prisma double: lifecycle, strategy and account lookups agree. */
@@ -768,7 +794,26 @@ describe('ADR-005 BFF web-session endpoints over HTTP (AUTH-WEB-AC-002/003/004/0
       expect(providerStub.password).not.toHaveBeenCalled();
     });
 
-    it('F10 INV-SEC-022 rejects cookie plus Bearer even with BFF disabled; Bearer alone still works', async () => {
+    it('F10 AUTH-WEB-AC-004 rejects cookie plus Bearer in the wiring production boots with BFF off', async () => {
+      // Production wiring, not an assumption: AppModule registers this guard
+      // unconditionally and the intake gate only inside the switch, so this
+      // is what refuses a mixed request with BFF off.
+      const guards = appModuleGuards();
+      expect(guards).toContainEqual({
+        name: AmbiguousCredentialGuard.name,
+        conditional: false,
+      });
+      expect(guards).toContainEqual({
+        name: BffIntakeGate.name,
+        conditional: true,
+      });
+      await app.close();
+      await build(
+        null,
+        [{ provide: APP_GUARD, useClass: AmbiguousCredentialGuard }],
+        [],
+        false,
+      );
       await request(app.getHttpServer())
         .post('/bff-fixture/effect')
         .set('Authorization', `Bearer ${accessToken()}`)
@@ -787,7 +832,7 @@ describe('ADR-005 BFF web-session endpoints over HTTP (AUTH-WEB-AC-002/003/004/0
         .send({})
         .expect(401);
       expect(effect).toHaveBeenCalledTimes(1);
-    });
+    }, 30_000);
   });
 
   describe('idempotency isolation for session ceremonies (INV-CONC-008, ADR-005, SECURITY_SPEC 1.5 session-ceremony exemption)', () => {

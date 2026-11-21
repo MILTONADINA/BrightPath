@@ -16,13 +16,23 @@ export class DisabledNativeProviderSessionRevoker implements NativeProviderSessi
   }
 }
 
+/** `SUPABASE_URL` may carry a trailing slash; ceremonies demand the canonical origin. */
+export const canonicalProviderOrigin = (origin: string): string =>
+  origin.replace(/\/+$/, '');
+
 /** Uses only this request's access token, in flight. Never persists credentials. */
 export class NativeOnlineProviderRevoker {
+  private readonly origin: string;
+
   constructor(
-    private readonly origin: string,
+    origin: string,
     private readonly apiKey: string,
     private readonly transport: typeof fetch = fetch,
-  ) {}
+  ) {
+    // A trailing slash in SUPABASE_URL would otherwise fail BffProviderExchange's
+    // canonical-origin check and make every online logout permanently INDETERMINATE.
+    this.origin = canonicalProviderOrigin(origin);
+  }
 
   async revoke(accessToken: string): Promise<void> {
     const controller = new AbortController();

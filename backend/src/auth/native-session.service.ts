@@ -48,24 +48,28 @@ export class NativeSessionService {
           AND tenant_id IS NOT DISTINCT FROM ${scope.tenantId}::uuid FOR UPDATE`;
       if (rows[0] && (!rows[0].is_active || rows[0].ended_at))
         throw nativeDenied();
-      const session =
-        rows[0] ??
-        (
-          await tx.$queryRaw<{ id: string }[]>`
+      let sessionId: string | undefined = rows[0]?.id;
+      if (!sessionId) {
+        // user_sessions_user_token_uniq is (user_id, session_token): a token
+        // already tracked under another tenant must never be adopted, and its
+        // unique violation must not surface as a 500 that hints at it.
+        const inserted = await tx.$queryRaw<{ id: string }[]>`
         INSERT INTO public.user_sessions(user_id, tenant_id, session_token, expires_at, is_active)
         VALUES (${scope.userId}::uuid, ${scope.tenantId}::uuid, ${scope.providerSessionId}, ${expiresAt}, true)
-        RETURNING id`
-        )[0];
-      if (!session) throw nativeDenied();
+        ON CONFLICT (user_id, session_token) DO NOTHING
+        RETURNING id`;
+        if (!inserted[0]) throw nativeDenied();
+        sessionId = inserted[0].id;
+      }
       await tx.$executeRaw`
         INSERT INTO public.native_session_revocations(session_id, tenant_id, user_id, provider_session_id, capability_hash)
-        VALUES (${session.id}::uuid, ${scope.tenantId}::uuid, ${scope.userId}::uuid, ${scope.providerSessionId}, ${digest(capability)})
+        VALUES (${sessionId}::uuid, ${scope.tenantId}::uuid, ${scope.userId}::uuid, ${scope.providerSessionId}, ${digest(capability)})
         ON CONFLICT (session_id) DO UPDATE SET capability_hash = EXCLUDED.capability_hash
         WHERE native_session_revocations.tenant_id IS NOT DISTINCT FROM ${scope.tenantId}::uuid
           AND native_session_revocations.user_id = ${scope.userId}::uuid
           AND native_session_revocations.provider_session_id = ${scope.providerSessionId}
           AND native_session_revocations.consumed_at IS NULL`;
-      return { sessionId: session.id, revocationCapability: capability };
+      return { sessionId, revocationCapability: capability };
     });
   }
 

@@ -128,6 +128,30 @@ async function main() {
     assert.equal((await row()).find(r => r.id === other.sessionId).is_active, true);
     assert.equal(calls.length, 0);
   });
+  await test('SUPABASE_URL with a trailing slash still revokes online', async () => {
+    // supabaseTokenSettings tolerates "https://host/" but BffProviderExchange
+    // demanded the exact canonical origin, so an unnormalised value left every
+    // online logout INDETERMINATE.
+    const slashed = new NativeSessionService(db, new NativeOnlineProviderRevoker('https://identity.example.test/', 'fixture-public-key', transport));
+    const bound = await slashed.bind(scope, new Date(Date.now() + 3600000));
+    assert.deepEqual(await slashed.logout(scope, bound.sessionId, 'request-access-token'), { status: 'REVOKED', providerRevocation: 'REVOKED' });
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].url, 'https://identity.example.test/auth/v1/logout?scope=local');
+    assert.equal(await revoked(), true);
+  });
+  await test('session token tracked under another tenant is refused without leaking', async () => {
+    // user_sessions_user_token_uniq is (user_id, session_token): the insert for a
+    // different tenant must be a typed refusal, not a 500 that names the row.
+    const otherTenant = randomUUID();
+    await pg.query(`INSERT INTO user_sessions(user_id, tenant_id, session_token, expires_at)
+      VALUES ($1, $2, $3, now() + interval '1 hour')`, [userId, otherTenant, providerSessionId]);
+    await assert.rejects(bind(), error => error.getStatus() === 401 && error.message === 'Native session denied');
+    const rows = (await pg.query('SELECT tenant_id, is_active FROM user_sessions')).rows;
+    assert.equal(rows.length, 1);
+    assert.equal(rows[0].tenant_id, otherTenant);
+    assert.equal((await pg.query('SELECT count(*)::int AS n FROM native_session_revocations')).rows[0].n, 0);
+    assert.equal(calls.length, 0);
+  });
   await test('provider failure remains indeterminate while cutoff commits', async () => {
     const bound = await bind(); failure = true;
     await assert.rejects(service.logout(scope, bound.sessionId, 'token'), error => error.getStatus() === 503 && error.getResponse().status === 'INDETERMINATE');

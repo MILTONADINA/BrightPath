@@ -337,7 +337,7 @@ void main() {
   );
 
   test(
-    '$_reqSend FR-012: a batch returns one typed result per item, a credential '
+    'BP-OFFLINE-SEND-001 FR-012: a batch returns one typed result per item, a credential '
     'never enters a durable payload, and a receive timeout after the request '
     'was sent, an HTML captive-portal 200 and a process death inside the batch '
     'each keep the same indeterminate operation until authenticated status '

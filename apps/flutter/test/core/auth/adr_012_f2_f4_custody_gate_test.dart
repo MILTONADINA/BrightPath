@@ -51,6 +51,31 @@ void main() {
       );
 
   group('F4 INV-SEC-022 kill switch gates sign-in and persistence', () {
+    test(
+      'F4 INV-SEC-022 real beginSignIn guard refuses a disabled ceremony',
+      () async {
+        final a = authority(_releaseNoProfile);
+        Object? refusal;
+        var providerCalls = 0;
+        try {
+          // Exercise the real bridge, without an outer gate or refusing fake.
+          a.sdkBridge.beginSignIn();
+          providerCalls++;
+          await a.localStorage().persistSession(_sdkJson('at-1', 'rt-1'));
+        } catch (error) {
+          refusal = error;
+        }
+        expect(
+          providerCalls,
+          0,
+          reason: 'The real beginSignIn activation guard must stop the ceremony',
+        );
+        expect(refusal, isA<NativeSignInUnavailable>());
+        expect(_anyProviderSessionAtRest(storage), isFalse);
+        expect(storage.entries, isEmpty);
+      },
+    );
+
     for (final (label, activation) in [
       ('no approved profile', _releaseNoProfile),
       ('an unapproved profile value', _releaseUnapprovedProfile),

@@ -242,9 +242,12 @@ request bodies.
    exists. Any upgrade of `gotrue` or `supabase_flutter` re-checks these SDK
    paths before it merges.
 4. **Cross-isolate single flight (proposed, not yet proved on device).** Every
-   refresher, foreground, background and any SDK-driven refresh path, holds
-   one exclusive OS file lock in the app-support directory across the whole
-   sequence: read the entry -> provider refresh call -> compare-and-swap
+   refresher, foreground, background and any SDK-driven refresh path, first
+   takes the process-wide isolate mutex (the named-`SendPort` actor pattern of
+   `apps/flutter/lib/core/offline/sync_queue_isolate_lock.dart:11-16`, which is
+   mandatory because POSIX advisory locks are process-scoped and do not
+   serialize two isolates in one process), then holds one exclusive OS file
+   lock in the app-support directory across the whole sequence: read the entry -> provider refresh call -> compare-and-swap
    persist -> read back. The lock is released by the OS if the process dies.
    Inside one isolate, a single-flight future sits in front of the lock. A
    refresher that waited for the lock re-reads the entry under the lock; if the
@@ -284,7 +287,11 @@ request bodies.
   `NATIVE_APP_ARCHITECTURE.md:135-145` condition holds. Anything ambiguous goes
   to reconciliation.
 - Refresh outcomes follow `INV-SEC-025`:
-  - success: commit the new generation;
+  - success: persist the rotated tokens under the **same** generation (the
+    compare-and-swap checks it). A generation changes only on sign-in,
+    account/school switch, an explicit provider rejection or a purge, so
+    same-generation `AFTER_REFRESH` replay (`NATIVE_APP_ARCHITECTURE.md:135-143`)
+    and section 6 keep queued intents sendable across ordinary refreshes;
   - no usable credential: typed sign-in;
   - explicit provider rejection: fence the generation, then clear the
     credential;
@@ -367,8 +374,11 @@ request bodies.
      tombstone file. At next connectivity the app sends it to a dedicated
      revocation endpoint with no Bearer token and no cookie; a different
      principal's session never carries it. The endpoint rejects an unknown,
-     forged, replayed or mismatched capability, and a bare `session_id`
-     revokes nothing. The capability entry and the tombstone are deleted only
+     forged or mismatched capability, and a bare `session_id` revokes nothing.
+     A replay of a valid capability whose revocation already completed for the
+     same session answers an idempotent `REVOKED` acknowledgement and changes
+     nothing else, so a client whose first response was lost can still clear
+     its pending state; that replay can never revoke or affect anything new. The capability entry and the tombstone are deleted only
      after an acknowledged revocation. The UI states that the remote session
      stays live until then. It never claims remote revocation finished;
    - honest limit: if the app is uninstalled (or the install-marker purge

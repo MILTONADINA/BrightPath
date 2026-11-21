@@ -55,8 +55,23 @@ services:
       API_PUBLIC_URL: https://bp-staging.localhost:18443
       FRONTEND_URL: https://bp-staging.localhost:18443
       BFF_PORTAL_ORIGIN: https://bp-staging.localhost:18443
+      # Signed local release admission (ADR-007 section 2a, INV-AUTHZ-045). The root is generated
+      # outside the git tree by staging/gen-staging-release-root.sh; only boot-policy.json and
+      # profile-manifest.json are mounted, read-only, at fixed absolute in-container paths. The three
+      # operator values are required (:?) so a partially configured authority cannot start quietly.
+      RELEASE_BOOT_POLICY_FILE: /run/bp-release/boot-policy.json
+      RELEASE_BOOT_POLICY_SHA256: ${RELEASE_BOOT_POLICY_SHA256:?set to the generator RELEASE_BOOT_POLICY_SHA256 line}
+      RELEASE_PROFILE_MANIFEST_FILE: /run/bp-release/profile-manifest.json
+      RELEASE_ENVIRONMENT_ID: ${RELEASE_ENVIRONMENT_ID:?set to the environment identity given to the generator}
     volumes:
       - ./staging/certs/ca.pem:/run/bp-staging/ca.pem:ro
+      - type: bind
+        source: ${BP_STAGING_RELEASE_ROOT:?set to the generated release root outside the git tree}
+        target: /run/bp-release
+        read_only: true
+        bind:
+          # Never create the host path: an empty root would start with no signing material.
+          create_host_path: false
 
   caddy:
     networks:

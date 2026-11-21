@@ -1,5 +1,6 @@
 import { useMutation } from "@tanstack/react-query";
 import { formatDbDate } from "@/lib/db-calendar-date";
+import { downloadDayLabel } from "@/lib/utils/download";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { requirePermission } from "@/lib/authorization/checkPermissions";
@@ -36,7 +37,7 @@ export function useBillingExport() {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
       await requirePermission(profile.id, "read", "billing_exports");
       const csvContent = generateInvoiceCSV(invoices);
-      downloadCSV(csvContent, `invoices-${new Date().toISOString().split('T')[0]}.csv`);
+      downloadCSV(csvContent, `invoices-${downloadDayLabel()}.csv`);
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "billing.invoices_exported", entityType: "billing_export", details: { count: invoices.length } });
     },
     onSuccess: () => { toast.success("Invoices exported successfully"); },
@@ -48,7 +49,7 @@ export function useBillingExport() {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
       await requirePermission(profile.id, "read", "billing_exports");
       const csvContent = generatePaymentCSV(payments);
-      downloadCSV(csvContent, `payments-${new Date().toISOString().split('T')[0]}.csv`);
+      downloadCSV(csvContent, `payments-${downloadDayLabel()}.csv`);
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "billing.payments_exported", entityType: "billing_export", details: { count: payments.length } });
     },
     onSuccess: () => { toast.success("Payments exported successfully"); },
@@ -60,7 +61,7 @@ export function useBillingExport() {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
       await requirePermission(profile.id, "read", "billing_exports");
       const csvContent = generateHistoryCSV(history);
-      downloadCSV(csvContent, `billing-history-${new Date().toISOString().split('T')[0]}.csv`);
+      downloadCSV(csvContent, `billing-history-${downloadDayLabel()}.csv`);
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "billing.history_exported", entityType: "billing_export", details: { count: history.length } });
     },
     onSuccess: () => { toast.success("Billing history exported successfully"); },

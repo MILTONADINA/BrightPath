@@ -120,8 +120,15 @@ class in the loop's history — seen 29+ times. A parent was told their child ha
 no department, a student was shown "Attendance Rate 0%", and an operator was
 shown an empty support queue, all during outages.
 
-**Enforced by:** `PARTIALLY ENFORCED` — behavioral and mutation coverage for
-authoritative finance aggregates and their loading/error render states in
+**Enforced by:** gate `[8]` — `.claude/semgrep/brightpath-invariants.yml`
+`brightpath-no-error-returned-from-query-loader` rejects a React Query loader
+that answers its own failed read with `[]`, `0` or `null` instead of letting the
+error reach the error state, and `brightpath-no-success-false-200-in-controllers`
+rejects a controller that answers a failure with HTTP 200. Both rules carry
+positive and negative fixture canaries — including a 404-shaped branch that DOES
+read the error and must stay out — plus a live mutation proof in
+`scripts/test_brightpath_semgrep_rules.py`. Behavioural and mutation coverage for
+authoritative finance aggregates and their loading/error render states:
 `apps/portal/src/tests/hooks/useAdvancedAnalytics.test.ts`,
 `apps/portal/src/tests/components/finance/FinanceStats.test.tsx`, and
 `apps/portal/src/tests/components/finance/FinanceSummaryCards.test.tsx`, plus
@@ -130,17 +137,15 @@ fail-closed invoice-page wire validation in
 summaries reject internally inconsistent negative balances instead of emitting
 a schema-shaped success, as proved by
 `backend/src/finance/invoice-stats.helper.spec.ts` and
-`backend/src/finance/invoices-analytics.service.spec.ts`.
-Repository-wide rendering decisions remain detection-only. The onboarding
+`backend/src/finance/invoices-analytics.service.spec.ts`. The onboarding
 profile-status read answers a database failure with an error, not with the
 unassigned-profile body, as proved by
-`backend/src/onboarding/onboarding.controller.spec.ts` and
-`backend/src/onboarding/onboarding-profile-status.repro.spec.ts`; the portal
+`backend/src/onboarding/onboarding.controller.spec.ts` ("surfaces a database
+error instead of 200 nulls", INV-TRUTH-001); the portal
 tenant poller keeps polling through that error (`apps/portal/src/tests/lib/api/setup.test.ts`).
-
-Repository-wide rendering decisions remain detection-only. The usage-meter write
-path refuses a failed counter write with an error rather than a 2xx success, as
-proved by `backend/src/finance/finance-tenant-billing-refusal.spec.ts` and
+The usage-meter write path refuses a failed counter write with an error rather
+than a 2xx success, as proved by
+`backend/src/finance/finance-tenant-billing-refusal.spec.ts` and
 `backend/src/finance/billing.controller.spec.ts`.
 
 ### INV-TRUTH-002 — A displayed figure MUST be derived from the viewer's data
@@ -160,7 +165,13 @@ absent measurement.
 0%", a hardcoded faculty name, "Programs: 0", and a transport tile that always
 printed KES 0.
 
-**Enforced by:** `UNENFORCED` — detection only.
+**Enforced by:** gate `[8]` — `.claude/semgrep/brightpath-invariants.yml`
+`brightpath-no-literal-figure-in-stat-display` rejects a numeric or numeric-string
+literal passed to the measured value of a stat/metric/summary display
+(`value`, `count`, `total`, `amount`), which is the clause's own falsifier: a
+literal in a stat card. Its canary set includes the legitimate neighbour — a
+value derived from `students.length` — which must stay outside the rule, and
+`scripts/test_brightpath_semgrep_rules.py` mutation-proves the rule can fail.
 
 ### INV-TRUTH-003 — A user-visible control MUST have a real effect
 
@@ -177,7 +188,13 @@ captured by a control and read by nothing.
 box, a platform revenue range selector that filtered nothing, an attendance Undo
 with an empty callback.
 
-**Enforced by:** `PARTIALLY ENFORCED` — removal of a delivery “Retry” control
+**Enforced by:** gate `[8]` — `.claude/semgrep/brightpath-invariants.yml`
+`brightpath-no-effectless-control-handler` rejects a rendered control whose
+`on*` handler is an empty function, the shape that leaves a control looking
+operable with no effect; `apps/portal/src/tests/pages/admin/DataImport.test.tsx`
+pins the removal it prompted (the standalone import page no longer hands the
+step a no-op skip handler, while `onNext` still reaches it). Removal of a
+delivery “Retry” control
 whose endpoint only changed local status without scheduling delivery is covered
 by `apps/portal/src/tests/components/communication/MessageDeliveryStatus.test.tsx`.
 Removal of the bank OAuth, account-type, and opening-balance controls whose
@@ -255,7 +272,13 @@ than the user's edits.
 displayed four invented variables when the store was empty and persisted them on
 the first edit; the Email Templates manager did the same with four templates.
 
-**Enforced by:** `UNENFORCED` — detection only.
+**Enforced by:** gate `[8]` — `.claude/semgrep/brightpath-invariants.yml`
+`brightpath-no-seeded-editor-fallback` rejects an absent store answered with a
+literal array of object rows (`saved ?? [{ ... }]` / `saved || [{ ... }]`), the
+fabrication the R120 fix removed from the Environment Variables page (which now
+reads `savedVariables ?? []`). An honestly empty store (`?? []`) is the negative
+canary and must stay outside the rule, and
+`scripts/test_brightpath_semgrep_rules.py` mutation-proves the rule can fail.
 
 ### INV-TRUTH-006 — A completeness fix MUST NOT become an unbounded materialisation
 
@@ -1167,12 +1190,15 @@ currency.
 
 **Why:** KES 300,000 + USD 10,000 was shown as "KSh 310,000".
 
-**Enforced by:** `PARTIALLY ENFORCED` — INV-MONEY-001's gate catches the
-rendering half, while behavioral mixed-cohort rejection is covered by
+**Enforced by:** `backend/src/finance/finance-analytics.service.spec.ts`
+exercises a mixed KES/USD/unknown-unit cohort through the real collection-rate
+query and requires separately denominated totals as the tenant unit changes.
+Removing the currency predicate fails the check. INV-MONEY-001's gate catches
+the rendering half, while behavioral mixed-cohort rejection is covered by
 `apps/portal/src/tests/lib/api/financial-analytics-boundaries.test.ts`,
 `apps/portal/src/tests/components/owner/billing/RevenueForecastCard.test.tsx`,
-and `apps/portal/src/tests/components/parents/FeeStatus.test.tsx`. General
-cross-currency aggregation remains detection-only.
+and `apps/portal/src/tests/components/parents/FeeStatus.test.tsx`.
+These checks protect the named boundaries, not an exhaustive aggregation sweep.
 
 ### INV-MONEY-004 — Provider unit rules apply to the provider amount only
 
@@ -1225,7 +1251,12 @@ on a platform serving 54 countries. A default rate does not merely compute the
 wrong total; it stamps an invoice line asserting a tax the payer never
 configured and may not owe.
 
-**Enforced by:** `UNENFORCED` — detection only.
+**Enforced by:** `backend/src/common/invariants/money-statutory-rate-config.spec.ts`
+— an absent or unreadable configuration resolves to disabled/rate 0 and an
+unconfigured payer is invoiced the listed price with no tax line (behavioural,
+through `normalizeTaxConfig` and `buildPlanInvoiceData`), a stored rate is still
+applied, and a repository-wide scan refuses a positive statutory rate default in
+any `backend/src` module.
 
 ### INV-MONEY-006 — Currency identifiers MUST be canonical at ingress
 
@@ -1660,15 +1691,20 @@ device's zone.
 working day in Nairobi; attendance marks were rejected as "future" and dropped
 rather than queued; a travelling teacher would overwrite the adjacent day.
 
-**Enforced by:** `backend/src/students/child-consent-time.spec.ts` (minor age is
-the same in two zones, and the age uses UTC calendar days) and
+**Enforced by:** `backend/src/common/invariants/time-tenant-calendar-day.spec.ts`
+— a repository-wide scan of `backend/src`, `apps/portal/src`, `apps/flutter/lib`
+and `supabase/functions` refuses a calendar day derived from the CURRENT clock
+(ISO slice/split of `new Date()`, a device-zone `format(new Date(), 'yyyy-MM-dd')`,
+Dart `DateTime.now().toIso8601String().substring(0, 10)`); the one reviewed
+exemption is `downloadDayLabel()` (a download filename label, never compared,
+bucketed or sent), and a behavioural check proves the tenant-zone day differs
+from the UTC day at the R121 boundary. Also
+`backend/src/students/child-consent-time.spec.ts` (minor age is the same in two
+zones, and the age uses UTC calendar days),
 `backend/src/students/student-record-writes.spec.ts` (PATCH date_of_birth refuses
-a future day on the tenant calendar). The rest of the clause is `UNENFORCED` —
-detection only. The tenant-day helpers
-(`apps/portal/src/lib/date/tenant-day.ts`,
-`apps/flutter/lib/core/time/tenant_clock.dart`,
-`backend/src/common/tenant-timezone.util.ts`) exist to be used, but nothing
-forces their use across surfaces.
+a future day on the tenant calendar), and gate `[8]`
+`.claude/semgrep/brightpath-invariants.yml` (day-vs-instant comparison and
+device-clock weekday rules, zero-baseline ratchet).
 
 ### INV-TIME-002 — A date claim MUST be checked against the correct model
 
@@ -1711,8 +1747,14 @@ saves after midnight posts day D's unchanged roster under D+1, creating or
 overwriting tomorrow's attendance. Getting the timezone right (INV-TIME-001)
 does not make two separate reads agree.
 
-**Enforced by:** `UNENFORCED` —
-detection only.
+**Enforced by:** gate `[85]` — `scripts/check-attendance-day-resolution.mjs`
+reads the attendance editor library (`attendance_marking_body.dart` and every
+`part` of it) and fails unless the tenant day is resolved exactly ONCE, that one
+resolution sits in the file that captures the load result's day, the captured
+field is consumed by the write path, and no file in the library reads the device
+clock. Its `--selftest` proves the R120 shape (a saver that resolves the day a
+second time), an absent resolution, an uncarried capture, a device-clock read, a
+moved library (file floor) and an absent library are all rejected.
 
 ### INV-TIME-004 — A delayed fact MUST use authority from its captured day
 
@@ -2793,8 +2835,9 @@ MUST be read before policies.
 covered three tables and only for `anon`; the identical grant stayed open for
 `authenticated` across ~178 tables.
 
-**Enforced by:** `UNENFORCED` — detection
-only.
+**Enforced by:** `UNENFORCED` — a backend-only check cannot establish final
+PostgREST GRANT/RLS state; migration-boundary verification and repair require
+the separately authorized Supabase workstream.
 
 ### INV-AUTHZ-004 — Offline choices MUST preserve the replay authorization tuple
 
@@ -4053,7 +4096,11 @@ read from a response that no server code writes.
 a cursor envelope as an array and showed 0% for every class with NaN in the
 total; the parent grade page read a `grade` field that exists on no table.
 
-**Enforced by:** `PARTIALLY ENFORCED` — the server's documented paged finance
+**Enforced by:** `apps/portal/src/tests/lib/api/grade-scale-contract.test.ts`
+exercises both grade-scale readers with valid arrays, null descriptions, empty
+scales, malformed envelopes/rows, and rejected reads. The production decoder
+rejects malformed successes rather than fabricating an empty scale.
+The server's documented paged finance
 DTOs and exact-string money fields are proved by
 `backend/src/finance/finance-paged-response-contract.spec.ts`; concrete legacy
 finance statistics, student-statement, and payment-plan response metadata are
@@ -4070,8 +4117,8 @@ delivery channel semantics are covered across the parent communication and
 recipient rows by
 `backend/src/communication/communication-delivery-extended.service.spec.ts` and
 `apps/portal/src/tests/lib/api/communication.test.ts`. The
-portal typecheck ratchet at gate `[9]` narrows the remaining surface, but
-repository-wide runtime response decoding remains detection-only.
+portal typecheck ratchet at gate `[9]` narrows the remaining surface.
+The named suites are boundary checks, not an exhaustive runtime-decoder inventory.
 
 ### INV-CONTRACT-005 — The shared package MUST be the portal's API surface
 
@@ -4108,10 +4155,13 @@ carried a private 12-band ladder no school configured, contradicting the letter
 stored on the very marks they displayed; the Flutter app read the grading-scale
 _editor_ row while the server stamped letters from a different row.
 
-**Enforced by:** `PARTIALLY ENFORCED` — canonical finance-role alias parity
+**Enforced by:** `apps/portal/src/tests/lib/api/grade-scale-contract.test.ts`
+requires the effective server endpoint, shared parent/student letter helpers,
+and changed server thresholds to change local letters without a private ladder.
+Canonical finance-role alias parity
 between the Nest and Edge reminder paths is exercised by
-`supabase/functions/send-payment-reminder/role-gate_test.ts`; repository-wide
-single-source rule derivation remains detection-only. The standalone onboarding
+`supabase/functions/send-payment-reminder/role-gate_test.ts`. These are named
+single-source boundaries, not a repository-wide semantic sweep. The standalone onboarding
 surface consumes the backend country-preset catalog and canonical initialization
 mutation, including the catalog-owned currency and timezone, as proved by
 `apps/portal/src/tests/pages/onboarding/StandaloneSchool.test.tsx`. The group
@@ -5181,7 +5231,15 @@ branch on its result, and a write, with no DB-level arbiter between them.
 winners under concurrency, duplicating durable records or losing one user's
 decision even though every sequential unit test passed.
 
-**Enforced by:** `PARTIALLY ENFORCED` — database-arbitrated fee-catalog writes
+**Enforced by:** `backend/src/users/user-role-membership-transaction.helper.spec.ts`
+requires the database advisory lock to resolve before entering the membership
+decision, rejects a failed lock without entering it, pins Serializable isolation,
+and interleaves grant/deprovision through the same lock key.
+
+**Supporting regression evidence:** The following existing suites and helpers
+describe additional boundary coverage; they are not all recognized as wired
+checks by the traceability collector.
+Database-arbitrated fee-catalog writes
 and manual invoice-payment claims are covered by behavioral and mutation cases
 in `backend/src/financial/financial-fee-structure-ops.helper.spec.ts` and
 `backend/src/finance/manual-payment-idempotency.spec.ts`. The cross-writer
@@ -5205,7 +5263,7 @@ in `backend/src/finance/subscription-collection-reservation.helper.spec.ts`.
 Direct attendance-entry and bulk-entry writes check class assignment inside the
 Serializable unit that performs the write, with a revoke-before-commit proof in
 `backend/src/attendance/attendance-direct-entry-race.spec.ts`.
-Repository-wide check-then-act coverage remains detection-only.
+These are boundary-specific checks, not a repository-wide check-then-act sweep.
 Transport custody and authority-lock serialization (release versus report,
 boarding versus ending a seat, mixed captures, the FOR SHARE authority lock) is
 proven on real PostgreSQL by
@@ -5242,7 +5300,10 @@ the provider stopped retrying and the record was gone. R122 also found the
 portal's generic payment helper explicitly failing open on both halves of the
 contract.
 
-**Enforced by:** `PARTIALLY ENFORCED` — behavioral
+**Enforced by:** the pending/failed-reservation case in
+`backend/src/finance/subscription-stripe-payment.service.spec.ts` requires zero
+provider calls until durable reservation succeeds, including rejection without
+handoff. Moving provider contact before reservation fails the check. Behavioral
 reservation/finalization cases in
 `backend/src/finance/finance-idempotency.service.spec.ts`, generic durable
 reservation/completion/indeterminate cases in
@@ -5256,9 +5317,9 @@ compare-and-set handoff, callback-alias recovery, and rejection-only release are
 exercised by
 `backend/src/finance/subscription-collection-lifecycle.helper.spec.ts`,
 `backend/src/finance/subscription-stripe-payment.service.spec.ts`, and
-`backend/src/finance/subscription-mpesa-payment.service.spec.ts`. Cross-surface
-marker/effect ordering otherwise remains `UNENFORCED` and is swept by the audit
-loop. The onboarding invitation acceptance audit is written inside the grant
+`backend/src/finance/subscription-mpesa-payment.service.spec.ts`. These protect
+the named marker/effect boundaries; a cross-surface audit remains necessary.
+The onboarding invitation acceptance audit is written inside the grant
 transaction and its failure is refused, as exercised by
 `backend/src/onboarding/onboarding-invitation-acceptance-integrity.spec.ts`.
 
@@ -5317,8 +5378,11 @@ course deleted every `program_courses` link for it and recreated ONE, hardcoded
 to year_level 1 / semester 1, destroying authored curriculum placement across
 every programme that used the course.
 
-**Enforced by:** `UNENFORCED` — detection
-only.
+**Enforced by:** `backend/src/academic/course-program-link-preservation.spec.ts`
+exercises the production course-update helper against existing authored links
+and a newly addressed programme. It rejects deletion of unrelated links and
+resetting an existing link's year, semester or core status. Reintroducing the
+parent-only `deleteMany` makes both preservation cases fail.
 
 ### INV-CONC-005 — A client SDK resolved failure MUST be observed
 
@@ -6939,7 +7003,16 @@ client id over the caller's JWT.
 flag. Treating it as authority lets the client choose ownership, ordering, or
 entitlement facts that only the authenticated server boundary can establish.
 
-**Enforced by:** `UNENFORCED` — detection only.
+**Enforced by:** `backend/src/common/validation/dto-invariants.spec.ts` — a
+repository-wide AST scan refuses any DTO that accepts a caller-supplied
+authority field (`tenant_id`, `school_id`, `organization_id`, `role(s)`,
+`permissions`, `is_admin`, `created_by`, `effect_id`) without a reviewed
+declaration, with a shrink-only baseline;
+`backend/src/common/validation/authority-field-declaration-truth.spec.ts` — each
+declaration names the real code that binds the value to the principal;
+`backend/src/auth/roles.guard.spec.ts` — a supplied header/query/body tenant
+claim that differs from the JWT or the frozen snapshot is refused, so the
+effective tenant is never derived from a client value.
 
 ### INV-SEC-005 — Logs and responses MUST NOT carry secrets or PII
 
@@ -6956,9 +7029,13 @@ error text MUST NOT be echoed in a response body.
 systems, and long-lived retention. A secret or personal message disclosed there
 escapes the access controls and deletion lifecycle of its authoritative store.
 
-**Enforced by:** `UNENFORCED` — detection only for logs. The response-body half
-(the create-invitation response never carries the raw single-use acceptance
-token) is gated by `backend/src/onboarding/onboarding-create-invitation-token.spec.ts`.
+**Enforced by:** `backend/src/common/invariants/sec-log-response-redaction.spec.ts`
+— a repository-wide scan of `backend/src` and `supabase/functions`: no log call
+may receive a request/webhook body (`req.body`, `rawBody`) or carry a phone
+number, OTP or message-content value, and no HTTP response or exception may echo
+an error message that is not narrowed by `instanceof` or typed as a declared
+domain-error class. The create-invitation response token half is gated by
+`backend/src/onboarding/onboarding-create-invitation-token.spec.ts`.
 
 ### INV-SEC-006 — A staged credential MUST be rejected before commit
 
@@ -9043,8 +9120,23 @@ exercised.
 **Why:** seen 13+ times — including three checks that had never run
 at all.
 
-**Enforced by:** `UNENFORCED` — process obligation of the VERIFY step
-above.
+**Enforced by:** gate `[86]` — `scripts/check-gate-mutation-proofs.mjs` reads the
+gate battery and applies the clause's own falsifier ("a gate whose enforcement
+branch has never been exercised") to every checker that can prove itself with
+`--selftest`: the FIRST invocation of such a checker must be its mutation proof
+(a proof that runs after the plain run has already certified the tree proves the
+detector on a tree that passed), and no invocation may discard its exit status
+(`|| true`, `|| :`, `| tee`), because a masked failure still reaches
+"GATES: ALL PASS". It found six gates running mutation-provable checkers with no
+proof at all — `[16]`, `[30]`, `[35]`, `[36]`, `[37]`, `[65]` — including gate
+`[16]`, whose own comment already claimed the scanner "selftests itself before it
+certifies"; all six now run the proof first. The checker's `--selftest` proves
+each shape is rejected and that a downstream gate reusing an already-proven
+checker, a checker with no mutation suite, and a documentation line naming a
+checker are not findings; its floors (80 gate blocks, 80 invocations, 30 mutation
+proofs) make a reflowed gate script fail instead of scanning nothing. Inline shell
+gates with no self-testable checker, and the human break/restore step for them,
+remain the process obligation of the VERIFY step.
 
 ### INV-VERIFY-002 — A tree-walking check MUST assert it scanned something
 
@@ -9308,14 +9400,21 @@ test parsed `supabase/migrations`, absent from the backend-only Docker mount, so
 it saw 1 of 149 migrations and stayed green.
 
 **Enforced by:** gate `[31]`
-vendors the DDL and gates its freshness; the coverage sweep derives its checkout
-from its own location and binds planned source bytes in
-`scripts/masterpiece/coverage_contract.py`; backend spec assertions that read
+vendors the DDL and gates its freshness through `scripts/vendor-applied-ddl.mjs`;
+the coverage sweep derives its checkout from its own location and binds planned
+source bytes, proved by `scripts/masterpiece/test_coverage_contract.py` under its
+module floor; backend spec assertions that read
 repository files outside `backend/` run at repository level, with no existence
 fallback, as `scripts/cross-repo-contracts/*.test.mjs` under exact floors in gate
-`[83]`, or as `backend/src/**/*.repo-contract.test.ts` run by
-`backend/jest.repo-contract.config.js` on the host under an exact floor in gate
-`[84]`; the general rule is `UNENFORCED`.
+`[83]`, or as `backend/src/**/*.repo-contract.test.ts` run on the host by the
+repo-contract Jest configuration executed at gate
+`[84]`; gate `[85]` runs `scripts/scan-mount-fallback-evidence.mjs`, which fails
+any directory-walking check that answers an absent evidence root with a silent
+empty return instead of a hard failure (an `existsSync()` fallback must not turn
+missing evidence into a pass) and, in this change, made the four live instances
+fatal — the cross-repo payroll contract test's `files()`, the operation
+catalogue's edge-function scan, the session-custody store scan's `walk()` and
+the custody-claim registry's `acceptedIds()`.
 
 ### INV-VERIFY-011 — A parser MUST NOT assume house style
 
@@ -9645,7 +9744,14 @@ Round 117 found the same shape in an RBAC suite.
 
 **Enforced by:** `UNENFORCED` —
 gate `[33]` catches the narrow case where the subject's own module is mocked,
-but not a re-implementation inside a transport double.
+but not a re-implementation inside a transport double. A mechanical rule would
+have to separate a DOUBLE that reproduces the subject's branch from a transport
+fake that legitimately branches on the query shape it is answering; the
+repository's Prisma/raw-SQL and `supabase.functions.invoke` doubles do the
+latter by the thousand, and a name-plus-branching prototype over the portal and
+backend specimens mostly surfaced UI stubs and gated spies that CALL the real
+export. That distinction is a review judgement about which branches the subject
+owns, so it stays a review obligation until a decidable contract exists.
 
 ### INV-VERIFY-024 — A source-text assertion is not a behavioural proof
 

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { downloadDayLabel } from "@/lib/utils/download";
 import { useAuth } from "@/contexts/AuthContext";
 import {
   fetchStudentsForStatements,
@@ -70,7 +71,7 @@ export function useStatementGeneration() {
       const link = document.createElement("a");
       link.href = url;
       link.download = `statement_${student.admission_number || student.id}_${
-        new Date().toISOString().split("T")[0]
+        downloadDayLabel()
       }.html`;
       document.body.appendChild(link);
       link.click();

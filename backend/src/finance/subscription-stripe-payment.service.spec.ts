@@ -115,6 +115,32 @@ describe('SubscriptionStripePaymentService', () => {
     );
   });
 
+  it('INV-CONC-002 never contacts the provider while the durable reservation is pending or failed', async () => {
+    let rejectReservation!: (error: Error) => void;
+    settlement.reserveSubscription.mockReturnValue(
+      new Promise((_resolve, reject) => {
+        rejectReservation = reject;
+      }),
+    );
+    const create = jest
+      .spyOn(provider, 'createStripeSubscriptionIntent')
+      .mockResolvedValue({
+        id: 'pi_must_not_be_created',
+        status: 'requires_payment_method',
+        clientSecret: 'pi_must_not_be_created_secret',
+      });
+    const result = service.initiate(TENANT, INVOICE);
+    await Promise.resolve();
+    expect(settlement.reserveSubscription).toHaveBeenCalledTimes(1);
+    expect(create).not.toHaveBeenCalled();
+    const failure = new Error('reservation durability failed');
+    const rejected = expect(result).rejects.toBe(failure);
+    rejectReservation(failure);
+    await rejected;
+    expect(create).not.toHaveBeenCalled();
+    expect(updateMany).not.toHaveBeenCalled();
+  });
+
   it('turns a cross-tenant invoice miss into 404 without provider contact', async () => {
     settlement.reserveSubscription.mockResolvedValue({ outcome: 'not_found' });
     const create = jest.spyOn(provider, 'createStripeSubscriptionIntent');

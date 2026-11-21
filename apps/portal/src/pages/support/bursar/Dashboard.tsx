@@ -1,5 +1,6 @@
 ﻿import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { downloadDayLabel } from "@/lib/utils/download";
 import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
 import CallMadeIcon from "@mui/icons-material/CallMade";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
@@ -83,7 +84,7 @@ export default function BursarDashboard() {
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
-      link.download = `bursar-payments-${format(new Date(), "yyyy-MM-dd")}.csv`;
+      link.download = `bursar-payments-${downloadDayLabel()}.csv`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);

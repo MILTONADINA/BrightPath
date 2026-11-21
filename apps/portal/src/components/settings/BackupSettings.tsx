@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { downloadDayLabel } from "@/lib/utils/download";
 import { formatDistanceToNow } from "date-fns";
 import Box from "@mui/material/Box";
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
@@ -59,7 +60,7 @@ export function BackupSettings() {
       const url = URL.createObjectURL(dataBlob);
       const link = document.createElement("a");
       link.href = url;
-      link.download = `school_backup_${new Date().toISOString().split("T")[0]}.json`;
+      link.download = `school_backup_${downloadDayLabel()}.json`;
       link.click();
       URL.revokeObjectURL(url);
       toast.success("Data exported successfully");

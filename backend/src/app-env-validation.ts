@@ -8,6 +8,7 @@ import {
 } from './auth/web-ceremonies/ceremony-config.helper';
 import { jwksValidationEnvConfig } from './auth/jwks-validation-flag.helper';
 import { captureValidatedSecrets } from './config/validated-secrets';
+import { assertPreGateCoversLoginAddressBudget } from './common/guards/login-address-ceiling.helper';
 
 const schema = Joi.object<Record<string, unknown>>({
   DATABASE_URL: Joi.string().required(),
@@ -52,6 +53,11 @@ export function validateAppEnv(
   loadBffConfig(env as Record<string, string | undefined>);
   // Feature 42: a malformed BFF_CEREMONIES_ENABLED refuses boot.
   ceremoniesFlag(env as Record<string, string | undefined>);
+  // INV-SEC-080: a release pre-gate per-address budget tighter than the
+  // configured login address budget refuses boot (fail closed, names only).
+  assertPreGateCoversLoginAddressBudget(
+    env as Record<string, string | undefined>,
+  );
   // FR-020: helpers read secrets only through this validated capture.
   captureValidatedSecrets(value);
   return value;

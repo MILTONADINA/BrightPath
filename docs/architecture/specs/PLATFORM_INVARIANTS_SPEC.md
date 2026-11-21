@@ -5239,6 +5239,17 @@ a unique index, a compare-and-set `UPDATE`, or a serializable transaction. An
 application-level check-then-act MUST NOT be relied on, and adding a second
 application-level check does not fix the first.
 
+For feature-02 defined assessment grade drafts (BP-ASSESSMENT-DEFINE-001 /
+BP-GRADE-DRAFT-001), the append transaction MUST lock the same school row as
+definition supersede before re-reading the current definition version. A version
+different from the loaded target MUST refuse with `GRADE.SCALE.CHANGED`, even
+when the maximum is unchanged. The mark MUST be validated against the maximum
+read under that lock, which is held through commit. Bulk draft confirmation
+MUST use the same serialization boundary before computing its changes.
+These locked grade writes MUST use READ COMMITTED so the re-read after waiting
+for supersede observes its committed version rather than a pre-wait snapshot;
+the existing unique grade version key continues to arbitrate competing appends.
+
 **Falsified by:** a read, a
 branch on its result, and a write, with no DB-level arbiter between them.
 

@@ -25,14 +25,16 @@ import {
 import { requireActorId } from '../common/require-actor-id';
 import { requireTenantId } from '../common/require-tenant-id';
 import { RolesGuard } from '../auth/roles.guard';
-import { Roles } from '../auth/roles.decorator';
+import { SkipRoles } from '../auth/skip-roles.decorator';
+import {
+  SchoolCapability,
+  SchoolCapabilityGuard,
+} from '../auth/role-grants/school-capability.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { AcademicCatalogueOperation } from './academic-catalogue-operation.decorator';
 import { AcademicCatalogueOperationGuard } from './academic-catalogue-operation.guard';
 import { AssessmentDefinitionBindingService } from './assessment-definition-binding.service';
 import {
-  ACADEMIC_DEFINE_ROLES,
-  ACADEMIC_POLICY_ROLES,
   type AcademicRequest,
   requireAcademicIdempotencyKey,
 } from './academic-structure.helper';
@@ -57,7 +59,8 @@ import {
 })
 @Controller('academic')
 @ApiServiceUnavailableResponse({
-  description: 'RELEASE_AUTHORITY_UNAVAILABLE: not admitted by the release profile',
+  description:
+    'RELEASE_AUTHORITY_UNAVAILABLE: not admitted by the release profile',
 })
 @UseGuards(AcademicCatalogueOperationGuard, SupabaseGuard, RolesGuard)
 export class AcademicStructureController {
@@ -67,7 +70,10 @@ export class AcademicStructureController {
 
   @Post('assessments')
   @AcademicCatalogueOperation('academic.assessment_definition.define')
-  @Roles(...ACADEMIC_DEFINE_ROLES)
+  // Admission is the catalogue grant (OWNER-GRANT-001), never a role label (CLAUDE.md rule 10).
+  @SkipRoles()
+  @UseGuards(SchoolCapabilityGuard)
+  @SchoolCapability('BP-ASSESSMENT-DEFINE-001')
   @ApiHeader({ name: 'Idempotency-Key', required: true })
   @ApiOperation({
     summary:
@@ -95,7 +101,10 @@ export class AcademicStructureController {
   @Put('assessments/:id')
   @AcademicCatalogueOperation('academic.assessment_definition.change')
   @HttpCode(201)
-  @Roles(...ACADEMIC_DEFINE_ROLES)
+  // Admission is the catalogue grant (OWNER-GRANT-001), never a role label (CLAUDE.md rule 10).
+  @SkipRoles()
+  @UseGuards(SchoolCapabilityGuard)
+  @SchoolCapability('BP-ASSESSMENT-DEFINE-001')
   @ApiHeader({ name: 'Idempotency-Key', required: true })
   @ApiOperation({
     summary: 'Change a definition: writes version N+1 and keeps version N',

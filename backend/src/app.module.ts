@@ -185,6 +185,7 @@ import { AcademicPublicationModule } from './academic-publication/academic-publi
 import { DomainPersistenceModule } from './domain-persistence/domain-persistence.module';
 import { ReleaseActivationModule } from './release-activation/release-activation.module';
 import { ReleaseAuthorityModule } from './release-authority/release-authority.module';
+import { ReleaseAdmissionSetModule } from './release-authority/release-admission-set.provider';
 import { AnnouncementVersionsModule } from './communication/announcement-versions/announcement-versions.module';
 import { IdentityModule } from './identity/identity.module';
 import { LearnerMembershipModule } from './learner-membership/learner-membership.module';
@@ -403,6 +404,9 @@ import { PrivacyRightsModule } from './privacy-rights/privacy-rights.module';
     ReleaseActivationModule,
     AnnouncementVersionsModule,
     IdentityModule,
+    // INV-AUTHZ-045 / E9: one startup resolution of the staging admission set,
+    // global so the identity gates and the feature-19 finance guards share it.
+    ReleaseAdmissionSetModule,
     ReleaseControlModule,
     // Feature 39 FR-007/008/012: typed catalogue, startup totality, request gate.
     ReleaseCatalogueModule,

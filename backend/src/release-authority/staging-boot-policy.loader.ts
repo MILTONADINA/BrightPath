@@ -10,14 +10,22 @@ import {
   type CellOverrides,
   type IdentityRequirementId,
 } from '../identity/identity-requirement-gate';
+import {
+  EMPTY_FINANCE_RELEASE_ADMISSION,
+  buildFinanceReleaseAdmission,
+  type FinanceCollectionReleaseAdmission,
+} from '../finance-collection/applicability/finance-collection-release-admission.helper';
 
 export interface ReleaseAdmissionSet {
   admitted: ReadonlySet<IdentityRequirementId>;
   cellOverrides: CellOverrides;
+  /** E9: feature-19 list-A rows signed by this staging manifest only. */
+  finance: FinanceCollectionReleaseAdmission;
 }
 export const EMPTY_RELEASE_ADMISSION: ReleaseAdmissionSet = Object.freeze({
   admitted: SIGNED_PROFILE_ADMITTED_REQUIREMENTS,
   cellOverrides: Object.freeze({}),
+  finance: EMPTY_FINANCE_RELEASE_ADMISSION,
 });
 
 /** Sorted object keys, preserved array order, no insignificant whitespace. */
@@ -148,20 +156,18 @@ export function resolveStagingReleaseAdmission(
     )
       throw new Error();
     text(payload.profile_id);
+    const requested = payload.admitted_requirements;
     if (
-      !Array.isArray(payload.admitted_requirements) ||
-      !payload.admitted_requirements.every((id) => typeof id === 'string')
+      !Array.isArray(requested) ||
+      !requested.every((id) => typeof id === 'string')
     )
       throw new Error();
     const admitted = immutableSet(
-      IDENTITY_REQUIREMENT_IDS.filter(
-        (id) =>
-          payload.admitted_requirements instanceof Array &&
-          payload.admitted_requirements.includes(id),
-      ),
+      IDENTITY_REQUIREMENT_IDS.filter((id) => requested.includes(id)),
     );
+    const cells = record(payload.cells);
     const overrides: CellOverrides = {};
-    for (const [id, raw] of Object.entries(record(payload.cells))) {
+    for (const [id, raw] of Object.entries(cells)) {
       const row = record(raw);
       for (const [criterion, value] of Object.entries(row)) {
         if (
@@ -173,7 +179,15 @@ export function resolveStagingReleaseAdmission(
       if (admitted.has(id as IdentityRequirementId))
         overrides[id as IdentityRequirementId] = Object.freeze(row);
     }
-    return Object.freeze({ admitted, cellOverrides: Object.freeze(overrides) });
+    // E9: a signed staging manifest may also admit feature-19 rows, but only
+    // those in the derived FIRST_SCHOOL_PORTAL_V1 list-A allow-list; every
+    // other id and cell row it names is dropped there.
+    const finance = buildFinanceReleaseAdmission(requested, cells);
+    return Object.freeze({
+      admitted,
+      cellOverrides: Object.freeze(overrides),
+      finance,
+    });
   } catch {
     throw new Error('Invalid staging release authority configuration');
   }

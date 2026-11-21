@@ -1,8 +1,7 @@
-import {
-  ForbiddenException,
-  ServiceUnavailableException,
-} from '@nestjs/common';
+import { ForbiddenException } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
 import { FINANCE_COLLECTION_CAPABILITIES } from '../common/capabilities/finance-collection.capabilities';
 import {
   FINANCE_COLLECTION_CAPABILITY_KEY,
@@ -126,11 +125,11 @@ describe('BP-RELEASE-AC-001 FR-005 a row not named by an approved profile has no
         new FinanceCollectionApplicabilityGuard(reflector).canActivate(
           ctx as never,
         ),
-      ).toThrow(ServiceUnavailableException);
+      ).toThrow(DomainException);
     }
   });
 
-  it('BP-RELEASE-AC-001 FR-005 an undeclared or unknown requirement row is refused with the same generic 503 and never a 200', () => {
+  it('BP-RELEASE-AC-001 FR-005 / O-53-4 an undeclared or unknown requirement row is refused with 404 RELEASE.OPERATION.DISABLED and never a 200', () => {
     const reflector = new Reflector();
     const guard = new FinanceCollectionApplicabilityGuard(reflector);
     class Undeclared {
@@ -155,11 +154,10 @@ describe('BP-RELEASE-AC-001 FR-005 a row not named by an approved profile has no
       } catch (e) {
         thrown = e;
       }
-      expect(thrown).toBeInstanceOf(ServiceUnavailableException);
-      expect(
-        (thrown as ServiceUnavailableException).getResponse(),
-      ).toMatchObject({
-        code: 'RELEASE_AUTHORITY_UNAVAILABLE',
+      expect(thrown).toBeInstanceOf(DomainException);
+      expect((thrown as DomainException).getStatus()).toBe(404);
+      expect((thrown as DomainException).getResponse()).toMatchObject({
+        code: ErrorCode.RELEASE_OPERATION_DISABLED,
       });
     }
   });

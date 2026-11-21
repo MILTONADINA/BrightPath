@@ -6,15 +6,22 @@ import {
 import { Reflector } from '@nestjs/core';
 import type { Request } from 'express';
 import { IS_PUBLIC_KEY } from './public.decorator';
-import { nativeDenied } from './native-session.service';
+import {
+  nativeDenied,
+  nativeRevocationRefused,
+} from './native-session.service';
 
 export function assertNativeChannel(
   headers: Record<string, string | string[] | undefined>,
   capabilityOnly: boolean,
 ): string | null {
-  if (headers.cookie !== undefined) throw nativeDenied();
+  // A @Public capability route has no authentication scheme to challenge: an
+  // ambiguous channel or a refused capability is a typed 400, so the published
+  // contract never has to document a 401 the operation cannot own.
+  const refuse = capabilityOnly ? nativeRevocationRefused : nativeDenied;
+  if (headers.cookie !== undefined) throw refuse();
   if (capabilityOnly) {
-    if (headers.authorization !== undefined) throw nativeDenied();
+    if (headers.authorization !== undefined) throw nativeRevocationRefused();
     return null;
   }
   const token =

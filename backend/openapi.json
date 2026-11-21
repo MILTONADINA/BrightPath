@@ -16892,7 +16892,7 @@
             "description": "Invalid native session DTO."
           },
           "401": {
-            "description": "Wrong credential channel or native session/capability denied."
+            "description": "Wrong credential channel or native session denied."
           },
           "403": {
             "description": "Forbidden"
@@ -16963,7 +16963,7 @@
             "description": "Invalid native session DTO."
           },
           "401": {
-            "description": "Wrong credential channel or native session/capability denied."
+            "description": "Wrong credential channel or native session denied."
           },
           "403": {
             "description": "Forbidden"
@@ -17032,10 +17032,7 @@
             }
           },
           "400": {
-            "description": "Invalid native session DTO."
-          },
-          "401": {
-            "description": "Wrong credential channel or native session/capability denied."
+            "description": "Invalid DTO or refused capability/channel."
           },
           "429": {
             "description": "Revocation request rate exceeded."

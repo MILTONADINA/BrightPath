@@ -49,9 +49,6 @@ import {
 @SkipIdempotency() // Capability CAS is its own durable replay contract; no credential-bearing response cache.
 @UseGuards(NativeSessionChannelGuard, SupabaseGuard)
 @ApiBadRequestResponse({ description: 'Invalid native session DTO.' })
-@ApiUnauthorizedResponse({
-  description: 'Wrong credential channel or native session/capability denied.',
-})
 export class NativeSessionController {
   constructor(private readonly sessions: NativeSessionService) {}
 
@@ -67,6 +64,9 @@ export class NativeSessionController {
   @Post('bind')
   @HttpCode(200)
   @ApiBearerAuth('supabase-jwt')
+  @ApiUnauthorizedResponse({
+    description: 'Wrong credential channel or native session denied.',
+  })
   @ApiOperation({
     summary:
       'Bind this native provider session and issue a revoke-only capability',
@@ -87,6 +87,9 @@ export class NativeSessionController {
   @Post('logout')
   @HttpCode(200)
   @ApiBearerAuth('supabase-jwt')
+  @ApiUnauthorizedResponse({
+    description: 'Wrong credential channel or native session denied.',
+  })
   @ApiOperation({
     summary:
       'Cut off this native session and revoke using this request access token',
@@ -116,6 +119,11 @@ export class NativeSessionController {
       'A valid terminal replay only acknowledges the same cutoff. Provider revocation is pending with the disabled deferred adapter.',
   })
   @ProjectedResponse(NativeRevocationResponseDto)
+  // No security scheme: the body capability is the credential, so a refused
+  // capability or Cookie/Bearer channel is a typed 400, not a 401/403 challenge.
+  @ApiBadRequestResponse({
+    description: 'Invalid DTO or refused capability/channel.',
+  })
   @ApiTooManyRequestsResponse({
     description: 'Revocation request rate exceeded.',
   })

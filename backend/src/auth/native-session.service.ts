@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { issueNativeCapability } from './native-capability-helper';
-import { UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, UnauthorizedException } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import type { PrismaService } from '../prisma/prisma.service';
 import {
@@ -23,6 +23,16 @@ const digest = (capability: string) =>
   createHash('sha256').update(capability).digest('hex');
 export const nativeDenied = () =>
   new UnauthorizedException('Native session denied');
+/**
+ * The capability route is @Public (the credential is the body capability, not
+ * an authentication scheme), so a refused capability or credential channel is
+ * a typed 400 and never an auth challenge the published contract must hide.
+ */
+export const nativeRevocationRefused = () =>
+  new BadRequestException({
+    code: 'NATIVE_REVOCATION_REFUSED',
+    message: 'Native revocation refused',
+  });
 const ack = (pending: boolean) => ({
   status: 'REVOKED' as const,
   providerRevocation: pending ? ('PENDING' as const) : ('REVOKED' as const),
@@ -90,23 +100,34 @@ export class NativeSessionService {
     return ack(false);
   }
 
+  /**
+   * Public capability consumption: the capability is the credential, so every
+   * refusal (unknown, forged, rotated-out, or a vanished session) is the route's
+   * typed 400 instead of an auth challenge it does not own.
+   */
   async revoke(scope: Scope, sessionId: string, capability: string) {
-    return this.db.$transaction(async (tx) => {
-      await this.lock(tx, scope);
-      const rows = await tx.$queryRaw<Row[]>`
+    try {
+      return await this.db.$transaction(async (tx) => {
+        await this.lock(tx, scope);
+        const rows = await tx.$queryRaw<Row[]>`
         SELECT session_id, consumed_at, provider_pending FROM public.native_session_revocations
         WHERE session_id = ${sessionId}::uuid AND user_id = ${scope.userId}::uuid
           AND tenant_id IS NOT DISTINCT FROM ${scope.tenantId}::uuid
           AND provider_session_id = ${scope.providerSessionId}
           AND capability_hash = ${digest(capability)} FOR UPDATE`;
-      const row = rows[0];
-      if (!row) throw nativeDenied();
-      // Terminal acknowledgement only: replay never writes or calls the provider.
-      if (row.consumed_at) return ack(row.provider_pending);
-      await this.cutoff(tx, scope, sessionId);
-      await this.deferred.revoke({ ...scope, sessionId });
-      return ack(true);
-    });
+        const row = rows[0];
+        if (!row) throw nativeDenied();
+        // Terminal acknowledgement only: replay never writes or calls the provider.
+        if (row.consumed_at) return ack(row.provider_pending);
+        await this.cutoff(tx, scope, sessionId);
+        await this.deferred.revoke({ ...scope, sessionId });
+        return ack(true);
+      });
+    } catch (error) {
+      if (error instanceof UnauthorizedException)
+        throw nativeRevocationRefused();
+      throw error;
+    }
   }
 
   private lock(tx: Prisma.TransactionClient, scope: Scope) {

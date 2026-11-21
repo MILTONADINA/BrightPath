@@ -194,3 +194,68 @@ test('a rebuilt-side table with no model fails unless listed in --reverse-allow 
   assert.equal(stale.status, 1, stale.stdout);
   assert.match(stale.stdout, /STALE-REVERSE extra_table public\.orphans/);
 });
+
+// ---- real drift stays reported after the default-native-type / @updatedAt folding
+test('a real type change (Int vs String) and a missing column are still reported', () => {
+  assert.ok(kinds(BASE, mutate('name      String   @db.VarChar(50)', 'name      Int')).includes('column_mismatch public.kids.name'));
+  assert.ok(kinds(BASE, mutate('  name      String   @db.VarChar(50)\n', '')).includes('missing_column public.kids.name'));
+  assert.ok(kinds(BASE, mutate('note      String?', 'note      Int?')).includes('column_mismatch public.kids.note'));
+});
+
+// ---- field-level @map: the database column name is the fact, not the Prisma field name
+test('a @map-renamed field keys its column and its index by the database column', () => {
+  const declared = BASE.replace('  name      String   @db.VarChar(50)\n', '  label     String   @db.VarChar(50) @map("name")\n').replace(
+    '  @@index([tenant_id], map: "idx_kids_tenant")\n',
+    '  @@index([tenant_id], map: "idx_kids_tenant")\n  @@index([label], map: "idx_kids_label")\n',
+  );
+  const rebuilt = BASE.replace(
+    '  @@index([tenant_id], map: "idx_kids_tenant")\n',
+    '  @@index([tenant_id], map: "idx_kids_tenant")\n  @@index([name], map: "idx_kids_label")\n',
+  );
+  assert.deepEqual(kinds(declared, rebuilt), [], 'an unmapped rename is not drift');
+  const movedIndex = rebuilt.replace('@@index([name], map: "idx_kids_label")', '@@index([status], map: "idx_kids_label")');
+  assert.ok(kinds(declared, movedIndex).some((k) => k.startsWith('missing_index')), 'an index on another column still drifts');
+  // the same @map pointing at a column the rebuilt side does not have is still drift
+  const otherDbColumn = BASE.replace('  name      String   @db.VarChar(50)\n', '  surname   String   @db.VarChar(50)\n');
+  assert.ok(kinds(declared, otherDbColumn).some((k) => k.startsWith('missing_column')), 'a different mapped column still drifts');
+});
+
+// ---- FK scoped form: the rebuilt constraint states the declared column pair(s) plus scope columns
+const SCOPED = (rel) => `
+model tenants {
+  id   String @id @db.Uuid
+  kids kids[]
+}
+
+model kids {
+  id        String  @id @db.Uuid
+  tenant_id String  @db.Uuid
+  ref       String  @db.Uuid
+  score     Int
+
+  tenants tenants @relation(${rel})
+}
+`;
+const scopedKinds = (declaredRel, rebuiltRel) => diff(SCOPED(declaredRel), SCOPED(rebuiltRel)).forward.map((d) => `${d.kind} ${d.object}`);
+
+test('a rebuilt FK that adds scope columns to the declared pairs is the same relation', () => {
+  const declared = 'fields: [ref], references: [id], onDelete: Cascade';
+  const rebuilt = 'fields: [ref, tenant_id], references: [id, tenant_id], onDelete: Cascade';
+  assert.deepEqual(scopedKinds(declared, rebuilt), []);
+  assert.deepEqual(diff(SCOPED(declared), SCOPED(rebuilt)).reverse, [], 'the wider rebuilt FK is not an extra FK');
+});
+
+test('a scoped FK still drifts on a different target, a narrower rebuilt side or another action', () => {
+  const declared = 'fields: [ref], references: [id], onDelete: Cascade';
+  const otherTarget = 'fields: [ref, tenant_id], references: [id, tenant_id], onDelete: Cascade';
+  // declared points elsewhere: no pair matches, so the FK is missing
+  assert.ok(scopedKinds('fields: [ref], references: [tenant_id], onDelete: Cascade', otherTarget).some((k) => k.startsWith('missing_fk')));
+  // the declared side names MORE columns than the rebuilt side: drift
+  assert.ok(
+    scopedKinds('fields: [ref, tenant_id], references: [id, tenant_id], onDelete: Cascade', declared).some((k) => k.startsWith('missing_fk')),
+  );
+  // same pairs, different action: drift
+  assert.ok(scopedKinds(declared, 'fields: [ref, tenant_id], references: [id, tenant_id], onDelete: SetNull').some((k) => k.startsWith('fk_mismatch')));
+  // same cardinality and pairs: never folded away
+  assert.deepEqual(scopedKinds(declared, declared), []);
+});

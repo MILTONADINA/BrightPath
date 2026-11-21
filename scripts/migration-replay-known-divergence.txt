@@ -19,11 +19,6 @@
 #     not editable by the replay work), or
 #   - confirm the migration was applied on hosted.
 # Delete a line here as soon as schema.prisma agrees with its migration.
-column_mismatch public.audit_logs.tenant_id expected=[String? @db.Uuid] actual=[String @db.Uuid]  # 20260324000001_fix_nullable_tenant_ids.sql:21 SET NOT NULL; schema.prisma has String?
-column_mismatch public.dormitory_rooms.tenant_id expected=[String? @db.Uuid] actual=[String @db.Uuid]  # 20260324000001_fix_nullable_tenant_ids.sql:24 SET NOT NULL; schema.prisma has String?
-column_mismatch public.hostel_rooms.tenant_id expected=[String? @db.Uuid] actual=[String @db.Uuid]  # 20260324000001_fix_nullable_tenant_ids.sql:25 SET NOT NULL; schema.prisma has String?
-column_mismatch public.invoices.balance expected=[Decimal? @default(dbgenerated("(total_amount - amount_paid)")) @db.Decimal(15, 2)] actual=[Decimal? @db.Decimal(15, 2)]  # 20260726170000_invoices_balance_default_and_backfill.sql header: schema.prisma @default(dbgenerated) cannot be a plain column DEFAULT
-column_mismatch public.conversation_messages.client_message_id expected=[String? @db.VarChar(64)] actual=[String? @db.VarChar(255)]  # 20260731202700_widen_client_message_id_to_api_contract.sql:9 ALTER COLUMN TYPE varchar(255); schema.prisma:1367 still has VarChar(64)
 fk_mismatch public.assets(asset_category_id)->public.asset_categories(id) expected=[del=Cascade upd=NoAction] actual=[del=Restrict upd=NoAction]  # 20260117000000_baseline.sql:10911 states ON DELETE Restrict; schema.prisma disagrees
 fk_mismatch public.audit_logs(user_id)->public.users(id) expected=[del=Restrict upd=NoAction] actual=[del=SetNull upd=NoAction]  # 20260117000000_baseline.sql:11025 states ON DELETE SetNull; schema.prisma disagrees
 fk_mismatch public.class_subjects(teacher_id)->public.users(id) expected=[del=Restrict upd=NoAction] actual=[del=SetNull upd=NoAction]  # 20260117000000_baseline.sql:11232 states ON DELETE SetNull; schema.prisma disagrees
@@ -40,10 +35,6 @@ fk_mismatch public.security_audit_events(user_id)->auth.users(id) expected=[del=
 missing_index public.behavior_incidents @@index([deleted_at])  # 20260612120000_behavior_incidents_soft_delete.sql:13 states idx_behavior_incidents_deleted_at as a partial index (deleted_at) WHERE deleted_at IS NOT NULL; schema.prisma:960 has a plain @@index([deleted_at])
 missing_index public.transport_trips @@index([tenant_id,trip_date])  # 20260714091000_create_transport_trips_fuel_logs.sql:32 drops and recreates the table, :63 states idx_transport_trips_date ON (tenant_id, trip_date DESC); schema.prisma:5396 has ascending @@index([tenant_id, trip_date])
 missing_index public.academic_programs @@index([department_id]) (copy 2)  # 20260117000005_lint_fixes.sql:14 DROPs idx_academic_programs_dept; schema.prisma:230 (hosted-introspected 2026-07-14) still declares it. Owner decision: refresh schema.prisma or confirm hosted state
-column_mismatch public.alumni_event_registrations.updated_at expected=[DateTime? @default(now()) @db.Timestamptz(6)] actual=[DateTime @default(now()) @db.Timestamptz(6)]  # 20260403000001_add_missing_updated_at.sql:26 ADD COLUMN updated_at TIMESTAMPTZ(6) NOT NULL DEFAULT CURRENT_TIMESTAMP; schema.prisma has DateTime?
-column_mismatch public.jss_practical_scores.updated_at expected=[DateTime? @default(now()) @db.Timestamptz(6)] actual=[DateTime @default(now()) @db.Timestamptz(6)]  # 20260403000001_add_missing_updated_at.sql:48 ADD COLUMN updated_at TIMESTAMPTZ(6) NOT NULL DEFAULT CURRENT_TIMESTAMP; schema.prisma has DateTime?
-column_mismatch public.user_sessions.updated_at expected=[DateTime? @default(now()) @db.Timestamptz(6)] actual=[DateTime @default(now()) @db.Timestamptz(6)]  # 20260403000001_add_missing_updated_at.sql:91 ADD COLUMN updated_at TIMESTAMPTZ(6) NOT NULL DEFAULT CURRENT_TIMESTAMP; schema.prisma has DateTime?
-column_mismatch public.credit_note_applications.updated_at expected=[DateTime? @default(now()) @db.Timestamptz(6)] actual=[DateTime @default(now()) @db.Timestamptz(6)]  # 20260403000001_add_missing_updated_at.sql:40 ADD COLUMN updated_at TIMESTAMPTZ(6) NOT NULL DEFAULT CURRENT_TIMESTAMP; schema.prisma has DateTime?
 column_mismatch public.student_pathway_selections.selection_date expected=[DateTime @default(now()) @db.Date] actual=[DateTime @default(dbgenerated("CURRENT_DATE")) @db.Date]  # 20260714100000_create_curriculum_tables.sql:53 DROP TABLE IF EXISTS then CREATE TABLE states selection_date date NOT NULL DEFAULT CURRENT_DATE (:61); schema.prisma disagrees
 column_mismatch public.visitor_logs.check_in_time expected=[DateTime @db.Timestamptz(6)] actual=[DateTime @default(now()) @db.Timestamptz(6)]  # 20260117000000_baseline.sql:7108 plain CREATE TABLE states this column; schema.prisma disagrees
 column_mismatch public.visitor_logs.status expected=[String] actual=[String @default("checked_in")]  # 20260117000000_baseline.sql:7110 plain CREATE TABLE states this column; schema.prisma disagrees
@@ -63,34 +54,6 @@ column_mismatch public.tenant_security_settings.session_timeout_minutes expected
 column_mismatch public.tenant_security_settings.lockout_duration_minutes expected=[Int? @default(15)] actual=[Int? @default(30)]  # 20260117000000_baseline.sql:6347 plain CREATE TABLE states this column; schema.prisma disagrees
 column_mismatch public.communications.priority expected=[String?] actual=[String? @default("normal")]  # 20260117000000_baseline.sql:1316 plain CREATE TABLE states this column; schema.prisma disagrees
 column_mismatch public.communications.status expected=[String?] actual=[String? @default("draft")]  # 20260117000000_baseline.sql:1317 plain CREATE TABLE states this column; schema.prisma disagrees
-column_mismatch public.subscription_invoices.amount expected=[Decimal @db.Decimal(15, 2)] actual=[Decimal @db.Decimal(10, 2)]  # 20260117000000_baseline.sql:6100 plain CREATE TABLE states this column; schema.prisma disagrees
-column_mismatch public.subscription_invoices.tax_amount expected=[Decimal? @default(0) @db.Decimal(15, 2)] actual=[Decimal? @default(0) @db.Decimal(10, 2)]  # 20260117000000_baseline.sql:6101 plain CREATE TABLE states this column; schema.prisma disagrees
-column_mismatch public.subscription_invoices.total_amount expected=[Decimal @db.Decimal(15, 2)] actual=[Decimal @db.Decimal(10, 2)]  # 20260117000000_baseline.sql:6102 plain CREATE TABLE states this column; schema.prisma disagrees
-column_mismatch public.subscription_payments.amount expected=[Decimal @db.Decimal(15, 2)] actual=[Decimal @db.Decimal(10, 2)]  # 20260117000000_baseline.sql:6121 plain CREATE TABLE states this column; schema.prisma disagrees
-column_mismatch public.subscription_addons.price_monthly expected=[Decimal @db.Decimal(15, 2)] actual=[Decimal @db.Decimal(10, 2)]  # 20260117000000_baseline.sql:6085 plain CREATE TABLE states this column; schema.prisma disagrees
-column_mismatch public.purchase_requisitions.title expected=[String] actual=[String @db.VarChar(255)]  # 20260117000000_baseline.sql:4673 plain CREATE TABLE states this column; schema.prisma disagrees
-column_mismatch public.purchase_requisitions.category expected=[String] actual=[String @db.VarChar(100)]  # 20260117000000_baseline.sql:4674 plain CREATE TABLE states this column; schema.prisma disagrees
-column_mismatch public.purchase_requisitions.estimated_cost expected=[Decimal? @db.Decimal(15, 2)] actual=[Decimal? @db.Decimal(12, 2)]  # 20260117000000_baseline.sql:4676 plain CREATE TABLE states this column; schema.prisma disagrees
-column_mismatch public.purchase_requisitions.priority expected=[String? @default("normal")] actual=[String? @default("normal") @db.VarChar(50)]  # 20260117000000_baseline.sql:4677 plain CREATE TABLE states this column; schema.prisma disagrees
-column_mismatch public.purchase_requisitions.status expected=[String? @default("pending")] actual=[String? @default("pending") @db.VarChar(50)]  # 20260117000000_baseline.sql:4678 plain CREATE TABLE states this column; schema.prisma disagrees
-column_mismatch public.purchase_requisitions.created_at expected=[DateTime? @default(now()) @db.Timestamptz(6)] actual=[DateTime @default(now()) @db.Timestamptz(6)]  # 20260117000000_baseline.sql:4683 plain CREATE TABLE states this column; schema.prisma disagrees
-column_mismatch public.purchase_requisitions.updated_at expected=[DateTime? @default(now()) @db.Timestamptz(6)] actual=[DateTime @default(now()) @db.Timestamptz(6)]  # 20260117000000_baseline.sql:4684 plain CREATE TABLE states this column; schema.prisma disagrees
-column_mismatch public.purchase_orders.po_number expected=[String] actual=[String @db.VarChar(100)]  # 20260117000000_baseline.sql:4650 plain CREATE TABLE states this column; schema.prisma disagrees
-column_mismatch public.purchase_orders.order_date expected=[DateTime? @db.Date] actual=[DateTime @default(dbgenerated("CURRENT_DATE")) @db.Date]  # 20260117000000_baseline.sql:4653 plain CREATE TABLE states this column; schema.prisma disagrees
-column_mismatch public.purchase_orders.total_amount expected=[Decimal @db.Decimal(15, 2)] actual=[Decimal @db.Decimal(12, 2)]  # 20260117000000_baseline.sql:4656 plain CREATE TABLE states this column; schema.prisma disagrees
-column_mismatch public.purchase_orders.status expected=[String? @default("pending")] actual=[String? @default("pending") @db.VarChar(50)]  # 20260117000000_baseline.sql:4657 plain CREATE TABLE states this column; schema.prisma disagrees
-column_mismatch public.purchase_orders.payment_status expected=[String? @default("pending")] actual=[String? @default("unpaid") @db.VarChar(50)]  # 20260117000000_baseline.sql:4658 plain CREATE TABLE states this column; schema.prisma disagrees
-column_mismatch public.purchase_orders.created_at expected=[DateTime? @default(now()) @db.Timestamptz(6)] actual=[DateTime @default(now()) @db.Timestamptz(6)]  # 20260117000000_baseline.sql:4662 plain CREATE TABLE states this column; schema.prisma disagrees
-column_mismatch public.purchase_orders.updated_at expected=[DateTime? @default(now()) @db.Timestamptz(6)] actual=[DateTime @default(now()) @db.Timestamptz(6)]  # 20260117000000_baseline.sql:4663 plain CREATE TABLE states this column; schema.prisma disagrees
-column_mismatch public.suppliers.name expected=[String] actual=[String @db.VarChar(255)]  # 20260117000000_baseline.sql:6185 plain CREATE TABLE states this column; schema.prisma disagrees
-column_mismatch public.suppliers.category expected=[String?] actual=[String? @db.VarChar(100)]  # 20260117000000_baseline.sql:6186 plain CREATE TABLE states this column; schema.prisma disagrees
-column_mismatch public.suppliers.contact_person expected=[String?] actual=[String? @db.VarChar(255)]  # 20260117000000_baseline.sql:6187 plain CREATE TABLE states this column; schema.prisma disagrees
-column_mismatch public.suppliers.contact_email expected=[String?] actual=[String? @db.VarChar(255)]  # 20260117000000_baseline.sql:6188 plain CREATE TABLE states this column; schema.prisma disagrees
-column_mismatch public.suppliers.contact_phone expected=[String?] actual=[String? @db.VarChar(50)]  # 20260117000000_baseline.sql:6189 plain CREATE TABLE states this column; schema.prisma disagrees
-column_mismatch public.suppliers.tax_id expected=[String?] actual=[String? @db.VarChar(100)]  # 20260117000000_baseline.sql:6191 plain CREATE TABLE states this column; schema.prisma disagrees
-column_mismatch public.suppliers.payment_terms expected=[String?] actual=[String? @db.VarChar(100)]  # 20260117000000_baseline.sql:6192 plain CREATE TABLE states this column; schema.prisma disagrees
-column_mismatch public.suppliers.created_at expected=[DateTime? @default(now()) @db.Timestamptz(6)] actual=[DateTime @default(now()) @db.Timestamptz(6)]  # 20260117000000_baseline.sql:6196 plain CREATE TABLE states this column; schema.prisma disagrees
-column_mismatch public.suppliers.updated_at expected=[DateTime? @default(now()) @db.Timestamptz(6)] actual=[DateTime @default(now()) @db.Timestamptz(6)]  # 20260117000000_baseline.sql:6197 plain CREATE TABLE states this column; schema.prisma disagrees
 #
 # ======================================================================
 # SECTION 2 - UNKNOWN-NEEDS-HOSTED-DUMP (the only section that needs a hosted dump)
@@ -111,10 +74,5 @@ column_mismatch public.attachment_logbooks.hours_worked expected=[Int?] actual=[
 column_mismatch public.inventory_items.item_code expected=[String? @db.VarChar] actual=[String? @db.VarChar(100)]
 column_mismatch public.inventory_items.category expected=[String? @db.VarChar] actual=[String? @db.VarChar(100)]
 column_mismatch public.inventory_items.unit_of_measure expected=[String? @db.VarChar] actual=[String? @db.VarChar(50)]
-column_mismatch public.inventory_items.reorder_level expected=[Decimal? @db.Decimal] actual=[Decimal? @db.Decimal(10, 2)]
 column_mismatch public.inventory_items.item_name expected=[String @db.VarChar] actual=[String @db.VarChar(255)]
-column_mismatch public.inventory_items.current_stock expected=[Decimal @default(0) @db.Decimal] actual=[Decimal @default(0) @db.Decimal(10, 2)]
-column_mismatch public.inventory_items.unit_cost expected=[Decimal? @db.Decimal] actual=[Decimal? @db.Decimal(10, 2)]
 column_mismatch public.inventory_items.supplier expected=[String? @db.VarChar] actual=[String? @db.VarChar(255)]
-column_mismatch public.user_security_preferences.created_at expected=[DateTime? @default(now()) @db.Timestamptz(6)] actual=[DateTime @default(now()) @db.Timestamptz(6)]
-column_mismatch public.user_security_preferences.updated_at expected=[DateTime? @default(now()) @db.Timestamptz(6)] actual=[DateTime @default(now()) @db.Timestamptz(6)]

@@ -105,20 +105,22 @@ export function normOpts(argsStr) {
 }
 
 // `[a, b(sort: Desc), c(ops: raw("x"))]` -> `a,b(sort: Desc),c(ops: raw("x"))`
-export function colList(listStr) {
+// `renames` maps a Prisma field name to its database column name (field-level @map).
+export function colList(listStr, renames) {
   const inner = listStr.trim().replace(/^\[/, '').replace(/\]$/, '');
   return splitTop(inner).map((c) => {
     const m = c.match(/^(\w+)\s*(?:\(([\s\S]*)\))?$/);
     if (!m) return squash(c);
+    const name = renames?.get(m[1]) ?? m[1];
     const o = normOpts(m[2]);
-    return o ? `${m[1]}(${o})` : m[1];
+    return o ? `${name}(${o})` : name;
   }).join(',');
 }
 
 // Canonical key for @@index/@@unique/@@id (and any other model-level attribute with a
 // field list): `@@index([a,b(sort: Desc)], type: Gin, where: "x")`. Every named
 // argument is kept except map/name; BTree and Asc/false defaults are dropped.
-export function indexKey(attrName, argsStr) {
+export function indexKey(attrName, argsStr, renames) {
   const args = splitTop(argsStr ?? '');
   let list = null;
   const extras = [];
@@ -134,5 +136,5 @@ export function indexKey(attrName, argsStr) {
     else extras.push(`${k}: ${k === 'where' ? v : squash(v)}`);
   }
   extras.sort();
-  return `@@${attrName}([${colList(list ?? '[]')}]${extras.map((e) => `, ${e}`).join('')})`;
+  return `@@${attrName}([${colList(list ?? '[]', renames)}]${extras.map((e) => `, ${e}`).join('')})`;
 }

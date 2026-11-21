@@ -183,8 +183,6 @@ extra_table public.user_consents
 extra_table public.user_identity
 extra_table public.user_security_settings
 extra_table public.webauthn_challenges
-extra_table public.webauthn_credentials
-extra_table public.webhook_deliveries
 extra_table public.webhook_endpoints
 extra_table public.webhook_logs
 extra_table public.workshop_equipment

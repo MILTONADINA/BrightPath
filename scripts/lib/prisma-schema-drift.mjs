@@ -23,6 +23,17 @@ import { extractAttrs, stripAttrs, indexKey, normOpts, squash, collapse } from '
 const FIELD = /^(\w+)\s+(Unsupported\("[^"]*"\)|[\w.]+)(\[\]|\?)?\s*(.*)$/;
 const norm = collapse;
 
+// Prisma's PostgreSQL type mapping makes `String` = `text` and `Json` = `jsonb` by
+// default (prisma.io/docs/orm/overview/databases/postgresql, "Type mappings Prisma to
+// PostgreSQL"). A native type that spells out that default is not part of a column's
+// identity: `String @db.Text` and the bare `String` that `prisma db pull` prints today
+// are the same database column. Only the DEFAULT is folded, so `@db.VarChar(255)`,
+// `@db.Char(3)`, `@db.Json` (json, not jsonb) and every other native type stay drift.
+const DEFAULT_NATIVE = { String: 'Text', Json: 'JsonB' };
+// `@updatedAt` is applied by Prisma Client on write and has no DDL at all: no
+// introspection can ever report it, so it is not a database fact.
+const CLIENT_ONLY_ATTRS = ['relation', 'unique', 'id', 'updatedAt', 'map'];
+
 // Remove a trailing `// comment`, ignoring `//` inside a quoted string (e.g. a
 // default of "http://...").
 export function stripComment(raw) {
@@ -79,7 +90,25 @@ const tableName = (model) => {
   return `${sc ? sc[1] : 'public'}.${mm ? mm[1] : model.name}`;
 };
 
-function fkKey(model, f, side) {
+// A field-level `@map("db_column")` renames the Prisma field only: the database column
+// keeps the mapped name, so every column, index and foreign key the diff compares must
+// be keyed by the DATABASE name (the rebuilt side is introspected, so it only ever
+// names the real column). Without this, a renamed field reads as one missing column
+// plus one missing index plus one missing FK.
+const mapName = (attrs) => attrs.match(/(?:^|\s)@map\("([^"]+)"\)/)?.[1];
+
+const dbFieldNames = (models) => {
+  const out = new Map();
+  for (const [name, m] of models) {
+    const f2db = new Map();
+    for (const [fn, f] of m.fields) f2db.set(fn, mapName(f.attrs) ?? fn);
+    out.set(name, f2db);
+  }
+  return out;
+};
+const dbCols = (f2db, list) => list.split(',').filter(Boolean).map((c) => f2db.get(c) ?? c).join(',');
+
+function fkKey(model, f, side, f2db, dbmaps) {
   const r = f.attrs.match(/@relation\((.*)\)/);
   if (!r || !/fields:/.test(r[1])) return null;
   const fields = r[1].match(/fields:\s*\[([^\]]*)\]/)?.[1].replace(/\s/g, '');
@@ -90,7 +119,8 @@ function fkKey(model, f, side) {
   if (del === 'NoAction') del = 'Restrict';
   const upd = r[1].match(/onUpdate:\s*(\w+)/)?.[1] ?? 'default';
   const target = side.models.has(f.type) ? tableName(side.models.get(f.type)) : f.type;
-  return { key: `${tableName(model)}(${fields})->${target}(${refs})`, act: `del=${del} upd=${upd}` };
+  const targetCols = dbmaps.get(f.type) ? dbCols(dbmaps.get(f.type), refs) : refs;
+  return { key: `${tableName(model)}(${dbCols(f2db, fields)})->${target}(${targetCols})`, act: `del=${del} upd=${upd}` };
 }
 
 // Index identity is the definition (names are not compared), so N indexes with one
@@ -101,34 +131,45 @@ function addIdx(out, key) {
   out.idx.add(n === 1 ? key : `${key} (copy ${n})`);
 }
 
+// A column's identity is its DATABASE type: the bare default native type is folded
+// (see DEFAULT_NATIVE) and client-only attributes are dropped (see CLIENT_ONLY_ATTRS).
+function columnFacts(type, mod, attrs) {
+  const base = type.replace(/\[\]$/, '');
+  const def = DEFAULT_NATIVE[base];
+  const kept = stripAttrs(def ? attrs.replace(new RegExp(`\\s*@db\\.${def}\\b`, 'g'), '') : attrs, CLIENT_ONLY_ATTRS);
+  return norm(`${type}${mod} ${kept}`);
+}
+
 function facts(side) {
   const out = { ignored: new Map(), models: new Set(), cols: new Map(), fks: new Map(), fkActs: new Map(), idx: new Set(), idxCount: new Map(), enums: new Map() };
+  const dbmaps = dbFieldNames(side.models);
   for (const [n, m] of side.models) {
     const t = tableName(m);
+    const f2db = dbmaps.get(n);
     out.models.add(t);
     // @@ignore hides a whole model from the Prisma client: a flip either way is drift.
     out.ignored.set(t, m.idx.some((i) => /^@@ignore\b/.test(i)) ? '@@ignore' : '');
     for (const [fn, f] of m.fields) {
-      const fk = fkKey(m, f, side);
+      const fk = fkKey(m, f, side, f2db, dbmaps);
       if (fk) {
         (out.fkActs.get(fk.key) ?? out.fkActs.set(fk.key, []).get(fk.key)).push(fk.act);
         continue;
       }
       if (side.models.has(f.type)) continue; // back-relation field, not a column
-      const attrs = stripAttrs(f.attrs, ['relation', 'unique', 'id']);
-      out.cols.set(`${t}.${fn}`, norm(`${f.type}${f.mod} ${attrs}`));
+      const attrs = f.attrs;
+      out.cols.set(`${t}.${f2db.get(fn)}`, columnFacts(f.type, f.mod, attrs));
       // field-level @id/@unique carry their own sort/length/ops/clustered options
       for (const a of extractAttrs(f.attrs)) {
         if (a.name !== 'id' && a.name !== 'unique') continue;
         const o = normOpts(a.args);
-        addIdx(out, `${t} @@${a.name === 'id' ? 'id' : 'unique'}([${fn}${o ? `(${o})` : ''}])`);
+        addIdx(out, `${t} @@${a.name === 'id' ? 'id' : 'unique'}([${f2db.get(fn)}${o ? `(${o})` : ''}])`);
       }
     }
     for (const i of m.idx) {
       if (/^@@(map|schema|ignore)\b/.test(i)) continue;
       const a = extractAttrs(i)[0];
       // every model-level attribute with arguments is keyed; an unknown one is kept verbatim
-      addIdx(out, `${t} ${a && /^@@/.test(a.raw) ? indexKey(a.name, a.args) : i}`);
+      addIdx(out, `${t} ${a && /^@@/.test(a.raw) ? indexKey(a.name, a.args, f2db) : i}`);
     }
   }
   for (const [n, e] of side.enums) {
@@ -144,6 +185,42 @@ function facts(side) {
   }
   return out;
 }
+
+// FK identity. `public.t(c1,c2)->public.p(id,tenant)` in the two directions:
+//   - the rebuilt side states a SCOPED form of the declared FK (same child table, same
+//     target table, same actions, and the declared column lists are a PREFIX of the
+//     rebuilt ones). Every row the scoped constraint admits satisfies the narrower
+//     constraint, so the rebuilt database does enforce what schema.prisma states; the
+//     extra trailing columns only add the tenant/organization scope predicate. Prisma
+//     cannot express that form at all when the child's FK column is unique and the
+//     relation is one-to-one (validate: "A one-to-one relation must use unique fields
+//     on the defining side"), which is the shape backend code includes.
+//   - the declared side stating MORE columns than the rebuilt side can hold is drift.
+// A different target, a different action or a different declared column still drifts.
+const FK_KEY = /^([\w.]+)\(([^)]*)\)->([\w.]+)\(([^)]*)\)$/;
+const parseFk = (key) => {
+  const m = key.replace(/ \(copy \d+\)$/, '').match(FK_KEY);
+  return m && { child: m[1], cols: m[2].split(','), target: m[3], refs: m[4].split(',') };
+};
+// Every (child column, referenced column) PAIR the declared FK states must also be a pair
+// of the rebuilt constraint, at the same ordinal (a composite FK checks each pair
+// positionally); the rebuilt constraint must state strictly more pairs.
+const pairsIncluded = (e, a) => {
+  if (a.cols.length <= e.cols.length || a.cols.length !== a.refs.length || e.cols.length !== e.refs.length) return false;
+  const used = new Set();
+  return e.cols.every((ec, i) => {
+    const j = a.cols.findIndex((ac, idx) => !used.has(idx) && ac === ec && a.refs[idx] === e.refs[i]);
+    if (j < 0) return false;
+    used.add(j);
+    return true;
+  });
+};
+const isScopedForm = (declared, rebuilt) => {
+  const e = parseFk(declared);
+  const a = parseFk(rebuilt);
+  if (!e || !a) return false;
+  return e.child === a.child && e.target === a.target && pairsIncluded(e, a);
+};
 
 export function diff(expectedText, actualText) {
   const E = facts(parse(expectedText));
@@ -166,7 +243,19 @@ export function diff(expectedText, actualText) {
   }
   cmp('column', E.cols, A.cols);
   cmp('enum', E.enums, A.enums);
-  cmp('fk', E.fks, A.fks);
+  const consumed = new Set();
+  for (const [k, v] of E.fks) {
+    if (A.fks.has(k)) {
+      if (A.fks.get(k) !== v) fwd.push({ kind: 'fk_mismatch', object: k, expected: v, actual: A.fks.get(k) });
+      continue;
+    }
+    const scoped = [...A.fks.keys()].find((ak) => !consumed.has(ak) && isScopedForm(k, ak));
+    if (scoped) {
+      consumed.add(scoped);
+      if (A.fks.get(scoped) !== v) fwd.push({ kind: 'fk_mismatch', object: k, expected: v, actual: A.fks.get(scoped) });
+    } else fwd.push({ kind: 'missing_fk', object: k });
+  }
+  for (const k of A.fks.keys()) if (!E.fks.has(k) && !consumed.has(k)) rev.push({ kind: 'extra_fk', object: k });
   cmp('index', asMap(E.idx), asMap(A.idx));
   return { forward: fwd, reverse: rev };
 }

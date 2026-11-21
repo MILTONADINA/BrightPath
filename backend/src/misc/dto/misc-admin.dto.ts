@@ -131,3 +131,18 @@ export class ContractOverridesQueryDto {
   @IsUUID()
   tenantId?: string;
 }
+
+/**
+ * Cross-tenant target for the by-id override routes. The platform admin names
+ * the tenant that owns the row; every read/write is predicated on
+ * `{ id, tenant_id }`, so a row belonging to another tenant is a 404, never a
+ * 403 (existence is not revealed).
+ */
+export class ContractOverrideTargetQueryDto {
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Tenant that owns the addressed contract override',
+  })
+  @IsUUID()
+  tenantId!: string;
+}

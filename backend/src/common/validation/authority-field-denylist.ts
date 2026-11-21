@@ -961,6 +961,11 @@ export const AUTHORITY_FIELD_DECLARATION_EXCEPTIONS: Readonly<
       check:
         'maintenance/maintenance-scope.helper.ts resolveMaintenanceOrganizationId (same-tenant organization + scopeCoversOrganization over the MAINTENANCE_REPORT_ROLES scope)',
     },
+  'misc/dto/misc-admin.dto.ts::ContractOverrideTargetQueryDto.tenantId': {
+    declarationClass: 'PLATFORM_OPERATOR_TARGET',
+    check:
+      'auth/roles.guard.ts crossTenantTargetProven (a declared query resource target is honoured only for a null-tenant global PLATFORM_ADMIN row) + misc/misc-contract-overrides.service.ts update/remove (every read, update and delete predicated on { id, tenant_id }; a foreign-tenant row is a 404)',
+  },
   'offline/offline-lms-gate.helper.ts::LmsOfflinePackDownloadDto.organization_id':
     {
       declarationClass: 'SCHOOL_LEAF_SELECTOR',
@@ -990,6 +995,12 @@ export const AUTHORITY_FIELD_DECLARATION_EXCEPTIONS: Readonly<
       declarationClass: 'SCHOOL_LEAF_SELECTOR',
       check:
         'common/capabilities/institution-model-authority.capabilities.ts authorizedLeafIds (the leaf only narrows the leaves the caller holds an exact grant on; merchant-bindings list, network-reports report)',
+    },
+  'platform/dto/review-transfer-request.dto.ts::ReviewTransferRequestDto.tenant_id':
+    {
+      declarationClass: 'PLATFORM_OPERATOR_TARGET',
+      check:
+        'auth/roles.guard.ts crossTenantTargetProven (a declared body resource target is honoured only for a null-tenant global PLATFORM_ADMIN row) + platform/platform-transfers.service.ts reviewTransferRequest (lookup predicated on { id, tenant_id }; a foreign-tenant request is a 404 and no transition opens)',
     },
   'privacy-rights/dto/privacy-restriction.dto.ts::PrivacyApplyRestrictionDto.organization_id':
     {

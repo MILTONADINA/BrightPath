@@ -10,7 +10,11 @@ import { readFileSync, readdirSync } from 'fs';
 import { join } from 'path';
 describe('migration', () => {
     const dir = join(__dirname, '../../../../supabase/migrations');
-    const file = readdirSync(dir).find((f) => /^\d{14}_transition_records\.sql$/.test(f));
+    const migrations = readdirSync(dir);
+    // INV-VERIFY-002: an empty or renamed migrations tree must fail here, not
+    // make every assertion below run against an empty string.
+    if (migrations.length === 0) throw new Error(`scanned only 0 migrations in ${dir}`);
+    const file = migrations.find((f) => /^\d{14}_transition_records\.sql$/.test(f));
     const sql = file ? readFileSync(join(dir, file), 'utf8') : '';
     it('exists under the timestamped name', () => {
         expect(file).toBeDefined();

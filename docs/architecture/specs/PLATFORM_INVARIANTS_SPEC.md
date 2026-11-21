@@ -4397,9 +4397,10 @@ cursor boundary that web clients were required to use.
 
 **Enforced by:**
 `scripts/check-direct-db-calls.mjs` in gate `[8]` and
-`.github/workflows/gate-integrity.yml`. Gate [17] of `scripts/ci-local-gates.sh`
-(`scripts/run-migration-regression-gate.sh`) runs
-`supabase/migrations/tests/r122_postgrest_privilege_boundaries.test.mjs`, so no
+`.github/workflows/gate-integrity.yml`. Gate `[17]` of `scripts/ci-local-gates.sh`
+runs `scripts/run-migration-regression-gate.sh`, whose pinned file list includes
+the PostgREST privilege-boundary suite
+(supabase/migrations/tests/r122_postgrest_privilege_boundaries.test.mjs), so no
 migration after the PostgREST boundary can re-grant a browser role a table or
 column. The subscription-payment migration is
 covered at its browser boundary by
@@ -4453,6 +4454,7 @@ reported success at capture time, then exhausted retries against deterministic
 
 **Enforced by:**
 `apps/flutter/test/features/attendance/attendance_roster_pagination_test.dart`,
+`apps/flutter/test/features/attendance/attendance_replay_contract_test.dart`,
 `apps/flutter/test/features/clinic/clinic_visit_save_service_test.dart`,
 `apps/flutter/test/features/security/round_save_service_test.dart`, and
 `backend/src/clinic-visits/dto/create-clinic-visit.dto.spec.ts`.
@@ -6685,12 +6687,12 @@ pinned by `scripts/portal-production-build.test.mjs`. The Stripe cross-surface
 program is `apps/portal/tsconfig.stripe-webhook.json`; its real export-drift
 mutation proof is `scripts/portal-stripe-typecheck.test.mjs`.
 The generated Supabase browser client
-(`apps/portal/src/integrations/supabase/client.ts`) is the second reviewed
+(apps/portal/src/integrations/supabase/client.ts) is the second reviewed
 exception: it may not be hand-edited and the composite application project
 cannot serialize its inferred declaration type (TS7056), so gate `[9]` compiles
 it with zero errors in the dedicated noEmit program
-`apps/portal/tsconfig.supabase-client.json` and fails if that program errors or
-no longer compiles the file.
+(tsconfig.supabase-client.json) through `scripts/portal-typecheck-ratchet.sh`,
+and fails if that program errors or no longer compiles the file.
 Exact application membership and fail-closed symlink rejection are implemented
 by `scripts/portal-typecheck-source-membership.mjs` and mutation-proved in
 `scripts/portal-typecheck-baseline.test.mjs`.
@@ -7572,7 +7574,9 @@ payload; or a scanner process failure being followed by a manufactured report.
 dispatch values can scan the wrong system or execute attacker-controlled text
 inside the workflow runner.
 
-**Enforced by:** `scripts/validate-zap-target.py` and the malicious-input,
+**Enforced by:** `scripts/validate-zap-target.py`, `scripts/evaluate-scan-result.py`
+(a scan run must bind its allowlisted target, its true exit status and a non-empty
+parsed report before the workflow may report success), and the malicious-input,
 missing-target, allowlist, and scanner-failure proofs in
 `scripts/test-security-workflow-guards.py`.
 
@@ -7611,7 +7615,7 @@ resolved-error, thrown-error, audit-failure, and brute-force-path assertions in
 `apps/portal/src/tests/lib/auth/authService.test.ts`,
 `apps/portal/src/tests/lib/api/auth.test.ts`,
 `apps/portal/src/tests/integration/authentication.test.ts`, and
-`apps/portal/src/tests/pages/acceptInvitationHelpers.test.ts`, the mandatory-form mutation checks in
+`apps/portal/src/pages/accept-invitation/AcceptInvitation.US-96.3.test.tsx`, the mandatory-form mutation checks in
 `apps/portal/e2e/security-spec-assertions.check.ts`, and gate `[32]`'s
 production-bundle browser run, whose exact security identities and outcomes are
 bound by `scripts/portal-e2e-manifest.mjs` and
@@ -7712,9 +7716,9 @@ native release approval record and `--claims` files; registry from this file's
 clause headings, `docs/architecture/ADR/` and `docs/security/threat-models/`)
 with its positive, negative, proposal, unknown-status and unreadable-input
 proofs in `scripts/verify-session-custody-claims.test.mjs`; the pure verdict in
-`backend/src/common/session-custody/custody-claim.helper.ts` (exported through
-`backend/src/common/graph-session-custody-policy-helper.ts`) and its cases in
-`backend/src/common/session-custody/custody-claim.helper.spec.ts` and
+backend/src/common/session-custody/custody-claim.helper.ts (exported through
+backend/src/common/graph-session-custody-policy-helper.ts), exercised by its
+cases in `backend/src/common/session-custody/custody-claim.helper.spec.ts` and
 `backend/src/common/graph-session-custody-acceptance.spec.ts`. The verifier is
 not yet a numbered `ci-local-gates.sh` gate; wiring it is a separate change
 that names this clause.
@@ -9073,7 +9077,7 @@ credential read to cross into the native app unnoticed.
 `brightpath-no-flutter-webview-dependency`,
 `brightpath-no-browser-storage-in-flutter`,
 `brightpath-no-native-storage-key-in-portal` (`.claude/semgrep/brightpath-invariants.yml`,
-ratchet gate 8); `apps/portal/src/theme/FR-011.semantic-tokens.test.ts`;
+ratchet gate `[8]`); `apps/portal/src/theme/FR-011.semantic-tokens.test.ts`;
 `apps/flutter/test/core/theme/us_41_6_theme_test.dart`.
 ### INV-SEC-071 — Container and IaC scans MUST prove a non-empty tracked population and fail closed
 
@@ -13286,11 +13290,13 @@ table) and the failure of `20261110124433` rolled back the whole RLS-close migra
 `20261118160000` in every fresh environment. The Docker gate of INV-DATA-001 needs a
 running daemon; this tier runs in seconds with no daemon.
 
-**Enforced by:** `supabase/migrations/tests/whole_chain_prisma_parity.test.mjs`
-(`node --test`), using `scripts/lib/pglite-whole-chain-replay.mjs` and the pinned set
-`scripts/pglite-whole-chain-replay-baseline.json`; its self-test plants a nullability,
-a type and a missing-column drift and requires each to be reported, and requires an
-unknown type to throw.
+**Enforced by:** gate `[17]` of `scripts/ci-local-gates.sh`, which runs
+`scripts/run-migration-regression-gate.sh`; its `*.test.mjs` file glob executes
+supabase/migrations/tests/whole_chain_prisma_parity.test.mjs (`node --test`), which
+uses the replay library in scripts/lib/pglite-whole-chain-replay.mjs and the pinned
+set `scripts/pglite-whole-chain-replay-baseline.json`. That suite's self-test plants
+a nullability, a type and a missing-column drift and requires each to be reported,
+and requires an unknown type to throw.
 
 ### INV-SEC-047 — The portal MUST NOT ship or configure any service-worker cache that stores an `/api/` response
 
@@ -14187,6 +14193,18 @@ ci-local-gates receipt blocks Tier A.
 **Why:** Measured on local staging 2026-11-19 (dev 81d94b430e): the compose file passed neither `BP_API_REPLAY_WINDOW_MS` nor `BP_API_REPLAY_RETENTION_MS`, so every idempotent write failed closed with 503 `IDEMPOTENCY.WINDOW.NOT_CONFIGURED`, and the roster batch journey could not validate one row. The same sweep found eight more declared settings with no pass-through, including the transcript TTLs, which refuse every transcript with 422 when unset. A fail-closed setting that a deployment cannot set is an outage, not a safeguard. The first fix passed them as `${NAME:-}`; staging then restart-looped because the boot schema refuses an empty `PURPOSE_KEY_LEGACY_DIGEST_UNTIL`, so an absent setting must stay absent.
 
 **Enforced by:** `deploy/selfhost/tests/backend-env-passthrough.test.mjs`, run by gate `[71]` of `scripts/ci-local-gates.sh` under INV-VERIFY-086 (mutation-proved: with dev's compose file the pass-through test fails and names all ten settings; with `${NAME:-}` values the value-less test fails).
+
+### INV-VERIFY-096 — A release UX evidence row MUST be written only through the validated least-privilege writer
+
+**Applies to:** `scripts/release-evidence/record-ux-evidence.mjs`, the CONTROL_PLANE table `public.ux_evidence_records`, and the workflow-guard suite `.github/workflows/workflow-guard-tests.yml`
+
+**Normative:** A UX evidence row MUST be recorded only by the release-evidence writer, which MUST refuse an unknown evidence kind, a missing or malformed sha256 `artifact_digest`, an unknown result, a malformed journey id, device or locale, and any personal-data-shaped value. A component test, screenshot, mockup or developer run MUST NOT be recorded as release evidence. The writer MUST append exactly one validated row inside a transaction under the INSERT-only role `bp_release_evidence_writer`, MUST take the connection string only from `--database-url` or its environment variable, and MUST NOT read an `.env` file or echo the connection target.
+
+**Falsified by:** a `COMPONENT_TEST`, `SCREENSHOT`, `MOCKUP` or `DEVELOPER_RUN` artifact recorded as evidence; a non-hex, truncated or absent digest accepted; an unknown kind, result, journey id, device or locale accepted; a personal-data-shaped device or journey id accepted; a second INSERT, a missing transaction or a role other than `bp_release_evidence_writer` used; or the proof suite deleted, skipped or run with a shrunken floor.
+
+**Why:** Feature 40 (US-40.4, FR-005, FR-014) records release journey evidence in a CONTROL_PLANE append-only table, and the workflow-only proof that the writer refuses insufficient artifacts was executed by `.github/workflows/workflow-guard-tests.yml` while no clause stated the guarantee it protects — so weakening the writer was indistinguishable from narrowing it.
+
+**Enforced by:** `scripts/release-evidence/record-ux-evidence.test.mjs`, run by `.github/workflows/workflow-guard-tests.yml` with a floor of 7 executed proofs, and the writer it exercises, `scripts/release-evidence/record-ux-evidence.mjs`.
 
 ## INV-SCALE — capacity of the shared request path under load
 

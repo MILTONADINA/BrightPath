@@ -21,7 +21,11 @@ function rlsExpectationsHold(sql) {
 }
 function migrationSql() {
     const dir = resolve(__dirname, '../../../supabase/migrations');
-    const file = readdirSync(dir).find((f) => f.endsWith('_36_tenancy_lifecycle_controls.sql'));
+    const migrations = readdirSync(dir);
+    // INV-VERIFY-002: an empty or renamed migrations tree must fail here, not
+    // be reported as the missing authority_generations migration only.
+    if (migrations.length === 0) throw new Error(`scanned only 0 migrations in ${dir}`);
+    const file = migrations.find((f) => f.endsWith('_36_tenancy_lifecycle_controls.sql'));
     if (!file)
         throw new Error('authority_generations migration is missing');
     return readFileSync(join(dir, file), 'utf8');

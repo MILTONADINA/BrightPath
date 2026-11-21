@@ -11,7 +11,11 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 it('FR-006: the expand migration adds, backfills unambiguously, checks > 0 and dual-writes', () => {
     const dir = resolve(__dirname, '..', '..', '..', 'supabase', 'migrations');
-    const file = readdirSync(dir).find((f) => f.endsWith('_02_grades_max_marks_exact.sql'));
+    const migrations = readdirSync(dir);
+    // INV-VERIFY-002: an empty or renamed migrations tree must fail here, not
+    // resolve to "no expand migration" and fail only on the read below.
+    if (migrations.length === 0) throw new Error(`scanned only 0 migrations in ${dir}`);
+    const file = migrations.find((f) => f.endsWith('_02_grades_max_marks_exact.sql'));
     expect(file).toBeDefined();
     const sql = readFileSync(join(dir, file), 'utf8');
     expect(sql).toMatch(/ADD COLUMN IF NOT EXISTS max_marks_exact numeric\(12,4\)/);

@@ -6,7 +6,10 @@ import { test } from 'node:test';
 
 import {
   APPROVED_NATIVE_ADAPTER,
+  KNOWN_AUTHORITY_NON_CONFORMANCES,
   KNOWN_NON_CONFORMANCES,
+  NATIVE_AUTHORITY_FILE,
+  scanAuthority,
   SCAN_ROOTS,
   evaluateRepositoryStores,
   isTestPath,
@@ -217,4 +220,99 @@ test('FR-002 the real repository: the update-checker cache is clean and only the
   const known = [...new Set(r.knownViolations.map((k) => k.location))];
   assert.deepEqual(known, ['apps/portal/src/integrations/supabase/client.ts']);
   assert.ok(r.knownViolations.every((k) => k.reason_text.length > 0));
+});
+
+// ---------------------------------------------------------------------------
+// F1 (ADR-012 4.1-4.2, INV-SEC-077 FR-002): one authority, one writer.
+// ---------------------------------------------------------------------------
+
+const AUTHORITY_SOURCE = `class NativeSessionAuthority {
+  NativeSessionAuthority._(this._storage);
+  factory NativeSessionAuthority(FlutterSecureStorage s) => NativeSessionAuthority._(s);
+  static NativeSessionAuthority forStorage(FlutterSecureStorage s) => NativeSessionAuthority._(s);
+  SecureSupabaseLocalStorage localStorage() => SecureSupabaseLocalStorage(persistSessionKey: k, gate: g);
+  @override
+  String toString() => 'NativeSessionAuthority(\${d.name})';
+}
+`;
+
+test('F1 INV-SEC-077 a NativeSessionAuthority construction outside its factories fails the scan', async () => {
+  const rel = 'apps/flutter/lib/core/api/planted_interceptor.dart';
+  await withRepo(
+    {
+      [APPROVED_NATIVE_ADAPTER]: ADAPTER_SOURCE,
+      [NATIVE_AUTHORITY_FILE]: AUTHORITY_SOURCE,
+      [rel]: 'final a = sessionRefresh == null\n    ? NativeSessionAuthority.forStorage(s)\n    : NativeSessionAuthority(s, refresher: r);\n',
+    },
+    async (root) => {
+      const r = await evaluateRepositoryStores(root);
+      assert.equal(r.ok, false);
+      assert.deepEqual(
+        r.authorityViolations.map((v) => [v.rule, v.location]),
+        [['authority_construction', rel]],
+      );
+      const { io, lines } = silent();
+      assert.equal(await main(['--root', root], io), 1);
+      assert.ok(lines.some((l) => l.startsWith('::error::SESSION_AUTHORITY_VIOLATION rule=authority_construction')));
+    },
+  );
+});
+
+test('F1 INV-SEC-077 an ungated adapter built outside the authority is a second writer and fails', () => {
+  const findings = scanAuthority(
+    'apps/flutter/lib/core/bootstrap/planted.dart',
+    'final store = SecureSupabaseLocalStorage(persistSessionKey: key);\n',
+  );
+  assert.deepEqual(findings.map((f) => f.rule), ['adapter_construction']);
+});
+
+test('F1 INV-SEC-077 the public writer class built elsewhere is a second write path and fails', () => {
+  const findings = scanAuthority(
+    'apps/flutter/lib/core/offline/planted_writer.dart',
+    'await NativeSessionEntryWriter(storage, key).writeVerified(v);\n',
+  );
+  assert.deepEqual(findings.map((f) => f.rule), ['writer_construction']);
+});
+
+test('F1 INV-SEC-077 mutation: a second writer of the persist key fails the scan; the one writer passes', async () => {
+  const second = 'apps/flutter/lib/core/api/planted_refresh.dart';
+  for (const body of [
+    'await storage.write(key: persistSessionKey, value: representation);\n',
+    'await storage.write(\n  key: persistSessionKey,\n  value: v,\n);\n',
+    'await storage.delete(key: persistSessionKey);\n',
+    'await storage.write(key: nativeSessionPersistKey(), value: v);\n',
+    "await storage.write(key: 'sb-abc-auth-token', value: v);\n",
+  ]) {
+    await withRepo(
+      { [APPROVED_NATIVE_ADAPTER]: ADAPTER_SOURCE, [NATIVE_AUTHORITY_FILE]: AUTHORITY_SOURCE, [second]: body },
+      async (root) => {
+        const r = await evaluateRepositoryStores(root);
+        assert.equal(r.ok, false, body);
+        assert.deepEqual(r.authorityViolations.map((v) => [v.rule, v.location]), [['persist_key_writer', second]], body);
+      },
+    );
+  }
+  // The same write inside the approved adapter (the one writer) is not a finding.
+  assert.deepEqual(scanAuthority(APPROVED_NATIVE_ADAPTER, 'await _storage.write(key: persistSessionKey, value: v);\n'), []);
+});
+
+test('F1 INV-SEC-077 the factories, a string mention and an unrelated key are not findings', () => {
+  assert.deepEqual(scanAuthority(NATIVE_AUTHORITY_FILE, AUTHORITY_SOURCE), []);
+  const other = 'apps/flutter/lib/core/auth/other.dart';
+  assert.deepEqual(scanAuthority(other, "debugPrint('NativeSessionAuthority(disabled)');\n"), []);
+  assert.deepEqual(scanAuthority(other, 'final a = NativeSessionAuthority.forStorage(s);\n'), []);
+  assert.deepEqual(scanAuthority(other, 'await storage.delete(key: key);\n'), []);
+  assert.deepEqual(scanAuthority(other, 'await storage.write(key: syncUserIdKey, value: id);\n'), []);
+});
+
+test('F1 NOT_PROVEN (the migration writer remains outside the authority): the real repository has one approved writer and reports the exact known non-conformance', async () => {
+  const r = await evaluateRepositoryStores(REPO_ROOT);
+  assert.equal(r.ok, true);
+  assert.deepEqual(r.authorityViolations, []);
+  assert.equal(r.authorityCount.native, 1);
+  assert.deepEqual(
+    r.knownAuthorityViolations.map((k) => [k.rule, k.location]),
+    KNOWN_AUTHORITY_NON_CONFORMANCES.map((k) => [k.rule, k.location]),
+  );
+  assert.ok(r.knownAuthorityViolations.every((k) => k.reason_text.length > 0));
 });

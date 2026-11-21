@@ -5,22 +5,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' hide AuthState;
 import '../api/api_client.dart';
-import '../notifications/push_unregister.dart';
 import '../monitoring/sentry_service.dart';
 import '../offline/sync_service.dart';
 import '../offline/conduct_draft_custody.dart';
 import 'sync_session_fence.dart';
-import '../../features/messaging/providers/messages_providers.dart';
-import '../../features/dashboard/screens/home_screen.dart';
-import '../../features/grades/screens/grades_screen.dart';
-import '../../features/timetable/screens/timetable_screen.dart';
-import '../../features/attendance/screens/attendance_list_screen.dart';
 import 'app_secure_storage.dart';
 import 'auth_actions.dart';
+import 'auth_sign_out.dart';
 import 'auth_compliance_requirement.dart';
 import 'auth_identity_fetcher.dart';
 import 'auth_state.dart';
 import 'auth_token_store.dart';
+import 'native_logout.dart';
+import 'unsynced_intent_count.dart';
 
 export 'auth_state.dart' show AuthState, AuthStatus;
 export 'sync_session_fence.dart' show syncUserIdKey, syncTenantIdKey;
@@ -167,26 +164,24 @@ class AuthNotifier extends Notifier<AuthState> {
   Future<void> resetPassword({required String email}) =>
       supabaseResetPassword(email: email);
 
-  Future<void> signOut() async {
-    // R48: unregister FCM token FIRST (still authenticated) so pushes stop.
-    await unregisterPushToken(ref);
-    try {
-      ref.invalidate(conversationsProvider);
-      ref.invalidate(syncQueueProvider);
-      ref.invalidate(syncServiceProvider);
-      ref.invalidate(syncStateProvider);
-      ref.invalidate(dashboardStatsProvider);
-      ref.invalidate(gradesProvider);
-      ref.invalidate(timetableProvider);
-      ref.invalidate(attendanceClassesProvider);
-    } catch (e) {
-      debugPrint('[Auth] Provider invalidation failed (non-fatal): $e');
-    }
+  /// Explicit logout (ADR-012 7.1). Unsynced work is never discarded here:
+  /// it stays fenced to its owner. Use [signOutConfirmed] to offer discard.
+  Future<void> signOut() => signOutConfirmed(null);
 
-    await wipeOfflineDataAndConductDrafts(ref, purgeOwnerQueue: true); // R7-20
-    await Supabase.instance.client.auth.signOut();
-    await _clearTokens();
-  }
+  /// [confirmDiscard] is shown the unsynced count; discard only on true.
+  Future<LogoutResult> signOutConfirmed(DiscardConfirmer? confirmDiscard) =>
+      runNativeSignOut(
+        ref,
+        secureStorage,
+        userId: state.user?.id,
+        tenantId: state.tenantId,
+        accessToken: currentSession?.accessToken,
+        providerSignOut: providerSignOut,
+        confirmDiscard: confirmDiscard,
+      );
+
+  @protected
+  Future<void> providerSignOut() => supabaseProviderSignOut();
 
   Future<void> _storeTokens(Session session) =>
       storeAuthTokens(secureStorage, session);

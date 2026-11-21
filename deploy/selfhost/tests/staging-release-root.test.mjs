@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { chmodSync, mkdtempSync, statSync, existsSync, symlinkSync, rmdirSync, unlinkSync } from 'node:fs';
+import { chmodSync, mkdtempSync, readFileSync, statSync, existsSync, symlinkSync, rmdirSync, unlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { resolve, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -43,6 +43,45 @@ test('INV-AUTHZ-045 generator writes restrictive files and refuses overwrite', (
     assert.match(again.stderr, /Refusing to overwrite/);
   } finally {
     for (const name of names) if (existsSync(join(directory, name))) unlinkSync(join(directory, name));
+    rmdirSync(directory);
+  }
+});
+
+test('OWNER-INVITE-001 the local-staging profile admits issue and accept', () => {
+  const directory = mkdtempSync(join(tmpdir(), 'bp-staging-profile-'));
+  const names = ['signing-key.pem', 'verification-key.pem', 'boot-policy.json', 'profile-manifest.json'];
+  try {
+    const result = spawnSync(
+      'bash',
+      [script, directory, 'local-test', '--profile=local-staging', 'BP-INVITATION-ISSUE-001'],
+      { encoding: 'utf8' },
+    );
+    assert.equal(result.status, 0, result.stderr);
+    // A profile changes only the admitted rows: the printed contract is unchanged.
+    assert.equal(result.stdout.trim().split('\n').length, 5);
+    const manifest = JSON.parse(readFileSync(join(directory, 'profile-manifest.json'), 'utf8'));
+    assert.deepEqual(manifest.payload.admitted_requirements, [
+      'BP-INVITATION-ACCEPT-001',
+      'BP-INVITATION-ISSUE-001',
+    ]);
+    for (const row of manifest.payload.admitted_requirements) {
+      assert.equal(Object.values(manifest.payload.cells[row]).length, 13);
+      assert.ok(Object.values(manifest.payload.cells[row]).every((cell) => cell === 'APPLIES'));
+    }
+  } finally {
+    for (const name of names) if (existsSync(join(directory, name))) unlinkSync(join(directory, name));
+    rmdirSync(directory);
+  }
+});
+
+test('INV-AUTHZ-045 generator refuses an unknown staging profile', () => {
+  const directory = mkdtempSync(join(tmpdir(), 'bp-staging-profile-'));
+  try {
+    const result = spawnSync('bash', [script, directory, 'local-test', '--profile=nope'], { encoding: 'utf8' });
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /Refusing an unknown staging release profile/);
+    assert.equal(existsSync(join(directory, 'signing-key.pem')), false);
+  } finally {
     rmdirSync(directory);
   }
 });

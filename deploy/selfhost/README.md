@@ -71,7 +71,14 @@ This is local development/test authority only (ADR-007 section 2a,
 INV-AUTHZ-045), not production approval. Choose an explicit output directory
 outside the git tree; no default directory or checked-in key is provided:
 
-    bash deploy/selfhost/staging/gen-staging-release-root.sh OUTSIDE_GIT_DIRECTORY ENVIRONMENT_ID BP-INVITATION-ISSUE-001
+    bash deploy/selfhost/staging/gen-staging-release-root.sh OUTSIDE_GIT_DIRECTORY ENVIRONMENT_ID --profile=local-staging
+
+The `local-staging` profile admits the two rows the local invitation proof drives,
+`BP-INVITATION-ISSUE-001` and `BP-INVITATION-ACCEPT-001` (OWNER-INVITE-001); an
+unknown profile is refused before anything is written. Individual requirement ids
+may still be named explicitly and are added to the profile's set, without
+duplicates (`--profile=local-staging BP-SOME-ROW-001`). The printed contract (the
+four paths and the policy SHA-256) is unchanged.
 
 The generator creates an Ed25519 keypair, boot policy and signed profile manifest
 with directory mode 0700 and file mode 0600. It refuses repository paths,
@@ -260,6 +267,11 @@ Three things the bring-up needs that the base .env does not supply by itself (al
 - staging/gen-staging-bff-env.sh writes BFF_WEB_SESSION_ENABLED=true and BFF_CEREMONIES_ENABLED=true. Both are
   required: with the ceremony switch off, /auth/web-session/mfa/* is not registered (404), so a seeded admin or
   operator can never enrol MFA and never reaches a dashboard, and elevation refuses (ceremony-config.helper.ts).
+  It also writes the AUTH-CEREMONY-LIFETIMES values the invitation routes read
+  (BFF_INVITATION_EXPIRY_SECONDS/BFF_SETUP_LINK_SECONDS 259200, BFF_CEREMONY_ISSUE_LIMIT 3,
+  BFF_CEREMONY_ISSUE_WINDOW_SECONDS 3600, BFF_CEREMONY_CLAIM_ATTEMPTS 3, BFF_VERIFICATION_LIMIT 3,
+  BFF_VERIFICATION_WINDOW_SECONDS 900). Backend code has no defaults for them: unset, issuing an
+  invitation answers 503 IDENTITY.CONFIG.UNAVAILABLE (identity-ceremony.config.ts).
 - .env: BP_API_REPLAY_RETENTION_MS, TRANSCRIPT_RETENTION_MS and TRANSCRIPT_RETRIEVAL_TTL_MS have no default in
   backend/src and this directory ships no numbers for them; generate-secrets.sh names them and leaves the value to
   you. Each is a positive integer of milliseconds (the replay retention strictly longer than the replay window,
@@ -285,7 +297,8 @@ No step here needs a hand edit of the database or of staging/bff.env: seed.sh fi
 platform operator's live PLATFORM grant through the product CLI in the backend container (see "Synthetic seed").
 
 Not in this proof: the portal SPA is not built or served (portal-dist needs VITE_STORAGE_ENCRYPTION_KEY from the
-build, and the portal has no BFF client wiring yet). The BFF principal.role is the JWT claim, not the business role.
+build), so the proofs drive the same BFF routes the portal calls rather than the rendered pages. The BFF
+principal.role is the JWT claim, not the business role.
 
 ### Password recovery proof
 
@@ -308,6 +321,38 @@ from Mailpit, completes it, proves the previous password is refused, signs in wi
 link is refused on replay. A second test proves a non-existing address gets an identical 202 envelope and no mail.
 Nothing prints an address, password or token. Re-run `./seed.sh` before a second run: the proof rotates the account's
 password, and link issuance is budgeted at 3 per account per hour.
+
+### Staff invitation proof
+
+Feature 21 US-21.2/US-21.3 / OWNER-INVITE-001 Option A: issuing an invitation creates no provider user and no
+role. It stores the hashed single-use invitation (72 h) and emails ONE ACCOUNT_SETUP link through the same email
+operation, carrying the invitation's own token (`/accept#t=<token>&purpose=setup`). The setup step
+(`POST /api/v1/auth/web-session/setup/complete` with the typed address) creates the invited subject on the
+provider when none exists, with the password set in the same call; when a subject already exists it sets nothing
+and answers the same body. Acceptance then binds the signed-in subject, revalidates the inviter's live ceiling,
+grants the role atomically, and the portal refreshes the session's roles before the dashboard.
+
+  cd deploy/selfhost
+  bash staging/gen-staging-certs.sh
+  bash staging/gen-staging-bff-env.sh
+  bash staging/gen-staging-release-root.sh OUTSIDE_GIT_DIRECTORY local-test --profile=local-staging
+  # export the four RELEASE_* variables the generator printed (see above) before starting the backend
+  export COMPOSE_PROJECT_NAME=bp-par-v1synth
+  F="-f docker-compose.yml -f docker-compose.staging.yml"
+  docker compose $F up -d db auth rest storage api-gw && ./migrate.sh
+  docker compose $F up -d --build backend meilisearch mailpit caddy
+  ./seed.sh
+  node --test --test-concurrency=1 staging-proofs/bff-invitation.test.mjs
+  open http://127.0.0.1:8025
+
+The proof chains the first-administrator path: the seeded platform operator signs in with TOTP step-up and
+invites the seeded admin as the leaf school's administrator; the admin accepts, steps up, and issues a TEACHER
+invitation for a fresh synthetic address; the invitee's setup link is read from Mailpit, the setup step creates
+the subject, the invitee signs in through the BFF and accepts, and `GET /api/v1/auth/roles` carries `teacher`.
+The spent setup link answers 400 AUTH.CEREMONY.LINK_INVALID and the spent invitation answers 409
+IDENTITY.INVITATION.REFUSED. A second test invites an address that already has an account and proves the setup
+answer is byte-identical and that the existing password still signs in. Nothing prints an address, password,
+TOTP secret or token. Run it on a freshly seeded stack: it enrols TOTP factors and spends invitation budgets.
 
 ## Verified locally [V]
 

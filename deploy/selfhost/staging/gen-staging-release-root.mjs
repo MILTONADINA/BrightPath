@@ -4,6 +4,20 @@ import { resolve, relative, dirname, basename, join, isAbsolute } from 'node:pat
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
+/**
+ * Local staging exercise profiles. A profile expands to the rows the local
+ * staging proofs drive; it is still an explicitly requested local override
+ * (INV-AUTHZ-045), never production approval. Rows are identity-requirement
+ * ids from backend/src/identity/identity-requirement-gate.ts.
+ */
+const STAGING_PROFILES = Object.freeze({
+  'local-staging': Object.freeze([
+    // OWNER-INVITE-001: issue and accept are what the invitation proof drives.
+    'BP-INVITATION-ACCEPT-001',
+    'BP-INVITATION-ISSUE-001',
+  ]),
+});
+
 function canonical(value) {
   if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`;
   if (value !== null && typeof value === 'object') {
@@ -18,6 +32,19 @@ function physicalPath(path) {
 try {
   const [directory, environment, ...requirements] = process.argv.slice(2);
   if (!directory || !environment) throw new Error('Output directory and environment identity are required');
+  const admittedRows = [];
+  const explicitRows = [];
+  for (const value of requirements) {
+    if (value.startsWith('--profile=')) {
+      const profile = STAGING_PROFILES[value.slice('--profile='.length)];
+      if (!profile) throw new Error('Refusing an unknown staging release profile');
+      admittedRows.push(...profile);
+      continue;
+    }
+    explicitRows.push(value);
+  }
+  // Deduplicated, first-seen order: the manifest names each row once.
+  const admitted = [...new Set([...admittedRows, ...explicitRows])];
   const root = realpathSync.native(execFileSync('git', ['rev-parse', '--show-toplevel'], {
     cwd: dirname(fileURLToPath(import.meta.url)), encoding: 'utf8',
   }).trim());
@@ -43,10 +70,10 @@ try {
     schema: 'bp.boot-policy.staging.v1', environment_id: environment,
     keys: [{ kid: 'staging-root', alg: 'Ed25519', public_key_spki_b64: publicKey.export({ format: 'der', type: 'spki' }).toString('base64') }],
   };
-  const cells = Object.fromEntries(requirements.map(id => [id, Object.fromEntries(
+  const cells = Object.fromEntries(admitted.map(id => [id, Object.fromEntries(
     Array.from({ length: 13 }, (_, i) => [String(i + 1).padStart(3, '0'), 'APPLIES']),
   )]));
-  const payload = { schema: 'bp.profile-manifest.v1', profile_id: 'local-staging', environment_id: environment, admitted_requirements: requirements, cells, not_after: new Date(Date.now() + 30 * 86_400_000).toISOString() };
+  const payload = { schema: 'bp.profile-manifest.v1', profile_id: 'local-staging', environment_id: environment, admitted_requirements: admitted, cells, not_after: new Date(Date.now() + 30 * 86_400_000).toISOString() };
   const manifest = { payload, kid: 'staging-root', signature_b64: sign(null, Buffer.from(canonical(payload)), privateKey).toString('base64') };
   const policyBytes = Buffer.from(JSON.stringify(policy));
   const contents = [privateKey.export({ format: 'pem', type: 'pkcs8' }), publicKey.export({ format: 'pem', type: 'spki' }), policyBytes, JSON.stringify(manifest)];

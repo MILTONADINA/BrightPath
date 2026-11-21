@@ -22,14 +22,36 @@ export interface WebCeremonyProviderPort {
     purpose: 'RECOVERY' | 'SETUP',
     url: string,
   ): Promise<void>;
+  /**
+   * OWNER-INVITE-001: create the provider subject for an invited address whose
+   * possession of the emailed setup link is the proof (email already
+   * confirmed). Never called for an address that already has a subject.
+   */
+  createEmailPasswordSubject(input: {
+    email: string;
+    password: string;
+  }): Promise<{ subjectId: string }>;
   /** Start a provider TOTP enrolment; the secret stays with the provider. */
-  enrollTotp(userId: string, ctx?: CeremonyContext): Promise<{ factorId: string; otpauthUri: string }>;
+  enrollTotp(
+    userId: string,
+    ctx?: CeremonyContext,
+  ): Promise<{ factorId: string; otpauthUri: string }>;
   /** Verify one TOTP code against one provider factor. */
   verifyTotp(userId: string, factorId: string, code: string): Promise<boolean>;
   /** Session-bound GoTrue verification and fenced assurance write. */
-  assure?(ctx: CeremonyContext, factorId: string, code: string, password?: string, consumeProof?: (tx: Prisma.TransactionClient) => Promise<boolean>): Promise<boolean>;
+  assure?(
+    ctx: CeremonyContext,
+    factorId: string,
+    code: string,
+    password?: string,
+    consumeProof?: (tx: Prisma.TransactionClient) => Promise<boolean>,
+  ): Promise<boolean>;
   /** Remove a provider factor (after an authorized replacement). */
-  removeFactor(userId: string, factorId: string, ctx?: CeremonyContext): Promise<void>;
+  removeFactor(
+    userId: string,
+    factorId: string,
+    ctx?: CeremonyContext,
+  ): Promise<void>;
 }
 
 /**
@@ -55,24 +77,45 @@ export interface ProviderCeremonyAdapter {
 
 export const WEB_CEREMONY_PROVIDER = 'WEB_CEREMONY_PROVIDER';
 
-/** Default adapter. Deny by default: nothing is sent anywhere. */
+/**
+ * Default adapter. Deny by default: nothing is sent anywhere. Every parameter
+ * stays optional so a production subclass may declare the real signature the
+ * port describes (an override cannot require arguments the base does not).
+ */
 export class DisabledWebCeremonyProvider implements WebCeremonyProviderPort {
-  setPassword(): Promise<void> {
+  setPassword(_userId?: string, _newPassword?: string): Promise<void> {
     return Promise.reject(ceremonyUnavailable());
   }
-  verifyPassword(): Promise<boolean> {
+  verifyPassword(_userId?: string, _password?: string): Promise<boolean> {
     return Promise.reject(ceremonyUnavailable());
   }
-  deliverLink(): Promise<void> {
+  deliverLink(
+    _userId?: string,
+    _purpose?: 'RECOVERY' | 'SETUP',
+    _url?: string,
+  ): Promise<void> {
     return Promise.reject(ceremonyUnavailable());
   }
-  enrollTotp(_userId?: string, _ctx?: CeremonyContext): Promise<{ factorId: string; otpauthUri: string }> {
+  createEmailPasswordSubject(_input?: {
+    email: string;
+    password: string;
+  }): Promise<{ subjectId: string }> {
+    return Promise.reject(ceremonyUnavailable());
+  }
+  enrollTotp(
+    _userId?: string,
+    _ctx?: CeremonyContext,
+  ): Promise<{ factorId: string; otpauthUri: string }> {
     return Promise.reject(ceremonyUnavailable());
   }
   verifyTotp(): Promise<boolean> {
     return Promise.reject(ceremonyUnavailable());
   }
-  removeFactor(_userId?: string, _factorId?: string, _ctx?: CeremonyContext): Promise<void> {
+  removeFactor(
+    _userId?: string,
+    _factorId?: string,
+    _ctx?: CeremonyContext,
+  ): Promise<void> {
     return Promise.reject(ceremonyUnavailable());
   }
 }

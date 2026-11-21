@@ -6,7 +6,7 @@
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { __resetWebSessionForTests, webSessionLogin, webSessionMfa } from '@/lib/api/auth/web-session';
-import { WEB_SESSION_BASE } from '@/lib/api/auth/web-session-helpers';
+import { CSRF_HEADER, WEB_SESSION_BASE } from '@/lib/api/auth/web-session-helpers';
 
 const CSRF = 'c'.repeat(43);
 const REF_A = '0b8f6a52-3c1e-4c5a-9d55-8f0f2b1c7a10';
@@ -44,8 +44,8 @@ describe('INV-SEC-075 portal two-step sign-in transport', () => {
   it('lists factors from the cookie-session route and keeps only UUID references', async () => {
     await webSessionLogin('admin@school.example', 'pw');
     const factors = await webSessionMfa.factors();
-    expect(calls.at(-1)?.path).toBe('/auth/web-session/mfa/factors');
-    expect(calls.at(-1)?.init.method).toBe('GET');
+    expect(calls[calls.length - 1]?.path).toBe('/auth/web-session/mfa/factors');
+    expect(calls[calls.length - 1]?.init.method).toBe('GET');
     expect(factors).toEqual([
       { factor_id: REF_A, friendly_name: null, verified: true },
       { factor_id: REF_B, friendly_name: null, verified: true },
@@ -55,11 +55,11 @@ describe('INV-SEC-075 portal two-step sign-in transport', () => {
   it('challenges through the cookie-session route with factor_ref and the CSRF proof', async () => {
     await webSessionLogin('admin@school.example', 'pw');
     await webSessionMfa.challenge(REF_A, '123456');
-    const call = calls.at(-1) as Call;
+    const call = calls[calls.length - 1] as Call;
     expect(call.path).toBe('/auth/web-session/mfa/challenge');
     expect(call.init.method).toBe('POST');
     expect(JSON.parse(String(call.init.body))).toEqual({ factor_ref: REF_A, code: '123456' });
-    expect((call.init.headers as Record<string, string>)['X-BP-CSRF']).toBe(CSRF);
+    expect(new Headers(call.init.headers).get(CSRF_HEADER)).toBe(CSRF);
   });
 
   it('never calls the native bearer ceremony from the sign-in step', async () => {
@@ -75,9 +75,9 @@ describe('INV-SEC-075 sign-in step transport (bffMfaTransport)', () => {
     const { bffMfaTransport } = await import('@/components/auth-ceremonies/mfa/mfa-transport');
     await webSessionLogin('admin@school.example', 'pw');
     await bffMfaTransport.challenge(REF_A, '123456', 'intent:abcdefgh');
-    const call = calls.at(-1) as Call;
+    const call = calls[calls.length - 1] as Call;
     expect(call.path).toBe('/auth/web-session/mfa/challenge');
     expect(JSON.parse(String(call.init.body))).toEqual({ factor_ref: REF_A, code: '123456' });
-    expect((call.init.headers as Record<string, string>)['X-BP-CSRF']).toBe(CSRF);
+    expect(new Headers(call.init.headers).get(CSRF_HEADER)).toBe(CSRF);
   });
 });

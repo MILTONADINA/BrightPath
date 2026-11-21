@@ -1,4 +1,3 @@
-import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -56,7 +55,7 @@ describe('header backend connectivity with the real health hook', () => {
   });
 
   it('asks the same-origin backend for its version even when a legacy API URL is configured', async () => {
-    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ version: '1.2.3' })));
+    const fetchMock = vi.fn(async (_url: string) => new Response(JSON.stringify({ version: '1.2.3' })));
     vi.stubGlobal('fetch', fetchMock);
     function Probe() { useBackendVersion(); return null; }
     render(<QueryClientProvider client={client}><Probe /></QueryClientProvider>);

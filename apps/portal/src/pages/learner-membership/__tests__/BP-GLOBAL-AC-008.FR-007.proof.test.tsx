@@ -23,6 +23,10 @@ const history = {
   },
 };
 const WCAG = { runOnly: { type: 'tag' as const, values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] } };
+// jest-axe ships no declarations (src/types/jest-axe.d.ts), so `axe` is
+// untyped; describe the axe result shape these assertions read.
+type AxeViolation = { id: string; nodes: unknown[] };
+type AxeScan = { violations: AxeViolation[] };
 
 function panel() {
   return render(
@@ -47,7 +51,7 @@ describe('BP-GLOBAL-AC-008 FR-007 accessible states', () => {
     await arrange();
     const { container } = panel();
     expect(await screen.findByText(new RegExp(text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))).toBeInTheDocument();
-    const results = await axe(container, WCAG);
+    const results: AxeScan = await axe(container, WCAG);
     expect(results.violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);
   });
 
@@ -55,7 +59,7 @@ describe('BP-GLOBAL-AC-008 FR-007 accessible states', () => {
     vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
     const { container } = panel();
     expect((await screen.findAllByText(/Nothing is queued or saved on this device/)).length).toBeGreaterThan(0);
-    const results = await axe(container, WCAG);
+    const results: AxeScan = await axe(container, WCAG);
     expect(results.violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);
   });
 

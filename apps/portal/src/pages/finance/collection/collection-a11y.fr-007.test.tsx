@@ -79,7 +79,10 @@ const axe = configureAxe({
   runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] },
   rules: { 'color-contrast': { enabled: false } },
 });
-const violations = (container: HTMLElement) => axe(container);
+// jest-axe ships no declarations (src/types/jest-axe.d.ts), so `axe` is
+// untyped; give the one field the positive control reads its real axe shape.
+type AxeViolation = { id: string; nodes: unknown[] };
+const violations = (container: HTMLElement): Promise<{ violations: AxeViolation[] }> => axe(container);
 
 beforeEach(() => {
   online.value = true;

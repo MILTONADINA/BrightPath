@@ -33,6 +33,18 @@
  * the accepted occurrences; a new identity fails, and an entry that no longer
  * occurs fails until it is tightened with `--update` (shrink-only).
  *
+ * ONE closed class of cross-tenant READ is sanctioned rather than baselined:
+ * the identity-lifecycle decision. Deprovision, staff offboarding and GDPR
+ * erasure must decide whether a GLOBAL identity keeps a live login, and the
+ * only safe way to avoid an orphaned login is to count every grant the
+ * identity holds. Those reads are named one identity at a time in
+ * `scripts/tenancy-identity-lifecycle-allowlist.json`, pinned by
+ * ALLOWLIST_SIZE and ALLOWLIST_SHA256 exactly like the migration control-plane
+ * catalogue, and each entry must cite the test that proves the result never
+ * reaches the tenant actor. A shape in any other file stays debt; a catalogue
+ * entry whose identity no longer occurs is stale and fails; editing the
+ * catalogue without re-pinning fails.
+ *
  * Why this is a gate and not a `.claude/semgrep/brightpath-invariants.yml` rule:
  * the semgrep ratchet compares against a hard-zero fingerprint baseline
  * (`.semgrep-baseline` = 0, gate `[8]`). A rule that reproduces the shapes below
@@ -51,6 +63,7 @@
  *   node scripts/check-tenancy-invariants.mjs --root <checkout>
  */
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
@@ -435,6 +448,158 @@ export function compare(currentEntries, baselineEntries) {
   return compareIdentityDebt(currentEntries, baselineEntries);
 }
 
+// ---------------------------------------- identity-lifecycle allowance ([87])
+
+/**
+ * The one closed class of sanctioned cross-tenant read: the identity-lifecycle
+ * decision. The catalogue is content-addressed from both sides, so adding,
+ * changing or removing an entry means changing ALLOWLIST_SIZE and
+ * ALLOWLIST_SHA256 in the same reviewed diff.
+ */
+const IDENTITY_LIFECYCLE_FILE = 'scripts/tenancy-identity-lifecycle-allowlist.json';
+export const IDENTITY_LIFECYCLE_CLASS = 'IDENTITY_LIFECYCLE';
+export const IDENTITY_LIFECYCLE_CLAUSE = 'INV-TENANCY-001';
+// 2026-11-21 identity-lifecycle: 10 reviewed entries — deprovision (2), staff
+// offboarding in both its helpers (4) and GDPR identity erasure (4). Each one
+// was moved out of the shrink-only baseline by --update.
+export const ALLOWLIST_SIZE = 10;
+export const ALLOWLIST_SHA256 = '340db61ddcd0d3dbf236a349072d0e78fef8abf436face87535c99f6b5a3604e';
+const MIN_ALLOWLIST_REASON = 60;
+const IDENTITY_SHAPE = /^TENANCY-00[123]\|[^|]+\|...*$/;
+
+/** Sorted, closed catalogue of sanctioned identity-lifecycle decisions. */
+export function parseIdentityLifecycleAllowlist(contents) {
+  const parsed = JSON.parse(contents);
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    throw new Error('identity-lifecycle allowlist must be a JSON object');
+  }
+  if (parsed.version !== 1) throw new Error(`unsupported allowlist version ${parsed.version}`);
+  if (parsed.class !== IDENTITY_LIFECYCLE_CLASS) {
+    throw new Error(`allowlist class must be ${IDENTITY_LIFECYCLE_CLASS}`);
+  }
+  if (parsed.clause !== IDENTITY_LIFECYCLE_CLAUSE) {
+    throw new Error(`allowlist clause must be ${IDENTITY_LIFECYCLE_CLAUSE}`);
+  }
+  if (!Array.isArray(parsed.entries) || parsed.entries.length === 0) {
+    throw new Error('allowlist entries must be a non-empty array');
+  }
+  for (const entry of parsed.entries) {
+    if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {
+      throw new Error(`malformed allowlist entry: ${JSON.stringify(entry)}`);
+    }
+    if (typeof entry.identity !== 'string' || !IDENTITY_SHAPE.test(entry.identity)) {
+      throw new Error(`malformed allowlist identity: ${String(entry.identity)}`);
+    }
+    if (entry.class !== IDENTITY_LIFECYCLE_CLASS) {
+      throw new Error(`allowlist entry ${entry.identity}: class must be ${IDENTITY_LIFECYCLE_CLASS}`);
+    }
+    if (entry.clause !== IDENTITY_LIFECYCLE_CLAUSE) {
+      throw new Error(`allowlist entry ${entry.identity}: clause must be ${IDENTITY_LIFECYCLE_CLAUSE}`);
+    }
+    if (typeof entry.reason !== 'string' || entry.reason.trim().length < MIN_ALLOWLIST_REASON) {
+      throw new Error(
+        `allowlist entry ${entry.identity}: reason must name the flow and why the read is global (>= ${MIN_ALLOWLIST_REASON} chars)`,
+      );
+    }
+    if (typeof entry.uniformResponseTest !== 'string' || !entry.uniformResponseTest.includes('::')) {
+      throw new Error(
+        `allowlist entry ${entry.identity}: uniformResponseTest must be "<file>::<test name>"`,
+      );
+    }
+    if (typeof entry.proof !== 'string' || !/^.+\.ts:\d+$/.test(entry.proof)) {
+      throw new Error(`allowlist entry ${entry.identity}: proof must be "<file>.ts:<line>"`);
+    }
+  }
+  const identities = parsed.entries.map((entry) => entry.identity);
+  if (new Set(identities).size !== identities.length) {
+    throw new Error('allowlist identities must be unique');
+  }
+  const sorted = [...identities].sort();
+  if (identities.some((identity, index) => identity !== sorted[index])) {
+    throw new Error('allowlist entries must be sorted by identity');
+  }
+  return parsed.entries;
+}
+
+/** Pinned from both sides: the catalogue can neither grow nor lag a deletion. */
+export function identityLifecyclePinProblems(
+  entries,
+  size = ALLOWLIST_SIZE,
+  hash = ALLOWLIST_SHA256,
+) {
+  const problems = [];
+  if (entries.length !== size) {
+    problems.push(
+      `identity-lifecycle allowlist has ${entries.length} entries, pinned size is ${size} (ALLOWLIST_SIZE)`,
+    );
+  }
+  const digest = createHash('sha256').update(JSON.stringify(entries)).digest('hex');
+  if (digest !== hash) {
+    problems.push(
+      'identity-lifecycle allowlist content does not match ALLOWLIST_SHA256: a new, changed or removed allowance needs a reviewed pin update',
+    );
+  }
+  return problems;
+}
+
+/**
+ * Each entry must point at a real line of a real file that names the uniform
+ * response test. `readSource` returns the file text, or null when it is gone.
+ */
+export function identityLifecycleCatalogueProblems(entries, readSource) {
+  const problems = [];
+  for (const entry of entries) {
+    const where = `allowlist entry ${entry.identity}`;
+    const [proofFile, proofLine] = entry.proof.split(':');
+    if (!entry.uniformResponseTest.startsWith(`${proofFile}::`)) {
+      problems.push(`${where}: uniformResponseTest must name a test in ${proofFile}`);
+    }
+    const source = readSource(proofFile);
+    if (source === null) {
+      problems.push(`${where}: proof file ${proofFile} does not exist`);
+      continue;
+    }
+    const lines = source.split('\n');
+    const line = Number(proofLine);
+    if (!Number.isSafeInteger(line) || line < 1 || line > lines.length) {
+      problems.push(`${where}: proof line ${proofLine} is outside ${proofFile}`);
+      continue;
+    }
+    const testName = entry.uniformResponseTest.slice(entry.uniformResponseTest.indexOf('::') + 2);
+    if (!lines[line - 1].includes(testName)) {
+      problems.push(
+        `${where}: ${proofFile}:${proofLine} does not name ${testName}`,
+      );
+    }
+  }
+  return problems;
+}
+
+/**
+ * Split measured identities into sanctioned decisions and debt. A sanctioned
+ * identity is removed from the ratchet entirely (it is not debt any more); an
+ * entry with no matching identity is stale.
+ */
+export function partitionIdentityLifecycle(identities, entries) {
+  const sanctioned = new Map();
+  for (const entry of entries) sanctioned.set(entry.identity, entry);
+  const debt = [];
+  const allowed = [];
+  const seen = new Set();
+  for (const identity of identities) {
+    if (!sanctioned.has(identity)) {
+      debt.push(identity);
+      continue;
+    }
+    seen.add(identity);
+    allowed.push(identity);
+  }
+  const stale = entries
+    .filter((entry) => !seen.has(entry.identity))
+    .map((entry) => entry.identity);
+  return { debt, sanctioned: allowed, stale };
+}
+
 // ----------------------------------------------------------------- selftest
 
 const FIXTURE_SCHEMA = `
@@ -689,6 +854,84 @@ const SELFTEST = [
       );
     },
   },
+  {
+    name: 'a sanctioned identity-lifecycle decision is not debt',
+    run: () => {
+      const decision = 'TENANCY-001|x.ts|user_roles.count|where:user_id';
+      const { debt, sanctioned } = partitionIdentityLifecycle([decision], [
+        { identity: decision },
+      ]);
+      return (
+        debt.length === 0 &&
+        sanctioned.length === 1 &&
+        compare(debt, []).regressions.length === 0
+      );
+    },
+  },
+  {
+    name: 'the same shape in a file the catalogue does not name is still debt',
+    run: () => {
+      const listed = 'TENANCY-001|listed.ts|user_roles.count|where:user_id';
+      const unlisted = 'TENANCY-001|other.ts|user_roles.count|where:user_id';
+      const partition = partitionIdentityLifecycle([unlisted], [
+        { identity: listed },
+      ]);
+      return (
+        partition.debt.length === 1 &&
+        partition.debt[0] === unlisted &&
+        partition.stale.length === 1 &&
+        compare(partition.debt, []).regressions.length === 1
+      );
+    },
+  },
+  {
+    name: 'a catalogue edit without re-pinning is refused',
+    run: () => {
+      const entries = parseIdentityLifecycleAllowlist(
+        readFileSync(resolve(SCRIPT_ROOT, IDENTITY_LIFECYCLE_FILE), 'utf8'),
+      );
+      if (identityLifecyclePinProblems(entries).length !== 0) return false;
+      const edited = entries.map((entry, index) =>
+        index === 0 ? { ...entry, reason: `${entry.reason} Edited.` } : entry,
+      );
+      return identityLifecyclePinProblems(edited).length > 0;
+    },
+  },
+  {
+    name: 'an open catalogue entry is refused: class and clause are closed',
+    run: () => {
+      const refused = (entry) => {
+        try {
+          parseIdentityLifecycleAllowlist(
+            JSON.stringify({
+              version: 1,
+              class: IDENTITY_LIFECYCLE_CLASS,
+              clause: IDENTITY_LIFECYCLE_CLAUSE,
+              entries: [entry],
+            }),
+          );
+          return false;
+        } catch {
+          return true;
+        }
+      };
+      const base = {
+        identity: 'TENANCY-001|x.ts|user_roles.count|where:user_id',
+        class: IDENTITY_LIFECYCLE_CLASS,
+        clause: IDENTITY_LIFECYCLE_CLAUSE,
+        reason: 'Deprovision decides the global identity lifecycle; long enough reasoning text.',
+        uniformResponseTest: 'x.spec.ts::a test',
+        proof: 'x.spec.ts:1',
+      };
+      return (
+        refused({ ...base, class: 'PLATFORM_CONTROL_PLANE' }) &&
+        refused({ ...base, clause: 'INV-TENANCY-002' }) &&
+        refused({ ...base, reason: 'too short' }) &&
+        refused({ ...base, proof: 'x.spec.ts' }) &&
+        refused({ ...base, uniformResponseTest: 'no-test-name' })
+      );
+    },
+  },
 ];
 
 function expectIdentities(findings, expected) {
@@ -794,6 +1037,37 @@ function main(argv) {
   console.log(`scanned ${DART_ROOT.root}: ${dartFiles.length} files`);
 
   const identities = findings.map((finding) => finding.identity);
+  const allowlistPath = resolve(root, IDENTITY_LIFECYCLE_FILE);
+  if (!existsSync(allowlistPath)) {
+    console.error(
+      `FAIL: ${IDENTITY_LIFECYCLE_FILE} is missing — the closed IDENTITY_LIFECYCLE catalogue is part of this gate`,
+    );
+    return 1;
+  }
+  let allowlist;
+  try {
+    allowlist = parseIdentityLifecycleAllowlist(readFileSync(allowlistPath, 'utf8'));
+  } catch (error) {
+    console.error(`FAIL: ${IDENTITY_LIFECYCLE_FILE}: ${error.message}`);
+    return 1;
+  }
+  const catalogueProblems = [
+    ...identityLifecyclePinProblems(allowlist),
+    ...identityLifecycleCatalogueProblems(allowlist, (path) => {
+      const absolute = resolve(root, path);
+      return existsSync(absolute) ? readFileSync(absolute, 'utf8') : null;
+    }),
+  ];
+  if (catalogueProblems.length > 0) {
+    console.error('FAIL: identity-lifecycle catalogue');
+    for (const problem of catalogueProblems) console.error(`  ${problem}`);
+    return 1;
+  }
+  const { debt, sanctioned, stale } = partitionIdentityLifecycle(
+    identities,
+    allowlist,
+  );
+
   const baselinePath = resolve(root, BASELINE_FILE);
   if (!existsSync(baselinePath)) {
     console.error(`FAIL: ${BASELINE_FILE} is missing — an absent reviewed baseline is not zero debt`);
@@ -804,7 +1078,7 @@ function main(argv) {
   if (argv.includes('--update')) {
     const decision = updateShrinkOnlyRatchet({
       baselinePath,
-      current: identities,
+      current: debt,
       parseBaseline,
       compare,
       serialize: (current) => serializeBaseline(current),
@@ -812,13 +1086,13 @@ function main(argv) {
     });
     console.log(
       decision.changed
-        ? `baseline tightened: ${decision.baseline.length} -> ${identities.length} recorded entries`
+        ? `baseline tightened: ${decision.baseline.length} -> ${debt.length} recorded entries`
         : `baseline unchanged: ${decision.baseline.length} recorded entries`,
     );
     return 0;
   }
 
-  const comparison = compare(identities, baseline);
+  const comparison = compare(debt, baseline);
   const counts = findings.reduce((totals, finding) => {
     totals[finding.probe] = (totals[finding.probe] ?? 0) + 1;
     return totals;
@@ -826,13 +1100,24 @@ function main(argv) {
   console.log(
     `tenancy invariants: ${identities.length} findings (` +
       `${Object.entries(counts).map(([probe, total]) => `${probe}=${total}`).join(', ') || 'none'}); ` +
-      `${identities.length} current / ${baseline.length} recorded identities; ${stats.calls} tenant-scoped calls scanned`,
+      `${debt.length} current / ${baseline.length} recorded identities; ` +
+      `${sanctioned.length} sanctioned IDENTITY_LIFECYCLE decisions; ` +
+      `${stats.calls} tenant-scoped calls scanned`,
   );
   for (const regression of comparison.regressions) console.error(`NEW   ${regression}`);
   for (const improvement of comparison.improvements) {
     console.error(`STALE ${improvement} - no longer occurs; tighten with --update (shrink-only)`);
   }
-  return comparison.regressions.length === 0 && comparison.improvements.length === 0 ? 0 : 1;
+  for (const identity of stale) {
+    console.error(
+      `STALE ${identity} - sanctioned identity no longer occurs; remove the entry and re-pin ALLOWLIST_SIZE/ALLOWLIST_SHA256`,
+    );
+  }
+  return comparison.regressions.length === 0 &&
+    comparison.improvements.length === 0 &&
+    stale.length === 0
+    ? 0
+    : 1;
 }
 
 process.exitCode = main(process.argv.slice(2));

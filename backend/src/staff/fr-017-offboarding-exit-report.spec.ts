@@ -106,6 +106,79 @@ describe('FR-017 offboarding returns a per-item exit report after session revoca
     expect(new Set(items).size).toBe(items.length);
   });
 
+  // INV-TENANCY-001 (class IDENTITY_LIFECYCLE): the cross-tenant grant count
+  // selects the global disable. The exit report is tenant-visible, so it is
+  // identical in both cases; the per-item device/BFF statuses restate the
+  // actor's own scope, never the other-tenant answer.
+  it('returns the same exit report whether or not a grant survives elsewhere', async () => {
+    const offboard = async (grantsElsewhere: number) => {
+      const prisma = makePrisma();
+      prisma.user_roles.count.mockResolvedValue(grantsElsewhere);
+      supabase.auth.admin.updateUserById.mockClear();
+      const result = await offboardStaff(
+        prisma,
+        supabase,
+        { id: 'staff-1', user_id: 'user-1', organization_id: 'school-a' },
+        TENANT,
+        'tenant-admin',
+      );
+      return { result, prisma };
+    };
+
+    const survivor = await offboard(1);
+    const lastGrant = await offboard(0);
+
+    expect(survivor.result.exit_report).toEqual(lastGrant.result.exit_report);
+    expect(survivor.result.count).toBe(lastGrant.result.count);
+    // A tenant-wide actor ends this tenant's sessions in both cases; only the
+    // last grant additionally bans the identity.
+    expect(
+      statusOf(survivor.result.exit_report, 'DEVICE_SESSION_REVOCATION'),
+    ).toBe('DONE');
+    expect(supabase.auth.admin.updateUserById).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps a school-scoped exit report identical and revokes other tenants only on the last grant', async () => {
+    const offboard = async (grantsElsewhere: number) => {
+      const prisma = makePrisma();
+      prisma.user_roles.findMany.mockResolvedValue([
+        { role: 'admin', organization_id: 'school-a' },
+      ]);
+      prisma.user_roles.count.mockResolvedValue(grantsElsewhere);
+      prisma.user_sessions.updateMany.mockClear();
+      const result = await offboardStaff(
+        prisma,
+        supabase,
+        { id: 'staff-1', user_id: 'user-1', organization_id: 'school-a' },
+        TENANT,
+        'admin-a',
+      );
+      return {
+        result,
+        sessions: prisma.user_sessions.updateMany.mock.calls.map(
+          ([arg]: [Record<string, unknown>]) => arg,
+        ),
+      };
+    };
+
+    const survivor = await offboard(1);
+    const lastGrant = await offboard(0);
+
+    expect(survivor.result.exit_report).toEqual(lastGrant.result.exit_report);
+    expect(
+      statusOf(lastGrant.result.exit_report, 'DEVICE_SESSION_REVOCATION'),
+    ).toBe('NOT_REQUIRED');
+    // No other-tenant session is revoked while a grant remains elsewhere.
+    expect(survivor.sessions).toHaveLength(0);
+    expect(
+      lastGrant.sessions.some(
+        (arg: Record<string, unknown>) =>
+          (arg.where as Record<string, unknown>)?.is_active === true &&
+          !(arg.where as Record<string, unknown>)?.tenant_id,
+      ),
+    ).toBe(true);
+  });
+
   it('a staff row without a login identity reports V1 items as NOT_REQUIRED', async () => {
     const result = await offboardStaff(
       makePrisma(),

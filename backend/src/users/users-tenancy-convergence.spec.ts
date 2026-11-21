@@ -99,9 +99,10 @@ describe('deprovision survivor keeps the tenant boundary (INV-TENANCY-002)', () 
             : [{ role: 'teacher', organization_id: 'school-a' }],
         ),
         deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
-        // INV-TENANCY-001: the count is scoped to the actor's tenant/schools and
-        // proves that revocation landed; it is not a cross-tenant total.
-        count: jest.fn().mockResolvedValue(0),
+        // First count: the actor-scoped landing check. Second: the deliberate
+        // cross-tenant read that selects the global-disable branch
+        // (INV-TENANCY-001, class IDENTITY_LIFECYCLE) — one grant survives.
+        count: jest.fn().mockResolvedValueOnce(0).mockResolvedValueOnce(1),
         findFirst: jest
           .fn()
           .mockResolvedValue({ tenant_id: 't2', organization_id: 'school-c' }),
@@ -122,13 +123,18 @@ describe('deprovision survivor keeps the tenant boundary (INV-TENANCY-002)', () 
       work(client),
     );
 
-    await deprovisionProfile(
+    const supabase = {
+      auth: { admin: { updateUserById: jest.fn() } },
+    } as never;
+    const result = await deprovisionProfile(
       client as unknown as PrismaService,
+      supabase,
       't1',
       'u-target',
       'admin-a',
     );
 
+    expect(result).toEqual({ id: 'u-target', removed: true });
     const data = client.profiles.update.mock.calls[0][0].data as Row;
     expect(data.tenant_id).toBeNull();
     expect(data.organization_id).toBeNull();

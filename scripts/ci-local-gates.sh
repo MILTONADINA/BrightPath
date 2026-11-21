@@ -2566,6 +2566,11 @@ echo "     Reviewed debt is exact identities in scripts/tenancy-invariants-basel
 echo "     and may only shrink; every root has its own file/call floor and the Dart"
 echo "     detector has a declaration floor, so a moved tree fails instead of"
 echo "     certifying a tree it never read."
+echo "     The closed IDENTITY_LIFECYCLE class (deprovision, staff offboarding and"
+echo "     GDPR erasure) is not debt: it is a pinned catalogue in"
+echo "     scripts/tenancy-identity-lifecycle-allowlist.json, every entry citing the"
+echo "     test that keeps the tenant response uniform, and an entry that no longer"
+echo "     occurs or a catalogue edit without a re-pin fails."
 node scripts/check-tenancy-invariants.mjs --selftest \
   && node scripts/check-tenancy-invariants.mjs
 [ $? -ne 0 ] && fail=1

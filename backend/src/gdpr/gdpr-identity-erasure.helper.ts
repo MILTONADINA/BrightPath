@@ -1,12 +1,22 @@
 import { Prisma } from '@prisma/client';
 import { bumpPrincipalAuthority } from '../tenancy-lifecycle/authority-generation-bump.helper';
 
+/**
+ * The tenant-projected erasure receipt.
+ *
+ * INV-TENANCY-001 (class IDENTITY_LIFECYCLE): every field is a fact about THIS
+ * tenant's erasure, so the response is byte-identical whether or not the
+ * identity keeps a grant in another tenant. The global-disable decision below
+ * is a cross-tenant fact and is returned only as `globallyDisabled`, which the
+ * service uses to finish the cross-tenant work and never copies into the
+ * response or a tenant audit row.
+ */
 export type IdentityErasureResult = {
-  scope: 'tenant' | 'global';
-  profileAnonymized: boolean;
   rolesRevoked: number;
   sessionsRevoked: number;
   preferencesCleared: number;
+  /** Server-internal only: never returned or logged for the tenant actor. */
+  globallyDisabled: boolean;
 };
 
 export async function eraseIdentityAccess(
@@ -25,9 +35,29 @@ export async function eraseIdentityAccess(
     where: { user_id: userId, tenant_id: tenantId },
   });
   // FR-003: erased roles stop authorizing at the next request.
-  await bumpPrincipalAuthority(tx, { tenantId, principalId: userId, reason: 'ROLE', actorUserId: null });
+  await bumpPrincipalAuthority(tx, {
+    tenantId,
+    principalId: userId,
+    reason: 'ROLE',
+    actorUserId: null,
+  });
+  // INV-TENANCY-001 (class IDENTITY_LIFECYCLE): deliberately cross-tenant READ.
+  // Erasure must disable the identity once its last grant anywhere is gone, or
+  // an erased person keeps a live login; the answer never reaches the response.
   const remaining = await tx.user_roles.count({ where: { user_id: userId } });
-  if (remaining > 0) {
+  const globallyDisabled = remaining === 0;
+
+  // Tenant-scoped effects run FIRST and in both branches, so the receipt counts
+  // the same rows whether or not a grant survives elsewhere.
+  const sessions = await tx.user_sessions.updateMany({
+    where: { user_id: userId, tenant_id: tenantId, is_active: true },
+    data: { is_active: false, ended_at: now, updated_at: now },
+  });
+  const preferences = await tx.notification_preferences.deleteMany({
+    where: { user_id: userId, tenant_id: tenantId },
+  });
+
+  if (!globallyDisabled) {
     const survivor = await tx.user_roles.findFirst({
       where: { user_id: userId, tenant_id: { not: null } },
       select: { tenant_id: true, organization_id: true },
@@ -42,23 +72,17 @@ export async function eraseIdentityAccess(
         updated_at: now,
       },
     });
-    const sessions = await tx.user_sessions.updateMany({
-      where: { user_id: userId, tenant_id: tenantId, is_active: true },
-      data: { is_active: false, ended_at: now, updated_at: now },
-    });
-    const preferences = await tx.notification_preferences.deleteMany({
-      where: { user_id: userId, tenant_id: tenantId },
-    });
     return {
-      scope: 'tenant',
-      profileAnonymized: false,
       rolesRevoked: roles.count,
       sessionsRevoked: sessions.count,
       preferencesCleared: preferences.count,
+      globallyDisabled,
     };
   }
 
-  const profile = await tx.profiles.updateMany({
+  // No grant remains anywhere: the identity is being disabled globally, which
+  // is the ONLY condition under which this flow writes across tenants.
+  await tx.profiles.updateMany({
     where: { id: userId },
     data: {
       full_name: `ERASED_${anonymizedHash}`,
@@ -72,7 +96,9 @@ export async function eraseIdentityAccess(
       updated_at: now,
     },
   });
-  const sessions = await tx.user_sessions.updateMany({
+  // The tenant's sessions are already ended above; this second pass reaches
+  // only other tenants' rows and is deliberately NOT counted in the receipt.
+  await tx.user_sessions.updateMany({
     where: { user_id: userId, is_active: true },
     data: { is_active: false, ended_at: now, updated_at: now },
   });
@@ -83,7 +109,7 @@ export async function eraseIdentityAccess(
     where: { id: userId },
     data: { banned_until: new Date('9999-12-31T23:59:59.000Z') },
   });
-  const [notifications, accessibility, locale] = await Promise.all([
+  await Promise.all([
     tx.notification_preferences.deleteMany({ where: { user_id: userId } }),
     tx.user_accessibility_preferences.deleteMany({
       where: { user_id: userId },
@@ -91,11 +117,9 @@ export async function eraseIdentityAccess(
     tx.user_locale_preferences.deleteMany({ where: { user_id: userId } }),
   ]);
   return {
-    scope: 'global',
-    profileAnonymized: profile.count === 1,
     rolesRevoked: roles.count,
     sessionsRevoked: sessions.count,
-    preferencesCleared:
-      notifications.count + accessibility.count + locale.count,
+    preferencesCleared: preferences.count,
+    globallyDisabled,
   };
 }

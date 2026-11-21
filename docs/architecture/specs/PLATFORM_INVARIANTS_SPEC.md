@@ -1884,14 +1884,50 @@ that established the tenant before this statement is not a substitute, because
 the statement itself still matches every tenant's rows.
 
 **Falsified by:** a Prisma call
-on a tenant-scoped model with no `tenant_id` in its filter.
+on a tenant-scoped model with no `tenant_id` in its filter, outside the closed
+`IDENTITY_LIFECYCLE` class below.
 
 **Why:** RLS is not
 a backstop here; there is nothing beneath the query.
 
+**Closed class `IDENTITY_LIFECYCLE`.** One class of cross-tenant READ is
+sanctioned because the decision it feeds is legitimately global and is the only
+safe way to avoid an orphaned live login: deprovisioning a user
+(`DELETE /users/:id`, `users-deprovision.helper.ts`), staff offboarding
+(`staff-offboarding.helper.ts` and its immediate-exit report helper) and GDPR
+identity erasure (`gdpr-identity-erasure.helper.ts`) must decide whether ANY
+role grant remains anywhere before archiving the shared profile, revoking
+sessions outside the actor's tenant, or banning the auth user. Only those three
+flows qualify; nothing else, and the class is closed (no wildcard, no
+per-directory exemption). An identity in this class MUST satisfy BOTH
+conditions:
+
+1. **The response is uniform.** The HTTP response, and anything returned to or
+   logged for the actor (including the tenant audit row and the erasure
+   receipt), MUST be byte-identical whether or not a grant remains in another
+   tenant. The cross-tenant count may select effects; it may never select a
+   response field, status word, report line, credential or audit field. A route
+   that used to return the archived profile returns the tenant projection
+   `{ id, removed: true }` instead.
+2. **Cross-tenant effects happen only when no grant remains anywhere.** Ending
+   sessions outside the actor's tenant, anonymizing the shared profile,
+   clearing identity-wide preferences and banning the auth user are permitted
+   only in the branch that proved the identity holds no grant in any tenant. A
+   tenant-scoped count of zero NEVER authorizes a cross-tenant write on its
+   own.
+
+Each sanctioned identity is named one at a time in
+`scripts/tenancy-identity-lifecycle-allowlist.json` (class `IDENTITY_LIFECYCLE`,
+clause `INV-TENANCY-001`), with the flow, the reason and a pinned `file:line`
+naming the uniform-response test that proves condition 1. The catalogue is
+content-addressed: `ALLOWLIST_SIZE` and `ALLOWLIST_SHA256` in the gate are
+pinned, so adding, changing or removing an entry requires editing the check in
+the same reviewed diff, and an entry whose identity no longer occurs fails as
+stale.
+
 **Enforced by:** gate `[87]` of `scripts/ci-local-gates.sh`, which runs
 `scripts/check-tenancy-invariants.mjs --selftest` and then the probe over
-`backend/src` (7,253 files, 9,068 calls on tenant-scoped models): a call on a
+`backend/src` (7,253 files, 9,065 calls on tenant-scoped models): a call on a
 tenant-scoped model (the schema's `tenant_id String…` models) whose `where` —
 or, for `create`/`createMany`, whose literal `data` — is an object literal
 carrying no spread, no `tenant_id*` key and no tenant-carrying identifier
@@ -1899,9 +1935,14 @@ anywhere in the call, is a finding. The probe reports only filters it can read:
 a `where` or `data` supplied as a variable or built by a helper is not read, so
 its absence of a finding is not proof of a predicate, and it is never reported as
 safe. The occurrences the probe already reports are exact identities in
-`scripts/tenancy-invariants-baseline.json` (235 recorded), which may only shrink:
+`scripts/tenancy-invariants-baseline.json` (224 recorded), which may only shrink:
 a new identity fails, and an identity that no longer occurs fails until the
-baseline is tightened. The enrollment update write keyed by tenant and id is
+baseline is tightened. The occurrences in the closed `IDENTITY_LIFECYCLE` class
+(10 sanctioned decisions) are not debt at all: they are removed from the ratchet
+by the pinned catalogue above, the gate's selftest proves that a sanctioned
+identity passes, that the same shape in a file the catalogue does not name
+fails, and that a catalogue edit without a re-pin fails. The enrollment update
+write keyed by tenant and id is
 proven by `backend/src/grades/grades-enrollments-tenancy.spec.ts`; the
 soft-delete write carries the tenant and live-row predicates and is covered by
 `backend/src/students/student-soft-delete.helper.spec.ts`; the bulk grade

@@ -175,8 +175,14 @@ export async function offboardStaff(
     // actor cannot safely end every session in a tenant where another school
     // grant survives; DB role checks make the removed grant unusable without
     // signing the user out of the other school.
-    const sessionsInScope = globallyDisabled || actorScope.tenantWide;
-    if (sessionsInScope) {
+    //
+    // INV-TENANCY-001 (class IDENTITY_LIFECYCLE): `sessionsInScope` is reported
+    // to the tenant in exit_report, so it may only restate the actor's OWN
+    // scope. The cross-tenant grant count above can also end every session, but
+    // that answer must not select a report status: the report is identical
+    // whether or not a grant survives elsewhere.
+    const sessionsInScope = actorScope.tenantWide;
+    if (globallyDisabled || sessionsInScope) {
       await revokeAllUserSessions(tx, userId, {
         ...(globallyDisabled ? {} : { tenantId }),
         now,

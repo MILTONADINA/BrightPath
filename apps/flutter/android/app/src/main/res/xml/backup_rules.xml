@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ADR-012 section 3 "Backup" (OWNER-NATIVE-001 item 3): Android 11 and
+     earlier read this file. allowBackup="false" stays in the manifest.
+     Guarded by test/core/auth/android_backup_exclusion_test.dart (F13). -->
+<full-backup-content>
+    <!-- flutter_secure_storage (v10) ciphertext, wrapped key and config. -->
+    <exclude domain="sharedpref" path="FlutterSecureStorage.xml" />
+    <exclude domain="sharedpref" path="FlutterSecureKeyStorage.xml" />
+    <exclude domain="sharedpref" path="FlutterSecureStorageConfiguration.xml" />
+    <!-- Legacy plaintext shared_preferences session (INV-SEC-024 migration source). -->
+    <exclude domain="sharedpref" path="FlutterSharedPreferences.xml" />
+    <!-- Drift offline database: getApplicationDocumentsDirectory() is app_flutter/. -->
+    <exclude domain="root" path="app_flutter/brightpath.sqlite" />
+    <exclude domain="root" path="app_flutter/brightpath.sqlite-wal" />
+    <exclude domain="root" path="app_flutter/brightpath.sqlite-shm" />
+</full-backup-content>

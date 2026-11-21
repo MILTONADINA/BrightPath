@@ -29,10 +29,6 @@ import 'package:flutter_test/flutter_test.dart';
 import '../core/offline/sync_service_test_helpers.dart';
 import '../helpers/fake_secure_storage.dart';
 
-const _approvalDraftRow = 'BP-OFFLINE-APPROVAL-DRAFT-001';
-const _repairRow = 'BP-OFFLINE-REPAIR-001';
-const _statusRow = 'BP-OFFLINE-STATUS-UX-001';
-
 const _tenant = 'tenant-a';
 
 SyncOperation _attendance({
@@ -87,8 +83,10 @@ SyncOperation _byId(SyncQueueManager queue, String id) =>
 
 void main() {
   test(
-    '$_approvalDraftRow FR-022: an offline approval proposal stays a draft '
-    'and the drain never commits it',
+    'BP-OFFLINE-APPROVAL-DRAFT-001 FR-022 NOT_PROVEN (the production Drift '
+    'outbox has no catalogue operation for an approval draft, so a draft '
+    'cannot be retained; only a legacy queue shape the production store '
+    'refuses is skipped by the drain)',
     () async {
       final api = RecordingApiClient();
       final legacy = await makeQueue([_draft()]);
@@ -136,7 +134,7 @@ void main() {
   );
 
   test(
-    '$_repairRow FR-023 NOT_PROVEN (real discardFailed against foreign work, corruption/migration/lost-key/logout/custody paths and export or quarantine offer are not driven): a reset discloses what it discards, keeps foreign '
+    'BP-OFFLINE-REPAIR-001 FR-023 NOT_PROVEN (real discardFailed against foreign work, corruption/migration/lost-key/logout/custody paths and export or quarantine offer are not driven): a reset discloses what it discards, keeps foreign '
     'work and deletes nothing without an acknowledged advisory',
     () async {
       final db = _memoryDb();
@@ -217,7 +215,7 @@ void main() {
   );
 
   test(
-    '$_repairRow FR-024 NOT_PROVEN (measured RPO not recorded; device loss, corruption, quarantine/repair and 403/429/5xx paths unproven): a 401, a 409, a timeout and an exhausted budget keep '
+    'BP-OFFLINE-REPAIR-001 FR-024 NOT_PROVEN (measured RPO not recorded; device loss, corruption, quarantine/repair and 403/429/5xx paths unproven): a 401, a 409, a timeout and an exhausted budget keep '
     'the intent with a typed next action and the RPO statement',
     () async {
       final db = _memoryDb();
@@ -329,7 +327,7 @@ void main() {
   );
 
   test(
-    '$_statusRow FR-025 NOT_PROVEN (provider wiring end to end, accessible warning semantics and pending/syncing states unproven): Wi-Fi up with NestJS unreachable is not synchronized, '
+    'BP-OFFLINE-STATUS-UX-001 FR-025 NOT_PROVEN (provider wiring end to end, accessible warning semantics and pending/syncing states unproven): Wi-Fi up with NestJS unreachable is not synchronized, '
     'one conflict keeps it false and the reset warning is accessible text',
     () async {
       // Interface presence is not reachability: only a bounded authenticated

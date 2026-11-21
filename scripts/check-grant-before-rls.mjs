@@ -642,10 +642,14 @@ export function findViolations(state) {
       const predicates = permissive
         .flatMap((policy) => [policy.using, policy.check])
         .filter(Boolean);
-      const gated = predicates.some(
-        (predicate) => !isTenantOnly(predicate) && !isUnconditional(predicate),
-      );
-      if (gated) continue;
+      // Permissive policies are alternative paths: access is the OR of them, so
+      // the command is gated only when EVERY permissive policy is gated. One
+      // tenant-only or unconditional permissive policy opens the whole command.
+      const policyGated = (policy) =>
+        [policy.using, policy.check]
+          .filter(Boolean)
+          .some((predicate) => !isTenantOnly(predicate) && !isUnconditional(predicate));
+      if (permissive.every(policyGated)) continue;
       violations.push({
         table,
         problem: predicates.length === 0 ? `open-write:${command}` : `tenant-only-write:${command}`,

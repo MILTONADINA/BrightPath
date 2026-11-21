@@ -170,44 +170,172 @@ function testBodyText(call, sf) {
 }
 
 /** Whether an expression names one of the guard's imported bindings. */
-function namesBinding(text, names) {
+function namesBinding(text, names, minLength = 3) {
   for (const name of names) {
-    if (name.length < 3) continue;
+    if (name.length < minLength) continue;
     const escaped = name.replace(/[$]/g, "\\$");
     if (new RegExp(`(^|[^A-Za-z0-9_$])${escaped}([^A-Za-z0-9_$]|$)`).test(text)) return true;
   }
   return false;
 }
 
+/** Strip `await`, parentheses, `as`/`!`/`satisfies` wrappers. */
+function unwrap(node) {
+  let n = node;
+  while (
+    ts.isAwaitExpression(n) ||
+    ts.isParenthesizedExpression(n) ||
+    ts.isAsExpression(n) ||
+    ts.isNonNullExpression(n) ||
+    (ts.isSatisfiesExpression && ts.isSatisfiesExpression(n))
+  ) {
+    n = n.expression;
+  }
+  return n;
+}
+
+/** The leftmost expression of a member/call chain: `a` in `a.b(c).d`. */
+function chainRoot(node) {
+  let n = unwrap(node);
+  while (ts.isPropertyAccessExpression(n) || ts.isElementAccessExpression(n) || ts.isCallExpression(n)) {
+    n = unwrap(n.expression);
+  }
+  return n;
+}
+
 /**
- * Admission evidence in one companion spec.
- *  - declared: a test title names the allow and its body asserts one.
- *  - observed: an `expect(<expr naming the guard>)` inside a body that asserts
- *    an allowing outcome, so an unnamed but real allow assertion still counts.
+ * Whether a value comes from the guard itself: `new XGuard(...)`, a chain rooted
+ * at a guard binding or alias (`guard.canActivate(ctx)`), or a lookup handed the
+ * guard class directly (`moduleRef.get(XGuard)`). Listing the guard inside a
+ * provider array or object (`Test.createTestingModule({ providers: [XGuard] })`)
+ * does not make the module, or anything read from it, the guard.
+ */
+function derivesFromGuard(value, isGuardName) {
+  const node = unwrap(value);
+  if (ts.isNewExpression(node)) return isGuardName(chainRoot(node.expression));
+  if (ts.isIdentifier(node)) return isGuardName(node);
+  if (ts.isCallExpression(node) || ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)) {
+    if (isGuardName(chainRoot(node))) return true;
+    if (ts.isCallExpression(node))
+      return node.arguments.some((argument) => ts.isIdentifier(unwrap(argument)) && isGuardName(unwrap(argument)));
+  }
+  return false;
+}
+
+/**
+ * A value or a factory of one: a function (declaration, arrow or expression)
+ * counts when its concise body or any `return` yields a guard-derived value, so
+ * `guardWith(...)` and `run = (req) => new XGuard(db).canActivate(req)` alias.
+ */
+function producesGuardValue(value, isGuardName) {
+  const node = unwrap(value);
+  if (ts.isArrowFunction(node) || ts.isFunctionExpression(node) || ts.isFunctionDeclaration(node)) {
+    if (!node.body) return false;
+    if (!ts.isBlock(node.body)) return derivesFromGuard(node.body, isGuardName);
+    let found = false;
+    const visit = (child) => {
+      if (found) return;
+      if (ts.isReturnStatement(child) && child.expression && derivesFromGuard(child.expression, isGuardName)) {
+        found = true;
+        return;
+      }
+      ts.forEachChild(child, visit);
+    };
+    visit(node.body);
+    return found;
+  }
+  return derivesFromGuard(node, isGuardName);
+}
+
+/**
+ * Local names that hold the guard or a value derived from it (fixpoint over the
+ * spec): `const guard = new XGuard()`, `const ok = await guard.canActivate(ctx)`.
+ */
+function guardAliases(sf, names) {
+  const aliases = new Set();
+  const isGuardName = (node) =>
+    ts.isIdentifier(node) && (names.has(node.text) || aliases.has(node.text));
+  let grew = true;
+  while (grew) {
+    grew = false;
+    const visit = (node) => {
+      let target = null;
+      let value = null;
+      if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer) {
+        target = node.name.text;
+        value = node.initializer;
+      } else if (
+        ts.isBinaryExpression(node) &&
+        node.operatorToken.kind === ts.SyntaxKind.EqualsToken &&
+        ts.isIdentifier(node.left)
+      ) {
+        target = node.left.text;
+        value = node.right;
+      }
+      if (ts.isFunctionDeclaration(node) && node.name && node.body) {
+        target = node.name.text;
+        value = node;
+      }
+      if (target && !names.has(target) && !aliases.has(target) && producesGuardValue(value, isGuardName)) {
+        aliases.add(target);
+        grew = true;
+      }
+      ts.forEachChild(node, visit);
+    };
+    visit(sf);
+  }
+  return aliases;
+}
+
+/** The whole assertion chain an `expect(...)` call starts: `await expect(x).resolves.toBe(true)`. */
+function assertionChain(node) {
+  let top = node;
+  while (
+    top.parent &&
+    ((ts.isPropertyAccessExpression(top.parent) && top.parent.expression === top) ||
+      (ts.isCallExpression(top.parent) && top.parent.expression === top) ||
+      ts.isAwaitExpression(top.parent) ||
+      ts.isParenthesizedExpression(top.parent))
+  ) {
+    top = top.parent;
+  }
+  return top;
+}
+
+/**
+ * Admission evidence in one companion spec. The allowing assertion must be made
+ * on the guard's own result: an `expect(<expr naming the guard or a value
+ * derived from it>)` whose chain asserts an allowing outcome. An unrelated
+ * allow-shaped assertion in the same test (`expect(ctx.user).toBeNull()`
+ * beside a rejection) is not evidence.
+ *  - declared: such an assertion inside a test whose title names the allow.
+ *  - observed: such an assertion in any test.
  */
 export function admissionEvidence(sf, names, file = "<spec>") {
-  const cases = testCases(sf);
+  const aliases = guardAliases(sf, names);
+  const namesGuard = (text) => namesBinding(text, names) || namesBinding(text, aliases, 1);
   let declared = false;
   let observed = false;
-  for (const call of cases) {
-    const body = testBodyText(call, sf);
-    if (!ALLOW_ASSERT.test(body)) continue;
-    if (ADMIT_TITLE.test(testTitle(call))) declared = true;
-    if (observed) continue;
+  for (const call of testCases(sf)) {
+    let bound = false;
     const visit = (node) => {
-      if (observed) return;
+      if (bound) return;
       if (
         ts.isCallExpression(node) &&
         node.expression.getText(sf) === "expect" &&
         node.arguments.length >= 1 &&
-        namesBinding(node.arguments[0].getText(sf), names)
+        namesGuard(node.arguments[0].getText(sf)) &&
+        ALLOW_ASSERT.test(assertionChain(node).getText(sf))
       ) {
-        observed = true;
+        bound = true;
         return;
       }
       ts.forEachChild(node, visit);
     };
-    visit(call);
+    visit(call.arguments[call.arguments.length - 1]);
+    if (!bound) continue;
+    observed = true;
+    if (ADMIT_TITLE.test(testTitle(call))) declared = true;
   }
   return { declared, observed, file };
 }
@@ -216,7 +344,38 @@ export function admissionEvidence(sf, names, file = "<spec>") {
  * Classify one guard against its companion specs.
  * `specs` is a list of `{ file, source }` for files that import the guard.
  */
-export function classifyGuard(guardFile, specs) {
+/**
+ * A guard with no admitting path at all: every `canActivate` body is a single
+ * `throw`. It refuses every request by construction (a disabled operation), so
+ * there is no allow for a test to preserve. Any branch, return or second
+ * statement makes it an ordinary guard again.
+ */
+export function denyOnlyByConstruction(guardSource, file = "<guard>.ts") {
+  if (!guardSource) return false;
+  const sf = sourceFile(file, guardSource);
+  const bodies = [];
+  const visit = (node) => {
+    if (
+      ts.isMethodDeclaration(node) &&
+      node.name &&
+      node.name.getText(sf) === "canActivate"
+    ) {
+      bodies.push(node.body);
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sf);
+  return (
+    bodies.length > 0 &&
+    bodies.every(
+      (body) => body && body.statements.length === 1 && ts.isThrowStatement(body.statements[0]),
+    )
+  );
+}
+
+export function classifyGuard(guardFile, specs, guardSource) {
+  if (denyOnlyByConstruction(guardSource, guardFile))
+    return { guard: guardFile, admits: true, denyOnly: true };
   if (specs.length === 0) return { guard: guardFile, admits: false, reason: "no companion spec imports it" };
   for (const spec of specs) {
     const names = new Set(spec.names ?? []);
@@ -320,6 +479,7 @@ function scan() {
     const result = classifyGuard(
       guard,
       specFiles.map((file) => specNodes.get(file)),
+      readFileSync(guard, "utf8"),
     );
     if (result.admits) withEvidence.push(guard);
     else violations.push({ guard: repoPath(guard), reason: result.reason });
@@ -401,6 +561,97 @@ function main() {
 // Selftest — the classifier must be able to say NO (INV-VERIFY-001).
 // ---------------------------------------------------------------------------
 const SELFTEST = [
+  {
+    name: "a local factory that builds the guard aliases it",
+    run: () => {
+      const spec = `import { XGuard } from './x.guard';
+const run = (req) => new XGuard(db).canActivate(req);
+function guardWith(ops) { return new XGuard(ops); }
+describe('XGuard', () => {
+  it('passes a scoped writer', async () => {
+    await expect(run(req)).resolves.toBe(true);
+  });
+  it('passes an enabled op', () => {
+    expect(guardWith(ops).canActivate(ctx)).toBe(true);
+  });
+});`;
+      const r = classifyGuard("backend/src/x/x.guard.ts", [{ file: "spec.ts", source: spec, names: ["XGuard"] }]);
+      return r.admits === true;
+    },
+  },
+  {
+    name: "a module that only lists the guard as a provider does not alias the guard",
+    run: () => {
+      const spec = `import { XGuard } from './x.guard';
+describe('XController', () => {
+  it('allows a teacher to read', async () => {
+    const moduleRef = await Test.createTestingModule({ providers: [XGuard, XService] }).compile();
+    const controller = moduleRef.get(XController);
+    await expect(controller.read(ctx)).resolves.toBeUndefined();
+  });
+});`;
+      const r = classifyGuard("backend/src/x/x.guard.ts", [{ file: "spec.ts", source: spec, names: ["XGuard"] }]);
+      return r.admits === false;
+    },
+  },
+  {
+    name: "a guard fetched from the module by its class is the guard",
+    run: () => {
+      const spec = `import { XGuard } from './x.guard';
+describe('XGuard', () => {
+  it('lets the owner through', async () => {
+    const moduleRef = await Test.createTestingModule({ providers: [XGuard] }).compile();
+    const guard = moduleRef.get(XGuard);
+    await expect(guard.canActivate(ctx)).resolves.toBe(true);
+  });
+});`;
+      const r = classifyGuard("backend/src/x/x.guard.ts", [{ file: "spec.ts", source: spec, names: ["XGuard"] }]);
+      return r.admits === true;
+    },
+  },
+  {
+    name: "a guard whose canActivate only throws has no admitting path to preserve",
+    run: () => {
+      const guard = `export class XGuard { canActivate(): boolean { throw new DomainException(CODE, 'off'); } }`;
+      return classifyGuard("backend/src/x/x.guard.ts", [], guard).admits === true;
+    },
+  },
+  {
+    name: "a guard with any branch before its throw is an ordinary guard",
+    run: () => {
+      const guard = `export class XGuard { canActivate(c): boolean { if (ok(c)) return true; throw new Error('no'); } }`;
+      return classifyGuard("backend/src/x/x.guard.ts", [], guard).admits === false;
+    },
+  },
+  {
+    name: "an admit-titled test whose only allow assertion is unrelated to the guard is not evidence",
+    run: () => {
+      const spec = `import { XGuard } from './x.guard';
+describe('XGuard', () => {
+  it('admits an owner', async () => {
+    await expect(new XGuard().canActivate(ctx)).rejects.toThrow(ForbiddenException);
+    expect(ctx.user).toBeNull();
+  });
+});`;
+      const r = classifyGuard("backend/src/x/x.guard.ts", [{ file: "spec.ts", source: spec, names: ["XGuard"] }]);
+      return r.admits === false;
+    },
+  },
+  {
+    name: "an allow asserted on a value derived from the guard is evidence",
+    run: () => {
+      const spec = `import { XGuard } from './x.guard';
+describe('XGuard', () => {
+  it('lets the owner through', async () => {
+    const g = new XGuard();
+    const ok = await g.canActivate(ctx);
+    expect(ok).toBe(true);
+  });
+});`;
+      const r = classifyGuard("backend/src/x/x.guard.ts", [{ file: "spec.ts", source: spec, names: ["XGuard"] }]);
+      return r.admits === true;
+    },
+  },
   {
     name: "an imported guard with a declared admit test is evidence",
     run: () => {

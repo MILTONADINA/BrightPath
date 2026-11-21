@@ -157,3 +157,15 @@ test("a table's own SELECT policy does not gate a write", () => {
   });
   assert.deepEqual(findViolations(state), []);
 });
+
+test('a tenant-only permissive policy beside an ownership one still opens the write (policies OR)', () => {
+  const state = chain({
+    '20260101000000_a.sql': `CREATE TABLE public.t (tenant_id uuid, owner_id uuid);${enable}${tenant}
+      CREATE POLICY own ON public.t FOR UPDATE TO authenticated USING (owner_id = auth.uid());
+      GRANT UPDATE ON public.t TO authenticated;`,
+  });
+  assert.deepEqual(
+    findViolations(state).map((entry) => `${entry.table}:${entry.problem}`),
+    ['t:tenant-only-write:UPDATE'],
+  );
+});

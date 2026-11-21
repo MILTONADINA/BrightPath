@@ -634,10 +634,13 @@ describe('feature-09 provider channel cross-surface row proofs', () => {
       body: 'Meeting at 9 tomorrow',
       learner_refs: [LEARNER_A, LEARNER_B, LEARNER_C],
     };
-    // A CSV total of 99 is not an input: the figures come from the store.
+    // A CSV total is not an input: the figures come from the store. The total
+    // is a distinctive sentinel that cannot occur by chance in a generated id,
+    // a count or a timestamp, so the whole-response check stays exact.
+    const CSV_TOTAL = 987654321;
     const first = await service.enqueue(TENANT, ACTOR, {
       ...request,
-      csv_count: 99,
+      csv_count: CSV_TOTAL,
     } as never);
     expect(first.audience).toEqual({
       estimated: 3,
@@ -646,7 +649,25 @@ describe('feature-09 provider channel cross-surface row proofs', () => {
       status: 'PARTIAL',
     });
     expect(first.queued).toBe(2);
-    expect(JSON.stringify(first)).not.toContain('99');
+    // The caller's CSV total reaches no figure of the response: every number
+    // in it is the server's own, read from the store.
+    expect([
+      first.audience.estimated,
+      first.audience.committed,
+      first.audience.excluded,
+      first.queued,
+      first.reserved_segments,
+      ...first.items.map((item) => item.reserved_segments),
+    ]).not.toContain(CSV_TOTAL);
+    // And it reaches no field of the response at all.
+    expect(JSON.stringify(first)).not.toContain(String(CSV_TOTAL));
+    // The excluded learner is not a recipient: its id reaches no field of the
+    // response, and the committed recipients are exactly the two linked ones.
+    expect(JSON.stringify(first)).not.toContain(LEARNER_C);
+    expect(first.items.map((item) => item.recipient_relationship_id)).toEqual([
+      LINK_A,
+      LINK_B,
+    ]);
 
     // A complete batch is reported complete only when nothing was excluded.
     const whole = await service.enqueue(TENANT, ACTOR, {

@@ -126,7 +126,21 @@ test('field optionality is drift', () => drifts(schema({ fields: '  z String?\n'
 test('field list is drift', () => drifts(schema({ fields: '  z String[]\n' }), schema({ fields: '  z String\n' })));
 test('field default is drift', () => drifts(schema({ fields: '  z Int @default(1)\n' }), schema({ fields: '  z Int @default(2)\n' })));
 test('field default removed is drift', () => drifts(schema({ fields: '  z Int @default(1)\n' }), schema({ fields: '  z Int\n' })));
-test('field @updatedAt is drift', () => drifts(schema({ fields: '  z DateTime @updatedAt\n' }), schema({ fields: '  z DateTime\n' })));
+// @updatedAt is applied by Prisma Client on write and has no DDL, so no introspection
+// can report it: it is not a database fact. A real change next to it still drifts.
+test('field @updatedAt is client-only: not drift, but a real change beside it is', () => {
+  same(schema({ fields: '  z DateTime @updatedAt\n' }), schema({ fields: '  z DateTime\n' }));
+  drifts(schema({ fields: '  z DateTime @updatedAt\n' }), schema({ fields: '  z String\n' }));
+  drifts(schema({ fields: '  z DateTime? @updatedAt @default(now())\n' }), schema({ fields: '  z DateTime @default(now())\n' }));
+});
+// String=text and Json=jsonb are Prisma's PostgreSQL defaults, so spelling one out is
+// the same column; every other native type stays compared.
+test('field native type equal to the PostgreSQL default is not drift', () => {
+  same(schema({ fields: '  z String @db.Text\n  j Json @db.JsonB\n' }), schema({ fields: '  z String\n  j Json\n' }));
+  same(schema({ fields: '  z String[] @db.Text\n' }), schema({ fields: '  z String[]\n' }));
+  drifts(schema({ fields: '  j Json @db.Json\n' }), schema({ fields: '  j Json\n' }));
+  drifts(schema({ fields: '  z String @db.Text\n' }), schema({ fields: '  z String @db.VarChar(10)\n' }));
+});
 test('field @map (DB column name) is drift', () =>
   drifts(schema({ fields: '  z String @map("zz")\n' }), schema({ fields: '  z String @map("yy")\n' })));
 test('field @ignore is drift', () => drifts(schema({ fields: '  z String @ignore\n' }), schema({ fields: '  z String\n' })));

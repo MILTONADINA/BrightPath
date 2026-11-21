@@ -12,6 +12,7 @@ import {
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
+  ApiOkResponse,
   ApiOperation,
   ApiTags,
   ApiUnauthorizedResponse,
@@ -29,6 +30,7 @@ import {
 } from './dto/update-tenant.dto';
 import { PlatformPaginationQueryDto } from './dto/platform-tenants-query.dto';
 import { TransferRequestsQueryDto } from './dto/transfer-requests-query.dto';
+import { PlatformTransferRequestPageResponseDto } from './dto/transfer-request-response.dto';
 import { SupportTicketsQueryDto } from './dto/support-tickets-query.dto';
 import { requireActorId } from '../common/require-actor-id';
 import { CrossTenantResourceTarget } from '../auth/cross-tenant-resource-target.decorator';
@@ -114,6 +116,7 @@ export class PlatformAdminController {
 
   @Get('transfer-requests')
   @ApiOperation({ summary: 'List principal transfer requests' })
+  @ApiOkResponse({ type: PlatformTransferRequestPageResponseDto })
   @Roles(UserRole.PLATFORM_ADMIN, UserRole.VENDOR)
   async getTransferRequests(@Query() query: TransferRequestsQueryDto) {
     return this.platformService.getTransferRequests(query);

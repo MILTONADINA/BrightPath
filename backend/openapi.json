@@ -127446,7 +127446,36 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PlatformTransferRequestPageResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -273985,6 +274014,138 @@
             "maxLength": 100
           }
         }
+      },
+      "PlatformTransferRequestPrincipalResponseDto": {
+        "type": "object",
+        "properties": {
+          "full_name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "full_name",
+          "email"
+        ]
+      },
+      "PlatformTransferRequestRowResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Tenant that owns the request; the review route requires it back so the lookup is predicated on { id, tenant_id }"
+          },
+          "tenant_name": {
+            "type": "string"
+          },
+          "from_principal_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "to_principal_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "from_principal": {
+            "$ref": "#/components/schemas/PlatformTransferRequestPrincipalResponseDto"
+          },
+          "to_principal": {
+            "$ref": "#/components/schemas/PlatformTransferRequestPrincipalResponseDto"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "effective_date": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string",
+            "example": "pending",
+            "nullable": true
+          },
+          "approved_by": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "approved_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "tenant_name",
+          "from_principal_id",
+          "to_principal_id",
+          "from_principal",
+          "to_principal",
+          "reason",
+          "effective_date",
+          "status",
+          "approved_by",
+          "approved_at",
+          "created_at"
+        ]
+      },
+      "PlatformTransferRequestPageMetaResponseDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number",
+            "minimum": 0
+          },
+          "limit": {
+            "type": "number",
+            "minimum": 1
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "total",
+          "limit",
+          "hasMore",
+          "nextCursor"
+        ]
+      },
+      "PlatformTransferRequestPageResponseDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlatformTransferRequestRowResponseDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/PlatformTransferRequestPageMetaResponseDto"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
       },
       "ReviewTransferRequestDto": {
         "type": "object",

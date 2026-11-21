@@ -54,7 +54,7 @@ async function lockSessionKey(
 export function sessionIdFromPayload(
   payload: Record<string, unknown>,
 ): string | null {
-  const raw = payload.session_id;
+  const raw = payload.session_id ?? payload.sid;
   return typeof raw === 'string' && raw.length > 0 ? raw : null;
 }
 
@@ -232,11 +232,7 @@ export async function revokeAllUserSessions(
     }
     // Feature 42 FR-015/016/017: the portal BFF sessions of the same scope
     // are revoked in this transaction; a BFF failure rolls everything back.
-    await revokeBffSessionsForScope(
-      tx as Partial<Pick<PrismaService, '$queryRaw' | '$executeRaw'>>,
-      userId,
-      options.tenantId,
-    );
+    await revokeBffSessionsForScope(tx, userId, options.tenantId);
     return result;
   };
 

@@ -14194,7 +14194,7 @@ ci-local-gates receipt blocks Tier A.
 
 **Enforced by:** `deploy/selfhost/tests/backend-env-passthrough.test.mjs`, run by gate `[71]` of `scripts/ci-local-gates.sh` under INV-VERIFY-086 (mutation-proved: with dev's compose file the pass-through test fails and names all ten settings; with `${NAME:-}` values the value-less test fails).
 
-### INV-VERIFY-096 — A release UX evidence row MUST be written only through the validated least-privilege writer
+### INV-VERIFY-098 — A release UX evidence row MUST be written only through the validated least-privilege writer
 
 **Applies to:** `scripts/release-evidence/record-ux-evidence.mjs`, the CONTROL_PLANE table `public.ux_evidence_records`, and the workflow-guard suite `.github/workflows/workflow-guard-tests.yml`
 

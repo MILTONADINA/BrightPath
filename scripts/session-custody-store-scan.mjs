@@ -19,6 +19,14 @@
  * SecureSupabaseLocalStorage (APPROVED_NATIVE_ADAPTER); any other file writing
  * credential material to platform secure storage is a second authority.
  *
+ * F1 (ADR-012 4.1-4.2, INV-SEC-077 "one custodian"): the native session
+ * authority is constructed only by its own factories and is the only writer
+ * of the session entry. AUTHORITY_RULES flag, outside the authority file, any
+ * `NativeSessionAuthority(` or `SecureSupabaseLocalStorage(` construction, and,
+ * outside the approved adapter (home of the one NativeSessionEntryWriter), any
+ * write or delete of the persist key. KNOWN_AUTHORITY_NON_CONFORMANCES names
+ * the remaining exact (location, rule) pairs; they are reported, never passed.
+ *
  * KNOWN_NON_CONFORMANCES lists the portal-persisted Supabase browser session,
  * a documented transitional non-conformance and release blocker (CLAUDE.md
  * rule 3, ADR-005). It is REPORTED as a named known violation with its reason,
@@ -37,6 +45,38 @@ export const SCAN_ROOTS = [
 ];
 
 export const APPROVED_NATIVE_ADAPTER = 'apps/flutter/lib/core/auth/secure_supabase_local_storage.dart';
+
+export const NATIVE_AUTHORITY_FILE = 'apps/flutter/lib/core/auth/native_session_authority.dart';
+
+/** F1 rules, judged on string-stripped statements of native (Dart) sources. */
+export const AUTHORITY_RULES = [
+  { rule: 'authority_construction', re: /\bNativeSessionAuthority\s*\(/, allowed: [NATIVE_AUTHORITY_FILE] },
+  // The one writer: declared (and used) in the adapter file, built only by the
+  // authority and the refresher. Anywhere else it is a second write path.
+  {
+    rule: 'writer_construction',
+    re: /\bNativeSessionEntryWriter\s*\(/,
+    allowed: [APPROVED_NATIVE_ADAPTER, NATIVE_AUTHORITY_FILE, 'apps/flutter/lib/core/api/native_session_refresh.dart'],
+  },
+  // The adapter file only declares the constructor; the authority builds it.
+  { rule: 'adapter_construction', re: /\bSecureSupabaseLocalStorage\s*\(/, allowed: [NATIVE_AUTHORITY_FILE, APPROVED_NATIVE_ADAPTER] },
+  {
+    rule: 'persist_key_writer',
+    re: /\.(?:write|delete)\s*\(\s*key\s*:\s*(?:this\s*\.\s*)?(?:persistSessionKey\b|_?persistKey\b|nativeSessionPersistKey\s*\(|""\s*$)/,
+    allowed: [APPROVED_NATIVE_ADAPTER],
+    literal: /\.(?:write|delete)\s*\(\s*key\s*:\s*['"]sb-[^'"]*-auth-token['"]/,
+  },
+];
+
+/** Exact (location, rule) pairs reported as known, never as a pass. */
+export const KNOWN_AUTHORITY_NON_CONFORMANCES = [
+  {
+    location: 'apps/flutter/lib/core/auth/refresh_only_session.dart',
+    rule: 'persist_key_writer',
+    reason:
+      'migrateToSingleCustody rewrites the entry to the refresh-only form outside the one compare-and-swap writer (ADR-012 4.2); the file belongs to another custody slice and must route through NativeSessionEntryWriter.',
+  },
+];
 
 const ADR005_REASON =
   'Transitional portal-persisted Supabase browser session (CLAUDE.md rule 3, ADR-005): documented non-conformance and release blocker until the BFF session replaces it.';
@@ -181,6 +221,28 @@ export function scanSource(rel, surface, text) {
   return findings;
 }
 
+/** F1 findings of one native file. Never carries a value. */
+export function scanAuthority(rel, text) {
+  if (!rel.endsWith('.dart')) return [];
+  const findings = [];
+  for (const { line, text: stmt } of statements(text)) {
+    const bare = stripStrings(stmt);
+    for (const r of AUTHORITY_RULES) {
+      if (r.allowed.includes(rel)) continue;
+      if (r.re.test(bare) || (r.literal && r.literal.test(stmt))) {
+        findings.push({ rule: r.rule, location: rel, line });
+      }
+    }
+  }
+  return findings;
+}
+
+export function scanRepositoryAuthority(root) {
+  const files = [];
+  walk(root, SCAN_ROOTS[0].dir, SCAN_ROOTS[0].exts, files);
+  return files.flatMap((rel) => scanAuthority(rel, readFileSync(path.join(root, rel), 'utf8')));
+}
+
 export function scanRepository(root) {
   const findings = [];
   for (const { dir, surface, exts } of SCAN_ROOTS) {
@@ -216,7 +278,10 @@ function knownFor(violation, findings, known) {
   return entries[0];
 }
 
-export async function evaluateRepositoryStores(root, { known = KNOWN_NON_CONFORMANCES } = {}) {
+export async function evaluateRepositoryStores(
+  root,
+  { known = KNOWN_NON_CONFORMANCES, knownAuthority = KNOWN_AUTHORITY_NON_CONFORMANCES } = {},
+) {
   const helper = await loadCredentialAuthorityHelper();
   const findings = scanRepository(root);
   const verdict = helper.evaluateCredentialAuthority(toDeclarations(findings));
@@ -229,8 +294,17 @@ export async function evaluateRepositoryStores(root, { known = KNOWN_NON_CONFORM
     if (k) knownViolations.push({ ...entry, known: true, reason_text: k.reason });
     else violations.push(entry);
   }
+  const authorityViolations = [];
+  const knownAuthorityViolations = [];
+  for (const f of scanRepositoryAuthority(root)) {
+    const k = knownAuthority.find((e) => e.location === f.location && e.rule === f.rule);
+    if (k) knownAuthorityViolations.push({ ...f, known: true, reason_text: k.reason });
+    else authorityViolations.push(f);
+  }
   return {
-    ok: violations.length === 0,
+    ok: violations.length === 0 && authorityViolations.length === 0,
+    authorityViolations,
+    knownAuthorityViolations,
     authorityCount: verdict.authorityCount,
     forbiddenKinds: [...helper.FORBIDDEN_CREDENTIAL_STORE_KINDS],
     findings,
@@ -260,7 +334,13 @@ export async function main(argv, io = console) {
     return 1;
   }
   if (args.json) {
-    io.log(JSON.stringify({ ok: result.ok, authorityCount: result.authorityCount, violations: result.violations, knownViolations: result.knownViolations }, null, 2));
+    io.log(JSON.stringify({ ok: result.ok, authorityCount: result.authorityCount, violations: result.violations, knownViolations: result.knownViolations, authorityViolations: result.authorityViolations, knownAuthorityViolations: result.knownAuthorityViolations }, null, 2));
+  }
+  for (const k of result.knownAuthorityViolations) {
+    io.error(`::warning::KNOWN_SESSION_AUTHORITY_NON_CONFORMANCE rule=${k.rule} location=${k.location}:${k.line} known_reason="${k.reason_text}"`);
+  }
+  for (const v of result.authorityViolations) {
+    io.error(`::error::SESSION_AUTHORITY_VIOLATION rule=${v.rule} location=${v.location}:${v.line}`);
   }
   for (const k of result.knownViolations) {
     io.error(
@@ -275,7 +355,7 @@ export async function main(argv, io = console) {
   if (!result.ok) return 1;
   if (!args.json) {
     io.log(
-      `Credential stores verified: native authorities=${result.authorityCount.native}, known non-conformances=${result.knownViolations.length} (not a pass; release blockers).`,
+      `Credential stores verified: native authorities=${result.authorityCount.native}, known non-conformances=${result.knownViolations.length + result.knownAuthorityViolations.length} (not a pass; release blockers).`,
     );
   }
   return 0;

@@ -3,7 +3,57 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'app_secure_storage.dart';
+import 'native_session_generation.dart';
 import 'refresh_only_session.dart';
+
+/// ADR-012 4.2: what the provider SDK may do to the session entry once the
+/// native session authority owns the adapter. Implemented by the authority.
+abstract interface class NativeSessionSdkGate {
+  /// The stored value the SDK may restore from; records its generation.
+  Future<String?> restoreForSdk();
+
+  /// An SDK persist request; the authority decides (generation CAS).
+  Future<void> persistFromSdk(String persistSessionString);
+
+  /// An SDK remove request (for example after an SDK `signedOut` event).
+  Future<void> removeFromSdk();
+}
+
+/// FR-022 / ADR-012 4.2: the ONE physical writer of the session entry. Every
+/// write and delete of [key] in `lib/` happens here (enforced by
+/// scripts/session-custody-store-scan.mjs, F1). Writes are verified by
+/// read-back; [compareAndSwap] refuses when the stored generation moved.
+class NativeSessionEntryWriter {
+  NativeSessionEntryWriter(this._storage, this.key);
+
+  final FlutterSecureStorage _storage;
+  final String key;
+
+  Future<String?> read() => _storage.read(key: key);
+
+  /// Write [value] and verify it by read-back. Throws [StateError] when the
+  /// platform store does not return what was written.
+  Future<void> writeVerified(String value) async {
+    await _storage.write(key: key, value: value);
+    if (await read() != value) {
+      throw StateError('Session entry write could not be verified');
+    }
+  }
+
+  /// Write [value] only while the stored generation equals [expected] (null
+  /// means an entry without a generation; an absent entry never matches a
+  /// non-null [expected], so a logout is never resurrected). Returns false
+  /// when the generation moved; throws when the read-back fails.
+  Future<bool> compareAndSwap(String? expected, String value) async {
+    final stored = await read();
+    if (expected != null && stored == null) return false;
+    if (sessionGeneration(stored) != expected) return false;
+    await writeVerified(value);
+    return true;
+  }
+
+  Future<void> delete() => _storage.delete(key: key);
+}
 
 /// A [LocalStorage] backed by [FlutterSecureStorage] (Android Keystore / iOS
 /// Keychain) instead of supabase_flutter's default [SharedPreferencesLocalStorage].
@@ -28,7 +78,10 @@ class SecureSupabaseLocalStorage extends LocalStorage {
     required this.persistSessionKey,
     FlutterSecureStorage secureStorage = appSecureStorage,
     Future<SharedPreferences> Function()? legacyPreferences,
+    NativeSessionSdkGate? gate,
   })  : _storage = secureStorage,
+        _writer = NativeSessionEntryWriter(secureStorage, persistSessionKey),
+        _gate = gate,
         _legacyPreferences = legacyPreferences ?? SharedPreferences.getInstance;
 
   /// The key under which the session string is stored. Matches the default
@@ -37,6 +90,12 @@ class SecureSupabaseLocalStorage extends LocalStorage {
   final String persistSessionKey;
 
   final FlutterSecureStorage _storage;
+  final NativeSessionEntryWriter _writer;
+
+  /// Set only on the instance the native session authority hands the SDK:
+  /// SDK persist/remove requests then go through the authority's generation
+  /// check instead of writing directly (ADR-012 4.2, F2(c)(d)).
+  final NativeSessionSdkGate? _gate;
   final Future<SharedPreferences> Function() _legacyPreferences;
   bool _initialized = false;
 
@@ -54,17 +113,17 @@ class SecureSupabaseLocalStorage extends LocalStorage {
   Future<bool> hasAccessToken() => _storage.containsKey(key: persistSessionKey);
 
   @override
-  Future<String?> accessToken() => _storage.read(key: persistSessionKey);
+  Future<String?> accessToken() =>
+      _gate?.restoreForSdk() ?? _storage.read(key: persistSessionKey);
 
   @override
   Future<void> removePersistedSession() =>
-      _storage.delete(key: persistSessionKey);
+      _gate?.removeFromSdk() ?? _writer.delete();
 
   @override
-  Future<void> persistSession(String persistSessionString) => _storage.write(
-        key: persistSessionKey,
-        value: toRefreshOnlyRepresentation(persistSessionString),
-      );
+  Future<void> persistSession(String persistSessionString) =>
+      _gate?.persistFromSdk(persistSessionString) ??
+      _writer.writeVerified(toRefreshOnlyRepresentation(persistSessionString));
 
   /// Startup must not admit Auth until obsolete plaintext is gone. A failed
   /// transfer leaves its source intact so the explicit startup retry can recover.
@@ -74,9 +133,9 @@ class SecureSupabaseLocalStorage extends LocalStorage {
     if (legacy == null) return;
     final current = await _storage.read(key: persistSessionKey);
     if (current == null) {
-      final migrated = toRefreshOnlyRepresentation(legacy);
-      await _storage.write(key: persistSessionKey, value: migrated);
-      if (await _storage.read(key: persistSessionKey) != migrated) {
+      try {
+        await _writer.writeVerified(toRefreshOnlyRepresentation(legacy));
+      } on StateError {
         throw StateError('Secure session migration could not be verified');
       }
     }

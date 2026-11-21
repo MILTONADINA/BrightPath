@@ -1,4 +1,14 @@
-import { ForbiddenException, Injectable } from '@nestjs/common';
+import {
+  ForbiddenException,
+  Injectable,
+  Inject,
+  Optional,
+} from '@nestjs/common';
+import { RELEASE_ADMISSION_SET } from '../release-authority/release-admission-set.provider';
+import {
+  EMPTY_RELEASE_ADMISSION,
+  type ReleaseAdmissionSet,
+} from '../release-authority/staging-boot-policy.loader';
 import { PrismaService } from '../prisma/prisma.service';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { requireTenantId } from '../common/require-tenant-id';
@@ -43,10 +53,19 @@ import type {
  */
 @Injectable()
 export class IdentityAccountService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional()
+    @Inject(RELEASE_ADMISSION_SET)
+    private readonly release: ReleaseAdmissionSet = EMPTY_RELEASE_ADMISSION,
+  ) {}
 
   bind(_req: RoleScopedRequest, _body: IdentityPrincipalBindingDto): never {
-    assertRequirementAdmitted('BP-PRINCIPAL-BIND-001');
+    assertRequirementAdmitted(
+      'BP-PRINCIPAL-BIND-001',
+      this.release.admitted,
+      this.release.cellOverrides,
+    );
     throw operationDisabled();
   }
 
@@ -54,7 +73,11 @@ export class IdentityAccountService {
     _req: RoleScopedRequest,
     _body: IdentityContactChangeDto,
   ): never {
-    assertRequirementAdmitted('BP-ACCOUNT-CONTACT-001');
+    assertRequirementAdmitted(
+      'BP-ACCOUNT-CONTACT-001',
+      this.release.admitted,
+      this.release.cellOverrides,
+    );
     throw operationDisabled();
   }
 
@@ -63,7 +86,11 @@ export class IdentityAccountService {
     _learnerId: string,
     _body: IdentityAuthorityTransitionDto,
   ): never {
-    assertRequirementAdmitted('BP-ACCOUNT-AGE-TRANSITION-001');
+    assertRequirementAdmitted(
+      'BP-ACCOUNT-AGE-TRANSITION-001',
+      this.release.admitted,
+      this.release.cellOverrides,
+    );
     assertIdentityCapability(
       req.authorizedRoles ?? [],
       'identity.authority.transition',
@@ -76,7 +103,11 @@ export class IdentityAccountService {
     principalId: string,
     body: IdentityAccountStatusTransitionDto,
   ): Promise<never> {
-    assertRequirementAdmitted('BP-ACCOUNT-STATUS-001');
+    assertRequirementAdmitted(
+      'BP-ACCOUNT-STATUS-001',
+      this.release.admitted,
+      this.release.cellOverrides,
+    );
     assertIdentityCapability(
       req.authorizedRoles ?? [],
       'account.status.transition',
@@ -114,7 +145,11 @@ export class IdentityAccountService {
   }
 
   async listContexts(req: RoleScopedRequest): Promise<IdentityContextListDto> {
-    assertRequirementAdmitted('BP-ACCOUNT-MULTITENANT-001');
+    assertRequirementAdmitted(
+      'BP-ACCOUNT-MULTITENANT-001',
+      this.release.admitted,
+      this.release.cellOverrides,
+    );
     const tenantId = requireTenantId(req.user?.tenant_id);
     const rows = await resolveActorRoleRows(
       this.prisma,
@@ -125,7 +160,11 @@ export class IdentityAccountService {
   }
 
   async selectContext(req: RoleScopedRequest, body: IdentityContextSelectDto) {
-    assertRequirementAdmitted('BP-ACCOUNT-MULTITENANT-001');
+    assertRequirementAdmitted(
+      'BP-ACCOUNT-MULTITENANT-001',
+      this.release.admitted,
+      this.release.cellOverrides,
+    );
     const tenantId = requireTenantId(req.user?.tenant_id);
     // Fresh rows for THIS request: a membership removed after listing is denied.
     const rows = await resolveActorRoleRows(

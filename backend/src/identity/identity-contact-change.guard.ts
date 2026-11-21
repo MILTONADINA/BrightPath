@@ -1,4 +1,15 @@
-import { CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
+import {
+  CanActivate,
+  ExecutionContext,
+  Injectable,
+  Inject,
+  Optional,
+} from '@nestjs/common';
+import { RELEASE_ADMISSION_SET } from '../release-authority/release-admission-set.provider';
+import {
+  EMPTY_RELEASE_ADMISSION,
+  type ReleaseAdmissionSet,
+} from '../release-authority/staging-boot-policy.loader';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { assertIdentityCapability } from '../common/capabilities/identity.capabilities';
 import { assertTenantWideOrganizationScope } from '../common/organization-scope.helper';
@@ -12,8 +23,17 @@ import { assertRequirementAdmitted } from './identity-requirement-gate';
  */
 @Injectable()
 export class ContactChangeGate implements CanActivate {
+  constructor(
+    @Optional()
+    @Inject(RELEASE_ADMISSION_SET)
+    private readonly release: ReleaseAdmissionSet = EMPTY_RELEASE_ADMISSION,
+  ) {}
   canActivate(_context: ExecutionContext): boolean {
-    assertRequirementAdmitted('BP-ACCOUNT-CONTACT-001');
+    assertRequirementAdmitted(
+      'BP-ACCOUNT-CONTACT-001',
+      this.release.admitted,
+      this.release.cellOverrides,
+    );
     return true;
   }
 }
@@ -26,8 +46,17 @@ export class ContactChangeGate implements CanActivate {
  */
 @Injectable()
 export class ContactChangeOperatorGate implements CanActivate {
+  constructor(
+    @Optional()
+    @Inject(RELEASE_ADMISSION_SET)
+    private readonly release: ReleaseAdmissionSet = EMPTY_RELEASE_ADMISSION,
+  ) {}
   canActivate(context: ExecutionContext): boolean {
-    assertRequirementAdmitted('BP-ACCOUNT-CONTACT-001');
+    assertRequirementAdmitted(
+      'BP-ACCOUNT-CONTACT-001',
+      this.release.admitted,
+      this.release.cellOverrides,
+    );
     const req = context.switchToHttp().getRequest<RoleScopedRequest>();
     assertIdentityCapability(
       req.authorizedRoles ?? [],

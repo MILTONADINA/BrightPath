@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../api/api_client.dart';
 import '../auth/auth_service.dart';
 import 'capability_projection.dart';
 import 'capability_projection_source.dart';
@@ -12,16 +13,23 @@ import 'capability_projection_source.dart';
 /// principal changes and when it reaches [capabilityMaxAgeProvider]. While it
 /// loads, fails or ages out, it admits nothing (fail closed).
 
-/// The projection source. Defaults to the mobile-API adapter stub, which
-/// reports `client_contract_unavailable` until the generated client exposes
-/// `GET /me/capabilities`.
-final capabilityProjectionSourceProvider = Provider<CapabilityProjectionSource>(
-  (ref) => const MobileApiCapabilityProjectionSource(),
-);
-
 /// Wall clock in epoch milliseconds; overridden in tests.
 final capabilityClockProvider = Provider<int Function()>(
   (ref) => () => DateTime.now().millisecondsSinceEpoch,
+);
+
+/// The projection source: the bounded `GET /me/capabilities?surface=native`
+/// fetcher over the authenticated NestJS [ApiClient] (feature-41 FR-009).
+///
+/// The ids it returns stay unusable while every route rule carries
+/// `operationId: null`, so registering a real read does not admit a single
+/// destination by itself. [MobileApiCapabilityProjectionSource] remains the
+/// documented follow-up for the generated mobile projection.
+final capabilityProjectionSourceProvider = Provider<CapabilityProjectionSource>(
+  (ref) => ApiCapabilityProjectionSource(
+    client: ref.watch(apiClientProvider),
+    clockMs: ref.watch(capabilityClockProvider),
+  ),
 );
 
 /// Upper bound on projection age before it stops admitting anything.

@@ -1,3 +1,4 @@
+import '../api/api_client.dart';
 import 'capability_projection.dart';
 import 'capability_projection_parser.dart';
 
@@ -29,7 +30,9 @@ class DenyAllCapabilityProjectionSource implements CapabilityProjectionSource {
 /// The generated mobile client has no `GET /me/capabilities` operation yet
 /// (it is regenerated from `backend/openapi.json` by the canonical scripts,
 /// never hand-edited). Until then this adapter reports the client contract as
-/// unavailable, so every gated destination stays absent.
+/// unavailable, so every gated destination stays absent. It is the documented
+/// follow-up: once the canonical generator emits the operation, this adapter
+/// replaces [ApiCapabilityProjectionSource] as the registered default.
 class MobileApiCapabilityProjectionSource
     implements CapabilityProjectionSource {
   const MobileApiCapabilityProjectionSource();
@@ -99,5 +102,61 @@ class PagedCapabilityProjectionSource implements CapabilityProjectionSource {
       principal: principal,
       fetchedAtMs: clockMs(),
     );
+  }
+}
+
+/// Reads the caller's own projection from `GET /me/capabilities` on the
+/// `native` surface through the authenticated NestJS [ApiClient]
+/// (feature-41 FR-009/FR-010, `NATIVE-NAV-AC-001`).
+///
+/// Paging is bounded and keyset-based: `limit` is capped at the server's
+/// maximum of 100 and `after` is the previous page's `next_cursor`. A repeated
+/// cursor, more than [maxPages] pages, a transport failure, a non-2xx answer, a
+/// malformed page or a last page that is not complete yields
+/// [CapabilityProjection.unavailable] — never an "admit everything" fallback.
+class ApiCapabilityProjectionSource implements CapabilityProjectionSource {
+  static const path = '/me/capabilities';
+
+  /// Server-side maximum page size (`UxJourneysCapabilitiesQueryDto`).
+  static const maxPageLimit = 100;
+
+  final ApiClient client;
+  final int Function() clockMs;
+  final int pageLimit;
+  final int maxPages;
+
+  ApiCapabilityProjectionSource({
+    required this.client,
+    required this.clockMs,
+    this.pageLimit = maxPageLimit,
+    this.maxPages = 50,
+  }) : assert(
+         pageLimit > 0 && pageLimit <= maxPageLimit,
+         'pageLimit must be within 1..$maxPageLimit',
+       );
+
+  @override
+  Future<CapabilityProjection> load(CapabilityPrincipal principal) =>
+      PagedCapabilityProjectionSource(
+        fetchPage: _fetchPage,
+        clockMs: clockMs,
+        maxPages: maxPages,
+      ).load(principal);
+
+  /// One keyset page; [after] null asks for the first page.
+  Future<Object?> _fetchPage(String? after) async {
+    final response = await client.get<Object?>(
+      path,
+      queryParameters: <String, dynamic>{
+        'surface': CapabilityProjectionParser.nativeSurface,
+        'limit': pageLimit,
+        if (after != null) 'after': after,
+      },
+    );
+    final status = response.statusCode ?? 0;
+    if (status < 200 || status >= 300) {
+      throw StateError('capability projection read rejected ($status)');
+    }
+    return response.data;
   }
 }

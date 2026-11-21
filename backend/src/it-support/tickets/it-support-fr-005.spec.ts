@@ -37,6 +37,16 @@ describe('FR-005 ICT routes are dark under FIRST_SCHOOL_PORTAL_V1', () => {
     }
   });
 
+  it('admits a marked row in an unrestricted local test runtime', () => {
+    expect(isIctRowReachable('BP-ICT-SUPPORT-TICKET-001', { NODE_ENV: 'test' })).toBe(true);
+  });
+
+  it('admits a row the release profile lists, even in a restricted runtime', () => {
+    expect(
+      isIctRowReachable('BP-ICT-SUPPORT-TICKET-001', { NODE_ENV: 'production' }, ['BP-ICT-SUPPORT-TICKET-001']),
+    ).toBe(true);
+  });
+
   it('an unmarked route is refused in every runtime', () => {
     expect(isIctRowReachable(undefined, { NODE_ENV: 'test' })).toBe(false);
   });

@@ -24,6 +24,7 @@ import { CrossTenantResourceTarget } from '../auth/cross-tenant-resource-target.
 import { MiscEmailWhitelistService } from './misc-email-whitelist.service';
 import { MiscContractOverridesService } from './misc-contract-overrides.service';
 import {
+  ContractOverrideTargetQueryDto,
   ContractOverridesQueryDto,
   CreateContractOverrideDto,
   CreateEmailWhitelistDto,
@@ -97,24 +98,28 @@ export class MiscAdminController {
 
   @Patch('contract-overrides/:id')
   @Roles(UserRole.PLATFORM_ADMIN)
+  @CrossTenantResourceTarget({ query: ['tenantId'] })
   @ApiOperation({ summary: 'Update a per-tenant contract override' })
   @ApiParam({ name: 'id', format: 'uuid' })
   updateOverride(
     @Param('id', ParseUUIDPipe) id: string,
+    @Query() target: ContractOverrideTargetQueryDto,
     @Body() dto: UpdateContractOverrideDto,
     @CurrentUser() user: { sub: string },
   ) {
-    return this.overrides.update(user.sub, id, dto);
+    return this.overrides.update(user.sub, id, target.tenantId, dto);
   }
 
   @Delete('contract-overrides/:id')
   @Roles(UserRole.PLATFORM_ADMIN)
+  @CrossTenantResourceTarget({ query: ['tenantId'] })
   @ApiOperation({ summary: 'Delete a per-tenant contract override' })
   @ApiParam({ name: 'id', format: 'uuid' })
   removeOverride(
     @Param('id', ParseUUIDPipe) id: string,
+    @Query() target: ContractOverrideTargetQueryDto,
     @CurrentUser() user: { sub: string },
   ) {
-    return this.overrides.remove(user.sub, id);
+    return this.overrides.remove(user.sub, id, target.tenantId);
   }
 }

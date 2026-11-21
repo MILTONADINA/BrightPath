@@ -64,20 +64,22 @@ describe('secondary-university-idor-guard', () => {
       (
         mockPrisma as unknown as { user_roles: { findMany: jest.Mock } }
       ).user_roles.findMany.mockResolvedValue([
-        { role: 'student' },
-        { role: 'parent' },
+        { role: 'student', organization_id: null },
+        { role: 'parent', organization_id: 'school-1' },
       ]);
 
       const roles = await resolveRestrictedRoles(mockPrisma, userId, tenantId);
 
       expect(roles).toEqual(['student', 'parent']);
+      // INV-TENANCY-002: role and organization_id come from the SAME row, so
+      // the projection selects both and dedupes on the pair.
       expect(
         (mockPrisma as unknown as { user_roles: { findMany: jest.Mock } })
           .user_roles.findMany,
       ).toHaveBeenCalledWith({
         where: { user_id: userId, tenant_id: tenantId },
-        select: { role: true },
-        distinct: ['role'],
+        select: { role: true, organization_id: true },
+        distinct: ['role', 'organization_id'],
       });
     });
 

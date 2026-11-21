@@ -42,12 +42,18 @@ export async function resolveRestrictedRoles(
   if (override && override.length > 0) return override;
   const rows = await prisma.user_roles.findMany({
     // prisma-scan-allow-unbounded: INV-TRUTH-004 requires every capability
-    // before classifying the caller; DISTINCT bounds by the finite role catalogue.
+    // before classifying the caller; DISTINCT bounds by the finite role
+    // catalogue.
     where: { user_id: userId, tenant_id: tenantId },
-    select: { role: true },
-    distinct: ['role'],
+    // INV-TENANCY-002: a capability and the school it applies to MUST come from
+    // the same role row, so the projection carries both halves of that pair and
+    // dedupes on the pair. A role-only projection could not tell a school-A
+    // grant from a tenant-wide one (organization_id IS NULL); flattening to
+    // `role` is safe only because the pair is what was read.
+    select: { role: true, organization_id: true },
+    distinct: ['role', 'organization_id'],
   });
-  return rows.map((r) => r.role);
+  return rows.map((row) => row.role);
 }
 
 // Mass-assignment guard for the admissions DECISION field. `status` is authored

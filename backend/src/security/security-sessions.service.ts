@@ -125,9 +125,13 @@ export class SecuritySessionsService {
     return fetchSecurityAuditLogPage(this.prisma, tenantId, query);
   }
 
-  async fetchLoginAttempts(userId: string, limit = 20) {
+  // INV-TENANCY-001: login_attempts has no organization scope, so the caller's
+  // tenant is the whole predicate. A bare user_id read returned another
+  // tenant's login/IP history for a privileged caller naming any target UUID.
+  async fetchLoginAttempts(userId: string, tenantId: string, limit = 20) {
+    if (!tenantId) throw new BadRequestException('Tenant context required');
     return this.prisma.login_attempts.findMany({
-      where: { user_id: userId },
+      where: { user_id: userId, tenant_id: tenantId },
       orderBy: { created_at: 'desc' },
       take: limit,
     });

@@ -23,12 +23,16 @@ export class PlatformTransfersService {
 
   async reviewTransferRequest(
     requestId: string,
+    tenantId: string,
     action: 'approve' | 'reject',
     reviewerId: string,
     _rejectionReason?: string,
   ) {
+    // The request row is tenant-owned; the platform admin names the tenant and
+    // the lookup is predicated on { id, tenant_id } so a request belonging to
+    // another tenant answers 404 rather than revealing it exists.
     const request = await this.prisma.principal_transfer_requests.findUnique({
-      where: { id: requestId },
+      where: { id: requestId, tenant_id: tenantId },
       omit: PRINCIPAL_TRANSFER_REQUESTS_UNAPPLIED_OMIT,
     });
 

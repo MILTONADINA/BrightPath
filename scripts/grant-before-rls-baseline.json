@@ -1,0 +1,5 @@
+{
+  "_provenance": "INV-AUTHZ-003: initial baseline at enforcement (2026-11-21). The replayed chain ends with NO authenticated write privilege on any public table — 20260817011500 and 20260822132000 revoked the blanket grant and the default privileges that would have re-created it, which the chain's own $assertions$ block states as the postcondition. The ceiling is pinned at 0: a new violation fails the gate and can only be accepted by this reviewed, shrink-only record.",
+  "ceiling": 0,
+  "violations": []
+}

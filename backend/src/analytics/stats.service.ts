@@ -102,8 +102,8 @@ export class StatsService {
     return this.metricsService.recordPerformanceMetric();
   }
 
-  fetchLatestUsageSnapshot() {
-    return this.metricsService.fetchLatestUsageSnapshot();
+  fetchLatestUsageSnapshot(tenantId: string) {
+    return this.metricsService.fetchLatestUsageSnapshot(tenantId);
   }
 
   getNetworkAnalytics(

@@ -1,5 +1,5 @@
 import { beforeEach, describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -15,6 +15,7 @@ const pending = vi.hoisted(() => ({
   data: [
     {
       id: 'transfer-1',
+      tenant_id: 'tenant-tagged-1',
       tenant_name: 'Tagged School',
       status: 'PENDING',
       created_at: '2026-08-24T00:00:00.000Z',
@@ -108,5 +109,26 @@ describe('PlatformTransfers', () => {
     wrap(<PlatformTransfers />);
     expect(screen.getByText('Approve')).toBeInTheDocument();
     expect(screen.getByText('Deny')).toBeInTheDocument();
+  });
+
+  // The review route is predicated on { id, tenant_id }: the row being decided
+  // must name its own tenant, or the backend answers 404.
+  it('decides with the tenant_id of the addressed row', () => {
+    wrap(<PlatformTransfers />);
+
+    fireEvent.click(screen.getByText('Approve'));
+    expect(decision.mutate).toHaveBeenCalledWith({
+      requestId: 'transfer-1',
+      tenantId: 'tenant-tagged-1',
+      decision: 'APPROVED',
+    });
+
+    decision.mutate.mockClear();
+    fireEvent.click(screen.getByText('Deny'));
+    expect(decision.mutate).toHaveBeenCalledWith({
+      requestId: 'transfer-1',
+      tenantId: 'tenant-tagged-1',
+      decision: 'REJECTED',
+    });
   });
 });

@@ -76,6 +76,10 @@ export class SecurityLockoutService {
           const claim = await this.prisma.profiles.updateMany({
             where: {
               id: userId,
+              // INV-TENANCY-001: the profile was read above, so the write is
+              // pinned to the tenant that read returned instead of a bare
+              // primary key on a service_role client that bypasses RLS.
+              tenant_id: profile.tenant_id,
               status: 'locked',
               updated_at: atTimestampVersion(profile.updated_at),
             },
@@ -109,7 +113,9 @@ export class SecurityLockoutService {
 
     if (failedAttempts >= MAX_FAILED_ATTEMPTS) {
       await this.prisma.profiles.update({
-        where: { id: userId },
+        // INV-TENANCY-001: tenant from the profile read at the top of this
+        // method; a bare id reaches a tenant-scoped row with no predicate.
+        where: { id: userId, tenant_id: profile?.tenant_id ?? null },
         data: { status: 'locked', updated_at: new Date() },
       });
 
@@ -151,7 +157,9 @@ export class SecurityLockoutService {
     // 'account_unlocked' audit event breaks the security trail.
     await this.prisma.$transaction([
       this.prisma.profiles.update({
-        where: { id: userId },
+        // INV-TENANCY-001: an admin-supplied id is pinned to the tenant the
+        // unlock audit row attributes it to, never a bare primary key.
+        where: { id: userId, tenant_id: unlockProfile?.tenant_id ?? null },
         data: { status: 'active', updated_at: new Date() },
       }),
       this.prisma.security_audit_events.create({

@@ -20,9 +20,11 @@ import {
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
 import type { RoleScopedRequest } from '../auth/roles.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
+import {
+  SchoolCapability,
+  SchoolCapabilityGuard,
+} from '../auth/role-grants/school-capability.guard';
 import { requireTenantId } from '../common/require-tenant-id';
 import { ApprovePaymentReversalDto } from './dto/approve-payment-reversal.dto';
 import { PaymentReversalResponseDto } from './dto/payment-reversal-response.dto';
@@ -32,16 +34,18 @@ import { requirePaymentReversalIdempotencyKey } from './payment-reversal-core.he
 import { PaymentReversalService } from './payment-reversal.service';
 
 /**
- * BP-PAYMENT-REVERSAL-001 (LB-06-F04). A finance preparer requests the reversal;
- * a different finance approver decides it. The approver's role set is a policy
- * value pending the school's written LB-07 answer, not a hard-coded ban.
+ * BP-PAYMENT-REVERSAL-001 (LB-06-F04). A finance preparer records the reversal;
+ * a different finance approver decides it. Authority comes from the role-grant
+ * store only (OWNER-GRANT-001): the request route needs `BP-PAYMENT-REVERSAL-001`
+ * and the approve/reject routes need its APPROVE duty, so the recording role
+ * can never decide. A role label grants nothing.
  */
 @ApiTags('Finance')
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('finance')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard, SchoolCapabilityGuard)
 export class FinancePaymentReversalsController {
   constructor(private readonly reversals: PaymentReversalService) {}
 
@@ -68,7 +72,7 @@ export class FinancePaymentReversalsController {
     status: 409,
     description: 'Live reversal, refund or allocation conflict',
   })
-  @Roles(UserRole.FINANCE, UserRole.BURSAR)
+  @SchoolCapability('BP-PAYMENT-REVERSAL-001')
   async requestReversal(
     @Request() req: RoleScopedRequest,
     @Param('id', ParseUUIDPipe) id: string,
@@ -103,7 +107,7 @@ export class FinancePaymentReversalsController {
     status: 409,
     description: 'Reversal is not requested, or state changed',
   })
-  @Roles(UserRole.BURSAR, UserRole.PRINCIPAL)
+  @SchoolCapability('BP-PAYMENT-REVERSAL-001:APPROVE')
   async approveReversal(
     @Request() req: RoleScopedRequest,
     @Param('id', ParseUUIDPipe) id: string,
@@ -130,7 +134,7 @@ export class FinancePaymentReversalsController {
   @ApiResponse({ status: 403, description: 'Decider is the preparer' })
   @ApiResponse({ status: 404, description: 'Reversal not found in scope' })
   @ApiResponse({ status: 409, description: 'Reversal is not requested' })
-  @Roles(UserRole.BURSAR, UserRole.PRINCIPAL)
+  @SchoolCapability('BP-PAYMENT-REVERSAL-001:APPROVE')
   async rejectReversal(
     @Request() req: RoleScopedRequest,
     @Param('id', ParseUUIDPipe) id: string,

@@ -14,6 +14,7 @@ import {
   FinanceCollectionRequirement,
 } from './applicability/finance-collection-applicability.guard';
 import { financeRoutes } from './contracts/finance-collection-routes.spec-helper';
+import { FinanceLedgerReversalController } from './ledger/ledger-reversal.controller';
 import { FinanceCollectionCapabilityService } from './finance-collection-capability.service';
 
 /**
@@ -21,7 +22,11 @@ import { FinanceCollectionCapabilityService } from './finance-collection-capabil
  * approved profile, so no grant exists and every route is refused at the
  * server whatever role label the caller holds.
  */
-function context(capability: string | undefined, roles: string[]) {
+function context(
+  capability:
+    string | { capability: string; duty: 'RECORD' | 'APPROVE' } | undefined,
+  roles: string[],
+) {
   const req = {
     user: { tenant_id: 't1', sub: 'u1', roles },
     organizationScope: undefined,
@@ -162,5 +167,60 @@ describe('BP-RELEASE-AC-001 FR-005 a row not named by an approved profile has no
         code: 'RELEASE_AUTHORITY_UNAVAILABLE',
       });
     }
+  });
+});
+
+describe('LB-06-F04 a reversal decision needs the APPROVE duty, not the recording authority', () => {
+  it('LB-06-F04: an APPROVE declaration resolves through the approval duty only', async () => {
+    const { reflector, ctx } = context(
+      { capability: 'finance.reversal.record', duty: 'APPROVE' },
+      [],
+    );
+    const service = {
+      organizationsWith: jest.fn().mockResolvedValue(['s1']),
+      organizationsWithApproval: jest.fn().mockResolvedValue(['s1']),
+    };
+    const guard = new FinanceCollectionCapabilityGuard(
+      reflector,
+      service as never,
+    );
+    await expect(guard.canActivate(ctx)).resolves.toBe(true);
+    expect(service.organizationsWithApproval).toHaveBeenCalledWith(
+      't1',
+      'u1',
+      'finance.reversal.record',
+    );
+    expect(service.organizationsWith).not.toHaveBeenCalled();
+  });
+
+  it('LB-06-F04: a record declaration never consults the approval duty', async () => {
+    const { reflector, ctx } = context('finance.reversal.record', []);
+    const service = {
+      organizationsWith: jest.fn().mockResolvedValue(['s1']),
+      organizationsWithApproval: jest.fn().mockResolvedValue(['s1']),
+    };
+    const guard = new FinanceCollectionCapabilityGuard(
+      reflector,
+      service as never,
+    );
+    await expect(guard.canActivate(ctx)).resolves.toBe(true);
+    expect(service.organizationsWith).toHaveBeenCalledWith(
+      't1',
+      'u1',
+      'finance.reversal.record',
+    );
+    expect(service.organizationsWithApproval).not.toHaveBeenCalled();
+  });
+
+  it('LB-06-F04: the ledger reversal decision route declares the APPROVE duty, the record route the capability', () => {
+    const declared = (handler: object) =>
+      Reflect.getMetadata(FINANCE_COLLECTION_CAPABILITY_KEY, handler);
+    expect(declared(FinanceLedgerReversalController.prototype.decide)).toEqual({
+      capability: 'finance.reversal.record',
+      duty: 'APPROVE',
+    });
+    expect(declared(FinanceLedgerReversalController.prototype.request)).toBe(
+      'finance.reversal.record',
+    );
   });
 });

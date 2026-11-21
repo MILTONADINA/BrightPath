@@ -45,10 +45,10 @@ const BASELINE_FILE = 'scripts/migration-rls-baseline.json';
 // 20261110124432, Feature 80 key/secret/evidence/exception x5 at 20261110124429; reasons from 59f980e30 / b31909893; release_profile_manifests reason names tenant_ids after review) -> 113.
 // 2026-11-21 gate 62: +1 IDENTITY_CONTROL_PLANE entry auth_mfa_code_receipts (20261119210000_bff_mfa_session_binding.sql;
 // keyed by auth user + factor, no tenant because platform operators have none; scope server-derived from
-// backend/src/auth/web-ceremonies/mfa-replay-receipt.helper.ts:28) -> 114.
+// backend/src/auth/web-ceremonies/ceremony-context.helper.ts:56) -> 114.
 // Per-table evidence and the independent review: workers/stage3/rls-classification.md (owner workspace).
 export const ALLOWLIST_SIZE = 114;
-export const ALLOWLIST_SHA256 = '068a7ed05b6a886b2bc445a78abf0eaca14e0d49fffd6881771b748d3de6c70f';
+export const ALLOWLIST_SHA256 = '5a3166c8514f252a59d4aeec734cc59a82061d5c4c9376ab47ecea6deff7115e';
 const MIN_MIGRATIONS = 150;
 const MIN_PUBLIC_TABLES = 300;
 // The baseline may only shrink: lower this when entries are fixed, never raise.

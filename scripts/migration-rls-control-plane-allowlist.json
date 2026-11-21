@@ -41,7 +41,7 @@
     {
       "table": "auth_mfa_code_receipts",
       "class": "IDENTITY_CONTROL_PLANE",
-      "reason": "Feature 05 MFA code replay receipts keyed by subject auth user and provider factor (subject_user_id, factor_id, key_id, digest), not by tenant: MFA is verified before a tenant is chosen and platform operators have no tenant; service-only (RLS on, no anon or authenticated grants, the restrictive deny-direct policy auth_mfa_code_receipts_deny_direct, service_role only, 20261119210000 header); the scope is derived server-side from the authenticated principal (userId -> subject_user_id) in backend/src/auth/web-ceremonies/mfa-replay-receipt.helper.ts:28, never a client input."
+      "reason": "Feature 05 MFA code replay receipts keyed by subject auth user and provider factor (subject_user_id, factor_id, key_id, digest), not by tenant: a receipt belongs to the subject and factor rather than a tenant (platform operators have no tenant; tenant-scoped sessions write the same subject-keyed receipt); service-only (RLS on, no anon or authenticated grants, the restrictive deny-direct policy auth_mfa_code_receipts_deny_direct, service_role only, 20261119210000 header); the scope is derived server-side from the authenticated principal (userId -> subject_user_id) in backend/src/auth/web-ceremonies/ceremony-context.helper.ts:56 (userId from the validated BFF principal), written by mfa-replay-receipt.helper.ts, never a client input."
     },
     {
       "table": "auth_mfa_elevations",

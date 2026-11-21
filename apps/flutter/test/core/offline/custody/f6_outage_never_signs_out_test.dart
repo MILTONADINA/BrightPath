@@ -7,6 +7,8 @@
 // intent's retry budget is charged.
 
 import 'package:brightpath/core/api/native_session_refresh.dart';
+import 'package:brightpath/core/auth/refresh_only_session.dart';
+import 'package:brightpath/core/auth/sync_session_fence.dart';
 import 'package:brightpath/core/offline/intent/intent_record.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -67,5 +69,29 @@ void main() {
     expect(failure?.response?.statusCode, 401);
     expect(failure?.error, isA<SessionRefreshUnavailable>());
     expect(stack.custodyIntact, isTrue);
+  });
+
+  test(
+      'F6 INV-SEC-025 refresh succeeds but the retried read gets a bare 401: '
+      'no revocation code, so the credential and fence survive', () async {
+    final stack = CustodyStack(
+      provider: providerRotates,
+      backend: (_) async => jsonBody(401, {'code': 'AUTH.TOKEN.EXPIRED'}),
+    );
+    DioException? failure;
+    try {
+      await stack.dio.get<Object?>('/students');
+    } on DioException catch (error) {
+      failure = error;
+    }
+    expect(failure?.response?.statusCode, 401);
+    // The read was re-fetched once with the rotated token.
+    expect(stack.backend.requests, hasLength(2));
+    expect(
+      persistedRefreshToken(stack.storage.rawRead(nativeSessionPersistKey())),
+      'rotated-refresh',
+    );
+    expect(stack.storage.rawRead(syncUserIdKey), 'teacher-a');
+    expect(stack.storage.rawRead(syncTenantIdKey), 'tenant-1');
   });
 }

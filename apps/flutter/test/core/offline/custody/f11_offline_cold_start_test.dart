@@ -55,7 +55,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   test(
-      'F11 ADR-012-S6 FR-010 cold start with an unreadable session entry opens '
+      'F11 ADR-012-S6 BP-OFFLINE-STORAGE-ARCHITECTURE-001 cold start with an unreadable session entry opens '
       'Drift, reads retained work, captures offline and destroys nothing',
       () async {
     final file = tempDbFile();
@@ -101,7 +101,7 @@ void main() {
   });
 
   test(
-      'F11 ADR-012-S6 FR-010 cold start after revocation (no session entry) '
+      'F11 ADR-012-S6 BP-OFFLINE-STORAGE-ARCHITECTURE-001 cold start after revocation (no session entry) '
       'still opens Drift, reads the partition and keeps the queue on a drain', () async {
     final file = tempDbFile();
     final firstRun = fileDb(file);
@@ -121,5 +121,24 @@ void main() {
     final read = await stack.intents(partitionA);
     expect(read.single.intentId, retained.intentId);
     expect(read.single.state, IntentState.queued);
+  });
+
+  test(
+      'F11 NOT_PROVEN (partition resolution without the session: '
+      'intentPartitionResolverProvider derives the partition from authProvider '
+      'state, whose offline hydration from the cached identity when the '
+      'session entry is unreadable is owned by lib/core/auth) — today the '
+      'store reads whichever partition it is given, with no session input',
+      () async {
+    final db = memoryDb();
+    addTearDown(db.close);
+    final stack = CustodyStack(
+      db: db,
+      storage: FakeSecureStorage(),
+      coldStart: true,
+    );
+    await stack.capture();
+    expect(await stack.intents(partitionA), hasLength(1));
+    expect(await stack.intents(partitionB), isEmpty);
   });
 }

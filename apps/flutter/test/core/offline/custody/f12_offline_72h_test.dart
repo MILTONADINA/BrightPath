@@ -34,7 +34,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   test(
-      'F12 FR-024 INV-SEC-025 72 h with no network: no sign-out, nothing '
+      'F12 BP-OFFLINE-REPAIR-001 INV-SEC-025 72 h with no network: no sign-out, nothing '
       'cleared, no budget burned, every intent delivered on reconnect',
       () async {
     final stack = CustodyStack(backend: backendUnreachable);
@@ -57,7 +57,7 @@ void main() {
   });
 
   test(
-      'F12 FR-024 INV-SEC-025 72 h with the refresh endpoint down: no '
+      'F12 BP-OFFLINE-REPAIR-001 INV-SEC-025 72 h with the refresh endpoint down: no '
       'sign-out, nothing cleared, all delivered once refresh recovers',
       () async {
     final stack = CustodyStack(backend: backendUnauthorized);

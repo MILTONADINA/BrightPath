@@ -35,7 +35,7 @@ void main() {
   });
 
   test(
-      'F5 NATIVE-NET-AC-002 FR-011 a non-AFTER_REFRESH effect (intent batch '
+      'F5 NATIVE-NET-AC-002 BP-OFFLINE-SEND-001 a non-AFTER_REFRESH effect (intent batch '
       'POST) is never re-sent after a successful refresh', () async {
     final stack = CustodyStack(provider: providerRotates);
     var calls = 0;
@@ -185,7 +185,7 @@ void main() {
   });
 
   test(
-      'F5 NOT_PROVEN (session generation: the authority exposes none (TM G11), '
+      'F5 NOT_PROVEN (interceptor owned by core slice; session generation: the authority exposes none (TM G11), '
       'SyncReplayBinding has no generation field and AuthInterceptor '
       '_mayRefetch passes no current ReplayBinding) — today a sync-scope '
       'replay after a same-principal re-login is still approved', () {

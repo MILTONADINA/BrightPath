@@ -54,7 +54,7 @@ void main() {
   });
 
   test(
-      'F7 NOT_PROVEN (no session generation in NativeSessionAuthority / '
+      'F7 NOT_PROVEN (interceptor owned by core slice; no session generation in NativeSessionAuthority / '
       'refresh_only_session / native_session_refresh (TM G11), no generation '
       'column on OfflineIntents (schema owned by lib/core/database), no '
       'generation check in background_sync WorkManager drain, push wake-up or '

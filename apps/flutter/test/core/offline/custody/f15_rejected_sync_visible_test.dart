@@ -42,7 +42,7 @@ void main() {
   }
 
   test(
-      'F15 FR-024 scope removed: a whole-batch 403 becomes a retained '
+      'F15 BP-OFFLINE-REPAIR-001 scope removed: a whole-batch 403 becomes a retained '
       'UNAUTHORIZED attention item, not a silent retry', () async {
     final stack = CustodyStack(
       backend: (_) async => jsonBody(403, {'code': 'AUTH.SCOPE.REMOVED'}),
@@ -52,7 +52,7 @@ void main() {
   });
 
   test(
-      'F15 FR-013 scope removed: a per-item UNAUTHORIZED outcome is retained '
+      'F15 BP-OFFLINE-SEND-001 scope removed: a per-item UNAUTHORIZED outcome is retained '
       'as attention', () async {
     final stack = CustodyStack(backend: batchReplying('UNAUTHORIZED'));
     final intent = await stack.capture();
@@ -60,7 +60,7 @@ void main() {
   });
 
   test(
-      'F15 FR-013 a per-item SYNC.AUTHORITY.CHANGED outcome is retained as a '
+      'F15 BP-OFFLINE-SEND-001 a per-item SYNC.AUTHORITY.CHANGED outcome is retained as a '
       'CHANGED_AUTHORITY attention item', () async {
     final stack = CustodyStack(
       backend: batchReplying('REJECTED', 'SYNC.AUTHORITY.CHANGED'),
@@ -70,7 +70,7 @@ void main() {
   });
 
   testWidgets(
-      'F15 FR-024 the rejected intent is rendered from the real attention '
+      'F15 BP-OFFLINE-REPAIR-001 the rejected intent is rendered from the real attention '
       'stream as "held, access changed" with its loss boundary', (tester) async {
     // Drift streams run on real timers: read the real attention stream
     // outside the fake clock, then render exactly what it emitted.

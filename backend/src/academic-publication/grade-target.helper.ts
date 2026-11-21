@@ -20,12 +20,51 @@ export interface GradeAssessmentTarget {
   maxValue: Prisma.Decimal;
 }
 
-/** Load an assessment inside the actor's tenant AND school, or 404. */
+/**
+ * Feature 02 FR-004 / expand-contract ("copy into versioned tables, switch reads"):
+ * a defined assessment (BP-ASSESSMENT-DEFINE-001) IS the gradable target, and its
+ * id is the grade_versions.assessment_id. Tenant AND school leaf are predicated.
+ */
+async function loadDefinitionTarget(
+  db: Db,
+  actor: AcademicActor,
+  assessmentId: string,
+): Promise<GradeAssessmentTarget | null> {
+  const scope = {
+    tenant_id: actor.tenantId,
+    organization_id: actor.organizationId,
+  };
+  const definition = await db.assessment_definitions.findFirst({
+    where: { id: assessmentId, ...scope },
+    select: { id: true, cohort_id: true, subject_id: true },
+  });
+  if (!definition) return null;
+  const current = await db.assessment_definition_versions.findFirst({
+    where: { definition_id: definition.id, ...scope },
+    select: { max_score: true },
+    orderBy: { version: 'desc' },
+  });
+  if (!current) return null;
+  return {
+    id: definition.id,
+    classReferenceId: definition.cohort_id,
+    subjectId: definition.subject_id,
+    maxValue: new Prisma.Decimal(current.max_score),
+  };
+}
+
+/**
+ * Load the gradable assessment inside the actor's tenant AND school, or 404.
+ * Definitions are read first; legacy `assessments` rows remain gradable until
+ * the contract phase of the migration.
+ */
 export async function loadScopedAssessment(
   db: Db,
   actor: AcademicActor,
   assessmentId: string,
 ): Promise<GradeAssessmentTarget> {
+  const defined = await loadDefinitionTarget(db, actor, assessmentId);
+  if (defined) return defined;
   const row = await db.assessments.findFirst({
     where: {
       id: assessmentId,

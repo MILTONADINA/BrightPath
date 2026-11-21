@@ -49,6 +49,7 @@ export function VendorTransferRequests() {
 
       await decideMutation.mutateAsync({
         requestId: selectedRequest.id,
+        tenantId: selectedRequest.tenant_id,
         decision,
         // retirePrevious is not sent: neither the hook nor POST /platform/
         // transfer-requests/:id/review accepts it (it was always dropped).

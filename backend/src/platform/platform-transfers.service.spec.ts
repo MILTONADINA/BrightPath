@@ -65,8 +65,37 @@ describe('PlatformTransfersService.reviewTransferRequest (TOCTOU CAS)', () => {
   it('404s when the request does not exist', async () => {
     prisma.principal_transfer_requests.findUnique.mockResolvedValue(null);
     await expect(
-      service.reviewTransferRequest('r1', 'approve', 'rev'),
+      service.reviewTransferRequest('r1', 't1', 'approve', 'rev'),
     ).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it('404s and opens no transaction when the request belongs to another tenant', async () => {
+    // Same id, different tenant: the lookup is predicated on { id, tenant_id },
+    // so the foreign row is never returned and existence is not revealed.
+    prisma.principal_transfer_requests.findUnique.mockImplementation(
+      async ({ where }: { where: { id: string; tenant_id: string } }) =>
+        where.id === 'r1' && where.tenant_id === 'tenant-a'
+          ? {
+              id: 'r1',
+              status: 'pending',
+              tenant_id: 'tenant-a',
+              from_principal_id: 'from',
+              to_principal_id: 'to',
+              reason: 'promotion',
+            }
+          : null,
+    );
+
+    await expect(
+      service.reviewTransferRequest('r1', 'tenant-b', 'approve', 'rev'),
+    ).rejects.toBeInstanceOf(NotFoundException);
+
+    expect(prisma.principal_transfer_requests.findUnique).toHaveBeenCalledWith({
+      where: { id: 'r1', tenant_id: 'tenant-b' },
+      omit: { school_id: true },
+    });
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+    expect(prisma.user_roles.findFirst).not.toHaveBeenCalled();
   });
 
   it('rejects reviewing an already-reviewed request (advisory pre-check)', async () => {
@@ -75,7 +104,7 @@ describe('PlatformTransfersService.reviewTransferRequest (TOCTOU CAS)', () => {
       status: 'approved',
     });
     await expect(
-      service.reviewTransferRequest('r1', 'approve', 'rev'),
+      service.reviewTransferRequest('r1', 't1', 'approve', 'rev'),
     ).rejects.toBeInstanceOf(BadRequestException);
     expect(prisma.$transaction).not.toHaveBeenCalled();
   });
@@ -104,7 +133,12 @@ describe('PlatformTransfersService.reviewTransferRequest (TOCTOU CAS)', () => {
     };
     prisma.$transaction.mockImplementation(async (cb: any) => cb(tx));
 
-    const res = await service.reviewTransferRequest('r1', 'approve', 'rev');
+    const res = await service.reviewTransferRequest(
+      'r1',
+      't1',
+      'approve',
+      'rev',
+    );
     expect(res).toEqual({
       success: true,
       status: 'approved',
@@ -150,7 +184,7 @@ describe('PlatformTransfersService.reviewTransferRequest (TOCTOU CAS)', () => {
       },
     });
     expect(prisma.principal_transfer_requests.findUnique).toHaveBeenCalledWith({
-      where: { id: 'r1' },
+      where: { id: 'r1', tenant_id: 't1' },
       omit: { school_id: true },
     });
   });
@@ -183,7 +217,7 @@ describe('PlatformTransfersService.reviewTransferRequest (TOCTOU CAS)', () => {
     prisma.$transaction.mockImplementation(async (cb: any) => cb(illicitTx));
 
     await expect(
-      service.reviewTransferRequest('deputy-request', 'approve', 'rev'),
+      service.reviewTransferRequest('deputy-request', 't1', 'approve', 'rev'),
     ).rejects.toThrow('Source user is not currently a principal');
 
     expect(prisma.user_roles.findFirst).toHaveBeenCalledTimes(1);
@@ -220,6 +254,7 @@ describe('PlatformTransfersService.reviewTransferRequest (TOCTOU CAS)', () => {
 
     const out = await service.reviewTransferRequest(
       'tvet-request',
+      't1',
       'approve',
       'reviewer',
     );
@@ -268,7 +303,7 @@ describe('PlatformTransfersService.reviewTransferRequest (TOCTOU CAS)', () => {
     prisma.$transaction.mockImplementation(async (cb: any) => cb(tx));
 
     await expect(
-      service.reviewTransferRequest('r1', 'approve', 'rev'),
+      service.reviewTransferRequest('r1', 't1', 'approve', 'rev'),
     ).rejects.toBeInstanceOf(ConflictException);
     // The role swap must never run after a lost claim.
     expect(tx.user_roles.deleteMany).not.toHaveBeenCalled();
@@ -304,7 +339,7 @@ describe('PlatformTransfersService.reviewTransferRequest (TOCTOU CAS)', () => {
     prisma.$transaction.mockImplementation(async (cb: any) => cb(tx));
 
     await expect(
-      service.reviewTransferRequest('r1', 'approve', 'rev'),
+      service.reviewTransferRequest('r1', 't1', 'approve', 'rev'),
     ).rejects.toBeInstanceOf(BadRequestException);
     expect(tx.user_roles.deleteMany).not.toHaveBeenCalled();
     expect(tx.user_roles.create).not.toHaveBeenCalled();

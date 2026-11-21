@@ -133,12 +133,14 @@ export class PlatformService {
   }
   reviewTransferRequest(
     requestId: string,
+    tenantId: string,
     action: 'approve' | 'reject',
     reviewerId: string,
     rejectionReason?: string,
   ) {
     return this.system.reviewTransferRequest(
       requestId,
+      tenantId,
       action,
       reviewerId,
       rejectionReason,

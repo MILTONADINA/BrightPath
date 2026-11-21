@@ -10,7 +10,11 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 const MIGRATIONS = join(__dirname, '..', '..', '..', '..', 'supabase', 'migrations');
 it('no migration returns a REFRESHING row to ACTIVE except exact-attempt finalize', () => {
-    const files = readdirSync(MIGRATIONS).filter((f) => f.endsWith('.sql'));
+    const entries = readdirSync(MIGRATIONS);
+    // INV-VERIFY-002: an empty or renamed migrations tree must fail here, not
+    // pass the "no unsafe reactivation" assertion over zero files.
+    if (entries.length === 0) throw new Error(`scanned only 0 migrations in ${MIGRATIONS}`);
+    const files = entries.filter((f) => f.endsWith('.sql'));
     const reactivations = [];
     for (const file of files) {
         const sql = readFileSync(join(MIGRATIONS, file), 'utf8');

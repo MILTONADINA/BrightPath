@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   OnboardingCaller,
@@ -68,14 +68,27 @@ export class StatsMetricsService {
   recordPerformanceMetric() {
     return { success: true };
   }
-  async fetchLatestUsageSnapshot() {
+  // INV-TENANCY-001: these are per-school usage figures over PII-bearing and
+  // money tables, so the caller's tenant is part of the predicate. Unscoped
+  // counts were platform-wide totals that any wiring of this method would have
+  // returned as one tenant's usage.
+  async fetchLatestUsageSnapshot(tenantId: string) {
+    if (!tenantId) throw new BadRequestException('Tenant context required');
     try {
       const [students, staff, invoices] = await Promise.all([
         this.prisma.students.count({
-          where: { current_status: 'active', deleted_at: null },
+          where: {
+            tenant_id: tenantId,
+            current_status: 'active',
+            deleted_at: null,
+          },
         }),
-        this.prisma.staff.count({ where: { deleted_at: null } }),
-        this.prisma.invoices.count({ where: { deleted_at: null } }),
+        this.prisma.staff.count({
+          where: { tenant_id: tenantId, deleted_at: null },
+        }),
+        this.prisma.invoices.count({
+          where: { tenant_id: tenantId, deleted_at: null },
+        }),
       ]);
       return { students, staff, invoices, timestamp: new Date().toISOString() };
     } catch (error) {

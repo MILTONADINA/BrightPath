@@ -206,9 +206,16 @@ export async function reviewTransferRequest(
     requestId: string,
     payload: ReviewTransferRequestPayload
 ): Promise<ReviewTransferRequestResponse> {
+    // The review route is tenant-predicated: the body must name the tenant that
+    // owns the request, so the lookup on { id, tenant_id } answers 404 rather
+    // than acting on another tenant's request.
     const { data } = await backendApi.post<ReviewTransferRequestResponse>(
         `/platform/transfer-requests/${requestId}/review`,
-        payload
+        {
+            tenant_id: payload.tenant_id,
+            action: payload.action,
+            ...(payload.reason !== undefined ? { reason: payload.reason } : {}),
+        }
     );
     return data;
 }

@@ -62,7 +62,15 @@ function declaredFields(file) {
     }
     return fields;
 }
-const fields = DTO_FILES.flatMap(declaredFields);
+// INV-VERIFY-002: a per-file floor, not one aggregate count. `flatMap` let a
+// DTO file that declared nothing (or vanished behind a rename) hide behind the
+// 20-field total the suite asserts; each named file must contribute fields.
+const fields = [];
+for (const file of DTO_FILES) {
+    const declared = declaredFields(file);
+    if (declared.length === 0) throw new Error(`scanned only 0 DTO fields in ${file}`);
+    fields.push(...declared);
+}
 describe('FR-016 Decimal-string wire contract for feature-14 DTOs', () => {
     it('finds the declared DTO fields it checks', () => {
         expect(fields.length).toBeGreaterThan(20);

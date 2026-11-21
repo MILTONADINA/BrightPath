@@ -2,6 +2,8 @@
   "_provenance": "R121-25 detector fix: mechanical, PROCESS, and UNENFORCED states are tracked separately; existing paths alone are not checks.",
   "enforced": [
     "INV-AUTHZ-001",
+    "INV-AUTHZ-002",
+    "INV-AUTHZ-003",
     "INV-AUTHZ-004",
     "INV-AUTHZ-005",
     "INV-AUTHZ-006",
@@ -100,6 +102,7 @@
     "INV-MONEY-017",
     "INV-SEC-001",
     "INV-SEC-002",
+    "INV-SEC-003",
     "INV-SEC-004",
     "INV-SEC-005",
     "INV-SEC-006",
@@ -128,6 +131,9 @@
     "INV-STRUCT-007",
     "INV-STRUCT-008",
     "INV-STRUCT-009",
+    "INV-TENANCY-001",
+    "INV-TENANCY-002",
+    "INV-TENANCY-003",
     "INV-TENANCY-004",
     "INV-TENANCY-005",
     "INV-TENANCY-006",
@@ -187,6 +193,7 @@
     "INV-VERIFY-020",
     "INV-VERIFY-021",
     "INV-VERIFY-022",
+    "INV-VERIFY-023",
     "INV-VERIFY-024",
     "INV-VERIFY-026",
     "INV-VERIFY-027",
@@ -224,13 +231,5 @@
     "INV-VERIFY-048",
     "INV-VERIFY-049"
   ],
-  "unenforced": [
-    "INV-AUTHZ-002",
-    "INV-AUTHZ-003",
-    "INV-SEC-003",
-    "INV-TENANCY-001",
-    "INV-TENANCY-002",
-    "INV-TENANCY-003",
-    "INV-VERIFY-023"
-  ]
+  "unenforced": []
 }

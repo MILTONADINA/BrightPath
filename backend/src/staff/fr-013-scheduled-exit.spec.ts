@@ -1,5 +1,6 @@
 import { fenceStaffExit, scheduleStaffExit } from './staff-offboarding.helper';
 import { revokeAllUserSessions } from '../auth/session-tracking.helper';
+import { authorizeStaffExit } from './staff-offboarding-authorization.helper';
 
 jest.mock('../auth/tenant-owner-continuity.guard', () => ({
   assertOwnerRemainsAfterUserRemoval: jest.fn().mockResolvedValue(undefined),
@@ -153,5 +154,91 @@ describe('FR-013 DELETE /staff/:id schedules a cancellable exit', () => {
 
     expect(outcome.state).toBe('cancelled');
     expect(tx.user_roles.deleteMany).not.toHaveBeenCalled();
+  });
+
+  // INV-TENANCY-001 (class IDENTITY_LIFECYCLE): the cross-tenant grant count
+  // decides the global disable. It is a READ; the effect and the tenant audit
+  // row must be identical whether or not a grant survives elsewhere.
+  const auditedChanges = (tx: { audit_logs: { create: jest.Mock } }) => {
+    const fenceAudit = tx.audit_logs.create.mock.calls
+      .map(([arg]) => arg)
+      .find((arg) => arg?.data?.action === 'employment.exit.fence');
+    const { fencing_event_ref: _ref, ...rest } = fenceAudit.data.changes;
+    return rest;
+  };
+
+  it('reports the same tenant-scoped session outcome whether or not a grant survives elsewhere', async () => {
+    const fence = async (grantsElsewhere: number) => {
+      const { prisma, tx } = makePrisma(
+        scheduled(new Date('2026-11-12T09:00:00.000Z')),
+      );
+      tx.user_roles.count.mockResolvedValue(grantsElsewhere);
+      const outcome = await fenceStaffExit(
+        prisma as never,
+        supabase as never,
+        TENANT,
+        'exit-1',
+        NOW,
+      );
+      return { outcome, tx };
+    };
+
+    const survivor = await fence(1);
+    const lastGrant = await fence(0);
+
+    expect(survivor.outcome).toEqual(lastGrant.outcome);
+    expect(auditedChanges(survivor.tx)).toEqual(auditedChanges(lastGrant.tx));
+    expect(auditedChanges(lastGrant.tx).sessions).toBe('revoked');
+    // Only the branch that proved no grant remains anywhere disables the
+    // identity globally; the actor-visible outcome did not change.
+    expect(survivor.tx.profiles.updateMany).not.toHaveBeenCalled();
+    expect(lastGrant.tx.profiles.updateMany).toHaveBeenCalledWith({
+      where: { id: 'user-1' },
+      data: expect.objectContaining({ status: 'archived' }),
+    });
+  });
+
+  it('keeps a school-scoped fence audit identical and revokes other tenants only on the last grant', async () => {
+    jest.mocked(authorizeStaffExit).mockResolvedValue({
+      tenantWide: false,
+      organizationIds: [ORG],
+    });
+    const fence = async (grantsElsewhere: number) => {
+      const { prisma, tx } = makePrisma(
+        scheduled(new Date('2026-11-12T09:00:00.000Z')),
+      );
+      tx.user_roles.count.mockResolvedValue(grantsElsewhere);
+      jest.mocked(revokeAllUserSessions).mockClear();
+      const outcome = await fenceStaffExit(
+        prisma as never,
+        supabase as never,
+        TENANT,
+        'exit-1',
+        NOW,
+      );
+      return {
+        outcome,
+        tx,
+        sessionCalls: [...jest.mocked(revokeAllUserSessions).mock.calls],
+      };
+    };
+
+    const survivor = await fence(1);
+    const lastGrant = await fence(0);
+
+    // Same outcome and same audit trail: neither states the global decision.
+    expect(survivor.outcome).toEqual(lastGrant.outcome);
+    expect(auditedChanges(survivor.tx)).toEqual(auditedChanges(lastGrant.tx));
+    expect(auditedChanges(lastGrant.tx).sessions).toBe('none');
+    // A surviving grant elsewhere means NO other-tenant session is revoked.
+    expect(survivor.sessionCalls).toHaveLength(0);
+    // The last grant disables the identity, which ends every session.
+    expect(lastGrant.sessionCalls).toHaveLength(1);
+    expect(lastGrant.sessionCalls[0][2]).not.toHaveProperty('tenantId');
+
+    jest
+      .mocked(authorizeStaffExit)
+      .mockReset()
+      .mockResolvedValue({ tenantWide: true, organizationIds: [] });
   });
 });

@@ -1,5 +1,11 @@
-import { ForbiddenException, type ExecutionContext } from '@nestjs/common';
+import {
+  ForbiddenException,
+  type ExecutionContext,
+  type Type,
+} from '@nestjs/common';
+import { GUARDS_METADATA } from '@nestjs/common/constants';
 import { Reflector } from '@nestjs/core';
+import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-host';
 import { AcademicStructureController } from './academic-structure.controller';
 import { AcademicAssessmentReadController } from './academic-assessment-read.controller';
 import {
@@ -35,11 +41,13 @@ import {
  * that grant is scoped to the assigned subject/cohort, never the whole leaf. The REAL route
  * metadata drives the REAL guard.
  */
+type Handler = (...args: never[]) => unknown;
+
 interface DefinerRoute {
   row: 'BP-ASSESSMENT-DEFINE-001';
   label: string;
-  controller: object;
-  handler: string;
+  controller: Type<unknown>;
+  handler: Handler;
   capabilities: readonly string[];
   /** True when a plain teacher grant (BP-GRADE-DRAFT-001) admits the route (line 122). */
   teacherGrantAdmits: boolean;
@@ -50,7 +58,7 @@ const ROUTES: DefinerRoute[] = [
     row: 'BP-ASSESSMENT-DEFINE-001',
     label: 'POST /academic/assessments (feature-02 line 150)',
     controller: AcademicStructureController,
-    handler: 'define',
+    handler: AcademicStructureController.prototype.define,
     capabilities: ['BP-ASSESSMENT-DEFINE-001'],
     teacherGrantAdmits: false,
   },
@@ -58,7 +66,7 @@ const ROUTES: DefinerRoute[] = [
     row: 'BP-ASSESSMENT-DEFINE-001',
     label: 'PUT /academic/assessments/{id} (feature-02 line 151)',
     controller: AcademicStructureController,
-    handler: 'change',
+    handler: AcademicStructureController.prototype.change,
     capabilities: ['BP-ASSESSMENT-DEFINE-001'],
     teacherGrantAdmits: false,
   },
@@ -66,7 +74,7 @@ const ROUTES: DefinerRoute[] = [
     row: 'BP-ASSESSMENT-DEFINE-001',
     label: 'GET /academic/assessments/{id}/versions (feature-02 line 152)',
     controller: AcademicAssessmentReadController,
-    handler: 'versions',
+    handler: AcademicAssessmentReadController.prototype.versions,
     capabilities: ['BP-ASSESSMENT-DEFINE-001'],
     teacherGrantAdmits: false,
   },
@@ -74,7 +82,7 @@ const ROUTES: DefinerRoute[] = [
     row: 'BP-ASSESSMENT-DEFINE-001',
     label: 'GET /academic/assessments (feature-02 line 154)',
     controller: AcademicAssessmentReadController,
-    handler: 'list',
+    handler: AcademicAssessmentReadController.prototype.list,
     capabilities: DEFINITION_LIST_CAPABILITIES,
     teacherGrantAdmits: true,
   },
@@ -82,21 +90,20 @@ const ROUTES: DefinerRoute[] = [
 
 const LIST_ROUTE = ROUTES[3];
 
-const handlerOf = (route: DefinerRoute): unknown =>
-  (route.controller as unknown as { prototype: Record<string, unknown> })
-    .prototype[route.handler];
-
 const guardFor = (db: ReturnType<typeof grantStoreFake>) =>
   new SchoolCapabilityGuard(new Reflector(), db as never);
+/** The guards a handler actually sits behind, controller-level and route-level. */
+const guardsOf = (route: DefinerRoute): unknown[] => [
+  ...(Reflect.getMetadata(GUARDS_METADATA, route.controller) ?? []),
+  ...(Reflect.getMetadata(GUARDS_METADATA, route.handler) ?? []),
+];
+
+/** The repo's own ExecutionContext implementation: typed by Nest, so the spec needs no cast. */
 const ctx = (
   route: DefinerRoute,
   req: SchoolCapabilityRequest,
 ): ExecutionContext =>
-  ({
-    getHandler: () => handlerOf(route),
-    getClass: () => route.controller,
-    switchToHttp: () => ({ getRequest: () => req }),
-  }) as unknown as ExecutionContext;
+  new ExecutionContextHost([req], route.controller, route.handler);
 const req = (sub: string): SchoolCapabilityRequest => ({
   user: { sub, tenant_id: TENANT_A },
 });
@@ -132,11 +139,13 @@ describe('BP-ASSESSMENT-DEFINE-001 admission by catalogue grant', () => {
 
   for (const route of ROUTES) {
     it(`${route.row} admission: ${route.label} declares the grant, not @Roles`, () => {
-      expect(Reflect.getMetadata(ROLES_KEY, handlerOf(route))).toBeUndefined();
-      expect(Reflect.getMetadata(SKIP_ROLES_KEY, handlerOf(route))).toBe(true);
-      expect(
-        Reflect.getMetadata(SCHOOL_CAPABILITY_KEY, handlerOf(route)),
-      ).toEqual([...route.capabilities]);
+      expect(Reflect.getMetadata(ROLES_KEY, route.handler)).toBeUndefined();
+      expect(Reflect.getMetadata(SKIP_ROLES_KEY, route.handler)).toBe(true);
+      expect(Reflect.getMetadata(SCHOOL_CAPABILITY_KEY, route.handler)).toEqual(
+        [...route.capabilities],
+      );
+      // The metadata admits nobody unless the guard that reads it is attached.
+      expect(guardsOf(route)).toContain(SchoolCapabilityGuard);
     });
 
     it(`${route.row} admission: ${route.label} admits the grant holder`, async () => {

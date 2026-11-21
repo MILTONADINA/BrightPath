@@ -28,19 +28,26 @@ describe('BP-ASSESSMENT-DEFINE-001 gradable target', () => {
   let db: FakeAcademicDb;
   const defineRow = async (maxScore = '20', organizationId = SCHOOL) => {
     const id = randomUUID();
-    const dto = {
+    const dto: DefineAssessmentDto = {
       organization_id: organizationId,
       period_id: uuid(),
       subject_id: SUBJECT,
       cohort_id: CLASS,
       component_key: 'test',
-    } as unknown as DefineAssessmentDto;
+      policy_version_id: uuid(),
+      max_score: maxScore,
+      unit: 'marks',
+      weight: '30',
+      assessment_date: '2026-10-15',
+      responsible_actor_ids: [TEACHER],
+      intent_id: uuid(),
+    };
     const tx = db as never;
     await createDefinitionIdentity(tx, TEACHER, TENANT, dto, id);
     await insertDefinitionVersion(tx, TEACHER, TENANT, organizationId, id, {
       version: 1,
       supersedes_version: null,
-      policy_version_id: uuid(),
+      policy_version_id: dto.policy_version_id,
       max_score: maxScore,
       unit: 'marks',
       weight: '30',

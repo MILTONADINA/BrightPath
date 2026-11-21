@@ -11,6 +11,7 @@ import {
   TimetableVersionSaveEntriesDto,
 } from './dto/timetable-version.dto';
 import { TIMETABLE_MUTATION_THROTTLE } from './timetable-version-api.decorator';
+import { throttlerTiers } from '../common/guards/throttler-tiers.helper';
 import { assertSlotLimits } from './timetable-version-draft-write.helper';
 import { TimetableVersionExceptionController } from './timetable-version-exception.controller';
 import { TimetableVersionPublishController } from './timetable-version-publish.controller';
@@ -110,8 +111,11 @@ describe('FR-019 the medium tier is metered per authenticated principal through 
   it('FR-019 app.module wires PostgresThrottlerStorage with a medium tier whose window equals the handler override, under the principal-keyed AppThrottlerGuard', () => {
     const app = read('app.module.ts');
     expect(app).toContain('storage: new PostgresThrottlerStorage(prisma)');
-    expect(app).toContain("name: 'medium'");
-    expect(app).toContain(`ttl: ${TIMETABLE_MUTATION_THROTTLE.medium.ttl}`);
+    // INV-SEC-080 moved the tier list into throttler-tiers.helper.ts; assert the
+    // real wired tiers rather than source text.
+    expect(app).toContain('throttlers: throttlerTiers(process.env)');
+    const medium = throttlerTiers({}).find((t) => t.name === 'medium');
+    expect(medium?.ttl).toBe(TIMETABLE_MUTATION_THROTTLE.medium.ttl);
     expect(app).toContain('provide: APP_GUARD, useClass: AppThrottlerGuard');
     const guard = read('common/guards/app-throttler.guard.ts');
     expect(guard).toContain('resolveAuthenticatedUserId(req)');

@@ -161,6 +161,7 @@ import { PurposeElevationGuard } from './auth/web-credentials/purpose-elevation.
 import { bffWebSessionRegistered } from './auth/bff-config.helper';
 import { ReleaseAdmissionGuard } from './common/guards/release-admission.guard';
 import { ReleasePreGateThrottlerGuard } from './common/guards/release-pregate-throttler.guard';
+import { throttlerTiers } from './common/guards/throttler-tiers.helper';
 import { ReleaseOperationGuard } from './common/guards/release-operation.guard';
 import { ReleaseControlModule } from './release-control/release-control.module';
 import { ReleaseCatalogueModule } from './release-catalogue/release-catalogue.module';
@@ -204,27 +205,13 @@ import { PrivacyRightsModule } from './privacy-rights/privacy-rights.module';
     // Rate limiting — 3 tiers (Batch 1.2). Storage is Postgres-backed so the
     // limits hold across all serverless instances (the in-memory default is
     // per-instance and resets on cold start). PrismaModule is @Global so the
-    // factory can inject PrismaService.
+    // factory can inject PrismaService. The tier list lives in
+    // guards/throttler-tiers.helper.ts so INV-SEC-080 tests import it instead
+    // of stubbing it.
     ThrottlerModule.forRootAsync({
       inject: [PrismaService],
       useFactory: (prisma: PrismaService) => ({
-        throttlers: [
-          {
-            name: 'short',
-            ttl: 1000,
-            limit: Number(process.env.THROTTLE_SHORT) || 5,
-          },
-          {
-            name: 'medium',
-            ttl: 10000,
-            limit: Number(process.env.THROTTLE_MEDIUM) || 30,
-          },
-          {
-            name: 'long',
-            ttl: 60000,
-            limit: Number(process.env.THROTTLE_LONG) || 120,
-          },
-        ],
+        throttlers: throttlerTiers(process.env),
         storage: new PostgresThrottlerStorage(prisma),
       }),
     }),

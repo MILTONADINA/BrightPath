@@ -388,6 +388,8 @@ test('invitation acceptance: operator grants the admin, admin invites a teacher,
   //    the operator invites the bootstrap administrator; TOTP step-up for a role-grant change).
   const operator = await signInWithMfa(operatorEmail, operatorPassword);
   await elevate(operator, 'PLATFORM_ROLE_GRANT', operatorPassword);
+  // Delivery completes before the 201, so the sink is cleared before issuing.
+  await clearMail();
   const adminInvite = await request(
     'POST',
     `/api/v1/platform/tenants/${tenantId}/administrator-invitations`,
@@ -399,7 +401,6 @@ test('invitation acceptance: operator grants the admin, admin invites a teacher,
   assert.equal(adminInvite.status, 201, `admin invitation returned ${adminInvite.status} ${errorCode(adminInvite) ?? ''}`);
 
   // The admin already has an account, so this link only needs acceptance.
-  await clearMail();
   const adminMail = await waitForMailFor(adminEmail);
   const adminToken = invocationToken(adminMail);
   const adminAccept = await acceptInvitation(adminFirst, adminToken);
@@ -411,6 +412,7 @@ test('invitation acceptance: operator grants the admin, admin invites a teacher,
   adminSession = adminFirst;
   const invitee = `invitee-${randomUUID()}@example.org`;
   const newPassword = `Invited-${randomBytes(9).toString('base64url')}!9a`;
+  await clearMail();
   const issue = await request('POST', '/api/v1/identity/invitations', {
     headers: adminFirst.write(),
     body: {
@@ -423,7 +425,6 @@ test('invitation acceptance: operator grants the admin, admin invites a teacher,
   assert.equal(issue.status, 201, `invitation issue returned ${issue.status} ${errorCode(issue) ?? ''}`);
 
   // 4. The one emailed link is the ACCOUNT_SETUP ceremony URL carrying the invitation token.
-  await clearMail();
   const mail = await waitForMailFor(invitee);
   assert.match(String(mail.Subject ?? ''), /password/i, 'the invitation mail has no password subject');
   const token = invocationToken(mail);
@@ -471,6 +472,7 @@ test('an invitation for an address that already has an account sets nothing and 
   assert.ok(admin, 'the administrator session from the previous test is missing');
   const { leafSchoolId } = await tenantContextOf(admin.cookie);
   await elevate(admin, 'ROLE_GRANT', adminPassword);
+  await clearMail();
   const issue = await request('POST', '/api/v1/identity/invitations', {
     headers: admin.write(),
     body: {
@@ -482,7 +484,6 @@ test('an invitation for an address that already has an account sets nothing and 
   });
   assert.equal(issue.status, 201, `invitation issue returned ${issue.status} ${errorCode(issue) ?? ''}`);
 
-  await clearMail();
   const mail = await waitForMailFor(teacherEmail);
   const token = invocationToken(mail);
 

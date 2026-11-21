@@ -900,6 +900,11 @@ model assets {
   legal_owner_organization_id String? @db.Uuid
   @@unique([id, tenant_id, organization_id], map: "assets_id_scope_key")
   @@unique([tenant_id, organization_id, asset_code], map: "assets_tenant_id_organization_id_asset_code_key")
+  // FR-004 / feature 59 line 131 and line 200: identity (code, barcode, serial) is
+  // unique within a school leaf. 20261110124213_asset_school_identity.sql builds these
+  // two partial uniques; the tenant-wide key was dropped there.
+  @@unique([tenant_id, organization_id, barcode], map: "assets_school_barcode_key", where: raw("(barcode IS NOT NULL)"))
+  @@unique([tenant_id, organization_id, serial_number], map: "assets_school_serial_key", where: raw("(serial_number IS NOT NULL)"))
 
   @@index([asset_category_id], map: "idx_assets_category")
   @@index([organization_id], map: "idx_assets_org")

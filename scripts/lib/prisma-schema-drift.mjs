@@ -133,15 +133,18 @@ function addIdx(out, key) {
 
 // A column's identity is its DATABASE type: the bare default native type is folded
 // (see DEFAULT_NATIVE) and client-only attributes are dropped (see CLIENT_ONLY_ATTRS).
+// Only a parsed TOP-LEVEL attribute is removed: an attribute spelling that appears inside
+// a quoted default (`@default("@db.Text")`, `dbgenerated("'@db.Text'::text")`) is a value
+// and stays compared verbatim.
 function columnFacts(type, mod, attrs) {
   const base = type.replace(/\[\]$/, '');
   const def = DEFAULT_NATIVE[base];
-  const kept = stripAttrs(def ? attrs.replace(new RegExp(`\\s*@db\\.${def}\\b`, 'g'), '') : attrs, CLIENT_ONLY_ATTRS);
-  return norm(`${type}${mod} ${kept}`);
+  const dropped = def ? [...CLIENT_ONLY_ATTRS, `db.${def}`] : CLIENT_ONLY_ATTRS;
+  return norm(`${type}${mod} ${stripAttrs(attrs, dropped)}`);
 }
 
 function facts(side) {
-  const out = { ignored: new Map(), models: new Set(), cols: new Map(), fks: new Map(), fkActs: new Map(), idx: new Set(), idxCount: new Map(), enums: new Map() };
+  const out = { ignored: new Map(), models: new Set(), cols: new Map(), nullable: new Map(), fks: new Map(), fkActs: new Map(), idx: new Set(), idxCount: new Map(), enums: new Map() };
   const dbmaps = dbFieldNames(side.models);
   for (const [n, m] of side.models) {
     const t = tableName(m);
@@ -158,6 +161,10 @@ function facts(side) {
       if (side.models.has(f.type)) continue; // back-relation field, not a column
       const attrs = f.attrs;
       out.cols.set(`${t}.${f2db.get(fn)}`, columnFacts(f.type, f.mod, attrs));
+      // Nullability is not part of the column FACT string comparison alone; the scoped-FK
+      // fold needs it, because PostgreSQL MATCH SIMPLE enforces a composite FK only when
+      // every child column is non-null.
+      out.nullable.set(`${t}.${f2db.get(fn)}`, f.mod === '?');
       // field-level @id/@unique carry their own sort/length/ops/clustered options
       for (const a of extractAttrs(f.attrs)) {
         if (a.name !== 'id' && a.name !== 'unique') continue;
@@ -188,13 +195,16 @@ function facts(side) {
 
 // FK identity. `public.t(c1,c2)->public.p(id,tenant)` in the two directions:
 //   - the rebuilt side states a SCOPED form of the declared FK (same child table, same
-//     target table, same actions, and the declared column lists are a PREFIX of the
-//     rebuilt ones). Every row the scoped constraint admits satisfies the narrower
-//     constraint, so the rebuilt database does enforce what schema.prisma states; the
-//     extra trailing columns only add the tenant/organization scope predicate. Prisma
-//     cannot express that form at all when the child's FK column is unique and the
-//     relation is one-to-one (validate: "A one-to-one relation must use unique fields
-//     on the defining side"), which is the shape backend code includes.
+//     target table, same actions, and the declared column lists are contained in the
+//     rebuilt ones, with EVERY extra child column NON-NULL). PostgreSQL MATCH SIMPLE
+//     skips the referential check for a row with any NULL FK column, so an extra NULLABLE
+//     column would let the rebuilt constraint admit a row the declared one refuses. Only
+//     when every extra child column is NOT NULL does the rebuilt constraint enforce what
+//     schema.prisma states; the extra trailing columns then only add the tenant/
+//     organization scope predicate. Prisma cannot express that form when the child's FK
+//     column is unique and the relation is one-to-one (validate: "A one-to-one relation
+//     must use unique fields on the defining side"), which is the shape backend code
+//     includes.
 //   - the declared side stating MORE columns than the rebuilt side can hold is drift.
 // A different target, a different action or a different declared column still drifts.
 const FK_KEY = /^([\w.]+)\(([^)]*)\)->([\w.]+)\(([^)]*)\)$/;
@@ -204,22 +214,28 @@ const parseFk = (key) => {
 };
 // Every (child column, referenced column) PAIR the declared FK states must also be a pair
 // of the rebuilt constraint, at the same ordinal (a composite FK checks each pair
-// positionally); the rebuilt constraint must state strictly more pairs.
-const pairsIncluded = (e, a) => {
-  if (a.cols.length <= e.cols.length || a.cols.length !== a.refs.length || e.cols.length !== e.refs.length) return false;
+// positionally); the rebuilt constraint must state strictly more pairs. Returns the
+// rebuilt-side positions that are NOT part of the declared pairs, or null when the
+// declared pairs are not all present.
+const extraPairs = (e, a) => {
+  if (a.cols.length <= e.cols.length || a.cols.length !== a.refs.length || e.cols.length !== e.refs.length) return null;
   const used = new Set();
-  return e.cols.every((ec, i) => {
+  const contained = e.cols.every((ec, i) => {
     const j = a.cols.findIndex((ac, idx) => !used.has(idx) && ac === ec && a.refs[idx] === e.refs[i]);
     if (j < 0) return false;
     used.add(j);
     return true;
   });
+  if (!contained) return null;
+  return a.cols.map((_, i) => i).filter((i) => !used.has(i));
 };
-const isScopedForm = (declared, rebuilt) => {
+const isScopedForm = (declared, rebuilt, nullable) => {
   const e = parseFk(declared);
   const a = parseFk(rebuilt);
-  if (!e || !a) return false;
-  return e.child === a.child && e.target === a.target && pairsIncluded(e, a);
+  if (!e || !a || e.child !== a.child || e.target !== a.target) return false;
+  const extra = extraPairs(e, a);
+  // Unknown nullability fails closed: the fold is only allowed on proven NOT NULL columns.
+  return extra !== null && extra.every((i) => nullable.get(`${a.child}.${a.cols[i]}`) === false);
 };
 
 export function diff(expectedText, actualText) {
@@ -249,7 +265,7 @@ export function diff(expectedText, actualText) {
       if (A.fks.get(k) !== v) fwd.push({ kind: 'fk_mismatch', object: k, expected: v, actual: A.fks.get(k) });
       continue;
     }
-    const scoped = [...A.fks.keys()].find((ak) => !consumed.has(ak) && isScopedForm(k, ak));
+    const scoped = [...A.fks.keys()].find((ak) => !consumed.has(ak) && isScopedForm(k, ak, A.nullable));
     if (scoped) {
       consumed.add(scoped);
       if (A.fks.get(scoped) !== v) fwd.push({ kind: 'fk_mismatch', object: k, expected: v, actual: A.fks.get(scoped) });

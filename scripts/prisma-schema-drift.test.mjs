@@ -169,6 +169,37 @@ test('a // inside a quoted default does not truncate the line', () => {
   assert.deepEqual(kinds(commented, BASE), []);
 });
 
+// ---- review P2: only a parsed top-level @db.Text / @db.JsonB may be folded. A default
+// that merely contains that text is a value and must compare verbatim.
+test('a native-type spelling inside a quoted default is not folded away', () => {
+  const textDefault = mutate('note      String?', 'note      String? @default("@db.Text")');
+  const empty = mutate('note      String?', 'note      String? @default("")');
+  assert.ok(kinds(textDefault, empty).includes('column_mismatch public.kids.note'), 'a quoted @db.Text is a value');
+  const jsonDefault = mutate('note      String?', 'note      Json? @default("@db.JsonB")');
+  const jsonEmpty = mutate('note      String?', 'note      Json? @default("")');
+  assert.ok(kinds(jsonDefault, jsonEmpty).includes('column_mismatch public.kids.note'));
+  // two different quoted defaults that both contain a native-type spelling stay different
+  assert.ok(kinds(textDefault, mutate('note      String?', 'note      String? @default("@db.JsonB")')).includes('column_mismatch public.kids.note'));
+});
+
+test('a quoted cast default is compared verbatim', () => {
+  // The mangling case: folding @db.Text used to turn "'@db.Text'::text" into "''::text",
+  // hiding the difference from an actual empty-string default.
+  const withType = mutate('note      String?', 'note      String? @default(dbgenerated("\'@db.Text\'::text"))');
+  const empty = mutate('note      String?', 'note      String? @default(dbgenerated("\'\'::text"))');
+  assert.ok(kinds(withType, empty).includes('column_mismatch public.kids.note'));
+  const otherCast = mutate('note      String?', 'note      String? @default(dbgenerated("\'x\'::text"))');
+  const changedCast = mutate('note      String?', 'note      String? @default(dbgenerated("\'x\'::varchar"))');
+  assert.ok(kinds(otherCast, changedCast).includes('column_mismatch public.kids.note'));
+});
+
+test('a real top-level @db.Text / @db.JsonB is still folded', () => {
+  const text = mutate('name      String   @db.VarChar(50)', 'name      String @db.Text');
+  assert.deepEqual(kinds(text, mutate('name      String   @db.VarChar(50)', 'name      String')), []);
+  const json = mutate('note      String?', 'note      Json? @db.JsonB');
+  assert.deepEqual(kinds(json, mutate('note      String?', 'note      Json?')), []);
+});
+
 test('a Prisma view block is diffed like a model (dropping it is missing_table)', () => {
   const withView = `${BASE}\nview kid_names {\n  id String @unique @db.Uuid\n}\n`;
   assert.ok(kinds(withView, BASE).includes('missing_table public.kid_names'));
@@ -243,6 +274,43 @@ test('a rebuilt FK that adds scope columns to the declared pairs is the same rel
   const rebuilt = 'fields: [ref, tenant_id], references: [id, tenant_id], onDelete: Cascade';
   assert.deepEqual(scopedKinds(declared, rebuilt), []);
   assert.deepEqual(diff(SCOPED(declared), SCOPED(rebuilt)).reverse, [], 'the wider rebuilt FK is not an extra FK');
+});
+
+// ---- review P1: a wider rebuilt FK only enforces the narrower declared FK when every
+// extra child column is NOT NULL. PostgreSQL MATCH SIMPLE skips the check for a row with
+// any NULL FK column, so a nullable scope column lets an orphan through.
+const SCOPED_FK = (rel, cols) => `
+model tenants {
+  id        String @id @db.Uuid
+  tenant_id String @db.Uuid
+  kids      kids[]
+}
+
+model kids {
+  id String @id @db.Uuid
+  ref String @db.Uuid
+${cols}
+
+  tenants tenants? @relation(${rel})
+}
+`;
+const FK_DECLARED = 'fields: [ref], references: [id], onDelete: Cascade';
+const FK_REBUILT = 'fields: [ref, tenant_id], references: [id, tenant_id], onDelete: Cascade';
+const TENANT_NOT_NULL = '  tenant_id String @db.Uuid\n';
+const TENANT_NULLABLE = '  tenant_id String? @db.Uuid\n';
+const scopedKindsWith = (cols, rebuilt = FK_REBUILT) => diff(SCOPED_FK(FK_DECLARED, cols), SCOPED_FK(rebuilt, cols)).forward.map((d) => `${d.kind} ${d.object}`);
+
+test('a rebuilt composite FK with a NULLABLE extra child column does not enforce the declared FK', () => {
+  assert.deepEqual(scopedKindsWith(TENANT_NULLABLE), ['missing_fk public.kids(ref)->public.tenants(id)']);
+});
+
+test('a rebuilt composite FK is folded only when every extra child column is NOT NULL', () => {
+  assert.deepEqual(scopedKindsWith(TENANT_NOT_NULL), []);
+  // one extra column at a time: an extra NOT NULL pair keeps the fold, a nullable pair does not
+  const twoExtras = '  tenant_id String @db.Uuid\n  score Int?\n';
+  const mixed = 'fields: [ref, tenant_id, score], references: [id, tenant_id, score], onDelete: Cascade';
+  assert.deepEqual(scopedKindsWith(twoExtras, mixed), ['missing_fk public.kids(ref)->public.tenants(id)']);
+  assert.deepEqual(scopedKindsWith('  tenant_id String @db.Uuid\n  score Int\n', mixed), []);
 });
 
 test('a scoped FK still drifts on a different target, a narrower rebuilt side or another action', () => {

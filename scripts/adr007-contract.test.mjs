@@ -1,0 +1,78 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
+const adr = read('docs/architecture/ADR/ADR-007-SIGNED-RELEASE-AUTHORITY.md');
+const policy = read('docs/product/owner-decisions/OWNER-RELEASE-001.md');
+const draft = read('docs/product/owner-decisions/ADR007_RECEIPT_DRAFT.md');
+const historical = read('docs/product/owner-decisions/OWNER_DECISIONS_2026-10-07.md');
+
+function classifications(text) {
+  return [...text.matchAll(/^\| ([A-Z][A-Z0-9-]+) \| (OWNER-SIGNATURE|OWNER-ACT|CTO-ENGINEERING) \|/gm)];
+}
+
+function validateInventory(text) {
+  const decisions = [...historical.matchAll(/^### ((?:LB-10-D10-\d+|ADR-007-A\d+|LB-10-ACCEPT))$/gm)]
+    .map((match) => match[1]);
+  const criteria = [...adr.matchAll(/^- \*\*(RELEASE-AUTH-AC-\d+) —/gm)].map((match) => match[1]);
+  const expected = [...decisions, 'LB-06-F15', 'OWNER-RELEASE-001', ...criteria].sort();
+  const actual = classifications(text).map((match) => match[1]).sort();
+  assert.deepEqual(actual, expected, 'every decision must have exactly one classification');
+  const ownerActs = ['LB-10-D10-2', 'LB-10-D10-3', 'LB-10-D10-8', 'LB-10-ACCEPT', 'RELEASE-AUTH-AC-012'];
+  for (const id of ownerActs) {
+    assert.equal(classifications(text).find((row) => row[1] === id)?.[2], 'OWNER-ACT');
+  }
+}
+
+test('every ADR-007 decision ID has exactly one authority classification', () => {
+  validateInventory(draft);
+  const row = classifications(draft)[0][0];
+  assert.throws(() => validateInventory(draft.replace(row, '')));
+  assert.throws(() => validateInventory(`${draft}\n${row}`));
+});
+
+function validateUnsigned(text) {
+  assert.match(text, /^Status: UNSIGNED DRAFT — NOT APPROVED$/m);
+  for (const field of ['Signer', 'Signature', 'Signature date', 'Signed commit SHA', 'Receipt SHA-256']) {
+    assert.match(text, new RegExp(`^${field}: PENDING$`, 'm'));
+  }
+  const withoutNegations = text.replace(/NOT APPROVED|not an approval|not completed acceptance claims|no signature, approval or deployment is asserted/gi, '');
+  assert.doesNotMatch(withoutNegations, /\b(?:APPROVED|RATIFIED|ACCEPTED)\b|^(?:Status: )?SIGNED\s*$|(?:draft|receipt|TRUST-R[12]) (?:is |has been )(?:signed|approved|ratified)|approval (?:is |has been )?(?:granted|recorded)|activation (?:is )?authorized/im);
+}
+
+test('receipt draft cannot claim approval or a completed signature', () => {
+  validateUnsigned(draft);
+  assert.throws(() => validateUnsigned(`${draft}\nAPPROVED`));
+  assert.throws(() => validateUnsigned(draft.replace('Signature: PENDING', 'Signature: owner')));
+  assert.match(adr, /^- \*\*Status:\*\* Proposed\./m);
+});
+
+test('staging cannot satisfy RELEASE-AUTH-AC-012', () => {
+  assert.match(adr, /no evidence produced under it is a production claim or\s+satisfies RELEASE-AUTH-AC-012/);
+  assert.match(adr, /release-restricted runtime\s+that is offered a staging boot policy refuses to become ready/);
+  assert.match(adr, /all owner decisions\s+at the top of this ADR have immutable decision receipts/);
+  assert.match(policy, /Staging cannot satisfy RELEASE-AUTH-AC-012\./);
+  assert.match(draft, /staging cannot satisfy RELEASE-AUTH-AC-012\./);
+  assert.match(draft, /TRUST-R1 ratification is pending\./);
+});
+
+test('supersession is explicit, source-quoted and identical in both governing records', () => {
+  const rows = (text) => text.split('\n').filter((line) => /^\| RC-[1-4] \|/.test(line));
+  assert.equal(rows(adr).length, 4);
+  assert.deepEqual(rows(adr), rows(policy));
+  for (const row of rows(adr)) {
+    const [ , id, quotes, replacement] = row.split('|');
+    assert.match(replacement, /\S/);
+    for (const quote of quotes.matchAll(/"([^"]+)"/g)) {
+      assert.ok(historical.includes(quote[1]), `${id.trim()} must quote historical text verbatim`);
+    }
+    assert.ok(draft.includes(`| ${id.trim()} |`));
+  }
+  for (const text of [adr, policy, draft]) {
+    assert.match(text, /CTO reconciliation rule.*2026-11-21/);
+    assert.match(text, /TRUST-R1/);
+  }
+  assert.match(policy, /No agent session, CI job, worker or\s+automated process ever holds signing material or signs/);
+  console.log('Superseded clauses: CI KMS build-attester; compensated/time-limited single-signer authority; admission dwell; mandatory out-of-band notices.');
+});

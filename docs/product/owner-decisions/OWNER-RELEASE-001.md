@@ -70,6 +70,32 @@ ADR-009)".
    evidence bundle (acceptance criteria AC-001..AC-011 for that profile) is
    reviewed. This record approves the procedure, not any activation.
 
+## Explicit supersessions (CTO reconciliation rule, 2026-11-21)
+
+Under owner delegation, this record (2026-11-18) governs conflicts with
+LB-10-D10-1. TRUST-R1 owner ratification remains pending. These are local
+implementation instructions with disposable test keys, not signed receipts.
+Non-conflicting clauses remain applicable. ADR-007 remains Proposed.
+
+| Clause | Superseded LB-10-D10-1 text (verbatim excerpt) | Replacement under the CTO reconciliation rule of 2026-11-21 |
+| --- | --- | --- |
+| RC-1 | "build-attester (CI-bound KMS key; signs only the artifact-digest statement)"; "admission requires a matching build-attester statement for the exact commit and catalogue digest"; "If the build-attester cannot run (G-16 recurs) admissions stop; control 1 is never waived." | No automated process holds signing material or signs. CI produces unsigned digest/provenance evidence for owner review and human signing; exact commit/catalogue binding and admission validation remain mandatory. No CI signing-key dependency survives. |
+| RC-2 | "Q-A is bound to the profile ID FIRST_SCHOOL_PORTAL_V1 and to a production cohort of exactly one tenant"; "Replace the Q-A expiry 2027-03-31 with 2027-06-30 (the entitlement expiry), keeping the second-tenant and other-profile triggers."; "a release-trust key is lost or suspected compromised a second time" | Single human signer, not a compensated/time-limited quorum. A second trusted human triggers 2-of-N through a new boot-policy version. Dates, tenant count, profile count and compromise count do not create another signer or an automatic quorum change. Compromise containment remains mandatory. Independent manifest validity/entitlement caps and per-successor receipts remain. |
+| RC-3 | "a dwell of at least 24 hours between admission (the admission receipt timestamp) and the first selectable transition"; "Same-set re-binds to a new commit stay exempt (still attested, receipted and noticed)." | No mandatory admission dwell or cooling-off gate, including inherited A5/J-U03 text. Admission remains distinct from activation; every widening requires the owner, and production promotion is owner-only. Same-set rebinds retain evidence and receipt requirements, not CI attestation or notice prerequisites. |
+| RC-4 | "sends a notice to two recipients on different providers"; "If no sender exists, control 3 fails and no manifest is admitted" | Out-of-band notices are not a compensating authority or admission prerequisite. Append-only transition receipts and atomic audit/outbox remain mandatory; any notice delivery cannot sign, promote or widen authority. This does not waive compromise notification obligations under counsel review. |
+
+RC-3 replaces both the historical struck cooling-off rule and the operative
+J-U03 admission dwell; RC-2 replaces corresponding A5 sunset/reversal triggers,
+not independent validity caps. Unchanged safeguards include environment-separated
+keys, owner PIN/touch and statement comparison, protected root registration,
+runtime revocation-only registry changes, append-only receipts, manifest validity
+caps and successor receipts. No agent holds or drives a real signing key.
+Root-authorized owner recovery follows §3; automated aborts only remove authority.
+The unsigned TRUST-R1 draft and decision classifications are in
+`ADR007_RECEIPT_DRAFT.md`. TRUST-R2 acceptance after independent review, actual
+key/cohort ceremonies and each live activation remain separate owner acts.
+Staging cannot satisfy RELEASE-AUTH-AC-012.
+
 ## Consequences
 
 - ADR-007 remains Proposed (`scripts/check-release-authority-readiness.mjs`

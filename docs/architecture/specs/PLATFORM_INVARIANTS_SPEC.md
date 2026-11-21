@@ -7480,6 +7480,18 @@ by the BFF cutover is a new violation if it returns", mutation-proved against de
 
 **Enforced by:** `apps/portal/src/tests/lib/inv-sec-078-no-cross-origin-api-url.test.ts` and `apps/portal/src/tests/components/pwa/OfflineIndicator.health.test.tsx` (mutation-proved: with the previous hook both fail).
 
+### INV-SEC-080 — The BFF login per-address ceiling MUST be the configured abuse budget, never a tighter generic throttle
+
+**Applies to:** `POST /auth/web-session/login` (`backend/src/auth/bff-web-session.controller.ts`), the generic throttler tiers configured in `backend/src/app.module.ts` (`AppThrottlerGuard`), and the durable password-login budgets in `backend/src/auth-ceremonies/password-login-budget.helper.ts` and `backend/src/common/session-custody/login-budget.helper.ts`.
+
+**Normative:** The per-address ceiling on the BFF password-login operation MUST be the configured durable abuse budget and MUST NOT be bound by a generic per-request throttle tier. The enforced ceiling is the source budget `AUTH_PASSWORD_LOGIN_SOURCE_LIMIT` per `AUTH_PASSWORD_LOGIN_SOURCE_WINDOW_SECONDS` (planning value 60 per 60 s, no compiled default); the session-custody ceiling `AUTH_LOGIN_ADDRESS_LIMIT_PER_MINUTE` (planning value 60/min) binds once `AUTH_BUDGET_ADDRESS_MEASUREMENT_ID` names the LB-34 measurement and is report-only before that. A cookie-only BFF call carries no bearer, so the generic tracker falls back to `req.ip`; therefore no route-level or module-level generic tier may impose a tighter per-address login limit (the removed `@Throttle({ long: { ttl: 60000, limit: 10 } })` did). The per-identifier budget (`AUTH_PASSWORD_LOGIN_IDENTIFIER_LIMIT`, 5 per 900 s), the global login ceiling (`AUTH_PASSWORD_LOGIN_GLOBAL_LIMIT`, 300/min) and the feature-55 `auth.login` origin/target budget MUST remain enforced, so removing the generic tier never removes the credential-stuffing or global bounds.
+
+**Falsified by:** a generic throttle tier (decorator or module default) that 429s a shared address before the configured address budget is reached; a login burst of 15 distinct accounts from one address inside a minute where any attempt is refused; or the per-identifier/global budgets no longer refusing an over-limit attempt.
+
+**Why:** Measured on local staging 2026-11-21: the route carried `@Throttle({ long: { ttl: 60000, limit: 10 } })`, while the same route already charges the durable per-identifier (5/900 s), per-address (60/60 s) and global (300/min) password-login budgets. Fifteen staff behind one school NAT signing in over a morning get 429 after the tenth attempt — the hard-coded decorator silently overrode the declared address budget the operator configures.
+
+**Enforced by:** `backend/src/auth/bff-web-session.http.spec.ts` tests titled `INV-SEC-080` (15 distinct accounts from one address all reach the credential check with the production generic tiers installed; the configured source budget, the per-identifier 5/900 s limit and the global ceiling each still refuse), mutation-proved: restoring `limit: 10` on the login route fails the 15-account test and removing it passes.
+
 ### INV-SEC-016 — Production dependency license policy MUST fail closed
 
 **Applies to:** every JavaScript production workspace and its installed

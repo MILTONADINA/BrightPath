@@ -83,6 +83,14 @@ false-positive budget, alert and emergency adjustment/rollback ownership.
 Load and abuse tests must show legitimate offline catch-up succeeds while an
 attacker cannot evade or globally exhaust the bound.
 
+The login per-address ceiling is the configured abuse budget, never a generic
+per-request throttle (`INV-SEC-080`). The BFF portal login charges the durable
+per-identifier (5 per 900 s), per-address (60 per 60 s) and global (300 per
+minute) password-login budgets before the provider call, with
+`AUTH_LOGIN_ADDRESS_LIMIT_PER_MINUTE` (planning 60 per minute) binding once the
+LB-34 measurement is recorded. A morning rush of staff behind one school NAT
+must reach the credential check; a single identifier stays bounded.
+
 ### 1.3 Surface-Specific Session and CSRF Boundary
 
 Flutter and authorized non-browser clients use an explicit `Authorization:

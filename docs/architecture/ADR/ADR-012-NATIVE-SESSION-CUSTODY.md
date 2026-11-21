@@ -1,6 +1,6 @@
 # ADR-012: Native provider-session custody (refresh-only, one authority, one secure adapter)
 
-- **Status:** Proposed — awaiting owner approval
+- **Status:** Proposed — owner decisions O1-O11 recorded 2026-11-20 (recommended defaults); ADR acceptance follows O11 (threat model Accepted, F1-F15 pass, D1-D6 exist)
 - **Decision owner:** the owner. The CTO drafted this under the owner's 2026-11-18 delegation.
 - **Supersedes:** the ADR-010 native session-custody draft (`ADR-010-NATIVE-SESSION-CUSTODY.md`, Proposed, on the unmerged branch `feature/par-p4a-20261110`)
 - **Source decisions:** `docs/product/owner-decisions/OWNER-NATIVE-001.md` items 1-8 (CTO policy answers, reversible by the owner)
@@ -558,6 +558,18 @@ This ADR does not re-ask them. These items are still open:
 | O9 | Should the release gate resolve the ADR id to an existing file with Accepted status and the custody marker (`check-native-release-approval.sh:10`) | Yes. Extend the gate under `INV-VERIFY-082`. |
 | O10 | May never-sent intents from an earlier generation be re-bound after the same principal and scope sign in again, after a NestJS re-check | Yes for same principal and scope, never across principals. Needs a new clause first, because `NATIVE-SESSION-AC-003` forbids stale-generation authority. An activation prerequisite for any profile with offline capture (section 6). |
 | O11 | Accept the native threat model and `OWNER-IDENTITY-001-NATIVE-CUSTODY` (under `OWNER-NATIVE-SECURITY-001`, ADR-007-A7), then sign `native-release-profile-approval.json` | Only after F1-F15 pass and D1-D6 exist. |
+
+### Owner decisions recorded (2026-11-20)
+
+The owner answered in the working session on 2026-11-20: "i accept your recommendations." This is the owner's own
+decision, not a delegated one. Each item above is decided at its recommended default:
+
+- O1-O7, O9, O10: decided as the "Recommended default" column states.
+- O8: the owner confirms in the store consoles before activation (the default); the confirmation itself is still to be
+  recorded as an activation step.
+- O11: acceptance of this ADR and of `OWNER-IDENTITY-001-NATIVE-CUSTODY` happens only after the native threat model is
+  Accepted, F1-F15 pass and D1-D6 exist. Recording these decisions therefore does **not** make this ADR Accepted and does
+  **not** add the `Custody-Evidence: INV-SEC-022` marker; the native release profile stays disabled.
 
 ## Activation
 

@@ -16841,6 +16841,212 @@
         ]
       }
     },
+    "/api/v1/auth/native/session/bind": {
+      "post": {
+        "operationId": "NativeSessionController_bind",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NativeBindDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/NativeBindResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid native session DTO."
+          },
+          "401": {
+            "description": "Wrong credential channel or native session denied."
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Bind this native provider session and issue a revoke-only capability",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/v1/auth/native/session/logout": {
+      "post": {
+        "operationId": "NativeSessionController_logout",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NativeLogoutDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/NativeRevocationResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid native session DTO."
+          },
+          "401": {
+            "description": "Wrong credential channel or native session denied."
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "INDETERMINATE: keep tombstone and revocation capability."
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Cut off this native session and revoke using this request access token",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/v1/auth/native/session/revoke": {
+      "post": {
+        "description": "A valid terminal replay only acknowledges the same cutoff. Provider revocation is pending with the disabled deferred adapter.",
+        "operationId": "NativeSessionController_revoke",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NativeRevocationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/NativeRevocationResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid DTO or refused capability/channel."
+          },
+          "429": {
+            "description": "Revocation request rate exceeded."
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "summary": "Consume a revoke-only capability without Cookie or Authorization",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
     "/api/v1/auth/session/login": {
       "post": {
         "operationId": "AuthSessionController_recordLogin",
@@ -203752,6 +203958,91 @@
           "startDate",
           "endDate",
           "attendees"
+        ]
+      },
+      "NativeBindDto": {
+        "type": "object",
+        "properties": {
+          "protocolVersion": {
+            "type": "number",
+            "enum": [
+              1
+            ],
+            "default": 1
+          }
+        }
+      },
+      "NativeBindResponseDto": {
+        "type": "object",
+        "properties": {
+          "sessionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "revocationCapability": {
+            "type": "string",
+            "description": "Store only in the native secure adapter until acknowledgement."
+          }
+        },
+        "required": [
+          "sessionId",
+          "revocationCapability"
+        ]
+      },
+      "NativeLogoutDto": {
+        "type": "object",
+        "properties": {
+          "sessionId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Backend session id returned by native bind."
+          }
+        },
+        "required": [
+          "sessionId"
+        ]
+      },
+      "NativeRevocationResponseDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "REVOKED"
+            ],
+            "description": "Backend cutoff acknowledged, NOT necessarily provider revocation."
+          },
+          "providerRevocation": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "REVOKED"
+            ],
+            "description": "PENDING must retain honest provider-revocation pending state."
+          }
+        },
+        "required": [
+          "status",
+          "providerRevocation"
+        ]
+      },
+      "NativeRevocationDto": {
+        "type": "object",
+        "properties": {
+          "sessionId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Backend session id returned by native bind."
+          },
+          "capability": {
+            "type": "string",
+            "pattern": "^(global|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})\\.([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})\\.([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})\\.[A-Za-z0-9_-]{43}$",
+            "description": "Single-purpose native revocation capability; never send with Authorization or Cookie."
+          }
+        },
+        "required": [
+          "sessionId",
+          "capability"
         ]
       },
       "UpdateSessionSettingsDto": {

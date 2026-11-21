@@ -6010,6 +6010,12 @@ made a genuine verification indistinguishable from rejection.
 coverage in `supabase/functions/_shared/otp-atomic-rate-limit-wiring_test.ts`.
 The backend onboarding OTP consume predicate (unused and unexpired recheck at the
 write) is exercised by `backend/src/onboarding/onboarding-otp-consume-storage.spec.ts`.
+The ADR-012 F10 revoke-only session capability is the same contract on a
+different credential: it binds the session aggregate, principal, provider
+session and submitted capability digest at bind, consumes once, and replays the
+committed `REVOKED` acknowledgement only to that exact binding, in
+`backend/src/auth/native-session.spec.ts` with `F10_MUTATION` cases for its
+consume predicate.
 
 ### INV-CONC-024 — Account provisioning MUST preserve durable step certainty
 

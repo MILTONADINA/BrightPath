@@ -305,7 +305,7 @@ test('F1 INV-SEC-077 the factories, a string mention and an unrelated key are no
   assert.deepEqual(scanAuthority(other, 'await storage.write(key: syncUserIdKey, value: id);\n'), []);
 });
 
-test('F1 INV-SEC-077 the real repository: one authority construction site, one writer, and the remaining migration writer is a named known non-conformance', async () => {
+test('F1 NOT_PROVEN (the migration writer remains outside the authority): the real repository has one approved writer and reports the exact known non-conformance', async () => {
   const r = await evaluateRepositoryStores(REPO_ROOT);
   assert.equal(r.ok, true);
   assert.deepEqual(r.authorityViolations, []);

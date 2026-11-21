@@ -19,15 +19,16 @@ function repo({ spec = SPEC_WITHOUT, adrs = {}, threatModels = {}, approval } = 
   const root = mkdtempSync(path.join(tmpdir(), 'custody-claims-'));
   mkdirSync(path.join(root, 'docs/architecture/specs'), { recursive: true });
   mkdirSync(path.join(root, 'docs/architecture/ADR'), { recursive: true });
+  // INV-VERIFY-010: the registry now fails closed on an absent evidence
+  // directory instead of resolving a claim against no evidence at all, so every
+  // fixture root declares both directories it expects to have been read.
+  mkdirSync(path.join(root, 'docs/security/threat-models'), { recursive: true });
   writeFileSync(path.join(root, 'docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md'), spec);
   for (const [name, body] of Object.entries(adrs)) {
     writeFileSync(path.join(root, 'docs/architecture/ADR', name), body);
   }
-  if (Object.keys(threatModels).length) {
-    mkdirSync(path.join(root, 'docs/security/threat-models'), { recursive: true });
-    for (const [name, body] of Object.entries(threatModels)) {
-      writeFileSync(path.join(root, 'docs/security/threat-models', name), body);
-    }
+  for (const [name, body] of Object.entries(threatModels)) {
+    writeFileSync(path.join(root, 'docs/security/threat-models', name), body);
   }
   if (approval !== undefined) {
     writeFileSync(path.join(root, APPROVAL_RECORD), typeof approval === 'string' ? approval : JSON.stringify(approval));

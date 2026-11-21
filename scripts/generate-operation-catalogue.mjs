@@ -381,7 +381,12 @@ function scanBackendRoutes(root, ts) {
 
 function scanEdgeFunctions(root) {
   const fnRoot = join(root, 'supabase', 'functions');
-  if (!existsSync(fnRoot)) return [];
+  // INV-VERIFY-010: an absent edge-function tree used to answer [], so the
+  // catalogue was regenerated (and drift-checked) without those operations
+  // while still reading as current.
+  if (!existsSync(fnRoot)) {
+    throw new Error(`INV-VERIFY-010: required evidence tree is missing: ${fnRoot}`);
+  }
   const ops = [];
   for (const entry of readdirSync(fnRoot, { withFileTypes: true }).sort((a, b) =>
     a.name < b.name ? -1 : a.name > b.name ? 1 : 0,

@@ -118,13 +118,16 @@ after(async () => {
 
 test('FR-014 one pending remedy per kind, linked to the restoration in the same school', async () => {
   const db = await migrated();
+  // The cross-school refusal is checked before a same-kind row exists: otherwise
+  // the (tenant, restoration_id, kind) natural key fires first and the fixture
+  // never reaches the composite same-scope foreign key it means to prove.
+  await rejects(insertRemedy(db, 'employment', OTHER_ORG), /employment_restoration_remedies_restoration_fk/);
   for (const kind of ['employment', 'access', 'custody', 'payroll']) {
     const row = await insertRemedy(db, kind);
     assert.equal(row.rows[0].status, 'pending');
   }
   await rejects(insertRemedy(db, 'access'), /employment_restoration_remedies_kind_key/);
   await rejects(insertRemedy(db, 'pension'), /kind_check/);
-  await rejects(insertRemedy(db, 'employment', OTHER_ORG), /employment_restoration_remedies_restoration_fk/);
 });
 
 test('FR-014 each remedy reconciles separately, once, with complete facts', async () => {

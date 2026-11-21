@@ -7,6 +7,7 @@ import { test } from 'node:test';
 import {
   APPROVED_NATIVE_ADAPTER,
   KNOWN_NON_CONFORMANCES,
+  SCAN_ROOTS,
   evaluateRepositoryStores,
   isTestPath,
   main,
@@ -27,6 +28,10 @@ function repo(files) {
     mkdirSync(path.dirname(path.join(root, rel)), { recursive: true });
     writeFileSync(path.join(root, rel), body);
   }
+  // INV-VERIFY-010: the scanner fails closed on a missing scan root instead of
+  // reporting "no findings" over a tree it never read, so every fixture root
+  // must carry the roots it is supposed to have scanned.
+  for (const { dir } of SCAN_ROOTS) mkdirSync(path.join(root, dir), { recursive: true });
   return root;
 }
 

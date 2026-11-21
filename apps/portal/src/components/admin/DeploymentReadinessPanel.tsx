@@ -17,7 +17,7 @@ import { Progress } from "@/components/ui/progress";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { validator, ValidationResult } from "@/lib/productionValidation";
 import { toast } from "sonner";
-import { downloadBlob } from "@/lib/utils/download";
+import { downloadBlob, downloadDayLabel } from "@/lib/utils/download";
 import { Box } from "@mui/material";
 import { getStatusIcon, getStatusBadge } from "./deploymentStatusHelpers";
 
@@ -55,7 +55,7 @@ export function DeploymentReadinessPanel() {
     const blob = new Blob([report], { type: "text/markdown" });
     downloadBlob(
       blob,
-      `deployment-readiness-${new Date().toISOString().split("T")[0]}.md`
+      `deployment-readiness-${downloadDayLabel()}.md`
     );
     toast.success("Report downloaded");
   };

@@ -209,6 +209,9 @@ function base32(text) {
   for (let i = 0; i + 8 <= bits.length; i += 8) bytes.push(parseInt(bits.slice(i, i + 8), 2));
   return Buffer.from(bytes);
 }
+/** Last TOTP step spent per factor key: one factor can back several sessions of one account. */
+const lastStepByKey = new Map();
+
 function totp(key, step) {
   const counter = Buffer.alloc(8);
   counter.writeBigUInt64BE(BigInt(step));
@@ -284,6 +287,7 @@ async function enrolAndChallenge(session, password) {
   assert.equal(challenge.json?.data?.status, 'VERIFIED', 'challenge did not verify');
   session.factorRef = factorRef;
   session.key = key;
+  lastStepByKey.set(key, challengeStep);
   return session;
 }
 
@@ -302,7 +306,10 @@ async function signInWithMfa(email, password) {
 /** Purpose-bound step-up: current password plus a fresh TOTP code on the active factor. */
 async function elevate(session, purpose, password) {
   assert.ok(session.factorRef && session.key, 'the account has no activated factor to step up with');
-  const step = await nextStep(currentStep() - 1);
+  // A TOTP code is accepted once per 30 s step (replay protection), so a step-up
+  // waits for a step after the last code this factor spent.
+  const step = await nextStep(lastStepByKey.get(session.key) ?? currentStep() - 1);
+  lastStepByKey.set(session.key, step);
   const res = await request('POST', '/api/v1/auth/web-session/elevate', {
     headers: session.write(),
     body: { purpose, password, factor_ref: session.factorRef, code: totp(session.key, step) },

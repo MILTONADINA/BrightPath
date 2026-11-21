@@ -1001,7 +1001,7 @@ describe('StatsService', () => {
       mockPrismaService.staff.count.mockResolvedValue(20);
       mockPrismaService.invoices.count.mockResolvedValue(50);
 
-      const result = await service.fetchLatestUsageSnapshot();
+      const result = await service.fetchLatestUsageSnapshot('tenant-1');
 
       expect(result).toMatchObject({
         students: 100,
@@ -1016,10 +1016,14 @@ describe('StatsService', () => {
       mockPrismaService.staff.count.mockResolvedValue(20);
       mockPrismaService.invoices.count.mockResolvedValue(50);
 
-      await service.fetchLatestUsageSnapshot();
+      await service.fetchLatestUsageSnapshot('tenant-1');
 
       expect(mockPrismaService.students.count).toHaveBeenCalledWith({
-        where: { current_status: 'active', deleted_at: null },
+        where: {
+          tenant_id: 'tenant-1',
+          current_status: 'active',
+          deleted_at: null,
+        },
       });
     });
 
@@ -1028,19 +1032,40 @@ describe('StatsService', () => {
       mockPrismaService.staff.count.mockResolvedValue(20);
       mockPrismaService.invoices.count.mockResolvedValue(50);
 
-      await service.fetchLatestUsageSnapshot();
+      await service.fetchLatestUsageSnapshot('tenant-1');
 
       expect(mockPrismaService.invoices.count).toHaveBeenCalledWith({
-        where: { deleted_at: null },
+        where: { tenant_id: 'tenant-1', deleted_at: null },
       });
     });
 
     it('should return null on error', async () => {
       mockPrismaService.students.count.mockRejectedValue(new Error('fail'));
 
-      const result = await service.fetchLatestUsageSnapshot();
+      const result = await service.fetchLatestUsageSnapshot('tenant-1');
 
       expect(result).toBeNull();
+    });
+
+    // INV-TENANCY-001: students/staff/invoices are tenant-scoped tables, so a
+    // COUNT with only soft-delete predicates is a platform-wide total. Every
+    // one of the three reads must carry the caller's tenant.
+    it('scopes all three usage counts to the caller tenant', async () => {
+      mockPrismaService.students.count.mockResolvedValue(1);
+      mockPrismaService.staff.count.mockResolvedValue(2);
+      mockPrismaService.invoices.count.mockResolvedValue(3);
+
+      await service.fetchLatestUsageSnapshot('tenant-9');
+
+      for (const table of [
+        mockPrismaService.students.count,
+        mockPrismaService.staff.count,
+        mockPrismaService.invoices.count,
+      ]) {
+        expect(table).toHaveBeenCalledWith({
+          where: expect.objectContaining({ tenant_id: 'tenant-9' }),
+        });
+      }
     });
   });
 
@@ -1723,7 +1748,7 @@ describe('StatsService', () => {
 
   it('fetchLatestUsageSnapshot — branch edge cases', async () => {
     try {
-      await service.fetchLatestUsageSnapshot();
+      await service.fetchLatestUsageSnapshot('tenant-1');
     } catch (_) {}
   });
 
@@ -1801,9 +1826,7 @@ describe('StatsService', () => {
 
     it('fetchLatestUsageSnapshot handles string error', async () => {
       mockPrismaService.students.count.mockRejectedValue('count failure');
-      const result = await service.fetchLatestUsageSnapshot({
-        tenant_id: 'tn1',
-      } as any);
+      const result = await service.fetchLatestUsageSnapshot('tn1');
       expect(result).toBeDefined();
     });
 

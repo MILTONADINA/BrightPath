@@ -18,9 +18,13 @@ import { join, resolve } from 'path';
  */
 const REPO_ROOT = resolve(__dirname, '..', '..', '..');
 function walk(dir, out = []) {
+    // INV-VERIFY-002: a missing tree used to answer [] so the absence claims
+    // below were made about a tree this spec never read. Absence is a failure.
     if (!existsSync(dir))
-        return out;
-    for (const entry of readdirSync(dir)) {
+        throw new Error(`scanned only 0 entries: ${dir} does not exist`);
+    const entries = readdirSync(dir);
+    if (entries.length === 0) throw new Error(`scanned only 0 entries in ${dir}`);
+    for (const entry of entries) {
         const full = join(dir, entry);
         if (statSync(full).isDirectory()) {
             if (entry === 'build' || entry === '.dart_tool')
@@ -33,11 +37,19 @@ function walk(dir, out = []) {
     }
     return out;
 }
-const dartFiles = (dir) => walk(join(REPO_ROOT, dir)).filter((file) => file.endsWith('.dart'));
+const dartFiles = (dir) => {
+    const files = walk(join(REPO_ROOT, dir));
+    // INV-VERIFY-002: each root carries its own floor, so a healthy Flutter
+    // tree cannot conceal a missing Dart SDK tree (or the reverse).
+    if (files.length === 0) throw new Error(`scanned only 0 files under ${dir}`);
+    return files.filter((file) => file.endsWith('.dart'));
+};
 describe('FR-010 BP-GLOBAL-AC-005 library is online-only for the first-school profile', () => {
     it('has no library feature folder or library-named file in the Flutter app', () => {
         expect(existsSync(join(REPO_ROOT, 'apps', 'flutter', 'lib', 'features', 'library'))).toBe(false);
-        const named = walk(join(REPO_ROOT, 'apps', 'flutter', 'lib')).filter((file) => /library/i.test(file.split(/[\\/]/).pop() ?? '') &&
+        const flutterLib = walk(join(REPO_ROOT, 'apps', 'flutter', 'lib'));
+        if (flutterLib.length === 0) throw new Error('scanned only 0 files under apps/flutter/lib');
+        const named = flutterLib.filter((file) => /library/i.test(file.split(/[\\/]/).pop() ?? '') &&
             !file.includes(`${join('lib', 'l10n')}`));
         expect(named).toEqual([]);
     });

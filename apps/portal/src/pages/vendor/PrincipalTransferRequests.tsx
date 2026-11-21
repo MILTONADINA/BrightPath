@@ -44,6 +44,7 @@ import Box from "@mui/material/Box";
 
 interface DecisionDialog {
   requestId: string;
+  tenantId: string;
   decision: "APPROVED" | "REJECTED";
   tenantName: string;
   newEmail: string;
@@ -74,6 +75,7 @@ function PlatformTransferReviewQueue() {
     if (decisionDialog) {
       decideRequest.mutate({
         requestId: decisionDialog.requestId,
+        tenantId: decisionDialog.tenantId,
         decision: decisionDialog.decision,
       });
       setDecisionDialog(null);
@@ -196,6 +198,7 @@ function PlatformTransferReviewQueue() {
                         onClick={() =>
                           setDecisionDialog({
                             requestId: request.id,
+                            tenantId: request.tenant_id,
                             decision: "APPROVED",
                             tenantName: request.tenant_name || "Unknown School",
                             newEmail: request.to_principal?.email || "",
@@ -212,6 +215,7 @@ function PlatformTransferReviewQueue() {
                         onClick={() =>
                           setDecisionDialog({
                             requestId: request.id,
+                            tenantId: request.tenant_id,
                             decision: "REJECTED",
                             tenantName: request.tenant_name || "Unknown School",
                             newEmail: request.to_principal?.email || "",

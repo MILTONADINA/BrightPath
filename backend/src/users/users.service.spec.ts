@@ -507,7 +507,7 @@ describe('UsersService', () => {
 
       await expect(
         service.remove('tenant-1', 'target-1', 'admin-1'),
-      ).resolves.toMatchObject({ id: 'target-1', status: 'archived' });
+      ).resolves.toEqual({ id: 'target-1', removed: true });
       expect(mockPrismaService.$transaction).toHaveBeenCalledTimes(2);
       expect(mockPrismaService.$transaction).toHaveBeenLastCalledWith(
         expect.any(Function),
@@ -541,95 +541,73 @@ describe('UsersService', () => {
     // Was "should delete a profile": the hard delete left the auth user, their
     // user_roles and their live sessions intact, so a de-provisioned user kept
     // authenticating (SupabaseStrategy's disabled gate reads profiles.status,
-    // which no longer existed). Now archives + revokes + terminates instead.
-    it('should archive the profile, revoke tenant roles and end sessions', async () => {
+    // which no longer existed). It now revokes this tenant's roles and makes
+    // the global identity-lifecycle decision.
+    //
+    // INV-TENANCY-001 (class IDENTITY_LIFECYCLE): the global archive and ban
+    // are back — a user deprovisioned from their ONLY tenant must not keep a
+    // live login. The cross-tenant count that selects the branch is a read; the
+    // response is the uniform projection `{ id, removed: true }`, so the
+    // archived status, the all-tenant revoke and the ban never leak.
+    it('archives, ends every session and bans the identity when no grant remains anywhere', async () => {
       mockPrismaService.profiles.findFirst.mockResolvedValue({ id: 'u1' });
       mockPrismaService.user_roles.findMany
         .mockResolvedValueOnce([{ role: 'admin' }])
         .mockResolvedValueOnce([{ role: 'teacher' }]);
-      mockPrismaService.profiles.update.mockResolvedValue({
-        id: 'u1',
-        status: 'archived',
-      });
+      // Both counts: the actor-scoped landing check and the cross-tenant one.
+      mockPrismaService.user_roles.count.mockResolvedValue(0);
       mockPrismaService.user_roles.deleteMany.mockResolvedValue({ count: 2 });
-      mockPrismaService.user_sessions.updateMany.mockResolvedValue({
-        count: 1,
-      });
+      mockUpdateAuthUser.mockClear();
 
       const result = await service.remove('tenant-1', 'u1', 'admin-1');
 
-      expect(result.status).toBe('archived');
+      expect(result).toEqual({ id: 'u1', removed: true });
+      expect(Object.keys(result as object).sort()).toEqual(['id', 'removed']);
       expect((mockPrismaService.profiles as any).delete).toBeUndefined();
+      expect(mockPrismaService.profiles.update).toHaveBeenCalledTimes(1);
       const updateArg = mockPrismaService.profiles.update.mock.calls[0][0];
       expect(updateArg.where).toEqual({ id: 'u1' });
       expect(updateArg.data.status).toBe('archived');
       expect(updateArg.data.archived_at).toBeInstanceOf(Date);
       expect(updateArg.data.updated_at).toBe(updateArg.data.archived_at);
-      expect(mockPrismaService.profiles.update).toHaveBeenCalledTimes(1);
+      expect(mockPrismaService.user_roles.count).toHaveBeenCalledWith({
+        where: { user_id: 'u1', tenant_id: 'tenant-1' },
+      });
       expect(mockPrismaService.user_roles.count).toHaveBeenCalledWith({
         where: { user_id: 'u1' },
       });
-      // tenant-scoped: roles in other tenants must survive
-      expect(mockPrismaService.user_roles.deleteMany).toHaveBeenCalledWith({
-        where: { user_id: 'u1', tenant_id: 'tenant-1' },
-      });
-      expect(mockPrismaService.user_sessions.updateMany).toHaveBeenCalledWith({
-        where: expect.objectContaining({ user_id: 'u1', is_active: true }),
-        data: expect.objectContaining({
-          is_active: false,
-          ended_at: expect.any(Date),
-        }),
+      // Every session, in every tenant: the identity is disabled globally.
+      const activeRevokes =
+        mockPrismaService.user_sessions.updateMany.mock.calls
+          .map(([arg]) => arg)
+          .filter((arg) => arg?.where?.is_active === true);
+      expect(activeRevokes).toHaveLength(1);
+      expect(activeRevokes[0].where).not.toHaveProperty('tenant_id');
+      expect(mockUpdateAuthUser).toHaveBeenCalledWith('u1', {
+        ban_duration: '876000h',
       });
     });
 
-    it('preserves a shared identity and revokes only the departing tenant', async () => {
+    it('revokes only this tenant’s sessions and bans nobody while a grant survives elsewhere', async () => {
       mockPrismaService.profiles.findFirst.mockResolvedValue({ id: 'u1' });
       mockPrismaService.user_roles.findMany
         .mockResolvedValueOnce([{ role: 'admin' }])
         .mockResolvedValueOnce([{ role: 'teacher' }]);
       mockPrismaService.user_roles.deleteMany.mockResolvedValue({ count: 1 });
-      mockPrismaService.user_roles.count.mockResolvedValue(1);
+      mockPrismaService.user_roles.count
+        .mockResolvedValueOnce(0)
+        .mockResolvedValueOnce(1);
       mockPrismaService.user_roles.findFirst.mockResolvedValue({
         tenant_id: 'tenant-2',
         organization_id: 'org-2',
       });
-      mockPrismaService.profiles.update.mockResolvedValue({
-        id: 'u1',
-        status: 'active',
-        tenant_id: 'tenant-2',
-        organization_id: 'org-2',
-        school_id: 'org-2',
-      });
-      // Characterize the pre-fix branch too: merely returning the unchanged
-      // profile leaves authentication pinned to the tenant just removed.
-      mockPrismaService.profiles.findUnique.mockResolvedValue({
-        id: 'u1',
-        status: 'active',
-        tenant_id: 'tenant-1',
-        organization_id: 'org-1',
-        school_id: 'org-1',
-      });
-      mockPrismaService.user_sessions.updateMany
-        .mockResolvedValueOnce({ count: 1 })
-        .mockResolvedValueOnce({ count: 0 });
+      mockUpdateAuthUser.mockClear();
 
       const result = await service.remove('tenant-1', 'u1', 'admin-1');
 
-      expect(result).toEqual({
-        id: 'u1',
-        status: 'active',
-        tenant_id: 'tenant-2',
-        organization_id: 'org-2',
-        school_id: 'org-2',
-      });
-      expect(mockPrismaService.user_roles.findFirst).toHaveBeenCalledWith({
-        where: { user_id: 'u1', tenant_id: { not: null } },
-        select: { tenant_id: true, organization_id: true },
-        orderBy: { id: 'asc' },
-      });
-      expect(mockPrismaService.profiles.update).toHaveBeenCalledTimes(1);
-      // INV-TENANCY-002 (users-11): the survivor is in tenant-2, the actor's
-      // tenant is tenant-1. The profile must NOT be re-pointed to tenant-2.
+      expect(result).toEqual({ id: 'u1', removed: true });
+      // The survivor is in tenant-2, the actor's tenant is tenant-1: the
+      // profile must NOT be re-pointed to tenant-2 (INV-TENANCY-002).
       expect(mockPrismaService.profiles.update).toHaveBeenCalledWith({
         where: { id: 'u1' },
         data: {
@@ -639,28 +617,46 @@ describe('UsersService', () => {
           updated_at: expect.any(Date),
         },
       });
-      expect(mockPrismaService.user_sessions.updateMany).toHaveBeenCalledWith({
-        where: expect.objectContaining({
+      // No other-tenant session is ended: the only active-session revoke is
+      // tenant-scoped, and the sentinel cut-off is per tenant too.
+      const activeRevokes =
+        mockPrismaService.user_sessions.updateMany.mock.calls
+          .map(([arg]) => arg)
+          .filter((arg) => arg?.where?.is_active === true);
+      expect(activeRevokes).toHaveLength(1);
+      expect(activeRevokes[0].where).toEqual(
+        expect.objectContaining({
           user_id: 'u1',
           tenant_id: 'tenant-1',
           is_active: true,
         }),
-        data: expect.objectContaining({ is_active: false }),
-      });
-      // Applied schema has no compound unique key, so the lock + refresh +
-      // create path maintains one tenant-scoped cutoff without an unsafe upsert.
-      expect(mockPrismaService.$executeRaw).toHaveBeenCalled();
-      expect(mockPrismaService.user_sessions.create).toHaveBeenCalledWith({
-        data: expect.objectContaining({
-          user_id: 'u1',
-          tenant_id: 'tenant-1',
-          session_token: '__brightpath_revoke_all__:tenant-1',
-          is_active: false,
-        }),
-      });
+      );
+      expect(mockUpdateAuthUser).not.toHaveBeenCalled();
     });
 
-    it('keeps a global-only identity active but clears the departed tenant context', async () => {
+    it('answers with the same bytes whether or not a grant survives elsewhere', async () => {
+      const deprovisionWith = async (grantsElsewhere: number) => {
+        mockPrismaService.profiles.findFirst.mockResolvedValue({ id: 'u1' });
+        mockPrismaService.user_roles.findMany
+          .mockResolvedValueOnce([{ role: 'admin' }])
+          .mockResolvedValueOnce([{ role: 'teacher' }]);
+        mockPrismaService.user_roles.deleteMany.mockResolvedValue({ count: 2 });
+        mockPrismaService.user_roles.count
+          .mockResolvedValueOnce(0)
+          .mockResolvedValueOnce(grantsElsewhere);
+        mockPrismaService.user_roles.findFirst.mockResolvedValue(null);
+        return service.remove('tenant-1', 'u1', 'admin-1');
+      };
+
+      const survivor = await deprovisionWith(1);
+      const lastGrant = await deprovisionWith(0);
+
+      // Byte-identical: the tenant actor cannot tell the two cases apart.
+      expect(JSON.stringify(survivor)).toBe(JSON.stringify(lastGrant));
+      expect(survivor).toEqual({ id: 'u1', removed: true });
+    });
+
+    it('keeps a shared identity with a tenant-less grant and clears only the departed context', async () => {
       mockPrismaService.profiles.findFirst.mockResolvedValue({
         id: 'global-u1',
       });
@@ -668,28 +664,16 @@ describe('UsersService', () => {
         .mockResolvedValueOnce([{ role: 'admin' }])
         .mockResolvedValueOnce([{ role: 'teacher' }]);
       mockPrismaService.user_roles.deleteMany.mockResolvedValue({ count: 1 });
-      mockPrismaService.user_roles.count.mockResolvedValue(1);
+      // A grant remains (a tenant-less platform grant), so no global disable.
+      mockPrismaService.user_roles.count
+        .mockResolvedValueOnce(0)
+        .mockResolvedValueOnce(1);
       mockPrismaService.user_roles.findFirst.mockResolvedValue(null);
-      mockPrismaService.profiles.update.mockResolvedValue({
-        id: 'global-u1',
-        status: 'active',
-        tenant_id: null,
-        organization_id: null,
-        school_id: null,
-      });
-      mockPrismaService.user_sessions.updateMany.mockResolvedValue({
-        count: 1,
-      });
+      mockUpdateAuthUser.mockClear();
 
       const result = await service.remove('tenant-1', 'global-u1', 'admin-1');
 
-      expect(result).toEqual({
-        id: 'global-u1',
-        status: 'active',
-        tenant_id: null,
-        organization_id: null,
-        school_id: null,
-      });
+      expect(result).toEqual({ id: 'global-u1', removed: true });
       expect(mockPrismaService.profiles.update).toHaveBeenCalledTimes(1);
       expect(mockPrismaService.profiles.update).toHaveBeenCalledWith({
         where: { id: 'global-u1' },
@@ -703,6 +687,7 @@ describe('UsersService', () => {
       expect(
         mockPrismaService.profiles.update.mock.calls[0][0].data,
       ).not.toHaveProperty('status');
+      expect(mockUpdateAuthUser).not.toHaveBeenCalled();
     });
 
     it('should throw NotFoundException for non-existent profile', async () => {

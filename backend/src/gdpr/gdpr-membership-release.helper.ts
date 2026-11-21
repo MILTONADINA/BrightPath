@@ -5,10 +5,14 @@ import { releaseStudentMemberships } from '../students/student-membership-releas
  * The tally an erasure reports. Lives beside the release because the two
  * membership counters are part of it, and because the service is at its
  * 200-line cap.
+ *
+ * INV-TENANCY-001 (class IDENTITY_LIFECYCLE): every counter is a tenant-scoped
+ * fact. There is deliberately no `scope` and no `profileAnonymized` field: both
+ * restate the cross-tenant "does a grant remain anywhere" decision, and the
+ * receipt goes to the tenant actor.
  */
 export function emptyErasureCounts() {
   return {
-    profileAnonymized: false,
     studentsAnonymized: 0,
     enrollmentsSoftDeleted: 0,
     medicalRecordsErased: 0,
@@ -21,7 +25,6 @@ export function emptyErasureCounts() {
     rolesRevoked: 0,
     sessionsRevoked: 0,
     preferencesCleared: 0,
-    scope: 'tenant' as 'tenant' | 'global',
   };
 }
 

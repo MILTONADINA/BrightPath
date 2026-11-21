@@ -17,7 +17,7 @@ import {
   ApiOperation,
   ApiTags,
 } from '@nestjs/swagger';
-import { Throttle } from '@nestjs/throttler';
+import { SkipThrottle } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
 import { SkipSubscription } from '../common/decorators/skip-subscription.decorator';
 import { SkipIdempotency } from '../common/skip-idempotency.decorator';
@@ -73,7 +73,10 @@ export class BffWebSessionController {
   @Public()
   @BffRoute('login')
   @HttpCode(200)
-  @Throttle({ long: { ttl: 60000, limit: 10 } })
+  // INV-SEC-080: cookie-only calls carry no bearer, so the generic throttler
+  // tracks req.ip; its former 10/min `long` override 429'd shared-NAT schools.
+  // The durable budgets below own identifier, address (60/60 s) and global.
+  @SkipThrottle({ short: true, medium: true, long: true })
   @UseGuards(PasswordLoginBudgetGuard)
   @AbuseBudget(AUTH_LOGIN_BUDGET)
   @ApiOperation({

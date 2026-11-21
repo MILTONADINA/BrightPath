@@ -34,11 +34,9 @@ import { requirePaymentReversalIdempotencyKey } from './payment-reversal-core.he
 import { PaymentReversalService } from './payment-reversal.service';
 
 /**
- * BP-PAYMENT-REVERSAL-001 (LB-06-F04). A finance preparer records the reversal;
- * a different finance approver decides it. Authority comes from the role-grant
- * store only (OWNER-GRANT-001): the request route needs `BP-PAYMENT-REVERSAL-001`
- * and the approve/reject routes need its APPROVE duty, so the recording role
- * can never decide. A role label grants nothing.
+ * BP-PAYMENT-REVERSAL-001 (LB-06-F04): the preparer records, a different
+ * approver decides. Role grants only (OWNER-GRANT-001): request needs the
+ * capability, approve/reject its APPROVE duty; a role label grants nothing.
  */
 @ApiTags('Finance')
 @ApiBearerAuth('supabase-jwt')

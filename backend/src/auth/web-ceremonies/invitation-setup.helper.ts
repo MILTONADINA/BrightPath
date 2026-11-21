@@ -41,6 +41,14 @@ import {
  */
 export const INVITATION_SETUP_TOKEN = /^[0-9a-f]{64}$/;
 
+/**
+ * Minimum duration of a successful setup. A created subject waits for the
+ * provider while an existing one does not; both successes are padded to this
+ * floor so the answer's timing does not reveal whether the address already had
+ * an account (US-21.3 "answers exactly as for a created subject").
+ */
+export const INVITATION_SETUP_SUCCESS_FLOOR_MS = 1000;
+
 /** True when the value is an invitation token (the ACCOUNT_SETUP reference). */
 export function isInvitationSetupToken(value: unknown): value is string {
   return typeof value === 'string' && INVITATION_SETUP_TOKEN.test(value);
@@ -67,6 +75,8 @@ export interface InvitationSetupDeps {
   readonly now?: () => number;
   /** FR-026 floor; tests inject 0. Never read from the environment. */
   readonly refusalFloorMs?: number;
+  /** Success floor; tests inject 0. Never read from the environment. */
+  readonly successFloorMs?: number;
   readonly monotonicNow?: () => number;
 }
 
@@ -167,23 +177,50 @@ export class InvitationSetupCeremony {
     if (!unexpired) return refuse('EXPIRED', row.id);
     if (!contactMatches) return refuse('CONTACT_MISMATCH', row.id);
 
-    const existing = await this.existingSubject(input.contactEmail);
-    // Existing subject: set nothing, answer exactly like a completed setup.
-    if (existing) return;
+    const successFloorMs =
+      this.deps.successFloorMs ?? INVITATION_SETUP_SUCCESS_FLOOR_MS;
+    try {
+      // Existing subject: no credential is set and no account is linked by
+      // contact. Its profile is ensured below so a retry after a lost
+      // profile write converges.
+      const subjectId =
+        (await this.existingSubject(input.contactEmail)) ??
+        (await this.createSubject(input));
+      await this.ensureProfile(subjectId, input.contactEmail);
+    } finally {
+      await padToFloor(startedAt, successFloorMs, clock);
+    }
+  }
 
-    let subjectId: string;
+  /**
+   * Create the subject. A concurrent setup for the same address may win the
+   * create; the subject then exists and this call converges on it instead of
+   * answering unavailable.
+   */
+  private async createSubject(input: InvitationSetupInput): Promise<string> {
     try {
       const created = await this.deps.provider.createEmailPasswordSubject({
         email: normaliseInvitationContact(input.contactEmail),
         password: input.newPassword,
       });
-      subjectId = created.subjectId;
+      return created.subjectId;
     } catch {
-      // Provider text, a rejected key and a race all look the same.
+      const raced = await this.existingSubject(input.contactEmail);
+      if (raced) return raced;
+      // Provider text and a rejected key look the same.
       throw ceremonyUnavailable();
     }
-    // The acceptance transaction binds the tenant on the profile row, so the
-    // new subject needs its tenant-less profile before the invitee can accept.
+  }
+
+  /**
+   * The acceptance transaction binds the tenant on the profile row, so the
+   * subject needs a tenant-less profile before the invitee can accept. Creates
+   * only a missing row; never changes an existing profile.
+   */
+  private async ensureProfile(
+    subjectId: string,
+    contactEmail: string,
+  ): Promise<void> {
     try {
       await this.deps.db.profiles.upsert({
         where: { id: subjectId },
@@ -191,7 +228,7 @@ export class InvitationSetupCeremony {
         create: {
           id: subjectId,
           tenant_id: null,
-          email: normaliseInvitationContact(input.contactEmail),
+          email: normaliseInvitationContact(contactEmail),
           email_verified: true,
           status: 'active',
         },

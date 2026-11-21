@@ -37,7 +37,10 @@ function pending(overrides: Partial<Row> = {}): Row {
   };
 }
 
-function setup(row: Row | null, options: { existing?: string[] } = {}) {
+function setup(
+  row: Row | null,
+  options: { existing?: string[]; successFloorMs?: number } = {},
+) {
   const findUnique = jest.fn().mockResolvedValue(row);
   const upsert = jest.fn().mockResolvedValue({});
   const queryRaw = jest
@@ -59,6 +62,7 @@ function setup(row: Row | null, options: { existing?: string[] } = {}) {
     signals,
     now: () => Date.now(),
     refusalFloorMs: 0,
+    successFloorMs: options.successFloorMs ?? 0,
   });
   return {
     ceremony,
@@ -123,7 +127,54 @@ describe('InvitationSetupCeremony (OWNER-INVITE-001)', () => {
     });
     await expect(deps.ceremony.complete(input)).resolves.toBeUndefined();
     expect(deps.createEmailPasswordSubject).not.toHaveBeenCalled();
-    expect(deps.upsert).not.toHaveBeenCalled();
+    // Only a missing profile row may be created; an existing one is never changed.
+    expect(deps.upsert).toHaveBeenCalledTimes(1);
+    expect(deps.upsert.mock.calls[0][0]).toMatchObject({
+      where: { id: '33333333-3333-4333-8333-333333333333' },
+      update: {},
+    });
+  });
+
+  it('a retry after a lost profile write creates the missing profile instead of answering success without it', async () => {
+    const deps = setup(pending());
+    deps.upsert.mockRejectedValueOnce(new Error('connection reset'));
+    expect(await codeOf(deps.ceremony.complete(input))).toBe(
+      ErrorCode.AUTH_CEREMONY_UNAVAILABLE,
+    );
+    // The subject now exists at the provider; the retry finds it.
+    deps.queryRaw.mockResolvedValue([
+      { id: '22222222-2222-4222-8222-222222222222' },
+    ]);
+    await expect(deps.ceremony.complete(input)).resolves.toBeUndefined();
+    expect(deps.createEmailPasswordSubject).toHaveBeenCalledTimes(1);
+    expect(deps.upsert).toHaveBeenCalledTimes(2);
+    expect(deps.upsert.mock.calls[1][0]).toMatchObject({
+      where: { id: '22222222-2222-4222-8222-222222222222' },
+      update: {},
+    });
+  });
+
+  it('a concurrent setup that lost the create converges on the subject the winner created', async () => {
+    const deps = setup(pending());
+    deps.queryRaw
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([{ id: '44444444-4444-4444-8444-444444444444' }]);
+    deps.createEmailPasswordSubject.mockRejectedValueOnce(
+      new Error('go_true: 422 already registered'),
+    );
+    await expect(deps.ceremony.complete(input)).resolves.toBeUndefined();
+    expect(deps.upsert.mock.calls[0][0]).toMatchObject({
+      where: { id: '44444444-4444-4444-8444-444444444444' },
+    });
+  });
+
+  it('an existing-account success takes no less time than the success floor, like a created one', async () => {
+    for (const existing of [[], ['33333333-3333-4333-8333-333333333333']]) {
+      const deps = setup(pending(), { existing, successFloorMs: 60 });
+      const started = Date.now();
+      await deps.ceremony.complete(input);
+      expect(Date.now() - started).toBeGreaterThanOrEqual(55);
+    }
   });
 
   it('a provider failure is the one generic unavailable error', async () => {

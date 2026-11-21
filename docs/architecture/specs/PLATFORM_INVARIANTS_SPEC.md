@@ -120,8 +120,15 @@ class in the loop's history — seen 29+ times. A parent was told their child ha
 no department, a student was shown "Attendance Rate 0%", and an operator was
 shown an empty support queue, all during outages.
 
-**Enforced by:** `PARTIALLY ENFORCED` — behavioral and mutation coverage for
-authoritative finance aggregates and their loading/error render states in
+**Enforced by:** gate `[8]` — `.claude/semgrep/brightpath-invariants.yml`
+`brightpath-no-error-returned-from-query-loader` rejects a React Query loader
+that answers its own failed read with `[]`, `0` or `null` instead of letting the
+error reach the error state, and `brightpath-no-success-false-200-in-controllers`
+rejects a controller that answers a failure with HTTP 200. Both rules carry
+positive and negative fixture canaries — including a 404-shaped branch that DOES
+read the error and must stay out — plus a live mutation proof in
+`scripts/test_brightpath_semgrep_rules.py`. Behavioural and mutation coverage for
+authoritative finance aggregates and their loading/error render states:
 `apps/portal/src/tests/hooks/useAdvancedAnalytics.test.ts`,
 `apps/portal/src/tests/components/finance/FinanceStats.test.tsx`, and
 `apps/portal/src/tests/components/finance/FinanceSummaryCards.test.tsx`, plus
@@ -130,17 +137,15 @@ fail-closed invoice-page wire validation in
 summaries reject internally inconsistent negative balances instead of emitting
 a schema-shaped success, as proved by
 `backend/src/finance/invoice-stats.helper.spec.ts` and
-`backend/src/finance/invoices-analytics.service.spec.ts`.
-Repository-wide rendering decisions remain detection-only. The onboarding
+`backend/src/finance/invoices-analytics.service.spec.ts`. The onboarding
 profile-status read answers a database failure with an error, not with the
 unassigned-profile body, as proved by
-`backend/src/onboarding/onboarding.controller.spec.ts` and
-`backend/src/onboarding/onboarding-profile-status.repro.spec.ts`; the portal
+`backend/src/onboarding/onboarding.controller.spec.ts` ("surfaces a database
+error instead of 200 nulls", INV-TRUTH-001); the portal
 tenant poller keeps polling through that error (`apps/portal/src/tests/lib/api/setup.test.ts`).
-
-Repository-wide rendering decisions remain detection-only. The usage-meter write
-path refuses a failed counter write with an error rather than a 2xx success, as
-proved by `backend/src/finance/finance-tenant-billing-refusal.spec.ts` and
+The usage-meter write path refuses a failed counter write with an error rather
+than a 2xx success, as proved by
+`backend/src/finance/finance-tenant-billing-refusal.spec.ts` and
 `backend/src/finance/billing.controller.spec.ts`.
 
 ### INV-TRUTH-002 — A displayed figure MUST be derived from the viewer's data
@@ -160,7 +165,13 @@ absent measurement.
 0%", a hardcoded faculty name, "Programs: 0", and a transport tile that always
 printed KES 0.
 
-**Enforced by:** `UNENFORCED` — detection only.
+**Enforced by:** gate `[8]` — `.claude/semgrep/brightpath-invariants.yml`
+`brightpath-no-literal-figure-in-stat-display` rejects a numeric or numeric-string
+literal passed to the measured value of a stat/metric/summary display
+(`value`, `count`, `total`, `amount`), which is the clause's own falsifier: a
+literal in a stat card. Its canary set includes the legitimate neighbour — a
+value derived from `students.length` — which must stay outside the rule, and
+`scripts/test_brightpath_semgrep_rules.py` mutation-proves the rule can fail.
 
 ### INV-TRUTH-003 — A user-visible control MUST have a real effect
 
@@ -177,7 +188,13 @@ captured by a control and read by nothing.
 box, a platform revenue range selector that filtered nothing, an attendance Undo
 with an empty callback.
 
-**Enforced by:** `PARTIALLY ENFORCED` — removal of a delivery “Retry” control
+**Enforced by:** gate `[8]` — `.claude/semgrep/brightpath-invariants.yml`
+`brightpath-no-effectless-control-handler` rejects a rendered control whose
+`on*` handler is an empty function, the shape that leaves a control looking
+operable with no effect; `apps/portal/src/tests/pages/admin/DataImport.test.tsx`
+pins the removal it prompted (the standalone import page no longer hands the
+step a no-op skip handler, while `onNext` still reaches it). Removal of a
+delivery “Retry” control
 whose endpoint only changed local status without scheduling delivery is covered
 by `apps/portal/src/tests/components/communication/MessageDeliveryStatus.test.tsx`.
 Removal of the bank OAuth, account-type, and opening-balance controls whose
@@ -255,7 +272,13 @@ than the user's edits.
 displayed four invented variables when the store was empty and persisted them on
 the first edit; the Email Templates manager did the same with four templates.
 
-**Enforced by:** `UNENFORCED` — detection only.
+**Enforced by:** gate `[8]` — `.claude/semgrep/brightpath-invariants.yml`
+`brightpath-no-seeded-editor-fallback` rejects an absent store answered with a
+literal array of object rows (`saved ?? [{ ... }]` / `saved || [{ ... }]`), the
+fabrication the R120 fix removed from the Environment Variables page (which now
+reads `savedVariables ?? []`). An honestly empty store (`?? []`) is the negative
+canary and must stay outside the rule, and
+`scripts/test_brightpath_semgrep_rules.py` mutation-proves the rule can fail.
 
 ### INV-TRUTH-006 — A completeness fix MUST NOT become an unbounded materialisation
 
@@ -1711,8 +1734,14 @@ saves after midnight posts day D's unchanged roster under D+1, creating or
 overwriting tomorrow's attendance. Getting the timezone right (INV-TIME-001)
 does not make two separate reads agree.
 
-**Enforced by:** `UNENFORCED` —
-detection only.
+**Enforced by:** gate `[85]` — `scripts/check-attendance-day-resolution.mjs`
+reads the attendance editor library (`attendance_marking_body.dart` and every
+`part` of it) and fails unless the tenant day is resolved exactly ONCE, that one
+resolution sits in the file that captures the load result's day, the captured
+field is consumed by the write path, and no file in the library reads the device
+clock. Its `--selftest` proves the R120 shape (a saver that resolves the day a
+second time), an absent resolution, an uncarried capture, a device-clock read, a
+moved library (file floor) and an absent library are all rejected.
 
 ### INV-TIME-004 — A delayed fact MUST use authority from its captured day
 
@@ -9007,8 +9036,23 @@ exercised.
 **Why:** seen 13+ times — including three checks that had never run
 at all.
 
-**Enforced by:** `UNENFORCED` — process obligation of the VERIFY step
-above.
+**Enforced by:** gate `[86]` — `scripts/check-gate-mutation-proofs.mjs` reads the
+gate battery and applies the clause's own falsifier ("a gate whose enforcement
+branch has never been exercised") to every checker that can prove itself with
+`--selftest`: the FIRST invocation of such a checker must be its mutation proof
+(a proof that runs after the plain run has already certified the tree proves the
+detector on a tree that passed), and no invocation may discard its exit status
+(`|| true`, `|| :`, `| tee`), because a masked failure still reaches
+"GATES: ALL PASS". It found six gates running mutation-provable checkers with no
+proof at all — `[16]`, `[30]`, `[35]`, `[36]`, `[37]`, `[65]` — including gate
+`[16]`, whose own comment already claimed the scanner "selftests itself before it
+certifies"; all six now run the proof first. The checker's `--selftest` proves
+each shape is rejected and that a downstream gate reusing an already-proven
+checker, a checker with no mutation suite, and a documentation line naming a
+checker are not findings; its floors (80 gate blocks, 80 invocations, 30 mutation
+proofs) make a reflowed gate script fail instead of scanning nothing. Inline shell
+gates with no self-testable checker, and the human break/restore step for them,
+remain the process obligation of the VERIFY step.
 
 ### INV-VERIFY-002 — A tree-walking check MUST assert it scanned something
 
@@ -9272,14 +9316,21 @@ test parsed `supabase/migrations`, absent from the backend-only Docker mount, so
 it saw 1 of 149 migrations and stayed green.
 
 **Enforced by:** gate `[31]`
-vendors the DDL and gates its freshness; the coverage sweep derives its checkout
-from its own location and binds planned source bytes in
-`scripts/masterpiece/coverage_contract.py`; backend spec assertions that read
+vendors the DDL and gates its freshness through `scripts/vendor-applied-ddl.mjs`;
+the coverage sweep derives its checkout from its own location and binds planned
+source bytes, proved by `scripts/masterpiece/test_coverage_contract.py` under its
+module floor; backend spec assertions that read
 repository files outside `backend/` run at repository level, with no existence
 fallback, as `scripts/cross-repo-contracts/*.test.mjs` under exact floors in gate
-`[83]`, or as `backend/src/**/*.repo-contract.test.ts` run by
-`backend/jest.repo-contract.config.js` on the host under an exact floor in gate
-`[84]`; the general rule is `UNENFORCED`.
+`[83]`, or as `backend/src/**/*.repo-contract.test.ts` run on the host by the
+repo-contract Jest configuration executed at gate
+`[84]`; gate `[85]` runs `scripts/scan-mount-fallback-evidence.mjs`, which fails
+any directory-walking check that answers an absent evidence root with a silent
+empty return instead of a hard failure (an `existsSync()` fallback must not turn
+missing evidence into a pass) and, in this change, made the four live instances
+fatal — the cross-repo payroll contract test's `files()`, the operation
+catalogue's edge-function scan, the session-custody store scan's `walk()` and
+the custody-claim registry's `acceptedIds()`.
 
 ### INV-VERIFY-011 — A parser MUST NOT assume house style
 
@@ -9609,7 +9660,14 @@ Round 117 found the same shape in an RBAC suite.
 
 **Enforced by:** `UNENFORCED` —
 gate `[33]` catches the narrow case where the subject's own module is mocked,
-but not a re-implementation inside a transport double.
+but not a re-implementation inside a transport double. A mechanical rule would
+have to separate a DOUBLE that reproduces the subject's branch from a transport
+fake that legitimately branches on the query shape it is answering; the
+repository's Prisma/raw-SQL and `supabase.functions.invoke` doubles do the
+latter by the thousand, and a name-plus-branching prototype over the portal and
+backend specimens mostly surfaced UI stubs and gated spies that CALL the real
+export. That distinction is a review judgement about which branches the subject
+owns, so it stays a review obligation until a decidable contract exists.
 
 ### INV-VERIFY-024 — A source-text assertion is not a behavioural proof
 

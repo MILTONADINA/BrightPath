@@ -36,6 +36,9 @@ function fixtureRoot(files) {
     mkdirSync(dirname(full), { recursive: true });
     writeFileSync(full, body);
   }
+  // INV-VERIFY-010: the edge-function scan now fails closed on a missing tree
+  // instead of cataloguing nothing, so every fixture root declares the tree.
+  mkdirSync(join(root, 'supabase', 'functions'), { recursive: true });
   return root;
 }
 

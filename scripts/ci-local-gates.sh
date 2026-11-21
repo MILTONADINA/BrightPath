@@ -846,6 +846,8 @@ require_files "migration credential scan" "$MIG_SCANNED" 100 || true
 # and a `grep -v "^\s*--"` that could never fire because `grep -rn` prefixes
 # each line with `file:line:`. The scanner below parses comments and strings
 # instead, matches across newlines, and selftests itself before it certifies.
+node scripts/migration-credential-scan.mjs --selftest
+[ $? -ne 0 ] && fail=1
 if ! node scripts/migration-credential-scan.mjs supabase/migrations; then
   fail=1
 else echo "PASS"; fi
@@ -1404,6 +1406,8 @@ node_test_floor 'portal CSP single layer and profile-driven target (INV-SEC-002)
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[30] Verification workflows are wired and fail closed."
+python3 scripts/test-verification-workflow-guards.py --selftest
+[ $? -ne 0 ] && fail=1
 python3 scripts/test-verification-workflow-guards.py
 [ $? -ne 0 ] && fail=1
 python3 scripts/test-deploy-smoke-workflows.py
@@ -1643,6 +1647,8 @@ hr; echo "[36] Portal tests must reference the product they claim to test."
 # untouched. Gate [33] needs a vi.mock to see a file and gate [34] needs a
 # missing or tautological assertion; these had neither, so 411 green tests
 # covered nothing. The checker selftests its classifier before it certifies.
+node scripts/check-portal-orphan-tests.mjs --selftest
+[ $? -ne 0 ] && fail=1
 node scripts/check-portal-orphan-tests.mjs apps/portal/src
 [ $? -ne 0 ] && fail=1
 
@@ -1654,6 +1660,8 @@ echo "     /exam_officer (35), attachment_coordinator (34), industrial_liaison"
 echo "     (33), games_master (32), platform_admin (5) and vendor (1). It was"
 echo "     fixed in three separate rounds because each pass covered only the"
 echo "     instances that had been reported — so it is enforced mechanically."
+node scripts/check-role-rank-gates.mjs --selftest
+[ $? -ne 0 ] && fail=1
 node scripts/check-role-rank-gates.mjs
 [ $? -ne 0 ] && fail=1
 
@@ -2040,6 +2048,8 @@ hr; echo "[35] Every tree-walking gate asserts it scanned something."
 # 1/2/4, then 3 + the backend ratchet, then 5/10/16 — each pass covered the
 # reported instances rather than all of them. A find/grep over a missing tree
 # returns nothing, and nothing found reads as nothing wrong.
+node scripts/check-gate-floors.mjs --selftest
+[ $? -ne 0 ] && fail=1
 node scripts/check-gate-floors.mjs
 [ $? -ne 0 ] && fail=1
 
@@ -2064,6 +2074,8 @@ node_test_floor 'privileged runner-placement rule zero-job floor and local-runne
 [ $? -ne 0 ] && fail=1
 node_test_floor 'governance bootstrap source and required-context hostile cases' \
   scripts/check-governance-bootstrap-source.test.mjs 29
+[ $? -ne 0 ] && fail=1
+node scripts/check-governance-bootstrap-source.mjs --selftest
 [ $? -ne 0 ] && fail=1
 node scripts/check-governance-bootstrap-source.mjs
 [ $? -ne 0 ] && fail=1
@@ -2514,6 +2526,31 @@ else
     fi
   fi
 fi
+
+hr; echo "[85] Invariant scans: one tenant day per read-modify-write; absent evidence fails closed."
+echo "     INV-TIME-003: the Flutter attendance editor resolves the tenant day exactly once"
+echo "     (in the loader), captures the load result's day, and the write path consumes"
+echo "     that capture. A second resolution, an uncarried capture, or a device-clock"
+echo "     read in the editor fails the gate; the file floor makes a moved library fail."
+node scripts/check-attendance-day-resolution.mjs --selftest \
+  && node scripts/check-attendance-day-resolution.mjs
+[ $? -ne 0 ] && fail=1
+echo "     INV-VERIFY-010: a gate that answers a missing evidence tree with an empty"
+echo "     result certifies a tree it never read. The walker must make the absence fatal."
+node scripts/scan-mount-fallback-evidence.mjs --selftest \
+  && node scripts/scan-mount-fallback-evidence.mjs
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[86] A gate is proven able to fail before it is trusted."
+echo "     INV-VERIFY-001: a checker's --selftest is the table of hostile cases that"
+echo "     proves its detector fires. A gate that runs the checker without it, runs it"
+echo "     only after the plain run, or masks its exit status has an enforcement"
+echo "     branch nobody has ever seen. Six gates were in exactly that state (16, 30,"
+echo "     35, 36, 37, 65) while gate [16]'s own comment claimed the scanner"
+echo "     \"selftests itself before it certifies\"."
+node scripts/check-gate-mutation-proofs.mjs --selftest \
+  && node scripts/check-gate-mutation-proofs.mjs
+[ $? -ne 0 ] && fail=1
 
 hr
 if [ "$fail" -ne 0 ]; then echo "GATES: FAILED"; exit 1; else echo "GATES: ALL PASS"; fi

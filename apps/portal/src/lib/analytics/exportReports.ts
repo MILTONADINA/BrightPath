@@ -7,7 +7,7 @@
  */
 
 import { neutralizeSpreadsheetValue } from '@/lib/spreadsheet-safe';
-import { downloadText } from '@/lib/utils/download';
+import { downloadText, downloadDayLabel } from '@/lib/utils/download';
 import * as analyticsApi from '@/lib/api/analytics';
 import type { OnboardingFunnelData, EngagementSummary } from '@/lib/api/analytics';
 import { fetchPaymentAnalytics } from '@/lib/api/financial';
@@ -27,7 +27,7 @@ function toCsv(headers: string[], rows: Cell[][]): string {
 }
 
 function stamp(): string {
-  return new Date().toISOString().split('T')[0];
+  return downloadDayLabel();
 }
 
 export function buildFunnelCsv(data: OnboardingFunnelData): string {

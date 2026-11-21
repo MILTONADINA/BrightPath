@@ -315,6 +315,78 @@ export const single = ['forwarded'];
 export const mixed = ['x', 'x-forwarded-for'];
 """
 
+# INV-TRUTH-001/002/003/005 canaries. Every positive line is a falsification
+# shape from its clause; every negative line is the neighbouring legitimate
+# spelling that must stay out (a rethrown loader error, a real measurement, a
+# wired handler, an honestly empty store).
+TRUTH_RENDER_FIXTURE = """\
+import { useQuery } from '@tanstack/react-query';
+export function useInvoiceList(api: any) {
+  return useQuery({
+    queryKey: ['invoices'],
+    queryFn: async () => {
+      try {
+        return await api.listInvoices();
+      } catch (error) {
+        return [];
+      }
+    },
+  });
+}
+export function useInvoiceCount(api: any) {
+  return useQuery({
+    queryFn: async ({ signal }) => {
+      try {
+        return await api.count(signal);
+      } catch {
+        return 0;
+      }
+    },
+  });
+}
+export function useInvoiceTotal(api: any) {
+  return useQuery({
+    queryFn: async () => {
+      try {
+        return await api.total();
+      } catch (error) {
+        return null;
+      }
+    },
+  });
+}
+export function useSurfacedError(api: any) {
+  return useQuery({
+    queryFn: async () => {
+      try {
+        return await api.listInvoices();
+      } catch (error) {
+        throw error;
+      }
+    },
+  });
+}
+export function TruthProbe({ students, handleClick, setValue }: any) {
+  return (
+    <div>
+      <StatCard title="Periods" value={8} />
+      <MetricCard title="Avg. Progress" value="47" />
+      <StatCard title="Students" value={students.length} />
+      <Input onChange={() => {}} />
+      <Button onClick={() => handleClick(1)}>Open</Button>
+      <Select onChange={(event: any) => setValue(event.target.value)} />
+      <textarea onChange={() => {}} />
+      <Input onChange={async () => {}} />
+    </div>
+  );
+}
+export function useEditorRows(savedRows: any[] | undefined) {
+  const seeded = savedRows ?? [{ key: 'SAMPLE_LIMIT', value: '100' }];
+  const empty = savedRows ?? [];
+  return { seeded, empty };
+}
+"""
+
 
 def run_fixture(config: str) -> list[dict]:
     with tempfile.TemporaryDirectory(prefix="brightpath-semgrep-rules-") as directory:
@@ -333,6 +405,7 @@ def run_fixture(config: str) -> list[dict]:
             "backend/src/probe-lock.service.ts": VOID_LOCK_FIXTURE,
             "backend/src/probe-client-ip.helper.ts": CLIENT_IP_FIXTURE,
             "backend/src/probe-client-ip.helper.spec.ts": CLIENT_IP_FIXTURE,
+            "apps/portal/src/components/shared/TruthRenderFixture.tsx": TRUTH_RENDER_FIXTURE,
             "backend/src/probe-invoice.helper.ts": MONEY_CONTEXT_FIXTURE,
             "backend/src/analytics/probe-data.helper.ts": ANALYTICS_MONEY_ROOT_FIXTURE,
             "backend/src/admin/admin-cost-metrics.service.ts": COST_CONTEXT_FIXTURE,
@@ -480,6 +553,21 @@ def behavior_failures(config: str) -> list[str]:
         },        "brightpath-no-raw-forwarded-client-ip": {
             ("backend/src/probe-client-ip.helper.ts", line) for line in (*range(2, 8), 13, 14)
         },
+        "brightpath-no-error-returned-from-query-loader": {
+            ("apps/portal/src/components/shared/TruthRenderFixture.tsx", line)
+            for line in (9, 20, 31)
+        },
+        "brightpath-no-literal-figure-in-stat-display": {
+            ("apps/portal/src/components/shared/TruthRenderFixture.tsx", line)
+            for line in (50, 51)
+        },
+        "brightpath-no-effectless-control-handler": {
+            ("apps/portal/src/components/shared/TruthRenderFixture.tsx", line)
+            for line in (53, 56, 57)
+        },
+        "brightpath-no-seeded-editor-fallback": {
+            ("apps/portal/src/components/shared/TruthRenderFixture.tsx", line) for line in (62,)
+        },
     }
     for rule, required in expected.items():
         missing = required - found.get(rule, set())
@@ -551,6 +639,22 @@ def behavior_failures(config: str) -> list[str]:
         "brightpath-no-queryraw-void-function": {
             ("backend/src/probe-lock.service.ts", line)
             for line in (17, 18, 19, 32, 33, 34)
+        },
+        # INV-TRUTH-001/002/003/005 negative canaries: the legitimate neighbour
+        # of each positive must stay outside the rule.
+        "brightpath-no-error-returned-from-query-loader": {
+            ("apps/portal/src/components/shared/TruthRenderFixture.tsx", line)
+            for line in (39, 42)
+        },
+        "brightpath-no-literal-figure-in-stat-display": {
+            ("apps/portal/src/components/shared/TruthRenderFixture.tsx", line) for line in (52,)
+        },
+        "brightpath-no-effectless-control-handler": {
+            ("apps/portal/src/components/shared/TruthRenderFixture.tsx", line)
+            for line in (54, 55)
+        },
+        "brightpath-no-seeded-editor-fallback": {
+            ("apps/portal/src/components/shared/TruthRenderFixture.tsx", line) for line in (63,)
         },
     }
     for rule, rejected in forbidden.items():
@@ -784,6 +888,26 @@ def main() -> int:
         ),
         "line comment dropped": config.replace(
             r"|--[^\n]*(?:\n|$)", "", 2
+        ),
+        "query-loader error-return detector removed": config.replace(
+            "  - id: brightpath-no-error-returned-from-query-loader",
+            "  - id: brightpath-disabled-error-returned-from-query-loader",
+            1,
+        ),
+        "stat literal-figure detector removed": config.replace(
+            "  - id: brightpath-no-literal-figure-in-stat-display",
+            "  - id: brightpath-disabled-literal-figure-in-stat-display",
+            1,
+        ),
+        "effectless control handler detector removed": config.replace(
+            "  - id: brightpath-no-effectless-control-handler",
+            "  - id: brightpath-disabled-effectless-control-handler",
+            1,
+        ),
+        "seeded editor fallback detector removed": config.replace(
+            "  - id: brightpath-no-seeded-editor-fallback",
+            "  - id: brightpath-disabled-seeded-editor-fallback",
+            1,
         ),
     }
     for name, mutated in mutations.items():

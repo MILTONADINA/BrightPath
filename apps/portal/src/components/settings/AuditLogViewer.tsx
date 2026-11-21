@@ -16,7 +16,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { format } from "date-fns";
 import { DateRange } from "react-day-picker";
 import { getConfig } from "@/lib/config";
-import { downloadBlob } from "@/lib/utils/download";
+import { downloadBlob, downloadDayLabel } from "@/lib/utils/download";
 import { neutralizeSpreadsheetValue } from "@/lib/spreadsheet-safe";
 
 export function AuditLogViewer() {
@@ -59,7 +59,7 @@ export function AuditLogViewer() {
       ]),
     ].map((row) => row.map(neutralizeSpreadsheetValue).join(",")).join("\n");
     const blob = new Blob([csv], { type: "text/csv" });
-    downloadBlob(blob, `audit-logs-${format(new Date(), "yyyy-MM-dd")}.csv`);
+    downloadBlob(blob, `audit-logs-${downloadDayLabel()}.csv`);
   };
 
   const getActionColor = (action: string) => {

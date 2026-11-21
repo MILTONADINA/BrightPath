@@ -79,7 +79,9 @@ export default function LicenseContractManagement() {
       tenant_name: "",
       contract_number: `ENT-${format(new Date(), "yyyyMMdd-HHmmss")}`,
       type: "standard",
+      // justified: platform control-plane contract default; the row has no tenant context.
       start_date: format(new Date(), "yyyy-MM-dd"),
+      // justified: same platform control-plane default; no tenant context.
       end_date: format(new Date(Date.now() + 365 * 24 * 60 * 60 * 1000), "yyyy-MM-dd"),
       value: 0,
       currency: "",

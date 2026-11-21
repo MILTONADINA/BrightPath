@@ -1,5 +1,6 @@
 import { DAYS, DAY_MAP, type TimetableSlot } from "./types";
 import { neutralizeSpreadsheetValue } from "@/lib/spreadsheet-safe";
+import { downloadDayLabel } from "@/lib/utils/download";
 
 export async function exportTimetableToExcel(
   timetable: TimetableSlot[],
@@ -70,7 +71,7 @@ export async function exportTimetableToExcel(
 
   // Generate filename
   const filename = `${className.replace(/\s+/g, "_")}_Timetable_${
-    new Date().toISOString().split("T")[0]
+    downloadDayLabel()
   }.xlsx`;
 
   // Save file (browser download)

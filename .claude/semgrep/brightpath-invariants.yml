@@ -947,3 +947,143 @@ rules:
       exclude: ["**/*.spec.ts", "**/*.pglite-runner.cjs"]
     pattern-regex: >-
       (?:from\s+|require\s*\(\s*)['"](?:otplib|speakeasy)['"]
+
+  # INV-TRUTH-001 — an error MUST NOT be rendered as data.
+  # The falsifier that is structurally unambiguous in this codebase is a React
+  # Query loader that catches its own read failure and RETURNS a value: the
+  # query cache then holds `[]`/`0`/`null` as DATA, `isError`/`error` stay empty,
+  # and the page renders a genuine-looking empty list or a "0" during an outage.
+  # A loader may still narrow what it asks for, but a failed read must reject so
+  # the caller can render its error state. (The backend half of the same clause —
+  # a controller answering a failure with HTTP 200 — is
+  # brightpath-no-success-false-200-in-controllers above.)
+  - id: brightpath-no-error-returned-from-query-loader
+    languages: [ts]
+    severity: ERROR
+    message: >
+      INV-TRUTH-001: a query loader must not convert a failed read into returned
+      data. Returning []/0/null from a queryFn makes the cache hold a
+      legitimate-looking value, so the error state never renders and the user is
+      shown an empty list or a zero that the outage manufactured. Let the error
+      propagate (or rethrow) so the caller can render its error state.
+    paths:
+      include: ["apps/portal/src"]
+      exclude: ["**/*.test.*", "**/*.spec.*", "**/tests/**"]
+    patterns:
+      - pattern-either:
+          - pattern-inside: |
+              useQuery({ ... })
+          - pattern-inside: |
+              useInfiniteQuery({ ... })
+          - pattern-inside: |
+              queryOptions({ ... })
+      - pattern-either:
+          - pattern-inside: |
+              try { ... } catch ($E) { ... }
+          - pattern-inside: |
+              try { ... } catch { ... }
+      # A catch that INSPECTS the failure and answers one specific non-error
+      # condition (a 404 "not found" read, a provider "operation disabled"
+      # code) does read the error; it is not "the error was never read". Only
+      # the unconditional conversion of any failure into data is the
+      # falsification shape.
+      - pattern-not-inside: |
+          if (...) { ... }
+      - pattern-either:
+          - pattern: return [];
+          - pattern: return 0;
+          - pattern: return null;
+
+  # INV-TRUTH-002 — a displayed figure MUST be derived from the viewer's data.
+  # Falsified by a literal in a stat card: a hardcoded number passed as the
+  # measured value of a stat/metric/summary display. A placeholder must be
+  # visibly a placeholder (an em dash, "coming soon"), so it never travels
+  # through the numeric value prop of a measurement component.
+  - id: brightpath-no-literal-figure-in-stat-display
+    languages: [ts]
+    severity: ERROR
+    message: >
+      INV-TRUTH-002: a stat/metric display is rendering a hardcoded number. The
+      figure must come from the viewer's tenant data; when there is no
+      measurement yet, show a visible placeholder (an em dash / "coming soon"),
+      never a plausible value.
+    paths:
+      include: ["apps/portal/src"]
+      # A JSX pattern forces TSX parsing, and TSX cannot read a type-only
+      # module (`abstract: string;` is a modifier there). Neither rendering rule
+      # below can match inside one, so they are excluded rather than left as a
+      # partial-parse error that would poison the ratchet's error baseline.
+      exclude:
+        - "**/*.test.*"
+        - "**/*.spec.*"
+        - "**/tests/**"
+        - "**/*.types.ts"
+        - "apps/portal/src/types/**"
+    patterns:
+      - pattern-either:
+          - pattern: <$COMP ... $PROP={$LIT} ... />
+          - pattern: <$COMP ... $PROP="$LIT" ... />
+      - metavariable-regex:
+          metavariable: $COMP
+          regex: '(?i)(stat|metric|kpi|summarycard|stattile)'
+      - metavariable-regex:
+          metavariable: $PROP
+          regex: '^(value|count|total|amount)$'
+      - metavariable-regex:
+          metavariable: $LIT
+          regex: '^\s*\d+(?:\.\d+)?\s*$'
+
+  # INV-TRUTH-003 — a user-visible control MUST have a real effect.
+  # An empty event handler on a rendered control is a control that looks
+  # operable and does nothing (the inert Undo / registrar search box class).
+  # Remove the control, disable it with a stated reason, or give it the effect.
+  - id: brightpath-no-effectless-control-handler
+    languages: [ts]
+    severity: ERROR
+    message: >
+      INV-TRUTH-003: this control's handler is empty, so the control is rendered
+      as operable but has no effect. Wire it to a real effect, remove it, or
+      disable it with a stated reason.
+    paths:
+      include: ["apps/portal/src"]
+      # Same TSX-parse boundary as brightpath-no-literal-figure-in-stat-display.
+      exclude:
+        - "**/*.test.*"
+        - "**/*.spec.*"
+        - "**/tests/**"
+        - "**/*.types.ts"
+        - "apps/portal/src/types/**"
+    patterns:
+      - pattern-either:
+          - pattern: <$TAG ... $PROP={() => {}} ... />
+          - pattern: <$TAG ... $PROP={() => { }} ... />
+          - pattern: <$TAG ... $PROP={async () => {}} ... />
+          - pattern: <$TAG ... $PROP={async () => { }} ... />
+          - pattern: <$TAG ... $PROP={($A) => {}} ... />
+          - pattern: <$TAG ... $PROP={($A) => { }} ... />
+          - pattern: <$TAG ... $PROP={($A, $B) => {}} ... />
+          - pattern: <$TAG ... $PROP={($A, $B) => { }} ... />
+      - metavariable-regex:
+          metavariable: $PROP
+          regex: '^on[A-Z]'
+
+  # INV-TRUTH-005 — a placeholder MUST NOT become persisted state.
+  # The R120 shape, in the words of the clause: an absent store is answered
+  # with a LITERAL ARRAY of invented rows (`saved ?? SAMPLE_ROWS`), which the
+  # editor's whole-state save then writes back as if the operator had authored
+  # it. An absent store is genuinely empty (`?? []`); invented rows may be
+  # rendered only from a visibly non-persistent, clearly labelled source.
+  - id: brightpath-no-seeded-editor-fallback
+    languages: [ts]
+    severity: ERROR
+    message: >
+      INV-TRUTH-005: an absent store is being replaced with a literal array of
+      invented rows. The editor's whole-state save will persist them as records
+      the operator never authored. An absent store is empty (`?? []`); seed data
+      must never be substituted for it.
+    paths:
+      include: ["apps/portal/src"]
+      exclude: ["**/*.test.*", "**/*.spec.*", "**/tests/**"]
+    pattern-either:
+      - pattern: $STORE ?? [{ ... }, ...]
+      - pattern: $STORE || [{ ... }, ...]

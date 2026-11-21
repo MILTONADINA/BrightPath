@@ -128,7 +128,12 @@ export const CUSTODY_EVIDENCE_MARKER = /^\s*(?:[-*]\s*)?(?:\*\*)?Custody-Evidenc
 
 function acceptedIds(root, dir, filePattern, idOf, mustDeclare = null) {
   const abs = path.join(root, dir);
-  if (!existsSync(abs)) return [];
+  // INV-VERIFY-010: an absent evidence directory used to answer [], so a claim
+  // owed an accepted ADR or threat model resolved against no evidence at all
+  // instead of failing on the missing tree.
+  if (!existsSync(abs)) {
+    throw new Error(`CUSTODY_INPUT_UNREADABLE ${dir}: required evidence directory is missing`);
+  }
   const ids = [];
   for (const name of readdirSync(abs).sort()) {
     if (!filePattern.test(name)) continue;

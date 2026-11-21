@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { downloadDayLabel } from "@/lib/utils/download";
 import { useAuth } from '@/contexts/AuthContext';
 import { fetchInvoicesForExport, fetchPaymentsForExport } from '@/lib/api/financial';
 import { toast } from 'sonner';
@@ -80,7 +81,7 @@ export function useFinanceExport() {
 
     setIsExporting(true);
     try {
-      const timestamp = new Date().toISOString().split('T')[0];
+      const timestamp = downloadDayLabel();
       const filename = `finance_report_${timestamp}`;
 
       const invoiceRows = invoices as InvoiceExportRow[];

@@ -96,7 +96,11 @@ export function isTestPath(rel) {
 
 function walk(root, dir, exts, out) {
   const abs = path.join(root, dir);
-  if (!existsSync(abs)) return;
+  // INV-VERIFY-010: a missing scan root used to contribute zero files, so the
+  // gate reported "no second credential store" over a surface it never read.
+  if (!existsSync(abs)) {
+    throw new Error(`INV-VERIFY-010: required scan root is missing: ${dir}`);
+  }
   for (const name of readdirSync(abs).sort()) {
     const rel = path.posix.join(dir, name);
     const st = lstatSync(path.join(root, rel));

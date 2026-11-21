@@ -21,7 +21,7 @@ import {
  * comparison lives here, in a *.repo-contract.test.ts run on the host by gate
  * [84]. Every file is read unconditionally: an absent file throws instead of
  * being skipped, which is what the previous `existsSync` branches did in the
- * mount (INV-VERIFY-096).
+ * mount (INV-VERIFY-097).
  */
 
 const REPO_ROOT = join(__dirname, '../../..');

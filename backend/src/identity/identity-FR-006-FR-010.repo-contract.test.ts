@@ -10,7 +10,7 @@ import { walk } from './identity-source-walk.helper';
  * The canonical backend receipt mounts only backend/ (INV-VERIFY-010), so this
  * scan lives here, in a *.repo-contract.test.ts run on the host by gate [84].
  * walk() throws on an absent root, so a missing portal tree cannot pass
- * vacuously (INV-VERIFY-096).
+ * vacuously (INV-VERIFY-097).
  */
 
 const REPO_ROOT = path.resolve(__dirname, '../../..');

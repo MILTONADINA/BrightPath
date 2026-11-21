@@ -9,7 +9,7 @@ import { join } from 'path';
 // be vacuous.
 //
 // The WITH-migration half reads supabase/migrations, which is outside the
-// canonical backend mount (INV-VERIFY-096); it runs as
+// canonical backend mount (INV-VERIFY-097); it runs as
 // scripts/cross-repo-contracts/grades--scale-trigram-search.pglite.test.mjs at
 // gate [83].
 //

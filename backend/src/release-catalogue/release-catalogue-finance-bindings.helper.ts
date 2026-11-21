@@ -5,7 +5,7 @@ import { FINANCE_COLLECTION_OPERATION_CATALOGUE } from '../finance-collection/co
  * E5 (ADR-007 finance journey): the bindings the feature-18 and feature-19
  * finance catalogues declare, as one list shared by the backend shape spec and
  * the repository-level agreement test that reads
- * docs/product/PRODUCT_REQUIREMENT_REGISTER.csv (INV-VERIFY-096: the canonical
+ * docs/product/PRODUCT_REQUIREMENT_REGISTER.csv (INV-VERIFY-097: the canonical
  * backend mount carries only backend/, so no *.spec.ts reads that CSV).
  */
 export interface FinanceBinding {

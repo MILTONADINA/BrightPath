@@ -24,7 +24,7 @@ import {
 // graph-offline-recovery-register.helper.ts. The live repository files are read
 // and compared with those fixtures by
 // graph-offline-recovery-acceptance.repo-contract.test.ts at gate [84]
-// (INV-VERIFY-096), so removing the row, closing it or unbinding a task fails
+// (INV-VERIFY-097), so removing the row, closing it or unbinding a task fails
 // there instead of silently skipping here.
 const NOW = new Date('2026-11-10T08:00:00.000Z');
 const FROM = new Date('2026-11-01T00:00:00.000Z');

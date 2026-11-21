@@ -264,7 +264,7 @@ describePg(
       await query(owner, 'INSERT INTO public.tenants(id) VALUES ($1)', [
         tenant,
       ]);
-      // supabase/migrations is outside backend/ (INV-VERIFY-096), so the host
+      // supabase/migrations is outside backend/ (INV-VERIFY-097), so the host
       // gate that owns this disposable database hands its path in; an unset
       // input fails loudly when the suite runs, never as a silent skip.
       const migrationsDir = process.env.MIGRATIONS_DIR;

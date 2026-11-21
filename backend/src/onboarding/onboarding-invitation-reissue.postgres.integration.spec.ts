@@ -48,7 +48,7 @@ const describePg = process.env.BP_INVITATION_REISSUE_POSTGRES_URL
   ? describe
   : (_name: string, _suite: () => void): void => undefined;
 
-// supabase/migrations is outside backend/ (INV-VERIFY-096), so the host gate
+// supabase/migrations is outside backend/ (INV-VERIFY-097), so the host gate
 // that owns this disposable database hands its absolute path in; an unset
 // input is a hard failure when the suite actually runs, never a silent skip.
 function migrationsDir(): string {

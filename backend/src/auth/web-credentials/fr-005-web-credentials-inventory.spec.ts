@@ -5,7 +5,7 @@ import {
 
 // Presence is injected, never read from disk: the inventory's files live under
 // apps/, portal/ and supabase/, outside the canonical backend mount
-// (INV-VERIFY-096). That the additive BFF files really are on disk is asserted
+// (INV-VERIFY-097). That the additive BFF files really are on disk is asserted
 // by fr-005-web-credentials-inventory.repo-contract.test.ts at gate [84].
 const onDisk = () => true;
 

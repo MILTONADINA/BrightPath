@@ -36,7 +36,7 @@ import {
  * DDL SOURCES. The canonical file is
  * supabase/migrations/20260117000000_baseline.sql plus the migrations applied
  * through 20260726140338. That path is OUTSIDE the backend/ mount used by the
- * canonical Docker verification, and no spec reads it (INV-VERIFY-096): this
+ * canonical Docker verification, and no spec reads it (INV-VERIFY-097): this
  * spec reads backend/prisma/migrations/0_baseline/migration.sql, which is the
  * same baseline (its `public`-schema ADD CONSTRAINT statements are
  * byte-identical; it merely carries 16 extra `auth`-schema foreign keys), plus
@@ -93,7 +93,7 @@ function resolveDdlSources(): DdlSource[] {
   }
 
   // supabase/migrations is NOT read here: it is outside the canonical mount
-  // (INV-VERIFY-096). Its post-baseline content reaches this spec only through
+  // (INV-VERIFY-097). Its post-baseline content reaches this spec only through
   // the vendored copy above, whose freshness against supabase/migrations is a
   // blocking gate [31] diff (scripts/vendor-applied-ddl.mjs), so the two cannot
   // diverge unnoticed.
@@ -464,7 +464,7 @@ describe('live-cascade-children.helper — what the old guards got wrong', () =>
 // ledger has moved past its migration — the intended trigger to remove it. Each
 // entry's own migration text is read by
 // live-cascade-children.helper.repo-contract.test.ts at gate [84], because
-// supabase/migrations is outside the canonical mount (INV-VERIFY-096).
+// supabase/migrations is outside the canonical mount (INV-VERIFY-097).
 
 describe('live-cascade-children.helper — the map describes the live tables honestly', () => {
   const allEntries: Array<{ parent: string; child: LiveCascadeChild }> =
@@ -592,7 +592,7 @@ describe('live-cascade-children.helper — the map describes the live tables hon
   it('backs each pending entry with a migration after the ledger', () => {
     // The migration text itself is read by
     // live-cascade-children.helper.repo-contract.test.ts at gate [84]: the
-    // backend-only mount has no supabase/ directory (INV-VERIFY-096), so reading
+    // backend-only mount has no supabase/ directory (INV-VERIFY-097), so reading
     // it here would be a silent skip. The ordering assertion stays in-mount.
     for (const [, file] of Object.entries(PENDING_LEDGER_CHILDREN)) {
       expect(file.slice(0, 14) > APPLIED_THROUGH).toBe(true);

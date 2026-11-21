@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * INV-VERIFY-096 — a backend jest test must read only inside backend/.
+ * INV-VERIFY-097 — a backend jest test must read only inside backend/.
  *
  * The canonical backend receipt (scripts/canonical-backend-verification.mjs)
  * mounts only backend/ at /app, so a spec that resolves
@@ -321,7 +321,7 @@ function run(repoRoot) {
   }
   if (offenders.length) {
     console.log(
-      `FAIL: ${offenders.length} backend jest spec(s) read outside backend/, which the canonical mount does not carry (INV-VERIFY-096):`,
+      `FAIL: ${offenders.length} backend jest spec(s) read outside backend/, which the canonical mount does not carry (INV-VERIFY-097):`,
     );
     for (const offender of offenders) {
       for (const finding of offender.findings) {
@@ -333,7 +333,7 @@ function run(repoRoot) {
     return 1;
   }
   console.log(
-    `PASS: ${files.length} backend jest specs read only inside backend/ (INV-VERIFY-096)`,
+    `PASS: ${files.length} backend jest specs read only inside backend/ (INV-VERIFY-097)`,
   );
   return 0;
 }

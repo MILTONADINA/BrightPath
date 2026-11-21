@@ -14199,7 +14199,7 @@ ci-local-gates receipt blocks Tier A.
 
 **Enforced by:** `deploy/selfhost/tests/backend-env-passthrough.test.mjs`, run by gate `[71]` of `scripts/ci-local-gates.sh` under INV-VERIFY-086 (mutation-proved: with dev's compose file the pass-through test fails and names all ten settings; with `${NAME:-}` values the value-less test fails).
 
-### INV-VERIFY-096 — A backend jest test MUST NOT read a path outside `backend/`
+### INV-VERIFY-097 — A backend jest test MUST NOT read a path outside `backend/`
 
 **Applies to:** every `*.spec.ts` that the `jest.testRegex` in `backend/package.json` collects — the configuration `scripts/canonical-backend-verification.mjs` runs inside its backend-only mount — and the repository-level harnesses that host the displaced assertions (`backend/src/**/*.repo-contract.test.ts`, `scripts/cross-repo-contracts/*.test.mjs`).
 

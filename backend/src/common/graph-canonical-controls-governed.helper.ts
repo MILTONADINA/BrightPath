@@ -7,7 +7,7 @@
  * The canonical backend battery mounts only backend/ (INV-VERIFY-010), so the
  * extracted snapshot is carried here and the *live* re-extraction is asserted by
  * graph-canonical-controls-acceptance.repo-contract.test.ts at gate [84], where
- * the repository files are present and an absent one throws (INV-VERIFY-096).
+ * the repository files are present and an absent one throws (INV-VERIFY-097).
  */
 
 export const HYPOTHESIS = 'BP-PILOT-OUTCOME-001';

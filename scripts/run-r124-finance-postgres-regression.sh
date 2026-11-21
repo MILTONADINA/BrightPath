@@ -10,7 +10,7 @@ cd "$(dirname "$0")/.."
 # INV-VERIFY-001/002/008/014: the runner selftests its TAP floor, requires a
 # live Docker daemon, pins the real-PostgreSQL suite and fails on any skipped,
 # missing, or non-passing test.
-# INV-VERIFY-096: the PostgreSQL fixture specs never resolve supabase/ from
+# INV-VERIFY-097: the PostgreSQL fixture specs never resolve supabase/ from
 # their own directory (that path is outside the canonical backend mount). This
 # runner owns the checkout, so it hands the absolute path in.
 readonly MIGRATIONS_DIR_ABS="$PWD/supabase/migrations"

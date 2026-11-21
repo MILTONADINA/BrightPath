@@ -2556,7 +2556,7 @@ describe('BPA-TRANSPORT D5 [PENDING MIGRATION — NOT DEPLOYED: transport_route_
     // The bundled copy carries the in-mount assertions below. That it equals
     // supabase/migrations/20261020000100_bpa_transport.sql is asserted by
     // graph-transport-acceptance.repo-contract.test.ts at gate [84]: the
-    // canonical mount carries only backend/ (INV-VERIFY-096).
+    // canonical mount carries only backend/ (INV-VERIFY-097).
     const bundledMigrationPath = join(
       __dirname,
       'fixtures/20261020000100_bpa_transport.sql',

@@ -344,7 +344,7 @@ describe('feature 57 FR-029 the portal is online-only', () => {
     // The portal half of this row (no queue, replay or stale service worker in
     // apps/portal) is asserted by
     // offline-refusal.row-proof-w15-57.repo-contract.test.ts at gate [84]:
-    // apps/portal is outside the canonical mount (INV-VERIFY-096).
+    // apps/portal is outside the canonical mount (INV-VERIFY-097).
     expect(
       policy.evaluateServiceWorkerPolicy([
         {

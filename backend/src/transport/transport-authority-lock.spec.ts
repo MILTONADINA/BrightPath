@@ -12,7 +12,7 @@ import {
 // the bundled copy. That it is byte-identical to the PostgreSQL proof's fixture
 // under supabase/migrations/tests/fixtures is asserted by
 // transport-authority-lock.repo-contract.test.ts at gate [84]
-// (INV-VERIFY-096).
+// (INV-VERIFY-097).
 const fixture = readFileSync(
   join(__dirname, 'fixtures', 'bpa_transport_authority_lock.sql'),
   'utf8',

@@ -24,7 +24,7 @@ import {
  *
  * The entries' acceptance_ids must also equal the register row's acceptance
  * ids. That register is docs/product/PRODUCT_REQUIREMENT_REGISTER.csv, which
- * the canonical backend mount does not carry (INV-VERIFY-096), so the
+ * the canonical backend mount does not carry (INV-VERIFY-097), so the
  * agreement is asserted by release-catalogue-finance-bindings.repo-contract
  * .test.ts at gate [84]; this spec proves the in-mount half: the entries, their
  * rows, the generated inventory and the acceptance-id shape.

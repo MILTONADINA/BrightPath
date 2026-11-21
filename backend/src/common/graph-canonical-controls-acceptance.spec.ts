@@ -9,7 +9,7 @@
 // declares only this spec under new_paths). The live repository files are
 // re-extracted and compared with the snapshot by
 // graph-canonical-controls-acceptance.repo-contract.test.ts at gate [84]
-// (INV-VERIFY-096), where an absent file throws instead of skipping.
+// (INV-VERIFY-097), where an absent file throws instead of skipping.
 import {
   GOVERNED,
   HYPOTHESIS,

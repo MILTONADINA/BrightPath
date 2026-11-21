@@ -2347,12 +2347,12 @@ node_test_floor 'cross-repo common--workflow-contract--FR-004.transition-record'
   scripts/cross-repo-contracts/common--workflow-contract--FR-004.transition-record.test.mjs 3
 [ $? -ne 0 ] && fail=1
 
-hr; echo "[84] Backend jest suites that read repository files run on the host (INV-VERIFY-010, INV-VERIFY-096)."
+hr; echo "[84] Backend jest suites that read repository files run on the host (INV-VERIFY-010, INV-VERIFY-097)."
 echo "     The canonical backend receipt mounts only backend/, so tests that read"
 echo "     supabase/, docs/, apps/ or other files outside it live in"
 echo "     *.repo-contract.test.ts (not collected there) and run here via"
 echo "     jest.repo-contract.config.js, where a missing file throws."
-echo "     INV-VERIFY-096: a spec that the canonical jest config collects must read"
+echo "     INV-VERIFY-097: a spec that the canonical jest config collects must read"
 echo "     nothing outside backend/; check-backend-jest-mount-scope.mjs resolves every"
 echo "     __dirname/process.cwd() path a spec can compute and fails on an escape."
 echo "     The floor equals the exact number of moved tests."
@@ -2373,7 +2373,7 @@ jest_repo_contract_floor() { # jest_repo_contract_floor <floor>
 jest_repo_contract_floor 77
 [ $? -ne 0 ] && fail=1
 
-# INV-VERIFY-096: no jest-collected backend spec may resolve a path above
+# INV-VERIFY-097: no jest-collected backend spec may resolve a path above
 # backend/, where the canonical mount has nothing to read.
 node scripts/check-backend-jest-mount-scope.mjs --selftest
 [ $? -ne 0 ] && fail=1

@@ -14,7 +14,7 @@ import {
  * read lives here, in a *.repo-contract.test.ts run on the host by gate [84],
  * and each migration is read unconditionally: an absent file throws instead of
  * skipping, which is what the previous `existsSync(migrationsDir)) return` did
- * in the mount (INV-VERIFY-096). The in-mount ordering assertion stays in
+ * in the mount (INV-VERIFY-097). The in-mount ordering assertion stays in
  * live-cascade-children.helper.spec.ts.
  */
 

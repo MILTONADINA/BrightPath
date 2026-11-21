@@ -8,7 +8,7 @@ import { walk } from './identity-source-walk.helper';
  *
  * FR-006 (BP-GLOBAL-AC-005), the portal half — the portal queues, caches and
  * replays nothing for this feature (online-only) — scans apps/portal, which is
- * outside the canonical backend mount (INV-VERIFY-096), so it is asserted by
+ * outside the canonical backend mount (INV-VERIFY-097), so it is asserted by
  * identity-FR-006-FR-010.repo-contract.test.ts at gate [84].
  */
 

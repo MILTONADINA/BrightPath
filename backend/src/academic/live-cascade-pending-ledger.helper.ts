@@ -7,7 +7,7 @@
  *
  * Both constants live here so the in-mount spec (which proves the ledger is
  * complete) and the repository-level test that reads the named migrations
- * (INV-VERIFY-096: supabase/migrations is outside the backend mount) share one
+ * (INV-VERIFY-097: supabase/migrations is outside the backend mount) share one
  * source.
  */
 export const APPLIED_THROUGH = '20260726140338';

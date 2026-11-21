@@ -12,7 +12,7 @@ import { FINANCE_BINDINGS } from './release-catalogue-finance-bindings.helper';
  * The canonical backend receipt mounts only backend/ (INV-VERIFY-010), so this
  * cross-tree agreement lives here, in a *.repo-contract.test.ts run by gate
  * [84] on the host, where an absent register throws instead of skipping
- * (INV-VERIFY-096). The in-mount shape half is
+ * (INV-VERIFY-097). The in-mount shape half is
  * release-catalogue-finance-bindings.spec.ts.
  */
 

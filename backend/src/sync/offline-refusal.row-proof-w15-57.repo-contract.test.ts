@@ -6,7 +6,7 @@ import { join } from 'node:path';
  * offline queue, no replay and no stale service worker. The canonical backend
  * receipt mounts only backend/ (INV-VERIFY-010), so this absence is asserted
  * here, in a *.repo-contract.test.ts run on the host by gate [84]
- * (INV-VERIFY-096); the in-mount half of the row stays in
+ * (INV-VERIFY-097); the in-mount half of the row stays in
  * offline-refusal.row-proof-w15-57.spec.ts.
  *
  * INV-VERIFY-012: the scan root must exist, so the absence is a measurement of

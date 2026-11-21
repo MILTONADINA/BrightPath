@@ -11,7 +11,7 @@ import { join } from 'node:path';
  * The canonical backend receipt mounts only backend/ (INV-VERIFY-010), so this
  * comparison lives here, in a *.repo-contract.test.ts run on the host by gate
  * [84], where the migration is read unconditionally: an absent file throws
- * instead of skipping (INV-VERIFY-096).
+ * instead of skipping (INV-VERIFY-097).
  */
 
 const REPO_ROOT = join(__dirname, '../../..');

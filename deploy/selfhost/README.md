@@ -73,8 +73,9 @@ outside the git tree; no default directory or checked-in key is provided:
 
     bash deploy/selfhost/staging/gen-staging-release-root.sh OUTSIDE_GIT_DIRECTORY ENVIRONMENT_ID --profile=local-staging
 
-The `local-staging` profile admits the two rows the local invitation proof drives,
-`BP-INVITATION-ISSUE-001` and `BP-INVITATION-ACCEPT-001` (OWNER-INVITE-001); an
+The `local-staging` profile admits the three rows the local invitation proof drives:
+`BP-INVITATION-ISSUE-001` and `BP-INVITATION-ACCEPT-001` (OWNER-INVITE-001), and
+`BP-ACCOUNT-MULTITENANT-001` (the inviter's own `GET /identity/contexts`, US-21.6); an
 unknown profile is refused before anything is written. Individual requirement ids
 may still be named explicitly and are added to the profile's set, without
 duplicates (`--profile=local-staging BP-SOME-ROW-001`). The printed contract (the
@@ -336,7 +337,11 @@ grants the role atomically, and the portal refreshes the session's roles before 
   bash staging/gen-staging-certs.sh
   bash staging/gen-staging-bff-env.sh
   bash staging/gen-staging-release-root.sh OUTSIDE_GIT_DIRECTORY local-test --profile=local-staging
-  # export the four RELEASE_* variables the generator printed (see above) before starting the backend
+  # The compose files do not pass RELEASE_* or mount the root: add a local, never-committed overlay
+  # (docker-compose.release-local.yml) that sets RELEASE_BOOT_POLICY_FILE, RELEASE_BOOT_POLICY_SHA256,
+  # RELEASE_PROFILE_MANIFEST_FILE and RELEASE_ENVIRONMENT_ID and mounts only boot-policy.json and
+  # profile-manifest.json read-only, then append "-f docker-compose.release-local.yml" to F below.
+  # Run on a fresh database (move volumes/db/data aside) and do not run bff-login first: both enrol TOTP.
   export COMPOSE_PROJECT_NAME=bp-par-v1synth
   F="-f docker-compose.yml -f docker-compose.staging.yml"
   docker compose $F up -d db auth rest storage api-gw && ./migrate.sh

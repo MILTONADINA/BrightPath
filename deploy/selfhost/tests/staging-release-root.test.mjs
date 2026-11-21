@@ -61,6 +61,7 @@ test('OWNER-INVITE-001 the local-staging profile admits issue and accept', () =>
     assert.equal(result.stdout.trim().split('\n').length, 5);
     const manifest = JSON.parse(readFileSync(join(directory, 'profile-manifest.json'), 'utf8'));
     assert.deepEqual(manifest.payload.admitted_requirements, [
+      'BP-ACCOUNT-MULTITENANT-001',
       'BP-INVITATION-ACCEPT-001',
       'BP-INVITATION-ISSUE-001',
     ]);

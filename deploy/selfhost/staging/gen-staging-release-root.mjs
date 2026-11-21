@@ -12,7 +12,10 @@ import { fileURLToPath } from 'node:url';
  */
 const STAGING_PROFILES = Object.freeze({
   'local-staging': Object.freeze([
-    // OWNER-INVITE-001: issue and accept are what the invitation proof drives.
+    // OWNER-INVITE-001: issue and accept are what the invitation proof drives;
+    // the proof reads the inviter's own server-authorized contexts (US-21.6,
+    // GET /identity/contexts) to find the leaf school it invites into.
+    'BP-ACCOUNT-MULTITENANT-001',
     'BP-INVITATION-ACCEPT-001',
     'BP-INVITATION-ISSUE-001',
   ]),

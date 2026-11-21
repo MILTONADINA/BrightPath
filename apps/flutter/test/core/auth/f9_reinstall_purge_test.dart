@@ -17,6 +17,35 @@ Map<String, String> _leftovers() => {
       'drift_db_key': 'k',
     };
 
+/// Records which Keychain accessibility each deleteAll targets: the plugin's
+/// mock platform ignores options, so it cannot tell the two purges apart.
+class _RecordingStorage extends FlutterSecureStorage {
+  _RecordingStorage();
+  final deletedWith = <AppleOptions?>[];
+
+  @override
+  Future<void> deleteAll({
+    AppleOptions? iOptions,
+    AndroidOptions? aOptions,
+    LinuxOptions? lOptions,
+    WebOptions? webOptions,
+    AppleOptions? mOptions,
+    WindowsOptions? wOptions,
+  }) async =>
+      deletedWith.add(iOptions);
+
+  @override
+  Future<Map<String, String>> readAll({
+    AppleOptions? iOptions,
+    AndroidOptions? aOptions,
+    LinuxOptions? lOptions,
+    WebOptions? webOptions,
+    AppleOptions? mOptions,
+    WindowsOptions? wOptions,
+  }) async =>
+      const {};
+}
+
 void main() {
   late Directory dir;
   late SandboxInstallMarker marker;
@@ -74,6 +103,15 @@ void main() {
     );
     expect(admitted, isFalse);
     expect(await marker.exists(), isFalse);
+  });
+
+  test(
+      'F9 ADR-012-S3 the purge targets both the current and the legacy '
+      'Keychain accessibility', () async {
+    final storage = _RecordingStorage();
+    await purgeSecureStorageOnReinstall(storage: storage, marker: marker);
+    expect(storage.deletedWith, [null, legacyWhenUnlockedIOSOptions]);
+    expect(await marker.exists(), isTrue);
   });
 
   test(

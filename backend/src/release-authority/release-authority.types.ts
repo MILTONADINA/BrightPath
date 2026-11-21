@@ -24,7 +24,8 @@ export const RELEASE_AUTHORITY_TCB = [
   'DISABLE_ONLY_RECOVERY_PATH',
   'LIVENESS_READINESS_PROBES',
 ] as const;
-export type ReleaseAuthorityTcbComponent = (typeof RELEASE_AUTHORITY_TCB)[number];
+export type ReleaseAuthorityTcbComponent =
+  (typeof RELEASE_AUTHORITY_TCB)[number];
 
 /**
  * The closed control-plane operation list (TCB component 8). A boot policy
@@ -40,8 +41,19 @@ export const RELEASE_AUTHORITY_CONTROL_PLANE_OPERATIONS = [
  * OWNER_APPROVER signs owner receipts (OWNER-RELEASE-001 items 3 and 8):
  * re-enable, recovery, anti-rollback and any widening of authority.
  */
-export type SignerRole = 'ARTIFACT_SIGNER' | 'PROFILE_SIGNER' | 'OWNER_APPROVER' | 'RECOVERY_ROOT';
-export type QuorumAction = 'ADMIT_ARTIFACT' | 'ADMIT_PROFILE' | 'APPROVE_WIDENING';
+export type SignerRole =
+  'ARTIFACT_SIGNER' | 'PROFILE_SIGNER' | 'OWNER_APPROVER' | 'RECOVERY_ROOT';
+export type QuorumAction =
+  'ADMIT_ARTIFACT' | 'ADMIT_PROFILE' | 'APPROVE_WIDENING';
+
+/** Action roles are protocol authority, not policy-configurable aliases. */
+export const RELEASE_AUTHORITY_ACTION_ROLES: Readonly<
+  Record<QuorumAction, SignerRole>
+> = {
+  ADMIT_ARTIFACT: 'ARTIFACT_SIGNER',
+  ADMIT_PROFILE: 'PROFILE_SIGNER',
+  APPROVE_WIDENING: 'OWNER_APPROVER',
+};
 
 export interface BootPolicyKey {
   key_id: string;
@@ -134,7 +146,9 @@ export interface SelectableManifest {
   artifact_manifest_digest: string;
   manifest_bytes: string;
   /** Set only from verified manifest bytes (release-authority-trust.helper). */
-  stream_bounds?: Readonly<Record<string, { max_bytes: number; chunk_bytes: number }>>;
+  stream_bounds?: Readonly<
+    Record<string, { max_bytes: number; chunk_bytes: number }>
+  >;
 }
 
 /** Durable snapshot read fresh on every protected boundary (no positive cache). */

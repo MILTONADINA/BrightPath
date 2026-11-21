@@ -43,9 +43,12 @@ const BASELINE_FILE = 'scripts/migration-rls-baseline.json';
 // 2026-11-18 merge: +4 ADR-007 release_authority_* PLATFORM_CONTROL_PLANE entries (reviewed by the CTO with the release branch) -> 103.
 // 2026-11-18 op-migfix: +10 PLATFORM_CONTROL_PLANE entries re-added with their real migrations (Feature 39 release_* x5 at
 // 20261110124432, Feature 80 key/secret/evidence/exception x5 at 20261110124429; reasons from 59f980e30 / b31909893; release_profile_manifests reason names tenant_ids after review) -> 113.
+// 2026-11-21 gate 62: +1 IDENTITY_CONTROL_PLANE entry auth_mfa_code_receipts (20261119210000_bff_mfa_session_binding.sql;
+// keyed by auth user + factor, no tenant because platform operators have none; scope server-derived from
+// backend/src/auth/web-ceremonies/mfa-replay-receipt.helper.ts:28) -> 114.
 // Per-table evidence and the independent review: workers/stage3/rls-classification.md (owner workspace).
-export const ALLOWLIST_SIZE = 113;
-export const ALLOWLIST_SHA256 = '7a7440d1a5f378d77d1b456fb36fb087d73c5e5a9643792beef445d164f34cc9';
+export const ALLOWLIST_SIZE = 114;
+export const ALLOWLIST_SHA256 = '068a7ed05b6a886b2bc445a78abf0eaca14e0d49fffd6881771b748d3de6c70f';
 const MIN_MIGRATIONS = 150;
 const MIN_PUBLIC_TABLES = 300;
 // The baseline may only shrink: lower this when entries are fixed, never raise.

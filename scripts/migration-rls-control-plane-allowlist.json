@@ -39,6 +39,11 @@
       "reason": "Feature 05 append-only ceremony events (ceremony id, subject user, kind); identity control plane with no tenant data, service_role only, restrictive deny-direct."
     },
     {
+      "table": "auth_mfa_code_receipts",
+      "class": "IDENTITY_CONTROL_PLANE",
+      "reason": "Feature 05 MFA code replay receipts keyed by subject auth user and provider factor (subject_user_id, factor_id, key_id, digest), not by tenant: MFA is verified before a tenant is chosen and platform operators have no tenant; service-only (RLS on, no anon or authenticated grants, the restrictive deny-direct policy auth_mfa_code_receipts_deny_direct, service_role only, 20261119210000 header); the scope is derived server-side from the authenticated principal (userId -> subject_user_id) in backend/src/auth/web-ceremonies/mfa-replay-receipt.helper.ts:28, never a client input."
+    },
+    {
       "table": "auth_mfa_elevations",
       "class": "IDENTITY_CONTROL_PLANE",
       "reason": "Feature 05 MFA elevation of one provider session keyed by bff_session_principals.user_id; no factor secret; principal+session scoped like the bff_session_* entries; service_role only (20261110124604 header)."

@@ -1,0 +1,130 @@
+import { createHash } from 'node:crypto';
+import { issueNativeCapability } from './native-capability-helper';
+import { UnauthorizedException } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
+import type { PrismaService } from '../prisma/prisma.service';
+import {
+  DisabledNativeProviderSessionRevoker,
+  NativeOnlineProviderRevoker,
+  type NativeProviderSessionRevoker,
+} from './native-provider-revocation-helper';
+
+type Scope = {
+  userId: string;
+  tenantId: string | null;
+  providerSessionId: string;
+};
+type Row = {
+  session_id: string;
+  consumed_at: Date | null;
+  provider_pending: boolean;
+};
+const digest = (capability: string) =>
+  createHash('sha256').update(capability).digest('hex');
+export const nativeDenied = () =>
+  new UnauthorizedException('Native session denied');
+const ack = (pending: boolean) => ({
+  status: 'REVOKED' as const,
+  providerRevocation: pending ? ('PENDING' as const) : ('REVOKED' as const),
+});
+
+/** Durable session-scoped cutoff; a terminal provider session cannot bind again. */
+export class NativeSessionService {
+  constructor(
+    private readonly db: Pick<PrismaService, '$transaction'>,
+    private readonly online: NativeOnlineProviderRevoker,
+    private readonly deferred: NativeProviderSessionRevoker = new DisabledNativeProviderSessionRevoker(),
+  ) {}
+
+  async bind(scope: Scope, expiresAt: Date) {
+    const capability = issueNativeCapability(scope);
+    return this.db.$transaction(async (tx) => {
+      await this.lock(tx, scope);
+      const rows = await tx.$queryRaw<
+        { id: string; is_active: boolean; ended_at: Date | null }[]
+      >`
+        SELECT id, is_active, ended_at FROM public.user_sessions
+        WHERE user_id = ${scope.userId}::uuid AND session_token = ${scope.providerSessionId}
+          AND tenant_id IS NOT DISTINCT FROM ${scope.tenantId}::uuid FOR UPDATE`;
+      if (rows[0] && (!rows[0].is_active || rows[0].ended_at))
+        throw nativeDenied();
+      const session =
+        rows[0] ??
+        (
+          await tx.$queryRaw<{ id: string }[]>`
+        INSERT INTO public.user_sessions(user_id, tenant_id, session_token, expires_at, is_active)
+        VALUES (${scope.userId}::uuid, ${scope.tenantId}::uuid, ${scope.providerSessionId}, ${expiresAt}, true)
+        RETURNING id`
+        )[0];
+      if (!session) throw nativeDenied();
+      await tx.$executeRaw`
+        INSERT INTO public.native_session_revocations(session_id, tenant_id, user_id, provider_session_id, capability_hash)
+        VALUES (${session.id}::uuid, ${scope.tenantId}::uuid, ${scope.userId}::uuid, ${scope.providerSessionId}, ${digest(capability)})
+        ON CONFLICT (session_id) DO UPDATE SET capability_hash = EXCLUDED.capability_hash
+        WHERE native_session_revocations.tenant_id IS NOT DISTINCT FROM ${scope.tenantId}::uuid
+          AND native_session_revocations.user_id = ${scope.userId}::uuid
+          AND native_session_revocations.provider_session_id = ${scope.providerSessionId}
+          AND native_session_revocations.consumed_at IS NULL`;
+      return { sessionId: session.id, revocationCapability: capability };
+    });
+  }
+
+  async logout(scope: Scope, sessionId: string, accessToken: string) {
+    await this.db.$transaction(async (tx) => {
+      await this.lock(tx, scope);
+      await this.cutoff(tx, scope, sessionId);
+    });
+    // Cutoff commits BEFORE provider I/O. A timeout must not resurrect API access.
+    await this.online.revoke(accessToken);
+    await this.db.$transaction(
+      (tx) => tx.$executeRaw`
+      UPDATE public.native_session_revocations SET provider_pending = false
+      WHERE session_id = ${sessionId}::uuid AND user_id = ${scope.userId}::uuid
+        AND tenant_id IS NOT DISTINCT FROM ${scope.tenantId}::uuid
+        AND provider_session_id = ${scope.providerSessionId}`,
+    );
+    return ack(false);
+  }
+
+  async revoke(scope: Scope, sessionId: string, capability: string) {
+    return this.db.$transaction(async (tx) => {
+      await this.lock(tx, scope);
+      const rows = await tx.$queryRaw<Row[]>`
+        SELECT session_id, consumed_at, provider_pending FROM public.native_session_revocations
+        WHERE session_id = ${sessionId}::uuid AND user_id = ${scope.userId}::uuid
+          AND tenant_id IS NOT DISTINCT FROM ${scope.tenantId}::uuid
+          AND provider_session_id = ${scope.providerSessionId}
+          AND capability_hash = ${digest(capability)} FOR UPDATE`;
+      const row = rows[0];
+      if (!row) throw nativeDenied();
+      // Terminal acknowledgement only: replay never writes or calls the provider.
+      if (row.consumed_at) return ack(row.provider_pending);
+      await this.cutoff(tx, scope, sessionId);
+      await this.deferred.revoke({ ...scope, sessionId });
+      return ack(true);
+    });
+  }
+
+  private lock(tx: Prisma.TransactionClient, scope: Scope) {
+    return tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('brightpath-user-session'), hashtext(${`${scope.userId}:${scope.providerSessionId}`}))`;
+  }
+
+  private async cutoff(
+    tx: Prisma.TransactionClient,
+    scope: Scope,
+    sessionId: string,
+  ) {
+    const updated = await tx.$executeRaw`
+      UPDATE public.user_sessions SET is_active = false,
+        ended_at = COALESCE(ended_at, clock_timestamp()), updated_at = clock_timestamp()
+      WHERE id = ${sessionId}::uuid AND user_id = ${scope.userId}::uuid
+        AND tenant_id IS NOT DISTINCT FROM ${scope.tenantId}::uuid
+        AND session_token = ${scope.providerSessionId}`;
+    if (updated !== 1) throw nativeDenied();
+    await tx.$executeRaw`
+      UPDATE public.native_session_revocations SET consumed_at = COALESCE(consumed_at, clock_timestamp())
+      WHERE session_id = ${sessionId}::uuid AND user_id = ${scope.userId}::uuid
+        AND tenant_id IS NOT DISTINCT FROM ${scope.tenantId}::uuid
+        AND provider_session_id = ${scope.providerSessionId}`;
+  }
+}

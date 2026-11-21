@@ -2,6 +2,7 @@ import {
   Inject,
   Injectable,
   NotFoundException,
+  ForbiddenException,
   UnauthorizedException,
   type CanActivate,
   type ExecutionContext,
@@ -40,6 +41,14 @@ export class BffIntakeGate implements CanActivate {
   }
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
+    // ADR-005: credential confusion is denied even while BFF is disabled.
+    const headers = context.switchToHttp().getRequest<Request>().headers;
+    if (
+      headers.cookie &&
+      /(?:^|;)\s*__Host-bp_session=/.test(headers.cookie) &&
+      /^Bearer\s/i.test(headers.authorization ?? '')
+    )
+      throw new ForbiddenException('Ambiguous credentials');
     const mode = this.reflector.getAllAndOverride<BffRouteMode | undefined>(
       BFF_ROUTE_MODE_KEY,
       [context.getHandler(), context.getClass()],

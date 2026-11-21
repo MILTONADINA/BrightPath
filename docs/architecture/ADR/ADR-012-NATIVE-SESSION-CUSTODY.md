@@ -381,6 +381,7 @@ request bodies.
      its pending state; that replay can never revoke or affect anything new. The capability entry and the tombstone are deleted only
      after an acknowledged revocation. The UI states that the remote session
      stays live until then. It never claims remote revocation finished;
+   - Open (CTO 2026-11-20): The mechanism for deferred provider revocation is undecided; the disabled NativeProviderSessionRevoker adapter is the placeholder and reports provider revocation pending.
    - honest limit: if the app is uninstalled (or the install-marker purge
      runs) before the deferred revocation is acknowledged, the tombstone and
      capability are lost. The remote session then stays live until the

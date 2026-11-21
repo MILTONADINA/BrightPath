@@ -238,16 +238,19 @@ function prismaDouble() {
     user_roles: { findMany: jest.fn().mockResolvedValue([]) },
     organizations: { findFirst: jest.fn().mockResolvedValue(null) },
     public_users: {
-      findFirst: jest.fn().mockResolvedValue({ status: 'active', deleted_at: null }),
+      findFirst: jest
+        .fn()
+        .mockResolvedValue({ status: 'active', deleted_at: null }),
     },
     // FR-011: SupabaseGuard's archive admission (no transition = live tenant).
-    tenant_lifecycle_transitions: { findFirst: jest.fn().mockResolvedValue(null) },
+    tenant_lifecycle_transitions: {
+      findFirst: jest.fn().mockResolvedValue(null),
+    },
     $executeRaw: jest.fn(),
     $queryRaw: jest.fn(),
     $transaction: jest.fn(),
   };
 }
-
 
 const allowBudget = async () => ({
   allowed: true,
@@ -765,11 +768,17 @@ describe('ADR-005 BFF web-session endpoints over HTTP (AUTH-WEB-AC-002/003/004/0
       expect(providerStub.password).not.toHaveBeenCalled();
     });
 
-    it('nothing else changes: a malformed portal cookie on a native route is ignored, Bearer still works', async () => {
+    it('F10 INV-SEC-022 rejects cookie plus Bearer even with BFF disabled; Bearer alone still works', async () => {
       await request(app.getHttpServer())
         .post('/bff-fixture/effect')
         .set('Authorization', `Bearer ${accessToken()}`)
         .set('Cookie', `${BFF_COOKIE}=garbage; ${BFF_COOKIE}=garbage`)
+        .send({})
+        .expect(403);
+      expect(effect).not.toHaveBeenCalled();
+      await request(app.getHttpServer())
+        .post('/bff-fixture/effect')
+        .set('Authorization', `Bearer ${accessToken()}`)
         .send({})
         .expect(201);
       await request(app.getHttpServer())

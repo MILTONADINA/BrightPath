@@ -23,6 +23,7 @@ import {
 } from './grade-version-store.helper';
 import { loadVersionView } from './grade-version-view.helper';
 import { AcademicPublicationSaveGradeDraftDto } from './dto/academic-publication-grade-draft.dto';
+import { lockCurrentGradeTarget } from './grade-target-lock.helper';
 
 type DraftConflictKind =
   'SCALE_CHANGED' | 'STALE_BASE_VERSION' | 'NOT_DRAFTABLE';
@@ -64,7 +65,6 @@ export class GradeDraftService {
       drafted_max_value: dto.drafted_max_value,
       base_version: baseVersion,
     };
-    const value = this.parseValue(dto.value, assessment.maxValue);
 
     return runAcademicIntentOnce(
       this.prisma,
@@ -72,6 +72,8 @@ export class GradeDraftService {
       dto.intent_id,
       { assessmentId, learnerId, ...authored },
       async (tx) => {
+        const current = await lockCurrentGradeTarget(tx, actor, assessment);
+        const value = this.parseValue(dto.value, current.maxValue);
         const prior = await loadLatestVersion(
           tx,
           actor,
@@ -93,7 +95,7 @@ export class GradeDraftService {
             state: GRADE_VERSION_STATES.DRAFT,
             source: GRADE_VERSION_SOURCES.PORTAL,
             value,
-            maxValue: assessment.maxValue,
+            maxValue: current.maxValue,
             policyVersionId: policy.id,
             intentId: dto.intent_id,
           },
@@ -131,6 +133,9 @@ export class GradeDraftService {
           { current_version: latest?.version ?? null },
         );
       },
+      // The read AFTER waiting for supersede's lock needs a fresh snapshot.
+      // Concurrent grade appends still arbitrate on the immutable version key.
+      Prisma.TransactionIsolationLevel.ReadCommitted,
     );
   }
 

@@ -61,7 +61,7 @@ function isUniqueOrSerializationFailure(error: unknown): boolean {
 }
 
 /**
- * Run `effect` at most once for this intent, inside one serializable
+ * Run `effect` at most once for this intent, inside one serializable-by-default
  * transaction that also records the intent. `effect` returns the id of the
  * row that represents the outcome; `load` turns that id into the response.
  * `guard` (pre-transaction refusals that may persist conflict evidence) runs
@@ -76,6 +76,8 @@ export async function runAcademicIntentOnce<T>(
   effect: (tx: Db) => Promise<string>,
   load: (resultRef: string) => Promise<T>,
   guard?: () => Promise<void>,
+  isolationLevel: Prisma.TransactionIsolationLevel = Prisma
+    .TransactionIsolationLevel.Serializable,
 ): Promise<T> {
   const digest = effectDigest({ operation: actor.operation, payload });
   const prior = await findIntent(prisma, actor, intentId, digest);
@@ -112,7 +114,7 @@ export async function runAcademicIntentOnce<T>(
         });
         return ref;
       },
-      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+      { isolationLevel },
     );
     return load(resultRef);
   } catch (error) {

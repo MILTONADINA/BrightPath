@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import { UserRole } from '../auth/roles.decorator';
+import type { SchoolCapabilityGrant } from '../auth/role-grants/school-capability-grants.helper';
 import {
   scopeCoversOrganization,
   type ActorOrganizationScope,
@@ -116,6 +117,11 @@ export type AcademicRequest = {
   organizationScope?: ActorOrganizationScope;
   /** Every (role, school) row the caller holds in this tenant (set by RolesGuard). */
   roleRows?: ActorRoleRow[];
+  /**
+   * The catalogue grants that admitted the route (set by SchoolCapabilityGuard on the
+   * @SkipRoles() routes). Authority there is the grant, never roleRows.
+   */
+  schoolCapabilityGrants?: readonly SchoolCapabilityGrant[];
 };
 
 /**

@@ -30,7 +30,6 @@
     "apps/portal/src/contexts/useProfileManager.ts",
     "apps/portal/src/integrations/supabase/client.ts",
     "apps/portal/src/lib/api/vendor.ts",
-    "apps/portal/src/lib/auth/supabase-client.ts",
     "apps/portal/src/lib/services/storageService.ts",
     "apps/portal/src/types/database.types.ts"
   ],

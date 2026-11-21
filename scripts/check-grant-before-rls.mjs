@@ -400,6 +400,13 @@ function tenantIdentity(fragment) {
     'i',
   ).exec(text);
   if (call) return true;
+  // The tenant claim read straight from the token is the same answer as a
+  // helper: `auth.jwt() ->> 'tenant_id'`, `auth.jwt() -> 'app_metadata' ->>
+  // 'tenant_id'`, or the `request.jwt.claims` setting. None of them names a role.
+  const claim =
+    /^(?:auth\.)?jwt\s*\(\s*\)(?:\s*->\s*'[A-Za-z_]+')*\s*->>\s*'tenant_id'$/i.test(text) ||
+    /^\(?\s*current_setting\s*\(\s*'request\.jwt\.claims?'\s*(?:,\s*true\s*)?\)(?:\s*::\s*jsonb?)?\s*\)?\s*->>\s*'tenant_id'$/i.test(text);
+  if (claim) return true;
   // `(SELECT get_user_tenant_id())` is the same answer spelled as a subquery.
   const scalar = /^SELECT\s+(.+)$/i.exec(text);
   if (scalar) return tenantIdentity(scalar[1]);
@@ -770,6 +777,10 @@ export function selftest() {
   check(!isTenantOnly('tenant_id = get_user_tenant_id() OR true'), 'OR true accepted as tenant-only');
   check(!isTenantOnly('tenant_id = get_user_tenant_id() AND owner_id = auth.uid()'), 'owner predicate accepted as tenant-only');
   check(!isTenantOnly('true'), 'unconditional predicate accepted as tenant-only');
+  check(isTenantOnly("tenant_id = (auth.jwt() ->> 'tenant_id')::uuid"), 'JWT tenant claim not recognised');
+  check(isTenantOnly("tenant_id = (auth.jwt() -> 'app_metadata' ->> 'tenant_id')::uuid"), 'nested JWT tenant claim not recognised');
+  check(isTenantOnly("tenant_id = (current_setting('request.jwt.claims', true)::jsonb ->> 'tenant_id')::uuid"), 'claims-setting tenant not recognised');
+  check(!isTenantOnly("tenant_id = (auth.jwt() ->> 'tenant_id')::uuid AND (auth.jwt() ->> 'role') = 'admin'"), 'JWT role predicate accepted as tenant-only');
   check(!isTenantOnly('tenant_id IS NOT NULL'), 'IS NOT NULL accepted as tenant-only');
   check(isUnconditional('(true)'), 'unconditional predicate not recognised');
 

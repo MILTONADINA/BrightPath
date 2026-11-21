@@ -1878,7 +1878,10 @@ carried the previous UTC day.
 **Normative:** The backend Prisma client connects as
 `service_role` and **bypasses RLS**. An explicit `tenant_id` in every `WHERE` is
 therefore the only tenant isolation on that path, and it MUST be present on
-every read and write of a tenant-scoped table.
+every read and write of a tenant-scoped table. The predicate MUST be in the
+query that reaches the database: a prior read, an earlier guard, or a role check
+that established the tenant before this statement is not a substitute, because
+the statement itself still matches every tenant's rows.
 
 **Falsified by:** a Prisma call
 on a tenant-scoped model with no `tenant_id` in its filter.
@@ -1886,19 +1889,25 @@ on a tenant-scoped model with no `tenant_id` in its filter.
 **Why:** RLS is not
 a backstop here; there is nothing beneath the query.
 
-**Enforced by:**
-`PARTIALLY ENFORCED` — `.claude/semgrep/brightpath-invariants.yml` via gate
-`[8]` detects narrow controller and service ID-lookup canaries, but does not
-prove that every Prisma operation on every tenant-scoped model carries
-`tenant_id`. The enrollment update write keyed by tenant and id is proven by
-`backend/src/grades/grades-enrollments-tenancy.spec.ts`.
-
-`tenant_id`. The soft-delete write carries the tenant and live-row predicates
-and is covered by `backend/src/students/student-soft-delete.helper.spec.ts`.
-
-`tenant_id`. The bulk grade upsert's unique selector is pinned by
-`backend/src/grades/grades-bulk-upsert.spec.ts`, which fails if a same-key row
-owned by another tenant is written. The promotion back-link write is pinned by
+**Enforced by:** gate `[87]` of `scripts/ci-local-gates.sh`, which runs
+`scripts/check-tenancy-invariants.mjs --selftest` and then the probe over
+`backend/src` (7,253 files, 9,068 calls on tenant-scoped models): a call on a
+tenant-scoped model (the schema's `tenant_id String…` models) whose `where` —
+or, for `create`/`createMany`, whose literal `data` — is an object literal
+carrying no spread, no `tenant_id*` key and no tenant-carrying identifier
+anywhere in the call, is a finding. The probe reports only filters it can read:
+a `where` or `data` supplied as a variable or built by a helper is not read, so
+its absence of a finding is not proof of a predicate, and it is never reported as
+safe. The occurrences the probe already reports are exact identities in
+`scripts/tenancy-invariants-baseline.json` (235 recorded), which may only shrink:
+a new identity fails, and an identity that no longer occurs fails until the
+baseline is tightened. The enrollment update write keyed by tenant and id is
+proven by `backend/src/grades/grades-enrollments-tenancy.spec.ts`; the
+soft-delete write carries the tenant and live-row predicates and is covered by
+`backend/src/students/student-soft-delete.helper.spec.ts`; the bulk grade
+upsert's unique selector is pinned by `backend/src/grades/grades-bulk-upsert.spec.ts`,
+which fails if a same-key row owned by another tenant is written; the promotion
+back-link write is pinned by
 `backend/src/enrollments/enrollment-promotion-claim.spec.ts`.
 
 ### INV-TENANCY-002 — Organization scope is not tenant scope
@@ -1919,8 +1928,9 @@ only compares `tenant_id`.
 school-B student's submissions, and a school-A finance role could reach school
 B's billing.
 
-**Enforced by:** `PARTIALLY ENFORCED` — organization-scope resolution and
-finance relation predicates are covered by
+**Enforced by:** gate `[87]` of `scripts/ci-local-gates.sh` (the projection
+probe described at the end of this section), plus organization-scope resolution
+and finance relation predicates covered by
 `backend/src/common/organization-scope.helper.spec.ts`,
 `backend/src/finance/finance-organization-scope.helper.spec.ts`,
 `backend/src/finance/finance-student-record.guard.spec.ts`,
@@ -1933,7 +1943,8 @@ preservation are covered by
 `backend/src/boarding/boarding-organization-scope.spec.ts` and
 `backend/src/boarding/boarding-catering.service.spec.ts`, while raw warden
 ownership and organization-aware catering natural keys are covered by
-`supabase/migrations/tests/r123_boarding_organization_ownership.test.mjs`.
+supabase/migrations/tests/r123_boarding_organization_ownership.test.mjs, whose
+suite the migration regression gate `[17]` runs.
 The four tenant-global communication settings/permission handlers reject
 school-scoped authority in
 `backend/src/communication/communication-settings.controller.spec.ts`; SSE
@@ -1943,8 +1954,8 @@ attendance delivery preserves role-row school scope and tenant-wide grants in
 filters by the caller's school capability rows in
 `backend/src/onboarding/invitations-list-school-scope.spec.ts`. Durable producer DDL structure
 is checked by
-`supabase/migrations/tests/r124_durable_realtime_producers.test.mjs` through
-the migration regression gate; that structural check is not runtime
+supabase/migrations/tests/r124_durable_realtime_producers.test.mjs through
+the migration regression gate `[17]`; that structural check is not runtime
 tenant-isolation or deployment evidence.
 Edge reminder dispatch role-row pairing is covered by
 `supabase/functions/send-payment-reminder/role-gate_test.ts`. Profile writes inside
@@ -1954,21 +1965,27 @@ tenancy findings are covered by `backend/src/users/users-tenancy-convergence.spe
 a deprovision never re-points a profile to another tenant and clears the departed tenant context when the only survivor is elsewhere (users-11), the POST role
 grant applies the PUT path's school scope to its target (users-13), and a profile
 created by a school-scoped admin is filed under that school so its creator can read
-it back (users-14). Repository-wide
-
-`supabase/functions/send-payment-reminder/role-gate_test.ts`. The audit search
+it back (users-14). The audit search
 (GET /audit-logs) maps the caller's organization ids to schools.id before it
 filters audit_logs.school_id, so a school administrator sees their own school's
 rows, in `backend/src/audit/audit-search-school-id-space.spec.ts`. Student class
 placement (PATCH `/students/:id/class` and the initial enrolment on POST
 `/students`) refuses a student outside the caller's schools and a class or
 section outside the student's school in
-`backend/src/students/student-school-placement.spec.ts`. Student create and legacy import take the school from the authorizing role row and refuse a profile outside the caller's schools or without a student row (INV-TENANCY-024) in `backend/src/students/students-school-import.spec.ts`. Repository-wide
-
-`backend/src/students/student-school-placement.spec.ts`. The user role listing
+`backend/src/students/student-school-placement.spec.ts`. Student create and legacy import take the school from the authorizing role row and refuse a profile outside the caller's schools or without a student row (INV-TENANCY-024) in `backend/src/students/students-school-import.spec.ts`. The user role listing
 drops tenant-wide (NULL-school) rows for a school-scoped administrator in
-`backend/src/users/users-consent-and-scope-convergence.spec.ts`. Repository-wide
-coverage remains detection-only.
+`backend/src/users/users-consent-and-scope-convergence.spec.ts`. Repository-wide,
+gate `[87]` of `scripts/ci-local-gates.sh` runs
+`scripts/check-tenancy-invariants.mjs --selftest` and then the probe over
+`backend/src` and the portal/shared client surfaces: a `user_roles` read that
+selects `role` without selecting `organization_id`, in a call that never names
+an organization, is a finding — such a projection cannot compare an organization
+it never selected, so it cannot honour "the capability and the organization come
+from the same role row". A `user_roles` read filtered or projected by
+`organization_id`, including the explicit `organization_id IS NULL` tenant-wide
+grant read, is not reported. The eight occurrences that predate the check are
+exact identities in `scripts/tenancy-invariants-baseline.json`, which may only
+shrink: a new one fails.
 
 ### INV-TENANCY-003 — A school-scoped label MUST be a school-scoped figure
 
@@ -1989,12 +2006,25 @@ query filtered only by `tenant_id` behind a "school-wide" label.
 `schoolId` argument was silently dropped, so a two-school tenant saw the other
 school's attendance in its own figure.
 
-**Enforced by:** `PARTIALLY ENFORCED` — boarding list/detail/write/statistic
-scope, including nullable tenant-wide catering content, is covered by
-`backend/src/boarding/boarding-organization-scope.spec.ts`,
+**Enforced by:** gate `[87]` of `scripts/ci-local-gates.sh`, which runs
+`scripts/check-tenancy-invariants.mjs --selftest` and then the probe: any
+function, method, arrow function or constructor on the backend, portal or shared
+client surfaces — and any Dart top-level function or method in
+`apps/flutter/lib` — that accepts a `schoolId`/`school_id`/
+`organizationId`/`organization_id` (or plural) argument and never references it
+is a finding, because a scope argument accepted and not transmitted is the R121
+shape (the reader believes the figure is school-scoped). A parameter property
+(`constructor(readonly schoolId?: string)`) is stored, not dropped, and is not
+reported. The transmission half of this clause is therefore gated. The
+figure-filter half is exercised by
+`backend/src/analytics/analytics-school-wide-attendance.spec.ts` and
+`backend/src/analytics/advanced-analytics-overview-attendance-scope.spec.ts`
+(a school-wide labelled figure and its trend line are filtered by the caller's
+organization, not by `tenant_id` alone), and by the boarding list/detail/write/
+statistic scope tests `backend/src/boarding/boarding-organization-scope.spec.ts`,
 `backend/src/boarding/boarding-catering.service.spec.ts`, and
-`supabase/migrations/tests/r123_boarding_organization_ownership.test.mjs`.
-Repository-wide school-labelled figure coverage remains detection-only.
+supabase/migrations/tests/r123_boarding_organization_ownership.test.mjs, whose
+suite the migration regression gate `[17]` runs.
 
 ### INV-TENANCY-004 — Every privileged relation in a join MUST prove tenant ownership
 

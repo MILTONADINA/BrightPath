@@ -33,9 +33,9 @@ class NativeSessionEntryWriter {
 
   /// Write [value] and verify it by read-back. Throws [StateError] when the
   /// platform store does not return what was written.
-  Future<void> writeVerified(String value) async {
-    await _storage.write(key: key, value: value);
-    if (await read() != value) {
+  Future<void> writeVerified(String persistSessionString) async {
+    await _storage.write(key: key, value: persistSessionString);
+    if (await read() != persistSessionString) {
       throw StateError('Session entry write could not be verified');
     }
   }

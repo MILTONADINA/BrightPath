@@ -128,9 +128,15 @@ class NativeSessionAuthority {
   /// One rotation in flight per isolate, one per process/app under the lock.
   Future<String?> refresh() async {
     if (!_activation.enabled) throw const SessionRefreshUnavailable();
-    return _inFlight ??= _lockedRefresh().whenComplete(() => _inFlight = null);
+    try {
+      return await (_inFlight ??= _lockedRefresh().whenComplete(
+        () => _inFlight = null,
+      ));
+    } catch (_) {
+      // Lock-scoped storage reads are indeterminate too, never revocation.
+      throw const SessionRefreshUnavailable();
+    }
   }
-
   Future<String?> _lockedRefresh() async {
     await _migrateOnce();
     return _lock.run((held) async {

@@ -6,6 +6,7 @@
 // partition's retained intents and capture new ones, and an attempted drain
 // must not destroy the unreadable entry or the queue.
 
+import 'package:brightpath/core/api/native_session_refresh.dart';
 import 'package:brightpath/core/auth/refresh_only_session.dart';
 import 'package:brightpath/core/auth/sync_session_fence.dart';
 import 'package:brightpath/core/offline/intent/intent_record.dart';
@@ -83,6 +84,12 @@ void main() {
     final captured = await stack.capture(
       recordId: '55555555-5555-4555-8555-555555555555',
     );
+    // Reads added by the authority's cross-isolate lock must preserve the
+    // worker's typed unavailable contract, not leak a platform exception.
+    await expectLater(
+      stack.authority.refresh(),
+      throwsA(isA<SessionRefreshUnavailable>()),
+    );
     await stack.dispatcher.drain();
 
     // Only retired legacy duplicate keys may be swept; never the session
@@ -98,6 +105,8 @@ void main() {
       [retained.intentId, captured.intentId],
     );
     expect(after.map((i) => i.state), everyElement(IntentState.queued));
+    expect(after.map((i) => i.attempts), everyElement(0));
+    expect(stack.provider.requests, isEmpty);
   });
 
   test(

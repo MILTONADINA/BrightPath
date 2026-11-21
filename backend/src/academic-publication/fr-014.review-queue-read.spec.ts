@@ -48,6 +48,7 @@ function version(id: string, learner: string, state: string) {
 
 function makeDb() {
   return {
+    assessment_definitions: { findFirst: jest.fn().mockResolvedValue(null) },
     assessments: {
       findFirst: jest.fn().mockResolvedValue({
         id: ASSESSMENT,

@@ -25,6 +25,7 @@ import {
   type GradeVersionState,
 } from './grade-version-states';
 import { appendVersion, loadLatestVersion } from './grade-version-store.helper';
+import { lockCurrentGradeTarget } from './grade-target-lock.helper';
 import {
   AcademicPublicationBulkDraftConfirmDto,
   AcademicPublicationBulkDraftPreviewDto,
@@ -75,6 +76,8 @@ export class GradeBulkDraftService {
       dto.intent_id,
       { assessmentId, digest: dto.preview_digest },
       async (tx) => {
+        const target = await loadScopedAssessment(tx, actor, assessmentId);
+        const assessment = await lockCurrentGradeTarget(tx, actor, target);
         const changes = await this.computeChanges(tx, actor, assessmentId, dto);
         if (effectDigest(changes) !== dto.preview_digest) {
           throw new DomainException(
@@ -82,7 +85,7 @@ export class GradeBulkDraftService {
             'The grades changed since the preview; preview again',
           );
         }
-        const assessment = await loadScopedAssessment(tx, actor, assessmentId);
+
         for (const change of changes) {
           const prior = await loadLatestVersion(
             tx,
@@ -109,6 +112,8 @@ export class GradeBulkDraftService {
       },
       (intentId) =>
         loadIntentVersionViews(this.prisma, actor, assessmentId, intentId),
+      undefined,
+      Prisma.TransactionIsolationLevel.ReadCommitted,
     );
   }
 

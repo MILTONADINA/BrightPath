@@ -33,6 +33,7 @@
 // must never be silently treated as "authorized".
 
 import { isDisabledProfileStatus } from "../_shared/profile-access.ts";
+import { normalizeRole } from "../_shared/invitation-roles.ts";
 
 /** Only these roles may read or write tenant integration credentials. */
 export const CREDENTIAL_ADMIN_ROLES = [
@@ -60,10 +61,16 @@ export function hasTenantWideCredentialRole(
     | null
     | undefined,
 ): boolean {
-  return (rows ?? []).some((row) =>
-    CREDENTIAL_ADMIN_ROLES.includes(String(row.role ?? "").toLowerCase()) &&
-    row.organization_id == null
-  );
+  return (rows ?? []).some((row) => {
+    // INV-AUTHZ-002: compare the CANONICAL role. `user_roles.role` is free-form
+    // and the backend admits the alias `super_admin` (-> platform_admin) via
+    // normalizeRole; a raw lowercase comparison 403'd a platform operator whose
+    // row carries the alias spelling. Unknown/absent roles fail closed (null).
+    const canonical = normalizeRole(typeof row.role === "string" ? row.role : null);
+    return canonical !== null &&
+      CREDENTIAL_ADMIN_ROLES.includes(canonical) &&
+      row.organization_id == null;
+  });
 }
 
 interface SessionRow {

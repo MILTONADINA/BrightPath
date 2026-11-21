@@ -3,6 +3,7 @@ import { serve } from "../_shared/release-contained-serve.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.108.1";
 import { bankIntegrationUnavailable } from "../_shared/bank-integration.ts";
 import { resolveCallerTenant } from "../_shared/supabase-client.ts";
+import { normalizeRole } from "../_shared/invitation-roles.ts";
 
 import { corsHeaders } from "../_shared/cors.ts";
 
@@ -83,7 +84,16 @@ serve(async (req: Request) => {
       "finance",
       "bursar",
     ];
-    if (!callerRoles?.some((r) => FINANCE_ADMIN_ROLES.includes(r.role))) {
+    // INV-AUTHZ-002: compare CANONICAL roles. `user_roles.role` is free-form and
+    // the backend admits school_owner / head_teacher / headmaster / headmistress
+    // / finance_officer / accountant / university_bursar through
+    // normalizeRole; comparing the RAW string rejected those spellings with a 403
+    // on a tenant-wide bank account their role does authorize.
+    if (
+      !callerRoles?.some((r) =>
+        FINANCE_ADMIN_ROLES.includes(normalizeRole(r.role) ?? "")
+      )
+    ) {
       return new Response(JSON.stringify({ error: "Forbidden" }), {
         status: 403,
         headers: {

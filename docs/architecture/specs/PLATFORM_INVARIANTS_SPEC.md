@@ -2815,9 +2815,12 @@ resolves its argument (literals, `UserRole`/`APP_ROLES` members, role constant
 arrays, `getStaffRoles()`, and the capability-grant maps controllers spread
 into `@Roles(...)`), so an assignable role admitted nowhere, or a decorator the
 checker cannot read, fails. The same gate resolves every literal Edge role set
-that is compared against a raw role string and requires the canonical aliases
-of each role it admits; the handlers that still compare raw values are listed,
-counted and shrink-only in `scripts/role-reachability-baseline.json`. The
+that is compared against a role string and requires the comparison to be over
+the canonical role: the five Edge handlers that once compared the raw value
+(sync-bank-account, connect-bank-account-oauth, generate-subscription-invoice,
+handle-principal-transfer, store-integration-credentials) now normalise first,
+so `scripts/role-reachability-baseline.json` is empty with its ceiling pinned at
+0 and the next raw comparison fails immediately. The
 controller contract and portal-workflow join remain exercised by
 `backend/src/auth/assignable-role-reachability.spec.ts`, and the Edge reminder
 finance aliases by

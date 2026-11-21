@@ -15,6 +15,7 @@ export const COHORT_READ_CAP = 500;
 
 export interface GradeAssessmentTarget {
   id: string;
+  definitionVersion?: number;
   classReferenceId: string;
   subjectId: string;
   maxValue: Prisma.Decimal;
@@ -41,12 +42,13 @@ async function loadDefinitionTarget(
   if (!definition) return null;
   const current = await db.assessment_definition_versions.findFirst({
     where: { definition_id: definition.id, ...scope },
-    select: { max_score: true },
+    select: { max_score: true, version: true },
     orderBy: { version: 'desc' },
   });
   if (!current) return null;
   return {
     id: definition.id,
+    definitionVersion: current.version,
     classReferenceId: definition.cohort_id,
     subjectId: definition.subject_id,
     maxValue: new Prisma.Decimal(current.max_score),

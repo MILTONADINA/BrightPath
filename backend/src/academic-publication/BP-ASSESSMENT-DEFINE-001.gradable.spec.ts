@@ -59,6 +59,9 @@ describe('BP-ASSESSMENT-DEFINE-001 gradable target', () => {
   beforeEach(() => {
     db = new FakeAcademicDb();
     seedSchool(db);
+    Object.defineProperty(db, '$queryRaw', {
+      value: jest.fn(async () => [{ id: SCHOOL }]),
+    });
     db.tables.assessments = []; // no legacy row: only the definition store exists
     allowAssignment();
   });

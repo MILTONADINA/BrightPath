@@ -102,6 +102,7 @@
     "INV-MONEY-017",
     "INV-SEC-001",
     "INV-SEC-002",
+    "INV-SEC-003",
     "INV-SEC-004",
     "INV-SEC-005",
     "INV-SEC-006",
@@ -189,6 +190,7 @@
     "INV-VERIFY-020",
     "INV-VERIFY-021",
     "INV-VERIFY-022",
+    "INV-VERIFY-023",
     "INV-VERIFY-024",
     "INV-VERIFY-026",
     "INV-VERIFY-027",
@@ -227,10 +229,8 @@
     "INV-VERIFY-049"
   ],
   "unenforced": [
-    "INV-SEC-003",
     "INV-TENANCY-001",
     "INV-TENANCY-002",
-    "INV-TENANCY-003",
-    "INV-VERIFY-023"
+    "INV-TENANCY-003"
   ]
 }

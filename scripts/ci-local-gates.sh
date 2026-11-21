@@ -2590,5 +2590,31 @@ node scripts/check-gate-mutation-proofs.mjs --selftest \
   && node scripts/check-gate-mutation-proofs.mjs
 [ $? -ne 0 ] && fail=1
 
+hr; echo "[87] Every guard has a test that proves it still ADMITS the legitimate path (INV-SEC-003)."
+echo "     A guard whose only tests assert rejection is green while the product"
+echo "     blocks real users. Every backend/src/**/*.guard.ts must be imported by a"
+echo "     backend spec holding a test that DECLARES the allow in its title and"
+echo "     ASSERTS an allowing outcome; a guard that does not yet is recorded by"
+echo "     module path in scripts/.guard-preservation-baseline.json, which is"
+echo "     shrink-only — a new guard can never enter it. Guard, spec and"
+echo "     admit-evidence floors make a renamed tree fail instead of pass."
+node scripts/check-guard-preservation.mjs --selftest
+[ $? -ne 0 ] && fail=1
+node scripts/check-guard-preservation.mjs
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[88] No test double computes what its own suite asserts (INV-VERIFY-023)."
+echo "     R120: the bulk-import suite re-implemented bulk-import-validate inside"
+echo "     its invoke mock and asserted a duplicates field the deployed function"
+echo "     never returned. Gate [33] saw that shape on one surface only. Rule A:"
+echo "     no suite may mock the module it imports as its subject — backend,"
+echo "     supabase/functions and portal. Rule B: an invoke double may route on the"
+echo "     invoked function name, never branch on the request payload. Each"
+echo "     surface asserts its own test-file floor."
+node scripts/check-test-double-reimplementation.mjs --selftest
+[ $? -ne 0 ] && fail=1
+node scripts/check-test-double-reimplementation.mjs
+[ $? -ne 0 ] && fail=1
+
 hr
 if [ "$fail" -ne 0 ]; then echo "GATES: FAILED"; exit 1; else echo "GATES: ALL PASS"; fi

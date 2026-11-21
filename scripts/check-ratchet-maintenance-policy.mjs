@@ -100,6 +100,9 @@ const REGISTRY = Object.freeze({
     strategy: 'proposal', modes: [],
     proposalModes: ['--print-baseline'], proposalProof: PROPOSAL_PROOF,
   },
+  'scripts/check-guard-preservation.mjs': {
+    strategy: 'shared', helper: 'updateShrinkOnlyRatchet', modes: ['--update'],
+  },
   'scripts/check-openapi-response-schemas.mjs': {
     strategy: 'shared', helper: 'updateShrinkOnlyRatchet', modes: ['--update'],
     proof: 'scripts/check-openapi-response-schemas.test.mjs',

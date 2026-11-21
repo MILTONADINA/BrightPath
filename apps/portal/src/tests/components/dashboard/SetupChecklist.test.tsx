@@ -57,9 +57,12 @@ vi.mock('@/lib/api/staff', () => ({
     if (staffData instanceof Promise) return staffData; // never resolves
     if (staffData === null) throw new Error('no staff data set');
     const raw = staffData as { data?: unknown; meta?: unknown } | null;
-    const rows = Array.isArray(raw?.data)
+    const envelope = raw?.data as { data?: unknown; meta?: unknown } | undefined;
+    // The fixture carries either a bare rows array or the envelope object the
+    // interceptor unwraps; anything else has no rows to count.
+    const rows: unknown[] = Array.isArray(raw?.data)
       ? raw.data
-      : (raw?.data as { data?: unknown })?.data ?? [];
+      : Array.isArray(envelope?.data) ? envelope.data : [];
     const meta =
       ((raw?.data as { meta?: Record<string, number> } | undefined)?.meta ??
         raw?.meta) as Record<string, number> | undefined;

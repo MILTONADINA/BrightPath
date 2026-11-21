@@ -19,7 +19,7 @@ import {
 export interface ReleaseAdmissionSet {
   admitted: ReadonlySet<IdentityRequirementId>;
   cellOverrides: CellOverrides;
-  /** E9: feature-19 list-A rows signed by this staging manifest only. */
+  /** E9: the closed list-A register-backed finance rows this manifest admits. */
   finance: FinanceCollectionReleaseAdmission;
 }
 export const EMPTY_RELEASE_ADMISSION: ReleaseAdmissionSet = Object.freeze({
@@ -179,9 +179,9 @@ export function resolveStagingReleaseAdmission(
       if (admitted.has(id as IdentityRequirementId))
         overrides[id as IdentityRequirementId] = Object.freeze(row);
     }
-    // E9: a signed staging manifest may also admit feature-19 rows, but only
-    // those in the derived FIRST_SCHOOL_PORTAL_V1 list-A allow-list; every
-    // other id and cell row it names is dropped there.
+    // E9: a signed staging manifest may also admit finance rows, but only the
+    // closed, list-A, register-backed allow-list (feature 19 and feature 18);
+    // every other id and cell row it names is dropped there.
     const finance = buildFinanceReleaseAdmission(requested, cells);
     return Object.freeze({
       admitted,

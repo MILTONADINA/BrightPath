@@ -18,7 +18,10 @@ import {
   schoolCapabilityGrants,
 } from '../auth/role-grants/school-capability-grants.helper';
 import { RELEASE_ADMISSION_SET } from '../release-authority/release-admission-set.provider';
-import { EMPTY_RELEASE_ADMISSION } from '../release-authority/staging-boot-policy.loader';
+import {
+  EMPTY_RELEASE_ADMISSION,
+  type ReleaseAdmissionSet,
+} from '../release-authority/staging-boot-policy.loader';
 import {
   findFinanceAdjustmentsOperation,
   isFinanceAdjustmentsOperationAdmitted,
@@ -27,7 +30,6 @@ import {
 import {
   financeAdjustmentsProfileAdmission,
   type FinanceAdjustmentsProfileAdmission,
-  type FinanceAdjustmentsReleaseAdmission,
 } from './finance-adjustments-profile-admission';
 import { legacyFinanceWritersDisposed } from './finance-legacy-writers.inventory';
 
@@ -60,12 +62,13 @@ export type FinanceAdjustmentsRequest = {
  * FR-005 / FR-001 boundary for every feature-18 route.
  *
  * 1. Admission: the operation is resolved against the one startup release
- *    admission set (the signed staging profile manifest, ADR-007 section 2a).
- *    An operation that profile does not admit, or whose register row still has
- *    a PENDING cell without a signed override, answers the single registered
- *    `404 RELEASE.OPERATION.DISABLED` before any domain read. A release-
- *    restricted runtime never reaches this guard with a staging policy: the
- *    loader refuses to boot it (INV-AUTHZ-045).
+ *    admission set (the signed staging profile manifest, ADR-007 section 2a),
+ *    specifically its `finance` subset — the closed list-A register-backed
+ *    allow-list both finance features share. An operation that profile does not
+ *    admit, or whose register row still has a PENDING cell without a signed
+ *    override, answers the single registered `404 RELEASE.OPERATION.DISABLED`
+ *    before any domain read. A release-restricted runtime never reaches this
+ *    guard with a staging policy: the loader refuses to boot it (INV-AUTHZ-045).
  * 2. Principal: tenant and actor come from the verified JWT principal; the
  *    leaf school (ADR-006) is the one school where the actor holds a CURRENT
  *    role grant (OWNER-GRANT-001, grant store only; no user_roles label is
@@ -86,9 +89,9 @@ export class FinanceAdjustmentsAdmissionGuard implements CanActivate {
     private readonly prisma: PrismaService,
     @Optional()
     @Inject(RELEASE_ADMISSION_SET)
-    release: FinanceAdjustmentsReleaseAdmission = EMPTY_RELEASE_ADMISSION,
+    release: ReleaseAdmissionSet = EMPTY_RELEASE_ADMISSION,
   ) {
-    this.admission = financeAdjustmentsProfileAdmission(release);
+    this.admission = financeAdjustmentsProfileAdmission(release.finance);
   }
 
   async canActivate(context: ExecutionContext): Promise<boolean> {

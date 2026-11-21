@@ -1,20 +1,25 @@
 /**
- * E9 (ADR-007 section 2a, INV-AUTHZ-045): the CLOSED set of feature-19
- * requirement rows a locally signed staging boot policy may admit, and the
- * row decision both feature-19 guards consume.
+ * E9 (ADR-007 section 2a, INV-AUTHZ-045): the CLOSED set of FIRST_SCHOOL_PORTAL_V1
+ * finance requirement rows a locally signed staging boot policy may admit, and
+ * the row decision both feature-19 guards consume.
  *
- * The allow-list is derived, never transcribed: a row qualifies only when it is
- * a FIRST_SCHOOL_PORTAL_V1 list A operation AND carries a feature-19
- * applicability row. A staging manifest therefore cannot name a row the owner
- * has not placed in list A, and a row in list A with no register row (or the
- * reverse) still admits nothing. Callers can pass ids, never choose the set.
+ * The allow-list is not derived here: `release-authority/finance-release-allowlist.ts`
+ * owns the one derivation (list A ∩ the feature-19 *and* feature-18
+ * applicability registers). A staging manifest therefore cannot name a row the
+ * owner has not placed in list A, and a row in list A with no register row (or
+ * the reverse) still admits nothing. Callers can pass ids, never choose the
+ * set.
  *
  * The staging boot policy is the only source of these overrides: the loader
  * filters every signed entry through this list and returns nothing in a
  * release-restricted runtime, so production runs the frozen registers below
  * unchanged (a PENDING cell still refuses, O5/O6 remain owner decisions).
+ *
+ * Only feature-19 rows are decided here; a feature-18 row the same manifest
+ * admits is dropped by `financeCollectionReleaseDecision` as an unknown row and
+ * is decided by `finance-adjustments/adjustments-profile-admission`.
  */
-import { LIST_A_OPERATION_IDS } from '../../auth/role-grants/first-school-role.catalogue';
+import { FINANCE_RELEASE_REQUIREMENT_IDS } from '../../release-authority/finance-release-allowlist';
 import {
   FINANCE_COLLECTION_PENDING_CELLS,
   type GlobalAcceptanceCell,
@@ -28,22 +33,9 @@ import {
 } from './finance-collection-applicability.register';
 import { immutableSet } from '../../identity/identity-requirement-gate';
 
-/** FIRST_SCHOOL_PORTAL_V1 list A rows that also carry a feature-19 row. */
-export const FINANCE_COLLECTION_RELEASE_REQUIREMENT_IDS: readonly string[] =
-  Object.freeze(
-    LIST_A_OPERATION_IDS.filter((id) =>
-      Object.prototype.hasOwnProperty.call(
-        FINANCE_COLLECTION_APPLICABILITY,
-        id,
-      ),
-    ),
-  );
-
+/** Signed cell row of one admitted requirement: `BP_GLOBAL_AC_00N` -> value. */
 export type FinanceCollectionReleaseCellOverrides = Readonly<
-  Record<
-    string,
-    Readonly<Partial<Record<GlobalAcceptanceCell, ApplicabilityValue>>>
-  >
+  Record<string, Readonly<Record<string, ApplicabilityValue | undefined>>>
 >;
 
 export interface FinanceCollectionReleaseAdmission {
@@ -74,19 +66,19 @@ export function buildFinanceReleaseAdmission(
   requested: readonly string[],
   cells: Readonly<Record<string, unknown>>,
 ): FinanceCollectionReleaseAdmission {
-  const admitted = FINANCE_COLLECTION_RELEASE_REQUIREMENT_IDS.filter((id) =>
+  const admitted = FINANCE_RELEASE_REQUIREMENT_IDS.filter((id) =>
     requested.includes(id),
   );
   const overrides: Record<
     string,
-    Readonly<Partial<Record<GlobalAcceptanceCell, ApplicabilityValue>>>
+    Readonly<Record<string, ApplicabilityValue | undefined>>
   > = {};
   for (const id of admitted) {
     const raw = cells[id];
     if (raw === undefined) continue;
     if (!raw || typeof raw !== 'object' || Array.isArray(raw))
       throw new Error();
-    const row: Partial<Record<GlobalAcceptanceCell, ApplicabilityValue>> = {};
+    const row: Record<string, ApplicabilityValue | undefined> = {};
     for (const [criterion, value] of Object.entries(
       raw as Record<string, unknown>,
     )) {

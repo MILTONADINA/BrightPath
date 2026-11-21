@@ -13,12 +13,13 @@ import {
 import {
   financeAdjustmentsProfileAdmission,
   type FinanceAdjustmentsProfileAdmission,
-  type FinanceAdjustmentsReleaseAdmission,
 } from '../finance-adjustments-profile-admission';
+import { GLOBAL_CRITERIA } from '../../identity/identity-requirement-gate';
 import {
-  GLOBAL_CRITERIA,
-  immutableSet,
-} from '../../identity/identity-requirement-gate';
+  EMPTY_RELEASE_ADMISSION,
+  type ReleaseAdmissionSet,
+} from '../../release-authority/staging-boot-policy.loader';
+import { buildFinanceReleaseAdmission } from '../../finance-collection/applicability/finance-collection-release-admission.helper';
 import { prismaMock } from './row-fixtures';
 
 jest.mock('../../auth/role-grants/school-capability-grants.helper', () => ({
@@ -41,12 +42,19 @@ const SIGNED_APPLIES_ALL: Readonly<Record<string, 'APPLIES'>> = Object.freeze(
   ),
 );
 
-/** The raw startup admission set, as the staging loader resolves it. */
-function signedProfile(
+/**
+ * The startup admission set exactly as the staging loader resolves it: the
+ * closed list-A register-backed finance allow-list filters the requested ids,
+ * so a request for a row outside that set admits nothing.
+ */
+function loaderAdmission(
   admitted: string[] = [],
   cells: Record<string, Record<string, 'APPLIES' | 'PENDING'>> = {},
-): FinanceAdjustmentsReleaseAdmission {
-  return { admitted: immutableSet<string>(admitted), cellOverrides: cells };
+): ReleaseAdmissionSet {
+  return {
+    ...EMPTY_RELEASE_ADMISSION,
+    finance: buildFinanceReleaseAdmission(admitted, cells),
+  };
 }
 
 /** The same set projected into this feature's criterion vocabulary. */
@@ -54,7 +62,9 @@ function stagingProfile(
   admitted: string[] = [],
   cells: Record<string, Record<string, 'APPLIES' | 'PENDING'>> = {},
 ): FinanceAdjustmentsProfileAdmission {
-  return financeAdjustmentsProfileAdmission(signedProfile(admitted, cells));
+  return financeAdjustmentsProfileAdmission(
+    loaderAdmission(admitted, cells).finance,
+  );
 }
 
 /** A real Nest execution context whose handler carries the catalogue metadata. */
@@ -68,7 +78,7 @@ function contextOf(): ExecutionContextHost {
   );
 }
 
-function guardFor(release: FinanceAdjustmentsReleaseAdmission) {
+function guardFor(release: ReleaseAdmissionSet) {
   return new FinanceAdjustmentsAdmissionGuard(
     new Reflector(),
     prismaMock() as never,
@@ -99,7 +109,7 @@ describe('FR-005 finance-adjustments release driven by the signed profile', () =
   });
 
   it('refuses the route with 404 while no profile entry exists', async () => {
-    const guard = guardFor(signedProfile());
+    const guard = guardFor(loaderAdmission());
     await expect(guard.canActivate(contextOf())).rejects.toMatchObject({
       status: 404,
       response: expect.objectContaining({ code: 'RELEASE.OPERATION.DISABLED' }),
@@ -126,8 +136,24 @@ describe('FR-005 finance-adjustments release driven by the signed profile', () =
     expect(others.every((op) => op.release === 'DISABLED')).toBe(true);
   });
 
+  it('admits only list-A register-backed rows, not any id the manifest names', () => {
+    // BP-FIN-EXPORT-001 is a feature-18 row of the same catalogue, but it is
+    // list B (OWNER-EXPORT-001) and has no register row, so the closed
+    // allow-list drops it even when the signed manifest requests it.
+    const projected = stagingProfile(['BP-FIN-EXPORT-001'], {
+      'BP-FIN-EXPORT-001': { ...SIGNED_APPLIES_ALL },
+    });
+    expect(projected.admitted.has('BP-FIN-EXPORT-001')).toBe(false);
+    expect(projected.cellOverrides).toEqual({});
+    expect(
+      financeAdjustmentsOperations(projected).every(
+        (op) => op.release === 'DISABLED',
+      ),
+    ).toBe(true);
+  });
+
   it('still refuses an admitted row whose PENDING cell has no signed override (INV-AUTHZ-045)', async () => {
-    const guard = guardFor(signedProfile(['BP-FIN-VIEW-001']));
+    const guard = guardFor(loaderAdmission(['BP-FIN-VIEW-001']));
     await expect(guard.canActivate(contextOf())).rejects.toMatchObject({
       status: 404,
       response: expect.objectContaining({ code: 'RELEASE.OPERATION.DISABLED' }),
@@ -137,7 +163,7 @@ describe('FR-005 finance-adjustments release driven by the signed profile', () =
 
   it('admits the route once the signed profile signs the row and its cells', async () => {
     const guard = guardFor(
-      signedProfile(['BP-FIN-VIEW-001'], {
+      loaderAdmission(['BP-FIN-VIEW-001'], {
         'BP-FIN-VIEW-001': { ...SIGNED_APPLIES_ALL },
       }),
     );
@@ -148,11 +174,11 @@ describe('FR-005 finance-adjustments release driven by the signed profile', () =
     const signed = {
       'BP-FIN-VIEW-001': { ...SIGNED_APPLIES_ALL },
     };
-    const withEntry = guardFor(signedProfile(['BP-FIN-VIEW-001'], signed));
+    const withEntry = guardFor(loaderAdmission(['BP-FIN-VIEW-001'], signed));
     await expect(withEntry.canActivate(contextOf())).resolves.toBe(true);
 
     // Same signed cells, no admitted row: only the profile entry differs.
-    const withoutEntry = guardFor(signedProfile([], signed));
+    const withoutEntry = guardFor(loaderAdmission([], signed));
     await expect(withoutEntry.canActivate(contextOf())).rejects.toMatchObject({
       status: 404,
       response: expect.objectContaining({ code: 'RELEASE.OPERATION.DISABLED' }),

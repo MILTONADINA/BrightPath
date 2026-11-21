@@ -15,6 +15,11 @@ import {
   type IdentityRequirementId,
 } from '../identity/identity-requirement-gate';
 import { financeCollectionReleaseDecision } from '../finance-collection/applicability/finance-collection-release-admission.helper';
+import { financeAdjustmentsOperations } from '../finance-adjustments/finance-adjustments.catalogue';
+import {
+  financeAdjustmentsProfileAdmission,
+  isFinanceAdjustmentsRowAdmitted,
+} from '../finance-adjustments/finance-adjustments-profile-admission';
 
 const requirement = 'BP-INVITATION-ISSUE-001';
 function fixture() {
@@ -360,16 +365,18 @@ describe('INV-AUTHZ-045 staging boot verifier', () => {
     }
   });
 
-  test('E9 / INV-AUTHZ-045 a caller-chosen or non-list-A id in the manifest admits nothing', () => {
+  test('E9 / INV-AUTHZ-045 a non-list-A or unregistered id in the manifest admits nothing', () => {
     const f = fixture();
     try {
       f.payload.admitted_requirements = [
-        'BP-PAYMENT-REVERSAL-001',
-        'BP-FIN-VIEW-001',
+        // A feature-19 register row the owner has not placed in list A.
+        'BP-PAYMENT-REFUND-001',
+        // A list-A row with no applicability register.
+        'BP-STATEMENT-VIEW-001',
         'BP-NOT-A-ROW-001',
       ];
       Object.assign(f.payload.cells, {
-        'BP-PAYMENT-REVERSAL-001': { '005': 'APPLIES' },
+        'BP-PAYMENT-REFUND-001': { '005': 'APPLIES' },
       });
       f.write();
       const result = resolveStagingReleaseAdmission(f.env);
@@ -377,10 +384,39 @@ describe('INV-AUTHZ-045 staging boot verifier', () => {
       expect(result.finance.cellOverrides).toEqual({});
       expect(
         financeCollectionReleaseDecision(
-          'BP-PAYMENT-REVERSAL-001',
+          'BP-PAYMENT-REFUND-001',
           result.finance,
         ).refusal,
       ).toBe('PENDING_CELL');
+    } finally {
+      f.cleanup();
+    }
+  });
+
+  test('E9 / INV-AUTHZ-045 a signed staging manifest admits a feature-18 list-A row', () => {
+    const f = fixture();
+    try {
+      f.payload.admitted_requirements = ['BP-FIN-VIEW-001', 'BP-NOT-A-ROW-001'];
+      Object.assign(f.payload.cells, {
+        'BP-FIN-VIEW-001': { '005': 'APPLIES' },
+      });
+      f.write();
+      const result = resolveStagingReleaseAdmission(f.env);
+      expect([...result.finance.admitted]).toEqual(['BP-FIN-VIEW-001']);
+      expect(result.finance.cellOverrides).toEqual({
+        'BP-FIN-VIEW-001': { BP_GLOBAL_AC_005: 'APPLIES' },
+      });
+      // Feature 18 projects the same loader output into its own vocabulary and
+      // flips only that row's catalogue entry to ENABLED.
+      const admission = financeAdjustmentsProfileAdmission(result.finance);
+      expect(
+        isFinanceAdjustmentsRowAdmitted('BP-FIN-VIEW-001', admission),
+      ).toBe(true);
+      const view = financeAdjustmentsOperations(admission).find(
+        (operation) => operation.id === 'finance.report.view',
+      );
+      expect(view).toMatchObject({ release: 'ENABLED' });
+      expect(view?.globalAc.every((cell) => cell === 'APPLIES')).toBe(true);
     } finally {
       f.cleanup();
     }

@@ -3484,8 +3484,15 @@ signed profile manifests and backend startup/readiness.
 exact bytes and MUST bind Ed25519 verification keys and one explicit environment
 identity. A manifest MUST verify over canonical sorted-key JSON and bind the
 same environment as both policy and RELEASE_ENVIRONMENT_ID. Only known identity
-requirements explicitly admitted by that manifest may receive signed cell
-overrides. Pending cells MUST still refuse admission without an override.
+requirements, and the closed register-backed list-A finance rows, explicitly
+admitted by that manifest may receive signed cell overrides. The admissible
+finance set MUST be derived from the approved FIRST_SCHOOL_PORTAL_V1 list A
+operation set intersected with the feature-18 and feature-19 applicability
+registers; it MUST NOT be caller-chosen, and a row outside that intersection
+MUST be dropped before any guard sees it. This staging-only extension is not a
+weaker path through the production policy. Pending cells MUST still refuse
+admission without an override. Every release-restricted runtime MUST refuse a
+staging boot policy.
 Resolution MUST occur once at startup through RELEASE_ADMISSION_SET, not inside
 the identity gate. Missing configuration MUST retain the frozen empty default;
 partial, malformed, untrusted, tampered or wrong-environment configuration MUST
@@ -3498,7 +3505,9 @@ permissions, including when paths traverse symlinks.
 **Falsified by:** a staging policy or manifest admitted with a changed byte,
 an unpinned digest, an unknown key id, an expired `not_after`, or an environment
 other than RELEASE_ENVIRONMENT_ID; a cell override applied to a requirement the
-manifest does not admit; an admission set that can be widened after startup; or
+manifest does not admit; a finance row admitted by a staging manifest that is
+not in the derived list A / applicability-register intersection, or a
+caller-chosen finance id; an admission set that can be widened after startup; or
 a release-restricted runtime that becomes ready while any staging release
 variable is set.
 
@@ -3508,7 +3517,9 @@ silent production trust path, the shortcut ADR-005 and ADR-007 forbid.
 
 **Enforced by:**
 `backend/src/release-authority/staging-boot-policy.loader.spec.ts`,
-`backend/src/release-authority/release-admission-set.provider.spec.ts`, and
+`backend/src/release-authority/release-admission-set.provider.spec.ts`,
+`backend/src/finance-collection/applicability/finance-collection-release-admission.spec.ts`,
+`backend/src/finance-adjustments/rows/FR-005.profile-admission.spec.ts`, and
 `deploy/selfhost/tests/staging-release-root.test.mjs`.
 
 ### INV-AUTHZ-028 — Release admission MUST fail closed until total operation authority is proven

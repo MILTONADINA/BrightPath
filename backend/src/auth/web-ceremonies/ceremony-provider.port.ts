@@ -5,10 +5,11 @@ import type { ProviderCeremony } from './ceremony-catalogue';
 import type { BffProviderCredentials } from '../bff-session-crypto.helper';
 
 /**
- * Backend-only provider adapter boundary. Production binds GoTrueMfaProvider for
- * session-bound TOTP. Unsupported recovery/setup and provider-start ceremonies
- * retain the disabled implementation. No SDK session state or provider errors
- * cross this boundary; no BrightPath-owned seed or code verifier exists here.
+ * Backend-only provider adapter boundary. Production binds
+ * GoTrueCeremonyProvider (recovery/setup links plus session-bound TOTP);
+ * provider-start ceremonies retain the disabled implementation. No SDK session
+ * state or provider errors cross this boundary; no BrightPath-owned seed or
+ * code verifier exists here.
  */
 export interface WebCeremonyProviderPort {
   /** Set a new password for a verified identity (recovery/setup completion). */

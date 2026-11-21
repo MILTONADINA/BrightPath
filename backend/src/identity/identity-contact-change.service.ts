@@ -1,4 +1,14 @@
-import { ForbiddenException, Inject, Injectable } from '@nestjs/common';
+import {
+  ForbiddenException,
+  Inject,
+  Injectable,
+  Optional,
+} from '@nestjs/common';
+import { RELEASE_ADMISSION_SET } from '../release-authority/release-admission-set.provider';
+import {
+  EMPTY_RELEASE_ADMISSION,
+  type ReleaseAdmissionSet,
+} from '../release-authority/staging-boot-policy.loader';
 import { PrismaService } from '../prisma/prisma.service';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { requireTenantId } from '../common/require-tenant-id';
@@ -56,20 +66,23 @@ export class IdentityContactChangeService {
   constructor(
     private readonly prisma: PrismaService,
     @Inject(CONTACT_CHANGE_PORTS) private readonly ports: ContactChangePorts,
+    @Optional()
+    @Inject(RELEASE_ADMISSION_SET)
+    private readonly release: ReleaseAdmissionSet = EMPTY_RELEASE_ADMISSION,
   ) {}
 
   start(
     req: RoleScopedRequest,
     body: IdentityContactChangeStartDto,
   ): Promise<IdentityContactChangeViewDto> {
-    assertRequirementAdmitted('BP-ACCOUNT-CONTACT-001');
+    this.assertAdmitted();
     return startContactChange(this.deps(), this.own(req), body);
   }
 
   async current(
     req: RoleScopedRequest,
   ): Promise<IdentityContactChangeCurrentDto> {
-    assertRequirementAdmitted('BP-ACCOUNT-CONTACT-001');
+    this.assertAdmitted();
     const ctx = this.own(req);
     return { item: await currentOwnContactChange(this.prisma, ctx, ctx.now) };
   }
@@ -79,7 +92,7 @@ export class IdentityContactChangeService {
     id: string,
     body: IdentityContactChangeProveOldDto,
   ): Promise<IdentityContactChangeViewDto> {
-    assertRequirementAdmitted('BP-ACCOUNT-CONTACT-001');
+    this.assertAdmitted();
     return proveOldChannel(this.deps(), this.own(req), id, body);
   }
 
@@ -88,7 +101,7 @@ export class IdentityContactChangeService {
     id: string,
     body: IdentityContactChangeProveNewDto,
   ): Promise<IdentityContactChangeViewDto> {
-    assertRequirementAdmitted('BP-ACCOUNT-CONTACT-001');
+    this.assertAdmitted();
     return proveNewChannel(this.deps(), this.own(req), id, body);
   }
 
@@ -96,7 +109,7 @@ export class IdentityContactChangeService {
     req: RoleScopedRequest,
     id: string,
   ): Promise<IdentityContactChangeViewDto> {
-    assertRequirementAdmitted('BP-ACCOUNT-CONTACT-001');
+    this.assertAdmitted();
     const ctx = this.own(req);
     return cancelOwnContactChange(this.prisma, ctx, id, ctx.now);
   }
@@ -106,7 +119,7 @@ export class IdentityContactChangeService {
     id: string,
     body: IdentityContactChangeOperatorEvidenceDto,
   ): Promise<IdentityContactChangeViewDto> {
-    assertRequirementAdmitted('BP-ACCOUNT-CONTACT-001');
+    this.assertAdmitted();
     return recordOperatorEvidence(this.deps(), this.operator(req), id, body);
   }
 
@@ -114,12 +127,19 @@ export class IdentityContactChangeService {
     req: RoleScopedRequest,
     id: string,
   ): Promise<IdentityContactChangeViewDto> {
-    assertRequirementAdmitted('BP-ACCOUNT-CONTACT-001');
+    this.assertAdmitted();
     return confirmOperatorEvidence(this.deps(), this.operator(req), id);
   }
 
   private deps(): ContactChangeDeps {
     return { prisma: this.prisma, ports: this.ports };
+  }
+  private assertAdmitted(): void {
+    assertRequirementAdmitted(
+      'BP-ACCOUNT-CONTACT-001',
+      this.release.admitted,
+      this.release.cellOverrides,
+    );
   }
 
   private own(req: RoleScopedRequest): ContactChangeContext {

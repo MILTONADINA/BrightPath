@@ -60,7 +60,9 @@ const DUE_EXIT_BATCH_MAX = 100;
  *  - fences only THIS tenant's grants (and only the actor's schools for a
  *    school-scoped actor) — other tenants' grants are never touched;
  *  - ends this tenant's sessions (all sessions only when no grant remains in
- *    any tenant, which also archives the profile and later bans the identity);
+ *    any tenant, which also archives the profile and later bans the identity;
+ *    the tenant-visible outcome is the same either way — INV-TENANCY-001,
+ *    class IDENTITY_LIFECYCLE);
  *  - ends active memberships (class-teacher/warden pointers, active subject
  *    assignments are deactivated, not deleted);
  *  - marks staff.employment_status 'terminated' and the employment 'ended'
@@ -262,7 +264,12 @@ export async function fenceStaffExit(
     await endActiveMemberships(tx, tenantId, staff.id, now);
 
     let grantsFenced = 0;
-    let sessions: 'none' | 'tenant' | 'all' = 'none';
+    // INV-TENANCY-001 (class IDENTITY_LIFECYCLE): this audit row is tenant
+    // scope, so it records only the tenant-scoped fact — whether THIS tenant's
+    // sessions ended. The cross-tenant grant count decides `globallyDisabled`
+    // and the all-tenant revoke below; its answer is never written here, or a
+    // tenant auditor would learn whether a grant survives elsewhere.
+    let sessions: 'none' | 'revoked' = 'none';
     let banUserId: string | null = null;
     if (userId) {
       const fenced = await tx.user_roles.deleteMany({
@@ -288,7 +295,7 @@ export async function fenceStaffExit(
           now,
           transactionClient: true,
         });
-        sessions = globallyDisabled ? 'all' : 'tenant';
+        sessions = scope.tenantWide ? 'revoked' : 'none';
       }
       await tx.subject_assignments.updateMany({
         where: {

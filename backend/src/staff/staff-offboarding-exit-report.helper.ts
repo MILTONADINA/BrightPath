@@ -111,10 +111,11 @@ export async function offboardStaff(
       data: { deleted_at: now },
     });
 
-    // The HR state transition uses the primary key only because the caller
-    // already resolved the row with a tenant-scoped findFirst.
+    // The HR state transition repeats the tenant predicate the tombstone above
+    // proved: the caller's tenant is the authority boundary for this row, so the
+    // write carries it too (INV-TENANCY-001) instead of trusting the parameter.
     await tx.staff.update({
-      where: { id: staff.id },
+      where: { id: staff.id, tenant_id: tenantId },
       data: { employment_status: 'terminated', updated_at: now },
     });
 
@@ -174,8 +175,14 @@ export async function offboardStaff(
     // actor cannot safely end every session in a tenant where another school
     // grant survives; DB role checks make the removed grant unusable without
     // signing the user out of the other school.
-    const sessionsInScope = globallyDisabled || actorScope.tenantWide;
-    if (sessionsInScope) {
+    //
+    // INV-TENANCY-001 (class IDENTITY_LIFECYCLE): `sessionsInScope` is reported
+    // to the tenant in exit_report, so it may only restate the actor's OWN
+    // scope. The cross-tenant grant count above can also end every session, but
+    // that answer must not select a report status: the report is identical
+    // whether or not a grant survives elsewhere.
+    const sessionsInScope = actorScope.tenantWide;
+    if (globallyDisabled || sessionsInScope) {
       await revokeAllUserSessions(tx, userId, {
         ...(globallyDisabled ? {} : { tenantId }),
         now,

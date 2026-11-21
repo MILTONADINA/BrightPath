@@ -75,8 +75,8 @@ export class GdprErasureService {
         anonymizedHash,
         now,
       );
-      counts.scope = identity.scope;
-      counts.profileAnonymized = identity.profileAnonymized;
+      // INV-TENANCY-001 (IDENTITY_LIFECYCLE): only tenant-projected counters
+      // reach the receipt; `globallyDisabled` only selects the consent scope.
       counts.rolesRevoked = identity.rolesRevoked;
       counts.sessionsRevoked = identity.sessionsRevoked;
       counts.preferencesCleared = identity.preferencesCleared;
@@ -166,7 +166,7 @@ export class GdprErasureService {
         tx,
         userId,
         tenantId,
-        identity.scope === 'global',
+        identity.globallyDisabled,
         now,
       );
       counts.consentsRevoked =
@@ -175,14 +175,16 @@ export class GdprErasureService {
 
     // Only logged once the erasure transaction has committed — a rollback above
     // throws before reaching here, so we never record 'completed' for a partial
-    // erasure that left residual PII behind.
+    // erasure that left residual PII behind. The receipt is tenant scope and
+    // never states whether the identity also lost a grant in another tenant
+    // (INV-TENANCY-001, class IDENTITY_LIFECYCLE).
     await this.prisma.security_audit_events.create({
       data: {
         tenant_id: tenantId,
         user_id: userId,
         event_type: 'data_erasure_completed',
         severity: 'high',
-        description: `Data erasure completed (${counts.scope}). Reason: ${reason ?? 'Not provided'}. Profile anonymized: ${counts.profileAnonymized}, Roles revoked: ${counts.rolesRevoked}, Sessions revoked: ${counts.sessionsRevoked}, Students anonymized: ${counts.studentsAnonymized}, Enrollments: ${counts.enrollmentsSoftDeleted}, Medical: ${counts.medicalRecordsErased}, Clinic visits: ${counts.clinicVisitsErased}, Immunizations: ${counts.immunizationRecordsErased}, Notifications: ${counts.notificationsDeleted}, Consents revoked: ${counts.consentsRevoked}`,
+        description: `Data erasure completed. Reason: ${reason ?? 'Not provided'}. Roles revoked: ${counts.rolesRevoked}, Sessions revoked: ${counts.sessionsRevoked}, Students anonymized: ${counts.studentsAnonymized}, Enrollments: ${counts.enrollmentsSoftDeleted}, Medical: ${counts.medicalRecordsErased}, Clinic visits: ${counts.clinicVisitsErased}, Immunizations: ${counts.immunizationRecordsErased}, Notifications: ${counts.notificationsDeleted}, Consents revoked: ${counts.consentsRevoked}`,
         resolved: true,
       },
     });

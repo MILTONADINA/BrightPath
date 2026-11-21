@@ -37,7 +37,9 @@ describe('SecurityLockoutService.adminUnlockAccount (F-040)', () => {
     expect(mockPrisma.$transaction.mock.calls[0][0]).toHaveLength(2);
     expect(mockPrisma.profiles.update).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { id: 'user-1' },
+        // INV-TENANCY-001: the admin-supplied id is pinned to the tenant the
+        // profile read resolved, never a bare primary key.
+        where: { id: 'user-1', tenant_id: 't1' },
         data: expect.objectContaining({ status: 'active' }),
       }),
     );
@@ -131,6 +133,95 @@ describe('SecurityLockoutService.recordLoginAttempt (tenant attribution)', () =>
     expect(prisma.login_attempts.create).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({ tenant_id: null }),
+      }),
+    );
+  });
+});
+
+describe('SecurityLockoutService.checkAndLockAccount (INV-TENANCY-001)', () => {
+  let service: SecurityLockoutService;
+
+  const prisma = {
+    profiles: {
+      findUnique: jest.fn(),
+      update: jest.fn().mockResolvedValue({}),
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+    },
+    tenant_security_settings: { findUnique: jest.fn().mockResolvedValue(null) },
+    login_attempts: {
+      count: jest.fn().mockResolvedValue(5),
+      create: jest.fn().mockResolvedValue({}),
+    },
+    security_audit_events: { create: jest.fn().mockResolvedValue({}) },
+    user_sessions: {
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      create: jest.fn().mockResolvedValue({}),
+    },
+    $executeRaw: jest.fn().mockResolvedValue(1),
+    $queryRaw: jest.fn().mockImplementation((sql: { sql?: string }) => {
+      const text = sql?.sql ?? String(sql);
+      if (text.includes('to_regprocedure'))
+        return Promise.resolve([{ installed: true }]);
+      if (text.includes('bff_revoke_all('))
+        return Promise.resolve([{ epoch: 2 }]);
+      return Promise.resolve([
+        { target_is_owner: false, owner_would_remain: true },
+      ]);
+    }),
+  };
+
+  beforeEach(async () => {
+    jest.clearAllMocks();
+    prisma.profiles.updateMany.mockResolvedValue({ count: 1 });
+    prisma.login_attempts.count.mockResolvedValue(5);
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        SecurityLockoutService,
+        { provide: PrismaService, useValue: prisma },
+      ],
+    }).compile();
+    service = module.get(SecurityLockoutService);
+  });
+
+  // The authenticated subject's id is not a tenant key. A bare-id write reached
+  // a tenant-scoped profiles row on a service_role client that bypasses RLS.
+  it('pins the lock write to the tenant the profile read resolved', async () => {
+    prisma.profiles.findUnique.mockResolvedValue({
+      status: 'active',
+      updated_at: new Date(),
+      tenant_id: 'tenant-1',
+    });
+
+    await expect(
+      service.checkAndLockAccount('user-1', '1.1.1.1'),
+    ).resolves.toEqual({ locked: true });
+
+    expect(prisma.profiles.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: 'user-1', tenant_id: 'tenant-1' },
+        data: expect.objectContaining({ status: 'locked' }),
+      }),
+    );
+  });
+
+  it('pins the auto-unlock compare-and-set to the same tenant', async () => {
+    prisma.profiles.findUnique.mockResolvedValue({
+      status: 'locked',
+      updated_at: new Date(Date.now() - 24 * 60 * 60 * 1000),
+      tenant_id: 'tenant-1',
+    });
+
+    await expect(
+      service.checkAndLockAccount('user-1', '1.1.1.1'),
+    ).resolves.toEqual({ locked: false });
+
+    expect(prisma.profiles.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          id: 'user-1',
+          tenant_id: 'tenant-1',
+          status: 'locked',
+        }),
       }),
     );
   });

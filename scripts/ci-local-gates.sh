@@ -2345,6 +2345,8 @@ node_test_floor 'cross-repo identity--identity-FR-012-US-21.8-propagation' \
 [ $? -ne 0 ] && fail=1
 node_test_floor 'cross-repo common--workflow-contract--FR-004.transition-record' \
   scripts/cross-repo-contracts/common--workflow-contract--FR-004.transition-record.test.mjs 3
+node_test_floor 'cross-repo auth--inv-sec-080-template' \
+  scripts/cross-repo-contracts/auth--inv-sec-080-template.test.mjs 2
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[84] Backend jest suites that read repository files run on the host (INV-VERIFY-010)."

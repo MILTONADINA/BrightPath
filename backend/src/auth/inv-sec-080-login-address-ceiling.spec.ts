@@ -2,8 +2,9 @@
  * INV-SEC-080 (review F1/F2/F3): the BFF login per-address ceiling is the
  * configured durable abuse budget. The release pre-gate's per-address budget
  * (`ReleasePreGateThrottlerGuard`) is named explicitly and must never be
- * tighter than it; that binding is asserted at boot against the real operator
- * template `deploy/selfhost/.env.example` (never a real .env) and the real
+ * tighter than it; that binding is asserted at boot against the operator template's
+ * login-budget values (fixture, bound to `deploy/selfhost/.env.example` by a
+ * cross-repo contract; never a real .env) and the real
  * throttler tier list imported from `app.module.ts`. The clause's feature-55
  * `auth.login` claim is bound to the versioned configuration source and the
  * login handler's own `@AbuseBudget` metadata.
@@ -40,20 +41,22 @@ const BOOT_BASE: Record<string, string> = {
 };
 
 /**
- * `deploy/selfhost/.env.example` — the operator template. Its
- * AUTH_CEREMONY_HASH_KEY is a CHANGE_ME placeholder, so a real 32-byte key is
- * substituted before the budget config can report the address budget.
+ * `deploy/selfhost/.env.example` — the operator template. The receipt mounts
+ * only backend/ (INV-VERIFY-010), so its login-budget values are read from the
+ * in-mount fixture, and the cross-repo contract
+ * `auth--inv-sec-080-template.test.mjs` proves the real template still matches
+ * that fixture. AUTH_CEREMONY_HASH_KEY is a CHANGE_ME placeholder in the
+ * template, so a real 32-byte key is substituted before the budget config can
+ * report the address budget.
  */
 function templateEnv(): Record<string, string> {
-  const text = readFileSync(
-    join(__dirname, '../../../deploy/selfhost/.env.example'),
-    'utf8',
-  );
-  const env: Record<string, string> = {};
-  for (const line of text.split('\n')) {
-    const match = /^([A-Z0-9_]+)=(.*)$/.exec(line.trim());
-    if (match) env[match[1]] = match[2];
-  }
+  const fixture = JSON.parse(
+    readFileSync(
+      join(__dirname, 'selfhost-template-login-budget.fixture.json'),
+      'utf8',
+    ),
+  ) as { env: Record<string, string> };
+  const env: Record<string, string> = { ...fixture.env };
   env.AUTH_CEREMONY_HASH_KEY = hashKey;
   return env;
 }

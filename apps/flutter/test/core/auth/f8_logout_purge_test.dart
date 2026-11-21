@@ -10,6 +10,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:brightpath/core/auth/app_secure_storage.dart';
+import 'package:brightpath/core/auth/http_native_logout_port.dart';
 import 'package:brightpath/core/auth/native_logout.dart';
 import 'package:brightpath/core/auth/native_logout_port.dart';
 import 'package:brightpath/core/auth/native_session_authority.dart';
@@ -23,6 +24,9 @@ import 'package:brightpath/core/offline/sync_queue_drift_store.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'http_native_logout_port_test.dart'
+    show RecordingAdapter, token, binding;
 
 const owner = 'teacher-a';
 const tenant = 'tenant-a';
@@ -142,6 +146,46 @@ Future<RevocationAck> offline() async =>
     throw const SocketException('Network is unreachable');
 
 void main() {
+  test(
+      'ADR-012 7.1 F8 F10 HTTP deferred reply deletes custody only on full ack',
+      () async {
+    final h = await Harness.create();
+    final adapter = RecordingAdapter();
+    final port = HttpNativeLogoutPort(
+      baseUrl: 'https://api.example.test',
+      storage: appSecureStorage,
+      accessToken: () async => token,
+      adapterFactory: () => adapter,
+    );
+    h.keychain[revocationCapabilityKey(sessionId)] = binding;
+    adapter.fail = true;
+    expect((await h.logout(port)).status, LogoutStatus.revocationPending);
+    expect(h.credentialsGone, isTrue);
+    adapter.fail = false;
+    adapter.body = {'status': 'REVOKED', 'providerRevocation': 'PENDING'};
+    expect(
+      await flushPendingRevocations(
+        storage: appSecureStorage,
+        port: port,
+        tombstones: h.tombstones,
+      ),
+      1,
+    );
+    expect(await h.tombstones.list(), hasLength(1));
+    expect(h.keychain[revocationCapabilityKey(sessionId)], binding);
+    adapter.body = {'status': 'REVOKED', 'providerRevocation': 'REVOKED'};
+    expect(
+      await flushPendingRevocations(
+        storage: appSecureStorage,
+        port: port,
+        tombstones: h.tombstones,
+      ),
+      0,
+    );
+    expect(await h.tombstones.list(), isEmpty);
+    expect(h.keychain.containsKey(revocationCapabilityKey(sessionId)), isFalse);
+  });
+
   test(
       'F8 NATIVE-SESSION-AC-002 count classifies unsent, sent-unacknowledged '
       'and indeterminate owner rows and ignores committed and other owners',
@@ -336,10 +380,8 @@ void main() {
     expect(h.keychain.containsKey(revocationCapabilityKey(sessionId)), isFalse);
   });
 
-  test(
-      'F8 NOT_PROVEN (NestJS native logout + capability-only revocation '
-      'endpoints, their DTOs/OpenAPI and a no-Bearer/no-cookie HTTP adapter '
-      'are not built) the only port never claims a revocation', () async {
+  test('ADR-012 7.1 F8 disabled profile port never claims a revocation',
+      () async {
     const port = UnbuiltNativeLogoutPort();
     expect(await port.logoutCurrentSession(), RevocationAck.indeterminate);
     expect(await port.revokeWithCapability('c'), RevocationAck.indeterminate);

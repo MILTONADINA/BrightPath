@@ -25,7 +25,8 @@ Future<Directory> sessionCustodyDirectory() async => Directory(
       '${(await getApplicationSupportDirectory()).path}/session_custody',
     );
 
-/// Server-side native logout; the backend endpoint is not built yet.
+/// Disabled until native custody/profile approval. Approved composition may
+/// override with HttpNativeLogoutPort and bind after the sign-in ceremony.
 final nativeLogoutPortProvider =
     Provider<NativeLogoutPort>((_) => const UnbuiltNativeLogoutPort());
 

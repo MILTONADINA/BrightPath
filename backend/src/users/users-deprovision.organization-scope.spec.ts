@@ -170,10 +170,16 @@ describe('user de-provisioning — organization scope', () => {
       },
       { grantsElsewhere: 0 },
     );
-    const client = prisma as unknown as {
+    // Typed accessors instead of a double assertion: the fake is built by
+    // makePrisma, and these name exactly the delegates this test inspects.
+    const sessionRevokes = (client: {
       user_sessions: { updateMany: jest.Mock };
-      profiles: { update: jest.Mock };
-    };
+    }) =>
+      client.user_sessions.updateMany.mock.calls
+        .map(([arg]) => arg)
+        .filter((arg) => arg?.where?.is_active === true);
+    const profileWrite = (client: { profiles: { update: jest.Mock } }) =>
+      client.profiles.update.mock.calls[0][0];
 
     const result = await deprovisionProfile(
       prisma,
@@ -185,14 +191,10 @@ describe('user de-provisioning — organization scope', () => {
 
     // The uniform projection, exactly as for a tenant-wide actor.
     expect(result).toEqual({ id: 'u-target', removed: true });
-    const revokes = client.user_sessions.updateMany.mock.calls
-      .map(([arg]) => arg)
-      .filter((arg) => arg?.where?.is_active === true);
+    const revokes = sessionRevokes(prisma);
     expect(revokes).toHaveLength(1);
     expect(revokes[0].where).not.toHaveProperty('tenant_id');
-    expect(client.profiles.update.mock.calls[0][0].data.status).toBe(
-      'archived',
-    );
+    expect(profileWrite(prisma).data.status).toBe('archived');
   });
 
   it('leaves the tenant-wide actor cascade exactly as it was', async () => {

@@ -4397,7 +4397,11 @@ cursor boundary that web clients were required to use.
 
 **Enforced by:**
 `scripts/check-direct-db-calls.mjs` in gate `[8]` and
-`.github/workflows/gate-integrity.yml`. The subscription-payment migration is
+`.github/workflows/gate-integrity.yml`. Gate [17] of `scripts/ci-local-gates.sh`
+(`scripts/run-migration-regression-gate.sh`) runs
+`supabase/migrations/tests/r122_postgrest_privilege_boundaries.test.mjs`, so no
+migration after the PostgREST boundary can re-grant a browser role a table or
+column. The subscription-payment migration is
 covered at its browser boundary by
 `apps/portal/src/tests/lib/api/subscription-payment-initiation.test.ts`,
 `apps/portal/src/tests/hooks/usePlanSelection.test.ts`, and

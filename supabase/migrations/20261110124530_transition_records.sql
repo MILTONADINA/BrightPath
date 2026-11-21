@@ -57,9 +57,10 @@ CREATE TRIGGER transition_records_no_truncate
 
 ALTER TABLE public.transition_records ENABLE ROW LEVEL SECURITY;
 
--- No client write grant at all; reads only for authenticated non-bypass roles.
+-- No client grant at all (read or write): browsers use NestJS only.
 REVOKE ALL ON TABLE public.transition_records FROM anon, authenticated;
-GRANT SELECT ON TABLE public.transition_records TO authenticated;
+-- No browser grant: transition records are read through NestJS only (CLAUDE.md rule 3);
+-- the RLS policies below stay as defence in depth for roles that do not bypass RLS.
 
 -- Tenant predicate (restrictive): every read is bounded to the caller's tenant.
 DROP POLICY IF EXISTS transition_records_tenant_scope ON public.transition_records;

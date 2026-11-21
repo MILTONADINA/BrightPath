@@ -18,16 +18,13 @@
 --   public.mfa_backup_codes (code_hash)
 
 -- public.users: column-level REVOKE is ineffective while a table-level grant
--- exists, so remove the table-level grants and re-grant SELECT only on the
--- non-credential columns (the existing tenant-isolation policy still applies).
+-- exists, so remove the table-level grants. No browser role is re-granted any
+-- column: browsers reach application records only through NestJS (CLAUDE.md
+-- rule 3, INV-CONTRACT-012), and the post-repair privilege boundary
+-- (supabase/migrations/tests/r122_postgrest_privilege_boundaries.test.mjs)
+-- refuses unclassified browser column grants.
 REVOKE ALL ON TABLE public.users FROM anon;
 REVOKE ALL ON TABLE public.users FROM authenticated;
-GRANT SELECT (
-  id, tenant_id, email, phone, first_name, last_name, preferred_name,
-  avatar_url, status, email_verified_at, phone_verified_at, last_login_at,
-  two_factor_enabled, preferred_language, timezone, settings, created_at,
-  updated_at, deleted_at
-) ON TABLE public.users TO authenticated;
 REVOKE ALL (password_hash, two_factor_secret) ON TABLE public.users FROM anon;
 REVOKE ALL (password_hash, two_factor_secret) ON TABLE public.users FROM authenticated;
 

@@ -56,10 +56,33 @@ async function migrated() {
     '20261110124050_employment_investigations.sql',
     '20261110124054_employment_redundancy_proposals.sql',
     '20261110124500_16_employment_decisions.sql',
-    completion[0],
   ]) {
     await db.exec(await readFile(join(migrationsDir, name), 'utf8'));
   }
+  // The earlier chain (decisions) legitimately needs employment_findings, so the
+  // completion migration's own contribution to that table is measured across the
+  // one step that is under test.
+  // Every table whose name mentions a finding is listed, so a NEW finding table
+  // (not only employment_findings, which already exists) is caught, and the
+  // rows of employment_findings are counted so an inserted finding is caught.
+  const findingState = async () => ({
+    tables: (
+      await db.query(
+        `SELECT relname FROM pg_class WHERE relkind = 'r' AND relname LIKE '%finding%'`,
+      )
+    ).rows.map((r) => r.relname),
+    rows: (await db.query(`SELECT count(*)::int AS n FROM public.employment_findings`)).rows[0].n,
+  });
+  const before = await findingState();
+  const completionSql = await readFile(join(migrationsDir, completion[0]), 'utf8');
+  await db.exec(completionSql);
+  const afterStep = await findingState();
+  db.completionFindingsTablesAdded = afterStep.tables.filter((t) => !before.tables.includes(t)).length;
+  db.completionFindingRowsAdded = afterStep.rows - before.rows;
+  // The source itself: no statement creates a finding table or writes a finding.
+  db.completionSourceWritesFinding =
+    /CREATE\s+TABLE[^;(]*finding/i.test(completionSql.replace(/--.*$/gm, '')) ||
+    /INSERT\s+INTO\s+(?:public\.)?employment_finding/i.test(completionSql.replace(/--.*$/gm, ''));
   await db.query(
     `INSERT INTO public.employment_complaints
        (id, tenant_id, organization_id, complainant_staff_id, intent_id, category, allegation_ref)
@@ -163,10 +186,9 @@ test('US-16.2 completion is append-only, holds no finding, and the table enables
   for (const forbidden of ['finding', 'finding_id', 'outcome', 'score', 'sanction']) {
     assert.ok(!names.includes(forbidden), `completion must not carry ${forbidden}`);
   }
-  const findingsTable = await db.query(
-    `SELECT 1 FROM pg_class WHERE relname = 'employment_findings'`,
-  );
-  assert.equal(findingsTable.rows.length, 0, 'completion migration creates no finding table or row');
+  assert.equal(db.completionFindingsTablesAdded, 0, 'completion migration creates no finding table');
+  assert.equal(db.completionFindingRowsAdded, 0, 'completion migration inserts no finding row');
+  assert.equal(db.completionSourceWritesFinding, false, 'completion migration source creates or writes no finding');
   const rls = await db.query(
     `SELECT relrowsecurity FROM pg_class WHERE relname = 'employment_investigation_completions'`,
   );

@@ -142,6 +142,20 @@ test('accounting-policy versions are append-only', async () => {
     /ASSET\.POLICY\.APPEND_ONLY/,
   );
   await assert.rejects(
+    db.query(
+      `TRUNCATE public.asset_class_policy_versions, public.accounting_policy_versions`,
+    ),
+    /ASSET\.POLICY\.APPEND_ONLY/,
+  );
+  // The joint TRUNCATE above also fires the class-policy table's own truncate
+  // trigger (same message), so it cannot prove this table's trigger. Drop the
+  // referencing foreign key on this throwaway database and truncate this table
+  // alone: only accounting_policy_versions_no_truncate can refuse it now.
+  await db.exec(
+    `ALTER TABLE public.asset_class_policy_versions
+       DROP CONSTRAINT asset_class_policy_versions_accounting_version_fkey`,
+  );
+  await assert.rejects(
     db.query(`TRUNCATE public.accounting_policy_versions`),
     /ASSET\.POLICY\.APPEND_ONLY/,
   );

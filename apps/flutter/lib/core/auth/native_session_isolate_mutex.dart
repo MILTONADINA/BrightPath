@@ -6,6 +6,7 @@ import 'dart:ui' show IsolateNameServer;
 import 'package:flutter/foundation.dart' show visibleForTesting;
 
 part 'native_session_isolate_coordinator.dart';
+part 'native_session_isolate_reclaim.dart';
 
 /// ADR-012 4.4 (F3): the process-wide mutex that serializes session refresh
 /// across Flutter isolates (foreground engine, WorkManager/BGTask engines).
@@ -21,18 +22,26 @@ part 'native_session_isolate_coordinator.dart';
 /// next holder receives them, so a waiter whose re-read finds that token can
 /// use it without a provider call. Nothing here touches disk.
 ///
-/// An unresponsive or dead coordinator is never replaced here: silence does
-/// not prove death, and electing a second coordinator could let two isolates
-/// rotate one refresh token. [acquire] throws instead; the caller treats that
-/// as an indeterminate refresh (INV-SEC-025: keep everything, never sign out).
+/// An engine that registered the actor retires it at shutdown
+/// ([retireOwnedCoordinator]); a process that crashed leaves the name pointing
+/// at a dead port. Silence alone never replaces it at once: [acquire] fails
+/// closed (INV-SEC-025: keep everything, never sign out) until the whole
+/// process has seen a full [leaseTimeout] of uninterrupted silence. A live
+/// coordinator answers every command without awaiting and expires an
+/// unreleased lease at [leaseTimeout], so silence for a whole lease window
+/// means no live owner is left to protect — only then may the next acquirer
+/// reclaim the name. Two live owners stay impossible: a coordinator holding a
+/// lease answers, and a stalled owner has already lost its lease.
 class NativeSessionIsolateMutex {
   NativeSessionIsolateMutex({
     String name = defaultName,
     Duration attemptTimeout = const Duration(seconds: 3),
     int attempts = 3,
+    Duration reclaimSilence = leaseTimeout,
   })  : _name = name,
         _attemptTimeout = attemptTimeout,
-        _attempts = attempts;
+        _attempts = attempts,
+        _reclaimSilence = reclaimSilence;
 
   static const defaultName = 'brightpath.native-session.mutex.v1';
 
@@ -43,46 +52,80 @@ class NativeSessionIsolateMutex {
   final String _name;
   final Duration _attemptTimeout;
   final int _attempts;
+  final Duration _reclaimSilence;
+
+  /// When this isolate first probed [port] without any answer.
+  final Map<SendPort, DateTime> _silentSince = {};
 
   Future<NativeSessionLease> acquire() async {
     for (var attempt = 0; attempt < _attempts; attempt++) {
       final port = _coordinatorPort();
-      final token = Capability();
-      final local = _owned[port];
-      if (local != null) {
-        final handoff = await local
-            .acquire(token)
-            .timeout(_attemptTimeout, onTimeout: () => null);
-        if (handoff != null) return NativeSessionLease._(port, token, handoff);
-        local.cancel(token);
+      if (_silenceReached(port)) {
+        _reclaimSilent(port);
         continue;
       }
-      final replies = ReceivePort();
-      try {
-        port.send(<Object>['acquire', token, replies.sendPort]);
-        final grant = await replies.first.timeout(
-          _attemptTimeout,
-          onTimeout: () => null,
-        );
-        if (grant is List && grant.isNotEmpty && grant[0] == 'grant') {
-          return NativeSessionLease._(port, token, _Handoff.decode(grant));
-        }
-        port.send(<Object>['cancel', token]);
-      } finally {
-        replies.close();
+      final token = Capability();
+      final local = _owned[port];
+      final outcome = local != null
+          ? await _localGrant(local, token)
+          : await _remoteGrant(port, token);
+      if (outcome.granted) {
+        _silentSince.remove(port);
+        return NativeSessionLease._(port, token, outcome.handoff);
+      }
+      if (outcome.answered) {
+        _silentSince.remove(port);
+      } else {
+        _silentSince.putIfAbsent(port, DateTime.now);
       }
     }
     throw const NativeSessionMutexUnavailable();
   }
 
-  /// WorkManager destroys its engine when the task returns: drop an idle
+  /// A local grant is a plain Completer, so it stays in the caller's zone.
+  Future<_Attempt> _localGrant(_Coordinator local, Capability token) async {
+    final handoff = await local
+        .acquire(token)
+        .timeout(_attemptTimeout, onTimeout: () => null);
+    if (handoff != null) return _Attempt(granted: true, handoff: handoff);
+    local.cancel(token);
+    return const _Attempt(granted: false, answered: true);
+  }
+
+  /// Any reply — even a rejection — proves the actor is alive.
+  Future<_Attempt> _remoteGrant(SendPort port, Capability token) async {
+    final replies = ReceivePort();
+    try {
+      port.send(<Object>['acquire', token, replies.sendPort]);
+      final reply = await replies.first.timeout(
+        _attemptTimeout,
+        onTimeout: () => null,
+      );
+      if (reply is List && reply.isNotEmpty && reply[0] == 'grant') {
+        return _Attempt(granted: true, handoff: _Handoff.decode(reply));
+      }
+      port.send(<Object>['cancel', token]);
+      return _Attempt(granted: false, answered: reply != null);
+    } finally {
+      replies.close();
+    }
+  }
+
+  /// WorkManager destroys its engine when the task returns: drop the
   /// coordinator this isolate owns so the name never points at a dead port.
-  static void retireOwnedCoordinator({String name = defaultName}) {
+  /// Queued waiters are rejected (their retry elects a fresh coordinator)
+  /// instead of hanging, and the name is removed first so that retry cannot
+  /// re-enter the dying actor.
+  static Future<void> retireOwnedCoordinator({String name = defaultName}) async {
     final port = IsolateNameServer.lookupPortByName(name);
     final coordinator = port == null ? null : _owned[port];
-    if (coordinator == null || coordinator.busy) return;
-    IsolateNameServer.removePortNameMapping(name);
-    _owned.remove(port)?.close();
+    if (coordinator == null) return;
+    if (IsolateNameServer.lookupPortByName(name) == port) {
+      IsolateNameServer.removePortNameMapping(name);
+    }
+    await coordinator.retire();
+    _owned.remove(port);
+    coordinator.close();
   }
 
   @visibleForTesting
@@ -93,6 +136,12 @@ class NativeSessionIsolateMutex {
     IsolateNameServer.removePortNameMapping(name);
   }
 
+  bool _silenceReached(SendPort port) =>
+      _silenceReachedFor(_silentSince, port, _reclaimSilence);
+
+  void _reclaimSilent(SendPort stale) =>
+      _reclaimStalePort(_name, _silentSince, stale);
+
   SendPort _coordinatorPort() {
     final existing = IsolateNameServer.lookupPortByName(_name);
     if (existing != null) return existing;
@@ -102,7 +151,14 @@ class NativeSessionIsolateMutex {
       ..handler = coordinator.handle
       ..keepIsolateAlive = false;
     if (IsolateNameServer.registerPortWithName(raw.sendPort, _name)) {
-      return (_owned[raw.sendPort] = coordinator).port;
+      // A concurrent reclaimer may already have dropped this fresh mapping;
+      // only a port still registered under the name may act as coordinator.
+      final registered = IsolateNameServer.lookupPortByName(_name);
+      if (registered == raw.sendPort) {
+        return (_owned[raw.sendPort] = coordinator).port;
+      }
+      raw.close();
+      return registered ?? raw.sendPort;
     }
     raw.close();
     return IsolateNameServer.lookupPortByName(_name) ?? raw.sendPort;

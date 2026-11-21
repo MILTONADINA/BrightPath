@@ -191,6 +191,7 @@ NativeSessionAuthority backgroundAuthority({
   required String mutexName,
   required int providerPort,
   Duration attemptTimeout = const Duration(seconds: 3),
+  Duration reclaimSilence = NativeSessionIsolateMutex.leaseTimeout,
   GoTrueClient? sdk,
 }) {
   final storage = FileSecureStorage(storagePath);
@@ -214,6 +215,7 @@ NativeSessionAuthority backgroundAuthority({
         name: mutexName,
         attemptTimeout: attemptTimeout,
         attempts: 2,
+        reclaimSilence: reclaimSilence,
       ),
       lockPath: lockPath,
     ),

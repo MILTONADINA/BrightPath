@@ -25,9 +25,10 @@ class _Coordinator {
   _Coordinator(this._raw);
 
   final RawReceivePort _raw;
-  final Queue<(Capability, void Function(_Handoff))> _waiting = Queue();
+  final Queue<_SessionWaiter> _waiting = Queue();
   Capability? _owner;
   Timer? _lease;
+  bool _retiring = false;
   _Handoff _last = const _Handoff(null, null);
 
   /// Only requests that were already queued when the hand-off was published
@@ -36,13 +37,37 @@ class _Coordinator {
 
   SendPort get port => _raw.sendPort;
 
-  bool get busy => _owner != null || _waiting.isNotEmpty;
-
   Future<_Handoff?> acquire(Capability token) {
     final granted = Completer<_Handoff?>();
-    _waiting.add((token, granted.complete));
+    if (_retiring) {
+      granted.complete(null);
+      return granted.future;
+    }
+    _waiting.add(
+      _SessionWaiter(
+        token,
+        (handoff) => granted.complete(handoff),
+        () => granted.complete(null),
+      ),
+    );
     _grantNext();
     return granted.future;
+  }
+
+  /// Engine shutdown: reject every queued waiter (never a grant) so its retry
+  /// elects a fresh coordinator instead of hanging, and drop any lease still
+  /// held here — the engine that held it is being destroyed.
+  Future<void> retire() async {
+    _retiring = true;
+    for (final waiter in _waiting) {
+      waiter.reject();
+    }
+    _waiting.clear();
+    _eligible.clear();
+    _lease?.cancel();
+    _lease = null;
+    _owner = null;
+    _raw.keepIsolateAlive = false;
   }
 
   void handle(dynamic m) {
@@ -50,7 +75,17 @@ class _Coordinator {
     final token = m[1] as Capability;
     if (m[0] == 'acquire' && m.length == 3 && m[2] is SendPort) {
       final reply = m[2] as SendPort;
-      _waiting.add((token, (h) => reply.send(['grant', ...h.encode()])));
+      if (_retiring) {
+        reply.send(<Object>['retired', token]);
+        return;
+      }
+      _waiting.add(
+        _SessionWaiter(
+          token,
+          (handoff) => reply.send(<Object?>['grant', ...handoff.encode()]),
+          () => reply.send(<Object>['retired', token]),
+        ),
+      );
       _grantNext();
     } else if (m[0] == 'release') {
       release(token, _Handoff.decode(m.sublist(1)));
@@ -65,13 +100,13 @@ class _Coordinator {
       _last = handoff;
       _eligible
         ..clear()
-        ..addAll(_waiting.map((w) => w.$1));
+        ..addAll(_waiting.map((w) => w.token));
     }
     _expire(token);
   }
 
   void cancel(Capability token) {
-    _waiting.removeWhere((w) => w.$1 == token);
+    _waiting.removeWhere((w) => w.token == token);
     _eligible.remove(token);
     if (token == _owner) _expire(token);
     _keepAlive();
@@ -85,21 +120,23 @@ class _Coordinator {
   }
 
   void _grantNext() {
+    if (_retiring) return;
     if (_owner == null && _waiting.isNotEmpty) {
-      final (token, grant) = _waiting.removeFirst();
-      _owner = token;
+      final waiter = _waiting.removeFirst();
+      _owner = waiter.token;
       _lease = Zone.root.createTimer(
         NativeSessionIsolateMutex.leaseTimeout,
-        () => _expire(token),
+        () => _expire(waiter.token),
       );
-      grant(
-        _eligible.remove(token) ? _last : const _Handoff(null, null),
+      waiter.grant(
+        _eligible.remove(waiter.token) ? _last : const _Handoff(null, null),
       );
     }
     _keepAlive();
   }
 
-  void _keepAlive() => _raw.keepIsolateAlive = busy;
+  void _keepAlive() =>
+      _raw.keepIsolateAlive = _owner != null || _waiting.isNotEmpty;
 
   void close() {
     _lease?.cancel();
@@ -107,4 +144,14 @@ class _Coordinator {
     _eligible.clear();
     _raw.close();
   }
+}
+
+/// A queued acquisition. [grant] hands the lease over; [reject] answers
+/// "no lease" so the acquirer retries elsewhere instead of waiting forever.
+class _SessionWaiter {
+  const _SessionWaiter(this.token, this.grant, this.reject);
+
+  final Capability token;
+  final void Function(_Handoff handoff) grant;
+  final void Function() reject;
 }

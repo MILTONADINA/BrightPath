@@ -37,7 +37,6 @@ import { AcademicCatalogueOperationGuard } from './academic-catalogue-operation.
 import { AssessmentDefinitionBindingService } from './assessment-definition-binding.service';
 import {
   ACADEMIC_DEFINE_ROLES,
-  ACADEMIC_POLICY_ROLES,
   type AcademicRequest,
   requireAcademicIdempotencyKey,
 } from './academic-structure.helper';
@@ -62,7 +61,8 @@ import {
 })
 @Controller('academic')
 @ApiServiceUnavailableResponse({
-  description: 'RELEASE_AUTHORITY_UNAVAILABLE: not admitted by the release profile',
+  description:
+    'RELEASE_AUTHORITY_UNAVAILABLE: not admitted by the release profile',
 })
 @UseGuards(AcademicCatalogueOperationGuard, SupabaseGuard, RolesGuard)
 export class AcademicStructureController {

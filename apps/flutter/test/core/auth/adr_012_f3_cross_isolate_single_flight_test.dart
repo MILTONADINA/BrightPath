@@ -7,7 +7,6 @@
 // (a loopback HttpServer with refresh-token reuse interval 0) and the platform
 // secure-storage channel (one JSON file every isolate opens, like the shared
 // Keychain/Keystore entry).
-import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
@@ -34,7 +33,7 @@ void main() {
     dir = await Directory.systemTemp.createTemp('bp-f3-');
     storagePath = '${dir.path}/keychain.json';
     lockPath = '${dir.path}/native_session.lock';
-    mutexName = 'bp.test.f3.${pid}.${seq++}';
+    mutexName = 'bp.test.f3.$pid.${seq++}';
     provider = await ReuseDetectingProvider.start(seedRefresh: 'rt-0');
     await File(storagePath).writeAsString(
       jsonEncode({f3Key: seededEntry('rt-0', 'gen-A')}),

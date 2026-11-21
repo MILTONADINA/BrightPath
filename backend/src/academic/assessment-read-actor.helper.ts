@@ -2,6 +2,8 @@ import { ForbiddenException } from '@nestjs/common';
 import { requireActorId } from '../common/require-actor-id';
 import type { ActorRoleRow } from '../common/organization-scope.helper';
 import type { PrismaService } from '../prisma/prisma.service';
+import type { RoleCapability } from '../auth/role-grants/first-school-role.catalogue';
+import type { SchoolCapabilityGrant } from '../auth/role-grants/school-capability-grants.helper';
 import {
   academicNotFound,
   ACADEMIC_POLICY_ROLES,
@@ -14,12 +16,20 @@ import {
  * Policy-publish roles (admin, principal, deputy principal) read every definition of a school
  * they hold a row for (a row with no school is tenant-wide and covers each school). Every other
  * definer reads only the definitions of the subject/cohort pairs they are assigned to in that school.
+ * On the grant-admitted routes (@SkipRoles + SchoolCapabilityGuard) roleRows is empty by design:
+ * there the capability grant is what the school delegated for that leaf, so a school where the
+ * caller holds the leaf-wide capability (BP-ASSESSMENT-DEFINE-001, BP-ASSESSMENT-POLICY-001) is a
+ * school-wide read, while a teacher admitted through BP-GRADE-DRAFT-001 keeps the assigned
+ * subject/cohort predicate (spec: "Staff read policy versions and assessment definitions for
+ * their school leaf; teachers read definitions for their assigned subject/cohort").
  */
 
 /** The caller of a definition read: identity and every (role, school) row the caller holds. */
 export interface AssessmentReadActor {
   actorId: string;
   roleRows: ActorRoleRow[];
+  /** Leaf schools where the caller holds the capability grant that admitted this route. */
+  grantedSchools?: readonly string[];
 }
 
 export interface AssignedDefinitionPair {
@@ -27,18 +37,77 @@ export interface AssignedDefinitionPair {
   cohort_id: string;
 }
 
+/**
+ * Admitting capabilities of the definition-read routes (feature-02 lines 154 and 155).
+ * A teacher grant carries BP-GRADE-DRAFT-001 and never BP-ASSESSMENT-DEFINE-001
+ * (first-school-role.catalogue.ts ROLE_CAPABILITIES.teacher), so each route declares that
+ * capability as well: drafting a grade means reading the bound definition of the assigned
+ * subject/cohort. Because a teacher's grant is not leaf-wide (see below), line 122's read scope
+ * still limits the teacher to the subject/cohort pairs assigned to them.
+ */
+export const DEFINITION_LIST_CAPABILITIES = [
+  'BP-ASSESSMENT-DEFINE-001',
+  'BP-GRADE-DRAFT-001',
+] as const satisfies readonly RoleCapability[];
+
+export const DEFINITION_PREVIEW_CAPABILITIES = [
+  'BP-ASSESSMENT-POLICY-001',
+  'BP-GRADE-DRAFT-001',
+] as const satisfies readonly RoleCapability[];
+
+/**
+ * Admitting capabilities of the policy-version read routes (feature-02 lines 149 and 153).
+ * Line 122 gives staff the policy versions of their school leaf, and a teacher grant carries
+ * BP-GRADE-DRAFT-001 and never the policy capability (first-school-role.catalogue.ts), so both
+ * routes declare it as well. A policy version has no subject/cohort, so the read scope is the
+ * leaf itself and the guard narrows it to the schools that granted the capability.
+ */
+export const POLICY_READ_CAPABILITIES = [
+  'BP-ASSESSMENT-POLICY-001',
+  'BP-GRADE-DRAFT-001',
+] as const satisfies readonly RoleCapability[];
+
+/**
+ * Capabilities whose grant delegates the whole definition-read surface of one leaf: the school
+ * administrator's BP-ASSESSMENT-DEFINE-001 and the policy publisher's BP-ASSESSMENT-POLICY-001.
+ * Any other admitting capability (BP-GRADE-DRAFT-001) leaves the assigned-pair predicate in force.
+ */
+const LEAF_WIDE_READ_CAPABILITIES: readonly string[] = [
+  'BP-ASSESSMENT-DEFINE-001',
+  'BP-ASSESSMENT-POLICY-001',
+];
+
+function leafWideReadSchools(
+  grants: readonly SchoolCapabilityGrant[],
+): string[] {
+  return [
+    ...new Set(
+      grants
+        .filter((grant) =>
+          LEAF_WIDE_READ_CAPABILITIES.includes(grant.capability),
+        )
+        .map((grant) => grant.organizationId),
+    ),
+  ];
+}
+
 export function assessmentReadActor(req: AcademicRequest): AssessmentReadActor {
+  const grants = req.schoolCapabilityGrants;
   return {
     actorId: requireActorId(req.user.sub),
     roleRows: req.roleRows ?? [],
+    ...(grants && grants.length > 0
+      ? { grantedSchools: leafWideReadSchools(grants) }
+      : {}),
   };
 }
 
-/** School-wide read: a policy-publish role row that covers this school. */
+/** School-wide read: a policy-publish role row that covers this school, or the grant itself. */
 export function isSchoolWideReader(
   actor: AssessmentReadActor,
   organizationId: string,
 ): boolean {
+  if (actor.grantedSchools?.includes(organizationId)) return true;
   return actor.roleRows.some(
     (row) =>
       (!row.organization_id || row.organization_id === organizationId) &&

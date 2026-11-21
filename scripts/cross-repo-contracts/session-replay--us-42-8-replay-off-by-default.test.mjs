@@ -33,7 +33,11 @@ const REPLAY_SDKS = [
     'instabug_flutter',
 ];
 function walk(dir, out = []) {
-    for (const name of readdirSync(dir)) {
+    const entries = readdirSync(dir);
+    // INV-VERIFY-002: a missing or renamed portal source tree must fail here,
+    // not return an empty corpus the absence assertion below calls clean.
+    if (entries.length === 0) throw new Error(`scanned only 0 entries in ${dir}`);
+    for (const name of entries) {
         if (name === 'node_modules' || name.startsWith('.'))
             continue;
         const path = join(dir, name);

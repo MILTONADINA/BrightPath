@@ -2590,7 +2590,7 @@ node scripts/check-gate-mutation-proofs.mjs --selftest \
   && node scripts/check-gate-mutation-proofs.mjs
 [ $? -ne 0 ] && fail=1
 
-hr; echo "[87] Every guard has a test that proves it still ADMITS the legitimate path (INV-SEC-003)."
+hr; echo "[89] Every guard has a test that proves it still ADMITS the legitimate path (INV-SEC-003)."
 echo "     A guard whose only tests assert rejection is green while the product"
 echo "     blocks real users. Every backend/src/**/*.guard.ts must be imported by a"
 echo "     backend spec holding a test that DECLARES the allow in its title and"
@@ -2603,7 +2603,7 @@ node scripts/check-guard-preservation.mjs --selftest
 node scripts/check-guard-preservation.mjs
 [ $? -ne 0 ] && fail=1
 
-hr; echo "[88] No test double computes what its own suite asserts (INV-VERIFY-023)."
+hr; echo "[90] No test double computes what its own suite asserts (INV-VERIFY-023)."
 echo "     R120: the bulk-import suite re-implemented bulk-import-validate inside"
 echo "     its invoke mock and asserted a duplicates field the deployed function"
 echo "     never returned. Gate [33] saw that shape on one surface only. Rule A:"
@@ -2614,6 +2614,21 @@ echo "     surface asserts its own test-file floor."
 node scripts/check-test-double-reimplementation.mjs --selftest
 [ $? -ne 0 ] && fail=1
 node scripts/check-test-double-reimplementation.mjs
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[91] A tenant-scoped Prisma call carries tenant evidence; a role row carries its organization; a client scope argument is transmitted or removed (INV-TENANCY-001/002/003)."
+echo "     Backend Prisma runs as service_role and bypasses RLS, so the predicate in"
+echo "     the query IS the isolation. The probe reads backend query code and fails on"
+echo "     a tenant-scoped call whose literal filter names no tenant (an ID-only"
+echo "     update/delete/find), on a user_roles read that selects role without"
+echo "     organization_id, and on a function that accepts a school/organization"
+echo "     scope argument and never uses it (the R121 dropped-schoolId shape)."
+echo "     Reviewed debt is exact identities in scripts/tenancy-invariants-baseline.json"
+echo "     and may only shrink; every root has its own file/call floor and the Dart"
+echo "     detector has a declaration floor, so a moved tree fails instead of"
+echo "     certifying a tree it never read."
+node scripts/check-tenancy-invariants.mjs --selftest \
+  && node scripts/check-tenancy-invariants.mjs
 [ $? -ne 0 ] && fail=1
 
 hr

@@ -121,6 +121,9 @@ const REGISTRY = Object.freeze({
   'scripts/check-supabase-advisor.mjs': {
     strategy: 'shared', helper: 'updateShrinkOnlyRatchet', modes: ['--update'],
   },
+  'scripts/check-tenancy-invariants.mjs': {
+    strategy: 'shared', helper: 'updateShrinkOnlyRatchet', modes: ['--update'],
+  },
   'scripts/check-web-mui-only.mjs': {
     strategy: 'shared', helper: 'updateShrinkOnlyRatchet', modes: ['--update'],
     proposalModes: ['--snapshot-head'], proposalProof: PROPOSAL_PROOF,

@@ -10,7 +10,11 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 describe('opening-balance backfill migration', () => {
     const dir = join(__dirname, '../../../supabase/migrations');
-    const file = readdirSync(dir).find((f) => f.endsWith('_stock_opening_balance_projection.sql'));
+    const migrations = readdirSync(dir);
+    // INV-VERIFY-002: a missing or renamed migrations tree must fail here, not
+    // read as "no backfill exists" and pass every assertion below vacuously.
+    if (migrations.length === 0) throw new Error(`scanned only 0 migrations in ${dir}`);
+    const file = migrations.find((f) => f.endsWith('_stock_opening_balance_projection.sql'));
     const sql = file ? readFileSync(join(dir, file), 'utf8') : '';
     const body = sql
         .split('\n')
@@ -18,10 +22,10 @@ describe('opening-balance backfill migration', () => {
         .join('\n');
     it('FR-009: exactly one backfill migration exists, timestamped after the ledger', () => {
         expect(file).toBeDefined();
-        expect(readdirSync(dir).filter((f) => f.endsWith('_stock_opening_balance_projection.sql'))).toHaveLength(1);
+        expect(migrations.filter((f) => f.endsWith('_stock_opening_balance_projection.sql'))).toHaveLength(1);
         // Stage-3 renumbered migrations (58b8f8663), so the ledger timestamp is
         // read from its own file rather than pinned.
-        const ledger = readdirSync(dir).filter((f) => f.endsWith('_stock_ledger.sql'));
+        const ledger = migrations.filter((f) => f.endsWith('_stock_ledger.sql'));
         expect(ledger).toHaveLength(1);
         expect(file.slice(0, 14) > ledger[0].slice(0, 14)).toBe(true);
     });

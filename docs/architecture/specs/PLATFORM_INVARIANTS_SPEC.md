@@ -1878,7 +1878,10 @@ carried the previous UTC day.
 **Normative:** The backend Prisma client connects as
 `service_role` and **bypasses RLS**. An explicit `tenant_id` in every `WHERE` is
 therefore the only tenant isolation on that path, and it MUST be present on
-every read and write of a tenant-scoped table.
+every read and write of a tenant-scoped table. The predicate MUST be in the
+query that reaches the database: a prior read, an earlier guard, or a role check
+that established the tenant before this statement is not a substitute, because
+the statement itself still matches every tenant's rows.
 
 **Falsified by:** a Prisma call
 on a tenant-scoped model with no `tenant_id` in its filter.
@@ -1886,19 +1889,25 @@ on a tenant-scoped model with no `tenant_id` in its filter.
 **Why:** RLS is not
 a backstop here; there is nothing beneath the query.
 
-**Enforced by:**
-`PARTIALLY ENFORCED` — `.claude/semgrep/brightpath-invariants.yml` via gate
-`[8]` detects narrow controller and service ID-lookup canaries, but does not
-prove that every Prisma operation on every tenant-scoped model carries
-`tenant_id`. The enrollment update write keyed by tenant and id is proven by
-`backend/src/grades/grades-enrollments-tenancy.spec.ts`.
-
-`tenant_id`. The soft-delete write carries the tenant and live-row predicates
-and is covered by `backend/src/students/student-soft-delete.helper.spec.ts`.
-
-`tenant_id`. The bulk grade upsert's unique selector is pinned by
-`backend/src/grades/grades-bulk-upsert.spec.ts`, which fails if a same-key row
-owned by another tenant is written. The promotion back-link write is pinned by
+**Enforced by:** gate `[91]` of `scripts/ci-local-gates.sh`, which runs
+`scripts/check-tenancy-invariants.mjs --selftest` and then the probe over
+`backend/src` (7,253 files, 9,068 calls on tenant-scoped models): a call on a
+tenant-scoped model (the schema's `tenant_id String…` models) whose `where` —
+or, for `create`/`createMany`, whose literal `data` — is an object literal
+carrying no spread, no `tenant_id*` key and no tenant-carrying identifier
+anywhere in the call, is a finding. The probe reports only filters it can read:
+a `where` or `data` supplied as a variable or built by a helper is not read, so
+its absence of a finding is not proof of a predicate, and it is never reported as
+safe. The occurrences the probe already reports are exact identities in
+`scripts/tenancy-invariants-baseline.json` (235 recorded), which may only shrink:
+a new identity fails, and an identity that no longer occurs fails until the
+baseline is tightened. The enrollment update write keyed by tenant and id is
+proven by `backend/src/grades/grades-enrollments-tenancy.spec.ts`; the
+soft-delete write carries the tenant and live-row predicates and is covered by
+`backend/src/students/student-soft-delete.helper.spec.ts`; the bulk grade
+upsert's unique selector is pinned by `backend/src/grades/grades-bulk-upsert.spec.ts`,
+which fails if a same-key row owned by another tenant is written; the promotion
+back-link write is pinned by
 `backend/src/enrollments/enrollment-promotion-claim.spec.ts`.
 
 ### INV-TENANCY-002 — Organization scope is not tenant scope
@@ -1919,8 +1928,9 @@ only compares `tenant_id`.
 school-B student's submissions, and a school-A finance role could reach school
 B's billing.
 
-**Enforced by:** `PARTIALLY ENFORCED` — organization-scope resolution and
-finance relation predicates are covered by
+**Enforced by:** gate `[91]` of `scripts/ci-local-gates.sh` (the projection
+probe described at the end of this section), plus organization-scope resolution
+and finance relation predicates covered by
 `backend/src/common/organization-scope.helper.spec.ts`,
 `backend/src/finance/finance-organization-scope.helper.spec.ts`,
 `backend/src/finance/finance-student-record.guard.spec.ts`,
@@ -1933,7 +1943,8 @@ preservation are covered by
 `backend/src/boarding/boarding-organization-scope.spec.ts` and
 `backend/src/boarding/boarding-catering.service.spec.ts`, while raw warden
 ownership and organization-aware catering natural keys are covered by
-`supabase/migrations/tests/r123_boarding_organization_ownership.test.mjs`.
+supabase/migrations/tests/r123_boarding_organization_ownership.test.mjs, whose
+suite the migration regression gate `[17]` runs.
 The four tenant-global communication settings/permission handlers reject
 school-scoped authority in
 `backend/src/communication/communication-settings.controller.spec.ts`; SSE
@@ -1943,8 +1954,8 @@ attendance delivery preserves role-row school scope and tenant-wide grants in
 filters by the caller's school capability rows in
 `backend/src/onboarding/invitations-list-school-scope.spec.ts`. Durable producer DDL structure
 is checked by
-`supabase/migrations/tests/r124_durable_realtime_producers.test.mjs` through
-the migration regression gate; that structural check is not runtime
+supabase/migrations/tests/r124_durable_realtime_producers.test.mjs through
+the migration regression gate `[17]`; that structural check is not runtime
 tenant-isolation or deployment evidence.
 Edge reminder dispatch role-row pairing is covered by
 `supabase/functions/send-payment-reminder/role-gate_test.ts`. Profile writes inside
@@ -1954,21 +1965,27 @@ tenancy findings are covered by `backend/src/users/users-tenancy-convergence.spe
 a deprovision never re-points a profile to another tenant and clears the departed tenant context when the only survivor is elsewhere (users-11), the POST role
 grant applies the PUT path's school scope to its target (users-13), and a profile
 created by a school-scoped admin is filed under that school so its creator can read
-it back (users-14). Repository-wide
-
-`supabase/functions/send-payment-reminder/role-gate_test.ts`. The audit search
+it back (users-14). The audit search
 (GET /audit-logs) maps the caller's organization ids to schools.id before it
 filters audit_logs.school_id, so a school administrator sees their own school's
 rows, in `backend/src/audit/audit-search-school-id-space.spec.ts`. Student class
 placement (PATCH `/students/:id/class` and the initial enrolment on POST
 `/students`) refuses a student outside the caller's schools and a class or
 section outside the student's school in
-`backend/src/students/student-school-placement.spec.ts`. Student create and legacy import take the school from the authorizing role row and refuse a profile outside the caller's schools or without a student row (INV-TENANCY-024) in `backend/src/students/students-school-import.spec.ts`. Repository-wide
-
-`backend/src/students/student-school-placement.spec.ts`. The user role listing
+`backend/src/students/student-school-placement.spec.ts`. Student create and legacy import take the school from the authorizing role row and refuse a profile outside the caller's schools or without a student row (INV-TENANCY-024) in `backend/src/students/students-school-import.spec.ts`. The user role listing
 drops tenant-wide (NULL-school) rows for a school-scoped administrator in
-`backend/src/users/users-consent-and-scope-convergence.spec.ts`. Repository-wide
-coverage remains detection-only.
+`backend/src/users/users-consent-and-scope-convergence.spec.ts`. Repository-wide,
+gate `[91]` of `scripts/ci-local-gates.sh` runs
+`scripts/check-tenancy-invariants.mjs --selftest` and then the probe over
+`backend/src` and the portal/shared client surfaces: a `user_roles` read that
+selects `role` without selecting `organization_id`, in a call that never names
+an organization, is a finding — such a projection cannot compare an organization
+it never selected, so it cannot honour "the capability and the organization come
+from the same role row". A `user_roles` read filtered or projected by
+`organization_id`, including the explicit `organization_id IS NULL` tenant-wide
+grant read, is not reported. The eight occurrences that predate the check are
+exact identities in `scripts/tenancy-invariants-baseline.json`, which may only
+shrink: a new one fails.
 
 ### INV-TENANCY-003 — A school-scoped label MUST be a school-scoped figure
 
@@ -1989,12 +2006,25 @@ query filtered only by `tenant_id` behind a "school-wide" label.
 `schoolId` argument was silently dropped, so a two-school tenant saw the other
 school's attendance in its own figure.
 
-**Enforced by:** `PARTIALLY ENFORCED` — boarding list/detail/write/statistic
-scope, including nullable tenant-wide catering content, is covered by
-`backend/src/boarding/boarding-organization-scope.spec.ts`,
+**Enforced by:** gate `[91]` of `scripts/ci-local-gates.sh`, which runs
+`scripts/check-tenancy-invariants.mjs --selftest` and then the probe: any
+function, method, arrow function or constructor on the backend, portal or shared
+client surfaces — and any Dart top-level function or method in
+`apps/flutter/lib` — that accepts a `schoolId`/`school_id`/
+`organizationId`/`organization_id` (or plural) argument and never references it
+is a finding, because a scope argument accepted and not transmitted is the R121
+shape (the reader believes the figure is school-scoped). A parameter property
+(`constructor(readonly schoolId?: string)`) is stored, not dropped, and is not
+reported. The transmission half of this clause is therefore gated. The
+figure-filter half is exercised by
+`backend/src/analytics/analytics-school-wide-attendance.spec.ts` and
+`backend/src/analytics/advanced-analytics-overview-attendance-scope.spec.ts`
+(a school-wide labelled figure and its trend line are filtered by the caller's
+organization, not by `tenant_id` alone), and by the boarding list/detail/write/
+statistic scope tests `backend/src/boarding/boarding-organization-scope.spec.ts`,
 `backend/src/boarding/boarding-catering.service.spec.ts`, and
-`supabase/migrations/tests/r123_boarding_organization_ownership.test.mjs`.
-Repository-wide school-labelled figure coverage remains detection-only.
+supabase/migrations/tests/r123_boarding_organization_ownership.test.mjs, whose
+suite the migration regression gate `[17]` runs.
 
 ### INV-TENANCY-004 — Every privileged relation in a join MUST prove tenant ownership
 
@@ -4417,9 +4447,10 @@ cursor boundary that web clients were required to use.
 
 **Enforced by:**
 `scripts/check-direct-db-calls.mjs` in gate `[8]` and
-`.github/workflows/gate-integrity.yml`. Gate [17] of `scripts/ci-local-gates.sh`
-(`scripts/run-migration-regression-gate.sh`) runs
-`supabase/migrations/tests/r122_postgrest_privilege_boundaries.test.mjs`, so no
+`.github/workflows/gate-integrity.yml`. Gate `[17]` of `scripts/ci-local-gates.sh`
+runs `scripts/run-migration-regression-gate.sh`, whose pinned file list includes
+the PostgREST privilege-boundary suite
+(supabase/migrations/tests/r122_postgrest_privilege_boundaries.test.mjs), so no
 migration after the PostgREST boundary can re-grant a browser role a table or
 column. The subscription-payment migration is
 covered at its browser boundary by
@@ -4473,6 +4504,7 @@ reported success at capture time, then exhausted retries against deterministic
 
 **Enforced by:**
 `apps/flutter/test/features/attendance/attendance_roster_pagination_test.dart`,
+`apps/flutter/test/features/attendance/attendance_replay_contract_test.dart`,
 `apps/flutter/test/features/clinic/clinic_visit_save_service_test.dart`,
 `apps/flutter/test/features/security/round_save_service_test.dart`, and
 `backend/src/clinic-visits/dto/create-clinic-visit.dto.spec.ts`.
@@ -6705,12 +6737,12 @@ pinned by `scripts/portal-production-build.test.mjs`. The Stripe cross-surface
 program is `apps/portal/tsconfig.stripe-webhook.json`; its real export-drift
 mutation proof is `scripts/portal-stripe-typecheck.test.mjs`.
 The generated Supabase browser client
-(`apps/portal/src/integrations/supabase/client.ts`) is the second reviewed
+(apps/portal/src/integrations/supabase/client.ts) is the second reviewed
 exception: it may not be hand-edited and the composite application project
 cannot serialize its inferred declaration type (TS7056), so gate `[9]` compiles
 it with zero errors in the dedicated noEmit program
-`apps/portal/tsconfig.supabase-client.json` and fails if that program errors or
-no longer compiles the file.
+(tsconfig.supabase-client.json) through `scripts/portal-typecheck-ratchet.sh`,
+and fails if that program errors or no longer compiles the file.
 Exact application membership and fail-closed symlink rejection are implemented
 by `scripts/portal-typecheck-source-membership.mjs` and mutation-proved in
 `scripts/portal-typecheck-baseline.test.mjs`.
@@ -7025,7 +7057,7 @@ entry that outlives the admit test it exempted.
 **Why:** seen 8+ times — a fix that
 blocks a legitimate user is a defect, not a conservative choice.
 
-**Enforced by:** `scripts/check-guard-preservation.mjs` (gate `[87]`) — the
+**Enforced by:** `scripts/check-guard-preservation.mjs` (gate `[89]`) — the
 guard population is discovered by module suffix (146 modules at introduction),
 each companion spec is resolved from its import, admission evidence is the union
 of a declared admit test and an observed allow assertion, and the shrink-only
@@ -7612,7 +7644,9 @@ payload; or a scanner process failure being followed by a manufactured report.
 dispatch values can scan the wrong system or execute attacker-controlled text
 inside the workflow runner.
 
-**Enforced by:** `scripts/validate-zap-target.py` and the malicious-input,
+**Enforced by:** `scripts/validate-zap-target.py`, `scripts/evaluate-scan-result.py`
+(a scan run must bind its allowlisted target, its true exit status and a non-empty
+parsed report before the workflow may report success), and the malicious-input,
 missing-target, allowlist, and scanner-failure proofs in
 `scripts/test-security-workflow-guards.py`.
 
@@ -7651,7 +7685,7 @@ resolved-error, thrown-error, audit-failure, and brute-force-path assertions in
 `apps/portal/src/tests/lib/auth/authService.test.ts`,
 `apps/portal/src/tests/lib/api/auth.test.ts`,
 `apps/portal/src/tests/integration/authentication.test.ts`, and
-`apps/portal/src/tests/pages/acceptInvitationHelpers.test.ts`, the mandatory-form mutation checks in
+`apps/portal/src/pages/accept-invitation/AcceptInvitation.US-96.3.test.tsx`, the mandatory-form mutation checks in
 `apps/portal/e2e/security-spec-assertions.check.ts`, and gate `[32]`'s
 production-bundle browser run, whose exact security identities and outcomes are
 bound by `scripts/portal-e2e-manifest.mjs` and
@@ -7752,9 +7786,9 @@ native release approval record and `--claims` files; registry from this file's
 clause headings, `docs/architecture/ADR/` and `docs/security/threat-models/`)
 with its positive, negative, proposal, unknown-status and unreadable-input
 proofs in `scripts/verify-session-custody-claims.test.mjs`; the pure verdict in
-`backend/src/common/session-custody/custody-claim.helper.ts` (exported through
-`backend/src/common/graph-session-custody-policy-helper.ts`) and its cases in
-`backend/src/common/session-custody/custody-claim.helper.spec.ts` and
+backend/src/common/session-custody/custody-claim.helper.ts (exported through
+backend/src/common/graph-session-custody-policy-helper.ts), exercised by its
+cases in `backend/src/common/session-custody/custody-claim.helper.spec.ts` and
 `backend/src/common/graph-session-custody-acceptance.spec.ts`. The verifier is
 not yet a numbered `ci-local-gates.sh` gate; wiring it is a separate change
 that names this clause.
@@ -9113,7 +9147,7 @@ credential read to cross into the native app unnoticed.
 `brightpath-no-flutter-webview-dependency`,
 `brightpath-no-browser-storage-in-flutter`,
 `brightpath-no-native-storage-key-in-portal` (`.claude/semgrep/brightpath-invariants.yml`,
-ratchet gate 8); `apps/portal/src/theme/FR-011.semantic-tokens.test.ts`;
+ratchet gate `[8]`); `apps/portal/src/theme/FR-011.semantic-tokens.test.ts`;
 `apps/flutter/test/core/theme/us_41_6_theme_test.dart`.
 ### INV-SEC-071 — Container and IaC scans MUST prove a non-empty tracked population and fail closed
 
@@ -9805,7 +9839,7 @@ bulk-import suite re-implemented `bulk-import-validate` inside its own `invoke`
 mock and asserted a `duplicates` field the deployed function does not return.
 Round 117 found the same shape in an RBAC suite.
 
-**Enforced by:** `scripts/check-test-double-reimplementation.mjs` (gate `[88]`).
+**Enforced by:** `scripts/check-test-double-reimplementation.mjs` (gate `[90]`).
 Rule 1 is gate `[33]`'s self-mock rule with the population its own note
 assumed but did not scan — backend, `supabase/functions` and portal. Gate
 `[33]`'s scanner recognises `vi.mock` only, so this check reuses its static
@@ -13346,11 +13380,13 @@ table) and the failure of `20261110124433` rolled back the whole RLS-close migra
 `20261118160000` in every fresh environment. The Docker gate of INV-DATA-001 needs a
 running daemon; this tier runs in seconds with no daemon.
 
-**Enforced by:** `supabase/migrations/tests/whole_chain_prisma_parity.test.mjs`
-(`node --test`), using `scripts/lib/pglite-whole-chain-replay.mjs` and the pinned set
-`scripts/pglite-whole-chain-replay-baseline.json`; its self-test plants a nullability,
-a type and a missing-column drift and requires each to be reported, and requires an
-unknown type to throw.
+**Enforced by:** gate `[17]` of `scripts/ci-local-gates.sh`, which runs
+`scripts/run-migration-regression-gate.sh`; its `*.test.mjs` file glob executes
+supabase/migrations/tests/whole_chain_prisma_parity.test.mjs (`node --test`), which
+uses the replay library in scripts/lib/pglite-whole-chain-replay.mjs and the pinned
+set `scripts/pglite-whole-chain-replay-baseline.json`. That suite's self-test plants
+a nullability, a type and a missing-column drift and requires each to be reported,
+and requires an unknown type to throw.
 
 ### INV-SEC-047 — The portal MUST NOT ship or configure any service-worker cache that stores an `/api/` response
 
@@ -14247,6 +14283,18 @@ ci-local-gates receipt blocks Tier A.
 **Why:** Measured on local staging 2026-11-19 (dev 81d94b430e): the compose file passed neither `BP_API_REPLAY_WINDOW_MS` nor `BP_API_REPLAY_RETENTION_MS`, so every idempotent write failed closed with 503 `IDEMPOTENCY.WINDOW.NOT_CONFIGURED`, and the roster batch journey could not validate one row. The same sweep found eight more declared settings with no pass-through, including the transcript TTLs, which refuse every transcript with 422 when unset. A fail-closed setting that a deployment cannot set is an outage, not a safeguard. The first fix passed them as `${NAME:-}`; staging then restart-looped because the boot schema refuses an empty `PURPOSE_KEY_LEGACY_DIGEST_UNTIL`, so an absent setting must stay absent.
 
 **Enforced by:** `deploy/selfhost/tests/backend-env-passthrough.test.mjs`, run by gate `[71]` of `scripts/ci-local-gates.sh` under INV-VERIFY-086 (mutation-proved: with dev's compose file the pass-through test fails and names all ten settings; with `${NAME:-}` values the value-less test fails).
+
+### INV-VERIFY-096 — A release UX evidence row MUST be written only through the validated least-privilege writer
+
+**Applies to:** `scripts/release-evidence/record-ux-evidence.mjs`, the CONTROL_PLANE table `public.ux_evidence_records`, and the workflow-guard suite `.github/workflows/workflow-guard-tests.yml`
+
+**Normative:** A UX evidence row MUST be recorded only by the release-evidence writer, which MUST refuse an unknown evidence kind, a missing or malformed sha256 `artifact_digest`, an unknown result, a malformed journey id, device or locale, and any personal-data-shaped value. A component test, screenshot, mockup or developer run MUST NOT be recorded as release evidence. The writer MUST append exactly one validated row inside a transaction under the INSERT-only role `bp_release_evidence_writer`, MUST take the connection string only from `--database-url` or its environment variable, and MUST NOT read an `.env` file or echo the connection target.
+
+**Falsified by:** a `COMPONENT_TEST`, `SCREENSHOT`, `MOCKUP` or `DEVELOPER_RUN` artifact recorded as evidence; a non-hex, truncated or absent digest accepted; an unknown kind, result, journey id, device or locale accepted; a personal-data-shaped device or journey id accepted; a second INSERT, a missing transaction or a role other than `bp_release_evidence_writer` used; or the proof suite deleted, skipped or run with a shrunken floor.
+
+**Why:** Feature 40 (US-40.4, FR-005, FR-014) records release journey evidence in a CONTROL_PLANE append-only table, and the workflow-only proof that the writer refuses insufficient artifacts was executed by `.github/workflows/workflow-guard-tests.yml` while no clause stated the guarantee it protects — so weakening the writer was indistinguishable from narrowing it.
+
+**Enforced by:** `scripts/release-evidence/record-ux-evidence.test.mjs`, run by `.github/workflows/workflow-guard-tests.yml` with a floor of 7 executed proofs, and the writer it exercises, `scripts/release-evidence/record-ux-evidence.mjs`.
 
 ## INV-SCALE — capacity of the shared request path under load
 

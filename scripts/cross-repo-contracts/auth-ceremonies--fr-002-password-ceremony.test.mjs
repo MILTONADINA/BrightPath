@@ -10,7 +10,11 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 it('a migration quarantines the legacy columns with static statements', () => {
     const dir = join(__dirname, '../../../supabase/migrations');
-    const file = readdirSync(dir).find((f) => f.endsWith('_05_credential_column_quarantine.sql'));
+    const migrations = readdirSync(dir);
+    // INV-VERIFY-002: an empty or renamed migrations tree must fail here, not
+    // resolve to "no quarantine migration" and skip every assertion below.
+    if (migrations.length === 0) throw new Error(`scanned only 0 migrations in ${dir}`);
+    const file = migrations.find((f) => f.endsWith('_05_credential_column_quarantine.sql'));
     expect(file).toBeDefined();
     const sql = readFileSync(join(dir, file), 'utf8');
     // Statements only: the header comment documents "no DO/EXECUTE loops".

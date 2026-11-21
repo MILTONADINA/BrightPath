@@ -49,7 +49,11 @@ export function rowFrom(text: string): Record<string, string> {
     .slice(1)
     .map(parseCsvLine)
     .filter((cells) => cells[header.indexOf('requirement_id')] === REQUIREMENT);
-  expect(rows).toHaveLength(1);
+  if (rows.length !== 1) {
+    throw new Error(
+      `expected exactly one ${REQUIREMENT} register row, found ${rows.length}`,
+    );
+  }
   return Object.fromEntries(header.map((h, i) => [h, rows[0][i]]));
 }
 

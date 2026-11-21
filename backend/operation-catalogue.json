@@ -1,6 +1,6 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:c57b83e42affb164b1f02472fc28ad656e5e0769bd26d681b028aeadb528e323",
+  "digest": "sha256:c1f663f652cde0020f61c80056a87149135948615aeab78fbf5d5ebd54b6abb1",
   "count": 3274,
   "unclassified_count": 67,
   "operations": [
@@ -1633,6 +1633,7 @@
       "guards": [
         "AcademicCatalogueOperationGuard",
         "RolesGuard",
+        "SchoolCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -1648,6 +1649,7 @@
       "guards": [
         "AcademicCatalogueOperationGuard",
         "RolesGuard",
+        "SchoolCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -1663,6 +1665,7 @@
       "guards": [
         "AcademicCatalogueOperationGuard",
         "RolesGuard",
+        "SchoolCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -1678,6 +1681,7 @@
       "guards": [
         "AcademicCatalogueOperationGuard",
         "RolesGuard",
+        "SchoolCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -23988,6 +23992,7 @@
       "guards": [
         "AcademicCatalogueOperationGuard",
         "RolesGuard",
+        "SchoolCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -24003,6 +24008,7 @@
       "guards": [
         "AcademicCatalogueOperationGuard",
         "RolesGuard",
+        "SchoolCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -24018,6 +24024,7 @@
       "guards": [
         "AcademicCatalogueOperationGuard",
         "RolesGuard",
+        "SchoolCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -24033,6 +24040,7 @@
       "guards": [
         "AcademicCatalogueOperationGuard",
         "RolesGuard",
+        "SchoolCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -44440,6 +44448,7 @@
       "guards": [
         "AcademicCatalogueOperationGuard",
         "RolesGuard",
+        "SchoolCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,

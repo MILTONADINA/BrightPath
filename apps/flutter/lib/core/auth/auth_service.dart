@@ -17,6 +17,8 @@ import 'auth_identity_fetcher.dart';
 import 'auth_state.dart';
 import 'auth_token_store.dart';
 import 'native_logout.dart';
+import 'native_session_authority.dart';
+import '../api/native_session_refresh.dart';
 import 'unsynced_intent_count.dart';
 
 export 'auth_state.dart' show AuthState, AuthStatus;
@@ -40,28 +42,36 @@ class AuthNotifier extends Notifier<AuthState> {
 
   @override
   AuthState build() {
-    final session = currentSession;
     // Defer until Riverpod has installed the returned state.
     Future<void>.microtask(initializeAuth);
-    // Expose the already-known user synchronously so GoRouter retains an
-    // /attendance cold-start deep link while cached roles are still hydrating.
-    return AuthState(user: session?.user);
+    return const AuthState();
   }
 
   @protected
   Future<void> initializeAuth() => _init();
 
   Future<void> _init() async {
-    final session = currentSession;
-    if (session != null) {
-      await hydrateSession(session);
-    } else {
-      await _clearTokens();
-      state = state.copyWith(status: AuthStatus.unauthenticated);
+    final authority = NativeSessionAuthority.forStorage(secureStorage);
+    if (!authority.activationEnabled) {
+      state = state.signedOut();
+      return;
+    }
+    try {
+      final token = await authority.refresh();
+      final session = currentSession;
+      if (token != null && session != null) {
+        await hydrateSession(session);
+      } else {
+        state = state.copyWith(status: AuthStatus.unauthenticated);
+      }
+    } on SessionRefreshUnavailable {
+      // Locked storage/network failure is not revocation. Keep custody intact.
     }
 
     Supabase.instance.client.auth.onAuthStateChange.listen((data) {
-      unawaited(handleAuthSessionEventForTesting(data.session));
+      if (data.session != null) {
+        unawaited(handleAuthSessionEventForTesting(data.session));
+      }
     });
   }
 
@@ -142,18 +152,15 @@ class AuthNotifier extends Notifier<AuthState> {
 
   /// Re-check global identity after compliance or a retryable hydration error.
   Future<void> refreshIdentityAfterCompliance() async {
+    final token =
+        await NativeSessionAuthority.forStorage(secureStorage).refresh();
     final session = currentSession;
-    if (session == null) {
+    if (token == null || session == null) {
       state = state.signedOut();
       return;
     }
     await hydrateSession(session);
   }
-
-  // signIn/resetPassword MUST stay real instance methods. As extension methods
-  // they dispatched statically, which silently made every test fake's
-  // `@override signIn(...)` inert and ran the live Supabase call instead. The
-  // bodies live in auth_actions.dart only to respect the 200-line file cap.
 
   /// Sign in with a password; hydration is driven by the auth-state listener.
   Future<void> signIn({required String email, required String password}) =>

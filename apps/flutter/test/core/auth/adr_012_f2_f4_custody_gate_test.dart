@@ -68,7 +68,8 @@ void main() {
         expect(
           providerCalls,
           0,
-          reason: 'The real beginSignIn activation guard must stop the ceremony',
+          reason:
+              'The real beginSignIn activation guard must stop the ceremony',
         );
         expect(refusal, isA<NativeSignInUnavailable>());
         expect(_anyProviderSessionAtRest(storage), isFalse);
@@ -253,34 +254,37 @@ void main() {
     );
 
     test(
-      'F2(a) NOT_PROVEN (bootstrap still passes the SDK default '
-      'autoRefreshToken: auth_service.dart:58-63 clears the entry whenever the '
-      'SDK holds no session at build, so the SDK cannot be denied auto-refresh '
-      'or a restorable session until the authority owns signed-in state)',
+      'ADR-012 4.3 F2(a) bootstrap disables SDK auto-refresh',
       () {
         final options = nativeAuthClientOptions(
           activation: NativeCustodyActivation.enabledForTesting,
           secureAdapter: authority(NativeCustodyActivation.enabledForTesting)
               .localStorage(),
         );
-        // What is true today: auto-refresh is NOT switched off.
-        expect(options.autoRefreshToken, isNot(false));
+        expect(options.autoRefreshToken, isFalse);
+        expect(
+          nativeAuthClientOptions(
+            activation: _releaseNoProfile,
+            secureAdapter: authority(_releaseNoProfile).localStorage(),
+          ).autoRefreshToken,
+          isFalse,
+        );
       },
     );
 
     test(
-      'F2(b) NOT_PROVEN (the gated adapter still answers hasAccessToken and '
-      'accessToken from the entry, for the same auth_service.dart:58-63 '
-      'reason; an SDK cold-start recover can still refresh outside the lock)',
+      'ADR-012 4.3 F2(b) bootstrap adapter never offers a restorable session',
       () async {
         final a = await signedIn('rt-1');
-        final sdkPort = a.localStorage();
-        // What is true today: the SDK is offered the stored representation,
-        // which carries no reusable access token.
-        expect(await sdkPort.hasAccessToken(), isTrue);
+        final sdkPort = nativeAuthClientOptions(
+          activation: NativeCustodyActivation.enabledForTesting,
+          secureAdapter: a.localStorage(),
+        ).localStorage!;
+        expect(await sdkPort.hasAccessToken(), isFalse);
         final offered = await sdkPort.accessToken();
-        expect(persistedRefreshToken(offered), 'rt-1');
+        expect(offered, isNull);
         expect(carriesReusableAccessToken(offered), isFalse);
+        expect(persistedRefreshToken(storage.entries[custodyKey]), 'rt-1');
       },
     );
   });

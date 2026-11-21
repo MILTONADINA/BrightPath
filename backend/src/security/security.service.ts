@@ -77,8 +77,8 @@ export class SecurityService {
   fetchAuditLogs(tenantId: string, query: SecurityAuditLogPageQueryDto = {}) {
     return this.sessions.fetchAuditLogs(tenantId, query);
   }
-  fetchLoginAttempts(userId: string, limit = 20) {
-    return this.sessions.fetchLoginAttempts(userId, limit);
+  fetchLoginAttempts(userId: string, tenantId: string, limit = 20) {
+    return this.sessions.fetchLoginAttempts(userId, tenantId, limit);
   }
   logLoginAttempt(data: Prisma.login_attemptsCreateInput) {
     return this.sessions.logLoginAttempt(data);

@@ -99,7 +99,9 @@ describe('deprovision survivor keeps the tenant boundary (INV-TENANCY-002)', () 
             : [{ role: 'teacher', organization_id: 'school-a' }],
         ),
         deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
-        count: jest.fn().mockResolvedValue(1),
+        // INV-TENANCY-001: the count is scoped to the actor's tenant/schools and
+        // proves that revocation landed; it is not a cross-tenant total.
+        count: jest.fn().mockResolvedValue(0),
         findFirst: jest
           .fn()
           .mockResolvedValue({ tenant_id: 't2', organization_id: 'school-c' }),

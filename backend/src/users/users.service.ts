@@ -147,9 +147,11 @@ export class UsersService {
     scope?: ActorOrganizationScope,
   ) {
     await this.verifyProfileOwnership(id, tenantId, scope);
-    // Archive + revoke roles + end sessions (see users-deprovision.helper.ts):
-    // a hard profile delete left the auth user, their user_roles and their live
-    // sessions intact, so a "deleted" user kept authenticating with their roles.
+    // Revoke this tenant's roles + end this tenant's sessions + clear the
+    // profile context (see users-deprovision.helper.ts): a hard profile delete
+    // left the auth user, their user_roles and their live sessions intact, so a
+    // "deleted" user kept authenticating with their roles. Global identity state
+    // (archive, auth ban) is a platform control-plane decision, not this route's.
     return deprovisionProfile(this.prisma, tenantId, id, actorUserId);
   }
 

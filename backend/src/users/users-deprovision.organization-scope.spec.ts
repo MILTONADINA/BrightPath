@@ -113,7 +113,9 @@ describe('user de-provisioning — organization scope', () => {
       user_sessions: { updateMany: jest.Mock };
       profiles: { update: jest.Mock };
     };
-    client.user_roles.count.mockResolvedValue(1);
+    // INV-TENANCY-001: the scoped count proves this tenant's revocation landed;
+    // the archived/not-archived branch that used to read every tenant is gone.
+    client.user_roles.count.mockResolvedValue(0);
     client.user_roles.findFirst.mockResolvedValue({
       tenant_id: 't1',
       organization_id: 'school-b',
@@ -157,6 +159,41 @@ describe('user de-provisioning — organization scope', () => {
     await expect(
       assertActorCanDeprovision(prisma, 't1', 'admin-a', 'u-target'),
     ).rejects.toThrow(ForbiddenException);
+  });
+
+  // INV-TENANCY-001: the former `user_roles.count({ user_id })` read every
+  // tenant, and the profile branch it selected reported the result to a tenant
+  // admin. The count now covers only what the actor may revoke.
+  it('counts only the actor tenant, never every tenant', async () => {
+    const prisma = makePrisma((userId) =>
+      userId === 'admin-1' ? [{ role: 'admin' }] : [{ role: 'teacher' }],
+    );
+    const client = prisma as unknown as { user_roles: { count: jest.Mock } };
+
+    await deprovisionProfile(prisma, 't1', 'u-target', 'admin-1');
+
+    expect(client.user_roles.count).toHaveBeenCalledWith({
+      where: { user_id: 'u-target', tenant_id: 't1' },
+    });
+  });
+
+  it('adds the actor schools to the count for a school-scoped actor', async () => {
+    const prisma = makePrisma((userId) =>
+      userId === 'admin-a'
+        ? [{ role: 'admin', organization_id: 'school-a' }]
+        : [{ role: 'teacher', organization_id: 'school-a' }],
+    );
+    const client = prisma as unknown as { user_roles: { count: jest.Mock } };
+
+    await deprovisionProfile(prisma, 't1', 'u-target', 'admin-a');
+
+    expect(client.user_roles.count).toHaveBeenCalledWith({
+      where: {
+        user_id: 'u-target',
+        tenant_id: 't1',
+        organization_id: { in: ['school-a'] },
+      },
+    });
   });
 
   it('reads the actor school alongside the actor role', async () => {

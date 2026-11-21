@@ -73,8 +73,16 @@ describe('FR-017 offboarding returns a per-item exit report after session revoca
       'tenant-admin',
     );
     expect(result.count).toBe(1);
+    // INV-TENANCY-001: the HR transition repeats the tombstone's tenant
+    // predicate instead of writing the primary key the caller passed in.
+    expect(prisma.staff.update).toHaveBeenCalledWith({
+      where: { id: 'staff-1', tenant_id: TENANT },
+      data: expect.objectContaining({ employment_status: 'terminated' }),
+    });
     expect(statusOf(result.exit_report, 'GRANT_REVOCATION')).toBe('DONE');
-    expect(statusOf(result.exit_report, 'DEVICE_SESSION_REVOCATION')).toBe('DONE');
+    expect(statusOf(result.exit_report, 'DEVICE_SESSION_REVOCATION')).toBe(
+      'DONE',
+    );
     expect(statusOf(result.exit_report, 'BFF_SESSION_REVOCATION')).toBe('DONE');
   });
 
@@ -106,7 +114,9 @@ describe('FR-017 offboarding returns a per-item exit report after session revoca
       TENANT,
       'tenant-admin',
     );
-    expect(statusOf(result.exit_report, 'GRANT_REVOCATION')).toBe('NOT_REQUIRED');
+    expect(statusOf(result.exit_report, 'GRANT_REVOCATION')).toBe(
+      'NOT_REQUIRED',
+    );
     expect(statusOf(result.exit_report, 'BFF_SESSION_REVOCATION')).toBe(
       'NOT_REQUIRED',
     );

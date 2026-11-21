@@ -131,9 +131,14 @@ function profileContextAfterRemoval(
  * `profiles.status`, which no longer exists to gate on. A "deleted" user then
  * keeps authenticating with their surviving role rows.
  *
- * Instead, in one transaction: archive the profile (status `archived` is one
- * of SupabaseStrategy's DISABLED_STATUSES, so the next request 401s), drop the
- * user's role grants in this tenant, and end their active sessions.
+ * Instead, in one transaction: drop the user's role grants in this tenant (and,
+ * for a school-scoped actor, only in their schools), end this tenant's active
+ * sessions, and clear or re-point the profile's tenant context so the departed
+ * membership cannot resolve. The profile is NOT archived and the auth user is
+ * NOT banned here: both are global identity state, and deciding them requires a
+ * cross-tenant read whose answer this ADMIN-only route would hand to a tenant
+ * admin (INV-TENANCY-001). Global disable belongs to a platform control-plane
+ * operation.
  */
 export async function deprovisionProfile(
   prisma: PrismaService,
@@ -164,45 +169,65 @@ export async function deprovisionProfile(
       },
     });
     // FR-003: deprovisioned roles must stop authorizing at the next request.
-    await bumpPrincipalAuthority(tx, { tenantId, principalId: id, reason: 'ROLE', actorUserId });
+    await bumpPrincipalAuthority(tx, {
+      tenantId,
+      principalId: id,
+      reason: 'ROLE',
+      actorUserId,
+    });
 
-    // Global identity state may change only after the tenant role removal has
-    // proven that no legitimate grant remains anywhere else.
-    const [remainingRoleCount, survivingMembership] = await Promise.all([
-      tx.user_roles.count({ where: { user_id: id } }),
-      tx.user_roles.findFirst({
-        where: { user_id: id, tenant_id: { not: null } },
-        select: { tenant_id: true, organization_id: true },
-        // A shared identity has one active profile context. Pick a stable
-        // surviving membership so every request resolves the same tenant.
-        orderBy: { id: 'asc' },
-      }),
-    ]);
-    const globallyDisabled = remainingRoleCount === 0;
-    const profile = globallyDisabled
-      ? await tx.profiles.update({
-          where: { id },
-          data: {
-            status: 'archived',
-            archived_at: now,
-            updated_at: now,
-          },
-        })
-      : await tx.profiles.update({
-          where: { id },
-          data: {
-            ...profileContextAfterRemoval(survivingMembership, tenantId),
-            updated_at: now,
-          },
-        });
+    // INV-TENANCY-001: DELETE /users/:id needs only the ADMIN role, so the only
+    // fact this route may read is the set it is authorized to change — the
+    // actor's tenant and schools. The former `user_roles.count({ user_id })`
+    // read every tenant and its result selected the branch below, so a tenant
+    // admin learned from the response whether the target held a grant in
+    // another tenant. This count proves the confined revocation landed and is
+    // never a platform-wide fact.
+    const remainingInActorScope = await tx.user_roles.count({
+      where: {
+        user_id: id,
+        tenant_id: tenantId,
+        ...(scope.tenantWide
+          ? {}
+          : { organization_id: { in: scope.organizationIds } }),
+      },
+    });
+    if (remainingInActorScope !== 0) {
+      // Unreachable with the identical predicate above; fail closed rather than
+      // write a profile context that still authorizes a grant this actor just
+      // claimed to revoke. 403 keeps the route's published response set.
+      throw new ForbiddenException(
+        'Role grants in this tenant were not fully revoked',
+      );
+    }
+
+    // Global identity state (archiving the shared profile, banning the auth
+    // user) is a platform control-plane decision. Taking it here would require
+    // reading another tenant's rows and would hand this admin the answer, so the
+    // profile keeps only the context a surviving membership proves: the actor's
+    // own tenant, or none at all (fail closed).
+    const survivingMembership = await tx.user_roles.findFirst({
+      where: { user_id: id, tenant_id: { not: null } },
+      select: { tenant_id: true, organization_id: true },
+      // A shared identity has one active profile context. Pick a stable
+      // surviving membership so every request resolves the same tenant.
+      orderBy: { id: 'asc' },
+    });
+    const profile = await tx.profiles.update({
+      where: { id },
+      data: {
+        ...profileContextAfterRemoval(survivingMembership, tenantId),
+        updated_at: now,
+      },
+    });
 
     // Sessions have tenant scope but no school scope. When another grant
     // in this tenant survives, a school-scoped actor cannot safely end
     // the shared tenant session; dynamic role checks already make the
     // removed school grant unusable.
-    if (globallyDisabled || scope.tenantWide) {
+    if (scope.tenantWide) {
       await revokeAllUserSessions(tx, id, {
-        ...(globallyDisabled ? {} : { tenantId }),
+        tenantId,
         now,
         transactionClient: true,
       });

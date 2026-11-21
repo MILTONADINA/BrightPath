@@ -541,15 +541,24 @@ describe('UsersService', () => {
     // Was "should delete a profile": the hard delete left the auth user, their
     // user_roles and their live sessions intact, so a de-provisioned user kept
     // authenticating (SupabaseStrategy's disabled gate reads profiles.status,
-    // which no longer existed). Now archives + revokes + terminates instead.
-    it('should archive the profile, revoke tenant roles and end sessions', async () => {
+    // which no longer existed). It now revokes this tenant's roles, ends this
+    // tenant's sessions and clears the profile context.
+    //
+    // INV-TENANCY-001: this ADMIN-only route no longer archives the shared
+    // profile. The archive branch was selected by a cross-tenant
+    // `user_roles.count({ user_id })`, so the response told a tenant admin
+    // whether the target held a grant in another tenant. Global identity state
+    // is a platform control-plane decision.
+    it('revokes the tenant roles, ends tenant sessions and never archives globally', async () => {
       mockPrismaService.profiles.findFirst.mockResolvedValue({ id: 'u1' });
       mockPrismaService.user_roles.findMany
         .mockResolvedValueOnce([{ role: 'admin' }])
         .mockResolvedValueOnce([{ role: 'teacher' }]);
+      mockPrismaService.user_roles.count.mockResolvedValue(0);
       mockPrismaService.profiles.update.mockResolvedValue({
         id: 'u1',
-        status: 'archived',
+        status: 'active',
+        tenant_id: null,
       });
       mockPrismaService.user_roles.deleteMany.mockResolvedValue({ count: 2 });
       mockPrismaService.user_sessions.updateMany.mockResolvedValue({
@@ -558,16 +567,21 @@ describe('UsersService', () => {
 
       const result = await service.remove('tenant-1', 'u1', 'admin-1');
 
-      expect(result.status).toBe('archived');
+      expect(result.status).toBe('active');
       expect((mockPrismaService.profiles as any).delete).toBeUndefined();
       const updateArg = mockPrismaService.profiles.update.mock.calls[0][0];
       expect(updateArg.where).toEqual({ id: 'u1' });
-      expect(updateArg.data.status).toBe('archived');
-      expect(updateArg.data.archived_at).toBeInstanceOf(Date);
-      expect(updateArg.data.updated_at).toBe(updateArg.data.archived_at);
+      expect(updateArg.data).toEqual({
+        tenant_id: null,
+        organization_id: null,
+        school_id: null,
+        updated_at: expect.any(Date),
+      });
       expect(mockPrismaService.profiles.update).toHaveBeenCalledTimes(1);
+      // The count proves the confined revocation landed; it is scoped to the
+      // actor's tenant, never to every tenant.
       expect(mockPrismaService.user_roles.count).toHaveBeenCalledWith({
-        where: { user_id: 'u1' },
+        where: { user_id: 'u1', tenant_id: 'tenant-1' },
       });
       // tenant-scoped: roles in other tenants must survive
       expect(mockPrismaService.user_roles.deleteMany).toHaveBeenCalledWith({
@@ -588,7 +602,7 @@ describe('UsersService', () => {
         .mockResolvedValueOnce([{ role: 'admin' }])
         .mockResolvedValueOnce([{ role: 'teacher' }]);
       mockPrismaService.user_roles.deleteMany.mockResolvedValue({ count: 1 });
-      mockPrismaService.user_roles.count.mockResolvedValue(1);
+      mockPrismaService.user_roles.count.mockResolvedValue(0);
       mockPrismaService.user_roles.findFirst.mockResolvedValue({
         tenant_id: 'tenant-2',
         organization_id: 'org-2',
@@ -668,7 +682,7 @@ describe('UsersService', () => {
         .mockResolvedValueOnce([{ role: 'admin' }])
         .mockResolvedValueOnce([{ role: 'teacher' }]);
       mockPrismaService.user_roles.deleteMany.mockResolvedValue({ count: 1 });
-      mockPrismaService.user_roles.count.mockResolvedValue(1);
+      mockPrismaService.user_roles.count.mockResolvedValue(0);
       mockPrismaService.user_roles.findFirst.mockResolvedValue(null);
       mockPrismaService.profiles.update.mockResolvedValue({
         id: 'global-u1',

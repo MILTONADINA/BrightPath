@@ -27,6 +27,10 @@ void main() {
     stack.active = partitionB;
     await stack.dispatcher.drain();
     expect(stack.batchSends, 0);
+    // The new principal's partition neither lists nor locks A's row.
+    final asB = await stack.store.load(partitionB);
+    expect(asB.intents, isEmpty);
+    expect(asB.locked, isEmpty);
     stack.active = partitionOtherSchool;
     await stack.dispatcher.drain();
     expect(stack.batchSends, 0);

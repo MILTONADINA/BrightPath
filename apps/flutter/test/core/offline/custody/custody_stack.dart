@@ -85,8 +85,10 @@ Future<ResponseBody> providerRotates(RequestOptions _) async => jsonBody(200, {
     });
 
 /// Backend replies for `POST /sync/intents/batch`.
-Future<ResponseBody> Function(RequestOptions) batchReplying(String status,
-        [String? code]) =>
+Future<ResponseBody> Function(RequestOptions) batchReplying(
+  String status, [
+  String? code,
+]) =>
     (options) async {
       final items = (options.data as Map)['items'] as List;
       return jsonBody(200, [

@@ -8,6 +8,10 @@
 // forever, or is missing from the attention stream that feeds the UI.
 
 import 'package:brightpath/core/offline/intent/intent_record.dart';
+import 'package:brightpath/core/offline/intent_status/intent_attention_view.dart';
+import 'package:brightpath/core/offline/intent_status/intent_status_copy.dart';
+import 'package:brightpath/core/offline/intent_status/intent_status_record.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../intent/intent_test_support.dart';
@@ -65,15 +69,48 @@ void main() {
     await expectVisibleAndKept(stack, intent, IntentState.changedAuthority);
   });
 
+  testWidgets(
+      'F15 FR-024 the rejected intent is rendered from the real attention '
+      'stream as "held, access changed" with its loss boundary', (tester) async {
+    // Drift streams run on real timers: read the real attention stream
+    // outside the fake clock, then render exactly what it emitted.
+    final rows = await tester.runAsync(() async {
+      final stack = CustodyStack(
+        backend: batchReplying('UNAUTHORIZED'),
+        db: memoryDb(),
+      );
+      await stack.capture();
+      await stack.dispatcher.drain();
+      final emitted = await stack.store.watchAttention(partitionA).first;
+      await stack.db.close();
+      return emitted;
+    });
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: IntentAttentionView(attention: Stream.value(rows!)),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(
+      find.text(statusText(IntentStatusKey.quarantined)),
+      findsOneWidget,
+    );
+    expect(find.byIcon(Icons.lock_outline), findsOneWidget);
+  });
+
   test(
-      'F15 NOT_PROVEN (no widget consumes IntentStore.watchAttention: the '
-      'typed-intent attention list is not mounted in any screen, and '
-      'IntentStatusPanel reads only the legacy SyncQueue) — today the '
-      'rejected intent is retained and streamed but not rendered', () async {
-    final stack = CustodyStack(backend: batchReplying('UNAUTHORIZED'));
-    await stack.capture();
-    await stack.dispatcher.drain();
-    final attention = await stack.store.watchAttention(partitionA).first;
-    expect(attention, hasLength(1));
+      'F15 NOT_PROVEN (IntentAttentionView is not mounted in any app screen: '
+      'the shell/router that would host it is outside the offline slice, and '
+      'IntentStatusPanel reads only the legacy SyncQueue) — today the view '
+      'exists and maps every attention state to visible copy', () {
+    for (final state in IntentState.values) {
+      expect(
+        attentionStatusKey(state) != null,
+        state.needsAttention || state == IntentState.indeterminate,
+        reason: state.name,
+      );
+    }
   });
 }

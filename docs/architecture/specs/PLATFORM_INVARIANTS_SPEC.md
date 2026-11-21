@@ -6978,19 +6978,39 @@ replace it.
 
 ### INV-SEC-003 — A guard MUST have preservation tests
 
-**Applies to:** every surface
+**Applies to:** backend — every guard module under `backend/src/**/*.guard.ts`
+and the specs that exercise it
 
 **Normative:** Every guard MUST be accompanied by
-tests proving it still admits the legitimate paths, mutation-proven by making
-the guard maximally strict and watching those tests fail.
+tests proving it still admits the legitimate paths. A backend guard module
+(`backend/src/**/*.guard.ts`) MUST be statically imported, by a value import,
+from at least one backend spec that holds a test case which either DECLARES the
+allow in its title (`admits`, `allows`, `permits`, `grants`, `preserves`,
+`accepts`, `legitimate`) and asserts an allowing outcome (`not.toThrow()`,
+`true`, or the admitting return: `undefined`, `null`, an empty projection), or
+whose `expect(...)` observes the guard's own imported binding with that outcome.
+A test that declares the allow and asserts a rejection is not preservation, and
+neither is a spec that describes a copy of the guard it never imported. The
+title requirement makes the obligation auditable: a suite must say which case is
+the allow instead of leaving a reader to infer it from a body of denials. Every
+guard that does not yet meet this is recorded by module path in
+`scripts/.guard-preservation-baseline.json`; that set is shrink-only — a guard
+missing from it fails immediately, and an entry must be retired when its guard
+gains an admit test.
 
-**Falsified by:** a
-guard whose only tests assert rejection.
+**Falsified by:** a guard whose specs assert only rejection; a guard module no
+spec imports; an admit-titled test whose body asserts a refusal; or a baseline
+entry that outlives the admit test it exempted.
 
 **Why:** seen 8+ times — a fix that
 blocks a legitimate user is a defect, not a conservative choice.
 
-**Enforced by:** `UNENFORCED` — process obligation of the FIX step above.
+**Enforced by:** `scripts/check-guard-preservation.mjs` (gate `[87]`) — the
+guard population is discovered by module suffix (146 modules at introduction),
+each companion spec is resolved from its import, admission evidence is the union
+of a declared admit test and an observed allow assertion, and the shrink-only
+baseline holds the 43 guards that still lack one. Guard, spec and
+admit-evidence floors fail a renamed tree instead of certifying it.
 
 ### INV-SEC-004 — A client value MUST NOT be authority over server state
 
@@ -9736,26 +9756,46 @@ specification growth visible.
 **Normative:** A test double MUST NOT contain a
 second implementation of the subject's logic. When the mock computes the answer,
 the assertions describe the mock, and the real implementation can diverge from
-it — or never be called at all — without a single test turning red.
+it — or never be called at all — without a single test turning red. The
+decidable contract has two rules, enforced on every surface:
 
-**Falsified by:** a mock whose body reproduces branching the subject owns; a fixture
-asserting a field the real endpoint never returns.
+1. **The subject is never the double.** Within one test file, a `jest.mock` /
+   `vi.mock` / `doMock` factory that does not call `importActual` MUST NOT stub
+   the module the file also imports as its subject: the default export of a
+   default-imported first-party module, or `default:` of a namespace-imported
+   one. Bare package specifiers, named collaborator imports, and
+   `importActual`-spreading factories are ordinary dependency isolation.
+2. **An invocation double never computes the answer.** A test double for a
+   function-invocation transport — an `invoke` member, including one installed
+   through `mockImplementation` — MUST NOT branch on the request payload it is
+   answering: an `if`, ternary or `switch` whose condition reads a `body`,
+   `payload`, `items`, `rows`, `records`, `ids`-style field of the double's own
+   argument reproduces a decision the subject owns. Routing on the invoked
+   function NAME, and a query-shaped fake that branches on the table or
+   statement it is asked for, are transport behaviour and stay legitimate.
+
+**Falsified by:** a suite whose `vi.mock`/`jest.mock` factory replaces the
+module or page it imports as the subject; an `invoke` double that derives
+`duplicates`, `valid` or `errors` from `options.body` and hands the result to
+the assertions; a fixture asserting a field the real endpoint never returns
+because the double invented it.
 
 **Why:** R120 — the
 bulk-import suite re-implemented `bulk-import-validate` inside its own `invoke`
 mock and asserted a `duplicates` field the deployed function does not return.
 Round 117 found the same shape in an RBAC suite.
 
-**Enforced by:** `UNENFORCED` —
-gate `[33]` catches the narrow case where the subject's own module is mocked,
-but not a re-implementation inside a transport double. A mechanical rule would
-have to separate a DOUBLE that reproduces the subject's branch from a transport
-fake that legitimately branches on the query shape it is answering; the
-repository's Prisma/raw-SQL and `supabase.functions.invoke` doubles do the
-latter by the thousand, and a name-plus-branching prototype over the portal and
-backend specimens mostly surfaced UI stubs and gated spies that CALL the real
-export. That distinction is a review judgement about which branches the subject
-owns, so it stays a review obligation until a decidable contract exists.
+**Enforced by:** `scripts/check-test-double-reimplementation.mjs` (gate `[88]`).
+Rule 1 is gate `[33]`'s self-mock rule with the population its own note
+assumed but did not scan — backend, `supabase/functions` and portal. Gate
+`[33]`'s scanner recognises `vi.mock` only, so this check reuses its static
+import parser and discovers both `jest.mock` and `vi.mock` factories; the
+selftest pins each runner.
+Rule 2 covers the R120 shape inside a transport double: a name-plus-branching
+heuristic over every mock member was rejected as noise (825 UI stubs share an
+export name with the module they stub), while `invoke` doubles that branch on
+the payload are the exact specimen and number 28. Both rules are selftested and
+each surface asserts its own test-file floor.
 
 ### INV-VERIFY-024 — A source-text assertion is not a behavioural proof
 

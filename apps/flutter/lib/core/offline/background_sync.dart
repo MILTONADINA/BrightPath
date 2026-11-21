@@ -11,6 +11,7 @@ import '../../features/security/data/security_api.dart';
 import '../../features/transport/data/transport_api.dart';
 import '../api/api_client.dart';
 import '../auth/app_secure_storage.dart';
+import '../auth/native_session_isolate_mutex.dart';
 import '../auth/sync_session_fence.dart';
 import '../database/app_database.dart';
 import '../services/file_upload_service.dart';
@@ -126,7 +127,11 @@ Future<bool> runBackgroundSyncTask({
       onError: (error) => debugPrint('[background-sync] flush failed: $error'),
     );
   } finally {
+    // WorkManager destroys this engine when the task returns. Retire the
+    // coordinators it registered — the queue mutex, and the session mutex it
+    // took if it refreshed first — so no name points at a dead port.
     await SyncQueueIsolateLock.retireOwnedCoordinatorForEngineShutdown();
+    await NativeSessionIsolateMutex.retireOwnedCoordinator();
     await database?.close();
   }
 }

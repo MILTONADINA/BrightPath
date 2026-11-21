@@ -26,15 +26,13 @@ class AuthInterceptor extends Interceptor {
   /// engines, and provider reuse tolerance cannot replace that coordination.
   Future<String?>? _refreshing;
 
+  /// ADR-012 4.1 (F1): the interceptor never constructs an authority; it
+  /// resolves the per-isolate one for its storage (or the injected one).
   AuthInterceptor(
     this._storage,
     this._dio, {
-    NativeSessionRefresh? sessionRefresh,
     NativeSessionAuthority? authority,
-  }) : _authority = authority ??
-            (sessionRefresh == null
-                ? NativeSessionAuthority.forStorage(_storage)
-                : NativeSessionAuthority(_storage, refresher: sessionRefresh));
+  }) : _authority = authority ?? NativeSessionAuthority.forStorage(_storage);
 
   @override
   void onRequest(

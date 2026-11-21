@@ -5,6 +5,12 @@ import {
   type IdentityCapability,
 } from '../common/capabilities/identity.capabilities';
 import { assertRequirementAdmitted } from './identity-requirement-gate';
+import { Inject, Optional } from '@nestjs/common';
+import { RELEASE_ADMISSION_SET } from '../release-authority/release-admission-set.provider';
+import {
+  EMPTY_RELEASE_ADMISSION,
+  type ReleaseAdmissionSet,
+} from '../release-authority/staging-boot-policy.loader';
 
 /**
  * Release gate + capability for invitation issue and revoke. Listed BEFORE
@@ -14,23 +20,38 @@ import { assertRequirementAdmitted } from './identity-requirement-gate';
 function gate(
   context: ExecutionContext,
   capability: IdentityCapability,
+  release: ReleaseAdmissionSet,
 ): boolean {
   const req = context.switchToHttp().getRequest<RoleScopedRequest>();
-  assertRequirementAdmitted('BP-INVITATION-ISSUE-001');
+  assertRequirementAdmitted(
+    'BP-INVITATION-ISSUE-001',
+    release.admitted,
+    release.cellOverrides,
+  );
   assertIdentityCapability(req.authorizedRoles ?? [], capability);
   return true;
 }
 
 @Injectable()
 export class InvitationIssueGate implements CanActivate {
+  constructor(
+    @Optional()
+    @Inject(RELEASE_ADMISSION_SET)
+    private readonly release: ReleaseAdmissionSet = EMPTY_RELEASE_ADMISSION,
+  ) {}
   canActivate(context: ExecutionContext): boolean {
-    return gate(context, 'invitation.issue');
+    return gate(context, 'invitation.issue', this.release);
   }
 }
 
 @Injectable()
 export class InvitationRevokeGate implements CanActivate {
+  constructor(
+    @Optional()
+    @Inject(RELEASE_ADMISSION_SET)
+    private readonly release: ReleaseAdmissionSet = EMPTY_RELEASE_ADMISSION,
+  ) {}
   canActivate(context: ExecutionContext): boolean {
-    return gate(context, 'invitation.revoke');
+    return gate(context, 'invitation.revoke', this.release);
   }
 }

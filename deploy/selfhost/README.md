@@ -21,6 +21,8 @@ Status labels: [V] = run locally in this repository state (see Verified below). 
 - backup/: hourly pg_dump, offsite copy, restore, restore drill, and WAL-G template (not wired in).
 - tests/regression.sh: regression checks for the config and backup fixes. It runs with docker and stubs
   rclone and docker for the backup script. Run it as: bash tests/regression.sh all
+- tests/backup-restore.test.mjs: backup -> fresh-restore proof against the running local stack
+  (node --test tests/backup-restore.test.mjs). Skips with a reason when Docker or the stack is not up.
 
 Routing: /auth/v1 and /storage/v1 go to the Supabase gateway. /api goes to the BrightPath API. Everything else
 is the portal SPA, served by Caddy from portal-dist (mounted read-only). API, auth and SPA share one public
@@ -182,6 +184,18 @@ to Supabase go out through Cloudflare and back in. That is a hairpin, not a bypa
   "nightly backup FAILED" line to the log. The offsite rules of pg-dump-hourly.sh still apply. Schedule:
   backup/crontab.nightly.example, which reads its environment from an env file, as crontab.example does.
   [U] Not installed on any host.
+- Network: the dump runs inside the database container (`lib-db.sh` `db_exec`), never over TCP to a host
+  name. The `db` service is on the internal `data` network only, so a client pointed at `db:5432`, or at a
+  stale hosted `DATABASE_URL`, fails with `ENOTFOUND` / "could not translate host name" instead of
+  connecting (roadmap P6). The container is resolved with `docker compose ps -q db`; a stopped or absent
+  service fails at once with the command that starts it, before any archive work. A nightly run waits up
+  to `BP_DB_WAIT_SECONDS` (default 120) for the database to answer, so cron firing during a boot waits
+  instead of failing the night.
+- Restore proof: `node --test tests/backup-restore.test.mjs` (or `BP_BACKUP_TEST_DB_CONTAINER=<name>` to
+  name the container) creates a throwaway database in the running stack, dumps it with the nightly flags,
+  restores into a second throwaway database, compares per-table row counts and drops both. Synthetic data
+  only; it never writes to the stack's own databases and skips with a printed reason when Docker or the
+  stack is not running.
 - backup-drill.sh seeds synthetic rows (drill_* tables, known counts) into a throwaway container, runs
   pg-dump-hourly.sh against it, restores into a second, fresh container with restore.sh --force, and compares
   per-table row counts with the seed. It prints the table and a PASS or FAIL line, and exits non-zero on any

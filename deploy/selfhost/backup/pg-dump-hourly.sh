@@ -75,6 +75,12 @@ if [ -n "$BP_REMOTES" ]; then
   check_remotes
 fi
 
+# The database is reached by exec'ing into its container (lib-db.sh db_exec), never through a host name: the
+# "db" service sits on the internal data network only, so a client pointed at db:5432 or a stale hosted
+# DATABASE_URL fails with a name-resolution error (ENOTFOUND / "could not translate host name"). Resolve the
+# container now, so a stopped or renamed service fails here with the command that fixes it, before any work.
+db_container > /dev/null || die "no database container to dump from"
+
 umask 077
 mkdir -p "$BP_BACKUP_DIR"
 

@@ -185,6 +185,7 @@ const STUB_DOCKER = `#!/usr/bin/env bash
 printf '%s\\n' "$*" >> "$STUB_LOG"
 n="$STUB_NODE_ENV"; [ -n "$n" ] || n=development
 case " $* " in
+  *" compose ps -q db "*) echo stub-db; exit 0 ;;
   *" printenv NODE_ENV "*) echo "$n"; exit 0 ;;
   *" -c "*scope_kind*) g="$STUB_PLATFORM_GRANTS"; [ -n "$g" ] || g=0; echo "$g"; exit 0 ;;
   *" -c "*synthetic.operator@example.org*) o="$STUB_OPERATOR_ID"; [ -n "$o" ] || o=5e1f000d-0000-4000-8000-000000000001; echo "$o"; exit 0 ;;

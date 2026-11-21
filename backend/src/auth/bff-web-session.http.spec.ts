@@ -35,6 +35,7 @@ import { BffIntakeGate } from './bff-intake.gate';
 import { BffWebSessionController } from './bff-web-session.controller';
 import { AbuseBudgetService } from '../common/abuse-budget/abuse-budget.service';
 import { AppThrottlerGuard } from '../common/guards/app-throttler.guard';
+import { throttlerTiers } from '../common/guards/throttler-tiers.helper';
 import { PasswordLoginBudgetGuard } from '../auth-ceremonies/password-login-budget.guard';
 import {
   BFF_WEB_SESSION_RUNTIME,
@@ -994,13 +995,13 @@ describe('ADR-005 BFF web-session endpoints over HTTP (AUTH-WEB-AC-002/003/004/0
       );
     }
 
-    /** The production generic tiers (app.module.ts): login must bypass all. */
+    /**
+     * The real production generic tiers (app.module.ts via throttlerTiers):
+     * login must bypass every one of them, so a tier added, renamed or
+     * re-limited there reaches this test instead of a hand-copied stub.
+     */
     const genericTiers = () =>
-      ThrottlerModule.forRoot([
-        { name: 'short', ttl: 1_000, limit: 5 },
-        { name: 'medium', ttl: 10_000, limit: 30 },
-        { name: 'long', ttl: 60_000, limit: 120 },
-      ]);
+      ThrottlerModule.forRoot(throttlerTiers(process.env));
 
     const login = (email: string, given: string) =>
       request(app.getHttpServer())
@@ -1034,6 +1035,21 @@ describe('ADR-005 BFF web-session endpoints over HTTP (AUTH-WEB-AC-002/003/004/0
       }
       expect(statuses).toEqual(Array.from({ length: 15 }, () => 200));
       expect(providerStub.password).toHaveBeenCalledTimes(15);
+    });
+
+    it('every tier in the real module list is named in the login skip list', () => {
+      const tiers = throttlerTiers(process.env);
+      expect(tiers.length).toBeGreaterThan(0);
+      for (const tier of tiers) {
+        // @nestjs/throttler reads one `THROTTLER:SKIP<name>` metadata entry per
+        // throttler name (throttler.constants/js, throttler.guard.js).
+        expect(
+          Reflect.getMetadata(
+            `THROTTLER:SKIP${tier.name}`,
+            BffWebSessionController.prototype.login,
+          ),
+        ).toBe(true);
+      }
     });
 
     it('the address ceiling is the configured source budget, not a hard-coded tier', async () => {

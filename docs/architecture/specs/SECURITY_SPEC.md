@@ -88,8 +88,16 @@ per-request throttle (`INV-SEC-080`). The BFF portal login charges the durable
 per-identifier (5 per 900 s), per-address (60 per 60 s) and global (300 per
 minute) password-login budgets before the provider call, with
 `AUTH_LOGIN_ADDRESS_LIMIT_PER_MINUTE` (planning 60 per minute) binding once the
-LB-34 measurement is recorded. A morning rush of staff behind one school NAT
-must reach the credential check; a single identifier stays bounded.
+LB-34 measurement is recorded, and skips every module throttler tier by name.
+The release pre-gate per-address budget (`ReleasePreGateThrottlerGuard`,
+`RELEASE_PREGATE_LIMIT` per `RELEASE_PREGATE_TTL_MS`, documented default 120 per
+60 s) still counts every route from one address in a release-restricted
+runtime: its ceiling must be at least the configured login address budget,
+compared as a rate over the two windows, and boot fails closed when it is
+tighter. The address budget is a fixed calendar window, so up to twice its
+limit (120 provider-bound attempts at planning values) can fall across a
+window boundary. A morning rush of staff behind one school NAT must reach the
+credential check; a single identifier stays bounded.
 
 ### 1.3 Surface-Specific Session and CSRF Boundary
 

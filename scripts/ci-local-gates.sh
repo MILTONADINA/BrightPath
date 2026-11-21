@@ -2544,6 +2544,41 @@ node scripts/scan-mount-fallback-evidence.mjs --selftest \
   && node scripts/scan-mount-fallback-evidence.mjs
 [ $? -ne 0 ] && fail=1
 
+hr; echo "[87] Every assignable role is reachable, and a direct Edge gate admits its aliases."
+echo "     INV-AUTHZ-002: a role the product can assign but no boundary admits"
+echo "     gives its holder a 403 on the workflow it exists for. university_bursar"
+echo "     was inert across 29 controllers and instructor could not reach the TVET"
+echo "     dashboard; both were found by reading a report, not by a gate. Every"
+echo "     controller @Roles(...) is resolved statically (literals, UserRole/APP_ROLES"
+echo "     members, role constants, getStaffRoles(), capability-grant maps) — an"
+echo "     argument the resolver cannot read FAILS instead of counting as empty —"
+echo "     and every literal Edge role set compared against a RAW value must carry"
+echo "     the canonical aliases of the roles it admits."
+node scripts/check-role-reachability.mjs --selftest
+[ $? -ne 0 ] && fail=1
+node scripts/check-role-reachability.mjs
+[ $? -ne 0 ] && fail=1
+node_test_floor 'role reachability and Edge alias mutation proof' \
+  scripts/check-role-reachability.test.mjs 8
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[88] A write GRANT to authenticated is never gated only by a tenant predicate."
+echo "     INV-AUTHZ-003: an RLS policy is only as strong as the GRANT beneath it."
+echo "     tenant_id = get_user_tenant_id() is not a role gate: with INSERT/UPDATE"
+echo "     /DELETE granted to authenticated any signed-in user writes any row of"
+echo "     their own tenant through PostgREST and bypasses every controller and"
+echo "     RBAC check. A revocation once covered three tables for anon and left the"
+echo "     identical grant open for authenticated across ~178 tables, so the whole"
+echo "     migration chain is replayed from empty and the FINAL privilege/policy"
+echo "     state is judged, including ALL TABLES IN SCHEMA and default privileges."
+node scripts/check-grant-before-rls.mjs --selftest
+[ $? -ne 0 ] && fail=1
+node scripts/check-grant-before-rls.mjs
+[ $? -ne 0 ] && fail=1
+node_test_floor 'grant-before-RLS replay mutation proof' \
+  scripts/check-grant-before-rls.test.mjs 15
+[ $? -ne 0 ] && fail=1
+
 hr; echo "[86] A gate is proven able to fail before it is trusted."
 echo "     INV-VERIFY-001: a checker's --selftest is the table of hostile cases that"
 echo "     proves its detector fires. A gate that runs the checker without it, runs it"

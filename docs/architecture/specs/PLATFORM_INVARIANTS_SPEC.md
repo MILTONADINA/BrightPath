@@ -2809,14 +2809,22 @@ an Edge handler recognizing `bursar` while rejecting the canonical
 **Why:** `university_bursar` was inert across 29
 controllers; `instructor` could not reach the TVET dashboard.
 
-**Enforced by:** `PARTIALLY ENFORCED` — backend controller reachability is
-enumerated by `backend/src/auth/assignable-role-reachability.spec.ts`, and the
-Edge reminder finance aliases are exercised by
-`supabase/functions/send-payment-reminder/role-gate_test.ts`. Standalone WARDEN
-student-picker reachability and organization scoping are covered by
+**Enforced by:** gate `[87]` —
+`scripts/check-role-reachability.mjs` reads every controller decorator and
+resolves its argument (literals, `UserRole`/`APP_ROLES` members, role constant
+arrays, `getStaffRoles()`, and the capability-grant maps controllers spread
+into `@Roles(...)`), so an assignable role admitted nowhere, or a decorator the
+checker cannot read, fails. The same gate resolves every literal Edge role set
+that is compared against a raw role string and requires the canonical aliases
+of each role it admits; the handlers that still compare raw values are listed,
+counted and shrink-only in `scripts/role-reachability-baseline.json`. The
+controller contract and portal-workflow join remain exercised by
+`backend/src/auth/assignable-role-reachability.spec.ts`, and the Edge reminder
+finance aliases by
+`supabase/functions/send-payment-reminder/role-gate_test.ts`; standalone WARDEN
+student-picker reachability and organization scoping by
 `backend/src/students/students.controller.spec.ts` and
-`backend/src/students/students.service.spec.ts`. Core-workflow reachability
-across every assignable role and surface remains detection-only.
+`backend/src/students/students.service.spec.ts`.
 
 ### INV-AUTHZ-003 — A GRANT outranks an RLS policy
 
@@ -2835,9 +2843,18 @@ MUST be read before policies.
 covered three tables and only for `anon`; the identical grant stayed open for
 `authenticated` across ~178 tables.
 
-**Enforced by:** `UNENFORCED` — a backend-only check cannot establish final
-PostgREST GRANT/RLS state; migration-boundary verification and repair require
-the separately authorized Supabase workstream.
+**Enforced by:** gate `[88]` —
+`scripts/check-grant-before-rls.mjs` replays the migration chain from empty in
+filename order (CREATE/DROP TABLE, GRANT/REVOKE including `ON ALL TABLES IN
+SCHEMA public` and `ALTER DEFAULT PRIVILEGES`, CREATE/DROP/ALTER POLICY, RLS
+state) and judges the FINAL state: a table-level INSERT/UPDATE/DELETE grant to
+`authenticated` (or to PUBLIC, which it inherits) fails when every policy that
+applies to that command is a bare tenant predicate or unconditional, and a
+write grant on a table without RLS fails outright. Dynamic SQL that could build
+such a grant is refused rather than assumed harmless. Existing violations and
+dynamic-grant exemptions live in `scripts/grant-before-rls-baseline.json`, whose
+ceiling is pinned at 0 and may only shrink; replaying migrations is not
+permission to apply them.
 
 ### INV-AUTHZ-004 — Offline choices MUST preserve the replay authorization tuple
 

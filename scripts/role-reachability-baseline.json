@@ -1,0 +1,65 @@
+{
+  "_provenance": "INV-AUTHZ-002: Edge handlers that gate a RAW role string against a literal role set, so a canonical alias is rejected on a workflow the backend admits. Recorded 2026-11-21 by the gate's author; supabase/functions is outside this change's edit scope, so these are baselined (visible, counted, shrink-only) rather than fixed. Deleting an entry after the handler normalises its roles is the only valid edit; the ceiling may fall, never rise.",
+  "ceiling": 5,
+  "edge": [
+    {
+      "file": "supabase/functions/connect-bank-account-oauth/authz.ts",
+      "set": "FINANCE_ADMIN_ROLES",
+      "missing": [
+        "accountant",
+        "finance_officer",
+        "head_teacher",
+        "headmaster",
+        "headmistress",
+        "school_owner",
+        "university_bursar"
+      ]
+    },
+    {
+      "file": "supabase/functions/generate-subscription-invoice/index.ts",
+      "set": "FINANCE_ADMIN_ROLES",
+      "missing": [
+        "accountant",
+        "finance_officer",
+        "head_teacher",
+        "headmaster",
+        "headmistress",
+        "school_owner",
+        "super_admin",
+        "university_bursar"
+      ]
+    },
+    {
+      "file": "supabase/functions/handle-principal-transfer/authz.ts",
+      "set": "PRIVILEGED_TRANSFER_ROLES",
+      "missing": [
+        "head_teacher",
+        "headmaster",
+        "headmistress",
+        "school_admin",
+        "school_owner",
+        "super_admin"
+      ]
+    },
+    {
+      "file": "supabase/functions/store-integration-credentials/caller-auth.ts",
+      "set": "CREDENTIAL_ADMIN_ROLES",
+      "missing": [
+        "super_admin"
+      ]
+    },
+    {
+      "file": "supabase/functions/sync-bank-account/index.ts",
+      "set": "FINANCE_ADMIN_ROLES",
+      "missing": [
+        "accountant",
+        "finance_officer",
+        "head_teacher",
+        "headmaster",
+        "headmistress",
+        "school_owner",
+        "university_bursar"
+      ]
+    }
+  ]
+}

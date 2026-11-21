@@ -21,7 +21,6 @@ import {
 } from '@nestjs/swagger';
 import { requireTenantId } from '../common/require-tenant-id';
 import { RolesGuard } from '../auth/roles.guard';
-import { Roles } from '../auth/roles.decorator';
 import { SkipRoles } from '../auth/skip-roles.decorator';
 import {
   SchoolCapability,
@@ -32,12 +31,12 @@ import { AcademicCatalogueOperation } from './academic-catalogue-operation.decor
 import { AcademicCatalogueOperationGuard } from './academic-catalogue-operation.guard';
 import { PreviewAssessmentApi } from './academic-assessment-throttle.decorator';
 import { AssessmentDefinitionBindingService } from './assessment-definition-binding.service';
-import { assessmentReadActor } from './assessment-read-actor.helper';
 import {
-  ACADEMIC_DEFINE_ROLES,
-  ACADEMIC_POLICY_ROLES,
-  type AcademicRequest,
-} from './academic-structure.helper';
+  assessmentReadActor,
+  DEFINITION_LIST_CAPABILITIES,
+  DEFINITION_PREVIEW_CAPABILITIES,
+} from './assessment-read-actor.helper';
+import type { AcademicRequest } from './academic-structure.helper';
 import {
   AssessmentListQueryDto,
   AssessmentVersionListQueryDto,
@@ -45,11 +44,9 @@ import {
   PreviewAssessmentDto,
 } from './dto/academic-structure.dto';
 
-const READ_ROLES = [...ACADEMIC_POLICY_ROLES, ...ACADEMIC_DEFINE_ROLES];
-
 /**
- * BP-ASSESSMENT-DEFINE-001 read routes (US-02.2, FR-002), relative to /api/v1: keyset list,
- * version history and the non-authoritative preview. Writes live in AcademicStructureController.
+ * BP-ASSESSMENT-DEFINE-001 (lines 152, 154) and BP-ASSESSMENT-POLICY-001 (line 155) read routes
+ * of feature-02, relative to /api/v1: keyset list, version history, non-authoritative preview.
  */
 @ApiTags('Academic Structure')
 @ApiBearerAuth('supabase-jwt')
@@ -72,7 +69,13 @@ export class AcademicAssessmentReadController {
 
   @Get('assessments')
   @AcademicCatalogueOperation('academic.assessment_definition.list')
-  @Roles(...READ_ROLES)
+  // feature-02 API table line 154 gives this row to BP-ASSESSMENT-DEFINE-001: admitted by the
+  // catalogue grant (OWNER-GRANT-001), never a role label (CLAUDE.md rule 10). Line 122 keeps the
+  // teacher read: a teacher grant carries BP-GRADE-DRAFT-001 and stays scoped to the assigned
+  // subject/cohort (assessment-read-actor.helper.ts), never the whole leaf.
+  @SkipRoles()
+  @UseGuards(SchoolCapabilityGuard)
+  @SchoolCapability(...DEFINITION_LIST_CAPABILITIES)
   @ApiOperation({
     summary: 'List assessment definitions of one period (keyset, limit <= 100)',
   })
@@ -122,7 +125,12 @@ export class AcademicAssessmentReadController {
   @Post('assessments/:id/preview')
   @AcademicCatalogueOperation('academic.assessment_definition.preview')
   @HttpCode(200)
-  @Roles(...ACADEMIC_DEFINE_ROLES)
+  // feature-02 API table line 155 gives this row to BP-ASSESSMENT-POLICY-001: admitted by the
+  // catalogue grant, never a role label. The teacher read of line 122 keeps its assigned-pair
+  // scope through the BP-GRADE-DRAFT-001 grant (preview writes nothing).
+  @SkipRoles()
+  @UseGuards(SchoolCapabilityGuard)
+  @SchoolCapability(...DEFINITION_PREVIEW_CAPABILITIES)
   @PreviewAssessmentApi()
   @ApiOkResponse({ type: AssessmentPreviewDto })
   preview(

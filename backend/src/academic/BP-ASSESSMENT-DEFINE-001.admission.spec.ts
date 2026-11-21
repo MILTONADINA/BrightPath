@@ -21,39 +21,66 @@ import { ROLES_KEY } from '../auth/roles.decorator';
 import { SKIP_ROLES_KEY } from '../auth/skip-roles.decorator';
 import {
   assessmentReadActor,
+  DEFINITION_LIST_CAPABILITIES,
   isSchoolWideReader,
 } from './assessment-read-actor.helper';
 
 /**
  * BP-ASSESSMENT-DEFINE-001 admission (FIRST_SCHOOL_PORTAL_V1 list A row 29, OWNER-GRANT-001,
  * CLAUDE.md rule 10): feature-02's API table gives POST /academic/assessments (line 150),
- * PUT /academic/assessments/{id} (line 151) and GET /academic/assessments/{id}/versions (line 152)
- * to the same capability, so all three admit the holder of the catalogue grant and none admits a
- * role label. The REAL route metadata drives the REAL guard.
+ * PUT /academic/assessments/{id} (line 151), GET /academic/assessments/{id}/versions (line 152)
+ * and GET /academic/assessments (line 154) to the same capability, so none admits a role label.
+ * The list route also admits BP-GRADE-DRAFT-001 because a teacher grant never carries
+ * BP-ASSESSMENT-DEFINE-001 (first-school-role.catalogue.ts), and line 122 keeps the teacher read:
+ * that grant is scoped to the assigned subject/cohort, never the whole leaf. The REAL route
+ * metadata drives the REAL guard.
  */
 interface DefinerRoute {
+  row: 'BP-ASSESSMENT-DEFINE-001';
   label: string;
   controller: object;
   handler: string;
+  capabilities: readonly string[];
+  /** True when a plain teacher grant (BP-GRADE-DRAFT-001) admits the route (line 122). */
+  teacherGrantAdmits: boolean;
 }
 
 const ROUTES: DefinerRoute[] = [
   {
+    row: 'BP-ASSESSMENT-DEFINE-001',
     label: 'POST /academic/assessments (feature-02 line 150)',
     controller: AcademicStructureController,
     handler: 'define',
+    capabilities: ['BP-ASSESSMENT-DEFINE-001'],
+    teacherGrantAdmits: false,
   },
   {
+    row: 'BP-ASSESSMENT-DEFINE-001',
     label: 'PUT /academic/assessments/{id} (feature-02 line 151)',
     controller: AcademicStructureController,
     handler: 'change',
+    capabilities: ['BP-ASSESSMENT-DEFINE-001'],
+    teacherGrantAdmits: false,
   },
   {
+    row: 'BP-ASSESSMENT-DEFINE-001',
     label: 'GET /academic/assessments/{id}/versions (feature-02 line 152)',
     controller: AcademicAssessmentReadController,
     handler: 'versions',
+    capabilities: ['BP-ASSESSMENT-DEFINE-001'],
+    teacherGrantAdmits: false,
+  },
+  {
+    row: 'BP-ASSESSMENT-DEFINE-001',
+    label: 'GET /academic/assessments (feature-02 line 154)',
+    controller: AcademicAssessmentReadController,
+    handler: 'list',
+    capabilities: DEFINITION_LIST_CAPABILITIES,
+    teacherGrantAdmits: true,
   },
 ];
+
+const LIST_ROUTE = ROUTES[3];
 
 const handlerOf = (route: DefinerRoute): unknown =>
   (route.controller as unknown as { prototype: Record<string, unknown> })
@@ -104,15 +131,15 @@ describe('BP-ASSESSMENT-DEFINE-001 admission by catalogue grant', () => {
   });
 
   for (const route of ROUTES) {
-    it(`BP-ASSESSMENT-DEFINE-001 admission: ${route.label} declares the grant, not @Roles`, () => {
+    it(`${route.row} admission: ${route.label} declares the grant, not @Roles`, () => {
       expect(Reflect.getMetadata(ROLES_KEY, handlerOf(route))).toBeUndefined();
       expect(Reflect.getMetadata(SKIP_ROLES_KEY, handlerOf(route))).toBe(true);
       expect(
         Reflect.getMetadata(SCHOOL_CAPABILITY_KEY, handlerOf(route)),
-      ).toEqual(['BP-ASSESSMENT-DEFINE-001']);
+      ).toEqual([...route.capabilities]);
     });
 
-    it(`BP-ASSESSMENT-DEFINE-001 admission: ${route.label} admits the grant holder`, async () => {
+    it(`${route.row} admission: ${route.label} admits the grant holder`, async () => {
       const db = grantStoreFake();
       seedGrant(db, {
         principal_id: STAFF,
@@ -127,17 +154,43 @@ describe('BP-ASSESSMENT-DEFINE-001 admission by catalogue grant', () => {
       expect(request.organizationScope?.organizationIds).toEqual([SCHOOL_A]);
     });
 
-    it(`BP-ASSESSMENT-DEFINE-001 admission: ${route.label} refuses a role label without the grant`, async () => {
-      const db = grantStoreFake();
-      seedGrant(db, {
-        principal_id: STAFF_2,
-        role: 'teacher',
-        granted_by: ADMIN,
+    if (route.teacherGrantAdmits) {
+      it(`${route.row} admission: ${route.label} admits the teacher grant for the assigned subject/cohort only`, async () => {
+        const db = grantStoreFake();
+        seedGrant(db, {
+          principal_id: STAFF_2,
+          role: 'teacher',
+          granted_by: ADMIN,
+        });
+        const request = req(STAFF_2);
+        await expect(
+          guardFor(db).canActivate(ctx(route, request)),
+        ).resolves.toBe(true);
+        // A teacher grant carries BP-GRADE-DRAFT-001, never the leaf-wide define capability.
+        expect(
+          request.schoolCapabilityGrants?.map((g) => g.capability),
+        ).toEqual(['BP-GRADE-DRAFT-001']);
+        // feature-02 line 122: the teacher reads definitions for the assigned subject/cohort,
+        // so the admitting teacher grant must not widen the read to the whole school leaf.
+        const actor = assessmentReadActor({
+          user: { sub: STAFF_2 },
+          schoolCapabilityGrants: request.schoolCapabilityGrants,
+        });
+        expect(isSchoolWideReader(actor, SCHOOL_A)).toBe(false);
       });
-      await expect(
-        guardFor(db).canActivate(ctx(route, req(STAFF_2))),
-      ).rejects.toBeInstanceOf(ForbiddenException);
-    });
+    } else {
+      it(`${route.row} admission: ${route.label} refuses a role label without the grant`, async () => {
+        const db = grantStoreFake();
+        seedGrant(db, {
+          principal_id: STAFF_2,
+          role: 'teacher',
+          granted_by: ADMIN,
+        });
+        await expect(
+          guardFor(db).canActivate(ctx(route, req(STAFF_2))),
+        ).rejects.toBeInstanceOf(ForbiddenException);
+      });
+    }
   }
 
   it('BP-ASSESSMENT-DEFINE-001 read scope: the grant admits a school-wide read of its own school only', () => {
@@ -156,5 +209,27 @@ describe('BP-ASSESSMENT-DEFINE-001 admission by catalogue grant', () => {
     expect(actor.roleRows).toEqual([]);
     expect(isSchoolWideReader(actor, SCHOOL_A)).toBe(true);
     expect(isSchoolWideReader(actor, SCHOOL_B)).toBe(false);
+  });
+
+  it('BP-ASSESSMENT-DEFINE-001 read scope: GET /academic/assessments admits the grant over both capabilities', async () => {
+    const db = grantStoreFake();
+    seedGrant(db, {
+      principal_id: STAFF,
+      role: 'school_administrator',
+      granted_by: ADMIN,
+    });
+    const request = req(STAFF);
+    await expect(
+      guardFor(db).canActivate(ctx(LIST_ROUTE, request)),
+    ).resolves.toBe(true);
+    // The administrator holds DEFINE only; the teacher capability adds nothing for them.
+    expect(request.schoolCapabilityGrants?.map((g) => g.capability)).toEqual([
+      'BP-ASSESSMENT-DEFINE-001',
+    ]);
+    const actor = assessmentReadActor({
+      user: { sub: STAFF },
+      schoolCapabilityGrants: request.schoolCapabilityGrants,
+    });
+    expect(isSchoolWideReader(actor, SCHOOL_A)).toBe(true);
   });
 });

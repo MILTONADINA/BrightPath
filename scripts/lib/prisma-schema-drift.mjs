@@ -17,6 +17,10 @@
 // different change to an allowed column is NOT hidden. A bare
 // "<kind> <object>" mismatch entry is BLOCKING (reported as UNPINNED-ALLOW with the
 // pin to use): copy the values from the FORWARD line of a real replay.
+// --set-null-columns file: one "<rebuilt fk id>\t<column,list>" line per constraint with a
+// PostgreSQL column-list SET NULL / SET DEFAULT action (pg_constraint.confdelsetcols). It is
+// the only evidence that a wider rebuilt FK nulls only the declared columns; without it a
+// SET NULL / SET DEFAULT scoped FK never folds (see nullingConfined).
 import { readFileSync } from 'node:fs';
 import { extractAttrs, stripAttrs, indexKey, normOpts, squash, collapse } from './prisma-attr-parse.mjs';
 
@@ -206,6 +210,14 @@ function facts(side) {
 //     must use unique fields on the defining side"), which is the shape backend code
 //     includes.
 //   - the declared side stating MORE columns than the rebuilt side can hold is drift.
+// A SET NULL / SET DEFAULT action is NOT part of the scope predicate: PostgreSQL nulls
+// EVERY referencing column of the constraint, so widening class_section_id -> classes(id)
+// to (class_section_id, tenant_id) -> classes(id, tenant_id) while keeping SetNull makes a
+// parent delete null the NOT NULL tenant_id and fail, a delete the declared FK permits.
+// PostgreSQL confines the nulling only in the column-list form
+// `ON DELETE SET NULL (class_section_id)`, and `prisma db pull` DISCARDS that list (both
+// forms introspect to the same `onDelete: SetNull` relation), so a nulling fold is admitted
+// only on catalog evidence naming exactly the declared columns (nullingConfined).
 // A different target, a different action or a different declared column still drifts.
 const FK_KEY = /^([\w.]+)\(([^)]*)\)->([\w.]+)\(([^)]*)\)$/;
 const parseFk = (key) => {
@@ -229,16 +241,48 @@ const extraPairs = (e, a) => {
   if (!contained) return null;
   return a.cols.map((_, i) => i).filter((i) => !used.has(i));
 };
-const isScopedForm = (declared, rebuilt, nullable) => {
+// PostgreSQL's referential actions that write child columns to NULL / to their default on a
+// parent delete or update. Neither is confined to the declared columns unless the DDL adds
+// a column list, and PostgreSQL allows one only for ON DELETE ("a column list with SET
+// DEFAULT is only supported for ON DELETE actions"), so an ON UPDATE nulling action can
+// never be folded: the wider constraint always touches the scope column too.
+const NULLING = new Set(['SetNull', 'SetDefault']);
+const fkId = (p) => `${p.child}(${p.cols.join(',')})->${p.target}(${p.refs.join(',')})`;
+const nullingActions = (act) =>
+  Object.fromEntries(act.split(' ').map((p) => p.split('=')));
+
+// `prisma db pull` cannot carry the column list: `ON DELETE SET NULL` and
+// `ON DELETE SET NULL (class_section_id)` introspect to the SAME `onDelete: SetNull`
+// relation (measured with the pinned Prisma 7.10.0 against a scratch PostgreSQL 17), so the
+// projection can never prove that a wider constraint nulls only the declared columns. The
+// database catalog can (pg_constraint.confdelsetcols) and scripts/check-migration-replay.sh
+// passes it as `evidence` (rebuilt FK id -> the column lists its constraints name). A
+// nulling fold is admitted only when one such list names EXACTLY the declared child
+// columns; anything else -- no evidence, an extra scope column, an ON UPDATE action -- fails
+// closed to missing_fk.
+const nullingConfined = (e, a, act, evidence) => {
+  const { del, upd } = nullingActions(act);
+  if (!NULLING.has(del) && !NULLING.has(upd)) return true;
+  if (NULLING.has(upd)) return false;
+  const want = [...e.cols].sort().join(',');
+  return (evidence.get(fkId(a)) ?? []).some((cols) => [...cols].sort().join(',') === want);
+};
+
+const isScopedForm = (declared, rebuilt, act, nullable, evidence) => {
   const e = parseFk(declared);
   const a = parseFk(rebuilt);
   if (!e || !a || e.child !== a.child || e.target !== a.target) return false;
   const extra = extraPairs(e, a);
   // Unknown nullability fails closed: the fold is only allowed on proven NOT NULL columns.
-  return extra !== null && extra.every((i) => nullable.get(`${a.child}.${a.cols[i]}`) === false);
+  if (extra === null || !extra.every((i) => nullable.get(`${a.child}.${a.cols[i]}`) === false)) return false;
+  return nullingConfined(e, a, act, evidence);
 };
 
-export function diff(expectedText, actualText) {
+// opts.setNullColumns: Map<rebuilt FK id, string[][]> of the column lists PostgreSQL
+// column-list SET NULL / SET DEFAULT constraints name (catalog evidence; see
+// nullingConfined). Omitted = no evidence, so every nulling scoped fold fails closed.
+export function diff(expectedText, actualText, opts = {}) {
+  const evidence = opts.setNullColumns ?? new Map();
   const E = facts(parse(expectedText));
   const A = facts(parse(actualText));
   const fwd = [];
@@ -265,7 +309,7 @@ export function diff(expectedText, actualText) {
       if (A.fks.get(k) !== v) fwd.push({ kind: 'fk_mismatch', object: k, expected: v, actual: A.fks.get(k) });
       continue;
     }
-    const scoped = [...A.fks.keys()].find((ak) => !consumed.has(ak) && isScopedForm(k, ak, A.nullable));
+    const scoped = [...A.fks.keys()].find((ak) => !consumed.has(ak) && isScopedForm(k, ak, v, A.nullable, evidence));
     if (scoped) {
       consumed.add(scoped);
       if (A.fks.get(scoped) !== v) fwd.push({ kind: 'fk_mismatch', object: k, expected: v, actual: A.fks.get(scoped) });
@@ -295,8 +339,24 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       if (t) rAllow.add(norm(t));
     }
   }
-  const pos = args.filter((a, i) => !a.startsWith('--') && !(allowIdx >= 0 && i === allowIdx + 1) && !(rIdx >= 0 && i === rIdx + 1));
-  const { forward, reverse } = diff(readFileSync(pos[0], 'utf8'), readFileSync(pos[1], 'utf8'));
+  // Database evidence for the SET NULL / SET DEFAULT fold rule: one
+  // `<rebuilt FK id>\t<confined column list>` line per column-list constraint (the catalog
+  // is the only source -- prisma db pull drops the list). Absent or empty = no evidence.
+  const snIdx = args.indexOf('--set-null-columns');
+  const setNullColumns = new Map();
+  if (snIdx >= 0) {
+    for (const l of readFileSync(args[snIdx + 1], 'utf8').split('\n')) {
+      const [fk, cols] = l.split('\t');
+      if (!fk || !cols) continue;
+      const k = norm(fk);
+      if (!setNullColumns.has(k)) setNullColumns.set(k, []);
+      setNullColumns.get(k).push(cols.split(','));
+    }
+  }
+  const pos = args.filter(
+    (a, i) => !a.startsWith('--') && !(allowIdx >= 0 && i === allowIdx + 1) && !(rIdx >= 0 && i === rIdx + 1) && !(snIdx >= 0 && i === snIdx + 1),
+  );
+  const { forward, reverse } = diff(readFileSync(pos[0], 'utf8'), readFileSync(pos[1], 'utf8'), { setNullColumns });
   const bareKey = (d) => `${d.kind} ${d.object}`;
   const unpinned = forward.filter((d) => d.expected !== undefined && !allow.has(allowKey(d)) && allow.has(bareKey(d)));
   // A bare entry no longer allows anything: it would hide a later, different change.

@@ -126,10 +126,42 @@ EOF
 drift() {
   node scripts/lib/prisma-schema-drift.mjs backend/prisma/schema.prisma "$1" \
     --allow scripts/migration-replay-known-divergence.txt \
-    --reverse-allow scripts/migration-replay-known-reverse-tables.txt
+    --reverse-allow scripts/migration-replay-known-reverse-tables.txt \
+    --set-null-columns "$WORK/set-null-columns.tsv"
+}
+
+# Catalog evidence for the comparator's SET NULL / SET DEFAULT fold rule: which child
+# columns a constraint's column-list referential action confines the nulling to.
+# `prisma db pull` discards that list (a column-list SET NULL introspects exactly like a
+# plain one), so pg_constraint.confdelsetcols is the only source. One
+# "<child>(<cols>)-><parent>(<refs>)\t<column,list>" line per such constraint; an empty
+# file means none exists, and every nulling scoped fold then fails closed.
+nulling() {
+  docker exec "$DB_CONTAINER" psql -U postgres -tA -F $'\t' -c "
+    SELECT cn.nspname || '.' || cc.relname || '(' || ch.cols || ')->'
+           || pn.nspname || '.' || pc.relname || '(' || pa.cols || ')',
+           sn.cols
+      FROM pg_constraint c
+      JOIN pg_class cc ON cc.oid = c.conrelid
+      JOIN pg_namespace cn ON cn.oid = cc.relnamespace
+      JOIN pg_class pc ON pc.oid = c.confrelid
+      JOIN pg_namespace pn ON pn.oid = pc.relnamespace
+      JOIN LATERAL (SELECT string_agg(a.attname, ',' ORDER BY k.ord) AS cols
+                      FROM unnest(c.conkey) WITH ORDINALITY k(attnum, ord)
+                      JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = k.attnum) ch ON true
+      JOIN LATERAL (SELECT string_agg(a.attname, ',' ORDER BY k.ord) AS cols
+                      FROM unnest(c.confkey) WITH ORDINALITY k(attnum, ord)
+                      JOIN pg_attribute a ON a.attrelid = c.confrelid AND a.attnum = k.attnum) pa ON true
+      JOIN LATERAL (SELECT string_agg(a.attname, ',') AS cols
+                      FROM unnest(c.confdelsetcols) k(attnum)
+                      JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = k.attnum) sn ON true
+     WHERE c.contype = 'f' AND c.confdelsetcols IS NOT NULL
+       AND cn.nspname IN ('public', 'auth')"
 }
 
 replay; RC=$?; [ "$RC" -ne 0 ] && exit "$RC"
+nulling >"$WORK/set-null-columns.tsv" || { echo "check-migration-replay: could not read pg_constraint.confdelsetcols; the SET NULL fold rule needs it" >&2; exit 1; }
+echo "column-list SET NULL/SET DEFAULT constraints: $(wc -l <"$WORK/set-null-columns.tsv" | tr -d ' ')"
 pull "$WORK/actual.prisma" || exit 1
 drift "$WORK/actual.prisma" | awk '/^REVERSE / && !/[(]NEW:/ {next} /[(]allowed[)]$/ {next} {print}'
 STATUS=${PIPESTATUS[0]}
@@ -140,11 +172,17 @@ if [ "$SELFTEST" -eq 1 ]; then
   # Plant one drift of each structural kind in the rebuilt DB; each must be caught.
   # visitor_logs -> missing_table; invigilator_assignments -> column, type, index, FK
   # (onDelete and onUpdate) and index sort order; plan_templates -> index access method
-  # (Gin -> btree); country_presets -> @@ignore (primary key dropped).
+  # (Gin -> btree); country_presets -> @@ignore (primary key dropped);
+  # calendar_events -> an FK widened to [class_section_id, tenant_id] that keeps SET NULL
+  # (PostgreSQL would null the NOT NULL tenant_id on a parent delete, which the declared
+  # single-column FK permits, so the scoped fold must not hide it).
   # Enum drift cannot be planted: every enum in schema.prisma is owned by supabase_auth_admin
   # (postgres may not alter it); it is covered by scripts/prisma-schema-drift-attrs.test.mjs.
   PLANT_SQL="
     DROP TABLE public.visitor_logs CASCADE;
+    ALTER TABLE public.calendar_events DROP CONSTRAINT calendar_events_class_section_id_fkey;
+    ALTER TABLE public.calendar_events ADD CONSTRAINT calendar_events_class_section_id_fkey
+      FOREIGN KEY (class_section_id, tenant_id) REFERENCES public.classes(id, tenant_id) ON DELETE SET NULL;
     ALTER TABLE public.invigilator_assignments DROP COLUMN notes;
     ALTER TABLE public.invigilator_assignments ALTER COLUMN room TYPE varchar(10);
     DROP INDEX public.idx_invigilator_staff;
@@ -177,13 +215,14 @@ if [ "$SELFTEST" -eq 1 ]; then
     '^FORWARD missing_index public\.plan_templates @@index[(]\[pricing\], type: Gin[)]'
     '^FORWARD missing_index public\.invigilator_assignments @@index[(]\[created_at[(]sort: Desc[)]\][)]'
     '^FORWARD ignore_mismatch public\.country_presets '
+    '^FORWARD missing_fk public\.calendar_events[(]class_section_id[)]->public\.classes[(]id[)]$'
   )
   MISSED=0
   for pat in "${EXPECT[@]}"; do
     grep -q "$pat" <<<"$OUT" || { echo "selftest FAILED: planted drift not caught: $pat" >&2; MISSED=1; }
   done
   if [ "$RC" -ne 0 ] && [ "$MISSED" -eq 0 ]; then
-    echo "selftest ok: ${#EXPECT[@]} planted drifts (table, column, type, index, FK onDelete, FK onUpdate, index sort, index access method, @@ignore) were caught (exit $RC)"
+    echo "selftest ok: ${#EXPECT[@]} planted drifts (table, column, type, index, FK onDelete, FK onUpdate, index sort, index access method, @@ignore, composite SET NULL FK) were caught (exit $RC)"
   else
     echo "selftest FAILED: exit $RC, missed=$MISSED. Planted-side FORWARD lines not in the allow-list:" >&2
     grep '^FORWARD' <<<"$OUT" | grep -v '(allowed)$' | cut -c1-220 >&2

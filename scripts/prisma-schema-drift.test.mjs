@@ -327,3 +327,97 @@ test('a scoped FK still drifts on a different target, a narrower rebuilt side or
   // same cardinality and pairs: never folded away
   assert.deepEqual(scopedKinds(declared, declared), []);
 });
+
+// ---- review thread on :271: a rebuilt FK widened to [class_section_id, tenant_id] that
+// keeps SET NULL nulls EVERY referencing column, so PostgreSQL rejects a parent delete that
+// the declared single-column FK permits. Matching action names do not make it the same
+// relation. This is the reviewer's exact calendar_events counterexample.
+const CALENDAR = (rel) => `
+model classes {
+  id              String            @id @db.Uuid
+  tenant_id       String            @db.Uuid
+  calendar_events calendar_events[]
+
+  @@unique([id, tenant_id], map: "classes_id_tenant_key")
+}
+
+model calendar_events {
+  id               String   @id @db.Uuid
+  tenant_id        String   @db.Uuid
+  class_section_id String?  @db.Uuid
+  start_date       DateTime @db.Date
+  classes          classes? @relation(${rel})
+}
+`;
+const CAL_DECLARED = 'fields: [class_section_id], references: [id], onDelete: SetNull, onUpdate: NoAction';
+const CAL_WIDENED = 'fields: [class_section_id, tenant_id], references: [id, tenant_id], onDelete: SetNull, onUpdate: NoAction';
+const CAL_MISSING = 'missing_fk public.calendar_events(class_section_id)->public.classes(id)';
+const CAL_WIDENED_ID = 'public.calendar_events(class_section_id,tenant_id)->public.classes(id,tenant_id)';
+const calKinds = (declared, rebuilt, opts) => diff(CALENDAR(declared), CALENDAR(rebuilt), opts).forward.map((d) => `${d.kind} ${d.object}`);
+
+test('the calendar_events SET NULL widening is drift, not a scoped fold', () => {
+  assert.deepEqual(calKinds(CAL_DECLARED, CAL_WIDENED), [CAL_MISSING]);
+  // and the widened constraint is not quietly consumed as if it were the declared relation
+  assert.deepEqual(diff(CALENDAR(CAL_DECLARED), CALENDAR(CAL_WIDENED)).reverse.map((d) => d.object), [CAL_WIDENED_ID]);
+});
+
+test('a column-list SET NULL composite still folds into the narrower declared FK', () => {
+  // `ON DELETE SET NULL (class_section_id)` names exactly the declared (nullable) column.
+  const confined = new Map([[CAL_WIDENED_ID, [['class_section_id']]]]);
+  assert.deepEqual(calKinds(CAL_DECLARED, CAL_WIDENED, { setNullColumns: confined }), []);
+  assert.deepEqual(diff(CALENDAR(CAL_DECLARED), CALENDAR(CAL_WIDENED), { setNullColumns: confined }).reverse, []);
+});
+
+test('a nulling fold is refused when the evidence names any other column set', () => {
+  // names the NOT NULL scope column: PostgreSQL would null it, so the fold is not the FK
+  assert.deepEqual(calKinds(CAL_DECLARED, CAL_WIDENED, { setNullColumns: new Map([[CAL_WIDENED_ID, [['tenant_id']]]]) }), [CAL_MISSING]);
+  // names the declared column AND the scope column
+  assert.deepEqual(calKinds(CAL_DECLARED, CAL_WIDENED, { setNullColumns: new Map([[CAL_WIDENED_ID, [['class_section_id', 'tenant_id']]]]) }), [CAL_MISSING]);
+  // evidence for a different constraint states nothing about this one
+  assert.deepEqual(calKinds(CAL_DECLARED, CAL_WIDENED, { setNullColumns: new Map([['public.other(a)->public.parent(id)', [['class_section_id']]]]) }), [CAL_MISSING]);
+});
+
+test('an ON UPDATE nulling widening never folds: PostgreSQL has no ON UPDATE column list', () => {
+  // "a column list with SET DEFAULT is only supported for ON DELETE actions"
+  const declared = 'fields: [class_section_id], references: [id], onDelete: NoAction, onUpdate: SetNull';
+  const widened = 'fields: [class_section_id, tenant_id], references: [id, tenant_id], onDelete: NoAction, onUpdate: SetNull';
+  const confined = new Map([[CAL_WIDENED_ID, [['class_section_id']]]]);
+  assert.deepEqual(calKinds(declared, widened), [CAL_MISSING]);
+  assert.deepEqual(calKinds(declared, widened, { setNullColumns: confined }), [CAL_MISSING]);
+});
+
+test('a SET DEFAULT widening follows the SET NULL rule', () => {
+  const declared = 'fields: [class_section_id], references: [id], onDelete: SetDefault, onUpdate: NoAction';
+  const widened = 'fields: [class_section_id, tenant_id], references: [id, tenant_id], onDelete: SetDefault, onUpdate: NoAction';
+  assert.deepEqual(calKinds(declared, widened), [CAL_MISSING]);
+  assert.deepEqual(calKinds(declared, widened, { setNullColumns: new Map([[CAL_WIDENED_ID, [['class_section_id']]]]) }), []);
+});
+
+test('a cascade widening is still the scope-predicate fold, with no evidence at all', () => {
+  // the fold exists for scope FKs whose action writes nothing into the child row
+  const declared = 'fields: [class_section_id], references: [id], onDelete: Cascade, onUpdate: NoAction';
+  const widened = 'fields: [class_section_id, tenant_id], references: [id, tenant_id], onDelete: Cascade, onUpdate: NoAction';
+  assert.deepEqual(calKinds(declared, widened), []);
+});
+
+test('CLI: --set-null-columns admits the column-list SET NULL fold and nothing wider', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'drift-nulls-'));
+  const exp = join(dir, 'e.prisma');
+  const act = join(dir, 'a.prisma');
+  const evidence = join(dir, 'nulls.tsv');
+  writeFileSync(exp, CALENDAR(CAL_DECLARED));
+  writeFileSync(act, CALENDAR(CAL_WIDENED));
+  const script = join(dirname(fileURLToPath(import.meta.url)), 'lib', 'prisma-schema-drift.mjs');
+  const run = () => spawnSync('node', [script, exp, act, '--set-null-columns', evidence], { encoding: 'utf8' });
+
+  writeFileSync(evidence, '');
+  const bare = run();
+  assert.equal(bare.status, 1, 'without evidence the widening must fail the gate');
+  assert.match(bare.stdout, /FORWARD missing_fk public\.calendar_events\(class_section_id\)->public\.classes\(id\)$/m);
+
+  writeFileSync(evidence, `${CAL_WIDENED_ID}\tclass_section_id\n`);
+  assert.equal(run().status, 0, run().stdout);
+
+  writeFileSync(evidence, `${CAL_WIDENED_ID}\tclass_section_id,tenant_id\n`);
+  assert.equal(run().status, 1, 'naming the scope column must still fail');
+});

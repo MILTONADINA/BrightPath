@@ -4,7 +4,9 @@ import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'app_bootstrap_replays.dart';
 import 'core/api/api_client.dart';
+import 'core/auth/native_custody_activation.dart';
 import 'core/auth/native_session_authority.dart';
+import 'core/auth/native_session_bootstrap.dart';
 import 'core/auth/supabase_build_config.dart';
 import 'core/auth/sync_session_fence.dart';
 import 'core/notifications/push_notification_service.dart';
@@ -41,7 +43,8 @@ Future<void> initCritical() async {
   );
   // FR-022: the single native session authority owns the one secure adapter.
   final sessionStorage = NativeSessionAuthority.instance.localStorage();
-  // Finish migration before the SDK constructs a client or reads credentials.
+  // Finish migration before the SDK constructs a client or reads credentials
+  // (INV-SEC-024) — also when the kill switch hands the SDK memory only.
   // Its second initialize call is idempotent after this successful preflight.
   await sessionStorage.initialize();
   try {
@@ -50,10 +53,11 @@ Future<void> initCritical() async {
       // F-056: anonKey is deprecated in supabase_flutter; publishableKey is the
       // replacement (same value source — the project's publishable/anon key).
       publishableKey: supabaseBuildPublishableKey,
-      // Platform-backed session custody; backup and device compromise properties
-      // still require the separately approved native custody evidence.
-      authOptions: FlutterAuthClientOptions(
-        localStorage: sessionStorage,
+      // F4 / ADR-012 4.5: no approved custody profile -> SDK memory only.
+      // Backup and device-compromise properties still need device evidence.
+      authOptions: nativeAuthClientOptions(
+        activation: NativeCustodyActivation.current,
+        secureAdapter: sessionStorage,
       ),
     );
   } catch (_) {

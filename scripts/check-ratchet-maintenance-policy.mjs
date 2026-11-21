@@ -389,15 +389,33 @@ function jsWriterTargets(path, source) {
   return targets;
 }
 
-function pythonWriterTargets(path, source) {
-  const result = spawnSync('python3', [PYTHON_ANALYZER], {
+// The analyzer has blocked at 0% CPU under load and, with no bound,
+// hung the whole local battery for hours (2026-11-21). One retry absorbs a
+// transient stall; a second timeout fails closed with the analyzer-failed marker.
+const PYTHON_ANALYZER_TIMEOUT_MS = 120000;
+
+function runPythonAnalyzer(path, source) {
+  return spawnSync('python3', [PYTHON_ANALYZER], {
     cwd: process.cwd(),
     encoding: 'utf8',
     env: { ...process.env, PYTHONDONTWRITEBYTECODE: '1' },
     input: JSON.stringify({ [path]: source }),
     maxBuffer: 8 * 1024 * 1024,
+    timeout: PYTHON_ANALYZER_TIMEOUT_MS,
+    killSignal: 'SIGKILL',
   });
-  if (result.status !== 0) return ['<python-analyzer-failed>'];
+}
+
+// After one file times out twice the analyzer is treated as down: every later
+// file fails closed at once instead of costing two more timeouts each.
+let pythonAnalyzerDown = false;
+
+function pythonWriterTargets(path, source) {
+  if (pythonAnalyzerDown) return ['<python-analyzer-failed>'];
+  let result = runPythonAnalyzer(path, source);
+  if (result.error?.code === 'ETIMEDOUT') result = runPythonAnalyzer(path, source);
+  if (result.error?.code === 'ETIMEDOUT') pythonAnalyzerDown = true;
+  if (result.error || result.status !== 0) return ['<python-analyzer-failed>'];
   try {
     const analysis = JSON.parse(result.stdout)[path];
     if (analysis?.parse_error) return ['<python-parse-error>'];

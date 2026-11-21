@@ -39,6 +39,22 @@ Future<void> clearAuthTokens(FlutterSecureStorage storage) async {
   // pauses draining until the next user signs in.
   await clearSyncSessionFence(storage);
   if (userId != null) {
-    await storage.delete(key: 'auth_identity_$userId');
+    await storage.delete(key: '$authIdentityKeyPrefix$userId');
+  }
+}
+
+const authIdentityKeyPrefix = 'auth_identity_';
+
+/// ADR-012 7.1: explicit logout deletes EVERY identity blob by prefix, not
+/// only the one addressed by the sync fence (another principal's blob, or one
+/// orphaned by a lost fence, must not survive on a shared device).
+Future<void> purgeAuthIdentityByPrefix(FlutterSecureStorage storage) async {
+  // Snapshot the keys: deleting while iterating the returned map is unsafe.
+  final keys = (await storage.readAll())
+      .keys
+      .where((k) => k.startsWith(authIdentityKeyPrefix))
+      .toList();
+  for (final key in keys) {
+    await storage.delete(key: key);
   }
 }

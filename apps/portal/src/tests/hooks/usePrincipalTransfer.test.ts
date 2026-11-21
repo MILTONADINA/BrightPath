@@ -104,16 +104,43 @@ describe('useDecideTransferRequest', () => {
     vi.mocked(reviewTransferRequest).mockClear();
     const { result } = renderHook(() => useDecideTransferRequest(), { wrapper });
 
-    await result.current.mutateAsync({ requestId: 'r-approve', decision: 'APPROVED' });
-    await result.current.mutateAsync({ requestId: 'r-deny', decision: 'REJECTED' });
+    await result.current.mutateAsync({ requestId: 'r-approve', tenantId: 'tenant-owner-1', decision: 'APPROVED' });
+    await result.current.mutateAsync({ requestId: 'r-deny', tenantId: 'tenant-owner-2', decision: 'REJECTED' });
 
     expect(reviewTransferRequest).toHaveBeenNthCalledWith(1, 'r-approve', {
+      tenant_id: 'tenant-owner-1',
       action: 'approve',
       reason: undefined,
     });
     expect(reviewTransferRequest).toHaveBeenNthCalledWith(2, 'r-deny', {
+      tenant_id: 'tenant-owner-2',
       action: 'reject',
       reason: undefined,
     });
+  });
+
+  // The platform reviewer's own profile is tenantless; the tenant that must be
+  // named back is the one on the request row being reviewed, or the backend
+  // answers 404 rather than reviewing the request.
+  it('sends the tenant of the addressed request row, not the reviewer tenant', async () => {
+    vi.mocked(reviewTransferRequest).mockClear();
+    const { result } = renderHook(() => useDecideTransferRequest(), { wrapper });
+
+    await result.current.mutateAsync({
+      requestId: 'row-request',
+      tenantId: 'row-tenant-9',
+      decision: 'APPROVED',
+      notes: 'verified',
+    });
+
+    expect(reviewTransferRequest).toHaveBeenCalledWith('row-request', {
+      tenant_id: 'row-tenant-9',
+      action: 'approve',
+      reason: 'verified',
+    });
+    expect(reviewTransferRequest).not.toHaveBeenCalledWith(
+      'row-request',
+      expect.objectContaining({ tenant_id: 't1' }),
+    );
   });
 });

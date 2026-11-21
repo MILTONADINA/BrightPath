@@ -559,7 +559,8 @@ describe('SecurityService', () => {
       expect(result).toEqual({ success: true });
       expect(prisma.profiles.update).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { id: 'u1' },
+          // INV-TENANCY-001: pinned to the tenant the profile read resolved.
+          where: { id: 'u1', tenant_id: 'tenant-1' },
           data: expect.objectContaining({ status: 'active' }),
         }),
       );
@@ -874,7 +875,9 @@ describe('SecurityService', () => {
         expect((caught as DomainException).code).toBe(
           ErrorCode.SECURITY_DECRYPTION_FAILED,
         );
-        expect(JSON.stringify((caught as DomainException).getResponse())).not.toContain(stored);
+        expect(
+          JSON.stringify((caught as DomainException).getResponse()),
+        ).not.toContain(stored);
       } finally {
         if (savedWindow === undefined)
           delete process.env.ENCRYPTION_LEGACY_PLAINTEXT_UNTIL;
@@ -1047,15 +1050,28 @@ describe('SecurityService', () => {
   describe('fetchLoginAttempts', () => {
     it('should return login attempts', async () => {
       prisma.login_attempts.findMany.mockResolvedValue([{ id: 'la-1' }]);
-      const result = await service.fetchLoginAttempts('u1');
+      const result = await service.fetchLoginAttempts('u1', 'tenant-1');
       expect(result).toHaveLength(1);
     });
 
     it('should use custom limit', async () => {
       prisma.login_attempts.findMany.mockResolvedValue([]);
-      await service.fetchLoginAttempts('u1', 5);
+      await service.fetchLoginAttempts('u1', 'tenant-1', 5);
       expect(prisma.login_attempts.findMany).toHaveBeenCalledWith(
         expect.objectContaining({ take: 5 }),
+      );
+    });
+
+    // INV-TENANCY-001: login_attempts carries the tenant, so a bare user_id
+    // read is a cross-tenant login/IP history for any target UUID the caller
+    // names.
+    it('scopes the read to the caller tenant', async () => {
+      prisma.login_attempts.findMany.mockResolvedValue([]);
+      await service.fetchLoginAttempts('u1', 'tenant-1');
+      expect(prisma.login_attempts.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { user_id: 'u1', tenant_id: 'tenant-1' },
+        }),
       );
     });
   });
@@ -1208,7 +1224,7 @@ describe('SecurityService', () => {
 
     it('fetchLoginAttempts defaults limit to 20', async () => {
       prisma.login_attempts.findMany.mockResolvedValue([]);
-      await sessionsSvc.fetchLoginAttempts('u1');
+      await sessionsSvc.fetchLoginAttempts('u1', 'tenant-1');
       expect(prisma.login_attempts.findMany).toHaveBeenCalledWith(
         expect.objectContaining({ take: 20 }),
       );

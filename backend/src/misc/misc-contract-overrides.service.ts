@@ -20,9 +20,11 @@ type OverrideRow = {
 /**
  * Per-tenant feature/limit overrides (contract_overrides). This is a
  * cross-tenant PLATFORM_ADMIN surface: the target tenant comes from the request
- * (dto.tenant_id on create, the override row's own tenant on update/remove), NOT
+ * (dto.tenant_id on create, the declared tenantId target on update/remove), NOT
  * from the caller's profile, so a platform admin can manage overrides for any
- * paying customer. Authorization is enforced by @Roles(PLATFORM_ADMIN) on the
+ * paying customer. Backend Prisma bypasses RLS, so every by-id read/write is
+ * predicated on `{ id, tenant_id }`: an id that belongs to another tenant is a
+ * 404, never a 403. Authorization is enforced by @Roles(PLATFORM_ADMIN) on the
  * controller. The Prisma model has no soft-delete column, so removal is a hard
  * delete.
  */
@@ -91,9 +93,14 @@ export class MiscContractOverridesService {
     return this.present(row);
   }
 
-  async update(_userId: string, id: string, dto: UpdateContractOverrideDto) {
+  async update(
+    _userId: string,
+    id: string,
+    tenantId: string,
+    dto: UpdateContractOverrideDto,
+  ) {
     const existing = await this.prisma.contract_overrides.findFirst({
-      where: { id },
+      where: { id, tenant_id: tenantId },
     });
     if (!existing) {
       throw new NotFoundException('Contract override not found');
@@ -115,7 +122,7 @@ export class MiscContractOverridesService {
           : ((prev.reason as string | null) ?? null),
     };
     const row = await this.prisma.contract_overrides.update({
-      where: { id },
+      where: { id, tenant_id: tenantId },
       data: {
         override_type: dto.feature_key ?? existing.override_type,
         new_value: merged,
@@ -128,15 +135,17 @@ export class MiscContractOverridesService {
     return this.present(row);
   }
 
-  async remove(_userId: string, id: string) {
+  async remove(_userId: string, id: string, tenantId: string) {
     const existing = await this.prisma.contract_overrides.findFirst({
-      where: { id },
+      where: { id, tenant_id: tenantId },
       select: { id: true },
     });
     if (!existing) {
       throw new NotFoundException('Contract override not found');
     }
-    await this.prisma.contract_overrides.delete({ where: { id } });
+    await this.prisma.contract_overrides.delete({
+      where: { id, tenant_id: tenantId },
+    });
     return { success: true };
   }
 }

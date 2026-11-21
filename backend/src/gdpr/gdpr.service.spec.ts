@@ -388,7 +388,10 @@ describe('GdprService', () => {
       );
 
       expect(result.success).toBe(true);
-      expect(result.counts.profileAnonymized).toBe(true);
+      // INV-TENANCY-001 (class IDENTITY_LIFECYCLE): the receipt is tenant scope
+      // and carries no field that restates the cross-tenant disable decision.
+      expect(result.counts).not.toHaveProperty('profileAnonymized');
+      expect(result.counts).not.toHaveProperty('scope');
       expect(prisma.profiles.updateMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: { id: 'u1' },

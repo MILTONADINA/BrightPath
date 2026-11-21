@@ -293,8 +293,9 @@ describe('GdprErasureService', () => {
       tenant_id: tenantId,
       is_active: true,
     });
-    expect(result.counts.scope).toBe('tenant');
-    expect(result.counts.profileAnonymized).toBe(false);
+    // INV-TENANCY-001 (class IDENTITY_LIFECYCLE): the receipt is tenant scope.
+    expect(result.counts).not.toHaveProperty('scope');
+    expect(result.counts).not.toHaveProperty('profileAnonymized');
   });
 
   it('globally disables the identity and every session after its last grant', async () => {
@@ -306,38 +307,82 @@ describe('GdprErasureService', () => {
       APPROVED_CASE_ID,
     );
 
+    // The tenant-scoped session write runs first and is what the receipt counts;
+    // the all-tenant sweep is a second, uncounted statement.
+    expect(prisma.user_sessions.updateMany.mock.calls[0][0].where).toEqual({
+      user_id: 'u1',
+      tenant_id: tenantId,
+      is_active: true,
+    });
+    expect(prisma.user_sessions.updateMany.mock.calls[1][0].where).toEqual({
+      user_id: 'u1',
+      is_active: true,
+    });
     const profileData = prisma.profiles.updateMany.mock.calls[0][0].data;
     expect(profileData.full_name).toMatch(/^ERASED_/);
     expect(profileData.email).toMatch(/@redacted\.invalid$/);
     expect(profileData.consents).toEqual({});
     expect(profileData.status).toBe('disabled');
-    expect(prisma.user_sessions.updateMany.mock.calls[0][0].where).toEqual({
-      user_id: 'u1',
-      is_active: true,
-    });
     expect(prisma.auth_users.updateMany).toHaveBeenCalledWith({
       where: { id: 'u1' },
       data: { banned_until: new Date('9999-12-31T23:59:59.000Z') },
     });
-    expect(result.counts.scope).toBe('global');
     expect(result.counts.rolesRevoked).toBe(1);
     expect(result.counts.sessionsRevoked).toBe(2);
-    expect(result.counts.preferencesCleared).toBe(3);
+    // Only the TENANT notification preferences are counted.
+    expect(result.counts.preferencesCleared).toBe(1);
+    expect(result.counts).not.toHaveProperty('scope');
+    expect(result.counts).not.toHaveProperty('profileAnonymized');
+  });
+
+  it('answers with the same receipt whether or not a grant survives elsewhere', async () => {
+    const erase = async (grantsElsewhere: number) => {
+      prisma.user_roles.count.mockReset();
+      prisma.user_roles.count.mockResolvedValue(grantsElsewhere);
+      if (grantsElsewhere > 0) {
+        prisma.user_roles.findFirst.mockResolvedValue({
+          tenant_id: 'surviving-tenant-tag',
+          organization_id: 'surviving-school-tag',
+        });
+      }
+      return service.requestDataErasure(
+        'u1',
+        'erase',
+        tenantId,
+        undefined,
+        APPROVED_CASE_ID,
+      );
+    };
+
+    const survivor = await erase(1);
+    const lastGrant = await erase(0);
+
+    // Byte-identical receipt: no scope word, no anonymization flag, no count
+    // that only the global branch produces.
+    expect(JSON.stringify(survivor.counts)).toBe(
+      JSON.stringify(lastGrant.counts),
+    );
+    expect(survivor.counts).toEqual(
+      expect.objectContaining({ rolesRevoked: 1, sessionsRevoked: 2 }),
+    );
   });
 
   it('revokes processing consent and appends legal-history withdrawals', async () => {
     prisma.$executeRaw
       .mockResolvedValueOnce(0) // auth.sessions deletion
       .mockResolvedValueOnce(1) // boarding_house_allocations vacate (canonical release)
-      .mockResolvedValueOnce(2) // active data-processing rows
-      .mockResolvedValueOnce(1); // appended user_consents withdrawal
+      .mockResolvedValueOnce(2) // active data-processing rows (this tenant)
+      .mockResolvedValueOnce(1) // appended user_consents withdrawal (this tenant)
+      .mockResolvedValueOnce(0) // other tenants' processing rows (uncounted)
+      .mockResolvedValueOnce(0); // other tenants' consent history (uncounted)
 
     const result = await service.requestDataErasure('u1', null, tenantId, undefined, APPROVED_CASE_ID);
 
-    // Four raw statements now: the fourth is the boarding-HOUSE vacate the
-    // canonical release performs (that table has no Prisma model), which
-    // erasure previously skipped entirely.
-    expect(prisma.$executeRaw).toHaveBeenCalledTimes(4);
+    // Six raw statements: auth.sessions, the boarding-HOUSE vacate, and the
+    // consent revocation twice — the counted tenant pass and, because this
+    // identity has no grant left anywhere, the uncounted other-tenant pass
+    // (INV-TENANCY-001, class IDENTITY_LIFECYCLE).
+    expect(prisma.$executeRaw).toHaveBeenCalledTimes(6);
     const sql = prisma.$executeRaw.mock.calls
       .slice(2)
       .map(([arg]: any[]) => arg.strings.join(' '))

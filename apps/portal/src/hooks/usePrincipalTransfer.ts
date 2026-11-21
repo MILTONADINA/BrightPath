@@ -99,9 +99,10 @@ export function useDecideTransferRequest() {
   const { profile } = useAuth();
 
   return useMutation({
-    mutationFn: async (data: { requestId: string; decision: "APPROVED" | "REJECTED"; notes?: string }) => {
-      // No tenant_id guard: the platform_admin reviewer legitimately has no
-      // single tenant_id. Vendor access to the routed page is read-only.
+    mutationFn: async (data: { requestId: string; tenantId: string; decision: "APPROVED" | "REJECTED"; notes?: string }) => {
+      // The reviewer's own profile carries no single tenant_id (a platform
+      // admin is tenantless), so the tenant is the one that owns the request
+      // row being reviewed; the backend resolves the request on { id, tenant_id }.
       if (!profile?.id) throw new Error("Not authenticated");
 
       await requirePermission(profile.id, "update", "principal_transfer_requests", data.requestId);
@@ -110,6 +111,7 @@ export function useDecideTransferRequest() {
       // requests/:id/review); the tenant `decide` endpoint is ADMIN/PRINCIPAL/
       // OWNER-gated, so a platform_admin caller got 403.
       const result = await platformApi.reviewTransferRequest(data.requestId, {
+        tenant_id: data.tenantId,
         action: data.decision === "APPROVED" ? "approve" : "reject",
         reason: data.notes,
       });

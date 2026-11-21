@@ -10,7 +10,11 @@ import { readdirSync, readFileSync } from 'fs';
 import { join } from 'path';
 describe('step 3 backfill SQL', () => {
     const dir = join(__dirname, '../../../supabase/migrations');
-    const file = readdirSync(dir).find((f) => /^\d{14}_21_identity_round2_backfill_contact_changes\.sql$/.test(f));
+    const migrations = readdirSync(dir);
+    // INV-VERIFY-002: an empty or renamed migrations tree must fail here, not
+    // pass every assertion below over an empty Part A.
+    if (migrations.length === 0) throw new Error(`scanned only 0 migrations in ${dir}`);
+    const file = migrations.find((f) => /^\d{14}_21_identity_round2_backfill_contact_changes\.sql$/.test(f));
     // The round migration holds the backfill (Part A) and the contact change
     // tables (Part B); only Part A is the step 3 backfill.
     const sql = (file ? readFileSync(join(dir, file), 'utf8') : '').split('-- ===== Part B')[0];

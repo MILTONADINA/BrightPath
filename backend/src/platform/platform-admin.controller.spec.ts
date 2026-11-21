@@ -139,15 +139,16 @@ describe('PlatformAdminController', () => {
       });
     });
 
-    it('reviewTransferRequest passes reviewerId from request', async () => {
+    it('reviewTransferRequest passes the target tenant and reviewerId from request', async () => {
       const req = { user: { sub: 'reviewer-1' } } as any;
       await controller.reviewTransferRequest(
         'uuid-1',
-        { action: 'approve', reason: 'OK' } as any,
+        { tenant_id: 'tenant-9', action: 'approve', reason: 'OK' } as any,
         req,
       );
       expect(platform.reviewTransferRequest).toHaveBeenCalledWith(
         'uuid-1',
+        'tenant-9',
         'approve',
         'reviewer-1',
         'OK',

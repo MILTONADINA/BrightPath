@@ -160590,6 +160590,16 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "name": "tenantId",
+            "required": true,
+            "in": "query",
+            "description": "Tenant that owns the addressed contract override",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
           }
         ],
         "requestBody": {
@@ -160633,6 +160643,16 @@
             "name": "id",
             "required": true,
             "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "tenantId",
+            "required": true,
+            "in": "query",
+            "description": "Tenant that owns the addressed contract override",
             "schema": {
               "format": "uuid",
               "type": "string"
@@ -273969,6 +273989,11 @@
       "ReviewTransferRequestDto": {
         "type": "object",
         "properties": {
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Tenant that owns the addressed transfer request"
+          },
           "action": {
             "type": "string",
             "description": "Action to take on the transfer request",
@@ -273984,6 +274009,7 @@
           }
         },
         "required": [
+          "tenant_id",
           "action"
         ]
       },

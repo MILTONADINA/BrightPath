@@ -51,6 +51,13 @@ export const NATIVE_AUTHORITY_FILE = 'apps/flutter/lib/core/auth/native_session_
 /** F1 rules, judged on string-stripped statements of native (Dart) sources. */
 export const AUTHORITY_RULES = [
   { rule: 'authority_construction', re: /\bNativeSessionAuthority\s*\(/, allowed: [NATIVE_AUTHORITY_FILE] },
+  // The one writer: declared (and used) in the adapter file, built only by the
+  // authority and the refresher. Anywhere else it is a second write path.
+  {
+    rule: 'writer_construction',
+    re: /\bNativeSessionEntryWriter\s*\(/,
+    allowed: [APPROVED_NATIVE_ADAPTER, NATIVE_AUTHORITY_FILE, 'apps/flutter/lib/core/api/native_session_refresh.dart'],
+  },
   // The adapter file only declares the constructor; the authority builds it.
   { rule: 'adapter_construction', re: /\bSecureSupabaseLocalStorage\s*\(/, allowed: [NATIVE_AUTHORITY_FILE, APPROVED_NATIVE_ADAPTER] },
   {

@@ -89,7 +89,9 @@ class NativeSessionRefresh {
     final generation = sessionGeneration(previous);
     AuthResponse response;
     try {
-      response = await auth.refreshSession();
+      // Present the token read under the lock, never the SDK's in-memory
+      // one: another engine may have rotated (and so spent) that one.
+      response = await auth.refreshSession(persistedRefreshToken(previous));
     } on AuthApiException catch (error) {
       if (_terminal(int.tryParse(error.statusCode ?? ''), error.code) &&
           auth.currentSession == null) {

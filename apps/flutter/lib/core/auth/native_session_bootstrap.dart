@@ -28,9 +28,12 @@ FlutterAuthClientOptions nativeAuthClientOptions({
   required NativeCustodyActivation activation,
   required LocalStorage secureAdapter,
 }) =>
-    FlutterAuthClientOptions(
-      localStorage: switch (nativeSessionPersistence(activation)) {
-        NativeSessionPersistence.secureAdapter => secureAdapter,
-        NativeSessionPersistence.memoryOnly => const EmptyLocalStorage(),
-      },
-    );
+    switch (nativeSessionPersistence(activation)) {
+      NativeSessionPersistence.secureAdapter =>
+        FlutterAuthClientOptions(localStorage: secureAdapter),
+      // No auth-callback deep link may run an ungated ceremony either.
+      NativeSessionPersistence.memoryOnly => const FlutterAuthClientOptions(
+          localStorage: EmptyLocalStorage(),
+          detectSessionInUri: false,
+        ),
+    };

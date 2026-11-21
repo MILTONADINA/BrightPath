@@ -153,4 +153,58 @@ void main() {
       expect(provider.reuseRevocations, 0);
     },
   );
+
+  test(
+    'F3 INV-SEC-025 foreground SDK path: after a background engine rotated '
+    'the entry, the SDK-backed authority presents the stored token under the '
+    'lock, not the spent one in SDK memory',
+    () async {
+      await refreshInIsolatesTogether(
+        count: 1,
+        storagePath: storagePath,
+        lockPath: lockPath,
+        mutexName: mutexName,
+        providerPort: provider.port,
+      );
+      expect(persistedRefreshToken(stored()[f3Key] as String), 'rt-1');
+      // The foreground SDK still holds the pre-rotation token rt-0 in memory.
+      final sdk = await foregroundSdk(provider.port, 'rt-0');
+      final foreground = backgroundAuthority(
+        storagePath: storagePath,
+        lockPath: lockPath,
+        mutexName: mutexName,
+        providerPort: provider.port,
+        sdk: sdk,
+      );
+      expect(await foreground.refresh(), 'at-2-REUSABLE');
+      expect(provider.rotations, 2);
+      expect(provider.reuseRevocations, 0);
+      final entry = stored()[f3Key] as String;
+      expect(persistedRefreshToken(entry), 'rt-2');
+      expect(sessionGeneration(entry), 'gen-A');
+      expect(carriesReusableAccessToken(entry), isFalse);
+    },
+  );
+
+  test(
+    'F3 NOT_PROVEN (the SDK\'s own auto-refresh still runs outside the '
+    'lock, and a foreground waiter cannot adopt the hand-off, until bootstrap '
+    'can pass autoRefreshToken:false - blocked by auth_service.dart:58-63, '
+    'which clears the entry when the SDK holds no session at build)',
+    () async {
+      // What is true today: an SDK refresh made on its own (not through the
+      // authority) presents its in-memory token without taking the lock, so a
+      // token another engine already rotated is presented again.
+      await refreshInIsolatesTogether(
+        count: 1,
+        storagePath: storagePath,
+        lockPath: lockPath,
+        mutexName: mutexName,
+        providerPort: provider.port,
+      );
+      final sdk = await foregroundSdk(provider.port, 'rt-0');
+      await expectLater(sdk.refreshSession(), throwsA(anything));
+      expect(provider.reuseRevocations, 1);
+    },
+  );
 }

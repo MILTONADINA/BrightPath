@@ -266,6 +266,14 @@ test('F1 INV-SEC-077 an ungated adapter built outside the authority is a second 
   assert.deepEqual(findings.map((f) => f.rule), ['adapter_construction']);
 });
 
+test('F1 INV-SEC-077 the public writer class built elsewhere is a second write path and fails', () => {
+  const findings = scanAuthority(
+    'apps/flutter/lib/core/offline/planted_writer.dart',
+    'await NativeSessionEntryWriter(storage, key).writeVerified(v);\n',
+  );
+  assert.deepEqual(findings.map((f) => f.rule), ['writer_construction']);
+});
+
 test('F1 INV-SEC-077 mutation: a second writer of the persist key fails the scan; the one writer passes', async () => {
   const second = 'apps/flutter/lib/core/api/planted_refresh.dart';
   for (const body of [

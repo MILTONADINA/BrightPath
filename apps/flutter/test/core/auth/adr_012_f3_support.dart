@@ -14,8 +14,40 @@ import 'package:brightpath/core/auth/refresh_only_session.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:supabase_flutter/supabase_flutter.dart'
+    show AuthFlowType, GoTrueClient;
+
+/// The REAL pinned gotrue client (2.27.3), pointed at the loopback provider,
+/// holding [refresh] in memory as a foreground SDK session would. Its own
+/// auto-refresh is off so only the authority drives it.
+Future<GoTrueClient> foregroundSdk(int providerPort, String refresh) async {
+  final sdk = GoTrueClient(
+    url: 'http://127.0.0.1:$providerPort/auth/v1',
+    headers: const {'apikey': 'test-publishable'},
+    autoRefreshToken: false,
+    flowType: AuthFlowType.implicit,
+  );
+  await sdk.setInitialSession(
+    jsonEncode({
+      'access_token': 'at-sdk-REUSABLE',
+      'refresh_token': refresh,
+      'token_type': 'bearer',
+      'expires_in': 3600,
+      'user': f3User,
+    }),
+  );
+  return sdk;
+}
 
 const f3Key = 'sb-f3ref-auth-token';
+
+const f3User = {
+  'id': 'teacher-1',
+  'aud': 'authenticated',
+  'app_metadata': <String, Object?>{},
+  'user_metadata': <String, Object?>{},
+  'created_at': '2026-01-01T00:00:00Z',
+};
 
 String seededEntry(String refresh, String generation) => jsonEncode({
       'access_token': refreshOnlyAccessPlaceholder,
@@ -23,7 +55,7 @@ String seededEntry(String refresh, String generation) => jsonEncode({
       'expires_at': 0,
       'expires_in': 0,
       'token_type': 'bearer',
-      'user': {'id': 'teacher-1', 'aud': 'authenticated'},
+      'user': f3User,
       'bp_generation': generation,
     });
 
@@ -129,6 +161,7 @@ class ReuseDetectingProvider {
         'refresh_token': 'rt-$n',
         'token_type': 'bearer',
         'expires_in': 3600,
+        'user': f3User,
       };
     } else if (_spent.contains(presented)) {
       reuseRevocations++;
@@ -158,6 +191,7 @@ NativeSessionAuthority backgroundAuthority({
   required String mutexName,
   required int providerPort,
   Duration attemptTimeout = const Duration(seconds: 3),
+  GoTrueClient? sdk,
 }) {
   final storage = FileSecureStorage(storagePath);
   final transport = Dio()
@@ -174,7 +208,7 @@ NativeSessionAuthority backgroundAuthority({
     storage,
     persistSessionKey: f3Key,
     activation: NativeCustodyActivation.enabledForTesting,
-    authClient: () => null,
+    authClient: () => sdk,
     lock: NativeSessionLock(
       mutex: NativeSessionIsolateMutex(
         name: mutexName,
@@ -186,7 +220,7 @@ NativeSessionAuthority backgroundAuthority({
     refresher: NativeSessionRefresh(
       storage,
       persistSessionKey: f3Key,
-      authClient: () => null,
+      authClient: () => sdk,
       transport: transport,
     ),
   );

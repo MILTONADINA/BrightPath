@@ -209,6 +209,23 @@ void main() {
     );
 
     test(
+      'F2(d) INV-SEC-025 an entry written before generations existed is '
+      'stamped when the SDK restores it, so the SDK session stays persistable',
+      () async {
+        storage.entries[custodyKey] =
+            toRefreshOnlyRepresentation(_sdkJson('at-0', 'rt-0'));
+        final a = authority(NativeCustodyActivation.enabledForTesting);
+        final port = a.localStorage();
+        final restored = await port.accessToken();
+        expect(sessionGeneration(restored), isNotNull);
+        expect(sessionGeneration(storage.entries[custodyKey]),
+            sessionGeneration(restored));
+        await port.persistSession(_sdkJson('at-1', 'rt-1'));
+        expect(persistedRefreshToken(storage.entries[custodyKey]), 'rt-1');
+      },
+    );
+
+    test(
       'F2(a) NOT_PROVEN (bootstrap still passes the SDK default '
       'autoRefreshToken: auth_service.dart:58-63 clears the entry whenever the '
       'SDK holds no session at build, so the SDK cannot be denied auto-refresh '

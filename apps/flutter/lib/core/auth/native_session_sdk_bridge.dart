@@ -39,9 +39,18 @@ class NativeSessionSdkBridge implements NativeSessionSdkGate {
     _ceremonyGeneration = null;
   }
 
+  /// An entry written before generations existed gets one here (through the
+  /// compare-and-swap), so the SDK session restored from it stays persistable.
   @override
   Future<String?> restoreForSdk() async {
-    final persisted = await _writer.read();
+    var persisted = await _writer.read();
+    if (persisted != null &&
+        _activation.enabled &&
+        sessionGeneration(persisted) == null &&
+        persistedRefreshToken(persisted) != null) {
+      final stamped = withSessionGeneration(persisted, newSessionGeneration());
+      if (await _writer.compareAndSwap(null, stamped)) persisted = stamped;
+    }
     _sdkGeneration = sessionGeneration(persisted);
     return persisted;
   }

@@ -218,8 +218,10 @@ void main() {
         final port = a.localStorage();
         final restored = await port.accessToken();
         expect(sessionGeneration(restored), isNotNull);
-        expect(sessionGeneration(storage.entries[custodyKey]),
-            sessionGeneration(restored));
+        expect(
+          sessionGeneration(storage.entries[custodyKey]),
+          sessionGeneration(restored),
+        );
         await port.persistSession(_sdkJson('at-1', 'rt-1'));
         expect(persistedRefreshToken(storage.entries[custodyKey]), 'rt-1');
       },

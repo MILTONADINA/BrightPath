@@ -13,10 +13,12 @@
  *   TENANCY-001  a Prisma call on a tenant-scoped model whose filter cannot
  *                carry a tenant predicate: the `where` (or, for create/
  *                createMany, the `data`) is an object literal with no spread,
- *                no `tenant_id*` key, and no tenant-carrying identifier
- *                anywhere in the call. A `where`/`data` supplied as a variable
- *                or a builder call is NOT reportable by this probe — it cannot
- *                be read — and is deliberately left alone rather than guessed.
+ *                no `tenant_id` key, no `tenant`/`tenants` relation filter and
+ *                no value that names the tenant. Scope is decided on the AST,
+ *                never on words in the call text, so a comment can never exempt
+ *                a call (R141). A `where`/`data` supplied as a variable or a
+ *                builder call is NOT reportable by this probe — it cannot be
+ *                read — and is deliberately left alone rather than guessed.
  *
  *   TENANCY-002  a `user_roles` read that SELECTS `role` without selecting
  *                `organization_id`, in a call that never names an
@@ -199,6 +201,100 @@ function objectKeys(objectLiteral, source) {
   );
 }
 
+// ------------------------------------------- AST tenant-scope decision (R141)
+
+const TENANT_ID_KEY = /(?:^|_)tenant_id(?:_|$)/;
+const TENANT_RELATION_KEY = /^tenants?$/;
+
+/** A property key's own name. A spread has no key; a computed key is not a name. */
+function propertyKeyText(property) {
+  const name = property.name;
+  if (!name) return null;
+  if (ts.isIdentifier(name) || ts.isStringLiteralLike(name) || ts.isNumericLiteral(name)) {
+    return name.text;
+  }
+  return null;
+}
+
+const LITERAL_KINDS = new Set([
+  ts.SyntaxKind.TrueKeyword,
+  ts.SyntaxKind.FalseKeyword,
+  ts.SyntaxKind.NullKeyword,
+  ts.SyntaxKind.NumericLiteral,
+  ts.SyntaxKind.BigIntLiteral,
+  ts.SyntaxKind.RegularExpressionLiteral,
+]);
+
+/** A literal can never be a filter, so it can never carry a tenant predicate. */
+function isLiteral(node) {
+  return ts.isStringLiteralLike(node) || LITERAL_KINDS.has(node.kind);
+}
+
+/**
+ * True when the expression ITSELF is a tenant-naming value — `tenantScope`,
+ * `scope.tenantId`, `tenantId` — and not merely an expression that happens to
+ * mention the word somewhere inside. `role: { in: [...TENANT_OWNING_ROLES] }`
+ * filters by role names, not by a tenant, so it must stay reportable.
+ * Identifiers are AST nodes: a comment can never match.
+ */
+function expressionIsTenantValue(node) {
+  if (!node) return false;
+  if (ts.isIdentifier(node)) return /tenant/i.test(node.text);
+  if (ts.isPropertyAccessExpression(node)) return /tenant/i.test(node.name.text);
+  return false;
+}
+
+/**
+ * INV-TENANCY-001 scope decision, decided on the AST rather than on words in
+ * the call text. A `where` (or create `data`) carries tenant scope only when it
+ * has
+ *   - a property key naming `tenant_id` (including a compound unique such as
+ *     `tenant_id_id`, or `user_id_tenant_id_organization_id_role`),
+ *   - a `tenant`/`tenants` relation filter,
+ *   - a spread, or a filter supplied by a call/variable (unreadable, so it is
+ *     not proven absent — the same treatment the probe gives an unreadable
+ *     top-level `where`), or
+ *   - a key whose value itself names the tenant, recursing into `AND`/`OR`
+ *     arrays and nested relation filters (`school: { tenant_id }`).
+ *
+ * A comment is never a predicate. The previous shortcut — "skip the call when
+ * the word tenant appears anywhere in its call text" — exempted an unscoped
+ * `where: { user_id }` merely because the block around it was commented
+ * "uncapped tenant-role deletion" (R141, `users-deprovision.helper.ts`).
+ *
+ * `OR` is decided conjunctively: every branch must carry the tenant, because one
+ * unscoped branch re-admits every other tenant's rows. `AND` only needs one,
+ * since its conjuncts all apply.
+ */
+export function filterCarriesTenantScope(node) {
+  if (!node || !ts.isObjectLiteralExpression(node)) return false;
+  for (const property of node.properties) {
+    if (ts.isSpreadAssignment(property)) return true;
+    const key = propertyKeyText(property);
+    if (key !== null && TENANT_ID_KEY.test(key)) return true;
+    if (key !== null && TENANT_RELATION_KEY.test(key)) return true;
+    if (!ts.isPropertyAssignment(property)) continue;
+    const value = property.initializer;
+    if (expressionIsTenantValue(value)) return true;
+    if (ts.isObjectLiteralExpression(value) && filterCarriesTenantScope(value)) return true;
+    if (key === 'AND' || key === 'OR') {
+      // A combinator supplied as a variable or builder call is exactly as
+      // unreadable as a whole `where` supplied that way, and the probe leaves
+      // that alone rather than guessing.
+      if (!ts.isArrayLiteralExpression(value)) return true;
+      // Only the filter combinators are arrays of filters. `status: { in: [...] }`
+      // is a list of VALUES: a literal `'completed'` is no more a tenant predicate
+      // than the word tenant inside a comment is.
+      if (value.elements.length === 0) continue;
+      const branches = value.elements.map((element) =>
+        ts.isObjectLiteralExpression(element) ? filterCarriesTenantScope(element) : !isLiteral(element),
+      );
+      if (key === 'OR' ? branches.every(Boolean) : branches.some(Boolean)) return true;
+    }
+  }
+  return false;
+}
+
 // ------------------------------------------------------------------- probes
 
 /**
@@ -227,16 +323,14 @@ export function prismaTenantFilterFindings({ path, text, models, stats = {} }) {
       ) {
         stats.calls = (stats.calls ?? 0) + 1;
         const model = delegate.name.text;
-        const callText = node.getText(source);
         const argument = node.arguments[0];
-        if (!/tenant/i.test(callText) && argument && ts.isObjectLiteralExpression(argument)) {
+        if (argument && ts.isObjectLiteralExpression(argument)) {
           if (WHERE_METHODS.has(method)) {
             const where = propertyNamed(argument, 'where', source);
             if (where && ts.isObjectLiteralExpression(where.initializer)) {
-              const keys = objectKeys(where.initializer, source);
-              const carriesTenant =
-                keys.includes('SPREAD') || keys.some((key) => key.startsWith('tenant_id'));
-              if (!carriesTenant) record(model, method, `where:${keys.join(',')}`);
+              if (!filterCarriesTenantScope(where.initializer)) {
+                record(model, method, `where:${objectKeys(where.initializer, source).join(',')}`);
+              }
             }
           } else {
             const data = propertyNamed(argument, 'data', source);
@@ -247,10 +341,11 @@ export function prismaTenantFilterFindings({ path, text, models, stats = {} }) {
                   ? [data.initializer]
                   : [];
             if (literal.length > 0 && literal.every((element) => ts.isObjectLiteralExpression(element))) {
-              const keys = literal.flatMap((element) => objectKeys(element, source));
-              const carriesTenant =
-                keys.includes('SPREAD') || keys.some((key) => key.startsWith('tenant_id'));
-              if (!carriesTenant) record(model, method, `data:${keys.sort().join(',')}`);
+              const carriesTenant = literal.every((element) => filterCarriesTenantScope(element));
+              if (!carriesTenant) {
+                const keys = literal.flatMap((element) => objectKeys(element, source));
+                record(model, method, `data:${keys.sort().join(',')}`);
+              }
             }
           }
         }
@@ -600,6 +695,142 @@ export function partitionIdentityLifecycle(identities, entries) {
   return { debt, sanctioned: allowed, stale };
 }
 
+// -------------------------------------- blind-spot triage ([87], R141)
+
+/**
+ * R141 replaced the "the call text mentions tenant" shortcut with an AST scope
+ * decision. That surfaced 304 shapes the shortcut had hidden. This gate is new
+ * on `dev`, so its baseline is being established here: every surfaced shape is
+ * triaged ONCE in `scripts/tenancy-blindspot-triage.md`, one row per identity,
+ * with the reason and a `file:line` citation. The file is content-addressed
+ * from both sides like the identity-lifecycle catalogue, so the accepted set
+ * cannot grow or drift without a reviewed pin update, and a row whose shape no
+ * longer occurs fails until it is removed.
+ *
+ * Classes:
+ *   BASELINE           provably safe without a tenant predicate (the row was
+ *                      just read scoped in the same function, the model is keyed
+ *                      by an identity/tenant-unique id, or the read IS the
+ *                      cross-tenant decision of a worker or platform operator).
+ *   FIX                a real missing predicate, fixed in backend code. The
+ *                      identity must NOT occur any more, so deleting the added
+ *                      predicate again fails the gate.
+ *   IDENTITY_LIFECYCLE the closed catalogue above; the identity must also be a
+ *                      sanctioned allowlist entry.
+ */
+const TRIAGE_FILE = 'scripts/tenancy-blindspot-triage.md';
+export const TRIAGE_BASELINE = 'BASELINE';
+export const TRIAGE_FIX = 'FIX';
+export const TRIAGE_CLASSES = Object.freeze([
+  TRIAGE_BASELINE,
+  TRIAGE_FIX,
+  IDENTITY_LIFECYCLE_CLASS,
+]);
+// 2026-11-21 R141: 304 surfaced shapes, every one reviewed against its call
+// site. 1 FIX (the proven deprovision leak, so deleting its predicate again is a
+// gate failure), 0 IDENTITY_LIFECYCLE (those were already catalogued), 303
+// BASELINE with a reason and a citation each.
+export const TRIAGE_SIZE = 304;
+export const TRIAGE_SHA256 = '4808bfa0cf128e4c05f4e5e2f53c3d1bae09d243c220171b3d7ee589d4f287f4';
+const MIN_TRIAGE_REASON = 60;
+const TRIAGE_ROW = /^(TENANCY-00[123]\|[^|\n]+\|[^|\n]+\|[^|\n]+) \| ([A-Z_]+) \| (.+)$/;
+const TRIAGE_CITATION = /\b[\w./-]+\.(?:ts|tsx|dart|mjs):\d+\b/;
+
+export function parseBlindspotTriage(contents) {
+  const entries = [];
+  for (const rawLine of contents.split('\n')) {
+    const line = rawLine.trim();
+    if (!line.startsWith('TENANCY-')) continue;
+    const match = TRIAGE_ROW.exec(line);
+    if (!match) throw new Error(`malformed triage row: ${line.slice(0, 140)}`);
+    const [, identity, klass, reason] = match;
+    if (!IDENTITY_SHAPE.test(identity)) {
+      throw new Error(`malformed triage identity: ${identity}`);
+    }
+    if (!TRIAGE_CLASSES.includes(klass)) {
+      throw new Error(
+        `triage row ${identity}: class ${klass} is not one of ${TRIAGE_CLASSES.join('/')}`,
+      );
+    }
+    if (reason.trim().length < MIN_TRIAGE_REASON) {
+      throw new Error(`triage row ${identity}: reason must be >= ${MIN_TRIAGE_REASON} chars`);
+    }
+    if (!TRIAGE_CITATION.test(reason)) {
+      throw new Error(`triage row ${identity}: reason must cite <file>:<line>`);
+    }
+    entries.push({ identity, class: klass, reason: reason.trim() });
+  }
+  if (entries.length === 0) throw new Error('triage file has no rows');
+  const identities = entries.map((entry) => entry.identity);
+  if (new Set(identities).size !== identities.length) {
+    throw new Error('triage identities must be unique');
+  }
+  const sorted = [...identities].sort();
+  if (identities.some((identity, index) => identity !== sorted[index])) {
+    throw new Error('triage rows must be sorted by identity');
+  }
+  return entries;
+}
+
+/** Pinned from both sides: the reviewed set can neither grow nor lag a fix. */
+export function blindspotTriagePinProblems(entries, size = TRIAGE_SIZE, hash = TRIAGE_SHA256) {
+  const problems = [];
+  if (entries.length !== size) {
+    problems.push(`blind-spot triage has ${entries.length} rows, pinned size is ${size} (TRIAGE_SIZE)`);
+  }
+  const digest = createHash('sha256').update(JSON.stringify(entries)).digest('hex');
+  if (digest !== hash) {
+    problems.push(
+      'blind-spot triage content does not match TRIAGE_SHA256: a new, changed or removed row needs a reviewed pin update',
+    );
+  }
+  return problems;
+}
+
+/** A triage row may not disagree with the closed identity-lifecycle catalogue. */
+export function blindspotTriageCatalogueProblems(entries, allowlist) {
+  const sanctioned = new Set(allowlist.map((entry) => entry.identity));
+  const problems = [];
+  for (const entry of entries) {
+    if (entry.class === IDENTITY_LIFECYCLE_CLASS && !sanctioned.has(entry.identity)) {
+      problems.push(
+        `triage row ${entry.identity}: class ${IDENTITY_LIFECYCLE_CLASS} must also be a sanctioned allowlist entry`,
+      );
+    }
+    if (entry.class !== IDENTITY_LIFECYCLE_CLASS && sanctioned.has(entry.identity)) {
+      problems.push(
+        `triage row ${entry.identity}: already sanctioned by the identity-lifecycle catalogue; drop the triage row`,
+      );
+    }
+  }
+  return problems;
+}
+
+/**
+ * Split measured identities into triaged (BASELINE/IDENTITY_LIFECYCLE), fixed
+ * (must be absent) and debt. A triaged identity that stopped occurring and a
+ * fixed identity that came back are both failures — that is what keeps this
+ * file a reviewed record instead of a wildcard.
+ */
+export function partitionBlindspotTriage(identities, entries) {
+  const accepted = new Map();
+  const fixed = new Set();
+  for (const entry of entries) {
+    if (entry.class === TRIAGE_FIX) fixed.add(entry.identity);
+    else accepted.set(entry.identity, entry.class);
+  }
+  const measured = new Set(identities);
+  const debt = [];
+  const sanctioned = [];
+  for (const identity of identities) {
+    if (accepted.has(identity)) sanctioned.push(identity);
+    else debt.push(identity);
+  }
+  const stale = [...accepted.keys()].filter((identity) => !measured.has(identity));
+  const reappeared = [...fixed].filter((identity) => measured.has(identity));
+  return { debt, sanctioned, stale, reappeared };
+}
+
 // ----------------------------------------------------------------- selftest
 
 const FIXTURE_SCHEMA = `
@@ -607,12 +838,139 @@ model students {
   id String @id
   tenant_id String
 }
+model user_roles {
+  id String @id
+  tenant_id String
+  user_id String
+  role String
+}
 model plans {
   id String @id
 }
 `;
 
 const SELFTEST = [
+  {
+    name: 'a comment that mentions tenant does NOT exempt an unscoped where',
+    run: () =>
+      expectIdentities(
+        prismaTenantFilterFindings({
+          path: 'x.ts',
+          models: tenantScopedModels(FIXTURE_SCHEMA),
+          text: `async function f(prisma, id) {
+  return prisma.students.findFirst({
+    // tenant-scoped by construction, see the tenant guard above
+    /* tenant_id is applied by the caller */
+    where: { id },
+    select: { id: true },
+  });
+}`,
+        }),
+        ['TENANCY-001|x.ts|students.findFirst|where:id'],
+      ),
+  },
+  {
+    name: 'R141 regression: the deprovision shape with its "tenant-role deletion" comment IS caught',
+    run: () =>
+      expectIdentities(
+        prismaTenantFilterFindings({
+          path: 'backend/src/users/users-deprovision.helper.ts',
+          models: tenantScopedModels(FIXTURE_SCHEMA),
+          text: `async function assertActorCanDeprovision(prisma, tenantId, actorUserId, targetUserId) {
+  return prisma.user_roles.findMany({
+    // prisma-scan-allow-unbounded: this distinct authorization catalogue must
+    // include every role before the uncapped tenant-role deletion below.
+    where: { user_id: targetUserId },
+    select: { role: true },
+    distinct: ['role'],
+  });
+}`,
+        }),
+        [
+          'TENANCY-001|backend/src/users/users-deprovision.helper.ts|user_roles.findMany|where:user_id',
+        ],
+      ),
+  },
+  {
+    name: 'R141 regression: restoring tenant_id in that same call clears the finding',
+    run: () =>
+      expectIdentities(
+        prismaTenantFilterFindings({
+          path: 'backend/src/users/users-deprovision.helper.ts',
+          models: tenantScopedModels(FIXTURE_SCHEMA),
+          text: `async function assertActorCanDeprovision(prisma, tenantId, actorUserId, targetUserId) {
+  return prisma.user_roles.findMany({
+    // prisma-scan-allow-unbounded: this distinct authorization catalogue must
+    // include every role before the uncapped tenant-role deletion below.
+    where: { user_id: targetUserId, tenant_id: tenantId },
+    select: { role: true },
+    distinct: ['role'],
+  });
+}`,
+        }),
+        [],
+      ),
+  },
+  {
+    name: 'AND: [{ tenant_id }] is a tenant scope',
+    run: () =>
+      expectIdentities(
+        prismaTenantFilterFindings({
+          path: 'x.ts',
+          models: tenantScopedModels(FIXTURE_SCHEMA),
+          text: 'async function f(prisma, tenantId){ return prisma.students.findMany({ where: { AND: [{ tenant_id: tenantId }, { id }] } }); }',
+        }),
+        [],
+      ),
+  },
+  {
+    name: 'a nested relation filter carrying tenant_id is a tenant scope',
+    run: () =>
+      expectIdentities(
+        prismaTenantFilterFindings({
+          path: 'x.ts',
+          models: tenantScopedModels(FIXTURE_SCHEMA),
+          text: 'async function f(prisma, tenantId){ return prisma.students.findFirst({ where: { id, school: { tenant_id: tenantId } } }); }',
+        }),
+        [],
+      ),
+  },
+  {
+    name: 'OR with one unscoped branch is NOT a tenant scope',
+    run: () =>
+      expectIdentities(
+        prismaTenantFilterFindings({
+          path: 'x.ts',
+          models: tenantScopedModels(FIXTURE_SCHEMA),
+          text: 'async function f(prisma, tenantId){ return prisma.students.findMany({ where: { OR: [{ tenant_id: tenantId }, { id }] } }); }',
+        }),
+        ['TENANCY-001|x.ts|students.findMany|where:OR'],
+      ),
+  },
+  {
+    name: 'a literal value list is not a tenant predicate',
+    run: () =>
+      expectIdentities(
+        prismaTenantFilterFindings({
+          path: 'x.ts',
+          models: tenantScopedModels(FIXTURE_SCHEMA),
+          text: "async function f(prisma){ return prisma.students.findMany({ where: { status: { in: ['active', 'archived'] } } }); }",
+        }),
+        ['TENANCY-001|x.ts|students.findMany|where:status'],
+      ),
+  },
+  {
+    name: 'a role constant that merely contains the word tenant does not exempt',
+    run: () =>
+      expectIdentities(
+        prismaTenantFilterFindings({
+          path: 'x.ts',
+          models: tenantScopedModels(FIXTURE_SCHEMA),
+          text: 'async function f(prisma, userId){ return prisma.user_roles.findFirst({ where: { user_id: userId, role: { in: [...TENANT_OWNING_ROLES] } } }); }',
+        }),
+        ['TENANCY-001|x.ts|user_roles.findFirst|where:user_id,role'],
+      ),
+  },
   {
     name: 'a tenant-scoped ID-only filter is reported',
     run: () =>
@@ -932,6 +1290,86 @@ const SELFTEST = [
       );
     },
   },
+  {
+    name: 'a triaged BASELINE row is not debt, and a stale one fails',
+    run: () => {
+      const identity = 'TENANCY-001|x.ts|students.findFirst|where:id';
+      const entry = {
+        identity,
+        class: TRIAGE_BASELINE,
+        reason:
+          'x.ts:12 the row was just read by a tenant-scoped query in this same function.',
+      };
+      const live = partitionBlindspotTriage([identity], [entry]);
+      const gone = partitionBlindspotTriage([], [entry]);
+      return (
+        live.debt.length === 0 &&
+        live.sanctioned.length === 1 &&
+        live.stale.length === 0 &&
+        gone.stale.length === 1 &&
+        compare(live.debt, []).regressions.length === 0
+      );
+    },
+  },
+  {
+    name: 'a FIX row must be absent, so a deleted predicate fails the gate',
+    run: () => {
+      const entry = {
+        identity: 'TENANCY-001|backend/src/users/users-deprovision.helper.ts|user_roles.findMany|where:user_id',
+        class: TRIAGE_FIX,
+        reason:
+          'backend/src/users/users-deprovision.helper.ts:54 the tenant predicate is asserted before the write.',
+      };
+      const reappeared = partitionBlindspotTriage([entry.identity], [entry]);
+      const fixed = partitionBlindspotTriage([], [entry]);
+      return (
+        reappeared.reappeared.length === 1 &&
+        reappeared.debt.length === 1 &&
+        fixed.reappeared.length === 0
+      );
+    },
+  },
+  {
+    name: 'an open or uncited triage row is refused',
+    run: () => {
+      const refused = (row) => {
+        try {
+          parseBlindspotTriage(row);
+          return false;
+        } catch {
+          return true;
+        }
+      };
+      const identity = 'TENANCY-001|x.ts|students.findFirst|where:id';
+      return (
+        refused(`${identity} | ACCEPTED | x.ts:12 a reason that is comfortably long enough to pass the floor.`) &&
+        refused(`${identity} | BASELINE | x.ts:12 too short`) &&
+        refused(`${identity} | BASELINE | a reason with no file and line citation at all, quite long though`)
+      );
+    },
+  },
+  {
+    name: 'a triage row may not disagree with the identity-lifecycle catalogue',
+    run: () => {
+      const listed = 'TENANCY-001|x.ts|user_roles.count|where:user_id';
+      const allowlist = [{ identity: listed }];
+      const missing = blindspotTriageCatalogueProblems(
+        [{ identity: listed, class: IDENTITY_LIFECYCLE_CLASS, reason: 'x.ts:1 long enough reason text.' }],
+        [],
+      );
+      const agreed = blindspotTriageCatalogueProblems(
+        [{ identity: listed, class: IDENTITY_LIFECYCLE_CLASS, reason: 'x.ts:1 long enough reason text.' }],
+        allowlist,
+      );
+      const duplicated = blindspotTriageCatalogueProblems(
+        [{ identity: listed, class: TRIAGE_BASELINE, reason: 'x.ts:1 long enough reason text.' }],
+        allowlist,
+      );
+      return (
+        missing.length === 1 && agreed.length === 0 && duplicated.length === 1
+      );
+    },
+  },
 ];
 
 function expectIdentities(findings, expected) {
@@ -1063,8 +1501,47 @@ function main(argv) {
     for (const problem of catalogueProblems) console.error(`  ${problem}`);
     return 1;
   }
+  const triagePath = resolve(root, TRIAGE_FILE);
+  if (!existsSync(triagePath)) {
+    console.error(
+      `FAIL: ${TRIAGE_FILE} is missing — the reviewed triage of this gate's surfaced shapes is part of it`,
+    );
+    return 1;
+  }
+  let triage;
+  try {
+    triage = parseBlindspotTriage(readFileSync(triagePath, 'utf8'));
+  } catch (error) {
+    console.error(`FAIL: ${TRIAGE_FILE}: ${error.message}`);
+    return 1;
+  }
+  const triageProblems = [
+    ...blindspotTriagePinProblems(triage),
+    ...blindspotTriageCatalogueProblems(triage, allowlist),
+  ];
+  if (triageProblems.length > 0) {
+    console.error('FAIL: blind-spot triage');
+    for (const problem of triageProblems) console.error(`  ${problem}`);
+    return 1;
+  }
+  const triaged = partitionBlindspotTriage(identities, triage);
+  if (triaged.stale.length > 0 || triaged.reappeared.length > 0) {
+    console.error('FAIL: blind-spot triage no longer matches the tree');
+    for (const identity of triaged.stale) {
+      console.error(
+        `STALE triage row ${identity} - no longer occurs; remove the row and re-pin TRIAGE_SIZE/TRIAGE_SHA256`,
+      );
+    }
+    for (const identity of triaged.reappeared) {
+      console.error(
+        `REAPPEARED ${identity} - a triaged FIX shape came back; restore the predicate it names`,
+      );
+    }
+    return 1;
+  }
+
   const { debt, sanctioned, stale } = partitionIdentityLifecycle(
-    identities,
+    triaged.debt,
     allowlist,
   );
 
@@ -1102,6 +1579,7 @@ function main(argv) {
       `${Object.entries(counts).map(([probe, total]) => `${probe}=${total}`).join(', ') || 'none'}); ` +
       `${debt.length} current / ${baseline.length} recorded identities; ` +
       `${sanctioned.length} sanctioned IDENTITY_LIFECYCLE decisions; ` +
+      `${triaged.sanctioned.length} triaged BASELINE; ` +
       `${stats.calls} tenant-scoped calls scanned`,
   );
   for (const regression of comparison.regressions) console.error(`NEW   ${regression}`);

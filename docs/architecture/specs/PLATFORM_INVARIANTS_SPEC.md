@@ -1930,18 +1930,49 @@ stale.
 `backend/src` (7,253 files, 9,065 calls on tenant-scoped models): a call on a
 tenant-scoped model (the schema's `tenant_id String…` models) whose `where` —
 or, for `create`/`createMany`, whose literal `data` — is an object literal
-carrying no spread, no `tenant_id*` key and no tenant-carrying identifier
-anywhere in the call, is a finding. The probe reports only filters it can read:
-a `where` or `data` supplied as a variable or built by a helper is not read, so
-its absence of a finding is not proof of a predicate, and it is never reported as
-safe. The occurrences the probe already reports are exact identities in
-`scripts/tenancy-invariants-baseline.json` (224 recorded), which may only shrink:
+carrying no tenant scope, is a finding.
+
+Tenant scope is decided on the **AST**, never on words in the call text (R141).
+The filter carries the tenant only when it has a property key naming `tenant_id`
+(including a compound unique such as `tenant_id_id` or
+`user_id_tenant_id_organization_id_role`), a `tenant`/`tenants` relation filter,
+a spread or a filter supplied by a call/variable (unreadable, so not proven
+absent — the same treatment the probe gives an unreadable top-level `where`), or
+a key whose value itself names the tenant, recursing into `AND`/`OR` and nested
+relation filters (`school: { tenant_id }`). `OR` is decided conjunctively: one
+unscoped branch re-admits every other tenant's row. A **comment is not a
+predicate** — until R141 the probe skipped any call whose text contained the word
+`tenant`, so `// ... the uncapped tenant-role deletion below` over
+`where: { user_id: targetUserId }` exempted the deprovision authorization read
+(`users-deprovision.helper.ts:54`), and deleting its `tenant_id: tenantId`
+passed the gate and the users suite. The selftest plants that exact call text and
+pins both directions; the call's identity is a `FIX` row in the triage below, so
+the deletion is a permanent gate failure.
+
+The probe reports only filters it can read: a `where` or `data` supplied as a
+variable or built by a helper is not read, so its absence of a finding is not
+proof of a predicate, and it is never reported as safe. The occurrences the probe
+already reports are exact identities in
+`scripts/tenancy-invariants-baseline.json` (219 recorded), which may only shrink:
 a new identity fails, and an identity that no longer occurs fails until the
 baseline is tightened. The occurrences in the closed `IDENTITY_LIFECYCLE` class
 (10 sanctioned decisions) are not debt at all: they are removed from the ratchet
 by the pinned catalogue above, the gate's selftest proves that a sanctioned
 identity passes, that the same shape in a file the catalogue does not name
-fails, and that a catalogue edit without a re-pin fails. The enrollment update
+fails, and that a catalogue edit without a re-pin fails.
+
+The shapes the R141 AST decision surfaced (304, invisible to the shortcut) are
+triaged one at a time in `scripts/tenancy-blindspot-triage.md`, in the same
+`identity | class | file:line reason` form, with classes `BASELINE` (provably
+safe: the row was just read scoped in the same function, the read is the
+identity→tenant context resolution keyed by the `auth_users` identity id, the
+model is keyed by an identity/tenant-unique value, or the read IS a worker's or
+platform operator's cross-tenant decision), `FIX` (a real missing predicate,
+fixed; the identity must be absent) and `IDENTITY_LIFECYCLE` (must also be a
+sanctioned allowlist entry). The triage is content-addressed
+(`TRIAGE_SIZE`/`TRIAGE_SHA256`), a `BASELINE` row that stops occurring fails, and
+a `FIX` row that comes back fails — that is what keeps the record from becoming a
+wildcard. The enrollment update
 write keyed by tenant and id is
 proven by `backend/src/grades/grades-enrollments-tenancy.spec.ts`; the
 soft-delete write carries the tenant and live-row predicates and is covered by

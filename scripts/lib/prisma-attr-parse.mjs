@@ -80,9 +80,36 @@ export const collapse = (s) => {
   return out.trim();
 };
 
+// Remove the named TOP-LEVEL attributes and nothing else. Quote-aware, so attribute text
+// that merely appears inside a quoted argument (a default such as "@db.Text", a
+// dbgenerated cast such as `'@db.Text'::text` or "@updatedAt") is never touched.
 export const stripAttrs = (s, names) => {
-  let out = s;
-  for (const a of extractAttrs(s)) if (names.includes(a.name)) out = out.replace(a.raw, '');
+  let out = '', i = 0, q = false;
+  while (i < s.length) {
+    const c = s[i];
+    if (c === '"' && s[i - 1] !== '\\') q = !q;
+    if (q || c !== '@') { out += c; i++; continue; }
+    const start = i;
+    let j = i + 1;
+    if (s[j] === '@') j++;
+    const m = s.slice(j).match(/^[\w.]+/);
+    if (m) {
+      j += m[0].length;
+      if (s[j] === '(') {
+        let depth = 0, qq = false;
+        for (; j < s.length; j++) {
+          const d = s[j];
+          if (d === '"' && s[j - 1] !== '\\') qq = !qq;
+          else if (!qq && d === '(') depth++;
+          else if (!qq && d === ')' && --depth === 0) break;
+        }
+        j++;
+      }
+      if (names.includes(m[0])) { i = j; continue; }
+    }
+    out += s.slice(start, j);
+    i = j;
+  }
   return collapse(out);
 };
 
@@ -105,20 +132,22 @@ export function normOpts(argsStr) {
 }
 
 // `[a, b(sort: Desc), c(ops: raw("x"))]` -> `a,b(sort: Desc),c(ops: raw("x"))`
-export function colList(listStr) {
+// `renames` maps a Prisma field name to its database column name (field-level @map).
+export function colList(listStr, renames) {
   const inner = listStr.trim().replace(/^\[/, '').replace(/\]$/, '');
   return splitTop(inner).map((c) => {
     const m = c.match(/^(\w+)\s*(?:\(([\s\S]*)\))?$/);
     if (!m) return squash(c);
+    const name = renames?.get(m[1]) ?? m[1];
     const o = normOpts(m[2]);
-    return o ? `${m[1]}(${o})` : m[1];
+    return o ? `${name}(${o})` : name;
   }).join(',');
 }
 
 // Canonical key for @@index/@@unique/@@id (and any other model-level attribute with a
 // field list): `@@index([a,b(sort: Desc)], type: Gin, where: "x")`. Every named
 // argument is kept except map/name; BTree and Asc/false defaults are dropped.
-export function indexKey(attrName, argsStr) {
+export function indexKey(attrName, argsStr, renames) {
   const args = splitTop(argsStr ?? '');
   let list = null;
   const extras = [];
@@ -134,5 +163,5 @@ export function indexKey(attrName, argsStr) {
     else extras.push(`${k}: ${k === 'where' ? v : squash(v)}`);
   }
   extras.sort();
-  return `@@${attrName}([${colList(list ?? '[]')}]${extras.map((e) => `, ${e}`).join('')})`;
+  return `@@${attrName}([${colList(list ?? '[]', renames)}]${extras.map((e) => `, ${e}`).join('')})`;
 }

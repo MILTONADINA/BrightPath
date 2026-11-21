@@ -394,16 +394,25 @@ function jsWriterTargets(path, source) {
 // transient stall; a second timeout fails closed with the analyzer-failed marker.
 const PYTHON_ANALYZER_TIMEOUT_MS = 120000;
 
+// The payload goes through a private temp file, not stdin: a stdin pipe the
+// parent never closed left the analyzer blocked in read(2) forever.
 function runPythonAnalyzer(path, source) {
-  return spawnSync('python3', [PYTHON_ANALYZER], {
-    cwd: process.cwd(),
-    encoding: 'utf8',
-    env: { ...process.env, PYTHONDONTWRITEBYTECODE: '1' },
-    input: JSON.stringify({ [path]: source }),
-    maxBuffer: 8 * 1024 * 1024,
-    timeout: PYTHON_ANALYZER_TIMEOUT_MS,
-    killSignal: 'SIGKILL',
-  });
+  const dir = mkdtempSync(join(tmpdir(), 'bp-ratchet-analyzer-'));
+  const payload = join(dir, 'payload.json');
+  try {
+    writeFileSync(payload, JSON.stringify({ [path]: source }), { mode: 0o600 });
+    return spawnSync('python3', [PYTHON_ANALYZER, payload], {
+      cwd: process.cwd(),
+      encoding: 'utf8',
+      env: { ...process.env, PYTHONDONTWRITEBYTECODE: '1' },
+      stdio: ['ignore', 'pipe', 'pipe'],
+      maxBuffer: 8 * 1024 * 1024,
+      timeout: PYTHON_ANALYZER_TIMEOUT_MS,
+      killSignal: 'SIGKILL',
+    });
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 }
 
 // After one file times out twice the analyzer is treated as down: every later

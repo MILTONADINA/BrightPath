@@ -44,8 +44,15 @@ class NativeSessionEntryWriter {
   /// means an entry without a generation; an absent entry never matches a
   /// non-null [expected], so a logout is never resurrected). Returns false
   /// when the generation moved; throws when the read-back fails.
-  Future<bool> compareAndSwap(String? expected, String value) async {
+  Future<bool> compareAndSwap(
+    String? expected,
+    String value, {
+    String? expectedEntry,
+  }) async {
     final stored = await read();
+    // Migration also fences legacy entries without a generation and refreshes
+    // within the same generation, so stale credentials cannot be restored.
+    if (expectedEntry != null && stored != expectedEntry) return false;
     if (expected != null && stored == null) return false;
     if (sessionGeneration(stored) != expected) return false;
     await writeVerified(value);
@@ -53,6 +60,24 @@ class NativeSessionEntryWriter {
   }
 
   Future<void> delete() => _storage.delete(key: key);
+}
+
+/// FR-023 / ADR-012 4.2: migration uses the same verified CAS writer as Auth.
+/// A concurrent change refuses startup; an explicit retry reads the new entry.
+Future<void> migrateRefreshOnlySession(
+  FlutterSecureStorage storage,
+  String persistSessionKey,
+) async {
+  final writer = NativeSessionEntryWriter(storage, persistSessionKey);
+  final persisted = await writer.read();
+  if (!carriesReusableAccessToken(persisted)) return;
+  if (!await writer.compareAndSwap(
+    sessionGeneration(persisted),
+    toRefreshOnlyRepresentation(persisted!),
+    expectedEntry: persisted,
+  )) {
+    throw StateError('Session entry changed during refresh-only migration');
+  }
 }
 
 /// A [LocalStorage] backed by [FlutterSecureStorage] (Android Keystore / iOS

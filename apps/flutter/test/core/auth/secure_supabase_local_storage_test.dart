@@ -14,6 +14,9 @@ class _MigrationStorage extends Fake implements FlutterSecureStorage {
   bool failWrite = false;
   bool dropWrite = false;
   bool failRead = false;
+  int sessionReads = 0;
+  int writes = 0;
+  void Function()? beforeCasRead;
 
   @override
   Future<String?> read({
@@ -26,6 +29,7 @@ class _MigrationStorage extends Fake implements FlutterSecureStorage {
     WindowsOptions? wOptions,
   }) async {
     if (failRead) throw StateError('locked');
+    if (key == _sessionKey && ++sessionReads == 2) beforeCasRead?.call();
     return key == _sessionKey ? value : null;
   }
 
@@ -54,6 +58,7 @@ class _MigrationStorage extends Fake implements FlutterSecureStorage {
     WindowsOptions? wOptions,
   }) async {
     if (failWrite) throw StateError('locked');
+    writes++;
     if (!dropWrite && key == _sessionKey) this.value = value;
   }
 }
@@ -90,6 +95,45 @@ void main() {
   });
 
   group('SecureSupabaseLocalStorage', () {
+    for (final replacement in <String?>[
+      null,
+      '{"refresh_token":"new","bp_generation":"new-generation"}',
+      '{"refresh_token":"rotated","bp_generation":"old-generation"}',
+    ]) {
+      for (final generation in ['', ',"bp_generation":"old-generation"']) {
+        test('ADR-012 4.2 F1 migration refuses a changed entry '
+            '(replacement=$replacement, generation=$generation)', () async {
+          final secure = _MigrationStorage()
+            ..value = '{"access_token":"old","refresh_token":"old"$generation}';
+          secure.beforeCasRead = () => secure.value = replacement;
+          await expectLater(
+            migrateToSingleCustody(secure, key),
+            throwsStateError,
+          );
+          expect(secure.value, replacement);
+          expect(secure.writes, 0);
+          await migrateToSingleCustody(secure, key);
+          expect(secure.value, replacement);
+        });
+      }
+    }
+
+    test('SEC-STORE-AC-001 ADR-012 4.2 migration verifies read-back and retries',
+        () async {
+      final secure = _MigrationStorage()
+        ..value = '{"access_token":"old","refresh_token":"refresh"}'
+        ..dropWrite = true;
+      await expectLater(migrateToSingleCustody(secure, key), throwsStateError);
+      expect(secure.writes, 1);
+      secure.dropWrite = false;
+      await migrateToSingleCustody(secure, key);
+      expect(carriesReusableAccessToken(secure.value), isFalse);
+      expect(persistedRefreshToken(secure.value), 'refresh');
+      expect(secure.writes, 2);
+      await migrateToSingleCustody(secure, key);
+      expect(secure.writes, 2);
+    });
+
     test('persistSession stores only the refresh-only representation (FR-023)',
         () async {
       final storage = build();

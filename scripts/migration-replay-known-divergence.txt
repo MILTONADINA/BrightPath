@@ -19,19 +19,6 @@
 #     not editable by the replay work), or
 #   - confirm the migration was applied on hosted.
 # Delete a line here as soon as schema.prisma agrees with its migration.
-fk_mismatch public.assets(asset_category_id)->public.asset_categories(id) expected=[del=Cascade upd=NoAction] actual=[del=Restrict upd=NoAction]  # 20260117000000_baseline.sql:10911 states ON DELETE Restrict; schema.prisma disagrees
-fk_mismatch public.audit_logs(user_id)->public.users(id) expected=[del=Restrict upd=NoAction] actual=[del=SetNull upd=NoAction]  # 20260117000000_baseline.sql:11025 states ON DELETE SetNull; schema.prisma disagrees
-fk_mismatch public.class_subjects(teacher_id)->public.users(id) expected=[del=Restrict upd=NoAction] actual=[del=SetNull upd=NoAction]  # 20260117000000_baseline.sql:11232 states ON DELETE SetNull; schema.prisma disagrees
-fk_mismatch public.classes(grade_level_id)->public.grade_levels(id) expected=[del=Cascade upd=NoAction] actual=[del=Restrict upd=NoAction]  # 20260117000000_baseline.sql:11241 states ON DELETE Restrict; schema.prisma disagrees
-fk_mismatch public.credit_notes(created_by)->auth.users(id) expected=[del=Restrict upd=NoAction] actual=[del=SetNull upd=NoAction]  # 20260117000000_baseline.sql:11457 states ON DELETE SetNull; schema.prisma disagrees
-fk_mismatch public.exeat_requests(approved_by)->public.users(id) expected=[del=Restrict upd=NoAction] actual=[del=SetNull upd=NoAction]  # 20260117000000_baseline.sql:11745 states ON DELETE SetNull; schema.prisma disagrees
-fk_mismatch public.exeat_requests(sign_in_by)->public.users(id) expected=[del=Restrict upd=NoAction] actual=[del=SetNull upd=NoAction]  # 20260117000000_baseline.sql:11751 states ON DELETE SetNull; schema.prisma disagrees
-fk_mismatch public.exeat_requests(sign_out_by)->public.users(id) expected=[del=Restrict upd=NoAction] actual=[del=SetNull upd=NoAction]  # 20260117000000_baseline.sql:11754 states ON DELETE SetNull; schema.prisma disagrees
-fk_mismatch public.guardians(user_id)->public.users(id) expected=[del=Restrict upd=NoAction] actual=[del=SetNull upd=NoAction]  # 20260117000000_baseline.sql:12006 states ON DELETE SetNull; schema.prisma disagrees
-fk_mismatch public.refunds(approved_by)->auth.users(id) expected=[del=Restrict upd=NoAction] actual=[del=SetNull upd=NoAction]  # 20260117000000_baseline.sql:12831 states ON DELETE SetNull; schema.prisma disagrees
-fk_mismatch public.refunds(requested_by)->auth.users(id) expected=[del=Restrict upd=NoAction] actual=[del=SetNull upd=NoAction]  # 20260117000000_baseline.sql:12837 states ON DELETE SetNull; schema.prisma disagrees
-fk_mismatch public.student_enrollments(grade_level_id)->public.grade_levels(id) expected=[del=Cascade upd=NoAction] actual=[del=Restrict upd=NoAction]  # 20260117000000_baseline.sql:13194 states ON DELETE Restrict; schema.prisma disagrees
-fk_mismatch public.security_audit_events(user_id)->auth.users(id) expected=[del=Restrict upd=NoAction] actual=[del=SetNull upd=NoAction]  # 20260117000000_baseline.sql:13833 states ON DELETE SetNull; schema.prisma disagrees
 missing_index public.behavior_incidents @@index([deleted_at])  # 20260612120000_behavior_incidents_soft_delete.sql:13 states idx_behavior_incidents_deleted_at as a partial index (deleted_at) WHERE deleted_at IS NOT NULL; schema.prisma:960 has a plain @@index([deleted_at])
 missing_index public.transport_trips @@index([tenant_id,trip_date])  # 20260714091000_create_transport_trips_fuel_logs.sql:32 drops and recreates the table, :63 states idx_transport_trips_date ON (tenant_id, trip_date DESC); schema.prisma:5396 has ascending @@index([tenant_id, trip_date])
 missing_index public.academic_programs @@index([department_id]) (copy 2)  # 20260117000005_lint_fixes.sql:14 DROPs idx_academic_programs_dept; schema.prisma:230 (hosted-introspected 2026-07-14) still declares it. Owner decision: refresh schema.prisma or confirm hosted state

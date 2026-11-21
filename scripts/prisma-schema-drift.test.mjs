@@ -421,3 +421,137 @@ test('CLI: --set-null-columns admits the column-list SET NULL fold and nothing w
   writeFileSync(evidence, `${CAL_WIDENED_ID}\tclass_section_id,tenant_id\n`);
   assert.equal(run().status, 1, 'naming the scope column must still fail');
 });
+
+// ---- catalog FK actions: `prisma db pull` cannot carry ON DELETE RESTRICT on a nullable
+// relation (it prints no onDelete, whose optional-relation default is SetNull), so the
+// rebuilt side's actions come from pg_constraint and the declared side from schema.prisma.
+const NULLABLE_FK = 'public.kids(parent_id)->public.parents(id)';
+const CATALOG = (del) => new Map([[NULLABLE_FK, [`del=${del} upd=NoAction`]]]);
+const catKinds = (declaredRel, rebuiltRel, catalog) => diff(CAT_SCHEMA(declaredRel), CAT_SCHEMA(rebuiltRel), { fkActions: catalog }).forward.map((d) => `${d.kind} ${d.object}`);
+const CAT_SCHEMA = (rel) => `
+model parents {
+  id   String @id @db.Uuid
+  kids kids[]
+}
+
+model kids {
+  id        String   @id @db.Uuid
+  parent_id String?  @db.Uuid
+  parents   parents? @relation(fields: [parent_id], references: [id], ${rel})
+}
+`;
+
+test('a catalog RESTRICT under a declared SetNull nullable FK is drift the projection cannot see', () => {
+  const declaredSetNull = 'onDelete: SetNull, onUpdate: NoAction';
+  // db pull prints the same SetNull it printed for the wrong schema, so without the catalog
+  // the RESTRICT is invisible:
+  assert.deepEqual(diff(CAT_SCHEMA(declaredSetNull), CAT_SCHEMA(declaredSetNull)).forward, []);
+  // with the catalog, the declared SetNull is compared with the constraint's RESTRICT:
+  assert.deepEqual(catKinds(declaredSetNull, declaredSetNull, CATALOG('Restrict')), [`fk_mismatch ${NULLABLE_FK}`]);
+  // the fix (an explicit Restrict) matches the catalog:
+  assert.deepEqual(catKinds('onDelete: Restrict, onUpdate: NoAction', declaredSetNull, CATALOG('Restrict')), []);
+});
+
+test('the declared side defaulted action is compared too: optional -> SetNull, required -> Restrict', () => {
+  // optional relation with no onDelete declares SetNull; the database says RESTRICT.
+  assert.deepEqual(catKinds('onUpdate: NoAction', 'onUpdate: NoAction', CATALOG('Restrict')), [`fk_mismatch ${NULLABLE_FK}`]);
+  assert.deepEqual(catKinds('onDelete: SetNull, onUpdate: NoAction', 'onUpdate: NoAction', CATALOG('SetNull')), []);
+  // required relation with no onDelete declares Restrict.
+  const required = 'onUpdate: NoAction';
+  const requiredSchema = (rel) => CAT_SCHEMA(rel).replace('parent_id String?', 'parent_id String').replace('parents?', 'parents');
+  const requiredKinds = (declaredRel, del) =>
+    diff(requiredSchema(declaredRel), requiredSchema(declaredRel), { fkActions: CATALOG(del) }).forward.map((d) => `${d.kind} ${d.object}`);
+  assert.deepEqual(requiredKinds(required, 'Restrict'), []);
+  assert.deepEqual(requiredKinds(required, 'SetNull'), [`fk_mismatch ${NULLABLE_FK}`]);
+  // NoAction and Restrict are different catalog actions: a required relation defaulting to
+  // Restrict is drift against a NO ACTION constraint.
+  assert.deepEqual(requiredKinds(required, 'NoAction'), [`fk_mismatch ${NULLABLE_FK}`]);
+});
+
+test('onUpdate is compared against the catalog, with Cascade as the declared default', () => {
+  assert.deepEqual(catKinds('onDelete: Cascade', 'onDelete: Cascade', new Map([[NULLABLE_FK, ['del=Cascade upd=Cascade']]])), []);
+  assert.deepEqual(catKinds('onDelete: Cascade', 'onDelete: Cascade', new Map([[NULLABLE_FK, ['del=Cascade upd=NoAction']]])), [`fk_mismatch ${NULLABLE_FK}`]);
+  assert.deepEqual(
+    catKinds('onDelete: Cascade, onUpdate: NoAction', 'onDelete: Cascade', new Map([[NULLABLE_FK, ['del=Cascade upd=NoAction']]])),
+    [],
+  );
+});
+
+test('a rebuilt FK with no catalog action line is unverified drift, never a projection guess', () => {
+  const d = diff(CAT_SCHEMA('onDelete: SetNull, onUpdate: NoAction'), CAT_SCHEMA('onDelete: SetNull, onUpdate: NoAction'), { fkActions: new Map() });
+  assert.deepEqual(d.forward.map((x) => `${x.kind} ${x.object}`), [`fk_mismatch ${NULLABLE_FK}`]);
+  assert.equal(d.forward[0].actual, 'unverified');
+});
+
+test('CLI: --fk-actions drives the rebuilt side; an empty file fails closed', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'drift-fkact-'));
+  const exp = join(dir, 'e.prisma');
+  const act = join(dir, 'a.prisma');
+  const actions = join(dir, 'fk-actions.tsv');
+  writeFileSync(exp, CAT_SCHEMA('onDelete: SetNull, onUpdate: NoAction'));
+  writeFileSync(act, CAT_SCHEMA('onDelete: SetNull, onUpdate: NoAction'));
+  const script = join(dirname(fileURLToPath(import.meta.url)), 'lib', 'prisma-schema-drift.mjs');
+  const run = () => spawnSync('node', [script, exp, act, '--fk-actions', actions], { encoding: 'utf8' });
+
+  writeFileSync(actions, `${NULLABLE_FK}\tr\ta\n`);
+  const drift = run();
+  assert.equal(drift.status, 1, 'the planted RESTRICT must fail the gate');
+  assert.match(drift.stdout, /FORWARD fk_mismatch public\.kids\(parent_id\)->public\.parents\(id\).*expected=\[del=SetNull upd=NoAction\] actual=\[del=Restrict upd=NoAction\]/m);
+
+  writeFileSync(actions, `${NULLABLE_FK}\tn\ta\n`);
+  assert.equal(run().status, 0, run().stdout);
+
+  writeFileSync(actions, '');
+  const bare = run();
+  assert.equal(bare.status, 1, 'without catalog actions the rebuilt FK is unverified');
+  assert.match(bare.stdout, /actual=\[unverified\]/);
+});
+
+// ---- a widened (scoped) rebuilt FK with a different catalogue action: the action difference
+// is the drift. `prisma db pull` prints no onDelete for a composite FK holding a nullable
+// column, so the projection can only read SetNull there; the catalog reads RESTRICT.
+const WIDE_SCOPED = (rel) => `
+model parents {
+  id        String @id @db.Uuid
+  tenant_id String @db.Uuid
+  kids      kids[]
+
+  @@unique([id, tenant_id])
+}
+
+model kids {
+  id        String   @id @db.Uuid
+  tenant_id String   @db.Uuid
+  parent_id String?  @db.Uuid
+  parents   parents? @relation(${rel})
+}
+`;
+const DECLARED_ONE = 'fields: [parent_id], references: [id]';
+const WIDENED_ONE = 'fields: [parent_id, tenant_id], references: [id, tenant_id]';
+const WIDE_ID = 'public.kids(parent_id,tenant_id)->public.parents(id,tenant_id)';
+
+test('a widened scoped FK with a RESTRICT catalog action is fk_mismatch, not a folded SetNull', () => {
+  const widenedSchema = WIDE_SCOPED(WIDENED_ONE);
+  // the declared side is a single optional FK whose default is SetNull
+  const declaredSchema = WIDE_SCOPED(DECLARED_ONE);
+  const catalog = new Map([[WIDE_ID, ['del=Restrict upd=NoAction']]]);
+  const withCatalog = diff(declaredSchema, widenedSchema, { fkActions: catalog }).forward;
+  assert.deepEqual(
+    withCatalog.map((d) => `${d.kind} ${d.object}`),
+    ['fk_mismatch public.kids(parent_id)->public.parents(id)'],
+  );
+  assert.equal(withCatalog[0].expected, 'del=SetNull upd=Cascade');
+  assert.equal(withCatalog[0].actual, 'del=Restrict upd=NoAction');
+  // The projection cannot say RESTRICT here: it reads SetNull on both sides, so without the
+  // catalog the same widening is only a missing FK -- and the widened FK is left as extra.
+  const projected = diff(declaredSchema, widenedSchema);
+  assert.deepEqual(projected.forward.map((d) => `${d.kind} ${d.object}`), ['missing_fk public.kids(parent_id)->public.parents(id)']);
+  assert.deepEqual(projected.reverse.map((d) => d.object), [WIDE_ID]);
+  // A catalogue that agrees with the declaration keeps the scope-predicate fold (the nulling
+  // still needs the column-list evidence: ON DELETE SET NULL on a wider constraint is not
+  // the declared FK).
+  const agree = new Map([[WIDE_ID, ['del=SetNull upd=Cascade']]]);
+  assert.deepEqual(diff(declaredSchema, widenedSchema, { fkActions: agree }).forward.map((d) => d.kind), ['missing_fk']);
+  const confined = new Map([[WIDE_ID, [['parent_id']]]]);
+  assert.deepEqual(diff(declaredSchema, widenedSchema, { fkActions: agree, setNullColumns: confined }).forward, []);
+});

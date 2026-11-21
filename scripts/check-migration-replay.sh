@@ -127,7 +127,8 @@ drift() {
   node scripts/lib/prisma-schema-drift.mjs backend/prisma/schema.prisma "$1" \
     --allow scripts/migration-replay-known-divergence.txt \
     --reverse-allow scripts/migration-replay-known-reverse-tables.txt \
-    --set-null-columns "$WORK/set-null-columns.tsv"
+    --set-null-columns "$WORK/set-null-columns.tsv" \
+    --fk-actions "$WORK/fk-actions.tsv"
 }
 
 # Catalog evidence for the comparator's SET NULL / SET DEFAULT fold rule: which child
@@ -159,9 +160,50 @@ nulling() {
        AND cn.nspname IN ('public', 'auth')"
 }
 
+# Catalog evidence for the comparator's referential-action comparison. `prisma db pull`
+# cannot always carry ON DELETE RESTRICT: for an optional composite relation it prints no
+# onDelete at all (measured on alumni(tenant_id, organization_id) -> organizations(tenant_id,
+# id), whose DDL is RESTRICT), and the optional-relation default is SetNull, so a
+# RESTRICT-vs-SET NULL mismatch is invisible in the projection. pg_constraint.confdeltype /
+# confupdtype is what actually runs, so the comparator reads every FK's action from here
+# instead. One "<child>(<cols>)-><parent>(<refs>)\t<confdeltype>\t<confupdtype>" line per
+# constraint (a=NoAction r=Restrict c=Cascade n=SetNull d=SetDefault); the column lists are
+# keyed exactly like the comparator's FK ids. A missing line is unverified drift, never a
+# guess.
+fk_actions() {
+  docker exec "$DB_CONTAINER" psql -U postgres -tA -F $'\t' -c "
+    SELECT cn.nspname || '.' || cc.relname || '(' || ch.cols || ')->'
+           || pn.nspname || '.' || pc.relname || '(' || pa.cols || ')',
+           c.confdeltype, c.confupdtype
+      FROM pg_constraint c
+      JOIN pg_class cc ON cc.oid = c.conrelid
+      JOIN pg_namespace cn ON cn.oid = cc.relnamespace
+      JOIN pg_class pc ON pc.oid = c.confrelid
+      JOIN pg_namespace pn ON pn.oid = pc.relnamespace
+      JOIN LATERAL (SELECT string_agg(a.attname, ',' ORDER BY k.ord) AS cols
+                      FROM unnest(c.conkey) WITH ORDINALITY k(attnum, ord)
+                      JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = k.attnum) ch ON true
+      JOIN LATERAL (SELECT string_agg(a.attname, ',' ORDER BY k.ord) AS cols
+                      FROM unnest(c.confkey) WITH ORDINALITY k(attnum, ord)
+                      JOIN pg_attribute a ON a.attrelid = c.confrelid AND a.attnum = k.attnum) pa ON true
+     WHERE c.contype = 'f'
+       AND cn.nspname IN ('public', 'auth')"
+}
+
+# Both catalog exports, in one place: they are evidence about the CURRENT database, so they
+# must be re-read whenever the selftest plants constraints (a stale file would compare the
+# planted schema against the pre-plant actions and hide exactly the planted drift).
+catalog() {
+  nulling >"$WORK/set-null-columns.tsv" \
+    || { echo "check-migration-replay: could not read pg_constraint.confdelsetcols; the SET NULL fold rule needs it" >&2; return 1; }
+  fk_actions >"$WORK/fk-actions.tsv" \
+    || { echo "check-migration-replay: could not read pg_constraint.confdeltype/confupdtype; every FK action would be unverified" >&2; return 1; }
+}
+
 replay; RC=$?; [ "$RC" -ne 0 ] && exit "$RC"
-nulling >"$WORK/set-null-columns.tsv" || { echo "check-migration-replay: could not read pg_constraint.confdelsetcols; the SET NULL fold rule needs it" >&2; exit 1; }
+catalog || exit 1
 echo "column-list SET NULL/SET DEFAULT constraints: $(wc -l <"$WORK/set-null-columns.tsv" | tr -d ' ')"
+echo "FK referential actions from pg_constraint: $(wc -l <"$WORK/fk-actions.tsv" | tr -d ' ')"
 pull "$WORK/actual.prisma" || exit 1
 drift "$WORK/actual.prisma" | awk '/^REVERSE / && !/[(]NEW:/ {next} /[(]allowed[)]$/ {next} {print}'
 STATUS=${PIPESTATUS[0]}
@@ -173,9 +215,11 @@ if [ "$SELFTEST" -eq 1 ]; then
   # visitor_logs -> missing_table; invigilator_assignments -> column, type, index, FK
   # (onDelete and onUpdate) and index sort order; plan_templates -> index access method
   # (Gin -> btree); country_presets -> @@ignore (primary key dropped);
-  # calendar_events -> an FK widened to [class_section_id, tenant_id] that keeps SET NULL
-  # (PostgreSQL would null the NOT NULL tenant_id on a parent delete, which the declared
-  # single-column FK permits, so the scoped fold must not hide it).
+  # alumni.last_class_id -> ON DELETE RESTRICT on a NULLABLE FK that schema.prisma declares
+  # SetNull: the catalog action (r) must be compared with the declaration and reported as
+  # fk_mismatch; calendar_events -> an FK widened to [class_section_id, tenant_id] that keeps
+  # SET NULL (PostgreSQL would null the NOT NULL tenant_id on a parent delete, which the
+  # declared single-column FK permits, so the scoped fold must not hide it).
   # Enum drift cannot be planted: every enum in schema.prisma is owned by supabase_auth_admin
   # (postgres may not alter it); it is covered by scripts/prisma-schema-drift-attrs.test.mjs.
   PLANT_SQL="
@@ -195,6 +239,10 @@ if [ "$SELFTEST" -eq 1 ]; then
         AND conrelid = 'public.invigilator_assignments'::regclass AND confrelid = 'public.tenants'::regclass;
       EXECUTE format('ALTER TABLE public.invigilator_assignments DROP CONSTRAINT %I', c);
       ALTER TABLE public.invigilator_assignments ADD FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE CASCADE ON UPDATE CASCADE;
+      SELECT conname INTO STRICT c FROM pg_constraint WHERE contype = 'f'
+        AND conrelid = 'public.alumni'::regclass AND confrelid = 'public.classes'::regclass;
+      EXECUTE format('ALTER TABLE public.alumni DROP CONSTRAINT %I', c);
+      ALTER TABLE public.alumni ADD FOREIGN KEY (last_class_id) REFERENCES public.classes(id) ON DELETE RESTRICT;
     END \$\$;
     DROP INDEX public.idx_plan_templates_pricing;
     CREATE INDEX idx_plan_templates_pricing ON public.plan_templates USING btree (pricing);
@@ -203,6 +251,8 @@ if [ "$SELFTEST" -eq 1 ]; then
     ALTER TABLE public.country_presets DROP CONSTRAINT country_presets_pkey;"
   docker exec "$DB_CONTAINER" psql -U postgres -v ON_ERROR_STOP=1 -qc "$PLANT_SQL" >/dev/null \
     || { echo "selftest: could not plant drift" >&2; exit 1; }
+  # The plants are database facts: re-read both catalog exports before diffing them.
+  catalog || exit 1
   pull "$WORK/planted.prisma" || exit 1
   OUT=$(drift "$WORK/planted.prisma" 2>&1); RC=$?
   EXPECT=(
@@ -212,6 +262,7 @@ if [ "$SELFTEST" -eq 1 ]; then
     '^FORWARD missing_index public\.invigilator_assignments @@index[(]\[staff_id\][)]'
     '^FORWARD fk_mismatch public\.invigilator_assignments[(]staff_id[)]'
     '^FORWARD fk_mismatch public\.invigilator_assignments[(]tenant_id[)]'
+    '^FORWARD fk_mismatch public\.alumni[(]last_class_id[)]'
     '^FORWARD missing_index public\.plan_templates @@index[(]\[pricing\], type: Gin[)]'
     '^FORWARD missing_index public\.invigilator_assignments @@index[(]\[created_at[(]sort: Desc[)]\][)]'
     '^FORWARD ignore_mismatch public\.country_presets '
@@ -222,7 +273,7 @@ if [ "$SELFTEST" -eq 1 ]; then
     grep -q "$pat" <<<"$OUT" || { echo "selftest FAILED: planted drift not caught: $pat" >&2; MISSED=1; }
   done
   if [ "$RC" -ne 0 ] && [ "$MISSED" -eq 0 ]; then
-    echo "selftest ok: ${#EXPECT[@]} planted drifts (table, column, type, index, FK onDelete, FK onUpdate, index sort, index access method, @@ignore, composite SET NULL FK) were caught (exit $RC)"
+    echo "selftest ok: ${#EXPECT[@]} planted drifts (table, column, type, index, FK onDelete, FK onUpdate, nullable RESTRICT-vs-SetNull FK onDelete, index sort, index access method, @@ignore, composite SET NULL FK) were caught (exit $RC)"
   else
     echo "selftest FAILED: exit $RC, missed=$MISSED. Planted-side FORWARD lines not in the allow-list:" >&2
     grep '^FORWARD' <<<"$OUT" | grep -v '(allowed)$' | cut -c1-220 >&2

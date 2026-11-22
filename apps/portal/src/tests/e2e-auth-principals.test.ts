@@ -1,6 +1,5 @@
-import assert from 'node:assert/strict';
-import { describe, it } from 'node:test';
-import { requirementLabels, resolvePrincipalCredentials } from './auth-principals.ts';
+import { describe, expect, it } from 'vitest';
+import { requirementLabels, resolvePrincipalCredentials } from '../../e2e/auth-principals';
 
 /**
  * The teacher and finance principals of the list A journeys: seed.sh writes
@@ -22,13 +21,18 @@ const seed = {
 describe('auth principals: seeded teacher and finance accounts', () => {
   it('maps teacher from SYNTH_TEACHER_* and finance from the seeded preparer', () => {
     const resolved = resolvePrincipalCredentials({}, seed);
-    assert.deepEqual(resolved.teacher, { email: 'synthetic.teacher@example.org', password: 'seed-teacher-password' });
-    assert.deepEqual(resolved.finance, { email: 'synthetic.preparer@example.org', password: 'seed-preparer-password' });
+    expect(resolved.teacher).toEqual({ email: 'synthetic.teacher@example.org', password: 'seed-teacher-password' });
+    expect(resolved.finance).toEqual({ email: 'synthetic.preparer@example.org', password: 'seed-preparer-password' });
   });
 
   it('never maps finance from the approver alone', () => {
-    const { SYNTH_PREPARER_EMAIL: _e, SYNTH_PREPARER_PASSWORD: _p, ...approverOnly } = seed;
-    assert.equal(resolvePrincipalCredentials({}, approverOnly).finance, null);
+    const approverOnly = {
+      SYNTH_TEACHER_EMAIL: seed.SYNTH_TEACHER_EMAIL,
+      SYNTH_TEACHER_PASSWORD: seed.SYNTH_TEACHER_PASSWORD,
+      SYNTH_APPROVER_EMAIL: seed.SYNTH_APPROVER_EMAIL,
+      SYNTH_APPROVER_PASSWORD: seed.SYNTH_APPROVER_PASSWORD,
+    };
+    expect(resolvePrincipalCredentials({}, approverOnly).finance).toBeNull();
   });
 
   it('keeps E2E_* overrides ahead of the seeded accounts', () => {
@@ -41,27 +45,27 @@ describe('auth principals: seeded teacher and finance accounts', () => {
       },
       seed,
     );
-    assert.deepEqual(resolved.teacher, { email: 'teacher@example.test', password: 'env-teacher' });
-    assert.deepEqual(resolved.finance, { email: 'finance@example.test', password: 'env-finance' });
+    expect(resolved.teacher).toEqual({ email: 'teacher@example.test', password: 'env-teacher' });
+    expect(resolved.finance).toEqual({ email: 'finance@example.test', password: 'env-finance' });
   });
 
   it('falls back to the seeded pair when the E2E_* pair is incomplete, and never mixes the two', () => {
     const resolved = resolvePrincipalCredentials({ E2E_TEACHER_EMAIL: 'teacher@example.test' }, seed);
-    assert.deepEqual(resolved.teacher, { email: 'synthetic.teacher@example.org', password: 'seed-teacher-password' });
+    expect(resolved.teacher).toEqual({ email: 'synthetic.teacher@example.org', password: 'seed-teacher-password' });
     const half = resolvePrincipalCredentials({}, { SYNTH_TEACHER_EMAIL: 'synthetic.teacher@example.org' });
-    assert.equal(half.teacher, null);
+    expect(half.teacher).toBeNull();
   });
 
   it('stays unavailable with neither source', () => {
     const resolved = resolvePrincipalCredentials({}, {});
-    assert.equal(resolved.teacher, null);
-    assert.equal(resolved.finance, null);
+    expect(resolved.teacher).toBeNull();
+    expect(resolved.finance).toBeNull();
   });
 
   it('names both sources in the requirement labels', () => {
-    assert.match(requirementLabels.teacher, /E2E_TEACHER_EMAIL \/ E2E_TEACHER_PASSWORD/);
-    assert.match(requirementLabels.teacher, /SYNTH_TEACHER_EMAIL \/ SYNTH_TEACHER_PASSWORD/);
-    assert.match(requirementLabels.finance, /E2E_FINANCE_EMAIL \/ E2E_FINANCE_PASSWORD/);
-    assert.match(requirementLabels.finance, /SYNTH_PREPARER_EMAIL \/ SYNTH_PREPARER_PASSWORD/);
+    expect(requirementLabels.teacher).toMatch(/E2E_TEACHER_EMAIL \/ E2E_TEACHER_PASSWORD/);
+    expect(requirementLabels.teacher).toMatch(/SYNTH_TEACHER_EMAIL \/ SYNTH_TEACHER_PASSWORD/);
+    expect(requirementLabels.finance).toMatch(/E2E_FINANCE_EMAIL \/ E2E_FINANCE_PASSWORD/);
+    expect(requirementLabels.finance).toMatch(/SYNTH_PREPARER_EMAIL \/ SYNTH_PREPARER_PASSWORD/);
   });
 });

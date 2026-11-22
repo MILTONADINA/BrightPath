@@ -16,8 +16,12 @@ import workmanager_apple
   var backgroundSyncRegistration: () -> Void = {
     // The sync isolate uses secure storage and SQLite, so registering only the
     // Workmanager plugin leaves the callback alive but unable to drain its queue.
-    WorkmanagerPlugin.setPluginRegistrantCallback {
-      GeneratedPluginRegistrant.register(with: $0)
+    // The backup-exclusion channel is registered for this engine too:
+    // AppDatabase.open always asks it to exclude the store, and a missing
+    // handler throws MissingPluginException before the queue is touched.
+    WorkmanagerPlugin.setPluginRegistrantCallback { registry in
+      GeneratedPluginRegistrant.register(with: registry)
+      AppDelegate.registerBackupExclusion(with: registry)
     }
     // Dart submits this exact identifier through BGTaskScheduler; without a
     // launch handler iOS accepts no work and the offline queue waits for foreground.
@@ -75,7 +79,13 @@ import workmanager_apple
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
-    let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "BackupExclusion")!
+    AppDelegate.registerBackupExclusion(with: engineBridge.pluginRegistry)
+  }
+
+  /// ADR-011 "Backup exclusion": one handler for every engine that can open the
+  /// store - the UI engine and the WorkManager background engine.
+  static func registerBackupExclusion(with registry: FlutterPluginRegistry) {
+    let registrar = registry.registrar(forPlugin: "BackupExclusion")!
     let channel = FlutterMethodChannel(
       name: "brightpath/backup_exclusion", binaryMessenger: registrar.messenger())
     channel.setMethodCallHandler { call, result in

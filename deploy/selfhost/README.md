@@ -304,7 +304,7 @@ Three things the bring-up needs that the base .env does not supply by itself (al
   export COMPOSE_PROJECT_NAME=bp-par-v1synth
   F="-f docker-compose.yml -f docker-compose.staging.yml"
   docker compose $F up -d db auth rest storage api-gw && ./migrate.sh
-  docker compose $F up -d --build backend meilisearch caddy   # backend first: seed.sh runs its product CLI
+  docker compose $F up -d --build backend meilisearch mailpit caddy   # backend first: seed.sh runs its product CLI
   ./seed.sh                                                   # SQL seed, then the operator grant bootstrap
   node --test --test-concurrency=1 staging-proofs/bff-login.test.mjs
   docker compose $F down                # tear down; keeps volumes/db/data (git-ignored)
@@ -316,6 +316,28 @@ platform operator's live PLATFORM grant through the product CLI in the backend c
 
 Not in this proof: the portal SPA is not built or served (portal-dist needs VITE_STORAGE_ENCRYPTION_KEY from the
 build, and the portal has no BFF client wiring yet). The BFF principal.role is the JWT claim, not the business role.
+
+### Password recovery proof
+
+Feature 42 / US-05.3: recovery is enabled by OWNER-IDENTITY-001 Option A and runs entirely through the ADR-005
+web-session ceremonies (`/api/v1/auth/web-session/recovery/start|complete`). The overlay's `mailpit` service catches
+every message the backend's single email operation sends (`MAIL_SINK_ENABLED=true`; a release-restricted runtime
+refuses to boot with it). This matters because a recovery link exists nowhere else: the database stores only its
+digest, so the local sink is the only way to read one. Its HTTP API/UI is published on
+http://127.0.0.1:8025 only; the SMTP port stays on the compose network. The backend reads the GoTrue service-role key
+it already has (`SUPABASE_SERVICE_ROLE_KEY`) to set the password through the provider admin API, and mails the link
+through the one email operation — never Supabase's hosted mailer.
+
+  ./seed.sh                                                    # fresh passwords: this proof changes one
+  node --test --test-concurrency=1 staging-proofs/bff-recovery.test.mjs
+  open http://127.0.0.1:8025                                   # inspect the delivered message
+
+The test requests recovery for the seeded TEACHER account (BP_RECOVERY_ACCOUNT overrides), reads the single-use link
+from Mailpit, completes it, proves the previous password is refused, signs in with the new password, reads
+`/api/v1/auth/web-session/status` with the live HttpOnly cookie, logs out with the CSRF value, and proves the spent
+link is refused on replay. A second test proves a non-existing address gets an identical 202 envelope and no mail.
+Nothing prints an address, password or token. Re-run `./seed.sh` before a second run: the proof rotates the account's
+password, and link issuance is budgeted at 3 per account per hour.
 
 ## Verified locally [V]
 

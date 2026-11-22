@@ -2,7 +2,11 @@ import { useState, useEffect } from "react";
 import CircularProgress from "@mui/material/CircularProgress";
 import SchoolIcon from "@mui/icons-material/School";
 import { useNavigate } from "react-router-dom";
-import { completeLink, newIntentId, WebSessionError } from "@/lib/api/auth/web-session";
+import { newIntentId } from "@/lib/api/auth/web-session";
+import {
+  ceremonyFailureCopy,
+  completeLinkCeremony,
+} from "@/lib/web-session/bff-ceremonies-client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -12,8 +16,9 @@ import { PasswordInput } from "@/components/auth/PasswordInput";
 import Box from "@mui/material/Box";
 
 /**
- * FR-011 / FR-003: recovery and initial setup complete through NestJS
- * (POST /auth/recovery/complete | /auth/setup/complete). The single-use token
+ * FR-011 / FR-003: recovery and initial setup complete through the NestJS BFF
+ * ceremony client (POST /api/v1/auth/web-session/recovery/complete |
+ * /setup/complete), never the legacy recovery controller. The single-use token
  * arrives in the URL fragment (never sent to a server or logged), is read once
  * and stripped from history. No browser provider session is created, and no
  * client composition rule is invented: the provider policy is authoritative.
@@ -65,18 +70,24 @@ export default function ResetPassword() {
     setIsLoading(true);
     try {
       // The password is sent exactly as typed (no trim, no truncation).
-      await completeLink(link.purpose, link.token, newPassword, intentId);
+      const result = await completeLinkCeremony(link.purpose, link.token, newPassword, undefined, intentId);
+      if (!result.ok) {
+        toast({
+          title: "Error",
+          description: ceremonyFailureCopy(result.failure),
+          variant: "destructive"
+        });
+        return;
+      }
       toast({
         title: "Password Saved",
         description: "Sign in with your new password"
       });
       void navigate("/auth"); // void: navigate does not reject
-    } catch (error: unknown) {
+    } catch {
       toast({
         title: "Error",
-        description: error instanceof WebSessionError
-          ? error.message
-          : "This request could not be completed. Please try again.",
+        description: "This request could not be completed. Please try again.",
         variant: "destructive"
       });
     } finally {

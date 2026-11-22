@@ -63,23 +63,28 @@ describe('an unset NODE_ENV fails closed (INV-SEC-057)', () => {
   it('does not echo the email verification code in the public response', async () => {
     jest.resetModules();
     jest.doMock('../auth/auth-verification-challenge.helper', () => ({
-      emailVerificationIdentifier: (email: string) => `email:${email}`,
-      mintVerificationChallenge: jest
-        .fn()
-        .mockResolvedValue({ code: '424242', challengeId: 'challenge-1' }),
-      sendVerificationCode: jest.fn().mockResolvedValue(undefined),
+      emailVerificationIdentifier: (email: string) => `email-verify:${email}`,
+      mintVerificationChallenge: jest.fn().mockResolvedValue({
+        code: '424242',
+        challengeId: '11111111-1111-4111-8111-111111111111',
+      }),
       // FR-015 factor admission: delivery admitted, so a code is minted and
       // the response is what is under test.
       verificationDeliveryDenied: jest.fn().mockResolvedValue(false),
     }));
-    // ECHO_CODE is fixed when the module loads, so load it under the unset env.
+    // ECHO_CODE is fixed when the delivery helper loads, so load it under the
+    // unset env; the send itself is stubbed at the email facade.
     const { AuthVerificationService } = jest.requireActual<
       typeof import('../auth/auth-verification.service')
     >('../auth/auth-verification.service');
+    const { SystemEmailCodeCustody } = jest.requireActual<
+      typeof import('../communication/email/system-email/system-email-code-custody.helper')
+    >('../communication/email/system-email/system-email-code-custody.helper');
     const service = new AuthVerificationService(
       {} as never,
       {} as never,
-      {} as never,
+      { sendEmail: jest.fn(async () => ({ success: true })) } as never,
+      new SystemEmailCodeCustody(),
     );
     const result = await service.generate('someone@example.invalid');
     expect(result).not.toHaveProperty('code');

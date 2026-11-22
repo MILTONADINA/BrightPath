@@ -45,7 +45,7 @@ tmp="$OUT.tmp"
   echo "SYSTEM_EMAIL_PROVIDER_ACCOUNT=local-mailpit"
   echo "SYSTEM_EMAIL_SENDER=noreply@bp-staging.localhost"
   echo "SYSTEM_EMAIL_APPROVED_ORIGINS=https://bp-staging.localhost:18443"
-  echo "SYSTEM_EMAIL_TEMPLATE_VERSIONS=identity-link-v1"
+  echo "SYSTEM_EMAIL_TEMPLATE_VERSIONS=identity-link-v1,signup-resume-link-v1,signup-verification-code-v1,onboarding-verification-code-v1"
   echo "SYSTEM_EMAIL_MAX_PAYLOAD_BYTES=8192"
   echo "SYSTEM_EMAIL_FINGERPRINT_KEY=$(key)"
   # Owner-decided shape (a rolling window and one ceiling per closed purpose);

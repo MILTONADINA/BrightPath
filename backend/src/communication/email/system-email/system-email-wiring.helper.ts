@@ -8,10 +8,8 @@ import { SystemEmailBoundaryService } from './system-email-boundary.service';
 import type { SystemEmailBoundaryStore } from './system-email-boundary.service';
 import type { SystemEmailIssuanceStore } from './system-email-issuance.store';
 import type { SystemEmailResolverRegistry } from './system-email-resolver.registry';
-import type {
-  SystemEmailContext,
-  SystemEmailProvider,
-} from './system-email-boundary.types';
+import type { SystemEmailProvider } from './system-email-boundary.types';
+import type { SystemEmailDenial } from './system-email-issuance.types';
 import {
   loadSystemEmailPolicy,
   type SystemEmailConfigOutcome,
@@ -42,8 +40,8 @@ export function wireSystemEmailBoundary(
   // Built once: the boundary refuses initiation when the provider instance
   // changes between the reservation and the pre-initiation recheck.
   const provider = options.provider ?? new SystemEmailSinkProvider(env);
-  const auditDenied = (context: SystemEmailContext, effectId?: string) =>
-    options.store.auditDenied(context.purpose, effectId);
+  const auditDenied = (denial: SystemEmailDenial) =>
+    options.store.auditDenied(denial);
   const load = () => loadSystemEmailPolicy(env(), { provider, auditDenied });
   const boundary = new SystemEmailBoundaryService(
     options.store,

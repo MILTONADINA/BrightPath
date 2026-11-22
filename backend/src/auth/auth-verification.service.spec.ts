@@ -184,6 +184,35 @@ describe('AuthVerificationService', () => {
       expect(prisma.verification_codes.create).toHaveBeenCalled();
     });
 
+    // Carries the positive delivery the retired edge function
+    // send-verification-email used to prove ("preservation: a genuine
+    // unexpired code is still emailed"): the resend is delivered exactly once,
+    // through the system boundary, keyed to the freshly minted challenge.
+    it('resend emails a fresh code through the system boundary under the new challenge id', async () => {
+      prisma.verification_codes.findFirst.mockResolvedValue({
+        id: 'v1',
+        created_at: new Date(Date.now() - 120000),
+      });
+
+      const res = await service.resend('a@b.com', 'v1');
+
+      expect(res.success).toBe(true);
+      expect(res.challengeId).toBe(CHALLENGE);
+      expect(email.sendEmail).toHaveBeenCalledTimes(1);
+      const [options, context] = email.sendEmail.mock.calls[0];
+      expect(options.to).toBe('a@b.com');
+      expect(context).toEqual({
+        kind: 'system',
+        purpose: 'SIGNUP_VERIFICATION_CODE',
+        issuanceId: CHALLENGE,
+      });
+      const emailed = options.html.match(/\b(\d{6})\b/);
+      expect(emailed).not.toBeNull();
+      const stored = prisma.verification_codes.create.mock.calls[0][0].data.code;
+      expect(stored).toBe(hashOnboardingOtpCode(emailed![1]));
+      expect(custody.take(CHALLENGE)).toBeNull();
+    });
+
     it('mints when the recent row has no created_at timestamp', async () => {
       prisma.verification_codes.findFirst.mockResolvedValue({
         id: 'v1',

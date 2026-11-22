@@ -8,7 +8,10 @@
  * keys, algorithms, quorum, verifier, schema, target or control-plane
  * operations (closed shapes refuse any extra field).
  */
-import { isProfileManifestBody } from './manifest-admission.helper-shape';
+import {
+  isArtifactManifestBody,
+  isProfileManifestBody,
+} from './manifest-admission.helper-shape';
 import {
   canonicalJson,
   closedShapeFindings,
@@ -142,7 +145,27 @@ export function admitArtifactManifest(
 ): AdmissionVerdict<ArtifactManifestBody> {
   const env = parseEnvelope(bytes, ARTIFACT_KEYS, ARTIFACT_MANIFEST_SCHEMA);
   if (!env.ok) return env;
-  const body = env.body as unknown as ArtifactManifestBody;
+  if (!isArtifactManifestBody(env.body)) {
+    const findings: string[] = [];
+    if (!isStringArray(env.body.client_contracts))
+      findings.push('CLIENT_CONTRACTS_INVALID');
+    if (
+      !Array.isArray(env.body.members) ||
+      env.body.members.some(
+        (member) =>
+          !isPlainObject(member) ||
+          typeof member.kind !== 'string' ||
+          typeof member.digest !== 'string',
+      )
+    ) {
+      findings.push('MEMBERS_INVALID');
+    }
+    return {
+      ok: false,
+      findings: findings.length ? findings : ['ARTIFACT_BODY_INVALID'],
+    };
+  }
+  const body = env.body;
   const f: string[] = [...deploymentTargetFindings(body.target, 'target')];
   if (!isIdentifier(body.artifact_manifest_id)) f.push('ARTIFACT_ID_INVALID');
   if (f.length === 0 && !sameTarget(body.target, ctx.target))
@@ -169,6 +192,7 @@ export function admitArtifactManifest(
     'ARTIFACT',
     'ADMIT_ARTIFACT',
     env,
+    body,
     f,
     ctx,
     null,
@@ -187,15 +211,23 @@ export function admitProfileManifest(
   if (!env.ok) return env;
   if (!isProfileManifestBody(env.body)) {
     const findings: string[] = [];
-    if (!isStringArray(env.body.evidence_digests)) findings.push('EVIDENCE_DIGESTS_INVALID');
-    if (!isStringArray(env.body.abort_signals)) findings.push('ABORT_SIGNALS_INVALID');
+    if (!isStringArray(env.body.evidence_digests))
+      findings.push('EVIDENCE_DIGESTS_INVALID');
+    if (!isStringArray(env.body.abort_signals))
+      findings.push('ABORT_SIGNALS_INVALID');
     if (cohortFindings(env.body.cohort).length) findings.push('COHORT_INVALID');
-    if (!isPlainObject(env.body.dependencies)) findings.push('DEPENDENCIES_INVALID');
-    else for (const [op, deps] of Object.entries(env.body.dependencies)) {
-      if (!isStringArray(deps)) findings.push(`DEPENDENCIES_INVALID:${op}`);
-    }
-    if (!isPlainObject(env.body.stream_bounds)) findings.push('STREAM_BOUNDS_INVALID');
-    return { ok: false, findings: findings.length ? findings : ['PROFILE_BODY_INVALID'] };
+    if (!isPlainObject(env.body.dependencies))
+      findings.push('DEPENDENCIES_INVALID');
+    else
+      for (const [op, deps] of Object.entries(env.body.dependencies)) {
+        if (!isStringArray(deps)) findings.push(`DEPENDENCIES_INVALID:${op}`);
+      }
+    if (!isPlainObject(env.body.stream_bounds))
+      findings.push('STREAM_BOUNDS_INVALID');
+    return {
+      ok: false,
+      findings: findings.length ? findings : ['PROFILE_BODY_INVALID'],
+    };
   }
   const b = env.body;
   const f: string[] = [...deploymentTargetFindings(b.target, 'target')];
@@ -222,6 +254,7 @@ export function admitProfileManifest(
     'PROFILE',
     'ADMIT_PROFILE',
     env,
+    b,
     f,
     ctx,
     b.artifact_manifest_digest,
@@ -385,6 +418,7 @@ function finish<B>(
   kind: AdmissionReceipt['kind'],
   action: QuorumAction,
   env: Extract<Envelope, { ok: true }>,
+  body: B,
   findings: string[],
   ctx: AdmissionContext,
   artifactDigest: string | null,
@@ -415,7 +449,7 @@ function finish<B>(
     ...unsigned,
     receipt_digest: sha256Digest(canonicalJson(unsigned)),
   });
-  return { ok: true, body: env.body as unknown as B, receipt };
+  return { ok: true, body, receipt };
 }
 
 function streamBoundFindings(b: ProfileManifestBody): string[] {
@@ -450,8 +484,12 @@ export function storedProfileStillTrusted(
   policy: BootPolicy,
 ): ProfileManifestBody | null {
   const env = parseEnvelope(bytes, PROFILE_KEYS, PROFILE_MANIFEST_SCHEMA);
-  if (!env.ok || !isProfileManifestBody(env.body) ||
-      manifestDigest(env.body) !== expectedDigest) return null;
+  if (
+    !env.ok ||
+    !isProfileManifestBody(env.body) ||
+    manifestDigest(env.body) !== expectedDigest
+  )
+    return null;
   const quorum = quorumFindings(
     'ADMIT_PROFILE',
     PROFILE_MANIFEST_SCHEMA,
@@ -459,7 +497,5 @@ export function storedProfileStillTrusted(
     env.signatures,
     policy,
   );
-  return quorum.findings.length === 0
-    ? env.body
-    : null;
+  return quorum.findings.length === 0 ? env.body : null;
 }

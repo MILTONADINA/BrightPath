@@ -29,6 +29,7 @@ import { requireActorId } from '../../common/require-actor-id';
 import { requireTenantId } from '../../common/require-tenant-id';
 import {
   FinanceCollectionCapabilityGuard,
+  RequiresFinanceCollectionApproval,
   RequiresFinanceCollectionCapability,
 } from '../finance-collection-capability.guard';
 import {
@@ -47,7 +48,9 @@ const NO_SCOPE = { tenantWide: false, organizationIds: [] as string[] };
 /**
  * FR-028 manual reversals as new ledger transitions. Provider reversals are
  * never accepted here (only from authenticated evidence via the provider
- * seam). No capability is granted while OWNER-GRANT-001 is open (FR-005).
+ * seam). The record route needs `finance.reversal.record`; the decision route
+ * needs the APPROVE duty of the same list A row, so the approver is not the
+ * preparer (LB-06-F04) and recording authority alone can never decide.
  */
 @ApiTags('Finance')
 @ApiBearerAuth('supabase-jwt')
@@ -73,7 +76,8 @@ export class FinanceLedgerReversalController {
   @ApiResponse({ status: 404, description: 'Settlement not in scope' })
   @ApiResponse({
     status: 409,
-    description: 'Headroom, settlement not conclusive, unwind plan or intent conflict',
+    description:
+      'Headroom, settlement not conclusive, unwind plan or intent conflict',
   })
   @ApiResponse({ status: 422, description: 'Currency mismatch' })
   request(
@@ -91,7 +95,7 @@ export class FinanceLedgerReversalController {
   @Post(':id/decision')
   @HttpCode(200)
   @Throttle({ medium: { ttl: 10000, limit: 30 } })
-  @RequiresFinanceCollectionCapability(LEDGER_CAPABILITY.REVERSAL_RECORD)
+  @RequiresFinanceCollectionApproval(LEDGER_CAPABILITY.REVERSAL_RECORD)
   @ApiOperation({
     summary: 'Apply (unwinding planned allocations) or reject a reversal',
   })

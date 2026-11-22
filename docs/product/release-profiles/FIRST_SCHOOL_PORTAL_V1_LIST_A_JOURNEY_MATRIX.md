@@ -123,7 +123,7 @@ Shared gate citations:
 | 47 | BP-PAYMENT-REVERSAL-001 (:74) | preparer + approver | NONE | BLOCKED | G-FIN |
 | 48 | BP-FEE-POLICY-DRAFT-001 (:77) | finance preparer | NONE | BLOCKED | G-FIN |
 | 49 | BP-FEE-POLICY-PUBLISH-001 (:78) | finance approver | NONE | BLOCKED | G-FIN |
-| 50 | BP-LEARNER-ONBOARD-001 (:80) | school admin | NONE | NONE | no non-test backend or portal source names this row |
+| 50 | BP-LEARNER-ONBOARD-001 (:80) | school admin | NONE | NONE | GAP, backend operation missing. features/ does not let a one-row roster batch stand in for the single-record row: `features/feature-96-workflow-identity-enrolment.md:296` (also `feature-22-learner-membership.md:409`) decides two distinct rows, "BP-LEARNER-ONBOARD-001 and BP-LEARNER-ONBOARD-BATCH-001", and `feature-96-workflow-identity-enrolment.md:398` says "they are not yet rows of PRODUCT_SPEC, and `BP-BLUEPRINT-0472-001` carries the batch contract until they are" — only the batch contract is specified; no features text defines the single-record contract or equates it with a one-item batch (SUBSET_REVIEW_V2:40 also lists "(single record)" and "(bounded batch ...)" separately). No non-test backend or portal source names this row |
 | 51 | BP-LEARNER-ONBOARD-BATCH-001 (:81) | school admin | NONE | WRITTEN | |
 | 52 | BP-IDENTITY-MFA-001 (:83) | none (ceremony) | NONE (`apps/portal/e2e/auth-mfa-totp.spec.ts:35` mocks the BFF) | WRITTEN | sign-in challenge journey written (below); enrolment through the portal (`apps/portal/src/components/auth-ceremonies/mfa/SignInMfaStep.tsx:194`) is not journeyed: the seed enrols the factor through the BFF API |
 | 53 | BP-SESSION-ELEVATE-001 (:84) | none (ceremony) | NONE | WRITTEN | journey written (below), with a refused wrong code first |
@@ -183,7 +183,8 @@ Rows with a journey written: 24 of the 34. Rows left without one: 10.
 | --- | --- |
 | needs a mailbox or a session expiry the fixtures cannot supply | 6, 8 |
 | portal route fixed, backend operation missing (cited in the matrix) | 29, 43 |
-| no portal surface calls the operation (first inventory, not re-checked here) | 15, 18, 19, 50 |
+| backend operation missing (single-record onboarding; see row 50) | 50 |
+| no portal surface calls the operation (first inventory, not re-checked here) | 15, 18, 19 |
 | portal control exists, journey not yet written | 20 |
 | system effect with no portal surface | 54 |
 
@@ -245,8 +246,9 @@ script has **not been run** here: no staging stack was started in this session.
    `.localhost` loopback domain, so the staging origin `https://bp-staging.localhost:18443` passes;
    every other gate condition is unchanged. Unit check: `npx tsx --test e2e/list-a-gate.check.ts`
    (not wired into `scripts/ci-local-gates.sh`, which is outside the portal tree).
-4. BP-LEARNER-ONBOARD-001 (single record): no implementation was found outside tests. Is it
-   delivered through the roster batch with one row, or still to be built?
+4. Answered from features/ (no owner signature): a one-row roster batch does NOT satisfy
+   BP-LEARNER-ONBOARD-001; see row 50 (`features/feature-96-workflow-identity-enrolment.md:296`,
+   `:398`). The single-record onboarding operation is a backend gap.
 5. Answered (CTO): every list A operation is in FIRST_SCHOOL_PORTAL_V1 scope. Rows 9 (scope b),
    13/14 (operator scope), 27, 30 and 31 now have portal controls and written journeys; rows 29
    and 43 have their portal route fixed but stay PORTAL-GAP on the missing backend operation

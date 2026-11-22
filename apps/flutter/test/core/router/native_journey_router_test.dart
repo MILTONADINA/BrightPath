@@ -34,6 +34,12 @@ void main() {
       'NATIVE-NAV-AC-001..003 feature-41 FR-009/FR-010: real router '
       '${injected ? 'renders injected admitted journey and revokes it' : 'denies production defaults'}',
       (tester) async {
+        // Held in a variable so revocation can find it by identity, never by
+        // position: a reordered fixture must fail instead of silently
+        // retargeting the revocation at another provider.
+        final rulesOverride = injected
+            ? nativeCapabilityRulesProvider.overrideWithValue(_fixtureRules)
+            : null;
         final overrides = [
           authProvider.overrideWith(_SignedIn.new),
           capabilityPrincipalProvider.overrideWithValue(_principal),
@@ -48,8 +54,7 @@ void main() {
               fetchedAtMs: 1000,
             );
           }),
-          if (injected)
-            nativeCapabilityRulesProvider.overrideWithValue(_fixtureRules),
+          if (rulesOverride != null) rulesOverride,
           timetableFeedProvider.overrideWith(
             (ref) async => const TimetableFeed.live([]),
           ),
@@ -77,7 +82,14 @@ void main() {
           expect(router.routeInformationProvider.value.uri.path, '/timetable');
           expect(find.byType(TimetableScreen), findsOneWidget);
           expect(find.byType(CapabilityUnavailableScreen), findsNothing);
-          overrides[4] = nativeCapabilityRulesProvider
+          final rulesIndex =
+              overrides.indexWhere((o) => identical(o, rulesOverride));
+          expect(
+            rulesIndex,
+            greaterThanOrEqualTo(0),
+            reason: 'the capability-rules override is absent from the fixture',
+          );
+          overrides[rulesIndex] = nativeCapabilityRulesProvider
               .overrideWithValue(nativeCapabilityRules);
           container.updateOverrides(overrides);
           await tester.pumpAndSettle();

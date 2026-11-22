@@ -293,6 +293,9 @@ services:
       PURPOSE_KEY_LEGACY_DIGEST_UNTIL:
       RELEASE_ARTIFACT_MANIFEST_PATH:
       RELEASE_ARTIFACT_MANIFEST_DIGEST:
+      # Local staging only: deliver the one email operation to a local SMTP catcher.
+      # Unset here; the staging overlay sets it (and a release runtime refuses it).
+      MAIL_SINK_ENABLED:
 
   caddy:
     # Reverse proxy, portal static host and security headers. The header set mirrors backend/src/app-setup.ts (Helmet).

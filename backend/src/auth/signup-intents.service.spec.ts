@@ -1,5 +1,6 @@
 import { NotFoundException } from '@nestjs/common';
 import { SignupIntentsService } from './signup-intents.service';
+import { SignupResumeLinkResolver } from '../communication/email/system-email/resolvers/signup-resume-link.resolver';
 
 const TOKEN = 'resume-token-abc';
 
@@ -137,6 +138,64 @@ describe('SignupIntentsService', () => {
 
     const arg = email.sendEmail.mock.calls[0][0];
     expect(arg.html).toContain('https://bright-path-ten.vercel.app');
+  });
+
+  it('sendResume hands the link to the system boundary with the persisted intent id', async () => {
+    prisma.signup_intents.findFirst.mockResolvedValue(makeRow());
+
+    await service.sendResume('jane@example.com');
+
+    expect(email.sendEmail).toHaveBeenCalledWith(
+      expect.objectContaining({ to: 'jane@example.com' }),
+      { kind: 'system', purpose: 'SIGNUP_RESUME_LINK', issuanceId: 'i1' },
+    );
+  });
+
+  it('sendResume renders exactly the envelope the server resolver reserves', async () => {
+    prisma.signup_intents.findFirst.mockResolvedValue(makeRow());
+    const resolver = new SignupResumeLinkResolver(
+      {
+        signup_intents: {
+          findFirst: async () => ({
+            id: 'i1',
+            email: 'jane@example.com',
+            full_name: 'Jane Doe',
+            token: TOKEN,
+            status: 'pending',
+            expires_at: new Date('2099-02-01T00:00:00Z'),
+          }),
+        },
+      },
+      { assertRedirectAllowed: async (target: string) => target },
+      () => 'https://portal.example',
+    );
+
+    await service.sendResume('jane@example.com');
+    const reserved = await resolver.resolve({
+      kind: 'system',
+      purpose: 'SIGNUP_RESUME_LINK',
+      issuanceId: 'i1',
+    });
+    const [compatibility] = email.sendEmail.mock.calls[0];
+
+    expect(compatibility).toEqual({
+      to: reserved?.recipient,
+      subject: reserved?.subject,
+      html: reserved?.html,
+      text: reserved?.text,
+    });
+  });
+
+  it('sendResume keeps the opaque response when the boundary denies the send', async () => {
+    prisma.signup_intents.findFirst.mockResolvedValue(makeRow());
+    email.sendEmail.mockResolvedValue({
+      success: false,
+      error: 'EMAIL_EFFECT_DENIED',
+    });
+
+    await expect(service.sendResume('jane@example.com')).resolves.toEqual({
+      success: true,
+    });
   });
 
   it('toResponse handles string/null timestamps and missing status', async () => {

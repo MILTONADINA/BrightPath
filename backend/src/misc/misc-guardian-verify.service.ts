@@ -16,6 +16,7 @@ import {
 import { resolveGuardianProfileId } from './misc-guardian-parent-key.helper';
 import { createOrResetGuardianVerification } from './misc-guardian-verification-create.helper';
 import { authorizeGuardianVerificationStudent } from './misc-guardian-verification-scope.helper';
+import { persistGuardianOtpIssuance } from './misc-guardian-otp-issuance.helper';
 
 /**
  * Links a guardian to a student via OTP (parent_verifications).
@@ -66,11 +67,12 @@ export class MiscGuardianVerifyService {
    * guardian controls the phone/email (mirrors OnboardingOtpService).
    */
   async sendOtp(userId: string, dto: SendOtpDto): Promise<{ success: true }> {
-    const { tenantId } = await authorizeGuardianVerificationStudent(
-      this.prisma,
-      userId,
-      dto.student_id,
-    );
+    const { tenantId, organizationId } =
+      await authorizeGuardianVerificationStudent(
+        this.prisma,
+        userId,
+        dto.student_id,
+      );
     const parentProfileId = await resolveGuardianProfileId(
       this.prisma,
       tenantId,
@@ -84,29 +86,30 @@ export class MiscGuardianVerifyService {
       dto.student_id,
     );
     const code = String(randomInt(0, 1_000_000)).padStart(6, '0');
+    const issuedAt = new Date();
     const expiresAt = new Date(
-      Date.now() + MiscGuardianVerifyService.EXPIRY_MINUTES * 60 * 1000,
+      issuedAt.getTime() + MiscGuardianVerifyService.EXPIRY_MINUTES * 60 * 1000,
     );
-
-    const updated = await this.prisma.parent_verifications.updateMany({
-      where: {
-        tenant_id: tenantId,
-        parent_id: parentProfileId,
-        student_id: dto.student_id,
-        status: 'pending',
-      },
-      data: {
-        verification_code: code,
-        expires_at: expiresAt,
-        updated_at: new Date(),
-      },
-    });
-    if (updated.count === 0) {
-      throw new NotFoundException('No pending verification for this parent');
-    }
-
+    // Persist this generation; its durable row id and stamp anchor the intent.
+    const verificationId = await persistGuardianOtpIssuance(
+      this.prisma,
+      tenantId,
+      parentProfileId,
+      dto.student_id,
+      code,
+      issuedAt,
+      expiresAt,
+    );
     // Deliver OUT-OF-BAND only; the code is never returned to the caller.
-    await this.delivery.deliver(tenantId, dto, code);
+    await this.delivery.deliver(tenantId, dto, code, {
+      tenantId,
+      organizationId,
+      actorId: userId,
+      parentProfileId,
+      studentId: dto.student_id,
+      verificationId,
+      issuedAt,
+    });
     return { success: true };
   }
 

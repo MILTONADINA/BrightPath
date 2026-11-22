@@ -10,8 +10,13 @@ import { PrismaService } from '../prisma/prisma.service';
 import { RateLimitService } from '../cache/rate-limit.service';
 import { EmailService } from '../communication/email/email.service';
 import { SmsService } from '../communication/sms/sms.service';
+import { guardianOtpIntentId } from './misc-guardian-otp-effect.helper';
 
 describe('MiscGuardianVerifyService', () => {
+  const ACTOR_ID = '33333333-3333-4333-8333-333333333333';
+  const SCHOOL_ID = '55555555-5555-4555-8555-555555555555';
+  const TENANT_ID = '66666666-6666-4666-8666-666666666666';
+  const ISSUANCE_ID = '77777777-7777-4777-8777-777777777777';
   let service: MiscGuardianVerifyService;
   const prisma = {
     $queryRaw: jest.fn().mockResolvedValue([{ locked: true }]),
@@ -21,6 +26,7 @@ describe('MiscGuardianVerifyService', () => {
     user_roles: { findMany: jest.fn() },
     students: { findFirst: jest.fn() },
     guardians: { findFirst: jest.fn() },
+    student_guardians: { findFirst: jest.fn() },
     parent_verifications: {
       findFirst: jest.fn(),
       update: jest.fn(),
@@ -64,6 +70,10 @@ describe('MiscGuardianVerifyService', () => {
       { role: 'admin', organization_id: null },
     ]);
     prisma.parent_verifications.updateMany.mockResolvedValue({ count: 1 });
+    // Default: the freshly persisted issuance row anchors the email intent.
+    prisma.parent_verifications.findFirst.mockResolvedValue({
+      id: ISSUANCE_ID,
+    });
     // Symmetric FK guard default: the linked guardian is in the caller's tenant
     // and (for delivery) has both an email and a phone on file.
     prisma.guardians.findFirst.mockResolvedValue({
@@ -72,6 +82,15 @@ describe('MiscGuardianVerifyService', () => {
       email: 'guardian@example.com',
       phone_primary: '+254712345678',
       preferred_contact_method: 'sms',
+    });
+    // Delivery re-reads the guardian/student link (with its stored contact).
+    prisma.student_guardians.findFirst.mockResolvedValue({
+      guardians: {
+        user_id: 'profile-parent-1',
+        email: 'guardian@example.com',
+        phone_primary: '+254712345678',
+        preferred_contact_method: 'sms',
+      },
     });
     emailService.sendEmail.mockResolvedValue({ success: true });
     smsService.sendSms.mockResolvedValue([{ success: true }]);
@@ -294,6 +313,7 @@ describe('MiscGuardianVerifyService', () => {
     prisma.parent_verifications.findFirst
       .mockResolvedValueOnce(null)
       .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ id: 'verification-linked' })
       .mockResolvedValueOnce({
         id: 'verification-linked',
         verification_code: '123456',
@@ -333,7 +353,7 @@ describe('MiscGuardianVerifyService', () => {
       prisma.parent_verifications.updateMany.mock.calls[0][0].where.parent_id,
     ).toBe('profile-parent-1');
     expect(
-      prisma.parent_verifications.findFirst.mock.calls[2][0].where.parent_id,
+      prisma.parent_verifications.findFirst.mock.calls[3][0].where.parent_id,
     ).toBe('profile-parent-1');
   });
 
@@ -426,33 +446,69 @@ describe('MiscGuardianVerifyService', () => {
     expect(smsService.sendSms).toHaveBeenCalled();
   });
 
-  it('sendOtp emails the guardian when method=email', async () => {
+  it('sendOtp emails the guardian under the persisted tenant effect context', async () => {
     prisma.parent_verifications.updateMany.mockResolvedValue({ count: 1 });
-    await service.sendOtp('u1', {
+    prisma.students.findFirst.mockResolvedValue({
+      id: 's1',
+      organization_id: SCHOOL_ID,
+    });
+    prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT_ID });
+    await service.sendOtp(ACTOR_ID, {
       parent_id: 'p1',
       student_id: 's1',
       method: 'email',
     });
+    const generation = prisma.parent_verifications.updateMany.mock.calls[0][0]
+      .data.updated_at as Date;
+    const effect = emailService.sendEmail.mock.calls[0][1] as {
+      scope: Record<string, string>;
+      intentId: string;
+    };
+    // The caller persists the generation and anchors the intent to the durable
+    // row id — not to anything minted inside the send.
+    expect(effect.scope).toEqual({
+      tenantId: TENANT_ID,
+      organizationId: SCHOOL_ID,
+      actorId: ACTOR_ID,
+    });
+    expect(effect.intentId).toBe(
+      guardianOtpIntentId({
+        tenantId: TENANT_ID,
+        organizationId: SCHOOL_ID,
+        actorId: ACTOR_ID,
+        parentProfileId: 'profile-parent-1',
+        studentId: 's1',
+        verificationId: ISSUANCE_ID,
+        issuedAt: generation,
+      }),
+    );
     expect(emailService.sendEmail).toHaveBeenCalledWith(
       expect.objectContaining({
         to: 'guardian@example.com',
         subject: 'Your verification code',
         html: expect.stringContaining('verification code'),
       }),
+      expect.anything(),
     );
     expect(smsService.sendSms).not.toHaveBeenCalled();
   });
 
   it('sendOtp falls back to email when phone requested but no phone on file', async () => {
     prisma.parent_verifications.updateMany.mockResolvedValue({ count: 1 });
-    prisma.guardians.findFirst.mockResolvedValue({
-      id: 'p1',
-      user_id: 'profile-parent-1',
-      email: 'guardian@example.com',
-      phone_primary: null,
-      preferred_contact_method: 'sms',
+    prisma.students.findFirst.mockResolvedValue({
+      id: 's1',
+      organization_id: SCHOOL_ID,
     });
-    await service.sendOtp('u1', {
+    prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT_ID });
+    prisma.student_guardians.findFirst.mockResolvedValue({
+      guardians: {
+        user_id: 'profile-parent-1',
+        email: 'guardian@example.com',
+        phone_primary: null,
+        preferred_contact_method: 'sms',
+      },
+    });
+    await service.sendOtp(ACTOR_ID, {
       parent_id: 'p1',
       student_id: 's1',
       method: 'phone',
@@ -463,12 +519,13 @@ describe('MiscGuardianVerifyService', () => {
 
   it('sendOtp throws 400 when no contact is on file (never echoes code)', async () => {
     prisma.parent_verifications.updateMany.mockResolvedValue({ count: 1 });
-    prisma.guardians.findFirst.mockResolvedValue({
-      id: 'p1',
-      user_id: 'profile-parent-1',
-      email: null,
-      phone_primary: null,
-      preferred_contact_method: null,
+    prisma.student_guardians.findFirst.mockResolvedValue({
+      guardians: {
+        user_id: 'profile-parent-1',
+        email: null,
+        phone_primary: null,
+        preferred_contact_method: null,
+      },
     });
     await expect(
       service.sendOtp('u1', {

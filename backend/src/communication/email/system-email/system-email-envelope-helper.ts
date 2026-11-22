@@ -11,6 +11,25 @@ import { SYSTEM_EMAIL_PURPOSES } from './system-email-issuance.types';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const mailbox = /^[^\s@<>,;\r\n]+@[^\s@<>,;\r\n]+\.[^\s@<>,;\r\n]+$/;
 
+/** No ceiling is defaulted: a policy without a positive number for every purpose denies. */
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+function positiveInteger(value: unknown): boolean {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value > 0;
+}
+
+function admittedLimits(limits: unknown): boolean {
+  if (!isRecord(limits)) return false;
+  if (!positiveInteger(limits.windowSeconds)) return false;
+  const perPurpose = limits.perPurpose;
+  if (!isRecord(perPurpose)) return false;
+  return SYSTEM_EMAIL_PURPOSES.every((purpose) =>
+    positiveInteger(perPurpose[purpose]),
+  );
+}
+
 export function assertSystemContext(context: SystemEmailContext): void {
   if (
     context.kind !== 'system' ||
@@ -42,6 +61,7 @@ export function buildSystemEnvelope(
     policy.fingerprintKey.length < 32 ||
     !Number.isSafeInteger(policy.maxPayloadBytes) ||
     policy.maxPayloadBytes <= 0 ||
+    !admittedLimits(policy.issuanceLimits) ||
     resolution.purpose !== context.purpose ||
     resolution.issuanceId !== context.issuanceId ||
     typeof resolution.sourceId !== 'string' ||

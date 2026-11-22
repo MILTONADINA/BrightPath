@@ -77,6 +77,16 @@ function boundaryWith(resolver: PasswordRecoveryLinkResolver) {
     maxPayloadBytes: 4096,
     approvedOrigins: [ORIGIN],
     templateVersions: ['identity-link-v1'],
+    issuanceLimits: {
+      windowSeconds: 3600,
+      perPurpose: {
+        PASSWORD_RECOVERY_LINK: 5,
+        ACCOUNT_SETUP_LINK: 5,
+        SIGNUP_RESUME_LINK: 5,
+        SIGNUP_VERIFICATION_CODE: 5,
+        ONBOARDING_VERIFICATION_CODE: 5,
+      },
+    },
     fingerprintKey: Buffer.alloc(32, 1),
     provider: { initiate },
     auditDenied: jest.fn(() => Promise.resolve()),

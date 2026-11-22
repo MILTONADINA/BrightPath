@@ -31,6 +31,31 @@ tmp="$OUT.tmp"
   echo "BFF_ENCRYPTION_KEY_S1=$(key)"
   echo "BFF_IDLE_TIMEOUT_SECONDS=1800"
   echo "BFF_ABSOLUTE_TIMEOUT_SECONDS=28800"
+  # SYSTEM IDENTITY EMAIL — LOCAL STAGING TEST VALUES ONLY.
+  # These are not owner-approved production limits and must never be copied to a
+  # deployment: the sender, origin and ceilings are the local Mailpit catcher
+  # (docker-compose.staging.yml) and the local Caddy portal origin
+  # (https://bp-staging.localhost:18443). The backend reads every value here
+  # (system-email-config.helper.ts); a missing or invalid one denies all system
+  # initiation instead of sending unbudgeted. SYSTEM_EMAIL_ENABLED is the kill
+  # switch: set it to false to deny the next send without restarting. The
+  # fingerprint key is a new 32-byte secret per generation, never printed.
+  echo "SYSTEM_EMAIL_ENABLED=true"
+  echo "SYSTEM_EMAIL_NAMESPACE=bp-staging"
+  echo "SYSTEM_EMAIL_PROVIDER_ACCOUNT=local-mailpit"
+  echo "SYSTEM_EMAIL_SENDER=noreply@bp-staging.localhost"
+  echo "SYSTEM_EMAIL_APPROVED_ORIGINS=https://bp-staging.localhost:18443"
+  echo "SYSTEM_EMAIL_TEMPLATE_VERSIONS=identity-link-v1"
+  echo "SYSTEM_EMAIL_MAX_PAYLOAD_BYTES=8192"
+  echo "SYSTEM_EMAIL_FINGERPRINT_KEY=$(key)"
+  # Owner-decided shape (a rolling window and one ceiling per closed purpose);
+  # the values below are small local test budgets, 5 per hour per purpose.
+  echo "SYSTEM_EMAIL_ISSUANCE_WINDOW_SECONDS=3600"
+  echo "SYSTEM_EMAIL_MAX_PASSWORD_RECOVERY_LINK=5"
+  echo "SYSTEM_EMAIL_MAX_ACCOUNT_SETUP_LINK=5"
+  echo "SYSTEM_EMAIL_MAX_SIGNUP_RESUME_LINK=5"
+  echo "SYSTEM_EMAIL_MAX_SIGNUP_VERIFICATION_CODE=5"
+  echo "SYSTEM_EMAIL_MAX_ONBOARDING_VERIFICATION_CODE=5"
 } >"$tmp"
 mv "$tmp" "$OUT"
 chmod 600 "$OUT"

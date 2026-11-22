@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'app_secure_storage.dart';
+import 'legacy_session_migrations.dart';
 import 'native_session_generation.dart';
 import 'refresh_only_session.dart';
 
@@ -30,6 +31,12 @@ class NativeSessionEntryWriter {
   final String key;
 
   Future<String?> read() => _storage.read(key: key);
+
+  /// The pre-R95 policy copy of the entry (ADR-012 3 "Legacy data"). The
+  /// Keychain accessibility is part of the item query, so [read] cannot see
+  /// what a pre-R95 release wrote under `unlocked`.
+  Future<String?> readLegacyPolicy() =>
+      _storage.read(key: key, iOptions: legacyWhenUnlockedIOSOptions);
 
   /// Write [value] and verify it by read-back. Throws [StateError] when the
   /// platform store does not return what was written.
@@ -59,7 +66,25 @@ class NativeSessionEntryWriter {
     return true;
   }
 
-  Future<void> delete() => _storage.delete(key: key);
+  /// Delete the entry and verify it is gone, including the pre-R95 policy copy
+  /// a current-policy delete cannot match. Throws [StateError] when a
+  /// credential copy survives, so logout/purge never reports a clean state it
+  /// did not observe.
+  Future<void> delete() async {
+    await _storage.delete(key: key);
+    if (await read() != null) {
+      throw StateError('Session entry delete could not be verified');
+    }
+    await deleteLegacyPolicy();
+  }
+
+  /// Delete the pre-R95 policy copy and verify it is gone.
+  Future<void> deleteLegacyPolicy() async {
+    await _storage.delete(key: key, iOptions: legacyWhenUnlockedIOSOptions);
+    if (await readLegacyPolicy() != null) {
+      throw StateError('Legacy-policy session entry could not be removed');
+    }
+  }
 }
 
 /// FR-023 / ADR-012 4.2: migration uses the same verified CAS writer as Auth.
@@ -69,6 +94,7 @@ Future<void> migrateRefreshOnlySession(
   String persistSessionKey,
 ) async {
   final writer = NativeSessionEntryWriter(storage, persistSessionKey);
+  await migrateLegacyPolicyEntry(writer);
   final persisted = await writer.read();
   if (!carriesReusableAccessToken(persisted)) return;
   if (!await writer.compareAndSwap(
@@ -154,22 +180,10 @@ class SecureSupabaseLocalStorage extends LocalStorage {
   /// transfer leaves its source intact so the explicit startup retry can recover.
   Future<void> _migrateLegacyPlaintextSession() async {
     final prefs = await _legacyPreferences();
-    final legacy = prefs.getString(persistSessionKey);
-    if (legacy == null) return;
-    final current = await _storage.read(key: persistSessionKey);
-    if (current == null) {
-      try {
-        await _writer.writeVerified(toRefreshOnlyRepresentation(legacy));
-      } on StateError {
-        throw StateError('Secure session migration could not be verified');
-      }
-    }
-    if (!await prefs.remove(persistSessionKey)) {
-      throw StateError('Legacy session cleanup failed');
-    }
-    await prefs.reload();
-    if (prefs.containsKey(persistSessionKey)) {
-      throw StateError('Legacy session cleanup could not be verified');
-    }
+    await migrateLegacyPlaintextSession(
+      preferences: prefs,
+      persistSessionKey: persistSessionKey,
+      writer: _writer,
+    );
   }
 }

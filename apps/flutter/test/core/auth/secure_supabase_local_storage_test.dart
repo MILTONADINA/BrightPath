@@ -9,14 +9,24 @@ import 'package:shared_preferences/shared_preferences.dart';
 const _sessionKey = 'sb-goyccjlekcczyyjipcqx-auth-token';
 
 /// Holds only the adapter entry; the retired FR-022 keys are always absent.
+///
+/// The Keychain accessibility is part of the item query, so the pre-R95 policy
+/// copy has its own slot: these tests seed no legacy item.
 class _MigrationStorage extends Fake implements FlutterSecureStorage {
+  static const currentPolicy = 'first_unlock_this_device';
+  static const legacyPolicy = 'unlocked';
+
   String? value;
+  String? legacyValue;
   bool failWrite = false;
   bool dropWrite = false;
   bool failRead = false;
   int sessionReads = 0;
   int writes = 0;
   void Function()? beforeCasRead;
+
+  bool _legacy(AppleOptions? iOptions) =>
+      iOptions?.accessibility?.name == legacyPolicy;
 
   @override
   Future<String?> read({
@@ -29,6 +39,7 @@ class _MigrationStorage extends Fake implements FlutterSecureStorage {
     WindowsOptions? wOptions,
   }) async {
     if (failRead) throw StateError('locked');
+    if (_legacy(iOptions)) return key == _sessionKey ? legacyValue : null;
     if (key == _sessionKey && ++sessionReads == 2) beforeCasRead?.call();
     return key == _sessionKey ? value : null;
   }
@@ -43,7 +54,12 @@ class _MigrationStorage extends Fake implements FlutterSecureStorage {
     AppleOptions? mOptions,
     WindowsOptions? wOptions,
   }) async {
-    if (key == _sessionKey) value = null;
+    if (key != _sessionKey) return;
+    if (_legacy(iOptions)) {
+      legacyValue = null;
+    } else {
+      value = null;
+    }
   }
 
   @override
@@ -59,7 +75,12 @@ class _MigrationStorage extends Fake implements FlutterSecureStorage {
   }) async {
     if (failWrite) throw StateError('locked');
     writes++;
-    if (!dropWrite && key == _sessionKey) this.value = value;
+    if (dropWrite || key != _sessionKey) return;
+    if (_legacy(iOptions)) {
+      legacyValue = value;
+    } else {
+      this.value = value;
+    }
   }
 }
 

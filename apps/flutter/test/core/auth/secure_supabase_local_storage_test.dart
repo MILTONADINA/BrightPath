@@ -13,7 +13,6 @@ const _sessionKey = 'sb-goyccjlekcczyyjipcqx-auth-token';
 /// The Keychain accessibility is part of the item query, so the pre-R95 policy
 /// copy has its own slot: these tests seed no legacy item.
 class _MigrationStorage extends Fake implements FlutterSecureStorage {
-  static const currentPolicy = 'first_unlock_this_device';
   static const legacyPolicy = 'unlocked';
 
   String? value;

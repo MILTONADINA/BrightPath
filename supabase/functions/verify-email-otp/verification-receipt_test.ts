@@ -12,6 +12,7 @@ import {
   reserveOtpVerificationReceipt,
 } from "./verification-receipt.ts";
 import { handleSendEmailOtp } from "../send-email-otp/index.ts";
+import { handleVerifyEmailOtp } from "./index.ts";
 import {
   assertRefusedWithoutSend,
   jsonPost,
@@ -173,17 +174,27 @@ Deno.test("a pending receipt consumes an unexpired OTP before completion", async
   assertEquals(calls, ["consume", "complete"]);
 });
 
-Deno.test("handler wiring reserves the operation before OTP consumption", async () => {
+Deno.test("retired verify/send handlers consume and issue no OTP receipts", async () => {
   const [verify, send] = await Promise.all([
     Deno.readTextFile(new URL("./index.ts", import.meta.url)),
     Deno.readTextFile(new URL("../send-email-otp/index.ts", import.meta.url)),
   ]);
-  const receiptAt = verify.indexOf("reserveOtpVerificationReceipt({");
-  const consumeAt = verify.indexOf("finishReceiptVerification(", receiptAt);
-  assert(receiptAt >= 0);
-  assert(consumeAt > receiptAt);
-  assert(verify.includes("verification_id"));
-  assert(verify.includes("operation_id"));
+  // verify-email-otp is retired: NestJS /auth/verification/verify owns the
+  // challenge. Replaces the former active-wiring assertions (receipt reserved
+  // before consumption, verification_id/operation_id bound): the entrypoint now
+  // wires none of the receipt path and answers the fixed 410 with no effect.
+  assertEquals(verify.includes("reserveOtpVerificationReceipt("), false);
+  assertEquals(verify.includes("finishReceiptVerification("), false);
+  assertEquals(verify.includes("verification_id"), false);
+  assertEquals(verify.includes("operation_id"), false);
+  const verifyOutcome = await observeRetired(
+    handleVerifyEmailOtp,
+    jsonPost("https://edge.test/verify-email-otp", {
+      email: "user@example.test",
+      code: "123456",
+    }),
+  );
+  assertRefusedWithoutSend(verifyOutcome, "/auth/verification/verify");
   // send-email-otp is retired: it no longer issues the verification_id this
   // handler consumes (replaces the former
   // `send.includes("verification_id: otpRowId")` assertion). It must answer the

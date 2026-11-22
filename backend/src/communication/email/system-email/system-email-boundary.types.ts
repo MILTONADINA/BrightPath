@@ -45,6 +45,21 @@ export interface SystemEmailProvider {
   ): Promise<unknown>;
 }
 
+/**
+ * Admitted issuance budget for the closed purpose catalogue. ESE "Abuse,
+ * storage and operations" makes every number an owner decision, so none has a
+ * code default: absent or non-positive configuration denies initiation. The
+ * durable charge itself belongs to the purpose source resolver (not enabled in
+ * this slice); the boundary still refuses to build an envelope under a policy
+ * that does not carry exactly these numbers.
+ */
+export interface SystemEmailIssuanceLimits {
+  /** Rolling window, in seconds, over which each purpose's ceiling is charged. */
+  readonly windowSeconds: number;
+  /** Exact ceiling per purpose; every catalogue purpose must be present. */
+  readonly perPurpose: Readonly<Record<SystemEmailPurpose, number>>;
+}
+
 /** All values require reviewed configuration; there are no production defaults. */
 export interface SystemEmailPolicy {
   readonly enabled: boolean;
@@ -54,6 +69,8 @@ export interface SystemEmailPolicy {
   readonly maxPayloadBytes: number;
   readonly approvedOrigins: readonly string[];
   readonly templateVersions: readonly string[];
+  /** Owner-decided ceilings and window; absent means deny, never "no limit". */
+  readonly issuanceLimits: SystemEmailIssuanceLimits;
   readonly fingerprintKey: Buffer;
   readonly provider: SystemEmailProvider;
   /** Durable redacted denial audit. An outage must never allow initiation. */

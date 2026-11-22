@@ -4,6 +4,7 @@ import {
   type CatalogueEntry,
   type CompiledBinding,
 } from '../common/release-operation-catalogue.helper';
+import { admittedReleaseEntries } from './adr007-release-exclusion.helper';
 
 /** Observations must come from the built artifact, not the development inventory. */
 export interface ReleaseBuildObservation {
@@ -43,13 +44,39 @@ export function verifyReleaseBuild(
   observed: ReleaseBuildObservation,
 ): string[] {
   const { entries, allowlist, artifactMembers } = contract;
+  const membershipFindings: string[] = [];
+  let admitted: readonly CatalogueEntry[];
+  try {
+    admitted = admittedReleaseEntries(entries, allowlist);
+  } catch (error) {
+    membershipFindings.push(
+      `ALLOWLIST:${error instanceof Error ? error.message : String(error)}`,
+    );
+    admitted = entries.filter((entry) =>
+      allowlist.includes(entry.catalogue_operation_id),
+    );
+  }
+  // Validate the complete contract independently of which handlers are mounted.
+  // Then prove executable totality against only the admitted build projection.
   const findings = validateCatalogue(
     entries,
-    observed.compiled,
+    entries.map(({ binding, artifact_member }) => ({
+      binding,
+      artifact_member,
+    })),
     artifactMembers,
   ).findings.map((f) => `${f.defect}:${f.subject}:${f.detail ?? ''}`);
-  const ids = [...new Set(entries.map((e) => e.catalogue_operation_id))].sort();
-  findings.push(...exactSet('ALLOWLIST', allowlist, ids));
+  findings.push(...membershipFindings);
+  findings.push(
+    ...validateCatalogue(
+      admitted,
+      observed.compiled,
+      artifactMembers,
+    ).findings.map((f) => `${f.defect}:${f.subject}:${f.detail ?? ''}`),
+  );
+  const ids = [
+    ...new Set(admitted.map((e) => e.catalogue_operation_id)),
+  ].sort();
   const byId = new Map<string, CatalogueEntry>();
   const allowedScopes = [
     'CONTROL_PLANE',
@@ -121,11 +148,11 @@ export function verifyReleaseBuild(
         findings.push(`ALIAS_CONTRACT_DIFFER:${id}`);
     } else byId.set(id, entry);
     for (const dependency of entry.dependencies ?? []) {
-      if (!allowlist.includes(dependency))
+      if (allowlist.includes(id) && !allowlist.includes(dependency))
         findings.push(`UNRELEASED_CHILD:${id}:${dependency}`);
     }
   }
-  const http = entries
+  const http = admitted
     .filter((e) => /^[A-Z]+ \//.test(e.binding))
     .map((e) => e.binding);
   findings.push(...exactSet('ROUTER', observed.router, http));
@@ -135,7 +162,7 @@ export function verifyReleaseBuild(
     ...exactSet(
       'COMPILED',
       observed.compiled.map((b) => b.binding),
-      entries.map((e) => e.binding),
+      admitted.map((e) => e.binding),
     ),
   );
   return findings.sort();

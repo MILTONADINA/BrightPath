@@ -9,6 +9,8 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../auth/app_secure_storage.dart';
 
+part 'local_store_errors.dart';
+
 /// Custody of the one local-store key (ADR-011 decisions 2-4, `INV-SEC-072`).
 ///
 /// The key is 32 random bytes per installation, stored under one versioned entry
@@ -20,49 +22,6 @@ const localStoreKeyBytes = 32;
 
 /// ADR-011 "Generation" step 2: one fixed, versioned entry name.
 const localStoreKeyEntryName = 'bp_local_store_key_v1';
-
-/// Why the local store could not be admitted (ADR-011 decisions 5-6).
-///
-/// The cases stay distinct on purpose: only [LocalStoreKeyLoss] may ever be
-/// answered by purge-and-resync, and no purge runs while ADR-012 O8 is
-/// unconfirmed. None of them is a plaintext fallback.
-// TODO(ADR-012 O8): retain fail-closed refusal; no purge/resync until confirmed.
-sealed class LocalStoreKeyException implements Exception {
-  const LocalStoreKeyException(this.reason);
-
-  /// Diagnostic reason. Never contains key material.
-  final String reason;
-
-  @override
-  String toString() => '$runtimeType($reason)';
-}
-
-/// The key could not be read or verified right now. Not key loss: defer the
-/// open (ADR-011 open-state matrix, locked row) and never purge.
-class LocalStoreKeyUnavailable extends LocalStoreKeyException {
-  const LocalStoreKeyUnavailable(super.reason);
-}
-
-/// The key is absent while database files exist, or is present but does not
-/// open them. ADR-011 decision 6: purge and resync, never guess, never plaintext.
-class LocalStoreKeyLoss extends LocalStoreKeyException {
-  const LocalStoreKeyLoss(super.reason);
-}
-
-/// The linked SQLite build has no SQLCipher (`PRAGMA cipher_version` empty).
-/// ADR-011 decision 6 / `INV-SEC-072`: the open fails closed.
-class LocalStoreCipherUnavailable extends LocalStoreKeyException {
-  const LocalStoreCipherUnavailable()
-      : super('PRAGMA cipher_version is empty: SQLCipher is not linked');
-}
-
-/// A plaintext SQLite database was found. Its purge is decision 5 of ADR-011,
-/// which requires ADR-012 O8 confirmation, so this refuses instead
-/// of deleting anything (`INV-SEC-024` verify-before-delete).
-class LocalStorePlaintextRefused extends LocalStoreKeyException {
-  const LocalStorePlaintextRefused()
-      : super('plaintext SQLite database present; purge is not yet authorized');
-}
 
 /// Raw entry storage, so the custodian is testable without a platform channel.
 abstract interface class LocalStoreSecretStore {

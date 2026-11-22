@@ -8,6 +8,7 @@ import 'dart:typed_data';
 
 import 'package:brightpath/core/database/app_database.dart';
 import 'package:brightpath/core/database/local_store_key.dart';
+import 'package:brightpath/core/database/local_store_open.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqlite3/sqlite3.dart' as sqlite;

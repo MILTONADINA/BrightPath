@@ -4,9 +4,9 @@ import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
-import 'package:sqlite3/sqlite3.dart' as sqlite;
 
 import '../storage/ios_backup_exclusion.dart';
+import 'local_store_open.dart';
 import 'conduct_drafts_table.dart';
 import 'local_store_key.dart';
 import 'offline_operation_records_table.dart';
@@ -136,8 +136,14 @@ class AppDatabase extends _$AppDatabase {
       rethrow;
     } catch (error) {
       await database.close();
-      throw LocalStoreKeyLoss(
-        'key did not open the local store: ${error.runtimeType}',
+      final failure = localStoreSqliteFailure(error);
+      if (isLocalStoreKeyRejection(error)) {
+        throw LocalStoreKeyLoss(
+          'key did not open the local store: ${failure?.resultCode}',
+        );
+      }
+      throw LocalStoreOpenDeferred(
+        'local store did not open: ${failure?.extendedResultCode ?? error.runtimeType}',
       );
     }
     try {
@@ -163,38 +169,4 @@ class AppDatabase extends _$AppDatabase {
         file,
         setup: (database) => applyLocalStoreOpen(database, key),
       );
-}
-/// ADR-011 "Use": raw-key form, and `PRAGMA key` is the first statement.
-List<String> localStoreOpenStatements(Uint8List key) {
-  final hex = key.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
-  return [
-    'PRAGMA key = "x\'$hex\'"',
-    'PRAGMA journal_mode = WAL',
-    'PRAGMA busy_timeout = 30000',
-  ];
-}
-/// An empty `cipher_version` means plain SQLite was linked (ADR-011).
-void requireCipherVersion(List<Map<String, Object?>> rows) {
-  final version = rows.isEmpty ? null : rows.first['cipher_version'];
-  if (version is! String || version.trim().isEmpty) {
-    throw const LocalStoreCipherUnavailable();
-  }
-}
-/// Refuses plain SQLite before a key or file is touched (ADR-011).
-void requireEncryptedBuild() {
-  final probe = sqlite.sqlite3.openInMemory();
-  try {
-    requireCipherVersion(probe.select('PRAGMA cipher_version'));
-  } finally {
-    probe.close();
-  }
-}
-void applyLocalStoreOpen(sqlite.Database database, Uint8List key) {
-  final statements = localStoreOpenStatements(key);
-  database.execute(statements.first);
-  requireCipherVersion(database.select('PRAGMA cipher_version'));
-  database.select('SELECT name FROM sqlite_master LIMIT 1');
-  for (final statement in statements.skip(1)) {
-    database.execute(statement);
-  }
 }

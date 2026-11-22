@@ -1,5 +1,6 @@
 import type { EmailOptions, EmailResult } from '../email.service';
 import { EMAIL_EFFECT_ERRORS } from '../email-effect-delivery.helper';
+import { systemEmailRecipientKey } from './system-email-budget.helper';
 import type { SystemEmailIssuanceStore } from './system-email-issuance.store';
 import { SystemEmailResolverRegistry } from './system-email-resolver.registry';
 import type {
@@ -53,12 +54,22 @@ export class SystemEmailBoundaryService {
         policy,
         envelope,
       );
-      const effect = await this.store.reserve(
-        context.purpose,
-        resolved.sourceId,
-        resolved.generation,
-        fingerprint,
+      // The durable budget key: the recipient is a keyed identifier, never a mailbox.
+      const recipientKey = systemEmailRecipientKey(
+        policy.fingerprintKey,
+        envelope.to,
       );
+      const effect = await this.store.reserve({
+        purpose: context.purpose,
+        sourceId: resolved.sourceId,
+        generation: resolved.generation,
+        fingerprint,
+        budget: {
+          recipientKey,
+          ceiling: policy.issuanceLimits.perPurpose[context.purpose],
+          windowSeconds: policy.issuanceLimits.windowSeconds,
+        },
+      });
       effectId = effect.id;
       if (effect.state !== 'RESERVED') return this.unknown(effectId);
       // Re-resolve the source, current admission, headroom and configuration, not queued authority.

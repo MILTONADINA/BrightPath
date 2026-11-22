@@ -71,7 +71,7 @@ export const SCOPE_CLASSES = Object.freeze([
 export const CLOSED_CATALOGUE_CLASSES = Object.freeze(['PLATFORM_CATALOGUE', 'PROVISIONING', 'CONTROL_PLANE', 'SYSTEM_IDENTITY_EMAIL']);
 
 export const SYSTEM_IDENTITY_EMAIL_TABLES = Object.freeze([
-  'system_email_issuances', 'system_email_effects', 'system_email_audit',
+  'system_email_issuances', 'system_email_effects', 'system_email_audit', 'system_email_budgets',
 ]);
 
 /** Mirror of classifyTableScope in backend/src/common/graph-domain-persistence-policy-helper.ts. */

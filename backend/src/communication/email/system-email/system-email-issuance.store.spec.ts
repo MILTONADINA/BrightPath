@@ -1,20 +1,43 @@
 import { SystemEmailIssuanceStore } from './system-email-issuance.store';
+import { SystemEmailBudgetExceededError } from './system-email-budget.helper';
 import {
   isIssuanceDuplicate,
   SYSTEM_EMAIL_CLASS,
   SYSTEM_EMAIL_PURPOSES,
   type SystemEmailEffect,
+  type SystemEmailReservation,
   type SystemEmailTransaction,
 } from './system-email-issuance.types';
 
 const sourceId = '00000000-0000-4000-8000-000000000001';
 const fingerprint = 'a'.repeat(64);
+const recipientKey = 'c'.repeat(64);
 const purpose = 'PASSWORD_RECOVERY_LINK' as const;
 const duplicate = {
   code: 'P2002',
   meta: { target: ['purpose', 'source_id', 'generation'] },
 };
 const key = { purpose, source_id: sourceId, generation: 0 };
+const WINDOW_SECONDS = 3600;
+const T0 = new Date('2026-11-22T10:00:00.000Z');
+
+function request(
+  over: Partial<Omit<SystemEmailReservation, 'budget'>> & {
+    budget?: Partial<SystemEmailReservation['budget']>;
+  } = {},
+): SystemEmailReservation {
+  return {
+    purpose: over.purpose ?? purpose,
+    sourceId: over.sourceId ?? sourceId,
+    generation: over.generation ?? 0,
+    fingerprint: over.fingerprint ?? fingerprint,
+    budget: {
+      recipientKey: over.budget?.recipientKey ?? recipientKey,
+      ceiling: over.budget?.ceiling ?? 5,
+      windowSeconds: over.budget?.windowSeconds ?? WINDOW_SECONDS,
+    },
+  };
+}
 
 function fixture() {
   const initial: SystemEmailEffect = {
@@ -30,6 +53,7 @@ function fixture() {
     reconciled_at: null,
   };
   let row = { ...initial };
+  let clock = T0;
   const issuance = {
     id: sourceId,
     scope_class: SYSTEM_EMAIL_CLASS,
@@ -51,33 +75,67 @@ function fixture() {
     return { count: 1 };
   });
   const audit = jest.fn().mockResolvedValue({ id: 'audit' });
-  const tx = {
-    system_email_issuances: {
-      create: createIssuance,
-      findUnique: findIssuance,
-    },
-    system_email_effects: {
-      create: createEffect,
-      findFirst: findEffect,
-      updateMany: updateEffect,
-    },
-    system_email_audit: { create: audit },
-  } as SystemEmailTransaction;
+  // The durable counter models the one atomic charge statement: insert the
+  // window's first unit or bump the row only while it is under the ceiling.
+  // Atomicity across connections is the statement's, proven on PGlite; here it
+  // models one connection whose increments are undone by a rollback.
+  const counters = new Map<string, number>();
+  const charge = jest.fn();
+  const applyCharge = (
+    values: unknown[],
+  ): { rows: Array<{ charged: number }>; key?: string } => {
+    const [scopeClass, chargedPurpose, keyed, windowStart, ceiling] =
+      values as [string, string, string, Date, number];
+    if (scopeClass !== SYSTEM_EMAIL_CLASS) return { rows: [] };
+    const rowKey = `${chargedPurpose}|${keyed}|${windowStart.toISOString()}`;
+    const charged = counters.get(rowKey) ?? 0;
+    if (charged >= ceiling) return { rows: [] };
+    counters.set(rowKey, charged + 1);
+    return { rows: [{ charged: charged + 1 }], key: rowKey };
+  };
   const transaction = jest.fn(
     async <T>(
       work: (client: SystemEmailTransaction) => Promise<T>,
     ): Promise<T> => {
       const snapshot = { ...row };
+      // A rollback undoes this transaction's own increments, never a neighbour's.
+      const undo: string[] = [];
+      const client = {
+        system_email_issuances: {
+          create: createIssuance,
+          findUnique: findIssuance,
+        },
+        system_email_effects: {
+          create: createEffect,
+          findFirst: findEffect,
+          updateMany: updateEffect,
+        },
+        system_email_audit: { create: audit },
+        $queryRaw: async (
+          _strings: TemplateStringsArray,
+          ...values: unknown[]
+        ) => {
+          charge(_strings, ...values);
+          const applied = applyCharge(values);
+          if (applied.key) undo.push(applied.key);
+          return applied.rows;
+        },
+      } as SystemEmailTransaction;
       try {
-        return await work(tx);
+        return await work(client);
       } catch (error) {
         row = snapshot;
+        for (const undone of undo)
+          counters.set(undone, Math.max(0, (counters.get(undone) ?? 1) - 1));
         throw error;
       }
     },
   );
   return {
-    store: new SystemEmailIssuanceStore({ $transaction: transaction }),
+    store: new SystemEmailIssuanceStore(
+      { $transaction: transaction },
+      () => clock,
+    ),
     transaction,
     createIssuance,
     findIssuance,
@@ -85,6 +143,11 @@ function fixture() {
     findEffect,
     updateEffect,
     audit,
+    charge,
+    counters,
+    advance: (ms: number) => {
+      clock = new Date(clock.getTime() + ms);
+    },
     current: () => row,
     set: (data: Partial<SystemEmailEffect>) => {
       row = { ...row, ...data };
@@ -97,7 +160,7 @@ describe('SystemEmailIssuanceStore slice A', () => {
     'reserves %s with its effect and audit in one transaction',
     async (entry) => {
       const f = fixture();
-      await f.store.reserve(entry, sourceId, 0, fingerprint);
+      await f.store.reserve(request({ purpose: entry }));
       expect(f.transaction).toHaveBeenCalledTimes(1);
       expect(f.createIssuance).toHaveBeenCalledWith({
         data: {
@@ -131,9 +194,7 @@ describe('SystemEmailIssuanceStore slice A', () => {
     const f = fixture();
     f.createIssuance.mockRejectedValue(duplicate);
     f.set({ state: 'INDETERMINATE' });
-    expect(
-      (await f.store.reserve(purpose, sourceId, 0, fingerprint)).state,
-    ).toBe('INDETERMINATE');
+    expect((await f.store.reserve(request())).state).toBe('INDETERMINATE');
     expect(f.transaction).toHaveBeenCalledTimes(2);
     expect(f.findIssuance).toHaveBeenCalledWith({
       where: { purpose_source_id_generation: key },
@@ -153,7 +214,7 @@ describe('SystemEmailIssuanceStore slice A', () => {
     const f = fixture();
     f.createIssuance.mockRejectedValue(duplicate);
     await expect(
-      f.store.reserve(purpose, sourceId, 0, 'b'.repeat(64)),
+      f.store.reserve(request({ fingerprint: 'b'.repeat(64) })),
     ).rejects.toThrow('SYSTEM_EMAIL_FINGERPRINT_MISMATCH');
     expect(f.findEffect).not.toHaveBeenCalled();
   });
@@ -164,9 +225,7 @@ describe('SystemEmailIssuanceStore slice A', () => {
       const f = fixture();
       f.createIssuance.mockRejectedValue(duplicate);
       f.findIssuance.mockResolvedValue(issuance);
-      await expect(
-        f.store.reserve(purpose, sourceId, 0, fingerprint),
-      ).rejects.toEqual(duplicate);
+      await expect(f.store.reserve(request())).rejects.toEqual(duplicate);
     },
   );
 
@@ -176,14 +235,10 @@ describe('SystemEmailIssuanceStore slice A', () => {
     f.createIssuance
       .mockRejectedValueOnce(unrelated)
       .mockRejectedValueOnce(duplicate);
-    await expect(
-      f.store.reserve(purpose, sourceId, 0, fingerprint),
-    ).rejects.toEqual(unrelated);
+    await expect(f.store.reserve(request())).rejects.toEqual(unrelated);
     expect(f.findIssuance).not.toHaveBeenCalled();
     f.findEffect.mockResolvedValue(null);
-    await expect(
-      f.store.reserve(purpose, sourceId, 0, fingerprint),
-    ).rejects.toEqual(duplicate);
+    await expect(f.store.reserve(request())).rejects.toEqual(duplicate);
   });
 
   it('CAS mutation guard permits exactly one winner among competing initiators', async () => {
@@ -275,7 +330,7 @@ describe('SystemEmailIssuanceStore slice A', () => {
       const before = { ...f.current() };
       const action =
         operation === 'reserve'
-          ? f.store.reserve(purpose, sourceId, 0, fingerprint)
+          ? f.store.reserve(request())
           : operation === 'cas'
             ? f.store.casToIndeterminate(id)
             : operation === 'reference'
@@ -306,14 +361,14 @@ describe('SystemEmailIssuanceStore slice A', () => {
     await expect(
       f.store.recordOutcome(f.current().id, 'CONFIRMED'),
     ).rejects.toThrow('SYSTEM_EMAIL_EFFECT_NOT_FOUND');
-    await expect(f.store.reserve(purpose, '', 0, fingerprint)).rejects.toThrow(
+    await expect(f.store.reserve(request({ sourceId: '' }))).rejects.toThrow(
+      'SYSTEM_EMAIL_INVALID_RESERVATION',
+    );
+    await expect(f.store.reserve(request({ generation: -1 }))).rejects.toThrow(
       'SYSTEM_EMAIL_INVALID_RESERVATION',
     );
     await expect(
-      f.store.reserve(purpose, sourceId, -1, fingerprint),
-    ).rejects.toThrow('SYSTEM_EMAIL_INVALID_RESERVATION');
-    await expect(
-      f.store.reserve(purpose, sourceId, 0, 'raw-code'),
+      f.store.reserve(request({ fingerprint: 'raw-code' })),
     ).rejects.toThrow('SYSTEM_EMAIL_INVALID_RESERVATION');
     await expect(
       f.store.recordProviderReference(f.current().id, ''),
@@ -338,5 +393,104 @@ describe('SystemEmailIssuanceStore slice A', () => {
         meta: { target: 'system_email_issuances_key' },
       }),
     ).toBe(true);
+  });
+});
+
+describe('SystemEmailIssuanceStore slice C4 budgets', () => {
+  it('charges one unit per new issuance inside the reservation transaction', async () => {
+    const f = fixture();
+    await f.store.reserve(request());
+    expect(f.transaction).toHaveBeenCalledTimes(1);
+    expect(f.charge).toHaveBeenCalledTimes(1);
+    expect(f.charge.mock.calls[0]).toEqual([
+      expect.any(Array),
+      SYSTEM_EMAIL_CLASS,
+      purpose,
+      recipientKey,
+      new Date('2026-11-22T10:00:00.000Z'),
+      5,
+    ]);
+    expect([...f.counters.values()]).toEqual([1]);
+    // The charge precedes the effect, so a refused charge leaves no effect.
+    expect(f.charge.mock.invocationCallOrder[0]).toBeLessThan(
+      f.createEffect.mock.invocationCallOrder[0],
+    );
+  });
+
+  it('charges nothing on an exact retry of the retained issuance', async () => {
+    const f = fixture();
+    await f.store.reserve(request());
+    f.createIssuance.mockRejectedValue(duplicate);
+    await expect(f.store.reserve(request())).resolves.toMatchObject({
+      state: 'RESERVED',
+    });
+    expect(f.charge).toHaveBeenCalledTimes(1);
+    expect([...f.counters.values()]).toEqual([1]);
+  });
+
+  it('denies over the ceiling and leaves no issuance, effect or audit row', async () => {
+    const f = fixture();
+    for (let generation = 0; generation < 2; generation += 1)
+      await f.store.reserve(request({ generation, budget: { ceiling: 2 } }));
+    await expect(
+      f.store.reserve(request({ generation: 2, budget: { ceiling: 2 } })),
+    ).rejects.toBeInstanceOf(SystemEmailBudgetExceededError);
+    expect(f.createIssuance).toHaveBeenCalledTimes(3);
+    expect(f.createEffect).toHaveBeenCalledTimes(2);
+    expect(f.audit).toHaveBeenCalledTimes(2);
+    expect([...f.counters.values()]).toEqual([2]);
+  });
+
+  it('admits again once the window rolls over', async () => {
+    const f = fixture();
+    await f.store.reserve(request({ generation: 0, budget: { ceiling: 1 } }));
+    await expect(
+      f.store.reserve(request({ generation: 1, budget: { ceiling: 1 } })),
+    ).rejects.toBeInstanceOf(SystemEmailBudgetExceededError);
+    f.advance(WINDOW_SECONDS * 1000);
+    await f.store.reserve(request({ generation: 2, budget: { ceiling: 1 } }));
+    expect([...f.counters.values()]).toEqual([1, 1]);
+    expect(f.charge.mock.calls.map((call) => call[4])).toEqual([
+      new Date('2026-11-22T10:00:00.000Z'),
+      new Date('2026-11-22T10:00:00.000Z'),
+      new Date('2026-11-22T11:00:00.000Z'),
+    ]);
+  });
+
+  it('concurrent reservations cannot overspend the per-purpose ceiling', async () => {
+    const f = fixture();
+    const outcomes = await Promise.allSettled(
+      Array.from({ length: 6 }, (_, generation) =>
+        f.store.reserve(request({ generation, budget: { ceiling: 3 } })),
+      ),
+    );
+    const admitted = outcomes.filter(
+      (outcome) => outcome.status === 'fulfilled',
+    );
+    const denied = outcomes.filter(
+      (outcome): outcome is PromiseRejectedResult =>
+        outcome.status === 'rejected',
+    );
+    expect(admitted).toHaveLength(3);
+    expect(denied).toHaveLength(3);
+    for (const outcome of denied)
+      expect(outcome.reason).toBeInstanceOf(SystemEmailBudgetExceededError);
+    expect([...f.counters.values()]).toEqual([3]);
+    expect(f.createEffect).toHaveBeenCalledTimes(3);
+  });
+
+  it.each([
+    { budget: { recipientKey: 'identity@example.test' } },
+    { budget: { ceiling: 0 } },
+    { budget: { ceiling: 1_000_001 } },
+    { budget: { windowSeconds: 0 } },
+    { budget: { windowSeconds: 604_801 } },
+  ])('refuses an inadmissible budget %j', async (change) => {
+    const f = fixture();
+    await expect(
+      f.store.reserve(request(change as Parameters<typeof request>[0])),
+    ).rejects.toThrow('SYSTEM_EMAIL_INVALID_BUDGET');
+    expect(f.transaction).not.toHaveBeenCalled();
+    expect(f.charge).not.toHaveBeenCalled();
   });
 });

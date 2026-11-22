@@ -44,12 +44,17 @@ describe('System email production boundary', () => {
         }),
         result.effectId,
       );
-      expect(f.reserve).toHaveBeenCalledWith(
+      expect(f.reserve).toHaveBeenCalledWith({
         purpose,
-        issuanceId,
-        1,
-        expect.stringMatching(/^[0-9a-f]{64}$/),
-      );
+        sourceId: issuanceId,
+        generation: 1,
+        fingerprint: expect.stringMatching(/^[0-9a-f]{64}$/),
+        budget: {
+          recipientKey: expect.stringMatching(/^[0-9a-f]{64}$/),
+          ceiling: 5,
+          windowSeconds: 3600,
+        },
+      });
       expect(f.current()?.state).toBe('INDETERMINATE');
       await f.boundary.send(f.context);
       expect(f.initiate).toHaveBeenCalledTimes(1);

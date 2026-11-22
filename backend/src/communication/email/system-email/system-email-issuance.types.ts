@@ -17,11 +17,38 @@ export type SystemEmailOutcome = 'ACCEPTED' | 'CONFIRMED' | 'FAILED';
 export type SystemEmailEffect = system_email_effects;
 export type SystemEmailTransaction = Pick<
   Prisma.TransactionClient,
-  'system_email_issuances' | 'system_email_effects' | 'system_email_audit'
+  | 'system_email_issuances'
+  | 'system_email_effects'
+  | 'system_email_audit'
+  | '$queryRaw'
 >;
 export interface SystemEmailDatabase {
   $transaction<T>(work: (tx: SystemEmailTransaction) => Promise<T>): Promise<T>;
 }
+
+/**
+ * The budget charge for one NEW issuance: the policy ceiling for this purpose
+ * and window, plus the keyed recipient identifier the counter is held under.
+ */
+export interface SystemEmailBudgetCharge {
+  readonly recipientKey: string;
+  readonly ceiling: number;
+  readonly windowSeconds: number;
+}
+
+/** One reservation, charged once, inside the transaction that creates it. */
+export interface SystemEmailReservation {
+  readonly purpose: SystemEmailPurpose;
+  readonly sourceId: string;
+  readonly generation: number;
+  readonly fingerprint: string;
+  readonly budget: SystemEmailBudgetCharge;
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const KEYED = /^[0-9a-f]{64}$/;
+const MAX_CEILING = 1_000_000;
+const MAX_WINDOW_SECONDS = 604_800;
 
 export function assertSystemEmailReservation(
   purpose: SystemEmailPurpose,
@@ -31,15 +58,27 @@ export function assertSystemEmailReservation(
 ): void {
   if (
     !SYSTEM_EMAIL_PURPOSES.includes(purpose) ||
-    !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
-      sourceId,
-    ) ||
+    !UUID.test(sourceId) ||
     !Number.isInteger(generation) ||
     generation < 0 ||
     generation > 2147483647 ||
     !/^[0-9a-f]{64}$/.test(fingerprint)
   )
     throw new Error('SYSTEM_EMAIL_INVALID_RESERVATION');
+}
+
+/** No default and no unlimited mode: an inadmissible charge is refused. */
+export function assertSystemEmailBudget(charge: SystemEmailBudgetCharge): void {
+  if (
+    !KEYED.test(charge.recipientKey) ||
+    !Number.isSafeInteger(charge.ceiling) ||
+    charge.ceiling < 1 ||
+    charge.ceiling > MAX_CEILING ||
+    !Number.isSafeInteger(charge.windowSeconds) ||
+    charge.windowSeconds < 1 ||
+    charge.windowSeconds > MAX_WINDOW_SECONDS
+  )
+    throw new Error('SYSTEM_EMAIL_INVALID_BUDGET');
 }
 
 /** Only this exact reservation constraint may be recovered as a replay. */

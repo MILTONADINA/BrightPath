@@ -7,6 +7,7 @@ import {
   SYSTEM_EMAIL_CLASS,
   type SystemEmailEffect,
   type SystemEmailPurpose,
+  type SystemEmailReservation,
 } from './system-email-issuance.types';
 import type {
   SystemEmailContext,
@@ -36,32 +37,25 @@ export function boundaryFixture(
   let effect: SystemEmailEffect | undefined;
   let reservedFingerprint: string | undefined;
   const events: string[] = [];
-  const reserve = jest.fn(
-    (
-      p: SystemEmailPurpose,
-      _source: string,
-      _generation: number,
-      fingerprint: string,
-    ) => {
-      events.push('reserve');
-      if (reservedFingerprint && reservedFingerprint !== fingerprint)
-        throw new Error('FINGERPRINT_MISMATCH');
-      reservedFingerprint = fingerprint;
-      effect ??= {
-        id: '22222222-2222-4222-8222-222222222222',
-        issuance_id: issuanceId,
-        scope_class: SYSTEM_EMAIL_CLASS,
-        purpose: p,
-        state: 'RESERVED',
-        provider_reference: null,
-        created_at: new Date(),
-        updated_at: new Date(),
-        initiated_at: null,
-        reconciled_at: null,
-      };
-      return Promise.resolve({ ...effect });
-    },
-  );
+  const reserve = jest.fn((request: SystemEmailReservation) => {
+    events.push('reserve');
+    if (reservedFingerprint && reservedFingerprint !== request.fingerprint)
+      throw new Error('FINGERPRINT_MISMATCH');
+    reservedFingerprint = request.fingerprint;
+    effect ??= {
+      id: '22222222-2222-4222-8222-222222222222',
+      issuance_id: issuanceId,
+      scope_class: SYSTEM_EMAIL_CLASS,
+      purpose: request.purpose,
+      state: 'RESERVED',
+      provider_reference: null,
+      created_at: new Date(),
+      updated_at: new Date(),
+      initiated_at: null,
+      reconciled_at: null,
+    };
+    return Promise.resolve({ ...effect });
+  });
   const cas = jest.fn(() => {
     events.push('cas');
     if (!effect || effect.state !== 'RESERVED') return Promise.resolve(false);

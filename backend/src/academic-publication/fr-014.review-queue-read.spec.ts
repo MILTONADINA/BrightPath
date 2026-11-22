@@ -2,7 +2,6 @@
  * FR-014 / FR-007 / FR-008: the review-queue read lists only versions routed
  * to reviewers, scopes every query by tenant AND school, derives
  * `actor_is_preparer` on the server and carries no rank field.
- * Written for the integrator round; not run (owner order 2026-11-10).
  */
 import { Prisma } from '@prisma/client';
 import { GradeReviewQueueService } from './grade-review-queue.service';
@@ -46,7 +45,17 @@ function version(id: string, learner: string, state: string) {
   };
 }
 
-function makeDb() {
+function makeDb(
+  rows = [
+    version('v-a', LEARNER_A, 'SUBMITTED'),
+    version('v-b', LEARNER_B, 'MODERATED'),
+    {
+      ...version('draft-b', LEARNER_B, 'DRAFT'),
+      version: 1,
+      acted_by: REVIEWER,
+    },
+  ],
+) {
   return {
     assessment_definitions: { findFirst: jest.fn().mockResolvedValue(null) },
     assessments: {
@@ -63,38 +72,81 @@ function makeDb() {
         .mockResolvedValue({ id: 'p1', version: 3, moderation_required: true }),
     },
     grade_current_projections: {
-      findMany: jest.fn().mockResolvedValue([
-        { learner_id: LEARNER_A, current_version_id: 'v-a' },
-        { learner_id: LEARNER_B, current_version_id: 'v-b' },
-      ]),
+      findMany: jest.fn().mockResolvedValue([]),
     },
     grade_versions: {
-      findMany: jest
-        .fn()
-        .mockResolvedValueOnce([
-          version('v-a', LEARNER_A, 'SUBMITTED'),
-          version('v-b', LEARNER_B, 'MODERATED'),
-        ])
-        .mockResolvedValueOnce([{ learner_id: LEARNER_B }]),
+      findMany: jest.fn().mockImplementation(
+        (query: {
+          where: {
+            tenant_id?: string;
+            organization_id?: string;
+            assessment_id?: string;
+            acted_by?: string;
+            state?: { not?: string; in?: string[] };
+            learner_id?: { gt?: string; in?: string[] };
+          };
+          take: number;
+          distinct?: string[];
+        }) => {
+          const { where } = query;
+          const filtered = rows
+            .filter(
+              (row) =>
+                (!where.tenant_id || row.tenant_id === where.tenant_id) &&
+                (!where.organization_id ||
+                  row.organization_id === where.organization_id) &&
+                (!where.assessment_id ||
+                  row.assessment_id === where.assessment_id) &&
+                (!where.acted_by || row.acted_by === where.acted_by) &&
+                (!where.state?.not || row.state !== where.state.not) &&
+                (!where.state?.in || where.state.in.includes(row.state)) &&
+                (!where.learner_id?.gt ||
+                  row.learner_id > where.learner_id.gt) &&
+                (!where.learner_id?.in ||
+                  where.learner_id.in.includes(row.learner_id)),
+            )
+            .sort(
+              (a, b) =>
+                a.learner_id.localeCompare(b.learner_id) ||
+                b.version - a.version,
+            );
+          const seen = new Set<string>();
+          return Promise.resolve(
+            filtered
+              .filter((row) => {
+                if (!query.distinct?.includes('learner_id')) return true;
+                if (seen.has(row.learner_id)) return false;
+                seen.add(row.learner_id);
+                return true;
+              })
+              .slice(0, query.take),
+          );
+        },
+      ),
     },
     grade_reviews: { findMany: jest.fn().mockResolvedValue([]) },
   };
 }
 
 describe('FR-014 review-queue read', () => {
-  it('scopes by tenant and school, never lists drafts, and derives the preparer flag', async () => {
+  it('FR-014 scopes by tenant and school, never lists drafts, and derives the preparer flag', async () => {
     const db = makeDb();
     const service = new GradeReviewQueueService(db as never);
     const page = await service.list(actor, { assessment_id: ASSESSMENT });
 
-    const projectionWhere =
-      db.grade_current_projections.findMany.mock.calls[0][0].where;
-    expect(projectionWhere).toMatchObject({
+    const versionQuery = db.grade_versions.findMany.mock.calls[0][0];
+    expect(versionQuery.where).toMatchObject({
       tenant_id: TENANT,
       organization_id: SCHOOL,
       assessment_id: ASSESSMENT,
     });
-    expect(projectionWhere.state.in).not.toContain('DRAFT');
+    expect(versionQuery.where.state).toEqual({ not: 'DRAFT' });
+    expect(versionQuery).toMatchObject({
+      distinct: ['learner_id'],
+      orderBy: [{ learner_id: 'asc' }, { version: 'desc' }],
+      take: 26,
+    });
+    expect(db.grade_current_projections.findMany).not.toHaveBeenCalled();
     for (const call of db.grade_versions.findMany.mock.calls) {
       expect(call[0].where).toMatchObject({
         tenant_id: TENANT,
@@ -107,10 +159,24 @@ describe('FR-014 review-queue read', () => {
       moderation_required: true,
     });
     expect(page.items.map((i) => i.actor_is_preparer)).toEqual([false, true]);
+    expect(page.items.map((i) => i.reviews)).toEqual([[], []]);
+    expect(page.pagination).toBe('LIVE_KEYSET');
+    expect(db.grade_reviews.findMany.mock.calls[0][0].where).toMatchObject({
+      tenant_id: TENANT,
+      organization_id: SCHOOL,
+      grade_versions: {
+        is: {
+          tenant_id: TENANT,
+          organization_id: SCHOOL,
+          assessment_id: ASSESSMENT,
+          learner_id: { in: [LEARNER_A, LEARNER_B] },
+        },
+      },
+    });
     expect(findForbiddenGradeKeys(page)).toEqual([]);
   });
 
-  it('returns a null policy instead of a stage when none is signed', async () => {
+  it('FR-014 returns a null policy instead of a stage when none is signed', async () => {
     const db = makeDb();
     db.academic_publication_policies.findFirst.mockResolvedValue(null);
     const service = new GradeReviewQueueService(db as never);
@@ -118,14 +184,134 @@ describe('FR-014 review-queue read', () => {
     expect(page.policy).toBeNull();
   });
 
-  it('bounds the page at the requested limit and returns a keyset cursor', async () => {
+  it('FR-014 bounds the page at the requested limit and returns a keyset cursor', async () => {
     const db = makeDb();
     const service = new GradeReviewQueueService(db as never);
     const page = await service.list(actor, {
       assessment_id: ASSESSMENT,
       limit: 1,
     });
-    expect(db.grade_current_projections.findMany.mock.calls[0][0].take).toBe(2);
+    expect(db.grade_versions.findMany.mock.calls[0][0].take).toBe(2);
+    expect(page.items.map((item) => item.version.id)).toEqual(['v-a']);
     expect(page.next_cursor).toBe(LEARNER_A);
+    const next = await service.list(actor, {
+      assessment_id: ASSESSMENT,
+      limit: 1,
+      cursor: page.next_cursor ?? undefined,
+    });
+    expect(
+      db.grade_versions.findMany.mock.calls[2][0].where.learner_id,
+    ).toEqual({ gt: LEARNER_A });
+    expect(next.items.map((item) => item.version.id)).toEqual(['v-b']);
+    expect(next.next_cursor).toBeNull();
+  });
+
+  it('FR-014 SUBMITTED version appears without a published projection', async () => {
+    const db = makeDb([version('submitted', LEARNER_A, 'SUBMITTED')]);
+    const page = await new GradeReviewQueueService(db as never).list(actor, {
+      assessment_id: ASSESSMENT,
+    });
+    expect(page.items.map((item) => item.version.id)).toEqual(['submitted']);
+  });
+
+  it('FR-014 DRAFT never appears, including a newer draft over a submission', async () => {
+    const db = makeDb([
+      version('draft-only', LEARNER_A, 'DRAFT'),
+      version('submitted', LEARNER_B, 'SUBMITTED'),
+      { ...version('new-draft', LEARNER_B, 'DRAFT'), version: 3 },
+    ]);
+    const page = await new GradeReviewQueueService(db as never).list(actor, {
+      assessment_id: ASSESSMENT,
+    });
+    expect(page.items.map((item) => item.version.id)).toEqual(['submitted']);
+  });
+
+  it('FR-014 published learner with a newer SUBMITTED correction appears with the correction', async () => {
+    const db = makeDb([
+      version('published', LEARNER_A, 'PUBLISHED'),
+      {
+        ...version('correction', LEARNER_A, 'SUBMITTED'),
+        version: 3,
+        correction_of_version_id: 'published',
+      },
+    ]);
+    const page = await new GradeReviewQueueService(db as never).list(actor, {
+      assessment_id: ASSESSMENT,
+    });
+    expect(page.items.map((item) => item.version.id)).toEqual(['correction']);
+    expect(page.items[0].version.correction_of_version_id).toBe('published');
+  });
+
+  it('FR-014 excludes another school, tenant and assessment even with newer versions', async () => {
+    const db = makeDb([
+      version('scoped', LEARNER_A, 'SUBMITTED'),
+      {
+        ...version('other-school', LEARNER_A, 'SUBMITTED'),
+        organization_id: REVIEWER,
+        version: 9,
+      },
+      {
+        ...version('other-tenant', LEARNER_B, 'SUBMITTED'),
+        tenant_id: REVIEWER,
+      },
+      {
+        ...version('other-assessment', LEARNER_B, 'SUBMITTED'),
+        assessment_id: REVIEWER,
+      },
+    ]);
+    const page = await new GradeReviewQueueService(db as never).list(actor, {
+      assessment_id: ASSESSMENT,
+    });
+    expect(page.items.map((item) => item.version.id)).toEqual(['scoped']);
+    for (const [query] of db.grade_versions.findMany.mock.calls) {
+      expect(query.where).toMatchObject({
+        tenant_id: TENANT,
+        organization_id: SCHOOL,
+        assessment_id: ASSESSMENT,
+      });
+    }
+  });
+
+  it('FR-014 does not resurrect an old submission after publication or withdrawal', async () => {
+    const db = makeDb([
+      version('old-a', LEARNER_A, 'SUBMITTED'),
+      { ...version('published', LEARNER_A, 'PUBLISHED'), version: 3 },
+      version('old-b', LEARNER_B, 'APPROVED'),
+      { ...version('withdrawn', LEARNER_B, 'WITHDRAWN'), version: 3 },
+    ]);
+    const page = await new GradeReviewQueueService(db as never).list(actor, {
+      assessment_id: ASSESSMENT,
+    });
+    expect(page.items).toEqual([]);
+    expect(page.next_cursor).toBeNull();
+  });
+
+  it('FR-014 scans past non-queue learners to fill a sparse page', async () => {
+    const db = makeDb([
+      version('published-a', LEARNER_A, 'PUBLISHED'),
+      version('published-b', LEARNER_B, 'PUBLISHED'),
+      version('submitted', REVIEWER, 'RETURNED'),
+    ]);
+    const page = await new GradeReviewQueueService(db as never).list(actor, {
+      assessment_id: ASSESSMENT,
+      limit: 1,
+    });
+    expect(page.items.map((item) => item.version.id)).toEqual(['submitted']);
+    expect(page.next_cursor).toBeNull();
+    expect(db.grade_versions.findMany.mock.calls[1][0].where).toMatchObject({
+      tenant_id: TENANT,
+      organization_id: SCHOOL,
+      assessment_id: ASSESSMENT,
+      learner_id: { gt: LEARNER_B },
+    });
+  });
+
+  it('FR-014 caps pages at 100 learners', async () => {
+    const db = makeDb();
+    await new GradeReviewQueueService(db as never).list(actor, {
+      assessment_id: ASSESSMENT,
+      limit: 101,
+    });
+    expect(db.grade_versions.findMany.mock.calls[0][0].take).toBe(101);
   });
 });

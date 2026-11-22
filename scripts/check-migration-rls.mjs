@@ -46,9 +46,12 @@ const BASELINE_FILE = 'scripts/migration-rls-baseline.json';
 // 2026-11-21 gate 62: +1 IDENTITY_CONTROL_PLANE entry auth_mfa_code_receipts (20261119210000_bff_mfa_session_binding.sql;
 // keyed by auth user + factor, no tenant because platform operators have none; scope server-derived from
 // backend/src/auth/web-ceremonies/ceremony-context.helper.ts:56) -> 114.
+// 2026-11-22 ADR-007 AC-012: +1 PLATFORM_CONTROL_PLANE entry release_authority_boot_installations
+// (20261122140000_release_authority_boot_installations.sql; keyed by server-derived deployment-target key,
+// no tenant because a boot policy is installed per deployment target; service_role SELECT/INSERT only) -> 115.
 // Per-table evidence and the independent review: workers/stage3/rls-classification.md (owner workspace).
-export const ALLOWLIST_SIZE = 114;
-export const ALLOWLIST_SHA256 = '5a3166c8514f252a59d4aeec734cc59a82061d5c4c9376ab47ecea6deff7115e';
+export const ALLOWLIST_SIZE = 115;
+export const ALLOWLIST_SHA256 = '81f0e8fe4d8d8d3eb9453f6b68d91b46aa593779628190e300ad3b6ecb6f3500';
 const MIN_MIGRATIONS = 150;
 const MIN_PUBLIC_TABLES = 300;
 // The baseline may only shrink: lower this when entries are fixed, never raise.

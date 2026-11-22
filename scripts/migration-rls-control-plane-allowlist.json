@@ -381,6 +381,11 @@
       "reason": "ADR-007 append-only release-authority admission/transition audit keyed by intent and effect identity; backend-only writes; anon/authenticated revoked."
     },
     {
+      "table": "release_authority_boot_installations",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "ADR-007 AC-012 append-only verified boot-installation receipts keyed by server-derived deployment-target key with strictly increasing anti_rollback_version (D-AC12-5); backend service_role SELECT/INSERT only, deny-direct, anon/authenticated revoked (20261122140000 header)."
+    },
+    {
       "table": "release_authority_fences",
       "class": "PLATFORM_CONTROL_PLANE",
       "reason": "ADR-007 per-deployment-target monotonic profile generation fence; backend-only writes; anon/authenticated revoked."

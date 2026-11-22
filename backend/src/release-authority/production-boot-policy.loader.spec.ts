@@ -78,9 +78,9 @@ describe('production boot candidate inspection (not owner approval)', () => {
     expect(() => inspectProductionBoot({ ...env, [name]: '' })).toThrow('Staging release authority refused in restricted runtime');
   });
 
-  it('valid disposable production-format candidate does not invent owner installation receipts', () => {
+  it('valid disposable production-format candidate without a boot-installation receipt stays uninstalled', () => {
     const result = inspectProductionBoot(env, probe());
-    expect(result.findings).toEqual(['OWNER_BOOT_RECEIPT_CONTRACT_UNSPECIFIED']);
+    expect(result.findings).toEqual(['BOOT_RECEIPT_MISSING']);
     expect(result.source).toMatchObject({ policy_bytes: null, anchor_digest: null, observation: null, artifact_manifest_digest: null });
   });
 

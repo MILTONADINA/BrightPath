@@ -3,6 +3,11 @@ import { Prisma } from '@prisma/client';
 import type { AuditService } from '../audit/audit.service';
 import type { EnrolmentTx } from '../enrolment-create/enrolment-create-helper';
 import { membershipView } from '../enrolment-create/enrolment-create-helper';
+import type {
+  ChildConsentPolicy,
+  ChildConsentPolicyService,
+} from '../students/child-consent-policy.service';
+import type { StudentSeatReservation } from '../students/student-seat-reservation.helper';
 import {
   EXISTING_LEARNER_PREREQUISITE_KIND,
   type LearnerAction,
@@ -19,6 +24,45 @@ export interface OnboardCommitInput {
   calendarVersionId: string;
   existingLearnerId: string | null;
   action: LearnerAction;
+  /** The consent decision taken for a CREATE (learnerConsentDecision); null on RECONCILE. */
+  consent: LearnerConsentDecision | null;
+}
+
+/** The canonical student-sink gates the learner insert goes through. */
+export interface OnboardWriteDeps {
+  audit: Pick<AuditService, 'logAwait'>;
+  consentPolicy: Pick<ChildConsentPolicyService, 'recordConsent'>;
+  seats: Pick<StudentSeatReservation, 'hold'>;
+}
+
+export interface LearnerConsentDecision {
+  policy: ChildConsentPolicy;
+  age: number;
+  isMinor: boolean;
+}
+
+/**
+ * The tenant child-consent policy gate, exactly as StudentsMutationsService.create
+ * applies it: the policy is read on the caller's transaction (INV-CONC-030) and
+ * enforceAtCreation refuses a minor the policy does not cover. Onboarding collects no
+ * guardian (minimum data, LB-06-F01 constraint 3), so a tenant that requires a
+ * guardian or verifiable parental consent refuses a minor here.
+ */
+export async function learnerConsentDecision(
+  consentPolicy: Pick<
+    ChildConsentPolicyService,
+    'getPolicy' | 'enforceAtCreation'
+  >,
+  tx: EnrolmentTx,
+  tenantId: string,
+  dto: LearnerOnboardInput,
+): Promise<LearnerConsentDecision> {
+  const policy = await consentPolicy.getPolicy(tenantId, tx);
+  const { age, isMinor } = consentPolicy.enforceAtCreation(
+    { date_of_birth: dto.date_of_birth },
+    policy,
+  );
+  return { policy, age, isMinor };
 }
 
 const day = (value: string) => new Date(`${value}T00:00:00.000Z`);
@@ -32,12 +76,12 @@ const day = (value: string) => new Date(`${value}T00:00:00.000Z`);
  */
 export async function commitOnboarding(
   tx: EnrolmentTx,
-  audit: Pick<AuditService, 'logAwait'>,
+  deps: OnboardWriteDeps,
   input: OnboardCommitInput,
 ) {
   const { tenantId, actorId, dto } = input;
   const learnerId =
-    input.existingLearnerId ?? (await createLearner(tx, tenantId, dto)).id;
+    input.existingLearnerId ?? (await createLearner(tx, deps, input));
   const prerequisite = await tx.enrolment_prerequisite_records.create({
     data: {
       tenant_id: tenantId,
@@ -80,7 +124,7 @@ export async function commitOnboarding(
     });
   }
   // Audit carries ids and the decision only; no name, number or date of birth (INV-SEC-005).
-  await audit.logAwait(
+  await deps.audit.logAwait(
     {
       tenantId,
       userId: actorId,
@@ -95,7 +139,34 @@ export async function commitOnboarding(
   return { learner_id: learnerId, membership: membershipView(membership) };
 }
 
+/**
+ * The learner insert, through the same gates as StudentsMutationsService.create: a
+ * tenant student seat held before the INSERT (feature 36 FR-002, under the tenant row
+ * lock) and committed with the row in this transaction, then the legal-basis record
+ * for a minor under an enabled consent policy. A rollback removes the hold with the row.
+ */
 async function createLearner(
+  tx: EnrolmentTx,
+  deps: OnboardWriteDeps,
+  input: OnboardCommitInput,
+): Promise<string> {
+  const { tenantId, actorId, dto, consent } = input;
+  const seat = await deps.seats.hold(tx, tenantId);
+  const student = await insertLearner(tx, tenantId, dto);
+  await seat.commit(student.id);
+  if (consent && consent.policy.enabled && consent.isMinor) {
+    await deps.consentPolicy.recordConsent(tx, {
+      tenantId,
+      studentId: student.id,
+      policy: consent.policy,
+      age: consent.age,
+      recordedBy: actorId,
+    });
+  }
+  return student.id;
+}
+
+async function insertLearner(
   tx: EnrolmentTx,
   tenantId: string,
   dto: LearnerOnboardInput,

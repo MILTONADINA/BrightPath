@@ -10,6 +10,9 @@ import { SCHOOL_CAPABILITY_KEY } from '../auth/role-grants/school-capability.gua
 import { rolesHolding } from '../auth/role-grants/first-school-role.catalogue';
 import type { SchoolCapabilityGrant } from '../auth/role-grants/school-capability-grants.helper';
 import { ENROLMENT_FORBIDDEN_EFFECTS } from '../enrolment-create/enrolment-side-effect.guard';
+import { ChildConsentPolicyService } from '../students/child-consent-policy.service';
+import { CHILD_CONSENT_SETTING_CATEGORY } from '../students/child-consent-policy.types';
+import { StudentSeatReservation } from '../students/student-seat-reservation.helper';
 import { LearnerOnboardService } from './learner-onboard.service';
 import { LearnerOnboardController } from './learner-onboard.controller';
 import { LearnerOnboardDto } from './dto/learner-onboard.dto';
@@ -87,6 +90,18 @@ function seed(): State {
     students: [],
     enrolment_prerequisite_records: [],
     enrolment_memberships: [],
+    tenant_settings: [],
+    parental_consents: [],
+  };
+}
+
+/** A tenant child-consent policy row exactly as tenant_settings stores it. */
+function consentPolicy(settings: Row): Row {
+  return {
+    id: 'cp-a',
+    tenant_id: TENANT_A,
+    setting_category: CHILD_CONSENT_SETTING_CATEGORY,
+    settings: { enabled: true, minor_age_threshold: 18, ...settings },
   };
 }
 
@@ -109,8 +124,13 @@ function learner(over: Row): Row {
 
 let seq = 0;
 
-/** A Prisma stand-in whose $transaction rolls the whole state back on a throw. */
-function harness(state: State) {
+/**
+ * A Prisma stand-in whose $transaction rolls the whole state back on a throw. The
+ * consent policy service is the real one (it reads tenant_settings in the transaction);
+ * the seat reservation is the real StudentSeatReservation over a quota store that
+ * refuses past `seatLimit` with the denial the reservation passes in.
+ */
+function harness(state: State, opts: { seatLimit?: number } = {}) {
   const writes: Array<[string, string]> = [];
   const touched: string[] = [];
   const delegate = (name: string) => ({
@@ -150,6 +170,9 @@ function harness(state: State) {
     }
   }
   const prisma = {
+    tenants: {
+      findUnique: jest.fn(async () => ({ timezone: 'UTC' })),
+    },
     $transaction: jest.fn(async (work: (t: unknown) => Promise<unknown>) => {
       const before = structuredClone(state);
       try {
@@ -165,13 +188,44 @@ function harness(state: State) {
       async () => undefined,
     ),
   };
+  const quota = {
+    reserveInTransaction: jest.fn(
+      async (
+        _tx: unknown,
+        tenantId: string,
+        _key: unknown,
+        units: number,
+        _intent: string,
+        deny?: (usage: { limit: number; inUse: number }) => Error,
+      ) => {
+        const inUse = state.students.filter(
+          (r) => r.tenant_id === tenantId && !r.deleted_at,
+        ).length;
+        if (opts.seatLimit !== undefined && inUse + units > opts.seatLimit) {
+          throw deny
+            ? deny({ limit: opts.seatLimit, inUse })
+            : new Error('seat limit');
+        }
+        return { id: `seat-${++seq}` };
+      },
+    ),
+    commitInTransaction: jest.fn(async () => undefined),
+  };
+  const consent = new ChildConsentPolicyService(prisma as never);
+  const seats = new StudentSeatReservation(quota as never);
   return {
     prisma,
     audit,
     tx,
     writes,
     touched,
-    service: new LearnerOnboardService(prisma as never, audit as never),
+    quota,
+    service: new LearnerOnboardService(
+      prisma as never,
+      audit as never,
+      consent,
+      seats,
+    ),
   };
 }
 
@@ -304,7 +358,7 @@ describe('BP-LEARNER-ONBOARD-001 single-record onboarding', () => {
     }
   });
 
-  it('writes only its declared surface and never a guardian, payer, invoice, placement, email, consent or role', async () => {
+  it('writes only its declared surface and never a guardian, payer, invoice, placement, email, marketing consent or role', async () => {
     const h = harness(seed());
     await h.service.onboard(TENANT_A, ADMIN, [grantAt(SCHOOL_A)], SCHOOL_A, dto());
     const allowed = LEARNER_ONBOARD_WRITE_SURFACE.map(([d, m]) => `${d}.${m}`);
@@ -577,6 +631,164 @@ describe('BP-LEARNER-ONBOARD-001 single-record onboarding', () => {
         input(),
       ),
     ).toThrow(ConflictException);
+  });
+});
+
+/**
+ * Review findings R1-R3 (PR #656): onboarding creates a learner, so it applies exactly
+ * what the canonical student sink (StudentsMutationsService.create) applies before the
+ * insert: the tenant child-consent policy and its recorded legal basis, a tenant student
+ * seat held before the insert and committed with the row, and the not-in-future date of
+ * birth rule shared by student create and PATCH.
+ */
+describe('BP-LEARNER-ONBOARD-001 student-sink parity (consent, seat, date of birth)', () => {
+  const grants = [grantAt(SCHOOL_A)];
+
+  it('R1 a consent-enabled tenant refuses a minor without a guardian basis, in validate and commit, writing nothing', async () => {
+    for (const mode of ['validate', 'commit'] as const) {
+      const state = seed();
+      state.tenant_settings.push(consentPolicy({}));
+      const h = harness(state);
+      await expect(
+        h.service.onboard(TENANT_A, ADMIN, grants, SCHOOL_A, dto({ mode })),
+      ).rejects.toMatchObject({
+        response: { code: 'STUDENT.MINOR.GUARDIAN_REQUIRED' },
+      });
+      expect(state.students).toEqual([]);
+      expect(state.enrolment_memberships).toEqual([]);
+      expect(state.parental_consents).toEqual([]);
+    }
+  });
+
+  it('R1 verifiable parental consent with no contact channel refuses (no legal basis)', async () => {
+    const state = seed();
+    state.tenant_settings.push(
+      consentPolicy({
+        consent_basis: 'verifiable_parental_consent',
+        require_guardian_for_minor: false,
+      }),
+    );
+    await expect(
+      harness(state).service.onboard(TENANT_A, ADMIN, grants, SCHOOL_A, dto()),
+    ).rejects.toMatchObject({
+      response: { code: 'STUDENT.MINOR.CONSENT_REQUIRED' },
+    });
+    expect(state.students).toEqual([]);
+  });
+
+  it('R1 under school authorization the minor is created and the legal basis recorded on the same transaction', async () => {
+    const state = seed();
+    state.tenant_settings.push(
+      consentPolicy({ require_guardian_for_minor: false }),
+    );
+    const h = harness(state);
+    const result = await h.service.onboard(
+      TENANT_A,
+      ADMIN,
+      grants,
+      SCHOOL_A,
+      dto(),
+    );
+    expect(result).toMatchObject({ outcome: 'CREATED' });
+    expect(state.parental_consents).toEqual([
+      expect.objectContaining({
+        tenant_id: TENANT_A,
+        student_id: result.learner_id,
+        consent_type: 'school_authorization',
+        granted: true,
+      }),
+    ]);
+  });
+
+  it('R1 a consent policy of another tenant is never applied', async () => {
+    const state = seed();
+    state.tenant_settings.push({ ...consentPolicy({}), tenant_id: TENANT_B });
+    const result = await harness(state).service.onboard(
+      TENANT_A,
+      ADMIN,
+      grants,
+      SCHOOL_A,
+      dto(),
+    );
+    expect(result).toMatchObject({ outcome: 'CREATED' });
+    expect(state.parental_consents).toEqual([]);
+  });
+
+  it('R2 a tenant at max_students refuses the new learner and writes nothing', async () => {
+    const state = seed();
+    state.students.push(
+      learner({ id: 'st-full', admission_number: 'ADM-FULL' }),
+    );
+    const h = harness(state, { seatLimit: 1 });
+    await expect(
+      h.service.onboard(TENANT_A, ADMIN, grants, SCHOOL_A, dto()),
+    ).rejects.toMatchObject({ response: { code: 'QUOTA.STUDENTS_LIMIT' } });
+    expect(state.students).toHaveLength(1);
+    expect(state.enrolment_memberships).toEqual([]);
+    expect(state.enrolment_prerequisite_records).toEqual([]);
+  });
+
+  it('R2 the seat is held before the insert and committed with the created learner; a reconcile holds none', async () => {
+    const state = seed();
+    const h = harness(state, { seatLimit: 5 });
+    const created = await h.service.onboard(
+      TENANT_A,
+      ADMIN,
+      grants,
+      SCHOOL_A,
+      dto(),
+    );
+    expect(h.quota.reserveInTransaction).toHaveBeenCalledTimes(1);
+    expect(h.quota.reserveInTransaction.mock.calls[0][1]).toBe(TENANT_A);
+    expect(h.quota.commitInTransaction).toHaveBeenCalledWith(
+      expect.anything(),
+      TENANT_A,
+      expect.anything(),
+      expect.any(String),
+      `student:${created.learner_id}`,
+      { tenantLocked: true },
+    );
+    // The tenant is full, but a reconcile creates no learner, so it needs no seat.
+    const existing = seed();
+    existing.students.push(learner({ id: 'st-existing' }));
+    const again = harness(existing, { seatLimit: 1 });
+    const reconciled = await again.service.onboard(
+      TENANT_A,
+      ADMIN,
+      grants,
+      SCHOOL_A,
+      dto(),
+    );
+    expect(reconciled).toMatchObject({
+      outcome: 'RECONCILED',
+      learner_id: 'st-existing',
+    });
+    expect(again.quota.reserveInTransaction).not.toHaveBeenCalled();
+  });
+
+  it('R3 a future date of birth refuses with the student create/PATCH validator error before any read', async () => {
+    const tomorrow = new Date(Date.now() + 2 * 86_400_000)
+      .toISOString()
+      .slice(0, 10);
+    for (const mode of ['validate', 'commit'] as const) {
+      const h = harness(seed());
+      const error = await h.service
+        .onboard(
+          TENANT_A,
+          ADMIN,
+          grants,
+          SCHOOL_A,
+          dto({ mode, date_of_birth: tomorrow }),
+        )
+        .catch((e: unknown) => e);
+      expect(error).toMatchObject({
+        response: {
+          code: 'VALIDATION.FIELD_INVALID',
+          message: 'date_of_birth cannot be in the future',
+        },
+      });
+      expect(h.prisma.$transaction).not.toHaveBeenCalled();
+    }
   });
 });
 

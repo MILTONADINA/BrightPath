@@ -15,6 +15,20 @@ import {
 type Tx = Prisma.TransactionClient;
 type PolicyReader = Pick<PrismaService, 'tenant_settings'>;
 
+/**
+ * The fields the policy gate reads. Every learner-creating path supplies them
+ * (a path that collects no guardian simply omits the guardian fields, which a
+ * consent-enabled tenant then refuses for a minor).
+ */
+export type ChildConsentSubject = Pick<
+  CreateStudentDto,
+  | 'date_of_birth'
+  | 'guardian_first_name'
+  | 'guardian_last_name'
+  | 'guardian_email'
+  | 'guardian_phone'
+>;
+
 // Types, defaults and clampInt live in child-consent-policy.types.ts (keeps this
 // service under the god-file line limit). Re-exported so existing imports of
 // ChildConsentPolicy/ConsentBasis from this module keep resolving.
@@ -123,7 +137,7 @@ export class ChildConsentPolicyService {
    * record the consent basis after the student row exists.
    */
   enforceAtCreation(
-    data: CreateStudentDto,
+    data: ChildConsentSubject,
     policy: ChildConsentPolicy,
   ): { age: number; isMinor: boolean } {
     const assessment = this.assessMinor(data.date_of_birth, policy);

@@ -26,7 +26,13 @@ import {
   prerequisiteKindNotConfigured,
   reconcileDecision,
 } from './learner-onboard.helper';
-import { commitOnboarding } from './learner-onboard-write.helper';
+import {
+  commitOnboarding,
+  learnerConsentDecision,
+} from './learner-onboard-write.helper';
+import { ChildConsentPolicyService } from '../students/child-consent-policy.service';
+import { StudentSeatReservation } from '../students/student-seat-reservation.helper';
+import { resolveStudentDateOfBirth } from '../students/student-creation-calendar-date.helper';
 
 /**
  * BP-LEARNER-ONBOARD-001: single-record learner onboarding (LB-06-F01 Path 1,
@@ -42,6 +48,8 @@ export class LearnerOnboardService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly consentPolicy: ChildConsentPolicyService,
+    private readonly seats: StudentSeatReservation,
   ) {}
 
   async onboard(
@@ -57,6 +65,8 @@ export class LearnerOnboardService {
         'The capability for this operation is not granted at that school.',
       );
     }
+    // The student create/PATCH rule (INV-TIME-001): never later than the tenant's day.
+    await resolveStudentDateOfBirth(this.prisma, tenantId, body.date_of_birth);
     const dto: LearnerOnboardInput = {
       ...body,
       organization_id: organizationId,
@@ -121,6 +131,16 @@ export class LearnerOnboardService {
           throw learnerNumberConflict();
         }
         const action = reconcileDecision(stored, dto);
+        // A new learner passes the tenant child-consent policy like any student create.
+        const consent =
+          action === 'CREATE'
+            ? await learnerConsentDecision(
+                this.consentPolicy,
+                tx,
+                tenantId,
+                dto,
+              )
+            : null;
         if (stored) {
           const active = await tx.enrolment_memberships.findFirst({
             where: {
@@ -144,7 +164,12 @@ export class LearnerOnboardService {
           };
         }
         try {
-          const committed = await commitOnboarding(tx, this.audit, {
+          const deps = {
+            audit: this.audit,
+            consentPolicy: this.consentPolicy,
+            seats: this.seats,
+          };
+          const committed = await commitOnboarding(tx, deps, {
             tenantId,
             actorId,
             dto,
@@ -153,6 +178,7 @@ export class LearnerOnboardService {
             calendarVersionId: cohort.calendar_version_id,
             existingLearnerId: stored?.id ?? null,
             action,
+            consent,
           });
           return {
             mode: dto.mode,

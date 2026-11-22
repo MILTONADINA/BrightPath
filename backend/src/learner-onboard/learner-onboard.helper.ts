@@ -18,15 +18,18 @@ export const EXISTING_LEARNER_PREREQUISITE_KIND = 'EXISTING_LEARNER_RECORD';
 export const ENROLLABLE_LEARNER_STATUS = 'active';
 
 /**
- * Every (delegate, method) the onboarding commit may write: the learner, the
- * prerequisite it authorizes and consumes, the membership, and the audit fact. No
- * guardian, payer, invoice, placement, email, consent or role write exists
- * (LB-06-F01 constraint 3; BP-ENROLMENT-CREATE-001 FR-022).
+ * Every (delegate, method) the onboarding commit may write: the learner, the legal-basis
+ * record the student sink writes for a minor under an enabled tenant consent policy, the
+ * prerequisite it authorizes and consumes, the membership, and the audit fact (the seat
+ * is held and committed through QuotaReservationService, as StudentsMutationsService.create
+ * does). No guardian, payer, invoice, placement, email, marketing consent or role write
+ * exists (LB-06-F01 constraint 3; BP-ENROLMENT-CREATE-001 FR-022).
  */
 export const LEARNER_ONBOARD_WRITE_SURFACE: ReadonlyArray<
   readonly [delegate: string, method: string]
 > = Object.freeze([
   ['students', 'create'],
+  ['parental_consents', 'create'],
   ['enrolment_prerequisite_records', 'create'],
   ['enrolment_prerequisite_records', 'updateMany'],
   ['enrolment_memberships', 'create'],

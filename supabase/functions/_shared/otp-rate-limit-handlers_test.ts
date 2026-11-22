@@ -1,6 +1,11 @@
 import { assertEquals } from "https://deno.land/std@0.220.0/assert/mod.ts";
 import { handleSendEmailOtp } from "../send-email-otp/index.ts";
 import { handleVerifyEmailOtp } from "../verify-email-otp/index.ts";
+import {
+  assertRefusedWithoutSend,
+  configureFormerSendEnvironment,
+  observeRetired,
+} from "./testing/retired-email-harness.ts";
 
 function forbiddenClient(counter: { downstream: number }) {
   return {
@@ -25,20 +30,20 @@ function forbiddenClient(counter: { downstream: number }) {
   };
 }
 
-Deno.test("send-email-otp returns 429 and performs no OTP or delivery effect when denied", async () => {
-  const counter = { downstream: 0 };
-  const response = await handleSendEmailOtp(
+// Replaces "send-email-otp returns 429 and performs no OTP or delivery effect
+// when denied": send-email-otp is retired (SIGNUP_VERIFICATION_CODE is sent by
+// NestJS POST /auth/verification/generate), so it answers the fixed 410 before
+// any rate-limit, OTP or delivery effect, even with configuration present.
+Deno.test("send-email-otp returns 410 and performs no OTP or delivery effect", async () => {
+  configureFormerSendEnvironment();
+  const outcome = await observeRetired(
+    handleSendEmailOtp,
     new Request("https://example.test/send-email-otp", {
       method: "POST",
       body: JSON.stringify({ email: "user@example.test" }),
     }),
-    {
-      createClient: () => forbiddenClient(counter),
-      reserveAction: async () => ({ allowed: false, count: 5 }),
-    },
   );
-  assertEquals(response.status, 429);
-  assertEquals(counter.downstream, 0);
+  assertRefusedWithoutSend(outcome, "/auth/verification/generate");
 });
 
 Deno.test("verify-email-otp returns 429 and performs no lookup or consume when denied", async () => {

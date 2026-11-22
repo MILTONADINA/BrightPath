@@ -11,6 +11,12 @@ import {
   reconcileOtpVerification,
   reserveOtpVerificationReceipt,
 } from "./verification-receipt.ts";
+import { handleSendEmailOtp } from "../send-email-otp/index.ts";
+import {
+  assertRefusedWithoutSend,
+  jsonPost,
+  observeRetired,
+} from "../_shared/testing/retired-email-harness.ts";
 
 const payload: OtpVerificationReceiptPayload = {
   kind: "email_otp_verification_v1",
@@ -178,5 +184,16 @@ Deno.test("handler wiring reserves the operation before OTP consumption", async 
   assert(consumeAt > receiptAt);
   assert(verify.includes("verification_id"));
   assert(verify.includes("operation_id"));
-  assert(send.includes("verification_id: otpRowId"));
+  // send-email-otp is retired: it no longer issues the verification_id this
+  // handler consumes (replaces the former
+  // `send.includes("verification_id: otpRowId")` assertion). It must answer the
+  // fixed 410 refusal and make no OTP write or delivery.
+  assertEquals(send.includes("verification_id: otpRowId"), false);
+  const outcome = await observeRetired(
+    handleSendEmailOtp,
+    jsonPost("https://edge.test/send-email-otp", {
+      email: "user@example.test",
+    }),
+  );
+  assertRefusedWithoutSend(outcome, "/auth/verification/generate");
 });

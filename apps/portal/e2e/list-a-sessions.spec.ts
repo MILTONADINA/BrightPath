@@ -1,5 +1,5 @@
 import { test, expect, submitPasswordSignIn } from './auth.fixture';
-import { declareListAJourney } from './list-a-gate';
+import { declareListAJourney, listAFixture } from './list-a-gate';
 import { expectAuthenticatedView } from './authenticated-view';
 
 /**
@@ -13,9 +13,10 @@ import { expectAuthenticatedView } from './authenticated-view';
  * sign-in page. Scope (a), the caller's own sign-out, is auth.spec.ts AUTH-02.
  *
  *   E2E_SESSION_TARGET_NAME   display name of the teacher principal
- *                             (E2E_TEACHER_*) as the school staff lookup lists it
+ *                             (E2E_TEACHER_*, or seed.sh's SYNTH_TEACHER_*) as the
+ *                             school staff lookup lists it
  */
-const TARGET_NAME = process.env.E2E_SESSION_TARGET_NAME ?? '';
+const TARGET_NAME = listAFixture('E2E_SESSION_TARGET_NAME');
 
 declareListAJourney(
   'session revocation of a named principal',

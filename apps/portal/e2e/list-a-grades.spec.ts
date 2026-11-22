@@ -1,5 +1,5 @@
 import { test, expect } from './auth.fixture';
-import { declareListAJourney } from './list-a-gate';
+import { declareListAJourney, listAFixture } from './list-a-gate';
 import type { Locator, Page } from '@playwright/test';
 import { expectAuthenticatedView } from './authenticated-view';
 
@@ -29,10 +29,10 @@ import { expectAuthenticatedView } from './authenticated-view';
  * correction re-enters the configured review and is never published directly
  * (BP-BLUEPRINT-0055-R01-AC-001). Synthetic data only.
  */
-const ASSESSMENT_ID = process.env.E2E_GRADE_ASSESSMENT_ID ?? '';
-const ASSESSMENT_NAME = process.env.E2E_GRADE_ASSESSMENT_NAME ?? '';
-const CORRECT_LEARNER = process.env.E2E_GRADE_CORRECT_LEARNER_ID ?? '';
-const WITHDRAW_LEARNER = process.env.E2E_GRADE_WITHDRAW_LEARNER_ID ?? '';
+const ASSESSMENT_ID = listAFixture('E2E_GRADE_ASSESSMENT_ID');
+const ASSESSMENT_NAME = listAFixture('E2E_GRADE_ASSESSMENT_NAME');
+const CORRECT_LEARNER = listAFixture('E2E_GRADE_CORRECT_LEARNER_ID');
+const WITHDRAW_LEARNER = listAFixture('E2E_GRADE_WITHDRAW_LEARNER_ID');
 const RUN = Date.now().toString(36);
 const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const historyItems = (panel: Locator) =>

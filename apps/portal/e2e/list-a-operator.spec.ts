@@ -1,5 +1,5 @@
 import { test, expect } from './auth.fixture';
-import { declareListAJourney } from './list-a-gate';
+import { declareListAJourney, listAFixture } from './list-a-gate';
 import { expectAuthenticatedView } from './authenticated-view';
 import { completeStepUp } from './list-a-step-up';
 import type { Page } from '@playwright/test';
@@ -22,8 +22,8 @@ import type { Page } from '@playwright/test';
  *   E2E_PLATFORM_GRANTEE_ID    an existing, active synthetic profile (never the
  *                              operator) holding no platform operator grant
  */
-const JOURNEY = process.env.E2E_OPS_SIGNAL_JOURNEY ?? '';
-const GRANTEE = process.env.E2E_PLATFORM_GRANTEE_ID ?? '';
+const JOURNEY = listAFixture('E2E_OPS_SIGNAL_JOURNEY');
+const GRANTEE = listAFixture('E2E_PLATFORM_GRANTEE_ID');
 const PLATFORM_PURPOSE = 'Grant or remove platform access';
 const RUN = Date.now().toString(36);
 const GRANT_NOTICE = /^Platform access granted\. Grant ([0-9a-f-]{36}) is ACTIVE\.$/;

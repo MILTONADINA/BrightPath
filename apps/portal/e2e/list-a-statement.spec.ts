@@ -1,5 +1,5 @@
 import { test, expect } from './auth.fixture';
-import { declareListAJourney } from './list-a-gate';
+import { declareListAJourney, listAFixture } from './list-a-gate';
 import { expectAuthenticatedView } from './authenticated-view';
 
 /**
@@ -17,7 +17,7 @@ import { expectAuthenticatedView } from './authenticated-view';
  *                                    finance principal's school with at least
  *                                    one issued invoice
  */
-const ADMISSION = process.env.E2E_STATEMENT_ADMISSION_NUMBER ?? '';
+const ADMISSION = listAFixture('E2E_STATEMENT_ADMISSION_NUMBER');
 const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 declareListAJourney('student statement', ['finance'], { E2E_STATEMENT_ADMISSION_NUMBER: ADMISSION }, () =>

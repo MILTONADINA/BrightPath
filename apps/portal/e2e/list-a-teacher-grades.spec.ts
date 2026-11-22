@@ -1,5 +1,5 @@
 import { test, expect } from './auth.fixture';
-import { declareListAJourney } from './list-a-gate';
+import { declareListAJourney, listAFixture } from './list-a-gate';
 import { expectAuthenticatedView } from './authenticated-view';
 import type { Page } from '@playwright/test';
 
@@ -17,7 +17,7 @@ import type { Page } from '@playwright/test';
  *                                     classes, maximum at least 1, with no
  *                                     grade version yet (fresh for every run)
  */
-const ASSESSMENT_ID = process.env.E2E_TEACHER_GRADE_ASSESSMENT_ID ?? '';
+const ASSESSMENT_ID = listAFixture('E2E_TEACHER_GRADE_ASSESSMENT_ID');
 
 async function openAssessment(page: Page) {
   await page.goto('/grades/class-entry', { waitUntil: 'domcontentloaded' });

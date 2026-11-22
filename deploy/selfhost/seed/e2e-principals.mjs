@@ -24,6 +24,10 @@
 // apps/portal/e2e/auth.fixture.ts reads. Nothing here prints an email, a password, a TOTP secret, a code or a
 // link token. Rerunning seed.sh rewrites the accounts file, so run this script after it.
 //
+// It also writes the NON-SECRET seeded values the list A journeys need (ids, names) to the git-ignored
+// e2e-fixtures.local.env (BP_E2E_FIXTURES names another path), read by apps/portal/e2e/list-a-gate.ts with a
+// process-environment override. That file never holds a credential (see writeFixtures).
+//
 // Usage (from deploy/selfhost, the staging stack up, seed.sh done):
 //   node seed/e2e-principals.mjs
 // Environment: BP_STAGING_ORIGIN (default https://bp-staging.localhost:18443), BP_SEED_CREDENTIALS,
@@ -46,6 +50,7 @@ const COOKIE = '__Host-bp_session';
 const TENANT_ID = '5e1f0001-0000-4000-8000-000000000001';
 const SCHOOL_ID = '5e1f0002-0000-4000-8000-000000000001';
 const STEPUP_EMAIL = 'synthetic.stepup@example.org';
+const FIXTURES = process.env.BP_E2E_FIXTURES ?? join(SELFHOST, 'e2e-fixtures.local.env');
 // Released copy of the setup ceremony success body (backend ceremony-catalogue).
 const LINK_COMPLETED = 'Your password is set. Sign in with your new password.';
 
@@ -87,6 +92,94 @@ function writeCredentials(entries) {
   });
   chmodSync(tmp, 0o600);
   renameSync(tmp, CREDS);
+}
+
+// ---- list A fixture values (non-secret) ---------------------------------------------------------------------
+
+// The NON-SECRET seeded values the list A journeys read (apps/portal/e2e/list-a-fixtures.ts), each read back
+// from an existing synthetic row of seed/synthetic-seed.sql (pg_temp.bp_uuid(kind, n) ids) or
+// seed/e2e-principals.sql, and only while that row still fits its journey (a consumed row is left out, so the
+// journey reports it missing instead of failing on stale state). Only these keys are ever written: never an email,
+// a password or a secret.
+//   E2E_ROSTER_PERIOD / E2E_ROSTER_CLASS  the current academic year (3, 1) and its class section (6, 1)
+//                                         "Synthetic Grade 7 A" (grade level set), as /students/roster-batch lists them
+//   E2E_WITHDRAW_ENROLMENT_ID             learner 60's still-enrolled enrolment (8, 60), class section C, so the
+//                                         withdrawal never shrinks the class A roster the other journeys use
+//   E2E_TEACHER_GRADE_ASSESSMENT_ID       "Synthetic Grade 7B Mathematics CAT 1" (21, 7): taught by the seeded
+//                                         teacher (class_subjects), max 30, and only while no grade version exists
+//   E2E_SESSION_TARGET_NAME               the seeded teacher's profile name (13, 3), the staff lookup's display_name
+//   E2E_PLATFORM_GRANTEE_ID               the grant-less synthetic grantee (13, 7) of e2e-principals.sql, active and
+//                                         holding no live PLATFORM grant (never the operator)
+// Left out (each needs state this seed must not invent): the E2E_GRADE_* review fixtures (SUBMITTED grade versions
+// under a SIGNED school assessment policy), E2E_OPS_SIGNAL_JOURNEY (an APPROVED signal inventory: an approval fact
+// with owner-decided retention and alert owner) and E2E_STATEMENT_ADMISSION_NUMBER (an ISSUED invoice: a finance
+// effect of the preparer's BP-INVOICE-ISSUE-001).
+const FIXTURE_KEYS = [
+  'E2E_ROSTER_PERIOD',
+  'E2E_ROSTER_CLASS',
+  'E2E_WITHDRAW_ENROLMENT_ID',
+  'E2E_TEACHER_GRADE_ASSESSMENT_ID',
+  'E2E_SESSION_TARGET_NAME',
+  'E2E_PLATFORM_GRANTEE_ID',
+];
+const FIXTURE_SQL = `
+WITH ids AS (
+  SELECT '${TENANT_ID}'::uuid AS t, '${SCHOOL_ID}'::uuid AS s,
+         '5e1f0003-0000-4000-8000-000000000001'::uuid AS year_id,
+         '5e1f0006-0000-4000-8000-000000000001'::uuid AS section_id,
+         '5e1f0008-0000-4000-8000-00000000003c'::uuid AS enrolment_id,
+         '5e1f0015-0000-4000-8000-000000000007'::uuid AS assessment_id,
+         '5e1f000d-0000-4000-8000-000000000003'::uuid AS teacher_id,
+         '5e1f000d-0000-4000-8000-000000000007'::uuid AS grantee_id
+)
+SELECT 'E2E_ROSTER_PERIOD=' || y.name FROM ids JOIN public.academic_years y
+  ON y.id = ids.year_id AND y.tenant_id = ids.t AND y.is_current
+UNION ALL
+SELECT 'E2E_ROSTER_CLASS=' || cs.name FROM ids JOIN public.class_sections cs
+  ON cs.id = ids.section_id AND cs.tenant_id = ids.t AND cs.academic_year_id = ids.year_id
+ AND cs.grade_level_id IS NOT NULL AND cs.is_active
+UNION ALL
+SELECT 'E2E_WITHDRAW_ENROLMENT_ID=' || e.id FROM ids JOIN public.student_enrollments e
+  ON e.id = ids.enrolment_id AND e.tenant_id = ids.t AND e.status = 'enrolled' AND e.deleted_at IS NULL
+ JOIN public.students st ON st.id = e.student_id AND st.tenant_id = ids.t AND st.organization_id = ids.s
+ AND st.deleted_at IS NULL
+UNION ALL
+SELECT 'E2E_TEACHER_GRADE_ASSESSMENT_ID=' || a.id FROM ids JOIN public.assessments a
+  ON a.id = ids.assessment_id AND a.tenant_id = ids.t AND a.organization_id = ids.s AND a.deleted_at IS NULL
+ AND a.max_marks_exact >= 1
+ WHERE EXISTS (SELECT 1 FROM public.class_subjects cs JOIN public.class_sections sec
+                 ON sec.id = cs.class_section_id AND sec.tenant_id = ids.t
+                WHERE cs.tenant_id = ids.t AND cs.subject_id = a.subject_id AND cs.teacher_id = ids.teacher_id
+                  AND sec.class_id = a.class_section_id)
+   AND NOT EXISTS (SELECT 1 FROM public.grade_versions g
+                    WHERE g.tenant_id = ids.t AND g.organization_id = ids.s AND g.assessment_id = a.id)
+UNION ALL
+SELECT 'E2E_SESSION_TARGET_NAME=' || p.full_name FROM ids JOIN public.profiles p
+  ON p.id = ids.teacher_id AND p.tenant_id = ids.t AND p.school_id = ids.s AND p.status = 'active'
+ AND p.archived_at IS NULL
+UNION ALL
+SELECT 'E2E_PLATFORM_GRANTEE_ID=' || p.id FROM ids JOIN public.profiles p
+  ON p.id = ids.grantee_id AND p.tenant_id = ids.t AND p.status = 'active' AND p.archived_at IS NULL
+ WHERE NOT EXISTS (SELECT 1 FROM public.access_grants g
+                    WHERE g.principal_id = p.id AND g.scope_kind = 'PLATFORM' AND g.status = 'ACTIVE'
+                      AND (g.effective_to IS NULL OR g.effective_to > now()));
+`;
+
+/** Reads the fixture values (read-only) and writes the non-secret fixtures file atomically; returns the keys written. */
+function writeFixtures(container) {
+  const entries = [];
+  for (const line of psql(container, FIXTURE_SQL).split('\n')) {
+    const at = line.indexOf('=');
+    const key = line.slice(0, at);
+    const value = line.slice(at + 1).trim();
+    if (at < 1 || !FIXTURE_KEYS.includes(key) || !value || value.includes('\n')) continue;
+    entries.push([key, value]);
+  }
+  const tmp = `${FIXTURES}.${process.pid}.tmp`;
+  const header = '# List A seeded values (seed/e2e-principals.mjs). Non-secret ids and names only; never a credential.';
+  writeFileSync(tmp, `${[header, ...entries.map(([k, v]) => `${k}=${v}`)].join('\n')}\n`, { mode: 0o644, flag: 'wx' });
+  renameSync(tmp, FIXTURES);
+  return entries.map(([key]) => key);
 }
 
 // ---- database (exec into the db container, as lib-db.sh does) ----------------------------------------------
@@ -309,6 +402,10 @@ if (!adminEmail || !adminPassword) fail('the school administrator credentials ar
 const container = dbContainer();
 psql(container, readFileSync(SQL_FILE, 'utf8'));
 log('synthetic grantee written; preconditions hold (no factor, no step-up account, no pending administrator invitation)');
+// Non-secret journey values: written now, independent of the auth steps below.
+const fixtureKeys = writeFixtures(container);
+const absent = FIXTURE_KEYS.filter((key) => !fixtureKeys.includes(key));
+log(`list A fixture values written to e2e-fixtures.local.env: ${fixtureKeys.join(', ') || 'none'}${absent.length ? `; not available: ${absent.join(', ')}` : ''}`);
 // Refuse before any factor is enrolled if invitations would not be captured (no secret is ever stranded).
 const capture = spawnSync('docker', ['exec', backendContainer(), 'printenv', 'INVITATION_CAPTURE_ENABLED'], { encoding: 'utf8' });
 if ((capture.stdout ?? '').trim() !== 'true') fail('invitation capture is off: set INVITATION_CAPTURE_ENABLED in the local overlay, then reseed a fresh stack');

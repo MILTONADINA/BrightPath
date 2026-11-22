@@ -1,0 +1,52 @@
+/**
+ * The seeded, NON-SECRET values the list A journeys need (ids, names, numbers).
+ *
+ * On the self-hosted staging stack deploy/selfhost/seed/e2e-principals.mjs
+ * reads them back from the synthetic seed rows and writes them to the
+ * gitignored deploy/selfhost/e2e-fixtures.local.env. A process environment
+ * value of the same name still wins. The file never holds a credential: only
+ * the keys below are ever taken from it.
+ *
+ * A seeded value describes the seeded principal that consumes it. When that
+ * principal comes from E2E_* instead (another account, possibly another
+ * school), the file value no longer applies and is dropped, so the journey
+ * reports the value as missing instead of acting on the wrong account.
+ */
+export const LIST_A_FIXTURE_KEYS = [
+  'E2E_GRADE_ASSESSMENT_ID',
+  'E2E_GRADE_ASSESSMENT_NAME',
+  'E2E_GRADE_CORRECT_LEARNER_ID',
+  'E2E_GRADE_WITHDRAW_LEARNER_ID',
+  'E2E_ROSTER_PERIOD',
+  'E2E_ROSTER_CLASS',
+  'E2E_WITHDRAW_ENROLMENT_ID',
+  'E2E_OPS_SIGNAL_JOURNEY',
+  'E2E_PLATFORM_GRANTEE_ID',
+  'E2E_SESSION_TARGET_NAME',
+  'E2E_STATEMENT_ADMISSION_NUMBER',
+  'E2E_TEACHER_GRADE_ASSESSMENT_ID',
+] as const;
+
+export type ListAFixtureKey = (typeof LIST_A_FIXTURE_KEYS)[number];
+
+type Values = Record<string, string | undefined>;
+
+/** Seeded values bound to one seeded principal: dropped when E2E_* names that principal instead. */
+const BOUND_TO_PRINCIPAL: Partial<Record<ListAFixtureKey, string>> = {
+  E2E_SESSION_TARGET_NAME: 'E2E_TEACHER_EMAIL',
+  E2E_TEACHER_GRADE_ASSESSMENT_ID: 'E2E_TEACHER_EMAIL',
+  E2E_STATEMENT_ADMISSION_NUMBER: 'E2E_FINANCE_EMAIL',
+};
+
+export function resolveListAFixtures(environment: Values, seeded: Values = {}): Record<ListAFixtureKey, string> {
+  const resolved = {} as Record<ListAFixtureKey, string>;
+  for (const key of LIST_A_FIXTURE_KEYS) {
+    const bound = BOUND_TO_PRINCIPAL[key];
+    const fromSeed = bound && environment[bound] ? '' : (seeded[key] ?? '');
+    resolved[key] = environment[key] || fromSeed;
+  }
+  return resolved;
+}
+
+export const FIXTURES_FILE_LABEL =
+  'deploy/selfhost/e2e-fixtures.local.env (written by seed/e2e-principals.mjs)';

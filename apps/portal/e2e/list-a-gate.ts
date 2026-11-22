@@ -1,5 +1,8 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { authRequirements } from './auth.fixture';
-import type { AuthPrincipal } from './auth-principals';
+import { parseSeedCredentials, type AuthPrincipal } from './auth-principals';
+import { FIXTURES_FILE_LABEL, resolveListAFixtures, type ListAFixtureKey } from './list-a-fixtures';
 
 /**
  * Opt-in gate for the FIRST_SCHOOL_PORTAL_V1 list A journeys (list-a-*.spec.ts).
@@ -17,6 +20,24 @@ import type { AuthPrincipal } from './auth-principals';
  * missing, so an absent journey is never reported as a passing one.
  */
 const LOOPBACK = new Set(['localhost', '127.0.0.1', '[::1]']);
+
+/**
+ * The seeded non-secret values (list-a-fixtures.ts), read when a journey file
+ * loads, as auth.fixture.ts reads the accounts file; BP_E2E_FIXTURES names
+ * another path. A missing file only leaves those values unset. Never a credential.
+ */
+const FIXTURES_PATH =
+  process.env.BP_E2E_FIXTURES ??
+  fileURLToPath(new URL('../../../deploy/selfhost/e2e-fixtures.local.env', import.meta.url));
+const FIXTURES = resolveListAFixtures(
+  process.env,
+  existsSync(FIXTURES_PATH) ? parseSeedCredentials(readFileSync(FIXTURES_PATH, 'utf8')) : {}
+);
+
+/** One seeded value: the process environment wins, then the local fixtures file; '' when neither has it. */
+export function listAFixture(key: ListAFixtureKey): string {
+  return FIXTURES[key];
+}
 
 /** RFC 6761 section 6.3: every name under `.localhost` resolves to loopback. */
 const LOOPBACK_DOMAIN_SUFFIX = '.localhost';
@@ -62,7 +83,9 @@ export function declareListAJourney(
     declare();
     return;
   }
+  const seededMissing = Object.keys(seeded).some((name) => missing.includes(name));
   console.warn(
-    `NOT VERIFIED: list A journey "${title}" was not declared; missing: ${missing.join(', ')}.`
+    `NOT VERIFIED: list A journey "${title}" was not declared; missing: ${missing.join(', ')}` +
+      (seededMissing ? ` (seeded values: the environment or ${FIXTURES_FILE_LABEL}).` : '.')
   );
 }

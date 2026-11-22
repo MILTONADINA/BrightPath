@@ -1,5 +1,5 @@
 import { test, expect } from './auth.fixture';
-import { declareListAJourney } from './list-a-gate';
+import { declareListAJourney, listAFixture } from './list-a-gate';
 import { expectAuthenticatedView } from './authenticated-view';
 
 /**
@@ -15,9 +15,9 @@ import { expectAuthenticatedView } from './authenticated-view';
  * The portal has no navigation into the withdraw screen; it is reached by its
  * route with the enrolment id, exactly as a deep link would.
  */
-const PERIOD = process.env.E2E_ROSTER_PERIOD ?? '';
-const CLASS = process.env.E2E_ROSTER_CLASS ?? '';
-const ENROLMENT = process.env.E2E_WITHDRAW_ENROLMENT_ID ?? '';
+const PERIOD = listAFixture('E2E_ROSTER_PERIOD');
+const CLASS = listAFixture('E2E_ROSTER_CLASS');
+const ENROLMENT = listAFixture('E2E_WITHDRAW_ENROLMENT_ID');
 const RUN = Date.now().toString(36).toUpperCase();
 
 declareListAJourney(

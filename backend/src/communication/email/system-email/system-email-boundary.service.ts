@@ -1,0 +1,129 @@
+import type { EmailOptions, EmailResult } from '../email.service';
+import { EMAIL_EFFECT_ERRORS } from '../email-effect-delivery.helper';
+import type { SystemEmailIssuanceStore } from './system-email-issuance.store';
+import { SystemEmailResolverRegistry } from './system-email-resolver.registry';
+import type {
+  SystemEmailContext,
+  SystemEmailPolicy,
+} from './system-email-boundary.types';
+import {
+  assertCompatibleSystemOptions,
+  assertSystemContext,
+  buildSystemEnvelope,
+  systemEmailFingerprint,
+} from './system-email-envelope-helper';
+
+export type SystemEmailBoundaryStore = Pick<
+  SystemEmailIssuanceStore,
+  'reserve' | 'casToIndeterminate' | 'recordProviderReference'
+>;
+
+/** No live adapter, funding approval or source authority is enabled by constructing this class. */
+export class SystemEmailBoundaryService {
+  constructor(
+    private readonly store: SystemEmailBoundaryStore,
+    private readonly registry: SystemEmailResolverRegistry,
+    /** Read on every initiation: absent configuration and the kill switch both deny. */
+    private readonly configuration: () => SystemEmailPolicy | undefined = () =>
+      undefined,
+  ) {}
+
+  async send(
+    context: SystemEmailContext,
+    options?: EmailOptions,
+  ): Promise<EmailResult> {
+    let effectId: string | undefined;
+    let initiationAttempted = false;
+    let policy: SystemEmailPolicy | undefined;
+    try {
+      assertSystemContext(context);
+      context = Object.freeze({ ...context });
+      policy = this.configuration();
+      const resolver = this.registry.get(context.purpose);
+      if (!resolver) throw new Error('SYSTEM_EMAIL_RESOLVER_UNAVAILABLE');
+      const resolved = await resolver.resolve(context);
+      policy = this.configuration();
+      if (!resolved || !policy)
+        throw new Error('SYSTEM_EMAIL_ADMISSION_UNAVAILABLE');
+      const envelope = buildSystemEnvelope(context, resolved, policy);
+      if (options) assertCompatibleSystemOptions(options, envelope);
+      const fingerprint = systemEmailFingerprint(
+        context,
+        resolved,
+        policy,
+        envelope,
+      );
+      const effect = await this.store.reserve(
+        context.purpose,
+        resolved.sourceId,
+        resolved.generation,
+        fingerprint,
+      );
+      effectId = effect.id;
+      if (effect.state !== 'RESERVED') return this.unknown(effectId);
+      // Re-resolve the source, current admission, headroom and configuration, not queued authority.
+      const current = await resolver.resolve(context);
+      const currentPolicy = this.configuration();
+      if (!current || !currentPolicy)
+        throw new Error('SYSTEM_EMAIL_ADMISSION_UNAVAILABLE');
+      const currentEnvelope = buildSystemEnvelope(
+        context,
+        current,
+        currentPolicy,
+      );
+      if (
+        currentPolicy.provider !== policy.provider ||
+        systemEmailFingerprint(
+          context,
+          current,
+          currentPolicy,
+          currentEnvelope,
+        ) !== fingerprint
+      )
+        throw new Error('SYSTEM_EMAIL_RECHECK_MISMATCH');
+      initiationAttempted = true;
+      if (!(await this.store.casToIndeterminate(effectId)))
+        return this.unknown(effectId);
+      // Only this CAS winner may initiate. Never retry initiation after this point.
+      const response = await currentPolicy.provider.initiate(
+        currentEnvelope,
+        effectId,
+      );
+      if (
+        typeof response !== 'object' ||
+        response === null ||
+        !('reference' in response) ||
+        typeof response.reference !== 'string' ||
+        !response.reference.trim() ||
+        response.reference.length > 512
+      )
+        return this.unknown(effectId);
+      await this.store.recordProviderReference(effectId, response.reference);
+      return {
+        success: true,
+        messageId: response.reference,
+        effectId,
+        effectState: 'INDETERMINATE',
+      };
+    } catch {
+      if (initiationAttempted) return this.unknown(effectId);
+      // No payload, mailbox or raw exception enters the durable denial event.
+      if (policy) await policy.auditDenied(context, effectId);
+      return {
+        success: false,
+        error: EMAIL_EFFECT_ERRORS.denied,
+        effectId,
+        ...(effectId ? { effectState: 'RESERVED' as const } : {}),
+      };
+    }
+  }
+
+  private unknown(effectId?: string): EmailResult {
+    return {
+      success: false,
+      error: EMAIL_EFFECT_ERRORS.indeterminate,
+      effectId,
+      effectState: 'INDETERMINATE',
+    };
+  }
+}

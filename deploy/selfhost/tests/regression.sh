@@ -25,7 +25,7 @@ cleanup() { find "$WORK" -depth -delete; }
 trap cleanup EXIT
 
 BINDING_TESTS="test_b1_access_log_drops_query test_b1_runtime_log_has_no_token test_b1_runtime_headers_have_no_token test_b2_filled_templates_ignored test_b3_postgrest_not_public test_b4_offsite_targets_enforced test_b5_images_pinned"
-HARDENING_TESTS="test_l1_failed_encryption_publishes_nothing test_l1_success_publishes_verified_archive test_l2_signup_disabled_by_default test_l3_db_isolated_from_edge test_l4_secrets_not_on_argv test_drill_removal_failure_surfaces test_restore_skips_image_extensions_schema test_cleanup_rmdir_guarded test_caddy_postgrest_comment_matches_gap test_static_shell test_gotrue_issuer_matches_backend test_storage_bytes_round_trip test_snapshot_failure_publishes_nothing test_manifest_matches_dump_snapshot test_crontab_example_contract test_synthetic_seed_contract test_envoy_query_apikey_linear test_nightly_keeps_newest_seven test_nightly_failure_is_loud_and_prunes_nothing test_nightly_rejects_bad_keep test_nightly_retention_outlives_age_prune test_nightly_crontab_example test_backup_drill_round_trip test_backup_drill_detects_row_mismatch test_sec_f22_mac_matches_reference test_sec_f22_tampered_archive_refused test_sec_f22_missing_or_renamed_mac_refused test_sec_f22_restore_refuses_before_database test_dec_settings_staging_gotrue_limiter test_backend_required_env_provisioned test_data013_restore_creates_only_missing_roles test_data013_restore_refuses_odd_role_name test_data013_restore_refuses_odd_attributes"
+HARDENING_TESTS="test_l1_failed_encryption_publishes_nothing test_l1_success_publishes_verified_archive test_l2_signup_disabled_by_default test_l3_db_isolated_from_edge test_l4_secrets_not_on_argv test_drill_removal_failure_surfaces test_restore_skips_image_extensions_schema test_cleanup_rmdir_guarded test_caddy_postgrest_comment_matches_gap test_static_shell test_gotrue_issuer_matches_backend test_storage_bytes_round_trip test_snapshot_failure_publishes_nothing test_manifest_matches_dump_snapshot test_crontab_example_contract test_synthetic_seed_contract test_envoy_query_apikey_linear test_nightly_keeps_newest_seven test_nightly_failure_is_loud_and_prunes_nothing test_nightly_rejects_bad_keep test_nightly_retention_outlives_age_prune test_nightly_crontab_example test_backup_reaches_db_without_a_host_name test_backup_drill_round_trip test_backup_drill_detects_row_mismatch test_sec_f22_mac_matches_reference test_sec_f22_tampered_archive_refused test_sec_f22_missing_or_renamed_mac_refused test_sec_f22_restore_refuses_before_database test_dec_settings_staging_gotrue_limiter test_backend_required_env_provisioned test_data013_restore_creates_only_missing_roles test_data013_restore_refuses_odd_role_name test_data013_restore_refuses_odd_attributes"
 PORTAL_TESTS="test_portal_dist_mount_read_only test_portal_index_no_cache test_portal_spa_fallback test_portal_api_routes_to_backend test_portal_headers_present test_portal_hashed_assets_immutable test_portal_csp_same_origin_only test_sec_f12_gotrue_rate_limit_keyed test_sec_f12_auth_requires_client_ip"
 
 # ---- helpers -------------------------------------------------------------
@@ -55,6 +55,9 @@ SH
   cat > "$WORK/bin/docker" <<'SH'
 #!/usr/bin/env bash
 # Test stub for `docker exec -i <container> <cmd>` (lib-db.sh). Emits fake dump output only.
+# `docker compose ps -q db` prints nothing: this stub runs with no compose database container, which is how
+# test_db_exec_names_missing_container checks the refusal. Any other compose call is unexpected.
+[ "${1:-}" = compose ] && exit 0
 [ "${1:-}" = exec ] || { echo "docker stub: unexpected $*" >&2; exit 3; }
 shift
 [ "${1:-}" = -i ] && shift
@@ -936,6 +939,31 @@ test_nightly_crontab_example() {
   # The key path and any secret come from the env file, never from a line in the crontab.
   if grep -v '^#' "$f" | grep -q 'BP_BACKUP_KEY_FILE='; then
     echo "crontab sets BP_BACKUP_KEY_FILE inline" >&2
+    return 1
+  fi
+}
+
+test_backup_reaches_db_without_a_host_name() {
+  # P6 (pg_dump ENOTFOUND): the dump must run inside the database container, so no client resolves a host
+  # name. With the compose service absent the script must say so, name the fix, and never reach pg_dump.
+  write_stubs
+  rm -f "$WORK/backups"/brightpath-*
+  if env -i PATH="$WORK/bin:/usr/bin:/bin:/usr/sbin:/sbin" HOME="$WORK" TMPDIR="$WORK" \
+    BP_BACKUP_KEY_FILE="$WORK/backup.key" BP_BACKUP_DIR="$WORK/backups" BP_STORAGE_DIR="$WORK/storage" \
+    BP_REMOTES="" BP_ALLOW_LOCAL_ONLY=1 \
+    bash "$SELFHOST_DIR/backup/pg-dump-hourly.sh" > "$WORK/nodb.out" 2>&1; then
+    echo "backup succeeded although no database container was running" >&2
+    return 1
+  fi
+  grep -q 'no database container: compose service db is not running' "$WORK/nodb.out"
+  grep -q 'docker compose up -d db' "$WORK/nodb.out"
+  if grep -q 'dumping database' "$WORK/nodb.out"; then
+    echo "reached pg_dump without a database container" >&2
+    return 1
+  fi
+  set -- "$WORK/backups"/brightpath-*
+  if [ -e "$1" ]; then
+    echo "archive published without a database container: $1" >&2
     return 1
   fi
 }

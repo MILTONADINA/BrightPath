@@ -87,6 +87,7 @@ class NativeSessionSdkBridge implements NativeSessionSdkGate {
     await _writer.compareAndSwap(
       generation,
       withSessionGeneration(value, generation),
+      expectedRefreshToken: persistedRefreshToken(stored),
     );
   }
 

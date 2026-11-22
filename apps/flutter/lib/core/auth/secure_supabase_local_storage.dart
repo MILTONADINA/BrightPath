@@ -49,17 +49,25 @@ class NativeSessionEntryWriter {
 
   /// Write [value] only while the stored generation equals [expected] (null
   /// means an entry without a generation; an absent entry never matches a
-  /// non-null [expected], so a logout is never resurrected). Returns false
-  /// when the generation moved; throws when the read-back fails.
+  /// non-null [expected], so a logout is never resurrected). [expectedEntry]
+  /// fences the whole entry for a migration; [expectedRefreshToken] fences the
+  /// credential a rotation spent, so a rotation that another writer already
+  /// replaced is never overwritten with the stale one. Returns false when a
+  /// fence moved; throws when the read-back fails.
   Future<bool> compareAndSwap(
     String? expected,
     String value, {
     String? expectedEntry,
+    String? expectedRefreshToken,
   }) async {
     final stored = await read();
     // Migration also fences legacy entries without a generation and refreshes
     // within the same generation, so stale credentials cannot be restored.
     if (expectedEntry != null && stored != expectedEntry) return false;
+    if (expectedRefreshToken != null &&
+        persistedRefreshToken(stored) != expectedRefreshToken) {
+      return false;
+    }
     if (expected != null && stored == null) return false;
     if (sessionGeneration(stored) != expected) return false;
     await writeVerified(value);

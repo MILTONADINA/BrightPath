@@ -120,3 +120,59 @@ Shared gate citations:
 | Total | 54 |
 
 Not proven by an existing portal journey and not blocked: 33 + 4 = **37 rows**.
+
+## Journeys written for the unblocked NONE rows
+
+All are opt-in (`apps/portal/e2e/list-a-gate.ts`: `E2E_LIST_A_JOURNEYS=true`, a loopback
+`APP_URL`, and the named principals and seed values) because they write school data. They
+compile (`tsc -p tsconfig.e2e.json`) and lint (`eslint -c e2e/eslint.roles.config.mjs`) but
+have **not run** against a stack; until a retained green run on local staging exists they
+prove nothing and the rows above keep their status.
+
+| Rows | Spec and test (path:line) | Extra seed |
+| --- | --- | --- |
+| 23 | `apps/portal/e2e/list-a-attendance.spec.ts:23` BP-ATTENDANCE-POLICY-001 | none |
+| 24, 25, 26 | `apps/portal/e2e/list-a-attendance.spec.ts:58` BP-ATTENDANCE-SESSION-001 / -CAPTURE-001 / -COMMIT-001 | teacher cohort with at least one learner |
+| 28 | `apps/portal/e2e/list-a-attendance.spec.ts:99` BP-ATTENDANCE-PROJECTION-001 | as above |
+| 45 (and 44 indirectly) | `apps/portal/e2e/list-a-audit.spec.ts:19` BP-AUDIT-SEARCH-001 (reads BP-AUDIT-WRITE-001 facts) | none |
+| 32 | `apps/portal/e2e/list-a-grades.spec.ts:55` BP-GRADE-APPROVE-001 | `E2E_GRADE_*` fresh SUBMITTED assessment |
+| 33 | `apps/portal/e2e/list-a-grades.spec.ts:92` BP-GRADE-PUBLISH-001 | as above |
+| 34 | `apps/portal/e2e/list-a-grades.spec.ts:121` BP-GRADE-CORRECT-001 | as above |
+| 35 | `apps/portal/e2e/list-a-grades.spec.ts:143` BP-GRADE-WITHDRAW-001 | as above |
+| 51, 21 | `apps/portal/e2e/list-a-learners.spec.ts:29` BP-LEARNER-ONBOARD-BATCH-001 / BP-ENROLMENT-CREATE-001 (composite outcome, SUBSET_REVIEW_V2 3.1) | `E2E_ROSTER_PERIOD`, `E2E_ROSTER_CLASS` |
+| 22 | `apps/portal/e2e/list-a-learners.spec.ts:72` BP-PROGRESSION-WITHDRAW-001 | `E2E_WITHDRAW_ENROLMENT_ID` (fresh active enrolment) |
+
+Rows with a journey written: 14 of the 37. Rows left without one: 23.
+
+| Reason no journey was written | Rows |
+| --- | --- |
+| needs a platform-operator principal the fixtures do not define | 1, 2, 3, 46 |
+| needs a TOTP step-up, a mailbox or a session expiry the fixtures cannot supply | 6, 8, 9 (scope b), 13, 14, 52, 53 |
+| no portal surface calls the operation | 15, 18, 19, 20, 50 |
+| portal action unbound (operation id `null`) | 27 |
+| portal route not offered to the holding role | 30, 31 |
+| expected portal behaviour not settled here (open question) | 29, 41, 43 |
+| system effect with no portal surface | 54 |
+
+## Open questions
+
+1. BP-GRADE-DRAFT-001 / -SUBMIT-001: the versioned entry screen `/grades/class-entry` is not in
+   the teacher role's routes and the teacher's `/teacher/grade-entry` uses the legacy save. Which
+   portal route is the teacher's draft/submit journey?
+2. BP-ATTENDANCE-CORRECT-001: `ATTENDANCE_MARK_CORRECTION_OPERATION_ID` is `null`, so no
+   correction control renders. Is the binding pending a catalogue decision?
+3. BP-GRADE-PUBLISH-001: may the approver of a version also publish it, or must publication be
+   a different principal? The journey uses the admin for both.
+4. BP-GRADE-CORRECT-001: is the appended correction immediately PUBLISHED or does it re-enter
+   review? The journey asserts only the appended version and its kept reason.
+5. BP-REPORT-VIEW-001: which projection names are list A for this profile, and is
+   `/principal/reports/projections/:projection` the administrator's route?
+6. BP-STATEMENT-VIEW-001 and BP-ASSESSMENT-DEFINE-001: their portal write/read journeys and
+   admission path were not established in this inventory.
+7. BP-SESSION-REVOKE-001 scope (b), BP-GRANT-*, BP-IDENTITY-MFA-001, BP-SESSION-ELEVATE-001: a
+   journey needs a principal with an enrolled TOTP secret available to the test; enrolling one on
+   the shared admin account would make every later sign-in require MFA. Should the fixtures gain
+   a dedicated step-up principal?
+8. Platform-operator rows (1, 2, 3, 46): should `auth-principals.ts` gain an operator principal?
+9. BP-LEARNER-ONBOARD-001 (single record): no implementation was found outside tests. Is it
+   delivered through the roster batch with one row, or still to be built?

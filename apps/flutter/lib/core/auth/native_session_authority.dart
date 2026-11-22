@@ -11,6 +11,8 @@ import 'native_session_sdk_bridge.dart';
 import 'refresh_only_session.dart';
 import 'secure_supabase_local_storage.dart';
 
+part 'native_session_restore.dart';
+
 /// FR-022 (BP-NATIVE-PROVIDER-CUSTODY-001): the ONE native session authority.
 ///
 ///   * at rest: exactly one platform-backed secure adapter entry
@@ -98,20 +100,15 @@ class NativeSessionAuthority {
 
   bool get activationEnabled => _activation.enabled;
 
-  /// The single platform-backed secure adapter, gated by this authority.
-  SecureSupabaseLocalStorage localStorage() => SecureSupabaseLocalStorage(
-    persistSessionKey: persistSessionKey,
-    secureStorage: _storage,
-    gate: sdkBridge,
-  );
-
-  /// Bearer credential for the authenticated NestJS transport ONLY.
+  /// Bearer credential for the authenticated NestJS transport ONLY (FR-023).
+  /// Null means no usable credential: the request goes out without a bearer and
+  /// the 401 path decides (INV-SEC-025). Nothing here signs a user out.
   Future<String?> accessTokenForTransport() async {
     if (!_activation.enabled) return null;
     await _migrateOnce();
     final auth = _authClient();
     if (auth == null && isUnusableAccessToken(_accessToken)) {
-      // Background isolate: refresh first; indeterminate failure proceeds
+      // Background isolate: refresh first; an indeterminate failure proceeds
       // unauthenticated and the 401 path decides. Never a sign-out here.
       try {
         await refresh();
@@ -122,6 +119,13 @@ class NativeSessionAuthority {
     final token = auth != null ? auth.currentSession?.accessToken : _accessToken;
     return isUnusableAccessToken(token) ? null : token;
   }
+
+  /// The single platform-backed secure adapter, gated by this authority.
+  SecureSupabaseLocalStorage localStorage() => SecureSupabaseLocalStorage(
+    persistSessionKey: persistSessionKey,
+    secureStorage: _storage,
+    gate: sdkBridge,
+  );
 
   /// Null: no usable refresh credential or explicit provider rejection; any
   /// indeterminate outcome throws [SessionRefreshUnavailable] (INV-SEC-025).
@@ -182,16 +186,6 @@ class NativeSessionAuthority {
     await _writer.delete();
     for (final key in retiredCredentialKeys) {
       await _storage.delete(key: key);
-    }
-  }
-
-  Future<void> _migrateOnce() async {
-    if (_migrated) return;
-    try {
-      await migrateToSingleCustody(_storage, persistSessionKey);
-      _migrated = true;
-    } catch (_) {
-      // Locked keychain: retry next call. Bootstrap refuses Auth instead.
     }
   }
 

@@ -94,6 +94,16 @@ export function boundaryFixture(
     maxPayloadBytes: 4096,
     approvedOrigins: ['https://portal.example.test'],
     templateVersions: ['identity-v1'],
+    issuanceLimits: {
+      windowSeconds: 3600,
+      perPurpose: {
+        PASSWORD_RECOVERY_LINK: 5,
+        ACCOUNT_SETUP_LINK: 5,
+        SIGNUP_RESUME_LINK: 5,
+        SIGNUP_VERIFICATION_CODE: 5,
+        ONBOARDING_VERIFICATION_CODE: 5,
+      },
+    },
     fingerprintKey: Buffer.alloc(32, 1),
     provider: { initiate },
     auditDenied,

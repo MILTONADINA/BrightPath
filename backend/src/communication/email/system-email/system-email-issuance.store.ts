@@ -1,8 +1,10 @@
 import { timingSafeEqual } from 'node:crypto';
+import { Logger } from '@nestjs/common';
 import {
   assertSystemEmailReservation,
   isIssuanceDuplicate,
   SYSTEM_EMAIL_CLASS,
+  SYSTEM_EMAIL_PURPOSES,
   type SystemEmailDatabase,
   type SystemEmailEffect,
   type SystemEmailOutcome,
@@ -10,8 +12,12 @@ import {
   type SystemEmailTransaction,
 } from './system-email-issuance.types';
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 /** Durable store only. Source authorization, budgets and initiation are not enabled. */
 export class SystemEmailIssuanceStore {
+  private readonly logger = new Logger(SystemEmailIssuanceStore.name);
+
   constructor(private readonly db: SystemEmailDatabase) {}
 
   async reserve(
@@ -158,6 +164,27 @@ export class SystemEmailIssuanceStore {
         throw new Error('SYSTEM_EMAIL_CONCURRENT_TRANSITION');
       await this.audit(tx, { ...effect, state: outcome }, 'OUTCOME');
     });
+  }
+
+  /**
+   * Redacted denial fact for the initiating boundary.
+   *
+   * Slice-A's `system_email_audit` only accepts RESERVED/INITIATED/
+   * PROVIDER_REFERENCE/OUTCOME and every row needs an existing effect (FK), so
+   * a denial before reservation has no durable row it could truthfully occupy;
+   * inventing an effect for it would consume the issuance's one reservation.
+   * The store therefore records the operational fact with the purpose and the
+   * opaque effect id only: never a mailbox, URL, subject, code or provider text.
+   */
+  auditDenied(purpose: SystemEmailPurpose, effectId?: string): Promise<void> {
+    const named = SYSTEM_EMAIL_PURPOSES.includes(purpose)
+      ? purpose
+      : 'UNKNOWN_PURPOSE';
+    const effect = effectId && UUID.test(effectId) ? ` effect=${effectId}` : '';
+    this.logger.warn(
+      `System email denied; nothing was initiated (purpose=${named}${effect})`,
+    );
+    return Promise.resolve();
   }
 
   private async effect(

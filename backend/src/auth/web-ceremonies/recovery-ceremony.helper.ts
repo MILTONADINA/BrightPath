@@ -102,14 +102,16 @@ export class RecoveryCeremony {
       }
       const purpose = linkPurpose(ceremony);
       const url = `${this.deps.origin}${LINK_PATHS[purpose]}#token=${issued.token}`;
-      await this.deps.provider.deliverLink(userId, purpose, url).catch(() => {
-        this.deps.signals.emit({
-          signal: CEREMONY_SIGNALS.DELIVERY_FAILED,
-          ceremony,
-          reason: 'DELIVERY_FAILED',
-          ref: issued.linkId,
+      await this.deps.provider
+        .deliverLink(userId, purpose, url, issued.linkId)
+        .catch(() => {
+          this.deps.signals.emit({
+            signal: CEREMONY_SIGNALS.DELIVERY_FAILED,
+            ceremony,
+            reason: 'DELIVERY_FAILED',
+            ref: issued.linkId,
+          });
         });
-      });
     } catch {
       this.deps.signals.emit({
         signal: CEREMONY_SIGNALS.ISSUE_REJECTED,

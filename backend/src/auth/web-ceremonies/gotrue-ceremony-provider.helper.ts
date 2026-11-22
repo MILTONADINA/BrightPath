@@ -70,8 +70,8 @@ export class GoTrueCeremonyProvider extends GoTrueMfaProvider {
   /** Service-role admin call. Any answer that is not a bounded 2xx is generic. */
   private async admin(
     path: string,
-    method: 'GET' | 'PUT',
-    body?: Record<string, string>,
+    method: 'GET' | 'PUT' | 'POST',
+    body?: Record<string, string | boolean>,
   ): Promise<Record<string, unknown>> {
     if (!bounded(this.#serviceRoleKey, 16384)) throw ceremonyUnavailable();
     const controller = new AbortController();
@@ -126,14 +126,18 @@ export class GoTrueCeremonyProvider extends GoTrueMfaProvider {
   /**
    * Email the single-use link to the identity's own address. The purpose is
    * carried in the message, never in the URL: the link itself is one token.
+   * The durable issuance id is required — without it the link would have no
+   * server-owned source to resolve, so nothing is sent.
    */
   override async deliverLink(
     userId: string,
     purpose: 'RECOVERY' | 'SETUP',
     url: string,
+    issuanceId: string,
   ): Promise<void> {
     if (
       !UUID.test(userId) ||
+      !UUID.test(issuanceId) ||
       !bounded(url, MAX_URL) ||
       !url.startsWith('https://')
     )
@@ -144,6 +148,32 @@ export class GoTrueCeremonyProvider extends GoTrueMfaProvider {
     const email = user.email;
     if (!bounded(email, 320) || !EMAIL_SHAPE.test(email))
       throw ceremonyUnavailable();
-    await this.#mail.sendLink({ to: email, purpose, url });
+    await this.#mail.sendLink({ to: email, purpose, url, issuanceId });
+  }
+
+  /**
+   * OWNER-INVITE-001 Option A: create the invited address's subject with its
+   * first password in one admin call. email_confirm is true because possession
+   * of the emailed single-use setup link is the proof of the address; the
+   * caller has already verified the invitation's contact digest and has found
+   * no existing subject for it. A create that the provider rejects is generic.
+   */
+  override async createEmailPasswordSubject(input: {
+    email: string;
+    password: string;
+  }): Promise<{ subjectId: string }> {
+    const email = input.email;
+    if (!bounded(email, 320) || !EMAIL_SHAPE.test(email))
+      throw ceremonyUnavailable();
+    if (!bounded(input.password, MAX_PASSWORD)) throw ceremonyUnavailable();
+    const created = await this.admin('/admin/users', 'POST', {
+      email,
+      password: input.password,
+      email_confirm: true,
+    });
+    const subjectId = created.id;
+    if (!bounded(subjectId, 64) || !UUID.test(subjectId))
+      throw ceremonyUnavailable();
+    return { subjectId };
   }
 }

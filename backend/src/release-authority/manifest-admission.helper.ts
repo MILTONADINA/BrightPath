@@ -14,6 +14,11 @@ import {
 } from './manifest-admission.helper-shape';
 import { artifactBuildFindings } from './artifact-build-observation.helper';
 import {
+  PROFILE_POLICY_SHAPES,
+  profilePolicyDeclarationFindings,
+  profilePolicyFindings,
+} from './profile-policy-admission.helper';
+import {
   PROFILE_DECLARATION_SHAPES,
   profileDeclarationFindings,
   profileEvidenceFindings,
@@ -78,6 +83,8 @@ const PROFILE_KEYS = [
   'compatibility',
   'scope',
   'surface_channel',
+  'credential_channels',
+  'policy_limits',
   'abort_signals',
   'recovery_id',
 ] as const;
@@ -97,6 +104,7 @@ export const PROFILE_MANIFEST_SCHEMA_DIGEST = sha256Digest(
     envelope: ENVELOPE_KEYS,
     body: PROFILE_KEYS,
     declarations: PROFILE_DECLARATION_SHAPES,
+    policy: PROFILE_POLICY_SHAPES,
     signature: SIGNATURE_KEYS,
   }),
 );
@@ -126,6 +134,8 @@ const PROFILE_CHECKS = [
   'EVIDENCE',
   'COMPATIBILITY',
   'TAGGED_SCOPE',
+  'CREDENTIAL_CHANNELS',
+  'POLICY_LIMITS',
   'ABORT_SIGNALS',
   'SIGNATURES',
   'QUORUM',
@@ -229,7 +239,10 @@ export function admitProfileManifest(
 ): AdmissionVerdict<ProfileManifestBody> {
   const env = parseEnvelope(bytes, PROFILE_KEYS, PROFILE_MANIFEST_SCHEMA);
   if (!env.ok) return env;
-  const declarations = profileDeclarationFindings(env.body);
+  const declarations = [
+    ...profileDeclarationFindings(env.body),
+    ...profilePolicyDeclarationFindings(env.body),
+  ];
   if (declarations.length) return { ok: false, findings: declarations };
   if (!isProfileManifestBody(env.body)) {
     const findings: string[] = [];
@@ -275,6 +288,7 @@ export function admitProfileManifest(
   // Admission must not turn a signed self-declaration into reviewed evidence.
   if (f.length === 0)
     f.push(...profileEvidenceFindings(b, ctx.profile_contract, ctx.catalogue_digest, ctx.now));
+  if (f.length === 0) f.push(...profilePolicyFindings(b, ctx.profile_contract));
   return finish(
     'PROFILE',
     'ADMIT_PROFILE',

@@ -170,6 +170,8 @@ export function testProfileBody(
     compatibility: testProfileContract().compatibility,
     scope: testProfileContract().scope,
     surface_channel: testProfileContract().surface_channel,
+    credential_channels: { [TEST_OPS[0]]: ['BFF_SESSION'], [TEST_OPS[1]]: ['BFF_SESSION'] },
+    policy_limits: { max_response_bytes: 65536 },
     abort_signals: ['error_rate_5xx'],
     recovery_id: 'recovery-1',
     ...overrides,
@@ -190,6 +192,8 @@ export function testProfileContract(): ProfileAdmissionContract {
     scope: { kind: 'TENANT', tenant_id: 'tenant-1' },
     surface_channel: { surface: 'PORTAL', channel: 'web-production' },
     operation_scope_kinds: Object.fromEntries(TEST_OPS.map((op) => [op, 'TENANT'])),
+    credential_channels: Object.fromEntries(TEST_OPS.map((op) => [op, ['BFF_SESSION']])),
+    policy_limits: { max_response_bytes: 65536 },
     bindings: TEST_OPS.slice(0, 2).map((op, i) => ({
       catalogue_operation_id: op,
       requirement_id: `BP-WIDGET-00${i + 1}`,

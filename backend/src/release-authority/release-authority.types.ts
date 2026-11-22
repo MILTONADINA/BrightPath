@@ -4,6 +4,7 @@
  * production key exists (OWNER-RELEASE-001 items 6-8 are owner actions).
  */
 import type { ReleaseActivationState } from '../release-activation/release-activation-states';
+import type { CredentialChannel } from '../auth/web-credentials/credential-channel';
 
 /**
  * Host-neutral deployment-target identity (OWNER-RELEASE-001 basis; ADR-009):
@@ -127,6 +128,9 @@ export interface ProfileAdmissionContract {
   scope: TaggedProfileScope;
   surface_channel: { surface: string; channel: string };
   operation_scope_kinds: Readonly<Record<string, TaggedProfileScope['kind']>>;
+  credential_channels: Readonly<Record<string, readonly CredentialChannel[]>>;
+  /** Exact reviewed measured values/quotas; no candidate-selected defaults. */
+  policy_limits: Readonly<Record<string, number>>;
   bindings: readonly RequirementEvidenceBinding[];
   compatibility: ProfileCompatibility;
   evidence: Readonly<Record<string, { effective_from: string; effective_to: string }>>;
@@ -152,6 +156,8 @@ export interface ProfileManifestBody {
   scope: TaggedProfileScope;
   surface_channel: { surface: string; channel: string };
   abort_signals: string[];
+  credential_channels: Record<string, CredentialChannel[]>;
+  policy_limits: Record<string, number>;
   recovery_id: string;
 }
 

@@ -8,6 +8,7 @@ import type {
   ProfileManifestBody,
 } from './release-authority.types';
 import { profileDeclarationFindings } from './profile-evidence-admission.helper';
+import { profilePolicyDeclarationFindings } from './profile-policy-admission.helper';
 
 function isTarget(value: unknown): value is DeploymentTarget {
   if (!isPlainObject(value) || typeof value.environment !== 'string')
@@ -47,6 +48,7 @@ export function isProfileManifestBody(
   if (!isPlainObject(value)) return false;
   return (
     profileDeclarationFindings(value).length === 0 &&
+    profilePolicyDeclarationFindings(value).length === 0 &&
     [
       'schema',
       'profile_manifest_id',

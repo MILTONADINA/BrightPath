@@ -192,6 +192,7 @@ export function testProfileContract(): ProfileAdmissionContract {
     scope: { kind: 'TENANT', tenant_id: 'tenant-1' },
     surface_channel: { surface: 'PORTAL', channel: 'web-production' },
     operation_scope_kinds: Object.fromEntries(TEST_OPS.map((op) => [op, 'TENANT'])),
+    operation_dependencies: Object.fromEntries([...TEST_CATALOGUE_IDS].map((op) => [op, op === TEST_OPS[1] ? [TEST_OPS[0]] : []])),
     credential_channels: Object.fromEntries(TEST_OPS.map((op) => [op, ['BFF_SESSION']])),
     policy_limits: { max_response_bytes: 65536 },
     bindings: TEST_OPS.slice(0, 2).map((op, i) => ({

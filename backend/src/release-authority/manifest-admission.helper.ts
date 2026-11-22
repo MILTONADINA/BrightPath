@@ -13,6 +13,7 @@ import {
   isProfileManifestBody,
 } from './manifest-admission.helper-shape';
 import { artifactBuildFindings } from './artifact-build-observation.helper';
+import { catalogueDependencyFindings } from './profile-dependency-admission.helper';
 import {
   PROFILE_POLICY_SHAPES,
   profilePolicyDeclarationFindings,
@@ -288,6 +289,8 @@ export function admitProfileManifest(
   // Admission must not turn a signed self-declaration into reviewed evidence.
   if (f.length === 0)
     f.push(...profileEvidenceFindings(b, ctx.profile_contract, ctx.catalogue_digest, ctx.now));
+  if (f.length === 0)
+    f.push(...catalogueDependencyFindings(b, ctx.profile_contract, ctx.catalogue_ids));
   if (f.length === 0) f.push(...profilePolicyFindings(b, ctx.profile_contract));
   return finish(
     'PROFILE',

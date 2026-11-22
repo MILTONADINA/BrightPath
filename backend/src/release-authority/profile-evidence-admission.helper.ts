@@ -39,6 +39,20 @@ export function profileDeclarationFindings(
 ): string[] {
   const f: string[] = [];
   const channel = b.surface_channel;
+  // ADR-007 section 4 requires "atomic requirement, acceptance and evidence
+  // bindings". It defines no approved N/A rule protocol. Strict reading:
+  // a claimed rule/approval cannot waive a criterion in this schema version.
+  if (Array.isArray(b.evidence_bindings)) {
+    for (const binding of b.evidence_bindings) {
+      if (
+        isPlainObject(binding) &&
+        (binding.disposition === 'N/A' ||
+          binding.disposition === 'NOT_APPLICABLE' ||
+          binding.evidence_digest === 'N/A')
+      )
+        f.push('NA_RULE_NOT_APPROVED');
+    }
+  }
   if (
     !isPlainObject(channel) ||
     closedShapeFindings(

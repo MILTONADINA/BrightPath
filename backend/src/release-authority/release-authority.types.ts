@@ -128,6 +128,8 @@ export interface ProfileAdmissionContract {
   scope: TaggedProfileScope;
   surface_channel: { surface: string; channel: string };
   operation_scope_kinds: Readonly<Record<string, TaggedProfileScope['kind']>>;
+  /** Complete trusted catalogue projection, including explicit dependency-free rows. */
+  operation_dependencies: Readonly<Record<string, readonly string[]>>;
   credential_channels: Readonly<Record<string, readonly CredentialChannel[]>>;
   /** Exact reviewed measured values/quotas; no candidate-selected defaults. */
   policy_limits: Readonly<Record<string, number>>;

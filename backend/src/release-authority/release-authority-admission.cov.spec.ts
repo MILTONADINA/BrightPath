@@ -25,6 +25,7 @@ const intent = { intent_id: 'i1', request_id: 'r1', actor_ref: 'owner' };
 describe('ReleaseAuthorityAdmissionStore refusals and failures', () => {
   it('refuses an unparseable artifact manifest without writing', async () => {
     const tx = {
+      release_authority_audit: { findUnique: jest.fn().mockResolvedValue(null) },
       release_authority_fences: { findUnique: jest.fn() },
       release_authority_manifests: { create: jest.fn() },
     };

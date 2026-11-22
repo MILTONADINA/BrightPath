@@ -1,0 +1,106 @@
+import type { AdmissionContext } from './manifest-admission.helper';
+import { ReleaseAuthorityAdmissionStore, type AdmissionIntent } from './release-authority-admission.service';
+import { ReleaseAuthorityStore } from './release-authority-store.service';
+import { sha256Digest } from './release-authority-canonical.helper';
+import { admissionIdempotencyKey } from './release-authority-admission-write.helper';
+import { deploymentTargetKey } from './release-authority.types';
+import { transitionIdempotencyKey, transitionRequestDigest, type TransitionRequest } from './release-authority-transition.helper';
+
+/** Server authentication adapter, not an HTTP DTO or caller assertion. */
+export interface OperatorSession {
+  principal: string;
+  owner: boolean;
+  platform_operator: boolean;
+  mfa_stepped_up: boolean;
+  channel: 'BFF' | 'OPERATOR';
+  csrf_verified: boolean;
+  rate_limit_allowed: boolean;
+  idempotency_key: string;
+  evidence_digest: string;
+}
+export interface ControlAuthority {
+  /** Must resolve a live server-owned session; unknown/expired sessions return null. */
+  session(reference: string): Promise<OperatorSession | null>;
+  /** Fresh verified boot/build/clock material. No default production policy. */
+  context(): Promise<AdmissionContext | null>;
+}
+const refused = (code: string) => ({ outcome: 'REFUSED' as const, code });
+
+/** D-CP-1: only seven application operations; no independent raw writes. */
+export class ReleaseAuthorityControlService {
+  constructor(
+    private readonly admissions: Pick<ReleaseAuthorityAdmissionStore, 'admitArtifact' | 'admitProfile'>,
+    private readonly store: Pick<ReleaseAuthorityStore, 'transition' | 'lookupIntent'>,
+    private readonly authority: ControlAuthority,
+  ) {}
+
+  async admitArtifact(reference: string, bytes: string, intent: AdmissionIntent) {
+    const auth = await this.authenticate(reference, sha256Digest(bytes), (ctx) => admissionIdempotencyKey('ADMIT_ARTIFACT', deploymentTargetKey(ctx.target), sha256Digest(bytes), intent));
+    if (!auth || auth.session.principal !== intent.actor_ref) return refused('OPERATOR_SESSION_REQUIRED');
+    return this.admissions.admitArtifact(bytes, auth.context, intent);
+  }
+
+  async admitProfile(reference: string, bytes: string, intent: AdmissionIntent) {
+    const auth = await this.authenticate(reference, sha256Digest(bytes), (ctx) => admissionIdempotencyKey('ADMIT', deploymentTargetKey(ctx.target), sha256Digest(bytes), intent));
+    if (!auth || auth.session.principal !== intent.actor_ref) return refused('OPERATOR_SESSION_REQUIRED');
+    return this.admissions.admitProfile(bytes, auth.context, intent);
+  }
+
+  async transition(reference: string, request: TransitionRequest) {
+    const auth = await this.authenticate(reference, transitionRequestDigest(request), transitionIdempotencyKey(request));
+    if (!auth || auth.session.principal !== request.actor_ref) return refused('OPERATOR_SESSION_REQUIRED');
+    if (deploymentTargetKey(auth.context.target) !== request.target_key) return refused('TARGET_NOT_BOUND');
+    // D-CP-3: unsigned owner disable only. Expiry/supersession and automated
+    // aborts need server-derived initiators, not caller-supplied state changes.
+    if (!auth.session.owner) return refused('OWNER_REQUIRED');
+    if (request.to === 'EXPIRED' || request.to === 'SUPERSEDED') return refused('SERVER_INITIATOR_REQUIRED');
+    return this.store.transition(request, auth.context.policy);
+  }
+
+  async changeCohort(reference: string, evidenceDigest: string, idempotencyKey: string) {
+    const auth = await this.authenticate(reference, evidenceDigest, idempotencyKey);
+    if (!auth) return refused('OPERATOR_SESSION_REQUIRED');
+    // ADR control-plane table: exact signed receipt/session binding remains
+    // open. Never infer authorized membership from a submitted list.
+    return refused('COHORT_RECEIPT_CONTRACT_REQUIRED');
+  }
+
+  async revokeKey(reference: string, evidenceDigest: string, idempotencyKey: string) {
+    const auth = await this.authenticate(reference, evidenceDigest, idempotencyKey);
+    if (!auth) return refused('OPERATOR_SESSION_REQUIRED');
+    // ADR control-plane table: "exact revocation envelope open". Do not use
+    // a WIDEN receipt as a revocation or install a runtime key registry.
+    return refused('REVOCATION_ENVELOPE_REQUIRED');
+  }
+
+  async recover(reference: string, request: TransitionRequest) {
+    const recovery = { ...request, recovery: true };
+    // Uses the ordinary atomic transition engine, but a distinct intent digest
+    // and operation namespace. Durable successor and anti-rollback checks run
+    // inside that transaction, never against a caller's claimed predecessor.
+    return this.transition(reference, recovery);
+  }
+
+  async lookup(reference: string, intentId: string) {
+    const auth = await this.authenticate(reference, sha256Digest(intentId), intentId);
+    if (!auth) return refused('OPERATOR_SESSION_REQUIRED');
+    return this.store.lookupIntent(deploymentTargetKey(auth.context.target), intentId, auth.session.principal);
+  }
+
+  private async authenticate(reference: string, digest: string, key: string | ((ctx: AdmissionContext) => string)) {
+    try {
+      const session = await this.authority.session(reference);
+      const context = await this.authority.context();
+      if (!context) return null;
+      const expectedKey = typeof key === 'string' ? key : key(context);
+      if (!session || !session.principal || !session.platform_operator ||
+        !session.mfa_stepped_up || !session.rate_limit_allowed ||
+        (session.channel !== 'BFF' && session.channel !== 'OPERATOR') ||
+        (session.channel === 'BFF' && !session.csrf_verified) ||
+        !expectedKey || session.idempotency_key !== expectedKey || session.evidence_digest !== digest) return null;
+      return { session, context };
+    } catch {
+      return null;
+    }
+  }
+}

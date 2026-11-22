@@ -27,7 +27,7 @@ const M = `sha256:${'b'.repeat(64)}`;
 
 const owner = testSigner('owner-1');
 const stranger = testSigner('stranger-1');
-const POLICY = testPolicy([{ signer: owner, roles: ['ARTIFACT_SIGNER', 'PROFILE_SIGNER', 'OWNER_APPROVER'] }]);
+const POLICY = testPolicy([{ signer: owner, roles: ['ARTIFACT_SIGNER', 'PROFILE_SIGNER', 'OWNER_APPROVER', 'RECOVERY_ROOT'] }]);
 
 type FakeOpts = {
   cohort?: string | null; failCommit?: Error; concurrentWinner?: boolean;
@@ -181,6 +181,14 @@ describe('RELEASE-AUTH-AC-003 exact state machine', () => {
     expect(await transition(store, request('STAGED', 'ENABLED', { intent_id: 'shared', expected_row_version: 2 }))).toEqual({ outcome: 'REFUSED', code: 'INTENT_CONFLICT' });
   });
 
+  it('D-CP-6 another principal cannot replay an existing transition intent', async () => {
+    const { store, db } = fakePrisma('DISABLED');
+    await transition(store, request('DISABLED', 'STAGED'));
+    expect(await transition(store, request('DISABLED', 'STAGED', { actor_ref: 'another-principal' }))).toEqual({ outcome: 'REFUSED', code: 'INTENT_CONFLICT' });
+    expect(db.audit).toHaveLength(1);
+    expect(db.fence.generation).toBe(1n);
+  });
+
   it('a database error before commit is UNAVAILABLE and invents no effect identity', async () => {
     const preCommit = new Prisma.PrismaClientKnownRequestError('down', { code: 'P1001', clientVersion: 'test' });
     const { store, db } = fakePrisma('DISABLED', { failCommit: preCommit });
@@ -206,6 +214,14 @@ describe('RELEASE-AUTH-AC-003 exact state machine', () => {
 
 describe('RA-REV-F4 widening needs a verified owner receipt; actor_ref never authorizes', () => {
   const widening = [['DISABLED', 'STAGED'], ['STAGED', 'ENABLED'], ['SUSPENDED', 'ENABLED']] as const;
+
+  it.each(widening)('D-CP-4 online OWNER_APPROVER cannot widen %s -> %s', async (from, to) => {
+    const { store, db } = fakePrisma(from);
+    const online = testPolicy([{ signer: owner, roles: ['OWNER_APPROVER'] }]);
+    expect(await store.transition(request(from, to), online)).toEqual({ outcome: 'REFUSED', code: 'OWNER_RECEIPT_REQUIRED' });
+    expect(db.audit).toHaveLength(0);
+    expect(db.fence.generation).toBe(0n);
+  });
 
   it.each(widening)('RA-REV-F4-missing %s -> %s without a receipt is refused and writes nothing', async (from, to) => {
     const { store, db } = fakePrisma(from);
@@ -256,6 +272,18 @@ describe('RA-REV-F4 widening needs a verified owner receipt; actor_ref never aut
 });
 
 describe('RA-REV-F5 anti-rollback from durable state', () => {
+  it('D-CP-4 online ANTI_ROLLBACK cannot authorize recovery below the durable floor', async () => {
+    const online = testSigner('online-owner');
+    const policy = testPolicy([
+      { signer: owner, roles: ['OWNER_APPROVER', 'RECOVERY_ROOT'] },
+      { signer: online, roles: ['OWNER_APPROVER'] },
+    ]);
+    const { store, db } = fakePrisma('STAGED', { sequence: 4n, maxEnabled: 5n });
+    const approval = ownerReceipt(online, { action: 'ANTI_ROLLBACK', target_key: T, manifest_digest: M, from: 'STAGED', to: 'ENABLED', intent_id: 'intent-STAGED-ENABLED' });
+    expect(await store.transition(request('STAGED', 'ENABLED', { anti_rollback_receipt: approval }), policy)).toEqual({ outcome: 'REFUSED', code: 'SEQUENCE_ROLLBACK' });
+    expect(db.audit).toHaveLength(0);
+    expect(db.fence.max_enabled_sequence).toBe(5n);
+  });
   it('RA-REV-F5-lower enabling a sequence below the highest ever enabled is refused without approval', async () => {
     const { store, db } = fakePrisma('STAGED', { sequence: 4n, maxEnabled: 5n });
     expect(await transition(store, request('STAGED', 'ENABLED'))).toEqual({ outcome: 'REFUSED', code: 'SEQUENCE_ROLLBACK' });

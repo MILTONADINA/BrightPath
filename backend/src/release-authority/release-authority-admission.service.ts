@@ -8,10 +8,12 @@ import {
   type AdmissionContext,
 } from './manifest-admission.helper';
 import { deploymentTargetKey } from './release-authority.types';
+import { sha256Digest } from './release-authority-canonical.helper';
 import {
   admitted,
   auditAdmission,
   insertManifest,
+  replayAdmission,
   type AdmissionIntent,
   type AdmissionOutcome,
 } from './release-authority-admission-write.helper';
@@ -40,7 +42,7 @@ export class ReleaseAuthorityAdmissionStore {
     ctx: AdmissionContext,
     intent: AdmissionIntent,
   ): Promise<AdmissionOutcome> {
-    return this.run(async (tx) => {
+    return this.run(ctx, bytes, intent, 'ADMIT_ARTIFACT', async (tx) => {
       const verdict = admitArtifactManifest(bytes, ctx);
       if (!verdict.ok)
         return { outcome: 'REFUSED', findings: verdict.findings };
@@ -57,6 +59,7 @@ export class ReleaseAuthorityAdmissionStore {
         'ADMITTED',
         fence?.generation ?? 0n,
         intent,
+        sha256Digest(bytes),
       );
       return admitted(verdict.receipt);
     });
@@ -67,7 +70,7 @@ export class ReleaseAuthorityAdmissionStore {
     ctx: AdmissionContext,
     intent: AdmissionIntent,
   ): Promise<AdmissionOutcome> {
-    return this.run(async (tx) => {
+    return this.run(ctx, bytes, intent, 'ADMIT', async (tx) => {
       const targetKey = deploymentTargetKey(ctx.target);
       // Every admitted artifact of this target, read completely in pages (a
       // truncated set would refuse a genuinely admitted artifact); past the
@@ -128,6 +131,7 @@ export class ReleaseAuthorityAdmissionStore {
         'DISABLED',
         fence.generation,
         intent,
+        sha256Digest(bytes),
       );
       await tx.release_authority_activations.create({
         data: {
@@ -144,13 +148,30 @@ export class ReleaseAuthorityAdmissionStore {
   }
 
   private async run(
+    ctx: AdmissionContext, bytes: string, intent: AdmissionIntent, action: 'ADMIT' | 'ADMIT_ARTIFACT',
     fn: (tx: Prisma.TransactionClient) => Promise<AdmissionOutcome>,
   ): Promise<AdmissionOutcome> {
+    let completed = false;
+    const targetKey = deploymentTargetKey(ctx.target);
     try {
-      return await this.prisma.$transaction(fn, {
+      return await this.prisma.$transaction(async (tx) => {
+        const prior = await replayAdmission(tx, targetKey, action, bytes, intent);
+        if (prior) return prior;
+        const outcome = await fn(tx);
+        completed = outcome.outcome === 'ADMITTED';
+        return outcome;
+      }, {
         isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
       });
     } catch (error) {
+      if (completed) {
+        try {
+          const prior = await replayAdmission(this.prisma, targetKey, action, bytes, intent);
+          if (prior) return prior;
+        } catch { /* Reconcile only the original identity; never re-admit. */ }
+        if (!(error instanceof Prisma.PrismaClientKnownRequestError))
+          return { outcome: 'INDETERMINATE', intent_id: intent.intent_id };
+      }
       if (
         error instanceof Prisma.PrismaClientKnownRequestError &&
         error.code === 'P2002'

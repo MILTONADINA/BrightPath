@@ -136,13 +136,19 @@ export class ReleaseAuthorityGate implements ReleaseOperationAdmitter {
     } catch {
       return this.deny('AUTHORITY_STORE_UNAVAILABLE');
     }
-    if (!execution) return { target_key: targetKey, manifest_digest: null, generation: snapshot.generation, operation_id: operationId, stream_bound: null };
     const trust = {
       policy: verdict.policy,
       policy_digest: verdict.policy_digest,
       artifact_manifest_digest,
     };
     const trusted = trustedSelectable(snapshot.manifests, trust);
+    if (!execution) {
+      if (!trusted.some((manifest) =>
+        (manifest.state === 'ENABLED' || manifest.state === 'STAGED') &&
+        manifest.effective_from <= snapshot.now && snapshot.now < manifest.effective_to &&
+        manifest.enabled_operations.includes(operationId))) return this.deny('NOT_ENABLED');
+      return { target_key: targetKey, manifest_digest: null, generation: snapshot.generation, operation_id: operationId, stream_bound: null };
+    }
     const scope = execution.identity.scope;
     const actor = scope.kind !== 'PUBLICATION'
       ? { tenant_id: scope.tenant_id, school_id: scope.kind === 'SCHOOL' ? scope.leaf_school_id : null } : {};

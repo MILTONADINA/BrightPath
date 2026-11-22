@@ -82,6 +82,12 @@ function setup() {
 const denied = (result: Promise<unknown>) => expect(result).rejects.toMatchObject({ response: expect.objectContaining({ code: 'RELEASE_AUTHORITY_UNAVAILABLE' }) });
 
 describe('ADR-007 exact execution envelope', () => {
+  it('ingress refuses an operation absent from every trusted enabled profile', async () => {
+    const s = setup(); s.state.manifests = [row({ enabled_operations: [CHILD] })];
+    await denied(s.gate.admitRestricted(context(s.input)));
+    expect(s.resolve).not.toHaveBeenCalled();
+    expect(Reflect.get(s.input, RELEASE_AUTHORITY_ADMISSION)).toBeUndefined();
+  });
   const originalEnvironment = process.env.NODE_ENV;
   beforeEach(() => { process.env.NODE_ENV = 'production'; });
   afterAll(() => { process.env.NODE_ENV = originalEnvironment; });

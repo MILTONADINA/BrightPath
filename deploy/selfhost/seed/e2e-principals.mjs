@@ -10,13 +10,17 @@
 //     (seed/e2e-principals.sql);
 //   - one enrolled TOTP factor for seed.sh's platform operator (its live PLATFORM grant comes from seed.sh);
 //   - one enrolled TOTP factor for seed.sh's shared school administrator (synthetic.admin@example.org, in the
-//     MFA-required population, so the admin journeys must answer the sign-in challenge).
+//     MFA-required population, so the admin journeys must answer the sign-in challenge);
+//   - the school role grants of seed.sh's teacher (teacher), finance preparer (finance_preparer) and finance
+//     approver (finance_approver), issued by the step-up principal through POST /api/v1/access/role-grants after a
+//     ROLE_GRANT step-up (never SQL); a grant already live (GET /api/v1/access/role-grants) is skipped.
 //
 // Order, so that a failure leaves as little unrecoverable state as possible: every precondition first (accounts
-// file, SQL refusals, mail sink, operator and administrator sign-in), then the operator's factor (the invitation
-// endpoint requires an aal2, recently re-authenticated operator, so this one factor cannot come later), then the
-// invitation, setup and acceptance, then the administrator's and step-up principal's factors, and only then ONE
-// write of the accounts file. No auth state is ever changed by SQL; a stack with an existing factor, step-up
+// file, SQL refusals, grant targets present, mail sink, operator and administrator sign-in), then the operator's
+// factor (the invitation endpoint requires an aal2, recently re-authenticated operator, so this one factor cannot
+// come later), then the invitation, setup and acceptance, then the administrator's and step-up principal's factors,
+// then ONE write of the accounts file, and only then the role grants (they need the step-up principal's factor for
+// the ROLE_GRANT step-up). No auth state is ever changed by SQL; a stack with an existing factor, step-up
 // account or pending administrator invitation is refused (seed a fresh stack), never repaired.
 //
 // The step-up password and the three TOTP secrets go ONLY to the git-ignored local accounts file
@@ -53,13 +57,25 @@ const STEPUP_EMAIL = 'synthetic.stepup@example.org';
 const FIXTURES = process.env.BP_E2E_FIXTURES ?? join(SELFHOST, 'e2e-fixtures.local.env');
 // Released copy of the setup ceremony success body (backend ceremony-catalogue).
 const LINK_COMPLETED = 'Your password is set. Sign in with your new password.';
+// The school role grants the list A teacher and finance journeys need (OWNER-GRANT-001: a school administrator of
+// the school grants teacher and finance roles; backend/src/auth/role-grants/first-school-role.catalogue.ts
+// ROLE_GRANTORS). Principals are seed.sh's accounts (synthetic-seed.sql profiles pg_temp.bp_uuid(13, 3..5)).
+// Preparer and approver are different people (ROLE_DUTY_CONFLICTS), so each holds exactly one finance role.
+const SCHOOL_GRANTS = [
+  { label: 'teacher', principalId: '5e1f000d-0000-4000-8000-000000000003', role: 'teacher' },
+  { label: 'finance preparer', principalId: '5e1f000d-0000-4000-8000-000000000004', role: 'finance_preparer' },
+  { label: 'finance approver', principalId: '5e1f000d-0000-4000-8000-000000000005', role: 'finance_approver' },
+];
 
 const log = (line) => process.stderr.write(`${new Date().toISOString()} e2e-principals: ${line}\n`);
 /** Set once the first factor is enrolled: from then on a failure leaves a factor whose secret nobody holds. */
 let factorEnrolled = false;
+/** Set once the accounts file holds every enrolled secret: a later failure strands no factor. */
+let secretsSaved = false;
 function fail(line) {
   log(line);
-  if (factorEnrolled) log('a factor was already enrolled and its secret was not recorded; seed a fresh stack before rerunning');
+  if (factorEnrolled && !secretsSaved) log('a factor was already enrolled and its secret was not recorded; seed a fresh stack before rerunning');
+  if (secretsSaved) log('the enrolled factors are recorded in the accounts file; the steps after them did not complete');
   process.exit(1);
 }
 
@@ -215,6 +231,21 @@ function liveAdminGrants(container) {
          AND g.status = 'ACTIVE' AND g.effective_from <= now() AND (g.effective_to IS NULL OR g.effective_to > now())
          AND NOT EXISTS (SELECT 1 FROM public.access_grant_revocations r WHERE r.grant_id = g.id);`,
     ),
+  );
+}
+
+/** Precondition (read-only): every grant target is an active profile of the seeded school, so the grant cannot 404. */
+function grantTargetsPresent(container) {
+  const ids = SCHOOL_GRANTS.map((g) => `'${g.principalId}'::uuid`).join(', ');
+  return (
+    Number(
+      psql(
+        container,
+        `SELECT count(*) FROM public.profiles p
+          WHERE p.id IN (${ids}) AND p.tenant_id = '${TENANT_ID}' AND p.school_id = '${SCHOOL_ID}'
+            AND p.status = 'active' AND p.archived_at IS NULL;`,
+      ),
+    ) === SCHOOL_GRANTS.length
   );
 }
 
@@ -386,6 +417,51 @@ async function completeSetup(token, contactEmail, password) {
   if (res.json?.data?.message !== LINK_COMPLETED) fail('the setup ceremony answered 200 without its completion message');
 }
 
+// ---- school role grants (product route only; never SQL) -----------------------------------------------------
+
+/** The live grants of one principal at the seeded school, read through GET /access/role-grants (status=active). */
+async function liveSchoolRoles(session, principalId) {
+  const res = await request('GET', `/api/v1/access/role-grants?principalId=${principalId}&status=active&limit=100`, {
+    headers: { ...sameOrigin, Cookie: session.cookie },
+  });
+  expectStatus(res, 200, 'role grant list');
+  // The envelope may carry the projected { data, meta } page directly or nested under data.
+  const page = res.json?.data;
+  const items = Array.isArray(page) ? page : page?.data;
+  if (!Array.isArray(items)) fail('the role grant list answered 200 without a list');
+  return new Set(
+    items
+      .filter((g) => g?.principal_id === principalId && g?.school_id === SCHOOL_ID && g?.state === 'ACTIVE')
+      .map((g) => g.role),
+  );
+}
+
+/**
+ * The step-up principal (live school_administrator, aal2) issues each missing teacher/finance grant through
+ * POST /access/role-grants after a ROLE_GRANT step-up, as staging-proofs/bff-invitation.test.mjs has the new
+ * administrator act. A grant already live is skipped, so a rerun issues nothing twice. Returns the labels issued.
+ */
+async function issueSchoolGrants(session, password) {
+  const issued = [];
+  for (const grant of SCHOOL_GRANTS) {
+    if ((await liveSchoolRoles(session, grant.principalId)).has(grant.role)) {
+      log(`the ${grant.label} grant is already live; skipped`);
+      continue;
+    }
+    await elevate(session, 'ROLE_GRANT', password);
+    const res = await request('POST', '/api/v1/access/role-grants', {
+      headers: session.write(),
+      body: { intent_id: randomUUID(), principal_id: grant.principalId, role: grant.role, organization_id: SCHOOL_ID },
+    });
+    expectStatus(res, 201, `${grant.label} role grant`);
+    const view = res.json?.data ?? res.json;
+    if (view?.role !== grant.role || view?.state !== 'ACTIVE') fail(`the ${grant.label} role grant answered 201 without an ACTIVE ${grant.role} grant`);
+    if (!(await liveSchoolRoles(session, grant.principalId)).has(grant.role)) fail(`the ${grant.label} grant does not read back live`);
+    issued.push(grant.label);
+  }
+  return issued;
+}
+
 // ---- run ----------------------------------------------------------------------------------------------------
 
 const creds = readCredentials();
@@ -402,6 +478,7 @@ if (!adminEmail || !adminPassword) fail('the school administrator credentials ar
 const container = dbContainer();
 psql(container, readFileSync(SQL_FILE, 'utf8'));
 log('synthetic grantee written; preconditions hold (no factor, no step-up account, no pending administrator invitation)');
+if (!grantTargetsPresent(container)) fail('the seeded teacher, finance preparer or finance approver profile is missing or inactive; run seed.sh first');
 // Non-secret journey values: written now, independent of the auth steps below.
 const fixtureKeys = writeFixtures(container);
 const absent = FIXTURE_KEYS.filter((key) => !fixtureKeys.includes(key));
@@ -440,7 +517,7 @@ const adminSecret = await enrolTotp(admin, adminPassword);
 const stepup = await signIn(STEPUP_EMAIL, stepupPassword);
 const stepupSecret = await enrolTotp(stepup, stepupPassword);
 
-// 5. One write of the accounts file, after every step succeeded.
+// 5. One write of the accounts file, right after the last factor: a later failure never strands a secret.
 writeCredentials({
   SYNTH_OPERATOR_TOTP_SECRET: operatorSecret,
   SYNTH_ADMIN_TOTP_SECRET: adminSecret,
@@ -448,5 +525,11 @@ writeCredentials({
   SYNTH_STEPUP_PASSWORD: stepupPassword,
   SYNTH_STEPUP_TOTP_SECRET: stepupSecret,
 });
+secretsSaved = true;
 log('TOTP factors enrolled for the operator, the school administrator and the step-up principal; accounts file updated (values not printed)');
+
+// 6. The teacher and finance grants, issued by the step-up principal (live school_administrator, aal2) through
+//    the tenant role-grant route; grants already live are skipped.
+const issuedGrants = await issueSchoolGrants(stepup, stepupPassword);
+log(`school role grants issued through the product route: ${issuedGrants.join(', ') || 'none (all already live)'}`);
 log('done: run the list A journeys with E2E_LIST_A_JOURNEYS=true against this stack');

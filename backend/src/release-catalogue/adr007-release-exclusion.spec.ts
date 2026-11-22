@@ -1,0 +1,105 @@
+import 'reflect-metadata';
+import { Controller, Get, Module } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import { ApiOperation, DocumentBuilder } from '@nestjs/swagger';
+import request from 'supertest';
+import { PrismaService } from '../prisma/prisma.service';
+import { createBrightPathOpenApiDocument } from '../openapi-response-envelope';
+import { ReleaseCatalogueModule } from './release-catalogue.module';
+import { ReleaseCatalogueStartupService } from './release-catalogue-startup.service';
+import { RELEASE_CATALOGUE_ENTRIES_TOKEN } from './release-catalogue.tokens';
+import type { CatalogueEntry } from '../common/release-operation-catalogue.helper';
+import {
+  excludeNonAdmittedHandlers,
+  parseReleaseBuildAllowlist,
+} from './adr007-release-exclusion.helper';
+import { discoverReleaseControllers } from './adr007-release-inventory.helper';
+
+it('RELEASE-AUTH-AC-001 profile excludes candidates from the mounted router and canonical in-memory OpenAPI before init', async () => {
+  @Controller()
+  class ProfileController {
+    @Get('health')
+    @ApiOperation({ operationId: 'meta.health.liveness' })
+    admitted() {
+      return { status: 'ok' };
+    }
+
+    @Get('health/readiness')
+    @ApiOperation({ operationId: 'candidate.readiness' })
+    candidate() {
+      return { candidate: true };
+    }
+
+    @Get('unmapped-candidate')
+    @ApiOperation({ operationId: 'candidate.unmapped' })
+    unmapped() {
+      return { candidate: true };
+    }
+  }
+  @Module({
+    imports: [ReleaseCatalogueModule],
+    controllers: [ProfileController],
+  })
+  class ProfileModule {}
+  const previous = process.env.RELEASE_BUILD_ALLOWLIST_JSON;
+  process.env.RELEASE_BUILD_ALLOWLIST_JSON = JSON.stringify([
+    'meta.health.liveness',
+  ]);
+  const testing = await Test.createTestingModule({ imports: [ProfileModule] })
+    .overrideProvider(PrismaService)
+    .useValue({})
+    .overrideProvider(ReleaseCatalogueStartupService)
+    .useValue({})
+    .compile();
+  const app = testing.createNestApplication({ logger: false });
+  try {
+    app.setGlobalPrefix('api/v1');
+    const document = createBrightPathOpenApiDocument(
+      app,
+      new DocumentBuilder().build(),
+    );
+    expect(Object.keys(document.paths)).toEqual(['/api/v1/health']);
+    expect(document.paths['/api/v1/health'].get?.operationId).toBe(
+      'meta.health.liveness',
+    );
+    expect(JSON.stringify(document)).not.toContain('candidate.readiness');
+    expect(JSON.stringify(document)).not.toContain('candidate.unmapped');
+    expect(
+      app
+        .get<readonly CatalogueEntry[]>(RELEASE_CATALOGUE_ENTRIES_TOKEN)
+        .map((entry) => entry.catalogue_operation_id),
+    ).toEqual(['meta.health.liveness']);
+    expect(
+      discoverReleaseControllers([ProfileController])[0].handlers,
+    ).toHaveLength(1);
+    await app.init();
+    await request(app.getHttpServer()).get('/api/v1/health').expect(200);
+    await request(app.getHttpServer())
+      .get('/api/v1/health/readiness')
+      .expect(404);
+    await request(app.getHttpServer())
+      .get('/api/v1/unmapped-candidate')
+      .expect(404);
+  } finally {
+    await app.close();
+    if (previous === undefined) delete process.env.RELEASE_BUILD_ALLOWLIST_JSON;
+    else process.env.RELEASE_BUILD_ALLOWLIST_JSON = previous;
+  }
+});
+
+it('RELEASE-AUTH-AC-001 malformed profiles, duplicate IDs and unknown operations fail closed', () => {
+  expect(() => parseReleaseBuildAllowlist('{}')).toThrow(
+    'INVALID_RELEASE_BUILD_ALLOWLIST',
+  );
+  expect(() => parseReleaseBuildAllowlist('[1]')).toThrow(
+    'INVALID_RELEASE_BUILD_ALLOWLIST',
+  );
+  expect(() => excludeNonAdmittedHandlers([], [], ['unknown'])).toThrow(
+    'UNKNOWN_RELEASE_OPERATION',
+  );
+  expect(() => excludeNonAdmittedHandlers([], [], ['same', 'same'])).toThrow(
+    'DUPLICATE_RELEASE_OPERATION',
+  );
+  expect(parseReleaseBuildAllowlist(undefined)).toBeNull();
+  expect(parseReleaseBuildAllowlist('[]')).toEqual([]);
+});

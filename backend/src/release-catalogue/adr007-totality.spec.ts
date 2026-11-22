@@ -59,26 +59,65 @@ describe('RELEASE-AUTH-AC-001 release artifact totality', () => {
     }
     const target = new Worker();
     const registrations = (['cron', 'queue', 'event'] as const).map((kind) => ({
-      kind, name: 'independent', target, method: 'run',
+      kind,
+      name: 'independent',
+      target,
+      method: 'run',
     }));
     expect(extractExecutableRegistrations(registrations, 'backend')).toEqual(
-      ['cron:independent', 'queue:independent', 'event:independent'].map((binding) => ({
-        binding, artifact_member: 'backend',
-      })),
+      ['cron:independent', 'queue:independent', 'event:independent'].map(
+        (binding) => ({
+          binding,
+          artifact_member: 'backend',
+        }),
+      ),
     );
-    expect(() => extractExecutableRegistrations([
-      { ...registrations[0], method: 'invented' },
-    ], 'backend')).toThrow('MISSING_EXECUTABLE_REGISTRATION');
+    expect(() =>
+      extractExecutableRegistrations(
+        [{ ...registrations[0], method: 'invented' }],
+        'backend',
+      ),
+    ).toThrow('MISSING_EXECUTABLE_REGISTRATION');
     const f = fixture();
-    expect(verifyExecutableReleaseBuild(
-      f.contract, [], registrations, f.observed, 'backend',
-    ).some((finding) => finding.startsWith('MISSING_MAPPING:'))).toBe(true);
-    expect(verifyExecutableReleaseBuild(
-      f.contract, [], [], f.observed, 'backend',
-    ).some((finding) => finding.startsWith('COMPILED:MISSING:'))).toBe(true);
-    expect(extractExecutableRegistrations([
-      registrations[0], registrations[0],
-    ], 'backend')).toHaveLength(2);
+    expect(
+      verifyExecutableReleaseBuild(
+        f.contract,
+        [],
+        registrations,
+        f.observed,
+        'backend',
+      ).some((finding) => finding.startsWith('MISSING_MAPPING:')),
+    ).toBe(true);
+    expect(
+      verifyExecutableReleaseBuild(
+        f.contract,
+        [],
+        [],
+        f.observed,
+        'backend',
+      ).some((finding) => finding.startsWith('COMPILED:MISSING:')),
+    ).toBe(true);
+    expect(
+      extractExecutableRegistrations(
+        [registrations[0], registrations[0]],
+        'backend',
+      ),
+    ).toHaveLength(2);
+    const entries = registrations.map(({ kind, name }) => ({
+      ...f.contract.entries[1],
+      binding: `${kind}:${name}`,
+      catalogue_operation_id: `test.effect.${kind}`,
+    }));
+    const ids = entries.map((entry) => entry.catalogue_operation_id);
+    expect(
+      verifyExecutableReleaseBuild(
+        { ...f.contract, entries, allowlist: ids },
+        [],
+        registrations,
+        { router: [], discovery: ids, published: ids },
+        'backend',
+      ),
+    ).toEqual([]);
   });
   it('RELEASE-AUTH-AC-001 independently extracts executable HTTP aliases and child registrations without deduplicating collisions', () => {
     @Controller('inventory')

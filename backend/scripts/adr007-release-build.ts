@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
 import {
   discoverReleaseControllers,
   extractReleaseInventory,
@@ -36,8 +37,23 @@ export function checkReleaseBuildFile(path: string): string[] {
   const input: {
     contract: ReleaseBuildContract;
     observed: ReleaseBuildObservation;
+    executable_module: string;
+    artifact_member: string;
   } = JSON.parse(readFileSync(path, 'utf8'));
-  return verifyReleaseBuild(input.contract, input.observed);
+  if (typeof input.executable_module !== 'string' || !input.executable_module) {
+    throw new Error('MISSING_EXECUTABLE_ARTIFACT_MODULE');
+  }
+  const executable: {
+    controllers: readonly { prototype: object }[];
+    registrations: readonly ExecutableRegistration[];
+  } = require(resolve(dirname(path), input.executable_module));
+  return verifyExecutableReleaseBuild(
+    input.contract,
+    executable.controllers,
+    executable.registrations,
+    input.observed,
+    input.artifact_member,
+  );
 }
 
 if (require.main === module) {

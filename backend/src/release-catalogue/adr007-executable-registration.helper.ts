@@ -20,13 +20,16 @@ export function extractExecutableRegistrations(
     if (!['cron', 'queue', 'event'].includes(kind) || !name.trim()) {
       throw new Error('INVALID_EXECUTABLE_REGISTRATION');
     }
-    const prototype: object | null = Object.getPrototypeOf(target);
+    const prototype: unknown = Object.getPrototypeOf(target);
     if (
       !prototype ||
+      typeof prototype !== 'object' ||
       !scanner.getAllMethodNames(prototype).includes(method) ||
       typeof Reflect.get(target, method) !== 'function'
     ) {
-      throw new Error(`MISSING_EXECUTABLE_REGISTRATION:${kind}:${name}:${method}`);
+      throw new Error(
+        `MISSING_EXECUTABLE_REGISTRATION:${kind}:${name}:${method}`,
+      );
     }
     return { binding: `${kind}:${name}`, artifact_member: artifactMember };
   });

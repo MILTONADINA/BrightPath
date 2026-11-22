@@ -4,6 +4,7 @@ import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { mkdtempSync, writeFileSync, unlinkSync, rmdirSync } from 'node:fs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const req = createRequire(resolve(root, 'backend/package.json'));
@@ -51,4 +52,37 @@ test('RELEASE-AUTH-AC-001 invalid observation never falls back to report-only in
     'backend/package.json'], { cwd: root, encoding: 'utf8' });
   assert.equal(result.status, 1);
   assert.match(result.stderr, /release-catalogue: ERROR/);
+});
+
+test('RELEASE-AUTH-AC-001 CLI extracts the loaded artifact instead of trusting supplied compiled observations', () => {
+  const directory = mkdtempSync(resolve(root, 'backend/scripts/adr007-release-test-'));
+  const artifact = resolve(directory, 'artifact.cjs');
+  const observation = resolve(directory, 'observation.json');
+  try {
+    writeFileSync(artifact, `require('reflect-metadata');
+const { Controller, Get } = require('@nestjs/common');
+class Probe { health() { return 'ok'; } }
+Controller()(Probe);
+Get('health')(Probe.prototype, 'health', Object.getOwnPropertyDescriptor(Probe.prototype, 'health'));
+exports.controllers = [Probe];
+exports.registrations = [];
+`);
+    const input = fixture();
+    input.observed.compiled = [];
+    writeFileSync(observation, JSON.stringify({ ...input,
+      executable_module: './artifact.cjs', artifact_member: 'backend' }));
+    const run = () => spawnSync(process.execPath,
+      ['scripts/check-release-catalogue.mjs', '--release-build', observation],
+      { cwd: root, encoding: 'utf8' });
+    const passing = run();
+    assert.equal(passing.status, 0, passing.stderr);
+    assert.match(passing.stdout, /release-build: findings=0/);
+    writeFileSync(artifact, 'exports.controllers = []; exports.registrations = [];');
+    const missing = run();
+    assert.equal(missing.status, 1);
+    assert.match(missing.stderr, /COMPILED:MISSING:GET \/api\/v1\/health/);
+  } finally {
+    for (const file of [artifact, observation]) unlinkSync(file);
+    rmdirSync(directory);
+  }
 });

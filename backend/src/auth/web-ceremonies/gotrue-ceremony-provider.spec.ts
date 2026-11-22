@@ -31,6 +31,7 @@ const USER = '5e1f000d-0000-4000-8000-000000000001';
 const EMAIL = 'person@example.test';
 const PASSWORD = 'Str0ng!Passw0rd';
 const SERVICE_ROLE = 'service-role-key';
+const ISSUANCE = '3f1c0a9e-1b2c-4d5e-8f90-112233445566';
 const NOW = 1_800_000_000_000;
 
 const custody = { capture: jest.fn() } as never;
@@ -164,11 +165,12 @@ describe('GoTrueCeremonyProvider.deliverLink', () => {
     await provider(transport, {
       serviceRoleKey: SERVICE_ROLE,
       mail,
-    }).deliverLink(USER, 'RECOVERY', url);
+    }).deliverLink(USER, 'RECOVERY', url, ISSUANCE);
     expect(mail.sendLink).toHaveBeenCalledWith({
       to: EMAIL,
       purpose: 'RECOVERY',
       url,
+      issuanceId: ISSUANCE,
     });
     const [readUrl, readInit] = transport.mock.calls[0] as [
       string,
@@ -189,7 +191,7 @@ describe('GoTrueCeremonyProvider.deliverLink', () => {
         provider(jest.fn().mockResolvedValue(body), {
           serviceRoleKey: SERVICE_ROLE,
           mail,
-        }).deliverLink(USER, 'SETUP', url),
+        }).deliverLink(USER, 'SETUP', url, ISSUANCE),
       ).rejects.toMatchObject({
         response: { code: 'AUTH.CEREMONY.UNAVAILABLE' },
       });
@@ -203,14 +205,31 @@ describe('GoTrueCeremonyProvider.deliverLink', () => {
       serviceRoleKey: SERVICE_ROLE,
       mail: mailPort(),
     });
-    for (const [userId, purpose, target] of [
-      [USER, 'RECOVERY', 'http://portal.example.test/auth/recovery#token=x'],
-      [USER, 'RECOVERY', `https://portal.example.test/${'a'.repeat(2100)}`],
-      [USER, 'RESET', url],
-      ['not-a-user-id', 'RECOVERY', url],
+    for (const [userId, purpose, target, issuanceId] of [
+      [
+        USER,
+        'RECOVERY',
+        'http://portal.example.test/auth/recovery#token=x',
+        ISSUANCE,
+      ],
+      [
+        USER,
+        'RECOVERY',
+        `https://portal.example.test/${'a'.repeat(2100)}`,
+        ISSUANCE,
+      ],
+      [USER, 'RECOVERY', url, 'not-a-issuance-id'],
+      [USER, 'RECOVERY', url, undefined],
+      [USER, 'RESET', url, ISSUANCE],
+      ['not-a-user-id', 'RECOVERY', url, ISSUANCE],
     ] as const) {
       await expect(
-        p.deliverLink(userId, purpose as 'RECOVERY', target),
+        p.deliverLink(
+          userId,
+          purpose as 'RECOVERY',
+          target,
+          issuanceId as string,
+        ),
       ).rejects.toMatchObject({
         response: { code: 'AUTH.CEREMONY.UNAVAILABLE' },
       });
@@ -225,7 +244,7 @@ describe('GoTrueCeremonyProvider.deliverLink', () => {
       provider(jest.fn().mockResolvedValue(userRead()), {
         serviceRoleKey: SERVICE_ROLE,
         mail,
-      }).deliverLink(USER, 'RECOVERY', url),
+      }).deliverLink(USER, 'RECOVERY', url, ISSUANCE),
     ).rejects.toThrow('Ceremony link delivery failed');
   });
 });
@@ -246,6 +265,8 @@ class MemoryLinks {
     }
   >();
 
+  private issued = 0;
+
   private static key(ceremony: LinkCeremony, token: string) {
     return ceremonyDigest(
       `link:${ceremony === 'PASSWORD_RECOVERY' ? 'RECOVERY' : 'SETUP'}`,
@@ -261,8 +282,11 @@ class MemoryLinks {
   ) {
     void userId;
     const token = createCeremonyToken();
+    this.issued += 1;
+    // A real store issues gen_random_uuid(); the provider only accepts that shape.
+    const id = `00000000-0000-4000-8000-${String(this.issued).padStart(12, '0')}`;
     this.rows.set(MemoryLinks.key(ceremony, token), {
-      id: `link-${this.rows.size + 1}`,
+      id,
       purpose: ceremony === 'PASSWORD_RECOVERY' ? 'RECOVERY' : 'SETUP',
       origin,
       expiresAt: nowMs + linkLifetimeMs(ceremony),
@@ -271,7 +295,7 @@ class MemoryLinks {
       completedIntent: null,
       attempts: 0,
     });
-    return { token, linkId: `link-${this.rows.size}` };
+    return { token, linkId: id };
   }
 
   async claim(

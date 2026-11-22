@@ -8,6 +8,8 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { SystemEmailIssuanceStore } from './system-email/system-email-issuance.store';
 import { SystemEmailResolverRegistry } from './system-email/system-email-resolver.registry';
 import { SystemEmailBoundaryService } from './system-email/system-email-boundary.service';
+import { SystemEmailLinkCustody } from './system-email/system-email-link-custody.helper';
+import { PASSWORD_RECOVERY_LINK_PROVIDERS } from './system-email/resolvers/password-recovery-link.provider';
 
 /**
  * BPB-API-REPLAY FR-006: email (the one V1 external effect) is initiated only
@@ -20,6 +22,8 @@ import { SystemEmailBoundaryService } from './system-email/system-email-boundary
     EmailSenderService,
     EmailTemplatesService,
     SystemEmailResolverRegistry,
+    SystemEmailLinkCustody,
+    ...PASSWORD_RECOVERY_LINK_PROVIDERS,
     {
       provide: SystemEmailBoundaryService,
       inject: [PrismaService, SystemEmailResolverRegistry],
@@ -37,6 +41,7 @@ import { SystemEmailBoundaryService } from './system-email/system-email-boundary
     EmailService,
     SystemEmailBoundaryService,
     SystemEmailResolverRegistry,
+    SystemEmailLinkCustody,
   ],
 })
 export class EmailModule {}

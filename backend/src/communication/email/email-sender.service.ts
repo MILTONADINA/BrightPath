@@ -4,9 +4,10 @@ import { EmailOptions, EmailResult } from './email.service';
 import { isExplicitDevelopmentOrTest } from '../../common/runtime-environment';
 import { replaceTagsLinear } from '../../common/linear-tag-strip.helper';
 import { ApiReplayEffectBoundaryService } from '../../common/api-replay/api-replay-effect-boundary.service';
+import { SystemEmailBoundaryService } from './system-email/system-email-boundary.service';
+import type { EmailDeliveryContext } from './email-boundary-context';
 import {
   EMAIL_EFFECT_ERRORS,
-  type EmailEffectContext,
   deliverEmailThroughEffectBoundary,
 } from './email-effect-delivery.helper';
 import {
@@ -36,6 +37,7 @@ export class EmailSenderService {
   constructor(
     private readonly prisma: PrismaService,
     @Optional() private readonly effects?: ApiReplayEffectBoundaryService,
+    @Optional() private readonly systemEmails?: SystemEmailBoundaryService,
   ) {
     assertMailSinkAdmitted(process.env);
     this.defaultFrom =
@@ -46,8 +48,15 @@ export class EmailSenderService {
 
   async sendEmail(
     options: EmailOptions,
-    effect?: EmailEffectContext,
+    effect?: EmailDeliveryContext,
   ): Promise<EmailResult> {
+    if (effect && 'kind' in effect && effect.kind === 'system') {
+      return this.systemEmails
+        ? this.systemEmails.send(effect, options)
+        : { success: false, error: EMAIL_EFFECT_ERRORS.denied };
+    }
+    if (effect && 'kind' in effect && effect.kind !== 'tenant')
+      return { success: false, error: EMAIL_EFFECT_ERRORS.denied };
     const message = { ...options, from: options.from || this.defaultFrom };
     if (effect) {
       if (!this.effects) {

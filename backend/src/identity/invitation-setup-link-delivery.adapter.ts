@@ -1,5 +1,11 @@
 import { isReleaseRestrictedRuntime } from '../common/guards/release-admission.guard';
-import type { CeremonyLinkMailPort } from '../auth/web-ceremonies/ceremony-link-mailer.helper';
+import { createHash } from 'node:crypto';
+import type { EmailService } from '../communication/email/email.service';
+import type { PrismaService } from '../prisma/prisma.service';
+import {
+  digestInvitationContact,
+  hashInvitationToken,
+} from './identity-invitation-token.helper';
 import {
   UNCONFIGURED_INVITATION_PORTS,
   type InvitationPolicyPorts,
@@ -10,7 +16,7 @@ import {
  * notification an invitation sends.
  *
  * Issuing an invitation creates no provider user and no role; the mailed link
- * is the ACCOUNT_SETUP ceremony URL and carries the invitation's own single-use
+ * is the invitation accept URL and carries the invitation's own single-use
  * token as its only secret (`#t=` is the accept-page fragment the portal
  * already reads, `purpose=setup` marks what the link is for). Delivery goes
  * through the backend's single transactional-email operation (LB-17) — never a
@@ -49,7 +55,11 @@ export function setupLinkOrigin(value: string | undefined): string | null {
 
 export class SetupLinkInvitationDelivery implements DeliveryPort {
   constructor(
-    private readonly mail: Pick<CeremonyLinkMailPort, 'sendLink'>,
+    private readonly mail: Pick<EmailService, 'sendEmail'>,
+    private readonly prisma: Pick<
+      PrismaService,
+      'identity_invitations' | 'schools'
+    >,
     private readonly origin: string,
   ) {}
 
@@ -57,12 +67,48 @@ export class SetupLinkInvitationDelivery implements DeliveryPort {
     args: Parameters<InvitationPolicyPorts['deliver']>[0],
   ): Promise<'sent' | 'failed'> {
     try {
-      await this.mail.sendLink({
-        to: args.contactEmail.trim(),
-        purpose: 'SETUP',
-        url: invitationSetupUrl(this.origin, args.token),
+      if (!args.organizationId) return 'failed';
+      const row = await this.prisma.identity_invitations.findFirst({
+        where: {
+          id: args.invitationId,
+          tenant_id: args.tenantId,
+          organization_id: args.organizationId,
+          state: 'pending',
+          token_hash: hashInvitationToken(args.token),
+          intended_contact_digest: digestInvitationContact(args.contactEmail),
+          expires_at: args.expiresAt,
+        },
       });
-      return 'sent';
+      if (!row) return 'failed';
+      // The tenant boundary requires a real leaf school, never a fabricated one.
+      // schools.id is an independent profile UUID; invitations and ADR-006
+      // authorization carry the leaf organization (schools.organization_id).
+      const school = await this.prisma.schools.findFirst({
+        where: { organization_id: row.organization_id, tenant_id: args.tenantId },
+        select: { organization_id: true },
+      });
+      if (!school) return 'failed';
+      // Persisted version is the delivery generation; retries reuse its UUID.
+      const hex = createHash('sha256')
+        .update(JSON.stringify(['invitation-email-v1', row.id, row.version]))
+        .digest('hex');
+      const intentId = `${hex.slice(0, 8)}-${hex.slice(8, 12)}-5${hex.slice(13, 16)}-a${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
+      const result = await this.mail.sendEmail(
+        {
+          to: args.contactEmail.trim(),
+          subject: 'Your BrightPath invitation',
+          text: `Accept your invitation: ${invitationSetupUrl(this.origin, args.token)}`,
+        },
+        {
+          scope: {
+            tenantId: row.tenant_id,
+            organizationId: school.organization_id,
+            actorId: row.issued_by,
+          },
+          intentId,
+        },
+      );
+      return result.success ? 'sent' : 'failed';
     } catch {
       // Provider and transport text never crosses this boundary.
       return 'failed';
@@ -81,12 +127,13 @@ function setupDelivery(adapter: SetupLinkInvitationDelivery): DeliveryPort {
  * sent and the issue path withdraws the pending invitation (FR-020).
  */
 export function invitationSetupDeliveryBinding(
-  mail: Pick<CeremonyLinkMailPort, 'sendLink'> | null,
+  mail: Pick<EmailService, 'sendEmail'> | null,
+  prisma: Pick<PrismaService, 'identity_invitations' | 'schools'>,
   env: Readonly<Record<string, string | undefined>> = process.env,
 ): DeliveryPort {
   const origin = setupLinkOrigin(env.BFF_PORTAL_ORIGIN);
   if (!mail || !origin || isReleaseRestrictedRuntime(env)) {
     return { deliver: (args) => UNCONFIGURED_INVITATION_PORTS.deliver(args) };
   }
-  return setupDelivery(new SetupLinkInvitationDelivery(mail, origin));
+  return setupDelivery(new SetupLinkInvitationDelivery(mail, prisma, origin));
 }

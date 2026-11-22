@@ -126,14 +126,18 @@ export class GoTrueCeremonyProvider extends GoTrueMfaProvider {
   /**
    * Email the single-use link to the identity's own address. The purpose is
    * carried in the message, never in the URL: the link itself is one token.
+   * The durable issuance id is required — without it the link would have no
+   * server-owned source to resolve, so nothing is sent.
    */
   override async deliverLink(
     userId: string,
     purpose: 'RECOVERY' | 'SETUP',
     url: string,
+    issuanceId: string,
   ): Promise<void> {
     if (
       !UUID.test(userId) ||
+      !UUID.test(issuanceId) ||
       !bounded(url, MAX_URL) ||
       !url.startsWith('https://')
     )
@@ -144,7 +148,7 @@ export class GoTrueCeremonyProvider extends GoTrueMfaProvider {
     const email = user.email;
     if (!bounded(email, 320) || !EMAIL_SHAPE.test(email))
       throw ceremonyUnavailable();
-    await this.#mail.sendLink({ to: email, purpose, url });
+    await this.#mail.sendLink({ to: email, purpose, url, issuanceId });
   }
 
   /**

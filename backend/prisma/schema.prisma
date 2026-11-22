@@ -28898,7 +28898,7 @@ model release_authority_cohort_assignments {
 }
 
 // ADR-007 RELEASE-AUTH-AC-012 boot-installation record (D-AC12-5, D-AC12-8).
-// Migration: supabase/migrations/20261122140000_release_authority_boot_installations.sql
+// Migration: supabase/migrations/20261122190000_release_authority_boot_installations.sql
 // Append-only; strictly increasing anti_rollback_version per target is enforced by a trigger.
 
 /// PLATFORM_CONTROL_PLANE closed class: append-only verified boot-installation receipts per deployment target (no tenant_id; scoped by target_key).
@@ -29112,19 +29112,35 @@ model system_email_effects {
 }
 
 model system_email_audit {
-  id                String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  scope_class       String @default("SYSTEM_IDENTITY_EMAIL")
+  id                String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  scope_class       String  @default("SYSTEM_IDENTITY_EMAIL")
   purpose           system_email_purpose
-  issuance_id       String @db.Uuid
-  effect_id         String @db.Uuid
-  state             system_email_state
+  issuance_id       String? @db.Uuid
+  effect_id         String? @db.Uuid
+  state             system_email_state?
   event             String
+  reason_code       String?
+  recipient_key     String?
   service_principal String
   catalogue_version String
   created_at        DateTime @default(now()) @db.Timestamptz(6)
-  effect            system_email_effects @relation(fields: [scope_class, purpose, issuance_id, effect_id], references: [scope_class, purpose, issuance_id, id], onDelete: Restrict)
+  effect            system_email_effects? @relation(fields: [scope_class, purpose, issuance_id, effect_id], references: [scope_class, purpose, issuance_id, id], onDelete: Restrict)
 
   @@index([scope_class, purpose, state, effect_id, created_at], map: "system_email_audit_state_idx")
+  @@schema("public")
+}
+
+model system_email_budgets {
+  id            String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  scope_class   String                @default("SYSTEM_IDENTITY_EMAIL")
+  purpose       system_email_purpose
+  recipient_key String
+  window_start  DateTime              @db.Timestamptz(6)
+  charged       Int                   @default(0)
+  created_at    DateTime              @default(now()) @db.Timestamptz(6)
+  updated_at    DateTime              @default(now()) @db.Timestamptz(6)
+
+  @@unique([purpose, recipient_key, window_start], map: "system_email_budgets_window_key")
   @@schema("public")
 }
 

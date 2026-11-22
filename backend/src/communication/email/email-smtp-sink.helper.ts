@@ -64,6 +64,8 @@ export function smtpSinkConfig(
 export async function deliverToSmtpSink(
   config: SmtpSinkConfig,
   message: EmailOptions,
+  /** Provider idempotency key, sent as the Message-ID so one effect has one identity. */
+  messageId?: string,
 ): Promise<{ messageId?: string }> {
   const transport = nodemailer.createTransport({
     host: config.host,
@@ -87,6 +89,9 @@ export async function deliverToSmtpSink(
       text: message.text,
       html: message.html,
       attachments: message.attachments,
+      // The effect id becomes the Message-ID local part, so one reserved
+      // effect has one message identity the local catcher can be read by.
+      ...(messageId ? { messageId: `<${messageId}@brightpath.invalid>` } : {}),
     });
     const id = typeof info.messageId === 'string' ? info.messageId : '';
     return id ? { messageId: id } : {};

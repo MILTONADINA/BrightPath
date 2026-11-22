@@ -117,6 +117,29 @@ describe('local SMTP sink (LB-17 email operation)', () => {
       expect(close).toHaveBeenCalled();
     });
 
+    it('sends the supplied effect id as the Message-ID, and none otherwise', async () => {
+      const sendMail = jest.fn().mockResolvedValue({});
+      createTransport.mockReturnValue({ sendMail, close: jest.fn() });
+      const config = smtpSinkConfig(LOCAL)!;
+      const effect = '22222222-2222-4222-8222-222222222222';
+      await deliverToSmtpSink(
+        config,
+        { to: 'p@example.test', subject: 's', text: 't' },
+        effect,
+      );
+      expect(sendMail).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          messageId: `<${effect}@brightpath.invalid>`,
+        }),
+      );
+      await deliverToSmtpSink(config, {
+        to: 'p@example.test',
+        subject: 's',
+        text: 't',
+      });
+      expect(sendMail.mock.calls[1]?.[0]).not.toHaveProperty('messageId');
+    });
+
     it('passes AUTH only when a user is configured and tolerates a missing message id', async () => {
       const sendMail = jest.fn().mockResolvedValue({});
       createTransport.mockReturnValue({ sendMail, close: jest.fn() });

@@ -15,7 +15,7 @@
  * invited role's home. A link without the setup purpose keeps the accept-only
  * path for an invitee who already holds a session.
  */
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useMutation } from "@tanstack/react-query";
 import Alert from "@mui/material/Alert";
@@ -29,7 +29,13 @@ import Typography from "@mui/material/Typography";
 import { useOnlineStatus } from "@/hooks/useOnlineStatus";
 import { acceptIdentityInvitation } from "@/lib/api/identity/identity-api";
 import { mapIdentityError } from "@/lib/api/identity/identity-error-map";
-import { webSessionLogin, WebSessionError } from "@/lib/api/auth/web-session";
+import {
+  currentWebSessionPrincipal,
+  webSessionLogin,
+  webSessionLogout,
+  WebSessionError,
+} from "@/lib/api/auth/web-session";
+import { SignInMfaStep } from "@/components/auth-ceremonies/mfa/SignInMfaStep";
 import { ceremonyFailureCopy } from "@/lib/web-session/bff-ceremonies-client";
 import {
   completeInvitationSetup,
@@ -66,6 +72,9 @@ export default function IdentityAcceptInvitationPage() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [message, setMessage] = useState<string | null>(null);
+  const [mfaResume, setMfaResume] = useState<(() => void) | null>(null);
+  // Sessions minted before the tenant is bound are refused afterwards: sign in again.
+  const tenantlessAtAccept = useRef(false);
 
   const accept = useMutation({
     ...IDENTITY_MUTATION_OPTIONS,
@@ -133,8 +142,9 @@ export default function IdentityAcceptInvitationPage() {
       return;
     }
 
+    let principal;
     try {
-      await webSessionLogin(email.trim().toLowerCase(), password);
+      principal = await webSessionLogin(email.trim().toLowerCase(), password);
     } catch (error) {
       // An invitee who already had an account keeps the existing password.
       setState("signin");
@@ -145,17 +155,60 @@ export default function IdentityAcceptInvitationPage() {
       );
       return;
     }
+    if (principal.mfaRequired) {
+      setMfaResume(() => () => void acceptAndRebind());
+      return;
+    }
+    await acceptAndRebind();
+  };
 
+  /** Redeem, then sign in again: the session was minted before the tenant was
+   * bound, and the server refuses a session whose tenant changed under it. */
+  const acceptAndRebind = async () => {
+    setMfaResume(null);
     try {
       await accept.mutateAsync();
     } catch {
       return; // onError already set the state.
     }
+    let rebound;
+    try {
+      rebound = await webSessionLogin(email.trim().toLowerCase(), password);
+    } catch {
+      setState("signin");
+      setMessage(SIGN_IN_UNAVAILABLE);
+      return;
+    }
+    if (rebound.mfaRequired) {
+      setMfaResume(() => () => void finish());
+      return;
+    }
+    await finish();
+  };
+
+  const finish = async () => {
+    setMfaResume(null);
     // Gap 10: the new role is now live in the session, so the invitee lands on
     // the invited role's dashboard instead of a role-less landing page.
     await refreshUserData().catch(() => undefined);
     void navigate("/dashboard", { replace: true });
   };
+
+  if (mfaResume) {
+    return (
+      <Box sx={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", p: 2 }}>
+        <Paper component="main" sx={{ width: "100%", maxWidth: 480, p: { xs: 2, sm: 4 } }}>
+          <SignInMfaStep
+            onElevated={() => mfaResume()}
+            onCancel={() => {
+              setMfaResume(null);
+              setState("signin");
+            }}
+          />
+        </Paper>
+      </Box>
+    );
+  }
 
   if (setup && state !== "refused" && state !== "unavailable") {
     const submitting = state === "submitting";
@@ -231,9 +284,14 @@ export default function IdentityAcceptInvitationPage() {
       state={state}
       online={online}
       onAccept={() => {
+        tenantlessAtAccept.current = currentWebSessionPrincipal()?.tenantId === null;
         if (online && !accept.isPending) accept.mutate();
       }}
       onContinue={() => {
+        if (tenantlessAtAccept.current) {
+          void webSessionLogout().catch(() => undefined).finally(() => navigate("/auth", { replace: true }));
+          return;
+        }
         void navigate("/dashboard"); // void: router navigation does not reject unhandled
       }}
     />

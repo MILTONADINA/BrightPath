@@ -1,7 +1,7 @@
 /** ADR-007 §§6–7: installed adapters, never caller-selected operation/scope. */
 import type { CredentialChannel } from '../auth/web-credentials/credential-channel';
 import { deriveCredentialChannel } from '../auth/web-credentials/credential-channel';
-import { releaseAuthorityUnavailable } from '../common/guards/release-admission.guard';
+import { isReleaseRestrictedRuntime, releaseAuthorityUnavailable } from '../common/guards/release-admission.guard';
 import { storedProfileStillTrusted } from './manifest-admission.helper';
 import { canonicalJson } from './release-authority-canonical.helper';
 import type { BootTrust } from './release-authority-trust.helper';
@@ -38,6 +38,12 @@ export interface ResolvedExecution {
   channel: CredentialChannel | null;
 }
 const refuse = (): never => { throw releaseAuthorityUnavailable(); };
+
+/** Existing workers without a principal/registry stay disabled, even if their
+ * parent HTTP operation is admitted. Never manufacture identity from payload. */
+export async function refuseUnmodelledExecution(handler: Function, input: object): Promise<void> {
+  if (isReleaseRestrictedRuntime(process.env)) await resolveExecutionBoundary(undefined, handler, input);
+}
 
 export async function resolveExecutionBoundary(
   registry: ExecutionBoundaryRegistry | undefined,

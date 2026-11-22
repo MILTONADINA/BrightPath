@@ -1,0 +1,66 @@
+import type { EmailOptions } from '../email.service';
+import type { SystemEmailPurpose } from './system-email-issuance.types';
+
+/** Internal only: never bind this contract from an HTTP DTO or generic queue. */
+export interface SystemEmailContext {
+  readonly kind: 'system';
+  readonly purpose: SystemEmailPurpose;
+  readonly issuanceId: string;
+}
+
+export interface SystemEmailResolution {
+  readonly purpose: SystemEmailPurpose;
+  readonly issuanceId: string;
+  /** Exact server-owned source and budgeted generation, never transport identity. */
+  readonly sourceId: string;
+  readonly generation: number;
+  readonly expiresAt: Date;
+  /** Resolver verifies provenance, lifecycle, factor/operation admission and headroom. */
+  readonly admitted: boolean;
+  readonly recipient: string;
+  readonly subject: string;
+  readonly html: string;
+  readonly text: string;
+  readonly origin: string;
+  readonly templateVersion: string;
+}
+
+export interface SystemEmailResolver {
+  /** Reload exact scope on EVERY call, including immediately before CAS. */
+  resolve(context: SystemEmailContext): Promise<SystemEmailResolution | null>;
+}
+
+export interface SystemEmailEnvelope {
+  readonly to: string;
+  readonly from: string;
+  readonly subject: string;
+  readonly html: string;
+  readonly text: string;
+}
+
+export interface SystemEmailProvider {
+  initiate(
+    envelope: SystemEmailEnvelope,
+    idempotencyKey: string,
+  ): Promise<unknown>;
+}
+
+/** All values require reviewed configuration; there are no production defaults. */
+export interface SystemEmailPolicy {
+  readonly enabled: boolean;
+  readonly namespace: string;
+  readonly providerAccount: string;
+  readonly sender: string;
+  readonly maxPayloadBytes: number;
+  readonly approvedOrigins: readonly string[];
+  readonly templateVersions: readonly string[];
+  readonly fingerprintKey: Buffer;
+  readonly provider: SystemEmailProvider;
+  /** Durable redacted denial audit. An outage must never allow initiation. */
+  readonly auditDenied: (
+    context: SystemEmailContext,
+    effectId?: string,
+  ) => Promise<void>;
+}
+
+export type SystemEmailCompatibilityOptions = EmailOptions;

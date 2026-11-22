@@ -16,11 +16,11 @@ import {
 } from './assessment-definition-persistence.helper';
 import {
   AcademicStructureRefusalException,
-  hasLiveSubjectCohortAssignment,
   lockSchoolRow,
   toDefinitionVersionDto,
   writeAcademicAudit,
 } from './academic-structure.helper';
+import { hasLiveDefinableAssignment } from './assessment-definer-assignment.helper';
 import { effectDigest } from './academic-effect-intent.helper';
 import {
   assertResponsibleActorsLive,
@@ -80,10 +80,9 @@ export async function defineDefinition(
         dto.organization_id,
         dto.period_id,
       );
-      const hasAssignment = await hasLiveSubjectCohortAssignment(
+      const hasAssignment = await hasLiveDefinableAssignment(
         tx,
         tenantId,
-        actorId,
         dto.cohort_id,
         dto.subject_id,
         dto.organization_id,
@@ -96,7 +95,7 @@ export async function defineDefinition(
         { has_live_assignment: hasAssignment, existing },
         id,
       );
-      // US-02.2: a collision names the clashing definition (the actor is assigned to it).
+      // US-02.2: a collision names the clashing definition (a definition of this live school pair).
       if (!verdict.ok && verdict.refusal === 'COLLISION') {
         throw collisionRefusal(existing, dto);
       }

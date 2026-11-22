@@ -5,6 +5,7 @@ import {
   listAssignmentHolders,
   listMyAssignments,
 } from './assessment-assignments-read.helper';
+import { listSchoolAssignments } from './assessment-assignments-school.helper';
 import type { AssessmentReadActor } from './assessment-read-actor.helper';
 import type {
   AcademicStructureAssignmentHoldersQueryDto,
@@ -35,5 +36,14 @@ export class AssessmentAssignmentsService {
     actor: AssessmentReadActor,
   ) {
     return listAssignmentHolders(this.prisma, query, scope, tenantId, actor);
+  }
+
+  /** Every live assignment of one school leaf (administrator definition pickers). */
+  school(
+    query: AcademicStructureAssignmentListQueryDto,
+    scope: ActorOrganizationScope | undefined,
+    tenantId: string,
+  ) {
+    return listSchoolAssignments(this.prisma, query, scope, tenantId);
   }
 }

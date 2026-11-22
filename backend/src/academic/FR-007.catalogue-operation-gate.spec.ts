@@ -47,6 +47,8 @@ const EXPECTED: Record<string, string> = {
   'AcademicAssessmentAssignmentsController.mine': 'academic.assessment_assignment.list_mine',
   'AcademicAssessmentAssignmentsController.holders':
     'academic.assessment_assignment.list_holders',
+  'AcademicAssessmentAssignmentsController.school':
+    'academic.assessment_assignment.list_school',
 };
 
 function handlers(controller: Ctor): string[] {

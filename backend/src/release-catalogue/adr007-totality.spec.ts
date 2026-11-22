@@ -1,3 +1,9 @@
+import 'reflect-metadata';
+import { Controller, Get } from '@nestjs/common';
+import {
+  discoverReleaseControllers,
+  extractReleaseInventory,
+} from './adr007-release-inventory.helper';
 import { RELEASE_CATALOGUE_ENTRIES } from './release-catalogue.entries';
 import {
   verifyReleaseBuild,
@@ -45,6 +51,39 @@ function check(f = fixture()): string[] {
 }
 
 describe('RELEASE-AUTH-AC-001 release artifact totality', () => {
+  it('RELEASE-AUTH-AC-001 independently extracts executable HTTP aliases and child registrations without deduplicating collisions', () => {
+    @Controller('inventory')
+    class InventoryController {
+      @Get(['one', 'two'])
+      read(): string {
+        return 'ok';
+      }
+    }
+    const controllers = discoverReleaseControllers([InventoryController]);
+    const child = {
+      binding: 'job:independent-child',
+      artifact_member: 'backend',
+    };
+    expect(extractReleaseInventory(controllers, [child], 'backend')).toEqual([
+      { binding: 'GET /api/v1/inventory/one', artifact_member: 'backend' },
+      { binding: 'GET /api/v1/inventory/two', artifact_member: 'backend' },
+      child,
+    ]);
+    expect(
+      extractReleaseInventory(
+        [...controllers, ...controllers],
+        [child, child],
+        'backend',
+      ),
+    ).toHaveLength(6);
+    expect(() =>
+      extractReleaseInventory(
+        [],
+        [{ ...child, binding: 'GET /forged' }],
+        'backend',
+      ),
+    ).toThrow('HTTP_REGISTRATION_IN_NON_HTTP_INVENTORY');
+  });
   it('RELEASE-AUTH-AC-001 rejects unknown semantic vocabulary and blank evidence', () => {
     for (const [field, value, defect] of [
       ['operation_class', 'UNKNOWN', 'INVALID_OPERATION_CLASS:'],

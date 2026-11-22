@@ -28897,6 +28897,49 @@ model release_authority_cohort_assignments {
   @@schema("public")
 }
 
+/// PLATFORM_CONTROL_PLANE closed class: append-only root-signed key revocations (D-CP-7).
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model release_authority_key_revocations {
+  id                       String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  target_key               String
+  key_id                   String
+  reason                   String
+  document_digest          String
+  document_bytes           String
+  signer_key_ids           String[]
+  idempotency_key          String   @unique
+  actor_ref                String
+  effect_id                String   @unique @db.Uuid
+  generation               BigInt
+  revoked_profile_digests  String[] @default([])
+  revoked_artifact_digests String[] @default([])
+  revoked_at               DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([target_key, key_id], map: "release_authority_key_revocations_target_key_key")
+  @@schema("public")
+}
+
+/// PLATFORM_CONTROL_PLANE closed class: append-only signed cohort revisions (D-CP-8).
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model release_authority_cohort_revisions {
+  target_key        String
+  cohort_id         String
+  revision          Int
+  membership_digest String
+  document_digest   String
+  document_bytes    String
+  signer_key_ids    String[]
+  classification    String
+  idempotency_key   String   @unique
+  actor_ref         String
+  effect_id         String   @unique @db.Uuid
+  generation        BigInt
+  committed_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@id([target_key, cohort_id, revision])
+  @@schema("public")
+}
+
 // ---------------------------------------------------------------------------
 // Tables the migrations create that schema.prisma had no model for (the reverse
 // check in gate [60] refuses an extra table). Each model records the table's real

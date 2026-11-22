@@ -42,7 +42,10 @@ function setup(overrides: Partial<OperatorSession> = {}) {
     session: jest.fn(async (): Promise<OperatorSession | null> => session),
     context: jest.fn(async (): Promise<AdmissionContext | null> => context),
   };
-  return { service: new ReleaseAuthorityControlService(admissions, store, authority), admissions, store, authority };
+  const effects = {
+    revokeKey: jest.fn(async () => ({ outcome: 'UNAVAILABLE' as const })),
+  };
+  return { service: new ReleaseAuthorityControlService(admissions, store, authority, effects), admissions, store, authority, effects };
 }
 
 describe('ADR007 authenticated control application service', () => {
@@ -137,12 +140,15 @@ describe('ADR007 authenticated control application service', () => {
     expect(store.lookupIntent).toHaveBeenCalledWith(deploymentTargetKey(TEST_TARGET), 'intent', 'owner');
   });
 
-  it('unsettled mutation envelopes remain refused', async () => {
-    const { service, store } = setup();
+  it('a transition-bound session never authorizes cohort, revocation or recovery effects', async () => {
+    const { service, store, effects } = setup();
+    // D-CP-7 replaced the blanket revocation refusal: an unsigned body is not
+    // a revocation document, so the session binding cannot match it.
     expect(await service.changeCohort('session', transitionRequestDigest(request), transitionIdempotencyKey(request))).toEqual({ outcome: 'REFUSED', code: 'COHORT_RECEIPT_CONTRACT_REQUIRED' });
-    expect(await service.revokeKey('session', transitionRequestDigest(request), transitionIdempotencyKey(request))).toEqual({ outcome: 'REFUSED', code: 'REVOCATION_ENVELOPE_REQUIRED' });
+    expect(await service.revokeKey('session', transitionRequestDigest(request))).toEqual({ outcome: 'REFUSED', code: 'OPERATOR_SESSION_REQUIRED' });
     expect(await service.recover('session', request)).toEqual({ outcome: 'REFUSED', code: 'OPERATOR_SESSION_REQUIRED' });
     expect(store.transition).not.toHaveBeenCalled();
+    expect(effects.revokeKey).not.toHaveBeenCalled();
   });
 
   it('recovery has a separate evidence digest and operation namespace', async () => {

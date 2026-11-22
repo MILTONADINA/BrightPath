@@ -4,6 +4,8 @@ import { ReleaseAuthorityStore } from './release-authority-store.service';
 import { sha256Digest } from './release-authority-canonical.helper';
 import { admissionIdempotencyKey } from './release-authority-admission-write.helper';
 import { deploymentTargetKey } from './release-authority.types';
+import type { ReleaseAuthorityControlStore } from './release-authority-control-store.service';
+import { parseKeyRevocation } from './release-authority-control-document.helper';
 import { transitionIdempotencyKey, transitionRequestDigest, type TransitionRequest } from './release-authority-transition.helper';
 
 /** Server authentication adapter, not an HTTP DTO or caller assertion. */
@@ -32,6 +34,7 @@ export class ReleaseAuthorityControlService {
     private readonly admissions: Pick<ReleaseAuthorityAdmissionStore, 'admitArtifact' | 'admitProfile'>,
     private readonly store: Pick<ReleaseAuthorityStore, 'transition' | 'lookupIntent'>,
     private readonly authority: ControlAuthority,
+    private readonly effects: Pick<ReleaseAuthorityControlStore, 'revokeKey'>,
   ) {}
 
   async admitArtifact(reference: string, bytes: string, intent: AdmissionIntent) {
@@ -65,12 +68,14 @@ export class ReleaseAuthorityControlService {
     return refused('COHORT_RECEIPT_CONTRACT_REQUIRED');
   }
 
-  async revokeKey(reference: string, evidenceDigest: string, idempotencyKey: string) {
-    const auth = await this.authenticate(reference, evidenceDigest, idempotencyKey);
+  /** D-CP-7: root-signed revocation document; a session alone never revokes. */
+  async revokeKey(reference: string, bytes: string) {
+    const auth = await this.authenticate(reference, sha256Digest(bytes), (ctx) => {
+      const doc = parseKeyRevocation(bytes, deploymentTargetKey(ctx.target));
+      return doc.ok ? doc.body.idempotency_key : '';
+    });
     if (!auth) return refused('OPERATOR_SESSION_REQUIRED');
-    // ADR control-plane table: "exact revocation envelope open". Do not use
-    // a WIDEN receipt as a revocation or install a runtime key registry.
-    return refused('REVOCATION_ENVELOPE_REQUIRED');
+    return this.effects.revokeKey(bytes, auth.context, auth.session.principal);
   }
 
   async recover(reference: string, request: TransitionRequest) {

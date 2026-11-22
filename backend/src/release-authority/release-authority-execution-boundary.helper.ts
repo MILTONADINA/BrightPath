@@ -46,6 +46,9 @@ export async function resolveExecutionBoundary(
 ): Promise<ResolvedExecution> {
   const definition = registry?.definitions.get(handler);
   if (!definition) return refuse();
+  // Workers have no authenticator-stamped USER principal model yet. Payload
+  // fields (including user and credential_channel) never establish a channel.
+  if (definition.kind !== 'HTTP' && definition.authentication === 'USER') return refuse();
   // No provider cryptographic/effect-mapping or byte exposure adapter is installed
   // by this package. A resolver declaration cannot stand in for that evidence.
   if (!['HTTP', 'JOB', 'CHILD_EFFECT'].includes(definition.kind) ||

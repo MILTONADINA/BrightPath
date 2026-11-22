@@ -201,7 +201,7 @@ describe('ADR-007 exact execution envelope', () => {
     await denied(s.gate.admitExecution(handler, s.input));
   });
   it('workers rederive resource scope at every invocation', async () => {
-    const s = setup(); s.definition.kind = 'JOB'; await s.gate.admitExecution(handler, s.input);
+    const s = setup(); s.definition.kind = 'JOB'; s.definition.authentication = 'MACHINE'; s.state.identity.authentication = 'MACHINE'; await s.gate.admitExecution(handler, s.input);
     s.state.identity.scope = { kind: 'TENANT', tenant_id: 'tenant-2' };
     await denied(s.gate.admitExecution(handler, s.input));
   });
@@ -215,6 +215,14 @@ describe('ADR-007 exact execution envelope', () => {
     await denied(s.gate.admitExecution(handler, s.input));
   });
   it('HTTP definition cannot be used as a worker adapter', async () => {
+    const s = setup(); await denied(s.gate.admitExecution(handler, s.input));
+  });
+  it.each(['JOB', 'CHILD_EFFECT'] as const)('%s refuses forged user channel without an authenticated worker principal', async (kind) => {
+    const s = setup(); s.definition.kind = kind;
+    await denied(s.gate.admitExecution(handler, s.input));
+    expect(s.resolve).not.toHaveBeenCalled();
+  });
+  it('HTTP definition remains unavailable as a worker binding', async () => {
     const s = setup(); await denied(s.gate.admitExecution(handler, s.input));
   });
   it('worker definition cannot be used as HTTP admission', async () => {

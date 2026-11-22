@@ -38,7 +38,7 @@ const ARTIFACT = manifestDigest(artifact);
 const intent = (id: string) => ({ intent_id: id, request_id: `req-${id}`, actor_ref: 'owner' });
 
 type Row = Record<string, unknown>;
-function fakeDb() {
+function fakeDb(loss: 'NONE' | 'LOST' | 'UNKNOWN' = 'NONE') {
   const db = { manifests: [] as Row[], audit: [] as Row[], activations: [] as Row[], fences: [] as Row[] };
   const tx = {
     release_authority_manifests: {
@@ -49,18 +49,53 @@ function fakeDb() {
           .sort((a, b) => Number(b.sequence) - Number(a.sequence))[0] ?? null,
       create: async ({ data }: { data: Row }) => (db.manifests.push(data), data),
     },
-    release_authority_audit: { create: async ({ data }: { data: Row }) => { const r = { ...data, id: `a${db.audit.length}` }; db.audit.push(r); return r; } },
+    release_authority_audit: {
+      findUnique: async ({ where }: { where: Row }) => db.audit.find((a) => a.intent_id === where.intent_id) ?? null,
+      create: async ({ data }: { data: Row }) => { const r = { ...data, id: `a${db.audit.length}` }; db.audit.push(r); return r; },
+    },
     release_authority_activations: { create: async ({ data }: { data: Row }) => (db.activations.push(data), data) },
     release_authority_fences: {
       findUnique: async () => db.fences[0] ?? null,
       create: async ({ data }: { data: Row }) => (db.fences.push(data), data),
     },
   };
-  const prisma = { $transaction: async (fn: (t: typeof tx) => unknown) => fn(tx) };
+  const prisma = {
+    release_authority_audit: { findUnique: async (arg: { where: Row }) => {
+      if (loss === 'UNKNOWN') throw new Error('lookup unavailable');
+      return tx.release_authority_audit.findUnique(arg);
+    } },
+    $transaction: async (fn: (t: typeof tx) => unknown) => {
+      const result = await fn(tx);
+      if (loss !== 'NONE') throw new Error('response lost after possible commit');
+      return result;
+    },
+  };
   return { db, store: new ReleaseAuthorityAdmissionStore(prisma as unknown as PrismaService) };
 }
 
 describe('RA-REV-F5/F9 durable admission', () => {
+  it('admission response loss reconciles the original effect or returns indeterminate', async () => {
+    const bytes = signEnvelope(artifact, [owner]);
+    const lost = fakeDb('LOST');
+    expect((await lost.store.admitArtifact(bytes, ctx, intent('lost'))).outcome).toBe('REPLAYED');
+    expect(lost.db.audit).toHaveLength(1);
+    const unknown = fakeDb('UNKNOWN');
+    expect(await unknown.store.admitArtifact(bytes, ctx, intent('unknown'))).toEqual({ outcome: 'INDETERMINATE', intent_id: 'unknown' });
+    expect(unknown.db.audit).toHaveLength(1);
+  });
+  it('D-CP-2 admission retries replay one effect; changed evidence or principal refuses', async () => {
+    const { db, store } = fakeDb();
+    const bytes = signEnvelope(artifact, [owner]);
+    expect((await store.admitArtifact(bytes, ctx, intent('replay'))).outcome).toBe('ADMITTED');
+    expect(await store.admitArtifact(bytes, ctx, { ...intent('replay'), request_id: 'second-attempt' })).toEqual({
+      outcome: 'REPLAYED', manifest_digest: ARTIFACT, effect_id: db.audit[0].effect_id,
+    });
+    expect(await store.admitArtifact(bytes + ' ', ctx, intent('replay'))).toEqual({ outcome: 'REFUSED', findings: ['INTENT_CONFLICT'] });
+    expect(await store.admitArtifact(bytes, ctx, { ...intent('replay'), actor_ref: 'other' })).toEqual({ outcome: 'REFUSED', findings: ['INTENT_CONFLICT'] });
+    expect(await store.admitProfile(bytes, ctx, intent('replay'))).toEqual({ outcome: 'REFUSED', findings: ['INTENT_CONFLICT'] });
+    expect(db.audit).toHaveLength(1);
+    expect(db.manifests).toHaveLength(1);
+  });
   it('RA-REV-F9-artifact an artifact admission writes its manifest and an ADMIT_ARTIFACT audit row', async () => {
     const { db, store } = fakeDb();
     expect((await store.admitArtifact(signEnvelope(artifact, [owner]), ctx, intent('a1'))).outcome).toBe('ADMITTED');

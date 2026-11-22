@@ -30,11 +30,16 @@ import {
   WebCeremonyLinkCompleteDto,
   WebCeremonyRecoveryStartDto,
 } from './dto/web-ceremony-link.dto';
+import { ceremonyLinkInvalid } from './ceremony-errors.helper';
+import { isInvitationSetupToken } from './invitation-setup.helper';
 import {
   WEB_CEREMONIES_RUNTIME,
   type WebCeremoniesRuntime,
 } from './web-ceremonies.runtime';
-import { CEREMONY_THROTTLE, WebCeremonyApiErrors } from './web-ceremonies.swagger';
+import {
+  CEREMONY_THROTTLE,
+  WebCeremonyApiErrors,
+} from './web-ceremonies.swagger';
 
 /**
  * Feature 42 identity-opaque recovery and setup (FR-001, FR-014).
@@ -67,7 +72,9 @@ export class RecoveryCeremonyController {
   @BffRoute('login')
   @HttpCode(202)
   @Throttle(CEREMONY_THROTTLE)
-  @ApiOperation({ summary: 'Request a password recovery link (identity-opaque)' })
+  @ApiOperation({
+    summary: 'Request a password recovery link (identity-opaque)',
+  })
   @ApiAcceptedResponse({ type: WebCeremonyAcceptedDto })
   @WebCeremonyApiErrors(400, 403, 429, 503)
   async startRecovery(
@@ -101,11 +108,26 @@ export class RecoveryCeremonyController {
   @ApiOperation({ summary: 'Set the first password from an invitation link' })
   @ApiOkResponse({ type: WebCeremonyCompletedDto })
   @WebCeremonyApiErrors(400, 403, 429, 503)
-  completeSetup(
+  async completeSetup(
     @Body() dto: WebCeremonyLinkCompleteDto,
     @Req() req: Request,
   ): Promise<WebCeremonyCompletedDto> {
-    return this.complete('ACCOUNT_SETUP', dto, req);
+    const runtime = this.live();
+    // OWNER-INVITE-001: an invitation link carries the invitation's own token
+    // (the invitation row is the hashed 72 h capability), so the setup step
+    // needs no second stored link: it creates the subject, or sets nothing
+    // when one already exists. Every other setup link is a ceremony link.
+    if (isInvitationSetupToken(dto.token)) {
+      if (!dto.contact_email) throw ceremonyLinkInvalid();
+      await runtime.invitationSetup.complete({
+        token: dto.token,
+        contactEmail: dto.contact_email,
+        newPassword: dto.new_password,
+      });
+      return { message: LINK_COMPLETED_MESSAGE };
+    }
+    await this.complete('ACCOUNT_SETUP', dto, req);
+    return { message: LINK_COMPLETED_MESSAGE };
   }
 
   private async complete(
@@ -114,7 +136,8 @@ export class RecoveryCeremonyController {
     req: Request,
   ): Promise<WebCeremonyCompletedDto> {
     // The intake already proved Origin equals the portal origin.
-    const origin = typeof req.headers.origin === 'string' ? req.headers.origin : '';
+    const origin =
+      typeof req.headers.origin === 'string' ? req.headers.origin : '';
     await this.live().recovery.complete(
       ceremony,
       dto.token,

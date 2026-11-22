@@ -25,6 +25,249 @@ export const BACKEND_ARTIFACT_MEMBER = 'backend';
 
 const DENIAL_SIGNAL = 'operation_gate_denied_total';
 
+// ---------------------------------------------------------------------------
+// FINANCE BINDINGS (feature 18 and feature 19)
+//
+// Every binding these two closed catalogues declare is listed here with its own
+// requirement row and that row's acceptance ids from
+// docs/product/PRODUCT_REQUIREMENT_REGISTER.csv. Listing is not enabling: each
+// binding still needs an activated manifest that admits its exact
+// catalogue_operation_id, so the global ReleaseOperationGuard keeps answering
+// 404 RELEASE.OPERATION.DISABLED until the finance rows are owner-approved.
+// ---------------------------------------------------------------------------
+
+const F18_READ_GATES: readonly string[] = [
+  'finance-adjustments-admission',
+  'release-applicability',
+  'manifest-admission',
+];
+const F18_WRITE_GATES: readonly string[] = [
+  ...F18_READ_GATES,
+  'intent-idempotency',
+];
+
+const F19_WRITE_GATES: readonly string[] = [
+  'supabase-session',
+  'release-applicability',
+  'release-capability',
+  'release-operation-contract',
+  'intent-idempotency',
+  'manifest-admission',
+];
+
+const PROVIDER_WRITE_GATES: readonly string[] = [
+  'supabase-session',
+  'release-capability',
+  'provider-admission',
+  'intent-idempotency',
+  'manifest-admission',
+];
+// A provider callback carries no user session: signature, tenant correlation and
+// provider-event idempotency replace it, as the auth callback entry declares.
+const PROVIDER_CALLBACK_GATES: readonly string[] = [
+  'provider-signature',
+  'tenant-correlation',
+  'provider-admission',
+  'intent-idempotency',
+  'manifest-admission',
+];
+
+/**
+ * Acceptance ids exactly as the requirement register records them for the finance
+ * rows. Never BP-RELEASE-TCB-001: that row owns the boot/meta catalogue, not
+ * finance. An unknown row is an empty list, which the entry validator refuses.
+ */
+const FINANCE_ACCEPTANCE_BY_REQUIREMENT: Readonly<
+  Record<string, readonly string[]>
+> = {
+  'BP-FIN-MANUAL-SETTLEMENT-001': [
+    'BP-FIN-MANUAL-SETTLEMENT-AC-001',
+    'BP-BLUEPRINT-0057-R01-AC-001',
+    'BP-BLUEPRINT-0247-R02-AC-001',
+    'BP-BLUEPRINT-0258-R01-AC-001',
+    'BP-BLUEPRINT-0259-R01-AC-001',
+    'BP-BLUEPRINT-0344-R01-AC-001',
+    'BP-BLUEPRINT-0710-R03-AC-001',
+  ],
+  'BP-FIN-CORRECTION-001': [
+    'BP-FIN-CORRECTION-AC-001',
+    'BP-BLUEPRINT-0034-R02-AC-001',
+    'BP-BLUEPRINT-0248-R01-AC-001',
+    'BP-BLUEPRINT-0256-R02-AC-001',
+    'BP-BLUEPRINT-0269-R06-AC-001',
+    'BP-BLUEPRINT-0489-R03-AC-001',
+  ],
+  'BP-FIN-VIEW-001': [
+    'BP-FIN-VIEW-AC-001',
+    'BP-BLUEPRINT-0249-R02-AC-001',
+    'BP-BLUEPRINT-0274-R01-AC-001',
+    'BP-BLUEPRINT-0275-R01-AC-001',
+    'BP-BLUEPRINT-0476-FRESH012-AC-001',
+  ],
+  'BP-FIN-EXPORT-001': [
+    'BP-FIN-EXPORT-AC-001',
+    'BP-BLUEPRINT-0274-R02-AC-001',
+    'BP-BLUEPRINT-0275-R02-AC-001',
+  ],
+  'BP-FINANCE-APPROVAL-POLICY-001': ['BP-FINANCE-APPROVAL-POLICY-AC-001'],
+  'BP-FINANCE-DEBT-ACTION-001': ['BP-FINANCE-DEBT-ACTION-AC-001'],
+  'BP-FINANCE-PAYMENT-PLAN-001': ['BP-FINANCE-PAYMENT-PLAN-AC-001'],
+  'BP-AID-POLICY-001': ['BP-AID-POLICY-AC-001', 'BP-BLUEPRINT-0271-R01-AC-001'],
+  'BP-AID-APPLICATION-001': [
+    'BP-AID-APPLICATION-AC-001',
+    'BP-BLUEPRINT-0272-R01-AC-001',
+  ],
+  'BP-AID-DECISION-001': [
+    'BP-AID-DECISION-AC-001',
+    'BP-BLUEPRINT-0272-R02-AC-001',
+  ],
+  'BP-AID-CREDIT-001': ['BP-AID-CREDIT-AC-001', 'BP-BLUEPRINT-0273-R01-AC-001'],
+  'BP-AID-APPEAL-001': ['BP-AID-APPEAL-AC-001', 'BP-BLUEPRINT-0272-R03-AC-001'],
+  'BP-FEE-ITEM-001': [
+    'BP-FEE-ITEM-AC-001',
+    'BP-BLUEPRINT-0250-R01-AC-001',
+    'BP-BLUEPRINT-0251-R01-AC-001',
+  ],
+  'BP-FEE-POLICY-DRAFT-001': ['BP-FEE-POLICY-DRAFT-AC-001'],
+  'BP-FEE-POLICY-PUBLISH-001': ['BP-FEE-POLICY-PUBLISH-AC-001'],
+  'BP-INVOICE-ISSUE-001': [
+    'BP-INVOICE-ISSUE-AC-001',
+    'BP-BLUEPRINT-0202-R01-AC-001',
+    'BP-BLUEPRINT-0251-R02-AC-001',
+    'BP-BLUEPRINT-0252-R01-AC-001',
+    'BP-BLUEPRINT-0253-R01-AC-001',
+    'BP-BLUEPRINT-0254-R01-AC-001',
+    'BP-BLUEPRINT-0255-R01-AC-001',
+    'BP-BLUEPRINT-0476-R01-AC-001',
+  ],
+  'BP-PAYMENT-ALLOCATE-001': [
+    'BP-PAYMENT-ALLOCATE-AC-001',
+    'BP-BLUEPRINT-0058-R04-AC-001',
+    'BP-BLUEPRINT-0259-R02-AC-001',
+    'BP-BLUEPRINT-0261-R02-AC-001',
+    'BP-BLUEPRINT-0265-R01-AC-001',
+    'BP-BLUEPRINT-0268-R01-AC-001',
+    'BP-BLUEPRINT-0476-R03-AC-001',
+  ],
+  'BP-INVOICE-CREDIT-001': [
+    'BP-INVOICE-CREDIT-AC-001',
+    'BP-BLUEPRINT-0256-R01-AC-001',
+    'BP-BLUEPRINT-0269-R04-AC-001',
+  ],
+  'BP-INVOICE-WAIVER-001': ['BP-INVOICE-WAIVER-AC-001'],
+  'BP-PAYMENT-INITIATE-001': [
+    'BP-PAYMENT-INITIATE-AC-001',
+    'BP-BLUEPRINT-0058-R01-AC-001',
+    'BP-BLUEPRINT-0261-R01-AC-001',
+    'BP-BLUEPRINT-0262-R01-AC-001',
+    'BP-BLUEPRINT-0263-R01-AC-001',
+    'BP-BLUEPRINT-0273-R02-AC-001',
+    'BP-BLUEPRINT-0319-R01-AC-001',
+    'BP-BLUEPRINT-0449-R01-AC-001',
+    'BP-BLUEPRINT-0476-R02-AC-001',
+    'BP-BLUEPRINT-0710-R01-AC-001',
+    'BP-BLUEPRINT-0450-FRESH010-AC-001',
+  ],
+  'BP-PAYMENT-RECONCILE-001': [
+    'BP-PAYMENT-RECONCILE-AC-001',
+    'BP-BLUEPRINT-0058-R03-AC-001',
+    'BP-BLUEPRINT-0202-R02-AC-001',
+    'BP-BLUEPRINT-0263-R02-AC-001',
+    'BP-BLUEPRINT-0264-R02-AC-001',
+    'BP-BLUEPRINT-0266-R02-AC-001',
+    'BP-BLUEPRINT-0319-R02-AC-001',
+    'BP-BLUEPRINT-0320-R02-AC-001',
+    'BP-BLUEPRINT-0344-R03-AC-001',
+    'BP-BLUEPRINT-0412-R02-AC-001',
+    'BP-BLUEPRINT-0449-R03-AC-001',
+    'BP-BLUEPRINT-0477-AC-001',
+    'BP-BLUEPRINT-0710-R02-AC-001',
+  ],
+  'BP-PAYMENT-REVERSAL-001': [
+    'BP-PAYMENT-REVERSAL-AC-001',
+    'BP-BLUEPRINT-0269-R02-AC-001',
+  ],
+  'BP-PAYMENT-DISPUTE-001': [
+    'BP-PAYMENT-DISPUTE-AC-001',
+    'BP-BLUEPRINT-0269-R03-AC-001',
+    'BP-BLUEPRINT-0476-R05-AC-001',
+  ],
+  'BP-PAYMENT-REFUND-001': [
+    'BP-PAYMENT-REFUND-AC-001',
+    'BP-BLUEPRINT-0058-R05-AC-001',
+    'BP-BLUEPRINT-0269-R01-AC-001',
+    'BP-BLUEPRINT-0450-AC-001',
+    'BP-BLUEPRINT-0476-R04-AC-001',
+  ],
+  'BP-FINANCE-DUE-POLICY-001': ['BP-FINANCE-DUE-POLICY-AC-001'],
+  'BP-PAYMENT-CALLBACK-001': [
+    'BP-PAYMENT-CALLBACK-AC-001',
+    'BP-BLUEPRINT-0058-R02-AC-001',
+    'BP-BLUEPRINT-0141-R01-AC-001',
+    'BP-BLUEPRINT-0264-R01-AC-001',
+    'BP-BLUEPRINT-0344-R02-AC-001',
+    'BP-BLUEPRINT-0411-AC-001',
+    'BP-BLUEPRINT-0412-R01-AC-001',
+    'BP-BLUEPRINT-0449-R02-AC-001',
+  ],
+};
+
+interface FinanceOperationSpec {
+  readonly id: string;
+  readonly binding: string;
+  readonly requirement: string;
+  readonly effect: 'NONE' | 'ZERO_OR_ONE';
+  readonly gates: readonly string[];
+  readonly purpose: string;
+  readonly resourceScope: string;
+  readonly dutySeparation: string;
+  readonly projection: string;
+  readonly recovery: string;
+  readonly signal: string;
+  readonly dependencies?: readonly string[];
+  readonly revalidation?: CatalogueEntry['effect_time_revalidation'];
+  /** POST /payments/providers/:operationId/callbacks: provider-authenticated. */
+  readonly providerCallback?: boolean;
+}
+
+/**
+ * One finance BUSINESS_HTTP entry, or the provider-callback entry whose boot rule
+ * is provider authentication. Nothing here enables the binding.
+ */
+function financeOperation(spec: FinanceOperationSpec): CatalogueEntry {
+  return {
+    catalogue_operation_id: spec.id,
+    operation_class:
+      spec.providerCallback === true ? 'PROVIDER_CALLBACK' : 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: spec.binding,
+    client_versions: [],
+    requirement_id: spec.requirement,
+    acceptance_ids: FINANCE_ACCEPTANCE_BY_REQUIREMENT[spec.requirement] ?? [],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    dependencies: spec.dependencies ?? [],
+    data_class: 'TENANT_FINANCIAL_RECORD',
+    effect_class: spec.effect,
+    idempotency: spec.effect === 'NONE' ? 'NONE' : 'INTENT_ID',
+    gates: spec.gates,
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL, spec.signal],
+    recovery_path: spec.recovery,
+    purpose: spec.purpose,
+    resource_scope: spec.resourceScope,
+    duty_separation: spec.dutySeparation,
+    projection: spec.projection,
+    effect_time_revalidation: spec.revalidation ?? ['ENTITLEMENT', 'PROFILE'],
+    ...(spec.providerCallback === true
+      ? {
+          boot_route_kind: 'CALLBACK' as const,
+          boot_rule: 'PROVIDER_AUTHENTICATED' as const,
+        }
+      : {}),
+    semantic_digest: `sem.v1:${spec.id}`,
+  };
+}
+
 export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   // ------------------------------------------------------------ HEALTH (FR-012)
   {
@@ -45,7 +288,8 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     signals: [DENIAL_SIGNAL, 'health_probe_status'],
     recovery_path: 'stateless probe; redeploy the admitted artifact',
     purpose: 'liveness probe for the platform operator and load balancer',
-    resource_scope: 'process liveness only; no tenant, school or principal data',
+    resource_scope:
+      'process liveness only; no tenant, school or principal data',
     duty_separation: 'read-only probe; cannot change any state',
     projection: 'status literal only',
     effect_time_revalidation: ['PROFILE'],
@@ -71,7 +315,8 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     signals: [DENIAL_SIGNAL, 'health_probe_status'],
     recovery_path: 'stateless probe; redeploy the admitted artifact',
     purpose: 'readiness probe for the platform operator',
-    resource_scope: 'dependency reachability only; no tenant, school or principal data',
+    resource_scope:
+      'dependency reachability only; no tenant, school or principal data',
     duty_separation: 'read-only probe; cannot change any state',
     projection: 'component status literals only',
     effect_time_revalidation: ['PROFILE'],
@@ -99,7 +344,8 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     recovery_path: 'stateless read; clients keep their last known policy',
     purpose: 'tell a native client whether its version is supported',
     resource_scope: 'platform-wide version policy; no tenant data',
-    duty_separation: 'read-only; policy is changed only by a release, never by this route',
+    duty_separation:
+      'read-only; policy is changed only by a release, never by this route',
     projection: 'support verdict and minimum version only',
     effect_time_revalidation: ['PROFILE'],
     boot_route_kind: 'VERSION_POLICY',
@@ -123,7 +369,8 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     gates: ['throttle-public', 'manifest-admission'],
     audit_policy: 'denial-audited-no-payload',
     signals: [DENIAL_SIGNAL],
-    recovery_path: 'intent replay returns the recorded outcome; no partial lead row',
+    recovery_path:
+      'intent replay returns the recorded outcome; no partial lead row',
     purpose: 'capture one marketing lead from the public site',
     resource_scope: 'one lead record; never reads tenant data',
     duty_separation: 'submitter cannot read or change any stored lead',
@@ -153,8 +400,10 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     recovery_path: 'failed login creates no session; retry is a new ceremony',
     purpose: 'establish one portal BFF session (ADR-005)',
     resource_scope: 'the presenting principal only',
-    duty_separation: 'a session cannot grant itself capabilities; authorization is server-derived',
-    projection: 'opaque HttpOnly session cookie; no provider token to browser JavaScript',
+    duty_separation:
+      'a session cannot grant itself capabilities; authorization is server-derived',
+    projection:
+      'opaque HttpOnly session cookie; no provider token to browser JavaScript',
     effect_time_revalidation: ['ENTITLEMENT', 'PROFILE'],
     boot_route_kind: 'AUTHENTICATION',
     boot_rule: 'PRE_PRINCIPAL_THROTTLED',
@@ -202,7 +451,8 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     gates: ['throttle-auth', 'bff-intake', 'manifest-admission'],
     audit_policy: 'auth-event-audited-no-credential',
     signals: [DENIAL_SIGNAL],
-    recovery_path: 'a lost rotation response leaves the new handle authoritative; re-login otherwise',
+    recovery_path:
+      'a lost rotation response leaves the new handle authoritative; re-login otherwise',
     purpose: 'rotate the portal session handle',
     resource_scope: 'the caller session only',
     duty_separation: 'rotation cannot widen the session principal or scope',
@@ -228,7 +478,8 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     gates: ['throttle-auth', 'bff-intake', 'manifest-admission'],
     audit_policy: 'auth-event-audited-no-credential',
     signals: [DENIAL_SIGNAL],
-    recovery_path: 'logout is terminal; a repeat finds no session and changes nothing',
+    recovery_path:
+      'logout is terminal; a repeat finds no session and changes nothing',
     purpose: 'end the portal session',
     resource_scope: 'the caller session only',
     duty_separation: 'ends only the presenting session',
@@ -246,19 +497,31 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     binding: 'POST /api/v1/auth/oauth/callback',
     client_versions: [],
     requirement_id: 'BP-RELEASE-TCB-001',
-    acceptance_ids: ['BP-BLUEPRINT-0141-R02-AC-001', 'BP-BLUEPRINT-0020-R03-AC-001'],
+    acceptance_ids: [
+      'BP-BLUEPRINT-0141-R02-AC-001',
+      'BP-BLUEPRINT-0020-R03-AC-001',
+    ],
     scope_kind: 'PRE_PRINCIPAL',
     dependencies: [],
     data_class: 'CREDENTIAL',
     effect_class: 'ZERO_OR_ONE',
     idempotency: 'INTENT_ID',
-    gates: ['provider-signature', 'tenant-correlation', 'intent-idempotency', 'ceremony-release-guard', 'manifest-admission'],
+    gates: [
+      'provider-signature',
+      'tenant-correlation',
+      'intent-idempotency',
+      'ceremony-release-guard',
+      'manifest-admission',
+    ],
     audit_policy: 'callback-audited-no-payload',
     signals: [DENIAL_SIGNAL, 'callback_rejected_total'],
-    recovery_path: 'replayed callback returns the recorded outcome and applies nothing',
-    purpose: 'complete an identity-provider ceremony (disabled in release 1, O-05-1)',
+    recovery_path:
+      'replayed callback returns the recorded outcome and applies nothing',
+    purpose:
+      'complete an identity-provider ceremony (disabled in release 1, O-05-1)',
     resource_scope: 'the ceremony bound to the presented state value only',
-    duty_separation: 'the provider cannot choose the principal, tenant or school',
+    duty_separation:
+      'the provider cannot choose the principal, tenant or school',
     projection: 'ceremony outcome only; no provider token returned',
     effect_time_revalidation: ['PROVIDER_GATE', 'PROFILE'],
     boot_route_kind: 'CALLBACK',
@@ -282,10 +545,12 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     gates: ['operator-role', 'bff-channel', 'boot-policy'],
     audit_policy: 'release_admission_receipts',
     signals: [DENIAL_SIGNAL, 'release_admission_refused_total'],
-    recovery_path: 'append-only manifest row plus receipt; lost response reconciles via receipts',
+    recovery_path:
+      'append-only manifest row plus receipt; lost response reconciles via receipts',
     purpose: 'admit a signed release manifest into the store (not activation)',
     resource_scope: 'release control plane only',
-    duty_separation: 'manifest signers are not the admitting operator; a manifest never chooses its own root',
+    duty_separation:
+      'manifest signers are not the admitting operator; a manifest never chooses its own root',
     projection: 'receipt only',
     effect_time_revalidation: ['PROFILE'],
     boot_route_kind: 'BOOTSTRAP',
@@ -305,13 +570,20 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     data_class: 'CONTROL_PLANE',
     effect_class: 'ZERO_OR_ONE',
     idempotency: 'INTENT_ID',
-    gates: ['operator-role', 'bff-channel', 'boot-policy', 'compare-and-swap-generation'],
+    gates: [
+      'operator-role',
+      'bff-channel',
+      'boot-policy',
+      'compare-and-swap-generation',
+    ],
     audit_policy: 'release_admission_receipts',
     signals: [DENIAL_SIGNAL, 'release_activation_refused_total'],
-    recovery_path: 'compare-and-swap on generation; lost response reconciles via receipts',
+    recovery_path:
+      'compare-and-swap on generation; lost response reconciles via receipts',
     purpose: 'activate one admitted manifest generation',
     resource_scope: 'release control plane only',
-    duty_separation: 'activation needs a separately admitted manifest and the boot policy',
+    duty_separation:
+      'activation needs a separately admitted manifest and the boot policy',
     projection: 'receipt only',
     effect_time_revalidation: ['PROFILE'],
     boot_route_kind: 'BOOTSTRAP',
@@ -331,10 +603,16 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     data_class: 'CONTROL_PLANE',
     effect_class: 'ZERO_OR_ONE',
     idempotency: 'INTENT_ID',
-    gates: ['operator-role', 'bff-channel', 'boot-policy', 'compare-and-swap-generation'],
+    gates: [
+      'operator-role',
+      'bff-channel',
+      'boot-policy',
+      'compare-and-swap-generation',
+    ],
     audit_policy: 'release_admission_receipts',
     signals: [DENIAL_SIGNAL, 'release_rollback_refused_total'],
-    recovery_path: 're-admit the previous compatible manifest; never route an incompatible client',
+    recovery_path:
+      're-admit the previous compatible manifest; never route an incompatible client',
     purpose: 're-activate a previous compatible manifest generation',
     resource_scope: 'release control plane only',
     duty_separation: 'rollback target must be an admitted, compatible manifest',
@@ -388,7 +666,8 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     gates: ['operator-role', 'bff-channel', 'pre-admitted-local-policy'],
     audit_policy: 'denial-audited-no-payload',
     signals: [DENIAL_SIGNAL],
-    recovery_path: 'read-only; used to reconcile a lost release-control response',
+    recovery_path:
+      'read-only; used to reconcile a lost release-control response',
     purpose: 'reconcile release-control intents whose response was lost',
     resource_scope: 'release control plane receipts only',
     duty_separation: 'read-only',
@@ -414,22 +693,758 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     gates: ['supabase-session', 'tenant-school-predicate', 'sync-tenant-scope'],
     audit_policy: 'denial-audited-no-payload',
     signals: [DENIAL_SIGNAL],
-    recovery_path: 'read-only; stays reachable under emergency disable and TCB fault',
-    purpose: 'read the server copy of a conflicting record to resolve an initiated effect',
+    recovery_path:
+      'read-only; stays reachable under emergency disable and TCB fault',
+    purpose:
+      'read the server copy of a conflicting record to resolve an initiated effect',
     resource_scope: 'one record inside the caller tenant and leaf school',
-    duty_separation: 'read-only; resolving the conflict is a separate catalogued operation',
+    duty_separation:
+      'read-only; resolving the conflict is a separate catalogued operation',
     projection: 'the caller-visible projection of the conflicting record',
     effect_time_revalidation: ['RELATIONSHIP', 'ENTITLEMENT'],
     boot_route_kind: 'RECONCILIATION',
     boot_rule: 'RECONCILE_INITIATED_ONLY',
     semantic_digest: 'sem.v1:sync.reconciliation.conflict_read',
   },
+  // ------------------- FEATURE 18 finance bindings (23 catalogue rows)
+  //
+  // FINANCE_ADJUSTMENTS_OPERATIONS (finance-adjustments.catalogue.ts) declares every
+  // id below; each row keeps its own requirement and acceptance ids. Every row is
+  // release DISABLED and carries a PENDING global-acceptance cell, so this listing
+  // only names the binding; it does not admit it.
+
+  financeOperation({
+    id: 'finance.settlement.record_manual',
+    binding: 'POST /api/v1/finance/settlements/manual',
+    requirement: 'BP-FIN-MANUAL-SETTLEMENT-001',
+    effect: 'ZERO_OR_ONE',
+    gates: F18_WRITE_GATES,
+    purpose:
+      'record one manual cash or bank settlement with the receipt/reference evidence the school holds',
+    resourceScope:
+      'one settlement and its evidence inside the caller tenant and leaf school',
+    dutySeparation:
+      'the recording preparer cannot approve the correction or reversal of the same settlement',
+    projection:
+      'the recorded settlement, its evidence reference and its unallocated remainder',
+    recovery:
+      'intent replay returns the recorded settlement; a lost response stays indeterminate, never a second receipt',
+    signal: 'finance_settlement_recorded_total',
+  }),
+  financeOperation({
+    id: 'finance.settlement.get',
+    binding: 'GET /api/v1/finance/settlements/:id',
+    requirement: 'BP-FIN-MANUAL-SETTLEMENT-001',
+    effect: 'NONE',
+    gates: F18_READ_GATES,
+    purpose:
+      'read one manual settlement with its receipt evidence and allocation state',
+    resourceScope: 'one settlement inside the caller tenant and leaf school',
+    dutySeparation:
+      'read-only; recording, allocation and reversal are separate catalogued operations',
+    projection:
+      'the settlement, its evidence reference and its allocation remainder',
+    recovery: 'stateless read; no effect to replay',
+    signal: 'finance_settlement_read_total',
+  }),
+  financeOperation({
+    id: 'finance.correction.prepare',
+    binding: 'POST /api/v1/finance/corrections',
+    requirement: 'BP-FIN-CORRECTION-001',
+    effect: 'ZERO_OR_ONE',
+    gates: F18_WRITE_GATES,
+    purpose:
+      'append one balanced financial correction with its reason and evidence',
+    resourceScope:
+      'one correction against the settlement or obligation it names, inside the caller scope',
+    dutySeparation: 'the preparer cannot approve the same correction',
+    projection: 'the appended correction, its reason and its approval state',
+    recovery:
+      'intent replay returns the appended correction; a partial append is refused, never rounded to success',
+    signal: 'finance_correction_appended_total',
+  }),
+  financeOperation({
+    id: 'finance.correction.approve',
+    binding: 'POST /api/v1/finance/corrections/:id/approve',
+    requirement: 'BP-FIN-CORRECTION-001',
+    effect: 'ZERO_OR_ONE',
+    gates: F18_WRITE_GATES,
+    purpose:
+      'approve one prepared financial correction as a distinct finance approver',
+    resourceScope:
+      'one prepared correction inside the caller tenant and leaf school',
+    dutySeparation: 'the approver is never the preparer of the same correction',
+    projection: 'the recorded approval; the corrected balance moves once',
+    recovery:
+      'intent replay returns the recorded approval; the balance moves at most once',
+    signal: 'finance_correction_approved_total',
+  }),
+  financeOperation({
+    id: 'finance.correction.list',
+    binding: 'GET /api/v1/finance/corrections',
+    requirement: 'BP-FIN-CORRECTION-001',
+    effect: 'NONE',
+    gates: F18_READ_GATES,
+    purpose: 'list corrections for the caller school with their approval state',
+    resourceScope: 'correction rows inside the caller tenant and leaf school',
+    dutySeparation:
+      'read-only; preparing and approving are separate catalogued operations',
+    projection: "correction headers without another school's rows",
+    recovery: 'stateless read; no effect to replay',
+    signal: 'finance_correction_read_total',
+  }),
+  financeOperation({
+    id: 'finance.correction.get',
+    binding: 'GET /api/v1/finance/corrections/:id',
+    requirement: 'BP-FIN-CORRECTION-001',
+    effect: 'NONE',
+    gates: F18_READ_GATES,
+    purpose: 'read one correction with its reason, lines and approval state',
+    resourceScope: 'one correction inside the caller tenant and leaf school',
+    dutySeparation: 'read-only',
+    projection: 'the correction with its balanced lines',
+    recovery: 'stateless read; no effect to replay',
+    signal: 'finance_correction_read_total',
+  }),
+  financeOperation({
+    id: 'finance.report.view',
+    binding: 'GET /api/v1/finance/ledger-reports/:kind',
+    requirement: 'BP-FIN-VIEW-001',
+    effect: 'NONE',
+    gates: F18_READ_GATES,
+    purpose: 'read one financial report projection for the caller school',
+    resourceScope:
+      'report rows inside the caller tenant and leaf school for one currency grouping',
+    dutySeparation:
+      'read-only; totals are currency-grouped and pending is never reported as settled',
+    projection: 'currency-grouped totals with pending separated from settled',
+    recovery: 'stateless read; no effect to replay',
+    signal: 'finance_report_read_total',
+  }),
+  financeOperation({
+    id: 'finance.export.generate',
+    binding: 'POST /api/v1/finance/exports',
+    requirement: 'BP-FIN-EXPORT-001',
+    effect: 'ZERO_OR_ONE',
+    gates: F18_WRITE_GATES,
+    purpose:
+      'generate one financial export under the caller school data class and retention rules',
+    resourceScope:
+      'one export artifact over the caller tenant and leaf school rows',
+    dutySeparation:
+      'the requester cannot widen the export beyond their own scope or read another school',
+    projection:
+      'the export identity and status only; bytes are delivered through the export capability',
+    recovery:
+      'intent replay returns the same export identity; a lost response is reconciled by id',
+    signal: 'finance_export_generated_total',
+  }),
+  financeOperation({
+    id: 'finance.export.retrieve',
+    binding: 'GET /api/v1/finance/exports/:id',
+    requirement: 'BP-FIN-EXPORT-001',
+    effect: 'NONE',
+    gates: F18_READ_GATES,
+    purpose: 'retrieve one previously generated export artifact',
+    resourceScope:
+      'one export artifact the caller requested inside their scope',
+    dutySeparation: 'read-only; retrieval never recreates or extends an export',
+    projection: 'the export artifact bytes or its signed capability reference',
+    recovery: 'stateless read of an existing artifact',
+    signal: 'finance_export_read_total',
+  }),
+  financeOperation({
+    id: 'finance.export.revoke',
+    binding: 'POST /api/v1/finance/exports/:id/revoke',
+    requirement: 'BP-FIN-EXPORT-001',
+    effect: 'ZERO_OR_ONE',
+    gates: F18_WRITE_GATES,
+    purpose: 'revoke one generated export so its capability stops resolving',
+    resourceScope:
+      'one export artifact inside the caller tenant and leaf school',
+    dutySeparation: 'revocation needs the same authority as generation',
+    projection: 'revocation receipt only',
+    recovery:
+      'intent replay returns the recorded revocation; revocation is idempotent',
+    signal: 'finance_export_revoked_total',
+  }),
+  financeOperation({
+    id: 'finance.approval_policy.prepare',
+    binding: 'POST /api/v1/finance/approval-policies',
+    requirement: 'BP-FINANCE-APPROVAL-POLICY-001',
+    effect: 'ZERO_OR_ONE',
+    gates: F18_WRITE_GATES,
+    purpose: 'prepare one school approval policy version with its thresholds',
+    resourceScope: 'one policy version for the caller school',
+    dutySeparation: 'the preparer cannot approve the same policy version',
+    projection: 'the prepared policy version and its state',
+    recovery:
+      'intent replay returns the same version; a concurrent prepare fails the compare-and-set',
+    signal: 'finance_policy_prepared_total',
+  }),
+  financeOperation({
+    id: 'finance.approval_policy.approve',
+    binding: 'POST /api/v1/finance/approval-policies/:id/approve',
+    requirement: 'BP-FINANCE-APPROVAL-POLICY-001',
+    effect: 'ZERO_OR_ONE',
+    gates: F18_WRITE_GATES,
+    purpose: 'approve one prepared approval policy version',
+    resourceScope: 'one prepared policy version for the caller school',
+    dutySeparation: 'the approver is never the preparer of the same version',
+    projection: 'the approved policy version and its effective state',
+    recovery:
+      'intent replay returns the recorded approval; the version activates once',
+    signal: 'finance_policy_approved_total',
+  }),
+  financeOperation({
+    id: 'finance.collection_policy.prepare',
+    binding: 'POST /api/v1/finance/collection-policies',
+    requirement: 'BP-FINANCE-DEBT-ACTION-001',
+    effect: 'ZERO_OR_ONE',
+    gates: F18_WRITE_GATES,
+    purpose: 'prepare one school debt-action policy version',
+    resourceScope: 'one policy version for the caller school',
+    dutySeparation: 'the preparer cannot approve the same policy version',
+    projection: 'the prepared policy version and its state',
+    recovery:
+      'intent replay returns the same version; a concurrent prepare fails the compare-and-set',
+    signal: 'finance_collection_policy_prepared_total',
+  }),
+  financeOperation({
+    id: 'finance.plan_agreement.propose',
+    binding: 'POST /api/v1/finance/plan-agreements',
+    requirement: 'BP-FINANCE-PAYMENT-PLAN-001',
+    effect: 'ZERO_OR_ONE',
+    gates: F18_WRITE_GATES,
+    purpose: 'propose one payment-plan agreement over named obligations',
+    resourceScope:
+      'one agreement for the named obligations inside the caller tenant and leaf school',
+    dutySeparation:
+      "the proposer cannot accept the same agreement on the school's behalf",
+    projection: 'the proposed agreement and its installment schedule',
+    recovery:
+      'intent replay returns the same agreement; a lost response is reconciled by id',
+    signal: 'finance_plan_agreement_proposed_total',
+  }),
+  financeOperation({
+    id: 'finance.plan_agreement.accept',
+    binding: 'POST /api/v1/finance/plan-agreements/:id/accept',
+    requirement: 'BP-FINANCE-PAYMENT-PLAN-001',
+    effect: 'ZERO_OR_ONE',
+    gates: F18_WRITE_GATES,
+    purpose: 'accept one proposed payment-plan agreement',
+    resourceScope:
+      'one proposed agreement inside the caller tenant and leaf school',
+    dutySeparation: 'acceptance is a distinct act from proposing the agreement',
+    projection: 'the accepted agreement and its active schedule',
+    recovery:
+      'intent replay returns the recorded acceptance; the schedule activates once',
+    signal: 'finance_plan_agreement_accepted_total',
+  }),
+  financeOperation({
+    id: 'finance.plan_agreement.renegotiate',
+    binding: 'POST /api/v1/finance/plan-agreements/:id/renegotiate',
+    requirement: 'BP-FINANCE-PAYMENT-PLAN-001',
+    effect: 'ZERO_OR_ONE',
+    gates: F18_WRITE_GATES,
+    purpose: 'renegotiate one active agreement into a new version',
+    resourceScope:
+      'one active agreement inside the caller tenant and leaf school',
+    dutySeparation:
+      'a renegotiation needs the same separation as the original agreement',
+    projection: 'the replacement agreement version and its state',
+    recovery:
+      'intent replay returns the same replacement version; the prior version stays auditable',
+    signal: 'finance_plan_agreement_renegotiated_total',
+  }),
+  financeOperation({
+    id: 'finance.plan_agreement.missed',
+    binding: 'POST /api/v1/finance/plan-agreements/:id/missed-installment',
+    requirement: 'BP-FINANCE-PAYMENT-PLAN-001',
+    effect: 'ZERO_OR_ONE',
+    gates: F18_WRITE_GATES,
+    purpose: 'record one missed installment against an active agreement',
+    resourceScope:
+      'one agreement installment inside the caller tenant and leaf school',
+    dutySeparation:
+      'recording a miss grants no authority to charge or to change the plan',
+    projection: 'the recorded miss and the resulting plan state',
+    recovery:
+      'intent replay returns the recorded miss; a repeat is the same record',
+    signal: 'finance_plan_missed_total',
+  }),
+  financeOperation({
+    id: 'aid.policy.publish',
+    binding: 'POST /api/v1/aid/policies',
+    requirement: 'BP-AID-POLICY-001',
+    effect: 'ZERO_OR_ONE',
+    gates: F18_WRITE_GATES,
+    purpose: 'publish one financial-aid policy version for the caller school',
+    resourceScope: 'one aid policy version for the caller school',
+    dutySeparation:
+      'the publisher cannot approve a decision under the same policy version',
+    projection: 'the published policy version and its state',
+    recovery:
+      'intent replay returns the same version; a concurrent publish fails the compare-and-set',
+    signal: 'finance_aid_policy_published_total',
+  }),
+  financeOperation({
+    id: 'aid.application.submit',
+    binding: 'POST /api/v1/aid/applications',
+    requirement: 'BP-AID-APPLICATION-001',
+    effect: 'ZERO_OR_ONE',
+    gates: F18_WRITE_GATES,
+    purpose: 'submit one financial-aid application',
+    resourceScope:
+      'one application for the named learner inside the caller tenant and leaf school',
+    dutySeparation: 'the submitter cannot decide their own application',
+    projection: 'the submitted application and its state',
+    recovery:
+      'intent replay returns the same application; a partial submit is refused',
+    signal: 'finance_aid_application_submitted_total',
+  }),
+  financeOperation({
+    id: 'aid.decision.record',
+    binding: 'POST /api/v1/aid/decisions',
+    requirement: 'BP-AID-DECISION-001',
+    effect: 'ZERO_OR_ONE',
+    gates: F18_WRITE_GATES,
+    purpose: 'record one financial-aid decision with its evidence and reason',
+    resourceScope:
+      'one application decision inside the caller tenant and leaf school',
+    dutySeparation:
+      'the decision maker is never the applicant or the submitter',
+    projection: 'the recorded decision and its reason',
+    recovery:
+      'intent replay returns the recorded decision; a repeat is the same decision',
+    signal: 'finance_aid_decision_recorded_total',
+  }),
+  financeOperation({
+    id: 'aid.credit.apply',
+    binding: 'POST /api/v1/aid/credits',
+    requirement: 'BP-AID-CREDIT-001',
+    effect: 'ZERO_OR_ONE',
+    gates: F18_WRITE_GATES,
+    purpose: 'apply one approved aid award as an exact ledger credit',
+    resourceScope:
+      'one exact credit against the named obligation inside the caller tenant and leaf school',
+    dutySeparation:
+      'an award creates no payment success; the credit is a distinct ledger fact',
+    projection: 'the applied credit and the balance consequence',
+    recovery:
+      'intent replay returns the same credit; the balance moves at most once',
+    signal: 'finance_aid_credit_applied_total',
+  }),
+  financeOperation({
+    id: 'aid.appeal.submit',
+    binding: 'POST /api/v1/aid/appeals',
+    requirement: 'BP-AID-APPEAL-001',
+    effect: 'ZERO_OR_ONE',
+    gates: F18_WRITE_GATES,
+    purpose: 'submit one appeal against a recorded aid decision',
+    resourceScope:
+      'one appeal for one decision inside the caller tenant and leaf school',
+    dutySeparation: 'the appellant cannot decide the appeal',
+    projection: 'the submitted appeal and its state',
+    recovery:
+      'intent replay returns the same appeal; a partial submit is refused',
+    signal: 'finance_aid_appeal_submitted_total',
+  }),
+  financeOperation({
+    id: 'aid.appeal.decide',
+    binding: 'POST /api/v1/aid/appeals/:id/decide',
+    requirement: 'BP-AID-APPEAL-001',
+    effect: 'ZERO_OR_ONE',
+    gates: F18_WRITE_GATES,
+    purpose: 'decide one submitted aid appeal with its reason',
+    resourceScope: 'one appeal inside the caller tenant and leaf school',
+    dutySeparation:
+      'the decider is never the appellant or the original decision maker',
+    projection: 'the recorded appeal decision and its reason',
+    recovery:
+      'intent replay returns the recorded decision; a repeat is the same outcome',
+    signal: 'finance_aid_appeal_decided_total',
+  }),
+  // ------------------- FEATURE 19 finance bindings (21 catalogue rows)
+  //
+  // FINANCE_COLLECTION_OPERATION_CATALOGUE
+  // (finance-collection/contracts/finance-collection-operation.catalogue.ts) declares
+  // every id below. The three /payments entries are that feature's provider initiate,
+  // reconcile and callback bindings (US-19.6, US-19.7).
+
+  financeOperation({
+    id: 'finance.fee_item.create',
+    binding: 'POST /api/v1/finance/fee-items',
+    requirement: 'BP-FEE-ITEM-001',
+    effect: 'ZERO_OR_ONE',
+    gates: F19_WRITE_GATES,
+    purpose: 'create one fee item version with one exact currency',
+    resourceScope:
+      'the named school and academic period inside the caller tenant, re-checked in scope',
+    dutySeparation:
+      'the creator cannot approve a fee version that charges the fee item',
+    projection: 'the fee item version and its currency',
+    recovery:
+      'intent replay returns the same fee item version; a lost response is reconciled by id',
+    signal: 'finance_fee_item_created_total',
+  }),
+  financeOperation({
+    id: 'finance.fee_item.supersede',
+    binding: 'POST /api/v1/finance/fee-items/:id/supersede',
+    requirement: 'BP-FEE-ITEM-001',
+    effect: 'ZERO_OR_ONE',
+    gates: F19_WRITE_GATES,
+    purpose:
+      'supersede one fee item version by a new version under a compare-and-set',
+    resourceScope:
+      'one fee item version (path id) inside the caller tenant and leaf school',
+    dutySeparation: 'superseding never edits the prior version in place',
+    projection:
+      'the superseding version and the retire marker of the prior version',
+    recovery:
+      'intent replay returns the same superseding version; a stale expected_version is refused',
+    signal: 'finance_fee_item_superseded_total',
+  }),
+  financeOperation({
+    id: 'finance.fee_policy_draft.create',
+    binding: 'POST /api/v1/finance/fee-policy-drafts',
+    requirement: 'BP-FEE-POLICY-DRAFT-001',
+    effect: 'ZERO_OR_ONE',
+    gates: F19_WRITE_GATES,
+    purpose: 'create one fee-policy draft at version 1 for the caller school',
+    resourceScope:
+      'the caller school taken from the server session, never from the body',
+    dutySeparation: 'the drafter cannot publish the same draft',
+    projection: 'the draft identity and its version',
+    recovery:
+      'intent replay returns the same draft; a concurrent create fails the compare-and-set',
+    signal: 'finance_fee_policy_draft_created_total',
+  }),
+  financeOperation({
+    id: 'finance.fee_policy_draft.revise',
+    binding: 'PATCH /api/v1/finance/fee-policy-drafts/:id',
+    requirement: 'BP-FEE-POLICY-DRAFT-001',
+    effect: 'ZERO_OR_ONE',
+    gates: F19_WRITE_GATES,
+    purpose:
+      'revise one fee-policy draft into the next version under a compare-and-set',
+    resourceScope:
+      'one draft (path id) inside the caller tenant and leaf school',
+    dutySeparation: 'the reviser cannot publish the same draft',
+    projection: 'the new draft version',
+    recovery:
+      'intent replay returns the same new version; a stale expected_version is refused',
+    signal: 'finance_fee_policy_draft_revised_total',
+  }),
+  financeOperation({
+    id: 'finance.fee_policy.publish',
+    binding: 'POST /api/v1/finance/fee-policy-drafts/:id/publish',
+    requirement: 'BP-FEE-POLICY-PUBLISH-001',
+    effect: 'ZERO_OR_ONE',
+    gates: F19_WRITE_GATES,
+    purpose: 'publish one frozen fee-policy version from a draft',
+    resourceScope:
+      'one draft (path id) inside the caller tenant and leaf school',
+    dutySeparation:
+      'a different finance approver publishes what the preparer drafted',
+    projection:
+      'the frozen policy version; a concurrent publish returns the same frozen version',
+    recovery:
+      'intent replay returns the frozen version; publishing freezes once and never mutates the draft',
+    signal: 'finance_fee_policy_published_total',
+    dependencies: ['finance.fee_policy_draft.create'],
+  }),
+  financeOperation({
+    id: 'finance.obligation.batch.create',
+    binding: 'POST /api/v1/finance/obligation-batches',
+    requirement: 'BP-INVOICE-ISSUE-001',
+    effect: 'ZERO_OR_ONE',
+    gates: F19_WRITE_GATES,
+    purpose:
+      'issue learner obligations from one published fee version as one batch',
+    resourceScope:
+      'one batch over the frozen cohort inside the caller tenant and leaf school',
+    dutySeparation:
+      'issuing never marks funds as settled; each cohort member gets one obligation or one recorded refusal',
+    projection:
+      'the batch, its frozen cohort and the per-member outcome counts',
+    recovery:
+      'intent replay returns the same batch; members without an outcome stay visibly incomplete',
+    signal: 'finance_obligation_batch_issued_total',
+    dependencies: ['finance.fee_policy.publish'],
+  }),
+  financeOperation({
+    id: 'finance.obligation.batch.resume',
+    binding: 'POST /api/v1/finance/obligation-batches/:id/resume',
+    requirement: 'BP-INVOICE-ISSUE-001',
+    effect: 'ZERO_OR_ONE',
+    gates: F19_WRITE_GATES,
+    purpose: 'resume the remaining members of an incomplete obligation batch',
+    resourceScope:
+      'one batch (path id) inside the caller tenant and leaf school',
+    dutySeparation: 'resume adds no new effect beyond the original batch graph',
+    projection: 'the remaining per-member outcomes only',
+    recovery:
+      'the original batch digest applies; resume never expands the frozen cohort',
+    signal: 'finance_obligation_batch_resumed_total',
+    dependencies: ['finance.obligation.batch.create'],
+  }),
+  financeOperation({
+    id: 'finance.settlement.allocate',
+    binding: 'POST /api/v1/finance/settlements/:id/allocations',
+    requirement: 'BP-PAYMENT-ALLOCATE-001',
+    effect: 'ZERO_OR_ONE',
+    gates: F19_WRITE_GATES,
+    purpose:
+      'allocate one manual settlement across obligations under an atomic headroom compare',
+    resourceScope:
+      'one settlement (path id) and its obligations inside the caller tenant and leaf school',
+    dutySeparation:
+      'allocation is an explicit preparer act; no automatic or default allocation exists',
+    projection: 'the allocation set and the remaining unallocated amount',
+    recovery:
+      'intent replay returns the same allocation set; concurrent allocation never exceeds headroom',
+    signal: 'finance_settlement_allocated_total',
+    dependencies: ['finance.settlement.record_manual'],
+  }),
+  financeOperation({
+    id: 'finance.credit.request',
+    binding: 'POST /api/v1/finance/credits',
+    requirement: 'BP-INVOICE-CREDIT-001',
+    effect: 'ZERO_OR_ONE',
+    gates: F19_WRITE_GATES,
+    purpose: 'request one credit against a named obligation',
+    resourceScope:
+      'one obligation (body id) inside the caller tenant and leaf school',
+    dutySeparation: 'the requester cannot decide the same credit',
+    projection: 'the requested credit and its state',
+    recovery:
+      'intent replay returns the same request; a repeat is the same credit',
+    signal: 'finance_credit_requested_total',
+  }),
+  financeOperation({
+    id: 'finance.credit.decide',
+    binding: 'POST /api/v1/finance/credits/:id/decision',
+    requirement: 'BP-INVOICE-CREDIT-001',
+    effect: 'ZERO_OR_ONE',
+    gates: F19_WRITE_GATES,
+    purpose: 'decide one requested credit as a distinct finance approver',
+    resourceScope:
+      'one credit (path id) inside the caller tenant and leaf school',
+    dutySeparation: 'the decider is never the requester of the same credit',
+    projection: 'the recorded decision and the balance consequence',
+    recovery:
+      'intent replay returns the recorded decision; the balance moves at most once',
+    signal: 'finance_credit_decided_total',
+    dependencies: ['finance.credit.request'],
+  }),
+  financeOperation({
+    id: 'finance.waiver.request',
+    binding: 'POST /api/v1/finance/waivers',
+    requirement: 'BP-INVOICE-WAIVER-001',
+    effect: 'ZERO_OR_ONE',
+    gates: F19_WRITE_GATES,
+    purpose: 'request one waiver against a named obligation',
+    resourceScope:
+      'one obligation (body id) inside the caller tenant and leaf school',
+    dutySeparation: 'the requester cannot decide the same waiver',
+    projection: 'the requested waiver and its state',
+    recovery:
+      'intent replay returns the same request; a repeat is the same waiver',
+    signal: 'finance_waiver_requested_total',
+  }),
+  financeOperation({
+    id: 'finance.waiver.decide',
+    binding: 'POST /api/v1/finance/waivers/:id/decision',
+    requirement: 'BP-INVOICE-WAIVER-001',
+    effect: 'ZERO_OR_ONE',
+    gates: F19_WRITE_GATES,
+    purpose: 'decide one requested waiver as a distinct finance approver',
+    resourceScope:
+      'one waiver (path id) inside the caller tenant and leaf school',
+    dutySeparation: 'the decider is never the requester of the same waiver',
+    projection: 'the recorded decision and the balance consequence',
+    recovery:
+      'intent replay returns the recorded decision; the balance moves at most once',
+    signal: 'finance_waiver_decided_total',
+    dependencies: ['finance.waiver.request'],
+  }),
+  financeOperation({
+    id: 'finance.provider.initiate',
+    binding: 'POST /api/v1/payments/intents',
+    requirement: 'BP-PAYMENT-INITIATE-001',
+    effect: 'ZERO_OR_ONE',
+    gates: PROVIDER_WRITE_GATES,
+    purpose:
+      'reserve and initiate one payment intent against one admitted provider operation and account',
+    resourceScope:
+      'one obligation (body id) against one admitted provider operation/account inside the caller tenant',
+    dutySeparation:
+      'initiation never settles; only the authenticated ledger transition settles',
+    projection: 'the reserved intent and its server effect_id',
+    recovery:
+      'a lost initiation response stays indeterminate with the reservation retained; no second charge',
+    signal: 'finance_provider_intent_initiated_total',
+    revalidation: ['PROVIDER_GATE', 'ENTITLEMENT', 'PROFILE'],
+  }),
+  financeOperation({
+    id: 'finance.provider.reconcile',
+    binding: 'POST /api/v1/payments/intents/:id/reconcile',
+    requirement: 'BP-PAYMENT-RECONCILE-001',
+    effect: 'ZERO_OR_ONE',
+    gates: PROVIDER_WRITE_GATES,
+    purpose: 'reconcile one provider intent from authoritative provider status',
+    resourceScope:
+      'one provider intent (path id) inside the caller tenant and leaf school',
+    dutySeparation:
+      'reconciliation reads authoritative status and never starts a charge',
+    projection: 'one recorded state transition of the existing intent',
+    recovery:
+      'intent replay returns the same transition; an unreadable provider stays indeterminate',
+    signal: 'finance_provider_intent_reconciled_total',
+    dependencies: ['finance.provider.initiate'],
+    revalidation: ['PROVIDER_GATE', 'ENTITLEMENT', 'PROFILE'],
+  }),
+  financeOperation({
+    id: 'finance.reversal.record',
+    binding: 'POST /api/v1/finance/reversals',
+    requirement: 'BP-PAYMENT-REVERSAL-001',
+    effect: 'ZERO_OR_ONE',
+    gates: F19_WRITE_GATES,
+    purpose: 'record one requested reversal of a settlement',
+    resourceScope:
+      'one settlement (body id) inside the caller tenant and leaf school',
+    dutySeparation: 'the requester cannot decide the same reversal',
+    projection: 'the requested reversal and its state',
+    recovery:
+      'intent replay returns the same request; a repeat is the same reversal',
+    signal: 'finance_reversal_requested_total',
+  }),
+  financeOperation({
+    id: 'finance.reversal.decide',
+    binding: 'POST /api/v1/finance/reversals/:id/decision',
+    requirement: 'BP-PAYMENT-REVERSAL-001',
+    effect: 'ZERO_OR_ONE',
+    gates: F19_WRITE_GATES,
+    purpose: 'decide one requested reversal as a distinct finance approver',
+    resourceScope:
+      'one reversal (path id) inside the caller tenant and leaf school',
+    dutySeparation:
+      'the approver is a finance approver who is not the preparer',
+    projection: 'the recorded decision and the ledger consequence',
+    recovery:
+      'intent replay returns the recorded decision; the reversal applies at most once',
+    signal: 'finance_reversal_decided_total',
+    dependencies: ['finance.reversal.record'],
+  }),
+  financeOperation({
+    id: 'finance.dispute.open',
+    binding: 'POST /api/v1/finance/disputes',
+    requirement: 'BP-PAYMENT-DISPUTE-001',
+    effect: 'ZERO_OR_ONE',
+    gates: F19_WRITE_GATES,
+    purpose: 'open one dispute over a payment',
+    resourceScope:
+      'one payment (body id) inside the caller tenant and leaf school',
+    dutySeparation: 'the opener cannot resolve the same dispute',
+    projection: 'the open dispute and its state',
+    recovery: 'intent replay returns the same open dispute',
+    signal: 'finance_dispute_opened_total',
+  }),
+  financeOperation({
+    id: 'finance.dispute.resolve',
+    binding: 'POST /api/v1/finance/disputes/:id/resolution',
+    requirement: 'BP-PAYMENT-DISPUTE-001',
+    effect: 'ZERO_OR_ONE',
+    gates: F19_WRITE_GATES,
+    purpose: 'resolve one open dispute with its reason',
+    resourceScope:
+      'one dispute (path id) inside the caller tenant and leaf school',
+    dutySeparation: 'the resolver is never the opener of the same dispute',
+    projection: 'the recorded resolution and its ledger consequence',
+    recovery:
+      'intent replay returns the recorded resolution; the dispute resolves at most once',
+    signal: 'finance_dispute_resolved_total',
+    dependencies: ['finance.dispute.open'],
+  }),
+  financeOperation({
+    id: 'finance.refund.request',
+    binding: 'POST /api/v1/finance/refunds',
+    requirement: 'BP-PAYMENT-REFUND-001',
+    effect: 'ZERO_OR_ONE',
+    gates: F19_WRITE_GATES,
+    purpose: 'request one refund under a settlement headroom compare-and-set',
+    resourceScope:
+      'one settlement (body id) inside the caller tenant and leaf school',
+    dutySeparation:
+      'the requester cannot approve the same refund; a refund never exceeds captured headroom',
+    projection: 'the requested refund and its state',
+    recovery:
+      'intent replay returns the same request; a lost response stays indeterminate, never a second refund',
+    signal: 'finance_refund_requested_total',
+  }),
+  financeOperation({
+    id: 'finance.due_policy.record',
+    binding: 'POST /api/v1/finance/due-policies',
+    requirement: 'BP-FINANCE-DUE-POLICY-001',
+    effect: 'ZERO_OR_ONE',
+    gates: F19_WRITE_GATES,
+    purpose: 'record one due-policy version for the caller school',
+    resourceScope: 'the caller school (body id), re-checked in scope',
+    dutySeparation:
+      'recording a due policy invents no fine or penalty the school has not supplied',
+    projection: 'the due-policy version and its state',
+    recovery:
+      'intent replay returns the same version; a concurrent record fails the compare-and-set',
+    signal: 'finance_due_policy_recorded_total',
+  }),
+  financeOperation({
+    id: 'finance.provider.callback',
+    binding: 'POST /api/v1/payments/providers/:operationId/callbacks',
+    requirement: 'BP-PAYMENT-CALLBACK-001',
+    effect: 'ZERO_OR_ONE',
+    gates: PROVIDER_CALLBACK_GATES,
+    purpose:
+      'accept one authenticated provider callback for an admitted provider operation',
+    resourceScope:
+      'the ceremony bound to the authenticated provider event and its merchant account',
+    dutySeparation:
+      'the provider cannot choose the principal, tenant or school; a replay applies nothing',
+    projection: 'the ceremony outcome only; no provider credential is returned',
+    recovery:
+      'a replayed callback returns the recorded outcome and applies nothing; an unknown outcome stays indeterminate',
+    signal: 'finance_provider_callback_total',
+    revalidation: ['PROVIDER_GATE', 'ENTITLEMENT', 'PROFILE'],
+    providerCallback: true,
+  }),
+
   // ------------------------- legacy GENERIC_SYNC (FR-010): no profile admits
-  ...legacySync('legacy.sync.table_push', 'POST /api/v1/sync/:table', 'BOUNDED_GRAPH', 500),
-  ...legacySync('legacy.sync.record_create', 'POST /api/v1/sync/record/:table', 'ZERO_OR_ONE'),
-  ...legacySync('legacy.sync.record_update', 'PATCH /api/v1/sync/record/:table/:id', 'ZERO_OR_ONE'),
-  ...legacySync('legacy.sync.record_delete', 'DELETE /api/v1/sync/record/:table/:id', 'ZERO_OR_ONE'),
-  ...legacySync('legacy.sync.offline_pack', 'POST /api/v1/sync/offline-pack', 'NONE'),
+  ...legacySync(
+    'legacy.sync.table_push',
+    'POST /api/v1/sync/:table',
+    'BOUNDED_GRAPH',
+    500,
+  ),
+  ...legacySync(
+    'legacy.sync.record_create',
+    'POST /api/v1/sync/record/:table',
+    'ZERO_OR_ONE',
+  ),
+  ...legacySync(
+    'legacy.sync.record_update',
+    'PATCH /api/v1/sync/record/:table/:id',
+    'ZERO_OR_ONE',
+  ),
+  ...legacySync(
+    'legacy.sync.record_delete',
+    'DELETE /api/v1/sync/record/:table/:id',
+    'ZERO_OR_ONE',
+  ),
+  ...legacySync(
+    'legacy.sync.offline_pack',
+    'POST /api/v1/sync/offline-pack',
+    'NONE',
+  ),
 ];
 
 /**
@@ -458,12 +1473,19 @@ function legacySync(
       effect_class: effect,
       ...(bound === undefined ? {} : { effect_bound: bound }),
       idempotency: effect === 'NONE' ? 'NONE' : 'INTENT_ID',
-      gates: ['supabase-session', 'sync-tenant-scope', 'manifest-admission', 'legacy-profile-enable'],
+      gates: [
+        'supabase-session',
+        'sync-tenant-scope',
+        'manifest-admission',
+        'legacy-profile-enable',
+      ],
       audit_policy: 'denial-audited-no-payload',
       signals: [DENIAL_SIGNAL],
-      recovery_path: 'retired; client compatibility window then route removal (LB-18)',
+      recovery_path:
+        'retired; client compatibility window then route removal (LB-18)',
       purpose: 'legacy generic table sync (retired; never admitted)',
-      resource_scope: 'caller tenant and leaf school rows of an allowlisted table',
+      resource_scope:
+        'caller tenant and leaf school rows of an allowlisted table',
       duty_separation: 'none admitted; typed per-journey operations replace it',
       projection: 'none while denied',
       effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],

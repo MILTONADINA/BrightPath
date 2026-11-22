@@ -3,6 +3,7 @@ import { constants } from 'node:fs';
 import { open } from 'node:fs/promises';
 import { isAbsolute } from 'node:path';
 import { isReleaseRestrictedRuntime } from '../common/guards/release-admission.guard';
+
 import {
   InvitationPolicyPorts,
   UNCONFIGURED_INVITATION_PORTS,
@@ -59,9 +60,13 @@ function captureDelivery(
   return { deliver: (args) => adapter.deliver(args) };
 }
 
-/** Evaluated once by the IdentityModule provider factory at startup. */
+/**
+ * Evaluated once by the IdentityModule provider factory at startup. An explicit
+ * local capture file wins; otherwise the tenant invitation delivery is used.
+ */
 export function invitationDeliveryBinding(
   env: Readonly<Record<string, string | undefined>> = process.env,
+  delivery: DeliveryPort = UNCONFIGURED_INVITATION_PORTS,
 ): DeliveryPort {
   const enabled = env.INVITATION_CAPTURE_ENABLED === 'true';
   if (isReleaseRestrictedRuntime(env)) {
@@ -75,5 +80,5 @@ export function invitationDeliveryBinding(
   const file = env.INVITATION_CAPTURE_FILE;
   return enabled && file && isAbsolute(file)
     ? captureDelivery(new InvitationCaptureDeliveryAdapter(file))
-    : { deliver: (args) => UNCONFIGURED_INVITATION_PORTS.deliver(args) };
+    : delivery;
 }

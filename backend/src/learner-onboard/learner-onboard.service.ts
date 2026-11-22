@@ -18,6 +18,7 @@ import type { LearnerOnboardDto } from './dto/learner-onboard.dto';
 import {
   EXISTING_LEARNER_PREREQUISITE_KIND,
   findByLearnerNumber,
+  type LearnerOnboardInput,
   learnerNumberConflict,
   learnerNumberHeldElsewhere,
   onboardDigest,
@@ -47,14 +48,19 @@ export class LearnerOnboardService {
     tenantId: string,
     actorId: string,
     grants: readonly SchoolCapabilityGrant[],
-    dto: LearnerOnboardDto,
+    organizationId: string,
+    body: LearnerOnboardDto,
   ) {
     // Defence in depth behind SchoolCapabilityGuard: the school must be a granted leaf.
-    if (!grantSchools(grants).includes(dto.organization_id)) {
+    if (!grantSchools(grants).includes(organizationId)) {
       throw new ForbiddenException(
         'The capability for this operation is not granted at that school.',
       );
     }
+    const dto: LearnerOnboardInput = {
+      ...body,
+      organization_id: organizationId,
+    };
     const digest = onboardDigest(dto);
     return withNaturalKeyLock(
       this.prisma,

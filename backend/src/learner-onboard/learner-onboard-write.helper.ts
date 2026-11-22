@@ -3,17 +3,17 @@ import { Prisma } from '@prisma/client';
 import type { AuditService } from '../audit/audit.service';
 import type { EnrolmentTx } from '../enrolment-create/enrolment-create-helper';
 import { membershipView } from '../enrolment-create/enrolment-create-helper';
-import type { LearnerOnboardDto } from './dto/learner-onboard.dto';
 import {
   EXISTING_LEARNER_PREREQUISITE_KIND,
   type LearnerAction,
+  type LearnerOnboardInput,
   learnerNumberConflict,
 } from './learner-onboard.helper';
 
 export interface OnboardCommitInput {
   tenantId: string;
   actorId: string;
-  dto: LearnerOnboardDto;
+  dto: LearnerOnboardInput;
   intentId: string;
   digest: string;
   calendarVersionId: string;
@@ -98,7 +98,7 @@ export async function commitOnboarding(
 async function createLearner(
   tx: EnrolmentTx,
   tenantId: string,
-  dto: LearnerOnboardDto,
+  dto: LearnerOnboardInput,
 ) {
   try {
     return await tx.students.create({

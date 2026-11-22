@@ -8,6 +8,12 @@ import { AttendanceCommitReadController } from './attendance-commit-read.control
 import { validate } from 'class-validator';
 import { plainToInstance } from 'class-transformer';
 import { ConfiguredRosterQueryDto } from './dto/attendance-configured-session.dto';
+import { CommittedSessionViewDto } from './dto/attendance-commit-read.dto';
+import {
+  RESPONSE_DTO_KEY,
+  projectResponse,
+  undeclaredResponseKeys,
+} from '../common/validation/response-projection';
 
 /**
  * Feature-31 FR-010 / feature-01 attendance correction: the committed register read that
@@ -239,6 +245,25 @@ describe('BP-ATTENDANCE-CORRECT-001 committed register read (commit_id + version
         },
       }),
     );
+  });
+
+  it('projects the route response onto CommittedSessionViewDto without dropping a field (FR-006)', async () => {
+    expect(
+      Reflect.getMetadata(
+        RESPONSE_DTO_KEY,
+        AttendanceCommitReadController.prototype.committed,
+      ),
+    ).toBe(CommittedSessionViewDto);
+    const view = await readCommittedSession(
+      fixture() as never,
+      ACTOR,
+      TENANT_A,
+      { grants: [adminGrant(SCHOOL_A)] },
+      SESSION,
+      {},
+    );
+    expect(undeclaredResponseKeys(CommittedSessionViewDto, view)).toEqual([]);
+    expect(projectResponse(CommittedSessionViewDto, view)).toEqual(view);
   });
 
   it('never returns a commit row of another tenant that names the same session', async () => {

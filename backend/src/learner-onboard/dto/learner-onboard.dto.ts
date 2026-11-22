@@ -22,13 +22,14 @@ export const LEARNER_ONBOARD_GENDERS = [
 ] as const;
 
 /**
- * Body for POST /learner-onboarding (BP-LEARNER-ONBOARD-001, LB-06-F01 Path 1).
+ * Body for POST /schools/{organizationId}/learner-onboarding (BP-LEARNER-ONBOARD-001, LB-06-F01 Path 1).
  *
  * Minimum data only (LB-06-F01 constraint 3): name, school learner number, period
  * (derived from the cohort version), cohort and the effective date. No national id,
  * health, photo, address, guardian, payer, login or notification field exists in this
  * contract, and nothing historical is imported (constraint 4). Tenant and actor come
- * from the session, never the body. `mode=validate` is the no-effect validation pass;
+ * from the session and the school from the path (checked by SchoolCapabilityGuard and
+ * the service granted-school check), never the body. `mode=validate` is the no-effect validation pass;
  * `mode=commit` carries the intent id and is idempotent (constraint 2).
  */
 export class LearnerOnboardDto {
@@ -39,13 +40,6 @@ export class LearnerOnboardDto {
   })
   @IsIn(LEARNER_ONBOARD_MODES)
   mode!: LearnerOnboardMode;
-
-  @ApiProperty({
-    description: 'School (organization) of the learner',
-    format: 'uuid',
-  })
-  @IsUUID()
-  organization_id!: string;
 
   @ApiProperty({
     description:

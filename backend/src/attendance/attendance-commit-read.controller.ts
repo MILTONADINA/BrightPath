@@ -10,7 +10,6 @@ import {
 import {
   ApiBearerAuth,
   ApiForbiddenResponse,
-  ApiOkResponse,
   ApiOperation,
   ApiResponse,
   ApiTags,
@@ -25,6 +24,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { requestActorId, requestTenantId } from '../common/request-identity';
 import { ReleaseJourney } from '../common/guards/release-evidence-admission.helper';
 import { JOURNEY_ATTENDANCE_001 } from '../common/guards/release-journey.registry';
+import { ProjectedResponse } from '../common/validation/response-projection';
 import { attendanceReadAuthority } from './attendance-configured-session-read.helper';
 import { AttendanceCommitReadService } from './attendance-commit-read.service';
 import { ConfiguredRosterQueryDto } from './dto/attendance-configured-session.dto';
@@ -51,9 +51,8 @@ export class AttendanceCommitReadController {
     summary:
       "The session's committed register: commit_id and each learner's current version_no (max 100 marks per page)",
   })
-  @ApiOkResponse({
+  @ProjectedResponse(CommittedSessionViewDto, {
     description: 'Commit and a cursor page of mark versions',
-    type: CommittedSessionViewDto,
   })
   @ApiResponse({
     status: 404,

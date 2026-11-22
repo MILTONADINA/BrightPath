@@ -6,7 +6,15 @@ import { SCHOOL_CAPABILITY_KEY } from '../auth/role-grants/school-capability.gua
 import { SKIP_ROLES_KEY } from '../auth/skip-roles.decorator';
 import { listSchoolAssignments } from './assessment-assignments-school.helper';
 import { AcademicAssessmentAssignmentsController } from './academic-assessment-assignments.controller';
-import { AcademicStructureAssignmentListQueryDto } from './dto/academic-assessment-assignments.dto';
+import {
+  AcademicStructureAssignmentListQueryDto,
+  AcademicStructureSchoolAssignmentPageDto,
+} from './dto/academic-assessment-assignments.dto';
+import {
+  RESPONSE_DTO_KEY,
+  projectResponse,
+  undeclaredResponseKeys,
+} from '../common/validation/response-projection';
 
 /**
  * Row 29 (BP-ASSESSMENT-DEFINE-001, feature-02 FR-002; API table line 150 and the
@@ -154,6 +162,28 @@ describe('BP-ASSESSMENT-DEFINE-001 administrator school assignment read', () => 
         }),
       }),
     );
+  });
+
+  it('projects the route response onto its page DTO without dropping a field (FR-006)', async () => {
+    expect(
+      Reflect.getMetadata(
+        RESPONSE_DTO_KEY,
+        AcademicAssessmentAssignmentsController.prototype.school,
+      ),
+    ).toBe(AcademicStructureSchoolAssignmentPageDto);
+    const page = await listSchoolAssignments(
+      prismaWith(world) as never,
+      { organization_id: SCHOOL_A },
+      scopeA,
+      TENANT,
+    );
+    expect(page.items.length).toBeGreaterThan(0);
+    expect(
+      undeclaredResponseKeys(AcademicStructureSchoolAssignmentPageDto, page),
+    ).toEqual([]);
+    expect(
+      projectResponse(AcademicStructureSchoolAssignmentPageDto, page),
+    ).toEqual(page);
   });
 
   it('refuses a sibling school outside the grant with the identical not-found and reads no assignment', async () => {

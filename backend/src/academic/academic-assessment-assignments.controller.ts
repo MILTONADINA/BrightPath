@@ -10,6 +10,7 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { requireTenantId } from '../common/require-tenant-id';
+import { ProjectedResponse } from '../common/validation/response-projection';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import { SkipRoles } from '../auth/skip-roles.decorator';
@@ -85,7 +86,7 @@ export class AcademicAssessmentAssignmentsController {
     summary:
       'Every live subject/cohort assignment of one school, with its holder (administrator definition pickers)',
   })
-  @ApiOkResponse({ type: AcademicStructureSchoolAssignmentPageDto })
+  @ProjectedResponse(AcademicStructureSchoolAssignmentPageDto)
   school(
     @Request() req: AcademicRequest,
     @Query() query: AcademicStructureAssignmentListQueryDto,

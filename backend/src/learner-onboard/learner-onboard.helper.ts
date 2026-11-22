@@ -35,6 +35,14 @@ export const LEARNER_ONBOARD_WRITE_SURFACE: ReadonlyArray<
 
 export type LearnerAction = 'CREATE' | 'RECONCILE';
 
+/**
+ * The body plus the school taken from the route path (never the body, feature 53 FR-004):
+ * every helper below predicates on this server-bound organization_id.
+ */
+export type LearnerOnboardInput = LearnerOnboardDto & {
+  organization_id: string;
+};
+
 function refusal(code: string, message: string) {
   return new ConflictException({ code, message });
 }
@@ -69,7 +77,7 @@ export function prerequisiteKindNotConfigured() {
 }
 
 /** Effect-defining content of a commit; replays compare it before returning. */
-export function onboardDigest(dto: LearnerOnboardDto): string {
+export function onboardDigest(dto: LearnerOnboardInput): string {
   return idempotencyFingerprint('learner-onboard-commit', {
     organization_id: dto.organization_id,
     learner_number: dto.learner_number.trim(),
@@ -109,7 +117,7 @@ interface StoredLearner {
  */
 export function reconcileDecision(
   stored: StoredLearner | null,
-  dto: LearnerOnboardDto,
+  dto: LearnerOnboardInput,
 ): LearnerAction {
   if (!stored) return 'CREATE';
   if (stored.organization_id !== dto.organization_id || stored.deleted_at) {

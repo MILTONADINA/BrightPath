@@ -13,9 +13,16 @@ import { ENROLMENT_FORBIDDEN_EFFECTS } from '../enrolment-create/enrolment-side-
 import { LearnerOnboardService } from './learner-onboard.service';
 import { LearnerOnboardController } from './learner-onboard.controller';
 import { LearnerOnboardDto } from './dto/learner-onboard.dto';
+import { LearnerOnboardResultDto } from './dto/learner-onboard-result.dto';
+import {
+  RESPONSE_DTO_KEY,
+  projectResponse,
+  undeclaredResponseKeys,
+} from '../common/validation/response-projection';
 import {
   EXISTING_LEARNER_PREREQUISITE_KIND,
   LEARNER_ONBOARD_WRITE_SURFACE,
+  type LearnerOnboardInput,
   reconcileDecision,
 } from './learner-onboard.helper';
 
@@ -177,7 +184,6 @@ const grantAt = (school: string): SchoolCapabilityGrant => ({
 function dto(over: Partial<LearnerOnboardDto> = {}): LearnerOnboardDto {
   return {
     mode: 'commit',
-    organization_id: SCHOOL_A,
     learner_number: 'ADM-1',
     first_name: 'Amina',
     last_name: 'Okafor',
@@ -190,6 +196,11 @@ function dto(over: Partial<LearnerOnboardDto> = {}): LearnerOnboardDto {
   };
 }
 
+/** The body bound to the path school, as the service hands it to the helpers. */
+function input(over: Partial<LearnerOnboardDto> = {}): LearnerOnboardInput {
+  return { ...dto(over), organization_id: SCHOOL_A };
+}
+
 describe('BP-LEARNER-ONBOARD-001 single-record onboarding', () => {
   it('commit creates the learner with minimum data, then one membership through the enrolment prerequisite', async () => {
     const state = seed();
@@ -198,6 +209,7 @@ describe('BP-LEARNER-ONBOARD-001 single-record onboarding', () => {
       TENANT_A,
       ADMIN,
       [grantAt(SCHOOL_A)],
+      SCHOOL_A,
       dto(),
     );
     expect(result).toMatchObject({
@@ -259,9 +271,42 @@ describe('BP-LEARNER-ONBOARD-001 single-record onboarding', () => {
     );
   });
 
+  it('projects every outcome onto LearnerOnboardResultDto without dropping a field (FR-006)', async () => {
+    expect(
+      Reflect.getMetadata(
+        RESPONSE_DTO_KEY,
+        LearnerOnboardController.prototype.onboard,
+      ),
+    ).toBe(LearnerOnboardResultDto);
+    const h = harness(seed());
+    const grants = [grantAt(SCHOOL_A)];
+    const outcomes = [
+      await h.service.onboard(
+        TENANT_A,
+        ADMIN,
+        grants,
+        SCHOOL_A,
+        dto({ mode: 'validate', intent_id: undefined }),
+      ),
+      await h.service.onboard(TENANT_A, ADMIN, grants, SCHOOL_A, dto()),
+      await h.service.onboard(TENANT_A, ADMIN, grants, SCHOOL_A, dto()),
+    ];
+    expect(outcomes.map((o) => o.outcome)).toEqual([
+      'VALID',
+      'CREATED',
+      'REPLAYED',
+    ]);
+    for (const outcome of outcomes) {
+      expect(undeclaredResponseKeys(LearnerOnboardResultDto, outcome)).toEqual(
+        [],
+      );
+      expect(projectResponse(LearnerOnboardResultDto, outcome)).toEqual(outcome);
+    }
+  });
+
   it('writes only its declared surface and never a guardian, payer, invoice, placement, email, consent or role', async () => {
     const h = harness(seed());
-    await h.service.onboard(TENANT_A, ADMIN, [grantAt(SCHOOL_A)], dto());
+    await h.service.onboard(TENANT_A, ADMIN, [grantAt(SCHOOL_A)], SCHOOL_A, dto());
     const allowed = LEARNER_ONBOARD_WRITE_SURFACE.map(([d, m]) => `${d}.${m}`);
     for (const [d, m] of h.writes) expect(allowed).toContain(`${d}.${m}`);
   });
@@ -273,6 +318,7 @@ describe('BP-LEARNER-ONBOARD-001 single-record onboarding', () => {
       TENANT_A,
       ADMIN,
       [grantAt(SCHOOL_A)],
+      SCHOOL_A,
       dto({ mode: 'validate', intent_id: undefined }),
     );
     expect(result).toEqual({
@@ -294,6 +340,7 @@ describe('BP-LEARNER-ONBOARD-001 single-record onboarding', () => {
       TENANT_A,
       ADMIN,
       [grantAt(SCHOOL_A)],
+      SCHOOL_A,
       dto(),
     );
     expect(result).toMatchObject({
@@ -314,6 +361,7 @@ describe('BP-LEARNER-ONBOARD-001 single-record onboarding', () => {
       TENANT_A,
       ADMIN,
       [grantAt(SCHOOL_A)],
+      SCHOOL_A,
       dto(),
     );
     expect(result).toMatchObject({ outcome: 'CREATED' });
@@ -326,7 +374,7 @@ describe('BP-LEARNER-ONBOARD-001 single-record onboarding', () => {
     state.students.push(learner({ first_name: 'Chidi' }));
     const h = harness(state);
     await expect(
-      h.service.onboard(TENANT_A, ADMIN, [grantAt(SCHOOL_A)], dto()),
+      h.service.onboard(TENANT_A, ADMIN, [grantAt(SCHOOL_A)], SCHOOL_A, dto()),
     ).rejects.toMatchObject({
       response: { code: 'LEARNER_ONBOARD_NUMBER_CONFLICT' },
     });
@@ -339,7 +387,7 @@ describe('BP-LEARNER-ONBOARD-001 single-record onboarding', () => {
     const h = harness(state);
     for (const mode of ['validate', 'commit'] as const) {
       const error = await h.service
-        .onboard(TENANT_A, ADMIN, [grantAt(SCHOOL_A)], dto({ mode }))
+        .onboard(TENANT_A, ADMIN, [grantAt(SCHOOL_A)], SCHOOL_A, dto({ mode }))
         .catch((e: unknown) => e);
       expect(error).toBeInstanceOf(ConflictException);
       expect(
@@ -357,7 +405,8 @@ describe('BP-LEARNER-ONBOARD-001 single-record onboarding', () => {
         TENANT_A,
         ADMIN,
         [grantAt(SCHOOL_A)],
-        dto({ organization_id: SCHOOL_B }),
+        SCHOOL_B,
+        dto(),
       ),
     ).rejects.toBeInstanceOf(ForbiddenException);
     expect(h.prisma.$transaction).not.toHaveBeenCalled();
@@ -371,6 +420,7 @@ describe('BP-LEARNER-ONBOARD-001 single-record onboarding', () => {
       TENANT_A,
       ADMIN,
       [grantAt(SCHOOL_A)],
+      SCHOOL_A,
       dto(),
     );
     expect(result).toMatchObject({ outcome: 'CREATED' });
@@ -387,7 +437,7 @@ describe('BP-LEARNER-ONBOARD-001 single-record onboarding', () => {
     ];
     const h = harness(state);
     await expect(
-      h.service.onboard(TENANT_A, ADMIN, [grantAt(SCHOOL_A)], dto()),
+      h.service.onboard(TENANT_A, ADMIN, [grantAt(SCHOOL_A)], SCHOOL_A, dto()),
     ).rejects.toBeInstanceOf(NotFoundException);
     expect(state.students).toEqual([]);
   });
@@ -399,12 +449,14 @@ describe('BP-LEARNER-ONBOARD-001 single-record onboarding', () => {
       TENANT_A,
       ADMIN,
       [grantAt(SCHOOL_A)],
+      SCHOOL_A,
       dto(),
     );
     const again = await h.service.onboard(
       TENANT_A,
       ADMIN,
       [grantAt(SCHOOL_A)],
+      SCHOOL_A,
       dto(),
     );
     expect(again).toMatchObject({
@@ -418,6 +470,7 @@ describe('BP-LEARNER-ONBOARD-001 single-record onboarding', () => {
         TENANT_A,
         ADMIN,
         [grantAt(SCHOOL_A)],
+        SCHOOL_A,
         dto({ learner_number: 'ADM-2' }),
       ),
     ).rejects.toMatchObject({
@@ -427,6 +480,7 @@ describe('BP-LEARNER-ONBOARD-001 single-record onboarding', () => {
       TENANT_A,
       ADMIN,
       [grantAt(SCHOOL_A)],
+      SCHOOL_A,
       dto({ learner_number: 'ADM-2', intent_id: OTHER_INTENT }),
     );
     expect(other).toMatchObject({ outcome: 'CREATED' });
@@ -440,6 +494,7 @@ describe('BP-LEARNER-ONBOARD-001 single-record onboarding', () => {
         TENANT_A,
         ADMIN,
         [grantAt(SCHOOL_A)],
+        SCHOOL_A,
         dto(),
       ),
     ).rejects.toMatchObject({
@@ -454,6 +509,7 @@ describe('BP-LEARNER-ONBOARD-001 single-record onboarding', () => {
         TENANT_A,
         ADMIN,
         [grantAt(SCHOOL_A)],
+        SCHOOL_A,
         dto(),
       ),
     ).rejects.toMatchObject({
@@ -469,6 +525,7 @@ describe('BP-LEARNER-ONBOARD-001 single-record onboarding', () => {
         TENANT_A,
         ADMIN,
         [grantAt(SCHOOL_A)],
+        SCHOOL_A,
         dto(),
       ),
     ).rejects.toMatchObject({
@@ -490,6 +547,7 @@ describe('BP-LEARNER-ONBOARD-001 single-record onboarding', () => {
         TENANT_A,
         ADMIN,
         [grantAt(SCHOOL_A)],
+        SCHOOL_A,
         dto(),
       ),
     ).rejects.toMatchObject({
@@ -502,7 +560,7 @@ describe('BP-LEARNER-ONBOARD-001 single-record onboarding', () => {
     const h = harness(state);
     h.audit.logAwait.mockRejectedValueOnce(new Error('audit down'));
     await expect(
-      h.service.onboard(TENANT_A, ADMIN, [grantAt(SCHOOL_A)], dto()),
+      h.service.onboard(TENANT_A, ADMIN, [grantAt(SCHOOL_A)], SCHOOL_A, dto()),
     ).rejects.toThrow('audit down');
     expect(state.students).toEqual([]);
     expect(state.enrolment_memberships).toEqual([]);
@@ -511,10 +569,13 @@ describe('BP-LEARNER-ONBOARD-001 single-record onboarding', () => {
 
   it('a deleted or foreign-school record under the number refuses (direct decision)', () => {
     expect(() =>
-      reconcileDecision(learner({ deleted_at: new Date() }) as never, dto()),
+      reconcileDecision(learner({ deleted_at: new Date() }) as never, input()),
     ).toThrow(ConflictException);
     expect(() =>
-      reconcileDecision(learner({ organization_id: SCHOOL_B }) as never, dto()),
+      reconcileDecision(
+        learner({ organization_id: SCHOOL_B }) as never,
+        input(),
+      ),
     ).toThrow(ConflictException);
   });
 });
@@ -534,6 +595,16 @@ describe('BP-LEARNER-ONBOARD-001 contract', () => {
         opts,
       );
       expect(errors.map((e) => e.property)).toContain(extra);
+    }
+  });
+
+  it('takes the school from the path: a body organization_id or tenant_id is rejected (FR-004)', async () => {
+    for (const authority of ['organization_id', 'tenant_id']) {
+      const errors = await validate(
+        plainToInstance(LearnerOnboardDto, { ...dto(), [authority]: SCHOOL_A }),
+        opts,
+      );
+      expect(errors.map((e) => e.property)).toContain(authority);
     }
   });
 
@@ -569,7 +640,7 @@ describe('BP-LEARNER-ONBOARD-001 contract', () => {
     const service = { onboard: jest.fn().mockResolvedValue({}) };
     const controller = new LearnerOnboardController(service as never);
     const grants = [grantAt(SCHOOL_A)];
-    await controller.onboard(dto(), {
+    await controller.onboard(SCHOOL_A, dto(), {
       user: { sub: ADMIN, tenant_id: TENANT_A },
       tenantId: TENANT_A,
       schoolCapabilityGrants: grants,
@@ -578,6 +649,7 @@ describe('BP-LEARNER-ONBOARD-001 contract', () => {
       TENANT_A,
       ADMIN,
       grants,
+      SCHOOL_A,
       dto(),
     );
   });

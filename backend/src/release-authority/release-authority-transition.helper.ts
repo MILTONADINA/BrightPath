@@ -74,6 +74,7 @@ export function decideTransition(
 export function transitionRequestDigest(r: TransitionRequest): string {
   return sha256Digest(
     canonicalJson({
+      actor_ref: r.actor_ref,
       target_key: r.target_key,
       manifest_digest: r.manifest_digest,
       from: r.from,

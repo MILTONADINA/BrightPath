@@ -37,14 +37,21 @@ export function authorizeTransition(
     intent_id: req.intent_id,
     now: durable.now,
   };
-  const widen = verifyOwnerReceipt(req.owner_receipt, policy, expected);
+  // D-CP-4: the legacy receipt verifier's OWNER_APPROVER role is not enough.
+  // Intersect its trusted key set with the independently installed root class;
+  // never promote an online key or alter the installed quorum rule.
+  const rootPolicy = policy && {
+    ...policy,
+    keys: policy.keys.filter((key) => key.roles.includes('RECOVERY_ROOT')),
+  };
+  const widen = verifyOwnerReceipt(req.owner_receipt, rootPolicy, expected);
   if (!widen.ok || widen.action !== 'WIDEN') throw new TransitionRefused('OWNER_RECEIPT_REQUIRED');
   let antiRollback = false;
   if (req.to === 'ENABLED') {
     const sequence = durable.manifest_sequence;
     if (sequence === null) throw new TransitionRefused('NOT_ADMITTED');
     if (sequence < max) {
-      const approval = verifyOwnerReceipt(req.anti_rollback_receipt, policy, expected);
+      const approval = verifyOwnerReceipt(req.anti_rollback_receipt, rootPolicy, expected);
       if (!approval.ok || approval.action !== 'ANTI_ROLLBACK') throw new TransitionRefused('SEQUENCE_ROLLBACK');
       antiRollback = true;
     } else {

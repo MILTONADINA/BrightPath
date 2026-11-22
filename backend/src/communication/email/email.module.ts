@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
 import { EmailService } from './email.service';
 import { EmailSenderService } from './email-sender.service';
 import { EmailTemplatesService } from './email-templates.service';
@@ -10,6 +11,8 @@ import { SystemEmailResolverRegistry } from './system-email/system-email-resolve
 import { SystemEmailBoundaryService } from './system-email/system-email-boundary.service';
 import { SecurityContentModule } from '../../common/security-content/security-content.module';
 import { SIGNUP_RESUME_LINK_PROVIDERS } from './system-email/resolvers/signup-resume-link.provider';
+import { SystemEmailCodeCustody } from './system-email/system-email-code-custody.helper';
+import { SIGNUP_VERIFICATION_CODE_PROVIDERS } from './system-email/resolvers/signup-verification-code.provider';
 
 /**
  * BPB-API-REPLAY FR-006: email (the one V1 external effect) is initiated only
@@ -19,13 +22,15 @@ import { SIGNUP_RESUME_LINK_PROVIDERS } from './system-email/resolvers/signup-re
  * the boundary still denies initiation until an approved policy exists.
  */
 @Module({
-  imports: [PrismaModule, ApiReplayModule, SecurityContentModule],
+  imports: [PrismaModule, ApiReplayModule, SecurityContentModule, ConfigModule],
   providers: [
     EmailService,
     EmailSenderService,
     EmailTemplatesService,
     SystemEmailResolverRegistry,
+    SystemEmailCodeCustody,
     ...SIGNUP_RESUME_LINK_PROVIDERS,
+    ...SIGNUP_VERIFICATION_CODE_PROVIDERS,
     {
       provide: SystemEmailBoundaryService,
       inject: [PrismaService, SystemEmailResolverRegistry],
@@ -43,6 +48,7 @@ import { SIGNUP_RESUME_LINK_PROVIDERS } from './system-email/resolvers/signup-re
     EmailService,
     SystemEmailBoundaryService,
     SystemEmailResolverRegistry,
+    SystemEmailCodeCustody,
   ],
 })
 export class EmailModule {}

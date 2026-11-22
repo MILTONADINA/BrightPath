@@ -1,5 +1,6 @@
 import { AuthVerificationService } from './auth-verification.service';
 import { hashOnboardingOtpCode } from '../onboarding/onboarding-otp-code.helper';
+import { SystemEmailCodeCustody } from '../communication/email/system-email/system-email-code-custody.helper';
 
 /**
  * Regression spec for auth-F1 (ledger, high/auth-session): the pre-tenant email
@@ -30,7 +31,9 @@ describe('AuthVerificationService code storage (regression, INV-SEC-062)', () =>
   beforeEach(() => {
     prisma = {
       verification_codes: {
-        create: jest.fn().mockResolvedValue({ id: 'v1' }),
+        create: jest
+          .fn()
+          .mockResolvedValue({ id: '11111111-1111-4111-8111-111111111111' }),
         findFirst: jest.fn().mockResolvedValue(null),
         update: jest.fn().mockResolvedValue({ id: 'v1' }),
       },
@@ -45,6 +48,7 @@ describe('AuthVerificationService code storage (regression, INV-SEC-062)', () =>
       prisma as never,
       rateLimit as never,
       email as never,
+      new SystemEmailCodeCustody(),
     );
   });
 

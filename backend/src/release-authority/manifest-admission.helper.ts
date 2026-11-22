@@ -8,6 +8,7 @@
  * keys, algorithms, quorum, verifier, schema, target or control-plane
  * operations (closed shapes refuse any extra field).
  */
+import { isProfileManifestBody } from './manifest-admission.helper-shape';
 import {
   canonicalJson,
   closedShapeFindings,
@@ -184,7 +185,19 @@ export function admitProfileManifest(
 ): AdmissionVerdict<ProfileManifestBody> {
   const env = parseEnvelope(bytes, PROFILE_KEYS, PROFILE_MANIFEST_SCHEMA);
   if (!env.ok) return env;
-  const b = env.body as unknown as ProfileManifestBody;
+  if (!isProfileManifestBody(env.body)) {
+    const findings: string[] = [];
+    if (!isStringArray(env.body.evidence_digests)) findings.push('EVIDENCE_DIGESTS_INVALID');
+    if (!isStringArray(env.body.abort_signals)) findings.push('ABORT_SIGNALS_INVALID');
+    if (cohortFindings(env.body.cohort).length) findings.push('COHORT_INVALID');
+    if (!isPlainObject(env.body.dependencies)) findings.push('DEPENDENCIES_INVALID');
+    else for (const [op, deps] of Object.entries(env.body.dependencies)) {
+      if (!isStringArray(deps)) findings.push(`DEPENDENCIES_INVALID:${op}`);
+    }
+    if (!isPlainObject(env.body.stream_bounds)) findings.push('STREAM_BOUNDS_INVALID');
+    return { ok: false, findings: findings.length ? findings : ['PROFILE_BODY_INVALID'] };
+  }
+  const b = env.body;
   const f: string[] = [...deploymentTargetFindings(b.target, 'target')];
   if (!isIdentifier(b.profile_manifest_id) || !isIdentifier(b.recovery_id))
     f.push('IDENTIFIER_INVALID');
@@ -437,7 +450,8 @@ export function storedProfileStillTrusted(
   policy: BootPolicy,
 ): ProfileManifestBody | null {
   const env = parseEnvelope(bytes, PROFILE_KEYS, PROFILE_MANIFEST_SCHEMA);
-  if (!env.ok || manifestDigest(env.body) !== expectedDigest) return null;
+  if (!env.ok || !isProfileManifestBody(env.body) ||
+      manifestDigest(env.body) !== expectedDigest) return null;
   const quorum = quorumFindings(
     'ADMIT_PROFILE',
     PROFILE_MANIFEST_SCHEMA,
@@ -446,6 +460,6 @@ export function storedProfileStillTrusted(
     policy,
   );
   return quorum.findings.length === 0
-    ? (env.body as unknown as ProfileManifestBody)
+    ? env.body
     : null;
 }

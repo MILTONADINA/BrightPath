@@ -2,6 +2,8 @@ import { verifyBootPolicy } from './boot-policy-verifier.helper';
 import {
   admitProfileManifest,
   quorumFindings,
+  storedProfileStillTrusted,
+  manifestDigest,
   type AdmissionContext,
 } from './manifest-admission.helper';
 import {
@@ -28,6 +30,29 @@ const policy = () =>
   testPolicy([
     { signer, roles: ['ARTIFACT_SIGNER', 'PROFILE_SIGNER', 'OWNER_APPROVER'] },
   ]);
+
+it.each([
+  { enabled_operations: [null] },
+  { target: null },
+  { cohort: { cohort_id: 'test', revision: '1' } },
+  { dependencies: { operation: [null] } },
+  { stream_bounds: { operation: null } },
+  { sequence: '1' },
+])('RELEASE-AUTH-AC-002 rejects correctly signed malformed nested profile types %j', (override) => {
+  const digest = sha256Digest('artifact');
+  const body = { ...testProfileBody(digest), ...override };
+  const bytes = signEnvelope(body, [signer]);
+  const ctx: AdmissionContext = {
+    policy: policy(), policy_digest: sha256Digest('policy'), target: TEST_TARGET,
+    catalogue_digest: TEST_CATALOGUE_DIGEST, catalogue_ids: TEST_CATALOGUE_IDS,
+    now: new Date('2026-06-01T00:00:00Z'),
+  };
+  const verdict = admitProfileManifest(bytes, ctx, new Set([digest]), null);
+  expect(verdict.ok).toBe(false);
+  if (verdict.ok) throw new Error('Malformed profile admitted');
+  expect(verdict.findings.length).toBeGreaterThan(0);
+  expect(storedProfileStillTrusted(bytes, manifestDigest(body), ctx.policy)).toBeNull();
+});
 
 it('RELEASE-AUTH-AC-002 rejects profile admission with an unreadable authoritative time', () => {
   const digest = sha256Digest('artifact');

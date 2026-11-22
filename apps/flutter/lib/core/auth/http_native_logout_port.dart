@@ -29,6 +29,7 @@ class HttpNativeLogoutPort implements NativeLogoutPort {
   /// Bind's backend id is not the provider JWT's session_id. Keep the pair in
   /// the existing per-provider-session secure entry so purge/deferred retry use
   /// exactly the same entry, even after all provider credentials are gone.
+  @override
   Future<bool> bindCurrentSession() async {
     try {
       final token = await accessToken();

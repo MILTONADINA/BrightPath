@@ -41,6 +41,9 @@ class ScriptedPort implements NativeLogoutPort {
   var logoutCalls = 0;
 
   @override
+  Future<bool> bindCurrentSession() async => false;
+
+  @override
   Future<RevocationAck> logoutCurrentSession() {
     logoutCalls++;
     return logout();

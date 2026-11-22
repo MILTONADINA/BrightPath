@@ -201,6 +201,29 @@ void main() {
     });
   }
 
+  test('ADR-012 7.1 F10 the port contract exposes bind so the approved '
+      'composition can issue a capability', () async {
+    // nativeLogoutPortProvider is typed Provider<NativeLogoutPort>
+    // (core/auth/auth_sign_out.dart:30-31); a bind ceremony that exists only on
+    // the concrete class can never run through that override, so no capability
+    // is issued and every logout stays indeterminate.
+    final NativeLogoutPort port = HttpNativeLogoutPort(
+      baseUrl: 'https://api.example.test',
+      accessToken: () async => token,
+      adapterFactory: () => adapter,
+    );
+    adapter.body = {
+      'success': true,
+      'data': {
+        'sessionId': backendId,
+        'revocationCapability': 'opaque',
+      },
+    };
+    expect(await port.bindCurrentSession(), isTrue);
+    expect(secure[revocationCapabilityKey(providerId)], binding);
+    expect(await const UnbuiltNativeLogoutPort().bindCurrentSession(), isFalse);
+  });
+
   test('ADR-012 section 2 rejects a second secure-storage policy at the '
       'credential boundary', () {
     // Keychain accessibility is part of the item query: a capability written

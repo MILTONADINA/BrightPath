@@ -11,6 +11,12 @@ enum RevocationAck {
 }
 
 abstract interface class NativeLogoutPort {
+  /// Sign-in ceremony: bind this provider session to the backend session and
+  /// keep its revocation capability in the secure adapter. Returns false when
+  /// no capability was obtained, so the caller must treat deferred revocation
+  /// as unavailable rather than assume it.
+  Future<bool> bindCurrentSession();
+
   /// Authenticated native backend logout: sets the session cutoff and revokes
   /// at the provider.
   Future<RevocationAck> logoutCurrentSession();
@@ -23,6 +29,9 @@ abstract interface class NativeLogoutPort {
 /// Disabled profiles never send a request or claim remote revocation.
 class UnbuiltNativeLogoutPort implements NativeLogoutPort {
   const UnbuiltNativeLogoutPort();
+
+  @override
+  Future<bool> bindCurrentSession() async => false;
 
   @override
   Future<RevocationAck> logoutCurrentSession() async =>

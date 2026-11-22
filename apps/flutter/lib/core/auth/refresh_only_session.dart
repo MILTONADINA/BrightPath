@@ -65,6 +65,11 @@ String toRefreshOnlyRepresentation(String persisted) {
   return jsonEncode(refreshOnlyMap(_decodeObject(persisted)!));
 }
 
+/// The decoded at-rest representation, if it is a JSON object. Read-only: the
+/// refresh-only form carries no reusable access token (ADR-012 3).
+Map<String, dynamic>? persistedSessionMap(String? persisted) =>
+    _decodeObject(persisted);
+
 /// The refresh credential inside the adapter's representation, if any.
 String? persistedRefreshToken(String? persisted) {
   final token = _decodeObject(persisted)?['refresh_token'];

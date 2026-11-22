@@ -14,6 +14,8 @@ import 'dart:ui' show IsolateNameServer;
 
 import 'package:brightpath/core/api/native_session_refresh.dart';
 import 'package:brightpath/core/auth/native_session_authority.dart';
+import 'package:brightpath/core/auth/native_session_bootstrap.dart';
+import 'package:brightpath/core/auth/native_custody_activation.dart';
 import 'package:brightpath/core/auth/native_session_generation.dart';
 import 'package:brightpath/core/auth/native_session_isolate_mutex.dart';
 import 'package:brightpath/core/auth/refresh_only_session.dart';
@@ -187,14 +189,9 @@ void main() {
   );
 
   test(
-    'F3 NOT_PROVEN (the SDK\'s own auto-refresh still runs outside the '
-    'lock, and a foreground waiter cannot adopt the hand-off, until bootstrap '
-    'can pass autoRefreshToken:false - blocked by auth_service.dart:58-63, '
-    'which clears the entry when the SDK holds no session at build)',
+    'ADR-012 4.3/4.4 F3 foreground bootstrap refuses SDK restore and '
+    'authority refresh uses the rotated entry without reuse',
     () async {
-      // What is true today: an SDK refresh made on its own (not through the
-      // authority) presents its in-memory token without taking the lock, so a
-      // token another engine already rotated is presented again.
       await refreshInIsolatesTogether(
         count: 1,
         storagePath: storagePath,
@@ -203,8 +200,24 @@ void main() {
         providerPort: provider.port,
       );
       final sdk = await foregroundSdk(provider.port, 'rt-0');
-      await expectLater(sdk.refreshSession(), throwsA(anything));
-      expect(provider.reuseRevocations, 1);
+      addTearDown(sdk.dispose);
+      final foreground = backgroundAuthority(
+        storagePath: storagePath,
+        lockPath: lockPath,
+        mutexName: mutexName,
+        providerPort: provider.port,
+        sdk: sdk,
+      );
+      final options = nativeAuthClientOptions(
+        activation: NativeCustodyActivation.enabledForTesting,
+        secureAdapter: foreground.localStorage(),
+      );
+      expect(options.autoRefreshToken, isFalse);
+      expect(await options.localStorage!.hasAccessToken(), isFalse);
+      expect(await options.localStorage!.accessToken(), isNull);
+      expect(await foreground.refresh(), 'at-2-REUSABLE');
+      expect(provider.reuseRevocations, 0);
+      expect(provider.rotations, 2);
     },
   );
 }

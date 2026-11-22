@@ -29,11 +29,33 @@ FlutterAuthClientOptions nativeAuthClientOptions({
   required LocalStorage secureAdapter,
 }) =>
     switch (nativeSessionPersistence(activation)) {
-      NativeSessionPersistence.secureAdapter =>
-        FlutterAuthClientOptions(localStorage: secureAdapter),
+      NativeSessionPersistence.secureAdapter => FlutterAuthClientOptions(
+          autoRefreshToken: false,
+          localStorage: CeremonyOnlyLocalStorage(secureAdapter),
+        ),
       // No auth-callback deep link may run an ungated ceremony either.
       NativeSessionPersistence.memoryOnly => const FlutterAuthClientOptions(
           localStorage: EmptyLocalStorage(),
+          autoRefreshToken: false,
           detectSessionInUri: false,
         ),
     };
+
+/// ADR-012 4.3: the SDK may persist a ceremony, but never restore custody.
+class CeremonyOnlyLocalStorage extends LocalStorage {
+  CeremonyOnlyLocalStorage(this._delegate);
+
+  final LocalStorage _delegate;
+
+  @override
+  Future<void> initialize() => _delegate.initialize();
+  @override
+  Future<bool> hasAccessToken() async => false;
+  @override
+  Future<String?> accessToken() async => null;
+  @override
+  Future<void> persistSession(String persistSessionString) =>
+      _delegate.persistSession(persistSessionString);
+  @override
+  Future<void> removePersistedSession() => _delegate.removePersistedSession();
+}

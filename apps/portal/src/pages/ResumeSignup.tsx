@@ -10,16 +10,17 @@ import TextField from "@mui/material/TextField";
 import Button from "@mui/material/Button";
 import Divider from "@mui/material/Divider";
 import Alert from "@mui/material/Alert";
-import { requestRecovery, WebSessionError } from "@/lib/api/auth/web-session";
+import { startRecovery } from "@/lib/web-session/bff-ceremonies-client";
 
 /**
  * Resume Signup — recovery entry for users who started but did not finish.
  *
- * FR-003 / US-05.3: the request goes through the NestJS BFF
- * (`POST /auth/recovery/request`); the browser never calls the provider and
- * never chooses the link target. The confirmation is identical whether or not
- * the mailbox has an account. Self-service sign-up is off in release 1
- * (OWNER-IDENTITY-001), so no "start a new registration" control renders.
+ * FR-003 / US-05.3: the request goes through the NestJS BFF ceremony
+ * (`POST /auth/web-session/recovery/start`, bff-ceremonies-client); the browser
+ * never calls the provider and never chooses the link target. The confirmation
+ * is identical whether or not the mailbox has an account. Self-service sign-up
+ * is off in release 1 (OWNER-IDENTITY-001), so no "start a new registration"
+ * control renders.
  */
 export const RECOVERY_CONFIRMATION =
   "If an account uses this address, a sign-in link is on its way. Check your email.";
@@ -46,16 +47,16 @@ export default function ResumeSignup() {
 
     setIsLoading(true);
     try {
-      await requestRecovery(trimmed);
-      setConfirmed(true);
-    } catch (err) {
+      const outcome = await startRecovery(trimmed);
       // Identity-opaque: a throttled or refused answer shows the same
       // confirmation as success; only a real outage shows "try again".
-      if (err instanceof WebSessionError && err.failure === "unavailable") {
+      if (!outcome.ok && (outcome.failure === "degraded" || outcome.failure === "offline")) {
         setError(RECOVERY_UNAVAILABLE);
       } else {
         setConfirmed(true);
       }
+    } catch {
+      setError(RECOVERY_UNAVAILABLE);
     } finally {
       setIsLoading(false);
     }

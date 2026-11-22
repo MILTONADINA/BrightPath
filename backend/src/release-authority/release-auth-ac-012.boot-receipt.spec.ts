@@ -28,6 +28,8 @@ import { ReleaseAuthorityStore } from './release-authority-store.service';
 import type { BootPolicy } from './release-authority.types';
 import {
   TEST_BUILD_PROVENANCE_DIGEST,
+  TEST_CATALOGUE_DIGEST,
+  TEST_CATALOGUE_IDS,
   TEST_VERIFIER_DIGEST,
   testObservation,
   testPolicy,
@@ -133,8 +135,14 @@ function setup(c: Case = {}) {
   return { env, policyBytes, policyDigest, receiptBytes };
 }
 
+const ARTIFACT_DIGEST = sha256Digest('disposable-artifact-manifest');
 const probe = (overrides = {}) => ({
   observe: () => testObservation(overrides),
+  buildIdentity: () => ({
+    ok: true as const,
+    catalogue: { digest: TEST_CATALOGUE_DIGEST, ids: TEST_CATALOGUE_IDS },
+    artifact_manifest_digest: ARTIFACT_DIGEST,
+  }),
 });
 const clock = () => NOW;
 const findings = (c: Case = {}, observed = {}, now: () => number = clock) =>
@@ -531,8 +539,8 @@ describe('RELEASE-AUTH-AC-012 boot-installation receipt (disposable keys only)',
       expect(result.source).toMatchObject({
         policy_bytes: policyBytes,
         anchor_digest: policyDigest,
-        catalogue: null,
-        artifact_manifest_digest: null,
+        catalogue: { digest: TEST_CATALOGUE_DIGEST, ids: TEST_CATALOGUE_IDS },
+        artifact_manifest_digest: ARTIFACT_DIGEST,
       });
       expect(result.source.observation).toMatchObject({
         build_provenance_digest: TEST_BUILD_PROVENANCE_DIGEST,
@@ -653,7 +661,12 @@ describe('RELEASE-AUTH-AC-012 boot-installation receipt (disposable keys only)',
         clock,
       );
       const authority = Object.create(ReleaseAuthorityStore.prototype);
-      const snapshot = jest.spyOn(authority, 'snapshot');
+      // No ENABLED profile manifest exists for the installed artifact.
+      const snapshot = jest.spyOn(authority, 'snapshot').mockResolvedValue({
+        manifests: [],
+        generation: 0n,
+        now: new Date(NOW),
+      });
       const gate = new ReleaseAuthorityGate(authority, source);
       const context = new ExecutionContextHost([
         { method: 'GET', route: { path: '/api/v1/widgets' } },
@@ -661,7 +674,7 @@ describe('RELEASE-AUTH-AC-012 boot-installation receipt (disposable keys only)',
       await expect(gate.admitRestricted(context)).rejects.toMatchObject({
         status: 503,
       });
-      expect(snapshot).not.toHaveBeenCalled();
+      expect(snapshot).toHaveBeenCalledWith(TARGET_KEY);
     });
   });
 });

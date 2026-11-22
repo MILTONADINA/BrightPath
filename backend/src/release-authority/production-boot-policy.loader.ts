@@ -3,6 +3,10 @@ import { isAbsolute } from 'node:path';
 import { isReleaseRestrictedRuntime } from '../common/guards/release-admission.guard';
 import { readBootReceiptInputs } from './boot-installation-inputs.helper';
 import {
+  BootObservationRefused,
+  type BuildIdentity,
+} from './build-artifact-identity.helper';
+import {
   verifyBootInstallationReceipt,
   type BootInstallationCandidate,
 } from './boot-installation-receipt.helper';
@@ -12,6 +16,7 @@ import {
 } from './boot-policy-verifier.helper';
 import type { BootInstallationRecorder } from './release-authority-boot-installation.service';
 import { isDigest, sha256Digest } from './release-authority-canonical.helper';
+import type { BootPolicy } from './release-authority.types';
 import {
   deploymentTargetFromEnvironment,
   uninstalledBootSource,
@@ -23,6 +28,18 @@ export interface ProductionBootProbe {
   observe(): BootObservation;
 }
 
+/**
+ * TCB component 3 at installation: the running build's measured catalogue and
+ * its admitted artifact-manifest digest, checked only after the policy and
+ * receipt verify (the policy carries the ADMIT_ARTIFACT keys).
+ */
+export interface ProductionBuildIdentityProbe extends ProductionBootProbe {
+  buildIdentity(
+    policy: BootPolicy,
+    observation: BootObservation,
+  ): BuildIdentity;
+}
+
 export interface ProductionBootInspection {
   source: ReleaseAuthorityBootSource;
   findings: readonly string[];
@@ -32,6 +49,7 @@ export interface ProductionBootInspection {
 interface VerifiedCandidate {
   bytes: string;
   anchor: string;
+  policy: BootPolicy;
   observation: BootObservation;
   candidate: BootInstallationCandidate;
 }
@@ -78,19 +96,24 @@ export function inspectProductionBoot(
  * D-AC12-5: the only path to an installed boot source. Everything in
  * `inspectProductionBoot` must pass AND the receipt must be recorded with a
  * strictly higher anti_rollback_version (or be the exact current receipt
- * replayed, D-AC12-8) in one serializable transaction. The installed source
- * carries no catalogue and no artifact manifest digest: installing the boot
- * source admits, stages and enables nothing (BR-17).
+ * replayed, D-AC12-8) in one serializable transaction. Before that record,
+ * the probe's build identity (computed catalogue digest and admitted
+ * artifact-manifest digest) must verify; a refusal records nothing. The
+ * installed source then carries both, which still admits, stages and enables
+ * nothing: every operation also needs an ENABLED profile manifest bound to
+ * that artifact in the durable store (BR-17).
  */
 export async function installProductionBoot(
   env: Env,
-  probe: ProductionBootProbe | undefined,
+  probe: ProductionBuildIdentityProbe | undefined,
   recorder: BootInstallationRecorder,
   now: () => number = Date.now,
 ): Promise<ProductionBootInspection> {
   const verified = verifyProductionBoot(env, probe, now);
   const source = uninstalledBootSource(env);
   if ('findings' in verified) return { source, findings: verified.findings };
+  const identity = measuredBuildIdentity(probe, verified);
+  if (!identity.ok) return { source, findings: identity.findings };
   const recorded = await recorder.record(verified.candidate);
   if (!recorded.ok) return { source, findings: recorded.findings };
   return {
@@ -99,9 +122,24 @@ export async function installProductionBoot(
       policy_bytes: verified.bytes,
       anchor_digest: verified.anchor,
       observation: verified.observation,
+      catalogue: identity.catalogue,
+      artifact_manifest_digest: identity.artifact_manifest_digest,
     },
     findings: [],
   };
+}
+
+function measuredBuildIdentity(
+  probe: ProductionBuildIdentityProbe | undefined,
+  verified: VerifiedCandidate,
+): BuildIdentity {
+  try {
+    if (probe)
+      return probe.buildIdentity(verified.policy, verified.observation);
+  } catch {
+    // A faulted measurement never installs (fail closed).
+  }
+  return { ok: false, findings: ['PRODUCTION_BOOT_OBSERVATION_UNAVAILABLE'] };
 }
 
 function verifyProductionBoot(
@@ -141,7 +179,9 @@ function verifyProductionBoot(
       target: deploymentTargetFromEnvironment(env),
     };
     verdict = verifyBootPolicy(bytes, anchor, observation);
-  } catch {
+  } catch (error) {
+    if (error instanceof BootObservationRefused)
+      return refused(...error.findings);
     return refused('PRODUCTION_BOOT_OBSERVATION_UNAVAILABLE');
   }
   if (!verdict.ok) return refused(...verdict.findings);
@@ -156,7 +196,13 @@ function verifyProductionBoot(
     now_ms: now(),
   });
   if (!receipt.ok) return refused(...receipt.findings);
-  return { bytes, anchor, observation, candidate: receipt.candidate };
+  return {
+    bytes,
+    anchor,
+    policy: verdict.policy,
+    observation,
+    candidate: receipt.candidate,
+  };
 }
 
 export function resolveProductionBootSource(

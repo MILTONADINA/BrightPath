@@ -142,6 +142,7 @@ const PROFILE_CHECKS = [
   'QUORUM',
 ] as const;
 export const PROFILE_BODY_KEYS: readonly string[] = PROFILE_KEYS;
+export const ARTIFACT_BODY_KEYS: readonly string[] = ARTIFACT_KEYS;
 
 export interface AdmissionContext {
   policy: BootPolicy;

@@ -4,7 +4,7 @@
 /// A rule with a null [CapabilityRouteRule.operationId] is NEVER admitted:
 /// the owner-decided release `catalogue_operation_id` values (LB-09, ADR-007)
 /// do not exist yet, and guessing one would be inventing authority. When the
-/// signed catalogue publishes an id, the integrator fills it in here; the
+/// signed catalogue publishes an id, the integrator binds it via the provider; the
 /// destination then appears only while the live projection admits that id.
 ///
 /// [prototypeModule] marks the existing prototype screens (finance-payment,
@@ -12,6 +12,13 @@
 /// unless the projection itself admits their operation. No role label is an
 /// input anywhere in this file.
 library;
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+/// Profile binding seam; no catalogue authority is supplied by default.
+final nativeCapabilityRulesProvider = Provider<List<CapabilityRouteRule>>(
+  (ref) => nativeCapabilityRules,
+);
 
 class CapabilityRouteRule {
   /// Route prefix; matches the path itself and its children.

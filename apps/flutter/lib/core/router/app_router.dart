@@ -54,20 +54,20 @@ final routerProvider = Provider<GoRouter>((ref) {
   ref.listen(authProvider, (_, __) => refresh.value++);
   // Feature 41 FR-009: re-evaluate admission whenever the projection changes.
   ref.listen(capabilityProjectionProvider, (_, __) => refresh.value++);
-
+  ref.listen(nativeCapabilityRulesProvider, (_, __) => refresh.value++);
   return GoRouter(
     initialLocation: '/login',
-    // Breadcrumb-only observer; a no-op when Sentry is not active.
     observers: [SentryService.navigatorObserver],
     refreshListenable: refresh,
     redirect: (context, state) {
-      // Read the CURRENT auth state at redirect time (the router is stable).
       final authState = ref.read(authProvider);
       final auth = redirectForAuthState(authState, state.matchedLocation);
       if (auth != null || state.matchedLocation == '/login') return auth;
       // Only the capability projection admits a gated route or deep link.
       final cap = readCapabilitySnapshot(ref);
-      return capabilityRedirect(state.uri, cap.projection, cap.context);
+      return capabilityRedirect(state.uri, cap.projection, cap.context,
+          rules: ref.read(nativeCapabilityRulesProvider),
+      );
     },
     // FR-003 / US-28.2: an unknown deep link renders the same typed
     // unavailable screen as an operation the school profile does not admit,

@@ -42,6 +42,7 @@ class CapabilityGatedHome extends ConsumerWidget {
       home,
       snapshot.projection,
       snapshot.context,
+      rules: ref.watch(nativeCapabilityRulesProvider),
     )) {
       return const RoleHome();
     }

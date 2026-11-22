@@ -30,6 +30,25 @@ function totpCredentials(
 }
 
 /**
+ * The shared school administrator. On the self-hosted staging stack it is in
+ * the MFA-required population, so seed/e2e-principals.mjs records a synthetic
+ * TOTP factor for seed.sh's administrator (SYNTH_ADMIN_TOTP_SECRET, local
+ * accounts file only). E2E_ADMIN_* still wins; the recorded secret is attached
+ * only when those name the same seeded account, so another environment's
+ * administrator never borrows it. Without E2E_ADMIN_* the seeded triple is used.
+ */
+function adminCredentials(environment: AuthEnvironment, seed: AuthEnvironment): AuthCredentials {
+  const fromEnvironment = credentials(environment.E2E_ADMIN_EMAIL, environment.E2E_ADMIN_PASSWORD);
+  if (!fromEnvironment) {
+    return totpCredentials(seed.SYNTH_ADMIN_EMAIL, seed.SYNTH_ADMIN_PASSWORD, seed.SYNTH_ADMIN_TOTP_SECRET);
+  }
+  const seeded = seed.SYNTH_ADMIN_EMAIL && seed.SYNTH_ADMIN_TOTP_SECRET;
+  return seeded && seed.SYNTH_ADMIN_EMAIL === fromEnvironment.email
+    ? { ...fromEnvironment, totpSecret: seed.SYNTH_ADMIN_TOTP_SECRET }
+    : fromEnvironment;
+}
+
+/**
  * The step-up and platform-operator principals come ONLY from the gitignored
  * local accounts file of the self-hosted staging stack
  * (deploy/selfhost/seed-credentials.local.env: written mode 600 by seed.sh and
@@ -42,7 +61,7 @@ export function resolvePrincipalCredentials(
 ): Record<AuthPrincipal, AuthCredentials> {
   return {
     default: credentials(environment.E2E_USER_EMAIL, environment.E2E_USER_PASSWORD),
-    admin: credentials(environment.E2E_ADMIN_EMAIL, environment.E2E_ADMIN_PASSWORD),
+    admin: adminCredentials(environment, seedCredentials),
     teacher: credentials(environment.E2E_TEACHER_EMAIL, environment.E2E_TEACHER_PASSWORD),
     parent: credentials(environment.E2E_PARENT_EMAIL, environment.E2E_PARENT_PASSWORD),
     student: credentials(environment.E2E_STUDENT_EMAIL, environment.E2E_STUDENT_PASSWORD),
@@ -75,7 +94,7 @@ const SEED_FILE = 'deploy/selfhost/seed-credentials.local.env (seed.sh, then see
 
 export const requirementLabels: Record<AuthPrincipal, string> = {
   default: 'E2E_USER_EMAIL / E2E_USER_PASSWORD',
-  admin: 'E2E_ADMIN_EMAIL / E2E_ADMIN_PASSWORD',
+  admin: `E2E_ADMIN_EMAIL / E2E_ADMIN_PASSWORD, or SYNTH_ADMIN_EMAIL / SYNTH_ADMIN_PASSWORD / SYNTH_ADMIN_TOTP_SECRET in ${SEED_FILE}`,
   teacher: 'E2E_TEACHER_EMAIL / E2E_TEACHER_PASSWORD',
   parent: 'E2E_PARENT_EMAIL / E2E_PARENT_PASSWORD',
   student: 'E2E_STUDENT_EMAIL / E2E_STUDENT_PASSWORD',

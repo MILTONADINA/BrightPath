@@ -10,8 +10,8 @@
 -- Ids continue seed/synthetic-seed.sql's scheme (kind 13 = auth user and profile, 14 = user role, 15 = staff):
 -- n = 6 is the step-up principal, n = 7 the grantee. Idempotent: a rerun updates the same rows.
 --
--- The provider TOTP factors of the step-up principal (n = 6) and of the seeded platform operator (n = 1) are
--- removed so the runner can enrol a fresh factor whose secret it records: a factor enrolled by an earlier run
+-- The provider TOTP factors of the step-up principal (n = 6), of the seeded platform operator (n = 1) and of
+-- the seeded shared school administrator (n = 2, synthetic-seed.sql) are removed so the runner can enrol a fresh factor whose secret it records: a factor enrolled by an earlier run
 -- (or by a staging proof) has a secret nobody holds. Removing a factor creates no authority. No grant is written
 -- here: the step-up principal's school_administrator grant comes only from the product invitation path.
 
@@ -126,8 +126,9 @@ ON CONFLICT (id) DO UPDATE SET role = EXCLUDED.role, tenant_id = EXCLUDED.tenant
 -- Fresh factors: see the header. Challenges reference their factor and go with it.
 DELETE FROM auth.mfa_challenges
  WHERE factor_id IN (SELECT id FROM auth.mfa_factors
-                      WHERE user_id IN (pg_temp.bp_uuid(13, 1), pg_temp.bp_uuid(13, 6)));
-DELETE FROM auth.mfa_factors WHERE user_id IN (pg_temp.bp_uuid(13, 1), pg_temp.bp_uuid(13, 6));
+                      WHERE user_id IN (pg_temp.bp_uuid(13, 1), pg_temp.bp_uuid(13, 2), pg_temp.bp_uuid(13, 6)));
+DELETE FROM auth.mfa_factors
+ WHERE user_id IN (pg_temp.bp_uuid(13, 1), pg_temp.bp_uuid(13, 2), pg_temp.bp_uuid(13, 6));
 
 DO $checks$
 DECLARE
@@ -137,7 +138,7 @@ BEGIN
    WHERE p.status = 'active' AND p.must_change_password = false;
   IF got <> 2 THEN RAISE EXCEPTION 'e2e principals check: active profiles=% want 2', got; END IF;
   SELECT count(*) INTO got FROM auth.mfa_factors
-   WHERE user_id IN (pg_temp.bp_uuid(13, 1), pg_temp.bp_uuid(13, 6));
+   WHERE user_id IN (pg_temp.bp_uuid(13, 1), pg_temp.bp_uuid(13, 2), pg_temp.bp_uuid(13, 6));
   IF got <> 0 THEN RAISE EXCEPTION 'e2e principals check: stale factors=% want 0', got; END IF;
 END
 $checks$;

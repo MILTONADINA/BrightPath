@@ -62,6 +62,33 @@ describe('Playwright auth/session contract', () => {
     });
   });
 
+  it('gives the shared admin principal the seeded synthetic TOTP factor only for the seeded account', () => {
+    const seed = {
+      SYNTH_ADMIN_EMAIL: 'synthetic.admin@example.org',
+      SYNTH_ADMIN_PASSWORD: 'seed-admin-password',
+      SYNTH_ADMIN_TOTP_SECRET: 'JBSWY3DPEHPK3PXP',
+    };
+    expect(resolvePrincipalCredentials({}, seed).admin).toEqual({
+      email: 'synthetic.admin@example.org',
+      password: 'seed-admin-password',
+      totpSecret: 'JBSWY3DPEHPK3PXP',
+    });
+    expect(
+      resolvePrincipalCredentials(
+        { E2E_ADMIN_EMAIL: 'synthetic.admin@example.org', E2E_ADMIN_PASSWORD: 'env-password' },
+        seed,
+      ).admin,
+    ).toEqual({ email: 'synthetic.admin@example.org', password: 'env-password', totpSecret: 'JBSWY3DPEHPK3PXP' });
+    expect(
+      resolvePrincipalCredentials(
+        { E2E_ADMIN_EMAIL: 'admin@example.test', E2E_ADMIN_PASSWORD: 'admin-password' },
+        seed,
+      ).admin,
+    ).toEqual({ email: 'admin@example.test', password: 'admin-password' });
+    const { SYNTH_ADMIN_TOTP_SECRET: _secret, ...noFactor } = seed;
+    expect(resolvePrincipalCredentials({}, noFactor).admin).toBeNull();
+  });
+
   it('rejects incomplete credential pairs instead of partially authenticating', () => {
     const credentials = resolvePrincipalCredentials({
       E2E_ADMIN_EMAIL: 'admin@example.test',

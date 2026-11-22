@@ -5,9 +5,11 @@
 //     provider TOTP factor and a live school_administrator grant obtained through the product path (the
 //     operator's administrator invitation, then acceptance), exactly as staging-proofs/bff-invitation.test.mjs
 //     proves it; and a grant-less synthetic staff member it grants and revokes (seed/e2e-principals.sql);
-//   - one enrolled TOTP factor for seed.sh's platform operator (its live PLATFORM grant comes from seed.sh).
+//   - one enrolled TOTP factor for seed.sh's platform operator (its live PLATFORM grant comes from seed.sh);
+//   - one enrolled TOTP factor for seed.sh's shared school administrator (synthetic.admin@example.org, in the
+//     MFA-required population, so the admin journeys must answer the sign-in challenge).
 //
-// The step-up password and both TOTP secrets go ONLY to the git-ignored local accounts file
+// The step-up password and the three TOTP secrets go ONLY to the git-ignored local accounts file
 // (seed-credentials.local.env, mode 600; BP_SEED_CREDENTIALS names another path), which
 // apps/portal/e2e/auth.fixture.ts reads. Nothing here prints an email, a password, a TOTP secret, a code or a
 // link token. The password reaches psql on stdin only, never argv. Rerunning seed.sh rewrites the accounts file,
@@ -277,23 +279,29 @@ const creds = readCredentials();
 const operatorEmail = creds.get('SYNTH_OPERATOR_EMAIL');
 const operatorPassword = creds.get('SYNTH_OPERATOR_PASSWORD');
 if (!operatorEmail || !operatorPassword) fail('the operator credentials are missing from the accounts file; run seed.sh first');
+const adminEmail = creds.get('SYNTH_ADMIN_EMAIL');
+const adminPassword = creds.get('SYNTH_ADMIN_PASSWORD');
+if (!adminEmail || !adminPassword) fail('the school administrator credentials are missing from the accounts file; run seed.sh first');
 
 const container = dbContainer();
 const stepupPassword = randomBytes(16).toString('hex');
 psql(container, `\\set seed_pw_stepup '${stepupPassword}'\n${readFileSync(SQL_FILE, 'utf8')}`);
-log('synthetic step-up principal and grantee written; stale factors of the operator and step-up principal removed');
+log('synthetic step-up principal and grantee written; stale factors of the operator, administrator and step-up principal removed');
 
 const operator = await signIn(operatorEmail, operatorPassword);
 const operatorSecret = await enrolTotp(operator, operatorPassword);
 const stepup = await signIn(STEPUP_EMAIL, stepupPassword);
 const stepupSecret = await enrolTotp(stepup, stepupPassword);
+const admin = await signIn(adminEmail, adminPassword);
+const adminSecret = await enrolTotp(admin, adminPassword);
 writeCredentials({
   SYNTH_OPERATOR_TOTP_SECRET: operatorSecret,
+  SYNTH_ADMIN_TOTP_SECRET: adminSecret,
   SYNTH_STEPUP_EMAIL: STEPUP_EMAIL,
   SYNTH_STEPUP_PASSWORD: stepupPassword,
   SYNTH_STEPUP_TOTP_SECRET: stepupSecret,
 });
-log('TOTP factors enrolled for the operator and the step-up principal; accounts file updated (values not printed)');
+log('TOTP factors enrolled for the operator, the school administrator and the step-up principal; accounts file updated (values not printed)');
 
 if (liveAdminGrants(container) > 0) {
   log('the step-up principal already holds a live school_administrator grant; no invitation needed');

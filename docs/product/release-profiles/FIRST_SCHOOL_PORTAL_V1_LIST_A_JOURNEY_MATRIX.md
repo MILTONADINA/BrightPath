@@ -184,8 +184,10 @@ Added under the CTO's answer 3 (`apps/portal/e2e/auth-principals.ts`):
   operator's administrator invitation and its acceptance.
 - `operator` — the self-hosted seed's synthetic platform operator (`seed.sh` bootstraps its
   PLATFORM grant) with one enrolled TOTP factor.
+- `admin` — the self-hosted seed's shared school administrator `synthetic.admin@example.org`
+  (MFA-required population) with one enrolled TOTP factor (`SYNTH_ADMIN_TOTP_SECRET`).
 
-Both are written on the local staging stack by `node seed/e2e-principals.mjs` (from
+All three are written on the local staging stack by `node seed/e2e-principals.mjs` (from
 `deploy/selfhost`, after `seed.sh`; SQL in `deploy/selfhost/seed/e2e-principals.sql`). Their
 password and TOTP secrets go only to the git-ignored `deploy/selfhost/seed-credentials.local.env`
 (mode 600), which `apps/portal/e2e/auth.fixture.ts` reads (`BP_SEED_CREDENTIALS` names another
@@ -208,21 +210,22 @@ script has **not been run** here: no staging stack was started in this session.
 
 ## Open questions
 
-1. The seeded school administrator (`synthetic.admin@example.org`, user_roles `admin`,
-   `deploy/selfhost/seed/synthetic-seed.sql:39`) is in the MFA-required population
-   (`backend/src/auth/mfa-required-principal.helper.ts:30-36`), so on the staging stack the
-   shared `admin` principal (`E2E_ADMIN_*`) must answer a TOTP challenge at sign-in, and its
-   credentials carry no TOTP secret. Should the admin journeys (attendance, audit, grades,
-   learners) run as the `stepup` principal, or should the admin principal also get a factor
-   recorded in the local accounts file?
+1. Answered (CTO): the shared admin principal gets a recorded synthetic TOTP factor through the
+   same mechanism as the step-up principal. `deploy/selfhost/seed/e2e-principals.sql` removes the
+   stale factors of `synthetic.admin@example.org` (n = 2) with the operator's and step-up
+   principal's, and `seed/e2e-principals.mjs` enrols one factor for it through the BFF and writes
+   `SYNTH_ADMIN_TOTP_SECRET` only to the git-ignored accounts file. `apps/portal/e2e/auth-principals.ts`
+   attaches that secret to `admin` only when `E2E_ADMIN_EMAIL` names the seeded account (or uses the
+   seeded triple when `E2E_ADMIN_*` is unset), so `loginViaUI` answers the sign-in challenge. Not run
+   against a stack here.
 2. The seed obtains the step-up grant through the operator invitation and its acceptance; G-ID
    (rows 10-12) says the identity invitation routes refuse until the signed profile admits them.
    `deploy/selfhost/staging-proofs/bff-invitation.test.mjs` expects them to work on staging, so
    staging admission is assumed, not verified here.
-3. `apps/portal/e2e/list-a-gate.ts` accepts only `localhost`, `127.0.0.1` and `[::1]` as the
-   portal host, but the staging origin is `https://bp-staging.localhost:18443`. Should the gate
-   admit `*.localhost` (RFC 6761 loopback names), or is a local portal dev server in front of the
-   staging backend the intended setup?
+3. Answered (CTO): `apps/portal/e2e/list-a-gate.ts` also admits names under the RFC 6761
+   `.localhost` loopback domain, so the staging origin `https://bp-staging.localhost:18443` passes;
+   every other gate condition is unchanged. Unit check: `npx tsx --test e2e/list-a-gate.check.ts`
+   (not wired into `scripts/ci-local-gates.sh`, which is outside the portal tree).
 4. BP-LEARNER-ONBOARD-001 (single record): no implementation was found outside tests. Is it
    delivered through the roster batch with one row, or still to be built?
 5. Rows 9 (scope b), 13/14 (operator scope), 27, 29, 30, 31, 43: each needs a portal change

@@ -9,7 +9,7 @@
  * read-only path (the ADR does not settle where it lives in a build). Every
  * missing or mismatched input refuses with a typed `BOOT_*` finding.
  */
-import { accessSync, constants, readFileSync } from 'node:fs';
+import { accessSync, constants, readFileSync, statSync } from 'node:fs';
 import { isAbsolute } from 'node:path';
 import {
   ARTIFACT_BODY_KEYS,
@@ -155,7 +155,21 @@ export function readProtectedFile(
   return { ok: true, bytes };
 }
 
-function isWritable(file: string): boolean {
+/**
+ * access(W_OK) is authoritative for an unprivileged process (the self-host
+ * image runs as uid 1000). Root bypasses permission bits, so access() would call
+ * every file writable; under uid 0 a file counts as writable when any write bit
+ * is set, which still refuses a deployment file left 0644/0666 and accepts only
+ * a deliberately read-only (no write bit) one.
+ */
+export function isWritable(file: string, uid: number | undefined = process.getuid?.()): boolean {
+  if (uid === 0) {
+    try {
+      return (statSync(file).mode & 0o222) !== 0;
+    } catch {
+      return true;
+    }
+  }
   try {
     accessSync(file, constants.W_OK);
     return true;

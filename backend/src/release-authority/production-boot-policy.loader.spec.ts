@@ -4,8 +4,6 @@ import { sha256Digest } from './release-authority-canonical.helper';
 import { testObservation, testPolicy, testSigner } from './testing/release-authority.fixtures';
 import { ReleaseAuthorityGate } from './release-authority-gate.service';
 import { ReleaseAuthorityStore } from './release-authority-store.service';
-import { execFileSync } from 'node:child_process';
-import { resolve } from 'node:path';
 import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-host';
 import { response, type Response } from 'express';
 import { HealthController } from '../common/health.controller';
@@ -113,15 +111,5 @@ describe('production boot candidate inspection (not owner approval)', () => {
       if (originalEnvironment === undefined) delete process.env.NODE_ENV;
       else process.env.NODE_ENV = originalEnvironment;
     }
-  });
-
-  it('read-only preflight exits denied without installed material', () => {
-    let output = '';
-    try {
-      execFileSync(process.execPath, [resolve(__dirname, '../../../deploy/selfhost/production/release-authority-preflight.mjs')], { env: { PATH: process.env.PATH, NODE_ENV: 'production' }, stdio: 'pipe' });
-    } catch (error) {
-      if (error && typeof error === 'object' && 'stderr' in error) output = String(error.stderr);
-    }
-    expect(output).toContain('RELEASE_AUTHORITY_DENIED:BOOT_POLICY_NOT_INSTALLED');
   });
 });

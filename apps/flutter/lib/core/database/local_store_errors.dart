@@ -4,9 +4,8 @@ part of 'local_store_key.dart';
 ///
 /// The cases stay distinct on purpose: only [LocalStoreKeyLoss] may ever be
 /// answered by purge-and-resync, a transient failure never authorizes one, and
-/// no purge runs while ADR-012 O8 is unconfirmed. None of them is a plaintext
-/// fallback.
-// TODO(ADR-012 O8): retain fail-closed refusal; no purge/resync until confirmed.
+/// the plaintext purge of ADR-011 decision 5 runs before a key is resolved.
+/// None of them is a plaintext fallback.
 sealed class LocalStoreKeyException implements Exception {
   const LocalStoreKeyException(this.reason);
 
@@ -24,7 +23,10 @@ class LocalStoreKeyUnavailable extends LocalStoreKeyException {
 }
 
 /// The key is absent while database files exist, or is present but does not
-/// open them. ADR-011 decision 6: purge and resync, never guess, never plaintext.
+/// open them. ADR-011 decision 6: purge and resync, never guess, never
+/// plaintext. The purge-and-resync half needs its indeterminate notice surface,
+/// which is not implemented yet, so the open still refuses (fail closed) and
+/// leaves the undecryptable bytes in place rather than deleting data silently.
 class LocalStoreKeyLoss extends LocalStoreKeyException {
   const LocalStoreKeyLoss(super.reason);
 }
@@ -34,14 +36,6 @@ class LocalStoreKeyLoss extends LocalStoreKeyException {
 class LocalStoreCipherUnavailable extends LocalStoreKeyException {
   const LocalStoreCipherUnavailable()
       : super('PRAGMA cipher_version is empty: SQLCipher is not linked');
-}
-
-/// A plaintext SQLite database was found. Its purge is decision 5 of ADR-011,
-/// which requires ADR-012 O8 confirmation, so this refuses instead
-/// of deleting anything (`INV-SEC-024` verify-before-delete).
-class LocalStorePlaintextRefused extends LocalStoreKeyException {
-  const LocalStorePlaintextRefused()
-      : super('plaintext SQLite database present; purge is not yet authorized');
 }
 
 /// The store did not open for a reason that is not the key: another connection

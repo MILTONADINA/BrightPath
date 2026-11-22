@@ -196,21 +196,22 @@ void main() {
     });
 
     test(
-        'ADR-011 decision 5 / INV-SEC-024: a plaintext database is refused and '
-        'not deleted while the purge is unauthorized', () async {
+        'ADR-011 decision 5 / INV-SEC-024: a plaintext database is purged '
+        'rather than refused, and is never opened as plaintext', () async {
       final file = File('${directory.path}/brightpath.sqlite')
-        ..writeAsBytesSync(_plaintextHeader.codeUnits);
-      final custodian = _FixedKeyCustodian(_key);
+        ..writeAsBytesSync('$_plaintextHeader${'x' * 512}'.codeUnits);
+      final custodian = _AbsentKeyCustodian(_key);
 
-      await expectLater(
-        AppDatabase.open(
-          custodian: custodian,
-          directoryResolver: () async => directory,
-        ),
-        throwsA(isA<LocalStorePlaintextRefused>()),
+      final db = await AppDatabase.open(
+        custodian: custodian,
+        directoryResolver: () async => directory,
       );
-      expect(file.existsSync(), isTrue);
-      expect(file.readAsStringSync(), _plaintextHeader);
+      addTearDown(db.close);
+      await db.customSelect('SELECT count(*) AS c FROM sqlite_master').getSingle();
+
+      expect(custodian.created, 1);
+      expect(_isPlaintext(file), isFalse);
+      expect(String.fromCharCodes(file.readAsBytesSync()), isNot(contains('xxxx')));
     });
 
     test(

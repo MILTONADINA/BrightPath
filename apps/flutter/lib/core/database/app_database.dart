@@ -6,9 +6,10 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 import '../storage/ios_backup_exclusion.dart';
-import 'local_store_open.dart';
 import 'conduct_drafts_table.dart';
+import 'local_store_files.dart';
 import 'local_store_key.dart';
+import 'local_store_open.dart';
 import 'offline_operation_records_table.dart';
 import 'tables.dart';
 import '../../features/tvet_placement/data/placement_log_tables.dart';
@@ -23,8 +24,6 @@ import 'daos/students_dao.dart';
 import 'daos/timetable_dao.dart';
 
 part 'app_database.g.dart';
-
-const _plaintextSqliteHeader = 'SQLite format 3\u0000';
 
 /// The single Drift database: all offline data, reached only through typed
 /// DAOs, opened once via [AppDatabase.open] and closed by provider dispose.
@@ -113,17 +112,19 @@ class AppDatabase extends _$AppDatabase {
     final dbFolder =
         await (directoryResolver ?? getApplicationDocumentsDirectory)();
     final file = File(p.join(dbFolder.path, 'brightpath.sqlite'));
+    final store = LocalStoreFiles(file);
     final excludeBackup = backupExcluder ?? excludeIosDatabaseBackup;
     await excludeBackup(file);
-    if (await _hasPlaintextHeader(file)) {
-      throw const LocalStorePlaintextRefused();
+    // ADR-011 decision 5 / INV-SEC-024: a plaintext database from a
+    // pre-encryption build is purged with its -wal and -shm before any key is
+    // resolved, and the open then follows the first rows of the matrix. This
+    // item is valid only while no native build has shipped (ADR-011).
+    if (await store.hasPlaintextHeader()) {
+      await store.purge();
     }
-    final filesExist = await file.exists() ||
-        await File('${file.path}-wal').exists() ||
-        await File('${file.path}-shm').exists();
     final key = await resolveLocalStoreKey(
       custodian ?? SecureLocalStoreKeyCustodian(),
-      databaseFileExists: filesExist,
+      databaseFileExists: await store.anyExists(),
     );
     final database =
         AppDatabase((connectionFactory ?? _encryptedConnection)(file, key));
@@ -153,16 +154,6 @@ class AppDatabase extends _$AppDatabase {
       rethrow;
     }
     return database;
-  }
-  static Future<bool> _hasPlaintextHeader(File file) async {
-    if (!await file.exists()) return false;
-    final handle = await file.open();
-    try {
-      final header = await handle.read(_plaintextSqliteHeader.length);
-      return String.fromCharCodes(header) == _plaintextSqliteHeader;
-    } finally {
-      await handle.close();
-    }
   }
   static QueryExecutor _encryptedConnection(File file, Uint8List key) =>
       NativeDatabase.createInBackground(

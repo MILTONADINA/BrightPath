@@ -150,6 +150,21 @@ describe('ADR007 D-CP-8 cohort change', () => {
   });
 
   it.each([
+    ['no revision recorded yet', [], 1],
+    ['revision 1 recorded', [{ revision: 1 }], 2],
+    ['revision 2 recorded', [{ revision: 1 }, { revision: 2 }], 5],
+  ])('REVISION_STALE guard alone: with %s, an expected revision that is not the stored head is refused with no write and no fence step', async (_name, revisions, expected) => {
+    // The target revision (expected + 1) is unoccupied, so the replay/taken
+    // branch cannot catch it: only the expected-revision guard refuses.
+    const { db, tx } = fakeTx({ revisions });
+    const out = await commitCohortChange(tx, doc(membership(A), { expected_revision: expected, new_revision: expected + 1 }), membership(A), ctx, 'o');
+    expect(out).toEqual({ outcome: 'REFUSED', code: 'REVISION_STALE' });
+    expect(db.revisions).toHaveLength(revisions.length);
+    expect(db.written).toEqual([]);
+    expect(db.fence).toMatchObject({ generation: 5n });
+  });
+
+  it.each([
     ['a membership that does not hash to the signed digest', () => [doc(membership(A)), membership(B)], 'MEMBERSHIP_DIGEST_MISMATCH'],
     ['a non-canonical membership', () => { const m = `[{"tenant_id":"${A}","school_id":null}]`; return [doc(m), m]; }, 'MEMBERSHIP_INVALID'],
     ['a duplicate member', () => { const m = canonicalJson([{ school_id: null, tenant_id: A }, { school_id: null, tenant_id: A }]); return [doc(m), m]; }, 'MEMBERSHIP_INVALID'],

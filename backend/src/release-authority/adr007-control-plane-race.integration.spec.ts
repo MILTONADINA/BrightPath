@@ -52,7 +52,8 @@ if (!process.env[URL_ENV]) {
 // INV-VERIFY-014: behavioural cases register only against a real database.
 const describePg = process.env[URL_ENV] ? describe : (_name: string, _suite: () => void): void => undefined;
 
-const MIGRATIONS = join(__dirname, '../../../supabase/migrations');
+// INV-VERIFY-097: the runner hands in the absolute migrations path.
+const MIGRATIONS = process.env.MIGRATIONS_DIR ?? join(__dirname, '../../../supabase/migrations');
 const SCHEMA_FILES = ['20261118140000_release_authority_control_plane.sql', '20261122130000_adr007_control_plane_completion.sql'];
 /** Stubs for the only foreign tables the release-authority migrations reference. */
 const BASE_SCHEMA = `
@@ -220,7 +221,7 @@ describePg('ADR-007 control plane against real PostgreSQL (concurrent serializab
     expect(await store.transition(widen(t, p1, 'REVOKED', 'STAGED', `${t.key}:restage`, 2), policy)).toEqual({ outcome: 'REFUSED', code: 'TERMINAL_STATE' });
     const next = testProfileBody(t.ART, { target: t.target, sequence: 3, predecessor_digest: p2, profile_manifest_id: 'p-3' });
     const readmit = await admissions.admitProfile(signEnvelope(next, [victim]), t.ctx, intent(`${t.key}:p3`));
-    expect(readmit.outcome).not.toBe('ADMITTED');
+    expect(readmit).toEqual({ outcome: 'REFUSED', findings: ['KEY_REVOKED'] });
     expect((await pool.query('SELECT 1 FROM public.release_authority_manifests WHERE manifest_digest = $1', [manifestDigest(next)])).rowCount).toBe(0);
     await expect(pool.query(`UPDATE public.release_authority_activations SET state = 'STAGED' WHERE manifest_digest = $1`, [p1])).rejects.toThrow(/release_authority/);
   });

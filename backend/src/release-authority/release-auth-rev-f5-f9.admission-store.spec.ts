@@ -9,6 +9,7 @@ import type { PrismaService } from '../prisma/prisma.service';
 import { sha256Digest } from './release-authority-canonical.helper';
 import { ReleaseAuthorityAdmissionStore } from './release-authority-admission.service';
 import { manifestDigest, type AdmissionContext } from './manifest-admission.helper';
+import { deploymentTargetKey } from './release-authority.types';
 import {
   TEST_CATALOGUE_DIGEST,
   TEST_CATALOGUE_IDS,
@@ -39,13 +40,17 @@ const intent = (id: string) => ({ intent_id: id, request_id: `req-${id}`, actor_
 
 type Row = Record<string, unknown>;
 function fakeDb(loss: 'NONE' | 'LOST' | 'UNKNOWN' = 'NONE') {
-  const db = { manifests: [] as Row[], audit: [] as Row[], activations: [] as Row[], fences: [] as Row[] };
+  const db = { manifests: [] as Row[], audit: [] as Row[], activations: [] as Row[], fences: [] as Row[], revocations: [] as Row[] };
   const tx = {
+    release_authority_key_revocations: {
+      findMany: async ({ where }: { where: Row }) => db.revocations.filter((r) => r.target_key === where.target_key),
+    },
     release_authority_manifests: {
       findMany: async ({ where }: { where: Row }) => db.manifests.filter((m) => m.kind === where.kind && m.target_key === where.target_key),
       findFirst: async ({ where }: { where: Row }) =>
         db.manifests
-          .filter((m) => m.kind === where.kind && m.target_key === where.target_key)
+          .filter((m) => (where.manifest_digest === undefined ? m.kind === where.kind : m.manifest_digest === where.manifest_digest) &&
+            m.target_key === where.target_key)
           .sort((a, b) => Number(b.sequence) - Number(a.sequence))[0] ?? null,
       create: async ({ data }: { data: Row }) => (db.manifests.push(data), data),
     },
@@ -125,5 +130,49 @@ describe('RA-REV-F5/F9 durable admission', () => {
     const next = testProfileBody(ARTIFACT, { profile_manifest_id: 'next', sequence: 6, predecessor_digest: manifestDigest(first) });
     expect((await store.admitProfile(signEnvelope(next, [owner]), ctx, intent('p4'))).outcome).toBe('ADMITTED');
     expect(db.audit.filter((a) => a.action === 'ADMIT')).toHaveLength(2);
+  });
+
+  describe('D-CP-7 a dependent of a revoked key is refused with the typed KEY_REVOKED finding', () => {
+    const victim = testSigner('revoked-signer-1');
+    const kctx: AdmissionContext = {
+      ...ctx,
+      policy: testPolicy([
+        { signer: owner, roles: ['ARTIFACT_SIGNER', 'PROFILE_SIGNER', 'OWNER_APPROVER'] },
+        { signer: victim, roles: ['ARTIFACT_SIGNER', 'PROFILE_SIGNER'] },
+      ]),
+    };
+    const T = deploymentTargetKey(TEST_TARGET);
+    const revoke = (db: ReturnType<typeof fakeDb>['db'], key_id: string, target_key = T) => db.revocations.push({ key_id, target_key });
+
+    it('refuses a profile signed by a revoked key before any write', async () => {
+      const { db, store } = fakeDb();
+      expect((await store.admitArtifact(signEnvelope(artifact, [owner]), kctx, intent('a1'))).outcome).toBe('ADMITTED');
+      revoke(db, victim.key_id);
+      const out = await store.admitProfile(signEnvelope(testProfileBody(ARTIFACT), [victim]), kctx, intent('p1'));
+      expect(out).toEqual({ outcome: 'REFUSED', findings: ['KEY_REVOKED'] });
+      expect(db.manifests.filter((m) => m.kind === 'PROFILE')).toHaveLength(0);
+      expect(db.audit.filter((a) => a.action === 'ADMIT')).toHaveLength(0);
+      expect(db.activations).toHaveLength(0);
+    });
+
+    it('refuses a profile signed by a live key whose artifact manifest was signed by a revoked key', async () => {
+      const { db, store } = fakeDb();
+      expect((await store.admitArtifact(signEnvelope(artifact, [victim]), kctx, intent('a1'))).outcome).toBe('ADMITTED');
+      revoke(db, victim.key_id);
+      expect(await store.admitProfile(signEnvelope(testProfileBody(ARTIFACT), [owner]), kctx, intent('p1')))
+        .toEqual({ outcome: 'REFUSED', findings: ['KEY_REVOKED'] });
+      expect(db.activations).toHaveLength(0);
+    });
+
+    it('refuses an artifact signed by a revoked key; a revocation on another target does not refuse', async () => {
+      const { db, store } = fakeDb();
+      revoke(db, victim.key_id);
+      expect(await store.admitArtifact(signEnvelope(artifact, [victim]), kctx, intent('a1'))).toEqual({ outcome: 'REFUSED', findings: ['KEY_REVOKED'] });
+      expect(db.manifests).toHaveLength(0);
+      const other = fakeDb();
+      revoke(other.db, victim.key_id, 'vercel:other:production');
+      expect((await other.store.admitArtifact(signEnvelope(artifact, [victim]), kctx, intent('a1'))).outcome).toBe('ADMITTED');
+      expect((await other.store.admitProfile(signEnvelope(testProfileBody(ARTIFACT), [victim]), kctx, intent('p1'))).outcome).toBe('ADMITTED');
+    });
   });
 });

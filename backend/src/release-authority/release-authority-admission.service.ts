@@ -13,7 +13,10 @@ import {
   admitted,
   auditAdmission,
   insertManifest,
+  KEY_REVOKED_DB_MESSAGE,
+  KEY_REVOKED_REFUSAL,
   replayAdmission,
+  revokedKeyRefusal,
   type AdmissionIntent,
   type AdmissionOutcome,
 } from './release-authority-admission-write.helper';
@@ -47,6 +50,8 @@ export class ReleaseAuthorityAdmissionStore {
       if (!verdict.ok)
         return { outcome: 'REFUSED', findings: verdict.findings };
       const targetKey = deploymentTargetKey(ctx.target);
+      const revoked = await revokedKeyRefusal(tx, targetKey, verdict.receipt);
+      if (revoked) return revoked;
       const fence = await tx.release_authority_fences.findUnique({
         where: { target_key: targetKey },
       });
@@ -112,6 +117,8 @@ export class ReleaseAuthorityAdmissionStore {
       );
       if (!verdict.ok)
         return { outcome: 'REFUSED', findings: verdict.findings };
+      const revoked = await revokedKeyRefusal(tx, targetKey, verdict.receipt);
+      if (revoked) return revoked;
       let fence = await tx.release_authority_fences.findUnique({
         where: { target_key: targetKey },
       });
@@ -172,6 +179,9 @@ export class ReleaseAuthorityAdmissionStore {
         if (!(error instanceof Prisma.PrismaClientKnownRequestError))
           return { outcome: 'INDETERMINATE', intent_id: intent.intent_id };
       }
+      // A revocation committed between our read and the insert: the database
+      // trigger refuses the dependent, and the outcome stays typed.
+      if (error instanceof Error && error.message.includes(KEY_REVOKED_DB_MESSAGE)) return KEY_REVOKED_REFUSAL;
       if (
         error instanceof Prisma.PrismaClientKnownRequestError &&
         error.code === 'P2002'

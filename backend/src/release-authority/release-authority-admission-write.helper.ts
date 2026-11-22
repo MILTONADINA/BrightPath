@@ -90,6 +90,40 @@ export function admitted(r: AdmissionReceipt): AdmissionOutcome {
   };
 }
 
+/** The typed refusal for a manifest that depends on a key revoked for its target (D-CP-7). */
+export const KEY_REVOKED_REFUSAL: AdmissionOutcome = { outcome: 'REFUSED', findings: ['KEY_REVOKED'] };
+/** The database guard's message (bp_release_authority_revoked_key_guard). */
+export const KEY_REVOKED_DB_MESSAGE = 'release_authority.key_revoked';
+
+function signerIds(receipt: Prisma.JsonValue | undefined): string[] {
+  const ids = receipt && typeof receipt === 'object' && !Array.isArray(receipt) ? receipt.signer_key_ids : null;
+  return Array.isArray(ids) ? ids.filter((id): id is string => typeof id === 'string') : [];
+}
+
+/**
+ * D-CP-7: a manifest signed by a key revoked for this target, or a profile
+ * whose artifact manifest was signed by one, is refused with the typed
+ * KEY_REVOKED finding before any write (the database trigger stays the backstop).
+ */
+export async function revokedKeyRefusal(
+  tx: Pick<Prisma.TransactionClient, 'release_authority_key_revocations' | 'release_authority_manifests'>,
+  targetKey: string,
+  r: AdmissionReceipt,
+): Promise<AdmissionOutcome | null> {
+  const revoked = new Set((await tx.release_authority_key_revocations.findMany({
+    where: { target_key: targetKey }, select: { key_id: true },
+  })).map((k) => k.key_id));
+  if (revoked.size === 0) return null;
+  const signers = [...r.signer_key_ids];
+  if (r.artifact_manifest_digest) {
+    const artifact = await tx.release_authority_manifests.findFirst({
+      where: { manifest_digest: r.artifact_manifest_digest, target_key: targetKey }, select: { receipt: true },
+    });
+    signers.push(...signerIds(artifact?.receipt));
+  }
+  return signers.some((id) => revoked.has(id)) ? KEY_REVOKED_REFUSAL : null;
+}
+
 /** Lookup is scoped to the original immutable evidence and principal. */
 export function admissionIdempotencyKey(action: 'ADMIT' | 'ADMIT_ARTIFACT', targetKey: string, evidenceDigest: string, intent: AdmissionIntent): string {
   return sha256Digest(canonicalJson({ action, targetKey, actor: intent.actor_ref, intent: intent.intent_id, evidenceDigest }));

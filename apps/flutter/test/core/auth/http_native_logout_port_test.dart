@@ -201,6 +201,45 @@ void main() {
     });
   }
 
+  test('ADR-012 section 2 rejects a second secure-storage policy at the '
+      'credential boundary', () {
+    // Keychain accessibility is part of the item query: a capability written
+    // through a default (migratable, unlocked) adapter is invisible to the
+    // coordinator's acknowledged delete and to the deferred flush, so it would
+    // survive the custody purge. Fail closed instead of composing it.
+    expect(
+      () => HttpNativeLogoutPort(
+        baseUrl: 'https://api.example.test',
+        storage: const FlutterSecureStorage(),
+        accessToken: () async => token,
+        adapterFactory: () => adapter,
+      ),
+      throwsArgumentError,
+    );
+  });
+
+  test('ADR-012 section 2 capability custody uses the shared appSecureStorage',
+      () async {
+    final port = HttpNativeLogoutPort(
+      baseUrl: 'https://api.example.test',
+      accessToken: () async => token,
+      adapterFactory: () => adapter,
+    );
+    expect(port.storage, same(appSecureStorage));
+    adapter.body = {
+      'success': true,
+      'data': {
+        'sessionId': backendId,
+        'revocationCapability': 'opaque',
+      },
+    };
+    expect(await port.bindCurrentSession(), isTrue);
+    expect(
+      await appSecureStorage.read(key: revocationCapabilityKey(providerId)),
+      binding,
+    );
+  });
+
   test(
       'INV-SEC-012 ADR-012 7.1 refuses insecure origin without sending capability',
       () async {

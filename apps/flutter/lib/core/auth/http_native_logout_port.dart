@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../api/api_endpoint.dart';
+import 'app_secure_storage.dart';
 import 'native_logout_port.dart';
 import 'revocation_tombstone.dart';
 
@@ -12,12 +13,15 @@ import 'revocation_tombstone.dart';
 class HttpNativeLogoutPort implements NativeLogoutPort {
   HttpNativeLogoutPort({
     required this.baseUrl,
-    required this.storage,
     required this.accessToken,
     this.adapterFactory,
-  });
+    FlutterSecureStorage? storage,
+  }) : storage = resolveCustodyAdapter(storage);
 
   final String baseUrl;
+
+  /// ADR-012 section 2: the capability entry uses the one custody adapter, so
+  /// the logout coordinator's delete and the deferred flush see it.
   final FlutterSecureStorage storage;
   final Future<String?> Function() accessToken;
   final HttpClientAdapter Function()? adapterFactory;

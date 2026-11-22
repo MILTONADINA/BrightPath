@@ -7,6 +7,7 @@
 import type { BootObservation } from './boot-policy-verifier.helper';
 import type { SelectionContext } from './profile-selector.helper';
 import type { DeploymentTarget } from './release-authority.types';
+import type { ExecutionBoundaryRegistry } from './release-authority-execution-boundary.helper';
 
 export const RELEASE_AUTHORITY_GATE = Symbol('RELEASE_AUTHORITY_GATE');
 export const RELEASE_AUTHORITY_BOOT = Symbol('RELEASE_AUTHORITY_BOOT');
@@ -40,6 +41,7 @@ export function usesRawResponse(controller: object | undefined, handler: Functio
  * owner-controlled boot path (never a request, never a manifest).
  */
 export interface ReleaseAuthorityBootSource {
+  execution?: ExecutionBoundaryRegistry;
   policy_bytes: string | null;
   anchor_digest: string | null;
   observation: BootObservation | null;

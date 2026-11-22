@@ -9,6 +9,7 @@ import type {
   SystemEmailResolution,
   SystemEmailResolver,
 } from '../system-email-boundary.types';
+import { signupResumeGeneration } from './signup-resume-generation.helper';
 import {
   SIGNUP_RESUME_LINK_SUBJECT,
   SIGNUP_RESUME_LINK_TEMPLATE_VERSION,
@@ -18,8 +19,6 @@ import {
 } from './signup-resume-link.template';
 
 export const SIGNUP_RESUME_LINK_PURPOSE = 'SIGNUP_RESUME_LINK';
-/** One pending signup intent holds at most one authorised resume link. */
-const FIRST_GENERATION = 0;
 /**
  * A NULL expires_at means the row stores no expiry at all (the existing
  * caller treats such an intent as live). Eligibility is then unbounded, and
@@ -38,6 +37,8 @@ export interface SignupResumeSourceRow {
   readonly token: string;
   readonly status: string;
   readonly expires_at: Date | null;
+  /** Explicit resend stamp written by the caller; its generation anchor. */
+  readonly updated_at: Date;
 }
 
 export interface SignupResumeSource {
@@ -87,6 +88,13 @@ export class SignupResumeLinkResolver implements SystemEmailResolver {
     // Reloaded row is re-checked here too: a datastore that returns a
     // consumed, expired or malformed row still authorises nothing.
     if (!row || !this.isLive(row, now)) return null;
+    // The resend stamp, not a constant: an explicit resend is a new generation.
+    let generation: number;
+    try {
+      generation = signupResumeGeneration(row.updated_at);
+    } catch {
+      return null;
+    }
     const target = await this.admittedTarget(now);
     if (!target) return null;
     const resumeUrl = signupResumeLinkUrl(target.base, row.token, row.email);
@@ -95,7 +103,7 @@ export class SignupResumeLinkResolver implements SystemEmailResolver {
       purpose: SIGNUP_RESUME_LINK_PURPOSE,
       issuanceId: row.id,
       sourceId: row.id,
-      generation: FIRST_GENERATION,
+      generation,
       expiresAt: row.expires_at ?? UNBOUNDED_ELIGIBILITY,
       admitted: true,
       recipient: row.email,
@@ -110,6 +118,8 @@ export class SignupResumeLinkResolver implements SystemEmailResolver {
   private isLive(row: SignupResumeSourceRow, now: Date): boolean {
     return (
       row.status === 'pending' &&
+      row.updated_at instanceof Date &&
+      Number.isFinite(row.updated_at.getTime()) &&
       typeof row.token === 'string' &&
       row.token.length > 0 &&
       row.token.length <= MAX_TOKEN_LENGTH &&

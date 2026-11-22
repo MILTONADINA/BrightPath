@@ -7,6 +7,7 @@ import {
   admitPortalReturnTarget,
   isRedirectRefusal,
 } from '../common/security-content/return-target.helper';
+import { signupResumeResendStamp } from '../communication/email/system-email/resolvers/signup-resume-generation.helper';
 import {
   DEFAULT_PORTAL_BASE_URL,
   SIGNUP_RESUME_LINK_SUBJECT,
@@ -76,6 +77,19 @@ export class SignupIntentsService {
     });
     // Anti-enumerate expired/consumed rows exactly like a missing email.
     if (!this.isUsable(row, now)) return { success: true };
+
+    // ESE slice C: this explicit request is a new issuance generation. The
+    // stamp is the generation source the SIGNUP_RESUME_LINK resolver reads
+    // back, so it is written before the send and never reuses an earlier one;
+    // a transport retry of THIS request finds the same stamp and replays it.
+    const stamp = signupResumeResendStamp(row['updated_at'], now);
+    const stamped = await this.prisma.signup_intents.updateMany({
+      where: { id: row.id, status: 'pending' },
+      data: { updated_at: stamp },
+    });
+    // The intent stopped being pending between the read and the write: send
+    // nothing and answer exactly like a missing intent.
+    if (stamped.count !== 1) return { success: true };
 
     const frontendUrl =
       this.config.get<string>('FRONTEND_URL') || DEFAULT_PORTAL_BASE_URL;

@@ -26,6 +26,7 @@ function liveRow(over: Record<string, unknown> = {}) {
     token: 'resume-token-abc',
     status: 'pending',
     expires_at: new Date(Date.now() + 60 * 60 * 1000),
+    updated_at: new Date('2026-11-22T04:00:00Z'),
     ...over,
   };
 }

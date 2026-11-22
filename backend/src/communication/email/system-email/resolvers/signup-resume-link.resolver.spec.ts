@@ -5,6 +5,7 @@ import {
   type SignupResumeSourceRow,
 } from './signup-resume-link.resolver';
 import { SIGNUP_RESUME_LINK_TEMPLATE_VERSION } from './signup-resume-link.template';
+import { signupResumeGeneration } from './signup-resume-generation.helper';
 
 const ISSUANCE_ID = '11111111-1111-4111-8111-111111111111';
 const PORTAL = 'https://portal.example.test';
@@ -24,6 +25,7 @@ function sourceRow(
     token: 'resume-token-abc',
     status: 'pending',
     expires_at: new Date(Date.now() + 60 * 60 * 1000),
+    updated_at: new Date('2026-11-22T04:00:00Z'),
     ...over,
   };
 }
@@ -57,7 +59,7 @@ describe('SignupResumeLinkResolver', () => {
       purpose: 'SIGNUP_RESUME_LINK',
       issuanceId: ISSUANCE_ID,
       sourceId: ISSUANCE_ID,
-      generation: 0,
+      generation: signupResumeGeneration(new Date('2026-11-22T04:00:00Z')),
       admitted: true,
       recipient: 'jane@example.com',
       origin: PORTAL,
@@ -70,6 +72,42 @@ describe('SignupResumeLinkResolver', () => {
     );
     expect(resolution?.html).toContain('email=jane%40example.com');
     expect(resolution?.text).toContain('Resume your signup: https://');
+  });
+
+  it('derives the generation from the row resend stamp, not a constant', async () => {
+    const stamp = new Date('2026-11-22T04:00:07Z');
+    const { resolver } = fixture({ row: sourceRow({ updated_at: stamp }) });
+
+    const resolution = await resolver.resolve(CONTEXT);
+
+    expect(resolution?.generation).toBe(Math.floor(stamp.getTime() / 1000));
+    expect(resolution?.generation).toBeGreaterThan(0);
+  });
+
+  it('reuses one generation for one stamp and advances for a newer stamp', async () => {
+    const stamp = new Date('2026-11-22T04:00:07Z');
+    const { resolver, findFirst } = fixture({
+      row: sourceRow({ updated_at: stamp }),
+    });
+
+    const transportRetry = await resolver.resolve(CONTEXT);
+    const retriedAgain = await resolver.resolve(CONTEXT);
+    expect(retriedAgain?.generation).toBe(transportRetry?.generation);
+
+    // An explicit resend stamped the row again: a new budgeted generation.
+    findFirst.mockResolvedValue(
+      sourceRow({ updated_at: new Date(stamp.getTime() + 1000) }),
+    );
+    const resent = await resolver.resolve(CONTEXT);
+    expect(resent?.generation).toBe((transportRetry?.generation ?? 0) + 1);
+  });
+
+  it('refuses a row whose resend stamp cannot be an issuance generation', async () => {
+    const { resolver } = fixture({
+      row: sourceRow({ updated_at: new Date(Number.NaN) }),
+    });
+
+    await expect(resolver.resolve(CONTEXT)).resolves.toBeNull();
   });
 
   it('scopes the source read to a live pending intent of the issued id', async () => {

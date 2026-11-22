@@ -6,6 +6,7 @@
 # Environment: the same as pg-dump-hourly.sh (BP_BACKUP_KEY_FILE, BP_BACKUP_DIR, BP_REMOTES or
 # BP_ALLOW_LOCAL_ONLY, and so on), plus:
 #   BP_NIGHTLY_KEEP  archives to keep, a whole number >= 1 (default 7).
+#   BP_DB_WAIT_SECONDS  how long to wait for the database container to answer before the dump (default 120).
 # Exit status: 0 when the backup is published and older archives are pruned; 1 otherwise. Every failure
 # prints a "nightly backup FAILED" line on stderr. Pruning runs only after a successful backup, so a
 # failed run never removes an archive.
@@ -27,6 +28,11 @@ esac
 [ "$BP_NIGHTLY_KEEP" -ge 1 ] || fail "BP_NIGHTLY_KEEP must be at least 1"
 
 log "nightly backup starting (keep $BP_NIGHTLY_KEEP)"
+# Service order: cron can fire while the stack is still booting after a reboot. Wait for the database
+# container to answer instead of failing the night's backup because pg_dump ran too early. The dump itself
+# runs inside that container (lib-db.sh db_exec), so no host name, published port or external network is used.
+db_wait || fail "the database container is not answering; no archive was pruned"
+
 # pg-dump-hourly.sh also prunes local archives by age (BP_LOCAL_KEEP_DAYS, default 7). One archive a
 # night means the count-based retention below needs at least BP_NIGHTLY_KEEP + 1 days, or the age
 # cleanup would delete archives this wrapper is meant to keep. Never lower an operator's longer value.

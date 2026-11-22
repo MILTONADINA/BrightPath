@@ -2,8 +2,15 @@
 # Shared helper for deploy/selfhost scripts. Sourced, not executed.
 #
 # db_exec runs a command inside the database container, reading stdin:
-#   - default: the compose service "db" in this directory's project;
+#   - default: the running compose service "db" of the project defined by docker-compose.yml here;
 #   - BP_DB_CONTAINER=<name>: a named container (used by the restore drill and tests).
+#
+# The database is reached by exec'ing into its container, never over the network. The "db" service is on the
+# internal "data" network only, so a client that tried a hostname (db:5432, or a stale hosted DATABASE_URL
+# such as db.<project>.supabase.co) fails with a name-resolution error (ENOTFOUND / "could not translate host
+# name") instead of connecting: the nightly run must not depend on a host name, a published port or an
+# external network. The container is resolved through `docker compose ps -q db` so a stopped or genuinely
+# absent service fails with a message naming the fix, not with an opaque client error.
 # Bash 3.2 compatible.
 
 SELFHOST_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -12,12 +19,49 @@ SELFHOST_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # the superuser; postgres is not (it has BYPASSRLS, which the backend uses).
 BP_DB_ADMIN="${BP_DB_ADMIN:-supabase_admin}"
 
-db_exec() {
+# Prints the running database container: BP_DB_CONTAINER when set, otherwise the container of the compose
+# service "db" in this directory. Refuses, with the command that fixes it, when there is none.
+db_container() {
+  local cid
   if [ -n "${BP_DB_CONTAINER:-}" ]; then
-    docker exec -i "$BP_DB_CONTAINER" "$@"
-  else
-    (cd "$SELFHOST_DIR" && docker compose exec -T db "$@")
+    printf '%s\n' "$BP_DB_CONTAINER"
+    return 0
   fi
+  command -v docker >/dev/null 2>&1 || { log "no database container: docker is not on PATH"; return 1; }
+  if ! cid="$(cd "$SELFHOST_DIR" && docker compose ps -q db 2>/dev/null)"; then
+    log "no database container: 'docker compose ps -q db' failed in $SELFHOST_DIR"
+    return 1
+  fi
+  cid="${cid%%$'\n'*}"
+  if [ -z "$cid" ]; then
+    log "no database container: compose service db is not running in $SELFHOST_DIR (start it with: docker compose up -d db)"
+    return 1
+  fi
+  printf '%s\n' "$cid"
+}
+
+db_exec() {
+  local cid
+  cid="$(db_container)" || return 1
+  docker exec -i "$cid" "$@"
+}
+
+# Waits until the database container answers a query, so a nightly run that starts while the stack is still
+# booting (cron just after a reboot) waits for service order instead of failing the night's backup.
+# BP_DB_WAIT_SECONDS, default 120, `0` to probe once and give up. Bash 3.2 compatible.
+db_wait() {
+  local budget="${BP_DB_WAIT_SECONDS:-120}" waited=0
+  case "$budget" in *[!0-9]*) log "BP_DB_WAIT_SECONDS must be a whole number of seconds (got '$budget')"; return 1 ;; esac
+  log "waiting for the database to answer (up to ${budget}s)"
+  while ! db_exec psql -X -q -A -t -U "$BP_DB_ADMIN" -d postgres -v ON_ERROR_STOP=1 -c 'SELECT 1' \
+    < /dev/null > /dev/null 2>&1; do
+    if [ "$waited" -ge "$budget" ]; then
+      log "the database did not answer within ${budget}s"
+      return 1
+    fi
+    sleep 1
+    waited=$((waited + 1))
+  done
 }
 
 # Single-value query, no headers, unaligned. $1 = SQL.

@@ -7,6 +7,7 @@ import { Prisma } from '@prisma/client';
 import { GradeReviewQueueService } from './grade-review-queue.service';
 import { findForbiddenGradeKeys } from './grade-version-view.helper';
 import type { AcademicActor } from './academic-publication-actor.helper';
+import { selectQueueIds } from './grade-review-queue-postgres.spec-helper';
 
 const TENANT = '11111111-1111-4111-8111-111111111111';
 const SCHOOL = '22222222-2222-4222-8222-222222222222';
@@ -57,6 +58,11 @@ function makeDb(
   ],
 ) {
   return {
+    $queryRaw: jest
+      .fn()
+      .mockImplementation((query: Prisma.Sql) =>
+        Promise.resolve(selectQueueIds(rows, query)),
+      ),
     assessment_definitions: { findFirst: jest.fn().mockResolvedValue(null) },
     assessments: {
       findFirst: jest.fn().mockResolvedValue({
@@ -78,6 +84,7 @@ function makeDb(
       findMany: jest.fn().mockImplementation(
         (query: {
           where: {
+            id?: { in: string[] };
             tenant_id?: string;
             organization_id?: string;
             assessment_id?: string;
@@ -92,6 +99,7 @@ function makeDb(
           const filtered = rows
             .filter(
               (row) =>
+                (!where.id || where.id.in.includes(row.id)) &&
                 (!where.tenant_id || row.tenant_id === where.tenant_id) &&
                 (!where.organization_id ||
                   row.organization_id === where.organization_id) &&
@@ -140,10 +148,11 @@ describe('FR-014 review-queue read', () => {
       organization_id: SCHOOL,
       assessment_id: ASSESSMENT,
     });
-    expect(versionQuery.where.state).toEqual({ not: 'DRAFT' });
+    const selection = db.$queryRaw.mock.calls[0][0] as Prisma.Sql;
+    expect(selection.text).toContain("state <> 'DRAFT'");
     expect(versionQuery).toMatchObject({
-      distinct: ['learner_id'],
-      orderBy: [{ learner_id: 'asc' }, { version: 'desc' }],
+      where: { id: { in: ['v-a', 'v-b'] } },
+      orderBy: { learner_id: 'asc' },
       take: 26,
     });
     expect(db.grade_current_projections.findMany).not.toHaveBeenCalled();
@@ -199,9 +208,9 @@ describe('FR-014 review-queue read', () => {
       limit: 1,
       cursor: page.next_cursor ?? undefined,
     });
-    expect(
-      db.grade_versions.findMany.mock.calls[2][0].where.learner_id,
-    ).toEqual({ gt: LEARNER_A });
+    const selection = db.$queryRaw.mock.calls[1][0] as Prisma.Sql;
+    expect(selection.text).toMatch(/AND learner_id > \$4::uuid/);
+    expect(selection.values[3]).toBe(LEARNER_A);
     expect(next.items.map((item) => item.version.id)).toEqual(['v-b']);
     expect(next.next_cursor).toBeNull();
   });
@@ -298,11 +307,11 @@ describe('FR-014 review-queue read', () => {
     });
     expect(page.items.map((item) => item.version.id)).toEqual(['submitted']);
     expect(page.next_cursor).toBeNull();
-    expect(db.grade_versions.findMany.mock.calls[1][0].where).toMatchObject({
+    expect(db.grade_versions.findMany.mock.calls[0][0].where).toMatchObject({
       tenant_id: TENANT,
       organization_id: SCHOOL,
       assessment_id: ASSESSMENT,
-      learner_id: { gt: LEARNER_B },
+      id: { in: ['submitted'] },
     });
   });
 
@@ -313,5 +322,49 @@ describe('FR-014 review-queue read', () => {
       limit: 101,
     });
     expect(db.grade_versions.findMany.mock.calls[0][0].take).toBe(101);
+  });
+
+  it('FR-014 bounds a parameterised, tenant/school/assessment-scoped SQL selection after latest-version filtering', async () => {
+    const db = makeDb();
+    await new GradeReviewQueueService(db as never).list(actor, {
+      assessment_id: ASSESSMENT,
+      cursor: LEARNER_A,
+      limit: 1,
+    });
+    expect(db.$queryRaw).toHaveBeenCalledTimes(1);
+    const query = db.$queryRaw.mock.calls[0][0] as Prisma.Sql;
+    const sql = query.text.replace(/\s+/g, ' ').trim();
+    expect(sql).toContain('SELECT DISTINCT ON (learner_id)');
+    expect(sql).toContain('FROM public.grade_versions');
+    expect(sql).toContain('WHERE tenant_id = $1::uuid');
+    expect(sql).toContain('AND organization_id = $2::uuid');
+    expect(sql).toContain('AND assessment_id = $3::uuid');
+    expect(sql).toContain('AND learner_id > $4::uuid');
+    expect(sql).toContain("AND state <> 'DRAFT'");
+    expect(sql).toContain(
+      'ORDER BY learner_id, version DESC ) AS latest WHERE state IN',
+    );
+    expect(sql).toMatch(/ORDER BY learner_id LIMIT \$10$/);
+    expect(query.values).toEqual([
+      TENANT,
+      SCHOOL,
+      ASSESSMENT,
+      LEARNER_A,
+      'SUBMITTED',
+      'RETURNED',
+      'MODERATED',
+      'APPROVED',
+      'REJECTED',
+      2,
+    ]);
+    expect(db.grade_versions.findMany.mock.calls[0][0]).toMatchObject({
+      where: {
+        tenant_id: TENANT,
+        organization_id: SCHOOL,
+        assessment_id: ASSESSMENT,
+        id: { in: ['v-b'] },
+      },
+      take: 2,
+    });
   });
 });

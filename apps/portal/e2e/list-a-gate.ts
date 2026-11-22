@@ -9,18 +9,24 @@ import type { AuthPrincipal } from './auth-principals';
  * grades). They are meant for the local staging stack only, so they are
  * declared only when ALL of these hold:
  *   - E2E_LIST_A_JOURNEYS=true (an explicit operator opt-in),
- *   - the portal under test is on a loopback host (APP_URL unset, localhost or
- *     127.0.0.1), and
+ *   - the portal under test is on a loopback host (APP_URL unset, localhost,
+ *     127.0.0.1, [::1], or a name under the RFC 6761 `.localhost` loopback
+ *     domain such as the staging origin bp-staging.localhost), and
  *   - every principal and seeded value the journey needs is supplied.
  * Otherwise no test is declared and one NOT VERIFIED line names what is
  * missing, so an absent journey is never reported as a passing one.
  */
 const LOOPBACK = new Set(['localhost', '127.0.0.1', '[::1]']);
 
-function appHostIsLoopback(appUrl: string | undefined): boolean {
+/** RFC 6761 section 6.3: every name under `.localhost` resolves to loopback. */
+const LOOPBACK_DOMAIN_SUFFIX = '.localhost';
+
+export function appHostIsLoopback(appUrl: string | undefined): boolean {
   if (!appUrl) return true;
   try {
-    return LOOPBACK.has(new URL(appUrl).hostname);
+    const { hostname } = new URL(appUrl);
+    if (LOOPBACK.has(hostname)) return true;
+    return hostname.length > LOOPBACK_DOMAIN_SUFFIX.length && hostname.endsWith(LOOPBACK_DOMAIN_SUFFIX);
   } catch {
     return false;
   }

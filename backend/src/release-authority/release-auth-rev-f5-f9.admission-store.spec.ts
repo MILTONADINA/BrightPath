@@ -15,6 +15,7 @@ import {
   TEST_TARGET,
   signEnvelope,
   testArtifactBody,
+  testBuildObservation,
   testPolicy,
   testProfileBody,
   testSigner,
@@ -22,6 +23,7 @@ import {
 
 const owner = testSigner('owner-1');
 const ctx: AdmissionContext = {
+  observed_build: testBuildObservation(),
   policy: testPolicy([{ signer: owner, roles: ['ARTIFACT_SIGNER', 'PROFILE_SIGNER', 'OWNER_APPROVER'] }]),
   policy_digest: sha256Digest('policy'),
   target: TEST_TARGET,

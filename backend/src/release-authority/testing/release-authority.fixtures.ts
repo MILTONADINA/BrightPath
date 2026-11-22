@@ -17,6 +17,7 @@ import {
   RELEASE_AUTHORITY_CONTROL_PLANE_OPERATIONS,
   RELEASE_AUTHORITY_TCB,
   type ArtifactManifestBody,
+  type ArtifactBuildObservation,
   type BootPolicy,
   type DeploymentTarget,
   type ProfileManifestBody,
@@ -117,6 +118,17 @@ export function signEnvelope<B extends { schema: string }>(body: B, signers: Tes
       signature: sign(null, payload, s.privateKey).toString('base64'),
     })),
   });
+}
+
+/** Independent fixture for the build probe, not copied from a candidate. */
+export function testBuildObservation(): ArtifactBuildObservation {
+  return {
+    members: [
+      { kind: 'backend', digest: sha256Digest('backend-build') },
+      { kind: 'openapi', digest: sha256Digest('openapi') },
+    ],
+    provenance_digest: sha256Digest('provenance'),
+  };
 }
 
 export function testArtifactBody(overrides: Partial<ArtifactManifestBody> = {}): ArtifactManifestBody {

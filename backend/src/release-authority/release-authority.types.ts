@@ -85,6 +85,12 @@ export interface ManifestSignature {
   signature: string;
 }
 
+/** Independently measured build inputs, never derived from the candidate manifest. */
+export interface ArtifactBuildObservation {
+  members: readonly { kind: string; digest: string }[];
+  provenance_digest: string;
+}
+
 export interface ArtifactManifestBody {
   schema: string;
   artifact_manifest_id: string;

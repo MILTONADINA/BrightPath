@@ -11,6 +11,7 @@ import {
 import {
   signEnvelope,
   testArtifactBody,
+  testBuildObservation,
   testObservation,
   testPolicy,
   testProfileBody,
@@ -28,6 +29,7 @@ const policy = testPolicy([
   { signer: profileSigner, roles: ['PROFILE_SIGNER', 'OWNER_APPROVER'] },
 ]);
 const ctx = {
+  observed_build: testBuildObservation(),
   policy,
   policy_digest: sha256Digest('policy'),
   target: TEST_TARGET,

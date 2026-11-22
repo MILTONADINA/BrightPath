@@ -12,6 +12,7 @@ import {
   isArtifactManifestBody,
   isProfileManifestBody,
 } from './manifest-admission.helper-shape';
+import { artifactBuildFindings } from './artifact-build-observation.helper';
 import {
   canonicalJson,
   closedShapeFindings,
@@ -32,6 +33,7 @@ import {
   RELEASE_AUTHORITY_CONTROL_PLANE_OPERATIONS,
   type AdmissionReceipt,
   type ArtifactManifestBody,
+  type ArtifactBuildObservation,
   type BootPolicy,
   type DeploymentTarget,
   type ProfileManifestBody,
@@ -123,6 +125,8 @@ export interface AdmissionContext {
   target: DeploymentTarget;
   catalogue_digest: string;
   catalogue_ids: ReadonlySet<string>;
+  /** Trusted build-probe output; mandatory for artifact admission, not profiles. */
+  observed_build?: ArtifactBuildObservation;
   now: Date;
 }
 
@@ -188,6 +192,7 @@ export function admitArtifactManifest(
   ) {
     f.push('MEMBERS_INVALID');
   }
+  f.push(...artifactBuildFindings(body, ctx.observed_build));
   return finish(
     'ARTIFACT',
     'ADMIT_ARTIFACT',

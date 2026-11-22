@@ -55,8 +55,10 @@ const BASELINE_FILE = 'scripts/migration-rls-baseline.json';
 // exists before selection; RLS on, anon/authenticated revoked, service_role least-privilege grants; scope server-derived
 // from the persisted issuance in backend/src/communication/email/system-email/). Missed at #636/#638 merge -> 118.
 // 2026-11-22 ADR-007 AC-012 (rebased on the ESE entries above): release_authority_boot_installations -> 119.
-export const ALLOWLIST_SIZE = 119;
-export const ALLOWLIST_SHA256 = '8a208e7c3ad3833eb80e3a5746a27e1edd9f0fc226287af843c3b50e63391ceb';
+// 2026-11-22 ADR-007 D-CP-7/D-CP-8 (batch with AC-012): +2 PLATFORM_CONTROL_PLANE release_authority_key_revocations,
+// release_authority_cohort_revisions (append-only, server-derived target scope, service_role only) -> 121.
+export const ALLOWLIST_SIZE = 121;
+export const ALLOWLIST_SHA256 = 'd2032763b8dd67889e84c844525587730ecabd5938d6b84443e937a48358a196';
 const MIN_MIGRATIONS = 150;
 const MIN_PUBLIC_TABLES = 300;
 // The baseline may only shrink: lower this when entries are fixed, never raise.

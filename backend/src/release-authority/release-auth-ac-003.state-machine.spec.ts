@@ -31,7 +31,7 @@ const POLICY = testPolicy([{ signer: owner, roles: ['ARTIFACT_SIGNER', 'PROFILE_
 
 type FakeOpts = {
   cohort?: string | null; failCommit?: Error; concurrentWinner?: boolean;
-  dbNow?: Date; sequence?: bigint; maxEnabled?: bigint;
+  dbNow?: Date; sequence?: bigint; maxEnabled?: bigint; revokedKeys?: { key_id: string }[];
 };
 function fakePrisma(state: ReleaseActivationState, opts: FakeOpts = {}) {
   const db = {
@@ -63,6 +63,8 @@ function fakePrisma(state: ReleaseActivationState, opts: FakeOpts = {}) {
         return { count: 1 };
       },
     },
+    // D-CP-7: keys revoked at runtime for the target (none unless a test says so).
+    release_authority_key_revocations: { findMany: async () => opts.revokedKeys ?? [] },
     release_authority_audit: {
       create: async ({ data }: { data: Record<string, unknown> }) => {
         const row = { ...data, id: `a${db.audit.length + 1}`, action: 'TRANSITION' };

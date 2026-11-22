@@ -57,6 +57,20 @@ describe('ReleaseAuthorityAdmissionStore refusals and failures', () => {
     });
   });
 
+  it('maps the database revoked-key guard to the typed KEY_REVOKED finding (a revocation that raced the read)', async () => {
+    const err = new Prisma.PrismaClientUnknownRequestError(
+      'ERROR: release_authority.key_revoked',
+      { clientVersion: 'x' },
+    );
+    const store = new ReleaseAuthorityAdmissionStore({
+      $transaction: jest.fn().mockRejectedValue(err),
+    } as never);
+    await expect(store.admitProfile('x', ctx, intent)).resolves.toEqual({
+      outcome: 'REFUSED',
+      findings: ['KEY_REVOKED'],
+    });
+  });
+
   it('reports unavailable for any other storage failure', async () => {
     const store = new ReleaseAuthorityAdmissionStore({
       $transaction: jest.fn().mockRejectedValue(new Error('conn')),

@@ -58,7 +58,12 @@ export async function commitTransition(
       manifest.sequence <= predecessor.sequence)
       throw new TransitionRefused('NOT_ADMITTED');
   }
-  const authority = authorizeTransition(req, policy, {
+  // D-CP-7: a key revoked at runtime for this target signs no receipt, even
+  // though the installed boot policy still lists it.
+  const revoked = new Set((await tx.release_authority_key_revocations.findMany({
+    where: { target_key: req.target_key }, select: { key_id: true } })).map((r) => r.key_id));
+  const livePolicy = policy && { ...policy, keys: policy.keys.map((k) => (revoked.has(k.key_id) ? { ...k, revoked: true } : k)) };
+  const authority = authorizeTransition(req, livePolicy, {
     manifest_sequence: manifest?.sequence ?? null,
     max_enabled_sequence: fence.max_enabled_sequence,
     now,

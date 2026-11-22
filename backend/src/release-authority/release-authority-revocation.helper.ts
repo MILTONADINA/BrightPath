@@ -32,8 +32,24 @@ export function replayRevocation(row: RevocationRow | null, digest: string): Rev
     revoked_profiles: row.revoked_profile_digests, revoked_artifacts: row.revoked_artifact_digests };
 }
 
-export async function revokedKeyIds(tx: Prisma.TransactionClient, targetKey: string): Promise<Set<string>> {
-  const rows = await tx.release_authority_key_revocations.findMany({ where: { target_key: targetKey }, select: { key_id: true } });
+/**
+ * Revocations per target are bounded by the boot policy's key list. A set past
+ * this ceiling is never read partially (a missed revocation would accept a
+ * revoked signer): the transaction aborts with REVOCATION_SET_TOO_LARGE.
+ */
+export const REVOKED_KEY_CEILING = 256;
+export class RevocationSetTooLarge extends Error {
+  readonly code = 'REVOCATION_SET_TOO_LARGE';
+  constructor() { super('REVOCATION_SET_TOO_LARGE'); }
+}
+
+export async function revokedKeyIds(
+  tx: Pick<Prisma.TransactionClient, 'release_authority_key_revocations'>, targetKey: string,
+): Promise<Set<string>> {
+  const rows = await tx.release_authority_key_revocations.findMany({
+    where: { target_key: targetKey }, select: { key_id: true }, orderBy: { key_id: 'asc' }, take: REVOKED_KEY_CEILING + 1,
+  });
+  if (rows.length > REVOKED_KEY_CEILING) throw new RevocationSetTooLarge();
   return new Set(rows.map((r) => r.key_id));
 }
 
@@ -69,9 +85,12 @@ export async function commitRevocation(
   })).map((p) => p.manifest_digest);
   if (artifacts.length > REVOCATION_DEPENDENT_CEILING || profiles.length > REVOCATION_DEPENDENT_CEILING)
     return { outcome: 'REFUSED', code: 'REVOCATION_TOO_LARGE' };
-  const live = (await tx.release_authority_activations.findMany({
+  const activations = await tx.release_authority_activations.findMany({
     where: { target_key: targetKey, manifest_digest: { in: profiles } }, orderBy: { manifest_digest: 'asc' },
-  })).filter((a) => isReleaseActivationState(a.state) && !isTerminalReleaseActivationState(a.state));
+    take: REVOCATION_DEPENDENT_CEILING + 1,
+  });
+  if (activations.length > REVOCATION_DEPENDENT_CEILING) return { outcome: 'REFUSED', code: 'REVOCATION_TOO_LARGE' };
+  const live = activations.filter((a) => isReleaseActivationState(a.state) && !isTerminalReleaseActivationState(a.state));
 
   const current = fence ?? await tx.release_authority_fences.create({ data: { target_key: targetKey, generation: 0n, last_transition_at: new Date(0) } });
   const generation = current.generation + 1n;

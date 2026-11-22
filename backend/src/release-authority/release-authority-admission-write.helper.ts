@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import type { AdmissionVerdict } from './manifest-admission.helper';
 import type { AdmissionReceipt } from './release-authority.types';
 import { canonicalJson, sha256Digest } from './release-authority-canonical.helper';
+import { revokedKeyIds } from './release-authority-revocation.helper';
 
 export interface AdmissionIntent {
   intent_id: string;
@@ -110,9 +111,7 @@ export async function revokedKeyRefusal(
   targetKey: string,
   r: AdmissionReceipt,
 ): Promise<AdmissionOutcome | null> {
-  const revoked = new Set((await tx.release_authority_key_revocations.findMany({
-    where: { target_key: targetKey }, select: { key_id: true },
-  })).map((k) => k.key_id));
+  const revoked = await revokedKeyIds(tx, targetKey);
   if (revoked.size === 0) return null;
   const signers = [...r.signer_key_ids];
   if (r.artifact_manifest_digest) {

@@ -12,6 +12,7 @@ import {
   type TransitionOutcome,
   type TransitionRequest,
 } from './release-authority-transition.helper';
+import { revokedKeyIds } from './release-authority-revocation.helper';
 
 /**
  * Transaction body and intent lookup for `ReleaseAuthorityStore.transition`
@@ -60,8 +61,7 @@ export async function commitTransition(
   }
   // D-CP-7: a key revoked at runtime for this target signs no receipt, even
   // though the installed boot policy still lists it.
-  const revoked = new Set((await tx.release_authority_key_revocations.findMany({
-    where: { target_key: req.target_key }, select: { key_id: true } })).map((r) => r.key_id));
+  const revoked = await revokedKeyIds(tx, req.target_key);
   const livePolicy = policy && { ...policy, keys: policy.keys.map((k) => (revoked.has(k.key_id) ? { ...k, revoked: true } : k)) };
   const authority = authorizeTransition(req, livePolicy, {
     manifest_sequence: manifest?.sequence ?? null,

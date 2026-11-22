@@ -33,6 +33,7 @@ import { StaffModule } from './staff/staff.module';
 import { ClassesModule } from './classes/classes.module';
 import { AttendanceModule } from './attendance/attendance.module';
 import { EnrolmentCreateModule } from './enrolment-create/enrolment-create.module';
+import { LearnerOnboardModule } from './learner-onboard/learner-onboard.module';
 import { AttendanceConfiguredModule } from './attendance/attendance-configured.module';
 import { TertiaryAttendanceDecisionsModule } from './attendance/tertiary-attendance-decisions.module';
 import { AcademicVersionsModule } from './academic-versions/academic-versions.module';
@@ -245,6 +246,7 @@ import { PrivacyRightsModule } from './privacy-rights/privacy-rights.module';
     ClassesModule,
     AttendanceModule,
     EnrolmentCreateModule,
+    LearnerOnboardModule,
     AttendanceConfiguredModule,
     TertiaryAttendanceDecisionsModule,
     AcademicVersionsModule,

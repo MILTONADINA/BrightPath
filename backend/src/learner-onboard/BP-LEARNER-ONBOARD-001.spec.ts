@@ -1,0 +1,584 @@
+import 'reflect-metadata';
+import {
+  ConflictException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
+import { plainToInstance } from 'class-transformer';
+import { validate } from 'class-validator';
+import { SCHOOL_CAPABILITY_KEY } from '../auth/role-grants/school-capability.guard';
+import { rolesHolding } from '../auth/role-grants/first-school-role.catalogue';
+import type { SchoolCapabilityGrant } from '../auth/role-grants/school-capability-grants.helper';
+import { ENROLMENT_FORBIDDEN_EFFECTS } from '../enrolment-create/enrolment-side-effect.guard';
+import { LearnerOnboardService } from './learner-onboard.service';
+import { LearnerOnboardController } from './learner-onboard.controller';
+import { LearnerOnboardDto } from './dto/learner-onboard.dto';
+import {
+  EXISTING_LEARNER_PREREQUISITE_KIND,
+  LEARNER_ONBOARD_WRITE_SURFACE,
+  reconcileDecision,
+} from './learner-onboard.helper';
+
+/**
+ * BP-LEARNER-ONBOARD-001 (LB-06-F01 Path 1, OWNER_DECISIONS_2026-10-07.md:713): one learner,
+ * typed by the school administrator; validate then commit; the school learner number is
+ * the unique key; a name-only match never merges; minimum data only; the membership is
+ * created through the BP-ENROLMENT-CREATE-001 rules. The fake transaction matches every
+ * `where`, so a dropped tenant or school predicate changes the outcome.
+ */
+
+const TENANT_A = '00000000-0000-4000-8000-00000000000a';
+const TENANT_B = '00000000-0000-4000-8000-00000000000b';
+const SCHOOL_A = '10000000-0000-4000-8000-00000000000a';
+const SCHOOL_B = '10000000-0000-4000-8000-00000000000b';
+const ADMIN = '20000000-0000-4000-8000-000000000001';
+const COHORT = '30000000-0000-4000-8000-000000000001';
+const CALENDAR = '30000000-0000-4000-8000-0000000000ca';
+const INTENT = '40000000-0000-4000-8000-000000000001';
+const OTHER_INTENT = '40000000-0000-4000-8000-000000000002';
+
+type Row = Record<string, unknown>;
+type State = Record<string, Row[]>;
+
+function matches(row: Row, where: Row): boolean {
+  return Object.entries(where).every(([key, cond]) => {
+    const actual = row[key];
+    if (cond !== null && typeof cond === 'object' && !(cond instanceof Date)) {
+      const c = cond as { not?: unknown; in?: unknown[] };
+      if ('not' in c) return actual !== c.not;
+      if (Array.isArray(c.in)) return c.in.includes(actual);
+    }
+    return actual === cond;
+  });
+}
+
+function seed(): State {
+  return {
+    enrolment_prerequisite_policy_versions: [
+      {
+        id: 'pol-a',
+        tenant_id: TENANT_A,
+        organization_id: SCHOOL_A,
+        status: 'published',
+        configuration: {
+          prerequisite_kinds: [
+            'ACCEPTED_OFFER',
+            EXISTING_LEARNER_PREREQUISITE_KIND,
+          ],
+        },
+      },
+    ],
+    academic_cohort_versions: [
+      {
+        id: COHORT,
+        tenant_id: TENANT_A,
+        organization_id: SCHOOL_A,
+        status: 'published',
+        calendar_version_id: CALENDAR,
+      },
+    ],
+    students: [],
+    enrolment_prerequisite_records: [],
+    enrolment_memberships: [],
+  };
+}
+
+function learner(over: Row): Row {
+  return {
+    id: `st-${Math.random().toString(16).slice(2)}`,
+    tenant_id: TENANT_A,
+    organization_id: SCHOOL_A,
+    admission_number: 'ADM-1',
+    first_name: 'Amina',
+    middle_name: null,
+    last_name: 'Okafor',
+    date_of_birth: new Date('2015-03-15T00:00:00.000Z'),
+    gender: 'female',
+    current_status: 'active',
+    deleted_at: null,
+    ...over,
+  };
+}
+
+let seq = 0;
+
+/** A Prisma stand-in whose $transaction rolls the whole state back on a throw. */
+function harness(state: State) {
+  const writes: Array<[string, string]> = [];
+  const touched: string[] = [];
+  const delegate = (name: string) => ({
+    findFirst: jest.fn(async ({ where }: { where: Row }) => {
+      touched.push(name);
+      return state[name].find((r) => matches(r, where)) ?? null;
+    }),
+    create: jest.fn(async ({ data }: { data: Row }) => {
+      writes.push([name, 'create']);
+      const defaults: Row =
+        name === 'enrolment_prerequisite_records' ? { consumed_at: null } : {};
+      const row = {
+        id: `${name}-${++seq}`,
+        created_at: new Date('2027-01-11T08:00:00.000Z'),
+        ...defaults,
+        ...data,
+      };
+      state[name].push(row);
+      return row;
+    }),
+    updateMany: jest.fn(async ({ where, data }: { where: Row; data: Row }) => {
+      writes.push([name, 'updateMany']);
+      const rows = state[name].filter((r) => matches(r, where));
+      rows.forEach((r) => Object.assign(r, data));
+      return { count: rows.length };
+    }),
+  });
+  const tx: Record<string, unknown> = { $executeRaw: jest.fn(async () => 1) };
+  for (const name of Object.keys(state)) tx[name] = delegate(name);
+  // Any delegate the code might reach for a forbidden effect is a recorded write.
+  for (const names of Object.values(ENROLMENT_FORBIDDEN_EFFECTS)) {
+    for (const name of names) {
+      tx[name] = new Proxy(
+        {},
+        { get: (_t, method: string) => () => writes.push([name, method]) },
+      );
+    }
+  }
+  const prisma = {
+    $transaction: jest.fn(async (work: (t: unknown) => Promise<unknown>) => {
+      const before = structuredClone(state);
+      try {
+        return await work(tx);
+      } catch (error) {
+        for (const key of Object.keys(state)) state[key] = before[key];
+        throw error;
+      }
+    }),
+  };
+  const audit = {
+    logAwait: jest.fn<Promise<void>, [unknown, unknown?]>(
+      async () => undefined,
+    ),
+  };
+  return {
+    prisma,
+    audit,
+    tx,
+    writes,
+    touched,
+    service: new LearnerOnboardService(prisma as never, audit as never),
+  };
+}
+
+const grantAt = (school: string): SchoolCapabilityGrant => ({
+  organizationId: school,
+  role: 'school_administrator',
+  capability: 'BP-LEARNER-ONBOARD-001',
+});
+
+function dto(over: Partial<LearnerOnboardDto> = {}): LearnerOnboardDto {
+  return {
+    mode: 'commit',
+    organization_id: SCHOOL_A,
+    learner_number: 'ADM-1',
+    first_name: 'Amina',
+    last_name: 'Okafor',
+    date_of_birth: '2015-03-15',
+    gender: 'female',
+    cohort_version_id: COHORT,
+    effective_from: '2027-01-11',
+    intent_id: INTENT,
+    ...over,
+  };
+}
+
+describe('BP-LEARNER-ONBOARD-001 single-record onboarding', () => {
+  it('commit creates the learner with minimum data, then one membership through the enrolment prerequisite', async () => {
+    const state = seed();
+    const h = harness(state);
+    const result = await h.service.onboard(
+      TENANT_A,
+      ADMIN,
+      [grantAt(SCHOOL_A)],
+      dto(),
+    );
+    expect(result).toMatchObject({
+      outcome: 'CREATED',
+      learner_action: 'CREATE',
+    });
+    expect(state.students).toHaveLength(1);
+    const created = state.students[0];
+    expect(Object.keys(created).sort()).toEqual(
+      [
+        'admission_number',
+        'created_at',
+        'current_status',
+        'date_of_birth',
+        'enrollment_date',
+        'first_name',
+        'gender',
+        'id',
+        'last_name',
+        'middle_name',
+        'organization_id',
+        'tenant_id',
+      ].sort(),
+    );
+    expect(created).toMatchObject({
+      tenant_id: TENANT_A,
+      organization_id: SCHOOL_A,
+      admission_number: 'ADM-1',
+    });
+    expect(state.enrolment_prerequisite_records).toEqual([
+      expect.objectContaining({
+        learner_id: created.id,
+        prerequisite_kind: EXISTING_LEARNER_PREREQUISITE_KIND,
+        consumed_by_membership_id: state.enrolment_memberships[0].id,
+      }),
+    ]);
+    expect(state.enrolment_memberships).toEqual([
+      expect.objectContaining({
+        tenant_id: TENANT_A,
+        organization_id: SCHOOL_A,
+        learner_id: created.id,
+        cohort_version_id: COHORT,
+        calendar_version_id: CALENDAR,
+        intent_id: INTENT,
+        status: 'active',
+      }),
+    ]);
+    expect(h.audit.logAwait).toHaveBeenCalledWith(
+      expect.objectContaining({
+        resourceType: 'LearnerOnboarding',
+        schoolId: SCHOOL_A,
+        tenantId: TENANT_A,
+      }),
+      expect.objectContaining({ tx: expect.anything() }),
+    );
+    // The audit fact carries no name, number or date of birth.
+    expect(JSON.stringify(h.audit.logAwait.mock.calls[0][0])).not.toMatch(
+      /Amina|ADM-1|2015-03-15/,
+    );
+  });
+
+  it('writes only its declared surface and never a guardian, payer, invoice, placement, email, consent or role', async () => {
+    const h = harness(seed());
+    await h.service.onboard(TENANT_A, ADMIN, [grantAt(SCHOOL_A)], dto());
+    const allowed = LEARNER_ONBOARD_WRITE_SURFACE.map(([d, m]) => `${d}.${m}`);
+    for (const [d, m] of h.writes) expect(allowed).toContain(`${d}.${m}`);
+  });
+
+  it('validate reports the outcome and writes nothing', async () => {
+    const state = seed();
+    const h = harness(state);
+    const result = await h.service.onboard(
+      TENANT_A,
+      ADMIN,
+      [grantAt(SCHOOL_A)],
+      dto({ mode: 'validate', intent_id: undefined }),
+    );
+    expect(result).toEqual({
+      mode: 'validate',
+      outcome: 'VALID',
+      learner_action: 'CREATE',
+      learner_id: null,
+    });
+    expect(h.writes).toEqual([]);
+    expect(h.audit.logAwait).not.toHaveBeenCalled();
+  });
+
+  it('reconciles a live learner of this school with the same number and identity, without overwriting it', async () => {
+    const state = seed();
+    const existing = learner({ id: 'st-existing', first_name: 'AMINA ' });
+    state.students.push(existing);
+    const h = harness(state);
+    const result = await h.service.onboard(
+      TENANT_A,
+      ADMIN,
+      [grantAt(SCHOOL_A)],
+      dto(),
+    );
+    expect(result).toMatchObject({
+      outcome: 'RECONCILED',
+      learner_id: 'st-existing',
+    });
+    expect(h.writes).not.toContainEqual(['students', 'create']);
+    expect(state.students).toEqual([existing]);
+  });
+
+  it('a name-only match under another number never merges: a new learner is created', async () => {
+    const state = seed();
+    state.students.push(
+      learner({ id: 'st-namesake', admission_number: 'ADM-OTHER' }),
+    );
+    const h = harness(state);
+    const result = await h.service.onboard(
+      TENANT_A,
+      ADMIN,
+      [grantAt(SCHOOL_A)],
+      dto(),
+    );
+    expect(result).toMatchObject({ outcome: 'CREATED' });
+    expect(result.learner_id).not.toBe('st-namesake');
+    expect(state.students).toHaveLength(2);
+  });
+
+  it('the same number for a different person is refused and nothing is written', async () => {
+    const state = seed();
+    state.students.push(learner({ first_name: 'Chidi' }));
+    const h = harness(state);
+    await expect(
+      h.service.onboard(TENANT_A, ADMIN, [grantAt(SCHOOL_A)], dto()),
+    ).rejects.toMatchObject({
+      response: { code: 'LEARNER_ONBOARD_NUMBER_CONFLICT' },
+    });
+    expect(state.enrolment_memberships).toEqual([]);
+  });
+
+  it('a number held in a sibling school is refused in validate and commit without disclosing it', async () => {
+    const state = seed();
+    state.students.push(learner({ organization_id: SCHOOL_B }));
+    const h = harness(state);
+    for (const mode of ['validate', 'commit'] as const) {
+      const error = await h.service
+        .onboard(TENANT_A, ADMIN, [grantAt(SCHOOL_A)], dto({ mode }))
+        .catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(ConflictException);
+      expect(
+        JSON.stringify((error as ConflictException).getResponse()),
+      ).not.toContain(SCHOOL_B);
+    }
+    expect(state.students).toHaveLength(1);
+    expect(state.enrolment_memberships).toEqual([]);
+  });
+
+  it('refuses a school outside the caller grant before any read (cross-school)', async () => {
+    const h = harness(seed());
+    await expect(
+      h.service.onboard(
+        TENANT_A,
+        ADMIN,
+        [grantAt(SCHOOL_A)],
+        dto({ organization_id: SCHOOL_B }),
+      ),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(h.prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it('never reads another tenant: a tenant-B learner with the same number and school id is not reconciled', async () => {
+    const state = seed();
+    state.students.push(learner({ id: 'st-tenant-b', tenant_id: TENANT_B }));
+    const h = harness(state);
+    const result = await h.service.onboard(
+      TENANT_A,
+      ADMIN,
+      [grantAt(SCHOOL_A)],
+      dto(),
+    );
+    expect(result).toMatchObject({ outcome: 'CREATED' });
+    expect(result.learner_id).not.toBe('st-tenant-b');
+    expect(state.enrolment_memberships[0]).toMatchObject({
+      tenant_id: TENANT_A,
+    });
+  });
+
+  it('a cohort version of another tenant is not found (cross-tenant)', async () => {
+    const state = seed();
+    state.academic_cohort_versions = [
+      { ...state.academic_cohort_versions[0], tenant_id: TENANT_B },
+    ];
+    const h = harness(state);
+    await expect(
+      h.service.onboard(TENANT_A, ADMIN, [grantAt(SCHOOL_A)], dto()),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(state.students).toEqual([]);
+  });
+
+  it('replays the same intent with no second effect and refuses its reuse for other content', async () => {
+    const state = seed();
+    const h = harness(state);
+    const first = await h.service.onboard(
+      TENANT_A,
+      ADMIN,
+      [grantAt(SCHOOL_A)],
+      dto(),
+    );
+    const again = await h.service.onboard(
+      TENANT_A,
+      ADMIN,
+      [grantAt(SCHOOL_A)],
+      dto(),
+    );
+    expect(again).toMatchObject({
+      outcome: 'REPLAYED',
+      learner_id: first.learner_id,
+    });
+    expect(state.students).toHaveLength(1);
+    expect(state.enrolment_memberships).toHaveLength(1);
+    await expect(
+      h.service.onboard(
+        TENANT_A,
+        ADMIN,
+        [grantAt(SCHOOL_A)],
+        dto({ learner_number: 'ADM-2' }),
+      ),
+    ).rejects.toMatchObject({
+      response: { code: 'LEARNER_ONBOARD_INTENT_REUSED' },
+    });
+    const other = await h.service.onboard(
+      TENANT_A,
+      ADMIN,
+      [grantAt(SCHOOL_A)],
+      dto({ learner_number: 'ADM-2', intent_id: OTHER_INTENT }),
+    );
+    expect(other).toMatchObject({ outcome: 'CREATED' });
+  });
+
+  it('refuses without a published policy, or one that does not name the onboarding prerequisite kind', async () => {
+    const none = seed();
+    none.enrolment_prerequisite_policy_versions = [];
+    await expect(
+      harness(none).service.onboard(
+        TENANT_A,
+        ADMIN,
+        [grantAt(SCHOOL_A)],
+        dto(),
+      ),
+    ).rejects.toMatchObject({
+      response: { code: 'ENROLMENT_PREREQUISITE_NOT_CONFIGURED' },
+    });
+    const offerOnly = seed();
+    offerOnly.enrolment_prerequisite_policy_versions[0].configuration = {
+      prerequisite_kinds: ['ACCEPTED_OFFER'],
+    };
+    await expect(
+      harness(offerOnly).service.onboard(
+        TENANT_A,
+        ADMIN,
+        [grantAt(SCHOOL_A)],
+        dto(),
+      ),
+    ).rejects.toMatchObject({
+      response: { code: 'ENROLMENT_PREREQUISITE_KIND_NOT_CONFIGURED' },
+    });
+  });
+
+  it('refuses a learner whose status does not permit a membership, and an existing active membership', async () => {
+    const withdrawn = seed();
+    withdrawn.students.push(learner({ current_status: 'withdrawn' }));
+    await expect(
+      harness(withdrawn).service.onboard(
+        TENANT_A,
+        ADMIN,
+        [grantAt(SCHOOL_A)],
+        dto(),
+      ),
+    ).rejects.toMatchObject({
+      response: { code: 'LEARNER_ONBOARD_STATUS_NOT_ENROLLABLE' },
+    });
+    const enrolled = seed();
+    enrolled.students.push(learner({ id: 'st-1' }));
+    enrolled.enrolment_memberships.push({
+      id: 'm-0',
+      tenant_id: TENANT_A,
+      organization_id: SCHOOL_A,
+      learner_id: 'st-1',
+      cohort_version_id: COHORT,
+      status: 'active',
+      intent_id: OTHER_INTENT,
+    });
+    await expect(
+      harness(enrolled).service.onboard(
+        TENANT_A,
+        ADMIN,
+        [grantAt(SCHOOL_A)],
+        dto(),
+      ),
+    ).rejects.toMatchObject({
+      response: { code: 'ENROLMENT_DUPLICATE_ACTIVE' },
+    });
+  });
+
+  it('rolls every write back when the audit fact fails (one transaction)', async () => {
+    const state = seed();
+    const h = harness(state);
+    h.audit.logAwait.mockRejectedValueOnce(new Error('audit down'));
+    await expect(
+      h.service.onboard(TENANT_A, ADMIN, [grantAt(SCHOOL_A)], dto()),
+    ).rejects.toThrow('audit down');
+    expect(state.students).toEqual([]);
+    expect(state.enrolment_memberships).toEqual([]);
+    expect(state.enrolment_prerequisite_records).toEqual([]);
+  });
+
+  it('a deleted or foreign-school record under the number refuses (direct decision)', () => {
+    expect(() =>
+      reconcileDecision(learner({ deleted_at: new Date() }) as never, dto()),
+    ).toThrow(ConflictException);
+    expect(() =>
+      reconcileDecision(learner({ organization_id: SCHOOL_B }) as never, dto()),
+    ).toThrow(ConflictException);
+  });
+});
+
+describe('BP-LEARNER-ONBOARD-001 contract', () => {
+  const opts = { whitelist: true, forbidNonWhitelisted: true };
+
+  it('accepts minimum data only: a national id, guardian or photo field is rejected', async () => {
+    for (const extra of [
+      'national_id',
+      'guardian_phone',
+      'photo_url',
+      'address',
+    ]) {
+      const errors = await validate(
+        plainToInstance(LearnerOnboardDto, { ...dto(), [extra]: 'x' }),
+        opts,
+      );
+      expect(errors.map((e) => e.property)).toContain(extra);
+    }
+  });
+
+  it('commit requires intent_id; validate does not', async () => {
+    const commit = await validate(
+      plainToInstance(LearnerOnboardDto, dto({ intent_id: undefined })),
+      opts,
+    );
+    expect(commit.map((e) => e.property)).toContain('intent_id');
+    const check = await validate(
+      plainToInstance(
+        LearnerOnboardDto,
+        dto({ mode: 'validate', intent_id: undefined }),
+      ),
+      opts,
+    );
+    expect(check).toEqual([]);
+  });
+
+  it('is admitted by BP-LEARNER-ONBOARD-001, which only the school administrator holds', () => {
+    expect(
+      Reflect.getMetadata(
+        SCHOOL_CAPABILITY_KEY,
+        LearnerOnboardController.prototype.onboard,
+      ),
+    ).toEqual(['BP-LEARNER-ONBOARD-001']);
+    expect(rolesHolding('BP-LEARNER-ONBOARD-001')).toEqual([
+      'school_administrator',
+    ]);
+  });
+
+  it('delegates with the session tenant, actor and guard grants', async () => {
+    const service = { onboard: jest.fn().mockResolvedValue({}) };
+    const controller = new LearnerOnboardController(service as never);
+    const grants = [grantAt(SCHOOL_A)];
+    await controller.onboard(dto(), {
+      user: { sub: ADMIN, tenant_id: TENANT_A },
+      tenantId: TENANT_A,
+      schoolCapabilityGrants: grants,
+    } as never);
+    expect(service.onboard).toHaveBeenCalledWith(
+      TENANT_A,
+      ADMIN,
+      grants,
+      dto(),
+    );
+  });
+});

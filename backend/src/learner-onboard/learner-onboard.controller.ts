@@ -1,0 +1,73 @@
+import {
+  Body,
+  Controller,
+  HttpCode,
+  Post,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
+import {
+  ApiBadRequestResponse,
+  ApiBearerAuth,
+  ApiConflictResponse,
+  ApiForbiddenResponse,
+  ApiNotFoundResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+  ApiUnauthorizedResponse,
+} from '@nestjs/swagger';
+import {
+  SchoolCapability,
+  SchoolCapabilityGuard,
+  type SchoolCapabilityRequest,
+} from '../auth/role-grants/school-capability.guard';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { requestActorId, requestTenantId } from '../common/request-identity';
+import { LearnerOnboardService } from './learner-onboard.service';
+import { LearnerOnboardDto } from './dto/learner-onboard.dto';
+import { LearnerOnboardResultDto } from './dto/learner-onboard-result.dto';
+
+/**
+ * POST /learner-onboarding (BP-LEARNER-ONBOARD-001, LB-06-F01 Path 1): one learner,
+ * typed by the school administrator, validated then committed. Admission is the
+ * catalogue grant (OWNER-GRANT-001), never a role label; tenant and actor come from the
+ * session.
+ */
+@ApiTags('Enrolment')
+@ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
+@Controller('learner-onboarding')
+@UseGuards(SupabaseGuard, SchoolCapabilityGuard)
+export class LearnerOnboardController {
+  constructor(private readonly service: LearnerOnboardService) {}
+
+  @Post()
+  @HttpCode(200)
+  @SchoolCapability('BP-LEARNER-ONBOARD-001')
+  @ApiOperation({
+    summary:
+      'Validate or commit one learner onboarding: create or reconcile by school learner number, then enrol (idempotent by intent_id)',
+  })
+  @ApiOkResponse({ type: LearnerOnboardResultDto })
+  @ApiConflictResponse({
+    description:
+      'Coded refusal: LEARNER_ONBOARD_NUMBER_CONFLICT, LEARNER_ONBOARD_STATUS_NOT_ENROLLABLE, LEARNER_ONBOARD_INTENT_REUSED, ENROLMENT_PREREQUISITE_NOT_CONFIGURED, ENROLMENT_PREREQUISITE_KIND_NOT_CONFIGURED, ENROLMENT_DUPLICATE_ACTIVE, ENROLMENT_COHORT_NOT_CURRENT, ENROLMENT_COHORT_FULL or ENROLMENT_CONFLICT',
+  })
+  @ApiNotFoundResponse({
+    description: 'Cohort version not found at this school',
+  })
+  @ApiBadRequestResponse({
+    description:
+      'VALIDATION.* envelope: a format error or a field outside the minimum data set',
+  })
+  onboard(@Body() dto: LearnerOnboardDto, @Req() req: SchoolCapabilityRequest) {
+    return this.service.onboard(
+      requestTenantId(req),
+      requestActorId(req),
+      req.schoolCapabilityGrants ?? [],
+      dto,
+    );
+  }
+}

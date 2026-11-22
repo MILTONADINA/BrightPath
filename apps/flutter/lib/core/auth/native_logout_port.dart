@@ -1,7 +1,6 @@
 /// ADR-012 7.1: the typed port for server-side native logout and deferred
-/// revocation. The NestJS endpoints do not exist yet (backend, later), so the
-/// only implementation is [UnbuiltNativeLogoutPort], which never claims a
-/// revocation happened.
+/// revocation. Disabled profiles retain [UnbuiltNativeLogoutPort]; the HTTP
+/// mechanism does not itself authorize profile activation.
 enum RevocationAck {
   /// The server acknowledged the cutoff and provider revocation.
   acknowledged,
@@ -12,6 +11,12 @@ enum RevocationAck {
 }
 
 abstract interface class NativeLogoutPort {
+  /// Sign-in ceremony: bind this provider session to the backend session and
+  /// keep its revocation capability in the secure adapter. Returns false when
+  /// no capability was obtained, so the caller must treat deferred revocation
+  /// as unavailable rather than assume it.
+  Future<bool> bindCurrentSession();
+
   /// Authenticated native backend logout: sets the session cutoff and revokes
   /// at the provider.
   Future<RevocationAck> logoutCurrentSession();
@@ -21,9 +26,12 @@ abstract interface class NativeLogoutPort {
   Future<RevocationAck> revokeWithCapability(String capability);
 }
 
-/// The backend endpoints are not built; every call is indeterminate.
+/// Disabled profiles never send a request or claim remote revocation.
 class UnbuiltNativeLogoutPort implements NativeLogoutPort {
   const UnbuiltNativeLogoutPort();
+
+  @override
+  Future<bool> bindCurrentSession() async => false;
 
   @override
   Future<RevocationAck> logoutCurrentSession() async =>
@@ -35,6 +43,7 @@ class UnbuiltNativeLogoutPort implements NativeLogoutPort {
 }
 
 /// Secure-adapter entry holding the revocation capability for [sessionId].
-/// Issued at bind by NestJS (not built); deleted only after acknowledgement.
+/// The HTTP adapter stores the backend session id and capability together here,
+/// indexed by provider session id. Deleted only after acknowledgement.
 String revocationCapabilityKey(String sessionId) =>
     'native_revocation_capability.$sessionId';

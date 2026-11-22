@@ -44,10 +44,13 @@ describe('BP-TRANSFER-EXTERNAL-OUT-001 FR-019 minimum external handover', () => 
     Object.assign(
       world.prisma.rows('students').find((s) => s.id === learnerId) ?? {},
       {
-        fee_balance: 987654,
+        // 13-digit sentinels: no UUID group or ISO timestamp holds 13 digits,
+        // so a random id can never contain one (a 4-digit value once matched
+        // a random tenant UUID and failed the receipt).
+        fee_balance: 9876543210123,
         medical_conditions: 'sickle-cell-marker',
         conduct_notes: 'detention-marker',
-        library_fines: 4321,
+        library_fines: 4321098765432,
       },
     );
     const sagaId = await acceptedTransferOut(world, learnerId);
@@ -65,10 +68,14 @@ describe('BP-TRANSFER-EXTERNAL-OUT-001 FR-019 minimum external handover', () => 
       JSON.stringify(world.prisma.tables.handover_packets) +
       JSON.stringify(issued);
     for (const secret of [
-      '987654',
+      '9876543210123',
       'sickle-cell-marker',
       'detention-marker',
-      '4321',
+      '4321098765432',
+      'fee_balance',
+      'medical_conditions',
+      'conduct_notes',
+      'library_fines',
     ])
       expect(stored).not.toContain(secret);
     expect(issued.state).toBe('packet_issued');

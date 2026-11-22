@@ -1,30 +1,22 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+/**
+ * FR-001 / FR-011 (ADR-005): the reset-password page completes a recovery link
+ * through the NestJS BFF ceremony client only
+ * (`POST /api/v1/auth/web-session/recovery/complete`). It has no provider Auth
+ * path and no browser session: the token comes from the URL fragment, the
+ * 12-character policy is the ceremony client's, and every refusal keeps the page
+ * open with generic copy.
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import React from 'react';
 
 const mocks = vi.hoisted(() => ({
-  event: 'INITIAL_SESSION' as string,
-  session: { user: { id: 'ordinary-user' } } as unknown,
   navigate: vi.fn(),
   toast: vi.fn(),
-  updateUser: vi.fn(),
-  unsubscribe: vi.fn(),
 }));
 
 vi.mock('react-router-dom', () => ({ useNavigate: () => mocks.navigate }));
 vi.mock('@/hooks/useToast', () => ({ useToast: () => ({ toast: mocks.toast }) }));
-vi.mock('@/lib/auth/supabase-client', () => ({
-  supabase: {
-    auth: {
-      onAuthStateChange: vi.fn((callback: (event: string, session: unknown) => void) => {
-        callback(mocks.event, mocks.session);
-        return { data: { subscription: { unsubscribe: mocks.unsubscribe } } };
-      }),
-      updateUser: mocks.updateUser,
-    },
-  },
-}));
-
 vi.mock('@/components/ui/button', () => ({
   Button: ({ children, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement>) => (
     <button {...props}>{children}</button>
@@ -33,7 +25,9 @@ vi.mock('@/components/ui/button', () => ({
 vi.mock('@/components/ui/input', () => ({
   Input: (props: React.InputHTMLAttributes<HTMLInputElement>) => <input {...props} />,
 }));
-vi.mock('@/components/ui/label', () => ({ Label: ({ children }: { children: React.ReactNode }) => <label>{children}</label> }));
+vi.mock('@/components/ui/label', () => ({
+  Label: ({ children }: { children: React.ReactNode }) => <label>{children}</label>,
+}));
 vi.mock('@/components/ui/card', () => ({
   Card: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
   CardContent: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
@@ -42,60 +36,132 @@ vi.mock('@/components/ui/card', () => ({
   CardTitle: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
 }));
 vi.mock('@/components/auth/PasswordInput', () => ({
-  PasswordInput: ({ value, onChange, label }: { value: string; onChange: (value: string) => void; label: string }) => (
-    <label>{label}<input aria-label={label} value={value} onChange={(event) => onChange(event.target.value)} /></label>
+  PasswordInput: ({
+    value,
+    onChange,
+    label,
+  }: {
+    value: string;
+    onChange: (value: string) => void;
+    label: string;
+  }) => (
+    <label>
+      {label}
+      <input aria-label={label} value={value} onChange={(event) => onChange(event.target.value)} />
+    </label>
   ),
 }));
 
 import ResetPassword from '@/pages/ResetPassword';
+import { CEREMONY_COPY } from '@/lib/web-session/bff-ceremonies-client';
 
-function renderRecoveryPage() {
-  mocks.event = 'PASSWORD_RECOVERY';
-  mocks.session = { user: { id: 'recovery-user' } };
+const TOKEN = 'R'.repeat(43);
+const STRONG = 'GoodPass1!xy';
+
+type Call = { url: string; init: RequestInit };
+
+function fetchReturning(...responses: Array<{ status: number; body?: unknown }>) {
+  const calls: Call[] = [];
+  const queue = [...responses];
+  const fn = vi.fn(async (url: string, init: RequestInit) => {
+    calls.push({ url, init });
+    const next = queue.length > 1 ? queue.shift()! : queue[0];
+    return { status: next.status, json: async () => next.body ?? {} } as Response;
+  });
+  return { fn, calls };
+}
+
+function renderWithToken() {
+  window.location.hash = `#token=${TOKEN}`;
   return render(<ResetPassword />);
 }
 
-function submitPassword(password: string) {
+async function submitPassword(password: string) {
+  await screen.findByRole('button', { name: 'Reset Password' });
   fireEvent.change(screen.getByLabelText('New Password'), { target: { value: password } });
-  fireEvent.change(screen.getByPlaceholderText('Re-enter your password'), { target: { value: password } });
+  fireEvent.change(screen.getByPlaceholderText('Re-enter your password'), {
+    target: { value: password },
+  });
   fireEvent.click(screen.getByRole('button', { name: 'Reset Password' }));
 }
 
 describe('ResetPassword', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mocks.event = 'INITIAL_SESSION';
-    mocks.session = { user: { id: 'ordinary-user' } };
-    mocks.updateUser.mockResolvedValue({ error: null });
+    window.location.hash = '';
+    window.history.replaceState(null, '', '/');
+  });
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+    window.location.hash = '';
+    window.history.replaceState(null, '', '/');
   });
 
-  it('rejects an ordinary authenticated session as recovery authorization', async () => {
+  it('without a link token renders no form and makes no request', async () => {
+    const { fn, calls } = fetchReturning({ status: 200 });
+    vi.stubGlobal('fetch', fn);
     render(<ResetPassword />);
-
     await waitFor(() => expect(mocks.navigate).toHaveBeenCalledWith('/auth'));
-    expect(screen.queryByText('Reset Your Password')).not.toBeInTheDocument();
-    expect(mocks.updateUser).not.toHaveBeenCalled();
+    expect(screen.queryByRole('button', { name: 'Reset Password' })).toBeNull();
+    expect(calls).toHaveLength(0);
   });
 
-  it.each(['GoodPass1!', 'GoodPass1!x'])('rejects a policy-complete %s password below 12 characters', async (password) => {
-    renderRecoveryPage();
-    expect(screen.getByText('At least 12 characters')).toBeInTheDocument();
-
-    submitPassword(password);
-
-    await waitFor(() => expect(mocks.toast).toHaveBeenCalledWith(
-      expect.objectContaining({ title: 'Password Requirements Not Met' }),
-    ));
-    expect(mocks.updateUser).not.toHaveBeenCalled();
+  it('enforces the ceremony password policy locally, before any request', async () => {
+    const { fn, calls } = fetchReturning({ status: 200 });
+    vi.stubGlobal('fetch', fn);
+    renderWithToken();
+    await submitPassword('Short-1a!');
+    await waitFor(() =>
+      expect(mocks.toast).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title: 'Error',
+          description: CEREMONY_COPY.passwordPolicy,
+        }),
+      ),
+    );
+    expect(calls).toHaveLength(0);
+    expect(mocks.navigate).not.toHaveBeenCalled();
   });
 
-  it('accepts a provider-verified recovery transition and a valid 12-character password', async () => {
-    renderRecoveryPage();
-    const password = 'GoodPass1!xy';
+  it('completes the recovery link through the BFF ceremony and returns to sign-in', async () => {
+    const { fn, calls } = fetchReturning({
+      status: 200,
+      body: { message: CEREMONY_COPY.linkCompleted },
+    });
+    vi.stubGlobal('fetch', fn);
+    renderWithToken();
+    await submitPassword(STRONG);
 
-    submitPassword(password);
-
-    await waitFor(() => expect(mocks.updateUser).toHaveBeenCalledWith({ password }));
+    await waitFor(() => expect(calls).toHaveLength(1));
+    expect(calls[0].url).toBe('/api/v1/auth/web-session/recovery/complete');
+    expect(calls[0].init.method).toBe('POST');
+    expect(calls[0].init.credentials).toBe('include');
+    const body = JSON.parse(String(calls[0].init.body)) as Record<string, unknown>;
+    expect(body.token).toBe(TOKEN);
+    expect(body.new_password).toBe(STRONG);
+    expect(Object.keys(body).sort()).toEqual(['intent_id', 'new_password', 'token']);
+    expect(mocks.toast).toHaveBeenCalledWith(
+      expect.objectContaining({ title: 'Password Saved' }),
+    );
     expect(mocks.navigate).toHaveBeenCalledWith('/auth');
+  });
+
+  it('keeps the page open with the generic copy when the link is invalid or expired', async () => {
+    const { fn } = fetchReturning({
+      status: 400,
+      body: { error: { code: 'AUTH.CEREMONY.LINK_INVALID', message: 'x' } },
+    });
+    vi.stubGlobal('fetch', fn);
+    renderWithToken();
+    await submitPassword(STRONG);
+
+    await waitFor(() =>
+      expect(mocks.toast).toHaveBeenCalledWith(
+        expect.objectContaining({ title: 'Error', description: CEREMONY_COPY.linkInvalid }),
+      ),
+    );
+    expect(mocks.navigate).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Reset Password' })).toBeInTheDocument();
   });
 });

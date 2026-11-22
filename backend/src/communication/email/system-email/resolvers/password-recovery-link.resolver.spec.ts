@@ -1,7 +1,10 @@
 import { SystemEmailBoundaryService } from '../system-email-boundary.service';
 import { SystemEmailLinkCustody } from '../system-email-link-custody.helper';
 import { SystemEmailResolverRegistry } from '../system-email-resolver.registry';
-import type { SystemEmailContext } from '../system-email-boundary.types';
+import type {
+  SystemEmailContext,
+  SystemEmailEnvelope,
+} from '../system-email-boundary.types';
 import type { CeremonyLinkSourceRow } from './ceremony-link-resolution.helper';
 import { PasswordRecoveryLinkResolver } from './password-recovery-link.resolver';
 import { PasswordRecoveryLinkResolverRegistration } from './password-recovery-link.provider';
@@ -53,7 +56,9 @@ function fixture(overrides: Partial<CeremonyLinkSourceRow> | null = {}) {
 function boundaryWith(resolver: PasswordRecoveryLinkResolver) {
   const registry = new SystemEmailResolverRegistry();
   registry.register('PASSWORD_RECOVERY_LINK', resolver);
-  const initiate = jest.fn(() => Promise.resolve({ reference: 'ref-1' }));
+  const initiate = jest.fn((_envelope: SystemEmailEnvelope, _key: string) =>
+    Promise.resolve({ reference: 'ref-1' }),
+  );
   const reserve = jest.fn(() =>
     Promise.resolve({
       id: '22222222-2222-4222-8222-222222222222',
@@ -199,16 +204,14 @@ describe('PASSWORD_RECOVERY_LINK resolver', () => {
       effectState: 'INDETERMINATE',
     });
     expect(b.initiate).toHaveBeenCalledTimes(1);
-    const envelope = b.initiate.mock.calls[0] as unknown as [
-      { to: string; from: string; text: string },
-      string,
-    ];
-    expect(envelope[0]).toMatchObject({
+    const [envelope, idempotencyKey] = b.initiate.mock.calls[0];
+    expect(envelope).toMatchObject({
       to: 'identity@example.test',
       from: 'identity@brightpath.test',
     });
-    expect(envelope[0].text).toContain(URL_RECOVERY);
-    expect(envelope[1]).toBe('22222222-2222-4222-8222-222222222222');
+    expect(envelope.text).toContain(URL_RECOVERY);
+    // The stable effect id is the provider idempotency key.
+    expect(idempotencyKey).toBe('22222222-2222-4222-8222-222222222222');
   });
 
   it('never calls the provider when the resolver refuses', async () => {

@@ -1,7 +1,10 @@
 import { SystemEmailBoundaryService } from '../system-email-boundary.service';
 import { SystemEmailLinkCustody } from '../system-email-link-custody.helper';
 import { SystemEmailResolverRegistry } from '../system-email-resolver.registry';
-import type { SystemEmailContext } from '../system-email-boundary.types';
+import type {
+  SystemEmailContext,
+  SystemEmailEnvelope,
+} from '../system-email-boundary.types';
 import type { CeremonyLinkSourceRow } from './ceremony-link-resolution.helper';
 import { AccountSetupLinkResolver } from './account-setup-link.resolver';
 import { AccountSetupLinkResolverRegistration } from './account-setup-link.provider';
@@ -53,7 +56,9 @@ function fixture(overrides: Partial<CeremonyLinkSourceRow> | null = {}) {
 function boundaryWith(resolver: AccountSetupLinkResolver) {
   const registry = new SystemEmailResolverRegistry();
   registry.register('ACCOUNT_SETUP_LINK', resolver);
-  const initiate = jest.fn(() => Promise.resolve({ reference: 'ref-2' }));
+  const initiate = jest.fn((_envelope: SystemEmailEnvelope, _key: string) =>
+    Promise.resolve({ reference: 'ref-2' }),
+  );
   const reserve = jest.fn(() =>
     Promise.resolve({
       id: '33333333-3333-4333-8333-333333333333',
@@ -196,16 +201,14 @@ describe('ACCOUNT_SETUP_LINK resolver', () => {
       effectState: 'INDETERMINATE',
     });
     expect(b.initiate).toHaveBeenCalledTimes(1);
-    const envelope = b.initiate.mock.calls[0] as unknown as [
-      { to: string; from: string; text: string },
-      string,
-    ];
-    expect(envelope[0]).toMatchObject({
+    const [envelope, idempotencyKey] = b.initiate.mock.calls[0];
+    expect(envelope).toMatchObject({
       to: 'invitee@example.test',
       from: 'identity@brightpath.test',
     });
-    expect(envelope[0].text).toContain(URL_SETUP);
-    expect(envelope[1]).toBe('33333333-3333-4333-8333-333333333333');
+    expect(envelope.text).toContain(URL_SETUP);
+    // The stable effect id is the provider idempotency key.
+    expect(idempotencyKey).toBe('33333333-3333-4333-8333-333333333333');
   });
 
   it('never calls the provider when the resolver refuses', async () => {

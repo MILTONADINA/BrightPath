@@ -4,6 +4,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { isReleaseActivationState } from '../release-activation/release-activation-states';
 import { authorizeTransition } from './release-authority-widening.helper';
 import type { BootPolicy } from './release-authority.types';
+import { isPlainObject } from './release-authority-canonical.helper';
 import {
   TransitionRefused,
   decideTransition,
@@ -46,6 +47,17 @@ export async function commitTransition(
   const manifest = await tx.release_authority_manifests.findUnique({
     where: { manifest_digest: req.manifest_digest },
   });
+  if (req.recovery) {
+    const envelope: unknown = manifest ? JSON.parse(manifest.manifest_bytes) : null;
+    const body = isPlainObject(envelope) ? envelope.body : null;
+    const predecessor = isPlainObject(body) && typeof body.predecessor_digest === 'string'
+      ? await tx.release_authority_manifests.findUnique({ where: { manifest_digest: body.predecessor_digest } }) : null;
+    if (!manifest || manifest.kind !== 'PROFILE' || !predecessor ||
+      predecessor.kind !== 'PROFILE' || predecessor.target_key !== req.target_key ||
+      manifest.sequence === null || predecessor.sequence === null ||
+      manifest.sequence <= predecessor.sequence)
+      throw new TransitionRefused('NOT_ADMITTED');
+  }
   const authority = authorizeTransition(req, policy, {
     manifest_sequence: manifest?.sequence ?? null,
     max_enabled_sequence: fence.max_enabled_sequence,

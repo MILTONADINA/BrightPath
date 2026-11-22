@@ -36,6 +36,13 @@ export type ReleaseAuthorityTcbComponent =
 export const RELEASE_AUTHORITY_CONTROL_PLANE_OPERATIONS = [
   'backend:GET /api/v1/health',
   'backend:GET /api/v1/health/detailed',
+  'control-plane:release-authority.admit-artifact',
+  'control-plane:release-authority.admit-profile',
+  'control-plane:release-authority.transition',
+  'control-plane:release-authority.change-cohort',
+  'control-plane:release-authority.revoke-key',
+  'control-plane:release-authority.recover',
+  'control-plane:release-authority.lookup',
 ] as const;
 
 /**

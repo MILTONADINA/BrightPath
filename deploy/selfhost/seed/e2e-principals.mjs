@@ -1,19 +1,28 @@
-// Seeds the two synthetic principals the FIRST_SCHOOL_PORTAL_V1 list A Playwright journeys need on the local
+// Seeds the synthetic principals the FIRST_SCHOOL_PORTAL_V1 list A Playwright journeys need on the local
 // staging stack (deploy/selfhost/docker-compose.staging.yml), AFTER seed.sh:
 //
-//   - a dedicated school administrator ("step-up principal", synthetic.stepup@example.org) with ONE enrolled
-//     provider TOTP factor and a live school_administrator grant obtained through the product path (the
-//     operator's administrator invitation, then acceptance), exactly as staging-proofs/bff-invitation.test.mjs
-//     proves it; and a grant-less synthetic staff member it grants and revokes (seed/e2e-principals.sql);
+//   - a dedicated school administrator ("step-up principal", synthetic.stepup@example.org) that comes into
+//     existence ONLY through the product path, exactly as staging-proofs/bff-invitation.test.mjs proves it for an
+//     invitee: the operator issues the administrator invitation (FR-020 refuses one to an existing account, so
+//     no SQL pre-creates it), the invitation mail is read from the local mail sink, the setup ceremony creates the
+//     account and sets its password, the principal signs in and accepts (live school_administrator grant), then
+//     enrols ONE provider TOTP factor; plus a grant-less synthetic staff member it grants and revokes
+//     (seed/e2e-principals.sql);
 //   - one enrolled TOTP factor for seed.sh's platform operator (its live PLATFORM grant comes from seed.sh);
 //   - one enrolled TOTP factor for seed.sh's shared school administrator (synthetic.admin@example.org, in the
 //     MFA-required population, so the admin journeys must answer the sign-in challenge).
 //
+// Order, so that a failure leaves as little unrecoverable state as possible: every precondition first (accounts
+// file, SQL refusals, mail sink, operator and administrator sign-in), then the operator's factor (the invitation
+// endpoint requires an aal2, recently re-authenticated operator, so this one factor cannot come later), then the
+// invitation, setup and acceptance, then the administrator's and step-up principal's factors, and only then ONE
+// write of the accounts file. No auth state is ever changed by SQL; a stack with an existing factor, step-up
+// account or pending administrator invitation is refused (seed a fresh stack), never repaired.
+//
 // The step-up password and the three TOTP secrets go ONLY to the git-ignored local accounts file
 // (seed-credentials.local.env, mode 600; BP_SEED_CREDENTIALS names another path), which
 // apps/portal/e2e/auth.fixture.ts reads. Nothing here prints an email, a password, a TOTP secret, a code or a
-// link token. The password reaches psql on stdin only, never argv. Rerunning seed.sh rewrites the accounts file,
-// so rerun this script after it.
+// link token. Rerunning seed.sh rewrites the accounts file, so run this script after it.
 //
 // Usage (from deploy/selfhost, the staging stack up, seed.sh done):
 //   node seed/e2e-principals.mjs
@@ -34,15 +43,19 @@ const CREDS = process.env.BP_SEED_CREDENTIALS ?? join(SELFHOST, 'seed-credential
 const SQL_FILE = join(SELFHOST, 'seed', 'e2e-principals.sql');
 const DB_ADMIN = process.env.BP_DB_ADMIN ?? 'supabase_admin';
 const COOKIE = '__Host-bp_session';
-// Fixed ids of seed/synthetic-seed.sql (pg_temp.bp_uuid): tenant (1, 1), school (2, 1), step-up principal (13, 6).
+// Fixed ids of seed/synthetic-seed.sql (pg_temp.bp_uuid): tenant (1, 1), school (2, 1).
 const TENANT_ID = '5e1f0001-0000-4000-8000-000000000001';
 const SCHOOL_ID = '5e1f0002-0000-4000-8000-000000000001';
-const STEPUP_ID = '5e1f000d-0000-4000-8000-000000000006';
 const STEPUP_EMAIL = 'synthetic.stepup@example.org';
+// Released copy of the setup ceremony success body (backend ceremony-catalogue).
+const LINK_COMPLETED = 'Your password is set. Sign in with your new password.';
 
 const log = (line) => process.stderr.write(`${new Date().toISOString()} e2e-principals: ${line}\n`);
+/** Set once the first factor is enrolled: from then on a failure leaves a factor whose secret nobody holds. */
+let factorEnrolled = false;
 function fail(line) {
   log(line);
+  if (factorEnrolled) log('a factor was already enrolled and its secret was not recorded; seed a fresh stack before rerunning');
   process.exit(1);
 }
 
@@ -93,19 +106,20 @@ function psql(container, input, args = []) {
     encoding: 'utf8',
   });
   if (res.status !== 0) {
-    // Only the ERROR lines: psql's LINE context echoes the statement, which can carry the password.
+    // Only the ERROR lines: psql's LINE context echoes the statement text.
     for (const line of (res.stderr ?? '').split('\n')) if (line.includes('ERROR:')) log(line.replace(/LINE \d+:.*/, ''));
     fail('a database step failed and was rolled back; nothing was written to the accounts file');
   }
   return res.stdout.trim();
 }
 
-/** Live school_administrator grants of the step-up principal (no revocation fact, inside its window). */
+/** Live school_administrator grants of the step-up account (no revocation fact, inside its window). Read-only. */
 function liveAdminGrants(container) {
   return Number(
     psql(
       container,
-      `SELECT count(*) FROM public.access_grants g WHERE g.principal_id = '${STEPUP_ID}' AND g.role = 'school_administrator'
+      `SELECT count(*) FROM public.access_grants g JOIN auth.users u ON u.id = g.principal_id
+        WHERE lower(u.email) = '${STEPUP_EMAIL}' AND g.role = 'school_administrator'
          AND g.status = 'ACTIVE' AND g.effective_from <= now() AND (g.effective_to IS NULL OR g.effective_to > now())
          AND NOT EXISTS (SELECT 1 FROM public.access_grant_revocations r WHERE r.grant_id = g.id);`,
     ),
@@ -203,6 +217,7 @@ async function signIn(email, password) {
 async function enrolTotp(session, password) {
   const enrol = await request('POST', '/api/v1/auth/web-session/mfa/enroll', { headers: session.write(), body: { intent_id: randomUUID() } });
   expectStatus(enrol, 200, 'mfa enroll');
+  factorEnrolled = true;
   const { factor_ref: factorRef, otpauth_uri: uri } = enrol.json?.data ?? {};
   const secret = uri ? new URL(uri).searchParams.get('secret') : null;
   if (typeof factorRef !== 'string' || !secret) fail('enrolment returned no factor reference or secret');
@@ -273,6 +288,16 @@ async function invitationTokenFor(address) {
   return fail('no invitation mail for the step-up principal arrived at the local sink');
 }
 
+/** The setup ceremony: creates the invited account and sets its password (no account existed at issue time). */
+async function completeSetup(token, contactEmail, password) {
+  const res = await request('POST', '/api/v1/auth/web-session/setup/complete', {
+    headers: sameOrigin,
+    body: { token, contact_email: contactEmail, new_password: password, intent_id: randomUUID() },
+  });
+  expectStatus(res, 200, 'setup complete');
+  if (res.json?.data?.message !== LINK_COMPLETED) fail('the setup ceremony answered 200 without its completion message');
+}
+
 // ---- run ----------------------------------------------------------------------------------------------------
 
 const creds = readCredentials();
@@ -283,17 +308,48 @@ const adminEmail = creds.get('SYNTH_ADMIN_EMAIL');
 const adminPassword = creds.get('SYNTH_ADMIN_PASSWORD');
 if (!adminEmail || !adminPassword) fail('the school administrator credentials are missing from the accounts file; run seed.sh first');
 
+// 1. Preconditions; nothing in this step changes auth state. The SQL writes only the grant-less grantee and
+//    refuses (rolling back) on an existing operator/administrator factor, step-up account or pending
+//    administrator invitation.
 const container = dbContainer();
-const stepupPassword = randomBytes(16).toString('hex');
-psql(container, `\\set seed_pw_stepup '${stepupPassword}'\n${readFileSync(SQL_FILE, 'utf8')}`);
-log('synthetic step-up principal and grantee written; no factor enrolled yet for the operator, administrator or step-up principal');
-
+psql(container, readFileSync(SQL_FILE, 'utf8'));
+log('synthetic grantee written; preconditions hold (no factor, no step-up account, no pending administrator invitation)');
+const sink = await mailRequest('GET', '/api/v1/messages');
+if (sink.status !== 200) fail(`the mail sink answered ${sink.status}`);
 const operator = await signIn(operatorEmail, operatorPassword);
+const admin = await signIn(adminEmail, adminPassword);
+
+// 2. The operator's factor: the administrator invitation requires an aal2 operator with a recent step-up.
 const operatorSecret = await enrolTotp(operator, operatorPassword);
+await elevate(operator, 'PLATFORM_ROLE_GRANT', operatorPassword);
+
+// 3. Invitation, setup ceremony and acceptance: the only way the step-up account comes into existence.
+const cleared = await mailRequest('DELETE', '/api/v1/messages');
+if (cleared.status !== 200 && cleared.status !== 204) fail(`the mail sink refused the clear (${cleared.status})`);
+const invite = await request('POST', `/api/v1/platform/tenants/${TENANT_ID}/administrator-invitations`, {
+  headers: operator.write(),
+  body: { intent_id: randomUUID(), leaf_school_id: SCHOOL_ID, contact_email: STEPUP_EMAIL },
+});
+expectStatus(invite, 201, 'administrator invitation');
+const token = await invitationTokenFor(STEPUP_EMAIL);
+const stepupPassword = `Stepup-${randomBytes(18).toString('base64url')}!9a`;
+await completeSetup(token, STEPUP_EMAIL, stepupPassword);
+const invitee = await signIn(STEPUP_EMAIL, stepupPassword);
+const accept = await request('POST', '/api/v1/identity/invitations/accept', {
+  headers: invitee.write(),
+  body: { intent_id: randomUUID(), token },
+});
+expectStatus(accept, 200, 'invitation acceptance');
+if (typeof accept.json?.data?.grant_id !== 'string') fail('the acceptance returned no grant');
+if (liveAdminGrants(container) !== 1) fail('the acceptance answered 200 but the step-up account holds no single live school_administrator grant');
+log('the step-up principal was invited, set its password through the setup ceremony and holds a live school_administrator grant');
+
+// 4. The remaining factors, on a fresh step-up session that carries the accepted tenant membership.
+const adminSecret = await enrolTotp(admin, adminPassword);
 const stepup = await signIn(STEPUP_EMAIL, stepupPassword);
 const stepupSecret = await enrolTotp(stepup, stepupPassword);
-const admin = await signIn(adminEmail, adminPassword);
-const adminSecret = await enrolTotp(admin, adminPassword);
+
+// 5. One write of the accounts file, after every step succeeded.
 writeCredentials({
   SYNTH_OPERATOR_TOTP_SECRET: operatorSecret,
   SYNTH_ADMIN_TOTP_SECRET: adminSecret,
@@ -302,24 +358,4 @@ writeCredentials({
   SYNTH_STEPUP_TOTP_SECRET: stepupSecret,
 });
 log('TOTP factors enrolled for the operator, the school administrator and the step-up principal; accounts file updated (values not printed)');
-
-if (liveAdminGrants(container) > 0) {
-  log('the step-up principal already holds a live school_administrator grant; no invitation needed');
-} else {
-  await elevate(operator, 'PLATFORM_ROLE_GRANT', operatorPassword);
-  const cleared = await mailRequest('DELETE', '/api/v1/messages');
-  if (cleared.status !== 200 && cleared.status !== 204) fail(`the mail sink refused the clear (${cleared.status})`);
-  const invite = await request('POST', `/api/v1/platform/tenants/${TENANT_ID}/administrator-invitations`, {
-    headers: operator.write(),
-    body: { intent_id: randomUUID(), leaf_school_id: SCHOOL_ID, contact_email: STEPUP_EMAIL },
-  });
-  expectStatus(invite, 201, 'administrator invitation');
-  const accept = await request('POST', '/api/v1/identity/invitations/accept', {
-    headers: stepup.write(),
-    body: { intent_id: randomUUID(), token: await invitationTokenFor(STEPUP_EMAIL) },
-  });
-  expectStatus(accept, 200, 'invitation acceptance');
-  if (liveAdminGrants(container) < 1) fail('the acceptance answered 200 but no live school_administrator grant exists');
-  log('the step-up principal accepted the operator invitation and holds a live school_administrator grant');
-}
 log('done: run the list A journeys with E2E_LIST_A_JOURNEYS=true against this stack');

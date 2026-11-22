@@ -44,6 +44,7 @@ function setup(overrides: Partial<OperatorSession> = {}) {
   };
   const effects = {
     revokeKey: jest.fn(async () => ({ outcome: 'UNAVAILABLE' as const })),
+    changeCohort: jest.fn(async () => ({ outcome: 'UNAVAILABLE' as const })),
   };
   return { service: new ReleaseAuthorityControlService(admissions, store, authority, effects), admissions, store, authority, effects };
 }
@@ -142,13 +143,14 @@ describe('ADR007 authenticated control application service', () => {
 
   it('a transition-bound session never authorizes cohort, revocation or recovery effects', async () => {
     const { service, store, effects } = setup();
-    // D-CP-7 replaced the blanket revocation refusal: an unsigned body is not
-    // a revocation document, so the session binding cannot match it.
-    expect(await service.changeCohort('session', transitionRequestDigest(request), transitionIdempotencyKey(request))).toEqual({ outcome: 'REFUSED', code: 'COHORT_RECEIPT_CONTRACT_REQUIRED' });
+    // D-CP-7/D-CP-8 replaced the old blanket refusals: an unsigned body is
+    // not a control document, so the session binding cannot match it.
+    expect(await service.changeCohort('session', transitionRequestDigest(request), '[]')).toEqual({ outcome: 'REFUSED', code: 'OPERATOR_SESSION_REQUIRED' });
     expect(await service.revokeKey('session', transitionRequestDigest(request))).toEqual({ outcome: 'REFUSED', code: 'OPERATOR_SESSION_REQUIRED' });
     expect(await service.recover('session', request)).toEqual({ outcome: 'REFUSED', code: 'OPERATOR_SESSION_REQUIRED' });
     expect(store.transition).not.toHaveBeenCalled();
     expect(effects.revokeKey).not.toHaveBeenCalled();
+    expect(effects.changeCohort).not.toHaveBeenCalled();
   });
 
   it('recovery has a separate evidence digest and operation namespace', async () => {

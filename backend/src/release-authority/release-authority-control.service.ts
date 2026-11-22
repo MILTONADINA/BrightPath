@@ -5,7 +5,7 @@ import { sha256Digest } from './release-authority-canonical.helper';
 import { admissionIdempotencyKey } from './release-authority-admission-write.helper';
 import { deploymentTargetKey } from './release-authority.types';
 import type { ReleaseAuthorityControlStore } from './release-authority-control-store.service';
-import { parseKeyRevocation } from './release-authority-control-document.helper';
+import { cohortChangeIdempotencyKey, parseCohortChange, parseKeyRevocation } from './release-authority-control-document.helper';
 import { transitionIdempotencyKey, transitionRequestDigest, type TransitionRequest } from './release-authority-transition.helper';
 
 /** Server authentication adapter, not an HTTP DTO or caller assertion. */
@@ -34,7 +34,7 @@ export class ReleaseAuthorityControlService {
     private readonly admissions: Pick<ReleaseAuthorityAdmissionStore, 'admitArtifact' | 'admitProfile'>,
     private readonly store: Pick<ReleaseAuthorityStore, 'transition' | 'lookupIntent'>,
     private readonly authority: ControlAuthority,
-    private readonly effects: Pick<ReleaseAuthorityControlStore, 'revokeKey'>,
+    private readonly effects: Pick<ReleaseAuthorityControlStore, 'revokeKey' | 'changeCohort'>,
   ) {}
 
   async admitArtifact(reference: string, bytes: string, intent: AdmissionIntent) {
@@ -60,12 +60,14 @@ export class ReleaseAuthorityControlService {
     return this.store.transition(request, auth.context.policy);
   }
 
-  async changeCohort(reference: string, evidenceDigest: string, idempotencyKey: string) {
-    const auth = await this.authenticate(reference, evidenceDigest, idempotencyKey);
+  /** D-CP-8: signed cohort revision; the server classifies and picks the signer class. */
+  async changeCohort(reference: string, bytes: string, membership: string) {
+    const auth = await this.authenticate(reference, sha256Digest(bytes), (ctx) => {
+      const doc = parseCohortChange(bytes, membership, deploymentTargetKey(ctx.target));
+      return doc.ok ? cohortChangeIdempotencyKey(doc.body.target_key, doc.body.cohort_id, doc.body.new_revision, sha256Digest(bytes)) : '';
+    });
     if (!auth) return refused('OPERATOR_SESSION_REQUIRED');
-    // ADR control-plane table: exact signed receipt/session binding remains
-    // open. Never infer authorized membership from a submitted list.
-    return refused('COHORT_RECEIPT_CONTRACT_REQUIRED');
+    return this.effects.changeCohort(bytes, membership, auth.context, auth.session.principal);
   }
 
   /** D-CP-7: root-signed revocation document; a session alone never revokes. */

@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import type { AdmissionContext } from './manifest-admission.helper';
+import { commitCohortChange, type CohortChangeOutcome } from './release-authority-cohort-change.helper';
 import { sha256Digest } from './release-authority-canonical.helper';
 import { ControlWriteRace } from './release-authority-control-document.helper';
 import { commitRevocation, type RevocationOutcome } from './release-authority-revocation.helper';
@@ -9,7 +10,7 @@ import { commitRevocation, type RevocationOutcome } from './release-authority-re
 type Uncertain = { outcome: 'UNAVAILABLE' } | { outcome: 'INDETERMINATE'; evidence_digest: string };
 
 /**
- * ADR-007 D-CP-7 durable effects. Each runs in ONE serializable
+ * ADR-007 D-CP-7 / D-CP-8 durable effects. Each runs in ONE serializable
  * transaction. A refusal or a pre-commit database failure writes nothing; a
  * failure that may have committed is reconciled by re-reading the same
  * document's receipt (a pure replay), and otherwise reported INDETERMINATE.
@@ -20,6 +21,10 @@ export class ReleaseAuthorityControlStore {
 
   revokeKey(bytes: string, ctx: AdmissionContext, principal: string): Promise<RevocationOutcome | Uncertain> {
     return this.run(bytes, (tx) => commitRevocation(tx, bytes, ctx, principal));
+  }
+
+  changeCohort(bytes: string, membership: string, ctx: AdmissionContext, principal: string): Promise<CohortChangeOutcome | Uncertain> {
+    return this.run(bytes, (tx) => commitCohortChange(tx, bytes, membership, ctx, principal));
   }
 
   private async run<T extends { outcome: string }>(

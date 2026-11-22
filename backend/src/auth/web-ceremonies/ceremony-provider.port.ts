@@ -28,6 +28,15 @@ export interface WebCeremonyProviderPort {
     url: string,
     issuanceId: string,
   ): Promise<void>;
+  /**
+   * OWNER-INVITE-001: create the provider subject for an invited address whose
+   * possession of the emailed setup link is the proof (email already
+   * confirmed). Never called for an address that already has a subject.
+   */
+  createEmailPasswordSubject(input: {
+    email: string;
+    password: string;
+  }): Promise<{ subjectId: string }>;
   /** Start a provider TOTP enrolment; the secret stays with the provider. */
   enrollTotp(
     userId: string,
@@ -75,15 +84,15 @@ export interface ProviderCeremonyAdapter {
 export const WEB_CEREMONY_PROVIDER = 'WEB_CEREMONY_PROVIDER';
 
 /**
- * Default adapter. Deny by default: nothing is sent anywhere. Parameters stay
- * optional so a production subclass may declare the port's real signature (an
- * override cannot require arguments the base does not accept).
+ * Default adapter. Deny by default: nothing is sent anywhere. Every parameter
+ * stays optional so a production subclass may declare the real signature the
+ * port describes (an override cannot require arguments the base does not).
  */
 export class DisabledWebCeremonyProvider implements WebCeremonyProviderPort {
   setPassword(_userId?: string, _newPassword?: string): Promise<void> {
     return Promise.reject(ceremonyUnavailable());
   }
-  verifyPassword(): Promise<boolean> {
+  verifyPassword(_userId?: string, _password?: string): Promise<boolean> {
     return Promise.reject(ceremonyUnavailable());
   }
   deliverLink(
@@ -92,6 +101,12 @@ export class DisabledWebCeremonyProvider implements WebCeremonyProviderPort {
     _url?: string,
     _issuanceId?: string,
   ): Promise<void> {
+    return Promise.reject(ceremonyUnavailable());
+  }
+  createEmailPasswordSubject(_input?: {
+    email: string;
+    password: string;
+  }): Promise<{ subjectId: string }> {
     return Promise.reject(ceremonyUnavailable());
   }
   enrollTotp(

@@ -21,6 +21,7 @@ import {
   sha256Digest,
 } from './release-authority-canonical.helper';
 import {
+  RELEASE_AUTHORITY_ACTION_ROLES,
   RELEASE_AUTHORITY_CONTROL_PLANE_OPERATIONS,
   RELEASE_AUTHORITY_TCB,
   type BootPolicy,
@@ -33,13 +34,37 @@ import {
 export const BOOT_POLICY_SCHEMA = 'brightpath.release-boot-policy.v1';
 
 const POLICY_KEYS = [
-  'schema', 'policy_version', 'verifier_digest', 'manifest_schema_digests', 'keys',
-  'quorum', 'key_registry_root', 'recovery_root', 'deployment_targets',
-  'max_clock_skew_ms', 'tcb_components', 'control_plane_operations',
+  'schema',
+  'policy_version',
+  'verifier_digest',
+  'manifest_schema_digests',
+  'keys',
+  'quorum',
+  'key_registry_root',
+  'recovery_root',
+  'deployment_targets',
+  'max_clock_skew_ms',
+  'tcb_components',
+  'control_plane_operations',
 ] as const;
-const KEY_KEYS = ['key_id', 'algorithm', 'public_key', 'roles', 'revoked'] as const;
-const ROLES: readonly SignerRole[] = ['ARTIFACT_SIGNER', 'PROFILE_SIGNER', 'OWNER_APPROVER', 'RECOVERY_ROOT'];
-const QUORUM_ACTIONS: readonly QuorumAction[] = ['ADMIT_ARTIFACT', 'ADMIT_PROFILE', 'APPROVE_WIDENING'];
+const KEY_KEYS = [
+  'key_id',
+  'algorithm',
+  'public_key',
+  'roles',
+  'revoked',
+] as const;
+const ROLES: readonly SignerRole[] = [
+  'ARTIFACT_SIGNER',
+  'PROFILE_SIGNER',
+  'OWNER_APPROVER',
+  'RECOVERY_ROOT',
+];
+const QUORUM_ACTIONS: readonly QuorumAction[] = [
+  'ADMIT_ARTIFACT',
+  'ADMIT_PROFILE',
+  'APPROVE_WIDENING',
+];
 /**
  * OWNER-RELEASE-001 item 1: one human signer. Two keys held by one person are
  * not two approvals, so a threshold above 1 is refused rather than presented
@@ -74,7 +99,8 @@ export function verifyBootPolicy(
   if (!isDigest(anchorDigest) || digest !== anchorDigest) {
     return { ok: false, findings: ['BOOT_POLICY_ANCHOR_MISMATCH'] };
   }
-  if (hasDuplicateJsonKeys(bytes)) return { ok: false, findings: ['BOOT_POLICY_DUPLICATE_KEY'] };
+  if (hasDuplicateJsonKeys(bytes))
+    return { ok: false, findings: ['BOOT_POLICY_DUPLICATE_KEY'] };
   let parsed: unknown;
   try {
     parsed = JSON.parse(bytes);
@@ -96,28 +122,37 @@ export function verifyBootPolicy(
 function identityFindings(p: BootPolicy, o: BootObservation): string[] {
   const f: string[] = [];
   if (p.schema !== BOOT_POLICY_SCHEMA) f.push('SCHEMA_UNKNOWN');
-  if (!Number.isInteger(p.policy_version) || p.policy_version < 1) f.push('POLICY_VERSION_INVALID');
+  if (!Number.isInteger(p.policy_version) || p.policy_version < 1)
+    f.push('POLICY_VERSION_INVALID');
   if (!isIdentifier(p.key_registry_root)) f.push('KEY_REGISTRY_ROOT_INVALID');
   if (!isIdentifier(p.recovery_root)) f.push('RECOVERY_ROOT_INVALID');
-  if (p.verifier_digest !== o.verifier_digest) f.push('VERIFIER_DIGEST_MISMATCH');
+  if (p.verifier_digest !== o.verifier_digest)
+    f.push('VERIFIER_DIGEST_MISMATCH');
   const schemas = p.manifest_schema_digests;
   if (
-    closedShapeFindings(schemas, ['artifact', 'profile'], 'schemas').length > 0 ||
+    closedShapeFindings(schemas, ['artifact', 'profile'], 'schemas').length >
+      0 ||
     schemas.artifact !== o.schema_digests.artifact ||
     schemas.profile !== o.schema_digests.profile
   ) {
     f.push('MANIFEST_SCHEMA_DIGEST_MISMATCH');
   }
-  const targets = Array.isArray(p.deployment_targets) ? p.deployment_targets : [];
+  const targets = Array.isArray(p.deployment_targets)
+    ? p.deployment_targets
+    : [];
   if (targets.length === 0) f.push('DEPLOYMENT_TARGETS_EMPTY');
-  targets.forEach((t, i) => f.push(...deploymentTargetFindings(t, `deployment_targets[${i}]`)));
+  targets.forEach((t, i) =>
+    f.push(...deploymentTargetFindings(t, `deployment_targets[${i}]`)),
+  );
   if (o.target === null) f.push('DEPLOYMENT_TARGET_UNKNOWN');
   else if (!targets.some((t) => isPlainObject(t) && sameTarget(t, o.target!))) {
     f.push('DEPLOYMENT_TARGET_NOT_BOUND');
   }
   const skew = p.max_clock_skew_ms;
-  if (!Number.isInteger(skew) || skew < 0 || skew > 300_000) f.push('CLOCK_POLICY_INVALID');
-  else if (o.clock_skew_ms === null) f.push('CLOCK_UNAVAILABLE');
+  if (!Number.isInteger(skew) || skew < 0 || skew > 300_000)
+    f.push('CLOCK_POLICY_INVALID');
+  else if (o.clock_skew_ms === null || !Number.isFinite(o.clock_skew_ms))
+    f.push('CLOCK_UNAVAILABLE');
   else if (Math.abs(o.clock_skew_ms) > skew) f.push('CLOCK_SKEW_EXCEEDED');
   return f;
 }
@@ -133,18 +168,22 @@ function keyFindings(p: BootPolicy): string[] {
       f.push(...shape);
       continue;
     }
-    if (!isIdentifier(key.key_id) || seen.has(key.key_id)) f.push(`KEY_ID_INVALID_OR_DUPLICATE:${i}`);
+    if (!isIdentifier(key.key_id) || seen.has(key.key_id))
+      f.push(`KEY_ID_INVALID_OR_DUPLICATE:${i}`);
     seen.add(key.key_id);
     if (key.algorithm !== 'ed25519') f.push(`KEY_ALGORITHM_REFUSED:${i}`);
     // A private key, certificate or other material does not parse as an
     // Ed25519 SPKI public key and is refused.
-    if (!ed25519PublicKey(key.public_key)) f.push(`KEY_NOT_ED25519_PUBLIC:${i}`);
+    if (!ed25519PublicKey(key.public_key))
+      f.push(`KEY_NOT_ED25519_PUBLIC:${i}`);
     // One public key under two ids would count one identity twice.
     if (material.has(key.public_key)) f.push(`KEY_MATERIAL_DUPLICATE:${i}`);
     material.add(key.public_key);
     if (
-      !Array.isArray(key.roles) || key.roles.length === 0 ||
-      key.roles.some((r) => !ROLES.includes(r)) || typeof key.revoked !== 'boolean'
+      !Array.isArray(key.roles) ||
+      key.roles.length === 0 ||
+      key.roles.some((r) => !ROLES.includes(r)) ||
+      typeof key.revoked !== 'boolean'
     ) {
       f.push(`KEY_ROLES_INVALID:${i}`);
     }
@@ -155,11 +194,19 @@ function keyFindings(p: BootPolicy): string[] {
   for (const action of QUORUM_ACTIONS) {
     const rule = p.quorum[action];
     const holders = p.keys.filter(
-      (k) => !k.revoked && Array.isArray(k.roles) && k.roles.includes(rule?.role),
+      (k) =>
+        isPlainObject(k) &&
+        !k.revoked &&
+        Array.isArray(k.roles) &&
+        k.roles.includes(rule?.role),
     ).length;
     if (
-      !isPlainObject(rule) || !ROLES.includes(rule.role) || rule.role === 'RECOVERY_ROOT' ||
-      !Number.isInteger(rule.threshold) || rule.threshold < 1 || rule.threshold > MAX_THRESHOLD || rule.threshold > holders
+      closedShapeFindings(rule, ['role', 'threshold'], 'quorum').length > 0 ||
+      rule.role !== RELEASE_AUTHORITY_ACTION_ROLES[action] ||
+      !Number.isInteger(rule.threshold) ||
+      rule.threshold < 1 ||
+      rule.threshold > MAX_THRESHOLD ||
+      rule.threshold > holders
     ) {
       f.push(`QUORUM_UNSATISFIABLE:${action}`);
     }
@@ -180,19 +227,27 @@ function tcbFindings(p: BootPolicy, o: BootObservation): string[] {
   for (const c of listed) {
     if (!isDigest(c.digest)) f.push(`TCB_DIGEST_INVALID:${c.component}`);
     const seen = o.tcb_digests[c.component];
-    if (seen === undefined || seen === null) f.push(`TCB_COMPONENT_MISSING:${c.component}`);
-    else if (seen !== c.digest) f.push(`TCB_COMPONENT_CORRUPTED:${c.component}`);
+    if (seen === undefined || seen === null)
+      f.push(`TCB_COMPONENT_MISSING:${c.component}`);
+    else if (seen !== c.digest)
+      f.push(`TCB_COMPONENT_CORRUPTED:${c.component}`);
   }
   return f;
 }
 
 function controlPlaneFindings(p: BootPolicy, o: BootObservation): string[] {
-  const listed = Array.isArray(p.control_plane_operations) ? p.control_plane_operations : [];
+  const listed = Array.isArray(p.control_plane_operations)
+    ? p.control_plane_operations
+    : [];
   const fixed: readonly string[] = RELEASE_AUTHORITY_CONTROL_PLANE_OPERATIONS;
   const f: string[] = [];
-  if (listed.length !== fixed.length || listed.some((op, i) => op !== fixed[i])) {
+  if (
+    listed.length !== fixed.length ||
+    listed.some((op, i) => op !== fixed[i])
+  ) {
     f.push('CONTROL_PLANE_LIST_NOT_EXACT');
   }
-  for (const op of fixed) if (!o.catalogue_ids.has(op)) f.push(`CONTROL_PLANE_NOT_CATALOGUED:${op}`);
+  for (const op of fixed)
+    if (!o.catalogue_ids.has(op)) f.push(`CONTROL_PLANE_NOT_CATALOGUED:${op}`);
   return f;
 }

@@ -138,6 +138,7 @@ function enabled(
   const b = testProfileBody(over.artifact_manifest_digest ?? ARTIFACT, {
     enabled_operations: ['backend:GET /api/v1/widgets'],
     dependencies: {},
+    stream_bounds: Object.fromEntries([...CATALOGUE].map((op) => [op, { max_bytes: 4096, chunk_bytes: 1024 }])),
     ...body,
   });
   return {
@@ -283,17 +284,17 @@ describe('RELEASE-AUTH-AC-006/007 global gate wiring (local HTTP)', () => {
     expectDenied(await request(installed.getHttpServer()).get('/api/v1/widgets'));
   });
 
-  it('RA-REV-F7-raw a @Res() handler is denied unless the manifest declares its stream bound', async () => {
+  it('RA-REV-F7-raw a @Res() handler is denied even with a byte bound because it bypasses the fence', async () => {
     state.manifests = [enabled({}, { enabled_operations: ['backend:GET /api/v1/widgets/raw'] })];
     expectDenied(await request(installed.getHttpServer()).get('/api/v1/widgets/raw'));
     state.manifests = [enabled({}, {
       enabled_operations: ['backend:GET /api/v1/widgets/raw'],
       stream_bounds: { 'backend:GET /api/v1/widgets/raw': { max_bytes: 4096, chunk_bytes: 1024 } },
     })];
-    expect((await request(installed.getHttpServer()).get('/api/v1/widgets/raw')).status).toBe(200);
+    expect((await request(installed.getHttpServer()).get('/api/v1/widgets/raw')).status).toBe(503);
   });
 
-  it('RA-REV-F7-stream a StreamableFile is denied without a bound and aborted past its declared ceiling', async () => {
+  it('RA-REV-F7-stream a StreamableFile is denied without a measured interval even with byte bounds', async () => {
     const op = 'backend:GET /api/v1/widgets/file';
     state.manifests = [enabled({}, { enabled_operations: [op] })];
     expectDenied(await request(installed.getHttpServer()).get('/api/v1/widgets/file'));
@@ -303,16 +304,19 @@ describe('RELEASE-AUTH-AC-006/007 global gate wiring (local HTTP)', () => {
       res.on('data', (c: Buffer) => parts.push(c));
       res.on('end', () => cb(null, Buffer.concat(parts)));
     });
-    expect(ok.status).toBe(200);
-    expect((ok.body as Buffer).length).toBe(74);
+    expect(ok.status).toBe(503);
+    expect((ok.body as Buffer).toString()).not.toContain('secret-row');
     state.manifests = [enabled({}, { enabled_operations: [op], stream_bounds: { [op]: { max_bytes: 16, chunk_bytes: 8 } } })];
     const capped = await request(installed.getHttpServer()).get('/api/v1/widgets/file').buffer(true).parse((res, cb) => {
       const parts: Buffer[] = [];
-      res.on('data', (c: Buffer) => parts.push(c));
+      // A typed refusal is not a protected byte response; count only the
+      // protected payload against the unchanged sixteen-byte ceiling.
+      res.on('data', (c: Buffer) => { if (res.statusCode !== 503) parts.push(c); });
       res.on('end', () => cb(null, Buffer.concat(parts)));
       res.on('error', () => cb(null, Buffer.concat(parts)));
     }).catch((e: { response?: { body?: Buffer } }) => ({ status: 0, body: e.response?.body ?? Buffer.alloc(0) }));
     expect(((capped.body as Buffer) ?? Buffer.alloc(0)).length).toBeLessThanOrEqual(16);
+    expect(capped.status).toBe(503);
   });
 
   it('RA-REV-F7-effect a committed mutation is not discarded with 503 when the fence advances afterwards', async () => {

@@ -47,8 +47,12 @@ const BASELINE_FILE = 'scripts/migration-rls-baseline.json';
 // keyed by auth user + factor, no tenant because platform operators have none; scope server-derived from
 // backend/src/auth/web-ceremonies/ceremony-context.helper.ts:56) -> 114.
 // Per-table evidence and the independent review: workers/stage3/rls-classification.md (owner workspace).
-export const ALLOWLIST_SIZE = 114;
-export const ALLOWLIST_SHA256 = '5a3166c8514f252a59d4aeec734cc59a82061d5c4c9376ab47ecea6deff7115e';
+// 2026-11-22 ESE: +4 IDENTITY_CONTROL_PLANE entries system_email_{audit,budgets,effects,issuances}
+// (20261122115103_system_identity_email.sql, 20261122163000_system_email_budgets.sql; pre-login identity mail, no tenant
+// exists before selection; RLS on, anon/authenticated revoked, service_role least-privilege grants; scope server-derived
+// from the persisted issuance in backend/src/communication/email/system-email/). Missed at #636/#638 merge -> 118.
+export const ALLOWLIST_SIZE = 118;
+export const ALLOWLIST_SHA256 = 'd65609b2518cdbae59017e005934006c9e2e3aed975fab94830aa495e8cffa85';
 const MIN_MIGRATIONS = 150;
 const MIN_PUBLIC_TABLES = 300;
 // The baseline may only shrink: lower this when entries are fixed, never raise.

@@ -50,5 +50,15 @@ void main() {
       expect(source, contains('static func registerBackupExclusion'));
       expect(implicitEngine, contains('registerBackupExclusion'));
     });
+
+    test(
+        'ADR-011 "Backup exclusion": the handler guards the registrar and '
+        'accepts only the app Documents store', () {
+      final handler = _bodyAfter(_source(), 'static func registerBackupExclusion');
+
+      expect(handler, contains('guard let registrar'));
+      expect(handler, isNot(contains('forPlugin: "BackupExclusion")!')));
+      expect(handler, contains('documentDirectory'));
+    });
   });
 }

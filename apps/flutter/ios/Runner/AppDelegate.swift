@@ -83,9 +83,12 @@ import workmanager_apple
   }
 
   /// ADR-011 "Backup exclusion": one handler for every engine that can open the
-  /// store - the UI engine and the WorkManager background engine.
+  /// store - the UI engine and the WorkManager background engine. The accepted
+  /// path is restricted to the app's own Documents directory, so no Dart caller
+  /// can mark an arbitrary directory as non-backed-up, and a missing registrar
+  /// returns instead of aborting engine start-up.
   static func registerBackupExclusion(with registry: FlutterPluginRegistry) {
-    let registrar = registry.registrar(forPlugin: "BackupExclusion")!
+    guard let registrar = registry.registrar(forPlugin: "BackupExclusion") else { return }
     let channel = FlutterMethodChannel(
       name: "brightpath/backup_exclusion", binaryMessenger: registrar.messenger())
     channel.setMethodCallHandler { call, result in
@@ -94,12 +97,19 @@ import workmanager_apple
         return
       }
       guard let path = call.arguments as? String,
-            URL(fileURLWithPath: path).lastPathComponent == "brightpath.sqlite" else {
+            let documents = FileManager.default.urls(
+              for: .documentDirectory, in: .userDomainMask).first else {
+        result(FlutterError(code: "invalid_database", message: nil, details: nil))
+        return
+      }
+      let database = URL(fileURLWithPath: path).standardizedFileURL
+      guard database.lastPathComponent == "brightpath.sqlite",
+            database.deletingLastPathComponent().path
+              == documents.standardizedFileURL.path else {
         result(FlutterError(code: "invalid_database", message: nil, details: nil))
         return
       }
       do {
-        let database = URL(fileURLWithPath: path)
         let directory = database.deletingLastPathComponent()
         var values = URLResourceValues()
         values.isExcludedFromBackup = true

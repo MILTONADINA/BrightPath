@@ -1,9 +1,4 @@
 import { CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
-import type { RoleScopedRequest } from '../auth/roles.guard';
-import {
-  assertIdentityCapability,
-  type IdentityCapability,
-} from '../common/capabilities/identity.capabilities';
 import { assertRequirementAdmitted } from './identity-requirement-gate';
 import { Inject, Optional } from '@nestjs/common';
 import { RELEASE_ADMISSION_SET } from '../release-authority/release-admission-set.provider';
@@ -13,22 +8,20 @@ import {
 } from '../release-authority/staging-boot-policy.loader';
 
 /**
- * Release gate + capability for invitation issue and revoke. Listed BEFORE
- * RecentReauthGuard on the route, so a disabled or ungranted operation is
- * refused before the step-up guard reads any session proof (FR-005, FR-025).
+ * Release gate for invitation issue and revoke. Listed first on the route, so
+ * a disabled operation is refused before the role-grant capability
+ * (SchoolCapabilityGuard, OWNER-GRANT-001) and before the step-up guard reads
+ * any session proof (FR-005, FR-025).
  */
 function gate(
-  context: ExecutionContext,
-  capability: IdentityCapability,
+  _context: ExecutionContext,
   release: ReleaseAdmissionSet,
 ): boolean {
-  const req = context.switchToHttp().getRequest<RoleScopedRequest>();
   assertRequirementAdmitted(
     'BP-INVITATION-ISSUE-001',
     release.admitted,
     release.cellOverrides,
   );
-  assertIdentityCapability(req.authorizedRoles ?? [], capability);
   return true;
 }
 
@@ -40,7 +33,7 @@ export class InvitationIssueGate implements CanActivate {
     private readonly release: ReleaseAdmissionSet = EMPTY_RELEASE_ADMISSION,
   ) {}
   canActivate(context: ExecutionContext): boolean {
-    return gate(context, 'invitation.issue', this.release);
+    return gate(context, this.release);
   }
 }
 
@@ -52,6 +45,6 @@ export class InvitationRevokeGate implements CanActivate {
     private readonly release: ReleaseAdmissionSet = EMPTY_RELEASE_ADMISSION,
   ) {}
   canActivate(context: ExecutionContext): boolean {
-    return gate(context, 'invitation.revoke', this.release);
+    return gate(context, this.release);
   }
 }

@@ -4,6 +4,7 @@
  * production key exists (OWNER-RELEASE-001 items 6-8 are owner actions).
  */
 import type { ReleaseActivationState } from '../release-activation/release-activation-states';
+import type { CredentialChannel } from '../auth/web-credentials/credential-channel';
 
 /**
  * Host-neutral deployment-target identity (OWNER-RELEASE-001 basis; ADR-009):
@@ -24,7 +25,8 @@ export const RELEASE_AUTHORITY_TCB = [
   'DISABLE_ONLY_RECOVERY_PATH',
   'LIVENESS_READINESS_PROBES',
 ] as const;
-export type ReleaseAuthorityTcbComponent = (typeof RELEASE_AUTHORITY_TCB)[number];
+export type ReleaseAuthorityTcbComponent =
+  (typeof RELEASE_AUTHORITY_TCB)[number];
 
 /**
  * The closed control-plane operation list (TCB component 8). A boot policy
@@ -40,8 +42,19 @@ export const RELEASE_AUTHORITY_CONTROL_PLANE_OPERATIONS = [
  * OWNER_APPROVER signs owner receipts (OWNER-RELEASE-001 items 3 and 8):
  * re-enable, recovery, anti-rollback and any widening of authority.
  */
-export type SignerRole = 'ARTIFACT_SIGNER' | 'PROFILE_SIGNER' | 'OWNER_APPROVER' | 'RECOVERY_ROOT';
-export type QuorumAction = 'ADMIT_ARTIFACT' | 'ADMIT_PROFILE' | 'APPROVE_WIDENING';
+export type SignerRole =
+  'ARTIFACT_SIGNER' | 'PROFILE_SIGNER' | 'OWNER_APPROVER' | 'RECOVERY_ROOT';
+export type QuorumAction =
+  'ADMIT_ARTIFACT' | 'ADMIT_PROFILE' | 'APPROVE_WIDENING';
+
+/** Action roles are protocol authority, not policy-configurable aliases. */
+export const RELEASE_AUTHORITY_ACTION_ROLES: Readonly<
+  Record<QuorumAction, SignerRole>
+> = {
+  ADMIT_ARTIFACT: 'ARTIFACT_SIGNER',
+  ADMIT_PROFILE: 'PROFILE_SIGNER',
+  APPROVE_WIDENING: 'OWNER_APPROVER',
+};
 
 export interface BootPolicyKey {
   key_id: string;
@@ -73,6 +86,12 @@ export interface ManifestSignature {
   signature: string;
 }
 
+/** Independently measured build inputs, never derived from the candidate manifest. */
+export interface ArtifactBuildObservation {
+  members: readonly { kind: string; digest: string }[];
+  provenance_digest: string;
+}
+
 export interface ArtifactManifestBody {
   schema: string;
   artifact_manifest_id: string;
@@ -81,6 +100,42 @@ export interface ArtifactManifestBody {
   members: { kind: string; digest: string }[];
   client_contracts: string[];
   provenance_digest: string;
+}
+
+export type TaggedProfileScope =
+  | { kind: 'PUBLICATION'; publication_id: string }
+  | { kind: 'TENANT'; tenant_id: string }
+  | { kind: 'SCHOOL'; tenant_id: string; leaf_school_id: string };
+
+export interface RequirementEvidenceBinding {
+  catalogue_operation_id: string;
+  requirement_id: string;
+  acceptance_id: string;
+  evidence_digest: string;
+}
+
+export interface ProfileCompatibility {
+  versions: Record<'portal' | 'pwa' | 'native' | 'api' | 'sdk' | 'database' | 'manifest', string[]>;
+  effective_from: string;
+  effective_to: string;
+  coexistence_evidence_digest: string;
+}
+
+/** Independently reviewed input; never populated from candidate declarations. */
+export interface ProfileAdmissionContract {
+  artifact_manifest_digest: string;
+  catalogue_digest: string;
+  scope: TaggedProfileScope;
+  surface_channel: { surface: string; channel: string };
+  operation_scope_kinds: Readonly<Record<string, TaggedProfileScope['kind']>>;
+  /** Complete trusted catalogue projection, including explicit dependency-free rows. */
+  operation_dependencies: Readonly<Record<string, readonly string[]>>;
+  credential_channels: Readonly<Record<string, readonly CredentialChannel[]>>;
+  /** Exact reviewed measured values/quotas; no candidate-selected defaults. */
+  policy_limits: Readonly<Record<string, number>>;
+  bindings: readonly RequirementEvidenceBinding[];
+  compatibility: ProfileCompatibility;
+  evidence: Readonly<Record<string, { effective_from: string; effective_to: string }>>;
 }
 
 export interface ProfileManifestBody {
@@ -98,7 +153,13 @@ export interface ProfileManifestBody {
   stream_bounds: Record<string, { max_bytes: number; chunk_bytes: number }>;
   dependencies: Record<string, string[]>;
   evidence_digests: string[];
+  evidence_bindings: RequirementEvidenceBinding[];
+  compatibility: ProfileCompatibility;
+  scope: TaggedProfileScope;
+  surface_channel: { surface: string; channel: string };
   abort_signals: string[];
+  credential_channels: Record<string, CredentialChannel[]>;
+  policy_limits: Record<string, number>;
   recovery_id: string;
 }
 
@@ -134,7 +195,9 @@ export interface SelectableManifest {
   artifact_manifest_digest: string;
   manifest_bytes: string;
   /** Set only from verified manifest bytes (release-authority-trust.helper). */
-  stream_bounds?: Readonly<Record<string, { max_bytes: number; chunk_bytes: number }>>;
+  stream_bounds?: Readonly<
+    Record<string, { max_bytes: number; chunk_bytes: number }>
+  >;
 }
 
 /** Durable snapshot read fresh on every protected boundary (no positive cache). */

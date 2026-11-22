@@ -56,6 +56,17 @@ tmp="$OUT.tmp"
   echo "SYSTEM_EMAIL_MAX_SIGNUP_RESUME_LINK=5"
   echo "SYSTEM_EMAIL_MAX_SIGNUP_VERIFICATION_CODE=5"
   echo "SYSTEM_EMAIL_MAX_ONBOARDING_VERIFICATION_CODE=5"
+  # AUTH-CEREMONY-LIFETIMES (feature 05 FR-013, feature 21 FR-025): the reviewed release-1 values,
+  # never defaults in code (backend/src/identity/identity-ceremony.config.ts refuses when one is
+  # missing, so the invitation routes answer 503 IDENTITY.CONFIG.UNAVAILABLE without them). The setup
+  # link never outlives the invitation it completes: both are 72 h.
+  echo "BFF_INVITATION_EXPIRY_SECONDS=259200"
+  echo "BFF_SETUP_LINK_SECONDS=259200"
+  echo "BFF_CEREMONY_ISSUE_LIMIT=3"
+  echo "BFF_CEREMONY_ISSUE_WINDOW_SECONDS=3600"
+  echo "BFF_CEREMONY_CLAIM_ATTEMPTS=3"
+  echo "BFF_VERIFICATION_LIMIT=3"
+  echo "BFF_VERIFICATION_WINDOW_SECONDS=900"
 } >"$tmp"
 mv "$tmp" "$OUT"
 chmod 600 "$OUT"

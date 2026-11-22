@@ -5,7 +5,11 @@ import type { TenancyLifecycleGrantPort } from '../../tenancy-lifecycle/tenancy-
 import type { CohortProfilesCapabilityGrantPort } from '../../cohort-profiles/cohort-profiles-capability.port';
 import type { AcademicPublicationOperation } from '../../common/capabilities/academic-publication.capabilities';
 import type { FinanceCollectionCapabilityId } from '../../common/capabilities/finance-collection.capabilities';
-import type { ListAOperationId, RoleCapability } from './first-school-role.catalogue';
+import type {
+  ListAOperationId,
+  ApprovalCapability,
+  RoleCapability,
+} from './first-school-role.catalogue';
 import { RoleGrantResolver } from './role-grant.resolver';
 
 /**
@@ -48,17 +52,40 @@ export const ACADEMIC_PUBLICATION_LIST_A: Readonly<
 });
 
 /**
- * Finance collection (feature 19): list A rows 36, 37, 39 and 42. Waivers,
- * disputes, credits, reversals, provider and due-policy capabilities are not
- * in list A and stay denied.
+ * Finance collection (feature 19): list A rows 36, 37, 39 and 42, plus the two
+ * rows the owner added to the operation set: BP-FEE-POLICY-PUBLISH-001
+ * (LB-06-F06) and BP-PAYMENT-REVERSAL-001 (LB-06-F04). Waivers, disputes,
+ * credits, provider, refund and due-policy capabilities are not in list A and
+ * stay denied.
+ *
+ * `finance.fee.draft` is the draft-edit authority of BOTH fee rows: its entry
+ * names BP-FEE-ITEM-001, and the fee-policy draft route is separately row-gated
+ * by BP-FEE-POLICY-DRAFT-001 (FeePolicyDraftAuthority). The owner gives both
+ * to the finance preparer (LB-06-F06).
  */
 export const FINANCE_COLLECTION_LIST_A: Readonly<
   Partial<Record<FinanceCollectionCapabilityId, ListAOperationId>>
 > = Object.freeze({
   'finance.fee.draft': 'BP-FEE-ITEM-001',
+  'finance.fee.publish': 'BP-FEE-POLICY-PUBLISH-001',
   'finance.invoice.issue': 'BP-INVOICE-ISSUE-001',
   'finance.settlement.allocate': 'BP-PAYMENT-ALLOCATE-001',
+  'finance.reversal.record': 'BP-PAYMENT-REVERSAL-001',
   'finance.adjustment.read': 'BP-FIN-VIEW-001',
+});
+
+/**
+ * The APPROVE duty of a finance-collection transition whose closed capability
+ * also admits the request (features/feature-19 "Capabilities": one
+ * `finance.reversal.record` for the whole reversal lifecycle). It resolves to
+ * the APPROVE capability of the same list A row, so the decision route cannot
+ * be reached with the record authority alone: LB-06-F04 approves a reversal by
+ * "a finance approver who is not the preparer".
+ */
+export const FINANCE_COLLECTION_APPROVAL_LIST_A: Readonly<
+  Partial<Record<FinanceCollectionCapabilityId, ApprovalCapability>>
+> = Object.freeze({
+  'finance.reversal.record': 'BP-PAYMENT-REVERSAL-001:APPROVE',
 });
 
 /**
@@ -67,23 +94,33 @@ export const FINANCE_COLLECTION_LIST_A: Readonly<
  * capabilities held by different roles (LB-07); the same-actor refusal of
  * the transition itself stays in finance-corrections.service.ts.
  */
-export const FINANCE_ADJUSTMENTS_LIST_A: Readonly<Record<string, readonly RoleCapability[]>> =
-  Object.freeze({
-    'finance.settlement.record_manual': ['BP-FIN-MANUAL-SETTLEMENT-001'],
-    'finance.settlement.get': ['BP-FIN-VIEW-001'],
-    'finance.correction.prepare': ['BP-FIN-CORRECTION-001'],
-    'finance.correction.approve': ['BP-FIN-CORRECTION-001:APPROVE'],
-    'finance.correction.list': ['BP-FIN-CORRECTION-001', 'BP-FIN-CORRECTION-001:APPROVE'],
-    'finance.correction.get': ['BP-FIN-CORRECTION-001', 'BP-FIN-CORRECTION-001:APPROVE'],
-    'finance.report.view': ['BP-FIN-VIEW-001'],
-  });
+export const FINANCE_ADJUSTMENTS_LIST_A: Readonly<
+  Record<string, readonly RoleCapability[]>
+> = Object.freeze({
+  'finance.settlement.record_manual': ['BP-FIN-MANUAL-SETTLEMENT-001'],
+  'finance.settlement.get': ['BP-FIN-VIEW-001'],
+  'finance.correction.prepare': ['BP-FIN-CORRECTION-001'],
+  'finance.correction.approve': ['BP-FIN-CORRECTION-001:APPROVE'],
+  'finance.correction.list': [
+    'BP-FIN-CORRECTION-001',
+    'BP-FIN-CORRECTION-001:APPROVE',
+  ],
+  'finance.correction.get': [
+    'BP-FIN-CORRECTION-001',
+    'BP-FIN-CORRECTION-001:APPROVE',
+  ],
+  'finance.report.view': ['BP-FIN-VIEW-001'],
+});
 
 /** Tenancy lifecycle: list A rows 2 and 3 are platform-operator operations. */
 @Injectable()
 export class RoleGrantTenancyLifecycleGrants implements TenancyLifecycleGrantPort {
   constructor(private readonly resolver: RoleGrantResolver) {}
 
-  isGranted(actorUserId: string, capability: TenancyLifecycleCapability): Promise<boolean> {
+  isGranted(
+    actorUserId: string,
+    capability: TenancyLifecycleCapability,
+  ): Promise<boolean> {
     const operation = TENANCY_LIFECYCLE_LIST_A[capability];
     if (!operation) return Promise.resolve(false);
     return this.resolver.holdsOnPlatform(actorUserId, operation);
@@ -95,7 +132,10 @@ export class RoleGrantTenancyLifecycleGrants implements TenancyLifecycleGrantPor
 export class RoleGrantCohortProfilesGrants implements CohortProfilesCapabilityGrantPort {
   constructor(private readonly resolver: RoleGrantResolver) {}
 
-  platformGranted(actorUserId: string, capability: CohortProfileCapability): Promise<boolean> {
+  platformGranted(
+    actorUserId: string,
+    capability: CohortProfileCapability,
+  ): Promise<boolean> {
     const operation = COHORT_PROFILES_LIST_A[capability];
     if (!operation) return Promise.resolve(false);
     return this.resolver.holdsOnPlatform(actorUserId, operation);

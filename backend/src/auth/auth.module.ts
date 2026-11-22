@@ -18,6 +18,8 @@ import { AuthVerificationController } from './auth-verification.controller';
 import { AuthVerificationService } from './auth-verification.service';
 import { AuthFactorAdmissionService } from './auth-factor-admission.service';
 import { EmailModule } from '../communication/email/email.module';
+import { EmailService } from '../communication/email/email.service';
+import { EmailCeremonyLinkMailer } from './web-ceremonies/ceremony-link-mailer.helper';
 import { ImpersonationService } from './impersonation.service';
 import { ImpersonationAuditService } from './impersonation-audit.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -151,12 +153,20 @@ const webNativeCredentialRoutes =
     },
     {
       // Feature 42 ceremonies. Null unless both switches are true.
+      // EmailService is the one transactional-email operation (LB-17): the
+      // emailed recovery/setup link is delivered through it, never Supabase mail.
       provide: WEB_CEREMONIES_RUNTIME,
-      inject: [BFF_WEB_SESSION_RUNTIME, PrismaService, SupabaseStrategy],
+      inject: [
+        BFF_WEB_SESSION_RUNTIME,
+        PrismaService,
+        SupabaseStrategy,
+        EmailService,
+      ],
       useFactory: (
         bff: BffWebSessionRuntime | null,
         prisma: PrismaService,
         strategy: SupabaseStrategy,
+        email: EmailService,
       ) =>
         createWebCeremoniesRuntime(
           process.env,
@@ -164,6 +174,7 @@ const webNativeCredentialRoutes =
           prisma,
           undefined,
           strategy,
+          new EmailCeremonyLinkMailer(email),
         ),
     },
     {

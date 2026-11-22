@@ -17,9 +17,11 @@ import {
   RELEASE_AUTHORITY_CONTROL_PLANE_OPERATIONS,
   RELEASE_AUTHORITY_TCB,
   type ArtifactManifestBody,
+  type ArtifactBuildObservation,
   type BootPolicy,
   type DeploymentTarget,
   type ProfileManifestBody,
+  type ProfileAdmissionContract,
   type SignerRole,
 } from '../release-authority.types';
 
@@ -119,6 +121,17 @@ export function signEnvelope<B extends { schema: string }>(body: B, signers: Tes
   });
 }
 
+/** Independent fixture for the build probe, not copied from a candidate. */
+export function testBuildObservation(): ArtifactBuildObservation {
+  return {
+    members: [
+      { kind: 'backend', digest: sha256Digest('backend-build') },
+      { kind: 'openapi', digest: sha256Digest('openapi') },
+    ],
+    provenance_digest: sha256Digest('provenance'),
+  };
+}
+
 export function testArtifactBody(overrides: Partial<ArtifactManifestBody> = {}): ArtifactManifestBody {
   return {
     schema: ARTIFACT_MANIFEST_SCHEMA,
@@ -153,6 +166,12 @@ export function testProfileBody(
     stream_bounds: {},
     dependencies: { 'backend:POST /api/v1/widgets/:id': ['backend:GET /api/v1/widgets'] },
     evidence_digests: [sha256Digest('evidence')],
+    evidence_bindings: testProfileContract().bindings.map((binding) => ({ ...binding })),
+    compatibility: testProfileContract().compatibility,
+    scope: testProfileContract().scope,
+    surface_channel: testProfileContract().surface_channel,
+    credential_channels: { [TEST_OPS[0]]: ['BFF_SESSION'], [TEST_OPS[1]]: ['BFF_SESSION'] },
+    policy_limits: { max_response_bytes: 65536 },
     abort_signals: ['error_rate_5xx'],
     recovery_id: 'recovery-1',
     ...overrides,
@@ -160,6 +179,39 @@ export function testProfileBody(
 }
 
 export { manifestDigest };
+
+/** Independently specified reviewed evidence, not copied from the candidate. */
+export function testProfileContract(): ProfileAdmissionContract {
+  const interval = {
+    effective_from: '2026-01-01T00:00:00.000Z',
+    effective_to: '2027-01-01T00:00:00.000Z',
+  };
+  return {
+    artifact_manifest_digest: manifestDigest(testArtifactBody()),
+    catalogue_digest: TEST_CATALOGUE_DIGEST,
+    scope: { kind: 'TENANT', tenant_id: 'tenant-1' },
+    surface_channel: { surface: 'PORTAL', channel: 'web-production' },
+    operation_scope_kinds: Object.fromEntries(TEST_OPS.map((op) => [op, 'TENANT'])),
+    operation_dependencies: Object.fromEntries([...TEST_CATALOGUE_IDS].map((op) => [op, op === TEST_OPS[1] ? [TEST_OPS[0]] : []])),
+    credential_channels: Object.fromEntries(TEST_OPS.map((op) => [op, ['BFF_SESSION']])),
+    policy_limits: { max_response_bytes: 65536 },
+    bindings: TEST_OPS.slice(0, 2).map((op, i) => ({
+      catalogue_operation_id: op,
+      requirement_id: `BP-WIDGET-00${i + 1}`,
+      acceptance_id: `WIDGET-AC-00${i + 1}`,
+      evidence_digest: sha256Digest('evidence'),
+    })),
+    compatibility: {
+      versions: {
+        portal: ['1'], pwa: ['1'], native: ['1'], api: ['1'],
+        sdk: ['1'], database: ['1'], manifest: ['1'],
+      },
+      ...interval,
+      coexistence_evidence_digest: sha256Digest('evidence'),
+    },
+    evidence: { [sha256Digest('evidence')]: { ...interval } },
+  };
+}
 
 /** A signed owner receipt (review F4/F5) for one exact transition. */
 export function ownerReceipt(

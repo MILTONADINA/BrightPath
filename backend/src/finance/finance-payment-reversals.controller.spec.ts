@@ -1,7 +1,9 @@
 import 'reflect-metadata';
 import { BadRequestException } from '@nestjs/common';
 import { validateSync } from 'class-validator';
-import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
+import { SCHOOL_CAPABILITY_KEY } from '../auth/role-grants/school-capability.guard';
+import { ROLES_KEY } from '../auth/roles.decorator';
+import { rolesHolding } from '../auth/role-grants/first-school-role.catalogue';
 import { FinancePaymentReversalsController } from './finance-payment-reversals.controller';
 import { RequestPaymentReversalDto } from './dto/request-payment-reversal.dto';
 import { RejectPaymentReversalDto } from './dto/reject-payment-reversal.dto';
@@ -9,34 +11,45 @@ import { requirePaymentReversalIdempotencyKey } from './payment-reversal-core.he
 
 const PAYMENT = '44444444-4444-4444-8444-444444444444';
 
-function rolesOf(method: keyof FinancePaymentReversalsController): string[] {
+function capabilityOf(
+  method: keyof FinancePaymentReversalsController,
+): string[] {
   return Reflect.getMetadata(
-    ROLES_KEY,
+    SCHOOL_CAPABILITY_KEY,
     FinancePaymentReversalsController.prototype[method] as object,
   );
 }
 
 describe('FinancePaymentReversalsController role separation (BP-PAYMENT-REVERSAL-001)', () => {
-  it('lets finance preparers and bursars request, but not the principal or admin', () => {
-    expect(rolesOf('requestReversal')).toEqual([
-      UserRole.FINANCE,
-      UserRole.BURSAR,
+  it('LB-06-F04: the request route needs the list A record capability, never a role label', () => {
+    expect(capabilityOf('requestReversal')).toEqual([
+      'BP-PAYMENT-REVERSAL-001',
     ]);
-    expect(rolesOf('requestReversal')).not.toContain(UserRole.PRINCIPAL);
-    expect(rolesOf('requestReversal')).not.toContain(UserRole.ADMIN);
+    // OWNER-GRANT-001 closed catalogue: only the finance preparer records.
+    expect(rolesHolding('BP-PAYMENT-REVERSAL-001')).toEqual([
+      'finance_preparer',
+    ]);
+    expect(
+      Reflect.getMetadata(
+        ROLES_KEY,
+        FinancePaymentReversalsController.prototype.requestReversal as object,
+      ),
+    ).toBeUndefined();
   });
 
-  it('lets only the bursar or principal decide; a finance preparer cannot approve by role', () => {
-    expect(rolesOf('approveReversal')).toEqual([
-      UserRole.BURSAR,
-      UserRole.PRINCIPAL,
+  it('LB-06-F04: only the APPROVE duty decides, so the recording role cannot approve', () => {
+    expect(capabilityOf('approveReversal')).toEqual([
+      'BP-PAYMENT-REVERSAL-001:APPROVE',
     ]);
-    expect(rolesOf('approveReversal')).not.toContain(UserRole.FINANCE);
-    expect(rolesOf('rejectReversal')).toEqual([
-      UserRole.BURSAR,
-      UserRole.PRINCIPAL,
+    expect(capabilityOf('rejectReversal')).toEqual([
+      'BP-PAYMENT-REVERSAL-001:APPROVE',
     ]);
-    expect(rolesOf('rejectReversal')).not.toContain(UserRole.FINANCE);
+    expect(rolesHolding('BP-PAYMENT-REVERSAL-001:APPROVE')).toEqual([
+      'finance_approver',
+    ]);
+    expect(rolesHolding('BP-PAYMENT-REVERSAL-001')).not.toContain(
+      'finance_approver',
+    );
   });
 });
 

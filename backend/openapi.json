@@ -205223,10 +205223,16 @@
         "properties": {
           "token": {
             "type": "string",
-            "description": "Single-use link token from the emailed link fragment.",
+            "description": "Single-use token from the emailed link fragment: the ceremony link token, or the invitation token an account-setup link carries.",
             "minLength": 43,
-            "maxLength": 43,
-            "pattern": "^[A-Za-z0-9_-]{43}$"
+            "maxLength": 64,
+            "pattern": "^(?:[A-Za-z0-9_-]{43}|[0-9a-f]{64})$"
+          },
+          "contact_email": {
+            "type": "string",
+            "description": "Address the invitation was delivered to (required with an invitation token)",
+            "maxLength": 320,
+            "format": "email"
           },
           "new_password": {
             "type": "string",

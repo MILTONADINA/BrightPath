@@ -27,6 +27,7 @@ export const SCOPE_CLASSES = [
   'PLATFORM_CATALOGUE',
   'PROVISIONING',
   'CONTROL_PLANE',
+  'SYSTEM_IDENTITY_EMAIL',
 ] as const;
 export type ScopeClass = (typeof SCOPE_CLASSES)[number];
 
@@ -35,6 +36,15 @@ export const CLOSED_CATALOGUE_CLASSES: readonly ScopeClass[] = [
   'PLATFORM_CATALOGUE',
   'PROVISIONING',
   'CONTROL_PLANE',
+  'SYSTEM_IDENTITY_EMAIL',
+];
+
+/** Store-only catalogue; no caller, provider or funding authority is granted. */
+export const SYSTEM_IDENTITY_EMAIL_TABLES: readonly string[] = [
+  'system_email_issuances',
+  'system_email_effects',
+  'system_email_audit',
+  'system_email_budgets',
 ];
 
 export interface TableScopeFacts {
@@ -62,6 +72,12 @@ export type TableScopeVerdict =
 /** FR-014: a table without tenant_id must declare an approved closed class; omission is never a wildcard. */
 export function classifyTableScope(facts: TableScopeFacts): TableScopeVerdict {
   const declared = facts.declaredClass ?? null;
+  if (declared === 'SYSTEM_IDENTITY_EMAIL') {
+    if (!SYSTEM_IDENTITY_EMAIL_TABLES.includes(facts.table)) {
+      return { ok: false, reason: 'UNKNOWN_SCOPE_CLASS' };
+    }
+    if (facts.hasTenantId) return { ok: false, reason: 'CLOSED_CLASS_WITH_TENANT_ID' };
+  }
   if (declared !== null && !SCOPE_CLASSES.includes(declared as ScopeClass)) {
     return { ok: false, reason: 'UNKNOWN_SCOPE_CLASS' };
   }

@@ -24,9 +24,12 @@ import {
 } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
 import { SkipRoles } from '../auth/skip-roles.decorator';
 import { RecentReauthGuard } from '../auth/recent-reauth.guard';
+import {
+  SchoolCapability,
+  SchoolCapabilityGuard,
+} from '../auth/role-grants/school-capability.guard';
 import { requireTenantId } from '../common/require-tenant-id';
 import { assertRequirementAdmitted } from './identity-requirement-gate';
 import { RELEASE_ADMISSION_SET } from '../release-authority/release-admission-set.provider';
@@ -50,7 +53,8 @@ import {
 
 /**
  * Feature 21 invitations (US-21.2, US-21.3). Order on every route: release
- * gate (FR-005), then capability (deny-by-default, OWNER-GRANT-001), then the
+ * gate (FR-005), then the role-grant capability at the named school
+ * (OWNER-GRANT-001 Option A; never a user_roles label), then the
  * purpose-bound fresh re-authentication for authority-widening or revoking
  * operations (FR-025, RecentReauthGuard), before any domain read.
  */
@@ -73,8 +77,9 @@ export class IdentityInvitationsController {
 
   @Post()
   @HttpCode(HttpStatus.CREATED)
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  @UseGuards(InvitationIssueGate, RecentReauthGuard)
+  @SkipRoles() // Authority is the role grant, checked by SchoolCapabilityGuard.
+  @SchoolCapability('BP-INVITATION-ISSUE-001')
+  @UseGuards(InvitationIssueGate, SchoolCapabilityGuard, RecentReauthGuard)
   @ApiOperation({ summary: 'Issue one hashed, scope-bound pending invitation' })
   @ApiCreatedResponse({ type: IdentityInvitationIssuedDto })
   issue(
@@ -116,8 +121,9 @@ export class IdentityInvitationsController {
 
   @Post(':id/revoke')
   @HttpCode(HttpStatus.OK)
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  @UseGuards(InvitationRevokeGate, RecentReauthGuard)
+  @SkipRoles() // Authority is the role grant, checked by SchoolCapabilityGuard.
+  @SchoolCapability('BP-INVITATION-REVOKE-001')
+  @UseGuards(InvitationRevokeGate, SchoolCapabilityGuard, RecentReauthGuard)
   @ApiOperation({ summary: 'Revoke one pending invitation (compare-and-set)' })
   @ApiOkResponse({ type: IdentityInvitationIssuedDto })
   revoke(

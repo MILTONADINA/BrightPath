@@ -5,6 +5,7 @@ import {
   ForbiddenException,
 } from '@nestjs/common';
 import { OnboardingService } from './onboarding.service';
+import { SystemEmailCodeCustody } from '../communication/email/system-email/system-email-code-custody.helper';
 import { OnboardingOtpService } from './onboarding-otp.service';
 import { hashOnboardingOtpCode } from './onboarding-otp-code.helper';
 import { PrismaService } from '../prisma/prisma.service';
@@ -76,6 +77,7 @@ describe('OnboardingService', () => {
       providers: [
         OnboardingService,
         OnboardingOtpService,
+        SystemEmailCodeCustody,
         {
           provide: PrismaService,
           useValue: mockPrismaService,
@@ -412,7 +414,7 @@ describe('OnboardingService', () => {
   describe('sendOtp', () => {
     it('should create a verification code and return success', async () => {
       const mockCode = {
-        id: 'code-1',
+        id: '11111111-1111-4111-8111-111111111111',
         identifier: 'user@school.edu',
         code: '123456',
       };
@@ -422,7 +424,9 @@ describe('OnboardingService', () => {
       const result = await service.sendOtp('user@school.edu', otpActor);
 
       expect(result.success).toBe(true);
-      expect(result.verificationId).toBe('code-1');
+      expect(result.verificationId).toBe(
+        '11111111-1111-4111-8111-111111111111',
+      );
       expect(mockPrismaService.verification_codes.create).toHaveBeenCalled();
     });
 

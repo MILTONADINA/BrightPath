@@ -3,6 +3,10 @@ import { GUARDS_METADATA } from '@nestjs/common/constants';
 import { ErrorCode } from '../common/errors/error-codes';
 import { RecentReauthGuard } from '../auth/recent-reauth.guard';
 import {
+  SCHOOL_CAPABILITY_KEY,
+  SchoolCapabilityGuard,
+} from '../auth/role-grants/school-capability.guard';
+import {
   ELEVATION_PURPOSE_ROUTES,
   elevationPurposeFor,
 } from '../auth/web-credentials/elevation-purpose-routes';
@@ -141,7 +145,18 @@ describe('BP-INVITATION-ISSUE-001 FR-025 issue needs a fresh purpose-bound step-
       GUARDS_METADATA,
       IdentityInvitationsController.prototype.issue,
     ) as unknown[];
-    expect(guards).toEqual([InvitationIssueGate, RecentReauthGuard]);
+    expect(guards).toEqual([
+      InvitationIssueGate,
+      SchoolCapabilityGuard,
+      RecentReauthGuard,
+    ]);
+    // OWNER-GRANT-001: the capability is the role grant, never a label.
+    expect(
+      Reflect.getMetadata(
+        SCHOOL_CAPABILITY_KEY,
+        IdentityInvitationsController.prototype.issue,
+      ),
+    ).toEqual(['BP-INVITATION-ISSUE-001']);
     expect(elevationPurposeFor('IdentityInvitationsController', 'issue')).toBe(
       'ROLE_GRANT',
     );
@@ -180,7 +195,17 @@ describe('BP-INVITATION-ISSUE-001 FR-025 revoke needs the same step-up and no we
       GUARDS_METADATA,
       IdentityInvitationsController.prototype.revoke,
     ) as unknown[];
-    expect(guards).toEqual([InvitationRevokeGate, RecentReauthGuard]);
+    expect(guards).toEqual([
+      InvitationRevokeGate,
+      SchoolCapabilityGuard,
+      RecentReauthGuard,
+    ]);
+    expect(
+      Reflect.getMetadata(
+        SCHOOL_CAPABILITY_KEY,
+        IdentityInvitationsController.prototype.revoke,
+      ),
+    ).toEqual(['BP-INVITATION-REVOKE-001']);
     expect(
       Object.keys(ELEVATION_PURPOSE_ROUTES.IdentityInvitationsController),
     ).toEqual(['issue', 'revoke']);

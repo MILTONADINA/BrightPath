@@ -1,5 +1,6 @@
 import { AuthVerificationService } from './auth-verification.service';
 import { hashOnboardingOtpCode } from '../onboarding/onboarding-otp-code.helper';
+import { SystemEmailCodeCustody } from '../communication/email/system-email/system-email-code-custody.helper';
 
 // INV-SEC-062: codes are stored as an HMAC under ENCRYPTION_KEY.
 process.env.ENCRYPTION_KEY = 'auth-verification-adjudication-key';
@@ -58,7 +59,8 @@ function fakeDb(rows: Row[]) {
           data: Omit<Row, 'id' | 'verified' | 'created_at'>;
         }) => {
           const row: Row = {
-            id: `c${++seq}`,
+            // Real challenge ids are UUIDs: they anchor the system email effect.
+            id: `c0de0000-0000-4000-8000-${String(++seq).padStart(12, '0')}`,
             verified: false,
             created_at: new Date(),
             ...data,
@@ -95,7 +97,8 @@ function countingRateLimit() {
   };
 }
 
-const email = { sendEmail: jest.fn(async () => undefined) };
+const email = { sendEmail: jest.fn(async () => ({ success: true })) };
+const custody = new SystemEmailCodeCustody();
 
 function row(over: Partial<Row>): Row {
   return {
@@ -116,6 +119,7 @@ describe('adjudication: email verification brute-force budget (INV-SEC-014)', ()
       db as never,
       countingRateLimit() as never,
       email as never,
+      custody,
     );
     for (let i = 0; i < 5; i++) {
       await svc.verify(EMAIL, '000000', 'victim-challenge');
@@ -134,6 +138,7 @@ describe('adjudication: email verification brute-force budget (INV-SEC-014)', ()
       db as never,
       countingRateLimit() as never,
       email as never,
+      custody,
     );
     // Five wrong guesses exhaust challenge A's own budget.
     for (let i = 0; i < 5; i++) {
@@ -154,6 +159,7 @@ describe('adjudication: email verification brute-force budget (INV-SEC-014)', ()
       db as never,
       countingRateLimit() as never,
       email as never,
+      custody,
     );
     const first = await svc.resend(EMAIL, 'c-first');
     expect(first.success).toBe(true);

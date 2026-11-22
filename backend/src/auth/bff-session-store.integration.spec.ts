@@ -264,11 +264,17 @@ describePg(
       await query(owner, 'INSERT INTO public.tenants(id) VALUES ($1)', [
         tenant,
       ]);
+      // supabase/migrations is outside backend/ (INV-VERIFY-097), so the host
+      // gate that owns this disposable database hands its path in; an unset
+      // input fails loudly when the suite runs, never as a silent skip.
+      const migrationsDir = process.env.MIGRATIONS_DIR;
+      if (!migrationsDir) {
+        throw new Error(
+          'MIGRATIONS_DIR is required for the BFF session PostgreSQL proof',
+        );
+      }
       const migration = await readFile(
-        resolve(
-          __dirname,
-          '../../../supabase/migrations/20260906020000_durable_bff_sessions.sql',
-        ),
+        resolve(migrationsDir, '20260906020000_durable_bff_sessions.sql'),
         'utf8',
       );
       await owner.query(migration);

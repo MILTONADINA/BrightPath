@@ -1,30 +1,24 @@
-// F1231 regression + preservation tests for send-verification-email.
+// send-verification-email retirement tests (formerly F1231 regression +
+// preservation tests).
 //
-// PRE-FIX BEHAVIOUR (the bug): the "per-recipient rate limit" counted rows in
-// `email_otps` — created only by send-email-otp — while this endpoint inserted,
-// updated and reserved NOTHING. Its own invocations therefore never moved the
-// number it gated on, so an anon-key caller (the anon key ships in every browser
-// bundle) could submit unlimited 6-digit guesses and read the live code off the
-// 404-vs-200 answer, bypassing verify-email-otp's ten-attempt guard, and could
-// replay a valid code forever to spam the recipient and burn Resend quota.
+// HISTORY: the endpoint (re)sent a body-supplied 6-digit code from the edge
+// runtime through Resend. F1231 made it meter every attempt before comparing
+// the code. SIGNUP_VERIFICATION_CODE is now a NestJS system email effect
+// (EMAIL-SYSTEM-EFFECT; CLAUDE.md rule 3): POST /auth/verification/resend
+// issues a fresh challenge and sends only through SystemEmailBoundaryService.
+// The edge endpoint therefore answers a fixed, non-identifying 410 and performs
+// no reservation, lookup or send. The F1231 scenarios are kept, each now
+// asserting the refusal plus the absence of every effect; the pure
+// resend-limit.ts helpers keep their unit tests at the bottom.
 //
 // HOW THESE TESTS RUN (INV-VERIFY-023 / INV-VERIFY-024): every behavioural test
 // below invokes the REAL handler out of index.ts. `loadEdgeHandler` loads that
 // file verbatim and rewrites only its import specifiers — std/http `serve` to a
-// capture stub, supabase-js to an in-memory PostgREST double — so the closure
-// under test is the closure that ships, down to each `return`.
-//
-// The previous version of this file could not see that. It re-implemented the
-// handler's pipeline in a local `submitVerificationResend()` and asserted
-// against THAT, then checked index.ts only by searching its source text for
-// `if (!slot.allowed)` and friends. Deleting one keyword — the `return` in front
-// of the 429 Response — disabled the per-recipient budget in production (an
-// unlimited code-guessing oracle plus unlimited billable mail) while all 13
-// behavioural tests and all three source greps stayed green, because the string
-// was still there and the copy still returned 429.
+// capture stub, supabase-js (should a regression re-import it) to an in-memory
+// PostgREST double — so the closure under test is the closure that ships.
 //
 // Run:
-//   deno test --no-lock --no-check --allow-all \
+//   bash scripts/test-edge-functions.sh \
 //     supabase/functions/send-verification-email/resend-limit_test.ts
 import {
   assert,
@@ -33,6 +27,10 @@ import {
 } from "https://deno.land/std@0.220.0/assert/mod.ts";
 
 import { loadEdgeHandler } from "../_shared/testing/load-edge-handler.ts";
+import {
+  RETIRED_EDGE_CODE,
+  RETIRED_EDGE_ERROR,
+} from "../_shared/testing/retired-email-harness.ts";
 import {
   createFakeSupabaseClient,
   type PostgrestOp,
@@ -470,54 +468,64 @@ Deno.test("the subject under test is the deployed entrypoint, not a copy", () =>
     "the contained serve boundary must be captured, never bound to a port",
   );
   assert(
-    loaded.rewrites["./resend-limit.ts"]?.endsWith(
-      "send-verification-email/resend-limit.ts",
+    loaded.rewrites["../_shared/retired-edge.ts"]?.endsWith(
+      "_shared/retired-edge.ts",
     ),
-    "the REAL reservation module must be loaded, not a double",
+    "the REAL shared refusal must be loaded, not a double",
+  );
+  assertEquals(
+    loaded.rewrites["./resend-limit.ts"],
+    undefined,
+    "the retired entrypoint must no longer reach the resend reservation path",
   );
   assertEquals(typeof handler, "function");
 });
 
 // ---------------------------------------------------------------------------
-// REGRESSION — every one of these was unlimited / silently wrong pre-fix.
+// RETIREMENT — SIGNUP_VERIFICATION_CODE is a NestJS system email effect
+// (POST /auth/verification/resend -> SystemEmailBoundaryService). Each test
+// below replaces the F1231 regression/preservation test of the same scenario
+// (named in its comment): the request that used to be metered, compared and
+// possibly emailed is now refused with the fixed 410 body, with no slot
+// reservation, no code comparison and no provider call. The positive delivery
+// assertion moved to backend/src/auth/auth-verification.service.spec.ts
+// ("resend emails a fresh code through the system boundary under the new
+// challenge id").
 // ---------------------------------------------------------------------------
 
-Deno.test("F1231 regression: wrong guesses consume the budget and are cut off", async () => {
-  const db = new FakeDb();
-  await seedIssuedCode(db); // one issuance already charged to the recipient
+const REPLACEMENT = "/auth/verification/resend";
 
-  const statuses: number[] = [];
+function assertRefusedWithoutEffect(outcome: SubmitOutcome, db: FakeDb): void {
+  assertEquals(outcome.status, 410, "a retired endpoint must answer 410");
+  assertEquals(outcome.body, {
+    error: RETIRED_EDGE_ERROR,
+    code: RETIRED_EDGE_CODE,
+    replacement: REPLACEMENT,
+  });
+  assertEquals(outcome.emailSent, false, "a retired endpoint must not email");
+  assertEquals(outcome.idempotencyKey, null);
+  assertEquals(outcome.attemptId, null, "no slot may be reserved");
+  assertEquals(db.reservations, 0, "no slot may be reserved");
+  assertEquals(db.lookups, 0, "no code comparison may happen");
+}
+
+// Replaces "F1231 regression: wrong guesses consume the budget and are cut off".
+Deno.test("retired: wrong guesses are refused with 410 and never consult the code oracle", async () => {
+  const db = new FakeDb();
+  await seedIssuedCode(db);
+
+  const outcomes: SubmitOutcome[] = [];
   for (let attempt = 0; attempt < RESEND_MAX_PER_WINDOW + 2; attempt++) {
-    statuses.push(
-      (await submitVerificationResend(db, VICTIM, WRONG_CODE)).status,
-    );
+    outcomes.push(await submitVerificationResend(db, VICTIM, WRONG_CODE));
   }
 
-  assert(statuses.length > 0, "the guess sequence must not be empty");
-  // 1 issuance + 4 reserved guesses fills the 5-slot window budget.
-  assertEquals(statuses.slice(0, RESEND_MAX_PER_WINDOW - 1), [
-    404,
-    404,
-    404,
-    404,
-  ]);
-  assertEquals(
-    statuses.slice(RESEND_MAX_PER_WINDOW - 1),
-    [429, 429, 429],
-    "further guesses must be refused, not answered with the oracle",
-  );
-  assertEquals(
-    db.reservations,
-    RESEND_MAX_PER_WINDOW - 1,
-    "each served guess must persist exactly one durable slot",
-  );
-  assertEquals(
-    db.attempts.every((row) => row.failure_reason === RESEND_ATTEMPT_REASON),
-    true,
-  );
+  assertEquals(outcomes.length, RESEND_MAX_PER_WINDOW + 2);
+  for (const outcome of outcomes) assertRefusedWithoutEffect(outcome, db);
+  assertEquals(db.attempts.length, 0);
 });
 
-Deno.test("F1231 regression: a valid code cannot be replayed without limit", async () => {
+// Replaces "F1231 regression: a valid code cannot be replayed without limit".
+Deno.test("retired: a genuine code is never re-sent, however often it is replayed", async () => {
   const db = new FakeDb();
   await seedIssuedCode(db);
 
@@ -526,34 +534,27 @@ Deno.test("F1231 regression: a valid code cannot be replayed without limit", asy
     outcomes.push(await submitVerificationResend(db, VICTIM, REAL_CODE));
   }
 
-  const statuses = outcomes.map((outcome) => outcome.status);
-  assert(statuses.includes(200), "the genuine code must send at least once");
-  assertEquals(
-    statuses.filter((status) => status === 200).length,
-    RESEND_MAX_PER_WINDOW - 1,
-    "replays beyond the recipient's window budget must be refused",
-  );
-  assertEquals(statuses[statuses.length - 1], 429);
+  assertEquals(outcomes.length, RESEND_MAX_PER_WINDOW + 1);
+  for (const outcome of outcomes) assertRefusedWithoutEffect(outcome, db);
   assertEquals(
     outcomes.filter((outcome) => outcome.emailSent).length,
-    RESEND_MAX_PER_WINDOW - 1,
-    "a refused replay must not reach Resend at all",
+    0,
+    "no replay may reach Resend at all",
   );
 });
 
-Deno.test("F1231 regression: the reservation happens BEFORE the code is compared", async () => {
+// Replaces "F1231 regression: the reservation happens BEFORE the code is compared".
+Deno.test("retired: a guess is refused before any reservation or code comparison", async () => {
   const db = new FakeDb();
   await seedIssuedCode(db);
 
   const outcome = await submitVerificationResend(db, VICTIM, WRONG_CODE);
 
-  assertEquals(outcome.status, 404);
-  assertEquals(db.reservations, 1, "a wrong guess still costs a durable slot");
-  assertEquals(db.lookups, 1);
-  assert(outcome.attemptId !== null, "the guess is tied to its reserved row");
+  assertRefusedWithoutEffect(outcome, db);
 });
 
-Deno.test("F1231 regression: a full atomic counter refuses another guess", async () => {
+// Replaces "F1231 regression: a full atomic counter refuses another guess".
+Deno.test("retired: a full atomic counter is neither read nor charged", async () => {
   const db = new FakeDb();
   await seedIssuedCode(db);
 
@@ -570,16 +571,20 @@ Deno.test("F1231 regression: a full atomic counter refuses another guess", async
     periodEndIso: new Date(Date.now() + RESEND_WINDOW_MS).toISOString(),
     increment: RESEND_MAX_PER_WINDOW,
   });
+  const before = [...db.counters.values()].map((row) => row.count);
 
-  const concurrent = await submitVerificationResend(db, VICTIM, WRONG_CODE);
+  const outcome = await submitVerificationResend(db, VICTIM, WRONG_CODE);
 
-  assertEquals(concurrent.status, 429, "the racing request must be refused");
-  assertEquals(concurrent.attemptId, null);
-  assertEquals(db.reservations, 0);
-  assertEquals(db.lookups, 0, "no unmetered code comparison may happen");
+  assertRefusedWithoutEffect(outcome, db);
+  assertEquals(
+    [...db.counters.values()].map((row) => row.count),
+    before,
+    "the retired endpoint must not touch the atomic counter",
+  );
 });
 
-Deno.test("F1231 regression: an unavailable count fails closed — no reservation, no send", async () => {
+// Replaces "F1231 regression: an unavailable count fails closed — no reservation, no send".
+Deno.test("retired: an unavailable count cannot turn the refusal into a send or a 503", async () => {
   for (const fault of ["count_error", "count_null"] as const) {
     const db = new FakeDb();
     await seedIssuedCode(db);
@@ -587,14 +592,12 @@ Deno.test("F1231 regression: an unavailable count fails closed — no reservatio
 
     const outcome = await submitVerificationResend(db, VICTIM, REAL_CODE);
 
-    assertEquals(outcome.status, 503, `fault ${fault} must fail closed`);
-    assertEquals(outcome.emailSent, false);
-    assertEquals(db.reservations, 0);
-    assertEquals(db.lookups, 0);
+    assertRefusedWithoutEffect(outcome, db);
   }
 });
 
-Deno.test("F1231 regression: a reservation that persisted nothing fails closed", async () => {
+// Replaces "F1231 regression: a reservation that persisted nothing fails closed".
+Deno.test("retired: a failing reservation store cannot turn the refusal into a send", async () => {
   for (const fault of ["reserve_error", "reserve_no_row"] as const) {
     const db = new FakeDb();
     await seedIssuedCode(db);
@@ -602,85 +605,61 @@ Deno.test("F1231 regression: a reservation that persisted nothing fails closed",
 
     const outcome = await submitVerificationResend(db, VICTIM, REAL_CODE);
 
-    assertEquals(outcome.status, 503, `fault ${fault} must fail closed`);
-    assertEquals(outcome.emailSent, false);
-    assertEquals(db.lookups, 0, "no unmetered code comparison may happen");
+    assertRefusedWithoutEffect(outcome, db);
   }
 });
 
-Deno.test("F1231 regression: a failed OTP lookup is 503, never a legitimate-looking 404", async () => {
+// Replaces "F1231 regression: a failed OTP lookup is 503, never a legitimate-looking 404".
+Deno.test("retired: a failing OTP lookup cannot turn the refusal into a send", async () => {
   const db = new FakeDb();
   await seedIssuedCode(db);
   db.fault = "lookup_error";
 
   const outcome = await submitVerificationResend(db, VICTIM, REAL_CODE);
 
-  assertEquals(outcome.status, 503);
-  assertEquals(outcome.emailSent, false);
+  assertRefusedWithoutEffect(outcome, db);
   assertThrows(
     () => requireOtpLookup({ data: null, error: { message: "timeout" } }),
     VerificationResendIntegrityError,
   );
 });
 
-// ---------------------------------------------------------------------------
-// PRESERVATION — the legitimate resend must still work.
-// ---------------------------------------------------------------------------
-
-Deno.test("preservation: a genuine unexpired code is still emailed", async () => {
+// Replaces "preservation: a genuine unexpired code is still emailed".
+Deno.test("retired: a genuine unexpired code is refused with 410 and not emailed", async () => {
   const db = new FakeDb();
   await seedIssuedCode(db);
 
   const outcome = await submitVerificationResend(db, VICTIM, REAL_CODE);
 
-  assertEquals(outcome.status, 200);
-  assertEquals(outcome.emailSent, true);
-  assert(outcome.attemptId !== null);
-  assertEquals(db.reservations, 1);
-  assertEquals(
-    outcome.idempotencyKey,
-    `verification-email:${outcome.attemptId}`,
-    "the send must be keyed to the exact slot it consumed",
-  );
-  assertEquals(
-    db.attempts.find((row) => row.id === outcome.attemptId)?.success,
-    true,
-    "a delivered send reclassifies its own reserved slot",
-  );
+  assertRefusedWithoutEffect(outcome, db);
   assertEquals(
     db.lookupOtp(VICTIM, await sha256Hex(REAL_CODE), Date.now()).data?.id,
     OTP_ROW_ID,
-    "the lookup must resolve the tagged issued row",
+    "the fixture really held a genuine issued code that would have been sent",
   );
 });
 
-Deno.test("preservation: exactly the documented budget is served before the cut-off", async () => {
-  const db = new FakeDb(); // no prior issuance: the full budget is available
-  const statuses: number[] = [];
+// Replaces "preservation: exactly the documented budget is served before the cut-off".
+Deno.test("retired: no request is served before or after the former budget", async () => {
+  const db = new FakeDb();
+  const outcomes: SubmitOutcome[] = [];
   for (let attempt = 0; attempt < RESEND_MAX_PER_WINDOW + 1; attempt++) {
-    statuses.push(
-      (await submitVerificationResend(db, VICTIM, WRONG_CODE)).status,
-    );
+    outcomes.push(await submitVerificationResend(db, VICTIM, WRONG_CODE));
   }
 
-  assertEquals(statuses.length, RESEND_MAX_PER_WINDOW + 1);
-  assertEquals(
-    statuses.filter((status) => status !== 429).length,
-    RESEND_MAX_PER_WINDOW,
-    "the limiter must not be off-by-one strict",
-  );
-  assertEquals(statuses[RESEND_MAX_PER_WINDOW], 429);
+  assertEquals(outcomes.length, RESEND_MAX_PER_WINDOW + 1);
+  for (const outcome of outcomes) assertRefusedWithoutEffect(outcome, db);
 });
 
-Deno.test("preservation: a genuinely absent code still renders as 404, not an error", async () => {
+// Replaces "preservation: a genuinely absent code still renders as 404, not an error".
+Deno.test("retired: absent and expired codes get the same fixed refusal as a genuine one", async () => {
   const db = new FakeDb();
   await seedIssuedCode(db);
 
+  const genuine = await submitVerificationResend(db, VICTIM, REAL_CODE);
   const wrongCode = await submitVerificationResend(db, VICTIM, WRONG_CODE);
-  assertEquals(wrongCode.status, 404);
-  assertEquals(wrongCode.emailSent, false);
+  assertRefusedWithoutEffect(wrongCode, db);
 
-  // An expired issuance is also legitimately "no matching code".
   const expiredDb = new FakeDb();
   await seedIssuedCode(
     expiredDb,
@@ -690,7 +669,9 @@ Deno.test("preservation: a genuinely absent code still renders as 404, not an er
   );
   assert(expiredDb.otps.length > 0, "fixture must contain the expired row");
   const expired = await submitVerificationResend(expiredDb, VICTIM, REAL_CODE);
-  assertEquals(expired.status, 404);
+  assertRefusedWithoutEffect(expired, expiredDb);
+  assertEquals(wrongCode.body, genuine.body, "the refusal is not an oracle");
+  assertEquals(expired.body, genuine.body, "the refusal is not an oracle");
   assertEquals(
     requireOtpLookup({ data: null, error: null }),
     null,
@@ -698,49 +679,43 @@ Deno.test("preservation: a genuinely absent code still renders as 404, not an er
   );
 });
 
-Deno.test("preservation: the budget is per recipient, not global", async () => {
+// Replaces "preservation: the budget is per recipient, not global".
+Deno.test("retired: every recipient receives the same fixed, non-identifying refusal", async () => {
   const db = new FakeDb();
   await seedIssuedCode(db);
-  for (let attempt = 0; attempt < RESEND_MAX_PER_WINDOW + 1; attempt++) {
-    await submitVerificationResend(db, VICTIM, WRONG_CODE);
-  }
-  assertEquals(
-    (await submitVerificationResend(db, VICTIM, REAL_CODE)).status,
-    429,
-    "the abused recipient stays locked out",
-  );
-
   await seedIssuedCode(db, OTHER_RECIPIENT, REAL_CODE);
+
+  const victim = await submitVerificationResend(db, VICTIM, REAL_CODE);
   const other = await submitVerificationResend(db, OTHER_RECIPIENT, REAL_CODE);
 
-  assertEquals(other.status, 200, "an unrelated recipient is unaffected");
-  assertEquals(other.emailSent, true);
+  assertRefusedWithoutEffect(victim, db);
+  assertRefusedWithoutEffect(other, db);
+  assertEquals(other.body, victim.body);
+  assertEquals(
+    JSON.stringify(victim.body).includes("victim.f1231"),
+    false,
+    "the refusal must not reflect the recipient",
+  );
 });
 
-Deno.test("preservation: slots outside the window stop counting", async () => {
+// Replaces "preservation: slots outside the window stop counting".
+Deno.test("retired: ageing the window never re-enables delivery", async () => {
   const db = new FakeDb();
   await seedIssuedCode(db);
-  for (let attempt = 0; attempt < RESEND_MAX_PER_WINDOW; attempt++) {
-    await submitVerificationResend(db, VICTIM, WRONG_CODE);
-  }
-  assertEquals(
-    (await submitVerificationResend(db, VICTIM, REAL_CODE)).status,
-    429,
+  assertRefusedWithoutEffect(
+    await submitVerificationResend(db, VICTIM, REAL_CODE),
+    db,
   );
 
-  // Every spent slot ages out of the sliding window; a fresh issuance follows.
   db.ageBy(RESEND_WINDOW_MS + 1_000);
   await seedIssuedCode(db, VICTIM, REAL_CODE);
   const later = await submitVerificationResend(db, VICTIM, REAL_CODE);
 
-  assertEquals(
-    later.status,
-    200,
-    "the window must slide, not lock out forever",
-  );
+  assertRefusedWithoutEffect(later, db);
 });
 
-Deno.test("preservation: the transport gate still refuses a caller with no api key", async () => {
+// Replaces "preservation: the transport gate still refuses a caller with no api key".
+Deno.test("retired: a caller without an api key gets the same fixed refusal", async () => {
   const db = new FakeDb();
   await seedIssuedCode(db);
   setCreateClientStub(() =>
@@ -754,10 +729,15 @@ Deno.test("preservation: the transport gate still refuses a caller with no api k
       body: JSON.stringify({ to: VICTIM, code: REAL_CODE }),
     }),
   );
-  await response.body?.cancel();
 
-  assertEquals(response.status, 401);
+  assertEquals(response.status, 410);
+  assertEquals(await response.json(), {
+    error: RETIRED_EDGE_ERROR,
+    code: RETIRED_EDGE_CODE,
+    replacement: REPLACEMENT,
+  });
   assertEquals(db.reservations, 0);
+  assertEquals(db.lookups, 0);
 });
 
 // ---------------------------------------------------------------------------

@@ -161,6 +161,7 @@ export async function issueIdentityInvitation(
   }
   const delivered = await deps.ports.deliver({
     tenantId: ctx.tenantId,
+    organizationId: body.organization_id,
     invitationId: created.id,
     contactEmail: body.contact_email,
     token,

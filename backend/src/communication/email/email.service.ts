@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { EmailSenderService } from './email-sender.service';
 import { EmailTemplatesService } from './email-templates.service';
-import type { EmailEffectContext } from './email-effect-delivery.helper';
+import type { EmailDeliveryContext } from './email-boundary-context';
 
 export interface EmailOptions {
   to: string | string[];
@@ -43,7 +43,7 @@ export class EmailService {
 
   sendEmail(
     options: EmailOptions,
-    effect?: EmailEffectContext,
+    effect?: EmailDeliveryContext,
   ): Promise<EmailResult> {
     return this.senderService.sendEmail(options, effect);
   }
@@ -73,7 +73,7 @@ export class EmailService {
     context: Record<string, unknown>,
     subject: string,
     tenantId?: string,
-    effect?: EmailEffectContext,
+    effect?: EmailDeliveryContext,
   ): Promise<EmailResult> {
     const html = this.templatesService.renderTemplate(template, context);
     const result = await this.sendEmail({ to, subject, html }, effect);

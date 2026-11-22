@@ -6,6 +6,13 @@ import {
   PROVIDER_UNAVAILABLE_STATUS,
   unconfiguredDelivery,
 } from "./unconfigured-delivery.ts";
+import { loadEdgeHandler } from "./testing/load-edge-handler.ts";
+import {
+  assertRefusedWithoutSend,
+  configureFormerSendEnvironment,
+  jsonPost,
+  observeRetired,
+} from "./testing/retired-email-harness.ts";
 
 async function source(name: string): Promise<string> {
   return await Deno.readTextFile(
@@ -29,7 +36,6 @@ Deno.test("unconfigured delivery endpoints never return simulated success", asyn
       "send-sms",
       "send-whatsapp",
       "send-invitation-email",
-      "send-resume-email",
     ]
   ) {
     const body = await source(name);
@@ -54,10 +60,38 @@ Deno.test("WhatsApp missing credentials cannot stamp delivery sent", async () =>
   assertEquals(body.includes("Failed to persist WhatsApp simulation"), false);
 });
 
-Deno.test("resume email missing configuration returns before reserving cooldown", async () => {
+// send-resume-email is retired (SIGNUP_RESUME_LINK is a NestJS system email
+// effect). It replaces the former "resume email missing configuration returns
+// before reserving cooldown" test and its entry in the simulated-success list:
+// with or without provider configuration it answers the fixed 410 refusal,
+// never a simulated or real delivery, and makes no outbound request.
+Deno.test("retired resume email refuses with or without provider configuration and never sends", async () => {
   const body = await source("send-resume-email");
-  const missingAt = body.indexOf("if (!resendApiKey)");
-  const reserveAt = body.indexOf("await runReservedResumeDelivery", missingAt);
-  const returnAt = body.indexOf("return new Response", missingAt);
-  assert(missingAt >= 0 && returnAt > missingAt && returnAt < reserveAt);
+  assertEquals(
+    /success:\s*true/.test(body) || /simulation:\s*true/.test(body),
+    false,
+    "send-resume-email must not report simulation or delivery",
+  );
+  const loaded = await loadEdgeHandler(
+    new URL("../send-resume-email/index.ts", import.meta.url),
+    {
+      "../_shared/release-contained-serve.ts": new URL(
+        "./testing/serve-capture.ts",
+        import.meta.url,
+      ).href,
+    },
+  );
+  for (const configured of [false, true]) {
+    if (configured) configureFormerSendEnvironment();
+    else Deno.env.delete("RESEND_API_KEY");
+    const outcome = await observeRetired(
+      loaded.handler,
+      jsonPost(
+        "https://edge.test/send-resume-email",
+        { email: "resume@brightpath.africa", resume_token: "token-1" },
+        { apikey: "anon" },
+      ),
+    );
+    assertRefusedWithoutSend(outcome, "/auth/signup-intents/send-resume");
+  }
 });

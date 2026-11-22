@@ -2,12 +2,19 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../prisma/prisma.service';
 import { EmailService } from '../communication/email/email.service';
-import { escapeHtml } from '../common/escape-html';
 import { RedirectAllowlistService } from '../common/security-content/redirect-allowlist.service';
 import {
   admitPortalReturnTarget,
   isRedirectRefusal,
 } from '../common/security-content/return-target.helper';
+import { signupResumeResendStamp } from '../communication/email/system-email/resolvers/signup-resume-generation.helper';
+import {
+  DEFAULT_PORTAL_BASE_URL,
+  SIGNUP_RESUME_LINK_SUBJECT,
+  SIGNUP_RESUME_PATH,
+  signupResumeLinkContent,
+  signupResumeLinkUrl,
+} from '../communication/email/system-email/resolvers/signup-resume-link.template';
 
 export interface SignupIntentResponse {
   id: string;
@@ -71,33 +78,56 @@ export class SignupIntentsService {
     // Anti-enumerate expired/consumed rows exactly like a missing email.
     if (!this.isUsable(row, now)) return { success: true };
 
+    // ESE slice C: this explicit request is a new issuance generation. The
+    // stamp is the generation source the SIGNUP_RESUME_LINK resolver reads
+    // back, so it is written before the send and never reuses an earlier one;
+    // a transport retry of THIS request finds the same stamp and replays it.
+    const stamp = signupResumeResendStamp(row['updated_at'], now);
+    const stamped = await this.prisma.signup_intents.updateMany({
+      where: { id: row.id, status: 'pending' },
+      data: { updated_at: stamp },
+    });
+    // The intent stopped being pending between the read and the write: send
+    // nothing and answer exactly like a missing intent.
+    if (stamped.count !== 1) return { success: true };
+
     const frontendUrl =
-      this.config.get<string>('FRONTEND_URL') ||
-      'https://bright-path-ten.vercel.app';
+      this.config.get<string>('FRONTEND_URL') || DEFAULT_PORTAL_BASE_URL;
     // Feature 79 FR-008: the resume link is admitted by the exact allowlist.
     // A refusal sends nothing and answers like a missing row (anti-enumerate);
     // the payload-free `redirect.refused` signal is the operator evidence.
     let resumeBase: string;
     try {
-      resumeBase = await admitPortalReturnTarget(this.redirects, frontendUrl, '/resume-signup', now);
+      resumeBase = await admitPortalReturnTarget(
+        this.redirects,
+        frontendUrl,
+        SIGNUP_RESUME_PATH,
+        now,
+      );
     } catch (error) {
       if (isRedirectRefusal(error)) return { success: true };
       throw error;
     }
-    const resumeUrl = `${resumeBase}?token=${encodeURIComponent(row.token)}&email=${encodeURIComponent(row.email)}`;
     // INV-SEC-060: full_name is user-supplied; it reaches the email as text only.
-    const html = `
-      <p>Hello ${escapeHtml(row.full_name)},</p>
-      <p>You started creating your BrightPath account but didn't finish.</p>
-      <p><a href="${resumeUrl}">Resume your signup</a></p>
-      <p>If you didn't request this, you can safely ignore this email.</p>
-    `;
+    const resumeUrl = signupResumeLinkUrl(resumeBase, row.token, row.email);
+    const content = signupResumeLinkContent(row.full_name, resumeUrl);
 
-    await this.email.sendEmail({
-      to: row.email,
-      subject: 'Resume your BrightPath signup',
-      html,
-    });
+    // The link purpose is server-authorised: the resolver reloads this exact
+    // intent row and rebuilds the same body, so the options below are only the
+    // compatibility copy the boundary compares against its reserved envelope.
+    await this.email.sendEmail(
+      {
+        to: row.email,
+        subject: SIGNUP_RESUME_LINK_SUBJECT,
+        html: content.html,
+        text: content.text,
+      },
+      {
+        kind: 'system',
+        purpose: 'SIGNUP_RESUME_LINK',
+        issuanceId: row.id,
+      },
+    );
 
     return { success: true };
   }

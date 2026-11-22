@@ -4,12 +4,21 @@
 //
 // The canonical backend battery mounts only backend/, so the governed inputs
 // (register row, release profile, PRODUCT_SPEC section 1.1 and this feature's
-// applicability table) are carried as the extracted snapshot below (no new
-// fixture file: the graph declares only this spec under new_paths). Whenever the repository
-// files are present (local and CI checkouts) the snapshot is re-extracted from
-// them and must match exactly, so neither side can drift alone.
-import { existsSync, readFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+// applicability table) are carried as an extracted snapshot in
+// graph-canonical-controls-governed.helper.ts (no new fixture file: the graph
+// declares only this spec under new_paths). The live repository files are
+// re-extracted and compared with the snapshot by
+// graph-canonical-controls-acceptance.repo-contract.test.ts at gate [84]
+// (INV-VERIFY-097), where an absent file throws instead of skipping.
+import {
+  GOVERNED,
+  HYPOTHESIS,
+  extractFeatureSpecApplicability,
+  extractProfileMentions,
+  extractProductSpecFieldLabels,
+  extractRegister,
+  snapshot,
+} from './graph-canonical-controls-governed.helper';
 import {
   CANONICAL_CONTROLS_POLICY_VERSION,
   COMPETENT_OWNER_ROLES,
@@ -21,89 +30,6 @@ import {
   evaluateCanonicalControlsPolicy,
   type CanonicalControlsEvaluation,
 } from './graph-canonical-controls-policy-helper';
-
-const HYPOTHESIS = 'BP-PILOT-OUTCOME-001';
-const REPO_ROOT = resolve(__dirname, '../../..');
-const GOVERNED = {
-  register: 'docs/product/PRODUCT_REQUIREMENT_REGISTER.csv',
-  profile: 'docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1.md',
-  productSpec: 'docs/product/PRODUCT_SPEC.md',
-  featureSpec: 'features/feature-97-canonical-controls.md',
-} as const;
-
-interface GovernedSnapshot {
-  registerHeader: string;
-  registerRow: string;
-  profileMentions: string[];
-  productSpecFieldLabels: string[];
-  featureSpecApplicability: string;
-}
-
-const snapshot: GovernedSnapshot = {
-  registerHeader:
-    'schema_version,profile_id,record_kind,requirement_id,acceptance_ids,parent_id,source_class,source_refs,disposition,BP_GLOBAL_AC_001,BP_GLOBAL_AC_002,BP_GLOBAL_AC_003,BP_GLOBAL_AC_004,BP_GLOBAL_AC_005,BP_GLOBAL_AC_006,BP_GLOBAL_AC_007,BP_GLOBAL_AC_008,BP_GLOBAL_AC_009,BP_GLOBAL_AC_010,BP_GLOBAL_AC_011,BP_GLOBAL_AC_012,BP_GLOBAL_AC_013',
-  registerRow:
-    '1,PILOT_TEMPLATE_UNAPPROVED,CONTROL_PREREQUISITE,BP-PILOT-OUTCOME-001,BP-PILOT-OUTCOME-AC-001,NONE,INDEPENDENT_PRODUCT_HYPOTHESIS_PENDING_EVIDENCE,PRODUCT_SPEC.md§1.1,ROADMAP_CANDIDATE,PENDING,PENDING,PENDING,PENDING,PENDING,PENDING,APPLIES,PENDING,PENDING,APPLIES,APPLIES,APPLIES,APPLIES',
-  profileMentions: [
-    'The pilot outcome hypothesis `BP-PILOT-OUTCOME-001` (`ROADMAP_CANDIDATE`) is not referenced, because this release claims no outcome.',
-  ],
-  productSpecFieldLabels: [
-    'Eligible unit and denominator',
-    'Cohort and baseline',
-    'Primary outcome',
-    'Reconciliation outcome',
-    'Human burden',
-    'Record-quality guardrail',
-    'Rights/safety guardrail',
-    'Reliability guardrail',
-    'Decision rule',
-  ],
-  featureSpecApplicability:
-    '| `BP-PILOT-OUTCOME-001` | CONTROL_PREREQUISITE / PILOT_TEMPLATE_UNAPPROVED | 007, 010..013 | 001..006, 008..009 |',
-};
-
-// ------------------------------------------------------------- extraction
-
-function extractRegister(
-  csv: string,
-): Pick<GovernedSnapshot, 'registerHeader' | 'registerRow'> {
-  const lines = csv.split(/\r?\n/);
-  const rows = lines.filter((line) => line.split(',')[3] === HYPOTHESIS);
-  if (rows.length !== 1)
-    throw new Error(`expected one ${HYPOTHESIS} row, found ${rows.length}`);
-  return { registerHeader: lines[0], registerRow: rows[0] };
-}
-
-/** Every sentence of the profile that names the hypothesis, whitespace-normalised. */
-function extractProfileMentions(markdown: string): string[] {
-  const text = markdown.replace(/\s+/g, ' ');
-  return text
-    .split(/(?<=\.)\s/)
-    .filter((sentence) => sentence.includes(HYPOTHESIS))
-    .map((sentence) => sentence.trim());
-}
-
-/** First-column labels of the PRODUCT_SPEC section 1.1 measurement table. */
-function extractProductSpecFieldLabels(markdown: string): string[] {
-  const start = markdown.indexOf('### 1.1 Pilot outcome hypothesis');
-  const end = markdown.indexOf('`BP-PILOT-OUTCOME-AC-001`', start);
-  if (start < 0 || end < 0)
-    throw new Error('PRODUCT_SPEC section 1.1 not found');
-  return markdown
-    .slice(start, end)
-    .split('\n')
-    .filter((line) => line.startsWith('| ') && !line.startsWith('| ---'))
-    .map((line) => line.split('|')[1].trim())
-    .filter((label) => label !== 'Measurement field');
-}
-
-function extractFeatureSpecApplicability(markdown: string): string {
-  const line = markdown
-    .split('\n')
-    .find((candidate) => candidate.startsWith(`| \`${HYPOTHESIS}\` |`));
-  if (!line) throw new Error('feature 97 applicability row not found');
-  return line.trim();
-}
 
 // ----------------------------------------------------------------- checks
 
@@ -325,47 +251,53 @@ describe('canonical controls acceptance (BP-PILOT-OUTCOME-AC-001)', () => {
     );
   });
 
-  it('matches the governed repository files whenever they are present', () => {
-    const live: Partial<GovernedSnapshot> = {};
-    const path = (relative: string) => join(REPO_ROOT, relative);
-    if (existsSync(path(GOVERNED.register))) {
-      Object.assign(
-        live,
-        extractRegister(readFileSync(path(GOVERNED.register), 'utf8')),
-      );
-    }
-    if (existsSync(path(GOVERNED.profile))) {
-      live.profileMentions = extractProfileMentions(
-        readFileSync(path(GOVERNED.profile), 'utf8'),
-      );
-    }
-    if (existsSync(path(GOVERNED.productSpec))) {
-      live.productSpecFieldLabels = extractProductSpecFieldLabels(
-        readFileSync(path(GOVERNED.productSpec), 'utf8'),
-      );
-    }
-    if (existsSync(path(GOVERNED.featureSpec))) {
-      live.featureSpecApplicability = extractFeatureSpecApplicability(
-        readFileSync(path(GOVERNED.featureSpec), 'utf8'),
-      );
-    }
-    // Whatever is present must equal the snapshot; in the backend-only mount
-    // none is present and the snapshot alone carries the assertions above.
-    for (const [key, value] of Object.entries(live)) {
-      expect({ [key]: value }).toEqual({
-        [key]: snapshot[key as keyof GovernedSnapshot],
-      });
-    }
-    // The extractors themselves are proven on the snapshot shapes.
+  it('extracts the governed snapshot from its own shape', () => {
+    // The extractors are proven on the snapshot shapes here, in the mount. The
+    // same four extractors run over the live repository files in
+    // graph-canonical-controls-acceptance.repo-contract.test.ts (gate [84]),
+    // which asserts the live extraction equals this snapshot.
+    expect(
+      extractRegister(`${snapshot.registerHeader}\n${snapshot.registerRow}`),
+    ).toEqual({
+      registerHeader: snapshot.registerHeader,
+      registerRow: snapshot.registerRow,
+    });
+    expect(
+      extractProductSpecFieldLabels(
+        [
+          '### 1.1 Pilot outcome hypothesis',
+          ...snapshot.productSpecFieldLabels.map(
+            (label) => `| ${label} | measurement |`,
+          ),
+          '`BP-PILOT-OUTCOME-AC-001` decision rule',
+        ].join('\n'),
+      ),
+    ).toEqual(snapshot.productSpecFieldLabels);
+    expect(
+      extractFeatureSpecApplicability(
+        `header\n${snapshot.featureSpecApplicability}\nfooter`,
+      ),
+    ).toBe(snapshot.featureSpecApplicability);
     expect(extractProfileMentions(`a. ${HYPOTHESIS} x.\nb.`)).toEqual([
       `${HYPOTHESIS} x.`,
     ]);
+    expect(extractProfileMentions(snapshot.profileMentions.join(' '))).toEqual(
+      snapshot.profileMentions,
+    );
     expect(expandIds('007, 010..013')).toEqual([
       '007',
       '010',
       '011',
       '012',
       '013',
+    ]);
+    // The governed paths remain the repository-relative names the moved test
+    // reads; this asserts the list cannot silently lose a key.
+    expect(Object.keys(GOVERNED).sort()).toEqual([
+      'featureSpec',
+      'productSpec',
+      'profile',
+      'register',
     ]);
   });
 });

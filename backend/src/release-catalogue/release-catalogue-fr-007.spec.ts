@@ -26,9 +26,11 @@ const PINNED: Record<string, string> = {
   'auth.bff.web_session_logout': 'POST /api/v1/auth/web-session/logout',
   'auth.oauth.provider_callback': 'POST /api/v1/auth/oauth/callback',
   'release.control.admit_manifest': 'POST /api/v1/release-control/admissions',
-  'release.control.activate_manifest': 'POST /api/v1/release-control/activations',
+  'release.control.activate_manifest':
+    'POST /api/v1/release-control/activations',
   'release.control.rollback_manifest': 'POST /api/v1/release-control/rollbacks',
-  'release.control.emergency_disable': 'POST /api/v1/release-control/emergency-disable',
+  'release.control.emergency_disable':
+    'POST /api/v1/release-control/emergency-disable',
   'release.control.list_receipts': 'GET /api/v1/release-control/receipts',
   'sync.reconciliation.conflict_read': 'GET /api/v1/sync/conflicts/:table/:id',
   'legacy.sync.table_push': 'POST /api/v1/sync/:table',
@@ -36,12 +38,71 @@ const PINNED: Record<string, string> = {
   'legacy.sync.record_update': 'PATCH /api/v1/sync/record/:table/:id',
   'legacy.sync.record_delete': 'DELETE /api/v1/sync/record/:table/:id',
   'legacy.sync.offline_pack': 'POST /api/v1/sync/offline-pack',
+  // Finance bindings (feature 18 rows, then feature 19 rows): listed, never admitted
+  // without an activated manifest that names the exact id.
+  'finance.settlement.record_manual': 'POST /api/v1/finance/settlements/manual',
+  'finance.settlement.get': 'GET /api/v1/finance/settlements/:id',
+  'finance.correction.prepare': 'POST /api/v1/finance/corrections',
+  'finance.correction.approve': 'POST /api/v1/finance/corrections/:id/approve',
+  'finance.correction.list': 'GET /api/v1/finance/corrections',
+  'finance.correction.get': 'GET /api/v1/finance/corrections/:id',
+  'finance.report.view': 'GET /api/v1/finance/ledger-reports/:kind',
+  'finance.export.generate': 'POST /api/v1/finance/exports',
+  'finance.export.retrieve': 'GET /api/v1/finance/exports/:id',
+  'finance.export.revoke': 'POST /api/v1/finance/exports/:id/revoke',
+  'finance.approval_policy.prepare': 'POST /api/v1/finance/approval-policies',
+  'finance.approval_policy.approve':
+    'POST /api/v1/finance/approval-policies/:id/approve',
+  'finance.collection_policy.prepare':
+    'POST /api/v1/finance/collection-policies',
+  'finance.plan_agreement.propose': 'POST /api/v1/finance/plan-agreements',
+  'finance.plan_agreement.accept':
+    'POST /api/v1/finance/plan-agreements/:id/accept',
+  'finance.plan_agreement.renegotiate':
+    'POST /api/v1/finance/plan-agreements/:id/renegotiate',
+  'finance.plan_agreement.missed':
+    'POST /api/v1/finance/plan-agreements/:id/missed-installment',
+  'aid.policy.publish': 'POST /api/v1/aid/policies',
+  'aid.application.submit': 'POST /api/v1/aid/applications',
+  'aid.decision.record': 'POST /api/v1/aid/decisions',
+  'aid.credit.apply': 'POST /api/v1/aid/credits',
+  'aid.appeal.submit': 'POST /api/v1/aid/appeals',
+  'aid.appeal.decide': 'POST /api/v1/aid/appeals/:id/decide',
+  'finance.fee_item.create': 'POST /api/v1/finance/fee-items',
+  'finance.fee_item.supersede': 'POST /api/v1/finance/fee-items/:id/supersede',
+  'finance.fee_policy_draft.create': 'POST /api/v1/finance/fee-policy-drafts',
+  'finance.fee_policy_draft.revise':
+    'PATCH /api/v1/finance/fee-policy-drafts/:id',
+  'finance.fee_policy.publish':
+    'POST /api/v1/finance/fee-policy-drafts/:id/publish',
+  'finance.obligation.batch.create': 'POST /api/v1/finance/obligation-batches',
+  'finance.obligation.batch.resume':
+    'POST /api/v1/finance/obligation-batches/:id/resume',
+  'finance.settlement.allocate':
+    'POST /api/v1/finance/settlements/:id/allocations',
+  'finance.credit.request': 'POST /api/v1/finance/credits',
+  'finance.credit.decide': 'POST /api/v1/finance/credits/:id/decision',
+  'finance.waiver.request': 'POST /api/v1/finance/waivers',
+  'finance.waiver.decide': 'POST /api/v1/finance/waivers/:id/decision',
+  'finance.provider.initiate': 'POST /api/v1/payments/intents',
+  'finance.provider.reconcile': 'POST /api/v1/payments/intents/:id/reconcile',
+  'finance.reversal.record': 'POST /api/v1/finance/reversals',
+  'finance.reversal.decide': 'POST /api/v1/finance/reversals/:id/decision',
+  'finance.dispute.open': 'POST /api/v1/finance/disputes',
+  'finance.dispute.resolve': 'POST /api/v1/finance/disputes/:id/resolution',
+  'finance.refund.request': 'POST /api/v1/finance/refunds',
+  'finance.due_policy.record': 'POST /api/v1/finance/due-policies',
+  'finance.provider.callback':
+    'POST /api/v1/payments/providers/:operationId/callbacks',
 };
 
 describe('FR-007 closed, versioned operation catalogue', () => {
   it('FR-007 every entry carries the full metadata and authorization contract', () => {
     for (const entry of RELEASE_CATALOGUE_ENTRIES) {
-      expect({ id: entry.catalogue_operation_id, findings: validateCatalogueEntry(entry) }).toEqual({
+      expect({
+        id: entry.catalogue_operation_id,
+        findings: validateCatalogueEntry(entry),
+      }).toEqual({
         id: entry.catalogue_operation_id,
         findings: [],
       });
@@ -49,36 +110,59 @@ describe('FR-007 closed, versioned operation catalogue', () => {
   });
 
   it('FR-007 catalogue_operation_id values are immutable and one per binding', () => {
-    const actual = Object.fromEntries(RELEASE_CATALOGUE_ENTRIES.map((e) => [e.catalogue_operation_id, e.binding]));
+    const actual = Object.fromEntries(
+      RELEASE_CATALOGUE_ENTRIES.map((e) => [
+        e.catalogue_operation_id,
+        e.binding,
+      ]),
+    );
     expect(actual).toEqual(PINNED);
-    expect(new Set(RELEASE_CATALOGUE_ENTRIES.map((e) => e.binding)).size).toBe(RELEASE_CATALOGUE_ENTRIES.length);
+    expect(new Set(RELEASE_CATALOGUE_ENTRIES.map((e) => e.binding)).size).toBe(
+      RELEASE_CATALOGUE_ENTRIES.length,
+    );
   });
 
   it('FR-007 every entry names a known operation class and one exact binding', () => {
     for (const entry of RELEASE_CATALOGUE_ENTRIES) {
       expect(OPERATION_CLASSES).toContain(entry.operation_class);
-      expect(entry.binding).toMatch(/^(GET|POST|PUT|PATCH|DELETE) \/api\/v1\/[^*]*[^/]$/);
+      expect(entry.binding).toMatch(
+        /^(GET|POST|PUT|PATCH|DELETE) \/api\/v1\/[^*]*[^/]$/,
+      );
     }
   });
 
   it('FR-007 generic sync is catalogued under the legacy ids the FR-010 gate uses, as GENERIC_SYNC', () => {
     const legacyIds = new Set(Object.values(LEGACY_GENERIC_SYNC_OPERATION_IDS));
-    const generic = RELEASE_CATALOGUE_ENTRIES.filter((e) => e.operation_class === 'GENERIC_SYNC');
-    expect(new Set(generic.map((e) => e.catalogue_operation_id))).toEqual(legacyIds);
+    const generic = RELEASE_CATALOGUE_ENTRIES.filter(
+      (e) => e.operation_class === 'GENERIC_SYNC',
+    );
+    expect(new Set(generic.map((e) => e.catalogue_operation_id))).toEqual(
+      legacyIds,
+    );
   });
 
   it('FR-007 every effectful entry declares intent idempotency and a finite effect graph', () => {
     for (const entry of RELEASE_CATALOGUE_ENTRIES) {
-      if (entry.effect_class !== 'NONE') expect(entry.idempotency).toBe('INTENT_ID');
-      if (entry.effect_class === 'BOUNDED_GRAPH') expect(entry.effect_bound).toBeGreaterThan(0);
+      if (entry.effect_class !== 'NONE')
+        expect(entry.idempotency).toBe('INTENT_ID');
+      if (entry.effect_class === 'BOUNDED_GRAPH')
+        expect(entry.effect_bound).toBeGreaterThan(0);
     }
   });
 
   it('FR-007 the catalogue digest is deterministic and order-independent', () => {
     const reversed = [...RELEASE_CATALOGUE_ENTRIES].reverse();
-    expect(catalogueDigest(reversed)).toBe(catalogueDigest(RELEASE_CATALOGUE_ENTRIES));
-    expect(catalogueDigest(RELEASE_CATALOGUE_ENTRIES)).toMatch(/^sha256:[0-9a-f]{64}$/);
-    const changed = RELEASE_CATALOGUE_ENTRIES.map((e, i) => (i === 0 ? { ...e, purpose: 'other' } : e));
-    expect(catalogueDigest(changed)).not.toBe(catalogueDigest(RELEASE_CATALOGUE_ENTRIES));
+    expect(catalogueDigest(reversed)).toBe(
+      catalogueDigest(RELEASE_CATALOGUE_ENTRIES),
+    );
+    expect(catalogueDigest(RELEASE_CATALOGUE_ENTRIES)).toMatch(
+      /^sha256:[0-9a-f]{64}$/,
+    );
+    const changed = RELEASE_CATALOGUE_ENTRIES.map((e, i) =>
+      i === 0 ? { ...e, purpose: 'other' } : e,
+    );
+    expect(catalogueDigest(changed)).not.toBe(
+      catalogueDigest(RELEASE_CATALOGUE_ENTRIES),
+    );
   });
 });

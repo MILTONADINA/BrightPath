@@ -511,6 +511,26 @@
       "reason": "Feature 27 offline-boundary projection of the release profile per surface (profile_id, surface, journey, operation, custody, retention, purge); no tenant or school data, service-role only, bounded by the compiled profile (INV-AUTHZ-028)."
     },
     {
+      "table": "system_email_audit",
+      "class": "IDENTITY_CONTROL_PLANE",
+      "reason": "EMAIL-SYSTEM-EFFECT append-only audit of system identity email (purpose, issuance/effect ids, outcome, DENIED reasons); pre-tenant identity control plane keyed by issuance, no tenant exists for pre-login mail; service_role SELECT/INSERT only, anon/authenticated revoked (20261122115103_system_identity_email.sql)."
+    },
+    {
+      "table": "system_email_budgets",
+      "class": "IDENTITY_CONTROL_PLANE",
+      "reason": "EMAIL-SYSTEM-EFFECT durable issuance budget counters keyed by purpose and an opaque mailbox/abuse digest and window, enforced before any tenant is resolved (pre-login mail); service_role only, anon/authenticated revoked (20261122163000_system_email_budgets.sql)."
+    },
+    {
+      "table": "system_email_effects",
+      "class": "IDENTITY_CONTROL_PLANE",
+      "reason": "EMAIL-SYSTEM-EFFECT once-only provider effect ledger per issuance (intent, state, provider reference) for SYSTEM_IDENTITY_EMAIL purposes; pre-tenant identity control plane, scope server-derived from the persisted issuance; service_role SELECT/INSERT/UPDATE only (20261122115103_system_identity_email.sql)."
+    },
+    {
+      "table": "system_email_issuances",
+      "class": "IDENTITY_CONTROL_PLANE",
+      "reason": "EMAIL-SYSTEM-EFFECT persisted issuances (purpose, subject auth user or challenge, mailbox digest, template version) that the boundary re-resolves before sending; keyed by identity, not tenant, because recovery/setup/signup mail precedes tenant selection; service_role SELECT/INSERT only (20261122115103_system_identity_email.sql)."
+    },
+    {
       "table": "system_health_metrics",
       "class": "PLATFORM_CONTROL_PLANE",
       "reason": "Platform operational metrics sampled for the whole deployment; not per-tenant data."

@@ -9,11 +9,17 @@ part of 'serializers.dart';
 Serializers _$serializers = (Serializers().toBuilder()
       ..add(AppRole.serializer)
       ..add(BrightPathResponseMeta.serializer)
+      ..add(CommitConfiguredSessionDto.serializer)
+      ..add(CommitMarkDto.serializer)
+      ..add(CommitMarkDtoStatusEnum.serializer)
       ..add(CreateGradeDto.serializer)
       ..add(EventFeedItemDto.serializer)
       ..add(EventFeedItemDtoTypeEnum.serializer)
       ..add(EventFeedResponseDto.serializer)
       ..add(EventsControllerList200Response.serializer)
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(CommitMarkDto)]),
+          () => ListBuilder<CommitMarkDto>())
       ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(EventFeedItemDto)]),
           () => ListBuilder<EventFeedItemDto>())

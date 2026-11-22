@@ -16,6 +16,8 @@ import 'package:brightpath_mobile_api/src/model/date.dart';
 
 import 'package:brightpath_mobile_api/src/model/app_role.dart';
 import 'package:brightpath_mobile_api/src/model/bright_path_response_meta.dart';
+import 'package:brightpath_mobile_api/src/model/commit_configured_session_dto.dart';
+import 'package:brightpath_mobile_api/src/model/commit_mark_dto.dart';
 import 'package:brightpath_mobile_api/src/model/create_grade_dto.dart';
 import 'package:brightpath_mobile_api/src/model/event_feed_item_dto.dart';
 import 'package:brightpath_mobile_api/src/model/event_feed_response_dto.dart';
@@ -26,6 +28,8 @@ part 'serializers.g.dart';
 @SerializersFor([
   AppRole,
   BrightPathResponseMeta,
+  CommitConfiguredSessionDto,
+  CommitMarkDto,
   CreateGradeDto,
   EventFeedItemDto,
   EventFeedResponseDto,

@@ -1,9 +1,14 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { test as base, type Page } from '@playwright/test';
 import {
+  parseSeedCredentials,
   requirementLabels,
   resolvePrincipalCredentials,
+  type AuthCredentials,
   type AuthPrincipal,
 } from './auth-principals';
+import { freshTotp } from './totp';
 
 /**
  * E2E auth fixtures sign in through the real portal form. This deliberately
@@ -20,7 +25,34 @@ import {
  * fallback: credentials must never live in the repo.
  */
 
-const PRINCIPAL_CREDENTIALS = resolvePrincipalCredentials(process.env);
+/**
+ * The gitignored local accounts file of the self-hosted staging stack (see
+ * auth-principals.ts). BP_SEED_CREDENTIALS names another path, as it does for
+ * the staging proofs. A missing file only leaves those principals unavailable.
+ */
+const SEED_CREDENTIALS_PATH =
+  process.env.BP_SEED_CREDENTIALS ??
+  fileURLToPath(new URL('../../../deploy/selfhost/seed-credentials.local.env', import.meta.url));
+const SEED_CREDENTIALS = existsSync(SEED_CREDENTIALS_PATH)
+  ? parseSeedCredentials(readFileSync(SEED_CREDENTIALS_PATH, 'utf8'))
+  : {};
+
+const PRINCIPAL_CREDENTIALS = resolvePrincipalCredentials(process.env, SEED_CREDENTIALS);
+
+/** The credentials of one principal, or a clear error naming where they come from. */
+export function credentialsOf(principal: AuthPrincipal): NonNullable<AuthCredentials> {
+  const pair = PRINCIPAL_CREDENTIALS[principal];
+  if (!pair) {
+    throw new Error(
+      `${requirementLabels[principal]} must be set with a dedicated test account; ` +
+        'never use the platform owner.',
+    );
+  }
+  return pair;
+}
+
+/** The portal sign-in challenge step (SignInMfaStep): heading "Two-step sign-in". */
+export const signInMfaStep = (page: Page) => page.getByRole('region', { name: 'Two-step sign-in' });
 
 export const authRequirements = Object.fromEntries(
   (Object.keys(PRINCIPAL_CREDENTIALS) as AuthPrincipal[]).map((principal) => [
@@ -41,14 +73,8 @@ export const authRequirements = Object.fromEntries(
  * injection would skip that lifecycle and the AuthContext would render
  * with `user=null` even though the storage adapter shows a hydrated key.
  */
-async function loginViaUI(page: Page, principal: AuthPrincipal) {
-  const pair = PRINCIPAL_CREDENTIALS[principal];
-  if (!pair) {
-    throw new Error(
-      `${requirementLabels[principal]} must be set with a dedicated test account; ` +
-        'never use the platform owner.',
-    );
-  }
+export async function submitPasswordSignIn(page: Page, principal: AuthPrincipal) {
+  const pair = credentialsOf(principal);
 
   await page.goto('/auth', { waitUntil: 'domcontentloaded' });
 
@@ -60,6 +86,24 @@ async function loginViaUI(page: Page, principal: AuthPrincipal) {
   await emailInput.fill(pair.email);
   await passwordInput.fill(pair.password);
   await submitBtn.click();
+}
+
+/** Enters a fresh code from the principal's enrolled factor into the sign-in challenge step. */
+export async function answerSignInChallenge(page: Page, principal: AuthPrincipal) {
+  const { totpSecret } = credentialsOf(principal);
+  if (!totpSecret) throw new Error(`${principal} has no enrolled TOTP factor in the local accounts file.`);
+  const step = signInMfaStep(page);
+  await step.getByLabel('6-digit code from your authenticator app').fill(await freshTotp(totpSecret));
+  await step.getByRole('button', { name: 'Verify code' }).click();
+}
+
+async function loginViaUI(page: Page, principal: AuthPrincipal) {
+  await submitPasswordSignIn(page, principal);
+  // A TOTP-enrolled principal (MFA population) answers the challenge step first.
+  if (credentialsOf(principal).totpSecret) {
+    await signInMfaStep(page).waitFor({ timeout: 30_000 });
+    await answerSignInChallenge(page, principal);
+  }
 
   // Wait until we leave /auth — successful sign-in triggers a route
   // change to either / or a role-based home (/dashboard, /admin, etc.).
@@ -75,6 +119,8 @@ type AuthFixtures = {
   parentPage: Page;
   studentPage: Page;
   financePage: Page;
+  stepupPage: Page;
+  operatorPage: Page;
 };
 
 async function authenticatedPage(
@@ -104,6 +150,12 @@ export const test = base.extend<AuthFixtures>({
   },
   financePage: async ({ page }, use) => {
     await authenticatedPage(page, use, 'finance');
+  },
+  stepupPage: async ({ page }, use) => {
+    await authenticatedPage(page, use, 'stepup');
+  },
+  operatorPage: async ({ page }, use) => {
+    await authenticatedPage(page, use, 'operator');
   },
 });
 

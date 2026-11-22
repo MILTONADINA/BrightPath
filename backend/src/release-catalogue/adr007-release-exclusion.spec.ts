@@ -1,3 +1,4 @@
+import { RELEASE_CATALOGUE_ENTRIES } from './release-catalogue.entries';
 import 'reflect-metadata';
 import { Controller, Get, Module } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
@@ -64,11 +65,12 @@ it('RELEASE-AUTH-AC-001 profile excludes candidates from the mounted router and 
     );
     expect(JSON.stringify(document)).not.toContain('candidate.readiness');
     expect(JSON.stringify(document)).not.toContain('candidate.unmapped');
+    // The allowlist never narrows the catalogue (or its digest): a signed
+    // profile binds to the complete catalogue, so the environment must not
+    // change what the signature covers. Only mounted handlers are removed.
     expect(
-      app
-        .get<readonly CatalogueEntry[]>(RELEASE_CATALOGUE_ENTRIES_TOKEN)
-        .map((entry) => entry.catalogue_operation_id),
-    ).toEqual(['meta.health.liveness']);
+      app.get<readonly CatalogueEntry[]>(RELEASE_CATALOGUE_ENTRIES_TOKEN),
+    ).toBe(RELEASE_CATALOGUE_ENTRIES);
     expect(
       discoverReleaseControllers([ProfileController])[0].handlers,
     ).toHaveLength(1);

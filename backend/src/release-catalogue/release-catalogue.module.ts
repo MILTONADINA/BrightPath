@@ -20,17 +20,6 @@ import {
   RELEASE_CATALOGUE_ENTRIES_TOKEN,
 } from './release-catalogue.tokens';
 
-function releaseEntries() {
-  const allowlist = parseReleaseBuildAllowlist(
-    process.env.RELEASE_BUILD_ALLOWLIST_JSON,
-  );
-  return allowlist === null
-    ? RELEASE_CATALOGUE_ENTRIES
-    : RELEASE_CATALOGUE_ENTRIES.filter((entry) =>
-        allowlist.includes(entry.catalogue_operation_id),
-      );
-}
-
 /**
  * Feature 39 (FR-007, FR-008, FR-012, US-39.3): the typed release catalogue,
  * its startup totality check and the per-request catalogue gate consumed by
@@ -39,10 +28,17 @@ function releaseEntries() {
 @Module({
   imports: [DiscoveryModule, PrismaModule],
   providers: [
-    { provide: RELEASE_CATALOGUE_ENTRIES_TOKEN, useFactory: releaseEntries },
+    // The catalogue and its digest are never narrowed by the build allowlist:
+    // a signed profile binds to the complete catalogue digest, so process
+    // environment must not change what the signature covers. The allowlist
+    // only removes mounted handlers (subtractive, below).
+    {
+      provide: RELEASE_CATALOGUE_ENTRIES_TOKEN,
+      useValue: RELEASE_CATALOGUE_ENTRIES,
+    },
     {
       provide: RELEASE_CATALOGUE_DIGEST,
-      useFactory: () => catalogueDigest(releaseEntries()),
+      useValue: catalogueDigest(RELEASE_CATALOGUE_ENTRIES),
     },
     { provide: RELEASE_ARTIFACT_MEMBERS, useValue: [BACKEND_ARTIFACT_MEMBER] },
     ReleaseCatalogueAdmissionService,

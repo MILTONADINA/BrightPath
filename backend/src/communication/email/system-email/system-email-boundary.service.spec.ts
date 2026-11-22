@@ -1,4 +1,5 @@
 import { SystemEmailBoundaryService } from './system-email-boundary.service';
+import { SystemEmailBudgetExceededError } from './system-email-budget.helper';
 import { SystemEmailResolverRegistry } from './system-email-resolver.registry';
 import { SYSTEM_EMAIL_PURPOSES } from './system-email-issuance.types';
 import type {
@@ -199,7 +200,11 @@ describe('System email production boundary', () => {
       });
       expect(f.cas).not.toHaveBeenCalled();
       expect(f.initiate).not.toHaveBeenCalled();
-      expect(f.auditDenied).toHaveBeenCalledWith(f.context, f.current()?.id);
+      expect(f.auditDenied).toHaveBeenCalledWith({
+        purpose: f.context.purpose,
+        reason: 'RECHECK_MISMATCH',
+        recipientKey: expect.stringMatching(/^[0-9a-f]{64}$/),
+      });
     },
   );
 
@@ -293,6 +298,24 @@ describe('System email production boundary', () => {
       }),
     ).resolves.toMatchObject({ success: true });
     expect(f.initiate).toHaveBeenCalledTimes(1);
+  });
+
+  it('denies an over-ceiling reservation with zero provider calls and a keyed audit', async () => {
+    const f = boundaryFixture();
+    f.reserve.mockRejectedValueOnce(new SystemEmailBudgetExceededError());
+    await expect(f.boundary.send(f.context)).resolves.toMatchObject({
+      success: false,
+    });
+    expect(f.cas).not.toHaveBeenCalled();
+    expect(f.initiate).not.toHaveBeenCalled();
+    expect(f.auditDenied).toHaveBeenCalledWith({
+      purpose: f.context.purpose,
+      reason: 'BUDGET_EXCEEDED',
+      recipientKey: expect.stringMatching(/^[0-9a-f]{64}$/),
+    });
+    expect(JSON.stringify(f.auditDenied.mock.calls)).not.toContain(
+      'identity@example.test',
+    );
   });
 
   it('rejects changed content on a transport replay', async () => {

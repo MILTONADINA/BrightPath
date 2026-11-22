@@ -17,9 +17,9 @@ const replayable = [
 ];
 
 test('slice A migration passes static RLS, exact scope, index, recovery and append-only review', () => {
-  const result = evaluate(replayable, baseline);
+  const result = evaluate([{ name, sql }], baseline);
   assert.deepEqual(result.problems, []);
-  assert.deepEqual(result.reviewed.sort(), [...SYSTEM_IDENTITY_EMAIL_TABLES].sort());
+  assert.deepEqual(result.reviewed.sort(), ['system_email_audit', 'system_email_effects', 'system_email_issuances']);
   assert.equal((sql.match(/TO service_role USING \(true\) WITH CHECK \(true\)/g) ?? []).length, 3);
   assert.doesNotMatch(sql, /CREATE POLICY[^;]*TO (?:anon|authenticated|PUBLIC)/i);
   assert.match(sql, /REVOKE ALL[^;]*FROM PUBLIC, anon, authenticated/);
@@ -34,6 +34,8 @@ test('slice C4 budgets migration adds the fourth registered table and passes the
   assert.match(budgetsSql, /UNIQUE \(purpose, recipient_key, window_start\)/);
   assert.match(budgetsSql, /recipient_key text NOT NULL CHECK \(recipient_key ~ '\^\[0-9a-f\]\{64\}\$'\)/);
   assert.doesNotMatch(budgetsSql, /CREATE POLICY[^;]*TO (?:anon|authenticated|PUBLIC)/i);
+  assert.match(budgetsSql, /ALTER TABLE public\.system_email_audit\s+ALTER COLUMN issuance_id DROP NOT NULL/);
+  assert.match(budgetsSql, /system_email_audit_denial_scope_check/);
 });
 
 test('the budgets table is reviewed like any other: RLS and the restore note are not optional', () => {

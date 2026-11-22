@@ -29092,17 +29092,19 @@ model system_email_effects {
 }
 
 model system_email_audit {
-  id                String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  scope_class       String @default("SYSTEM_IDENTITY_EMAIL")
+  id                String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  scope_class       String  @default("SYSTEM_IDENTITY_EMAIL")
   purpose           system_email_purpose
-  issuance_id       String @db.Uuid
-  effect_id         String @db.Uuid
-  state             system_email_state
+  issuance_id       String? @db.Uuid
+  effect_id         String? @db.Uuid
+  state             system_email_state?
   event             String
+  reason_code       String?
+  recipient_key     String?
   service_principal String
   catalogue_version String
   created_at        DateTime @default(now()) @db.Timestamptz(6)
-  effect            system_email_effects @relation(fields: [scope_class, purpose, issuance_id, effect_id], references: [scope_class, purpose, issuance_id, id], onDelete: Restrict)
+  effect            system_email_effects? @relation(fields: [scope_class, purpose, issuance_id, effect_id], references: [scope_class, purpose, issuance_id, id], onDelete: Restrict)
 
   @@index([scope_class, purpose, state, effect_id, created_at], map: "system_email_audit_state_idx")
   @@schema("public")

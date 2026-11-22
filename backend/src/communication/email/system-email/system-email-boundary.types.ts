@@ -1,5 +1,8 @@
 import type { EmailOptions } from '../email.service';
-import type { SystemEmailPurpose } from './system-email-issuance.types';
+import type {
+  SystemEmailDenial,
+  SystemEmailPurpose,
+} from './system-email-issuance.types';
 
 /** Internal only: never bind this contract from an HTTP DTO or generic queue. */
 export interface SystemEmailContext {
@@ -74,10 +77,7 @@ export interface SystemEmailPolicy {
   readonly fingerprintKey: Buffer;
   readonly provider: SystemEmailProvider;
   /** Durable redacted denial audit. An outage must never allow initiation. */
-  readonly auditDenied: (
-    context: SystemEmailContext,
-    effectId?: string,
-  ) => Promise<void>;
+  readonly auditDenied: (denial: SystemEmailDenial) => Promise<void>;
 }
 
 export type SystemEmailCompatibilityOptions = EmailOptions;

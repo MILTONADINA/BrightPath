@@ -2,10 +2,11 @@
  * Slice C4 on a real PostgreSQL engine (in-process PGlite, no shared stack).
  *
  * Applies the slice-A store migration and 20261122163000_system_email_budgets,
- * then proves what a mock cannot: the budget charge — read out of the *shipped*
- * store source, not a copy — is one atomic statement that stops at the ceiling
- * and separates windows, and the table is closed to browser roles. Removing the
- * statement's ceiling predicate or its ON CONFLICT clause fails these tests.
+ * then proves the two things a mock cannot: the DENIED audit shape is accepted
+ * only for DENIED rows, and the budget charge — read out of the *shipped* store
+ * source, not a copy — is one atomic statement that stops at the ceiling and
+ * separates windows. Removing the statement's ceiling predicate or its
+ * ON CONFLICT clause fails these tests.
  *
  * Run: node --test scripts/system-email-budgets.pglite.test.mjs
  */
@@ -64,6 +65,105 @@ async function chargeStatement() {
     .join('');
   return { sql, placeholders: parts.length - 1 };
 }
+
+const deniedRow = (over = {}) => ({
+  scope_class: 'SYSTEM_IDENTITY_EMAIL',
+  purpose: 'PASSWORD_RECOVERY_LINK',
+  issuance_id: null,
+  effect_id: null,
+  state: null,
+  event: 'DENIED',
+  reason_code: 'BUDGET_EXCEEDED',
+  recipient_key: KEY,
+  service_principal: 'system-email-store',
+  catalogue_version: 'ESE-slice-C4-v1',
+  ...over,
+});
+
+async function insertAudit(database, row) {
+  const columns = Object.keys(row);
+  await database.query(
+    `INSERT INTO public.system_email_audit (${columns.join(', ')}) ` +
+      `VALUES (${columns.map((_, i) => `$${i + 1}`).join(', ')})`,
+    Object.values(row),
+  );
+}
+
+test('budget migration closes the class, enables RLS and grants only the service path', async () => {
+  const database = await setup();
+  const rls = await database.query(
+    `SELECT relrowsecurity FROM pg_class WHERE relname = 'system_email_budgets'`,
+  );
+  assert.equal(rls.rows[0].relrowsecurity, true);
+  const policies = await database.query(
+    `SELECT policyname, roles::text AS roles FROM pg_policies WHERE tablename = 'system_email_budgets'`,
+  );
+  assert.deepEqual(
+    policies.rows.map((row) => [row.policyname, row.roles]),
+    [['system_email_budgets_service', '{service_role}']],
+  );
+  const grants = await database.query(
+    `SELECT grantee FROM information_schema.role_table_grants
+      WHERE table_name = 'system_email_budgets'
+        AND grantee IN ('anon', 'authenticated', 'PUBLIC')`,
+  );
+  assert.deepEqual(grants.rows, []);
+  const unique = await database.query(
+    `SELECT string_agg(kcu.column_name, ',' ORDER BY kcu.ordinal_position) AS columns
+       FROM information_schema.table_constraints tc
+       JOIN information_schema.key_column_usage kcu
+         ON kcu.constraint_name = tc.constraint_name
+      WHERE tc.table_name = 'system_email_budgets'
+        AND tc.constraint_name = 'system_email_budgets_window_key'`,
+  );
+  assert.equal(unique.rows[0].columns, 'purpose,recipient_key,window_start');
+});
+
+test('a DENIED row is effect-less, and only a DENIED row may be', async () => {
+  const database = await setup();
+  await insertAudit(database, deniedRow());
+  await insertAudit(database, deniedRow({ recipient_key: null, reason_code: 'RESOLVER_UNAVAILABLE' }));
+  const stored = await database.query(
+    `SELECT count(*)::int AS count FROM public.system_email_audit WHERE event = 'DENIED'`,
+  );
+  assert.equal(stored.rows[0].count, 2);
+
+  // A non-DENIED event without its issuance/effect/state is refused.
+  await assert.rejects(
+    insertAudit(
+      database,
+      deniedRow({
+        event: 'RESERVED',
+        state: 'RESERVED',
+        reason_code: null,
+        catalogue_version: 'ESE-slice-A-v1',
+      }),
+    ),
+    /system_email_audit_denial_scope_check|violates check constraint/,
+  );
+  // A DENIED event may not smuggle an issuance or a state.
+  await assert.rejects(
+    insertAudit(
+      database,
+      deniedRow({ issuance_id: '11111111-1111-4111-8111-111111111111' }),
+    ),
+    /violates check constraint/,
+  );
+  // The reason code is a closed catalogue.
+  await assert.rejects(
+    insertAudit(database, deniedRow({ reason_code: 'MAILBOX_BOUNCED' })),
+    /system_email_audit_reason_code_check|violates check constraint/,
+  );
+  // A mailbox is never a keyed identifier.
+  await assert.rejects(
+    insertAudit(database, deniedRow({ recipient_key: 'person@example.test' })),
+    /system_email_audit_recipient_key_check|violates check constraint/,
+  );
+  const rows = await database.query(
+    `SELECT count(*)::int AS count FROM public.system_email_audit`,
+  );
+  assert.equal(rows.rows[0].count, 2);
+});
 
 test('the shipped charge is one atomic statement that stops at the ceiling', async () => {
   const database = await setup();

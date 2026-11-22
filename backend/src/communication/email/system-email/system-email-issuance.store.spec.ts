@@ -494,3 +494,66 @@ describe('SystemEmailIssuanceStore slice C4 budgets', () => {
     expect(f.charge).not.toHaveBeenCalled();
   });
 });
+
+describe('SystemEmailIssuanceStore slice C4 denial audit', () => {
+  it('records an effect-less DENIED row with a keyed recipient and reason only', async () => {
+    const f = fixture();
+    await f.store.auditDenied({
+      purpose,
+      reason: 'BUDGET_EXCEEDED',
+      recipientKey,
+    });
+    expect(f.audit).toHaveBeenCalledTimes(1);
+    const data = f.audit.mock.calls[0][0].data;
+    expect(data).toEqual({
+      scope_class: SYSTEM_EMAIL_CLASS,
+      purpose,
+      issuance_id: null,
+      effect_id: null,
+      state: null,
+      event: 'DENIED',
+      reason_code: 'BUDGET_EXCEEDED',
+      recipient_key: recipientKey,
+      service_principal: 'system-email-store',
+      catalogue_version: 'ESE-slice-C4-v1',
+    });
+    expect(JSON.stringify(f.audit.mock.calls)).not.toMatch(/@|https?:/);
+  });
+
+  it('records a denial without a resolved recipient as a null key', async () => {
+    const f = fixture();
+    await f.store.auditDenied({ purpose, reason: 'RESOLVER_UNAVAILABLE' });
+    expect(f.audit.mock.calls[0][0].data).toMatchObject({
+      event: 'DENIED',
+      reason_code: 'RESOLVER_UNAVAILABLE',
+      recipient_key: null,
+      issuance_id: null,
+      effect_id: null,
+    });
+  });
+
+  it('records a malformed denial under an opaque reason, never its input', async () => {
+    const f = fixture();
+    await f.store.auditDenied({
+      purpose,
+      reason: 'BUDGET_EXCEEDED',
+      recipientKey: 'person@example.test',
+    });
+    expect(f.audit.mock.calls[0][0].data).toMatchObject({
+      reason_code: 'INVALID_CONTEXT',
+      recipient_key: null,
+    });
+    expect(JSON.stringify(f.audit.mock.calls)).not.toContain(
+      'person@example.test',
+    );
+  });
+
+  it('never writes a DENIED row for a purpose outside the catalogue', async () => {
+    const f = fixture();
+    await f.store.auditDenied({
+      purpose: 'GENERAL_SYSTEM',
+      reason: 'INVALID_CONTEXT',
+    } as never);
+    expect(f.audit).not.toHaveBeenCalled();
+  });
+});

@@ -27,6 +27,30 @@ export interface SystemEmailDatabase {
 }
 
 /**
+ * The closed denial catalogue. A durable DENIED row carries a reason code from
+ * exactly this list (the migration repeats it as a CHECK), never a message,
+ * mailbox, URL or code.
+ */
+export const SYSTEM_EMAIL_DENIAL_REASONS = [
+  'CONFIGURATION_ABSENT',
+  'INVALID_CONTEXT',
+  'RESOLVER_UNAVAILABLE',
+  'ADMISSION_UNAVAILABLE',
+  'RECHECK_MISMATCH',
+  'BUDGET_EXCEEDED',
+] as const;
+export type SystemEmailDenialReason =
+  (typeof SYSTEM_EMAIL_DENIAL_REASONS)[number];
+
+/** An effect-less denial: purpose, keyed recipient (when known) and reason only. */
+export interface SystemEmailDenial {
+  readonly purpose: SystemEmailPurpose;
+  readonly reason: SystemEmailDenialReason;
+  /** HMAC recipient identifier; absent until a recipient was resolved. */
+  readonly recipientKey?: string;
+}
+
+/**
  * The budget charge for one NEW issuance: the policy ceiling for this purpose
  * and window, plus the keyed recipient identifier the counter is held under.
  */
@@ -79,6 +103,15 @@ export function assertSystemEmailBudget(charge: SystemEmailBudgetCharge): void {
     charge.windowSeconds > MAX_WINDOW_SECONDS
   )
     throw new Error('SYSTEM_EMAIL_INVALID_BUDGET');
+}
+
+export function assertSystemEmailDenial(denial: SystemEmailDenial): void {
+  if (
+    !SYSTEM_EMAIL_PURPOSES.includes(denial.purpose) ||
+    !SYSTEM_EMAIL_DENIAL_REASONS.includes(denial.reason) ||
+    (denial.recipientKey !== undefined && !KEYED.test(denial.recipientKey))
+  )
+    throw new Error('SYSTEM_EMAIL_INVALID_DENIAL');
 }
 
 /** Only this exact reservation constraint may be recovered as a replay. */

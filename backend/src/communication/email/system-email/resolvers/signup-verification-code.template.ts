@@ -14,7 +14,7 @@ import type {
 } from './verification-code-resolution.helper';
 
 export const SIGNUP_VERIFICATION_CODE_TEMPLATE_VERSION =
-  'signup-verification-code:v1';
+  'signup-verification-code-v1';
 export const SIGNUP_VERIFICATION_CODE_SUBJECT =
   'Your BrightPath verification code';
 /** The challenge row's `identifier` namespace for a pre-tenant signup code. */

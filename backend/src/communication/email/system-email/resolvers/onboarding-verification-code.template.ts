@@ -13,7 +13,7 @@ import type {
 } from './verification-code-resolution.helper';
 
 export const ONBOARDING_VERIFICATION_CODE_TEMPLATE_VERSION =
-  'onboarding-verification-code:v1';
+  'onboarding-verification-code-v1';
 export const ONBOARDING_VERIFICATION_CODE_SUBJECT = 'Your Verification Code';
 /** The challenge row's `identifier` namespace for an onboarding code. */
 export const ONBOARDING_VERIFICATION_CODE_IDENTIFIER_PREFIX = 'onboarding-otp:';

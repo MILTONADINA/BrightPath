@@ -32,7 +32,7 @@ import {
 import { loadDrainPolicy, reportStarvation } from './job-drain-fairness.helper';
 import { admitTenantJob } from '../domain-persistence/tenant-archive-admission.helper';
 import { QueuedIntentAuthorityGate } from './queued-intent-authority.helper';
-
+import { refuseUnmodelledExecution } from '../release-authority/release-authority-execution-boundary.helper';
 export interface DrainResult {
   processed: number;
   failed: number;
@@ -125,6 +125,7 @@ export class JobDrainService {
   }
 
   private async runJob(job: LeasedJob): Promise<Outcome> {
+    await refuseUnmodelledExecution(JobDrainService.prototype.runJob, job);
     try {
       await admitTenantJob(this.prisma, job); // FR-011: archived tenant => no new job effect
       const gate = await recheckGateOrBlock(this.prisma, job);

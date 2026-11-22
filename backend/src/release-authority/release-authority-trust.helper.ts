@@ -8,6 +8,8 @@
  */
 import { storedProfileStillTrusted } from './manifest-admission.helper';
 import type { BootPolicy, SelectableManifest } from './release-authority.types';
+import { deploymentTargetKey } from './release-authority.types';
+import { canonicalJson } from './release-authority-canonical.helper';
 
 export interface BootTrust {
   policy: BootPolicy;
@@ -26,8 +28,13 @@ export function trustedSelectable(
     if (m.artifact_manifest_digest !== trust.artifact_manifest_digest) continue;
     const body = storedProfileStillTrusted(m.manifest_bytes, m.manifest_digest, trust.policy);
     if (!body || body.artifact_manifest_digest !== trust.artifact_manifest_digest) continue;
+    if (deploymentTargetKey(body.target) !== m.target_key ||
+        canonicalJson(body.cohort) !== canonicalJson(m.cohort) || body.sequence !== m.sequence) continue;
     // Authority comes from the verified signed bytes, not from mutable columns.
-    trusted.push({ ...m, enabled_operations: [...body.enabled_operations], stream_bounds: { ...body.stream_bounds } });
+    trusted.push({ ...m,
+      effective_from: new Date(Math.max(m.effective_from.getTime(), Date.parse(body.effective_from))),
+      effective_to: new Date(Math.min(m.effective_to.getTime(), Date.parse(body.effective_to))),
+      enabled_operations: [...body.enabled_operations], stream_bounds: { ...body.stream_bounds } });
   }
   return trusted;
 }

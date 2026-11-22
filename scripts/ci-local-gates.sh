@@ -2167,6 +2167,7 @@ for selfhost_f in $selfhost_files; do
     deploy/selfhost/tests/staging-release-root.test.mjs) ;; # INV-AUTHZ-045, floor below
     deploy/selfhost/tests/envoy-query-apikey.test.mjs) ;; # run by regression.sh (test_envoy_query_apikey_linear)
     deploy/selfhost/tests/synthetic-seed.test.mjs) ;; # run by regression.sh (test_synthetic_seed_contract)
+    deploy/selfhost/tests/release-authority-preflight.test.mjs) ;; # ADR-007 RELEASE-AUTH-AC-012, floor below
     *) echo "FAIL: $selfhost_f is not run by gate [71]; add it with its literal path."; fail=1 ;;
   esac
 done
@@ -2175,6 +2176,8 @@ node_test_floor 'self-host crontab example contract' deploy/selfhost/tests/cront
 node_test_floor 'self-host backend env pass-through (INV-VERIFY-095)' deploy/selfhost/tests/backend-env-passthrough.test.mjs 5
 [ $? -ne 0 ] && fail=1
 node_test_floor 'staging release root generator (INV-AUTHZ-045)' deploy/selfhost/tests/staging-release-root.test.mjs 3
+[ $? -ne 0 ] && fail=1
+node_test_floor 'release-authority read-only preflight refuses without boot material (ADR-007 AC-012)' deploy/selfhost/tests/release-authority-preflight.test.mjs 1
 [ $? -ne 0 ] && fail=1
 selfhost_out=$(bash deploy/selfhost/tests/regression.sh 2>&1)
 selfhost_status=$?

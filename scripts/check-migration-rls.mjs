@@ -46,13 +46,19 @@ const BASELINE_FILE = 'scripts/migration-rls-baseline.json';
 // 2026-11-21 gate 62: +1 IDENTITY_CONTROL_PLANE entry auth_mfa_code_receipts (20261119210000_bff_mfa_session_binding.sql;
 // keyed by auth user + factor, no tenant because platform operators have none; scope server-derived from
 // backend/src/auth/web-ceremonies/ceremony-context.helper.ts:56) -> 114.
+// 2026-11-22 ADR-007 AC-012: +1 PLATFORM_CONTROL_PLANE entry release_authority_boot_installations
+// (20261122190000_release_authority_boot_installations.sql; keyed by server-derived deployment-target key,
+// no tenant because a boot policy is installed per deployment target; service_role SELECT/INSERT only) -> 115 on its branch.
 // Per-table evidence and the independent review: workers/stage3/rls-classification.md (owner workspace).
 // 2026-11-22 ESE: +4 IDENTITY_CONTROL_PLANE entries system_email_{audit,budgets,effects,issuances}
 // (20261122115103_system_identity_email.sql, 20261122163000_system_email_budgets.sql; pre-login identity mail, no tenant
 // exists before selection; RLS on, anon/authenticated revoked, service_role least-privilege grants; scope server-derived
 // from the persisted issuance in backend/src/communication/email/system-email/). Missed at #636/#638 merge -> 118.
-export const ALLOWLIST_SIZE = 118;
-export const ALLOWLIST_SHA256 = 'd65609b2518cdbae59017e005934006c9e2e3aed975fab94830aa495e8cffa85';
+// 2026-11-22 ADR-007 AC-012 (rebased on the ESE entries above): release_authority_boot_installations -> 119.
+// 2026-11-22 ADR-007 D-CP-7/D-CP-8 (batch with AC-012): +2 PLATFORM_CONTROL_PLANE release_authority_key_revocations,
+// release_authority_cohort_revisions (append-only, server-derived target scope, service_role only) -> 121.
+export const ALLOWLIST_SIZE = 121;
+export const ALLOWLIST_SHA256 = 'd2032763b8dd67889e84c844525587730ecabd5938d6b84443e937a48358a196';
 const MIN_MIGRATIONS = 150;
 const MIN_PUBLIC_TABLES = 300;
 // The baseline may only shrink: lower this when entries are fixed, never raise.

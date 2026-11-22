@@ -29,6 +29,8 @@ export interface TransitionRequest {
   owner_receipt?: string | null;
   /** Signed ANTI_ROLLBACK owner receipt; required to enable a lower sequence. */
   anti_rollback_receipt?: string | null;
+  /** Recovery is a distinct intent and always needs anti-rollback approval. */
+  recovery?: boolean;
 }
 
 export type TransitionRefusal =
@@ -74,11 +76,13 @@ export function decideTransition(
 export function transitionRequestDigest(r: TransitionRequest): string {
   return sha256Digest(
     canonicalJson({
+      actor_ref: r.actor_ref,
       target_key: r.target_key,
       manifest_digest: r.manifest_digest,
       from: r.from,
       to: r.to,
       expected_row_version: r.expected_row_version,
+      ...(r.recovery ? { recovery: true } : {}),
     }),
   );
 }
@@ -90,7 +94,7 @@ export function transitionRequestDigest(r: TransitionRequest): string {
 export function transitionIdempotencyKey(r: TransitionRequest): string {
   return sha256Digest(
     canonicalJson({
-      catalogue_operation_id: 'control-plane:release-authority.transition',
+      catalogue_operation_id: r.recovery ? 'control-plane:release-authority.recover' : 'control-plane:release-authority.transition',
       intent_id: r.intent_id,
       actor_ref: r.actor_ref,
       target_key: r.target_key,

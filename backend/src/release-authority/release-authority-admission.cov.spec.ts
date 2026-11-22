@@ -25,6 +25,7 @@ const intent = { intent_id: 'i1', request_id: 'r1', actor_ref: 'owner' };
 describe('ReleaseAuthorityAdmissionStore refusals and failures', () => {
   it('refuses an unparseable artifact manifest without writing', async () => {
     const tx = {
+      release_authority_audit: { findUnique: jest.fn().mockResolvedValue(null) },
       release_authority_fences: { findUnique: jest.fn() },
       release_authority_manifests: { create: jest.fn() },
     };
@@ -53,6 +54,20 @@ describe('ReleaseAuthorityAdmissionStore refusals and failures', () => {
     await expect(store.admitArtifact('x', ctx, intent)).resolves.toEqual({
       outcome: 'REFUSED',
       findings: ['ALREADY_ADMITTED_OR_SEQUENCE_TAKEN'],
+    });
+  });
+
+  it('maps the database revoked-key guard to the typed KEY_REVOKED finding (a revocation that raced the read)', async () => {
+    const err = new Prisma.PrismaClientUnknownRequestError(
+      'ERROR: release_authority.key_revoked',
+      { clientVersion: 'x' },
+    );
+    const store = new ReleaseAuthorityAdmissionStore({
+      $transaction: jest.fn().mockRejectedValue(err),
+    } as never);
+    await expect(store.admitProfile('x', ctx, intent)).resolves.toEqual({
+      outcome: 'REFUSED',
+      findings: ['KEY_REVOKED'],
     });
   });
 

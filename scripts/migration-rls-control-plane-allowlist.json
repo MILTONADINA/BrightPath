@@ -381,9 +381,24 @@
       "reason": "ADR-007 append-only release-authority admission/transition audit keyed by intent and effect identity; backend-only writes; anon/authenticated revoked."
     },
     {
+      "table": "release_authority_boot_installations",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "ADR-007 AC-012 append-only verified boot-installation receipts keyed by server-derived deployment-target key with strictly increasing anti_rollback_version (D-AC12-5); backend service_role SELECT/INSERT only, deny-direct, anon/authenticated revoked (20261122190000 header)."
+    },
+    {
+      "table": "release_authority_cohort_revisions",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "ADR-007 D-CP-8 append-only signed cohort revisions (strictly next revision per deployment target and cohort, fence-stepped); server-derived deployment-target key, no tenant data; backend change-cohort only, deny-direct, anon/authenticated revoked (20261122200000 header)."
+    },
+    {
       "table": "release_authority_fences",
       "class": "PLATFORM_CONTROL_PLANE",
       "reason": "ADR-007 per-deployment-target monotonic profile generation fence; backend-only writes; anon/authenticated revoked."
+    },
+    {
+      "table": "release_authority_key_revocations",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "ADR-007 D-CP-7 append-only root-signed key revocations (one per deployment target and key, idempotency bound to digest); server-derived deployment-target key, no tenant data; backend revoke-key only, deny-direct, anon/authenticated revoked (20261122200000 header)."
     },
     {
       "table": "release_authority_manifests",

@@ -8,6 +8,7 @@ import 'package:brightpath/core/capabilities/capability_home_gate.dart';
 import 'package:brightpath/core/capabilities/capability_projection.dart';
 import 'package:brightpath/core/capabilities/capability_projection_source.dart';
 import 'package:brightpath/core/auth/home_role.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const _me =
@@ -70,8 +71,14 @@ void main() {
   });
 
   test('no production rule carries a guessed catalogue operation id', () {
-    // LB-09 ids do not exist yet; every rule stays never-admitted.
-    expect(nativeCapabilityRules.every((r) => r.operationId == null), isTrue);
+    // LB-09 ids do not exist yet; every rule stays never-admitted. Production
+    // admission reads nativeCapabilityRulesProvider, so pin the EFFECTIVE
+    // value in a default container: an id smuggled in through a bootstrap
+    // override would be invisible to an assertion against the const alone.
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    final effective = container.read(nativeCapabilityRulesProvider);
+    expect(effective.every((r) => r.operationId == null), isTrue);
   });
 
   test('every prototype deep link is redirected to the explanation', () {

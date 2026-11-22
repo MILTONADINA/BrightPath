@@ -113,7 +113,11 @@ class NativeSessionRefresh {
         toRefreshOnlyRepresentation(jsonEncode(session.toJson())),
         generation,
       );
-      if (!await _writer.compareAndSwap(generation, value)) {
+      if (!await _writer.compareAndSwap(
+            generation,
+            value,
+            expectedRefreshToken: persistedRefreshToken(previous),
+          )) {
         throw const SessionRefreshUnavailable();
       }
     }
@@ -170,6 +174,7 @@ class NativeSessionRefresh {
     if (!await _writer.compareAndSwap(
           sessionGeneration(previous),
           representation,
+          expectedRefreshToken: refresh,
         ) ||
         persistedRefreshToken(await _writer.read()) != rotated) {
       throw const SessionRefreshUnavailable();

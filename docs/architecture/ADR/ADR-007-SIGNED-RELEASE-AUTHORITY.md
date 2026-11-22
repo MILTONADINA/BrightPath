@@ -7,10 +7,11 @@
 - **Depends on:** ADR-002, ADR-003, ADR-004, ADR-005 and ADR-006
 - **Product requirements:** `BP-RELEASE-ACTIVATION-001` through
   `BP-RELEASE-RECOVERY-001`
-- **Owner decisions still required:** signing identities and quorum, root and
-  online key custody, exact staged deployment selectors/cohort, production-promotion authority,
-  emergency-disable and recovery authority, compromise policy, revocation SLO,
-  and live activation approval
+- **Owner decisions still required:** immutable ratification receipts for the
+  reconciled signing, promotion, disable/recovery, compromise and revocation
+  policies in OWNER-RELEASE-001; actual root and online key custody ceremonies,
+  exact staged deployment selectors/cohort, and each live activation approval.
+  Delegated policy is not an owner signature (TRUST-R1 remains pending).
 
 The owner-directed full shipping target and engineering order are recorded in
 [`SHIPPING_SCOPE_DECISION.md`](../../product/SHIPPING_SCOPE_DECISION.md).
@@ -30,6 +31,34 @@ coverage or an exemption for dormant admitted code.
 > machine, or owner approval described below. It is also `FIXED_NOT_LIVE` for
 > Edge until `docs/OWNER_ACTIONS.md` records exact redeployment and orphan-removal
 > receipts; source and tests are not claims about the currently deployed bytes.
+
+## Reconciled local implementation contract (2026-11-21)
+
+The CTO reconciliation rule of 2026-11-21 under owner delegation makes
+`OWNER-RELEASE-001.md` (2026-11-18) govern conflicts with LB-10-D10-1.
+Owner ratification is pending as TRUST-R1; this amendment is not an owner
+receipt. Status remains Proposed. Only local implementation with disposable
+test keys is authorized. Non-conflicting LB-10-D10-1 clauses still apply.
+The exact supersessions are recorded below and repeated in OWNER-RELEASE-001;
+the unsigned receipt and exhaustive decision classification are in
+`docs/product/owner-decisions/ADR007_RECEIPT_DRAFT.md`.
+
+| Clause | Superseded LB-10-D10-1 text (verbatim excerpt) | Replacement under the CTO reconciliation rule of 2026-11-21 |
+| --- | --- | --- |
+| RC-1 | "build-attester (CI-bound KMS key; signs only the artifact-digest statement)"; "admission requires a matching build-attester statement for the exact commit and catalogue digest"; "If the build-attester cannot run (G-16 recurs) admissions stop; control 1 is never waived." | No automated process holds signing material or signs. CI produces unsigned digest/provenance evidence for owner review and human signing; exact commit/catalogue binding and admission validation remain mandatory. No CI signing-key dependency survives. |
+| RC-2 | "Q-A is bound to the profile ID FIRST_SCHOOL_PORTAL_V1 and to a production cohort of exactly one tenant"; "Replace the Q-A expiry 2027-03-31 with 2027-06-30 (the entitlement expiry), keeping the second-tenant and other-profile triggers."; "a release-trust key is lost or suspected compromised a second time" | Single human signer, not a compensated/time-limited quorum. A second trusted human triggers 2-of-N through a new boot-policy version. Dates, tenant count, profile count and compromise count do not create another signer or an automatic quorum change. Compromise containment remains mandatory. Independent manifest validity/entitlement caps and per-successor receipts remain. |
+| RC-3 | "a dwell of at least 24 hours between admission (the admission receipt timestamp) and the first selectable transition"; "Same-set re-binds to a new commit stay exempt (still attested, receipted and noticed)." | No mandatory admission dwell or cooling-off gate, including inherited A5/J-U03 text. Admission remains distinct from activation; every widening requires the owner, and production promotion is owner-only. Same-set rebinds retain evidence and receipt requirements, not CI attestation or notice prerequisites. |
+| RC-4 | "sends a notice to two recipients on different providers"; "If no sender exists, control 3 fails and no manifest is admitted" | Out-of-band notices are not a compensating authority or admission prerequisite. Append-only transition receipts and atomic audit/outbox remain mandatory; any notice delivery cannot sign, promote or widen authority. This does not waive compromise notification obligations under counsel review. |
+
+The historical cooling-off text already struck by J-U03 remains superseded;
+RC-3 replaces the operative admission-dwell correction too. RC-2 also replaces
+the corresponding A5 sunset and single-signer reversal triggers, not independent
+profile/entitlement limits. Root registration remains owner-protected; runtime
+registry changes may only reduce authority. Recovery/widening requires the owner
+with the root key under OWNER-RELEASE-001 §3, never autonomous signing. Automation
+may disable under bound abort signals, never re-enable. Owner-only promotion
+uses the canonical dev-to-main merge-commit PR. No staging policy, test key or
+local evidence satisfies RELEASE-AUTH-AC-012.
 
 ## Context
 
@@ -101,8 +130,9 @@ and owner receipt; it is never an ordinary profile transition.
 
 Public verification material is deliberately available to verifiers. Private
 signing material is never stored in the repository, artifact, manifest, log or
-ordinary Vercel runtime configuration; its approved KMS/HSM/custody design is an
-unresolved owner decision.
+ordinary Vercel runtime configuration. OWNER-RELEASE-001 §6 requires an offline
+hardware root and backup plus non-exportable human signing custody; actual key
+generation, custody evidence and protected installation remain owner acts.
 
 The trusted computing base (TCB) is exactly:
 

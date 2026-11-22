@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import 'app_secure_storage.dart';
+import 'secure_supabase_local_storage.dart';
 import 'supabase_build_config.dart';
 
 // FR-022 / FR-023 (BP-NATIVE-PROVIDER-CUSTODY-001): the refresh-only at-rest
@@ -64,6 +65,11 @@ String toRefreshOnlyRepresentation(String persisted) {
   return jsonEncode(refreshOnlyMap(_decodeObject(persisted)!));
 }
 
+/// The decoded at-rest representation, if it is a JSON object. Read-only: the
+/// refresh-only form carries no reusable access token (ADR-012 3).
+Map<String, dynamic>? persistedSessionMap(String? persisted) =>
+    _decodeObject(persisted);
+
 /// The refresh credential inside the adapter's representation, if any.
 String? persistedRefreshToken(String? persisted) {
   final token = _decodeObject(persisted)?['refresh_token'];
@@ -107,12 +113,5 @@ Future<void> migrateToSingleCustody(
       throw StateError('Retired credential key could not be removed');
     }
   }
-  final persisted = await storage.read(key: persistSessionKey);
-  if (carriesReusableAccessToken(persisted)) {
-    final redacted = toRefreshOnlyRepresentation(persisted!);
-    await storage.write(key: persistSessionKey, value: redacted);
-    if (await storage.read(key: persistSessionKey) != redacted) {
-      throw StateError('Refresh-only session rewrite could not be verified');
-    }
-  }
+  await migrateRefreshOnlySession(storage, persistSessionKey);
 }

@@ -41,6 +41,10 @@ class NativeSessionSdkBridge implements NativeSessionSdkGate {
 
   /// An entry written before generations existed gets one here (through the
   /// compare-and-swap), so the SDK session restored from it stays persistable.
+  ///
+  /// The stamp fences the whole entry it read: a logout that deletes the entry
+  /// in between must not be undone by writing it back, and a session another
+  /// writer replaced is never handed to the SDK from the stale copy.
   @override
   Future<String?> restoreForSdk() async {
     var persisted = await _writer.read();
@@ -49,7 +53,15 @@ class NativeSessionSdkBridge implements NativeSessionSdkGate {
         sessionGeneration(persisted) == null &&
         persistedRefreshToken(persisted) != null) {
       final stamped = withSessionGeneration(persisted, newSessionGeneration());
-      if (await _writer.compareAndSwap(null, stamped)) persisted = stamped;
+      if (await _writer.compareAndSwap(
+            null,
+            stamped,
+            expectedEntry: persisted,
+          )) {
+        persisted = stamped;
+      } else {
+        persisted = await _writer.read();
+      }
     }
     _sdkGeneration = sessionGeneration(persisted);
     return persisted;
@@ -75,6 +87,7 @@ class NativeSessionSdkBridge implements NativeSessionSdkGate {
     await _writer.compareAndSwap(
       generation,
       withSessionGeneration(value, generation),
+      expectedRefreshToken: persistedRefreshToken(stored),
     );
   }
 

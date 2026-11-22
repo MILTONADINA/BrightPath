@@ -6,6 +6,7 @@ import '../responsive/desktop_shell_destinations.dart';
 import '../responsive/responsive_builder.dart';
 import 'capability_admission.dart';
 import 'capability_copy.dart';
+import 'capability_destination_rules.dart';
 import 'capability_projection.dart';
 import 'capability_providers.dart';
 
@@ -27,11 +28,14 @@ class CapabilityAppShell extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final snapshot = watchCapabilitySnapshot(ref);
+    // The same rule source the router and the `/home` gate admit with, so a
+    // bound rule can never make deep-link admission and navigation disagree.
     final admitted = admittedDestinations<AppDestination>(
       destinations,
       snapshot.projection,
       snapshot.context,
       routeOf: (d) => d.route,
+      rules: ref.watch(nativeCapabilityRulesProvider),
     );
     final notice = capabilityNoticeText(
       snapshot.projection.usability(snapshot.context),

@@ -81,6 +81,12 @@ export interface BootObservation {
   catalogue_ids: ReadonlySet<string>;
   /** |authoritative clock - local clock|; null when the clock is unreadable. */
   clock_skew_ms: number | null;
+  /**
+   * D-AC12-4: independently observed digest of the reviewed source/build
+   * receipt for this running artifact (a TCB component 3 refinement); null
+   * when unobserved. Never taken from a policy or manifest.
+   */
+  build_provenance_digest: string | null;
 }
 
 export type BootPolicyVerdict =

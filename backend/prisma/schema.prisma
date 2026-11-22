@@ -28897,6 +28897,26 @@ model release_authority_cohort_assignments {
   @@schema("public")
 }
 
+// ADR-007 RELEASE-AUTH-AC-012 boot-installation record (D-AC12-5, D-AC12-8).
+// Migration: supabase/migrations/20261122190000_release_authority_boot_installations.sql
+// Append-only; strictly increasing anti_rollback_version per target is enforced by a trigger.
+
+/// PLATFORM_CONTROL_PLANE closed class: append-only verified boot-installation receipts per deployment target (no tenant_id; scoped by target_key).
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model release_authority_boot_installations {
+  id                    String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  target_key            String
+  anti_rollback_version BigInt
+  idempotency_key       String   @unique
+  receipt_digest        String   @unique
+  boot_policy_digest    String
+  root_key_id           String
+  installed_at          DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([target_key, anti_rollback_version], map: "release_authority_boot_installations_target_version_key")
+  @@schema("public")
+}
+
 // ---------------------------------------------------------------------------
 // Tables the migrations create that schema.prisma had no model for (the reverse
 // check in gate [60] refuses an extra table). Each model records the table's real

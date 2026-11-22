@@ -1,0 +1,131 @@
+import { test, expect } from './auth.fixture';
+import { declareListAJourney } from './list-a-gate';
+import { expectAuthenticatedView } from './authenticated-view';
+
+/**
+ * FIRST_SCHOOL_PORTAL_V1 list A journeys: daily attendance (LB-06-F16 portal
+ * exception, online only). Every step is a real UI action through the BFF; the
+ * persisted result is read back through the UI, never through a client SDK.
+ *
+ * The admin publishes a policy whose only configured session id is unique to
+ * this run, so the teacher's session for today is always new and the run never
+ * collides with a session committed by an earlier run. Synthetic data only.
+ *
+ * Preconditions on the local staging seed: the admin principal holds
+ * BP-ATTENDANCE-POLICY-001 and the teacher principal holds the attendance
+ * capabilities (first-school-role.catalogue.ts) for at least one cohort with at
+ * least one enrolled learner.
+ */
+const SESSION_ID = `e2e-${Date.now().toString(36)}`;
+
+declareListAJourney('attendance', ['admin', 'teacher'], {}, () =>
+  test.describe.serial('list A attendance journeys', () => {
+    test('BP-ATTENDANCE-POLICY-001: admin drafts and publishes a policy; the published version reads back as current', async ({
+      adminPage: page,
+    }) => {
+      await page.goto('/attendance/policy', { waitUntil: 'domcontentloaded' });
+      await expectAuthenticatedView(page, '/attendance/policy', /attendance policy/i);
+
+      await page.getByLabel('Configured sessions').fill(SESSION_ID);
+      for (const status of ['Present', 'Absent', 'Excused']) {
+        await page.getByRole('checkbox', { name: status }).check();
+      }
+      await page.getByRole('button', { name: 'Save draft' }).click();
+
+      const saved = page.getByRole('alert').filter({ hasText: /Draft version \d+ saved/ });
+      await expect(saved).toBeVisible({ timeout: 15_000 });
+      const draftNo = /Draft version (\d+) saved/.exec((await saved.textContent()) ?? '')?.[1];
+      expect(draftNo, 'the success notice names the draft version').toBeTruthy();
+
+      const draftRow = page.getByTestId(`policy-version-${draftNo}`);
+      await expect(draftRow).toContainText(SESSION_ID);
+      await expect(draftRow).toContainText('draft');
+      await draftRow.getByRole('button', { name: 'Publish' }).click();
+      await expect(
+        page
+          .getByRole('alert')
+          .filter({ hasText: `Version ${draftNo} is now the published attendance policy.` })
+      ).toBeVisible({ timeout: 15_000 });
+
+      // Read back after a reload: the server now reports this version as current.
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      const current = page.getByTestId('current-policy');
+      await expect(current).toContainText(`Version ${draftNo}`, { timeout: 15_000 });
+      await expect(current).toContainText(SESSION_ID);
+      await expect(page.getByTestId(`policy-version-${draftNo}`)).toContainText('published');
+    });
+
+    test('BP-ATTENDANCE-SESSION-001 / BP-ATTENDANCE-CAPTURE-001 / BP-ATTENDANCE-COMMIT-001: teacher opens the configured session, marks every learner and commits once', async ({
+      teacherPage: page,
+    }) => {
+      await page.goto('/teacher/attendance/configured', { waitUntil: 'domcontentloaded' });
+      await expectAuthenticatedView(page, '/teacher/attendance/configured', /mark attendance/i);
+      await expect(page.getByTestId('no-policy')).toHaveCount(0);
+
+      await page.getByRole('combobox', { name: 'Class' }).click();
+      await page.getByRole('option').first().click();
+      await page.getByRole('combobox', { name: 'Session' }).click();
+      await page.getByRole('option', { name: SESSION_ID }).click();
+      await page.getByRole('button', { name: 'Open session' }).click();
+
+      const roster = page.getByRole('list', { name: 'Session roster' });
+      await expect(roster, 'the seeded cohort must have at least one learner').toBeVisible({
+        timeout: 15_000,
+      });
+      const rows = roster.getByRole('listitem');
+      const learners = await rows.count();
+      expect(learners).toBeGreaterThan(0);
+      // Every learner starts unmarked; there is no default and no mark-all.
+      await expect(roster.getByText('Unmarked')).toHaveCount(learners);
+      const commit = page.getByRole('button', { name: 'Commit attendance' });
+      await expect(commit).toBeDisabled();
+
+      for (let i = 0; i < learners; i += 1) {
+        await rows
+          .nth(i)
+          .getByRole('button', { name: /^Present for / })
+          .click();
+      }
+      await expect(page.getByTestId('marked-count')).toHaveText(
+        `${learners} of ${learners} learners marked`
+      );
+      await commit.click();
+
+      const success = page.getByTestId('commit-success');
+      await expect(success).toContainText('Attendance committed. Effect id:', { timeout: 15_000 });
+      await expect(success.locator('strong')).not.toBeEmpty();
+    });
+
+    test('BP-ATTENDANCE-PROJECTION-001: the committed session reads back closed with the committed marks after a reload', async ({
+      teacherPage: page,
+    }) => {
+      await page.goto('/teacher/attendance/configured', { waitUntil: 'domcontentloaded' });
+      await expectAuthenticatedView(page, '/teacher/attendance/configured', /mark attendance/i);
+
+      await page.getByRole('combobox', { name: 'Class' }).click();
+      await page.getByRole('option').first().click();
+      await page.getByRole('combobox', { name: 'Session' }).click();
+      await page.getByRole('option', { name: SESSION_ID }).click();
+      await page.getByRole('button', { name: 'Open session' }).click();
+
+      // Re-opening returns the one existing aggregate; it is committed, so the
+      // projection shows it closed and every learner carries the committed mark.
+      await expect(page.getByTestId('commit-closed')).toHaveText(
+        'This session is already committed. Use a correction to change it.',
+        { timeout: 15_000 }
+      );
+      const roster = page.getByRole('list', { name: 'Session roster' });
+      const rows = roster.getByRole('listitem');
+      const learners = await rows.count();
+      expect(learners).toBeGreaterThan(0);
+      await expect(roster.getByText('Unmarked')).toHaveCount(0);
+      for (let i = 0; i < learners; i += 1) {
+        await expect(rows.nth(i).getByRole('button', { name: /^Present for / })).toHaveAttribute(
+          'aria-pressed',
+          'true'
+        );
+      }
+      await expect(page.getByRole('button', { name: 'Commit attendance' })).toHaveCount(0);
+    });
+  })
+);

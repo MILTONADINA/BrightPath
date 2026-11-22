@@ -13,7 +13,10 @@
 //     MFA-required population, so the admin journeys must answer the sign-in challenge);
 //   - the school role grants of seed.sh's teacher (teacher), finance preparer (finance_preparer) and finance
 //     approver (finance_approver), issued by the step-up principal through POST /api/v1/access/role-grants after a
-//     ROLE_GRANT step-up (never SQL); a grant already live (GET /api/v1/access/role-grants) is skipped.
+//     ROLE_GRANT step-up (never SQL); a grant already live (GET /api/v1/access/role-grants) is skipped;
+//   - the school's obligations (invoices), issued by that finance preparer from the seeded published fee-policy
+//     version through POST /api/v1/finance/obligation-batches (never SQL), unless an issued invoice already exists;
+//     a server refusal leaves only the statement fixture missing.
 //
 // Order, so that a failure leaves as little unrecoverable state as possible: every precondition first (accounts
 // file, SQL refusals, grant targets present, mail sink, operator and administrator sign-in), then the operator's
@@ -66,6 +69,9 @@ const SCHOOL_GRANTS = [
   { label: 'finance preparer', principalId: '5e1f000d-0000-4000-8000-000000000004', role: 'finance_preparer' },
   { label: 'finance approver', principalId: '5e1f000d-0000-4000-8000-000000000005', role: 'finance_approver' },
 ];
+// The one published fee-policy version of seed/synthetic-seed.sql (pg_temp.bp_uuid(11, 1)), from which the finance
+// preparer issues the school's obligations (invoices) through the product route.
+const FEE_POLICY_VERSION_ID = '5e1f000b-0000-4000-8000-000000000001';
 
 const log = (line) => process.stderr.write(`${new Date().toISOString()} e2e-principals: ${line}\n`);
 /** Set once the first factor is enrolled: from then on a failure leaves a factor whose secret nobody holds. */
@@ -131,9 +137,14 @@ function writeCredentials(entries) {
 //   E2E_SESSION_TARGET_NAME               the seeded teacher's profile name (13, 3), the staff lookup's display_name
 //   E2E_PLATFORM_GRANTEE_ID               the grant-less synthetic grantee (13, 7) of e2e-principals.sql, active and
 //                                         holding no live PLATFORM grant (never the operator)
-// Left out (each needs state this seed must not invent): E2E_OPS_SIGNAL_JOURNEY (an APPROVED signal inventory: an
-// approval fact with owner-decided retention and alert owner) and E2E_STATEMENT_ADMISSION_NUMBER (an ISSUED invoice:
-// a finance effect of the preparer's BP-INVOICE-ISSUE-001). The grade journeys also need the school's SIGNED
+//   E2E_STATEMENT_ADMISSION_NUMBER        the lowest admission number of a still-enrolled learner of the school
+//                                         (never learner 60, whom the withdrawal journey withdraws) holding an issued,
+//                                         owing invoice; the invoices come only from the preparer's obligation batch
+//                                         (POST /api/v1/finance/obligation-batches, BP-INVOICE-ISSUE-001), see
+//                                         issueObligations. Absent when that route refused.
+// Left out (it needs state this seed must not invent): E2E_OPS_SIGNAL_JOURNEY (an APPROVED signal inventory: the
+// route POST /api/v1/ops/signal-inventories exists, but its content - journey, signal, retention class and days,
+// alert owner, runbook - is an owner decision no spec settles). The grade journeys also need the school's SIGNED
 // assessment publication policy; this seed does not sign one (its content is a school decision).
 const FIXTURE_KEYS = [
   'E2E_ROSTER_PERIOD',
@@ -146,6 +157,7 @@ const FIXTURE_KEYS = [
   'E2E_GRADE_WITHDRAW_LEARNER_ID',
   'E2E_SESSION_TARGET_NAME',
   'E2E_PLATFORM_GRANTEE_ID',
+  'E2E_STATEMENT_ADMISSION_NUMBER',
 ];
 const FIXTURE_SQL = `
 WITH ids AS (
@@ -210,7 +222,18 @@ SELECT 'E2E_PLATFORM_GRANTEE_ID=' || p.id FROM ids JOIN public.profiles p
   ON p.id = ids.grantee_id AND p.tenant_id = ids.t AND p.status = 'active' AND p.archived_at IS NULL
  WHERE NOT EXISTS (SELECT 1 FROM public.access_grants g
                     WHERE g.principal_id = p.id AND g.scope_kind = 'PLATFORM' AND g.status = 'ACTIVE'
-                      AND (g.effective_to IS NULL OR g.effective_to > now()));
+                      AND (g.effective_to IS NULL OR g.effective_to > now()))
+UNION ALL
+(SELECT 'E2E_STATEMENT_ADMISSION_NUMBER=' || st.admission_number FROM ids JOIN public.students st
+   ON st.tenant_id = ids.t AND st.organization_id = ids.s AND st.deleted_at IS NULL
+  WHERE EXISTS (SELECT 1 FROM public.student_enrollments e
+                 WHERE e.student_id = st.id AND e.tenant_id = ids.t AND e.status = 'enrolled' AND e.deleted_at IS NULL
+                   AND e.id <> ids.enrolment_id)
+    AND EXISTS (SELECT 1 FROM public.invoices i
+                 WHERE i.tenant_id = ids.t AND i.organization_id = ids.s AND i.student_id = st.id
+                   AND i.deleted_at IS NULL AND i.status = 'pending' AND i.issued_date IS NOT NULL
+                   AND COALESCE(i.balance, i.total_amount) > 0)
+  ORDER BY st.admission_number LIMIT 1);
 `;
 
 /** Reads the fixture values (read-only) and writes the non-secret fixtures file atomically; returns the keys written. */
@@ -278,6 +301,20 @@ function grantTargetsPresent(container) {
             AND p.status = 'active' AND p.archived_at IS NULL;`,
       ),
     ) === SCHOOL_GRANTS.length
+  );
+}
+
+/** Precondition (read-only): the seeded fee-policy version is published at the seeded school. */
+function feeVersionPublished(container) {
+  return (
+    Number(
+      psql(
+        container,
+        `SELECT count(*) FROM public.fee_policy_versions v
+          WHERE v.id = '${FEE_POLICY_VERSION_ID}' AND v.tenant_id = '${TENANT_ID}'
+            AND v.organization_id = '${SCHOOL_ID}' AND v.status = 'published';`,
+      ),
+    ) === 1
   );
 }
 
@@ -494,6 +531,40 @@ async function issueSchoolGrants(session, password) {
   return issued;
 }
 
+// ---- obligations (invoices) issued by the finance preparer (product route only; never SQL) -----------------
+
+/**
+ * The finance preparer (password-only; finance_preparer grant from step 6) issues the school's obligations from
+ * the seeded published fee-policy version through POST /api/v1/finance/obligation-batches (BP-INVOICE-ISSUE-001,
+ * DTO defaults: no term, so year-wide), resuming until no item is pending. A refusal (for example the release
+ * admission's 404 RELEASE.OPERATION.DISABLED, or an MFA requirement) is logged and leaves the statement value
+ * missing: it is the server's decision, never repaired here. Returns true when the batch completed.
+ */
+async function issueObligations(email, password) {
+  const preparer = await signIn(email, password);
+  const idempotent = () => ({ ...preparer.write(), 'Idempotency-Key': randomUUID() });
+  const create = await request('POST', '/api/v1/finance/obligation-batches', {
+    headers: idempotent(),
+    body: { intent_id: randomUUID(), fee_policy_version_id: FEE_POLICY_VERSION_ID },
+  });
+  if (create.status !== 201) {
+    log(`obligation batch refused: ${create.status} ${errorCode(create)}; E2E_STATEMENT_ADMISSION_NUMBER stays missing`);
+    return false;
+  }
+  let batch = create.json?.data ?? create.json;
+  for (let round = 0; round < 50 && batch?.status === 'running' && batch?.counts?.pending > 0; round += 1) {
+    const resume = await request('POST', `/api/v1/finance/obligation-batches/${batch.id}/resume`, {
+      headers: idempotent(),
+      body: { intent_id: randomUUID() },
+    });
+    expectStatus(resume, 200, 'obligation batch resume');
+    batch = resume.json?.data ?? resume.json;
+  }
+  const counts = batch?.counts ?? {};
+  log(`obligation batch ${batch?.status ?? 'unknown'}: issued ${counts.issued ?? '?'}, refused ${counts.refused ?? '?'}, pending ${counts.pending ?? '?'}`);
+  return batch?.status === 'completed';
+}
+
 // ---- run ----------------------------------------------------------------------------------------------------
 
 const creds = readCredentials();
@@ -503,6 +574,9 @@ if (!operatorEmail || !operatorPassword) fail('the operator credentials are miss
 const adminEmail = creds.get('SYNTH_ADMIN_EMAIL');
 const adminPassword = creds.get('SYNTH_ADMIN_PASSWORD');
 if (!adminEmail || !adminPassword) fail('the school administrator credentials are missing from the accounts file; run seed.sh first');
+const preparerEmail = creds.get('SYNTH_PREPARER_EMAIL');
+const preparerPassword = creds.get('SYNTH_PREPARER_PASSWORD');
+if (!preparerEmail || !preparerPassword) fail('the finance preparer credentials are missing from the accounts file; run seed.sh first');
 
 // 1. Preconditions; nothing in this step changes auth state. The SQL writes only the grant-less grantee and
 //    refuses (rolling back) on an existing operator/administrator factor, step-up account or pending
@@ -511,6 +585,7 @@ const container = dbContainer();
 psql(container, readFileSync(SQL_FILE, 'utf8'));
 log('synthetic grantee written; preconditions hold (no factor, no step-up account, no pending administrator invitation)');
 if (!grantTargetsPresent(container)) fail('the seeded teacher, finance preparer or finance approver profile is missing or inactive; run seed.sh first');
+if (!feeVersionPublished(container)) fail('the seeded fee-policy version is missing or not published; run seed.sh first');
 // Non-secret journey values: written now, independent of the auth steps below.
 const fixtureKeys = writeFixtures(container);
 const absent = FIXTURE_KEYS.filter((key) => !fixtureKeys.includes(key));
@@ -564,4 +639,15 @@ log('TOTP factors enrolled for the operator, the school administrator and the st
 //    the tenant role-grant route; grants already live are skipped.
 const issuedGrants = await issueSchoolGrants(stepup, stepupPassword);
 log(`school role grants issued through the product route: ${issuedGrants.join(', ') || 'none (all already live)'}`);
+
+// 7. The statement fixture: an issued invoice, issued only by the finance preparer through the obligation route,
+//    then the fixtures file is rewritten so E2E_STATEMENT_ADMISSION_NUMBER is read back (read-only) from it.
+if (fixtureKeys.includes('E2E_STATEMENT_ADMISSION_NUMBER')) {
+  log('an issued invoice already exists; no obligation batch issued');
+} else {
+  await issueObligations(preparerEmail, preparerPassword);
+  const finalKeys = writeFixtures(container);
+  const stillAbsent = FIXTURE_KEYS.filter((key) => !finalKeys.includes(key));
+  log(`list A fixture values rewritten: ${finalKeys.join(', ') || 'none'}${stillAbsent.length ? `; not available: ${stillAbsent.join(', ')}` : ''}`);
+}
 log('done: run the list A journeys with E2E_LIST_A_JOURNEYS=true against this stack');

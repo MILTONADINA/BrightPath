@@ -3,7 +3,8 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart' show listEquals;
-import 'package:flutter/services.dart' show MissingPluginException, PlatformException;
+import 'package:flutter/services.dart'
+    show MissingPluginException, PlatformException;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../auth/app_secure_storage.dart';
@@ -25,6 +26,7 @@ const localStoreKeyEntryName = 'bp_local_store_key_v1';
 /// The cases stay distinct on purpose: only [LocalStoreKeyLoss] may ever be
 /// answered by purge-and-resync, and no purge runs while ADR-012 O8 is
 /// unconfirmed. None of them is a plaintext fallback.
+// TODO(ADR-012 O8): retain fail-closed refusal; no purge/resync until confirmed.
 sealed class LocalStoreKeyException implements Exception {
   const LocalStoreKeyException(this.reason);
 
@@ -55,7 +57,7 @@ class LocalStoreCipherUnavailable extends LocalStoreKeyException {
 }
 
 /// A plaintext SQLite database was found. Its purge is decision 5 of ADR-011,
-/// which is valid only while ADR-012 O8 is unconfirmed, so this refuses instead
+/// which requires ADR-012 O8 confirmation, so this refuses instead
 /// of deleting anything (`INV-SEC-024` verify-before-delete).
 class LocalStorePlaintextRefused extends LocalStoreKeyException {
   const LocalStorePlaintextRefused()

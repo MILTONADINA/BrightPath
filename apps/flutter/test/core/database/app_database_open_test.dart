@@ -145,6 +145,55 @@ void main() {
 
     tearDown(() => directory.delete(recursive: true));
 
+    test('ADR-011 Backup exclusion: exclude before creation and after open',
+        () async {
+      final existenceAtExclusion = <bool>[];
+      final db = await AppDatabase.open(
+        custodian: _AbsentKeyCustodian(_key),
+        directoryResolver: () async => directory,
+        backupExcluder: (file) async {
+          expect(file.path, '${directory.path}/brightpath.sqlite');
+          existenceAtExclusion.add(await file.exists());
+        },
+      );
+      addTearDown(db.close);
+      expect(existenceAtExclusion, [false, true]);
+    });
+
+    test('ADR-011 Backup exclusion: pre-open failure leaves key and file absent',
+        () async {
+      final custodian = _AbsentKeyCustodian(_key);
+      await expectLater(
+        AppDatabase.open(
+          custodian: custodian,
+          directoryResolver: () async => directory,
+          backupExcluder: (_) async => throw StateError('exclusion refused'),
+        ),
+        throwsStateError,
+      );
+      expect(custodian.created, 0);
+      expect(await File('${directory.path}/brightpath.sqlite').exists(), isFalse);
+    });
+
+    test('ADR-011 Backup exclusion: post-open failure refuses admission',
+        () async {
+      var exclusions = 0;
+      await expectLater(
+        AppDatabase.open(
+          custodian: _AbsentKeyCustodian(_key),
+          directoryResolver: () async => directory,
+          backupExcluder: (_) async {
+            if (++exclusions == 2) throw StateError('exclusion refused');
+          },
+        ),
+        throwsStateError,
+      );
+      expect(exclusions, 2);
+      final file = File('${directory.path}/brightpath.sqlite');
+      expect(await file.exists(), isTrue);
+      expect(_isPlaintext(file), isFalse);
+    });
+
     test(
         'ADR-011 decision 5 / INV-SEC-024: a plaintext database is refused and '
         'not deleted while the purge is unauthorized', () async {

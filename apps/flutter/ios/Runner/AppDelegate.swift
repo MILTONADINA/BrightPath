@@ -75,5 +75,44 @@ import workmanager_apple
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+    let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "BackupExclusion")!
+    let channel = FlutterMethodChannel(
+      name: "brightpath/backup_exclusion", binaryMessenger: registrar.messenger())
+    channel.setMethodCallHandler { call, result in
+      guard call.method == "excludeDatabase" else {
+        result(FlutterMethodNotImplemented)
+        return
+      }
+      guard let path = call.arguments as? String,
+            URL(fileURLWithPath: path).lastPathComponent == "brightpath.sqlite" else {
+        result(FlutterError(code: "invalid_database", message: nil, details: nil))
+        return
+      }
+      do {
+        let database = URL(fileURLWithPath: path)
+        let directory = database.deletingLastPathComponent()
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        var parent = directory
+        try parent.setResourceValues(values)
+        guard try parent.resourceValues(forKeys: [.isExcludedFromBackupKey])
+          .isExcludedFromBackup == true else {
+          throw NSError(domain: "BackupExclusion", code: 1)
+        }
+        for suffix in ["", "-wal", "-shm"] {
+          var file = URL(fileURLWithPath: path + suffix)
+          if FileManager.default.fileExists(atPath: file.path) {
+            try file.setResourceValues(values)
+            guard try file.resourceValues(forKeys: [.isExcludedFromBackupKey])
+              .isExcludedFromBackup == true else {
+              throw NSError(domain: "BackupExclusion", code: 1)
+            }
+          }
+        }
+        result(nil)
+      } catch {
+        result(FlutterError(code: "backup_exclusion_failed", message: nil, details: nil))
+      }
+    }
   }
 }

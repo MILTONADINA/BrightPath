@@ -6,6 +6,7 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:sqlite3/sqlite3.dart' as sqlite;
 
+import '../storage/ios_backup_exclusion.dart';
 import 'conduct_drafts_table.dart';
 import 'local_store_key.dart';
 import 'offline_operation_records_table.dart';
@@ -23,7 +24,6 @@ import 'daos/timetable_dao.dart';
 
 part 'app_database.g.dart';
 
-/// The 16-byte plaintext SQLite header (ADR-011 open-state matrix).
 const _plaintextSqliteHeader = 'SQLite format 3\u0000';
 
 /// The single Drift database: all offline data, reached only through typed
@@ -62,7 +62,6 @@ const _plaintextSqliteHeader = 'SQLite format 3\u0000';
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
-
   /// Increment with any table change and add a step in [migration].
   @override
   int get schemaVersion => 8;
@@ -108,11 +107,14 @@ class AppDatabase extends _$AppDatabase {
     LocalStoreKeyCustodian? custodian,
     Future<Directory> Function()? directoryResolver,
     QueryExecutor Function(File file, Uint8List key)? connectionFactory,
+    Future<void> Function(File)? backupExcluder,
   }) async {
     requireEncryptedBuild();
     final dbFolder =
         await (directoryResolver ?? getApplicationDocumentsDirectory)();
     final file = File(p.join(dbFolder.path, 'brightpath.sqlite'));
+    final excludeBackup = backupExcluder ?? excludeIosDatabaseBackup;
+    await excludeBackup(file);
     if (await _hasPlaintextHeader(file)) {
       throw const LocalStorePlaintextRefused();
     }
@@ -126,7 +128,6 @@ class AppDatabase extends _$AppDatabase {
     final database =
         AppDatabase((connectionFactory ?? _encryptedConnection)(file, key));
     try {
-      // Eager verify before any sync or query code sees a handle.
       await database
           .customSelect('SELECT count(*) AS c FROM sqlite_master')
           .getSingle();
@@ -139,9 +140,14 @@ class AppDatabase extends _$AppDatabase {
         'key did not open the local store: ${error.runtimeType}',
       );
     }
+    try {
+      await excludeBackup(file);
+    } catch (_) {
+      await database.close();
+      rethrow;
+    }
     return database;
   }
-
   static Future<bool> _hasPlaintextHeader(File file) async {
     if (!await file.exists()) return false;
     final handle = await file.open();
@@ -152,14 +158,12 @@ class AppDatabase extends _$AppDatabase {
       await handle.close();
     }
   }
-
   static QueryExecutor _encryptedConnection(File file, Uint8List key) =>
       NativeDatabase.createInBackground(
         file,
         setup: (database) => applyLocalStoreOpen(database, key),
       );
 }
-
 /// ADR-011 "Use": raw-key form, and `PRAGMA key` is the first statement.
 List<String> localStoreOpenStatements(Uint8List key) {
   final hex = key.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
@@ -169,7 +173,6 @@ List<String> localStoreOpenStatements(Uint8List key) {
     'PRAGMA busy_timeout = 30000',
   ];
 }
-
 /// An empty `cipher_version` means plain SQLite was linked (ADR-011).
 void requireCipherVersion(List<Map<String, Object?>> rows) {
   final version = rows.isEmpty ? null : rows.first['cipher_version'];
@@ -177,7 +180,6 @@ void requireCipherVersion(List<Map<String, Object?>> rows) {
     throw const LocalStoreCipherUnavailable();
   }
 }
-
 /// Refuses plain SQLite before a key or file is touched (ADR-011).
 void requireEncryptedBuild() {
   final probe = sqlite.sqlite3.openInMemory();
@@ -187,8 +189,6 @@ void requireEncryptedBuild() {
     probe.close();
   }
 }
-
-/// Key, cipher check, `sqlite_master` read, then WAL and busy timeout.
 void applyLocalStoreOpen(sqlite.Database database, Uint8List key) {
   final statements = localStoreOpenStatements(key);
   database.execute(statements.first);

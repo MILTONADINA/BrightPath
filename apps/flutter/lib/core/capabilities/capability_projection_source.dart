@@ -114,8 +114,17 @@ class PagedCapabilityProjectionSource implements CapabilityProjectionSource {
 /// cursor, more than [maxPages] pages, a transport failure, a non-2xx answer, a
 /// malformed page or a last page that is not complete yields
 /// [CapabilityProjection.unavailable] — never an "admit everything" fallback.
+///
+/// The generated `brightpath_mobile_api` projection still has no capabilities
+/// operation, so this one wire contract is written here. It is not trusted
+/// unchecked: `test/core/capabilities/capability_wire_contract_test.dart` reads
+/// `backend/openapi.json` and fails when the path, the parameter names, the
+/// `native` surface value or the page-size maximum drift.
 class ApiCapabilityProjectionSource implements CapabilityProjectionSource {
   static const path = '/me/capabilities';
+  static const surfaceParameter = 'surface';
+  static const limitParameter = 'limit';
+  static const afterParameter = 'after';
 
   /// Server-side maximum page size (`UxJourneysCapabilitiesQueryDto`).
   static const maxPageLimit = 100;
@@ -128,12 +137,23 @@ class ApiCapabilityProjectionSource implements CapabilityProjectionSource {
   ApiCapabilityProjectionSource({
     required this.client,
     required this.clockMs,
-    this.pageLimit = maxPageLimit,
+    int pageLimit = maxPageLimit,
     this.maxPages = 50,
-  }) : assert(
-         pageLimit > 0 && pageLimit <= maxPageLimit,
-         'pageLimit must be within 1..$maxPageLimit',
-       );
+  }) : pageLimit = _checkedPageLimit(pageLimit);
+
+  /// A limit outside the server's accepted range is a caller mistake, so it
+  /// fails here in every build. Release builds strip `assert`, and a rejected
+  /// query would otherwise just make every gated destination disappear.
+  static int _checkedPageLimit(int value) {
+    if (value < 1 || value > maxPageLimit) {
+      throw ArgumentError.value(
+        value,
+        'pageLimit',
+        'must be within 1..$maxPageLimit',
+      );
+    }
+    return value;
+  }
 
   @override
   Future<CapabilityProjection> load(CapabilityPrincipal principal) =>
@@ -148,9 +168,9 @@ class ApiCapabilityProjectionSource implements CapabilityProjectionSource {
     final response = await client.get<Object?>(
       path,
       queryParameters: <String, dynamic>{
-        'surface': CapabilityProjectionParser.nativeSurface,
-        'limit': pageLimit,
-        if (after != null) 'after': after,
+        surfaceParameter: CapabilityProjectionParser.nativeSurface,
+        limitParameter: pageLimit,
+        if (after != null) afterParameter: after,
       },
     );
     final status = response.statusCode ?? 0;

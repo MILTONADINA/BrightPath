@@ -241,4 +241,40 @@ void main() {
       expect(source, isNot(isA<MobileApiCapabilityProjectionSource>()));
     },
   );
+
+  test(
+    'feature-41 FR-009: a pageLimit outside 1..maxPageLimit is rejected at '
+    'construction in every build, and a valid one is still sent',
+    () async {
+      final adapter = _RecordingAdapter((_) => _json(_page(['OP_A'])));
+      final client = _client(adapter);
+
+      final rejected = <int>[
+        0,
+        -1,
+        ApiCapabilityProjectionSource.maxPageLimit + 1,
+      ];
+      for (final limit in rejected) {
+        expect(
+          () => ApiCapabilityProjectionSource(
+            client: client,
+            clockMs: () => 1000,
+            pageLimit: limit,
+          ),
+          throwsArgumentError,
+          reason: 'pageLimit $limit must fail at construction, not at the '
+              'server or only under asserts',
+        );
+      }
+      expect(adapter.requests, isEmpty);
+
+      final bounded = await ApiCapabilityProjectionSource(
+        client: client,
+        clockMs: () => 1000,
+        pageLimit: 10,
+      ).load(_me);
+      expect(bounded.admits('OP_A', _ctx), isTrue);
+      expect(adapter.requests.single.queryParameters['limit'], 10);
+    },
+  );
 }

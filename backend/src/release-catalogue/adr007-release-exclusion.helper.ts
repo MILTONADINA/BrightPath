@@ -5,6 +5,22 @@ import {
   type DiscoveredController,
 } from './release-catalogue-binding.helper';
 
+/** A build projection only: never replace the complete signed catalogue. */
+export function admittedReleaseEntries(
+  entries: readonly CatalogueEntry[],
+  allowlist: readonly string[] | null,
+): readonly CatalogueEntry[] {
+  if (allowlist === null) return entries;
+  const allowed = new Set(allowlist);
+  if (allowed.size !== allowlist.length)
+    throw new Error('DUPLICATE_RELEASE_OPERATION');
+  for (const id of allowed) {
+    if (!entries.some((entry) => entry.catalogue_operation_id === id))
+      throw new Error(`UNKNOWN_RELEASE_OPERATION:${id}`);
+  }
+  return entries.filter((entry) => allowed.has(entry.catalogue_operation_id));
+}
+
 /** Exclusion is subtractive only; it never supplies runtime release authority.
  * Call before Nest mounts routes or Swagger scans executable metadata.
  * A profile applies to the entire process and cannot be widened after narrowing.
@@ -14,20 +30,14 @@ export function excludeNonAdmittedHandlers(
   entries: readonly CatalogueEntry[],
   allowlist: readonly string[],
 ): void {
+  const admitted = admittedReleaseEntries(entries, allowlist);
   const allowed = new Set(allowlist);
-  if (allowed.size !== allowlist.length)
-    throw new Error('DUPLICATE_RELEASE_OPERATION');
-  for (const id of allowed) {
-    if (!entries.some((entry) => entry.catalogue_operation_id === id)) {
-      throw new Error(`UNKNOWN_RELEASE_OPERATION:${id}`);
-    }
-  }
   const byBinding = new Map<string, CatalogueEntry>();
   for (const entry of entries) {
     if (byBinding.has(entry.binding))
       throw new Error(`DUPLICATE_RELEASE_BINDING:${entry.binding}`);
     byBinding.set(entry.binding, entry);
-    if (allowed.has(entry.catalogue_operation_id)) {
+    if (admitted.includes(entry)) {
       for (const dependency of entry.dependencies) {
         if (!allowed.has(dependency))
           throw new Error(`UNRELEASED_CHILD:${dependency}`);

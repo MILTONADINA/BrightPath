@@ -184,7 +184,13 @@ def analyze(source: str) -> dict[str, object]:
 
 
 def main() -> int:
-    payload = json.load(sys.stdin)
+    # The caller passes the payload as a file path; reading stdin to EOF hung
+    # when the parent never closed the pipe (2026-11-21, blocked in read(2)).
+    if len(sys.argv) > 1:
+        with open(sys.argv[1], encoding="utf-8") as handle:
+            payload = json.load(handle)
+    else:
+        payload = json.load(sys.stdin)
     if not isinstance(payload, dict):
         raise ValueError("expected a path-to-source object")
     result = {

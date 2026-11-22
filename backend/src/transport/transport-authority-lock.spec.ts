@@ -1,30 +1,21 @@
 // PENDING-MIGRATION-COVERAGE: transport_handover_authorities @ 20261020000100_bpa_transport.sql
 // Clause: INV-CONC-001 - authority and clock are read under the database lock.
 import { Prisma } from '@prisma/client';
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   loadAuthoritiesLocked,
   lockAuthorityRows,
 } from './transport-authorities.helper';
 
-// The backend-only verification mount has no supabase/ tree, so the spec reads
-// the bundled copy and, where the checkout has the PostgreSQL proof's fixture,
-// requires the two to be byte-identical.
+// The backend-only verification mount has no supabase/ tree, so this spec reads
+// the bundled copy. That it is byte-identical to the PostgreSQL proof's fixture
+// under supabase/migrations/tests/fixtures is asserted by
+// transport-authority-lock.repo-contract.test.ts at gate [84]
+// (INV-VERIFY-097).
 const fixture = readFileSync(
   join(__dirname, 'fixtures', 'bpa_transport_authority_lock.sql'),
   'utf8',
-);
-const proofFixturePath = join(
-  __dirname,
-  '..',
-  '..',
-  '..',
-  'supabase',
-  'migrations',
-  'tests',
-  'fixtures',
-  'bpa_transport_authority_lock.sql',
 );
 const collapse = (text: string) => text.replace(/\s+/g, ' ').trim();
 const SCOPE = { tenant_id: 'tenant-1', organization_id: 'org-1' };
@@ -44,12 +35,6 @@ const lockedStatement = async (
 };
 
 describe('authorityLockSql [PENDING MIGRATION — NOT DEPLOYED: transport_handover_authorities]', () => {
-  it('bundled fixture equals the PostgreSQL proof fixture when it is present', () => {
-    if (existsSync(proofFixturePath)) {
-      expect(readFileSync(proofFixturePath, 'utf8')).toBe(fixture);
-    }
-  });
-
   it('with a recipient is exactly the statement the PostgreSQL proof runs', async () => {
     const sql = await lockedStatement('guardian-1');
     expect(collapse(sql.text)).toBe(collapse(fixture));

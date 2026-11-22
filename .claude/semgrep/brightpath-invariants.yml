@@ -910,7 +910,7 @@ rules:
       include: ["apps/portal/src"]
       exclude: ["**/*.test.*", "**/*.spec.*", "**/tests/**"]
     pattern-regex: >-
-      \b(?:localStorage|sessionStorage)\s*(?:\.\s*(?:getItem|setItem|removeItem)\s*\(\s*|\[\s*)['"`](?:access_token|refresh_token|sync_user_id|sync_tenant_id|sync_queue\w*|brightpath_event_cursor\w*|update_checker_\w*|_brightpath_\w*|_attendance_markable|known_absent)['"`]
+      \b(?:localStorage|sessionStorage)\s*(?:\.\s*(?:getItem|setItem|removeItem)\s*\(\s*|\[\s*)['"`](?:bp_local_store_key_v1|access_token|refresh_token|sync_user_id|sync_tenant_id|sync_queue\w*|brightpath_event_cursor\w*|update_checker_\w*|_brightpath_\w*|_attendance_markable|known_absent)['"`]
 
   - id: brightpath-browser-provider-oauth
     languages: [ts]

@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'app_secure_storage.dart';
+import 'legacy_session_migrations.dart';
 import 'native_session_generation.dart';
 import 'refresh_only_session.dart';
 
@@ -31,6 +32,12 @@ class NativeSessionEntryWriter {
 
   Future<String?> read() => _storage.read(key: key);
 
+  /// The pre-R95 policy copy of the entry (ADR-012 3 "Legacy data"). The
+  /// Keychain accessibility is part of the item query, so [read] cannot see
+  /// what a pre-R95 release wrote under `unlocked`.
+  Future<String?> readLegacyPolicy() =>
+      _storage.read(key: key, iOptions: legacyWhenUnlockedIOSOptions);
+
   /// Write [value] and verify it by read-back. Throws [StateError] when the
   /// platform store does not return what was written.
   Future<void> writeVerified(String persistSessionString) async {
@@ -42,17 +49,69 @@ class NativeSessionEntryWriter {
 
   /// Write [value] only while the stored generation equals [expected] (null
   /// means an entry without a generation; an absent entry never matches a
-  /// non-null [expected], so a logout is never resurrected). Returns false
-  /// when the generation moved; throws when the read-back fails.
-  Future<bool> compareAndSwap(String? expected, String value) async {
+  /// non-null [expected], so a logout is never resurrected). [expectedEntry]
+  /// fences the whole entry for a migration; [expectedRefreshToken] fences the
+  /// credential a rotation spent, so a rotation that another writer already
+  /// replaced is never overwritten with the stale one. Returns false when a
+  /// fence moved; throws when the read-back fails.
+  Future<bool> compareAndSwap(
+    String? expected,
+    String value, {
+    String? expectedEntry,
+    String? expectedRefreshToken,
+  }) async {
     final stored = await read();
+    // Migration also fences legacy entries without a generation and refreshes
+    // within the same generation, so stale credentials cannot be restored.
+    if (expectedEntry != null && stored != expectedEntry) return false;
+    if (expectedRefreshToken != null &&
+        persistedRefreshToken(stored) != expectedRefreshToken) {
+      return false;
+    }
     if (expected != null && stored == null) return false;
     if (sessionGeneration(stored) != expected) return false;
     await writeVerified(value);
     return true;
   }
 
-  Future<void> delete() => _storage.delete(key: key);
+  /// Delete the entry and verify it is gone, including the pre-R95 policy copy
+  /// a current-policy delete cannot match. Throws [StateError] when a
+  /// credential copy survives, so logout/purge never reports a clean state it
+  /// did not observe.
+  Future<void> delete() async {
+    await _storage.delete(key: key);
+    if (await read() != null) {
+      throw StateError('Session entry delete could not be verified');
+    }
+    await deleteLegacyPolicy();
+  }
+
+  /// Delete the pre-R95 policy copy and verify it is gone.
+  Future<void> deleteLegacyPolicy() async {
+    await _storage.delete(key: key, iOptions: legacyWhenUnlockedIOSOptions);
+    if (await readLegacyPolicy() != null) {
+      throw StateError('Legacy-policy session entry could not be removed');
+    }
+  }
+}
+
+/// FR-023 / ADR-012 4.2: migration uses the same verified CAS writer as Auth.
+/// A concurrent change refuses startup; an explicit retry reads the new entry.
+Future<void> migrateRefreshOnlySession(
+  FlutterSecureStorage storage,
+  String persistSessionKey,
+) async {
+  final writer = NativeSessionEntryWriter(storage, persistSessionKey);
+  await migrateLegacyPolicyEntry(writer);
+  final persisted = await writer.read();
+  if (!carriesReusableAccessToken(persisted)) return;
+  if (!await writer.compareAndSwap(
+    sessionGeneration(persisted),
+    toRefreshOnlyRepresentation(persisted!),
+    expectedEntry: persisted,
+  )) {
+    throw StateError('Session entry changed during refresh-only migration');
+  }
 }
 
 /// A [LocalStorage] backed by [FlutterSecureStorage] (Android Keystore / iOS
@@ -129,22 +188,10 @@ class SecureSupabaseLocalStorage extends LocalStorage {
   /// transfer leaves its source intact so the explicit startup retry can recover.
   Future<void> _migrateLegacyPlaintextSession() async {
     final prefs = await _legacyPreferences();
-    final legacy = prefs.getString(persistSessionKey);
-    if (legacy == null) return;
-    final current = await _storage.read(key: persistSessionKey);
-    if (current == null) {
-      try {
-        await _writer.writeVerified(toRefreshOnlyRepresentation(legacy));
-      } on StateError {
-        throw StateError('Secure session migration could not be verified');
-      }
-    }
-    if (!await prefs.remove(persistSessionKey)) {
-      throw StateError('Legacy session cleanup failed');
-    }
-    await prefs.reload();
-    if (prefs.containsKey(persistSessionKey)) {
-      throw StateError('Legacy session cleanup could not be verified');
-    }
+    await migrateLegacyPlaintextSession(
+      preferences: prefs,
+      persistSessionKey: persistSessionKey,
+      writer: _writer,
+    );
   }
 }

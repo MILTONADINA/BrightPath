@@ -14,6 +14,11 @@ import {
 } from './manifest-admission.helper-shape';
 import { artifactBuildFindings } from './artifact-build-observation.helper';
 import {
+  PROFILE_DECLARATION_SHAPES,
+  profileDeclarationFindings,
+  profileEvidenceFindings,
+} from './profile-evidence-admission.helper';
+import {
   canonicalJson,
   closedShapeFindings,
   deploymentTargetFindings,
@@ -37,6 +42,7 @@ import {
   type BootPolicy,
   type DeploymentTarget,
   type ProfileManifestBody,
+  type ProfileAdmissionContract,
   type QuorumAction,
 } from './release-authority.types';
 
@@ -68,6 +74,10 @@ const PROFILE_KEYS = [
   'stream_bounds',
   'dependencies',
   'evidence_digests',
+  'evidence_bindings',
+  'compatibility',
+  'scope',
+  'surface_channel',
   'abort_signals',
   'recovery_id',
 ] as const;
@@ -86,6 +96,7 @@ export const PROFILE_MANIFEST_SCHEMA_DIGEST = sha256Digest(
     schema: PROFILE_MANIFEST_SCHEMA,
     envelope: ENVELOPE_KEYS,
     body: PROFILE_KEYS,
+    declarations: PROFILE_DECLARATION_SHAPES,
     signature: SIGNATURE_KEYS,
   }),
 );
@@ -113,6 +124,8 @@ const PROFILE_CHECKS = [
   'STREAM_BOUNDS',
   'DEPENDENCIES',
   'EVIDENCE',
+  'COMPATIBILITY',
+  'TAGGED_SCOPE',
   'ABORT_SIGNALS',
   'SIGNATURES',
   'QUORUM',
@@ -127,6 +140,8 @@ export interface AdmissionContext {
   catalogue_ids: ReadonlySet<string>;
   /** Trusted build-probe output; mandatory for artifact admission, not profiles. */
   observed_build?: ArtifactBuildObservation;
+  /** Trusted evidence/catalogue projection, never taken from the candidate. */
+  profile_contract?: ProfileAdmissionContract;
   now: Date;
 }
 
@@ -214,6 +229,8 @@ export function admitProfileManifest(
 ): AdmissionVerdict<ProfileManifestBody> {
   const env = parseEnvelope(bytes, PROFILE_KEYS, PROFILE_MANIFEST_SCHEMA);
   if (!env.ok) return env;
+  const declarations = profileDeclarationFindings(env.body);
+  if (declarations.length) return { ok: false, findings: declarations };
   if (!isProfileManifestBody(env.body)) {
     const findings: string[] = [];
     if (!isStringArray(env.body.evidence_digests))
@@ -255,6 +272,9 @@ export function admitProfileManifest(
     f.push('EVIDENCE_DIGESTS_INVALID');
   }
   if (!isStringArray(b.abort_signals)) f.push('ABORT_SIGNALS_INVALID');
+  // Admission must not turn a signed self-declaration into reviewed evidence.
+  if (f.length === 0)
+    f.push(...profileEvidenceFindings(b, ctx.profile_contract, ctx.catalogue_digest, ctx.now));
   return finish(
     'PROFILE',
     'ADMIT_PROFILE',

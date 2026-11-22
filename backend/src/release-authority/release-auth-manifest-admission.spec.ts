@@ -17,6 +17,7 @@ import {
   signEnvelope,
   testArtifactBody,
   testBuildObservation,
+  testProfileContract,
   testPolicy,
   testProfileBody,
   testSigner,
@@ -32,6 +33,7 @@ const policy = testPolicy([
   { signer: revoked, roles: ['PROFILE_SIGNER'], revoked: true },
 ]);
 const ctx: AdmissionContext = {
+  profile_contract: testProfileContract(),
   observed_build: testBuildObservation(),
   policy,
   policy_digest: sha256Digest('policy'),

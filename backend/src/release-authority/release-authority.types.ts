@@ -101,6 +101,37 @@ export interface ArtifactManifestBody {
   provenance_digest: string;
 }
 
+export type TaggedProfileScope =
+  | { kind: 'PUBLICATION'; publication_id: string }
+  | { kind: 'TENANT'; tenant_id: string }
+  | { kind: 'SCHOOL'; tenant_id: string; leaf_school_id: string };
+
+export interface RequirementEvidenceBinding {
+  catalogue_operation_id: string;
+  requirement_id: string;
+  acceptance_id: string;
+  evidence_digest: string;
+}
+
+export interface ProfileCompatibility {
+  versions: Record<'portal' | 'pwa' | 'native' | 'api' | 'sdk' | 'database' | 'manifest', string[]>;
+  effective_from: string;
+  effective_to: string;
+  coexistence_evidence_digest: string;
+}
+
+/** Independently reviewed input; never populated from candidate declarations. */
+export interface ProfileAdmissionContract {
+  artifact_manifest_digest: string;
+  catalogue_digest: string;
+  scope: TaggedProfileScope;
+  surface_channel: { surface: string; channel: string };
+  operation_scope_kinds: Readonly<Record<string, TaggedProfileScope['kind']>>;
+  bindings: readonly RequirementEvidenceBinding[];
+  compatibility: ProfileCompatibility;
+  evidence: Readonly<Record<string, { effective_from: string; effective_to: string }>>;
+}
+
 export interface ProfileManifestBody {
   schema: string;
   profile_manifest_id: string;
@@ -116,6 +147,10 @@ export interface ProfileManifestBody {
   stream_bounds: Record<string, { max_bytes: number; chunk_bytes: number }>;
   dependencies: Record<string, string[]>;
   evidence_digests: string[];
+  evidence_bindings: RequirementEvidenceBinding[];
+  compatibility: ProfileCompatibility;
+  scope: TaggedProfileScope;
+  surface_channel: { surface: string; channel: string };
   abort_signals: string[];
   recovery_id: string;
 }

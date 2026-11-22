@@ -21,6 +21,7 @@ import {
   type BootPolicy,
   type DeploymentTarget,
   type ProfileManifestBody,
+  type ProfileAdmissionContract,
   type SignerRole,
 } from '../release-authority.types';
 
@@ -165,6 +166,10 @@ export function testProfileBody(
     stream_bounds: {},
     dependencies: { 'backend:POST /api/v1/widgets/:id': ['backend:GET /api/v1/widgets'] },
     evidence_digests: [sha256Digest('evidence')],
+    evidence_bindings: testProfileContract().bindings.map((binding) => ({ ...binding })),
+    compatibility: testProfileContract().compatibility,
+    scope: testProfileContract().scope,
+    surface_channel: testProfileContract().surface_channel,
     abort_signals: ['error_rate_5xx'],
     recovery_id: 'recovery-1',
     ...overrides,
@@ -172,6 +177,36 @@ export function testProfileBody(
 }
 
 export { manifestDigest };
+
+/** Independently specified reviewed evidence, not copied from the candidate. */
+export function testProfileContract(): ProfileAdmissionContract {
+  const interval = {
+    effective_from: '2026-01-01T00:00:00.000Z',
+    effective_to: '2027-01-01T00:00:00.000Z',
+  };
+  return {
+    artifact_manifest_digest: manifestDigest(testArtifactBody()),
+    catalogue_digest: TEST_CATALOGUE_DIGEST,
+    scope: { kind: 'TENANT', tenant_id: 'tenant-1' },
+    surface_channel: { surface: 'PORTAL', channel: 'web-production' },
+    operation_scope_kinds: Object.fromEntries(TEST_OPS.map((op) => [op, 'TENANT'])),
+    bindings: TEST_OPS.slice(0, 2).map((op, i) => ({
+      catalogue_operation_id: op,
+      requirement_id: `BP-WIDGET-00${i + 1}`,
+      acceptance_id: `WIDGET-AC-00${i + 1}`,
+      evidence_digest: sha256Digest('evidence'),
+    })),
+    compatibility: {
+      versions: {
+        portal: ['1'], pwa: ['1'], native: ['1'], api: ['1'],
+        sdk: ['1'], database: ['1'], manifest: ['1'],
+      },
+      ...interval,
+      coexistence_evidence_digest: sha256Digest('evidence'),
+    },
+    evidence: { [sha256Digest('evidence')]: { ...interval } },
+  };
+}
 
 /** A signed owner receipt (review F4/F5) for one exact transition. */
 export function ownerReceipt(

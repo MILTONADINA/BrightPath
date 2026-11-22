@@ -25,7 +25,8 @@ abstract class AuthHydration extends Notifier<AuthState> {
   /// the one entry and validates/refreshes one session generation.
   ///
   /// The entry is read first, so a launch with no credential never calls the
-  /// provider. An indeterminate refresh must not be treated as revocation.
+  /// provider. An indeterminate refresh is not revocation: custody, the queue
+  /// and the cached lease stay, and the app still opens offline (ADR-012 6).
   @visibleForTesting
   Future<void> restoreCustodySession() async {
     final authority = NativeSessionAuthority.forStorage(secureStorage);
@@ -34,8 +35,8 @@ abstract class AuthHydration extends Notifier<AuthState> {
     try {
       rejected = await authority.refresh() == null;
     } on SessionRefreshUnavailable {
-      state = state.copyWith(status: AuthStatus.unauthenticated);
-      return;
+      // Locked storage/network failure is not revocation. Keep custody intact
+      // and hydrate the last-known identity from the offline lease.
     }
     if (rejected) {
       // No usable credential or an explicit provider rejection: fence the

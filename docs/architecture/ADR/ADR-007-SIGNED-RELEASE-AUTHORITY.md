@@ -120,6 +120,50 @@ policy replacement, key rotation/custody and dev-to-main promotion stay protecte
 owner deployment acts, not runtime exemptions. This documentation changes no
 backend constant and does not bypass today's health-only refusal.
 
+### CTO decisions under delegation (2026-11-22)
+
+These resolve the technical items below for local implementation only. They
+are CTO decisions under the owner's delegation, not owner receipts; TRUST-R1
+ratification, AC-012 and every custody act remain owner acts. Where two
+readings existed, the more restrictive one was chosen.
+
+- D-CP-1 Granularity: exclusion, fence and audit are internal transactional
+  steps of `release-authority.transition` (and of admission), never separately
+  invocable or separately catalogued. They are never gated independently, so
+  A §3 does not require distinct nodes. The externally invocable control-plane
+  list is therefore the two probes plus `admit-artifact`, `admit-profile`,
+  `transition`, `change-cohort`, `revoke-key`, `recover` and `lookup`, in that
+  order (nine ids).
+- D-CP-2 Submission authentication: both are required. The owner signature
+  carries authority, and an authenticated platform-operator session carries
+  ingress accountability (MFA step-up, CSRF on the BFF channel, rate limit, and
+  an idempotency key bound to the evidence digest). A relayed machine
+  submission without an operator session is refused. A session alone never
+  authorizes widening, re-enable, recovery or key registration.
+- D-CP-3 Owner disable and abort signals: an owner disable needs an MFA
+  stepped-up owner operator session and no fresh signature (O §3). An automated
+  abort is accepted only as a server-observed signal named in the exact
+  admitted manifest. Its provenance is the server's own measurement, never a
+  caller-supplied flag, and a replay of the same signal id is a no-op. Expiry
+  and supersession happen only by server clock and admitted successor, with no
+  other initiator.
+- D-CP-4 Root versus online keys: following O §3 literally, widening, re-enable,
+  recovery, cohort widening and key revocation require a receipt verifiable
+  against the root key. An online owner key may sign only narrowing transitions
+  and disable receipts. Helpers that accept OWNER_APPROVER for WIDEN or
+  ANTI_ROLLBACK must require the root-key class.
+- D-CP-5 Cohort changes: classification uses the resulting effective authority,
+  not list size. A change that selects any wider baseline, profile or
+  population for any principal is widening (D-CP-4). Each revision updates the
+  revision, fence and exclusion atomically in one serializable transaction.
+- D-CP-6 Read scope: liveness is public and tenant-free. Detailed readiness and
+  `lookup` are operator-only. `lookup` returns only intents created by the
+  same principal, unless a separately authorized recovery operator is named in
+  the admitted manifest. There is no audit browsing endpoint.
+- Still owner acts (not decided here): the custody ceremony,
+  suspected-compromise cutoff evidence, real deployment and cohort identities,
+  TRUST-R1 ratification and the AC-012 boot-installation receipt.
+
 ### Open for owner/CTO decision
 
 - Identifier granularity: the table proposes separate exclusion/fence/audit and

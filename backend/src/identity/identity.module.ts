@@ -33,8 +33,7 @@ import { roleGrantInvitationPorts } from '../auth/role-grants/role-grant-invitat
 import { invitationDeliveryBinding } from './invitation-capture-delivery.adapter';
 import { EmailModule } from '../communication/email/email.module';
 import { EmailService } from '../communication/email/email.service';
-import { SystemEmailLinkCustody } from '../communication/email/system-email/system-email-link-custody.helper';
-import { EmailCeremonyLinkMailer } from '../auth/web-ceremonies/ceremony-link-mailer.helper';
+import { invitationSetupDeliveryBinding } from './invitation-setup-link-delivery.adapter';
 
 /**
  * Feature 21: identity, principal binding, invitations and learner
@@ -68,24 +67,20 @@ import { EmailCeremonyLinkMailer } from '../auth/web-ceremonies/ceremony-link-ma
       useValue: UNCONFIGURED_CONTACT_CHANGE_PORTS,
     },
     // OWNER-GRANT-001: ceiling and acceptance grant from the role-grant store.
-    // OWNER-INVITE-001: delivery emails the ACCOUNT_SETUP ceremony link through
+    // OWNER-INVITE-001: delivery emails the tenant invitation link through
     // the single email operation (LB-17), or writes the local capture file when
     // INVITATION_CAPTURE_ENABLED is set; without a portal origin it refuses and
     // the issue path withdraws the pending invitation (FR-020).
     {
       provide: INVITATION_POLICY_PORTS,
-      useFactory: (
-        prisma: PrismaService,
-        email: EmailService,
-        custody: SystemEmailLinkCustody,
-      ) => ({
+      useFactory: (prisma: PrismaService, email: EmailService) => ({
         ...roleGrantInvitationPorts(prisma),
         ...invitationDeliveryBinding(
           process.env,
-          new EmailCeremonyLinkMailer(email, custody),
+          invitationSetupDeliveryBinding(email, prisma, process.env),
         ),
       }),
-      inject: [PrismaService, EmailService, SystemEmailLinkCustody],
+      inject: [PrismaService, EmailService],
     },
   ],
 })

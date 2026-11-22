@@ -10,6 +10,7 @@ import { SystemEmailResolverRegistry } from './system-email/system-email-resolve
 import { SystemEmailBoundaryService } from './system-email/system-email-boundary.service';
 import { SystemEmailLinkCustody } from './system-email/system-email-link-custody.helper';
 import { PASSWORD_RECOVERY_LINK_PROVIDERS } from './system-email/resolvers/password-recovery-link.provider';
+import { ACCOUNT_SETUP_LINK_PROVIDERS } from './system-email/resolvers/account-setup-link.provider';
 
 /**
  * BPB-API-REPLAY FR-006: email (the one V1 external effect) is initiated only
@@ -24,6 +25,7 @@ import { PASSWORD_RECOVERY_LINK_PROVIDERS } from './system-email/resolvers/passw
     SystemEmailResolverRegistry,
     SystemEmailLinkCustody,
     ...PASSWORD_RECOVERY_LINK_PROVIDERS,
+    ...ACCOUNT_SETUP_LINK_PROVIDERS,
     {
       provide: SystemEmailBoundaryService,
       inject: [PrismaService, SystemEmailResolverRegistry],

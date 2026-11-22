@@ -59,9 +59,10 @@ describe('ceremony link delivery through the one email operation', () => {
     expect(custody.take(RECOVERY_ISSUANCE)).toBeNull();
   });
 
-  it('names the setup purpose in the message it sends', async () => {
+  it('sends the setup link under its own system context and message', async () => {
     const sendEmail = jest.fn().mockResolvedValue({ success: true });
-    await mailer(sendEmail).sendLink({
+    const custody = new SystemEmailLinkCustody();
+    await mailer(sendEmail, custody).sendLink({
       to: 'invitee@example.test',
       purpose: 'SETUP',
       url: URL_SETUP,
@@ -70,6 +71,26 @@ describe('ceremony link delivery through the one email operation', () => {
     const message = sendEmail.mock.calls[0][0];
     expect(message.subject).toBe('Set your BrightPath password');
     expect(message.text).toContain('set the password');
+    expect(message.text).toContain(URL_SETUP);
+    expect(sendEmail.mock.calls[0][1]).toEqual({
+      kind: 'system',
+      purpose: 'ACCOUNT_SETUP_LINK',
+      issuanceId: SETUP_ISSUANCE,
+    });
+    expect(custody.take(SETUP_ISSUANCE)).toBeNull();
+  });
+
+  it('never sends a ceremony link without a durable issuance anchor', async () => {
+    const sendEmail = jest.fn().mockResolvedValue({ success: true });
+    await expect(
+      mailer(sendEmail).sendLink({
+        to: 'p@example.test',
+        purpose: 'SETUP',
+        url: URL_SETUP,
+        issuanceId: 'link-1',
+      }),
+    ).rejects.toThrow('SYSTEM_EMAIL_CUSTODY_DENIED');
+    expect(sendEmail).not.toHaveBeenCalled();
   });
 
   it('reports a failed delivery without disclosing the provider text', async () => {

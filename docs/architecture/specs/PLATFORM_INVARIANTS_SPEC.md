@@ -3606,8 +3606,15 @@ signed profile manifests and backend startup/readiness.
 exact bytes and MUST bind Ed25519 verification keys and one explicit environment
 identity. A manifest MUST verify over canonical sorted-key JSON and bind the
 same environment as both policy and RELEASE_ENVIRONMENT_ID. Only known identity
-requirements explicitly admitted by that manifest may receive signed cell
-overrides. Pending cells MUST still refuse admission without an override.
+requirements, and the closed register-backed list-A finance rows, explicitly
+admitted by that manifest may receive signed cell overrides. The admissible
+finance set MUST be derived from the approved FIRST_SCHOOL_PORTAL_V1 list A
+operation set intersected with the feature-18 and feature-19 applicability
+registers; it MUST NOT be caller-chosen, and a row outside that intersection
+MUST be dropped before any guard sees it. This staging-only extension is not a
+weaker path through the production policy. Pending cells MUST still refuse
+admission without an override. Every release-restricted runtime MUST refuse a
+staging boot policy.
 Resolution MUST occur once at startup through RELEASE_ADMISSION_SET, not inside
 the identity gate. Missing configuration MUST retain the frozen empty default;
 partial, malformed, untrusted, tampered or wrong-environment configuration MUST
@@ -3620,7 +3627,9 @@ permissions, including when paths traverse symlinks.
 **Falsified by:** a staging policy or manifest admitted with a changed byte,
 an unpinned digest, an unknown key id, an expired `not_after`, or an environment
 other than RELEASE_ENVIRONMENT_ID; a cell override applied to a requirement the
-manifest does not admit; an admission set that can be widened after startup; or
+manifest does not admit; a finance row admitted by a staging manifest that is
+not in the derived list A / applicability-register intersection, or a
+caller-chosen finance id; an admission set that can be widened after startup; or
 a release-restricted runtime that becomes ready while any staging release
 variable is set.
 
@@ -3630,7 +3639,9 @@ silent production trust path, the shortcut ADR-005 and ADR-007 forbid.
 
 **Enforced by:**
 `backend/src/release-authority/staging-boot-policy.loader.spec.ts`,
-`backend/src/release-authority/release-admission-set.provider.spec.ts`, and
+`backend/src/release-authority/release-admission-set.provider.spec.ts`,
+`backend/src/finance-collection/applicability/finance-collection-release-admission.spec.ts`,
+`backend/src/finance-adjustments/rows/FR-005.profile-admission.spec.ts`, and
 `deploy/selfhost/tests/staging-release-root.test.mjs`.
 
 ### INV-AUTHZ-028 — Release admission MUST fail closed until total operation authority is proven
@@ -14384,6 +14395,18 @@ ci-local-gates receipt blocks Tier A.
 **Why:** Measured on local staging 2026-11-19 (dev 81d94b430e): the compose file passed neither `BP_API_REPLAY_WINDOW_MS` nor `BP_API_REPLAY_RETENTION_MS`, so every idempotent write failed closed with 503 `IDEMPOTENCY.WINDOW.NOT_CONFIGURED`, and the roster batch journey could not validate one row. The same sweep found eight more declared settings with no pass-through, including the transcript TTLs, which refuse every transcript with 422 when unset. A fail-closed setting that a deployment cannot set is an outage, not a safeguard. The first fix passed them as `${NAME:-}`; staging then restart-looped because the boot schema refuses an empty `PURPOSE_KEY_LEGACY_DIGEST_UNTIL`, so an absent setting must stay absent.
 
 **Enforced by:** `deploy/selfhost/tests/backend-env-passthrough.test.mjs`, run by gate `[71]` of `scripts/ci-local-gates.sh` under INV-VERIFY-086 (mutation-proved: with dev's compose file the pass-through test fails and names all ten settings; with `${NAME:-}` values the value-less test fails).
+
+### INV-VERIFY-097 — A backend jest test MUST NOT read a path outside `backend/`
+
+**Applies to:** every `*.spec.ts` that the `jest.testRegex` in `backend/package.json` collects — the configuration `scripts/canonical-backend-verification.mjs` runs inside its backend-only mount — and the repository-level harnesses that host the displaced assertions (`backend/src/**/*.repo-contract.test.ts`, `scripts/cross-repo-contracts/*.test.mjs`).
+
+**Normative:** A backend jest test (any *.spec.ts or *.test.ts matched by backend's jest testRegex) MUST NOT read a path outside backend/; cross-tree agreement checks live in the repo-level contract harness. A path a spec can compute from `__dirname`, `process.cwd()` (jest's cwd is `backend/`), `path.join`/`path.resolve`, a template literal or a local `const` binding MUST resolve inside `backend/`, and both branches of `a ?? b` and `a || b` MUST. An existence check MUST NOT turn the mount's missing file into a passing assertion (INV-VERIFY-010). A cross-tree comparison MUST move, with its assertions intact, to `backend/src/**/*.repo-contract.test.ts` (gate `[84]`) or `scripts/cross-repo-contracts/*.test.mjs` (gate `[83]`), where the file is read unconditionally and its absence throws. A PostgreSQL fixture suite that runs only under a host database gate MAY take its migration root from an explicitly required `MIGRATIONS_DIR`; it MUST fail when that input is unset rather than resolving the directory from its own location.
+
+**Falsified by:** a jest-collected spec that resolves `join(__dirname, '../../..')` or `resolve(process.cwd(), …)` above `backend/`, or reads a path derived from such a base, whether the canonical run fails with ENOENT or the read is skipped by an `existsSync` guard; a moved assertion that loses, weakens or reorders away an original assertion; a fixture suite that falls back to a mount-relative migration path when its env input is absent.
+
+**Why:** PR #619 moved the `supabase/migrations` consensus assertions into `scripts/cross-repo-contracts/` but left `backend/src/grades/scale-trigram-search.pglite.spec.ts` reading the migration, and PR #621 shipped `backend/src/release-catalogue/release-catalogue-finance-bindings.spec.ts` reading `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv`; the canonical receipt mounts only `backend/`, so both failed with ENOENT. Sweeping the class found ten further specs reading the register, the profile, PRODUCT-SPEC, the applied migrations or `apps/portal`, five of them behind `existsSync` so the canonical mount passed them vacuously.
+
+**Enforced by:** gate `[84]` runs `scripts/check-backend-jest-mount-scope.mjs --selftest` and then the check over every jest-collected spec (5,915 files at introduction, floored so an empty walk cannot pass). It resolves the path expressions a spec can compute and fails on any escape; the displaced assertions run there through `jest.repo-contract.config.js`, whose floor rises with them. Mutation-proved: a `readFileSync(join(__dirname, '../../..', 'docs/product/x.csv'))` planted in a spec fails the check and is named, and removing it passes.
 
 ### INV-VERIFY-098 — A release UX evidence row MUST be written only through the validated least-privilege writer
 

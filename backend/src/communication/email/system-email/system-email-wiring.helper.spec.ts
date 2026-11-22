@@ -101,9 +101,9 @@ describe('System email boundary wiring', () => {
     });
     expect(f.reserve).not.toHaveBeenCalled();
     expect(f.initiate).not.toHaveBeenCalled();
-    expect(auditDenied).toHaveBeenCalledWith(
-      'PASSWORD_RECOVERY_LINK',
-      undefined,
-    );
+    expect(auditDenied).toHaveBeenCalledWith({
+      purpose: 'PASSWORD_RECOVERY_LINK',
+      reason: 'ADMISSION_UNAVAILABLE',
+    });
   });
 });

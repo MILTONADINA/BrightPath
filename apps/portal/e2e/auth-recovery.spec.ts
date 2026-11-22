@@ -6,24 +6,28 @@ import { test, expect, type Page, type Request, type Route } from '@playwright/t
  * BP-IDENTITY-RECOVERY-AC-001, BP-BLUEPRINT-0116-R01-AC-001,
  * BP-BLUEPRINT-0146-R01-AC-001 and BP-BLUEPRINT-0147-R01-AC-001).
  *
- * The NestJS BFF endpoints are answered by `page.route`, which proves the
- * browser-side contract: requests go only to `/api/v1/auth/recovery/*`, never
- * to the provider (`/auth/v1/*`); the confirmation is identical for existing
- * and non-existing accounts; refusals are generic; a lost completion response
- * is retried with the SAME intent and Idempotency-Key; and success ends in a
- * forced re-login. Server-side single-use, binding and budget behaviour is
- * proven by backend/src/auth/auth.integration.spec.ts.
+ * The NestJS BFF ceremony endpoints are answered by `page.route`, which proves
+ * the browser-side contract: requests go only to
+ * `/api/v1/auth/web-session/recovery/start|complete`, never to the legacy
+ * recovery controller and never to the provider (`/auth/v1/*`); the
+ * confirmation is identical for existing and non-existing accounts; refusals
+ * are generic; a lost completion response is retried once with the SAME
+ * intent_id, which is the ceremony's replay key (these routes skip the header
+ * idempotency interceptor); and success ends in a forced re-login. Server-side
+ * single-use, binding and budget behaviour is proven by the backend ceremony
+ * specs and by deploy/selfhost/staging-proofs/bff-recovery.test.mjs.
  */
 
-const REQUEST = '**/api/v1/auth/recovery/request';
-const COMPLETE = '**/api/v1/auth/recovery/complete';
+const REQUEST = '**/api/v1/auth/web-session/recovery/start';
+const COMPLETE = '**/api/v1/auth/web-session/recovery/complete';
 const STATUS = '**/api/v1/auth/web-session/status';
 const TOKEN = 'A'.repeat(43);
-const NEW_PASSWORD = 'a fresh long passphrase 2026';
+// Policy-complete: 12+ characters with upper and lower case, a digit and a symbol.
+const NEW_PASSWORD = 'A fresh long passphrase 2026!';
 
 interface Captured {
   requests: Array<{ email: string }>;
-  completes: Array<{ body: Record<string, unknown>; idempotencyKey: string | undefined }>;
+  completes: Array<{ body: Record<string, unknown> }>;
   providerCalls: string[];
 }
 
@@ -49,10 +53,7 @@ async function wire(
     await route.fulfill({ status: 202, contentType: 'application/json', body: '{}' });
   });
   await page.route(COMPLETE, async (route) => {
-    captured.completes.push({
-      body: route.request().postDataJSON() as Record<string, unknown>,
-      idempotencyKey: route.request().headers()['idempotency-key'],
-    });
+    captured.completes.push({ body: route.request().postDataJSON() as Record<string, unknown> });
     await complete(route, captured.completes.length);
   });
   return captured;
@@ -76,8 +77,9 @@ async function submitNewPassword(page: Page): Promise<void> {
   await page.getByRole('button', { name: /reset password|save|set password/i }).first().click();
 }
 
+/** The emailed link carries the token in the URL fragment, never a query parameter. */
 async function landOnLink(page: Page, token = TOKEN): Promise<void> {
-  await page.goto(`/reset-password?token=${token}&purpose=recovery`, { waitUntil: 'domcontentloaded' });
+  await page.goto(`/reset-password#token=${token}`, { waitUntil: 'domcontentloaded' });
 }
 
 const refused = (status: number) => (route: Route) =>
@@ -96,11 +98,13 @@ test.describe('BPA-AUTH-CEREMONIES D4', () => {
     expect(captured.requests.every((r) => Object.keys(r).join() === 'email')).toBe(true);
 
     // A stolen or replayed link token is refused generically and is removed
-    // from the address bar so it cannot leak through history or referrers.
+    // from the address bar (fragment included) so it cannot leak through
+    // history or referrers.
     await landOnLink(page);
-    await expect.poll(() => new URL(page.url()).search.includes('token=')).toBe(false);
+    await expect.poll(() => new URL(page.url()).hash.includes('token=')).toBe(false);
     await submitNewPassword(page);
     await expect.poll(() => captured.completes.length).toBe(1);
+    expect(Object.keys(captured.completes[0].body).sort()).toEqual(['intent_id', 'new_password', 'token']);
     expect(captured.providerCalls, 'portal must never call the provider').toEqual([]);
   });
 
@@ -109,7 +113,7 @@ test.describe('BPA-AUTH-CEREMONIES D4', () => {
     const captured = await wire(page, async (route, attempt) => answers[attempt - 1](route));
 
     // Malformed link: deterministic refusal without any server call.
-    await page.goto('/reset-password?token=short&purpose=recovery', { waitUntil: 'domcontentloaded' });
+    await landOnLink(page, 'short');
     await expect(page).toHaveURL(/\/auth/, { timeout: 10_000 });
     expect(captured.completes.length).toBe(0);
 
@@ -153,22 +157,20 @@ test.describe('BPA-AUTH-CEREMONIES D4', () => {
       return route.fulfill({
         status: 200,
         contentType: 'application/json',
-        body: JSON.stringify({ reauthentication_required: true }),
+        body: JSON.stringify({ message: 'Your password is set. Sign in with your new password.' }),
       });
     });
 
     await landOnLink(page);
     await submitNewPassword(page);
-    await expect.poll(() => captured.completes.length).toBe(1);
-    // The user retries the same action: same intent, same Idempotency-Key,
-    // so the server reconciles rotation, revocation and audit exactly once.
-    await submitNewPassword(page);
+    // One click: the lost response is retried once with the SAME intent_id, so
+    // the server reconciles rotation, revocation and audit exactly once.
     await expect.poll(() => captured.completes.length).toBe(2);
     const [first, second] = captured.completes;
-    expect(first.idempotencyKey).toBeTruthy();
-    expect(second.idempotencyKey).toBe(first.idempotencyKey);
+    expect(first.body.intent_id).toBeTruthy();
     expect(second.body.intent_id).toBe(first.body.intent_id);
     expect(second.body.new_password).toBe(NEW_PASSWORD);
+    expect(second.body.token).toBe(TOKEN);
 
     // Success forces a fresh sign-in; the browser holds no session or token.
     await expect(page).toHaveURL(/\/auth/, { timeout: 10_000 });

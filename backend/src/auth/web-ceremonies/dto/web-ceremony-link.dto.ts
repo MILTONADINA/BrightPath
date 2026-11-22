@@ -1,4 +1,4 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsEmail,
   IsString,
@@ -6,6 +6,7 @@ import {
   Matches,
   MaxLength,
   MinLength,
+  ValidateIf,
 } from 'class-validator';
 import {
   IDENTITY_OPAQUE_MESSAGE,
@@ -25,16 +26,41 @@ export class WebCeremonyRecoveryStartDto {
   email!: string;
 }
 
+/** A ceremony link token (43 base64url) or an invitation token (64 hex). */
+const LINK_OR_INVITATION_TOKEN = /^(?:[A-Za-z0-9_-]{43}|[0-9a-f]{64})$/;
+/** The invitation token an ACCOUNT_SETUP link carries (feature 21). */
+const INVITATION_TOKEN = /^[0-9a-f]{64}$/;
+
 export class WebCeremonyLinkCompleteDto {
   @ApiProperty({
-    description: 'Single-use link token from the emailed link fragment.',
+    description:
+      'Single-use token from the emailed link fragment: the ceremony link token, or the invitation token an account-setup link carries.',
     minLength: 43,
-    maxLength: 43,
-    pattern: '^[A-Za-z0-9_-]{43}$',
+    maxLength: 64,
+    pattern: '^(?:[A-Za-z0-9_-]{43}|[0-9a-f]{64})$',
   })
   @IsString()
-  @Matches(/^[A-Za-z0-9_-]{43}$/)
+  @Matches(LINK_OR_INVITATION_TOKEN)
   token!: string;
+
+  /**
+   * OWNER-INVITE-001: the address the invitation was delivered to. The setup
+   * step verifies it against the invitation's contact digest before it creates
+   * anything; required only with an invitation token (the portal always sends
+   * the address the invitee typed).
+   */
+  @ApiPropertyOptional({
+    description:
+      'Address the invitation was delivered to (required with an invitation token)',
+    maxLength: 320,
+    format: 'email',
+  })
+  @ValidateIf((dto: WebCeremonyLinkCompleteDto) =>
+    INVITATION_TOKEN.test(dto.token),
+  )
+  @IsEmail({ allow_display_name: false })
+  @MaxLength(320)
+  contact_email?: string;
 
   @ApiProperty({ minLength: 12, maxLength: 1024 })
   @IsString()
@@ -44,7 +70,8 @@ export class WebCeremonyLinkCompleteDto {
 
   @ApiProperty({
     format: 'uuid',
-    description: 'Client intent; a replay of the completed intent returns the first outcome.',
+    description:
+      'Client intent; a replay of the completed intent returns the first outcome.',
   })
   @IsUUID('4')
   intent_id!: string;

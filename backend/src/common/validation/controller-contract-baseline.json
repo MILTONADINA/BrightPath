@@ -572,7 +572,6 @@
   "RESPONSE_SCHEMA_MISSING::platform/platform-admin.controller.ts::PlatformAdminController.getScheduledJobs",
   "RESPONSE_SCHEMA_MISSING::platform/platform-admin.controller.ts::PlatformAdminController.getSecurityAuditLogs",
   "RESPONSE_SCHEMA_MISSING::platform/platform-admin.controller.ts::PlatformAdminController.getSupportTickets",
-  "RESPONSE_SCHEMA_MISSING::platform/platform-admin.controller.ts::PlatformAdminController.getTransferRequests",
   "RESPONSE_SCHEMA_MISSING::platform/platform-admin.controller.ts::PlatformAdminController.reviewTransferRequest",
   "RESPONSE_SCHEMA_MISSING::platform/platform-admin.controller.ts::PlatformAdminController.updateScheduledJob",
   "RESPONSE_SCHEMA_MISSING::platform/platform-admin.controller.ts::PlatformAdminController.updateSupportTicket",

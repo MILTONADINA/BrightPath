@@ -10,7 +10,11 @@ import { readFileSync, readdirSync } from 'fs';
 import { join } from 'path';
 const migrationsDir = join(__dirname, '..', '..', '..', '..', 'supabase', 'migrations');
 const backfill = () => {
-    const name = readdirSync(migrationsDir).find((n) => /^\d{14}_43_work_and_leave_legacy_backfill\.sql$/.test(n));
+    const migrations = readdirSync(migrationsDir);
+    // INV-VERIFY-002: an empty or renamed migrations tree must fail here, not
+    // resolve to "no backfill migration" through an empty find().
+    if (migrations.length === 0) throw new Error(`scanned only 0 migrations in ${migrationsDir}`);
+    const name = migrations.find((n) => /^\d{14}_43_work_and_leave_legacy_backfill\.sql$/.test(n));
     expect(name).toBeDefined();
     return readFileSync(join(migrationsDir, name), 'utf8');
 };

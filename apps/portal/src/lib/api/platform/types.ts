@@ -166,6 +166,8 @@ export interface TransferRequest {
 }
 
 export interface ReviewTransferRequestPayload {
+    /** Tenant that owns the request; the backend resolves it on { id, tenant_id }. */
+    tenant_id: string;
     action: 'approve' | 'reject';
     reason?: string;
 }

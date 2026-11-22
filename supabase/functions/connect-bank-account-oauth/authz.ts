@@ -17,6 +17,8 @@
 // runtime and its regression test share one source of truth, and it FAILS CLOSED
 // when the role query errored or no privileged role is present.
 
+import { normalizeRole } from "../_shared/invitation-roles.ts";
+
 export type CallerRoleRow = { role: string | null | undefined };
 
 // Mirrors the finance/admin allowlist enforced by the finance controllers'
@@ -49,5 +51,13 @@ export function hasBankConnectPrivilege(
 ): boolean {
   if (queryErrored) return false;
   if (!roles || roles.length === 0) return false;
-  return roles.some((r) => !!r.role && FINANCE_ADMIN_ROLES.includes(r.role));
+  // INV-AUTHZ-002: compare the CANONICAL role. `user_roles.role` is free-form,
+  // and the backend admits school_owner / headmaster / headmistress /
+  // head_teacher / finance_officer / accountant / university_bursar through
+  // normalizeRole; a raw comparison turned a canonical alias into a 403 on the
+  // Connect Bank Account workflow the caller's role does authorize.
+  return roles.some((r) => {
+    const canonical = normalizeRole(r.role);
+    return canonical !== null && FINANCE_ADMIN_ROLES.includes(canonical);
+  });
 }

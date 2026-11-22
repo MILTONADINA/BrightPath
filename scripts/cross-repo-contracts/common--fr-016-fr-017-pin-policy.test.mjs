@@ -13,7 +13,11 @@ const REPO = join(__dirname, '..', '..', '..');
 const FLUTTER_LIB = join(REPO, 'apps', 'flutter', 'lib');
 const TRANSPORT_TRUST = join(FLUTTER_LIB, 'core', 'security', 'transport_trust.dart');
 function dartFiles(dir, out = []) {
-    for (const name of readdirSync(dir)) {
+    const entries = readdirSync(dir);
+    // INV-VERIFY-002: a missing or renamed source tree must fail here, not
+    // return an empty corpus the scan below certifies as having no offenders.
+    if (entries.length === 0) throw new Error(`scanned only 0 entries in ${dir}`);
+    for (const name of entries) {
         const full = join(dir, name);
         if (statSync(full).isDirectory())
             dartFiles(full, out);

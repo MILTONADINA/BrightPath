@@ -1,5 +1,6 @@
-import { ForbiddenException } from '@nestjs/common';
+import { ForbiddenException, Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { SupabaseClient } from '@supabase/supabase-js';
 import { PrismaService } from '../prisma/prisma.service';
 import { assertActorCanMutateRole } from '../auth/role-mutation-policy';
 import { assertOwnerRemainsAfterUserRemoval } from '../auth/tenant-owner-continuity.guard';
@@ -12,6 +13,11 @@ import {
 import { resolveUserRoleAdminRows } from './user-role-admin-authority.helper';
 import { withUserRoleMembershipTransaction } from './user-role-membership-transaction.helper';
 import { bumpPrincipalAuthority } from '../tenancy-lifecycle/authority-generation-bump.helper';
+
+const logger = new Logger('UsersDeprovision');
+
+/** Effectively permanent Supabase auth ban (~100 years), matching staff exit. */
+const BAN_DURATION = '876000h';
 
 /**
  * Fail closed if the actor cannot revoke the tenant roles held by the target.
@@ -131,82 +137,152 @@ function profileContextAfterRemoval(
  * `profiles.status`, which no longer exists to gate on. A "deleted" user then
  * keeps authenticating with their surviving role rows.
  *
- * Instead, in one transaction: archive the profile (status `archived` is one
- * of SupabaseStrategy's DISABLED_STATUSES, so the next request 401s), drop the
- * user's role grants in this tenant, and end their active sessions.
+ * Instead, in one transaction: drop the user's role grants in this tenant (and,
+ * for a school-scoped actor, only in their schools), then decide the GLOBAL
+ * identity lifecycle. Identity lifecycle is legitimately global: leaving a
+ * login live after its last grant anywhere was removed is the orphaned-session
+ * bug this route exists to prevent. So the route counts every remaining grant
+ * of the identity (INV-TENANCY-001, class IDENTITY_LIFECYCLE):
+ *
+ *  - a grant remains somewhere: only this tenant's sessions end and the profile
+ *    keeps the context a surviving membership proves;
+ *  - no grant remains anywhere: the identity is disabled — the profile is
+ *    archived (`archived` is one of SupabaseStrategy's DISABLED_STATUSES),
+ *    every session in every tenant ends, and the auth user is banned after the
+ *    transaction commits.
+ *
+ * The count is a cross-tenant READ, never a cross-tenant FACT the caller sees.
+ * The response is the uniform tenant projection `{ id, removed: true }`; the
+ * archived status, the tenant-wide session count and the ban are never returned,
+ * logged for the actor, or written to the tenant audit trail.
  */
 export async function deprovisionProfile(
   prisma: PrismaService,
+  supabase: SupabaseClient,
   tenantId: string,
   id: string,
   actorUserId: string,
-) {
-  return withUserRoleMembershipTransaction(prisma, tenantId, id, async (tx) => {
-    const now = new Date();
-    const scope = await assertActorCanDeprovision(
-      tx,
-      tenantId,
-      actorUserId,
-      id,
-    );
-    await assertOwnerRemainsAfterUserRemoval(tx, tenantId, id);
-    // tenant-scoped: a user may legitimately hold roles in another tenant.
-    // INV-TENANCY-002: and school-scoped on top of that when the actor's
-    // authority is itself school-scoped — a school-A admin must not strip
-    // a grant that belongs to school B or to the tenant as a whole.
-    await tx.user_roles.deleteMany({
-      where: {
-        user_id: id,
-        tenant_id: tenantId,
-        ...(scope.tenantWide
-          ? {}
-          : { organization_id: { in: scope.organizationIds } }),
-      },
-    });
-    // FR-003: deprovisioned roles must stop authorizing at the next request.
-    await bumpPrincipalAuthority(tx, { tenantId, principalId: id, reason: 'ROLE', actorUserId });
+): Promise<{ id: string; removed: true }> {
+  const outcome = await withUserRoleMembershipTransaction(
+    prisma,
+    tenantId,
+    id,
+    async (tx) => {
+      const now = new Date();
+      const scope = await assertActorCanDeprovision(
+        tx,
+        tenantId,
+        actorUserId,
+        id,
+      );
+      await assertOwnerRemainsAfterUserRemoval(tx, tenantId, id);
+      // tenant-scoped: a user may legitimately hold roles in another tenant.
+      // INV-TENANCY-002: and school-scoped on top of that when the actor's
+      // authority is itself school-scoped — a school-A admin must not strip
+      // a grant that belongs to school B or to the tenant as a whole.
+      await tx.user_roles.deleteMany({
+        where: {
+          user_id: id,
+          tenant_id: tenantId,
+          ...(scope.tenantWide
+            ? {}
+            : { organization_id: { in: scope.organizationIds } }),
+        },
+      });
+      // FR-003: deprovisioned roles must stop authorizing at the next request.
+      await bumpPrincipalAuthority(tx, {
+        tenantId,
+        principalId: id,
+        reason: 'ROLE',
+        actorUserId,
+      });
 
-    // Global identity state may change only after the tenant role removal has
-    // proven that no legitimate grant remains anywhere else.
-    const [remainingRoleCount, survivingMembership] = await Promise.all([
-      tx.user_roles.count({ where: { user_id: id } }),
-      tx.user_roles.findFirst({
-        where: { user_id: id, tenant_id: { not: null } },
-        select: { tenant_id: true, organization_id: true },
-        // A shared identity has one active profile context. Pick a stable
-        // surviving membership so every request resolves the same tenant.
-        orderBy: { id: 'asc' },
-      }),
-    ]);
-    const globallyDisabled = remainingRoleCount === 0;
-    const profile = globallyDisabled
-      ? await tx.profiles.update({
-          where: { id },
-          data: {
-            status: 'archived',
-            archived_at: now,
-            updated_at: now,
-          },
-        })
-      : await tx.profiles.update({
-          where: { id },
-          data: {
+      // INV-TENANCY-001 / class IDENTITY_LIFECYCLE: the count that proves the
+      // confined revocation landed. It covers only what this actor may revoke,
+      // so it is safe to fail closed on.
+      const remainingInActorScope = await tx.user_roles.count({
+        where: {
+          user_id: id,
+          tenant_id: tenantId,
+          ...(scope.tenantWide
+            ? {}
+            : { organization_id: { in: scope.organizationIds } }),
+        },
+      });
+      if (remainingInActorScope !== 0) {
+        // Unreachable with the identical predicate above; fail closed rather
+        // than write a profile context that still authorizes a grant this actor
+        // just claimed to revoke. 403 keeps the route's published response set.
+        throw new ForbiddenException(
+          'Role grants in this tenant were not fully revoked',
+        );
+      }
+
+      // INV-TENANCY-001 / class IDENTITY_LIFECYCLE: a deliberate cross-tenant
+      // READ of the identity's grants. Its answer is the global disable
+      // decision and is never returned: a user deprovisioned from their only
+      // tenant must not keep a live login, and a user who still belongs to
+      // another tenant must not be archived or banned from here.
+      const remainingRoleCount = await tx.user_roles.count({
+        where: { user_id: id },
+      });
+      const globallyDisabled = remainingRoleCount === 0;
+
+      const survivingMembership = globallyDisabled
+        ? null
+        : await tx.user_roles.findFirst({
+            where: { user_id: id, tenant_id: { not: null } },
+            select: { tenant_id: true, organization_id: true },
+            // A shared identity has one active profile context. Pick a stable
+            // surviving membership so every request resolves the same tenant.
+            orderBy: { id: 'asc' },
+          });
+      const profileWrite: Prisma.profilesUncheckedUpdateInput = globallyDisabled
+        ? { status: 'archived', archived_at: now, updated_at: now }
+        : {
             ...profileContextAfterRemoval(survivingMembership, tenantId),
             updated_at: now,
-          },
-        });
+          };
+      await tx.profiles.update({ where: { id }, data: profileWrite });
 
-    // Sessions have tenant scope but no school scope. When another grant
-    // in this tenant survives, a school-scoped actor cannot safely end
-    // the shared tenant session; dynamic role checks already make the
-    // removed school grant unusable.
-    if (globallyDisabled || scope.tenantWide) {
-      await revokeAllUserSessions(tx, id, {
-        ...(globallyDisabled ? {} : { tenantId }),
-        now,
-        transactionClient: true,
-      });
-    }
-    return profile;
-  });
+      // Sessions have tenant scope but no school scope. When another grant in
+      // this tenant survives, a school-scoped actor cannot safely end the
+      // shared tenant session; dynamic role checks already make the removed
+      // school grant unusable. An identity with no grant anywhere is disabled
+      // globally, so every tenant's session must end.
+      if (globallyDisabled || scope.tenantWide) {
+        await revokeAllUserSessions(tx, id, {
+          ...(globallyDisabled ? {} : { tenantId }),
+          now,
+          transactionClient: true,
+        });
+      }
+      return { globallyDisabled };
+    },
+  );
+
+  if (outcome.globallyDisabled) {
+    await banAuthUser(supabase, id);
+  }
+  // Uniform tenant projection: the same bytes whether or not grants remained
+  // elsewhere, so this route cannot report another tenant's membership.
+  return { id, removed: true as const };
+}
+
+/**
+ * Best-effort Supabase auth ban AFTER the transaction committed, so a provider
+ * outage cannot roll back a revocation that landed. Opaque id only.
+ */
+async function banAuthUser(
+  supabase: SupabaseClient,
+  userId: string,
+): Promise<void> {
+  try {
+    const { error } = await supabase.auth.admin.updateUserById(userId, {
+      ban_duration: BAN_DURATION,
+    });
+    if (error) logger.error(`Deprovision: auth ban failed for user ${userId}`);
+  } catch {
+    logger.error(`Deprovision: auth ban failed for user ${userId}`);
+  }
 }

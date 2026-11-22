@@ -5775,6 +5775,27 @@
       "clause": "INV-CONTRACT-032",
       "approver": "CTO under owner delegation (OWNER-DECISIONS 2026-11-18 gate-63 ruling)",
       "expires": "2027-05-16"
+    },
+    {
+      "key": "new-required-request-field POST /api/v1/platform/transfer-requests/{id}/review requestBody application/json/properties/tenant_id :: new required field",
+      "reason": "INV-TENANCY-001 leak fix: this platform route addressed a tenant-owned row by id alone. It now requires the owning tenant and answers 404 with no write on a mismatch. The only consumer, the portal, sends the addressed row's tenant in the same change (vitest per call site), and the transfer list now returns tenant_id.",
+      "clause": "INV-CONTRACT-032",
+      "approver": "CTO (merge delegation OWNER 2026-10-17; reviewed 2026-11-21)",
+      "expires": "2027-05-01"
+    },
+    {
+      "key": "new-required-parameter DELETE /api/v1/admin/contract-overrides/{id} param query:tenantId :: new required parameter",
+      "reason": "INV-TENANCY-001 leak fix: this platform route addressed a tenant-owned row by id alone. It now requires the owning tenant and answers 404 with no write on a mismatch. The only consumer, the portal, sends the addressed row's tenant in the same change (vitest per call site), and the transfer list now returns tenant_id.",
+      "clause": "INV-CONTRACT-032",
+      "approver": "CTO (merge delegation OWNER 2026-10-17; reviewed 2026-11-21)",
+      "expires": "2027-05-01"
+    },
+    {
+      "key": "new-required-parameter PATCH /api/v1/admin/contract-overrides/{id} param query:tenantId :: new required parameter",
+      "reason": "INV-TENANCY-001 leak fix: this platform route addressed a tenant-owned row by id alone. It now requires the owning tenant and answers 404 with no write on a mismatch. The only consumer, the portal, sends the addressed row's tenant in the same change (vitest per call site), and the transfer list now returns tenant_id.",
+      "clause": "INV-CONTRACT-032",
+      "approver": "CTO (merge delegation OWNER 2026-10-17; reviewed 2026-11-21)",
+      "expires": "2027-05-01"
     }
   ]
 }

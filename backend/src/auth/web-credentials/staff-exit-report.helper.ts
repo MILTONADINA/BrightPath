@@ -44,7 +44,12 @@ export interface StaffExitOutcome {
   readonly committed: boolean;
   /** The user had a login identity whose grants were cut. */
   readonly hadIdentity: boolean;
-  /** Sessions were in scope for this actor (tenant-wide actor or global disable). */
+  /**
+   * The tenant-visible session outcome: true only for a tenant-wide actor,
+   * whose operation ends this tenant's sessions. A global identity disable may
+   * end more, but reporting it here would tell the tenant whether a grant
+   * survives elsewhere (INV-TENANCY-001, class IDENTITY_LIFECYCLE).
+   */
   readonly sessionsInScope: boolean;
   /** BFF storage outcome from revokeBffSessionsForScope. */
   readonly bff: 'REVOKED' | 'NO_SESSIONS' | 'NOT_INSTALLED' | null;

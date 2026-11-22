@@ -1,0 +1,88 @@
+{
+  "version": 1,
+  "class": "IDENTITY_LIFECYCLE",
+  "clause": "INV-TENANCY-001",
+  "provenance": "Closed catalogue of INV-TENANCY-001 IDENTITY_LIFECYCLE decisions: deprovision, staff offboarding and GDPR identity erasure only. Adding, changing or removing an entry requires editing ALLOWLIST_SIZE and ALLOWLIST_SHA256 in scripts/check-tenancy-invariants.mjs in the same reviewed diff.",
+  "entries": [
+    {
+      "identity": "TENANCY-001|backend/src/gdpr/gdpr-identity-erasure.helper.ts|notification_preferences.deleteMany|where:user_id",
+      "class": "IDENTITY_LIFECYCLE",
+      "clause": "INV-TENANCY-001",
+      "reason": "GDPR identity erasure: after the tenant's notification preferences are deleted the global-disable branch clears the remaining identity-wide preferences in an uncounted pass; the receipt counts only this tenant's rows, so the response is identical whether or not a grant remains elsewhere, and the cross-tenant pass runs only when no grant remains anywhere.",
+      "uniformResponseTest": "backend/src/gdpr/gdpr-erasure.service.spec.ts::answers with the same receipt whether or not a grant survives elsewhere",
+      "proof": "backend/src/gdpr/gdpr-erasure.service.spec.ts:338"
+    },
+    {
+      "identity": "TENANCY-001|backend/src/gdpr/gdpr-identity-erasure.helper.ts|profiles.updateMany|where:id",
+      "class": "IDENTITY_LIFECYCLE",
+      "clause": "INV-TENANCY-001",
+      "reason": "GDPR identity erasure: the shared profile is anonymized only when no grant remains anywhere; otherwise it is re-pointed to the surviving membership. The erasure receipt carries no scope or anonymization flag, so the tenant actor cannot tell the two cases apart.",
+      "uniformResponseTest": "backend/src/gdpr/gdpr-erasure.service.spec.ts::answers with the same receipt whether or not a grant survives elsewhere",
+      "proof": "backend/src/gdpr/gdpr-erasure.service.spec.ts:338"
+    },
+    {
+      "identity": "TENANCY-001|backend/src/gdpr/gdpr-identity-erasure.helper.ts|user_roles.count|where:user_id",
+      "class": "IDENTITY_LIFECYCLE",
+      "clause": "INV-TENANCY-001",
+      "reason": "GDPR identity erasure: counts every grant the identity holds to decide whether the global identity must be disabled; the answer selects only the cross-tenant effects (anonymize, ban, other-tenant sessions) and is never returned to or logged for the tenant actor.",
+      "uniformResponseTest": "backend/src/gdpr/gdpr-erasure.service.spec.ts::answers with the same receipt whether or not a grant survives elsewhere",
+      "proof": "backend/src/gdpr/gdpr-erasure.service.spec.ts:338"
+    },
+    {
+      "identity": "TENANCY-001|backend/src/gdpr/gdpr-identity-erasure.helper.ts|user_sessions.updateMany|where:user_id,is_active",
+      "class": "IDENTITY_LIFECYCLE",
+      "clause": "INV-TENANCY-001",
+      "reason": "GDPR identity erasure: ends any session still active after this tenant's pass. It runs only in the no-grant-anywhere branch, is uncounted in the receipt, and the tenant-scoped session revoke that IS counted runs identically in both branches.",
+      "uniformResponseTest": "backend/src/gdpr/gdpr-erasure.service.spec.ts::answers with the same receipt whether or not a grant survives elsewhere",
+      "proof": "backend/src/gdpr/gdpr-erasure.service.spec.ts:338"
+    },
+    {
+      "identity": "TENANCY-001|backend/src/staff/staff-offboarding-exit-report.helper.ts|profiles.updateMany|where:id",
+      "class": "IDENTITY_LIFECYCLE",
+      "clause": "INV-TENANCY-001",
+      "reason": "Staff offboarding (immediate DELETE /staff/:id): archives the shared profile only when the fenced grant was the identity's last one anywhere; the visible exit report is selected from the actor's own scope, so it is identical either way.",
+      "uniformResponseTest": "backend/src/staff/fr-017-offboarding-exit-report.spec.ts::returns the same exit report whether or not a grant survives elsewhere",
+      "proof": "backend/src/staff/fr-017-offboarding-exit-report.spec.ts:113"
+    },
+    {
+      "identity": "TENANCY-001|backend/src/staff/staff-offboarding-exit-report.helper.ts|user_roles.count|where:user_id",
+      "class": "IDENTITY_LIFECYCLE",
+      "clause": "INV-TENANCY-001",
+      "reason": "Staff offboarding (immediate DELETE /staff/:id): counts the identity's remaining grants to decide the global disable. The count is a read; the exit report and its device/BFF statuses restate only the actor's scope.",
+      "uniformResponseTest": "backend/src/staff/fr-017-offboarding-exit-report.spec.ts::returns the same exit report whether or not a grant survives elsewhere",
+      "proof": "backend/src/staff/fr-017-offboarding-exit-report.spec.ts:113"
+    },
+    {
+      "identity": "TENANCY-001|backend/src/staff/staff-offboarding.helper.ts|profiles.updateMany|where:id",
+      "class": "IDENTITY_LIFECYCLE",
+      "clause": "INV-TENANCY-001",
+      "reason": "Staff offboarding (scheduled exit boundary fenceStaffExit): archives the shared profile only when no grant remains anywhere. The tenant audit row and the returned outcome report the tenant-scoped session fact only.",
+      "uniformResponseTest": "backend/src/staff/fr-013-scheduled-exit.spec.ts::reports the same tenant-scoped session outcome whether or not a grant survives elsewhere",
+      "proof": "backend/src/staff/fr-013-scheduled-exit.spec.ts:170"
+    },
+    {
+      "identity": "TENANCY-001|backend/src/staff/staff-offboarding.helper.ts|user_roles.count|where:user_id",
+      "class": "IDENTITY_LIFECYCLE",
+      "clause": "INV-TENANCY-001",
+      "reason": "Staff offboarding (scheduled exit boundary fenceStaffExit): counts the identity's remaining grants to decide the global disable, which is the only path to revoking sessions outside this tenant and to the auth ban.",
+      "uniformResponseTest": "backend/src/staff/fr-013-scheduled-exit.spec.ts::reports the same tenant-scoped session outcome whether or not a grant survives elsewhere",
+      "proof": "backend/src/staff/fr-013-scheduled-exit.spec.ts:170"
+    },
+    {
+      "identity": "TENANCY-001|backend/src/users/users-deprovision.helper.ts|profiles.update|where:id",
+      "class": "IDENTITY_LIFECYCLE",
+      "clause": "INV-TENANCY-001",
+      "reason": "Deprovision (DELETE /users/:id): archives the shared profile only when no grant remains anywhere, so a user removed from their only tenant keeps no live login; the route returns only { id, removed: true }, the same bytes either way.",
+      "uniformResponseTest": "backend/src/users/users.service.spec.ts::answers with the same bytes whether or not a grant survives elsewhere",
+      "proof": "backend/src/users/users.service.spec.ts:637"
+    },
+    {
+      "identity": "TENANCY-001|backend/src/users/users-deprovision.helper.ts|user_roles.count|where:user_id",
+      "class": "IDENTITY_LIFECYCLE",
+      "clause": "INV-TENANCY-001",
+      "reason": "Deprovision (DELETE /users/:id): counts every grant the identity holds to decide the global disable (archive, all-tenant session revoke, auth ban); that answer is never returned, logged for the actor, or written to the tenant audit trail.",
+      "uniformResponseTest": "backend/src/users/users.service.spec.ts::answers with the same bytes whether or not a grant survives elsewhere",
+      "proof": "backend/src/users/users.service.spec.ts:637"
+    }
+  ]
+}

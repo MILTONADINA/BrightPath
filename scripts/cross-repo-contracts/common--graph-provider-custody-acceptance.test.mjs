@@ -11,9 +11,13 @@ import { join, resolve } from 'path';
 // ───────────────────────────────────────────── portal source scan
 const REPO_ROOT = resolve(__dirname, '../../..');
 function sourceFiles(dir, out = []) {
+    // INV-VERIFY-002: a missing tree used to answer [] so the provider scan
+    // below certified a surface it never read. Absence is now a failure.
     if (!existsSync(dir))
-        return out;
-    for (const name of readdirSync(dir)) {
+        throw new Error(`scanned only 0 entries: ${dir} does not exist`);
+    const entries = readdirSync(dir);
+    if (entries.length === 0) throw new Error(`scanned only 0 entries in ${dir}`);
+    for (const name of entries) {
         const full = join(dir, name);
         if (statSync(full).isDirectory())
             sourceFiles(full, out);

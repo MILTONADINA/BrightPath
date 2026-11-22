@@ -1,0 +1,158 @@
+import { RELEASE_CATALOGUE_ENTRIES } from './release-catalogue.entries';
+import {
+  verifyReleaseBuild,
+  type ReleaseBuildContract,
+  type ReleaseBuildObservation,
+} from './adr007-release-build.helper';
+import type { CatalogueEntry } from '../common/release-operation-catalogue.helper';
+
+function fixture(): {
+  contract: ReleaseBuildContract;
+  observed: ReleaseBuildObservation;
+} {
+  const root: CatalogueEntry = {
+    ...RELEASE_CATALOGUE_ENTRIES[0],
+    dependencies: ['test.effect.child'],
+  };
+  const child: CatalogueEntry = {
+    ...RELEASE_CATALOGUE_ENTRIES[0],
+    catalogue_operation_id: 'test.effect.child',
+    binding: 'job:test-child',
+    operation_class: 'SCHEDULED_JOB',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    boot_route_kind: undefined,
+    boot_rule: undefined,
+  };
+  const entries = [root, child];
+  const ids = entries.map((e) => e.catalogue_operation_id);
+  return {
+    contract: { entries, allowlist: ids, artifactMembers: ['backend'] },
+    observed: {
+      compiled: entries.map((e) => ({
+        binding: e.binding,
+        artifact_member: e.artifact_member,
+      })),
+      router: [root.binding],
+      discovery: ids,
+      published: ids,
+    },
+  };
+}
+
+function check(f = fixture()): string[] {
+  return verifyReleaseBuild(f.contract, f.observed);
+}
+
+describe('RELEASE-AUTH-AC-001 release artifact totality', () => {
+  it('RELEASE-AUTH-AC-001 rejects unknown semantic vocabulary and blank evidence', () => {
+    for (const [field, value, defect] of [
+      ['operation_class', 'UNKNOWN', 'INVALID_OPERATION_CLASS:'],
+      ['idempotency', 'UNKNOWN', 'INVALID_IDEMPOTENCY:'],
+      ['effect_time_revalidation', ['UNKNOWN'], 'INVALID_REVALIDATION:'],
+      ['acceptance_ids', [''], 'INVALID_STRING_LIST:'],
+      ['gates', [' '], 'INVALID_STRING_LIST:'],
+    ] as const) {
+      const f = fixture();
+      Reflect.set(f.contract.entries[0], field, value);
+      expect(check(f).some((s) => s.startsWith(defect))).toBe(true);
+    }
+  });
+  it('RELEASE-AUTH-AC-001 accepts an exact HTTP and independently executable child inventory', () => {
+    expect(check()).toEqual([]);
+  });
+  it('RELEASE-AUTH-AC-001 rejects a missing mapping and orphan metadata', () => {
+    const f = fixture();
+    f.contract.entries = f.contract.entries.slice(0, 1);
+    expect(check(f).some((s) => s.startsWith('MISSING_MAPPING:'))).toBe(true);
+    const orphan = fixture();
+    orphan.observed.compiled = orphan.observed.compiled.slice(0, 1);
+    expect(
+      check(orphan).some((s) => s.startsWith('UNRECOGNIZED_BINDING:')),
+    ).toBe(true);
+  });
+  it('RELEASE-AUTH-AC-001 rejects duplicates before any set deduplication', () => {
+    const f = fixture();
+    f.observed.compiled = [...f.observed.compiled, f.observed.compiled[0]];
+    expect(check(f).some((s) => s.startsWith('COMPILED:DUPLICATE:'))).toBe(
+      true,
+    );
+    f.contract.entries = [...f.contract.entries, f.contract.entries[0]];
+    expect(check(f).some((s) => s.startsWith('DUPLICATE_ID:'))).toBe(true);
+  });
+  it('RELEASE-AUTH-AC-001 rejects aliases with changed dependencies, scope or evidence', () => {
+    for (const mutation of [
+      { dependencies: [] },
+      { scope_kind: 'TENANT' as const },
+      { acceptance_ids: ['different'] },
+      { gates: ['different-authentication'] },
+      { projection: 'different-input-output' },
+    ]) {
+      const f = fixture();
+      const alias = {
+        ...f.contract.entries[0],
+        ...mutation,
+        binding: 'GET /api/v1/alias',
+      };
+      f.contract.entries = [...f.contract.entries, alias];
+      expect(check(f).some((s) => s.startsWith('ALIAS_CONTRACT_DIFFER:'))).toBe(
+        true,
+      );
+    }
+  });
+  it('RELEASE-AUTH-AC-001 rejects missing evidence and unreleased child effects', () => {
+    const f = fixture();
+    f.contract.entries = [
+      { ...f.contract.entries[0], acceptance_ids: [] },
+      f.contract.entries[1],
+    ];
+    f.contract.allowlist = f.contract.allowlist.slice(0, 1);
+    expect(check(f).some((s) => s.startsWith('INCOMPLETE_METADATA:'))).toBe(
+      true,
+    );
+    expect(check(f).some((s) => s.startsWith('UNRELEASED_CHILD:'))).toBe(true);
+  });
+  it('RELEASE-AUTH-AC-001 rejects cycles, wrong artifact and unbounded children', () => {
+    const f = fixture();
+    f.contract.entries = [
+      f.contract.entries[0],
+      {
+        ...f.contract.entries[1],
+        dependencies: [f.contract.entries[0].catalogue_operation_id],
+        artifact_member: 'forged-artifact',
+        effect_class: 'BOUNDED_GRAPH',
+      },
+    ];
+    for (const defect of [
+      'CYCLIC_DEPENDENCY:',
+      'WRONG_ARTIFACT:',
+      'UNBOUNDED_EFFECT:',
+    ]) {
+      expect(check(f).some((s) => s.startsWith(defect))).toBe(true);
+    }
+  });
+  it('RELEASE-AUTH-AC-001 rejects globally unreleased candidates on every surface', () => {
+    for (const surface of ['router', 'discovery', 'published'] as const) {
+      const f = fixture();
+      f.observed[surface] = [
+        ...f.observed[surface],
+        'candidate.unreleased.operation',
+      ];
+      expect(
+        check(f).some((s) => s.startsWith(`${surface.toUpperCase()}:EXTRA:`)),
+      ).toBe(true);
+    }
+  });
+  it('RELEASE-AUTH-AC-001 rejects identity substitution and invalid scope', () => {
+    const f = fixture();
+    f.contract.entries = [
+      { ...f.contract.entries[0], catalogue_operation_id: 'request_id' },
+      f.contract.entries[1],
+    ];
+    Reflect.set(f.contract.entries[0], 'scope_kind', 'CALLER_CHOSEN');
+    expect(check(f).some((s) => s.startsWith('INVALID_SCOPE:'))).toBe(true);
+    expect(check(f).some((s) => s.startsWith('INCOMPLETE_METADATA:'))).toBe(
+      true,
+    );
+  });
+});

@@ -1,30 +1,38 @@
 /**
- * BPA-AUTH-CEREMONIES — US-05.3 (BP-IDENTITY-RECOVERY-001), FR-003, FR-011,
- * FR-002, ADR-005: an invited holder sets the initial password through the
- * single-use setup link (POST /auth/setup/complete via completeLink), the BFF
- * opens the session (webSessionLogin) and the backend redeems the invitation.
- * The browser makes no provider Auth call, and used, expired or swapped links
- * get one identity-opaque refusal.
+ * US-05.3 (BP-IDENTITY-RECOVERY-001), FR-003, FR-011, FR-002, ADR-005 /
+ * OWNER-INVITE-001 Option A: the email an invitation sends carries the
+ * ACCOUNT_SETUP ceremony link `/accept#t=<invitation token>&purpose=setup`.
+ *
+ * These tests mount the real public landing and the real identity accept page,
+ * so the assertion is on the whole link path and not on one rewritten screen:
+ * the landing forwards the token in the fragment (never a query), the accept
+ * page runs the BFF setup ceremony with the invitation token and the typed
+ * contact address, opens the BFF session, redeems the invitation through
+ * POST /identity/invitations/accept, refreshes the session's roles and lands on
+ * /dashboard.
+ *
+ * The superseded two-token design is replaced, not dropped: a 43-character
+ * `completeLink("setup", …)` artifact plus a preview-supplied address maps to
+ * `completeInvitationSetup(invitationToken, typed contact_email)`; the
+ * preview-driven `webSessionLogin(preview.email, …)` maps to the BFF sign-in
+ * with the typed address; the `useAcceptInvitation` hook maps to
+ * POST /identity/invitations/accept.
  */
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const SETUP_TOKEN = "A".repeat(43);
-const INVITATION_TOKEN = "invitation-capability-token";
-const PASSWORD = "  Canary-Pa55word-é中  ";
+const TOKEN = "a".repeat(64);
+const EMAIL = "invitee@school.example";
+const PASSWORD = "Correct-Horse-9x";
 
-const webSession = vi.hoisted(() => ({
-  completeLink: vi.fn(),
-  webSessionLogin: vi.fn(),
-}));
-const setup = vi.hoisted(() => ({
-  useInvitation: vi.fn(),
-  acceptInvitation: vi.fn(),
-}));
-const navigate = vi.hoisted(() => vi.fn());
+const ceremonies = vi.hoisted(() => ({ completeInvitationSetup: vi.fn() }));
+const session = vi.hoisted(() => ({ webSessionLogin: vi.fn() }));
+const identity = vi.hoisted(() => ({ acceptIdentityInvitation: vi.fn() }));
+const auth = vi.hoisted(() => ({ refreshUserData: vi.fn() }));
 const providerAuth = vi.hoisted(() => ({
   getSession: vi.fn(),
   signUp: vi.fn(),
@@ -32,44 +40,47 @@ const providerAuth = vi.hoisted(() => ({
   updateUser: vi.fn(),
 }));
 
+vi.mock("@/lib/web-session/invitation-setup-client", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/web-session/invitation-setup-client")>();
+  return { ...actual, completeInvitationSetup: ceremonies.completeInvitationSetup };
+});
 vi.mock("@/lib/api/auth/web-session", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/api/auth/web-session")>();
-  return { ...actual, ...webSession, newIntentId: () => "intent-0000-0001" };
+  return { ...actual, webSessionLogin: session.webSessionLogin };
 });
-vi.mock("@/hooks/useSetup", () => ({
-  useInvitation: setup.useInvitation,
-  useAcceptInvitation: () => ({ mutateAsync: setup.acceptInvitation }),
-}));
+vi.mock("@/lib/api/identity/identity-api", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/api/identity/identity-api")>();
+  return { ...actual, acceptIdentityInvitation: identity.acceptIdentityInvitation };
+});
+vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ refreshUserData: auth.refreshUserData }) }));
+vi.mock("@/hooks/useOnlineStatus", () => ({ useOnlineStatus: () => true }));
 vi.mock("@/lib/auth/supabase-client", () => ({ supabase: { auth: providerAuth } }));
-vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
-vi.mock("react-router-dom", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("react-router-dom")>();
-  return { ...actual, useNavigate: () => navigate };
-});
 
 import AcceptInvitation from "./AcceptInvitation";
-import { WebSessionError } from "@/lib/api/auth/web-session";
-import {
-  INVITATION_ACCEPT_REFUSAL,
-  INVITATION_LINK_REFUSAL,
-  readSetupLinkFragment,
-} from "./acceptInvitationHelpers";
+import IdentityAcceptInvitationPage from "./identity/IdentityAcceptInvitationPage";
+import { IDENTITY_COPY } from "@/components/identity/identity-copy";
+import { IDENTITY_INVITATION_REFUSAL_COPY } from "@/lib/api/identity/identity-error-map";
 
-const preview = {
-  username: "principal.one",
-  display_name: "Principal One",
-  email: "principal@school.example",
-  role: "principal",
-  status: "pending",
-  expires_at: new Date(Date.now() + 3_600_000).toISOString(),
-};
+function LocationProbe() {
+  const { pathname, search, hash } = useLocation();
+  return <output data-testid="location">{`${pathname}${search}${hash}`}</output>;
+}
 
-function renderAt(hash = "") {
-  window.history.replaceState({}, "", `/accept-invitation?token=${INVITATION_TOKEN}${hash}`);
+function renderAt(entry: string) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
-    <MemoryRouter initialEntries={[`/accept-invitation?token=${INVITATION_TOKEN}`]}>
-      <AcceptInvitation />
-    </MemoryRouter>,
+    <QueryClientProvider client={client}>
+      <MemoryRouter initialEntries={[entry]}>
+        <Routes>
+          <Route path="/accept" element={<><AcceptInvitation /><LocationProbe /></>} />
+          <Route
+            path="/identity/accept"
+            element={<><IdentityAcceptInvitationPage /><LocationProbe /></>}
+          />
+          <Route path="/dashboard" element={<div data-testid="dashboard" />} />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
   );
 }
 
@@ -77,99 +88,154 @@ function fill(label: RegExp, value: string) {
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
 }
 
+function submitSetup() {
+  fireEvent.click(screen.getByRole("button", { name: /set password & accept invitation/i }));
+}
+
+/** Every key and value this tab persisted, so a leaked secret is visible. */
+function storedText(): string {
+  const dump = (store: Storage) =>
+    Array.from({ length: store.length }, (_, index) => {
+      const key = store.key(index) ?? "";
+      return `${key}=${store.getItem(key) ?? ""}`;
+    }).join("\n");
+  return [dump(window.localStorage), dump(window.sessionStorage)].join("\n");
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
-  setup.useInvitation.mockReturnValue({ data: preview, isLoading: false, error: null });
-  setup.acceptInvitation.mockResolvedValue(undefined);
-  webSession.completeLink.mockResolvedValue({ reauthenticationRequired: true });
-  webSession.webSessionLogin.mockResolvedValue({ userId: "u1" });
+  ceremonies.completeInvitationSetup.mockResolvedValue({ ok: true, value: null });
+  session.webSessionLogin.mockResolvedValue({ userId: "u1" });
+  identity.acceptIdentityInvitation.mockResolvedValue({ invitation_id: "i1", grant_id: "g1" });
+  auth.refreshUserData.mockResolvedValue(undefined);
 });
 
 describe("US-05.3 invitation acceptance through the BFF", () => {
-  it("setup link: completeLink, then webSessionLogin, then backend acceptance, in order", async () => {
-    renderAt(`#purpose=setup&token=${SETUP_TOKEN}`);
+  it("setup link: ceremony, BFF sign-in, backend acceptance, role refresh, dashboard — in that order", async () => {
+    renderAt(`/accept#t=${TOKEN}&purpose=setup`);
+    expect(
+      await screen.findByRole("heading", { name: /set your password and join/i }),
+    ).toBeInTheDocument();
+
+    // The landing forwarded the link in the fragment, never in a query string.
+    const landed = screen.getByTestId("location").textContent ?? "";
+    expect(landed.startsWith("/identity/accept#")).toBe(true);
+    expect(landed).not.toContain("?");
+    expect(landed).toContain(`t=${TOKEN}`);
+    expect(landed).toContain("purpose=setup");
+
+    fill(/your email address/i, EMAIL);
     fill(/create password/i, PASSWORD);
     fill(/confirm password/i, PASSWORD);
-    fireEvent.click(screen.getByRole("button", { name: /set password & accept invitation/i }));
+    submitSetup();
 
-    await waitFor(() => expect(setup.acceptInvitation).toHaveBeenCalledWith(INVITATION_TOKEN));
-    expect(webSession.completeLink).toHaveBeenCalledWith("setup", SETUP_TOKEN, PASSWORD, "intent-0000-0001");
-    expect(webSession.webSessionLogin).toHaveBeenCalledWith(preview.email, PASSWORD);
+    expect(await screen.findByTestId("dashboard")).toBeInTheDocument();
+    expect(ceremonies.completeInvitationSetup).toHaveBeenCalledWith(
+      TOKEN,
+      EMAIL,
+      PASSWORD,
+      undefined,
+      expect.any(String),
+    );
+    expect(session.webSessionLogin).toHaveBeenCalledWith(EMAIL, PASSWORD);
+    expect(identity.acceptIdentityInvitation).toHaveBeenCalledWith({
+      intent_id: expect.any(String),
+      token: TOKEN,
+    });
+    expect(auth.refreshUserData).toHaveBeenCalledTimes(1);
     const order = [
-      webSession.completeLink.mock.invocationCallOrder[0],
-      webSession.webSessionLogin.mock.invocationCallOrder[0],
-      setup.acceptInvitation.mock.invocationCallOrder[0],
+      ceremonies.completeInvitationSetup.mock.invocationCallOrder[0],
+      session.webSessionLogin.mock.invocationCallOrder[0],
+      identity.acceptIdentityInvitation.mock.invocationCallOrder[0],
+      auth.refreshUserData.mock.invocationCallOrder[0],
     ];
-    expect(order).toEqual([...order].sort((a, b) => a - b));
-    expect(navigate).toHaveBeenCalledWith("/dashboard");
-    // The setup artifact is stripped from the address bar.
-    expect(window.location.hash).toBe("");
+    expect(order).toEqual([...order].sort((left, right) => left - right));
+    expect(window.location.search).toBe("");
+    expect(storedText()).not.toContain(TOKEN);
+    expect(storedText()).not.toContain(EMAIL);
   });
 
-  it("without a setup link the holder signs in through the BFF only (no completeLink)", async () => {
-    renderAt();
-    fill(/^password/i, PASSWORD);
-    fireEvent.click(screen.getByRole("button", { name: /sign in & accept invitation/i }));
-    await waitFor(() => expect(setup.acceptInvitation).toHaveBeenCalledWith(INVITATION_TOKEN));
-    expect(webSession.completeLink).not.toHaveBeenCalled();
-    expect(webSession.webSessionLogin).toHaveBeenCalledWith(preview.email, PASSWORD);
+  it("no setup link: accepts under the existing session without a ceremony, password or sign-in", async () => {
+    renderAt(`/accept#t=${TOKEN}`);
+    fireEvent.click(await screen.findByRole("button", { name: /accept invitation/i }));
+
+    await waitFor(() =>
+      expect(identity.acceptIdentityInvitation).toHaveBeenCalledWith({
+        intent_id: expect.any(String),
+        token: TOKEN,
+      }),
+    );
+    expect(ceremonies.completeInvitationSetup).not.toHaveBeenCalled();
+    expect(session.webSessionLogin).not.toHaveBeenCalled();
+    expect(screen.queryByLabelText(/password/i)).toBeNull();
+
+    fireEvent.click(await screen.findByRole("button", { name: /continue/i }));
+    expect(await screen.findByTestId("dashboard")).toBeInTheDocument();
   });
 
-  it("makes no provider Auth call on any path", async () => {
-    renderAt(`#purpose=setup&token=${SETUP_TOKEN}`);
+  it("no setup link: a reauth answer asks for sign-in instead of refusing the link", async () => {
+    identity.acceptIdentityInvitation.mockRejectedValueOnce({
+      response: { status: 401, data: { error: { code: "UNAUTHORIZED" } } },
+    });
+    renderAt(`/accept#t=${TOKEN}`);
+    fireEvent.click(await screen.findByRole("button", { name: /accept invitation/i }));
+
+    expect(await screen.findByText(IDENTITY_COPY.reauth)).toBeInTheDocument();
+    expect(screen.queryByText(IDENTITY_INVITATION_REFUSAL_COPY)).toBeNull();
+    expect(screen.getByRole("button", { name: /try again/i })).toBeInTheDocument();
+    expect(auth.refreshUserData).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("dashboard")).toBeNull();
+  });
+
+  it.each(["link_invalid", "rejected"] as const)(
+    "a setup ceremony that answers %s is refused generically and never signs in or accepts",
+    async (failure) => {
+      ceremonies.completeInvitationSetup.mockResolvedValueOnce({ ok: false, failure });
+      renderAt(`/accept#t=${TOKEN}&purpose=setup`);
+      await screen.findByRole("heading", { name: /set your password and join/i });
+      fill(/your email address/i, "someone.else@other.example");
+      fill(/create password/i, PASSWORD);
+      fill(/confirm password/i, PASSWORD);
+      submitSetup();
+
+      expect(await screen.findByText(IDENTITY_INVITATION_REFUSAL_COPY)).toBeInTheDocument();
+      expect(screen.queryByText(/expired|already used|revoked/i)).toBeNull();
+      expect(session.webSessionLogin).not.toHaveBeenCalled();
+      expect(identity.acceptIdentityInvitation).not.toHaveBeenCalled();
+      expect(auth.refreshUserData).not.toHaveBeenCalled();
+      expect(screen.queryByTestId("dashboard")).toBeNull();
+      expect(storedText()).not.toContain(TOKEN);
+    },
+  );
+
+  it("a malformed link is refused without any request", async () => {
+    renderAt("/accept#t=short&purpose=setup");
+    expect(await screen.findByText(IDENTITY_INVITATION_REFUSAL_COPY)).toBeInTheDocument();
+    expect(ceremonies.completeInvitationSetup).not.toHaveBeenCalled();
+    expect(session.webSessionLogin).not.toHaveBeenCalled();
+    expect(identity.acceptIdentityInvitation).not.toHaveBeenCalled();
+  });
+
+  it("makes no provider Auth call and references no provider client", async () => {
+    renderAt(`/accept#t=${TOKEN}&purpose=setup`);
+    await screen.findByRole("heading", { name: /set your password and join/i });
+    fill(/your email address/i, EMAIL);
     fill(/create password/i, PASSWORD);
     fill(/confirm password/i, PASSWORD);
-    fireEvent.click(screen.getByRole("button", { name: /set password & accept invitation/i }));
-    await waitFor(() => expect(setup.acceptInvitation).toHaveBeenCalled());
-    for (const fn of Object.values(providerAuth)) expect(fn).not.toHaveBeenCalled();
+    submitSetup();
+    await screen.findByTestId("dashboard");
+    for (const call of Object.values(providerAuth)) expect(call).not.toHaveBeenCalled();
 
-    const dir = fileURLToPath(new URL(".", import.meta.url));
-    for (const file of ["AcceptInvitation.tsx", "acceptInvitationHelpers.ts", "acceptInvitationViews.tsx", "NewSignupFlow.tsx"]) {
-      const source = readFileSync(`${dir}${file}`, "utf8");
+    const dir = path.resolve(process.cwd(), "src");
+    for (const file of [
+      "pages/AcceptInvitation.tsx",
+      "pages/acceptInvitationHelpers.ts",
+      "pages/identity/IdentityAcceptInvitationPage.tsx",
+      "lib/web-session/invitation-setup-client.ts",
+    ]) {
+      const source = readFileSync(path.join(dir, file), "utf8");
       expect(source).not.toMatch(/supabase\.auth\./);
       expect(source).not.toMatch(/supabase-client/);
     }
-  });
-
-  it.each([
-    ["used", "denied"],
-    ["expired", "denied"],
-    ["swapped", "denied"],
-  ] as const)("a %s setup link gets the one generic refusal and no session or acceptance", async (_case, failure) => {
-    webSession.completeLink.mockRejectedValueOnce(new WebSessionError(failure, 400));
-    renderAt(`#purpose=setup&token=${SETUP_TOKEN}`);
-    fill(/create password/i, PASSWORD);
-    fill(/confirm password/i, PASSWORD);
-    fireEvent.click(screen.getByRole("button", { name: /set password & accept invitation/i }));
-    expect(await screen.findByText(INVITATION_LINK_REFUSAL)).toBeTruthy();
-    expect(webSession.webSessionLogin).not.toHaveBeenCalled();
-    expect(setup.acceptInvitation).not.toHaveBeenCalled();
-  });
-
-  it("a backend acceptance refusal (e.g. different mailbox) is shown generically", async () => {
-    setup.acceptInvitation.mockRejectedValueOnce(new Error("This invitation was sent to a different email address"));
-    renderAt();
-    fill(/^password/i, PASSWORD);
-    fireEvent.click(screen.getByRole("button", { name: /sign in & accept invitation/i }));
-    expect(await screen.findByText(INVITATION_ACCEPT_REFUSAL)).toBeTruthy();
-    expect(screen.queryByText(/different email/i)).toBeNull();
-    expect(navigate).not.toHaveBeenCalled();
-  });
-
-  it.each([
-    ["unknown or used invitation", { data: undefined, isLoading: false, error: new Error("Invitation not found or expired") }],
-    ["expired invitation", { data: { ...preview, expires_at: new Date(Date.now() - 1000).toISOString() }, isLoading: false, error: null }],
-  ])("an %s shows the same identity-opaque refusal", (_case, state) => {
-    setup.useInvitation.mockReturnValue(state);
-    renderAt();
-    expect(screen.getByText(INVITATION_LINK_REFUSAL)).toBeTruthy();
-    expect(screen.queryByLabelText(/password/i)).toBeNull();
-  });
-
-  it("honours only a well-formed setup artifact from the fragment", () => {
-    expect(readSetupLinkFragment(`#purpose=setup&token=${SETUP_TOKEN}`)).toBe(SETUP_TOKEN);
-    expect(readSetupLinkFragment(`#purpose=recovery&token=${SETUP_TOKEN}`)).toBeNull();
-    expect(readSetupLinkFragment("#purpose=setup&token=short")).toBeNull();
-    expect(readSetupLinkFragment("")).toBeNull();
   });
 });

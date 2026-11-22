@@ -70,8 +70,8 @@ export class GoTrueCeremonyProvider extends GoTrueMfaProvider {
   /** Service-role admin call. Any answer that is not a bounded 2xx is generic. */
   private async admin(
     path: string,
-    method: 'GET' | 'PUT',
-    body?: Record<string, string>,
+    method: 'GET' | 'PUT' | 'POST',
+    body?: Record<string, string | boolean>,
   ): Promise<Record<string, unknown>> {
     if (!bounded(this.#serviceRoleKey, 16384)) throw ceremonyUnavailable();
     const controller = new AbortController();
@@ -149,5 +149,31 @@ export class GoTrueCeremonyProvider extends GoTrueMfaProvider {
     if (!bounded(email, 320) || !EMAIL_SHAPE.test(email))
       throw ceremonyUnavailable();
     await this.#mail.sendLink({ to: email, purpose, url, issuanceId });
+  }
+
+  /**
+   * OWNER-INVITE-001 Option A: create the invited address's subject with its
+   * first password in one admin call. email_confirm is true because possession
+   * of the emailed single-use setup link is the proof of the address; the
+   * caller has already verified the invitation's contact digest and has found
+   * no existing subject for it. A create that the provider rejects is generic.
+   */
+  override async createEmailPasswordSubject(input: {
+    email: string;
+    password: string;
+  }): Promise<{ subjectId: string }> {
+    const email = input.email;
+    if (!bounded(email, 320) || !EMAIL_SHAPE.test(email))
+      throw ceremonyUnavailable();
+    if (!bounded(input.password, MAX_PASSWORD)) throw ceremonyUnavailable();
+    const created = await this.admin('/admin/users', 'POST', {
+      email,
+      password: input.password,
+      email_confirm: true,
+    });
+    const subjectId = created.id;
+    if (!bounded(subjectId, 64) || !UUID.test(subjectId))
+      throw ceremonyUnavailable();
+    return { subjectId };
   }
 }

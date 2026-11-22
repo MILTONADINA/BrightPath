@@ -81,9 +81,11 @@ export class SetupLinkInvitationDelivery implements DeliveryPort {
       });
       if (!row) return 'failed';
       // The tenant boundary requires a real leaf school, never a fabricated one.
+      // schools.id is an independent profile UUID; invitations and ADR-006
+      // authorization carry the leaf organization (schools.organization_id).
       const school = await this.prisma.schools.findFirst({
-        where: { id: row.organization_id, tenant_id: args.tenantId },
-        select: { id: true },
+        where: { organization_id: row.organization_id, tenant_id: args.tenantId },
+        select: { organization_id: true },
       });
       if (!school) return 'failed';
       // Persisted version is the delivery generation; retries reuse its UUID.
@@ -100,7 +102,7 @@ export class SetupLinkInvitationDelivery implements DeliveryPort {
         {
           scope: {
             tenantId: row.tenant_id,
-            organizationId: school.id,
+            organizationId: school.organization_id,
             actorId: row.issued_by,
           },
           intentId,

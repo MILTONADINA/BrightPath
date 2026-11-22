@@ -51,8 +51,16 @@ function fixture() {
   const sendEmail = jest.fn().mockResolvedValue({ success: true });
   const bind = (env = { NODE_ENV: 'development', BFF_PORTAL_ORIGIN: ORIGIN }) =>
     invitationSetupDeliveryBinding({ sendEmail }, prisma, env);
-  // Only the selected school id is consumed; a real-shaped result is unnecessary.
-  school.mockImplementation(async () => ({ id: args.organizationId }));
+  // The school profile id deliberately differs from its leaf organization id
+  // (schools.id is independently generated); only a lookup by the leaf
+  // organization within the tenant finds it.
+  const SCHOOL_PROFILE_ID = '66666666-6666-4666-8666-666666666666';
+  school.mockImplementation((async (query: { where?: Record<string, unknown> }) =>
+    query?.where?.organization_id === args.organizationId &&
+    query?.where?.tenant_id === args.tenantId &&
+    !('id' in (query?.where ?? {}))
+      ? { id: SCHOOL_PROFILE_ID, organization_id: args.organizationId }
+      : null) as never);
   return { prisma, find, school, sendEmail, bind, row };
 }
 

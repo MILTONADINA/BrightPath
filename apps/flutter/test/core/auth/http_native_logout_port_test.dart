@@ -176,6 +176,31 @@ void main() {
     expect(secure[revocationCapabilityKey(providerId)], binding);
   });
 
+  for (final baseUrl in [
+    'https://api.example.test\n',
+    'https://api.example.test\r\n',
+  ]) {
+    test('INV-SEC-012 ADR-012 7.1 a base URL with trailing whitespace sends '
+        'nothing and never reaches the port as trusted', () async {
+      // requireTrustedHttpsEndpoint (core/api/api_endpoint.dart) refuses the
+      // value at startup; a second, weaker parser at the credential boundary
+      // would instead resolve a host literal `api.example.test%0A` and send the
+      // Bearer token or the revocation capability to it.
+      final padded = HttpNativeLogoutPort(
+        baseUrl: baseUrl,
+        storage: appSecureStorage,
+        accessToken: () async => token,
+        adapterFactory: () => adapter,
+      );
+      expect(await padded.bindCurrentSession(), isFalse);
+      expect(
+        await padded.revokeWithCapability(binding),
+        RevocationAck.indeterminate,
+      );
+      expect(adapter.requests, isEmpty);
+    });
+  }
+
   test(
       'INV-SEC-012 ADR-012 7.1 refuses insecure origin without sending capability',
       () async {

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
+import '../api/api_endpoint.dart';
 import 'native_logout_port.dart';
 import 'revocation_tombstone.dart';
 
@@ -108,17 +109,17 @@ class HttpNativeLogoutPort implements NativeLogoutPort {
     Map<String, dynamic> body,
     String? token,
   ) async {
-    final uri = Uri.parse(baseUrl);
-    if (uri.scheme != 'https' ||
-        uri.host.isEmpty ||
-        uri.userInfo.isNotEmpty ||
-        uri.hasQuery ||
-        uri.hasFragment) {
+    // One transport contract: the same validator that gates app startup, not
+    // a second copy that can drift and accept whitespace in the host.
+    final String endpoint;
+    try {
+      endpoint = requireTrustedHttpsEndpoint(baseUrl);
+    } on StateError {
       return null;
     }
     final dio = Dio(
       BaseOptions(
-        baseUrl: baseUrl,
+        baseUrl: endpoint,
         connectTimeout: const Duration(seconds: 10),
         sendTimeout: const Duration(seconds: 10),
         receiveTimeout: const Duration(seconds: 10),

@@ -5,8 +5,8 @@ import { ReleaseAuthorityFenceInterceptor } from './release-authority-fence.inte
 import {
   RELEASE_AUTHORITY_BOOT,
   RELEASE_AUTHORITY_GATE,
-  uninstalledBootSource,
 } from './release-authority-gate.helper';
+import { resolveProductionBootSource } from './production-boot-policy.loader';
 import { ReleaseAuthorityGate } from './release-authority-gate.service';
 import { ReleaseAuthorityAdmissionStore } from './release-authority-admission.service';
 import { ReleaseAuthorityStore } from './release-authority-store.service';
@@ -23,7 +23,7 @@ import { ReleaseAuthorityStore } from './release-authority-store.service';
   providers: [
     ReleaseAuthorityStore,
     ReleaseAuthorityAdmissionStore,
-    { provide: RELEASE_AUTHORITY_BOOT, useFactory: () => uninstalledBootSource() },
+    { provide: RELEASE_AUTHORITY_BOOT, useFactory: () => resolveProductionBootSource() },
     ReleaseAuthorityGate,
     { provide: RELEASE_AUTHORITY_GATE, useExisting: ReleaseAuthorityGate },
     ReleaseAuthorityFenceInterceptor,

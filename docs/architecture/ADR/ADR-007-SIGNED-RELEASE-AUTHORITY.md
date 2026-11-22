@@ -743,6 +743,39 @@ decision.
 - BR-23 The real deployment-target identities and the protected installation of the public root material, the policy digest and the receipt. [A §2: “generation, custody evidence and protected installation remain owner acts.”]
 - BR-24 TRUST-R1 ratification, including ratification of this contract, and signing the actual AC-012 boot-installation receipt. [A D-CP still-owner: “TRUST-R1 ratification and the AC-012 boot-installation receipt.”] [A header: “Delegated policy is not an owner signature (TRUST-R1 remains pending).”]
 
+### CTO decisions on the boot-installation receipt (2026-11-22)
+
+These settle OD-1 to OD-8 below for local implementation only. They are CTO
+decisions under the owner's delegation, not owner receipts. Where two readings
+existed, the more restrictive one was chosen. TRUST-R1, the custody ceremony,
+real target identities and the actual signed receipt remain owner acts.
+
+- D-AC12-1 (OD-1): the receipt is verified against a root public key installed
+  separately as a protected deployment input. It is never verified only
+  against a key listed inside the policy it installs, because a policy cannot
+  authenticate itself.
+- D-AC12-2 (OD-2): `root_key_id` must equal both that separately installed
+  root key and the policy's `recovery_root` identifier. Any other
+  RECOVERY_ROOT-role key is refused.
+- D-AC12-3 (OD-3): there is no `expires_at`, so a lapsed date can never take
+  production down. A receipt ends only when superseded by a strictly higher
+  `anti_rollback_version`, or when its root key is revoked (D-CP-7).
+- D-AC12-4 (OD-4): build provenance is bound twice: by `verifier_digest`, and by
+  a build-provenance digest added to BootObservation and compared exactly.
+- D-AC12-5 (OD-5): the highest installed version is a durable row in the
+  release-authority store. It is updated in the same serializable transaction
+  as installation, starts at genesis value 0, and refuses any receipt whose
+  version is not strictly greater.
+- D-AC12-6 (OD-6): de-installation needs no signed receipt. Removing the
+  protected inputs returns the uninstalled boot source, which is the
+  fail-closed (narrowing) direction. Reinstalling needs a new receipt with a
+  higher version.
+- D-AC12-7 (OD-7): failures use a dedicated `BOOT_RECEIPT_*` finding family, so
+  receipt faults are distinguishable in audit from policy faults.
+- D-AC12-8 (OD-8): the receipt carries an idempotency key bound to its document
+  digest, consistent with D-CP-7. Replaying the same digest is a no-op; a
+  different document with the same key is a conflict.
+
 ### Open for owner decision
 
 - OD-1 Root material input: (a) the receipt is verified against a root public key installed as its own protected input and also listed in the policy, which is more independent; or (b) it is verified only against the `RECOVERY_ROOT` key listed in the policy it installs, which is simpler but self-referential within one document. Source: “The design must have an external boot trust root rather than letting a manifest” (A Context) versus the loader's two-input installation.

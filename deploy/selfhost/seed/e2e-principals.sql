@@ -10,9 +10,9 @@
 -- Ids continue seed/synthetic-seed.sql's scheme (kind 13 = auth user and profile, 14 = user role, 15 = staff):
 -- n = 6 is the step-up principal, n = 7 the grantee. Idempotent: a rerun updates the same rows.
 --
--- The provider TOTP factors of the step-up principal (n = 6), of the seeded platform operator (n = 1) and of
--- the seeded shared school administrator (n = 2, synthetic-seed.sql) are removed so the runner can enrol a fresh factor whose secret it records: a factor enrolled by an earlier run
--- (or by a staging proof) has a secret nobody holds. Removing a factor creates no authority. No grant is written
+-- No factor is removed here (auth state is never changed by SQL). The run refuses if the operator (n = 1), the
+-- shared school administrator (n = 2) or the step-up principal (n = 6) already has a factor: a factor enrolled by
+-- an earlier run or a staging proof has a secret nobody holds, so seed a fresh stack and run this before them. No grant is written
 -- here: the step-up principal's school_administrator grant comes only from the product invitation path.
 
 BEGIN;
@@ -123,13 +123,6 @@ FROM bp_e2e_accounts a
 ON CONFLICT (id) DO UPDATE SET role = EXCLUDED.role, tenant_id = EXCLUDED.tenant_id,
   organization_id = EXCLUDED.organization_id, updated_at = now();
 
--- Fresh factors: see the header. Challenges reference their factor and go with it.
-DELETE FROM auth.mfa_challenges
- WHERE factor_id IN (SELECT id FROM auth.mfa_factors
-                      WHERE user_id IN (pg_temp.bp_uuid(13, 1), pg_temp.bp_uuid(13, 2), pg_temp.bp_uuid(13, 6)));
-DELETE FROM auth.mfa_factors
- WHERE user_id IN (pg_temp.bp_uuid(13, 1), pg_temp.bp_uuid(13, 2), pg_temp.bp_uuid(13, 6));
-
 DO $checks$
 DECLARE
   got integer;
@@ -139,7 +132,7 @@ BEGIN
   IF got <> 2 THEN RAISE EXCEPTION 'e2e principals check: active profiles=% want 2', got; END IF;
   SELECT count(*) INTO got FROM auth.mfa_factors
    WHERE user_id IN (pg_temp.bp_uuid(13, 1), pg_temp.bp_uuid(13, 2), pg_temp.bp_uuid(13, 6));
-  IF got <> 0 THEN RAISE EXCEPTION 'e2e principals check: stale factors=% want 0', got; END IF;
+  IF got <> 0 THEN RAISE EXCEPTION 'e2e principals: % factor(s) already enrolled for the operator/administrator/step-up principal; run on a freshly seeded stack, before any MFA staging proof (auth state is never repaired by SQL)', got; END IF;
 END
 $checks$;
 

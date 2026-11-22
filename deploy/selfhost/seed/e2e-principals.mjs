@@ -286,7 +286,7 @@ if (!adminEmail || !adminPassword) fail('the school administrator credentials ar
 const container = dbContainer();
 const stepupPassword = randomBytes(16).toString('hex');
 psql(container, `\\set seed_pw_stepup '${stepupPassword}'\n${readFileSync(SQL_FILE, 'utf8')}`);
-log('synthetic step-up principal and grantee written; stale factors of the operator, administrator and step-up principal removed');
+log('synthetic step-up principal and grantee written; no factor enrolled yet for the operator, administrator or step-up principal');
 
 const operator = await signIn(operatorEmail, operatorPassword);
 const operatorSecret = await enrolTotp(operator, operatorPassword);

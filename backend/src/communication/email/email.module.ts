@@ -13,6 +13,7 @@ import { SecurityContentModule } from '../../common/security-content/security-co
 import { SIGNUP_RESUME_LINK_PROVIDERS } from './system-email/resolvers/signup-resume-link.provider';
 import { SystemEmailCodeCustody } from './system-email/system-email-code-custody.helper';
 import { SIGNUP_VERIFICATION_CODE_PROVIDERS } from './system-email/resolvers/signup-verification-code.provider';
+import { ONBOARDING_VERIFICATION_CODE_PROVIDERS } from './system-email/resolvers/onboarding-verification-code.provider';
 
 /**
  * BPB-API-REPLAY FR-006: email (the one V1 external effect) is initiated only
@@ -31,6 +32,7 @@ import { SIGNUP_VERIFICATION_CODE_PROVIDERS } from './system-email/resolvers/sig
     SystemEmailCodeCustody,
     ...SIGNUP_RESUME_LINK_PROVIDERS,
     ...SIGNUP_VERIFICATION_CODE_PROVIDERS,
+    ...ONBOARDING_VERIFICATION_CODE_PROVIDERS,
     {
       provide: SystemEmailBoundaryService,
       inject: [PrismaService, SystemEmailResolverRegistry],

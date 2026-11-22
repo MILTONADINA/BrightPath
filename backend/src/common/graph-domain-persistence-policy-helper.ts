@@ -44,6 +44,7 @@ export const SYSTEM_IDENTITY_EMAIL_TABLES: readonly string[] = [
   'system_email_issuances',
   'system_email_effects',
   'system_email_audit',
+  'system_email_budgets',
 ];
 
 export interface TableScopeFacts {

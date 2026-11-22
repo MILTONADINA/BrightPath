@@ -6,12 +6,12 @@ import {
   systemEmailDeniedLogLine,
 } from './system-email-config.helper';
 import { SystemEmailIssuanceStore } from './system-email-issuance.store';
-import { SYSTEM_EMAIL_PURPOSES } from './system-email-issuance.types';
-import { wireSystemEmailBoundary } from './system-email-wiring.helper';
 import {
-  boundaryFixture,
-  issuanceId,
-} from './system-email-boundary.spec-helper';
+  SYSTEM_EMAIL_PURPOSES,
+  type SystemEmailTransaction,
+} from './system-email-issuance.types';
+import { wireSystemEmailBoundary } from './system-email-wiring.helper';
+import { boundaryFixture } from './system-email-boundary.spec-helper';
 
 /** LOCAL STAGING shape (deploy/selfhost/staging/gen-staging-bff-env.sh). */
 function localEnv(): Record<string, string | undefined> {
@@ -48,11 +48,7 @@ function boundaryOver(
       reserve: f.reserve,
       casToIndeterminate: f.cas,
       recordProviderReference: f.reference,
-      auditDenied: (purpose, effectId) =>
-        auditDenied(
-          { kind: 'system', purpose, issuanceId: issuanceId },
-          effectId,
-        ),
+      auditDenied: (denial) => auditDenied(denial),
     },
     registry: f.registry,
     env: () => env,
@@ -255,40 +251,77 @@ describe('System email denial audit', () => {
       success: false,
     });
     expect(initiate).not.toHaveBeenCalled();
-    expect(auditDenied).toHaveBeenCalledWith(f.context, undefined);
+    expect(auditDenied).toHaveBeenCalledWith({
+      purpose: f.context.purpose,
+      reason: 'ADMISSION_UNAVAILABLE',
+    });
   });
 
-  it('records a redacted denial without a mailbox, URL or payload', async () => {
+  it('records a redacted denial row without a mailbox, URL or payload', async () => {
     const warn = jest
       .spyOn(Logger.prototype, 'warn')
       .mockImplementation(() => undefined);
+    const audit = jest.fn().mockResolvedValue({ id: 'audit' });
+    const tx = {
+      system_email_audit: { create: audit },
+    } as SystemEmailTransaction;
     try {
-      const store = new SystemEmailIssuanceStore({ $transaction: jest.fn() });
-      await store.auditDenied(
-        'PASSWORD_RECOVERY_LINK',
-        '22222222-2222-4222-8222-222222222222',
-      );
+      const store = new SystemEmailIssuanceStore({
+        $transaction: (work) => work(tx),
+      });
+      await store.auditDenied({
+        purpose: 'PASSWORD_RECOVERY_LINK',
+        reason: 'BUDGET_EXCEEDED',
+        recipientKey: 'd'.repeat(64),
+      });
       expect(warn).toHaveBeenCalledTimes(1);
       const line = String(warn.mock.calls[0]?.[0]);
       expect(line).toContain('PASSWORD_RECOVERY_LINK');
-      expect(line).toContain('22222222-2222-4222-8222-222222222222');
+      expect(line).toContain('BUDGET_EXCEEDED');
       expect(line).not.toMatch(/@/);
       expect(line).not.toMatch(/https?:/);
+      expect(audit).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          event: 'DENIED',
+          reason_code: 'BUDGET_EXCEEDED',
+          recipient_key: 'd'.repeat(64),
+          issuance_id: null,
+          effect_id: null,
+        }),
+      });
+      expect(JSON.stringify(audit.mock.calls)).not.toMatch(/@|https?:/);
     } finally {
       warn.mockRestore();
     }
   });
 
-  it('never echoes a non-UUID effect value', async () => {
+  it('never echoes a raw recipient presented as a keyed identifier', async () => {
     const warn = jest
       .spyOn(Logger.prototype, 'warn')
       .mockImplementation(() => undefined);
+    const audit = jest.fn().mockResolvedValue({ id: 'audit' });
+    const tx = {
+      system_email_audit: { create: audit },
+    } as SystemEmailTransaction;
     try {
-      const store = new SystemEmailIssuanceStore({ $transaction: jest.fn() });
-      await store.auditDenied('PASSWORD_RECOVERY_LINK', 'person@example.test');
+      const store = new SystemEmailIssuanceStore({
+        $transaction: (work) => work(tx),
+      });
+      await store.auditDenied({
+        purpose: 'PASSWORD_RECOVERY_LINK',
+        reason: 'BUDGET_EXCEEDED',
+        recipientKey: 'person@example.test',
+      });
       const line = String(warn.mock.calls[0]?.[0]);
       expect(line).toContain('PASSWORD_RECOVERY_LINK');
       expect(line).not.toContain('person@example.test');
+      expect(audit.mock.calls[0]?.[0].data).toMatchObject({
+        reason_code: 'INVALID_CONTEXT',
+        recipient_key: null,
+      });
+      expect(JSON.stringify(audit.mock.calls)).not.toContain(
+        'person@example.test',
+      );
     } finally {
       warn.mockRestore();
     }

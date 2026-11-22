@@ -135,14 +135,22 @@ abstract class AuthHydration extends Notifier<AuthState> {
 
   /// Re-check global identity after compliance or a retryable hydration error.
   ///
-  /// Re-checks identity after a compliance step or a retryable error.
+  /// ADR-012 5/INV-SEC-025: an indeterminate refresh keeps custody and leaves
+  /// this retryable instead of throwing out of a bare button callback, so the
+  /// identity-unavailable Retry still works offline.
   Future<void> refreshIdentityAfterCompliance() async {
     final authority = NativeSessionAuthority.forStorage(secureStorage);
     String? token;
     try {
       token = await authority.refresh();
     } on SessionRefreshUnavailable {
-      rethrow;
+      final user = state.user;
+      if (user == null) {
+        state = state.signedOut();
+      } else {
+        _publishUnavailable(user);
+      }
+      return;
     }
     final session = currentSession;
     if (token == null || session == null) {

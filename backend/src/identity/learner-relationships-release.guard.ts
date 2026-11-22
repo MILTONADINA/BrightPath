@@ -5,9 +5,11 @@ import {
   type ReleaseAdmissionSet,
 } from '../release-authority/staging-boot-policy.loader';
 import {
+  admittedRelationshipPurposes,
   assertAnyRelationshipPurposeAdmitted,
   assertRelationshipPurposeAdmitted,
 } from './learner-relationships-access.helper';
+import type { RelationshipPurpose } from './learner-relationship.rules';
 
 /** Singleton admission snapshot shared by relationship entry points. */
 @Injectable()
@@ -28,6 +30,14 @@ export class RelationshipReleaseGate {
 
   any(): void {
     assertAnyRelationshipPurposeAdmitted(
+      this.release.admitted,
+      this.release.cellOverrides,
+    );
+  }
+
+  /** Purposes a read may disclose: only those whose row is admitted. */
+  admittedPurposes(): RelationshipPurpose[] {
+    return admittedRelationshipPurposes(
       this.release.admitted,
       this.release.cellOverrides,
     );

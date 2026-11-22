@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:f35bfe937d7f5cdd9c640efc272b9c4161e41a8d64c7822d4ccd1f49a76d4a7f",
-  "count": 3284,
+  "digest": "sha256:1862224f79c69b81d0a2649d3cddc087230921f401a320c0472565f3cbbbaa1a",
+  "count": 3285,
   "unclassified_count": 67,
   "operations": [
     {
@@ -16393,6 +16393,20 @@
       ],
       "public_marker": false,
       "source": "backend/src/recruitment/recruitment-requisition-review.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/relationships/me/learners",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/relationships/me/learners",
+      "owning_module": "identity",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/identity/learner-relationships-self.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/release-control/receipts",

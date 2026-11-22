@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { mergeJsonbColumn } from '../common/jsonb-merge.util';
-import { CreateStudentDto } from './dto/create-student.dto';
+import type { ChildConsentSubject } from './child-consent-subject.types';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import type { Prisma } from '@prisma/client';
@@ -14,20 +14,6 @@ import {
 
 type Tx = Prisma.TransactionClient;
 type PolicyReader = Pick<PrismaService, 'tenant_settings'>;
-
-/**
- * The fields the policy gate reads. Every learner-creating path supplies them
- * (a path that collects no guardian simply omits the guardian fields, which a
- * consent-enabled tenant then refuses for a minor).
- */
-export type ChildConsentSubject = Pick<
-  CreateStudentDto,
-  | 'date_of_birth'
-  | 'guardian_first_name'
-  | 'guardian_last_name'
-  | 'guardian_email'
-  | 'guardian_phone'
->;
 
 // Types, defaults and clampInt live in child-consent-policy.types.ts (keeps this
 // service under the god-file line limit). Re-exported so existing imports of

@@ -71,21 +71,28 @@ This is local development/test authority only (ADR-007 section 2a,
 INV-AUTHZ-045), not production approval. Choose an explicit output directory
 outside the git tree; no default directory or checked-in key is provided:
 
-    bash deploy/selfhost/staging/gen-staging-release-root.sh OUTSIDE_GIT_DIRECTORY ENVIRONMENT_ID --profile=local-staging
+    bash deploy/selfhost/staging/gen-staging-release-root.sh OUTSIDE_GIT_DIRECTORY ENVIRONMENT_ID BP-INVITATION-ISSUE-001
 
-The `local-staging` profile admits the three rows the local invitation proof drives:
-`BP-INVITATION-ISSUE-001` and `BP-INVITATION-ACCEPT-001` (OWNER-INVITE-001), and
-`BP-ACCOUNT-MULTITENANT-001` (the inviter's own `GET /identity/contexts`, US-21.6); an
-unknown profile is refused before anything is written. Individual requirement ids
-may still be named explicitly and are added to the profile's set, without
-duplicates (`--profile=local-staging BP-SOME-ROW-001`). The printed contract (the
-four paths and the policy SHA-256) is unchanged.
+The request list accepts the identity rows and, for the local FIRST_SCHOOL_PORTAL_V1
+exercise, the finance rows BP-FEE-ITEM-001, BP-FEE-POLICY-DRAFT-001,
+BP-FEE-POLICY-PUBLISH-001, BP-INVOICE-ISSUE-001, BP-PAYMENT-ALLOCATE-001,
+BP-PAYMENT-REVERSAL-001, BP-FIN-MANUAL-SETTLEMENT-001, BP-FIN-CORRECTION-001,
+BP-FIN-VIEW-001 and BP-STATEMENT-VIEW-001. Naming the profile expands to both
+groups; naming any other id is refused:
+
+    bash deploy/selfhost/staging/gen-staging-release-root.sh OUTSIDE_GIT_DIRECTORY ENVIRONMENT_ID FIRST_SCHOOL_PORTAL_V1
 
 The generator creates an Ed25519 keypair, boot policy and signed profile manifest
 with directory mode 0700 and file mode 0600. It refuses repository paths,
-symlinks into the repository and overwrites. It prints paths and the exact-byte
-policy SHA-256 only. Keep the private signing key on the local staging host;
-do not mount it into the backend or commit it.
+symlinks into the repository, unknown requirement ids and overwrites. It prints
+paths and the exact-byte policy SHA-256 only. Keep the private signing key on the
+local staging host; do not mount it into the backend or commit it.
+
+Re-check a root before booting it with the printed digest. The verifier refuses a
+changed boot-policy byte, a manifest whose signature no longer verifies, an
+expired manifest and any admitted id outside the request catalogue:
+
+    bash deploy/selfhost/staging/gen-staging-release-root.sh --verify OUTSIDE_GIT_DIRECTORY RELEASE_BOOT_POLICY_SHA256
 
 Set these four variables explicitly on the local backend before startup:
 
@@ -93,6 +100,21 @@ Set these four variables explicitly on the local backend before startup:
 - RELEASE_BOOT_POLICY_SHA256: printed SHA-256 of the exact boot policy bytes.
 - RELEASE_PROFILE_MANIFEST_FILE: absolute runtime path to profile-manifest.json.
 - RELEASE_ENVIRONMENT_ID: exact environment identity given to the generator.
+
+docker-compose.staging.yml already does this for the backend container: it binds
+the generated root at /run/bp-release read-only (create_host_path is false, so a
+missing root is an error, not an empty directory), sets the two file variables to
+/run/bp-release/boot-policy.json and /run/bp-release/profile-manifest.json, and
+requires three operator values when the file is used:
+
+    export BP_STAGING_RELEASE_ROOT=OUTSIDE_GIT_DIRECTORY
+    export RELEASE_BOOT_POLICY_SHA256=<printed digest>
+    export RELEASE_ENVIRONMENT_ID=<environment identity>
+    docker compose -f docker-compose.yml -f docker-compose.staging.yml up -d backend
+
+Compose interpolation stops with an error when any of the three is unset; the
+backend aborts bootstrap on a partial or invalid release configuration. No
+production compose file sets these variables.
 
 Mount only the policy and manifest read-only if using a container, and use
 absolute paths inside that container. NODE_ENV must be development or test,
@@ -336,11 +358,10 @@ grants the role atomically, and the portal refreshes the session's roles before 
   cd deploy/selfhost
   bash staging/gen-staging-certs.sh
   bash staging/gen-staging-bff-env.sh
-  bash staging/gen-staging-release-root.sh OUTSIDE_GIT_DIRECTORY local-test --profile=local-staging
-  # The compose files do not pass RELEASE_* or mount the root: add a local, never-committed overlay
-  # (docker-compose.release-local.yml) that sets RELEASE_BOOT_POLICY_FILE, RELEASE_BOOT_POLICY_SHA256,
-  # RELEASE_PROFILE_MANIFEST_FILE and RELEASE_ENVIRONMENT_ID and mounts only boot-policy.json and
-  # profile-manifest.json read-only, then append "-f docker-compose.release-local.yml" to F below.
+  bash staging/gen-staging-release-root.sh OUTSIDE_GIT_DIRECTORY local-test FIRST_SCHOOL_PORTAL_V1
+  # docker-compose.staging.yml mounts the root read-only and passes RELEASE_*: export
+  # BP_STAGING_RELEASE_ROOT (the output directory), RELEASE_BOOT_POLICY_SHA256 (the printed line) and
+  # RELEASE_ENVIRONMENT_ID=local-test before "up".
   # Run on a fresh database (move volumes/db/data aside) and do not run bff-login first: both enrol TOTP.
   export COMPOSE_PROJECT_NAME=bp-par-v1synth
   F="-f docker-compose.yml -f docker-compose.staging.yml"

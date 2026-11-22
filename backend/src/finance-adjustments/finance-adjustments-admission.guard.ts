@@ -1,8 +1,10 @@
 import {
   CanActivate,
   ExecutionContext,
+  Inject,
   Injectable,
   Logger,
+  Optional,
   SetMetadata,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
@@ -15,18 +17,28 @@ import {
   grantSchools,
   schoolCapabilityGrants,
 } from '../auth/role-grants/school-capability-grants.helper';
+import { RELEASE_ADMISSION_SET } from '../release-authority/release-admission-set.provider';
+import {
+  EMPTY_RELEASE_ADMISSION,
+  type ReleaseAdmissionSet,
+} from '../release-authority/staging-boot-policy.loader';
 import {
   findFinanceAdjustmentsOperation,
   isFinanceAdjustmentsOperationAdmitted,
   type FinanceAdjustmentsOperationId,
 } from './finance-adjustments.catalogue';
+import {
+  financeAdjustmentsProfileAdmission,
+  type FinanceAdjustmentsProfileAdmission,
+} from './finance-adjustments-profile-admission';
 import { legacyFinanceWritersDisposed } from './finance-legacy-writers.inventory';
 
 export const FINANCE_ADJUSTMENTS_OPERATION_KEY = 'financeAdjustmentsOperation';
 
 /** Bind a handler to its catalogue operation (admission + capability). */
-export const FinanceAdjustmentsOperation = (id: FinanceAdjustmentsOperationId) =>
-  SetMetadata(FINANCE_ADJUSTMENTS_OPERATION_KEY, id);
+export const FinanceAdjustmentsOperation = (
+  id: FinanceAdjustmentsOperationId,
+) => SetMetadata(FINANCE_ADJUSTMENTS_OPERATION_KEY, id);
 
 /** Server-derived principal: never taken from the request body or query. */
 export interface FinanceAdjustmentsPrincipal {
@@ -49,8 +61,14 @@ export type FinanceAdjustmentsRequest = {
 /**
  * FR-005 / FR-001 boundary for every feature-18 route.
  *
- * 1. Admission: an operation not admitted by the catalogue answers the single
- *    registered `404 RELEASE.OPERATION.DISABLED` before any domain read.
+ * 1. Admission: the operation is resolved against the one startup release
+ *    admission set (the signed staging profile manifest, ADR-007 section 2a),
+ *    specifically its `finance` subset — the closed list-A register-backed
+ *    allow-list both finance features share. An operation that profile does not
+ *    admit, or whose register row still has a PENDING cell without a signed
+ *    override, answers the single registered `404 RELEASE.OPERATION.DISABLED`
+ *    before any domain read. A release-restricted runtime never reaches this
+ *    guard with a staging policy: the loader refuses to boot it (INV-AUTHZ-045).
  * 2. Principal: tenant and actor come from the verified JWT principal; the
  *    leaf school (ADR-006) is the one school where the actor holds a CURRENT
  *    role grant (OWNER-GRANT-001, grant store only; no user_roles label is
@@ -63,18 +81,27 @@ export type FinanceAdjustmentsRequest = {
 @Injectable()
 export class FinanceAdjustmentsAdmissionGuard implements CanActivate {
   private readonly logger = new Logger('FinanceAdjustmentsDenial');
+  /** One resolution per process; the admission set is immutable after startup. */
+  private readonly admission: FinanceAdjustmentsProfileAdmission;
 
   constructor(
     private readonly reflector: Reflector,
     private readonly prisma: PrismaService,
-  ) {}
+    @Optional()
+    @Inject(RELEASE_ADMISSION_SET)
+    release: ReleaseAdmissionSet = EMPTY_RELEASE_ADMISSION,
+  ) {
+    this.admission = financeAdjustmentsProfileAdmission(release.finance);
+  }
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const id = this.reflector.get<string>(
       FINANCE_ADJUSTMENTS_OPERATION_KEY,
       context.getHandler(),
     );
-    const operation = id ? findFinanceAdjustmentsOperation(id) : undefined;
+    const operation = id
+      ? findFinanceAdjustmentsOperation(id, this.admission)
+      : undefined;
     if (
       !operation ||
       !isFinanceAdjustmentsOperationAdmitted(

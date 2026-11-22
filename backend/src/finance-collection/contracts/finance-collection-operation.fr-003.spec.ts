@@ -16,9 +16,10 @@ import {
   Logger,
   NotFoundException,
   Post,
-  ServiceUnavailableException,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
+import { DomainException } from '../../common/errors/domain.exception';
+import { ErrorCode } from '../../common/errors/error-codes';
 import { FinanceCollectionRequirement } from '../applicability/finance-collection-applicability.guard';
 import {
   assertSameIntent,
@@ -224,7 +225,7 @@ describe('FR-003 contract guard', () => {
     expect(guard.canActivate(contextFor(DeclaredController, DeclaredController.prototype.list))).toBe(true);
   });
 
-  it('denies an undeclared mutation with the disabled-operation response and a redacted log', () => {
+  it('O-53-4 / DC-5 denies an undeclared mutation with 404 RELEASE.OPERATION.DISABLED and a redacted log', () => {
     const ctx = contextFor(UndeclaredController, UndeclaredController.prototype.sneak, {
       'idempotency-key': 'k1',
     });
@@ -234,8 +235,11 @@ describe('FR-003 contract guard', () => {
     } catch (e) {
       thrown = e;
     }
-    expect(thrown).toBeInstanceOf(ServiceUnavailableException);
-    expect((thrown as HttpException).getResponse()).toMatchObject({ code: 'RELEASE_AUTHORITY_UNAVAILABLE' });
+    expect(thrown).toBeInstanceOf(DomainException);
+    expect((thrown as DomainException).getStatus()).toBe(404);
+    expect((thrown as HttpException).getResponse()).toMatchObject({
+      code: ErrorCode.RELEASE_OPERATION_DISABLED,
+    });
     const line = String(warn.mock.calls[0]?.[0]);
     expect(line).toContain('UNDECLARED_CONTRACT');
     expect(line).toContain('/finance/undeclared/:id/sneak');
@@ -244,14 +248,14 @@ describe('FR-003 contract guard', () => {
 
   it('denies a route whose handler row differs from the contract row', () => {
     const ctx = contextFor(WrongRowController, WrongRowController.prototype.request, { 'idempotency-key': 'k' });
-    expect(() => guard.canActivate(ctx)).toThrow(ServiceUnavailableException);
+    expect(() => guard.canActivate(ctx)).toThrow(DomainException);
   });
 
   it('denies a contract that is only SPECIFIED (no implemented, reviewed handler yet)', () => {
     const contract = findFinanceOperationContract('POST', '/finance/fee-policy-drafts');
     const ctx = contextFor(SpecifiedOnlyController, SpecifiedOnlyController.prototype.create, { 'idempotency-key': 'k' });
     if (contract?.status === 'SPECIFIED') {
-      expect(() => guard.canActivate(ctx)).toThrow(ServiceUnavailableException);
+      expect(() => guard.canActivate(ctx)).toThrow(DomainException);
     } else {
       expect(guard.canActivate(ctx)).toBe(true);
     }

@@ -7,6 +7,7 @@ import {
   FinanceCollectionCapabilityGuard,
 } from '../finance-collection-capability.guard';
 import { FinanceCollectionCapabilityService } from '../finance-collection-capability.service';
+import { grantStoreFake } from '../../auth/role-grants/role-grants.spec-helper';
 import { FINANCE_COLLECTION_REQUIREMENT_KEY } from '../applicability/finance-collection-applicability.guard';
 import { FeePolicyPublishService } from '../../finance/fee-policy-publish.service';
 import { FinanceFeePolicyController } from '../../finance/finance-fee-policy.controller';
@@ -133,11 +134,11 @@ describe('FR-016 fee-policy publish (BP-FEE-POLICY-PUBLISH-001)', () => {
     );
   });
 
-  it('with no grant source (OWNER-GRANT-001 open) publish is denied by default', async () => {
+  it('LB-06-F06: publish is denied by default to a caller holding no grant', async () => {
     const { reflector, ctx } = guardContext('finance.fee.publish');
     const guard = new FinanceCollectionCapabilityGuard(
       reflector,
-      new FinanceCollectionCapabilityService(),
+      new FinanceCollectionCapabilityService(grantStoreFake() as never),
     );
     await expect(guard.canActivate(ctx)).rejects.toBeInstanceOf(
       ForbiddenException,

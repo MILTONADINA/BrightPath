@@ -25,7 +25,9 @@ export function sha256Digest(bytes: string | Buffer): string {
   return `sha256:${createHash('sha256').update(bytes).digest('hex')}`;
 }
 
-export function isPlainObject(value: unknown): value is Record<string, unknown> {
+export function isPlainObject(
+  value: unknown,
+): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
@@ -37,7 +39,9 @@ export function closedShapeFindings(
 ): string[] {
   if (!isPlainObject(value)) return [`${where}:NOT_AN_OBJECT`];
   const findings: string[] = [];
-  for (const key of keys) if (!(key in value)) findings.push(`${where}:MISSING_FIELD:${key}`);
+  for (const key of keys)
+    if (!Object.hasOwn(value, key))
+      findings.push(`${where}:MISSING_FIELD:${key}`);
   for (const key of Object.keys(value)) {
     if (!keys.includes(key)) findings.push(`${where}:UNKNOWN_FIELD:${key}`);
   }
@@ -56,7 +60,10 @@ export function isStringArray(value: unknown): value is string[] {
   return Array.isArray(value) && value.every((v) => typeof v === 'string');
 }
 
-export function deploymentTargetFindings(value: unknown, where: string): string[] {
+export function deploymentTargetFindings(
+  value: unknown,
+  where: string,
+): string[] {
   if (!isPlainObject(value)) return [`${where}:NOT_AN_OBJECT`];
   const keys =
     value.kind === 'VERCEL'
@@ -67,7 +74,8 @@ export function deploymentTargetFindings(value: unknown, where: string): string[
   if (!keys) return [`${where}:UNKNOWN_TARGET_KIND`];
   const findings = closedShapeFindings(value, keys, where);
   for (const key of keys.slice(1)) {
-    if (!isIdentifier(value[key])) findings.push(`${where}:BAD_IDENTIFIER:${key}`);
+    if (!isIdentifier(value[key]))
+      findings.push(`${where}:BAD_IDENTIFIER:${key}`);
   }
   return findings;
 }
@@ -96,7 +104,11 @@ export function signingPayload(schema: string, body: unknown): Buffer {
   return Buffer.from(`${schema}\n${canonicalJson(body)}`, 'utf8');
 }
 
-export function verifyEd25519(key: KeyObject, payload: Buffer, signatureB64: unknown): boolean {
+export function verifyEd25519(
+  key: KeyObject,
+  payload: Buffer,
+  signatureB64: unknown,
+): boolean {
   if (typeof signatureB64 !== 'string') return false;
   try {
     return verify(null, payload, key, Buffer.from(signatureB64, 'base64'));
@@ -111,7 +123,8 @@ export function verifyEd25519(key: KeyObject, payload: Buffer, signatureB64: unk
  * raw manifest and policy bytes with duplicate keys are refused.
  */
 export function hasDuplicateJsonKeys(text: string): boolean {
-  const frames: { object: boolean; keys: Set<string>; expectKey: boolean }[] = [];
+  const frames: { object: boolean; keys: Set<string>; expectKey: boolean }[] =
+    [];
   let i = 0;
   while (i < text.length) {
     const ch = text[i];
@@ -133,7 +146,12 @@ export function hasDuplicateJsonKeys(text: string): boolean {
       i = j + 1;
       continue;
     }
-    if (ch === '{' || ch === '[') frames.push({ object: ch === '{', keys: new Set(), expectKey: ch === '{' });
+    if (ch === '{' || ch === '[')
+      frames.push({
+        object: ch === '{',
+        keys: new Set(),
+        expectKey: ch === '{',
+      });
     else if (ch === '}' || ch === ']') frames.pop();
     else if (ch === ',' && top?.object) top.expectKey = true;
     i += 1;

@@ -32,9 +32,11 @@ export function evaluateCatalogueTotality(
   entries: readonly CatalogueEntry[],
   compiled: readonly CompiledBinding[],
   artifactMembers: readonly string[],
+  completeEntries: readonly CatalogueEntry[] = entries,
 ): CatalogueTotalityReport {
   const verdict = validateCatalogue(entries, compiled, artifactMembers);
-  const missingKinds = missingBootRouteKinds(entries);
+  // Boot-kind coverage describes the complete catalogue, not the build subset.
+  const missingKinds = missingBootRouteKinds(completeEntries);
   const findings = [
     ...verdict.findings,
     ...missingKinds.map((k): CatalogueFinding => ({ defect: 'BOOT_ROUTE_UNCLASSED', subject: `boot-kind:${k}` })),

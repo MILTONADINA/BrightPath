@@ -27,9 +27,9 @@
 // Usage (from deploy/selfhost, the staging stack up, seed.sh done):
 //   node seed/e2e-principals.mjs
 // Environment: BP_STAGING_ORIGIN (default https://bp-staging.localhost:18443), BP_SEED_CREDENTIALS,
-// BP_MAILPIT_URL (default http://127.0.0.1:8025), BP_DB_CONTAINER (see lib-db.sh), BP_DB_ADMIN.
+// BP_BACKEND_CONTAINER, BP_INVITATION_CAPTURE_FILE, BP_DB_CONTAINER (see lib-db.sh), BP_DB_ADMIN.
 import { spawnSync } from 'node:child_process';
-import { createHmac, randomBytes, randomUUID } from 'node:crypto';
+import { createHash, createHmac, randomBytes, randomUUID } from 'node:crypto';
 import { chmodSync, existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import http from 'node:http';
 import https from 'node:https';
@@ -38,7 +38,6 @@ import { fileURLToPath } from 'node:url';
 
 const SELFHOST = join(dirname(fileURLToPath(import.meta.url)), '..');
 const ORIGIN = process.env.BP_STAGING_ORIGIN ?? 'https://bp-staging.localhost:18443';
-const MAILPIT = new URL(process.env.BP_MAILPIT_URL ?? 'http://127.0.0.1:8025');
 const CREDS = process.env.BP_SEED_CREDENTIALS ?? join(SELFHOST, 'seed-credentials.local.env');
 const SQL_FILE = join(SELFHOST, 'seed', 'e2e-principals.sql');
 const DB_ADMIN = process.env.BP_DB_ADMIN ?? 'supabase_admin';
@@ -249,43 +248,39 @@ async function elevate(session, purpose, password) {
   expectStatus(res, 200, `elevate ${purpose}`);
 }
 
-function mailRequest(method, path) {
-  return new Promise((resolve, reject) => {
-    const req = http.request(
-      { host: MAILPIT.hostname, port: MAILPIT.port || 80, method, path, timeout: 10_000, headers: { Accept: 'application/json' } },
-      (res) => {
-        const chunks = [];
-        res.on('data', (c) => chunks.push(c));
-        res.on('end', () => {
-          let json;
-          try {
-            json = JSON.parse(Buffer.concat(chunks).toString('utf8') || 'null');
-          } catch {
-            json = undefined;
-          }
-          resolve({ status: res.statusCode, json });
-        });
-      },
-    );
-    req.on('timeout', () => req.destroy(new Error('mail sink timed out')));
-    req.on('error', reject);
-    req.end();
-  });
+
+// Local staging delivers invitations to the backend's capture file (INVITATION_CAPTURE_ENABLED in the
+// local overlay): tenant invitation mail uses the tenant email branch, which stays denied until a signed
+// release profile and provider headroom exist (ADR-007). The token is read in-process, never printed.
+const CAPTURE_FILE = process.env.BP_INVITATION_CAPTURE_FILE ?? '/tmp/bp-invitations.jsonl';
+
+function backendContainer() {
+  if (process.env.BP_BACKEND_CONTAINER) return process.env.BP_BACKEND_CONTAINER;
+  const ps = spawnSync('docker', ['compose', 'ps', '-q', 'backend'], { cwd: SELFHOST, encoding: 'utf8' });
+  const id = (ps.stdout ?? '').split('\n')[0].trim();
+  if (ps.status !== 0 || !id) fail('no backend container: compose service backend is not running');
+  return id;
 }
 
-async function invitationTokenFor(address) {
+async function invitationTokenFor(address, invitationId) {
+  const recipientHash = createHash('sha256').update(address.trim().toLowerCase()).digest('hex');
+  const container = backendContainer();
   const until = Date.now() + 20_000;
   while (Date.now() < until) {
-    const list = await mailRequest('GET', '/api/v1/messages');
-    for (const summary of list.json?.messages ?? []) {
-      if (!(summary.To ?? []).some((to) => String(to.Address ?? '').toLowerCase() === address)) continue;
-      const full = await mailRequest('GET', `/api/v1/message/${summary.ID}`);
-      const found = /\/accept#t=([0-9a-f]{64})&purpose=setup/.exec(String(full.json?.Text ?? full.json?.HTML ?? ''));
-      if (found) return found[1];
+    const res = spawnSync('docker', ['exec', container, 'cat', CAPTURE_FILE], { encoding: 'utf8' });
+    if (res.status === 0) {
+      const lines = res.stdout.split('\n').filter(Boolean).reverse();
+      for (const line of lines) {
+        let row;
+        try { row = JSON.parse(line); } catch { continue; }
+        if (row.recipient_hash !== recipientHash || row.tenant_id !== TENANT_ID) continue;
+        if (invitationId && row.invitation_id !== invitationId) continue;
+        if (/^[0-9a-f]{64}$/.test(String(row.token ?? ''))) return row.token;
+      }
     }
     await new Promise((r) => setTimeout(r, 250));
   }
-  return fail('no invitation mail for the step-up principal arrived at the local sink');
+  return fail('no captured invitation for the step-up principal (is INVITATION_CAPTURE_ENABLED set in the local overlay?)');
 }
 
 /** The setup ceremony: creates the invited account and sets its password (no account existed at issue time). */
@@ -314,8 +309,9 @@ if (!adminEmail || !adminPassword) fail('the school administrator credentials ar
 const container = dbContainer();
 psql(container, readFileSync(SQL_FILE, 'utf8'));
 log('synthetic grantee written; preconditions hold (no factor, no step-up account, no pending administrator invitation)');
-const sink = await mailRequest('GET', '/api/v1/messages');
-if (sink.status !== 200) fail(`the mail sink answered ${sink.status}`);
+// Refuse before any factor is enrolled if invitations would not be captured (no secret is ever stranded).
+const capture = spawnSync('docker', ['exec', backendContainer(), 'printenv', 'INVITATION_CAPTURE_ENABLED'], { encoding: 'utf8' });
+if ((capture.stdout ?? '').trim() !== 'true') fail('invitation capture is off: set INVITATION_CAPTURE_ENABLED in the local overlay, then reseed a fresh stack');
 const operator = await signIn(operatorEmail, operatorPassword);
 const admin = await signIn(adminEmail, adminPassword);
 
@@ -324,14 +320,12 @@ const operatorSecret = await enrolTotp(operator, operatorPassword);
 await elevate(operator, 'PLATFORM_ROLE_GRANT', operatorPassword);
 
 // 3. Invitation, setup ceremony and acceptance: the only way the step-up account comes into existence.
-const cleared = await mailRequest('DELETE', '/api/v1/messages');
-if (cleared.status !== 200 && cleared.status !== 204) fail(`the mail sink refused the clear (${cleared.status})`);
 const invite = await request('POST', `/api/v1/platform/tenants/${TENANT_ID}/administrator-invitations`, {
   headers: operator.write(),
   body: { intent_id: randomUUID(), leaf_school_id: SCHOOL_ID, contact_email: STEPUP_EMAIL },
 });
 expectStatus(invite, 201, 'administrator invitation');
-const token = await invitationTokenFor(STEPUP_EMAIL);
+const token = await invitationTokenFor(STEPUP_EMAIL, invite.json?.data?.id ?? invite.json?.id);
 const stepupPassword = `Stepup-${randomBytes(18).toString('base64url')}!9a`;
 await completeSetup(token, STEPUP_EMAIL, stepupPassword);
 const invitee = await signIn(STEPUP_EMAIL, stepupPassword);

@@ -27791,7 +27791,7 @@
         ],
         "responses": {
           "200": {
-            "description": "",
+            "description": "Success",
             "content": {
               "application/json": {
                 "schema": {
@@ -49966,10 +49966,19 @@
         ]
       }
     },
-    "/api/v1/learner-onboarding": {
+    "/api/v1/schools/{organizationId}/learner-onboarding": {
       "post": {
         "operationId": "LearnerOnboardController_onboard",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -49982,7 +49991,7 @@
         },
         "responses": {
           "200": {
-            "description": "",
+            "description": "Success",
             "content": {
               "application/json": {
                 "schema": {
@@ -222405,11 +222414,6 @@
             ],
             "description": "validate: report the outcome and every refusal with no effect; commit: create or reconcile the learner, then enrol"
           },
-          "organization_id": {
-            "type": "string",
-            "description": "School (organization) of the learner",
-            "format": "uuid"
-          },
           "learner_number": {
             "type": "string",
             "description": "School learner number: the unique key. A name-only match never merges two learners.",
@@ -222463,7 +222467,6 @@
         },
         "required": [
           "mode",
-          "organization_id",
           "learner_number",
           "first_name",
           "last_name",

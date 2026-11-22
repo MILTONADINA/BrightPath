@@ -1,6 +1,6 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:c8a439275ad5b77c3224ec9d3b410434f14e66fbe1e345cedff0e4780c7f69eb",
+  "digest": "sha256:ab993c5efbff7c9627d8640a3560118bd07b9671e972fa3db331dc60aa3fdcd9",
   "count": 3287,
   "unclassified_count": 67,
   "operations": [
@@ -34686,20 +34686,6 @@
       "source": "backend/src/admissions/admissions-lead.controller.ts"
     },
     {
-      "id": "backend:POST /api/v1/learner-onboarding",
-      "surface": "backend-http",
-      "method": "POST",
-      "path": "/api/v1/learner-onboarding",
-      "owning_module": "learner-onboard",
-      "auth_class": "supabase-session",
-      "guards": [
-        "SchoolCapabilityGuard",
-        "SupabaseGuard"
-      ],
-      "public_marker": false,
-      "source": "backend/src/learner-onboard/learner-onboard.controller.ts"
-    },
-    {
       "id": "backend:POST /api/v1/library/allocation-reservations",
       "surface": "backend-http",
       "method": "POST",
@@ -39076,6 +39062,20 @@
       ],
       "public_marker": false,
       "source": "backend/src/grades/rubrics-scoring.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/schools/:organizationId/learner-onboarding",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/schools/:organizationId/learner-onboarding",
+      "owning_module": "learner-onboard",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/learner-onboard/learner-onboard.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/security-ops/incidents",

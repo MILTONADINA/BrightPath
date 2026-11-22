@@ -25,12 +25,25 @@ export function readInvitationLinkToken(
   return fromHash || fromQuery || pathToken || null;
 }
 
+/**
+ * The ACCOUNT_SETUP marker the emailed invitation link carries
+ * (`#t=<token>&purpose=setup`). It is forwarded with the token: the accept page
+ * needs it to run the BFF setup ceremony before sign-in and acceptance.
+ */
+function readInvitationLinkPurpose(hash: string): "setup" | null {
+  const params = new URLSearchParams(hash.replace(/^#/, ""));
+  return params.get("purpose") === "setup" ? "setup" : null;
+}
+
 export default function AcceptInvitation() {
   const { hash, search } = useLocation();
   const { token: pathToken } = useParams<{ token?: string }>();
   const token = readInvitationLinkToken(hash, search, pathToken);
+  const purpose = readInvitationLinkPurpose(hash);
+  const fragment = new URLSearchParams(token ? { t: token } : {});
+  if (purpose) fragment.set("purpose", purpose);
   const target = token
-    ? `${IDENTITY_ACCEPT_PATH}#t=${encodeURIComponent(token)}`
+    ? `${IDENTITY_ACCEPT_PATH}#${fragment.toString()}`
     : IDENTITY_ACCEPT_PATH;
   return <Navigate to={target} replace />;
 }

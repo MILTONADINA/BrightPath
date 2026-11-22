@@ -28,6 +28,7 @@ export interface InvitationPolicyPorts {
   }): Promise<boolean>;
   deliver(args: {
     tenantId: string;
+    organizationId?: string;
     invitationId: string;
     contactEmail: string;
     token: string;

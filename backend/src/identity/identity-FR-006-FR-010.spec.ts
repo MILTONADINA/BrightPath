@@ -1,28 +1,16 @@
 import * as fs from 'fs';
 import * as path from 'path';
+import { walk } from './identity-source-walk.helper';
 
 /**
  * FR-010 (BP-CAND-0041 / SC-002): no feature 21 code path finds, merges or
- * binds a person by contact equality. FR-006 (BP-GLOBAL-AC-005): the portal
- * queues, caches and replays nothing for this feature (online-only).
+ * binds a person by contact equality.
+ *
+ * FR-006 (BP-GLOBAL-AC-005), the portal half — the portal queues, caches and
+ * replays nothing for this feature (online-only) — scans apps/portal, which is
+ * outside the canonical backend mount (INV-VERIFY-097), so it is asserted by
+ * identity-FR-006-FR-010.repo-contract.test.ts at gate [84].
  */
-function walk(
-  dir: string,
-  accept: (file: string) => boolean,
-  out: string[] = [],
-): string[] {
-  if (!fs.existsSync(dir)) return out;
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) {
-      if (entry.name === 'node_modules' || entry.name === 'dist') continue;
-      walk(full, accept, out);
-    } else if (accept(full)) {
-      out.push(full);
-    }
-  }
-  return out;
-}
 
 describe('FR-010 contact is never an identity or merge key', () => {
   const identityDir = __dirname;
@@ -52,25 +40,5 @@ describe('FR-010 contact is never an identity or merge key', () => {
       const text = fs.readFileSync(file, 'utf8');
       expect(text).not.toMatch(/^\s*(email|phone)[!?]?\s*:/m);
     }
-  });
-});
-
-describe('FR-006 the portal has no offline queue, cache or replay for feature 21', () => {
-  const portalSrc = path.resolve(__dirname, '../../../apps/portal/src');
-  const offlineFiles = walk(
-    portalSrc,
-    (f) =>
-      /\.(ts|tsx)$/.test(f) &&
-      !/\.test\.tsx?$/.test(f) &&
-      /(offline|sync|queue|service-?worker|sw\b|idb|indexeddb)/i.test(f),
-  );
-
-  it('no offline/sync/queue module names a feature 21 route', () => {
-    const routes =
-      /['"`]\/(identity|relationships)\b|\/learners\/[^'"`]*\/relationships|invitations\/accept/;
-    const offenders = offlineFiles.filter((f) =>
-      routes.test(fs.readFileSync(f, 'utf8')),
-    );
-    expect(offenders.map((f) => path.relative(portalSrc, f))).toEqual([]);
   });
 });

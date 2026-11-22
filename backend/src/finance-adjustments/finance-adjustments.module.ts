@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { PrismaModule } from '../prisma/prisma.module';
+import { ReleaseAdmissionSetModule } from '../release-authority/release-admission-set.provider';
 import { FinanceAdjustmentsAdmissionGuard } from './finance-adjustments-admission.guard';
 import { FinanceSettlementsController } from './finance-settlements.controller';
 import { FinanceCorrectionsController } from './finance-corrections.controller';
@@ -19,11 +20,12 @@ import { AidAppealsService } from './aid-appeals.service';
 
 /**
  * Feature 18 finance adjustments. Every route is dark: the admission guard
- * answers 404 RELEASE.OPERATION.DISABLED until an approved release profile
- * admits the operation (FR-005).
+ * answers 404 RELEASE.OPERATION.DISABLED until the signed staging profile
+ * admits the operation's row and its cells clear (FR-005, INV-AUTHZ-045). The
+ * admission set is resolved once at startup by ReleaseAdmissionSetModule.
  */
 @Module({
-  imports: [PrismaModule],
+  imports: [PrismaModule, ReleaseAdmissionSetModule],
   controllers: [
     FinanceSettlementsController,
     FinanceCorrectionsController,

@@ -116,14 +116,15 @@ describe('IdentityInvitationsController', () => {
     );
   });
 
-  it('issue and revoke gates admit only the matching capability', () => {
+  it('issue and revoke gates are release-only: a user_roles label neither admits nor refuses', () => {
     expect(new InvitationIssueGate().canActivate(ctxFor(req()))).toBe(true);
     expect(new InvitationRevokeGate().canActivate(ctxFor(req()))).toBe(true);
-    expect(() =>
+    // The capability is the role grant (SchoolCapabilityGuard, OWNER-GRANT-001).
+    expect(
       new InvitationIssueGate().canActivate(
         ctxFor(req({ authorizedRoles: undefined })),
       ),
-    ).toThrow();
+    ).toBe(true);
   });
 });
 

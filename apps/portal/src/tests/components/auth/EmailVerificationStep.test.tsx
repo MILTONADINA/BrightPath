@@ -14,7 +14,7 @@ vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: 
 vi.mock('@/hooks/useToast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
 
 vi.mock('@/lib/api/verification', () => ({
-  generateVerificationCode: vi.fn().mockResolvedValue({ success: true, code: '123456' }),
+  generateVerificationCode: vi.fn().mockResolvedValue({ success: true, challengeId: '22222222-2222-4222-8222-222222222222' }),
   verifyEmailCode: vi.fn().mockResolvedValue({ success: true }),
   resendVerificationCode: vi.fn().mockResolvedValue({ success: true }),
 }));

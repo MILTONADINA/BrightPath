@@ -5,7 +5,7 @@ import { EmailService } from './email.service';
 
 /**
  * Slice C wiring proof: the real module, its real providers, and the real
- * registry. Two purposes must be bound exactly once, at module init.
+ * registry. All five purposes must be bound exactly once, at module init.
  */
 describe('EmailModule system-email wiring', () => {
   let moduleRef: TestingModule;
@@ -25,7 +25,9 @@ describe('EmailModule system-email wiring', () => {
     const registry = moduleRef.get(SystemEmailResolverRegistry);
     expect(registry.get('PASSWORD_RECOVERY_LINK')).toBeDefined();
     expect(registry.get('ACCOUNT_SETUP_LINK')).toBeDefined();
-    expect(registry.get('SIGNUP_RESUME_LINK')).toBeUndefined();
+    expect(registry.get('SIGNUP_RESUME_LINK')).toBeDefined();
+    expect(registry.get('SIGNUP_VERIFICATION_CODE')).toBeDefined();
+    expect(registry.get('ONBOARDING_VERIFICATION_CODE')).toBeDefined();
   });
 
   it('keeps the email operation with the same module', () => {

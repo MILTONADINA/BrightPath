@@ -9,13 +9,16 @@ describe('SignupIntentsService.sendResume escapes full_name (INV-SEC-060)', () =
     const prisma = {
       signup_intents: {
         findFirst: jest.fn(async () => ({
+          id: 'intent-1',
           email: 'victim@example.test',
           status: 'pending',
           token: 'tok-1',
           full_name: fullName,
           expires_at: null,
           created_at: new Date(),
+          updated_at: new Date(),
         })),
+        updateMany: jest.fn(async () => ({ count: 1 })),
       },
     };
     const config = { get: jest.fn(() => undefined) };

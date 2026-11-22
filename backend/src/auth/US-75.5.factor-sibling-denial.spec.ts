@@ -15,6 +15,7 @@ import { AuthVerificationService } from './auth-verification.service';
 import type { PrismaService } from '../prisma/prisma.service';
 import type { RateLimitService } from '../cache/rate-limit.service';
 import type { EmailService } from '../communication/email/email.service';
+import { SystemEmailCodeCustody } from '../communication/email/system-email/system-email-code-custody.helper';
 
 const NOW = new Date('2026-11-10T12:00:00Z');
 const TENANT = '11111111-1111-4111-8111-111111111111';
@@ -66,7 +67,9 @@ function fakePrisma(decisions: Row[]) {
       }),
     },
     verification_codes: {
-      create: jest.fn(async () => ({ id: 'challenge-1' })),
+      create: jest.fn(async () => ({
+        id: '11111111-1111-4111-8111-111111111111',
+      })),
       findFirst: jest.fn(async () => null),
     },
   };
@@ -155,6 +158,7 @@ describe('US-75.5 email code delivery is admitted at its provider effect point',
       fake.prisma,
       { check: jest.fn() } as unknown as RateLimitService,
       email as unknown as EmailService,
+      new SystemEmailCodeCustody(),
       new AuthFactorAdmissionService(fake.prisma),
     );
     return { service, email, ...fake };

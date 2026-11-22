@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { SystemEmailCodeCustody } from '../communication/email/system-email/system-email-code-custody.helper';
 import { OnboardingOtpService } from './onboarding-otp.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { EmailService } from '../communication/email/email.service';
@@ -8,6 +9,8 @@ import { hashOnboardingOtpCode } from './onboarding-otp-code.helper';
 // INV-SEC-062: codes are stored as an HMAC under ENCRYPTION_KEY.
 process.env.ENCRYPTION_KEY = 'onboarding-otp-test-key';
 const CODE_DIGEST = hashOnboardingOtpCode('123456');
+/** The custody/issuance anchor of one challenge; real ids are UUIDs. */
+const CHALLENGE = '11111111-1111-4111-8111-111111111111';
 
 describe('OnboardingOtpService', () => {
   const actorFor = (email: string, userId = 'user-1') => ({ userId, email });
@@ -15,6 +18,7 @@ describe('OnboardingOtpService', () => {
   let prisma: any;
   let email: { sendEmail: jest.Mock };
   let rateLimit: { check: jest.Mock };
+  let custody: SystemEmailCodeCustody;
 
   beforeEach(async () => {
     prisma = {
@@ -40,12 +44,14 @@ describe('OnboardingOtpService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         OnboardingOtpService,
+        SystemEmailCodeCustody,
         { provide: PrismaService, useValue: prisma },
         { provide: EmailService, useValue: email },
         { provide: RateLimitService, useValue: rateLimit },
       ],
     }).compile();
     service = module.get(OnboardingOtpService);
+    custody = module.get(SystemEmailCodeCustody);
   });
 
   describe('sendOtp', () => {
@@ -65,23 +71,28 @@ describe('OnboardingOtpService', () => {
     });
 
     it('creates a verification code and sends an email for email identifiers', async () => {
-      prisma.verification_codes.create.mockResolvedValue({ id: 'v1' });
+      prisma.verification_codes.create.mockResolvedValue({ id: CHALLENGE });
       const result = await service.sendOtp(
         'parent@example.com',
         actorFor('parent@example.com'),
       );
       expect(result.success).toBe(true);
-      expect(result.verificationId).toBe('v1');
+      expect(result.verificationId).toBe(CHALLENGE);
       expect(email.sendEmail).toHaveBeenCalledWith(
         expect.objectContaining({
           to: 'parent@example.com',
           subject: 'Your Verification Code',
         }),
+        {
+          kind: 'system',
+          purpose: 'ONBOARDING_VERIFICATION_CODE',
+          issuanceId: CHALLENGE,
+        },
       );
     });
 
     it('does not acknowledge or retain a challenge when email delivery fails', async () => {
-      prisma.verification_codes.create.mockResolvedValue({ id: 'v1' });
+      prisma.verification_codes.create.mockResolvedValue({ id: CHALLENGE });
       email.sendEmail.mockResolvedValue({
         success: false,
         error: 'EMAIL_NOT_CONFIGURED',
@@ -94,8 +105,48 @@ describe('OnboardingOtpService', () => {
 
       expect(result).toEqual({ success: false, error: 'Failed to send OTP' });
       expect(prisma.verification_codes.delete).toHaveBeenCalledWith({
-        where: { id: 'v1' },
+        where: { id: CHALLENGE },
       });
+    });
+
+    it('sends under the challenge id and releases the held code afterwards', async () => {
+      prisma.verification_codes.create.mockResolvedValue({ id: CHALLENGE });
+
+      await service.sendOtp(
+        'parent@example.com',
+        actorFor('parent@example.com'),
+      );
+
+      // The code was held for exactly the delivery call (ESE slice C).
+      expect(custody.take(CHALLENGE)).toBeNull();
+      const [options, context] = email.sendEmail.mock.calls[0];
+      const emailed = /<strong>(\d{6})<\/strong>/.exec(options.html)?.[1];
+      expect(emailed).toMatch(/^\d{6}$/);
+      expect(options.text).toContain(emailed ?? '');
+      expect(context).toEqual({
+        kind: 'system',
+        purpose: 'ONBOARDING_VERIFICATION_CODE',
+        issuanceId: CHALLENGE,
+      });
+    });
+
+    it('keeps the challenge when the send outcome is indeterminate', async () => {
+      prisma.verification_codes.create.mockResolvedValue({ id: CHALLENGE });
+      email.sendEmail.mockResolvedValue({
+        success: false,
+        error: 'EMAIL_EFFECT_INDETERMINATE',
+        effectState: 'INDETERMINATE',
+      });
+
+      const result = await service.sendOtp(
+        'parent@example.com',
+        actorFor('parent@example.com'),
+      );
+
+      // An initiated-but-unconfirmed send may have been delivered: the row the
+      // recipient holds a code for must survive.
+      expect(result).toEqual({ success: false, error: 'Failed to send OTP' });
+      expect(prisma.verification_codes.delete).not.toHaveBeenCalled();
     });
 
     it('does not consume OTP quota for an unsupported phone identifier', async () => {
@@ -109,7 +160,7 @@ describe('OnboardingOtpService', () => {
     });
 
     it('persists a 6-digit code and 15-minute expiry', async () => {
-      prisma.verification_codes.create.mockResolvedValue({ id: 'v1' });
+      prisma.verification_codes.create.mockResolvedValue({ id: CHALLENGE });
       await service.sendOtp(
         'parent@example.com',
         actorFor('parent@example.com'),
@@ -445,9 +496,14 @@ describe('OnboardingOtpService', () => {
     });
 
     it('does not share send quota across authenticated accounts', async () => {
+      // Real challenge ids are UUIDs; the custody anchor and the system
+      // issuance id both require one, so a synthetic non-UUID would be refused.
+      let minted = 0;
       prisma.verification_codes.create.mockImplementation(
         async ({ data }: { data: { identifier: string } }) => ({
-          id: `verification-${data.identifier}`,
+          id: `33333333-3333-4333-8333-${String(
+            data.identifier.length * 100 + ++minted,
+          ).padStart(12, '0')}`,
         }),
       );
 
@@ -495,7 +551,7 @@ describe('OnboardingOtpService', () => {
     });
 
     it('stores account ownership and normalizes email case in the challenge', async () => {
-      prisma.verification_codes.create.mockResolvedValue({ id: 'v1' });
+      prisma.verification_codes.create.mockResolvedValue({ id: CHALLENGE });
 
       const r = await service.sendOtp(
         'PARENT@EXAMPLE.COM',

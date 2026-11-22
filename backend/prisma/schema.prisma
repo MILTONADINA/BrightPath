@@ -29036,6 +29036,78 @@ model stripe_financial_effects {
   @@schema("public")
 }
 
+enum system_email_purpose {
+  PASSWORD_RECOVERY_LINK
+  ACCOUNT_SETUP_LINK
+  SIGNUP_RESUME_LINK
+  SIGNUP_VERIFICATION_CODE
+  ONBOARDING_VERIFICATION_CODE
+
+  @@schema("public")
+}
+
+enum system_email_state {
+  RESERVED
+  INDETERMINATE
+  ACCEPTED
+  CONFIRMED
+  FAILED
+
+  @@schema("public")
+}
+
+model system_email_issuances {
+  id          String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  scope_class String @default("SYSTEM_IDENTITY_EMAIL")
+  purpose     system_email_purpose
+  source_id   String @db.Uuid
+  generation  Int
+  fingerprint String
+  created_at  DateTime @default(now()) @db.Timestamptz(6)
+  effects     system_email_effects[]
+
+  @@unique([purpose, source_id, generation], map: "system_email_issuances_key")
+  @@unique([scope_class, purpose, id], map: "system_email_issuances_scope_key")
+  @@index([scope_class, purpose, created_at, id], map: "system_email_issuances_scope_idx")
+  @@schema("public")
+}
+
+model system_email_effects {
+  id                 String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  scope_class        String @default("SYSTEM_IDENTITY_EMAIL")
+  purpose            system_email_purpose
+  issuance_id        String @unique @db.Uuid
+  state              system_email_state @default(RESERVED)
+  provider_reference String?
+  created_at         DateTime @default(now()) @db.Timestamptz(6)
+  updated_at         DateTime @default(now()) @db.Timestamptz(6)
+  initiated_at       DateTime? @db.Timestamptz(6)
+  reconciled_at      DateTime? @db.Timestamptz(6)
+  issuance           system_email_issuances @relation(fields: [scope_class, purpose, issuance_id], references: [scope_class, purpose, id], onDelete: Restrict)
+  audit              system_email_audit[]
+
+  @@unique([scope_class, purpose, issuance_id, id], map: "system_email_effects_scope_key")
+  @@index([scope_class, purpose, state, created_at, id], map: "system_email_effects_state_idx")
+  @@schema("public")
+}
+
+model system_email_audit {
+  id                String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  scope_class       String @default("SYSTEM_IDENTITY_EMAIL")
+  purpose           system_email_purpose
+  issuance_id       String @db.Uuid
+  effect_id         String @db.Uuid
+  state             system_email_state
+  event             String
+  service_principal String
+  catalogue_version String
+  created_at        DateTime @default(now()) @db.Timestamptz(6)
+  effect            system_email_effects @relation(fields: [scope_class, purpose, issuance_id, effect_id], references: [scope_class, purpose, issuance_id, id], onDelete: Restrict)
+
+  @@index([scope_class, purpose, state, effect_id, created_at], map: "system_email_audit_state_idx")
+  @@schema("public")
+}
+
 model webhook_deliveries_legacy {
   id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id     String    @db.Uuid

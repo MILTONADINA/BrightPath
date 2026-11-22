@@ -12,6 +12,7 @@
 import {
   CLOSED_CATALOGUE_CLASSES,
   classifyTableScope,
+  SYSTEM_IDENTITY_EMAIL_TABLES,
   type ScopeClass,
 } from '../graph-domain-persistence-policy-helper';
 import type { ContractFinding } from './contract-findings.helper';
@@ -39,6 +40,16 @@ export interface ReviewedClosedCatalogueContract {
  */
 export const REVIEWED_CLOSED_CATALOGUE_CONTRACTS: readonly ReviewedClosedCatalogueContract[] =
   [];
+
+/** CTO authorization is limited to slice A's exact store tables, not initiation. */
+export const SYSTEM_IDENTITY_EMAIL_STORE_CONTRACTS: readonly ReviewedClosedCatalogueContract[] =
+  SYSTEM_IDENTITY_EMAIL_TABLES.map((table) => ({
+    table,
+    scopeClass: 'SYSTEM_IDENTITY_EMAIL',
+    contract: 'docs/architecture/proposals/EMAIL-SYSTEM-EFFECT.md#durable-intent-effect-and-audit',
+    reviewedBy: 'CTO — explicit slice A store-only authorization in worker assignment',
+    reviewedOn: '2026-11-22',
+  }));
 
 /** Only application tables are in scope; Supabase-owned `auth` tables are not. */
 export const SCOPE_CHECKED_SCHEMAS: readonly string[] = ['public'];
@@ -91,7 +102,7 @@ export function reviewModelScope(
   const findings: ContractFinding[] = [];
   const closed = CLOSED_CATALOGUE_CLASSES.includes(verdict.scopeClass);
   if (closed) {
-    const contract = reviewed.find(
+    const contract = [...reviewed, ...SYSTEM_IDENTITY_EMAIL_STORE_CONTRACTS].find(
       (entry) => entry.table === model.table && entry.scopeClass === verdict.scopeClass,
     );
     if (!contract) {

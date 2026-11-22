@@ -160,6 +160,26 @@ readings existed, the more restrictive one was chosen.
   `lookup` are operator-only. `lookup` returns only intents created by the
   same principal, unless a separately authorized recovery operator is named in
   the admitted manifest. There is no audit browsing endpoint.
+- D-CP-7 Key revocation envelope: a revocation is admitted only as a
+  `brightpath.release-key-revocation.v1` document signed by a key of the root
+  class. It names the revoked key id, a reason (`COMPROMISED` or `RETIRED`),
+  the deployment target key, the expected control fence and an idempotency
+  key bound to the document digest. The server records the time; there is no
+  caller-supplied effective time. In one serializable transaction, admission
+  marks the key revoked, disables every admitted profile and artifact that
+  depends on it (with no re-enable path except D-CP-4 recovery), advances the
+  fence and appends audit and outbox. An operator session alone never revokes.
+- D-CP-8 Cohort change receipt: a cohort revision is admitted only as a
+  `brightpath.release-cohort-change.v1` document naming the target key, the
+  cohort id, the expected and new revision, and the digest of the new
+  membership. The server, never the document, classifies the change by D-CP-5
+  effective authority. A widening needs a root-class signature (D-CP-4). A
+  change that is pure narrowing for every principal needs an online owner-key
+  signature; an owner session alone is never enough. The revision, the fence
+  and exclusion update atomically, and a stale expected revision is refused.
+- D-CP-9 Recovery-operator lookup: no admitted manifest field names a recovery
+  operator yet, so `lookup` stays limited to the original principal until a
+  manifest schema version adds that field under owner authority.
 - Still owner acts (not decided here): the custody ceremony,
   suspected-compromise cutoff evidence, real deployment and cohort identities,
   TRUST-R1 ratification and the AC-012 boot-installation receipt.

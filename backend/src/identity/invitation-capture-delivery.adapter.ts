@@ -3,12 +3,11 @@ import { constants } from 'node:fs';
 import { open } from 'node:fs/promises';
 import { isAbsolute } from 'node:path';
 import { isReleaseRestrictedRuntime } from '../common/guards/release-admission.guard';
-import type { CeremonyLinkMailPort } from '../auth/web-ceremonies/ceremony-link-mailer.helper';
+
 import {
   InvitationPolicyPorts,
   UNCONFIGURED_INVITATION_PORTS,
 } from './identity-invitation.ports';
-import { invitationSetupDeliveryBinding } from './invitation-setup-link-delivery.adapter';
 
 type DeliveryPort = Pick<InvitationPolicyPorts, 'deliver'>;
 
@@ -63,12 +62,11 @@ function captureDelivery(
 
 /**
  * Evaluated once by the IdentityModule provider factory at startup. An explicit
- * local capture file wins; otherwise the invitation emails the ACCOUNT_SETUP
- * ceremony link through the single email operation (LB-17).
+ * local capture file wins; otherwise the tenant invitation delivery is used.
  */
 export function invitationDeliveryBinding(
   env: Readonly<Record<string, string | undefined>> = process.env,
-  mail: Pick<CeremonyLinkMailPort, 'sendLink'> | null = null,
+  delivery: DeliveryPort = UNCONFIGURED_INVITATION_PORTS,
 ): DeliveryPort {
   const enabled = env.INVITATION_CAPTURE_ENABLED === 'true';
   if (isReleaseRestrictedRuntime(env)) {
@@ -82,5 +80,5 @@ export function invitationDeliveryBinding(
   const file = env.INVITATION_CAPTURE_FILE;
   return enabled && file && isAbsolute(file)
     ? captureDelivery(new InvitationCaptureDeliveryAdapter(file))
-    : invitationSetupDeliveryBinding(mail, env);
+    : delivery;
 }

@@ -17,6 +17,9 @@ import { expectAuthenticatedView } from './authenticated-view';
  * least one enrolled learner.
  */
 const SESSION_ID = `e2e-${Date.now().toString(36)}`;
+/** A second configured session of the same policy, committed and then corrected (BP-ATTENDANCE-CORRECT-001). */
+const CORRECTION_SESSION_ID = `${SESSION_ID}-c`;
+const RUN = Date.now().toString(36);
 
 declareListAJourney('attendance', ['admin', 'teacher'], {}, () =>
   test.describe.serial('list A attendance journeys', () => {
@@ -26,7 +29,7 @@ declareListAJourney('attendance', ['admin', 'teacher'], {}, () =>
       await page.goto('/attendance/policy', { waitUntil: 'domcontentloaded' });
       await expectAuthenticatedView(page, '/attendance/policy', /attendance policy/i);
 
-      await page.getByLabel('Configured sessions').fill(SESSION_ID);
+      await page.getByLabel('Configured sessions').fill(`${SESSION_ID}, ${CORRECTION_SESSION_ID}`);
       for (const status of ['Present', 'Absent', 'Excused']) {
         await page.getByRole('checkbox', { name: status }).check();
       }
@@ -126,6 +129,56 @@ declareListAJourney('attendance', ['admin', 'teacher'], {}, () =>
         );
       }
       await expect(page.getByRole('button', { name: 'Commit attendance' })).toHaveCount(0);
+    });
+
+    test('BP-ATTENDANCE-CORRECT-001: teacher corrects one committed mark with a reason; the server appends version 2 and the projection reads back the corrected status', async ({
+      teacherPage: page,
+    }) => {
+      await page.goto('/teacher/attendance/configured', { waitUntil: 'domcontentloaded' });
+      await expectAuthenticatedView(page, '/teacher/attendance/configured', /mark attendance/i);
+      await page.getByRole('combobox', { name: 'Class' }).click();
+      await page.getByRole('option').first().click();
+      await page.getByRole('combobox', { name: 'Session' }).click();
+      await page.getByRole('option', { name: CORRECTION_SESSION_ID }).click();
+      await page.getByRole('button', { name: 'Open session' }).click();
+
+      const roster = page.getByRole('list', { name: 'Session roster' });
+      await expect(roster).toBeVisible({ timeout: 15_000 });
+      const rows = roster.getByRole('listitem');
+      const learners = await rows.count();
+      expect(learners).toBeGreaterThan(0);
+      for (let i = 0; i < learners; i += 1) {
+        await rows.nth(i).getByRole('button', { name: /^Present for / }).click();
+      }
+      await page.getByRole('button', { name: 'Commit attendance' }).click();
+      await expect(page.getByTestId('commit-success')).toBeVisible({ timeout: 15_000 });
+
+      // The committed marks are listed read-only; the first one is corrected, never edited.
+      const committed = page.getByRole('region', { name: 'Committed marks' });
+      const firstMark = committed.getByRole('listitem').first();
+      await expect(firstMark.getByTestId('committed-mark-version')).toHaveText('Present, version 1');
+      await firstMark.getByRole('button', { name: 'Correct with reason' }).click();
+      const dialog = page.getByRole('dialog');
+      await dialog.getByRole('combobox', { name: 'Corrected status' }).click();
+      await page.getByRole('option', { name: 'Absent' }).click();
+      await dialog.getByRole('textbox', { name: /Reason for correction/ }).fill(`E2E correction ${RUN}`);
+      await dialog.getByRole('button', { name: 'Save correction' }).click();
+      await expect(dialog.getByTestId('correction-committed')).toBeVisible({ timeout: 15_000 });
+      await dialog.getByRole('button', { name: 'Close' }).click();
+      // The row follows the server's CorrectionView: version 2, the corrected status.
+      await expect(firstMark.getByTestId('committed-mark-version')).toHaveText('Absent, version 2');
+
+      // Read back through the projection after a reload: the corrected learner is Absent.
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      await page.getByRole('combobox', { name: 'Class' }).click();
+      await page.getByRole('option').first().click();
+      await page.getByRole('combobox', { name: 'Session' }).click();
+      await page.getByRole('option', { name: CORRECTION_SESSION_ID }).click();
+      await page.getByRole('button', { name: 'Open session' }).click();
+      await expect(page.getByTestId('commit-closed')).toBeVisible({ timeout: 15_000 });
+      await expect(
+        roster.getByRole('listitem').getByRole('button', { name: /^Absent for /, pressed: true })
+      ).toHaveCount(1);
     });
   })
 );

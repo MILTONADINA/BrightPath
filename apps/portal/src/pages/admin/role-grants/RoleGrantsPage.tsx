@@ -11,6 +11,8 @@ import { grantAdmission } from './grant-access';
 import { fetchGrantCandidates, grantError, isDefiniteGrantRefusal, sendGrantRequest, type GrantRequest, type IssueBody } from './grants-api';
 import { GrantListPanel } from './GrantListPanel';
 import { GrantIssueDialog } from './GrantIssueDialog';
+import { PrincipalSessionRevokePanel } from './PrincipalSessionRevokePanel';
+import { sessionRevokeAdmitted } from './session-revoke-api';
 
 export default function RoleGrantsPage() {
   const { roles, profile, getCurrentOrganizationId } = useAuth();
@@ -22,10 +24,11 @@ export default function RoleGrantsPage() {
     return <Alert severity="warning">School access management is not available for this account or school.</Alert>;
   }
   // Context changes unmount all in-memory staff, grants and retry details.
-  return <GrantWorkspace key={`${profile?.id}:${profile?.tenant_id}:${school}`} school={school} access={access} />;
+  return <GrantWorkspace key={`${profile?.id}:${profile?.tenant_id}:${school}`} school={school} access={access}
+    sessionRevoke={sessionRevokeAdmitted(roles, projection)} />;
 }
 
-function GrantWorkspace({ school, access }: { school: string; access: { issue: boolean; revoke: boolean } }) {
+function GrantWorkspace({ school, access, sessionRevoke }: { school: string; access: { issue: boolean; revoke: boolean }; sessionRevoke: boolean }) {
   const { profile } = useAuth();
   const { runWithStepUp } = useStepUp();
   const queryClient = useQueryClient();
@@ -120,7 +123,7 @@ function GrantWorkspace({ school, access }: { school: string; access: { issue: b
         <DialogActions><Button autoFocus onClick={() => setRevokeOpen(false)}>Cancel</Button>
           <Button color="error" onClick={() => submit({ kind: 'revoke', id: grantId.trim(), body: { intent_id: newIntentId(), ...(reason ? { reason } : {}) } })}>Confirm revocation</Button></DialogActions>
       </Dialog>
-
+      {sessionRevoke && <PrincipalSessionRevokePanel school={school} />}
     </Stack>
   </Box>;
 }

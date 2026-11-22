@@ -5,6 +5,8 @@ import {
 } from './invitation-setup-link-delivery.adapter';
 
 const ORIGIN = 'https://bp-staging.localhost:18443';
+const SETUP_LINK_ID = '11111111-1111-4111-8111-111111111111';
+const issue = jest.fn().mockResolvedValue(SETUP_LINK_ID);
 const args = {
   invitationId: 'invitation-test',
   tenantId: 'tenant-test',
@@ -47,9 +49,11 @@ describe('OWNER-INVITE-001 invitation setup link', () => {
         NODE_ENV: 'development',
         BFF_PORTAL_ORIGIN: ORIGIN,
       },
+      issue,
     );
     await expect(binding.deliver(args)).resolves.toBe('sent');
     expect(sendLink).toHaveBeenCalledWith({
+      issuanceId: SETUP_LINK_ID,
       to: 'Invitee@School.Example',
       purpose: 'SETUP',
       url: `${ORIGIN}/accept#t=${args.token}&purpose=setup`,
@@ -64,6 +68,7 @@ describe('OWNER-INVITE-001 invitation setup link', () => {
         NODE_ENV: 'development',
         BFF_PORTAL_ORIGIN: ORIGIN,
       },
+      issue,
     );
     await expect(binding.deliver(args)).resolves.toBe('failed');
   });
@@ -81,17 +86,39 @@ describe('OWNER-INVITE-001 invitation setup link', () => {
     'refuses delivery without an approved origin or in a restricted runtime %j',
     async (env) => {
       const sendLink = jest.fn().mockResolvedValue(undefined);
-      const binding = invitationSetupDeliveryBinding({ sendLink }, env);
+      const binding = invitationSetupDeliveryBinding({ sendLink }, env, issue);
       await expect(binding.deliver(args)).resolves.toBe('failed');
       expect(sendLink).not.toHaveBeenCalled();
     },
   );
 
-  it('refuses delivery when no mail operation is bound', async () => {
-    const binding = invitationSetupDeliveryBinding(null, {
+  it('refuses delivery when no ACCOUNT_SETUP_LINK issuer is bound (raw invitation token is not a system email source)', async () => {
+    const sendLink = jest.fn().mockResolvedValue(undefined);
+    const binding = invitationSetupDeliveryBinding({ sendLink }, {
       NODE_ENV: 'development',
       BFF_PORTAL_ORIGIN: ORIGIN,
     });
+    await expect(binding.deliver(args)).resolves.toBe('failed');
+    expect(sendLink).not.toHaveBeenCalled();
+  });
+
+  it('a failed setup-link issuance is a failed delivery and sends nothing', async () => {
+    const sendLink = jest.fn().mockResolvedValue(undefined);
+    const binding = invitationSetupDeliveryBinding(
+      { sendLink },
+      { NODE_ENV: 'development', BFF_PORTAL_ORIGIN: ORIGIN },
+      jest.fn().mockRejectedValue(new Error('db down')),
+    );
+    await expect(binding.deliver(args)).resolves.toBe('failed');
+    expect(sendLink).not.toHaveBeenCalled();
+  });
+
+  it('refuses delivery when no mail operation is bound', async () => {
+    const binding = invitationSetupDeliveryBinding(
+      null,
+      { NODE_ENV: 'development', BFF_PORTAL_ORIGIN: ORIGIN },
+      issue,
+    );
     expect(Object.keys(binding)).toEqual(['deliver']);
     await expect(binding.deliver(args)).resolves.toBe('failed');
   });

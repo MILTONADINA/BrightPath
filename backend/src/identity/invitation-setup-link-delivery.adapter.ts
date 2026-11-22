@@ -47,17 +47,31 @@ export function setupLinkOrigin(value: string | undefined): string | null {
   }
 }
 
+/**
+ * ESE ACCOUNT_SETUP_LINK (EMAIL-SYSTEM-EFFECT catalogue row 2): the system
+ * email boundary re-resolves the message from the persisted SETUP
+ * `bff_ceremony_links` row named by its issuance id, carrying the invitation's
+ * tenant and inviter provenance. The issuer persists that row for this
+ * invitation and returns its id; without one nothing can be emailed.
+ */
+export type SetupLinkIssuer = (
+  args: Parameters<InvitationPolicyPorts['deliver']>[0],
+) => Promise<string>;
+
 export class SetupLinkInvitationDelivery implements DeliveryPort {
   constructor(
     private readonly mail: Pick<CeremonyLinkMailPort, 'sendLink'>,
     private readonly origin: string,
+    private readonly issue: SetupLinkIssuer,
   ) {}
 
   async deliver(
     args: Parameters<InvitationPolicyPorts['deliver']>[0],
   ): Promise<'sent' | 'failed'> {
     try {
+      const issuanceId = await this.issue(args);
       await this.mail.sendLink({
+        issuanceId,
         to: args.contactEmail.trim(),
         purpose: 'SETUP',
         url: invitationSetupUrl(this.origin, args.token),
@@ -83,10 +97,14 @@ function setupDelivery(adapter: SetupLinkInvitationDelivery): DeliveryPort {
 export function invitationSetupDeliveryBinding(
   mail: Pick<CeremonyLinkMailPort, 'sendLink'> | null,
   env: Readonly<Record<string, string | undefined>> = process.env,
+  issue: SetupLinkIssuer | null = null,
 ): DeliveryPort {
   const origin = setupLinkOrigin(env.BFF_PORTAL_ORIGIN);
-  if (!mail || !origin || isReleaseRestrictedRuntime(env)) {
+  // No setup-link issuer is bound yet: the raw invitation token is not an
+  // ACCOUNT_SETUP_LINK source, so real-email delivery refuses and the issue
+  // path withdraws the invitation (FR-020) until one is.
+  if (!mail || !issue || !origin || isReleaseRestrictedRuntime(env)) {
     return { deliver: (args) => UNCONFIGURED_INVITATION_PORTS.deliver(args) };
   }
-  return setupDelivery(new SetupLinkInvitationDelivery(mail, origin));
+  return setupDelivery(new SetupLinkInvitationDelivery(mail, origin, issue));
 }

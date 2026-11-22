@@ -36,6 +36,7 @@ import { MfaBindingStore } from './mfa-binding.store';
 import { MfaCeremony } from './mfa-ceremony.helper';
 import { ProviderAttemptStore } from './provider-attempt.store';
 import { ProviderCeremonyFlow } from './provider-ceremony.helper';
+import { InvitationSetupCeremony } from './invitation-setup.helper';
 import { RecoveryCeremony } from './recovery-ceremony.helper';
 import { SessionCreationGate } from './session-creation.gate';
 
@@ -46,6 +47,8 @@ export interface WebCeremoniesRuntime {
   readonly policy: BffHttpPolicy;
   readonly context: CeremonyContextDeps;
   readonly recovery: RecoveryCeremony;
+  /** OWNER-INVITE-001: the setup step of an invitation (its own token). */
+  readonly invitationSetup: InvitationSetupCeremony;
   readonly mfa: MfaCeremony;
   readonly elevation: ElevationProofCeremony;
   /** FR-009: live purpose-bound elevation check for the elevation guards. */
@@ -128,6 +131,11 @@ export function createWebCeremoniesRuntime(
       sessions,
       signals,
       origin,
+    }),
+    invitationSetup: new InvitationSetupCeremony({
+      db: prisma,
+      provider,
+      signals,
     }),
     mfa: new MfaCeremony({
       bindings,

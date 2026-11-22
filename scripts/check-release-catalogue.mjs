@@ -141,6 +141,21 @@ function parseArgs(argv) {
 }
 
 export function main(argv = process.argv.slice(2)) {
+  // Release artifacts require independently measured router, discovery and
+  // published sets. Never interpret the development inventory as that proof.
+  if (argv[0] === '--release-build') {
+    if (argv.length !== 2) throw new Error('usage: --release-build <artifact-observation.json>');
+    const req = createRequire(join(DEFAULT_ROOT, 'backend', 'package.json'));
+    req('ts-node').register({
+      transpileOnly: true,
+      project: join(DEFAULT_ROOT, 'backend', 'tsconfig.json'),
+    });
+    const { checkReleaseBuildFile } = req(join(DEFAULT_ROOT, 'backend/scripts/adr007-release-build.ts'));
+    const findings = checkReleaseBuildFile(resolve(argv[1]));
+    for (const finding of findings) process.stderr.write(`release-build: ${finding}\n`);
+    process.stdout.write(`release-build: findings=${findings.length}\n`);
+    return findings.length === 0 ? 0 : 1;
+  }
   const args = parseArgs(argv);
   const result = checkReleaseCatalogue(loadCatalogueEntries(args.entries, args.root), loadInventoryBindings(args.inventory));
   if (args.json) {

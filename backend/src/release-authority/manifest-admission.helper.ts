@@ -9,6 +9,22 @@
  * operations (closed shapes refuse any extra field).
  */
 import {
+  isArtifactManifestBody,
+  isProfileManifestBody,
+} from './manifest-admission.helper-shape';
+import { artifactBuildFindings } from './artifact-build-observation.helper';
+import { catalogueDependencyFindings } from './profile-dependency-admission.helper';
+import {
+  PROFILE_POLICY_SHAPES,
+  profilePolicyDeclarationFindings,
+  profilePolicyFindings,
+} from './profile-policy-admission.helper';
+import {
+  PROFILE_DECLARATION_SHAPES,
+  profileDeclarationFindings,
+  profileEvidenceFindings,
+} from './profile-evidence-admission.helper';
+import {
   canonicalJson,
   closedShapeFindings,
   deploymentTargetFindings,
@@ -24,42 +40,106 @@ import {
   verifyEd25519,
 } from './release-authority-canonical.helper';
 import {
+  RELEASE_AUTHORITY_ACTION_ROLES,
   RELEASE_AUTHORITY_CONTROL_PLANE_OPERATIONS,
   type AdmissionReceipt,
   type ArtifactManifestBody,
+  type ArtifactBuildObservation,
   type BootPolicy,
   type DeploymentTarget,
   type ProfileManifestBody,
+  type ProfileAdmissionContract,
   type QuorumAction,
 } from './release-authority.types';
 
-export const ARTIFACT_MANIFEST_SCHEMA = 'brightpath.release-artifact-manifest.v1';
+export const ARTIFACT_MANIFEST_SCHEMA =
+  'brightpath.release-artifact-manifest.v1';
 export const PROFILE_MANIFEST_SCHEMA = 'brightpath.release-profile-manifest.v1';
 const ENVELOPE_KEYS = ['body', 'signatures'] as const;
 const SIGNATURE_KEYS = ['key_id', 'algorithm', 'signature'] as const;
 const ARTIFACT_KEYS = [
-  'schema', 'artifact_manifest_id', 'target', 'catalogue_digest', 'members',
-  'client_contracts', 'provenance_digest',
+  'schema',
+  'artifact_manifest_id',
+  'target',
+  'catalogue_digest',
+  'members',
+  'client_contracts',
+  'provenance_digest',
 ] as const;
 const PROFILE_KEYS = [
-  'schema', 'profile_manifest_id', 'artifact_manifest_digest', 'predecessor_digest',
-  'sequence', 'effective_from', 'effective_to', 'target', 'cohort', 'enabled_operations',
-  'stream_bounds', 'dependencies', 'evidence_digests', 'abort_signals', 'recovery_id',
+  'schema',
+  'profile_manifest_id',
+  'artifact_manifest_digest',
+  'predecessor_digest',
+  'sequence',
+  'effective_from',
+  'effective_to',
+  'target',
+  'cohort',
+  'enabled_operations',
+  'stream_bounds',
+  'dependencies',
+  'evidence_digests',
+  'evidence_bindings',
+  'compatibility',
+  'scope',
+  'surface_channel',
+  'credential_channels',
+  'policy_limits',
+  'abort_signals',
+  'recovery_id',
 ] as const;
 
 /** Compiled schema digests the boot policy must bind (RELEASE-AUTH-AC-002). */
 export const ARTIFACT_MANIFEST_SCHEMA_DIGEST = sha256Digest(
-  canonicalJson({ schema: ARTIFACT_MANIFEST_SCHEMA, envelope: ENVELOPE_KEYS, body: ARTIFACT_KEYS, signature: SIGNATURE_KEYS }),
+  canonicalJson({
+    schema: ARTIFACT_MANIFEST_SCHEMA,
+    envelope: ENVELOPE_KEYS,
+    body: ARTIFACT_KEYS,
+    signature: SIGNATURE_KEYS,
+  }),
 );
 export const PROFILE_MANIFEST_SCHEMA_DIGEST = sha256Digest(
-  canonicalJson({ schema: PROFILE_MANIFEST_SCHEMA, envelope: ENVELOPE_KEYS, body: PROFILE_KEYS, signature: SIGNATURE_KEYS }),
+  canonicalJson({
+    schema: PROFILE_MANIFEST_SCHEMA,
+    envelope: ENVELOPE_KEYS,
+    body: PROFILE_KEYS,
+    declarations: PROFILE_DECLARATION_SHAPES,
+    policy: PROFILE_POLICY_SHAPES,
+    signature: SIGNATURE_KEYS,
+  }),
 );
 
 /** The checks each admission actually runs (receipts record nothing else). */
-const ARTIFACT_CHECKS = ['SCHEMA', 'TARGET', 'CATALOGUE_DIGEST', 'PROVENANCE', 'CLIENT_CONTRACTS', 'MEMBERS', 'SIGNATURES', 'QUORUM'] as const;
+const ARTIFACT_CHECKS = [
+  'SCHEMA',
+  'TARGET',
+  'CATALOGUE_DIGEST',
+  'PROVENANCE',
+  'CLIENT_CONTRACTS',
+  'MEMBERS',
+  'SIGNATURES',
+  'QUORUM',
+] as const;
 const PROFILE_CHECKS = [
-  'SCHEMA', 'TARGET', 'ARTIFACT_ADMITTED', 'SEQUENCE', 'PREDECESSOR', 'WINDOW', 'COHORT',
-  'OPERATIONS', 'STREAM_BOUNDS', 'DEPENDENCIES', 'EVIDENCE', 'ABORT_SIGNALS', 'SIGNATURES', 'QUORUM',
+  'SCHEMA',
+  'TARGET',
+  'ARTIFACT_ADMITTED',
+  'SEQUENCE',
+  'PREDECESSOR',
+  'WINDOW',
+  'COHORT',
+  'OPERATIONS',
+  'STREAM_BOUNDS',
+  'DEPENDENCIES',
+  'EVIDENCE',
+  'COMPATIBILITY',
+  'TAGGED_SCOPE',
+  'CREDENTIAL_CHANNELS',
+  'POLICY_LIMITS',
+  'ABORT_SIGNALS',
+  'SIGNATURES',
+  'QUORUM',
 ] as const;
 export const PROFILE_BODY_KEYS: readonly string[] = PROFILE_KEYS;
 
@@ -69,6 +149,10 @@ export interface AdmissionContext {
   target: DeploymentTarget;
   catalogue_digest: string;
   catalogue_ids: ReadonlySet<string>;
+  /** Trusted build-probe output; mandatory for artifact admission, not profiles. */
+  observed_build?: ArtifactBuildObservation;
+  /** Trusted evidence/catalogue projection, never taken from the candidate. */
+  profile_contract?: ProfileAdmissionContract;
   now: Date;
 }
 
@@ -91,23 +175,61 @@ export function admitArtifactManifest(
 ): AdmissionVerdict<ArtifactManifestBody> {
   const env = parseEnvelope(bytes, ARTIFACT_KEYS, ARTIFACT_MANIFEST_SCHEMA);
   if (!env.ok) return env;
-  const body = env.body as unknown as ArtifactManifestBody;
+  if (!isArtifactManifestBody(env.body)) {
+    const findings: string[] = [];
+    if (!isStringArray(env.body.client_contracts))
+      findings.push('CLIENT_CONTRACTS_INVALID');
+    if (
+      !Array.isArray(env.body.members) ||
+      env.body.members.some(
+        (member) =>
+          !isPlainObject(member) ||
+          typeof member.kind !== 'string' ||
+          typeof member.digest !== 'string',
+      )
+    ) {
+      findings.push('MEMBERS_INVALID');
+    }
+    return {
+      ok: false,
+      findings: findings.length ? findings : ['ARTIFACT_BODY_INVALID'],
+    };
+  }
+  const body = env.body;
   const f: string[] = [...deploymentTargetFindings(body.target, 'target')];
   if (!isIdentifier(body.artifact_manifest_id)) f.push('ARTIFACT_ID_INVALID');
-  if (f.length === 0 && !sameTarget(body.target, ctx.target)) f.push('WRONG_TARGET');
-  if (body.catalogue_digest !== ctx.catalogue_digest) f.push('CATALOGUE_DIGEST_MISMATCH');
+  if (f.length === 0 && !sameTarget(body.target, ctx.target))
+    f.push('WRONG_TARGET');
+  if (body.catalogue_digest !== ctx.catalogue_digest)
+    f.push('CATALOGUE_DIGEST_MISMATCH');
   if (!isDigest(body.provenance_digest)) f.push('PROVENANCE_DIGEST_INVALID');
   if (!isStringArray(body.client_contracts)) f.push('CLIENT_CONTRACTS_INVALID');
   const members = Array.isArray(body.members) ? body.members : [];
   const kinds = members.map((m) => (isPlainObject(m) ? m.kind : null));
   if (
-    members.length === 0 || new Set(kinds).size !== kinds.length ||
-    members.some((m, i) => closedShapeFindings(m, ['kind', 'digest'], `m${i}`).length > 0 ||
-      !isIdentifier(m.kind) || !isDigest(m.digest))
+    members.length === 0 ||
+    new Set(kinds).size !== kinds.length ||
+    members.some(
+      (m, i) =>
+        closedShapeFindings(m, ['kind', 'digest'], `m${i}`).length > 0 ||
+        !isIdentifier(m.kind) ||
+        !isDigest(m.digest),
+    )
   ) {
     f.push('MEMBERS_INVALID');
   }
-  return finish('ARTIFACT', 'ADMIT_ARTIFACT', env, f, ctx, null, null, ARTIFACT_CHECKS);
+  f.push(...artifactBuildFindings(body, ctx.observed_build));
+  return finish(
+    'ARTIFACT',
+    'ADMIT_ARTIFACT',
+    env,
+    body,
+    f,
+    ctx,
+    null,
+    null,
+    ARTIFACT_CHECKS,
+  );
 }
 
 export function admitProfileManifest(
@@ -118,24 +240,82 @@ export function admitProfileManifest(
 ): AdmissionVerdict<ProfileManifestBody> {
   const env = parseEnvelope(bytes, PROFILE_KEYS, PROFILE_MANIFEST_SCHEMA);
   if (!env.ok) return env;
-  const b = env.body as unknown as ProfileManifestBody;
+  const declarations = [
+    ...profileDeclarationFindings(env.body),
+    ...profilePolicyDeclarationFindings(env.body),
+  ];
+  if (declarations.length) return { ok: false, findings: declarations };
+  if (!isProfileManifestBody(env.body)) {
+    const findings: string[] = [];
+    if (!isStringArray(env.body.evidence_digests))
+      findings.push('EVIDENCE_DIGESTS_INVALID');
+    if (!isStringArray(env.body.abort_signals))
+      findings.push('ABORT_SIGNALS_INVALID');
+    if (cohortFindings(env.body.cohort).length) findings.push('COHORT_INVALID');
+    if (!isPlainObject(env.body.dependencies))
+      findings.push('DEPENDENCIES_INVALID');
+    else
+      for (const [op, deps] of Object.entries(env.body.dependencies)) {
+        if (!isStringArray(deps)) findings.push(`DEPENDENCIES_INVALID:${op}`);
+      }
+    if (!isPlainObject(env.body.stream_bounds))
+      findings.push('STREAM_BOUNDS_INVALID');
+    return {
+      ok: false,
+      findings: findings.length ? findings : ['PROFILE_BODY_INVALID'],
+    };
+  }
+  const b = env.body;
   const f: string[] = [...deploymentTargetFindings(b.target, 'target')];
-  if (!isIdentifier(b.profile_manifest_id) || !isIdentifier(b.recovery_id)) f.push('IDENTIFIER_INVALID');
-  if (f.length === 0 && !sameTarget(b.target, ctx.target)) f.push('WRONG_TARGET');
-  if (!admittedArtifactDigests.has(b.artifact_manifest_digest)) f.push('ARTIFACT_NOT_ADMITTED');
-  f.push(...sequenceFindings(b, prior), ...windowFindings(b, ctx.now), ...cohortFindings(b.cohort));
+  if (!isIdentifier(b.profile_manifest_id) || !isIdentifier(b.recovery_id))
+    f.push('IDENTIFIER_INVALID');
+  if (f.length === 0 && !sameTarget(b.target, ctx.target))
+    f.push('WRONG_TARGET');
+  if (!admittedArtifactDigests.has(b.artifact_manifest_digest))
+    f.push('ARTIFACT_NOT_ADMITTED');
+  f.push(
+    ...sequenceFindings(b, prior),
+    ...windowFindings(b, ctx.now),
+    ...cohortFindings(b.cohort),
+  );
   f.push(...operationFindings(b, ctx.catalogue_ids), ...streamBoundFindings(b));
-  if (!isStringArray(b.evidence_digests) || b.evidence_digests.some((d) => !isDigest(d))) {
+  if (
+    !isStringArray(b.evidence_digests) ||
+    b.evidence_digests.some((d) => !isDigest(d))
+  ) {
     f.push('EVIDENCE_DIGESTS_INVALID');
   }
   if (!isStringArray(b.abort_signals)) f.push('ABORT_SIGNALS_INVALID');
-  return finish('PROFILE', 'ADMIT_PROFILE', env, f, ctx, b.artifact_manifest_digest, b.sequence, PROFILE_CHECKS);
+  // Admission must not turn a signed self-declaration into reviewed evidence.
+  if (f.length === 0)
+    f.push(...profileEvidenceFindings(b, ctx.profile_contract, ctx.catalogue_digest, ctx.now));
+  if (f.length === 0)
+    f.push(...catalogueDependencyFindings(b, ctx.profile_contract, ctx.catalogue_ids));
+  if (f.length === 0) f.push(...profilePolicyFindings(b, ctx.profile_contract));
+  return finish(
+    'PROFILE',
+    'ADMIT_PROFILE',
+    env,
+    b,
+    f,
+    ctx,
+    b.artifact_manifest_digest,
+    b.sequence,
+    PROFILE_CHECKS,
+  );
 }
 
-export type Envelope = { ok: true; body: Record<string, unknown>; signatures: unknown[] } | { ok: false; findings: string[] };
+export type Envelope =
+  | { ok: true; body: Record<string, unknown>; signatures: unknown[] }
+  | { ok: false; findings: string[] };
 
-export function parseEnvelope(bytes: string, bodyKeys: readonly string[], schema: string): Envelope {
-  if (hasDuplicateJsonKeys(bytes)) return { ok: false, findings: ['MANIFEST_DUPLICATE_KEY'] };
+export function parseEnvelope(
+  bytes: string,
+  bodyKeys: readonly string[],
+  schema: string,
+): Envelope {
+  if (hasDuplicateJsonKeys(bytes))
+    return { ok: false, findings: ['MANIFEST_DUPLICATE_KEY'] };
   let parsed: unknown;
   try {
     parsed = JSON.parse(bytes);
@@ -149,15 +329,22 @@ export function parseEnvelope(bytes: string, bodyKeys: readonly string[], schema
   if (body.length > 0) return { ok: false, findings: body };
   const b = env.body as Record<string, unknown>;
   if (b.schema !== schema) return { ok: false, findings: ['SCHEMA_UNKNOWN'] };
-  if (!Array.isArray(env.signatures)) return { ok: false, findings: ['SIGNATURES_INVALID'] };
+  if (!Array.isArray(env.signatures))
+    return { ok: false, findings: ['SIGNATURES_INVALID'] };
   return { ok: true, body: b, signatures: env.signatures };
 }
 
-function sequenceFindings(b: ProfileManifestBody, prior: PriorProfile | null): string[] {
-  if (!Number.isInteger(b.sequence) || b.sequence < 1) return ['SEQUENCE_INVALID'];
-  if (prior === null) return b.predecessor_digest === null ? [] : ['PREDECESSOR_UNKNOWN'];
+function sequenceFindings(
+  b: ProfileManifestBody,
+  prior: PriorProfile | null,
+): string[] {
+  if (!Number.isInteger(b.sequence) || b.sequence < 1)
+    return ['SEQUENCE_INVALID'];
+  if (prior === null)
+    return b.predecessor_digest === null ? [] : ['PREDECESSOR_UNKNOWN'];
   const f: string[] = [];
-  if (b.predecessor_digest !== prior.manifest_digest) f.push('PREDECESSOR_MISMATCH');
+  if (b.predecessor_digest !== prior.manifest_digest)
+    f.push('PREDECESSOR_MISMATCH');
   if (b.sequence <= prior.sequence) f.push('SEQUENCE_NOT_MONOTONIC');
   return f;
 }
@@ -165,8 +352,14 @@ function sequenceFindings(b: ProfileManifestBody, prior: PriorProfile | null): s
 function windowFindings(b: ProfileManifestBody, now: Date): string[] {
   const from = Date.parse(b.effective_from);
   const to = Date.parse(b.effective_to);
-  if (typeof b.effective_from !== 'string' || typeof b.effective_to !== 'string' ||
-    Number.isNaN(from) || Number.isNaN(to) || from >= to) {
+  if (
+    !Number.isFinite(now.getTime()) ||
+    typeof b.effective_from !== 'string' ||
+    typeof b.effective_to !== 'string' ||
+    Number.isNaN(from) ||
+    Number.isNaN(to) ||
+    from >= to
+  ) {
     return ['EFFECTIVE_WINDOW_INVALID'];
   }
   return to <= now.getTime() ? ['EFFECTIVE_WINDOW_EXPIRED'] : [];
@@ -174,28 +367,41 @@ function windowFindings(b: ProfileManifestBody, now: Date): string[] {
 
 function cohortFindings(cohort: unknown): string[] {
   if (cohort === null) return [];
-  if (closedShapeFindings(cohort, ['cohort_id', 'revision'], 'cohort').length > 0) return ['COHORT_INVALID'];
+  if (
+    closedShapeFindings(cohort, ['cohort_id', 'revision'], 'cohort').length > 0
+  )
+    return ['COHORT_INVALID'];
   const c = cohort as { cohort_id: unknown; revision: unknown };
-  return isIdentifier(c.cohort_id) && Number.isInteger(c.revision) && (c.revision as number) >= 1
+  return isIdentifier(c.cohort_id) &&
+    Number.isInteger(c.revision) &&
+    (c.revision as number) >= 1
     ? []
     : ['COHORT_INVALID'];
 }
 
-function operationFindings(b: ProfileManifestBody, catalogue: ReadonlySet<string>): string[] {
-  if (!isStringArray(b.enabled_operations) || b.enabled_operations.length === 0) return ['OPERATIONS_INVALID'];
+function operationFindings(
+  b: ProfileManifestBody,
+  catalogue: ReadonlySet<string>,
+): string[] {
+  if (!isStringArray(b.enabled_operations) || b.enabled_operations.length === 0)
+    return ['OPERATIONS_INVALID'];
   const f: string[] = [];
   const enabled = new Set(b.enabled_operations);
-  if (enabled.size !== b.enabled_operations.length) f.push('OPERATION_DUPLICATE');
+  if (enabled.size !== b.enabled_operations.length)
+    f.push('OPERATION_DUPLICATE');
   const control: readonly string[] = RELEASE_AUTHORITY_CONTROL_PLANE_OPERATIONS;
   for (const op of enabled) {
     if (!catalogue.has(op)) f.push(`OPERATION_NOT_CATALOGUED:${op}`);
-    if (control.includes(op)) f.push(`CONTROL_PLANE_OPERATION_IN_PROFILE:${op}`);
+    if (control.includes(op))
+      f.push(`CONTROL_PLANE_OPERATION_IN_PROFILE:${op}`);
   }
   if (!isPlainObject(b.dependencies)) return [...f, 'DEPENDENCIES_INVALID'];
   for (const [op, deps] of Object.entries(b.dependencies)) {
     if (!enabled.has(op)) f.push(`DEPENDENCY_OWNER_NOT_ENABLED:${op}`);
     if (!isStringArray(deps)) f.push(`DEPENDENCIES_INVALID:${op}`);
-    else for (const d of deps) if (!enabled.has(d)) f.push(`DEPENDENCY_NOT_CLOSED:${op}->${d}`);
+    else
+      for (const d of deps)
+        if (!enabled.has(d)) f.push(`DEPENDENCY_NOT_CLOSED:${op}->${d}`);
   }
   return f;
 }
@@ -208,6 +414,13 @@ export function quorumFindings(
   policy: BootPolicy,
 ): { findings: string[]; signers: string[] } {
   const rule = policy.quorum[action];
+  if (
+    closedShapeFindings(rule, ['role', 'threshold'], 'quorum').length > 0 ||
+    rule.role !== RELEASE_AUTHORITY_ACTION_ROLES[action] ||
+    rule.threshold !== 1
+  ) {
+    return { findings: ['QUORUM_POLICY_INVALID'], signers: [] };
+  }
   const payload = signingPayload(schema, body);
   const signers = new Set<string>();
   // Review F6: the threshold counts distinct signer identities (public key
@@ -223,12 +436,16 @@ export function quorumFindings(
     const key = policy.keys.find((k) => k.key_id === s.key_id);
     if (!key) findings.push(`SIGNER_UNKNOWN:${s.key_id}`);
     else if (key.revoked) findings.push(`SIGNER_REVOKED:${s.key_id}`);
-    else if (!key.roles.includes(rule.role)) findings.push(`SIGNER_UNAUTHORIZED:${s.key_id}`);
-    else if (s.algorithm !== key.algorithm) findings.push(`SIGNATURE_ALGORITHM_MISMATCH:${s.key_id}`);
-    else if (signers.has(s.key_id) || identities.has(key.public_key)) findings.push(`SIGNER_DUPLICATE:${s.key_id}`);
+    else if (!key.roles.includes(rule.role))
+      findings.push(`SIGNER_UNAUTHORIZED:${s.key_id}`);
+    else if (s.algorithm !== key.algorithm)
+      findings.push(`SIGNATURE_ALGORITHM_MISMATCH:${s.key_id}`);
+    else if (signers.has(s.key_id) || identities.has(key.public_key))
+      findings.push(`SIGNER_DUPLICATE:${s.key_id}`);
     else {
       const pub = ed25519PublicKey(key.public_key);
-      if (!pub || !verifyEd25519(pub, payload, s.signature)) findings.push(`SIGNATURE_INVALID:${s.key_id}`);
+      if (!pub || !verifyEd25519(pub, payload, s.signature))
+        findings.push(`SIGNATURE_INVALID:${s.key_id}`);
       else {
         signers.add(s.key_id);
         identities.add(key.public_key);
@@ -243,6 +460,7 @@ function finish<B>(
   kind: AdmissionReceipt['kind'],
   action: QuorumAction,
   env: Extract<Envelope, { ok: true }>,
+  body: B,
   findings: string[],
   ctx: AdmissionContext,
   artifactDigest: string | null,
@@ -250,7 +468,13 @@ function finish<B>(
   checks: readonly string[],
 ): AdmissionVerdict<B> {
   const schema = env.body.schema as string;
-  const quorum = quorumFindings(action, schema, env.body, env.signatures, ctx.policy);
+  const quorum = quorumFindings(
+    action,
+    schema,
+    env.body,
+    env.signatures,
+    ctx.policy,
+  );
   const all = [...findings, ...quorum.findings];
   if (all.length > 0) return { ok: false, findings: all };
   const unsigned = {
@@ -267,19 +491,24 @@ function finish<B>(
     ...unsigned,
     receipt_digest: sha256Digest(canonicalJson(unsigned)),
   });
-  return { ok: true, body: env.body as unknown as B, receipt };
+  return { ok: true, body, receipt };
 }
 
 function streamBoundFindings(b: ProfileManifestBody): string[] {
   if (!isPlainObject(b.stream_bounds)) return ['STREAM_BOUNDS_INVALID'];
   const f: string[] = [];
-  const enabled = new Set(isStringArray(b.enabled_operations) ? b.enabled_operations : []);
+  const enabled = new Set(
+    isStringArray(b.enabled_operations) ? b.enabled_operations : [],
+  );
   for (const [op, bound] of Object.entries(b.stream_bounds)) {
     if (!enabled.has(op)) f.push(`STREAM_BOUND_OPERATION_NOT_ENABLED:${op}`);
     const ok =
-      closedShapeFindings(bound, ['max_bytes', 'chunk_bytes'], 'bound').length === 0 &&
-      Number.isInteger(bound.max_bytes) && Number.isInteger(bound.chunk_bytes) &&
-      bound.chunk_bytes >= 1 && bound.chunk_bytes <= bound.max_bytes;
+      closedShapeFindings(bound, ['max_bytes', 'chunk_bytes'], 'bound')
+        .length === 0 &&
+      Number.isInteger(bound.max_bytes) &&
+      Number.isInteger(bound.chunk_bytes) &&
+      bound.chunk_bytes >= 1 &&
+      bound.chunk_bytes <= bound.max_bytes;
     if (!ok) f.push(`STREAM_BOUND_INVALID:${op}`);
   }
   return f;
@@ -297,7 +526,18 @@ export function storedProfileStillTrusted(
   policy: BootPolicy,
 ): ProfileManifestBody | null {
   const env = parseEnvelope(bytes, PROFILE_KEYS, PROFILE_MANIFEST_SCHEMA);
-  if (!env.ok || manifestDigest(env.body) !== expectedDigest) return null;
-  const quorum = quorumFindings('ADMIT_PROFILE', PROFILE_MANIFEST_SCHEMA, env.body, env.signatures, policy);
-  return quorum.findings.length === 0 ? (env.body as unknown as ProfileManifestBody) : null;
+  if (
+    !env.ok ||
+    !isProfileManifestBody(env.body) ||
+    manifestDigest(env.body) !== expectedDigest
+  )
+    return null;
+  const quorum = quorumFindings(
+    'ADMIT_PROFILE',
+    PROFILE_MANIFEST_SCHEMA,
+    env.body,
+    env.signatures,
+    policy,
+  );
+  return quorum.findings.length === 0 ? env.body : null;
 }

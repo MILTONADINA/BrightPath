@@ -3,12 +3,11 @@ import { PrismaService } from '../prisma/prisma.service';
 import type { AcademicActor } from './academic-publication-actor.helper';
 import { loadScopedAssessment } from './grade-target.helper';
 import { toGradeVersionView } from './grade-version-view.helper';
-import { versionScope } from './grade-version-store.helper';
+import { loadReviewQueueVersions } from './grade-review-queue-read-helper';
 import {
   loadPreparedLearners,
   loadReviewsByLearner,
   loadSignedPolicyStages,
-  REVIEW_QUEUE_STATES,
 } from './grade-review-queue.helper';
 import { AcademicPublicationReviewQueueQueryDto } from './dto/academic-publication-review-queue.dto';
 
@@ -26,31 +25,22 @@ const DEFAULT_LIMIT = 25;
 export class GradeReviewQueueService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async list(actor: AcademicActor, query: AcademicPublicationReviewQueueQueryDto) {
+  async list(
+    actor: AcademicActor,
+    query: AcademicPublicationReviewQueueQueryDto,
+  ) {
     await loadScopedAssessment(this.prisma, actor, query.assessment_id);
-    const limit = query.limit ?? DEFAULT_LIMIT;
+    const limit = Math.min(query.limit ?? DEFAULT_LIMIT, 100);
     const policy = await loadSignedPolicyStages(this.prisma, actor);
-    const projections = await this.prisma.grade_current_projections.findMany({
-      where: {
-        ...versionScope(actor),
-        assessment_id: query.assessment_id,
-        state: { in: [...REVIEW_QUEUE_STATES] },
-        ...(query.cursor ? { learner_id: { gt: query.cursor } } : {}),
-      },
-      orderBy: { learner_id: 'asc' },
-      take: limit + 1,
-      select: { learner_id: true, current_version_id: true },
-    });
-    const page = projections.slice(0, limit);
-    const learnerIds = page.map((p) => p.learner_id);
-    const versions = await this.prisma.grade_versions.findMany({
-      where: {
-        ...versionScope(actor),
-        assessment_id: query.assessment_id,
-        id: { in: page.map((p) => p.current_version_id) },
-      },
-      take: limit,
-    });
+    const versions = await loadReviewQueueVersions(
+      this.prisma,
+      actor,
+      query.assessment_id,
+      limit,
+      query.cursor,
+    );
+    const page = versions.slice(0, limit);
+    const learnerIds = page.map((v) => v.learner_id);
     const prepared = await loadPreparedLearners(
       this.prisma,
       actor,
@@ -63,25 +53,18 @@ export class GradeReviewQueueService {
       query.assessment_id,
       learnerIds,
     );
-    const byId = new Map(versions.map((v) => [v.id, v]));
-    const items = page.flatMap((projection) => {
-      const version = byId.get(projection.current_version_id);
-      if (!version) return [];
-      return [
-        {
-          learner_name: null as string | null,
-          version: toGradeVersionView(version),
-          actor_is_preparer: prepared.has(projection.learner_id),
-          reviews: reviews.get(projection.learner_id) ?? [],
-        },
-      ];
-    });
+    const items = page.map((version) => ({
+      learner_name: null as string | null,
+      version: toGradeVersionView(version),
+      actor_is_preparer: prepared.has(version.learner_id),
+      reviews: reviews.get(version.learner_id) ?? [],
+    }));
     return {
       policy,
       items,
       pagination: 'LIVE_KEYSET' as const,
       next_cursor:
-        projections.length > limit ? page[page.length - 1].learner_id : null,
+        versions.length > limit ? page[page.length - 1].learner_id : null,
     };
   }
 }

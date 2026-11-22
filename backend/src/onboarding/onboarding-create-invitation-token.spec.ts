@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { ConfigService } from '@nestjs/config';
 import { OnboardingService } from './onboarding.service';
+import { SystemEmailCodeCustody } from '../communication/email/system-email/system-email-code-custody.helper';
 import { OnboardingOtpService } from './onboarding-otp.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { EmailService } from '../communication/email/email.service';
@@ -50,6 +51,7 @@ describe('OnboardingService.createInvitation response body (INV-SEC-005)', () =>
       providers: [
         OnboardingService,
         OnboardingOtpService,
+        SystemEmailCodeCustody,
         { provide: PrismaService, useValue: mockPrisma },
         { provide: EmailService, useValue: mockEmailService },
         {

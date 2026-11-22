@@ -1,6 +1,7 @@
 import { randomInt } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { EmailService } from '../communication/email/email.service';
+import { signupVerificationCodeIdentifier } from '../communication/email/system-email/resolvers/signup-verification-code.template';
 import { isExplicitDevelopmentOrTest } from '../common/runtime-environment';
 import { RateLimitService } from '../cache/rate-limit.service';
 import { hashOnboardingOtpCode } from '../onboarding/onboarding-otp-code.helper';
@@ -41,7 +42,7 @@ export const VERIFY_MAX_ATTEMPTS = 5;
 export const VERIFY_WINDOW_SEC = 10 * 60;
 
 export function emailVerificationIdentifier(email: string): string {
-  return `email-verify:${email.toLowerCase()}`;
+  return signupVerificationCodeIdentifier(email);
 }
 
 /**
@@ -79,20 +80,6 @@ export async function latestVerificationChallenge(
     where: { identifier },
     orderBy: { created_at: 'desc' },
     select: { created_at: true },
-  });
-}
-
-export async function sendVerificationCode(
-  emailService: EmailService,
-  email: string,
-  code: string,
-): Promise<void> {
-  await emailService.sendEmail({
-    to: email,
-    subject: 'Your BrightPath verification code',
-    html: `<p>Your BrightPath email verification code is:</p>
-      <p style="font-size:24px;font-weight:700;letter-spacing:3px">${code}</p>
-      <p>It expires in 10 minutes. If you didn't request it, ignore this email.</p>`,
   });
 }
 

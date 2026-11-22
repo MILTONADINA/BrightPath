@@ -14,9 +14,11 @@
  * so `SYSTEM_EMAIL_ENABLED=false` denies the next send without a restart.
  */
 import { isReleaseRestrictedRuntime } from '../../../common/guards/release-admission.guard';
-import type { SystemEmailPurpose } from './system-email-issuance.types';
 import type {
-  SystemEmailContext,
+  SystemEmailDenial,
+  SystemEmailPurpose,
+} from './system-email-issuance.types';
+import type {
   SystemEmailPolicy,
   SystemEmailProvider,
 } from './system-email-boundary.types';
@@ -53,10 +55,7 @@ const BASE64URL = /^[A-Za-z0-9_-]{43,86}$/;
 
 export interface SystemEmailPolicyDependencies {
   readonly provider: SystemEmailProvider;
-  readonly auditDenied: (
-    context: SystemEmailContext,
-    effectId?: string,
-  ) => Promise<void>;
+  readonly auditDenied: (denial: SystemEmailDenial) => Promise<void>;
 }
 
 export interface SystemEmailConfigOutcome {

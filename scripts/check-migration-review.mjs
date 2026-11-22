@@ -66,12 +66,23 @@ export const REASONS = Object.freeze([
 
 export const SCOPE_CLASSES = Object.freeze([
   'TENANT', 'SCHOOL', 'RESOURCE', 'PLATFORM_CATALOGUE', 'PROVISIONING', 'CONTROL_PLANE',
+  'SYSTEM_IDENTITY_EMAIL',
 ]);
-export const CLOSED_CATALOGUE_CLASSES = Object.freeze(['PLATFORM_CATALOGUE', 'PROVISIONING', 'CONTROL_PLANE']);
+export const CLOSED_CATALOGUE_CLASSES = Object.freeze(['PLATFORM_CATALOGUE', 'PROVISIONING', 'CONTROL_PLANE', 'SYSTEM_IDENTITY_EMAIL']);
+
+export const SYSTEM_IDENTITY_EMAIL_TABLES = Object.freeze([
+  'system_email_issuances', 'system_email_effects', 'system_email_audit',
+]);
 
 /** Mirror of classifyTableScope in backend/src/common/graph-domain-persistence-policy-helper.ts. */
-export function classifyTableScope({ hasTenantId, hasOrganizationId, declaredClass, owner }) {
+export function classifyTableScope({ table, hasTenantId, hasOrganizationId, declaredClass, owner }) {
   const declared = declaredClass ?? null;
+  if (declared === 'SYSTEM_IDENTITY_EMAIL') {
+    if (!SYSTEM_IDENTITY_EMAIL_TABLES.includes(table)) return { ok: false, reason: 'UNKNOWN_SCOPE_CLASS' };
+    if (hasTenantId) return { ok: false, reason: 'CLOSED_CLASS_WITH_TENANT_ID' };
+    if (!owner) return { ok: false, reason: 'CLOSED_CLASS_WITHOUT_OWNER' };
+    return { ok: true, scopeClass: declared };
+  }
   if (declared !== null && !SCOPE_CLASSES.includes(declared)) return { ok: false, reason: 'UNKNOWN_SCOPE_CLASS' };
   if (!hasTenantId) {
     if (declared === null || !CLOSED_CATALOGUE_CLASSES.includes(declared)) {
@@ -209,7 +220,7 @@ function qualified(text) {
 export function parseHeader(raw) {
   const classes = {};
   const history = {};
-  const classLine = /^--[ \t]+([a-z_][a-z0-9_]*)[ \t]+(TENANT|SCHOOL|RESOURCE|PLATFORM_CATALOGUE|PROVISIONING|CONTROL_PLANE)\b(.*)$/gm;
+  const classLine = /^--[ \t]+([a-z_][a-z0-9_]*)[ \t]+(TENANT|SCHOOL|RESOURCE|PLATFORM_CATALOGUE|PROVISIONING|CONTROL_PLANE|SYSTEM_IDENTITY_EMAIL)\b(.*)$/gm;
   for (const m of raw.matchAll(classLine)) {
     const owner = m[3].match(/owner:\s*([^;\n]+)/i);
     classes[m[1]] = { declaredClass: m[2], owner: owner ? owner[1].trim() : null };
@@ -386,7 +397,7 @@ export function reviewTable(t, ctx) {
   }
   const hasTenantId = t.columns.has('tenant_id');
   const hasOrganizationId = t.columns.has('organization_id');
-  const scope = classifyTableScope({ hasTenantId, hasOrganizationId, declaredClass: t.declaredClass, owner: t.owner });
+  const scope = classifyTableScope({ table: t.name, hasTenantId, hasOrganizationId, declaredClass: t.declaredClass, owner: t.owner });
   if (!scope.ok) add('SCOPE_INVALID', scope.reason);
   if (hasTenantId) {
     const school = hasOrganizationId && !CLOSED_CATALOGUE_CLASSES.includes(t.declaredClass ?? '');

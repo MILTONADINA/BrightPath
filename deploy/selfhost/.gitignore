@@ -26,3 +26,6 @@ staging/*.env
 seed-credentials*
 .seed-credentials.*
 .seed-errors.*
+
+# Local staging release-root overlay (absolute host paths + staging policy digest). Generated per host, never committed.
+docker-compose.release-local.yml

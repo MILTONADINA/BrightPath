@@ -1,9 +1,35 @@
 import { readFileSync } from 'node:fs';
 import {
+  discoverReleaseControllers,
+  extractReleaseInventory,
+} from '../src/release-catalogue/adr007-release-inventory.helper';
+import {
+  extractExecutableRegistrations,
+  type ExecutableRegistration,
+} from '../src/release-catalogue/adr007-executable-registration.helper';
+import {
   verifyReleaseBuild,
   type ReleaseBuildContract,
   type ReleaseBuildObservation,
 } from '../src/release-catalogue/adr007-release-build.helper';
+
+/** Build callers supply loaded executable classes and actual adapter registrations.
+ * The compiled inventory is always extracted here, never copied from entries.
+ */
+export function verifyExecutableReleaseBuild(
+  contract: ReleaseBuildContract,
+  controllers: readonly { prototype: object }[],
+  registrations: readonly ExecutableRegistration[],
+  surfaces: Omit<ReleaseBuildObservation, 'compiled'>,
+  artifactMember: string,
+): string[] {
+  const compiled = extractReleaseInventory(
+    discoverReleaseControllers(controllers),
+    extractExecutableRegistrations(registrations, artifactMember),
+    artifactMember,
+  );
+  return verifyReleaseBuild(contract, { ...surfaces, compiled });
+}
 
 /** No application boot, environment loading, signing or activation. */
 export function checkReleaseBuildFile(path: string): string[] {

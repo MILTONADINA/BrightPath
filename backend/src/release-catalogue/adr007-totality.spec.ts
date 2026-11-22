@@ -11,6 +11,8 @@ import {
   type ReleaseBuildObservation,
 } from './adr007-release-build.helper';
 import type { CatalogueEntry } from '../common/release-operation-catalogue.helper';
+import { verifyExecutableReleaseBuild } from '../../scripts/adr007-release-build';
+import { extractExecutableRegistrations } from './adr007-executable-registration.helper';
 
 function fixture(): {
   contract: ReleaseBuildContract;
@@ -51,6 +53,33 @@ function check(f = fixture()): string[] {
 }
 
 describe('RELEASE-AUTH-AC-001 release artifact totality', () => {
+  it('RELEASE-AUTH-AC-001 build extraction enumerates cron, queue and event registrations and refuses invented handlers', () => {
+    class Worker {
+      run(): void {}
+    }
+    const target = new Worker();
+    const registrations = (['cron', 'queue', 'event'] as const).map((kind) => ({
+      kind, name: 'independent', target, method: 'run',
+    }));
+    expect(extractExecutableRegistrations(registrations, 'backend')).toEqual(
+      ['cron:independent', 'queue:independent', 'event:independent'].map((binding) => ({
+        binding, artifact_member: 'backend',
+      })),
+    );
+    expect(() => extractExecutableRegistrations([
+      { ...registrations[0], method: 'invented' },
+    ], 'backend')).toThrow('MISSING_EXECUTABLE_REGISTRATION');
+    const f = fixture();
+    expect(verifyExecutableReleaseBuild(
+      f.contract, [], registrations, f.observed, 'backend',
+    ).some((finding) => finding.startsWith('MISSING_MAPPING:'))).toBe(true);
+    expect(verifyExecutableReleaseBuild(
+      f.contract, [], [], f.observed, 'backend',
+    ).some((finding) => finding.startsWith('COMPILED:MISSING:'))).toBe(true);
+    expect(extractExecutableRegistrations([
+      registrations[0], registrations[0],
+    ], 'backend')).toHaveLength(2);
+  });
   it('RELEASE-AUTH-AC-001 independently extracts executable HTTP aliases and child registrations without deduplicating collisions', () => {
     @Controller('inventory')
     class InventoryController {

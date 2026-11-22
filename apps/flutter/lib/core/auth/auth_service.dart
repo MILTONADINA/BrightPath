@@ -58,6 +58,13 @@ class AuthNotifier extends AuthHydration {
   Future<void> _init() async {
     final authority = NativeSessionAuthority.forStorage(secureStorage);
     if (!authority.activationEnabled) {
+      // A build that claims no custody must not leave a usable credential
+      // behind; a locked keystore must not block boot either (ADR-012 8).
+      try {
+        await _clearTokens();
+      } catch (e) {
+        debugPrint('[Auth] Kill-switch custody purge failed: $e');
+      }
       state = state.signedOut();
       return;
     }

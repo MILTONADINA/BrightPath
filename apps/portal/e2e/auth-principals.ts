@@ -49,6 +49,22 @@ function adminCredentials(environment: AuthEnvironment, seed: AuthEnvironment): 
 }
 
 /**
+ * A role principal of seed.sh: E2E_<ROLE>_* still wins; without it the seeded
+ * pair in the local accounts file is used (seed.sh writes it, mode 600).
+ */
+function seededOrEnvironment(
+  environment: AuthEnvironment,
+  seed: AuthEnvironment,
+  role: 'TEACHER' | 'FINANCE',
+  seedPrefix: 'TEACHER' | 'PREPARER',
+): AuthCredentials {
+  return (
+    credentials(environment[`E2E_${role}_EMAIL`], environment[`E2E_${role}_PASSWORD`]) ??
+    credentials(seed[`SYNTH_${seedPrefix}_EMAIL`], seed[`SYNTH_${seedPrefix}_PASSWORD`])
+  );
+}
+
+/**
  * The step-up and platform-operator principals come ONLY from the gitignored
  * local accounts file of the self-hosted staging stack
  * (deploy/selfhost/seed-credentials.local.env: written mode 600 by seed.sh and
@@ -62,10 +78,15 @@ export function resolvePrincipalCredentials(
   return {
     default: credentials(environment.E2E_USER_EMAIL, environment.E2E_USER_PASSWORD),
     admin: adminCredentials(environment, seedCredentials),
-    teacher: credentials(environment.E2E_TEACHER_EMAIL, environment.E2E_TEACHER_PASSWORD),
+    teacher: seededOrEnvironment(environment, seedCredentials, 'TEACHER', 'TEACHER'),
     parent: credentials(environment.E2E_PARENT_EMAIL, environment.E2E_PARENT_PASSWORD),
     student: credentials(environment.E2E_STUDENT_EMAIL, environment.E2E_STUDENT_PASSWORD),
-    finance: credentials(environment.E2E_FINANCE_EMAIL, environment.E2E_FINANCE_PASSWORD),
+    // The finance PREPARER, not the approver: the statement journey opens
+    // /finance/reports, which the portal offers to the preparer's `finance`
+    // label but not to the approver's `bursar` label, and only the preparer
+    // holds BP-INVOICE-ISSUE-001 for the invoice a statement reads (both hold
+    // BP-STATEMENT-VIEW-001 in first-school-role.catalogue.ts).
+    finance: seededOrEnvironment(environment, seedCredentials, 'FINANCE', 'PREPARER'),
     stepup: totpCredentials(
       seedCredentials.SYNTH_STEPUP_EMAIL,
       seedCredentials.SYNTH_STEPUP_PASSWORD,
@@ -95,10 +116,10 @@ const SEED_FILE = 'deploy/selfhost/seed-credentials.local.env (seed.sh, then see
 export const requirementLabels: Record<AuthPrincipal, string> = {
   default: 'E2E_USER_EMAIL / E2E_USER_PASSWORD',
   admin: `E2E_ADMIN_EMAIL / E2E_ADMIN_PASSWORD, or SYNTH_ADMIN_EMAIL / SYNTH_ADMIN_PASSWORD / SYNTH_ADMIN_TOTP_SECRET in ${SEED_FILE}`,
-  teacher: 'E2E_TEACHER_EMAIL / E2E_TEACHER_PASSWORD',
+  teacher: `E2E_TEACHER_EMAIL / E2E_TEACHER_PASSWORD, or SYNTH_TEACHER_EMAIL / SYNTH_TEACHER_PASSWORD in ${SEED_FILE}`,
   parent: 'E2E_PARENT_EMAIL / E2E_PARENT_PASSWORD',
   student: 'E2E_STUDENT_EMAIL / E2E_STUDENT_PASSWORD',
-  finance: 'E2E_FINANCE_EMAIL / E2E_FINANCE_PASSWORD',
+  finance: `E2E_FINANCE_EMAIL / E2E_FINANCE_PASSWORD, or SYNTH_PREPARER_EMAIL / SYNTH_PREPARER_PASSWORD in ${SEED_FILE}`,
   stepup: `SYNTH_STEPUP_EMAIL / SYNTH_STEPUP_PASSWORD / SYNTH_STEPUP_TOTP_SECRET in ${SEED_FILE}`,
   operator: `SYNTH_OPERATOR_EMAIL / SYNTH_OPERATOR_PASSWORD / SYNTH_OPERATOR_TOTP_SECRET in ${SEED_FILE}`,
 };

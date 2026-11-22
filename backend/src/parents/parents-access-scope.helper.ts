@@ -7,6 +7,13 @@ import {
 } from '../common/organization-scope.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
+import { identityRelationshipsEnabled } from '../identity/learner-relationship-live-set.helper';
+import {
+  GUARDIAN_PATH_PROJECTION,
+  learnerPathAllowed,
+  narrowLearnersForPath,
+  PATH_NARROWING_MAX_CANDIDATES,
+} from '../identity/learner-relationship-path-narrowing.helper';
 
 const PARENT_ADMIN_ROLES: ReadonlySet<string> = new Set([APP_ROLES.ADMIN]);
 const CLASS_INFO_LEADERS: ReadonlySet<string> = new Set([
@@ -110,7 +117,21 @@ export async function assertStudentClassInfoAccess(
       },
       select: { id: true },
     });
-    if (guardian) return;
+    // FR-012 / R14: flag ON also needs a live learner_summary relationship for
+    // this learner in the learner's own school; flag OFF: the link decides.
+    if (
+      guardian &&
+      (await learnerPathAllowed(
+        prisma,
+        tenantId,
+        [student.organization_id],
+        actorUserId,
+        studentId,
+        GUARDIAN_PATH_PROJECTION,
+      ))
+    ) {
+      return;
+    }
   }
 
   const teacherRows = acceptedRows(rows, TEACHER_ROLES).filter((row) =>
@@ -187,4 +208,50 @@ export async function assertSchoolPrincipalAccess(
     select: { id: true },
   });
   if (!linked) return deny();
+  if (!identityRelationshipsEnabled()) return;
+  if (
+    !(await liveLinkedLearnerInOrganization(
+      prisma,
+      actorUserId,
+      tenantId,
+      organizationId,
+    ))
+  ) {
+    return deny();
+  }
+}
+
+/**
+ * FR-012 / R14 (flag ON only): at least one legacy-linked learner of the
+ * parent in this school still has a live learner_summary relationship there.
+ */
+async function liveLinkedLearnerInOrganization(
+  prisma: PrismaService,
+  actorUserId: string,
+  tenantId: string,
+  organizationId: string,
+): Promise<boolean> {
+  const links = await prisma.student_guardians.findMany({
+    where: {
+      tenant_id: tenantId,
+      guardians: { tenant_id: tenantId, user_id: actorUserId },
+      students: {
+        tenant_id: tenantId,
+        organization_id: organizationId,
+        deleted_at: null,
+      },
+    },
+    select: { student_id: true },
+    orderBy: { student_id: 'asc' },
+    take: PATH_NARROWING_MAX_CANDIDATES,
+  });
+  const kept = await narrowLearnersForPath(
+    prisma,
+    tenantId,
+    [organizationId],
+    actorUserId,
+    links.map((link) => link.student_id),
+    GUARDIAN_PATH_PROJECTION,
+  );
+  return kept.length > 0;
 }

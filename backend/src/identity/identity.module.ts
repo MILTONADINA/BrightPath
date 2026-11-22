@@ -33,6 +33,7 @@ import { roleGrantInvitationPorts } from '../auth/role-grants/role-grant-invitat
 import { invitationDeliveryBinding } from './invitation-capture-delivery.adapter';
 import { EmailModule } from '../communication/email/email.module';
 import { EmailService } from '../communication/email/email.service';
+import { SystemEmailLinkCustody } from '../communication/email/system-email/system-email-link-custody.helper';
 import { EmailCeremonyLinkMailer } from '../auth/web-ceremonies/ceremony-link-mailer.helper';
 
 /**
@@ -73,14 +74,18 @@ import { EmailCeremonyLinkMailer } from '../auth/web-ceremonies/ceremony-link-ma
     // the issue path withdraws the pending invitation (FR-020).
     {
       provide: INVITATION_POLICY_PORTS,
-      useFactory: (prisma: PrismaService, email: EmailService) => ({
+      useFactory: (
+        prisma: PrismaService,
+        email: EmailService,
+        custody: SystemEmailLinkCustody,
+      ) => ({
         ...roleGrantInvitationPorts(prisma),
         ...invitationDeliveryBinding(
           process.env,
-          new EmailCeremonyLinkMailer(email),
+          new EmailCeremonyLinkMailer(email, custody),
         ),
       }),
-      inject: [PrismaService, EmailService],
+      inject: [PrismaService, EmailService, SystemEmailLinkCustody],
     },
   ],
 })

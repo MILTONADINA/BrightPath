@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { Logger, Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { EmailService } from './email.service';
 import { EmailSenderService } from './email-sender.service';
@@ -14,6 +14,14 @@ import { SIGNUP_RESUME_LINK_PROVIDERS } from './system-email/resolvers/signup-re
 import { SystemEmailCodeCustody } from './system-email/system-email-code-custody.helper';
 import { SIGNUP_VERIFICATION_CODE_PROVIDERS } from './system-email/resolvers/signup-verification-code.provider';
 import { ONBOARDING_VERIFICATION_CODE_PROVIDERS } from './system-email/resolvers/onboarding-verification-code.provider';
+import { SystemEmailLinkCustody } from './system-email/system-email-link-custody.helper';
+import { systemEmailDeniedLogLine } from './system-email/system-email-config.helper';
+import { wireSystemEmailBoundary } from './system-email/system-email-wiring.helper';
+import { PASSWORD_RECOVERY_LINK_PROVIDERS } from './system-email/resolvers/password-recovery-link.provider';
+import { ACCOUNT_SETUP_LINK_PROVIDERS } from './system-email/resolvers/account-setup-link.provider';
+
+const SYSTEM_EMAIL_CONFIG_ADMITTED =
+  'System email configuration admitted from the environment; every initiation re-reads it';
 
 /**
  * BPB-API-REPLAY FR-006: email (the one V1 external effect) is initiated only
@@ -21,6 +29,10 @@ import { ONBOARDING_VERIFICATION_CODE_PROVIDERS } from './system-email/resolvers
  *
  * System identity purposes install their own reviewed source resolver below;
  * the boundary still denies initiation until an approved policy exists.
+ * ESE slice C3: the system-identity boundary is constructed with the
+ * environment-backed configuration factory. It is a closure, not a captured
+ * value: SYSTEM_EMAIL_ENABLED is the kill switch, so flipping it off (or
+ * breaking any other variable) denies the next send without a restart.
  */
 @Module({
   imports: [PrismaModule, ApiReplayModule, SecurityContentModule, ConfigModule],
@@ -33,17 +45,29 @@ import { ONBOARDING_VERIFICATION_CODE_PROVIDERS } from './system-email/resolvers
     ...SIGNUP_RESUME_LINK_PROVIDERS,
     ...SIGNUP_VERIFICATION_CODE_PROVIDERS,
     ...ONBOARDING_VERIFICATION_CODE_PROVIDERS,
+    SystemEmailLinkCustody,
+    ...PASSWORD_RECOVERY_LINK_PROVIDERS,
+    ...ACCOUNT_SETUP_LINK_PROVIDERS,
     {
       provide: SystemEmailBoundaryService,
       inject: [PrismaService, SystemEmailResolverRegistry],
       useFactory: (
         prisma: PrismaService,
         registry: SystemEmailResolverRegistry,
-      ) =>
-        new SystemEmailBoundaryService(
-          new SystemEmailIssuanceStore(prisma),
+      ) => {
+        const { boundary, startup } = wireSystemEmailBoundary({
+          store: new SystemEmailIssuanceStore(prisma),
           registry,
-        ),
+        });
+        const logger = new Logger('SystemEmailConfiguration');
+        if (startup.policy) {
+          logger.log(SYSTEM_EMAIL_CONFIG_ADMITTED);
+        } else {
+          // One redacted line at boot: variable names only, never a value.
+          logger.warn(systemEmailDeniedLogLine(startup.deniedVariables));
+        }
+        return boundary;
+      },
     },
   ],
   exports: [
@@ -51,6 +75,7 @@ import { ONBOARDING_VERIFICATION_CODE_PROVIDERS } from './system-email/resolvers
     SystemEmailBoundaryService,
     SystemEmailResolverRegistry,
     SystemEmailCodeCustody,
+    SystemEmailLinkCustody,
   ],
 })
 export class EmailModule {}

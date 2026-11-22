@@ -395,6 +395,7 @@ describe('RecoveryCeremony remaining branches', () => {
       USER,
       'SETUP',
       expect.stringContaining('#token=tok'),
+      'link-1',
     );
     expect(deps.signals.emit).toHaveBeenCalledWith(
       expect.objectContaining({

@@ -1,5 +1,8 @@
 import type { EmailOptions } from '../email.service';
-import type { SystemEmailPurpose } from './system-email-issuance.types';
+import type {
+  SystemEmailDenial,
+  SystemEmailPurpose,
+} from './system-email-issuance.types';
 
 /** Internal only: never bind this contract from an HTTP DTO or generic queue. */
 export interface SystemEmailContext {
@@ -45,6 +48,21 @@ export interface SystemEmailProvider {
   ): Promise<unknown>;
 }
 
+/**
+ * Admitted issuance budget for the closed purpose catalogue. ESE "Abuse,
+ * storage and operations" makes every number an owner decision, so none has a
+ * code default: absent or non-positive configuration denies initiation. The
+ * boundary charges one unit per new issuance from these numbers inside the
+ * reservation transaction, under the keyed recipient identifier; the ceiling is
+ * never applied to an exact delivery retry of the retained issuance.
+ */
+export interface SystemEmailIssuanceLimits {
+  /** Rolling window, in seconds, over which each purpose's ceiling is charged. */
+  readonly windowSeconds: number;
+  /** Exact ceiling per purpose; every catalogue purpose must be present. */
+  readonly perPurpose: Readonly<Record<SystemEmailPurpose, number>>;
+}
+
 /** All values require reviewed configuration; there are no production defaults. */
 export interface SystemEmailPolicy {
   readonly enabled: boolean;
@@ -54,13 +72,12 @@ export interface SystemEmailPolicy {
   readonly maxPayloadBytes: number;
   readonly approvedOrigins: readonly string[];
   readonly templateVersions: readonly string[];
+  /** Owner-decided ceilings and window; absent means deny, never "no limit". */
+  readonly issuanceLimits: SystemEmailIssuanceLimits;
   readonly fingerprintKey: Buffer;
   readonly provider: SystemEmailProvider;
   /** Durable redacted denial audit. An outage must never allow initiation. */
-  readonly auditDenied: (
-    context: SystemEmailContext,
-    effectId?: string,
-  ) => Promise<void>;
+  readonly auditDenied: (denial: SystemEmailDenial) => Promise<void>;
 }
 
 export type SystemEmailCompatibilityOptions = EmailOptions;

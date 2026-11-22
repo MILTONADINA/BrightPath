@@ -2,8 +2,7 @@ import { ConfigService } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
 import { RedirectAllowlistService } from '../../../../common/security-content/redirect-allowlist.service';
 import { PrismaService } from '../../../../prisma/prisma.service';
-import { SystemEmailBoundaryService } from '../system-email-boundary.service';
-import type { SystemEmailPolicy } from '../system-email-boundary.types';
+import { wireSystemEmailBoundary } from '../system-email-wiring.helper';
 import { SystemEmailResolverRegistry } from '../system-email-resolver.registry';
 import { SYSTEM_EMAIL_CLASS } from '../system-email-issuance.types';
 import { SIGNUP_RESUME_LINK_PROVIDERS } from './signup-resume-link.provider';
@@ -72,24 +71,31 @@ async function wiring(row: Record<string, unknown> | null) {
     reserve,
     casToIndeterminate: jest.fn(async () => true),
     recordProviderReference: jest.fn(async () => undefined),
-  };
-  const policy: SystemEmailPolicy = {
-    enabled: true,
-    namespace: 'test-deployment',
-    providerAccount: 'test-account',
-    sender: 'identity@brightpath.test',
-    maxPayloadBytes: 8192,
-    approvedOrigins: [PORTAL],
-    templateVersions: [SIGNUP_RESUME_LINK_TEMPLATE_VERSION],
-    fingerprintKey: Buffer.alloc(32, 1),
-    provider: { initiate },
     auditDenied,
   };
-  const boundary = new SystemEmailBoundaryService(
+  const env = {
+    NODE_ENV: 'test',
+    SYSTEM_EMAIL_ENABLED: 'true',
+    SYSTEM_EMAIL_NAMESPACE: 'test-deployment',
+    SYSTEM_EMAIL_PROVIDER_ACCOUNT: 'test-account',
+    SYSTEM_EMAIL_SENDER: 'identity@brightpath.test',
+    SYSTEM_EMAIL_MAX_PAYLOAD_BYTES: '8192',
+    SYSTEM_EMAIL_APPROVED_ORIGINS: PORTAL,
+    SYSTEM_EMAIL_TEMPLATE_VERSIONS: SIGNUP_RESUME_LINK_TEMPLATE_VERSION,
+    SYSTEM_EMAIL_FINGERPRINT_KEY: Buffer.alloc(32, 1).toString('base64url'),
+    SYSTEM_EMAIL_ISSUANCE_WINDOW_SECONDS: '3600',
+    SYSTEM_EMAIL_MAX_PASSWORD_RECOVERY_LINK: '5',
+    SYSTEM_EMAIL_MAX_ACCOUNT_SETUP_LINK: '5',
+    SYSTEM_EMAIL_MAX_SIGNUP_RESUME_LINK: '5',
+    SYSTEM_EMAIL_MAX_SIGNUP_VERIFICATION_CODE: '5',
+    SYSTEM_EMAIL_MAX_ONBOARDING_VERIFICATION_CODE: '5',
+  };
+  const { boundary } = wireSystemEmailBoundary({
     store,
     registry,
-    () => policy,
-  );
+    env: () => env,
+    provider: { initiate },
+  });
   return {
     module,
     registry,

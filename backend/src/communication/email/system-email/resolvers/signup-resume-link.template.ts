@@ -12,7 +12,7 @@ import { escapeHtml } from '../../../../common/escape-html';
 export const DEFAULT_PORTAL_BASE_URL = 'https://bright-path-ten.vercel.app';
 export const SIGNUP_RESUME_PATH = '/resume-signup';
 export const SIGNUP_RESUME_LINK_SUBJECT = 'Resume your BrightPath signup';
-export const SIGNUP_RESUME_LINK_TEMPLATE_VERSION = 'signup-resume-link:v1';
+export const SIGNUP_RESUME_LINK_TEMPLATE_VERSION = 'signup-resume-link-v1';
 
 /** The served portal route is /resume-signup (not /signup/resume). */
 export function signupResumeLinkUrl(

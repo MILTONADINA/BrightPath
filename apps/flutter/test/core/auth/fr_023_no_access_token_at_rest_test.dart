@@ -18,6 +18,11 @@ import 'package:supabase_flutter/supabase_flutter.dart' show Session;
 
 import 'native_custody_test_support.dart';
 
+class _ObservableErrorHandler extends ErrorInterceptorHandler {
+  Future<void> waitForCompletion() =>
+      future.then<void>((_) {}, onError: (_) {});
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -40,6 +45,22 @@ void main() {
   tearDown(() => db.close());
 
   group('refresh-only representation', () {
+    test('FR-022 FR-023 ADR-012 F1 migration preserves generation and custody',
+        () async {
+      storage.entries[custodyKey] = jsonEncode({
+        ...custodySession('at-migration-REUSABLE', 'rt-migration').toJson(),
+        'bp_generation': 'migration-generation',
+      });
+      await adapter.initialize();
+      final persisted = storage.entries[custodyKey]!;
+      expect(carriesReusableAccessToken(persisted), isFalse);
+      expect(persistedRefreshToken(persisted), 'rt-migration');
+      expect(jsonDecode(persisted)['bp_generation'], 'migration-generation');
+      expect(storage.entries.keys, [custodyKey]);
+      await migrateToSingleCustody(storage, custodyKey);
+      expect(storage.entries[custodyKey], persisted);
+    });
+
     test('the placeholder is unsigned, expired and never presentable', () {
       final parts = refreshOnlyAccessPlaceholder.split('.');
       expect(parts, hasLength(3));
@@ -173,7 +194,7 @@ void main() {
       final dio = Dio();
       final interceptor = AuthInterceptor(storage, dio, authority: authority);
       final request = RequestOptions(path: '/me');
-      final handler = ErrorInterceptorHandler();
+      final handler = _ObservableErrorHandler();
       interceptor.onError(
         DioException(
           requestOptions: request,
@@ -181,7 +202,7 @@ void main() {
         ),
         handler,
       );
-      await handler.future.then<void>((_) {}, onError: (_) {});
+      await handler.waitForCompletion();
       expect(storage.entries, before);
     });
   });

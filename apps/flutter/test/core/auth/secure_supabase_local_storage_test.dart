@@ -9,11 +9,23 @@ import 'package:shared_preferences/shared_preferences.dart';
 const _sessionKey = 'sb-goyccjlekcczyyjipcqx-auth-token';
 
 /// Holds only the adapter entry; the retired FR-022 keys are always absent.
+///
+/// The Keychain accessibility is part of the item query, so the pre-R95 policy
+/// copy has its own slot: these tests seed no legacy item.
 class _MigrationStorage extends Fake implements FlutterSecureStorage {
+  static const legacyPolicy = 'unlocked';
+
   String? value;
+  String? legacyValue;
   bool failWrite = false;
   bool dropWrite = false;
   bool failRead = false;
+  int sessionReads = 0;
+  int writes = 0;
+  void Function()? beforeCasRead;
+
+  bool _legacy(AppleOptions? iOptions) =>
+      iOptions?.accessibility?.name == legacyPolicy;
 
   @override
   Future<String?> read({
@@ -26,6 +38,8 @@ class _MigrationStorage extends Fake implements FlutterSecureStorage {
     WindowsOptions? wOptions,
   }) async {
     if (failRead) throw StateError('locked');
+    if (_legacy(iOptions)) return key == _sessionKey ? legacyValue : null;
+    if (key == _sessionKey && ++sessionReads == 2) beforeCasRead?.call();
     return key == _sessionKey ? value : null;
   }
 
@@ -39,7 +53,12 @@ class _MigrationStorage extends Fake implements FlutterSecureStorage {
     AppleOptions? mOptions,
     WindowsOptions? wOptions,
   }) async {
-    if (key == _sessionKey) value = null;
+    if (key != _sessionKey) return;
+    if (_legacy(iOptions)) {
+      legacyValue = null;
+    } else {
+      value = null;
+    }
   }
 
   @override
@@ -54,7 +73,13 @@ class _MigrationStorage extends Fake implements FlutterSecureStorage {
     WindowsOptions? wOptions,
   }) async {
     if (failWrite) throw StateError('locked');
-    if (!dropWrite && key == _sessionKey) this.value = value;
+    writes++;
+    if (dropWrite || key != _sessionKey) return;
+    if (_legacy(iOptions)) {
+      legacyValue = value;
+    } else {
+      this.value = value;
+    }
   }
 }
 
@@ -90,6 +115,45 @@ void main() {
   });
 
   group('SecureSupabaseLocalStorage', () {
+    for (final replacement in <String?>[
+      null,
+      '{"refresh_token":"new","bp_generation":"new-generation"}',
+      '{"refresh_token":"rotated","bp_generation":"old-generation"}',
+    ]) {
+      for (final generation in ['', ',"bp_generation":"old-generation"']) {
+        test('ADR-012 4.2 F1 migration refuses a changed entry '
+            '(replacement=$replacement, generation=$generation)', () async {
+          final secure = _MigrationStorage()
+            ..value = '{"access_token":"old","refresh_token":"old"$generation}';
+          secure.beforeCasRead = () => secure.value = replacement;
+          await expectLater(
+            migrateToSingleCustody(secure, key),
+            throwsStateError,
+          );
+          expect(secure.value, replacement);
+          expect(secure.writes, 0);
+          await migrateToSingleCustody(secure, key);
+          expect(secure.value, replacement);
+        });
+      }
+    }
+
+    test('SEC-STORE-AC-001 ADR-012 4.2 migration verifies read-back and retries',
+        () async {
+      final secure = _MigrationStorage()
+        ..value = '{"access_token":"old","refresh_token":"refresh"}'
+        ..dropWrite = true;
+      await expectLater(migrateToSingleCustody(secure, key), throwsStateError);
+      expect(secure.writes, 1);
+      secure.dropWrite = false;
+      await migrateToSingleCustody(secure, key);
+      expect(carriesReusableAccessToken(secure.value), isFalse);
+      expect(persistedRefreshToken(secure.value), 'refresh');
+      expect(secure.writes, 2);
+      await migrateToSingleCustody(secure, key);
+      expect(secure.writes, 2);
+    });
+
     test('persistSession stores only the refresh-only representation (FR-023)',
         () async {
       final storage = build();

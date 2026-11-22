@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import 'app_secure_storage.dart';
+import 'secure_supabase_local_storage.dart';
 import 'supabase_build_config.dart';
 
 // FR-022 / FR-023 (BP-NATIVE-PROVIDER-CUSTODY-001): the refresh-only at-rest
@@ -107,12 +108,5 @@ Future<void> migrateToSingleCustody(
       throw StateError('Retired credential key could not be removed');
     }
   }
-  final persisted = await storage.read(key: persistSessionKey);
-  if (carriesReusableAccessToken(persisted)) {
-    final redacted = toRefreshOnlyRepresentation(persisted!);
-    await storage.write(key: persistSessionKey, value: redacted);
-    if (await storage.read(key: persistSessionKey) != redacted) {
-      throw StateError('Refresh-only session rewrite could not be verified');
-    }
-  }
+  await migrateRefreshOnlySession(storage, persistSessionKey);
 }

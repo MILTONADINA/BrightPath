@@ -185,6 +185,19 @@ describe('useSessionManager identity transitions', () => {
     expect(transitionAuthority).toHaveBeenCalledTimes(1);
   });
 
+  it('does not remount the tree for a repeated signed-out status probe', async () => {
+    authState.status.mockResolvedValue(null);
+    renderHook(() => useSessionManager(callbacks));
+    await waitFor(() => expect(setIsLoading).toHaveBeenCalledWith(false));
+    vi.clearAllMocks();
+
+    act(() => {
+      authState.callback?.('SIGNED_OUT', null);
+    });
+    expect(transitionAuthority).not.toHaveBeenCalled();
+    expect(setUser).toHaveBeenCalledWith(null);
+  });
+
   it('clears identity state synchronously on a cross-tab sign-out', async () => {
     renderHook(() => useSessionManager(callbacks));
     await waitFor(() => expect(setUser).toHaveBeenCalledWith(expect.objectContaining({ id: 'user-a' })));

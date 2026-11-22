@@ -9,16 +9,25 @@ import { expectAuthenticatedView } from './authenticated-view';
  * The teacher's versioned draft/submit screen (/grades/class-entry) is not in
  * the teacher role's portal routes, so these journeys start from a SEEDED
  * synthetic assessment whose learners already hold SUBMITTED grade versions
- * prepared by another principal. The seed must be fresh for every run: a
- * published or withdrawn grade cannot be approved again.
+ * prepared by another principal (so the admin is never the preparer). The seed
+ * must be fresh for every run: a published or withdrawn grade cannot be
+ * approved again.
  *
  *   E2E_GRADE_ASSESSMENT_ID          assessment with SUBMITTED versions
  *   E2E_GRADE_ASSESSMENT_NAME        its name as listed on /grades/manager
  *   E2E_GRADE_CORRECT_LEARNER_ID     learner whose grade is published then corrected
  *   E2E_GRADE_WITHDRAW_LEARNER_ID    learner whose grade is published then withdrawn
  *
- * The school's signed assessment policy must configure the APPROVAL stage only
- * (no moderation; BP-GRADE-MODERATE-001 is conditional). Synthetic data only.
+ * Review follows the seeded school's CONFIGURED policy as the portal shows it
+ * (`configured-stages`). The only configurable stage is moderation
+ * (backend academic-publication-policy.dto.ts `moderation_required`), and
+ * moderation (BP-GRADE-MODERATE-001) is conditional, not list A: a policy that
+ * configures it fails the journey with that reason. Separation of duties is
+ * configured on approval (FR-008); publication does not forbid the approver
+ * (FR-009), so the publish journey records the server's answer to "the approver
+ * publishes" as an annotation and asserts it, assuming neither outcome. A
+ * correction re-enters the configured review and is never published directly
+ * (BP-BLUEPRINT-0055-R01-AC-001). Synthetic data only.
  */
 const ASSESSMENT_ID = process.env.E2E_GRADE_ASSESSMENT_ID ?? '';
 const ASSESSMENT_NAME = process.env.E2E_GRADE_ASSESSMENT_NAME ?? '';
@@ -29,18 +38,95 @@ const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\
 const historyItems = (panel: Locator) =>
   panel.getByRole('list', { name: 'Grade version history' }).getByRole('listitem');
 
-/** Opens the publication workspace of the seeded assessment on the History tab for one learner. */
-async function openHistory(page: Page, learnerId: string) {
+/** Opens the publication workspace of the seeded assessment on one tab. */
+async function openWorkspace(page: Page, tab: 'History' | 'Published') {
   await page.goto('/grades/manager', { waitUntil: 'domcontentloaded' });
   await page.getByRole('button', { name: `Manage publication for ${ASSESSMENT_NAME}` }).click();
   const workspace = page.getByTestId('grade-lifecycle-workspace');
   await expect(workspace).toBeVisible({ timeout: 15_000 });
-  await workspace.getByRole('tab', { name: 'History' }).click();
+  await workspace.getByRole('tab', { name: tab }).click();
+  return workspace;
+}
+
+/** The History tab for one learner. */
+async function openHistory(page: Page, learnerId: string) {
+  const workspace = await openWorkspace(page, 'History');
   await workspace.getByLabel('Learner id').fill(learnerId);
   await workspace.getByRole('button', { name: 'Show history' }).click();
   const panel = page.getByTestId('grade-history-panel');
   await expect(panel).toBeVisible({ timeout: 15_000 });
   return panel;
+}
+
+/** The Published tab row of one learner (the current published projection). */
+async function publishedRow(page: Page, learnerId: string) {
+  await openWorkspace(page, 'Published');
+  const published = page.getByTestId('published-grades');
+  await expect(published).toBeVisible({ timeout: 15_000 });
+  return published.getByTestId(`published-row-${learnerId}`);
+}
+
+/** Opens the review queue and asserts the configured policy: approval, no moderation. */
+async function openReviewQueue(page: Page) {
+  await page.goto(`/grades/assessment/${ASSESSMENT_ID}`, { waitUntil: 'domcontentloaded' });
+  await expectAuthenticatedView(
+    page,
+    `/grades/assessment/${ASSESSMENT_ID}`,
+    new RegExp(escapeRegExp(ASSESSMENT_NAME), 'i')
+  );
+  const stages = page.getByTestId('configured-stages');
+  await expect(
+    stages.getByTestId('stage-APPROVAL'),
+    'the signed policy must configure the approval stage'
+  ).toBeVisible({ timeout: 15_000 });
+  await expect(
+    stages.getByTestId('stage-MODERATION'),
+    'the configured policy requires moderation (BP-GRADE-MODERATE-001, conditional, not list A)'
+  ).toHaveCount(0);
+}
+
+/** Approves every pending version in the queue with a reason; returns how many were approved. */
+async function approveAllPending(page: Page, label: string): Promise<number> {
+  const pending = page.getByRole('group', { name: /^Approval decision for grade version / });
+  await expect(pending.first()).toBeVisible({ timeout: 15_000 });
+  let approved = 0;
+  // Each decision reloads the queue, so always act on the first remaining group.
+  for (let guard = 0; guard < 100 && (await pending.count()) > 0; guard += 1) {
+    const group = pending.first();
+    await expect(group.getByTestId('approval-blocked-reason')).toHaveCount(0);
+    await group
+      .getByRole('radio', { name: 'I have no conflict of interest with this grade' })
+      .check();
+    await group.getByLabel(/Reason \(required, staff only\)/).fill(`${label} ${RUN}`);
+    const approve = group.getByRole('button', { name: 'Approve (does not publish)' });
+    await approve.click();
+    await expect(approve).toHaveCount(0, { timeout: 15_000 });
+    approved += 1;
+  }
+  await expect(pending).toHaveCount(0);
+  return approved;
+}
+
+/**
+ * Publishes the current APPROVED version of one learner as the signed-in admin
+ * (who approved it) and returns the server's answer: published, or the refusal
+ * the dialog shows. The caller asserts the answer.
+ */
+async function publishCurrent(page: Page, learnerId: string): Promise<string | null> {
+  const panel = await openHistory(page, learnerId);
+  await panel.getByRole('button', { name: 'Publish' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Publish grade' });
+  await expect(dialog.getByTestId('publish-audience')).toContainText(
+    "This school's authorized staff only"
+  );
+  await dialog.getByTestId('publish-confirm').click();
+  const refusal = dialog.getByRole('alert');
+  await expect(async () => {
+    expect((await dialog.isHidden()) || (await refusal.isVisible())).toBe(true);
+  }).toPass({ timeout: 15_000 });
+  if (await refusal.isVisible()) return (await refusal.innerText()).trim();
+  await expect(dialog).toBeHidden();
+  return null;
 }
 
 const SEEDED = {
@@ -52,75 +138,57 @@ const SEEDED = {
 
 declareListAJourney('grade review and publication', ['admin'], SEEDED, () =>
   test.describe.serial('list A grade review and publication journeys', () => {
-    test('BP-GRADE-APPROVE-001: admin approves the submitted grades with a reason; each reads back as approved, not published', async ({
+    test('BP-GRADE-APPROVE-001: admin approves the submitted grades under the configured policy; each reads back approved, not published', async ({
       adminPage: page,
     }) => {
-      await page.goto(`/grades/assessment/${ASSESSMENT_ID}`, { waitUntil: 'domcontentloaded' });
-      await expectAuthenticatedView(
-        page,
-        `/grades/assessment/${ASSESSMENT_ID}`,
-        new RegExp(escapeRegExp(ASSESSMENT_NAME), 'i')
-      );
-      await expect(
-        page.getByTestId('stage-APPROVAL'),
-        'the signed policy must configure the approval stage'
-      ).toBeVisible({ timeout: 15_000 });
-
-      const pending = page.getByRole('group', { name: /^Approval decision for grade version / });
-      await expect(pending.first()).toBeVisible({ timeout: 15_000 });
-      // Each decision reloads the queue, so always act on the first remaining group.
-      for (let guard = 0; guard < 100 && (await pending.count()) > 0; guard += 1) {
-        const group = pending.first();
-        await expect(group.getByTestId('approval-blocked-reason')).toHaveCount(0);
-        await group
-          .getByRole('radio', { name: 'I have no conflict of interest with this grade' })
-          .check();
-        await group.getByLabel(/Reason \(required, staff only\)/).fill(`E2E approval ${RUN}`);
-        const approve = group.getByRole('button', { name: 'Approve (does not publish)' });
-        await approve.click();
-        await expect(approve).toHaveCount(0, { timeout: 15_000 });
+      // Before review the configured policy holds publication: a SUBMITTED version offers no Publish.
+      for (const learner of [CORRECT_LEARNER, WITHDRAW_LEARNER]) {
+        const panel = await openHistory(page, learner);
+        await expect(panel.getByTestId('grade-state-SUBMITTED').first()).toBeVisible();
+        await expect(panel.getByRole('button', { name: 'Publish' })).toHaveCount(0);
       }
-      await expect(pending).toHaveCount(0);
+
+      await openReviewQueue(page);
+      expect(await approveAllPending(page, 'E2E approval')).toBeGreaterThanOrEqual(2);
 
       for (const learner of [CORRECT_LEARNER, WITHDRAW_LEARNER]) {
         const panel = await openHistory(page, learner);
         await expect(panel.getByTestId('grade-state-APPROVED').first()).toBeVisible();
+        await expect(panel.getByTestId('grade-state-PUBLISHED')).toHaveCount(0);
         await expect(panel.getByRole('button', { name: 'Publish' })).toBeVisible();
       }
     });
 
-    test('BP-GRADE-PUBLISH-001: admin publishes each approved grade to authorized staff only; it reads back in the Published tab', async ({
+    test('BP-GRADE-PUBLISH-001: the approver publishes as the configured policy decides; it reads back in the Published tab', async ({
       adminPage: page,
     }) => {
       for (const learner of [CORRECT_LEARNER, WITHDRAW_LEARNER]) {
-        const panel = await openHistory(page, learner);
-        await panel.getByRole('button', { name: 'Publish' }).click();
-        const dialog = page.getByRole('dialog', { name: 'Publish grade' });
-        await expect(dialog.getByTestId('publish-audience')).toContainText(
-          "This school's authorized staff only"
-        );
-        await dialog.getByTestId('publish-confirm').click();
-        await expect(dialog).toBeHidden({ timeout: 15_000 });
+        const refused = await publishCurrent(page, learner);
+        test.info().annotations.push({
+          type: 'approver-publishes',
+          description: refused ? `refused by the configured policy: ${refused}` : 'allowed',
+        });
+        expect(
+          refused,
+          'the configured policy refused publication by the approver; the fixtures need a distinct publisher principal'
+        ).toBeNull();
       }
 
       const panel = await openHistory(page, CORRECT_LEARNER);
       await expect(panel.getByTestId('grade-state-PUBLISHED').first()).toBeVisible({
         timeout: 15_000,
       });
-      await page
-        .getByTestId('grade-lifecycle-workspace')
-        .getByRole('tab', { name: 'Published' })
-        .click();
-      const published = page.getByTestId('published-grades');
-      await expect(published.getByTestId(`published-row-${CORRECT_LEARNER}`)).toBeVisible({
-        timeout: 15_000,
-      });
-      await expect(published.getByTestId(`published-row-${WITHDRAW_LEARNER}`)).toBeVisible();
+      await expect(await publishedRow(page, CORRECT_LEARNER)).toBeVisible({ timeout: 15_000 });
+      await expect(page.getByTestId(`published-row-${WITHDRAW_LEARNER}`)).toBeVisible();
     });
 
-    test('BP-GRADE-CORRECT-001: admin appends a reasoned correction; the prior version stays in the history', async ({
+    test('BP-GRADE-CORRECT-001: a reasoned correction re-enters the configured review, keeps the prior version, and is re-published only after approval', async ({
       adminPage: page,
     }) => {
+      const priorRow = await publishedRow(page, CORRECT_LEARNER);
+      await expect(priorRow).toBeVisible({ timeout: 15_000 });
+      const priorVersion = (await priorRow.getByRole('cell').nth(1).innerText()).trim();
+
       const panel = await openHistory(page, CORRECT_LEARNER);
       const before = await historyItems(panel).count();
       await panel.getByRole('button', { name: 'Correct', exact: true }).click();
@@ -128,16 +196,37 @@ declareListAJourney('grade review and publication', ['admin'], SEEDED, () =>
       await dialog.getByLabel('Corrected value').fill('1');
       await dialog.getByLabel('Reason for correction').fill(`E2E correction ${RUN}`);
       await dialog.getByTestId('correction-submit').click();
+      // Not published directly: the appended version is submitted into the configured review.
       await expect(dialog.getByTestId('correction-appended')).toContainText(
-        'Correction appended as version',
+        /Correction appended as version \d+ \(\s*submitted\)/,
         { timeout: 15_000 }
       );
       await dialog.getByRole('button', { name: 'Close' }).click();
 
-      // Read back after reopening: one more version, the reason is kept, nothing was overwritten.
+      // Read back: one more version, its reason kept, the prior published version still in history.
       const reread = await openHistory(page, CORRECT_LEARNER);
       await expect(historyItems(reread)).toHaveCount(before + 1, { timeout: 15_000 });
       await expect(reread.getByText(`Reason: E2E correction ${RUN}`)).toBeVisible();
+      await expect(historyItems(reread).first().getByTestId('grade-state-SUBMITTED')).toBeVisible();
+      await expect(reread.getByTestId('grade-state-PUBLISHED').first()).toBeVisible();
+      await expect(reread.getByRole('button', { name: 'Publish' })).toHaveCount(0);
+      // The published projection keeps the prior version until the review completes.
+      const unchanged = await publishedRow(page, CORRECT_LEARNER);
+      await expect(unchanged.getByRole('cell').nth(1)).toHaveText(priorVersion);
+
+      // The correction waits in the configured review queue; approval then allows re-publication.
+      await openReviewQueue(page);
+      expect(await approveAllPending(page, 'E2E correction approval')).toBe(1);
+      const approved = await openHistory(page, CORRECT_LEARNER);
+      await expect(
+        historyItems(approved).first().getByTestId('grade-state-APPROVED')
+      ).toBeVisible({ timeout: 15_000 });
+      expect(await publishCurrent(page, CORRECT_LEARNER)).toBeNull();
+      const republished = await publishedRow(page, CORRECT_LEARNER);
+      await expect(republished.getByRole('cell').nth(1)).not.toHaveText(priorVersion, {
+        timeout: 15_000,
+      });
+      await expect(republished.getByRole('cell').nth(2)).toHaveText(/^1(\.0+)?\b/);
     });
 
     test('BP-GRADE-WITHDRAW-001: admin withdraws a published grade with a reason and staff notice; it reads back withdrawn and leaves the Published tab', async ({
@@ -160,12 +249,7 @@ declareListAJourney('grade review and publication', ['admin'], SEEDED, () =>
       await expect(reread.getByTestId('grade-state-WITHDRAWN').first()).toBeVisible({
         timeout: 15_000,
       });
-      await page
-        .getByTestId('grade-lifecycle-workspace')
-        .getByRole('tab', { name: 'Published' })
-        .click();
-      await expect(page.getByTestId('published-grades')).toBeVisible({ timeout: 15_000 });
-      await expect(page.getByTestId(`published-row-${WITHDRAW_LEARNER}`)).toHaveCount(0);
+      await expect(await publishedRow(page, WITHDRAW_LEARNER)).toHaveCount(0);
     });
   })
 );

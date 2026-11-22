@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, readdirSync } from 'fs';
+import { existsSync, readFileSync } from 'fs';
 import { join } from 'path';
 import { ConflictException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
@@ -13,6 +13,10 @@ import {
   assertSafeIdentifier,
   countLiveCascadeChildren,
 } from './live-cascade-children.helper';
+import {
+  APPLIED_THROUGH,
+  PENDING_LEDGER_CHILDREN,
+} from './live-cascade-pending-ledger.helper';
 
 /**
  * THE DRIFT TEST.
@@ -32,15 +36,16 @@ import {
  * DDL SOURCES. The canonical file is
  * supabase/migrations/20260117000000_baseline.sql plus the migrations applied
  * through 20260726140338. That path is OUTSIDE the backend/ mount used by the
- * canonical Docker verification, so this spec ALSO accepts
- * backend/prisma/migrations/0_baseline/migration.sql, which is the same
- * baseline (its `public`-schema ADD CONSTRAINT statements are byte-identical;
- * it merely carries 16 extra `auth`-schema foreign keys). At least one source
- * must resolve — a spec that silently skips its only real assertion is exactly
- * the "dead check" this campaign keeps finding, so zero sources FAILS.
+ * canonical Docker verification, and no spec reads it (INV-VERIFY-097): this
+ * spec reads backend/prisma/migrations/0_baseline/migration.sql, which is the
+ * same baseline (its `public`-schema ADD CONSTRAINT statements are
+ * byte-identical; it merely carries 16 extra `auth`-schema foreign keys), plus
+ * backend/prisma/applied-ddl.sql, the post-baseline migrations vendored by
+ * scripts/vendor-applied-ddl.mjs and diffed against supabase/migrations by
+ * gate [31]. At least one source must resolve — a spec that silently skips its
+ * only real assertion is exactly the "dead check" this campaign keeps finding,
+ * so zero sources FAILS.
  */
-
-const APPLIED_THROUGH = '20260726140338';
 
 interface DdlSource {
   label: string;
@@ -87,26 +92,11 @@ function resolveDdlSources(): DdlSource[] {
     });
   }
 
-  // The canonical live contract, when the repo root is present.
-  const supabaseDir = join(
-    __dirname,
-    '..',
-    '..',
-    '..',
-    'supabase',
-    'migrations',
-  );
-  if (existsSync(supabaseDir)) {
-    const applied = readdirSync(supabaseDir)
-      .filter((f) => f.endsWith('.sql') && f.slice(0, 14) <= APPLIED_THROUGH)
-      .sort()
-      .map((f) => join(supabaseDir, f));
-    sources.push({
-      label: `supabase/migrations (applied through ${APPLIED_THROUGH})`,
-      files: applied,
-    });
-  }
-
+  // supabase/migrations is NOT read here: it is outside the canonical mount
+  // (INV-VERIFY-097). Its post-baseline content reaches this spec only through
+  // the vendored copy above, whose freshness against supabase/migrations is a
+  // blocking gate [31] diff (scripts/vendor-applied-ddl.mjs), so the two cannot
+  // diverge unnoticed.
   return sources;
 }
 
@@ -468,18 +458,13 @@ describe('live-cascade-children.helper — what the old guards got wrong', () =>
   });
 });
 
-/**
- * Map entries whose cascade is declared by a migration AFTER `APPLIED_THROUGH`,
- * so the parsed DDL above cannot back them yet. Each one is checked against its
- * own migration text. The resolution test requires this list to match the
- * unresolved tables EXACTLY, so an unexplained gap still fails, and so does an
- * entry left here after the ledger has moved past its migration. That second
- * failure is the intended trigger to remove it.
- */
-const PENDING_LEDGER_CHILDREN: Readonly<Record<string, string>> = {
-  fee_policy_versions:
-    '20261107120320_fee_policy_versions_tenant_integrity.sql',
-};
+// PENDING_LEDGER_CHILDREN lives in live-cascade-pending-ledger.helper.ts. The
+// resolution test below requires it to match the unresolved tables EXACTLY, so
+// an unexplained gap still fails, and so does an entry left there after the
+// ledger has moved past its migration — the intended trigger to remove it. Each
+// entry's own migration text is read by
+// live-cascade-children.helper.repo-contract.test.ts at gate [84], because
+// supabase/migrations is outside the canonical mount (INV-VERIFY-097).
 
 describe('live-cascade-children.helper — the map describes the live tables honestly', () => {
   const allEntries: Array<{ parent: string; child: LiveCascadeChild }> =
@@ -604,29 +589,13 @@ describe('live-cascade-children.helper — the map describes the live tables hon
     expect(unresolved).toEqual(Object.keys(PENDING_LEDGER_CHILDREN).sort());
   });
 
-  it('backs each pending entry with its own migration, which must sit after the ledger', () => {
-    // The backend-only Docker mount has no supabase/ directory and cannot read
-    // the migration text, so this runs only where the source exists. The
-    // resolution test above still runs everywhere.
-    const migrationsDir = join(
-      __dirname,
-      '..',
-      '..',
-      '..',
-      'supabase',
-      'migrations',
-    );
-    if (!existsSync(migrationsDir)) return;
-    for (const [table, file] of Object.entries(PENDING_LEDGER_CHILDREN)) {
+  it('backs each pending entry with a migration after the ledger', () => {
+    // The migration text itself is read by
+    // live-cascade-children.helper.repo-contract.test.ts at gate [84]: the
+    // backend-only mount has no supabase/ directory (INV-VERIFY-097), so reading
+    // it here would be a silent skip. The ordering assertion stays in-mount.
+    for (const [, file] of Object.entries(PENDING_LEDGER_CHILDREN)) {
       expect(file.slice(0, 14) > APPLIED_THROUGH).toBe(true);
-      const sql = readFileSync(join(migrationsDir, file), 'utf8');
-      expect(sql).toMatch(
-        new RegExp(
-          `ALTER TABLE public\\.${table} ADD CONSTRAINT \\w+\\s+` +
-            'FOREIGN KEY \\(cohort_grade_level_id, tenant_id\\)\\s+' +
-            'REFERENCES public\\.grade_levels \\(id, tenant_id\\) ON DELETE CASCADE',
-        ),
-      );
     }
   });
 });

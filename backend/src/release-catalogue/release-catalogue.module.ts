@@ -1,7 +1,15 @@
 import { Module } from '@nestjs/common';
-import { DiscoveryModule } from '@nestjs/core';
+import { DiscoveryModule, DiscoveryService } from '@nestjs/core';
+import { discoverReleaseControllers } from './adr007-release-inventory.helper';
+import {
+  excludeNonAdmittedHandlers,
+  parseReleaseBuildAllowlist,
+} from './adr007-release-exclusion.helper';
 import { PrismaModule } from '../prisma/prisma.module';
-import { BACKEND_ARTIFACT_MEMBER, RELEASE_CATALOGUE_ENTRIES } from './release-catalogue.entries';
+import {
+  BACKEND_ARTIFACT_MEMBER,
+  RELEASE_CATALOGUE_ENTRIES,
+} from './release-catalogue.entries';
 import { ReleaseCatalogueAdmissionService } from './release-catalogue-admission.service';
 import { ReleaseCatalogueGateService } from './release-catalogue-gate.service';
 import { ReleaseCatalogueStartupService } from './release-catalogue-startup.service';
@@ -20,8 +28,18 @@ import {
 @Module({
   imports: [DiscoveryModule, PrismaModule],
   providers: [
-    { provide: RELEASE_CATALOGUE_ENTRIES_TOKEN, useValue: RELEASE_CATALOGUE_ENTRIES },
-    { provide: RELEASE_CATALOGUE_DIGEST, useValue: catalogueDigest(RELEASE_CATALOGUE_ENTRIES) },
+    // The catalogue and its digest are never narrowed by the build allowlist:
+    // a signed profile binds to the complete catalogue digest, so process
+    // environment must not change what the signature covers. The allowlist
+    // only removes mounted handlers (subtractive, below).
+    {
+      provide: RELEASE_CATALOGUE_ENTRIES_TOKEN,
+      useValue: RELEASE_CATALOGUE_ENTRIES,
+    },
+    {
+      provide: RELEASE_CATALOGUE_DIGEST,
+      useValue: catalogueDigest(RELEASE_CATALOGUE_ENTRIES),
+    },
     { provide: RELEASE_ARTIFACT_MEMBERS, useValue: [BACKEND_ARTIFACT_MEMBER] },
     ReleaseCatalogueAdmissionService,
     ReleaseCatalogueGateService,
@@ -29,4 +47,19 @@ import {
   ],
   exports: [ReleaseCatalogueGateService, ReleaseCatalogueStartupService],
 })
-export class ReleaseCatalogueModule {}
+export class ReleaseCatalogueModule {
+  constructor(discovery: DiscoveryService) {
+    const allowlist = parseReleaseBuildAllowlist(
+      process.env.RELEASE_BUILD_ALLOWLIST_JSON,
+    );
+    if (allowlist === null) return;
+    const controllers = discovery
+      .getControllers()
+      .flatMap(({ metatype }) => (metatype?.prototype ? [metatype] : []));
+    excludeNonAdmittedHandlers(
+      discoverReleaseControllers(controllers),
+      RELEASE_CATALOGUE_ENTRIES,
+      allowlist,
+    );
+  }
+}

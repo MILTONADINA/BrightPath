@@ -15,10 +15,29 @@ import { FinanceCollectionCapabilityService } from './finance-collection-capabil
 
 export const FINANCE_COLLECTION_CAPABILITY_KEY = 'financeCollectionCapability';
 
+/** The duty a declared capability is checked under (LB-06-F04). */
+export interface FinanceCollectionCapabilityNeed {
+  capability: FinanceCollectionCapabilityId;
+  duty: 'RECORD' | 'APPROVE';
+}
+
 /** Declares the one capability a finance-collection handler needs. */
 export const RequiresFinanceCollectionCapability = (
   id: FinanceCollectionCapabilityId,
 ) => SetMetadata(FINANCE_COLLECTION_CAPABILITY_KEY, id);
+
+/**
+ * Declares that a handler needs the APPROVE duty of a capability whose closed
+ * id also admits the request (a reversal decision): recording authority alone
+ * is refused, so the approver is not the preparer (LB-06-F04).
+ */
+export const RequiresFinanceCollectionApproval = (
+  id: FinanceCollectionCapabilityId,
+) =>
+  SetMetadata(FINANCE_COLLECTION_CAPABILITY_KEY, {
+    capability: id,
+    duty: 'APPROVE',
+  } satisfies FinanceCollectionCapabilityNeed);
 
 /**
  * Authority is the declared capability held in a school of the caller's tenant;
@@ -37,18 +56,26 @@ export class FinanceCollectionCapabilityGuard implements CanActivate {
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    const needed = this.reflector.getAllAndOverride<
-      FinanceCollectionCapabilityId | undefined
+    const declared = this.reflector.getAllAndOverride<
+      | FinanceCollectionCapabilityId
+      | FinanceCollectionCapabilityNeed
+      | undefined
     >(FINANCE_COLLECTION_CAPABILITY_KEY, [
       context.getHandler(),
       context.getClass(),
     ]);
+    const needed =
+      typeof declared === 'string' ? declared : declared?.capability;
+    const approval =
+      typeof declared === 'object' && declared.duty === 'APPROVE';
     const req = context.switchToHttp().getRequest<RoleScopedRequest>();
     const tenantId = requireTenantId(req.user?.tenant_id);
     // Grants are never read for an impersonated subject (FR-016): 403.
     const actorId = requestGrantPrincipalId(req);
     const schools = needed
-      ? await this.capability.organizationsWith(tenantId, actorId, needed)
+      ? await (approval
+          ? this.capability.organizationsWithApproval(tenantId, actorId, needed)
+          : this.capability.organizationsWith(tenantId, actorId, needed))
       : [];
     if (schools.length === 0) {
       this.logger.warn(`denied capability=${needed ?? 'undeclared'}`);

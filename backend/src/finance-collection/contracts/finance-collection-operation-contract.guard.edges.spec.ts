@@ -2,6 +2,8 @@ import 'reflect-metadata';
 import { Reflector } from '@nestjs/core';
 import { Controller, Get, Post, RequestMethod } from '@nestjs/common';
 import { METHOD_METADATA } from '@nestjs/common/constants';
+import { DomainException } from '../../common/errors/domain.exception';
+import { ErrorCode } from '../../common/errors/error-codes';
 import { FinanceCollectionOperationContractGuard, handlerRoute } from './finance-collection-operation-contract.guard';
 
 @Controller(['finance/array-path', 'second'])
@@ -60,17 +62,30 @@ describe('handlerRoute', () => {
 describe('FinanceCollectionOperationContractGuard deny by default', () => {
   const guard = new FinanceCollectionOperationContractGuard(new Reflector());
 
-  it('refuses an unrouted handler with the single disabled-operation response', () => {
-    expect(() => guard.canActivate(ctxFor(ArrayPathController, ArrayPathController.prototype.plain))).toThrow('This operation is not enabled for this school.');
+  it('O-53-4 / DC-5 refuses an unrouted handler with 404 RELEASE.OPERATION.DISABLED', () => {
+    let thrown: unknown;
+    try {
+      guard.canActivate(ctxFor(ArrayPathController, ArrayPathController.prototype.plain));
+    } catch (e) {
+      thrown = e;
+    }
+    expect(thrown).toBeInstanceOf(DomainException);
+    expect((thrown as DomainException).getStatus()).toBe(404);
+    expect((thrown as DomainException).getResponse()).toMatchObject({
+      code: ErrorCode.RELEASE_OPERATION_DISABLED,
+    });
   });
 
-  it('refuses a mutation that is not declared in the operation catalogue, before any domain read', () => {
+  it('O-53-4 / DC-5 refuses a mutation that is not declared in the operation catalogue, before any domain read', () => {
     try {
       guard.canActivate(ctxFor(ArrayPathController, ArrayPathController.prototype.unmappedMutation));
       throw new Error('expected refusal');
-    } catch (e: any) {
-      expect(e.getStatus()).toBe(503);
-      expect(e.getResponse()).toMatchObject({ code: 'RELEASE_AUTHORITY_UNAVAILABLE' });
+    } catch (e) {
+      const error = e as DomainException;
+      expect(error.getStatus()).toBe(404);
+      expect(error.getResponse()).toMatchObject({
+        code: ErrorCode.RELEASE_OPERATION_DISABLED,
+      });
     }
   });
 

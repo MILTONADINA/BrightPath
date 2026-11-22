@@ -48,14 +48,18 @@ const describePg = process.env.BP_INVITATION_REISSUE_POSTGRES_URL
   ? describe
   : (_name: string, _suite: () => void): void => undefined;
 
-const migrationsDir = join(
-  __dirname,
-  '..',
-  '..',
-  '..',
-  'supabase',
-  'migrations',
-);
+// supabase/migrations is outside backend/ (INV-VERIFY-097), so the host gate
+// that owns this disposable database hands its absolute path in; an unset
+// input is a hard failure when the suite actually runs, never a silent skip.
+function migrationsDir(): string {
+  const dir = process.env.MIGRATIONS_DIR;
+  if (!dir) {
+    throw new Error(
+      'MIGRATIONS_DIR is required for the invitation re-issue PostgreSQL proof',
+    );
+  }
+  return dir;
+}
 const TENANT_ID = '11111111-1111-4111-8111-111111111111';
 const INVITER_ID = '22222222-2222-4222-8222-222222222222';
 const LEGACY_RAW_TOKEN = 'a'.repeat(32) + 'b'.repeat(32);
@@ -125,7 +129,7 @@ describePg('persistCustomInvitation re-issue against real PostgreSQL', () => {
   }
 
   async function applyMigration(file: string): Promise<void> {
-    await pool.query(readFileSync(join(migrationsDir, file), 'utf8'));
+    await pool.query(readFileSync(join(migrationsDir(), file), 'utf8'));
   }
 
   it('re-issues a legacy row that the migrations expired and erased', async () => {

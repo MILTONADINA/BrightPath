@@ -52,38 +52,17 @@ Deno.test("retired send-email-otp refuses before any count, OTP slot or delivery
   }
 });
 
-Deno.test("verify-email-otp persists a guess and replay receipt before consume", () => {
-  const reservationAt = verifySource.indexOf("dependencies.reserveAction({");
-  const countAt = verifySource.indexOf(
-    '.from("login_attempts")',
-    reservationAt,
-  );
-  const insertAt = verifySource.indexOf(".insert({", countAt);
-  const lookupAt = verifySource.indexOf(
-    "loadReceiptOtp(supabase, receiptPayload)",
-    insertAt,
-  );
-  const receiptAt = verifySource.indexOf(
-    "reserveOtpVerificationReceipt({",
-    lookupAt,
-  );
-  const consumeAt = verifySource.indexOf(
+// Replaces effect-order assertions: no effect is permitted after retirement.
+Deno.test("retired verify-email-otp has no database, guess or receipt effects", () => {
+  const code = verifySource.replace(/^\/\/.*$/gm, "");
+  for (const effect of [
+    "createClient", "reserveAction", ".from(", ".insert(", ".update(",
+    ".rpc(", "loadReceiptOtp(", "reserveOtpVerificationReceipt(",
     "finishReceiptVerification(",
-    receiptAt,
-  );
-
-  assert(reservationAt >= 0);
-  assert(countAt > reservationAt);
-  assert(insertAt > countAt);
-  assert(lookupAt > insertAt);
-  assert(receiptAt > lookupAt);
-  assert(consumeAt > receiptAt);
-  assertEquals(verifySource.includes('namespace: "email-otp-verify"'), true);
-  assertEquals(verifySource.includes("limit: 10"), true);
-  assertEquals(
-    verifySource.includes('.eq("id", attemptSlot.value)'),
-    true,
-  );
+  ]) {
+    assertEquals(code.includes(effect), false, `retired verifier must not contain ${effect}`);
+  }
+  assert(code.includes("retiredEdgeResponse("));
 });
 
 // Replaces "definite send failure still returns its exact OTP slot": the

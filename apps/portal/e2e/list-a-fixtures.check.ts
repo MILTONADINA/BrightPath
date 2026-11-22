@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import { parseSeedCredentials } from './auth-principals.ts';
-import { LIST_A_FIXTURE_KEYS, resolveListAFixtures } from './list-a-fixtures.ts';
+import { gradeReviewConsumesTeacherSubmission, LIST_A_FIXTURE_KEYS, resolveListAFixtures } from './list-a-fixtures.ts';
 
 /**
  * The list A seeded values: the process environment wins, then the local
@@ -64,6 +64,61 @@ describe('list A fixtures: environment override over the local fixtures file', (
     const resolved = resolveListAFixtures({}, file) as Record<string, string>;
     assert.deepEqual(Object.keys(resolved).sort(), [...LIST_A_FIXTURE_KEYS].sort());
     assert.equal(resolved.SYNTH_TEACHER_PASSWORD, undefined);
+  });
+
+  it('binds the seeded grade review values to the seeded teacher whose submission they consume', () => {
+    const graded = {
+      ...file,
+      E2E_GRADE_ASSESSMENT_ID: '5e1f0015-0000-4000-8000-000000000007',
+      E2E_GRADE_ASSESSMENT_NAME: 'Synthetic Grade 7B Mathematics CAT 1',
+      E2E_GRADE_CORRECT_LEARNER_ID: '5e1f0007-0000-4000-8000-000000000015',
+      E2E_GRADE_WITHDRAW_LEARNER_ID: '5e1f0007-0000-4000-8000-000000000016',
+    };
+    const seeded = resolveListAFixtures({}, graded);
+    assert.equal(seeded.E2E_GRADE_ASSESSMENT_ID, seeded.E2E_TEACHER_GRADE_ASSESSMENT_ID);
+    assert.equal(seeded.E2E_GRADE_ASSESSMENT_NAME, 'Synthetic Grade 7B Mathematics CAT 1');
+    assert.equal(seeded.E2E_GRADE_CORRECT_LEARNER_ID, '5e1f0007-0000-4000-8000-000000000015');
+    assert.equal(seeded.E2E_GRADE_WITHDRAW_LEARNER_ID, '5e1f0007-0000-4000-8000-000000000016');
+    const teacherFromEnv = resolveListAFixtures({ E2E_TEACHER_EMAIL: 'teacher@example.test' }, graded);
+    for (const key of [
+      'E2E_GRADE_ASSESSMENT_ID',
+      'E2E_GRADE_ASSESSMENT_NAME',
+      'E2E_GRADE_CORRECT_LEARNER_ID',
+      'E2E_GRADE_WITHDRAW_LEARNER_ID',
+    ] as const) {
+      assert.equal(teacherFromEnv[key], '', key);
+    }
+    const reviewFromEnv = resolveListAFixtures(
+      { E2E_TEACHER_EMAIL: 'teacher@example.test', E2E_GRADE_ASSESSMENT_ID: 'env-assessment' },
+      graded,
+    );
+    assert.equal(reviewFromEnv.E2E_GRADE_ASSESSMENT_ID, 'env-assessment');
+  });
+
+  it('makes the review depend on the teacher journey only when both name the same assessment', () => {
+    const same = '5e1f0015-0000-4000-8000-000000000007';
+    assert.equal(
+      gradeReviewConsumesTeacherSubmission({ E2E_GRADE_ASSESSMENT_ID: same, E2E_TEACHER_GRADE_ASSESSMENT_ID: same }),
+      true,
+    );
+    assert.equal(
+      gradeReviewConsumesTeacherSubmission({ E2E_GRADE_ASSESSMENT_ID: 'env-assessment', E2E_TEACHER_GRADE_ASSESSMENT_ID: same }),
+      false,
+    );
+    assert.equal(
+      gradeReviewConsumesTeacherSubmission({ E2E_GRADE_ASSESSMENT_ID: '', E2E_TEACHER_GRADE_ASSESSMENT_ID: '' }),
+      false,
+    );
+  });
+
+  it('declares the teacher journey before the review in one serial grade spec', () => {
+    const spec = readFileSync(new URL('./list-a-grades.spec.ts', import.meta.url), 'utf8');
+    const serial = spec.indexOf("test.describe.configure({ mode: 'serial' });");
+    const teacher = spec.indexOf('declareTeacherGradeJourney();');
+    const review = spec.indexOf("'grade review and publication'");
+    assert.ok(serial > 0, 'list-a-grades.spec.ts configures serial mode');
+    assert.ok(serial < teacher && teacher < review, 'serial mode, then the teacher journey, then the review');
+    assert.equal(existsSync(new URL('./list-a-teacher-grades.spec.ts', import.meta.url)), false);
   });
 
   it('the seed writes only fixture keys, never a credential key', () => {

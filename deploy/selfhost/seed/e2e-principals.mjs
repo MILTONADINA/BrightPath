@@ -123,18 +123,27 @@ function writeCredentials(entries) {
 //                                         withdrawal never shrinks the class A roster the other journeys use
 //   E2E_TEACHER_GRADE_ASSESSMENT_ID       "Synthetic Grade 7B Mathematics CAT 1" (21, 7): taught by the seeded
 //                                         teacher (class_subjects), max 30, and only while no grade version exists
+//   E2E_GRADE_ASSESSMENT_ID / _NAME       the SAME assessment and its name: the grade review journey consumes the
+//                                         teacher journey's submission (both run serially in list-a-grades.spec.ts,
+//                                         teacher first), so the review never needs pre-seeded grade versions
+//   E2E_GRADE_CORRECT_LEARNER_ID /        the two lowest student ids on that assessment's roster (enrolled learners of
+//   E2E_GRADE_WITHDRAW_LEARNER_ID         class 7B, the backend's grade-target roster rule), one each
 //   E2E_SESSION_TARGET_NAME               the seeded teacher's profile name (13, 3), the staff lookup's display_name
 //   E2E_PLATFORM_GRANTEE_ID               the grant-less synthetic grantee (13, 7) of e2e-principals.sql, active and
 //                                         holding no live PLATFORM grant (never the operator)
-// Left out (each needs state this seed must not invent): the E2E_GRADE_* review fixtures (SUBMITTED grade versions
-// under a SIGNED school assessment policy), E2E_OPS_SIGNAL_JOURNEY (an APPROVED signal inventory: an approval fact
-// with owner-decided retention and alert owner) and E2E_STATEMENT_ADMISSION_NUMBER (an ISSUED invoice: a finance
-// effect of the preparer's BP-INVOICE-ISSUE-001).
+// Left out (each needs state this seed must not invent): E2E_OPS_SIGNAL_JOURNEY (an APPROVED signal inventory: an
+// approval fact with owner-decided retention and alert owner) and E2E_STATEMENT_ADMISSION_NUMBER (an ISSUED invoice:
+// a finance effect of the preparer's BP-INVOICE-ISSUE-001). The grade journeys also need the school's SIGNED
+// assessment publication policy; this seed does not sign one (its content is a school decision).
 const FIXTURE_KEYS = [
   'E2E_ROSTER_PERIOD',
   'E2E_ROSTER_CLASS',
   'E2E_WITHDRAW_ENROLMENT_ID',
   'E2E_TEACHER_GRADE_ASSESSMENT_ID',
+  'E2E_GRADE_ASSESSMENT_ID',
+  'E2E_GRADE_ASSESSMENT_NAME',
+  'E2E_GRADE_CORRECT_LEARNER_ID',
+  'E2E_GRADE_WITHDRAW_LEARNER_ID',
   'E2E_SESSION_TARGET_NAME',
   'E2E_PLATFORM_GRANTEE_ID',
 ];
@@ -147,6 +156,28 @@ WITH ids AS (
          '5e1f0015-0000-4000-8000-000000000007'::uuid AS assessment_id,
          '5e1f000d-0000-4000-8000-000000000003'::uuid AS teacher_id,
          '5e1f000d-0000-4000-8000-000000000007'::uuid AS grantee_id
+),
+grade_assessment AS (
+  SELECT a.id, a.name, a.class_section_id AS class_id FROM ids JOIN public.assessments a
+    ON a.id = ids.assessment_id AND a.tenant_id = ids.t AND a.organization_id = ids.s AND a.deleted_at IS NULL
+   AND a.max_marks_exact >= 1
+   WHERE EXISTS (SELECT 1 FROM public.class_subjects cs JOIN public.class_sections sec
+                   ON sec.id = cs.class_section_id AND sec.tenant_id = ids.t
+                  WHERE cs.tenant_id = ids.t AND cs.subject_id = a.subject_id AND cs.teacher_id = ids.teacher_id
+                    AND sec.class_id = a.class_section_id)
+     AND NOT EXISTS (SELECT 1 FROM public.grade_versions g
+                      WHERE g.tenant_id = ids.t AND g.organization_id = ids.s AND g.assessment_id = a.id)
+),
+grade_learners AS (
+  SELECT r.student_id, row_number() OVER (ORDER BY r.student_id) AS n FROM (
+    SELECT DISTINCT e.student_id FROM ids CROSS JOIN grade_assessment ga
+      JOIN public.student_enrollments e ON e.tenant_id = ids.t AND e.status = 'enrolled' AND e.deleted_at IS NULL
+       AND (e.class_section_id = ga.class_id
+            OR EXISTS (SELECT 1 FROM public.class_sections sec
+                        WHERE sec.id = e.class_section_id AND sec.tenant_id = ids.t AND sec.class_id = ga.class_id))
+      JOIN public.students st ON st.id = e.student_id AND st.tenant_id = ids.t AND st.organization_id = ids.s
+       AND st.deleted_at IS NULL
+  ) r
 )
 SELECT 'E2E_ROSTER_PERIOD=' || y.name FROM ids JOIN public.academic_years y
   ON y.id = ids.year_id AND y.tenant_id = ids.t AND y.is_current
@@ -160,15 +191,16 @@ SELECT 'E2E_WITHDRAW_ENROLMENT_ID=' || e.id FROM ids JOIN public.student_enrollm
  JOIN public.students st ON st.id = e.student_id AND st.tenant_id = ids.t AND st.organization_id = ids.s
  AND st.deleted_at IS NULL
 UNION ALL
-SELECT 'E2E_TEACHER_GRADE_ASSESSMENT_ID=' || a.id FROM ids JOIN public.assessments a
-  ON a.id = ids.assessment_id AND a.tenant_id = ids.t AND a.organization_id = ids.s AND a.deleted_at IS NULL
- AND a.max_marks_exact >= 1
- WHERE EXISTS (SELECT 1 FROM public.class_subjects cs JOIN public.class_sections sec
-                 ON sec.id = cs.class_section_id AND sec.tenant_id = ids.t
-                WHERE cs.tenant_id = ids.t AND cs.subject_id = a.subject_id AND cs.teacher_id = ids.teacher_id
-                  AND sec.class_id = a.class_section_id)
-   AND NOT EXISTS (SELECT 1 FROM public.grade_versions g
-                    WHERE g.tenant_id = ids.t AND g.organization_id = ids.s AND g.assessment_id = a.id)
+SELECT 'E2E_TEACHER_GRADE_ASSESSMENT_ID=' || ga.id FROM grade_assessment ga
+UNION ALL
+SELECT 'E2E_GRADE_ASSESSMENT_ID=' || ga.id FROM grade_assessment ga
+UNION ALL
+SELECT 'E2E_GRADE_ASSESSMENT_NAME=' || ga.name FROM grade_assessment ga
+UNION ALL
+SELECT 'E2E_GRADE_CORRECT_LEARNER_ID=' || gl.student_id FROM grade_learners gl
+ WHERE gl.n = 1 AND (SELECT count(*) FROM grade_learners) >= 2
+UNION ALL
+SELECT 'E2E_GRADE_WITHDRAW_LEARNER_ID=' || gl.student_id FROM grade_learners gl WHERE gl.n = 2
 UNION ALL
 SELECT 'E2E_SESSION_TARGET_NAME=' || p.full_name FROM ids JOIN public.profiles p
   ON p.id = ids.teacher_id AND p.tenant_id = ids.t AND p.school_id = ids.s AND p.status = 'active'

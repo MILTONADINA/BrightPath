@@ -31,10 +31,18 @@ export type ListAFixtureKey = (typeof LIST_A_FIXTURE_KEYS)[number];
 
 type Values = Record<string, string | undefined>;
 
-/** Seeded values bound to one seeded principal: dropped when E2E_* names that principal instead. */
+/**
+ * Seeded values bound to one seeded principal: dropped when E2E_* names that principal instead. The seeded
+ * E2E_GRADE_* values name the assessment the seeded teacher submits in the teacher journey (the review consumes
+ * that submission), so they belong to the teacher principal too.
+ */
 const BOUND_TO_PRINCIPAL: Partial<Record<ListAFixtureKey, string>> = {
   E2E_SESSION_TARGET_NAME: 'E2E_TEACHER_EMAIL',
   E2E_TEACHER_GRADE_ASSESSMENT_ID: 'E2E_TEACHER_EMAIL',
+  E2E_GRADE_ASSESSMENT_ID: 'E2E_TEACHER_EMAIL',
+  E2E_GRADE_ASSESSMENT_NAME: 'E2E_TEACHER_EMAIL',
+  E2E_GRADE_CORRECT_LEARNER_ID: 'E2E_TEACHER_EMAIL',
+  E2E_GRADE_WITHDRAW_LEARNER_ID: 'E2E_TEACHER_EMAIL',
   E2E_STATEMENT_ADMISSION_NUMBER: 'E2E_FINANCE_EMAIL',
 };
 
@@ -50,3 +58,14 @@ export function resolveListAFixtures(environment: Values, seeded: Values = {}): 
 
 export const FIXTURES_FILE_LABEL =
   'deploy/selfhost/e2e-fixtures.local.env (written by seed/e2e-principals.mjs)';
+
+/**
+ * The grade review journey consumes the teacher journey's submission when both name the same assessment: the
+ * submitted versions exist only after the teacher journey ran. Then the review also needs the teacher principal
+ * and the teacher assessment, so it is never declared on its own against an assessment nobody submitted.
+ */
+export function gradeReviewConsumesTeacherSubmission(
+  fixtures: Pick<Record<ListAFixtureKey, string>, 'E2E_GRADE_ASSESSMENT_ID' | 'E2E_TEACHER_GRADE_ASSESSMENT_ID'>
+): boolean {
+  return fixtures.E2E_GRADE_ASSESSMENT_ID !== '' && fixtures.E2E_GRADE_ASSESSMENT_ID === fixtures.E2E_TEACHER_GRADE_ASSESSMENT_ID;
+}

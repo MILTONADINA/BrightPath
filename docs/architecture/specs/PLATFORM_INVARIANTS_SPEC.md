@@ -3611,11 +3611,13 @@ callers or return data outside those schools. Existing label admissions MUST
 retain their own scope. A role label alone MUST NOT create grant authority.
 No other read is admitted by this rule; impersonated grant use MUST be refused.
 Every supporting read MUST carry explicit tenant and school predicates and
-bounded, deterministic reference lists (at most 100 per list).
+bounded, deterministic reference lists (at most 100 per list) that report
+truncation rather than silently dropping rows.
 
 **Falsified by:** an unrelated read admitted by an operation grant; a sibling
 school's data disclosed; an ungranted label admitting roster options; an
-existing label caller's scope widened; or impersonated grant use admitted.
+existing label caller's scope widened; a reference list silently truncated; or
+impersonated grant use admitted.
 
 **Enforced by:**
 `backend/src/enrollments/learner-batch/learner-batch-options.INV-AUTHZ-046.spec.ts`

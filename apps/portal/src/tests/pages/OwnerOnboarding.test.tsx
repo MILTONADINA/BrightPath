@@ -16,15 +16,9 @@ vi.mock('react-router-dom', () => ({
   useSearchParams: () => [new URLSearchParams(mockSearch)],
 }));
 
-// Mock supabase
-vi.mock('@/lib/auth/supabase-client', () => ({
-  supabase: {
-    auth: {
-      getUser: vi.fn().mockResolvedValue({
-        data: { user: { id: 'user1', email: 'test@test.com', user_metadata: {} } },
-      }),
-    },
-  },
+// ADR-005: mock the BFF identity boundary, not the removed provider session.
+vi.mock('@/lib/api/authenticated-user', () => ({
+  getAuthenticatedUserId: vi.fn(),
 }));
 
 // Mock backendApi
@@ -99,7 +93,7 @@ vi.mock('react-i18next', () => ({
   }),
 }));
 
-import { supabase } from '@/lib/auth/supabase-client';
+import { getAuthenticatedUserId } from '@/lib/api/authenticated-user';
 import { backendApi } from '@/lib/api/backendApi';
 
 // Import after mocks
@@ -111,10 +105,7 @@ describe('OwnerOnboarding', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockSearch = '';
-    vi.mocked(supabase.auth.getUser).mockResolvedValue({
-      data: { user: { id: 'user1', email: 'test@test.com', user_metadata: {} } },
-      error: null,
-    } as any);
+    vi.mocked(getAuthenticatedUserId).mockReset().mockResolvedValue('user1');
     queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
@@ -171,10 +162,7 @@ describe('OwnerOnboarding', () => {
   });
 
   it('should redirect to /auth if no user', async () => {
-    vi.mocked(supabase.auth.getUser).mockResolvedValueOnce({
-      data: { user: null },
-      error: null,
-    } as any);
+    vi.mocked(getAuthenticatedUserId).mockResolvedValueOnce(null);
 
     renderPage();
     await waitFor(() => {
@@ -218,7 +206,7 @@ describe('OwnerOnboarding', () => {
   });
 
   it('fails closed to auth when getUser rejects', async () => {
-    vi.mocked(supabase.auth.getUser).mockRejectedValueOnce(new Error('Auth error'));
+    vi.mocked(getAuthenticatedUserId).mockRejectedValueOnce(new Error('Auth error'));
 
     renderPage();
     await waitFor(() => {
@@ -228,9 +216,7 @@ describe('OwnerOnboarding', () => {
   });
 
   it('fails closed to auth when getUser resolves an error', async () => {
-    vi.mocked(supabase.auth.getUser).mockResolvedValueOnce({
-      data: { user: null }, error: new Error('Auth unavailable'),
-    } as any);
+    vi.mocked(getAuthenticatedUserId).mockRejectedValueOnce(new Error('Auth unavailable'));
 
     renderPage();
     await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/auth'));

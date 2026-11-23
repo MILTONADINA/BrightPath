@@ -230,7 +230,7 @@ describe('FR-007 ledger report screen', () => {
     const { container } = render(<LedgerReportsPage />);
     expect(await screen.findByText('Currency: KES')).toBeInTheDocument();
     expect(screen.getByText('Currency: UGX')).toBeInTheDocument();
-    expect(screen.getByText('UGX 5000')).toBeInTheDocument();
+    expect(screen.getAllByText('UGX 5000')).toHaveLength(2);
     expect(screen.getAllByText('KES 1500.00').length).toBeGreaterThan(0);
     expect(screen.getByText(/The list below is page 1/)).toBeInTheDocument();
     expect(screen.getAllByText('Not tracked yet').length).toBeGreaterThan(0);
@@ -287,6 +287,7 @@ describe('FR-007 exports screen', () => {
     await user.click(screen.getByRole('button', { name: 'Revoke export' }));
     await user.click(await screen.findByRole('button', { name: 'Revoke' }));
     await waitFor(() => expect(screen.getByText('Status: Revoked')).toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(screen.getByRole('button', { name: /Download snapshot/ })).toBeDisabled();
     await expectAccessible(container);
   });
@@ -305,8 +306,11 @@ describe('FR-007 exports screen', () => {
     const setItem = vi.spyOn(Storage.prototype, 'setItem');
     const user = userEvent.setup();
     render(<ExportsPage />);
+    await user.type(screen.getByLabelText(/^As of/), '2026-11-12T00:00:00Z');
+    await user.type(screen.getByLabelText(/^Purpose/), 'Board audit');
+    await user.click(screen.getByLabelText(/cannot be recalled/));
     setOnline(false);
-    await generate(user);
+    expect(screen.getByRole('button', { name: 'Generate export' })).toBeDisabled();
     expect(api.generateExport).not.toHaveBeenCalled();
     expect(setItem).not.toHaveBeenCalled();
     setItem.mockRestore();

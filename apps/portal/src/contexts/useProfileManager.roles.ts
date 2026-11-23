@@ -1,7 +1,7 @@
 import { currentWebSessionPrincipal } from "@/lib/api/auth/web-session";
 import { prodConsole } from "@/lib/production-logger";
 import { backendApi } from "@/lib/api/backendApi";
-import { readUserData } from "@/lib/auth/user-data-reads";
+import { readUserData, UserDataHttpError } from "@/lib/auth/user-data-reads";
 import { normalizeRoles } from "./auth-utils";
 import type { UserRole } from "./auth-types";
 
@@ -134,7 +134,9 @@ export async function fetchRolesWithRetry(
         credentials: 'include',
         headers: { Accept: 'application/json' },
       }).then(async (r) => {
-        if (!r.ok) throw new Error(`/auth/roles ${r.status}`);
+        if (!r.ok) {
+          throw new UserDataHttpError(`/auth/roles ${r.status}`, r.status, r.headers?.get('Retry-After') ?? null);
+        }
         const body = (await r.json()) as { data?: { roles: string[] } };
         return { data: body.data ?? body };
       }), { freshSince: options.freshSince, subject: userId });

@@ -398,3 +398,30 @@ test('the academic calendar is relative to the seed day, so today is inside the 
   );
   assert.doesNotMatch(sql, /'2027-|date '2027-/);
 });
+
+test('a rerun keeps the e2e principals keys it does not own and rotates only its own five passwords', () => {
+  // Measured on local staging 2026-11-23: a rerun replaced the whole file, dropping the SYNTH_STEPUP_* and TOTP keys
+  // that seed/e2e-principals.mjs appends, so every two-step journey lost its principal.
+  const dir = workDir();
+  const first = runSeed({ dir });
+  assert.equal(first.status, 0, first.output);
+  const foreign = [
+    '# E2E principals (seed/e2e-principals.mjs); never commit or share.',
+    'SYNTH_ADMIN_TOTP_SECRET=JBSWY3DPEHPK3PXP',
+    'SYNTH_STEPUP_EMAIL=synthetic.stepup@example.org',
+    'SYNTH_STEPUP_PASSWORD=stepup-fixture-value',
+  ];
+  writeFileSync(first.creds, `${readFileSync(first.creds, 'utf8')}${foreign.join('\n')}\n`, { mode: 0o600 });
+  const before = readCreds(first.creds);
+  const second = runSeed({ dir });
+  assert.equal(second.status, 0, second.output);
+  const after = readCreds(second.creds);
+  assert.equal(after.SYNTH_ADMIN_TOTP_SECRET, 'JBSWY3DPEHPK3PXP');
+  assert.equal(after.SYNTH_STEPUP_EMAIL, 'synthetic.stepup@example.org');
+  assert.equal(after.SYNTH_STEPUP_PASSWORD, 'stepup-fixture-value');
+  assert.notEqual(after.SYNTH_ADMIN_PASSWORD, before.SYNTH_ADMIN_PASSWORD, 'its own password rotates');
+  const text = readFileSync(second.creds, 'utf8');
+  assert.equal(text.split('\n').filter((l) => l.startsWith('SYNTH_ADMIN_PASSWORD=')).length, 1, 'no duplicated own key');
+  assert.equal(text.split('\n').filter((l) => l.startsWith('# Synthetic test accounts')).length, 1, 'no duplicated header');
+  assert.equal(statSync(second.creds).mode & 0o777, 0o600);
+});

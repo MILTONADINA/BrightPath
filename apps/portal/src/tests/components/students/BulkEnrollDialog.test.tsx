@@ -141,13 +141,13 @@ const mockStudents: StudentWithFullProfile[] = [
   {
     id: 'stu-1',
     admission_number: 'ADM001',
-    status: 'active',
+    current_status: 'active',
     profile: { full_name: 'Alice Mwangi' },
   } as any,
   {
     id: 'stu-2',
     admission_number: 'ADM002',
-    status: 'inactive',
+    current_status: 'inactive',
     profile: { full_name: 'Bob Otieno' },
   } as any,
 ];

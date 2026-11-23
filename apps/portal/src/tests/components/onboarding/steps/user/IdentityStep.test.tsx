@@ -1,4 +1,6 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { afterEach, describe, it, expect, vi, beforeEach } from 'vitest';
+import { mockProviderMfa, startAuthenticator, verifyAuthenticator } from '../../../../helpers/provider-mfa';
+import { bffMfaTransport } from '@/components/auth-ceremonies/mfa/mfa-transport';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -167,8 +169,10 @@ const defaultProps = {
 };
 
 describe('IdentityStep', () => {
+  afterEach(() => { vi.restoreAllMocks(); });
   beforeEach(() => {
     vi.clearAllMocks();
+    mockProviderMfa();
   });
 
   it('renders without crashing', () => {
@@ -183,135 +187,114 @@ describe('IdentityStep', () => {
 
   it('shows card description about password and MFA', () => {
     wrap(<IdentityStep {...defaultProps} />);
-    expect(screen.getByText(/Set up your password/)).toBeTruthy();
+    expect(screen.getByText('Your password is set from the secure link we emailed you. To change it later, use "Forgot password" on the sign-in page.')).toBeInTheDocument();
   });
 
-  it('renders tabs component with Password and Passkey tabs', () => {
+  it('does not offer a browser password or passkey tab', () => {
     wrap(<IdentityStep {...defaultProps} />);
-    expect(screen.getByTestId('tabs')).toBeTruthy();
+    expect(screen.queryByRole('tablist')).toBeNull();
   });
 
-  it('renders Password tab trigger', () => {
+  it('does not offer the retired Password tab', () => {
     wrap(<IdentityStep {...defaultProps} />);
-    expect(screen.getByTestId('tab-password')).toBeTruthy();
+    expect(screen.queryByRole('tab', { name: 'Password' })).toBeNull();
   });
 
-  it('renders Passkey tab trigger', () => {
+  it('does not offer a disabled Passkey ceremony', () => {
     wrap(<IdentityStep {...defaultProps} />);
-    expect(screen.getByTestId('tab-passkey')).toBeTruthy();
+    expect(screen.queryByRole('tab', { name: 'Passkey' })).toBeNull();
   });
 
-  it('shows Password tab content', () => {
+  it('does not mount the retired password form', () => {
     wrap(<IdentityStep {...defaultProps} />);
-    expect(screen.getByTestId('tab-content-password')).toBeTruthy();
+    expect(screen.queryByTestId('tab-content-password')).toBeNull();
+    expect(screen.queryByLabelText(/^Password/)).toBeNull();
   });
 
-  it('shows Passkey tab content', () => {
+  it('does not mount passkey content', () => {
     wrap(<IdentityStep {...defaultProps} />);
-    expect(screen.getByTestId('tab-content-passkey')).toBeTruthy();
+    expect(screen.queryByTestId('tab-content-passkey')).toBeNull();
   });
 
-  it('renders Password label', () => {
+  it('does not collect a password in the browser', () => {
     wrap(<IdentityStep {...defaultProps} />);
-    expect(screen.getByText('Password *')).toBeTruthy();
+    expect(screen.queryByLabelText(/^Password/)).toBeNull();
   });
 
-  it('renders Confirm Password label', () => {
+  it('does not collect password confirmation in the browser', () => {
     wrap(<IdentityStep {...defaultProps} />);
-    expect(screen.getByText('Confirm Password *')).toBeTruthy();
+    expect(screen.queryByLabelText(/^Confirm Password/)).toBeNull();
   });
 
   it('renders MFA switch', () => {
     wrap(<IdentityStep {...defaultProps} />);
-    expect(screen.getByTestId('switch-mfa')).toBeTruthy();
+    expect(screen.getByRole('switch', { name: 'Multi-factor authentication (authenticator app)' })).not.toBeChecked();
   });
 
   it('shows Multi-Factor Authentication label', () => {
     wrap(<IdentityStep {...defaultProps} />);
-    expect(screen.getByText('Multi-Factor Authentication')).toBeTruthy();
+    expect(screen.getByText('Multi-factor authentication (authenticator app)')).toBeInTheDocument();
   });
 
-  it('shows Set Password & Continue button', () => {
+  it('offers Continue without implying it writes a password', () => {
     wrap(<IdentityStep {...defaultProps} />);
-    expect(screen.getByText('Set Password & Continue')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Continue' })).toBeEnabled();
   });
 
   it('shows alert about password requirements', () => {
     wrap(<IdentityStep {...defaultProps} />);
-    const alerts = screen.getAllByTestId('alert');
-    expect(alerts.length).toBeGreaterThan(0);
+    expect(screen.getByRole('alert')).toHaveTextContent('Your password is set from the secure link we emailed you.');
   });
 
-  it('shows Set Up Passkey button in passkey tab content', () => {
+  it('does not offer a passkey registration action', () => {
     wrap(<IdentityStep {...defaultProps} />);
-    expect(screen.getByText('Set Up Passkey')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Set Up Passkey' })).toBeNull();
   });
 
-  it('shows the 12-character requirement (matches the zod schema)', () => {
+  it('directs password changes to the mediated recovery ceremony', () => {
     wrap(<IdentityStep {...defaultProps} />);
-    expect(screen.getByText(/at least 12 characters/)).toBeTruthy();
+    expect(screen.getByRole('alert')).toHaveTextContent('To change it later, use "Forgot password" on the sign-in page.');
   });
 
-  it('rotates the password via supabase.auth.updateUser and advances on valid submit', async () => {
+  it('continues without a browser provider password write or legacy MFA setup', () => {
     const onNext = vi.fn();
     wrap(<IdentityStep {...defaultProps} onNext={onNext} />);
 
-    const pw = screen.getByTestId('input-password') as HTMLInputElement;
-    const confirm = screen.getByTestId('input-confirmPassword') as HTMLInputElement;
-    fireEvent.input(pw, { target: { value: 'StrongPass123!' } });
-    fireEvent.input(confirm, { target: { value: 'StrongPass123!' } });
-    fireEvent.click(screen.getByText('Set Password & Continue'));
-
-    await waitFor(() =>
-      expect(updateUserMock).toHaveBeenCalledWith({ password: 'StrongPass123!' })
-    );
-    await waitFor(() => expect(onNext).toHaveBeenCalled());
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    expect(updateUserMock).not.toHaveBeenCalled();
+    expect(onNext).toHaveBeenCalledTimes(1);
     expect(setupMFAAsyncMock).not.toHaveBeenCalled();
   });
 
-  it('requires recovery-code display and authenticator verification before advancing', async () => {
+  it('requires both provider authenticators to be verified before advancing without backup codes', async () => {
     const onNext = vi.fn();
     wrap(<IdentityStep {...defaultProps} onNext={onNext} />);
 
-    fireEvent.input(screen.getByTestId('input-password'), { target: { value: 'StrongPass123!' } });
-    fireEvent.input(screen.getByTestId('input-confirmPassword'), {
-      target: { value: 'StrongPass123!' },
-    });
-    fireEvent.click(screen.getByTestId('switch-mfa'));
-    fireEvent.click(screen.getByText('Set Password & Continue'));
-
-    await waitFor(() => expect(setupMFAAsyncMock).toHaveBeenCalledWith({ method: 'totp' }));
+    fireEvent.click(screen.getByRole('switch'));
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    expect(screen.getByText('0 of 2 authenticators set up')).toBeInTheDocument();
     expect(onNext).not.toHaveBeenCalled();
-    expect(await screen.findByText('Finish multi-factor authentication')).toBeTruthy();
-    expect(screen.getByText('recovery-code-a')).toBeTruthy();
-    fireEvent.change(screen.getByTestId('input-mfa-verification-code'), {
-      target: { value: '123456' },
-    });
-    fireEvent.click(screen.getByText('Verify & Continue'));
-    await waitFor(() =>
-      expect(verifyMFAAsyncMock).toHaveBeenCalledWith({
-        id: 'mfa-1',
-        code: '123456',
-      })
-    );
+    expect(screen.queryByText('recovery-code-a')).toBeNull();
+    await verifyAuthenticator('Work phone');
+    expect(onNext).not.toHaveBeenCalled();
+    await verifyAuthenticator('Backup phone');
+    expect(bffMfaTransport.challenge).toHaveBeenNthCalledWith(1, 'factor-1', '123456', expect.any(String));
+    expect(bffMfaTransport.challenge).toHaveBeenNthCalledWith(2, 'factor-2', '123456', expect.any(String));
     await waitFor(() => expect(onNext).toHaveBeenCalledTimes(1));
   });
 
-  it('does not advance when password rotation fails', async () => {
-    updateUserMock.mockResolvedValueOnce({
-      data: { user: null },
-      error: new Error('weak password'),
-    });
+  it('does not advance when the provider rejects authenticator verification', async () => {
+    vi.mocked(bffMfaTransport.challenge).mockRejectedValueOnce(new Error('rejected'));
     const onNext = vi.fn();
     wrap(<IdentityStep {...defaultProps} onNext={onNext} />);
 
-    fireEvent.input(screen.getByTestId('input-password'), { target: { value: 'StrongPass123!' } });
-    fireEvent.input(screen.getByTestId('input-confirmPassword'), {
-      target: { value: 'StrongPass123!' },
-    });
-    fireEvent.click(screen.getByText('Set Password & Continue'));
-
-    await waitFor(() => expect(updateUserMock).toHaveBeenCalled());
+    fireEvent.click(screen.getByRole('switch'));
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    const input = await startAuthenticator();
+    fireEvent.change(input, { target: { value: '123456' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Verify code' }));
+    await waitFor(() => expect(bffMfaTransport.challenge).toHaveBeenCalledTimes(1));
+    expect(screen.getByText('0 of 2 authenticators set up')).toBeInTheDocument();
     expect(onNext).not.toHaveBeenCalled();
   });
 

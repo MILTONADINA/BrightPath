@@ -247,7 +247,7 @@ describe('BulkGradeEntrySheet', () => {
     // (e.g. a stale server value for the same student). This must NOT clobber
     // the user's unsaved 77.
     stableHookData.existingGrades = [
-      { id: 'g-1', student_id: 'stu-1', score: 12, grade: 'E', remarks: 'stale' },
+      { id: 'g-1', student_id: 'stu-1', marks_obtained: 12, letter_grade: 'E', remarks: 'stale' },
     ];
     rerender(
       <QueryClientProvider client={qc}>
@@ -272,7 +272,7 @@ describe('BulkGradeEntrySheet', () => {
 
     // Server data arrives for the untouched row -> it should be reflected.
     stableHookData.existingGrades = [
-      { id: 'g-1', student_id: 'stu-1', score: 88, grade: 'B', remarks: 'good' },
+      { id: 'g-1', student_id: 'stu-1', marks_obtained: 88, letter_grade: 'B', remarks: 'good' },
     ];
     rerender(
       <QueryClientProvider client={qc}>

@@ -8,7 +8,8 @@ import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 vi.mock('@/lib/api/financial', () => ({
-  createInvoice: vi.fn().mockResolvedValue({ id: 'inv1', total_amount: '1000.00' }),
+  // POST /finance/invoices answers { invoice, items } (invoices.ts:45-52).
+  createInvoice: vi.fn().mockResolvedValue({ invoice: { id: 'inv1', total_amount: '1000.00' }, items: [] }),
   recordPayment: vi.fn().mockResolvedValue({ id: 'pay1', amount: '500.00' }),
   fetchStudentInvoices: vi.fn().mockResolvedValue([{ id: 'inv1' }]),
   fetchStudentPayments: vi.fn().mockResolvedValue([{ id: 'pay1' }]),
@@ -185,7 +186,10 @@ describe('useFinancial hooks', () => {
         } as Parameters<typeof result.current.mutate>[0]);
       });
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
-      expect(financialApi.createInvoice).toHaveBeenCalled();
+      expect(financialApi.createInvoice).toHaveBeenCalledWith(
+        expect.objectContaining({ student_id: 's1' }),
+        'u1',
+      );
     });
   });
 

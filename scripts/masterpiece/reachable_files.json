@@ -4155,6 +4155,8 @@
 "apps/portal/src/pages/transport/custody/TransportManualProcedureNotice.tsx",
 "apps/portal/src/pages/transport/custody/UncertainHandoverPanel.tsx",
 "apps/portal/src/pages/transport/custody/VehicleSafetyRecordsDialog.tsx",
+"apps/portal/src/pages/transport/custody/seats-text.ts",
+"apps/portal/src/pages/transport/custody/vehicle-blocker-text.ts",
 "apps/portal/src/pages/tvet/AttachmentLogbooks.tsx",
 "apps/portal/src/pages/tvet/CompetencyAssessmentDialog.tsx",
 "apps/portal/src/pages/tvet/CompetencyAssessments.tsx",

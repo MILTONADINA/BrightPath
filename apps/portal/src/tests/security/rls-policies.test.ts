@@ -418,6 +418,19 @@ const NARROWER_THAN_TENANT: Record<string, RegExp> = {
   'organizations.organizations_delete': /public\.is_platform_admin\(\)/i,
 };
 
+/**
+ * Policies that grant browser roles (anon/authenticated) nothing at all.
+ * Migration 20261118190000 (INV-AUTHZ-028) drops the tenant-scoped
+ * users_tenant_iso and replaces it with `users_deny_direct`:
+ * `FOR ALL TO anon, authenticated USING (false) WITH CHECK (false)`, because the
+ * portal reads through the NestJS BFF and service_role bypasses RLS. That is
+ * strictly narrower than tenant membership, so the read/write assertions accept
+ * it only when the pinned predicate is exactly `false`.
+ */
+const DENY_DIRECT: Record<string, RegExp> = {
+  'users.users_deny_direct': /^\s*false\s*$/i,
+};
+
 // ── suites ──────────────────────────────────────────────────────────────────
 
 describe('RLS DDL sources', () => {
@@ -492,9 +505,17 @@ describe('every tenant-confidential table declares RLS', () => {
       const scoped = tenantScopedReadPolicies(DESIRED, table)
         .map((p) => `${p.name}(${p.command})`)
         .join(', ');
-      expect(
-        `${table} read policies scoped by tenant: ${scoped || 'NONE'}`,
-      ).not.toMatch(/: NONE$/);
+      const denied = policiesFor(DESIRED, table)
+        .filter(
+          (p) =>
+            READ_COMMANDS.has(p.command) &&
+            DENY_DIRECT[`${table}.${p.name}`]?.test((p.using ?? '').trim()),
+        )
+        .map((p) => `${p.name}(${p.command})`)
+        .join(', ');
+      const evidence = scoped ? `tenant-scoped: ${scoped}` : `deny-direct: ${denied}`;
+      expect(`${table} read access: ${evidence}`).not.toMatch(/: NONE$/);
+      expect(`${table} read access: ${evidence}`).not.toMatch(/: deny-direct:\s*$/);
     },
   );
 
@@ -517,7 +538,10 @@ describe('every tenant-confidential table declares RLS', () => {
     const unscoped = SENSITIVE_TABLES.flatMap((table) =>
       unscopedWritePolicies(DESIRED, table).map((p) => `${table}.${p.name}`),
     ).sort();
-    expect(unscoped).toEqual(Object.keys(NARROWER_THAN_TENANT).sort());
+    expect(unscoped).toEqual([
+      ...Object.keys(NARROWER_THAN_TENANT),
+      ...Object.keys(DENY_DIRECT),
+    ].sort());
   });
 
   it.each(Object.entries(NARROWER_THAN_TENANT))(
@@ -528,6 +552,22 @@ describe('every tenant-confidential table declares RLS', () => {
       expect(policy).toBeDefined();
       const clause = governingClause(policy!);
       expect(`${key}: ${clause.replace(/\s+/g, ' ').trim()}`).toMatch(pattern);
+      expect(UNCONDITIONAL.test(clause)).toBe(false);
+    },
+  );
+
+  it.each(Object.entries(DENY_DIRECT))(
+    '%s denies browser roles outright and keeps the pinned predicate',
+    (key, pattern) => {
+      const [table, name] = key.split('.');
+      const policy = DESIRED.policies.get(table)?.get(name);
+      expect(policy).toBeDefined();
+      const clause = governingClause(policy!);
+      const normalized = clause.replace(/\s+/g, ' ').trim();
+      expect(`${key}:${normalized}`).toBe(`${key}:false`);
+      expect(normalized).toMatch(pattern);
+      expect(policy!.using?.trim()).toBe('false');
+      expect(policy!.check?.trim()).toBe('false');
       expect(UNCONDITIONAL.test(clause)).toBe(false);
     },
   );

@@ -131,12 +131,15 @@ describe('TeacherAttendance', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-08-21T12:30:00.000Z'));
     tenant.timezone = 'Pacific/Kiritimati'; // Saturday Aug 22; UTC is Friday Aug 21.
+    // The backend stores timetable day_of_week as a day NAME (VARCHAR), and the
+    // hook's TimetableEntryWithDetails types it as `string`; class/section fields
+    // are class_section_id + class_sections. Match that real hook shape.
     wire.slots = [{
-      day_of_week: 6,
-      class_id: 'c-saturday',
+      day_of_week: 'saturday',
+      class_section_id: 'c-saturday',
       start_time: '09:00',
       end_time: '10:00',
-      classes: { name: 'Saturday Class' },
+      class_sections: { name: 'Saturday Class' },
       subjects: { name: 'Mathematics' },
     }];
 

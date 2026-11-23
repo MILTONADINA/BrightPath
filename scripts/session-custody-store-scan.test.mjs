@@ -305,14 +305,28 @@ test('F1 INV-SEC-077 the factories, a string mention and an unrelated key are no
   assert.deepEqual(scanAuthority(other, 'await storage.write(key: syncUserIdKey, value: id);\n'), []);
 });
 
-test('F1 NOT_PROVEN (the migration writer remains outside the authority): the real repository has one approved writer and reports the exact known non-conformance', async () => {
+test('F1 INV-SEC-077 the real repository has one approved writer and no known authority non-conformances', async () => {
   const r = await evaluateRepositoryStores(REPO_ROOT);
   assert.equal(r.ok, true);
   assert.deepEqual(r.authorityViolations, []);
   assert.equal(r.authorityCount.native, 1);
-  assert.deepEqual(
-    r.knownAuthorityViolations.map((k) => [k.rule, k.location]),
-    KNOWN_AUTHORITY_NON_CONFORMANCES.map((k) => [k.rule, k.location]),
+  assert.deepEqual(r.knownAuthorityViolations, []);
+});
+
+test('F1 INV-SEC-077 a second credential store still fails the scan', async () => {
+  const second = 'apps/flutter/lib/core/api/planted_second_store.dart';
+  await withRepo(
+    { [APPROVED_NATIVE_ADAPTER]: ADAPTER_SOURCE, [NATIVE_AUTHORITY_FILE]: AUTHORITY_SOURCE, [second]: "await prefs.setString('refresh_token', t);\n" },
+    async (root) => {
+      const r = await evaluateRepositoryStores(root, { known: [], knownAuthority: [] });
+      assert.equal(r.ok, false);
+      assert.ok(
+        r.violations.some((v) => v.location === second && v.kind === 'shared_preferences'),
+        'expected a forbidden second credential store',
+      );
+      const { io, lines } = silent();
+      assert.equal(await main(['--root', root], io), 1);
+      assert.ok(lines.some((l) => l.startsWith('::error::CREDENTIAL_STORE_VIOLATION') && l.includes(second)));
+    },
   );
-  assert.ok(r.knownAuthorityViolations.every((k) => k.reason_text.length > 0));
 });

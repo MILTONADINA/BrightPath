@@ -287,5 +287,41 @@ void main() {
         expect(persistedRefreshToken(storage.entries[custodyKey]), 'rt-1');
       },
     );
+
+    test(
+      'ADR-012 4.3 F2(b) cold start: a stored refresh-only entry is invisible '
+      'to the SDK port; the entry is not removed or changed and no refresh '
+      'call is made',
+      () async {
+        final entry = withSessionGeneration(
+          toRefreshOnlyRepresentation(_sdkJson('at-cold', 'rt-cold')),
+          'gen-cold',
+        );
+        storage.entries[custodyKey] = entry;
+        final a = authority(NativeCustodyActivation.enabledForTesting);
+        final sdkPort = nativeAuthClientOptions(
+          activation: NativeCustodyActivation.enabledForTesting,
+          secureAdapter: a.localStorage(),
+        ).localStorage!;
+        expect(await sdkPort.hasAccessToken(), isFalse);
+        expect(await sdkPort.accessToken(), isNull);
+        expect(storage.entries[custodyKey], entry);
+      },
+    );
+
+    test(
+      'ADR-012 4.3 F2(a) with auto-refresh off the SDK port never restores a '
+      'session, so advancing past expiry cannot fire a background refresh',
+      () async {
+        final a = await signedIn('rt-1');
+        final options = nativeAuthClientOptions(
+          activation: NativeCustodyActivation.enabledForTesting,
+          secureAdapter: a.localStorage(),
+        );
+        expect(options.autoRefreshToken, isFalse);
+        expect(await options.localStorage!.hasAccessToken(), isFalse);
+        expect(await options.localStorage!.accessToken(), isNull);
+      },
+    );
   });
 }

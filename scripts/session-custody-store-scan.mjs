@@ -69,14 +69,7 @@ export const AUTHORITY_RULES = [
 ];
 
 /** Exact (location, rule) pairs reported as known, never as a pass. */
-export const KNOWN_AUTHORITY_NON_CONFORMANCES = [
-  {
-    location: 'apps/flutter/lib/core/auth/refresh_only_session.dart',
-    rule: 'persist_key_writer',
-    reason:
-      'migrateToSingleCustody rewrites the entry to the refresh-only form outside the one compare-and-swap writer (ADR-012 4.2); the file belongs to another custody slice and must route through NativeSessionEntryWriter.',
-  },
-];
+export const KNOWN_AUTHORITY_NON_CONFORMANCES = [];
 
 const ADR005_REASON =
   'Transitional portal-persisted Supabase browser session (CLAUDE.md rule 3, ADR-005): documented non-conformance and release blocker until the BFF session replaces it.';

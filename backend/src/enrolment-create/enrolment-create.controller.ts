@@ -12,9 +12,11 @@ import {
 } from '@nestjs/swagger';
 import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
-import { Roles } from '../auth/roles.decorator';
-import { ACADEMIC_ENROLLMENT_WRITE_ROLES } from '../academic/academic-enrollment-policy.roles';
+import {
+  SchoolCapability,
+  SchoolCapabilityGuard,
+} from '../auth/role-grants/school-capability.guard';
+import { ENROLMENT_CREATE_CAPABILITY } from './enrolment-grant-scope.helper';
 import { requireActorId } from '../common/require-actor-id';
 import { requireTenantId } from '../common/require-tenant-id';
 import { EnrolmentCreateService } from './enrolment-create.service';
@@ -29,12 +31,12 @@ import { CreateEnrolmentMembershipDto } from './dto/create-enrolment-membership.
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('enrolment-memberships')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard, SchoolCapabilityGuard)
+@SchoolCapability(ENROLMENT_CREATE_CAPABILITY)
 export class EnrolmentCreateController {
   constructor(private readonly service: EnrolmentCreateService) {}
 
   @Post()
-  @Roles(...ACADEMIC_ENROLLMENT_WRITE_ROLES)
   @ApiOperation({
     summary:
       'Create one learner-school-period-cohort membership from an authorized prerequisite (idempotent by intent_id)',

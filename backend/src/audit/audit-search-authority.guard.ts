@@ -49,7 +49,9 @@ export class AuditSearchAuthorityGuard extends SchoolCapabilityGuard {
   }
 
   override async canActivate(context: ExecutionContext): Promise<boolean> {
-    const req = context.switchToHttp().getRequest<AuditSearchAuthorityRequest>();
+    const req = context
+      .switchToHttp()
+      .getRequest<AuditSearchAuthorityRequest>();
     req.auditSearchOperator = false;
     if (req.user?.tenant_id) return super.canActivate(context);
 
@@ -66,11 +68,18 @@ export class AuditSearchAuthorityGuard extends SchoolCapabilityGuard {
       ROLE_CAPABILITIES.platform_operator as readonly string[]
     ).includes(AUDIT_SEARCH_CAPABILITY);
     const grants = operatorHolds
-      ? await livePlatformRoleGrants(this.db, { principalId: actorId, now: new Date() })
+      ? await livePlatformRoleGrants(this.db, {
+          principalId: actorId,
+          now: new Date(),
+        })
       : [];
     if (grants.length === 0) {
-      this.laneLogger.warn(`denied capability=${AUDIT_SEARCH_CAPABILITY} lane=platform`);
-      throw new ForbiddenException('The capability for this operation is not granted.');
+      this.laneLogger.warn(
+        `denied capability=${AUDIT_SEARCH_CAPABILITY} lane=platform`,
+      );
+      throw new ForbiddenException(
+        'The capability for this operation is not granted.',
+      );
     }
     req.auditSearchOperator = true;
     req.organizationScope = undefined;

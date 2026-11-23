@@ -161,7 +161,10 @@ function handlerOf(
 function routeGuards(controller: string): unknown[] {
   const cls = byName.get(controller);
   if (!cls) throw new Error(`Controller not imported: ${controller}`);
-  return (Reflect.getMetadata('__guards__', cls as object) as unknown[] | undefined) ?? [];
+  return (
+    (Reflect.getMetadata('__guards__', cls as object) as
+      unknown[] | undefined) ?? []
+  );
 }
 
 function routeRoles(controller: string, handler: string): string[] {

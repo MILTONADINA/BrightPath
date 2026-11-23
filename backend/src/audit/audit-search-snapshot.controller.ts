@@ -1,4 +1,12 @@
-import { Body, Controller, Get, Post, Query, Req, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Post,
+  Query,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
@@ -58,7 +66,8 @@ export class AuditSearchSnapshotController {
   })
   @ApiOkResponse({ type: TenantIsolationAuditSearchResponseDto })
   @ApiBadRequestResponse({
-    description: 'Invalid filter, or PAGE.CURSOR.INVALID for a cursor bound elsewhere',
+    description:
+      'Invalid filter, or PAGE.CURSOR.INVALID for a cursor bound elsewhere',
   })
   @ApiNotFoundResponse({ description: 'Snapshot not found' })
   @ApiConflictResponse({

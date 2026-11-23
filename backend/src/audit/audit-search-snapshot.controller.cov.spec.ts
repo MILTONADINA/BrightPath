@@ -6,7 +6,10 @@ function build() {
     page: jest.fn().mockResolvedValue({ items: [] }),
     createSnapshot: jest.fn().mockResolvedValue({ id: 'snap' }),
   };
-  return { controller: new AuditSearchSnapshotController(service as never), service };
+  return {
+    controller: new AuditSearchSnapshotController(service as never),
+    service,
+  };
 }
 const reqOf = (over: Record<string, unknown>) => over as never;
 
@@ -18,12 +21,19 @@ describe('AuditSearchSnapshotController caller binding', () => {
       query,
       reqOf({
         user: { sub: 'u1', tenant_id: 't1' },
-        authorizedRoleRows: [{ role: 'school_admin', organization_id: 'org-1' }],
+        authorizedRoleRows: [
+          { role: 'school_admin', organization_id: 'org-1' },
+        ],
         organizationScope: { organizationIds: ['org-1'] },
       }),
     );
     expect(service.page).toHaveBeenCalledWith(
-      { principalId: 'u1', tenantId: 't1', operator: false, organizationIds: ['org-1'] },
+      {
+        principalId: 'u1',
+        tenantId: 't1',
+        operator: false,
+        organizationIds: ['org-1'],
+      },
       query,
     );
   });
@@ -32,10 +42,18 @@ describe('AuditSearchSnapshotController caller binding', () => {
     const { controller, service } = build();
     const body = { filters: {} } as never;
     await expect(
-      controller.createSnapshot(body, reqOf({ user: { sub: 'op' }, auditSearchOperator: true })),
+      controller.createSnapshot(
+        body,
+        reqOf({ user: { sub: 'op' }, auditSearchOperator: true }),
+      ),
     ).resolves.toEqual({ id: 'snap' });
     expect(service.createSnapshot).toHaveBeenCalledWith(
-      { principalId: 'op', tenantId: null, operator: true, organizationIds: [] },
+      {
+        principalId: 'op',
+        tenantId: null,
+        operator: true,
+        organizationIds: [],
+      },
       body,
     );
   });
@@ -44,7 +62,10 @@ describe('AuditSearchSnapshotController caller binding', () => {
     const { controller, service } = build();
     await controller.search(
       {} as never,
-      reqOf({ user: { sub: 'op' }, authorizedRoleRows: [{ role: 'platform_admin', organization_id: null }] }),
+      reqOf({
+        user: { sub: 'op' },
+        authorizedRoleRows: [{ role: 'platform_admin', organization_id: null }],
+      }),
     );
     expect(service.page.mock.calls[0][0].operator).toBe(false);
     await controller.search(
@@ -65,7 +86,9 @@ describe('AuditSearchSnapshotController caller binding', () => {
 
   it('rejects a request with no authenticated actor before reaching the service', () => {
     const { controller, service } = build();
-    expect(() => controller.search({} as never, reqOf({}))).toThrow(UnauthorizedException);
+    expect(() => controller.search({} as never, reqOf({}))).toThrow(
+      UnauthorizedException,
+    );
     expect(service.page).not.toHaveBeenCalled();
   });
 });

@@ -1,6 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
-import { PrismaService } from '../prisma/prisma.service';
+import { Prisma, type PrismaClient } from '@prisma/client';
 import { EncryptionService } from '../common/encryption.service';
 import {
   WEBHOOK_SETTINGS_KEY,
@@ -20,6 +19,9 @@ import {
 export type { WebhookSecretMigrationReport } from './webhook-secret-relocation.helper';
 
 type Tx = Prisma.TransactionClient;
+
+/** The only client capability the relocation needs (the Nest Prisma service has it). */
+export type WebhookSecretMigrationClient = Pick<PrismaClient, '$transaction'>;
 
 interface ResolvedSubscription {
   id: string;
@@ -44,7 +46,7 @@ interface ResolvedSubscription {
 @Injectable()
 export class WebhookSecretMigrationService {
   constructor(
-    private readonly prisma: PrismaService,
+    private readonly prisma: WebhookSecretMigrationClient,
     private readonly encryption: EncryptionService,
   ) {}
 
@@ -170,6 +172,13 @@ export class WebhookSecretMigrationService {
     const organizationId = entryOrganizationId(entry);
     const events = entryEvents(entry);
     if (!organizationId || !events) return null;
+    // The stored JSON is tenant-written: an organization id must belong to
+    // this tenant before a subscription is created under it.
+    const organization = await tx.organizations.findFirst({
+      where: { id: organizationId, tenant_id: tenantId },
+      select: { id: true },
+    });
+    if (!organization) return null;
     const created = await tx.webhook_subscriptions.create({
       data: {
         tenant_id: tenantId,

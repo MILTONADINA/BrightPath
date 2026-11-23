@@ -125,6 +125,7 @@ class FakeDb {
   client(): unknown {
     const client: Record<string, unknown> = {};
     for (const table of [
+      'organizations',
       'tenant_admin_settings',
       'webhook_subscriptions',
       'webhook_signing_keys',
@@ -279,6 +280,52 @@ describe('feature 76 migration step 2 plaintext webhook secret relocation', () =
     }
   });
 
+  it.each([
+    ['another tenant', ORG_B, 0, 1],
+    ['this tenant', ORG_A, 1, 0],
+  ])(
+    'FR-011 BP-BLUEPRINT-0462-001 migration organization scope: an entry naming an organization of %s creates %i subscription(s)',
+    async (_label, organizationId, created, unresolved) => {
+      const db = new FakeDb();
+      db.seed('organizations', [
+        { id: ORG_A, tenant_id: TENANT_A },
+        { id: ORG_B, tenant_id: TENANT_B },
+      ]);
+      db.seed('tenant_admin_settings', [
+        {
+          id: 'set-a',
+          tenant_id: TENANT_A,
+          key: 'webhooks',
+          value: [
+            settingsEntry({
+              organization_id: organizationId,
+              secret: PLAINTEXT_A,
+            }),
+          ],
+        },
+      ]);
+      const { service } = serviceFor(db);
+
+      const report = await service.relocateTenant(TENANT_A);
+
+      expect(report).toMatchObject({
+        subscriptions_created: created,
+        keys_created: created,
+        entries_unresolved: unresolved,
+      });
+      expect(db.rows('webhook_subscriptions')).toHaveLength(created);
+      for (const row of db.rows('webhook_subscriptions')) {
+        expect(row).toMatchObject({
+          tenant_id: TENANT_A,
+          organization_id: ORG_A,
+        });
+      }
+      const stored = db.rows('tenant_admin_settings')[0].value as Row[];
+      // An unresolved entry keeps its secret for an operator to reconcile.
+      expect('secret' in stored[0]).toBe(unresolved === 1);
+    },
+  );
+
   it('FR-011 BP-BLUEPRINT-0462-001 migration contract: the SQL migration rejects plaintext secret keys and moves no data itself', () => {
     const migrationsDir = resolve(__dirname, '../../../supabase/migrations');
     const files = readdirSync(migrationsDir).filter((name) =>
@@ -373,7 +420,12 @@ describe('feature 76 migration step 2 plaintext webhook secret relocation', () =
       },
     ]);
     const encryption = encryptionDouble();
-    const post = jest.fn(async () => ({ kind: 'response', status: 200 }));
+    const post = jest.fn(
+      async (_request: { headers: Record<string, string>; body: string }) => ({
+        kind: 'response',
+        status: 200,
+      }),
+    );
     const resolver = jest.fn(async () => [
       { address: '93.184.216.34', family: 4 },
     ]);
@@ -403,9 +455,7 @@ describe('feature 76 migration step 2 plaintext webhook secret relocation', () =
       admitted.mockRestore();
     }
 
-    const [request] = post.mock.calls[0] as unknown as [
-      { headers: Record<string, string>; body: string },
-    ];
+    const [request] = post.mock.calls[0];
     const timestamp = Number(request.headers['webhook-timestamp']);
     expect(
       verifyWebhookSignature(

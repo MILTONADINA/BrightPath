@@ -2,8 +2,6 @@ import { NotFoundException } from '@nestjs/common';
 import { createHmac } from 'node:crypto';
 import { PlatformWebhookTestService } from './platform-webhook-test.service';
 import { PlatformSettingsJsonService } from './platform-settings-json.service';
-import type { PrismaService } from '../prisma/prisma.service';
-import type { EncryptionService } from '../common/encryption.service';
 import * as transport from '../queues/provider-webhook-delivery.helper';
 
 jest.mock('../queues/provider-webhook-delivery.helper', () => ({
@@ -56,8 +54,8 @@ describe('PlatformWebhookTestService', () => {
     };
     service = new PlatformWebhookTestService(
       settingsJson as unknown as PlatformSettingsJsonService,
-      prisma as unknown as PrismaService,
-      encryption as unknown as EncryptionService,
+      prisma as never,
+      encryption as never,
     );
     resolveAndVet.mockReset().mockResolvedValue({
       allow: true,

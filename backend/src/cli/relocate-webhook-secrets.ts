@@ -3,9 +3,9 @@ import { PrismaPg } from '@prisma/adapter-pg';
 import { Pool } from 'pg';
 import { isReleaseRestrictedRuntime } from '../common/guards/release-admission.guard';
 import { EncryptionService } from '../common/encryption.service';
-import { PrismaService } from '../prisma/prisma.service';
 import {
   WebhookSecretMigrationService,
+  type WebhookSecretMigrationClient,
   type WebhookSecretMigrationReport,
 } from '../queues/webhook-secret-migration.service';
 import { bootstrapDatabaseUrl } from './bootstrap-platform-operator';
@@ -29,7 +29,7 @@ import { bootstrapDatabaseUrl } from './bootstrap-platform-operator';
  */
 export interface RelocateWebhookSecretsCliDependencies {
   createClient: (databaseUrl: string) => {
-    client: PrismaService;
+    client: WebhookSecretMigrationClient;
     close: () => Promise<void>;
   };
   out: (line: string) => void;
@@ -107,7 +107,7 @@ if (require.main === module) {
         adapter: new PrismaPg(pool, { schema: 'public' }),
       });
       return {
-        client: prisma as unknown as PrismaService,
+        client: prisma,
         close: async () => {
           await prisma.$disconnect();
           await pool.end();

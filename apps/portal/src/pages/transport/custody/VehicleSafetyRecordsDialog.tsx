@@ -31,22 +31,9 @@ import {
   EVIDENCE_KIND_PATTERN,
   fetchVehicleRecords,
   recordVehicleEvidence,
-  type VehicleBlocker,
 } from '@/lib/api/transport/custody-records';
 import { TransportManualProcedureNotice } from './TransportManualProcedureNotice';
-
-const BLOCKER_TEXT: Record<string, string> = {
-  capacity_invalid: 'Capacity is not a valid number of seats',
-  policy_unconfigured: 'The school has not configured its required vehicle records',
-  capacity_stale: 'Capacity record is out of date',
-  evidence_missing: 'Required record missing',
-  evidence_expired: 'Required record expired',
-};
-
-export function describeVehicleBlocker(blocker: VehicleBlocker): string {
-  const base = BLOCKER_TEXT[blocker.code] ?? 'Record not current';
-  return blocker.kind ? `${base}: ${blocker.kind}` : base;
-}
+import { describeVehicleBlocker } from './vehicle-blocker-text';
 
 export interface VehicleSafetyRecordsDialogProps {
   vehicleId: string;

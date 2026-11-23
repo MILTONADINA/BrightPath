@@ -131,7 +131,7 @@ export function UncertainHandoverPanel({ tripId, grantedCapabilities }: Uncertai
 
   const uncertain = (manifest.data?.learners ?? []).filter((l) => l.state === 'uncertain');
   const readFailure = manifest.error ? classifyTransportFailure(manifest.error) : null;
-  const onConfirmed = () => {
+  const onConfirmed = async () => {
     setOpenFor(null);
     void queryClient.invalidateQueries({ queryKey });
   };

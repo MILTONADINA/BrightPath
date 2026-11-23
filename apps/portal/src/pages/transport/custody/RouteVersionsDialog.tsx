@@ -117,7 +117,7 @@ export function RouteVersionsDialog({ routeId, routeName, open, onClose }: Route
               Trips already assigned keep the version they were assigned.
             </Typography>
             {versions.hasNextPage && (
-              <Button onClick={() => versions.fetchNextPage()} disabled={versions.isFetchingNextPage}>
+              <Button onClick={() => { void versions.fetchNextPage(); }} disabled={versions.isFetchingNextPage}>
                 Show older versions
               </Button>
             )}

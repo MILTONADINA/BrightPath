@@ -1,4 +1,8 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
+import type { CatalogueEntry } from '../common/release-operation-catalogue.helper';
+import { RELEASE_CATALOGUE_ENTRIES_TOKEN } from '../release-catalogue/release-catalogue.tokens';
+import { RELEASE_CATALOGUE_ENTRIES } from '../release-catalogue/release-catalogue.entries';
+import { TYPED_OFFLINE_BOUND_ROWS } from './release-activation-preconditions.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
@@ -47,6 +51,8 @@ export class ReleaseControlService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly disableState: ReleaseDisableStateService,
+    @Inject(RELEASE_CATALOGUE_ENTRIES_TOKEN)
+    private readonly catalogue: readonly CatalogueEntry[] = RELEASE_CATALOGUE_ENTRIES,
   ) {}
 
   async admit(dto: ReleaseControlAdmitManifestDto, actorUserId: string) {
@@ -88,7 +94,7 @@ export class ReleaseControlService {
     const [manifest, state] = await Promise.all([
       this.prisma.release_profile_manifests.findUnique({
         where: { manifest_id: dto.manifest_id },
-        select: { manifest_id: true, generation: true, signer_set: true },
+        select: { manifest_id: true, generation: true, signer_set: true, operation_ids: true },
       }),
       this.prisma.release_control_state.findUnique({ where: { id: STATE_ROW_ID } }),
     ]);
@@ -110,7 +116,11 @@ export class ReleaseControlService {
       audit_receipt_available: state !== null,
     });
     // FR-014 PENDING cells / AC-010 rehearsals / AC-011 signals / FR-013 TCB.
-    const pre = evaluateActivationPreconditions({ tcb });
+    const rows = this.catalogue
+      .filter((entry) => manifest?.operation_ids?.includes(entry.catalogue_operation_id))
+      .map((entry) => entry.requirement_id)
+      .filter((row) => row.startsWith('BP-COMMS-'));
+    const pre = evaluateActivationPreconditions({ tcb, rows: [...TYPED_OFFLINE_BOUND_ROWS, ...rows] });
     if (!manifest || !verdict.allow || !pre.allow) {
       const reasons = [...(manifest ? [] : ['UNKNOWN_MANIFEST']), ...pre.reasons, ...verdict.denials];
       const row = await writeReceipt(this.prisma, { ...base, result: 'DENIED', reasons });

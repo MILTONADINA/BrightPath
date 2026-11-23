@@ -35,6 +35,8 @@ declareListAJourney('attendance', ['admin', 'teacher'], {}, () =>
       for (const status of ['Present', 'Absent', 'Excused']) {
         await page.getByRole('checkbox', { name: status }).check();
       }
+      // BP-ATTENDANCE-CORRECT-001 refuses every correction unless the published policy names a window (no default).
+      await page.getByLabel('Correction window (days, optional)').fill('7');
       await page.getByRole('button', { name: 'Save draft' }).click();
 
       const saved = page.getByRole('alert').filter({ hasText: /Draft version \d+ saved/ });

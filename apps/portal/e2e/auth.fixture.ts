@@ -150,31 +150,22 @@ async function authenticatedPage(
   await use(page);
 }
 
+/**
+ * A signed-in fixture has its own budget, separate from the test's. A principal with two-step sign-in waits for an
+ * unspent TOTP window (totp.ts, up to one 30 s step) because the provider refuses a replayed code, so serial
+ * journeys that sign the same principal in twice inside one window need sign-in time plus that wait.
+ */
+const SIGN_IN_FIXTURE_TIMEOUT_MS = 75_000;
+
 export const test = base.extend<AuthFixtures>({
-  authedPage: async ({ page }, use) => {
-    await authenticatedPage(page, use, 'default');
-  },
-  adminPage: async ({ page }, use) => {
-    await authenticatedPage(page, use, 'admin');
-  },
-  teacherPage: async ({ page }, use) => {
-    await authenticatedPage(page, use, 'teacher');
-  },
-  parentPage: async ({ page }, use) => {
-    await authenticatedPage(page, use, 'parent');
-  },
-  studentPage: async ({ page }, use) => {
-    await authenticatedPage(page, use, 'student');
-  },
-  financePage: async ({ page }, use) => {
-    await authenticatedPage(page, use, 'finance');
-  },
-  stepupPage: async ({ page }, use) => {
-    await authenticatedPage(page, use, 'stepup');
-  },
-  operatorPage: async ({ page }, use) => {
-    await authenticatedPage(page, use, 'operator');
-  },
+  authedPage: [async ({ page }, use) => authenticatedPage(page, use, 'default'), { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS }],
+  adminPage: [async ({ page }, use) => authenticatedPage(page, use, 'admin'), { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS }],
+  teacherPage: [async ({ page }, use) => authenticatedPage(page, use, 'teacher'), { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS }],
+  parentPage: [async ({ page }, use) => authenticatedPage(page, use, 'parent'), { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS }],
+  studentPage: [async ({ page }, use) => authenticatedPage(page, use, 'student'), { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS }],
+  financePage: [async ({ page }, use) => authenticatedPage(page, use, 'finance'), { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS }],
+  stepupPage: [async ({ page }, use) => authenticatedPage(page, use, 'stepup'), { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS }],
+  operatorPage: [async ({ page }, use) => authenticatedPage(page, use, 'operator'), { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS }],
 });
 
 export { expect } from '@playwright/test';

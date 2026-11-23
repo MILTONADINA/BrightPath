@@ -310,7 +310,10 @@ void main() {
       data: {
         'filePath': source.path,
         'uploadUrl': legacyCapability,
-        'uploadUrlExpiresAt': 1,
+        // Unexpired on purpose: a stored capability must be refused because it
+        // was persisted, not merely because it has expired.
+        'uploadUrlExpiresAt':
+            DateTime.now().add(const Duration(hours: 1)).millisecondsSinceEpoch,
         'uploadedPath': 'tenant/uploads/legacy-object',
         'uploadCategory': 'chat_attachment',
         'uploadFileName': 'legacy.jpg',

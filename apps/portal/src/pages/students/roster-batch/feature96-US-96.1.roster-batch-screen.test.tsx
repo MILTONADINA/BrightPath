@@ -6,13 +6,22 @@
  */
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { LearnerBatchItem, LearnerBatchSummary } from '@/lib/api/learner-batches';
+import type { CapabilityProjection } from '@/components/navigation/capability-projection/capabilityProjection.types';
+import { MemoryRouter } from 'react-router-dom';
 
-const auth = vi.hoisted(() => ({ admin: true }));
+const auth = vi.hoisted(() => ({ admin: true, school: 'org-1' as string | null }));
+const access = vi.hoisted(() => ({ projection: { status: 'loading' } as CapabilityProjection }));
+const grants = vi.hoisted(() => ({ fetchGrants: vi.fn() }));
+vi.mock('@/components/navigation/capability-projection/useCapabilityProjection', () => ({
+  useCapabilityProjection: () => access.projection,
+}));
+vi.mock('@/pages/admin/role-grants/grants-api', () => grants);
 const net = vi.hoisted(() => ({ online: true }));
 const api = vi.hoisted(() => ({
-  fetchRosterCohorts: vi.fn(),
+  fetchRosterOptions: vi.fn(),
   createLearnerBatch: vi.fn(),
   commitLearnerBatch: vi.fn(),
   getLearnerBatch: vi.fn(),
@@ -24,20 +33,19 @@ const api = vi.hoisted(() => ({
 vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({
     hasRole: (role: string) => auth.admin && role === 'admin',
-    getCurrentOrganizationId: () => 'org-1',
-    profile: { school_id: 'org-1', tenant_id: 't1' },
+    getCurrentOrganizationId: () => auth.school,
+    profile: { id: 'caller-1', school_id: auth.school, tenant_id: 't1' },
   }),
 }));
 vi.mock('@/hooks/useOnlineStatus', () => ({ useOnlineStatus: () => net.online }));
-vi.mock('@/hooks/useAcademicData', () => ({
-  useAcademicYears: () => ({ data: [{ id: 'year-1', name: '2026', is_current: true }], isPending: false }),
-}));
+
 vi.mock('@/lib/api/learner-batches', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/api/learner-batches')>()),
   ...api,
 }));
 
 import RosterBatchPage from './RosterBatchPage';
+import { RosterBatchEntryButton } from './RosterBatchRoute';
 
 const BATCH = '11111111-1111-4111-8111-111111111111';
 
@@ -67,7 +75,7 @@ function renderPage() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
-      <RosterBatchPage />
+      <MemoryRouter><RosterBatchEntryButton /><RosterBatchPage /></MemoryRouter>
     </QueryClientProvider>,
   );
 }
@@ -79,10 +87,20 @@ describe('feature96 US-96.1 roster batch screen', () => {
     vi.clearAllMocks();
     window.sessionStorage.clear();
     auth.admin = true;
+    auth.school = 'org-1';
+    access.projection = { status: 'ready', admitted: new Set(['BP-LEARNER-ONBOARD-BATCH-001']), fetchedAtMs: Date.now() };
+    grants.fetchGrants.mockResolvedValue({ data: [] });
     net.online = true;
-    api.fetchRosterCohorts.mockResolvedValue([
-      { id: 'sec-7a', name: '7A', grade_level_id: 'grade-7', academic_year_id: 'year-1', class_name: null },
-    ]);
+    api.fetchRosterOptions.mockResolvedValue({
+      academic_years: [
+        { id: 'year-1', name: '2026', start_date: '2026-01-01', end_date: '2026-12-31', is_current: true },
+        { id: 'year-2', name: '2027', start_date: '2027-01-01', end_date: '2027-12-31', is_current: false },
+      ],
+      class_sections: [
+        { id: 'sec-7a', name: '7A', grade_level_id: 'grade-7', academic_year_id: 'year-1', capacity: 30 },
+      ],
+      academic_years_truncated: false, class_sections_truncated: false,
+    });
   });
 
   it('BP-BLUEPRINT-0472-AC-001 shows a completed-with-failures banner, never success, when one learner is rejected', async () => {
@@ -97,8 +115,10 @@ describe('feature96 US-96.1 roster batch screen', () => {
     expect(await screen.findByText('No batch yet')).toBeInTheDocument();
     expect(container.querySelector('input[type="file"]')).toBeNull();
 
+    await waitFor(() => expect(screen.getByLabelText('Paste rows')).toBeEnabled());
     fireEvent.change(screen.getByLabelText('Paste rows'), { target: { value: PASTE } });
     fireEvent.click(screen.getByRole('button', { name: 'Add pasted rows' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Validate' })).toBeEnabled());
     fireEvent.click(screen.getByRole('button', { name: 'Validate' }));
 
     await waitFor(() => expect(api.createLearnerBatch).toHaveBeenCalledTimes(1));
@@ -120,17 +140,97 @@ describe('feature96 US-96.1 roster batch screen', () => {
     expect(screen.getByText('The class became full before this learner was saved.')).toBeInTheDocument();
   });
 
-  it('denies the screen when the roster batch grant is absent', () => {
-    auth.admin = false;
+  it('INV-AUTHZ-046 denies a role label alone without admission and never requests options', () => {
+    access.projection = { status: 'ready', admitted: new Set(), fetchedAtMs: Date.now() };
     renderPage();
     expect(screen.getByText('You do not have access to roster batches')).toBeInTheDocument();
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
     expect(api.createLearnerBatch).not.toHaveBeenCalled();
+    expect(api.fetchRosterOptions).not.toHaveBeenCalled();
   });
+
+  it('OWNER-GRANT-001 BP-LEARNER-ONBOARD-BATCH-001 admits a grant-only administrator and entry button', async () => {
+    auth.admin = false;
+    renderPage();
+    expect(await screen.findByText('No batch yet')).toBeInTheDocument();
+    expect(screen.getByRole('link')).toHaveAttribute('href', '/students/roster-batch');
+    expect(grants.fetchGrants).not.toHaveBeenCalled();
+  });
+
+  it.each(['loading', 'stale'] as const)('OWNER-GRANT-001 BP-LEARNER-ONBOARD-BATCH-001 denies %s projection', (state) => {
+    access.projection = state === 'loading' ? { status: 'loading' }
+      : { status: 'ready', admitted: new Set(['BP-LEARNER-ONBOARD-BATCH-001']), fetchedAtMs: 0 };
+    renderPage();
+    expect(screen.getByText('You do not have access to roster batches')).toBeInTheDocument();
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    expect(api.fetchRosterOptions).not.toHaveBeenCalled();
+    expect(grants.fetchGrants).not.toHaveBeenCalled();
+  });
+
+  it('INV-AUTHZ-046 requests options and renders the period selector for the sole grant school without a profile school', async () => {
+    auth.admin = false;
+    auth.school = null;
+    grants.fetchGrants.mockResolvedValue({ data: [
+      { school_id: 'grant-school', state: 'ACTIVE' },
+      { school_id: 'revoked-school', state: 'REVOKED' },
+    ] });
+    api.createLearnerBatch.mockResolvedValue(summary('validated', { pending: 5 }));
+    renderPage();
+    expect(await screen.findByText('No batch yet')).toBeInTheDocument();
+    expect(grants.fetchGrants).toHaveBeenCalledWith({ page: 1, limit: 100, principalId: 'caller-1', status: 'active' });
+    expect(screen.getByRole('combobox', { name: 'Academic period' })).toBeInTheDocument();
+    expect(document.querySelector('[aria-busy="true"]')).toBeNull();
+    expect(api.fetchRosterOptions).toHaveBeenCalledWith('grant-school', undefined);
+    await waitFor(() => expect(api.fetchRosterOptions).toHaveBeenCalledWith('grant-school', 'year-1'));
+    await waitFor(() => expect(screen.getByLabelText('Paste rows')).toBeEnabled());
+    fireEvent.change(screen.getByLabelText('Paste rows'), { target: { value: PASTE } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add pasted rows' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Validate' }));
+    await waitFor(() => expect(api.createLearnerBatch).toHaveBeenCalledTimes(1));
+    expect(api.createLearnerBatch.mock.calls[0][0].organization_id).toBe('grant-school');
+  });
+
+  it.each([{ data: [] }, { data: [{ school_id: 'one', state: 'ACTIVE' }, { school_id: 'two', state: 'ACTIVE' }] }])(
+    'OWNER-GRANT-001 BP-LEARNER-ONBOARD-BATCH-001 acts in no school for ambiguous or absent grants %j', async ({ data }) => {
+      auth.school = null;
+      grants.fetchGrants.mockResolvedValue({ data });
+      renderPage();
+      await waitFor(() => expect(grants.fetchGrants).toHaveBeenCalledTimes(1));
+      // Let the grants answer settle and the page re-render before asserting (else this checks the pre-data state).
+      await act(async () => {
+        await grants.fetchGrants.mock.results[0].value;
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+      expect(screen.getByText('Choose a school before entering a roster.')).toBeInTheDocument();
+      expect(screen.queryByText('No batch yet')).not.toBeInTheDocument();
+      expect(api.fetchRosterOptions).not.toHaveBeenCalled();
+      expect(api.createLearnerBatch).not.toHaveBeenCalled();
+    },
+  );
+
+  it('INV-AUTHZ-046 requests sections for the selected academic year', async () => {
+    renderPage();
+    const selector = await screen.findByRole('combobox', { name: 'Academic period' });
+    fireEvent.mouseDown(selector);
+    fireEvent.click(await screen.findByRole('option', { name: '2027' }));
+    await waitFor(() => expect(api.fetchRosterOptions).toHaveBeenCalledWith('org-1', 'year-2'));
+  });
+
+  it.each(['academic_years_truncated', 'class_sections_truncated'] as const)(
+    'INV-AUTHZ-046 warns when %s is true', async (flag) => {
+      const options = await api.fetchRosterOptions.getMockImplementation()?.();
+      api.fetchRosterOptions.mockResolvedValue({ ...options, [flag]: true });
+      renderPage();
+      const warning = await screen.findByText('Some choices are not shown. Please contact support.');
+      expect(warning.closest('[role="alert"]')).toHaveClass('MuiAlert-standardWarning');
+    },
+  );
 
   it('says nothing was saved while offline and sends nothing', async () => {
     net.online = false;
     renderPage();
     expect(await screen.findByText('You are offline - nothing was saved')).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByLabelText('Paste rows')).toBeEnabled());
     fireEvent.change(await screen.findByLabelText('Paste rows'), { target: { value: PASTE } });
     fireEvent.click(screen.getByRole('button', { name: 'Add pasted rows' }));
     expect(screen.getByRole('button', { name: 'Validate' })).toBeDisabled();

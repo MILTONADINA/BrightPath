@@ -58,6 +58,9 @@ describe('FR-010 prototype modules stay absent', () => {
     expect(Object.entries(NAV_OPERATION_BINDINGS)).toEqual([
       ['/admin/role-grants', 'BP-GRANT-REVOKE-001'],
       ['/attendance/policy', 'BP-ATTENDANCE-POLICY-001'],
+      // Reviewed #678: roster-batch-access.ts names the operation; the learner-batch
+      // controllers are @SchoolCapability('BP-LEARNER-ONBOARD-BATCH-001') (#683).
+      ['/students/roster-batch', 'BP-LEARNER-ONBOARD-BATCH-001'],
     ]);
     for (const item of prototypeItems) {
       expect(Object.keys(NAV_OPERATION_BINDINGS)).not.toContain(item.href);

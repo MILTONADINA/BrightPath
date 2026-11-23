@@ -12,7 +12,6 @@
  * replays, while a fresh call after progress gets a fresh key.
  */
 import { backendApi } from './backendApi';
-import { fetchAllRows } from './pagination';
 
 export const LEARNER_BATCH_MAX_ITEMS = 1500;
 export const LEARNER_BATCH_PAGE_SIZES = [25, 50, 100] as const;
@@ -230,27 +229,37 @@ export async function supersedeLearnerBatchItem(
   return data;
 }
 
-type SectionRow = {
-  id: string;
-  name: string;
-  grade_level_id?: string | null;
-  academic_year_id?: string | null;
-  classes?: { name?: string | null } | null;
-};
+export interface RosterOptions {
+  academic_years: { id: string; name: string; start_date: string; end_date: string; is_current: boolean }[];
+  class_sections: {
+    id: string; name: string; grade_level_id: string | null; academic_year_id: string | null; capacity: number | null;
+  }[];
+  academic_years_truncated: boolean;
+  class_sections_truncated: boolean;
+}
 
-/** Cohort choices (class sections, which carry their grade level). */
-export async function fetchRosterCohorts(): Promise<RosterCohortOption[]> {
-  const rows = await fetchAllRows<SectionRow>(
-    (after) => backendApi.get('/classes/sections', { params: { limit: 100, ...(after ? { after } : {}) } }),
-    { resource: 'Class sections' },
-  );
-  return rows.map((row) => ({
-    id: row.id,
-    name: row.name,
-    grade_level_id: row.grade_level_id ?? null,
-    academic_year_id: row.academic_year_id ?? null,
-    class_name: row.classes?.name ?? null,
-  }));
+/** Pages of sections followed before the page reports that choices were cut short (20 x 100). */
+const ROSTER_SECTION_PAGE_LIMIT = 20;
+
+type RosterOptionsPage = Omit<RosterOptions, 'class_sections_truncated'> & { class_sections_next_cursor: string | null };
+
+/** Grant-scoped choices for the resolved school (INV-AUTHZ-046); a section list cut at the page limit is reported. */
+export async function fetchRosterOptions(organizationId: string, academicYearId?: string): Promise<RosterOptions> {
+  const base = { organization_id: organizationId, ...(academicYearId ? { academic_year_id: academicYearId } : {}) };
+  let page = (await backendApi.get<RosterOptionsPage>(`${BASE}/options`, { params: base })).data;
+  const first = page;
+  const sections = [...page.class_sections];
+  for (let pages = 1; page.class_sections_next_cursor && pages < ROSTER_SECTION_PAGE_LIMIT; pages += 1) {
+    const params = { ...base, sections_after: page.class_sections_next_cursor };
+    page = (await backendApi.get<RosterOptionsPage>(`${BASE}/options`, { params })).data;
+    sections.push(...page.class_sections);
+  }
+  return {
+    academic_years: first.academic_years,
+    academic_years_truncated: first.academic_years_truncated,
+    class_sections: sections,
+    class_sections_truncated: page.class_sections_next_cursor !== null,
+  };
 }
 
 // ── Batch verdict (FR-002) ───────────────────────────────────────────────────

@@ -16,6 +16,17 @@ const ENROLMENT = '00000000-0000-4000-8000-0000000000c1';
 const STUDENT = '00000000-0000-4000-8000-0000000000d1';
 const ACTOR = '00000000-0000-4000-8000-0000000000e1';
 const INTENT = '00000000-0000-4000-8000-0000000000f1';
+const schoolCapabilityGrants = jest.fn();
+jest.mock('../auth/role-grants/school-capability-grants.helper', () => ({
+  ...jest.requireActual('../auth/role-grants/school-capability-grants.helper'),
+  schoolCapabilityGrants: (...args: unknown[]) =>
+    schoolCapabilityGrants(...args) as unknown,
+}));
+beforeEach(() =>
+  schoolCapabilityGrants.mockResolvedValue([
+    { organizationId: SCHOOL, capability: 'BP-PROGRESSION-WITHDRAW-001' },
+  ]),
+);
 
 const actor = {
   tenantId: TENANT,
@@ -29,15 +40,17 @@ const dto: WithdrawEnrollmentDto = {
   intent_id: INTENT,
 };
 
-function harness(opts: { otherActive?: number; enrolmentStatusActive?: boolean } = {}) {
+function harness(
+  opts: { otherActive?: number; enrolmentStatusActive?: boolean } = {},
+) {
   const exits: Record<string, unknown>[] = [];
   const events: Record<string, unknown>[] = [];
   const tx = {
     student_enrollments: {
       count: jest.fn().mockResolvedValue(opts.otherActive ?? 0),
-      updateMany: jest
-        .fn()
-        .mockResolvedValue({ count: opts.enrolmentStatusActive === false ? 0 : 1 }),
+      updateMany: jest.fn().mockResolvedValue({
+        count: opts.enrolmentStatusActive === false ? 0 : 1,
+      }),
       findFirst: jest.fn().mockResolvedValue({ id: ENROLMENT }),
     },
     bed_allocations: {
@@ -50,7 +63,11 @@ function harness(opts: { otherActive?: number; enrolmentStatusActive?: boolean }
     },
     enrolment_exits: {
       create: jest.fn(async ({ data }) => {
-        const row = { id: 'exit-1', created_at: new Date('2026-11-01T06:00:00Z'), ...data };
+        const row = {
+          id: 'exit-1',
+          created_at: new Date('2026-11-01T06:00:00Z'),
+          ...data,
+        };
         exits.push(row);
         return row;
       }),
@@ -66,6 +83,11 @@ function harness(opts: { otherActive?: number; enrolmentStatusActive?: boolean }
     audit_logs: { update: jest.fn(), delete: jest.fn() },
   };
   const prisma = {
+    user_roles: {
+      findMany: jest
+        .fn()
+        .mockResolvedValue([{ role: 'admin', organization_id: null }]),
+    },
     student_enrollments: {
       findFirst: jest.fn().mockResolvedValue({
         id: ENROLMENT,
@@ -90,7 +112,9 @@ function harness(opts: { otherActive?: number; enrolmentStatusActive?: boolean }
         })),
       ),
     },
-    tenants: { findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Nairobi' }) },
+    tenants: {
+      findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Nairobi' }),
+    },
     $transaction: jest.fn(async (fn: (t: typeof tx) => unknown) => fn(tx)),
   };
   const audit = { logAwait: jest.fn().mockResolvedValue(undefined) };
@@ -99,14 +123,62 @@ function harness(opts: { otherActive?: number; enrolmentStatusActive?: boolean }
 }
 
 describe('BP-PROGRESSION-WITHDRAW-001 enrolment withdrawal', () => {
+  it('OWNER-GRANT-001 BP-PROGRESSION-WITHDRAW-001 no grant refuses even with a tenant-wide admin label', async () => {
+    const h = harness();
+    schoolCapabilityGrants.mockResolvedValue([]);
+    await expect(
+      h.service.withdraw(
+        { ...actor, scope: { tenantWide: true, organizationIds: [] } },
+        ENROLMENT,
+        dto,
+      ),
+    ).rejects.toMatchObject({ status: 403 });
+    expect(h.prisma.user_roles.findMany).not.toHaveBeenCalled();
+    expect(h.prisma.student_enrollments.findFirst).not.toHaveBeenCalled();
+    expect(h.prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it('OWNER-GRANT-001 BP-PROGRESSION-WITHDRAW-001 sibling grant never inherits actor label scope', async () => {
+    const h = harness();
+    schoolCapabilityGrants.mockResolvedValue([
+      {
+        organizationId: OTHER_SCHOOL,
+        capability: 'BP-PROGRESSION-WITHDRAW-001',
+      },
+    ]);
+    await expect(
+      h.service.withdraw(actor, ENROLMENT, dto),
+    ).rejects.toMatchObject({ code: 'PERSISTENCE.RESOURCE.NOT_FOUND' });
+    expect(h.prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it('OWNER-GRANT-001 BP-PROGRESSION-WITHDRAW-001 a school grant admits without labels and pins the service predicate', async () => {
+    const h = harness();
+    await expect(
+      h.service.withdraw(
+        { ...actor, scope: { tenantWide: false, organizationIds: [] } },
+        ENROLMENT,
+        dto,
+      ),
+    ).resolves.toMatchObject({ enrolment_id: ENROLMENT });
+    expect(h.prisma.student_enrollments.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          id: ENROLMENT,
+          tenant_id: TENANT,
+          students: { tenant_id: TENANT, organization_id: { in: [SCHOOL] } },
+        },
+      }),
+    );
+    expect(h.prisma.user_roles.findMany).not.toHaveBeenCalled();
+  });
+
   it('closes only the active enrolment, bed and transport; history untouched', async () => {
     const h = harness();
     const view = await h.service.withdraw(actor, ENROLMENT, dto);
-    expect(view.closed_memberships.map((m) => m.membership_kind).sort()).toEqual([
-      'bed',
-      'enrolment',
-      'transport',
-    ]);
+    expect(
+      view.closed_memberships.map((m) => m.membership_kind).sort(),
+    ).toEqual(['bed', 'enrolment', 'transport']);
     expect(view.retained_history).toEqual(
       expect.arrayContaining(['financial', 'academic', 'audit', 'obligations']),
     );
@@ -123,7 +195,9 @@ describe('BP-PROGRESSION-WITHDRAW-001 enrolment withdrawal', () => {
   it('keeps bed and transport when another active enrolment remains', async () => {
     const h = harness({ otherActive: 1 });
     const view = await h.service.withdraw(actor, ENROLMENT, dto);
-    expect(view.closed_memberships.map((m) => m.membership_kind)).toEqual(['enrolment']);
+    expect(view.closed_memberships.map((m) => m.membership_kind)).toEqual([
+      'enrolment',
+    ]);
     expect(h.tx.bed_allocations.updateMany).not.toHaveBeenCalled();
   });
 
@@ -154,11 +228,15 @@ describe('BP-PROGRESSION-WITHDRAW-001 enrolment withdrawal', () => {
       student_id: STUDENT,
       students: { organization_id: OTHER_SCHOOL },
     });
-    await expect(h.service.withdraw(actor, ENROLMENT, dto)).rejects.toMatchObject({
+    await expect(
+      h.service.withdraw(actor, ENROLMENT, dto),
+    ).rejects.toMatchObject({
       response: { code: 'PERSISTENCE.RESOURCE.NOT_FOUND' },
     });
     h.prisma.student_enrollments.findFirst.mockResolvedValueOnce(null);
-    await expect(h.service.withdraw(actor, ENROLMENT, dto)).rejects.toMatchObject({
+    await expect(
+      h.service.withdraw(actor, ENROLMENT, dto),
+    ).rejects.toMatchObject({
       response: { code: 'PERSISTENCE.RESOURCE.NOT_FOUND' },
     });
     expect(h.prisma.$transaction).not.toHaveBeenCalled();
@@ -166,9 +244,9 @@ describe('BP-PROGRESSION-WITHDRAW-001 enrolment withdrawal', () => {
 
   it('refuses a terminal enrolment and a future effective time', async () => {
     const h = harness({ enrolmentStatusActive: false });
-    await expect(h.service.withdraw(actor, ENROLMENT, dto)).rejects.toBeInstanceOf(
-      ConflictException,
-    );
+    await expect(
+      h.service.withdraw(actor, ENROLMENT, dto),
+    ).rejects.toBeInstanceOf(ConflictException);
     const future = harness();
     await expect(
       future.service.withdraw(actor, ENROLMENT, {
@@ -194,8 +272,8 @@ describe('BP-PROGRESSION-WITHDRAW-001 FR-010 completion', () => {
   it('0210-R04/0557: the transaction touches only membership and exit models', async () => {
     const h = harness();
     const { proxy, touched } = recordingTx(h.tx);
-    h.prisma.$transaction.mockImplementation(async (fn: (t: unknown) => unknown) =>
-      fn(proxy),
+    h.prisma.$transaction.mockImplementation(
+      async (fn: (t: unknown) => unknown) => fn(proxy),
     );
     await h.service.withdraw(actor, ENROLMENT, dto);
     for (const model of touched) {
@@ -224,10 +302,14 @@ describe('BP-PROGRESSION-WITHDRAW-001 FR-010 completion', () => {
       const body = { ...dto, ...extra } as unknown as WithdrawEnrollmentDto;
       if ('reason_code' in extra) {
         // Rejected by the DTO enum at the pipe; the service never sees it as voluntary.
-        expect(WITHDRAW_REASON_CODES as readonly string[]).not.toContain(extra.reason_code);
+        expect(WITHDRAW_REASON_CODES as readonly string[]).not.toContain(
+          extra.reason_code,
+        );
         continue;
       }
-      await expect(h.service.withdraw(actor, ENROLMENT, body)).rejects.toMatchObject({
+      await expect(
+        h.service.withdraw(actor, ENROLMENT, body),
+      ).rejects.toMatchObject({
         response: { code: 'VALIDATION.FIELD_INVALID' },
       });
       expect(h.prisma.student_enrollments.findFirst).not.toHaveBeenCalled();
@@ -248,14 +330,19 @@ describe('BP-PROGRESSION-WITHDRAW-001 FR-010 completion', () => {
   it('GET exit: a foreign-tenant or null-scope row answers the same opaque 404', async () => {
     const h = harness();
     await h.service.withdraw(actor, ENROLMENT, dto);
-    expect((await h.service.read(actor, ENROLMENT)).enrolment_id).toBe(ENROLMENT);
+    expect((await h.service.read(actor, ENROLMENT)).enrolment_id).toBe(
+      ENROLMENT,
+    );
     const stored = h.exits[0];
     for (const leak of [
       { tenant_id: 'foreign-tenant' },
       { organization_id: null },
       { organization_id: OTHER_SCHOOL },
     ]) {
-      h.prisma.enrolment_exits.findFirst.mockResolvedValueOnce({ ...stored, ...leak });
+      h.prisma.enrolment_exits.findFirst.mockResolvedValueOnce({
+        ...stored,
+        ...leak,
+      });
       await expect(h.service.read(actor, ENROLMENT)).rejects.toMatchObject({
         response: { code: 'PERSISTENCE.RESOURCE.NOT_FOUND' },
       });
@@ -269,12 +356,17 @@ describe('BP-PROGRESSION-WITHDRAW-001 FR-010 completion', () => {
   it('corrections are disabled before any domain read', () => {
     const controller = new EnrolmentExitCorrectionController();
     expect(() =>
-      controller.append(ENROLMENT, { intent_id: INTENT, reason_text: 'date wrong' }),
+      controller.append(ENROLMENT, {
+        intent_id: INTENT,
+        reason_text: 'date wrong',
+      }),
     ).toThrow(DomainException);
     try {
       controller.append(ENROLMENT, { intent_id: INTENT });
     } catch (error) {
-      expect((error as DomainException).code).toBe('RELEASE.OPERATION.DISABLED');
+      expect((error as DomainException).code).toBe(
+        'RELEASE.OPERATION.DISABLED',
+      );
     }
   });
 });

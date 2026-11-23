@@ -29,6 +29,8 @@ import {
   toLearnerBatchSummary,
 } from './learner-batch-read.helper';
 import { cancelLearnerBatch } from './learner-batch-cancel.helper';
+import { readLearnerBatchOptions } from './learner-batch-options-helper';
+import type { ActorOrganizationScope } from '../../common/organization-scope.helper';
 
 /**
  * Feature 96 (BP-BLUEPRINT-0472-001) learner roster batch:
@@ -39,6 +41,14 @@ export class LearnerBatchService {
   private readonly logger = new Logger(LearnerBatchService.name);
 
   constructor(private readonly prisma: PrismaService) {}
+
+  options(
+    actor: LearnerBatchActor,
+    scope: ActorOrganizationScope,
+    organizationId: string,
+  ) {
+    return readLearnerBatchOptions(this.prisma, actor, scope, organizationId);
+  }
 
   /** FR-004 validation pass; idempotent by intent id / Idempotency-Key. */
   async create(
@@ -114,13 +124,20 @@ export class LearnerBatchService {
     const owner = await claimLearnerBatchLease(this.prisma, key);
     try {
       // "Revoked access mid-flow": authority is re-checked before the chunk.
-      await assertLearnerBatchAuthority(this.prisma, actor, batch.organization_id);
+      await assertLearnerBatchAuthority(
+        this.prisma,
+        actor,
+        batch.organization_id,
+      );
       await runLearnerBatchChunk(this.prisma, {
         ...key,
         academicYearId: batch.academic_year_id,
         leaseOwner: owner,
         actorId: actor.actorId,
-        enrollmentDate: await resolveBulkEnrollDate(this.prisma, actor.tenantId),
+        enrollmentDate: await resolveBulkEnrollDate(
+          this.prisma,
+          actor.tenantId,
+        ),
       });
       await finalizeLearnerBatch(this.prisma, key, owner, actor.actorId);
     } finally {

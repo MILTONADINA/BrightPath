@@ -31,6 +31,8 @@ import { EnrolmentExitView } from './dto/enrolment-exit-response.dto';
 import { WithdrawEnrollmentDto } from './dto/withdraw-enrollment.dto';
 import { EnrollmentWriteScopeGuard } from './enrollment-write-scope.guard';
 import { EnrolmentExitService } from './enrolment-exit.service';
+import { EnrolmentExitReadGuard } from './enrolment-exit-read.guard';
+import { SchoolCapability } from '../auth/role-grants/school-capability.guard';
 
 /**
  * BP-PROGRESSION-WITHDRAW-001 (feature 14). The EXISTING withdraw route moved
@@ -44,13 +46,13 @@ import { EnrolmentExitService } from './enrolment-exit.service';
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('enrollments')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard)
 export class EnrolmentExitController {
   constructor(private readonly exits: EnrolmentExitService) {}
 
   @Post(':id/withdraw')
   @HttpCode(HttpStatus.OK)
-  @UseGuards(EnrollmentWriteScopeGuard)
+  @UseGuards(RolesGuard, EnrollmentWriteScopeGuard)
   @Roles(...rolesFor('enrolment.withdraw'))
   @Throttle(WITHDRAW_THROTTLE)
   @ApiOperation({
@@ -73,6 +75,8 @@ export class EnrolmentExitController {
   }
 
   @Get(':id/exit')
+  @UseGuards(EnrolmentExitReadGuard)
+  @SchoolCapability('BP-PROGRESSION-WITHDRAW-001')
   @Roles(...rolesFor('enrolment.read'))
   @ApiOperation({
     summary: 'Read the withdrawal exit recorded for an enrollment',

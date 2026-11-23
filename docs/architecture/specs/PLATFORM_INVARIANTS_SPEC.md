@@ -3597,6 +3597,30 @@ assigned-role mutation coverage in
 `backend/src/communication/communication-paid-dispatch-governance.helper.spec.ts`,
 and `backend/src/messages/conversation-send-policy.service.spec.ts`.
 
+### INV-AUTHZ-046 — Supporting reads MUST be additive admissions bound to one operation and its granted schools
+
+**Applies to:** list-A operation input reference choices and read-back of that
+operation's own effect under OWNER-GRANT-001.
+
+**Normative:** A holder of a live grant for a list-A operation MAY read only the
+reference choices required by that operation's input and the read-back of that
+operation's own effect, within the schools of its live grants for that operation.
+These supporting reads MUST be additive admissions bound to that operation's
+capability and granted schools. They MUST NOT widen an existing route for other
+callers or return data outside those schools. Existing label admissions MUST
+retain their own scope. A role label alone MUST NOT create grant authority.
+No other read is admitted by this rule; impersonated grant use MUST be refused.
+Every supporting read MUST carry explicit tenant and school predicates and
+bounded, deterministic reference lists (at most 100 per list).
+
+**Falsified by:** an unrelated read admitted by an operation grant; a sibling
+school's data disclosed; an ungranted label admitting roster options; an
+existing label caller's scope widened; or impersonated grant use admitted.
+
+**Enforced by:**
+`backend/src/enrollments/learner-batch/learner-batch-options.INV-AUTHZ-046.spec.ts`
+and `backend/src/enrollments/enrolment-exit-read.INV-AUTHZ-046.spec.ts`.
+
 ### INV-AUTHZ-045 — A staging boot policy MUST be environment-bound and refused by every release-restricted runtime
 
 **Applies to:** local development/test staging identity admission, boot policies,

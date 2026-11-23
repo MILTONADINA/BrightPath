@@ -5459,6 +5459,7 @@
 "backend/src/audit/audit-money.constants.ts",
 "backend/src/audit/audit-platform-chain.helper.ts",
 "backend/src/audit/audit-read-scope.helper.ts",
+"backend/src/audit/audit-search-authority.guard.ts",
 "backend/src/audit/audit-search-page.helper.ts",
 "backend/src/audit/audit-search-read-audit.helper.ts",
 "backend/src/audit/audit-search-snapshot.controller.ts",

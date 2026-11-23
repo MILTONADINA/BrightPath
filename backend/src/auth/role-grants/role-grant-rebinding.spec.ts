@@ -91,7 +91,6 @@ const LIST_A_LABEL_GATED_ALLOWLIST = [
   'academic/academic-assessment-policy.controller.ts',
   'academic/academic-assessment-read.controller.ts',
   'academic/academic-structure.controller.ts',
-  'audit/audit-search-snapshot.controller.ts',
   'communication/sms/sms-budget.controller.ts',
   'enrollments/enrollments-batch-withdraw.controller.ts',
   'enrollments/enrolment-exit-correction.controller.ts',

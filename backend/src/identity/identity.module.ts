@@ -26,6 +26,7 @@ import {
   InvitationRevokeGate,
 } from './identity-invitation-gates.guard';
 import { LearnerRelationshipsController } from './learner-relationships.controller';
+import { LearnerRelationshipsSelfController } from './learner-relationships-self.controller';
 import { LearnerRelationshipsService } from './learner-relationships.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { INVITATION_POLICY_PORTS } from './identity-invitation.ports';
@@ -49,6 +50,7 @@ import { invitationSetupDeliveryBinding } from './invitation-setup-link-delivery
     IdentityInvitationsController,
     PlatformAdministratorInvitationsController,
     LearnerRelationshipsController,
+    LearnerRelationshipsSelfController,
   ],
   providers: [
     RelationshipReleaseGate,

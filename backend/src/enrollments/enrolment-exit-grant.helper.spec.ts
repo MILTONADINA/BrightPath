@@ -5,6 +5,7 @@ import {
 } from './enrolment-exit-grant.helper';
 import { resolveEnrolmentExitCtx } from './enrolment-exit-scope.helper';
 import { EnrolmentExitController } from './enrolment-exit.controller';
+import { EnrolmentExitReadGuard } from './enrolment-exit-read.guard';
 import { EnrolmentExitCorrectionController } from './enrolment-exit-correction.controller';
 import { SchoolCapabilityGuard } from '../auth/role-grants/school-capability.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -104,7 +105,7 @@ describe('OWNER-GRANT-001 BP-PROGRESSION-WITHDRAW-001', () => {
       withdrawalGrantActor(prismaWith() as never, actor),
     ).rejects.toThrow('grant store unavailable');
   });
-  it('OWNER-GRANT-001 BP-PROGRESSION-WITHDRAW-001 both writers require SchoolCapabilityGuard, never RolesGuard; read stays unchanged', () => {
+  it('OWNER-GRANT-001 BP-PROGRESSION-WITHDRAW-001 both writers require SchoolCapabilityGuard, never RolesGuard; the read uses EnrolmentExitReadGuard (INV-AUTHZ-046)', () => {
     for (const [controller, handler] of [
       [EnrolmentExitController, EnrolmentExitController.prototype.withdraw],
       [
@@ -125,6 +126,6 @@ describe('OWNER-GRANT-001 BP-PROGRESSION-WITHDRAW-001', () => {
     }
     expect(
       Reflect.getMetadata('__guards__', EnrolmentExitController.prototype.read),
-    ).toContain(RolesGuard);
+    ).toEqual([EnrolmentExitReadGuard]);
   });
 });

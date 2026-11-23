@@ -23,6 +23,9 @@ import Stepper from '@mui/material/Stepper';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { useAuth } from '@/contexts/AuthContext';
+import { useCapabilityProjection } from '@/components/navigation/capability-projection/useCapabilityProjection';
+import { soleGrantSchool } from '@/pages/admin/role-grants/grant-access';
+import { fetchGrants } from '@/pages/admin/role-grants/grants-api';
 import { useAcademicYears } from '@/hooks/useAcademicData';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { fetchRosterCohorts, LEARNER_BATCH_MAX_ITEMS, type LearnerBatchItem } from '@/lib/api/learner-batches';
@@ -44,9 +47,17 @@ const errorCodeOf = (error: unknown) => classifyLearnerBatchError(error).code;
 
 export default function RosterBatchPage() {
   const t = useRosterBatchStrings();
-  const { hasRole, getCurrentOrganizationId } = useAuth();
-  const organizationId = getCurrentOrganizationId();
-  const allowed = canUseRosterBatch(hasRole);
+  const { profile, getCurrentOrganizationId } = useAuth();
+  const projection = useCapabilityProjection();
+  const allowed = canUseRosterBatch(projection);
+  const profileSchool = getCurrentOrganizationId();
+  const ownGrants = useQuery({
+    queryKey: ['grant-own-school', profile?.tenant_id, profile?.id],
+    queryFn: () => fetchGrants({ page: 1, limit: 100, principalId: profile?.id ?? '', status: 'active' }),
+    enabled: allowed && !profileSchool && !!profile?.id,
+    staleTime: 0,
+  });
+  const organizationId = profileSchool ?? (ownGrants.data ? soleGrantSchool(ownGrants.data.data) : null);
   const online = useOnlineStatus();
   const flow = useRosterBatchFlow(allowed ? organizationId : null, online);
   const years = useAcademicYears();

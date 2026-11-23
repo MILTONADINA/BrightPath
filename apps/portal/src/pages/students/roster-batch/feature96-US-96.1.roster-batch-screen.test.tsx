@@ -8,8 +8,16 @@ import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { LearnerBatchItem, LearnerBatchSummary } from '@/lib/api/learner-batches';
+import type { CapabilityProjection } from '@/components/navigation/capability-projection/capabilityProjection.types';
+import { MemoryRouter } from 'react-router-dom';
 
-const auth = vi.hoisted(() => ({ admin: true }));
+const auth = vi.hoisted(() => ({ admin: true, school: 'org-1' as string | null }));
+const access = vi.hoisted(() => ({ projection: { status: 'loading' } as CapabilityProjection }));
+const grants = vi.hoisted(() => ({ fetchGrants: vi.fn() }));
+vi.mock('@/components/navigation/capability-projection/useCapabilityProjection', () => ({
+  useCapabilityProjection: () => access.projection,
+}));
+vi.mock('@/pages/admin/role-grants/grants-api', () => grants);
 const net = vi.hoisted(() => ({ online: true }));
 const api = vi.hoisted(() => ({
   fetchRosterCohorts: vi.fn(),
@@ -24,8 +32,8 @@ const api = vi.hoisted(() => ({
 vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({
     hasRole: (role: string) => auth.admin && role === 'admin',
-    getCurrentOrganizationId: () => 'org-1',
-    profile: { school_id: 'org-1', tenant_id: 't1' },
+    getCurrentOrganizationId: () => auth.school,
+    profile: { id: 'caller-1', school_id: auth.school, tenant_id: 't1' },
   }),
 }));
 vi.mock('@/hooks/useOnlineStatus', () => ({ useOnlineStatus: () => net.online }));
@@ -38,6 +46,7 @@ vi.mock('@/lib/api/learner-batches', async (importOriginal) => ({
 }));
 
 import RosterBatchPage from './RosterBatchPage';
+import { RosterBatchEntryButton } from './RosterBatchRoute';
 
 const BATCH = '11111111-1111-4111-8111-111111111111';
 
@@ -67,7 +76,7 @@ function renderPage() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
-      <RosterBatchPage />
+      <MemoryRouter><RosterBatchEntryButton /><RosterBatchPage /></MemoryRouter>
     </QueryClientProvider>,
   );
 }
@@ -79,6 +88,9 @@ describe('feature96 US-96.1 roster batch screen', () => {
     vi.clearAllMocks();
     window.sessionStorage.clear();
     auth.admin = true;
+    auth.school = 'org-1';
+    access.projection = { status: 'ready', admitted: new Set(['BP-LEARNER-ONBOARD-BATCH-001']), fetchedAtMs: Date.now() };
+    grants.fetchGrants.mockResolvedValue({ data: [] });
     net.online = true;
     api.fetchRosterCohorts.mockResolvedValue([
       { id: 'sec-7a', name: '7A', grade_level_id: 'grade-7', academic_year_id: 'year-1', class_name: null },
@@ -120,12 +132,61 @@ describe('feature96 US-96.1 roster batch screen', () => {
     expect(screen.getByText('The class became full before this learner was saved.')).toBeInTheDocument();
   });
 
-  it('denies the screen when the roster batch grant is absent', () => {
-    auth.admin = false;
+  it('OWNER-GRANT-001 BP-LEARNER-ONBOARD-BATCH-001 denies a role label alone without admission', () => {
+    access.projection = { status: 'ready', admitted: new Set(), fetchedAtMs: Date.now() };
     renderPage();
     expect(screen.getByText('You do not have access to roster batches')).toBeInTheDocument();
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
     expect(api.createLearnerBatch).not.toHaveBeenCalled();
   });
+
+  it('OWNER-GRANT-001 BP-LEARNER-ONBOARD-BATCH-001 admits a grant-only administrator and entry button', async () => {
+    auth.admin = false;
+    renderPage();
+    expect(await screen.findByText('No batch yet')).toBeInTheDocument();
+    expect(screen.getByRole('link')).toHaveAttribute('href', '/students/roster-batch');
+    expect(grants.fetchGrants).not.toHaveBeenCalled();
+  });
+
+  it.each(['loading', 'stale'] as const)('OWNER-GRANT-001 BP-LEARNER-ONBOARD-BATCH-001 denies %s projection', (state) => {
+    access.projection = state === 'loading' ? { status: 'loading' }
+      : { status: 'ready', admitted: new Set(['BP-LEARNER-ONBOARD-BATCH-001']), fetchedAtMs: 0 };
+    renderPage();
+    expect(screen.getByText('You do not have access to roster batches')).toBeInTheDocument();
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    expect(api.fetchRosterCohorts).not.toHaveBeenCalled();
+    expect(grants.fetchGrants).not.toHaveBeenCalled();
+  });
+
+  it('OWNER-GRANT-001 BP-LEARNER-ONBOARD-BATCH-001 acts in the sole active grant school without a profile school', async () => {
+    auth.admin = false;
+    auth.school = null;
+    grants.fetchGrants.mockResolvedValue({ data: [
+      { school_id: 'grant-school', state: 'ACTIVE' },
+      { school_id: 'revoked-school', state: 'REVOKED' },
+    ] });
+    api.createLearnerBatch.mockResolvedValue(summary('validated', { pending: 5 }));
+    renderPage();
+    expect(await screen.findByText('No batch yet')).toBeInTheDocument();
+    expect(grants.fetchGrants).toHaveBeenCalledWith({ page: 1, limit: 100, principalId: 'caller-1', status: 'active' });
+    fireEvent.change(screen.getByLabelText('Paste rows'), { target: { value: PASTE } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add pasted rows' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Validate' }));
+    await waitFor(() => expect(api.createLearnerBatch).toHaveBeenCalledTimes(1));
+    expect(api.createLearnerBatch.mock.calls[0][0].organization_id).toBe('grant-school');
+  });
+
+  it.each([{ data: [] }, { data: [{ school_id: 'one', state: 'ACTIVE' }, { school_id: 'two', state: 'ACTIVE' }] }])(
+    'OWNER-GRANT-001 BP-LEARNER-ONBOARD-BATCH-001 acts in no school for ambiguous or absent grants %j', async ({ data }) => {
+      auth.school = null;
+      grants.fetchGrants.mockResolvedValue({ data });
+      renderPage();
+      await waitFor(() => expect(grants.fetchGrants).toHaveBeenCalledTimes(1));
+      expect(screen.queryByText('No batch yet')).not.toBeInTheDocument();
+      expect(api.fetchRosterCohorts).not.toHaveBeenCalled();
+      expect(api.createLearnerBatch).not.toHaveBeenCalled();
+    },
+  );
 
   it('says nothing was saved while offline and sends nothing', async () => {
     net.online = false;
